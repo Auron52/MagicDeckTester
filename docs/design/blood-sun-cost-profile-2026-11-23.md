@@ -246,6 +246,24 @@ the ranking expresses the extra-turn setup priority without a measured quality
 regression in these samples. Raw results are under
 `build/scratch/bloodsun/warp_fifth_ab/`.
 
+An experimental ordinary-X selector kept max X and values that reserve the
+mana for a missing green land-drop enabler, Blood Sun, Time Warp, or Emrakul;
+the priority go-off packages remained independently available. All 12 saved
+first-turn handoffs still matched. In the paired tuning set it saved 11.8% of
+work units but produced five earlier and four later wins. In the held-out set
+it saved 20.7% but produced six earlier and five later wins; one moved T6 to
+T8. In true two-head play it had three earlier and four later wins, and used
+slightly *more* work units. This broad prune is rejected as a default. Raw
+results are under `build/scratch/bloodsun/x_reserve_prune_ab/`.
+
+Restricting that selector to the current played decision turn also kept the
+12 references, but did not meet the quality gate: no earlier wins and one
+later win in each paired set (tuning index 86 T3→T4, held-out index 42 T5→T6,
+two-head index 29 T6→T7). It saved only 21,725, 34,012, and 1,992 work units
+in the respective sets, about 0.04% combined. The experimental selector and
+hook were removed. Raw results are under
+`build/scratch/bloodsun/x_reserve_scoped_ab/`.
+
 1. Try a pre-list same-round win witness on index 16. It can save the 21.9 million
    entries built after a win was already available, without narrowing choices in
    states where no win is proved.
