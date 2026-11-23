@@ -506,3 +506,30 @@ Raising the cap to five would preserve this package but address even fewer
 branches, while the measured four-land cap already had essentially no cost
 benefit. The experiment and flag were removed. Raw batch and traces:
 `build/scratch/bloodsun/wide_land_root_cap_ab/`.
+
+## Moderate bottom-evaluation pilot
+
+The existing `MTG_BOTTOM_EVAL_DEPTH=4 MTG_BOTTOM_EVAL_BUDGET=15` levers were
+screened against the shipped depth-5/budget-20 bottoming rollouts on 30 tuning,
+30 held-out, and 30 two-head games. All 90 win turns matched. Deterministic
+work units fell from 12,919,150 to 10,844,088 (−16.1%) in tuning,
+14,047,019 to 12,358,510 (−12.0%) in held-out, and 19,938,476 to
+16,185,191 (−18.8%) in two-head. Play digests changed in three tuning games,
+none held-out, and two two-head games. A fresh paired blind replay of the
+previously sensitive two-head seed 2008/index 6 gave the identical T6 win and
+play digest in both arms. Raw 90-game results and blind pair:
+`build/scratch/bloodsun/bottom_d4b15_90/`.
+
+The 230-game expansion completed. Against the same-binary default-rollout
+control, tuning work fell 44,844,573→39,459,144 units (−12.0%), held-out fell
+67,084,727→57,183,665 (−14.8%), and two-head fell
+19,938,476→16,185,191 (−18.8%). All 100 held-out and 30 two-head win turns
+matched. Tuning had one earlier ordinary seeded win, index 52 T6→T5, and two
+later ones, index 56 T4→T5 and index 82 T3→T4. Correctly seeded blind replays
+of both later cases gave identical control and arm win turns **and play digests**:
+T5 for each. These are seeded-information cases, not blind quality losses.
+The profile now ships `bottom_eval_depth: 4` and `bottom_eval_budget_ms: 15`.
+This helps cost but does not approach the suite's ≤3× Hinata gate by itself.
+After rebuilding Release, all 4,128 unit cases passed (3,667,048 assertions),
+and all 12 saved first-winning-turn reference handoffs still matched.
+Raw expansion and blind pairs: `build/scratch/bloodsun/bottom_d4b15_230/`.

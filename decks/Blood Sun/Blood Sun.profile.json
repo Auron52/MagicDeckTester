@@ -73,6 +73,8 @@
   },
   "hand_score_threshold": -1e+18,
   "mulligan": {
+    "bottom_eval_budget_ms": 15,
+    "bottom_eval_depth": 4,
     "bottom_order": "count_first",
     "curve_check": "two_drop",
     "max_lands": 5,
