@@ -2389,6 +2389,17 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
             }
             if (guarded_hand) { break; }
         }
+        if (guarded_hand && !m_profile.bottom_eval_guard_companion_cards.empty())
+        {
+            bool companion_present = false;
+            for (const std::string& name : m_profile.bottom_eval_guard_companion_cards)
+            {
+                for (const Card& card : ap.hand)
+                { if (card.m_name.str() == name) { companion_present = true; break; } }
+                if (companion_present) { break; }
+            }
+            guarded_hand = companion_present;
+        }
         if (guarded_hand) { eff_beval_budget = m_profile.bottom_eval_guard_budget_ms; }
     }
     if (!s_beval_budget_set && !m_profile.bottom_eval_guard_all_cards.empty()

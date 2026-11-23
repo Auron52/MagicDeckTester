@@ -193,9 +193,14 @@ struct MulliganProfile
     int bottom_eval_depth     = -1;   // -1 = unset (rollouts at real play depth)
     int bottom_eval_budget_ms = -1;   // -1 = unset (rollouts at real play budget)
     // A hand with one of these cards uses the larger guard budget for its entire
-    // bottoming choice. This protects high-impact keep/bottom comparisons without
-    // raising the trial budget for every hand. Empty list => no guard.
+    // bottoming choice, provided one optional companion is also present.
+    // This protects high-impact keep/bottom comparisons without raising the
+    // trial budget for every hand. Empty any-card list => no guard.
     std::vector<std::string> bottom_eval_guard_cards;
+    // Optional companions: at least one must also be in the hand before the
+    // any-card guard fires. Burgeoning needs the costly trial when it competes
+    // with a high-output land for a keep slot.
+    std::vector<std::string> bottom_eval_guard_companion_cards;
     int bottom_eval_guard_budget_ms = -1;
     // A second, narrower guard fires only when every listed card is present.
     // It can preserve a resource-sensitive bottom choice without paying the

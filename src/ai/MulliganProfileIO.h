@@ -363,6 +363,8 @@ inline nlohmann::json MulliganProfileToJsonObj(const MulliganProfile& profile)
     if (!profile.bottom_eval_guard_cards.empty())
     {
         m["bottom_eval_guard_cards"] = profile.bottom_eval_guard_cards;
+        if (!profile.bottom_eval_guard_companion_cards.empty())
+        { m["bottom_eval_guard_companion_cards"] = profile.bottom_eval_guard_companion_cards; }
         m["bottom_eval_guard_budget_ms"] = profile.bottom_eval_guard_budget_ms;
     }
     if (!profile.bottom_eval_guard_all_cards.empty())
@@ -622,6 +624,8 @@ inline MulliganProfile ParseDeckProfileJson(const std::string& json_str, const E
     if (m.contains("bottom_eval_guard_cards") && m["bottom_eval_guard_cards"].is_array())
     {
         profile.bottom_eval_guard_cards = m["bottom_eval_guard_cards"].get<std::vector<std::string>>();
+        if (m.contains("bottom_eval_guard_companion_cards") && m["bottom_eval_guard_companion_cards"].is_array())
+        { profile.bottom_eval_guard_companion_cards = m["bottom_eval_guard_companion_cards"].get<std::vector<std::string>>(); }
         if (m.contains("bottom_eval_guard_budget_ms"))
         { profile.bottom_eval_guard_budget_ms = m["bottom_eval_guard_budget_ms"].get<int>(); }
     }

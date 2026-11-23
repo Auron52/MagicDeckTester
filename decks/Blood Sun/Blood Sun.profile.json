@@ -85,6 +85,11 @@
     "bottom_eval_guard_cards": [
       "Burgeoning"
     ],
+    "bottom_eval_guard_companion_cards": [
+      "Lotus Field",
+      "Lotus Vale",
+      "Scorched Ruins"
+    ],
     "bottom_order": "count_first",
     "curve_check": "two_drop",
     "max_lands": 5,

@@ -875,3 +875,97 @@ improved directional cost materially. The deck still exceeds the suite's
 3× admission bar, and this small probe is not the official suite gate;
 exhaustive mulligan profile generation remains deferred. Raw probe:
 `build/scratch/bloodsun/bottom_budget_b1_guard/cost_probe.*`.
+
+## Narrowing the Burgeoning bottoming guard
+
+The final budget-one policy above still makes a budget-15 full-game trial
+for **every** hand containing Burgeoning. The heavy true two-head seed 2018,
+index 16 opener has Burgeoning but no Lotus Field; two speculative turn-two
+setup roots dominate its bottoming cost. Removing only the Burgeoning guard
+in a scratch profile changed its cost from 1,577,449 to 386,771 deterministic
+work units (75.5% less), with the same T7 outcome and play digest. This is a
+paired single-game probe, not yet evidence for a general guard removal.
+
+The known blind counterexample held-out seed 920012, index 12 has both
+Burgeoning and Lotus Field in its five-card hand after two bottom choices.
+The budget-15 arm bottoms Lotus Field and keeps Burgeoning, winning T6; a
+lower-budget arm bottoms Burgeoning and is unwon by T8. Removing the guard
+at budget one also leaves the blind game unwon by T8. This gives a concrete
+reason to narrow the expensive guard to hands containing **both** cards.
+The first pair-only candidate restored that blind T6 win and cut the
+seed-2018/index-16 two-head game to 386,771 units with identical T7 digest.
+All 12 saved first-winning-turn references and all 4,128 unit cases passed.
+
+The paired 230-seed screen of the pair-only candidate against the broad guard
+used 20,667,623 versus 24,665,898 units for tuning (16.2% less), 23,754,211
+versus 33,005,654 for held-out (28.0% less), and 5,701,318 versus 7,178,411
+for true two-head (20.6% less). Tuning and two-head mean win turns matched;
+held-out mean moved 5.36 to 5.37. Tuning index 0 moved T8 to unwon under
+seeded search, but both correctly seeded blind arms were unwon with the same
+digest: a seeded-information difference. Held-out index 31 was a real blind
+loss, T5 to T6. Its trace shows the pair-only budget-one trial bottomed
+Burgeoning from a six-card hand containing Scorched Ruins and two City of Brass;
+the broad budget-15 trial bottomed one City, kept Burgeoning, and won T5.
+
+That evidence first suggested a companion set of Lotus Field, Lotus Vale,
+Scorched Ruins, Golgari Rot Farm, and Rakdos Carnarium. The new companion
+condition preserved the exact broad-guard blind T6 and T5 results for held-out
+indices 12 and 31, and all 12 saved references and 4,128 unit cases passed.
+But the five-land set was too broad: its 100-game tuning outcome **and cost**
+were byte-identical to the broad guard (24,665,898 units); held-out outcomes
+were identical and cost fell only 1.8% (33,005,654 to 32,418,078). Its true
+two-head cost fell 16.6% (7,178,411 to 5,987,733) with identical outcomes.
+
+A tighter test keeps only Lotus Field, Lotus Vale, and Scorched Ruins as
+companions. Those are the two observed blind conflicts plus the analogous
+Lotus Vale. The targeted held-out index-31 blind T5/digest is exact under this
+three-land set; index 12 is covered by the unchanged Lotus Field condition.
+The three-land 230-seed screen used 23,929,949 versus 24,665,898 tuning units
+(3.0% less), 30,837,636 versus 33,005,654 held-out units (6.6% less), and
+5,737,679 versus 7,178,411 true two-head units (20.1% less). The only
+normal seeded win-turn difference was tuning index 0, T8 to unwon by T8;
+the pair-only candidate had the same result and an identical blind-unwon
+digest to the broad guard. Two held-out and one two-head games changed play
+digests without changing win turns. The targeted blind index-31 T5 and
+index-12 T6 results and digests exactly match the broad guard under the
+three-land profile. A repeat blind check for tuning index 0 is pending.
+The independent budget-two guard for Blood Sun, City of Brass, and
+Copperline Gorge remains. The shipped profile now carries the three-land
+condition. The exact-profile tuning-index-0 blind replay was unwon by T8
+with the broad guard's digest; all 4,128 unit cases, all 12 first-winning-
+turn references, and the 243-job smoke regression passed with no mismatch.
+A same-run five-game Release
+probe at seed 1001 used 2,594,213 Blood Sun work units versus 425,539 for
+Hinata, still 6.10×, so the suite's 3× gate is not yet met and exhaustive
+mulligan profile generation remains deferred.
+Raw pilots and paired screen:
+`build/scratch/bloodsun/narrow_burgeoning_pilot/` and
+`build/scratch/bloodsun/narrow_burgeoning_ab/`.
+
+### Remaining five-game cost tail
+
+The seed-1001 five-game probe's 2,594,213 units split by game index as
+655,634, 248,322, 282,888, 1,323,201, and 84,168. Index 3/seed 1004
+alone is 51.0% of the total. Its per-decision census has 264 roots and
+no root above 35,236 units: the cost is repeated trial games, not one
+pathological plan list. The kept five-card hand came from a seven-card hand
+containing Lotus Field, Diabolic Revelation, City of Brass, Exploration,
+Golgari Rot Farm, Time Warp, and Overgrown Tomb. Lookahead bottomed Lotus
+Field and Revelation, winning T6. Disabling bottoming rollouts bottomed
+Lotus Field and Overgrown Tomb, delaying to T7 while reducing units from
+1,323,201 to 75,996. Raising the heuristic's min-land threshold to two
+instead bottomed Lotus Field and Time Warp and still won T7. Thus the
+blanket heuristic-only bottomer is rejected; a more selective policy must
+preserve this resource-sensitive decision.
+
+Index 0/seed 1001 has a different shape: one turn-one trial root costs
+337,508 of its 655,634 units and emits 382,613 Revelation packages during
+speculative lookahead. The kept opener contained Burgeoning, Lotus Field,
+and Fastbond. A scratch profile with the Burgeoning guard removed won T5
+with the exact normal play digest at 176,573 units (73.1% less). Under
+correctly seeded blind search, guarded and unguarded profiles both won T7
+with the same digest, at 3,617,579 versus 425,828 units. This supports
+testing a guard exclusion when Fastbond is already in the hand, while
+retaining the two proven Burgeoning/large-land conflict sentinels.
+Raw per-game units, censuses, and traces are under
+`build/scratch/bloodsun/narrow_burgeoning_ab/`.
