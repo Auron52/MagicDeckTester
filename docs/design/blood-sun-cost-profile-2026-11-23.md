@@ -35,6 +35,22 @@ breakpoint variant.
 
 ## Two distinct heavy regimes
 
+The current 30-game two-head baseline is strongly skewed: five game indices
+(7, 26, 16, 4, and 2) consume 77.7% of its 19.94 million deterministic work
+units. Across the 100-game tuning and held-out sets, the five heaviest games
+consume 30.5% and 37.2% respectively. This makes exact savings on the heavy
+tails more valuable than a small uniform per-node improvement. Source:
+`build/scratch/bloodsun/prune_counterexamples/glog_root_sun_full/*.units`.
+
+A separate five-game, single-thread Release probe at seed 1001 used the shipped
+searched settings (Blood Sun d5/b20, Hinata profile d5/b30). Process user CPU
+was 382.67 s for Blood Sun and 13.73 s for Hinata, or 27.9× on this small seed
+set. The Blood Sun average score was 5.8 turns; Hinata's was 5.6. This is a
+directional sample, **not** the suite's worst-searched-case cost gate, and is
+especially sensitive to Blood Sun's heavy-tail seeds. CPU time excludes time
+the processes were descheduled by the concurrent Release build. Commands and
+output: `build/scratch/bloodsun/cost_gate_probe/`.
+
 Seed 2009/index 7 spends its work scoring and simulating: 936,071 candidates, 1.94
 million payment calls, and 4.14 million units. Its list width is moderate (mean 26.1,
 maximum 316). Seed 2028/index 26 is similar: 1.07 million scored candidates and 3.82
@@ -387,6 +403,22 @@ Increasing `MTG_BOTTOM_EVAL_TOPK` therefore cannot repair this particular pick.
 Direct traces: `log_bottom_2hg6_blind_control` and
 `log_bottom_2hg6_blind_d3b10k1` under `prune_counterexamples/`.
 
+An experimental profile raised the forced keep floor from four to five cards.
+The completed tuning arm (30 games) had no earlier wins and two later/lost
+outcomes: index 5 T4→T5 and index 22 T5→unwon by T8. Its deterministic units
+rose 7.8%; the 27 completed held-out and 26 completed two-head arm games had
+unchanged win turns and work units. The pooled A/B was stopped once this
+settled the direction; it is not a 180-game result. Both harmful five-card
+keeps had **six lands and one spell** before bottoming. The current profile's
+`max_lands: 5` correctly rejected them; the new forced floor bypassed that
+check. At index 22 the rejected hand had Exploration plus six lands and no
+Blood Sun or tutor; the next mulligan found Blood Sun, Grim Tutor, and useful
+coloured lands. At index 5 the rejected hand had Dimir Machinations plus six
+lands; the next hand had Fastbond and Burgeoning. A five-card force-keep that
+still honors the max-land rule would make the same decision in these cases and
+offers no demonstrated cost saving. The shipped floor remains four. Raw partial
+results and traces: `build/scratch/bloodsun/stop_at5_pilot/`.
+
 ## One-Emrakul package-cap pilot
 
 An experimental `MTG_BLOODSUN_EMRAKUL_FETCH_ONE=1` limited a Revelation
@@ -413,3 +445,26 @@ an integer; the existing vector path remains for providers with several groups.
 This preserves the accepted multiset set and order. The Release unit suite and
 all 12 first-turn reference handoffs passed. No speedup is claimed without a
 paired measurement; deterministic search work units should remain unchanged.
+
+A follow-up version precomputed the one group's member positions so each
+multiset checked only those positions. On the package-heavy true two-head
+seed 2018/index 16, both versions produced identical mulligan, opening hand,
+turn, and result traces. Process user CPU was 182.61 s with the simple
+allocation-free scan and 183.21 s with precomputed positions. The 0.3% slower
+sample does not support the extra code; it was reverted. Raw paired result:
+`build/scratch/bloodsun/cost_gate_probe/group_pair_2hg16/result.json`.
+
+## Revelation enum-memo experiment
+
+The normal plan-list memo bypasses states with Diabolic Revelation in hand,
+because a cache hit skips the emitter's `pending` signal for later package
+waves. A default-off experiment cached that signal and the emitted package
+count alongside the plan list, then replayed both on a cache hit. The flag-on
+unit suite passed 4,127/4,127 cases and all 12 first-turn references matched.
+On 31 paired games (ten tuning, ten held-out, ten two-head, plus the package-heavy
+two-head seed 2018/index 16), **every win turn, play digest, and deterministic
+work-unit total matched**. Memo hits rose from 80,398 to 91,456, but misses
+also rose from 151,235 to 170,412. Total thread CPU was 936,071 ms baseline
+versus 934,609 ms memo, a 0.16% change; the heavy seed was 200,574→202,990 ms.
+This is below measurement noise and does not reduce the cost-gate gap. The flag
+and code were removed. Raw paired batches: `build/scratch/bloodsun/revmemo_pilot/`.
