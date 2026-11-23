@@ -74306,13 +74306,14 @@ bool BloodSunProvider::RevelationPackageRefused(const GameState& s, const std::v
                                                 const std::vector<int>& counts) const
 {
     if (!BloodSunPruneLive()) { return false; }
-    int total = 0, revs = 0;
+    bool has_card = false;
     for (std::size_t k = 0; k < counts.size() && k < class_defs.size(); ++k)
     {
-        total += counts[k];
-        if (class_defs[k] != nullptr && class_defs[k]->params.tutor_up_to_x) { revs += counts[k]; }
+        if (counts[k] == 0) { continue; }
+        if (class_defs[k] == nullptr || !class_defs[k]->params.tutor_up_to_x) { return false; }
+        has_card = true;
     }
-    return total > 0 && revs == total;
+    return has_card;
 }
 
 // B5 (USER 2026-11-21, verbatim): "I would prune this as it only matters under clairvoyance." -> Dimir Machinations is

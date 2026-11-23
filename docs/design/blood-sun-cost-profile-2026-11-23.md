@@ -341,3 +341,37 @@ Its full discovery validation and profile generation remain behind the suite
 cost gate. A one-probe diagnostic cannot validate it: the single-linkage
 signatures are almost all identical at that resolution and chain the two
 Lotuses despite their different entry rules.
+
+## Bottoming-cost pilot
+
+The existing two-stage bottom evaluator was tried on 30 tuning, 30 held-out,
+and 30 true two-head games, paired against the current default by seed and
+counted in deterministic work units. Depth 3, budget 10, top K 1 saved 11.9%,
+26.8%, and 14.7% respectively. Tuning and two-head win turns were unchanged;
+the held-out set had one earlier T6→T5 and one later T5→T6. The later case
+(index 12) still needs a correctly seeded blind replay.
+This pilot justified a larger A/B; it does not establish an overall cost-gate
+pass.
+
+The 230-game expansion completed: tuning 100 saved 6.1% of units (two earlier,
+one later normal-search win); held-out 100 saved 15.8% (two earlier, two later);
+two-head 30 saved 14.7% (no win-turn changes). The three delayed normal games
+are tuning index 62 T7→T8 and held-out indices 12 T5→T6 and 35 T3→T4.
+An initial singleton blind manifest accidentally reused the batch base seed
+instead of adding the selected game index; its apparent matches are invalid.
+The corrected replay set `seed = batch_seed + game_index` and found genuine
+blind losses for depth 3/budget 10/top K 1: held-out index 2 T3→T4, held-out
+index 12 T6→unwon by turn 8, and two-head index 6 T6→T7. Normal-search win
+turns hid two of these. This setting is rejected despite its savings.
+Raw results are in `glog_bottom_d3b10k1_230` and
+`glog_bottom_later_blind_fixed_*` beside the 90-game pilots.
+
+Depth 2, budget 5, with no full-depth refinement saved 54–61% of units but
+delayed or lost seven wins within the eight-turn horizon across these 90 games.
+It is rejected for play. Depth 3/budget 10 with top K 2 saved only 1–22% by
+set and had the same held-out normal-search divergence as top K 1. A
+correctly seeded blind replay found the same three genuine losses at top K 2.
+Depth 2/budget 5/top K 1 saved 33–54% by set but likewise lost those three
+correctly seeded blind cases. The cheaper bottom-evaluation family is
+rejected for Blood Sun at these settings. Raw `.wins` and `.units` files are in
+`build/scratch/bloodsun/prune_counterexamples/glog_bottom_*_90`.
