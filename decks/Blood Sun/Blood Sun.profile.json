@@ -90,6 +90,9 @@
       "Lotus Vale",
       "Scorched Ruins"
     ],
+    "bottom_eval_guard_exclude_cards": [
+      "Fastbond"
+    ],
     "bottom_order": "count_first",
     "curve_check": "two_drop",
     "max_lands": 5,

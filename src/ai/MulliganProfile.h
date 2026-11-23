@@ -201,6 +201,9 @@ struct MulliganProfile
     // any-card guard fires. Burgeoning needs the costly trial when it competes
     // with a high-output land for a keep slot.
     std::vector<std::string> bottom_eval_guard_companion_cards;
+    // An already-held stronger land-drop enabler can make this comparison
+    // straightforward; skip the expensive guard when any excluded card is held.
+    std::vector<std::string> bottom_eval_guard_exclude_cards;
     int bottom_eval_guard_budget_ms = -1;
     // A second, narrower guard fires only when every listed card is present.
     // It can preserve a resource-sensitive bottom choice without paying the

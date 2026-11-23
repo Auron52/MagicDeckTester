@@ -969,3 +969,35 @@ testing a guard exclusion when Fastbond is already in the hand, while
 retaining the two proven Burgeoning/large-land conflict sentinels.
 Raw per-game units, censuses, and traces are under
 `build/scratch/bloodsun/narrow_burgeoning_ab/`.
+
+The 230-seed heuristic-only bottoming screen (`MTG_BOTTOM_ROLLOUTS=0`)
+confirmed that simply removing trial games is not a quality-safe answer:
+tuning mean rose 5.42→5.66, held-out 5.36→5.57, and true two-head
+5.23→5.83, despite cutting units from 23,929,949 to 7,448,901,
+30,837,636 to 8,959,394, and 5,737,679 to 3,541,398. There were 14
+later tuning wins and 13 later held-out wins; the two-head mean also
+worsened substantially. The seed-1004 five-card keep illustrates why:
+heuristic-only bottoming retains an expensive Revelation over an early
+land. Raising the generic minimum-land setting to two bottoms Time Warp
+instead of Revelation and still misses the T6 win. This blanket policy is
+rejected. A proposed Fastbond exclusion from the Burgeoning guard is now
+building for its own targeted and paired screen; normal and correctly seeded
+blind seed-1001 probes with the guard entirely removed have already matched
+the guarded win turn and digest.
+
+The Fastbond exclusion now fires only when that card is in the opening hand
+alongside Burgeoning and one of the three high-output lands. The revised
+binary reproduced seed 1001's T5 normal and T7 blind digests while cutting
+normal work from 655,634 to 176,573 units and blind work from 3,617,579 to
+425,828. The two no-Fastbond blind sentinels remained exact: held-out index
+12 T6 and index 31 T5. In a 230-seed screen against the committed three-land
+policy, all win turns matched: tuning 23,929,949→23,637,303 units (1.2% less),
+held-out 30,837,636→30,439,349 (1.3% less), and true two-head unchanged at
+5,737,679. One play digest changed in each 100-game group without a win-turn
+change. All 4,128 unit cases and all 12 saved first-turn references passed.
+The five-game seed-1001 Release probe completed at 2,115,152 units, down
+from 2,594,213 for the three-land policy, with the exact same 5.8-turn
+mean and play digest. Against Hinata's 425,539 units in the same probe
+shape, the directional ratio is now 4.97× (previously 6.10×). This remains
+above the suite's 3× bar. The 243-job smoke regression passed with zero
+searched-depth slowdowns or play changes. The Fastbond exclusion is adopted.

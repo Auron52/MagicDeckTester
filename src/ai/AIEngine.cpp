@@ -2400,6 +2400,15 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
             }
             guarded_hand = companion_present;
         }
+        if (guarded_hand)
+        {
+            for (const Card& card : ap.hand)
+            {
+                for (const std::string& name : m_profile.bottom_eval_guard_exclude_cards)
+                { if (card.m_name.str() == name) { guarded_hand = false; break; } }
+                if (!guarded_hand) { break; }
+            }
+        }
         if (guarded_hand) { eff_beval_budget = m_profile.bottom_eval_guard_budget_ms; }
     }
     if (!s_beval_budget_set && !m_profile.bottom_eval_guard_all_cards.empty()
