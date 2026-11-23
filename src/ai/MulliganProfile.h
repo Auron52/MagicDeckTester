@@ -192,6 +192,11 @@ struct MulliganProfile
     // EXPLICITLY set (A/B hatch).
     int bottom_eval_depth     = -1;   // -1 = unset (rollouts at real play depth)
     int bottom_eval_budget_ms = -1;   // -1 = unset (rollouts at real play budget)
+    // A hand with one of these cards uses the larger guard budget for its entire
+    // bottoming choice. This protects high-impact keep/bottom comparisons without
+    // raising the trial budget for every hand. Empty list => no guard.
+    std::vector<std::string> bottom_eval_guard_cards;
+    int bottom_eval_guard_budget_ms = -1;
     int bottom_eval_topk      = 0;    //  0 = no refine stage
     // Finer than bottom_eval_budget_ms: the bottoming rollouts' per-decision budget in raw WORK UNITS
     // (a virtual ms is 900), for decks whose bottoming choice is flat all the way down to 1 ms

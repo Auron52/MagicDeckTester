@@ -533,3 +533,56 @@ This helps cost but does not approach the suite's ≤3× Hinata gate by itself.
 After rebuilding Release, all 4,128 unit cases passed (3,667,048 assertions),
 and all 12 saved first-winning-turn reference handoffs still matched.
 Raw expansion and blind pairs: `build/scratch/bloodsun/bottom_d4b15_230/`.
+
+## Smaller bottoming budget screen
+
+At depth 4/budget 10, the 90-game screen saved more work relative to the
+shipped depth 4/budget 15 setting: tuning 10,844,088→9,347,707 units (−13.8%),
+held-out 12,358,510→9,439,725 (−23.6%), and two-head
+16,185,191→13,584,752 (−16.1%). However, three normal seeded wins moved
+later: tuning indices 2 T5→T6 and 8 T6→T7, and held-out index 12 T5→T6.
+The two-head set kept every win turn. Correctly seeded blind pairs for tuning
+indices 2 and 8 both matched exactly: T7 with identical play digests in the
+control and budget-10 arms. The held-out index 12 blind pair instead found a
+real loss: shipped budget 15 won T6, while budget 10 was unwon by T8. Direct
+game traces show the two arms kept the same five-card mulligan attempt and
+bottomed a Golgari Rot Farm first. Budget 15 then bottomed Lotus Field and
+kept Burgeoning; budget 10 bottomed Burgeoning and kept Lotus Field. The
+Burgeoning line deployed on T3 and won T6; the Lotus Field line had no win
+by T8. A budget-12 blind replay is running as the smallest simple refinement.
+Budget 10 is not shipped.
+
+An intermediate global budget 12 reproduced the same held-out blind loss.
+A profile-only trial now uses budget 10 except when the kept hand contains
+Burgeoning, when it uses budget 15 for the whole bottoming choice. This
+restored held-out index 12's T6 blind win and its exact control play digest.
+In the 90-game normal screen, the guard preserved every held-out and two-head
+win turn **and digest** and saved 22.4% and 12.8% of their units relative to
+the shipped budget-15 profile. Tuning saved 12.5% and retained the two later
+normal wins at indices 2 and 8, both already shown to have identical blind
+outcomes and digests. The 230-game expansion is running before any adoption.
+The guard remains in a scratch profile under
+`build/scratch/bloodsun/bottom_guard_burgeoning/`.
+The expansion found an additional later ordinary seeded tuning result at
+index 62, T7→T8, and held-out index 35, T3→T4. Fresh paired blind replays
+matched exactly in both cases: index 62 was unwon by T8 in both arms with the
+same digest, and index 35 won T4 in both with the same digest. The 230-game
+guard expansion completed: tuning units fell 39,459,144→34,915,438 (−11.5%),
+held-out 57,183,665→50,563,987 (−11.6%), and two-head
+16,185,191→14,109,558 (−12.8%). Two-head win turns and digests all matched.
+The only moved ordinary win turns were tuning indices 2, 8, and 62 and
+held-out index 35. Fresh guard-profile blind confirmations of indices 2
+and 8 matched the budget-15 controls exactly, including play digests; the
+same was already established for indices 62 and 35. The profile now ships
+depth 4/budget 10 with a budget-15 guard when the bottoming hand has
+Burgeoning. Against that shipped profile the full Release suite passed
+4,128/4,128 cases (3,667,048 assertions), and all 12 saved first-winning-
+turn reference handoffs still matched.
+
+The diagnostic `MTG_BOTTOM_ROLLOUTS=0` screen shows the scale of the remaining
+cost: its 30-game tuning, held-out, and two-head sets saved 77.5%, 78.0%, and
+78.1% of units versus the shipped budget-15 rollouts. They also had 7, 6,
+and 6 later or lost wins respectively (held-out had one earlier win). Dropping
+bottoming rollouts globally is not a quality-safe optimization. Raw results:
+`build/scratch/bloodsun/bottom_rollouts_off_90/`.
+Raw screen: `build/scratch/bloodsun/bottom_d4b10_90/`.

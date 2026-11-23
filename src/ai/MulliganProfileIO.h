@@ -360,6 +360,11 @@ inline nlohmann::json MulliganProfileToJsonObj(const MulliganProfile& profile)
     // (and a regeneration of a deck that HAS one preserves it rather than dropping the keys).
     if (profile.bottom_eval_depth     >= 0) { m["bottom_eval_depth"]     = profile.bottom_eval_depth; }
     if (profile.bottom_eval_budget_ms >= 0) { m["bottom_eval_budget_ms"] = profile.bottom_eval_budget_ms; }
+    if (!profile.bottom_eval_guard_cards.empty())
+    {
+        m["bottom_eval_guard_cards"] = profile.bottom_eval_guard_cards;
+        m["bottom_eval_guard_budget_ms"] = profile.bottom_eval_guard_budget_ms;
+    }
     if (profile.bottom_eval_topk      >  0) { m["bottom_eval_topk"]      = profile.bottom_eval_topk; }
     if (profile.bottom_eval_units     >  0) { m["bottom_eval_units"]     = profile.bottom_eval_units; }
     if (!profile.keep_table_alias.empty())
@@ -609,6 +614,12 @@ inline MulliganProfile ParseDeckProfileJson(const std::string& json_str, const E
     // Per-deck bottoming-eval policy (see MulliganProfile). Absent => -1/-1/0 => byte-identical.
     if (m.contains("bottom_eval_depth"))     { profile.bottom_eval_depth     = m["bottom_eval_depth"].get<int>(); }
     if (m.contains("bottom_eval_budget_ms")) { profile.bottom_eval_budget_ms = m["bottom_eval_budget_ms"].get<int>(); }
+    if (m.contains("bottom_eval_guard_cards") && m["bottom_eval_guard_cards"].is_array())
+    {
+        profile.bottom_eval_guard_cards = m["bottom_eval_guard_cards"].get<std::vector<std::string>>();
+        if (m.contains("bottom_eval_guard_budget_ms"))
+        { profile.bottom_eval_guard_budget_ms = m["bottom_eval_guard_budget_ms"].get<int>(); }
+    }
     if (m.contains("bottom_eval_topk"))      { profile.bottom_eval_topk      = m["bottom_eval_topk"].get<int>(); }
     if (m.contains("bottom_eval_units"))     { profile.bottom_eval_units     = m["bottom_eval_units"].get<int>(); }
     // Keep-table name aliases (see MulliganProfile::keep_table_alias). `why` is mandatory: an alias is a
