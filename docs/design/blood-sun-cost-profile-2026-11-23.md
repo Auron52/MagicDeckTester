@@ -1066,3 +1066,94 @@ the one normal delay reflected future-draw clairvoyance, not an identified
 blind win-turn loss. The profile now uses depth two. Raw batch, unit logs,
 and blind traces are under
 `build/scratch/bloodsun/narrow_burgeoning_ab/depth2_*`.
+
+## Depth-one bottoming with a resource guard
+
+An unguarded depth-one profile saved another 18.4%, 28.8%, and 10.5% work
+against depth two in the 100/100/30 screen. Its only later normal wins were
+held-out index 19 and two-head index 26, each by one turn; correctly seeded
+blind replays were identical to depth two in win score and play digest
+(both unwon by turn eight). Normal results alone missed two **real** blind
+losses, however. With Burgeoning plus a high-output land in the mulligan
+hand, held-out index 12 changed from blind T6 to unwon and index 31 from
+blind T5 to T6. These are the same hands whose budget-15 guard was already
+needed; budget alone could not compensate for a one-ply trial.
+
+The profile now uses depth one generally and depth two under the existing
+Burgeoning plus Lotus Field/Lotus Vale/Scorched Ruins guard, excluding hands
+with Fastbond. This needed a generic `bottom_eval_guard_depth` profile field,
+applied with the same hand predicate as `bottom_eval_guard_budget_ms` and
+respecting an explicit `MTG_BOTTOM_EVAL_DEPTH` override. The revised build
+restored the blind T6 and T5 sentinel wins, and all 12 saved first-winning-
+turn references matched. All 4,128 unit cases passed.
+
+Against the depth-two profile in the full 230-game paired screen, guarded
+depth one used 18,471,284 versus 20,832,965 tuning units (-11.3%) and
+26,006,133 versus 28,388,739 held-out units (-8.4%). All 200 single-head
+win turns **and play digests** matched exactly. True two-head used 4,914,105
+versus 5,392,692 units (-8.9%); its sole normal index-26 T5-to-T6 delay is
+the previously verified blind-identical case. Raw manifests, logs, and
+sentinel results are under
+`build/scratch/bloodsun/narrow_burgeoning_ab/{depth1_*,guarddepth*}`.
+
+The same-run seed-1001 five-game directional cost probe used 1,309,729
+Blood Sun units versus 425,539 for Hinata, a 3.08x unit ratio (depth two
+was 3.53x); both Blood Sun arms retained the same 5.8-turn average and play
+digest. Core CPU was 73.5 versus 13.3 seconds, a 5.54x ratio. This small
+probe does **not** establish the formal suite gate, whose metric pools
+searched regression cases by shape. It indicates further cost headroom is
+still needed. Raw output: `build/scratch/bloodsun/narrow_burgeoning_ab/guarddepth_cost5*`.
+
+A default-off wide trial bridge also promoted the complete Revelation,
+Fastbond, two-Lotus, Time Warp package when Blood Sun was active and the
+visible board had at least 11 estimated mana. It was an ordering-only
+attempt to let speculative X>=5 boards find a same-turn win earlier. In a
+30/30/30 screen it saved 2.9% tuning and 2.6% two-head units, added 0.2%
+held-out units, won one tuning game two turns earlier and one held-out game
+one turn earlier, but delayed two-head index 2 from T4 to T6. Correctly
+seeded blind replay confirmed a real T5-to-T6 delay. The promoted trial
+made the bottomer remove **both Explorations** from a hand with Blood Sun,
+Lotus Vale, Revelation, Graven Cairns, and Copperline Gorge; the control
+kept one Exploration and bottomed the Gorge. The experiment's flag and
+code were removed. Raw screen and blind traces are under
+`build/scratch/bloodsun/narrow_burgeoning_ab/widebridge*`.
+
+## Guarded 300-unit bottoming trial cap
+
+The depth-one bottoming trial still ran each decision for up to one virtual
+millisecond, about 900 work units. A 300-unit trial cap reduces speculative
+search inside ordinary bottom choices. An unguarded env-cap pilot lost the
+blind turn-five win for the Burgeoning plus Scorched Ruins sentinel, so the
+profile cap is skipped for the existing Burgeoning plus high-output-land
+resource guard; an explicit `MTG_BOTTOM_EVAL_UNITS` remains an A/B override.
+With that guard, the Lotus Field and Scorched Ruins blind sentinels again
+matched the accepted turn-six and turn-five wins and their play digests.
+
+The guarded cap used 16,128,112 versus 18,471,284 tuning units (-12.7%),
+23,856,326 versus 26,006,133 held-out units (-8.3%), and 4,095,674 versus
+4,914,105 true two-head units (-16.7%) in the 100/100/30 paired screen.
+Normal seeded win turns moved later at tuning indices 8, 43, 60, and 73,
+held-out index 36, and two-head indices 0 and 8; they moved earlier at
+tuning index 22 and held-out indices 35 and 75. Correctly seeded blind
+replays found no delayed win: tuning 8, 43, and 60 matched the control
+win turn and digest; tuning 73 won on turn five in both arms with different
+digests; held-out 36 matched turn six and digest; two-head 8 matched turn
+four and digest, while two-head 0 improved from turn seven to turn four.
+All 12 saved first-winning-turn references and all 4,128 Release unit cases
+(3,667,048 assertions) passed. The full smoke regression passed 243/243 rows
+with no searched-depth play changes.
+
+The same-run five-game seed-1001 probe used 1,141,551 Blood Sun units versus
+425,539 for Hinata, a 2.68x unit ratio. Its core CPU ratio was 197.8 to 40.3
+seconds, or 4.91x. This is a direction sample and not the official cost gate.
+Raw manifests, batch output, per-game wins, and blind traces are in
+`build/scratch/bloodsun/narrow_burgeoning_ab/guardcap*`.
+
+An instrumented true two-head replay of seed 2018/index 16 with this cap
+consumed 307,933 units over 68 decision roots, emitted 263,720 Revelation
+packages, built 179,825 candidate-list entries, and scored 110,936
+candidates. Its largest root is a turn-two setup state with Burgeoning, two
+Cities, and Copperline Gorge in play and Revelation, Fastbond, and Grim Tutor
+in hand; Blood Sun is absent. It alone costs 35,649 units and emits 27,611
+packages. This narrows the next optimization target to package construction
+on setup boards. Raw census: `build/scratch/bloodsun/narrow_burgeoning_ab/guardcap_cost2hg16_census.tsv`.

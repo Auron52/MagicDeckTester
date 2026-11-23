@@ -2376,11 +2376,12 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
     static const bool s_beval_depth_set  = EnvSet("MTG_BOTTOM_EVAL_DEPTH");
     static const bool s_beval_budget_set = EnvSet("MTG_BOTTOM_EVAL_BUDGET");
     static const bool s_beval_topk_set   = EnvSet("MTG_BOTTOM_EVAL_TOPK");
-    const int eff_beval_depth  = s_beval_depth_set  ? s_beval_depth    : m_profile.bottom_eval_depth;
+    int eff_beval_depth  = s_beval_depth_set  ? s_beval_depth    : m_profile.bottom_eval_depth;
     int eff_beval_budget = s_beval_budget_set ? s_beval_budget : m_profile.bottom_eval_budget_ms;
-    if (!s_beval_budget_set && m_profile.bottom_eval_guard_budget_ms > eff_beval_budget)
+    bool guarded_hand = false;
+    if ((!s_beval_budget_set && m_profile.bottom_eval_guard_budget_ms > eff_beval_budget)
+        || (!s_beval_depth_set && m_profile.bottom_eval_guard_depth > eff_beval_depth))
     {
-        bool guarded_hand = false;
         for (const Card& card : ap.hand)
         {
             for (const std::string& name : m_profile.bottom_eval_guard_cards)
@@ -2409,7 +2410,11 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
                 if (!guarded_hand) { break; }
             }
         }
-        if (guarded_hand) { eff_beval_budget = m_profile.bottom_eval_guard_budget_ms; }
+        if (guarded_hand)
+        {
+            if (!s_beval_budget_set) { eff_beval_budget = std::max(eff_beval_budget, m_profile.bottom_eval_guard_budget_ms); }
+            if (!s_beval_depth_set) { eff_beval_depth = std::max(eff_beval_depth, m_profile.bottom_eval_guard_depth); }
+        }
     }
     if (!s_beval_budget_set && !m_profile.bottom_eval_guard_all_cards.empty()
         && m_profile.bottom_eval_guard_all_budget_ms > eff_beval_budget)
@@ -2426,7 +2431,10 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
     }
     const int eff_beval_topk   = s_beval_topk_set ? s_beval_topk_env : m_profile.bottom_eval_topk;
     static const int  s_beval_units_env  = EnvInt("MTG_BOTTOM_EVAL_UNITS", -1);
-    const int eff_beval_units  = EnvSet("MTG_BOTTOM_EVAL_UNITS") ? s_beval_units_env : m_profile.bottom_eval_units;
+    // The same resource-sensitive hands that need a deeper trial must retain its
+    // decision budget. An explicit env cap still wins for controlled A/B runs.
+    const int eff_beval_units  = EnvSet("MTG_BOTTOM_EVAL_UNITS") ? s_beval_units_env
+                                : guarded_hand ? -1 : m_profile.bottom_eval_units;
     // TURN CUT (MTG_BOTTOM_TURN_CUT, SOUND, default ON; =0 plays every candidate out). A candidate whose
     // trial game has finished the incumbent best win turn without winning can neither beat nor tie it,
     // and what the pick reads is only WHICH candidates tie the minimum: `allowed` below, and in the

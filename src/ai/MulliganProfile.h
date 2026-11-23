@@ -192,8 +192,9 @@ struct MulliganProfile
     // EXPLICITLY set (A/B hatch).
     int bottom_eval_depth     = -1;   // -1 = unset (rollouts at real play depth)
     int bottom_eval_budget_ms = -1;   // -1 = unset (rollouts at real play budget)
-    // A hand with one of these cards uses the larger guard budget for its entire
-    // bottoming choice, provided one optional companion is also present.
+    // A hand with one of these cards uses the larger guard budget/depth and
+    // skips the profile unit cap for its entire bottoming choice, provided one
+    // optional companion is also present.
     // This protects high-impact keep/bottom comparisons without raising the
     // trial budget for every hand. Empty any-card list => no guard.
     std::vector<std::string> bottom_eval_guard_cards;
@@ -205,6 +206,7 @@ struct MulliganProfile
     // straightforward; skip the expensive guard when any excluded card is held.
     std::vector<std::string> bottom_eval_guard_exclude_cards;
     int bottom_eval_guard_budget_ms = -1;
+    int bottom_eval_guard_depth = -1;
     // A second, narrower guard fires only when every listed card is present.
     // It can preserve a resource-sensitive bottom choice without paying the
     // larger any-card guard budget on unrelated hands.

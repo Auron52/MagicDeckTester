@@ -74,7 +74,8 @@
   "hand_score_threshold": -1e+18,
   "mulligan": {
     "bottom_eval_budget_ms": 1,
-    "bottom_eval_depth": 2,
+    "bottom_eval_depth": 1,
+    "bottom_eval_units": 300,
     "bottom_eval_guard_all_budget_ms": 2,
     "bottom_eval_guard_all_cards": [
       "Blood Sun",
@@ -82,6 +83,7 @@
       "Copperline Gorge"
     ],
     "bottom_eval_guard_budget_ms": 15,
+    "bottom_eval_guard_depth": 2,
     "bottom_eval_guard_cards": [
       "Burgeoning"
     ],
