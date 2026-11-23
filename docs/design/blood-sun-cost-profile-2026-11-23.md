@@ -56,8 +56,8 @@ used 238.01 user CPU seconds while the same-run Hinata control used 13.80,
 or 17.2×. Blood Sun's average win score moved from 5.8 to 6.0. This sample
 is still directional, not the official suite gate, and the score movement
 requires per-game attribution before it can count as a quality-safe cost
-gain. Paired full-bottoming, budget-15, and guarded per-game replays are
-running under `build/scratch/bloodsun/cost_gate_probe_guard/`.
+gain. Paired full-bottoming, budget-15, and guarded per-game replays were
+recorded under `build/scratch/bloodsun/cost_gate_probe_guard/`.
 The moved game is index 3/seed 1004: budget 15 wins T6, the guard wins T7.
 Correctly seeded blind full, budget-15, and guard singleton replays are all
 unwon by T8; the budget-15 and guard arms also have the **same play digest**.
@@ -568,7 +568,7 @@ game traces show the two arms kept the same five-card mulligan attempt and
 bottomed a Golgari Rot Farm first. Budget 15 then bottomed Lotus Field and
 kept Burgeoning; budget 10 bottomed Burgeoning and kept Lotus Field. The
 Burgeoning line deployed on T3 and won T6; the Lotus Field line had no win
-by T8. A budget-12 blind replay is running as the smallest simple refinement.
+by T8. A budget-12 blind replay reproduced the same loss.
 Budget 10 is not shipped.
 
 An intermediate global budget 12 reproduced the same held-out blind loss.
@@ -579,8 +579,8 @@ In the 90-game normal screen, the guard preserved every held-out and two-head
 win turn **and digest** and saved 22.4% and 12.8% of their units relative to
 the shipped budget-15 profile. Tuning saved 12.5% and retained the two later
 normal wins at indices 2 and 8, both already shown to have identical blind
-outcomes and digests. The 230-game expansion is running before any adoption.
-The guard remains in a scratch profile under
+outcomes and digests. The 230-game expansion followed before adoption.
+The trial guard profile is archived under
 `build/scratch/bloodsun/bottom_guard_burgeoning/`.
 The expansion found an additional later ordinary seeded tuning result at
 index 62, T7→T8, and held-out index 35, T3→T4. Fresh paired blind replays
@@ -604,4 +604,154 @@ cost: its 30-game tuning, held-out, and two-head sets saved 77.5%, 78.0%, and
 and 6 later or lost wins respectively (held-out had one earlier win). Dropping
 bottoming rollouts globally is not a quality-safe optimization. Raw results:
 `build/scratch/bloodsun/bottom_rollouts_off_90/`.
-Raw screen: `build/scratch/bloodsun/bottom_d4b10_90/`.
+
+## Updated heavy two-head decision census
+
+With the guarded bottoming profile, true two-head seed 2018/index 16 still
+wins T7. One-thread Release diagnostics counted 1,578,131 deterministic units,
+890,207 emitted Revelation packages, and 935,721 candidate-list entries over
+52 decision roots. Its two heaviest roots are both **turn-two setup choices
+without Blood Sun active**, not a missed on-board go-off. They cost 337,517
+and 337,512 units and together account for 623,785 candidate-list entries
+(66.7% of this game's total). One board has City of Brass and a tapped
+Copperline Gorge beside Fastbond, with Revelation, Grim Tutor, and Ulamog in
+hand; the other has Burgeoning and two Cities, with Revelation, Fastbond,
+Grim Tutor, and Ulamog in hand. Each root emits about 66,000 Revelation
+packages while looking ahead at setup. A later T4 root costs 82,057 units
+with only 16 Revelation packages, confirming that package count alone does
+not describe every heavy decision. Raw census, trace, and diagnostics:
+`build/scratch/bloodsun/guard_cost_profile_2hg16/`.
+
+## Lower bottoming-budget trial
+
+A depth-4/budget-5 trial guarded Burgeoning, Fastbond, and Exploration at
+budget 15. Against the shipped budget-10/Burgeoning-guard profile on 30
+tuning, 30 held-out, and 30 true two-head games, the held-out and two-head
+play outcomes and digests were identical, but work increased from
+9,594,402 to 12,358,510 and from 14,109,558 to 16,185,191 units. The
+broad guard effectively restored the expensive budget-15 policy in these
+hands. Tuning used 10,014,609 versus 9,485,206 units; two normal seeded
+wins moved one turn earlier, with no later wins. Correctly seeded blind
+replays of held-out index 2 and true two-head index 6 matched the shipped
+profile's win turn and digest exactly in both arms. This broad guard is not
+a useful cost optimization. A narrower budget-5 trial guards Burgeoning
+alone. Raw screen and blind pair:
+`build/scratch/bloodsun/bottom_guard_b5_enablers/`.
+
+The narrower trial (depth 4, budget 5, only Burgeoning at 15) used
+9,008,607 versus 9,485,206 tuning units, 7,533,088 versus 9,594,402
+held-out units, and 11,266,625 versus 14,109,558 two-head units in the
+30/30/30 screen. Its normal seeded wins moved later at tuning index 25
+(T3→T4), held-out indices 2 and 11 (both T3→T4), and two-head indices 2
+(T4→T6) and 6 (T4→T5); it also moved tuning indices 2 and 8 and held-out
+index 0 earlier. Fresh paired blind replays matched exactly for tuning
+index 25 (both unwon by T8), held-out index 11 (both T6), and two-head
+index 2 (both T5). Held-out index 2 won T4 in both blind arms but with
+different play digests. Two-head index 6 won T6 in both blind arms with
+different digests. The 230-game expansion used 30,709,142 versus 34,915,438
+tuning units (−12.05%), 41,997,260 versus 50,563,987 held-out units
+(−16.94%), and 11,266,625 versus 14,109,558 two-head units (−20.15%).
+It added normal seeded delays at tuning indices 50 and 94 (T5→T6), tuning
+index 52 (T5→unwon by T8), and held-out index 65 (T8→unwon). Paired blind
+replays of 50 and 94 won T6 and T5 respectively with matching digests;
+index 52 won T6 in both arms with different digests; index 65 was unwon by
+T8 in both arms with different digests. Thus none of the identified delayed
+normal wins survived as a blind win-turn loss, though the different digests
+show that the lower budget changes some decisions. The deck profile now
+ships depth 4/budget 5 with the same budget-15 Burgeoning guard. All
+4,128 Release unit cases passed (3,667,048 assertions), and all 12 saved
+first-winning-turn reference handoffs still matched. A same-run five-game
+Release probe at seed 1001 used 171.19 user CPU seconds for Blood Sun and
+16.11 for Hinata, or 10.6×. Its 4,385,855 versus 425,539 deterministic
+work units give a similar 10.3× scale. This is directional, not the official
+suite gate; Blood Sun has no suite cases yet and still needs a large cost
+reduction to reach the 3× bar. Raw results:
+`build/scratch/bloodsun/bottom_guard_b5_burgeoning/`.
+
+## Emrakul singleton package on the win turn
+
+The regression smoke sanity gate exposed
+`bloodsun_emrakul_claimL_21_pruneon_budgeted`: from a T5 board with Blood
+Sun, an attacking Emrakul, and 21 untapped Swamps, the budgeted search cast
+Revelation X=2 for another Revelation and Emrakul, then cast Emrakul on T6.
+The unbudgeted search instead used X=1 for Emrakul and cast it on T5; its
+extra turn supplied lethal combat in the same credited round. Raising the
+scenario budget from 100 to 5,000 virtual ms still took the delayed line,
+so the problem was package order, not a simple timeout. The provider now
+promotes the singleton Emrakul package into wave zero when Blood Sun is
+active and this turn's estimated mana reaches 21. Normal package caps and
+cast payment remain in force. The formerly failing budgeted scenario now
+wins T5. The rebuilt binary passed all 4,128 unit cases (3,667,048
+assertions), all 12 saved first-winning-turn references, and the Release
+smoke tier (243/243 jobs; zero per-game searched play changes versus
+committed ground truth). In the rebuilt baseline's 230-game paired replay,
+all win turns matched the pre-fix budget-5 run. Play digests changed at
+tuning indices 17 and 57 and two-head index 16, with none in held-out;
+work changed by only +98, +43, and −682 units respectively. The singleton
+promotion repaired the explicit scenario without broad changes to the
+sampled play.
+
+## Grim Tutor prune under the cheaper bottomer
+
+The previously tested Grim Tutor prune, with LAND_DROP, LAND_BOARD,
+TWNEXT, and LATE enabled, was replayed against the repaired baseline in
+one 460-game batch (100 tuning, 100 held-out, 30 true two-head per arm).
+Deterministic work fell 30,709,240→29,384,051 units (−4.3%) in tuning,
+41,997,303→40,026,095 (−4.7%) in held-out, and 11,265,943→10,134,565
+(−10.0%) in two-head. Mean win score moved 5.38→5.32, 5.31→5.32, and
+5.30→5.20 respectively. There were many individual changes, so averages
+alone cannot approve the prune.
+
+Correctly seeded blind replays of every identified *later* normal win
+found two real losses: held-out index 6 T5→T6 and index 75 T5→T6. The
+other delayed cases matched or improved their blind win turns, including
+tuning index 34 (baseline T7, Grim T6), tuning index 76 (baseline unwon by
+T8, Grim T8), and two-head index 24 (both unwon by T8). Direct traces of
+index 6 show the divergence begins in T1 setup; the baseline plays
+Exploration and holds Fastbond, then Grim fetches Revelation on T2 and
+Dimir Machinations finds Blood Sun on T3. The full Grim arm plays
+Fastbond on T1, spends five life on land drops, and has Grim fetch Blood
+Sun on T2; its Revelation chain starts later. Ablations isolate LATE as
+the cause: prune plus all three recovery rules **without** LATE matches
+the baseline win turn and digest exactly in both blind counterexamples;
+turning LATE back on delays each by a round. Restricting LATE to states with
+Blood Sun active, and then to the current decision turn, still delayed
+held-out index 75. Its trace shows that the late tier changed a bottoming
+trial's evaluation: the baseline bottomed Copperline Gorge and kept Dimir
+Machinations; the late arm did the reverse. The four-rule prune without
+LATE used 31,121,877 versus 30,709,240 tuning units (+1.3%), 43,670,137
+versus 41,997,303 held-out units (+4.0%), and 10,628,423 versus 11,265,943
+two-head units (−5.7%) in the 230-game paired screen. Its normal seeded
+play moved 34, 40, and 9 games respectively; ten held-out games won later.
+Blind replays of held-out indices 20 and 66 matched the baseline exactly,
+while tuning index 60 actually improved from T5 to T4. Tuning index 62
+matched exactly at the T8 horizon, but index 89 exposed a real blind loss:
+the baseline won T4 and the four-rule arm won T5. With higher work in both
+100-game single-head sets and this blind win-turn loss, the four-rule arm
+does not justify switching the default on. A full trace of index 89 shows
+the same six-card keep and bottom, then a T1 setup divergence: the baseline
+plays Blooming Marsh, Exploration, and Golgari Rot Farm, while the pruned
+arm plays Blooming Marsh, Exploration, Overgrown Tomb, and Burgeoning.
+The baseline has Blood Sun and a Lotus by T3 and starts its winning
+Revelation chain on T4; the pruned arm starts that chain on T5. Thus the
+Grim target restriction changes the value of T1 setup through lookahead,
+even before a Grim Tutor is cast. Any further refinement must preserve
+this early setup line. No Grim prune is shipped yet. Raw
+batch, traces, and blind pairs:
+`build/scratch/bloodsun/claimL_grim_ab/`.
+
+## Budget-3 bottoming follow-up
+
+Keeping depth 4 and the budget-15 Burgeoning guard, a budget-3 bottoming
+trial used 7,879,110 versus 9,008,613 tuning units (−12.5%), 6,832,181
+versus 7,533,088 held-out units (−9.3%), and 9,337,435 versus 11,265,943
+true two-head units (−17.1%) in a paired 30/30/30 Release screen. The
+two-head win turns were unchanged. Normal seeded tuning games 2 and 22
+and held-out games 8 and 29 won later; the first blind checks for tuning 2
+and held-out 8 matched the budget-5 baseline exactly. Held-out 29 also
+matched exactly at T5; tuning 22 was unwon by T8 in both blind arms, with
+a changed play digest. Thus no identified normal seeded delay survived as
+a blind win-turn loss. This is a cost probe, not a shipped budget change;
+a broader screen is needed because three sets of 30 games cannot establish
+the quality of a mulligan-policy change.
+Raw data: `build/scratch/bloodsun/bottom_budget_b3/`.

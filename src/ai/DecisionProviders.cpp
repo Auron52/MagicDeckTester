@@ -73437,6 +73437,7 @@ void BloodSunProvider::RevelationClassOrder(const GameState& s, const std::vecto
 }
 
 bool BloodSunRevExplorationBridge(const GameState& s, int controller);
+int BloodSunTurnManaEstimate(const GameState& s, int controller);
 
 // The first four rank-lex packages of each X are usually all big-land combinations. Two saved
 // first-turn wins need a different package before that expansion: a held Emrakul plus Fastbond,
@@ -73504,6 +73505,13 @@ std::vector<std::vector<std::string>> BloodSunProvider::RevelationPriorityPackag
             land_mana += std::max(1, EffectiveLandDef(s, *d).params.produces_amount);
         }
     }
+    // Revelation X=1 can fetch and cast Emrakul immediately at 21 mana.
+    // The rank-lex wave otherwise spends its early slots on lands and a
+    // budgeted search can defer that same-round win to the next turn.
+    // This is only an ordering promotion: the normal caps and payment check
+    // still validate the package and the continuation.
+    if (sun_out && emrakul > 0 && BloodSunTurnManaEstimate(s, me) >= 21)
+    { out.push_back({ "Emrakul, the Aeons Torn" }); }
     if (sun_out && emrakul_held && fb && !lotuses.empty() && warp && hand_lands >= 2 && pl.life > hand_lands
         && land_mana + 3 >= 15)
     { out.push_back({ "Fastbond", lotuses[0], "Time Warp" }); }
