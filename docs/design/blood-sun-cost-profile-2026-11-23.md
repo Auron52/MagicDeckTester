@@ -192,6 +192,13 @@ to include package inventory, held pieces, colours, land drops, and life; a
 bare `X>=6` assertion would flag exhausted chains as missed wins. Raw probes:
 `build/scratch/bloodsun/wide_redflag/gi16_true2hg.{out,err}` and
 `gi16_xdiag.{out,err}` in the primary checkout's build directory.
+The T7 X=12 event was a depth-1 hypothetical rollout (`rollout=2`), not the
+played decision. The first-turn package priority is intentionally inactive
+there because applying it inside bottoming trials changed earlier setup
+choices. Also, the list records Revelation casts before their fetched-card
+continuations, so its zero Time Warp *plans* do not prove that a Time Warp
+cannot be cast after Revelation. A useful wide-package red flag must check a
+real continuation, not just the first candidate list.
 
 The provider now has a narrow same-turn wave-zero bridge for Fastbond already
 on the battlefield and a max-X setup package assembled from missing roles.
