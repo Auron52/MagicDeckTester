@@ -197,6 +197,11 @@ struct MulliganProfile
     // raising the trial budget for every hand. Empty list => no guard.
     std::vector<std::string> bottom_eval_guard_cards;
     int bottom_eval_guard_budget_ms = -1;
+    // A second, narrower guard fires only when every listed card is present.
+    // It can preserve a resource-sensitive bottom choice without paying the
+    // larger any-card guard budget on unrelated hands.
+    std::vector<std::string> bottom_eval_guard_all_cards;
+    int bottom_eval_guard_all_budget_ms = -1;
     int bottom_eval_topk      = 0;    //  0 = no refine stage
     // Finer than bottom_eval_budget_ms: the bottoming rollouts' per-decision budget in raw WORK UNITS
     // (a virtual ms is 900), for decks whose bottoming choice is flat all the way down to 1 ms

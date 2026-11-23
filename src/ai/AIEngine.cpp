@@ -2391,6 +2391,19 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
         }
         if (guarded_hand) { eff_beval_budget = m_profile.bottom_eval_guard_budget_ms; }
     }
+    if (!s_beval_budget_set && !m_profile.bottom_eval_guard_all_cards.empty()
+        && m_profile.bottom_eval_guard_all_budget_ms > eff_beval_budget)
+    {
+        bool all_present = true;
+        for (const std::string& name : m_profile.bottom_eval_guard_all_cards)
+        {
+            bool found = false;
+            for (const Card& card : ap.hand)
+            { if (card.m_name.str() == name) { found = true; break; } }
+            if (!found) { all_present = false; break; }
+        }
+        if (all_present) { eff_beval_budget = m_profile.bottom_eval_guard_all_budget_ms; }
+    }
     const int eff_beval_topk   = s_beval_topk_set ? s_beval_topk_env : m_profile.bottom_eval_topk;
     static const int  s_beval_units_env  = EnvInt("MTG_BOTTOM_EVAL_UNITS", -1);
     const int eff_beval_units  = EnvSet("MTG_BOTTOM_EVAL_UNITS") ? s_beval_units_env : m_profile.bottom_eval_units;

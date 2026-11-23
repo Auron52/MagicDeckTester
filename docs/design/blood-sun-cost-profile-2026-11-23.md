@@ -755,3 +755,123 @@ a blind win-turn loss. This is a cost probe, not a shipped budget change;
 a broader screen is needed because three sets of 30 games cannot establish
 the quality of a mulligan-policy change.
 Raw data: `build/scratch/bloodsun/bottom_budget_b3/`.
+
+The 230-game expansion used 30,709,240→27,924,120 tuning units (−9.1%),
+41,997,303→37,992,545 held-out units (−9.5%), and
+11,265,943→9,337,435 true two-head units (−17.1%). Two-head win turns all
+matched, with one play-digest change. Normal seeded tuning indices 2, 22,
+and 34 were later, offset by an earlier win at index 50; held-out indices
+8, 29, and 39 were later. The pilot's blind replays already matched the
+baseline win turn for 2, 22, 8, and 29. Fresh blind pairs for indices 34
+and 39 also matched the baseline win turn: tuning 34 was T7 in both arms
+with different play digests, while held-out 39 was T7 in both with the same
+digest. No identified normal seeded delay survived as a blind win-turn
+loss. The budget-3 policy is adopted below after the independent depth-3
+pilot finished reading the current profile.
+
+## Depth-3 bottoming pilot
+
+Relative to depth 4 at the same budget 5, tuning used 7,779,008 versus
+9,008,613 units (−13.7%) with one normal seeded T8→unwon result;
+held-out used 7,308,863 versus 7,533,088 units (−3.0%) with identical
+win turns and digests; two-head used 11,096,508 versus 11,265,943 units
+(−1.5%) with identical win turns and digests. The tuning delay (index 0)
+was unwon by T8 in both correctly seeded blind arms with identical
+digests. The small held-out and two-head savings do not justify stacking
+a depth change on the cheaper budget; the production depth stays four.
+Raw data: `build/scratch/bloodsun/bottom_depth_d3/`.
+
+## Budget-2 bottoming pilot
+
+Against the adopted depth-4/budget-3 candidate, budget 2 used
+7,576,234 versus 7,879,110 tuning units (−3.8%), 6,453,856 versus
+6,832,181 held-out units (−5.5%), and 8,165,251 versus 9,337,435
+true two-head units (−12.6%) in a 30/30/30 paired Release screen.
+Tuning gained a normal seeded T7→T5 win with no delays; held-out moved
+index 8 T4→T3 and index 7 T5→T6, for an unchanged average; two-head
+win turns all matched. A paired blind replay of held-out index 7 is
+an improvement for budget 2: T4 versus budget 3's T8, despite the
+normal seeded T5→T6 result. A 230-game expansion is running. Budget 2
+is an experimental next step and is not shipped.
+Raw data: `build/scratch/bloodsun/bottom_budget_b2/`.
+
+The 230-game expansion saved 5.6% of tuning work (27,924,120→26,356,726),
+6.7% held-out (37,992,545→35,441,102), and 12.6% two-head
+(9,337,435→8,165,251). Mean win score was unchanged in tuning and
+two-head, and worsened 5.34→5.35 in held-out. Normal seeded tuning
+indices 50 and 60 won later, but correctly seeded blind replays matched
+the budget-3 win turns and digests exactly. Held-out index 7's pilot blind
+pair improved T8→T4; new held-out index 75 matched T5 and the play digest
+exactly in both blind arms. Two-head win turns all matched. With no blind
+win-turn loss among the identified normal seeded delays, the profile now
+uses budget 2 at depth 4 with the budget-15 Burgeoning guard. Validation
+of this final setting is recorded below.
+
+## Budget-1 bottoming pilot
+
+Budget 1 against budget 2 saved 8.5% tuning work
+(7,576,234→6,935,474), 11.8% held-out (6,453,856→5,690,740), and
+11.4% true two-head (8,165,251→7,230,422) in a 30/30/30 paired
+screen. Held-out win turns all matched. Tuning index 16 moved T5→T8 in
+the normal seeded run but improved from unwon by T8 to T8 under the
+correctly seeded blind replay. Two-head index 0 moved T3→T5 and index 2
+moved T6→T4 in the normal seeded run. Index 0 matched T7 and its play
+digest exactly in both blind arms. A 230-game expansion is running.
+Budget 1 is not shipped. Raw data:
+`build/scratch/bloodsun/bottom_budget_b1/`.
+
+The 230-game expansion saved 6.6% of tuning work
+(26,356,726→24,622,325), 6.9% held-out
+(35,441,102→32,987,529), and 11.4% two-head
+(8,165,251→7,230,422). Mean win score worsened by 0.01 in each
+single-head set and stayed level in two-head. Normal seeded tuning index
+68 and held-out index 42 became newly later. The tuning index-68 blind
+replay found a **real** T6→T7 loss; index 42 is still being checked. The
+budget-1 setting therefore needs a targeted guard before it can be
+considered for adoption.
+
+The blind index-68 trace kept the same five-card mulligan attempt and
+bottomed Diabolic Revelation in both arms. Budget 2 bottomed Copperline
+Gorge, keeping City of Brass beside Blood Sun, Exploration, Golgari Rot
+Farm, and Dimir Machinations; budget 1 bottomed City and kept Gorge.
+The City line plays Exploration and a second land on T1, casts Blood Sun
+on T3, and wins T6. The Gorge line does not play its second land until
+T2 and wins T7. A generic all-cards bottoming guard is being tested at
+budget 2 only when Blood Sun, City of Brass, and Copperline Gorge all
+appear in the bottoming hand. This targets the observed colour and land
+timing distinction while leaving other hands at budget 1.
+The targeted blind replay restored the budget-2 T6 win and exact play
+digest at index 68, with the same 783,325 work units in both arms. A
+full 230-game paired screen of the guarded budget-1 profile is now
+running before considering adoption.
+
+The guarded 230-game screen used 24,665,898 versus 26,356,726 tuning
+units (−6.4%), 33,005,654 versus 35,441,102 held-out units (−6.9%),
+and 7,178,411 versus 8,165,251 two-head units (−12.1%). Mean win
+score was unchanged at 5.41 in tuning, moved 5.35→5.36 in held-out,
+and improved 5.30→5.23 in two-head. In normal seeded play, tuning
+index 68 returned to its budget-2 win turn; the only remaining later
+single-head cases were tuning index 16 and held-out index 42. Two-head
+had no later wins and improved index 2 T6→T4. Correctly seeded blind
+confirmations of the two remaining later cases are running before
+adoption. Raw screen and target replay:
+`build/scratch/bloodsun/bottom_budget_b1_guard/`.
+
+The final blind confirmations gave tuning index 16 an **earlier** T8 win
+than budget 2 (unwon by T8), and held-out index 42 the same T6 win.
+The deck profile now uses depth 4/budget 1, retains the budget-15
+Burgeoning guard, and adds the budget-2 all-cards guard for Blood Sun,
+City of Brass, and Copperline Gorge. The generic engine field is absent
+on other decks and does not change their bottoming settings.
+The rebuilt Release binary passed all 4,128 unit cases (3,667,048
+assertions), all 12 saved first-winning-turn references, and the smoke
+regression (243/243 jobs, zero searched-depth slowdowns or play changes
+against committed ground truth). A same-run five-game Release cost probe
+at seed 1001 used 115.789 user CPU seconds and 2,594,213 deterministic
+units for Blood Sun versus 14.361 seconds and 425,539 units for Hinata:
+8.06× CPU and 6.10× units. The earlier depth-4/budget-5 profile had a
+10.6× CPU ratio in the same probe shape, so the guarded budget-1 policy
+improved directional cost materially. The deck still exceeds the suite's
+3× admission bar, and this small probe is not the official suite gate;
+exhaustive mulligan profile generation remains deferred. Raw probe:
+`build/scratch/bloodsun/bottom_budget_b1_guard/cost_probe.*`.
