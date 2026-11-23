@@ -93382,47 +93382,49 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 }
                 if (any_quake) { break; }
             }
-            const int me = state.active_player_index;
-            int board_ceil = 1 << 20;
-            for (const Permanent& q : state.battlefield)
+            if (any_quake)
             {
-                if (!any_quake) { break; }
-                if (q.controller_index != me || !q.card.IsCreature()) { continue; }
-                if (q.HasKeyword(Keyword::Indestructible)) { continue; }
-                board_ceil = std::min(board_ceil, std::max(0, LethalToughness(q, state) - q.damage - 1));
-            }
-            // key (plan without the quake's X) -> (index of the best kept plan, its X)
-            std::unordered_map<std::string, std::pair<std::size_t, int>> best;
-            std::vector<char> drop(deduped.size(), 0);
-            for (std::size_t i = 0; i < deduped.size(); ++i)
-            {
-                const TurnSolver::Plan& p = deduped[i];
-                int qi = -1, ceil = board_ceil;
-                for (std::size_t k = 0; k < p.actions.size(); ++k)
+                const int me = state.active_player_index;
+                int board_ceil = 1 << 20;
+                for (const Permanent& q : state.battlefield)
                 {
-                    const Action& a = p.actions[k];
-                    if (a.kind != Action::Kind::CastFromHand || a.def == nullptr) { continue; }
-                    if (a.def->params.x_damage_each_creature_and_player)
-                    { if (qi >= 0) { qi = -2; break; } qi = static_cast<int>(k); continue; }
-                    if (a.def->card.IsCreature() && a.def->card.m_toughness.has_value()
-                        && !a.def->card.HasKeyword(Keyword::Indestructible))
-                    { ceil = std::min(ceil, std::max(0, *a.def->card.m_toughness - 1)); }
+                    if (q.controller_index != me || !q.card.IsCreature()) { continue; }
+                    if (q.HasKeyword(Keyword::Indestructible)) { continue; }
+                    board_ceil = std::min(board_ceil, std::max(0, LethalToughness(q, state) - q.damage - 1));
                 }
-                if (qi < 0) { continue; }                  // no quake, or two (left alone)
-                const int x = p.actions[static_cast<std::size_t>(qi)].chosen_x;
-                if (x <= 0 || x > ceil) { continue; }      // X = 0 (Spellshock) and overkill untouched
-                TurnSolver::Plan k = p;
-                k.actions[static_cast<std::size_t>(qi)].chosen_x = -99;
-                const std::string key = plan_signature(k);
-                auto it = best.find(key);
-                if (it == best.end()) { best.emplace(key, std::make_pair(i, x)); continue; }
-                if (x > it->second.second) { drop[it->second.first] = 1; it->second = { i, x }; }
-                else                       { drop[i] = 1; }
+                // key (plan without the quake's X) -> (index of the best kept plan, its X)
+                std::unordered_map<std::string, std::pair<std::size_t, int>> best;
+                std::vector<char> drop(deduped.size(), 0);
+                for (std::size_t i = 0; i < deduped.size(); ++i)
+                {
+                    const TurnSolver::Plan& p = deduped[i];
+                    int qi = -1, ceil = board_ceil;
+                    for (std::size_t k = 0; k < p.actions.size(); ++k)
+                    {
+                        const Action& a = p.actions[k];
+                        if (a.kind != Action::Kind::CastFromHand || a.def == nullptr) { continue; }
+                        if (a.def->params.x_damage_each_creature_and_player)
+                        { if (qi >= 0) { qi = -2; break; } qi = static_cast<int>(k); continue; }
+                        if (a.def->card.IsCreature() && a.def->card.m_toughness.has_value()
+                            && !a.def->card.HasKeyword(Keyword::Indestructible))
+                        { ceil = std::min(ceil, std::max(0, *a.def->card.m_toughness - 1)); }
+                    }
+                    if (qi < 0) { continue; }                  // no quake, or two (left alone)
+                    const int x = p.actions[static_cast<std::size_t>(qi)].chosen_x;
+                    if (x <= 0 || x > ceil) { continue; }      // X = 0 (Spellshock) and overkill untouched
+                    TurnSolver::Plan k = p;
+                    k.actions[static_cast<std::size_t>(qi)].chosen_x = -99;
+                    const std::string key = plan_signature(k);
+                    auto it = best.find(key);
+                    if (it == best.end()) { best.emplace(key, std::make_pair(i, x)); continue; }
+                    if (x > it->second.second) { drop[it->second.first] = 1; it->second = { i, x }; }
+                    else                       { drop[i] = 1; }
+                }
+                std::size_t w = 0;
+                for (std::size_t i = 0; i < deduped.size(); ++i)
+                { if (!drop[i]) { if (w != i) { deduped[w] = std::move(deduped[i]); } ++w; } }
+                deduped.resize(w);
             }
-            std::size_t w = 0;
-            for (std::size_t i = 0; i < deduped.size(); ++i)
-            { if (!drop[i]) { if (w != i) { deduped[w] = std::move(deduped[i]); } ++w; } }
-            deduped.resize(w);
         }
     }
 
