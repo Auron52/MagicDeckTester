@@ -44563,6 +44563,18 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 auto over_group_cap = [&](const std::vector<int>& cc) -> bool
                 {
                     if (grp.empty()) { return false; }
+                    // Blood Sun's red-source group is the common case: one group of
+                    // cap one. Check it without allocating a vector for every
+                    // Revelation multiset visited by the rank-lex walk.
+                    if (grp_cap.size() == 1)
+                    {
+                        int used = 0;
+                        for (std::size_t r = 0; r < cc.size() && r < grp.size(); ++r)
+                        {
+                            if (grp[r] == 0 && (used += cc[r]) > grp_cap[0]) { return true; }
+                        }
+                        return false;
+                    }
                     std::vector<int> used(grp_cap.size(), 0);
                     for (std::size_t r = 0; r < cc.size() && r < grp.size(); ++r)
                     {

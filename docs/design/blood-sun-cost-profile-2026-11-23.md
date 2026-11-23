@@ -376,6 +376,17 @@ correctly seeded blind cases. The cheaper bottom-evaluation family is
 rejected for Blood Sun at these settings. Raw `.wins` and `.units` files are in
 `build/scratch/bloodsun/prune_counterexamples/glog_bottom_*_90`.
 
+The correctly seeded two-head index 6 trace identifies the actual bottoming
+divergence. Both arms reject the same first two mulligans, then see Copperline
+Gorge, Fastbond, Scorched Ruins, Graven Cairns, Exploration, Revelation, and a
+second Copperline Gorge. Full depth bottoms Scorched Ruins and Fastbond, keeps
+both Gorges, and wins on T6. Depth 3/budget 10 bottoms both Gorges, keeps the
+Fastbond/Ruins pair, and wins on T7. The blind bottomer averages each single-card
+removal over reshuffled futures; its code explicitly excludes the top-K refine.
+Increasing `MTG_BOTTOM_EVAL_TOPK` therefore cannot repair this particular pick.
+Direct traces: `log_bottom_2hg6_blind_control` and
+`log_bottom_2hg6_blind_d3b10k1` under `prune_counterexamples/`.
+
 ## One-Emrakul package-cap pilot
 
 An experimental `MTG_BLOODSUN_EMRAKUL_FETCH_ONE=1` limited a Revelation
@@ -392,3 +403,13 @@ work while adding 0.4% of two-head work. The arm and its flag were removed:
 it cannot materially help the admission cost. Raw pilot logs:
 `glog_emrakul_fetch_one_90`, `glog_emrakul_fetch_one_root_sun_90`, and
 `glog_emrakul_later_blind_*`.
+
+## Exact Revelation group-check fast path
+
+Blood Sun's Revelation packages can have one capped class group (the two red
+sources). The old group check allocated a fresh count vector for each multiset
+visited by the rank-lex package walk. A one-group path now counts directly in
+an integer; the existing vector path remains for providers with several groups.
+This preserves the accepted multiset set and order. The Release unit suite and
+all 12 first-turn reference handoffs passed. No speedup is claimed without a
+paired measurement; deterministic search work units should remain unchanged.
