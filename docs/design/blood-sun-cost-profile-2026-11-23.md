@@ -1157,3 +1157,15 @@ Cities, and Copperline Gorge in play and Revelation, Fastbond, and Grim Tutor
 in hand; Blood Sun is absent. It alone costs 35,649 units and emits 27,611
 packages. This narrows the next optimization target to package construction
 on setup boards. Raw census: `build/scratch/bloodsun/narrow_burgeoning_ab/guardcap_cost2hg16_census.tsv`.
+
+## Suite admission gate
+
+With provisional Blood Sun rows in all three suite tiers, the official
+same-run regression cost gate passed: Blood Sun's worst searched shape was
+16,604.180 core ms/game (depth five, budget 20), versus Hinata's
+8,127.913 core ms/game, or **2.04x** against the pinned 3x limit. The
+five Blood Sun regression jobs consumed 2,674.0 core seconds in total.
+The suite entry rows and ground truth were adopted in smoke (4 rows),
+regression (5 rows), and overnight (4 rows), with no pre-existing keys
+changed. The mulligan generator can start on this frozen engine.
+Raw verdict: `build/scratch/bloodsun/narrow_burgeoning_ab/guardcap_suite_gate.out`.
