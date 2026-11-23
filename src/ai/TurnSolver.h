@@ -3137,6 +3137,7 @@ public:
     static void              ChargeAaRouteUnits(SearchBudget* budget, int n);
     // The turn number of the decision frame DecisionBudget() belongs to (-1 when no frame is open).
     static int               DecisionRootTurn();
+    static bool              DecisionRootBloodSun();
     // THE COMBO OFF ROUTE'S RESOLUTION TAPE (core/RouteTape.h; MTG_AA_ROUTE_TAPE): one route link's breakpoint
     // resolutions, in the order its apply reached them.
     struct RouteBpTape

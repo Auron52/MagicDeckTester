@@ -4229,6 +4229,7 @@ static thread_local int           g_d0_permit_nest     = 0;       // live Greedy
 // binding budget finishes the current turn's frames before it stops paying for later ones (USER
 // preference, CLAUDE.md "WHEN A BUDGET BINDS, FINISH THE TURN BEFORE REACHING THE NEXT").
 static thread_local int           g_decision_root_turn = -1;
+static thread_local bool          g_decision_root_blood_sun = false;
 SearchBudget* TurnSolver::DecisionBudget()   { return g_decision_budget; }
 
 void AlchemistComboRouteNoteApplyContext(int other_actions);   // DecisionProviders.cpp (MTG_AA_ROUTE_STATS only)
@@ -4299,6 +4300,7 @@ bool TurnSolver::RouteTapeScope::Clean() const
         && routetape::t_tutor_pos == (tut_ != nullptr ? tut_->size() : 0);
 }
 int           TurnSolver::DecisionRootTurn() { return g_decision_root_turn; }
+bool          TurnSolver::DecisionRootBloodSun() { return g_decision_root_blood_sun; }
 bool          TurnSolver::DecisionRootOpen() { return g_decision_root_open; }
 bool          TurnSolver::InD0Runner()       { return g_d0_permit_nest > 0; }
 // Owned by the OUTERMOST frame of a real decision -- SolveWithLookahead's budgeted root and
@@ -4311,18 +4313,23 @@ struct DecisionBudgetScope
     SearchBudget* const prev;
     const bool          prev_open;
     const int           prev_turn;
-    DecisionBudgetScope(bool set, SearchBudget* b, int turn)
-        : prev(g_decision_budget), prev_open(g_decision_root_open), prev_turn(g_decision_root_turn)
+    const bool          prev_blood_sun;
+    DecisionBudgetScope(bool set, SearchBudget* b, const GameState& state)
+        : prev(g_decision_budget), prev_open(g_decision_root_open), prev_turn(g_decision_root_turn),
+          prev_blood_sun(g_decision_root_blood_sun)
     {
         if (set)
         {
             g_decision_budget    = (b != nullptr && !b->Unlimited()) ? b : nullptr;
             g_decision_root_open = true;
-            g_decision_root_turn = turn;
+            g_decision_root_turn = state.TurnSeq();
+            g_decision_root_blood_sun = state.deck_has_land_ability_loss
+                                     && LandNonManaAbilitiesSuppressed(state);
         }
     }
     ~DecisionBudgetScope()
-    { g_decision_budget = prev; g_decision_root_open = prev_open; g_decision_root_turn = prev_turn; }
+    { g_decision_budget = prev; g_decision_root_open = prev_open; g_decision_root_turn = prev_turn;
+      g_decision_root_blood_sun = prev_blood_sun; }
 };
 // Charge `n` units of provider-side sub-search work to the decision's budget. Attributed to its own
 // census bucket so the u_* columns still sum to `units` (turn_census.py refuses a row otherwise).
@@ -44534,6 +44541,25 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     rprov.RevelationPackageGroups(state, gdefs, grp, grp_cap);
                     if (grp_cap.empty()) { grp.clear(); }
                 }
+                // A restricted provider can leave fewer fetchable cards than
+                // the library contains. Its "max X" is the largest package
+                // the class and joint caps can fill, not the library-size X.
+                int max_fill = xmax;
+                if (rprov.RevelationXPruneActive())
+                {
+                    max_fill = 0;
+                    std::vector<int> group_fill(grp_cap.size(), 0);
+                    for (std::size_t k = 0; k < caps.size(); ++k)
+                    {
+                        const int g = grp.empty() ? -1 : grp[k];
+                        if (g >= 0 && g < static_cast<int>(group_fill.size()))
+                        { group_fill[static_cast<std::size_t>(g)] += caps[k]; }
+                        else { max_fill += caps[k]; }
+                    }
+                    for (std::size_t g = 0; g < group_fill.size(); ++g)
+                    { max_fill += std::min(group_fill[g], grp_cap[g]); }
+                    max_fill = std::min(max_fill, xmax);
+                }
                 auto over_group_cap = [&](const std::vector<int>& cc) -> bool
                 {
                     if (grp.empty()) { return false; }
@@ -44594,6 +44620,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 }
                 for (int xv = xmax; xv >= x_min; --xv)
                 {
+                    if (!rprov.RevelationXAdmitted(state, xv, max_fill, rmax)) { continue; }
                     if (!revpkg::FirstFill(c, caps, xv)) { continue; }
                     long long o = 0;
                     do
@@ -128697,7 +128724,7 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
     // SolveWithLookahead's). Same outermost-frame predicate as the work ceiling, minus the
     // finite-budget clause -- an unlimited budget is exactly the case this exists to announce.
     DecisionBudgetScope _dbs_fs(g_cs_solver_nest == 0 && g_rollout_nest == 0 && g_fsline_nest == 0,
-                                budget, state.TurnSeq());
+                                budget, state);
     if (allow_chain_tape && depth > 0 && g_cs_solver_nest == 0 && g_rollout_nest == 0 && g_fsline_nest == 0)
     {
         SearchLine chain;
@@ -131432,7 +131459,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
     // TurnSolver::DecisionBudget(): this is one of the two decision roots (see the struct).
     DecisionBudgetScope _dbs(enforce_budget && g_cs_solver_nest == 1 && g_rollout_nest == 0
                                  && g_fsline_nest == 0,
-                             budget, state.TurnSeq());
+                             budget, state);
     // Per-decision TOTAL work ceiling (MTG_DECISION_WORK_X, default 0 = off; DecisionWorkMeter.h):
     // limit = base budget x multiplier, armed ONLY at the outermost real budgeted decision --
     // rollout / line-walk / measurement re-entries bill the root's meter, they never re-arm it.
@@ -144753,7 +144780,7 @@ std::vector<long long> CanonBillPlanCacheForTest(const GameState& state)
     TurnSolver::ClearPerGameCaches();
     struct ClearOnExit { ~ClearOnExit() { TurnSolver::ClearPerGameCaches(); } } clear;
     SearchBudget budget(1000000);
-    DecisionBudgetScope root(true, &budget, state.turn_number);
+    DecisionBudgetScope root(true, &budget, state);
     TranspositionTable::Key free_key;
     if (!BpEnumBuildKey(state, /*pre=*/true, &free_key)) { return { -1 }; }
     const long long u0 = budget.Used();
@@ -144945,7 +144972,7 @@ void TurnSolver::FinalizeFoldTagsForTest(const GameState& state, std::vector<Act
 std::vector<Action> TurnSolver::CollectActionsUnderRootForTest(const GameState& state, bool is_pre_combat,
                                                                SearchBudget* budget)
 {
-    DecisionBudgetScope root(true, budget, state.turn_number);
+    DecisionBudgetScope root(true, budget, state);
     return CollectActions(state, is_pre_combat);
 }
 

@@ -3657,6 +3657,10 @@ public:
     // its ordinary wave, so this changes order only; no package is added or removed from the search.
     virtual std::vector<std::vector<std::string>> RevelationPriorityPackages(const GameState&, int) const
     { return {}; }
+    // Provider-owned X restriction. Priority packages are emitted before this
+    // ordinary X loop and remain available at their own X. Default: all X.
+    virtual bool RevelationXPruneActive() const { return false; }
+    virtual bool RevelationXAdmitted(const GameState&, int, int, int) const { return true; }
 
     // CleanupDiscardSearchWidth -- how many of CleanupDiscardCandidates' ranked cards the ROLLOUT's
     // end-of-turn cleanup branches over (1 == the ranked pick only, byte-identical to no branch).

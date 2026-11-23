@@ -73444,7 +73444,14 @@ bool BloodSunRevExplorationBridge(const GameState& s, int controller);
 // The emitter validates these against the ordinary restrictions and removes their later-wave twins.
 std::vector<std::vector<std::string>> BloodSunProvider::RevelationPriorityPackages(const GameState& s, int xmax) const
 {
-    if (!BloodSunRevPriorityThisTurn(s) || HumanPlayActive()) { return {}; }
+    const bool current_turn = BloodSunRevPriorityThisTurn(s);
+    // In a first-turn search, extra turns stay in the same credited round.
+    // Promote only the explicit bridge packages there; a speculative setup
+    // package on a future turn can distort the opening setup choice.
+    const bool same_round_extra = BloodSunRevPriorityOn() && turncensus::t_probe == 0
+        && TurnSolver::DecisionRootOpen() && s.in_extra_turn
+        && s.turn_number == TurnSolver::DecisionRootTurn();
+    if ((!current_turn && !same_round_extra) || HumanPlayActive()) { return {}; }
     const bool sun_out = LandNonManaAbilitiesSuppressed(s);
     const int me = s.active_player_index;
     const Player& pl = s.players[static_cast<std::size_t>(me)];
@@ -73500,6 +73507,18 @@ std::vector<std::vector<std::string>> BloodSunProvider::RevelationPriorityPackag
     if (sun_out && emrakul_held && fb && !lotuses.empty() && warp && hand_lands >= 2 && pl.life > hand_lands
         && land_mana + 3 >= 15)
     { out.push_back({ "Fastbond", lotuses[0], "Time Warp" }); }
+    // On an extra-turn chain a held Emrakul and replacement Revelation leave
+    // only Fastbond plus four Ruins missing. X=5 can be preferable to a larger
+    // search because the saved mana casts the fetched Fastbond this turn.
+    if (sun_out && emrakul_held && revelation_held >= 2 && fb && ruins >= 4
+        && xmax >= 5 && pl.life > 4)
+    { out.push_back({ "Fastbond", "Scorched Ruins", "Scorched Ruins", "Scorched Ruins", "Scorched Ruins" }); }
+    // A second Revelation and a big land already in hand fill two bridge roles.
+    // Preserve the X=3 Fastbond/land/Warp line: paying one less X can leave the
+    // green needed to cast Fastbond before the fetched land supplies Warp mana.
+    if (sun_out && !fastbond_out && fb && warp && revelation_held >= 2
+        && hand_big_lands >= 1 && !lotuses.empty() && xmax >= 3 && pl.life > 2)
+    { out.push_back({ "Fastbond", field > 0 ? "Lotus Field" : lotuses[0], "Time Warp" }); }
     if (sun_out && rev && exp && warp && lotuses.size() >= 2 && BloodSunRevExplorationBridge(s, me))
     { out.push_back({ "Diabolic Revelation", "Exploration", lotuses[0], lotuses[1], "Time Warp" }); }
     // Assemble the bridge from the roles that are actually missing. A Fastbond on the
@@ -73514,6 +73533,7 @@ std::vector<std::vector<std::string>> BloodSunProvider::RevelationPriorityPackag
         if (!warp_held) { bridge.push_back("Time Warp"); }
         out.push_back(std::move(bridge));
     }
+    if (!current_turn) { return out; }
     // Max X remains the next-turn setup option. A strong land is useful only
     // when a drop can play it; Fastbond takes priority once held strong lands
     // already fill the available drops. A Warp can buy a setup turn before the
@@ -73558,6 +73578,60 @@ std::vector<std::vector<std::string>> BloodSunProvider::RevelationPriorityPackag
         if (static_cast<int>(setup.size()) == xmax) { out.push_back(std::move(setup)); }
     }
     return out;
+}
+
+// Revelation X selector. A smaller search is useful when its saved mana
+// casts a missing combo role, and a cheap Blood Sun plus land search can set up
+// the next turn. The independently emitted priority packages remain available
+// even when their X is absent from the ordinary rank-lex wave.
+bool BloodSunProvider::RevelationXPruneActive() const
+{
+    static const bool s_refined_x = EnvOn("MTG_BLOODSUN_REFINED_X", true) // DEFAULT ON; =0 disables
+                                && !EnvOn("MTG_LEGACY_BLOODSUN_FULL_X");
+    return s_refined_x && BloodSunPruneLive() && TurnSolver::DecisionRootOpen()
+        && TurnSolver::DecisionBudget() != nullptr && !HumanPlayActive()
+        && !DecisionUnpruned(UnprunedGate::XSpell);
+}
+
+bool BloodSunProvider::RevelationXAdmitted(const GameState& s, int x, int xmax, int mana_xmax) const
+{
+    if (!RevelationXPruneActive()
+        || x == xmax) { return true; }
+    // A setup choice must still see the full X space on later ordinary turns.
+    // The two blind counterexamples changed their T1/T2 setup before a
+    // Revelation was cast. Keep the current decision turn and same-round extra
+    // turns eligible: those are the continuations the go-off is trying to find.
+    if (TurnSolver::DecisionRootOpen() && !TurnSolver::DecisionRootBloodSun()
+        && s.TurnSeq() != TurnSolver::DecisionRootTurn()
+        && !(s.in_extra_turn && s.turn_number == TurnSolver::DecisionRootTurn()))
+    { return true; }
+    bool sun_out = LandNonManaAbilitiesSuppressed(s);
+    bool sun = false, fastbond = false, warp = false, emrakul_held = false;
+    int big_lands = 0;
+    const Player& pl = s.ActivePlayer();
+    for (const Card& c : pl.hand)
+    {
+        const std::string& nm = c.m_name.str();
+        sun |= nm == "Blood Sun";
+        fastbond |= nm == "Fastbond" || nm == "Exploration";
+        warp |= nm == "Time Warp";
+        emrakul_held |= nm == "Emrakul, the Aeons Torn";
+    }
+    for (const Card& c : pl.library)
+    {
+        const std::string& nm = c.m_name.str();
+        sun |= nm == "Blood Sun";
+        fastbond |= nm == "Fastbond" || nm == "Exploration";
+        big_lands += nm == "Lotus Vale" || nm == "Lotus Field" || nm == "Scorched Ruins";
+    }
+    const int reserve = mana_xmax - x;
+    if (fastbond && (reserve == 1 || reserve == 2)) { return true; }
+    if (!sun_out && sun && (reserve == 3 || (fastbond && reserve == 4))) { return true; }
+    if (warp && reserve == 5) { return true; }
+    if (emrakul_held && reserve == 15) { return true; }
+    if (!sun_out && sun && big_lands > 0 && x == 2) { return true; }
+    if (sun_out && big_lands >= 2 && (x == 5 || x == 6)) { return true; }
+    return false;
 }
 
 // B14 (USER 2026-11-22): cleanup is a set of keep buckets, re-evaluated after each shed.

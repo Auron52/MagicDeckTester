@@ -271,6 +271,45 @@ in the respective sets, about 0.04% combined. The experimental selector and
 hook were removed. Raw results are under
 `build/scratch/bloodsun/x_reserve_scoped_ab/`.
 
+## Revised Revelation X prune and blind counterexamples
+
+The first renewed selector admitted the largest *fillable* X, X values that
+reserve the cost of a playable continuation (Fastbond/Exploration, Blood Sun,
+Time Warp, or held Emrakul), and the X=2, X=5, and X=6 bridge cases. Explicit
+priority packages remain independent of the ordinary X wave. On 100 tuning,
+100 held-out, and 30 two-head paired games it saved 9.4%, 13.2%, and 6.2% of
+work units. It also delayed several normal-search wins. Blind replay with
+`MTG_SEARCH_BLIND_UNKNOWN=1 MTG_SEARCH_BLIND_SALT=1` identified two genuine
+losses: tuning index 52 lost its T6 win and two-head index 9 moved T4→T5.
+Their first divergences were earlier setup decisions (T1 and T2), before the
+Revelation turn; pruning hypothetical future X values had changed the setup
+evaluation. The other delayed normal wins in that comparison were not delayed
+under the paired blind replay and are treated as clairvoyance artifacts.
+
+Keeping full X on later ordinary turns when the decision root lacked Blood Sun
+recovers both blind wins: tuning index 52 is T6 with its original blind play
+digest, and two-head index 9 is T4. With Blood Sun already active at the root,
+the X filter still applies to later searched turns. A 230-game paired normal
+run against the X=3 priority-package control gave:
+
+| Set | Control units | Revised units | Change | Earlier / later normal wins |
+| --- | ---: | ---: | ---: | ---: |
+| Tuning 100 | 45,988,405 | 44,844,573 | −2.49% | 2 / 1 |
+| Held-out 100 | 67,808,674 | 67,084,727 | −1.07% | 2 / 0 |
+| Two-head 30 | 20,130,422 | 19,938,476 | −0.95% | 0 / 0 |
+
+The sole later normal result is tuning index 52, T5→T6; both blind arms win
+on T6, so this is the clairvoyant case. All 12 saved references still match
+from the first main phase of their winning turn. Raw logs and reference result
+are under `build/scratch/bloodsun/prune_counterexamples/` (`glog_priority_x3_full`,
+`glog_root_sun_full`, `glog_root_sun_focus_blind`, `ref_root_sun.json`). The
+refined selector is default on with `MTG_BLOODSUN_REFINED_X=0` or
+`MTG_LEGACY_BLOODSUN_FULL_X=1` as a full-X control. It is a modest cost reduction;
+it does not meet the overall Blood Sun performance target.
+The selector acts only inside a finite budgeted search decision and only while
+the Blood Sun user prune is enabled. Standalone enumeration and unlimited
+search keep every X, as required by the Revelation completeness tests.
+
 1. Try a pre-list same-round win witness on index 16. It can save the 21.9 million
    entries built after a win was already available, without narrowing choices in
    states where no win is proved.
