@@ -74,7 +74,7 @@
   "hand_score_threshold": -1e+18,
   "mulligan": {
     "bottom_eval_budget_ms": 1,
-    "bottom_eval_depth": 4,
+    "bottom_eval_depth": 2,
     "bottom_eval_guard_all_budget_ms": 2,
     "bottom_eval_guard_all_cards": [
       "Blood Sun",

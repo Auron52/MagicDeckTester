@@ -1001,3 +1001,68 @@ mean and play digest. Against Hinata's 425,539 units in the same probe
 shape, the directional ratio is now 4.97× (previously 6.10×). This remains
 above the suite's 3× bar. The 243-job smoke regression passed with zero
 searched-depth slowdowns or play changes. The Fastbond exclusion is adopted.
+
+## Heuristic-only bottoming follow-up
+
+The complete 230-game no-rollout trace set had 102 kept hands requiring at
+least one bottom. Only four of those lacked all of Lotus Field, Lotus Vale,
+Scorched Ruins, Blood Sun, and Diabolic Revelation. A guard that retains
+rollouts whenever any such resource is present would therefore skip at most
+four relevant bottoming decisions in this sample.
+
+I also tested a more aggressive heuristic-only profile with `min_lands: 2`,
+slightly lower first-copy Diabolic Revelation value, and slightly higher
+first-copy Time Warp value. This fixes the isolated seed-1004 five-card keep
+but does not generalize. Against the adopted rollout policy, the 100-game
+tuning mean worsened 5.42 to 5.63 (14 later wins, 2 earlier); held-out
+worsened 5.36 to 5.52 (14 later, 4 earlier); and true two-head worsened
+5.23 to 5.63 (5 later, none earlier). Its deterministic work was 7,292,791,
+10,503,686, and 3,043,379 units respectively, versus 23,637,303,
+30,439,349, and 5,737,679 with rollouts. The quality loss rules out
+shipping this shortcut. Raw manifest, per-game wins, and traces are in
+`build/scratch/bloodsun/narrow_burgeoning_ab/min2warp230*`.
+
+The existing default-off plan-list price was also screened on 30 tuning,
+30 held-out, and 30 true two-head games with the adopted profile. It did
+not improve win turns: tuning had two later wins, held-out one later and
+one earlier, and two-head one later. The priced arm consumed 7,219,295,
+7,131,331, and 6,935,153 units respectively. In the two-head set, where
+the exact same 30-game baseline consumed 5,737,679 units, it increased
+work by 20.9%. Thus the lever stays off. Raw results are under
+`build/scratch/bloodsun/narrow_burgeoning_ab/planprice90*`.
+
+An experimental ordinary Revelation package ordering promotes a missing
+Blood Sun and a replacement Revelation ahead of big lands. It changes only
+rank-lex order, not the reachable package set. All 12 saved first-winning-
+turn references still matched. Its 30/30/30 pilot was mixed: tuning had four
+earlier and one later win (mean 5.633 to 5.433), held-out two earlier and
+three later (5.200 to 5.233), and true two-head five earlier and five later
+(5.233 to 5.200). Two-head work increased 5,737,679 to 6,561,829 units
+(14.4%). The held-out index-25 normal T3-to-T4 delay became an identical T6
+in both correctly seeded blind arms; the two-head index-11 normal delay
+reversed to a blind T7-to-T5 improvement. The same-binary split screen found
+no consistent cost gain: Sun-only used 7,886,103 versus 6,591,324 tuning
+units (+19.6%), 5,726,749 versus 5,708,865 held-out units (+0.3%), and
+5,698,714 versus 5,737,679 two-head units (-0.7%). It improved one tuning
+win by three turns and two two-head wins by two and one turns, but delayed
+held-out index 0 by one. Revelation-only used 6,252,985 tuning (-5.1%),
+6,935,895 held-out (+21.5%), and 6,523,686 two-head (+13.7%) units, with
+delayed wins in all three sets. The ordinary ordering experiment is rejected;
+its flag and code were removed. Raw data:
+`build/scratch/bloodsun/narrow_burgeoning_ab/{missingroles90*,sunonly90*,revonly90*,baseline90*}`.
+
+## Shallower bottoming trial depth
+
+With the adopted budget-one profile and its existing guards, reducing the
+bottoming trial depth from four to two saved deterministic work in a paired
+230-game screen: tuning 23,637,303 to 20,832,965 units (-11.9%), held-out
+30,439,349 to 28,388,739 (-6.7%), and true two-head 5,737,679 to
+5,392,692 (-6.0%). All 100 tuning and 30 two-head win turns matched; their
+play digests changed in one and zero games respectively. Held-out had one
+normal seeded T5-to-T6 delay at index 12 and one other digest change.
+The correctly seeded blind index-12 pair was exactly T6 with the same play
+digest in both arms; depth two used 4,017,782 versus 4,758,307 units. Thus
+the one normal delay reflected future-draw clairvoyance, not an identified
+blind win-turn loss. The profile now uses depth two. Raw batch, unit logs,
+and blind traces are under
+`build/scratch/bloodsun/narrow_burgeoning_ab/depth2_*`.
