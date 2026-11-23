@@ -2848,7 +2848,7 @@ def push_choice(choices, choice):
         choices.append(choice)
 
 
-def pick_toward(d, target_lc, land_names=()):
+def pick_toward(d, target_lc, land_names=(), avoid_verbs=frozenset()):
     """Like pick(), but on a main_phase choice PREFER a plan that casts the target card, so a
     seed-search can force a specific card into play to verify its decision surfaces."""
     if d.get("type") == "main_phase":
@@ -2858,11 +2858,19 @@ def pick_toward(d, target_lc, land_names=()):
         # MDFC land lines name the FRONT in `land=<front> -> <back>`, but they do not cast
         # that front. Prefer a real action carrying the card before falling back to the
         # summary for land-only choices.
-        want = [p for p in plans if any(target_lc == str(a.get("card", "")).lower()
-                                        for a in p.get("actions", []))]
+        def target_action(p):
+            return any(target_lc == str(a.get("card", "")).lower()
+                       and a.get("verb", "cast") not in avoid_verbs
+                       for a in p.get("actions", []))
+        want = [p for p in plans if target_action(p)]
         if not want:
-            want = [p for p in plans if target_lc in p.get("summary", "").lower()]
-        pool = want or plans
+            want = [p for p in plans if target_lc in p.get("summary", "").lower()
+                    and not any(target_lc == str(a.get("card", "")).lower()
+                                and a.get("verb", "cast") in avoid_verbs
+                                for a in p.get("actions", []))]
+        pool = want or [p for p in plans if not any(
+            target_lc == str(a.get("card", "")).lower() and a.get("verb", "cast") in avoid_verbs
+            for a in p.get("actions", []))] or plans
         return max(pool, key=lambda p: len(p.get("summary", "")))["index"]
     if (d.get("type") == "tutor_etb" and target_lc == "klothys, god of destiny"
             and "klothys" in str(d.get("source", "")).lower()):
@@ -2968,6 +2976,8 @@ def verify_card(deck, prof, card_name, expected_types, base_seed, budget, max_tu
     back_lc = str((card.get("parameters") or {}).get("mdfc_back_name") or "").lower()
     # eot_put forcing: the hand cards the source can put (its tap_put_from_hand_types, creature cards only).
     put_types = set((card.get("parameters") or {}).get("tap_put_from_hand_types") or [])
+    cast_only_types = {"exile_reorder", "target"} if (card.get("parameters") or {}).get("transmute_cost") else set()
+    avoid_verbs = frozenset({"channel"}) if want & cast_only_types else frozenset()
     eot_put_names_lc = {c.get("name", "").lower() for c in load_deck_cards(deck)[0]
                         if "Creature" in c.get("types", []) and put_types & set(c.get("subtypes", []))}
     # Pin each attack declaration empty in this targeted repro. The human combat path is
@@ -2983,7 +2993,7 @@ def verify_card(deck, prof, card_name, expected_types, base_seed, budget, max_tu
     for gi in range(budget):
         choices, jitte, guard = [], [], 0
         observed = set()            # (type, source_lc)
-        cast_here = False
+        action_routes_here = set()
         land_back_here = False
         in_hand_here = False
         seen_states = set()         # repeat-state pass rule; see run_sweep
@@ -3009,7 +3019,7 @@ def verify_card(deck, prof, card_name, expected_types, base_seed, budget, max_tu
             hand = (d.get("me", {}) or {}).get("hand") or []
             if any(str(c.get("name", "")).lower() == target_lc for c in hand):
                 in_hand_here = True
-            choice = pick_toward(d, target_lc, land_names)
+            choice = pick_toward(d, target_lc, land_names, avoid_verbs)
             if "face_up" in want:
                 fu = pick_face_up_window(d, target_lc)
                 if fu is not None:
@@ -3032,9 +3042,13 @@ def verify_card(deck, prof, card_name, expected_types, base_seed, budget, max_tu
                 for pl in d.get("plans", []):
                     if pl.get("index") != choice:
                         continue
-                    if any(target_lc == str(a.get("card", "")).lower()
-                           for a in pl.get("actions", [])):
-                        cast_here = True
+                    for a in pl.get("actions", []):
+                        if target_lc != str(a.get("card", "")).lower():
+                            continue
+                        # Channel is a from-hand ability, not a cast. Dimir
+                        # Machinations can transmute for a tutor prompt, but
+                        # only its spell cast can ask exile/reorder.
+                        action_routes_here |= ({"search"} & want) if a.get("verb") == "channel" else want - {"land_entry"}
                     if (back_lc and pl.get("summary", "").lower().startswith("land=" + target_lc)
                             and back_lc in pl.get("summary", "").lower()):
                         land_back_here = True
@@ -3042,16 +3056,16 @@ def verify_card(deck, prof, card_name, expected_types, base_seed, budget, max_tu
             push_choice(choices, choice)
         if in_hand_here:
             drawn_games += 1
-        if cast_here or land_back_here:
+        if action_routes_here or land_back_here:
             cast_seen_anywhere = True
-            if cast_here: route_seen |= want - {"land_entry"}
+            route_seen |= action_routes_here
             if land_back_here: route_seen.add("land_entry")
             for (t, s) in observed:
-                if t not in want:
+                if t not in want or (t != "land_entry" and t not in action_routes_here):
                     continue
                 if back_lc and t == "land_entry" and (not land_back_here or back_lc not in s):
                     continue
-                if back_lc and t == "target" and (not cast_here or target_lc not in s):
+                if back_lc and t == "target" and ("target" not in action_routes_here or target_lc not in s):
                     continue
                 if t == "face_up" and target_lc not in s:   # three morph cards share the type
                     continue
@@ -3067,6 +3081,10 @@ def verify_card(deck, prof, card_name, expected_types, base_seed, budget, max_tu
                                      "first_seen": first_hit})
     if cast_seen_anywhere:
         missing = sorted(want - covered)
+        if not set(missing) <= route_seen:
+            return ("NOT_FORCED", {"note": "the action route needed for " + ", ".join(missing)
+                                    + " was not chosen in the seed search", "missing": missing,
+                                    "covered": sorted(covered)})
         if back_lc and not set(missing) <= route_seen:
             return ("NOT_FORCED", {"note": "MDFC face needed for " + ", ".join(missing)
                                     + " was not played in the seed search", "missing": missing,
