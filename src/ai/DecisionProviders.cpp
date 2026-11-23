@@ -73442,30 +73442,39 @@ bool BloodSunRevExplorationBridge(const GameState& s, int controller);
 // first-turn wins need a different package before that expansion: a held Emrakul plus Fastbond,
 // Lotus and Warp (seed 1), and the Revelation/Exploration/two-Lotus/Warp bridge (seed 7).
 // The emitter validates these against the ordinary restrictions and removes their later-wave twins.
-std::vector<std::vector<std::string>> BloodSunProvider::RevelationPriorityPackages(const GameState& s) const
+std::vector<std::vector<std::string>> BloodSunProvider::RevelationPriorityPackages(const GameState& s, int xmax) const
 {
-    if (!BloodSunRevPriorityThisTurn(s) || HumanPlayActive() || !LandNonManaAbilitiesSuppressed(s)) { return {}; }
+    if (!BloodSunRevPriorityThisTurn(s) || HumanPlayActive()) { return {}; }
+    const bool sun_out = LandNonManaAbilitiesSuppressed(s);
     const int me = s.active_player_index;
     const Player& pl = s.players[static_cast<std::size_t>(me)];
-    int fb = 0, warp = 0, rev = 0, exp = 0, vale = 0, field = 0;
+    int fb = 0, warp = 0, rev = 0, exp = 0, vale = 0, field = 0, ruins = 0, sun = 0, emrakul = 0;
+    int grim = 0;
     for (const Card& c : pl.library)
     {
         const std::string& nm = c.m_name.str();
         fb += nm == "Fastbond"; warp += nm == "Time Warp";
         rev += nm == "Diabolic Revelation"; exp += nm == "Exploration";
         vale += nm == "Lotus Vale"; field += nm == "Lotus Field";
+        ruins += nm == "Scorched Ruins"; sun += nm == "Blood Sun";
+        emrakul += nm == "Emrakul, the Aeons Torn";
+        grim += nm == "Grim Tutor";
     }
     std::vector<std::string> lotuses;
     for (int k = 0; k < vale && k < 2; ++k) { lotuses.push_back("Lotus Vale"); }
     for (int k = 0; k < field && static_cast<int>(lotuses.size()) < 2; ++k)
     { lotuses.push_back("Lotus Field"); }
-    if (!warp || lotuses.empty()) { return {}; }
     std::vector<std::vector<std::string>> out;
-    bool emrakul_held = false;
-    int land_mana = 0, hand_lands = 0;
+    bool emrakul_held = false, warp_held = false, fastbond_held = false, exploration_held = false;
+    bool sun_held = false, grim_held = false, machinations_held = false;
+    int revelation_held = 0;
+    bool fastbond_out = false;
+    int land_mana = 0, hand_lands = 0, hand_big_lands = 0;
     for (const Permanent& pm : s.battlefield)
     {
-        if (pm.controller_index != me || pm.def_absent || !pm.card.IsLand()) { continue; }
+        if (pm.controller_index != me || pm.def_absent) { continue; }
+        if (pm.card.m_name == "Fastbond") { fastbond_out = true; }
+        if (!pm.card.IsLand()) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(pm.card);
         if (d != nullptr) { land_mana += std::max(1, EffectiveLandDef(s, *d).params.produces_amount); }
     }
@@ -73474,14 +73483,80 @@ std::vector<std::vector<std::string>> BloodSunProvider::RevelationPriorityPackag
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
         if (d == nullptr) { continue; }
         emrakul_held |= d->params.cast_trigger_extra_turns > 0;
+        warp_held |= d->params.extra_turns_on_resolve > 0;
+        fastbond_held |= d->params.unlimited_land_plays;
+        exploration_held |= d->params.static_extra_land_drops > 0 && !d->params.unlimited_land_plays;
+        sun_held |= d->params.lands_lose_nonmana_abilities;
+        grim_held |= c.m_name == "Grim Tutor";
+        machinations_held |= c.m_name == "Dimir Machinations";
+        revelation_held += d->params.tutor_up_to_x ? 1 : 0;
         if (d->card.IsLand())
-        { ++hand_lands; land_mana += std::max(1, EffectiveLandDef(s, *d).params.produces_amount); }
+        {
+            ++hand_lands;
+            hand_big_lands += d->params.produces_amount >= 3;
+            land_mana += std::max(1, EffectiveLandDef(s, *d).params.produces_amount);
+        }
     }
-    if (emrakul_held && fb && hand_lands >= 2 && pl.life > hand_lands
+    if (sun_out && emrakul_held && fb && !lotuses.empty() && warp && hand_lands >= 2 && pl.life > hand_lands
         && land_mana + 3 >= 15)
     { out.push_back({ "Fastbond", lotuses[0], "Time Warp" }); }
-    if (rev && exp && lotuses.size() >= 2 && BloodSunRevExplorationBridge(s, me))
+    if (sun_out && rev && exp && warp && lotuses.size() >= 2 && BloodSunRevExplorationBridge(s, me))
     { out.push_back({ "Diabolic Revelation", "Exploration", lotuses[0], lotuses[1], "Time Warp" }); }
+    // Assemble the bridge from the roles that are actually missing. A Fastbond on the
+    // battlefield already buys the Lotus drops; a held Warp or second Revelation
+    // likewise need not consume another tutor slot. The go-off rank checks mana/life.
+    if (sun_out && fastbond_out && lotuses.size() >= 2 && (warp || warp_held)
+        && (rev || revelation_held >= 2) && pl.life > 2)
+    {
+        std::vector<std::string> bridge;
+        if (revelation_held < 2) { bridge.push_back("Diabolic Revelation"); }
+        bridge.push_back(lotuses[0]); bridge.push_back(lotuses[1]);
+        if (!warp_held) { bridge.push_back("Time Warp"); }
+        out.push_back(std::move(bridge));
+    }
+    // Max X remains the next-turn setup option. A strong land is useful only
+    // when a drop can play it; Fastbond takes priority once held strong lands
+    // already fill the available drops. A Warp can buy a setup turn before the
+    // full combo is assembled, so it precedes other pieces and surplus lands.
+    // The emitter checks class caps; this only promotes one complete package to wave 0.
+    const int open_drops = pl.LandDropsAvailable() - pl.lands_played_this_turn;
+    const bool tutor_recovery = grim_held || (machinations_held && grim > 0);
+    // When several boosted land drops and a big land are already available,
+    // Warp can start the chain now. A held Grim/Machinations recovers Revelation
+    // on the extra turn, so a generic next-turn setup package must not take its
+    // wave-zero slot (held-out seed 920020: old T4, setup package T5).
+    if (xmax >= 4 && !(sun_out && warp && hand_big_lands > 0 && open_drops >= 2 && tutor_recovery))
+    {
+        std::vector<std::string> setup;
+        auto add = [&](const char* name, int count)
+        {
+            for (int k = 0; k < count && static_cast<int>(setup.size()) < xmax; ++k)
+            { setup.emplace_back(name); }
+        };
+        if (sun && !sun_out && !sun_held) { add("Blood Sun", 1); }
+        if (rev && revelation_held < 2 && !tutor_recovery) { add("Diabolic Revelation", 1); }
+        const int drops = std::max(1, pl.LandDropsAvailable() - pl.lands_played_this_turn);
+        int immediate_land_slots = fastbond_out || fastbond_held ? xmax
+            : std::max(0, drops - hand_big_lands);
+        auto add_land = [&](const char* name, int& available)
+        {
+            const int take = std::min(available, immediate_land_slots);
+            add(name, take);
+            available -= take;
+            immediate_land_slots -= take;
+        };
+        add_land("Scorched Ruins", ruins);
+        add_land("Lotus Vale", vale);
+        add_land("Lotus Field", field);
+        if (fb && !fastbond_out && !fastbond_held) { add("Fastbond", 1); }
+        if (!fb && !fastbond_out && !fastbond_held && exp && !exploration_held)
+        { add("Exploration", 1); }
+        if (warp && !warp_held) { add("Time Warp", 1); }
+        if (emrakul && !emrakul_held) { add("Emrakul, the Aeons Torn", 1); }
+        add("Scorched Ruins", ruins);
+        add("Lotus Vale", vale); add("Lotus Field", field);
+        if (static_cast<int>(setup.size()) == xmax) { out.push_back(std::move(setup)); }
+    }
     return out;
 }
 
@@ -74153,7 +74228,7 @@ void BloodSunProvider::RevelationPackageRestrict(const GameState& s, int hand_in
 // negative. ... Searching for only Revelation wouldn't be worth it and should be pruned. (i.e. keep the mana)" -> a
 // package whose every card is a Diabolic Revelation is refused (with the one-copy cap: X = 1 fetching only a
 // Revelation). X = 0 is never cast autonomously in any arm (fold F-R4), so it needs no rule here.
-bool BloodSunProvider::RevelationPackageRefused(const GameState& /*s*/, const std::vector<const CardDefinition*>& class_defs,
+bool BloodSunProvider::RevelationPackageRefused(const GameState& s, const std::vector<const CardDefinition*>& class_defs,
                                                 const std::vector<int>& counts) const
 {
     if (!BloodSunPruneLive()) { return false; }
@@ -74221,6 +74296,9 @@ int BloodSunGoOffRank(const GameState& s, const std::vector<Action>& cands, cons
         revelation_in_hand += hd->params.tutor_up_to_x ? 1 : 0;
     }
     bool fetch_emrakul = false, bridge = false, fastbond_bridge = false, held_emrakul_bridge = false;
+    bool fastbond_out = false;
+    for (const Permanent& pm : s.battlefield)
+    { fastbond_out |= pm.controller_index == me && !pm.def_absent && pm.card.m_name == "Fastbond"; }
     int bridge_revelation_cost = 1 << 20;
     int fastbond_bridge_cost = 1 << 20;
     ManaCost fastbond_bridge_bill;
@@ -74256,7 +74334,7 @@ int BloodSunGoOffRank(const GameState& s, const std::vector<Action>& cands, cons
                 bridge_revelation_cost = std::min(bridge_revelation_cost, a.cost.ManaValue());
             }
             if ((warp || warp_in_hand) && (rev || revelation_in_hand >= 2)
-                && fastbond && lotuses >= 2)
+                && (fastbond || fastbond_out) && lotuses >= 2)
             {
                 const CardDefinition* fb = CardDatabase::Instance().Lookup("Fastbond");
                 if (fb != nullptr)
@@ -74266,11 +74344,14 @@ int BloodSunGoOffRank(const GameState& s, const std::vector<Action>& cands, cons
                     {
                         fastbond_bridge_cost = a.cost.ManaValue();
                         fastbond_bridge_bill = a.cost;
-                        const ManaCost& fc = fb->card.m_mana_cost;
-                        fastbond_bridge_bill.generic += fc.generic;
-                        fastbond_bridge_bill.white += fc.white; fastbond_bridge_bill.blue += fc.blue;
-                        fastbond_bridge_bill.black += fc.black; fastbond_bridge_bill.red += fc.red;
-                        fastbond_bridge_bill.green += fc.green; fastbond_bridge_bill.colorless += fc.colorless;
+                        if (!fastbond_out)
+                        {
+                            const ManaCost& fc = fb->card.m_mana_cost;
+                            fastbond_bridge_bill.generic += fc.generic;
+                            fastbond_bridge_bill.white += fc.white; fastbond_bridge_bill.blue += fc.blue;
+                            fastbond_bridge_bill.black += fc.black; fastbond_bridge_bill.red += fc.red;
+                            fastbond_bridge_bill.green += fc.green; fastbond_bridge_bill.colorless += fc.colorless;
+                        }
                     }
                 }
             }

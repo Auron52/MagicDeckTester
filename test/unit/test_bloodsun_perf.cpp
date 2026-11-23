@@ -228,6 +228,62 @@ TEST_CASE("Blood Sun go-off front: Fastbond buys two drops only with held green 
     CHECK(BloodSunGoOffRank(no_green, cands, { 0 }) == 0);
 }
 
+TEST_CASE("Blood Sun go-off front: Fastbond already on board needs no second copy")
+{
+    GameState s = BasePf(11, 20);
+    PutPf(s, "Fastbond", 301);
+    s.players[0].hand.push_back(CardPf("Diabolic Revelation", 302));
+    s.players[0].library.push_back(CardPf("Diabolic Revelation", 401));
+    s.players[0].library.push_back(CardPf("Lotus Vale", 402));
+    s.players[0].library.push_back(CardPf("Lotus Field", 403));
+    s.players[0].library.push_back(CardPf("Time Warp", 404));
+    const std::vector<std::string> pkg =
+        { "Diabolic Revelation", "Lotus Vale", "Lotus Field", "Time Warp" };
+    const PriorityArmPf arm(true);
+    const auto priority = ProvPf().RevelationPriorityPackages(s, 6);
+    CHECK(std::find(priority.begin(), priority.end(), pkg) != priority.end());
+    CHECK(BloodSunGoOffRank(s, { CastPf("Diabolic Revelation", revpkg::EncodePackage(0, pkg), 4) }, { 0 }) == 1);
+}
+
+TEST_CASE("Blood Sun Revelation setup fills missing engine roles before extra lands")
+{
+    GameState s = BasePf(12, 20);
+    s.battlefield.clear();
+    for (int k = 0; k < 12; ++k) { PutPf(s, "City of Brass", 100 + k); }
+    s.players[0].hand.push_back(CardPf("Diabolic Revelation", 300));
+    for (const char* nm : { "Blood Sun", "Diabolic Revelation", "Fastbond", "Scorched Ruins",
+                            "Lotus Vale", "Time Warp" })
+    { s.players[0].library.push_back(CardPf(nm, 400 + static_cast<int>(s.players[0].library.size()))); }
+    const PriorityArmPf arm(true);
+    const auto priority = ProvPf().RevelationPriorityPackages(s, 4);
+    const std::vector<std::string> expected =
+        { "Blood Sun", "Diabolic Revelation", "Scorched Ruins", "Fastbond" };
+    CHECK(std::find(priority.begin(), priority.end(), expected) != priority.end());
+    s.players[0].hand.push_back(CardPf("Lotus Field", 301));
+    const auto land_stuck = ProvPf().RevelationPriorityPackages(s, 4);
+    const std::vector<std::string> fastbond_first =
+        { "Blood Sun", "Diabolic Revelation", "Fastbond", "Time Warp" };
+    CHECK(std::find(land_stuck.begin(), land_stuck.end(), fastbond_first) != land_stuck.end());
+    const auto fifth_slot = ProvPf().RevelationPriorityPackages(s, 5);
+    const std::vector<std::string> warp_before_surplus_land =
+        { "Blood Sun", "Diabolic Revelation", "Fastbond", "Time Warp", "Scorched Ruins" };
+    CHECK(std::find(fifth_slot.begin(), fifth_slot.end(), warp_before_surplus_land) != fifth_slot.end());
+
+    GameState warp_now = BasePf(10, 20);
+    PutPf(warp_now, "Exploration", 250);
+    PutPf(warp_now, "Exploration", 251);
+    warp_now.players[0].bonus_land_drops_this_turn = 2;
+    warp_now.players[0].hand.push_back(CardPf("Diabolic Revelation", 310));
+    warp_now.players[0].hand.push_back(CardPf("Lotus Vale", 311));
+    warp_now.players[0].hand.push_back(CardPf("Dimir Machinations", 312));
+    for (const char* nm : { "Grim Tutor", "Diabolic Revelation", "Fastbond",
+                            "Scorched Ruins", "Scorched Ruins", "Time Warp" })
+    { warp_now.players[0].library.push_back(CardPf(nm, 500 + static_cast<int>(warp_now.players[0].library.size()))); }
+    const auto immediate = ProvPf().RevelationPriorityPackages(warp_now, 4);
+    CHECK(std::none_of(immediate.begin(), immediate.end(),
+                       [](const auto& package) { return package.size() == 4; }));
+}
+
 TEST_CASE("Blood Sun go-off front: ORDER only, off under MTG_BLOODSUN_GOOFF's human-play guard")
 {
     GameState s = BasePf(25, 15);

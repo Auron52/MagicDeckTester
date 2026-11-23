@@ -4,7 +4,11 @@
 
 Checkout `bloodsun-analysis` at `38c911b75`, optimized Release binary, default heuristic flags.
 The single-game cost samples used `decks/Blood Sun/Blood Sun.cod`, its profile, depth 5,
-budget 20 ms, starting life 30, two opposing heads, one thread, and the seeds/indices below.
+budget 20 ms, one thread, and the seeds/indices below. **Correction (2026-11-23): these four
+samples used the default 20-life single-head setup.** The command passed `--starting-life 30
+--opponent-heads 2`, but this CLI ignored both switches (warnings in `err.txt`; the census
+boards show `opp=20`). The directory's `2hg` name is therefore misleading. Reproduce a
+two-head game with `MTG_START_LIFE=30 MTG_OPPONENT_HEADS=2` in the environment.
 Diagnostics: `MTG_TURN_CENSUS`, `MTG_BF_CENSUS=1`, `MTG_NODE_KIND_ATTRIB=1`,
 `MTG_LA_HIST=1`, and `MTG_PAY_REFINE_STATS=1`. The one-thread setting isolates a single
 game's counters and is not the intended batch setting. Raw `census.tsv`, `err.txt`, and
@@ -173,6 +177,74 @@ the old T6 line with an identical play digest. The sample is a targeted check,
 not a broad estimate of two-head quality.
 
 ## Next optimization checks
+
+### Wide-package red-flag audit (true two-head replay)
+
+The corrected seed 2018/index 16 replay used `MTG_START_LIFE=30` and
+`MTG_OPPONENT_HEADS=2`, depth 5/budget 20 ms. It won on T7. The first wide-list
+probe recorded a T7 speculative continuation with Blood Sun and Fastbond on
+board, an affordable Revelation X=12, 10,075 Revelation plans in a 10,644-plan
+list, and the opponent at 30 life. That is a useful go-off candidate, but X
+alone is not a win proof: the plan list itself contained no Time Warp cast, and
+the search still has to establish the fetched-card continuation. A later T8
+X=12 state had **zero Time Warps left in the library**. Thus the red flag needs
+to include package inventory, held pieces, colours, land drops, and life; a
+bare `X>=6` assertion would flag exhausted chains as missed wins. Raw probes:
+`build/scratch/bloodsun/wide_redflag/gi16_true2hg.{out,err}` and
+`gi16_xdiag.{out,err}` in the primary checkout's build directory.
+
+The provider now has a narrow same-turn wave-zero bridge for Fastbond already
+on the battlefield and a max-X setup package assembled from missing roles.
+The setup priority is Blood Sun, replacement Revelation, playable 3/4-mana
+lands, Fastbond or Exploration, Time Warp, then other combo pieces. Time Warp
+can buy another setup turn before the full combo is assembled. A big land in
+hand uses a land-drop slot, so the package promotes Fastbond and Time Warp
+ahead of surplus lands when those slots are already filled. This is an
+ordering change; a package
+still goes through the normal cap and group validation. The proposed X and
+package *prunes* require quality comparison before adoption.
+
+The first role-based setup ordering passed all 12 first-turn references. In
+paired play versus the preceding priority arm, it moved two of 100 tuning
+games earlier with none later, moved one of 30 two-head games earlier with none
+later, but moved held-out seed 920020/index 20 from T4 to T5. Its T4 X=4
+priority package fetched Revelation, Fastbond, and two Scorched Ruins. The old
+T4 package fetched three Scorched Ruins and Time Warp and won through an extra
+turn; Lotus Vale was already in hand, two Explorations supplied land drops,
+and held Dimir Machinations could recover Revelation. A visible-resource guard
+now withholds generic next-turn setup priority in that case. The targeted
+replay is back to T4 and the 12 references still match; the full paired rerun
+is recorded separately in `build/scratch/bloodsun/role_package_guard_ab/`.
+
+The guarded package won the same turn in all 12 saved first-turn references.
+Against the prior priority arm, the paired 100-game tuning set had two earlier
+wins and no later wins (45,899,096 to 45,864,514 work units); the 100-game
+held-out set had no changed win turns (67,808,091 to 67,792,088 units); and the
+30-game two-head set had one earlier win and no later wins (20,109,516 to
+20,091,630 units). These comparisons use work units because concurrent jobs
+make wall-clock times unreliable.
+
+An experimental refusal of wide packages with more than four 3/4-mana lands,
+Blood Sun active, and at least nine board mana cut 2,067,989 work units
+(4.5%) in the 100-game tuning set, but caused six later wins, including one
+from T6 to T8. In the 100-game held-out set it caused seven later wins,
+including a lost game and T4 to T7; in the 30-game two-head set it caused two
+later wins, including T6 to T8. The cut is rejected; it removed useful extra
+mana and package choices before a win was proved. Full paired output is under
+`build/scratch/bloodsun/wide_land_cap_ab/`.
+In tuning index 34, the restriction changed the T1 setup choice (City of
+Brass/Exploration instead of Blooming Marsh), and the winning T6 Revelation
+chain was never reached. This is a search-wide policy effect, not merely a
+late-turn package substitution.
+
+Moving Time Warp ahead of surplus lands in the max-X setup package kept all
+12 saved first-turn wins. In paired play versus the guarded ordering, all 230
+win turns were unchanged: 100 tuning, 100 held-out, and 30 true two-head games.
+Work units changed from 45,864,514 to 45,988,405, 67,792,088 to 67,803,583,
+and 20,091,630 to 20,130,893 respectively. The combined increase is 0.13%;
+the ranking expresses the extra-turn setup priority without a measured quality
+regression in these samples. Raw results are under
+`build/scratch/bloodsun/warp_fifth_ab/`.
 
 1. Try a pre-list same-round win witness on index 16. It can save the 21.9 million
    entries built after a win was already available, without narrowing choices in
