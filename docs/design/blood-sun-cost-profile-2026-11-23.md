@@ -71,9 +71,10 @@ The list census finds literal repetition, not just two different copies of a car
 | 16 | 22,406,569 | 14,761,318 | 34.1% | 34.0% |
 | 26 | 1,640,630 | 1,279,016 | 22.0% | 1.5% |
 
-This suggests an exact plan-signature dedup before list materialization, especially
-for index 16. It needs a same-outcome check: the raw equality diagnostic does not by
-itself establish that all source and breakpoint state is interchangeable.
+The raw equality diagnostic does not establish a safe dedup. The engine's
+existing `MTG_CAND_DEDUP` notes that even a widened plan signature had a 32%
+false-duplicate rate: plans with the same apparent actions can reach different
+states. Any pre-materialization fold needs a stronger proof of state equivalence.
 
 The most expensive *single* decision in each sampled game was also in a bottoming
 trial, which makes the trial multiplier concrete:
@@ -488,3 +489,20 @@ known win turn. A 30-game paired tuning screen compared the shipped order with
 Disabling the order raised deterministic work from 12,919,150 to 13,871,572
 units (+7.4%) and thread CPU from 600,756 to 642,692 ms (+7.0%). The shipped
 order remains on. Raw runs: `build/scratch/bloodsun/bottom_pref_pilot/`.
+
+## Current-round wide-land package cap
+
+A default-off pilot capped Diabolic Revelation packages at four big lands only
+when Blood Sun was already active at the decision root and the continuation
+remained in that turn's extra-turn chain. The 90 paired games had no moved win
+turns in tuning or two-head sets, but held-out index 25 changed from T3 to T4.
+Deterministic units were 12,919,150→12,943,416 (+0.19%),
+14,047,019→14,022,782 (-0.17%), and 19,938,476→20,117,855 (+0.90%)
+for tuning, held-out, and two-head respectively. The delayed game kept the
+same mulligan and opening hand. Its T3 chain needed an X=6 package of two
+Lotus Fields, three Scorched Ruins, and Time Warp; the cap removed that
+five-land package. The capped search took an X=3 setup line and won T4.
+Raising the cap to five would preserve this package but address even fewer
+branches, while the measured four-land cap already had essentially no cost
+benefit. The experiment and flag were removed. Raw batch and traces:
+`build/scratch/bloodsun/wide_land_root_cap_ab/`.
