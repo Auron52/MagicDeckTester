@@ -319,3 +319,25 @@ search keep every X, as required by the Revelation completeness tests.
 3. Keep separate quality/cost gates for bottoming trials and actual play. Index 7
    and index 16 have different bottlenecks, so a change that helps one can worsen
    the other.
+
+## Mulligan bucket decision
+
+Keep Lotus Vale and Lotus Field in separate buckets. Their card definitions
+make different early turns possible: Vale replaces entry by sacrificing two
+*untapped* lands and can tap immediately; Field enters tapped and sacrifices
+two lands after entry. Before Blood Sun, those differences can decide whether
+the combo turn has red mana or enough mana to cast the next tutor. Merge
+Blooming Marsh and Overgrown Tomb for the proposed keep table: both supply
+black or green, while Tomb's two-life untap option and Marsh's late tapped
+entry are usually small keep-policy differences in this deck. This is a
+deliberate approximation, not an exact card equivalence.
+The existing profile also scores the first Marsh and Tomb almost equally
+(0.268 and 0.240), while its first Vale and Field scores are farther apart
+(-0.179 and -0.080). These scores are supporting evidence, not a substitute
+for the entry-rule distinction or the later bucket validation.
+
+The proposed rule is recorded in `decks/Blood Sun/Blood Sun.buckets.json`.
+Its full discovery validation and profile generation remain behind the suite
+cost gate. A one-probe diagnostic cannot validate it: the single-linkage
+signatures are almost all identical at that resolution and chain the two
+Lotuses despite their different entry rules.

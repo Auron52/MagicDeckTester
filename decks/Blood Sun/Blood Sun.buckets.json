@@ -1,0 +1,14 @@
+{
+  "keep_apart": [
+    {
+      "cards": ["Lotus Vale", "Lotus Field"],
+      "why": "Before Blood Sun, Vale and Field have different entry timing and sacrifice requirements. Those early land sequences can decide whether red mana or a tutor is available on the combo turn."
+    }
+  ],
+  "merge": [
+    {
+      "cards": ["Blooming Marsh", "Overgrown Tomb"],
+      "why": "Both provide black or green early; the Tomb life payment is usually a small cost in this combo deck, and Blood Sun removes their later entry restrictions."
+    }
+  ]
+}
