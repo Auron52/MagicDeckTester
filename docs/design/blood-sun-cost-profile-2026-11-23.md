@@ -375,3 +375,20 @@ Depth 2/budget 5/top K 1 saved 33–54% by set but likewise lost those three
 correctly seeded blind cases. The cheaper bottom-evaluation family is
 rejected for Blood Sun at these settings. Raw `.wins` and `.units` files are in
 `build/scratch/bloodsun/prune_counterexamples/glog_bottom_*_90`.
+
+## One-Emrakul package-cap pilot
+
+An experimental `MTG_BLOODSUN_EMRAKUL_FETCH_ONE=1` limited a Revelation
+package to one Emrakul. All 12 saved first-winning-turn handoffs still
+matched. In 30 tuning, 30 held-out, and 30 two-head paired normal games, work
+units changed by +3.5%, -21.3%, and +0.9%. Tuning had three earlier and one
+later win; held-out had one later win; two-head win turns were unchanged. The
+mixed cost is too small for the admission target. The two later cases need
+correctly seeded blind replay before deciding whether any narrowed form is
+safe. Both blind replays matched their controls exactly. A narrower arm that
+caps only while Blood Sun was active at the decision root kept every win turn
+in the 90-game pilot, but saved only 0.3% of tuning work and 0.2% of held-out
+work while adding 0.4% of two-head work. The arm and its flag were removed:
+it cannot materially help the admission cost. Raw pilot logs:
+`glog_emrakul_fetch_one_90`, `glog_emrakul_fetch_one_root_sun_90`, and
+`glog_emrakul_later_blind_*`.
