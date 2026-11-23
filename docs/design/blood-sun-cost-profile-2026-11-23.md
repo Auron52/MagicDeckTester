@@ -51,6 +51,25 @@ especially sensitive to Blood Sun's heavy-tail seeds. CPU time excludes time
 the processes were descheduled by the concurrent Release build. Commands and
 output: `build/scratch/bloodsun/cost_gate_probe/`.
 
+After the guarded bottoming policy, the same five seed-1001 Blood Sun games
+used 238.01 user CPU seconds while the same-run Hinata control used 13.80,
+or 17.2×. Blood Sun's average win score moved from 5.8 to 6.0. This sample
+is still directional, not the official suite gate, and the score movement
+requires per-game attribution before it can count as a quality-safe cost
+gain. Paired full-bottoming, budget-15, and guarded per-game replays are
+running under `build/scratch/bloodsun/cost_gate_probe_guard/`.
+The moved game is index 3/seed 1004: budget 15 wins T6, the guard wins T7.
+Correctly seeded blind full, budget-15, and guard singleton replays are all
+unwon by T8; the budget-15 and guard arms also have the **same play digest**.
+The normal T6→T7 move is a seeded-information artifact under this protocol.
+Direct game traces show the same five-card keep on mulligan attempt 2. Both
+bottom Lotus Field first; budget 15 then bottoms Diabolic Revelation and keeps
+Overgrown Tomb, while the guard bottoms Overgrown Tomb and keeps Revelation.
+On the actual seeded draw order, the extra early land enables the T6 win;
+without that foreknowledge the paired blind arms take the same line and do
+not win by T8. The five-game result is a cost direction only, and the
+17.2× ratio remains far above the suite's 3× threshold.
+
 Seed 2009/index 7 spends its work scoring and simulating: 936,071 candidates, 1.94
 million payment calls, and 4.14 million units. Its list width is moderate (mean 26.1,
 maximum 316). Seed 2028/index 26 is similar: 1.07 million scored candidates and 3.82
