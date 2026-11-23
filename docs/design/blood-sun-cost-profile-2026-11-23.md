@@ -216,6 +216,16 @@ continuations, so its zero Time Warp *plans* do not prove that a Time Warp
 cannot be cast after Revelation. A useful wide-package red flag must check a
 real continuation, not just the first candidate list.
 
+A focused `test_bloodsun_perf.cpp` fixture now makes the conditional X=6
+red flag executable: with Blood Sun active, Revelation payable for X=6 from
+11 black-producing lands, an open land drop, and the Revelation/Fastbond/two-
+Lotus/Time Warp/Emrakul library bridge, the normal depth-5/budget-20 search
+finds a win from the **first** main phase against 15 life. On the same board
+after the land drop is used, it does not report a win that turn. The test
+checks the actual searched continuation, not merely that a package is listed.
+It establishes one resource-complete X=6 case; it does not turn every X=6
+state, or a two-head 30-life state, into an unconditional win proof.
+
 The provider now has a narrow same-turn wave-zero bridge for Fastbond already
 on the battlefield and a max-X setup package assembled from missing roles.
 The setup priority is Blood Sun, replacement Revelation, playable 3/4-mana
@@ -468,3 +478,13 @@ also rose from 151,235 to 170,412. Total thread CPU was 936,071 ms baseline
 versus 934,609 ms memo, a 0.16% change; the heavy seed was 200,574→202,990 ms.
 This is below measurement noise and does not reduce the cost-gate gap. The flag
 and code were removed. Raw paired batches: `build/scratch/bloodsun/revmemo_pilot/`.
+
+## Bottoming trial order screen
+
+The existing exact `MTG_BOTTOM_PREF_ORDER` rule evaluates legal bottom sets in
+the heuristic's tie-break order, which lets later sets stop before the best
+known win turn. A 30-game paired tuning screen compared the shipped order with
+`MTG_BOTTOM_PREF_ORDER=0`. Every game kept the same win turn and play digest.
+Disabling the order raised deterministic work from 12,919,150 to 13,871,572
+units (+7.4%) and thread CPU from 600,756 to 642,692 ms (+7.0%). The shipped
+order remains on. Raw runs: `build/scratch/bloodsun/bottom_pref_pilot/`.

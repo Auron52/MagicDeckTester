@@ -5,6 +5,7 @@
 
 #include "ai/DecisionProviders.h"
 #include "ai/HeuristicArm.h"
+#include "ai/SearchBudget.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
@@ -243,6 +244,26 @@ TEST_CASE("Blood Sun go-off front: Fastbond already on board needs no second cop
     const auto priority = ProvPf().RevelationPriorityPackages(s, 6);
     CHECK(std::find(priority.begin(), priority.end(), pkg) != priority.end());
     CHECK(BloodSunGoOffRank(s, { CastPf("Diabolic Revelation", revpkg::EncodePackage(0, pkg), 4) }, { 0 }) == 1);
+}
+
+TEST_CASE("Blood Sun X6 red flag: an affordable bridge wins from the first main phase")
+{
+    GameState s = BasePf(11, 15);
+    s.players[0].hand.push_back(CardPf("Diabolic Revelation", 300));
+    int num = 400;
+    for (const char* name : { "Diabolic Revelation", "Fastbond", "Lotus Vale", "Lotus Field",
+                              "Time Warp", "Emrakul, the Aeons Torn" })
+    { s.players[0].library.push_back(CardPf(name, num++)); }
+    for (int k = 0; k < 10; ++k) { s.players[0].library.push_back(CardPf("Swamp", num++)); }
+    SearchBudget budget = SearchBudget::FromVirtualMs(20);
+    const TurnSolver::SearchLine line = TurnSolver::FullSearchLine(
+        s, 5, 8, /*second_main=*/false, nullptr, &budget);
+    CHECK(line.win_turn == s.turn_number);
+    s.players[0].lands_played_this_turn = s.players[0].LandDropsAvailable();
+    SearchBudget closed_budget = SearchBudget::FromVirtualMs(20);
+    const TurnSolver::SearchLine closed = TurnSolver::FullSearchLine(
+        s, 5, 8, /*second_main=*/false, nullptr, &closed_budget);
+    CHECK(closed.win_turn > s.turn_number);
 }
 
 TEST_CASE("Blood Sun Revelation setup fills missing engine roles before extra lands")
