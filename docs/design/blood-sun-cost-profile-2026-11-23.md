@@ -1401,3 +1401,17 @@ searches. Refinement time fell to 85.4 core seconds; total CPU was 180.8
 seconds. This is a modest gain on one game under contention and does not
 address the 3× gate. The larger cap remains experimental. Raw run:
 `pay_refine_shape/refine_cap32_heavy.{out,err}`.
+
+### Exact Revelation class lookup probe (2026-11-24)
+
+An isolated scratch change replaced the linear class-key lookup in
+`BuildClasses` with an `unordered_map`, preserving first-seen class order and
+the complete package set. The true two-head, full-search-bottoming seed
+2018/index 16 replay remained T7 with digest `4f98d6fc6967aaa8` and
+3,159,633 deterministic work units. The first old-binary run took 219.06
+process CPU seconds; the new-binary run took 184.03. A second old-binary run
+immediately afterward took 184.11 seconds, showing that the apparent gain was
+machine variation rather than the lookup change. The scratch change was
+reverted. Raw paired output is under `build/scratch/bloodsun/class_lookup_probe/` as
+`baseline`, `variant`, and `control2` `.out`/`.err` files. No gate headroom
+was claimed from this probe.
