@@ -16,6 +16,7 @@ import json
 import os
 from pathlib import Path
 import re
+import signal
 import subprocess
 import sys
 import time
@@ -68,25 +69,30 @@ def main() -> int:
     worker_id_file = args.state_dir / "worker-session-id"
     worker_id = worker_id_file.read_text().strip() if worker_id_file.exists() else ""
     print(f"watching IDE owner {args.session_id} for up to {args.max_hours:g} hours", flush=True)
+
+    def read_owner_activity() -> None:
+        nonlocal offset, started, completed
+        with rollout.open() as source:
+            source.seek(offset)
+            while line := source.readline():
+                offset = source.tell()
+                try:
+                    item = json.loads(line)
+                    kind = item.get("payload", {}).get("type")
+                    when = event_time(item["timestamp"])
+                except (ValueError, KeyError, TypeError):
+                    continue
+                if kind == "task_started":
+                    started = max(started, when)
+                elif kind == "task_complete":
+                    completed = max(completed, when)
+
     try:
         while time.monotonic() < deadline:
             if (args.state_dir / "STOP").exists() or (args.state_dir / "DONE").exists():
                 print("stop marker found", flush=True)
                 break
-            with rollout.open() as source:
-                source.seek(offset)
-                while line := source.readline():
-                    offset = source.tell()
-                    try:
-                        item = json.loads(line)
-                        kind = item.get("payload", {}).get("type")
-                        when = event_time(item["timestamp"])
-                    except (ValueError, KeyError, TypeError):
-                        continue
-                    if kind == "task_started":
-                        started = max(started, when)
-                    elif kind == "task_complete":
-                        completed = max(completed, when)
+            read_owner_activity()
 
             now = time.time()
             inactive = completed >= started and completed > 0
@@ -103,24 +109,44 @@ def main() -> int:
                 print(f"inactive since {completed:.0f}; {label} into {run_log}", flush=True)
                 command = (["codex", "exec", "resume", worker_id, prompt] if worker_id else
                            ["codex", "exec", "-C", str(args.worktree), prompt])
+                owner_completion_at_launch = completed
                 with run_log.open("w") as output:
-                    result = subprocess.run(
+                    worker = subprocess.Popen(
                         command,
                         cwd=args.worktree,
                         stdin=subprocess.DEVNULL,
                         stdout=output,
                         stderr=subprocess.STDOUT,
-                        check=False,
+                        start_new_session=True,
                     )
+                    interrupted = False
+                    while worker.poll() is None:
+                        time.sleep(args.poll_seconds)
+                        read_owner_activity()
+                        if started > owner_completion_at_launch or (args.state_dir / "STOP").exists():
+                            print("IDE owner active or stop requested; interrupting worker", flush=True)
+                            worker.send_signal(signal.SIGINT)
+                            interrupted = True
+                            try:
+                                worker.wait(timeout=15)
+                            except subprocess.TimeoutExpired:
+                                os.killpg(worker.pid, signal.SIGTERM)
+                                try:
+                                    worker.wait(timeout=15)
+                                except subprocess.TimeoutExpired:
+                                    os.killpg(worker.pid, signal.SIGKILL)
+                                    worker.wait()
+                            break
+                    result = worker.wait()
                 if not worker_id:
                     match = re.search(r"session id: ([0-9a-f-]{36})", run_log.read_text())
                     if match:
                         worker_id = match.group(1)
                         worker_id_file.write_text(f"{worker_id}\n")
                         print(f"worker session {worker_id}", flush=True)
-                print(f"worker exit={result.returncode}", flush=True)
+                print(f"worker exit={result}{' (interrupted)' if interrupted else ''}", flush=True)
                 if args.once:
-                    return result.returncode
+                    return result
             time.sleep(args.poll_seconds)
     finally:
         (args.state_dir / "watchdog.pid").unlink(missing_ok=True)
