@@ -3555,7 +3555,14 @@ bool RefinePayment(const GameState& pre, const GameState& post, const ManaCost& 
     if (!PayRefineMemoOn() || t_plan_srcs != nullptr)
     { return RefineImplChecked(pre, post, cost, for_creature, creature_ability, useful, no_trade, out); }
     RefineKey k;
-    k.board    = TurnSolver::MidTurnStateKeyOfPayment(pre);
+    // Blood Sun's mana sources are lands whose payment behavior is determined by the ordered
+    // battlefield, float, life/energy, bill and payer context already folded below. Its library,
+    // hand order and unrelated turn history need not split a payment memo entry. The provider gate
+    // keeps every other deck on the full mid-turn key; memo-verify recomputes every compact hit.
+    static const bool s_bloodsun_compact = EnvOn("MTG_BLOODSUN_PAY_REFINE_BOARDKEY", true)
+                                    && !EnvOn("MTG_LEGACY_BLOODSUN_PAY_REFINE_BOARDKEY"); // DEFAULT ON; legacy off
+    const bool compact = s_bloodsun_compact && std::strcmp(ResolveProvider(pre).Name(), "BloodSun") == 0;
+    k.board    = compact ? 0xB100D5F00D5A11ull : TurnSolver::MidTurnStateKeyOfPayment(pre);
     k.pay_pre  = PayFieldsDigest(pre);
     k.pay_post = PayFieldsDigest(post);
     k.payer    = PayContextDigest();

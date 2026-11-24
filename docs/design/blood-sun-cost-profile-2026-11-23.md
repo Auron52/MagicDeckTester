@@ -1866,3 +1866,30 @@ variants remain isolated and default-off. The first arm is rejected for both
 quality and aggregate cost; no full-settings gate or profile generation was
 started. Raw logs and traces:
 `bloodsun-core-opt/build/scratch/bloodsun/wide_redflag_probe/`.
+
+### Exact Blood Sun payment-refinement memo key (2026-11-24)
+
+`MTG_BLOODSUN_PAY_REFINE_BOARDKEY` uses the already folded ordered battlefield,
+mana pools, life/energy, bill, and payer context as the Blood Sun payment memo's
+board identity. The previous key also built the entire mid-turn state key for
+each refine. Other decks retain that full key. The legacy switch is
+`MTG_LEGACY_BLOODSUN_PAY_REFINE_BOARDKEY=1`.
+
+The same-binary heavy true two-head seed 2018/index 16 replay kept T7, play
+digest `4f98d6fc6967aaa8`, and 3,159,633 deterministic units. Process CPU
+fell from 156.831 to 127.836 seconds (18.5%); memo misses fell from 131,363
+to 91,507. The small seed 2002/index 0 replay kept T3, its digest and 276,306
+units, with CPU 7.780→7.300 seconds (6.2%). Exact memo verification found
+zero differing recomputations in 86,353 small and 787,146 heavy cache hits.
+All 12 saved first-winning-turn reference handoffs passed. A separate proper
+blind 30-game two-head holdout had identical per-game win turns and digests to
+the legacy key. Total work changed from 18,518,296 to 18,519,301 units
+(0.005%). The full-settings cost gate is being measured separately; these
+single-game results do not establish admission. Raw data is in
+`bloodsun-core-opt/build/scratch/bloodsun/wide_redflag_probe/` and
+`build/scratch/bloodsun/boardkey_full_gate/`.
+
+The experimental inline tap-set container did not help: the small replay used
+7.787→7.782 CPU seconds, and the heavy replay stayed in the nearby 156–157
+second control range. It remains default-off in the scratch checkout and is
+not part of this change.
