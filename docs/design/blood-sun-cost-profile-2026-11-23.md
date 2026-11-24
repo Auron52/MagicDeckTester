@@ -2040,3 +2040,35 @@ replays included T5→T7 and T5→T8 delays. Narrowing the rule to a root with
 Sun or changing later-wave growth still left a T5→T7 delay. This is a real
 quality cost, so no K0 change is adopted. Raw pairs and traces are under
 `bloodsun-core-opt/build/scratch/bloodsun/k0_one_probe/`.
+
+### Missing-red Revelation package (2026-11-24)
+
+When Blood Sun was absent and the hand and battlefield had no red source,
+Revelation's target caps rejected City of Brass and Rakdos Carnarium even if
+that same package fetched Blood Sun. The cap now admits one red source in a
+Sun package, rejects a red-only package in this state, and places City (or
+Rakdos if City is unavailable) immediately after Sun in the setup priority.
+The package still has to pass exact payment and the searched continuation.
+The change is default on, with `MTG_LEGACY_BLOODSUN_REV_SUN_RED_PACKAGE=1` as
+the comparison switch. A unit fixture checks the emitted Sun+City package;
+another checks setup ordering. All 12 saved first-winning-turn references
+passed. Two paired proper blind 30-game true two-head screens (cap-only and
+cap plus priority) kept all per-game wins and the play digest
+`17b59b38c3b97465`; the latter used 18,519,301 deterministic units in
+both arms. CPU timing was affected by contention and is not used as evidence
+of speedup. Scratch raw data: `bloodsun-core-opt/build/scratch/bloodsun/sun_red_priority_blind30_*`.
+
+### Future-state X threshold is not yet safe (2026-11-24)
+
+The refined X selector saves work if it also runs in speculative later
+positions, but that changes the choices priced during bottoming and setup.
+An experimental restriction to future Blood-Sun-active positions with
+fillable X≥6 cut the heavy true two-head seed 2018/index 16 from 3,159,633
+to 2,945,739 units (6.8%), with its T7 and play digest unchanged. A proper
+blind singleton for seed 910052/index 52 instead lost its T6 win by turn 8:
+3,336,724→3,187,825 units, digest `ac41fac626f7b851`→`58512f85107d5a88`.
+Raising the threshold to X≥7 and X≥8 kept it unwon by turn 8; X≥9 also
+kept it unwon, with a different play digest. This is a reproducible quality
+failure under blind search, not a seeded-information result. The threshold
+arm remains default off in scratch. Raw singleton results:
+`bloodsun-core-opt/build/scratch/bloodsun/future_x_train52_min{7,8,9}.*`.
