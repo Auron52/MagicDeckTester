@@ -4406,6 +4406,10 @@ public:
     bool NestedRoundWinStop() const override;
     // MTG_BLOODSUN_LAZY_CTT (DEFAULT ON, exact): see DecisionProvider::LazyCastTriggerTargetFan.
     bool LazyCastTriggerTargetFan() const override;
+    // MTG_BLOODSUN_ULAMOG_OPP_ONLY (DEFAULT ON; legacy hatch): prune own exile targets after the
+    // current decision root already has Blood Sun, or on its current turn.
+    bool CastTriggerTargetsOpponentOnly(const GameState& s, int controller, bool destroy,
+                                        bool untap_pump) const override;
     // MTG_BLOODSUN_PLAN_PRICE (DEFAULT OFF; it moves budgeted play): see DecisionProvider::PlanListPricePer.
     int PlanListPricePer() const override;
     // THE GO-OFF FRONT ("Combo Off", design §5, step 8; MTG_BLOODSUN_GOOFF, DEFAULT ON): ORDER only -- a plan whose

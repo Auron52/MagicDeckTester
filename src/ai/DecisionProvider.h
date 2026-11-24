@@ -1289,7 +1289,7 @@ public:
     // and the provider ORDERS it in place; the engine's options are the multisets of N classes in that
     // order (rank 0 = the default; Plan::cast_trigger_target_choice is the searched rank). ORDER ONLY --
     // opponent-first is NOT a provable dominance (exiling our own land is sometimes the line; destroying
-    // our own Emrakul fires its graveyard shuffle), so a provider must not restrict this list.
+    // our own Emrakul fires its graveyard shuffle), so this ordering hook must not restrict the list.
     //
     // Base rule (out-of-line): the opponent's permanents (smallest power first); for a destroy, our
     // indestructible permanents next (a legal no-op); then our tapped lands, our untapped lands, our
@@ -1297,6 +1297,11 @@ public:
     // Stable, so ties keep battlefield order (oldest first).
     virtual void CastTriggerTargetOrder(const GameState& s, int controller, bool destroy,
                                         std::vector<int>& class_reps) const;
+
+    // CastTriggerTargetsOpponentOnly -- a deck-specific target-set prune for an exile-two cast trigger.
+    // The engine applies it only if two opposing permanents are legal targets. Human play and an
+    // unpruned search must keep every legal target; providers enforce those gates.
+    virtual bool CastTriggerTargetsOpponentOnly(const GameState&, int, bool, bool) const { return false; }
 
     // UntapPumpTargetOrder -- Raggadragga's "untap target creature. It gets +7/+7 and gains trample until end of
     // turn" (Boars I3b). Same contract as CastTriggerTargetOrder: `class_reps` (battlefield indices, one per

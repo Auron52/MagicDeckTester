@@ -74607,6 +74607,23 @@ bool BloodSunProvider::LazyCastTriggerTargetFan() const
     return on;
 }
 
+bool BloodSunProvider::CastTriggerTargetsOpponentOnly(const GameState& s, int controller, bool destroy,
+                                                      bool untap_pump) const
+{
+    // The only exile-two cast trigger in this deck is Ulamog, the Ceaseless Hunger. Keep every opposing
+    // target; with two legal opposing permanents, exiling our own mana, land-drop enablers, Blood Sun,
+    // or attackers has no benefit in the passive-opponent game. This is a quality-screened heuristic,
+    // not a generic target equivalence. The engine checks the two-target premise and human chooser.
+    // Later hypothetical turns stay complete while the root lacks Blood Sun: narrowing them had
+    // changed early land and Fastbond choices in two blind ordinary games.
+    static const bool on = EnvOn("MTG_BLOODSUN_ULAMOG_OPP_ONLY", true)
+                        && !EnvOn("MTG_LEGACY_BLOODSUN_ULAMOG_OPP_ONLY"); // DEFAULT ON; legacy off
+    return on && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::Tutor)
+        && controller == 0 && s.active_player_index == 0 && !destroy && !untap_pump
+        && (!TurnSolver::DecisionRootOpen() || TurnSolver::DecisionRootBloodSun()
+            || s.TurnSeq() == TurnSolver::DecisionRootTurn());
+}
+
 // Blood Sun perf part 4: the plan-list price (DecisionProvider::PlanListPricePer). DEFAULT OFF: a re-pricing that is inert
 // at an unlimited budget but moves budgeted play, so it earns adoption by measurement. MTG_BLOODSUN_PLAN_PRICE_PER = plans
 // per unit (default 256).

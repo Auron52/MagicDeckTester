@@ -21719,6 +21719,19 @@ inline void CastTriggerTargetClasses(const GameState& state, int controller, boo
                                      std::vector<std::vector<int>>& classes, bool untap_pump = false)
 {
     classes.clear();
+    bool opponent_only = false;
+    if (!HumanPlayActive() && !g_play_loyalty_chooser
+        && ResolveProvider(state).CastTriggerTargetsOpponentOnly(state, controller, destroy, untap_pump))
+    {
+        int legal_opp = 0;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index != controller
+                && (!(q.card.IsCreature() || q.is_animated) || !CreatureHasShroud(q, state)))
+            { ++legal_opp; }
+        }
+        opponent_only = legal_opp >= 2;
+    }
     std::vector<int> linked;
     LandfallTargetLinks(state, linked);
     std::vector<std::uint64_t> keys;   // parallel to classes; 0 = singleton
@@ -21734,6 +21747,7 @@ inline void CastTriggerTargetClasses(const GameState& state, int controller, boo
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
     {
         const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        if (opponent_only && q.controller_index == controller) { continue; }
         if ((q.card.IsCreature() || q.is_animated) && CreatureHasShroud(q, state)) { continue; }
         if (untap_pump && !(q.card.IsCreature() || q.is_animated)) { continue; }
         if (drop_opp && q.controller_index != controller) { continue; }
