@@ -1430,10 +1430,28 @@ T7→T8), and 95 matched. Three heavy games (indices 10, 13, 31) supplied
 the guard (2,209,780→2,603,811 units) but retained its T8 win and play
 digest.
 
-Correctly indexed blind replays of index 90 used independent executor/search
-shuffle salts (0/7777 and 5555/3333). Both arms won T7 in both replays, so
-the normal seeded delay did not persist in either decoupled check. Their play
-digests differed; this is not an exact-play equivalence claim. The guard
-remains default off pending broader blind quality checks and an honest
-same-run Hinata cost gate. Raw batch, per-game `.wins`/`.units`, and blind
-outputs: `build/scratch/bloodsun/ulamog_holdout100/`.
+Correctly indexed shuffle-decoupled probes of index 90 used independent
+executor/search shuffle salts (0/7777 and 5555/3333). Both arms won T7 in
+both probes, but their play digests differed. These probes test only later
+shuffles. A separate full blind replay (`MTG_SEARCH_BLIND_UNKNOWN=1`, salt 1)
+gave **T7 and identical play digest** in both arms, using 3,308,086 versus
+1,834,164 units. Thus the normal seeded delay did not persist in the proper
+blind replay. Raw batch, per-game `.wins`/`.units`, shuffle-decoupled probes,
+and blind pair:
+`build/scratch/bloodsun/ulamog_holdout100/`.
+
+The full **known-respecting blind** 100-game pair (same manifest, blind salt 1)
+ruled out adoption. Control used 79,285,048 deterministic units and scored
+6.42 loss-penalized turns; the guard used 59,403,153 units (25.1% fewer) but
+scored 6.49. Control→guard blind delays included index 25 T4→unwon by T8,
+31 T5→T7, 38 T6→T8, 39 T6→T7, 49 T7→unwon, 66 T6→T7,
+68 T5→unwon, and 92 T6→unwon. There were also earlier wins, so the
+aggregate score masks substantial per-game changes. Index 90 matched T7 and
+play digest, as in the isolated correct blind replay. In index 25's exact
+trace, the guard changes the *turn-one* choice from Exploration plus a land
+to passing; the control later wins through the Revelation/extra-turn chain on
+turn four. The control casts Ulamog only after the opponent is at 15 life, so
+its direct cast was still admitted by the guard. Its removal from earlier
+search continuations had changed the setup evaluation. A life-only guard is
+not quality safe; leave it default off. Raw full blind rows and the index-25
+trace are under `build/scratch/bloodsun/ulamog_holdout100/`.
