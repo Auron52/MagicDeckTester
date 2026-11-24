@@ -73438,6 +73438,8 @@ void BloodSunProvider::RevelationClassOrder(const GameState& s, const std::vecto
 
 bool BloodSunRevExplorationBridge(const GameState& s, int controller);
 int BloodSunTurnManaEstimate(const GameState& s, int controller);
+static bool BloodSunRevSunRedPackageOn();
+static bool BloodSunRevMissingSunAndRed(const GameState& s, int me);
 
 // The first four rank-lex packages of each X are usually all big-land combinations. Two saved
 // first-turn wins need a different package before that expansion: a held Emrakul plus Fastbond,
@@ -73457,6 +73459,7 @@ std::vector<std::vector<std::string>> BloodSunProvider::RevelationPriorityPackag
     const int me = s.active_player_index;
     const Player& pl = s.players[static_cast<std::size_t>(me)];
     int fb = 0, warp = 0, rev = 0, exp = 0, vale = 0, field = 0, ruins = 0, sun = 0, emrakul = 0;
+    int city = 0, rakdos = 0;
     int grim = 0;
     for (const Card& c : pl.library)
     {
@@ -73467,6 +73470,8 @@ std::vector<std::vector<std::string>> BloodSunProvider::RevelationPriorityPackag
         ruins += nm == "Scorched Ruins"; sun += nm == "Blood Sun";
         emrakul += nm == "Emrakul, the Aeons Torn";
         grim += nm == "Grim Tutor";
+        city += nm == "City of Brass";
+        rakdos += nm == "Rakdos Carnarium";
     }
     std::vector<std::string> lotuses;
     for (int k = 0; k < vale && k < 2; ++k) { lotuses.push_back("Lotus Vale"); }
@@ -73587,6 +73592,13 @@ std::vector<std::vector<std::string>> BloodSunProvider::RevelationPriorityPackag
             { setup.emplace_back(name); }
         };
         if (sun && !sun_out && !sun_held) { add("Blood Sun", 1); }
+        // Revelation can fetch Sun and its missing red source together. The
+        // land belongs ahead of generic mana because Sun cannot be cast without it.
+        if (BloodSunRevSunRedPackageOn() && sun && BloodSunRevMissingSunAndRed(s, me))
+        {
+            if (city) { add("City of Brass", 1); }
+            else if (rakdos) { add("Rakdos Carnarium", 1); }
+        }
         if (rev && revelation_held < 2 && !tutor_recovery) { add("Diabolic Revelation", 1); }
         const int drops = std::max(1, pl.LandDropsAvailable() - pl.lands_played_this_turn);
         int immediate_land_slots = fastbond_out || fastbond_held ? xmax
@@ -74296,15 +74308,45 @@ bool BloodSunProvider::TutorNeedsCandidate(const GameState& /*s*/, int /*control
 // 6 mana), X = 1 only with another Revelation in hand; with more mana a chosen X = 1 is offered (step 7: e.g. 21 mana,
 // X = 1 for Emrakul, then hard-cast Emrakul -- the Claim-L line); X >= 2 unrestricted. (b) every class capped by
 // BloodSunTutorTargetCap.
+static bool BloodSunRevSunRedPackageOn()
+{
+    static const bool on = !EnvOn("MTG_LEGACY_BLOODSUN_REV_SUN_RED_PACKAGE"); // DEFAULT ON; =1 restores prior targets
+    return on;
+}
+
+static bool BloodSunRevMissingSunAndRed(const GameState& s, int me)
+{
+    bool sun_bf = false, sun_hand = false, red_bf = false, red_hand = false;
+    BsHave(s, me, BsIsSun, sun_bf, sun_hand);
+    if (sun_bf || sun_hand) { return false; }
+    BsHave(s, me, [](const CardDefinition& d) { return d.card.IsLand() && BsProducesRed(d.params); }, red_bf, red_hand);
+    return !red_bf && !red_hand;
+}
+
 void BloodSunProvider::RevelationPackageRestrict(const GameState& s, int hand_index,
                                                  const std::vector<const CardDefinition*>& class_defs,
                                                  std::vector<int>& caps, int& x_min, int x_afford) const
 {
     if (!BloodSunPruneLive()) { return; }
     const int me = s.active_player_index;
+    bool sun_red_package = BloodSunRevSunRedPackageOn() && x_afford >= 2 && BloodSunRevMissingSunAndRed(s, me);
+    if (sun_red_package)
+    {
+        sun_red_package = false;
+        for (std::size_t k = 0; k < class_defs.size() && k < caps.size(); ++k)
+        {
+            if (caps[k] > 0 && class_defs[k] != nullptr && class_defs[k]->params.lands_lose_nonmana_abilities)
+            { sun_red_package = true; break; }
+        }
+    }
     for (std::size_t k = 0; k < class_defs.size() && k < caps.size(); ++k)
     {
         int cap = class_defs[k] != nullptr ? BloodSunTutorTargetCap(s, me, *class_defs[k], false) : 0;
+        if (cap == 0 && sun_red_package && class_defs[k] != nullptr)
+        {
+            const std::string& nm = class_defs[k]->card.m_name.str();
+            if (nm == "City of Brass" || nm == "Rakdos Carnarium") { cap = 1; }
+        }
         // The owner's two-Lotus bridge uses Exploration even at high life. Admit it only
         // for Revelation's package axis on a board where that bridge can fund the next turn;
         // Grim Tutor's narrower target rule stays unchanged.
@@ -74339,6 +74381,18 @@ bool BloodSunProvider::RevelationPackageRefused(const GameState& s, const std::v
                                                 const std::vector<int>& counts) const
 {
     if (!BloodSunPruneLive()) { return false; }
+    if (BloodSunRevSunRedPackageOn())
+    {
+        bool red = false, sun = false;
+        for (std::size_t k = 0; k < counts.size() && k < class_defs.size(); ++k)
+        {
+            if (counts[k] == 0 || class_defs[k] == nullptr) { continue; }
+            sun |= class_defs[k]->params.lands_lose_nonmana_abilities;
+            const std::string& nm = class_defs[k]->card.m_name.str();
+            red |= nm == "City of Brass" || nm == "Rakdos Carnarium";
+        }
+        if (red && !sun && BloodSunRevMissingSunAndRed(s, s.active_player_index)) { return true; }
+    }
     bool has_card = false;
     for (std::size_t k = 0; k < counts.size() && k < class_defs.size(); ++k)
     {

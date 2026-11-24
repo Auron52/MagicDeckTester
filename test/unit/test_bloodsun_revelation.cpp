@@ -82,6 +82,43 @@ int Count6(const std::vector<Card>& zone, const std::string& name)
 }
 }   // namespace
 
+TEST_CASE("revelation: a missing red source can accompany fetched Blood Sun")
+{
+    GameState s = Base6();
+    s.players[0].hand.push_back(Card6("Diabolic Revelation", 1));
+    s.players[0].library.push_back(Card6("Blood Sun", 2));
+    s.players[0].library.push_back(Card6("City of Brass", 3));
+    s.players[0].library.push_back(Card6("Time Warp", 4));
+    const std::vector<const CardDefinition*> defs = {
+        &Def6("Blood Sun"), &Def6("City of Brass"), &Def6("Time Warp") };
+    std::vector<int> caps = { 1, 1, 1 };
+    int xmin = 1;
+    BloodSunProvider().RevelationPackageRestrict(s, 0, defs, caps, xmin, 6);
+    CHECK(caps == std::vector<int>{ 1, 1, 1 });
+    CHECK_FALSE(BloodSunProvider().RevelationPackageRefused(s, defs, { 1, 1, 0 }));
+    CHECK(BloodSunProvider().RevelationPackageRefused(s, defs, { 0, 1, 1 }));
+
+    s.players[0].hand.push_back(Card6("Blood Sun", 5));
+    caps = { 1, 1, 1 };
+    BloodSunProvider().RevelationPackageRestrict(s, 0, defs, caps, xmin, 6);
+    CHECK(caps[1] == 1);
+    CHECK_FALSE(BloodSunProvider().RevelationPackageRefused(s, defs, { 0, 1, 1 }));
+
+    GameState emitted = Base6();
+    for (int k = 0; k < 7; ++k) { Put6(emitted, "Swamp", 100 + k); }
+    emitted.players[0].hand.push_back(Card6("Diabolic Revelation", 200));
+    emitted.players[0].library.push_back(Card6("Blood Sun", 201));
+    emitted.players[0].library.push_back(Card6("City of Brass", 202));
+    bool paired = false;
+    for (const Action& a : TurnSolver::CollectActionsForTest(emitted, true))
+    {
+        if (a.card_name.str() == "Diabolic Revelation" && a.chosen_x == 2
+            && revpkg::DecodePackage(a.tutor_target.str()) == std::vector<std::string>{ "Blood Sun", "City of Brass" })
+        { paired = true; }
+    }
+    CHECK(paired);
+}
+
 TEST_CASE("revelation: params, and the rank-lex generator yields every multiset exactly once (closed form)")
 {
     const Unrestricted6 unrestricted;

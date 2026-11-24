@@ -305,6 +305,23 @@ TEST_CASE("Blood Sun Revelation setup fills missing engine roles before extra la
                        [](const auto& package) { return package.size() == 4; }));
 }
 
+TEST_CASE("Blood Sun Revelation setup fetches a red source with missing Sun")
+{
+    GameState s = BasePf(0, 20);
+    s.battlefield.clear();
+    for (int k = 0; k < 11; ++k) { PutPf(s, "Swamp", 100 + k); }
+    s.players[0].hand.push_back(CardPf("Diabolic Revelation", 300));
+    int num = 400;
+    for (const char* nm : { "Blood Sun", "City of Brass", "Diabolic Revelation", "Scorched Ruins",
+                            "Fastbond", "Time Warp" })
+    { s.players[0].library.push_back(CardPf(nm, num++)); }
+    const PriorityArmPf arm(true);
+    const auto priority = ProvPf().RevelationPriorityPackages(s, 5);
+    const std::vector<std::string> expected =
+        { "Blood Sun", "City of Brass", "Diabolic Revelation", "Scorched Ruins", "Fastbond" };
+    CHECK(std::find(priority.begin(), priority.end(), expected) != priority.end());
+}
+
 TEST_CASE("Blood Sun go-off front: ORDER only, off under MTG_BLOODSUN_GOOFF's human-play guard")
 {
     GameState s = BasePf(25, 15);
