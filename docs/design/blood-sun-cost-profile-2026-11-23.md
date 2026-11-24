@@ -1353,6 +1353,14 @@ ordinary packages deferred to later waves, so difficult states can recover
 without spending on every package immediately. Raw runs and traces are under
 `bloodsun-core-opt/build/scratch/bloodsun/pay_refine_shape/tailored_*`.
 
+A separate default-off coverage-preserving wave-front trial put validated
+priority packages in wave zero and shifted ordinary packages for that X one
+wave later. It kept all 12 first-winning-turn references, but the full-bottoming
+seed-2018/index-16 sentinel consumed 3,160,029 units versus 3,159,633 control
+and 183.1 versus about 184.6 core seconds, with the same T7 win. This order
+change alone gives no useful cost headroom and is withdrawn. Its raw run is
+`bloodsun-core-opt/build/scratch/bloodsun/pay_refine_shape/front_*`.
+
 ### Ulamog cast branch probe
 
 A default-off scratch prune of autonomous Ulamog casts saved 870,019 units
