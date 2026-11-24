@@ -1815,3 +1815,28 @@ CPU was essentially unchanged (157.381→157.152 seconds). The dominant cost
 is paid before or regardless of that plan-order tier. The arm is not being
 advanced to the blind quality screen. Raw pair:
 `bloodsun-core-opt/build/scratch/bloodsun/ulamog_late_probe/heavy_*`.
+
+### Heavy-game CPU sample and library-digest cache (2026-11-24)
+
+`perf record` sampled the corrected full-play/full-bottoming true two-head
+seed 2018/index 16 game (T7, digest `4f98d6fc6967aaa8`, 3,159,633 units,
+157.024 process CPU seconds). A self-time report over 15,502 CPU-clock samples
+put `BuildSimKeyBase` and its lambda at roughly 12.15% combined, `memmove`
+at 5.65%, `operator new` at 4.67%, `CollectActions` at 2.14%, `GameState`
+copy construction/assignment at 3.07%, and `FsOrderSig` at 1.94%. These are
+**self** percentages; the allocation and memory-movement samples are not
+assigned to callers. The DWARF inclusive report failed in this container's
+`addr2line` reader, so no inclusive percentages are claimed. Raw sample:
+`bloodsun-core-opt/build/scratch/bloodsun/profile_nov24/heavy.data` and
+`self_nocall.txt`.
+
+An isolated exact cache of the ordered library polynomial digest copied the
+digest with the library, updated it algebraically on each draw, and
+invalidated it on library reorders. The draw formula passed an independent
+size-1-to-99 check. The scratch build required `Library` 32→40 bytes,
+`Player` 216→224, and `GameState` 1728→1752. Both measured games kept their
+win turn, play digest, and deterministic units: the small single-head game
+used 7.576 process CPU seconds versus nearby controls around 7.6–7.8; the
+heavy game used 155.980 versus nearby controls around 155–157. The CPU gain
+is below measurement noise and does not justify extra per-state memory. The
+change was withdrawn from scratch; it is not a gate candidate.
