@@ -2217,3 +2217,31 @@ different runs' CPU ratios are not a controlled timing A/B. An earlier
 two-worker attempt overlapping smoke was stopped after its first complete
 row because contention inflated its CPU; its partial data are under
 `future_x_main_full_gate/` and do not enter this verdict.
+
+### Residual two-head heavy-tail census after future-state X (2026-11-24)
+
+The isolated gate's 30-game two-head row still spent most of its deterministic
+work in indices 7, 16, and 26. Each was replayed as a full-settings,
+single-game Release diagnostic with its proper seed (`2002 + index`) and game
+index. Instrumentation changes absolute elapsed time, so the comparison below
+uses charged units and branch counts. The three replays charged 5,843,897,
+2,773,218, and 4,003,835 units respectively. They do **not** form one shared
+prune target:
+
+| Index | Dominant work in the bottoming trials | Branch/list evidence |
+| --- | --- | --- |
+| 7 | Ordinary casts/lands/pass 50.6% of total units; breakpoint variants 22.8%; extra-turn casts 19.5% | 988,568 candidates scored; only 3,093 bottoming units under Revelation package casts. The expensive hands already have Exploration, big lands, and Time Warp. |
+| 16 | Ordinary casts/lands/pass 32.0%; extra-turn casts 19.6%; breakpoint variants 6.4%; Revelation package casts 4.6% | 910,998 Revelation packages emitted, 949,889 candidates scored, 580,995 enumerated Ulamog nodes. The first two roots reach the 450,000-unit decision cap with Revelation, Grim Tutor, and Ulamog in hand but no Blood Sun. |
+| 26 | Ordinary casts/lands/pass 21.5%; breakpoint variants 11.4%; tutor casts 5.7%; Revelation package casts 2.9% | 1,099,384 candidates scored, 377,168 Grim nodes and 67,985 Machinations nodes. The largest T3 bottoming roots have both tutors and Exploration. |
+
+Across these games the rollout-step and greedy-fallback charges are 81.1%,
+56.1%, and 57.4% respectively. Index 16's Revelation enumerator traversed
+1,123,466 package positions and its payment refiner recorded 42.0 million
+microseconds of instrumented time; that is real per-node overhead even though
+the Revelation casts themselves account for relatively few charged units.
+The ordinary plan scoring and future rollout costs explain why trimming only
+wide packages cannot reach the gate. A useful next experiment must either
+avoid whole speculative branches while preserving the blind winning lines, or
+make their plan and payment evaluation cheaper. Raw diagnostics:
+`build/scratch/bloodsun/future_x_tail_gi{7,16,26}_v2.{out,err}` and the
+corresponding `_census.tsv` files.
