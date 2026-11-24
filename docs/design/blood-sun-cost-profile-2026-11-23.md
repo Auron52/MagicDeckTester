@@ -1893,3 +1893,12 @@ The experimental inline tap-set container did not help: the small replay used
 7.787→7.782 CPU seconds, and the heavy replay stayed in the nearby 156–157
 second control range. It remains default-off in the scratch checkout and is
 not part of this change.
+
+An isolated Ulamog cast-trigger target trial collapsed the target fan only
+when every opposing permanent was a basic land. On the full-bottoming heavy
+seed 2018/index 16 it kept T7, the digest, and 3,159,633 units, with paired
+CPU 165.343→165.478 seconds: no gain. The condition rarely applied because
+the opponent has real spell and land development, including nonbasic lands;
+targeting different opponent lands can change its later plays. The broader
+collapse is therefore not an exact prune. The scratch source was reverted.
+Raw pair: `bloodsun-core-opt/build/scratch/bloodsun/wide_redflag_probe/oppbasics_heavy_{off,on}.*`.
