@@ -1191,3 +1191,12 @@ exceeds the limit. The generation's fixed play-rollout setting and blind
 bottoming table are separate from these fallback bottoming settings.
 The 3x rule is an admission ceiling, not the final optimization target: the
 user wants the finished deck faster than Hinata.
+
+A same-seed true two-head replay of seed 2018/index 16, with environment
+overrides forcing fallback bottoming to inherit the full depth-5/budget-20
+play search and removing its unit cap, used 3,159,633 deterministic work units.
+The reduced-policy census run used 307,933 units: a 10.26x difference. Both
+won on turn seven, but their play digests and extra-turn counts differed, so
+this is a single-game cost illustration rather than a quality equivalence
+claim or a suite verdict. Full-search manifest/output:
+`build/scratch/bloodsun/narrow_burgeoning_ab/fullbottom_cost2hg16.{json,out,err}`.
