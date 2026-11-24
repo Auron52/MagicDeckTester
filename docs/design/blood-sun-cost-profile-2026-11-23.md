@@ -1840,3 +1840,29 @@ used 7.576 process CPU seconds versus nearby controls around 7.6–7.8; the
 heavy game used 155.980 versus nearby controls around 155–157. The CPU gain
 is below measurement noise and does not justify extra per-state memory. The
 change was withdrawn from scratch; it is not a gate candidate.
+
+### Future-turn Revelation bridge screen (2026-11-24)
+
+A default-off scratch arm promoted the five-card package of replacement
+Revelation, two Lotuses, Time Warp, and Emrakul in speculative future turns
+with Blood Sun and Fastbond already active. The ordinary package waves stayed
+complete. It matched all 12 saved first-winning-turn references. The heavy
+true two-head seed 2018/index 16 game improved T7→T5 and cut deterministic
+work 3,159,633→1,522,762 units. In a proper blind replay that earlier win
+disappeared, while T7 and the play digest matched and work fell
+1,199,464→955,714 units (20.3%).
+
+The disjoint proper blind 30-game holdout exposed the limitation: work rose
+18,518,296→19,475,703 units (5.2%), with index 18 improving unwon→T8 and
+index 19 improving T6→T5, but index 21 delaying T4→T7. A correctly indexed
+singleton replay reproduced index 21 and showed its first divergence was
+London bottoming: control bottomed Copperline Gorge, the arm bottomed Lotus
+Vale. Counting a held Lotus in a tailored four-card bridge did not restore
+the bottom or win turn. Restricting future priority to searches rooted on
+turn two or later also left the bottom and T7 result. A stricter complete
+bridge requiring exact Revelation payment and enough recurring mana, with
+the partial future bridge removed, likewise left index 21 at T7. All these
+variants remain isolated and default-off. The first arm is rejected for both
+quality and aggregate cost; no full-settings gate or profile generation was
+started. Raw logs and traces:
+`bloodsun-core-opt/build/scratch/bloodsun/wide_redflag_probe/`.
