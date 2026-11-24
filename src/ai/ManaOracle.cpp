@@ -3613,7 +3613,14 @@ bool RefinePayment(const GameState& pre, const GameState& post, const ManaCost& 
     // entry it left would let a later refine skip the payments it counts -- the priced meter (and through the priced
     // ceiling, the units) then followed plan-pool residency. Hinata regression d5 s3003 gi27, 2026-11-11.
     if (!workctr::StoresAllowedAt(workctr::kRefRefine)) { return found; }
-    if (t_refine_memo.size() >= 8192) { t_refine_memo.clear(); }
+    // Keeping exact results across the long Blood Sun bottoming search avoids
+    // repeating refinements after the old 8K clear. The legacy hatch restores
+    // that capacity; the numeric override is for measured capacity screens.
+    static const int s_refine_memo_cap = [] {
+        if (EnvOn("MTG_LEGACY_PAY_REFINE_MEMO_CAP")) { return 8192; }   // DEFAULT OFF; restores old cap
+        return std::max(8192, EnvInt("MTG_PAY_REFINE_MEMO_CAP", 262144));   // DEFAULT 262144
+    }();
+    if (t_refine_memo.size() >= static_cast<std::size_t>(s_refine_memo_cap)) { t_refine_memo.clear(); }
     t_refine_memo.emplace(std::move(k), std::move(e));
     return found;
 }
