@@ -1502,8 +1502,11 @@ total units remained 33,624,831. Process user CPU fell 1,447.40→1,366.51
 seconds (5.6%), memo misses fell 1,562,011→1,065,352, and measured peak RSS
 rose 1,514,496→1,544,800 KB (about 30 MB). This is a credible exact CPU
 optimization candidate, but it leaves the deck well above the 3× Hinata gate.
-It remains default off in the isolated checkout pending wider cross-deck
-memory and quality checks. Raw pairs: `build/scratch/bloodsun/refine_memo_cap_probe/`.
+After the cross-deck screen below, a 262,144-entry default was adopted in
+`fcecf04e7`, with `MTG_LEGACY_PAY_REFINE_MEMO_CAP=1` restoring 8,192. The
+rebuilt branch matched all 12 saved Blood Sun first-turn references and the
+243-case smoke suite with zero changed play digests or win turns. Raw pairs:
+`build/scratch/bloodsun/refine_memo_cap_probe/`.
 
 A same-binary cross-deck check ran six games each of Hinata (its value-play
 depth 5/budget 30), Five Colour (depth 7/budget 40), and Maze's End (depth
@@ -1589,3 +1592,43 @@ clairvoyance effects. Almost the entire cost saving came from one game
 the gate. The arm was withdrawn. Raw runs:
 `build/scratch/bloodsun/x5_no_fb_probe/` and
 `build/scratch/bloodsun/x5_no_fb_future_probe/`.
+
+### Revelation plan-cache side-effect probe (2026-11-24)
+
+The ordinary plan-enumeration memo bypasses every state with Diabolic
+Revelation in hand because a cache hit would lose the package-wave pending
+flag. A default-off scratch arm stores and replays that flag and the number
+of admitted packages. It still bypasses later Revelation waves and any
+enumeration entered while the pending flag is set. The full-bottoming seed
+2018/index 16 baseline recorded 2,441 plan-cache hits, 18,943 misses, and
+8,539 bypasses in the catch-all category; another 213,619 bypasses were
+inside breakpoint derivations, which already have their own cache. The
+Revelation gap is therefore smaller than the whole continuation workload.
+
+On the package-heavy single-head seed 2002/index 0 game, the scratch arm
+kept T3, digest `8d5a0ecf2d693e34`, and 276,306 deterministic units.
+The baseline had zero enumeration-memo hits; the arm had 386 hits, all
+recomputed by `MTG_ENUM_MEMO_VERIFY=1` with zero mismatches. All 12 saved
+first-turn references also matched with the arm and verifier enabled. The
+full-bottoming seed 2018/index 16 replay kept T7, digest
+`4f98d6fc6967aaa8`, and 3,159,633 units while raising plan-cache hits
+2,441→2,625. Its CPU time fell 570.875→427.126 seconds across different
+contention windows, so that ratio is not a reliable speed estimate. A
+same-binary 30-game true two-head pair kept every per-game `.wins` record
+byte-identical and the aggregate T5.20/digest/33,624,831 units. Process CPU
+fell 1,296.537→1,274.863 seconds (1.7%) in that pair. A further scratch
+arm is testing later-wave caching with the wave number folded into the key;
+the wave-0-only gain is too small to address the suite gate. Raw
+files: `bloodsun-core-opt/build/scratch/bloodsun/rev_enum_memo_probe/`.
+
+The breakpoint continuation cache's separate read-only probe on that same
+heavy game kept T7/digest/units and recorded 744,821 hits, 212,789 misses,
+and 25 wholesale clears at its default 8,192-entry cap. A 65,536-entry
+capacity arm separated count-cap churn from distinct states: clears fell
+25→2 and fresh derivations 212,789→194,334, but paired process CPU stayed
+212.723→212.953 seconds and peak process memory roughly doubled (the
+mid-run RSS was about 347 versus 183 MB). T7, digest, and 3,159,633 units
+were identical. This 8.7% miss reduction is not a useful speed gain, so the
+8,192-entry default stands. Raw pair:
+`bloodsun-core-opt/build/scratch/bloodsun/rev_enum_memo_probe/bp_cache_diag.*`
+and `bp_cap65k.*`.
