@@ -73542,6 +73542,31 @@ std::vector<std::vector<std::string>> BloodSunProvider::RevelationPriorityPackag
         out.push_back(std::move(bridge));
     }
     if (!current_turn) { return out; }
+    // Fastbond already supplies the land drops. At X=5 these are the missing
+    // roles of a complete extra-turn chain; spending more mana on a larger X
+    // can delay the Warp even though the fetched cards can win sooner. Keep
+    // ordinary packages in later waves, and let the emitter validate payment.
+    static const bool s_x5_held_fb = EnvOn("MTG_BLOODSUN_REV_X5_HELD_FB", true)
+                                  && !EnvOn("MTG_LEGACY_BLOODSUN_REV_X5_HELD_FB");   // DEFAULT ON; legacy restores old order
+    if (s_x5_held_fb && sun_out && (fastbond_out || fastbond_held) && rev > 0 && warp > 0
+        && emrakul > 0 && lotuses.size() >= 2 && !warp_held && !emrakul_held
+        && revelation_held < 2 && xmax >= 5 && pl.life > 2
+        && (fastbond_out || pl.lands_played_this_turn < pl.LandDropsAvailable()))
+    {
+        int cast_mana = s.floating_mana.Total(), board_mana = 0;
+        for (const Permanent& pm : s.battlefield)
+        {
+            if (pm.controller_index != me || pm.def_absent || !pm.card.IsLand()) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(pm.card);
+            if (d == nullptr) { continue; }
+            const int amount = std::max(1, EffectiveLandDef(s, *d).params.produces_amount);
+            board_mana += amount;
+            if (!pm.tapped) { cast_mana += amount; }
+        }
+        if (cast_mana >= 10 && board_mana >= 9)
+        { out.push_back({ "Diabolic Revelation", lotuses[0], lotuses[1], "Time Warp",
+                          "Emrakul, the Aeons Torn" }); }
+    }
     // Max X remains the next-turn setup option. A strong land is useful only
     // when a drop can play it; Fastbond takes priority once held strong lands
     // already fill the available drops. A Warp can buy a setup turn before the
