@@ -1300,3 +1300,33 @@ limited to wide X=6+ packages cannot solve the cost gate by itself: most
 emissions on this heavy full-bottoming game are smaller X. The histogram
 does not assign downstream search cost to each X. Scratch diagnostic:
 `bloodsun-core-opt/build/scratch/bloodsun/pay_refine_shape/xprofile.{out,err}`.
+
+### Contextual Revelation recovery probe
+
+A default-off scratch rule refused X≥5 packages that lacked Revelation, Warp,
+or Emrakul when no alternate tutor, Warp, Emrakul, or second Revelation was held.
+It preserved the known five-big-land-plus-Warp T3 line. On the full-bottoming
+seed-2018/index-16 cost sentinel, the T7 result and digest were unchanged, but
+work fell only 3,159,633→3,146,062 units (0.43%). CPU rose from the earlier
+184.6 seconds to 200.2 seconds, though this comparison spans contention and
+builds. This rule is insufficient for the gate; the scratch code was removed.
+The next package experiment must cover the numerous X≤5 packages and choose
+targets from the hand/board's missing roles, retaining alternate tutor and
+extra-turn routes. Any moved wins need correctly seeded blind attribution;
+clairvoyant changes are reported separately from real blind delays.
+
+### Ulamog cast branch probe
+
+A default-off scratch prune of autonomous Ulamog casts saved 870,019 units
+(27.5%) on the full-bottoming seed-2018/index-16 heavy game, with the same
+T7 result and play digest. On the 30-game true two-head row, all win turns
+matched and CPU fell from 1,068.4 to 592.0 core seconds. On the two 50-game
+ordinary depth-5 rows, the seed-2002 arm had one earlier and no later win;
+the seed-3003 arm had five later wins. Paired blind replays isolated two real
+losses, indices 20 and 32: both controls cast a held Ulamog and won on T6;
+both cut arms missed a win by T8. The other three normal delays were not
+blind losses. This broad prune is rejected. Its large cost gain warrants a
+state-aware version that keeps Ulamog when it can be the two-attack finisher;
+that refinement still needs evidence. Raw runs: isolated checkout
+`pay_refine_shape/ulamog{,30,100,blind5,blind2}*` and this checkout's
+`narrow_burgeoning_ab/ulamog_blind{5,2}_control*`.
