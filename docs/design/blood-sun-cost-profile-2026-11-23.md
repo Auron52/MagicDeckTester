@@ -1483,3 +1483,24 @@ Sun, but the identical work suggests their package fan occurs mostly after
 Sun is already available in hypothetical continuations. The rule was
 withdrawn; its raw data are under
 `build/scratch/bloodsun/x6_priority_probe/require_sun_*`.
+
+### Payment-refinement memo capacity probe (2026-11-24)
+
+A scratch-only, default-8,192 numeric capacity lever tested retaining more
+exact payment-refinement results per game. On the full-bottoming seed
+2018/index 16 sentinel, a 262,144-entry cap kept T7, play digest, and
+3,159,633 deterministic units identical. Memo misses fell 226,261→131,363,
+and paired process CPU fell 186.06→161.12 seconds (13.4%). The 131,072,
+262,144, and 524,288 caps all took about 161 core seconds, so the larger
+capacity bought no further speed on this game. A blind singleton replay with
+memo-hit verification recomputed 14,854 hits with zero mismatches and kept its
+T4 win.
+
+A same-binary paired 30-game true two-head row (seed 6200, full play-search
+bottoming) kept **every** win turn, play digest, and per-game work count;
+total units remained 33,624,831. Process user CPU fell 1,447.40→1,366.51
+seconds (5.6%), memo misses fell 1,562,011→1,065,352, and measured peak RSS
+rose 1,514,496→1,544,800 KB (about 30 MB). This is a credible exact CPU
+optimization candidate, but it leaves the deck well above the 3× Hinata gate.
+It remains default off in the isolated checkout pending wider cross-deck
+memory and quality checks. Raw pairs: `build/scratch/bloodsun/refine_memo_cap_probe/`.
