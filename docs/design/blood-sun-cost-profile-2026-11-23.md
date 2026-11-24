@@ -1376,3 +1376,28 @@ state-aware version that keeps Ulamog when it can be the two-attack finisher;
 that refinement still needs evidence. Raw runs: isolated checkout
 `pay_refine_shape/ulamog{,30,100,blind5,blind2}*` and this checkout's
 `narrow_burgeoning_ab/ulamog_blind{5,2}_control*`.
+
+The refined scratch arm cuts only autonomous casts of a held Ulamog while the
+opponent is above 20 life. It does not alter Revelation targets or packages.
+At 20 life or less, the two-attack finisher remains available. All 12 saved
+first-winning-turn references passed. On an independent 70-game true two-head
+row (seed 5100), work fell from 65,453,866 to 37,465,932 units (42.8%) and
+CPU from 3,492,219 to 2,793,930 ms (20.0%). Sixty-five games had identical
+win turns; four won earlier and one normal-search result moved from T5 to T7.
+Paired blind replay of that delay, index 45, gave the same unwon-by-T8 result
+and digest for both arms. On the heavy full-bottoming game, the T7 win and
+digest matched while work fell from 3,159,633 to 2,278,189 units (27.9%).
+This remains default off in the scratch checkout; it has not been adopted.
+Raw runs: `pay_refine_shape/ulamog70_refined*`, `ulamog_blind45*`, and
+`ulamog_refined_heavy*`; control: `narrow_burgeoning_ab/ulamog70_control*`.
+
+### Payment refinement memo capacity probe
+
+The heavy game's 8,192-entry payment-refinement memo recorded 750,799 hits
+and 226,261 fresh searches; these refinements took 92.8 core seconds of the
+184.7-second run. In an isolated 32,768-entry capacity probe, the same T7
+win, digest and 3,159,633 work units had 800,042 hits and 177,018 fresh
+searches. Refinement time fell to 85.4 core seconds; total CPU was 180.8
+seconds. This is a modest gain on one game under contention and does not
+address the 3× gate. The larger cap remains experimental. Raw run:
+`pay_refine_shape/refine_cap32_heavy.{out,err}`.
