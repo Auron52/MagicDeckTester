@@ -2308,3 +2308,28 @@ The final default-on Release build passed 4,131/4,131 unit cases
 proper blind seed-7201/index-1 and seed-7231/index-31 sentinels with their
 expected T3/T7 wins and exact play digests. The focused tutor-pair test also
 passed with both legacy switches set and with both new flags set to zero.
+
+### Go-off rank shortcut screen (2026-11-24)
+
+A default-off exact shortcut skipped the go-off rank's hand, mana, and package
+checks for plans without a Revelation package, using the same ready-attacker,
+cast-creature, and extra-turn formula. An earlier no-cast-only version was
+also screened. In proper blind 30-game true two-head runs, both versions
+preserved every win and the exact play digest and 21,356,856 charged units.
+The no-cast-only pair used 1,063.8→1,066.0 CPU seconds. The broader
+same-binary control/on/control bracket used 1,206.7/1,078.4/1,080.0 CPU
+seconds. The slow first control is host variation; the enabled arm and
+adjacent control are effectively equal. The shortcut and its test were
+removed. Raw results: `build/scratch/bloodsun/gooff_nocast_fastpath/`.
+
+### Future no-Sun high-X screen (2026-11-24)
+
+A default-off arm applied the existing resource-aware Revelation X selector
+to speculative later states still lacking active Blood Sun, only when Xmax
+was at least 9 and a Blood Sun remained in hand or library. Max X and all
+existing reservation exceptions remained available. In a proper blind
+30-game true two-head screen, all win turns, the play digest, and
+13,010,973 charged units were identical. The known heavy seed 2018/index
+16 kept its T6 blind win and digest and saved only 877,918→875,534 units
+(0.27%). This high-X condition has negligible leverage, so the arm was
+removed. Raw results: `build/scratch/bloodsun/future_no_sun_x9/`.
