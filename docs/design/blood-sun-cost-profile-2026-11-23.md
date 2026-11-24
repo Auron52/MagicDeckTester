@@ -1532,3 +1532,41 @@ win turns; five play digests changed and work changed
 79,285,048→79,283,299 units. This is a supported go-off quality improvement,
 with negligible cost effect. The arm remains default off in scratch while its
 adoption is evaluated. Raw pairs: `build/scratch/bloodsun/x5_held_fb_probe/`.
+
+A missing-Fastbond X≥6 prune was also screened. It required a package to
+include Fastbond only with Sun active, an open land drop, life above four,
+at least two big lands in hand/package, no alternate drop maker or held
+Warp/Emrakul/second Revelation, and recurring board mana below 15. All 12
+saved first-turn references passed. The heavy game and its package histogram
+were unchanged. In 30 true two-head games, all win turns and digests matched;
+work changed just 33,624,831→33,624,521 units. The dominant Sun-active,
+Fastbond-missing X≥6 histogram row fell only 2,021,360→2,020,155 emissions.
+Most wide-package work occurs with enough board mana that Fastbond is not
+necessarily needed. The arm was withdrawn. Raw runs:
+`build/scratch/bloodsun/require_fb_wide_probe/`.
+
+### High-mana X=5 without Fastbond (2026-11-24)
+
+A separate default-off scratch ordering arm promotes a complete X=5 package
+of replacement Revelation, two Lotuses, Time Warp, and Emrakul when Blood Sun
+is active, Fastbond is unavailable, an ordinary land drop remains, and the
+untapped and recurring board each supply at least 12 mana. Its proposed line
+uses the first Lotus to cast Warp, then the second drop on the extra turn to
+reach Emrakul; the replacement Revelation can fetch another Warp for the
+second attack. Ordinary packages remain reachable. All 12 saved first-turn
+references passed. In 30 true two-head games with the priority confined to
+the current decision turn, every win turn and digest matched; work changed
+33,624,831→33,624,841 units. The current-turn-only form does not address the
+expensive hypothetical continuation states. A follow-up screen admitted the
+same complete package in those states, leaving the speculative setup
+priorities confined to the root round. All 12 references still matched. In
+30 true two-head games, win turns stayed fixed, work fell
+33,624,831→33,088,738 units (1.6%), and only two play digests changed. The
+known heavy full-bottoming game stayed exactly T7, digest
+`4f98d6fc6967aaa8`, 3,159,633 units. Proper blind replays of both changed
+digest games were byte-identical between arms, so those ordinary changes were
+clairvoyance effects. Almost the entire cost saving came from one game
+(index 3, 4,626,583→4,120,969 units), and the broader gain is too small for
+the gate. The arm was withdrawn. Raw runs:
+`build/scratch/bloodsun/x5_no_fb_probe/` and
+`build/scratch/bloodsun/x5_no_fb_future_probe/`.
