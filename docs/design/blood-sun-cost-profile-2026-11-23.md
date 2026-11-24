@@ -1440,6 +1440,19 @@ blind replay. Raw batch, per-game `.wins`/`.units`, shuffle-decoupled probes,
 and blind pair:
 `build/scratch/bloodsun/ulamog_holdout100/`.
 
+A 2026-11-24 refinement applied that guard only to decisions rooted after
+turn one. The eight earlier blind-delay controls reproduced their saved
+turns/digests exactly, but the refined guard still delayed six of eight:
+index 31 T5→T7, 38 T6→T8, 49 T7→unwon by T8, 66 T6→T7,
+68 T5→unwon, and 92 T6→unwon. Full action traces locate the first
+differences on turns 3, 5, 5, 4, 4, and 2 respectively. In index 38 the
+control *casts Ulamog on turn five*; excluding it removes a real finisher.
+Index 49 first diverges in a turn-five X=2 Revelation package, which takes
+replacement Revelation plus Ruins in control versus two Ruins under the
+guard. A later root-turn threshold would preserve these lines only by
+abandoning the early cost savings. The refinement was withdrawn. Raw paired
+screens and traces: `bloodsun-core-opt/build/scratch/bloodsun/ulamog_root_guard_probe/`.
+
 The full **known-respecting blind** 100-game pair (same manifest, blind salt 1)
 ruled out adoption. Control used 79,285,048 deterministic units and scored
 6.42 loss-penalized turns; the guard used 59,403,153 units (25.1% fewer) but
@@ -1617,8 +1630,11 @@ contention windows, so that ratio is not a reliable speed estimate. A
 same-binary 30-game true two-head pair kept every per-game `.wins` record
 byte-identical and the aggregate T5.20/digest/33,624,831 units. Process CPU
 fell 1,296.537→1,274.863 seconds (1.7%) in that pair. A further scratch
-arm is testing later-wave caching with the wave number folded into the key;
-the wave-0-only gain is too small to address the suite gate. Raw
+arm tested later-wave caching with the wave number folded into the key;
+the wave-0-only gain is too small to address the suite gate. In the package-
+heavy single-head check, the later-wave arm retained the same 386 hits,
+T3/digest/276,306 units, and zero verifier mismatches; it added no reusable
+hit and was withdrawn. Raw
 files: `bloodsun-core-opt/build/scratch/bloodsun/rev_enum_memo_probe/`.
 
 The breakpoint continuation cache's separate read-only probe on that same
@@ -1626,8 +1642,8 @@ heavy game kept T7/digest/units and recorded 744,821 hits, 212,789 misses,
 and 25 wholesale clears at its default 8,192-entry cap. A 65,536-entry
 capacity arm separated count-cap churn from distinct states: clears fell
 25→2 and fresh derivations 212,789→194,334, but paired process CPU stayed
-212.723→212.953 seconds and peak process memory roughly doubled (the
-mid-run RSS was about 347 versus 183 MB). T7, digest, and 3,159,633 units
+212.723→212.953 seconds and observed mid-run RSS roughly doubled
+(about 347 versus 183 MB). T7, digest, and 3,159,633 units
 were identical. This 8.7% miss reduction is not a useful speed gain, so the
 8,192-entry default stands. Raw pair:
 `bloodsun-core-opt/build/scratch/bloodsun/rev_enum_memo_probe/bp_cache_diag.*`
