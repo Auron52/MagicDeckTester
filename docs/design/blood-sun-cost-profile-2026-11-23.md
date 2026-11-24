@@ -1902,3 +1902,14 @@ the opponent has real spell and land development, including nonbasic lands;
 targeting different opponent lands can change its later plays. The broader
 collapse is therefore not an exact prune. The scratch source was reverted.
 Raw pair: `bloodsun-core-opt/build/scratch/bloodsun/wide_redflag_probe/oppbasics_heavy_{off,on}.*`.
+
+The scratch checkout already contained a `MTG_BLOODSUN_REV_K0_ONE` trial that
+admitted one ordinary package per X in the first Revelation wave on wide
+active-Sun positions, retaining complete later waves. On a 30-game true
+two-head row it cut work 33,624,831→26,388,298 units, but the mean win turn
+slipped 5.20→5.43. The separate proper blind 30-game holdout slipped
+6.23→6.43 while saving only 3.7% work. Correctly indexed blind singleton
+replays included T5→T7 and T5→T8 delays. Narrowing the rule to a root with
+Sun or changing later-wave growth still left a T5→T7 delay. This is a real
+quality cost, so no K0 change is adopted. Raw pairs and traces are under
+`bloodsun-core-opt/build/scratch/bloodsun/k0_one_probe/`.
