@@ -1200,3 +1200,16 @@ won on turn seven, but their play digests and extra-turn counts differed, so
 this is a single-game cost illustration rather than a quality equivalence
 claim or a suite verdict. Full-search manifest/output:
 `build/scratch/bloodsun/narrow_burgeoning_ab/fullbottom_cost2hg16.{json,out,err}`.
+
+The full-search per-decision census of that game contains 63 roots and 3,159,633
+units. Four roots each used about 450,000 units: two real-play T1/T2 roots
+and two bottoming-trial T2 roots. Together they used about 57% of the game.
+Across all roots, the search scored 1,154,308 candidates, emitted 1,501,906
+Revelation packages, built 1,974,344 lookahead candidate-list entries, and
+triggered payment refinement 977,039 times, of which 749 found a better
+payment. The refinement timer accumulated 309 seconds of instrumented wall
+time under contention; the work and event counts are the stable measures.
+The full-search line differs from the reduced-policy line, so its 1,045,091
+real-play units and 2,114,542 trial units should not be read as a pure
+bottoming-only delta against the reduced-policy census. Raw rows:
+`build/scratch/bloodsun/narrow_burgeoning_ab/fullbottom_cost2hg16_census.tsv`.
