@@ -1469,3 +1469,17 @@ every win turn and scored 5.20 in both arms. Work changed
 33,624,831→33,600,342 units (0.07% less); only indices 3, 5, and 8 changed
 play digest. The useful condition is too rare to address the cost gate, so the
 arm was withdrawn. Raw data: `build/scratch/bloodsun/x6_priority_probe/`.
+
+### Missing-Sun wide-package probe (2026-11-24)
+
+A default-off scratch rule refused X≥5 Revelation packages without Blood Sun
+when Sun was absent from hand and board, Sun was fetchable, Emrakul was not
+held, and current mana was below 20. This was intended to remove speculative
+setup packages that leave the required enabler missing. On the clean full
+bottoming seed 2018/index 16, T7, digest, and 3,159,633 units were identical.
+The 30-game true two-head screen kept every play digest and win turn; work
+changed only 33,624,831→33,624,501 units. The heavy T2 roots start without
+Sun, but the identical work suggests their package fan occurs mostly after
+Sun is already available in hypothetical continuations. The rule was
+withdrawn; its raw data are under
+`build/scratch/bloodsun/x6_priority_probe/require_sun_*`.
