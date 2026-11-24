@@ -2245,3 +2245,66 @@ avoid whole speculative branches while preserving the blind winning lines, or
 make their plan and payment evaluation cheaper. Raw diagnostics:
 `build/scratch/bloodsun/future_x_tail_gi{7,16,26}_v2.{out,err}` and the
 corresponding `_census.tsv` files.
+
+### Machinations before Grim Tutor: branch prune and order (2026-11-24)
+
+The proposed dominance is specific: when both tutors are held and Blood Sun is
+missing, Machinations' transmute and Grim Tutor each cost `{1}{B}{B}` to find
+Blood Sun, but Grim also loses 3 life and is the more flexible tutor. The
+provider trial therefore removes **only Grim Tutor → Blood Sun** from the
+autonomous target set; Machinations still finds Blood Sun, and Grim still
+finds Revelation, Time Warp, and the other admitted targets. Human play and
+`MTG_UNPRUNED` retain the full list. A separate trial moves the Machinations
+→ Blood Sun plan ahead of other nonwinning plans. Both are restricted outside
+rollout playouts: the first broad combined arm changed an earlier setup choice
+in proper blind seed 7231/index 31. It transmuted for Blood Sun on T3 but
+waited until T4 to cast it, losing the control's T7 Ulamog win. Grim was not
+held on the played T3, so a speculative future pair had affected the T3
+decision. The guarded arm restored the exact T3 cast, T7 win, and play digest.
+
+Separate same-seed Release **known-respecting blind** 100-game true
+two-head screens (seed 7200, depth 5/budget 20, full play-search bottoming)
+showed:
+
+| Arm | Work units | Blind win-turn/play changes vs control |
+| --- | ---: | --- |
+| Control | 71,895,858 | — |
+| Guarded target prune only | 71,809,510 (−0.12%) | None; all 100 digests match |
+| Guarded Machinations-first order only | 72,309,330 (+0.58%) | Index 1 wins T7→T3; no later wins |
+| Guarded prune + order | 72,245,483 (+0.49%) | Index 1 wins T7→T3; no later wins |
+
+The index-1 gain is a visible line: transmute Machinations for Blood Sun on
+T2, retain Grim Tutor, then use Grim for Revelation on T3 and start the
+extra-turn chain. The control used Grim for Revelation on T2 and transmuted
+Blood Sun on T3, winning on T7. The T3 draw of Time Warp helped the faster
+line, but the search was blind to that draw. All 12 saved first-winning-turn
+reference handoffs match under the separate arms and combined guard. A
+normal-search 30-game two-head screen initially saved 2.9% units with the
+unrestricted combined arm; its sole apparent earlier win disappeared in a
+proper blind singleton, so that saving is not evidence for adopting the
+broader, quality-unsafe arm.
+
+A further root-pair trial allowed the prune inside rollout playouts only when
+both tutors were held at the outer decision root. It preserved the two known
+blind sentinels and all 30 win turns/digests in a same-binary blind screen
+(seed 6400), but **increased** work from 12,794,264 to 13,025,462 units
+(+1.8%); index 6 alone added 241,668 units. Its solver-level root state and
+cache-key changes were removed. The guarded target prune is real but too
+small to materially close the 3× Hinata gap; the order improves play quality
+in one measured case while slightly increasing work. Raw screens, per-game
+`.wins`, and traces are under `build/scratch/bloodsun/mach_before_grim/`.
+
+A final same-binary 100-game **ordinary 20-life** blind pair (seed 7300,
+depth 5/budget 20, full bottoming) kept every win turn; two games changed
+play digest but remained unwon by T8 in both arms. Work fell
+66,036,639→65,739,234 units (−0.45%). Across this and the two-head blind
+holdout, the combined rule is essentially cost neutral and has one genuine
+four-turn-earlier win with no delayed wins. The guarded prune and order were
+adopted as defaults. `MTG_BLOODSUN_MACH_GRIM_SUN_PRUNE=0` and
+`MTG_BLOODSUN_MACH_SUN_ORDER=0` remain individual A/B controls; the
+corresponding `MTG_LEGACY_BLOODSUN_MACH_*` flags restore the old behavior.
+The final default-on Release build passed 4,131/4,131 unit cases
+(3,667,116 assertions), all 12 saved first-winning-turn handoffs, and the
+proper blind seed-7201/index-1 and seed-7231/index-31 sentinels with their
+expected T3/T7 wins and exact play digests. The focused tutor-pair test also
+passed with both legacy switches set and with both new flags set to zero.

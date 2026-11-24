@@ -643,3 +643,33 @@ TEST_CASE("bloodsun prune (B10): a Blood Sun fetched earlier this turn leaves Gr
     CHECK(Has(g, "Time Warp"));
     CHECK(Has(g, "Fastbond"));
 }
+
+TEST_CASE("bloodsun tutor pair: Machinations takes Blood Sun before a held Grim Tutor")
+{
+    GameState s = BaseUp();
+    for (int k = 0; k < 3; ++k) { PutUp(s, "Swamp", 10 + k); }
+    s.players[0].hand.push_back(CardUp("Grim Tutor", 1));
+    s.players[0].hand.push_back(CardUp("Dimir Machinations", 2));
+    Lib(s, { "Blood Sun", "Diabolic Revelation", "Time Warp", "Grim Tutor" });
+    PruneArm arm(true);
+    const bool pruned = EnvOn("MTG_BLOODSUN_MACH_GRIM_SUN_PRUNE", true)
+                     && !EnvOn("MTG_LEGACY_BLOODSUN_MACH_GRIM_SUN_PRUNE");
+    const bool ordered = EnvOn("MTG_BLOODSUN_MACH_SUN_ORDER", true)
+                      && !EnvOn("MTG_LEGACY_BLOODSUN_MACH_SUN_ORDER");
+    CHECK(Has(GrimTargets(s), "Blood Sun") == !pruned);
+    CHECK(Has(GrimTargets(s), "Diabolic Revelation"));
+    CHECK(TransmuteTargets(s) == std::set<std::string>{ "Blood Sun", "Grim Tutor" });
+
+    Action transmute;
+    transmute.kind = Action::Kind::Channel;
+    transmute.card_name = "Dimir Machinations";
+    transmute.tutor_target = "Blood Sun";
+    CHECK(ProvUp().PlanMoveOrderFront(s, { transmute }, { 0 }, false) == ordered);
+
+    GameState staged = s;
+    staged.players[0].hand[1].m_is_staged = true;
+    CHECK(Has(GrimTargets(staged), "Blood Sun"));
+    GameState sun_held = s;
+    sun_held.players[0].hand.push_back(CardUp("Blood Sun", 3));
+    CHECK_FALSE(Has(GrimTargets(sun_held), "Blood Sun"));
+}

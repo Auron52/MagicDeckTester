@@ -73254,6 +73254,22 @@ bool BloodSunGrimPruneOn()
     return heurarm::Flag(heurarm::BLOODSUN_GRIM_PRUNE, on);
 }
 
+// Grim Tutor and Machinations' transmute both cost {1}{B}{B}. When both are held,
+// transmute can find Blood Sun without spending the more flexible Grim Tutor or
+// losing 3 life. Keep the target prune and the plan order independently measurable.
+bool BloodSunMachGrimSunPruneOn()
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_MACH_GRIM_SUN_PRUNE", true)
+                        && !EnvOn("MTG_LEGACY_BLOODSUN_MACH_GRIM_SUN_PRUNE");   // DEFAULT ON; legacy =1 restores
+    return on;
+}
+bool BloodSunMachSunOrderOn()
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_MACH_SUN_ORDER", true)
+                        && !EnvOn("MTG_LEGACY_BLOODSUN_MACH_SUN_ORDER");   // DEFAULT ON; legacy =1 restores
+    return on;
+}
+
 // MTG_BLOODSUN_GRIM_REV_GATE: the SECOND Grim Tutor sub-lever (ledger B12, USER 2026-11-21, verbatim): "Essentially, you
 // would prefer to use mana on a Diabolic Revelation since it starts to become very mana efficient after you hit 7 or 8
 // mana. Wasting some of your mana on Grim Tutor at that point is usually not worth it. That may not be totally correct
@@ -73358,6 +73374,21 @@ constexpr int kBloodSunAnyCopies = 1 << 20;
 bool BloodSunPruneLive()
 {
     return BloodSunUserPruneOn() && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::Tutor);
+}
+bool BloodSunMachAndGrimHeld(const GameState& s, int controller)
+{
+    // A tutor-pair decision inside a speculative future can change today's
+    // setup choice even when neither tutor is paired in the real hand.
+    if (TurnSolver::InRolloutPlayout()) { return false; }
+    bool mach = false, grim = false;
+    for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+    {
+        if (c.m_is_staged) { continue; }
+        mach |= c.m_name == "Dimir Machinations";
+        grim |= c.m_name == "Grim Tutor";
+        if (mach && grim) { return true; }
+    }
+    return false;
 }
 bool BsProducesRed(const CardParams& p)
 {
@@ -74236,6 +74267,12 @@ std::vector<std::string> BloodSunProvider::TutorCandidates(const GameState& s, i
         || pp.tutor_from_graveyard) { return all; }
     const bool transmute = pp.tutor_exact_mv >= 0;
     const bool sun_out = LandNonManaAbilitiesSuppressed(s);
+    if (BloodSunMachGrimSunPruneOn() && !transmute && !sun_out
+        && pp.lose_life_on_resolve == 3   // Grim Tutor, not a future single-card tutor
+        && BloodSunMachAndGrimHeld(s, controller))
+    {
+        all.erase(std::remove(all.begin(), all.end(), "Blood Sun"), all.end());
+    }
     const bool grim = !transmute && BloodSunGrimPruneOn();   // B12: Grim Tutor's own (narrower) list
     // B12's second gate: with a Revelation in hand at 8+ mana, Grim Tutor is cast only for a same-turn Time Warp (else
     // an empty list: not cast, TutorNeedsCandidate).
@@ -74567,8 +74604,20 @@ int BloodSunGoOffRank(const GameState& s, const std::vector<Action>& cands, cons
 bool BloodSunProvider::PlanMoveOrderFront(const GameState& s, const std::vector<Action>& cands,
                                           const std::vector<int>& sel, bool /*projected_lethal*/) const
 {
-    if (!BloodSunGoOffOn() || HumanPlayActive()) { return false; }
-    return BloodSunGoOffRank(s, cands, sel) > 0;
+    if (HumanPlayActive()) { return false; }
+    if (BloodSunGoOffOn() && BloodSunGoOffRank(s, cands, sel) > 0) { return true; }
+    if (!BloodSunMachSunOrderOn() || !BloodSunPruneLive())
+    { return false; }
+    for (int j : sel)
+    {
+        if (j < 0 || j >= static_cast<int>(cands.size())) { continue; }
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind == Action::Kind::Channel && a.card_name == "Dimir Machinations"
+            && a.tutor_target == "Blood Sun")
+        { return !LandNonManaAbilitiesSuppressed(s)
+              && BloodSunMachAndGrimHeld(s, s.active_player_index); }
+    }
+    return false;
 }
 
 // B13 (ledger 7106b6bfd, revised 2d6e0526a; USER 2026-11-21, verbatim): "We should prune the sacrifices for sure.
