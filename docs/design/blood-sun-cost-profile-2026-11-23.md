@@ -1283,3 +1283,10 @@ surplus trigger and its rare improvements preclude skipping the whole class.
 The spent-only class is a candidate for a narrower proof, but a zero-hit
 sample is not itself a sound prune. Diagnostic output:
 `bloodsun-core-opt/build/scratch/bloodsun/pay_refine_shape/diag2.{out,err}`.
+
+A scratch-only replacement of the refiner's `std::set<int>` of tapped card
+numbers with a unique vector preserved the same T7/digest/work count, but
+used 183.432 CPU seconds versus the sequential unchanged control's 182.297.
+The difference is small and in the wrong direction; it was reverted. The
+paired files are `pay_refine_shape/vector.{out,err}` in the isolated checkout
+and `narrow_burgeoning_ab/control_vector_ab.{out,err}` in this checkout.
