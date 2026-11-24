@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Resume one Codex session after its turn becomes inactive.
+"""Start or resume an isolated Codex worker when an IDE turn becomes inactive.
 
 This is a local, session-scoped fallback when the host does not expose a
-session automation tool. It reads only the owner's rollout event types and
-never starts a second turn while the owner has an active one.
+session automation tool. IDE-owned sessions retain an active writer lock after
+their turns end, so the CLI cannot resume them directly. This watcher reads
+only the owner's rollout event types and works in a separate checkout.
 """
 
 from __future__ import annotations
@@ -64,7 +65,9 @@ def main() -> int:
     deadline = time.monotonic() + args.max_hours * 3600
     prompt = args.prompt_file.read_text()
 
-    print(f"watching {args.session_id} for up to {args.max_hours:g} hours", flush=True)
+    worker_id_file = args.state_dir / "worker-session-id"
+    worker_id = worker_id_file.read_text().strip() if worker_id_file.exists() else ""
+    print(f"watching IDE owner {args.session_id} for up to {args.max_hours:g} hours", flush=True)
     try:
         while time.monotonic() < deadline:
             if (args.state_dir / "STOP").exists() or (args.state_dir / "DONE").exists():
@@ -96,17 +99,26 @@ def main() -> int:
                 last_attempt = time.monotonic()
                 stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
                 run_log = args.state_dir / f"resume-{stamp}.log"
-                print(f"inactive since {completed:.0f}; resuming into {run_log}", flush=True)
+                label = "resuming worker" if worker_id else "starting worker"
+                print(f"inactive since {completed:.0f}; {label} into {run_log}", flush=True)
+                command = (["codex", "exec", "resume", worker_id, prompt] if worker_id else
+                           ["codex", "exec", "-C", str(args.worktree), prompt])
                 with run_log.open("w") as output:
                     result = subprocess.run(
-                        ["codex", "exec", "resume", args.session_id, prompt],
+                        command,
                         cwd=args.worktree,
                         stdin=subprocess.DEVNULL,
                         stdout=output,
                         stderr=subprocess.STDOUT,
                         check=False,
                     )
-                print(f"resume exit={result.returncode}", flush=True)
+                if not worker_id:
+                    match = re.search(r"session id: ([0-9a-f-]{36})", run_log.read_text())
+                    if match:
+                        worker_id = match.group(1)
+                        worker_id_file.write_text(f"{worker_id}\n")
+                        print(f"worker session {worker_id}", flush=True)
+                print(f"worker exit={result.returncode}", flush=True)
                 if args.once:
                     return result.returncode
             time.sleep(args.poll_seconds)
