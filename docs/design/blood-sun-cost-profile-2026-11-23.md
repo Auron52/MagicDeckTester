@@ -2180,7 +2180,15 @@ was already active; the new Revelation-first order missed viable same-turn
 chains. Restricting the order to states without active Blood Sun restored
 those wins, but moved seed 6404/index 4 from T4 to T5 by skipping a visible
 turn-one Fastbond land sequence; one other win moved T7→T5. Work improved
-only 13,347,675→13,315,602 units (0.24%). Neither arm is adopted. A still
-narrower current-decision-turn screen is pending in scratch; even if safe,
-this small cost ceiling makes it unlikely to help the 3x gate. Raw screens:
+only 13,347,675→13,315,602 units (0.24%). A third arm limited the new order
+to the current decision turn and paired it with the accepted future-X rule.
+On 30 proper blind true two-head games, work fell just
+11,846,133→11,826,621 units (0.16%); seed 6407 won T7→T5 and seed 6418
+T5→T7, leaving the mean unchanged at 5.1333. The latter control's T4
+Revelation skipped both Sun and replacement Revelation, then won T5 only
+because the next draw was Blood Sun and its trigger drew Emrakul. Correctly
+indexed search-blind singleton replays gave T5 in both arms for seed 6407,
+and the same unwon-by-T8 trace in both arms for seed 6418. The seeded score
+trade is draw-order sensitive, and the work saving is too small for the gate.
+None of these ordering arms is adopted. Raw screens:
 `bloodsun-core-opt/build/scratch/bloodsun/role_order_*`.
