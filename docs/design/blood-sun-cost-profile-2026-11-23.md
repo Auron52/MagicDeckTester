@@ -1315,6 +1315,44 @@ targets from the hand/board's missing roles, retaining alternate tutor and
 extra-turn routes. Any moved wins need correctly seeded blind attribution;
 clairvoyant changes are reported separately from real blind delays.
 
+### Tailored Revelation package trial
+
+An isolated default-off trial promoted one complete missing-role package per
+useful X and omitted ordinary packages at X when that package was valid.
+It used active Sun, Revelation access, playable big lands, Fastbond/Exploration,
+Warp, and Emrakul as the role order. A color-aware land choice repaired saved
+seed 12: its X=2 setup needs two Lotus Vales for held Warps, not colorless
+Scorched Ruins. All 12 saved first-winning-turn handoffs then matched.
+
+The broad version took the full-bottoming seed-2018/index-16 sentinel from
+3,159,633 to 627,934 units and T7 to T5. Across 30 true two-head games it
+used 16,921,078 versus the **matching full-bottoming** control's 19,938,476
+units (the earlier 5,737,679 baseline was from different bottoming settings).
+Five normal win turns moved later and three earlier. Correctly seeded blind
+replays found a real T7→T8 delay at index 29: its T6 X=2 needed two Ruins to
+fund X=9 on T7; the trial fetched Fastbond and Warp too early. A small-X
+mana-setup rule restored blind T7 and kept all 12 references.
+
+That rule's 30-game two-head result was 18,289,486 units versus 19,938,476
+(8.3% less), but the two ordinary 50-game rows combined were only
+58,360,668→54,362,379 units (6.9% less) while process CPU rose from
+2,973,618 to 4,265,209 ms. Blind checks found real losses: seed 2002/index 33
+T2→T3 (a colored Lotus alongside Ruins was needed for a same-turn replacement
+Revelation), seed 3003/index 23 T5→unwon by T8, and index 42 T5→T6 (both
+changed earlier setup tutor choices). Other measured normal-search delays in
+the two-head row reversed or vanished under blind replay; those are recorded
+as clairvoyance artifacts, not blockers.
+
+Restricting the trial to an active-Sun current decision round and retaining
+ordinary packages when Emrakul was held restored all three blind sentinels
+with the control digests. All 12 references still matched. It lost the cost
+benefit: 19,901,034 versus 19,938,476 two-head units (0.19% less), with one
+earlier and three later normal win turns. The hard restriction is **not
+adopted**. The next design is a coverage-preserving tailored front with
+ordinary packages deferred to later waves, so difficult states can recover
+without spending on every package immediately. Raw runs and traces are under
+`bloodsun-core-opt/build/scratch/bloodsun/pay_refine_shape/tailored_*`.
+
 ### Ulamog cast branch probe
 
 A default-off scratch prune of autonomous Ulamog casts saved 870,019 units
