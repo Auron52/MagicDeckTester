@@ -1505,6 +1505,23 @@ optimization candidate, but it leaves the deck well above the 3× Hinata gate.
 It remains default off in the isolated checkout pending wider cross-deck
 memory and quality checks. Raw pairs: `build/scratch/bloodsun/refine_memo_cap_probe/`.
 
+A same-binary cross-deck check ran six games each of Hinata (its value-play
+depth 5/budget 30), Five Colour (depth 7/budget 40), and Maze's End (depth
+5/budget 20). The 8,192- and 262,144-entry arms had identical per-game win
+turns, digests, and deterministic units in all 18 games. Both made 12,939
+fresh refinement searches, so none of these games stressed the old cap; peak
+process RSS was 327,800 versus 330,776 KB. This is a compatibility and memory
+screen, not evidence of a speed gain outside Blood Sun. Raw manifest and
+per-game files: `build/scratch/bloodsun/refine_memo_cap_probe/crossdeck*`.
+
+A further 30-game true two-head run at 131,072 entries also kept every win
+turn, digest, and the same 33,624,831 units. It made 1,080,637 fresh
+refinements, versus 1,065,352 at 262,144 entries; the small remaining miss
+gap supports testing 262,144 as the final cap. The process CPU numbers across
+these two batches came from different builds and host conditions and are not
+used as a speed comparison. Raw row:
+`build/scratch/bloodsun/refine_memo_cap_probe/cap131k_30/`.
+
 ### Revelation package contexts and Fastbond-available X=5 front (2026-11-24)
 
 A print-only package histogram on the full-bottoming seed 2018/index 16 game
@@ -1517,7 +1534,7 @@ Fastbond *missing*, no held Warp/Emrakul and an open drop, it emitted
 Both diagnostic runs preserved the prior play digest and units. Raw output:
 `build/scratch/bloodsun/refine_memo_cap_probe/context{_heavy,30}.*`.
 
-A default-off scratch ordering arm promoted the X=5 package of replacement
+A scratch ordering arm promoted the X=5 package of replacement
 Revelation, two Lotuses, Time Warp, and Emrakul when Sun and Fastbond were
 already available, the board could pay X=5, and its recurring mana plus the
 Lotuses could reach Emrakul. The ordinary packages remain reachable. On the
@@ -1530,8 +1547,10 @@ two-head pair kept all win turns and changed one play digest; work changed
 33,624,831→33,624,885 units. A 100-game blind holdout (seed 6200) kept all
 win turns; five play digests changed and work changed
 79,285,048→79,283,299 units. This is a supported go-off quality improvement,
-with negligible cost effect. The arm remains default off in scratch while its
-adoption is evaluated. Raw pairs: `build/scratch/bloodsun/x5_held_fb_probe/`.
+with negligible cost effect. It was adopted on `bloodsun-analysis` in
+`33be654f6` with a legacy hatch. The rebuilt branch matched all 12 saved
+first-turn references, and its 243-case smoke suite passed with zero changed
+play digests or win turns. Raw pairs: `build/scratch/bloodsun/x5_held_fb_probe/`.
 
 A missing-Fastbond X≥6 prune was also screened. It required a package to
 include Fastbond only with Sun active, an open land drop, life above four,
