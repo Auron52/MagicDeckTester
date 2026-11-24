@@ -1169,3 +1169,17 @@ The suite entry rows and ground truth were adopted in smoke (4 rows),
 regression (5 rows), and overnight (4 rows), with no pre-existing keys
 changed. The mulligan generator can start on this frozen engine.
 Raw verdict: `build/scratch/bloodsun/narrow_burgeoning_ab/guardcap_suite_gate.out`.
+
+## Policy correction (2026-11-24)
+
+The 2.04x suite result above used deck-specific reductions to the fallback
+lookahead bottoming search. The user clarified that this does not satisfy the
+intended cost gate: underlying search cases must be optimized while fallback
+bottoming uses the full play-search settings. Treat the suite admission and
+this cost verdict as provisional. After the running mulligan generation
+finishes, remove the deck-specific `bottom_eval_*` settings, rerun correctness
+and the same-run Hinata gate, and withdraw Blood Sun from the suite if it
+exceeds the limit. The generation's fixed play-rollout setting and blind
+bottoming table are separate from these fallback bottoming settings.
+The 3x rule is an admission ceiling, not the final optimization target: the
+user wants the finished deck faster than Hinata.
