@@ -1213,3 +1213,14 @@ The full-search line differs from the reduced-policy line, so its 1,045,091
 real-play units and 2,114,542 trial units should not be read as a pure
 bottoming-only delta against the reduced-policy census. Raw rows:
 `build/scratch/bloodsun/narrow_burgeoning_ab/fullbottom_cost2hg16_census.tsv`.
+
+An isolated payment-refinement shortcut was tested against this full-search
+seed. It proved that a refinement cannot release any of the already tapped
+fixed-yield Blood Sun lands when removing even the smallest yield leaves the
+bill unpaid. Both the one-mana-only and expanded fixed-yield forms skipped
+just **22 of 977,060** refinement triggers. The expanded form kept the same
+T7, play digest, and 3,159,633 work units. Its process CPU was 663.8 seconds
+versus 677.0 seconds for the one-mana form in the same fresh Release build,
+too small and contention-sensitive to claim a useful improvement. The code
+and flag were removed. Raw output is in the isolated `bloodsun-core-opt`
+checkout under `build/scratch/bloodsun/pay_refine_unit_bound/`.
