@@ -1648,3 +1648,22 @@ were identical. This 8.7% miss reduction is not a useful speed gain, so the
 8,192-entry default stands. Raw pair:
 `bloodsun-core-opt/build/scratch/bloodsun/rev_enum_memo_probe/bp_cache_diag.*`
 and `bp_cap65k.*`.
+
+### Current full-settings admission check (2026-11-24)
+
+At `6732fe96c`, after adopting the complete Fastbond-available X=5 package
+front and the larger exact payment-refinement memo, a manually pooled
+same-batch check ran all eight provisional Blood Sun/Hinata searched rows at
+full play and full bottoming settings. It used 24 threads and measured process
+CPU, not wall time. The worst Blood Sun shape was true two-head depth 5 /
+budget 20: 1,322,356 core ms / 30 games = **44,078.53 core ms/game**.
+Hinata's worst pooled shape was ordinary depth 5 / budget 30:
+(913,009 + 1,369,893) core ms / 300 games = **7,609.67 core ms/game**.
+The ratio is **5.79x**, still above the pinned **3x** admission limit.
+Blood Sun's two ordinary depth-5 rows pooled to 39,750.74 core ms/game.
+This is a manual cost check with the provisional case manifest; it is not a
+new official suite admission verdict. The earlier 6.65x official check used a
+different run, and the two ratios should not be read as a causal speedup.
+Raw manifest and batch log: `build/scratch/bloodsun/current_full_gate/`.
+Mulligan profile generation remains stopped until a full-settings check
+actually meets the bar.
