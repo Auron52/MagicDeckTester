@@ -1822,6 +1822,26 @@ CPU did not improve. This branch is too narrow for the gate and remains
 unshipped. Raw `city_single_{small,heavy}_{0,1}.*` files are under the scratch
 probe path.
 
+A second isolated payment diagnostic grouped exact-memo misses by the ordered
+board's card names instead of physical card numbers, without reusing any
+result. At the shipped 262,144-entry memo limit, it saw 57 potential duplicate
+misses among 10,840 in the small game and 5,227 among 91,507 in the heavy
+two-head game. None of the recomputed answers disagreed, but a sound reusable
+key would also have to handle attachments and every source-specific context.
+The 8,192-entry scratch default had overstated the heavy opportunity at
+79,690 of 166,014 misses; the shipped-limit measurement supersedes it.
+This diagnostic does not offer enough headroom to justify a new secondary
+memo yet.
+
+A separate one-mana-land exhaustion proof found 18,782 eligible spent-only
+refinements in the small game and 7,040 in the heavy game, with zero successful
+refinements in either eligible set. The default-off scratch skip preserved the
+small game's T3 result and reported cache counters; paired process CPU was 7.41→7.24
+seconds. Its premise covers only 0.7% of the heavy game's 977,060 refinement
+triggers, so it is too narrow for the cost gate and remains unshipped. Raw
+`pay_diag_{small,heavy}_maincap.*` and `one_unit_ab_small_{off,on}.*` files are
+under the scratch probe path.
+
 ### Speculative X=6 witness-front probe (2026-11-24)
 
 A separate default-off arm promotes an active-Sun X=6 package containing
