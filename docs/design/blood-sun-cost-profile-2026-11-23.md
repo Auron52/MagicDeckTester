@@ -1784,3 +1784,34 @@ seconds versus the nearby default-off 154.962-second control. This exact
 resource-complete front does not touch the measured bottleneck, so it stays
 isolated. Raw file:
 `bloodsun-core-opt/build/scratch/bloodsun/witness_front_probe/heavy7_on.*`.
+
+### Payment-refiner verification memo container (2026-11-24)
+
+The isolated default-off `MTG_PAY_REFINE_VM_HASH` arm uses a hash table for
+the layered refiner's exact pick-key memo instead of an ordered tree. Paired
+same-binary checks kept win turn, play digest, and deterministic work fixed:
+the single-head package-heavy game used 7.679→7.600 process CPU seconds;
+the full-bottoming heavy two-head game used 155.908→154.816 seconds (0.7%).
+The container change is too small for the gate and remains isolated. Raw
+files: `bloodsun-core-opt/build/scratch/bloodsun/fast_encode_probe/vmhash_*`.
+
+The same memo's false results are not used to skip later verification, so an
+isolated `MTG_PAY_REFINE_VM_TRUE_ONLY` arm stored only successful entries.
+The small check kept T3/digest/276,306 units and used 7.745→7.733 process
+CPU seconds. The heavy game kept T7/digest/3,159,633 units and used 155.734
+CPU seconds, essentially the nearby 155.908-second control. Avoiding false
+entry allocation is also negligible here. Raw files:
+`bloodsun-core-opt/build/scratch/bloodsun/fast_encode_probe/vmtrue_*`.
+
+### Ulamog late-plan ordering probe (2026-11-24)
+
+The earlier hard Ulamog cast prune saved substantial work but caused real
+blind losses. A default-off order-only arm therefore moved nonlethal Ulamog
+plans to the back while the opponent was above 20 life; it kept every cast
+available and let the existing go-off front override the demotion. The
+corrected full-bottoming heavy two-head seed 2018/index 16 stayed T7 with
+the same play digest, but work **rose** 3,159,633→3,161,832 units and process
+CPU was essentially unchanged (157.381→157.152 seconds). The dominant cost
+is paid before or regardless of that plan-order tier. The arm is not being
+advanced to the blind quality screen. Raw pair:
+`bloodsun-core-opt/build/scratch/bloodsun/ulamog_late_probe/heavy_*`.
