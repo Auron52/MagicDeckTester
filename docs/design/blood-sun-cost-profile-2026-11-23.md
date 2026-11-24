@@ -1158,6 +1158,14 @@ in hand; Blood Sun is absent. It alone costs 35,649 units and emits 27,611
 packages. This narrows the next optimization target to package construction
 on setup boards. Raw census: `build/scratch/bloodsun/narrow_burgeoning_ab/guardcap_cost2hg16_census.tsv`.
 
+The same census records 233,286 payment-refinement checks, 116,720 triggers,
+and only 93 successful refinements. The refinement clock accumulated 26.7
+seconds, including early setup roots with thousands of triggers and no
+improvement. That clock is instrumented wall time under contention, so it
+identifies a hot path rather than a stable speed ratio. A safe early rejection
+for impossible dominance cases is worth investigating; disabling payment
+refinement outright would remove real better-payment cases.
+
 ## Suite admission gate
 
 With provisional Blood Sun rows in all three suite tiers, the official
