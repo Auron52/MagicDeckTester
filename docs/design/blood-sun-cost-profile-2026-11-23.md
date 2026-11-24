@@ -2192,3 +2192,28 @@ and the same unwon-by-T8 trace in both arms for seed 6418. The seeded score
 trade is draw-order sensitive, and the work saving is too small for the gate.
 None of these ordering arms is adopted. Raw screens:
 `bloodsun-core-opt/build/scratch/bloodsun/role_order_*`.
+
+### Full-settings cost check after future-state X (2026-11-24)
+
+The rebuilt main checkout ran the same eight provisional Blood Sun/Hinata
+searched rows in one isolated 24-worker Release batch, with full play-search
+bottoming and no deck-specific depth or budget reduction. Blood Sun's worst
+shape was true two-head depth 5/budget 20 at **1,160,703/30 = 38,690.10 core
+ms/game**. Hinata's worst pooled shape was ordinary depth 5/budget 30 at
+**(952,818 + 1,396,277)/300 = 7,830.32 core ms/game**. The ratio is
+**4.94x**, above the pinned 3x admission ceiling; mulligan generation remains
+stopped. This is a manual same-batch check of the provisional manifest, not
+an official suite admission verdict. Raw batch and per-game `.wins`:
+`build/scratch/bloodsun/future_x_main_full_gate_isolated24.*`.
+
+Against the earlier 24-worker manifest run, deterministic Blood Sun work fell
+24,282,477→21,701,154 units in depth 3 (10.6%),
+32,481,055→29,058,765 in ordinary depth 5 seed 2002 (10.5%),
+25,880,739→23,869,307 in ordinary seed 3003 (7.8%), and
+19,935,739→18,433,822 in true two-head depth 5 (7.5%). The respective mean
+win scores improved 5.34→5.32, 5.28→5.26, 5.76→5.74, and stayed 5.1667.
+These work counts establish the effect independent of host contention; the
+different runs' CPU ratios are not a controlled timing A/B. An earlier
+two-worker attempt overlapping smoke was stopped after its first complete
+row because contention inflated its CPU; its partial data are under
+`future_x_main_full_gate/` and do not enter this verdict.
