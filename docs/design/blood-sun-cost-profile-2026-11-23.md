@@ -1667,3 +1667,39 @@ different run, and the two ratios should not be read as a causal speedup.
 Raw manifest and batch log: `build/scratch/bloodsun/current_full_gate/`.
 Mulligan profile generation remains stopped until a full-settings check
 actually meets the bar.
+
+### Layered payment-refinement suffix-bound probes (2026-11-24)
+
+In the isolated checkout, a default-off exact branch bound precomputed the
+largest possible coloured-pip contribution of the remaining sources within
+the layered refiner's remaining tap slots. It only prunes a DFS branch when
+even that optimistic sum misses a required pip. All 12 first-winning-turn
+references matched. A same-binary single-head seed 2002/index 0 pair kept
+T3, digest `8d5a0ecf2d693e34`, and 276,306 work units; process CPU changed
+7.799→7.686 seconds. The corrected true two-head seed 2018/index 16 pair
+kept T7, digest `4f98d6fc6967aaa8`, and 3,159,633 units; CPU changed
+159.785→155.993 seconds (2.4%). That is too small to close the admission
+gap. Raw files: `bloodsun-core-opt/build/scratch/bloodsun/suffix_pips_probe/`.
+
+A second default-off exact branch bound summed the largest total mana yields
+of the remaining tap slots. It kept both paired sample outcomes, digests, and
+work units unchanged, and matched all 12 references. The single-head CPU
+changed 7.616→7.563 seconds; the corrected heavy two-head CPU changed
+157.188→155.230 seconds (1.2%). Both suffix bounds were therefore rejected
+as gate solutions; their preprocessing and DFS checks earn only small net
+savings on this deck.
+
+### Root extra-turn chain proof probe (2026-11-24)
+
+A default-off scratch probe reused the existing verified extra-turn chain
+trial for Blood Sun only when Sun was active, Revelation X=6 was exactly
+payable, and the visible inventory contained two Lotuses, Time Warp,
+Emrakul, and a land-drop enabler. The small seed 2002/index 0 game stayed
+T3/digest/276,306 units and never entered the trial. All 12 saved first-turn
+references matched. The corrected heavy true two-head seed 2018/index 16
+also stayed T7/digest/3,159,633 units. It entered the trial only once, at
+T7: that trial did not win and cost 4,001,481 priced ns (2 process ms).
+The heavy game's main cost is in speculative search nodes and bottoming
+rollouts, outside this committed-root hook. This placement cannot address
+the admission gap, so the probe remains unshipped. Raw files:
+`bloodsun-core-opt/build/scratch/bloodsun/chain_trial_probe/`.
