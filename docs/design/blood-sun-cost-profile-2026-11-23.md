@@ -1872,7 +1872,9 @@ started. Raw logs and traces:
 `MTG_BLOODSUN_PAY_REFINE_BOARDKEY` uses the already folded ordered battlefield,
 mana pools, life/energy, bill, and payer context as the Blood Sun payment memo's
 board identity. The previous key also built the entire mid-turn state key for
-each refine. Other decks retain that full key. The legacy switch is
+each refine. The compact key applies only while the Blood Sun player (index
+zero) is active; controlled opponent turns and other decks retain the full
+key because their mana sources need not be the deck's lands. The legacy switch is
 `MTG_LEGACY_BLOODSUN_PAY_REFINE_BOARDKEY=1`.
 
 The same-binary heavy true two-head seed 2018/index 16 replay kept T7, play

@@ -3561,7 +3561,8 @@ bool RefinePayment(const GameState& pre, const GameState& post, const ManaCost& 
     // keeps every other deck on the full mid-turn key; memo-verify recomputes every compact hit.
     static const bool s_bloodsun_compact = EnvOn("MTG_BLOODSUN_PAY_REFINE_BOARDKEY", true)
                                     && !EnvOn("MTG_LEGACY_BLOODSUN_PAY_REFINE_BOARDKEY"); // DEFAULT ON; legacy off
-    const bool compact = s_bloodsun_compact && std::strcmp(ResolveProvider(pre).Name(), "BloodSun") == 0;
+    const bool compact = s_bloodsun_compact && pre.active_player_index == 0
+        && std::strcmp(ResolveProvider(pre).Name(), "BloodSun") == 0;
     k.board    = compact ? 0xB100D5F00D5A11ull : TurnSolver::MidTurnStateKeyOfPayment(pre);
     k.pay_pre  = PayFieldsDigest(pre);
     k.pay_post = PayFieldsDigest(post);
