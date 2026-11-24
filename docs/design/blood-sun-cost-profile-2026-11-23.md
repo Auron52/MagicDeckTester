@@ -1794,9 +1794,33 @@ ordinary blind sentinel win turns and all 12 references. The heavy two-head
 sentinel now finds T6 instead of T7 and uses 2,981,879 units (5.6% below the
 full-target control). A paired 100-game ordinary blind screen kept all win
 turns, changed two same-turn lines, and saved 68,893,107→67,091,604 units
-(2.6%). A separate 100-game two-head blind holdout is in progress. Single-game traces:
+(2.6%). The separate 100-game two-head blind holdout had two earlier wins,
+no later wins, and two same-turn line changes; work fell
+79,285,048→76,078,861 units (4.0%). This guard is promoted under
+`MTG_BLOODSUN_ULAMOG_OPP_ONLY` with a legacy-off switch. It remains well short
+of the 3x cost gate. Single-game traces:
 `opp_only_ordinary100_traces/` and `opp_only_same_turn_traces/` under the
 scratch path.
+
+The rebuilt main checkout passed all 12 saved first-winning-turn references.
+Its two ordinary blind sentinels reproduced the isolated guarded traces
+exactly, including T6 on seed 2044/index 42 and T7 on seed 2051/index 49.
+The rebuilt heavy two-head seed 2018/index 16 replay found T6 and charged
+2,981,258 deterministic units. The full repository smoke gate passed
+**243/243** rows with zero searched-depth slowdowns or play changes. This is
+not a new full-settings Hinata cost verdict. Rebuilt logs are under
+`build/scratch/bloodsun/opp_only_root_sun_{refs,42,49,heavy,smoke}_main.*`.
+
+An independent default-off exact payment-refinement probe skipped a one-tap
+City of Brass payment when the pre-payment floating pool lacked enough total
+mana to pay the bill without that City. On the small seed-2002/index-0 game,
+4,793 of 97,193 refinement triggers met the condition; the win and 16,053
+successful refinements were unchanged. On the heavy two-head seed-2018/index-16
+game, only 6,956 of 977,060 triggers met it (0.7%); the T7 result, 3,159,633
+work units, and 749 successful refinements were unchanged. Instrumented refine
+CPU did not improve. This branch is too narrow for the gate and remains
+unshipped. Raw `city_single_{small,heavy}_{0,1}.*` files are under the scratch
+probe path.
 
 ### Speculative X=6 witness-front probe (2026-11-24)
 
