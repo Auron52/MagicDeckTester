@@ -1290,3 +1290,13 @@ used 183.432 CPU seconds versus the sequential unchanged control's 182.297.
 The difference is small and in the wrong direction; it was reverted. The
 paired files are `pay_refine_shape/vector.{out,err}` in the isolated checkout
 and `narrow_burgeoning_ab/control_vector_ab.{out,err}` in this checkout.
+
+An isolated package-X counter on the same full-search replay preserved its
+T7 result, play digest, and 3,159,633 units. Of 1,501,885 ordinary
+rank-lex package emissions (priority packages excluded), X=1–3 made
+817,375 (54.4%), X=4–5 made 337,052 (22.4%), and X=6–14 made 347,458
+(23.1%). X=7–14 alone made 245,745 (16.4%). This explains why a rule
+limited to wide X=6+ packages cannot solve the cost gate by itself: most
+emissions on this heavy full-bottoming game are smaller X. The histogram
+does not assign downstream search cost to each X. Scratch diagnostic:
+`bloodsun-core-opt/build/scratch/bloodsun/pay_refine_shape/xprofile.{out,err}`.
