@@ -1891,6 +1891,19 @@ single-game results do not establish admission. Raw data is in
 `bloodsun-core-opt/build/scratch/bloodsun/wide_redflag_probe/` and
 `build/scratch/bloodsun/boardkey_full_gate/`.
 
+The manual same-batch full-settings check completed 630 games on two workers.
+All eight rows kept their saved play digests; Blood Sun's depth-three and
+ordinary depth-five rows charged 0.009% and 0.042% more units, respectively,
+while the other rows kept their work counts. Pooled by searched shape, Blood
+Sun's worst was true two-head depth 5/budget 20 at **18,037.30 core ms/game**;
+Hinata's worst was ordinary depth 5/budget 30 at **2,988.81 core ms/game**.
+The ratio was **6.03x**, above the pinned 3x limit. This two-worker manual check
+is not the suite's standard admission run; the previous 24-worker manual
+check was 5.79x, and differing worker counts make their CPU figures unsuitable
+for a causal speed comparison. The two-worker batch preceded the additional
+own-turn-only safety gate on the compact key. Mulligan generation remains
+stopped.
+
 The experimental inline tap-set container did not help: the small replay used
 7.787→7.782 CPU seconds, and the heavy replay stayed in the nearby 156–157
 second control range. It remains default-off in the scratch checkout and is
