@@ -1504,3 +1504,31 @@ rose 1,514,496→1,544,800 KB (about 30 MB). This is a credible exact CPU
 optimization candidate, but it leaves the deck well above the 3× Hinata gate.
 It remains default off in the isolated checkout pending wider cross-deck
 memory and quality checks. Raw pairs: `build/scratch/bloodsun/refine_memo_cap_probe/`.
+
+### Revelation package contexts and Fastbond-available X=5 front (2026-11-24)
+
+A print-only package histogram on the full-bottoming seed 2018/index 16 game
+confirmed that the largest emitted groups have Sun active, Fastbond in hand or
+on board, no held Warp or Emrakul, and an open land drop: 334,912 packages at
+X=1–3, 205,346 at X=4–5, and 300,654 at X≥6. The 30-game true two-head
+histogram showed a different broader bottleneck: with Sun active and
+Fastbond *missing*, no held Warp/Emrakul and an open drop, it emitted
+2,227,864 packages at X=1–3, 1,692,709 at X=4–5, and 2,021,360 at X≥6.
+Both diagnostic runs preserved the prior play digest and units. Raw output:
+`build/scratch/bloodsun/refine_memo_cap_probe/context{_heavy,30}.*`.
+
+A default-off scratch ordering arm promoted the X=5 package of replacement
+Revelation, two Lotuses, Time Warp, and Emrakul when Sun and Fastbond were
+already available, the board could pay X=5, and its recurring mana plus the
+Lotuses could reach Emrakul. The ordinary packages remain reachable. On the
+full-bottoming seed 2018/index 16 game it found a T6 win instead of T7,
+using 3,156,896 versus 3,159,633 units. The **proper blind** pair (unknown
+library order rerandomized while preserving known positions) also won T6
+instead of T7, with 1,199,096 versus 1,199,464 units. All 12 saved
+first-winning-turn reference handoffs passed. A 30-game ordinary true
+two-head pair kept all win turns and changed one play digest; work changed
+33,624,831→33,624,885 units. A 100-game blind holdout (seed 6200) kept all
+win turns; five play digests changed and work changed
+79,285,048→79,283,299 units. This is a supported go-off quality improvement,
+with negligible cost effect. The arm remains default off in scratch while its
+adoption is evaluated. Raw pairs: `build/scratch/bloodsun/x5_held_fb_probe/`.
