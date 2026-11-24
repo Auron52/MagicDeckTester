@@ -1241,8 +1241,29 @@ The user chose to stop this run and optimize underlying search cost. Commit
 `5a56e0fa0` removes every deck-specific `bottom_eval_*` reduction, restoring
 fallback bottoming to full play-search settings. The provisional 2.04x
 Hinata gate therefore remains invalid; the same-run full-search gate is
-running with output at
+recorded at
 `build/scratch/bloodsun/narrow_burgeoning_ab/postgen_full_bottom_gate.out`.
 Do not resume generation on a changed play engine without checking journal
 play-identity compatibility, and do not treat the previous reduced-bottoming
 gate as evidence that the finished deck meets the cost target.
+
+The full-search regression game batch has finished. Applying
+`suite_gate.measure(..., run=False)` to that batch gives Blood Sun's worst
+searched shape as true two-head depth 5 / budget 20 at **36,040.667 core
+ms/game** and Hinata's worst shape as depth 5 / budget 30 at **5,416.917 core
+ms/game**: **6.65x** the pinned yardstick. The provisional admission therefore
+fails the 3x rule. The ordinary depth-5 Blood Sun row at seed 2002 used
+1,734,530 CPU ms for 50 games versus Hinata's 622,082 for 150; the two-head
+Blood Sun row used 1,068,432 for 30 versus Hinata two-head 301,881 for 75.
+These are same-batch process CPU measurements, robust against host contention.
+The official gate emitted `VERDICT: FAIL` at 6.65x. The provisional Blood Sun
+suite rows, their ground truth, and their cached cost were withdrawn; the
+Hinata cache now records the measured same-run control. The complete Blood Sun
+batch log and per-game `.wins` remain under `test/logs/regression/` for
+diagnosis. In the 50-game depth-5 seed-2002 row, full bottoming found five
+earlier wins and one later win versus the reduced-bottoming ground truth;
+the 30-game two-head row found four earlier and no later wins. The seed-3003
+depth-5 row had three earlier and one later win. These normal seeded results
+need blind attribution before drawing a quality conclusion from individual
+games. The mean win scores improved from 5.38 to 5.30, 5.3667 to 5.20, and
+5.82 to 5.76 respectively.

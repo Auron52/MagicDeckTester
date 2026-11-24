@@ -102,8 +102,6 @@ declare -A DECK_FILE=(
   [mazesend]="decks/Maze's End/Maze's End.cod"
   [worldfire]=decks/Worldfire/Worldfire.cod
   [stuffy]="decks/Stuffy Doll/Stuffy Doll.cod"
-  [bloodsun]="decks/Blood Sun/Blood Sun.cod"
-  [bloodsun2hg]="decks/Blood Sun/Blood Sun.cod"
 )
 declare -A DECK_PROF=(
   [fungusv3]=decks/Fungus/Fungus.profile.json
@@ -168,8 +166,6 @@ declare -A DECK_PROF=(
   [mazesend]="decks/Maze's End/Maze's End.profile.json"
   [worldfire]=decks/Worldfire/Worldfire.profile.json
   [stuffy]="decks/Stuffy Doll/Stuffy Doll.profile.json"
-  [bloodsun]="decks/Blood Sun/Blood Sun.profile.json"
-  [bloodsun2hg]="decks/Blood Sun/Blood Sun.profile.json"
 )
 
 # PLAY-SETTING SHAPE (USER 2026-10-27: "I would cut d3 b10 games to run more at play settings. d3 b10 is a nice
@@ -836,11 +832,6 @@ SMOKE_CASES=(
   "merfolkturns 3 1001   50 10"
   "merfolkturns 5 1001  100 20"
   "merfolkturns2hg 3 1001 10 10"
-  # Blood Sun: pre-keep-table entry rows; the same-run Hinata cost gate passed at 2.04x.
-  "bloodsun 0 1001 1000 0"
-  "bloodsun 3 1001   50 10"
-  "bloodsun 5 1001   50 20"
-  "bloodsun2hg 5 1001 25 20"
 )
 
 # regression: ~8-9 min pre-commit sweep -- two seeds at d3/d5, d0 single seed.
@@ -1405,12 +1396,6 @@ REGRESSION_CASES=(
   "merfolkturns 3 2002   50 10"
   "merfolkturns 5 2002  150 20"
   "merfolkturns 5 3003  150 20"
-  # Blood Sun: pre-keep-table entry rows, pinned Hinata cost gate 2.04x.
-  "bloodsun 0 2002 1000 0"
-  "bloodsun 3 2002   50 10"
-  "bloodsun 5 2002   50 20"
-  "bloodsun 5 3003   50 20"
-  "bloodsun2hg 5 2002 30 20"
 
 )
 
@@ -2488,10 +2473,5 @@ OVERNIGHT_CASES=(
   # d3 19.7 and d5 4.3 core-s, no abandoned games.
   "merfolkturns 3 30161    3 0"
   "merfolkturns 5 30161    3 0"
-  # Blood Sun: pre-keep-table overnight entry set; expand after table adoption.
-  "bloodsun 0 4004 1000 0"
-  "bloodsun 3 4004   50 10"
-  "bloodsun 5 4004  100 20"
-  "bloodsun2hg 5 4004 25 20"
 
 )

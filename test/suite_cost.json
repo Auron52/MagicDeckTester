@@ -39,15 +39,6 @@
    "total_core_ms": 236841,
    "worst_case": "auras_regression_d3_b10"
   },
-  "bloodsun": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 16604.18,
-   "jobs": 5,
-   "key": "bloodsun",
-   "tier": "regression",
-   "total_core_ms": 2674045,
-   "worst_case": "bloodsun_regression_d5_b20"
-  },
   "boars": {
    "cost_metric": "searched_depth_budget_pooled_seeds_v2",
    "cost_per_game_ms": 769.08,
@@ -240,11 +231,11 @@
   },
   "hinata": {
    "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 8127.9133,
+   "cost_per_game_ms": 5416.9167,
    "jobs": 7,
    "key": "hinata",
    "tier": "regression",
-   "total_core_ms": 3554343,
+   "total_core_ms": 2281270,
    "worst_case": "hinata_regression_d5_b30"
   },
   "hydras": {

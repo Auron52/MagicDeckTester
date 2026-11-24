@@ -251,10 +251,6 @@ merfolkturns_smoke_d0_s1001=5.9040/ab3ee5c581f09509
 merfolkturns_smoke_d3_s1001=5.4600/be0d3fd96cf1675f
 merfolkturns_smoke_d5_s1001=5.5300/ba0fe25beb7fb28b
 merfolkturns2hg_smoke_d3_s1001=5.6000/328239bb41524a66
-bloodsun_smoke_d0_s1001=8.0250/f6cb0055c667c052
-bloodsun_smoke_d3_s1001=5.7400/0f493f6b153acb9d
-bloodsun_smoke_d5_s1001=5.6600/5a3a54b9a11d0f3a
-bloodsun2hg_smoke_d5_s1001=5.8800/7648d00fdf3d2e72
 
 # --- regression ---
 mazesend_regression_d0_s2002=6.7200/52b36294269003f3
@@ -646,11 +642,6 @@ merfolkturns_regression_d0_s2002=5.8910/0b3115e713449902
 merfolkturns_regression_d3_s2002=5.2000/7c8d7d0a1eb5be49
 merfolkturns_regression_d5_s2002=5.3133/84da1336693a891e
 merfolkturns_regression_d5_s3003=5.4400/0640528e49a98cef
-bloodsun_regression_d0_s2002=7.9890/1ee497a535db5466
-bloodsun_regression_d3_s2002=5.4400/87049ef2593600f8
-bloodsun_regression_d5_s2002=5.3800/fd901ad36a91b137
-bloodsun_regression_d5_s3003=5.8200/d6395882305a56dc
-bloodsun2hg_regression_d5_s2002=5.3667/c91ce83e46d835bc
 
 # --- overnight ---
 mazesend_overnight_d0_s4004=6.8250/06e969bef8361259
@@ -1430,7 +1421,3 @@ merfolkturns_overnight_d5_s6006=5.4232/9584446138f89ddc
 merfolkturns_overnight_d5_s7007=5.4337/1a81135d454f0cd0
 merfolkturns_overnight_d3_s30161=5.3333/15a6c8ef87ecbf8d
 merfolkturns_overnight_d5_s30161=5.3333/15a6c8ef87ecbf8d
-bloodsun_overnight_d0_s4004=7.9630/4fe72aac1b6b5a5a
-bloodsun_overnight_d3_s4004=5.7400/a5c3816f2377d1eb
-bloodsun_overnight_d5_s4004=5.4600/0275f90d31115d9b
-bloodsun2hg_overnight_d5_s4004=5.9600/0140482adfaa7ff6
