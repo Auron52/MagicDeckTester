@@ -1743,6 +1743,61 @@ moved T4→T7. Its singleton work increased 446,468→510,419 units on that
 case, so it is also rejected as a gate candidate. Raw files:
 `bloodsun-core-opt/build/scratch/bloodsun/k0_one_probe/`.
 
+### Ulamog opponent-target-only scratch screen (2026-11-24)
+
+A default-off scratch prune keeps every opposing permanent target for Ulamog,
+the Ceaseless Hunger, but omits self-targets when at least two opposing
+permanents are legal. It is limited to autonomous Blood Sun player turns;
+human targeting remains complete. The Blood Sun board's lands, optional land
+drop enablers, and attackers are normally beneficial, so spending Ulamog's
+mandatory exile on them is a poor line. This remains a quality-screened
+heuristic rather than a proven global state equivalence.
+
+On the full-bottoming true two-head seed 2018/index 16 sentinel, the arm found
+T6 instead of T7 and cut work 3,159,633→2,756,111 units (12.8%). A proper
+blind replay also found T6 instead of T7 and cut work
+1,199,464→770,804 units (35.7%). All 12 saved first-winning-turn references
+still matched. A disjoint proper blind 30-game two-head holdout had three
+earlier and no later wins; work fell 18,519,301→16,262,022 units (12.2%).
+Eight previously identified blind losses from the broad Ulamog **cast** prune
+all kept their control win turns under this target-only arm.
+
+On the separate proper blind 100-game two-head holdout, six wins moved earlier
+and none later; 90 games had identical win turns and digests, four changed line
+at the same win turn. Work fell 79,285,048→65,457,057 units (17.4%). The
+old control's process CPU was 6,807,409 ms versus 4,844,653 ms for the new
+arm, but the control predates the compact payment key, so the CPU difference
+cannot be assigned solely to this target prune. Raw files:
+`bloodsun-core-opt/build/scratch/bloodsun/wide_redflag_probe/` and the saved
+control under `build/scratch/bloodsun/ulamog_holdout100/`.
+
+A same-binary, full-bottoming **blind** ordinary 100-game pair (50 each at
+seeds 2002 and 3003) saved 68,893,107→58,458,388 deterministic units
+(15.1%) and found one earlier win, but **two later wins**: seed 2044/index 42
+T6→T7 and seed 2051/index 49 T7→T8. The kept hands were identical. Direct
+traces show both divergences before an Ulamog cast: index 42 put a Golgari Rot
+Farm in place of Copperline Gorge on T4, bouncing Blooming Marsh and leaving
+one fewer land for its T6 Revelation; index 49 skipped a playable Fastbond on
+T5, delaying the land-chain setup. These are real blind-search misses, not
+clairvoyant reference artifacts. The broad target prune remains **off**. A
+same-decision-turn guard, analogous to the existing Revelation X scope, keeps
+the later hypothetical lines that influence setup. Both blind sentinel replays
+then recovered their control win turn and exact action sequence, and all 12
+first-winning-turn references passed. The paired 100-game ordinary batch kept
+all 100 win turns and digests, but saved only 68,893,107→68,828,101 units
+(0.094%). The heavy two-head sentinel stayed T7 and saved just 283 of
+3,159,633 units. This strict guard is not a useful gate solution.
+
+A less restrictive guard allows pruning on later hypothetical turns if the
+current decision root already has Blood Sun active. It still preserves both
+ordinary blind sentinel win turns and all 12 references. The heavy two-head
+sentinel now finds T6 instead of T7 and uses 2,981,879 units (5.6% below the
+full-target control). A paired 100-game ordinary blind screen kept all win
+turns, changed two same-turn lines, and saved 68,893,107→67,091,604 units
+(2.6%). A separate 100-game two-head blind holdout is in progress. Single-game traces:
+`opp_only_ordinary100_traces/` and `opp_only_same_turn_traces/` under the
+scratch path.
+
 ### Speculative X=6 witness-front probe (2026-11-24)
 
 A separate default-off arm promotes an active-Sun X=6 package containing
