@@ -1842,6 +1842,19 @@ triggers, so it is too narrow for the cost gate and remains unshipped. Raw
 `pay_diag_{small,heavy}_maincap.*` and `one_unit_ab_small_{off,on}.*` files are
 under the scratch probe path.
 
+Three exact go-off-ranker micro-optimizations were screened separately in the
+isolated checkout. A late return before the turn-mana and second land scan
+kept the small and heavy game traces and the heavy work units, with process user CPU
+7.35→7.21 and 128.79→131.37 seconds; the latter arm overlapped a compile, so
+the pair does not establish a gain. A view-based Revelation-package parser
+avoided vector/string allocations and card database lookups for known names;
+it kept both traces and heavy units, but CPU moved 7.33→7.43 and
+127.55→127.99 seconds. A stronger early return for ordinary plans with no
+extra turn or Revelation package kept both traces and heavy units; CPU moved
+7.21→7.29 and 128.89→128.09 seconds. None gives meaningful headroom against
+the 3x gate, so all remain scratch-only. Raw `gooff_fast_*`,
+`gooff_pkg_view_*`, and `gooff_fast2_*` pairs are under the scratch probe path.
+
 ### Speculative X=6 witness-front probe (2026-11-24)
 
 A separate default-off arm promotes an active-Sun X=6 package containing
