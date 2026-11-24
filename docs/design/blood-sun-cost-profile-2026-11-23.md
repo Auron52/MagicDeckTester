@@ -1267,3 +1267,19 @@ depth-5 row had three earlier and one later win. These normal seeded results
 need blind attribution before drawing a quality conclusion from individual
 games. The mean win scores improved from 5.38 to 5.30, 5.3667 to 5.20, and
 5.82 to 5.76 respectively.
+
+### Full-search payment-refinement breakdown
+
+The isolated full-search replay of seed 2018/index 16 was repeated with
+`MTG_PAY_REFINE_STATS=1`, preserving its T7 result, digest
+`4f98d6fc6967aaa8`, and 3,159,633 deterministic work units. Of 977,060
+refinement triggers, 709,117 were surplus-only (727 improvements), 265,174
+spent-resource-only (zero improvements), and 2,769 had both triggers (22
+improvements). The memo returned 750,799 hits and ran 226,261 fresh
+refinement searches. Instrumented process time inside refinement was 92.8
+seconds of this replay's 184.6 CPU seconds; memo-key construction and lookup
+used only 2.1 seconds, while the fresh searches used 89.7 seconds. The
+surplus trigger and its rare improvements preclude skipping the whole class.
+The spent-only class is a candidate for a narrower proof, but a zero-hit
+sample is not itself a sound prune. Diagnostic output:
+`bloodsun-core-opt/build/scratch/bloodsun/pay_refine_shape/diag2.{out,err}`.
