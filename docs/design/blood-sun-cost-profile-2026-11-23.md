@@ -1224,3 +1224,25 @@ versus 677.0 seconds for the one-mana form in the same fresh Release build,
 too small and contention-sensitive to claim a useful improvement. The code
 and flag were removed. Raw output is in the isolated `bloodsun-core-opt`
 checkout under `build/scratch/bloodsun/pay_refine_unit_bound/`.
+
+## Mulligan generation stopped for underlying optimization (2026-11-24)
+
+The fast mulligan generator was interrupted at 120,480 of 754,112 size-seven
+floor rollouts, before any of the 303,400 smaller-hand batches or adaptive
+refinement. Its 3 MB journal and rotated backups remain in the deck folder.
+The run had been enqueuing about 13–17 floor rollouts per second under
+contention. Scaling the completed Fungus fast run's 9.06 size-seven rollouts
+per cell-side and 17.98–22.4 smaller-hand rollouts per batch to Blood Sun's
+cell counts suggests roughly 12–14 million total rollouts, or around ten
+days at the observed rate. This is a rough projection, not a measured finish
+time; Blood Sun's refine depth could differ.
+
+The user chose to stop this run and optimize underlying search cost. Commit
+`5a56e0fa0` removes every deck-specific `bottom_eval_*` reduction, restoring
+fallback bottoming to full play-search settings. The provisional 2.04x
+Hinata gate therefore remains invalid; the same-run full-search gate is
+running with output at
+`build/scratch/bloodsun/narrow_burgeoning_ab/postgen_full_bottom_gate.out`.
+Do not resume generation on a changed play engine without checking journal
+play-identity compatibility, and do not treat the previous reduced-bottoming
+gate as evidence that the finished deck meets the cost target.
