@@ -1455,3 +1455,17 @@ its direct cast was still admitted by the guard. Its removal from earlier
 search continuations had changed the setup evaluation. A life-only guard is
 not quality safe; leave it default off. Raw full blind rows and the index-25
 trace are under `build/scratch/bloodsun/ulamog_holdout100/`.
+
+### Active-Sun X=6 priority probe (2026-11-24)
+
+A default-off scratch ordering arm promoted the complete six-card package
+(replacement Revelation, Fastbond, two Lotuses, Time Warp, Emrakul) when Blood
+Sun was active, a land drop remained, the board could pay X=6, and recurring
+board mana plus the Lotuses could cast Emrakul on an extra turn. It kept all
+ordinary packages available. The clean full-search-bottoming seed 2018/index
+16 replay was byte-identical: T7, digest `4f98d6fc6967aaa8`, 3,159,633
+units in both arms. A paired 30-game true two-head screen (seed 6200) kept
+every win turn and scored 5.20 in both arms. Work changed
+33,624,831→33,600,342 units (0.07% less); only indices 3, 5, and 8 changed
+play digest. The useful condition is too rare to address the cost gate, so the
+arm was withdrawn. Raw data: `build/scratch/bloodsun/x6_priority_probe/`.
