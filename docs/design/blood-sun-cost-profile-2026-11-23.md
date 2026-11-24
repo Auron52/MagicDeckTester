@@ -1703,3 +1703,84 @@ The heavy game's main cost is in speculative search nodes and bottoming
 rollouts, outside this committed-root hook. This placement cannot address
 the admission gap, so the probe remains unshipped. Raw files:
 `bloodsun-core-opt/build/scratch/bloodsun/chain_trial_probe/`.
+
+### Narrow first Revelation package wave (2026-11-24)
+
+An isolated default-off arm changes the first ordinary rank-lex package wave
+from four to one package per X when Blood Sun is active and X can reach six.
+Later waves still enumerate every package, so the experiment changes the
+search order and the work admitted by a finite budget, not the unlimited
+package set. It matches all 12 saved first-winning-turn references. A paired
+single-head seed 2002/index 0 replay kept T3 and its play digest while cutting
+work 276,306→212,145 units (23.2%). The heavy true two-head seed 2018/index
+16 stayed T7 with the same digest and approximately the same work
+(3,159,633→3,168,409 units); its expensive turn-two setup roots do not yet
+have Blood Sun active.
+
+In an ordinary 30-game true two-head pair (seed 6200), work fell
+33,624,831→26,388,298 units (21.5%). Three seeded win turns moved later,
+but each corresponding **proper blind** singleton replay gave exactly the
+same win turn and play digest in both arms. Those three are seeded future-draw
+effects. A disjoint proper blind 30-game holdout (seed 6300) overturned the
+apparent quality safety: work fell only 18,518,296→17,825,357 units (3.7%),
+and four genuine wins moved T5→T7, T4→T7, T4→T6, and T3→T5. Four same-seed
+singleton replays reproduced those losses with the same per-game `.wins`
+records. The rule is **rejected**.
+
+Game traces localize the failure. Three affected games choose a different
+land/acceleration setup before Blood Sun is active because future speculative
+Sun states receive a different search order. The fourth matches its early
+setup and X=3 Fastbond/Field/Warp bridge, then misses the X=6 package of
+Emrakul and five big lands during its extra-turn chain. Narrowing the first
+wave is not a valid generic cost shortcut. A root-Sun-only variant restored
+the T5 and one T4 sentinel, but still moved another T4→T7 by changing a
+London-mulligan bottom (Copperline Gorge→Lotus Vale), and it still moved the
+T3→T5 extra-turn-chain sentinel. It too is rejected. A follow-up experiment
+keeps the original four first-wave packages per X and instead makes later
+waves smaller. That later-wave arm preserved three of the four blind sentinel
+win turns and digests, but it still changed the same mulligan bottom and
+moved T4→T7. Its singleton work increased 446,468→510,419 units on that
+case, so it is also rejected as a gate candidate. Raw files:
+`bloodsun-core-opt/build/scratch/bloodsun/k0_one_probe/`.
+
+### Speculative X=6 witness-front probe (2026-11-24)
+
+A separate default-off arm promotes an active-Sun X=6 package containing
+replacement Revelation, Fastbond, two Lotuses, Warp, and Emrakul when the
+visible mana, life, and library inventory support that bridge. A validated
+priority package gets its own first wave; a failed proof still reaches every
+ordinary package in later waves. All 12 first-winning-turn references matched.
+The paired heavy true two-head seed 2018/index 16 replay stayed T7 with the
+same digest and 3,159,633 units in both arms (163.442→160.917 process CPU
+seconds). The expensive turn-two roots lack Blood Sun, so this narrower
+witness does not address their cost. Raw files:
+`bloodsun-core-opt/build/scratch/bloodsun/witness_front_probe/`.
+
+### Exact Revelation package-name encoder probe (2026-11-24)
+
+An isolated default-off implementation sorts the package's concrete name
+references once per Revelation state, then writes each package key directly
+from the ranked class counts. The verifier recomputed the old key for every
+package in the single-head seed 2002/index 0 run and found no mismatch.
+Both arms kept its T3 result, play digest, and 276,306 work units; process
+CPU moved 7.863→7.670 seconds (2.5%). The corrected heavy true two-head
+seed 2018/index 16 pair also kept T7, digest, and 3,159,633 units; CPU
+moved 154.962→154.365 seconds (0.4%). Package-key sorting is not the
+dominant remaining cost. This arm is not a gate solution and stays in the
+isolated checkout. Raw files:
+`bloodsun-core-opt/build/scratch/bloodsun/fast_encode_probe/`.
+
+### No-Sun X=7 complete-witness probe (2026-11-24)
+
+A separate default-off speculative-state priority requires a Revelation X=7
+payment while retaining {2}{R} for Blood Sun and {G} for Fastbond. It then
+offers Sun, replacement Revelation, Fastbond, two Lotuses, Warp, and Emrakul,
+subject to the ordinary class caps and a visible recurring-mana check. This
+models the user's high-mana no-Sun bridge without assuming that every wide
+package wins. A diagnostic on the corrected heavy true two-head seed
+2018/index 16 game recorded **zero admitted X=7 witnesses**. The run kept
+T7, digest `4f98d6fc6967aaa8`, and 3,159,633 units; CPU was 155.346
+seconds versus the nearby default-off 154.962-second control. This exact
+resource-complete front does not touch the measured bottleneck, so it stays
+isolated. Raw file:
+`bloodsun-core-opt/build/scratch/bloodsun/witness_front_probe/heavy7_on.*`.
