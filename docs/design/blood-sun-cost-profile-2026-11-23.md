@@ -1415,3 +1415,25 @@ machine variation rather than the lookup change. The scratch change was
 reverted. Raw paired output is under `build/scratch/bloodsun/class_lookup_probe/` as
 `baseline`, `variant`, and `control2` `.out`/`.err` files. No gate headroom
 was claimed from this probe.
+
+### Refined Ulamog cast guard: disjoint 100-game screen (2026-11-24)
+
+The default-off scratch guard that omits autonomous casts of held Ulamog while
+the opponent is above 20 life was checked on 100 fresh true two-head games
+(seed 6200, depth 5/budget 20, full play-search bottoming). Both arms used the
+same Release binary and profile. Deterministic work fell
+81,383,558→59,083,586 units (−27.4%); process CPU fell
+6,967,029→5,157,478 ms (−26.0%). Mean loss-penalized win score moved
+5.47→5.43. Four normal seeded games won earlier, one won later (index 90,
+T7→T8), and 95 matched. Three heavy games (indices 10, 13, 31) supplied
+15.78 million of the 22.30 million units saved. Index 30 was costlier under
+the guard (2,209,780→2,603,811 units) but retained its T8 win and play
+digest.
+
+Correctly indexed blind replays of index 90 used independent executor/search
+shuffle salts (0/7777 and 5555/3333). Both arms won T7 in both replays, so
+the normal seeded delay did not persist in either decoupled check. Their play
+digests differed; this is not an exact-play equivalence claim. The guard
+remains default off pending broader blind quality checks and an honest
+same-run Hinata cost gate. Raw batch, per-game `.wins`/`.units`, and blind
+outputs: `build/scratch/bloodsun/ulamog_holdout100/`.
