@@ -73642,14 +73642,18 @@ bool BloodSunProvider::RevelationXAdmitted(const GameState& s, int x, int xmax, 
 {
     if (!RevelationXPruneActive()
         || x == xmax) { return true; }
-    // A setup choice must still see the full X space on later ordinary turns.
-    // The two blind counterexamples changed their T1/T2 setup before a
-    // Revelation was cast. Keep the current decision turn and same-round extra
-    // turns eligible: those are the continuations the go-off is trying to find.
+    // Keep full X space in future setup states without Blood Sun. After a
+    // future state has Blood Sun and can fill at least four targets, allow the
+    // same resource-aware X rule as the current turn. Max X and the reservation
+    // exceptions below remain available. This is budgeted-search-only; a
+    // legacy switch restores the former future-state full-X search.
     if (TurnSolver::DecisionRootOpen() && !TurnSolver::DecisionRootBloodSun()
         && s.TurnSeq() != TurnSolver::DecisionRootTurn()
         && !(s.in_extra_turn && s.turn_number == TurnSolver::DecisionRootTurn()))
-    { return true; }
+    {
+        static const bool s_legacy_future_x = EnvOn("MTG_LEGACY_BLOODSUN_FUTURE_REFINED_X");
+        if (s_legacy_future_x || !LandNonManaAbilitiesSuppressed(s) || xmax < 4) { return true; }
+    }
     bool sun_out = LandNonManaAbilitiesSuppressed(s);
     bool sun = false, fastbond = false, warp = false, emrakul_held = false;
     int big_lands = 0;

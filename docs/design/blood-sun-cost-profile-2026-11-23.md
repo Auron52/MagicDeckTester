@@ -2057,6 +2057,9 @@ cap plus priority) kept all per-game wins and the play digest
 `17b59b38c3b97465`; the latter used 18,519,301 deterministic units in
 both arms. CPU timing was affected by contention and is not used as evidence
 of speedup. Scratch raw data: `bloodsun-core-opt/build/scratch/bloodsun/sun_red_priority_blind30_*`.
+The main checkout's Release unit run passed 4,130/4,130 tests and
+3,667,095/3,667,095 assertions; its smoke tier passed 243/243 rows with
+zero per-game play changes against committed ground truth.
 
 ### Future-state X threshold is not yet safe (2026-11-24)
 
@@ -2072,3 +2075,112 @@ kept it unwon, with a different play digest. This is a reproducible quality
 failure under blind search, not a seeded-information result. The threshold
 arm remains default off in scratch. Raw singleton results:
 `bloodsun-core-opt/build/scratch/bloodsun/future_x_train52_min{7,8,9}.*`.
+
+### Fillable-X setup priority screen (2026-11-24)
+
+The setup package builder currently receives the raw library-size X even if
+the target caps can fill fewer cards. A default-off scratch arm passes the
+maximum fillable X instead. A proper blind 30-game true two-head comparison
+kept all 30 play traces, the digest `3c4aea1be99a702d`, and 13,347,675
+deterministic units identical in both arms. Its targeted winning-state fixture
+also won with the arm off, so it did not establish a search gap. The change
+has no measured benefit on this screen and remains in scratch. Raw pair:
+`bloodsun-core-opt/build/scratch/bloodsun/fillable_priority_{off,on}.*`.
+
+### Narrow first Revelation tranche after the red-source fix (2026-11-24)
+
+The earlier one-ordinary-package-per-X wave was revisited with the missing-red
+Sun package enabled in both arms. In correctly indexed blind singleton replays
+of the four earlier sensitive seeds, the broad arm still delayed seed
+6321/index 21 from T4 to T5. Restricting the narrow first tranche to a
+decision whose root already has Blood Sun restored T4 in all four cases. A
+disjoint proper blind 30-game true two-head screen then kept every win turn,
+but changed five play traces and saved only 13,347,675→13,316,378
+deterministic units (0.23%). The heavy seed 2018/index 16 stayed T7 with the
+same digest and saved only 3,159,633→3,155,854 units (0.12%). The remaining
+gain is too small to address the 6.03x cost gate or justify the extra search
+policy, so the root-limited arm remains default off in scratch. Raw pairs:
+`bloodsun-core-opt/build/scratch/bloodsun/k0_red_known4_correct_*`,
+`k0_red_root_blind30.*`, and `k0_red_heavy16_*`.
+
+### Future-state X selector after missing-red package fix (2026-11-24)
+
+The proper blind seed 910052/index 52 that rejected the future-state X prune
+without the missing-red package wins T5 after that package fix, in both the
+unpruned and X≥9 arms with the same play digest. The X≥6 arm also keeps that
+T5 digest while reducing work 2,999,924→2,960,671 units. The earlier
+rejection remains valid for the earlier code, but is no longer a counterexample
+to the combined variant.
+
+On a disjoint proper blind 30-game true two-head screen (seed 6400), every
+win turn was unchanged at X≥6, X≥4, and X≥3. Deterministic work was
+13,347,675 for the control, 12,477,298 at X≥6 (6.5% less), 11,846,133 at
+X≥4 (11.25% less), and 11,842,678 at X≥3. The X≥3 gain over X≥4 is only
+3,455 units, so X≥4 is the narrower candidate. Its 12 saved first-winning-turn
+references all matched. The heavy seed 2018/index 16 kept T7 and digest
+`4f98d6fc6967aaa8` at X≥6, with 3,159,633→2,945,739 units (6.8% less).
+These unit reductions do not establish the 3x wall-clock gate; CPU checks
+overlapped with different background loads. A disjoint 100-game screen of
+X≥4 used one frozen binary for both arms: average win turn 5.57→5.55,
+deterministic work 82,644,516→77,840,797 (5.8% less), four earlier wins and
+two later wins. The delayed seed 6583/index 83 control tutored Time Warp on
+T2 and then drew its missing Revelation from a T3 Blood Sun trigger; at
+X≥6 that T3 line returns. The delayed seed 6589/index 89 control bottomed
+the only Blood Sun in its seven-card mulligan draw, then drew another by T3.
+Both earlier simulated wins depend on hidden draw order, so these two
+delays are classified as clairvoyance-sensitive rather than visible-resource
+counterexamples. A disjoint 100-game ordinary single-head holdout (seed
+6600) then improved mean turn score 5.44→5.35, moved six wins earlier with
+no later wins, and cut deterministic work 44,251,355→33,835,730 units
+(23.5%). Both arms used the same frozen binary and full play/bottoming settings.
+The X≥4 rule was ported as default on, with
+`MTG_LEGACY_BLOODSUN_FUTURE_REFINED_X=1` restoring the former policy for
+comparison. The rebuilt Release unit suite passed 4,130/4,130 cases and
+3,667,095/3,667,095 assertions; all 12 saved first-winning-turn handoffs
+matched. The complete Release smoke tier passed 243/243 rows with zero
+per-game searched play changes or slowdowns. The full-settings cost check
+follows.
+Scratch data:
+`bloodsun-core-opt/build/scratch/bloodsun/future_x_red_*` and
+`future_x_holdout100_*` and `future_x_ordinary100_*`.
+
+### Revelation package roles on the heavy game (2026-11-24)
+
+A print-only scratch histogram counted 1,500,822 ordinary Revelation package
+emissions on the full-bottoming heavy seed 2018/index 16. Blood Sun was active
+in 64.0% of emissions. X=1–3 accounted for 817,347 (54.5%); X≥6 for
+347,023 (23.1%). Fastbond was active or held in 94.6%. Among the X=1–3
+packages, 243,452 with Sun absent and 156,383 with Sun active fetched only
+3/4-mana lands among the tracked combo roles. These are setup candidates, so
+their size alone does not prove they can be cut. The role mix explains why a
+wide-X-only prune has limited leverage and directs the next package-ranking
+check. Raw diagnostics:
+`bloodsun-core-opt/build/scratch/bloodsun/heavy_rev_{context,small_roles}.err`.
+
+A second default-off scratch arm reduced the ordinary Revelation first wave
+from four packages to two when Blood Sun was active and max X≥6. With the
+missing-red fix, it restored the earlier sensitive seed 6321/index 21 to T4,
+but a disjoint 30-game true two-head screen delayed seed 6401/index 1 from
+T3 to T4 and seed 6425/index 25 from T5 to T7. Its average win turn moved
+5.13→5.23 while work fell 13,347,675→12,746,434 (4.5%). Seed 1's first
+divergence was failing to cast an already-held Blood Sun on T2, a visible
+setup loss. The narrower two-package arm remains scratch-only; its guard
+needs further refinement before adoption. Raw screen:
+`bloodsun-core-opt/build/scratch/bloodsun/k0_red_two_blind30.*`.
+
+### Missing-role Revelation order screen (2026-11-24)
+
+The ordinary rank-lex package order still puts big lands before Blood Sun and
+replacement Revelation. A default-off scratch arm moved those two missing
+roles ahead of lands without changing caps or the complete package set. On a
+proper blind 30-game true two-head screen (seed 6400, full bottoming), the
+broad order moved five wins earlier and two later, with work
+13,347,675→13,045,611 units (2.3% less). The two delays came after Blood Sun
+was already active; the new Revelation-first order missed viable same-turn
+chains. Restricting the order to states without active Blood Sun restored
+those wins, but moved seed 6404/index 4 from T4 to T5 by skipping a visible
+turn-one Fastbond land sequence; one other win moved T7→T5. Work improved
+only 13,347,675→13,315,602 units (0.24%). Neither arm is adopted. A still
+narrower current-decision-turn screen is pending in scratch; even if safe,
+this small cost ceiling makes it unlikely to help the 3x gate. Raw screens:
+`bloodsun-core-opt/build/scratch/bloodsun/role_order_*`.
