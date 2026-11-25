@@ -3138,6 +3138,8 @@ public:
     // The turn number of the decision frame DecisionBudget() belongs to (-1 when no frame is open).
     static int               DecisionRootTurn();
     static bool              DecisionRootBloodSun();
+    // True when the outer decision began with Grim Tutor, Dimir Machinations, or Diabolic Revelation in hand.
+    static bool              DecisionRootHasBloodSunTutor();
     // THE COMBO OFF ROUTE'S RESOLUTION TAPE (core/RouteTape.h; MTG_AA_ROUTE_TAPE): one route link's breakpoint
     // resolutions, in the order its apply reached them.
     struct RouteBpTape

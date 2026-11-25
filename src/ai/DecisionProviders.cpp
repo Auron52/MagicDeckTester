@@ -74741,14 +74741,18 @@ bool BloodSunProvider::CastTriggerTargetsOpponentOnly(const GameState& s, int co
     // target; with two legal opposing permanents, exiling our own mana, land-drop enablers, Blood Sun,
     // or attackers has no benefit in the passive-opponent game. This is a quality-screened heuristic,
     // not a generic target equivalence. The engine checks the two-target premise and human chooser.
-    // Later hypothetical turns stay complete while the root lacks Blood Sun: narrowing them had
-    // changed early land and Fastbond choices in two blind ordinary games.
+    // Later hypothetical turns stay complete while a no-Sun decision root holds a tutor: narrowing
+    // them changed early land and Fastbond choices in two blind ordinary games. With no tutor at
+    // that root, the narrower future fan passed the separate blind quality screens below.
     static const bool on = EnvOn("MTG_BLOODSUN_ULAMOG_OPP_ONLY", true)
                         && !EnvOn("MTG_LEGACY_BLOODSUN_ULAMOG_OPP_ONLY"); // DEFAULT ON; legacy off
+    static const bool future_no_tutor = EnvOn("MTG_BLOODSUN_ULAMOG_FUTURE_NO_TUTOR", true)
+                                     && !EnvOn("MTG_LEGACY_BLOODSUN_ULAMOG_FUTURE_NO_TUTOR"); // DEFAULT ON; legacy =1 restores
     return on && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::Tutor)
         && controller == 0 && s.active_player_index == 0 && !destroy && !untap_pump
         && (!TurnSolver::DecisionRootOpen() || TurnSolver::DecisionRootBloodSun()
-            || s.TurnSeq() == TurnSolver::DecisionRootTurn());
+            || s.TurnSeq() == TurnSolver::DecisionRootTurn()
+            || (future_no_tutor && !TurnSolver::DecisionRootHasBloodSunTutor()));
 }
 
 // Blood Sun perf part 4: the plan-list price (DecisionProvider::PlanListPricePer). DEFAULT OFF: a re-pricing that is inert

@@ -2447,6 +2447,68 @@ was removed; no main-branch change or cost-gate claim follows from it. Raw
 outputs are under the scratch checkout's
 `build/scratch/bloodsun/pay_counter_probe/`.
 
+### Ulamog future targets when the root has no tutor (2026-11-25)
+
+The existing Ulamog opponent-target-only rule kept future target fans complete
+whenever the decision root lacked active Blood Sun. Its broad predecessor had
+delayed two genuine blind ordinary wins: seed 2044/index 42 changed a turn-4
+land choice, and seed 2051/index 49 skipped a turn-5 Fastbond. Both roots held
+a tutor. The narrower scratch arm prunes those future self-targets only when
+the no-Sun decision root holds no Grim Tutor, Dimir Machinations, or Diabolic
+Revelation. The two sentinels retained their control win turns and exact play
+digests under the arm. The current direct-Sun main binary and its legacy switch
+both win seed 2044 on turn 7; its older turn-6 trace predates these changes.
+
+Same-binary Release screens used known-respecting blind search, depth 5/budget
+20, and full play-search bottoming. In 100 ordinary games (50 each at seeds
+2002 and 3003), all 100 win turns and per-game digests matched; work fell
+57,455,416→55,080,770 units (−4.1%). In 30 true two-head games at seed 6400,
+all 30 win turns and digests matched, with 13,010,973→12,776,654 units
+(−1.8%). A disjoint 100-game true two-head holdout at seed 6200 had one
+earlier win (index 16 T7→T4), no later wins, and two changed same-turn lines;
+work fell 67,217,271→65,571,374 units (−2.4%) and mean loss-penalized score
+improved 6.40→6.37. The arm also matched all 12 saved first-winning-turn
+references. Raw manifests, paired logs, and reference results are under the
+scratch checkout's `build/scratch/bloodsun/ulamog_future_no_tutor/`.
+With the direct-Sun Machinations scratch flags also enabled, a same-binary
+30-game two-head pair kept every win turn and play digest and reduced work
+12,890,699→12,654,356 units (−1.8%). This checks the two new tutor and
+Ulamog target rules together before the main build.
+
+The main-branch Release binary with direct-Sun Machinations and the scoped
+Ulamog rule also matched all 12 first-winning-turn references. In a paired
+100-game ordinary blind replay (50 each at seeds 2002 and 3003), every win
+turn and per-game play digest matched the legacy control; charged work fell
+56,682,751→54,304,066 units (−4.2%). A paired 30-game true two-head blind
+replay likewise matched all turns and digests and fell
+12,890,699→12,654,356 units (−1.8%). These are same-binary controls with
+`MTG_LEGACY_BLOODSUN_ULAMOG_FUTURE_NO_TUTOR=1`; raw results are in the main
+checkout's `build/scratch/bloodsun/ulamog_future_no_tutor_main/`.
+
+An older `bloodsun-core-opt` cast-prune sentinel, proper blind seed
+6266/index 66, won on T6 there but T7 on current main. Current main kept the
+same T7 win and exact play digest with the direct-Sun and future Ulamog
+target rules each disabled and both disabled, so neither recent rule caused
+that difference. The old line spent Grim Tutor for Blood Sun on T2 and then
+drew Dimir Machinations on T3 after the tutor shuffle; current main passed on
+T2 and saw Exploration on T3. That older result is draw-order-sensitive and
+is not evidence for rejecting the new target rule. Raw four singleton replays
+and the current trace are in `ulamog_future_no_tutor_main/seed66_*`; the old
+trace is in the core-opt scratch checkout's `ulamog_root_guard_probe/`.
+
+The rule is adopted under `MTG_BLOODSUN_ULAMOG_FUTURE_NO_TUTOR` with a
+`MTG_LEGACY_BLOODSUN_ULAMOG_FUTURE_NO_TUTOR=1` control. Human and unpruned
+target choices remain complete. The measured 2–4% unit saving alone cannot
+close the 3× Hinata gap. The updated Release test binary passed 4,131/4,131
+unit cases and 3,667,120/3,667,120 assertions. The pooled Release smoke plus
+regression run passed all 243 smoke and 389 regression rows with zero changed
+play digests, slower searched games, or faster searched games. Its strict
+viewer sweep returned 374 reproducible, 577 repaired, and one beaten reference
+with no play drift, board divergence, or enumeration gap; all 675 scenarios
+and both suboptimal require-beat checks passed. The last full-settings gate
+ratio was 4.94×; this small unit saving cannot establish the 3× admission
+bar, so mulligan generation remains stopped.
+
 ### Held Fastbond go-off bridge screen (2026-11-25)
 
 A default-off ordering arm let the go-off rank recognize Fastbond already in

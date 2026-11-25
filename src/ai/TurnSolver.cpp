@@ -4230,6 +4230,7 @@ static thread_local int           g_d0_permit_nest     = 0;       // live Greedy
 // preference, CLAUDE.md "WHEN A BUDGET BINDS, FINISH THE TURN BEFORE REACHING THE NEXT").
 static thread_local int           g_decision_root_turn = -1;
 static thread_local bool          g_decision_root_blood_sun = false;
+static thread_local bool          g_decision_root_blood_sun_tutor = false;
 SearchBudget* TurnSolver::DecisionBudget()   { return g_decision_budget; }
 
 void AlchemistComboRouteNoteApplyContext(int other_actions);   // DecisionProviders.cpp (MTG_AA_ROUTE_STATS only)
@@ -4301,6 +4302,7 @@ bool TurnSolver::RouteTapeScope::Clean() const
 }
 int           TurnSolver::DecisionRootTurn() { return g_decision_root_turn; }
 bool          TurnSolver::DecisionRootBloodSun() { return g_decision_root_blood_sun; }
+bool          TurnSolver::DecisionRootHasBloodSunTutor() { return g_decision_root_blood_sun_tutor; }
 bool          TurnSolver::DecisionRootOpen() { return g_decision_root_open; }
 bool          TurnSolver::InD0Runner()       { return g_d0_permit_nest > 0; }
 // Owned by the OUTERMOST frame of a real decision -- SolveWithLookahead's budgeted root and
@@ -4314,9 +4316,10 @@ struct DecisionBudgetScope
     const bool          prev_open;
     const int           prev_turn;
     const bool          prev_blood_sun;
+    const bool          prev_blood_sun_tutor;
     DecisionBudgetScope(bool set, SearchBudget* b, const GameState& state)
         : prev(g_decision_budget), prev_open(g_decision_root_open), prev_turn(g_decision_root_turn),
-          prev_blood_sun(g_decision_root_blood_sun)
+          prev_blood_sun(g_decision_root_blood_sun), prev_blood_sun_tutor(g_decision_root_blood_sun_tutor)
     {
         if (set)
         {
@@ -4325,11 +4328,22 @@ struct DecisionBudgetScope
             g_decision_root_turn = state.TurnSeq();
             g_decision_root_blood_sun = state.deck_has_land_ability_loss
                                      && LandNonManaAbilitiesSuppressed(state);
+            g_decision_root_blood_sun_tutor = false;
+            if (state.deck_has_land_ability_loss)
+            {
+                for (const Card& c : state.ActivePlayer().hand)
+                {
+                    const std::string& nm = c.m_name.str();
+                    if (nm == "Grim Tutor" || nm == "Dimir Machinations" || nm == "Diabolic Revelation")
+                    { g_decision_root_blood_sun_tutor = true; break; }
+                }
+            }
         }
     }
     ~DecisionBudgetScope()
     { g_decision_budget = prev; g_decision_root_open = prev_open; g_decision_root_turn = prev_turn;
-      g_decision_root_blood_sun = prev_blood_sun; }
+      g_decision_root_blood_sun = prev_blood_sun;
+      g_decision_root_blood_sun_tutor = prev_blood_sun_tutor; }
 };
 // Charge `n` units of provider-side sub-search work to the decision's budget. Attributed to its own
 // census bucket so the u_* columns still sum to `units` (turn_census.py refuses a row otherwise).
