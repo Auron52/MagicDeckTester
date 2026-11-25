@@ -2548,3 +2548,26 @@ cause. The trial arm remains off; package ordering during actual played turns
 is unchanged. Paired logs and singleton game traces are in the separate
 `bloodsun-mach-prune` checkout under
 `build/scratch/bloodsun/future_cast_no_tutor/`.
+
+### Speculative Ulamog cast guard (2026-11-25)
+
+A default-off scratch arm omitted Ulamog casts on hypothetical later turns
+when the decision root held no Grim Tutor, Dimir Machinations, or Diabolic
+Revelation and the opponent remained above 20 life. It preserved all eight
+earlier broad-cast-prune blind counterexamples. A proper blind 30-game
+two-head pair matched all win turns
+and cut work 12,654,356→12,373,764 units (−2.2%).
+
+The wider full-search holdouts found the limit. In 100 ordinary games, every
+win turn and digest matched, but work changed 54,303,958→54,304,617 units.
+In 100 true two-head games, work fell 64,720,036→63,090,398 units (−2.5%),
+with index 16 winning T4→T3 and index 61 delayed T6→T7. A correctly indexed
+blind singleton reproduced index 61's T6→T7 result and play digests. Both
+arms chose the same mulligan, setup, tutor searches, and draws through T6.
+The control then cast Emrakul followed by Ulamog in the extra-turn chain and
+won on T6; the arm cast Ulamog first, deferred Emrakul to T7, and won then.
+That is a real go-off regression, so the guard is not adopted. Its 629,287
+saved units in index 61 account for 39% of the total holdout saving, tying a
+large part of the apparent gain to the lost line. Raw paired logs and traces
+are under the separate `bloodsun-mach-prune` checkout's
+`build/scratch/bloodsun/future_cast_no_tutor/`.
