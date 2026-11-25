@@ -2420,6 +2420,26 @@ headroom. It is adopted under `MTG_BLOODSUN_MACH_DIRECT_SUN` with a legacy-off
 switch. Full-search bottoming was used in every pair. Raw runs are under
 `build/scratch/bloodsun/mach_target_trial/`.
 
+The committed direct-Sun rule passed the 243-row Release smoke regression:
+243 passed, zero failures, and zero searched-play changes or slowdowns in the
+per-game audit. `test/check_gt_logs.py --mode smoke` found all 243 accepted
+per-game logs consistent. The 389-row full regression is still pending.
+
+### Payment-refinement counter contention check (2026-11-25)
+
+An exact scratch experiment disabled four process-wide payment-refinement
+diagnostic atomics unless `MTG_PAY_REFINE_STATS` or `MTG_TURN_CENSUS` was set;
+`MTG_LEGACY_PAY_REFINE_COUNTERS=1` restored unconditional counting. A
+same-binary, known-respecting blind 30-game two-head pair matched every win,
+the play digest, and 13,010,973 deterministic work units. The initial legacy
+control overlapped the repository smoke run and used 958.7 process CPU seconds;
+the following no-counter arm used 508.8 seconds after smoke ended. A second
+legacy control under that same lighter load used **503.4 seconds**. The
+apparent saving was host contention, not the counter gate. The scratch change
+was removed; no main-branch change or cost-gate claim follows from it. Raw
+outputs are under the scratch checkout's
+`build/scratch/bloodsun/pay_counter_probe/`.
+
 ### Held Fastbond go-off bridge screen (2026-11-25)
 
 A default-off ordering arm let the go-off rank recognize Fastbond already in
