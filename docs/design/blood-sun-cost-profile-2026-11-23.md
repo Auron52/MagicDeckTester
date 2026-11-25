@@ -2423,7 +2423,14 @@ switch. Full-search bottoming was used in every pair. Raw runs are under
 The committed direct-Sun rule passed the 243-row Release smoke regression:
 243 passed, zero failures, and zero searched-play changes or slowdowns in the
 per-game audit. `test/check_gt_logs.py --mode smoke` found all 243 accepted
-per-game logs consistent. The 389-row full regression is still pending.
+per-game logs consistent. The 389-row full Release regression also passed
+with zero searched-play changes or slowdowns. Its strict viewer-protocol sweep
+reported 374 reproducible, 577 repaired, and one beaten reference, with no
+play drift or enum gap; both require-beat references were beaten. The full
+`test/check_gt_logs.py` found all 1,409 accepted per-game logs consistent.
+Current direct-Sun and legacy-disabled singleton blind replays of seed
+2044/index 42 both won on turn 7 with the same play digest, so this rule did
+not cause that seed's difference from an older turn-6 baseline.
 
 ### Payment-refinement counter contention check (2026-11-25)
 
