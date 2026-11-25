@@ -2333,3 +2333,17 @@ existing reservation exceptions remained available. In a proper blind
 16 kept its T6 blind win and digest and saved only 877,918→875,534 units
 (0.27%). This high-X condition has negligible leverage, so the arm was
 removed. Raw results: `build/scratch/bloodsun/future_no_sun_x9/`.
+
+### Future Exploration bridge with narrow Revelation first wave (2026-11-25)
+
+The earlier one-ordinary-package-per-X first wave was paired with a focused
+future-state priority for the X=5 Revelation, Exploration, two-Lotus, Time
+Warp bridge. The bridge was admitted only when its existing resource guard
+held. In four correctly indexed, known-respecting blind two-head replays using
+the main checkout and full play-search bottoming, the unchanged search won
+seeds 6300/0, 6321/21, 6326/26, and 6328/28 on turns 5, 4, 4, and 3.
+The narrow wave alone won them on turns 7, 7, 4, and 4; adding the future
+bridge yielded turns 7, 7, 4, and 3. The bridge did not repair the two real
+delays. Both experimental switches and source changes were removed. The
+same-binary runs and per-game charged units are in
+`build/scratch/bloodsun/future_bridge_k0/`.
