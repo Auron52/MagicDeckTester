@@ -2347,3 +2347,33 @@ bridge yielded turns 7, 7, 4, and 3. The bridge did not repair the two real
 delays. Both experimental switches and source changes were removed. The
 same-binary runs and per-game charged units are in
 `build/scratch/bloodsun/future_bridge_k0/`.
+
+### Exact City of Brass payment skip (2026-11-25)
+
+Payment refinement cannot improve a Blood Sun payment when its newly tapped
+lands' maximum possible mana exactly equals the payable bill, no mana floats
+before or after, and City of Brass accounts for all life spent. Every land
+tap is necessary; keeping those same taps cannot recover life or mana. The
+guard checks the known land names, rejects land auras, mana untappers, hybrid,
+two-brid, Phyrexian and snow costs, and external available pools. Chosen Revelation X
+is already included in the bill's generic mana even though its X marker
+remains set. The provider gate confines the rule to Blood Sun. It is default
+on under `MTG_BLOODSUN_PAY_EXACT_CITY=1`, with
+`MTG_LEGACY_BLOODSUN_PAY_EXACT_CITY=1` restoring the full refiner and
+`MTG_BLOODSUN_PAY_EXACT_CITY_DIAG=1` recomputing candidates for verification.
+
+Before adoption, the full-refiner diagnostic checked 252,470 eligible
+payments across 30 proper blind true two-head games and found zero
+improvements. The baseline, diagnostic, and skip arms matched all 30 win
+turns, digest `12d708475018163e`, and 13,010,973 charged units. The
+same-binary process CPU was 997.1/990.2/986.4 seconds; the direct diagnostic
+clock attributed 10.0 seconds to eligible refinements. This is a modest
+roughly one-percent row saving, not enough to close the 3× Hinata gate alone.
+The blind heavy seed 2018/index 16 retained its T6 win, digest
+`9a76e7594bea2a7c`, and 877,918 units while omitting 19,177 fruitless
+refinements. Raw data: `build/scratch/bloodsun/pay_exact_city/`.
+
+The final default-on Release build passed all 12 first-winning-turn Blood Sun
+references, 4,131/4,131 unit cases, the 243-row smoke regression, and the
+389-row full regression. The full per-game audit found zero searched-play
+slowdowns or play changes.

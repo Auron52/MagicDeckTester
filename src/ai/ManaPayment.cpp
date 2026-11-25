@@ -11649,6 +11649,7 @@ thread_local bool t_pay_refining = false;
 std::atomic<long long> g_refine_seen{0}, g_refine_trig{0}, g_refine_found{0}, g_refine_fail{0}, g_refine_us{0};
 // The MTG_PAY_REFINE_SCALED trigger alone (neither `spent` nor `surplus`): its share of the counts and the time.
 std::atomic<long long> g_refine_trig_sc{0}, g_refine_found_sc{0}, g_refine_us_sc{0};
+std::atomic<long long> g_refine_bs_exact_city{0}, g_refine_bs_exact_city_found{0};
 struct RefineStatsReport
 {
     ~RefineStatsReport()
@@ -11660,6 +11661,8 @@ struct RefineStatsReport
                      g_refine_us.load() / 1000);
         std::fprintf(stderr, "=== PAY REFINE (scaled trigger only): triggered=%lld refined=%lld ms=%lld ===\n",
                      g_refine_trig_sc.load(), g_refine_found_sc.load(), g_refine_us_sc.load() / 1000);
+        std::fprintf(stderr, "=== PAY REFINE (Blood Sun exact City diagnostic): eligible=%lld refined=%lld ===\n",
+                     g_refine_bs_exact_city.load(), g_refine_bs_exact_city_found.load());
     }
 } g_refine_stats_report;
 
@@ -11713,6 +11716,43 @@ struct PayRefineSnap
         s.pay_ledger = ledger;
     }
 };
+
+// With no float before or after payment, if the maximum output of the newly
+// tapped lands exactly equals the payable bill, every tap is needed. The
+// City damage accounts for all spent life in this deck. A chosen X is already
+// included in bill.generic; has_x remains as metadata after that conversion.
+bool BloodSunExactCityPayment(const GameState& s, const ManaCost& bill, const PayRefineSnap& pre)
+{
+    if (bill.hybrid_count != 0 || bill.twobrid_count != 0 || bill.phyrexian_count != 0 || bill.snow_pips != 0
+        || std::strcmp(ResolveProvider(s).Name(), "BloodSun") != 0 || s.deck_has_mana_untapper
+        || pre.fm.Total() != 0 || pre.fcm.Total() != 0 || pre.fbm.Total() != 0
+        || FloatTotal(s) != 0 || pre.fhc != 0 || s.floating_haste_c != 0
+        || pre.energy != s.players[static_cast<std::size_t>(s.active_player_index)].energy_counters)
+    { return false; }
+    int city = 0, upper = 0;
+    for (std::size_t i = 0; i < s.battlefield.size(); ++i)
+    {
+        const Permanent& p = s.battlefield[i];
+        if (p.controller_index != s.active_player_index || !p.tapped || pre.bf[i].tapped) { continue; }
+        if (!p.card.IsLand() || p.def_absent || LandAuraBonus(s, p) != 0 || LandTypeChangedToIsland(s, p))
+        { return false; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { return false; }
+        const std::string& nm = p.card.m_name.str();
+        int bound = 0;
+        if (nm == "City of Brass") { bound = 1; ++city; }
+        else if (nm == "Lotus Vale" || nm == "Lotus Field") { bound = 3; }
+        else if (nm == "Scorched Ruins") { bound = 4; }
+        else if (nm == "Golgari Rot Farm" || nm == "Rakdos Carnarium" || nm == "Graven Cairns")
+        { bound = 2; }
+        else if (nm == "Blooming Marsh" || nm == "Copperline Gorge" || nm == "Overgrown Tomb")
+        { bound = 1; }
+        else { return false; }
+        upper += std::max(bound, PermanentManaYield(s, p, *d));
+    }
+    const int life_spent = pre.life - s.players[static_cast<std::size_t>(s.active_player_index)].life;
+    return city > 0 && life_spent == city && upper == bill.ManaValue();
+}
 
 void PayRefineAfter(GameState& state, const ManaCost& cost_in, bool for_creature, ManaPool* available,
                     bool honor_legacy_cco, const PayRefineSnap& pre)
@@ -11776,6 +11816,17 @@ void PayRefineAfter(GameState& state, const ManaCost& cost_in, bool for_creature
         }
     }
     if (!spent && !surplus && !scaled) { return; }
+    static const bool s_bs_exact_diag = EnvOn("MTG_BLOODSUN_PAY_EXACT_CITY_DIAG"); // DEFAULT OFF; full-refiner verification
+    static const bool s_bs_exact_skip = EnvOn("MTG_BLOODSUN_PAY_EXACT_CITY", true)
+        && !EnvOn("MTG_LEGACY_BLOODSUN_PAY_EXACT_CITY")
+        && !s_bs_exact_diag; // DEFAULT ON; legacy or diagnostic runs full refinement
+    const bool exact_city = (s_bs_exact_diag || s_bs_exact_skip) && available == nullptr && spent && !surplus && !scaled
+        && BloodSunExactCityPayment(state, cost_in, pre);
+    if (exact_city && s_bs_exact_diag)
+    {
+        g_refine_bs_exact_city.fetch_add(1, std::memory_order_relaxed);
+    }
+    if (exact_city && s_bs_exact_skip) { return; }
     g_refine_trig.fetch_add(1, std::memory_order_relaxed);
     if (scaled) { g_refine_trig_sc.fetch_add(1, std::memory_order_relaxed); }
     static const bool s_clock = EnvOn("MTG_PAY_REFINE_STATS");
@@ -11806,6 +11857,7 @@ void PayRefineAfter(GameState& state, const ManaCost& cost_in, bool for_creature
         t_pay_refining = false;
         if (!found) { return; }
     }
+    if (exact_city && s_bs_exact_diag) { g_refine_bs_exact_city_found.fetch_add(1, std::memory_order_relaxed); }
     g_refine_found.fetch_add(1, std::memory_order_relaxed);
     if (scaled) { g_refine_found_sc.fetch_add(1, std::memory_order_relaxed); }
     // Make it on the real board: back to the pre-payment fields, the option's taps, the bill float-only.
