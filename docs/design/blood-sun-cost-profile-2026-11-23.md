@@ -2402,3 +2402,17 @@ all win turns and digest matched. The revised no-Grim arm used
 reduction is too small for the 3× Hinata gate. Raw manifests, traces, and
 results are under `build/scratch/bloodsun/mach_target_trial/`; experimental
 source remains on the separate `bloodsun-mach-prune` worktree.
+
+### Held Fastbond go-off bridge screen (2026-11-25)
+
+A default-off ordering arm let the go-off rank recognize Fastbond already in
+hand when a Revelation package supplied a replacement Revelation, two Lotuses,
+and Time Warp. A separate switch promoted that missing-role bridge package to
+the first wave. Both switches together preserved all 12 saved first-winning-
+turn reference wins. In a same-binary proper blind 30-game two-head pair,
+all win turns and the play digest matched; work changed
+13,010,973→13,010,985 units. The known heavy seed 2018/index 16 also kept its
+T6 win, digest, and 877,918 units. This ordering gap exists in the code, but
+the measured cases do not gain from filling it. The switches remain scratch-
+only under `MTG_BLOODSUN_HELD_FB_BRIDGE_{PRIORITY,RANK}`. Raw output is in
+`build/scratch/bloodsun/mach_target_trial/heldfb_*`.
