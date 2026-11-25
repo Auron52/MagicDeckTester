@@ -2522,3 +2522,22 @@ T6 win, digest, and 877,918 units. This ordering gap exists in the code, but
 the measured cases do not gain from filling it. The switches remain scratch-
 only under `MTG_BLOODSUN_HELD_FB_BRIDGE_{PRIORITY,RANK}`. Raw output is in
 `build/scratch/bloodsun/mach_target_trial/heldfb_*`.
+
+### Revelation priority inside bottoming trials (2026-11-25)
+
+A scratch-only arm enabled current-turn Revelation package priority inside
+full-search bottoming trials when the trial decision root already had Blood
+Sun. A proper blind, true two-head 30-game pair (seed 6400, depth 5/budget
+20) cut deterministic work 12,654,356→12,359,676 units (−2.3%), but delayed
+index 6 from T5 to T8; mean loss-penalized score rose 5.9→6.0. Indices 6
+and 11 supplied 293,706 of the 294,680 units saved, and only those two play
+digests changed. Index 6 is a bottoming regression: with the same seven-card
+mulligan hand, control bottomed Ulamog and Golgari Rot Farm, kept Blood
+Sun/Revelation/Emrakul/Time Warp/City
+of Brass, and won on T5. The priority arm bottomed Revelation and Emrakul,
+kept Ulamog and the land, and won on T8. The draw sequence first diverged
+after the different setup choices, so the changed keep is the actionable
+cause. The trial arm remains off; package ordering during actual played turns
+is unchanged. Paired logs and singleton game traces are in the separate
+`bloodsun-mach-prune` checkout under
+`build/scratch/bloodsun/future_cast_no_tutor/`.
