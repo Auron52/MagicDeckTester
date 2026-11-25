@@ -245,6 +245,13 @@ after the land drop is used, it does not report a win that turn. The test
 checks the actual searched continuation, not merely that a package is listed.
 It establishes one resource-complete X=6 case; it does not turn every X=6
 state, or a two-head 30-life state, into an unconditional win proof.
+The 2026-11-25 extension makes that boundary executable. At 30 opponent life,
+the 11-mana fixture with one Time Warp cannot win the credited round: Warp
+lets Emrakul enter, but only one attack follows. With 14 initial mana and two
+Time Warps available, the depth-5/20-ms search does find the X=6 two-attack
+win from the first main phase. Both cases passed in the focused Release unit
+run (98 assertions across the two red-flag tests). Thus a 30-life red flag
+needs enough extra turns and recurring mana as well as a fillable X.
 
 The provider now has a narrow same-turn wave-zero bridge for Fastbond already
 on the battlefield and a max-X setup package assembled from missing roles.

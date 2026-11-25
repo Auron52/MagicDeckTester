@@ -248,10 +248,36 @@ TEST_CASE("Blood Sun go-off front: Fastbond already on board needs no second cop
 
 TEST_CASE("Blood Sun X6 red flag: an affordable bridge wins from the first main phase")
 {
-    GameState s = BasePf(11, 15);
+    for (const int opponent_life : { 15, 30 })
+    {
+        GameState s = BasePf(11, opponent_life);
+        s.players[0].hand.push_back(CardPf("Diabolic Revelation", 300));
+        int num = 400;
+        for (const char* name : { "Diabolic Revelation", "Fastbond", "Lotus Vale", "Lotus Field",
+                                  "Time Warp", "Emrakul, the Aeons Torn" })
+        { s.players[0].library.push_back(CardPf(name, num++)); }
+        for (int k = 0; k < 10; ++k) { s.players[0].library.push_back(CardPf("Swamp", num++)); }
+        SearchBudget budget = SearchBudget::FromVirtualMs(20);
+        const TurnSolver::SearchLine line = TurnSolver::FullSearchLine(
+            s, 5, 8, /*second_main=*/false, nullptr, &budget);
+        // A single Warp plus Emrakul gives one attack this round. At 30 life,
+        // the opponent needs another extra turn or a second attacker.
+        if (opponent_life == 15) { CHECK(line.win_turn == s.turn_number); }
+        else { CHECK(line.win_turn > s.turn_number); }
+        s.players[0].lands_played_this_turn = s.players[0].LandDropsAvailable();
+        SearchBudget closed_budget = SearchBudget::FromVirtualMs(20);
+        const TurnSolver::SearchLine closed = TurnSolver::FullSearchLine(
+            s, 5, 8, /*second_main=*/false, nullptr, &closed_budget);
+        CHECK(closed.win_turn > s.turn_number);
+    }
+}
+
+TEST_CASE("Blood Sun X6 red flag: two Warps and 20 recurring mana beat 30 life this round")
+{
+    GameState s = BasePf(14, 30);
     s.players[0].hand.push_back(CardPf("Diabolic Revelation", 300));
     int num = 400;
-    for (const char* name : { "Diabolic Revelation", "Fastbond", "Lotus Vale", "Lotus Field",
+    for (const char* name : { "Fastbond", "Lotus Vale", "Lotus Field", "Time Warp",
                               "Time Warp", "Emrakul, the Aeons Torn" })
     { s.players[0].library.push_back(CardPf(name, num++)); }
     for (int k = 0; k < 10; ++k) { s.players[0].library.push_back(CardPf("Swamp", num++)); }
@@ -259,11 +285,6 @@ TEST_CASE("Blood Sun X6 red flag: an affordable bridge wins from the first main 
     const TurnSolver::SearchLine line = TurnSolver::FullSearchLine(
         s, 5, 8, /*second_main=*/false, nullptr, &budget);
     CHECK(line.win_turn == s.turn_number);
-    s.players[0].lands_played_this_turn = s.players[0].LandDropsAvailable();
-    SearchBudget closed_budget = SearchBudget::FromVirtualMs(20);
-    const TurnSolver::SearchLine closed = TurnSolver::FullSearchLine(
-        s, 5, 8, /*second_main=*/false, nullptr, &closed_budget);
-    CHECK(closed.win_turn > s.turn_number);
 }
 
 TEST_CASE("Blood Sun Revelation setup fills missing engine roles before extra lands")
