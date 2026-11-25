@@ -2398,10 +2398,27 @@ with and without a rollout-only guard. In a same-binary proper blind 30-game
 two-head screen (seed 6400, depth 5/budget 20, full play-search bottoming),
 all win turns and digest matched. The revised no-Grim arm used
 12,981,992 versus 13,010,973 units (−0.22%); the broad paired-tutor arm used
-12,996,625 units (−0.11%). Neither arm is default-on: the measured branch
-reduction is too small for the 3× Hinata gate. Raw manifests, traces, and
+12,996,625 units (−0.11%). Neither separate arm was adopted: the measured
+branch reduction is too small for the 3× Hinata gate. Raw manifests, traces, and
 results are under `build/scratch/bloodsun/mach_target_trial/`; experimental
 source remains on the separate `bloodsun-mach-prune` worktree.
+
+The two guarded cases were then combined into one direct-Sun target rule:
+while Blood Sun is absent from both board and hand and remains in the library,
+Machinations' autonomous transmute offers Blood Sun rather than the extra Grim
+Tutor, whether or not Grim is held. If Sun is already held or active, or has
+left the library, Grim stays available. Human and unpruned choices are
+unchanged. The combined arm matched all 12 saved first-winning-turn references.
+In a proper blind 30-game two-head screen it kept all win turns and
+the exact play digest, with 13,010,973→12,890,699 units (−0.9%). A disjoint
+100-game two-head blind holdout kept all 100 win turns and digest, with
+72,245,483→72,436,846 units (+0.3%). A same-binary 100-game ordinary-life
+blind pair had two earlier wins, indices 40 T8→T7 and 63 T7→T6, no delayed
+wins, and 65,739,234→66,089,192 units (+0.5%). These cost changes are small
+and mixed; the rule is a tutor-choice and quality improvement, not gate
+headroom. It is adopted under `MTG_BLOODSUN_MACH_DIRECT_SUN` with a legacy-off
+switch. Full-search bottoming was used in every pair. Raw runs are under
+`build/scratch/bloodsun/mach_target_trial/`.
 
 ### Held Fastbond go-off bridge screen (2026-11-25)
 

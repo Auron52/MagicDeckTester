@@ -130,6 +130,13 @@ std::set<std::string> TransmuteTargets(const GameState& s)
     }
     return out;
 }
+std::set<std::string> MissingSunTransmuteTargets()
+{
+    const bool direct = EnvOn("MTG_BLOODSUN_MACH_DIRECT_SUN", true)
+                     && !EnvOn("MTG_LEGACY_BLOODSUN_MACH_DIRECT_SUN");
+    return direct ? std::set<std::string>{ "Blood Sun" }
+                  : std::set<std::string>{ "Blood Sun", "Grim Tutor" };
+}
 bool Has(const std::vector<std::string>& v, const std::string& x) { return std::find(v.begin(), v.end(), x) != v.end(); }
 // Does any plan of the main-phase menu play this land?
 bool MenuPlays(const GameState& s, const std::string& land)
@@ -267,13 +274,17 @@ TEST_CASE("bloodsun prune (b): Machinations' transmute -- Grim Tutor (and Blood 
     Lib(s, { "Blood Sun", "Grim Tutor", "Dimir Machinations", "Time Warp" });
     {
         PruneArm arm(true);
-        CHECK(TransmuteTargets(s) == std::set<std::string>{ "Blood Sun", "Grim Tutor" });
+        CHECK(TransmuteTargets(s) == MissingSunTransmuteTargets());
         GameState h = s;
         h.players[0].hand.push_back(CardUp("Blood Sun", 2));
         CHECK(TransmuteTargets(h) == std::set<std::string>{ "Grim Tutor" });
         GameState b = s;
         PutUp(b, "Blood Sun", 61);
         CHECK(TransmuteTargets(b) == std::set<std::string>{ "Grim Tutor" });
+        GameState no_sun = s;
+        no_sun.players[0].library = Library{};
+        Lib(no_sun, { "Grim Tutor", "Dimir Machinations", "Time Warp" });
+        CHECK(TransmuteTargets(no_sun) == std::set<std::string>{ "Grim Tutor" });
     }
     {
         PruneArm arm(false);
@@ -603,7 +614,7 @@ TEST_CASE("bloodsun prune (B5): Machinations never cast at the opponent; the sel
         const std::pair<int, int> n = MachinationsCasts(s);
         CHECK(n.first == 0);
         CHECK(n.second == 0);
-        CHECK(TransmuteTargets(s) == std::set<std::string>{ "Blood Sun", "Grim Tutor" });   // transmute unaffected
+        CHECK(TransmuteTargets(s) == MissingSunTransmuteTargets());   // cast sub-lever does not change transmute
     }
     {
         PruneArm arm(true);
@@ -611,7 +622,7 @@ TEST_CASE("bloodsun prune (B5): Machinations never cast at the opponent; the sel
         const std::pair<int, int> n = MachinationsCasts(s);
         CHECK(n.first > 0);
         CHECK(n.second == 0);
-        CHECK(TransmuteTargets(s) == std::set<std::string>{ "Blood Sun", "Grim Tutor" });
+        CHECK(TransmuteTargets(s) == MissingSunTransmuteTargets());
     }
     {
         PruneArm arm(false);
@@ -629,7 +640,7 @@ TEST_CASE("bloodsun prune (B10): a Blood Sun fetched earlier this turn leaves Gr
     s.players[0].hand.push_back(CardUp("Dimir Machinations", 1));
     Lib(s, { "Blood Sun", "Blood Sun", "Grim Tutor", "Time Warp", "Fastbond" });
     PruneArm arm(true);
-    CHECK(TransmuteTargets(s) == std::set<std::string>{ "Blood Sun", "Grim Tutor" });
+    CHECK(TransmuteTargets(s) == MissingSunTransmuteTargets());
     CHECK(Has(GrimTargets(s), "Blood Sun"));
     // This turn's first tutor (a Grim Tutor's resolution) takes a Blood Sun: the state every later decision of the turn
     // -- the breakpoint continuation's derived list, a second tutor's resolution -- is read from.
@@ -658,7 +669,7 @@ TEST_CASE("bloodsun tutor pair: Machinations takes Blood Sun before a held Grim 
                       && !EnvOn("MTG_LEGACY_BLOODSUN_MACH_SUN_ORDER");
     CHECK(Has(GrimTargets(s), "Blood Sun") == !pruned);
     CHECK(Has(GrimTargets(s), "Diabolic Revelation"));
-    CHECK(TransmuteTargets(s) == std::set<std::string>{ "Blood Sun", "Grim Tutor" });
+    CHECK(TransmuteTargets(s) == MissingSunTransmuteTargets());
 
     Action transmute;
     transmute.kind = Action::Kind::Channel;

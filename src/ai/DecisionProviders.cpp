@@ -73269,6 +73269,12 @@ bool BloodSunMachSunOrderOn()
                         && !EnvOn("MTG_LEGACY_BLOODSUN_MACH_SUN_ORDER");   // DEFAULT ON; legacy =1 restores
     return on;
 }
+bool BloodSunMachDirectSunOn()
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_MACH_DIRECT_SUN", true)
+                        && !EnvOn("MTG_LEGACY_BLOODSUN_MACH_DIRECT_SUN"); // DEFAULT ON; legacy =1 restores
+    return on;
+}
 
 // MTG_BLOODSUN_GRIM_REV_GATE: the SECOND Grim Tutor sub-lever (ledger B12, USER 2026-11-21, verbatim): "Essentially, you
 // would prefer to use mana on a Diabolic Revelation since it starts to become very mana efficient after you hit 7 or 8
@@ -74267,6 +74273,20 @@ std::vector<std::string> BloodSunProvider::TutorCandidates(const GameState& s, i
         || pp.tutor_from_graveyard) { return all; }
     const bool transmute = pp.tutor_exact_mv >= 0;
     const bool sun_out = LandNonManaAbilitiesSuppressed(s);
+    // When Sun is missing, Machinations can find it directly for the same mana as finding Grim Tutor.
+    // Keep a held Grim for Revelation or another role; without one, an extra Grim adds a cast and
+    // three life to reach Sun. A Sun already in hand must not cause a second copy to be fetched.
+    if (transmute && !sun_out && BloodSunMachDirectSunOn()
+        && std::find(all.begin(), all.end(), "Blood Sun") != all.end())
+    {
+        bool sun_held = false;
+        for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+        {
+            if (c.m_name == "Blood Sun") { sun_held = true; break; }
+        }
+        if (!sun_held)
+        { all.erase(std::remove(all.begin(), all.end(), "Grim Tutor"), all.end()); }
+    }
     if (BloodSunMachGrimSunPruneOn() && !transmute && !sun_out
         && pp.lose_life_on_resolve == 3   // Grim Tutor, not a future single-card tutor
         && BloodSunMachAndGrimHeld(s, controller))
