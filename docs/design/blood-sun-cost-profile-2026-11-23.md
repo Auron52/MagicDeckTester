@@ -2377,3 +2377,28 @@ The final default-on Release build passed all 12 first-winning-turn Blood Sun
 references, 4,131/4,131 unit cases, the 243-row smoke regression, and the
 389-row full regression. The full per-game audit found zero searched-play
 slowdowns or play changes.
+
+### Machinations target prunes after the paired-tutor order (2026-11-25)
+
+Two additional default-off scratch arms tested Machinations transmute targets:
+remove Grim Tutor when Grim is already held alongside Machinations, and remove
+Grim Tutor when no Grim is held so transmute finds a missing Blood Sun directly.
+The latter must check **Blood Sun in hand**, not just Blood Sun on the board.
+Without that check, a proper blind 100-game two-head holdout (seed 7200) saved
+only 50,830 of 72,245,483 charged units (0.07%) and delayed indices 88 and
+94 from turn 6 to turn 7, while improving index 39 from turn 6 to turn 5.
+Full traces showed Blood Sun was already in hand in both delayed games: index
+88 drew it on turn 2; index 94 held it from the mulligan. In index 94 the arm
+even transmuted for a second Blood Sun while delaying the held copy's cast.
+These were genuine setup losses, not clairvoyance cases.
+
+The revised arm requires Blood Sun absent from hand. Replays of all three
+changed seeds then matched the control's turn-6 win and exact play digest,
+with and without a rollout-only guard. In a same-binary proper blind 30-game
+two-head screen (seed 6400, depth 5/budget 20, full play-search bottoming),
+all win turns and digest matched. The revised no-Grim arm used
+12,981,992 versus 13,010,973 units (−0.22%); the broad paired-tutor arm used
+12,996,625 units (−0.11%). Neither arm is default-on: the measured branch
+reduction is too small for the 3× Hinata gate. Raw manifests, traces, and
+results are under `build/scratch/bloodsun/mach_target_trial/`; experimental
+source remains on the separate `bloodsun-mach-prune` worktree.
