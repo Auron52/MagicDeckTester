@@ -949,6 +949,10 @@ struct Action
                                        // it too (canonical cast order puts prowess creatures first).
     bool is_draw               = false;// DrawSpell / DrawX (Plan-B draw-early variants)
     bool has_spectacle         = false;// has a spectacle alternate cost (Plan-B)
+    // SURGE-PRICED variant (CardParams::surge_cost) emitted while no spell has been cast this turn: its cost is
+    // the surge cost, legal only beside another cast ordered first (SubsetHasUnenabledSurge). In the padding
+    // after the bools above (sizeof(Action) unchanged). false for every other action.
+    bool surge_pending         = false;
     bool is_draw_until_nonland = false;// Treasure Hunt (Solve's LE/TH combo valuation)
     int  discard_land_damage   = 0;    // if this card IS a Land's Edge being cast (Solve)
 

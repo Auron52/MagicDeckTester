@@ -380,6 +380,10 @@ struct GameState
     bool deck_has_revolt         = true; // Fatal Push can read a permanent leaving under our control
     bool deck_has_count_anthem   = true;
     bool deck_has_demon_triggers = true;
+    // Drop of Honey (CardParams::upkeep_destroy_least_power_creature / sacrifice_when_no_creatures): gates
+    // PerformUpkeepDestroyLeastPower and DropOfHoneyStateCheck. A DECK CONSTANT (StampDeckTraits), never folded; in
+    // the same 3-byte hole (sizeof(GameState) unchanged). Default true like its neighbours (unstamped = walk).
+    bool deck_has_least_power_destroy = true;
     std::array<int, 2> noncombat_damage_received_this_turn{};
     std::vector<IncineratorDamageTrigger> pending_incinerator_damage;
     int noncombat_trigger_depth = 0;

@@ -87,6 +87,12 @@ struct CardParams
     bool bounce_opponent_nonland_permanent = false;
     bool bounce_target_spell = false;          // Sink into Stupor: return a spell from the stack
     std::optional<ManaCost> spectacle_cost;  // alternate cost when opponent lost life this turn
+    // SURGE (CR 702.117; Fall of the Titans "Surge {X}{R}"): an alternative cost, live once ANOTHER spell was
+    // cast this turn (GameState::spells_cast_this_turn > 0 at cost determination). It carries no rider on any
+    // card that has it, so it is taken whenever live (strictly cheaper): EffectiveSpellCostImpl uses it as the
+    // alternate base and CastXPips reads its {X} count. Before any cast the enumerator ALSO emits surge-priced
+    // variants (Action::surge_pending) gated by SubsetHasUnenabledSurge. nullopt = no surge (byte-identical).
+    std::optional<ManaCost> surge_cost;
     std::vector<Color> produces;   // mana colors this card produces
     std::optional<ManaCost> self_bounce_cost; // Oboro: {1}: return this land to hand
     // Modal double-faced LAND (MDFC Pathway lands, e.g. Branchloft // Boulderloft): the FRONT face
@@ -2397,6 +2403,10 @@ struct CardParams
     // like a hypothetical X-bolt). Applied in BOTH the search's X-enumeration (direct_damage/eval)
     // and ResolveDirectDamage. Gated (defaults to 1) so a plain X burn is unchanged.
     int x_damage_multiplier = 1;
+    // "X damage to each of up to N targets" with a FIXED N (Fall of the Titans: 2). The Crackle declared-count
+    // model (Action::crackle_targets, CrackleExtraTargetOrder) with the extra-target count capped at N - 1 rather
+    // than X - 1. 0 = not such a spell (byte-identical). See IsXCountTargetSpell.
+    int x_damage_max_targets = 0;
 
     // "deals N damage divided as you choose among any number of targets" (Fiery Justice, Magma
     // Opus): the total `damage` is SPLIT across the chosen targets, not dealt in full to each.
@@ -4496,6 +4506,13 @@ struct CardParams
     // (any creature we control, this one included) is SEARCHED: the previous turn's plan pins its rank
     // (Plan::demon_trigger_choice -> GameState::scripted_demon_trigger). 0 = no such trigger.
     int                     upkeep_sacrifice_creature = 0;
+    // Drop of Honey: "At the beginning of your upkeep, destroy the creature with the least power. It can't be
+    // regenerated. If two or more creatures are tied for least power, you choose one of them." Over EVERY
+    // creature (ours included). PerformUpkeepDestroyLeastPower, both worlds. false = none.
+    bool                    upkeep_destroy_least_power_creature = false;
+    // Drop of Honey: "When there are no creatures on the battlefield, sacrifice this enchantment." A state
+    // trigger; DropOfHoneyStateCheck (both worlds). false = none.
+    bool                    sacrifice_when_no_creatures = false;
     // Reaper from the Abyss: "Morbid -- At the beginning of each end step, if a creature died this
     // turn, destroy target non-<excluded subtype> creature." MANDATORY targeted destroy over BOTH
     // sides' creatures; the target is SEARCHED (Plan::demon_trigger_choice, low field). false = none.

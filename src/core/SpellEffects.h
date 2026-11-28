@@ -48162,6 +48162,19 @@ inline void AddColorToPool(ManaPool& pool, const std::string& col, int amt)
             default:  break;
         }
     }
+    // A MULTI-LETTER pin ("RW": Tinder Farm's "{T}, Sacrifice this land: Add {R}{W}") is one mana of EACH listed
+    // colour -- `amt` split evenly over the letters, any remainder to the first ones. Only a fixed multi-colour
+    // sac-for-mana pin spells it; every existing caller passes one letter or none, so nothing else moves.
+    if (col.size() > 1 && col.find_first_not_of("WUBRGC") == std::string::npos)
+    {
+        const int n = static_cast<int>(col.size());
+        for (int k = 0; k < n; ++k)
+        {
+            const int share = amt / n + (k < amt % n ? 1 : 0);
+            if (share > 0) { AddColorToPool(pool, std::string(1, col[static_cast<std::size_t>(k)]), share); }
+        }
+        return;
+    }
     pool.wild += amt;   // empty (no colour chosen) or unknown -> wild
 }
 
@@ -48412,6 +48425,21 @@ inline bool IsCrackleCountSpell(const CardDefinition& def)
     if (!def.params.discount_targets_scale_x) { return false; }
     if (CrackleCountExactOn()) { return def.tmpl == CardTemplate::DirectDamage; }
     return def.params.x_damage_multiplier > 0;   // legacy: true for EVERY scale_x spell (default 1)
+}
+
+// "X damage to each of up to N targets": Crackle's declared-count model (up to X targets, so at most X - 1 extras
+// beyond the face) and the FIXED-N form (CardParams::x_damage_max_targets; Fall of the Titans, N = 2 -> one extra).
+// The enumerator's count branch and both resolvers read these two, so a fixed-N spell rides the identical
+// CrackleExtraTargetOrder / CrackleHitExtraTargets machinery (2HG's second head first). For every spell without
+// x_damage_max_targets they are IsCrackleCountSpell and X - 1: byte-identical.
+inline bool IsXCountTargetSpell(const CardDefinition& def)
+{
+    return IsCrackleCountSpell(def)
+        || (def.tmpl == CardTemplate::DirectDamage && def.params.x_damage_max_targets > 0);
+}
+inline int XCountTargetCap(const CardDefinition& def, int x)
+{
+    return def.params.x_damage_max_targets > 0 ? def.params.x_damage_max_targets - 1 : x - 1;
 }
 
 // Crackle target sentinels (distinct from a >= 0 battlefield index): the shared face sentinels.
@@ -60950,6 +60978,138 @@ inline void PerformUpkeepSacrificeCreature(GameState& state)
         }
         SacrificePermanentAt(state, me, bi);
     }
+}
+
+// ---- DROP OF HONEY (CardParams::upkeep_destroy_least_power_creature / sacrifice_when_no_creatures) ---------------
+// "At the beginning of your upkeep, destroy the creature with the least power. It can't be regenerated. If two or more
+// creatures are tied for least power, you choose one of them." / "When there are no creatures on the battlefield,
+// sacrifice this enchantment." Both gated on GameState::deck_has_least_power_destroy (stamped by the runner; one bool
+// test elsewhere). Shared by both worlds: the upkeep half is called beside PerformUpkeepSacrificeCreature in
+// GameEngine::UpkeepTail and the rollout's upkeep block; the state trigger (DropOfHoneyStateCheck) after the upkeep
+// destroy, at the end of every resolution (EffectHandler::Resolve's drains / apply_one's), and at the untap step
+// BEFORE the opponent's spawns arrive -- the only points at which this pool can empty the battlefield of creatures
+// (a destroy, a burn spell's creature damage; nothing else kills a creature mid-phase here).
+inline bool DropIsCreature(const Permanent& q) { return q.card.IsCreature() || q.is_animated; }
+// The state trigger: with NO creature on the battlefield (either side), each such enchantment is sacrificed. Its
+// trigger resolves before anything else can happen (CR 603.8 / 117.5), so checking at the points above is exact for
+// this pool: nothing between the event that emptied the board and the next check can add a creature.
+inline void DropOfHoneyStateCheck(GameState& state)
+{
+    if (!state.deck_has_least_power_destroy) { return; }
+    for (const Permanent& q : state.battlefield) { if (DropIsCreature(q)) { return; } }
+    for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
+    {
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        if (q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d == nullptr || !d->params.sacrifice_when_no_creatures) { continue; }
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "trigger",
+                          "\xF0\x9F\x8D\xAF " + q.card.m_name.str() + ": no creatures on the battlefield -- sacrificed");
+        }
+        SacrificePermanentAt(state, q.controller_index, i);
+        i = std::min(i, static_cast<int>(state.battlefield.size()));   // the erase shifted nothing below i
+    }
+}
+// The upkeep destroy. One trigger per such permanent the ACTIVE player controls (snapshotted first, CR 113.7a: a
+// trigger resolves even if an earlier one destroyed its source). Each resolution re-reads the board: the least
+// COMBAT power (CombatPowerOf -- lords and pumps included) among every creature, either side. Ties: identical tied
+// creatures (same controller, name, power, toughness, no counters, both tokens or both not -- the N/N opponent spawns)
+// are one class (a sound identity fold). Several DISTINCT tied classes are the controller's choice: HUMAN PLAY gets
+// the board click (the loyalty/target chooser, Reaper from the Abyss's), the autonomous engine takes the OPPONENT's
+// creature first, then the newest -- a fixed rule, NOT a searched axis. It cannot fire in the Storage Lands pool (the
+// spawns are N/N and its one creature, Emrakul, is 15/15); a deck where distinct ties are possible must turn it into a
+// searched pin (the Plan::demon_trigger_choice shape) first. Indestructible: not destroyed (the trigger does nothing).
+// "Can't be regenerated": no regeneration exists in the engine. The death goes through OnCreatureDies (graveyard-
+// entry triggers: Emrakul's graveyard shuffle) + FireOppCreatureDies, as Reaper's destroy does.
+inline void PerformUpkeepDestroyLeastPower(GameState& state)
+{
+    if (!state.deck_has_least_power_destroy) { return; }
+    const int me = state.active_player_index;
+    std::vector<std::string> sources;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.upkeep_destroy_least_power_creature) { sources.push_back(d->card.m_name.str()); }
+    }
+    for (const std::string& src : sources)
+    {
+        int least = 0; bool any = false;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (!DropIsCreature(q)) { continue; }
+            const int pw = CombatPowerOf(q, state);
+            if (!any || pw < least) { least = pw; any = true; }
+        }
+        if (!any) { break; }   // no creature: the trigger does nothing (the state trigger will have sacrificed it)
+        std::vector<int> tied, reps;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+            if (DropIsCreature(q) && CombatPowerOf(q, state) == least) { tied.push_back(i); }
+        }
+        auto same_class = [&](int a, int b)
+        {
+            const Permanent& x = state.battlefield[static_cast<std::size_t>(a)];
+            const Permanent& y = state.battlefield[static_cast<std::size_t>(b)];
+            return x.controller_index == y.controller_index && x.card.m_name == y.card.m_name
+                && x.is_token == y.is_token && x.counters.empty() && y.counters.empty()
+                && x.EffectiveToughness() == y.EffectiveToughness() && x.damage == y.damage
+                && x.aura_attached_to == 0 && y.aura_attached_to == 0;
+        };
+        for (int t : tied)
+        {
+            bool seen = false;
+            for (int r : reps) { if (same_class(r, t)) { seen = true; break; } }
+            if (!seen) { reps.push_back(t); }
+        }
+        // The fixed tie rule (see above): the opponent's creature first, then the newest (highest board index).
+        int bi = reps.front();
+        for (int r : reps)
+        {
+            const bool r_opp  = state.battlefield[static_cast<std::size_t>(r)].controller_index != me;
+            const bool bi_opp = state.battlefield[static_cast<std::size_t>(bi)].controller_index != me;
+            if ((r_opp && !bi_opp) || (r_opp == bi_opp && r > bi)) { bi = r; }
+        }
+        if (g_play_loyalty_chooser != nullptr && !g_tap_speculating && reps.size() > 1)
+        {
+            int heur = 0;
+            for (int li = 0; li < static_cast<int>(tied.size()); ++li)
+            { if (tied[static_cast<std::size_t>(li)] == bi) { heur = li; break; } }
+            const int c = (*g_play_loyalty_chooser)(state, me, src,
+                                                     "destroyed (least power -- you choose among the tied)",
+                                                     tied, heur);
+            bi = tied[static_cast<std::size_t>((c >= 0 && c < static_cast<int>(tied.size())) ? c : heur)];
+        }
+        Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
+        if (q.HasKeyword(Keyword::Indestructible)) { continue; }
+        const Card dead       = q.card;
+        const int  dead_ctrl  = q.controller_index;
+        const int  dead_owner = q.owner_index;
+        const bool was_token  = q.is_token;
+        const int  m1         = MinusCountersOn(q);
+        const int  total_counters = DyingCountersTotal(q);
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "trigger",
+                          "\xF0\x9F\x8D\xAF " + src + " (upkeep): destroys "
+                          + (dead_ctrl == me ? std::string("your ") : std::string("the opponent's "))
+                          + dead.m_name.str());
+        }
+        if (UnearthExileInstead(state, static_cast<std::size_t>(bi), "destroyed")) { continue; }
+        if (!was_token) { state.players[dead_owner].graveyard.push_back(RevealedCard(dead)); }
+        state.battlefield.erase(state.battlefield.begin() + bi);
+        for (Permanent& o : state.battlefield)
+        {
+            if (o.equipped_to      == dead.m_number) { o.equipped_to      = 0; }
+            if (o.aura_attached_to == dead.m_number) { o.aura_attached_to = 0; }
+        }
+        OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner);
+        if (dead_ctrl != me) { FireOppCreatureDies(state, dead_ctrl); }
+    }
+    DropOfHoneyStateCheck(state);
 }
 
 // Crop Rotation resolution (CardParams::tutor_land_to_battlefield): "Search your library for a

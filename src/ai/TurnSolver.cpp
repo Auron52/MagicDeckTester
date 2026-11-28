@@ -10601,7 +10601,8 @@ static const bool* WidenHaveWithSubsetRocks(const bool have[5], bool scratch[5],
             if (!widened) { for (int ci = 0; ci < 5; ++ci) { scratch[ci] = have[ci]; } widened = true; }
             const std::string& col = a.chosen_float_color.str();
             if (col.empty()) { for (int ci = 0; ci < 5; ++ci) { scratch[ci] = true; } continue; }
-            switch (col[0])
+            for (char ch : col)   // every letter of a multi-colour pin (Tinder Farm "RW"); one letter otherwise
+            switch (ch)
             {
                 case 'W': scratch[0] = true; break;
                 case 'U': scratch[1] = true; break;
@@ -13601,6 +13602,17 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
         {
             // Live cost -- the same recompute the rollout's apply_one performs at cast time.
             ManaCost ec = EffectiveCost(def, cp, a.splice_count + 1);
+            // SURGE: this scratch walk does not count its casts, so "another spell was cast this turn" is an
+            // earlier CastFromHand in `ord` (or a surge-priced variant, whose subset gate guarantees one). The
+            // apply's live count then prices the same surge cost (lockstep). Inert without surge_cost.
+            bool surge_walk = false;
+            if (def.params.surge_cost.has_value())
+            {
+                surge_walk = a.surge_pending || cp.spells_cast_this_turn > 0;
+                for (int k = 0; k < walk_pos && !surge_walk; ++k)
+                { if (cands[static_cast<std::size_t>(ord[static_cast<std::size_t>(k)])].kind == Action::Kind::CastFromHand) { surge_walk = true; } }
+                if (surge_walk) { ec = CastBaseCost(def, cp, true); }
+            }
             // Entwined Tooth and Nail adds {2} to the printed cost in the real
             // cast path. The rescue walk must pay it too, or it can certify a
             // plan that the executor necessarily drops.
@@ -13630,7 +13642,7 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
             }
             if (def.card.m_mana_cost.has_x && a.chosen_x > 0)
             {
-                int pips = def.card.m_mana_cost.x_pips; if (pips < 1) { pips = 1; }
+                const int pips = CastXPips(def, cp, surge_walk);   // surge: one {X}; else the printed count
                 ec.generic += a.chosen_x * pips;
                 ec.generic  = std::max(0, ec.generic
                                 - XCastGenericDiscount(def, cp, a.chosen_x,
@@ -14298,10 +14310,13 @@ static bool SeqWalkProvablyShort(const GameState& state, const std::vector<Actio
         if (a.kind != Action::Kind::CastFromHand) { continue; }   // a skipped free attach
         if (a.free_cast || a.alt_cost) { continue; }
         const CardDefinition& def = *a.def;
-        ManaCost ec = EffectiveCost(def, state, 1);
+        // SURGE: a LOWER bound, so a surge card is priced at its surge cost (never dearer than the printed one)
+        // whatever the order -- the walk decides whether an earlier cast really enables it. Inert without it.
+        const bool surge_lb = def.params.surge_cost.has_value();
+        ManaCost ec = surge_lb ? CastBaseCost(def, state, true) : EffectiveCost(def, state, 1);
         if (def.card.m_mana_cost.has_x && a.chosen_x > 0)
         {
-            int xp = def.card.m_mana_cost.x_pips; if (xp < 1) { xp = 1; }
+            const int xp = CastXPips(def, state, surge_lb);
             ec.generic += a.chosen_x * xp;
             ec.generic  = std::max(0, ec.generic - XCastGenericDiscount(def, state, a.chosen_x, -1));
         }
@@ -14404,7 +14419,7 @@ struct KH { std::size_t operator()(const K& k) const { return static_cast<std::s
 struct Entry { bool verdict = false; std::vector<Action> acts; long long work[workctr::kKinds] = {}; unsigned long long cp_reads = 0; };
 constexpr std::size_t kMaxBytes = std::size_t{32} << 20;   // per thread: stored Actions, approximated by sizeof
 // VERIFY diagnostic: per-field census of EVERY Action member on an action difference (declaration order).
-#define SPSX_FIELDS(X) X(kind) X(steal_spec) X(card_name) X(hand_index) X(equiv_tag) X(equiv_ord) X(cost) X(sacrifice_land) X(discard_lands) X(vial_bf_index) X(dig_sacrifice) X(land_face) X(land_fetch_target) X(land_rad_mode) X(land_from_top) X(cast_from_top) X(alt_cost) X(awaken) X(alt_lifegain) X(tutor_target) X(ability_mode) X(ritual_float) X(rock_mana) X(chosen_x) X(splice_count) X(chosen_float_color) X(sac_source_id) X(sac_victim_id) X(needs_cast_mask) X(victim_name) X(discard_name) X(sac_count) X(pooled_sac) X(vamp_casts_needed) X(madness_choice) X(madness_arm) X(madness_mv) X(convoke_plan_pip) X(convoke_plan_other) X(player_target) X(dies_tuck) X(legend_keep) X(scry_pin) X(gy_cast_source_id) X(gy_exile_mode) X(loyalty_ability) X(free_cast) X(phyrexian_life) X(twobrid_colored) X(convoke_green) X(convoke_other) X(soulfire_own_targets) X(mint_gain) X(mint_hand_magnet) X(mint_magnet) X(crackle_targets) X(max_casts_after) X(enchant_target) X(trick_hand_target) X(trick_put_target) X(attach_equip_id) X(draw_target) X(attach_equip_hand) X(attach_equip_hand_ord) X(evoke) X(emerge) X(adventure) X(bestow) X(kicked) X(face_down) X(trick_redirect) X(cont_pins) X(ponder_keep) X(devour_count) X(seed_pay_split) X(replicate_count) X(remand_by) X(remand_slot) X(remand_chain_by) X(pitch_name) X(pitch_slot) X(eval) X(direct_damage) X(is_noncreature) X(card_mv) X(vial_attack_power) X(haste_attack_power) X(haste_rider_hand) X(cond_artifact_haste_power) X(adds_durable_artifact) X(haste_prowess) X(is_draw) X(has_spectacle) X(is_draw_until_nonland) X(discard_land_damage) X(ripple_pinned) X(ripple_reveals) X(ripple_take_cap) X(ripple_mask) X(ripple_decline) X(ripple_free_tutor) X(ripple_free_victim) X(ripple_granter_req) X(ripple_chain_float) X(def) X(breakpoint_casts) X(rec_mana_casts) X(rec_pump_target) X(rec_payment_traits) X(rec_line_hold) X(rec_bp_ord)
+#define SPSX_FIELDS(X) X(kind) X(steal_spec) X(card_name) X(hand_index) X(equiv_tag) X(equiv_ord) X(cost) X(sacrifice_land) X(discard_lands) X(vial_bf_index) X(dig_sacrifice) X(land_face) X(land_fetch_target) X(land_rad_mode) X(land_from_top) X(cast_from_top) X(alt_cost) X(awaken) X(alt_lifegain) X(tutor_target) X(ability_mode) X(ritual_float) X(rock_mana) X(chosen_x) X(splice_count) X(chosen_float_color) X(sac_source_id) X(sac_victim_id) X(needs_cast_mask) X(victim_name) X(discard_name) X(sac_count) X(pooled_sac) X(vamp_casts_needed) X(madness_choice) X(madness_arm) X(madness_mv) X(convoke_plan_pip) X(convoke_plan_other) X(player_target) X(dies_tuck) X(legend_keep) X(scry_pin) X(gy_cast_source_id) X(gy_exile_mode) X(loyalty_ability) X(free_cast) X(phyrexian_life) X(twobrid_colored) X(convoke_green) X(convoke_other) X(soulfire_own_targets) X(mint_gain) X(mint_hand_magnet) X(mint_magnet) X(crackle_targets) X(max_casts_after) X(enchant_target) X(trick_hand_target) X(trick_put_target) X(attach_equip_id) X(draw_target) X(attach_equip_hand) X(attach_equip_hand_ord) X(evoke) X(emerge) X(adventure) X(bestow) X(kicked) X(face_down) X(trick_redirect) X(cont_pins) X(ponder_keep) X(devour_count) X(seed_pay_split) X(replicate_count) X(remand_by) X(remand_slot) X(remand_chain_by) X(pitch_name) X(pitch_slot) X(eval) X(direct_damage) X(is_noncreature) X(card_mv) X(vial_attack_power) X(haste_attack_power) X(haste_rider_hand) X(cond_artifact_haste_power) X(adds_durable_artifact) X(haste_prowess) X(is_draw) X(has_spectacle) X(surge_pending) X(is_draw_until_nonland) X(discard_land_damage) X(ripple_pinned) X(ripple_reveals) X(ripple_take_cap) X(ripple_mask) X(ripple_decline) X(ripple_free_tutor) X(ripple_free_victim) X(ripple_granter_req) X(ripple_chain_float) X(def) X(breakpoint_casts) X(rec_mana_casts) X(rec_pump_target) X(rec_payment_traits) X(rec_line_hold) X(rec_bp_ord)
 inline constexpr const char* kFieldNames[] = {
 #define SPSX_NAME(f) #f,
 SPSX_FIELDS(SPSX_NAME)
@@ -23309,6 +23324,7 @@ static std::uint64_t ActionFoldSig(const Action& a)
     FoldMix(h, a.haste_prowess ? 1u : 0u);
     FoldMix(h, a.is_draw ? 1u : 0u);
     FoldMix(h, a.has_spectacle ? 1u : 0u);
+    if (a.surge_pending) { FoldMix(h, 0x5E26E0ull); }   // only when set: every other signature byte-identical
     FoldMix(h, a.is_draw_until_nonland ? 1u : 0u);
     FoldMix(h, static_cast<std::uint64_t>(a.discard_land_damage));
     // The def POINTER, not its contents: the CardDatabase is a lifetime singleton whose entries
@@ -25515,6 +25531,47 @@ static bool SubsetPhyrexianDominated(const GameState& state,
 // impossible -> reject. Grouped by card name (only same-named Arcane copies can be each other's splice
 // targets in this deck). Inert (false) without a splice base selected -> byte-identical for every
 // non-splice deck.
+// SURGE (CR 702.117; Action::surge_pending): a surge-priced variant is emitted while no spell has been cast this turn,
+// so it is payable only if ANOTHER spell in the same selection is cast BEFORE it -- before the surge card's own cast
+// is counted, spells_cast_this_turn must already be positive. Plans cast in the provider's rank order (the same
+// CastOrderActionRank(CastOrderRank) comparator the payment walk sorts by; Generic ranks a surge card 21, after every
+// ordinary payoff), so the subset needs another selected hand cast ranked STRICTLY earlier. Rejecting the rest is
+// sound: the lone cast is covered by the printed-cost variant, and no order of this selection can make the surge
+// price legal. Bit-gated (SubsetFilterPre::surge): no deck without a surge card ever runs it.
+static bool SubsetHasUnenabledSurge(const GameState& state, const std::vector<Action>& cands,
+                                    const std::vector<int>& sel)
+{
+    if (state.spells_cast_this_turn > 0) { return false; }
+    const DecisionProvider& prov = ResolveProvider(state);
+    auto rank = [&](const Action& a) { return prov.CastOrderActionRank(state, a, prov.CastOrderRank(state, *a.def)); };
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind != Action::Kind::CastFromHand || a.def == nullptr || !a.def->params.surge_cost.has_value()) { continue; }
+        const int rj = rank(a);
+        bool enabled = false;
+        for (int k : sel)
+        {
+            if (k == j) { continue; }
+            const Action& o = cands[static_cast<std::size_t>(k)];
+            if (o.kind != Action::Kind::CastFromHand || o.def == nullptr) { continue; }
+            if (rank(o) < rj) { enabled = true; break; }
+        }
+        if (a.surge_pending) { if (!enabled) { return true; } continue; }
+        // A PRINTED-cost variant beside an enabling cast is applied at the surge price anyway (the apply reads the
+        // live count), so where its surge-priced twin (same card slot, X and target count) is a candidate the two
+        // subsets apply identically: keep the twin, drop this one -- an identity fold, not a choice.
+        if (!enabled) { continue; }
+        for (const Action& t : cands)
+        {
+            if (t.surge_pending && t.hand_index == a.hand_index && t.chosen_x == a.chosen_x
+                && t.crackle_targets == a.crackle_targets && t.card_name == a.card_name)
+            { return true; }
+        }
+    }
+    return false;
+}
+
 static bool SubsetHasIllegalSplice(const GameState& state,
                                    const std::vector<Action>& cands,
                                    const std::vector<int>& sel)
@@ -26890,6 +26947,7 @@ struct SubsetFilterPre
     // FreshMintSpendableNow 3.37% + the two scan lines 2.3% + their LookupCached ~2.8% of the whole
     // rollout, to decide nothing, on a deck whose list contains no Treasure at all.
     bool mint              = true;   // the TreasurePaySourceEnabled() mint-credit block
+    bool surge             = true;   // SubsetHasUnenabledSurge (a surge_pending candidate exists)
     // SubsetHasMissingTrickTarget's cast-time-target board fact (see its comment): -1 = not built,
     // the filter computes it per subset (the unoptimised, instruments-armed contract).
     int  best_needs_body   = -1;
@@ -27867,6 +27925,7 @@ static SubsetFilterPre BuildSubsetFilterPre(const GameState& state, const std::v
     p.vamp_outlet = false;
     p.sac_cost_claims = false;
     p.morph_fdup = false;
+    p.surge = false;
     int sac_actions = 0;   // sac_fodder needs TWO: `outlets` there counts a subset of these
     bool best_target = false;   // a kTrickBestOwnTarget cand (MTG_MINT_CREDIT_EXACT, Mirrorwing)
     for (const Action& a : cands)
@@ -27918,6 +27977,7 @@ static SubsetFilterPre BuildSubsetFilterPre(const GameState& state, const std::v
                 if (d != nullptr && d->params.splice_onto_arcane) { p.splice = true; }
                 if (d != nullptr && SacCreatureCostFoldsByReadiness(d->params)) { p.sac_cost_claims = true; }
                 if (a.face_down == 2)                         { p.morph_fdup = true; }
+                if (a.surge_pending)                          { p.surge = true; }
                 break;
             default: break;
         }
@@ -32708,6 +32768,7 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
         fold(static_cast<uint64_t>(a.sacrifice_land) | (static_cast<uint64_t>(a.free_cast) << 1)
              | (static_cast<uint64_t>(a.alt_cost) << 2) | (static_cast<uint64_t>(a.dig_sacrifice) << 3));
         fold(static_cast<uint64_t>(a.chosen_x + 7) * 31 + static_cast<uint64_t>(a.splice_count));
+        if (a.surge_pending) { fold(0x5E26E0ull); }   // a surge-priced variant (set only on surge cards)
         fold(static_cast<uint64_t>(a.sac_source_id) * 131 + static_cast<uint64_t>(a.sac_victim_id));
         fold(static_cast<uint64_t>(a.sac_count) * 17 + static_cast<uint64_t>(a.discard_lands));
         // `devour_count` -- MUST be folded, and it was the third hole found at this site (after
@@ -33155,6 +33216,8 @@ static std::string ExactFalseActionDiff(const Action& x, const Action& y)
     if (static_cast<long long>(x.is_draw) != static_cast<long long>(y.is_draw))
     { add("is_draw", std::to_string(static_cast<long long>(x.is_draw)),
            std::to_string(static_cast<long long>(y.is_draw))); }
+    if (x.surge_pending != y.surge_pending)
+    { add("surge_pending", std::to_string(static_cast<int>(x.surge_pending)), std::to_string(static_cast<int>(y.surge_pending))); }
     if (static_cast<long long>(x.has_spectacle) != static_cast<long long>(y.has_spectacle))
     { add("has_spectacle", std::to_string(static_cast<long long>(x.has_spectacle)),
            std::to_string(static_cast<long long>(y.has_spectacle))); }
@@ -46404,126 +46467,147 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     if (assumed_her_mv == 0 || mv < assumed_her_mv) { assumed_her_mv = mv; }
                 }
             }
-            // Each point of X is paid x_pips times (Crackle {X}{X}{X} = 3), so the max
-            // affordable X divides the leftover mana by x_pips.
-            int pips = def.card.m_mana_cost.x_pips; if (pips < 1) { pips = 1; }
-            int mult = def.params.x_damage_multiplier; if (mult < 1) { mult = 1; }
-            // Hinata's discount frees up mana for a larger X. Two cases:
-            int max_x;
-            // + a reduction the printed generic could not absorb (CR 601.2f; 0 without a reducer).
-            int P = std::max(0, xpool.Total() - assumed_her_mv) + XSpellUnabsorbedReduction(def, state),
-                bmv = base.ManaValue();
-            if (def.params.discount_targets_scale_x && (HinataInPlay(state) || hinata_assumed))
+            // SURGE (CR 702.117; Fall of the Titans): ONE emission body, run for the cost actually paid. While no
+            // spell has been cast this turn the surge cost is not live, so the printed-cost variants come first and
+            // then -- when another non-land card in hand could be cast before it -- the SURGE-PRICED variants
+            // (Action::surge_pending), sized at the surge cost's base and {X} count. SubsetHasUnenabledSurge keeps a
+            // pending variant only beside another cast the cast order puts first, and every apply / walk prices it
+            // from the live count (CastXPips / CastBaseCost), so the gate and the payment agree. Once a spell was
+            // cast the surge cost IS the effective cost (EffectiveSpellCostImpl) and the first call already uses it.
+            // A card without surge_cost runs the first call alone with the printed values: byte-identical.
+            auto emit_x = [&](const ManaCost& xbase, const int pips_in, const bool surge_pending)
             {
-                // Crackle: discount = min(X, avail) -> cost(X) = pips*X + bmv - min(X, avail),
-                // monotonic increasing. Solve for the largest affordable X (piecewise at X=avail).
-                int avail = HinataAvailableTargets(def, state);
-                int cost_at_avail = (pips - 1) * avail + bmv;
-                if (P >= cost_at_avail) { max_x = (P - bmv + avail) / pips; }
-                else                    { max_x = (P - bmv) / (pips > 1 ? pips - 1 : 1); }
-            }
-            else
-            {
-                // Fixed (non-scaling) discount: a constant addend to the affordable budget.
-                int disc = HinataGenericDiscount(def, state, 0);
-                max_x = (P - bmv + disc) / pips;
-            }
-            if (max_x < 0) { max_x = 0; }
-            // Crackle with Power (scale_x + Hinata): the DECLARED extra-target COUNT is a searched
-            // parameter, exactly like Soulfire's own-target count. The discount DERIVES from it
-            // (min(X, 1+count)) and the extras take 5X + die (CrackleHitExtraTargets), so the search
-            // weighs a bigger discount against losing its own creatures (Hinata last). Bound the
-            // blow-up with the user's observation that only mid X branch: X where 5X is already
-            // LETHAL collapses to the max count (creatures die free on the win turn -> cheapest), and
-            // count is naturally 0 when there are no extra targets. Gated on scale_x + Hinata, so
-            // every other {X} burn keeps the single-variant path below (byte-identical).
-            // The declared-count model is live with Hinata (the discount derives from it) and, in
-            // 2HG, ALWAYS for Crackle -- without her the discount is simply 0 (HinataGenericDiscount
-            // gates on her), but the second head still needs a declared count >= 1 to be hit.
-            const bool crackle_branch = IsCrackleCountSpell(def)
-                                      && (HinataInPlay(state) || gamesetup::OpponentHeads() >= 2);
-            const int  active_ci      = state.active_player_index;
-            const int  opp_life       = state.players[1 - active_ci].life;
-            for (int x : ResolveProvider(state).XCandidates(state, def, max_x))
-            {
-                if (x <= 0) { continue; }
-                // Declared extra-target count for this X (a single autonomous HEURISTIC; the user's
-                // "the AI target heuristic can remain"). GT-NEUTRAL design:
-                //   * -1  -> the LEGACY path: auto-max discount (min(X,avail)) and NO faithful kill.
-                //           Used for every non-crackle {X} spell AND for a NON-lethal Crackle -- so a
-                //           chip Crackle behaves EXACTLY as before (same discount, no creatures die),
-                //           never throwing away the Hinata engine for damage that doesn't win.
-                //   * cap -> a LETHAL Crackle (5X >= opp life): target the extras for the discount and
-                //           faithfully kill them. The max discount equals the old auto-max at that X
-                //           (1+min(X-1,E) == min(X,1+E)), and the creatures die on the WIN turn, so the
-                //           win/turn is identical -- only now honestly modelled.
-                // Net: the autonomous search is unchanged (non-lethal identical; lethal wins the same
-                // turn) while the faithful declared-target model is live for human play (Stage B).
-                int cnt_lo = -1, cnt_hi = -1;
-                // 2HG (OpponentHeads() >= 2): with X >= 2 the SECOND head is a targetable face --
-                // CrackleExtraTargetOrder puts it FIRST, so any count >= 1 deals 5X to it too (the
-                // shared team pool takes 10X total). That changes lethality (10X >= 30 at X=3, vs
-                // 5X >= 20 at X=4 in a normal game) and makes even a non-lethal cast declare the
-                // head (pure upside: damage + discount, no creature dies). heads == 1 is the
-                // pre-existing path, byte-identical.
-                const int heads2 = (gamesetup::OpponentHeads() >= 2 && x >= 2) ? 1 : 0;
-                if (crackle_branch)
+                // Each point of X is paid x_pips times (Crackle {X}{X}{X} = 3), so the max
+                // affordable X divides the leftover mana by x_pips.
+                int pips = pips_in;   // CastXPips: the printed {X} count, or the surge cost's
+                int mult = def.params.x_damage_multiplier; if (mult < 1) { mult = 1; }
+                // Hinata's discount frees up mana for a larger X. Two cases:
+                int max_x;
+                // + a reduction the printed generic could not absorb (CR 601.2f; 0 without a reducer).
+                int P = std::max(0, xpool.Total() - assumed_her_mv) + XSpellUnabsorbedReduction(def, state),
+                    bmv = xbase.ManaValue();
+                if (def.params.discount_targets_scale_x && (HinataInPlay(state) || hinata_assumed))
                 {
-                    const int per_tgt = x * mult;
-                    const int cap = std::max(0, std::min(x - 1, CrackleExtraTargetCount(state, active_ci, per_tgt)));
-                    if (HumanPlayActive())
+                    // Crackle: discount = min(X, avail) -> cost(X) = pips*X + bmv - min(X, avail),
+                    // monotonic increasing. Solve for the largest affordable X (piecewise at X=avail).
+                    int avail = HinataAvailableTargets(def, state);
+                    int cost_at_avail = (pips - 1) * avail + bmv;
+                    if (P >= cost_at_avail) { max_x = (P - bmv + avail) / pips; }
+                    else                    { max_x = (P - bmv) / (pips > 1 ? pips - 1 : 1); }
+                }
+                else
+                {
+                    // Fixed (non-scaling) discount: a constant addend to the affordable budget.
+                    int disc = HinataGenericDiscount(def, state, 0);
+                    max_x = (P - bmv + disc) / pips;
+                }
+                if (max_x < 0) { max_x = 0; }
+                // Crackle with Power (scale_x + Hinata): the DECLARED extra-target COUNT is a searched
+                // parameter, exactly like Soulfire's own-target count. The discount DERIVES from it
+                // (min(X, 1+count)) and the extras take 5X + die (CrackleHitExtraTargets), so the search
+                // weighs a bigger discount against losing its own creatures (Hinata last). Bound the
+                // blow-up with the user's observation that only mid X branch: X where 5X is already
+                // LETHAL collapses to the max count (creatures die free on the win turn -> cheapest), and
+                // count is naturally 0 when there are no extra targets. Gated on scale_x + Hinata, so
+                // every other {X} burn keeps the single-variant path below (byte-identical).
+                // The declared-count model is live with Hinata (the discount derives from it) and, in
+                // 2HG, ALWAYS for Crackle -- without her the discount is simply 0 (HinataGenericDiscount
+                // gates on her), but the second head still needs a declared count >= 1 to be hit.
+                const bool crackle_branch = IsXCountTargetSpell(def)
+                                          && (HinataInPlay(state) || gamesetup::OpponentHeads() >= 2);
+                const int  active_ci      = state.active_player_index;
+                const int  opp_life       = state.players[1 - active_ci].life;
+                for (int x : ResolveProvider(state).XCandidates(state, def, max_x))
+                {
+                    if (x <= 0) { continue; }
+                    // Declared extra-target count for this X (a single autonomous HEURISTIC; the user's
+                    // "the AI target heuristic can remain"). GT-NEUTRAL design:
+                    //   * -1  -> the LEGACY path: auto-max discount (min(X,avail)) and NO faithful kill.
+                    //           Used for every non-crackle {X} spell AND for a NON-lethal Crackle -- so a
+                    //           chip Crackle behaves EXACTLY as before (same discount, no creatures die),
+                    //           never throwing away the Hinata engine for damage that doesn't win.
+                    //   * cap -> a LETHAL Crackle (5X >= opp life): target the extras for the discount and
+                    //           faithfully kill them. The max discount equals the old auto-max at that X
+                    //           (1+min(X-1,E) == min(X,1+E)), and the creatures die on the WIN turn, so the
+                    //           win/turn is identical -- only now honestly modelled.
+                    // Net: the autonomous search is unchanged (non-lethal identical; lethal wins the same
+                    // turn) while the faithful declared-target model is live for human play (Stage B).
+                    int cnt_lo = -1, cnt_hi = -1;
+                    // 2HG (OpponentHeads() >= 2): with X >= 2 the SECOND head is a targetable face --
+                    // CrackleExtraTargetOrder puts it FIRST, so any count >= 1 deals 5X to it too (the
+                    // shared team pool takes 10X total). That changes lethality (10X >= 30 at X=3, vs
+                    // 5X >= 20 at X=4 in a normal game) and makes even a non-lethal cast declare the
+                    // head (pure upside: damage + discount, no creature dies). heads == 1 is the
+                    // pre-existing path, byte-identical.
+                    const int heads2 = (gamesetup::OpponentHeads() >= 2 && XCountTargetCap(def, x) >= 1) ? 1 : 0;
+                    if (crackle_branch)
                     {
-                        // HUMAN PLAY: offer EVERY declared count 0..cap so the player picks how many
-                        // extra targets (the discount derives from it, min(X,1+count)) -- Stage B's count
-                        // picker (CheckLine emits a `crackle` sub). HumanPlayActive() is true across ALL
-                        // human-play enumerations (the plan MENU, CheckLine, and the apply re-run), so the
-                        // count variants have consistent plan indices between validate and apply. It is
-                        // FALSE in the clairvoyant rollout (HumanPlaySuppress -> single count, fast) and in
-                        // the autonomous batch (byte-identical, GT-stable). Same signal the plan_signature
-                        // dedup keys on, so distinct counts survive as distinct variants.
-                        cnt_lo = 0; cnt_hi = cap;
+                        const int per_tgt = x * mult;
+                        const int cap = std::max(0, std::min(XCountTargetCap(def, x), CrackleExtraTargetCount(state, active_ci, per_tgt)));
+                        if (HumanPlayActive())
+                        {
+                            // HUMAN PLAY: offer EVERY declared count 0..cap so the player picks how many
+                            // extra targets (the discount derives from it, min(X,1+count)) -- Stage B's count
+                            // picker (CheckLine emits a `crackle` sub). HumanPlayActive() is true across ALL
+                            // human-play enumerations (the plan MENU, CheckLine, and the apply re-run), so the
+                            // count variants have consistent plan indices between validate and apply. It is
+                            // FALSE in the clairvoyant rollout (HumanPlaySuppress -> single count, fast) and in
+                            // the autonomous batch (byte-identical, GT-stable). Same signal the plan_signature
+                            // dedup keys on, so distinct counts survive as distinct variants.
+                            cnt_lo = 0; cnt_hi = cap;
+                        }
+                        else
+                        {
+                            // Lethal at this X (counting the second head's 5X when it exists) ->
+                            // faithful max count. Non-lethal: legacy -1 in a normal game; in 2HG
+                            // declare exactly the second head (count 1) -- free damage + an honest
+                            // min(X,2) discount, without killing own creatures for a chip cast.
+                            const bool lethal = per_tgt * (1 + heads2) >= opp_life;
+                            cnt_lo = cnt_hi = lethal ? cap
+                                                     : (heads2 ? std::min(1, cap) : -1);
+                        }
                     }
-                    else
+                    for (int count = cnt_lo; count <= cnt_hi; ++count)
                     {
-                        // Lethal at this X (counting the second head's 5X when it exists) ->
-                        // faithful max count. Non-lethal: legacy -1 in a normal game; in 2HG
-                        // declare exactly the second head (count 1) -- free damage + an honest
-                        // min(X,2) discount, without killing own creatures for a chip cast.
-                        const bool lethal = per_tgt * (1 + heads2) >= opp_life;
-                        cnt_lo = cnt_hi = lethal ? cap
-                                                 : (heads2 ? std::min(1, cap) : -1);
+                        ManaCost xcost = xbase;
+                        xcost.generic += x * pips;                // X is paid (x_pips times) as generic
+                        // Hinata reduces the whole generic (incl. X) by the target count. For Crackle the
+                        // discount derives from `count` (min(X,1+count)); for other X spells (Reality
+                        // Spasm) `count` is -1 and it uses the auto formula (unchanged).
+                        xcost.generic = std::max(0, xcost.generic - XCastGenericDiscount(def, state, x,
+                                                        IsCrackleCountSpell(def) ? count : -1));
+                        Action a;
+                        a.kind            = Action::Kind::CastFromHand;
+                        a.card_name       = ap.hand[i].m_name;
+                        a.hand_index      = i;
+                        a.cost            = xcost;
+                        a.chosen_x        = x;
+                        a.crackle_targets = count;   // -1 = legacy (auto-max discount, no faithful kill)
+                        a.surge_pending   = surge_pending;   // surge-priced before any cast (SubsetHasUnenabledSurge)
+                        a.sacrifice_land  = def.params.sacrifice_land;
+                        // Face hits this variant actually takes: head 1, plus the 2HG second head when
+                        // the declared count reaches it (it is FIRST in CrackleExtraTargetOrder).
+                        const int face_hits = 1 + ((heads2 && count >= 1) ? 1 : 0);
+                        a.eval            = face_hits * x * mult * 100;   // EvalCard's DMG unit
+                        // X burn reaches the face only when not creature-only targeted (the creature-
+                        // target guard above already dropped Creature/Multi with no opponent creature).
+                        // Damage per target = chosen X * x_damage_multiplier (Crackle = 5X);
+                        // direct_damage = TOTAL life the opponent team loses (both heads in 2HG).
+                        a.direct_damage   = (def.params.targeting != Targeting::Creature)
+                                          ? face_hits * x * mult : 0;
+                        a.is_noncreature  = !def.card.IsCreature();
+                        a.card_mv         = def.card.m_mana_cost.ManaValue();  // X = 0 outside the stack
+                        actions.push_back(std::move(a));
                     }
                 }
-                for (int count = cnt_lo; count <= cnt_hi; ++count)
-                {
-                    ManaCost xcost = base;
-                    xcost.generic += x * pips;                // X is paid (x_pips times) as generic
-                    // Hinata reduces the whole generic (incl. X) by the target count. For Crackle the
-                    // discount derives from `count` (min(X,1+count)); for other X spells (Reality
-                    // Spasm) `count` is -1 and it uses the auto formula (unchanged).
-                    xcost.generic = std::max(0, xcost.generic - XCastGenericDiscount(def, state, x, count));
-                    Action a;
-                    a.kind            = Action::Kind::CastFromHand;
-                    a.card_name       = ap.hand[i].m_name;
-                    a.hand_index      = i;
-                    a.cost            = xcost;
-                    a.chosen_x        = x;
-                    a.crackle_targets = count;   // -1 = legacy (auto-max discount, no faithful kill)
-                    a.sacrifice_land  = def.params.sacrifice_land;
-                    // Face hits this variant actually takes: head 1, plus the 2HG second head when
-                    // the declared count reaches it (it is FIRST in CrackleExtraTargetOrder).
-                    const int face_hits = 1 + ((heads2 && count >= 1) ? 1 : 0);
-                    a.eval            = face_hits * x * mult * 100;   // EvalCard's DMG unit
-                    // X burn reaches the face only when not creature-only targeted (the creature-
-                    // target guard above already dropped Creature/Multi with no opponent creature).
-                    // Damage per target = chosen X * x_damage_multiplier (Crackle = 5X);
-                    // direct_damage = TOTAL life the opponent team loses (both heads in 2HG).
-                    a.direct_damage   = (def.params.targeting != Targeting::Creature)
-                                      ? face_hits * x * mult : 0;
-                    a.is_noncreature  = !def.card.IsCreature();
-                    a.card_mv         = def.card.m_mana_cost.ManaValue();  // X = 0 outside the stack
-                    actions.push_back(std::move(a));
-                }
+            };
+            emit_x(base, CastXPips(def, state), false);
+            if (def.params.surge_cost.has_value() && state.spells_cast_this_turn == 0)
+            {
+                bool co_cast = false;   // another non-land card in hand (a hand-cast spell can enable it)
+                for (std::size_t k = 0; k < ap.hand.size() && !co_cast; ++k)
+                { if (static_cast<int>(k) != i && !ap.hand[k].IsLand()) { co_cast = true; } }
+                if (co_cast) { emit_x(CastBaseCost(def, state, true), CastXPips(def, state, true), true); }
             }
             continue;
         }
@@ -60705,6 +60789,27 @@ static bool CreditFixedColorSac(ManaPool& eff, const Action& a)
     if (!garth && (a.kind != Action::Kind::SacForMana || a.ritual_float <= 0 || !a.def)) { return false; }
     const std::string& col = garth ? a.chosen_float_color.str() : a.def->params.sac_for_mana_color;
     if (col.empty()) { return false; }
+    // A MULTI-COLOUR pin (Tinder Farm "RW": "{T}, Sacrifice this land: Add {R}{W}"): one mana of each letter. The
+    // land's own tap ({G}) is already in the pool and the crack REPLACES it, so take that unit back off its colour
+    // (clamped -- a necessary-condition gate may over-credit, never under-credit) and add each letter once.
+    if (!garth && col.size() > 1)
+    {
+        if (!a.def->params.produces.empty())
+        {
+            int back = std::max(1, a.def->params.produces_amount);
+            for (Color pc : a.def->params.produces)
+            {
+                int* slot = pc == Color::White ? &eff.white : pc == Color::Blue ? &eff.blue
+                          : pc == Color::Black ? &eff.black : pc == Color::Red  ? &eff.red
+                          : pc == Color::Green ? &eff.green : &eff.colorless;
+                const int take = std::min(back, *slot);
+                *slot -= take; back -= take;
+                if (back <= 0) { break; }
+            }
+        }
+        AddColorToPool(eff, col, a.ritual_float);
+        return true;
+    }
     int amt = a.ritual_float;
     if (!garth && !a.def->params.produces.empty())
     { amt -= a.def->params.produces_amount; }        // its tap mana is already in the pool
@@ -67222,6 +67327,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         // Reject physically-impossible Desperate Ritual over-splice (a spliced copy must still be in
         // hand). Inert without a splice base selected -> byte-identical.
         if (pre.splice && SubsetHasIllegalSplice(state, cands, sel)) { return; }
+        if (pre.surge && SubsetHasUnenabledSurge(state, cands, sel)) { return; }
         // Reject a targeted trick whose target is neither on the battlefield nor cast by this
         // same subset (CR 601.2c). Inert without a targeted trick -> byte-identical.
         if (pre.trick_target && SubsetHasMissingTrickTarget(state, cands, sel, pre.best_needs_body)) { return; }
@@ -79654,7 +79760,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // {X} spells: pay the chosen X, once per {X} pip (Crackle {X}{X}{X} -> 3X generic).
         if (def.card.m_mana_cost.has_x && chosen_x > 0)
         {
-            int pips = def.card.m_mana_cost.x_pips; if (pips < 1) { pips = 1; }
+            const int pips = CastXPips(def, state);   // surge (live once a spell was cast this turn): one {X}
             ec.generic += chosen_x * pips;
             // Crackle: discount DERIVES from the declared count (crackle_targets); the enumeration
             // costed it the same way -> lockstep. Non-Crackle X spells pass -1 (auto formula).
@@ -80725,7 +80831,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 // which take 5X and die (SBA). This is the faithful model that makes the derived
                 // discount honest (the auto-max free-discount path is gone). Lockstep with
                 // EffectHandler::ResolveDirectDamage. No g_play_target_chooser detour for Crackle.
-                if (IsCrackleCountSpell(def))
+                // A FIXED "up to N targets" X burn (Fall of the Titans, x_damage_max_targets) takes the same
+                // path with N in place of X as the human's target ceiling.
+                if (IsXCountTargetSpell(def))
                 {
                     if (dmg > 0)
                     {
@@ -80743,7 +80851,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                             // dumped state is not pre-reduced (no phantom negative life).
                             const int Tmin = std::max(1, crackle_targets + 1);
                             std::vector<int> order = CrackleTargetOrder(state, ci, dmg);
-                            const int Xval = (def.params.x_damage_multiplier > 0)
+                            const int Xval = def.params.x_damage_max_targets > 0 ? def.params.x_damage_max_targets
+                                           : (def.params.x_damage_multiplier > 0)
                                              ? dmg / def.params.x_damage_multiplier : Tmin;
                             const int Tmax = std::max(Tmin, std::min(Xval, static_cast<int>(order.size())));
                             std::vector<ChosenTarget> heur;
@@ -81149,6 +81258,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // ...and a Saga's first lore counter + chapter I (CR 714.2a), lockstep with the
             // executor's end-of-Resolve drain.
             DrainPendingSagaEnters(state);
+            DropOfHoneyStateCheck(state);   // Drop of Honey's no-creature trigger (executor twin: end of Resolve)
 
             // ETB library dig (Acclaimed Contender): performed inline so the clairvoyant
             // rollout sees the dug card in hand for later turns. The real game does the
@@ -82273,6 +82383,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             DrainPendingLookTop(state);   // ...and a watcher-only entry's Risen Reef trigger, same drain point
             // ...and a Saga's first lore counter + chapter I (CR 714.2a), same drain point.
             DrainPendingSagaEnters(state);
+            DropOfHoneyStateCheck(state);   // Drop of Honey's no-creature trigger (executor twin: end of Resolve)
             // ...and that draw is a DECISION POINT (breakpoint site 6): the card it put in hand is
             // castable with the mana this turn's plan has left, and until this existed it never
             // could be -- see TurnSolver::EquipmentDrawBreakpoint for the measurement.
@@ -82518,6 +82629,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 ap.graveyard.push_back(UnkickedSpellCard(def, self));
             }
         }
+        // Drop of Honey's no-creature trigger after the spell is in the graveyard -- a burn spell may have killed the last
+        // creature (executor twin: the end of EffectHandler::Resolve, after MoveToGraveyard). One bool test elsewhere.
+        DropOfHoneyStateCheck(state);
 
         if (is_sacrifice && !def.params.tutor_land_to_battlefield && !sac_before_land_search)
         {
@@ -87402,6 +87516,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     DrainPendingEtbBounces(state);                 // safety net (Sea Creatures I4), lockstep w/ UntapStep
     DrainPendingLookTop(state);                    // safety net (lockstep w/ UntapStep): a watcher-only entry's Risen Reef trigger
     DrainPendingSagaEnters(state);                 // safety net: an off-cascade Saga enter takes its counter by turn start
+    DropOfHoneyStateCheck(state);                  // Drop of Honey safety net before the spawns (lockstep w/ UntapStep)
     SweepOrphanedAuras(state);                     // CR 704.5m SBA checkpoint (lockstep w/ GameEngine::UntapStep)
     TypeStaticsSbaCheckpoint(state);               // Enchanted Evening / Opalescence SBA safety net (lockstep w/ GameEngine::UntapStep)
     state.casts_remaining_this_turn = -1;          // Irencrag "one more spell" budget clears each turn (see GameState)
@@ -87660,6 +87775,7 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
     PerformUpkeepFading(state);
     PerformUpkeepVanishing(state);   // Keldon Marauders (lockstep twin of the other upkeep site)
     PerformUpkeepSacrificeCreature(state);   // Abhorrent Overlord (lockstep twin of GameEngine::UpkeepTail)
+    PerformUpkeepDestroyLeastPower(state);   // Drop of Honey (lockstep twin of GameEngine::UpkeepTail)
 
     // Creature Giving upkeep triggers, in controller-optimal order: Varchild's War-Riders
     // cumulative-upkeep gifts FIRST (the fresh Survivors count toward DotH's >= 3), then the
@@ -91585,6 +91701,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         if (pre.phyrexian && SubsetPhyrexianDominated(state, cands, sel)) { return; }
         // Reject physically-impossible Desperate Ritual over-splice. Inert without a splice base.
         if (pre.splice && SubsetHasIllegalSplice(state, cands, sel)) { return; }
+        if (pre.surge && SubsetHasUnenabledSurge(state, cands, sel)) { return; }
         // Reject a targeted trick whose target is neither on the battlefield nor cast by this
         // same subset (CR 601.2c). Inert without a targeted trick -> byte-identical.
         if (pre.trick_target && SubsetHasMissingTrickTarget(state, cands, sel, pre.best_needs_body)) { return; }
@@ -145336,7 +145453,7 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                 // opponent face (each is {1} off via Hinata and takes 5X). Emit for every count >= 0
                 // (the viewer enumerates 0..cap) so the GUI shows a per-count picker; -1 is the
                 // autonomous legacy sentinel and carries no sub. Mirrors the Soulfire own-count sub.
-                if (adef && IsCrackleCountSpell(*adef) && a.crackle_targets >= 0)
+                if (adef && IsXCountTargetSpell(*adef) && a.crackle_targets >= 0)
                 {
                     addSub(a.card_name + " +" + std::to_string(a.crackle_targets) + " tgt",
                            a.card_name + " extra targets", "+" + std::to_string(a.crackle_targets),

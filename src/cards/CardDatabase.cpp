@@ -1208,6 +1208,7 @@ static Keyword KeywordFromString(const std::string& s)
     if (s == "Unearth")       { return Keyword::Unearth; }    // inert tag; mechanic is param-modelled  // inert tag; main-deck card, no companion zone
     if (s == "Multikicker")   { return Keyword::Multikicker; } // inert tag; param-modelled (multikicker_cost)
     if (s == "Squad")         { return Keyword::Squad; }       // inert tag; param-modelled (squad_cost)
+    if (s == "Surge")         { return Keyword::Surge; }       // inert tag; param-modelled (surge_cost)
     throw std::runtime_error("Unknown keyword: " + s);
 }
 
@@ -1492,6 +1493,10 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     if (params.contains("spectacle_cost"))
     {
         p.spectacle_cost = ManaCostFromString(params["spectacle_cost"].get<std::string>());
+    }
+    if (params.contains("surge_cost"))
+    {
+        p.surge_cost = ManaCostFromString(params["surge_cost"].get<std::string>());
     }
     // Splice-onto-Arcane per-copy cost. Unset -> EffectiveCost falls back to the card's own printed
     // mana cost (byte-identical for Desperate Ritual, whose splice cost equals its cast cost).
@@ -2155,6 +2160,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.cast_reorder              = params.value("cast_reorder", 0);
     p.put_back_from_hand        = params.value("put_back_from_hand", 0);
     p.x_damage_multiplier       = params.value("x_damage_multiplier", 1);
+    p.x_damage_max_targets      = params.value("x_damage_max_targets", 0);
     p.damage_divided            = params.value("damage_divided", false);
     p.goldfish_inert            = params.value("goldfish_inert", false);
     p.counters_target_spell_to_hand = params.value("counters_target_spell_to_hand", false);   // Remand
@@ -2746,6 +2752,8 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.tutor_required_subtype        = params.value("tutor_required_subtype", std::string{});
     p.etb_tokens_per_devotion_color = params.value("etb_tokens_per_devotion_color", std::string{});
     p.upkeep_sacrifice_creature     = params.value("upkeep_sacrifice_creature", 0);
+    p.upkeep_destroy_least_power_creature = params.value("upkeep_destroy_least_power_creature", false);
+    p.sacrifice_when_no_creatures   = params.value("sacrifice_when_no_creatures", false);
     p.endstep_morbid_destroy_target_creature = params.value("endstep_morbid_destroy_target_creature", false);
     p.endstep_destroy_excluded_subtype = params.value("endstep_destroy_excluded_subtype", std::string{});
     p.endstep_each_player_discards_hand = params.value("endstep_each_player_discards_hand", false);

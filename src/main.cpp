@@ -8240,7 +8240,7 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
             // (opponent face, opponent creatures, own non-Hinata, self-if-safe, Hinata last). The count
             // is bounded [min, max]: min = the committed plan's paid discount (heuristic.size()), max =
             // max_targets (= min(X, #legal)). No separate count dialog -- the count IS the selection.
-            const bool crackle = IsCrackleCountSpell(def);
+            const bool crackle = IsXCountTargetSpell(def);   // + a fixed up-to-N X burn (Fall of the Titans)
             // Zada/Mirrorwing solo-target trick (viewer feedback 2026-08-12 #2/#3): the legal set is
             // EVERY own creature (the rules-legal board, like Invigorate's own-pump) -- the searched
             // variant target arrives only as the preselected heuristic default. Strive (Twinflame)
@@ -8400,6 +8400,9 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
                 {
                     if      (t == CRACKLE_OPP_FACE)  { legal.push_back({ 0, 1 - controller, 0 }); legal_labels.push_back("Opponent"); }
                     else if (t == CRACKLE_SELF_FACE) { legal.push_back({ 0, controller, 0 });     legal_labels.push_back("You (self)"); }
+                    // 2HG's second opposing head (the rollout maps ChosenTarget{0, 2} back to it). Before
+                    // 2026-11-28 this fell through to the creature branch with index -3 (s.battlefield[-3]).
+                    else if (t == CRACKLE_OPP_FACE2) { legal.push_back({ 0, 2, 0 });              legal_labels.push_back("Opponent (second head)"); }
                     else                             { legal.push_back({ 1, t, 0 });              legal_labels.push_back(s.battlefield[t].card.m_name.str()); }
                 }
             }

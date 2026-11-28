@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cockatrice_deck version="1">
+    <deckname></deckname>
+    <comments></comments>
+    <zone name="main">
+        <card number="4" name="Rushwood Grove"/>
+        <card number="2" name="Forest"/>
+        <card number="4" name="Emrakul, the Aeons Torn"/>
+        <card number="4" name="Hollow Trees"/>
+        <card number="4" name="Drop of Honey"/>
+        <card number="1" name="Burgeoning"/>
+        <card number="2" name="Hickory Woodlot"/>
+        <card number="4" name="Maze of Ith"/>
+        <card number="4" name="Crackle with Power"/>
+        <card number="4" name="Dwarven Hold"/>
+        <card number="4" name="Mercadian Bazaar"/>
+        <card number="3" name="Sandstone Needle"/>
+        <card number="1" name="Fall of the Titans"/>
+        <card number="2" name="Stomping Ground"/>
+        <card number="4" name="Lotus Bloom"/>
+        <card number="1" name="Irencrag Feat"/>
+        <card number="4" name="Tinder Farm"/>
+        <card number="4" name="Gemstone Mine"/>
+        <card number="3" name="Seething Song"/>
+        <card number="1" name="Exploration"/>
+    </zone>
+    <zone name="side">
+        <card number="2" name="Burgeoning"/>
+        <card number="4" name="Exploration"/>
+        <card number="4" name="Villainous Wealth"/>
+        <card number="2" name="Comet Storm"/>
+        <card number="4" name="Sand Silos"/>
+        <card number="4" name="Bottomless Vault"/>
+        <card number="5" name="Worldfire"/>
+        <card number="2" name="Stomping Ground"/>
+        <card number="2" name="Subterranean Hangar"/>
+        <card number="2" name="Saprazzan Cove"/>
+    </zone>
+</cockatrice_deck>

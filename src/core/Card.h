@@ -211,6 +211,10 @@ enum class Keyword
     // VERBATIM (see Jump's note).
     Multikicker,
     Squad,
+    // Surge (Fall of the Titans): an INERT keyword-ability tag -- the alternative cost is modelled structurally via
+    // CardParams::surge_cost (EffectiveSpellCostImpl's alternate base, CastXPips, Action::surge_pending). No engine
+    // code reads this enumerator; it exists so Scryfall's keywords array can be pasted VERBATIM (see Jump's note).
+    Surge,
     // Sentinel: MUST stay last. Keyword ordinals are bit indices into Card::m_keyword_mask (uint64_t).
     KeywordCount_
 };

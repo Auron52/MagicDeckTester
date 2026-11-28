@@ -4941,6 +4941,10 @@ static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameStat
         sc.generic += NoncreatureSpellTax(def, state);
         return sc;
     }
+    // SURGE (CR 702.117): once another spell was cast this turn the surge cost is the base the reductions below
+    // apply to (CR 601.2f). Strictly cheaper and riderless, so it is always the one paid. Inert without surge_cost.
+    if (alternate_base == nullptr && def.params.surge_cost.has_value() && state.spells_cast_this_turn > 0)
+    { alternate_base = &*def.params.surge_cost; }
     ManaCost cost = alternate_base ? *alternate_base : def.card.m_mana_cost;
     // Splice onto Arcane: casting ONE base while splicing k = copies-1 OTHER copies adds each spliced
     // copy's SPLICE cost (params.splice_cost; unset -> the card's own printed cost) to the base's RAW
@@ -5165,6 +5169,23 @@ ManaCost EffectiveSpellCost(const CardDefinition& def, const GameState& state, i
 ManaCost EffectiveSpellCostWithBase(const CardDefinition& def, const GameState& state,
                                     const ManaCost& alternate_base)
 { return EffectiveSpellCostImpl(def, state, 1, &alternate_base); }
+
+bool SurgeCostLive(const CardDefinition& def, const GameState& state)
+{ return def.params.surge_cost.has_value() && state.spells_cast_this_turn > 0; }
+
+int CastXPips(const CardDefinition& def, const GameState& state, bool surge_pending)
+{
+    const ManaCost& c = (def.params.surge_cost.has_value() && (surge_pending || state.spells_cast_this_turn > 0))
+                      ? *def.params.surge_cost : def.card.m_mana_cost;
+    return std::max(1, c.x_pips);
+}
+
+ManaCost CastBaseCost(const CardDefinition& def, const GameState& state, bool surge_pending)
+{
+    if (surge_pending && def.params.surge_cost.has_value() && state.spells_cast_this_turn == 0)
+    { return EffectiveSpellCostImpl(def, state, 1, &*def.params.surge_cost); }
+    return EffectiveSpellCostImpl(def, state, 1, nullptr);
+}
 
 int GraveyardCastGenericDiscount(const GameState& state, int controller)
 {
@@ -16405,7 +16426,9 @@ HumanPreTapOffer HumanPreTapOfferFor(const GameState& state, const Permanent& p)
         }
         else if (!q.sac_for_mana_color.empty() && std::strchr("WUBRGC", q.sac_for_mana_color[0]) != nullptr)
         {
-            o.free_faces.push_back(q.sac_for_mana_color[0]);   // pinned (Generator Servant's {C})
+            // pinned (Generator Servant's {C}); a multi-colour pin (Tinder Farm "RW") makes each of its letters
+            for (char ch : q.sac_for_mana_color)
+            { if (std::strchr("WUBRGC", ch) != nullptr) { o.free_faces.push_back(ch); } }
         }
         else
         {

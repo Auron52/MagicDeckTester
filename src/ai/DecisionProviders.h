@@ -5444,6 +5444,24 @@ public:
     bool CleanupDiscardShedStable() const override;
 };
 
+// ---- STORAGE LANDS (R/G storage-land ramp into Emrakul / Crackle with Power / Fall of the Titans; onboarding
+// 2026-11-28, docs/design/analysis-Storage Lands.md). Its OWN provider from day one (the always-own-a-provider rule).
+// Before it the deck carried no archetype signature and rode Generic, so this is an EMPTY DeckProvider derivation --
+// every judgement hook inherited byte-for-byte, play-neutral by construction; it exists as the deck's name in the
+// audit and the place for its future proof / heuristics. SIGNATURE (DetectDecisionProvider's `storage_lands`): params
+// no other card in cards.json carries, OR-ed across FOUR different cards so one deckbuilding swap cannot lose it --
+// Drop of Honey's upkeep_destroy_least_power_creature / sacrifice_when_no_creatures, Fall of the Titans' surge_cost /
+// x_damage_max_targets, Tinder Farm's multi-colour sac pin, and a GREEN storage land (Rushwood Grove / Hollow Trees;
+// the red ones, Mercadian Bazaar / Dwarven Hold, are shared with Dragonstorm and Worldfire and are deliberately NOT
+// terms). Routed first, above every other signature.
+class StorageLandsProvider : public DeckProvider
+{
+public:
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed, "NOT ASSESSED. A winless-turn proof must bound the reach of the storage batteries (every counter bursts on one tap), Lotus Bloom's three on-demand mana, Gemstone Mine / depletion lands, Seething Song / Irencrag Feat floats and Exploration / Burgeoning extra land drops against Emrakul (15, extra turn), Crackle with Power (5X) and Fall of the Titans (X to two targets, surge after another spell)." }; }
+    const char* Name() const override { return "StorageLands"; }
+};
+
 // The Worldfire keep order's result for one pool (the hand, plus the looked-at cards of a dig spell).
 // Exposed for the unit tests (test_worldfire.cpp) -- the consumers above are its only engine readers.
 struct WorldfireKeepRank

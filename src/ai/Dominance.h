@@ -700,6 +700,8 @@ static_assert(sizeof(Player) == 216,
 // +8 bytes (2026-11-26, Zombies): two stamped deck constants for Blood Scrivener and Gravecrawler,
 // and a post-entry Gravecrawler cast epoch. The epoch is a search continuation marker; equivalent
 // physical game states remain equivalent for dominance, so only the size guard changes.
+// +0 bytes (2026-11-28, Storage Lands): `deck_has_least_power_destroy` (a bool in the 3-byte hole after
+// deck_has_demon_triggers) -- a DECK CONSTANT stamped once in StampDeckTraits, nothing to fold.
 static_assert(sizeof(GameState) == 1752,   // Zombies continuation marker and deck constants
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "

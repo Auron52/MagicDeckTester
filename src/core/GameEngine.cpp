@@ -438,6 +438,7 @@ void GameEngine::UntapStep(GameState& state)
     DrainPendingEtbBounces(state);      // safety net (Sea Creatures I4): an off-cascade Brinelin entry resolves by turn start
     DrainPendingLookTop(state);         // safety net (lockstep w/ SimulateEndAndStartNextTurn): a watcher-only entry's Risen Reef trigger
     DrainPendingSagaEnters(state);      // safety net (lockstep w/ SimulateEndAndStartNextTurn): Saga enters take their counter by turn start
+    DropOfHoneyStateCheck(state);       // Drop of Honey safety net, BEFORE this turn's spawns arrive (lockstep w/ the rollout)
     SweepOrphanedAuras(state);          // CR 704.5m SBA checkpoint (lockstep w/ SimulateEndAndStartNextTurn)
     TypeStaticsSbaCheckpoint(state);    // Enchanted Evening / Opalescence SBA safety net (lockstep w/ SimulateEndAndStartNextTurn)
     state.casts_remaining_this_turn = -1; // Irencrag "one more spell" budget clears each turn (see GameState); no-op for non-restrictor decks
@@ -847,6 +848,9 @@ void GameEngine::UpkeepTail(GameState& state)
     // previous turn's plan pinned (Plan::demon_trigger_choice, high byte), consumed here whatever happens.
     // Lockstep twin in TurnSolver::SimulateEndAndStartNextTurn; deck-gated -> inert elsewhere.
     PerformUpkeepSacrificeCreature(state);
+    // Drop of Honey: destroy the least-power creature (either side), then its no-creature state trigger. Lockstep
+    // twin in TurnSolver::SimulateEndAndStartNextTurn; deck-gated -> inert elsewhere.
+    PerformUpkeepDestroyLeastPower(state);
 
     // Creature Giving upkeep triggers, in controller-optimal order: Varchild's War-Riders
     // cumulative-upkeep gifts FIRST (the fresh Survivors count toward DotH's >= 3), then the
