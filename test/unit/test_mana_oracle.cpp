@@ -5,6 +5,7 @@
 // some game happens to reach, so the shapes that once escaped it are pinned here: a land Aura's bonus on a
 // painland's painless {C} face, a fed filter whose feeder is also a payer, Generator Servant's
 // haste-tagged {C} kept floating, and an optimistic cover whose real payment fails.
+#include <random>
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
@@ -2130,5 +2131,90 @@ TEST_CASE("mana oracle: the leftover fold pays each colour face's shared leftove
             CHECK_MESSAGE(a.taps[j].num == b.taps[j].num, "option ", i, " tap ", j);
             CHECK_MESSAGE(a.taps[j].color == b.taps[j].color, "option ", i, " tap ", j);
         }
+    }
+}
+
+// MTG_ORACLE_BP_RETAIN: inside the oracle's isolation scope the breakpoint continuation cache keeps its lists for the
+// decision (ObserverBpCap entries) instead of churning at the play cap. The oracle re-applies a plan from the root once
+// per payment script, so the children of a payment frontier re-reach their parent's breakpoint boards; Kor
+// Spiritdancer's draw on the Rancor cast is such a board (the continuation casts Light-Paws and the other Rancor, two
+// more scripted payments). A cap of one entry re-derives every repeat; the default serves them. The verdicts must be
+// the same at either cap and outside the scope, and every list the retained cache serves must equal its re-derivation.
+TEST_CASE("mana oracle: the retained continuation cache serves repeated breakpoint boards, with the same verdicts")
+{
+    EnsureOracleCards();
+    static const AurasProvider prov;
+    GameState s = Board({ "Forest", "Plains", "Kor Spiritdancer", "Branchloft Pathway", "Slippery Bogle", "Rancor" });
+    s.m_provider  = &prov;
+    s.turn_number = 4;
+    s.players[0].life = 20;
+    s.players[1].life = 20;
+    s.battlefield[5].aura_attached_to = 3;
+    Hand(s, { "Rancor", "Rancor", "Light-Paws, Emperor's Voice", "Daybreak Coronet", "Branchloft Pathway" });
+    SetLibrary(s, { "Horizon Canopy", "Horizon Canopy", "Ethereal Armor", "Plains", "Plains", "Plains", "Plains",
+                    "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains" });
+    Action rancor = CastAction(s, "Rancor");
+    rancor.enchant_target = 3;
+    TurnSolver::Plan plan = PlanOf({ rancor });
+    plan.land_to_play = "Branchloft Pathway";
+    plan.land_face    = "back";
+    const std::vector<TurnSolver::Plan> menu = { plan };
+    auto run = [&](std::size_t cap, bool check, long long* derived)
+    {
+        manaoracle::ObserverBpCapOverrideForTest(cap);
+        manaoracle::ObserverBpRetainCheckOverrideForTest(check ? 1 : 0);
+        const long long d0 = manaoracle::BpDerivationsForTest();
+        std::vector<std::vector<std::string>> v;
+        {
+            TurnSolver::ObserverIsolationScope iso;   // the oracle's scope: fresh caches, the retained cap
+            v = manaoracle::MenuVerdicts(s, /*pre=*/true, menu, false);
+        }
+        *derived = manaoracle::BpDerivationsForTest() - d0;
+        manaoracle::ObserverBpCapOverrideForTest(0);
+        manaoracle::ObserverBpRetainCheckOverrideForTest(-1);
+        return v;
+    };
+    const long long bad0 = manaoracle::ObserverBpRetainMismatchesForTest();
+    const long long chk0 = manaoracle::ObserverBpRetainCheckedForTest();
+    long long d_churn = 0, d_keep = 0, d_check = 0;
+    const std::vector<std::vector<std::string>> churn   = run(1, false, &d_churn);
+    const std::vector<std::vector<std::string>> keep    = run(0, false, &d_keep);
+    const std::vector<std::vector<std::string>> checked = run(0, true, &d_check);
+    const std::vector<std::vector<std::string>> plain = manaoracle::MenuVerdicts(s, /*pre=*/true, menu, false);
+    CHECK(d_churn > d_keep);   // the repeats re-derive at a one-entry cap and are served at the default
+    CHECK(manaoracle::ObserverBpRetainCheckedForTest() > chk0);   // ...and the served lists were checked
+    CHECK(manaoracle::ObserverBpRetainMismatchesForTest() == bad0);
+    REQUIRE(keep.size() == churn.size());
+    REQUIRE(plain.size() == keep.size());
+    REQUIRE(checked.size() == keep.size());
+    for (std::size_t i = 0; i < keep.size(); ++i)
+    {
+        CHECK_MESSAGE(keep[i] == churn[i], "plan ", i);
+        CHECK_MESSAGE(plain[i] == keep[i], "plan ", i);
+        CHECK_MESSAGE(checked[i] == keep[i], "plan ", i);
+    }
+}
+
+// MTG_ORACLE_PARETO_FAST: the frontier admission's cover test on interned, id-sorted tables with eight group sums gives
+// the string-map walk's answer and strictness on every pair (random tables over a shared name pool, negative amounts
+// included -- the opponent's life is a lower-is-better resource), and the screen passes every cover.
+TEST_CASE("mana oracle: the fast Pareto cover test agrees with the map walk")
+{
+    std::mt19937 rng(20261128);
+    const std::vector<std::string> names = { "untapped:Lotus Field", "untapped:City of Brass", "float:R", "float:G",
+                                             "float:C", "hand:Blood Sun", "life", "opp_life", "untapped:Swamp#3",
+                                             "untapped:Scorched Ruins", "lands_left", "bonus_drops" };
+    for (int t = 0; t < 20000; ++t)
+    {
+        std::map<std::string, int> y, x;
+        for (const std::string& n : names)
+        {
+            if (rng() % 3 != 0) { y[n] = static_cast<int>(rng() % 4) - (n == "opp_life" ? 3 : 0); }
+            if (rng() % 3 != 0) { x[n] = static_cast<int>(rng() % 4) - (n == "opp_life" ? 3 : 0); }
+        }
+        if (t % 2 == 0) { x = y; for (auto& kv : x) { if (rng() % 4 == 0) { kv.second -= 1; } } }   // near covers
+        REQUIRE(manaoracle::ParetoFastAgreesForTest(y, x));
+        REQUIRE(manaoracle::ParetoFastAgreesForTest(x, y));
+        REQUIRE(manaoracle::ParetoFastAgreesForTest(y, y));
     }
 }
