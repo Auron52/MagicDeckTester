@@ -148,6 +148,18 @@ Backstop screen (28 blocks 30001..30541 step 20, 3 games, d3+d5, b0, abandon 2M 
 DEGENERATE here -- 130 of 168 games over 5 s, 46 abandoned at the cap. Only 30061 and 30301 have a gi0 under 5 s at
 both depths (Worldfire / Maze's End precedent: one-game rows).
 
+## Stage 5 -- verification (2026-11-28)
+
+- **Smoke (full tier)**: only Hinata moved (the X-burn ritual-subset completeness fix). Searched: d3 gi22 and d5 gi84
+  same score, play differs. d0 (greedy, lighter bar): gi494 T6 -> loss (greedy now takes a non-ritual X=1 Crackle a turn
+  early), gi130 reorder same T7, aggregate 6.7400 -> 6.7380. Accepted 9c2121a55 (other sessions' notes restored).
+- **Cost gate**: PASS, 3643 ms/game (worst searched case storagelands_regression_d5_b20) = 0.65x Hinata.
+- **5c slow game** (seed 77008 gi7, 1.74M units, deterministic): a mull-to-5 hand (Maze, Emrakul, Needle, Lotus
+  Bloom, Exploration) that banks storage counters and hard-casts Emrakul for 15 on T7 (win in the extra turn). A
+  legitimate line; the cost is the per-turn tap/bank branching over storage lands, already priced by the cost gate.
+- **5c unwon games at d5**: gi10 (77011) and gi25 (77026) stay unwon at b200 (10x). gi10 read: mull to 6, drew three
+  Maze of Ith (no mana here) and two Crackles; X=1 T4 + X=2 T8 leaves the opponent at 5. Not starvation -- a flood draw.
+
 ## Approved deferrals
 
 (none yet)
