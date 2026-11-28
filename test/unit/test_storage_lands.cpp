@@ -160,6 +160,10 @@ TEST_CASE("Tinder Farm: a lone Farm cracks for Lightning Helix's {R}{W} (the sea
 TEST_CASE("Drop of Honey: the upkeep destroys the least-power creature, either side, ours last")
 {
     GameState s; s.active_player_index = 0; s.turn_number = 5;
+    // The runner's StampDeckTraits arms the graveyard-shuffle scan from Emrakul's
+    // put_into_graveyard_shuffles_graveyard (main + sideboard); a hand-built state must arm it itself
+    // (GameState.h: "a unit test that wants the trigger sets it by hand").
+    s.deck_has_gy_shuffle = true;
     SLPut(s, "Drop of Honey", 10);
     SLPut(s, "Emrakul, the Aeons Torn", 11);
     SLSpawn(s, 2);
@@ -210,6 +214,29 @@ TEST_CASE("Drop of Honey: executor and rollout upkeeps destroy the same creature
         CHECK(SLCount(*g, "3/3 Creature") == 0);
         CHECK(SLCount(*g, "Emrakul, the Aeons Torn") == 1);
         CHECK(SLCount(*g, "Drop of Honey") == 1);
+    }
+
+    // Our Emrakul alone: both upkeeps destroy it, both fire its graveyard shuffle (the whole graveyard, Emrakul
+    // included, into the library), and both then sacrifice Drop of Honey to the empty board.
+    GameState solo; solo.active_player_index = 0; solo.turn_number = 5;
+    solo.deck_has_gy_shuffle = true;   // StampDeckTraits' Emrakul stamp (see the case above)
+    SLPut(solo, "Drop of Honey", 10);
+    SLPut(solo, "Emrakul, the Aeons Torn", 11);
+    for (int i = 0; i < 6; ++i) { solo.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+    solo.players[0].graveyard.push_back(SLCard("Seething Song", 30));
+    GameState ex2 = solo;
+    MtgTestSeam::GeUpkeepStep(ge, ex2);
+    GameState ro2 = solo;
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(ro2));
+    for (const GameState* g : { &ex2, &ro2 })
+    {
+        CHECK(SLCount(*g, "Emrakul, the Aeons Torn") == 0);
+        CHECK(SLCount(*g, "Drop of Honey") == 0);
+        // (The rollout's next-turn step may already have drawn one of them: library or hand.)
+        for (const char* n : { "Emrakul, the Aeons Torn", "Seething Song" })
+        { CHECK((SLInZone(g->players[0].library, n) || SLInZone(g->players[0].hand, n))); }
+        REQUIRE(g->players[0].graveyard.size() == 1);
+        CHECK(g->players[0].graveyard[0].m_name.str() == "Drop of Honey");
     }
 }
 
@@ -316,6 +343,7 @@ TEST_CASE("Fall of the Titans: after Seething Song the surge-priced cast is find
     s.players[0].hand = { SLCard("Seething Song", 20), SLCard("Fall of the Titans", 21) };
     for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
     bool found = false;
+    int best_x = 0;
     for (const TurnSolver::Plan& pl : TurnSolver::EnumerateMainPlans(s, true))
     {
         bool song = false; const Action* fall = nullptr;
@@ -330,13 +358,17 @@ TEST_CASE("Fall of the Titans: after Seething Song the surge-priced cast is find
         if (fall->surge_pending) { CHECK(song); }
         if (!(song && fall->surge_pending)) { continue; }
         found = true;
-        CHECK(fall->chosen_x == 2);   // (3 - 1) / 1 at the surge cost, sized before the Song's float
+        best_x = std::max(best_x, fall->chosen_x);
         GameState roll = s;
         TurnSolver::ApplyPlan(roll, pl, true);
-        CHECK(roll.players[1].life == 18);
+        CHECK(roll.players[1].life == 20 - fall->chosen_x);   // every offered X is really paid and dealt
         CHECK(SLInZone(roll.players[0].graveyard, "Fall of the Titans"));
     }
     CHECK(found);
+    // The largest X: three Mountains pay Seething Song's {2}{R}, which floats {R}{R}{R}{R}{R}; surge {X}{R} then
+    // spends one {R} on the pip and four on X. The enumerator reaches it because HinataRitualNetBonus credits a
+    // FIXED-burst ritual's net (5 - 3 = 2) whether or not Hinata is out: max X = (3 + 2 - 1) / 1 = 4.
+    CHECK(best_x == 4);
 
     // The executor prices the same cast at {X}{R} once the Song has been cast.
     GameState real = s;
@@ -377,4 +409,98 @@ TEST_CASE("Fall of the Titans: in 2HG the second target is the second head (2X i
         }
     }
     CHECK(found);
+}
+
+// ---- {X} burn sized with a RITUAL still in hand (the "everything findable" check, 2026-11-28) -------------------
+// The {X} DirectDamage enumerator sizes max X from the board pool PLUS HinataRitualNetBonus, which credits a
+// FIXED-burst ritual's net (Seething Song 5 - 3 = 2, Irencrag Feat 7 - 4 = 3) with or without Hinata (only an UNTAP
+// ritual, Reality Spasm, is Hinata-gated). So "ritual, then the bigger X" is offered inside ONE plan, and a re-solve
+// after the ritual resolved sizes X off the floating mana (AvailableManaPool adds floating_mana).
+namespace {
+int SLBestX(const GameState& s, const char* spell, bool with_song, int life0, int per_x)
+{
+    int best = -1;
+    for (const TurnSolver::Plan& pl : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        bool song = false; const Action* x = nullptr;
+        for (const Action& a : pl.actions)
+        {
+            if (a.kind != Action::Kind::CastFromHand) { continue; }
+            if (a.card_name.str() == "Seething Song") { song = true; }
+            if (a.card_name.str() == spell) { x = &a; }
+        }
+        if (x == nullptr || song != with_song) { continue; }
+        GameState roll = s;
+        TurnSolver::ApplyPlan(roll, pl, true);
+        CHECK(roll.players[1].life == life0 - per_x * x->chosen_x);   // the offered X is paid and dealt
+        best = std::max(best, x->chosen_x);
+    }
+    return best;
+}
+}  // namespace
+
+// Before LesserRitualCredits the enumerator offered ONLY the ritual-funded X (the Generic max-X rule over a pool
+// credited with every ritual), so the first CHECK below found nothing: "Crackle for the board's X and keep the Song"
+// was unfindable at any budget (and so was Fall of the Titans at its printed cost without the Song).
+TEST_CASE("Crackle with Power: Seething Song in hand funds the larger X in the same plan, and the board X stays findable")
+{
+    GameState s; s.active_player_index = 0; s.turn_number = 4; s.players[1].life = 20;
+    for (int i = 0; i < 6; ++i) { SLPut(s, "Mountain", 10 + i); }
+    s.players[0].hand = { SLCard("Seething Song", 20), SLCard("Crackle with Power", 21) };
+    for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+    // Alone: six lands pay {X}{X}{X}{R}{R} at X = (6 - 2) / 3 = 1.
+    CHECK(SLBestX(s, "Crackle with Power", false, 20, 5) == 1);
+    // Song first ({2}{R} -> {R}x5): 3 untapped + 5 floating = 8 -> X = (8 - 2) / 3 = 2, 10 damage.
+    CHECK(SLBestX(s, "Crackle with Power", true, 20, 5) == 2);
+
+    // Fall of the Titans with the Song in hand, three Mountains: without the Song it is cast at the printed
+    // {X}{X}{R}, X = (3 - 1) / 2 = 1; with it (surge) X = 4 (the surge case above).
+    GameState f; f.active_player_index = 0; f.turn_number = 4; f.players[1].life = 20;
+    for (int i = 0; i < 3; ++i) { SLPut(f, "Mountain", 10 + i); }
+    f.players[0].hand = { SLCard("Seething Song", 20), SLCard("Fall of the Titans", 21) };
+    for (int i = 0; i < 4; ++i) { f.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+    CHECK(SLBestX(f, "Fall of the Titans", false, 20, 1) == 1);
+    CHECK(SLBestX(f, "Fall of the Titans", true, 20, 1) == 4);
+
+    // Two rituals (Seething Song net 2, Irencrag Feat net 3) with seven Mountains: every ritual subset's X is
+    // offered -- none (7 -> X 1), Song only (9 -> X 2), Feat only or both (10 / 12 -> X 2 / 3).
+    GameState t; t.active_player_index = 0; t.turn_number = 4; t.players[1].life = 30;
+    for (int i = 0; i < 7; ++i) { SLPut(t, "Mountain", 10 + i); }
+    t.players[0].hand = { SLCard("Seething Song", 20), SLCard("Irencrag Feat", 22), SLCard("Crackle with Power", 21) };
+    for (int i = 0; i < 4; ++i) { t.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+    std::vector<int> xs;
+    for (const TurnSolver::Plan& pl : TurnSolver::EnumerateMainPlans(t, true))
+    {
+        for (const Action& a : pl.actions)
+        {
+            if (a.kind == Action::Kind::CastFromHand && a.card_name.str() == "Crackle with Power"
+                && std::find(xs.begin(), xs.end(), a.chosen_x) == xs.end()) { xs.push_back(a.chosen_x); }
+        }
+    }
+    std::sort(xs.begin(), xs.end());
+    CHECK(xs == std::vector<int>{ 1, 2, 3 });
+}
+
+TEST_CASE("{X} burn: a re-solve after Seething Song resolved sizes X off the floating mana (Crackle, Fall surge)")
+{
+    for (const char* spell : { "Crackle with Power", "Fall of the Titans" })
+    {
+        CAPTURE(spell);
+        const bool crackle = std::string(spell) == "Crackle with Power";
+        GameState s; s.active_player_index = 0; s.turn_number = 4; s.players[1].life = 20;
+        for (int i = 0; i < (crackle ? 6 : 3); ++i) { SLPut(s, "Mountain", 10 + i); }
+        s.players[0].hand = { SLCard("Seething Song", 20), SLCard(spell, 21) };
+        for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+        // The executor casts and resolves the Song: the mid-turn root the search re-solves from.
+        AIEngine ai;
+        ManaPool available = AvailableManaPool(s, nullptr);
+        MtgTestSeam::CastSpellFromHand(ai, s, s.players[0].hand.front(), available, 0);
+        REQUIRE(s.stack.size() == 1);
+        { StackEntry e = s.stack.back(); s.stack.pop_back(); EffectHandler::Resolve(s, e, SLDef("Seething Song")); }
+        REQUIRE(s.floating_mana.Total() == 5);
+        REQUIRE(s.players[0].hand.size() == 1);
+        // Crackle: 3 untapped + 5 floating = 8 -> X = 2. Fall: surge is live (a spell was cast), 0 untapped +
+        // 5 floating -> {X}{R} at X = 4.
+        CHECK(SLBestX(s, spell, false, 20, crackle ? 5 : 1) == (crackle ? 2 : 4));
+    }
 }

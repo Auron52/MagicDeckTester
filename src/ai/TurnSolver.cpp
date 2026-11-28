@@ -28290,6 +28290,44 @@ static int FillScaledCastFace(const GameState& state, Action& a, int surplus_gen
     return extra;
 }
 
+// ---- The ritual-credit ladder for {X} burn sizing (CollectActions' DirectDamage {X} branch) ---------------
+//
+// HinataRitualNetBonus credits the NET mana of EVERY ritual in hand to the payoff's affordable pool, so the max X
+// it sizes is reachable only by a plan that casts all of them first. This returns every OTHER credit a plan can
+// realise: the distinct sums over the subsets of the in-hand rituals' per-card nets (the empty subset = 0, the
+// board alone), excluding `total` itself, in DESCENDING order. Per-card nets mirror HinataRitualNetBonus term by
+// term (an untap ritual nets only with Hinata, real or assumed); if they do not sum to `total` the ladder is
+// withheld (empty) rather than letting the two drift. Empty when no ritual nets mana -> the caller's extra passes
+// never run (byte-identical for every hand without a ritual).
+static std::vector<int> LesserRitualCredits(const GameState& state, bool assume_hinata, int total)
+{
+    if (total <= 0) { return {}; }
+    const Player& ap = state.ActivePlayer();
+    const bool hinata = HinataInPlay(state) || assume_hinata;
+    std::vector<int> sums{ 0 };
+    int check = 0;
+    for (const Card& c : ap.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (!d || !IsManaRitual(*d)) { continue; }
+        if (d->params.untap_x_mana_sources && !hinata) { continue; }
+        const int count = d->params.untap_x_mana_sources ? ManaSourceCount(state) : 0;
+        const int net   = std::max(0, RitualFloatAmount(state, *d, count) - d->card.m_mana_cost.ManaValue());
+        if (net <= 0) { continue; }
+        check += net;
+        const std::size_t n = sums.size();
+        for (std::size_t k = 0; k < n; ++k)
+        {
+            const int v = sums[k] + net;
+            if (std::find(sums.begin(), sums.end(), v) == sums.end()) { sums.push_back(v); }
+        }
+    }
+    if (check != total) { return {}; }
+    sums.erase(std::remove(sums.begin(), sums.end(), total), sums.end());
+    std::sort(sums.begin(), sums.end(), std::greater<int>());
+    return sums;
+}
+
 // ---- Surplus fill for an {X} PUMP trick (Luxurious Libation) --------------------------------
 //
 // Sibling of FillScaledCastFace above, and the same idea: once a subset is chosen its cost is
@@ -46307,7 +46345,17 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // apply (which recomputes with her on board) realises the discount for real.
             const bool hinata_assumed = HinataSubsetCreditEnabled() && !HinataInPlay(state)
                                      && HinataCastableFromHand(state);
-            xpool.wild += HinataRitualNetBonus(state, hinata_assumed);
+            const int ritual_credit = HinataRitualNetBonus(state, hinata_assumed);
+            xpool.wild += ritual_credit;
+            // The credit above sizes X as if EVERY ritual in hand is cast first, and the provider's
+            // XCandidates (Generic: the single max-affordable value) then offers only that X -- so a
+            // plan that casts the payoff WITHOUT the ritual (or with only some of them) had no
+            // payable X at all: "Crackle for the board's X and keep Seething Song" was unfindable at
+            // any budget. LesserRitualCredits lists every OTHER achievable credit (the distinct sums
+            // over the subsets of the rituals in hand, the empty subset included), and emit_x runs
+            // once more per credit, adding only X values not already offered. The provider still
+            // RESTRICTS each pass exactly as before. Empty with no ritual in hand -> byte-identical.
+            const std::vector<int> lesser_credits = LesserRitualCredits(state, hinata_assumed, ritual_credit);
             // ASSUMED Hinata must herself be cast by the subset this sizing feeds, so her own mana
             // cost is not available to the payoff's X. Without this the max X overshoots by her
             // cost's worth of pips and the ONLY emitted variant is unpayable in every subset --
@@ -46333,7 +46381,11 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // from the live count (CastXPips / CastBaseCost), so the gate and the payment agree. Once a spell was
             // cast the surge cost IS the effective cost (EffectiveSpellCostImpl) and the first call already uses it.
             // A card without surge_cost runs the first call alone with the printed values: byte-identical.
-            auto emit_x = [&](const ManaCost& xbase, const int pips_in, const bool surge_pending)
+            // `credit_drop`: ritual credit withheld from this pass's pool (0 = the full credit, the
+            // pre-existing pass). `seen`: X values already offered for this cost variant; a pass with
+            // `credit_drop > 0` skips them (the full-credit pass never filters: byte-identical).
+            auto emit_x = [&](const ManaCost& xbase, const int pips_in, const bool surge_pending,
+                              const int credit_drop, std::vector<int>& seen)
             {
                 // Each point of X is paid x_pips times (Crackle {X}{X}{X} = 3), so the max
                 // affordable X divides the leftover mana by x_pips.
@@ -46342,7 +46394,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 // Hinata's discount frees up mana for a larger X. Two cases:
                 int max_x;
                 // + a reduction the printed generic could not absorb (CR 601.2f; 0 without a reducer).
-                int P = std::max(0, xpool.Total() - assumed_her_mv) + XSpellUnabsorbedReduction(def, state),
+                int P = std::max(0, xpool.Total() - credit_drop - assumed_her_mv) + XSpellUnabsorbedReduction(def, state),
                     bmv = xbase.ManaValue();
                 if (def.params.discount_targets_scale_x && (HinataInPlay(state) || hinata_assumed))
                 {
@@ -46378,6 +46430,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 for (int x : ResolveProvider(state).XCandidates(state, def, max_x))
                 {
                     if (x <= 0) { continue; }
+                    if (credit_drop > 0 && std::find(seen.begin(), seen.end(), x) != seen.end()) { continue; }
+                    seen.push_back(x);
                     // Declared extra-target count for this X (a single autonomous HEURISTIC; the user's
                     // "the AI target heuristic can remain"). GT-NEUTRAL design:
                     //   * -1  -> the LEGACY path: auto-max discount (min(X,avail)) and NO faithful kill.
@@ -46459,13 +46513,24 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     }
                 }
             };
-            emit_x(base, CastXPips(def, state), false);
+            {
+                std::vector<int> seen;
+                emit_x(base, CastXPips(def, state), false, 0, seen);
+                for (int c : lesser_credits) { emit_x(base, CastXPips(def, state), false, ritual_credit - c, seen); }
+            }
             if (def.params.surge_cost.has_value() && state.spells_cast_this_turn == 0)
             {
                 bool co_cast = false;   // another non-land card in hand (a hand-cast spell can enable it)
                 for (std::size_t k = 0; k < ap.hand.size() && !co_cast; ++k)
                 { if (static_cast<int>(k) != i && !ap.hand[k].IsLand()) { co_cast = true; } }
-                if (co_cast) { emit_x(CastBaseCost(def, state, true), CastXPips(def, state, true), true); }
+                if (co_cast)
+                {
+                    std::vector<int> seen;
+                    const ManaCost sbase = CastBaseCost(def, state, true);
+                    const int      spips = CastXPips(def, state, true);
+                    emit_x(sbase, spips, true, 0, seen);
+                    for (int c : lesser_credits) { emit_x(sbase, spips, true, ritual_credit - c, seen); }
+                }
             }
             continue;
         }
