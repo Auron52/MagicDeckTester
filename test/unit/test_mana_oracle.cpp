@@ -2158,7 +2158,11 @@ TEST_CASE("mana oracle: the retained continuation cache serves repeated breakpoi
     TurnSolver::Plan plan = PlanOf({ rancor });
     plan.land_to_play = "Branchloft Pathway";
     plan.land_face    = "back";
-    const std::vector<TurnSolver::Plan> menu = { plan };
+    TurnSolver::Plan bare = PlanOf({ rancor });   // ...and without the land drop: another breakpoint board
+    bare.land_decided = true;
+    const std::vector<TurnSolver::Plan> menu = { plan, bare };
+    // Inside the oracle's scope, the plan, the bare plan, then the plan again: Kor's draw breakpoint derives a
+    // continuation list per board, and the third apply looks the first board up again.
     auto run = [&](std::size_t cap, bool check, long long* derived)
     {
         manaoracle::ObserverBpCapOverrideForTest(cap);
@@ -2167,9 +2171,11 @@ TEST_CASE("mana oracle: the retained continuation cache serves repeated breakpoi
         std::vector<std::vector<std::string>> v;
         {
             TurnSolver::ObserverIsolationScope iso;   // the oracle's scope: fresh caches, the retained cap
+            for (const TurnSolver::Plan* p : { &plan, &bare, &plan })
+            { GameState c = s; TurnSolver::ApplyPlan(c, *p, /*is_pre_combat=*/true); }
+            *derived = manaoracle::BpDerivationsForTest() - d0;
             v = manaoracle::MenuVerdicts(s, /*pre=*/true, menu, false);
         }
-        *derived = manaoracle::BpDerivationsForTest() - d0;
         manaoracle::ObserverBpCapOverrideForTest(0);
         manaoracle::ObserverBpRetainCheckOverrideForTest(-1);
         return v;
@@ -2181,7 +2187,8 @@ TEST_CASE("mana oracle: the retained continuation cache serves repeated breakpoi
     const std::vector<std::vector<std::string>> keep    = run(0, false, &d_keep);
     const std::vector<std::vector<std::string>> checked = run(0, true, &d_check);
     const std::vector<std::vector<std::string>> plain = manaoracle::MenuVerdicts(s, /*pre=*/true, menu, false);
-    CHECK(d_churn > d_keep);   // the repeats re-derive at a one-entry cap and are served at the default
+    CHECK(d_keep >= 2);        // (the premise: both boards derive a continuation list)
+    CHECK(d_churn > d_keep);   // the repeat re-derives at a one-entry cap and is served at the default
     CHECK(manaoracle::ObserverBpRetainCheckedForTest() > chk0);   // ...and the served lists were checked
     CHECK(manaoracle::ObserverBpRetainMismatchesForTest() == bad0);
     REQUIRE(keep.size() == churn.size());
