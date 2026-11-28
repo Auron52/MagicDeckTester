@@ -128,6 +128,52 @@ routing table.
 - **D5 -- surge "or a teammate":** no teammate exists in this simulator (2HG here = two opposing heads), so "you"
   is the whole condition. Inert.
 
+## Stage 4 -- baseline profile (2026-11-28)
+
+`analyze_deck.py --no-rebuild` -> `Storage Lands.profile.json` (card scores + static keep defaults; no keep table).
+Cost diagnostic COST_NEUTRAL; discard analysis STATUS_QUO_OK (400 d3 evidence games). `min_playable` stays 0 --
+the skill's "multi-colour decks need >= 1" note is stale (every shipped deck, siblings included, ships 0) and the keep
+policy is the USER's.
+
+Timing probe (128 games, seed 77001, 32 threads, Release): d5 b20 avg 6.85 t, 15/128 unwon, wall 41 s -- the whole
+wall is ONE game (gi=7, seed 77008, 41.0 s, 1.74M units at budget 20: a Stage 5 item); d3 b10 avg 6.88 t, 22 s.
+
+## Stage 4-bis / 5j -- regression-suite membership (2026-11-28)
+
+Key `storagelands` (+ `storagelands2hg`), all three tiers, pre-keep-table ENTRY set copied from Worldfire / Elves:
+smoke d0 1000, d3 10 b10, d5 40 b20, 2hg d5 20 b20; regression d0 1000, d3 15 b10, d5 2x60 b20, 2hg d5 30 b20, backstop
+d3+d5 30061 x1 b0; overnight d0 4x2000, d3 25 b10, d5 4x300 b20, backstop d3+d5 30301 x1 b0.
+
+Backstop screen (28 blocks 30001..30541 step 20, 3 games, d3+d5, b0, abandon 2M units, 32 workers): budget-0 play is
+DEGENERATE here -- 130 of 168 games over 5 s, 46 abandoned at the cap. Only 30061 and 30301 have a gi0 under 5 s at
+both depths (Worldfire / Maze's End precedent: one-game rows).
+
 ## Approved deferrals
 
 (none yet)
+
+## LIVE STATUS / RESUME (2026-11-28, orchestrator checkpoint before compaction)
+
+Running at checkpoint time (all started by the orchestrator session):
+- Full smoke tier: `flock build/heavy.lock bash test/regression.sh --smoke`, log
+  `/workspaces/MagicDeckTester/build/scratch/storage-lands/smoke1.log` (ends `RC=`). Expect new keys
+  `storagelands*_smoke_*`; Hinata may move (ritual X-sizing fix 8050b4d39). Every other deck should be play-unchanged.
+- Claude-play sweep (5d + 5h): 6 Opus agents, games g=0..17 at `--seed 50501+g --game-index g`, brief
+  `/workspaces/MagicDeckTester/logs/storage-lands/sweep/BRIEF.md`, notes `.../sweep/agent<K>.md` (K=0..5).
+
+Next steps, in order:
+1. Read smoke: classify every moved game (Hinata expected); accept smoke GT for storagelands (and Hinata if it is a
+   justified play change) per the regression-testing skill; `python3 test/check_gt_logs.py`.
+2. `python3 scripts/suite_gate.py --cost "decks/Storage Lands"` (3x pinned Hinata; runs a filtered regression tier).
+3. `regression.sh --regression --deck=storagelands,storagelands2hg` then `--overnight --deck=storagelands`; inspect;
+   accept each with the SAME --deck; diff test/regression_gt.txt; check_gt_logs.
+4. Stage 5: verify_deck.py; 5a nonconv / fd-diverge; 5b d0/d3/d5 sanity (15/128 unwon at d5 b20 -- read them);
+   5c the 41 s slow game (seed 77008 gi 7, 1.74M units at b20); 5c2 leaf_tiebreak_check.py; aggregate the sweep
+   (record `## Claude-play sweep` with `flags: N unresolved`); 5h viewer audit WITH sweep; 5i discard buckets
+   (author a bucket policy, report to the USER).
+5. Land on the shared branch via `scripts/push_queue.py` (batch: cards + engine + rows + GT). The primary checkout
+   holds an UNTRACKED copy of `decks/Storage Lands/Storage Lands.cod` (the user's original): before fast-forwarding
+   the primary, confirm it is byte-identical to the committed one and only then let git take over the path.
+
+Open USER questions (surfaced, not blocking): D1 storage all-or-nothing burst (build partial burst? shared engine,
+moves Dragonstorm/Worldfire); D2-D5 sign-off; stale Bazaar/Hold bracket notes (claim partial burst).

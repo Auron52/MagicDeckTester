@@ -103,6 +103,7 @@ declare -A DECK_FILE=(
   [mazesend]="decks/Maze's End/Maze's End.cod"
   [worldfire]=decks/Worldfire/Worldfire.cod
   [elves]=decks/Elves/Elves.cod
+  [storagelands]="decks/Storage Lands/Storage Lands.cod"
   [stuffy]="decks/Stuffy Doll/Stuffy Doll.cod"
   [zombies]=decks/Zombies/Zombies.cod
 )
@@ -170,6 +171,7 @@ declare -A DECK_PROF=(
   [mazesend]="decks/Maze's End/Maze's End.profile.json"
   [worldfire]=decks/Worldfire/Worldfire.profile.json
   [elves]=decks/Elves/Elves.profile.json
+  [storagelands]="decks/Storage Lands/Storage Lands.profile.json"
   [stuffy]="decks/Stuffy Doll/Stuffy Doll.profile.json"
   [zombies]=decks/Zombies/Zombies.profile.json
 )
@@ -238,6 +240,15 @@ SMOKE_CASES=(
   "elves        3 1001   10 10"
   "elves        5 1001   40 20"
   "elves2hg     5 1001   20 20"
+  # storagelands (Storage Lands, R/G): ADDED 2026-11-28 by the analysis (docs/design/analysis-Storage Lands.md), all
+  # three tiers at once, pre-keep-table ENTRY set, P5 shape (d5 b20 play rows, one small d3 b10 sanity row).
+  # StorageLandsProvider (empty DeckProvider derivation), no value_play block -> play rows are d5 b20. No keep table
+  # / value leaf yet, so GT WILL move when they land. storagelands2hg: Crackle with Power / Fall of the Titans hit the
+  # second head.
+  "storagelands    0 1001 1000 0"
+  "storagelands    3 1001   10 10"
+  "storagelands    5 1001   40 20"
+  "storagelands2hg 5 1001   20 20"
   # Mill: provisional entry rows for the same-run suite cost gate; resize after measurement.
   "mill 0 1001 100 0"
   "mill 3 1001   5 10"
@@ -888,6 +899,12 @@ REGRESSION_CASES=(
   "elves        5 2002   60 20"
   "elves        5 3003   60 20"
   "elves2hg     5 2002   30 20"
+  # storagelands: see the SMOKE block (2026-11-28 entry set).
+  "storagelands    0 2002 1000 0"
+  "storagelands    3 2002   15 10"
+  "storagelands    5 2002   60 20"
+  "storagelands    5 3003   60 20"
+  "storagelands2hg 5 2002   30 20"
   # Elves unbudgeted backstop (2026-11-26): budget-0 play is CHEAP on this deck -- screened 28 blocks (30001..30541
   # step 20, 3 games each, d3+d5, abandon_units 2000000, MTG_SLOW_GAME_MS=5000, 32 workers): every game finished,
   # 0 SLOW-GAME, slowest 3-game job 4.9 s. 20-game confirmation: 30081 d3 4.9 s / d5 2.8 s here; 30381 (d3 6.2 s /
@@ -900,6 +917,12 @@ REGRESSION_CASES=(
   # each row is ONE game (the block's gi0): 30401 here, 30521 in OVERNIGHT.
   "worldfire    3 30401    1 0"
   "worldfire    5 30401    1 0"
+  # Storage Lands unlimited backstop (2026-11-28): budget-0 play is DEGENERATE on this deck -- screened 28 blocks
+  # (30001..30541 step 20, 3 games each, d3+d5, abandon_units 2000000, MTG_SLOW_GAME_MS=5000, 32 workers): 130
+  # games of 168 over 5 s, 46 hit the 2M-unit cap. Only 30061 and 30301 have a first game under 5 s at BOTH depths, so each
+  # row is ONE game (the block's gi0): 30061 here, 30301 in OVERNIGHT.
+  "storagelands    3 30061    1 0"
+  "storagelands    5 30061    1 0"
   # Maze's End unlimited backstop (2026-11-18): budget-0 play is DEGENERATE on this deck -- screened 28 blocks
   # (30001..30541 step 20; 10 games each for 30001..30181, 3 for the rest; d3+d5, abandon_units 2000000,
   # MTG_SLOW_GAME_MS=5000, 8 workers): 171 of 246 games hit the 2M-unit cap (12-110 s each). No block's first
@@ -1525,12 +1548,26 @@ OVERNIGHT_CASES=(
   "elves        5  5005  425 20"
   "elves        5  6006  425 20"
   "elves        5  7007  425 20"
+  # storagelands: overnight ENTRY set (2026-11-28; Hinata's pre-keep-table shape, P5: one d3 sanity row). No
+  # storagelands2hg overnight rows (the smoke/regression canary covers the second-head X burn).
+  "storagelands    0  4004 2000 0"
+  "storagelands    0  6006 2000 0"
+  "storagelands    0  8008 2000 0"
+  "storagelands    0 10010 2000 0"
+  "storagelands    3  4004   25 10"
+  "storagelands    5  4004  300 20"
+  "storagelands    5  5005  300 20"
+  "storagelands    5  6006  300 20"
+  "storagelands    5  7007  300 20"
   # Elves unlimited backstop: see the REGRESSION block (screen 2026-11-26).
   "elves        3 30381   20 0"
   "elves        5 30381   20 0"
   # Worldfire unlimited backstop: see the REGRESSION block (screen 2026-11-21); 30521 gi0 under 5 s at both depths.
   "worldfire    3 30521    1 0"
   "worldfire    5 30521    1 0"
+  # Storage Lands unlimited backstop: see the REGRESSION block (screen 2026-11-28); 30301 gi0 under 5 s at both depths.
+  "storagelands    3 30301    1 0"
+  "storagelands    5 30301    1 0"
   # Maze's End unlimited backstop: same 2026-11-18 screen (see the REGRESSION half). 30341 gi0 and 30441 gi0
   # finished under 5 s at both depths.
   "mazesend     3 30341    1 0"
