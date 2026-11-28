@@ -11103,7 +11103,7 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     if (def->params.attach_target_equipment) { entry.attach_equip_id = attach_equip_id; }
     // Crackle with Power: carry the declared extra-target count so ResolveDirectDamage's derived
     // discount + faithful 5X damage match the rollout's (lockstep). Scale_x spells only.
-    if (IsCrackleCountSpell(*def)) { entry.crackle_targets = crackle_targets; }
+    if (IsXCountTargetSpell(*def)) { entry.crackle_targets = crackle_targets; }   // + fixed up-to-N X burns
     // Scaled divided-damage spell (Magma Opus): carry the committed opponent-face damage on the same
     // field so ResolveDirectDamage deals exactly that to the opponent. Set only when a scaled variant
     // was chosen (crackle_targets >= 0); a normal Magma cast leaves it unset -> full damage (byte-
@@ -11440,7 +11440,7 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     // spell (they all have has_x).
     if (chosen_x > 0 && def->card.m_mana_cost.has_x)
     {
-        int pips = def->card.m_mana_cost.x_pips; if (pips < 1) { pips = 1; }
+        const int pips = CastXPips(*def, state);   // surge (live once a spell was cast this turn): one {X}
         effective.generic += chosen_x * pips;
         // Crackle: derive the discount from the declared count (lockstep with enumeration + rollout).
         // Gargos-style reductions on the TOTAL (CR 601.2f) + Hinata: the one shared X discount.

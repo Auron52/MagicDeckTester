@@ -399,6 +399,9 @@ bool EffectHandler::Resolve(GameState& state, const StackEntry& entry, const Car
     // chapter I (CR 714.2a). Same safety argument: the resolution is complete, so chapter I may
     // append the creature it free-casts. Rollout twin: apply_one's DrainPendingSagaEnters calls.
     DrainPendingSagaEnters(state);
+    // ...and Drop of Honey's no-creature state trigger: this resolution may have entered the enchantment onto an empty
+    // board or killed the last creature. Rollout twins: apply_one's drains. One bool test without the card.
+    DropOfHoneyStateCheck(state);
     return ok;
 }
 
@@ -1031,7 +1034,7 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
     // killed creature leaves the target pool for later spells. The opponent FACE damage was applied
     // by the target loop above (Targeting::Any sets only the opp-face target); this adds the extras.
     // Lockstep with ApplyPlanDirect (the rollout resolves the identical set from crackle_targets).
-    if (IsCrackleCountSpell(def))
+    if (IsXCountTargetSpell(def))   // Crackle, or a fixed "up to N targets" X burn (Fall of the Titans)
     {
         CrackleHitExtraTargets(state, entry.controller_index, damage, entry.crackle_targets.value_or(-1));
     }

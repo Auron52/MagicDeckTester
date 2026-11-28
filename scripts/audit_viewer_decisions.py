@@ -781,6 +781,16 @@ MANIFEST = {
     # Reaper from the Abyss's morbid "destroy target non-Demon creature": the `target` board click over
     # every legal target, both sides (PerformEndStepMorbidDestroy).
     "endstep_morbid_destroy_target_creature": ("target", truthy),
+    # Drop of Honey's upkeep "destroy the creature with the least power ... you choose one of them" (Storage Lands,
+    # 2026-11-28): among DISTINCT tied creatures, the `target`-style board click (g_play_loyalty_chooser, Reaper's);
+    # identical tied spawns are folded (no choice). PerformUpkeepDestroyLeastPower.
+    "upkeep_destroy_least_power_creature": ("target", truthy),
+    # Fall of the Titans' "each of up to two targets": the `target` decision over CrackleTargetOrder (face, creatures,
+    # self, 2HG head 2), up to two picks -- the Crackle path (TurnSolver apply_one, main.cpp's crackle legal set).
+    "x_damage_max_targets": ("target", positive),
+    # Surge: the surge-priced cast is its own main_phase plan VARIANT (Action::surge_pending) while no spell has
+    # been cast; once one has, surge IS the cost (strictly cheaper, riderless -- no choice).
+    "surge_cost": ("main_phase", present),
     # Turntimber Symbiosis front: WHICH creature to put (or decline) = named plan variants.
     "look_top_put_creature_count": ("main_phase",     positive),
     # Turntimber back face: pay-3-life-or-tapped rides the shared land_entry chooser.
@@ -1181,6 +1191,8 @@ def _cost_mv(card, cost_from):
 # one dangerous error; under-listing just yields a longer, safe review list.
 # ---------------------------------------------------------------------------
 INERT_PARAMS = {
+    # Storage Lands (2026-11-28)
+    "sacrifice_when_no_creatures": "Drop of Honey's 'when there are no creatures on the battlefield, sacrifice this enchantment' -- a forced state trigger on itself, no choice",
     # Elves (2026-11-26) -- payloads and magnitudes of choices classified in MANIFEST.
     "multikick_enter_counters": "Joraga Warcaller -- enters with K +1/+1 counters, K fixed by the kick count already chosen (multikicker_cost -> main_phase), no choice of its own",
     "lord_per_own_plus_counter": "Joraga Warcaller -- a static lord whose bonus scales with the counters on it, no choice",
@@ -2707,6 +2719,10 @@ def modeled_tokens(card):
             t.add("search")
     if p.get("endstep_morbid_destroy_target_creature"):
         t.add("target")
+    if p.get("upkeep_destroy_least_power_creature") or p.get("x_damage_max_targets"):
+        t.add("target")   # Drop of Honey's tie pick; Fall of the Titans' up-to-two targets
+    if p.get("upkeep_destroy_least_power_creature"):
+        t.add("modal")    # its "you choose one of them" IS that tie pick (the loyalty/target board click)
     # Shadowborn INT-3: Thrumming Stone's ripple -- reveal (`dig`) and the free casts (`free_cast`).
     if p.get("grants_ripple") or p.get("ripple"):
         t.update({"reveal", "cast"})

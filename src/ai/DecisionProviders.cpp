@@ -9369,6 +9369,11 @@ int GenericProvider::CastOrderRank(const GameState& s, const CardDefinition& def
     if ((s_ideal_order || PromoteCantripsInCastOrder())
         && !g_suppress_ideal_order_tier && IsIdealOrderCantrip(def)) { return 2; }
     if (def.params.lifegain_to_loss)             { return 0; }
+    //   21 a SURGE card (Fall of the Titans): after every other tier up to the ordinary payoff (20), so a plan
+    //      that casts it beside another spell casts that spell FIRST and the surge cost is live at its cast
+    //      (SubsetHasUnenabledSurge requires exactly that). A correctness order, not a preference: the
+    //      surge-priced variant is not payable otherwise. Only surge cards carry surge_cost (byte-identical).
+    if (def.params.surge_cost.has_value())      { return 21; }
     if (def.params.max_casts_after >= 0)         { return 18; }
     if (!def.params.reduces_spell_color.empty()) { return 16; }
     //    8 a COLOURED-pip subtype cost reducer that is itself a creature (Ragemonger): before the
@@ -28170,6 +28175,7 @@ namespace
     const PreventDamageProvider  g_prevent_damage;
     const MazesEndProvider       g_mazes_end;
     const WorldfireProvider      g_worldfire;
+    const StorageLandsProvider   g_storage_lands;
     const EnchantedEveningProvider g_enchanted_evening;
 }
 
@@ -31044,6 +31050,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // fetchlands, Seething Song / Irencrag Feat (red storm), the tutors and cantrips (blue staples).
     // Returns FIRST: the fetchlands and tutors set `anti` alone.
     bool worldfire = false;
+    bool storage_lands = false;   // StorageLandsProvider: Drop of Honey / Fall of the Titans / Tinder Farm / a green storage land
     // ENCHANTED EVENING (onboarding 2026-11-25): OR of params no other card carries -- Sterling Grove's
     // enchantment shroud grant, Enchantress's Presence's cast-TYPE draw (draw_on_cast_types; Sram's
     // subtype form is a different param), and the lock cluster's params as they land (Enchanted Evening's
@@ -31101,6 +31108,12 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
             || !p.damage_all_creatures_x_per_subtype.empty()) { mazes_end = true; }
         if (p.exile_all_permanents_hands_graveyards || p.each_player_life_becomes >= 0
             || (def->card.IsCreature() && p.suspend_time_counters > 0)) { worldfire = true; }
+        // STORAGE LANDS: see StorageLandsProvider (DecisionProviders.h) for the four-card signature.
+        if (p.upkeep_destroy_least_power_creature || p.sacrifice_when_no_creatures
+            || p.surge_cost.has_value() || p.x_damage_max_targets > 0
+            || p.sac_for_mana_color.size() > 1
+            || (p.storage_land && std::find(p.produces.begin(), p.produces.end(), Color::Green) != p.produces.end()))
+        { storage_lands = true; }
         if (p.grants_other_enchantments_shroud || !p.draw_on_cast_types.empty()
             || p.static_all_permanents_enchantments || p.static_animate_other_nonaura_enchantments_mv
             || p.destroy_opp_enchantments_then_own_if_untapped_land || p.destroy_up_to_artifacts_enchantments > 0
@@ -31747,6 +31760,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Maze's End: FIRST -- its signature is carried by no other deck, so the position is free.
     // Worldfire: FIRST -- its signature is carried by no other deck, so the position is free.
     // Enchanted Evening: FIRST -- its signature is carried by no other deck, so the position is free.
+    if (storage_lands) { return g_storage_lands; }   // its own params only (see StorageLandsProvider)
     if (enchanted_evening) { return g_enchanted_evening; }
     if (worldfire)   { return g_worldfire; }
     if (mazes_end)   { return g_mazes_end; }

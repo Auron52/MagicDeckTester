@@ -1983,6 +1983,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         bool echo = false;
         // Shadowborn INT-2 (GameState::deck_has_morbid / deck_has_count_anthem / deck_has_demon_triggers).
         bool morbid = false, count_anthem = false, demon_triggers = false, sac_named = false;
+        bool least_power_destroy = false;   // Drop of Honey (GameState::deck_has_least_power_destroy)
         bool revolt = false;
         bool reads_damage_dealt = false;   // Needle Drop (GameState::deck_reads_damage_dealt)
         bool ripple = false;   // Shadowborn INT-3: Thrumming Stone (grants_ripple) / innate ripple
@@ -2102,6 +2103,8 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 if (d->params.endstep_morbid_destroy_target_creature || d->params.upkeep_sacrifice_creature > 0
                     || d->params.endstep_each_player_discards_hand)
                 { demon_triggers = true; }
+                if (d->params.upkeep_destroy_least_power_creature || d->params.sacrifice_when_no_creatures)
+                { least_power_destroy = true; }
                 if (d->params.upkeep_sac_tutor_creatures > 0)  { sac_tutor = true; }
                 if (d->params.draw_trigger_damage > 0 || d->params.cast_trigger_instant_sorcery_draw > 0
                     || d->params.aura_damage_trigger_draw || d->params.soulbond_damage_trigger_draw
@@ -2286,6 +2289,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         StampWaveOpalSweep(state, deck);   // Parallax Wave + Opalescence (USER ruling 7); re-stamped in SetupGame
         state.deck_has_count_anthem        = garth || count_anthem;
         state.deck_has_demon_triggers      = garth || demon_triggers;
+        state.deck_has_least_power_destroy = garth || least_power_destroy;   // Drop of Honey
         state.deck_has_sac_named           = garth || sac_named;
         // Same reasoning, no lever: a clear bit proves no spell can have ripple (no granter, no innate
         // instance), so every ripple scan (RippleInstances, the pin pass, the upkeep fan) is dead code.

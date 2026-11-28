@@ -1,0 +1,380 @@
+// STORAGE LANDS onboarding (2026-11-28, docs/design/analysis-Storage Lands.md): the GREEN storage lands (Rushwood
+// Grove / Hollow Trees on the colour-generic storage path), Tinder Farm's two-colour sac pin, Drop of Honey's upkeep
+// destroy + no-creature state trigger (both worlds, including our own creature), and Fall of the Titans' SURGE
+// alternative cost and fixed "up to two targets" count.
+#include <doctest/doctest.h>
+#include "ai/AIEngine.h"
+#include "ai/DecisionProviders.h"
+#include "ai/ManaPayment.h"
+#include "ai/TurnSolver.h"
+#include "cards/CardDatabase.h"
+#include "core/EffectHandler.h"
+#include "core/GameEngine.h"
+#include "core/GameSetup.h"
+#include "core/GameState.h"
+#include "core/HeuristicDefaults.h"
+#include "core/SpellEffects.h"
+#include "mtg_test_seam.h"
+
+#include <algorithm>
+#include <string>
+#include <vector>
+
+namespace {
+const CardDefinition& SLDef(const std::string& name)
+{
+    static const bool loaded = [] { CardDatabase::Instance().LoadFromJson(
+        ResolveHeuristicDefaultsPath("src/cards/data/cards.json")); return true; }();
+    REQUIRE(loaded);
+    const auto* d = CardDatabase::Instance().Lookup(name);
+    REQUIRE(d != nullptr);
+    return *d;
+}
+Card SLCard(const std::string& name, int id)
+{ Card c = SLDef(name).card; c.m_number = id; return c; }
+Permanent& SLPut(GameState& s, const std::string& name, int id, int who = 0, bool tapped = false)
+{
+    Permanent p; p.card = SLCard(name, id); p.controller_index = who; p.owner_index = who;
+    p.tapped = tapped; p.entered_this_turn = false; s.battlefield.push_back(p);
+    return s.battlefield.back();
+}
+// A scheduled opponent spawn exactly as GameEngine materialises one ("N/N Creature", opponent's, def-less).
+void SLSpawn(GameState& s, int pt)
+{
+    Card t; t.m_name = std::to_string(pt) + "/" + std::to_string(pt) + " Creature"; t.RehashName();
+    t.AddType(CardType::Creature); t.m_power = pt; t.m_toughness = pt; t.m_number = s.next_opp_spawn_number++;
+    Permanent p; p.card = t; p.controller_index = 1; p.owner_index = 1; s.battlefield.push_back(p);
+}
+int SLCount(const GameState& s, const std::string& name)
+{
+    return static_cast<int>(std::count_if(s.battlefield.begin(), s.battlefield.end(),
+        [&](const Permanent& p) { return p.card.m_name.str() == name; }));
+}
+bool SLInZone(const std::vector<Card>& z, const std::string& name)
+{ return std::any_of(z.begin(), z.end(), [&](const Card& c) { return c.m_name.str() == name; }); }
+struct ScopedHeadsSL
+{
+    int saved;
+    explicit ScopedHeadsSL(int n) : saved(gamesetup::t_setup.opponent_heads) { gamesetup::t_setup.opponent_heads = n; }
+    ~ScopedHeadsSL() { gamesetup::t_setup.opponent_heads = saved; }
+};
+}   // namespace
+
+TEST_CASE("storage lands: the green twins load as storage batteries that make {G}")
+{
+    for (const char* n : { "Rushwood Grove", "Hollow Trees" })
+    {
+        const CardDefinition& d = SLDef(n);
+        CHECK(d.params.storage_land);
+        CHECK(d.params.enters_tapped);
+        REQUIRE(d.params.produces.size() == 1);
+        CHECK(d.params.produces[0] == Color::Green);
+    }
+    CHECK(SLDef("Rushwood Grove").params.storage_charge_mode == "tap");
+    CHECK(SLDef("Hollow Trees").params.storage_charge_mode == "upkeep_if_tapped");
+}
+
+TEST_CASE("storage lands: a charged Rushwood Grove bursts its counters as GREEN mana and pays {G}{G}{G}")
+{
+    GameState s; s.active_player_index = 0; s.turn_number = 4;
+    Permanent& g = SLPut(s, "Rushwood Grove", 10);
+    g.storage_counters = 3;
+    const ManaPool pool = AvailableManaPool(s, nullptr);
+    CHECK(pool.green == 3);
+    CHECK(pool.red == 0);
+    ManaCost ggg; ggg.green = 3;
+    ManaPool avail = pool;
+    AIEngine ai;
+    REQUIRE(MtgTestSeam::TapForCost(ai, s, ggg, avail, false));
+    CHECK(s.battlefield[0].tapped);
+    CHECK(s.battlefield[0].storage_counters == 0);
+}
+
+TEST_CASE("storage lands: an idle Hollow Trees / Rushwood Grove banks a counter at the turn boundary (rollout)")
+{
+    GameState s; s.active_player_index = 0; s.turn_number = 4;
+    SLPut(s, "Rushwood Grove", 10);
+    SLPut(s, "Hollow Trees", 11);
+    for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(s));
+    for (const Permanent& p : s.battlefield) { CHECK(p.storage_counters == 1); }
+}
+
+TEST_CASE("Tinder Farm: the two-colour pin floats exactly one {R} and one {W}")
+{
+    const CardDefinition& d = SLDef("Tinder Farm");
+    CHECK(d.params.sac_for_mana_amount == 2);
+    CHECK(d.params.sac_for_mana_color == "RW");
+    REQUIRE(d.params.produces.size() == 1);
+    CHECK(d.params.produces[0] == Color::Green);
+
+    ManaPool p;
+    AddColorToPool(p, "RW", 2);
+    CHECK(p.red == 1);
+    CHECK(p.white == 1);
+    CHECK(p.wild == 0);
+    ManaPool q;                          // one letter and none: unchanged behaviour
+    AddColorToPool(q, "R", 2);
+    AddColorToPool(q, "", 1);
+    CHECK(q.red == 2);
+    CHECK(q.wild == 1);
+
+    GameState s; s.active_player_index = 0; s.turn_number = 3;
+    SLPut(s, "Tinder Farm", 10);
+    ApplySacForMana(s, 0, 10, d.params.sac_for_mana_color, d.params.sac_for_mana_amount);
+    CHECK(s.battlefield.empty());
+    CHECK(SLInZone(s.players[0].graveyard, "Tinder Farm"));
+    CHECK(s.floating_mana.red == 1);
+    CHECK(s.floating_mana.white == 1);
+    CHECK(s.floating_mana.green == 0);
+}
+
+TEST_CASE("Tinder Farm: a lone Farm cracks for Lightning Helix's {R}{W} (the search finds the line)")
+{
+    GameState s; s.active_player_index = 0; s.turn_number = 3;
+    s.players[1].life = 20;
+    SLPut(s, "Tinder Farm", 10);
+    s.players[0].hand = { SLCard("Lightning Helix", 20) };
+    for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    bool found = false;
+    for (const TurnSolver::Plan& pl : plans)
+    {
+        bool sac = false, helix = false;
+        for (const Action& a : pl.actions)
+        {
+            if (a.kind == Action::Kind::SacForMana && a.card_name.str() == "Tinder Farm")
+            { sac = true; CHECK(a.chosen_float_color.str() == "RW"); }
+            if (a.kind == Action::Kind::CastFromHand && a.card_name.str() == "Lightning Helix") { helix = true; }
+        }
+        if (!(sac && helix)) { continue; }
+        found = true;
+        GameState roll = s;
+        TurnSolver::ApplyPlan(roll, pl, true);
+        CHECK(roll.players[1].life == 17);
+        CHECK(SLInZone(roll.players[0].graveyard, "Tinder Farm"));
+    }
+    CHECK(found);
+}
+
+TEST_CASE("Drop of Honey: the upkeep destroys the least-power creature, either side, ours last")
+{
+    GameState s; s.active_player_index = 0; s.turn_number = 5;
+    SLPut(s, "Drop of Honey", 10);
+    SLPut(s, "Emrakul, the Aeons Torn", 11);
+    SLSpawn(s, 2);
+    SLSpawn(s, 1);
+    SLSpawn(s, 1);     // an identical tied spawn: one class, either copy
+    for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+
+    PerformUpkeepDestroyLeastPower(s);
+    CHECK(SLCount(s, "1/1 Creature") == 1);
+    CHECK(SLCount(s, "2/2 Creature") == 1);
+    PerformUpkeepDestroyLeastPower(s);
+    CHECK(SLCount(s, "1/1 Creature") == 0);
+    PerformUpkeepDestroyLeastPower(s);
+    CHECK(SLCount(s, "2/2 Creature") == 0);
+    CHECK(SLCount(s, "Emrakul, the Aeons Torn") == 1);
+    CHECK(SLCount(s, "Drop of Honey") == 1);
+
+    // Our own Emrakul is the only creature left: it is destroyed, its graveyard trigger shuffles the graveyard
+    // (Emrakul included) into the library, and then -- no creature on the battlefield -- Drop of Honey is
+    // sacrificed into the now-empty graveyard.
+    const std::size_t lib_before = s.players[0].library.size();
+    PerformUpkeepDestroyLeastPower(s);
+    CHECK(SLCount(s, "Emrakul, the Aeons Torn") == 0);
+    CHECK(SLCount(s, "Drop of Honey") == 0);
+    CHECK(s.players[0].library.size() == lib_before + 1);
+    CHECK(SLInZone(s.players[0].library, "Emrakul, the Aeons Torn"));
+    REQUIRE(s.players[0].graveyard.size() == 1);
+    CHECK(s.players[0].graveyard[0].m_name.str() == "Drop of Honey");
+}
+
+TEST_CASE("Drop of Honey: executor and rollout upkeeps destroy the same creature (lockstep)")
+{
+    GameState base; base.active_player_index = 0; base.turn_number = 5;
+    SLPut(base, "Drop of Honey", 10);
+    SLPut(base, "Emrakul, the Aeons Torn", 11);
+    SLSpawn(base, 3);
+    for (int i = 0; i < 6; ++i) { base.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+
+    GameState ex = base;
+    AIEngine eng(MulliganProfile::DefaultProfile(), 0, 0);
+    GameEngine ge(eng);
+    MtgTestSeam::GeUpkeepStep(ge, ex);
+
+    GameState ro = base;
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(ro));
+    for (const GameState* g : { &ex, &ro })
+    {
+        CHECK(SLCount(*g, "3/3 Creature") == 0);
+        CHECK(SLCount(*g, "Emrakul, the Aeons Torn") == 1);
+        CHECK(SLCount(*g, "Drop of Honey") == 1);
+    }
+}
+
+TEST_CASE("Drop of Honey: cast onto an empty board it is sacrificed at once (both worlds)")
+{
+    GameState base; base.active_player_index = 0; base.turn_number = 3;
+    SLPut(base, "Forest", 10);
+    base.players[0].hand = { SLCard("Drop of Honey", 20) };
+    for (int i = 0; i < 4; ++i) { base.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+
+    GameState real = base;
+    AIEngine ai;
+    ManaPool available = AvailableManaPool(real, nullptr);
+    MtgTestSeam::CastSpellFromHand(ai, real, real.players[0].hand.front(), available, 0);
+    REQUIRE(real.stack.size() == 1);
+    StackEntry entry = real.stack.back(); real.stack.pop_back();
+    EffectHandler::Resolve(real, entry, SLDef("Drop of Honey"));
+
+    GameState roll = base;
+    TurnSolver::Plan plan; Action cast; cast.kind = Action::Kind::CastFromHand;
+    cast.card_name = "Drop of Honey"; cast.hand_index = 0;
+    plan.actions.push_back(cast);
+    TurnSolver::ApplyPlan(roll, plan, true);
+
+    for (const GameState* g : { &real, &roll })
+    {
+        CHECK(SLCount(*g, "Drop of Honey") == 0);
+        CHECK(SLInZone(g->players[0].graveyard, "Drop of Honey"));
+    }
+
+    // With a creature out it stays.
+    GameState held = base;
+    SLSpawn(held, 1);
+    TurnSolver::ApplyPlan(held, plan, true);
+    CHECK(SLCount(held, "Drop of Honey") == 1);
+}
+
+TEST_CASE("Drop of Honey: a burn spell that kills the last creature sacrifices it (rollout apply)")
+{
+    GameState s; s.active_player_index = 0; s.turn_number = 3;
+    SLPut(s, "Drop of Honey", 9);
+    SLPut(s, "Mountain", 10);
+    SLSpawn(s, 1);
+    REQUIRE(s.battlefield.size() == 3);
+    // Kill the spawn through the shared damage-to-creature SBA path, then the state check.
+    s.battlefield.back().damage = 1;
+    const Permanent dead = s.battlefield.back();
+    s.battlefield.pop_back();
+    OnCreatureDies(s, 1, dead.card, false, 0, nullptr, 0, 1);
+    DropOfHoneyStateCheck(s);
+    CHECK(SLCount(s, "Drop of Honey") == 0);
+    CHECK(SLInZone(s.players[0].graveyard, "Drop of Honey"));
+}
+
+TEST_CASE("Fall of the Titans: surge is the live cost once another spell was cast this turn")
+{
+    const CardDefinition& d = SLDef("Fall of the Titans");
+    REQUIRE(d.params.surge_cost.has_value());
+    CHECK(d.params.surge_cost->x_pips == 1);
+    CHECK(d.card.m_mana_cost.x_pips == 2);
+    CHECK(d.params.x_damage_max_targets == 2);
+    CHECK(IsXCountTargetSpell(d));
+    CHECK_FALSE(IsCrackleCountSpell(d));
+    CHECK(XCountTargetCap(d, 7) == 1);
+
+    GameState s; s.active_player_index = 0; s.turn_number = 3;
+    CHECK_FALSE(SurgeCostLive(d, s));
+    CHECK(CastXPips(d, s) == 2);
+    CHECK(CastXPips(d, s, /*surge_pending=*/true) == 1);
+    CHECK(EffectiveSpellCost(d, s).red == 1);
+    s.spells_cast_this_turn = 1;
+    CHECK(SurgeCostLive(d, s));
+    CHECK(CastXPips(d, s) == 1);
+    const ManaCost live = EffectiveSpellCost(d, s);
+    CHECK(live.red == 1);
+    CHECK(live.x_pips == 1);
+    // A card without surge: the printed count, whatever was cast.
+    CHECK(CastXPips(SLDef("Crackle with Power"), s) == 3);
+}
+
+TEST_CASE("Fall of the Titans: alone it is offered at the printed {X}{X}{R}, never surge-priced")
+{
+    GameState s; s.active_player_index = 0; s.turn_number = 3; s.players[1].life = 20;
+    for (int i = 0; i < 5; ++i) { SLPut(s, "Mountain", 10 + i); }
+    s.players[0].hand = { SLCard("Fall of the Titans", 20) };
+    for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+    int best_x = 0;
+    for (const TurnSolver::Plan& pl : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        for (const Action& a : pl.actions)
+        {
+            if (a.kind != Action::Kind::CastFromHand || a.card_name.str() != "Fall of the Titans") { continue; }
+            CHECK_FALSE(a.surge_pending);
+            best_x = std::max(best_x, a.chosen_x);
+        }
+    }
+    CHECK(best_x == 2);   // (5 - 1) / 2
+}
+
+TEST_CASE("Fall of the Titans: after Seething Song the surge-priced cast is findable and pays {X}{R}")
+{
+    GameState s; s.active_player_index = 0; s.turn_number = 3; s.players[1].life = 20;
+    for (int i = 0; i < 3; ++i) { SLPut(s, "Mountain", 10 + i); }
+    s.players[0].hand = { SLCard("Seething Song", 20), SLCard("Fall of the Titans", 21) };
+    for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+    bool found = false;
+    for (const TurnSolver::Plan& pl : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        bool song = false; const Action* fall = nullptr;
+        for (const Action& a : pl.actions)
+        {
+            if (a.kind != Action::Kind::CastFromHand) { continue; }
+            if (a.card_name.str() == "Seething Song") { song = true; }
+            if (a.card_name.str() == "Fall of the Titans") { fall = &a; }
+        }
+        if (fall == nullptr) { continue; }
+        // A surge-priced variant never stands alone (SubsetHasUnenabledSurge).
+        if (fall->surge_pending) { CHECK(song); }
+        if (!(song && fall->surge_pending)) { continue; }
+        found = true;
+        CHECK(fall->chosen_x == 2);   // (3 - 1) / 1 at the surge cost, sized before the Song's float
+        GameState roll = s;
+        TurnSolver::ApplyPlan(roll, pl, true);
+        CHECK(roll.players[1].life == 18);
+        CHECK(SLInZone(roll.players[0].graveyard, "Fall of the Titans"));
+    }
+    CHECK(found);
+
+    // The executor prices the same cast at {X}{R} once the Song has been cast.
+    GameState real = s;
+    AIEngine ai;
+    ManaPool available = AvailableManaPool(real, nullptr);
+    MtgTestSeam::CastSpellFromHand(ai, real, real.players[0].hand.front(), available, 0);
+    REQUIRE(real.stack.size() == 1);
+    { StackEntry e = real.stack.back(); real.stack.pop_back(); EffectHandler::Resolve(real, e, SLDef("Seething Song")); }
+    CHECK(real.spells_cast_this_turn == 1);
+    CHECK(real.floating_mana.Total() == 5);
+    available = AvailableManaPool(real, nullptr);
+    MtgTestSeam::CastSpellFromHand(ai, real, real.players[0].hand.front(), available, 4);   // X = 4: {4}{R}
+    REQUIRE(real.stack.size() == 1);
+    { StackEntry e = real.stack.back(); real.stack.pop_back(); EffectHandler::Resolve(real, e, SLDef("Fall of the Titans")); }
+    CHECK(real.players[1].life == 16);
+}
+
+TEST_CASE("Fall of the Titans: in 2HG the second target is the second head (2X into the team pool), both worlds")
+{
+    ScopedHeadsSL heads(2);
+    GameState s; s.active_player_index = 0; s.turn_number = 3; s.players[1].life = 30;
+    for (int i = 0; i < 7; ++i) { SLPut(s, "Mountain", 10 + i); }
+    s.players[0].hand = { SLCard("Fall of the Titans", 21) };
+    for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+    bool found = false;
+    for (const TurnSolver::Plan& pl : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        for (const Action& a : pl.actions)
+        {
+            if (a.kind != Action::Kind::CastFromHand || a.card_name.str() != "Fall of the Titans") { continue; }
+            if (a.chosen_x != 3) { continue; }
+            found = true;
+            CHECK(a.crackle_targets == 1);     // the declared extra target: head 2
+            CHECK(a.direct_damage == 6);
+            GameState roll = s;
+            TurnSolver::ApplyPlan(roll, pl, true);
+            CHECK(roll.players[1].life == 24);
+        }
+    }
+    CHECK(found);
+}

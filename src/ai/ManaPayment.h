@@ -77,6 +77,16 @@ ManaCost EffectiveSpellCost(const CardDefinition& def, const GameState& state, i
 bool SpliceHandHasReveals(const GameState& state, const Card& base, int splice_count);
 ManaCost EffectiveSpellCostWithBase(const CardDefinition& def, const GameState& state,
                                     const ManaCost& alternate_base);
+// SURGE (CR 702.117; CardParams::surge_cost -- Fall of the Titans). Live once ANOTHER spell was cast this turn
+// (spells_cast_this_turn > 0 when the cost is determined: every cast site counts its own cast AFTER paying).
+// EffectiveSpellCost takes the surge cost as its alternate base whenever it is live (no card carries a surge
+// rider, so it is strictly cheaper). CastXPips = the {X} count of the cost actually paid: the surge cost's when
+// live or `surge_pending` (the enumerator's surge-priced variant, Action::surge_pending, whose subset gate
+// guarantees an earlier cast), else the printed one; >= 1. CastBaseCost = the fixed part on the same terms.
+// A card without surge_cost: the printed x_pips and EffectiveSpellCost, byte-identical.
+bool SurgeCostLive(const CardDefinition& def, const GameState& state);
+int  CastXPips(const CardDefinition& def, const GameState& state, bool surge_pending = false);
+ManaCost CastBaseCost(const CardDefinition& def, const GameState& state, bool surge_pending);
 // THE GRAVEYARD-CAST PRICE (Spirits integrator B, 2026-11-13): what a spell cast FROM THE GRAVEYARD costs --
 // a flashback card (Lingering Souls, Faithless Looting) at its flashback_cost, a retrace card (Throes of
 // Chaos) and a Lurrus permission cast at the printed cost -- through the same EffectiveSpellCost every

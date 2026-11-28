@@ -1409,6 +1409,108 @@
    }
   },
   {
+   "name": "Rushwood Grove",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "This land enters tapped.\n{T}: Put a storage counter on this land.\n{T}, Remove any number of storage counters from this land: Add {G} for each storage counter removed this way. [STORAGE-COUNTER BATTERY, the GREEN twin of Mercadian Bazaar (storage_land, storage_charge_mode:tap, produces G; never sacrificed). Same engine path as Bazaar, which is colour-generic: every burst site reads the land's `produces` (EffectiveProducesFor / PermanentManaYield), so this is a VARIABLE {G} source. CHARGE: '{T}: Put a storage counter' is modelled as +1 counter at the END of any turn the land is left UNTAPPED (weakly dominant: an idle Grove never wants to sit uncharged), reproducing the literal accumulation and earliest useful burst (turn played + 2) exactly. BURST: a tap releases ALL its counters as {G} (ManaPayment's storage branch); mana the turn does not spend floats until the phase ends. SIMPLIFICATION (shared with Bazaar / Dwarven Hold, PROVISIONAL deferral): 'remove ANY NUMBER' is modelled as all-or-nothing -- the search can hold the land (bank every counter) or burst it all, never burst some and bank the rest. Bank-the-rest is a real line for a storage deck and is listed in the Storage Lands ledger for the USER.]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "G"
+    ],
+    "enters_tapped": true,
+    "storage_land": true,
+    "storage_charge_mode": "tap"
+   }
+  },
+  {
+   "name": "Hollow Trees",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "This land enters tapped.\nYou may choose not to untap this land during your untap step.\nAt the beginning of your upkeep, if this land is tapped, put a storage counter on it.\n{T}, Remove any number of storage counters from this land: Add {G} for each storage counter removed this way. [STORAGE-COUNTER BATTERY, the GREEN twin of Dwarven Hold (storage_land, storage_charge_mode:upkeep_if_tapped, produces G; never sacrificed). Same engine path as Dwarven Hold, which is colour-generic (every burst site reads `produces`). CHARGE: modelled as +1 counter at the END of any turn the land is left UNTAPPED -- this weakly-dominant 'charge while idle' rule reproduces the literal 'hold tapped -> +1 at upkeep' accumulation exactly (same count per turn, same earliest useful burst: turn played + 2) without modelling the hold-tapped board state; the human-play pre-draw hold decision (storage_hold, upkeep_if_tapped) is the Dwarven Hold one. BURST: a tap releases ALL its counters as {G}; unspent mana floats until the phase ends. SIMPLIFICATION (shared with Dwarven Hold / Bazaar, PROVISIONAL deferral): 'remove ANY NUMBER' is all-or-nothing (hold the land, or burst every counter) -- burst-some-bank-the-rest is not offered; see the Storage Lands ledger.]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "G"
+    ],
+    "enters_tapped": true,
+    "storage_land": true,
+    "storage_charge_mode": "upkeep_if_tapped"
+   }
+  },
+  {
+   "name": "Tinder Farm",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "This land enters tapped.\n{T}: Add {G}.\n{T}, Sacrifice this land: Add {R}{W}. [Mirage sac land, the two-colour shape of Dwarven Ruins: a basic_land producing {G} (the repeatable {T}: Add {G}) + sac_for_mana_amount 2 with sac_for_mana_color \"RW\" -- a MULTI-LETTER pin, one mana of EACH listed colour (AddColorToPool), so the crack floats exactly {R} and {W}, never two of one colour. The crack is the same SacForMana action as Dwarven Ruins (searched: crack it or not; the {T}: {G} mode is the ordinary land tap). The subset gates credit the crack as -1 {G} (the replaced tap) +1 {R} +1 {W} (CreditFixedColorSac) and widen the colour set by both letters. {W} is off-colour for the Storage Lands list but modelled faithfully.]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "G"
+    ],
+    "enters_tapped": true,
+    "sac_for_mana_amount": 2,
+    "sac_for_mana_color": "RW"
+   }
+  },
+  {
+   "name": "Maze of Ith",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "{T}: Untap target attacking creature. Prevent all combat damage that would be dealt to and dealt by that creature this turn. [A LAND WITH NO MANA ABILITY: modelled as a plain land drop (template custom, no `produces`), like a fetchland without its fetch -- it counts as a land for land drops (Exploration / Burgeoning) and is never a mana source. Its one ability is OMITTED as a SOUND FOLD, not a lossy prune (PROVISIONAL deferral, USER sign-off owed): it can only target an ATTACKING creature; the goldfish opponent never attacks, so every legal target is one of OUR attackers, and using it prevents all of that creature's combat damage. Untapping it buys nothing in this list (its only creature, Emrakul, has no tap ability and the opponent never attacks into a blocker), so activating it is strictly dominated by not activating it. A deck with a tap-ability creature (a dork that attacks, then untaps to make mana in main 2) would need it modelled.]",
+   "template": "custom"
+  },
+  {
+   "name": "Drop of Honey",
+   "mana_cost": "{G}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "At the beginning of your upkeep, destroy the creature with the least power. It can't be regenerated. If two or more creatures are tied for least power, you choose one of them.\nWhen there are no creatures on the battlefield, sacrifice this enchantment. [UPKEEP DESTROY (upkeep_destroy_least_power_creature; PerformUpkeepDestroyLeastPower, BOTH worlds' upkeep after the Overlord sacrifice): over EVERY creature on the battlefield, ours included (it can destroy our own Emrakul; Emrakul's graveyard shuffle then fires through OnCreatureDies). Power is the combat power (CombatPowerOf). Indestructible: not destroyed, the trigger does nothing. 'Can't be regenerated': no regeneration exists in the engine (inert). TIES: identical tied creatures (same controller, name, power, toughness, no counters -- the N/N opponent spawns) are folded (a sound identity fold). A tie between DISTINCT creatures is the controller's choice: human play gets the board click (the loyalty/target chooser, as Reaper from the Abyss); autonomous play takes the opponent's creature first, then the newest. That pick never fires in the Storage Lands pool (spawns are N/N and our only creature is Emrakul, 15/15) -- disclosed; a deck where it can fire must make it a searched axis (the Plan::demon_trigger_choice shape). STATE TRIGGER (sacrifice_when_no_creatures; DropOfHoneyStateCheck): checked after every spell resolution (both worlds), after the upkeep destroy, and at the untap step before opponent spawns arrive -- so it is sacrificed on entering an empty board and before a creature cast later in the same phase could keep it.]",
+   "template": "custom",
+   "parameters": {
+    "upkeep_destroy_least_power_creature": true,
+    "sacrifice_when_no_creatures": true
+   }
+  },
+  {
+   "name": "Fall of the Titans",
+   "mana_cost": "{X}{X}{R}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [
+    "Surge"
+   ],
+   "oracle_text": "Surge {X}{R} (You may cast this spell for its surge cost if you or a teammate has cast another spell this turn.)\nFall of the Titans deals X damage to each of up to two targets. [{X} DirectDamage, x_pips 2. SURGE (surge_cost {X}{R}, CR 702.117): an alternative cost live once ANOTHER spell was cast this turn (GameState::spells_cast_this_turn > 0 at cost determination, the cast itself not yet counted). It has no rider, so paying it when live is strictly dominant and every cost site takes it (EffectiveSpellCostImpl uses it as the alternate base; CastXPips reads its single {X}). Before any cast this turn the enumerator ALSO emits surge-priced variants (Action::surge_pending) sized at the surge cost; SubsetHasUnenabledSurge keeps them only beside another cast that the cast order puts first (Generic CastOrderRank 21 for a surge card), so 'Seething Song, then Fall for {X}{R}' is findable. 'You or a TEAMMATE': we have no teammate in this simulator (2HG here means two opposing heads), so 'you' is the whole condition. UP TO TWO TARGETS (x_damage_max_targets 2): the Crackle declared-count model capped at one extra target -- in 2HG the extra is the second opposing head (2X into the team pool); in a one-head game the single-target face model is used, and hitting an opponent creature as the second target is OMITTED (PROVISIONAL deferral: goldfish creatures never block, so it only matters through Drop of Honey's board-empty sacrifice).]",
+   "template": "direct_damage",
+   "parameters": {
+    "damage": 0,
+    "targeting": "any",
+    "surge_cost": "{X}{R}",
+    "x_damage_max_targets": 2
+   }
+  },
+  {
    "name": "Cascade Bluffs",
    "mana_cost": "",
    "types": [
