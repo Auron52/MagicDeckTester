@@ -134,6 +134,7 @@ add_custom_target(mtg_flag_registry
 add_library(mtg-core STATIC
     src/core/GameEngine.cpp
     src/core/ControlInject.cpp
+    src/core/ControlSched.cpp
     src/core/SpellEffects.cpp
     src/core/GameLogger.cpp
     src/core/EffectHandler.cpp
@@ -683,6 +684,7 @@ add_executable(mtg-test
     test/unit/test_greedy_tie_scoring.cpp
     test/unit/test_free_turns.cpp
     test/unit/test_control_inject.cpp
+    test/unit/test_control_sched.cpp
 )
 target_link_libraries(mtg-test PRIVATE mtg-core doctest::doctest)
 # Precompiled header for the unit tests ONLY (the engine binaries are untouched, so codegen and determinism

@@ -3,6 +3,7 @@
 #include "EffectHandler.h"
 #include "SpellEffects.h"
 #include "ControlInject.h"     // ctrl_inject / ctrl_record batch fields (default off; docs/design/control-inject-harness.md)
+#include "ControlSched.h"      // ctrl_log_cards: the [ctrl-sched] schedule log (read-only; default off; same doc, section 11)
 #include "FreeTurns.h"         // MTG_FREE_TURNS: the end-of-opponent-turn lock check (lockstep twin in TurnSolver)
 #include "../ai/AIEngine.h"
 #include "../ai/Combat.h"
@@ -359,9 +360,16 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         const bool rec = ctrlinject::Armed() && !m_ai.InRolloutForCtrlInject();
         const int  life0 = rec ? state.Opponent().life : 0;
         const bool lost0 = rec && OpponentHasLost(state);
-        opponent_turn();
+        {
+            // ctrl_log_cards (core/ControlSched.h): this turn's events are side=opp. Inert unless armed (real state).
+            ctrlsched::OppTurnScope _ctrl_sched(state);
+            opponent_turn();
+        }
         if (rec) { ctrlinject::OnOpponentTurn(state, life0, lost0); }
     };
+    // ctrl_log_cards (core/ControlSched.h): the schedule log's checkpoints between the steps of our turn, so a listed
+    // permanent's enter / leave is stamped with the step's round. Read-only; inert unless a job armed it.
+    auto sched_sync = [&]() { if (ctrlsched::On(state) && !m_ai.InRolloutForCtrlInject()) { ctrlsched::Sync(state); } };
     // MTG_FREE_TURN_REACH_AUDIT: the opponent's hand as OUR turn starts (empty unless the audit is on; no behaviour).
     std::vector<int> reach_hand_at_start;
     bool ctrl_skipped = false;   // a control-injection `skip` took this round's goldfisher turn
@@ -413,6 +421,7 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
             && ctrlinject::OnAfterUntap(state))
         { m_ai.DropCommittedLineForCtrlInject(); }
         UpkeepStep(state);   // includes UpkeepTail
+        sched_sync();
     }
     else if (at <= static_cast<int>(ResumeAt::UpkeepTail))
     {
@@ -423,8 +432,9 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
     {
         DrawStep(state);
         if (state.player_lost_on_draw) { return; }
+        sched_sync();
     }
-    if (at <= static_cast<int>(ResumeAt::Main1)) { MainPhase(state, /*is_pre_combat=*/true); }
+    if (at <= static_cast<int>(ResumeAt::Main1)) { MainPhase(state, /*is_pre_combat=*/true); sched_sync(); }
     // A main phase that killed the opponent ends the game here (CR 704.5a / 104.3a), exactly like
     // the post-combat check below. Without it a main-1 kill (Walking Ballista pings, a Heliod loop)
     // still played combat: the win turn was unchanged, but the final life totals were wrong and the
@@ -445,6 +455,7 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         // 2020-09-25). No main phase between them. Lockstep with TurnSolver's SimulateCombat wrapper.
         if (RunQueuedExtraCombats(state)) { return; }
         CombatPhase(state);
+        sched_sync();
         // State-based action (CR 704.5a / 104.3a): a player at 0 or less life loses
         // immediately -- before its controller gets priority for the post-combat main. Without
         // this check the turn would continue and a post-combat lifegain could "un-kill" a dead
@@ -455,7 +466,7 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         // turn (CheckWinCondition is the opponent's loss; PlayOut handles our own loss after).
         if (CheckWinCondition(state)) { return; }
     }
-    if (at <= static_cast<int>(ResumeAt::Main2)) { MainPhase(state, /*is_pre_combat=*/false); }
+    if (at <= static_cast<int>(ResumeAt::Main2)) { MainPhase(state, /*is_pre_combat=*/false); sched_sync(); }
     if (state.own_death_live && !CheckWinCondition(state) && SelfHasLost(state))
     { NoteOwnDeath(state); return; }
     // ...and the ones main 2 queued run after it, before the end step (no main phase follows them).
@@ -468,6 +479,7 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
     m_ai.DecideCrossingFetch(state);
     if (at <= static_cast<int>(ResumeAt::End))   { EndStep(state); }
     CleanupStep(state);
+    sched_sync();
 ctrl_skipped_round:
     state.boundary_dredge_active = true;
     state.scripted_boundary_dredge_cursor = 0;
@@ -1808,7 +1820,15 @@ void GameEngine::ResolveStack(GameState& state)
             CheckStateBasedActions(state);
             continue;
         }
+        // ctrl_log_cards (core/ControlSched.h): a listed instant / sorcery resolving is logged with what it hit.
+        // Read-only, real game only; -1 (nothing) unless a job armed it.
+        const int ctrl_sched_tok =
+            (ctrlsched::On(state) && !m_ai.InRolloutForCtrlInject() && entry.type == StackEntry::EntryType::Spell
+             && (entry.source.IsInstant() || entry.source.IsSorcery()))
+                ? ctrlsched::ResolveBegin(state, entry.source.m_name.str(), entry.source.m_number, entry.controller_index)
+                : -1;
         EffectHandler::Resolve(state, entry, *def);
+        if (ctrl_sched_tok >= 0) { ctrlsched::ResolveEnd(state, ctrl_sched_tok); }
 
         if (m_logger && is_draw_spell)
         {
@@ -1828,6 +1848,8 @@ void GameEngine::ResolveStack(GameState& state)
         // CR 704.5j after EVERY resolution, not only a legendary spell's (EffectHandler::Resolve): a GSZ-put second
         // Surrak, a reanimated copy. Rollout twin: DepletionSbaAtResolution's exit (TurnSolver.cpp).
         LegendRuleSbaCheckpoint(state);
+        // ctrl_log_cards (core/ControlSched.h): a listed permanent this resolution (or its SBAs) moved. Read-only.
+        if (ctrlsched::On(state) && !m_ai.InRolloutForCtrlInject()) { ctrlsched::Sync(state); }
     }
 }
 

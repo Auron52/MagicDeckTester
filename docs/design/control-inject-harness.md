@@ -490,3 +490,59 @@ the clairvoyant sweeps 47 core-hours; about 2x either at 40 games (the stage-2 p
 Worldfire 23.0 core-hours (32,240 games: its counter sweeps run over many spells a round), Beasts 14.0, Hinata
 8.6, Snow 6.3, Gods 6.1, Maze's End 4.9. Launch: `table make <dir> --baseline-dir logs/control-mode/baseline
 --games 20`, then one `mtg --batch` under the box lock (a big run, not the lane).
+
+## 11. `ctrl_log_cards` and the `[ctrl-sched]` schedule log (control-scoring stage 2, 2026-11-28)
+
+The ENGINE side of stage 2 (`docs/design/control-mode-stage2-report.md` section 3). Code: `src/core/ControlSched.{h,cpp}`;
+hooks in `src/core/GameEngine.cpp` (`ResolveStack`, `RunTurnFrom`'s step checkpoints and the opponent's turn),
+`src/core/SpellEffects.h` (`ApplyPermAbility`, `FadeExilePermanent`), the job field in `src/runner/BatchRunner.cpp`.
+Tests: `test/unit/test_control_sched.cpp` (`build/Release/mtg-test -tc='ctrl_sched*'`).
+
+**Job field.** `"ctrl_log_cards": {"<card name>": ["<kind>", ...], ...}` (an object; each value must be an array,
+else the manifest aborts). Only the NAMES reach the engine; the kinds are the driver's record. Absent (or `{}`) =
+nothing is armed, every hook is one thread_local pointer compare, and play is byte-identical. Present = play is
+STILL byte-identical: every hook only reads the state and writes stderr (validation below).
+
+**Real game only.** A hook fires only on the GameState OBJECT the batch runner installed (an address compare),
+with `g_real_resolution` set and no in-place tap speculation (`g_tap_speculating`). The search, rollouts and
+mulligan / bottoming trials all run on copies, so none of them can log, whichever shared code path they take
+(stronger than ctrl-inject's `InRolloutForCtrlInject`, which the GameEngine sites also check).
+
+**The line** (one per event, stderr, prefix `[ctrl-sched] `):
+
+    [ctrl-sched] job=<name> gi=<i> seed=<s> otp=<0|1> round=<turn_number> side=<own|opp> card=<name> num=<m_number> event=<resolve|enter|leave|activate> target=<self|opp|none> detail=<k:v,k:v,...>
+
+* Card names are printed verbatim and may contain spaces; every other field has none. Parse with
+  `^\[ctrl-sched\] job=(\S+) gi=(-?\d+) seed=(\d+) otp=([01]) round=(\d+) side=(own|opp) card=(.+?) num=(-?\d+) event=(\w+) target=(\w+) detail=(\S*)$`.
+  `detail` is comma-separated `key:value`; a card name inside it has spaces and commas replaced by `_`.
+* `gi` = the GLOBAL game index, `seed` = the game's seed (`job.seed + k`), `otp` = we are on the play.
+* `round` = `GameState::turn_number` when the event happens (our turn and the opponent's turn after it share it;
+  stage-2 report section 3 turns it into the gauntlet's injection turn).
+* `side` = WHOSE TURN it happened on: `opp` = during the passive opponent's notional turn (the Wave + Opalescence
+  sweep at its end step), else `own`. (Whose OBJECT is `detail.ctrl` / `target`.)
+* `num` = the card's `m_number` (for `activate`, the source's).
+
+| event | when | target | detail |
+|---|---|---|---|
+| `enter` | a listed permanent is on the battlefield and was not at the previous checkpoint | `none` | `ctrl:own\|opp` (its controller) |
+| `leave` | a tracked listed permanent is gone | `none` | `ctrl:...,why:left,to:graveyard\|exile\|hand\|gone\|other` (`gone` = a token; `other` = library or elsewhere) |
+| `leave` (game end) | after the game, once per listed permanent still on the battlefield | `none` | `ctrl:...,why:game_end` |
+| `resolve` | a listed INSTANT or SORCERY stack entry resolving (`GameEngine::ResolveStack`; triggered / activated entries never) | `opp` if anything of the opponent's changed, else `self` if any of our permanents left, else `none` | `opp_left:N,own_left:N,opp_tapped:N,opp_hand:dN,opp_life:dN` (opponent permanents gone, ours gone, opponent permanents newly tapped, its hand / life change across the resolution) |
+| `activate` (Parallax Wave) | each fade-counter exile, explicit or inside the opponent's-end-step loop, logged BEFORE the exile (the counter is already paid) | whose object it hit: `self` / `opp` | `ability:fade_exile,hit:<num>,hit_card:<name>,hit_ctrl:own\|opp,hit_self:0\|1,linked:0\|1,token:0\|1,fade_left:N` |
+| `activate` (any other) | a listed permanent's `ApplyPermAbility` | as `resolve` | `ability:mode<PermAbilityMode int>,` + the `resolve` diff |
+
+**Presence intervals.** `enter` / `leave` come from a DIFF of the listed permanents (by `m_number`) at checkpoints:
+before and after every stack resolution, before every `resolve` / `activate` line (so lines are in game order),
+after our upkeep, draw, each main phase, combat and cleanup, and around the opponent's turn. An interval is
+`[enter.round, leave.round]`; every interval is CLOSED, by a real `leave` or by the `why:game_end` one, so the
+schedule builder never has to infer the end (for an unwon game the game-end round is `max_turns`). Consequences:
+* A flicker inside one checkpoint window (the Wave exiling ITSELF in its loop and returning at once, with the same
+  `m_number`) shows as continuous presence plus its `activate ... hit_self:1` line, never as leave + enter. That is
+  what the lock rules want (the Wave stays present).
+* A permanent that enters and leaves inside one window (no listed case in Enchanted Evening) would not show.
+* Order inside one checkpoint: leaves (by number), then enters (battlefield order).
+
+**What it does not do.** No classification (the kinds are not read), no decision, no target choice. A
+`target=self` event and a lone presence interval are the builder's to interpret (stage-2 report section 3).
+Coverage of `activate`: `ApplyPermAbility` and the Wave's fade exile. Mana abilities, equip and other activation
+routes that bypass `ApplyPermAbility` are not logged (none is a listed control card today).

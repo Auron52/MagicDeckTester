@@ -167,7 +167,7 @@ def discover(root="decks"):
 # ---------------------------------------------------------------------------------------------------
 # PER-DECK MODES MARKER: decks/<Name>/<Name>.modes.json  (USER 2026-11-26)
 #
-#   {"goldfish": false, "note": "<why>"}
+#   {"goldfish": false, "control_score": true, "note": "<why>"}
 #
 # THE ONE PYTHON READER (the JS twin is tools/lib/deck_modes.js; keep the two in step). A MISSING file
 # means every mode keeps its default, so every deck without one is unchanged. "goldfish": false marks a
@@ -178,6 +178,9 @@ def discover(root="decks"):
 # mode will be switched on per deck here. The USER's words: "Maybe just add a way to mark something as
 # disabled for goldfish rather than moving it into another worktree? Realistically we'll need this anyway
 # as decks like this one don't want to be doing goldfishing."
+# "control_score": true (2026-11-28, control-scoring stage 2; docs/design/control-mode-stage2-report.md S3) opts
+# the deck into the control-scoring mode (scripts/control_replay.py). Absent or anything but true = off. It is
+# independent of "goldfish": a control deck is goldfish-disabled AND control-scored.
 #
 # A marker that does not parse (or is not a JSON object) reads as goldfish DISABLED with an "error"
 # key: a typo in a file whose only job is to switch goldfishing off must not quietly switch it back on.
@@ -228,6 +231,12 @@ def deck_modes(path):
 def goldfish_enabled(path):
     """False when the deck at `path` carries a modes marker with "goldfish": false (or an unreadable one)."""
     return deck_modes(path).get("goldfish", True) is not False
+
+
+def control_score_enabled(path):
+    """True only when the deck at `path` carries a modes marker with "control_score": true. An unreadable
+    marker reads as off (its error dict carries no control_score)."""
+    return deck_modes(path).get("control_score") is True
 
 
 def goldfish_disabled_reason(path):

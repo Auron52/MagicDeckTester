@@ -7,7 +7,9 @@ builds a throwaway decks/ tree and checks that both readers agree on every case 
 goldfish true, an unreadable marker, a variant folder inheriting its parent's marker), that
 deck_registry.discover() skips a goldfish-disabled deck and its variants, and then checks the real repo:
 Enchanted Evening is the only marked deck, suite_gate.py refuses it (--require and --cost exit 3), the play
-viewer's listDecks() and the mulligan app's deck list do not offer it, and an unmarked deck passes.
+viewer's listDecks() and the mulligan app's deck list do not offer it, and an unmarked deck passes. The
+"control_score" key (control_score_enabled / controlScoreEnabled; on only for an explicit true) is checked the
+same way, and Enchanted Evening is the only control-scored deck.
 
     python3 test/deck_modes_test.py
 """
@@ -45,11 +47,11 @@ def write(path, text):
         fh.write(text)
 
 
-def js_enabled(paths):
-    """-> {path: bool} from the JS reader, one node process."""
+def js_enabled(paths, fn="goldfishEnabled"):
+    """-> {path: bool} from the JS reader's `fn`, one node process."""
     prog = ("const m = require(%s); const out = {};"
-            "for (const p of JSON.parse(process.argv[1])) out[p] = m.goldfishEnabled(p);"
-            "process.stdout.write(JSON.stringify(out));") % json.dumps(os.path.join(ROOT, "tools/lib/deck_modes.js"))
+            "for (const p of JSON.parse(process.argv[1])) out[p] = m.%s(p);"
+            "process.stdout.write(JSON.stringify(out));") % (json.dumps(os.path.join(ROOT, "tools/lib/deck_modes.js")), fn)
     r = run("node", "-e", prog, json.dumps(paths))
     return json.loads(r.stdout) if r.returncode == 0 else {"error": r.stderr}
 
@@ -61,7 +63,8 @@ def main():
         for name in ("Plain", "Parked", "Typo", "Explicit"):
             write(os.path.join(decks, name, name + ".cod"), "4 Forest\n")
             write(os.path.join(decks, name, name + ".profile.json"), "{}\n")
-        write(os.path.join(decks, "Parked", "Parked.modes.json"), '{"goldfish": false, "note": "a lock deck"}\n')
+        write(os.path.join(decks, "Parked", "Parked.modes.json"),
+              '{"goldfish": false, "control_score": true, "note": "a lock deck"}\n')
         write(os.path.join(decks, "Parked", "v1-old", "Parked.cod"), "4 Forest\n")
         write(os.path.join(decks, "Parked", "v1-old", "Parked.profile.json"), "{}\n")
         write(os.path.join(decks, "Typo", "Typo.modes.json"), '{"goldfish": fals\n')
@@ -93,6 +96,14 @@ def main():
         js = js_enabled(list(want))
         check(js == {p: w for p, w in want.items()}, "js reader agrees with the python reader on every case", js)
 
+        # control_score: on only for an explicit true (a variant inherits it; an unreadable marker reads off).
+        want_cs = {p: (os.sep + "Parked" in p) for p in want}
+        for p, w in want_cs.items():
+            check(deck_registry.control_score_enabled(p) == w,
+                  "python: control_score %s -> %s" % (os.path.relpath(p, tmp), w))
+        js = js_enabled(list(want_cs), fn="controlScoreEnabled")
+        check(js == want_cs, "js reader agrees on control_score on every case", js)
+
         found = deck_registry.discover(root=decks)
         check(sorted(found) == ["explicit", "plain", "plain_v1_old"],
               "discover() skips the goldfish-disabled deck and its variant", sorted(found))
@@ -112,10 +123,15 @@ def main():
                     if os.path.isdir(os.path.join(ROOT, "decks", d))
                     and not deck_registry.goldfish_enabled(os.path.join(ROOT, "decks", d)))
     check(marked == ["Enchanted Evening"], "real repo: Enchanted Evening is the only goldfish-disabled deck", marked)
+    scored = sorted(d for d in os.listdir(os.path.join(ROOT, "decks"))
+                    if os.path.isdir(os.path.join(ROOT, "decks", d))
+                    and deck_registry.control_score_enabled(os.path.join(ROOT, "decks", d)))
+    check(scored == ["Enchanted Evening"], "real repo: Enchanted Evening is the only control-scored deck", scored)
     ee = os.path.join(ROOT, EE)
     for f in os.listdir(ee):
-        check(f.endswith((".cod", ".modes.json")),
-              "real repo: %s/%s is a decklist or the marker (no profile / leaf / keep table for a parked deck)" % (EE, f))
+        # A play PROFILE so batch jobs can run it (stage 2, S3); never a keep table or value leaf (USER Q6).
+        check(f.endswith((".cod", ".modes.json", ".profile.json")) and "keepmodel" not in f,
+              "real repo: %s/%s is a decklist, the marker or the play profile (no leaf / keep table)" % (EE, f))
     for mode in ("--require", "--cost"):
         r = run(sys.executable, "scripts/suite_gate.py", mode, EE)
         check(r.returncode == 3 and "goldfish is DISABLED" in r.stderr, "suite_gate.py %s refuses %s (exit 3)" % (mode, EE),

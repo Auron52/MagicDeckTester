@@ -1,12 +1,13 @@
 // THE ONE JS READER of the per-deck modes marker decks/<Name>/<Name>.modes.json (USER 2026-11-26).
 // Its Python twin is deck_modes() in scripts/deck_registry.py; keep the two in step.
 //
-//   {"goldfish": false, "note": "<why>"}
+//   {"goldfish": false, "control_score": true, "note": "<why>"}
 //
 // A MISSING file means every mode keeps its default, so a deck without one is unchanged. "goldfish": false
 // marks a deck that must not be scored by goldfishing (a lock / control deck such as Enchanted Evening): the
 // play viewer (tools/play/server.js listDecks) and the mulligan app's deck list (tools/mulligan/build_deck_list.js)
-// do not offer it. The file is meant to grow: a future control-scoring mode will be switched on per deck here.
+// do not offer it. "control_score": true opts the deck into the control-scoring mode (scripts/control_replay.py;
+// docs/design/control-mode-stage2-report.md S3); absent or anything but true = off, independent of "goldfish".
 //
 // A marker that does not parse (or is not a JSON object) reads as goldfish DISABLED with an `error` field: a
 // typo in a file whose only job is to switch goldfishing off must not quietly switch it back on. A variant /
@@ -58,5 +59,6 @@ function deckModes(p) {
 }
 
 function goldfishEnabled(p) { return deckModes(p).goldfish !== false; }
+function controlScoreEnabled(p) { return deckModes(p).control_score === true; }
 
-module.exports = { MODES_SUFFIX, deckModes, goldfishEnabled };
+module.exports = { MODES_SUFFIX, deckModes, goldfishEnabled, controlScoreEnabled };

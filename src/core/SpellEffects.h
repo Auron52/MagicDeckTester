@@ -26,6 +26,7 @@
 #include "Trace.h"                     // MTG_TRACE=discard: cleanup-discard tie distribution
 #include "MadnessTypes.h"              // the madness core's data types (Vampires A1)
 #include "GreedyWindow.h"              // greedywindow::InWindow: the madness in-window counter
+#include "ControlSched.h"              // ctrl_log_cards: the [ctrl-sched] log (read-only; inert unless armed)
 #include <algorithm>
 #include <climits>   // INT_MIN -- the refloat need model's argmax seed (demand can go negative)
 #include <array>
@@ -23836,6 +23837,9 @@ inline bool FadeExilePermanent(GameState& state, int controller, int source_numb
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
     { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == target_number) { bi = i; break; } }
     if (bi < 0) { return false; }
+    // CONTROL-SCORING STAGE 2 (ctrl_log_cards; core/ControlSched.h): one fade-counter exile of a listed Wave, logged
+    // before the exile. Read-only and real-game only (the installed state object); inert unless a job armed it.
+    if (ctrlsched::On(state)) { ctrlsched::OnFadeExile(state, controller, source_number, target_number, linked); }
     const Permanent leaving = state.battlefield[static_cast<std::size_t>(bi)];
     const Card dead = leaving.card;
     const bool token = leaving.is_token || dead.m_number >= GameState::kFirstOppSpawnNumber;
@@ -43295,6 +43299,10 @@ inline void ResolveTeamBasePT(GameState& state, int controller, const CardDefini
 
 inline void ApplyPermAbility(GameState& state, int controller, int source_id, PermAbilityMode mode)
 {
+    // CONTROL-SCORING STAGE 2 (ctrl_log_cards; core/ControlSched.h): a listed permanent's activation is logged with
+    // what it hit (declared first, so it closes after the draw flush below). Read-only and real-game only (the
+    // installed state object); one pointer compare when unarmed.
+    ctrlsched::ActivateScope _ctrl_sched(state, controller, source_id, static_cast<int>(mode));
     DrawTriggerFlushScope _dtf(state);   // the Niv loop: this effect's draws ping AFTER it resolves
     int idx = -1;
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
