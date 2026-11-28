@@ -23,6 +23,7 @@
 #include "../core/GameState.h"
 #include "TurnSolver.h"   // Action
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 #include <utility>
@@ -1060,14 +1061,30 @@ struct LineSeq
     const std::vector<Action>* acts = nullptr;
     int  next  = 0;       // index in *acts just past the cast being paid (0: no cast stepped yet)
     bool valid = false;
+    // MTG_CONT_LINE_SEQ: a shared copy of *acts for the records stamped under this sequence (made on the first stamp,
+    // LineSeqSharedActs), or the stamped copy a committed-line replay bound (then acts points into it).
+    std::shared_ptr<const std::vector<Action>> shared;
+    // MTG_LINE_SEQ_ORDER: the list in the REALISED cast order (LineSeqRealisedOrder), when acts points here.
+    std::vector<Action> own;
 };
 extern thread_local LineSeq* g_line_seq;
+extern thread_local bool g_wf_dbg_exec;   // WF-TEMP-DEBUG
 // A cast site's step: `def` is being cast now (before its payment).
 void NoteLineSeqCast(const CardDefinition& def);
+// MTG_LINE_SEQ_ORDER (EngineFlags.h): a MAIN cast section's realised order. `order` holds indices into `acts` in the
+// order the section casts them; when the bound sequence is `acts` itself, still valid and not stepped yet, it is re-bound
+// to that order (its ordered entries first, then the rest in list order). Called by both apply worlds right before the
+// main cast loop (ApplyPlanDirect's apply_plan_actions on plan.actions; AIEngine::TakeTurn), never for a continuation.
+void LineSeqRealisedOrder(const std::vector<Action>& acts, const std::vector<int>& order);
+// MTG_CONT_LINE_SEQ: the bound sequence's list as a shared copy (made once per sequence), for a record's stamp.
+std::shared_ptr<const std::vector<Action>> LineSeqSharedActs();
 class LineSeqScope
 {
 public:
     explicit LineSeqScope(const std::vector<Action>& acts);
+    // MTG_CONT_LINE_SEQ: the committed-line replay's twin -- the sequence a recorded cast was paid under, as stamped on
+    // its Action::rec_line_hold (the list, the cursor before the cast's own step, and whether it was still valid).
+    LineSeqScope(std::shared_ptr<const std::vector<Action>> acts, int next, bool valid);
     ~LineSeqScope() { g_line_seq = m_prev; }
     LineSeqScope(const LineSeqScope&)            = delete;
     LineSeqScope& operator=(const LineSeqScope&) = delete;
@@ -1276,6 +1293,13 @@ private:
     int  m_prev_nc;
     int  m_prev_bound;
 };
+// A continuation's cast section's line seeds beyond its hold, bound right after the section's LineUnpaidCostScope
+// (which clears them), from the continuation's own casts -- each only with its lever on:
+//  * MTG_CONT_LINE_KEEP: the line-keep rung's seed (LineReducerCreditScope), with the main plan's builders;
+//  * MTG_CONT_LINE_SEQ: the casts in order (LineSeqScope), as the main plan binds plan.actions.
+// Both apply worlds call it (ApplyPlanDirect's cont_line_armed binding; AIEngine's ExecBindContinuationLine).
+void BindContinuationLineSeeds(const GameState& state, const std::vector<Action>& cont,
+                               std::optional<LineReducerCreditScope>& lrc, std::optional<LineSeqScope>& lsq);
 
 // MTG_LINE_NC_LEFT's seed (g_line_noncreature_left): bound by both apply worlds right after LineReducerCreditScope, from
 // the same action list (LineNoncreatureLeftCount); restores the outer value.

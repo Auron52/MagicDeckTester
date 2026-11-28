@@ -828,6 +828,88 @@ inline bool LineSeqRestOn()
     return heurarm::Flag(heurarm::LINE_SEQ_REST, env_on);
 }
 
+// MTG_CONT_LINE_KEEP (DEFAULT ON; =0 restores the payments byte for byte) -- the line-keep rung (LineReducerKeepHold,
+// ManaPayment.cpp: MTG_LINE_KEEP_CRIT and friends) inside a breakpoint CONTINUATION's cast section. A continuation
+// binds its own line hold (ContinuationLineOwed, through LineUnpaidCostScope), and that scope clears the rung's seed
+// (g_line_keep_bound, the reducer credit, the noncreature bill), so every continuation cast was paid by the plain
+// greedy: Worldfire's {Seething Song, Ponder} re-solved after a cantrip's draw paid Song's {2}{R} with Steam Vents and
+// Saprazzan Skerry -- the board's blue -- and Ponder had no {U}, while the Bazaar's red pays Song and keeps the blue.
+// With the lever the continuation's section binds the seed from its OWN casts (LineKeepBound / LineReducerCredit /
+// LineNoncreatureMv of the continuation's list, the main plan's builders) right after its hold, in both apply worlds
+// (ApplyPlanDirect's cont_line_armed binding; AIEngine's ExecBindContinuationLine), and the committed-line replay
+// installs the seed each recorded cast was paid under (stamped on Action::rec_line_hold beside the hold). The rung is
+// unchanged: it re-makes a payment only when the greedy's own payment strands the rest of the hold and a hold-out of
+// its sources keeps it (a payment choice, the standing exemption; shared payer, at every budget).
+inline bool ContLineKeepOn()
+{
+    static const bool env_on = EnvOn("MTG_CONT_LINE_KEEP", true);
+    return heurarm::Flag(heurarm::CONT_LINE_KEEP, env_on);
+}
+
+// MTG_CONT_LINE_SEQ (DEFAULT ON; =0 restores the payments byte for byte) -- MTG_LINE_SEQ_REST inside a breakpoint
+// CONTINUATION's cast section. The section's line hold (LineUnpaidCostScope) binds no sequence, so the owed-float keep
+// (KeepOwedFloatPay) and the in-order walk (LineSeqRestPays) never reached a continuation's casts: Worldfire's
+// continuation {Seething Song, Ponder} after a cantrip's draw spent the floating {U} (Saprazzan Skerry's second unit)
+// on Song's generic, and Ponder had no {U}. With the lever the section binds the continuation's casts in list order
+// (LineSeqScope, as the main plan binds plan.actions) right after its hold, in both apply worlds, and the committed-
+// line replay installs the sequence each recorded cast was paid under (a shared copy of the list, the cursor before the
+// cast, valid or not; stamped on Action::rec_line_hold). Every reader keeps its own guards: the sequence is used only
+// while it is in step with the payment and the rest's pips equal the hold's (a continuation whose hold still carries
+// the invoking line's casts reads none), and each keep replaces only a payment that strands the rest by one that pays it
+// (CR 601.2h; the standing payment exemption, shared payer, every budget).
+inline bool ContLineSeqOn()
+{
+    static const bool env_on = EnvOn("MTG_CONT_LINE_SEQ", true);
+    return heurarm::Flag(heurarm::CONT_LINE_SEQ, env_on);
+}
+
+// MTG_LINE_KEEP_SEQ_WALK (DEFAULT ON; =0 restores the rung byte for byte) -- the line-keep rung (LineReducerKeepHold,
+// ManaPayment.cpp) judges the rest of the line IN ORDER where its summed tests refuse. The rung re-makes a payment when
+// the greedy's payment strands the rest and a hold-out (or a table option) keeps it, both judged on the rest as ONE
+// summed bill, and its amount pre-test and joint test (this bill plus the rest, off the board plus this ritual's float)
+// are necessary conditions of a SUMMED repair only: a rest whose later rituals pay its later casts reads as short.
+// Worldfire s30035046 T4 {Seething Song, Seething Song, Irencrag Feat, Ponder} on Steam Vents, Mercadian Bazaar and
+// Saprazzan Skerry: the greedy paid the first Song with Vents and Skerry (the storage land taps last), so Ponder had no
+// {U}; the joint ({2}{R} + {2}{R} + {1}{R}{R}{R} + {U}, less the first Song's five) read 6 on a 5-mana board and the rung
+// gave up, while Bazaar + Skerry pay the Song and the second Song's and Irencrag's own mana pay the rest. With the lever,
+// when the bound sequence is in step with the payment (MTG_LINE_SEQ_REST's LineSeqPayingIndex), a refusal by either
+// summed test hands the judgement to the in-order walk (LineSeqRestPays, a witness): the greedy strands iff the walk
+// does not pay the rest after it, and a hold-out / option is taken iff the walk pays the rest after it. Every other path
+// of the rung is unchanged. A payment choice (the standing exemption; shared payer, both apply worlds, every budget).
+inline bool LineKeepSeqWalkOn()
+{
+    static const bool env_on = EnvOn("MTG_LINE_KEEP_SEQ_WALK", true);
+    return heurarm::Flag(heurarm::LINE_KEEP_SEQ_WALK, env_on);
+}
+
+// MTG_LINE_SEQ_ORDER (DEFAULT ON; =0 restores the payments byte for byte) -- MTG_LINE_SEQ_REST's sequence in the order the
+// main cast section REALLY casts. Both apply worlds bind plan.actions in LIST order, and the first cast out of that order
+// made the sequence invalid for the rest of the apply, so every reader (the owed-float keep, the walk) was off for a
+// line the rank sort reorders: Worldfire's {Keldon Halberdier, Seething Song, Seething Song, Irencrag Feat} casts the
+// Songs first. With the lever the section re-binds the sequence to its realised order (LineSeqRealisedOrder: the cast
+// loop's index list, then the list's other entries), right before its cast loop, only while nothing of it was cast yet
+// (an enabler-first cast or a hoist before the loop keeps the list order, as before). The readers' own guards stand
+// (the sequence must still be in step with each payment, and its rest equal the hold's).
+inline bool LineSeqOrderOn()
+{
+    static const bool env_on = EnvOn("MTG_LINE_SEQ_ORDER", true);
+    return heurarm::Flag(heurarm::LINE_SEQ_ORDER, env_on);
+}
+
+// MTG_LINE_SEQ_KEEP_MAKER (DEFAULT ON; =0 restores the keep byte for byte) -- the owed-float keep (KeepOwedFloatPay) and the
+// in-order walk (LineSeqRestPaysOn) keep floating the units of a colour the rest owes "and none of its casts makes". A
+// ritual's output cannot pay that ritual's own cost, nor any cast before it, so a colour the rest makes LATER is still
+// owed by the casts up to and including its first maker. Worldfire {Seething Song x2, Keldon Halberdier, Irencrag Feat}:
+// Keldon's {4}{R} drained seven floating red while Saprazzan Skerry's {U}{U} stayed up, and Irencrag's {R}{R}{R} had two;
+// Irencrag "makes" red, so the keep set none aside. With the lever the kept amount of colour x is the x pips of the rest's
+// casts up to and including the first cast that makes x (all of them when none does). Each keep is still taken only
+// when the plain payment strands the rest and the kept one pays it by the walk (a witness; CR 601.2h).
+inline bool LineSeqKeepMakerOn()
+{
+    static const bool env_on = EnvOn("MTG_LINE_SEQ_KEEP_MAKER", true);
+    return heurarm::Flag(heurarm::LINE_SEQ_KEEP_MAKER, env_on);
+}
+
 // MTG_ONDEMAND_VISIBLE_LUMP_EXACT (DEFAULT ON; =0 restores the colour comparison alone byte for byte) -- Dragonstorm's
 // visible-closer lump rule (MTG_ONDEMAND_VISIBLE_LUMP, the on-demand payer in ManaPayment.cpp) cracks a Lotus Bloom
 // early, for a colour a later cast owes, when the early crack's board "gains" a colour over the ordinary payment's.

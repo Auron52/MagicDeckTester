@@ -552,7 +552,9 @@ static void ExecBindContinuationLine(const GameState& state, const std::vector<A
                                      const std::vector<Action>& acts,
                                      std::optional<LineUnpaidCostScope>& luc,
                                      std::optional<LineOpensUnseenScope>& lou,
-                                     std::optional<LineUnseenCarriedScope>& luk)
+                                     std::optional<LineUnseenCarriedScope>& luk,
+                                     std::optional<LineReducerCreditScope>& lrc,
+                                     std::optional<LineSeqScope>& lsq)
 {
     const ManaCost owed = ContinuationLineOwed(state, g_line_unpaid_cost, invoker, acts);
     bool carried = false;
@@ -560,6 +562,7 @@ static void ExecBindContinuationLine(const GameState& state, const std::vector<A
     luc.emplace(owed);
     lou.emplace(unseen);
     luk.emplace(carried);
+    BindContinuationLineSeeds(state, acts, lrc, lsq);   // MTG_CONT_LINE_KEEP / _SEQ (rollout twin: cont_line_armed)
 }
 
 // Commit-the-line fidelity oracle (MTG_FD_ORACLE): when a recomputed line's searched
@@ -6416,7 +6419,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         // exactly as the rollout's did. Closed where the section closes (a dig, the end of the records).
         std::optional<LineUnpaidCostScope>  rec_luc;
         std::optional<LineOpensUnseenScope> rec_lou;
-        auto rec_line_close = [&]() { rec_lou.reset(); rec_luc.reset(); };
+        std::optional<LineReducerCreditScope> rec_lrc;   // MTG_CONT_LINE_KEEP: the seed the cast was paid under
+        std::optional<LineSeqScope> rec_lsq;             // MTG_CONT_LINE_SEQ: ...and the sequence
+        auto rec_line_close = [&]() { rec_lsq.reset(); rec_lrc.reset(); rec_lou.reset(); rec_luc.reset(); };
         // A segment's board activations, dispatched under the continuation traits the rollout applied that
         // segment under (Action::rec_s9d_seg) -- the continuation's own segment keeps the records' scope above.
         auto rec_flush_acts = [&]()
@@ -6477,6 +6482,13 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 rec_line_close();
                 rec_luc.emplace(a.rec_line_hold->unpaid);
                 rec_lou.emplace(a.rec_line_hold->opens_unseen);
+                if (a.rec_line_hold->keep_set && ContLineKeepOn())
+                {
+                    rec_lrc.emplace(a.rec_line_hold->keep_credit, a.rec_line_hold->keep_nc_mv,
+                                    a.rec_line_hold->keep_bound);
+                }
+                if (a.rec_line_hold->seq_set && ContLineSeqOn())
+                { rec_lsq.emplace(a.rec_line_hold->seq, a.rec_line_hold->seq_next, a.rec_line_hold->seq_valid); }
             }
             if (a.kind == Action::Kind::PlayLand)
             { std::optional<ScriptedTopChoice> _rstc;   // the continuation land's own scry pin
@@ -7170,7 +7182,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         std::optional<LineUnpaidCostScope>  cont_luc;
         std::optional<LineOpensUnseenScope> cont_lou;
         std::optional<LineUnseenCarriedScope> cont_luk;
-        ExecBindContinuationLine(state, exec_line_invoker, extra.actions, cont_luc, cont_lou, cont_luk);
+        std::optional<LineReducerCreditScope> cont_lrc;   // MTG_CONT_LINE_KEEP
+        std::optional<LineSeqScope> cont_lsq;            // MTG_CONT_LINE_SEQ
+        ExecBindContinuationLine(state, exec_line_invoker, extra.actions, cont_luc, cont_lou, cont_luk, cont_lrc, cont_lsq);
         const std::vector<Action>* const saved_line_invoker = exec_line_invoker;
         exec_line_invoker = &extra.actions;   // restored where the section's line closes, below
         for (std::size_t cpos = 0; cpos < cont_order.size(); ++cpos)
@@ -7237,6 +7251,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         // rollout's apply_continuation_plan plays it.
         exec_cont_land_finish(rdb_land);
         cont_unlock.reset();   // the cast section ends here, as the rollout's apply_plan_actions does
+        cont_lsq.reset();      // MTG_CONT_LINE_SEQ
+        cont_lrc.reset();      // MTG_CONT_LINE_KEEP: the rung's seed before the hold it follows
         cont_lou.reset();      // ...and with it the continuation's line
         cont_luc.reset();
         exec_line_invoker = saved_line_invoker;
@@ -7779,7 +7795,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     std::optional<LineUnpaidCostScope>  pod_luc;   // the continuation's own line (cont_line_armed twin)
                     std::optional<LineOpensUnseenScope> pod_lou;
                     std::optional<LineUnseenCarriedScope> pod_luk;
-                    ExecBindContinuationLine(state, exec_line_invoker, extra.actions, pod_luc, pod_lou, pod_luk);
+                    std::optional<LineReducerCreditScope> pod_lrc;   // MTG_CONT_LINE_KEEP
+                    std::optional<LineSeqScope> pod_lsq;            // MTG_CONT_LINE_SEQ
+                    ExecBindContinuationLine(state, exec_line_invoker, extra.actions, pod_luc, pod_lou, pod_luk, pod_lrc, pod_lsq);
                     for (int ci : pod_cont_order)
                     {
                         const Action& ca = extra.actions[ci];
@@ -7812,6 +7830,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     }
                     exec_cont_land_finish(pod_land);   // a positioned land whose watcher never came
                     pod_unlock.reset();   // the cast section ends before the trailing activations
+                    pod_lsq.reset();      // MTG_CONT_LINE_SEQ
+                    pod_lrc.reset();      // MTG_CONT_LINE_KEEP: the rung's seed before the hold it follows
                     pod_lou.reset();      // ...and with it the continuation's line
                     pod_luc.reset();
                     exec_trailing_activations(extra.actions);
@@ -9330,6 +9350,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     ApplyPayableCastOrder(state, plan.actions, ord);
     if (UserOrderTraceOn() && !m_in_rollout)   // MTG_USER_ORDER_TRACE (diagnostic)
     { TraceUserCastOrder(state, plan.actions, ord, "opaque", is_pre_combat_main); }
+    LineSeqRealisedOrder(plan.actions, ord);   // MTG_LINE_SEQ_ORDER (ApplyPlanDirect twin)
     for (int oi : ord)
     {
         const Action& a = plan.actions[oi];
@@ -9446,6 +9467,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     ApplyPayableCastOrder(state, plan.actions, order);
     if (UserOrderTraceOn() && !m_in_rollout)   // MTG_USER_ORDER_TRACE (diagnostic)
     { TraceUserCastOrder(state, plan.actions, order, "clean", is_pre_combat_main); }
+    LineSeqRealisedOrder(plan.actions, order);   // MTG_LINE_SEQ_ORDER (ApplyPlanDirect twin)
     for (int oi : order)
     {
         const Action& a = plan.actions[oi];
@@ -9893,7 +9915,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 std::optional<LineUnpaidCostScope>  pe_luc;   // the continuation's own line (cont_line_armed twin)
                 std::optional<LineOpensUnseenScope> pe_lou;
                 std::optional<LineUnseenCarriedScope> pe_luk;
-                ExecBindContinuationLine(state, exec_line_invoker, extra.actions, pe_luc, pe_lou, pe_luk);
+                std::optional<LineReducerCreditScope> pe_lrc;   // MTG_CONT_LINE_KEEP
+                std::optional<LineSeqScope> pe_lsq;            // MTG_CONT_LINE_SEQ
+                ExecBindContinuationLine(state, exec_line_invoker, extra.actions, pe_luc, pe_lou, pe_luk, pe_lrc, pe_lsq);
                 for (int ci : pe_cont_order)
                 {
                     if (extra.actions[ci].kind == Action::Kind::ActivateVial)
@@ -9929,6 +9953,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 }
                 exec_cont_land_finish(pe_land);   // a positioned land whose watcher never came
                 pe_unlock.reset();   // the cast section ends before the trailing activations
+                pe_lsq.reset();      // MTG_CONT_LINE_SEQ
+                pe_lrc.reset();      // MTG_CONT_LINE_KEEP: the rung's seed before the hold it follows
                 pe_lou.reset();      // ...and with it the continuation's line
                 pe_luc.reset();
                 exec_trailing_activations(extra.actions);
@@ -11619,6 +11645,7 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         NoteLineHasteTakerCast(*def, bestow, effective);   // MTG_SERVANT_HASTE_KEEP (rollout twin: apply_one)
         NoteLineNoncreatureCast(*def);   // MTG_LINE_NC_LEFT (rollout twin: apply_one)
         NoteLineSeqCast(*def);           // MTG_LINE_SEQ_REST (rollout twin: apply_one)
+        struct WfDbgExec { bool prev; explicit WfDbgExec(bool on) : prev(g_wf_dbg_exec) { g_wf_dbg_exec = on; } ~WfDbgExec() { g_wf_dbg_exec = prev; } } _wfdbg(!m_in_rollout);   // WF-TEMP-DEBUG
         haste_from_mana = def->card.IsCreature() && !bestow && TakeHasteFloatForCreatureSpell(state, pay_bill);
         bool paid_ok = false;
         {
