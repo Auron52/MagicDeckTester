@@ -8760,36 +8760,125 @@ static void PushEtbPutPhantoms(GameState& cp, const GameState& lib_state, const 
 // so without this addend they refuse the lines whose own casts raise it (Harbinger, then Gargaroth off a Nykthos at
 // four) before any payment walk can price them. Over-counts are safe here (a ceiling only ever prunes less); 0 with no
 // untapped devotion land, so every other deck is byte-identical.
+// The single-colour devotion one cast of a line adds to a devotion land's fed yield once it resolves, per WUBRG colour,
+// into `add`: its printed cost (CastGrowsDevotion), and the permanent its own ETB PUTS from the library (Woodland
+// Bellower) -- per colour, the most any one legal target adds (EtbPutTargetDefs; 0 for every other cast).
+static void CastDevotionGrowth(const GameState& state, const Action& a, int add[5])
+{
+    if (a.kind != Action::Kind::CastFromHand || a.def == nullptr || !CastGrowsDevotion(*a.def)) { return; }
+    AddCostDevotion(a.def->card.m_mana_cost, add);
+    if (CastHasEtbLibraryPut(*a.def))
+    {
+        std::vector<const CardDefinition*> tg;
+        EtbPutTargetDefs(state, *a.def, tg);
+        int mx[5] = { 0, 0, 0, 0, 0 };
+        for (const CardDefinition* t : tg)
+        {
+            if (!CastGrowsDevotion(*t)) { continue; }
+            int one[5] = { 0, 0, 0, 0, 0 };
+            AddCostDevotion(t->card.m_mana_cost, one);
+            for (int c = 0; c < 5; ++c) { mx[c] = std::max(mx[c], one[c]); }
+        }
+        for (int c = 0; c < 5; ++c) { add[c] += mx[c]; }
+    }
+}
+
 static int DevotionGrowthBound(const GameState& state, const std::vector<Action>& cands,
                                const std::vector<int>* sel = nullptr)
 {
     const int lands = LiveDevotionLands(state);
     if (lands == 0) { return 0; }
     int add[5] = { 0, 0, 0, 0, 0 };
-    auto take = [&](const Action& a)
-    {
-        if (a.kind != Action::Kind::CastFromHand || a.def == nullptr || !CastGrowsDevotion(*a.def)) { return; }
-        AddCostDevotion(a.def->card.m_mana_cost, add);
-        // ...and the permanent its own ETB PUTS from the library (Woodland Bellower), resolved before any later
-        // Nykthos tap: per colour, the most any one legal target adds (EtbPutTargetDefs; 0 for every other cast).
-        if (CastHasEtbLibraryPut(*a.def))
-        {
-            std::vector<const CardDefinition*> tg;
-            EtbPutTargetDefs(state, *a.def, tg);
-            int mx[5] = { 0, 0, 0, 0, 0 };
-            for (const CardDefinition* t : tg)
-            {
-                if (!CastGrowsDevotion(*t)) { continue; }
-                int one[5] = { 0, 0, 0, 0, 0 };
-                AddCostDevotion(t->card.m_mana_cost, one);
-                for (int c = 0; c < 5; ++c) { mx[c] = std::max(mx[c], one[c]); }
-            }
-            for (int c = 0; c < 5; ++c) { add[c] += mx[c]; }
-        }
-    };
-    if (sel != nullptr) { for (int j : *sel) { take(cands[static_cast<std::size_t>(j)]); } }
-    else { for (const Action& a : cands) { take(a); } }
+    if (sel != nullptr) { for (int j : *sel) { CastDevotionGrowth(state, cands[static_cast<std::size_t>(j)], add); } }
+    else { for (const Action& a : cands) { CastDevotionGrowth(state, a, add); } }
     return lands * std::max({ add[0], add[1], add[2], add[3], add[4] });
+}
+
+// DevotionGrowthBound for the exec-feas SCALAR CEILING, tightened by WHEN the growth is paid for (CPU 2026-11-28,
+// MTG_EF_CEIL_DEVOTION's cost; the same verdicts). Growth only counts through the land's FED tap ({2},{T}: X of one
+// colour; its plain {C} reads no devotion), and a cast grows that X only once it has resolved BEFORE the land taps. So
+// both the feed and those casts were paid out of the OTHER mana -- in the ceiling's own model at most the `supply` it
+// is compared against (the flat pool + the land Aura bonus; the devotion land's own share of it only over-counts) --
+// the feed in full (an activation's {2}: no spell discount takes it off) and each cast at least its coloured /
+// colourless pips (the part of a cost no live discount takes off: the ceiling's premise). With less supply than the
+// feed there is no fed tap at all (0). Otherwise per colour the growth is at most a 0/1 knapsack of the casts'
+// devotion under the capacity `supply - feed`, weighted by their pips -- bounded above by its fractional relaxation (a
+// cast paid with no pips, and a put target, count in full). Over the loose bound this refuses the boards whose own
+// mana cannot cast the growth and feed the land (Beasts: pool 2-3 against 5-9 pips -- 824k walks per 200 games, 66 of
+// them payable). `sel_pips[i]` is the pip count the ceiling priced `sel[i]` at. The loose bound stands where this
+// model does not hold: two devotion lands (the first's fed tap can pay the growth the second reads), an untapper in the
+// subset (the land can tap twice), or a rock / ritual in it (mana the supply does not hold). Never above the loose bound.
+static int DevotionGrowthBoundPrePaid(const GameState& state, const std::vector<Action>& cands,
+                                      const std::vector<int>& sel, const int* sel_pips, int supply,
+                                      const ManaCost& combined)
+{
+    const int lands = LiveDevotionLands(state);
+    if (lands == 0) { return 0; }
+    if (lands > 1 || sel.size() > 16) { return DevotionGrowthBound(state, cands, &sel); }
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if ((a.def != nullptr && (a.def->params.untap_x_mana_sources || a.def->params.etb_untap_lands > 0))
+            || a.ritual_float > 0 || a.rock_mana.Total() > 0)
+        { return DevotionGrowthBound(state, cands, &sel); }
+    }
+    int feed = 0;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != state.active_player_index || p.tapped) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && IsDevotionManaLand(*d) && !LandTypeChangedToIsland(state, p))
+        { feed = std::max(0, d->params.mana_per_creature_feeder_generic); break; }
+    }
+    if (supply < feed) { return 0; }
+    // Fed at colour c, the land adds X = board_dev[c] + growth[c] mana of colour c (the board's devotion is real mana the
+    // flat pool does not read: it reads the land as its plain {C}), and that mana pays a pip only if the pip can take c
+    // (`pips_c`: the line's c pips and the hybrids holding c; never a {C} pip). Every other pip is paid out of the other
+    // mana, which the feed has already drawn down. So the line pays at most supply - feed + min(X, pips_c) pips: the
+    // growth credited here is the best colour's min(X, pips_c) - feed, never below 0. An upper bound on what the walk can
+    // realise, not merely on the loose bound's model.
+    int board_dev[5];
+    DevotionAllColors(state, state.active_player_index, board_dev);
+    int pips_c[5] = { 0, 0, 0, 0, 0 };
+    AddCostDevotion(combined, pips_c);
+    int dev[16][5];
+    int pip[16];
+    int n = 0;
+    for (std::size_t i = 0; i < sel.size(); ++i)
+    {
+        int add[5] = { 0, 0, 0, 0, 0 };
+        CastDevotionGrowth(state, cands[static_cast<std::size_t>(sel[i])], add);
+        if (add[0] + add[1] + add[2] + add[3] + add[4] == 0) { continue; }
+        for (int c = 0; c < 5; ++c) { dev[n][c] = add[c]; }
+        pip[n] = std::max(0, sel_pips[i]);
+        ++n;
+    }
+    const int cap0 = supply - feed;
+    int best = 0;
+    for (int c = 0; c < 5; ++c)
+    {
+        // Fractional knapsack: free casts in full, then by devotion per pip, the last one pro rata (floored: the
+        // integer optimum is an integer no larger than the relaxation).
+        int idx[16];
+        int m = 0;
+        int val = 0;
+        for (int i = 0; i < n; ++i)
+        {
+            if (dev[i][c] <= 0) { continue; }
+            if (pip[i] == 0) { val += dev[i][c]; continue; }
+            idx[m++] = i;
+        }
+        std::sort(idx, idx + m, [&](int x, int y) { return dev[x][c] * pip[y] > dev[y][c] * pip[x]; });
+        int cap = cap0;
+        for (int k = 0; k < m && cap > 0; ++k)
+        {
+            const int i = idx[k];
+            if (pip[i] <= cap) { val += dev[i][c]; cap -= pip[i]; }
+            else { val += dev[i][c] * cap / pip[i]; cap = 0; }
+        }
+        best = std::max(best, std::min(board_dev[c] + val, pips_c[c]) - feed);
+    }
+    return std::min(best, DevotionGrowthBound(state, cands, &sel));
 }
 
 // Does an ordered cast list hold a devotion-growing cast beside another cast, with a devotion land untapped? Then
@@ -92550,8 +92639,6 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             const bool pending_devotion_growth = DevotionOrderDomain(state, cands, sel);
             const bool pending_put_reducer = EtbPutReducerOrderDomain(state, cands, sel);
             const bool pending_lord_reducer = BeastsLordReducerOrderDomain(state, cands, sel);
-            // MTG_REDUCER_ORDER_DOMAIN: a same-subset spell reducer beside a cast it discounts (Urza's Incubator).
-            const bool pending_spell_reducer = SpellReducerOrderDomainSel(state, cands, sel);
             bool pending_enter_haste = false;
             if (pending_enter_haste_bound > 0)
             {
@@ -92565,6 +92652,13 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 }
                 pending_enter_haste = watcher && dork;
             }
+            // MTG_REDUCER_ORDER_DOMAIN: a same-subset spell reducer beside a cast it discounts (Urza's Incubator). Read
+            // only below, and there only when no other interaction already holds (both reads are ORs with these terms),
+            // so it is asked last (CPU 2026-11-28; the same verdicts).
+            const bool pending_spell_reducer = !((ef_on && any_hinata_credit) || pending_noncombat_discount
+                                                 || pending_enter_haste || pending_devotion_growth
+                                                 || pending_put_reducer || pending_lord_reducer)
+                && SpellReducerOrderDomainSel(state, cands, sel);
             if (!ef_on && !seq_on_etb && !seq_on_aura && !pending_noncombat_discount
                 && !pending_enter_haste && !pending_devotion_growth && !pending_put_reducer
                 && !pending_lord_reducer && !pending_spell_reducer)
@@ -92736,7 +92830,29 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             // upper bound (0 with no untapped devotion land), so the ceiling only prunes less; the walk is the arbiter.
             // Mana oracle gate claude-queue-20261127a, Beasts Nykthos ENUM-GAP.
             static const bool s_ef_ceil_dev = EnvOn("MTG_EF_CEIL_DEVOTION", true);
-            if (ef_ceiling < ef_pips && s_ef_ceil_dev) { ef_ceiling += DevotionGrowthBound(state, cands, &sel); }
+            if (ef_ceiling < ef_pips && s_ef_ceil_dev)
+            {
+                // The growth is paid for out of this ceiling's own supply (DevotionGrowthBoundPrePaid), each cast at the
+                // pips `combined` priced it at. Where `combined` holds pips no single cast carries (a reveal surcharge)
+                // or fewer than they sum to (a coloured-pip credit), or the ETB-untap refund below adds supply the
+                // growth could be paid from, the loose bound.
+                int sel_pips[16];
+                int pip_sum = 0;
+                const bool fits = sel.size() <= 16;
+                for (std::size_t i = 0; fits && i < sel.size(); ++i)
+                {
+                    const int j = sel[i];
+                    const ManaCost& cc = spec_ctx.On(sel, j) ? spec_ctx.live_cost[static_cast<std::size_t>(j)]
+                                                             : cands[static_cast<std::size_t>(j)].cost;
+                    sel_pips[i] = cc.ManaValue() - cc.generic;
+                    pip_sum += sel_pips[i];
+                }
+                ef_ceiling += (fits && !any_reveal_cost && pip_sum == ef_pips && !EfScalarRefundOn())
+                    ? DevotionGrowthBoundPrePaid(state, cands, sel, sel_pips,
+                                                 static_cast<int>(std::max(pool.Total(), eff.Total())) + aura_bonus,
+                                                 combined)
+                    : DevotionGrowthBound(state, cands, &sel);
+            }
             if (ef_ceiling < ef_pips && EfScalarRefundOn())
             {
                 std::vector<int> sub_aura;
