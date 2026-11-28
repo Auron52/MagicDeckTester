@@ -1,7 +1,11 @@
 # Control-scoring mode, stage 2: the control score as a REPORT (build design)
 
-Status: DESIGN (2026-11-27). The scoring library and the card classifier are built and tested (Python only).
-The engine side (the schedule log) and the replay driver are specified here and not built. Parent design:
+Status (2026-11-28): the scoring library, the card classifier, the engine's `[ctrl-sched]` log (cm-sched,
+`9f3fbcd96`, `docs/design/control-inject-harness.md` section 11), the PREFIX-REPLAY DRIVER
+`scripts/control_replay.py` and the `deck_compare.py` control guard are BUILT (section 13 has the driver as built,
+its mapping choices and how to run it). Nothing has been replayed at scale: the 40-seed baseline and the pooled
+replay batch are planned, not launched. (Written 2026-11-27 as a design; the original status line said the engine
+side and the driver were not built.) Parent design:
 `docs/design/control-scoring-mode.md` (the "parent doc" below; its section numbers are written as §n).
 The harness grammar this design uses is the PROTOTYPE's (`src/core/ControlInject.h`,
 `scripts/control_inject_probe.py`). Every place that needs the stage-1 extension (cm-engine, to be documented in
@@ -177,6 +181,11 @@ engine does no classification and makes no decision. Play is byte-identical with
 * A `target=self` event is logged and then ignored by the schedule builder: it is not an effect on the opponent.
   Remand is modelled as self-targeted only, so in stage 2 a Remand is never an effect (S7).
 * W comes from the job's `.wins` file. Nothing new is needed for it.
+* **As built** (`docs/design/control-inject-harness.md` section 11): `detail` is comma-separated `key:value` pairs;
+  every presence interval is closed, at game end by a `leave ... detail=ctrl:own,why:game_end` that the builder
+  does not treat as a real leave; `detail.ctrl` says whose permanent it is (a `ctrl:opp` one is the passive
+  opponent's and is ignored); a `resolve` is `target=opp` if anything of the opponent's changed, else `self` if
+  any of ours left (S13). The builder is `scripts/control_replay.py schedule` (section 13).
 
 **The credited round is our game's `turn_number` when the event happens, on the play and on the draw.**
 `GameEngine::RunTurnFrom` advances the counter only at our turn start, so on the draw the opponent's turn after
@@ -396,18 +405,18 @@ Enchanted Evening's marker does not carry `control_score: true` yet, and the dec
 
 | # | check | how | status |
 |---|---|---|---|
-| V1 | no control effect -> `E == W` exactly, per game | unit test; end to end, a deck with no control-based card (31 decks qualify, e.g. Stompy Surprise) produces empty schedules and its report prints `E - W = 0.000` | unit: PASS |
+| V1 | no control effect -> `E == W` exactly, per game | unit test; end to end, a deck with no control-based card (31 decks qualify, e.g. Stompy Surprise) produces empty schedules and its report prints `E - W = 0.000` | unit: PASS. **End to end: PASS** (2026-11-28): 10 real Stompy Surprise games (`games make`, small lane) -> 10 empty schedules -> assemble against all 65 gauntlet decks -> `E 3.800 beside raw W 3.800 (E - W +0.000)`, both forms; 0 cells needed |
 | V2 | the schedule log changes nothing | per-game digests of Enchanted Evening's games identical with and without `ctrl_log_cards`; smoke byte-identical (the field is absent) | to run |
-| V3 | a known lock -> `E == L` | unit test; end to end, a hand-built `skip:L;skip:L+1;...;skip:15` schedule (a lock made of the prototype's `skip`) must leave every replay unwon, so `D = inf` and `E = L` exactly, per game | unit: PASS |
-| V4 | monotonicity | unit property tests (floor, `E <= W`, in W, in D, a later effect); end to end, a schedule's measured E never rises when an effect is appended, and its prefix cells are bit-identical to the shorter schedule's cells (determinism) | unit: PASS |
+| V3 | a known lock -> `E == L` | unit test; end to end, a hand-built `skip:L;skip:L+1;...;skip:15` schedule (a lock made of the prototype's `skip`) must leave every replay unwon, so `D = inf` and `E = L` exactly, per game | unit: PASS (`test/control_replay_test.py` too, through make / ingest / assemble). **End to end: PASS**: `skip:3..15` (on the play) / `skip:4..15` (on the draw) on Burn + Stompy, 78 real cells (`make` -> engine -> `ingest`), every one unwon at its early-stop cap, so E = 3 exactly on every unscreened pair; the 2 pairs screened by rule 1 (killed on round 3) score W, E_d = 3.150 as predicted |
+| V4 | monotonicity | unit property tests (floor, `E <= W`, in W, in D, a later effect); end to end, a schedule's measured E never rises when an effect is appended, and its prefix cells are bit-identical to the shorter schedule's cells (determinism) | unit: PASS; driver: PASS (30 random trials through the cache; the shorter schedule's cells are reused, not re-run) |
 | V5 | `LB <= E` for every continuation | unit property test, both forms, 24,000 continuations each | PASS |
 | V6 | screening is exact | run a sample of screened-out cells anyway; each must give `k_ctrl == K_s` | to run |
-| V7 | the early-stop cap is exact | re-run a sample of capped cells at 15; every consumer's term is unchanged | to run |
-| V8 | parity and timing | every pair has opposite `otp`; an instant logged on the opponent's turn on the draw is credited `turn_number` (= their turn - 1) and injected on their own turn | to run |
+| V7 | the early-stop cap is exact | re-run a sample of capped cells at 15; every consumer's term is unchanged | logic: PASS (synthetic: capped vs every cell at 15, both forms under the chain-safe cap, the prefix form under the prefix cap); engine sample: to run |
+| V8 | parity and timing | every pair has opposite `otp`; an instant logged on the opponent's turn on the draw is credited `turn_number` (= their turn - 1) and injected on their own turn | logic: PASS (unit, real line format); real lines: see section 13 |
 | V9 | the horizon run at 15 equals 12 for won games | a sample of control games at `max_turns 12` and 15: every game won by round 12 has the same W and digest | to run |
-| V10 | baseline determinism | building the baseline twice gives identical digests | to run |
+| V10 | baseline determinism | building the baseline twice gives identical digests | built: `baseline ingest` writes `v10-determinism.txt` (the 40-seed table's gi 0..19 against the stored 20-seed table); to run with the 40-seed baseline |
 | V11 | `skip` analytic check on the baseline seeds | +1.000 for every game not won before the skipped round (the probe's check, with the "your next turn" fix of §8.3) | stage 1 |
-| V12 | Enchanted Evening first | E against raw W, and how much comes from the round-3 Wave alone (E with only the terms up to the first Wave) | to run |
+| V12 | Enchanted Evening first | E against raw W, and how much comes from the round-3 Wave alone (E with only the terms up to the first Wave) | built: the report prints `E from the FIRST effect alone` and `E with the terms up to the first Parallax Wave effect`; to run |
 | V13 | the classification | the USER reviews section 2 | open |
 
 ## 10. Findings about the parent design doc
@@ -466,6 +475,38 @@ Enchanted Evening's marker does not carry `control_score: true` yet, and the dec
   baseline-digest-carry with sampled verification (deck_compare's carry pattern) could keep cells across engine
   changes that do not move play. It is not built.
 
+**Added 2026-11-28 with the driver (section 13). Each is a modelling judgement, with the default the driver takes:**
+* **S9. Parallax Wave alone.** `exile_until:T:creature:all:ret=R`: every gauntlet creature at the injection turn,
+  returning at `R = T + 3`, or earlier if our Wave really left (`R = injection turn of its leave`). `T + 3` is the
+  §4.3a example's `j = 3` (back at round `9 - j`). Not modelled: the fade counters (`all` can take more than 5),
+  `ret` depending on how many were exiled, counters kept back for creatures cast later. Alternatives: `ret` per cell
+  from the baseline census (`T + 6 - min(5, creatures)`; exact for a first effect only), or five `big` exiles.
+* **S10. The Wave + Opalescence loop.** `exile:T-15:creature:all` while both are ours and at most one Sterling Grove
+  is (two Groves shroud the Wave): every gauntlet creature is exiled for good at the start of each of its turns.
+  A creature cast in turn t goes at the start of t + 1, so a haste creature attacks once and every ETB / cast
+  trigger still happens. The real loop runs at the opponent's end step, so the timing matches.
+* **S11. Enchanted Evening + Opalescence.** `destroy:T-15:land:all` (lands are 0/0 creatures and die): applied at the
+  start of each gauntlet turn, so a land played in turn t still taps for mana in t (the real lock kills it as it
+  enters: an UNDER-credit). Not modelled: Opalescence making the gauntlet's creatures MV/MV and killing its other
+  mana-value-0 permanents; SBA death is approximated by `destroy` (an indestructible land would survive).
+* **S12. Force of Vigor / Calming Verse.** Force of Vigor under Enchanted Evening destroys two lands; without it the
+  best artifact and the best enchantment. Calming Verse under Enchanted Evening destroys every gauntlet permanent;
+  without it every enchantment. "Under EE" = our Enchanted Evening on the battlefield when the spell resolves (log
+  order), never the deck-level classification.
+* **S13. `target=self` on a one-sided mass effect.** The section 3 rule drops every `target=self` event. The engine
+  writes `target=self` for a resolution that changed nothing of the opponent's and removed something of ours, so a
+  Calming Verse whose only victims in OUR game were our own enchantments (the passive opponent had none) is dropped,
+  although in the replay it would still destroy the gauntlet's enchantments. Default: drop (the section 3 rule).
+* **S14. The early-stop cap.** `min(15, K_s + max(W - T_1))` (the first effect's round), not section 5's `T_k`:
+  the chain form's floor is `>= T_1`, not `T_k`, so only the `T_1` cap keeps the chain E that every report prints
+  (S1) exact. It runs some cells a few rounds longer. `--cap prefix` restores section 5's cap (prefix form exact only).
+* **S15. Parents first.** A cell whose parent prefix kills before the cell's last effect starts IS the parent's game
+  ("implied", exact by determinism). `make --defer` runs the parents first and re-plans the rest after ingest: one
+  pooled batch per prefix level, a genuine data dependency, not a per-deck loop. On the synthetic Enchanted Evening
+  plan it cuts pass 1 from 155,617 cells (92.6 core-hours) to 42,917 (33.0); at most 112,700 cells are left for the
+  later passes, and only those whose parent's delay carries them past the later effect are replayed. Default: one
+  pooled batch (section 5's design); the plan prints both, so the choice is made when the big run is launched.
+
 ## 12. Dependencies on the harness extension (cm-engine)
 
 Needed for stage 2 on Enchanted Evening: `exile_until` (with the return round from the fade counters, the return
@@ -478,3 +519,112 @@ Needed for the other decks (stage 3 onward, since stage 2 never casts these): `c
 
 Optional: a `seeds` list per job, and in-process snapshots. The prefix-replay driver is designed to work with
 one job per cell on the prototype grammar until these exist.
+
+## 13. The driver as built: `scripts/control_replay.py` (2026-11-28)
+
+Tests: `python3 test/control_replay_test.py` (72 checks; synthetic data plus real `[ctrl-sched]` lines as a fixture, no engine). `python3 test/control_score_test.py`
+and `python3 test/control_gauntlet_test.py` still pass.
+
+### 13.1 Steps
+
+| step | command | what it does |
+|---|---|---|
+| control games | `games make <dir> --deck decks/<Name> [--games 200] [--seed-base 8200001] [--depth D --budget-ms B]` | one job, `max_turns 15`, `ctrl_log_cards` = every card with a finding (primary and incidental) and its kinds; the deck's profile when it has one; the suite row's budget when it is a suite deck. Seeds `8,200,001 + i`: held out from the tiers, the probe and the gauntlet |
+| schedule | `schedule <dir>` or `schedule --log <stderr> --deck decks/<Name> [--wins f]` | `[ctrl-sched]` lines + the job's `.wins` -> `logs/control-mode/schedule/<Name>.json` (`ctrl-schedule-v1`): per game `otp`, W, the effects `{round (credited T), inject, kind, card, spec, source}` and the prefix keys; a census (events, activations, `target=self` drops, drops at or after W, unmapped findings, `ctrl:opp` permanents, game-end closes) |
+| baseline | `baseline make <dir> [--games 40] [--settings play\|d3b10]`; `baseline ingest <dir> [--out logs/control-mode/baseline40] [--compare logs/control-mode/baseline]` | `control_gauntlet.py`'s own route (ONE manifest, census + `ctrl_record`, `max_turns 15`, shipped play settings) at 40 seeds; no identity twins. Ingest writes the tables to `baseline40/` (the stage-1 20-seed tables are left in place) and the V10 check `v10-determinism.txt`: the shared gis' per-game digests against the stored tables, with the changed gis listed |
+| plan | `plan --schedule f [f ..] [--baseline-dir D] [--threads T]` | cells needed / screened (rule 1) / base unwon (S2) / cached / implied, for the full schedules, with the "without kind X" keys, and pass 1 of `--defer`; core-hours at the shipped settings and at d3 b10; the baseline (re)build cost; stale and short baselines flagged. A table with fewer than 20 seeds of a parity is PROJECTED to 20 |
+| make | `make <dir> --schedule f [f ..] [--settings play\|d3b10] [--no-without] [--defer]` | ONE pooled manifest over every needed cell of every key of every gauntlet deck. One job per (deck, key, cap): `seed = 8100001 + lo`, `game_index = lo`, `games = hi - lo + 1`, `skip_games` = the other parity and the screened gis, `max_turns` = the cap, `budget_ms` = the baseline's, no `depth` key (the profile decides, as in the baseline). Refuses a stale baseline, and a `--settings` that differs from the baseline's |
+| ingest | `ingest <dir>` | `.wins` + `[ctrl-inject]` -> appends to `logs/control-mode/mapping/<deck>.jsonl` (`ctrl-cell-v1`: key, gi, seed, `k_ctrl`, wt, digest, `censor_at`, `applied` per harness effect, the cell stamp). Refuses a run whose `HEAD:src` differs from the stamp |
+| assemble | `assemble --schedule f --out results.json` | the results document `control_score.py score` reads (plus `inject` / `spec` per effect and a census). Every pair is looked up: screened -> K_s, base unwon -> D = 0, implied -> the parent's kill, cached -> `k_ctrl` (`null` = a lock). An unmeasured cell refuses unless `--partial` |
+| report | `report results.json [--horizon H]` | section 7: E +- se beside raw W, the chain-form E, unwon share at 12 / H / 15, per gauntlet deck E_d, base K, race win with and without control, the "without kind X" rows, E from the first effect alone and up to the first Parallax Wave (V12), the census |
+
+**The cache key (S8, strict).** A cell is `(stamp id, key, gi)`. The stamp is the baseline table's `decklist_sha256`,
+`artifacts`, `src_tree`, `src_dirty`, `harness`, `seed_base`, `max_turns`, `depth`, `budget_ms`; `n`, `play_digest`
+and the census are left out (they describe the baseline job, not the replayed game). A cached cell serves a consumer
+iff it killed (exact at any cap) or ran unwon at least to that consumer's cap. `--allow-stale` (validation runs on the
+stage-1 tables) is refused unless `--mapping-dir` points away from the shared cache.
+
+**Timing (section 3).** T = our `turn_number`; the injection turn is T + 0 when our game is on the play and T + 1 on
+the draw, for our-turn and opponent-turn events alike; the key's parity is the gauntlet's, the opposite of ours.
+
+### 13.2 The mapping, event by event (the modelling choices are S9-S13)
+
+Deck-context roles are keyed on PARAMETERS, like the classifier: `static_all_permanents_enchantments` (EE),
+`static_animate_other_nonaura_enchantments_mv` (Opalescence), `fade_exile_target_creature` (the Wave),
+`grants_other_enchantments_shroud` (Sterling Grove). Presence is per card number from `enter` / `leave`; a
+`leave ... why:game_end` (the engine closing an open interval) is not a real leave; a permanent with `ctrl:opp` is
+the passive opponent's and is ignored. An event's own findings decide (deck-sourced findings are replaced by the
+battlefield-state rules below); `target=self` is dropped; `activate` is census only.
+
+| source | harness spec (injection turn t) | kind |
+|---|---|---|
+| Wave + Opalescence both ours, at most one Grove, from the first round both are present until either leaves | `exile:t-15:creature:all` (to the injection turn of the last round when the loop breaks) | lock_piece |
+| EE + Opalescence both ours (the [EXT] "land wipe") | `destroy:t-15:land:all` | land_destruction |
+| Parallax Wave enters (no loop that round) | `exile_until:t:creature:all:ret=min(t+3, leave)` | removal |
+| Oblivion Ring (any `etb_exile_..._until_leaves`) enters | `exile_until:t:nonland:big:ret=<its leave>` (99 = never) | removal |
+| Calming Verse resolves | `destroy:t:perm:all` under EE, else `destroy:t:enchantment:all` | sweeper |
+| Force of Vigor resolves | `destroy:t:land:0` x2 under EE, else `destroy:t:artifact:big;destroy:t:enchantment:big` | land_destruction / removal |
+| a noncreature-spell tax piece enters | `tax:t-<leave-1>:N:noncreature` | tax |
+| generic (other decks; mostly stage 3) | removal `destroy:t:creature:big`; bounce `bounce:t:creature:big`; sweeper `destroy:t:creature:all`; all_permanents `destroy:t:perm:all`; counters `counter[_to_hand\|_to_top]:t:mv>=1` (stage-1 fixed policy); discard `discard:t:nonland:big`; land destruction `destroy:t:land:0`, `/all` `destroy:t:land:all`; tap-down `tap:t:creature:big`; life gain `life:t:N` (N from the detail, else the parameter) | the finding's kind |
+| unmapped (no harness kind) | fog, blocker, a lock piece outside the two deck rules: counted in the census | - |
+
+One event is one schedule effect, even when its spec has several parts (Force of Vigor's two destroys), so it is one
+prefix. Effects are ordered by credited round, then log order; `T >= W` is dropped (W unwon = 16, valid for any H).
+
+### 13.3 Measured so far
+
+* V1 and V3 end to end (section 9): PASS, on real engine runs in the small-job lane.
+* Guard (section 8) on real decks: a Hinata spec changing Remand is refused with the section 8 text; Crackle with
+  Power (incidental burn) keeps the goldfish verdict; Worldfire is goldfish-credited; deck context is per arm (cutting
+  Enchanted Evening makes Force of Vigor plain artifact / enchantment removal on that arm).
+* **Plan, synthetic Enchanted Evening schedule** (200 games from an invented model: W 7..13 with 30% unwon; Wave on
+  rounds 3-6 in 70% of games, Opalescence 4-7 in 60%, EE 5-7 in 50%, O-Ring 20%, Force of Vigor 20%, Calming Verse
+  15%; 352 effects, 171 prefix keys, 235 with the "without" keys), against the stage-1 baseline projected to 20 seeds
+  per parity, x2.5 disrupted-game factor:
+
+  | | cells | shipped play settings | d3 b10 |
+  |---|---|---|---|
+  | full schedules | 122,218 | 72.1 core-hours (3.0 h at 24 threads) | 46.8 |
+  | + "without kind X" | 155,617 | 92.6 (3.9 h) | 60.0 |
+  | pass 1 of `--defer` | 42,917 | 33.0 (1.4 h) | 20.7 |
+
+  Largest decks: Beasts 16.2 core-hours, Hinata 11.3, Gods 8.3, Snow 8.0, Maze's End 6.1. The 40-seed baseline:
+  0.60 core-hours (measured per-game cpu).
+* **d3 b10 is a small lever here, not section 6's 10-30x.** Section 6 compared against `suite_cost.json`'s WORST
+  shapes (d5 and 2HG); against the baseline's MEASURED play-setting cpu, d3 b10 projects only ~1.5x cheaper (from the
+  `job_cost.tsv` work units of the d3 b10 rows over the play rows, a scheduling weight, so approximate). A measured
+  d3 b10 baseline would settle it.
+
+### 13.4 Checkpoint
+
+* **Done (uncommitted, for the parent to commit):** `scripts/control_replay.py`; `control_guard` /
+  `classify_edited` in `scripts/deck_compare.py` (called from `gate()` after `preflight()`, and by `--preflight`);
+  `classify_counts` in `scripts/control_card_class.py`; `test/control_replay_test.py`; this section, S9-S15, the
+  status line and the section 9 statuses. `logs/control-mode/ee-sched-sample-cm-replay.txt` holds the real lines of
+  13.5 (cm-sched's own `ee-sched-sample.txt` is still owed by its successor; the parser matches its documented
+  format either way).
+* **Scratch** (`build/scratch/control-mode/replay/`): `v1_stompy/`, `v3_skip/` (the end-to-end runs and their
+  reports), `synth_ee/` (the synthetic schedule and `plan.txt`), `ee_real/` (a 10-game real sample, section 13.5).
+* **Next, in order:**
+  1. The Enchanted Evening play profile (S3, cm-sched's successor) and its control games:
+     `games make build/scratch/control-mode/replay/ee --deck "decks/Enchanted Evening" --games 200`, small lane.
+  2. `baseline make build/scratch/control-mode/baseline40` (a big run, ~0.6 core-hours), `baseline ingest` (V10).
+  3. `schedule`, then `plan` on the real schedule; launch `make` (one pooled big run; `--defer` if chosen, S15).
+  4. `ingest`, `assemble`, `report`; then V6, V7 (engine samples), V9 and V12.
+
+### 13.5 A real Enchanted Evening sample (10 games)
+
+`games make` + the small lane on cm-sched's build (`9f3fbcd96`): 10 games, seeds 8,200,001 + i, d3 b10 (the deck has
+no play profile yet, S3), `max_turns 15`. 99 `[ctrl-sched]` lines, 112 core-s (**11.2 s per game**: 200 control games
+at d3 b10 are about 0.6 core-hours; the shipped setting is unknown until the profile exists). W mean 6.7, none unwon.
+`schedule`: 12 effects (1.2 per game), 12 prefix keys, 3 empty schedules, 2 effects dropped at or after W, 17
+activations (census), 32 game-end closes, no `target=self` resolve, every line's `otp` equal to its seed's parity
+(V8). What the real lines showed that synthetic ones could not, all handled and now pinned in the test fixture:
+* Inside the end-step loop our Wave exiles our own Sterling Grove (to unshroud itself) and the Grove comes straight
+  back; both read as continuous presence, so the at-most-one-Grove rule holds through the loop.
+* Our Wave's fade exiles in our game hit the passive opponent's 2/2 spawn tokens (`target=opp`, `token:1`): census
+  only, as designed.
+* An Oblivion Ring cast on round 2 leaves on round 9 when our own Wave exiles it, so its replay returns at 9.
+* `plan` on these 10 games: 13,102 cells with the "without" keys, 7.4 core-hours at the shipped gauntlet settings
+  (7,004 cells / 4.6 core-hours in pass 1 of `--defer`), consistent with the synthetic 200-game projection of 13.3
+  (keys are shared across games, so the cost grows slower than the game count).

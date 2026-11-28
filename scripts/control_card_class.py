@@ -364,6 +364,13 @@ def deck_file(path):
     raise SystemExit("no decklist in %s" % p)
 
 
+def classify_counts(counts, cards):
+    """{card: count} -> {card: classification} with the deck-context rules over THOSE counts (a deck_compare arm,
+    stage-2 report section 8). Cards at count 0 or not in cards.json are skipped."""
+    classes = {n: classify_card(cards[n]) for n, c in counts.items() if c > 0 and n in cards}
+    return apply_deck_context(classes, cards)
+
+
 def classify_deck(path, cards):
     from analyze_deck import LoadDeckCounts
     f, name = deck_file(path)

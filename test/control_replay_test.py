@@ -1,0 +1,638 @@
+#!/usr/bin/env python3
+"""Test of scripts/control_replay.py (control-scoring stage 2, the prefix-replay driver;
+docs/design/control-mode-stage2-report.md) and of the deck_compare.py control guard (section 8).
+
+Covers, on synthetic data (no engine, no build): the [ctrl-sched] parser; the timing rules (credited round =
+turn_number, injection turn = +0 on the play / +1 on the draw, opposite gauntlet parity; V8's logic); the event ->
+effect mapping on Enchanted Evening's real card data (Parallax Wave exile-until and its return round, the Wave +
+Opalescence loop, the Enchanted Evening + Opalescence land lock, Calming Verse and Force of Vigor with and without
+Enchanted Evening on the battlefield, Oblivion Ring's return, the Sterling Grove rule, a same-round self-loop as one
+interval); the target=self drop; the T_k >= W drop; prefix keys and the "without kind X" keys; screening rule 1,
+the S2 unwon-base rule, the early-stop cap (both modes), cache adequacy and the implied-by-parent rule; the pooled
+manifest's pairing contract; ingest -> cache -> assemble -> control_score round trip; V1 (an empty schedule gives
+E == W exactly), V3 (a skip lock gives E == L), V4 (appending an effect never raises E, with shared prefix cells);
+and the guard's three cases plus its refusal text.
+
+    python3 test/control_replay_test.py
+"""
+import json
+import math
+import os
+import random
+import shutil
+import sys
+import tempfile
+import types
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, ".."))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+import control_replay as cr  # noqa: E402
+import control_score as cs  # noqa: E402
+import control_card_class as ccc  # noqa: E402
+
+FAILS = []
+EPS = 1e-9
+
+
+def check(cond, what, detail=None):
+    print(("ok    " if cond else "FAIL  ") + what)
+    if not cond:
+        FAILS.append(what)
+        if detail is not None:
+            print("      %s" % str(detail).replace("\n", "\n      "))
+
+
+CARDS = ccc.load_cards()
+EE = "decks/Enchanted Evening"
+INFO = cr.deck_card_info(EE, CARDS)
+
+
+def L(r, card, num, ev, tgt="none", side="own", otp=0, gi=1, job="ee__ctrl", detail="ctrl:own"):
+    return ("[ctrl-sched] job=%s gi=%d seed=%d otp=%d round=%d side=%s card=%s num=%d event=%s target=%s detail=%s"
+            % (job, gi, 8200001 + gi, otp, r, side, card, num, ev, tgt, detail))
+
+
+def effects(lines, otp, w, info=INFO, inc=False):
+    evs = cr.parse_sched(lines)
+    lst = evs[next(iter(evs))] if evs else []
+    return cr.build_effects(lst, otp, w, info, inc)
+
+
+def specs(eff):
+    return [(e["round"], e["inject"], e["kind"], e["spec"]) for e in eff]
+
+
+# -------------------------------------------------------------------------------------------------------------------
+
+REAL_LINES = [
+    '[ctrl-sched] job=enchanted_evening__ctrl gi=1 seed=8200002 otp=1 round=2 side=own card=Oblivion Ring num=25 event=enter target=none detail=ctrl:own',
+    '[ctrl-sched] job=enchanted_evening__ctrl gi=1 seed=8200002 otp=1 round=5 side=own card=Sterling Grove num=38 event=enter target=none detail=ctrl:own',
+    '[ctrl-sched] job=enchanted_evening__ctrl gi=1 seed=8200002 otp=1 round=6 side=own card=Parallax Wave num=30 event=enter target=none detail=ctrl:own',
+    '[ctrl-sched] job=enchanted_evening__ctrl gi=1 seed=8200002 otp=1 round=7 side=own card=Enchanted Evening num=4 event=enter target=none detail=ctrl:own',
+    '[ctrl-sched] job=enchanted_evening__ctrl gi=1 seed=8200002 otp=1 round=8 side=own card=Sterling Grove num=38 event=leave target=none detail=ctrl:own,why:left,to:graveyard',
+    '[ctrl-sched] job=enchanted_evening__ctrl gi=1 seed=8200002 otp=1 round=8 side=own card=Opalescence num=26 event=enter target=none detail=ctrl:own',
+    '[ctrl-sched] job=enchanted_evening__ctrl gi=1 seed=8200002 otp=1 round=8 side=opp card=Parallax Wave num=30 event=activate target=self detail=ability:fade_exile,hit:30,hit_card:Parallax_Wave,hit_ctrl:own,hit_self:1,linked:1,token:0,fade_left:2',
+    '[ctrl-sched] job=enchanted_evening__ctrl gi=1 seed=8200002 otp=1 round=9 side=own card=Parallax Wave num=30 event=activate target=self detail=ability:fade_exile,hit:25,hit_card:Oblivion_Ring,hit_ctrl:own,hit_self:0,linked:1,token:0,fade_left:3',
+    '[ctrl-sched] job=enchanted_evening__ctrl gi=1 seed=8200002 otp=1 round=9 side=own card=Oblivion Ring num=25 event=leave target=none detail=ctrl:own,why:left,to:exile',
+    '[ctrl-sched] job=enchanted_evening__ctrl gi=1 seed=8200002 otp=1 round=9 side=own card=Enchanted Evening num=4 event=leave target=none detail=ctrl:own,why:game_end',
+    '[ctrl-sched] job=enchanted_evening__ctrl gi=1 seed=8200002 otp=1 round=9 side=own card=Opalescence num=26 event=leave target=none detail=ctrl:own,why:game_end',
+    '[ctrl-sched] job=enchanted_evening__ctrl gi=1 seed=8200002 otp=1 round=9 side=own card=Parallax Wave num=30 event=leave target=none detail=ctrl:own,why:game_end',
+    '[ctrl-sched] job=enchanted_evening__ctrl gi=3 seed=8200004 otp=1 round=2 side=own card=Sterling Grove num=36 event=enter target=none detail=ctrl:own',
+    '[ctrl-sched] job=enchanted_evening__ctrl gi=3 seed=8200004 otp=1 round=4 side=own card=Parallax Wave num=30 event=enter target=none detail=ctrl:own',
+    '[ctrl-sched] job=enchanted_evening__ctrl gi=3 seed=8200004 otp=1 round=4 side=own card=Parallax Wave num=30 event=activate target=opp detail=ability:fade_exile,hit:500000,hit_card:2/2_Creature,hit_ctrl:opp,hit_self:0,linked:1,token:1,fade_left:4',
+    '[ctrl-sched] job=enchanted_evening__ctrl gi=3 seed=8200004 otp=1 round=5 side=own card=Opalescence num=26 event=enter target=none detail=ctrl:own',
+    '[ctrl-sched] job=enchanted_evening__ctrl gi=3 seed=8200004 otp=1 round=5 side=opp card=Parallax Wave num=30 event=activate target=self detail=ability:fade_exile,hit:36,hit_card:Sterling_Grove,hit_ctrl:own,hit_self:0,linked:1,token:0,fade_left:2',
+    '[ctrl-sched] job=enchanted_evening__ctrl gi=3 seed=8200004 otp=1 round=5 side=opp card=Sterling Grove num=36 event=leave target=none detail=ctrl:own,why:left,to:exile',
+    '[ctrl-sched] job=enchanted_evening__ctrl gi=3 seed=8200004 otp=1 round=5 side=opp card=Parallax Wave num=30 event=activate target=opp detail=ability:fade_exile,hit:500001,hit_card:2/2_Creature,hit_ctrl:opp,hit_self:0,linked:0,token:1,fade_left:1',
+    '[ctrl-sched] job=enchanted_evening__ctrl gi=3 seed=8200004 otp=1 round=5 side=opp card=Parallax Wave num=30 event=activate target=self detail=ability:fade_exile,hit:30,hit_card:Parallax_Wave,hit_ctrl:own,hit_self:1,linked:1,token:0,fade_left:0',
+    '[ctrl-sched] job=enchanted_evening__ctrl gi=3 seed=8200004 otp=1 round=5 side=opp card=Sterling Grove num=36 event=enter target=none detail=ctrl:own',
+    '[ctrl-sched] job=enchanted_evening__ctrl gi=3 seed=8200004 otp=1 round=5 side=opp card=Parallax Wave num=30 event=activate target=self detail=ability:fade_exile,hit:36,hit_card:Sterling_Grove,hit_ctrl:own,hit_self:0,linked:1,token:0,fade_left:4',
+    '[ctrl-sched] job=enchanted_evening__ctrl gi=3 seed=8200004 otp=1 round=5 side=opp card=Sterling Grove num=36 event=leave target=none detail=ctrl:own,why:left,to:exile',
+    '[ctrl-sched] job=enchanted_evening__ctrl gi=3 seed=8200004 otp=1 round=5 side=opp card=Parallax Wave num=30 event=activate target=opp detail=ability:fade_exile,hit:500002,hit_card:2/2_Creature,hit_ctrl:opp,hit_self:0,linked:0,token:1,fade_left:3',
+    '[ctrl-sched] job=enchanted_evening__ctrl gi=3 seed=8200004 otp=1 round=5 side=opp card=Parallax Wave num=30 event=activate target=self detail=ability:fade_exile,hit:30,hit_card:Parallax_Wave,hit_ctrl:own,hit_self:1,linked:1,token:0,fade_left:2',
+    '[ctrl-sched] job=enchanted_evening__ctrl gi=3 seed=8200004 otp=1 round=5 side=opp card=Sterling Grove num=36 event=enter target=none detail=ctrl:own',
+    '[ctrl-sched] job=enchanted_evening__ctrl gi=3 seed=8200004 otp=1 round=6 side=own card=Opalescence num=27 event=enter target=none detail=ctrl:own',
+    '[ctrl-sched] job=enchanted_evening__ctrl gi=3 seed=8200004 otp=1 round=6 side=own card=Opalescence num=26 event=leave target=none detail=ctrl:own,why:game_end',
+    '[ctrl-sched] job=enchanted_evening__ctrl gi=3 seed=8200004 otp=1 round=6 side=own card=Sterling Grove num=36 event=leave target=none detail=ctrl:own,why:game_end',
+    '[ctrl-sched] job=enchanted_evening__ctrl gi=3 seed=8200004 otp=1 round=6 side=own card=Parallax Wave num=30 event=leave target=none detail=ctrl:own,why:game_end',
+    '[ctrl-sched] job=enchanted_evening__ctrl gi=3 seed=8200004 otp=1 round=6 side=own card=Opalescence num=27 event=leave target=none detail=ctrl:own,why:game_end',
+]
+
+
+def test_real_lines():
+    """Real engine lines (cm-sched's build 9f3fbcd96, 10 Enchanted Evening games at d3 b10, gi 1 and 3): the Wave
+    exiling our own Sterling Grove and itself inside the end-step loop shows as continuous presence; game-end
+    closes; the passive opponent's tokens are census only."""
+    by = cr.parse_sched(REAL_LINES)
+    g3 = by[("enchanted_evening__ctrl", 3)]
+    eff, cen = cr.build_effects(g3, 1, 6, INFO)
+    check(specs(eff) == [(4, 4, "removal", "exile_until:4:creature:all:ret=7"),
+                         (5, 5, "lock_piece", "exile:5-15:creature:all")] and cen["activate"] == 7
+          and cen["game_end"] == 4, "real gi 3 (on the play, W 6): Wave r4, loop r5 with the Grove flickered",
+          (specs(eff), cen))
+    g1 = by[("enchanted_evening__ctrl", 1)]
+    eff, cen = cr.build_effects(g1, 1, 9, INFO)
+    check(specs(eff) == [(2, 2, "removal", "exile_until:2:nonland:big:ret=9"),
+                         (6, 6, "removal", "exile_until:6:creature:all:ret=9"),
+                         (8, 8, "lock_piece", "exile:8-15:creature:all"),
+                         (8, 8, "land_destruction", "destroy:8-15:land:all")],
+          "real gi 1 (W 9): O-Ring r2 back when our Wave exiles it r9, Wave r6, loop + EE/Opal lands r8",
+          specs(eff))
+
+
+def test_parser():
+    ev = cr.parse_sched_line(L(3, "Parallax Wave", 10, "enter"))
+    check(ev["card"] == "Parallax Wave" and ev["round"] == 3 and ev["num"] == 10 and ev["otp"] == 0
+          and ev["gi"] == 1 and ev["seed"] == 8200002, "parser: card name with a space, ints converted")
+    check(ev["detail"] == "ctrl:own" and ev["kv"] == {"ctrl": "own"}, "parser: detail as key:value pairs", ev)
+    ev = cr.parse_sched_line(L(3, "Calming Verse", 5, "resolve", "opp",
+                               detail="opp_left:3,own_left:0,why:x=y z"))
+    check(ev["kv"]["opp_left"] == "3" and ev["detail"].endswith("x=y z"), "parser: detail runs to the end of the "
+                                                                         "line (may hold '=' and spaces)", ev)
+    check(cr.parse_sched_line("[ctrl-inject] {}") is None and cr.parse_sched_line("burn: played=1") is None,
+          "parser: other lines ignored")
+    ev2 = cr.parse_sched_line("[ctrl-sched] job=j gi=0 seed=1 otp=1 round=2 side=opp card=Force of Vigor num=7 "
+                              "event=resolve target=opp")
+    check(ev2["side"] == "opp" and ev2["target"] == "opp" and "detail" not in ev2, "parser: no detail key")
+    ev3 = cr.parse_sched_line('[ctrl-sched] {"job":"j","gi":2,"round":4,"card":"Opalescence","num":3,'
+                              '"event":"enter","otp":1}')
+    check(ev3["card"] == "Opalescence" and ev3["target"] == "none", "parser: JSON payload form tolerated")
+    try:
+        cr.parse_sched_line("[ctrl-sched] job=j gi=0 round=1 card=X num=1 event=explode target=none")
+        check(False, "parser: unknown event refused")
+    except ValueError:
+        check(True, "parser: unknown event refused")
+    by = cr.parse_sched([L(3, "Opalescence", 1, "enter", gi=0), L(3, "Opalescence", 2, "enter", gi=1), "noise"])
+    check(sorted(by) == [("ee__ctrl", 0), ("ee__ctrl", 1)], "parser: grouped by (job, gi)")
+
+
+def test_timing():
+    check(cr.inject_turn(4, True) == 4 and cr.inject_turn(4, False) == 5, "injection turn: +0 play, +1 draw")
+    check(cr.gauntlet_parity(True) == "draw" and cr.gauntlet_parity(False) == "play", "opposite gauntlet parity")
+    # V8 logic: an instant on the opponent's turn while we are on the draw is credited turn_number and injected +1
+    eff, _ = effects([L(4, "Force of Vigor", 30, "resolve", "opp", side="opp", otp=0)], 0, 9)
+    check(specs(eff) == [(4, 5, "removal", "destroy:5:artifact:big;destroy:5:enchantment:big")],
+          "V8: opp-turn instant on the draw: T = turn_number 4, injected on the gauntlet's turn 5", specs(eff))
+    eff, _ = effects([L(4, "Force of Vigor", 30, "resolve", "opp", side="opp", otp=1)], 1, 9)
+    check(specs(eff)[0][:2] == (4, 4), "V8: on the play the same event is injected on turn 4")
+    g = {"otp": 0, "effects": eff}
+    check(cr.game_keys(g)["full"][0].startswith("play|"), "V8: a control game on the draw consults the gauntlet "
+                                                         "on the play")
+    t = {"games": [{"gi": i, "otp": (8100001 + i) % 2 == 0, "k": 5} for i in range(40)]}
+    play = cr.opposite_seeds(t, "play")
+    check(len(play) == 20 and all(g["otp"] for g in play) and len(cr.opposite_seeds(t, "draw")) == 20,
+          "pairing: 40 seeds give 20 per parity")
+
+
+def test_ee_mapping():
+    lines = [L(3, "Parallax Wave", 10, "enter"), L(3, "Parallax Wave", 10, "activate", "self"),
+             L(4, "Opalescence", 20, "enter"), L(5, "Force of Vigor", 30, "resolve", "opp"),
+             L(5, "Enchanted Evening", 40, "enter"), L(6, "Calming Verse", 50, "resolve", "opp")]
+    eff, cen = effects(lines, 0, 9)
+    want = [(3, 4, "removal", "exile_until:4:creature:all:ret=7"),
+            (4, 5, "lock_piece", "exile:5-15:creature:all"),
+            (5, 6, "land_destruction", "destroy:6-15:land:all"),
+            (5, 6, "removal", "destroy:6:artifact:big;destroy:6:enchantment:big"),
+            (6, 7, "sweeper", "destroy:7:perm:all")]
+    check(specs(eff) == want, "EE: Wave r3 (ret T+3), Wave+Opal loop r4, EE+Opal land lock r5, FoV before EE, "
+                              "Calming Verse under EE = full wipe", specs(eff))
+    check(cen["activate"] == 1 and cen["events"] == 6, "EE: activations are census only")
+    # FoV after EE entered: two lands; Calming Verse without EE: enchantments only
+    eff, _ = effects([L(4, "Enchanted Evening", 40, "enter"), L(5, "Force of Vigor", 30, "resolve", "opp"),
+                      L(6, "Calming Verse", 50, "resolve", "opp")], 1, 9)
+    check([e["spec"] for e in eff][:1] == ["destroy:5:land:0;destroy:5:land:0"]
+          and eff[0]["kind"] == "land_destruction", "FoV under EE: up to two lands", specs(eff))
+    eff, _ = effects([L(6, "Calming Verse", 50, "resolve", "opp")], 1, 9)
+    check(specs(eff) == [(6, 6, "sweeper", "destroy:6:enchantment:all")], "Calming Verse without EE: enchantments")
+    # self-target drop
+    eff, cen = effects([L(5, "Force of Vigor", 30, "resolve", "self")], 1, 9)
+    check(eff == [] and cen["self_ignored"] == 1, "target=self is logged and ignored")
+    # T_k >= W drop
+    eff, cen = effects([L(3, "Parallax Wave", 10, "enter"), L(6, "Calming Verse", 50, "resolve", "opp")], 1, 6)
+    check([e["round"] for e in eff] == [3] and cen["dropped_at_or_after_w"] == 1, "T_k >= W dropped (W = 6)")
+    eff, _ = effects([L(6, "Calming Verse", 50, "resolve", "opp")], 1, None)
+    check(len(eff) == 1, "an unwon game (W = 16) keeps every effect")
+    # Wave leaving early (a real leave) -> its exiles return then
+    eff, _ = effects([L(3, "Parallax Wave", 10, "enter"), L(4, "Parallax Wave", 10, "leave")], 1, 9)
+    check(specs(eff) == [(3, 3, "removal", "exile_until:3:creature:all:ret=4")], "Wave leaving at r4: ret 4")
+    # O-Ring: returns when it leaves, never otherwise
+    eff, _ = effects([L(3, "Oblivion Ring", 60, "enter"), L(5, "Oblivion Ring", 60, "leave")], 0, 9)
+    check(specs(eff) == [(3, 4, "removal", "exile_until:4:nonland:big:ret=6")], "O-Ring leaving r5 on the draw: "
+                                                                                "ret 6", specs(eff))
+    eff, _ = effects([L(3, "Oblivion Ring", 60, "enter")], 1, 9)
+    check(specs(eff) == [(3, 3, "removal", "exile_until:3:nonland:big:ret=%d" % cr.NEVER)], "O-Ring kept: no return")
+    # the Wave entering with Opalescence already out: the loop subsumes the exile-until
+    eff, _ = effects([L(3, "Opalescence", 20, "enter"), L(4, "Parallax Wave", 10, "enter")], 1, 9)
+    check(specs(eff) == [(4, 4, "lock_piece", "exile:4-15:creature:all")], "Wave under Opal: loop only", specs(eff))
+    # the loop broken when Opalescence leaves (on the play: through the gauntlet's turn 5)
+    eff, _ = effects([L(3, "Opalescence", 20, "enter"), L(4, "Parallax Wave", 10, "enter"),
+                      L(6, "Opalescence", 20, "leave")], 1, 9)
+    check(specs(eff) == [(4, 4, "lock_piece", "exile:4-5:creature:all")], "loop ends when Opal leaves", specs(eff))
+    # the Wave's self-exile loop (leave + enter in one round) is ONE interval
+    eff, _ = effects([L(3, "Opalescence", 20, "enter"), L(4, "Parallax Wave", 10, "enter"),
+                      L(5, "Parallax Wave", 10, "leave"), L(5, "Parallax Wave", 10, "enter")], 1, 9)
+    check(specs(eff) == [(4, 4, "lock_piece", "exile:4-15:creature:all")], "same-round leave/enter: continuous")
+    # Sterling Grove: at most one of ours, else the Wave is shrouded and the loop is impossible
+    base = [L(3, "Opalescence", 20, "enter"), L(4, "Parallax Wave", 10, "enter"), L(2, "Sterling Grove", 70, "enter")]
+    eff, _ = effects(base, 1, 9)
+    check([e["kind"] for e in eff] == ["lock_piece"], "one Grove: loop allowed")
+    eff, _ = effects(base + [L(4, "Sterling Grove", 71, "enter")], 1, 9)
+    check([e["kind"] for e in eff] == ["removal"], "two Groves: no loop, the Wave alone", specs(eff))
+    # the engine closes every open interval at game end (why:game_end): not a real leave
+    eff, cen = effects([L(3, "Parallax Wave", 10, "enter"), L(4, "Opalescence", 20, "enter"),
+                        L(8, "Parallax Wave", 10, "leave", detail="ctrl:own,why:game_end"),
+                        L(8, "Opalescence", 20, "leave", detail="ctrl:own,why:game_end")], 1, 8)
+    check(specs(eff) == [(3, 3, "removal", "exile_until:3:creature:all:ret=6"),
+                         (4, 4, "lock_piece", "exile:4-15:creature:all")] and cen["game_end"] == 2,
+          "game_end leaves keep the intervals open (Wave ret T+3, loop to 15)", specs(eff))
+    # a listed permanent the passive opponent controls is not ours (no role, no effect)
+    eff, cen = effects([L(3, "Opalescence", 20, "enter"),
+                        L(4, "Parallax Wave", 11, "enter", detail="ctrl:opp")], 1, 9)
+    check(eff == [] and cen["opp_permanent"] == 1, "ctrl:opp permanent ignored", specs(eff))
+    # rounds stay non-decreasing (control_score's requirement)
+    eff, _ = effects([L(5, "Calming Verse", 50, "resolve", "opp"), L(3, "Parallax Wave", 10, "enter")], 1, 9)
+    check([e["round"] for e in eff] == [3, 5], "effects sorted by round")
+
+
+def test_keys():
+    eff, _ = effects([L(3, "Parallax Wave", 10, "enter"), L(4, "Opalescence", 20, "enter")], 0, 9)
+    g = {"otp": 0, "w": 9, "effects": eff}
+    ks = cr.game_keys(g)
+    check(ks["full"] == ["play|exile_until:4:creature:all:ret=7",
+                         "play|exile_until:4:creature:all:ret=7;exile:5-15:creature:all"], "prefix keys", ks)
+    check(ks["without"] == {"lock_piece": ["play|exile_until:4:creature:all:ret=7"],
+                            "removal": ["play|exile:5-15:creature:all"]}, "without-kind keys", ks["without"])
+    infos = cr.key_infos([{"games": [g]}])
+    k2 = ks["full"][1]
+    check(infos[k2]["parent"] == ks["full"][0] and infos[k2]["inject_first"] == 4 and infos[k2]["inject_last"] == 5
+          and infos[k2]["t_first"] == 3 and infos[k2]["maxw"] == 9, "key info: parent, inject turns, maxw", infos[k2])
+    check(infos["play|exile:5-15:creature:all"]["t_first"] == 4, "a without-key's first effect is its own")
+
+
+def table(deck, ks, seed_base=8100001, depth=5, budget=20, src="T" * 40):
+    return {"format": "ctrl-baseline-v1", "deck": deck,
+            "stamp": {"decklist_sha256": "d", "artifacts": {}, "src_tree": src, "src_dirty": False,
+                      "harness": "ctrl-inject-v1", "seed_base": seed_base, "n": len(ks), "max_turns": 15,
+                      "depth": depth, "budget_ms": budget},
+            "cpu_ms": 100 * len(ks),
+            "games": [{"gi": i, "seed": seed_base + i, "otp": (seed_base + i) % 2 == 0, "k": k, "digest": "x%d" % i}
+                      for i, k in enumerate(ks)]}
+
+
+def sched(games):
+    return {"format": cr.SCHED_FORMAT, "deck": "Ctrl", "census": {}, "games": games}
+
+
+def sgame(gi, otp, w, effs):
+    out = []
+    for t, kind, spec in effs:
+        out.append({"round": t, "inject": cr.inject_turn(t, otp), "kind": kind, "card": "c", "spec": spec})
+    return {"gi": gi, "seed": 8200001 + gi, "otp": otp, "w": w, "effects": out}
+
+
+def test_cells():
+    infos = {"play|a": {"inject_first": 4, "inject_last": 4, "t_first": 3, "t_last": 3, "maxw": 9, "parent": None},
+             "play|a;b": {"inject_first": 4, "inject_last": 7, "t_first": 3, "t_last": 6, "maxw": 9,
+                          "parent": "play|a"}}
+    sid = "S"
+    st, v, cap = cr.classify_cell("play|a", infos["play|a"], {"gi": 0, "k": 3}, {}, sid, infos)
+    check(st == "screened" and v == 3, "rule 1: the gauntlet killed on round 3, before the round-4 injection")
+    st, _, _ = cr.classify_cell("play|a", infos["play|a"], {"gi": 0, "k": 4}, {}, sid, infos)
+    check(st == "needed", "rule 1: a kill ON the injection round is still replayed")
+    st, _, _ = cr.classify_cell("play|a", infos["play|a"], {"gi": 0, "k": None}, {}, sid, infos)
+    check(st == "base_unwon", "S2: an undisrupted game with no kill by 15 is not replayed (D = 0)")
+    check(cr.cell_cap(5, infos["play|a;b"], "chain") == 11 and cr.cell_cap(5, infos["play|a;b"], "prefix") == 8
+          and cr.cell_cap(9, infos["play|a"]) == 15, "early-stop cap: K + W - T_1 (chain-safe), K + W - T_k, <= 15")
+    cache = {(sid, "play|a", 0): {"k_ctrl": None, "censor_at": 10}}
+    st, _, cap = cr.classify_cell("play|a", infos["play|a"], {"gi": 0, "k": 5}, cache, sid, infos)
+    check(st == "needed" and cap == 11, "cache: an unwon cell at cap 10 does not serve a consumer needing 11")
+    cache = {(sid, "play|a", 0): {"k_ctrl": None, "censor_at": 11}}
+    st, v, _ = cr.classify_cell("play|a", infos["play|a"], {"gi": 0, "k": 5}, cache, sid, infos)
+    check(st == "cached" and v is None, "cache: an unwon cell at cap 11 is a lock for it")
+    cache = {(sid, "play|a", 0): {"k_ctrl": 6, "censor_at": 8}}
+    st, v, _ = cr.classify_cell("play|a", infos["play|a"], {"gi": 0, "k": 5}, cache, sid, infos)
+    check(st == "cached" and v == 6, "cache: a kill is exact at any cap")
+    st, v, _ = cr.classify_cell("play|a;b", infos["play|a;b"], {"gi": 0, "k": 5}, cache, sid, infos)
+    check(st == "implied" and v == 6, "implied: the parent killed on 6, before the round-7 effect starts")
+    st, _, _ = cr.classify_cell("play|a;b", infos["play|a;b"], {"gi": 0, "k": 5},
+                                {(sid, "play|a", 0): {"k_ctrl": 7, "censor_at": 15}}, sid, infos)
+    check(st == "needed", "implied: a parent kill ON the child's injection round is replayed")
+    st, _, _ = cr.classify_cell("play|a", infos["play|a"], {"gi": 0, "k": 5}, cache, "OTHER", infos)
+    check(st == "needed", "S8: a cell under another baseline stamp is never used")
+
+
+def test_manifest():
+    t = table("burn", [5] * 40)
+    cells = {"burn": [("play|skip:4", 2, 11), ("play|skip:4", 6, 11), ("play|skip:4", 4, 11),
+                      ("play|skip:4", 8, 12)]}
+    jobs, meta = cr.build_manifest(cells, {"burn": t}, {"burn": {"deck": "decks/Burn/Burn.txt",
+                                                                "profile": "decks/Burn/Burn.profile.json"}},
+                                   {"burn": (10.0, 1.0, "m")})
+    j = [x for x in jobs if x["max_turns"] == 11][0]
+    check(j["seed"] == 8100001 + 2 and j["game_index"] == 2 and j["games"] == 5 and j["skip_games"] == [3, 5]
+          and j["ctrl_inject"] == "skip:4" and j["budget_ms"] == 20, "manifest: pairing contract (seed = BASE + lo, "
+                                                                     "game_index = lo, skip_games = gaps)", j)
+    check(len(jobs) == 2 and "depth" not in j, "manifest: one job per (deck, key, cap), no depth key at play")
+    jobs, _ = cr.build_manifest(cells, {"burn": t}, {"burn": {"deck": "d", "profile": "p"}}, {}, "d3b10")
+    check(all(x["depth"] == 3 and x["budget_ms"] == 10 for x in jobs), "manifest: d3b10 pins depth 3 / budget 10")
+    gi_seed = [(gi, j["seed"] - j["game_index"] + gi) for j in jobs for gi in meta[j["name"]]["gis"]]
+    check(all(s == 8100001 + gi for gi, s in gi_seed), "manifest: every cell's game plays seed 8100001 + gi")
+
+
+class Run:
+    """A synthetic replay world: fake baselines, a cell oracle, and the real enumerate -> manifest -> ingest ->
+    cache -> assemble path in a temp mapping dir."""
+
+    def __init__(self, tables, oracle):
+        self.tables, self.oracle = tables, oracle
+        self.dir = tempfile.mkdtemp(prefix="crtest_")
+
+    def run(self, schedules, cap="chain", without=True, defer=False):
+        infos, cells, counts, _ = cr.enumerate_cells(schedules, self.tables, without, cap, self.dir, defer=defer)
+        entries = {d: {"deck": d, "profile": d} for d in self.tables}
+        jobs, meta = cr.build_manifest(cells, self.tables, entries, {})
+        wins = {}
+        for j in jobs:
+            m = meta[j["name"]]
+            w = {}
+            for gi in m["gis"]:
+                k = self.oracle(m["deck"], m["key"], gi)
+                w[gi] = (k if (k is not None and k <= m["cap"]) else -1, "dg")
+            wins[j["name"]] = w
+        recs = cr.ingest_records({"jobs": meta}, wins, {})
+        for d, rs in recs.items():
+            with open(os.path.join(self.dir, d + ".jsonl"), "a") as f:
+                for r in rs:
+                    f.write(json.dumps(r) + "\n")
+        return counts, sum(len(m["gis"]) for m in meta.values())
+
+    def results(self, schedules, cap="chain", without=True):
+        return cr.assemble(schedules, self.tables, 12, without, cap, self.dir)
+
+    def close(self):
+        shutil.rmtree(self.dir)
+
+
+def test_round_trip():
+    rnd = random.Random(7)
+    ks = {d: [rnd.choice([3, 4, 5, 6, 7, None]) for _ in range(40)] for d in ("a", "b")}
+    tables = {d: table(d, ks[d]) for d in ks}
+
+    def oracle(d, key, gi):
+        k = ks[d][gi]
+        n = key_spec_len(key)
+        return None if (gi + n) % 5 == 0 else k + n + (gi % 3)
+    world = Run(tables, oracle)
+    games = [sgame(0, True, 9, [(3, "removal", "destroy:3:creature:big"), (5, "lock_piece", "skip:5-15")]),
+             sgame(1, False, 8, [(4, "removal", "destroy:5:creature:big")]),
+             sgame(2, True, None, [])]
+    S = [sched(games)]
+    world.run(S)
+    res = world.results(S)
+    rep = cs.score_report(res, 12, "prefix")
+    # direct computation from the oracle
+    es = []
+    for g in games:
+        w = cs.censor_w(g["w"], 12)
+        par = cr.gauntlet_parity(g["otp"])
+        rounds = [e["round"] for e in g["effects"]]
+        keys = cr.prefix_keys(par, g["effects"])
+        per = {}
+        for d in ks:
+            vals = []
+            for gg in cr.opposite_seeds(tables[d], par):
+                kb = gg["k"]
+                ds = []
+                for key in keys:
+                    if kb is None:
+                        ds.append(0.0)
+                    elif g["effects"][0]["inject"] > kb:
+                        ds.append(0.0)
+                    else:
+                        ds.append(cs.delay(kb, oracle(d, key, gg["gi"])))
+                vals.append(cs.pair_score(w, rounds, ds))
+            per[d] = sum(vals) / len(vals)
+        es.append(sum(per.values()) / len(per))
+    direct = sum(es) / len(es)
+    check(abs(rep["E"] - direct) < 1e-9, "round trip: assemble -> score equals the direct pair-score computation "
+                                          "(%.6f vs %.6f)" % (rep["E"], direct))
+    check(set(rep["e_without"]) == {"removal", "lock_piece"}, "round trip: 'without kind X' scored from its keys")
+    g0 = res["games"][0]
+    check(len(g0["gauntlet"]["a"]) == 20 and all(len(r["prefix_k"]) == 2 for r in g0["gauntlet"]["a"]),
+          "round trip: 20 opposite-parity seeds per deck, one kill per prefix")
+    first = cs.score_report(cr.truncated(res, lambda e: True), 12)["E"]
+    nothing = cs.score_report(cr.truncated(res, lambda e: False), 12)["E"]
+    check(rep["E"] <= first + EPS and abs(nothing - rep["W"]) < EPS,
+          "V12 helper: E(first effect only) >= E(all), E(no effect) == W")
+    txt = cr.format_full_report(res, 12)
+    check("beside raw W" in txt and "form=chain" in txt and "race win" in txt and "-lock_piece" in txt
+          and "unwon share" in txt, "report: E beside W, both forms, race win, without rows, unwon share")
+    world.close()
+
+
+def key_spec_len(key):
+    return len(cr.key_spec(key).split(";"))
+
+
+def test_v1_v3_v4():
+    ks = {d: [4 + (i % 4) for i in range(40)] for d in ("a", "b", "c")}
+    tables = {d: table(d, ks[d]) for d in ks}
+    # V1: empty schedules -> E == W exactly, per game, through assemble + score; no cell needed
+    world = Run(tables, lambda d, key, gi: None)
+    games = [sgame(i, i % 2 == 0, w, []) for i, w in enumerate([5, 7, None, 12, 13])]
+    S = [sched(games)]
+    counts, ncells = world.run(S)
+    res = world.results(S)
+    ok = all(abs(cs.score_game(g, 12)["e"] - cs.censor_w(g["w"], 12)) < EPS for g in res["games"])
+    rep = cs.score_report(res, 12)
+    check(ok and ncells == 0 and abs(rep["E"] - rep["W"]) < EPS, "V1: empty schedule -> E == W per game, 0 cells")
+    world.close()
+    # V3: a hand-built skip lock from round L, every replay unwon -> E == L exactly (L < W, all K >= inject)
+    Lr = 3
+    lock = ";".join("skip:%d" % r for r in range(Lr, 16))
+    world = Run(tables, lambda d, key, gi: None)
+    games = [sgame(0, True, 9, [(Lr, "lock_piece", lock)]), sgame(1, True, 12, [(Lr, "lock_piece", lock)])]
+    S = [sched(games)]
+    world.run(S)
+    res = world.results(S)
+    es = [cs.score_game(g, 12)["e"] for g in res["games"]]
+    check(all(abs(e - Lr) < EPS for e in es), "V3: skip:%d;...;skip:15 lock -> E == %d per game" % (Lr, Lr), es)
+    check(res["census"]["locks_at_cap"] + res["census"]["locks_at_15"] == res["census"]["measured"],
+          "V3: every measured cell is a lock")
+    world.close()
+    # V4: appending an effect never raises E; the shorter schedule's cells are shared bit-identically
+    rnd = random.Random(11)
+    for trial in range(30):
+        memo = {}
+
+        def oracle(d, key, gi, memo=memo):
+            if (d, key, gi) not in memo:
+                memo[(d, key, gi)] = rnd.choice([None, ks[d][gi], ks[d][gi] + 1, ks[d][gi] + 3, ks[d][gi] - 1])
+            return memo[(d, key, gi)]
+        world = Run(tables, oracle)
+        otp = trial % 2 == 0
+        w = rnd.choice([6, 8, 10, None])
+        e1 = [(3, "removal", "destroy:%d:creature:big" % cr.inject_turn(3, otp))]
+        e2 = e1 + [(5, "sweeper", "destroy:%d:creature:all" % cr.inject_turn(5, otp))]
+        S1, S2 = [sched([sgame(0, otp, w, e1)])], [sched([sgame(0, otp, w, e2)])]
+        world.run(S1)
+        world.run(S2)
+        a = cs.score_report(world.results(S1, without=False), 12)["E"]
+        b = cs.score_report(world.results(S2, without=False), 12)["E"]
+        if b > a + EPS:
+            check(False, "V4: appending an effect raised E (trial %d: %.4f -> %.4f)" % (trial, a, b))
+            world.close()
+            return
+        world.close()
+    check(True, "V4: appending an effect never raised E (30 random trials, shared prefix cells)")
+
+
+def test_defer():
+    """Parents first: pass 1 runs no cell a parent may imply; pass 2 finds them implied or needed; the assembled
+    results equal a single-pass run's (the implied rule is exact when the game IS the parent's)."""
+    ks = {"a": [4 + (i % 3) for i in range(40)]}
+    tables = {"a": table("a", ks["a"])}
+
+    def oracle(d, key, gi):
+        k = ks[d][gi]
+        par = k + 1                                     # effect 1 delays every game one round (kills on 5..7)
+        if key_spec_len(key) == 1:
+            return par
+        return par if par < 7 else par + 2              # effect 2 (injected on 7) acts only if the game lasts
+    S = [sched([sgame(0, True, 10, [(3, "removal", "destroy:3:creature:big"), (7, "sweeper", "skip:7")])])]
+    one = Run(tables, oracle)
+    _, n1 = one.run(S, without=False)
+    r1 = one.results(S, without=False)
+    two = Run(tables, oracle)
+    c1, p1 = two.run(S, without=False, defer=True)
+    c2, p2 = two.run(S, without=False, defer=True)
+    r2 = two.results(S, without=False)
+    check(c1["a"].get("deferred", 0) > 0 and p1 + p2 < n1 and c2["a"].get("implied", 0) > 0,
+          "defer: pass 1 defers, pass 2 finds implied cells; %d + %d cells instead of %d" % (p1, p2, n1))
+    check(cs.score_report(r1, 12)["E"] == cs.score_report(r2, 12)["E"]
+          and [g["gauntlet"] for g in r1["games"]] == [g["gauntlet"] for g in r2["games"]],
+          "defer: the assembled results equal the single-pass run's")
+    one.close()
+    two.close()
+
+
+def test_cap_exact():
+    """V7's logic on synthetic data: scoring with the early-stop cap equals scoring with every cell run to 15, for
+    BOTH forms under the chain-safe cap, and for the prefix form under the prefix cap."""
+    rnd = random.Random(5)
+    ks = {d: [rnd.choice([3, 4, 5, 6, None]) for _ in range(40)] for d in ("a", "b")}
+    tables = {d: table(d, ks[d]) for d in ks}
+    truth = {}
+
+    def oracle(d, key, gi):
+        if (d, key, gi) not in truth:
+            truth[(d, key, gi)] = rnd.choice([None, None, (ks[d][gi] or 5) + rnd.randint(0, 9)])
+            if truth[(d, key, gi)] is not None and truth[(d, key, gi)] > 15:
+                truth[(d, key, gi)] = None
+        return truth[(d, key, gi)]
+    games = [sgame(i, i % 2 == 0, rnd.choice([6, 8, 10, None]),
+                   [(3, "removal", "destroy:%d:creature:big" % cr.inject_turn(3, i % 2 == 0)),
+                    (5, "sweeper", "destroy:%d:creature:all" % cr.inject_turn(5, i % 2 == 0))]) for i in range(6)]
+    S = [sched(games)]
+    for cap in ("chain", "prefix"):
+        world = Run(tables, oracle)
+        world.run(S, cap)
+        res = world.results(S, cap)
+        full = json.loads(json.dumps(res))
+        for g in full["games"]:
+            keys = cr.prefix_keys(cr.gauntlet_parity(g["on_the_play"]), g["effects"])
+            for d, recs in g["gauntlet"].items():
+                for r in recs:
+                    if r["k"] is None or g["effects"][0]["inject"] > r["k"]:
+                        r["prefix_k"] = [r["k"]] * len(keys)          # screened / S2: exact without a replay
+                    else:
+                        r["prefix_k"] = [oracle(d, key, r["gi"]) for key in keys]   # every cell run to 15
+        forms = ("prefix", "chain") if cap == "chain" else ("prefix",)
+        for form in forms:
+            a = cs.score_report(res, 12, form)["E"]
+            b = cs.score_report(full, 12, form)["E"]
+            check(abs(a - b) < EPS, "V7 logic: %s cap is exact for the %s form (%.6f vs %.6f)" % (cap, form, a, b))
+        world.close()
+
+
+# -------------------------------------------------------------------------------------------------------------------
+# deck_compare control guard
+# -------------------------------------------------------------------------------------------------------------------
+
+def fake_spec(base_path, arms):
+    import deck_compare as dc
+    counts = dict(arms["base"])
+    return types.SimpleNamespace(arms=arms, counts=counts, base_path=base_path,
+                                 name=os.path.splitext(os.path.basename(base_path))[0]), dc
+
+
+def test_guard():
+    import analyze_deck
+    from pathlib import Path
+    hin = os.path.join(ROOT, "decks/Hinata/Hinata.cod")
+    base = analyze_deck.LoadDeckCounts(Path(hin), board="main")
+    arm = dict(base)
+    arm["Remand"] = 2
+    arm["Ponder"] = base.get("Ponder", 0) + 1
+    spec, dc = fake_spec(hin, {"base": base, "x": arm})
+    try:
+        dc.control_guard(spec, CARDS, verbose=False)
+        check(False, "guard: a Remand swap on a goldfish-only deck is refused")
+    except SystemExit as e:
+        msg = str(e)
+        check("Remand (counter_to_hand" in msg and "control_score" in msg and "Hinata.modes.json" in msg
+              and "control_kind" in msg, "guard: refused with the section 8 message", msg)
+    arm2 = dict(base)
+    arm2["Crackle with Power"] = 3
+    arm2["Ponder"] = base.get("Ponder", 0) + 1
+    spec, dc = fake_spec(hin, {"base": base, "x": arm2})
+    r = dc.control_guard(spec, CARDS, verbose=False)
+    check(r["case"] == "goldfish" and r["control_cards"] == [] and set(r["classes"]) == {"Crackle with Power",
+                                                                                          "Ponder"},
+          "guard: an incidental (burn) swap keeps the goldfish verdict; every changed card classified", r["case"])
+    # Worldfire: goldfish-credited, does not gate
+    wf = os.path.join(ROOT, "decks/Worldfire/Worldfire.cod")
+    wb = analyze_deck.LoadDeckCounts(Path(wf), board="main")
+    a3 = dict(wb)
+    a3["Worldfire"] = wb["Worldfire"] - 1
+    a3["Ponder"] = wb.get("Ponder", 0) + 1
+    spec, dc = fake_spec(wf, {"base": wb, "x": a3})
+    r = dc.control_guard(spec, CARDS, verbose=False)
+    check(r["case"] == "goldfish" and r["classes"]["Worldfire"]["goldfish_credited"],
+          "guard: Worldfire is goldfish-credited and does not gate")
+    # a control_score deck: control card -> control mode only (refuses goldfish); no control card -> goldfish + check
+    tmp = tempfile.mkdtemp(prefix="crguard_")
+    d = os.path.join(tmp, "decks", "Ctl")
+    os.makedirs(d)
+    shutil.copy(hin, os.path.join(d, "Ctl.cod"))
+    with open(os.path.join(d, "Ctl.modes.json"), "w") as f:
+        json.dump({"goldfish": True, "control_score": True}, f)
+    spec, dc = fake_spec(os.path.join(d, "Ctl.cod"), {"base": base, "x": arm})
+    try:
+        dc.control_guard(spec, CARDS, verbose=False)
+        check(False, "guard: control_score deck + control card -> control mode only")
+    except SystemExit as e:
+        check("control mode decides; goldfish not run" in str(e), "guard: control_score deck + control card -> "
+                                                                  "control mode decides, goldfish not run", str(e))
+    spec, dc = fake_spec(os.path.join(d, "Ctl.cod"), {"base": base, "x": arm2})
+    r = dc.control_guard(spec, CARDS, verbose=False)
+    check(r["case"] == "goldfish_with_check", "guard: control_score deck, no control card -> goldfish + check")
+    shutil.rmtree(tmp)
+    # deck context per ARM: Force of Vigor is land destruction only where Enchanted Evening is in the arm
+    eep = os.path.join(ROOT, "decks/Enchanted Evening/Enchanted Evening.cod")
+    eb = analyze_deck.LoadDeckCounts(Path(eep), board="main")
+    a4 = dict(eb)
+    a4["Enchanted Evening"] = 0
+    a4["Force of Vigor"] = eb["Force of Vigor"] - 1
+    spec, dc = fake_spec(eep, {"base": eb, "x": {k: v for k, v in a4.items() if v}})
+    cl = dc.classify_edited(spec, CARDS)
+    kinds_x = {f["kind"] for f in cl["Force of Vigor"]["arms"]["x"]["findings"]}
+    kinds_b = {f["kind"] for f in cl["Force of Vigor"]["arms"]["base"]["findings"]}
+    check("land_destruction" in kinds_b and "land_destruction" not in kinds_x and "Enchanted Evening" in cl
+          and "x" not in cl["Enchanted Evening"]["arms"], "guard: deck context taken per arm's own counts")
+
+
+def main():
+    test_parser()
+    test_real_lines()
+    test_timing()
+    test_ee_mapping()
+    test_keys()
+    test_cells()
+    test_manifest()
+    test_round_trip()
+    test_v1_v3_v4()
+    test_cap_exact()
+    test_defer()
+    test_guard()
+    print()
+    if FAILS:
+        print("%d FAILED" % len(FAILS))
+        return 1
+    print("all control_replay checks passed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

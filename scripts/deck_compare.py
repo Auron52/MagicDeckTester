@@ -1575,12 +1575,102 @@ def report_gaps(spec):
               "\n   tweak -- not a bigger screen -- is the likely next step)")
 
 
+def classify_edited(spec, cards=None):
+    """-> {card: {"control_based", "goldfish_credited", "arms": {tag: classification}}} for every card whose count
+    differs between arms. Each card is classified in the deck context of EVERY arm that holds it (an arm's own
+    counts: removing Enchanted Evening changes what Force of Vigor is), and is control-based if it is so in any of
+    them. Cards not in cards.json are skipped (the pre-flight refuses those)."""
+    import control_card_class as ccc
+    cards = cards if cards is not None else ccc.load_cards(CARDS_JSON)
+    per_arm = {tag: ccc.classify_counts(counts, cards) for tag, counts in spec.arms.items()}
+    out = {}
+    for n in edited_cards(spec):
+        held = {tag: cl[n] for tag, cl in per_arm.items() if n in cl}
+        if not held:
+            continue
+        out[n] = {"control_based": any(ccc.is_control_based(c) for c in held.values()),
+                  "goldfish_credited": any(ccc.is_goldfish_credited(c) for c in held.values()),
+                  "arms": held}
+    return out
+
+
+def _cls_line(n, c):
+    fs, seen = [], set()
+    for cl in c["arms"].values():
+        for f in cl["findings"]:
+            k = (f["kind"] + ("/" + f["variant"] if f["variant"] else ""), f["role"], f["source"])
+            if k not in seen:
+                seen.add(k)
+                fs.append("%s %s (%s)%s" % (k[1], k[0], k[2], " goldfish-credited" if f.get("goldfish_credited")
+                                             else ""))
+    tag = "CONTROL-BASED" if c["control_based"] else ("goldfish-credited" if c["goldfish_credited"]
+                                                      else ("incidental" if fs else "no finding"))
+    return f"  {n}: {tag}" + (": " + "; ".join(fs) if fs else "")
+
+
+def control_guard(spec, cards=None, verbose=True):
+    """The control-scoring guard (USER Q11; docs/design/control-mode-stage2-report.md section 8). Runs right after
+    preflight(). -> {"case", "control_cards", "classes", "modes"}; raises SystemExit when the screen must not run.
+
+    1. a changed card is control-based (primary, not goldfish-credited) and the deck's modes marker has
+       "control_score": true -> the control-scored mode decides and NO goldfish game runs. That route is not built
+       into this driver yet (stage 2 is a report: scripts/control_replay.py), so this refuses with that message.
+    2. a changed card is control-based and the deck has no control_score -> refuse (a goldfish-only verdict is not
+       valid). There is no spec-level override (S4).
+    3. no control-based card in the swap -> the goldfish screen decides; a control_score deck also owes the control
+       sanity check (not built into this driver yet; reported).
+    The classification of every changed card is always printed, so the USER can correct it."""
+    import deck_registry
+    classes = classify_edited(spec, cards)
+    modes = deck_registry.deck_modes(spec.base_path)
+    ctrl = sorted(n for n, c in classes.items() if c["control_based"])
+    cs_on = modes.get("control_score") is True
+    case = ("control_only" if cs_on else "refuse") if ctrl else ("goldfish_with_check" if cs_on else "goldfish")
+    if verbose and classes:
+        print("\ncontrol-scoring guard (stage-2 report section 8): classification of every changed card")
+        for n in sorted(classes):
+            print(_cls_line(n, classes[n]))
+        why = {"control_only": "a control-based card is in the swap and the deck is control_score: the control "
+                               "mode decides; goldfish not run",
+               "refuse": "a control-based card is in the swap and the deck is not control_score: refused",
+               "goldfish_with_check": "no control-based card in the swap: the goldfish screen decides; the deck is "
+                                      "control_score, so a control sanity check is owed",
+               "goldfish": "no control-based card in the swap: the goldfish screen decides"}[case]
+        print(f"  case: {why}")
+    desc = lambda n: "%s (%s, from %s)" % (n, ", ".join(sorted({
+        f["kind"] + ("/" + f["variant"] if f["variant"] else "") for cl in classes[n]["arms"].values()
+        for f in cl["findings"] if f["role"] == "primary" and not f.get("goldfish_credited")})), "; ".join(sorted({
+            f["source"] for cl in classes[n]["arms"].values() for f in cl["findings"]
+            if f["role"] == "primary" and not f.get("goldfish_credited")})))
+    folder = os.path.dirname(spec.base_path)
+    marker = modes.get("file") or os.path.join(folder, os.path.basename(folder) + ".modes.json")
+    marker = os.path.relpath(marker, ROOT)
+    if case == "refuse":
+        raise SystemExit(
+            f"this swap adds/removes control-based card(s) {'; '.join(desc(n) for n in ctrl)}; a goldfish-only "
+            f"verdict is not valid (USER Q11). Mark the deck \"control_score\": true in {marker} and give it "
+            "control-mode suite rows, then re-run. If the classification is wrong, correct the card's "
+            "\"control_kind\" in cards.json.")
+    if case == "control_only":
+        raise SystemExit(
+            f"control card in the swap: {'; '.join(desc(n) for n in ctrl)} -> control mode decides; goldfish not "
+            "run.\n  The control-scored screen route is not built into deck_compare.py yet: score each arm with "
+            "scripts/control_replay.py (games make / schedule / plan / make / ingest / assemble / report).")
+    if case == "goldfish_with_check" and verbose:
+        print("  NOTE: the control sanity check (default 200 control games, both arms on the same games; a delta "
+              "beyond 2 se of opposite sign is reported to the USER, never overriding) is not built into this "
+              "driver yet: run it with scripts/control_replay.py.")
+    return {"case": case, "control_cards": ctrl, "classes": classes, "modes": modes}
+
+
 def gate(spec):
     """Pre-flight + the refusals it implies, honouring the spec's hatches. -> the pre-flight report.
 
     `allow_card_gaps` waives the GAP refusal only. An unimplemented card is not waivable: the batch
-    cannot run at all without it, so there is nothing to trade off."""
+    cannot run at all without it, so there is nothing to trade off. The control-scoring guard has NO
+    hatch (S4)."""
     pf = preflight(spec)
+    pf["control"] = control_guard(spec)
     refuse_on_cards({**pf, "gaps": []} if spec.raw.get("allow_card_gaps") else pf)
     report_gaps(spec)
     return pf
@@ -2988,7 +3078,14 @@ def report_preflight(spec):
                       "\n  (silent heuristic fallback on this arm only; the screen drops the table from"
                       "\n   EVERY arm above 1%, which is symmetric but costs ~22x per game)")
     report_gaps(spec)
-    if not (pf["missing"] or pf["gaps"]):
+    guard_msg = None
+    try:
+        control_guard(spec)
+    except SystemExit as e:
+        guard_msg = str(e)
+    if guard_msg:
+        print("\n" + guard_msg)
+    if not (pf["missing"] or pf["gaps"] or guard_msg):
         print("\nOK -- nothing here needs a human. Run the screen.")
         return 0
     print()
