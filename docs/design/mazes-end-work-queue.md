@@ -164,3 +164,29 @@ on that frozen commit, alone on the box.
 USER follow-up (VERBATIM): "Naturally, I'm expecting that this means we are matching the references and all other bars. If not, we should focus on doing so first."
 Gate before the mulligan profile: on the pushed tip, every Maze's End reference tied-or-beaten at the shipped d5 b20
 (s3 is still T6 vs the USER's T5 at b20 -- top priority), s2/s7 replay after SHUF, verify_deck green, GT consistent.
+
+## Mulligan profile PAUSED (2026-11-28 20:34 UTC, USER)
+
+USER (VERBATIM): *"Let's set aside the Maze's End mulligan profile for now. We'll probably finish it later this weekend."*
+
+- **Run:** `mullgen.sh run "decks/Maze's End" fast`, K=20 (USER buckets, b1d5b4ac4), in worktree `.claude/worktrees/maze-gen2`
+  (branch `wip/maze-gen2`, HEAD `b1d5b4ac4`, `HEAD:src` = `d8c96049196af00aa2dbee0f867496a895b7e4a2`, PGO binary).
+  The run used flip_eps 0.1, r_batch 16 and se_prior 8, which are the defaults. Do NOT change flip_eps on resume. It is
+  not in the resume identity, so a different value silently resumes and changes the table. Changing it is a USER call.
+- **Progress at pause:** the size-7 floor (R=2, 1.89M rollouts) and the sub-tables (368,860 sub-cells) are done.
+  Adaptive sub-refine wave 1 was at 214,749/246,491 batches (6.3 batches/s at the end). Later waves re-test only the
+  still-undecided hands and shrink. After them come the validation A/Bs and VALIDATION PASSED. Expect roughly 6-10 h
+  more of generation once resumed (wave 1's tail plus the shrinking waves), then validation.
+- **Journal:** `decks/Maze's End/Maze's End.keepmodel.exhaustive.raw.json.journal` in maze-gen2 (77.95 MB), plus
+  copies `*.prepause-20261128T2033` and `*.paused-final-20261128T2034`. Never delete any of them.
+- **Resume:** copy the journal aside first. Then, from the primary checkout:
+  `bash build/scratch/maze-gen2/mullgen.sh`. That script cds into maze-gen2, sets MTG_RSS_CAP_GB=20, takes
+  `build/heavy.lock` and writes `build/scratch/maze-gen2/mullgen.{status,log,DONE}`. Launch it harness-tracked,
+  with a DONE-marker waiter and a 2-hourly session-only status cron. The monitor line is in
+  `.claude/worktrees/maze-gen2/logs/Maze_s_End_mullgen/gen.log` (appended). The preflight must print
+  "MATCH recipe `fast`" and "RESUME(journal): reloaded ...". The "predates the refinement-schedule stamp" warning is
+  expected (the journal began before that stamp existed) and is not a mismatch.
+- **On VALIDATION PASSED:** gzip and commit the keep table on wip/maze-gen2. Rebase onto the shared branch. Accept
+  `regression.sh --smoke` and `--regression` with `--deck=mazesend,mazesend2hg --accept`. Run `test/check_gt_logs.py`
+  and `scripts/check_references_safe.py`, then land through `scripts/push_queue.py`. The value leaf comes after the
+  table.
