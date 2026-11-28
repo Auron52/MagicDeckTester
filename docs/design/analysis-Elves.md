@@ -835,3 +835,16 @@ Open USER decision: the tap-order default (after the fixed version's numbers).
   - **TRADES for the USER (none adopted):** d5b40 / d6b40 -0.00063t at 1.06-1.07x; nlesc_d6b40 -0.00075t at 1.12x.
 - **Sidecar cb6ab1a29.** Suite with the sidecar: every Elves aggregate identical, 6 digests moved (0 slower / 0 faster); accepted deck-filtered, check_gt_logs consistent.
 - **Next:** land; resume Maze's End from its journal (build/scratch/maze-gen2/mullgen.sh).
+
+### USER rulings 2026-11-28 ~21:00 UTC (VERBATIM): value-leaf trades and lordcast CLOSED
+*"I would skip on the value-leaf trades like you mentioned. For the lordcast I'll leave it off for now. Depth 0 is not
+very important. I mean theoretically we could turn that on in the future for Boars and Goblins, but it's low priority
+if it doesn't help searched."*
+- **Value-leaf trades: declined.** Elves stays on nlfit at d6b20. The declined arms were d5b40/d6b40 (-0.00063t at
+  1.06-1.07x) and nlesc_d6b40 (-0.00075t at 1.12x); none reached t=2.
+- **MTG_ATTACK_LORD_CAST: OFF for every deck.** In round 5 (wip/elves-lordcast 2890b8039, logs/lordcast/ab5.report.txt),
+  searched play was Elves 4 faster / 0 slower at 1.20x CPU and neutral on Boars and Goblins; the d0 gains do not
+  count toward adoption. Turning it on for Boars and Goblins is a possible later LOW-priority item, since it does not
+  help searched play there. The Elves lordcast cost cut drops from the owed list, and the 21-lord-deck A/B is not needed.
+- **Still owed (agent, later):** the Brigade split exception and its A/B, the optional bandtap set-up exception, and the
+  parked fold wip/elves-mem3.
