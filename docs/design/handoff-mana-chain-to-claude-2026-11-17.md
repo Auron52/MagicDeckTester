@@ -296,6 +296,20 @@ FOLLOW-UPS: the Pirates routing unit test resolves decks/ next to the binary (pr
 - **OWED (mine):** queue the Hinata-style d5 beam-off (W3 beam 0) A/B for Anti-Lifegain / Creature Giving / Dragonstorm (adopt if every deck net <= 0, searched weighted). Maze gate filler waiter bbhw5mk1l (DONE3) -> commit record. Follow-ups list in the 10:45 entry stands.
 - **USER DECISIONS OPEN:** Bruna 7a/7b (after BRUNA-RO reports); sac-fodder CPU trade (only if no priced arm passes). Heath Q1/Q2 and TOKEN_SELF direction are ANSWERED (above).
 
+**20:15 UTC 11-28 (pre-compaction STATE)** -- RUNNING: (1) FILLER gate claude-queue-20261128b (22 stale-clean decks x 5000;
+chain PID 3345826; build/scratch/claude_gate_1128b/{status,gate.log,DONE}; waiter bkwf3l9ad, ~107 min cap: re-arm) in
+worktree gate-1128 (wip/gate-1128, record 1128a ed0663385 committed + pushed). On DONE: commit its record there too.
+(2) DS round 5 agent 3 (wip/ds-apply5; ~163K; CPU cut of MTG_VISIBLE_CLOSER_KEEP: cut1 measured, cut2 building; then
+identity, docs, final commit). (3) Beasts fix agent 2 (wip/beasts-fix; ~244K -> will hand off soon; cut2 measurement chain:
+units, 9,400-game identity A/B, per-flag arms, Selesnya). (4) BS oracle agent 3 (wip/bs-oracle from 51bafedac;
+handoff2.md: memo_dc comparison, continuation-derivation memo, g51 table, deterministic unit backstop). Cron b2f99aef
+(2-hourly :17, session-only). Push queue empty; origin 8e4653481 (ours) + others; CI green. NEXT LANDING land-1201 (new
+worktree off origin): cherry-pick ed0663385 (+ 1128b record), BS 633af33b2 (+ agent 3 cuts if ready), Beasts fix + DS round 5
+once their CPU cuts are in (both play changes -> GT accept via regression.sh --both --accept-with-regressions). Next fix agent
+when a lane slot frees: Worldfire ritual drain (triage #4; wip/gate1127-triage ranking.md). Follow-ups: DS shared judge
+LumpAwareBillPayableOpener Apex any-colour credit (own A/B); Beasts post-gate Nykthos ENUM-GAP + Kaheera #3 + O2; 1 Drop Burn
+#9; Stuffy #5; Creature Giving #6. No open USER questions.
+
 **20:05 UTC 11-28** -- RE-GATE claude-queue-20261128a DONE 19:53 (identity byte-identical): creature_burn CLEAN (93,000);
 1_drop_burn 16394 -> 396 (APPLY-DROP 227, ORDER 169: Devil/Needle Drop/Lavamancer, triage #9); treasure_hunt 1644 -> 81;
 shadowborn 80 -> 50; worldfire 1151 / 26,000 games (rate ~ unchanged; triage #4 ritual drain is real). Record ed0663385 on
