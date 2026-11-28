@@ -296,6 +296,21 @@ FOLLOW-UPS: the Pirates routing unit test resolves decks/ next to the binary (pr
 - **OWED (mine):** queue the Hinata-style d5 beam-off (W3 beam 0) A/B for Anti-Lifegain / Creature Giving / Dragonstorm (adopt if every deck net <= 0, searched weighted). Maze gate filler waiter bbhw5mk1l (DONE3) -> commit record. Follow-ups list in the 10:45 entry stands.
 - **USER DECISIONS OPEN:** Bruna 7a/7b (after BRUNA-RO reports); sac-fodder CPU trade (only if no priced arm passes). Heath Q1/Q2 and TOKEN_SELF direction are ANSWERED (above).
 
+**22:30 UTC 11-28** -- BEASTS agent 2 DONE (273K; wip/beasts-fix rebased + force-pushed: 82df99b05 685c85805 fix, d920397a0
+exact CPU cut). Beasts instr vs base +2.29% -> +1.29% (identical-play games +3.40 -> +2.27); other decks +0.25%, Selesnya
++0.05%; play identical to the fix on 8,600 A/B games. Remaining: REDUCER_ORDER_DOMAIN ~+1.5% (real fix, 141/1000 games
+change play), EF_CEIL_DEVOTION ~+1.8% with no measured game/oracle change -- kept ON (ceiling unsound without it); USER
+QUESTION raised (keep ON vs off). BS agent 3 DONE (426K, over): 46bac5be5 + 282153f33 WIP (MTG_ORACLE_PARETO_FAST: g5 T5
+pair checks 31.1G -> 2.73G, 627 -> 49 CPU s, check 715M pairs 0 mismatch; MTG_ORACLE_BP_RETAIN: derivations 199,829 ->
+33,499, check 804K 0 mismatch; MTG_ORACLE_BACKSTOP_UNITS deterministic backstop, reproducibility NOT yet shown); its chain5
+(20-game BS set, DS/PD, 7-game sample at two loads) + stage4 + units4 queued -> coordinator reads them (waiter bfby04mon on
+build/scratch/bs-oracle/chain5.DONE), writes report3.md, runs full units. NEW LANDING WORKTREE land-1201 (wip/land-1201,
+pushed): 7329c885f gate 1128a record, 1d2b8fcba + logs BS leftover fold, 58848fc2d + f146b5468 + 40dcded41 Beasts fix,
+055c5dced Beasts report (written by me). To add: DS round 5 (agent 3 on cut3), 1128b record, BS agent-3 cuts once verified.
+Then GT accept (Beasts + DS play changes). WORLDFIRE fix agent launched (wip/wf-fix, triage #4, oracle seeds 33000000).
+Filler 1128b running (waiter bqm44y6pg). Lesson: `cherry-pick --continue` applies the REST of the original sequence --
+never re-issue the remaining picks after it.
+
 **20:15 UTC 11-28 (pre-compaction STATE)** -- RUNNING: (1) FILLER gate claude-queue-20261128b (22 stale-clean decks x 5000;
 chain PID 3345826; build/scratch/claude_gate_1128b/{status,gate.log,DONE}; waiter bkwf3l9ad, ~107 min cap: re-arm) in
 worktree gate-1128 (wip/gate-1128, record 1128a ed0663385 committed + pushed). On DONE: commit its record there too.
