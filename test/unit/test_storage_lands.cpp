@@ -50,7 +50,7 @@ int SLCount(const GameState& s, const std::string& name)
     return static_cast<int>(std::count_if(s.battlefield.begin(), s.battlefield.end(),
         [&](const Permanent& p) { return p.card.m_name.str() == name; }));
 }
-bool SLInZone(const std::vector<Card>& z, const std::string& name)
+template <class Zone> bool SLInZone(const Zone& z, const std::string& name)
 { return std::any_of(z.begin(), z.end(), [&](const Card& c) { return c.m_name.str() == name; }); }
 struct ScopedHeadsSL
 {
