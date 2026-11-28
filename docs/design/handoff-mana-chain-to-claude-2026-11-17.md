@@ -296,6 +296,13 @@ FOLLOW-UPS: the Pirates routing unit test resolves decks/ next to the binary (pr
 - **OWED (mine):** queue the Hinata-style d5 beam-off (W3 beam 0) A/B for Anti-Lifegain / Creature Giving / Dragonstorm (adopt if every deck net <= 0, searched weighted). Maze gate filler waiter bbhw5mk1l (DONE3) -> commit record. Follow-ups list in the 10:45 entry stands.
 - **USER DECISIONS OPEN:** Bruna 7a/7b (after BRUNA-RO reports); sac-fodder CPU trade (only if no priced arm passes). Heath Q1/Q2 and TOKEN_SELF direction are ANSWERED (above).
 
+**22:45 UTC 11-28** -- FILLER 1128b DONE 22:30: 20 of 22 stale-clean decks CLEAN at 8e4653481; knights 543 ORACLE-GAP
+(new since f7cce069: Acclaimed Contender dig -> hand/library differ), breaching_dragonstorm 7 ORACLE-GAP. Record 16b846074 on
+wip/gate-1128, cherry-picked to land-1201. ORACLE-KNIGHTS agent launched (wip/oracle-knights; lane only). FILLER 3 LAUNCHED:
+claude-queue-20261128c (old-src issue decks refresh, 5000 each: boars bruna fungus goblins gods kitty_equipment anti_lifegain
+jumbo_cactuar five_colour galadriel), chain PID 3485610, build/scratch/claude_gate_1128c/{status,gate.log,DONE}, waiter
+bs1gsk66u, worktree gate-1128.
+
 **22:30 UTC 11-28** -- BEASTS agent 2 DONE (273K; wip/beasts-fix rebased + force-pushed: 82df99b05 685c85805 fix, d920397a0
 exact CPU cut). Beasts instr vs base +2.29% -> +1.29% (identical-play games +3.40 -> +2.27); other decks +0.25%, Selesnya
 +0.05%; play identical to the fix on 8,600 A/B games. Remaining: REDUCER_ORDER_DOMAIN ~+1.5% (real fix, 141/1000 games
