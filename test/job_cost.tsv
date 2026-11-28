@@ -720,7 +720,7 @@ hinata2hg_overnight_d5_s7007	46530
 hinata2hg_regression_d3_s2002	39219
 hinata2hg_regression_d5_s2002	60139
 hinata2hg_smoke_d3_s1001	32648
-hinata2hg_smoke_d5_s1001	49595
+hinata2hg_smoke_d5_s1001	49652
 hinata_overnight_d0_s10010	1
 hinata_overnight_d0_s4004	1
 hinata_overnight_d0_s6006	1
@@ -743,8 +743,8 @@ hinata_regression_d5_s2002	62613
 hinata_regression_d5_s30001	355251
 hinata_regression_d5_s3003	75325
 hinata_smoke_d0_s1001	1
-hinata_smoke_d3_s1001	66146
-hinata_smoke_d5_s1001	87935
+hinata_smoke_d3_s1001	66058
+hinata_smoke_d5_s1001	89922
 hydras2hg_overnight_d5_s4004	28289
 hydras2hg_regression_d5_s2002	24167
 hydras2hg_smoke_d5_s1001	33045
@@ -1521,6 +1521,10 @@ stompy_regression_d5_s3003	3816
 stompy_smoke_d0_s1001	1
 stompy_smoke_d3_s1001	3667
 stompy_smoke_d5_s1001	3831
+storagelands2hg_smoke_d5_s1001	72838
+storagelands_smoke_d0_s1001	1
+storagelands_smoke_d3_s1001	30738
+storagelands_smoke_d5_s1001	111825
 stuffy2hg_overnight_d5_s4004	69596
 stuffy2hg_overnight_d5_s5005	70549
 stuffy2hg_overnight_d5_s6006	34182
