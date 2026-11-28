@@ -53,6 +53,49 @@ Helix line, Drop of Honey's upkeep order (spawns first, our Emrakul last, then t
 executor-vs-rollout lockstep, its empty-board sacrifice (both worlds) and the burn-kill check, surge cost semantics,
 Fall alone at the printed cost, the Seething Song -> surge line (rollout and executor), and the 2HG second head.
 
+### Stage 2b -- unit failures, X sizing, gates (2026-11-28, second Stage-2 agent)
+
+- **Routing test failed (`Storage Lands routed to Generic`): a STALE OBJECT, not a routing bug.** The first build
+  started compiling `DecisionProviders.cpp` (~6 min) before the routing edit was saved; the object finished later
+  than the source mtime, so ninja kept it (`strings DecisionProviders.cpp.o | grep -c StorageLands` = 0). Touching
+  the edited sources and rebuilding fixed it; the CLI probe now prints `provider=StorageLands`. Lesson: never edit
+  a source while its TU is compiling.
+- **Drop of Honey kills our Emrakul but the graveyard did not shuffle: a TEST defect.** The engine path is right
+  (PerformUpkeepDestroyLeastPower -> OnCreatureDies -> FireGraveyardEntryTriggers, the same helper in both upkeeps);
+  the trigger is gated on `GameState::deck_has_gy_shuffle`, which StampDeckTraits arms from Emrakul in a real game
+  and a hand-built test state must arm by hand. The test now sets it, and the lockstep test gained an Emrakul-alone
+  twin (executor upkeep vs rollout next-turn: both shuffle, both sacrifice Drop).
+- **Seething Song -> surge Fall gave X = 4, not 2: X = 4 is CORRECT.** Three Mountains pay the Song's {2}{R}, which
+  floats {R}x5; surge {X}{R} spends one on the pip and four on X. The enumerator reaches it because
+  `HinataRitualNetBonus` credits a FIXED-burst ritual's net (5 - 3 = 2) with or without Hinata (only an untap
+  ritual is Hinata-gated): max X = (3 + 2 - 1) / 1 = 4. Test expectation fixed; it now checks every offered X is
+  paid and dealt.
+- **X sizing with a ritual in hand (the handoff's "not credited" finding was wrong; the real hole was the
+  reverse).** "Ritual, then the bigger X" WAS findable, both inside one plan and in a re-solve after the ritual
+  resolved (the float is in AvailableManaPool). What was NOT findable: the payoff WITHOUT the ritual (or with only
+  some of the rituals). The credit sizes X as if every ritual is cast, and Generic XCandidates offers the single
+  max, so e.g. six Mountains + Song + Crackle offered only Song + Crackle X=2, never Crackle X=1 keeping the Song;
+  Fall at its printed cost beside a Song likewise. Fixed in the shared enumerator (TurnSolver CollectActions,
+  `LesserRitualCredits`): one more `emit_x` pass per lesser achievable credit (distinct subset sums of the in-hand
+  rituals' nets, empty subset included), adding only new X values; the provider still restricts each pass. No
+  ritual netting mana in hand -> no extra pass (byte-identical). Decks it can move: those holding an {X}
+  DirectDamage spell AND a ritual -- **Hinata** (Crackle with Power + Irencrag Feat / Reality Spasm with Hinata)
+  and **Storage Lands**. Galadriel runs Crackle without a ritual (unaffected). No other deck runs an {X}
+  DirectDamage card (the pool's only two are Crackle and Fall). Not addressed (pre-existing, provider-owned): the
+  Generic max-X prune still sizes X against the whole pool, so "ritual + another spell + a smaller X" is offered
+  only when it happens to equal a ladder value (MTG_UNPRUNED's XSpell gate opens the full range).
+- Gates: full unit run 4364/4364 pass; offline field audit rc 0 (hard fields match; the six cards' oracle
+  divergence is the bracket notes); coverage 20/20 `full`, missing []; viewer audit `--no-sweep` rc 0;
+  `provider_audit.py --check` rc 1 on the PRE-EXISTING Landfall / Selesnya_Lifegain RED FLAG (primary checkout
+  gives the same rc 1); Storage Lands is "NOT AUDITED" there until its Stage 4 profile exists (routing pinned by
+  the unit test + the probe). `audit_card_costs.py --throttle 1.0` rc 0: "744 compared, all match" (Drop of
+  Honey / Fall of the Titans among them; the four lands are costless). Field snapshot: `--update` was run twice;
+  both times Scryfall 429'd ~237 of 956 cards late in the run (the second time including Rushwood Grove, Hollow
+  Trees, Tinder Farm), which keep their existing entries. All six deck cards were fetched by the FIRST run and are
+  in the committed snapshot (e4306f55e); the offline diff compared all of them (hard fields match), and their
+  mana_cost / types were also checked by hand against `logs/storage-lands/scryfall/`. Not refreshed: the ~237
+  other (already-snapshotted) cards -- a refresh, not a new-card gap.
+
 ### Provider (Stage 4a)
 
 `StorageLandsProvider : DeckProvider`, an EMPTY derivation (play-neutral). Before it the deck rode **Generic**
