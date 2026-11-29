@@ -1041,6 +1041,7 @@ void GameEngine::DrawStep(GameState& state)
         state.floating_mana = ManaPool{}; state.floating_creature_mana = ManaPool{};
         state.floating_bigspell_mana = ManaPool{}; state.floating_bigspell_pp = nullptr;
         state.floating_haste_c = 0;
+        StorageRebase(state);   // MTG_STORAGE_PARTIAL_BURST: main 1's phase-start record (lockstep w/ the rollout)
     }
 }
 
