@@ -343,3 +343,44 @@ TEST_CASE("Worldfire cont line: Keldon's generic leaves Irencrag Feat's red (MTG
         CHECK(g_line_seq->order.empty());
     }
 }
+
+// MTG_LINE_KEEP_SEQ_WALK_BOUND: the walk's bound (ManaPayment.cpp), the rung's exact CPU cut. It may refuse only where no
+// walk can pay: in order, the board's mana bound with the rest's artifacts in place plus the floats resolved so far,
+// against this bill and each later live cost; then the summed bill, on that board with every float added in its colour.
+// Extra Turns: a Howling Mine in the rest makes no mana, so {Howling Mine, Time Warp} on three Islands is refused before
+// any walk; a Mind Stone's own {C} counts; a ritual's float counts only after its own cost is paid, and only in its
+// colour. (The s30035046 walk case above passes the bound: its repair still fires.)
+bool LineSeqRestAmountBound(const GameState& state, const ManaCost& cost_in, int at, int* why = nullptr);
+TEST_CASE("Worldfire cont line: the walk's in-order bound (MTG_LINE_KEEP_SEQ_WALK_BOUND)")
+{
+    GameState s0 = BaseWcl(4);
+    auto bound = [](const GameState& s, const std::vector<Action>& line) -> bool
+    {
+        LineSeqScope lsq(line);
+        return LineSeqRestAmountBound(s, line[0].cost, 0);
+    };
+    {
+        GameState s = s0;
+        for (int k = 0; k < 3; ++k) { PutWcl(s, "Island", 60 + k); }
+        CHECK_FALSE(bound(s, { CastWcl(s, "Howling Mine"), CastWcl(s, "Time Warp") }));   // 2 + 5 on three
+        CHECK(bound(s, { CastWcl(s, "Howling Mine"), CastWcl(s, "Ponder") }));              // 2 + 1 on three
+    }
+    {
+        GameState s = s0;
+        for (int k = 0; k < 2; ++k) { PutWcl(s, "Island", 60 + k); }
+        CHECK(bound(s, { CastWcl(s, "Mind Stone"), CastWcl(s, "Ponder") }));        // 2 + 1: the Stone's {C} counts
+        CHECK_FALSE(bound(s, { CastWcl(s, "Howling Mine"), CastWcl(s, "Ponder") }));
+    }
+    {
+        GameState s = s0;
+        for (int k = 0; k < 3; ++k) { PutWcl(s, "Mountain", 60 + k); }
+        CHECK(bound(s, { CastWcl(s, "Seething Song"), CastWcl(s, "Seething Song"), CastWcl(s, "Lightning Bolt") }));
+        CHECK_FALSE(bound(s, { CastWcl(s, "Seething Song"), CastWcl(s, "Ponder") }));   // the float is red: no {U}
+        // Bolt first: the Song's five land only after its own {2}{R}, so Bolt + Song need four lands, not three.
+        CHECK_FALSE(bound(s, { CastWcl(s, "Lightning Bolt"), CastWcl(s, "Seething Song"), CastWcl(s, "Lightning Bolt") }));
+        GameState t = s;
+        PutWcl(t, "Island", 70);
+        CHECK(bound(t, { CastWcl(t, "Seething Song"), CastWcl(t, "Ponder") }));
+        CHECK(bound(t, { CastWcl(t, "Lightning Bolt"), CastWcl(t, "Seething Song"), CastWcl(t, "Lightning Bolt") }));
+    }
+}
