@@ -1456,7 +1456,10 @@ def format_arm_readings(rd):
                         "optimism: chosen on the same 40 seeds)",
            "c_pair": "(c) per pair, clairvoyant best arm (an UPPER reading, not a plan a player can follow)",
            "d_greedy": "(d) greedy Wave, FoV target per matchup (reference)"}
-    lines = ["", "  Wave policy and Force of Vigor target readings (S9 / S12; USER 11-29):"]
+    lines = ["", "  Wave policy and Force of Vigor target readings (S9 / S12; USER 11-29):",
+             "    CAVEAT: the Wave + Opalescence loop starts at the round both are ours in OUR game, whatever the replay's",
+             "    own Wave has spent, so a policy that empties the Wave before Opalescence (greedy, biggest) still gets the",
+             "    loop for free. That inflates greedy and the best-of readings (b) and (c) against reserve2 (engine fix owed)."]
     for k in ("a_reserve2", "b_matchup", "c_pair", "d_greedy"):
         x = rd[k]
         lines.append("    %s" % lab[k])

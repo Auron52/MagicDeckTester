@@ -507,7 +507,12 @@ Enchanted Evening's marker does not carry `control_score: true` yet, and the dec
   (c) per PAIR, the clairvoyant lowest pair score (an upper reading, not a plan a player can follow); (d) greedy-only
   (reference); then the share of pairs each policy takes. By construction (c) <= (b) <= (a) and (b) <= (d). The
   "prevent lethal" exception and "hold back on irrelevant creatures" are not modelled by any of the four policies;
-  the searched decision with heuristic prunes is the USER's stated direction (a separate design doc).
+  the searched decision with heuristic prunes is the USER's stated direction (`docs/design/control-searched-decisions.md`).
+  **Disclosed bias (2026-11-29):** the replay starts the Wave + Opalescence loop (S10) at the round both are ours in
+  OUR game, whatever the replay's own Wave has spent. A policy that empties the Wave before Opalescence (greedy,
+  biggest) therefore still gets the loop for free, which inflates the greedy reading and the best-of readings (b) and
+  (c) relative to reserve2. Fixing it needs an engine change (the loop must inherit the replay Wave's counters); it
+  goes in the next engine batch, not this run. The report prints this caveat beside the readings.
 * **S10. The Wave + Opalescence loop. RULED (USER 11-28, verbatim): *"Technically for S10 we should be able to exile
   the haste creatures as well."*** `exile:T-15:creature:all:at=start+combat` while both are ours and at most one
   Sterling Grove is (two Groves shroud the Wave): every gauntlet creature is exiled for good at the start of each of
