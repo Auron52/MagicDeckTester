@@ -1,0 +1,45 @@
+wf-fix leg 4 (2026-11-29). Binary build/scratch/wf-fix/mtg.cut4 = ac579dc8e (the walk's bound) + 4ae148ddd
+(MTG_MANA_CACHE_LENS_KEY). Arms: off = the five levers =0, on = all five =1.
+
+== THE EXTRA TURNS "BOUND REFUSALS" WERE PHANTOM MANA, NOT A BOUND DEFECT
+The 45 walk fires the bound refused (T4 {Ulamog, Horn of Greed, Temporal Mastery, Walk the Aeons}, 5 untapped
+Snow-Covered Islands x 2 Extraplanar Lens = 15 vs 16 needed) were the walk paying 16 off 15. Trace of one: the option
+board floats 6 with 2 Islands up (ub 6); Temporal Mastery {7} left 3 floating + 1 Island (should be 2), then Walk the
+Aeons {6} paid. With MTG_MANA_CACHE=0 the walk fires 0 times. MTG_MANA_CACHE_VERIFY on 25 games: 30,141 stale hits of
+3.98M. Cause: ManaCacheKey hashes mana sources only; a Lens is none, so one-Lens and two-Lens boards shared a key.
+Fix: fold LensBonusCount into each land's descriptor when any permanent has an imprinted land (only Extra Turns holds
+a Lens; every other deck keys byte-identically). After: verify mismatches 0 of 1.28M; Extra Turns bound on vs off:
+fired 0 / 0, play digest ea8dd812fe2b6597 on both (and on the verify run).
+The bound needed no change: bound-on == bound-off on all four decks (cyclone 6726, worldfire 818, dragonstorm 0
+fires on cut3 -- their keys are unchanged by the Lens fold -- and extraturns 0 on cut4).
+
+== INSTRUCTIONS (instructions:u, 1 thread, 50 games/shape, worldfire 100; vs cut4 levers-off)
+shape              before(mtg.ab2 on)  after(cut4 on)
+angelsplay              +3.04%           +1.17%
+burnplay                +0.14%           +0.15%
+cycloneplay             +8.32%           +1.92%
+dragonstormplay         +8.44%           +0.98%
+elvesplay               +0.80%           +0.83%
+extraturnsplay         +40.32%           +0.50%
+hinataplay              +2.14%           +0.86%
+mirrorwingplay          +0.81%           +0.85%
+shadowbornplay          +3.10%           +0.62%
+thplay                  +0.08%           +0.09%
+worldfire2hgplay        +4.48%           +1.72%
+worldfireplay           +5.14%           +1.80%
+zombiesplay             +1.80%           +0.63%
+
+== PLAY A/B (held-out 34000000, play settings, 6900 paired games, build/scratch/wf-fix/ab5)
+Every shape net 0 except cyclone +1 (1 slower: gi=227 5 -> 6, the same game as ab2). TOTAL units +0.08%, cpu +1.84%
+(ab2 before the cut: cpu +6.54%).
+
+== ORACLE (Worldfire, MTG_MANA_ORACLE=2, 2000 paired games, seed 33000000+gi; build/scratch/wf-fix/oracle5)
+class              off lines/events/games   on lines/events/games
+APPLY-DROP           63 / 27 / 26             13 /  9 /  9
+APPLY-DROP-ORDER     38 / 14 / 14             38 / 14 / 14   (out of scope: USER-owned cast order)
+DOMINATED-LAND     3777 /766 /697           3810 /766 /697
+avg win turn 4.226 both arms.
+Slower game recheck at --depth 8 --budget-ms 0 (ignore_play_profile, build/scratch/wf-fix/d8): cyclone gi=227
+(seed 34000227) off T5, on T5, identical digest 97f1c146b1330d38 -- RECOVERS. (Play settings reproduce 5 vs 6.)
+UNITS: full suite 4356/4356 PASS (unit_par, 2 slots, cut4 mtg-test). New unit "Mana cache keys the Extraplanar Lens
+bonus" fails with MTG_MANA_CACHE_LENS_KEY=0 (2 == 1, 1 == 0) and passes with it on.
