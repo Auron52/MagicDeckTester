@@ -5568,6 +5568,11 @@ public:
     // A MANA ABILITY OR RITUAL WITH NOTHING TO SPEND IT ON (MTG_SL_RITUAL_SPEND_PRUNE, DEFAULT ON; =0 disables) --
     // a SOUND dominance fold, not a heuristic (DecisionProvider::PrunesRitualWithoutSpend). See the definition.
     bool PrunesRitualWithoutSpend() const override;
+    // A RITUAL THAT CAN NEVER BE CAST (MTG_SL_RITUAL_PHANTOM_PRUNE, DEFAULT ON) -- sound phantom fold.
+    bool PrunesUnfundableRitual() const override;
+    // HOLDING THE LAND DROP NEVER PAYS HERE (MTG_SL_NO_LAND_FOLD, DEFAULT ON) -- sound dominance fold; the idle pass
+    // is still appended and scored (IdlePassMissing). See the definition.
+    bool NoLandPlanDominated(const GameState& s) const override;
 };
 
 // The Worldfire keep order's result for one pool (the hand, plus the looked-at cards of a dig spell).

@@ -4088,6 +4088,15 @@ public:
     // search's branch list and the greedy / rollout policy, lockstep) and the same MTG_UNPRUNED(payoffprune) gate.
     // Default false -> byte-identical.
     virtual bool PrunesRitualWithoutSpend() const { return false; }
+    // PrunesUnfundableRitual -- the PHANTOM-RITUAL fold (first user: Storage Lands, 2026-11-29). The subset walks
+    // credit a ritual's gross float UNCONDITIONALLY (flat sum: supply + floats >= costs), so "Seething Song + Fall of
+    // the Titans" on two lands passes although the Song ({2}{R}) can never be cast: both apply worlds skip it, then
+    // the Fall, and the line realised is one of the subset's own sub-subsets, which the list holds on its own. True
+    // drops a subset holding a ritual whose cost exceeds the most mana that can exist before it in ANY order (the
+    // enumeration's supply + every float + the nets of the subset's other rituals and cracks), only when every other
+    // member is a cast that makes no mana and lowers no cost (TurnSolver SubsetRitualUnfundable). Same call sites as
+    // PrunesRitualWithoutSpend. Default false -> byte-identical.
+    virtual bool PrunesUnfundableRitual() const { return false; }
 
     // CastCheapestFirstWithinTier -- within one CastOrderRank tier, cast same-tier MANA ACCELERANTS
     // cheapest-first by the action's ACTUAL cost. A ritual chain funds itself cheapest-first, so a dearer
