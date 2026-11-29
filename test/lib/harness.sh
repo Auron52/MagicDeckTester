@@ -289,7 +289,7 @@ h_batch() {
 
 # h_avg <log> <job-name>  -> the avg, or empty if the job is absent
 h_avg() {
-    grep -m1 "^$2: " "$1" 2>/dev/null | sed -nE 's/.*[^a-z]avg=([0-9.]+).*/\1/p'
+    grep -m1 "^$2: " "$1" 2>/dev/null | sed -nE 's/.*[[:space:]]avg=([0-9.]+).*/\1/p'
 }
 
 # h_digest <log> <job-name>  -> the play digest, or empty
