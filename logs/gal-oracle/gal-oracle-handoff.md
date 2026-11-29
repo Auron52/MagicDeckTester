@@ -92,3 +92,13 @@ plans, 629 frontiers not expanded, but 17 of the 24 plans were realised AGAIN in
 engine's board), so on this decision it mostly costs a second pass. Investigate why it does not cover (likely a class key
 or monotonicity assumption that does not hold here, e.g. the second Galadriel / legend rule or the plan's land) before
 keeping it ON. The OFF arm (S/q55_tgoff.*) was still running.
+
+## Windows CI on 6f309e0c3 (run 46253080635): RED -- two of the four new unit tests fail (4361/4363 pass)
+- test_mana_oracle.cpp:2434 `CHECK(t_on.size() < t_off.size())` (fed zero fold, raw MinimalPayments table: the menu-verdict
+  half of that test passed, so the fold fires under Realize but not, or not visibly, on the bare table -- check that the
+  override reaches MeasureFace's fed_inert and that some paying set there leaves nothing floating).
+- test_mana_oracle.cpp:2544 `CHECK(f2 > f1)` (tap goal fold: no frontier folded on the Sol Ring + Galadriel Temple board --
+  the engine's realisation may tap no Temple the fold can count, or the plan never makes a second frontier; pick a board
+  where it must fold, or drop the case).
+These are the new cases only; nothing else regressed. Branch is wip/gal-oracle (not shared), so no other session is
+affected, but fix before landing.
