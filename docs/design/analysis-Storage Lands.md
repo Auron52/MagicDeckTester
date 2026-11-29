@@ -288,7 +288,28 @@ Cosmetic/doc: storage_hold reply's JSON note says "reply 1" via --choices but th
 (claude-play.md documents only the firebreathe side channel); Crackle target frame caps max_targets at the non-self
 target count (only dominated self-including combinations lost).
 
-flags: 2 unresolved (A, B -- fix agent running, brief logs/storage-lands/fix2-brief.md)
+Round-2 fixes (fix agent, brief `logs/storage-lands/fix2-brief.md`, handoff `logs/storage-lands/fix2-handoff.md`):
+- A -> `2155f6bd7`: both subset walks' Irencrag follower count (TurnSolver Solve's consider + EnumeratePlans) used
+  `RestrictorCastsOf()`, which counts every non-suspend action, so the Tinder Farm crack (SacForMana, ranked after the
+  Feat) read as "the one spell after Irencrag" and {Song, Irencrag, Crackle, crack} was refused. Engine counting defect,
+  not the max-X prune (same on MTG_UNPRUNED=1). Now `SpellCastsOf()` (a mana ability is not casting a spell). g3 T3
+  root offers "Song, Song, Irencrag, Crackle X=3 + crack" (15 face); g8 T5 gains "Irencrag, Crackle X=4 + crack".
+  The g8 sibling "Crackle X=1 -> Irencrag -> Crackle X=3" stays unrepresentable (both Crackles rank after the Feat)
+  and is dominated (one bigger Crackle after the Feat: same damage, less mana).
+- B -> `405ceec1a`: (1) whole-turn prepay `MTG_PREPAY_STORAGE_FIT` (default ON): after the all-storage hold fails,
+  release storage lands a SUBSET at a time, fewest counters first (holds only; original rungs + unrestricted solve
+  follow). (2) per-cast payer `MTG_PAY_STORAGE_FIT` (default ON, `StorageFitAfter`): after an outermost payment that
+  burst storage and floated, re-pay on scratch with each subset (<= 6 banked sources) held; keep the least banked
+  mana spent net of float the rest of the line takes, only if total mana / life / energy do not drop and the line
+  stays payable. g7 Drop+Emrakul 2 -> 7 counters left, nothing floats; Emrakul alone 5 -> 8; g1 plan 19 {R}{R}
+  floats -> exact; plan 31 {R} -> exact. Mana payment = standing greedy exemption; every candidate is a legal payment
+  of the same bill (CR 601.2g-h, the player's choice of sources).
+Unit 4374/4374. Census (pooled, seed 78001; d0 1000 / d3 150 / play 200 per deck; base 31cc462b9 vs 405ceec1a; avg
+over wins): Storage Lands d0 7.1696 -> 7.1549 (16 faster / 5 slower, wins 289 -> 297), d3 6.3688 -> 6.3121 (7 / 1),
+play 6.3280 -> 6.2688 (10 / 0); Hinata, Worldfire identical; Dragonstorm d0 one game (wins 976 -> 977), searched
+identical. Slower searched: storagelands d3 gi69 6 -> 7 (reproduces single-game at d3 b10) -- RECOVERS at d8 b0 (T6 on both binaries): budget miss, not a lost line.
+
+flags: 0 unresolved (A `2155f6bd7`, B `405ceec1a`)
 
 ## Approved deferrals
 
