@@ -17,6 +17,9 @@ the primary-checkout play viewer running.
 - A two-hour checker writes timestamped snapshots to
   `build/scratch/maze-gen2/checkins.log` (first entry 10:02 UTC). Its live
   shell session remains attached to this conversation and exits after DONE.
+- 2026-11-29 23:43 UTC: all sub-refine waves finished; final refine is at
+  96,868/943,928 frozen cell-sides (10.2%), ~51–70 size-7 rollouts/s recently,
+  idle 0%. Empirical estimate: 8–12 h more generation, then validation.
 - On `VALIDATION PASSED`, follow `docs/design/mazes-end-work-queue.md`:
   commit the table in the generation worktree, rebase and land, accept the
   Maze's End smoke and regression GT, check logs and reference safety.
