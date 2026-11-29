@@ -625,6 +625,49 @@
      "seed": 30235000,
      "src": "80cb93166cfb8b8a9e52410887699fb172dc05b6",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 19,
+      "DOMINATED-CREATURE": 2,
+      "DOMINATED-LAND": 2630,
+      "DROP-COVERED": 27,
+      "PHANTOM": 981
+     },
+     "commit": "781c1963ee3ef019a47091ef6cbb5bde84e9cd82",
+     "date": "2026-11-29T11:05:42Z",
+     "decisions": 41210,
+     "deck": "decks/Angels/Angels.cod",
+     "deck_sha": "ced0b9f503eaea0474cd7dbce64f0c64bd00eddf",
+     "game_index": 335000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION",
+      "DOMINATED-LIFE"
+     ],
+     "issues": 21,
+     "life_breakpoints": [
+      "Righteous Valkyrie"
+     ],
+     "ms_off": 171969,
+     "ms_on": 371506,
+     "report": "logs/mana_clean/claude-queue-20261129a/report.md",
+     "run": "claude-queue-20261129a",
+     "seed": 30335000,
+     "src": "968c1e0d707198a1bbd8df9600eed62903503e9b",
+     "verdict": "issues"
     }
    ]
   },
@@ -1094,6 +1137,50 @@
      "run": "claude-queue-20261127a",
      "seed": 30000000,
      "src": "80cb93166cfb8b8a9e52410887699fb172dc05b6",
+     "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 919,
+      "APPLY-DROP-ORDER": 318,
+      "CONTINUATION-DIFFERS": 5283,
+      "DOMINATED-LAND": 60602,
+      "DROP-COVERED": 5444,
+      "ENUM-GAP": 191,
+      "HIDDEN-INFO": 18,
+      "ORACLE-GAP": 3118,
+      "PHANTOM": 102440
+     },
+     "commit": "781c1963ee3ef019a47091ef6cbb5bde84e9cd82",
+     "date": "2026-11-29T11:05:42Z",
+     "decisions": 45203,
+     "deck": "decks/Beasts/Beasts.cod",
+     "deck_sha": "8792c111f0b1ab88aa1e262b085109106479b9e0",
+     "game_index": 12000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 4546,
+     "life_breakpoints": [],
+     "ms_off": 19412029,
+     "ms_on": 21950268,
+     "report": "logs/mana_clean/claude-queue-20261129a/report.md",
+     "run": "claude-queue-20261129a",
+     "seed": 30012000,
+     "src": "968c1e0d707198a1bbd8df9600eed62903503e9b",
      "verdict": "issues"
     }
    ]
@@ -2962,6 +3049,49 @@
      "seed": 30075000,
      "src": "80cb93166cfb8b8a9e52410887699fb172dc05b6",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "CONTINUATION-DIFFERS": 55,
+      "DOMINATED-CREATURE": 798,
+      "DOMINATED-LAND": 4561,
+      "DOMINATED-LIFE": 101,
+      "DROP-COVERED": 6,
+      "ENUM-GAP": 39,
+      "HIDDEN-INFO": 1,
+      "ORACLE-GAP": 22
+     },
+     "commit": "781c1963ee3ef019a47091ef6cbb5bde84e9cd82",
+     "date": "2026-11-29T11:05:42Z",
+     "decisions": 40913,
+     "deck": "decks/Creature Giving/Creature Giving.cod",
+     "deck_sha": "975ecf04f3e34c841416e0d044c65756ead335ed",
+     "game_index": 138000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 859,
+     "life_breakpoints": [],
+     "ms_off": 2870983,
+     "ms_on": 4928659,
+     "report": "logs/mana_clean/claude-queue-20261129a/report.md",
+     "run": "claude-queue-20261129a",
+     "seed": 30138000,
+     "src": "968c1e0d707198a1bbd8df9600eed62903503e9b",
+     "verdict": "issues"
     }
    ]
   },
@@ -3647,6 +3777,46 @@
      "run": "claude-queue-20261127a",
      "seed": 30196000,
      "src": "80cb93166cfb8b8a9e52410887699fb172dc05b6",
+     "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 23,
+      "CONTINUATION-DIFFERS": 5,
+      "DOMINATED-LAND": 8093,
+      "DROP-COVERED": 176,
+      "PHANTOM": 5088
+     },
+     "commit": "781c1963ee3ef019a47091ef6cbb5bde84e9cd82",
+     "date": "2026-11-29T11:05:42Z",
+     "decisions": 50407,
+     "deck": "decks/Dragons/Dragons.cod",
+     "deck_sha": "bbd021b5a5942d387b78b3aea0aa1a9f9be1afb8",
+     "game_index": 296000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 23,
+     "life_breakpoints": [],
+     "ms_off": 334560,
+     "ms_on": 925937,
+     "report": "logs/mana_clean/claude-queue-20261129a/report.md",
+     "run": "claude-queue-20261129a",
+     "seed": 30296000,
+     "src": "968c1e0d707198a1bbd8df9600eed62903503e9b",
      "verdict": "issues"
     }
    ]
@@ -4361,6 +4531,50 @@
      "run": "claude-queue-20261127a",
      "seed": 30159000,
      "src": "80cb93166cfb8b8a9e52410887699fb172dc05b6",
+     "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 3,
+      "CAPPED-DECISION": 102,
+      "CONTINUATION-DIFFERS": 62,
+      "DECISION-COST": 3,
+      "DOMINATED-LAND": 24438,
+      "DROP-COVERED": 2547,
+      "ENUM-GAP": 2,
+      "HIDDEN-INFO": 87,
+      "PHANTOM": 13484
+     },
+     "commit": "781c1963ee3ef019a47091ef6cbb5bde84e9cd82",
+     "date": "2026-11-29T11:05:42Z",
+     "decisions": 38440,
+     "deck": "decks/Dragonstorm/Dragonstorm.cod",
+     "deck_sha": "17f46a90e1cd37244694f59e77e16fc1fba93e4f",
+     "game_index": 209000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 107,
+     "life_breakpoints": [],
+     "ms_off": 1677590,
+     "ms_on": 12511961,
+     "report": "logs/mana_clean/claude-queue-20261129a/report.md",
+     "run": "claude-queue-20261129a",
+     "seed": 30209000,
+     "src": "968c1e0d707198a1bbd8df9600eed62903503e9b",
      "verdict": "issues"
     }
    ]
@@ -10308,6 +10522,48 @@
      "seed": 30000000,
      "src": "8deb2c9336d160172d58fd12fb17e414ed93c395",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 339,
+      "CONTINUATION-DIFFERS": 5003,
+      "DOMINATED-LAND": 36397,
+      "DROP-COVERED": 36336,
+      "ENUM-GAP": 343,
+      "ORACLE-GAP": 1705,
+      "PHANTOM": 6958
+     },
+     "commit": "781c1963ee3ef019a47091ef6cbb5bde84e9cd82",
+     "date": "2026-11-29T11:05:42Z",
+     "decisions": 52506,
+     "deck": "decks/Merfolk Turns/Merfolk Turns.cod",
+     "deck_sha": "fb70e14d89942648ca722a1d9c8387f5a1e60194",
+     "game_index": 5000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 2387,
+     "life_breakpoints": [],
+     "ms_off": 5577621,
+     "ms_on": 8009652,
+     "report": "logs/mana_clean/claude-queue-20261129a/report.md",
+     "run": "claude-queue-20261129a",
+     "seed": 30005000,
+     "src": "968c1e0d707198a1bbd8df9600eed62903503e9b",
+     "verdict": "issues"
     }
    ]
   },
@@ -10401,6 +10657,49 @@
      "run": "due-fast-20261108",
      "seed": 30100000,
      "src": "3bda5c647e7c49dbe493bd77d1ef4a0da0a689b6",
+     "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 39,
+      "APPLY-DROP-ORDER": 142,
+      "DOMINATED-LAND": 116,
+      "DOMINATED-LIFE": 76,
+      "DROP-COVERED": 4693,
+      "ENUM-GAP": 379,
+      "HIDDEN-INFO": 47,
+      "PHANTOM": 1296
+     },
+     "commit": "781c1963ee3ef019a47091ef6cbb5bde84e9cd82",
+     "date": "2026-11-29T11:05:42Z",
+     "decisions": 38286,
+     "deck": "decks/Midrange Burn/Midrange Burn.cod",
+     "deck_sha": "1f2a61922536f0e448d0b5941222b0183975f2fc",
+     "game_index": 105000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 560,
+     "life_breakpoints": [],
+     "ms_off": 1620073,
+     "ms_on": 2002573,
+     "report": "logs/mana_clean/claude-queue-20261129a/report.md",
+     "run": "claude-queue-20261129a",
+     "seed": 30105000,
+     "src": "968c1e0d707198a1bbd8df9600eed62903503e9b",
      "verdict": "issues"
     }
    ]
@@ -10688,6 +10987,46 @@
      "run": "claude-queue-20261127a",
      "seed": 30048000,
      "src": "80cb93166cfb8b8a9e52410887699fb172dc05b6",
+     "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "CONTINUATION-DIFFERS": 307,
+      "DOMINATED-LAND": 31186,
+      "DROP-COVERED": 384381,
+      "ENUM-GAP": 82,
+      "PHANTOM": 418
+     },
+     "commit": "781c1963ee3ef019a47091ef6cbb5bde84e9cd82",
+     "date": "2026-11-29T11:05:42Z",
+     "decisions": 44965,
+     "deck": "decks/Mill/Mill.cod",
+     "deck_sha": "470d27a576f82fa68f57fc4d0eba5f836bbe1676",
+     "game_index": 67000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 82,
+     "life_breakpoints": [],
+     "ms_off": 3878617,
+     "ms_on": 7250411,
+     "report": "logs/mana_clean/claude-queue-20261129a/report.md",
+     "run": "claude-queue-20261129a",
+     "seed": 30067000,
+     "src": "968c1e0d707198a1bbd8df9600eed62903503e9b",
      "verdict": "issues"
     }
    ]
@@ -11273,6 +11612,55 @@
      "seed": 30019000,
      "src": "385dfc9897a071b8499be11e7bf4f37bac86a15a",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 1253,
+      "APPLY-DROP-ORDER": 448,
+      "CAPPED": 78,
+      "CAPPED-DECISION": 61,
+      "CONTINUATION-DIFFERS": 150,
+      "DECISION-COST": 1,
+      "DOMINATED-CREATURE": 96,
+      "DOMINATED-LAND": 2173,
+      "DOMINATED-ONESHOT": 116,
+      "DROP-COVERED": 694,
+      "ENUM-GAP": 9831,
+      "HIDDEN-INFO": 190,
+      "ORACLE-GAP": 335,
+      "PHANTOM": 245
+     },
+     "commit": "781c1963ee3ef019a47091ef6cbb5bde84e9cd82",
+     "date": "2026-11-29T11:05:42Z",
+     "decisions": 36521,
+     "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+     "deck_sha": "6c00c929d1da13e38e81d268dc77d3ba2238e2f7",
+     "game_index": 24000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 12218,
+     "life_breakpoints": [],
+     "ms_off": 777069,
+     "ms_on": 23263630,
+     "report": "logs/mana_clean/claude-queue-20261129a/report.md",
+     "run": "claude-queue-20261129a",
+     "seed": 30024000,
+     "src": "968c1e0d707198a1bbd8df9600eed62903503e9b",
+     "verdict": "issues"
     }
    ]
   },
@@ -11764,6 +12152,47 @@
      "run": "codex-due-six-20261117",
      "seed": 30010000,
      "src": "fcb9352608ea7e19580916d696643bc094d6ef3a",
+     "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 137,
+      "CONTINUATION-DIFFERS": 46,
+      "DOMINATED-CREATURE": 513,
+      "DOMINATED-LAND": 2208,
+      "DROP-COVERED": 4,
+      "ORACLE-GAP": 56
+     },
+     "commit": "781c1963ee3ef019a47091ef6cbb5bde84e9cd82",
+     "date": "2026-11-29T11:05:42Z",
+     "decisions": 34917,
+     "deck": "decks/Morph/Morph.cod",
+     "deck_sha": "45a0d4187f8d129e0ebd62b8ee1411f092a86d05",
+     "game_index": 15000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 706,
+     "life_breakpoints": [],
+     "ms_off": 651366,
+     "ms_on": 3809841,
+     "report": "logs/mana_clean/claude-queue-20261129a/report.md",
+     "run": "claude-queue-20261129a",
+     "seed": 30015000,
+     "src": "968c1e0d707198a1bbd8df9600eed62903503e9b",
      "verdict": "issues"
     }
    ]
@@ -14047,6 +14476,47 @@
      "seed": 30045000,
      "src": "80cb93166cfb8b8a9e52410887699fb172dc05b6",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 12,
+      "APPLY-DROP-ORDER": 19,
+      "DOMINATED-LAND": 1982,
+      "ENUM-GAP": 3,
+      "HIDDEN-INFO": 4,
+      "PHANTOM": 1251
+     },
+     "commit": "781c1963ee3ef019a47091ef6cbb5bde84e9cd82",
+     "date": "2026-11-29T11:05:42Z",
+     "decisions": 52381,
+     "deck": "decks/Sea Creatures/Sea Creatures.cod",
+     "deck_sha": "0e59aa40cddeda18c231ae9c574ce20b2c2f0d59",
+     "game_index": 73000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 34,
+     "life_breakpoints": [],
+     "ms_off": 3619796,
+     "ms_on": 3958357,
+     "report": "logs/mana_clean/claude-queue-20261129a/report.md",
+     "run": "claude-queue-20261129a",
+     "seed": 30073000,
+     "src": "968c1e0d707198a1bbd8df9600eed62903503e9b",
+     "verdict": "issues"
     }
    ]
   },
@@ -14145,6 +14615,56 @@
      "run": "due-fast-20261108",
      "seed": 30097000,
      "src": "3bda5c647e7c49dbe493bd77d1ef4a0da0a689b6",
+     "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 658,
+      "APPLY-DROP-ORDER": 170,
+      "CAPPED": 427,
+      "CAPPED-DECISION": 103,
+      "CONTINUATION-DIFFERS": 3225,
+      "DECISION-COST": 3,
+      "DOMINATED-CREATURE": 4020,
+      "DOMINATED-LAND": 22004,
+      "DOMINATED-LIFE": 6891,
+      "DROP-COVERED": 829,
+      "ENUM-GAP": 5,
+      "HIDDEN-INFO": 135,
+      "ORACLE-GAP": 710,
+      "PHANTOM": 1620,
+      "UNMODELED": 578
+     },
+     "commit": "781c1963ee3ef019a47091ef6cbb5bde84e9cd82",
+     "date": "2026-11-29T11:05:42Z",
+     "decisions": 40556,
+     "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+     "deck_sha": "197a034b067bb6cf192b16ae0ba266e359c004e8",
+     "game_index": 102000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 6671,
+     "life_breakpoints": [],
+     "ms_off": 786566,
+     "ms_on": 52778497,
+     "report": "logs/mana_clean/claude-queue-20261129a/report.md",
+     "run": "claude-queue-20261129a",
+     "seed": 30102000,
+     "src": "968c1e0d707198a1bbd8df9600eed62903503e9b",
      "verdict": "issues"
     }
    ]
@@ -16675,6 +17195,50 @@
      "seed": 30031000,
      "src": "3bda5c647e7c49dbe493bd77d1ef4a0da0a689b6",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 1417,
+      "CONTINUATION-DIFFERS": 1054,
+      "DOMINATED-CREATURE": 1480,
+      "DOMINATED-LAND": 40491,
+      "DROP-COVERED": 2187,
+      "ENUM-GAP": 31,
+      "HIDDEN-INFO": 12,
+      "ORACLE-GAP": 3,
+      "PHANTOM": 9417
+     },
+     "commit": "781c1963ee3ef019a47091ef6cbb5bde84e9cd82",
+     "date": "2026-11-29T11:05:42Z",
+     "decisions": 35494,
+     "deck": "decks/Stompy Surprise/Stompy Surprise.cod",
+     "deck_sha": "dda8e187e418cde5899599d851d08d6a98800dd8",
+     "game_index": 36000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 2931,
+     "life_breakpoints": [],
+     "ms_off": 714019,
+     "ms_on": 4470474,
+     "report": "logs/mana_clean/claude-queue-20261129a/report.md",
+     "run": "claude-queue-20261129a",
+     "seed": 30036000,
+     "src": "968c1e0d707198a1bbd8df9600eed62903503e9b",
+     "verdict": "issues"
     }
    ]
   },
@@ -16844,6 +17408,47 @@
      "run": "claude-queue-20261127a",
      "seed": 30024000,
      "src": "80cb93166cfb8b8a9e52410887699fb172dc05b6",
+     "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 6,
+      "APPLY-DROP-ORDER": 7,
+      "CONTINUATION-DIFFERS": 180,
+      "DOMINATED-LAND": 4266,
+      "DROP-COVERED": 367,
+      "PHANTOM": 7071
+     },
+     "commit": "781c1963ee3ef019a47091ef6cbb5bde84e9cd82",
+     "date": "2026-11-29T11:05:42Z",
+     "decisions": 41983,
+     "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+     "deck_sha": "def77920f02ed0e272fdf789a611ac2226198d64",
+     "game_index": 41000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 13,
+     "life_breakpoints": [],
+     "ms_off": 7234907,
+     "ms_on": 8719639,
+     "report": "logs/mana_clean/claude-queue-20261129a/report.md",
+     "run": "claude-queue-20261129a",
+     "seed": 30041000,
+     "src": "968c1e0d707198a1bbd8df9600eed62903503e9b",
      "verdict": "issues"
     }
    ]
@@ -17566,6 +18171,52 @@
      "run": "due-medium-20261108",
      "seed": 30005000,
      "src": "3bda5c647e7c49dbe493bd77d1ef4a0da0a689b6",
+     "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 7517,
+      "APPLY-DROP-ORDER": 2069,
+      "CAPPED-DECISION": 27497,
+      "CONTINUATION-DIFFERS": 63444,
+      "DECISION-COST": 3,
+      "DOMINATED-LAND": 120451,
+      "DROP-COVERED": 252673,
+      "ENUM-GAP": 555,
+      "HIDDEN-INFO": 298,
+      "ORACLE-GAP": 1908,
+      "PHANTOM": 447289
+     },
+     "commit": "781c1963ee3ef019a47091ef6cbb5bde84e9cd82",
+     "date": "2026-11-29T11:05:42Z",
+     "decisions": 59301,
+     "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+     "deck_sha": "46e89c2ab6065c983ae3157a34c8938b0543ac6d",
+     "game_index": 10000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 39546,
+     "life_breakpoints": [],
+     "ms_off": 11698201,
+     "ms_on": 74152342,
+     "report": "logs/mana_clean/claude-queue-20261129a/report.md",
+     "run": "claude-queue-20261129a",
+     "seed": 30010000,
+     "src": "968c1e0d707198a1bbd8df9600eed62903503e9b",
      "verdict": "issues"
     }
    ]
