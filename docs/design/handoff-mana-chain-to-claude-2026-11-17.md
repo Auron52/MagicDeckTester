@@ -296,6 +296,22 @@ FOLLOW-UPS: the Pirates routing unit test resolves decks/ next to the binary (pr
 - **OWED (mine):** queue the Hinata-style d5 beam-off (W3 beam 0) A/B for Anti-Lifegain / Creature Giving / Dragonstorm (adopt if every deck net <= 0, searched weighted). Maze gate filler waiter bbhw5mk1l (DONE3) -> commit record. Follow-ups list in the 10:45 entry stands.
 - **USER DECISIONS OPEN:** Bruna 7a/7b (after BRUNA-RO reports); sac-fodder CPU trade (only if no priced arm passes). Heath Q1/Q2 and TOKEN_SELF direction are ANSWERED (above).
 
+**22:55 UTC 11-28 (pre-compaction STATE)** -- RUNNING: (1) FILLER 3 claude-queue-20261128c (10 old-src decks x 5000;
+chain PID 3485610; build/scratch/claude_gate_1128c/{status,gate.log,DONE}; waiter bs1gsk66u ~107 min cap: re-arm) in
+worktree gate-1128; on DONE commit its record there and cherry-pick to land-1201. (2) DS round 5 agent 3 (wip/ds-apply5;
+~192K; cut3 build + CPU runs; then identity, docs, final commit) -> cherry-pick into land-1201. (3) Worldfire fix agent
+(wip/wf-fix, triage #4). (4) Knights oracle agent (wip/oracle-knights; 543 ORACLE-GAP from the Acclaimed Contender dig).
+(5) BS agent 3 STOPPED (426K): its chain5 (PID 3404738; build/scratch/bs-oracle/chain5.DONE; waiter blnzvvo6z) is running
+the fin_dc_a/b two-load determinism runs; units4 STILL FAILS (retention test reaches 0 derivations,
+test_mana_oracle.cpp:2190) -> after chain5: a small agent fixes that test, reads chain5 (cmp_bs20_fin, cmp_other_fin,
+cmpdec_lf_fin, cmpdec_fin_ab, priced_other_fin in logs/bs-oracle/), runs full units; its cuts (46bac5be5, 282153f33:
+PARETO_FAST, BP_RETAIN, BACKSTOP_UNITS) land only after that. LANDING land-1201 (wip/land-1201, pushed): gate records
+1128a + 1128b, BS leftover fold, Beasts fix + cut + report; ADD DS round 5, then join the queue, validate, GT accept with
+--accept-with-regressions (Beasts + DS play changes), check_gt_logs, land, CI. Cron b2f99aef. OPEN USER QUESTION:
+MTG_EF_CEIL_DEVOTION (Beasts exec-feas devotion bound, ~+1.8% Beasts instr, no measured game/oracle change, keeps the
+ceiling sound) -- default kept ON. Subagents cannot write report files (harness): reports come in the final message;
+the coordinator writes them.
+
 **22:45 UTC 11-28** -- FILLER 1128b DONE 22:30: 20 of 22 stale-clean decks CLEAN at 8e4653481; knights 543 ORACLE-GAP
 (new since f7cce069: Acclaimed Contender dig -> hand/library differ), breaching_dragonstorm 7 ORACLE-GAP. Record 16b846074 on
 wip/gate-1128, cherry-picked to land-1201. ORACLE-KNIGHTS agent launched (wip/oracle-knights; lane only). FILLER 3 LAUNCHED:
