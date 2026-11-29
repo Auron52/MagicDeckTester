@@ -348,41 +348,47 @@ flags: 0 unresolved (A `2155f6bd7`, B `405ceec1a`)
 
 (none yet)
 
-## LIVE STATUS / RESUME (2026-11-29 ~07:30 UTC, orchestrator checkpoint before 4th compaction)
+## LIVE STATUS / RESUME (2026-11-29 ~09:50 UTC -- SESSION PAUSED BY THE USER)
 
-Done: round-1 F1-F4 + round-2 A/B (2155f6bd7, 405ceec1a); tiers accepted (smoke+reg, overnight storagelands);
-verify_deck PASS; USER rulings recorded (D1-D5, 5i discard, Drop of Honey hard prune). Rebased onto
-origin/phase-1-2-deck-analyzer at 07:05 (clean, 32 commits; refs check OK, check_gt_logs clean).
+PAUSED 2026-11-29 by the USER ("get things cleaned up so we can pause the session"; another agent uses the box for
+mulligan profiles / value leaves meanwhile). Nothing of this session is running.
 
-IN FLIGHT -- I HOLD THE PUSH-QUEUE LEASE (head since 07:04): `push_queue.py hold -- bash
-build/scratch/storage-lands/landval.sh` (build + mtg-test + smoke + check_gt_logs; logs landbuild/landunit/landsmoke.log
-in build/scratch/storage-lands/). Its build waited on heavy.lock behind the agents' jobs. On finish: if smoke
-passes -> `push_queue.py land`; gh run watch --interval 60 (bg). If smoke shows diffs (upstream Blood Sun play +
-ours), classify (d8 b0 per slower searched game) and accept smoke with a one-line note (back up GT, restore
-dropped notes, check_gt_logs) -- or `requeue` if it won't fit the 1-2 h lease. Then the viewer: copy the primary's
-CRLF `decks/Storage Lands/Storage Lands.cod` to logs/storage-lands/orig-Storage-Lands.cod, move it aside,
-fast-forward the primary (`git -C /workspaces/MagicDeckTester pull --rebase`), rebuild it, restart the viewer only if
-needed (commit refs first; MDT_REFERENCE_BACKUP_DIR=/home/vscode/.claude/mdt-reference-backups). TELL THE USER the
-deck is playable in the viewer (they asked).
+LANDED 09:16 UTC: 1d7708cc5 on phase-1-2-deck-analyzer (round-1 F1-F4, round-2 A 2155f6bd7 / B 405ceec1a, tiers
+accepted, verify_deck PASS). Landing validation: build + 4384/4384 unit + smoke 259 passed / 0 failed + check_gt_logs
+clean. Primary checkout fast-forwarded to 1d7708cc5 and rebuilt; viewer (already running from the primary, started by
+another session with MDT_REFERENCE_BACKUP_DIR set) reads decks/binary per request, so NOT restarted; Storage Lands is
+playable there. The USER's original untracked CRLF decklist (identical modulo CRLF) is at
+logs/storage-lands/orig-decks-Storage-Lands-dir/. A stray partial test/ref_bench.json edit in the primary (most decks
+dropped) is kept in stash f29833a8b ("autostash"), file reset to HEAD.
 
-Agents (each its own worktree from d2409c02f/29561f695; NEVER rebuild in their worktrees):
-- budget misses: .claude/worktrees/sl-budget, wip/storage-lands-budget, brief logs/storage-lands/budget-brief.md
-  (handoff -> budget-handoff.md).
-- partial burst + Fall targets (2nd agent, from burst-handoff.md): .claude/worktrees/sl-burst,
-  wip/storage-lands-burst (0a02001fe Task 1, 892e93188 WIP Task 2; unbuilt yet); handoff2 -> burst-handoff2.md.
-- provider policy (discard buckets + Drop of Honey hard prune): .claude/worktrees/sl-policy,
-  wip/storage-lands-policy, brief policy-brief.md (+ SendMessage'd USER hard-prune ruling); handoff -> policy-handoff.md.
-On each report: review commits, rebase onto the landed branch, then pooled smoke+regression, classify, accept, next
-landing batch (one join for all three if timing allows). Then the mulligan profile, then the value leaf (serial,
-alone on the box).
+Agents STOPPED, each with a handoff (resume = launch a NEW agent from the handoff, in the same worktree):
+- budget misses: .claude/worktrees/sl-budget, wip/storage-lands-budget, logs/storage-lands/budget-handoff.md.
+- partial burst + storage selection + Fall of the Titans targets: .claude/worktrees/sl-burst, wip/storage-lands-burst,
+  logs/storage-lands/burst-handoff.md (brief burst-brief.md incl. the 08:00 UTC selection ruling at its end).
+- provider policy (5i discard buckets as amended + Drop of Honey hard prune default): .claude/worktrees/sl-policy,
+  wip/storage-lands-policy, logs/storage-lands/policy-handoff.md.
+Branch heads at the pause: budget 753420fd9 (be133eb3d built, 4376/4376 unit; 753420fd9 UNBUILT), burst
+f675214b5 (nothing since 0a02001fe compiled -- 9p ENOMEM / killed builds), policy 08dbe7ea9 (WIP, syntax-check only).
+REVIEW ON RESUME (parent): budget change 2 drops "play no land" plans whenever a land is in hand -- check soundness
+against Burgeoning (a held land is played on the opponent's turn) and any hold-a-land reason before it can be a sound
+fold; budget change 1 (wasted Seething Song / Tinder Farm mana) -- check Irencrag Feat / storm-count interactions.
+Budget agent's two slower census games (d3 gi0 5->6, play gi36 7->8) have NO d8 b0 check yet. Budget agent ran to 423K
+context (over the 400K limit; no interim notification reached the parent) -- relaunch from its handoff, never resume it.
+On resume: finish each agent's work, review + rebase onto the shared branch, pooled smoke + regression, classify (d8 b0
+per slower searched game), accept, land as ONE batch. Then the mulligan profile, then the value leaf (serial, alone on
+the box). Then the Stage 6 report with the 6a disclosure (SUSPEND logging gap; Emrakul legend_keep UNVERIFIED;
+cast-refused-at-apply waste Dragonstorm 251 / Worldfire 32 / Hinata 16; storage_hold side channel undocumented in
+claude-play.md; other decks' overnight GT left to the periodic run).
 
-OPEN USER QUESTION: burst selection fork -- 4/2/1 counters, need 3: agent taps the 4 alone (keeps 1 after the
-refund; 6 counters into next turn) vs the USER's literal "hold the one with 4" (tap 2+1; 5 counters). Default = the
-agent's (least waste); flip is one scoring spot.
+USER ruling 2026-11-29 ~08:00 UTC, storage-land SELECTION (VERBATIM): "Hmm... Good point. I guess it is correct to keep
+as many as well can storing for the turn. In that situation you mentioned tapping the 4 leaves us with 1, 3, 2 for next
+turn vs 5 0 0 by tapping both. Hence tapping fewer storage lands is preferable. However, if we had 4, 3, 2, 1 I would
+tap the 3 because you want to tap as few as possible on a subsequent turn. That means that having a 5-mana producing
+land would be preferable. So, the top priority is required colours, followed by tapping as few as possible, followed by
+retaining higher storage counter count." Reading: colours, then fewest storage lands tapped, then more counters retained
+into next turn with ties to the concentrated vector. (This settles the earlier open burst-selection question.)
 
-Open USER questions (surfaced, not blocking): D1 storage all-or-nothing burst (partial burst = shared engine work,
-moves Dragonstorm/Worldfire); D2-D5 sign-off; stale Bazaar/Hold bracket notes claiming a partial burst; 5i discard
-bucket policy approval (draft above).
+No open USER questions for this deck.
 
 <!-- verify_deck:begin (generated -- do not edit inside) -->
 ## Last verification (2026-11-29)
