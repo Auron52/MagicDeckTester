@@ -1,0 +1,32 @@
+# evcmp.py idpre idcut3: 30 event repros (oracle on the event turn, lever ON), rebased pre-cut binary vs the final cut3 binary
+30087571 6   KarrNL   0 ->   0  allAD   0 ->   0  win 6.0000 -> 6.0000  vc 0/0  log same
+30092745 6   KarrNL   2 ->   2  allAD   2 ->   2  win 7.0000 -> 7.0000  vc 0/0  log same
+30092798 5   KarrNL   0 ->   0  allAD   0 ->   0  win 5.0000 -> 5.0000  vc 0/0  log same
+30095186 6   KarrNL  10 ->  10  allAD  10 ->  10  win 7.0000 -> 7.0000  vc 0/0  log same
+30097325 5   KarrNL   2 ->   2  allAD   2 ->   2  win 5.0000 -> 5.0000  vc 0/0  log same
+30101776 6   KarrNL   0 ->   0  allAD   0 ->   0  win 6.0000 -> 6.0000  vc 0/0  log same
+30103104 5   KarrNL   0 ->   0  allAD   0 ->   0  win 5.0000 -> 5.0000  vc 0/0  log same
+30106357 5   KarrNL   0 ->   0  allAD   0 ->   0  win 5.0000 -> 5.0000  vc 0/0  log same
+30109352 5   KarrNL   0 ->   0  allAD   0 ->   0  win 5.0000 -> 5.0000  vc 0/0  log same
+30109886 5   KarrNL   0 ->   0  allAD   0 ->   0  win 5.0000 -> 5.0000  vc 0/0  log same
+30111660 6   KarrNL   3 ->   3  allAD   5 ->   5  win 6.0000 -> 6.0000  vc 0/0  log same
+30113323 5   KarrNL   0 ->   0  allAD   0 ->   0  win 6.0000 -> 6.0000  vc 0/0  log same
+30118564 4   KarrNL   0 ->   0  allAD   0 ->   0  win 4.0000 -> 4.0000  vc 0/0  log same
+30126485 5   KarrNL   0 ->   0  allAD   0 ->   0  win 5.0000 -> 5.0000  vc 0/0  log same
+30129223 4   KarrNL   0 ->   0  allAD   0 ->   0  win 5.0000 -> 5.0000  vc 0/0  log same
+30130693 4   KarrNL  18 ->  18  allAD  18 ->  18  win 4.0000 -> 4.0000  vc 0/0  log same
+30133875 4   KarrNL   1 ->   1  allAD   1 ->   1  win 4.0000 -> 4.0000  vc 0/0  log same
+30134414 5   KarrNL   2 ->   2  allAD   2 ->   2  win 5.0000 -> 5.0000  vc 0/0  log same
+30141736 6   KarrNL   4 ->   4  allAD  15 ->  15  win 6.0000 -> 6.0000  vc 0/0  log same
+30142087 4   KarrNL   7 ->   7  allAD   7 ->   7  win 4.0000 -> 4.0000  vc 0/0  log same
+30142742 5   KarrNL  10 ->  10  allAD  10 ->  10  win 5.0000 -> 5.0000  vc 0/0  log same
+30142951 4   KarrNL   0 ->   0  allAD   0 ->   0  win 4.0000 -> 4.0000  vc 0/0  log same
+30143919 4   KarrNL   0 ->   0  allAD   0 ->   0  win 4.0000 -> 4.0000  vc 0/0  log same
+30145787 6   KarrNL   8 ->   8  allAD   8 ->   8  win 5.0000 -> 5.0000  vc 0/0  log same
+30148496 8   KarrNL   0 ->   0  allAD   0 ->   0  win 8.0000 -> 8.0000  vc 0/0  log same
+30149431 5   KarrNL   0 ->   0  allAD   0 ->   0  win 5.0000 -> 5.0000  vc 0/0  log same
+30152662 5   KarrNL   0 ->   0  allAD   0 ->   0  win 5.0000 -> 5.0000  vc 0/0  log same
+30155815 6   KarrNL   0 ->   0  allAD   0 ->   0  win 6.0000 -> 6.0000  vc 0/0  log same
+30156266 6   KarrNL   0 ->   0  allAD   0 ->   0  win 6.0000 -> 6.0000  vc 0/0  log same
+30157847 5   KarrNL   0 ->   0  allAD   0 ->   0  win 5.0000 -> 5.0000  vc 0/0  log same
+total KarrNL 67 -> 67, all AD 80 -> 80 | logs same 30, differ []

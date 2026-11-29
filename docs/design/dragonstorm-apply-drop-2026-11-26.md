@@ -492,3 +492,129 @@ Still open in the cluster: s30133545 (decision #5 keep-floating {B}, probably a 
 which binds no sequence by design), s30145461 (Territory, decision #11), and s30092109, s30102129, s30135813,
 s30140711, s30141736, s30142750, s30149079, s30157929 unchanged. Extending the walk into continuations needs the
 sequence recorded with the record (`Action::rec_line_hold`) so executor and rollout stay in lockstep.
+
+### Round 5 (ds-apply5): `MTG_VISIBLE_CLOSER_KEEP` (2026-11-28)
+
+Target: the need-later (undeclared) Karrthus, Tyrant of Jund drops, which rounds 1-4 never addressed (round 4's gate:
+undeclared 321 -> 318). **Census** (`logs/ds-apply5/census.py`): on round 4's gate `on` arm, 274 need-later Karrthus
+flags on 30 (seed, turn) events (`census_r4on.txt`); replayed on the round-5 base (single games, the oracle on the
+event turn, `logs/ds-apply5/evrun.sh`), 169 flags on 19 events (`census_base.txt`), five of which lose a turn
+(s30092745 T6, s30095186 T6, s30101776 T6, s30113323 T5, s30129223 T4). Almost every flagged plan ENDS at Apex of
+Power (a breakpoint opener: the line hold is Apex's cost, `g_line_opens_unseen`) with Karrthus in hand; the
+continuation casts Karrthus after the reveal and its payment fails. Traced with `MTG_DS2_PAYDBG` + `MTG_TAPDBG`
+(`dropblk.py`), every turn-loser fails at the payment of the OPENER, which reads no later demand:
+- **D (float drain):** s30095186 T6, s30129223 T4. An earlier payment (the visible-closer lump rule) cracked Lotus
+  Bloom for {B}; Apex's {7}{R}{R}{R} spends that floating {B} on generic with red left floating (s30095186: B2 R5 ->
+  B0 R3). Karrthus then has the other Bloom for one of {B}{G} only.
+- **T (creature-only land on generic):** s30092745 T6, s30113323 T5, s30087571 T6. Apex's generic taps Unclaimed
+  Territory for {C} (s30087571 with a Mountain left untapped); Karrthus then has the Bloom for one of {B}{G} and no
+  source for the other.
+Payment choices, not oracle false positives and not search.
+
+**The lever (`MTG_VISIBLE_CLOSER_KEEP`, heurarm `VISIBLE_CLOSER_KEEP`, DEFAULT ON, `=0` byte-identical;
+`VisibleCloserKeepPay` at the top of TapForCostShared, outermost autonomous payments, executor and rollout alike).**
+Gate: the line opens unseen, the hold IS this cost (the opener ends the named line) and the cost has generic. The
+CLOSER is the creature in hand whose cost has a colour this cost lacks. The plain payment is made and judged against the
+closer's effective bill. Only when it strands the closer is a fixed list of alternatives tried, and the first that pays
+this bill and leaves the closer payable (a witness) is made instead (CR 601.2h). The alternatives are: the closer's
+floating colours set aside; the untapped creature-only lands held; each untapped lump cracked in each closer colour
+with its units set aside, without and with the hold. `MTG_VISIBLE_CLOSER_TRACE=1` prints the alternative taken.
+Three refinements over the first version, each measured on the 30 event repros (need-later Karrthus 126 with the lever
+`=0` -> first version 92 -> 66 -> 63):
+1. **The opener's ten in RED only for a red-only provider.** `LumpAwareBillPayableOpener` credits Apex's "ten mana of
+   any one color" in every pip colour of the bill, but Dragonstorm only enumerates a RED Apex (TurnSolver's Apex colour
+   variants, `ImpulseFloatColorRedOnly`; not under `MTG_UNPRUNED(SacColor)`), so a ten in Karrthus's {B} or {G} is a
+   payment no plan makes. With that credit the judge called s30129223 T4's stranding payment fine. The lever's witness
+   credits the ten in red only when the provider is red-only (92 -> 66).
+2. **Exact pre-check.** No witness on the board BEFORE the payment means the lever returns at once with the plain payment and
+   no copy. A payment only spends, and the judge is complete and monotone in the board's sources, so no post-payment
+   board can pay a closer the pre-payment board cannot. Audited with a temporary build: 0 misses, 30 / 30 game logs equal
+   with and without it.
+3. **A dominating closer.** With several candidates, the one whose effective bill dominates every other's (each colour
+   and {C} >=, MV >=, no hybrid / X / phyrexian / twobrid) stands for all of them (Karrthus over Dragonlord Kolaghan);
+   with no dominating one the gate does not apply (66 -> 63).
+
+**Exactness limit.** The lever replaces only a payment that provably strands the visible closer (no witness) by one
+that keeps it payable (a witness), so it never strands the closer where the old payment kept it. It cannot prove that
+the new board keeps every UNSEEN post-Apex line the old one kept, because the continuation is re-solved after the reveal. So
+it is a play change that earned adoption by measurement, not a sound fold.
+
+Unit tests (`test_dragonstorm_line_keep.cpp`): `Dragonstorm visible closer: s30095186 T6 -- Apex keeps a floating {B}
+for Karrthus`, `... s30113323 T5 -- Apex leaves Unclaimed Territory up for Karrthus`, `... Karrthus dominates Kolaghan
+-- the lever keeps Karrthus payable`, `... two closers, neither dominates -- the gate does not apply`.
+
+**Event repros** (30 events, the oracle on the event turn, the same binary with the lever `=0` / on; with `=0` all 30
+game logs equal the base binary's; `logs/ds-apply5/repro_off_on3.txt`): need-later Karrthus **126 -> 63**. Fixed outright:
+s30087571, s30092798, s30101776, s30103104, s30113323, s30118564, s30129223, s30148496, s30155815. Reduced:
+s30092745 7 -> 2, s30095186 14 -> 10, s30141736 7 -> 4. Up: s30130693 4 -> 18, s30145787 3 -> 6 and s30133875 0 -> 1, where the oracle
+examines more plans on the on arm (the same win turn or a faster one). Two win turns move, both faster: s30101776
+T7 -> T6 and s30145787 T6 -> T5. None is slower. s30134414, s30145787 and s30149431 reach CAPPED-DECISION from the
+oracle's thread-CPU backstop, so their flag counts move with box load (base and `=0` differ there with identical game
+logs) and are noise.
+
+**Gate** (Dragonstorm slice, `MTG_MANA_ORACLE=2`, gi 87000-158999, 72,000 games per arm; base = the origin binary;
+`logs/ds-apply5/gate_attrib.txt`):
+```
+arm  sl   games  turns   units      cpu_s ADdecl ADundc ADordr ENUM CAPdec KarNL evD evU
+base all  72000 313540 139442026 84610    134    175     13   25    231   169  17  21
+on   all  72000 313504 139170048 84231    129     74     13   22    225    65  17  13
+```
+Need-later Karrthus 169 -> 65 (-62%), all undeclared 175 -> 74, declared 134 -> 129, ENUM 25 -> 22, CAPPED-DECISION
+231 -> 225, ORDER equal. Need-later Kolaghan rose 4 -> 7 (untraced). Turns -36: 33 jobs faster, 0 slower.
+
+**Held-out A/B** (`mk_ab.py --n 400 --hg 200 --wf 3000 --base 5410000`, every deck at play settings, 130 shapes,
+88,800 games, no oracle; `logs/ds-apply5/ab_report.txt`): **net 0 on every shape except Dragonstorm standard -1**
+(one game faster, gi 1147 seed 5411147 T6 -> T5). **0 slower games anywhere**, so there is nothing to replay at d8 b0.
+Units: Dragonstorm -0.47% / 2HG +0.04%, Mirrorwing -0.01%, Niv -0.01%, all else 0.
+Verdict: passes the adoption bar (net <= 0 on every deck, no slower game, the gate better). DEFAULT ON.
+
+**CPU, and the cut (exact; `logs/ds-apply5/cpu_cut.txt`).** The cut was measured after rebasing onto origin
+8e4653481. Before it, the lever cost Dragonstorm +0.18% and the 64 other decks +0.143% in user instructions (lever on
+vs off, the same binary; +0.24% / +0.136% before the rebase). The other decks' play is identical, so that is pure
+overhead. Stage counters (temporary build) showed where it went. On the other decks, 1.88M gated payments led to 483k
+with a candidate closer, and every one of those ran the exact pre-check judge (`LumpAwareBillPayable`: a board copy per
+lump combo plus the backtracker). Only 50k of them had any source an alternative could use, so the judge's verdict
+could not matter for the other 433k. Dragonstorm was the same shape: 12,640 judged, 685 with an alternative. The cut:
+- **the "no alternative" exit ahead of the judge.** With no floating unit of a closer colour, no untapped
+  creature-only land and no untapped lump, the alternatives list is empty and the plain payment stands whatever the
+  judge says;
+- **two cheaper exits ahead of the closer pricing** (`EffectiveSpellCost` per candidate). Each is implied by a later
+  -1: (a) no creature card in hand whose printed cost has a colour this cost lacks; (b) no floating unit of a colour
+  this cost lacks, no untapped creature-only land and no untapped lump. Both are split into
+  `VisibleCloserKeepMayApply`, so the common case never enters the body's frame;
+- **the caller tests `g_line_opens_unseen && generic > 0` first.** Before, it ran its thread-local tests,
+  `HumanPlayActive` and the flag read on every payment before failing. This made the lever-OFF arm itself 0.035%
+  cheaper on the other decks.
+```
+user instructions, lever on vs off      before the cut       after (cut3, final)
+Dragonstorm, 200 games gi 25-224        +0.340 G  +0.176%    +0.07 G  +0.03%  (+0.027..+0.038%, 3 runs per arm)
+Dragonstorm, 200 games gi 0-199         +3.698 G  +0.202%    +0.21 G  +0.011%
+64 other decks x 25 games               +7.589 G  +0.143%    +1.81 G  +0.034%
+```
+On the other decks, the final binary with the lever ON (5318.58 G) costs what the pre-cut binary cost with it OFF
+(5318.55 G). The residual +0.034% is the cheap scans on 1.88M gated payments plus the lever's own work where its gate
+truly holds. On the other decks that is 50k payments with a candidate closer and an alternative source: the pre-check,
+the plain-payment judge, and 19.5k alternative searches that find nothing. In 785 of them an alternative IS taken,
+always inside lines whose outcome does not move (the A/B's play digests are identical). Cutting further would be a scope
+change, i.e. a play change with its own A/B. The gi 0-199 set holds gi 11 (seed 5410011), which takes ~155 CPU-s at play
+settings on the rebased tree with the lever OFF: an origin regression in `SubsetPayableSequential` /
+`UnlockOrderSearchByOrder`, not this lever. Its run-to-run noise is why that set's figure is the least precise.
+**Identity:** pre-cut vs cut3 gave 0 digest, 0 avg and 0 units diffs on all of these: the 6,000 Dragonstorm A/B ON-arm
+games (240 jobs, standard + 2HG), both arms of all three CPU sets (2,000 games per arm), and the 30 event repros (oracle on the event turn, lever on: 30 / 30 game logs equal, the same flag counts;
+`logs/ds-apply5/repro_identity.txt`). Unit tests 4353 / 4353 on the final binary.
+
+Units: 4351 / 4351 before the rebase, 4353 / 4353 after the rebase and the cut (the rebase onto 8e4653481 brought in two
+tests). On the rebased tree the 30 events count 67 need-later Karrthus flags with the lever on, against 63 before the
+rebase, because origin moved Dragonstorm play. The cut changed none of them.
+
+**Finding, not changed here (a follow-up).** `LumpAwareBillPayableOpener` is the judge that the round-3 lump keep-owed
+rung and the round-4 owed-float keep use, and it still credits Apex's ten in EVERY bill pip colour. For Dragonstorm,
+whose provider names only a red Apex, that is optimistic: it reads a stranding payment as fine (it is how s30129223
+slipped through). Only this lever's witness was narrowed. Fixing the shared judge would move round-3/4 play and needs
+its own gate and A/B.
+
+**Residual need-later Karrthus shapes (not fixed).** Lines that END with a creature rather than an opener (s30142742,
+s30097325: {.., Seething Song, Lathliss}; the hold is not the cost, so the gate never runs). Karrthus + Kolaghan where the named
+line continues past Apex (s30142087). s30095186 / s30130693 / s30111660 / s30092745, still flagged, with boards not traced.
+s30101776's two-Apex plan is not covered either: the first Apex's hold is both Apexes, and Territory's {C} is spent on
+generic. That game's play moved, though, and it now wins a turn earlier.

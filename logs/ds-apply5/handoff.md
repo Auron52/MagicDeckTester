@@ -1,5 +1,7 @@
 # Dragonstorm APPLY-DROP round 5 (ds-apply5) -- handoff 2 (2026-11-28 ~14:10 UTC)
 
+**SUPERSEDED 2026-11-29: round 5 is finished (CPU cut done, docs written); see `logs/ds-apply5/report.md`.**
+
 (Handoff 1 is in git at 23b13dd8c.) Worktree `/workspaces/MagicDeckTester/.claude/worktrees/ds-apply5`, branch
 `wip/ds-apply5` (off origin/phase-1-2-deck-analyzer 524d7c303). Push ONLY `wip/ds-apply5`; the parent lands the shared
 branch with GT. Scratch `S=/workspaces/MagicDeckTester/build/scratch/ds-apply5/`. Never touch references/.
