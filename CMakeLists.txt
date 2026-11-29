@@ -550,6 +550,7 @@ add_executable(mtg-test
     test/unit/test_elves_provider.cpp
     test/unit/test_worldfire.cpp
     test/unit/test_storage_lands.cpp
+    test/unit/test_storage_lands_policy.cpp
     test/unit/test_worldfire_ltb.cpp
     test/unit/test_burn_discard.cpp
     test/unit/test_burn_cast_order.cpp
