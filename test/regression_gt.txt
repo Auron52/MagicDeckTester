@@ -1,4 +1,4 @@
-# Regression ground truth -- commit c43ddb247  date 2026-11-29
+# Regression ground truth -- commit 0bf396108  date 2026-11-29
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-11-14): periodic overnight 2026-11-14 (since fec16d7d2): 277 searched-slower unrecoverable at d8 b0, all attributed -- martyr 168/morph 91 keep-table artifacts, morph 3 keep table+MORPH_FETCH_RULE, spirits 8 USER fetch-hold drop (horizon variant pending USER), niv 3/dragons 1/edf 1 item-A wild-mana + bruna 1 PAY_HAND_GENERIC -> docs/design/handoff-mana-overnight-2026-11-14.md; held-out 2000 pairs: only niv +0.003 (item A)
 # accepted-with-regressions (overnight, 2026-11-15): Merfolk second Emperor cast and Three Tree City payment: one searched game faster and none slower; d0 four seeds slower by 0.0030 to 0.0115 turns
@@ -747,10 +747,21 @@ elves_overnight_d5_s4004=4.3459/f4d7846c49c7e4f1
 elves_overnight_d5_s5005=4.3153/efc62a73e68b7cd3
 elves_overnight_d5_s6006=4.3365/4cfc3a22149c49fe
 elves_overnight_d5_s7007=4.3341/65b62810020c3afa
+storagelands_overnight_d0_s4004=8.5150/4b2842c2f4661bf8
+storagelands_overnight_d0_s6006=8.5490/63f131268bab2a0f
+storagelands_overnight_d0_s8008=8.5275/c056a1c4c3c067be
+storagelands_overnight_d0_s10010=8.5225/eedcf348ff02bbb3
+storagelands_overnight_d3_s4004=6.7600/34a88c6a5954c54f
+storagelands_overnight_d5_s4004=6.5467/f7d78cdd04a6a745
+storagelands_overnight_d5_s5005=6.5733/b9631c1d553f2b21
+storagelands_overnight_d5_s6006=6.5433/e804dea4a3df48a2
+storagelands_overnight_d5_s7007=6.5833/d4e90b81593998b0
 elves_overnight_d3_s30381=4.5500/9ac8dceeec9f9094
 elves_overnight_d5_s30381=4.5500/9ac8dceeec9f9094
 worldfire_overnight_d3_s30521=5.0000/0fc0a7c5cd1d47ab
 worldfire_overnight_d5_s30521=5.0000/0fc0a7c5cd1d47ab
+storagelands_overnight_d3_s30301=5.0000/fff682daffcb5d2b
+storagelands_overnight_d5_s30301=5.0000/fff682daffcb5d2b
 mazesend_overnight_d3_s30341=6.0000/8ebe185a74760a32
 mazesend_overnight_d5_s30341=6.0000/8ebe185a74760a32
 mazesend_overnight_d3_s30441=4.0000/1df1a6cc668d067d
