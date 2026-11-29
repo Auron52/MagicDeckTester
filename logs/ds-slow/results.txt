@@ -380,3 +380,21 @@ n1_rep_stats:
   [uo-stats] tree-nearest memo casts=7 searches=4253 probes=507585 hits=151268 sealed=151268
   [uo-stats] tree-nearest searches=5094 paid=401 walks=0 Gcyc=2.14
 ## units n1: mtg-test -tc="*nlock-order*,*Dragonstorm*": [doctest] test cases:   83 |   83 passed | 0 failed | 4324 skipped
+
+## cut 6 (IN PROGRESS): MTG_UO_RITUAL_BOUND
+## r1 = GROSS total-supply bound (superseded): exact but nearly inert
+r1_rep_on rc=0 instructions=231532595538 digests_md5=5e837976
+r1_rep_off rc=0 instructions=231408215560 digests_md5=5e837976
+r1_ds200_on rc=0 instructions=348197818503 digests_md5=2b889a4c
+r1_ds200_off rc=0 instructions=348316282803 digests_md5=2b889a4c
+r1_zs_on rc=0 instructions=684094251835 digests_md5=59a1f1db
+r1_zs_off rc=0 instructions=684129367970 digests_md5=59a1f1db
+r1_ver: [uo-ritual-bound] trees=43081 proved_short=1510 violations=0 MISMATCH=0
+r1_rep_ver: [uo-ritual-bound] trees=36638 proved_short=945 violations=0 MISMATCH=0
+r1_ds200_ver: [uo-ritual-bound] trees=81040 proved_short=1654 violations=0 MISMATCH=0
+r1_zs_ver: [uo-ritual-bound] trees=56636 proved_short=0 violations=0 MISMATCH=0
+  diag (repro): the census's 30,773 'short' came from adding the OUTER g_line_unpaid_cost, which the walk does not pay
+  (LineUnpaidCostScope resets it); real exits: demand<=float 14,717, demand<=float+bursts 45,841, short 140
+## r2 = CAPITAL-SCHEDULE proof (the committed code): units 145/145 (filtered) pass
+r2_ver: [uo-ritual-bound] trees=43081 proved_short=6089 violations=0 MISMATCH=0
+  r2 repro verify + instruction table: chain still running at handoff (build/scratch/ds-slow/w4/chainR2.sh)
