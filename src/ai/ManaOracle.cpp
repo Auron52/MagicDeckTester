@@ -6290,6 +6290,51 @@ bool RealizationCovers(const Realization& r, const GameState& root, const Engine
     return false;
 }
 
+// THE DIG PICK IS NOT A PAYMENT (Knights gate claude-queue-20261128b, 543 ORACLE-GAPs on 5,000 games, every one
+// "hand cards differ; library order differs"). A plan's searched ETB-dig pin (Plan::etbdig_choice) is an index into the
+// deck provider's RANKING of the dig's matches, and the ranking reads the board at the moment the trigger resolves:
+// KnightsProvider::EtbDigCandidates (MTG_KN_ETBDIG_RANK, default ON since a6dcaafa8) puts the matches castable off the
+// lands still UNTAPPED first. The engine's own payment and an oracle payment that tap the same sources can tap them at
+// different moments (the engine's payer may tap a land for a later cast before Acclaimed Contender's trigger resolves),
+// so one pin names two different cards and the two end boards differ only in the card the dig put into hand (and so in
+// the library's bottom). The mana outcome is the same. Every rank is its own menu plan (the axis is as wide as the
+// matches), so the engine's board is still reached by the ORACLE'S OWN PAYMENT under another pin. This cover replays a
+// same-line outcome's exact script with each other pin and asks for the engine's board EXACTLY (core key, line,
+// resources): a pin changes only which match is taken, so an outcome that differs in mana -- a tapped source, a
+// counter, life, the floating pool -- can never match, and still flags. Only reached for an outcome that would
+// otherwise be reported, and only when a same-line outcome's hand differs from the engine's (a dig's signature).
+// MTG_ORACLE_DIG_PIN_COVER (DEFAULT ON, oracle-only; =0 -> not tried, the verdict as before). Read per call (the path
+// is reached only for a would-be gap) so a unit test can pin it.
+bool DigPinCovers(const GameState& root, bool pre, const TurnSolver::Plan& plan, const Realization& r,
+                  const GameState& e, const std::string& e_line, std::uint64_t ek, const Res& er)
+{
+    if (!EnvOn("MTG_ORACLE_DIG_PIN_COVER", true)) { return false; }
+    const int a = e.active_player_index;
+    std::multiset<std::string> eh;
+    for (const Card& c : e.players[static_cast<std::size_t>(a)].hand) { eh.insert(c.m_name.str()); }
+    // The widest dig a plan can hold is Acclaimed Contender's five; the pin clamps to the last rank, so 0..7 reaches
+    // every match of any dig the card pool has (a larger index is a duplicate of the last).
+    constexpr int kPins = 8;
+    for (const Outcome& o : r.outcomes)
+    {
+        if (!o.Full() || o.line != e_line || SelfHasLost(o.St())) { continue; }
+        std::multiset<std::string> oh;
+        for (const Card& c : o.St().players[static_cast<std::size_t>(a)].hand) { oh.insert(c.m_name.str()); }
+        if (oh == eh) { continue; }   // not a dig difference
+        for (int k = 0; k < kPins; ++k)
+        {
+            if (k == plan.etbdig_choice || (k == 0 && plan.etbdig_choice < 0)) { continue; }   // -1 is rank 0
+            TurnSolver::Plan v = plan;
+            v.etbdig_choice = k;
+            GameState out;
+            if (!ReplayScript(root, pre, v, o.script, out)) { continue; }
+            if (SelfHasLost(out) || LineKey(root, out) != e_line || CoreKey(out) != ek) { continue; }
+            if (Covers(Resources(out, /*with_float=*/false), er, nullptr)) { return true; }
+        }
+    }
+    return false;
+}
+
 void AuditPlan(const GameState& root, bool pre, const TurnSolver::Plan& plan, const EngineReal& er_in,
                const std::vector<const EngineReal*>& full_sibs,
                const std::vector<const TurnSolver::Plan*>& sib_plans)
@@ -6949,6 +6994,9 @@ void AuditPlan(const GameState& root, bool pre, const TurnSolver::Plan& plan, co
             }
         }
     }
+    // The engine's board under another ETB-dig pin, on the oracle's own payment (DigPinCovers): the dig pick is no
+    // payment. Covered, nothing more to say (no strict-domination question: the boards are equal).
+    if (!covered && !SelfHasLost(e) && DigPinCovers(root, pre, plan, r, e, e_line, ek, er)) { return; }
     if (!covered)
     {
         if (r.capped || !unscripted.empty()) { return; }
@@ -7293,7 +7341,7 @@ bool CoversEngineOutcome(const GameState& state, bool pre, const TurnSolver::Pla
         if (scripted_only && !o.unscripted.empty()) { continue; }
         if (Covers(Resources(o.St(), /*with_float=*/false), eres, nullptr)) { return true; }
     }
-    return false;
+    return !scripted_only && !SelfHasLost(er.st) && DigPinCovers(state, pre, plan, r, er.st, e_line, ek, eres);
 }
 
 std::vector<std::string> PlanVerdict(const GameState& state, bool pre, const TurnSolver::Plan& plan,
