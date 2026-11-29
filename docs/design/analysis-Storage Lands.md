@@ -232,28 +232,32 @@ flags: 4 unresolved (F1-F4, fix in progress)
 
 (none yet)
 
-## LIVE STATUS / RESUME (2026-11-28, orchestrator checkpoint before compaction)
+## LIVE STATUS / RESUME (2026-11-29, orchestrator checkpoint before 2nd compaction)
 
-Running at checkpoint time (all started by the orchestrator session):
-- Full smoke tier: `flock build/heavy.lock bash test/regression.sh --smoke`, log
-  `/workspaces/MagicDeckTester/build/scratch/storage-lands/smoke1.log` (ends `RC=`). Expect new keys
-  `storagelands*_smoke_*`; Hinata may move (ritual X-sizing fix 8050b4d39). Every other deck should be play-unchanged.
-- Claude-play sweep (5d + 5h): 6 Opus agents, games g=0..17 at `--seed 50501+g --game-index g`, brief
-  `/workspaces/MagicDeckTester/logs/storage-lands/sweep/BRIEF.md`, notes `.../sweep/agent<K>.md` (K=0..5).
+Done: smoke GT accepted 9c2121a55; cost gate PASS 0.65x (2f08b89bb); regression GT accepted c2d7f5dec (Hinata d0 only
+moved); overnight --deck=storagelands RAN clean (11 NEW keys, log build/scratch/storage-lands/ovn1.log) but NOT
+accepted (play will move with F3/F4); sweep aggregated above (4 unresolved F1-F4); 5c done; 5i drafted.
 
-Next steps, in order:
-1. Read smoke: classify every moved game (Hinata expected); accept smoke GT for storagelands (and Hinata if it is a
-   justified play change) per the regression-testing skill; `python3 test/check_gt_logs.py`.
-2. `python3 scripts/suite_gate.py --cost "decks/Storage Lands"` (3x pinned Hinata; runs a filtered regression tier).
-3. `regression.sh --regression --deck=storagelands,storagelands2hg` then `--overnight --deck=storagelands`; inspect;
-   accept each with the SAME --deck; diff test/regression_gt.txt; check_gt_logs.
-4. Stage 5: verify_deck.py; 5a nonconv / fd-diverge; 5b d0/d3/d5 sanity (15/128 unwon at d5 b20 -- read them);
-   5c the 41 s slow game (seed 77008 gi 7, 1.74M units at b20); 5c2 leaf_tiebreak_check.py; aggregate the sweep
-   (record `## Claude-play sweep` with `flags: N unresolved`); 5h viewer audit WITH sweep; 5i discard buckets
-   (author a bucket policy, report to the USER).
-5. Land on the shared branch via `scripts/push_queue.py` (batch: cards + engine + rows + GT). The primary checkout
-   holds an UNTRACKED copy of `decks/Storage Lands/Storage Lands.cod` (the user's original): before fast-forwarding
-   the primary, confirm it is byte-identical to the committed one and only then let git take over the path.
+Running: a fix agent (continuation of a handed-off one) in this worktree, working from
+`logs/storage-lands/fix-irencrag-handoff.md`: F1-F5 + cosmetics implemented UNCOMMITTED in src/ (TurnSolver.cpp was
+9p-truncated and reconstructed; agent verifies vs build/scratch/sl/wip.patch), building, then unit tests, before/after
+replays (old binary build/scratch/sl/old_mtg), census on Hinata/Storage Lands/Worldfire/Dragonstorm, commits. If it hands
+off again: `logs/storage-lands/fix-irencrag-handoff2.md`. F5 = the payer storage-burst defect (sweep F4 here).
 
-Open USER questions (surfaced, not blocking): D1 storage all-or-nothing burst (build partial burst? shared engine,
-moves Dragonstorm/Worldfire); D2-D5 sign-off; stale Bazaar/Hold bracket notes (claim partial burst).
+Next, in order:
+1. On the agent's report: check commits; full smoke + full regression (Hinata/Worldfire/Dragonstorm may move);
+   classify every searched move (d8 b0 for each slower game); accept both (restore other sessions' notes in the GT
+   header after each accept -- --accept drops them); check_gt_logs.
+2. `regression.sh --overnight --deck=storagelands` again, accept with the same --deck (Hinata/Worldfire/Dragonstorm
+   overnight GT is left to the periodic overnight run -- note that in the report).
+3. Mark flags resolved in `## Claude-play sweep` (`flags: 0 unresolved`), re-verify F3's g6 T6 kill autonomously.
+4. verify_deck.py "decks/Storage Lands/Storage Lands.cod" --write-ledger? (check it does not clobber this ledger);
+   leaf_tiebreak_check.py; 5h audit_viewer_decisions.py with sweep.
+5. Land via scripts/push_queue.py (join, wait in background, rebase, rebuild+unit+smoke under `hold`, land), one batch.
+   Primary checkout holds an UNTRACKED copy of `decks/Storage Lands/Storage Lands.cod`: byte-compare with the committed
+   one before fast-forwarding the primary.
+6. Stage 6 report + 6a disclosure.
+
+Open USER questions (surfaced, not blocking): D1 storage all-or-nothing burst (partial burst = shared engine work,
+moves Dragonstorm/Worldfire); D2-D5 sign-off; stale Bazaar/Hold bracket notes claiming a partial burst; 5i discard
+bucket policy approval (draft above).
