@@ -5,6 +5,8 @@
 
 #include "ai/DecisionProviders.h"
 #include "ai/HeuristicArm.h"
+#include "ai/LandPlay.h"
+#include "ai/SearchBudget.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
@@ -13,6 +15,7 @@
 #include "core/SpellEffects.h"
 
 #include <algorithm>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -104,6 +107,13 @@ struct BucketArmPf
     heurarm::Arm saved;
     BucketArmPf() : saved(heurarm::t_arm) { heurarm::t_arm[heurarm::BLOODSUN_BUCKET_DISCARD] = 1; }
     ~BucketArmPf() { heurarm::t_arm = saved; }
+};
+struct PriorityArmPf
+{
+    heurarm::Arm saved;
+    explicit PriorityArmPf(bool on) : saved(heurarm::t_arm)
+    { heurarm::t_arm[heurarm::BLOODSUN_REV_PRIORITY] = on ? 1 : 0; }
+    ~PriorityArmPf() { heurarm::t_arm = saved; }
 };
 std::string FirstShedPf(const GameState& s)
 {
@@ -220,11 +230,128 @@ TEST_CASE("Blood Sun go-off front: Fastbond buys two drops only with held green 
     CHECK(BloodSunGoOffRank(no_green, cands, { 0 }) == 0);
 }
 
+TEST_CASE("Blood Sun go-off front: Fastbond already on board needs no second copy")
+{
+    GameState s = BasePf(11, 20);
+    PutPf(s, "Fastbond", 301);
+    s.players[0].hand.push_back(CardPf("Diabolic Revelation", 302));
+    s.players[0].library.push_back(CardPf("Diabolic Revelation", 401));
+    s.players[0].library.push_back(CardPf("Lotus Vale", 402));
+    s.players[0].library.push_back(CardPf("Lotus Field", 403));
+    s.players[0].library.push_back(CardPf("Time Warp", 404));
+    const std::vector<std::string> pkg =
+        { "Diabolic Revelation", "Lotus Vale", "Lotus Field", "Time Warp" };
+    const PriorityArmPf arm(true);
+    const auto priority = ProvPf().RevelationPriorityPackages(s, 6);
+    CHECK(std::find(priority.begin(), priority.end(), pkg) != priority.end());
+    CHECK(BloodSunGoOffRank(s, { CastPf("Diabolic Revelation", revpkg::EncodePackage(0, pkg), 4) }, { 0 }) == 1);
+}
+
+TEST_CASE("Blood Sun Revelation setup fills missing engine roles before extra lands")
+{
+    GameState s = BasePf(12, 20);
+    s.battlefield.clear();
+    for (int k = 0; k < 12; ++k) { PutPf(s, "City of Brass", 100 + k); }
+    s.players[0].hand.push_back(CardPf("Diabolic Revelation", 300));
+    for (const char* nm : { "Blood Sun", "Diabolic Revelation", "Fastbond", "Scorched Ruins",
+                            "Lotus Vale", "Time Warp" })
+    { s.players[0].library.push_back(CardPf(nm, 400 + static_cast<int>(s.players[0].library.size()))); }
+    const PriorityArmPf arm(true);
+    const auto priority = ProvPf().RevelationPriorityPackages(s, 4);
+    const std::vector<std::string> expected =
+        { "Blood Sun", "Diabolic Revelation", "Scorched Ruins", "Fastbond" };
+    CHECK(std::find(priority.begin(), priority.end(), expected) != priority.end());
+    s.players[0].hand.push_back(CardPf("Lotus Field", 301));
+    const auto land_stuck = ProvPf().RevelationPriorityPackages(s, 4);
+    const std::vector<std::string> fastbond_first =
+        { "Blood Sun", "Diabolic Revelation", "Fastbond", "Time Warp" };
+    CHECK(std::find(land_stuck.begin(), land_stuck.end(), fastbond_first) != land_stuck.end());
+    const auto fifth_slot = ProvPf().RevelationPriorityPackages(s, 5);
+    const std::vector<std::string> warp_before_surplus_land =
+        { "Blood Sun", "Diabolic Revelation", "Fastbond", "Time Warp", "Scorched Ruins" };
+    CHECK(std::find(fifth_slot.begin(), fifth_slot.end(), warp_before_surplus_land) != fifth_slot.end());
+
+    GameState warp_now = BasePf(10, 20);
+    PutPf(warp_now, "Exploration", 250);
+    PutPf(warp_now, "Exploration", 251);
+    warp_now.players[0].bonus_land_drops_this_turn = 2;
+    warp_now.players[0].hand.push_back(CardPf("Diabolic Revelation", 310));
+    warp_now.players[0].hand.push_back(CardPf("Lotus Vale", 311));
+    warp_now.players[0].hand.push_back(CardPf("Dimir Machinations", 312));
+    for (const char* nm : { "Grim Tutor", "Diabolic Revelation", "Fastbond",
+                            "Scorched Ruins", "Scorched Ruins", "Time Warp" })
+    { warp_now.players[0].library.push_back(CardPf(nm, 500 + static_cast<int>(warp_now.players[0].library.size()))); }
+    const auto immediate = ProvPf().RevelationPriorityPackages(warp_now, 4);
+    CHECK(std::none_of(immediate.begin(), immediate.end(),
+                       [](const auto& package) { return package.size() == 4; }));
+}
+
+TEST_CASE("Blood Sun Revelation setup fetches a red source with missing Sun")
+{
+    GameState s = BasePf(0, 20);
+    s.battlefield.clear();
+    for (int k = 0; k < 11; ++k) { PutPf(s, "Swamp", 100 + k); }
+    s.players[0].hand.push_back(CardPf("Diabolic Revelation", 300));
+    int num = 400;
+    for (const char* nm : { "Blood Sun", "City of Brass", "Diabolic Revelation", "Scorched Ruins",
+                            "Fastbond", "Time Warp" })
+    { s.players[0].library.push_back(CardPf(nm, num++)); }
+    const PriorityArmPf arm(true);
+    const auto priority = ProvPf().RevelationPriorityPackages(s, 5);
+    const std::vector<std::string> expected =
+        { "Blood Sun", "City of Brass", "Diabolic Revelation", "Scorched Ruins", "Fastbond" };
+    CHECK(std::find(priority.begin(), priority.end(), expected) != priority.end());
+}
+
 TEST_CASE("Blood Sun go-off front: ORDER only, off under MTG_BLOODSUN_GOOFF's human-play guard")
 {
     GameState s = BasePf(25, 15);
     const std::vector<Action> cands = { CastPf("Emrakul, the Aeons Torn") };
     CHECK(ProvPf().PlanMoveOrderFront(s, cands, { 0 }, false) == BloodSunGoOffOn());
+}
+
+TEST_CASE("Blood Sun Revelation priority reaches the saved bridges at high life without duplicate wave-0 actions")
+{
+    GameState s = BasePf(10, 20);
+    s.players[0].hand.push_back(CardPf("Diabolic Revelation", 300));
+    s.players[0].hand.push_back(CardPf("Scorched Ruins", 301));
+    const std::vector<std::string> lib = { "Scorched Ruins", "Scorched Ruins", "Scorched Ruins",
+        "Scorched Ruins", "Diabolic Revelation", "Exploration", "Lotus Vale", "Lotus Vale",
+        "Time Warp", "Fastbond" };
+    int num = 400;
+    for (const std::string& nm : lib) { s.players[0].library.push_back(CardPf(nm, num++)); }
+    const std::vector<std::string> bridge = { "Diabolic Revelation", "Exploration",
+        "Lotus Vale", "Lotus Vale", "Time Warp" };
+    auto wave0 = [&](const GameState& x)
+    {
+        std::set<std::string> enc;
+        std::set<std::vector<std::string>> packs;
+        for (const Action& a : TurnSolver::CollectActionsForTest(x, true))
+        {
+            if (a.card_name.str() != "Diabolic Revelation" || !revpkg::IsPackage(a.tutor_target.str()))
+            { continue; }
+            CHECK(revpkg::PackageWave(a.tutor_target.str()) == 0);
+            CHECK(enc.insert(a.tutor_target.str()).second);
+            packs.insert(revpkg::DecodePackage(a.tutor_target.str()));
+        }
+        return packs;
+    };
+    {
+        const PriorityArmPf off(false);
+        CHECK(wave0(s).count(bridge) == 0);
+    }
+    {
+        const PriorityArmPf on(true);
+        CHECK(wave0(s).count(bridge) == 1);
+        GameState held = s;
+        held.players[0].hand.push_back(CardPf("Emrakul, the Aeons Torn", 302));
+        held.players[0].hand.push_back(CardPf("Blooming Marsh", 303));
+        const std::vector<std::string> hold = { "Fastbond", "Lotus Vale", "Time Warp" };
+        CHECK(wave0(held).count(hold) == 1);
+        GameState grim = s;
+        grim.players[0].hand.push_back(CardPf("Grim Tutor", 304));
+        CHECK(wave0(grim).count(bridge) == 0);
+    }
 }
 
 TEST_CASE("Blood Sun B12 arm: Grim Tutor's own targets (lever on) vs the B3 list (lever off)")
@@ -458,6 +585,88 @@ TEST_CASE("Blood Sun B13: Lotus Field takes the tapped twin before the untapped 
     const bool untapped_gone = std::find(v.begin(), v.end(), 2) != v.end();
     const bool tapped_gone   = std::find(v.begin(), v.end(), 1) != v.end();
     CHECK(!(untapped_gone && !tapped_gone));
+}
+
+TEST_CASE("Blood Sun Lotus mana-three trial: equal output only when the sacrifice unlocks red")
+{
+    GameState colour = NoSunPf({ "Golgari Rot Farm", "Blooming Marsh" });
+    colour.players[0].hand.push_back(CardPf("Blood Sun", 201));
+    colour.players[0].hand.push_back(CardPf("Lotus Vale", 202));
+    CHECK(ProvPf().LandPlayOffered(colour, 0, DefPf("Lotus Vale")));
+
+    GameState redundant = NoSunPf({ "Blooming Marsh", "Rakdos Carnarium" });
+    redundant.battlefield[1].tapped = true; // enough permanent mana and red, but not this turn's mana
+    redundant.players[0].hand.push_back(CardPf("Blood Sun", 201));
+    redundant.players[0].hand.push_back(CardPf("Lotus Field", 202));
+    CHECK(ProvPf().LandPlayOffered(redundant, 0, DefPf("Lotus Field"))
+          == !EnvOn("MTG_BLOODSUN_LOTUS_SAC_MANA3"));
+}
+
+TEST_CASE("Blood Sun Lotus mana-three trial: an existing Lotus or two Karoos are never victims")
+{
+    GameState lotus = NoSunPf({ "Lotus Vale", "Blooming Marsh" });
+    lotus.battlefield[0].tapped = true;
+    lotus.players[0].hand.push_back(CardPf("Blood Sun", 201));
+    lotus.players[0].hand.push_back(CardPf("Lotus Field", 202));
+    CHECK(ProvPf().LandPlayOffered(lotus, 0, DefPf("Lotus Field"))
+          == !EnvOn("MTG_BLOODSUN_LOTUS_SAC_MANA3"));
+
+    GameState karoos = NoSunPf({ "Golgari Rot Farm", "Rakdos Carnarium" });
+    karoos.battlefield[0].tapped = true;
+    karoos.battlefield[1].tapped = true;
+    karoos.players[0].hand.push_back(CardPf("Blood Sun", 201));
+    karoos.players[0].hand.push_back(CardPf("Lotus Field", 202));
+    CHECK(ProvPf().LandPlayOffered(karoos, 0, DefPf("Lotus Field"))
+          == !EnvOn("MTG_BLOODSUN_LOTUS_SAC_MANA3"));
+}
+
+TEST_CASE("Blood Sun Lotus mana-three trial: one black source can enable a tutor for Blood Sun")
+{
+    for (const char* tutor : { "Grim Tutor", "Dimir Machinations" })
+    {
+        for (const char* lotus : { "Lotus Vale", "Lotus Field" })
+        {
+            GameState need = NoSunPf({ "Copperline Gorge", "Golgari Rot Farm" });
+            need.players[0].hand.push_back(CardPf(tutor, 201));
+            need.players[0].hand.push_back(CardPf(lotus, 202));
+            need.players[0].library.push_back(CardPf("Blood Sun", 301));
+            CHECK(ProvPf().LandPlayOffered(need, 0, DefPf(lotus))
+                  == EnvOn("MTG_BLOODSUN_LOTUS_SAC_MANA3"));
+            if (EnvOn("MTG_BLOODSUN_LOTUS_SAC_MANA3") && std::string(lotus) == "Lotus Vale")
+            {
+                GameState played = need;
+                REQUIRE(PlayLandFromHand(played, 1, DefPf(lotus), LandPlayOptions{}));
+                const CardDefinition& tutor_def = DefPf(tutor);
+                const ManaCost& tutor_cost = tutor_def.params.transmute_cost.has_value()
+                    ? *tutor_def.params.transmute_cost : tutor_def.card.m_mana_cost;
+                CHECK(TurnSolver::CostPayableExact(played, tutor_cost, false));
+                CHECK(TurnSolver::CostPayableExact(played, DefPf("Blood Sun").card.m_mana_cost, false));
+            }
+
+            // A normal Swamp drop supplies the second black while retaining red.
+            need.players[0].hand.push_back(CardPf("Swamp", 203));
+            CHECK_FALSE(ProvPf().LandPlayOffered(need, 0, DefPf(lotus)));
+        }
+
+        GameState redundant = NoSunPf({ "Blooming Marsh", "Rakdos Carnarium" });
+        redundant.players[0].hand.push_back(CardPf(tutor, 201));
+        redundant.players[0].hand.push_back(CardPf("Lotus Vale", 202));
+        redundant.players[0].library.push_back(CardPf("Blood Sun", 301));
+        CHECK_FALSE(ProvPf().LandPlayOffered(redundant, 0, DefPf("Lotus Vale")));
+    }
+}
+
+TEST_CASE("Blood Sun Lotus tutor route: Vale can tutor now when a normal drop only fixes next turn")
+{
+    GameState s = NoSunPf({ "Copperline Gorge", "Golgari Rot Farm", "Forest" });
+    s.players[0].hand.push_back(CardPf("Grim Tutor", 201));
+    s.players[0].hand.push_back(CardPf("Lotus Vale", 202));
+    s.players[0].hand.push_back(CardPf("Blooming Marsh", 203)); // enters tapped with three other lands
+    s.players[0].library.push_back(CardPf("Blood Sun", 301));
+    CHECK(ProvPf().LandPlayOffered(s, 0, DefPf("Lotus Vale"))
+          == EnvOn("MTG_BLOODSUN_LOTUS_SAC_MANA3"));
+    s.players[0].hand[1] = CardPf("Lotus Field", 202);
+    CHECK_FALSE(ProvPf().LandPlayOffered(s, 0, DefPf("Lotus Field"))); // a tapped Field gains no tempo
 }
 
 // ---- Blood Sun perf part 3: the cast-trigger target fan held lazily (MTG_BLOODSUN_LAZY_CTT) -------------------------

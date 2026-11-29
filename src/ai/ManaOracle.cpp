@@ -3612,7 +3612,15 @@ bool RefinePayment(const GameState& pre, const GameState& post, const ManaCost& 
     if (!PayRefineMemoOn() || t_plan_srcs != nullptr)
     { return RefineImplChecked(pre, post, cost, for_creature, creature_ability, useful, no_trade, out); }
     RefineKey k;
-    k.board    = TurnSolver::MidTurnStateKeyOfPayment(pre);
+    // Blood Sun's mana sources are lands whose payment behavior is determined by the ordered
+    // battlefield, float, life/energy, bill and payer context already folded below. Its library,
+    // hand order and unrelated turn history need not split a payment memo entry. The provider gate
+    // keeps every other deck on the full mid-turn key; memo-verify recomputes every compact hit.
+    static const bool s_bloodsun_compact = EnvOn("MTG_BLOODSUN_PAY_REFINE_BOARDKEY", true)
+                                    && !EnvOn("MTG_LEGACY_BLOODSUN_PAY_REFINE_BOARDKEY"); // DEFAULT ON; legacy off
+    const bool compact = s_bloodsun_compact && pre.active_player_index == 0
+        && std::strcmp(ResolveProvider(pre).Name(), "BloodSun") == 0;
+    k.board    = compact ? 0xB100D5F00D5A11ull : TurnSolver::MidTurnStateKeyOfPayment(pre);
     k.pay_pre  = PayFieldsDigest(pre);
     k.pay_post = PayFieldsDigest(post);
     k.payer    = PayContextDigest();
@@ -3670,7 +3678,14 @@ bool RefinePayment(const GameState& pre, const GameState& post, const ManaCost& 
     // entry it left would let a later refine skip the payments it counts -- the priced meter (and through the priced
     // ceiling, the units) then followed plan-pool residency. Hinata regression d5 s3003 gi27, 2026-11-11.
     if (!workctr::StoresAllowedAt(workctr::kRefRefine)) { return found; }
-    if (t_refine_memo.size() >= 8192) { t_refine_memo.clear(); }
+    // Keeping exact results across the long Blood Sun bottoming search avoids
+    // repeating refinements after the old 8K clear. The legacy hatch restores
+    // that capacity; the numeric override is for measured capacity screens.
+    static const int s_refine_memo_cap = [] {
+        if (EnvOn("MTG_LEGACY_PAY_REFINE_MEMO_CAP")) { return 8192; }   // DEFAULT OFF; restores old cap
+        return std::max(8192, EnvInt("MTG_PAY_REFINE_MEMO_CAP", 262144));   // DEFAULT 262144
+    }();
+    if (t_refine_memo.size() >= static_cast<std::size_t>(s_refine_memo_cap)) { t_refine_memo.clear(); }
     t_refine_memo.emplace(std::move(k), std::move(e));
     return found;
 }

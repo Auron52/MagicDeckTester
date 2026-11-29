@@ -341,13 +341,15 @@ def cmd_explain(args):
           f"--seed {r['seed']} --depth {r['depth']} --threads 1")
     print(f"         (the decision is turn {r['turn']}'s "
           f"{'pre-combat' if r['pre'] else 'second'} main phase)")
+    if r.get("board"):
+        print(f"  situation: {r['board']}")
     print("\n  UNITS BY SITE")
     for s in sorted(usites, key=lambda s: -r[s]):
         if r[s]:
             print(f"    {s[len(USITE_PREFIX):]:>16} {r[s]:>10,}  {ratio(r[s],r['units'])*100:>5.1f}%")
     print("\n  EVERY NON-ZERO COUNTER")
     skip = set(usites) | {"seed", "turn", "pre", "root", "depth", "budget", "units",
-                          "wall_us", "contended"}
+                          "wall_us", "contended", "board"}
     for k, v in r.items():
         if k not in skip and v:
             print(f"    {k:>20} {v:>12,}")

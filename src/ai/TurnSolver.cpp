@@ -4268,6 +4268,9 @@ static thread_local int           g_d0_permit_nest     = 0;       // live Greedy
 // binding budget finishes the current turn's frames before it stops paying for later ones (USER
 // preference, CLAUDE.md "WHEN A BUDGET BINDS, FINISH THE TURN BEFORE REACHING THE NEXT").
 static thread_local int           g_decision_root_turn = -1;
+static thread_local int           g_decision_root_nominal_turn = -1;
+static thread_local bool          g_decision_root_blood_sun = false;
+static thread_local bool          g_decision_root_blood_sun_tutor = false;
 SearchBudget* TurnSolver::DecisionBudget()   { return g_decision_budget; }
 
 void AlchemistComboRouteNoteApplyContext(int other_actions);   // DecisionProviders.cpp (MTG_AA_ROUTE_STATS only)
@@ -4338,6 +4341,9 @@ bool TurnSolver::RouteTapeScope::Clean() const
         && routetape::t_tutor_pos == (tut_ != nullptr ? tut_->size() : 0);
 }
 int           TurnSolver::DecisionRootTurn() { return g_decision_root_turn; }
+int           TurnSolver::DecisionRootNominalTurn() { return g_decision_root_nominal_turn; }
+bool          TurnSolver::DecisionRootBloodSun() { return g_decision_root_blood_sun; }
+bool          TurnSolver::DecisionRootHasBloodSunTutor() { return g_decision_root_blood_sun_tutor; }
 bool          TurnSolver::DecisionRootOpen() { return g_decision_root_open; }
 bool          TurnSolver::InD0Runner()       { return g_d0_permit_nest > 0; }
 // Owned by the OUTERMOST frame of a real decision -- SolveWithLookahead's budgeted root and
@@ -4350,20 +4356,39 @@ struct DecisionBudgetScope
     SearchBudget* const prev;
     const bool          prev_open;
     const int           prev_turn;
-    DecisionBudgetScope(bool set, SearchBudget* b, int turn)
-        : prev(g_decision_budget), prev_open(g_decision_root_open), prev_turn(g_decision_root_turn)
+    const int           prev_nominal_turn;
+    const bool          prev_blood_sun;
+    const bool          prev_blood_sun_tutor;
+    DecisionBudgetScope(bool set, SearchBudget* b, const GameState& state)
+        : prev(g_decision_budget), prev_open(g_decision_root_open), prev_turn(g_decision_root_turn),
+          prev_nominal_turn(g_decision_root_nominal_turn),
+          prev_blood_sun(g_decision_root_blood_sun), prev_blood_sun_tutor(g_decision_root_blood_sun_tutor)
     {
         if (set)
         {
             g_decision_budget    = (b != nullptr && !b->Unlimited()) ? b : nullptr;
             g_decision_root_open = true;
-            g_decision_root_turn = turn;
+            g_decision_root_turn = state.TurnSeq();
+            g_decision_root_nominal_turn = state.turn_number;
+            g_decision_root_blood_sun = state.deck_has_land_ability_loss
+                                     && LandNonManaAbilitiesSuppressed(state);
+            g_decision_root_blood_sun_tutor = false;
+            if (state.deck_has_land_ability_loss)
+            {
+                for (const Card& c : state.ActivePlayer().hand)
+                {
+                    const std::string& nm = c.m_name.str();
+                    if (nm == "Grim Tutor" || nm == "Dimir Machinations" || nm == "Diabolic Revelation")
+                    { g_decision_root_blood_sun_tutor = true; break; }
+                }
+            }
         }
     }
     ~DecisionBudgetScope()
-    {
-        g_decision_budget = prev; g_decision_root_open = prev_open; g_decision_root_turn = prev_turn;
-    }
+    { g_decision_budget = prev; g_decision_root_open = prev_open; g_decision_root_turn = prev_turn;
+      g_decision_root_nominal_turn = prev_nominal_turn;
+      g_decision_root_blood_sun = prev_blood_sun;
+      g_decision_root_blood_sun_tutor = prev_blood_sun_tutor; }
 };
 // Charge `n` units of provider-side sub-search work to the decision's budget. Attributed to its own
 // census bucket so the u_* columns still sum to `units` (turn_census.py refuses a row otherwise).
@@ -45987,6 +46012,50 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 }
                 const int xmax = std::min(rmax, static_cast<int>(ap.library.size()));
                 if (xmax < 1) { continue; }   // F-R4
+                // Diagnostic only. X>=6 is a likely Fastbond/two-Lotus/Time Warp bridge
+                // when Blood Sun suppresses the Lotus sacrifices; without it, the
+                // same X is only a question to investigate, not a win certificate.
+                static const int s_bs_x_diag = std::max(0, EnvInt("MTG_BLOODSUN_X_DIAG", 0));
+                if (s_bs_x_diag > 0 && xmax >= s_bs_x_diag)
+                {
+                    static std::atomic<int> shown{0};
+                    bool sun = false;
+                    for (const Permanent& pm : state.battlefield)
+                    { sun |= pm.card.m_name.str() == "Blood Sun" && pm.controller_index == state.active_player_index; }
+                    int lib_sun = 0, lib_rev = 0, lib_warp = 0, lib_emrakul = 0, lib_lotus = 0, lib_fastbond = 0;
+                    for (std::size_t k = 0; k < ap.library.size(); ++k)
+                    {
+                        const std::string& nm = ap.library.RawAt(k).m_name.str();
+                        lib_sun += nm == "Blood Sun";
+                        lib_rev += nm == "Diabolic Revelation";
+                        lib_warp += nm == "Time Warp";
+                        lib_emrakul += nm == "Emrakul, the Aeons Torn";
+                        lib_lotus += nm == "Lotus Vale" || nm == "Lotus Field";
+                        lib_fastbond += nm == "Fastbond";
+                    }
+                    static thread_local std::set<std::tuple<int, int, bool, bool, int>> seen;
+                    const auto signature = std::make_tuple(state.turn_number, xmax, sun,
+                                                            state.in_extra_turn, lib_warp);
+                    if (shown.load(std::memory_order_relaxed) < 60 && seen.insert(signature).second
+                        && shown.fetch_add(1, std::memory_order_relaxed) < 60)
+                    {
+                        std::fprintf(stderr, "[bloodsun-x] T%d rollout=%d fs=%d extra=%d x=%d sun=%d life=%d opp=%d lands=%d float=%d library=sun:%d,rev:%d,warp:%d,emrakul:%d,lotus:%d,fastbond:%d hand=",
+                                     state.turn_number, g_rollout_nest, g_fsline_nest,
+                                     state.in_extra_turn ? 1 : 0, xmax, sun ? 1 : 0,
+                                     state.ActivePlayer().life, state.Opponent().life,
+                                     state.ActivePlayer().lands_played_this_turn, state.floating_mana.Total(),
+                                     lib_sun, lib_rev, lib_warp, lib_emrakul, lib_lotus, lib_fastbond);
+                        for (const Card& card : state.ActivePlayer().hand)
+                        { std::fprintf(stderr, "%s|", card.m_name.str().c_str()); }
+                        std::fprintf(stderr, " board=");
+                        for (const Permanent& pm : state.battlefield)
+                        {
+                            if (pm.controller_index != state.active_player_index) { continue; }
+                            std::fprintf(stderr, "%s%s|", pm.card.m_name.str().c_str(), pm.tapped ? "(t)" : "");
+                        }
+                        std::fprintf(stderr, "\n");
+                    }
+                }
                 const DecisionProvider& rprov = ResolveProvider(state);
                 const std::vector<revpkg::Class> classes =
                     revpkg::BuildClasses(state, state.active_player_index, rprov.RevelationTwinFoldForced(state));
@@ -46032,9 +46101,40 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     rprov.RevelationPackageGroups(state, gdefs, grp, grp_cap);
                     if (grp_cap.empty()) { grp.clear(); }
                 }
+                // A restricted provider can leave fewer fetchable cards than
+                // the library contains. Its "max X" is the largest package
+                // the class and joint caps can fill, not the library-size X.
+                int max_fill = xmax;
+                if (rprov.RevelationXPruneActive())
+                {
+                    max_fill = 0;
+                    std::vector<int> group_fill(grp_cap.size(), 0);
+                    for (std::size_t k = 0; k < caps.size(); ++k)
+                    {
+                        const int g = grp.empty() ? -1 : grp[k];
+                        if (g >= 0 && g < static_cast<int>(group_fill.size()))
+                        { group_fill[static_cast<std::size_t>(g)] += caps[k]; }
+                        else { max_fill += caps[k]; }
+                    }
+                    for (std::size_t g = 0; g < group_fill.size(); ++g)
+                    { max_fill += std::min(group_fill[g], grp_cap[g]); }
+                    max_fill = std::min(max_fill, xmax);
+                }
                 auto over_group_cap = [&](const std::vector<int>& cc) -> bool
                 {
                     if (grp.empty()) { return false; }
+                    // Blood Sun's red-source group is the common case: one group of
+                    // cap one. Check it without allocating a vector for every
+                    // Revelation multiset visited by the rank-lex walk.
+                    if (grp_cap.size() == 1)
+                    {
+                        int used = 0;
+                        for (std::size_t r = 0; r < cc.size() && r < grp.size(); ++r)
+                        {
+                            if (grp[r] == 0 && (used += cc[r]) > grp_cap[0]) { return true; }
+                        }
+                        return false;
+                    }
                     std::vector<int> used(grp_cap.size(), 0);
                     for (std::size_t r = 0; r < cc.size() && r < grp.size(); ++r)
                     {
@@ -46053,8 +46153,46 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 const long long end = revpkg::WaveEnd(revwave::g_state.wave);
                 std::vector<int> c;
                 long long dg_emit = 0, dg_trav = 0, dg_xd = 0;   // perf diagnosis (s_rollout_stats only)
+                // Provider-recognised bridges belong to wave 0 even when rank-lex enumeration would
+                // put them much later. Validate them against the SAME caps and group restrictions as
+                // ordinary packages. Re-emit them on every wave pass (tagged wave 0) so they can pair
+                // with a later-wave cast; skip their rank-lex occurrence while preserving its ordinal.
+                std::set<std::vector<int>> priority_counts;
+                for (const std::vector<std::string>& want : rprov.RevelationPriorityPackages(state, xmax))
+                {
+                    const int xv = static_cast<int>(want.size());
+                    if (xv < x_min || xv > xmax) { continue; }
+                    std::vector<int> pc(ranked.size(), 0);
+                    bool valid = true;
+                    for (const std::string& nm : want)
+                    {
+                        bool found = false;
+                        for (std::size_t k = 0; k < ranked.size() && !found; ++k)
+                        {
+                            const revpkg::Class& cls = classes[static_cast<std::size_t>(ranked[k])];
+                            for (const auto& member : cls.members)
+                            {
+                                if (member.first != nm) { continue; }
+                                found = pc[k] < caps[k];
+                                if (found) { ++pc[k]; }
+                                break;
+                            }
+                        }
+                        if (!found) { valid = false; break; }
+                    }
+                    if (!valid || over_group_cap(pc) || rprov.RevelationPackageRefused(state, gdefs, pc))
+                    { continue; }
+                    if (!priority_counts.insert(pc).second) { continue; }
+                    const std::string key = revpkg::EncodePackage(0, revpkg::PackageNames(classes, ranked, pc));
+                    int ev = 0;
+                    for (std::size_t k = 0; k < pc.size(); ++k) { ev += pc[k] * cls_eval[k]; }
+                    emit(xv, key, ev);
+                    ++revwave::g_state.admitted;
+                    ++dg_emit;
+                }
                 for (int xv = xmax; xv >= x_min; --xv)
                 {
+                    if (!rprov.RevelationXAdmitted(state, xv, max_fill, rmax)) { continue; }
                     if (!revpkg::FirstFill(c, caps, xv)) { continue; }
                     long long o = 0;
                     do
@@ -46066,6 +46204,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         if (rprov.RevelationPackageRefused(state, gdefs, c)) { continue; }
                         if (o >= end) { revwave::g_state.pending = true; break; }
                         if (o == 0) { ++dg_xd; }
+                        if (!priority_counts.empty() && priority_counts.find(c) != priority_counts.end())
+                        {
+                            ++o; continue;
+                        }
                         ++dg_emit;
                         int ev = 0;
                         for (std::size_t r = 0; r < c.size(); ++r) { ev += c[r] * cls_eval[r]; }
@@ -131961,7 +132103,7 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
     // SolveWithLookahead's). Same outermost-frame predicate as the work ceiling, minus the
     // finite-budget clause -- an unlimited budget is exactly the case this exists to announce.
     DecisionBudgetScope _dbs_fs(g_cs_solver_nest == 0 && g_rollout_nest == 0 && g_fsline_nest == 0,
-                                budget, state.TurnSeq());
+                                budget, state);
     if (allow_chain_tape && depth > 0 && g_cs_solver_nest == 0 && g_rollout_nest == 0 && g_fsline_nest == 0)
     {
         SearchLine chain;
@@ -134778,7 +134920,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
     // TurnSolver::DecisionBudget(): this is one of the two decision roots (see the struct).
     DecisionBudgetScope _dbs(enforce_budget && g_cs_solver_nest == 1 && g_rollout_nest == 0
                                  && g_fsline_nest == 0,
-                             budget, state.TurnSeq());
+                             budget, state);
     // Per-decision TOTAL work ceiling (MTG_DECISION_WORK_X, default 0 = off; DecisionWorkMeter.h):
     // limit = base budget x multiplier, armed ONLY at the outermost real budgeted decision --
     // rollout / line-walk / measurement re-entries bill the root's meter, they never re-arm it.
@@ -135988,6 +136130,45 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             : cands.size();
         lahist::Note(state.turn_number, is_pre_combat, depth, g_fsline_nest, g_rollout_nest, g_bp_enum_depth,
                      static_cast<long long>(n_cands), s_rollout_stats);
+        // Diagnostic only: a large list can be a real combo opportunity or a speculative
+        // mulligan rollout several turns beyond the eventual game's win. Record the
+        // actual Revelation X and visible resources before calling it a missed go-off.
+        static const int s_bs_wide_diag = std::max(0, EnvInt("MTG_BLOODSUN_WIDE_DIAG", 0));
+        if (s_bs_wide_diag > 0 && n_cands >= static_cast<std::size_t>(s_bs_wide_diag))
+        {
+            static std::atomic<int> shown{0};
+            const int ticket = shown.fetch_add(1, std::memory_order_relaxed);
+            if (ticket < 40)
+            {
+                int rev_x = 0, rev_plans = 0, warp_plans = 0, emrakul_plans = 0;
+                for (std::size_t ci = 0; ci < n_cands; ++ci)
+                {
+                    bool rev = false, warp = false, emrakul = false;
+                    for (const Action& a : cands[ci].actions)
+                    {
+                        if (a.card_name.str() == "Diabolic Revelation")
+                        { rev = true; rev_x = std::max(rev_x, a.chosen_x); }
+                        if (a.card_name.str() == "Time Warp") { warp = true; }
+                        if (a.card_name.str() == "Emrakul, the Aeons Torn") { emrakul = true; }
+                    }
+                    rev_plans += rev; warp_plans += warp; emrakul_plans += emrakul;
+                }
+                std::fprintf(stderr, "[bloodsun-wide] n=%zu T%d pre=%d depth=%d rollout=%d fs=%d extra=%d life=%d opp=%d lands=%d float=%d rev_x=%d rev_plans=%d warp_plans=%d emrakul_plans=%d hand=",
+                             n_cands, state.turn_number, is_pre_combat ? 1 : 0, depth, g_rollout_nest,
+                             g_fsline_nest, state.in_extra_turn ? 1 : 0, state.ActivePlayer().life,
+                             state.Opponent().life, state.ActivePlayer().lands_played_this_turn,
+                             state.floating_mana.Total(), rev_x, rev_plans, warp_plans, emrakul_plans);
+                for (const Card& card : state.ActivePlayer().hand)
+                { std::fprintf(stderr, "%s|", card.m_name.str().c_str()); }
+                std::fprintf(stderr, " board=");
+                for (const Permanent& pm : state.battlefield)
+                {
+                    if (pm.controller_index != state.active_player_index) { continue; }
+                    std::fprintf(stderr, "%s%s|", pm.card.m_name.str().c_str(), pm.tapped ? "(t)" : "");
+                }
+                std::fprintf(stderr, "\n");
+            }
+        }
         for (std::size_t ci = 0; ci < n_cands; ++ci)
         {
             if (EtChainTrialBudgetExceeded())
@@ -148309,7 +148490,7 @@ std::vector<long long> CanonBillPlanCacheForTest(const GameState& state)
     TurnSolver::ClearPerGameCaches();
     struct ClearOnExit { ~ClearOnExit() { TurnSolver::ClearPerGameCaches(); } } clear;
     SearchBudget budget(1000000);
-    DecisionBudgetScope root(true, &budget, state.turn_number);
+    DecisionBudgetScope root(true, &budget, state);
     TranspositionTable::Key free_key;
     if (!BpEnumBuildKey(state, /*pre=*/true, &free_key)) { return { -1 }; }
     const long long u0 = budget.Used();
@@ -148507,7 +148688,7 @@ void TurnSolver::FinalizeFoldTagsForTest(const GameState& state, std::vector<Act
 std::vector<Action> TurnSolver::CollectActionsUnderRootForTest(const GameState& state, bool is_pre_combat,
                                                                SearchBudget* budget)
 {
-    DecisionBudgetScope root(true, budget, state.turn_number);
+    DecisionBudgetScope root(true, budget, state);
     return CollectActions(state, is_pre_combat);
 }
 

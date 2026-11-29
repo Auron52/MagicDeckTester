@@ -4416,6 +4416,14 @@ function handleVerdict(v, line) {
     commitLine();
     return;
   }
+  const dropRoute=LB.grantedDropRoute(v.decision, S.plan, v.verdict, v.reason, v.failed_action);
+  if (dropRoute) {
+    const land=(dropRoute.find(p=>p.kind==='land'&&p.defer)||{}).name||'the land';
+    S.plan=dropRoute; hideVerdict(); renderBoard();
+    flashHint(`Casting the drop-maker first. ${land} will play from the next decision, after its extra land drops become available.`);
+    commitLine();
+    return;
+  }
   // REJECT (illegal / legal_not_enumerated / unsupported): the committed line did NOT play, so a
   // pending "Pass turn" skip (S.commitTurn, set by the Commit-turn button) must be dropped -- otherwise
   // picking an ALTERNATE plan from the menu below inherits the skip and auto-passes the rest of THIS
@@ -4833,6 +4841,12 @@ function wireDivideBoard(d){
 
 function renderDecisionPanel(d, dec){
   const panel=$('decpanel'), back=$('decback');
+  // Multi-pick dialogs repaint after each toggle. Keep the card list at the card the
+  // player was working on instead of jumping back to its first row.
+  const sameDecision=panel.dataset.decisionIndex===String(d.decision_index)
+                  && panel.dataset.decisionType===dec;
+  const panelScroll=sameDecision ? panel.scrollTop : 0;
+  const gridScroll=sameDecision ? [...panel.querySelectorAll('.tutgrid')].map(g=>g.scrollTop) : [];
   const isLook = dec==='scry'||dec==='surveil'||dec==='reorder'||dec==='exile_reorder';
   const isModal = isLook || dec==='dig' || dec==='discard' || dec==='dredge' || dec==='expressive_iteration' || dec==='retrace_discard'
                 || dec==='replicate' || dec==='mulligan' || dec==='bottom' || dec==='land_entry' || dec==='dragon' || dec==='sac_tutor' || dec==='revive' || dec==='rummage'
@@ -4886,6 +4900,10 @@ function renderDecisionPanel(d, dec){
                   : dec==='choose_abilities' ? chooseAbilitiesPanelHtml(d)
                   : dec==='creature_type' ? creatureTypePanelHtml(d)
                   : promptPanelHtml(d, dec);   // divide + target/bounce/vial are bottom board prompts
+  panel.dataset.decisionIndex=String(d.decision_index);
+  panel.dataset.decisionType=dec;
+  panel.scrollTop=panelScroll;
+  panel.querySelectorAll('.tutgrid').forEach((g,i)=>{ g.scrollTop=gridScroll[i]||0; });
   wireDecisionPanel(d, dec);
   // Pre-game keep/bottom decisions consult the deck's MULLIGAN TABLE, but its parse is expensive, so it
   // is fetched ASYNCHRONOUSLY (fetchKeepHint) in parallel with the modal -- the human decides without
@@ -4894,7 +4912,7 @@ function renderDecisionPanel(d, dec){
   if ((dec==='mulligan' || dec==='bottom') && !(d.ai_set&&d.ai_set.length)
       && d._keepHint===undefined && !d._keepHintPending) fetchKeepHint(d);
 }
-function hideDecPanel(){ const p=$('decpanel'); p.className=''; p.innerHTML=''; const b=$('decback'); b.className=''; b.style.display='none'; }
+function hideDecPanel(){ const p=$('decpanel'); p.className=''; p.innerHTML=''; delete p.dataset.decisionIndex; delete p.dataset.decisionType; const b=$('decback'); b.className=''; b.style.display='none'; }
 
 // ---- Activation picker (a source with SEVERAL distinct activations) -------------------------
 // Not an engine decision — a QUEUE-time choice, because the LineSpec verb has to name what it
@@ -6246,7 +6264,11 @@ function wireDecisionPanel(d, dec){
   }
   else if (dec==='dragon'){
     panel.querySelectorAll('[data-opt]').forEach(b=>b.onclick=()=>toggleDragon(d, +b.dataset.opt));
-    const ai=panel.querySelector('#dragonai'); if (ai) ai.onclick=()=>{ S.dragonSel=new Set(aiDragonSet(d)); renderDecisionPanel(d,'dragon'); };
+    const ai=panel.querySelector('#dragonai'); if (ai) ai.onclick=()=>{
+      S.dragonSel=new Set(aiDragonSet(d));
+      if (/ cards to HAND$/.test(d.source||'')) refreshRevelationSelection(d);
+      else renderDecisionPanel(d,'dragon');
+    };
     const cb=panel.querySelector('#decconfirm'); if (cb) cb.onclick=()=>commitDragonBatch(d);
   }
   else if (dec==='sac_tutor'){
@@ -6645,11 +6667,22 @@ function commitDiscardBatch(d){
 // Multi-select Dragonstorm put override: toggle a candidate Dragon in/out of the put set (capped at
 // max_puts), then commit all at once. The engine reads ONE int per candidate (1 = put), in candidate
 // order, so we send a 0/1 flag per candidate (like divide/Soulfire). The engine keeps the shown order.
+function refreshRevelationSelection(d){
+  const panel=$('decpanel'), sel=S.dragonSel||new Set(), n=sel.size, cap=d.max_puts||0;
+  panel.querySelectorAll('.tutgrid [data-opt]').forEach(card=>
+    card.classList.toggle('sel', sel.has(+card.dataset.opt)));
+  const count=panel.querySelector('.pcount'); if (count) count.textContent=`${n} / ${cap} selected`;
+  const confirm=panel.querySelector('#decconfirm'); if (confirm){
+    confirm.textContent=`Take ${n} card${n===1?'':'s'}`;
+    confirm.disabled=n>cap;
+  }
+}
 function toggleDragon(d, oi){
   const cap=d.max_puts||0, sel=S.dragonSel||(S.dragonSel=new Set());
   if (sel.has(oi)) { sel.delete(oi); }
   else { if (sel.size>=cap){ flashHint(`Up to ${cap} — deselect one first.`); return; } sel.add(oi); }
-  renderDecisionPanel(d,'dragon');
+  if (/ cards to HAND$/.test(d.source||'')) refreshRevelationSelection(d);
+  else renderDecisionPanel(d,'dragon');
 }
 function commitDragonBatch(d){
   const cap=d.max_puts||0, sel=S.dragonSel||new Set();

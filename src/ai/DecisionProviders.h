@@ -4509,6 +4509,8 @@ public:
                "package axis makes the reachable damage depend on the library. ProvenNoWinThisRound (one-sided, "
                "round-aware) is design step 9." }; }
     const char* Name() const override { return "BloodSun"; }
+    bool RestrictedSecondMainLive(const GameState& s) const override;
+    bool MayOpenRestrictedSecondMain() const override;
     // GRIM TUTOR (design §9.1): every TutorCandidates name is searched by the per-cast named axis.
     // Diabolic Revelation (tutor_up_to_x) is NOT a single-target tutor: its package rides its own cast-time axis.
     bool TutorCastTimeAxis(const CardParams& p) const override
@@ -4518,6 +4520,9 @@ public:
     // (when none is out), Emrakul, the other tutors, Ulamog, Worldfire last.
     void RevelationClassOrder(const GameState& s, const std::vector<const CardDefinition*>& class_defs,
                               std::vector<int>& order) const override;
+    std::vector<std::vector<std::string>> RevelationPriorityPackages(const GameState& s, int xmax) const override;
+    bool RevelationXPruneActive() const override;
+    bool RevelationXAdmitted(const GameState& s, int x, int xmax, int mana_xmax) const override;
     // ---- STEP 6c: the USER's RESTRICTIONS (ledger B3 / B4, USER 2026-11-20), one lever MTG_BLOODSUN_USER_PRUNE
     // (heurarm BLOODSUN_USER_PRUNE, DEFAULT ON; =0 -> the unrestricted step-6b search). Restrict / order only; every
     // hook answers the default in human play and under the unpruned gate.
@@ -4550,10 +4555,15 @@ public:
                                   const std::vector<int>& counts) const override;
     bool OffersOpponentLookTarget(const GameState& s, const CardDefinition& def) const override;
     bool NeverCast(const CardDefinition& def) const override;
+    bool OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const override;
     // MTG_BLOODSUN_ROUND_WIN_STOP (DEFAULT ON, a sound identity fold): see DecisionProvider::NestedRoundWinStop.
     bool NestedRoundWinStop() const override;
     // MTG_BLOODSUN_LAZY_CTT (DEFAULT ON, exact): see DecisionProvider::LazyCastTriggerTargetFan.
     bool LazyCastTriggerTargetFan() const override;
+    // MTG_BLOODSUN_ULAMOG_OPP_ONLY (DEFAULT ON; legacy hatch): prune own exile targets after the
+    // current decision root already has Blood Sun, or on its current turn.
+    bool CastTriggerTargetsOpponentOnly(const GameState& s, int controller, bool destroy,
+                                        bool untap_pump) const override;
     // MTG_BLOODSUN_PLAN_PRICE (DEFAULT OFF; it moves budgeted play): see DecisionProvider::PlanListPricePer.
     int PlanListPricePer() const override;
     // THE GO-OFF FRONT ("Combo Off", design §5, step 8; MTG_BLOODSUN_GOOFF, DEFAULT ON): ORDER only -- a plan whose
