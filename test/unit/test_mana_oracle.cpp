@@ -2136,10 +2136,12 @@ TEST_CASE("mana oracle: the leftover fold pays each colour face's shared leftove
 
 // MTG_ORACLE_BP_RETAIN: inside the oracle's isolation scope the breakpoint continuation cache keeps its lists for the
 // decision (ObserverBpCap entries) instead of churning at the play cap. The oracle re-applies a plan from the root once
-// per payment script, so the children of a payment frontier re-reach their parent's breakpoint boards; Kor
-// Spiritdancer's draw on the Rancor cast is such a board (the continuation casts Light-Paws and the other Rancor, two
-// more scripted payments). A cap of one entry re-derives every repeat; the default serves them. The verdicts must be
-// the same at either cap and outside the scope, and every list the retained cache serves must equal its re-derivation.
+// per payment script, so the children of a payment frontier re-reach their parent's breakpoint boards and look their
+// continuation lists up again. Here two boards are looked up, then the first again: at a cap of one entry the repeat
+// re-derives, at the default it is served (and under the check, re-derived and compared). The lists must be the same at
+// either cap and outside the scope, and the oracle's verdicts on a menu must not depend on the cap.
+// (The first form of this test drove ApplyPlan / MenuVerdicts and reached no derivation at all: a plan's apply on this
+// board stops at no breakpoint, so the cache was never consulted -- d_keep was 0.)
 TEST_CASE("mana oracle: the retained continuation cache serves repeated breakpoint boards, with the same verdicts")
 {
     EnsureOracleCards();
@@ -2153,26 +2155,40 @@ TEST_CASE("mana oracle: the retained continuation cache serves repeated breakpoi
     Hand(s, { "Rancor", "Rancor", "Light-Paws, Emperor's Voice", "Daybreak Coronet", "Branchloft Pathway" });
     SetLibrary(s, { "Horizon Canopy", "Horizon Canopy", "Ethereal Armor", "Plains", "Plains", "Plains", "Plains",
                     "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains" });
+    GameState s2 = s;   // a second breakpoint board: one Rancor fewer in hand
+    Hand(s2, { "Rancor", "Light-Paws, Emperor's Voice", "Daybreak Coronet", "Branchloft Pathway" });
     Action rancor = CastAction(s, "Rancor");
     rancor.enchant_target = 3;
     TurnSolver::Plan plan = PlanOf({ rancor });
     plan.land_to_play = "Branchloft Pathway";
     plan.land_face    = "back";
-    TurnSolver::Plan bare = PlanOf({ rancor });   // ...and without the land drop: another breakpoint board
+    TurnSolver::Plan bare = PlanOf({ rancor });
     bare.land_decided = true;
     const std::vector<TurnSolver::Plan> menu = { plan, bare };
-    // Inside the oracle's scope, the plan, the bare plan, then the plan again: Kor's draw breakpoint derives a
-    // continuation list per board, and the third apply looks the first board up again.
-    auto run = [&](std::size_t cap, bool check, long long* derived)
+    using Lists = std::vector<std::vector<TurnSolver::Plan>>;
+    // Fold ids (put-back / dig / bounce groups) are labels a derivation hands out: compare whether one is set, not its
+    // value (the retain check itself compares them up to a consistent relabelling).
+    auto unlabel = [](std::vector<TurnSolver::Plan> v)
     {
+        for (TurnSolver::Plan& p : v)
+        {
+            p.putback_group = p.putback_group != 0 ? 1 : 0;
+            p.dig_group     = p.dig_group != 0 ? 1 : 0;
+            p.bounce_group  = p.bounce_group != 0 ? 1 : 0;
+        }
+        return v;
+    };
+    auto run = [&](std::size_t cap, bool check, long long* derived, Lists* lists)
+    {
+        TurnSolver::ClearPerGameCaches();
         manaoracle::ObserverBpCapOverrideForTest(cap);
         manaoracle::ObserverBpRetainCheckOverrideForTest(check ? 1 : 0);
-        const long long d0 = manaoracle::BpDerivationsForTest();
         std::vector<std::vector<std::string>> v;
         {
             TurnSolver::ObserverIsolationScope iso;   // the oracle's scope: fresh caches, the retained cap
-            for (const TurnSolver::Plan* p : { &plan, &bare, &plan })
-            { GameState c = s; TurnSolver::ApplyPlan(c, *p, /*is_pre_combat=*/true); }
+            const long long d0 = manaoracle::BpDerivationsForTest();
+            for (const GameState* b : { &s, &s2, &s })
+            { lists->push_back(TurnSolver::EnumerateBreakpointPlans(*b, /*is_pre_combat=*/true)); }
             *derived = manaoracle::BpDerivationsForTest() - d0;
             v = manaoracle::MenuVerdicts(s, /*pre=*/true, menu, false);
         }
@@ -2181,16 +2197,32 @@ TEST_CASE("mana oracle: the retained continuation cache serves repeated breakpoi
         return v;
     };
     const long long bad0 = manaoracle::ObserverBpRetainMismatchesForTest();
-    const long long chk0 = manaoracle::ObserverBpRetainCheckedForTest();
     long long d_churn = 0, d_keep = 0, d_check = 0;
-    const std::vector<std::vector<std::string>> churn   = run(1, false, &d_churn);
-    const std::vector<std::vector<std::string>> keep    = run(0, false, &d_keep);
-    const std::vector<std::vector<std::string>> checked = run(0, true, &d_check);
+    Lists l_churn, l_keep, l_check;
+    const std::vector<std::vector<std::string>> churn = run(1, false, &d_churn, &l_churn);
+    const std::vector<std::vector<std::string>> keep  = run(0, false, &d_keep, &l_keep);
+    const long long chk0 = manaoracle::ObserverBpRetainCheckedForTest();
+    const std::vector<std::vector<std::string>> checked = run(0, true, &d_check, &l_check);
+    const long long chk1 = manaoracle::ObserverBpRetainCheckedForTest();
+    TurnSolver::ClearPerGameCaches();
+    const std::vector<TurnSolver::Plan> plain_s = TurnSolver::EnumerateBreakpointPlans(s, true);
+    const std::vector<TurnSolver::Plan> plain_s2 = TurnSolver::EnumerateBreakpointPlans(s2, true);
     const std::vector<std::vector<std::string>> plain = manaoracle::MenuVerdicts(s, /*pre=*/true, menu, false);
     CHECK(d_keep >= 2);        // (the premise: both boards derive a continuation list)
     CHECK(d_churn > d_keep);   // the repeat re-derives at a one-entry cap and is served at the default
-    CHECK(manaoracle::ObserverBpRetainCheckedForTest() > chk0);   // ...and the served lists were checked
+    CHECK(chk1 > chk0);        // ...and under the check the served list was re-derived and compared
     CHECK(manaoracle::ObserverBpRetainMismatchesForTest() == bad0);
+    REQUIRE(l_churn.size() == 3);
+    REQUIRE(l_keep.size() == 3);
+    REQUIRE(l_check.size() == 3);
+    CHECK(!plain_s.empty());
+    for (std::size_t i = 0; i < 3; ++i)
+    {
+        const std::vector<TurnSolver::Plan>& ref = (i == 1) ? plain_s2 : plain_s;
+        CHECK_MESSAGE(unlabel(l_keep[i]) == unlabel(ref), "lookup ", i);
+        CHECK_MESSAGE(unlabel(l_churn[i]) == unlabel(ref), "lookup ", i);
+        CHECK_MESSAGE(unlabel(l_check[i]) == unlabel(ref), "lookup ", i);
+    }
     REQUIRE(keep.size() == churn.size());
     REQUIRE(plain.size() == keep.size());
     REQUIRE(checked.size() == keep.size());

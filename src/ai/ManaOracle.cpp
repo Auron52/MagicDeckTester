@@ -349,8 +349,9 @@ inline long long DecisionSpentNs() { return workctr::t_priced - t_dec_start; }
 // run and 9.1M in another, so the gate's CAPPED-DECISION verdicts depended on the load. This backstop COUNTS that work
 // instead, at fitted prices (BackstopFrontNs / BackstopPairNs, ns per frontier record / per comparison), on top of the
 // priced work: the decision stops when priced + oracle-side reaches its budget, at the same point on any box under any
-// load. Applies, payments, keys and derivations are already priced (workctr), and inside the oracle the breakpoint
-// cache no longer recomputes muted (MTG_ORACLE_BP_RETAIN), so nothing the decision does is left uncounted by design.
+// load. Applies, payments, keys and derivations are already priced (workctr). What stays unpriced is play's own
+// residency gap: a lookup the breakpoint cache's shadow serves free while the real entry was dropped at the shared plan
+// pool re-derives muted (MTG_ORACLE_BP_RETAIN keeps play's byte admission; its entry cap holds the rest).
 bool BackstopUnitsOn() { static const bool v = EnvOn("MTG_ORACLE_BACKSTOP_UNITS", true); return v; }
 // Fitted on the grouped admission (mtg.pg, 2026-11-28, one thread, priced at 0): Blood Sun s30000005 T5 m1 took 49.4 CPU
 // s for 26.2 priced s, 933,526 frontier records and 2.73 G screen visits -- 10 us and 5 ns cover the 23.2 s the priced

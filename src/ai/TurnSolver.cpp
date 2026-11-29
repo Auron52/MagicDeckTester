@@ -6150,7 +6150,6 @@ static BpEnumEntry* BpEnumEntryForWave(const GameState& state, bool is_pre_comba
 // keeps its lists for the decision instead of churning at the play cap. Defined with the observer scope (observeriso).
 static bool ObserverBpRetain();
 static std::size_t ObserverBpCap();
-static bool ObserverBpFits(long long add);
 static bool ObserverBpRetainCheckOn();
 static void ObserverBpRetainCheckNote(bool same);
 // (MTG_BP_EMPTY_ARM deleted 2026-09-30: the EMPTY continuation is always a wave-0 arm at every
@@ -141584,7 +141583,7 @@ static BpEnumEntry* BpEnumEntryFor(const GameState& state, bool is_pre_combat,
     // Keep the explicit env cap as an upper bound; ordinary play keeps its old cap.
     const std::size_t bp_enum_cap = g_unbounded_label_search != 0
                                   ? std::min<std::size_t>(s_bp_enum_cap, 128) : s_bp_enum_cap;
-    const bool obs_retain = ObserverBpRetain();   // MTG_ORACLE_BP_RETAIN: the oracle's own cap and quota
+    const bool obs_retain = ObserverBpRetain();   // MTG_ORACLE_BP_RETAIN: the oracle's own entry cap
 
     TranspositionTable::Key key;
     const bool keyed = (pre_key != nullptr)
@@ -142321,13 +142320,8 @@ static BpEnumEntry* BpEnumEntryFor(const GameState& state, bool is_pre_combat,
             bpuse::g_raw_keys.insert(raw);
             bpuse::g_full_keys.insert(key);
         }
-        if (obs_retain ? (cache.size() >= ObserverBpCap() || !ObserverBpFits(psz))
-                       : (cache.size() >= bp_enum_cap || !plancache::Fits(psz)))
+        if (cache.size() >= (obs_retain ? ObserverBpCap() : bp_enum_cap) || !plancache::Fits(psz))
         {
-            // MTG_ORACLE_BP_RETAIN: the shadow is cleared with the real cache, so the virtual cache never serves a
-            // list the real one dropped -- inside the oracle no lookup recomputes MUTED, and its counted work is
-            // the work it does (a function of the decision alone: the per-thread quota, never the global pool).
-            if (obs_retain) { pledger::t_bp.clear(); }
             if (BpEnumProbeOn()) { g_bp_enum_probe.clears.fetch_add(1, std::memory_order_relaxed); }
             // DIAGNOSTIC (MTG_BP_SCRATCH_KEEP=1): evicted entries are moved aside, not destroyed, so a caller
             // still holding one (outer frame) reads what it was handed.
@@ -142352,9 +142346,7 @@ static BpEnumEntry* BpEnumEntryFor(const GameState& state, bool is_pre_combat,
         // The memo's entries are byte-identical recomputations: evicting them changes work, never a
         // list. Only this thread's own memo is evicted; the pool is global.
         const bool diag_ref = std::exchange(plancache::t_diag_refused, false);
-        // (Not under MTG_ORACLE_BP_RETAIN: the oracle's quota is its own, and an eviction keyed on the GLOBAL pool
-        // would make its work depend on what other workers hold.)
-        if (!obs_retain && plancache::t_enum_bytes > 0 && enummemo::t_body_depth == 0
+        if (plancache::t_enum_bytes > 0 && enummemo::t_body_depth == 0
             && ((plancache::BudgetBytes() > 0 && psz <= plancache::BudgetBytes()
                  && plancache::PoolUsed().load(std::memory_order_relaxed) + psz > plancache::BudgetBytes())
                 || diag_ref))
@@ -142362,7 +142354,7 @@ static BpEnumEntry* BpEnumEntryFor(const GameState& state, bool is_pre_combat,
             enummemo::t_cache.clear();
             plancache::Release(plancache::t_enum_bytes);
         }
-        const bool bp_fits = obs_retain ? ObserverBpFits(psz) : plancache::Fits(psz);
+        const bool bp_fits = plancache::Fits(psz);
         PricedTraceEv("bp_store_fits", bp_fits ? 1 : 0);
         if (bp_fits)
         {
@@ -148700,12 +148692,17 @@ void SwapAll(bool restore)
 // the breakpoint boards its parent reached and looks their continuation lists up again. At the play cap (8192
 // entries, cleared wholesale) a decision that reaches more distinct breakpoint boards than that churns the cache, and
 // the lookups re-derive: Blood Sun seed 30000005 T5 m1 made 202,713 derivations of which 166,426 (82%) repeated a key
-// this thread had already derived. Inside the isolation scope the cache therefore keeps up to ObserverBpCap() lists
-// and MTG_ORACLE_BP_CACHE_MB (default 256) of its OWN (plancache::t_bp_bytes counts only the oracle's entries there), and its
-// shadow is cleared with it. Exact: a continuation list is a function of its key at any cap (the cache's own
-// contract; MTG_BP_ENUM_VERIFY=3 re-derives every hit and compares field by field). Never play: the scope swaps every
-// cache back on exit, and nothing outside it reads these entries. The quota is per thread and ignores the global
-// pool, so the oracle's residency -- and with it its work -- is a function of the decision alone.
+// this thread had already derived. Inside the isolation scope the cache (and its shadow, pledger::t_bp) therefore
+// keeps up to ObserverBpCap() lists; BYTES are admitted exactly as in play, against the shared plan pool
+// (plancache::Fits), the shadow following play's entry-cap-only rule. Exact: a continuation list is a function of its
+// key at any cap (the cache's own contract; MTG_BP_ENUM_VERIFY=3 re-derives every hit and compares field by field).
+// Never play: the scope swaps every cache back on exit, and nothing outside it reads these entries. The priced work --
+// and with it the decision budget and the unit backstop's verdicts -- reads the shadow, whose residency is a function
+// of the decision's lookups alone; real residency (the pool) moves only CPU, play's own hit-equals-miss contract.
+// (2026-11-29: the first form gave the oracle a 256 MB per-thread byte quota and cleared the shadow with it, for a
+// residency independent of other workers. On large lists that quota was far below what play's pool admits: Blood Sun
+// seed 30000263 T4 m1 derived 275,054 lists against 114,002 at the play cap, 1,074 G instructions for the game against
+// 453 G; a second-chance sweep at the quota still made 266,650, a 512 MB quota 185,835, an 8 GB one 55,671.)
 static bool ObserverBpRetain()
 {
     static const bool on = EnvOn("MTG_ORACLE_BP_RETAIN", true);
@@ -148744,11 +148741,6 @@ struct ObserverBpRetainReport
 static ObserverBpRetainReport g_obr_report;
 long long manaoracle::ObserverBpRetainMismatchesForTest() { return g_obr_bad.load(); }
 long long manaoracle::ObserverBpRetainCheckedForTest() { return g_obr_checked.load(); }
-static bool ObserverBpFits(long long add)
-{
-    static const long long q = static_cast<long long>(std::max(1, EnvInt("MTG_ORACLE_BP_CACHE_MB", 256))) << 20;
-    return plancache::t_bp_bytes + add <= q;
-}
 
 TurnSolver::ObserverIsolationScope::ObserverIsolationScope() : m_outer(observeriso::t_depth++ == 0)
 {
