@@ -75529,8 +75529,16 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
                         int sum = 0, cnt = 0;
                         for (int k = 0; k < ns; ++k) { if (m & (1u << k)) { sum += st_cnt[k]; ++cnt; } }
                         if (sum < need_lb) { continue; }
-                        subs.push_back({ (static_cast<std::uint64_t>(sum) << 40) | (static_cast<std::uint64_t>(cnt) << 32) | m,
-                                         m });
+                        // MTG_STORAGE_PARTIAL_BURST (StorageRefundWastedFloat): the counters a subset floats past
+                        // the bill come back at the phase's mana boundary, so what a subset really costs the bank
+                        // is the counters the turn SPENDS (the same for every covering subset) plus ONE CHARGE per
+                        // land it taps (a tapped storage land banks no counter this turn, both charge modes). So the
+                        // FEWEST LANDS first, then the fewest counters: a lone 4 for a 3-mana need beats a 2 + 1
+                        // (the USER, 2026-11-29: "tap the ones that waste the least charging"), and a 2 for a 2 beats
+                        // the 4 ("if we don't need 4 mana then we should try to hold the one with 4 counters").
+                        // =0 -> the old fewest-counters-first order.
+                        const std::uint64_t k1 = StoragePartialBurstOn() ? cnt : sum, k2 = StoragePartialBurstOn() ? sum : cnt;
+                        subs.push_back({ (k1 << 40) | (k2 << 32) | m, m });
                     }
                     std::sort(subs.begin(), subs.end());
                     rung_cap = 256 - n0;   // room is kept for the original rungs below
@@ -90454,6 +90462,7 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
         state.floating_mana = ManaPool{}; state.floating_creature_mana = ManaPool{};
         state.floating_bigspell_mana = ManaPool{}; state.floating_bigspell_pp = nullptr;
         state.floating_haste_c = 0;
+        StorageRebase(state);   // MTG_STORAGE_PARTIAL_BURST: main 1's phase-start record (lockstep w/ GameEngine::DrawStep)
     }
     // Next simulated turn opens on its pre-combat main (partner of the PostCombatMain write at the
     // end of SimulateCombat; see the note there). Write-only for every other deck.

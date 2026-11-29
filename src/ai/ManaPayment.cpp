@@ -14017,6 +14017,7 @@ void StorageFitAfter(GameState& state, const ManaCost& cost_in, bool for_creatur
     { return; }
     std::vector<int> cand;   // card numbers of the banked sources this payment tapped
     bool burst = false;
+    int n_store = 0;
     for (std::size_t i = 0; i < state.battlefield.size(); ++i)
     {
         const Permanent& p = state.battlefield[i];
@@ -14024,23 +14025,56 @@ void StorageFitAfter(GameState& state, const ManaCost& cost_in, bool for_creatur
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d == nullptr) { continue; }
         const bool store = d->params.storage_land && pre.bf[i].storage > 0;
-        if (store) { burst = true; }
+        if (store) { burst = true; ++n_store; }
         if (store || pre.bf[i].depletion > 0 || pre.charge[i] > p.charge_counters) { cand.push_back(p.card.m_number); }
     }
-    if (!burst || cand.size() > 6 || FloatTotal(state) <= 0) { return; }
+    // MTG_STORAGE_PARTIAL_BURST: a payment that burst TWO OR MORE storage lands is re-tried even with nothing
+    // floating -- one bigger land, its surplus refunded at the boundary, forgoes one charge instead of two.
+    const bool partial = StoragePartialBurstOn();
+    if (!burst || cand.size() > 6 || (FloatTotal(state) <= 0 && !(partial && n_store >= 2))) { return; }
     // The score: banked mana spent, net of the float the rest of the applying line can still take (a unit floated
     // into the line's next cast is not lost -- Storage Lands seed 50602 gi 1: Hollow Trees' {G} over Seething Song's
     // {2}{R} pays Irencrag Feat's {1} -- while one floated past the line's end is).
+    // MTG_STORAGE_PARTIAL_BURST (DEFAULT ON): the USER's "tap the ones that waste the least charging". Two more
+    // terms: the float past the line's end that StorageRefundWastedFloat will put back on ONE storage land this payment
+    // burst (its colour, up to that land's burst) is not lost; and each storage land the payment taps forgoes this
+    // turn's charge (+1 counter for an idle land, both charge modes -- the engine's end-of-turn charge rule). Ties
+    // go to the payment that removes fewer counters outright (it holds the bigger battery, and relies less on the
+    // refund). =0 -> the score is the banked spend net of float alone, as before.
     const ManaCost later = RampLaterBill(cost_in);
     const int rest_mv = later.ManaValue();
-    auto score = [&](const GameState& g) -> int
-    { return StorageFitBankedSpent(g, pre) - std::min(FloatTotal(g), std::max(0, rest_mv)); };
-    const int score0  = score(state);
+    auto score = [&](const GameState& g) -> long long
+    {
+        const int spent = StorageFitBankedSpent(g, pre);
+        const int fl = FloatTotal(g);
+        const long long base = spent - std::min(fl, std::max(0, rest_mv));
+        if (!partial) { return base; }
+        const int waste = std::max(0, fl - std::max(0, rest_mv));
+        const ManaPool& f = g.floating_mana;
+        const int by_col[5] = { f.white, f.blue, f.black, f.red, f.green };
+        int refund = 0, taps = 0;
+        for (std::size_t i = 0; i < g.battlefield.size() && i < pre.bf.size(); ++i)
+        {
+            const Permanent& p = g.battlefield[i];
+            if (p.controller_index != a || !p.tapped || pre.bf[i].tapped || pre.bf[i].storage <= 0 || p.def_absent)
+            { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d == nullptr || !d->params.storage_land) { continue; }
+            ++taps;
+            if (d->params.produces.size() != 1) { continue; }
+            const int ci = static_cast<int>(d->params.produces[0]);
+            if (ci < 0 || ci >= 5) { continue; }
+            refund = std::max(refund, std::min(pre.bf[i].storage - p.storage_counters, std::max(0, by_col[ci])));
+        }
+        refund = std::min(refund, waste);
+        return (base - refund + taps) * 4096 + std::min(spent, 4095);
+    };
+    const long long score0  = score(state);
     const int avail0  = AvailableManaPool(state).Total();
     const int life0 = state.players[a].life, energy0 = state.players[a].energy_counters;
     const bool line_check = rest_mv > 0 && LineBillPayable(state, later, for_creature);
     std::vector<int> best;
-    int best_score = score0;
+    long long best_score = score0;
     {
         const RevealLogPause quiet;
         t_storage_fitting = true;
@@ -14062,7 +14096,7 @@ void StorageFitAfter(GameState& state, const ManaCost& cost_in, bool for_creatur
             if (b.battlefield.size() != pre.bf.size() || b.players[a].graveyard.size() != pre.gy
                 || b.players[1 - a].life != pre.opp_life) { continue; }
             if (b.players[a].life < life0 || b.players[a].energy_counters < energy0) { continue; }
-            const int sc_b = score(b);
+            const long long sc_b = score(b);
             if (sc_b >= best_score) { continue; }
             if (AvailableManaPool(b).Total() < avail0) { continue; }
             if (line_check && !LineBillPayable(b, later, for_creature)) { continue; }
