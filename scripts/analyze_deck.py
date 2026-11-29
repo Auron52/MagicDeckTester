@@ -105,7 +105,7 @@ def ParseArgs():
                         "candidate-rule derivation, paired outcome A/B, recommendation report. "
                         "Report only — adoption means writing a PROVIDER override, user-approved.")
     p.add_argument("--discard-evidence-games", type=int, default=400,
-                   help="Evidence-run games (searched trial tables, d3, single-thread; default 400)")
+                   help="Evidence-run games (searched trial tables, d3, all threads; default 400)")
     p.add_argument("--discard-ab-games", type=int, default=4000,
                    help="Outcome-A/B games per arm at d0 (default 4000); play-config arm uses 1/5th")
     p.add_argument("--offline", action="store_true",
@@ -1127,13 +1127,15 @@ def DiscardAnalysis(deck_path: Path, evidence_games: int, ab_games: int,
     out: dict = {"deck": deck_name}
 
     # -- 1. EVIDENCE: searched trial tables from the offline probe -----------------------
-    print(f"  [discard] evidence run: {evidence_games} games d3, single-thread, probe as "
+    print(f"  [discard] evidence run: {evidence_games} games d3, all threads, probe as "
           f"offline labeller...", file=sys.stderr)
     ev_manifest = {"jobs": [{
         "name": f"{deck_name}_evidence", "deck": str(deck_path), "profile": str(profile_path),
         "games": evidence_games, "seed": 930000, "depth": 3, "budget_ms": 10,
         "ignore_play_profile": True, "weight": 0}]}
-    stderr_text = _RunBatch(ev_manifest, scratch / "evidence", threads=1,
+    # threads=0 = every thread the affinity allows (USER 2026-11-29: "Nothing should be
+    # single-threaded."). Safe since the engine writes each [discard_trace] block in one write.
+    stderr_text = _RunBatch(ev_manifest, scratch / "evidence", threads=0,
                             extra_env={"MTG_DISCARD_NODE": "0", "MTG_DISCARD_TRACE": "1"})
     # Persist the trial tables: the residual-case audit (which label-suboptimal decisions are
     # clairvoyance vs a visible-info miss) needs them after the fact.
