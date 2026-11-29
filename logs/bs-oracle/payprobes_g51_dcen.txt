@@ -1,0 +1,11 @@
+tables 269589 probes 2995030 out 1246937 dfs 755714 fed 617 surplus 903928 memo 0 pre 658099
+{G}            tables=  260943 probes=   2689511 out=  1177147 dfs=    651930 fed=      0 surplus=   894279 memo=      0 pre=   598734
+{X}{11}{B}{B}  tables=     136 probes=     78525 out=     9667 dfs=      2410 fed=      0 surplus=     8703 memo=      0 pre=     8767
+{X}{9}{B}{B}   tables=    1402 probes=     77485 out=    14395 dfs=     32596 fed=      0 surplus=        0 memo=      0 pre=    19220
+{X}{6}{B}{B}   tables=    2514 probes=     53109 out=    19953 dfs=     19699 fed=    553 surplus=      608 memo=      0 pre=     7499
+{X}{10}{B}{B}  tables=    1224 probes=     30329 out=     5481 dfs=     19982 fed=      0 surplus=        0 memo=      0 pre=    10840
+{X}{7}{B}{B}   tables=    2528 probes=     26488 out=    13244 dfs=      9418 fed=      0 surplus=      270 memo=      0 pre=     1996
+{X}{5}{B}{B}   tables=     608 probes=     19456 out=     5168 dfs=      8864 fed=      0 surplus=        0 memo=      0 pre=     4000
+{X}{8}{B}{B}   tables=     190 probes=     17860 out=     1615 dfs=     10080 fed=      0 surplus=        0 memo=      0 pre=     6660
+{X}{12}{B}{B}  tables=      12 probes=      1647 out=      123 dfs=       551 fed=      0 surplus=        0 memo=      0 pre=      355
+{2}{R}         tables=      32 probes=       620 out=      144 dfs=       184 fed=     64 surplus=       68 memo=      0 pre=       28

@@ -6171,6 +6171,12 @@ static bool BpEnumBuildKey(const GameState& state, bool is_pre_combat,
 static BpEnumEntry* BpEnumEntryFor(const GameState& state, bool is_pre_combat,
                                    const TranspositionTable::Key* pre_key = nullptr);
 static BpEnumEntry* BpEnumEntryForWave(const GameState& state, bool is_pre_combat, int wave);   // Blood Sun step 6
+// MTG_ORACLE_BP_RETAIN (DEFAULT ON; =0 off): inside the mana oracle's isolation scope the breakpoint continuation cache
+// keeps its lists for the decision instead of churning at the play cap. Defined with the observer scope (observeriso).
+static bool ObserverBpRetain();
+static std::size_t ObserverBpCap();
+static bool ObserverBpRetainCheckOn();
+static void ObserverBpRetainCheckNote(bool same);
 // (MTG_BP_EMPTY_ARM deleted 2026-09-30: the EMPTY continuation is always a wave-0 arm at every
 // breakpoint index -- see the emission site in the wave-0 fan-out.)
 
@@ -141179,6 +141185,26 @@ static std::vector<TurnSolver::Plan> BpDeriveContinuationList(const GameState& s
                                                               CandOrder* ord_out = nullptr)
 {
     if (interrupted_out != nullptr) { *interrupted_out = false; }
+    // DIAGNOSTIC (MTG_ORACLE_DERIVE_CENSUS): the oracle's outermost derivations and their thread-CPU time.
+    struct DeriveCensusScope
+    {
+        int slot; timespec t0{};
+        explicit DeriveCensusScope(bool fo) : slot(g_bp_enum_depth == 0 ? manaoracle::DeriveCensusSlot(fo) : -1)
+        {
+#if !defined(_WIN32)
+            if (slot >= 0) { clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t0); }
+#endif
+        }
+        ~DeriveCensusScope()
+        {
+            if (slot < 0) { return; }
+            timespec t1{};
+#if !defined(_WIN32)
+            clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t1);
+#endif
+            manaoracle::DeriveCensusAdd(slot, (t1.tv_sec - t0.tv_sec) * 1000000000LL + (t1.tv_nsec - t0.tv_nsec));
+        }
+    } derive_census(front_only);
     bpreenum::t_last_kind = -1;
     routetape::Suspend _rts;   // a continuation DERIVATION is not a route link's own resolution
     // Blood Sun step 6: a continuation WAVE's own frame (revwave::t_cont_wave = k: keep wave k's tranche below); a
@@ -142407,6 +142433,30 @@ static void BpWatchCheck(const GameState& state, const char* where)
     bpwatch::t_last_ctx = now;
     bpwatch::t_in = false;
 }
+// MTG_ORACLE_BP_RETAIN_CHECK: two continuation lists equal field by field (Plan::operator==), the fold ids (put-back /
+// dig / bounce groups: labels only) compared up to a consistent relabelling -- MTG_BP_ENUM_VERIFY=3's test.
+static bool SameBpListExact(const std::vector<TurnSolver::Plan>& served, const std::vector<TurnSolver::Plan>& fresh)
+{
+    if (served.size() != fresh.size()) { return false; }
+    std::unordered_map<int, int> rm[3];
+    for (std::size_t i = 0; i < fresh.size(); ++i)
+    {
+        TurnSolver::Plan a = served[i];
+        const TurnSolver::Plan& b = fresh[i];
+        int* fa_[3] = { &a.putback_group, &a.dig_group, &a.bounce_group };
+        const int fb_[3] = { b.putback_group, b.dig_group, b.bounce_group };
+        for (int f = 0; f < 3; ++f)
+        {
+            if ((*fa_[f] == 0) != (fb_[f] == 0)) { return false; }
+            if (*fa_[f] == 0) { continue; }
+            const auto ins = rm[f].emplace(*fa_[f], fb_[f]);
+            if (ins.first->second != fb_[f]) { return false; }
+            *fa_[f] = fb_[f];
+        }
+        if (!(a == b)) { return false; }
+    }
+    return true;
+}
 static BpEnumEntry* BpEnumEntryFor(const GameState& state, bool is_pre_combat,
                                    const TranspositionTable::Key* pre_key)
 {
@@ -142443,6 +142493,7 @@ static BpEnumEntry* BpEnumEntryFor(const GameState& state, bool is_pre_combat,
     // Keep the explicit env cap as an upper bound; ordinary play keeps its old cap.
     const std::size_t bp_enum_cap = g_unbounded_label_search != 0
                                   ? std::min<std::size_t>(s_bp_enum_cap, 128) : s_bp_enum_cap;
+    const bool obs_retain = ObserverBpRetain();   // MTG_ORACLE_BP_RETAIN: the oracle's own entry cap
 
     TranspositionTable::Key key;
     const bool keyed = (pre_key != nullptr)
@@ -142494,6 +142545,25 @@ static BpEnumEntry* BpEnumEntryFor(const GameState& state, bool is_pre_combat,
             // context budgets now read "cut") is never served -- the lookup recomputes -- so comparing it with a
             // fresh, cut derivation reported a CONTENT-DIFF the game never sees (2026-11-11, item 5i: all 18
             // remaining Extra Turns d3 diffs were stored_read=1 cut_now=1, served=338 fresh=0).
+            // MTG_ORACLE_BP_RETAIN_CHECK=1 (diagnostic, default off): every list the oracle's retained cache serves is
+            // re-derived MUTED, exactly as the verifier below does, and compared field by field (Plan::operator==,
+            // fold ids up to a consistent relabelling). A MISMATCH would refute the retention's exactness.
+            if (obs_retain && ObserverBpRetainCheckOn() && !t_bp_enum_verifying
+                && !(it->second.cost.budget_read && cachecharge::ContextCutNow()))
+            {
+                const std::vector<TurnSolver::Plan> served = it->second.View().Materialised();
+                t_bp_enum_verifying = true;
+                BpChannels vch; vch.Save();
+                ++workctr::t_mute;
+                const std::vector<TurnSolver::Plan> fresh = BpDeriveContinuationList(state, is_pre_combat, /*count_stats=*/false);
+                --workctr::t_mute;
+                vch.Restore();
+                t_bp_enum_verifying = false;
+                ObserverBpRetainCheckNote(SameBpListExact(served, fresh));
+                // The re-derivation's nested lookups may have stored, and at the cap cleared, this cache.
+                it = cache.find(key);
+                if (it == cache.end()) { return BpEnumEntryFor(state, is_pre_combat, pre_key); }
+            }
             if (BpEnumVerifyOn() && !t_bp_enum_verifying
                 && !(it->second.cost.budget_read && cachecharge::ContextCutNow()))
             {
@@ -143115,7 +143185,7 @@ static BpEnumEntry* BpEnumEntryFor(const GameState& state, bool is_pre_combat,
     if (led && !led_mute.on && !bp_interrupted && !aa_cut_inside && bp_cost.storable
         && pledger::FitsWork(plans.size() + (plans_lz.active ? plans_lz.P : 0), bp_emitted))
     {
-        if (pledger::t_bp.size() >= s_bp_enum_cap) { pledger::t_bp.clear(); }
+        if (pledger::t_bp.size() >= (obs_retain ? ObserverBpCap() : s_bp_enum_cap)) { pledger::t_bp.clear(); }
         const bool to_alias = alias_ok && pin_unread;
         pledger::Put(pledger::t_bp, pledger::K(to_alias ? alias_key : key), bp_cost, pin_unread);
         pledger::NotePeak();
@@ -143160,7 +143230,7 @@ static BpEnumEntry* BpEnumEntryFor(const GameState& state, bool is_pre_combat,
             bpuse::g_raw_keys.insert(raw);
             bpuse::g_full_keys.insert(key);
         }
-        if (cache.size() >= bp_enum_cap || !plancache::Fits(psz))
+        if (cache.size() >= (obs_retain ? ObserverBpCap() : bp_enum_cap) || !plancache::Fits(psz))
         {
             if (BpEnumProbeOn()) { g_bp_enum_probe.clears.fetch_add(1, std::memory_order_relaxed); }
             // DIAGNOSTIC (MTG_BP_SCRATCH_KEEP=1): evicted entries are moved aside, not destroyed, so a caller
@@ -143194,8 +143264,9 @@ static BpEnumEntry* BpEnumEntryFor(const GameState& state, bool is_pre_combat,
             enummemo::t_cache.clear();
             plancache::Release(plancache::t_enum_bytes);
         }
-        PricedTraceEv("bp_store_fits", plancache::Fits(psz) ? 1 : 0);
-        if (plancache::Fits(psz))
+        const bool bp_fits = plancache::Fits(psz);
+        PricedTraceEv("bp_store_fits", bp_fits ? 1 : 0);
+        if (bp_fits)
         {
             plancache::Acquire(psz, plancache::t_bp_bytes, plancache::kCatBp);
             if (plancache::StatsOn())
@@ -149535,6 +149606,61 @@ void SwapAll(bool restore)
     if (restore) { s = Stash{}; }   // what the observer stored
 }
 }   // namespace observeriso
+
+// MTG_ORACLE_BP_RETAIN (DEFAULT ON; =0 restores the play cap inside the oracle). The mana oracle realises a plan by
+// re-applying it from the decision's root once per payment script, so every child of a payment frontier re-reaches
+// the breakpoint boards its parent reached and looks their continuation lists up again. At the play cap (8192
+// entries, cleared wholesale) a decision that reaches more distinct breakpoint boards than that churns the cache, and
+// the lookups re-derive: Blood Sun seed 30000005 T5 m1 made 202,713 derivations of which 166,426 (82%) repeated a key
+// this thread had already derived. Inside the isolation scope the cache (and its shadow, pledger::t_bp) therefore
+// keeps up to ObserverBpCap() lists; BYTES are admitted exactly as in play, against the shared plan pool
+// (plancache::Fits), the shadow following play's entry-cap-only rule. Exact: a continuation list is a function of its
+// key at any cap (the cache's own contract; MTG_BP_ENUM_VERIFY=3 re-derives every hit and compares field by field).
+// Never play: the scope swaps every cache back on exit, and nothing outside it reads these entries. The priced work --
+// and with it the decision budget and the unit backstop's verdicts -- reads the shadow, whose residency is a function
+// of the decision's lookups alone; real residency (the pool) moves only CPU, play's own hit-equals-miss contract.
+// (2026-11-29: the first form gave the oracle a 256 MB per-thread byte quota and cleared the shadow with it, for a
+// residency independent of other workers. On large lists that quota was far below what play's pool admits: Blood Sun
+// seed 30000263 T4 m1 derived 275,054 lists against 114,002 at the play cap, 1,074 G instructions for the game against
+// 453 G; a second-chance sweep at the quota still made 266,650, a 512 MB quota 185,835, an 8 GB one 55,671.)
+static bool ObserverBpRetain()
+{
+    static const bool on = EnvOn("MTG_ORACLE_BP_RETAIN", true);
+    return on && observeriso::t_depth > 0;
+}
+static std::size_t t_obr_cap_override = 0;   // ObserverBpCapOverrideForTest (unit tests run on one thread)
+static int t_obr_check_override = -1;
+static std::size_t ObserverBpCap()
+{
+    static const std::size_t v = static_cast<std::size_t>(std::max(1, EnvInt("MTG_ORACLE_BP_CACHE_CAP", 262144)));
+    return t_obr_cap_override > 0 ? t_obr_cap_override : v;
+}
+void manaoracle::ObserverBpCapOverrideForTest(std::size_t cap) { t_obr_cap_override = cap; }
+void manaoracle::ObserverBpRetainCheckOverrideForTest(int v) { t_obr_check_override = v; }
+long long manaoracle::BpDerivationsForTest() { return tutorpinalias::g_deriv.load(); }
+static std::atomic<long long> g_obr_checked{0}, g_obr_bad{0};
+static bool ObserverBpRetainCheckOn()
+{
+    static const bool v = EnvOn("MTG_ORACLE_BP_RETAIN_CHECK");
+    return t_obr_check_override >= 0 ? t_obr_check_override != 0 : v;
+}
+static void ObserverBpRetainCheckNote(bool same)
+{
+    g_obr_checked.fetch_add(1, std::memory_order_relaxed);
+    if (!same && g_obr_bad.fetch_add(1, std::memory_order_relaxed) < 10)
+    { std::fprintf(stderr, "[oracle-bp-retain] MISMATCH: a retained continuation list differs from its re-derivation\n"); }
+}
+struct ObserverBpRetainReport
+{
+    ~ObserverBpRetainReport()
+    {
+        if (!ObserverBpRetainCheckOn()) { return; }
+        std::fprintf(stderr, "=== MANA ORACLE bp retain check: checked=%lld mismatch=%lld ===\n", g_obr_checked.load(), g_obr_bad.load());
+    }
+};
+static ObserverBpRetainReport g_obr_report;
+long long manaoracle::ObserverBpRetainMismatchesForTest() { return g_obr_bad.load(); }
+long long manaoracle::ObserverBpRetainCheckedForTest() { return g_obr_checked.load(); }
 
 TurnSolver::ObserverIsolationScope::ObserverIsolationScope() : m_outer(observeriso::t_depth++ == 0)
 {
