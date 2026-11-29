@@ -296,6 +296,22 @@ FOLLOW-UPS: the Pirates routing unit test resolves decks/ next to the binary (pr
 - **OWED (mine):** queue the Hinata-style d5 beam-off (W3 beam 0) A/B for Anti-Lifegain / Creature Giving / Dragonstorm (adopt if every deck net <= 0, searched weighted). Maze gate filler waiter bbhw5mk1l (DONE3) -> commit record. Follow-ups list in the 10:45 entry stands.
 - **USER DECISIONS OPEN:** Bruna 7a/7b (after BRUNA-RO reports); sac-fodder CPU trade (only if no priced arm passes). Heath Q1/Q2 and TOKEN_SELF direction are ANSWERED (above).
 
+**03:45 UTC 11-29 (pre-compaction STATE)** -- Agents running:
+- Worldfire agent 2 (wf-fix): WIP db751ad38, about 220K context, so its handoff is due soon. Its KEEP_MAKER bug is fixed. Jobs: an LOO oracle sample (PID 3766416, under the box lock), units, and an A/B run whose attribution was PID 3737225.
+- Knights agent 2 (oracle-knights): build 2 and its validation batch are pending.
+- Blood Sun agent 4 (bs-oracle): the retention test now passes (2/2). g111 and g167 were load noise in the instruction counts; g263 is a REAL oracle CPU regression. Quota sweep and build pending.
+- DS round 5 agent 3 (ds-apply5): repeat-noise CPU runs. cut3 ds2 on-off is +0.07%.
+
+Filler 1128c: 1 deck left (4,874 games), attempt 6. It yields often to the agents' box-lock jobs. Waiter re-armed.
+
+Build lessons:
+- Prebuilding a worktree under claude_box.lock at 8-12 jobs (the gate yields) beats a 1.5 h 2-job lane build. I did this for wf-fix and bs-oracle at 02:31.
+- A single-target build needs the MODE first: `./build.sh release -- --target mtg-test`. `./build.sh -- --target X` FAILS with "unknown mode '--'".
+
+Cron 0b71610e is the 2-hourly check.
+
+land-1201 still waits for DS round 5. Then cherry-pick ds-apply5 + gate 1128c record (+ Knights/WF/BS if ready), join, validate, GT accept, land.
+
 **02:20 UTC 11-29** -- Blood Sun chain5 DONE (02:10).
 - Determinism holds: fin_dc_a (2 threads) and fin_dc_b (1 thread) agree decision for decision (cmpdec_fin_ab.txt).
 - mdc7: 8 -> 7 capped decisions; CAPPED-DECISION 943 -> 743.
