@@ -107,10 +107,11 @@ if [ ! -L build ] && [ "$(stat -f -c %T . 2>/dev/null)" = v9fs ] \
     echo "  primary checkout's build/. Heavy compile I/O on 9p can kill the mount for every container." >&2
   fi
 fi
-# A build dir outside the tree must still find THIS tree's src/ai/data/heuristic_defaults.env: the engine
-# resolves it by walking UP from the binary's real path (HeuristicDefaults.h), which from
-# <primary>/build/wt/<name>/<Config>/ would otherwise reach the PRIMARY checkout's copy -- silently the
-# wrong tree. A `src` link beside the configs makes the walk stop at this tree's file first.
+# A build dir outside the tree must still find THIS tree's src/ai/data/heuristic_defaults.env. The engine
+# now reads it from the source tree baked in at configure time (HeuristicDefaults.h, rule c); its fallback
+# walks UP from the binary's real path, which from <primary>/build/wt/<name>/<Config>/ would otherwise reach
+# the PRIMARY checkout's copy -- silently the wrong tree. A `src` link beside the configs keeps that
+# fallback on this tree's file too.
 # `decks` the same way: the unit tests that load a decklist (ResolveHeuristicDefaultsPath("decks/...")),
 # among them the every-deck routing table, otherwise read the PRIMARY checkout's lists -- 2026-10-17 a
 # rebased worktree failed that table on a deck folder the primary had not pulled yet.
