@@ -1370,6 +1370,8 @@ std::uint64_t TapFoldKey(const GameState& sc)
 thread_local bool t_face_effect = false;
 
 bool FedZeroFoldActive();   // THE FED ZERO-LEFTOVER FOLD (below, beside the leftover fold)
+bool FeedSimActive();       // THE FEED SIMULATION (below)
+bool FedDomFoldActive();    // THE FED DOMINANCE FOLD (below)
 // Measure a face on a scratch copy: what the tap adds. A fed face is asked with a generous pre-fill so
 // its feed can always be met; its net is then (outputs - feed).
 bool MeasureFace(const GameState& state, Face& f)
@@ -1395,7 +1397,7 @@ bool MeasureFace(const GameState& state, Face& f)
     const ManaPool gb = sc.floating_mana, cb = sc.floating_creature_mana, bb = sc.floating_bigspell_mana;
     const int hb = sc.floating_haste_c;
     GameState fed_pre;   // the fed face's board before its tap (fed_inert, below; only where that fold may run)
-    const bool fz_measure = f.fed && FedZeroFoldActive();
+    const bool fz_measure = f.fed && (FedZeroFoldActive() || FeedSimActive() || FedDomFoldActive());
     if (fz_measure) { fed_pre = sc; }
     const std::string why = f.creature ? OracleCreatureTap(sc, f.pt) : ApplyEnginePreTap(sc, f.pt);
     if (!why.empty()) { return false; }
@@ -1650,47 +1652,6 @@ bool OracleGoalFoldOn()
     static const bool v = EnvOn("MTG_ORACLE_GOAL_FOLD", true);   // DEFAULT ON; =0 -> every frontier expanded
     return v;
 }
-// THE TAP GOAL FOLD (MTG_ORACLE_TAP_GOAL_FOLD, DEFAULT ON; =0 -> every frontier expanded). The goal fold's second test,
-// on TAPPED LANDS instead of keyed card counts (AuditPlan has the argument; TapGoalFor the classes it reads): the engine's
-// end board's untapped count of each MONOTONE land class -- one whose untapped count can only fall along a realisation --
-// and a frontier holding fewer untapped lands of such a class than the engine's end board cannot reach an outcome that
-// covers it, so it is not expanded.
-struct TapGoal { std::vector<std::pair<std::string, int>> need; std::set<std::string> names; };
-thread_local const TapGoal* t_tap_goal = nullptr;
-thread_local long long t_tap_folded = 0;   // frontiers the current realisation did not expand on this test
-std::atomic<long long> g_tap_folded{0}, g_tap_fold_plans{0}, g_tap_fold_redo{0}, g_tap_fold_uns_redo{0},
-                       g_tap_fold_checked{0}, g_tap_fold_bad{0};
-thread_local int t_tg_override = -1;   // the tests: 0 / 1 forces the fold off / on; -1 = the flag
-bool TapGoalFoldOn()
-{
-    static const bool v = EnvOn("MTG_ORACLE_TAP_GOAL_FOLD", true);
-    return t_tg_override >= 0 ? t_tg_override != 0 : v;
-}
-// A frontier below the tap goal: some monotone class has fewer untapped copies than the engine's end board.
-bool TapGoalDead(const GameState& f, const TapGoal& g)
-{
-    const int a = f.active_player_index;
-    std::vector<int> have(g.need.size(), 0);
-    for (const Permanent& p : f.battlefield)
-    {
-        if (p.controller_index != a || p.tapped || g.names.count(p.card.m_name.str()) == 0) { continue; }
-        const std::string k = ResClassKey(p);
-        for (std::size_t i = 0; i < g.need.size(); ++i) { if (g.need[i].first == k) { ++have[i]; break; } }
-    }
-    for (std::size_t i = 0; i < g.need.size(); ++i) { if (have[i] < g.need[i].second) { return true; } }
-    return false;
-}
-struct TapGoalFoldReport
-{
-    ~TapGoalFoldReport()
-    {
-        if (Level() <= 0 || g_tap_fold_plans.load() == 0) { return; }
-        std::fprintf(stderr, "=== MANA ORACLE tap goal fold: %lld plans, %lld frontiers not expanded, %lld plans realised again "
-                             "in full (%lld for an unscripted outcome), %lld checked, %lld check mismatches ===\n",
-                     g_tap_fold_plans.load(), g_tap_folded.load(), g_tap_fold_redo.load(), g_tap_fold_uns_redo.load(),
-                     g_tap_fold_checked.load(), g_tap_fold_bad.load());
-    }
-} g_tap_goal_fold_report;
 std::atomic<int> g_fs_rise_prints{0};
 bool FsRises(const KeyedMap& child, const KeyedMap& parent, const GameState* where = nullptr)
 {
@@ -2209,6 +2170,120 @@ bool PureFaceFoldCheck()
     return v;
 }
 
+// ---- THE FEED SIMULATION (MTG_ORACLE_FEED_SIM, DEFAULT ON; =0 every retry is paid for real) ---------------------------
+// WHERE THE RETRIES WENT (gate claude-queue-20261129a, 15 decks x 5000: "feed colours: 43,650,074 named feed units
+// tried, 0 paid"). A fed tap set whose base order fails is retried in every other order of its fed taps (the chained-
+// feed retry, MTG_ORACLE_FED_ORDER) and then with every named feed unit in every order (the feed-colour retry,
+// MTG_ORACLE_FEED_COLOR, 458632474: Breaching Dragonstorm s30233957 T6, a Mountain's {R} feeds Ferrous Lake so the
+// Temple's {U} pays Sakashima's {4}{U}{U}). Each try is a board copy, every tap, the float-only payment and a state key;
+// an 8-converter set (Galadriel: Rumble Arenas and Crystal Grottos, {1},{T}: one mana of any colour) is 8! orders x
+// 6^8 feed digits, cut only by the table's probe ceiling.
+//
+// THE CUT. A fed face that is SIMULABLE -- a generic {1} converter (no hybrid filter, no scaled land), inert
+// (Face::fed_inert: its tap changes nothing but its own tapped flag / tap mark and the pools), no restricted route,
+// no wild unit, no Aura colour, and exactly its printed outputs (one colour or its combo; the measured net agrees) --
+// changes the floating pool by "pay {1} (or the named pip) out of the float, then add the outputs", and nothing else.
+// When every fed tap of the set is simulable and the pools are plain after the set's unfed taps (taken for real, once
+// per failing set), each try's pool is computed on a ManaPool by the payer's own float spender (SpendFloatingTowardCost,
+// the call PayCostFromFloat makes), and a try whose end pool, less the set-aside, holds fewer units than the bill's mana
+// value or fewer of some pip's colour than the pip count cannot pay -- that is necessary for any float-only payment.
+// Such a try is not paid, and still COUNTS as the probe it was (PayEnum::cap), so the table holds the same options in
+// the same order, cut at the same probe: byte-identical. The whole retry is skipped in one step when even the order-free
+// bound fails (every feed one unit of any colour: some pip's colour short, or too few units in all).
+//
+// WHERE IT RUNS: the oracle's own Realize table only (LeftoverFoldScope), so play's tables never meet it.
+// MTG_ORACLE_FEED_SIM_CHECK=1 (diagnostic) pays every try anyway and prints [feed-sim] MISMATCH for one the
+// simulation said could not pay that did, or whose real post-tap pool differs from the simulated one.
+thread_local int t_fs_override = -1;   // the tests: 0 / 1 forces it off / on, any table; -1 = the flag
+std::atomic<long long> g_fs_skipped{0}, g_fs_bulk{0}, g_fs_checked{0}, g_fs_bad{0};
+bool FeedSimActive()
+{
+    static const bool v = EnvOn("MTG_ORACLE_FEED_SIM", true);
+    return t_fs_override >= 0 ? t_fs_override != 0 : (t_lf_scope && v);
+}
+bool FeedSimCheck()
+{
+    static const bool v = EnvOn("MTG_ORACLE_FEED_SIM_CHECK");
+    return v;
+}
+
+// ---- THE FED DUPLICATE-SUBTREE FOLD (MTG_ORACLE_FED_DUP_FOLD, DEFAULT ON; =0 every extension is extended) ------------
+// WHERE GALADRIEL'S TABLES WENT AFTER THE FED ZERO FOLD. A paying set that leaves a unit floating is extended with every
+// ORDERED sequence of converter taps (ExtendFed: one more tap at a time, any fed face of any class from the current
+// one on). Four Rumble Arenas, five fed faces each, are 781 ordered face sequences for 126 face multisets, and a Crystal
+// Grotto class beside them squares it: ~610 K extensions per paying set, each a board copy, the taps and a payment, so
+// every {1}{U}{G} table of seed 30076004 T4 hit the 131,072-probe ceiling and every plan was UNMODELED. Two sequences
+// that differ in the order of their faces within a class tap the same copies, and the payer's feed leaves the same pool
+// whenever the order did not matter to it: the same post-tap board.
+//
+// THE FOLD. Extensions E and E' of the same table with the same multiset of (class, face) picks, extended from the same
+// class on, whose base-order post-tap boards have the same key (TapFoldKey), have the same subtree up to which copy of a
+// class took which face: a child adds the same face on the same next copy to the same board, so its base payment is the
+// same payment into the same result; and each retry of a child of E (every order of its fed taps, every named feed) is a
+// retry of the matching child of E' with the copies of a class relabelled -- copies of a class are interchangeable, so
+// the same pool trajectory. So when E''s Verify and subtree finished with NO retry paying and the table not cut, E's
+// subtree records nothing (every result it reaches is one E''s reached, already in the table) and returns what E''s did:
+// E's own base payment is made (it gives the key) and nothing below it. The table loses no option; it spends fewer
+// probes, so a table the ceiling cut may now go further (only a capped table can change).
+//
+// WHERE IT RUNS: the oracle's own Realize table only (LeftoverFoldScope), the eager enumeration (no refine layer).
+// MTG_ORACLE_FED_DUP_FOLD_CHECK=1 (diagnostic) extends every duplicate anyway and prints [fed-dup-fold] MISMATCH for one
+// whose subtree recorded an option or had a retry pay.
+thread_local int t_fd_override = -1;   // the tests: 0 / 1 forces it off / on, any table; -1 = the flag
+std::atomic<long long> g_fd_skipped{0}, g_fd_checked{0}, g_fd_bad{0};
+bool FedDupFoldActive()
+{
+    static const bool v = EnvOn("MTG_ORACLE_FED_DUP_FOLD", true);
+    return t_fd_override >= 0 ? t_fd_override != 0 : (t_lf_scope && v);
+}
+bool FedDupFoldCheck()
+{
+    static const bool v = EnvOn("MTG_ORACLE_FED_DUP_FOLD_CHECK");
+    return v;
+}
+
+// ---- THE FED DOMINANCE FOLD (MTG_ORACLE_FED_DOM_FOLD, DEFAULT ON; =0 every extension is extended) --------------------
+// WHAT THE DUPLICATE FOLD LEFT (Galadriel seed 30076004 T4, every {1}{U}{G} table still cut at 131,072 probes after 56,691
+// duplicate subtrees folded: 8 paying sets that leave a unit floating, 131,062 fed verifies, 549 options). Every extension
+// pays -- a net-zero converter keeps the unit count -- so ExtendFed recurses through every sequence of up to eight
+// converter taps, and most of them only move the floating unit around: Arena {C}->{W} then Arena {W}->{R} floats what one
+// Arena {C}->{R} floats, with one more land tapped.
+//
+// THE FOLD. Let N and E be extensions of the same paying set (the same unfed picks), every fed face of the table INERT
+// (Face::fed_inert: a converter's tap changes nothing but its own tapped flag / tap mark and the pools) and the pools
+// plain, both paid in Build's order with the same post-tap pool, N extended from a class no later than E (from_N <=
+// from_E) and tapping no more converters of any class than E. E's board is N's with E's extra converters tapped, so every
+// payment E's subtree makes -- E + X for a fed sequence X from from_E on -- is N + X's payment (the same pool, the same
+// feeds in the same order: the same trajectory) on a board with more converters tapped: N + X, which N's subtree reaches
+// (X's classes are >= from_N, and its copies exist), records a result that strictly dominates E + X's (or is the same
+// board), on the same core. That is the fed zero fold's argument (and the frontier Pareto prune's premise): no verdict
+// reads a dominated outcome, so E's subtree is not extended. E's own payment is made and recorded as before (its Verify
+// gives the pool).
+//
+// THE ONE GAP, AND ITS GUARD. The correspondence covers base-order payments only: a retry (chained-feed order, named feed)
+// of E + X permutes E's extra converters into the sequence, which N + X's retries cannot mirror. A retry happens only on a
+// failed base payment, and E + X's base fails exactly when N + X's does (the same pools). So the table counts every
+// retry an extension launches; if any was launched in a table where the fold skipped a subtree, the table is enumerated
+// again with the fold off and that one is returned. The table never depends on an unproven case.
+//
+// WHERE IT RUNS: the oracle's own Realize table only (LeftoverFoldScope), the eager enumeration. MTG_ORACLE_FED_DOM_FOLD_CHECK=1
+// (diagnostic) extends every dominated subtree anyway and prints [fed-dom-fold] MISMATCH for an option it recorded whose
+// board no option outside it strictly dominates or equals on the same core.
+thread_local int t_fdom_override = -1;   // the tests: 0 / 1 forces it off / on, any table; -1 = the flag
+thread_local bool t_fdom_redo = false;   // MinimalPaymentsImpl's redo: the fold off for this table
+std::atomic<long long> g_fdom_skipped{0}, g_fdom_redo{0}, g_fdom_checked{0}, g_fdom_bad{0};
+bool FedDomFoldActive()
+{
+    if (t_fdom_redo) { return false; }
+    static const bool v = EnvOn("MTG_ORACLE_FED_DOM_FOLD", true);
+    return t_fdom_override >= 0 ? t_fdom_override != 0 : (t_lf_scope && v);
+}
+bool FedDomFoldCheck()
+{
+    static const bool v = EnvOn("MTG_ORACLE_FED_DOM_FOLD_CHECK");
+    return v;
+}
+
 struct PayEnum
 {
     const GameState&                state;
@@ -2418,6 +2493,227 @@ struct PayEnum
         return any;
     }
     static bool ZeroLeft(const ManaPool& offered, const ManaPool& left) { return offered.wild == 0 && left == ManaPool{}; }
+
+    // THE FEED SIMULATION (FeedSimActive): one failing fed set's simulable start, and its order-free bound.
+    struct FeedSim
+    {
+        bool                     ok = false;           // every fed tap simulable, the pools plain after the unfed taps
+        bool                     bound_fails = false;  // no order and no feed can pay (the order-free bound)
+        ManaPool                 start;                // the float after the set's unfed taps
+        std::vector<const Face*> fed;                  // the fed faces, in Build's order
+    };
+    // A simulable fed face (see FeedSimActive): a generic {1} converter whose tap changes only its own tap state and
+    // the pools, by exactly its printed outputs.
+    static bool FeedSimulable(const Face& f)
+    {
+        if (!f.fed || !f.fed_inert || f.creature || f.wild != 0 || f.gains || !f.pt.aura_colors.empty()) { return false; }
+        const CardDefinition* d = CardDatabase::Instance().Lookup(f.pt.name);
+        if (d == nullptr || d->params.is_filter || IsScaledManaLand(*d)) { return false; }
+        int units = 0;
+        if (!f.pt.combo.empty())
+        {
+            for (int c : f.pt.combo) { if (c < 0 || c >= 6) { return false; } }
+            units = static_cast<int>(f.pt.combo.size());
+        }
+        else if (f.pt.color >= 0 && f.pt.color < 6) { units = 1; }
+        else { return false; }
+        return f.net + 1 == units;
+    }
+    void FeedSimSetup(const std::vector<Pick>& picks, const PayOption& base, std::size_t at, std::size_t nf, FeedSim& fs) const
+    {
+        fs.ok = false;
+        if (whole_float || !FeedSimActive()) { return; }
+        if (cost.hybrid_count != 0 || cost.phyrexian_count != 0 || cost.twobrid_count != 0 || cost.snow_pips != 0) { return; }
+        if (!LeftoverFoldPlain(state) || base.stash_haste != 0) { return; }
+        fs.fed.clear();
+        for (const Pick& pk : picks)
+        {
+            const Face& f = srcs[static_cast<std::size_t>(pk.cls)].faces[static_cast<std::size_t>(pk.face)];
+            if (!f.fed) { continue; }
+            if (!FeedSimulable(f)) { return; }
+            fs.fed.push_back(&f);
+        }
+        if (fs.fed.size() != nf || at + nf != base.taps.size()) { return; }
+        {
+            OracleScratch scr(state);
+            GameState& sc = scr.Board();
+            PayOption pre = base;
+            pre.taps.resize(at);
+            if (pre.creature_route.size() > at) { pre.creature_route.resize(at); }
+            if (!PerformTaps(sc, pre) || !LeftoverFoldPlain(sc)) { return; }
+            fs.start = sc.floating_mana;
+        }
+        // The order-free bound: every feed takes one unit of any colour.
+        int t[6] = { fs.start.white, fs.start.blue, fs.start.black, fs.start.red, fs.start.green, fs.start.colorless };
+        for (const Face* f : fs.fed)
+        {
+            if (!f->pt.combo.empty()) { for (int c : f->pt.combo) { ++t[c]; } } else { ++t[f->pt.color]; }
+        }
+        const ManaPool& st = base.stash;
+        const int sa[6] = { st.white, st.blue, st.black, st.red, st.green, st.colorless };
+        const int pips[6] = { cost.white, cost.blue, cost.black, cost.red, cost.green, cost.colorless };
+        int total = 0;
+        bool fails = false;
+        for (int c = 0; c < 6; ++c)
+        {
+            t[c] -= sa[c];
+            if (t[c] < pips[c]) { fails = true; }
+            total += t[c];
+        }
+        if (total - static_cast<int>(nf) < cost.ManaValue()) { fails = true; }
+        fs.bound_fails = fails;
+        fs.ok = true;
+    }
+    // One try (the fed taps in `perm` order, position i naming `fcol[i]`, -1 = the payer's own feed): 0 = a feed or the
+    // set-aside cannot be met (PayAndRecord: the taps are refused), 1 = the end pool, less the set-aside, cannot pay the
+    // bill, 2 = it may; `end` = that pool (when > 0).
+    int FeedSimTry(const FeedSim& fs, const std::vector<std::size_t>& perm, const std::vector<int>& fcol, ManaPool& end) const
+    {
+        ManaPool p = fs.start;
+        for (std::size_t i = 0; i < fs.fed.size(); ++i)
+        {
+            const Face& f = *fs.fed[perm[i]];
+            ManaCost feed;
+            const int fc = fcol[i];
+            if (fc >= 0 && fc < 6)
+            {
+                int* const pip[6] = { &feed.white, &feed.blue, &feed.black, &feed.red, &feed.green, &feed.colorless };
+                *pip[fc] = 1;
+            }
+            else { feed.generic = 1; }
+            if (!p.CanPay(feed)) { return 0; }
+            SpendFloatingTowardCost(p, feed);
+            if (feed.ManaValue() != 0) { return 0; }
+            if (!f.pt.combo.empty()) { for (int c : f.pt.combo) { p.Add(static_cast<Color>(c), 1); } }
+            else { p.Add(static_cast<Color>(f.pt.color), 1); }
+        }
+        const ManaPool& st = base_stash();
+        if (p.white < st.white || p.blue < st.blue || p.black < st.black || p.red < st.red || p.green < st.green
+            || p.colorless < st.colorless) { return 0; }
+        p.white -= st.white; p.blue -= st.blue; p.black -= st.black; p.red -= st.red; p.green -= st.green;
+        p.colorless -= st.colorless;
+        p.snow_units = std::min(p.snow_units, p.Total());
+        end = p;
+        if (p.white < cost.white || p.blue < cost.blue || p.black < cost.black || p.red < cost.red || p.green < cost.green
+            || p.colorless < cost.colorless || p.Total() < cost.ManaValue()) { return 1; }
+        return 2;
+    }
+    const ManaPool& base_stash() const { return stash.stash; }
+    long long                       retry_pays = 0;   // chained-feed / feed-colour retries that paid (the dup fold)
+    // THE FED DUPLICATE-SUBTREE FOLD (FedDupFoldActive): ExtendFed asks Verify for the extension's key (fd_want), and
+    // Verify answers with it (fd_key_ok / fd_key) and whether a clean twin already covers its subtree (fd_hit).
+    int                             fd_ok = -1;
+    bool                            fd_want = false;
+    std::size_t                     fd_from = 0;
+    bool                            fd_key_ok = false, fd_hit = false;
+    std::uint64_t                   fd_key = 0;
+    std::unordered_map<std::uint64_t, bool> fd_map;   // key -> its subtree finished with no retry paying, uncut
+    std::size_t                     fd_skip = 0;     // MTG_ORACLE_PAY_PROBES_TRACE
+    bool FedDupEligible()
+    {
+        if (fd_ok >= 0) { return fd_ok != 0; }
+        fd_ok = (!whole_float && defer_fed == nullptr && size_limit < 0 && FedDupFoldActive()) ? 1 : 0;
+        return fd_ok != 0;
+    }
+    // The extension's key: its base post-tap board, the class it is extended from, and its (class, face) multiset.
+    std::uint64_t FedDupKey(const std::vector<Pick>& picks, std::uint64_t post) const
+    {
+        thread_local std::vector<std::uint64_t> v;
+        v.clear();
+        for (const Pick& pk : picks) { v.push_back((static_cast<std::uint64_t>(pk.cls) << 20) | static_cast<std::uint64_t>(pk.face)); }
+        std::sort(v.begin(), v.end());
+        std::uint64_t h = (post ^ (0xFDD0ull + fd_from)) * 0x9E3779B97F4A7C15ULL;
+        for (std::uint64_t x : v) { h = (h ^ (x + 0x2545F4914F6CDD1Dull)) * 0x9E3779B97F4A7C15ULL; }
+        return h;
+    }
+    bool                            fd_post_want = false, fd_post_ok = false;   // PayAndRecord's side channel
+    std::uint64_t                   fd_post = 0;
+    // THE FED DOMINANCE FOLD (FedDomFoldActive): Verify's base payment of an extension (paid, its post-tap pool less the
+    // set-aside), the explored extensions by (unfed picks, pool), the retries extensions launched, the skips.
+    bool                            fd_base_paid = false;
+    ManaPool                        fd_offered;
+    int                             fdom_ok = -1;
+    struct DomRec { std::size_t from; std::vector<int> cnt; };
+    std::unordered_map<std::uint64_t, std::vector<DomRec>> fdom;
+    std::size_t                     fdom_skip = 0;
+    long long                       ext_retries = 0;   // failed base payments of extensions (each launches the retries)
+    bool FedDomEligible()
+    {
+        if (fdom_ok >= 0) { return fdom_ok != 0; }
+        fdom_ok = 0;
+        if (whole_float || defer_fed != nullptr || size_limit >= 0 || !FedDomFoldActive() || !LeftoverFoldPlain(state)) { return false; }
+        for (const SrcClass& c : srcs)
+        {
+            for (const Face& f : c.faces)
+            {
+                if (!f.fed) { continue; }
+                if (!f.fed_inert || f.creature || f.wild != 0 || f.gains || !f.pt.aura_colors.empty()) { return false; }
+            }
+        }
+        fdom_ok = 1;
+        return true;
+    }
+    std::uint64_t DomKey(const std::vector<Pick>& picks, const ManaPool& pool, std::vector<int>& cnt) const
+    {
+        cnt.assign(srcs.size(), 0);
+        thread_local std::vector<std::uint64_t> v;
+        v.clear();
+        for (const Pick& pk : picks)
+        {
+            const Face& f = srcs[static_cast<std::size_t>(pk.cls)].faces[static_cast<std::size_t>(pk.face)];
+            if (f.fed) { ++cnt[static_cast<std::size_t>(pk.cls)]; continue; }
+            v.push_back((static_cast<std::uint64_t>(pk.cls) << 20) | static_cast<std::uint64_t>(pk.face));
+        }
+        std::sort(v.begin(), v.end());
+        std::uint64_t h = 0xD0D0ull;
+        for (std::uint64_t x : v) { h = (h ^ (x + 0x2545F4914F6CDD1Dull)) * 0x9E3779B97F4A7C15ULL; }
+        const int pf[11] = { pool.white, pool.blue, pool.black, pool.red, pool.green, pool.colorless, pool.wild, pool.wild_c,
+                             pool.wild_phantom, pool.wild_conv, pool.snow_units };
+        for (int x : pf) { h = (h ^ (static_cast<std::uint64_t>(x) + 0x3C6EF372ull)) * 0x9E3779B97F4A7C15ULL; }
+        return h;
+    }
+    // True: a recorded extension dominates (from <= from, counts <=); otherwise `picks` is recorded.
+    bool DomSeen(const std::vector<Pick>& picks, const ManaPool& pool, std::size_t from)
+    {
+        std::vector<int> cnt;
+        const std::uint64_t k = DomKey(picks, pool, cnt);
+        std::vector<DomRec>& recs = fdom[k];
+        for (const DomRec& r : recs)
+        {
+            if (r.from > from) { continue; }
+            bool le = true;
+            for (std::size_t i = 0; i < cnt.size() && le; ++i) { le = r.cnt[i] <= cnt[i]; }
+            if (le) { return true; }
+        }
+        recs.push_back({ from, std::move(cnt) });
+        return false;
+    }
+    // Check mode: every option recorded from `o0` on has a board some option before `o0` equals or strictly dominates.
+    void FedDomCheck(std::size_t o0)
+    {
+        for (std::size_t k = o0; k < out.size(); ++k)
+        {
+            GameState bc;
+            if (!PaidBoard(out[k], bc)) { continue; }
+            const std::uint64_t kc = CoreKey(bc);
+            const Res rc = Resources(bc, /*with_float=*/true);
+            bool ok = false;
+            for (std::size_t j = 0; j < o0 && !ok; ++j)
+            {
+                GameState bp;
+                if (!PaidBoard(out[j], bp) || CoreKey(bp) != kc) { continue; }
+                bool strict = false;
+                ok = Covers(Resources(bp, /*with_float=*/true), rc, &strict);
+            }
+            g_fdom_checked.fetch_add(1, std::memory_order_relaxed);
+            if (!ok && g_fdom_bad.fetch_add(1, std::memory_order_relaxed) < 20)
+            {
+                std::lock_guard<std::mutex> lk(g_print_mu);
+                std::fprintf(stderr, "[fed-dom-fold] MISMATCH cost=%s %s: no earlier option covers it\n", cost.ToString().c_str(),
+                             TapsText(out[k]).c_str());
+            }
+        }
+    }
     // The board a payment ends on (PayAndRecord's steps, nothing recorded): the fold's check mode.
     bool PaidBoard(const PayOption& o, GameState& sc) const
     {
@@ -2664,8 +2960,26 @@ struct PayEnum
         PayOption o = Build(picks);
         ManaPool offered, left;
         want_tap_key = memo_this; tap_key_ok = false; tap_hit = false;
+        const bool fd_this = fd_want;   // THE FED DUPLICATE-SUBTREE FOLD: ExtendFed's extension
+        fd_want = false; fd_key_ok = false; fd_hit = false;
+        fd_post_want = fd_this; fd_post_ok = false;
         const bool base_paid = PayAndRecord(o, &offered, &left);
         want_tap_key = false;
+        fd_post_want = false;
+        if (fd_this) { fd_base_paid = base_paid; fd_offered = offered; if (!base_paid) { ++ext_retries; } }
+        if (fd_this && fd_post_ok)
+        {
+            fd_key = FedDupKey(picks, fd_post);
+            fd_key_ok = true;
+            const auto it = fd_map.find(fd_key);
+            if (it != fd_map.end() && it->second)
+            {
+                // A twin's Verify and subtree already reached everything this one would, with no retry paying: its
+                // base payment (just made, into the twin's result) is this one's answer, and nothing below it is new.
+                fd_hit = true;
+                if (!FedDupFoldCheck()) { return base_paid; }
+            }
+        }
         const bool rec_memo = tap_key_ok;
         const std::uint64_t mk = tap_key;
         if (pre_known && rec_memo && mk != pre_expect)
@@ -2709,15 +3023,6 @@ struct PayEnum
             std::vector<std::size_t> perm(nf);
             for (std::size_t i = 0; i < nf; ++i) { perm[i] = i; }
             bool paid = false;
-            while (s_fed_order && nf >= 2 && !paid && std::next_permutation(perm.begin(), perm.end()))
-            {
-                if (++probes > cap) { capped = true; return false; }
-                o = base;
-                for (std::size_t i = 0; i < nf; ++i) { o.taps[at + i] = base.taps[at + perm[i]]; }
-                g_fed_order_tries.fetch_add(1, std::memory_order_relaxed);
-                paid = PayAndRecord(o, &offered, &left);
-            }
-            if (paid) { g_fed_order_pays.fetch_add(1, std::memory_order_relaxed); }
             // WHICH UNIT FEEDS A GENERIC CONVERTER IS A CHOICE TOO (Breaching Dragonstorm s30233957 T6, 7
             // ORACLE-GAPs). A fed tap pays its {1} out of the floating pool in the float payer's fixed generic
             // order, so Mountain + Mountain + Svyelunite Temple + Ferrous Lake beside a floating {R}{R} fed the Lake
@@ -2729,60 +3034,124 @@ struct PayEnum
             // and the option keeps the feed it paid with (the scripted apply pays the same one). Adds options, never
             // removes one; reached only on a failed verify with a fed tap. MTG_ORACLE_FEED_COLOR=0 -> off.
             const bool s_feed_color = EnvOn("MTG_ORACLE_FEED_COLOR", true);   // per call (a failed fed verify only): a test pins it
-            if (!paid && s_feed_color)
+            bool avail[6] = { false, false, false, false, false, false };
             {
-                bool avail[6] = { false, false, false, false, false, false };
+                const ManaPool& fp = state.floating_mana;
+                const int have[6] = { fp.white, fp.blue, fp.black, fp.red, fp.green, fp.colorless };
+                for (int c = 0; c < 6; ++c) { avail[c] = have[c] > 0; }
+            }
+            for (const Pick& pk : picks)
+            {
+                const Face& fx = srcs[static_cast<std::size_t>(pk.cls)].faces[static_cast<std::size_t>(pk.face)];
+                for (int c = 0; c < 6; ++c) { if (fx.col[c] > 0) { avail[c] = true; } }
+            }
+            std::vector<int> cands;
+            for (int c = 0; c < 6; ++c) { if (avail[c]) { cands.push_back(c); } }
+            // Per fed tap: may it name a feed (a generic {1} converter; a hybrid filter's feed has its own rule)?
+            std::vector<char> nameable(nf, 0);
+            bool any = false;
+            for (std::size_t i = 0; i < nf; ++i)
+            {
+                const CardDefinition* d = CardDatabase::Instance().Lookup(base.taps[at + i].name);
+                nameable[i] = (d != nullptr && !d->params.is_filter) ? 1 : 0;
+                any = any || nameable[i] != 0;
+            }
+            const bool fc_run = s_feed_color && any && cands.size() >= 2;   // one colour on offer: the payer's own feed took it
+            // THE FEED SIMULATION (FeedSimActive): a try the pool arithmetic proves cannot pay is counted, not paid.
+            FeedSim fsim;
+            FeedSimSetup(picks, base, at, nf, fsim);
+            std::vector<int> fcol(nf, -1);   // the named feed per position (-1: the payer's own)
+            auto try_pay = [&]() -> bool
+            {
+                if (!fsim.ok) { return PayAndRecord(o, &offered, &left); }
+                ManaPool end;
+                const int sim = FeedSimTry(fsim, perm, fcol, end);
+                if (!FeedSimCheck())
                 {
-                    const ManaPool& fp = state.floating_mana;
-                    const int have[6] = { fp.white, fp.blue, fp.black, fp.red, fp.green, fp.colorless };
-                    for (int c = 0; c < 6; ++c) { avail[c] = have[c] > 0; }
+                    if (sim < 2) { g_fs_skipped.fetch_add(1, std::memory_order_relaxed); return false; }
+                    return PayAndRecord(o, &offered, &left);
                 }
-                for (const Pick& pk : picks)
+                offered = ManaPool{}; offered.wild = -1;   // (unset: the taps were refused or the set-aside short)
+                const bool real = PayAndRecord(o, &offered, &left);
+                g_fs_checked.fetch_add(1, std::memory_order_relaxed);
+                const bool tapped = offered.wild != -1;
+                if ((real && sim < 2) || (tapped && sim == 0) || (!tapped && sim != 0) || (tapped && !(offered == end)))
                 {
-                    const Face& fx = srcs[static_cast<std::size_t>(pk.cls)].faces[static_cast<std::size_t>(pk.face)];
-                    for (int c = 0; c < 6; ++c) { if (fx.col[c] > 0) { avail[c] = true; } }
-                }
-                std::vector<int> cands;
-                for (int c = 0; c < 6; ++c) { if (avail[c]) { cands.push_back(c); } }
-                // Per fed tap: may it name a feed (a generic {1} converter; a hybrid filter's feed has its own rule)?
-                std::vector<char> nameable(nf, 0);
-                bool any = false;
-                for (std::size_t i = 0; i < nf; ++i)
-                {
-                    const CardDefinition* d = CardDatabase::Instance().Lookup(base.taps[at + i].name);
-                    nameable[i] = (d != nullptr && !d->params.is_filter) ? 1 : 0;
-                    any = any || nameable[i] != 0;
-                }
-                if (any && cands.size() >= 2)   // one colour on offer: the payer's own feed already took it
-                {
-                    for (std::size_t i = 0; i < nf; ++i) { perm[i] = i; }
-                    const std::size_t k = cands.size() + 1;   // digit 0 = the payer's own pick
-                    do
+                    if (g_fs_bad.fetch_add(1, std::memory_order_relaxed) < 20)
                     {
-                        std::vector<std::size_t> dig(nf, 0);
-                        while (!paid)
-                        {
-                            std::size_t p = 0;
-                            while (p < nf)
-                            {
-                                const std::size_t lim = nameable[perm[p]] != 0 ? k : 1;
-                                if (++dig[p] < lim) { break; }
-                                dig[p] = 0; ++p;
-                            }
-                            if (p == nf) { break; }   // every assignment of this order tried (all-zero was the base)
-                            if (++probes > cap) { capped = true; return false; }
-                            o = base;
-                            for (std::size_t i = 0; i < nf; ++i)
-                            {
-                                o.taps[at + i] = base.taps[at + perm[i]];
-                                o.taps[at + i].feed_color = dig[i] == 0 ? -1 : cands[dig[i] - 1];
-                            }
-                            g_feed_color_tries.fetch_add(1, std::memory_order_relaxed);
-                            paid = PayAndRecord(o, &offered, &left);
-                        }
-                    } while (!paid && s_fed_order && nf >= 2 && std::next_permutation(perm.begin(), perm.end()));
-                    if (paid) { g_feed_color_pays.fetch_add(1, std::memory_order_relaxed); }
+                        std::lock_guard<std::mutex> lk(g_print_mu);
+                        std::fprintf(stderr, "[feed-sim] MISMATCH cost=%s %s: sim=%d real paid=%d tapped=%d real %s sim %s\n",
+                                     cost.ToString().c_str(), TapsText(o).c_str(), sim, real ? 1 : 0, tapped ? 1 : 0,
+                                     tapped ? PoolText(offered, 0).c_str() : "-", sim != 0 ? PoolText(end, 0).c_str() : "-");
+                    }
                 }
+                return real;
+            };
+            if (fsim.ok && fsim.bound_fails && !FeedSimCheck())
+            {
+                // Not one order or feed can pay: count every try the two retries would make, in one step.
+                const unsigned long long room = probes < cap ? static_cast<unsigned long long>(cap - probes) : 0ull;
+                const unsigned long long sat = room + 1;
+                auto mul = [&](unsigned long long a, unsigned long long b) { return (a != 0 && b > sat / a) ? sat : std::min(sat, a * b); };
+                unsigned long long orders = 1;
+                if (s_fed_order && nf >= 2) { for (std::size_t i = 2; i <= nf; ++i) { orders = mul(orders, i); } }
+                const unsigned long long t1 = (s_fed_order && nf >= 2) ? orders - 1 : 0;
+                unsigned long long t2 = 0;
+                if (fc_run)
+                {
+                    unsigned long long per = 1;
+                    for (std::size_t i = 0; i < nf; ++i) { if (nameable[i] != 0) { per = mul(per, cands.size() + 1); } }
+                    t2 = mul(orders, per - 1);
+                }
+                const unsigned long long total = std::min(sat, t1 + t2);
+                g_fs_bulk.fetch_add(static_cast<long long>(total), std::memory_order_relaxed);
+                if (total > room) { probes = cap + 1; capped = true; return false; }
+                probes += static_cast<std::size_t>(total);
+                g_fed_order_tries.fetch_add(static_cast<long long>(t1), std::memory_order_relaxed);
+                g_feed_color_tries.fetch_add(static_cast<long long>(t2), std::memory_order_relaxed);
+            }
+            else
+            {
+            while (s_fed_order && nf >= 2 && !paid && std::next_permutation(perm.begin(), perm.end()))
+            {
+                if (++probes > cap) { capped = true; return false; }
+                o = base;
+                for (std::size_t i = 0; i < nf; ++i) { o.taps[at + i] = base.taps[at + perm[i]]; }
+                g_fed_order_tries.fetch_add(1, std::memory_order_relaxed);
+                paid = try_pay();
+            }
+            if (paid) { g_fed_order_pays.fetch_add(1, std::memory_order_relaxed); ++retry_pays; }
+            if (!paid && fc_run)
+            {
+                for (std::size_t i = 0; i < nf; ++i) { perm[i] = i; }
+                const std::size_t k = cands.size() + 1;   // digit 0 = the payer's own pick
+                do
+                {
+                    std::vector<std::size_t> dig(nf, 0);
+                    while (!paid)
+                    {
+                        std::size_t p = 0;
+                        while (p < nf)
+                        {
+                            const std::size_t lim = nameable[perm[p]] != 0 ? k : 1;
+                            if (++dig[p] < lim) { break; }
+                            dig[p] = 0; ++p;
+                        }
+                        if (p == nf) { break; }   // every assignment of this order tried (all-zero was the base)
+                        if (++probes > cap) { capped = true; return false; }
+                        o = base;
+                        for (std::size_t i = 0; i < nf; ++i)
+                        {
+                            o.taps[at + i] = base.taps[at + perm[i]];
+                            o.taps[at + i].feed_color = dig[i] == 0 ? -1 : cands[dig[i] - 1];
+                            fcol[i] = o.taps[at + i].feed_color;
+                        }
+                        g_feed_color_tries.fetch_add(1, std::memory_order_relaxed);
+                        paid = try_pay();
+                    }
+                } while (!paid && s_fed_order && nf >= 2 && std::next_permutation(perm.begin(), perm.end()));
+                if (paid) { g_feed_color_pays.fetch_add(1, std::memory_order_relaxed); ++retry_pays; }
+            }
             }
             if (!paid) { if (nf < 2 || !s_fed_order) { remember(false); } return false; }
         }
@@ -2872,6 +3241,7 @@ struct PayEnum
             return false;
         };
         if (!PerformTaps(sc, o)) { return why("a tap was refused"); }
+        if (fd_post_want) { fd_post = TapFoldKey(sc); fd_post_ok = true; }   // (THE FED DUPLICATE-SUBTREE FOLD's key)
         if (lf_want_e && LeftoverFoldPlain(sc)) { lf_e = LeftoverFoldE(sc); lf_e_ok = true; }
         // A batch option leaves this pool FLOATING before the first cast. Two colour
         // choices can pay the same aggregate bill and leave the same post-payment
@@ -3094,9 +3464,43 @@ struct PayEnum
                 if (Hopeless(1)) { return; }
                 cur.push_back({ static_cast<int>(c), static_cast<int>(fi) });
                 const int site = t_trc_site; t_trc_site = 1;
+                // THE FED DUPLICATE-SUBTREE FOLD (FedDupFoldActive): a twin already explored this subtree cleanly.
+                const bool fd = FedDupEligible();
+                fd_want = fd; fd_from = c;
+                const long long rp0 = retry_pays;
+                const std::size_t out0 = out.size();
                 const bool vok = Verify(cur);
+                fd_want = false;
+                const bool hit = fd && fd_hit, key_ok = fd && fd_key_ok;
+                const std::uint64_t key = fd_key;
+                fd_hit = false; fd_key_ok = false;
                 t_trc_site = site;
-                if (vok) { ExtendFed(c); }
+                // THE FED DOMINANCE FOLD (FedDomFoldActive): an extension explored from no later a class, with no
+                // more converters of any class, floats the same pool.
+                const bool dom = !hit && vok && fd && fd_base_paid && FedDomEligible() && DomSeen(cur, fd_offered, c);
+                const std::size_t dom_o0 = out.size();
+                if (hit && !FedDupFoldCheck()) { ++fd_skip; g_fd_skipped.fetch_add(1, std::memory_order_relaxed); }
+                else if (dom && !FedDomFoldCheck()) { ++fdom_skip; g_fdom_skipped.fetch_add(1, std::memory_order_relaxed); }
+                else if (vok)
+                {
+                    ExtendFed(c);
+                    if (dom && !capped) { FedDomCheck(dom_o0); }
+                }
+                if (hit && FedDupFoldCheck() && !capped)
+                {
+                    g_fd_checked.fetch_add(1, std::memory_order_relaxed);
+                    if ((out.size() != out0 || retry_pays != rp0) && g_fd_bad.fetch_add(1, std::memory_order_relaxed) < 20)
+                    {
+                        std::lock_guard<std::mutex> lk(g_print_mu);
+                        std::fprintf(stderr, "[fed-dup-fold] MISMATCH cost=%s %s: subtree recorded %zu, retries paid %lld\n",
+                                     cost.ToString().c_str(), TapsText(Build(cur)).c_str(), out.size() - out0, retry_pays - rp0);
+                    }
+                }
+                if (key_ok && !hit)
+                {
+                    bool& clean = fd_map[key];
+                    clean = clean || (retry_pays == rp0 && !capped);
+                }
                 cur.pop_back();
             }
         }
@@ -3148,6 +3552,22 @@ struct PayEnum
                 {
                     const std::size_t o0 = out.size();
                     const std::vector<Pick> p = cur;
+                    if (FedDomEligible())
+                    {
+                        // THE FED DOMINANCE FOLD: the paying set itself (no converter) is the first extension on record.
+                        OracleScratch scr(state);
+                        GameState& sc = scr.Board();
+                        const PayOption bo = Build(cur);
+                        if (PerformTaps(sc, bo))
+                        {
+                            ManaPool pool = sc.floating_mana;
+                            const ManaPool& st = bo.stash;
+                            pool.white -= st.white; pool.blue -= st.blue; pool.black -= st.black; pool.red -= st.red;
+                            pool.green -= st.green; pool.colorless -= st.colorless;
+                            pool.snow_units = std::min(pool.snow_units, pool.Total());
+                            DomSeen(cur, pool, 0);
+                        }
+                    }
                     ExtendFed(0);
                     if (fz) { FedZeroCheck(p, o0); }
                 }
@@ -3393,13 +3813,24 @@ static std::vector<PayOption> MinimalPaymentsImpl(const GameState& state, const 
                            (for_creature ? fc.black : 0) + fbg.black, (for_creature ? fc.red : 0) + fbg.red,
                            (for_creature ? fc.green : 0) + fbg.green,
                            (for_creature ? fc.colorless : 0) + fbg.colorless };
+    // THE FED DOMINANCE FOLD's guard (FedDomFoldActive): a table where the fold skipped a subtree and an extension
+    // launched a retry is enumerated again with the fold off (`redo`), and that table is the one returned.
+    const bool redo_saved = t_fdom_redo;
+    struct RedoRestore { bool v; ~RedoRestore() { t_fdom_redo = v; } } _redo_restore{ redo_saved };
+    std::vector<std::string> unm_local;
+    for (int pass = 0; pass < 2; ++pass)
+    {
+    out.clear();
+    unm_local.clear();
+    std::size_t dom_skips = 0;
+    long long ext_retries = 0;
     std::unordered_set<std::uint64_t> seen;
     // THE LEFTOVER FOLD (LeftoverFold): one record per table, shared by its set-asides like `seen`. A whole-float
     // table splits no leftover.
     LeftoverFold lfold;
     const bool lf_on = !whole_float && LeftoverFoldActive();
-    if (lf_on) { g_lf_tables.fetch_add(1, std::memory_order_relaxed); }
-    for (const PayOption& st : whole_float ? std::vector<PayOption>(1) : StashChoices(state, unmodeled))
+    if (lf_on && pass == 0) { g_lf_tables.fetch_add(1, std::memory_order_relaxed); }
+    for (const PayOption& st : whole_float ? std::vector<PayOption>(1) : StashChoices(state, pass == 0 ? unmodeled : nullptr))
     {
         if (out.size() >= max_opts) { break; }   // the lazy stop (PayEnum::want): the caller can use no more
         const ManaPool& f = state.floating_mana;
@@ -3432,12 +3863,19 @@ static std::vector<PayOption> MinimalPaymentsImpl(const GameState& state, const 
         if (s_probe_trc)
         {
             std::lock_guard<std::mutex> lk(g_print_mu);
-            std::fprintf(stderr, "[pay-probes] cost=%s probes=%zu out=%zu capped=%d lazy=%d srcs=%zu dfs=%ld fed=%ld surplus=%ld memo_hits=%zu pre_hits=%zu fz=%d/%zu/%zu/%zu\n", cost.ToString().c_str(),
+            std::fprintf(stderr, "[pay-probes] cost=%s probes=%zu out=%zu capped=%d lazy=%d srcs=%zu dfs=%ld fed=%ld surplus=%ld memo_hits=%zu pre_hits=%zu fz=%d/%zu/%zu/%zu fd=%zu dom=%zu xr=%lld\n", cost.ToString().c_str(),
                          pe.probes, out.size(), pe.capped ? 1 : 0, pe.lazy ? 1 : 0, srcs.size(), t_trc_v[0], t_trc_v[1], t_trc_v[2], pe.memo_hits, pe.pre_hits,
-                         pe.fz_ok, pe.fz_pay, pe.fz_zero, pe.fz_skip);
+                         pe.fz_ok, pe.fz_pay, pe.fz_zero, pe.fz_skip, pe.fd_skip, pe.fdom_skip, pe.ext_retries);
         }
-        if (pe.capped && !pe.lazy && unmodeled != nullptr) { unmodeled->push_back("payment enumeration capped"); }
+        if (pe.capped && !pe.lazy) { unm_local.push_back("payment enumeration capped"); }
+        dom_skips += pe.fdom_skip;
+        ext_retries += pe.ext_retries;
     }
+    if (dom_skips == 0 || ext_retries == 0) { break; }
+    g_fdom_redo.fetch_add(1, std::memory_order_relaxed);
+    t_fdom_redo = true;
+    }
+    if (unmodeled != nullptr) { for (std::string& u : unm_local) { unmodeled->push_back(std::move(u)); } }
     return out;
 }
 
@@ -4982,6 +5420,34 @@ struct FedZeroFoldReport
                      g_fz_unverified.load());
     }
 } g_fed_zero_fold_report;
+struct FeedSimReport
+{
+    ~FeedSimReport()
+    {
+        if (Level() <= 0 || (g_fs_skipped.load() == 0 && g_fs_bulk.load() == 0 && g_fs_checked.load() == 0)) { return; }
+        std::fprintf(stderr, "=== MANA ORACLE feed simulation: tries not paid=%lld (bulk %lld) checked=%lld mismatch=%lld ===\n",
+                     g_fs_skipped.load() + g_fs_bulk.load(), g_fs_bulk.load(), g_fs_checked.load(), g_fs_bad.load());
+    }
+} g_feed_sim_report;
+struct FedDomFoldReport
+{
+    ~FedDomFoldReport()
+    {
+        if (Level() <= 0 || (g_fdom_skipped.load() == 0 && g_fdom_checked.load() == 0)) { return; }
+        std::fprintf(stderr, "=== MANA ORACLE fed dominance fold: subtrees not extended=%lld tables redone (a retry launched)=%lld "
+                     "checked=%lld mismatch=%lld ===\n", g_fdom_skipped.load(), g_fdom_redo.load(), g_fdom_checked.load(),
+                     g_fdom_bad.load());
+    }
+} g_fed_dom_fold_report;
+struct FedDupFoldReport
+{
+    ~FedDupFoldReport()
+    {
+        if (Level() <= 0 || (g_fd_skipped.load() == 0 && g_fd_checked.load() == 0)) { return; }
+        std::fprintf(stderr, "=== MANA ORACLE fed duplicate-subtree fold: subtrees not extended=%lld checked=%lld mismatch=%lld ===\n",
+                     g_fd_skipped.load(), g_fd_checked.load(), g_fd_bad.load());
+    }
+} g_fed_dup_fold_report;
 struct PureFaceFoldReport
 {
     ~PureFaceFoldReport()
@@ -5089,13 +5555,11 @@ Realization Realize(const GameState& root, const TurnSolver::Plan& plan, bool pr
     int nodes = 0;
     // The goal fold applies to the complete side's own realisation only (AuditPlan sets t_goal_k around it).
     const KeyedMap* const goal_k = (stop_at_full || hit_only || !prefix.empty() || all_engine) ? nullptr : t_goal_k;
-    const TapGoal* const tap_goal = (stop_at_full || hit_only || !prefix.empty() || all_engine) ? nullptr : t_tap_goal;
     struct GoalHide   // a realisation nested inside this one's applies is not the one the target belongs to
     {
         const KeyedMap* saved = t_goal_k;
-        const TapGoal*  saved_tap = t_tap_goal;
-        GoalHide() { t_goal_k = nullptr; t_tap_goal = nullptr; }
-        ~GoalHide() { t_goal_k = saved; t_tap_goal = saved_tap; }
+        GoalHide() { t_goal_k = nullptr; }
+        ~GoalHide() { t_goal_k = saved; }
     } _goal_hide;
     // MTG_ORACLE_FOLD_STATS (diagnostic): each script's parent frontier and whether a frontier on its path already had
     // fewer keyed copies of some card than the engine's end board (FsFails) -- the subtree a goal fold would skip.
@@ -5614,8 +6078,6 @@ Realization Realize(const GameState& root, const TurnSolver::Plan& plan, bool pr
             if (goal_k != nullptr && fronts[i].goal_cands_scripted
                 && KeyedShort(KeyedCards(fronts[i].st, fronts[i].has_spell ? &fronts[i].spell : nullptr), *goal_k))
             { ++t_goal_folded; g_goal_folded.fetch_add(1, std::memory_order_relaxed); continue; }
-            if (tap_goal != nullptr && TapGoalDead(fronts[i].st, *tap_goal))
-            { ++t_goal_folded; ++t_tap_folded; g_tap_folded.fetch_add(1, std::memory_order_relaxed); continue; }
             const std::size_t k0 = next.size(), u0 = r.unmodeled.size();   // where a cut here resumes (lever (b))
             auto note_cut = [&] { r.capped = true; if (!cut.set) { cut.set = true; cut.i = i; cut.k = k0; cut.u = u0; } };
             // ...AND ITS OPTIONS ARE ENUMERATED ONLY AS FAR AS THAT (USER 2026-11-06, lever (c) of
@@ -6967,17 +7429,11 @@ void AuditRoute(const GameState& root, bool pre, const TurnSolver::Plan& plan, c
 //  - the engine's own end board has an empty stack.
 // (The unscripted-tap check's other half -- a root mana source tapped outside every payment -- is guarded per
 // frontier in Realize: goal_cands_scripted.)
-bool GoalFoldChangerFree(const GameState& root);
 bool GoalFoldAdmissible(const GameState& root, const GameState& e)
 {
     if (root.deck_gy_readers != 0 || root.deck_has_mana_untapper || root.deck_has_tap_steal || root.deck_has_transform)
     { return false; }
     if (!e.stack.empty()) { return false; }
-    return GoalFoldChangerFree(root);
-}
-// No card that can change what a permanent is (transform, copy, face-down, adventure, Garth's copy, a tap steal).
-bool GoalFoldChangerFree(const GameState& root)
-{
     const int a = root.active_player_index;
     auto changer = [](const Card& c)
     {
@@ -7002,58 +7458,6 @@ bool GoalFoldChangerFree(const GameState& root)
         if (!p.is_token && changer(p.card)) { return false; }
     }
     return true;
-}
-
-// THE TAP GOAL (MTG_ORACLE_TAP_GOAL_FOLD): the engine's end board's untapped count of every MONOTONE land class, keyed
-// as Resources keys it ("U:" + ResClassKey; such a class has no attachment and no keyed-apart copy). A land NAME is
-// monotone when, from the root on, no copy of it can become untapped or arrive untapped this phase: no untapper, tap
-// steal or transform in the deck and no card that changes what a permanent is (GoalFoldChangerFree); every copy on the
-// root's and the end board's battlefield a nontoken land whose class forgets its age (AgeIsInert) with no counters and
-// nothing attached, keyed apart by nothing; and every copy off the battlefield (hand, library, graveyard, sideboard,
-// exile) one that always enters tapped (CardParams::enters_tapped) -- a Temple, put onto the battlefield by a land drop
-// or Galadriel's reveal, adds a TAPPED copy. Then along any realisation a monotone class's untapped count never rises
-// (a payment, a sacrifice, a bounce only lower it), so an outcome below a frontier holding fewer than the engine's end
-// board holds fewer too and cannot cover it. Empty (no fold) when no monotone class has an untapped copy on the end board.
-bool TapGoalFor(const GameState& root, const GameState& e, TapGoal& g)
-{
-    if (root.deck_has_mana_untapper || root.deck_has_tap_steal || root.deck_has_transform) { return false; }
-    if (!e.stack.empty() || !GoalFoldChangerFree(root)) { return false; }
-    const int a = root.active_player_index;
-    std::set<std::string> bad;
-    auto off_bf = [&](const Card& c)
-    {
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-        if (d == nullptr || !d->params.enters_tapped) { bad.insert(c.m_name.str()); }
-    };
-    const Player& pl = root.players[static_cast<std::size_t>(a)];
-    for (const Card& c : pl.hand)      { off_bf(c); }
-    for (const Card& c : pl.graveyard) { off_bf(c); }
-    for (const Card& c : pl.sideboard) { off_bf(c); }
-    for (std::size_t i = 0; i < pl.library.size(); ++i) { off_bf(pl.library.RawAt(i)); }
-    for (const Card& c : root.exile)   { off_bf(c); }
-    auto on_bf = [&](const GameState& s)
-    {
-        for (const Permanent& p : s.battlefield)
-        {
-            if (p.controller_index != a) { continue; }
-            if (!p.card.IsLand() || p.is_token || !AgeIsInert(p) || !p.counters.KeyFragment().empty()
-                || p.storage_counters != 0 || p.charge_counters != 0 || !AttachedKey(s, p).empty() || KeyedApart(s, p))
-            { bad.insert(p.card.m_name.str()); }
-            for (const Permanent& q : s.battlefield)
-            { if (q.aura_attached_to == p.card.m_number) { bad.insert(p.card.m_name.str()); break; } }
-        }
-    };
-    on_bf(root);
-    on_bf(e);
-    std::map<std::string, int> up;
-    for (const Permanent& p : e.battlefield)
-    {
-        if (p.controller_index != a || p.tapped || bad.count(p.card.m_name.str()) != 0) { continue; }
-        ++up[ResClassKey(p)];
-        g.names.insert(p.card.m_name.str());
-    }
-    for (const auto& kv : up) { g.need.emplace_back(kv.first, kv.second); }
-    return !g.need.empty();
 }
 
 // A board with its END-OF-MAIN-1 SWEEP undone: the lands the sweep tapped stand untapped again and both life
@@ -7228,14 +7632,11 @@ void AuditPlan(const GameState& root, bool pre, const TurnSolver::Plan& plan, co
     int cap_used = NodeCap();
     Realization r;
     // The complete side's own realisation under `goal` (the goal fold's target, or none), with its escalation.
-    const auto realize_main = [&](const KeyedMap* goal, const TapGoal* tg)
+    const auto realize_main = [&](const KeyedMap* goal)
     {
     const KeyedMap* const saved_goal = t_goal_k;
-    const TapGoal* const saved_tap = t_tap_goal;
     t_goal_k      = goal;
-    t_tap_goal    = tg;
     t_goal_folded = 0;
-    t_tap_folded  = 0;
     RealizeCursor cursor;   // lever (b): the retry below continues from where this pass was cut
     cap_used = NodeCap();
     // A previous pass's realisation (the goal fold's, before a redo) is replaced whole: give its boards back first,
@@ -7280,7 +7681,6 @@ void AuditPlan(const GameState& root, bool pre, const TurnSolver::Plan& plan, co
         if (!r.capped) { g_cap_retry_ok.fetch_add(1, std::memory_order_relaxed); }
     }
     t_goal_k = saved_goal;
-    t_tap_goal = saved_tap;
     };
     // THE GOAL FOLD (MTG_ORACLE_GOAL_FOLD, DEFAULT ON; docs/design/goblins-oracle-eat-fold-2026-11-19.md). When the
     // engine realised the whole plan, its verdict (cover, domination) reads only outcomes whose canonical CoreKey is
@@ -7297,80 +7697,23 @@ void AuditPlan(const GameState& root, bool pre, const TurnSolver::Plan& plan, co
     // a verdict other than "covered" (ORACLE-GAP's outcome count and nearest script, CONTINUATION-DIFFERS) -- such
     // a plan is realised again in full and judged on that. The apply notes of the frontiers not expanded feed
     // only the UNMODELED census on a covered plan (not a flag), and a capped plan may now conclude.
-    // THE TAP GOAL FOLD (MTG_ORACLE_TAP_GOAL_FOLD, DEFAULT ON; =0 off): the same fold on TAPPED LANDS, for a deck whose
-    // boards are lands (Galadriel's Temples: a 2-cast plan's first payment leaves hundreds of incomparable frontiers, one
-    // per set of lands tapped, and each takes its own table for the second cast). A frontier holding fewer untapped lands
-    // of a MONOTONE class than the engine's end board (TapGoalFor) has no outcome that covers it, so it is not expanded.
-    // The covered verdict reads only outcomes that cover the engine's board (the cover itself, and the strictest one --
-    // taken in order, each covering the last -- for I2), and the unexpanded frontiers had none; every other verdict comes
-    // from a full realisation (not covered -> realised again, as above). The one channel that reads every outcome is the
-    // unscripted check: a realisation of the fold that holds an unscripted outcome is realised again in full too, so an
-    // UNMODELED verdict and its text are always the full realisation's; what is not proven is that no unscripted outcome
-    // hides below an unexpanded frontier alone (a mana source tapped by the engine outside any payment, in that subtree
-    // only). MTG_ORACLE_TAP_GOAL_FOLD_CHECK=1 (diagnostic) realises every folded plan in full as well and prints
-    // [mana-oracle] TAP-GOAL-FOLD-CHECK MISMATCH when the full one does not cover, holds other outcomes on the engine's
-    // key, or holds an unscripted outcome; the full one is judged.
     KeyedMap goal_k;
     const bool goal_fold = OracleGoalFoldOn() && e_full && GoalFoldAdmissible(root, e);
     if (goal_fold) { goal_k = KeyedCards(e, nullptr); }
-    TapGoal tap_goal;
-    const bool tap_fold = TapGoalFoldOn() && e_full && !SelfHasLost(e) && TapGoalFor(root, e, tap_goal);
-    realize_main(goal_fold ? &goal_k : nullptr, tap_fold ? &tap_goal : nullptr);
-    if (tap_fold) { g_tap_fold_plans.fetch_add(1, std::memory_order_relaxed); }
-    if (goal_fold || tap_fold)
+    realize_main(goal_fold ? &goal_k : nullptr);
+    if (goal_fold)
     {
-        if (goal_fold) { g_goal_fold_plans.fetch_add(1, std::memory_order_relaxed); }
-        const long long tap_folded = t_tap_folded;
-        bool tap_uns = false;
-        if (tap_folded > 0) { for (const Outcome& o : r.outcomes) { if (!o.unscripted.empty()) { tap_uns = true; break; } } }
-        if (t_goal_folded > 0 && (tap_uns || !RealizationCovers(r, root, er_in)))
+        g_goal_fold_plans.fetch_add(1, std::memory_order_relaxed);
+        if (t_goal_folded > 0 && !RealizationCovers(r, root, er_in))
         {
-            if (goal_fold) { g_goal_fold_redo.fetch_add(1, std::memory_order_relaxed); }
-            if (tap_folded > 0)
-            {
-                g_tap_fold_redo.fetch_add(1, std::memory_order_relaxed);
-                if (tap_uns) { g_tap_fold_uns_redo.fetch_add(1, std::memory_order_relaxed); }
-            }
-            realize_main(nullptr, nullptr);
-        }
-        else if (tap_folded > 0 && EnvOn("MTG_ORACLE_TAP_GOAL_FOLD_CHECK"))
-        {
-            const std::string e_line = LineKey(root, e);
-            const std::uint64_t ekk = CoreKey(e);
-            auto on_key = [&](const Realization& x)
-            {
-                std::vector<std::string> v;
-                for (const Outcome& o : x.outcomes)
-                {
-                    if (o.Full() && o.line == e_line && CoreKey(o.St()) == ekk) { v.push_back(ScriptText(o.script)); }
-                }
-                return v;
-            };
-            const std::vector<std::string> folded_on_key = on_key(r);
-            const bool folded_capped = r.capped;
-            realize_main(nullptr, nullptr);
-            if (!r.capped && !folded_capped)
-            {
-                bool uns = false;
-                for (const Outcome& o : r.outcomes) { if (!o.unscripted.empty()) { uns = true; break; } }
-                const bool cov = RealizationCovers(r, root, er_in);
-                const std::vector<std::string> full_on_key = on_key(r);
-                g_tap_fold_checked.fetch_add(1, std::memory_order_relaxed);
-                if (uns || !cov || full_on_key != folded_on_key)
-                {
-                    g_tap_fold_bad.fetch_add(1, std::memory_order_relaxed);
-                    std::lock_guard<std::mutex> lk(g_print_mu);
-                    std::fprintf(stderr, "[mana-oracle] TAP-GOAL-FOLD-CHECK MISMATCH %s plan={%s}: unscripted=%d covers=%d "
-                                 "on-key full %zu folded %zu\n", Ctx(root, pre).c_str(), PlanText(plan).c_str(), uns ? 1 : 0,
-                                 cov ? 1 : 0, full_on_key.size(), folded_on_key.size());
-                }
-            }
+            g_goal_fold_redo.fetch_add(1, std::memory_order_relaxed);
+            realize_main(nullptr);
         }
         // MTG_ORACLE_GOAL_FOLD_CHECK=1 (diagnostic, default off): realise the plan in full as well, abort unless the
         // full realisation covers too, holds the same outcomes on the engine's key in the same order, and has no
         // unscripted outcome anywhere; the full realisation is the one judged (so the flags are the unfolded ones).
         static const bool s_gf_check = EnvOn("MTG_ORACLE_GOAL_FOLD_CHECK");
-        if (s_gf_check && goal_fold && t_goal_folded > 0)
+        if (s_gf_check && t_goal_folded > 0)
         {
             const std::string e_line = LineKey(root, e);
             const std::uint64_t ekk = CoreKey(e);
@@ -7387,7 +7730,7 @@ void AuditPlan(const GameState& root, bool pre, const TurnSolver::Plan& plan, co
             // its boards do not count against the board budget of the full realisation run beside it.
             const std::vector<std::string> folded_on_key = on_key(r);
             const bool folded_capped = r.capped;
-            realize_main(nullptr, nullptr);
+            realize_main(nullptr);
             if (!r.capped && !folded_capped)
             {
                 bool uns = false;
@@ -8358,10 +8701,17 @@ long long LeftoverFoldedProbes() { return g_lf_folded.load(); }
 void FedZeroFoldOverrideForTest(int v) { t_fz_override = v; }
 long long FedZeroFoldedSubtrees() { return g_fz_skipped.load(); }
 void PureFaceFoldOverrideForTest(int v) { t_pf_override = v; }
-void TapGoalFoldOverrideForTest(int v) { t_tg_override = v; }
-long long TapGoalFoldedFrontiers() { return g_tap_folded.load(); }
 long long PureFaceFoldedProbes() { return g_pf_folded.load(); }
 long long PureFaceFoldMismatches() { return g_pf_fbad.load() + g_fz_bad.load(); }
+void FeedSimOverrideForTest(int v) { t_fs_override = v; }
+long long FeedSimSkippedTries() { return g_fs_skipped.load() + g_fs_bulk.load(); }
+long long FeedSimMismatches() { return g_fs_bad.load(); }
+void FedDupFoldOverrideForTest(int v) { t_fd_override = v; }
+long long FedDupFoldedSubtrees() { return g_fd_skipped.load(); }
+long long FedDupFoldMismatches() { return g_fd_bad.load(); }
+void FedDomFoldOverrideForTest(int v) { t_fdom_override = v; }
+long long FedDomFoldedSubtrees() { return g_fdom_skipped.load(); }
+long long FedDomFoldRedos() { return g_fdom_redo.load(); }
 long long LeftoverFoldMismatches() { return g_lf_bad.load() + g_lf_conflict.load() + g_lf_spill.load(); }
 
 // ---- THE EXECUTOR'S PAYMENT SCRIPT (ManaOracle.h) -------------------------------------------------------

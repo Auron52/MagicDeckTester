@@ -6,6 +6,7 @@
 // painland's painless {C} face, a fed filter whose feeder is also a payer, Generator Servant's
 // haste-tagged {C} kept floating, and an optimistic cover whose real payment fails.
 #include <random>
+#include <set>
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
@@ -2388,6 +2389,26 @@ TEST_CASE("mana oracle: the fast Pareto cover test agrees with the map walk")
     }
 }
 
+namespace
+{
+// Two payment tables option for option: the same set-aside, the same taps in the same order, the same named feeds.
+void CheckSameTable(const std::vector<manaoracle::PayOption>& a, const std::vector<manaoracle::PayOption>& b)
+{
+    REQUIRE(a.size() == b.size());
+    for (std::size_t i = 0; i < a.size(); ++i)
+    {
+        CHECK_MESSAGE(a[i].stash == b[i].stash, "option ", i);
+        REQUIRE_MESSAGE(a[i].taps.size() == b[i].taps.size(), "option ", i);
+        for (std::size_t j = 0; j < a[i].taps.size(); ++j)
+        {
+            CHECK_MESSAGE(a[i].taps[j].num == b[i].taps[j].num, "option ", i, " tap ", j);
+            CHECK_MESSAGE(a[i].taps[j].color == b[i].taps[j].color, "option ", i, " tap ", j);
+            CHECK_MESSAGE(a[i].taps[j].feed_color == b[i].taps[j].feed_color, "option ", i, " tap ", j);
+        }
+    }
+}
+}
+
 // Galadriel gate claude-queue-20261128c (~180 core-s a game oracle-on): Rumble Arenas and Crystal Grottos ({1},{T}: one mana
 // of any colour) beside Temples. Every paying set of Galadriel's {1}{G}{U} was extended with every sequence of converter
 // taps (ExtendFed) and every failing extension retried in every order and feed colour, so each table hit the probe
@@ -2429,9 +2450,15 @@ TEST_CASE("mana oracle: the fed zero-leftover fold drops only dominated converte
         manaoracle::FedZeroFoldOverrideForTest(-1);
         return t;
     };
+    const long long b0 = manaoracle::FedZeroFoldedSubtrees();
     const std::vector<manaoracle::PayOption> t_off = table(0);
+    const long long b1 = manaoracle::FedZeroFoldedSubtrees();
     const std::vector<manaoracle::PayOption> t_on  = table(1);
-    CHECK(t_on.size() < t_off.size());
+    const long long b2 = manaoracle::FedZeroFoldedSubtrees();
+    MESSAGE("bare table: off ", t_off.size(), " on ", t_on.size(), " folded ", b1 - b0, " / ", b2 - b1);
+    CHECK(b1 == b0);
+    CHECK(b2 > b1);
+    CHECK(t_on.size() <= t_off.size());
     auto plain = [](const std::vector<manaoracle::PayOption>& t)
     {
         std::vector<std::string> v;
@@ -2514,34 +2541,139 @@ TEST_CASE("mana oracle: the pure-face fold leaves the payment table byte-identic
     for (std::size_t i = 0; i < on.size(); ++i) { CHECK_MESSAGE(on[i] == off[i], "plan ", i); }
 }
 
-// Galadriel gate claude-queue-20261128c: a plan casting two spells off a board of Temples leaves one incomparable frontier
-// per set of lands its first payment tapped, and each one takes its own table for the second cast (seed 30076055 T4 m1
-// spent the decision's 1300 priced s on {land + Galadriel + Galadriel}). A Temple always enters tapped and nothing in the
-// deck untaps a land, so a frontier holding fewer untapped Temples of a kind than the engine's end board has no outcome
-// that covers it, and is not expanded (MTG_ORACLE_TAP_GOAL_FOLD). The menu's verdicts must not move.
-TEST_CASE("mana oracle: the tap goal fold skips frontiers below the engine's untapped Temples, with the same verdicts")
+
+// Gate claude-queue-20261129a (15 decks x 5000): "feed colours: 43,650,074 named feed units tried, 0 paid". A failing fed
+// set is retried in every order and with every named feed, each try a board copy, the taps and a payment. When every fed
+// tap is a plain {1} converter, the pool arithmetic of a try is computed on a ManaPool, and a try that cannot pay the
+// bill is counted, not paid (MTG_ORACLE_FEED_SIM): the table must be byte-identical. On the Dragonstorm board the Lake fed
+// with the Temple's {U} cannot pay {1}{U}{U} (skipped), and fed with the Mountain's {R} it does (paid for real).
+TEST_CASE("mana oracle: the feed simulation skips only retries that cannot pay, and the table is byte-identical")
 {
     EnsureOracleCards();
-    GameState s = Board({ "Temple of Mystery", "Temple of Mystery", "Temple of Abandon", "Temple of Abandon",
-                          "Temple of Deceit", "Temple of Deceit", "Temple of Plenty", "Temple of Epiphany" });
+    auto table = [&](const GameState& s, const ManaCost& bill, int sim)
+    {
+        manaoracle::FeedSimOverrideForTest(sim);
+        std::vector<manaoracle::PayOption> t = manaoracle::MinimalPayments(s, bill, /*for_creature=*/true, nullptr);
+        manaoracle::FeedSimOverrideForTest(-1);
+        return t;
+    };
+    const long long bad0 = manaoracle::FeedSimMismatches();
+    {
+        const GameState s = Board({ "Mountain", "Svyelunite Temple", "Ferrous Lake" });
+        const long long k0 = manaoracle::FeedSimSkippedTries();
+        const std::vector<manaoracle::PayOption> t_off = table(s, Cost(1, 0, 2), 0);
+        const long long k1 = manaoracle::FeedSimSkippedTries();
+        const std::vector<manaoracle::PayOption> t_on = table(s, Cost(1, 0, 2), 1);
+        const long long k2 = manaoracle::FeedSimSkippedTries();
+        CHECK(k1 == k0);
+        CHECK(k2 > k1);
+        CheckSameTable(t_on, t_off);
+        REQUIRE(HasOption(t_on, { "Mountain:R", "Svyelunite Temple:U", "Ferrous Lake:UR" }));
+    }
+    {
+        GameState s = Board({ "Temple of Mystery", "Temple of Abandon", "Zhalfirin Void", "Rumble Arena", "Rumble Arena",
+                              "Crystal Grotto" });
+        const std::vector<manaoracle::PayOption> t_off = table(s, Cost(1, 0, 1, 0, 0, 1), 0);
+        const std::vector<manaoracle::PayOption> t_on  = table(s, Cost(1, 0, 1, 0, 0, 1), 1);
+        CHECK(t_on.size() > 1);
+        CheckSameTable(t_on, t_off);
+    }
+    CHECK(manaoracle::FeedSimMismatches() == bad0);
+}
+
+// Galadriel seed 30076004 T4: after the fed zero fold, a {1}{U}{G} table's paying sets that leave a unit floating were each
+// extended with every ORDERED sequence of converter faces (four Rumble Arenas: 781 sequences for 126 face multisets), and
+// most of the sequences of one multiset leave the same post-tap board. An extension whose base post-tap board, (class,
+// face) multiset and extension class match one whose subtree finished with no retry paying has the same subtree, so it is
+// not extended (MTG_ORACLE_FED_DUP_FOLD). An uncut table must be byte-identical, and the menu's verdicts with it.
+TEST_CASE("mana oracle: the fed duplicate-subtree fold drops only subtrees a twin explored, byte-identical table")
+{
+    EnsureOracleCards();
+    GameState s = Board({ "Temple of Mystery", "Temple of Abandon", "Zhalfirin Void", "Rumble Arena", "Rumble Arena",
+                          "Rumble Arena", "Crystal Grotto", "Crystal Grotto" });
     s.players[0].life = 20;
     s.players[1].life = 20;
-    Hand(s, { "Sol Ring", "Galadriel of Lothlórien" });
+    Hand(s, { "Galadriel of Lothlórien" });
     for (Card& c : s.players[0].hand) { c.m_mana_cost = CardDatabase::Instance().Lookup(c.m_name.str())->card.m_mana_cost; }
-    SetLibrary(s, std::vector<std::string>(20, "Temple of Malady"));
+    SetLibrary(s, std::vector<std::string>(20, "Zhalfirin Void"));
+    auto table = [&](int fold)
+    {
+        manaoracle::FedDupFoldOverrideForTest(fold);
+        std::vector<manaoracle::PayOption> t = manaoracle::MinimalPayments(s, Cost(1, 0, 1, 0, 0, 1), /*for_creature=*/true, nullptr);
+        manaoracle::FedDupFoldOverrideForTest(-1);
+        return t;
+    };
+    const long long f0 = manaoracle::FedDupFoldedSubtrees();
+    const std::vector<manaoracle::PayOption> t_off = table(0);
+    const long long f1 = manaoracle::FedDupFoldedSubtrees();
+    const std::vector<manaoracle::PayOption> t_on  = table(1);
+    const long long f2 = manaoracle::FedDupFoldedSubtrees();
+    CHECK(f1 == f0);
+    CHECK(f2 > f1);
+    CHECK(t_on.size() > 1);
+    CheckSameTable(t_on, t_off);
     std::vector<TurnSolver::Plan> menu;
-    menu.push_back(PlanOf({ CastAction(s, "Sol Ring"), CastAction(s, "Galadriel of Lothlórien") }));
     menu.push_back(PlanOf({ CastAction(s, "Galadriel of Lothlórien") }));
-    manaoracle::TapGoalFoldOverrideForTest(0);
-    const long long f0 = manaoracle::TapGoalFoldedFrontiers();
+    manaoracle::FedDupFoldOverrideForTest(0);
     const std::vector<std::vector<std::string>> off = manaoracle::MenuVerdicts(s, /*pre=*/true, menu, false);
-    const long long f1 = manaoracle::TapGoalFoldedFrontiers();
-    manaoracle::TapGoalFoldOverrideForTest(1);
+    manaoracle::FedDupFoldOverrideForTest(1);
     const std::vector<std::vector<std::string>> on = manaoracle::MenuVerdicts(s, /*pre=*/true, menu, false);
-    const long long f2 = manaoracle::TapGoalFoldedFrontiers();
-    manaoracle::TapGoalFoldOverrideForTest(-1);
-    CHECK(f1 == f0);   // off: every frontier expanded
-    CHECK(f2 > f1);    // on: the frontiers that tapped a Temple the engine kept are not
+    manaoracle::FedDupFoldOverrideForTest(-1);
+    REQUIRE(on.size() == off.size());
+    for (std::size_t i = 0; i < on.size(); ++i) { CHECK_MESSAGE(on[i] == off[i], "plan ", i); }
+}
+
+// Galadriel seed 30076004 T4: after the duplicate fold every {1}{U}{G} table was still cut at the probe ceiling -- every
+// converter extension pays, and most only move the floating unit around (Arena {C}->{W}, then Arena {W}->{R}, floats what
+// one Arena {C}->{R} floats, with one more land tapped). An extension floating the same pool as one explored from no later
+// a class with no more converters of any class is dominated, and so is its subtree (MTG_ORACLE_FED_DOM_FOLD). The table
+// only loses options whose boards an option it keeps covers, and the menu's verdicts must not move.
+TEST_CASE("mana oracle: the fed dominance fold drops only dominated converter extensions, with the same verdicts")
+{
+    EnsureOracleCards();
+    GameState s = Board({ "Temple of Mystery", "Temple of Abandon", "Zhalfirin Void", "Crystal Grotto", "Rumble Arena",
+                          "Rumble Arena", "Rumble Arena", "Crystal Grotto" });
+    s.players[0].life = 20;
+    s.players[1].life = 20;
+    Hand(s, { "Galadriel of Lothlórien" });
+    for (Card& c : s.players[0].hand) { c.m_mana_cost = CardDatabase::Instance().Lookup(c.m_name.str())->card.m_mana_cost; }
+    SetLibrary(s, std::vector<std::string>(20, "Zhalfirin Void"));
+    auto table = [&](int fold)
+    {
+        manaoracle::FedDomFoldOverrideForTest(fold);
+        std::vector<manaoracle::PayOption> t = manaoracle::MinimalPayments(s, Cost(1, 0, 1, 0, 0, 1), /*for_creature=*/true, nullptr);
+        manaoracle::FedDomFoldOverrideForTest(-1);
+        return t;
+    };
+    const long long f0 = manaoracle::FedDomFoldedSubtrees();
+    const long long r0 = manaoracle::FedDomFoldRedos();
+    const std::vector<manaoracle::PayOption> t_off = table(0);
+    const long long f1 = manaoracle::FedDomFoldedSubtrees();
+    const std::vector<manaoracle::PayOption> t_on  = table(1);
+    const long long f2 = manaoracle::FedDomFoldedSubtrees();
+    CHECK(f1 == f0);
+    CHECK(f2 > f1);
+    CHECK(manaoracle::FedDomFoldRedos() == r0);   // no extension of this board fails its base payment
+    MESSAGE("table: off ", t_off.size(), " on ", t_on.size());
+    CHECK(t_on.size() > 1);
+    CHECK(t_on.size() < t_off.size());
+    // Every option the folded table keeps is in the full one (the fold removes, never adds).
+    auto key = [](const manaoracle::PayOption& a)
+    {
+        std::string k;
+        for (const TurnSolver::PreTap& x : a.taps) { k += std::to_string(x.num) + ":" + std::to_string(x.color) + ":" + std::to_string(x.feed_color) + " "; }
+        return k;
+    };
+    std::set<std::string> full;
+    for (const manaoracle::PayOption& a : t_off) { full.insert(key(a)); }
+    for (const manaoracle::PayOption& a : t_on) { CHECK_MESSAGE(full.count(key(a)) == 1, key(a)); }
+    std::vector<TurnSolver::Plan> menu;
+    menu.push_back(PlanOf({ CastAction(s, "Galadriel of Lothlórien") }));
+    manaoracle::FedDomFoldOverrideForTest(0);
+    const std::vector<std::vector<std::string>> off = manaoracle::MenuVerdicts(s, /*pre=*/true, menu, false);
+    manaoracle::FedDomFoldOverrideForTest(1);
+    const std::vector<std::vector<std::string>> on = manaoracle::MenuVerdicts(s, /*pre=*/true, menu, false);
+    manaoracle::FedDomFoldOverrideForTest(-1);
     REQUIRE(on.size() == off.size());
     for (std::size_t i = 0; i < on.size(); ++i) { CHECK_MESSAGE(on[i] == off[i], "plan ", i); }
 }

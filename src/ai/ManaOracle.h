@@ -498,10 +498,20 @@ namespace manaoracle
     void      PureFaceFoldOverrideForTest(int v);
     long long PureFaceFoldedProbes();
     long long PureFaceFoldMismatches();
-    // THE TAP GOAL FOLD (MTG_ORACLE_TAP_GOAL_FOLD, ManaOracle.cpp TapGoalFor), for the tests: force it off (0) / on (1),
-    // -1 = the flag; and the frontiers it did not expand so far in this process.
-    void      TapGoalFoldOverrideForTest(int v);
-    long long TapGoalFoldedFrontiers();
+    // THE FEED SIMULATION (MTG_ORACLE_FEED_SIM, ManaOracle.cpp PayEnum::FeedSimTry) and THE FED DUPLICATE-SUBTREE FOLD
+    // (MTG_ORACLE_FED_DUP_FOLD, PayEnum::FedDupKey), for the tests: force each off (0) / on (1) in any table, -1 = the
+    // flag; the retry tries the simulation did not pay / the subtrees the fold did not extend; their check mismatches.
+    void      FeedSimOverrideForTest(int v);
+    long long FeedSimSkippedTries();
+    long long FeedSimMismatches();
+    void      FedDupFoldOverrideForTest(int v);
+    long long FedDupFoldedSubtrees();
+    long long FedDupFoldMismatches();
+    // THE FED DOMINANCE FOLD (MTG_ORACLE_FED_DOM_FOLD, ManaOracle.cpp PayEnum::DomSeen), for the tests: force it off (0) /
+    // on (1), -1 = the flag; the subtrees it did not extend; the tables enumerated again because a retry was launched.
+    void      FedDomFoldOverrideForTest(int v);
+    long long FedDomFoldedSubtrees();
+    long long FedDomFoldRedos();
 
     // THE ENUM-GAP VERDICT for one plan a mana gate kept off `menu` (AuditDecision's per-plan check), for the unit
     // tests that pin its false-positive rules: the class it would report ("ENUM-GAP", "HIDDEN-INFO", a
