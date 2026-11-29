@@ -5,9 +5,14 @@
 Both live on branch `wip/batch-1120b` (worktree `.claude/worktrees/batch-1120b`). A copy of this ledger rides each landing
 onto `phase-1-2-deck-analyzer`.
 
-**Last updated: 21:45 UTC 11-29.**
+**Last updated: 21:30 UTC 11-29. Claude is at ~1% usage: expect Codex to take over from here.**
 
 ## If you are Codex picking this up
+**Live jobs at handoff (21:30):** gate 1129b chain (`build/scratch/claude_gate_1129b/chain.pid`, elves tail, ~2 games
+left; on DONE write its record per section C, from worktree land-1201); land-1203 prebuild in the lane
+(`build/scratch/land-1203/prebuild2.pid`, `PREBUILD2.DONE`). Not in the push queue. Then: cherry-pick the 1129b record
+into land-1203, `push_queue.py join` (as `MDT_PUSH_QUEUE_ID=839667a3a15d:wip/land-1203`), `wait`, validate under
+`hold`, accept GT, land, CI watch, pull primary (section A). Galadriel + Dragonstorm CPU lines are PARKED (section B).
 Claude stops when its usage runs out. When it does, its subagents and `run_in_background` waiters stop too. Detached
 (`nohup`/setsid) chains keep running, but **nothing reacts when one finishes unless you look**. The standing program is the
 USER's *"Please continue autonomously overnight."*: run the mana_clean gates and the fix queue, and keep the box busy.
