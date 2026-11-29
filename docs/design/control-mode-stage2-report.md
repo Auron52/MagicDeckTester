@@ -444,7 +444,15 @@ Enchanted Evening's marker does not carry `control_score: true` yet, and the dec
 
 * **S1. Which form of the pair score?** The §4.1 "prefix" form, or the survival-chained form (finding 3)?
   Default: prefix, because it is the parent doc's formula and the more conservative of the two. Every report
-  prints both E values.
+  prints both E values. **USER (11-29, verbatim):** *"In fact, those cases where we don't reach the control effect
+  count as it being entirely ineffective, but that is where it really matters what other control effects were used.
+  If I cast one control spell on Turn 6, that isn't going to do me much good. But if I cast one on Turn 6 and have been
+  consistently casting them since Turn 2, the opponent may be locked out."* Checked with `control_score.pair_score`
+  (W 12, effects on rounds 2 / 4 / 6 with delays 2 / 4 / lock): prefix gives E 6 (a race LOSS against a turn-4 deck
+  that is locked out), chain gives E 2. **Since 2026-11-29 the report LEADS with the chain form** and prints the
+  prefix form beside it as the conservative reading (`LEAD_FORM` in the driver; the S9/S12 per-matchup and per-pair
+  arm choices also use the lead form). **S1 is still the USER's call** (the coordinator told the USER this is the
+  default unless they say otherwise). S14 stays at the `T_1` cap, which the chain form needs to be exact.
 * **S2. Censored games.** A disrupted gauntlet game that does not kill by 15 is scored as a lock (`D = inf`). An
   UNDISRUPTED game that does not kill by 15 gives no credit (`D = 0`). Default: as stated. The pessimistic
   `censored="bound"` variant (`D = 16 - K`) is available. The defaults are confined to games with no kill inside

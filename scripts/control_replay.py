@@ -1170,7 +1170,7 @@ def _datasets(g):
     return out
 
 
-def select_arms(res, wave=None, scope="matchup", h=None, form="prefix"):
+def select_arms(res, wave=None, scope="matchup", h=None, form=None):
     """The results with every armed record scored on one arm.
     * scope "pair": per (control game, gauntlet seed) pair the arm with the lowest pair score (clairvoyant: an
       UPPER reading; ties go to the first candidate).
@@ -1180,6 +1180,7 @@ def select_arms(res, wave=None, scope="matchup", h=None, form="prefix"):
     `wave` fixes the Wave policy (None = choose it too); the Force of Vigor arm is always chosen.
     -> (results, {dataset: {deck: arm}}) (the choice map is empty for scope "pair")."""
     h = cs.check_horizon(h if h is not None else res.get("horizon", cs.DEFAULT_HORIZON))
+    form = form or LEAD_FORM
     cands = candidate_arms(wave)
     choice = {}
     if scope == "matchup":
@@ -1330,6 +1331,11 @@ def cmd_assemble(a):
 # report (section 7)
 # -------------------------------------------------------------------------------------------------------------------
 
+# S1 (USER 11-29, via the coordinator): the report LEADS with the chain form and prints the prefix form beside it as
+# the conservative reading. S1 itself stays the USER's call.
+LEAD_FORM = "chain"
+
+
 def report_numbers(res, h):
     per = [cs.score_game(g, h, "prefix") for g in res["games"]]
     chain = [cs.score_game(g, h, "chain") for g in res["games"]]
@@ -1342,7 +1348,8 @@ def report_numbers(res, h):
         ks = [r["k"] if r["k"] is not None else cs.MAP_HORIZON + 1 for g in res["games"] for r in g["gauntlet"][d]]
         base_k[d] = sum(ks) / len(ks) if ks else float("nan")
     ws = [g.get("w") for g in res["games"]]
-    return {"prefix": rep, "chain": rep_c, "se": se, "base_k": base_k,
+    se_c = cg.mean_se([c["e"] for c in chain])[1]
+    return {"prefix": rep, "chain": rep_c, "se": se, "se_chain": se_c, "base_k": base_k,
             "unwon_15": sum(1 for w in ws if w is None) / len(ws) if ws else 0.0,
             "chain_per_game": [c["e"] for c in chain]}
 
@@ -1361,42 +1368,51 @@ def truncated(res, upto):
     return out
 
 
-def format_full_report(res, h):
+def format_full_report(res, h, form=LEAD_FORM):
     R = report_numbers(res, h)
-    rep, rc = R["prefix"], R["chain"]
+    oth = "prefix" if form == "chain" else "chain"
+    rep, ro = R[form], R[oth]
+    sef = R["se_chain"] if form == "chain" else R["se"]
+    seo = R["se"] if form == "chain" else R["se_chain"]
+
+    def f_se(x):
+        return "%.3f" % x if x is not None else "n/a"
     c = res.get("census") or {}
     sp = c.get("seeds_per_deck") or {}
-    lines = ["control score: %s  (form=prefix, horizon %d, unwon = %d), %d control games"
-             % (res.get("deck", "?"), h, h + 1, rep["games"]),
+    lines = ["control score: %s  (LEAD form=%s, %s beside it; horizon %d, unwon = %d), %d control games"
+             % (res.get("deck", "?"), form, oth, h, h + 1, rep["games"]),
              "  gauntlet: %d goldfish decks x %s opposite-parity seeds, baseline stamp %s"
              % (len(rep["per_deck"]), "/".join(str(x) for x in sorted(set(sp.get("play", []) + sp.get("draw", []))))
                 or "?", ",".join(c.get("baseline_src") or []) or "?"),
-             "  E %.3f +- %s   beside raw W %.3f   (E - W %+.3f)        [also form=chain: E %.3f]"
-             % (rep["E"], "%.3f" % R["se"] if R["se"] is not None else "n/a", rep["W"], rep["E"] - rep["W"],
-                rc["E"]),
+             "  E %.3f +- %s   beside raw W %.3f   (E - W %+.3f)        [form=%s: E %.3f +- %s]"
+             % (rep["E"], f_se(sef), rep["W"], rep["E"] - rep["W"], oth, ro["E"], f_se(seo)),
              "  unwon share: %.1f%% at 12, %.1f%% at H=%d, %.1f%% at 15"
              % (100 * rep["unwon_share_12"], 100 * rep["unwon_share_h"], h, 100 * R["unwon_15"]),
              "",
-             "  %-28s %7s %8s %9s %9s" % ("gauntlet deck", "E_d", "base K", "race win", "no ctrl")]
+             "  %-28s %7s %7s %8s %9s %9s" % ("gauntlet deck", "E_d", oth[:6], "base K", "race win", "no ctrl")]
     for d in sorted(rep["per_deck"]):
-        lines.append("  %-28s %7.3f %8.2f %8.1f%% %8.1f%%" % (d, rep["per_deck"][d], R["base_k"][d],
-                                                           100 * rep["race"][d], 100 * rep["race_none"][d]))
+        lines.append("  %-28s %7.3f %7.3f %8.2f %8.1f%% %8.1f%%" % (
+            d, rep["per_deck"][d], ro["per_deck"][d], R["base_k"][d], 100 * rep["race"][d], 100 * rep["race_none"][d]))
     allr = cs.mean(rep["race"].values())
     alln = cs.mean(rep["race_none"].values())
-    lines.append("  %-28s %7.3f %8s %8.1f%% %8.1f%%" % ("(equal-weight mean)", rep["E"], "", 100 * allr, 100 * alln))
+    lines.append("  %-28s %7.3f %7.3f %8s %8.1f%% %8.1f%%" % ("(equal-weight mean)", rep["E"], ro["E"], "",
+                                                              100 * allr, 100 * alln))
     if rep["e_without"]:
         lines += ["", "  without one effect kind (measured replays of the filtered schedule):"]
         for k in sorted(rep["e_without"]):
             rw = rep["race_without"].get(k) or {}
             share = cs.mean(rw.values()) if rw else float("nan")
-            lines.append("    -%-16s E %.3f (%+.3f)   race win %.1f%% (all-deck mean)"
-                         % (k, rep["e_without"][k], rep["e_without"][k] - rep["E"], 100 * share))
+            lines.append("    -%-16s E %.3f (%+.3f)   race win %.1f%% (all-deck mean)   [%s: E %.3f (%+.3f)]"
+                         % (k, rep["e_without"][k], rep["e_without"][k] - rep["E"], 100 * share, oth,
+                            ro["e_without"][k], ro["e_without"][k] - ro["E"]))
     if any(g["effects"] for g in res["games"]):
-        first = cs.score_report(truncated(res, lambda e: True), h)["E"]
-        lines += ["", "  E from the FIRST effect alone (terms k <= 1): %.3f" % first]
+        t1 = truncated(res, lambda e: True)
+        lines += ["", "  E from the FIRST effect alone (terms k <= 1): %.3f   [%s %.3f]"
+                  % (cs.score_report(t1, h, form)["E"], oth, cs.score_report(t1, h, oth)["E"])]
         if any("Parallax Wave" in e["card"] for g in res["games"] for e in g["effects"]):
-            wave = cs.score_report(truncated(res, lambda e: "Parallax Wave" in e["card"]), h)["E"]
-            lines.append("  E with the terms up to the first Parallax Wave effect (V12): %.3f" % wave)
+            tw = truncated(res, lambda e: "Parallax Wave" in e["card"])
+            lines.append("  E with the terms up to the first Parallax Wave effect (V12): %.3f   [%s %.3f]"
+                         % (cs.score_report(tw, h, form)["E"], oth, cs.score_report(tw, h, oth)["E"]))
     byk = defaultdict(lambda: defaultdict(int))
     for g in res["games"]:
         for e in g["effects"]:
@@ -1423,9 +1439,9 @@ def arm_readings(res, h):
     for lab, wave, scope in (("a_reserve2", HEADLINE_WAVE, "matchup"), ("b_matchup", None, "matchup"),
                              ("c_pair", None, "pair"), ("d_greedy", ENGINE_WAVE_DEFAULT, "matchup")):
         r, choice = select_arms(res, wave, scope, h)
-        rep_p = cs.score_report(r, h, "prefix")
-        rep_c = cs.score_report(r, h, "chain")
-        es = [cs.score_game(g, h, "prefix")["e"] for g in r["games"]]
+        rep_p = cs.score_report(r, h, LEAD_FORM)
+        rep_c = cs.score_report(r, h, "prefix" if LEAD_FORM == "chain" else "chain")
+        es = [cs.score_game(g, h, LEAD_FORM)["e"] for g in r["games"]]
         wave_n, fov_n = defaultdict(int), defaultdict(int)
         npair = nfov = 0
         for g in r["games"]:
@@ -1441,7 +1457,7 @@ def arm_readings(res, h):
                         fov_n[f] += 1
                         nfov += 1
         full = choice.get("full", {})
-        out[lab] = {"E": rep_p["E"], "se": cg.mean_se(es)[1], "E_chain": rep_c["E"], "W": rep_p["W"],
+        out[lab] = {"E": rep_p["E"], "se": cg.mean_se(es)[1], "E_other": rep_c["E"], "W": rep_p["W"],
                     "per_deck": rep_p["per_deck"], "e_without": rep_p["e_without"],
                     "wave_pairs": dict(wave_n), "wave_pairs_n": npair, "fov_pairs": dict(fov_n), "fov_pairs_n": nfov,
                     "choice_full": full,
@@ -1463,8 +1479,9 @@ def format_arm_readings(rd):
     for k in ("a_reserve2", "b_matchup", "c_pair", "d_greedy"):
         x = rd[k]
         lines.append("    %s" % lab[k])
-        lines.append("        E %.3f +- %s   [chain %.3f]   (E - W %+.3f)"
-                     % (x["E"], "%.3f" % x["se"] if x["se"] is not None else "n/a", x["E_chain"], x["E"] - x["W"]))
+        lines.append("        E %.3f +- %s   [%s %.3f]   (E - W %+.3f)"
+                     % (x["E"], "%.3f" % x["se"] if x["se"] is not None else "n/a",
+                        "prefix" if LEAD_FORM == "chain" else "chain", x["E_other"], x["E"] - x["W"]))
         if x["wave_pairs_n"]:
             lines.append("        Wave-alone pairs by policy: " + ", ".join(
                 "%s %.0f%%" % (p, 100.0 * x["wave_pairs"].get(p, 0) / x["wave_pairs_n"]) for p in WAVE_POLICIES)
@@ -1502,7 +1519,10 @@ def cmd_report(a):
         R = report_numbers(head, h)
         with open(a.json, "w") as f:
             json.dump({"deck": res.get("deck"), "horizon": h, "headline": "reserve2 Wave, FoV target per matchup",
-                       "E": R["prefix"]["E"], "se": R["se"], "W": R["prefix"]["W"], "E_chain": R["chain"]["E"],
+                       "lead_form": LEAD_FORM, "E_lead": R[LEAD_FORM]["E"],
+                       "E_prefix": R["prefix"]["E"], "se_prefix": R["se"], "W": R["prefix"]["W"],
+                       "E_chain": R["chain"]["E"], "se_chain": R["se_chain"],
+                       "e_without_chain": R["chain"]["e_without"],
                        "unwon_share_12": R["prefix"]["unwon_share_12"], "unwon_share_15": R["unwon_15"],
                        "per_deck": R["prefix"]["per_deck"], "per_deck_chain": R["chain"]["per_deck"],
                        "base_k": R["base_k"], "race": R["prefix"]["race"], "race_none": R["prefix"]["race_none"],
