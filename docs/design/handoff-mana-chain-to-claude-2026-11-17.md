@@ -296,6 +296,20 @@ FOLLOW-UPS: the Pirates routing unit test resolves decks/ next to the binary (pr
 - **OWED (mine):** queue the Hinata-style d5 beam-off (W3 beam 0) A/B for Anti-Lifegain / Creature Giving / Dragonstorm (adopt if every deck net <= 0, searched weighted). Maze gate filler waiter bbhw5mk1l (DONE3) -> commit record. Follow-ups list in the 10:45 entry stands.
 - **USER DECISIONS OPEN:** Bruna 7a/7b (after BRUNA-RO reports); sac-fodder CPU trade (only if no priced arm passes). Heath Q1/Q2 and TOKEN_SELF direction are ANSWERED (above).
 
+**02:20 UTC 11-29** -- Blood Sun chain5 DONE (02:10).
+- Determinism holds: fin_dc_a (2 threads) and fin_dc_b (1 thread) agree decision for decision (cmpdec_fin_ab.txt).
+- mdc7: 8 -> 7 capped decisions; CAPPED-DECISION 943 -> 743.
+- Other decks' oracle CPU: 0.647x.
+- BUT Blood Sun 20-game oracle CPU is 1.313x WORSE, mixed per game: g263 4.2x, g111 2x, g0/g25 0.33x. Flags and digests are identical.
+- units4 still FAILS the retention case (test_mana_oracle.cpp:2191, 0 derivations).
+- BS agent 4 is launched to root-cause and cut the BS regression, fix the test and run the full units. 46bac5be5/282153f33 are NOT ready to land until it reports.
+
+Knights agent 1 handed off at 266K (logs/oracle-knights/knights-handoff.md, d571b094e on wip/oracle-knights).
+- Mechanism: the engine taps all four lands for Contender, while the oracle's script leaves one untapped. EtbDigCandidates ranks by mv <= untapped, so the same dig pin takes a different card. Introduced by a6dcaafa8 (MTG_KN_ETBDIG_RANK).
+- Fix: DigPinCovers (MTG_ORACLE_DIG_PIN_COVER), unbuilt. Knights agent 2 is building and validating it.
+
+Filler 1128c waiter re-armed (bhn0ynw53).
+
 **01:05 UTC 11-29** -- I STOPPED the Worldfire agent at 443K context, with no handoff. Its WIP is pushed at wip/wf-fix 19617d292 (continuation line seeds, rung in-order walk, keep-maker; UNBUILT, with the temp WF-TEMP-DEBUG trace still in). Worldfire agent 2 is launched to reconstruct its state from that WIP and finish the fix; its brief is build/scratch/wf_brief2.txt. I asked the Knights agent (259K) to hand off; its final message is the handoff, which I will write to logs/oracle-knights/knights-handoff.md. DS round 5 agent 3 is still alive: its chainC is running the cut3 instruction counts. cut1/cut2 bring DS on-off from +0.20% to about +0.03%. Cron b2f99aef was replaced by 0b71610e, whose prompt names the current agents and chains.
 
 **00:55 UTC 11-29 (pre-compaction STATE)** -- As 22:55 11-28, plus: KILLED the Worldfire agent's full-parallel ./build.sh
