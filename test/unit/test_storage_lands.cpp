@@ -786,3 +786,43 @@ TEST_CASE("cast cap: two Irencrag Feats -- the second copy is the one more spell
     CHECK(both);               // the two Feats alone stay a line (legal)
     CHECK(one_plus_crackle);   // Feat then Crackle stays
 }
+
+// Round-2 sweep flag A (seed 50604 gi 3 T3): Hickory Woodlot ({G}{G}) + an untapped Tinder Farm (crack {R}{W}); hand
+// Seething Song x2, Irencrag Feat, Crackle with Power. Song, Song, Irencrag, Crackle X=3 (+ the crack) is legal and
+// payable (4 -> 6 -> 8 -> 11 = 3*3 + 2), yet no plan held both Irencrag and Crackle: both subset walks counted the
+// Farm's crack (SacForMana, rank 20 > the Feat's 18) as a SPELL after Irencrag. A crack is not a cast.
+TEST_CASE("cast cap: a Tinder Farm crack is not a spell after Irencrag Feat -- Song, Song, Irencrag, Crackle X=3 is offered")
+{
+    GameState s; s.active_player_index = 0; s.turn_number = 3; s.players[1].life = 20;
+    SLPut(s, "Hickory Woodlot", 10);
+    { Counter dep; dep.type = Counter::Type::Depletion; dep.count = 2; s.battlefield.back().counters.Add(dep); }
+    SLPut(s, "Tinder Farm", 11);
+    s.players[0].hand = { SLCard("Seething Song", 20), SLCard("Seething Song", 21), SLCard("Irencrag Feat", 22),
+                          SLCard("Crackle with Power", 23) };
+    for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+    bool x3 = false, x2_one_song = false;
+    for (const TurnSolver::Plan& pl : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        int songs = 0, feats = 0; const Action* x = nullptr;
+        for (const Action& a : pl.actions)
+        {
+            if (a.card_name.str() == "Seething Song") { ++songs; }
+            if (a.card_name.str() == "Irencrag Feat") { ++feats; }
+            if (a.kind == Action::Kind::CastFromHand && a.card_name.str() == "Crackle with Power") { x = &a; }
+        }
+        if (x == nullptr || feats != 1) { continue; }
+        if (songs == 1 && x->chosen_x == 2) { x2_one_song = true; }
+        if (songs != 2 || x->chosen_x != 3) { continue; }
+        x3 = true;
+        GameState ro = s;
+        TurnSolver::ApplyPlan(ro, pl, true);
+        CHECK(ro.players[1].life == 5);
+        AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+        MtgTestSeam::CommitPhasePlan(eng, pl, true);
+        GameState ex = s;
+        eng.TakeTurn(ex, true, SLResolveStack);
+        CHECK(ex.players[1].life == 5);
+    }
+    CHECK(x3);
+    CHECK(x2_one_song);   // Song, Irencrag, Crackle X=2 (6 -> 9 = 3*2 + 2 + 1 spare) stays a line too
+}

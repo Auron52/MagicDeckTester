@@ -28274,6 +28274,10 @@ static int RestrictorCastsOf(const Action& a)
 // (CastFromHand), a graveyard cast (retrace, flashback, a Lurrus permission; CastFromGraveyard), the companion's
 // fee + cast compound (CompanionToHand with chosen_x == 1), and a Kaldring "play" of a NONLAND card from the
 // graveyard (GraveyardPlayAbility: playing a nonland card is casting it). A Remand rider counts its own cast(s).
+// Both subset walks' restrictor follower counts (Solve's consider, EnumeratePlans) use THIS, not RestrictorCastsOf:
+// that one counts every non-suspend action as a cast, so a Tinder Farm crack (SacForMana, rank 20 > the Feat's 18)
+// read as "a spell after Irencrag" and {Song, Irencrag, Crackle, crack} was refused at every budget (Storage Lands
+// claude-play sweep 2, seed 50604 gi 3 T3: Song, Song, Irencrag, Crackle X=3 unfindable from the root).
 static int SpellCastsOf(const Action& a)
 {
     switch (a.kind)
@@ -68275,7 +68279,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
                 {
                     arranged = &r_arranged; after = static_cast<int>(r_arranged.end() - it) - 1;
                     // A REMAND variant is TWO casts (X, then the Remand) -- see RestrictorCastsOf.
-                    for (auto q = it + 1; q != r_arranged.end(); ++q) { after += RestrictorCastsOf(cands[*q]) - 1; }
+                    for (auto q = it + 1; q != r_arranged.end(); ++q) { after += SpellCastsOf(cands[*q]) - 1; }
                 }
             }
             if (arranged == nullptr)
@@ -68287,7 +68291,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
                     const int k_rank = kd ? ResolveProvider(state).CastOrderRank(state, *kd) : 20;
                     if (k_rank > r_rank)
                     {
-                        after += RestrictorCastsOf(cands[k]);
+                        after += SpellCastsOf(cands[k]);   // spells only: a crack / activation is not a cast
                     }
                 }
             }
@@ -93465,7 +93469,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 {
                     arranged = &r_arranged; after = static_cast<int>(r_arranged.end() - it) - 1;
                     // A REMAND variant is TWO casts (X, then the Remand) -- see RestrictorCastsOf.
-                    for (auto q = it + 1; q != r_arranged.end(); ++q) { after += RestrictorCastsOf(cands[*q]) - 1; }
+                    for (auto q = it + 1; q != r_arranged.end(); ++q) { after += SpellCastsOf(cands[*q]) - 1; }
                 }
             }
             if (arranged == nullptr)
@@ -93477,7 +93481,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                     const int k_rank = kd ? ResolveProvider(state).CastOrderRank(state, *kd) : 20;
                     if (k_rank > r_rank)
                     {
-                        after += RestrictorCastsOf(cands[k]);
+                        after += SpellCastsOf(cands[k]);   // spells only: a crack / activation is not a cast
                     }
                 }
             }
