@@ -5,7 +5,7 @@
 Both live on branch `wip/batch-1120b` (worktree `.claude/worktrees/batch-1120b`). A copy of this ledger rides each landing
 onto `phase-1-2-deck-analyzer`.
 
-**Last updated: 11:05 UTC 11-29.**
+**Last updated: 11:15 UTC 11-29.**
 
 ## If you are Codex picking this up
 Claude stops when its usage runs out. When it does, its subagents and `run_in_background` waiters stop too. Detached
@@ -57,7 +57,8 @@ Contents on origin e1d70e7a4:
 - `b2c2dee6d` wip/wf-fix squashed (7743a7a8d..094c59494; Worldfire line levers + walk bound + MTG_MANA_CACHE_LENS_KEY).
   Conflicts with DS round 5 resolved as unions (EngineFlags.h, HeuristicArm.h). Play change (Extra Turns, WF): GT.
 - `7c7db07ee` = ds-slow 06d80ad38 (MTG_UO_DFS_MEMO + MTG_UO_DFS_WIDE, exact; units move only via the priced ceiling).
-- Add if ready before the lease: ds-slow 3 commits (agent running), gate 1129a record.
+- `7320f35aa` gate 1129a record.
+- Add if ready before the lease: ds-slow 3 commits (agent running).
 
 **At the lease:** `MDT_PUSH_QUEUE_ID=839667a3a15d:wip/land-1202 python3 scripts/push_queue.py hold -- bash
 build/scratch/land-1202/validate.sh` (nohup; same steps as 1201's), then accept GT with a note naming the WF/Extra Turns
@@ -73,19 +74,18 @@ play change, `check_gt_logs`, refs, `land`, CI watch, pull primary. Unexpected r
   converter-chain case. Read `logs/gal-oracle/gal-oracle-handoff.md`.
 - **Worldfire residual agent** (D1) not launched.
 
-## C. Filler gate 1129a
-- **Chain:** `build/scratch/claude_gate_1129a/chain.sh`, PID in `chain.pid`; files `status`, `gate.log`, `DONE`.
-- **Run:** name `claude-queue-20261129a`, worktree `.claude/worktrees/gate-1129` (tree = origin c24ed0f05 + earlier land
-  work). It covers 15 decks x 5000 games in chunks of 20: angels, dragons, dragonstorm, mill, sea_creatures, stuffy_doll,
-  morph, stompy_surprise, selesnya_lifegain, midrange_burn, creature_giving, mirrorwing_dragon, merfolk_turns,
-  unpredictable_cyclone, beasts.
-- **History:** it really started at 07:14 (earlier attempts lost their in-gate PGO build at each yield). It yields to the
-  land-1201 validation.
-- **On DONE:** in gate-1129, run `python3 scripts/mana_clean.py status` and read the report in
-  `logs/mana_clean/claude-queue-20261129a/`. Write a commit like the 1128c record (`git add -f` the report), then
-  cherry-pick it into the next landing.
-- **If the chain died without DONE:** relaunch `nohup bash build/scratch/claude_gate_1129a/chain.sh &`. It resumes,
-  because run.json exists.
+## C. Filler gates
+- **1129a DONE 11:06** (15 decks x 5000, identity byte-identical; MISS 26821, ORACLE-GAP 7857). Record `c2582588d` on
+  wip/gate-1129, carried into land-1202 as `7320f35aa`. Top: unpredictable_cyclone 39546 (CAPPED-DECISION 27497,
+  APPLY-DROP 7517), mirrorwing_dragon 12218 (ENUM-GAP 9831), selesnya_lifegain 6671 (DOMINATED-CREATURE 4020), beasts 4546
+  (ORACLE-GAP 3118), stompy_surprise 2931, merfolk_turns 2387. Note: "feed colours: 43.6M named feed units tried, 0 paid"
+  (the 458632474 feed-colour retry) is a large oracle CPU sink worth an exact cut.
+- **1129b RUNNING** (launched 11:12): `build/scratch/claude_gate_1129b/chain.sh` (PID `chain.pid`; `status`, `gate.log`,
+  `DONE`), name `claude-queue-20261129b`, worktree `.claude/worktrees/land-1201` (= origin e1d70e7a4). Decks: elves,
+  storage_lands (never gated), 1_drop_burn, breaching_dragonstorm, knights, shadowborn_apostle, treasure_hunt, fluctuator.
+  Yields to land-1202's validation. On DONE: `mana_clean.py status`, commit the record (`git add -f` the report +
+  `test/mana_clean.json`) like `c2582588d`, cherry-pick into the next landing. Chain died without DONE: relaunch it (it
+  resumes).
 
 ## D. Open findings and follow-ups (queue order)
 1. **Worldfire residual:**
