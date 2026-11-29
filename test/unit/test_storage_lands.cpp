@@ -764,3 +764,25 @@ TEST_CASE("storage lands: a {G}+{G} line taps the depletion Woodlot for exactly 
     CHECK(p.battlefield[0].tapped);
     CHECK_FALSE(p.battlefield[1].tapped);
 }
+
+// Census follow-up (2026-11-29, Worldfire): two copies of Irencrag Feat share a cast rank, so the rank-order gate never
+// counted the second copy as "after" the first, and {Irencrag, Irencrag, Worldfire} was offered while every apply
+// refused the Worldfire. The second copy is the one more spell: nothing may follow it, whatever the plan's order.
+TEST_CASE("cast cap: two Irencrag Feats -- the second copy is the one more spell, so no third cast is offered")
+{
+    GameState s; s.active_player_index = 0; s.turn_number = 5; s.players[1].life = 20;
+    for (int i = 0; i < 8; ++i) { SLPut(s, "Mountain", 10 + i); }
+    s.players[0].hand = { SLCard("Irencrag Feat", 20), SLCard("Irencrag Feat", 21), SLCard("Crackle with Power", 22) };
+    for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+    bool both = false, one_plus_crackle = false;
+    for (const TurnSolver::Plan& pl : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        int feats = 0;
+        for (const Action& a : pl.actions) { if (a.card_name.str() == "Irencrag Feat") { ++feats; } }
+        CAPTURE(SLCasts(pl));
+        if (feats == 2) { both = true; CHECK(SLCasts(pl) == 2); }   // Feat, Feat -- and nothing after
+        if (feats == 1 && SLCasts(pl) == 2) { one_plus_crackle = true; }
+    }
+    CHECK(both);               // the two Feats alone stay a line (legal)
+    CHECK(one_plus_crackle);   // Feat then Crackle stays
+}
