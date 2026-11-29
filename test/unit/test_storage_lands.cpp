@@ -504,3 +504,120 @@ TEST_CASE("{X} burn: a re-solve after Seething Song resolved sizes X off the flo
         CHECK(SLBestX(s, spell, false, 20, crackle ? 5 : 1) == (crackle ? 2 : 4));
     }
 }
+
+// ---- 2026-11-29 claude-play sweep fixes ---------------------------------------------------------------------------
+namespace {
+void SLResolveStack(GameState& st)
+{
+    while (!st.stack.empty())
+    {
+        const StackEntry e = st.stack.back();
+        st.stack.pop_back();
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(e.source);
+        if (d != nullptr) { EffectHandler::Resolve(st, e, *d); }
+    }
+}
+int SLCasts(const TurnSolver::Plan& pl)
+{
+    int n = 0;
+    for (const Action& a : pl.actions)
+    { if (a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::CastFromGraveyard) { ++n; } }
+    return n;
+}
+const Action* SLFind(const std::vector<Action>& acts, const std::string& name, Action::Kind k)
+{
+    for (const Action& a : acts) { if (a.kind == k && a.card_name.str() == name) { return &a; } }
+    return nullptr;
+}
+}  // namespace
+
+// Defect 1 (sweep game 17, seed 50518 gi 17 T5): after Irencrag Feat's one more spell was cast, the re-entry frame
+// still offered Crackle X=1..4 (the gate only asked a provider, whose default said yes); the apply refused it and
+// claude-play showed the same frame again. A SPENT cap is rules legality: no spell is offered, for every deck; a
+// suspend (not a cast) and the plain pass stay.
+TEST_CASE("cast cap: a SPENT Irencrag cap offers no cast at all, suspend and the pass stay (every world refuses)")
+{
+    GameState s; s.active_player_index = 0; s.turn_number = 5; s.players[1].life = 20;
+    for (int i = 0; i < 6; ++i) { SLPut(s, "Mountain", 10 + i); }
+    s.players[0].hand = { SLCard("Crackle with Power", 20), SLCard("Lotus Bloom", 21), SLCard("Seething Song", 22) };
+    for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+    // Unrestricted: the casts are offered.
+    REQUIRE(SLFind(TurnSolver::CollectActionsForTest(s, true), "Crackle with Power", Action::Kind::CastFromHand));
+    s.casts_remaining_this_turn = 0;
+    const std::vector<Action> acts = TurnSolver::CollectActionsForTest(s, true);
+    for (const Action& a : acts)
+    {
+        CAPTURE(a.card_name.str());
+        CHECK(a.kind != Action::Kind::CastFromHand);
+        CHECK(a.kind != Action::Kind::CastFromGraveyard);
+    }
+    CHECK(SLFind(acts, "Lotus Bloom", Action::Kind::Suspend) != nullptr);   // a suspend is not a cast (CR 702.62a)
+    bool pass = false;
+    for (const TurnSolver::Plan& pl : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        CHECK(SLCasts(pl) == 0);
+        if (pl.actions.empty()) { pass = true; }
+    }
+    CHECK(pass);   // "do nothing" is still offered
+    // Lockstep: the executor and the rollout both refuse a cast at a spent cap (nothing paid, the card stays).
+    AIEngine ai;
+    GameState ex = s;
+    ManaPool av = AvailableManaPool(ex, nullptr);
+    MtgTestSeam::CastSpellFromHand(ai, ex, ex.players[0].hand.back(), av, 0);
+    CHECK(ex.stack.empty());
+    CHECK(ex.players[0].hand.size() == 3);
+}
+
+// Defect 2 (same game, frame #14): the human menu's full cast-ORDER fan offered "Irencrag Feat, Seething Song, Crackle
+// X=2" -- Irencrag before TWO casts. Picking it cast Irencrag and the Song and silently lost the Crackle. The subset is
+// realisable as "Song, Irencrag, Crackle", which stays. The order rule replays the cap exactly as the applies do.
+TEST_CASE("cast cap: an order that casts past Irencrag's cap is recognised; the legal order of the same subset is not")
+{
+    GameState s; s.active_player_index = 0; s.turn_number = 5; s.players[1].life = 20;
+    for (int i = 0; i < 4; ++i) { SLPut(s, "Mountain", 10 + i); }
+    s.players[0].hand = { SLCard("Irencrag Feat", 20), SLCard("Seething Song", 21), SLCard("Crackle with Power", 22),
+                          SLCard("Lotus Bloom", 23) };
+    for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+    const std::vector<Action> acts = TurnSolver::CollectActionsForTest(s, true);
+    const Action* feat  = SLFind(acts, "Irencrag Feat", Action::Kind::CastFromHand);
+    const Action* song  = SLFind(acts, "Seething Song", Action::Kind::CastFromHand);
+    const Action* crack = SLFind(acts, "Crackle with Power", Action::Kind::CastFromHand);
+    const Action* susp  = SLFind(acts, "Lotus Bloom", Action::Kind::Suspend);
+    REQUIRE(feat); REQUIRE(song); REQUIRE(crack); REQUIRE(susp);
+    CHECK(feat->max_casts_after == 1);
+    CHECK(TurnSolver::OrderBreachesCastCapForTest(s, { *feat, *song, *crack }));
+    CHECK_FALSE(TurnSolver::OrderBreachesCastCapForTest(s, { *song, *feat, *crack }));
+    CHECK_FALSE(TurnSolver::OrderBreachesCastCapForTest(s, { *feat, *crack }));
+    CHECK_FALSE(TurnSolver::OrderBreachesCastCapForTest(s, { *feat, *susp, *crack }));   // a suspend is no cast
+    CHECK_FALSE(TurnSolver::OrderBreachesCastCapForTest(s, { *song, *crack }));         // no cap anywhere
+    // A cap already LIVE at the root (one cast left): any two casts breach, in either order, and the subset rule
+    // refuses the subset whatever its order; one cast is fine.
+    GameState live = s; live.casts_remaining_this_turn = 1;
+    CHECK(TurnSolver::OrderBreachesCastCapForTest(live, { *song, *crack }));
+    CHECK_FALSE(TurnSolver::OrderBreachesCastCapForTest(live, { *crack }));
+    CHECK(TurnSolver::SubsetExceedsLiveCastCapForTest(live, { *song, *crack, *susp }, { 0, 1 }));
+    CHECK_FALSE(TurnSolver::SubsetExceedsLiveCastCapForTest(live, { *song, *crack, *susp }, { 1, 2 }));
+    CHECK_FALSE(TurnSolver::SubsetExceedsLiveCastCapForTest(s, { *song, *crack }, { 0, 1 }));   // no live cap
+    // ...and the enumerators agree: at the live cap no offered plan holds two casts, and a one-cast plan survives.
+    bool one = false;
+    for (const TurnSolver::Plan& pl : TurnSolver::EnumerateMainPlans(live, true))
+    {
+        CHECK(SLCasts(pl) <= 1);
+        if (SLCasts(pl) == 1) { one = true; }
+    }
+    CHECK(one);
+    // Why the breach must not be offered: BOTH worlds realise it as the smaller subset (Crackle refused, in hand).
+    // searched_order: the vector order IS the order both worlds play (the full cast-order fan's variants); a canonical
+    // plan would be re-sorted into the legal Song-first order.
+    TurnSolver::Plan bad; bad.actions = { *feat, *song, *crack }; bad.land_decided = true; bad.searched_order = true;
+    GameState ro = s;
+    TurnSolver::ApplyPlan(ro, bad, true);
+    CHECK(SLInZone(ro.players[0].hand, "Crackle with Power"));
+    CHECK(ro.casts_remaining_this_turn == 0);
+    AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+    MtgTestSeam::CommitPhasePlan(eng, bad, true);
+    GameState ex = s;
+    eng.TakeTurn(ex, true, SLResolveStack);
+    CHECK(SLInZone(ex.players[0].hand, "Crackle with Power"));
+}
+

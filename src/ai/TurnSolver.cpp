@@ -28243,6 +28243,89 @@ static int RestrictorCastsOf(const Action& a)
     return a.remand_by.empty() ? 1 : (a.remand_chain_by.empty() ? 2 : 3);   // Remand-on-Remand: X, A, B
 }
 
+// How many SPELLS this plan action CASTS (CR 601: a spell is cast; a special action, an activated ability, a
+// land play, a suspend, a Vial / Stoneforge put or a companion's {3} fee is not). The cast-cap rule (Irencrag
+// Feat, GameState::casts_remaining_this_turn) counts exactly these: a hand / staged / top-of-library cast
+// (CastFromHand), a graveyard cast (retrace, flashback, a Lurrus permission; CastFromGraveyard), the companion's
+// fee + cast compound (CompanionToHand with chosen_x == 1), and a Kaldring "play" of a NONLAND card from the
+// graveyard (GraveyardPlayAbility: playing a nonland card is casting it). A Remand rider counts its own cast(s).
+static int SpellCastsOf(const Action& a)
+{
+    switch (a.kind)
+    {
+    case Action::Kind::CastFromHand:
+    case Action::Kind::CastFromGraveyard:   return RestrictorCastsOf(a);
+    case Action::Kind::CompanionToHand:     return a.chosen_x == 1 ? 1 : 0;
+    case Action::Kind::GraveyardPlayAbility:
+    {
+        if (a.tutor_target.empty()) { return 0; }
+        const CardDefinition* td = CardDatabase::Instance().Lookup(a.tutor_target.str());
+        return (td != nullptr && !td->card.IsLand()) ? 1 : 0;
+    }
+    default:                                return 0;
+    }
+}
+
+// Does executing `acts` IN THIS ORDER cast a spell while the turn's cast cap is spent? Replays the cap exactly as
+// both apply worlds do (EffectHandler / AIEngine::CastSpellFromHand and TurnSolver's apply_one): each cast first
+// needs casts_left != 0, then decrements a live cap, then a restrictor (Irencrag Feat, max_casts_after) clamps it
+// to min(live, its own). An order that breaches is never a legal line as listed -- the apply refuses the cast and
+// realises the SMALLER subset, which the enumerators offer on its own. Inert (false) without a live cap or a
+// restrictor in `acts`.
+static bool OrderBreachesCastCap(const GameState& state, const std::vector<Action>& acts)
+{
+    int left = state.casts_remaining_this_turn;   // -1 = unrestricted
+    bool any_restrictor = left >= 0;
+    if (!any_restrictor)
+    { for (const Action& a : acts) { if (a.max_casts_after >= 0) { any_restrictor = true; break; } } }
+    if (!any_restrictor) { return false; }
+    for (const Action& a : acts)
+    {
+        const int casts = SpellCastsOf(a);
+        for (int c = 0; c < casts; ++c)
+        {
+            if (left == 0) { return true; }
+            if (left > 0) { --left; }
+        }
+        if (casts > 0 && a.max_casts_after >= 0)
+        { left = left < 0 ? a.max_casts_after : std::min(left, a.max_casts_after); }
+    }
+    return false;
+}
+
+namespace castcap {
+static std::array<std::atomic<unsigned long long>, kSites> g_counts{};
+static const bool s_trace = EnvOn("MTG_CAST_CAP_TRACE");   // DEFAULT OFF; reporting only
+struct Dumper
+{
+    ~Dumper()
+    {
+        if (!s_trace) { return; }
+        static const char* const names[kSites] = { "hand-skip", "collect-filter", "order-breach", "base-breach",
+                                                   "subset-solve", "subset-enum", "apply-refuse", "exec-refuse" };
+        std::fprintf(stderr, "[cast-cap]");
+        for (int i = 0; i < kSites; ++i)
+        { std::fprintf(stderr, " %s=%llu", names[i], g_counts[static_cast<std::size_t>(i)].load()); }
+        std::fprintf(stderr, "\n");
+    }
+};
+static Dumper g_dumper;
+void Note(Site site)
+{ if (s_trace) { g_counts[static_cast<std::size_t>(site)].fetch_add(1, std::memory_order_relaxed); } }
+}   // namespace castcap
+
+// The subset-level twin: with a cap ALREADY LIVE at this root (an Irencrag Feat resolved earlier this turn,
+// casts_remaining_this_turn >= 0), no order of `sel` can cast more spells than are left. Both subset evaluators
+// (Solve's consider and EnumeratePlans', lockstep) reject such a subset: what it realises is a smaller subset that
+// is offered on its own. Never drops a realisable subset (a count bound, order-free).
+static bool SubsetExceedsLiveCastCap(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel)
+{
+    if (state.casts_remaining_this_turn < 0) { return false; }
+    int casts = 0;
+    for (int k : sel) { casts += SpellCastsOf(cands[static_cast<std::size_t>(k)]); }
+    return casts > state.casts_remaining_this_turn;
+}
+
 // Fill a scaled divided-damage cast (Magma Opus) UP from a plan's LEFTOVER mana (user directive: "spend all
 // available mana in the plan"; "fit the scalars to the proposed plan" rather than enumerate every cost). The
 // cast is emitted as ONE cheap candidate (min face); after a plan's other costs are paid -- including the
@@ -45482,9 +45565,15 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         if (ResolveProvider(state).NeverCast(def)) { continue; }
         // ...and its state-aware sibling (Worldfire holds Rift Bolt until the combo). Default true.
         if (!ResolveProvider(state).OffersCastNow(state, state.active_player_index, def)) { continue; }
-        // A live cast cap (Irencrag Feat resolved): the provider names what may take the last slot
+        // A SPENT cast cap (Irencrag Feat: "You can cast only one more spell this turn", and that spell was cast):
+        // no spell may be cast -- RULES LEGALITY, every deck, not a prune (the apply worlds refuse the cast, so an
+        // offer only bought a failed cast, and in claude-play the same frame shown again). Everything after this
+        // line in the hand loop emits casts only, so the skip is exact. The graveyard / companion / Kaldring casts
+        // emitted further down are removed by the same rule at the end of this function (SpellCastsOf).
+        if (state.casts_remaining_this_turn == 0) { castcap::Note(castcap::HandSkip); continue; }
+        // A live cap with a cast left: the provider names what may take the last slot
         // (Dragonstorm: only the closer -- USER order, MTG_DRAGONSTORM_USER_ORDER). One int test first.
-        if (state.casts_remaining_this_turn >= 0 && !ResolveProvider(state).CastUnderCastCap(state, def))
+        if (state.casts_remaining_this_turn > 0 && !ResolveProvider(state).CastUnderCastCap(state, def))
         { continue; }
 
         // Skip spells that need a creature target when none exists. An own-creature pump
@@ -59197,6 +59286,20 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         actions.erase(std::remove_if(actions.begin(), actions.end(), dead), actions.end());
     }
     actions.insert(actions.end(), companion_actions.begin(), companion_actions.end());
+    // A SPENT cast cap: no spell of ANY source may be cast (see the hand-loop skip). Removes the casts emitted
+    // outside the hand loop -- graveyard casts, the companion's fee + cast, a Kaldring nonland play -- so the
+    // search, the rollouts, the d0 runner and the viewer menu all see the same legal set. Lands and every
+    // non-cast activation (suspend, the companion's fee alone, sac-for-mana, ...) stay offered.
+    if (state.casts_remaining_this_turn == 0)
+    {
+        actions.erase(std::remove_if(actions.begin(), actions.end(), [](const Action& a)
+                                     {
+                                         if (SpellCastsOf(a) <= 0) { return false; }
+                                         castcap::Note(castcap::CollectFilter);
+                                         return true;
+                                     }),
+                      actions.end());
+    }
     FinalizeFoldTags(state, actions);
     return actions;
 }
@@ -67913,6 +68016,9 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         // so the realised cast order ...Reality Spasm(15) -> Irencrag(18) -> Crackle(20) is legal and
         // the executor/rollout (which cast in CastOrderRank order) match this judgement -> lockstep.
         // Loop runs lookups only when a restrictor is actually selected (rare); flag-check otherwise.
+        // A cap already LIVE at this root (casts_remaining_this_turn >= 0): no order fits more casts than are
+        // left (SubsetExceedsLiveCastCap; lockstep twin in EnumeratePlans).
+        if (SubsetExceedsLiveCastCap(state, cands, sel)) { castcap::Note(castcap::SubsetSolve); return; }
         bool iren_waste = false;   // MTG_IRENCRAG_WASTE; applied at the win projection (lethal-exempt)
         for (int j : sel)
         {
@@ -79479,7 +79585,23 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // the static subset checks only approximate; without it the search finds illegal Irencrag -> Apex ->
         // (dump the whole exile) lines. Checked before any mutation. Inert (budget == -1) for every deck
         // without a max_casts_after card. See GameState::casts_remaining_this_turn.
-        if (!rip_precast && state.casts_remaining_this_turn == 0) { return; }   // budget spent: this cast is illegal
+        if (!rip_precast && state.casts_remaining_this_turn == 0)   // budget spent: this cast is illegal
+        {
+            // Say so, as a payment failure does: the viewer learns the drop authoritatively and the cast-ordering
+            // probe's would_drop label names it (labels only -- nothing autonomous reads either).
+            if (sink_stack.empty())
+            {
+                castcap::Note(castcap::ApplyRefuse);
+                if (g_play_dropped_cast_sink)
+                {
+                    PlayReportDrop(name, PlayDropReasonWanted()
+                        ? name + " cannot be cast: the turn's cast cap is spent (Irencrag Feat: only one more spell)"
+                        : std::string());
+                }
+                if (g_enum_drop_names) { g_enum_drop_names->push_back(name); }
+            }
+            return;
+        }
         FixedBurnPin fixed_burn_pin;
         const bool fixed_burn_targeted = FixedTargetedBurn(def) && FixedBurnSearchEnabled(state);
         if (fixed_burn_targeted
@@ -93037,6 +93159,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
 
         // Irencrag "one more spell this turn": reject subsets casting > max_casts_after spells after
         // the restricting ritual (mirrors Solve::consider; keeps the commit-the-line enumerator legal).
+        // ...and a cap already LIVE at this root bounds the subset's cast count (lockstep twin of Solve::consider).
+        if (SubsetExceedsLiveCastCap(state, cands, sel)) { castcap::Note(castcap::SubsetEnum); _ct.label = "cast-cap"; return; }
         bool iren_waste = false;   // MTG_IRENCRAG_WASTE; applied at the win projection (lethal-exempt)
         for (int j : sel)
         {
@@ -96818,6 +96942,12 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             // 930006/930009/930014/930015). Autonomous play reaches this loop only through the rfx expansion,
             // which already filtered it, and Dragonstorm's opt-in, which has no same-plan hand-target trick.
             if (OrderingPlacesTrickBeforeHandTarget(cand.actions)) { continue; }
+            // ...or an order that casts past the turn's cast cap (Irencrag Feat before TWO more casts): the apply
+            // refuses the last cast and realises the smaller subset, offered on its own -- never a legal line as
+            // listed (Storage Lands claude-play sweep, seed 50518 gi 17 T5: "Irencrag Feat, Seething Song, Crackle
+            // X=2" executed Irencrag + Song and silently lost the Crackle; "Song, Irencrag, Crackle" is the legal
+            // order of the same subset and stays). Rules legality, every deck; inert without a restrictor.
+            if (OrderBreachesCastCap(state, cand.actions)) { castcap::Note(castcap::OrderBreach); continue; }
             // ...or (STUFFY DOLL step 11, the USER's fixed order) a sweeper before a same-plan Loran's Escape.
             if (rfx_plan && fix_grant && OrderingPlacesSweeperBeforeGrant(cand.actions)) { continue; }
             // ...or a target-less Path BEFORE a Theft whose piece an Equip in this plan needs freed again
@@ -96892,7 +97022,16 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         // rather than deleting it. Deleting a whole plan when no variant survives is exactly the
         // failure mode of OrderingPlacesAuraBeforeCreature above (34abe486's third symptom), and it
         // is not worth reintroducing one loop later.
-        if (ordered.size() == ordered_before && !attach_order_illegal(p)) { ordered.push_back(std::move(p)); }
+        // (A SEARCHED-ORDER base -- its vector order is the order both apply worlds play -- that breaches the cast
+        // cap has no legal order left, so it is not offered: it would realise a smaller subset under a label it
+        // cannot keep. A canonical base is realised in CastOrderLess order, whose cap legality the subset
+        // evaluators already judged (the rank-order restrictor gate + SubsetExceedsLiveCastCap), so its VECTOR
+        // order says nothing and it always stays -- reading it here would drop a legal plan.)
+        if (ordered.size() == ordered_before && !attach_order_illegal(p))
+        {
+            if (!p.searched_order || !OrderBreachesCastCap(state, p.actions)) { ordered.push_back(std::move(p)); }
+            else { castcap::Note(castcap::BaseBreach); }
+        }
     }
 
     drop_partial_vamp(ordered);
@@ -148676,6 +148815,11 @@ long long TurnSolver::RevelationWavePackagesForTest() { return revwave::g_phase_
 long long TurnSolver::RevelationRoundWinStopsForTest() { return revwave::g_phase_round_win_stops.load(); }
 void TurnSolver::ResetRevelationWaveCountersForTest()
 { revwave::g_phase_packages.store(0); revwave::g_phase_round_win_stops.store(0); }
+bool TurnSolver::OrderBreachesCastCapForTest(const GameState& state, const std::vector<Action>& acts)
+{ return OrderBreachesCastCap(state, acts); }
+bool TurnSolver::SubsetExceedsLiveCastCapForTest(const GameState& state, const std::vector<Action>& cands,
+                                                 const std::vector<int>& sel)
+{ return SubsetExceedsLiveCastCap(state, cands, sel); }
 std::vector<Action> TurnSolver::CollectActionsForTest(const GameState& state, bool is_pre_combat)
 {
     return CollectActions(state, is_pre_combat);

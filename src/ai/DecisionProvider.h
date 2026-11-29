@@ -1444,9 +1444,9 @@ public:
     // The printed ability remains available to human play.
     virtual bool OffersSelfBounce(const GameState&, const CardDefinition&) const { return true; }
 
-    // CastUnderCastCap -- with a cast cap live this turn (an Irencrag Feat resolved: "you can cast only
-    // one more spell this turn", GameState::casts_remaining_this_turn >= 0), is `def` worth offering
-    // for what is left of it? Asked at the same CollectActions choke point as NeverCast (and only while
+    // CastUnderCastCap -- with a cast cap live this turn and a cast still LEFT (an Irencrag Feat resolved: "you
+    // can cast only one more spell this turn", GameState::casts_remaining_this_turn > 0), is `def` worth offering
+    // for what is left of it? (A SPENT cap, == 0, is rules legality and the engine refuses every cast itself.) Asked at the same CollectActions choke point as NeverCast (and only while
     // a cap is live), so the search, the breakpoint continuations, the rollouts and the d0 re-solves all
     // inherit it. Default true -> every deck without a rule is byte-identical.
     virtual bool CastUnderCastCap(const GameState& /*s*/, const CardDefinition& /*def*/) const { return true; }

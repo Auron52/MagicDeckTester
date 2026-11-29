@@ -463,8 +463,14 @@ TEST_CASE("Dragonstorm USER order: after Irencrag resolves only the closer is of
         CHECK_FALSE(DsProvUo().CastUnderCastCap(s, DefUo(kApex)));   // never Irencrag -> Apex
         CHECK_FALSE(DsProvUo().CastUnderCastCap(s, DefUo(kRite)));   // a ritual would waste the slot
         CHECK_FALSE(DsProvUo().CastUnderCastCap(s, DefUo(kMed)));    // never after Irencrag
+        // A SPENT cap is rules legality, refused by the ENGINE for every deck (CollectActions skips every cast
+        // before it asks the provider, which is now consulted only with a cast left): nothing is offered.
         s.casts_remaining_this_turn = 0;
-        CHECK_FALSE(DsProvUo().CastUnderCastCap(s, DefUo(kStorm)));
+        for (const Action& a : TurnSolver::CollectActionsForTest(s, true))
+        {
+            CAPTURE(a.card_name.str());
+            CHECK(a.kind != Action::Kind::CastFromHand);
+        }
         s.casts_remaining_this_turn = 1;
     }
     {
