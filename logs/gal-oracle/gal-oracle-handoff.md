@@ -83,3 +83,12 @@ Check modes: MTG_ORACLE_FED_ZERO_FOLD_CHECK, MTG_ORACLE_PURE_FACE_FOLD_CHECK, MT
   arm had not finished, so the tap fold alone does not rescue it (the second-cast tables are the same capped {1}{U}{G}
   tables: item 2 is the lever).
 - CI: run 46253080635 (wip/gal-oracle push 6f309e0c3), watch output S/ci.log.
+
+## q55 result (tap fold ON, arrived after the handoff was first written)
+seed 30076055: 2,399 s wall / 2,170 CPU s (gate: 1,756 s wall on another binary under other load), digest a0886704797950a6.
+T4 m1 (286 plans) still CAPPED-DECISION (BUDGET-SPENT skipped=272, WALL-BP-CAP): 1.14 M applies, 207.6 M payments
+(531.7 priced s) and 202.4 M state keys (758.7 priced s) -- the second-cast payment tables, as predicted. Tap goal fold: 24
+plans, 629 frontiers not expanded, but 17 of the 24 plans were realised AGAIN in full (folded realisation did not cover the
+engine's board), so on this decision it mostly costs a second pass. Investigate why it does not cover (likely a class key
+or monotonicity assumption that does not hold here, e.g. the second Galadriel / legend rule or the plan's land) before
+keeping it ON. The OFF arm (S/q55_tgoff.*) was still running.
