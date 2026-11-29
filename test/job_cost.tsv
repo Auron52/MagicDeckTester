@@ -142,6 +142,15 @@ beasts_regression_d5_s3003	67365
 beasts_smoke_d0_s1001	1
 beasts_smoke_d3_s1001	86203
 beasts_smoke_d5_s1001	101857
+bloodsun2hg_regression_d5_s2002	759672
+bloodsun2hg_smoke_d5_s1001	967084
+bloodsun_regression_d0_s2002	1
+bloodsun_regression_d3_s2002	396289
+bloodsun_regression_d5_s2002	554862
+bloodsun_regression_d5_s3003	327633
+bloodsun_smoke_d0_s1001	1
+bloodsun_smoke_d3_s1001	436721
+bloodsun_smoke_d5_s1001	582331
 boars2hg_overnight_d5_s4004	16008
 boars2hg_overnight_d5_s5005	19544
 boars2hg_overnight_d5_s6006	20765
