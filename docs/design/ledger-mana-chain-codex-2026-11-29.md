@@ -5,7 +5,7 @@
 Both live on branch `wip/batch-1120b` (worktree `.claude/worktrees/batch-1120b`). A copy of this ledger rides each landing
 onto `phase-1-2-deck-analyzer`.
 
-**Last updated: 14:45 UTC 11-29.**
+**Last updated: 14:50 UTC 11-29.**
 
 ## If you are Codex picking this up
 Claude stops when its usage runs out. When it does, its subagents and `run_in_background` waiters stop too. Detached
@@ -56,9 +56,11 @@ expected. Bisect (`build/scratch/land-1202/bis/`, 5 arms over the 46 games): 43 
 games (same score) from MTG_MANA_CACHE_LENS_KEY, 0 from the UO memo/wide. Decks moved by WF levers: Blood Sun (20
 games, the only searched SLOWER: d5 s2002 gi93 T6->T7, d5 s3003 gi62 T5->T6, smoke d5 gi5 T4->T5), Alchemist, Niv,
 EDF, Selesnya v2, Snow, Dragons, Beasts 2HG, Extra Turns; d0 slower: Bruna gi249, Cyclone gi17 (T6->T9). Blood Sun was
-not in the wf-fix A/B. Running: d8 b0 recheck of the 3 Blood Sun games, WF on/off (`bis/d8.sh`, marker `D8.DONE`), and
-a per-flag bisect on the 20 Blood Sun games (`bis/flag.sh`, `FLAG.DONE`). Decide: if they recover at d8 b0 -> accept
-(budget variance); else fix the responsible lever, or land without the WF levers (lens + UO memo alone).
+not in the wf-fix A/B. SETTLED 14:50: all 3 slower Blood Sun games RECOVER at d8 b0 (gi93 T5, gi62 T5, gi5 T4; same with
+levers on and off) -> budget variance, accept. All 20 Blood Sun moves are MTG_CONT_LINE_KEEP alone (per-flag bisect).
+`push_queue.py wait` re-armed (log `build/scratch/land-1202/wait.log`). At the lease: re-run validate.sh as before, then
+accept GT with a note naming: WF line levers (MTG_CONT_LINE_KEEP moves Blood Sun; slower games recover at d8 b0) +
+MTG_MANA_CACHE_LENS_KEY (Extra Turns, same score); UO memo/wide play-identical.
 
 Contents on origin e1d70e7a4:
 - `b2c2dee6d` wip/wf-fix squashed (7743a7a8d..094c59494; Worldfire line levers + walk bound + MTG_MANA_CACHE_LENS_KEY).
