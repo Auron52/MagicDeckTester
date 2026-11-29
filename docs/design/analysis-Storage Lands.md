@@ -294,18 +294,36 @@ flags: 2 unresolved (A, B -- fix agent running, brief logs/storage-lands/fix2-br
 
 (none yet)
 
-## LIVE STATUS / RESUME (2026-11-29, after the sweep fixes)
+## LIVE STATUS / RESUME (2026-11-29 ~03:30 UTC, orchestrator checkpoint before 3rd compaction)
 
-Done: sweep fixes F1-F4 committed (10e620349, a3adfd8c4, ed9239ceb, 0a2fdf958, e9dafd4aa; unit 4370/4370); smoke +
-regression GT re-accepted 0bf396108 (searched 0 slower / 32 faster); overnight --deck=storagelands accepted 7f7b6bf97
-(11 new keys; Hinata/Worldfire/Dragonstorm/Extra Turns overnight GT left to the periodic overnight run); g6 T6 kill
-re-verified autonomously (b1000); harness h_avg fix c43ddb247.
+Done: round-1 fixes F1-F4 (10e620349, a3adfd8c4, ed9239ceb, 0a2fdf958, e9dafd4aa; unit 4370/4370); smoke + regression
+GT accepted 0bf396108 (searched 0 slower / 32 faster; other sessions' header notes restored, check_gt_logs clean);
+overnight --deck=storagelands accepted 7f7b6bf97 (other decks' overnight left to the periodic run); g6 T6 re-verified
+(b1000); 5c2 tie-break KEEP ON (-1596 t / 12000); 5h viewer audit clean after the self-sac exemption (bc466932c);
+verify_deck.py PASS (31cc462b9; will now FAIL claude_sweep until A/B resolve); harness h_avg fix c43ddb247;
+round-2 confirmation sweep (9 games) recorded 293d0efdd -> flags A, B.
 
-Running: leaf_tiebreak_check.py (heavy lock; log build/scratch/storage-lands/tiebreak.log); 5h audit_viewer_decisions.py
-(lane; build/scratch/storage-lands/viewer_audit.log).
+Running: fix agent on flags A + B in THIS worktree (brief logs/storage-lands/fix2-brief.md; handoff if needed
+logs/storage-lands/fix2-handoff.md). It saves the pre-change binary as build/scratch/sl/r2_base_mtg, builds, unit,
+census, commits per flag on wip/storage-lands. Do not rebuild here while it runs.
 
-Next: verify_deck.py --write-ledger; push_queue join -> rebase -> rebuild+unit+smoke under hold -> land (byte-compare the
-primary's untracked decks/Storage Lands/Storage Lands.cod first); CI watch; Stage 6 report.
+Push queue: LEFT (my turn came 03:26 with the batch incomplete). Rejoin when A/B land.
+
+Next, in order:
+1. On the agent's report: check commits; pooled `regression.sh --smoke --regression` under heavy.lock (MTG_PGO=0);
+   classify searched moves (d8 b0 per slower game); accept each mode with --accept-with-regressions="<one line>"
+   (back up test/regression_gt.txt first, restore dropped `# accepted-with-regressions` lines per mode, then
+   check_gt_logs); `--overnight --deck=storagelands` + accept if storagelands moved.
+2. Ledger: mark A/B resolved (`flags: 0 unresolved`); re-run verify_deck.py --write-ledger (claude_sweep gate).
+   Optionally re-run audit_viewer_decisions.py (50501 18) if the payer/plan JSON changed.
+3. Land: push_queue join -> wait (bg) -> at turn: fetch + rebase onto origin/phase-1-2-deck-analyzer, references check,
+   rebuild + unit + smoke + check_gt_logs under `push_queue.py hold --`, land; gh run watch --interval 60 in bg.
+   Primary checkout's untracked `decks/Storage Lands/Storage Lands.cod` is IDENTICAL modulo CRLF (user's original,
+   Dec 2024): copy it to logs/storage-lands/orig-Storage-Lands.cod, move it aside, then fast-forward the primary.
+4. Stage 6 report + 6a disclosure (logging gap: SUSPEND not in --log-dir JSON, no exile zone; Emrakul legend_keep
+   UNVERIFIED-covered; residual cast-refused-at-apply waste Dragonstorm 251 / Worldfire 32 / Hinata 16; storage_hold
+   side-channel undocumented in claude-play.md; overnight GT for Hinata/Worldfire/Dragonstorm/Extra Turns left to the
+   periodic run).
 
 Open USER questions (surfaced, not blocking): D1 storage all-or-nothing burst (partial burst = shared engine work,
 moves Dragonstorm/Worldfire); D2-D5 sign-off; stale Bazaar/Hold bracket notes claiming a partial burst; 5i discard
