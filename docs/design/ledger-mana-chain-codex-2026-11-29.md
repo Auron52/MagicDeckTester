@@ -5,7 +5,7 @@
 Both live on branch `wip/batch-1120b` (worktree `.claude/worktrees/batch-1120b`). A copy of this ledger rides each landing
 onto `phase-1-2-deck-analyzer`.
 
-**Last updated: 17:00 UTC 11-29.**
+**Last updated: 17:50 UTC 11-29.**
 
 ## If you are Codex picking this up
 Claude stops when its usage runs out. When it does, its subagents and `run_in_background` waiters stop too. Detached
@@ -57,8 +57,11 @@ USER's *"Please continue autonomously overnight."*: run the mana_clean gates and
   verify the parked `logs/ds-slow/uo-memo-nearest.patch` (MTG_UO_DFS_MEMO_NEAREST, memo at the apply site's
   nearest-order search, 4,693 failing searches walked in full), then re-profile. Note: binaries under build/ read
   cards.json from the PRIMARY checkout, so run units in a tree on the current origin. ds-slow CI 46277657733 running.
-- **wip/gal-oracle**: agent "gal 2" running (brief `build/scratch/gal_oracle_brief2.txt`; handoff
-  `logs/gal-oracle/gal-oracle-handoff2.md`).
+- **wip/gal-oracle**: gal 2 stopped (HEAD 664930b38, handoff `logs/gal-oracle/gal-oracle-handoff2.md`): TAP_GOAL_FOLD
+  deleted; MTG_ORACLE_FEED_SIM + MTG_ORACLE_FED_DUP_FOLD (check modes 0 mismatches, digests identical); FED_DOM_FOLD
+  (the lever for the {1}{U}{G} probe cap) fix 4d9765c7e unbuilt. Agent "gal 3" running (brief
+  `build/scratch/gal_oracle_brief3.txt`, handoff `logs/gal-oracle/gal-oracle-handoff3.md`): build + test, uncapped?,
+  60-game A/B, docs, squash. It stops and reports if tables stay capped (stuck-line rule).
 - **wip/gal-oracle**: agent stopped at handoff (499K, over limit). Commits 72bd1f9f4, 6f309e0c3, ad7ab42f3: three
   oracle-only folds (MTG_ORACLE_FED_ZERO_FOLD, MTG_ORACLE_PURE_FACE_FOLD, MTG_ORACLE_TAP_GOAL_FOLD), one decision 72 s ->
   45-49 s, tables still at the probe ceiling. Windows CI 46253080635 RED: 2 of its 4 new units fail
