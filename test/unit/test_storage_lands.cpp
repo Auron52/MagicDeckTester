@@ -17,6 +17,7 @@
 #include "mtg_test_seam.h"
 
 #include <algorithm>
+#include <array>
 #include <string>
 #include <vector>
 
@@ -929,4 +930,87 @@ TEST_CASE("storage lands: the whole-turn prepay spends the renewable lands and t
         break;
     }
     CHECK(found);
+}
+
+// THE SPEND-NOTHING FOLD (StorageLandsProvider::PrunesRitualWithoutSpend, MTG_SL_RITUAL_SPEND_PRUNE; budget-miss work
+// 2026-11-29). Turn 2 of seed 50601 gi0: Tinder Farm on the battlefield, every land in hand enters tapped, Seething Song
+// and Drop of Honey in hand. Of the 40 plans the search scored, 20 were "Song + crack Tinder Farm" (the Song cannot be
+// paid off two mana: the apply realises "crack Tinder Farm for nothing"), "crack Tinder Farm" alone, or those plus the
+// {0} Lotus Bloom suspend. The fold drops exactly the subsets whose ritual / crack mana nothing in the subset spends;
+// a subset that SPENDS it (Drop of Honey, Crackle) and the idle pass are kept. Generic (the provider off) keeps them.
+namespace {
+struct SearchedSL
+{
+    bool saved;
+    SearchedSL() : saved(g_searched_play) { TurnSolver::SetSearchedPlay(true); }
+    ~SearchedSL() { TurnSolver::SetSearchedPlay(saved); }
+};
+bool SLCasts(const TurnSolver::Plan& p, const char* name)
+{
+    return std::any_of(p.actions.begin(), p.actions.end(), [&](const Action& a)
+        { return a.kind == Action::Kind::CastFromHand && a.card_name.str() == name; });
+}
+bool SLCracks(const TurnSolver::Plan& p, const char* name)
+{
+    return std::any_of(p.actions.begin(), p.actions.end(), [&](const Action& a)
+        { return a.kind == Action::Kind::SacForMana && a.card_name.str() == name; });
+}
+}   // namespace
+
+TEST_CASE("storage lands: a ritual or Tinder Farm crack that nothing spends is folded; a spending plan and the pass stay")
+{
+    SearchedSL sp;
+    static const StorageLandsProvider prov;
+    auto census = [](bool provider)
+    {
+        GameState s; s.active_player_index = 0; s.turn_number = 2; s.players[1].life = 20;
+        s.m_provider = provider ? &prov : nullptr;
+        SLPut(s, "Tinder Farm", 10);
+        s.players[0].hand = { SLCard("Seething Song", 20), SLCard("Drop of Honey", 21), SLCard("Hollow Trees", 22) };
+        for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+        int song = 0, idle_crack = 0, drop = 0, idle = 0;
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+        {
+            const bool casts_song = SLCasts(p, "Seething Song"), casts_drop = SLCasts(p, "Drop of Honey");
+            if (casts_song && !casts_drop) { ++song; }
+            if (SLCracks(p, "Tinder Farm") && !casts_drop) { ++idle_crack; }
+            if (casts_drop) { ++drop; }
+            if (p.actions.empty()) { ++idle; }
+        }
+        return std::array<int, 4>{ song, idle_crack, drop, idle };
+    };
+    const auto generic = census(false);
+    CHECK(generic[0] + generic[1] > 0);   // the shapes exist without the fold (what it removes)
+    const auto sl = census(true);
+    CHECK(sl[0] == 0);                    // no Song that nothing spends
+    CHECK(sl[1] == 0);                    // no Tinder Farm crack that nothing spends
+    CHECK(sl[2] == generic[2]);           // every Drop of Honey plan kept
+    CHECK(sl[3] > 0);                     // the idle pass ("do nothing") is still offered
+    CHECK(sl[3] == generic[3]);
+}
+
+TEST_CASE("storage lands: the spend-nothing fold keeps Seething Song and the Tinder Farm crack when Crackle spends them")
+{
+    SearchedSL sp;
+    static const StorageLandsProvider prov;
+    GameState s; s.active_player_index = 0; s.turn_number = 5; s.players[1].life = 20;
+    s.m_provider = &prov;
+    for (int i = 0; i < 3; ++i) { SLPut(s, "Mountain", 10 + i); }
+    SLPut(s, "Tinder Farm", 16);
+    s.players[0].hand = { SLCard("Seething Song", 20), SLCard("Crackle with Power", 21) };
+    for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+    bool song_alone = false, crack_alone = false, song_crackle = false, crack_crackle = false;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        const bool song = SLCasts(p, "Seething Song"), crackle = SLCasts(p, "Crackle with Power");
+        const bool crack = SLCracks(p, "Tinder Farm");
+        if (song && !crackle) { song_alone = true; }
+        if (crack && !crackle) { crack_alone = true; }
+        if (song && crackle) { song_crackle = true; }
+        if (crack && crackle) { crack_crackle = true; }
+    }
+    CHECK_FALSE(song_alone);
+    CHECK_FALSE(crack_alone);
+    CHECK(song_crackle);    // Song (3) -> RRRRR + the rest funds a bigger Crackle
+    CHECK(crack_crackle);   // the crack's {R}{W} funds Crackle's X
 }
