@@ -25,9 +25,13 @@ search under E: `docs/design/control-mode-stage3-search.md`.
   therefore invisible to any decision, searched or fixed, until the loop requires a live Wave with a counter to
   spend.
 * **Cost** (section 5): with the gauntlet's shipped search as the playout policy, a searched Wave cell costs tens of
-  times a fixed-policy cell, out of reach on a 235-506 core-hour replay. With a depth-0 playout it is a small
-  multiple of today's four-arm cost. Which evaluator is good enough is measured against the oracle (section 6).
-* **USER questions:** section 8 (C1-C7).
+  times a fixed-policy cell, out of reach on a 235-506 core-hour replay. With trial games played by the cheap
+  no-lookahead policy (the "depth-0 runner", which still re-plans after every effect) it is a small multiple of
+  today's four-arm cost. Which evaluator is good enough is measured against the oracle (section 6).
+* **USER questions:** section 8 (C1-C7). RULED 2026-11-29: C3, C4, C6, C7 and the Enchanted Evening own-permanent
+  prune. OPEN: C1, C2 (rewritten in plain terms), C5 (rewritten). New hard requirement from the C5 answer: the
+  gauntlet re-plans after every injected effect, in the real game and in every trial playout (section 2.3). New open
+  design item O1 from the C7 answer: gauntlet decks casting creatures in main 2 once removal exists (section 8.1).
 
 ## 1. The problem, in the USER's words
 
@@ -124,6 +128,35 @@ context cloned, and the non-clairvoyant sampling. What C adds: the control deck'
 **Which is buildable first: B**, on top of the stage-2 replay, with A as its oracle. It changes only the replay's
 decisions, so the schedule logs, baselines, cache keys and report stay as they are (plus the intent bits of 3.3).
 
+### 2.3 HARD REQUIREMENT: the gauntlet re-plans after every injected effect (USER, C5)
+
+The USER (C5 answer, verbatim): *"One thing that is tricky is that the gauntlet deck does need to replan after being
+hit by a spell, which complicates things. We cannot rely on commit-the-line fully when we can be interrupted."*
+
+The gauntlet's engine normally solves a turn once and then executes the committed line. After an injected effect
+that changed anything, that line is stale: the gauntlet must drop it and solve again from the disrupted state. This
+binds both places the gauntlet plays:
+* **The real replay game (built today for the existing points).** `src/core/GameEngine.cpp` calls
+  `m_ai.DropCommittedLineForCtrlInject()` (`src/ai/AIEngine.h`: clears the committed line and its pins) after
+  `ctrlinject::OnRoundStart` (turn-start effects), after `ctrlinject::OnAfterUntap` (tap-down), after
+  `ctrlinject::OnBeginCombat` (beginning-of-combat effects and the Wave) and after a counter in
+  `ctrlinject::OnSpellResolving`. A turn-start effect also lands before the gauntlet's own first solve of that turn,
+  so that solve already sees it. **Every new application point must do the same:** the declare-attackers point and
+  the opponent's end step of section 3.2 drop the committed line whenever the hook changed anything, and the
+  gauntlet re-solves at its next decision (after declare attackers: its combat damage and main 2; after the end
+  step: its next turn, which it solves from scratch anyway). A decision node that chooses "do nothing" changes
+  nothing and drops nothing.
+* **Every trial playout inside a decision.** Today the hooks are gated off in rollouts (`!m_ai.InRolloutForCtrlInject()`),
+  because only the real game is disrupted. A decision's playout must instead run the hooks on its own state copy
+  (the cloned injection context of section 7 step 4), and apply the same drop-and-re-solve rule at every point where
+  an effect lands, including later points of the same Wave and the key's later effects. The depth-0 playout honours
+  it the same way: the depth-0 runner also solves a whole turn (with no lookahead beyond it) and commits that plan,
+  so its committed line is dropped after each injected effect and it solves the rest of the turn again from the
+  post-effect state. A playout that kept executing a pre-effect plan would value every option as if the gauntlet
+  could not react, which over-credits exactly the options that disrupt most.
+* **Test:** a unit test per application point that the committed line is empty after a changing effect and the next
+  action comes from a fresh solve, in the real game and in a playout copy.
+
 ## 3. Decision points and option sets
 
 ### 3.1 Scope: target and spending decisions only; cast TIMING belongs to the control deck's search
@@ -137,10 +170,10 @@ search (section 3.5).
 |---|---|---|---|
 | Parallax Wave (alone) | at each application point: which creatures to exile, how many counters to spend | subsets of the targetable creatures of size <= counters left (folded) | spend none (always offered) |
 | Wave + Opalescence loop | none while the loop runs (every creature exiled for good; S10) | - | - |
-| Force of Vigor | up to two target artifacts / enchantments; under Enchanted Evening any two permanents | the empty set, singles, pairs (folded) | the empty set (the card says "up to") |
+| Force of Vigor (an instant) | up to two target artifacts / enchantments; under Enchanted Evening any two permanents; and WHEN in the gauntlet's turn of its round (3.2) | the empty set, singles, pairs (folded), each at turn start / after declare attackers / end step | the empty set (the card says "up to") |
 | Oblivion Ring | one target nonland permanent (mandatory ETB) | each targetable gauntlet nonland permanent, plus "one of ours" | "one of ours" = no effect on the gauntlet |
 | Calming Verse | none (no target; all enchantments, under EE all permanents) | - | - |
-| generic removal (other decks: `destroy`/`exile`/`bounce`/`tap` with `big`) | which permanent | each targetable candidate of the class | none in the replay for a mandatory target; the hold is a cast-timing option (3.5) |
+| generic removal (other decks: `destroy`/`exile`/`bounce`/`tap` with `big`) | which permanent; for an instant also when in the gauntlet's turn (3.2) | each targetable candidate of the class, x the points its speed allows | none in the replay for a mandatory target; holding to a later ROUND is a cast-timing option (3.5) |
 | counters (`counter*`) | which spell of the round (Q8's trouble threshold today) | each gauntlet spell reaching resolution, or none | let everything resolve |
 
 Information for the USER: the Wave's candidate filter today (attack-capable, power > 0) is itself a lossy
@@ -150,11 +183,24 @@ searched node widens the candidates to every targetable gauntlet creature and le
 ### 3.2 The Wave's application points, and the modelling fix they need
 
 Points today (harness doc §12): the gauntlet's turn start (before untap; denies the creature for the whole turn,
-mana and lord bonuses included) and its beginning of combat (catches a haste creature). A Wave pilot also exiles
-AFTER attackers are declared: the attack is then known exactly, which is where "prevent lethal" is decided best, and
-in response to a pump spell or Aura (the pump fizzles; card disadvantage for the gauntlet). Proposed: add a
-declare-attackers point in the first build [EXT: a hook after `DeclareAttackers`, removing the creature from combat];
-response-to-pump later (C6).
+mana and lord bonuses included) and its beginning of combat (catches a haste creature). **RULED (C6), added in the
+first build, for the Wave and for instant-speed removal and related effects:**
+* **After attackers are declared** [EXT: a hook after `DeclareAttackers`; an exiled or destroyed attacker is removed
+  from combat]. The attack is then known exactly, which is where "prevent lethal" is decided best.
+* **The gauntlet's end step** [EXT: a hook at the gauntlet's end step, still inside the same round]. Used when the
+  gauntlet did not attack or had no suitable target earlier in its turn (a creature cast in main 2, a permanent that
+  did not matter until now). Anything done here is credited to the same round t, so `T_k` is unchanged.
+* Both new points drop the gauntlet's committed line when they change anything (section 2.3).
+* Response to a pump spell or Aura (the pump fizzles) stays a later addition.
+
+**Instant-speed removal holds for the attack (RULED, C7).** An instant (Force of Vigor; a generic instant removal
+effect, by the card's own speed in `cards.json`) is applied in the gauntlet's turn of its credited round, at one of:
+turn start, after declare attackers, end step. The provider's ORDER (P7, section 4): the after-declare-attackers
+point first, unless the target has an ability that acts before combat (an upkeep or draw trigger, a mana ability
+that funds a main-1 spell, a static that matters in main 1, an ETB already pending), in which case turn start comes
+first; the end step for a target that never attacked. All points stay admitted (ordering, not a gate). A
+sorcery-speed effect keeps its single turn-start point. Holding across ROUNDS stays out (it would make `T_k` a
+per-pair quantity; section 3.5).
 
 **The modelling fix (a correctness fix, not a lever).** Under Opalescence the loop needs counters: one for the Wave's
 own self-exile (plus one to exile a single Sterling Grove first, since it shrouds the Wave). One is enough to start:
@@ -214,9 +260,12 @@ changing the schedule's `T_k`.
   goes in the LAST wave of its decision (admitted only at a large budget), not removed. A per-deck provider flag
   turns that off for a deck whose plan hits its own permanents (an Oblivion Ring reset, a self-Calming Verse). The
   USER set the default ("the default prune should be to treat it as not cast"); staging it as a last wave rather than
-  a gate keeps the completeness rule.
-* **Holding a one-shot removal spell inside the replay** (apply it to a later gauntlet turn with a target) is not
-  modelled in the first build (C7).
+  a gate keeps the completeness rule. **RULED for Enchanted Evening (2026-11-29):** *"Yes, we should not target our
+  own permanents, at least in this deck."* (the Force of Vigor own-permanent prune). It is being implemented in
+  Enchanted Evening's own play by a separate change, not by this design.
+* **Holding a one-shot removal spell inside the replay:** within the gauntlet's turn of the credited round, an
+  instant holds for the attack (3.2, RULED C7). Holding it to a later ROUND is not modelled; that is the control
+  deck's cast timing.
 
 ## 4. The heuristic prunes: restrict or order, never pick
 
@@ -231,8 +280,11 @@ the decision's unit budget allows; at budget 0 (unlimited) every wave is admitte
 | P2 | skip vanilla, unbuffed small creatures until Opalescence is online (S9) | a creature with power <= 1, no abilities, no counters, no Aura / Equipment and no lord bonus is ordered last and goes to wave 2 while no Opalescence is ours | lossy as a gate | wave 2; it lifts once the loop is online (then exiles are permanent and free) |
 | P3 | rank threats by damage contributed, lord bonus and abilities included, not raw power (S9, S12) | order only | ordering is lossless | changes which options a small budget reaches first |
 | P4 | creature decks: hit the two biggest damage contributors; spell-based decks: lands; a key mana-dependent permanent (Blood Sun) when its controller has little mana out (S12) | order the Force of Vigor / O-Ring option list by matchup class | ordering is lossless; restricting to the class would be lossy | the off-class options go to wave 2 |
-| P5 | target sets of only our own permanents (S13) | last wave (section 3.5) | lossy as a gate | last wave; per-deck opt-out |
+| P5 | target sets of only our own permanents (S13; RULED for Enchanted Evening, 3.5) | last wave (section 3.5) | lossy as a gate | last wave; per-deck opt-out |
 | P6 | "do nothing" | always wave 1, never pruned | - | the hard rule |
+| P7 | instant removal holds for the attack unless the target acts before combat (C7) | order the application points: after declare attackers first; turn start first for a pre-combat ability; end step for a non-attacker (3.2) | ordering is lossless | every point stays admitted |
+
+P1-P5 and P7 default ON (C3 RULED), each confirmed by validation 2-3 (section 6) before it ships.
 
 How the orderings are computed, from information the control player has:
 * **Damage contributed (P3)** is the drop in the gauntlet's visible attack damage this turn when the creature is
@@ -323,45 +375,92 @@ seeds. All of them are distorted by the section 3.2 gap: no arm can show the val
 3. **Intent bits** (3.3): the control-hand field on `[ctrl-sched]`, the key extension, and the schedule test fixture.
 4. **The decision node** (2.2 B): the provider interface (enumerate, fold, order, waves), the decision RNG, the state
    copy with a cloned injection context (playouts must apply the key's remaining effects; today the hooks run only in
-   the real game), the sampled determinisation, the depth-0 playout, the `ControlLeaf` permit, the unit budget.
-   Default off; validation 1.
+   the real game), the drop-and-re-solve rule inside playouts (2.3), the sampled determinisation, the playout policy
+   (C5), the `ControlLeaf` permit, the unit budget. Default off; validation 1.
 5. **Oracle and fidelity sample** (validation 4, 5, 7), then the large-budget check (6).
 6. **The Enchanted Evening replay with searched decisions**: `plan` first, then one pooled run; validations 2 and 3.
    Adoption of the prune defaults is the USER's (C3).
-7. **Force of Vigor, O-Ring and generic removal** on the same node (`sel=search`), with P3/P4 and the per-deck trouble
-   table; the declare-attackers point (C6).
+7. **Force of Vigor, O-Ring and generic removal** on the same node (`sel=search`), with P3/P4/P7 and the per-deck
+   trouble table; the after-declare-attackers and end-step points for the Wave and instant removal (C6, C7), each
+   with the committed-line drop (2.3). The declare-attackers point can land earlier, with step 4, for the Wave.
 8. **Co-simulation (parent stage 4)** reuses the provider and node, adds the control deck's own reactive timing.
 
-## 8. Open questions for the USER (each with the default taken; nothing waits on them)
+## 8. Questions for the USER (each with the default taken; nothing waits on them)
 
-* **C1. Until the searched decision exists, which Wave reading is the score?** Options: the clairvoyant best-of-four
-  (today's default), the reserve2 arm, or one policy per gauntlet deck chosen on held-out seeds. Recommendation and
-  default for the next report: reserve2 as the score, with the other two printed beside it, since you said reserve2
-  is closest to how you play. (Section 3.2 applies to all three until the counter precondition lands.)
-* **C2. Is the searched decision's score the sampled (non-clairvoyant) one, or the clairvoyant one you accepted for
-  target choice under Q3/Q8?** Default: the sampled one is the score, and the clairvoyant variant (S = 1 on the real
-  hidden zones, cheaper) is reported beside it. Reason: the clairvoyant variant over-credits exactly the reserve
-  decisions this work exists to get right.
-* **C3. Prune defaults.** P1 (reserve2 unless lethal), P2 (vanilla small creatures last before Opalescence), P4
-  (matchup-class ordering) and P5 (self-only targets last) are ORDERINGS with a later wave, so nothing is unfindable at
-  a large budget, but they do change results at the shipped budget. Default: ON, once validation 2-3 shows the searched
-  decision with them at least as good as reserve2 on every gauntlet deck. P5's default you set already; is the per-deck
-  opt-out enough for decks that do hit their own permanents?
-* **C4. Objective inside a cell.** Default: maximise the expected capped kill round, independent of any one control
-  game's W, so cells stay shared across games. The exact alternative values a delay only up to `W - T_k` for each
-  consuming game, and splits every cell by W at a large cost multiple. Is the shared form acceptable?
-* **C5. How does the gauntlet play inside a decision's playouts?** Options: its shipped search (faithful; about 49x
-  the cost of a fixed-policy cell, out of reach), a reduced search (d3 b10), or its depth-0 runner (cheapest, M about
-  2-5). Default: the depth-0 runner, adopted only if validation 5 shows it picks the same option as the shipped search
-  often enough and loses little delay when it does not. The measured game is always the real search's.
-* **C6. Application points for the Wave.** You play it at instant speed. Besides the gauntlet's turn start and its
-  beginning of combat (built), do you exile after attackers are declared, and in response to a pump spell or Aura?
-  Default: add the declare-attackers point in the first build and the response-to-pump point later.
-* **C7. Holding a one-shot removal spell inside the replay.** Default: not modelled. The replay applies Force of Vigor,
-  O-Ring and generic removal on the round the control game cast them, and the choice of turn is the control deck's own
-  search (stage 3) and co-simulation (section 3.5). The alternative lets the replay re-time an instant (Force of
-  Vigor) to a later gauntlet turn with a target. That would make `T_k` a per-pair measured quantity rather than a
-  schedule fact.
+* **C1 (OPEN). Until the searched decision exists, which Wave reading is the score?** Options: the clairvoyant
+  best-of-four (today's default), the reserve2 arm, or one policy per gauntlet deck chosen on held-out seeds.
+  Recommendation and default for the next report: reserve2 as the score, with the other two printed beside it, since
+  you said reserve2 is closest to how you play. (Section 3.2 applies to all three until the counter precondition
+  lands.)
+* **C2 (OPEN, rewritten 2026-11-29 in plain terms). When the replay tries each Wave or removal option to see which
+  delays the opponent most, may that trial use the opponent's REAL upcoming draws?**
+  *USER answer (2026-11-29), verbatim:* "I don't know what this is referring to." (The question has been rewritten
+  below so it stands on its own.)
+  * What happens: at a decision (say, "exile this creature now, or keep the counter"), the replay copies the
+    opponent's game, applies each option to a copy, and plays each copy forward a few turns to see when the opponent
+    would kill us. Those trial games need the opponent's future draws.
+  * Option (a), **shuffled draws (non-clairvoyant):** each trial reshuffles the opponent's unseen cards (its hand plus
+    library, which a real player cannot see) several times and averages. The choice uses only what a player at the
+    table could know: the board, the opponent's hand size, and its decklist.
+  * Option (b), **actual draws (clairvoyant):** each trial uses the opponent's real hand and the real order of its
+    library. The choice then knows, for example, that the opponent draws a bigger creature next turn, so it saves the
+    counter for that. Cheaper (one trial per option instead of several), but no real player can do it, so it makes
+    the deck look better than a real pilot would. You accepted this kind of foresight for removal TARGETS under Q3 /
+    Q8 ("perhaps that is okay when using our clairvoyant mode").
+  * Default: (a) is the score, and (b) is reported beside it as the "with foresight" upper bound. Reason: (b)
+    over-credits exactly the hold-or-spend decisions this work exists to get right, because with foresight holding
+    back is never a gamble.
+* **C3 (RULED). Prune defaults.** P1 (reserve2 unless lethal), P2 (vanilla small creatures last before Opalescence),
+  P4 (matchup-class ordering) and P5 (self-only targets last) are ORDERINGS with a later wave, so nothing is
+  unfindable at a large budget, but they do change results at the shipped budget. Default proposed: ON, once
+  validation 2-3 shows the searched decision with them at least as good as reserve2 on every gauntlet deck.
+  *USER answer (2026-11-29), verbatim:* "Okay, that sounds fine." -> ON as proposed (P7, added with C7, follows the
+  same rule). The own-permanent prune for Enchanted Evening: *USER (2026-11-29), verbatim:* "Yes, we should not
+  target our own permanents, at least in this deck." (section 3.5).
+* **C4 (RULED). Objective inside a cell.** Maximise the expected capped kill round, independent of any one control
+  game's W, so cells stay shared across games; the exact alternative values a delay only up to `W - T_k` for each
+  consuming game and splits every cell by W at a large cost multiple.
+  *USER answer (2026-11-29), verbatim:* "Yes, that is the idea." -> the shared form (section 2.1).
+* **C5 (OPEN, rewritten 2026-11-29 in plain terms). In those trial games, how carefully does the opponent play?**
+  *USER answer (2026-11-29), verbatim:* "I don't know what fast-play mode is referring to. One thing that is tricky
+  is that the gauntlet deck does need to replan after being hit by a spell, which complicates things. We cannot rely
+  on commit-the-line fully when we can be interrupted." (The replanning point is now a hard requirement, section
+  2.3; the question is rewritten below.)
+  * The trial games only decide WHICH option to pick. The game that is actually scored is always played by the
+    opponent's full normal search.
+  * Option (a), **full search in the trials:** the opponent plays each trial exactly as in the scored game. Most
+    faithful; about 49x the cost of today's fixed-policy replay cell, which puts the Enchanted Evening replay far past
+    one long run.
+  * Option (b), **reduced search** (depth 3, 10 ms budget): in between.
+  * Option (c), **no lookahead (the "depth-0 runner"):** each opponent turn in a trial is played by the cheap built-in
+    policy that picks a whole turn's plays from the current board without looking at later turns, the same policy the
+    search already uses past its horizon. It still re-plans after every effect we inject (section 2.3). Cheapest:
+    about 2-5x a fixed-policy cell, roughly today's cost with four policy arms.
+  * Default: (c), adopted only if validation 5 shows it picks the same option as (a) on a sample of decisions often
+    enough, and loses little delay when it does not. Otherwise (b).
+* **C6 (RULED). Application points for the Wave.** Besides the gauntlet's turn start and its beginning of combat
+  (built): after attackers are declared, and in response to a pump spell or Aura?
+  *USER answer (2026-11-29), verbatim:* "Yes, this sounds like a good idea for most removal and related effects like
+  Parallax Wave. In theory the end of the opponents turn is another place that can be useful if they don't attack or
+  have a suitable target." -> after declare attackers for the Wave and instant removal, plus the gauntlet's end step
+  when it did not attack or had no suitable target (section 3.2); response-to-pump later.
+* **C7 (RULED). Holding a one-shot removal spell inside the replay.**
+  *USER answer (2026-11-29), verbatim:* "I think it makes sense to hold for their attack if we can and we are not
+  removing the creature because it has a nasty ability that could kick in before the attack. In real games instant
+  speed is usually better. Though on the flip side, this is where the idea of utilizing the second main better
+  becomes important for decks. You don't want to open your creature to removal if possible." -> instant-speed removal
+  is applied after the gauntlet declares attackers, unless the target has an ability that acts before combat (then at
+  turn start); ordering P7 (sections 3.2, 4). Holding across rounds stays out. The second point is open item O1.
+
+### 8.1 Open design item (not a question yet)
+
+* **O1. Gauntlet decks should prefer casting creatures in main 2 once they face removal** (from the C7 answer: "You
+  don't want to open your creature to removal if possible."). A creature cast in main 1 that does not attack this
+  turn is exposed to our instant-speed removal for no gain. This is OPPONENT-AWARE play on the gauntlet side: today
+  the gauntlet goldfishes and does not know control effects exist, and the replay must not teach it about our
+  schedule. It belongs with stage 4 co-simulation / 1v1, not with the replay decision. Until then the replay
+  slightly over-credits instant removal against decks that would sandbag creatures to main 2. To be designed when
+  stage 4 starts; it will need the same "do nothing more" and no-greedy rules as every gauntlet search root.
 
 ## 9. Provenance
 
@@ -369,4 +468,6 @@ Written 2026-11-29 from the parent doc (sections 4, 5.3-5.5, 7, 9 Q3/Q8), the st
 S9-S15, 13), the harness doc (sections 3, 12), `src/core/ControlInject.{h,cpp}` (`Choose`, `ApplyWave`,
 `WaveUpkeep`), `scripts/control_replay.py` (`best_arm`, `default_arm`), and the `cards.json` entries for Parallax
 Wave, Force of Vigor, Calming Verse, Opalescence, Enchanted Evening, Oblivion Ring and Sterling Grove. No engine run
-was made. The cost figures in section 5 are projections from the stage-2 plan, not measurements.
+was made. The cost figures in section 5 are projections from the stage-2 plan, not measurements. Updated
+2026-11-29 with the USER's answers to C2-C7 (section 8), the re-planning requirement (2.3; `src/core/GameEngine.cpp`
+and `src/ai/AIEngine.h` `DropCommittedLineForCtrlInject` read for it), the new application points (3.2) and O1.
