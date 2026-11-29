@@ -2638,10 +2638,16 @@ TEST_CASE("mana oracle: the fed dominance fold drops only dominated converter ex
     Hand(s, { "Galadriel of Lothlórien" });
     for (Card& c : s.players[0].hand) { c.m_mana_cost = CardDatabase::Instance().Lookup(c.m_name.str())->card.m_mana_cost; }
     SetLibrary(s, std::vector<std::string>(20, "Zhalfirin Void"));
+    // THE GUARD, on a bare table (none of the oracle's other table folds but the fed zero one): some extensions fail
+    // their base payment (the converter is fed before the land that floats its unit) and launch the retries the fold's
+    // correspondence does not cover. The fold skips subtrees, sees the retries, and enumerates the table again with the
+    // fold off: the table returned is the unfolded one, byte for byte.
     auto table = [&](int fold)
     {
         manaoracle::FedDomFoldOverrideForTest(fold);
+        manaoracle::FedZeroFoldOverrideForTest(1);
         std::vector<manaoracle::PayOption> t = manaoracle::MinimalPayments(s, Cost(1, 0, 1, 0, 0, 1), /*for_creature=*/true, nullptr);
+        manaoracle::FedZeroFoldOverrideForTest(-1);
         manaoracle::FedDomFoldOverrideForTest(-1);
         return t;
     };
@@ -2649,31 +2655,25 @@ TEST_CASE("mana oracle: the fed dominance fold drops only dominated converter ex
     const long long r0 = manaoracle::FedDomFoldRedos();
     const std::vector<manaoracle::PayOption> t_off = table(0);
     const long long f1 = manaoracle::FedDomFoldedSubtrees();
-    const std::vector<manaoracle::PayOption> t_on  = table(1);
-    const long long f2 = manaoracle::FedDomFoldedSubtrees();
     CHECK(f1 == f0);
-    CHECK(f2 > f1);
-    CHECK(manaoracle::FedDomFoldRedos() == r0);   // no extension of this board fails its base payment
-    MESSAGE("table: off ", t_off.size(), " on ", t_on.size());
+    CHECK(manaoracle::FedDomFoldRedos() == r0);
+    const std::vector<manaoracle::PayOption> t_on  = table(1);
+    CHECK(manaoracle::FedDomFoldedSubtrees() > f1);
+    CHECK(manaoracle::FedDomFoldRedos() == r0 + 1);
     CHECK(t_on.size() > 1);
-    CHECK(t_on.size() < t_off.size());
-    // Every option the folded table keeps is in the full one (the fold removes, never adds).
-    auto key = [](const manaoracle::PayOption& a)
-    {
-        std::string k;
-        for (const TurnSolver::PreTap& x : a.taps) { k += std::to_string(x.num) + ":" + std::to_string(x.color) + ":" + std::to_string(x.feed_color) + " "; }
-        return k;
-    };
-    std::set<std::string> full;
-    for (const manaoracle::PayOption& a : t_off) { full.insert(key(a)); }
-    for (const manaoracle::PayOption& a : t_on) { CHECK_MESSAGE(full.count(key(a)) == 1, key(a)); }
+    CheckSameTable(t_on, t_off);
+    // THE FOLD, in the oracle's own tables (below, MenuVerdicts: every table fold on, as in play): no extension fails its
+    // base payment there, so the fold's skips stand (no redo), and the verdicts must not move.
     std::vector<TurnSolver::Plan> menu;
     menu.push_back(PlanOf({ CastAction(s, "Galadriel of Lothlórien") }));
     manaoracle::FedDomFoldOverrideForTest(0);
     const std::vector<std::vector<std::string>> off = manaoracle::MenuVerdicts(s, /*pre=*/true, menu, false);
+    const long long f2 = manaoracle::FedDomFoldedSubtrees(), r2 = manaoracle::FedDomFoldRedos();
     manaoracle::FedDomFoldOverrideForTest(1);
     const std::vector<std::vector<std::string>> on = manaoracle::MenuVerdicts(s, /*pre=*/true, menu, false);
     manaoracle::FedDomFoldOverrideForTest(-1);
+    CHECK(manaoracle::FedDomFoldedSubtrees() > f2);
+    CHECK(manaoracle::FedDomFoldRedos() == r2);
     REQUIRE(on.size() == off.size());
     for (std::size_t i = 0; i < on.size(); ++i) { CHECK_MESSAGE(on[i] == off[i], "plan ", i); }
 }
