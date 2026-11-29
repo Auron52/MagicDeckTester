@@ -5565,6 +5565,9 @@ public:
     CertStance Certificate() const override
     { return { CertState::NotAssessed, "NOT ASSESSED. A winless-turn proof must bound the reach of the storage batteries (every counter bursts on one tap), Lotus Bloom's three on-demand mana, Gemstone Mine / depletion lands, Seething Song / Irencrag Feat floats and Exploration / Burgeoning extra land drops against Emrakul (15, extra turn), Crackle with Power (5X) and Fall of the Titans (X to two targets, surge after another spell)." }; }
     const char* Name() const override { return "StorageLands"; }
+    // A MANA ABILITY OR RITUAL WITH NOTHING TO SPEND IT ON (MTG_SL_RITUAL_SPEND_PRUNE, DEFAULT ON; =0 disables) --
+    // a SOUND dominance fold, not a heuristic (DecisionProvider::PrunesRitualWithoutSpend). See the definition.
+    bool PrunesRitualWithoutSpend() const override;
 };
 
 // The Worldfire keep order's result for one pool (the hand, plus the looked-at cards of a dig spell).
