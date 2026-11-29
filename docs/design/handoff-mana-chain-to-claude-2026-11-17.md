@@ -2,6 +2,8 @@
 
 This is the current local handoff in the **primary checkout** `/workspaces/MagicDeckTester`, branch `phase-1-2-deck-analyzer`. Continue the mana-clean queue autonomously until the queue is empty or a real user tradeoff remains. Read root `CLAUDE.md`, `.claude/skills/regression-testing.md`, `.claude/skills/coding-conventions.md`, and `.claude/skills/mtg-ai.md` before modifying the related code. The older queue and history are in `docs/design/handoff-mana-chain-to-codex-2026-11-14.md`; this document supersedes its status paragraphs.
 
+## >>> CURRENT LEDGER (11-29): docs/design/ledger-mana-chain-codex-2026-11-29.md -- READ THAT FIRST; the 11-22 section below is STALE <<<
+
 ## CODEX TAKEOVER (Claude usage nearly exhausted, 12:40 UTC 11-22) -- READ THIS FIRST
 
 USER 11-22 12:35: *"Please continue autonomously overnight. Please keep a handoff to codex current if possible, since we
