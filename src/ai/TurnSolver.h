@@ -80,6 +80,18 @@ struct LineHoldStamp
 {
     ManaCost unpaid;               // g_line_unpaid_cost
     bool     opens_unseen = false; // g_line_opens_unseen
+    // ...and the line-keep rung's seed in force (MTG_CONT_LINE_KEEP): g_line_reducer_credit, g_line_noncreature_mv,
+    // g_line_keep_bound. keep_set = stamped at a cast (the replay installs it then); false on a land's float demand.
+    bool     keep_set = false;
+    int      keep_credit = 0;
+    int      keep_nc_mv = 0;
+    int      keep_bound = 0;
+    // ...and the sequence in force (MTG_CONT_LINE_SEQ; g_line_seq): a shared copy of its list, the cursor before the
+    // cast's own step, and whether it was still valid. seq_set = a sequence was bound (else the replay binds none).
+    bool     seq_set = false;
+    bool     seq_valid = false;
+    int      seq_next = 0;
+    std::shared_ptr<const std::vector<Action>> seq;
 };
 
 struct Action

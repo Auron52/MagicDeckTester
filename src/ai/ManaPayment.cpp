@@ -9656,11 +9656,59 @@ LineSeqScope::LineSeqScope(const std::vector<Action>& acts) : m_prev(g_line_seq)
     g_line_seq = &m_seq;
 }
 
+LineSeqScope::LineSeqScope(std::shared_ptr<const std::vector<Action>> acts, int next, bool valid) : m_prev(g_line_seq)
+{
+    m_seq.shared = std::move(acts);
+    m_seq.acts = m_seq.shared.get();
+    m_seq.next = next;
+    m_seq.valid = valid && m_seq.acts != nullptr && LineSeqRestOn();
+    g_line_seq = &m_seq;
+}
+
+void LineSeqRealisedOrder(const std::vector<Action>& acts, const std::vector<int>& order)
+{
+    LineSeq* q = g_line_seq;
+    if (q == nullptr || !q->valid || q->acts != &acts || q->next != 0 || !q->order.empty() || !LineSeqOrderOn())
+    { return; }
+    bool identity = true;
+    for (std::size_t k = 0; k < order.size(); ++k) { if (order[k] != static_cast<int>(k)) { identity = false; break; } }
+    if (identity) { return; }   // the list order is the realised order (a prefix of it, then the list's own tail)
+    std::vector<char> used(acts.size(), 0);
+    std::vector<int> perm;
+    perm.reserve(acts.size());
+    for (const int i : order)
+    {
+        if (i < 0 || static_cast<std::size_t>(i) >= acts.size() || used[static_cast<std::size_t>(i)]) { return; }
+        used[static_cast<std::size_t>(i)] = 1;
+        perm.push_back(i);
+    }
+    for (std::size_t j = 0; j < acts.size(); ++j) { if (!used[j]) { perm.push_back(static_cast<int>(j)); } }
+    q->order = std::move(perm);
+}
+
+std::shared_ptr<const std::vector<Action>> LineSeqSharedActs()
+{
+    LineSeq* q = g_line_seq;
+    if (q == nullptr || q->acts == nullptr) { return nullptr; }
+    if (!q->shared)
+    {
+        // The copy is in the realised order (the stamp's cursor indexes it), so the replay binds it as a plain list.
+        const LineSeqView v = LineSeqActs(*q);
+        std::vector<Action> copy;
+        copy.reserve(v.size());
+        for (std::size_t i = 0; i < v.size(); ++i) { copy.push_back(v[i]); }
+        q->shared = std::make_shared<const std::vector<Action>>(std::move(copy));
+        q->acts = q->shared.get();
+        q->order.clear();
+    }
+    return q->shared;
+}
+
 void NoteLineSeqCast(const CardDefinition& def)
 {
     LineSeq* q = g_line_seq;
     if (q == nullptr || !q->valid) { return; }
-    const std::vector<Action>& acts = *q->acts;
+    const LineSeqView acts = LineSeqActs(*q);
     int i = q->next;
     while (i < static_cast<int>(acts.size()) && !LineSeqIsCast(acts[static_cast<std::size_t>(i)])) { ++i; }
     if (i >= static_cast<int>(acts.size()) || acts[static_cast<std::size_t>(i)].card_name != def.card.m_name)
@@ -12000,6 +12048,9 @@ std::atomic<unsigned long long> g_lk_held_try{0}, g_lk_held_paid{0}, g_lk_opt_tr
 std::atomic<unsigned long long> g_lk_mp_ns{0}, g_lk_fire_idx[4]{};
 // ...and the no-credit calls MTG_LKR_PLAYOUT_OFF declined inside a horizon playout.
 std::atomic<unsigned long long> g_lk_playout_off{0};
+// MTG_LINE_KEEP_SEQ_WALK's share (stats only): calls that judged by the walk, by the phase they returned at, and the
+// walks the in-order amount bound (LineSeqRestAmountBound) refused before they ran.
+std::atomic<unsigned long long> g_lk_wph_n[6]{}, g_lk_wph_ns[6]{}, g_lk_walk_amt{0}, g_lk_walk_joint{0}, g_lk_walk_cut{0};
 struct LineReducerKeepStats
 {
     ~LineReducerKeepStats()
@@ -12029,6 +12080,13 @@ struct LineReducerKeepStats
                      g_lk_opt_try.load(), static_cast<double>(g_lk_mp_ns.load()) / 1e6, g_lk_fire_idx[0].load(),
                      g_lk_fire_idx[1].load(), g_lk_fire_idx[2].load(), g_lk_fire_idx[3].load());
         std::fprintf(stderr, "[line-keep-cut] playout_off=%llu\n", g_lk_playout_off.load());
+        std::fprintf(stderr, "[line-keep-walk] amount=%llu joint=%llu bound_cut=%llu\n", g_lk_walk_amt.load(),
+                     g_lk_walk_joint.load(), g_lk_walk_cut.load());
+        for (int k = 0; k < 6; ++k)
+        {
+            std::fprintf(stderr, "[line-keep-walk-phase] %-15s n=%llu ms=%.1f\n", ph[k], g_lk_wph_n[k].load(),
+                         static_cast<double>(g_lk_wph_ns[k].load()) / 1e6);
+        }
     }
 };
 LineReducerKeepStats g_lrk_stats;
@@ -12415,6 +12473,22 @@ static bool LineKeepCritGate(const GameState& s, const ManaCost& cost_in, const 
     return false;
 }
 
+// MTG_LINE_KEEP_SEQ_WALK: the in-order walk of the bound sequence (MTG_LINE_SEQ_REST, defined below).
+static int LineSeqPayingIndex(const ManaCost& cost_in);
+static bool LineSeqRestPays(const GameState& board, int at);
+static bool LineSeqRestPaysOn(GameState& cb, int at);
+static bool LineSeqRestMakesMana(int at);
+bool LineSeqRestAmountBound(const GameState& state, const ManaCost& cost_in, int at, int* why = nullptr);   // (unit)
+// MTG_LINE_KEEP_SEQ_WALK_BOUND (DEFAULT ON; =0 runs every walk, for the byte-identity check): MTG_LINE_KEEP_SEQ_WALK's
+// exact CPU cut -- the rung asks the walk's bound (LineSeqRestAmountBound: in-order amounts, then the summed bill with
+// the floats) before any walk. Read here
+// only (the shared payer; both apply worlds reach it through LineReducerKeepHold).
+static bool LineKeepSeqWalkBoundOn()
+{
+    static const bool env_on = EnvOn("MTG_LINE_KEEP_SEQ_WALK_BOUND", true);
+    return env_on;
+}
+
 // The rung's own payments (its trials, and the oracle table's verifications) never re-enter it.
 static thread_local int t_lrk_depth = 0;
 // MTG_LINE_REDUCER_KEEP's options-table cap: the rung takes the FIRST option of the oracle's table that keeps the rest
@@ -12446,10 +12520,16 @@ static LineKeepPlan LineReducerKeepHold(const GameState& state, const ManaCost& 
     if (keep_all && s_stats) { g_lka_entry.fetch_add(1, std::memory_order_relaxed); }
     struct PhaseClock
     {
-        bool on; int phase = 0; bool rock = false; std::chrono::steady_clock::time_point t0;
+        bool on; int phase = 0; bool rock = false; std::chrono::steady_clock::time_point t0; bool walk = false;
         ~PhaseClock()
         {
             if (!on) { return; }
+            if (walk)
+            {
+                g_lk_wph_n[phase].fetch_add(1, std::memory_order_relaxed);
+                g_lk_wph_ns[phase].fetch_add(static_cast<unsigned long long>(std::chrono::duration_cast<
+                    std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count()), std::memory_order_relaxed);
+            }
             const int k = (rock ? 6 : 0) + phase;
             g_lk_ph_n[k].fetch_add(1, std::memory_order_relaxed);
             g_lk_ph_ns[k].fetch_add(static_cast<unsigned long long>(std::chrono::duration_cast<std::chrono::nanoseconds>(
@@ -12692,11 +12772,63 @@ static LineKeepPlan LineReducerKeepHold(const GameState& state, const ManaCost& 
         ritual_tight = true;
         ritual_units = 0;   // the float is already netted out of joint_t
     }
+    // MTG_LINE_KEEP_SEQ_WALK (EngineFlags.h): the bound sequence's index of this payment's cast, when the walk can judge
+    // the rest IN ORDER (crediting the rest's own rituals). `walk`: a summed test below refused, so only the walk judges.
+    // Only a line that MAKES mana in the walk from this cast on (a ritual, an impulse float, a noncreature artifact
+    // entering) can pay in order where a summed test refused: without one the walk is at least as strict as the summed
+    // bill, so the rung keeps its cheap refusal (LineSeqRestMakesMana; the walk's trial boards are the lever's CPU cost).
+    int seq_at = LineKeepSeqWalkOn() ? LineSeqPayingIndex(cost_in) : -1;
+    if (seq_at >= 0 && !LineSeqRestMakesMana(seq_at)) { seq_at = -1; }
+    // MTG_LINE_KEEP_SEQ_WALK_BOUND (above): before the walk judges anything, its in-order AMOUNT bound -- a
+    // necessary condition of every walk from every board this payment can leave (LineSeqRestAmountBound). A refusal
+    // there is the walk's own on every repair, so the rung keeps its cheap refusal (exact). Read lazily, once.
+    int seq_bound = -1;   // -1 not read, 0 refused, 1 passed
+    auto walk_bound_ok = [&]() -> bool
+    {
+        if (seq_bound < 0)
+        {
+            seq_bound = (!LineKeepSeqWalkBoundOn() || LineSeqRestAmountBound(state, cost_in, seq_at)) ? 1 : 0;
+            if (seq_bound == 0 && s_stats) { g_lk_walk_cut.fetch_add(1, std::memory_order_relaxed); }
+        }
+        return seq_bound == 1;
+    };
+    // DIAGNOSTIC (stats only, with the bound off): a walk that FIRED where the bound would have refused (expected none).
+    // Its one finding so far was not the bound's: Extra Turns' 45 (seeds 34000050) were phantom mana from a payable-mana
+    // cache key blind to Extraplanar Lens (MTG_MANA_CACHE_LENS_KEY, SpellEffects.cpp); with the key fixed they are 0.
+    auto bound_fire_check = [&]()
+    {
+        if (!s_stats || LineKeepSeqWalkBoundOn()) { return; }
+        int why = 0;
+        if (LineSeqRestAmountBound(state, cost_in, seq_at, &why)) { return; }
+        static std::atomic<int> s_bad{0};
+        const int k = s_bad.fetch_add(1);
+        if (k >= 25) { return; }
+        const LineSeqView av = LineSeqActs(*g_line_seq);
+        std::fprintf(stderr, "[walk-bound-bad] why=%d T%d at=%d cost g%d W%d U%d B%d R%d G%d C%d float=%d line:", why,
+                     state.turn_number, seq_at, cost_in.generic, cost_in.white, cost_in.blue, cost_in.black, cost_in.red,
+                     cost_in.green, cost_in.colorless, floating);
+        for (std::size_t i = 0; i < av.size(); ++i) { std::fprintf(stderr, " %s", av[i].card_name.str().c_str()); }
+        std::fprintf(stderr, " board:");
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != state.active_player_index) { continue; }
+            std::fprintf(stderr, " %s%s", p.card.m_name.str().c_str(), p.tapped ? "(T)" : "");
+        }
+        std::fprintf(stderr, "\n");
+    };
+    bool walk = false;
     if ((rock.def == nullptr || tight)
         && !PaymentManaCovers(state, joint_creature, joint_t.ManaValue() - floating - ritual_units))
     {
-        if (!(tight && s_tcheck)) { return none; }
-        tight_refused = true;
+        if (seq_at >= 0 && !walk_bound_ok()) { seq_at = -1; }
+        if (seq_at >= 0)
+        {
+            walk = true;
+            _ph.walk = true;
+            if (s_stats) { g_lk_walk_amt.fetch_add(1, std::memory_order_relaxed); }
+        }
+        else if (!(tight && s_tcheck)) { return none; }
+        else { tight_refused = true; }
     }
     auto tight_dump = [&](const char* how)
     {
@@ -12754,22 +12886,44 @@ static LineKeepPlan LineReducerKeepHold(const GameState& state, const ManaCost& 
         ManaPool av_a2 = available ? *available : ManaPool{};
         if (!TapForCostSharedDiag(a2.Board(), cost_in, for_creature, available ? &av_a2 : nullptr, honor_legacy_cco))
         { return none; }
-        if (LineBillPayableOn(a2.Board(), rest, rest_creature, rock)) { return none; }   // a2 is not read again
+        if (walk) { if (LineSeqRestPays(a2.Board(), seq_at)) { return none; } }   // the greedy keeps the line in order
+        else if (LineBillPayableOn(a2.Board(), rest, rest_creature, rock)) { return none; }   // a2 is not read again
     }
     else
     {
         _ph.phase = 1;
-        if (LineBillPayable(a.Board(), rest, rest_creature, rock)) { return none; }
+        if (walk) { if (LineSeqRestPays(a.Board(), seq_at)) { return none; } }
+        else if (LineBillPayable(a.Board(), rest, rest_creature, rock)) { return none; }
     }
     _ph.phase = 2;
-    bool joint_ok = (tight || ritual_tight) ? LineBillPayable(state, joint_t, joint_creature)
-                                            : LineBillPayable(state, joint, joint_creature, rock);
-    if (!joint_ok && tight && s_tcheck)
+    if (!walk)
     {
-        tight_refused = true;
-        joint_ok = LineBillPayable(state, joint, joint_creature, rock);
+        bool joint_ok = (tight || ritual_tight) ? LineBillPayable(state, joint_t, joint_creature)
+                                                : LineBillPayable(state, joint, joint_creature, rock);
+        if (!joint_ok && tight && s_tcheck)
+        {
+            tight_refused = true;
+            joint_ok = LineBillPayable(state, joint, joint_creature, rock);
+        }
+        if (!joint_ok)
+        {
+            // The summed joint refuses every repair; the walk may still find one (the rest's rituals pay the rest),
+            // when the greedy's payment strands the rest in order too.
+            if (seq_at < 0 || !walk_bound_ok()) { return none; }
+            if (keep_all)   // the trial boards were spent by the summed tests: the greedy once more, for the walk
+            {
+                RampScratch g(state);
+                ManaPool av_g = available ? *available : ManaPool{};
+                if (!TapForCostSharedDiag(g.Board(), cost_in, for_creature, available ? &av_g : nullptr, honor_legacy_cco)
+                    || LineSeqRestPaysOn(g.Board(), seq_at))
+                { return none; }
+            }
+            else if (LineSeqRestPays(a.Board(), seq_at)) { return none; }
+            walk = true;
+            _ph.walk = true;
+            if (s_stats) { g_lk_walk_joint.fetch_add(1, std::memory_order_relaxed); }
+        }
     }
-    if (!joint_ok) { return none; }
     _ph.phase = 3;
     (keep_all ? g_lka_strand : g_lrk_strand).fetch_add(1, std::memory_order_relaxed);
     if (!keep_all) { PaymentTapped(state, a.Board(), tapped, nullptr); }
@@ -12816,10 +12970,12 @@ static LineKeepPlan LineReducerKeepHold(const GameState& state, const ManaCost& 
             if (!PayHoldingSet(b.Board(), held, cost_in, for_creature, available ? &av_b : nullptr, honor_legacy_cco))
             { continue; }
             if (s_stats) { g_lk_held_paid.fetch_add(1, std::memory_order_relaxed); }
-            if (!LineBillPayableOn(b.Board(), rest, rest_creature, rock)) { continue; }
+            if (walk ? !LineSeqRestPaysOn(b.Board(), seq_at) : !LineBillPayableOn(b.Board(), rest, rest_creature, rock))
+            { continue; }
             (keep_all ? g_lka_fired : g_lrk_fired).fetch_add(1, std::memory_order_relaxed);
             if (keep_all && g_line_keep_bound == kLineKeepCrit) { g_lkc_fired.fetch_add(1, std::memory_order_relaxed); }
             if (rock.def != nullptr) { g_lkr_fired.fetch_add(1, std::memory_order_relaxed); }
+            if (walk) { bound_fire_check(); }
             _ph.phase = 4;
             tight_dump("held");
             none.held = held;
@@ -12872,11 +13028,13 @@ static LineKeepPlan LineReducerKeepHold(const GameState& state, const ManaCost& 
             if (!MakeLineKeepOption(b.Board(), opt, cost_in, for_creature, available ? &av_b : nullptr,
                                     honor_legacy_cco))
             { continue; }
-            if (!LineBillPayableOn(b.Board(), rest, rest_creature, rock)) { continue; }
+            if (walk ? !LineSeqRestPaysOn(b.Board(), seq_at) : !LineBillPayableOn(b.Board(), rest, rest_creature, rock))
+            { continue; }
             (keep_all ? g_lka_fired : g_lrk_fired).fetch_add(1, std::memory_order_relaxed);
             if (keep_all && g_line_keep_bound == kLineKeepCrit) { g_lkc_fired.fetch_add(1, std::memory_order_relaxed); }
             if (rock.def != nullptr) { g_lkr_fired.fetch_add(1, std::memory_order_relaxed); }
             if (s_stats) { g_lk_fire_idx[std::min<std::size_t>(i, 3)].fetch_add(1, std::memory_order_relaxed); }
+            if (walk) { bound_fire_check(); }
             _ph.phase = 5;
             tight_dump("table");
             none.opt = opt;
@@ -14303,12 +14461,61 @@ static bool LumpAwareBillPayableOpener(const GameState& board, const ManaCost& b
 // The index in the bound sequence of the cast this payment is for, when the sequence is in step with it: the cast
 // stepped last is the spell being paid, and the casts after it owe exactly the hold's rest (LineRestAfter: the same
 // coloured pips; the same generic up to the generic the line's own same-turn reducers have taken off). -1 otherwise.
+// What the casts acts[from..] owe of each colour that a payment before them should keep floating (the walk and the owed
+// float keep): the colour's pips when none of those casts makes it (a ritual's float colour, an impulse cast's chosen
+// colour); with MTG_LINE_SEQ_KEEP_MAKER also, for a colour one of them does make, the pips of the casts up to and
+// including its FIRST maker (a ritual's output cannot pay its own cost, nor anything cast before it). False when a cast's
+// definition is unknown.
+static bool LineSeqKeepOwed(const LineSeqView& acts, std::size_t from, int keep_out[5])
+{
+    const bool maker_on = LineSeqKeepMakerOn();
+    // The cast being paid (acts[from - 1]): its own output lands right after this payment, before every cast in the
+    // rest, so a colour it makes is not kept for the maker rule (the round-4 reading: 0). Unit: Dragonstorm s30152803.
+    int self_made = 0;
+    if (maker_on && from > 0 && LineSeqIsCast(acts[from - 1]))
+    {
+        const Action& sa = acts[from - 1];
+        const CardDefinition* sd = sa.def != nullptr ? sa.def : CardDatabase::Instance().Lookup(sa.card_name.str());
+        if (sd == nullptr) { return false; }
+        ManaPool mk;
+        if (sd->params.ritual_floating_mana > 0) { AddColorToPool(mk, sd->params.ritual_float_color, 1); }
+        if (sd->params.impulse_float_amount > 0) { AddColorToPool(mk, sa.chosen_float_color.str(), 1); }
+        const int mc[5] = { mk.white, mk.blue, mk.black, mk.red, mk.green };
+        for (int x = 0; x < 5; ++x) { if (mc[x] > 0) { self_made |= 1 << x; } }
+    }
+    int owed[5] = { 0, 0, 0, 0, 0 };
+    int before[5] = { 0, 0, 0, 0, 0 };   // pips up to and including the first maker of the colour
+    int made = 0;
+    for (std::size_t j = from; j < acts.size(); ++j)
+    {
+        const Action& b = acts[j];
+        if (!LineSeqIsCast(b)) { continue; }
+        const ManaCost& bc = b.cost;
+        const int pip[5] = { bc.white, bc.blue, bc.black, bc.red, bc.green };
+        for (int x = 0; x < 5; ++x)
+        {
+            owed[x] += pip[x];
+            if (!((made >> x) & 1)) { before[x] += pip[x]; }
+        }
+        const CardDefinition* bd = b.def != nullptr ? b.def : CardDatabase::Instance().Lookup(b.card_name.str());
+        if (bd == nullptr) { return false; }
+        ManaPool mk;
+        if (bd->params.ritual_floating_mana > 0) { AddColorToPool(mk, bd->params.ritual_float_color, 1); }
+        if (bd->params.impulse_float_amount > 0) { AddColorToPool(mk, b.chosen_float_color.str(), 1); }
+        const int mc[5] = { mk.white, mk.blue, mk.black, mk.red, mk.green };
+        for (int x = 0; x < 5; ++x) { if (mc[x] > 0) { made |= 1 << x; } }
+    }
+    for (int x = 0; x < 5; ++x)
+    { keep_out[x] = !((made >> x) & 1) ? owed[x] : (maker_on && !((self_made >> x) & 1) ? before[x] : 0); }
+    return true;
+}
+
 static int LineSeqPayingIndex(const ManaCost& cost_in)
 {
     const LineSeq* q = g_line_seq;
     if (q == nullptr || !q->valid || q->next <= 0 || g_line_hold_has_acts || !LineSeqRestOn()) { return -1; }
     const Card* pc = PayingSpellCard();
-    const std::vector<Action>& acts = *q->acts;
+    const LineSeqView acts = LineSeqActs(*q);
     if (pc == nullptr || acts[static_cast<std::size_t>(q->next - 1)].card_name != pc->m_name) { return -1; }
     int rest_pips[5];
     const int rest_mv = LineRestAfter(cost_in, rest_pips);
@@ -14405,11 +14612,160 @@ static bool LineSeqPayOn(GameState& c, const ManaCost& bill, bool for_creature, 
 // payments read no line and no sequence.
 // LineSeqRestPaysOn walks ON `cb` itself, which it spends: for a scratch board the caller discards it saves the copy
 // (the same board, so the same answer).
+// MTG_LINE_KEEP_SEQ_WALK's pre-filter: does acts[at] (the cast being paid; it resolves first in the walk) or a cast after
+// it add mana in the walk (LineSeqRestPaysOn's resolve: a ritual's float, an impulse cast's float, a noncreature artifact
+// entering)? If none does, no mana appears mid-walk, so the walk paying the rest in order implies the summed bill pays it:
+// a summed refusal is then the walk's too, and the rung keeps its cheap refusal. An unknown definition reads as yes (the
+// walk itself refuses it). Unit: Niv payment hole 2 (the Signet being paid is the producer).
+static bool LineSeqRestMakesMana(int at)
+{
+    const LineSeq* q = g_line_seq;
+    if (q == nullptr || at < 0) { return false; }
+    const LineSeqView acts = LineSeqActs(*q);
+    for (std::size_t i = static_cast<std::size_t>(at); i < acts.size(); ++i)
+    {
+        const Action& a = acts[i];
+        if (!LineSeqIsCast(a)) { continue; }
+        const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
+        if (d == nullptr) { return true; }
+        if ((IsManaRitual(*d) && !d->params.untap_x_mana_sources) || d->params.impulse_float_amount > 0
+            || (d->card.HasType(CardType::Artifact) && !d->card.IsCreature()))
+        { return true; }
+    }
+    return false;
+}
+
+// MTG_LINE_KEEP_SEQ_WALK_BOUND: THE WALK'S IN-ORDER AMOUNT BOUND. False only when no walk (LineSeqRestPaysOn from
+// acts[at]) can pay the rest from ANY board a payment of `cost_in` on `state` leaves -- so the line-keep rung, which
+// would judge every hold-out and table option by such a walk, can keep its cheap refusal. It counts amounts only, in the
+// walk's own order: what the board can make at most (PaymentManaCovers' bound, a proof of unpayability, on `z` = `state`
+// with every noncreature artifact of acts[at..] already in place as the walk's resolve puts them, in either creature
+// mode) plus the float, against this bill and then each later cast's live cost, less the ritual / impulse floats of the
+// casts that resolved before it. Every term errs toward paying: no source taps twice in a walk (it untaps nothing), a
+// ritual's float is RitualFloatAmount on a board whose graveyard is the walk's, an impulse float counts even when not
+// cast from hand, and each live cost is read on `z` (every reducer / affinity artifact already in, a lower bound; a cost
+// TAXED by an artifact of the rest -- noncreature_spell_tax -- would not be, so such a line is not bounded). Then the
+// same casts as ONE summed bill with every float added in its colour (below). A cast the walk cannot model (unknown, or
+// not `simple`) ends every walk with false, and so this. Exact: it removes only walks that fail. CPU 2026-11-29: Extra Turns' Howling Mine / Horn of Greed lines sent every amount-refused payment to the
+// walk's whole repair table (+65% instructions on a 25-game chunk), none of which could pay.
+bool LineSeqRestAmountBound(const GameState& state, const ManaCost& cost_in, int at, int* why)
+{
+    int why_l = 0;
+    if (why == nullptr) { why = &why_l; }
+    const LineSeq* q = g_line_seq;
+    if (q == nullptr || at < 0) { return true; }
+    const LineSeqView acts = LineSeqActs(*q);
+    auto def_of = [](const Action& a) -> const CardDefinition*
+    { return a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name.str()); };
+    auto simple = [](const Action& a) -> bool   // LineSeqRestPaysOn's own test
+    {
+        return !a.alt_cost && !a.kicked && !a.evoke && !a.emerge && !a.awaken && a.face_down == 0
+            && a.soulfire_own_targets == 0 && !a.bestow;
+    };
+    RampScratch zs(state);
+    GameState& z = zs.Board();
+    for (std::size_t i = static_cast<std::size_t>(at); i < acts.size(); ++i)
+    {
+        const Action& a = acts[i];
+        if (i != static_cast<std::size_t>(at) && !LineSeqIsCast(a)) { continue; }
+        const CardDefinition* d = def_of(a);
+        if (d == nullptr || !simple(a)) { *why = 1; return false; }
+        if (!d->card.HasType(CardType::Artifact) || d->card.IsCreature()) { continue; }
+        if (d->params.noncreature_spell_tax > 0) { return true; }
+        Permanent perm;
+        perm.card = d->card;
+        perm.card.m_number = 100000 + static_cast<int>(&a - acts.data());
+        perm.controller_index = z.active_player_index;
+        perm.owner_index = z.active_player_index;
+        perm.tapped = d->params.enters_tapped;
+        z.battlefield.push_back(perm);
+    }
+    auto made = [&](const Action& a, const CardDefinition& d) -> int
+    {
+        int m = 0;
+        if (IsManaRitual(d) && !d.params.untap_x_mana_sources) { m += RitualFloatAmount(z, d, a.chosen_x, a.splice_count + 1); }
+        if (d.params.impulse_float_amount > 0) { m += d.params.impulse_float_amount; }
+        return m;
+    };
+    // ...and the floats by colour, as the walk's resolve adds them (a ritual's in its float colour, wild when it names
+    // none; an impulse cast's in its chosen colour), for the residual test below.
+    auto made_pool = [&](const Action& a, const CardDefinition& d) -> ManaPool
+    {
+        ManaPool mk;
+        if (IsManaRitual(d) && !d.params.untap_x_mana_sources)
+        { AddColorToPool(mk, d.params.ritual_float_color, RitualFloatAmount(z, d, a.chosen_x, a.splice_count + 1)); }
+        if (d.params.impulse_float_amount > 0 && !a.chosen_float_color.str().empty())
+        { AddColorToPool(mk, a.chosen_float_color.str(), d.params.impulse_float_amount); }
+        return mk;
+    };
+    ManaPool extra;            // every float (the summed fallback)
+    int avail[6] = { 0, 0, 0, 0, 0, 0 };   // floats made so far and not yet set on a pip: W U B R G C
+    auto add_avail = [&](const ManaPool& mk)
+    {
+        extra.AddPool(mk);
+        avail[0] += mk.white; avail[1] += mk.blue; avail[2] += mk.black; avail[3] += mk.red; avail[4] += mk.green;
+        avail[5] += mk.colorless;
+    };
+    long long spent = cost_in.ManaValue();
+    const Action& a0 = acts[static_cast<std::size_t>(at)];
+    long long floats = made(a0, *def_of(a0));
+    long long need = spent;
+    ManaCost joint = cost_in;      // this bill and every later live cost, summed
+    ManaCost residual = cost_in;   // ...less what the floats can pay of them (nothing floats before this bill)
+    long long gen_after = 0;       // generic of the casts paid after a float exists
+    add_avail(made_pool(a0, *def_of(a0)));
+    for (std::size_t i = static_cast<std::size_t>(at) + 1; i < acts.size(); ++i)
+    {
+        const Action& a = acts[i];
+        if (!LineSeqIsCast(a)) { continue; }
+        const CardDefinition& d = *def_of(a);
+        if (!a.free_cast)
+        {
+            ManaCost ec = EffectiveSpellCost(d, z, a.splice_count + 1);
+            spent += ec.ManaValue();
+            need = std::max(need, spent - floats);
+            AddManaCost(joint, ec);
+            int* pip[6] = { &ec.white, &ec.blue, &ec.black, &ec.red, &ec.green, &ec.colorless };
+            for (int x = 0; x < 6; ++x)
+            {
+                const int c = std::min(avail[x], *pip[x]);
+                *pip[x] -= c;
+                avail[x] -= c;
+            }
+            if (extra.Total() > 0) { gen_after += ec.generic; }
+            AddManaCost(residual, ec);
+        }
+        floats += made(a, d);
+        add_avail(made_pool(a, d));
+    }
+    const int n = static_cast<int>(need) - static_cast<int>(z.floating_mana.Total());
+    if (!PaymentManaCovers(z, true, n) && !PaymentManaCovers(z, false, n)) { *why = 2; return false; }
+    // THE RESIDUAL TEST (colours, in order). Every walk pays its casts out of the board's sources (each tapped at most
+    // once), the float, the rest's artifacts and the floats its casts add -- a float only for the casts AFTER its maker.
+    // Take the floats off the bills as far as they can go: each colour's units on that colour's pips of the casts after
+    // their maker, earliest first (all of one colour are alike, so this sets the most of them on pips), then what is left
+    // on the generic of the casts after the first maker (an over-count: some of those units came later). A walk's own
+    // use of the floats leaves the board a bill at least as hard (it sets no more units on each colour's pips, and a pip
+    // it pays from the board stands for a generic here), so the residual -- this bill and each later live cost, a lower
+    // bound on `z` as above -- is payable on `z` alone whenever some walk pays. LumpAwareBillPayable is the rung's own
+    // complete summed judge (the backtracker, each lump cracked in each pip colour; "payable" past three lumps), in its
+    // looser creature mode. A wild float (a ritual naming no colour) could meet any pip: then the summed bill with every
+    // float added at once, looser still. A refusal: no walk pays.
+    // ...and NOT with a source on `z` that converts floating mana (AnyUntappedFilterSource: a filter land, a ramp filter,
+    // a scaled land): a float fed into it comes out in another colour (Cascade Bluffs: a ritual's {R} -> {U}{U}).
+    if (extra.wild > 0 || (extra.Total() > 0 && AnyUntappedFilterSource(z)))
+    { *why = 4; return LumpAwareBillPayable(z, joint, extra); }
+    const long long left = static_cast<long long>(avail[0]) + avail[1] + avail[2] + avail[3] + avail[4] + avail[5];
+    residual.generic -= static_cast<int>(std::min({ left, gen_after, static_cast<long long>(residual.generic) }));
+    *why = 3;
+    return LumpAwareBillPayable(z, residual, ManaPool{});
+}
+
 static bool LineSeqRestPaysOn(GameState& cb, int at)
 {
     const LineSeq* q = g_line_seq;
     if (q == nullptr) { return false; }
-    const std::vector<Action>& acts = *q->acts;
+    const LineSeqView acts = LineSeqActs(*q);
     const RevealLogPause quiet;
     LineUnpaidCostScope _luc(ManaCost{});
     GameState* const c = &cb;
@@ -14482,6 +14838,10 @@ static bool LineSeqRestPaysOn(GameState& cb, int at)
                 const int mc[5] = { mk.white, mk.blue, mk.black, mk.red, mk.green };
                 for (int x = 0; x < 5; ++x) { if (mc[x] > 0) { made |= 1 << x; } }
             }
+            // MTG_LINE_SEQ_KEEP_MAKER: a colour made only later is still kept for the casts up to its first maker.
+            int before[5] = { 0, 0, 0, 0, 0 };
+            if (LineSeqKeepMakerOn() && made != 0 && !LineSeqKeepOwed(acts, i + 1, before))
+            { for (int& v : before) { v = 0; } }
             ManaPool keep;
             int cols = 0;
             const int pip[5] = { ec.white, ec.blue, ec.black, ec.red, ec.green };
@@ -14490,6 +14850,7 @@ static bool LineSeqRestPaysOn(GameState& cb, int at)
             {
                 if (pip[x] > 0 || owed[x] > 0) { cols |= 1 << x; }
                 if (owed[x] > 0 && !((made >> x) & 1)) { *kp[x] = owed[x]; }
+                else if (owed[x] > 0 && LineSeqKeepMakerOn()) { *kp[x] = before[x]; }
             }
             if (ec.ManaValue() > 0 && !LineSeqPayOn(*c, ec, d->card.IsCreature(), keep, cols)) { return false; }
         }
@@ -14676,21 +15037,11 @@ static int KeepOwedFloatPay(GameState& state, const ManaCost& cost_in, bool for_
         for (int x = 0; x < 5; ++x) { if (rest_pips[x] > 0 && have[x] > own[x]) { any = true; } }
         if (!any) { return -1; }
     }
-    // The colours the rest owes that none of its casts makes, and the floating units of each beyond this bill's pips.
-    const std::vector<Action>& acts = *g_line_seq->acts;
-    int made = 0;
-    for (std::size_t j = static_cast<std::size_t>(at) + 1; j < acts.size(); ++j)
-    {
-        const Action& b = acts[j];
-        if (!LineSeqIsCast(b)) { continue; }
-        const CardDefinition* bd = b.def != nullptr ? b.def : CardDatabase::Instance().Lookup(b.card_name.str());
-        if (bd == nullptr) { return -1; }
-        ManaPool mk;
-        if (bd->params.ritual_floating_mana > 0) { AddColorToPool(mk, bd->params.ritual_float_color, 1); }
-        if (bd->params.impulse_float_amount > 0) { AddColorToPool(mk, b.chosen_float_color.str(), 1); }
-        const int mc[5] = { mk.white, mk.blue, mk.black, mk.red, mk.green };
-        for (int x = 0; x < 5; ++x) { if (mc[x] > 0) { made |= 1 << x; } }
-    }
+    // The colours the rest owes that none of its casts makes (MTG_LINE_SEQ_KEEP_MAKER: or makes only later -- the pips
+    // up to its first maker), and the floating units of each beyond this bill's pips.
+    const LineSeqView acts = LineSeqActs(*g_line_seq);
+    int owed_keep[5];
+    if (!LineSeqKeepOwed(acts, static_cast<std::size_t>(at) + 1, owed_keep)) { return -1; }
     const ManaPool& f = state.floating_mana;
     const int fl[5] = { f.white, f.blue, f.black, f.red, f.green };
     const int pip[5] = { cost_in.white, cost_in.blue, cost_in.black, cost_in.red, cost_in.green };
@@ -14698,8 +15049,8 @@ static int KeepOwedFloatPay(GameState& state, const ManaCost& cost_in, bool for_
     int* kp[5] = { &keep.white, &keep.blue, &keep.black, &keep.red, &keep.green };
     for (int x = 0; x < 5; ++x)
     {
-        if (rest_pips[x] <= 0 || ((made >> x) & 1)) { continue; }
-        *kp[x] = std::min(rest_pips[x], std::max(0, fl[x] - pip[x]));
+        if (rest_pips[x] <= 0 || owed_keep[x] <= 0) { continue; }
+        *kp[x] = std::min(std::min(rest_pips[x], owed_keep[x]), std::max(0, fl[x] - pip[x]));
     }
     if (keep.Total() == 0) { return -1; }
     const ManaPool ritual = LineKeepRockFor(state).ritual;

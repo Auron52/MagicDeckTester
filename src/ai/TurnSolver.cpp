@@ -75885,6 +75885,21 @@ bool ContinuationOpensUnseen(const GameState& state, const std::vector<Action>* 
 // continuation casts, one paid copy is counted live and its cost comes off the hold (an under-count, clamped;
 // harmless while the hold owes none of those pips). The hold only ORDERS payments (each rule is a held first
 // attempt with an unrestricted retry), so this changes which sources pay first, never what can be paid.
+// MTG_CONT_LINE_KEEP / MTG_CONT_LINE_SEQ (EngineFlags.h): a continuation's cast section seeds the line-keep rung and
+// binds its casts in order, from its own casts, with the main plan's builders (ApplyPlanDirect / AIEngine::TakeTurn
+// bind the same from plan.actions). Bound right after the section's LineUnpaidCostScope, which clears both.
+void BindContinuationLineSeeds(const GameState& state, const std::vector<Action>& cont,
+                               std::optional<LineReducerCreditScope>& lrc, std::optional<LineSeqScope>& lsq)
+{
+    if (ContLineKeepOn())
+    {
+        const int credit = LineReducerCredit(state, cont);
+        const int bound = LineKeepBound(cont);
+        lrc.emplace(credit, (credit > 0 || bound) ? LineNoncreatureMv(cont) : 0, bound);
+    }
+    if (ContLineSeqOn()) { lsq.emplace(cont); }
+}
+
 ManaCost ContinuationLineOwed(const GameState& state, const ManaCost& outer,
                               const std::vector<Action>* invoker, const std::vector<Action>& cont)
 {
@@ -79963,6 +79978,13 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // The line hold as this cast's payment begins (Action::rec_line_hold, stamped on its record below).
         const ManaCost cast_line_unpaid = g_line_unpaid_cost;
         const bool     cast_line_unseen = g_line_opens_unseen;
+        const int      cast_keep_credit = g_line_reducer_credit;   // ...and the rung's seed (MTG_CONT_LINE_KEEP)
+        const int      cast_keep_nc_mv  = g_line_noncreature_mv;
+        const int      cast_keep_bound  = g_line_keep_bound;
+        // ...and the sequence (MTG_CONT_LINE_SEQ): the list, the cursor before this cast's own step, valid or not.
+        const LineSeq* const cast_seq = ContLineSeqOn() ? g_line_seq : nullptr;
+        const int      cast_seq_next  = cast_seq != nullptr ? cast_seq->next : 0;
+        const bool     cast_seq_valid = cast_seq != nullptr && cast_seq->valid;
         const bool     rip_precast = ripple_precast;            // ...and the ripple one-shots
         ripple_precast = false;
         const int      rip_number  = ripple_cast_number;
@@ -81157,7 +81179,13 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 rec.rec_payment_traits = CapturePlanTraitsForRecord(pt);
                 rec.rec_pump_target = g_tap_keep_last_card;
             }
-            rec.rec_line_hold = std::make_shared<const LineHoldStamp>(LineHoldStamp{ cast_line_unpaid, cast_line_unseen });
+            {
+                LineHoldStamp st{ cast_line_unpaid, cast_line_unseen, true, cast_keep_credit, cast_keep_nc_mv,
+                                  cast_keep_bound };
+                if (cast_seq != nullptr && cast_seq == g_line_seq)   // MTG_CONT_LINE_SEQ (still the bound sequence)
+                { st.seq = LineSeqSharedActs(); st.seq_next = cast_seq_next; st.seq_valid = cast_seq_valid; st.seq_set = true; }
+                rec.rec_line_hold = std::make_shared<const LineHoldStamp>(std::move(st));
+            }
             sink_stack.back()->push_back(rec);
             my_bp_sink = &sink_stack.back()->back().breakpoint_casts;
         }
@@ -83924,6 +83952,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         std::optional<LineUnpaidCostScope>  _cont_luc;
         std::optional<LineOpensUnseenScope> _cont_lou;
         std::optional<LineUnseenCarriedScope> _cont_luk;
+        std::optional<LineReducerCreditScope> _cont_lrc;   // MTG_CONT_LINE_KEEP: the rung's seed, after the hold
+        std::optional<LineSeqScope> _cont_lsq;             // MTG_CONT_LINE_SEQ: the continuation's casts in order
         if (cont_line)
         {
             const ManaCost owed = ContinuationLineOwed(state, g_line_unpaid_cost, line_section_acts, acts);
@@ -83932,6 +83962,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             _cont_luc.emplace(owed);
             _cont_lou.emplace(unseen);
             _cont_luk.emplace(carried);
+            BindContinuationLineSeeds(state, acts, _cont_lrc, _cont_lsq);   // executor twin: ExecBindContinuationLine
         }
         // This section now carries the hold: a continuation it invokes takes its re-named casts off THIS list.
         struct SectionActsScope
@@ -84547,6 +84578,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 // (MTG_ETB_TREASURE_SPEND; no-op without a stamped maker; MTG_PAYABLE_ORDER generalises it to
                 // the nearest payable, reveal-aware order). Mirrored in TakeTurn.
                 ApplyPayableCastOrder(state, acts, ord);
+                if (&acts == &plan.actions) { LineSeqRealisedOrder(acts, ord); }   // MTG_LINE_SEQ_ORDER (TakeTurn twin)
                 for (int i : ord)
                 {
                     const Action& a = acts[i];
@@ -84610,6 +84642,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 // no-op without a stamped maker; MTG_PAYABLE_ORDER generalises it). Mirrored in
                 // AIEngine::TakeTurn (lockstep).
                 ApplyPayableCastOrder(state, acts, order);
+                if (&acts == &plan.actions) { LineSeqRealisedOrder(acts, order); }   // MTG_LINE_SEQ_ORDER (TakeTurn twin)
                 for (int i : order)
                 {
                     const Action& a = acts[i];

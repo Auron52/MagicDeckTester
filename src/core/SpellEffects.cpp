@@ -6072,6 +6072,16 @@ inline bool McScalingHashed()
 { static const bool v = EnvOn("MTG_MANA_CACHE_SCALING", true); return v; }
 inline bool McScaledDorkKeyed()
 { static const bool v = EnvOn("MTG_MANA_CACHE_SCALED_DORK", true); return v; }
+// THE LENS KEY (MTG_MANA_CACHE_LENS_KEY, DEFAULT ON; =0 restores the unsound key, A/B hatch only). Extraplanar Lens adds
+// one mana per matching land tap (LensBonusCount: every Lens whose imprinted name is that land's), but a Lens is no mana
+// source, so the key never visited it: a board with one imprinting Lens and one with two (or a Lens not yet imprinted)
+// shared a key while the DFS pays them differently. A stale hit is PHANTOM MANA. Extra Turns 25 games (seeds 34000050):
+// MTG_MANA_CACHE_VERIFY measured 30,141 stale hits of 3.98M; the line-keep walk (MTG_LINE_KEEP_SEQ_WALK) then "paid"
+// {Horn of Greed, Temporal Mastery, Walk the Aeons} (16) off 5 Snow-Covered Islands x 2 Lens (15) on 45 repairs -- a
+// replayed Temporal Mastery payment left 3 floating where the board left 2. Folded per land into its descriptor, only
+// when some permanent has an imprinted land, so every deck without a Lens keys byte-identically.
+inline bool McLensKeyed()
+{ static const bool v = EnvOn("MTG_MANA_CACHE_LENS_KEY", true); return v; }
 inline bool McDomain(const CardDefinition* d)  { return d && d->params.domain_mana; }
 inline bool McScaled(const CardDefinition* d)  { return d && IsScaledManaLand(*d); }
 
@@ -6379,9 +6389,11 @@ inline bool ManaCacheKey(const GameState& state, const ManaCost& cost, bool for_
     // by is_land_aura, and a bare permanent has aura_attached_to == 0).
     static thread_local std::vector<std::pair<int, std::uint64_t>> s_aura_fold;  // (host m_number, fold)
     s_aura_fold.clear();
+    bool any_lens = false;   // THE LENS KEY (McLensKeyed): some permanent (either side) has imprinted a land
     for (int i = 0; i < n; ++i)
     {
         const Permanent& ap = state.battlefield[i];
+        if (!ap.lens_imprinted_land.empty()) { any_lens = true; }
         if (ap.aura_attached_to == 0 || ap.controller_index != active) { continue; }
         const CardDefinition* ad = CardDatabase::Instance().LookupCached(ap.card);
         if (!ad || !ad->params.is_land_aura || ad->params.land_aura_extra_mana <= 0) { continue; }
@@ -6567,6 +6579,12 @@ inline bool ManaCacheKey(const GameState& state, const ManaCost& cost, bool for_
         {
             for (const auto& e : s_aura_fold)
             { if (e.first == p.card.m_number) { smix(e.second, e.second * 0xC2B2AE3D27D4EB4Full); break; } }
+        }
+        // ...and the Lens bonus this land's tap adds (see McLensKeyed).
+        if (any_lens && p.card.IsLand() && McLensKeyed())
+        {
+            const std::uint64_t lb = static_cast<std::uint64_t>(LensBonusCount(state, p));
+            if (lb > 0) { smix(0x1E45'01ull + lb * 0x9E3779B97F4A7C15ull, 0x1E45'02ull ^ (lb << 22)); }
         }
         // Chain-eligibility and the FULL counters vector -- the remaining two components of the
         // sibling collapse's equivalence. Counters matter because a tap DECREMENTS a depletion

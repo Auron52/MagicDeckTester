@@ -1,0 +1,22 @@
+wf-fix oracle-on Worldfire sample (2026-11-29). MTG_MANA_ORACLE=2, play settings (deck profile), 2000 paired games per arm,
+seed 33000000+gi, gi 0..1999, ONE pooled batch (build/scratch/wf-fix/oracle/ab_manifest.json), binary = wf-fix tree
+(7743a7a8d + trace removal + realised-order permutation view). Arms: off = the five levers =0, on = all five =1
+(MTG_LINE_KEEP_SEQ_WALK, MTG_CONT_LINE_KEEP, MTG_CONT_LINE_SEQ, MTG_LINE_SEQ_ORDER, MTG_LINE_SEQ_KEEP_MAKER).
+
+class              off lines/events/games   on lines/events/games
+APPLY-DROP           63 / 27 / 26             13 /  9 /  9
+APPLY-DROP-ORDER     38 / 14 / 14             38 / 14 / 14      (cast-order cluster; not targeted)
+DOMINATED-LAND     3777 /766 /697           3813 /766 /697      (disclosed class)
+play: avg win turn 4.2260 both arms; 78 of 80 25-game chunks byte-identical digest. units on/off 0.9994.
+(cpu on/off 1.028 here is oracle-on CPU, not play CPU -- see the play A/B.)
+
+The 9 APPLY-DROP events left on the "on" arm: need-later casts after a cantrip breakpoint (Brainstorm / Ponder, then a
+Seething Song, Personal Tutor or Mystical Tutor not named by the plan), 5 of 9 with a Lotus Bloom colour choice in the
+oracle's realisation. Seeds 33000199 T3, 33000558 T5, 33000858 T4, 33000958 T3, 33001093 T4, 33001203 T4, 33001244 T3,
+33001399 T4, 33001439 T4.
+
+LEAVE-ONE-OUT oracle sample (same 2000 games, binary db751ad38 = + KEEP_MAKER self-output fix + walk pre-filter;
+build/scratch/wf-fix/oracle/loo_manifest.json). APPLY-DROP events per arm:
+  off 27 | on 9 | no-walk 15 | no-cont-keep 13 | no-cont-seq 15 | no-order 13 | no-maker 11
+APPLY-DROP-ORDER 14 and DOMINATED-LAND 766 on every arm. Every arm's avg 4.2260; no lever removed an event the others keep.
+So each of the five levers closes events the other four do not (walk +6, cont-seq +6, cont-keep +4, order +4, maker +2).

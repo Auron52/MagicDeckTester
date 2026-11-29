@@ -1168,6 +1168,11 @@ enum Slot : int
     UNSEEN_SCARCE_RITUAL_NET, // MTG_UNSEEN_SCARCE_RITUAL_NET  the unseen-keep-scarce drain (SpendFloatingTowardCost) nets the line's later pips by the output of the RITUAL being paid for before it computes a scarce colour's spare units, so a floating red the ritual's own float replaces pays the generic before the line's only {B}. Dragonstorm s30093026 T4 (a continuation's Seething Song spent Kolaghan's {B}). DEFAULT ON; =0 -> byte-identical
     ELVES_EZURI_COUNTS,       // MTG_ELVES_EZURI_COUNTS  Elves (USER 2026-11-27, Ezuri pump vs kicks): ElvesScalingAdmit also admits, below the hold-back band, the Joraga Warcaller / Galadhrim Brigade count that maximises THIS turn's per-Elf bonus when the leftover pays Ezuri's +3/+3 (two kicks + one pump beats four kicks), only when a cheap estimate says the band is not lethal without the pump and the pump line can be. A WIDENING of the band (the search still branches). DEFAULT ON (play-neutral on 6,300 d5 b20 games; closes a line the band made unfindable at any budget); =0 -> the band alone
     VISIBLE_CLOSER_KEEP,      // MTG_VISIBLE_CLOSER_KEEP  the payment of a breakpoint opener that ends the named line (Apex of Power) keeps the visible creature closer in hand payable after it (the sole one, or the one whose bill dominates the others'; VisibleCloserKeepPay, ManaPayment.cpp): when the plain payment provably strands the closer (every crack of the lumps left, the complete backtracker, the opener's ten in the colours the plan can name -- red only for Dragonstorm), the first of a fixed list of alternative payments with a witness is made (the closer's floating colours set aside; the creature-only lands held; a lump cracked in a closer colour with its units set aside). Dragonstorm need-later Karrthus: s30095186 T6 / s30129223 T4 (Apex's generic drained the Bloom's floating {B}), s30092745 T6 / s30113323 T5 / s30087571 T6 (Apex's generic took Unclaimed Territory's {C}). DEFAULT ON; =0 -> byte-identical
+    CONT_LINE_KEEP,           // MTG_CONT_LINE_KEEP  a breakpoint CONTINUATION's cast section binds the line-keep rung's seed (LineKeepBound / LineReducerCredit / LineNoncreatureMv over the continuation's casts) beside its line hold, in both apply worlds and on the committed-line replay (stamped on Action::rec_line_hold); the hold's scope used to clear it, so a continuation's {Seething Song, Ponder} paid Song's generic with the last blue source. Worldfire s30035797 T4. DEFAULT ON; =0 -> byte-identical
+    CONT_LINE_SEQ,            // MTG_CONT_LINE_SEQ  a breakpoint CONTINUATION's cast section binds its casts IN ORDER (LineSeqScope over the continuation's list, as the main plan binds plan.actions) beside its line hold, in both apply worlds and on the committed-line replay (stamped on Action::rec_line_hold), so the owed-float keep and the in-order walk (MTG_LINE_SEQ_REST) reach a continuation's casts: a continuation's Seething Song spent the floating {U} its Ponder needed. Worldfire. DEFAULT ON; =0 -> byte-identical
+    LINE_KEEP_SEQ_WALK,       // MTG_LINE_KEEP_SEQ_WALK  the line-keep rung (LineReducerKeepHold) judges the rest IN ORDER (LineSeqRestPays, crediting the rest's own rituals) where its summed tests refuse -- the amount pre-test or the joint bill -- so a ritual chain's payment that strands a later cast is repaired: Worldfire s30035046 T4 {Seething Song x2, Irencrag Feat, Ponder}, Song paid with Steam Vents + Saprazzan Skerry and Ponder left with no {U}. DEFAULT ON; =0 -> byte-identical
+    LINE_SEQ_ORDER,           // MTG_LINE_SEQ_ORDER  a main cast section re-binds MTG_LINE_SEQ_REST's sequence to the order it really casts (LineSeqRealisedOrder), so a rank-sorted line keeps its owed-float keep and walk. Worldfire {Keldon Halberdier, Seething Song x2, Irencrag Feat}. DEFAULT ON; =0 -> byte-identical
+    LINE_SEQ_KEEP_MAKER,      // MTG_LINE_SEQ_KEEP_MAKER  the owed-float keep and the walk keep a colour the rest makes LATER for the casts up to and including its first maker (a ritual's output cannot pay its own cost). Worldfire Keldon's {4}{R} drained Irencrag Feat's {R}{R}{R}. DEFAULT ON; =0 -> byte-identical
     COUNT
 };
 
@@ -2280,6 +2285,11 @@ inline const char* Name(int slot)
         "MTG_UNSEEN_SCARCE_RITUAL_NET",
         "MTG_ELVES_EZURI_COUNTS",
         "MTG_VISIBLE_CLOSER_KEEP",
+        "MTG_CONT_LINE_KEEP",
+        "MTG_CONT_LINE_SEQ",
+        "MTG_LINE_KEEP_SEQ_WALK",
+        "MTG_LINE_SEQ_ORDER",
+        "MTG_LINE_SEQ_KEEP_MAKER",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

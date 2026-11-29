@@ -1,0 +1,66 @@
+wf-fix handoff 3 (agent 3, 2026-11-29 ~06:45 UTC). Branch wip/wf-fix, worktree /workspaces/MagicDeckTester/.claude/worktrees/wf-fix.
+Brief: /workspaces/MagicDeckTester/build/scratch/wf_brief2.txt (rules, rulings, box rules -- all still apply). Prior: logs/wf-fix/wf-handoff2.txt.
+Scratch: /workspaces/MagicDeckTester/build/scratch/wf-fix/ (binaries mtg.ab2 = db751ad38 levers; mtg.cut1/2/3 = this work).
+
+== COMMITS
+  (this commit) WIP: THE WALK'S BOUND (ManaPayment.cpp LineSeqRestAmountBound, called lazily in LineReducerKeepHold before
+    any walk; env MTG_LINE_KEEP_SEQ_WALK_BOUND=0 disables, local static reader in ManaPayment.cpp only -- adding it to
+    EngineFlags.h/HeuristicArm.h forces a FULL rebuild; NOTE git checkout of a header also bumps its mtime -> full rebuild).
+    Two stages: (1) in-order AMOUNT bound (PaymentManaCovers on z = state + the rest's noncreature artifacts, vs this bill
+    + each later live cost - ritual/impulse floats resolved before it); (2) RESIDUAL test (floats set on pips of casts
+    after their maker, then generic after first maker; residual LumpAwareBillPayable on z alone), falling back to the
+    summed bill+all floats when a float is wild or z has an untapped filter (AnyUntappedFilterSource -- Cascade Bluffs
+    turns a ritual R into UU; without this gate Cyclone lost 222 walk fires).
+    + walk stats under MTG_LINE_REDUCER_KEEP_STATS ([line-keep-walk], [line-keep-walk-phase]) + DIAGNOSTIC
+    [walk-bound-bad] (stats on AND bound off: a walk that FIRED where the bound refuses; expected none).
+    + unit "Worldfire cont line: the walk's in-order bound" (test_worldfire_cont_line.cpp; declares the fn extern).
+
+== MEASUREMENTS (instructions:u, single thread, 25-game chunks, held-out seeds 34000000+; deterministic)
+  LOO on mtg.ab2 (before any cut), vs all-off:      on     nowalk nockeep nocseq noorder nomaker
+    extraturns o50                                 +64.70  +0.95  +64.85 +64.85  +4.36  +64.69
+    cyclone o0                                     +12.31  +1.11   +8.15  +8.59 +11.89  +12.31
+    worldfire o0                                    +5.30  +1.16   +3.94  +4.02  +5.47   +5.28
+    dragonstorm o0                                  +0.38  +0.19   +0.35  +0.28  +0.38   +0.26
+  => the WALK (MTG_LINE_KEEP_SEQ_WALK) is nearly all the cost; in walk mode the rung's table (manaoracle::MinimalPayments)
+     is the hot spot (dwarf perf: cyclone rung 7.2% of total, 4.35% in MinimalPayments; prof2/*.stacks, agg.py).
+  Walk calls: all come from the AMOUNT branch (joint branch = 0 on all four decks). cut1 stats: cyclone 52k walk calls,
+     48.9k strand-nofire, 419 fire; worldfire 13.6k, 0 fire.
+  After the cut, vs all-off (play digests identical on every arm):
+                 ab2-on   cut1(amount+summed)  cut2(+residual, no filter gate)  cut3(=this commit)
+    extraturns   +64.70        +1.16                 +1.18                          +1.19
+    cyclone      +12.31       +11.95                 +1.50 (LOSSY: -222 fires)      +2.67 (exact)
+    worldfire     +5.30        +4.67                 +1.63                          +1.63 (exact)
+    dragonstorm   +0.38        +0.42                 +0.42                          +0.43 (exact)
+  EXACTNESS CHECK = stats (fired / entries) bound-on vs bound-off on the same binary (cut3/<d>.st.err vs .stnb.err):
+    cyclone 6726/1479562 both; worldfire 818/868787 both; dragonstorm 0/94976 both -- EXACT.
+    extraturns: on fired=0 entries=1315716, off fired=45 entries=1308814 -- NOT EXACT: 25 [walk-bound-bad] lines, all
+    why=2 (the AMOUNT stage), T4, line {Ulamog (paid), Horn of Greed (paying, {3}), Temporal Mastery {5}{U}{U}, Walk the
+    Aeons {4}{U}{U}}, board 5 untapped + 2 tapped Snow-Covered Island, 2 Extraplanar Lens, Howling Mines, Horn, Mind
+    Stone(T), float 0. Need 16 vs bound 15 (5 Islands x (1 + 2 Lens)) by my reading, yet the walk fires. NOT YET
+    EXPLAINED. Suspects, in order: (a) the payment's `available` pool (ManaPool* available passed through the rung -- mana
+    outside state.floating_mana?) ; (b) Temporal Mastery's miracle / a free_cast in the plan; (c) Lens bonus vs the bound.
+    Repro: build/scratch/wf-fix/loo2/extraturns.on.json with MTG_LINE_REDUCER_KEEP_STATS=1 MTG_LINE_KEEP_SEQ_WALK_BOUND=0
+    (cut3 binary), grep walk-bound-bad. Fix until bound-on == bound-off stats on extraturns (play digests are equal even
+    now, but the 45 lost repairs are a real narrowing).
+  Units: cut1 binary full suite 4355/4355 passed (unit_full3.log); cut3 "Worldfire cont line*" 6/6 and
+    Worldfire/Niv/Dragonstorm 84/84. CONT_LINE_SEQ unit VERIFIED: its loop asserts PayContinuation == lever (off -> false,
+    on -> true) and passes on the rebuilt test object (in-game board Sandstone Needle + Bazaar + float U) -- it discriminates.
+
+== REMAINING, IN ORDER
+  1. Explain/fix the Extra Turns amount-stage refusals (above). If not quickly explainable, gate the AMOUNT stage off when
+     z holds an imprinting Lens / when `available` is non-null, or drop it in favour of the residual stage, and re-check
+     the four decks' bound-on vs bound-off stats (must be identical) + instructions.
+  2. Remove the [walk-bound-bad] diagnostic or keep it stats-only (it is inert unless stats on and the bound off).
+  3. Per-deck instructions, 13 shapes: build/scratch/wf-fix/instr1/jobs.txt (before=mtg.ab2 on, after=<new bin> on,
+     off=<new bin> off; 50 games, worldfire 100; edit the 'after'/'off' binary path) via logs/wf-fix/par_instr.sh under
+     flock claude_box.lock. Then the held-out play A/B (run_ab.sh <bin> ab2/manifest.json <out>; ab_report.py <out>) and
+     the oracle sample (MTG_MANA_ORACLE=2 <bin> --batch oracle/ab_manifest.json; count APPLY-DROP / APPLY-DROP-ORDER /
+     DOMINATED-LAND lines, events = distinct (seed,T), per arm off/on). logs/wf-fix/chain4.sh chains all three.
+  4. Full unit suite (box_lane 2 slots), commit, push wip/wf-fix, report.
+  NOTE: the box lock is often held by a mana_clean filler gate and other agents' 12-job builds (waits of 10-40 min).
+
+== RUNNING JOBS: none of mine.
+
+== USER RULINGS / BOX RULES: verbatim in wf-handoff2.txt (unchanged). Out of scope: APPLY-DROP-ORDER (Brainstorm before
+   Personal Tutor -- cast order is USER-owned; needs a tutor-before-draw order rescue). Push only wip/wf-fix. Dragonstorm
+   round 5 (wip/ds-apply5) also edits ManaPayment.cpp LineSeq*/LineReducerKeepHold: do not rebase onto it unless told.
