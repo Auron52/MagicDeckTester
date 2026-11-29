@@ -414,6 +414,8 @@ All on the build of commit `84e204640` plus the spawn fix (section 10), Release,
 * `84e204640` the feature: `src/core/ControlInject.{h,cpp}`, the hooks, the job fields, the tax, the
   `GameState` bytes, unit tests, the probe script on the new grammar.
 * `c833f5e22` spawn arrival in a skipped round, the spawn unit check, this document.
+* 2026-11-29 (stage 2): `d3578c677` the S9 / S10 / S11 kinds (section 12); unit 4353/4353; V2(a) smoke
+  byte-identical, V2(b) 40/40 identical (section 11); branch pushed to `origin/feature/control-mode`.
 
 **Remaining (not stage-1 engine work):** the gauntlet baseline table (a `ctrl_record` job per gauntlet deck at
 `max_turns` 15 on fixed held-out seeds) and the delay-table / clairvoyant-sweep drivers (section 7); blocking
@@ -560,6 +562,22 @@ schedule builder never has to infer the end (for an unwon game the game-end roun
 `target=self` event and a lone presence interval are the builder's to interpret (stage-2 report section 3).
 Coverage of `activate`: `ApplyPermAbility` and the Wave's fade exile. Mana abilities, equip and other activation
 routes that bypass `ApplyPermAbility` are not logged (none is a listed control card today).
+
+**Validation (V2, 2026-11-29, build of `d3578c677`, 24 threads).**
+* **V2(a), field absent:** `env MTG_PGO=0 THREADS=24 bash test/regression.sh --smoke` -> 255 passed, 0 failed; per-game
+  audit `configs changed: 0`, `play-changed=0` at searched depth and d0 (byte-identical). The same run covers the
+  S9 / S10 / S11 kinds of section 12, which are inert without `ctrl_inject`.
+* **V2(b), field present:** 40 Enchanted Evening games (seed 8100001, gi 0, `max_turns` 15) as two jobs, without
+  and with `ctrl_log_cards` (7 listed cards) -> per-game digests identical 40/40 (plain: 40/40 won, mean 6.775).
+  364 `[ctrl-sched]` lines (resolve 22, enter 138, leave 138, activate 66); kept as
+  `logs/control-mode/ee-sched-sample.txt`. Sanity against a `--game-trace-dir` trace of 2 games: every
+  `CAST_SPELL` of Calming Verse (1) and Force of Vigor (2) has exactly one `event=resolve`, and a game with no
+  cast has none.
+* **Injection smoke of the section-12 kinds** (Goblins / Landfall / Stompy Surprise, 4 games per kind,
+  `logs/control-mode/s9-s11-inject-smoke.txt`): every `phase` / `point` appears (wave enter / upkeep / exile at
+  start and combat / leave / return; `zero_toughness` start / deaths; `exile ... at=start+combat` at both points).
+  Landfall loses all 4 games under `zero_toughness:4-15` (a land-dependent deck under a land lock) and under the
+  combat exile; plain games are all won.
 
 ## 12. Mid-turn and continuous effects: `at=combat`, `zero_toughness`, `wave` (stage 2, 2026-11-28)
 

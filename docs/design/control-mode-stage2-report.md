@@ -406,7 +406,7 @@ Enchanted Evening's marker does not carry `control_score: true` yet, and the dec
 | # | check | how | status |
 |---|---|---|---|
 | V1 | no control effect -> `E == W` exactly, per game | unit test; end to end, a deck with no control-based card (31 decks qualify, e.g. Stompy Surprise) produces empty schedules and its report prints `E - W = 0.000` | unit: PASS. **End to end: PASS** (2026-11-28): 10 real Stompy Surprise games (`games make`, small lane) -> 10 empty schedules -> assemble against all 65 gauntlet decks -> `E 3.800 beside raw W 3.800 (E - W +0.000)`, both forms; 0 cells needed |
-| V2 | the schedule log changes nothing | per-game digests of Enchanted Evening's games identical with and without `ctrl_log_cards`; smoke byte-identical (the field is absent) | to run |
+| V2 | the schedule log changes nothing | per-game digests of Enchanted Evening's games identical with and without `ctrl_log_cards`; smoke byte-identical (the field is absent) | **PASS** (2026-11-29): smoke 255/255, play-changed 0 (`MTG_PGO=0`, 24 threads); 40 EE games identical 40/40 with and without the field, 364 `[ctrl-sched]` lines (`logs/control-mode/ee-sched-sample.txt`); harness doc section 11 |
 | V3 | a known lock -> `E == L` | unit test; end to end, a hand-built `skip:L;skip:L+1;...;skip:15` schedule (a lock made of the prototype's `skip`) must leave every replay unwon, so `D = inf` and `E = L` exactly, per game | unit: PASS (`test/control_replay_test.py` too, through make / ingest / assemble). **End to end: PASS**: `skip:3..15` (on the play) / `skip:4..15` (on the draw) on Burn + Stompy, 78 real cells (`make` -> engine -> `ingest`), every one unwon at its early-stop cap, so E = 3 exactly on every unscreened pair; the 2 pairs screened by rule 1 (killed on round 3) score W, E_d = 3.150 as predicted |
 | V4 | monotonicity | unit property tests (floor, `E <= W`, in W, in D, a later effect); end to end, a schedule's measured E never rises when an effect is appended, and its prefix cells are bit-identical to the shorter schedule's cells (determinism) | unit: PASS; driver: PASS (30 random trials through the cache; the shorter schedule's cells are reused, not re-run) |
 | V5 | `LB <= E` for every continuation | unit property test, both forms, 24,000 continuations each | PASS |
@@ -449,7 +449,7 @@ Enchanted Evening's marker does not carry `control_score: true` yet, and the dec
   UNDISRUPTED game that does not kill by 15 gives no credit (`D = 0`). Default: as stated. The pessimistic
   `censored="bound"` variant (`D = 16 - K`) is available. The defaults are confined to games with no kill inside
   15 rounds. Q5's raised horizon is what makes those rare.
-* **S3. Enchanted Evening's set-up.** Its marker has no `control_score: true`, and the folder has no play profile
+* **S3. Enchanted Evening's set-up.** **DONE: `control_score: true` in the marker (2026-11-28) and play profile `1ff89e14e` (2026-11-29; profile only, per Q6).** Its marker had no `control_score: true`, and the folder had no play profile
   (only the `.cod` and the marker). Default: add `"control_score": true` to the marker, and generate a play
   profile with `scripts/analyze_deck.py` before stage 2. Per Q6 it gets no keep table and no value leaf.
 * **S4. Classification corrections.**
