@@ -25,8 +25,40 @@ Brief: `/workspaces/MagicDeckTester/build/scratch/gal_oracle_brief.txt` (read it
 4. PreKey: stable counting sort instead of a per-class scan (same key).
 Check modes: MTG_ORACLE_FED_ZERO_FOLD_CHECK, MTG_ORACLE_PURE_FACE_FOLD_CHECK, MTG_ORACLE_TAP_GOAL_FOLD_CHECK.
 
-## Status / open
-(see bottom; updated as I go)
+## Status (2026-11-29 ~10:40 UTC)
+- Commit 72bd1f9f4 (WIP): the three folds + PreKey sort + 4 unit tests (tests NOT yet compiled/run: only `--target mtg` was
+  built). Binary of that tree (+ a pay-probes `fz=` trace field, committed with the handoff): S/mtg.q2.
+- What the folds did on seed 30076004 T4 m1 (S/d3.err vs gate S/x2.err; one decision, same play digest e5b3bca1120610bf):
+  * Pure-face fold: works (X tables' 3.7 M base verifies of exact-cover assignments counted, not paid); tables identical.
+  * Fed zero fold: fires (30 of 80 paying sets in the {1}{U}{G} tables), but the tables STILL cap at 131,072 probes:
+    the other 50 paying sets have a LEFTOVER (the DFS adds m copies of a class at once, so {U, G, C, C} is a base set
+    beside {U, G, C}), and ExtendFed under a leftover set is the full ~4^8 ordered-face tree (fed=131,070 site-1 verifies
+    per table, 1 probe each; the reorder/feed-colour retries are no longer the bulk). The decision now makes 442 K applies
+    (21 K on the gate binary) because each capped table yields 230 options instead of 50: it is still UNMODELED-capped
+    everywhere, 45-49 CPU s.
+  * Tap goal fold: eligible on 262 plans but folds nothing on single-cast plans (no frontier below the root). Its target is
+    the 2-cast plans of the CAPPED-DECISION games: S/q55 (fold ON) and S/q55_tgoff (fold OFF), seed 30076055 (gate: 1,756 s,
+    T4 m1 CAPPED-DECISION on {land + Galadriel + Galadriel}) -- RESULTS PENDING when this was written (see below).
+
+## Remaining, in order
+1. Read S/q55.out/.err and S/q55_tgoff.out/.err (`python3 logs/gal-oracle/topdec.py S/q55.err`; tap-fold summary line in
+   .err; digests must match). If the tap fold cuts that decision, keep it; if a TAP-GOAL-FOLD-CHECK run shows mismatches
+   (run S/arm.sh with MTG_ORACLE_TAP_GOAL_FOLD_CHECK=1), fix or drop it.
+2. THE OPEN COST: ExtendFed under a paying set WITH a leftover (the {1}{U}{G} tables). Ideas, none implemented:
+   (a) the dominance argument does not close for a leftover (the table records each sequence's FIRST paying feed
+       assignment, so a shorter chain need not hold the same leftover); (b) a post-tap-key memo on ExtendFed nodes whose
+       base order PAID is exact (same post-tap board -> same result, seen) but saves only the payment + key, not the board
+       copy; (c) dedupe ordered face sequences within a class (copy swaps) -- exact only if the default feed's trajectory
+       is order-free, which it is not in general. A real cut probably needs either a proof that extensions deeper than
+       the leftover size are dominated by an in-table result, or a cheaper pool-only trajectory evaluation.
+   Without it Galadriel's oracle-on cost stays far above the 20x target (~1.8 s/game).
+3. Full unit build + run: `flock .../claude_build.lock bash scripts/box_lane.sh --slots 2 --cap-gb 6 -- env MTG_BUILD_JOBS=2
+   ./build.sh` then `bash scripts/box_lane.sh --slots 2 -- bash scripts/unit_par.sh build/Release/mtg-test 2`; the 4 new
+   cases are the last ones in test/unit/test_mana_oracle.cpp (they may need adjusting: they have never run).
+4. The 60-game A/B: `bash scripts/box_lane.sh --slots 2 -- S/ab.sh S/mtg.<tag> <tag>` (on, nooracle, off arms; the off arm
+   pins all three folds off), then `python3 logs/gal-oracle/cmpdec.py S <tag>_off <tag>_on` and the perfstat files.
+5. Docs: draft section in S/doc_draft.md -> append to docs/design/mana-completeness-oracle.md with the numbers.
+6. Push wip/gal-oracle only; CI watch in the background.
 
 ## USER rulings in force (verbatim from the brief)
 - NO GREEDY PICK INSIDE THE SEARCH WINDOW. Heuristics may only restrict or order options, in a DecisionProvider.
