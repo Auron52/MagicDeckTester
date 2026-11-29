@@ -1,0 +1,8 @@
+     12 [pay-probes] cost={1}{U}{G} probes=21421 out=2000 capped=1 lazy=1 srcs=14 dfs=64 fed=21357 surplus=0 memo_hits=0 pre_hits=0 fz=1/64/5/5 fd=2215 dom=14072 xr=0
+     12 [pay-probes] cost={1}{U}{G} probes=131073 out=9555 capped=1 lazy=0 srcs=14 dfs=326 fed=130747 surplus=0 memo_hits=0 pre_hits=0 fz=1/326/7/7 fd=14015 dom=85379 xr=0
+      8 [pay-probes] cost={X}{42}{R}{R} probes=131073 out=14 capped=1 lazy=0 srcs=14 dfs=467554 fed=0 surplus=1006661 memo_hits=0 pre_hits=1437994 fz=1/467554/467554/467554 fd=0 dom=0 xr=0
+      8 [pay-probes] cost={1}{U}{G} probes=22416 out=2000 capped=1 lazy=1 srcs=14 dfs=66 fed=22350 surplus=0 memo_hits=0 pre_hits=0 fz=1/66/5/5 fd=2447 dom=14490 xr=0
+      3 [pay-probes] cost={1}{U}{G} probes=21417 out=2000 capped=1 lazy=1 srcs=15 dfs=65 fed=21352 surplus=0 memo_hits=0 pre_hits=0 fz=1/65/6/6 fd=2215 dom=14067 xr=0
+      3 [pay-probes] cost={1}{U}{G} probes=131073 out=9556 capped=1 lazy=0 srcs=15 dfs=327 fed=130746 surplus=0 memo_hits=0 pre_hits=0 fz=1/327/8/8 fd=14015 dom=85378 xr=0
+      2 [pay-probes] cost={X}{45}{R}{R} probes=14336 out=1 capped=0 lazy=0 srcs=15 dfs=792000 fed=0 surplus=0 memo_hits=0 pre_hits=777664 fz=1/792000/792000/792000 fd=0 dom=0 xr=0
+      2 [pay-probes] cost={1}{U}{G} probes=22406 out=2000 capped=1 lazy=1 srcs=15 dfs=67 fed=22339 surplus=0 memo_hits=0 pre_hits=0 fz=1/67/6/6 fd=2446 dom=14482 xr=0
