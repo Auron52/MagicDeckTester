@@ -132,8 +132,9 @@ routing table.
   some rare rules where we would play it. Maybe when the opponent only has a small number of creatures, we aren't spend
   the mana for anything else and it is relatively early. (so that we wouldn't risk killing Emrakul)" -> same agent:
   default = budget-staged ORDER (Drop outside the conditions admitted last; inert at unlimited budget), hard prune
-  behind a flag for the A/B. OPEN USER QUESTION: a hard prune makes those lines unfindable at every budget, against
-  the standing completeness rule -- which shape should ship?
+  behind a flag for the A/B. USER answer (2026-11-29): "I would probably hard prune it if it doesn't match the
+  situation I outlined. In goldfishing the opponent's creatures don't do much, so they only matter if they can be wiped
+  out quickly before Emrakul lands." -> the HARD PRUNE ships as the default (USER-sanctioned lossy provider prune).
 
 - **D1 -- storage "remove ANY NUMBER" is all-or-nothing (Rushwood Grove, Hollow Trees; also the existing Mercadian
   Bazaar / Dwarven Hold).** The engine's storage tap releases EVERY counter (ManaPayment.cpp: the per-spell partial
