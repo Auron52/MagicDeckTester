@@ -1199,7 +1199,14 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                         + (k == 1 ? " creature" : " creatures");
                 }
                 if (a.kind == Action::Kind::SacForMana && !a.chosen_float_color.empty())
-                { tag += " for {" + a.chosen_float_color + "}\xC3\x97" + std::to_string(std::max(1, a.ritual_float)); }
+                {
+                    // A MULTI-LETTER pin is one mana of EACH letter (Tinder Farm "RW": "Add {R}{W}"), never "{RW}x2".
+                    const std::string& fc = a.chosen_float_color.str();
+                    if (fc.size() > 1)
+                    { tag += " for "; for (char ch : fc) { tag += std::string("{") + ch + "}"; } }
+                    else
+                    { tag += " for {" + fc + "}\xC3\x97" + std::to_string(std::max(1, a.ritual_float)); }
+                }
                 // Say what the sacrifice is FOR: its mana gives the creature spell it pays for haste.
                 if (a.kind == Action::Kind::SacForMana && od && od->params.sac_for_mana_grants_haste)
                 { tag += " (haste to the creature it pays for)"; }
