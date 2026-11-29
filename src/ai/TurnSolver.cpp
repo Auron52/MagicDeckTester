@@ -28339,6 +28339,27 @@ void Note(Site site)
 { if (s_trace) { g_counts[static_cast<std::size_t>(site)].fetch_add(1, std::memory_order_relaxed); } }
 }   // namespace castcap
 
+// The rank-order restrictor gates (Solve's consider, EnumeratePlans' twin) count the casts ranked AFTER a restrictor.
+// Another restrictor of EQUAL rank -- a second copy of Irencrag Feat -- is not "after" by rank, yet one of the two is
+// cast second and spends the first one's single slot, so nothing may follow either. Worldfire census 2026-11-29:
+// {Irencrag Feat, Irencrag Feat, Worldfire} passed both gates and every apply refused the Worldfire (374 refusals in
+// 470 Worldfire games). Counted symmetrically: the casts after the FIRST copy are the other copies plus the higher
+// ranked casts, and that is the same number from either copy's side. Reject-only; the rank count itself is left
+// alone (the waste and order-exact gates keep judging it). Inert without two restrictors of equal rank.
+static int EqualRankRestrictorCopies(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel,
+                                     int j, int r_rank)
+{
+    int n = 0;
+    for (int k : sel)
+    {
+        if (k == j || cands[static_cast<std::size_t>(k)].max_casts_after < 0) { continue; }
+        const CardDefinition* kd = cands[static_cast<std::size_t>(k)].def;
+        const int k_rank = kd ? ResolveProvider(state).CastOrderRank(state, *kd) : 20;
+        if (k_rank == r_rank) { n += RestrictorCastsOf(cands[static_cast<std::size_t>(k)]); }
+    }
+    return n;
+}
+
 // The subset-level twin: with a cap ALREADY LIVE at this root (an Irencrag Feat resolved earlier this turn,
 // casts_remaining_this_turn >= 0), no order of `sel` can cast more spells than are left. Both subset evaluators
 // (Solve's consider and EnumeratePlans', lockstep) reject such a subset: what it realises is a smaller subset that
@@ -68271,6 +68292,8 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
                 }
             }
             if (after > cands[j].max_casts_after) { return; }   // illegal: too many spells after it
+            if (arranged == nullptr && after + EqualRankRestrictorCopies(state, cands, sel, j, r_rank) > cands[j].max_casts_after)
+            { castcap::Note(castcap::SubsetSolve); return; }   // a second copy spends the slot (see the helper)
             // MTG_RESTRICTOR_ORDER_EXACT: the rank count above is the realised count only when the casts
             // ranked before the restrictor can be paid without its float (RestrictorPrePayable); otherwise
             // one more cast follows it. A REJECT-ONLY test: `after` itself is left alone, so the waste gate
@@ -93471,6 +93494,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 }
             }
             if (after > cands[j].max_casts_after) { _ct.label = "irencrag"; return; }
+            if (arranged == nullptr && after + EqualRankRestrictorCopies(state, cands, sel, j, r_rank) > cands[j].max_casts_after)
+            { castcap::Note(castcap::SubsetEnum); _ct.label = "irencrag"; return; }   // lockstep twin of Solve::consider
             // MTG_RESTRICTOR_ORDER_EXACT (lockstep twin of Solve::consider -- reject-only, `after` untouched).
             if (RestrictorOrderExactOn() && RestrictorTestsInScope(state)
                 && ((after + 1 > cands[j].max_casts_after
