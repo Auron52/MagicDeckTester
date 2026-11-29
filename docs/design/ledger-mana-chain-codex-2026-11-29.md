@@ -5,7 +5,7 @@
 Both live on branch `wip/batch-1120b` (worktree `.claude/worktrees/batch-1120b`). A copy of this ledger rides each landing
 onto `phase-1-2-deck-analyzer`.
 
-**Last updated: 21:40 UTC 11-29.**
+**Last updated: 21:45 UTC 11-29.**
 
 ## If you are Codex picking this up
 Claude stops when its usage runs out. When it does, its subagents and `run_in_background` waiters stop too. Detached
@@ -50,7 +50,11 @@ USER's *"Please continue autonomously overnight."*: run the mana_clean gates and
 - **land-1202 LANDED 34ce87f79** (16:54): wf-fix squash (WF line levers + MTG_MANA_CACHE_LENS_KEY), ds-slow UO memo/wide
   + MTG_LIB_SEAL, gate 1129a record. GT accepted (WF levers move Blood Sun etc.; the 3 slower searched Blood Sun games
   recover at d8 b0; Lens key moves Extra Turns at the same score). Units 4406/4406. Shared CI 46286645302 watched.
-- **No landing in flight.** Claude's queue entry is gone; the next landing joins fresh from a new worktree off origin.
+- **land-1203 QUEUED** (joined 21:19 as `839667a3a15d:wip/land-1203`, number 1). Worktree `.claude/worktrees/land-1203`
+  off origin 34ce87f79: `e6ddacfd0` = ds-slow 0c4cd8ddf (MTG_UO_DFS_MEMO_NEAREST, exact). Add the gate 1129b record
+  before the lease. Prebuild in the lane (`build/scratch/land-1203/prebuild2.sh`, `PREBUILD2.DONE`); queue waiter log
+  `build/scratch/land-1203/wait.log`. At the lease: nohup `push_queue.py hold -- bash build/scratch/land-1203/validate.sh`;
+  expect play-identical tiers (units only via the priced ceiling, DS); accept, check_gt_logs, refs, land, CI, pull.
 
 ## B. After that
 - **wip/ds-slow** (rebased on 34ce87f79): ds-slow 4 STOPPED at handoff (`logs/ds-slow/ds-slow-handoff4.md`).
