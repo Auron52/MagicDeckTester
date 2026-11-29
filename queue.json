@@ -1,16 +1,8 @@
 {
  "entries": [
   {
-   "branch": "wip/land-1202",
-   "head_since": "2026-11-29T15:19:28Z",
-   "heartbeat": "2026-11-29T16:35:41Z",
-   "host": "839667a3a15d",
-   "id": "839667a3a15d:wip/land-1202",
-   "joined": "2026-11-29T14:14:18Z",
-   "note": ""
-  },
-  {
    "branch": "phase-1-2-deck-analyzer",
+   "head_since": "2026-11-29T16:54:37Z",
    "host": "a7c2d36c718e",
    "id": "a7c2d36c718e:phase-1-2-deck-analyzer",
    "joined": "2026-11-29T15:19:28Z",
