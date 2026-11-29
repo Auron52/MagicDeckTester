@@ -1,0 +1,65 @@
+dragonstorm__g159000       = cpu     1244 ->      968  
+dragonstorm__g159001       = cpu      160 ->       79  
+dragonstorm__g159002       = cpu      411 ->      182  
+dragonstorm__g159003       = cpu       35 ->       13  
+dragonstorm__g159004       = cpu       74 ->       30  
+dragonstorm__g159005       = cpu      170 ->       79  
+dragonstorm__g159006       = cpu       97 ->       38  
+dragonstorm__g159007       = cpu      129 ->       44  
+dragonstorm__g159008       = cpu      653 ->      247  
+dragonstorm__g159009       = cpu      121 ->       43  
+dragonstorm__g159010       = cpu       56 ->       23  
+dragonstorm__g159011       = cpu      170 ->       89  
+dragonstorm__g159012       = cpu     1189 ->      584  
+dragonstorm__g159013       = cpu       52 ->       23  
+dragonstorm__g159014       = cpu       36 ->       16  
+dragonstorm__g159015       = cpu     1523 ->      857  
+dragonstorm__g159016       = cpu      187 ->       90  
+dragonstorm__g159017       = cpu     1434 ->      937  
+dragonstorm__g159018       = cpu      587 ->      403  
+dragonstorm__g159019       = cpu      471 ->      350  
+prevent_damage__g130000    = cpu    17011 ->    12318  
+prevent_damage__g130001    = cpu     4175 ->     3481  
+prevent_damage__g130002    = cpu      200 ->      173  
+prevent_damage__g130003    = cpu     3655 ->     3042  
+prevent_damage__g130004    = cpu      391 ->      261  
+prevent_damage__g130005    = cpu    13155 ->     9350  
+prevent_damage__g130006    = cpu      115 ->       51  
+prevent_damage__g130007    = cpu     4444 ->     2553  
+prevent_damage__g130008    = cpu     2826 ->     1182  
+prevent_damage__g130009    = cpu     6629 ->     3642  
+prevent_damage__g130010    = cpu     4560 ->     2718  
+prevent_damage__g130011    = cpu     6598 ->     4098  
+prevent_damage__g130012    = cpu      450 ->      171  
+prevent_damage__g130013    = cpu     6466 ->     3490  
+prevent_damage__g130014    = cpu     1186 ->      851  
+prevent_damage__g130015    = cpu     1337 ->      437  
+prevent_damage__g130016    = cpu      469 ->      219  
+prevent_damage__g130017    = cpu     4139 ->     2440  
+prevent_damage__g130018    = cpu     2305 ->     1800  
+prevent_damage__g130019    = cpu      564 ->      478  
+total cpu lf_other=89474 fin_other=57850 ratio=0.647 digest_diffs=0
+flags lf_other {'DOMINATED-LIFE': 133, 'DOMINATED-LAND': 120, 'PHANTOM': 39}
+flags fin_other {'DOMINATED-LIFE': 133, 'DOMINATED-LAND': 120, 'PHANTOM': 39}
+lf_other === MANA ORACLE leftover fold: tables=157952 folded=81959 checked=0 mismatch=0 conflicts=0 spills=0 ===
+lf_other === MANA ORACLE pay-table memo: lookups=271588 hits=111732 kept=51815 budget_full=5448 checked=0 mismatch=0 ===
+lf_other === MANA ORACLE: decisions=367 plans=4727 skipped=0 applies=546335 frontiers=383983 pruned=112401 options=479472 engine_drops=39 gate_rejects=5742(checked 5742, skipped 0) MISS=133 ORACLE-GAP=0 UNMODELED=0 CAPPED=0 ms=52397 ===
+lf_other === MANA ORACLE classes: PHANTOM=39 DOMINATED-LIFE=133 DOMINATED-LAND=120 ===
+lf_other === MANA ORACLE enum-gap rejections: noop=8 hidden=0 host_blind=0 cont_land=0 provider=0 ===
+lf_other === MANA ORACLE hit-only cuts: 155270 unpayable-payment subtrees not built ===
+lf_other === MANA ORACLE board memory: 0 searches capped by MTG_MANA_ORACLE_BOARD_MB, 112401 pruned frontier boards and 0 hit-only outcome boards given back early ===
+lf_other === MANA ORACLE shared boards: 79978 outcome boards held for 162270 outcomes (82292 shared); 0 share checks ===
+lf_other === MANA ORACLE capped-plan escalation: 6 retried, 6 finished ===
+lf_other === MANA ORACLE unmodeled: 270 x gate-rejected loop / combo variant (not driven) ===
+lf_other === MANA ORACLE rollback census: lost=0 depth0=0 depth1=0 depth2=0 depth3+=0 inconsistent=0 capped=0 unfaithful=0 no-failed-payment=0 unmodeled=0 reorder=0 off-menu=0 need_in_plan=0 need_later=0 pay_rollback_rescued=0/0 ===
+fin_other === MANA ORACLE leftover fold: tables=157952 folded=81959 checked=0 mismatch=0 conflicts=0 spills=0 ===
+fin_other === MANA ORACLE pay-table memo: lookups=271588 hits=111732 kept=51815 budget_full=5448 checked=0 mismatch=0 ===
+fin_other === MANA ORACLE: decisions=367 plans=4727 skipped=0 applies=546335 frontiers=383983 pruned=112401 options=479472 engine_drops=39 gate_rejects=5742(checked 5742, skipped 0) MISS=133 ORACLE-GAP=0 UNMODELED=0 CAPPED=0 ms=28129 ===
+fin_other === MANA ORACLE classes: PHANTOM=39 DOMINATED-LIFE=133 DOMINATED-LAND=120 ===
+fin_other === MANA ORACLE enum-gap rejections: noop=8 hidden=0 host_blind=0 cont_land=0 provider=0 ===
+fin_other === MANA ORACLE hit-only cuts: 155270 unpayable-payment subtrees not built ===
+fin_other === MANA ORACLE board memory: 0 searches capped by MTG_MANA_ORACLE_BOARD_MB, 112401 pruned frontier boards and 0 hit-only outcome boards given back early ===
+fin_other === MANA ORACLE shared boards: 79978 outcome boards held for 162270 outcomes (82292 shared); 0 share checks ===
+fin_other === MANA ORACLE capped-plan escalation: 6 retried, 6 finished ===
+fin_other === MANA ORACLE unmodeled: 270 x gate-rejected loop / combo variant (not driven) ===
+fin_other === MANA ORACLE rollback census: lost=0 depth0=0 depth1=0 depth2=0 depth3+=0 inconsistent=0 capped=0 unfaithful=0 no-failed-payment=0 unmodeled=0 reorder=0 off-menu=0 need_in_plan=0 need_later=0 pay_rollback_rescued=0/0 ===

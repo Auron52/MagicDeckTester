@@ -1,0 +1,51 @@
+blood_sun__g0              = cpu    29741 ->    12173  
+blood_sun__g25             = cpu   166103 ->    78780  
+blood_sun__g44             = cpu    84851 ->    41352  
+blood_sun__g68             = cpu   182712 ->    91021  
+blood_sun__g86             = cpu   146070 ->    78257  
+blood_sun__g111            = cpu   220444 ->   119063  
+blood_sun__g145            = cpu   260609 ->    85998  
+blood_sun__g167            = cpu    43859 ->    23984  
+blood_sun__g176            = cpu    80053 ->    40580  
+blood_sun__g211            = cpu    44134 ->    17272  
+blood_sun__g238            = cpu   113966 ->    56653  
+blood_sun__g263            = cpu   124766 ->    44537  
+blood_sun__g281            = cpu   123421 ->    62614  
+blood_sun__g308            = cpu    42726 ->    20189  
+blood_sun__g331            = cpu    83397 ->    40385  
+blood_sun__g348            = cpu    97241 ->    42670  
+blood_sun__g373            = cpu   138953 ->    68689  
+blood_sun__g385            = cpu   583497 ->   312838  
+blood_sun__g389            = cpu    81434 ->    44707  
+blood_sun__g395            = cpu    87406 ->    40824  
+total cpu plf_bs=2735383 ppa_bs=1322586 ratio=0.484 digest_diffs=0
+flags plf_bs {'DROP-COVERED': 174, 'DOMINATED-LAND': 297, 'CONTINUATION-DIFFERS': 12, 'CAPPED': 12, 'DOMINATED-LIFE': 8, 'ORACLE-GAP': 18, 'UNMODELED': 119}
+flags ppa_bs {'DROP-COVERED': 174, 'DOMINATED-LAND': 297, 'CONTINUATION-DIFFERS': 12, 'CAPPED': 12, 'DOMINATED-LIFE': 8, 'ORACLE-GAP': 18, 'UNMODELED': 119}
+plf_bs === MANA ORACLE leftover fold: tables=607789 folded=70259270 checked=0 mismatch=0 conflicts=0 spills=0 ===
+plf_bs === MANA ORACLE pay-table memo: lookups=1025328 hits=417539 kept=99646 budget_full=109797 checked=0 mismatch=0 ===
+plf_bs === MANA ORACLE: decisions=271 plans=5936 skipped=0 applies=11165596 frontiers=2680442 pruned=675945 options=13530553 engine_drops=186 gate_rejects=20460(checked 7903, skipped 12557) MISS=8 ORACLE-GAP=18 UNMODELED=119 CAPPED=12 ms=2319029 ===
+plf_bs === MANA ORACLE classes: ORACLE-GAP=18 DOMINATED-LIFE=8 DOMINATED-LAND=297 CONTINUATION-DIFFERS=12 DROP-COVERED=174 UNMODELED=119 CAPPED=12 ===
+plf_bs === MANA ORACLE enum-gap rejections: noop=0 hidden=0 host_blind=0 cont_land=0 provider=0 ===
+plf_bs === MANA ORACLE hit-only cuts: 465593 unpayable-payment subtrees not built ===
+plf_bs === MANA ORACLE chained feeds: 1300456 fed-tap reorders tried, 202564 paid ===
+plf_bs === MANA ORACLE goal fold: 5750 plans, 1884 frontiers not expanded, 23 plans realised again in full, 0 checked ===
+plf_bs === MANA ORACLE board memory: 8 searches capped by MTG_MANA_ORACLE_BOARD_MB, 1464797 pruned frontier boards and 0 hit-only outcome boards given back early ===
+plf_bs === MANA ORACLE shared boards: 5183573 outcome boards held for 8485154 outcomes (3301581 shared); 0 share checks ===
+plf_bs === MANA ORACLE capped-plan escalation: 705 retried, 693 finished ===
+plf_bs === MANA ORACLE unmodeled: 17136 x floating pool too large to enumerate set-asides ===
+plf_bs === MANA ORACLE unmodeled: 647 x payment enumeration capped ===
+plf_bs === MANA ORACLE rollback census: lost=0 depth0=0 depth1=0 depth2=0 depth3+=0 inconsistent=0 capped=0 unfaithful=0 no-failed-payment=0 unmodeled=0 reorder=0 off-menu=0 need_in_plan=0 need_later=0 pay_rollback_rescued=0/0 ===
+ppa_bs === MANA ORACLE leftover fold: tables=607789 folded=70259270 checked=0 mismatch=0 conflicts=0 spills=0 ===
+ppa_bs === MANA ORACLE pay-table memo: lookups=1025328 hits=417539 kept=99646 budget_full=109797 checked=0 mismatch=0 ===
+ppa_bs === MANA ORACLE: decisions=271 plans=5936 skipped=0 applies=11165596 frontiers=2680442 pruned=675945 options=13530553 engine_drops=186 gate_rejects=20460(checked 7903, skipped 12557) MISS=8 ORACLE-GAP=18 UNMODELED=119 CAPPED=12 ms=1105413 ===
+ppa_bs === MANA ORACLE classes: ORACLE-GAP=18 DOMINATED-LIFE=8 DOMINATED-LAND=297 CONTINUATION-DIFFERS=12 DROP-COVERED=174 UNMODELED=119 CAPPED=12 ===
+ppa_bs === MANA ORACLE enum-gap rejections: noop=0 hidden=0 host_blind=0 cont_land=0 provider=0 ===
+ppa_bs === MANA ORACLE hit-only cuts: 465593 unpayable-payment subtrees not built ===
+ppa_bs === MANA ORACLE chained feeds: 1300456 fed-tap reorders tried, 202564 paid ===
+ppa_bs === MANA ORACLE goal fold: 5750 plans, 1884 frontiers not expanded, 23 plans realised again in full, 0 checked ===
+ppa_bs === MANA ORACLE board memory: 8 searches capped by MTG_MANA_ORACLE_BOARD_MB, 1464797 pruned frontier boards and 0 hit-only outcome boards given back early ===
+ppa_bs === MANA ORACLE shared boards: 5183573 outcome boards held for 8485154 outcomes (3301581 shared); 0 share checks ===
+ppa_bs === MANA ORACLE capped-plan escalation: 705 retried, 693 finished ===
+ppa_bs === MANA ORACLE unmodeled: 17136 x floating pool too large to enumerate set-asides ===
+ppa_bs === MANA ORACLE unmodeled: 647 x payment enumeration capped ===
+ppa_bs === MANA ORACLE rollback census: lost=0 depth0=0 depth1=0 depth2=0 depth3+=0 inconsistent=0 capped=0 unfaithful=0 no-failed-payment=0 unmodeled=0 reorder=0 off-menu=0 need_in_plan=0 need_later=0 pay_rollback_rescued=0/0 ===
