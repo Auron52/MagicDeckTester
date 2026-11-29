@@ -120,8 +120,20 @@ routing table.
   (same agent).
 - Stale Bazaar / Dwarven Hold notes: "Well I guess we will be adding partial bursting in some form, so maybe we can
   leave or just tweak it?" -> tweaked to the new model by the same agent.
-- 5i discard draft: shown to the USER 2026-11-29 (with Sandstone Needle moved out of the storage group -- it is a
-  depletion land); approval pending.
+- 5i discard draft: shown to the USER 2026-11-29 (Sandstone Needle moved out of the storage group -- it is a
+  depletion land). USER: "For the discard heuristic we should probably drop bloom if it is later. The deck wants a
+  number of lands so we should keep at least enough for next turn, but probably more if space allows. I would say that
+  keeping only one payoff is a good idea if we are lacking in space." and "Actually Storage Lands have a similar rule.
+  If it is late and we are nearing the win, they should be dropped before other lands." / "They are good early and not
+  so strong late." -> APPROVED AS AMENDED; being built (agent, `wip/storage-lands-policy`, brief
+  logs/storage-lands/policy-brief.md).
+- D3 / Drop of Honey: "Drop of Honey is almost prunable in this deck, but perhaps not quite when it comes to Emrakul
+  locking the opponent. That said, it is kind of dicey even in that case. We can play around with it and perhaps make
+  some rare rules where we would play it. Maybe when the opponent only has a small number of creatures, we aren't spend
+  the mana for anything else and it is relatively early. (so that we wouldn't risk killing Emrakul)" -> same agent:
+  default = budget-staged ORDER (Drop outside the conditions admitted last; inert at unlimited budget), hard prune
+  behind a flag for the A/B. OPEN USER QUESTION: a hard prune makes those lines unfindable at every budget, against
+  the standing completeness rule -- which shape should ship?
 
 - **D1 -- storage "remove ANY NUMBER" is all-or-nothing (Rushwood Grove, Hollow Trees; also the existing Mercadian
   Bazaar / Dwarven Hold).** The engine's storage tap releases EVERY counter (ManaPayment.cpp: the per-spell partial
