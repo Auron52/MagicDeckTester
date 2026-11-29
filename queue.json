@@ -1,16 +1,8 @@
 {
  "entries": [
   {
-   "branch": "wip/storage-lands",
-   "head_since": "2026-11-29T07:04:15Z",
-   "heartbeat": "2026-11-29T09:14:46Z",
-   "host": "550a08fdc1f3",
-   "id": "550a08fdc1f3:wip/storage-lands",
-   "joined": "2026-11-29T04:17:25Z",
-   "note": ""
-  },
-  {
    "branch": "wip/land-1201",
+   "head_since": "2026-11-29T09:15:38Z",
    "host": "839667a3a15d",
    "id": "839667a3a15d:wip/land-1201",
    "joined": "2026-11-29T05:10:16Z",
