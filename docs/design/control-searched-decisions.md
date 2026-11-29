@@ -24,14 +24,17 @@ search under E: `docs/design/control-mode-stage3-search.md`.
   the Wave still has counters. The USER's reason for reserve2 ("the only way to get Opalescence online") is
   therefore invisible to any decision, searched or fixed, until the loop requires a live Wave with a counter to
   spend.
-* **Cost** (section 5): with the gauntlet's shipped search as the playout policy, a searched Wave cell costs tens of
-  times a fixed-policy cell, out of reach on a 235-506 core-hour replay. With trial games played by the cheap
-  no-lookahead policy (the "depth-0 runner", which still re-plans after every effect) it is a small multiple of
-  today's four-arm cost. Which evaluator is good enough is measured against the oracle (section 6).
-* **USER questions:** section 8 (C1-C7). RULED 2026-11-29: C3, C4, C6, C7 and the Enchanted Evening own-permanent
-  prune. OPEN: C1, C2 (rewritten in plain terms), C5 (rewritten). New hard requirement from the C5 answer: the
-  gauntlet re-plans after every injected effect, in the real game and in every trial playout (section 2.3). New open
-  design item O1 from the C7 answer: gauntlet decks casting creatures in main 2 once removal exists (section 8.1).
+* **Cost** (section 5): the trial games are played by the gauntlet's own SEARCH (C5 RULED: the no-lookahead
+  "depth-0 runner" is a poor estimator of the search and is kept only as an optional ordering screen). Naively that
+  is about 49x a fixed-policy cell, and a reduced search does not rescue it (d3 b10 is only ~1.5x cheaper than the
+  shipped settings on this gauntlet). Five lossless levers (fewer real decisions, trials stopped at the cell's cap,
+  adaptive sample counts, snapshots, one decision reused by every cell reaching it) bring the ESTIMATE to about
+  3-10x a fixed-policy cell, i.e. roughly 0.75-2.5x today's four-arm Wave cells. None of those factors is measured
+  yet: a small pilot (section 5.3) has to come before any cost is quoted.
+* **USER questions:** section 8 (C1-C7). RULED 2026-11-29: C2 (sampled draws first), C3, C4, C5 (searched trials;
+  affordability to be measured by a pilot), C6, C7 and the Enchanted Evening own-permanent prune. OPEN: C1, and
+  C5's measured cost. New hard requirement from the C5 answer: the gauntlet re-plans after every injected effect,
+  in the real game and in every trial playout (section 2.3). New open design item O1 from the C7 answer: gauntlet decks casting creatures in main 2 once removal exists (section 8.1).
 
 ## 1. The problem, in the USER's words
 
@@ -101,9 +104,11 @@ general form branches at every decision point: a tree of arms, `prod_i O_i` leav
 1. The provider enumerates the legal options, identity-folds them (sound), orders them, and assigns each to a wave
    (section 4). "Do nothing" is always in wave 1.
 2. For each admitted option and each of S hidden-zone samples (section 3.4), copy the gauntlet `GameState`, apply the
-   option, and play the gauntlet game on from there to its kill or the cap, with the key's remaining effects
-   applied, later control decision points played by the LEAF policy, and the gauntlet's moves made by the playout
-   policy (C5).
+   option, and play the gauntlet game on from there to its kill or the cell's cap. The trial applies the effects
+   already in force plus the follow-ups the control player KNOWS are coming (the intent bits, 3.3), never a later
+   effect of the key it could not know: that keeps the decision identical in every cell that reaches this state
+   (3.3, and lever (e) of section 5.2). Later control decision points are played by the LEAF policy; the gauntlet's
+   moves are made by its own SEARCH (C5 RULED), re-planning after every effect (2.3).
 3. Apply the option with the best mean capped kill round (ties: provider order) to the REAL game, which then
    re-searches as today. The cell's recorded `K'` is still the real gauntlet search's game: the evaluator's fidelity
    decides only which option is chosen, never what is measured.
@@ -115,8 +120,10 @@ Search-window rules, mirrored from `TurnSolver::Solve()`'s `GreedyPermit`:
 * Only beyond the horizon may a fixed rule decide: the LEAF policy, by default reserve2 with the lethal exception
   (section 4.1), the USER's own description of how the deck is played. It needs a closed-enum permit like
   `GreedyPermit` (`ControlLeaf`) that aborts if remaining control depth > 0.
-* The gauntlet's moves inside the playout are the environment, not our choice. Using its depth-0 runner there is
-  the permitted `D0Runner` site of the gauntlet's own engine; nothing in the gauntlet's real game changes.
+* The gauntlet's moves inside the playout are the environment, not our choice: its own search plays them (C5), at
+  the same settings as its real game unless the pilot shows a cheaper setting picks the same options (section 5.3).
+  The optional depth-0 screen (5.2) would be the permitted `D0Runner` site of the gauntlet's engine, and only ever
+  ORDERS the options; it never removes one.
 
 **(C) Stage-4 co-simulation (parent §5.3, stage 4).** The control deck's game runs beside the gauntlet's; the Wave is
 a real permanent in our game; its activations are decisions of OUR search, evaluated by the O(1) delay model (parent
@@ -149,10 +156,10 @@ binds both places the gauntlet plays:
 * **Every trial playout inside a decision.** Today the hooks are gated off in rollouts (`!m_ai.InRolloutForCtrlInject()`),
   because only the real game is disrupted. A decision's playout must instead run the hooks on its own state copy
   (the cloned injection context of section 7 step 4), and apply the same drop-and-re-solve rule at every point where
-  an effect lands, including later points of the same Wave and the key's later effects. The depth-0 playout honours
-  it the same way: the depth-0 runner also solves a whole turn (with no lookahead beyond it) and commits that plan,
-  so its committed line is dropped after each injected effect and it solves the rest of the turn again from the
-  post-effect state. A playout that kept executing a pre-effect plan would value every option as if the gauntlet
+  an effect lands, including later points of the same Wave and the known follow-ups. Because the trial is played by
+  the gauntlet's own search on the same engine, it honours this through the same code path as the real game:
+  `DropCommittedLineForCtrlInject()` after each changing hook, then a fresh solve of the rest of the turn. The
+  optional depth-0 screen does the same (the depth-0 runner also commits a whole-turn plan). A playout that kept executing a pre-effect plan would value every option as if the gauntlet
   could not react, which over-credits exactly the options that disrupt most.
 * **Test:** a unit test per application point that the committed line is empty after a changing effect and the next
   action comes from a fresh solve, in the real game and in a playout copy.
@@ -242,9 +249,9 @@ revealed card. It does not see the hand's contents or the library order. Each pl
 * plays on. The real game's RNG and zones are untouched.
 
 The sample ignores that the gauntlet's hand was KEPT by its mulligan policy (a kept hand is not a uniform draw), a
-small bias that is disclosed. S = 1 on the REAL hidden zones is the clairvoyant variant, the reading the USER
-accepted for the scored target choice under Q3/Q8 ("perhaps that is okay when using our clairvoyant mode"). C2 asks
-which variant is the score.
+small bias that is disclosed. S = 1 on the REAL hidden zones is the clairvoyant variant. **RULED (C2): the sampled
+variant is built and scored first**; the clairvoyant variant is the SECONDARY reading. The USER notes it is a fair
+comparison to keep, because the goldfish decks themselves are clairvoyant (their search plays with known draws).
 
 ### 3.5 The control deck's own timing, and casts that hit only our own permanents (S13)
 
@@ -304,30 +311,64 @@ Reference: the first real Enchanted Evening replay plan (stage-2 report 13.4) is
 `--defer` and 506.5 core-hours for the full schedules with the "without kind X" keys, at the gauntlet's shipped
 settings, with the four Wave arms counted in it.
 
-**Shape A (tree of arms).** Per Wave cell with n decision points of `O` admitted options, about `O^n` leaves, each
-replaying from its point (snapshots) or from the start. With O = 3 and n = 4 that is 81 partial games per cell, about
+**Shape A (tree of arms)**, as the oracle only. Per Wave cell with n decision points of `O` admitted options, about
+`O^n` leaves, each replaying from its point (snapshots) or from the start. With O = 3 and n = 4 that is 81 partial games per cell, about
 40x a single arm. Usable only as the oracle on a few hundred pairs.
 
-**Shape B (decision node).** Per decision-carrying cell, the multiplier over ONE fixed-policy cell is about
+### 5.1 Shape B, naive
 
-    M = 1 + n_dec x O x S x (c_playout / c_game)
+Per decision-carrying cell, the work over ONE fixed-policy cell is about
 
-with `n_dec` the points that have at least one candidate (about 3-6 for a Wave), `O` the options in the admitted waves
-(3-5 after folds), S the samples (4-8), and `c_playout / c_game` the cost of a playout from the point to the kill
-relative to a whole real game.
-* Playouts by the gauntlet's SHIPPED search: about 0.5 (half a game remains), so M is about 1 + 4 x 4 x 6 x 0.5 = 49.
-  Today's Wave cells already pay four arms, so the Wave share of the plan grows by about 12x. Out of reach.
-* Playouts by the gauntlet's depth-0 runner: the ratio is to be measured (it should be a few percent of a searched
-  game), giving M of roughly 2-5, about the same as today's four arms. This is the only evaluator that keeps the replay
-  within one long run, which is why C5 defaults to it and section 6 validates it.
-* Non-Wave decisions (Force of Vigor, O-Ring, generic removal) are one point per effect, so `n_dec` = 1.
+    M = 1 + sum over decision points i with O_i >= 2 of  O_i x S_i x (c_trial_i / c_game)
+
+with `O_i` the options admitted at point i, `S_i` its hidden-zone samples, and `c_trial_i / c_game` the cost of one
+trial from point i to its stop relative to one whole real game. A point with a single option (nothing to target:
+only "do nothing") costs nothing. Naively, for a Wave: about 4 points with a choice, O = 4, S = 6, trials played by
+the gauntlet's shipped search to its kill (about half a game remains, 0.5): M = 1 + 4 x 4 x 6 x 0.5, about 49.
+Today's Wave cells already pay four policy arms, so that is about 12x today's Wave share of the plan. Out of reach.
+
+**A reduced search does not rescue it.** On this gauntlet, d3 b10 is only about 1.5x cheaper than the shipped play
+settings (stage-2 report 13.3, from the measured baseline cpu), so trials at d3 b10 would still cost about 33x.
+Section 6 of the stage-2 report expected 10-30x; that compared against the suite's worst shapes, not this gauntlet.
+
+### 5.2 The lossless levers, each with an estimate (none measured yet)
+
+Each lever re-prices work; none makes an option unfindable at a large budget.
+
+| lever | what it does | estimated factor on the trial term | how to measure |
+|---|---|---|---|
+| (a) real decisions only | most points have at most one candidate after folds, so the choice is "exile it or hold" (O = 2), and a point with no candidate has no choice at all; wave 1 at the shipped budget is usually {hold, the top-ranked option} | O from 4 to about 2: **x0.5**; the number of points with a choice is unknown (3-6 guessed) | FREE, from logs that exist: the `[ctrl-inject]` `phase: "exile"` lines of the running Enchanted Evening replay carry `count` (candidates) and `point` per application point |
+| (b) stop at the cell's cap | a trial stops at the gauntlet's kill or the cell's early-stop cap (S14), never at 15; late points have few rounds left | c_trial / c_game from 0.5 to **0.3-0.5 (x0.6-1.0)** | pilot: trial cpu per point, by round |
+| (c) adaptive samples | all options share the SAME S samples (common random numbers), so differences are low-variance; draw samples two at a time and stop once one option leads by a set margin, or all options give the same kill on the samples so far ("hold vs exile a 1/1" often does); a larger budget tightens the margin and raises the maximum | S from 6 to an effective **2-3 (x0.35-0.5)** | pilot: the sample count at which the chosen option stops changing |
+| (d) snapshots | every option starts from the same in-process state copy at the point, so no trial replays the rounds before it | already inside the 49x (without it, trials would cost a whole game, about 2x more) | - |
+| (e) one decision per state | a decision depends only on (gauntlet deck, seed, effects in force, intent bits, point), which every cell sharing the game up to that point has in common (2.2 step 2, 3.3), so it is computed once and cached beside the cell cache; a child cell replays to the point and reads it | **/2-3**: the Wave prefix is shared by its longer keys and by the "without kind X" keys | FREE: count the keys per distinct Wave prefix in `logs/control-mode/schedule/Enchanted_Evening.json` |
+| optional: depth-0 screen | cheap no-lookahead trials ORDER the options (which to sample first and most), never remove one | small; only worth it if (c) stops early on its ordering | pilot |
+
+**Combined estimate:** the trial term `48 x 0.5 x (0.6..1.0) x (0.35..0.5) / (3..2)` is about 1.7-6, so M is about
+3-7 at 4 points with a choice and up to about 10 at 6. Against today's four arms that is roughly 0.75-2.5x the cost of
+today's Wave cells. Non-Wave decisions (Force of Vigor, O-Ring, generic removal) are one point per effect. If a share
+f of today's plan is Wave cells, the plan becomes about `C x (1 - f + f x M / 4)`: with f = 0.5, about 0.9-1.8x the
+234.6-506.5 core-hours. Every factor above is a guess until (a) and (e) are read from the logs and the pilot has run.
+
+### 5.3 What must be measured before quoting a cost: the pilot
+
+1. Free, from existing artifacts: (a) the points with a choice per Wave game and their candidate counts; (e) keys per
+   Wave prefix.
+2. A pilot in the small-job lane, after the decision node exists (section 7 step 4): three gauntlet decks (a creature
+   deck, a spell-based deck, one of the expensive ones), 20 seeds each, the ten most frequent Enchanted Evening Wave
+   keys. Measure trial cpu per point at the shipped settings and at d3 b10 (b), the effective sample count under the
+   stopping rule (c), the decision hit rate of the cache (e), and how often a cheaper setting or the depth-0 screen
+   ranks the options the same as the shipped search.
+3. Quote the projected plan to the USER from those numbers (`plan`), before the full replay.
+
+### 5.4 What sharing survives
 
 **Sharing that survives.**
 * The prefix trie and the cell cache: a cell stays deterministic (decision RNG seeded per point), and the objective is
   W-independent (2.1). Intent bits (3.3) split keys only where the control hand differs.
 * S15's implied cells and parents-first: they hold because of prefix consistency (3.3).
 * Baseline screening and dropping effects at or after W: unchanged.
-* The early-stop cap: the playouts stop at the same cap.
+* The early-stop cap: the trials stop at the same cap (lever b).
 * In-process snapshots: B's playouts ARE state copies at a decision point. Building B builds the snapshot machinery
   that stage-2 report §6 lists as an [EXT] lever.
 * What does not survive: the four-arm `best_arm` reading for a searched cell (one arm, its own decision).
@@ -351,8 +392,9 @@ The searched decision must be at least as good as the best fixed rule, on held-o
    clairvoyant upper bound. Report the gaps: clairvoyant tree, searched clairvoyant (S = 1, real zones), searched
    sampled, held-out per-matchup arm, reserve2, greedy. Only the ordering of these numbers is required. The sampled
    search is not expected to reach the tree.
-5. **Evaluator fidelity.** On a sample of decisions, the option the depth-0 playouts rank first against the option the
-   shipped-search playouts rank first: agreement rate, and the delay lost where they disagree.
+5. **Evaluator fidelity.** On a sample of decisions, the option ranked first by trials at a cheaper search setting (and,
+   if built, the depth-0 screen's ordering) against trials at the shipped settings: agreement rate, and the delay lost
+   where they disagree. A cheaper setting is used only if it agrees (C5).
 6. **Completeness at large budget.** The same sample at budget 0 / large S and h: no pair's E is worse than at the
    shipped decision budget in aggregate per deck, and every option was evaluated. A pair that is worse at large budget
    is a defect in the evaluator to root-cause, not a reason to keep the budget small.
@@ -374,10 +416,12 @@ seeds. All of them are distorted by the section 3.2 gap: no arm can show the val
    harness policy (the leaf policy). Re-plan; the Wave + Opalescence keys change and their cells are re-measured.
 3. **Intent bits** (3.3): the control-hand field on `[ctrl-sched]`, the key extension, and the schedule test fixture.
 4. **The decision node** (2.2 B): the provider interface (enumerate, fold, order, waves), the decision RNG, the state
-   copy with a cloned injection context (playouts must apply the key's remaining effects; today the hooks run only in
-   the real game), the drop-and-re-solve rule inside playouts (2.3), the sampled determinisation, the playout policy
-   (C5), the `ControlLeaf` permit, the unit budget. Default off; validation 1.
-5. **Oracle and fidelity sample** (validation 4, 5, 7), then the large-budget check (6).
+   copy with a cloned injection context (trials apply the effects in force and the known follow-ups; today the hooks
+   run only in the real game), the drop-and-re-solve rule inside trials (2.3), the sampled determinisation, the
+   gauntlet's search as the trial policy (C5), the adaptive sample rule and the decision cache (5.2 c, e), the
+   `ControlLeaf` permit, the unit budget. Default off; validation 1.
+5. **The cost pilot** (section 5.3), then the oracle and fidelity sample (validation 4, 5, 7) and the large-budget
+   check (6). The projected cost goes to the USER before step 6.
 6. **The Enchanted Evening replay with searched decisions**: `plan` first, then one pooled run; validations 2 and 3.
    Adoption of the prune defaults is the USER's (C3).
 7. **Force of Vigor, O-Ring and generic removal** on the same node (`sel=search`), with P3/P4/P7 and the per-deck
@@ -392,7 +436,7 @@ seeds. All of them are distorted by the section 3.2 gap: no arm can show the val
   Recommendation and default for the next report: reserve2 as the score, with the other two printed beside it, since
   you said reserve2 is closest to how you play. (Section 3.2 applies to all three until the counter precondition
   lands.)
-* **C2 (OPEN, rewritten 2026-11-29 in plain terms). When the replay tries each Wave or removal option to see which
+* **C2 (RULED 2026-11-29: sampled first; rewritten in plain terms). When the replay tries each Wave or removal option to see which
   delays the opponent most, may that trial use the opponent's REAL upcoming draws?**
   *USER answer (2026-11-29), verbatim:* "I don't know what this is referring to." (The question has been rewritten
   below so it stands on its own.)
@@ -407,9 +451,14 @@ seeds. All of them are distorted by the section 3.2 gap: no arm can show the val
     counter for that. Cheaper (one trial per option instead of several), but no real player can do it, so it makes
     the deck look better than a real pilot would. You accepted this kind of foresight for removal TARGETS under Q3 /
     Q8 ("perhaps that is okay when using our clairvoyant mode").
-  * Default: (a) is the score, and (b) is reported beside it as the "with foresight" upper bound. Reason: (b)
+  * Default proposed: (a) is the score, and (b) is reported beside it as the "with foresight" reading. Reason: (b)
     over-credits exactly the hold-or-spend decisions this work exists to get right, because with foresight holding
     back is never a gamble.
+  * *USER answer (2026-11-29), verbatim:* "I guess we can try sampled for now. Technically other decks are
+    clairvoyant, so perhaps the comparison of that option is not too bad, but let's try the option that doesn't
+    overstate the control first." -> (a) is built and scored first. (b) stays as the secondary reading: the goldfish
+    decks themselves are clairvoyant (their search plays with known draws), so a clairvoyant control reading is a fair
+    comparison to keep beside it.
 * **C3 (RULED). Prune defaults.** P1 (reserve2 unless lethal), P2 (vanilla small creatures last before Opalescence),
   P4 (matchup-class ordering) and P5 (self-only targets last) are ORDERINGS with a later wave, so nothing is
   unfindable at a large budget, but they do change results at the shipped budget. Default proposed: ON, once
@@ -421,7 +470,8 @@ seeds. All of them are distorted by the section 3.2 gap: no arm can show the val
   game's W, so cells stay shared across games; the exact alternative values a delay only up to `W - T_k` for each
   consuming game and splits every cell by W at a large cost multiple.
   *USER answer (2026-11-29), verbatim:* "Yes, that is the idea." -> the shared form (section 2.1).
-* **C5 (OPEN, rewritten 2026-11-29 in plain terms). In those trial games, how carefully does the opponent play?**
+* **C5 (RULED 2026-11-29 for the direction: searched trials; OPEN: affordability, measured by the pilot of section
+  5.3). In those trial games, how carefully does the opponent play?**
   *USER answer (2026-11-29), verbatim:* "I don't know what fast-play mode is referring to. One thing that is tricky
   is that the gauntlet deck does need to replan after being hit by a spell, which complicates things. We cannot rely
   on commit-the-line fully when we can be interrupted." (The replanning point is now a hard requirement, section
@@ -429,15 +479,18 @@ seeds. All of them are distorted by the section 3.2 gap: no arm can show the val
   * The trial games only decide WHICH option to pick. The game that is actually scored is always played by the
     opponent's full normal search.
   * Option (a), **full search in the trials:** the opponent plays each trial exactly as in the scored game. Most
-    faithful; about 49x the cost of today's fixed-policy replay cell, which puts the Enchanted Evening replay far past
-    one long run.
+    faithful; about 49x the cost of today's fixed-policy replay cell if done naively (section 5.1).
   * Option (b), **reduced search** (depth 3, 10 ms budget): in between.
   * Option (c), **no lookahead (the "depth-0 runner"):** each opponent turn in a trial is played by the cheap built-in
     policy that picks a whole turn's plays from the current board without looking at later turns, the same policy the
-    search already uses past its horizon. It still re-plans after every effect we inject (section 2.3). Cheapest:
-    about 2-5x a fixed-policy cell, roughly today's cost with four policy arms.
-  * Default: (c), adopted only if validation 5 shows it picks the same option as (a) on a sample of decisions often
-    enough, and loses little delay when it does not. Otherwise (b).
+    search already uses past its horizon. It still re-plans after every effect we inject (section 2.3). Cheapest.
+  * Default proposed then: (c), adopted only if validation 5 showed it picks the same option as (a).
+  * *USER answer (2026-11-29), verbatim:* "I don't know about using d0. It is quite a poor estimator of the search. A
+    searched option would be better if we can afford it." -> the trials are played by the gauntlet's own SEARCH. (c)
+    survives only as an optional ordering screen (5.2), never as the estimator. (b) is not a cost answer: d3 b10 is
+    only about 1.5x cheaper than the shipped settings on this gauntlet (stage-2 report 13.3). Affordability comes from
+    the lossless levers of section 5.2, estimated at 3-10x a fixed-policy cell. Still OPEN: the measured cost, from
+    the pilot (5.3), which goes to the USER before the full replay.
 * **C6 (RULED). Application points for the Wave.** Besides the gauntlet's turn start and its beginning of combat
   (built): after attackers are declared, and in response to a pump spell or Aura?
   *USER answer (2026-11-29), verbatim:* "Yes, this sounds like a good idea for most removal and related effects like
@@ -469,5 +522,5 @@ S9-S15, 13), the harness doc (sections 3, 12), `src/core/ControlInject.{h,cpp}` 
 `WaveUpkeep`), `scripts/control_replay.py` (`best_arm`, `default_arm`), and the `cards.json` entries for Parallax
 Wave, Force of Vigor, Calming Verse, Opalescence, Enchanted Evening, Oblivion Ring and Sterling Grove. No engine run
 was made. The cost figures in section 5 are projections from the stage-2 plan, not measurements. Updated
-2026-11-29 with the USER's answers to C2-C7 (section 8), the re-planning requirement (2.3; `src/core/GameEngine.cpp`
+2026-11-29 with the USER's answers to C2-C7 (section 8; C2 and C5 a second time), the re-planning requirement (2.3; `src/core/GameEngine.cpp`
 and `src/ai/AIEngine.h` `DropCommittedLineForCtrlInject` read for it), the new application points (3.2) and O1.
