@@ -1,0 +1,6 @@
+// GENERATED at configure time from cmake/build_source_dir.h.in -- do not edit.
+// The SOURCE tree this build was configured from (CMAKE_SOURCE_DIR), so a binary can find its OWN
+// tree's committed data files however far its build dir is from that tree. See
+// src/core/HeuristicDefaults.h (ResolveRepoRelativeFrom) for the resolution order and why.
+#pragma once
+#define MTG_BUILD_SOURCE_DIR u8R"mtg_build_src(@CMAKE_SOURCE_DIR@)mtg_build_src"
