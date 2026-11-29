@@ -64,7 +64,9 @@ static void PrintUsage(const char* prog)
               << "                  and mulligan optimality is irrelevant to play verification)\n"
               << "  --cards-json P  Path to card definitions JSON (default: src/cards/data/cards.json)\n"
               << "  --list-flags    Print every MTG_* env flag this build reads (the registry the\n"
-                 "                  startup unknown-flag warning checks against) and exit\n";
+                 "                  startup unknown-flag warning checks against) and exit\n"
+              << "  --print-heuristic-defaults-path  Print which heuristic_defaults.env this binary\n"
+                 "                  reads (path, resolution rule, active lines) and exit\n";
 }
 
 static std::vector<std::string> SortedHandNames(GameState& state)
@@ -12216,6 +12218,9 @@ int main(int argc, char* argv[])
     // The featurizer version this binary's label dumps write (KeepModel.h kFeaturizerCurrent). Read by
     // scripts/valueleaf.sh to refuse a queue whose banked rows were dumped under another version.
     if (argc >= 2 && std::string(argv[1]) == "--featurizer-version") { std::cout << kFeaturizerCurrent << "\n"; return 0; }
+    // Which heuristic_defaults.env this binary reads and by which rule (src/core/HeuristicDefaults.h):
+    // the resolution is otherwise invisible while the file has no KEY=VALUE lines.
+    if (argc >= 2 && std::string(argv[1]) == "--print-heuristic-defaults-path") { PrintHeuristicDefaultsPath(std::cout); return 0; }
     // Arm the colored_creature_only legality audit's exit dump (MTG_CCO_AUDIT); no-op when unset.
     CcoAuditDumper();
     // ...and the backtracker's etb_choose_color legality audit (MTG_ETB_BT_AUDIT); no-op when unset.
