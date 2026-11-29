@@ -1,20 +1,19 @@
 {
  "entries": [
   {
-   "branch": "phase-1-2-deck-analyzer",
-   "head_since": "2026-11-29T14:14:18Z",
-   "heartbeat": "2026-11-29T15:19:07Z",
-   "host": "a7c2d36c718e",
-   "id": "a7c2d36c718e:phase-1-2-deck-analyzer",
-   "joined": "2026-11-29T12:48:58Z",
-   "note": "Treefolk deck analysis and verification"
-  },
-  {
    "branch": "wip/land-1202",
+   "head_since": "2026-11-29T15:19:28Z",
    "host": "839667a3a15d",
    "id": "839667a3a15d:wip/land-1202",
    "joined": "2026-11-29T14:14:18Z",
    "note": ""
+  },
+  {
+   "branch": "phase-1-2-deck-analyzer",
+   "host": "a7c2d36c718e",
+   "id": "a7c2d36c718e:phase-1-2-deck-analyzer",
+   "joined": "2026-11-29T15:19:28Z",
+   "note": "Treefolk deck analysis and verification"
   }
  ]
 }
