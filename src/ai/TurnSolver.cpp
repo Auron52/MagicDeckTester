@@ -73195,15 +73195,16 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
     // so the joint solve may spend the ONE body the turn needs (the attacker / pump target) on a pip
     // a SPARE dork covers identically. The attacker-only rung (MTG_TAP_ATTACKER_RUNG, default on)
     // is that missing step; see TapAttackerRungEnabled for the AL gi8 case and its verification.
-    std::uint64_t rungs[32];
+    std::uint64_t rungs[64];   // 32 for the ladder proper; the storage hold below may double it
     int n_rungs = 0;
+    int rung_cap = 32;
     // Dedup push: a rung is emitted only when non-empty, novel, and there is room. With the
     // overhaul levers off (reserved_shot == 0, no provider narrowing) this reproduces the shipped
     // ladder EXACTLY: [all] -> [creatures] -> [depletion], the split rungs existing only when both
     // classes are non-empty (dedup collapses them otherwise) -- byte-identical by construction.
     auto push = [&](std::uint64_t m)
     {
-        if (!m || n_rungs >= 32) { return; }
+        if (!m || n_rungs >= rung_cap) { return; }
         for (int i = 0; i < n_rungs; ++i) { if (rungs[i] == m) { return; } }
         rungs[n_rungs++] = m;
     };
@@ -73326,6 +73327,39 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
     if (hold_yield_on && TapAttackerRungEnabled() && reserved_atk)
     {
         for (int k = 0; k < n_atk_alts; ++k) { if (atk_alts[k] != reserved) { push(atk_alts[k]); } }
+    }
+    // STORAGE HOLD (MTG_PREPAY_STORAGE_HOLD, DEFAULT ON; =0 restores the ladder without it). A charged storage land
+    // (Hollow Trees, Mercadian Bazaar, Dwarven Hold) BURSTS every counter on one tap, so it is the payer's LAST source
+    // (ManaSourceRank 62) and the per-cast payer holds it whenever the bill is payable without it
+    // (ReservableSpecialMask). This joint solve held only the depletion class, so a turn whose bill the storage land
+    // could ALSO pay tapped it ahead of the held depletion land: Storage Lands claude-play sweep, seed 50506 gi 5 T6,
+    // "Burgeoning, Drop of Honey" ({G} + {G}) burst Hollow Trees' three counters (a {G} wasted, the battery's charge
+    // lost, and with it the T7 kill) instead of tapping Hickory Woodlot for exactly {G}{G} -- while each spell cast
+    // alone paid off the Woodlot. So the storage lands are held HARDEST: every rung is first tried with them held as
+    // well, and only then the ladder as before (which releases them). Never refuses a payment: the original rungs and
+    // the unrestricted solve below still follow. Inert (no extra solve) on a board without a charged storage land.
+    static const bool s_storage_hold = EnvOn("MTG_PREPAY_STORAGE_HOLD", true);   // DEFAULT ON; =0 disables
+    if (s_storage_hold && n <= 64)
+    {
+        std::uint64_t reserved_store = 0;
+        for (int i = 0; i < n; ++i)
+        {
+            const Permanent& p = state.battlefield[i];
+            if (p.controller_index != active || p.tapped || p.storage_counters <= 0) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d != nullptr && d->params.storage_land) { reserved_store |= (1ull << i); }
+        }
+        if (reserved_store != 0)
+        {
+            std::uint64_t orig[64];
+            const int n0 = n_rungs;
+            std::copy(rungs, rungs + n0, orig);
+            n_rungs = 0;
+            rung_cap = 64;
+            for (int k = 0; k < n0; ++k) { push(orig[k] | reserved_store); }
+            push(reserved_store);
+            for (int k = 0; k < n0; ++k) { push(orig[k]); }
+        }
     }
     ManaPool produced;
     bool ok = false;
@@ -77346,8 +77380,22 @@ struct DepletionSbaAtResolution
 static std::string DroppedCostReason(const GameState& s, const std::string& what, const ManaCost& cost)
 {
     const ManaPool pool  = AvailableManaPool(s);
-    const int      avail = pool.Total() - std::min(pool.wild_phantom, pool.wild);
-    const std::string c  = what + " costs " + cost.ToDisplayString() + "; ";
+    int            avail = pool.Total() - std::min(pool.wild_phantom, pool.wild);
+    // A storage land the human HELD this turn (tap-vs-charge, storage_hold_this_turn) is not a live source
+    // (StorageSourceLive), so its counters are not "available" here either (Storage Lands sweep, seed 50504 gi 3:
+    // "the 16 mana available" counted the held batteries).
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != s.active_player_index || p.tapped || !p.storage_hold_this_turn) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.storage_land) { avail -= p.storage_counters; }
+    }
+    avail = std::max(0, avail);
+    // The failed cost is the SIZED one: an {X} spell's X is already in its generic ({12} for Crackle X=4), so the
+    // {X} symbols are not printed again ("{X}{X}{X}{12}{R}{R}" read as X on top of the twelve).
+    ManaCost shown = cost;
+    if (shown.has_x) { shown.has_x = false; shown.x_pips = 0; }
+    const std::string c  = what + " costs " + shown.ToDisplayString() + "; ";
     if (cost.ManaValue() > avail)
     { return c + (avail <= 0 ? std::string("no mana available") : "only " + std::to_string(avail) + " mana available"); }
     if (!pool.CanPayFlat(cost))
