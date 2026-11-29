@@ -489,6 +489,19 @@ namespace manaoracle
     void      LeftoverFoldOverrideForTest(int v);
     long long LeftoverFoldedProbes();
     long long LeftoverFoldMismatches();
+    // THE FED ZERO-LEFTOVER FOLD (MTG_ORACLE_FED_ZERO_FOLD, ManaOracle.cpp PayEnum::FedZeroEligible), for the tests:
+    // force it off (0) / on (1) in any table, -1 = the flag; and how many paying sets' fed extensions it skipped.
+    void      FedZeroFoldOverrideForTest(int v);
+    long long FedZeroFoldedSubtrees();
+    // THE PURE-FACE FOLD (MTG_ORACLE_PURE_FACE_FOLD, ManaOracle.cpp PayEnum::PureKey), for the tests: force it off (0) /
+    // on (1) in any table, -1 = the flag; the probes it folded; and the self-check failures of both folds (check modes).
+    void      PureFaceFoldOverrideForTest(int v);
+    long long PureFaceFoldedProbes();
+    long long PureFaceFoldMismatches();
+    // THE TAP GOAL FOLD (MTG_ORACLE_TAP_GOAL_FOLD, ManaOracle.cpp TapGoalFor), for the tests: force it off (0) / on (1),
+    // -1 = the flag; and the frontiers it did not expand so far in this process.
+    void      TapGoalFoldOverrideForTest(int v);
+    long long TapGoalFoldedFrontiers();
 
     // THE ENUM-GAP VERDICT for one plan a mana gate kept off `menu` (AuditDecision's per-plan check), for the unit
     // tests that pin its false-positive rules: the class it would report ("ENUM-GAP", "HIDDEN-INFO", a
