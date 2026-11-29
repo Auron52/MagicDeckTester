@@ -1,4 +1,4 @@
-# Regression ground truth -- commit a2624d714  date 2026-11-29
+# Regression ground truth -- commit a6b42b060  date 2026-11-29
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-11-14): periodic overnight 2026-11-14 (since fec16d7d2): 277 searched-slower unrecoverable at d8 b0, all attributed -- martyr 168/morph 91 keep-table artifacts, morph 3 keep table+MORPH_FETCH_RULE, spirits 8 USER fetch-hold drop (horizon variant pending USER), niv 3/dragons 1/edf 1 item-A wild-mana + bruna 1 PAY_HAND_GENERIC -> docs/design/handoff-mana-overnight-2026-11-14.md; held-out 2000 pairs: only niv +0.003 (item A)
 # accepted-with-regressions (overnight, 2026-11-15): Merfolk second Emperor cast and Three Tree City payment: one searched game faster and none slower; d0 four seeds slower by 0.0030 to 0.0115 turns
@@ -702,6 +702,15 @@ merfolkturns_regression_d5_s2002=5.3200/4452be2ded693aa5
 merfolkturns_regression_d5_s3003=5.4400/0640528e49a98cef
 
 # --- overnight ---
+bloodsun_overnight_d0_s4004=7.9490/cedaea4d7c59c924
+bloodsun_overnight_d0_s6006=7.9730/97cca6e286fc3c4e
+bloodsun_overnight_d0_s8008=8.0210/59542d963b0c705a
+bloodsun_overnight_d0_s10010=7.9375/90de415d9274fcaf
+bloodsun_overnight_d3_s4004=5.7200/8516b9ea0de39d3a
+bloodsun_overnight_d5_s4004=5.5224/ba7567d5a5ae5905
+bloodsun_overnight_d5_s5005=5.4141/7efadc5de3142734
+bloodsun_overnight_d5_s6006=5.3482/c4b483723380eb4c
+bloodsun_overnight_d5_s7007=5.4541/7b822e0d70e705db
 zombies_overnight_d3_s30381=4.0000/22263bc570ec2c81
 zombies_overnight_d5_s30381=4.0000/22263bc570ec2c81
 zombies_overnight_d0_s4004=4.5975/0833a8a95b67b025
