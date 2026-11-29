@@ -75,3 +75,11 @@ Check modes: MTG_ORACLE_FED_ZERO_FOLD_CHECK, MTG_ORACLE_PURE_FACE_FOLD_CHECK, MT
 - S/m60.json: 60 one-game jobs, seed 30076000+i, gi 76000+i. S/ab.sh <bin> <tag>: on / nooracle / off arms in sequence.
 - logs/gal-oracle/cmpdec.py <S> <tagA> <tagB>: per-decision flag identity (finished+uncapped on both), class moves, digests.
 - logs/gal-oracle/topdec.py <err>: heaviest decisions.
+
+## Running jobs at handoff (all mine, lane 1 slot each; kill freely -- my own experiments)
+- seed 30076055, tap fold ON: S/q55.{out,err,perfstat}, marker S/q55.DONE (arm.sh). Fold OFF (same binary S/mtg.q2,
+  MTG_ORACLE_TAP_GOAL_FOLD=0): S/q55_tgoff.*, marker S/q55_tgoff.DONE. mtg PIDs at handoff: 52666 55122 (wait with
+  `tail --pid=<pid> -f /dev/null`). Gate reference for this game: 1,756 s wall, T4 m1 CAPPED-DECISION. After ~20 min the ON
+  arm had not finished, so the tap fold alone does not rescue it (the second-cast tables are the same capped {1}{U}{G}
+  tables: item 2 is the lever).
+- CI: run 46253080635 (wip/gal-oracle push 6f309e0c3), watch output S/ci.log.
