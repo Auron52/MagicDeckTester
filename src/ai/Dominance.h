@@ -700,7 +700,10 @@ static_assert(sizeof(Player) == 216,
 // +8 bytes (2026-11-26, Zombies): two stamped deck constants for Blood Scrivener and Gravecrawler,
 // and a post-entry Gravecrawler cast epoch. The epoch is a search continuation marker; equivalent
 // physical game states remain equivalent for dominance, so only the size guard changes.
-static_assert(sizeof(GameState) == 1752,   // Zombies continuation marker and deck constants
+// +8 bytes (2026-11-28, control-scoring stage 2): GameState::ctrl_zt / ctrl_zt_mv, ctrl_inject's zero_toughness
+// lock. Written only between turns by the real game's injection hook (like ctrl_tax_*), so constant inside every
+// search tree: nothing to fold. 0 for every game without ctrl_inject.
+static_assert(sizeof(GameState) == 1760,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");

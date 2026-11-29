@@ -56,6 +56,9 @@ of round t comes before the goldfisher's turn of round t. So, for an effect of r
 | `exile_until` returns | the same point of round `ret`, BEFORE that round's new effects | the source leaving at the control player's upkeep of round `ret` (Parallax Wave fading out) |
 | `tap` | after the goldfisher's untap step of round t, before its upkeep | Rishadan Port / Icy Manipulator at its upkeep: the permanent is unusable that turn |
 | `counter`, `counter_to_hand`, `counter_to_top` | as a goldfisher spell of round t is about to resolve | a counterspell cast in response (the control player waits until the spell is on top, so the spell's cast triggers have already resolved) |
+| a board kind with `at=combat` / `at=start+combat` | (also) at the goldfisher's BEGINNING OF COMBAT, before attackers are declared, in EVERY goldfisher turn of round t (extra turns included) | an instant-speed exile after a haste creature resolved (the Wave + Opalescence loop, S10) |
+| `zero_toughness` | in force from the start of round t to the end of R2: what is there dies at the start point, and anything matching that enters later dies at once | Enchanted Evening + Opalescence (S11) |
+| `wave` | enters at the start point of round t; its counter comes off at each later round's start point (the control player's upkeep); it exiles at the start point AND at the beginning of combat of every goldfisher turn while it lives | Parallax Wave alone (S9) |
 
 The hooks run only at the first turn of each new round (never inside a goldfisher extra turn or a free
 turn of the same round). A counter of round t can hit a spell in any goldfisher turn of round t, including
@@ -103,6 +106,12 @@ An effect whose round is never reached (the game was won earlier) does nothing a
 | `counter` | class, selector | hard counter: graveyard |
 | `counter_to_hand` | class, selector | Remand |
 | `counter_to_top` | class, selector | Memory Lapse |
+| `zero_toughness` | optional class (default `land`), optional `mv<=N` | a continuous lock: every matching goldfisher permanent is a 0/0 creature (section 12) |
+| `wave` | optional `counters=N` (default 5) or `counters=inf`, `policy=greedy\|reserve1\|reserve2\|biggest` (default `greedy`), `ret=R` | a Parallax Wave with its own fade counters (section 12); ONE round (it enters then) |
+
+**`at=` (board kinds `destroy`, `exile`, `exile_until`, `bounce`; not `tap`):** `at=start` (the default: the turn's start
+point only), `at=combat` (the beginning of combat only), `at=start+combat` (both). The combat point applies in
+every goldfisher turn of the round, an extra turn included, so an index selector there can hit twice in a round.
 
 **Aliases** (the prototype probe's arms read the same): `land:T[:i]`, `creature:T[:i]`, `nonland:T[:i]` =
 `destroy:T:<class>:i`; `bigcrt:T` = `destroy:T:creature:big`; `sweep:T` = `destroy:T:creature:all`;
@@ -122,6 +131,11 @@ Examples:
     counter_to_hand:3:mv>=2                  Remand the first spell of mana value >= 2 on round 3
     counter_to_top:4:name=Lightning Bolt     Memory Lapse aimed at a Bolt on round 4
     land:3:0;land:4:0                        Stone Rain twice (prototype alias)
+    exile:5-15:creature:all:at=start+combat  the Wave + Opalescence loop: a haste creature never attacks (S10)
+    zero_toughness:6-15                      Enchanted Evening + Opalescence: no land of ours survives to tap (S11)
+    zero_toughness:6-15:perm:mv<=0           ...and every mana-value-0 permanent too (tokens, MV-0 artifacts)
+    wave:4:ret=9                             Parallax Wave alone from round 4, our real Wave leaving at round 9 (S9)
+    wave:4:policy=reserve1                   ...never spending its last fade counter
 
 ## 5. Semantics of every kind
 
@@ -546,3 +560,69 @@ schedule builder never has to infer the end (for an unwon game the game-end roun
 `target=self` event and a lone presence interval are the builder's to interpret (stage-2 report section 3).
 Coverage of `activate`: `ApplyPermAbility` and the Wave's fade exile. Mana abilities, equip and other activation
 routes that bypass `ApplyPermAbility` are not logged (none is a listed control card today).
+
+## 12. Mid-turn and continuous effects: `at=combat`, `zero_toughness`, `wave` (stage 2, 2026-11-28)
+
+Three USER rulings of 2026-11-28 on the stage-2 deck rules (stage-2 report section 11), verbatim:
+* **S10:** *"Technically for S10 we should be able to exile the haste creatures as well."*
+* **S11:** *"S11 Yes, the lands should not be able to tap."*
+* **S9:** *"And, to be fair, even Parallax Wave on its own can exile at instant speed."* and, on how the Wave spends
+  its counters, *"Right, the decision to exile or not is not completely obvious. The engine will need to make some
+  value judgements or searched decisions."*
+
+Code: `src/core/ControlInject.{h,cpp}` (`OnBeginCombat`, `RecomputeZt`, `WaveUpkeep`, `ApplyWave`), the combat hook
+in `GameEngine::RunTurnFrom` (before `RunQueuedExtraCombats` / `CombatPhase`), `GameState::ctrl_zt` / `ctrl_zt_mv`,
+`CtrlZeroToughnessSweep` in `src/core/SpellEffects.h` (called from `TypeStaticsSbaCheckpoint`) and the fetch gate in
+`src/ai/LandPlay.cpp`. Tests: `test/unit/test_control_inject.cpp` (`-tc='ctrl_inject*'`). Every path is inert with no
+`ctrl_inject` (`Armed()` false, `ctrl_zt == 0`), so play without the field is byte-identical (smoke, section 11 V2).
+
+**The beginning-of-combat point (S10).** `OnBeginCombat` runs in the REAL game only (never a rollout / trial), after
+main 1 and before attackers, in every goldfisher turn: each board effect with `at=combat` in its rounds applies
+again, and each live `wave` spends counters. A change drops the committed line, so combat and main 2 are searched
+afresh. Rules basis: under Opalescence the Wave is a creature whose fade ability is activated at instant speed; after
+a haste creature resolves we get priority before combat and exile it. Its ETB triggers have already happened (the
+unit test checks Keldon Champion's 3 damage); it never attacks.
+
+**`zero_toughness` (S11).** While in force (rounds t..R2; the FIRST active one if several), a goldfisher permanent of
+the class (default `land`) and, with `mv<=N`, of mana value <= N, that is not an Aura, is a 0/0 creature: it goes to
+its owner's graveyard through the SBA route the moment it is on the battlefield. Rules basis: under Enchanted Evening
+every permanent is an enchantment; Opalescence makes each other non-Aura enchantment a creature with P/T equal to its
+mana value; a land is 0/0 and dies to CR 704.5f before any player gets priority. So it never taps for mana and a
+fetchland is never cracked (`LandPlay.cpp`), it is NOT destroy (indestructible and regeneration do not save it),
+landfall and its ETBs still trigger (it entered), and a "creature dies" watcher sees it (it died a creature; the
+death goes through `OnCreatureDies`). The lock is a visible board state (`GameState::ctrl_zt`, set between turns like
+the tax), so the goldfisher's SEARCH sees it too and plans without those lands; in both worlds the sweep runs at
+every `TypeStaticsSbaCheckpoint` (after a land play, after resolutions). What died is logged once per turn as a
+`[ctrl-inject]` line with `phase: "deaths"` (plus `phase: "start"` / `"end"` as the lock begins and ends).
+Information for the USER (not modelled): (1) the MV-0 extension, `zero_toughness:<t>-<R2>:perm:mv<=0`, is the same rule
+(tokens, Ornithopter and other mana-value-0 artifacts die too) and is available, but the S11 mapping uses the land
+form per the ruling; (2) the lock's other half, every surviving creature becoming MV/MV, is not modelled; (3) an
+anthem holding a permanent above 0 toughness is not modelled; (4) only the goldfisher's permanents die (the passive
+opponent's lands are not touched).
+
+**`wave` (S9).** A Parallax Wave the control player cast in round t (on the play, its turn precedes ours):
+* It enters with `counters` fade counters (5; `inf` = unbounded, the Opalescence loop). At each later round's start
+  point (the control player's upkeep) one comes off; with none left it is sacrificed. `ret=R` makes it leave at
+  round R's start point if it is still there (the real game's Wave leaving first).
+* At the start point of each goldfisher turn and at its beginning of combat, it exiles per its POLICY, one counter per
+  exile. Candidates: the goldfisher's creatures that could attack this combat (at the start point every creature
+  without defender, since all untap and have been controlled since the turn began; at combat `CanAttackFull`:
+  untapped, not summoning sick unless hasty), with power > 0, TARGETABLE (the ability targets: shroud / hexproof are
+  skipped), largest power first.
+* When it leaves, every card it exiled returns as a new object under its owner (the `exile_until` return route: ETBs
+  fire again); a token ceased to exist and does not return.
+* Policies (`policy=`): `greedy` (every candidate while counters remain; the default), `reserve1` / `reserve2` (never
+  spend the last 1 / 2 counters, so the Wave lives one / two upkeeps longer and keeps what it already exiled away
+  longer), `biggest` (at most one exile per application point, the largest attacker: spreads the counters over
+  more turns). Why these four: they span the two trade-offs a Wave pilot actually makes, tempo now (greedy) against
+  lifetime of the exiles (reserve) and against coverage of later turns (biggest). Holding counters back on some other
+  rule (e.g. only for a lethal attacker) is a different policy and was not tried. The driver replays a Wave-alone
+  game once per policy and scores each pair on its best arm (clairvoyant, as stage 1's target arms;
+  `scripts/control_replay.py` `best_arm`); a real searched decision, the control deck's own search choosing each
+  activation, belongs to stage 4 co-simulation.
+* Logged in `[ctrl-inject]`: `phase` `enter` / `upkeep` (counters left) / `exile` (`point` start|combat,
+  `counters_before`, `counters`, candidates, what, outcome) / `leave` (`why`: `ret` or `no fade counter: sacrificed`,
+  `count` = cards due back); each return is the usual `phase: "return"` line.
+* Not modelled: the Wave exiling the goldfisher's NON-attacking creatures for value (mana creatures), or the
+  passive opponent's own creatures; a Wave that the goldfisher removes (the harness Wave is the opponent's and
+  cannot be interacted with).

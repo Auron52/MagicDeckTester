@@ -54,7 +54,8 @@ static bool PlayLandCore(GameState& state, const Card& card, const CardDefinitio
     // the toughness SBA kills it before we receive priority (CR 117.5 / 704.3), so it can never be cracked. It is
     // played as a permanent and PlayLandFromHand's SBA checkpoint (LegendRuleSbaCheckpoint ->
     // TypeStaticsSbaCheckpoint) puts it into the graveyard. A no-op without deck_has_type_statics.
-    if (!LandDiesToTypeStatics(state, def)
+    // The same for an opponent's lock (ctrl_inject's zero_toughness, CtrlZtKillsLandDef; false at ctrl_zt == 0).
+    if (!LandDiesToTypeStatics(state, def) && !CtrlZtKillsLandDef(state, def, state.active_player_index)
         && ((FetchResolvesOnPlay(state, def) && opts.fetch_target != kFetchHoldTarget)
             || FetchCrackOnPlayPinned(state, def, opts.fetch_target)))
     {

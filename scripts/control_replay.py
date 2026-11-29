@@ -63,8 +63,12 @@ GAUNTLET_SEEDS = 40                    # per deck: gi = 0..39, 20 per parity (se
 CTRL_SEED_BASE = 8200001               # the control games' own seeds: held out from the tiers, the probe (7900001)
 #                                        and the gauntlet (8100001..8100040)
 NEVER = 99                             # an exile_until return round no game reaches (source never left)
-WAVE_RET = 3                           # Parallax Wave alone: exiles return 3 rounds after the Wave (design 4.3a,
-#                                        j = 3 exiles of 5 fade counters -> back at round 9 - j = T + 3)
+# Parallax Wave alone (S9, USER 11-28: "even Parallax Wave on its own can exile at instant speed"): the engine's
+# `wave` kind keeps the Wave's own 5 fade counters and spends them at the gauntlet's turn start and beginning of
+# combat. How to spend them is a value judgement (USER 11-28: "the decision to exile or not is not completely
+# obvious"), so a Wave-alone game is replayed once per policy (an ARM) and each (control game, gauntlet seed) pair is
+# scored on the arm with the largest delay -- clairvoyant, like stage 1's target arms. The first is the default arm.
+WAVE_POLICIES = ("greedy", "reserve1", "reserve2", "biggest")
 ARM_FACTOR = 2.5                       # a disrupted game over a baseline game (stage-1 pilot, cost-weighted)
 HORIZON_FACTOR = 1.2                   # the baseline at max_turns 15 over the suite shape (stage-1 driver)
 MAPPING_DIR = os.path.join(ROOT, "logs/control-mode/mapping")
@@ -357,15 +361,20 @@ def build_effects(events, otp, w, info, with_incidental=False):
     loop_starts = set()
     for a, b in runs(loop_rounds):
         hi = MAP_H if b >= last_round else inject_turn(b, otp)
+        # S10 (USER 11-28: "Technically for S10 we should be able to exile the haste creatures as well."): the loop
+        # exiles at instant speed, so again at the gauntlet's beginning of combat (a haste creature never attacks).
         add(a, "lock_piece", "Parallax Wave + Opalescence",
-            "exile:%d-%d:creature:all" % (inject_turn(a, otp), max(hi, inject_turn(a, otp))), "deck:wave_loop")
+            "exile:%d-%d:creature:all:at=start+combat" % (inject_turn(a, otp), max(hi, inject_turn(a, otp))),
+            "deck:wave_loop")
         loop_starts.add(a)
     land_rounds = [t for t in range(1, last_round + 1)
                    if rr["ee"].get(t, 0) >= 1 and rr["opal"].get(t, 0) >= 1]
     for a, b in runs(land_rounds):
         hi = MAP_H if b >= last_round else inject_turn(b, otp)
+        # S11 (USER 11-28: "S11 Yes, the lands should not be able to tap."): a land is a 0/0 creature and dies to the
+        # toughness SBA as it enters (not destroy: indestructible does not save it; landfall still triggers).
         add(a, "land_destruction", "Enchanted Evening + Opalescence",
-            "destroy:%d-%d:land:all" % (inject_turn(a, otp), max(hi, inject_turn(a, otp))), "deck:ee_opal_lands")
+            "zero_toughness:%d-%d:land" % (inject_turn(a, otp), max(hi, inject_turn(a, otp))), "deck:ee_opal_lands")
 
     # --- per-event effects
     ee_now = 0
@@ -406,11 +415,12 @@ def build_effects(events, otp, w, info, with_incidental=False):
             if "wave" in roles:
                 if t in loop_starts:
                     continue                            # the loop exiles for good from this round: it subsumes it
-                ret = tin + WAVE_RET
-                if iv_end is not None:
-                    ret = min(ret, inject_turn(iv_end, otp))
-                if ret > tin:
-                    add(t, "removal", card, "exile_until:%d:creature:all:ret=%d" % (tin, ret), "enter:wave")
+                # its own fade counters decide when it leaves; the real game's Wave leaving first ends it (ret=)
+                ret = inject_turn(iv_end, otp) if iv_end is not None else None
+                if ret is None:
+                    add(t, "removal", card, "wave:%d" % tin, "enter:wave")
+                elif ret > tin:
+                    add(t, "removal", card, "wave:%d:ret=%d" % (tin, ret), "enter:wave")
                 continue
             xu = [c for k, c in EXILE_UNTIL_ENTER.items() if p.get(k)]
             if xu:
@@ -480,14 +490,40 @@ def key_parity(key):
     return key.split("|", 1)[0]
 
 
+def is_wave_alone(spec):
+    return any(x.strip().startswith("wave:") for x in spec.split(";"))
+
+
+def arm_policies(effects):
+    """The Wave policy arms a schedule needs: every policy when it holds a Wave-alone effect, else the default."""
+    return WAVE_POLICIES if any(is_wave_alone(e["spec"]) for e in effects) else WAVE_POLICIES[:1]
+
+
+def arm_spec(spec, policy):
+    """A spec under a Wave policy arm (the default arm's spec is unchanged: `greedy` is the engine default)."""
+    if policy == WAVE_POLICIES[0]:
+        return spec
+    return ";".join(x + ":policy=" + policy if x.strip().startswith("wave:") else x for x in spec.split(";"))
+
+
+def arm_effects(effects, policy):
+    return [dict(e, spec=arm_spec(e["spec"], policy)) for e in effects]
+
+
 def game_keys(game, without=True):
-    """-> {"full": [keys], "without": {kind: [keys]}} for a schedule game."""
+    """-> {"full": [keys], "without": {kind: [keys]}, "arms": {policy: {"full", "without"}}} for a schedule game.
+    "full" / "without" are the default arm's; "arms" holds every Wave policy arm the game needs (the default too)."""
     p = gauntlet_parity(game["otp"])
-    out = {"full": prefix_keys(p, game["effects"]), "without": {}}
-    if without:
-        for k in sorted({e["kind"] for e in game["effects"]}):
-            out["without"][k] = prefix_keys(p, [e for e in game["effects"] if e["kind"] != k])
-    return out
+    arms = {}
+    for pol in arm_policies(game["effects"]):
+        effs = arm_effects(game["effects"], pol)
+        a = {"full": prefix_keys(p, effs), "without": {}}
+        if without:
+            for k in sorted({e["kind"] for e in effs}):
+                a["without"][k] = prefix_keys(p, [e for e in effs if e["kind"] != k])
+        arms[pol] = a
+    d = arms[WAVE_POLICIES[0]]
+    return {"full": d["full"], "without": d["without"], "arms": arms}
 
 
 def key_infos(schedules, without=True):
@@ -509,9 +545,11 @@ def key_infos(schedules, without=True):
     for sch in schedules:
         for g in sch["games"]:
             ks = game_keys(g, without)
-            note(ks["full"], g["effects"], g["w"])
-            for kind, kk in ks["without"].items():
-                note(kk, [e for e in g["effects"] if e["kind"] != kind], g["w"])
+            for pol, a in ks["arms"].items():
+                effs = arm_effects(g["effects"], pol)
+                note(a["full"], effs, g["w"])
+                for kind, kk in a["without"].items():
+                    note(kk, [e for e in effs if e["kind"] != kind], g["w"])
     return infos
 
 
@@ -739,7 +777,7 @@ def build_schedule(deck_path, name, events_by_game, wins, seed_base, with_incide
         g["keys"] = game_keys(g)["full"]
         games.append(g)
     return {"format": SCHED_FORMAT, "deck": name, "deck_file": os.path.relpath(str(deck_path), ROOT),
-            "source": source, "seed_base": seed_base, "with_incidental": with_incidental, "wave_ret": WAVE_RET,
+            "source": source, "seed_base": seed_base, "with_incidental": with_incidental, "wave_policies": list(WAVE_POLICIES),
             "w_known": wins is not None, "otp_mismatch": mism, "census": dict(tot), "games": games}
 
 
@@ -1030,6 +1068,43 @@ def lookup(key, info, g, cache, sid, infos, cap_mode):
     return st, v
 
 
+def _kill_rank(v):
+    return W_UNWON + 1 if v is None else v      # an unkilled (censored) game is the largest delay
+
+
+def best_arm(by_policy):
+    """{policy: {deck: [rec]}} -> {deck: [rec]}: per (control game, gauntlet seed) pair the arm whose FULL schedule
+    kills latest (the largest delay; ties: the first policy in WAVE_POLICIES). With one arm the records are returned
+    as they are. Otherwise each record carries "arm" (the chosen policy) and "arms" {policy: prefix_k}, so the report
+    can print the default-arm-only E and the share of pairs each policy wins."""
+    pols = [p for p in WAVE_POLICIES if p in by_policy]
+    if len(pols) == 1:
+        return by_policy[pols[0]]
+    out = {}
+    for d in by_policy[pols[0]]:
+        lst = []
+        for i, r0 in enumerate(by_policy[pols[0]][d]):
+            cand = [(p, by_policy[p][d][i]) for p in pols]
+            best_p, best = max(cand, key=lambda pr: (_kill_rank(pr[1]["prefix_k"][-1] if pr[1]["prefix_k"] else None),
+                                                       -pols.index(pr[0])))
+            lst.append(dict(best, arm=best_p, arms={p: r["prefix_k"] for p, r in cand}))
+        out[d] = lst
+    return out
+
+
+def default_arm(res):
+    """The results with every pair scored on the DEFAULT Wave policy arm (greedy) instead of the best arm."""
+    out = dict(res, games=[])
+    d0 = WAVE_POLICIES[0]
+    for g in res["games"]:
+        def pick(recs):
+            return [dict(r, prefix_k=r["arms"][d0]) if "arms" in r else r for r in recs]
+        out["games"].append(dict(g, gauntlet={d: pick(rs) for d, rs in g["gauntlet"].items()},
+                                 without={k: {d: pick(rs) for d, rs in bd.items()}
+                                          for k, bd in (g.get("without") or {}).items()}))
+    return out
+
+
 def assemble(schedules, tables, horizon=None, without=True, cap_mode="chain", mapping_dir=MAPPING_DIR,
              partial=False, n=GAUNTLET_SEEDS):
     """-> the results document control_score.py reads (+ "census"). One results doc per control deck."""
@@ -1072,16 +1147,24 @@ def assemble(schedules, tables, horizon=None, without=True, cap_mode="chain", ma
     for g in sch["games"]:
         par = gauntlet_parity(g["otp"])
         ks = game_keys(g, without)
-        gl = recs_for(ks["full"], par)
-        wo = {}
-        for kind, kk in ks["without"].items():
+        per_arm = {}
+        for pol, a in ks["arms"].items():
+            gl = recs_for(a["full"], par)
+            wo = {}
+            for kind, kk in a["without"].items():
+                if gl is None:
+                    break
+                r = recs_for(kk, par)
+                if r is None:
+                    gl = None
+                    break
+                wo[kind] = r
             if gl is None:
                 break
-            r = recs_for(kk, par)
-            if r is None:
-                gl = None
-                break
-            wo[kind] = r
+            per_arm[pol] = (gl, wo)
+        gl = None if len(per_arm) != len(ks["arms"]) else best_arm({p: v[0] for p, v in per_arm.items()})
+        if gl is not None:
+            wo = {kind: best_arm({p: v[1][kind] for p, v in per_arm.items()}) for kind in per_arm[WAVE_POLICIES[0]][1]}
         if gl is None:
             missing += 1
             continue
@@ -1183,6 +1266,16 @@ def format_full_report(res, h):
     if any(g["effects"] for g in res["games"]):
         first = cs.score_report(truncated(res, lambda e: True), h)["E"]
         lines += ["", "  E from the FIRST effect alone (terms k <= 1): %.3f" % first]
+        armed = [r for g in res["games"] for recs in g["gauntlet"].values() for r in recs if "arm" in r]
+        if armed:
+            e0 = cs.score_report(default_arm(res), h)["E"]
+            share = defaultdict(int)
+            for r in armed:
+                share[r["arm"]] += 1
+            lines.append("  Wave-alone policy arms (S9; each pair scored on its best arm, clairvoyant): E %.3f best-of-set"
+                         " vs %.3f %s-only; pairs won: %s" % (
+                             rep["E"], e0, WAVE_POLICIES[0],
+                             ", ".join("%s %.0f%%" % (p, 100.0 * share[p] / len(armed)) for p in WAVE_POLICIES)))
         if any("Parallax Wave" in e["card"] for g in res["games"] for e in g["effects"]):
             wave = cs.score_report(truncated(res, lambda e: "Parallax Wave" in e["card"]), h)["E"]
             lines.append("  E with the terms up to the first Parallax Wave effect (V12): %.3f" % wave)

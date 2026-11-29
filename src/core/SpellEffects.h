@@ -27,6 +27,7 @@
 #include "MadnessTypes.h"              // the madness core's data types (Vampires A1)
 #include "GreedyWindow.h"              // greedywindow::InWindow: the madness in-window counter
 #include "ControlSched.h"              // ctrl_log_cards: the [ctrl-sched] log (read-only; inert unless armed)
+#include "ControlInject.h"             // ctrl_inject's zero_toughness lock (GameState::ctrl_zt; inert when 0)
 #include <algorithm>
 #include <climits>   // INT_MIN -- the refloat need model's argmax seed (demand can go negative)
 #include <array>
@@ -21602,6 +21603,85 @@ inline int SweepZeroToughnessSba(GameState& state, const char* why = "a lord lef
     return static_cast<int>(died.size() + unearth_left.size());
 }
 
+// ==== CONTROL-EFFECT INJECTION's `zero_toughness` lock (core/ControlInject.h; docs/design/control-inject-harness.md) ====
+// An opponent's Enchanted Evening + Opalescence: every permanent is an enchantment, and each other non-Aura enchantment
+// is a creature with power and toughness equal to its mana value. So a goldfisher permanent of the lock's class (and
+// mana-value bound) is a 0/0 creature and the toughness SBA (CR 704.5f) puts it into its owner's graveyard before any
+// player receives priority: never DESTROY, so indestructible and regeneration do not save it; it entered, so landfall
+// and its ETB triggers fire; it died a creature, so a "creature dies" watcher sees it. Unmodelled (disclosed in the
+// harness doc): the lock's other half -- every surviving creature becomes MV/MV -- and an anthem holding a permanent
+// above 0 toughness. GameState::ctrl_zt is 0 (and this a no-op) for every game whose job carries no ctrl_inject.
+inline int SweepOrphanedAuras(GameState& state);   // defined below
+inline bool CtrlZtMatchesCard(const GameState& state, const Card& c, bool aura, bool animated, int controller)
+{
+    if (state.ctrl_zt == 0 || controller != (state.ctrl_zt >> 4) || aura) { return false; }
+    if (state.ctrl_zt_mv != 0 && c.m_mana_cost.ManaValue() > static_cast<int>(state.ctrl_zt_mv) - 1) { return false; }
+    switch (static_cast<ctrlinject::Class>((state.ctrl_zt & 0x0F) - 1))
+    {
+    case ctrlinject::Class::Perm: case ctrlinject::Class::Card: return true;
+    case ctrlinject::Class::Land:        return c.IsLand();
+    case ctrlinject::Class::Creature:    return c.IsCreature() || animated;
+    case ctrlinject::Class::Nonland:     return !c.IsLand();
+    case ctrlinject::Class::Artifact:    return c.HasType(CardType::Artifact);
+    case ctrlinject::Class::Enchantment: return true;   // under Enchanted Evening every permanent is one
+    case ctrlinject::Class::Noncreature: return !c.IsCreature() && !animated;
+    }
+    return false;
+}
+inline bool CtrlZtKills(const GameState& state, const Permanent& p)
+{
+    if (state.ctrl_zt == 0) { return false; }
+    const CardDefinition* d = p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(p.card);
+    const bool aura = (d != nullptr && d->params.is_aura) || p.aura_attached_to != 0;
+    return CtrlZtMatchesCard(state, p.card, aura, p.is_animated, p.controller_index);
+}
+// The same verdict for a land about to be played by `controller` (its fetch can never be activated).
+inline bool CtrlZtKillsLandDef(const GameState& state, const CardDefinition& def, int controller)
+{
+    if (state.ctrl_zt == 0) { return false; }
+    return CtrlZtMatchesCard(state, def.card, def.params.is_aura, false, controller);
+}
+// The lock's SBA: every matching permanent dies at once (simultaneous deaths; SweepZeroToughnessSba's shape), repeated
+// until nothing more dies (a dies trigger can make a token the lock kills too). Returns the number that left.
+inline int CtrlZeroToughnessSweep(GameState& state)
+{
+    if (state.ctrl_zt == 0) { return 0; }
+    int total = 0;
+    for (;;)
+    {
+        struct Dead { Card card; int controller; bool was_token; int minus; int dtotal; int owner; };
+        std::vector<Dead> died;
+        std::vector<Permanent> unearth_left;
+        for (std::size_t i = 0; i < state.battlefield.size(); )
+        {
+            const Permanent& p = state.battlefield[i];
+            if (!CtrlZtKills(state, p)) { ++i; continue; }
+            if (UnearthExileDeferred(state, i, "would die (0/0 under Opalescence)", unearth_left)) { continue; }
+            died.push_back(Dead{ p.card, p.controller_index, p.is_token, MinusCountersOn(p), DyingCountersTotal(p),
+                                 p.owner_index });
+            state.players[p.owner_index].graveyard.push_back(RevealedCard(p.card));   // OWNER's (CR 400.3)
+            state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
+        }
+        if (died.empty() && unearth_left.empty()) { break; }
+        for (const Dead& d : died)
+        {
+            for (Permanent& q : state.battlefield) { if (q.equipped_to == d.card.m_number) { q.equipped_to = 0; } }
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "death",
+                              "\xE2\x98\xA0 " + d.card.m_name.str() + " dies (a 0/0 under the control lock)");
+            }
+            ctrlinject::NoteZeroToughnessDeath(state, d.card.m_name.str());
+        }
+        FireUnearthedLeaves(state, unearth_left);
+        for (const Dead& d : died)
+        { OnCreatureDies(state, d.controller, d.card, d.was_token, d.minus, nullptr, d.dtotal, d.owner); }
+        total += static_cast<int>(died.size() + unearth_left.size());
+    }
+    SweepOrphanedAuras(state);
+    return total;
+}
+
 // ==== UNEARTH (CR 702.84a; CardParams::unearth_cost -- Hellspark Elemental) =========================
 // "{cost}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the
 // beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery."
@@ -34211,6 +34291,8 @@ inline bool HasDuplicateLegend(const GameState& state, int controller)
 // runs -- the rollout, which has no SBA pass, reaches the identical board. One bool test for every other deck.
 inline void TypeStaticsSbaCheckpoint(GameState& state)
 {
+    // CONTROL-EFFECT INJECTION's zero_toughness lock (the same SBA, the opponent's statics): a no-op at ctrl_zt == 0.
+    if (state.ctrl_zt != 0) { CtrlZeroToughnessSweep(state); }
     if (!state.deck_has_type_statics) { return; }
     if (!RefreshTypeStatics(state)) { return; }
     while (SweepZeroToughnessSba(state, "a 0/0 under Opalescence") > 0) {}

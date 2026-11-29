@@ -476,19 +476,38 @@ Enchanted Evening's marker does not carry `control_score: true` yet, and the dec
   changes that do not move play. It is not built.
 
 **Added 2026-11-28 with the driver (section 13). Each is a modelling judgement, with the default the driver takes:**
-* **S9. Parallax Wave alone.** `exile_until:T:creature:all:ret=R`: every gauntlet creature at the injection turn,
-  returning at `R = T + 3`, or earlier if our Wave really left (`R = injection turn of its leave`). `T + 3` is the
-  §4.3a example's `j = 3` (back at round `9 - j`). Not modelled: the fade counters (`all` can take more than 5),
-  `ret` depending on how many were exiled, counters kept back for creatures cast later. Alternatives: `ret` per cell
-  from the baseline census (`T + 6 - min(5, creatures)`; exact for a first effect only), or five `big` exiles.
-* **S10. The Wave + Opalescence loop.** `exile:T-15:creature:all` while both are ours and at most one Sterling Grove
-  is (two Groves shroud the Wave): every gauntlet creature is exiled for good at the start of each of its turns.
-  A creature cast in turn t goes at the start of t + 1, so a haste creature attacks once and every ETB / cast
-  trigger still happens. The real loop runs at the opponent's end step, so the timing matches.
-* **S11. Enchanted Evening + Opalescence.** `destroy:T-15:land:all` (lands are 0/0 creatures and die): applied at the
-  start of each gauntlet turn, so a land played in turn t still taps for mana in t (the real lock kills it as it
-  enters: an UNDER-credit). Not modelled: Opalescence making the gauntlet's creatures MV/MV and killing its other
-  mana-value-0 permanents; SBA death is approximated by `destroy` (an indestructible land would survive).
+* **S9. Parallax Wave alone. RULED (USER 11-28, verbatim): *"And, to be fair, even Parallax Wave on its own can exile
+  at instant speed."* and, on spending the counters, *"Right, the decision to exile or not is not completely obvious.
+  The engine will need to make some value judgements or searched decisions."*** Now the engine's `wave:T[:ret=R]`
+  (harness doc section 12): the Wave keeps its own 5 fade counters (one off at each later round's start = the control
+  player's upkeep; sacrificed when none is left), exiles at the gauntlet's turn start AND its beginning of combat
+  (a haste creature cast in main 1 is exiled before it attacks), targets (hexproof / shroud skipped), and every card
+  it exiled returns as a new object when it leaves (tokens do not); `ret=R` = our real Wave's logged `leave` if that
+  comes first. How to spend the counters is a POLICY, not one hard-coded rule: `greedy` (default; every creature
+  that could attack, largest power first), `reserve1` / `reserve2` (never spend the last 1 / 2 counters: the Wave lives
+  longer), `biggest` (one exile per application point). A Wave-alone game is replayed once per policy (an arm; plan
+  counts the extra arms) and each (control game, gauntlet seed) pair is scored on the arm with the largest delay,
+  clairvoyant like stage 1's target arms; the report prints the greedy-only E beside the best-of-set E and the share
+  of pairs each policy wins. **USER question (default taken: the four policies, clairvoyant best arm):** is the
+  best-of-set the right reading, or should one policy be the score? Holding counters back on another rule (e.g. only
+  for a lethal attacker) was not tried. A real searched decision, the control deck's own search choosing each
+  activation, belongs to stage 4 co-simulation.
+* **S10. The Wave + Opalescence loop. RULED (USER 11-28, verbatim): *"Technically for S10 we should be able to exile
+  the haste creatures as well."*** `exile:T-15:creature:all:at=start+combat` while both are ours and at most one
+  Sterling Grove is (two Groves shroud the Wave): every gauntlet creature is exiled for good at the start of each of
+  its turns AND again at its beginning of combat, before attackers (`at=combat`, harness doc section 12). Under
+  Opalescence the Wave is a creature whose fade ability is activated at instant speed, so a haste creature is exiled
+  after it resolves: its ETB / cast triggers still happen, it never attacks. Information: the mapping's `all` does
+  not target, so it also takes hexproof creatures, where the real Wave targets (`wave:T:counters=inf` is the
+  targeting form of the same loop, available if the USER prefers it).
+* **S11. Enchanted Evening + Opalescence. RULED (USER 11-28, verbatim): *"S11 Yes, the lands should not be able to
+  tap."*** Now `zero_toughness:T-15:land` (harness doc section 12): a continuous lock; every gauntlet land already
+  there dies at the start point and every land that enters later dies at once through the toughness SBA, before it
+  can tap; a fetchland is never cracked; indestructible does not save it (not destroy); landfall still triggers. The
+  lock is visible board state, so the gauntlet's search plans without those lands. Information for the USER (not
+  in the mapping): (1) the same rule kills every mana-value-0 permanent (tokens, Ornithopter, MV-0 artifacts):
+  `zero_toughness:T-15:perm:mv<=0` expresses it, and the mapping uses the land form per the ruling; (2) the lock's
+  other half, Opalescence making the gauntlet's surviving creatures MV/MV, is not modelled.
 * **S12. Force of Vigor / Calming Verse.** Force of Vigor under Enchanted Evening destroys two lands; without it the
   best artifact and the best enchantment. Calming Verse under Enchanted Evening destroys every gauntlet permanent;
   without it every enchantment. "Under EE" = our Enchanted Evening on the battlefield when the spell resolves (log

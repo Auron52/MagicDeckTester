@@ -15,7 +15,14 @@
 //     after the round counter advances and before its untap step (a sorcery on the control player's turn t);
 //     exile_until returns happen at that point too, before that round's new effects;
 //   * `tap` applies after the goldfisher's untap step, before its upkeep (Rishadan Port at upkeep);
-//   * counters apply as the goldfisher's spell is about to resolve, any time during round t.
+//   * counters apply as the goldfisher's spell is about to resolve, any time during round t;
+//   * a board effect with `at=combat` (or `at=start+combat`) applies (again) at the goldfisher's beginning of combat,
+//     before attackers are declared, in every goldfisher turn of its rounds (OnBeginCombat);
+//   * `zero_toughness` is a continuous lock (Enchanted Evening + Opalescence): while it is in force, every matching
+//     goldfisher permanent dies to the toughness SBA the moment it enters (GameState::ctrl_zt, read by
+//     TypeStaticsSbaCheckpoint in both worlds, like the tax);
+//   * `wave` is a Parallax Wave with its own fade-counter budget, spent by a named policy at the start of each
+//     goldfisher turn and at its beginning of combat; the exiled cards return when the Wave leaves.
 // Grammar, every kind's exact semantics and the output formats: docs/design/control-inject-harness.md.
 #include <cstdint>
 #include <string>
@@ -40,6 +47,18 @@ enum class Kind : std::uint8_t
     Counter,        // hard counter: the spell goes to its owner's graveyard
     CounterToHand,  // Remand: to its owner's hand
     CounterToTop,   // Memory Lapse: on top of its owner's library
+    ZeroToughness,  // Enchanted Evening + Opalescence: matching permanents are 0/0 creatures and die as they enter
+    Wave,           // Parallax Wave: fade counters, exile target creature per counter, all return when it leaves
+};
+
+// How a `wave` spends its fade counters at an application point (USER 11-28: "the decision to exile or not is not
+// completely obvious"; a set of policies, scored clairvoyantly by the driver, not a hard-coded rule).
+enum class WavePolicy : std::uint8_t
+{
+    Greedy,     // exile every creature that could attack, largest power first, while counters remain
+    Reserve1,   // the same, never spending the last counter (the Wave lives one upkeep longer)
+    Reserve2,   // never spending the last two
+    Biggest,    // at most one exile per application point: the largest attacker
 };
 
 // Which objects are candidates. Permanents: the goldfisher's, in battlefield order. Hand: its non-staged hand
@@ -65,6 +84,11 @@ struct Effect
     int         amount    = 0;   // tax {n} / life L
     int         ret       = 0;   // exile_until: the return round
     TaxClass    tax_class = TaxClass::All;
+    bool        at_start  = true;    // board kinds: apply at the start of the goldfisher's turn (the default)
+    bool        at_combat = false;   // board kinds: apply at the goldfisher's beginning of combat (`at=combat`)
+    int         mv_max    = -1;      // zero_toughness: only permanents of mana value <= mv_max (-1 = any)
+    int         counters  = 5;       // wave: fade counters on entering (-1 = unbounded: the Opalescence loop)
+    WavePolicy  policy    = WavePolicy::Greedy;   // wave
     std::string text;            // the effect as written, echoed in every log line
 };
 
@@ -85,6 +109,12 @@ struct RoundStart { bool changed = false; bool skip = false; };
 RoundStart OnRoundStart(GameState& state);
 // After the goldfisher's untap step, before its upkeep: `tap` effects. Returns true if anything changed.
 bool OnAfterUntap(GameState& state);
+// The goldfisher's beginning of combat, before attackers are declared (every goldfisher turn of the round): the
+// `at=combat` board effects and every live `wave`. Returns true if anything changed.
+bool OnBeginCombat(GameState& state);
+// A goldfisher permanent died to the `zero_toughness` lock (SpellEffects.h CtrlZeroToughnessSweep). Recorded only
+// for the installed REAL game (any copy -- a search or rollout state -- is ignored); logged at the end of the turn.
+void NoteZeroToughnessDeath(const GameState& state, const std::string& name);
 // A stack entry is about to resolve (GameEngine::ResolveStack). Returns true if it was countered: the entry has
 // been moved to its destination and must not resolve.
 bool OnSpellResolving(GameState& state, const StackEntry& entry);

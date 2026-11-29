@@ -107,16 +107,16 @@ def test_real_lines():
     by = cr.parse_sched(REAL_LINES)
     g3 = by[("enchanted_evening__ctrl", 3)]
     eff, cen = cr.build_effects(g3, 1, 6, INFO)
-    check(specs(eff) == [(4, 4, "removal", "exile_until:4:creature:all:ret=7"),
-                         (5, 5, "lock_piece", "exile:5-15:creature:all")] and cen["activate"] == 7
+    check(specs(eff) == [(4, 4, "removal", "wave:4"),
+                         (5, 5, "lock_piece", "exile:5-15:creature:all:at=start+combat")] and cen["activate"] == 7
           and cen["game_end"] == 4, "real gi 3 (on the play, W 6): Wave r4, loop r5 with the Grove flickered",
           (specs(eff), cen))
     g1 = by[("enchanted_evening__ctrl", 1)]
     eff, cen = cr.build_effects(g1, 1, 9, INFO)
     check(specs(eff) == [(2, 2, "removal", "exile_until:2:nonland:big:ret=9"),
-                         (6, 6, "removal", "exile_until:6:creature:all:ret=9"),
-                         (8, 8, "lock_piece", "exile:8-15:creature:all"),
-                         (8, 8, "land_destruction", "destroy:8-15:land:all")],
+                         (6, 6, "removal", "wave:6"),
+                         (8, 8, "lock_piece", "exile:8-15:creature:all:at=start+combat"),
+                         (8, 8, "land_destruction", "zero_toughness:8-15:land")],
           "real gi 1 (W 9): O-Ring r2 back when our Wave exiles it r9, Wave r6, loop + EE/Opal lands r8",
           specs(eff))
 
@@ -170,12 +170,12 @@ def test_ee_mapping():
              L(4, "Opalescence", 20, "enter"), L(5, "Force of Vigor", 30, "resolve", "opp"),
              L(5, "Enchanted Evening", 40, "enter"), L(6, "Calming Verse", 50, "resolve", "opp")]
     eff, cen = effects(lines, 0, 9)
-    want = [(3, 4, "removal", "exile_until:4:creature:all:ret=7"),
-            (4, 5, "lock_piece", "exile:5-15:creature:all"),
-            (5, 6, "land_destruction", "destroy:6-15:land:all"),
+    want = [(3, 4, "removal", "wave:4"),
+            (4, 5, "lock_piece", "exile:5-15:creature:all:at=start+combat"),
+            (5, 6, "land_destruction", "zero_toughness:6-15:land"),
             (5, 6, "removal", "destroy:6:artifact:big;destroy:6:enchantment:big"),
             (6, 7, "sweeper", "destroy:7:perm:all")]
-    check(specs(eff) == want, "EE: Wave r3 (ret T+3), Wave+Opal loop r4, EE+Opal land lock r5, FoV before EE, "
+    check(specs(eff) == want, "EE: Wave r3 (own fade counters), Wave+Opal loop r4, EE+Opal land lock r5, FoV before EE, "
                               "Calming Verse under EE = full wipe", specs(eff))
     check(cen["activate"] == 1 and cen["events"] == 6, "EE: activations are census only")
     # FoV after EE entered: two lands; Calming Verse without EE: enchantments only
@@ -195,7 +195,7 @@ def test_ee_mapping():
     check(len(eff) == 1, "an unwon game (W = 16) keeps every effect")
     # Wave leaving early (a real leave) -> its exiles return then
     eff, _ = effects([L(3, "Parallax Wave", 10, "enter"), L(4, "Parallax Wave", 10, "leave")], 1, 9)
-    check(specs(eff) == [(3, 3, "removal", "exile_until:3:creature:all:ret=4")], "Wave leaving at r4: ret 4")
+    check(specs(eff) == [(3, 3, "removal", "wave:3:ret=4")], "Wave leaving at r4: ret 4")
     # O-Ring: returns when it leaves, never otherwise
     eff, _ = effects([L(3, "Oblivion Ring", 60, "enter"), L(5, "Oblivion Ring", 60, "leave")], 0, 9)
     check(specs(eff) == [(3, 4, "removal", "exile_until:4:nonland:big:ret=6")], "O-Ring leaving r5 on the draw: "
@@ -204,15 +204,15 @@ def test_ee_mapping():
     check(specs(eff) == [(3, 3, "removal", "exile_until:3:nonland:big:ret=%d" % cr.NEVER)], "O-Ring kept: no return")
     # the Wave entering with Opalescence already out: the loop subsumes the exile-until
     eff, _ = effects([L(3, "Opalescence", 20, "enter"), L(4, "Parallax Wave", 10, "enter")], 1, 9)
-    check(specs(eff) == [(4, 4, "lock_piece", "exile:4-15:creature:all")], "Wave under Opal: loop only", specs(eff))
+    check(specs(eff) == [(4, 4, "lock_piece", "exile:4-15:creature:all:at=start+combat")], "Wave under Opal: loop only", specs(eff))
     # the loop broken when Opalescence leaves (on the play: through the gauntlet's turn 5)
     eff, _ = effects([L(3, "Opalescence", 20, "enter"), L(4, "Parallax Wave", 10, "enter"),
                       L(6, "Opalescence", 20, "leave")], 1, 9)
-    check(specs(eff) == [(4, 4, "lock_piece", "exile:4-5:creature:all")], "loop ends when Opal leaves", specs(eff))
+    check(specs(eff) == [(4, 4, "lock_piece", "exile:4-5:creature:all:at=start+combat")], "loop ends when Opal leaves", specs(eff))
     # the Wave's self-exile loop (leave + enter in one round) is ONE interval
     eff, _ = effects([L(3, "Opalescence", 20, "enter"), L(4, "Parallax Wave", 10, "enter"),
                       L(5, "Parallax Wave", 10, "leave"), L(5, "Parallax Wave", 10, "enter")], 1, 9)
-    check(specs(eff) == [(4, 4, "lock_piece", "exile:4-15:creature:all")], "same-round leave/enter: continuous")
+    check(specs(eff) == [(4, 4, "lock_piece", "exile:4-15:creature:all:at=start+combat")], "same-round leave/enter: continuous")
     # Sterling Grove: at most one of ours, else the Wave is shrouded and the loop is impossible
     base = [L(3, "Opalescence", 20, "enter"), L(4, "Parallax Wave", 10, "enter"), L(2, "Sterling Grove", 70, "enter")]
     eff, _ = effects(base, 1, 9)
@@ -223,9 +223,9 @@ def test_ee_mapping():
     eff, cen = effects([L(3, "Parallax Wave", 10, "enter"), L(4, "Opalescence", 20, "enter"),
                         L(8, "Parallax Wave", 10, "leave", detail="ctrl:own,why:game_end"),
                         L(8, "Opalescence", 20, "leave", detail="ctrl:own,why:game_end")], 1, 8)
-    check(specs(eff) == [(3, 3, "removal", "exile_until:3:creature:all:ret=6"),
-                         (4, 4, "lock_piece", "exile:4-15:creature:all")] and cen["game_end"] == 2,
-          "game_end leaves keep the intervals open (Wave ret T+3, loop to 15)", specs(eff))
+    check(specs(eff) == [(3, 3, "removal", "wave:3"),
+                         (4, 4, "lock_piece", "exile:4-15:creature:all:at=start+combat")] and cen["game_end"] == 2,
+          "game_end leaves keep the intervals open (Wave on its own counters, loop to 15)", specs(eff))
     # a listed permanent the passive opponent controls is not ours (no role, no effect)
     eff, cen = effects([L(3, "Opalescence", 20, "enter"),
                         L(4, "Parallax Wave", 11, "enter", detail="ctrl:opp")], 1, 9)
@@ -239,15 +239,33 @@ def test_keys():
     eff, _ = effects([L(3, "Parallax Wave", 10, "enter"), L(4, "Opalescence", 20, "enter")], 0, 9)
     g = {"otp": 0, "w": 9, "effects": eff}
     ks = cr.game_keys(g)
-    check(ks["full"] == ["play|exile_until:4:creature:all:ret=7",
-                         "play|exile_until:4:creature:all:ret=7;exile:5-15:creature:all"], "prefix keys", ks)
-    check(ks["without"] == {"lock_piece": ["play|exile_until:4:creature:all:ret=7"],
-                            "removal": ["play|exile:5-15:creature:all"]}, "without-kind keys", ks["without"])
+    LOOP = "exile:5-15:creature:all:at=start+combat"
+    check(ks["full"] == ["play|wave:4", "play|wave:4;" + LOOP], "prefix keys", ks)
+    check(ks["without"] == {"lock_piece": ["play|wave:4"], "removal": ["play|" + LOOP]}, "without-kind keys",
+          ks["without"])
+    # S9 policy arms: one per Wave policy; the default arm is the plain spec, the others add policy=
+    check(list(ks["arms"]) == list(cr.WAVE_POLICIES), "a Wave-alone game expands into one arm per policy", ks["arms"])
+    check(ks["arms"]["reserve1"]["full"] == ["play|wave:4:policy=reserve1", "play|wave:4:policy=reserve1;" + LOOP]
+          and ks["arms"]["reserve1"]["without"]["removal"] == ["play|" + LOOP], "a policy arm's keys", ks["arms"])
     infos = cr.key_infos([{"games": [g]}])
     k2 = ks["full"][1]
     check(infos[k2]["parent"] == ks["full"][0] and infos[k2]["inject_first"] == 4 and infos[k2]["inject_last"] == 5
           and infos[k2]["t_first"] == 3 and infos[k2]["maxw"] == 9, "key info: parent, inject turns, maxw", infos[k2])
-    check(infos["play|exile:5-15:creature:all"]["t_first"] == 4, "a without-key's first effect is its own")
+    check(infos["play|" + LOOP]["t_first"] == 4, "a without-key's first effect is its own")
+    check("play|wave:4:policy=biggest" in infos and len(infos) == 2 + 3 * 2 + 1,
+          "key_infos notes every arm (plan counts their cells)", sorted(infos))
+    g0 = {"otp": 0, "w": 9, "effects": effects([L(4, "Opalescence", 20, "enter")], 0, 9)[0]}
+    check(list(cr.game_keys(g0)["arms"]) == [cr.WAVE_POLICIES[0]], "no Wave alone: the default arm only")
+    # best_arm: per pair the arm whose full schedule kills latest (None = unkilled = the largest delay)
+    by = {"greedy": {"D": [{"gi": 0, "k": 5, "prefix_k": [6, 7]}, {"gi": 1, "k": 5, "prefix_k": [6]}]},
+          "reserve1": {"D": [{"gi": 0, "k": 5, "prefix_k": [6, 9]}, {"gi": 1, "k": 5, "prefix_k": [6]}]},
+          "reserve2": {"D": [{"gi": 0, "k": 5, "prefix_k": [6, None]}, {"gi": 1, "k": 5, "prefix_k": [5]}]},
+          "biggest": {"D": [{"gi": 0, "k": 5, "prefix_k": [6, 8]}, {"gi": 1, "k": 5, "prefix_k": [6]}]}}
+    b = cr.best_arm(by)["D"]
+    check(b[0]["arm"] == "reserve2" and b[0]["prefix_k"] == [6, None] and b[1]["arm"] == "greedy"
+          and b[0]["arms"]["greedy"] == [6, 7], "best arm: the latest kill; ties go to the default", b)
+    res = {"games": [{"gauntlet": {"D": b}, "without": {}}]}
+    check(cr.default_arm(res)["games"][0]["gauntlet"]["D"][0]["prefix_k"] == [6, 7], "default_arm restores greedy")
 
 
 def table(deck, ks, seed_base=8100001, depth=5, budget=20, src="T" * 40):

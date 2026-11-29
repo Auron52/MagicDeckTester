@@ -453,6 +453,11 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         // Moraug, Fury of Akoum: the additional combats main 1's landfalls queued come FIRST, each untapping
         // our creatures at its beginning; the regular combat after them does not untap (Scryfall ruling
         // 2020-09-25). No main phase between them. Lockstep with TurnSolver's SimulateCombat wrapper.
+        // CONTROL-EFFECT INJECTION (core/ControlInject.h): the beginning-of-combat point, before attackers are
+        // declared -- an `at=combat` board effect, a live `wave` (an instant-speed exile of a creature that would
+        // attack, e.g. one cast with haste in main 1). REAL game only; inert unless a job set ctrl_inject.
+        if (ctrlinject::Armed() && !m_ai.InRolloutForCtrlInject() && ctrlinject::OnBeginCombat(state))
+        { m_ai.DropCommittedLineForCtrlInject(); }
         if (RunQueuedExtraCombats(state)) { return; }
         CombatPhase(state);
         sched_sync();

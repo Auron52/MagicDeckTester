@@ -61,9 +61,14 @@ struct GameCtx
     std::vector<std::vector<char>> hit;               // [effect][round]: applied (counters / tap) that round
     std::vector<int>               finalized;         // [effect]: counters logged through this round
     std::vector<char>              tax_on;            // [effect]: the tax is currently in force
+    std::vector<char>              zt_on;             // [effect]: the zero_toughness lock is currently in force
+    struct WaveRt { bool alive = false; int counters = 0; };
+    std::vector<WaveRt>            waves;             // [effect]: a `wave`'s state
+    std::vector<std::string>       zt_deaths;         // goldfisher permanents the lock killed this turn (logged at its end)
 };
 
 thread_local GameCtx t_ctx;
+thread_local const GameState* t_real = nullptr;   // the installed REAL game's state (NoteZeroToughnessDeath)
 thread_local bool    t_armed = false;
 
 // ---- parsing -------------------------------------------------------------------------------------------------
@@ -164,6 +169,8 @@ Effect ParseOne(const std::string& text)
     else if (k == "counter")         { e.kind = Kind::Counter;       spell = true; e.cls = Class::Card; }
     else if (k == "counter_to_hand") { e.kind = Kind::CounterToHand; spell = true; e.cls = Class::Card; }
     else if (k == "counter_to_top")  { e.kind = Kind::CounterToTop;  spell = true; e.cls = Class::Card; }
+    else if (k == "zero_toughness")  { e.kind = Kind::ZeroToughness; e.cls = Class::Land; e.sel = Sel::All; }
+    else if (k == "wave")            { e.kind = Kind::Wave;          e.cls = Class::Creature; }
     else { Bad(text, "unknown kind \"" + k + "\""); }
     if (tok.size() < 2 || tok[1].empty()) { Bad(text, "missing round"); }
     {
@@ -192,7 +199,40 @@ Effect ParseOne(const std::string& text)
             Bad(text, "unexpected field \"" + t + "\"");
         }
         if (e.kind == Kind::Skip) { Bad(text, "skip takes no field"); }
-        if (t.rfind("ret=", 0) == 0 && e.kind == Kind::ExileUntil && ParseInt(t.substr(4), v)) { e.ret = v; continue; }
+        if (t.rfind("ret=", 0) == 0 && (e.kind == Kind::ExileUntil || e.kind == Kind::Wave) && ParseInt(t.substr(4), v))
+        { e.ret = v; continue; }
+        if (t.rfind("at=", 0) == 0 && board && e.kind != Kind::Tap)
+        {
+            const std::string a = t.substr(3);
+            if      (a == "start")        { e.at_start = true;  e.at_combat = false; }
+            else if (a == "combat")       { e.at_start = false; e.at_combat = true; }
+            else if (a == "start+combat") { e.at_start = true;  e.at_combat = true; }
+            else { Bad(text, "at= takes start, combat or start+combat"); }
+            continue;
+        }
+        if (e.kind == Kind::ZeroToughness)
+        {
+            if (t.rfind("mv<=", 0) == 0 && ParseInt(t.substr(4), v) && v >= 0 && v <= 254) { e.mv_max = v; continue; }
+            Class c;
+            if (!have_class && ParseClass(t, c)) { e.cls = c; have_class = true; continue; }
+            Bad(text, "zero_toughness takes a class and mv<=N only (it takes every match)");
+        }
+        if (e.kind == Kind::Wave)
+        {
+            if (t == "counters=inf") { e.counters = -1; continue; }
+            if (t.rfind("counters=", 0) == 0 && ParseInt(t.substr(9), v) && v >= 0) { e.counters = v; continue; }
+            if (t.rfind("policy=", 0) == 0)
+            {
+                const std::string a = t.substr(7);
+                if      (a == "greedy")   { e.policy = WavePolicy::Greedy; }
+                else if (a == "reserve1") { e.policy = WavePolicy::Reserve1; }
+                else if (a == "reserve2") { e.policy = WavePolicy::Reserve2; }
+                else if (a == "biggest")  { e.policy = WavePolicy::Biggest; }
+                else { Bad(text, "policy= takes greedy, reserve1, reserve2 or biggest"); }
+                continue;
+            }
+            Bad(text, "wave takes counters=N|inf, policy=<name> and ret=R only");
+        }
         Class c;
         if (!have_class && ParseClass(t, c)) { e.cls = c; have_class = true; continue; }
         if (ParseSel(t, e)) { continue; }
@@ -205,6 +245,8 @@ Effect ParseOne(const std::string& text)
     }
     if (e.kind == Kind::Life && (!have_amount || e.amount < 1)) { Bad(text, "life needs an amount >= 1"); }
     if (e.kind == Kind::ExileUntil && e.ret <= e.to) { Bad(text, "exile_until needs ret=<round> after its last round"); }
+    if (e.kind == Kind::Wave && e.to != e.from) { Bad(text, "wave takes one round (the round it enters)"); }
+    if (e.kind == Kind::Wave && e.ret != 0 && e.ret <= e.from) { Bad(text, "wave's ret=<round> must follow its round"); }
     if (spell && e.sel == Sel::Big) { Bad(text, "a counter cannot use `big` (the round's later spells are unknown)"); }
     if (hand && e.cls == Class::Perm) { e.cls = Class::Card; }
     if ((board) && e.cls == Class::Card) { e.cls = Class::Perm; }
@@ -475,9 +517,10 @@ void DoDestroy(GameState& s, const std::vector<int>& numbers, std::vector<std::s
 }
 
 // The `skip` / range bookkeeping and every per-effect application at the round's start.
-void ApplyBoard(GameState& s, int k, const Effect& e, bool& changed)
+void ApplyBoard(GameState& s, int k, const Effect& e, bool& changed, const char* point = nullptr)
 {
     ojson j = Head(s, k, e);
+    if (point != nullptr) { j["point"] = point; }
     j["features"] = Features(s);
     const std::vector<Cand> cands = BoardCands(s, e, false);
     const std::vector<int> pick = Choose(e, cands);
@@ -642,6 +685,172 @@ void RecomputeTax(GameState& s, bool& changed)
     }
 }
 
+// zero_toughness: the lock in force this round (the FIRST active zero_toughness effect; GameState::ctrl_zt), and the
+// lock's SBA over what is already on the battlefield. Logged as it starts and ends.
+void RecomputeZt(GameState& s, bool& changed)
+{
+    const int me = s.active_player_index;
+    std::uint8_t zt = 0, mv = 0;
+    for (std::size_t k = 0; k < t_ctx.spec.size(); ++k)
+    {
+        const Effect& e = t_ctx.spec[k];
+        if (e.kind != Kind::ZeroToughness) { continue; }
+        const bool on = InRounds(e, s.turn_number);
+        if (on && zt == 0)
+        {
+            zt = static_cast<std::uint8_t>((static_cast<int>(e.cls) + 1) | (me << 4));
+            mv = static_cast<std::uint8_t>(e.mv_max + 1);
+        }
+        if (on != (t_ctx.zt_on[k] != 0))
+        {
+            t_ctx.zt_on[k] = on ? 1 : 0;
+            ojson j = Head(s, static_cast<int>(k), e);
+            j["phase"]    = on ? "start" : "end";
+            j["count"]    = 1;
+            j["applied"]  = on ? 1 : 0;
+            j["features"] = Features(s);
+            Emit("ctrl-inject", j);
+        }
+    }
+    if (zt != s.ctrl_zt || mv != s.ctrl_zt_mv)
+    {
+        s.ctrl_zt = zt;
+        s.ctrl_zt_mv = mv;
+        changed = true;
+        PlayEvent(s, zt != 0 ? "control lock: the goldfisher's matching permanents are 0/0 creatures"
+                             : "control lock ends");
+    }
+    if (zt != 0 && CtrlZeroToughnessSweep(s) > 0) { changed = true; }
+}
+
+// wave: the control player's upkeep of round r (it is on the play, so it precedes the goldfisher's turn r): a fade
+// counter comes off, or -- none left -- the Wave is sacrificed; `ret=R` is the real game's Wave leaving at round R.
+// A Wave that leaves sends every card it exiled back now (its PendingReturns fall due; ProcessReturns follows).
+void WaveUpkeep(GameState& s)
+{
+    const int r = s.turn_number;
+    for (std::size_t k = 0; k < t_ctx.spec.size(); ++k)
+    {
+        const Effect& e = t_ctx.spec[k];
+        GameCtx::WaveRt& w = t_ctx.waves[k];
+        if (e.kind != Kind::Wave || !w.alive || r <= e.from) { continue; }
+        const char* why = nullptr;
+        if (e.ret != 0 && r >= e.ret) { why = "ret"; }
+        else if (e.counters >= 0 && w.counters == 0) { why = "no fade counter: sacrificed"; }
+        ojson j = Head(s, static_cast<int>(k), e);
+        if (why == nullptr)
+        {
+            if (e.counters >= 0) { --w.counters; }
+            j["phase"] = "upkeep";
+            j["counters"] = w.counters;
+            j["count"] = 1;
+            j["applied"] = 1;
+            Emit("ctrl-inject", j);
+            continue;
+        }
+        w.alive = false;
+        int pending = 0;
+        for (PendingReturn& pr : t_ctx.returns) { if (pr.effect == static_cast<int>(k)) { pr.ret = r; ++pending; } }
+        j["phase"] = "leave";
+        j["why"] = why;
+        j["count"] = pending;
+        j["applied"] = 1;
+        j["features"] = Features(s);
+        Emit("ctrl-inject", j);
+        PlayEvent(s, "control effect " + e.text + ": the Wave leaves (" + why + ")");
+    }
+}
+
+// wave: one application point. Candidates: the goldfisher's creatures that could attack this combat (at `start`,
+// before the untap step: every creature without defender, since all of them untap and have been controlled since
+// the turn began; at `combat`: CanAttackFull -- untapped, not summoning sick unless hasty), with power > 0, and
+// TARGETABLE (the Wave's ability targets: shroud and hexproof are skipped, CR 702.18a / 702.11b). Largest power
+// first (ties: battlefield order). The policy sets how many counters this point may spend.
+void ApplyWave(GameState& s, int k, const Effect& e, const char* point, bool& changed)
+{
+    GameCtx::WaveRt& w = t_ctx.waves[static_cast<std::size_t>(k)];
+    if (!w.alive) { return; }
+    const int me = s.active_player_index;
+    const bool combat = std::string(point) == "combat";
+    std::vector<Cand> cands;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || !PermIsCreature(p)) { continue; }
+        if (PermanentHasShroud(p, s) || p.HasKeyword(Keyword::Hexproof)) { continue; }
+        if (combat ? !CanAttackFull(p, s.battlefield, me) : p.card.HasKeyword(Keyword::Defender)) { continue; }
+        const int pw = p.EffectivePower();
+        if (pw <= 0) { continue; }
+        Cand c;
+        c.key = p.card.m_number;
+        c.name = p.card.m_name.str();
+        c.mv = p.card.m_mana_cost.ManaValue();
+        c.power = pw;
+        cands.push_back(std::move(c));
+    }
+    std::stable_sort(cands.begin(), cands.end(), [](const Cand& a, const Cand& b) { return a.power > b.power; });
+    int budget = static_cast<int>(cands.size());
+    if (e.counters >= 0)
+    {
+        const int reserve = e.policy == WavePolicy::Reserve1 ? 1 : (e.policy == WavePolicy::Reserve2 ? 2 : 0);
+        budget = std::min(budget, std::max(0, w.counters - reserve));
+    }
+    if (e.policy == WavePolicy::Biggest) { budget = std::min(budget, 1); }
+    ojson j = Head(s, k, e);
+    j["phase"] = "exile";
+    j["point"] = point;
+    j["features"] = Features(s);
+    j["count"] = static_cast<int>(cands.size());
+    j["candidates"] = Names(cands);
+    j["counters_before"] = w.counters;
+    std::vector<int> nums;
+    std::vector<bool> was_token;
+    ojson what = ojson::array();
+    for (int i = 0; i < budget; ++i)
+    {
+        const Cand& c = cands[static_cast<std::size_t>(i)];
+        nums.push_back(c.key);
+        const int bi = FindBf(s, c.key);
+        was_token.push_back(bi >= 0 && (s.battlefield[static_cast<std::size_t>(bi)].is_token
+                                        || c.key >= GameState::kFirstOppSpawnNumber));
+        what.push_back(c.name);
+    }
+    if (!nums.empty())
+    {
+        ResolveCastTriggerTargets(s, 1 - me, "Control effect", nums, /*destroy=*/false);
+        PlayEvent(s, "control effect " + e.text + " (" + point + "): exiles "
+                     + what.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace));
+    }
+    std::vector<std::string> outcome;
+    int applied = 0;
+    for (std::size_t i = 0; i < nums.size(); ++i)
+    {
+        const bool left = FindBf(s, nums[i]) < 0;
+        outcome.push_back(left ? (was_token[i] ? "token: ceases to exist" : "exiled") : "stayed");
+        if (!left) { continue; }
+        ++applied;
+        if (e.counters >= 0) { --w.counters; }   // one fade counter per activation
+        if (was_token[i]) { continue; }
+        for (const Card& c : s.exile)
+        {
+            if (c.m_number != nums[i]) { continue; }
+            PendingReturn pr;
+            pr.number = nums[i];
+            pr.owner  = me;
+            pr.ret    = 1 << 30;   // due when the Wave leaves (WaveUpkeep)
+            pr.effect = k;
+            pr.name   = c.m_name.str();
+            t_ctx.returns.push_back(std::move(pr));
+            break;
+        }
+    }
+    j["applied"] = applied;
+    j["what"] = what;
+    j["outcome"] = outcome;
+    j["counters"] = w.counters;
+    if (applied > 0) { changed = true; }
+    Emit("ctrl-inject", j);
+}
+
 // exile_until: every card due back by this round returns as a NEW object (CR 400.7) under its owner, through the
 // shared put (both enter cascades: its ETBs fire again). It enters before the goldfisher's untap step, so the untap
 // clears its entered-this-turn flag: under CR 302.6 it may attack this turn (it has been under its controller's
@@ -761,6 +970,8 @@ const char* KindName(Kind k)
     case Kind::Counter:       return "counter";
     case Kind::CounterToHand: return "counter_to_hand";
     case Kind::CounterToTop:  return "counter_to_top";
+    case Kind::ZeroToughness: return "zero_toughness";
+    case Kind::Wave:          return "wave";
     }
     return "?";
 }
@@ -793,12 +1004,16 @@ void Install(const Spec& spec, bool record, const char* job, int gi, const GameS
     t_ctx.hit.assign(spec.size(), {});
     t_ctx.finalized.assign(spec.size(), 0);
     t_ctx.tax_on.assign(spec.size(), 0);
+    t_ctx.zt_on.assign(spec.size(), 0);
+    t_ctx.waves.assign(spec.size(), {});
+    t_real = &state;
 }
 
 void Clear()
 {
     t_ctx = GameCtx{};
     t_armed = false;
+    t_real = nullptr;
 }
 
 bool Armed() { return t_armed; }
@@ -809,8 +1024,10 @@ RoundStart OnRoundStart(GameState& state)
     if (!t_armed) { return rs; }
     const int r = state.turn_number;
     FinalizeCounters(state, r - 1);
+    WaveUpkeep(state);
     ProcessReturns(state, rs.changed);
     RecomputeTax(state, rs.changed);
+    RecomputeZt(state, rs.changed);
     for (std::size_t k = 0; k < t_ctx.spec.size(); ++k)
     {
         const Effect& e = t_ctx.spec[k];
@@ -828,8 +1045,26 @@ RoundStart OnRoundStart(GameState& state)
             break;
         }
         case Kind::Destroy: case Kind::Exile: case Kind::ExileUntil: case Kind::Bounce:
-            ApplyBoard(state, static_cast<int>(k), e, rs.changed);
+            if (e.at_start) { ApplyBoard(state, static_cast<int>(k), e, rs.changed, e.at_combat ? "start" : nullptr); }
             break;
+        case Kind::Wave:
+        {
+            // It enters on the control player's turn r (before the goldfisher's): N fade counters. Then the start
+            // point, which every later round's turn start repeats below.
+            GameCtx::WaveRt& w = t_ctx.waves[k];
+            if (r == e.from && !w.alive)
+            {
+                w.alive = true;
+                w.counters = e.counters;
+                ojson j = Head(state, static_cast<int>(k), e);
+                j["phase"] = "enter";
+                j["counters"] = e.counters;
+                j["count"] = 1;
+                j["applied"] = 1;
+                Emit("ctrl-inject", j);
+            }
+            break;
+        }
         case Kind::Discard:
             ApplyDiscard(state, static_cast<int>(k), e, rs.changed);
             break;
@@ -837,8 +1072,13 @@ RoundStart OnRoundStart(GameState& state)
             ApplyLife(state, static_cast<int>(k), e, rs.changed);
             break;
         default:
-            break;   // tap (after untap), tax (above), counters (at resolution)
+            break;   // tap (after untap), tax / zero_toughness (above), counters (at resolution)
         }
+    }
+    for (std::size_t k = 0; k < t_ctx.spec.size(); ++k)
+    {
+        if (t_ctx.spec[k].kind == Kind::Wave && t_ctx.waves[k].alive)
+        { ApplyWave(state, static_cast<int>(k), t_ctx.spec[k], "start", rs.changed); }
     }
     if (rs.skip)
     {
@@ -896,6 +1136,28 @@ bool OnAfterUntap(GameState& state)
         Emit("ctrl-inject", j);
     }
     return changed;
+}
+
+bool OnBeginCombat(GameState& state)
+{
+    if (!t_armed) { return false; }
+    bool changed = false;
+    const int r = state.turn_number;
+    for (std::size_t k = 0; k < t_ctx.spec.size(); ++k)
+    {
+        const Effect& e = t_ctx.spec[k];
+        const bool board = e.kind == Kind::Destroy || e.kind == Kind::Exile || e.kind == Kind::ExileUntil
+                        || e.kind == Kind::Bounce;
+        if (board && e.at_combat && InRounds(e, r)) { ApplyBoard(state, static_cast<int>(k), e, changed, "combat"); }
+        else if (e.kind == Kind::Wave && t_ctx.waves[k].alive) { ApplyWave(state, static_cast<int>(k), e, "combat", changed); }
+    }
+    return changed;
+}
+
+void NoteZeroToughnessDeath(const GameState& state, const std::string& name)
+{
+    if (!t_armed || t_real != &state || g_tap_speculating) { return; }
+    t_ctx.zt_deaths.push_back(name);
 }
 
 bool OnSpellResolving(GameState& state, const StackEntry& entry)
@@ -999,6 +1261,24 @@ void OnTurnEnd(const GameState& state, bool skipped)
     rec.opp_library = static_cast<int>(state.Opponent().library.size());
     rec.spells_cast = skipped ? 0 : state.spells_cast_this_turn;
     rec.life_gain   = t_ctx.life_delta;
+    // zero_toughness: what the lock killed during this turn (the round-start sweep is in it too).
+    if (!t_ctx.zt_deaths.empty())
+    {
+        for (std::size_t k = 0; k < t_ctx.spec.size(); ++k)
+        {
+            if (t_ctx.spec[k].kind != Kind::ZeroToughness || t_ctx.zt_on[k] == 0) { continue; }
+            ojson j = Head(state, static_cast<int>(k), t_ctx.spec[k]);
+            j["phase"] = "deaths";
+            j["count"] = static_cast<int>(t_ctx.zt_deaths.size());
+            j["applied"] = static_cast<int>(t_ctx.zt_deaths.size());
+            ojson what = ojson::array();
+            for (const std::string& n : t_ctx.zt_deaths) { what.push_back(n); }
+            j["what"] = what;
+            Emit("ctrl-inject", j);
+            break;
+        }
+        t_ctx.zt_deaths.clear();
+    }
 }
 
 void OnOpponentTurn(const GameState& state, int life_before, bool lost_before)
@@ -1022,7 +1302,7 @@ bool BenefitPending(const GameState& state)
     if (!t_ctx.returns.empty()) { return true; }
     for (const Effect& e : t_ctx.spec)
     {
-        if (e.kind == Kind::Tax && e.to >= state.turn_number) { return true; }
+        if ((e.kind == Kind::Tax || e.kind == Kind::ZeroToughness) && e.to >= state.turn_number) { return true; }
     }
     return false;
 }

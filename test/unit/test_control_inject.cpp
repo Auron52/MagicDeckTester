@@ -7,6 +7,7 @@
 #include "core/OwnRound.h"
 
 #include "ai/AIEngine.h"
+#include "ai/LandPlay.h"
 #include "ai/ManaPayment.h"
 #include "cards/CardDatabase.h"
 #include "core/ControlInject.h"
@@ -439,5 +440,188 @@ TEST_CASE("ctrl_inject: the record sees the opponent's own turns -- their life c
         CiArm arm("", s, /*record=*/true);
         MtgTestSeam::GeRunTurn(engine, s);
         CHECK(ctrlinject::OppTurnLife(3) == -2);
+    }
+}
+
+// ---- S10 / S11 / S9 (USER 11-28): the beginning-of-combat point, the zero_toughness lock, the `wave` ----------------
+namespace {
+int CiLibTotal(const GameState& s) { return static_cast<int>(s.players[0].library.size() + s.players[1].library.size()); }
+bool CiPlayLand(GameState& s, const std::string& name, int number)
+{
+    s.players[0].hand.push_back(CiCard(name, number));
+    s.players[0].lands_played_this_turn = 0;
+    LandPlayOptions o;
+    return PlayLandFromHand(s, s.players[0].hand.size() - 1, *CardDatabase::Instance().Lookup(name), o);
+}
+} // namespace
+
+TEST_CASE("ctrl_inject: grammar of at=, zero_toughness and wave")
+{
+    const ctrlinject::Spec sp = ctrlinject::Parse(
+        "exile:3-15:creature:all:at=start+combat;zero_toughness:3-15;zero_toughness:4:perm:mv<=0;"
+        "wave:5;wave:6:counters=inf:ret=9;wave:7:counters=3:policy=reserve1");
+    REQUIRE(sp.size() == 6);
+    CHECK(sp[0].at_start);
+    CHECK(sp[0].at_combat);
+    CHECK(sp[1].kind == ctrlinject::Kind::ZeroToughness);
+    CHECK(sp[1].cls == ctrlinject::Class::Land);
+    CHECK(sp[1].mv_max == -1);
+    CHECK(sp[2].cls == ctrlinject::Class::Perm);
+    CHECK(sp[2].mv_max == 0);
+    CHECK(sp[3].kind == ctrlinject::Kind::Wave);
+    CHECK(sp[3].counters == 5);
+    CHECK(sp[3].policy == ctrlinject::WavePolicy::Greedy);
+    CHECK(sp[4].counters == -1);
+    CHECK(sp[4].ret == 9);
+    CHECK(sp[5].counters == 3);
+    CHECK(sp[5].policy == ctrlinject::WavePolicy::Reserve1);
+    CHECK(ctrlinject::Parse("exile:3:creature:0:at=combat")[0].at_start == false);
+    CHECK_THROWS(ctrlinject::Parse("tap:3:land:0:at=combat"));
+    CHECK_THROWS(ctrlinject::Parse("zero_toughness:3:land:0"));
+    CHECK_THROWS(ctrlinject::Parse("wave:3-5"));
+    CHECK_THROWS(ctrlinject::Parse("wave:3:policy=hold"));
+    CHECK_THROWS(ctrlinject::Parse("wave:3:ret=3"));
+}
+
+TEST_CASE("ctrl_inject S10: a haste creature cast in a looped round is exiled at the beginning of combat; its ETB resolved")
+{
+    GameState s = CiFresh(3);
+    CiArm arm("exile:3:creature:all:at=start+combat", s);
+    ctrlinject::OnRoundStart(s);
+    const int life0 = s.Opponent().life;
+    PutCardOntoBattlefield(s, 0, CiCard("Keldon Champion", 20), "unit", 0, false, 0);
+    CHECK(s.Opponent().life == life0 - 3);                       // its ETB (3 damage to target player) resolved
+    const int bi = CiFind(s, 20);
+    REQUIRE(bi >= 0);
+    CHECK(CanAttackFull(s.battlefield[static_cast<std::size_t>(bi)], s.battlefield, 0));   // haste: it could attack
+    CHECK(ctrlinject::OnBeginCombat(s));
+    CHECK(CiFind(s, 20) < 0);
+    CHECK(CiIn(s.exile, 20));
+    // A start-only effect does nothing at combat.
+    CiArm arm2("exile:3:creature:all", s);
+    PutCardOntoBattlefield(s, 0, CiCard("Keldon Champion", 21), "unit", 0, false, 0);
+    CHECK_FALSE(ctrlinject::OnBeginCombat(s));
+    CHECK(CiFind(s, 21) >= 0);
+}
+
+TEST_CASE("ctrl_inject S11: zero_toughness -- a land dies as it enters, a fetch is never cracked, indestructible dies, landfall triggers")
+{
+    GameState s = CiFresh(3);
+    Permanent& f = CiPerm(s, "Forest", 1);
+    f.card.AddKeyword(Keyword::Indestructible);                  // not destroy: indestructible does not save it
+    CiPerm(s, "Ruin Crab", 2);
+    CiPerm(s, "Llanowar Elves", 3);
+    s.deck_has_landfall = true;                                  // SetupGame derives it from the deck; this one has no landfall card
+    CiArm arm("zero_toughness:3-5", s);
+    const ctrlinject::RoundStart rs = ctrlinject::OnRoundStart(s);
+    CHECK(rs.changed);
+    CHECK(CiFind(s, 1) < 0);
+    CHECK(CiIn(s.players[0].graveyard, 1));
+    CHECK(CiFind(s, 2) >= 0);                                    // the lock's class is `land`
+    CHECK(CiFind(s, 3) >= 0);
+    // A land played into the lock: it entered (Ruin Crab's landfall mills three) and died before it could tap.
+    const int lib0 = CiLibTotal(s);
+    REQUIRE(CiPlayLand(s, "Forest", 10));
+    CHECK(CiFind(s, 10) < 0);
+    CHECK(CiIn(s.players[0].graveyard, 10));
+    CHECK(CiLibTotal(s) == lib0 - 3);
+    CHECK(s.players[0].lands_played_this_turn == 1);
+    // A fetchland: it dies; nothing is fetched (no land enters, the library is not searched).
+    const int lib1 = CiLibTotal(s);
+    REQUIRE(CiPlayLand(s, "Wooded Foothills", 11));
+    CHECK(CiFind(s, 11) < 0);
+    CHECK(CiIn(s.players[0].graveyard, 11));
+    int lands = 0;
+    for (const Permanent& p : s.battlefield) { if (p.card.IsLand()) { ++lands; } }
+    CHECK(lands == 0);
+    CHECK(CiLibTotal(s) == lib1 - 3);                            // only Ruin Crab's mill (one landfall)
+    CHECK(ctrlinject::BenefitPending(s));                        // the lock ends at round 5
+    s.turn_number = 6;
+    ctrlinject::OnRoundStart(s);
+    CHECK(s.ctrl_zt == 0);
+    REQUIRE(CiPlayLand(s, "Forest", 12));
+    CHECK(CiFind(s, 12) >= 0);                                   // after the lock a land stays
+}
+
+TEST_CASE("ctrl_inject S11: zero_toughness perm:mv<=0 also kills a mana-value-0 token")
+{
+    GameState s = CiFresh(3);
+    Permanent& t = CiPerm(s, "0/1 Eldrazi Spawn Token", 5);
+    t.is_token = true;
+    CiPerm(s, "Llanowar Elves", 6);
+    CiPerm(s, "Forest", 7);
+    CiArm arm("zero_toughness:3:perm:mv<=0", s);
+    ctrlinject::OnRoundStart(s);
+    CHECK(CiFind(s, 5) < 0);
+    CHECK(CiFind(s, 7) < 0);
+    CHECK(CiFind(s, 6) >= 0);
+}
+
+TEST_CASE("ctrl_inject S9: a wave exiles a haste creature before it attacks; out of counters it is sacrificed and all return")
+{
+    GameState s = CiFresh(3);
+    CiPerm(s, "Llanowar Elves", 10);
+    Permanent& tok = CiPerm(s, "Llanowar Elves", 11);
+    tok.is_token = true;
+    CiArm arm("wave:3:counters=3", s);
+    ctrlinject::OnRoundStart(s);                                 // enters with 3; the start point exiles both
+    CHECK(CiFind(s, 10) < 0);
+    CHECK(CiFind(s, 11) < 0);
+    CHECK(CiIn(s.exile, 10));
+    CHECK_FALSE(CiIn(s.exile, 11));                              // a token ceases to exist
+    PutCardOntoBattlefield(s, 0, CiCard("Keldon Champion", 20), "unit", 0, false, 0);
+    CHECK(ctrlinject::OnBeginCombat(s));                         // the last counter: the haste creature
+    CHECK(CiFind(s, 20) < 0);
+    CHECK(CiIn(s.exile, 20));
+    PutCardOntoBattlefield(s, 0, CiCard("Keldon Champion", 21), "unit", 0, false, 0);
+    CHECK_FALSE(ctrlinject::OnBeginCombat(s));                   // no counter left
+    CHECK(CiFind(s, 21) >= 0);
+    CHECK(ctrlinject::BenefitPending(s));
+    const int life0 = s.Opponent().life;
+    s.turn_number = 4;
+    ctrlinject::OnRoundStart(s);                                 // the control upkeep: no counter -> sacrificed
+    const int e10 = CiFind(s, 10);
+    const int e20 = CiFind(s, 20);
+    REQUIRE(e10 >= 0);
+    REQUIRE(e20 >= 0);
+    CHECK(s.battlefield[static_cast<std::size_t>(e10)].entered_this_turn);   // new objects
+    CHECK(s.Opponent().life == life0 - 3);                       // Keldon Champion's ETB fires again
+    CHECK(CiFind(s, 11) < 0);                                    // the token does not return
+    CHECK_FALSE(CiIn(s.exile, 10));
+    CHECK_FALSE(ctrlinject::BenefitPending(s));
+}
+
+TEST_CASE("ctrl_inject S9: wave policies, upkeep counters, ret= and targeting")
+{
+    GameState s = CiFresh(3);
+    CiPerm(s, "Llanowar Elves", 10);
+    CiPerm(s, "Keldon Champion", 11);
+    CiPerm(s, "Slippery Bogle", 12);                             // hexproof: never a target
+    {
+        CiArm arm("wave:3:counters=2:policy=reserve1", s);
+        ctrlinject::OnRoundStart(s);
+        CHECK(CiFind(s, 11) < 0);                                // the largest power first
+        CHECK(CiFind(s, 10) >= 0);                               // the last counter is held
+        CHECK(CiFind(s, 12) >= 0);
+        s.turn_number = 4;
+        ctrlinject::OnRoundStart(s);                             // upkeep: 1 -> 0, the Wave stays
+        CHECK(CiFind(s, 11) < 0);
+        s.turn_number = 5;
+        ctrlinject::OnRoundStart(s);                             // no counter: sacrificed, Champion back
+        CHECK(CiFind(s, 11) >= 0);
+    }
+    s.turn_number = 3;
+    {
+        CiArm arm("wave:3:policy=biggest:ret=4", s);
+        ctrlinject::OnRoundStart(s);
+        CHECK(CiFind(s, 11) < 0);                                // one exile per point: the largest
+        CHECK(CiFind(s, 10) >= 0);
+        CHECK(ctrlinject::OnBeginCombat(s));                     // the combat point: the Elves could attack
+        CHECK(CiFind(s, 10) < 0);
+        CHECK(CiFind(s, 12) >= 0);
+        s.turn_number = 4;
+        ctrlinject::OnRoundStart(s);                             // ret=4: the real game's Wave left; both return
+        CHECK(CiFind(s, 11) >= 0);
+        CHECK(CiFind(s, 10) >= 0);
     }
 }

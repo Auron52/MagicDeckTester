@@ -707,6 +707,12 @@ struct GameState
     std::uint8_t             ctrl_skipped_turns           = 0;
     std::uint8_t             ctrl_tax_all                 = 0;
     std::uint8_t             ctrl_tax_split               = 0;
+    //   ctrl_zt / ctrl_zt_mv -- a `zero_toughness` lock in force (Enchanted Evening + Opalescence): ctrl_zt is 0 when
+    //     off, else (class + 1) | (goldfisher index << 4); ctrl_zt_mv is (mana value bound + 1), 0 = any mana value.
+    //     A matching goldfisher permanent is a 0/0 creature: TypeStaticsSbaCheckpoint kills it (CtrlZeroToughnessSweep)
+    //     and a fetchland so played is never cracked (LandPlay.cpp). Written between turns like the tax.
+    std::uint8_t             ctrl_zt                      = 0;
+    std::uint8_t             ctrl_zt_mv                   = 0;
     // Extra turns are taken in reverse creation order (CR 500.7). Zero names our player;
     // one names the passive opponent. Keep the old own-turn count for the existing search
     // gates and for scenario states that install pending_extra_turns directly.
