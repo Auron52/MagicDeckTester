@@ -319,3 +319,64 @@ s2_ver rc=0 MISMATCH lines=0
   [ds-arrange-prefix] walks=98191 skipped_walks=78208 verified=0 PAYABLE_SKIPPED=0
   (the OPS walks it skips were already paymemo hits; repro 0 skips of 489,936 asks. +0.3% repro, +0.1% DS200: not shipped)
 ## units, mtg-test s2 (= s1 + cut 4): [unit_par] 4352 / 4352 cases, 4351 pass; the 1 failure was test_known_library's stale CHECK(sizeof(Library) == 32), now 40 (fixed in the commit)
+
+## cut 5: MTG_UO_DFS_MEMO_NEAREST (rebased on 34ce87f79; binary build/scratch/ds-slow/ut/bin/mtg_n1; off = MTG_UO_DFS_MEMO_NEAREST=0, same binary)
+## NOTE the baseline moved with the rebase (61 origin commits): repro off 239.3G vs 223.8G at 08596925e
+n1_rep_on rc=0 instructions=231417098220
+  ds_g11: played=1 avg=4.0000 digest=8a12b8416a0ad25e 
+n1_rep_off rc=0 instructions=239263346660
+  ds_g11: played=1 avg=4.0000 digest=8a12b8416a0ad25e 
+n1_rep_on_x0 rc=0 instructions=155016296332
+  ds_g11: played=1 avg=5.0000 digest=7b97fb38dff690c5 
+n1_ds200_on rc=0 instructions=348324872527
+  ds_o25: played=25 avg=4.3600 digest=0f2413a853449919 
+  ds_o50: played=25 avg=4.1200 digest=b0faba41de66fbe6 
+  ds_o75: played=25 avg=4.2800 digest=c2b00f29bb373a15 
+  ds_o100: played=25 avg=4.1600 digest=967beca61c86d868 
+  ds_o125: played=25 avg=4.0000 digest=4dea092cc4a05a24 
+  ds_o150: played=25 avg=4.4800 digest=3f6d7a7bc78e06c9 
+  ds_o175: played=25 avg=4.1600 digest=55939121db4e98c7 
+  ds_o0: played=25 avg=4.5200 digest=8a2ff5cc903b6d3e 
+n1_ds200_off rc=0 instructions=356687172008
+  ds_o25: played=25 avg=4.3600 digest=0f2413a853449919 
+  ds_o50: played=25 avg=4.1200 digest=b0faba41de66fbe6 
+  ds_o75: played=25 avg=4.2800 digest=c2b00f29bb373a15 
+  ds_o100: played=25 avg=4.1600 digest=967beca61c86d868 
+  ds_o125: played=25 avg=4.0000 digest=4dea092cc4a05a24 
+  ds_o150: played=25 avg=4.4800 digest=3f6d7a7bc78e06c9 
+  ds_o175: played=25 avg=4.1600 digest=55939121db4e98c7 
+  ds_o0: played=25 avg=4.5200 digest=8a2ff5cc903b6d3e 
+n1_zs_on rc=0 instructions=684083035421
+  zom_o0: played=25 avg=4.2400 digest=df1cf7cfcc0332ae 
+  zom_o25: played=25 avg=4.3600 digest=36c9b73b4763c415 
+  zom_o50: played=25 avg=4.2800 digest=663a4b5e8f0947d1 
+  zom_o75: played=25 avg=4.1600 digest=5bca6903891faf9f 
+  sha_o0: played=25 avg=4.9200 digest=7e6a2e7a96201909 
+  sha_o25: played=25 avg=4.4000 digest=a9cfb71148bd5311 
+  sha_o50: played=25 avg=4.9200 digest=e27493f0aff1c3bb 
+  sha_o75: played=25 avg=5.0800 digest=ba50e3e9cfa5c19b 
+n1_zs_off rc=0 instructions=686494155288
+  zom_o0: played=25 avg=4.2400 digest=df1cf7cfcc0332ae 
+  zom_o25: played=25 avg=4.3600 digest=36c9b73b4763c415 
+  zom_o50: played=25 avg=4.2800 digest=663a4b5e8f0947d1 
+  zom_o75: played=25 avg=4.1600 digest=5bca6903891faf9f 
+  sha_o0: played=25 avg=4.9200 digest=7e6a2e7a96201909 
+  sha_o25: played=25 avg=4.4000 digest=a9cfb71148bd5311 
+  sha_o50: played=25 avg=4.9200 digest=e27493f0aff1c3bb 
+  sha_o75: played=25 avg=5.0800 digest=ba50e3e9cfa5c19b 
+n1_ver rc=0 MISMATCH lines=0
+  [uo-dfs-verify] searches=40000 mismatches=0
+  [uo-stats] tree-nearest memo casts=3 searches=10834 probes=12918 hits=0 sealed=0
+  [uo-stats] tree-nearest memo casts=4 searches=3461 probes=12006 hits=28 sealed=28
+  [uo-stats] tree-nearest memo casts=5 searches=868 probes=5614 hits=278 sealed=278
+  [uo-stats] tree-nearest memo casts=6 searches=289 probes=5850 hits=1206 sealed=1206
+  [uo-stats] tree-nearest memo casts=7 searches=68 probes=7018 hits=2948 sealed=2948
+n1_rep_ver rc=0 MISMATCH lines=0
+n1_rep_stats:
+  [uo-stats] tree-nearest memo casts=3 searches=14 probes=14 hits=0 sealed=0
+  [uo-stats] tree-nearest memo casts=4 searches=133 probes=1146 hits=144 sealed=144
+  [uo-stats] tree-nearest memo casts=5 searches=330 probes=10378 hits=3434 sealed=3434
+  [uo-stats] tree-nearest memo casts=6 searches=364 probes=36926 hits=17024 sealed=17024
+  [uo-stats] tree-nearest memo casts=7 searches=4253 probes=507585 hits=151268 sealed=151268
+  [uo-stats] tree-nearest searches=5094 paid=401 walks=0 Gcyc=2.14
+## units n1: mtg-test -tc="*nlock-order*,*Dragonstorm*": [doctest] test cases:   83 |   83 passed | 0 failed | 4324 skipped

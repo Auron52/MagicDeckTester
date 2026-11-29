@@ -614,3 +614,50 @@ TEST_CASE("Unlock-order tree, any-mode: the transposition memo and the wide tree
     CHECK(wide_paid > 0);
     CHECK(wide_unpaid > 0);
 }
+
+TEST_CASE("Unlock-order tree, nearest mode: the memo before the first find never moves the nearest order (MTG_UO_DFS_MEMO_NEAREST)")
+{
+    // The apply site asks for the NEAREST paying order. Until a leaf pays, the nearest tree walks every live subtree in
+    // full, so a node already walked from identical inputs without finding is skipped; an entry whose subtree found is
+    // withdrawn, and nothing is probed after a find. Memo on or off, the tree returns the order-by-order search's
+    // nearest order on every board.
+    UoArms arms(true);
+    const std::vector<std::vector<const char*>> lines = {
+        { kRite, kDesp, kPyr, kMed, kSeeth, kScour },
+        { kMed, kRite, kDesp, kPyr, kSeeth, kStorm },
+        { kRite, kRite, kDesp, kMed, kSeeth, kScour, kStorm },
+        { kMed, kPyr, kDesp, kSeeth, kScour },
+        { kMed, kRite, kDesp, kPyr, kSeeth, kRite, kScour, kStorm },           // 8 casts: the wide tree
+        { kRite, kPyr, kMed, kDesp, kPyr, kSeeth, kDesp, kScour, kStorm },     // 9 casts
+    };
+    long long hits = 0, hits_paid = 0;
+    int paid_lines = 0, unpaid_lines = 0;
+    for (const auto& line : lines)
+    {
+        for (int m = 0; m <= 6; ++m)
+        {
+            CAPTURE(line.size());
+            CAPTURE(m);
+            std::vector<std::string> hand(line.begin(), line.end());
+            const GameState s = BoardUo(m, hand);
+            std::vector<Action> acts;
+            for (const char* n : line) { acts.push_back(CastUo(s, n)); }
+            std::vector<int> ord(acts.size());
+            for (std::size_t i = 0; i < ord.size(); ++i) { ord[i] = static_cast<int>(i); }
+            const TurnSolver::UoAnyTreeProbe ref = TurnSolver::UnlockOrderAnyTreeForTest(s, acts, ord, false, false, true);
+            const TurnSolver::UoAnyTreeProbe off = TurnSolver::UnlockOrderAnyTreeForTest(s, acts, ord, false, false, false, true);
+            const TurnSolver::UoAnyTreeProbe on  = TurnSolver::UnlockOrderAnyTreeForTest(s, acts, ord, true, false, false, true);
+            CHECK(off.paid == ref.paid);
+            CHECK(on.paid == ref.paid);
+            CHECK(off.order == ref.order);
+            CHECK(on.order == ref.order);
+            CHECK(off.probes == 0);
+            hits += on.hits;
+            if (on.paid) { hits_paid += on.hits; ++paid_lines; } else { ++unpaid_lines; }
+        }
+    }
+    CHECK(hits > 0);         // the memo skipped repeated nodes
+    CHECK(hits_paid > 0);    // ... in searches that went on to find a nearest order too
+    CHECK(paid_lines > 0);
+    CHECK(unpaid_lines > 0);
+}
