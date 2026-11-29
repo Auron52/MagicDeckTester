@@ -5,7 +5,7 @@
 Both live on branch `wip/batch-1120b` (worktree `.claude/worktrees/batch-1120b`). A copy of this ledger rides each landing
 onto `phase-1-2-deck-analyzer`.
 
-**Last updated: 09:40 UTC 11-29.**
+**Last updated: 10:35 UTC 11-29.**
 
 ## If you are Codex picking this up
 Claude stops when its usage runs out. When it does, its subagents and `run_in_background` waiters stop too. Detached
@@ -46,7 +46,7 @@ USER's *"Please continue autonomously overnight."*: run the mana_clean gates and
 - **Status timer:** every overnight run gets a session-only 2-hourly status timer (`CronCreate`, `durable: false`).
 
 ## A. Landing in flight: wip/land-1201 (worktree .claude/worktrees/land-1201)
-**State at 09:40:** HOLDS THE LEASE since 09:18. The validation, `push_queue.py hold -- bash
+**State at 10:35:** HOLDS THE LEASE since 09:18. Units PASSED (UNIT.DONE rc=0, 10:01); tiers running. The validation, `push_queue.py hold -- bash
 build/scratch/land-1201/validate.sh` (PID in `build/scratch/land-1201/validate.pid`, log `validate.log`), rebased onto
 origin `1d7708cc5` (head `a2624d714`). Its steps:
 1. src changed, so it settles for 200 s, then builds under both locks;
@@ -86,9 +86,13 @@ Cherry-pick, rebuild, units, then join the queue:
   - A/B over 6,900 games: all shapes net 0, Cyclone +1 (it recovers at d8 b0).
   - Units 4356/4356.
   - Expect a ManaPayment.cpp conflict with DS round 5. Windows CI run 46247553366 was in progress at 09:35.
-- **wip/ds-slow** next cut (agent "ds-slow 2", brief `build/scratch/ds_slow_brief2.txt`): repeat-state skip / supply bound
-  in the unlock-order tree. It sits on top of `cd9a5e0b1` (= a2624d714 in A), so cherry-pick only its new commits.
-  Handoff `logs/ds-slow/ds-slow-handoff2.md` if it stopped early.
+- **wip/ds-slow** cut 2 DONE (agent finished 10:30): `06d80ad38` (MTG_UO_DFS_MEMO transposition memo + MTG_UO_DFS_WIDE
+  wide tree, exact, default ON; Patrician Geist folded into MTG_UO_DFS_REDUCER) + handoff `2b6b59deb`. DS200 583G -> 366G
+  instructions (pre-regression 181G); digests identical; VERIFY 0 mismatches over 79K tree searches. Units move only via
+  the priced ceiling on the repro block (play-identical; needs GT units accept). Cherry-pick 06d80ad38 only (sits on
+  cd9a5e0b1 = a2624d714 in A). Full units: lane job `build/scratch/ds-slow/units2.sh` (PID `units2.pid`, marker
+  `UNITS2.DONE`). Windows CI 46252135690. Next DS step (agent "ds-slow 3", not launched): cheaper memo equality (library
+  mutation stamp, est. -15-20% repro), then re-profile apply-site blocks; read `logs/ds-slow/ds-slow-handoff2.md`.
 - **wip/gal-oracle** (agent launched 09:24, brief `build/scratch/gal_oracle_brief.txt`): Galadriel oracle-on cost (~180
   core-s/game vs 1.9 s estimated), oracle-only exact cuts. It branches off land-1201 (pre-rebase), so cherry-pick its new
   commits. Handoff `logs/gal-oracle/gal-oracle-handoff.md`.
@@ -115,7 +119,7 @@ Cherry-pick, rebuild, units, then join the queue:
      RESCUE, never a rank change.
    - The fix agent is not yet launched, waiting for lane room.
 2. **Dragonstorm:**
-   - Remaining unlock-order cost: 583G per 200 games vs 181G before 945228291 (ds-slow 2 is on it).
+   - Remaining unlock-order cost: 366G per 200 games vs 181G before 945228291 (next: memo compare, see B).
    - DS shared judge (Apex any-colour credit) needs an A/B.
 3. **MTG_EF_CEIL_DEVOTION:** a second CPU cut (it costs ~+1.8% of Beasts instructions; it stays ON because off is an
    unsound gate).
