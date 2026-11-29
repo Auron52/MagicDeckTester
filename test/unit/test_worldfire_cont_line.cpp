@@ -237,10 +237,12 @@ TEST_CASE("Worldfire cont line: a continuation's Song keeps Steam Vents for its 
 // three Mountains pay Song and the {U} floats on to Ponder (CR 601.2h).
 TEST_CASE("Worldfire cont line: a continuation's Song leaves the floating {U} for its Ponder (MTG_CONT_LINE_SEQ)")
 {
+    // The in-game board (Worldfire s33001760 gi1760 T4, the leave-one-out oracle sample): Brainstorm paid off Saprazzan
+    // Skerry floats a {U}; the red is a depletion land and a storage land, both tapped last, so the plain payment spends
+    // the floating {U} on Song's generic and Ponder has none. (Three Mountains do not show it: the greedy taps them.)
     GameState s0 = BaseWcl(4);
-    PutWcl(s0, "Mountain", 24);
-    PutWcl(s0, "Mountain", 25);
-    PutWcl(s0, "Mountain", 26);
+    PutWcl(s0, "Sandstone Needle", 39).counters.Add(Counter::Type::Depletion, 2);
+    PutWcl(s0, "Mercadian Bazaar", 22).storage_counters = 1;
     s0.floating_mana.blue = 1;
     const std::vector<Action> invoker = { CastWcl(s0, "Brainstorm") };
     const std::vector<Action> cont = { CastWcl(s0, "Seething Song"), CastWcl(s0, "Ponder") };

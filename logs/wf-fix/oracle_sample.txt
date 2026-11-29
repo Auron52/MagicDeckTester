@@ -14,3 +14,9 @@ The 9 APPLY-DROP events left on the "on" arm: need-later casts after a cantrip b
 Seething Song, Personal Tutor or Mystical Tutor not named by the plan), 5 of 9 with a Lotus Bloom colour choice in the
 oracle's realisation. Seeds 33000199 T3, 33000558 T5, 33000858 T4, 33000958 T3, 33001093 T4, 33001203 T4, 33001244 T3,
 33001399 T4, 33001439 T4.
+
+LEAVE-ONE-OUT oracle sample (same 2000 games, binary db751ad38 = + KEEP_MAKER self-output fix + walk pre-filter;
+build/scratch/wf-fix/oracle/loo_manifest.json). APPLY-DROP events per arm:
+  off 27 | on 9 | no-walk 15 | no-cont-keep 13 | no-cont-seq 15 | no-order 13 | no-maker 11
+APPLY-DROP-ORDER 14 and DOMINATED-LAND 766 on every arm. Every arm's avg 4.2260; no lever removed an event the others keep.
+So each of the five levers closes events the other four do not (walk +6, cont-seq +6, cont-keep +4, order +4, maker +2).

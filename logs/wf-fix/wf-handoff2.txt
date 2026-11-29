@@ -1,0 +1,122 @@
+wf-fix handoff 2 (agent 2, 2026-11-29 ~04:40 UTC). Branch wip/wf-fix, worktree /workspaces/MagicDeckTester/.claude/worktrees/wf-fix.
+Full brief (agent 1's, with corrected build command): /workspaces/MagicDeckTester/build/scratch/wf_brief2.txt. Scratch: build/scratch/wf-fix/.
+
+== COMMITS
+  7743a7a8d (agent 1) five levers: MTG_LINE_KEEP_SEQ_WALK, MTG_CONT_LINE_KEEP, MTG_CONT_LINE_SEQ, MTG_LINE_SEQ_ORDER,
+            MTG_LINE_SEQ_KEEP_MAKER (all default ON; design in src/ai/EngineFlags.h) + test/unit/test_worldfire_cont_line.cpp
+  19617d292 (agent 1) rename temp debug wrapper
+  db751ad38 (agent 2) WF-TEMP-DEBUG trace REMOVED; LINE_SEQ_ORDER's realised order is now an index permutation
+            (LineSeq::order + LineSeqView/LineSeqActs, no Action copy; LineSeqSharedActs materialises in realised order);
+            KEEP_MAKER fix: the cast being PAID's own output counts as made before the rest (LineSeqKeepOwed self_made) --
+            it had broken the round-4 unit "Dragonstorm line keep: s30152803"; walk pre-filter LineSeqRestMakesMana
+            (walk only when acts[at..] holds a ritual / impulse float / noncreature artifact; soundness: with no mana added
+            mid-walk, in-order success implies the summed bill pays, so a summed refusal is the walk's too); Niv hole 2 unit:
+            control block pins LINE_KEEP_SEQ_WALK off (the walk closes that hole a third way) + a walk-only positive block.
+  (this commit) CONT_LINE_SEQ unit rewritten on the in-game board (s33001760: Sandstone Needle + Mercadian Bazaar + float
+            {U}); UNVERIFIED -- the old 3-Mountain board passed with the lever off (no-op test). This handoff file.
+Design verdict: sound. Every lever is a payment choice (standing payment exemption, shared payer, both apply worlds,
+every budget); each replaces only a payment that strands the rest by one a witness walk shows pays it; no option removed.
+
+== MEASUREMENTS
+1) Oracle-on Worldfire sample, MTG_MANA_ORACLE=2, play settings, 2000 paired games/arm, seed 33000000+gi (one pooled batch).
+   Binary db751ad38-equivalent for the LOO run; first run on 7743a7a8d+perm view. Events = distinct (seed,turn).
+     class              off lines/ev/games    on lines/ev/games
+     APPLY-DROP           63 / 27 / 26          13 /  9 /  9      (-67% events)
+     APPLY-DROP-ORDER     38 / 14 / 14          38 / 14 / 14      (not targeted)
+     DOMINATED-LAND     3777 /766 /697        3813 /766 /697      (disclosed)
+   LOO APPLY-DROP events: off 27 | on 9 | no-walk 15 | no-cont-keep 13 | no-cont-seq 15 | no-order 13 | no-maker 11.
+   Each lever closes events the others do not; no arm adds an event. Avg win turn 4.2260 on every arm.
+   9 left on "on": need-later casts after a cantrip breakpoint (Brainstorm/Ponder then an unnamed Song / Personal Tutor /
+   Mystical Tutor), 5 of 9 with a Lotus Bloom colour choice. Seeds 33000199 T3, 33000558 T5, 33000858 T4, 33000958 T3,
+   33001093 T4, 33001203 T4, 33001244 T3, 33001399 T4, 33001439 T4. (logs/wf-fix/oracle_sample.txt has the same.)
+   APPLY-DROP-ORDER residual mechanism: plan {Brainstorm, Personal Tutor}; the engine casts Brainstorm first, the order
+   Tutor > Brainstorm draws the tutored Seething Song and casts it. Needs a tutor-before-draw ORDER RESCUE (ranks are USER-owned).
+2) Held-out play A/B, base 34000000, all-off vs all-on, ONE pooled batch, play settings (manifest build/scratch/wf-fix/ab2/
+   manifest.json, made by logs/wf-fix/mk_ab.py). Binary db751ad38 (snapshot build/scratch/wf-fix/mtg.ab2). net turns (+ = slower):
+     shape            n     net slow fast  units    cpu
+     angels          300    +0   0    0   +0.00%  +2.17%
+     burn            300    +0   0    0   +0.00%  -0.84%
+     cyclone         300    +1   1    0   +0.56%  +9.82%   (gi 227: 5 -> 6)
+     dragonstorm     600    +0   0    0   -0.01%  +5.39%
+     elves           300    +0   0    0   -0.00%  +2.61%
+     extraturns      300    +0   0    0   -1.44% +27.47%
+     hinata          300    +0   0    0   -0.05%  +1.63%
+     mirrorwing      300    +0   0    0   +0.00%  +0.41%
+     shadowborn      600    +0   0    0   +0.00%  +1.17%
+     th              300    +0   0    0   +0.00%  +0.30%
+     worldfire 2HG  1000    +0   0    0   +0.09%  +5.95%
+     worldfire      2000    +0   0    0   -0.01%  +5.45%
+     zombies         300    +0   0    0   +0.00%  +4.04%
+     TOTAL          6900    +1   1    0   +0.04%  +6.54%
+   (First A/B on 7743a7a8d+perm view, no pre-filter: TOTAL +2 net, cpu +6.94%, elves +10.58%, extraturns +35.23%.)
+   Play is neutral; the CPU cost is NOT acceptable ("cut CPU"), and that is the open work.
+3) Single-lever CPU attribution (base 35000000; arms off/offb/each-alone/on; pre-pre-filter binary): each lever ALONE costs
+   <= 4.2% (noise off vs offb <= 0.7%), but ALL ON costs +5.0% worldfire, +8.6% elves, +22.5% extraturns, +6.7% cyclone:
+   the cost is an INTERACTION (ORDER / CONT_SEQ keep the sequence valid in more places, so the seq readers and the walk run
+   on many more payments).
+4) Instructions (perf stat instructions:u, single thread, extraturns chunk o50 = 25 games seed 34000050, identical digest):
+   off 277.6G, on 457.3G (+65%). instructions-sampled profile (-c 20M): on 22.9k samples vs off 13.9k; the growth is in
+   BuildSimKeyBase (+1040), TapForCostSharedOnceImpl lambda (+650), SourceMaxNetLive (+480), LineSpareSourceMask (+440),
+   ManaCacheKey -- payment work. Inclusive call stacks are truncated (no frame pointers): attribute by LOO instead.
+   Extra Turns' noncreature artifacts are Mind Stone, Extraplanar Lens, Horn of Greed, Howling Mine: the pre-filter
+   counts ALL noncreature artifacts as producers, so it passes on every Mine/Horn line. Tighten it to mana_rock ||
+   !params.produces.empty() || lens_imprint_land || !reduces_spell_color.empty() || !reduces_spell_subtype.empty()
+   (CardDatabase.h fields) -- a narrowing of the NEW lever only, never below the round-4 baseline.
+   NOTE: wall/cpu of sequential runs on this shared box is unreliable (a 6-game perf record showed "on" faster); use
+   instructions:u or paired adjacent jobs.
+
+== RUNNING JOBS (all mine, all killable)
+  - LOO instruction counts, extraturns o50, arms nowalk/nockeep/nocseq/noorder/nomaker: 5 lane jobs (box_lane PIDs
+    3795921-3795925), waiter task bu1mqt4zv. Output build/scratch/wf-fix/prof/<arm>.stat (perf -x, csv; field 1 =
+    instructions) and <arm>.s.out. Compare with off.stat 277641265448 / on.stat 457262744046.
+  - build4 (mtg-test rebuild for the CONT_LINE_SEQ unit): queued on the build lock, marker build/scratch/wf-fix/build4.done;
+    when built it runs -tc="Worldfire cont line*" (task b4byaf1ds). The coordinator says wf-fix is prebuilt (12 jobs), so it
+    should be a no-op; just run build/Release/mtg-test -tc="Worldfire cont line*" in the lane.
+
+== REMAINING, IN ORDER
+  1. Read the LOO instruction counts; find which lever(s) drive the +65% on extraturns.
+  2. Cut the cost: tighten LineSeqRestMakesMana's artifact test (above); then look at KeepOwedFloatPay / the seq readers'
+     trial payments (RampScratch GameState copies) that ORDER/CONT_SEQ now reach -- add a cheap necessary-condition
+     pre-test (e.g. the rest owes a colour the float can strand) before any trial board. Re-measure instructions on the
+     extraturns o50 chunk and a worldfire chunk (pair them in the lane), then re-run the play A/B (ab2 manifest).
+  3. Verify the rewritten CONT_LINE_SEQ unit fails with the lever off and passes on (if the in-game board still does
+     not reproduce it, take the board from the oracle line of s33001760 T4 in build/scratch/wf-fix/oracle/loo.err,
+     job=nocseq). Full unit suite (doctest summary: grep "test cases"; do not tail -6, the stats lines come after it).
+     Known pre-existing state before this work: 4354 cases; agent-2 fixes leave only that unit failing.
+  4. Rebuild, re-run the oracle sample (oracle/ab_manifest.json) to confirm counts after the CPU cut.
+  5. Report: overlap with Dragonstorm round 4 -- these levers are EXTENSIONS of MTG_LINE_SEQ_REST's machinery
+     (CONT_LINE_SEQ = it in continuations; ORDER = its sequence for rank-sorted lines; KEEP_MAKER = refines its owed-float
+     keep; SEQ_WALK = its in-order walk used as the line-keep rung's judge). MTG_UNSEEN_SCARCE_RITUAL_NET is the analogous
+     "a ritual's own output" rule in the unseen-scarce drain; no code overlap. Dragonstorm round 5 (wip/ds-apply5) edits
+     ManaPayment.cpp: the LineSeq* / LineReducerKeepHold hunks here are where a cherry-pick may conflict.
+     Commit + push wip/wf-fix only.
+
+== USER RULINGS (verbatim from the brief)
+## USER rulings in force
+- NO GREEDY PICK INSIDE THE SEARCH WINDOW. Heuristics may only restrict or order options, in a DecisionProvider.
+- "Do nothing more" is always an option at every search root.
+- A sound collapse defaults ON; a lossy narrowing needs its A/B; everything must stay findable at unlimited budget.
+- "cut CPU": suite headroom never justifies extra CPU. Cut a fix's cost; never argue it is small.
+- Adoption bar: the average at play settings. Adopt if many decks gain, mitigate the few that get worse, ignore seed noise and clairvoyant losses; d0 barely counts.
+- Cast order is USER-owned: never change ranks. Use an order rescue instead (e.g. MTG_REDUCER_ORDER_DOMAIN in wip/land-1201).
+- Every default-ON play change gets GT. The parent does that at landing.
+- Check every slower game at `--depth 8 --budget-ms 0`.
+
+
+== BOX RULES (verbatim from the brief)
+## Setup and box rules
+- Worktree: /workspaces/MagicDeckTester/.claude/worktrees/wf-fix (branch wip/wf-fix, already exists). Push only wip/wf-fix. NEVER push phase-1-2-deck-analyzer.
+- Build ONLY with: `flock /workspaces/MagicDeckTester/build/scratch/claude_build.lock bash scripts/box_lane.sh --slots 2 --cap-gb 6 -- env MTG_BUILD_JOBS=2 ./build.sh` (a plain ./build.sh uses every core and starved the box at 00:48 11-29). Wait ~200 s after edits (the 9p clock lags).
+- Small jobs (single games, units, builds): `bash scripts/box_lane.sh --slots N --cap-gb G -- <cmd>`, N <= 2. Never bypass it.
+- Multi-thread runs (oracle samples, the A/B): `flock /workspaces/MagicDeckTester/build/scratch/claude_box.lock env MTG_RSS_CAP_GB=38 MTG_PGO=0 <cmd>`. A filler gate yields to you automatically. Never run a big process without the lock.
+- Wait with run_in_background waiters on PIDs (`kill -0`) or DONE files. Never `pgrep -f`, never a foreground sleep, never `timeout`.
+- Scratch: /workspaces/MagicDeckTester/build/scratch/wf-fix/.
+
+== STEPS (verbatim)
+## Steps
+1. Confirm each sub-mechanism on 2-3 repros, and rank them by events.
+2. Fix the biggest one or two. Put each behind its own MTG_* flag, default ON if sound, with unit tests.
+3. Take an oracle-on Worldfire sample (~2,000 fresh games, seed base 33000000) before and after, with flag counts by class.
+4. Run a held-out A/B at play settings: Worldfire plus every deck holding the rituals or Lotus Bloom you touched (grep decks/), plus ~6 others. Report CPU per deck in instructions, as logs/beasts-fix does, and cut it.
+5. Your final message is the report: the subagent harness refuses report files. Commit the code and any small result files, and push.
+
