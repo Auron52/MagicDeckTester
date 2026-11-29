@@ -120,3 +120,9 @@ every budget); each replaces only a payment that strands the rest by one a witne
 4. Run a held-out A/B at play settings: Worldfire plus every deck holding the rituals or Lotus Bloom you touched (grep decks/), plus ~6 others. Report CPU per deck in instructions, as logs/beasts-fix does, and cut it.
 5. Your final message is the report: the subagent harness refuses report files. Commit the code and any small result files, and push.
 
+
+== UPDATE (after the handoff was written)
+  - The 5 LOO instruction jobs ended with EMPTY output (no prof/<arm>.stat): killed before finishing, not measured.
+    Re-run them (prof/<arm>25.json, same perf stat command as off/on). Only off 277,641,265,448 and on 457,262,744,046
+    instructions are measured (both digest ea8dd812fe2b6597, units 403,220 / 406,686).
+  - build4 (task b4byaf1ds) exited 144 (killed); the CONT_LINE_SEQ unit is still unverified.
