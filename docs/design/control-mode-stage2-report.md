@@ -784,6 +784,13 @@ USER 11-29 (S8, S14b): one frozen binary, cached incrementally and updated only 
 * **Updating.** `refresh --version v2 --binary <new frozen mtg> --src-tree <tree>` starts `logs/control-mode/mapping-v2/`
   and makes it current (`logs/control-mode/mapping.current`). The baseline is then rebuilt with that binary
   (`baseline make` / `ingest --out` a new baseline dir) and the cells refill incrementally as consumers need them.
+  **OWED before v2 (coordinator 2026-11-29):** `wip/heuristic-defaults-path` (`ef63d6009`, not landed yet)
+  changes how a binary finds `heuristic_defaults.env`: it reads the source tree baked in at configure time BEFORE
+  walking up from its own directory. A v2 binary built after that lands would therefore read its build tree's LIVE
+  file, not the frozen copy beside it. `refresh` and `launch_pass.sh` must then pin the copy with
+  `MTG_HEURISTIC_DEFAULTS_FILE=<frozen dir>/src/ai/data/heuristic_defaults.env`; `mtg --print-heuristic-defaults-path`
+  confirms `via=env:...`. The v1 binary predates the change and does not know the variable (it warns, ignores it,
+  and walks to its copy as before), so v1 launches stay as they are.
 * **No cap.** With `--cap none` (the default) a cell runs to max_turns 15 and stores the gauntlet's kill round or "no
   kill by 15". Neither the key nor the result depends on any control game's W, so a cell serves every consumer whose
   schedule contains that effect pattern. A cell stored by an early-stop pass (`censor_at < 15`, no kill) is needed
