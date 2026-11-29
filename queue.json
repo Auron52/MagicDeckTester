@@ -1,15 +1,8 @@
 {
  "entries": [
   {
-   "branch": "wip/storage-lands",
-   "head_since": "2026-11-29T03:24:45Z",
-   "host": "550a08fdc1f3",
-   "id": "550a08fdc1f3:wip/storage-lands",
-   "joined": "2026-11-29T02:59:45Z",
-   "note": ""
-  },
-  {
    "branch": "phase-1-2-deck-analyzer",
+   "head_since": "2026-11-29T03:26:39Z",
    "host": "a7c2d36c718e",
    "id": "a7c2d36c718e:phase-1-2-deck-analyzer",
    "joined": "2026-11-29T03:24:45Z",
