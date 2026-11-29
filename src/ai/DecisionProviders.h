@@ -5658,6 +5658,41 @@ public:
 class StorageLandsProvider : public DeckProvider
 {
 public:
+    // ---- Storage Lands policy (2026-11-29, docs/design/analysis-Storage Lands.md D3 / 5i; DecisionProviders.cpp has
+    // the USER rulings verbatim and every threshold's reason).
+    //   TASK 1, Drop of Honey -- MTG_STORAGELANDS_DROP_PRUNE (heurarm, DEFAULT ON, LOSSY BY USER RULING): a Drop cast is
+    //     offered only in the USER's situation. OffersCastNow holds the STATE half (no creature of ours, 1..N opposing
+    //     creatures, and they can all die to Drop's one-per-upkeep before Emrakul can land); PlanListAdmit the PLAN half
+    //     ("the mana is not wanted elsewhere": no other paid spell in the plan, and an idle renewable {G} source).
+    //     MTG_STORAGELANDS_DROP_LAST (DEFAULT OFF, read only with the prune off): the budget-staged form -- such plans are
+    //     move-ordered LAST (PlanMoveOrderBack), nothing refused. Threshold arms _LOOSE / _STRICT / _ANYSRC.
+    //   TASK 2, cleanup discard -- MTG_STORAGELANDS_BUCKET_DISCARD (heurarm, DEFAULT ON): the amended 5i buckets, ONE index
+    //     per consultation through CleanupDiscardRankingWithOrder; re-ranked per shed (not prefix-stable).
+    // Human play and the unpruned audit see every option.
+    struct DropSituation { int max_opp = 2; int clear_by = 5; bool any_source = false; };
+    static DropSituation DropThresholds();
+    // The STATE half for a Drop cast on `turn` (the current turn; the discard rule asks it for next turn).
+    static bool DropStateFits(const GameState& s, int controller, int turn);
+    // The PLAN half: `actions` (+ the plan's land drop) spend nothing else and an idle renewable {G} source pays Drop.
+    static bool DropPlanFits(const GameState& s, int controller, const std::vector<Action>& actions,
+                             const std::string* land);
+    static bool DropPruneOn();
+    static bool DropLastOn();
+    static bool BucketDiscardOn();
+    // The ONE shared "late / nearing the win" predicate (late Lotus Bloom; storage lands below the other lands): a card
+    // kept at this cleanup comes into use next turn, so it is late when turn_number + 1 >= 4 (_LATE5: >= 5).
+    static bool LateNearWin(const GameState& s);
+    bool OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const override;
+    bool PlanListFilterLive(const GameState& s) const override;
+    void PlanListAdmit(const GameState& s, const std::vector<PlanView>& plans, std::vector<char>& admit) const override;
+    bool PlanMoveOrderBack(const GameState& s, const std::vector<Action>& cands,
+                           const std::vector<int>& sel, bool projected_lethal) const override;
+    std::vector<int> CleanupDiscardCandidates(
+        const GameState& s, const std::vector<std::string>* required_pieces) const override;
+    bool CleanupDiscardShedStable() const override;
+    // The full keep-ladder shed order (most expendable first; staged cards omitted), before the engine's
+    // protections. Exposed for the unit tests.
+    static std::vector<int> BucketShedOrder(const GameState& s);
     CertStance Certificate() const override
     { return { CertState::NotAssessed, "NOT ASSESSED. A winless-turn proof must bound the reach of the storage batteries (every counter bursts on one tap), Lotus Bloom's three on-demand mana, Gemstone Mine / depletion lands, Seething Song / Irencrag Feat floats and Exploration / Burgeoning extra land drops against Emrakul (15, extra turn), Crackle with Power (5X) and Fall of the Titans (X to two targets, surge after another spell)." }; }
     const char* Name() const override { return "StorageLands"; }
