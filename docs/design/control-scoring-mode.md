@@ -991,6 +991,8 @@ section 4.5 is part of this stage.
 
 Counters held for the right threat, removal aimed at the real board, the Wave's actual exiles. Build when stage
 3 shows the open-loop schedules are the binding error (likely for counterspell decks first).
+Its control-side decision node (searched Wave counters and removal targets, provider prunes) is designed first on the
+stage-2 replay: `docs/design/control-searched-decisions.md`.
 
 ### Stage 5: real 1v1, at low volume, using stage 4's runner
 
