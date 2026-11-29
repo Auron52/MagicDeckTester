@@ -5,7 +5,7 @@
 Both live on branch `wip/batch-1120b` (worktree `.claude/worktrees/batch-1120b`). A copy of this ledger rides each landing
 onto `phase-1-2-deck-analyzer`.
 
-**Last updated: 10:35 UTC 11-29.**
+**Last updated: 15:20 UTC 11-29.**
 
 ## If you are Codex picking this up
 Claude stops when its usage runs out. When it does, its subagents and `run_in_background` waiters stop too. Detached
@@ -14,9 +14,9 @@ USER's *"Please continue autonomously overnight."*: run the mana_clean gates and
 
 1. **Verify first:** `free -g`; `fuser build/scratch/claude_box.lock build/scratch/claude_build.lock` (then
    `ps -o pid,etime,args -p <pid>`); `cat build/scratch/<job>/*.pid` with `kill -0`; then
-   `python3 scripts/push_queue.py status`, run from `.claude/worktrees/land-1201`.
-2. **Push queue identity:** Claude's entry is `839667a3a15d:wip/land-1201`. Set
-   `MDT_PUSH_QUEUE_ID=839667a3a15d:wip/land-1201` to act as it (`land`, `requeue`, `leave`). If Claude stopped while head
+   `python3 scripts/push_queue.py status`, run from `.claude/worktrees/land-1202`.
+2. **Push queue identity:** Claude's entry is `839667a3a15d:wip/land-1202`. Set
+   `MDT_PUSH_QUEUE_ID=839667a3a15d:wip/land-1202` to act as it (`land`, `requeue`, `leave`). If Claude stopped while head
    of the queue, either finish the landing (section A) or `leave`. A silent head is reaped after 45 min.
 
 ## Box rules (USER rulings, all in CLAUDE.md)
@@ -45,72 +45,65 @@ USER's *"Please continue autonomously overnight."*: run the mana_clean gates and
 - **Subagents:** hand off at about 250K tokens, stop by 350K, never exceed 400K, and never push the shared branch.
 - **Status timer:** every overnight run gets a session-only 2-hourly status timer (`CronCreate`, `durable: false`).
 
-## A. Landing in flight: wip/land-1201 (worktree .claude/worktrees/land-1201)
-**State at 10:35:** HOLDS THE LEASE since 09:18. Units PASSED (UNIT.DONE rc=0, 10:01); tiers running. The validation, `push_queue.py hold -- bash
-build/scratch/land-1201/validate.sh` (PID in `build/scratch/land-1201/validate.pid`, log `validate.log`), rebased onto
-origin `1d7708cc5` (head `a2624d714`). Its steps:
-1. src changed, so it settles for 200 s, then builds under both locks;
-2. runs units (`UNIT.DONE`) and `MTG_PGO=0 test/regression.sh --both` (`TIERS.DONE`, `tiers.log`).
+## A. Landing in flight: wip/land-1202 (worktree .claude/worktrees/land-1202)
+**Done before it:** land-1201 LANDED e1d70e7a4 at 10:53 (GT accepted: Beasts + DS round 5 play moves; alchemist d0
+gi241 moved by MTG_VISIBLE_CLOSER_KEEP, same T6 win). Shared CI 46254537710 PASSED. wip/ds-slow CI 46252135690 PASSED.
 
-Contents (oldest first):
-- the 1128a, 1128b and 1128c gate records;
-- BS leftover fold (MTG_ORACLE_LEFTOVER_FOLD);
-- Beasts (MTG_REDUCER_ORDER_DOMAIN, Nykthos payer route, devotion growth bound);
-- DS round 5 (MTG_VISIBLE_CLOSER_KEEP, play change);
-- Knights/DS oracle gap (MTG_ORACLE_DIG_PIN_COVER, MTG_ORACLE_FEED_COLOR, oracle-only);
-- BS oracle CPU (MTG_ORACLE_PARETO_FAST, MTG_ORACLE_BP_RETAIN, MTG_ORACLE_BACKSTOP_UNITS, oracle-only; capped sample
-  passed 09:17: play 7/7 identical, 0 flag diffs);
-- DS unlock-order tree (MTG_UO_DFS_REDUCER, exact; Windows CI passed on wip/ds-slow).
+**State at 14:45: REQUEUED 14:14** (back of the queue; no `wait` armed until the finding below is settled).
+Validation on origin 6354c5ebd (head a4d305aad): units 4405/4405 PASS; tiers moved 29 cases / 46 games, wider than
+expected. Bisect (`build/scratch/land-1202/bis/`, 5 arms over the 46 games): 43 games move from the WF line levers
+(MTG_CONT_LINE_KEEP / _SEQ, MTG_LINE_KEEP_SEQ_WALK(_BOUND), MTG_LINE_SEQ_KEEP_MAKER, MTG_LINE_SEQ_ORDER), 3 Extra Turns
+games (same score) from MTG_MANA_CACHE_LENS_KEY, 0 from the UO memo/wide. Decks moved by WF levers: Blood Sun (20
+games, the only searched SLOWER: d5 s2002 gi93 T6->T7, d5 s3003 gi62 T5->T6, smoke d5 gi5 T4->T5), Alchemist, Niv,
+EDF, Selesnya v2, Snow, Dragons, Beasts 2HG, Extra Turns; d0 slower: Bruna gi249, Cyclone gi17 (T6->T9). Blood Sun was
+not in the wf-fix A/B. SETTLED 14:50: all 3 slower Blood Sun games RECOVER at d8 b0 (gi93 T5, gi62 T5, gi5 T4; same with
+levers on and off) -> budget variance, accept. All 20 Blood Sun moves are MTG_CONT_LINE_KEEP alone (per-flag bisect).
+`push_queue.py wait` re-armed (log `build/scratch/land-1202/wait.log`). At the lease: re-run validate.sh as before, then
+accept GT with a note naming: WF line levers (MTG_CONT_LINE_KEEP moves Blood Sun; slower games recover at d8 b0) +
+MTG_MANA_CACHE_LENS_KEY (Extra Turns, same score); UO memo/wide play-identical.
 
-The prebuild before the rebase passed 4362/4362 units.
+Contents on origin e1d70e7a4:
+- `b2c2dee6d` wip/wf-fix squashed (7743a7a8d..094c59494; Worldfire line levers + walk bound + MTG_MANA_CACHE_LENS_KEY).
+  Conflicts with DS round 5 resolved as unions (EngineFlags.h, HeuristicArm.h). Play change (Extra Turns, WF): GT.
+- `7c7db07ee` = ds-slow 06d80ad38 (MTG_UO_DFS_MEMO + MTG_UO_DFS_WIDE, exact; units move only via the priced ceiling).
+- `7320f35aa` gate 1129a record.
+- `e39bcb75a` = ds-slow 3's 08596925e (MTG_LIB_SEAL, exact, play+units identical; DS200 366G -> 331G; Dominance.h
+  size-guard conflict resolved to 1776 with both notes). Rebuild + full units in the lane: `build/scratch/land-1202/
+  prebuild2.sh` (PID `prebuild2.pid`, marker `PREBUILD2.DONE`); validate.sh now waits for it before building.
 
-**To finish it:**
-1. When `TIERS.DONE` and `UNIT.DONE` show rc=0, or the tiers report only expected play moves (Beasts, DS round 5; the
-   Beasts levers and DS round 5 change play), accept GT:
-   `MTG_PGO=0 bash test/regression.sh --both --accept-with-regressions="Beasts reducer-order/Nykthos + DS round 5 visible-closer play changes; DS unlock-order tree + oracle-only changes are play-identical"`.
-   Then commit GT (`git add test/regression_gt.txt test/gt_logs`).
-2. `python3 test/check_gt_logs.py` and `python3 scripts/check_references_safe.py`.
-3. `python3 scripts/push_queue.py land`.
-4. Background `gh run watch <id> --interval 60 --exit-status` (from `gh run list --branch phase-1-2-deck-analyzer
-   --limit 1`).
-5. `git -C /workspaces/MagicDeckTester pull -q --rebase`.
-6. **If the tiers show unexpected regressions:** `push_queue.py requeue`, investigate, and never hold the lease while
-   debugging (2 h maximum).
+**At the lease:** `MDT_PUSH_QUEUE_ID=839667a3a15d:wip/land-1202 python3 scripts/push_queue.py hold -- bash
+build/scratch/land-1202/validate.sh` (nohup; same steps as 1201's), then accept GT with a note naming the WF/Extra Turns
+play change, `check_gt_logs`, refs, `land`, CI watch, pull primary. Unexpected regressions: `requeue`.
 
-## B. Next landing (build it on the new origin after A lands)
-Cherry-pick, rebuild, units, then join the queue:
-- **wip/wf-fix** (worktree wf-fix): Worldfire walk bound + `MTG_MANA_CACHE_LENS_KEY`, commits through `094c59494`. Report
-  in `logs/wf-fix/cut4_results.txt`.
-  - The cache-key fix changes Extra Turns play, so it needs GT.
-  - CPU vs levers-off is +1.84% total (Cyclone +1.9%, Worldfire +1.8%).
-  - A/B over 6,900 games: all shapes net 0, Cyclone +1 (it recovers at d8 b0).
-  - Units 4356/4356.
-  - Expect a ManaPayment.cpp conflict with DS round 5. Windows CI run 46247553366 was in progress at 09:35.
-- **wip/ds-slow** cut 2 DONE (agent finished 10:30): `06d80ad38` (MTG_UO_DFS_MEMO transposition memo + MTG_UO_DFS_WIDE
-  wide tree, exact, default ON; Patrician Geist folded into MTG_UO_DFS_REDUCER) + handoff `2b6b59deb`. DS200 583G -> 366G
-  instructions (pre-regression 181G); digests identical; VERIFY 0 mismatches over 79K tree searches. Units move only via
-  the priced ceiling on the repro block (play-identical; needs GT units accept). Cherry-pick 06d80ad38 only (sits on
-  cd9a5e0b1 = a2624d714 in A). Full units: lane job `build/scratch/ds-slow/units2.sh` (PID `units2.pid`, marker
-  `UNITS2.DONE`). Windows CI 46252135690. Next DS step (agent "ds-slow 3", not launched): cheaper memo equality (library
-  mutation stamp, est. -15-20% repro), then re-profile apply-site blocks; read `logs/ds-slow/ds-slow-handoff2.md`.
-- **wip/gal-oracle** (agent launched 09:24, brief `build/scratch/gal_oracle_brief.txt`): Galadriel oracle-on cost (~180
-  core-s/game vs 1.9 s estimated), oracle-only exact cuts. It branches off land-1201 (pre-rebase), so cherry-pick its new
-  commits. Handoff `logs/gal-oracle/gal-oracle-handoff.md`.
-- **Gate 1129a record** (section C) when it finishes.
+## B. After that
+- **wip/ds-slow** next (agent "ds-slow 4", not launched): `logs/ds-slow/ds-slow-handoff3.md` -- rebuild, test and
+  verify the parked `logs/ds-slow/uo-memo-nearest.patch` (MTG_UO_DFS_MEMO_NEAREST, memo at the apply site's
+  nearest-order search, 4,693 failing searches walked in full), then re-profile. Note: binaries under build/ read
+  cards.json from the PRIMARY checkout, so run units in a tree on the current origin. ds-slow CI 46277657733 running.
+- **wip/gal-oracle**: agent "gal 2" running (brief `build/scratch/gal_oracle_brief2.txt`; handoff
+  `logs/gal-oracle/gal-oracle-handoff2.md`).
+- **wip/gal-oracle**: agent stopped at handoff (499K, over limit). Commits 72bd1f9f4, 6f309e0c3, ad7ab42f3: three
+  oracle-only folds (MTG_ORACLE_FED_ZERO_FOLD, MTG_ORACLE_PURE_FACE_FOLD, MTG_ORACLE_TAP_GOAL_FOLD), one decision 72 s ->
+  45-49 s, tables still at the probe ceiling. Windows CI 46253080635 RED: 2 of its 4 new units fail
+  (test_mana_oracle.cpp:2434 fed-fold table size, :2544 tap-goal fold skipped nothing); TAP_GOAL_FOLD redid 17/24
+  plans in full on s30076055 (do not keep it ON until understood). 60-game measurement NOT run. NOT landable.
+  Next agent should also try an exact cut of the feed-colour retry (gate 1129a: 43.6M tried, 0 paid).
+  Next agent (not launched): compile/run units, run the 60-game A/B (`logs/gal-oracle/ab.sh`), then the leftover
+  converter-chain case. Read `logs/gal-oracle/gal-oracle-handoff.md`.
+- **Worldfire residual agent** (D1) not launched.
 
-## C. Filler gate 1129a
-- **Chain:** `build/scratch/claude_gate_1129a/chain.sh`, PID in `chain.pid`; files `status`, `gate.log`, `DONE`.
-- **Run:** name `claude-queue-20261129a`, worktree `.claude/worktrees/gate-1129` (tree = origin c24ed0f05 + earlier land
-  work). It covers 15 decks x 5000 games in chunks of 20: angels, dragons, dragonstorm, mill, sea_creatures, stuffy_doll,
-  morph, stompy_surprise, selesnya_lifegain, midrange_burn, creature_giving, mirrorwing_dragon, merfolk_turns,
-  unpredictable_cyclone, beasts.
-- **History:** it really started at 07:14 (earlier attempts lost their in-gate PGO build at each yield). It yields to the
-  land-1201 validation.
-- **On DONE:** in gate-1129, run `python3 scripts/mana_clean.py status` and read the report in
-  `logs/mana_clean/claude-queue-20261129a/`. Write a commit like the 1128c record (`git add -f` the report), then
-  cherry-pick it into the next landing.
-- **If the chain died without DONE:** relaunch `nohup bash build/scratch/claude_gate_1129a/chain.sh &`. It resumes,
-  because run.json exists.
+## C. Filler gates
+- **1129a DONE 11:06** (15 decks x 5000, identity byte-identical; MISS 26821, ORACLE-GAP 7857). Record `c2582588d` on
+  wip/gate-1129, carried into land-1202 as `7320f35aa`. Top: unpredictable_cyclone 39546 (CAPPED-DECISION 27497,
+  APPLY-DROP 7517), mirrorwing_dragon 12218 (ENUM-GAP 9831), selesnya_lifegain 6671 (DOMINATED-CREATURE 4020), beasts 4546
+  (ORACLE-GAP 3118), stompy_surprise 2931, merfolk_turns 2387. Note: "feed colours: 43.6M named feed units tried, 0 paid"
+  (the 458632474 feed-colour retry) is a large oracle CPU sink worth an exact cut.
+- **1129b RUNNING** (launched 11:12): `build/scratch/claude_gate_1129b/chain.sh` (PID `chain.pid`; `status`, `gate.log`,
+  `DONE`), name `claude-queue-20261129b`, worktree `.claude/worktrees/land-1201` (= origin e1d70e7a4). Decks: elves,
+  storage_lands (never gated), 1_drop_burn, breaching_dragonstorm, knights, shadowborn_apostle, treasure_hunt, fluctuator.
+  Yields to land-1202's validation. On DONE: `mana_clean.py status`, commit the record (`git add -f` the report +
+  `test/mana_clean.json`) like `c2582588d`, cherry-pick into the next landing. Chain died without DONE: relaunch it (it
+  resumes).
 
 ## D. Open findings and follow-ups (queue order)
 1. **Worldfire residual:**
