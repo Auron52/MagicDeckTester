@@ -5,7 +5,7 @@
 Both live on branch `wip/batch-1120b` (worktree `.claude/worktrees/batch-1120b`). A copy of this ledger rides each landing
 onto `phase-1-2-deck-analyzer`.
 
-**Last updated: 18:25 UTC 11-29.**
+**Last updated: 18:50 UTC 11-29.**
 
 ## If you are Codex picking this up
 Claude stops when its usage runs out. When it does, its subagents and `run_in_background` waiters stop too. Detached
@@ -80,7 +80,9 @@ USER's *"Please continue autonomously overnight."*: run the mana_clean gates and
 - **1129b RUNNING** (launched 11:12): `build/scratch/claude_gate_1129b/chain.sh` (PID `chain.pid`; `status`, `gate.log`,
   `DONE`), name `claude-queue-20261129b`, worktree `.claude/worktrees/land-1201` (= origin e1d70e7a4). Decks: elves,
   storage_lands (never gated), 1_drop_burn, breaching_dragonstorm, knights, shadowborn_apostle, treasure_hunt, fluctuator.
-  Yields to land-1202's validation. On DONE: `mana_clean.py status`, commit the record (`git add -f` the report +
+  18:50: in a long ELVES tail (oracle-on elves games take ~1.8-2 h each; SLOW-GAME lines in
+  `.claude/worktrees/land-1201/build/scratch/mana_clean/claude-queue-20261129b/on.*.err`; 8/28 workers busy). Elves is a
+  second oracle-cost problem like Galadriel (follow-up D). On DONE: `mana_clean.py status`, commit the record (`git add -f` the report +
   `test/mana_clean.json`) like `c2582588d`, cherry-pick into the next landing. Chain died without DONE: relaunch it (it
   resumes).
 
@@ -99,6 +101,9 @@ USER's *"Please continue autonomously overnight."*: run the mana_clean gates and
 5. **1128c triage:** five_colour (CAPPED-DECISION 10974, APPLY-DROP 2038, ORACLE-GAP 1168), goblins CAPPED-DECISION
    14052, anti_lifegain ORACLE-GAP 3922, boars DOMINATED-CREATURE 1969.
 6. **Other decks:** 1 Drop Burn #9, Stuffy Doll #5, Creature Giving #6 (stays on SG50, USER), Hydras capped decisions.
+
+7. **Elves oracle cost:** oracle-on games ~1.8-2 h (gate 1129b). Same family as Galadriel? Profile one SLOW-GAME repro
+   (`--seed 30002323 --game-index 2323 --games 1`) before sizing a gate again.
 
 ## E. Open USER questions
 None. MTG_EF_CEIL_DEVOTION was answered: it stays ON.
