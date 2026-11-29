@@ -315,6 +315,12 @@ public:
     // legal target; the provider only narrows autonomous plan enumeration.
     virtual bool PrunesOwnFixedBurnTargets() const { return false; }
     virtual bool PrunesPassiveBurnTargets() const { return false; }
+    // "X damage to each of up to two targets" (Fall of the Titans; SpellEffects.h XBurnTargetSets): the engine offers
+    // every legal target SET as (first, second) fixed-burn ids (0 opponent, -4 the 2HG second head, -1 you, > 0 a
+    // permanent's m_number, -2 none). A deck may PRUNE / ORDER it here -- a heuristic restriction, never a legality
+    // one (an unpruned enumeration skips this hook). Default: every set (complete). Emptying the list keeps them all.
+    virtual void PruneXBurnTargetSets(const GameState& /*s*/, int /*caster*/,
+                                      std::vector<std::pair<int, int>>& /*sets*/) const {}
 
     // Cost-choice candidates. The generic provider preserves every legal pair; an archetype may
     // return a smaller set when its lands/fuel are interchangeable. The caller opens the full set

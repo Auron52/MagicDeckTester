@@ -136,23 +136,27 @@ routing table.
   situation I outlined. In goldfishing the opponent's creatures don't do much, so they only matter if they can be wiped
   out quickly before Emrakul lands." -> the HARD PRUNE ships as the default (USER-sanctioned lossy provider prune).
 
-- **D1 -- storage "remove ANY NUMBER" is all-or-nothing (Rushwood Grove, Hollow Trees; also the existing Mercadian
-  Bazaar / Dwarven Hold).** The engine's storage tap releases EVERY counter (ManaPayment.cpp: the per-spell partial
-  burst was removed for executor/planner fidelity, docs/design/dragonstorm-plan-execution-fidelity-bug.md); the only
-  way to bank counters is to leave the land untapped. "Burst 2 of 5 now, keep 3 for next turn" is NOT offered. For a
-  deck built on storage lands this is a real line, not an inert one, and fixing it is shared-engine work that would
-  move Dragonstorm / Worldfire play. NOTE: the existing Bazaar / Dwarven Hold bracket notes still describe a PARTIAL
-  burst; they are stale (the code bursts all) -- not edited here, flagged for whoever owns those cards.
+- **D1 -- storage "remove ANY NUMBER": RESOLVED by the USER 2026-11-29** (*"allow partial bursting just for wasted
+  mana and only 1 storage land ... tap the ones that waste the least charging"*). Built on wip/storage-lands-burst
+  (`MTG_STORAGE_PARTIAL_BURST`, default ON): a storage tap still credits and floats every counter (planner, executor,
+  payability bounds and X ladders unchanged -- the fidelity defect of the old per-spell cut cannot recur); at the mana
+  boundary that empties the pool (CrossManaBoundary + the draw-step empties, both worlds) the unspent float of a
+  storage land's colour, up to what it burst this phase, goes back onto ONE storage land, unless the library moved this
+  phase (no clairvoyance). Selection: prepay STORAGE_FIT subsets fewest LANDS first, then fewest counters;
+  StorageFitAfter scores the refund and one forgone charge per storage land tapped (both charge modes forgo exactly one
+  counter per turn tapped for mana), ties to fewer counters removed. Bazaar / Hold / Grove / Hollow Trees notes rewritten.
 - **D2 -- Maze of Ith's ability omitted (sound fold).** It targets only an ATTACKING creature; the goldfish opponent
   never attacks, so every target is one of our attackers, and it prevents that creature's combat damage. Untapping
   buys nothing here (Emrakul has no tap ability; nothing attacks into it). Strictly dominated in this list.
 - **D3 -- Drop of Honey's distinct-tie pick is a fixed rule, not a searched axis.** Opponent's creature first, then
   the newest. Unreachable in this pool (spawns are N/N, Emrakul is 15/15); a deck where it can fire must make it a
   searched pin first.
-- **D4 -- Fall of the Titans' second target in a one-head game is face-only.** In 2HG the second head is modelled
-  (2X to the team pool). In a one-head game the autonomous search does not offer hitting an opponent creature as
-  the second target (goldfish creatures never block; it matters only through Drop of Honey's empty-board sacrifice).
-  Human play can pick it (the Crackle target decision, up to two).
+- **D4 -- Fall of the Titans' targets: RESOLVED by the USER 2026-11-29** (*"don't need to be restricted except by
+  heuristic prunes. Realistically we always go face with it and can hit either the other player (in 2HG) or an opponent
+  creature otherwise."*). The engine enumerates every legal set of up to two targets (XBurnTargetSets: opponent, 2HG
+  second head, self, every targetable creature / planeswalker; Emrakul excluded by protection) as a fixed-burn pin;
+  StorageLandsProvider::PruneXBurnTargetSets keeps face + second head (2HG) or face / face + one opponent creature
+  (one head). `MTG_XBURN_TARGET_SETS` (default ON). Human play keeps the count picker + chooser (any targets).
 - **D5 -- surge "or a teammate":** no teammate exists in this simulator (2HG here = two opposing heads), so "you"
   is the whole condition. Inert.
 

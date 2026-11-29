@@ -1080,3 +1080,91 @@ TEST_CASE("storage partial burst: rollout and executor agree (whole-turn prepay,
     }
     CHECK(found);
 }
+
+// ---- 2026-11-29 USER ruling D4: Fall of the Titans' targets are restricted only by the provider's heuristic prune ------
+// "The targets for Fall of the Titans don't need to be restricted except by heuristic prunes. Realistically we always go
+// face with it and can hit either the other player (in 2HG) or an opponent creature otherwise."
+namespace {
+bool SLHasSet(const std::vector<FixedBurnPin>& v, int a, int b)
+{ return std::any_of(v.begin(), v.end(), [&](const FixedBurnPin& p) { return p.first == a && p.second == b; }); }
+}
+TEST_CASE("fall of the titans: the engine enumerates every legal set of up to two targets")
+{
+    ScopedHeadsSL heads(1);
+    GameState s; s.active_player_index = 0; s.turn_number = 5; s.players[1].life = 20;
+    SLPut(s, "Emrakul, the Aeons Torn", 10);   // protection from colored spells: never a target of Fall
+    SLSpawn(s, 3);
+    const int spawn = s.battlefield.back().card.m_number;
+    const CardDefinition& fall = SLDef("Fall of the Titans");
+    REQUIRE(XBurnPinnable(fall));
+    const auto all = XBurnTargetSetsAll(s, 0, fall, false);
+    // targets: opponent, you, the spawn -> 1 empty + 3 singles + 3 pairs
+    CHECK(all.size() == 7);
+    CHECK(SLHasSet(all, -2, -2));
+    CHECK(SLHasSet(all, 0, -2));
+    CHECK(SLHasSet(all, 0, -1));
+    CHECK(SLHasSet(all, 0, spawn));
+    CHECK(SLHasSet(all, -1, spawn));
+    for (const FixedBurnPin& p : all) { CHECK(p.first != 10); CHECK(p.second != 10); }
+    { ScopedHeadsSL h2(2); CHECK(SLHasSet(XBurnTargetSetsAll(s, 0, fall, false), 0, kXBurnHead2)); }
+}
+
+TEST_CASE("fall of the titans: the Storage Lands provider keeps face first, plus an opponent creature or the second head")
+{
+    static const StorageLandsProvider sl;
+    GameState s; s.active_player_index = 0; s.turn_number = 5; s.players[1].life = 20;
+    s.m_provider = &sl;
+    SLPut(s, "Forest", 10);
+    SLSpawn(s, 3);
+    const int spawn = s.battlefield.back().card.m_number;
+    const CardDefinition& fall = SLDef("Fall of the Titans");
+    {
+        ScopedHeadsSL heads(1);
+        const auto kept = XBurnTargetSets(s, 0, fall, false);
+        CHECK(kept.size() == 2);
+        CHECK(SLHasSet(kept, 0, -2));
+        CHECK(SLHasSet(kept, 0, spawn));
+    }
+    {
+        ScopedHeadsSL heads(2);
+        const auto kept = XBurnTargetSets(s, 0, fall, false);
+        REQUIRE(kept.size() == 1);
+        CHECK(SLHasSet(kept, 0, kXBurnHead2));
+    }
+}
+
+// Both worlds resolve a pinned set identically: Fall X=3 at the opponent and its 3/3 creature.
+TEST_CASE("fall of the titans: face + an opponent creature, rollout and executor agree")
+{
+    ScopedHeadsSL heads(1);
+    static const StorageLandsProvider sl;
+    GameState s; s.active_player_index = 0; s.turn_number = 5; s.players[1].life = 20;
+    s.m_provider = &sl;
+    for (int i = 0; i < 7; ++i) { SLPut(s, "Stomping Ground", 10 + i); }
+    SLSpawn(s, 3);
+    const int spawn = s.battlefield.back().card.m_number;
+    s.players[0].hand = { SLCard("Fall of the Titans", 30) };
+    for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+    bool found = false;
+    for (const TurnSolver::Plan& pl : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        if (SLCasts(pl) != 1 || pl.actions.size() != 1 || pl.actions[0].chosen_x != 3) { continue; }
+        FixedBurnPin pin;
+        if (!DecodeFixedBurnPin(pl.actions[0].tutor_target.str(), pin) || pin.first != 0 || pin.second != spawn) { continue; }
+        found = true;
+        GameState ro = s;
+        TurnSolver::ApplyPlan(ro, pl, true);
+        AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+        MtgTestSeam::CommitPhasePlan(eng, pl, true);
+        GameState ex = s;
+        eng.TakeTurn(ex, true, SLResolveStack);
+        for (const GameState* g : { &ro, &ex })
+        {
+            CHECK(g->players[1].life == 17);
+            CHECK(std::none_of(g->battlefield.begin(), g->battlefield.end(),
+                               [&](const Permanent& p) { return p.card.m_number == spawn; }));
+        }
+        break;
+    }
+    CHECK(found);
+}
