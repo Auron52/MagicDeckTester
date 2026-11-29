@@ -1,0 +1,12 @@
+{
+ "jobs": [
+  {
+   "name": "ds_g11",
+   "deck": "decks/Dragonstorm/Dragonstorm.cod",
+   "profile": "decks/Dragonstorm/Dragonstorm.profile.json",
+   "games": 1,
+   "seed": 5410011,
+   "game_index": 11
+  }
+ ]
+}

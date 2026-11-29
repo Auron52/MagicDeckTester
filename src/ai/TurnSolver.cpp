@@ -13390,8 +13390,8 @@ static int ApexPairGateCredit(const GameState* state, const Action& a)
 // EXACT, not a narrowing: the walk is a pure function of the board after the prefix, the line's still-unpaid cost
 // (g_line_unpaid_cost) and the unlocks still pending, and those three are what a node saves; its set-level setup
 // (the walk total, the line-keep rung's inputs, the breakpoint-opener scope) reads the cast multiset only, which
-// every order of the search shares (the one order-sensitive input, a same-line cost reducer's credit, keeps the
-// old search: UnlockOrderDfsEligible). So every order gets the verdict its own walk would give, and the tree
+// every order of the search shares (a same-line cost reducer's credit is a sum over that multiset too:
+// UnlockOrderDfsEligible, MTG_UO_DFS_REDUCER). So every order gets the verdict its own walk would give, and the tree
 // visits orders in the old candidate list's order (lexicographic over class ids) with the old ranking -- the
 // fewest inversions against the given order, ties to the earlier candidate -- so `nearest` returns the same
 // order: a subtree whose inversion floor (the prefix's inversions plus each placed cast's inversions with every
@@ -14941,12 +14941,64 @@ static bool UnlockOrderSameCast(const Action& x, const Action& y)
 // pays replaces `order`. Orders are taken over classes of indistinguishable casts (UnlockOrderSameCast), so two
 // Voyaging Satyrs are one order, not two. Up to 7 casts: all of them; beyond, every single move (the decider's
 // neighbourhood). A failing walk's prefix (in class space) prunes every order that shares it.
+// MTG_UO_STATS (diagnostic only): the unlock-order searches by route (0 order-by-order, 1 tree nearest, 2 tree any),
+// with their verdicts, full walks (order-by-order only), TSC cycles, and the order-by-order ones by turn and by cast
+// count. Prints at exit.
+namespace uostats
+{
+inline bool On() { static const bool v = EnvOn("MTG_UO_STATS"); return v; }
+struct Counters
+{
+    std::atomic<long long> n[3]{}, paid[3]{}, walks[3]{}, cyc[3]{};
+    std::atomic<long long> by_turn_n[12]{}, by_turn_cyc[12]{}, by_len_n[10]{}, by_len_walks[10]{}, by_len_cyc[10]{};
+    ~Counters()
+    {
+        if (!On()) { return; }
+        static const char* nm[3] = { "by-order", "tree-nearest", "tree-any" };
+        for (int r = 0; r < 3; ++r)
+        {
+            std::fprintf(stderr, "[uo-stats] %-12s searches=%lld paid=%lld walks=%lld Gcyc=%.2f\n", nm[r], n[r].load(),
+                         paid[r].load(), walks[r].load(), cyc[r].load() / 1e9);
+        }
+        for (int t = 0; t < 12; ++t)
+        {
+            if (by_turn_n[t].load() == 0) { continue; }
+            std::fprintf(stderr, "[uo-stats] by-order turn=%d searches=%lld Gcyc=%.2f\n", t, by_turn_n[t].load(),
+                         by_turn_cyc[t].load() / 1e9);
+        }
+        for (int k = 0; k < 10; ++k)
+        {
+            if (by_len_n[k].load() == 0) { continue; }
+            std::fprintf(stderr, "[uo-stats] by-order casts=%d searches=%lld walks=%lld Gcyc=%.2f\n", k, by_len_n[k].load(),
+                         by_len_walks[k].load(), by_len_cyc[k].load() / 1e9);
+        }
+    }
+};
+inline Counters g_c;
+inline void Note(int route, const GameState& state, int casts, bool paid, long long walks, unsigned long long t0)
+{
+    const long long cyc = static_cast<long long>(__rdtsc() - t0);
+    g_c.n[route].fetch_add(1, std::memory_order_relaxed);
+    if (paid) { g_c.paid[route].fetch_add(1, std::memory_order_relaxed); }
+    g_c.walks[route].fetch_add(walks, std::memory_order_relaxed);
+    g_c.cyc[route].fetch_add(cyc, std::memory_order_relaxed);
+    if (route != 0) { return; }
+    const int t = std::clamp(state.turn_number, 0, 11), k = std::clamp(casts, 0, 9);
+    g_c.by_turn_n[t].fetch_add(1, std::memory_order_relaxed);
+    g_c.by_turn_cyc[t].fetch_add(cyc, std::memory_order_relaxed);
+    g_c.by_len_n[k].fetch_add(1, std::memory_order_relaxed);
+    g_c.by_len_walks[k].fetch_add(walks, std::memory_order_relaxed);
+    g_c.by_len_cyc[k].fetch_add(cyc, std::memory_order_relaxed);
+}
+}   // namespace uostats
 static bool UnlockOrderSearchByOrder(const GameState& state, const std::vector<Action>& acts,
                                      const std::vector<int>& sel, std::vector<int>& order,
                                      const std::vector<int>& charged)
 {
     const int n = static_cast<int>(order.size());
     if (n < 2) { return false; }
+    const unsigned long long uos_t0 = uostats::On() ? __rdtsc() : 0;
+    long long uos_walks = 0;
     // cls[k]: the class of the cast at position k of the given order (the position of its first equal).
     std::vector<int> cls(static_cast<std::size_t>(n));
     for (int k = 0; k < n; ++k)
@@ -15026,13 +15078,16 @@ static bool UnlockOrderSearchByOrder(const GameState& state, const std::vector<A
         { trial[static_cast<std::size_t>(k)] = order[static_cast<std::size_t>(posmap[static_cast<std::size_t>(k)])]; }
         int fail = -1;
         const bool paid = SeqWalkFixedOrder(state, acts, sel, trial, charged, &fail);
+        ++uos_walks;
         if (paid)
         {
             order = trial;
+            if (uostats::On()) { uostats::Note(0, state, n, true, uos_walks, uos_t0); }
             return true;
         }
         if (fail >= 0 && fail < n) { failed.emplace_back(p.begin(), p.begin() + fail + 1); }
     }
+    if (uostats::On()) { uostats::Note(0, state, n, false, uos_walks, uos_t0); }
     return false;
 }
 
@@ -15046,8 +15101,29 @@ static bool UoDfsVerifyOn()
     static const bool on = EnvOn("MTG_UO_DFS_VERIFY");
     return on;
 }
-// The tree walk's one order-sensitive setup input: a same-line cost reducer's credit (LineReducerCredit, whose
-// counts keep the order they were read in). Such a line keeps the order-by-order search.
+// MTG_UO_DFS_REDUCER (DEFAULT ON; =0 -> a line with a permanent spell reducer keeps the order-by-order search, as
+// before). A same-line Ruby Medallion / Warchief / Incubator was kept out of the tree on the belief that the walk's
+// setup reads the reducer credit in order. It does not: LineReducerCredit (MTG_LINE_REDUCER_KEEP) is a SUM over the
+// line's casts of SameTurnReducerDiscountFor, each priced off the whole-line counts (CountSameTurnReducers: colour
+// and subtype tallies, summed) and the cast's own action, never its position -- so it is a function of the cast
+// multiset, which every order of the search shares, like the walk total and the line-keep inputs beside it. The
+// reducer's live discount is read off the walk's board (EffectiveCost after the reducer resolved), which a tree node
+// saves. So the tree gives every order its own walk's verdict here too (MTG_UO_DFS_VERIFY=1: the check).
+// Why it matters: since the ritual-plus-reducer domain (945228291, RitualReducerOrderDomain) every Dragonstorm
+// subset holding Ruby Medallion and a ritual that the flat check refuses is searched at the ENUMERATION site, and
+// order by order an unpayable one walks every class order from the top (each a board copy and every cast re-paid,
+// plus a linear scan of the failed prefixes). Dragonstorm seed 5410011 gi 11 (d5 b20, MTG_UO_STATS): 38,592 such
+// searches on T4, 396 of them paying, 13.7M full walks (10.8M in the 7,222 seven-cast searches): 1,666 G
+// instructions for the game, against 84 G before 945228291. The tree: 468 G. The budget unit never saw those walks
+// (the priced decision ceiling saw their payments, so where it binds a game can move; at MTG_DECISION_PRICED_X=0 the
+// two routes play byte-identical games, units included).
+// Patrician Geist's graveyard credit (ActionGyCastReducerAmount) keeps the old search: no measured line needs it
+// moved, and it was not checked here.
+static bool UoDfsReducerOn()
+{
+    static const bool on = EnvOn("MTG_UO_DFS_REDUCER", true);
+    return on;
+}
 static bool UnlockOrderDfsEligible(const std::vector<Action>& acts, const std::vector<int>& order)
 {
     if (order.size() < 2 || order.size() > 7) { return false; }   // beyond 7: the single-move neighbourhood
@@ -15056,8 +15132,9 @@ static bool UnlockOrderDfsEligible(const std::vector<Action>& acts, const std::v
         const Action& a = acts[static_cast<std::size_t>(j)];
         if (ActionGyCastReducerAmount(a) > 0) { return false; }
         const CardDefinition* d = a.def;
-        if (d != nullptr && (!d->params.reduces_spell_subtype.empty() || d->params.chooses_creature_type
-                             || !d->params.reduces_spell_color.empty())) { return false; }
+        if (!UoDfsReducerOn() && d != nullptr
+            && (!d->params.reduces_spell_subtype.empty() || d->params.chooses_creature_type
+                || !d->params.reduces_spell_color.empty())) { return false; }
     }
     return true;
 }
@@ -15092,7 +15169,10 @@ static bool UnlockOrderSearchTree(const GameState& state, const std::vector<Acti
         d.tail_classes[static_cast<std::size_t>(k)] = d.tail_classes[static_cast<std::size_t>(k) + 1] + (fresh ? 1 : 0);
     }
     if (d.tail_classes[0] < 2 && !d.include_given) { return false; }   // one class: no other order exists
-    if (!SeqWalkFixedOrder(state, acts, sel, order, charged, nullptr, false, &d)) { return false; }
+    const unsigned long long uos_t0 = uostats::On() ? __rdtsc() : 0;
+    const bool paid = SeqWalkFixedOrder(state, acts, sel, order, charged, nullptr, false, &d);
+    if (uostats::On()) { uostats::Note(nearest ? 1 : 2, state, n, paid, 0, uos_t0); }
+    if (!paid) { return false; }
     if (nearest) { order = d.best; }
     return true;
 }
