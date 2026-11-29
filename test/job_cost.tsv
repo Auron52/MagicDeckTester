@@ -120,7 +120,7 @@ beasts2hg_overnight_d5_s4004	140100
 beasts2hg_overnight_d5_s5005	87201
 beasts2hg_overnight_d5_s6006	101419
 beasts2hg_overnight_d5_s7007	81073
-beasts2hg_regression_d5_s2002	152001
+beasts2hg_regression_d5_s2002	152002
 beasts2hg_regression_d5_s3003	149082
 beasts2hg_smoke_d5_s1001	139352
 beasts_overnight_d0_s10010	1
@@ -442,7 +442,7 @@ dragonstorm_regression_d0_s2002	1
 dragonstorm_regression_d3_s2002	1669
 dragonstorm_regression_d3_s3003	2778
 dragonstorm_regression_d3_s30201	1704
-dragonstorm_regression_d5_s2002	1585
+dragonstorm_regression_d5_s2002	1529
 dragonstorm_regression_d5_s3003	1749
 dragonstorm_regression_d5_s30201	545
 dragonstorm_smoke_d0_s1001	1

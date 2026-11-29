@@ -1,4 +1,4 @@
-# Regression ground truth -- commit e39bcb75a  date 2026-11-29
+# Regression ground truth -- commit e6ddacfd0  date 2026-11-29
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-11-14): periodic overnight 2026-11-14 (since fec16d7d2): 277 searched-slower unrecoverable at d8 b0, all attributed -- martyr 168/morph 91 keep-table artifacts, morph 3 keep table+MORPH_FETCH_RULE, spirits 8 USER fetch-hold drop (horizon variant pending USER), niv 3/dragons 1/edf 1 item-A wild-mana + bruna 1 PAY_HAND_GENERIC -> docs/design/handoff-mana-overnight-2026-11-14.md; held-out 2000 pairs: only niv +0.003 (item A)
 # accepted-with-regressions (overnight, 2026-11-15): Merfolk second Emperor cast and Three Tree City payment: one searched game faster and none slower; d0 four seeds slower by 0.0030 to 0.0115 turns
@@ -8,8 +8,8 @@
 # accepted-with-regressions (overnight, 2026-11-27): elves overnight rows resized ENTRY->FULL (d3 s4004 25->75, d5 x4 300->425) before the keep-table adoption, profile absent; the overlapping games are unchanged (0 play-changed)
 # accepted-with-regressions (overnight, 2026-11-28): Zombies FULL profile adoption checkpoint measured before Elves integration on d3cb201e0 (src d705b7b89; now integrated src 1d1b7b162): profile-off baseline and profile-on 14,410-game run on identical rows; d3 4000 -0.1495t, d5 2000 -0.1280t, 2HG d5 400 -0.0550t, d0 8000 -0.1897t, work units 0.39-0.46x; per-game attribution reproduced both arms, one Zombies same-hand digest exception resolved by forcing lookahead bottoming, 2HG zero unexplained. Later Elves-only source changes were not in this checkpoint.
 # accepted-with-regressions (overnight, 2026-11-29): storage-lands sweep-2 fixes (A 2155f6bd7 Irencrag cap ignores mana-ability cracks; B 405ceec1a payer spends fewest storage counters): storagelands only; searched 9 slower (8 churn at 4x/16x; d5_s5005 gi113 6->8 persists to 16x, T6 at d8 b0 both binaries) / 39 faster; d0 21 slower / 93 faster, all d0 rows faster
-# accepted-with-regressions (smoke, 2026-11-29): WF line levers (MTG_CONT_LINE_KEEP moves Blood Sun 20 games, plus Alchemist/Niv/EDF/Selesnya v2/Snow/Dragons/Beasts 2HG/Extra Turns; the 3 slower searched Blood Sun games recover at d8 b0) + MTG_MANA_CACHE_LENS_KEY (Extra Turns, same score); UO memo/wide + MTG_LIB_SEAL play-identical
-# accepted-with-regressions (regression, 2026-11-29): WF line levers (MTG_CONT_LINE_KEEP moves Blood Sun 20 games, plus Alchemist/Niv/EDF/Selesnya v2/Snow/Dragons/Beasts 2HG/Extra Turns; the 3 slower searched Blood Sun games recover at d8 b0) + MTG_MANA_CACHE_LENS_KEY (Extra Turns, same score); UO memo/wide + MTG_LIB_SEAL play-identical
+# accepted-with-regressions (smoke, 2026-11-29): MTG_UO_DFS_MEMO_NEAREST (exact memo) frees budget: dragonstorm_regression_d5_s2002 gi171 play moves at the same score (T6); no slower or faster game
+# accepted-with-regressions (regression, 2026-11-29): MTG_UO_DFS_MEMO_NEAREST (exact memo) frees budget: dragonstorm_regression_d5_s2002 gi171 play moves at the same score (T6); no slower or faster game
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
@@ -519,7 +519,7 @@ shadowborn_regression_d5_s2002=4.7533/b944a342837b2138
 shadowborn_regression_d5_s3003=4.7867/d8b91b8620d4f00c
 dragonstorm_regression_d0_s2002=4.9800/3963df45c8665af9
 dragonstorm_regression_d3_s2002=4.2100/d91246b23561cad7
-dragonstorm_regression_d5_s2002=4.2941/87f1fa719f578286
+dragonstorm_regression_d5_s2002=4.2941/14aff796bb5f85f2
 dragonstorm_regression_d5_s3003=4.4094/a7a0f4b2078dd143
 auras_regression_d0_s2002=4.3300/55c7dcc0518c8e97
 auras_regression_d3_s2002=4.0057/d168162c4ea27db1
