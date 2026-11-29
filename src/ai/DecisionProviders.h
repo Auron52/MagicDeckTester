@@ -5309,6 +5309,9 @@ public:
     //   * Calming Verse KEEP with no enchantment we don't control: clause 1 destroys nothing, and KEEP's floated
     //     lands leave the board as it was (an untapped land is at least as good as the mana it floats), or -- a
     //     land it cannot float -- clause 2 fires, which is SWEEP-SELF's result (still offered). Withdrawn.
+    //   * Calming Verse SWEEP-SELF with no enchantment on EITHER side (2026-11-29): clause 1 and clause 2 both
+    //     destroy nothing. With KEEP withdrawn above the cast is not offered at all (game 21's T4 Verse into the
+    //     goldfish's three Forests). Emission board; human play keeps its menu (DecisionProviders.cpp).
     //   * Force of Vigor with no target (the "up to" empty set): resolves to nothing. Withdrawn; with no legal
     //     target the cast is not offered at all. (Re-checked 2026-11-29 against every card of the list: Enchantress's
     //     Presence draws on ENCHANTMENT spells only -- a Force of Vigor on the stack is an instant, Enchanted
@@ -5323,14 +5326,14 @@ public:
     // price a lost mana source, so the search was indifferent. Restrict only (DestroyUpToArtEnchTargetOptions); the
     // beyond-horizon pick (DestroyUpToArtEnchPick) already never takes our own. Not consulted in human play (the human
     // owns the target); MTG_UNPRUNE=counterdestroy (the shared "own destroy targets" gate) restores our own targets.
-    void CalmingVerseVariants(const GameState& s, int controller, bool& keep, bool& sweep) const override
-    {
-        (void)sweep;
-        bool opposing = false;
-        for (const Permanent& p : s.battlefield)
-        { if (p.controller_index != controller && p.card.IsEnchantment()) { opposing = true; break; } }
-        if (!opposing) { keep = false; }
-    }
+    // The SAME USER PRUNE for Calming Verse (coordinator, 2026-11-29): SWEEP-SELF is withdrawn whenever it would
+    // destroy one of OUR permanents (we control an enchantment at emission -- under Enchanted Evening always, EE
+    // itself is one); KEEP stays whenever an opposing enchantment exists, so a Verse that hits the opponent is still
+    // offered. Exception checked (none real): destroying our own Oblivion Ring / Parallax Wave returns its exiled
+    // cards, but an opponent's card coming back never helps us, and an O-Ring holding one of OUR cards (a forced
+    // own target against an empty goldfish board) gives back one card from a board the same clause 2 just wiped.
+    // Same gates as Force of Vigor (not in human play; MTG_UNPRUNE=counterdestroy restores it).
+    void CalmingVerseVariants(const GameState& s, int controller, bool& keep, bool& sweep) const override;   // .cpp
     void DestroyUpToArtEnchTargetOptions(const GameState& s, int controller,
                                          std::vector<std::vector<int>>& options) const override;   // DecisionProviders.cpp
     // USER ruling 7 (2026-11-25): *"The default for Parallax Wave and Opalescence in this deck should be to exile all

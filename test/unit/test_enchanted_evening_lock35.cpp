@@ -488,23 +488,25 @@ TEST_CASE("Force of Vigor destroying an Oblivion Ring returns the exiled card (b
 TEST_CASE("EnchantedEveningProvider folds: a no-op Verse KEEP and a target-less Force of Vigor are not offered")
 {
     static const EnchantedEveningProvider ee_prov;
-    // No enchantment we don't control (no EE): KEEP would destroy nothing -> only SWEEP-SELF is offered.
+    // No enchantment we don't control (no EE): KEEP would destroy nothing, and SWEEP-SELF would destroy only our
+    // Exploration (the USER's own-target prune, 2026-11-29) -> the cast is not offered.
     GameState s = L5Board();
     s.m_provider = &ee_prov;
     for (int k = 0; k < 5; ++k) { L5Put(s, "Forest", 101 + k); }
     L5Put(s, kExpl, 40);
     L5Put(s, "Plains", 100001, 1);
     s.players[0].hand.push_back(L5Card(kVerse, 30));
-    CHECK(L5Pins(TurnSolver::EnumerateMainPlans(s, true), kVerse) == std::set<std::string>{ "VS" });
-    // The generic provider still offers both (the fold is this deck's).
+    CHECK(L5Pins(TurnSolver::EnumerateMainPlans(s, true), kVerse).empty());
+    // The generic provider still offers both (the folds are this deck's).
     GameState g = s;
     g.m_provider = nullptr;
     CHECK(L5Pins(TurnSolver::EnumerateMainPlans(g, true), kVerse) == std::set<std::string>{ "VK", "VS" });
-    // Under EE every opposing permanent is an enchantment: KEEP is back.
+    // Under EE every opposing permanent is an enchantment: KEEP is back; SWEEP-SELF (it would destroy our EE and
+    // every land) stays withdrawn.
     GameState e = s;
     L5Put(e, kEE, 51);
     RefreshTypeStatics(e);
-    CHECK(L5Pins(TurnSolver::EnumerateMainPlans(e, true), kVerse) == std::set<std::string>{ "VK", "VS" });
+    CHECK(L5Pins(TurnSolver::EnumerateMainPlans(e, true), kVerse) == std::set<std::string>{ "VK" });
 
     // Force of Vigor: never the empty set under this provider...
     GameState f = L5Board();
@@ -608,4 +610,57 @@ TEST_CASE("EnchantedEveningProvider: Force of Vigor never targets our own perman
         CHECK_FALSE(opt.empty());
         for (int bi : opt) { CHECK(f.battlefield[static_cast<std::size_t>(bi)].controller_index == 1); }
     }
+}
+
+// Calming Verse under EnchantedEveningProvider (2026-11-29): the no-op cast (no enchantment on either side) is a sound
+// fold; SWEEP-SELF is withdrawn whenever it would destroy one of OUR permanents (the USER's own-target prune); KEEP
+// stays whenever it hits an opposing enchantment; SWEEP-SELF that hits only theirs stays; the idle pass stays.
+TEST_CASE("EnchantedEveningProvider: Calming Verse no-op cast folded; SWEEP-SELF never destroys ours; KEEP and not casting stay")
+{
+    static const EnchantedEveningProvider ee_prov;
+    auto idle_ok = [](const GameState& st)
+    {
+        const std::vector<TurnSolver::Plan> idle = TurnSolver::IdlePassWithAxes(st);
+        if (idle.empty()) { return false; }
+        for (const TurnSolver::Plan& p : idle)
+        { for (const Action& a : p.actions) { if (a.kind == Action::Kind::CastFromHand) { return false; } } }
+        return true;
+    };
+    auto variants = [](const GameState& st)
+    {
+        bool keep = true, sweep = true;
+        ResolveProvider(st).CalmingVerseVariants(st, 0, keep, sweep);
+        return std::make_pair(keep, sweep);
+    };
+    // Game 21's T4 shape: the goldfish holds three Forests (no EE: none is an enchantment), we hold only lands.
+    GameState z = L5Board();
+    z.m_provider = &ee_prov;
+    for (int k = 0; k < 4; ++k) { L5Put(z, "Forest", 101 + k); }
+    for (int k = 0; k < 3; ++k) { L5Put(z, "Forest", 100001 + k, 1); }
+    z.players[0].hand.push_back(L5Card(kVerse, 30));
+    CHECK(variants(z) == std::make_pair(false, false));
+    CHECK(L5Pins(TurnSolver::EnumerateMainPlans(z, true), kVerse).empty());
+    CHECK(idle_ok(z));
+    GameState zg = z;
+    zg.m_provider = nullptr;
+    CHECK(L5Pins(TurnSolver::EnumerateMainPlans(zg, true), kVerse) == std::set<std::string>{ "VK", "VS" });
+    // ...plus our Wild Growth: SWEEP-SELF would destroy it -> still not offered.
+    GameState w = z;
+    const int wg = L5Put(w, "Wild Growth", 52);
+    w.battlefield[static_cast<std::size_t>(wg)].aura_attached_to = 101;
+    CHECK(variants(w) == std::make_pair(false, false));
+    CHECK(L5Pins(TurnSolver::EnumerateMainPlans(w, true), kVerse).empty());
+    CHECK(idle_ok(w));
+    // An opposing enchantment and none of ours: KEEP and SWEEP-SELF both hit only theirs -> both offered.
+    GameState o = z;
+    L5Put(o, kORing, 100010, 1);
+    CHECK(variants(o) == std::make_pair(true, true));
+    CHECK(L5Pins(TurnSolver::EnumerateMainPlans(o, true), kVerse) == std::set<std::string>{ "VK", "VS" });
+    // Under our EE (every permanent an enchantment): KEEP only; the idle pass stays.
+    GameState e = z;
+    L5Put(e, kEE, 51);
+    RefreshTypeStatics(e);
+    CHECK(variants(e) == std::make_pair(true, false));
+    CHECK(L5Pins(TurnSolver::EnumerateMainPlans(e, true), kVerse) == std::set<std::string>{ "VK" });
+    CHECK(idle_ok(e));
 }

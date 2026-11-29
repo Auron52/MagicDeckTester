@@ -39462,6 +39462,28 @@ bool SecondOpalExtension(const GameState& s, int controller)
 
 }   // namespace eeprune
 
+// Calming Verse's two-variant menu (restrict only; the class note in DecisionProviders.h). Emission board.
+//   KEEP: withdrawn with no enchantment we don't control (the sound no-op fold, every mode).
+//   SWEEP-SELF: withdrawn (a) with no enchantment on either side -- nothing to destroy, the sound no-op fold -- and
+//   (b) with an enchantment of ours, which clause 2 destroys whenever we keep an untapped land (the USER's own-target
+//   prune: "Hitting our own stuff is useless in most decks, so the default prune should be to treat it as not cast").
+//   A line that taps every land before the Verse makes SWEEP-SELF's board KEEP's, so (b) loses nothing there.
+//   Human play keeps SWEEP-SELF's menu as before (the human owns it; the emission board cannot see an enchantment
+//   the human casts first); MTG_UNPRUNE=counterdestroy lifts (b) only.
+void EnchantedEveningProvider::CalmingVerseVariants(const GameState& s, int controller, bool& keep, bool& sweep) const
+{
+    bool opposing = false, ours = false;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (!p.card.IsEnchantment()) { continue; }
+        if (p.controller_index != controller) { opposing = true; } else { ours = true; }
+    }
+    if (!opposing) { keep = false; }
+    if (HumanPlayActive()) { return; }
+    if (!opposing && !ours) { sweep = false; }                                         // (a) no-op
+    if (ours && !DecisionUnpruned(UnprunedGate::CounterDestroy)) { sweep = false; }    // (b) the USER's prune
+}
+
 // Force of Vigor's searched target-set menu (restrict only; the class note in DecisionProviders.h): the sound no-op
 // fold (the empty set) and the USER's own-target prune (2026-11-29: *"we should not target our own permanents, at
 // least in this deck"*) -- every option holding one of our permanents is withdrawn. Human play and
