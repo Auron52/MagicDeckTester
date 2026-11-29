@@ -160,6 +160,74 @@ both depths (Worldfire / Maze's End precedent: one-game rows).
 - **5c unwon games at d5**: gi10 (77011) and gi25 (77026) stay unwon at b200 (10x). gi10 read: mull to 6, drew three
   Maze of Ith (no mana here) and two Crackles; X=1 T4 + X=2 T8 leaves the opponent at 5. Not starvation -- a flood draw.
 
+## 5i -- discard bucket policy (DRAFT, reported to the USER; not implemented until approved)
+
+Evidence (Stage 4, 400 d3 games): 12 cleanup sheds (0.03/game, all at hand 8); status quo optimal 11/12, mean regret
+0.083 -- a tiny surface. Proposed buckets (quota-first, board netted, one index returned, via
+CleanupDiscardRankingWithOrder; flag `MTG_STORAGELANDS_BUCKET_DISCARD` default on after approval):
+1. **Payoffs** (quota 2): Crackle with Power > Fall of the Titans > Emrakul. Emrakul is distance-ranked: kept only
+   while board + hand mana (storage counters included) can reach 15 within two turns; a second Emrakul is overflow.
+2. **Accelerants** (quota 2): Seething Song, Irencrag Feat, Lotus Bloom (a Bloom in hand at cleanup is rare --
+   suspend is free).
+3. **Lands, net of board**: keep the land drops still owed (2, +1 per Exploration/Burgeoning on board). Rank:
+   storage lands (Dwarven Hold, Sandstone Needle, Mercadian Bazaar, Rushwood Grove, Hollow Trees -- the earlier one
+   lands, the more it banks) > Gemstone Mine > Tinder Farm > Stomping Ground > Hickory Woodlot > Forest > Maze of Ith
+   (makes no mana here: the first land shed).
+4. **Engines**: Exploration / Burgeoning kept while at least 2 lands sit in hand, else overflow.
+5. **Drop of Honey**: the first spell shed (it only kills opponent spawns, which Emrakul's annihilator also clears,
+   and can kill our own Emrakul).
+Overflow shed order: Maze of Ith, Drop of Honey, extra Emrakul, surplus basics, idle engines, then the lowest of the
+rest.
+
+## Claude-play sweep
+
+commit: baff22d12 (wip/storage-lands HEAD at sweep launch); driver: Claude (6 Opus agents, 3 games each);
+seeds: 50501 (`--seed 50501+g --game-index g`); games: 18 (g = 0..17, disjoint from the suite); notes
+`logs/storage-lands/sweep/agent0..5.md`. Runs passed `--storage-hold-prompt --firebreathe-prompt` (as the viewer does;
+without them no `storage_hold` decision is asked -- expected).
+
+| g | ai | claude | note |
+|---|---|---|---|
+| 0 | 6 | 6 | flag F2 |
+| 1 | 6 | 6 | |
+| 2 | 6 | 5 | budget miss (d5 b1000 finds T5) |
+| 3 | 6 | 6 | cosmetic drop-reason text |
+| 4 | 7 | 6 | budget miss (b100/b500 find T6); F3 makes it expensive |
+| 5 | 8 | 7 | horizon miss (d7 b2000 finds T7); flag F4 |
+| 6 | 7 | 6 | flag F3 -- T6 kill unfindable at ANY budget |
+| 7 | 6 | 5 | budget miss (b0 finds T5); flag F1 |
+| 8 | 6 | 5 | budget miss (b0 finds T5) |
+| 9 | 5 | 5 | |
+| 10 | 6 | 6 | |
+| 11 | -- | -- | no damage source drawn by T8 (neither can win) |
+| 12 | 6 | 6 | |
+| 13 | 6 | 6 | |
+| 14 | 7 | 7 | flag F3 (Fall X=23 offered, 25 payable) |
+| 15 | 6 | 6 | flag F2 |
+| 16 | 5 | 5 | |
+| 17 | 5 | 5 | flag F1 |
+
+Real flags (all sent to one fix agent, 2026-11-29):
+- **F1** Irencrag Feat cap: after the cap is spent casts are still offered (only Dragonstorm's provider refused); plans
+  listing Irencrag before two more casts are offered and execute in the listed order, silently losing a spell. The
+  executor never casts illegally. Rules-legality gap, all decks with `max_casts_after` (Hinata).
+- **F2** Emrakul's protection from colored spells not modelled: Fall / Crackle target frames offer Emrakul (human play
+  only; autonomous play is face-only).
+- **F3** X sizing ignores sac-for-mana lands (Tinder Farm): the single-X ladder's top X is one-per-crack short; a kill
+  needing the crack mana is unfindable at any budget (COMPLETENESS).
+- **F4** payer bursts Hollow Trees (3 counters) for a 2-{G} cost instead of Hickory Woodlot's exact GG.
+
+Dismissed: lone surge-priced Fall (a Lotus Bloom cast off suspend that upkeep makes surge live); self not offered as a
+Crackle target (dominated; cosmetic inconsistency with Fall). Cosmetic: drop-reason text shows X pips twice; Tinder
+label "{RW}x2"; autonomous `--log-dir` JSON never records SUSPEND and has no exile zone (logging gap only).
+
+5h observation: decision types seen -- mulligan, bottom, main_phase (pass offered at every root), storage_hold,
+target (Crackle up to X targets; Fall up to two), land_entry (Stomping Ground), dig (Burgeoning). Auto-resolved:
+Lotus Bloom's sacrifice colour (existing viewer TODO in its cards.json note) and Lotus Bloom's "may cast" off suspend
+(declining never helps). No HARD MISS observed.
+
+flags: 4 unresolved (F1-F4, fix in progress)
+
 ## Approved deferrals
 
 (none yet)

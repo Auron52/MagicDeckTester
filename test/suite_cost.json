@@ -249,11 +249,11 @@
   },
   "hinata": {
    "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 29846.8767,
+   "cost_per_game_ms": 5576.9267,
    "jobs": 7,
    "key": "hinata",
    "tier": "regression",
-   "total_core_ms": 13568647,
+   "total_core_ms": 2534224,
    "worst_case": "hinata_regression_d5_b30"
   },
   "hydras": {
@@ -534,6 +534,15 @@
    "tier": "regression",
    "total_core_ms": 220229,
    "worst_case": "stompy_regression_d3_b10"
+  },
+  "storagelands": {
+   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
+   "cost_per_game_ms": 3643.4833,
+   "jobs": 7,
+   "key": "storagelands",
+   "tier": "regression",
+   "total_core_ms": 552369,
+   "worst_case": "storagelands_regression_d5_b20"
   },
   "stuffy": {
    "cost_metric": "searched_depth_budget_pooled_seeds_v2",
