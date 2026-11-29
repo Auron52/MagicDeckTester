@@ -5450,6 +5450,11 @@ public:
     CertStance Certificate() const override
     { return { CertState::NotAssessed, "NOT ASSESSED. A winless-turn proof must bound the reach of the storage batteries (every counter bursts on one tap), Lotus Bloom's three on-demand mana, Gemstone Mine / depletion lands, Seething Song / Irencrag Feat floats and Exploration / Burgeoning extra land drops against Emrakul (15, extra turn), Crackle with Power (5X) and Fall of the Titans (X to two targets, surge after another spell)." }; }
     const char* Name() const override { return "StorageLands"; }
+    // Fall of the Titans' target sets (USER 2026-11-29: "Realistically we always go face with it and can hit either
+    // the other player (in 2HG) or an opponent creature otherwise."): the opponent first, plus the second head in 2HG
+    // (the face alone is then dominated: the head is free damage to the shared team life), or, in a one-head game,
+    // nothing or one opponent creature. A heuristic prune of the engine's complete set (DecisionProviders.cpp).
+    void PruneXBurnTargetSets(const GameState& s, int caster, std::vector<std::pair<int, int>>& sets) const override;
 };
 
 // The Worldfire keep order's result for one pool (the hand, plus the looked-at cards of a dig spell).

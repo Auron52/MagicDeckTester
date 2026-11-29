@@ -11144,6 +11144,14 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         if (!PrepareFixedBurnPin(state, state.active_player_index, *def, tutor_target, fixed_burn_pin)) { return; }
         entry.tutor_target = WithFixedBurnPin(tutor_target, fixed_burn_pin);
     }
+    // Fall of the Titans' pinned target set (XBurnTargetSets): carried to resolution on tutor_target, refused here
+    // (before any payment) when a named target is not legal now -- lockstep with apply_one's identical check.
+    else if (XBurnPinnable(*def) && DecodeFixedBurnPin(tutor_target, fixed_burn_pin))
+    {
+        if (!XBurnPinLegal(state, state.active_player_index, *def, fixed_burn_pin)) { return; }
+        entry.tutor_target = WithFixedBurnPin(tutor_target, fixed_burn_pin);
+        entry.crackle_targets = -1;
+    }
     // Grim Lavamancer's any-target PARAM belongs to its activated ability, not
     // to casting the creature. A cast entry with a player target is spurious.
     else switch (def->params.tap_graveyard_exile_damage > 0

@@ -76483,3 +76483,27 @@ std::vector<int> ZombiesProvider::CleanupDiscardCandidates(
     if (ranked.size() > 1) { ranked.resize(1); }
     return ranked;
 }
+
+// Fall of the Titans' target sets (see StorageLandsProvider in DecisionProviders.h; the engine's complete set is
+// SpellEffects.h XBurnTargetSetsAll). Ids: 0 opponent, -4 the 2HG second head, -1 you, > 0 a permanent, -2 none.
+void StorageLandsProvider::PruneXBurnTargetSets(const GameState& s, int caster,
+                                                std::vector<std::pair<int, int>>& sets) const
+{
+    const bool heads2 = gamesetup::OpponentHeads() >= 2;
+    auto opp_creature = [&](int id) -> bool
+    {
+        for (const Permanent& p : s.battlefield)
+        { if (p.card.m_number == id) { return p.controller_index != caster && (p.card.IsCreature() || p.is_animated); } }
+        return false;
+    };
+    bool has_head2 = false;
+    for (const auto& e : sets) { if (e.first == 0 && e.second == -4) { has_head2 = true; } }
+    std::vector<std::pair<int, int>> keep;
+    for (const auto& e : sets)
+    {
+        if (e.first != 0) { continue; }                                   // face first, always
+        if (heads2 && has_head2) { if (e.second == -4) { keep.push_back(e); } continue; }
+        if (e.second == -2 || (!heads2 && e.second > 0 && opp_creature(e.second))) { keep.push_back(e); }
+    }
+    sets.swap(keep);
+}
