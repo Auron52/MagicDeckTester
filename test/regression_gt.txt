@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 9c2121a55  date 2026-11-28
+# Regression ground truth -- commit c43ddb247  date 2026-11-29
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-11-14): periodic overnight 2026-11-14 (since fec16d7d2): 277 searched-slower unrecoverable at d8 b0, all attributed -- martyr 168/morph 91 keep-table artifacts, morph 3 keep table+MORPH_FETCH_RULE, spirits 8 USER fetch-hold drop (horizon variant pending USER), niv 3/dragons 1/edf 1 item-A wild-mana + bruna 1 PAY_HAND_GENERIC -> docs/design/handoff-mana-overnight-2026-11-14.md; held-out 2000 pairs: only niv +0.003 (item A)
 # accepted-with-regressions (overnight, 2026-11-15): Merfolk second Emperor cast and Three Tree City payment: one searched game faster and none slower; d0 four seeds slower by 0.0030 to 0.0115 turns
@@ -12,11 +12,13 @@
 # accepted-with-regressions (smoke, 2026-11-28): Zombies exhaustive mulligan profile adoption: four smoke rows match profile-on WIP run exactly; prior pre-profile GT intentionally superseded; per-game audit against profile-on logs 0 changed games; full integrated smoke 251 unchanged decks pass
 # accepted-with-regressions (smoke, 2026-11-28): Zombies value-search adoption from frozen 45df1f65f: leafless single-pass shape and d6/b20; 4 searched same-score line changes, 0 slower/faster, 2HG and d0 exact; full integrated smoke 253 other rows exact, paired 8000-game screen -0.00100 turns at 0.631x units for shape and -0.00012 turns at 0.987x units for setting
 # accepted-with-regressions (smoke, 2026-11-28): storage-lands: X-burn ritual-subset completeness fix moves Hinata (searched gi22 d3/gi84 d5 same score, d0 gi494 6->loss gi130 reorder, d0 net -0.002); storagelands keys new
+# accepted-with-regressions (smoke, 2026-11-29): storage-lands sweep fixes (Irencrag cap D1/D2 + equal-rank copies, Crackle/Fall X with sac-for-mana cracks, Emrakul protection, prepay storage hold): searched 0 slower 12 faster 18 same-score line changes (storagelands/2hg, worldfire, hinata); d0 15 slower 19 faster (storagelands 8.537->8.534, worldfire 7.516->7.504)
 # accepted-with-regressions (regression, 2026-11-27): land-1130: DS round 4 MTG_LINE_SEQ_REST + MTG_UNSEEN_SCARCE_RITUAL_NET default ON (shared payer) + CPU cut 2 (exact) + TH oracle residuals (play-identical); 0 slower, 1 faster (hinata d0 gi), 3 same-score play changes (worldfire d5 gi36, elementals d0 gi22, bruna d0 gi819)
 # accepted-with-regressions (regression, 2026-11-28): Zombies payable-order update: searched games 3 one-turn faster, 0 slower, 19 same-score line changes across Zombies and Dragonstorm; d0 one slower and two faster. Dragonstorm d5 gi171 remains T7; saved local comparison binary predates the committed T7 GT (prior budget-churn acceptance documented in GT header).
 # accepted-with-regressions (regression, 2026-11-28): Zombies exhaustive mulligan profile adoption: all seven regression rows match profile-on WIP run exactly; pre-profile GT intentionally superseded; 2HG s2002 +0.0533t but full paired overnight 2HG -0.0550t over 400 games and prior per-game attribution; integrated audit vs profile-on logs 0 changed; 679 scenarios and 980 strict refs pass
 # accepted-with-regressions (regression, 2026-11-28): Zombies value-search adoption from frozen 45df1f65f on integrated src a45c79657: 2 one-turn slower searched games (d3 s2002 gi20 and profile-depth s3003 gi58) recover old turn at 4x and 16x budget; 4 same-score line changes; d0 and 2HG exact; 679 scenarios, 980 strict refs zero drift, 2 require-beat pass; paired 8000-game screen supports leafless shape and d6/b20 setting
 # accepted-with-regressions (regression, 2026-11-28): storage-lands: new storagelands keys; Hinata d0 only (X-burn ritual-subset fix): gi47 6->7, 2 faster, 4 play-changed, aggregate 6.7880->6.7870; searched unchanged
+# accepted-with-regressions (regression, 2026-11-29): storage-lands sweep fixes (Irencrag cap D1/D2 + equal-rank copies, Crackle/Fall X with sac-for-mana cracks, Emrakul protection, prepay storage hold): searched 0 slower 20 faster 31 same-score line changes (storagelands/2hg, worldfire, hinata); d0 16 slower 28 faster (storagelands 8.505->8.492, worldfire 7.570->7.563, extraturns Emrakul/Ulamog order, avg unchanged)
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
@@ -29,18 +31,18 @@ mazesend_smoke_d0_s1001=6.7160/7a052adf70055959
 mazesend_smoke_d3_s1001=5.0000/485ceae25664e38d
 mazesend_smoke_d5_s1001=5.5833/f2f2f184c9ba0962
 mazesend2hg_smoke_d5_s1001=5.1667/3b58c411820ef5e2
-worldfire_smoke_d0_s1001=7.5160/4c7e195d631df06e
+worldfire_smoke_d0_s1001=7.5040/f18dca648689b4ad
 worldfire_smoke_d3_s1001=4.6000/48ab046b96c46521
-worldfire_smoke_d5_s1001=4.2500/4bf25a5384c7e12f
+worldfire_smoke_d5_s1001=4.2500/12932f3c48513023
 worldfire2hg_smoke_d5_s1001=4.3000/d25de4d9b71c4c6c
 elves_smoke_d0_s1001=4.8030/e103c288bc7fa594
 elves_smoke_d3_s1001=4.7000/548329ebb00c879f
 elves_smoke_d5_s1001=4.4750/1affb2ae14f7619a
 elves2hg_smoke_d5_s1001=4.8000/01e04f65b04eb611
-storagelands_smoke_d0_s1001=8.5370/3b4bb8a79397bb1e
-storagelands_smoke_d3_s1001=6.1000/c87cc1adb1c1dfec
-storagelands_smoke_d5_s1001=6.3750/5ae867036b5c6d83
-storagelands2hg_smoke_d5_s1001=5.7000/70fd9d52c4c2e27f
+storagelands_smoke_d0_s1001=8.5340/fd97f8793480d76f
+storagelands_smoke_d3_s1001=5.7000/957db9c51240a4e8
+storagelands_smoke_d5_s1001=6.2250/f2d2abb309589d30
+storagelands2hg_smoke_d5_s1001=5.5500/8766415e626208eb
 mill_smoke_d0_s1001=6.1200/398fc11e7602c763
 mill_smoke_d3_s1001=4.8000/c97ac4a6805a7c6c
 mill_smoke_d5_s1001=4.6000/1b45ef7ca83aae45
@@ -119,8 +121,8 @@ antilife_smoke_d0_s1001=4.8780/d183db4b74fa2c92
 antilife_smoke_d3_s1001=4.0400/f141675feaf9821b
 antilife_smoke_d5_s1001=4.2092/07a43f98ff4b18f2
 hinata_smoke_d0_s1001=6.7380/6b186ccf0619e7e4
-hinata_smoke_d3_s1001=5.5200/fb5602089fd5267b
-hinata_smoke_d5_s1001=5.4000/02d9ccba52c2f8b6
+hinata_smoke_d3_s1001=5.4800/a977f7ac428f8d10
+hinata_smoke_d5_s1001=5.4000/e5cd2b732653a1ee
 beasts_smoke_d0_s1001=5.6280/149e539135966e42
 beasts_smoke_d3_s1001=4.9333/a95b5fd4bba024eb
 beasts_smoke_d5_s1001=4.9000/b994699a433986b2
@@ -293,9 +295,9 @@ mazesend_regression_d0_s2002=6.7190/c086fa276a467f35
 mazesend_regression_d3_s2002=5.6000/d5da6afb7d28020a
 mazesend_regression_d5_s2002=5.4674/f9ab44fab6862b70
 mazesend_regression_d5_s3003=5.4933/d37cecc00cf961e0
-worldfire_regression_d0_s2002=7.5700/6013a998a36ddc8f
+worldfire_regression_d0_s2002=7.5630/2bdc8590f5bba2e8
 worldfire_regression_d3_s2002=4.4000/081d355c612385e5
-worldfire_regression_d5_s2002=4.2833/f471d87341ed128c
+worldfire_regression_d5_s2002=4.2833/480d5df96c5371f4
 worldfire_regression_d5_s3003=4.1667/3d363c38a1492ddc
 worldfire2hg_regression_d5_s2002=4.4000/c16d81b09cb8c5d6
 elves_regression_d0_s2002=4.7670/494ffcd4c458fd92
@@ -303,11 +305,11 @@ elves_regression_d3_s2002=4.3333/2085a13fef8fdd6f
 elves_regression_d5_s2002=4.3167/8f16561528798fc7
 elves_regression_d5_s3003=4.1833/8d3ac57981e74ec3
 elves2hg_regression_d5_s2002=4.7333/7639d21e9ebcd758
-storagelands_regression_d0_s2002=8.5050/fd708aedfed53f4d
-storagelands_regression_d3_s2002=6.7333/75e0ce3fe42a9943
-storagelands_regression_d5_s2002=6.8333/e1475d0568dd6104
-storagelands_regression_d5_s3003=6.6667/a03b346cdf36a460
-storagelands2hg_regression_d5_s2002=6.1000/639b14a42f41329a
+storagelands_regression_d0_s2002=8.4920/d2a98d5731ca6f06
+storagelands_regression_d3_s2002=6.5333/9090da59cededa44
+storagelands_regression_d5_s2002=6.6500/3f9b8e19493a0646
+storagelands_regression_d5_s3003=6.5833/e6f4dfc9819d3342
+storagelands2hg_regression_d5_s2002=6.0000/c33ec97a28677aec
 elves_regression_d3_s30081=4.3500/cb2d0b425b9c3c2b
 elves_regression_d5_s30081=4.3000/52007abc4cc58555
 worldfire_regression_d3_s30401=4.0000/3510abc9db8567d5
@@ -358,7 +360,7 @@ hydras_regression_d5_s3003=5.4533/8ecf564db3b3e98d
 hydras2hg_regression_d5_s2002=5.7067/5f26107633b4e835
 hydras_regression_d3_s30001=5.2000/c6424dda427a934c
 hydras_regression_d5_s30001=5.2000/c6424dda427a934c
-extraturns_regression_d0_s2002=5.5470/8d1c0d985d289aca
+extraturns_regression_d0_s2002=5.5470/49a2bb43bf768079
 extraturns_regression_d3_s2002=4.7733/cfa7c1bc582a219c
 extraturns_regression_d5_s2002=4.6133/ff4d36aafaf86c3d
 extraturns_regression_d5_s3003=4.6067/3215bc216ab38c11
