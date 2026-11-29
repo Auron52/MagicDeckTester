@@ -180,7 +180,8 @@ enum class UnprunedGate
     CounterDestroy,  // Hydras: Steelbane Hydra's destroy targets restored to every legal artifact/enchantment
                      // (HydrasProvider::CounterDestroyArtEnchTargets' dominance prune drops our own); Beasts E:
                      // also Migloz, Maze Crusher's oil-costed destroy (the root DecisionProvider's heuristic prune
-                     // of our own targets, USER 2026-11-21)
+                     // of our own targets, USER 2026-11-21); Enchanted Evening: Force of Vigor's own target sets
+                     // (EnchantedEveningProvider::DestroyUpToArtEnchTargetOptions, USER 2026-11-29)
     SurgicalSubset,  // Mill: restore every optional-copy subset for Surgical Extraction
     SurgicalTarget,  // Mill: restore every speculative Surgical target name
     SurgicalCost,    // Mill: restore Surgical's black-mana cast beside the life-paid cast
@@ -5309,8 +5310,19 @@ public:
     //     lands leave the board as it was (an untapped land is at least as good as the mana it floats), or -- a
     //     land it cannot float -- clause 2 fires, which is SWEEP-SELF's result (still offered). Withdrawn.
     //   * Force of Vigor with no target (the "up to" empty set): resolves to nothing. Withdrawn; with no legal
-    //     target the cast is not offered at all.
+    //     target the cast is not offered at all. (Re-checked 2026-11-29 against every card of the list: Enchantress's
+    //     Presence draws on ENCHANTMENT spells only -- a Force of Vigor on the stack is an instant, Enchanted
+    //     Evening types permanents only -- and nothing else reads instants cast, the graveyard or mana spent.)
     // A list that adds a cast-count payoff must drop both.
+    // USER HEURISTIC PRUNE (2026-11-29; S13): Force of Vigor never targets one of OUR permanents. The USER: *"Yes, we
+    // should not target our own permanents, at least in this deck."* (and S13: *"Hitting our own stuff is useless in
+    // most decks, so the default prune should be to treat it as not cast"*). Every option holding one of our
+    // permanents is withdrawn; opponent-only sets stay, and with none left the cast is not offered (not casting
+    // covers it). Why: against the passive goldfish 50 of 60 resolutions in 200 games destroyed ONLY our own
+    // permanents (seed 8200022 gi 21, T4: our Wild Growth, the opponent holding just a Forest) -- turn-to-win does not
+    // price a lost mana source, so the search was indifferent. Restrict only (DestroyUpToArtEnchTargetOptions); the
+    // beyond-horizon pick (DestroyUpToArtEnchPick) already never takes our own. Not consulted in human play (the human
+    // owns the target); MTG_UNPRUNE=counterdestroy (the shared "own destroy targets" gate) restores our own targets.
     void CalmingVerseVariants(const GameState& s, int controller, bool& keep, bool& sweep) const override
     {
         (void)sweep;
@@ -5320,13 +5332,7 @@ public:
         if (!opposing) { keep = false; }
     }
     void DestroyUpToArtEnchTargetOptions(const GameState& s, int controller,
-                                         std::vector<std::vector<int>>& options) const override
-    {
-        (void)s; (void)controller;
-        options.erase(std::remove_if(options.begin(), options.end(),
-                                     [](const std::vector<int>& o) { return o.empty(); }),
-                      options.end());
-    }
+                                         std::vector<std::vector<int>>& options) const override;   // DecisionProviders.cpp
     // USER ruling 7 (2026-11-25): *"The default for Parallax Wave and Opalescence in this deck should be to exile all
     // opponent creatures."* -- the deck default, so this provider adopts PerformWaveOpalSweep (SpellEffects.h) at the
     // opponent's end step (lock cluster step 4).

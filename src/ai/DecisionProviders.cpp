@@ -39462,6 +39462,31 @@ bool SecondOpalExtension(const GameState& s, int controller)
 
 }   // namespace eeprune
 
+// Force of Vigor's searched target-set menu (restrict only; the class note in DecisionProviders.h): the sound no-op
+// fold (the empty set) and the USER's own-target prune (2026-11-29: *"we should not target our own permanents, at
+// least in this deck"*) -- every option holding one of our permanents is withdrawn. Human play and
+// MTG_UNPRUNE=counterdestroy keep our own targets (the no-op fold stays: it is a dominance, not a heuristic).
+void EnchantedEveningProvider::DestroyUpToArtEnchTargetOptions(const GameState& s, int controller,
+                                                               std::vector<std::vector<int>>& options) const
+{
+    const bool own_ok = HumanPlayActive() || DecisionUnpruned(UnprunedGate::CounterDestroy);
+    options.erase(std::remove_if(options.begin(), options.end(),
+                                 [&](const std::vector<int>& o)
+                                 {
+                                     if (o.empty()) { return true; }   // the sound no-op fold
+                                     if (own_ok) { return false; }
+                                     for (int bi : o)                  // the USER's own-target prune
+                                     {
+                                         if (bi < 0 || bi >= static_cast<int>(s.battlefield.size())
+                                             || s.battlefield[static_cast<std::size_t>(bi)].controller_index
+                                                    == controller)
+                                         { return true; }
+                                     }
+                                     return false;
+                                 }),
+                  options.end());
+}
+
 std::vector<std::string>
 EnchantedEveningProvider::TutorCandidates(const GameState& s, int controller, const CardParams& pp) const
 {

@@ -529,3 +529,83 @@ TEST_CASE("EnchantedEveningProvider folds: a no-op Verse KEEP and a target-less 
     ng.m_provider = nullptr;
     CHECK(L5Pins(TurnSolver::EnumerateMainPlans(ng, true), kFoV) == std::set<std::string>{ "FV" });
 }
+
+// USER heuristic prune (2026-11-29; S13): "we should not target our own permanents, at least in this deck." Under
+// EnchantedEveningProvider no Force of Vigor target set holds one of OUR permanents; opponent-only sets stay, and not
+// casting stays offered. The generic provider still offers our own (the prune is this deck's).
+TEST_CASE("EnchantedEveningProvider: Force of Vigor never targets our own permanents; opponent targets and not casting stay")
+{
+    static const EnchantedEveningProvider ee_prov;
+    // "Do nothing more" is the solver's idle pass (TurnSolver::IdlePassWithAxes, offered at every root beside the
+    // enumerated plans): not casting stays offered when it exists and casts nothing.
+    auto has_idle = [](const GameState& st)
+    {
+        const std::vector<TurnSolver::Plan> idle = TurnSolver::IdlePassWithAxes(st);
+        if (idle.empty()) { return false; }
+        for (const TurnSolver::Plan& p : idle)
+        { for (const Action& a : p.actions) { if (a.kind == Action::Kind::CastFromHand) { return false; } } }
+        return true;
+    };
+    auto own_in = [](const std::set<std::string>& pins, const std::set<int>& ours)
+    {
+        for (const std::string& pin : pins)
+        {
+            std::vector<int> n;
+            if (!DestroyUpToArtEnchPinTargets(pin, n)) { continue; }
+            for (int x : n) { if (ours.count(x)) { return true; } }
+        }
+        return false;
+    };
+    // The seed 8200022 gi 21 shape, with an opposing target: our EE, Forests and a Wild Growth; the opponent's Forest
+    // (an enchantment under EE) and a token.
+    GameState f = L5Board();
+    f.m_provider = &ee_prov;
+    L5Put(f, kEE, 51);
+    for (int k = 0; k < 4; ++k) { L5Put(f, "Forest", 101 + k); }
+    const int wg = L5Put(f, "Wild Growth", 52);
+    f.battlefield[static_cast<std::size_t>(wg)].aura_attached_to = 101;
+    L5Put(f, "Forest", 100001, 1);
+    L5Spawn(f, 2, 700001);
+    RefreshTypeStatics(f);
+    f.players[0].hand.push_back(L5Card(kFoV, 30));
+    const std::set<int> ours{ 51, 52, 101, 102, 103, 104 };
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(f, true);
+    const std::set<std::string> fp = L5Pins(plans, kFoV);
+    CHECK_FALSE(own_in(fp, ours));                                      // no own-only and no mixed set
+    CHECK(fp.count(DestroyUpToArtEnchPin({ 100001 })) == 1);            // opponent targets are offered
+    CHECK(fp.count(DestroyUpToArtEnchPin({ 700001 })) == 1);
+    CHECK(fp.size() == 3);                                              // + the opponent pair
+    CHECK(fp.count("FV") == 0);
+    CHECK(has_idle(f));                                             // not casting is offered
+    // The generic provider still offers our own targets.
+    GameState g = f;
+    g.m_provider = nullptr;
+    const std::set<std::string> gp = L5Pins(TurnSolver::EnumerateMainPlans(g, true), kFoV);
+    CHECK(own_in(gp, ours));
+    CHECK(gp.count(DestroyUpToArtEnchPin({ 52 })) == 1);
+    // Only OUR permanents are legal (the gi 21 board: the opponent holds just a Forest, no EE so it is no
+    // enchantment): the cast is not offered at all, and not casting still is.
+    GameState o = L5Board();
+    o.m_provider = &ee_prov;
+    for (int k = 0; k < 4; ++k) { L5Put(o, "Forest", 101 + k); }
+    const int wg2 = L5Put(o, "Wild Growth", 52);
+    o.battlefield[static_cast<std::size_t>(wg2)].aura_attached_to = 101;
+    L5Put(o, kExpl, 40);
+    L5Put(o, "Forest", 100001, 1);
+    o.players[0].hand.push_back(L5Card(kFoV, 30));
+    const std::vector<TurnSolver::Plan> oplans = TurnSolver::EnumerateMainPlans(o, true);
+    CHECK(L5Pins(oplans, kFoV).empty());
+    CHECK(has_idle(o));
+    GameState og = o;
+    og.m_provider = nullptr;
+    CHECK(L5Pins(TurnSolver::EnumerateMainPlans(og, true), kFoV).count(DestroyUpToArtEnchPin({ 52 })) == 1);
+    // The hook itself, on the raw option list: every option with one of ours is withdrawn, the opponent's kept.
+    std::vector<std::vector<int>> opts = DestroyUpToArtEnchOptions(f, 0, 2);
+    ee_prov.DestroyUpToArtEnchTargetOptions(f, 0, opts);
+    REQUIRE_FALSE(opts.empty());
+    for (const auto& opt : opts)
+    {
+        CHECK_FALSE(opt.empty());
+        for (int bi : opt) { CHECK(f.battlefield[static_cast<std::size_t>(bi)].controller_index == 1); }
+    }
+}
