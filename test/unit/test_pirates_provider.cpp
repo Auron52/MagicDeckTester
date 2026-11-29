@@ -380,6 +380,8 @@ TEST_CASE("Pirates routing: every deck in decks/ resolves exactly as before, Pir
         // Blood Sun (design step 3, 2026-11-20): it rode GenericProvider; BloodSunProvider routes it by Blood Sun's
         // own lands_lose_nonmana_abilities, ABOVE `anti` (docs/design/blood-sun-pipeline.md section 10.3).
         {"Blood Sun", "BloodSun"},
+        // Treefolk's Forestcycling and power scaling route to its own provider.
+        {"Treefolk", "Treefolk"},
     };
 
     namespace fs = std::filesystem;
