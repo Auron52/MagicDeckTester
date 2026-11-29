@@ -519,3 +519,37 @@ TEST_CASE("Dragonstorm USER order: the payable fallback never buys payability wi
         CHECK(DsProvUo().OrderedSubsetRealisable(s, acts, std::vector<int>{ 0, 1 }));
     }
 }
+
+TEST_CASE("Unlock-order tree on a ritual-plus-Medallion line: the nearest paying order, and an unpayable line stays refused (MTG_UO_DFS_REDUCER)")
+{
+    // A line holding Ruby Medallion and a ritual is in the ritual-plus-reducer domain (RitualReducerOrderDomain), so the
+    // apply site's fallback (TurnSolver::UnlockPayableOrder) searches its other orders when the given one cannot pay.
+    // MTG_UO_DFS_REDUCER walks them as one prefix-sharing tree instead of order by order; the answer must not move.
+    // This file runs under both settings of the lever (the tree, and =0 the old search) with the same expectations.
+    UoArms arms(true);
+    {
+        // Two Mountains, Medallion first: it spends both and Rite cannot be paid. The only order one inversion away
+        // that pays is Rite -> Medallion (every Medallion-first order fails at the second cast).
+        const GameState s = BoardUo(2, { kMed, kRite, kPyr, kSeeth, kScour });
+        std::vector<Action> acts;
+        for (const char* n : { kMed, kRite, kPyr, kSeeth, kScour }) { acts.push_back(CastUo(s, n)); }
+        std::vector<int> ord = { 0, 1, 2, 3, 4 };
+        CHECK(ExactOrderFirstUnpayable(s, acts, ord) == 1);
+        REQUIRE(TurnSolver::UnlockPayableOrder(s, acts, ord));
+        CHECK(NamesUo(acts, ord) == std::vector<std::string>{ kRite, kMed, kPyr, kSeeth, kScour });
+        // The order it returns is kept as given the next time (the given order pays).
+        std::vector<int> again = ord;
+        CHECK_FALSE(TurnSolver::UnlockPayableOrder(s, acts, again));
+        CHECK(again == ord);
+    }
+    {
+        // One Mountain: Rite floats RR, which pays the Medallion and nothing after it; Medallion first cannot be paid;
+        // Seething and Scourge are out of reach either way. No order pays, and the order is left as given.
+        const GameState s = BoardUo(1, { kMed, kRite, kSeeth, kScour });
+        std::vector<Action> acts;
+        for (const char* n : { kMed, kRite, kSeeth, kScour }) { acts.push_back(CastUo(s, n)); }
+        std::vector<int> ord = { 0, 1, 2, 3 };
+        CHECK_FALSE(TurnSolver::UnlockPayableOrder(s, acts, ord));
+        CHECK(ord == std::vector<int>{ 0, 1, 2, 3 });
+    }
+}

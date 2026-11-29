@@ -1,0 +1,68 @@
+{
+ "jobs": [
+  {
+   "name": "zom_o0",
+   "deck": "decks/Zombies/Zombies.cod",
+   "profile": "decks/Zombies/Zombies.profile.json",
+   "games": 25,
+   "seed": 5430000,
+   "game_index": 0
+  },
+  {
+   "name": "zom_o25",
+   "deck": "decks/Zombies/Zombies.cod",
+   "profile": "decks/Zombies/Zombies.profile.json",
+   "games": 25,
+   "seed": 5430025,
+   "game_index": 25
+  },
+  {
+   "name": "zom_o50",
+   "deck": "decks/Zombies/Zombies.cod",
+   "profile": "decks/Zombies/Zombies.profile.json",
+   "games": 25,
+   "seed": 5430050,
+   "game_index": 50
+  },
+  {
+   "name": "zom_o75",
+   "deck": "decks/Zombies/Zombies.cod",
+   "profile": "decks/Zombies/Zombies.profile.json",
+   "games": 25,
+   "seed": 5430075,
+   "game_index": 75
+  },
+  {
+   "name": "sha_o0",
+   "deck": "decks/Shadowborn Apostle/Shadowborn Apostle.cod",
+   "profile": "decks/Shadowborn Apostle/Shadowborn Apostle.profile.json",
+   "games": 25,
+   "seed": 5430000,
+   "game_index": 0
+  },
+  {
+   "name": "sha_o25",
+   "deck": "decks/Shadowborn Apostle/Shadowborn Apostle.cod",
+   "profile": "decks/Shadowborn Apostle/Shadowborn Apostle.profile.json",
+   "games": 25,
+   "seed": 5430025,
+   "game_index": 25
+  },
+  {
+   "name": "sha_o50",
+   "deck": "decks/Shadowborn Apostle/Shadowborn Apostle.cod",
+   "profile": "decks/Shadowborn Apostle/Shadowborn Apostle.profile.json",
+   "games": 25,
+   "seed": 5430050,
+   "game_index": 50
+  },
+  {
+   "name": "sha_o75",
+   "deck": "decks/Shadowborn Apostle/Shadowborn Apostle.cod",
+   "profile": "decks/Shadowborn Apostle/Shadowborn Apostle.profile.json",
+   "games": 25,
+   "seed": 5430075,
+   "game_index": 75
+  }
+ ]
+}

@@ -1,0 +1,92 @@
+{
+ "jobs": [
+  {
+   "name": "ds_o25",
+   "deck": "decks/Dragonstorm/Dragonstorm.cod",
+   "profile": "decks/Dragonstorm/Dragonstorm.profile.json",
+   "games": 25,
+   "seed": 5410025,
+   "game_index": 25
+  },
+  {
+   "name": "ds_o50",
+   "deck": "decks/Dragonstorm/Dragonstorm.cod",
+   "profile": "decks/Dragonstorm/Dragonstorm.profile.json",
+   "games": 25,
+   "seed": 5410050,
+   "game_index": 50
+  },
+  {
+   "name": "ds_o75",
+   "deck": "decks/Dragonstorm/Dragonstorm.cod",
+   "profile": "decks/Dragonstorm/Dragonstorm.profile.json",
+   "games": 25,
+   "seed": 5410075,
+   "game_index": 75
+  },
+  {
+   "name": "ds_o100",
+   "deck": "decks/Dragonstorm/Dragonstorm.cod",
+   "profile": "decks/Dragonstorm/Dragonstorm.profile.json",
+   "games": 25,
+   "seed": 5410100,
+   "game_index": 100
+  },
+  {
+   "name": "ds_o125",
+   "deck": "decks/Dragonstorm/Dragonstorm.cod",
+   "profile": "decks/Dragonstorm/Dragonstorm.profile.json",
+   "games": 25,
+   "seed": 5410125,
+   "game_index": 125
+  },
+  {
+   "name": "ds_o150",
+   "deck": "decks/Dragonstorm/Dragonstorm.cod",
+   "profile": "decks/Dragonstorm/Dragonstorm.profile.json",
+   "games": 25,
+   "seed": 5410150,
+   "game_index": 150
+  },
+  {
+   "name": "ds_o175",
+   "deck": "decks/Dragonstorm/Dragonstorm.cod",
+   "profile": "decks/Dragonstorm/Dragonstorm.profile.json",
+   "games": 25,
+   "seed": 5410175,
+   "game_index": 175
+  },
+  {
+   "name": "zom_o0",
+   "deck": "decks/Zombies/Zombies.cod",
+   "profile": "decks/Zombies/Zombies.profile.json",
+   "games": 25,
+   "seed": 5430000,
+   "game_index": 0
+  },
+  {
+   "name": "zom_o25",
+   "deck": "decks/Zombies/Zombies.cod",
+   "profile": "decks/Zombies/Zombies.profile.json",
+   "games": 25,
+   "seed": 5430025,
+   "game_index": 25
+  },
+  {
+   "name": "zom_o50",
+   "deck": "decks/Zombies/Zombies.cod",
+   "profile": "decks/Zombies/Zombies.profile.json",
+   "games": 25,
+   "seed": 5430050,
+   "game_index": 50
+  },
+  {
+   "name": "zom_o75",
+   "deck": "decks/Zombies/Zombies.cod",
+   "profile": "decks/Zombies/Zombies.profile.json",
+   "games": 25,
+   "seed": 5430075,
+   "game_index": 75
+  }
+ ]
+}

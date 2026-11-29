@@ -1,0 +1,88 @@
+# Dragonstorm CPU regression (wip/ds-slow). perf stat -e instructions:u, MTG_PGO=0, --threads 2 batches; play settings from the profile (d5 b20).
+# repro: Dragonstorm seed 5410011 gi 11 (rep.json); ds200 = gi 0-199 seed 5410000+gi; zs = Zombies + Shadowborn gi 0-99 seed 5430000+gi
+## bisect (repro game)
+b_pre_rep 83693969879 ds_g11: played=1 avg=4.0000 digest=8a12b8416a0ad25e ms=20977 units=40884 cpu=18952
+b_945_rep 1663447145863 ds_g11: played=1 avg=4.0000 digest=8a12b8416a0ad25e ms=304482 units=56605 cpu=281289
+## cut (mtg_fix1: MTG_UO_DFS_REDUCER default ON; =0 is the origin route)
+f1_rep_off instructions=1665561952335
+  ds_g11: played=1 avg=4.0000 digest=8a12b8416a0ad25e units=56605
+f1_rep_on instructions=468079842610
+  ds_g11: played=1 avg=4.0000 digest=8a12b8416a0ad25e units=30614
+f1_rep_off_x0 instructions=1693834129775
+  ds_g11: played=1 avg=5.0000 digest=7b97fb38dff690c5 units=27703
+f1_rep_on_x0 instructions=435712969613
+  ds_g11: played=1 avg=5.0000 digest=7b97fb38dff690c5 units=27703
+f1_ds200_off instructions=1826040553379
+  ds_o0: played=25 avg=4.5200 digest=8a2ff5cc903b6d3e units=114962
+  ds_o100: played=25 avg=4.1600 digest=967beca61c86d868 units=38490
+  ds_o125: played=25 avg=4.0000 digest=4dea092cc4a05a24 units=11112
+  ds_o150: played=25 avg=4.4800 digest=3f6d7a7bc78e06c9 units=69135
+  ds_o175: played=25 avg=4.1600 digest=55939121db4e98c7 units=16904
+  ds_o25: played=25 avg=4.3600 digest=4cf5e91c6d5bce1b units=25001
+  ds_o50: played=25 avg=4.1200 digest=b0faba41de66fbe6 units=20929
+  ds_o75: played=25 avg=4.2800 digest=c2b00f29bb373a15 units=103005
+f1_ds200_on instructions=583012877462
+  ds_o0: played=25 avg=4.5200 digest=8a2ff5cc903b6d3e units=88971
+  ds_o100: played=25 avg=4.1600 digest=967beca61c86d868 units=38490
+  ds_o125: played=25 avg=4.0000 digest=4dea092cc4a05a24 units=11112
+  ds_o150: played=25 avg=4.4800 digest=3f6d7a7bc78e06c9 units=69135
+  ds_o175: played=25 avg=4.1600 digest=55939121db4e98c7 units=16904
+  ds_o25: played=25 avg=4.3600 digest=4cf5e91c6d5bce1b units=25001
+  ds_o50: played=25 avg=4.1200 digest=b0faba41de66fbe6 units=20929
+  ds_o75: played=25 avg=4.2800 digest=c2b00f29bb373a15 units=103005
+f1_zs_off instructions=678970960691
+  sha_o0: played=25 avg=4.9200 digest=7e6a2e7a96201909 units=736015
+  sha_o25: played=25 avg=4.4000 digest=a9cfb71148bd5311 units=638766
+  sha_o50: played=25 avg=4.9200 digest=e27493f0aff1c3bb units=910971
+  sha_o75: played=25 avg=5.0800 digest=ba50e3e9cfa5c19b units=885611
+  zom_o0: played=25 avg=4.2400 digest=df1cf7cfcc0332ae units=20403
+  zom_o25: played=25 avg=4.3600 digest=36c9b73b4763c415 units=34613
+  zom_o50: played=25 avg=4.2800 digest=663a4b5e8f0947d1 units=24131
+  zom_o75: played=25 avg=4.1600 digest=5bca6903891faf9f units=45246
+f1_zs_on instructions=678796616585
+  sha_o0: played=25 avg=4.9200 digest=7e6a2e7a96201909 units=736015
+  sha_o25: played=25 avg=4.4000 digest=a9cfb71148bd5311 units=638766
+  sha_o50: played=25 avg=4.9200 digest=e27493f0aff1c3bb units=910971
+  sha_o75: played=25 avg=5.0800 digest=ba50e3e9cfa5c19b units=885611
+  zom_o0: played=25 avg=4.2400 digest=df1cf7cfcc0332ae units=20403
+  zom_o25: played=25 avg=4.3600 digest=36c9b73b4763c415 units=34613
+  zom_o50: played=25 avg=4.2800 digest=663a4b5e8f0947d1 units=24131
+  zom_o75: played=25 avg=4.1600 digest=5bca6903891faf9f units=45246
+b_pre_ds200 instructions=181303984317
+  ds_o0: played=25 avg=4.5600 digest=719e473a26feba84 units=99292
+  ds_o100: played=25 avg=4.1600 digest=967beca61c86d868 units=38490
+  ds_o125: played=25 avg=4.0000 digest=4dea092cc4a05a24 units=11112
+  ds_o150: played=25 avg=4.4800 digest=3f6d7a7bc78e06c9 units=69135
+  ds_o175: played=25 avg=4.1600 digest=55939121db4e98c7 units=16904
+  ds_o25: played=25 avg=4.3600 digest=4cf5e91c6d5bce1b units=25001
+  ds_o50: played=25 avg=4.1200 digest=b0faba41de66fbe6 units=20929
+  ds_o75: played=25 avg=4.2800 digest=c2b00f29bb373a15 units=103005
+## MTG_UO_STATS repro, origin route (=0)
+[uo-stats] by-order     searches=38592 paid=396 walks=13747405 Gcyc=435.71
+[uo-stats] tree-nearest searches=0 paid=0 walks=0 Gcyc=0.00
+[uo-stats] tree-any     searches=0 paid=0 walks=0 Gcyc=0.00
+[uo-stats] by-order turn=3 searches=304 Gcyc=0.01
+[uo-stats] by-order turn=4 searches=38287 Gcyc=435.70
+[uo-stats] by-order turn=5 searches=1 Gcyc=0.00
+[uo-stats] by-order casts=2 searches=29 walks=29 Gcyc=0.00
+[uo-stats] by-order casts=3 searches=975 walks=3828 Gcyc=0.04
+[uo-stats] by-order casts=4 searches=3501 walks=48910 Gcyc=0.62
+[uo-stats] by-order casts=5 searches=5978 walks=334555 Gcyc=5.37
+[uo-stats] by-order casts=6 searches=6909 walks=1913828 Gcyc=39.25
+[uo-stats] by-order casts=7 searches=7222 walks=10776834 Gcyc=374.04
+[uo-stats] by-order casts=8 searches=6064 walks=236009 Gcyc=5.85
+[uo-stats] by-order casts=9 searches=7914 walks=433412 Gcyc=10.55
+## MTG_UO_STATS repro, tree route
+[uo-stats] by-order     searches=15598 paid=104 walks=768699 Gcyc=26.50
+[uo-stats] tree-nearest searches=763 paid=185 walks=0 Gcyc=2.90
+[uo-stats] tree-any     searches=26683 paid=0 walks=0 Gcyc=155.06
+[uo-stats] by-order turn=4 searches=15598 Gcyc=26.50
+[uo-stats] by-order casts=8 searches=6480 walks=258284 Gcyc=8.80
+[uo-stats] by-order casts=9 searches=9118 walks=510415 Gcyc=17.70
+## MTG_UO_DFS_VERIFY=1 (ver.json: ds gi 25-199 + Zombies gi 0-99; and the repro)
+mismatches=0
+[uo-dfs-verify] searches=40000 mismatches=0
+[uo-stats] tree-nearest searches=25414 paid=2145 walks=0 Gcyc=0.99
+[uo-stats] tree-any     searches=17408 paid=268 walks=0 Gcyc=9.01
+repro mismatches=0
+## unit subset (24 TUs incl. test_dragonstorm_*, zombies, shadowborn, cost reducers; mtg-test-sub linked from those objects): on rc=0 off rc=0 ; [unit_par] 469 / 469 test cases in 8 shards on 2 cores; PASS
