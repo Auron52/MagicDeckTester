@@ -261,7 +261,34 @@ Residual (not a play defect): the search still applies some plans whose cast the
 251, Worldfire 32, Hinata 16) -- wasted search only, both search and executor refuse; plan built on a different state
 than it is applied to (staged/continuation path suspected). Recorded, not chased.
 
-flags: 0 unresolved (F1-F4 fixed; tier GT re-accept pending)
+Round 2 (confirmation sweep, 2026-11-29): commit 31cc462b9 (post-fix); seeds 50601 (`--seed 50601+g --game-index g`);
+games 9 (3 Opus agents); notes `logs/storage-lands/sweep2/agent0..2.md`.
+
+| g | ai | claude | note |
+|---|---|---|---|
+| 0 | 6 | 5 | budget miss (b1000 / b0 find T5) |
+| 1 | 5 | 6 | Claude misplay (spent Fall X=1); flag B |
+| 2 | 6 | 5 | budget miss (b200 / b1000 / b0 find T5) |
+| 3 | 4 | 4 | flag A |
+| 4 | 6 | 6 | |
+| 5 | 6 | 6 | |
+| 6 | 7 | 8 | search's T7 rides known shuffle clairvoyance (Emrakul reshuffle) |
+| 7 | -- | -- | no damage spell by T8 (neither wins); flag B |
+| 8 | 5 | 5 | |
+
+F1-F4 all held in every game (cap, Emrakul never a target, top X = true payable max incl. surge and Tinder crack,
+storage held on exact-pay lines).
+- **A** (g3, pre-existing on the pre-fix binary too): the root menu holds no plan with BOTH Irencrag Feat and Crackle
+  when Irencrag is funded by Seething Song's red (Song, Song, Irencrag, Crackle X=3 payable, top offered X=2); the
+  line is reachable by a re-solve after the Songs. Sibling (g8): Crackle X=1 -> Irencrag -> Crackle X=3.
+- **B** (g1, g7): when the bill exceeds non-storage capacity, the payer's fallback solve bursts storage lands (and then
+  sacs Lotus Bloom) while basics sit untapped -- mana floats, counters are lost; an exact payment existed. Identical
+  with `MTG_PREPAY_STORAGE_HOLD=0`, so not the F4 rung. Rules-legal, dominated.
+Cosmetic/doc: storage_hold reply's JSON note says "reply 1" via --choices but the answer goes on --storage-hold
+(claude-play.md documents only the firebreathe side channel); Crackle target frame caps max_targets at the non-self
+target count (only dominated self-including combinations lost).
+
+flags: 2 unresolved (A, B -- fix agent running, brief logs/storage-lands/fix2-brief.md)
 
 ## Approved deferrals
 
