@@ -2166,6 +2166,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.counters_target_spell_to_hand = params.value("counters_target_spell_to_hand", false);   // Remand
     p.counters_target_spell_to_graveyard = params.value("counters_target_spell_to_graveyard", false);
     p.cant_be_countered         = params.value("cant_be_countered", false);
+    p.protection_from_colored_spells = params.value("protection_from_colored_spells", false);   // Emrakul
     p.hinata_cost_reducer        = params.value("hinata_cost_reducer", false);
     p.discount_max_targets       = params.value("discount_max_targets", 0);
     p.discount_targets_scale_x   = params.value("discount_targets_scale_x", false);

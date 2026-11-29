@@ -674,3 +674,43 @@ TEST_CASE("{X} burn: a Tinder Farm crack funds the bigger X, and the X without t
     CHECK(best == 3);
 }
 
+// Defect 3 (sweep game 15, seed 50516 gi 15 T6): Fall of the Titans' target menu offered our own Emrakul, the Aeons
+// Torn -- "protection from spells that are one or more colors" was not modelled. A colored spell can't target it
+// (CR 702.16b); a colorless one can; the shared count-target order (search, rollout, executor, viewer) and the fixed
+// any-target burn pins both skip it.
+TEST_CASE("Emrakul, the Aeons Torn: protection from colored spells -- colored burn can't target it, colorless can")
+{
+    GameState s; s.active_player_index = 0; s.turn_number = 6; s.players[1].life = 20;
+    for (int i = 0; i < 3; ++i) { SLPut(s, "Mountain", 10 + i); }
+    SLPut(s, "Emrakul, the Aeons Torn", 30);
+    SLSpawn(s, 2);                                   // an opponent's (def-less) creature: a legal target
+    const int emra = 3, bears = 4;
+    const int bears_num = s.battlefield[bears].card.m_number;
+    const CardDefinition& crackle = SLDef("Crackle with Power");
+    const CardDefinition& fall    = SLDef("Fall of the Titans");
+    CHECK(SLDef("Emrakul, the Aeons Torn").params.protection_from_colored_spells);
+    CHECK(crackle.card.ColorCount() == 1);
+    CHECK(SpellTargetBlockedByProtection(s.battlefield[emra], crackle));
+    CHECK_FALSE(SpellTargetBlockedByProtection(s.battlefield[bears], crackle));   // no protection
+    CHECK_FALSE(SpellTargetBlockedByProtection(s.battlefield[emra], SLDef("Emrakul, the Aeons Torn")));   // colorless
+    for (const CardDefinition* d : { &crackle, &fall })
+    {
+        const std::vector<int> order = CrackleTargetOrder(s, 0, 1, *d);
+        CHECK(std::find(order.begin(), order.end(), emra) == order.end());
+        CHECK(std::find(order.begin(), order.end(), bears) != order.end());
+    }
+    // The autonomous extras never reach it either: every legal extra hit, Emrakul untouched.
+    GameState h = s;
+    CrackleHitExtraTargets(h, 0, 1, 5, fall);
+    CHECK(h.battlefield[emra].damage == 0);
+    // Fixed any-target burn (Lightning Bolt): no pin names Emrakul, the opponent's creature is a pin.
+    bool emra_pin = false, bears_pin = false;
+    for (const FixedBurnPin& p : FixedBurnCandidates(s, 0, SLDef("Lightning Bolt")))
+    {
+        if (p.first == 30) { emra_pin = true; }
+        if (p.first == bears_num) { bears_pin = true; }
+    }
+    CHECK_FALSE(emra_pin);
+    CHECK(bears_pin);
+}
+

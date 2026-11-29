@@ -46911,7 +46911,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     if (crackle_branch)
                     {
                         const int per_tgt = x * mult;
-                        const int cap = std::max(0, std::min(XCountTargetCap(def, x), CrackleExtraTargetCount(state, active_ci, per_tgt)));
+                        const int cap = std::max(0, std::min(XCountTargetCap(def, x), CrackleExtraTargetCount(state, active_ci, per_tgt, def)));
                         if (HumanPlayActive())
                         {
                             // HUMAN PLAY: offer EVERY declared count 0..cap so the player picks how many
@@ -81109,7 +81109,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                             // damage is applied AFTER the chooser returns, so the target decision's
                             // dumped state is not pre-reduced (no phantom negative life).
                             const int Tmin = std::max(1, crackle_targets + 1);
-                            std::vector<int> order = CrackleTargetOrder(state, ci, dmg);
+                            std::vector<int> order = CrackleTargetOrder(state, ci, dmg, def);
                             const int Xval = def.params.x_damage_max_targets > 0 ? def.params.x_damage_max_targets
                                            : (def.params.x_damage_multiplier > 0)
                                              ? dmg / def.params.x_damage_multiplier : Tmin;
@@ -81146,7 +81146,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                             // "face -= dmg; CrackleHitExtraTargets(count)" path (same order, same SBA).
                             state.players[opp_idx].life -= dmg;              // face = 5X (the win)
                             state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp_idx, dmg);
-                            CrackleHitExtraTargets(state, ci, dmg, crackle_targets);
+                            CrackleHitExtraTargets(state, ci, dmg, crackle_targets, def);
                         }
                     }
                 }

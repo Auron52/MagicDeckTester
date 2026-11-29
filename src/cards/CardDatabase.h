@@ -2439,6 +2439,12 @@ struct CardParams
     // be countered), the spell stays on the stack and resolves normally, and Remand still draws --
     // a pure cantrip that needs the spell on the stack. Read by the remand rider only.
     bool cant_be_countered = false;
+    // "Protection from spells that are one or more colors" (Emrakul, the Aeons Torn; CR 702.16). Read by
+    // SpellTargetBlockedByProtection: a COLORED SPELL can't target this permanent (CR 702.16b) -- every spell
+    // target enumerator (the {X} count-target burn order shared by the search, the rollout, the executor and
+    // the viewer; the fixed any-target burn pins; Aura spells) skips it. Abilities (a colorless Ulamog trigger,
+    // Drop of Honey's enchantment trigger) are not spells and are unaffected.
+    bool protection_from_colored_spells = false;
 
     // Hinata, Dawn-Crowned's static: "Spells you cast cost {1} less to cast for each target."
     // hinata_cost_reducer marks the permanent that grants the reduction (on Hinata herself).
