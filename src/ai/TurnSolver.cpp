@@ -45020,6 +45020,166 @@ static bool LegendKeepOldDominates(const GameState& state, int me, const CardDef
     return true;
 }
 
+// The SacForMana actions CollectActions emits for this board (see the comment at its call site there), split out
+// so the {X} burn sizing can credit exactly the cracks a plan may include (sac_x_credits in CollectActions) -- one
+// emitter, so the sizing and the emitted actions cannot drift. Appends to `actions`; byte-identical to the former
+// inline block.
+static void EmitSacForManaActions(const GameState& state, std::vector<Action>& actions)
+{
+    bool have_sac_source = false;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != state.active_player_index || p.tapped) { continue; }
+        const CardDefinition* pd = CardDatabase::Instance().LookupCached(p.card);
+        if (pd && pd->params.sac_for_mana_amount > 0) { have_sac_source = true; break; }
+    }
+    if (have_sac_source)
+    {
+        // Candidate colours: the colours in the active player's nonland spell costs across all zones
+        // (order-independent set), or all five under the SacColor unpruned gate. Not hardcoded red.
+        // Shared with Apex of Power's colour enumeration (ChosenFloatColorCandidates).
+        std::vector<std::string> colors = ChosenFloatColorCandidates(state);
+
+        // FUNGIBLE-SOURCE CAP (DecisionProvider::FungibleSacSourceCap; USER 2026-08-16). Identical
+        // untapped sac sources are interchangeable -- k of them is the whole decision, WHICH k is
+        // noise -- but each emits |colors| actions and each becomes its own odometer group, so N of
+        // them multiply the plan space by (1+|colors|)^N for N+1 real outcomes. Enumerate at most
+        // `dup_cap` per (definition, storage/counter state) class; the remainder stay in play and
+        // are re-enumerated at the next breakpoint once some are spent. Classes are keyed on the
+        // same permanent state the tap backtracker's identical-sibling collapse uses, so two
+        // sources are only pooled when their activations really are interchangeable.
+        //
+        // The cap is the engine's 64-bit source-set width (the failure memo's and the mana
+        // cache's shared limit), NOT a tuned constant -- we ignore exactly the excess that would
+        // push a fungible class past it and nothing more. Every board in the suite is far below
+        // 64 identical untapped sac sources, so this is inert for them.
+        static const int s_dup_cap_env = []{ const char* e = std::getenv("MTG_SAC_DUP_CAP");
+            return (e && *e) ? std::atoi(e) : -1; }();
+        const int dup_cap = s_dup_cap_env >= 0 ? s_dup_cap_env
+                                               : ResolveProvider(state).FungibleSacSourceCap();
+        // (def, storage_counters, counter-signature) -> how many already emitted.
+        std::vector<std::pair<std::pair<const CardDefinition*, int>, int>> dup_seen;
+        // LAKE OF THE DEAD's crack sacrifices ANOTHER land of a subtype (sac_for_mana_victim_land_
+        // subtype), so each crack consumes one victim: emit at most as many such cracks as there
+        // are victims of that subtype (a crack with no victim cannot be activated -- the subset
+        // math must never credit one). -1 = not counted yet for the subtype.
+        std::vector<std::pair<std::string, int>> victims_left;
+        auto victim_budget = [&](const std::string& sub, int self_number) -> int&
+        {
+            for (auto& e : victims_left) { if (e.first == sub) { return e.second; } }
+            int n = 0;
+            for (const Permanent& q : state.battlefield)
+            {
+                if (q.controller_index != state.active_player_index || !q.card.IsLand()) { continue; }
+                if (q.card.m_number == self_number) { continue; }
+                if (LandHasSubtypeNow(state, q, sub)) { ++n; }
+            }
+            victims_left.emplace_back(sub, n);
+            return victims_left.back().second;
+        };
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != state.active_player_index || p.tapped) { continue; }
+            const CardDefinition* pd = CardDatabase::Instance().LookupCached(p.card);
+            if (!pd || pd->params.sac_for_mana_amount <= 0) { continue; }
+            // ON-DEMAND (Lotus Bloom, Lake of the Dead): the PAYER cracks it when a cost needs it --
+            // never a plan action (USER 2026-11-04: "it should be on-demand and only done that way").
+            // The gates credit its supply (OnDemandSacSupplyNow), so this is a SWAP of the accounting.
+            if (state.deck_has_ondemand_sac && IsOnDemandSacDef(*pd)) { continue; }
+            if (!pd->params.sac_for_mana_victim_land_subtype.empty())
+            {
+                int& left = victim_budget(pd->params.sac_for_mana_victim_land_subtype, p.card.m_number);
+                if (left <= 0) { continue; }
+                --left;
+            }
+            // {T} in a CREATURE's cost (Generator Servant): summoning sickness binds it (CR 302.6)
+            // unless it has haste. ApplySacForMana re-checks the same predicate. Param-gated.
+            if (pd->params.sac_for_mana_requires_tap && !CanTapNow(p, state.battlefield)) { continue; }
+            if (dup_cap > 0 && p.counters.empty())   // countered sources are never pooled
+            {
+                const std::pair<const CardDefinition*, int> cls{ pd, p.storage_counters };
+                auto it = std::find_if(dup_seen.begin(), dup_seen.end(),
+                                       [&](const auto& s) { return s.first == cls; });
+                if (it == dup_seen.end()) { dup_seen.push_back({ cls, 1 }); }
+                else if (it->second >= dup_cap) { continue; }   // fungible with one already emitted
+                else { ++it->second; }
+            }
+            // SAC-COLOUR FOLD (MTG_SAC_COLOR_FOLD, DEFAULT ON, `=0` hatch): emit ONE colour-agnostic action
+            // instead of |colors| of them, and let TurnSolver::SacFloatColorFor pick the colour at
+            // apply from the plan's own demand. The subset math credits this action's output as
+            // ritual_float WILD either way, so the fan's variants are indistinguishable to the test
+            // that decides them -- they only ever differed at apply, which is where the fold resolves
+            // them. Each source is its own odometer GROUP, so this collapses (1+|colors|) options to
+            // 2 per source: on FiveColour a Lotus goes 6 -> 2, and the documented 9-Treasure
+            // Mirrorwing board goes 3^9 = 19,683 -> 2^9 = 512.
+            // See docs/design/lump-mana-sources-as-payment-sources.md.
+            // SCOPED TO MULTI-MANA LUMPS (amount >= 2) BY MEASUREMENT, 2026-08-21. The fold was
+            // first built for every sac source; the regression suite rejected that on TREASURES.
+            // Mirrorwing stacks up to 9 Treasure tokens, and resolving each one's colour by a
+            // sequential demand-greedy cannot match what the enumerated fan finds across many
+            // one-mana sources: 4/4 mirrorwing searched keys worse over two independent seeds
+            // (d3 +0.0150/+0.0150, d5 +0.0300/+0.0500; searched slower=17 vs faster=3), while
+            // FiveColour and Dragonstorm were neutral-to-better. A single 3-mana Lotus has no such
+            // combinatorial partner to coordinate with, which is exactly where the greedy is sound.
+            // So Treasures (amount 1) keep the fan; Lotus / Lotus Bloom (amount 3) fold.
+            // NOTE this inverts the doc's original expectation that treasures were the safe half.
+            // §2a: a pay-sac source is owned by the PAYMENT solver -- emit no action at all,
+            // so its odometer group disappears rather than merely collapsing 3 -> 2. This is the
+            // whole point of MTG_TREASURE_PAY_SOURCE; EffectiveProduces has already made it a real
+            // source, so skipping here is a SWAP of the accounting, not a loss of the mana.
+            if (IsPaySacSource(*pd)) { continue; }
+            // COLOUR-PINNED source (Eldrazi Spawn's "Add {C}"): the colour is not a decision, so
+            // emit exactly ONE action carrying the pin. No fan to search and no fold to make --
+            // this is the degenerate |colors| == 1 case, handled explicitly so the pin cannot be
+            // overwritten by a candidate colour the card does not produce. Reached only when the
+            // pay-sac route is off (IsPaySacSource skips above when it is on); the two routes
+            // agree on the colour, so the pin holds either way.
+            if (!pd->params.sac_for_mana_color.empty())
+            {
+                Action a;
+                a.kind               = Action::Kind::SacForMana;
+                a.card_name          = p.card.m_name;
+                a.hand_index         = -1;
+                a.cost               = ManaCost{};
+                a.ritual_float       = pd->params.sac_for_mana_amount;
+                a.chosen_float_color = pd->params.sac_for_mana_color;
+                a.sac_source_id      = p.card.m_number;
+                a.eval               = 0;
+                a.is_noncreature     = true;
+                actions.push_back(std::move(a));
+                continue;
+            }
+            const bool fold = SacColorFoldEnabled() && pd->params.sac_for_mana_amount >= 2;
+            // FAN-WIDTH census (MTG_SAC_COLOR_TRACE): how wide is the fan the fold collapses?
+            // The fold can only save enumeration where width > 1; a provider that already
+            // collapses the candidate set (Dragonstorm's RestrictSacColorsToHasteAndRed) leaves
+            // nothing to fold. Atomic so a threaded batch aggregates; dumped at exit.
+            static const bool s_fan_census = EnvOn("MTG_SAC_COLOR_TRACE");
+            if (s_fan_census)
+            {
+                const std::size_t w = std::min<std::size_t>(colors.size(), 6);
+                g_sac_fan_width[w].fetch_add(1, std::memory_order_relaxed);
+            }
+            for (const std::string& col : colors)
+            {
+                Action a;
+                a.kind              = Action::Kind::SacForMana;
+                a.card_name         = p.card.m_name;
+                a.hand_index        = -1;                       // battlefield-sourced (independent)
+                a.cost              = ManaCost{};               // {0}: the cost is tap + sacrifice
+                a.ritual_float      = pd->params.sac_for_mana_amount;   // credited as wild (Solve)
+                // folded: left EMPTY -> resolved at apply. unfolded: this real colour at apply.
+                if (!fold) { a.chosen_float_color = col; }
+                a.sac_source_id     = p.card.m_number;          // per-instance id (mutual exclusion)
+                a.eval              = 0;
+                a.is_noncreature    = true;
+                actions.push_back(std::move(a));
+                if (fold) { break; }                            // ONE action, not one per colour
+            }
+        }
+    }
+}
+
 static std::vector<Action> CollectActions(const GameState& state, bool is_pre_combat)
 {
     CollectMemoScope collect_memo_scope(state);   // per-call memo for the emission helpers (CollectMemo)
@@ -45091,6 +45251,43 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     auto turn_pool = [&]() -> const ManaPool& {
         if (!pool_ready) { pool_memo = AvailableManaPool(state); pool_ready = true; }
         return pool_memo;
+    };
+    // THE SAC-FOR-MANA CRACKS a plan may include (Tinder Farm "{T}, Sacrifice this land: Add {R}{W}", Dwarven
+    // Ruins), as the {X} burn sizing must credit them: each crack is a plan action (EmitSacForManaActions), NOT in
+    // the board's pool, which holds only the source's plain tap -- so a crack is worth its DELTA over that tap
+    // (CreditFixedColorSac's exact rule). Returned as the distinct subset sums of the deltas (0 = no crack), so
+    // the X ladder can offer each crack count's max X (a plan with k cracks pays k deltas more). On-demand cracks
+    // (Lotus Bloom) and pay-sac sources are already in the pool and emit no action, so they add nothing here.
+    // Lazy for the haste gather's reason; {0} alone (no work) on every board without such a source.
+    bool             sac_x_ready = false;
+    std::vector<int> sac_x_sums;
+    auto sac_x_credits = [&]() -> const std::vector<int>& {
+        if (!sac_x_ready)
+        {
+            sac_x_ready = true;
+            sac_x_sums.assign(1, 0);
+            std::vector<Action> cracks;
+            EmitSacForManaActions(state, cracks);
+            std::vector<int> seen_src;
+            for (const Action& c : cracks)
+            {
+                if (std::find(seen_src.begin(), seen_src.end(), c.sac_source_id) != seen_src.end()) { continue; }
+                seen_src.push_back(c.sac_source_id);   // a source's colour variants are one crack
+                const CardDefinition* cd = CardDatabase::Instance().LookupInterned(c.card_name);
+                if (cd == nullptr) { continue; }
+                const int tap = cd->params.produces.empty() ? 0 : std::max(1, cd->params.produces_amount);
+                const int delta = c.ritual_float - tap;
+                if (delta <= 0) { continue; }
+                const std::size_t m = sac_x_sums.size();
+                for (std::size_t k = 0; k < m; ++k)
+                {
+                    const int v = sac_x_sums[k] + delta;
+                    if (std::find(sac_x_sums.begin(), sac_x_sums.end(), v) == sac_x_sums.end()) { sac_x_sums.push_back(v); }
+                }
+            }
+            std::sort(sac_x_sums.begin(), sac_x_sums.end(), std::greater<int>());
+        }
+        return sac_x_sums;
     };
     // The fade k-axis board/hand read (MTG_FADE_K_WINDOW), lazy for exactly the same reason: only a
     // Saproling Burst holding enough counters to be worth narrowing ever asks for it, and it is one
@@ -46434,7 +46631,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // apply (which recomputes with her on board) realises the discount for real.
             const bool hinata_assumed = HinataSubsetCreditEnabled() && !HinataInPlay(state)
                                      && HinataCastableFromHand(state);
-            const int ritual_credit = HinataRitualNetBonus(state, hinata_assumed);
+            int ritual_credit = HinataRitualNetBonus(state, hinata_assumed);
             xpool.wild += ritual_credit;
             // The credit above sizes X as if EVERY ritual in hand is cast first, and the provider's
             // XCandidates (Generic: the single max-affordable value) then offers only that X -- so a
@@ -46444,7 +46641,35 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // over the subsets of the rituals in hand, the empty subset included), and emit_x runs
             // once more per credit, adding only X values not already offered. The provider still
             // RESTRICTS each pass exactly as before. Empty with no ritual in hand -> byte-identical.
-            const std::vector<int> lesser_credits = LesserRitualCredits(state, hinata_assumed, ritual_credit);
+            std::vector<int> lesser_credits = LesserRitualCredits(state, hinata_assumed, ritual_credit);
+            // ...and the SAC-FOR-MANA cracks (sac_x_credits): a plan may crack any number of them, so the credit is
+            // every (ritual subset, crack subset) sum. The full pass sizes with all of them; every other sum gets
+            // its own pass exactly as a lesser ritual credit does. Storage Lands claude-play sweep seed 50507 gi 6
+            // T6: Crackle X=4 + the Tinder Farm crack was unfindable at any budget (the sizing saw the Farm as its
+            // {G} tap only); seed 50515 gi 14 T7: Fall of the Titans stopped at X=23 with X=25 payable off two
+            // Farm cracks. {0} on a board without a crack source -> byte-identical.
+            const std::vector<int>& sac_sums = sac_x_credits();
+            if (sac_sums.size() > 1)
+            {
+                std::vector<int> rit{ ritual_credit };
+                rit.insert(rit.end(), lesser_credits.begin(), lesser_credits.end());
+                const int sac_total = sac_sums.front();   // descending: the first is all cracks
+                std::vector<int> combined;
+                for (int r : rit)
+                {
+                    for (int c : sac_sums)
+                    {
+                        const int v = r + c;
+                        if (v != ritual_credit + sac_total
+                            && std::find(combined.begin(), combined.end(), v) == combined.end())
+                        { combined.push_back(v); }
+                    }
+                }
+                std::sort(combined.begin(), combined.end(), std::greater<int>());
+                ritual_credit += sac_total;
+                xpool.wild    += sac_total;
+                lesser_credits.swap(combined);
+            }
             // ASSUMED Hinata must herself be cast by the subset this sizing feeds, so her own mana
             // cost is not available to the payoff's X. Without this the max X overshoots by her
             // cost's worth of pips and the ONLY emitted variant is unpayable in every subset --
@@ -49965,160 +50190,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     // deck's spell costs (so an off-colour line stays reachable), opened to all five under
     // MTG_UNPRUNED(SacColor). The colour variants of ONE source are mutually exclusive (sac_source_id);
     // the subset evaluators reject selecting two of them. Emitted only when sac_for_mana_amount > 0.
-    {
-        bool have_sac_source = false;
-        for (const Permanent& p : state.battlefield)
-        {
-            if (p.controller_index != state.active_player_index || p.tapped) { continue; }
-            const CardDefinition* pd = CardDatabase::Instance().LookupCached(p.card);
-            if (pd && pd->params.sac_for_mana_amount > 0) { have_sac_source = true; break; }
-        }
-        if (have_sac_source)
-        {
-            // Candidate colours: the colours in the active player's nonland spell costs across all zones
-            // (order-independent set), or all five under the SacColor unpruned gate. Not hardcoded red.
-            // Shared with Apex of Power's colour enumeration (ChosenFloatColorCandidates).
-            std::vector<std::string> colors = ChosenFloatColorCandidates(state);
-
-            // FUNGIBLE-SOURCE CAP (DecisionProvider::FungibleSacSourceCap; USER 2026-08-16). Identical
-            // untapped sac sources are interchangeable -- k of them is the whole decision, WHICH k is
-            // noise -- but each emits |colors| actions and each becomes its own odometer group, so N of
-            // them multiply the plan space by (1+|colors|)^N for N+1 real outcomes. Enumerate at most
-            // `dup_cap` per (definition, storage/counter state) class; the remainder stay in play and
-            // are re-enumerated at the next breakpoint once some are spent. Classes are keyed on the
-            // same permanent state the tap backtracker's identical-sibling collapse uses, so two
-            // sources are only pooled when their activations really are interchangeable.
-            //
-            // The cap is the engine's 64-bit source-set width (the failure memo's and the mana
-            // cache's shared limit), NOT a tuned constant -- we ignore exactly the excess that would
-            // push a fungible class past it and nothing more. Every board in the suite is far below
-            // 64 identical untapped sac sources, so this is inert for them.
-            static const int s_dup_cap_env = []{ const char* e = std::getenv("MTG_SAC_DUP_CAP");
-                return (e && *e) ? std::atoi(e) : -1; }();
-            const int dup_cap = s_dup_cap_env >= 0 ? s_dup_cap_env
-                                                   : ResolveProvider(state).FungibleSacSourceCap();
-            // (def, storage_counters, counter-signature) -> how many already emitted.
-            std::vector<std::pair<std::pair<const CardDefinition*, int>, int>> dup_seen;
-            // LAKE OF THE DEAD's crack sacrifices ANOTHER land of a subtype (sac_for_mana_victim_land_
-            // subtype), so each crack consumes one victim: emit at most as many such cracks as there
-            // are victims of that subtype (a crack with no victim cannot be activated -- the subset
-            // math must never credit one). -1 = not counted yet for the subtype.
-            std::vector<std::pair<std::string, int>> victims_left;
-            auto victim_budget = [&](const std::string& sub, int self_number) -> int&
-            {
-                for (auto& e : victims_left) { if (e.first == sub) { return e.second; } }
-                int n = 0;
-                for (const Permanent& q : state.battlefield)
-                {
-                    if (q.controller_index != state.active_player_index || !q.card.IsLand()) { continue; }
-                    if (q.card.m_number == self_number) { continue; }
-                    if (LandHasSubtypeNow(state, q, sub)) { ++n; }
-                }
-                victims_left.emplace_back(sub, n);
-                return victims_left.back().second;
-            };
-            for (const Permanent& p : state.battlefield)
-            {
-                if (p.controller_index != state.active_player_index || p.tapped) { continue; }
-                const CardDefinition* pd = CardDatabase::Instance().LookupCached(p.card);
-                if (!pd || pd->params.sac_for_mana_amount <= 0) { continue; }
-                // ON-DEMAND (Lotus Bloom, Lake of the Dead): the PAYER cracks it when a cost needs it --
-                // never a plan action (USER 2026-11-04: "it should be on-demand and only done that way").
-                // The gates credit its supply (OnDemandSacSupplyNow), so this is a SWAP of the accounting.
-                if (state.deck_has_ondemand_sac && IsOnDemandSacDef(*pd)) { continue; }
-                if (!pd->params.sac_for_mana_victim_land_subtype.empty())
-                {
-                    int& left = victim_budget(pd->params.sac_for_mana_victim_land_subtype, p.card.m_number);
-                    if (left <= 0) { continue; }
-                    --left;
-                }
-                // {T} in a CREATURE's cost (Generator Servant): summoning sickness binds it (CR 302.6)
-                // unless it has haste. ApplySacForMana re-checks the same predicate. Param-gated.
-                if (pd->params.sac_for_mana_requires_tap && !CanTapNow(p, state.battlefield)) { continue; }
-                if (dup_cap > 0 && p.counters.empty())   // countered sources are never pooled
-                {
-                    const std::pair<const CardDefinition*, int> cls{ pd, p.storage_counters };
-                    auto it = std::find_if(dup_seen.begin(), dup_seen.end(),
-                                           [&](const auto& s) { return s.first == cls; });
-                    if (it == dup_seen.end()) { dup_seen.push_back({ cls, 1 }); }
-                    else if (it->second >= dup_cap) { continue; }   // fungible with one already emitted
-                    else { ++it->second; }
-                }
-                // SAC-COLOUR FOLD (MTG_SAC_COLOR_FOLD, DEFAULT ON, `=0` hatch): emit ONE colour-agnostic action
-                // instead of |colors| of them, and let TurnSolver::SacFloatColorFor pick the colour at
-                // apply from the plan's own demand. The subset math credits this action's output as
-                // ritual_float WILD either way, so the fan's variants are indistinguishable to the test
-                // that decides them -- they only ever differed at apply, which is where the fold resolves
-                // them. Each source is its own odometer GROUP, so this collapses (1+|colors|) options to
-                // 2 per source: on FiveColour a Lotus goes 6 -> 2, and the documented 9-Treasure
-                // Mirrorwing board goes 3^9 = 19,683 -> 2^9 = 512.
-                // See docs/design/lump-mana-sources-as-payment-sources.md.
-                // SCOPED TO MULTI-MANA LUMPS (amount >= 2) BY MEASUREMENT, 2026-08-21. The fold was
-                // first built for every sac source; the regression suite rejected that on TREASURES.
-                // Mirrorwing stacks up to 9 Treasure tokens, and resolving each one's colour by a
-                // sequential demand-greedy cannot match what the enumerated fan finds across many
-                // one-mana sources: 4/4 mirrorwing searched keys worse over two independent seeds
-                // (d3 +0.0150/+0.0150, d5 +0.0300/+0.0500; searched slower=17 vs faster=3), while
-                // FiveColour and Dragonstorm were neutral-to-better. A single 3-mana Lotus has no such
-                // combinatorial partner to coordinate with, which is exactly where the greedy is sound.
-                // So Treasures (amount 1) keep the fan; Lotus / Lotus Bloom (amount 3) fold.
-                // NOTE this inverts the doc's original expectation that treasures were the safe half.
-                // §2a: a pay-sac source is owned by the PAYMENT solver -- emit no action at all,
-                // so its odometer group disappears rather than merely collapsing 3 -> 2. This is the
-                // whole point of MTG_TREASURE_PAY_SOURCE; EffectiveProduces has already made it a real
-                // source, so skipping here is a SWAP of the accounting, not a loss of the mana.
-                if (IsPaySacSource(*pd)) { continue; }
-                // COLOUR-PINNED source (Eldrazi Spawn's "Add {C}"): the colour is not a decision, so
-                // emit exactly ONE action carrying the pin. No fan to search and no fold to make --
-                // this is the degenerate |colors| == 1 case, handled explicitly so the pin cannot be
-                // overwritten by a candidate colour the card does not produce. Reached only when the
-                // pay-sac route is off (IsPaySacSource skips above when it is on); the two routes
-                // agree on the colour, so the pin holds either way.
-                if (!pd->params.sac_for_mana_color.empty())
-                {
-                    Action a;
-                    a.kind               = Action::Kind::SacForMana;
-                    a.card_name          = p.card.m_name;
-                    a.hand_index         = -1;
-                    a.cost               = ManaCost{};
-                    a.ritual_float       = pd->params.sac_for_mana_amount;
-                    a.chosen_float_color = pd->params.sac_for_mana_color;
-                    a.sac_source_id      = p.card.m_number;
-                    a.eval               = 0;
-                    a.is_noncreature     = true;
-                    actions.push_back(std::move(a));
-                    continue;
-                }
-                const bool fold = SacColorFoldEnabled() && pd->params.sac_for_mana_amount >= 2;
-                // FAN-WIDTH census (MTG_SAC_COLOR_TRACE): how wide is the fan the fold collapses?
-                // The fold can only save enumeration where width > 1; a provider that already
-                // collapses the candidate set (Dragonstorm's RestrictSacColorsToHasteAndRed) leaves
-                // nothing to fold. Atomic so a threaded batch aggregates; dumped at exit.
-                static const bool s_fan_census = EnvOn("MTG_SAC_COLOR_TRACE");
-                if (s_fan_census)
-                {
-                    const std::size_t w = std::min<std::size_t>(colors.size(), 6);
-                    g_sac_fan_width[w].fetch_add(1, std::memory_order_relaxed);
-                }
-                for (const std::string& col : colors)
-                {
-                    Action a;
-                    a.kind              = Action::Kind::SacForMana;
-                    a.card_name         = p.card.m_name;
-                    a.hand_index        = -1;                       // battlefield-sourced (independent)
-                    a.cost              = ManaCost{};               // {0}: the cost is tap + sacrifice
-                    a.ritual_float      = pd->params.sac_for_mana_amount;   // credited as wild (Solve)
-                    // folded: left EMPTY -> resolved at apply. unfolded: this real colour at apply.
-                    if (!fold) { a.chosen_float_color = col; }
-                    a.sac_source_id     = p.card.m_number;          // per-instance id (mutual exclusion)
-                    a.eval              = 0;
-                    a.is_noncreature    = true;
-                    actions.push_back(std::move(a));
-                    if (fold) { break; }                            // ONE action, not one per colour
-                }
-            }
-        }
-    }
+    EmitSacForManaActions(state, actions);
 
     // --- Goblins tribal activated outlets (Krenko tap / sac-a-Goblin / Twinshot channel) ---
     {
@@ -143015,6 +143087,11 @@ static std::string LineSummaryOfPlan(const TurnSolver::Plan& p, const GameState*
                                      + sd->params.sac_for_mana_victim_land_subtype);
                 continue;
             }
+            // A SacForMana crack sacrifices the SOURCE ITSELF (Tinder Farm, Lotus Bloom, a Treasure), never a creature
+            // (the menu label in main.cpp says the same); only a SacCreatureOutlet eats creatures.
+            // (Utopia Mycon's mana half is a SacForMana that eats a Saproling: a sac_creature_outlet keeps the count.)
+            if (a.kind == Action::Kind::SacForMana && !(sd != nullptr && sd->params.sac_creature_outlet))
+            { cast_names.push_back(a.card_name + ": sacrifice"); continue; }
             cast_names.push_back(a.card_name + ": sac " + std::to_string(k)
                                  + (k == 1 ? " creature" : " creatures"));
         }

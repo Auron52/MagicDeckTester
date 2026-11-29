@@ -621,3 +621,56 @@ TEST_CASE("cast cap: an order that casts past Irencrag's cap is recognised; the 
     CHECK(SLInZone(ex.players[0].hand, "Crackle with Power"));
 }
 
+// Defect 4 (sweep game 6, seed 50507 gi 6 T6; game 14, seed 50515 gi 14 T7): the {X} sizing read the board's pool,
+// where Tinder Farm counts only as its {G} tap, so "crack the Farm and Crackle for one more X" was unfindable at any
+// budget. Each crack count now gets its own max X (the LesserRitualCredits shape); the plan pays and deals it in both
+// worlds.
+TEST_CASE("{X} burn: a Tinder Farm crack funds the bigger X, and the X without the crack stays findable (both worlds)")
+{
+    GameState s; s.active_player_index = 0; s.turn_number = 6; s.players[1].life = 20;
+    for (int i = 0; i < 6; ++i) { SLPut(s, "Mountain", 10 + i); }
+    SLPut(s, "Tinder Farm", 16);
+    s.players[0].hand = { SLCard("Crackle with Power", 20) };
+    for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+    // Without the crack: 7 mana -> X = (7 - 2) / 3 = 1. With it: 6 R + {R}{W} = 8 -> X = 2.
+    bool x1_plain = false, x2_crack = false;
+    for (const TurnSolver::Plan& pl : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        bool crack_farm = false; const Action* x = nullptr;
+        for (const Action& a : pl.actions)
+        {
+            if (a.kind == Action::Kind::SacForMana && a.card_name.str() == "Tinder Farm") { crack_farm = true; }
+            if (a.kind == Action::Kind::CastFromHand && a.card_name.str() == "Crackle with Power") { x = &a; }
+        }
+        if (x == nullptr) { continue; }
+        if (x->chosen_x == 1 && !crack_farm) { x1_plain = true; }
+        if (x->chosen_x != 2 || !crack_farm) { continue; }
+        x2_crack = true;
+        GameState ro = s;
+        TurnSolver::ApplyPlan(ro, pl, true);
+        CHECK(ro.players[1].life == 10);
+        AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+        MtgTestSeam::CommitPhasePlan(eng, pl, true);
+        GameState ex = s;
+        eng.TakeTurn(ex, true, SLResolveStack);
+        CHECK(ex.players[1].life == 10);
+        CHECK(SLCount(ex, "Tinder Farm") == 0);
+    }
+    CHECK(x1_plain);
+    CHECK(x2_crack);
+
+    // Fall of the Titans {X}{X}{R} with two Farms and three Mountains: 5 -> X 2; one crack 6 -> X 2; both 7 -> X 3.
+    GameState f; f.active_player_index = 0; f.turn_number = 6; f.players[1].life = 20;
+    for (int i = 0; i < 3; ++i) { SLPut(f, "Mountain", 10 + i); }
+    SLPut(f, "Tinder Farm", 16); SLPut(f, "Tinder Farm", 17);
+    f.players[0].hand = { SLCard("Fall of the Titans", 20) };
+    for (int i = 0; i < 4; ++i) { f.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+    int best = 0;
+    for (const TurnSolver::Plan& pl : TurnSolver::EnumerateMainPlans(f, true))
+    {
+        for (const Action& a : pl.actions)
+        { if (a.kind == Action::Kind::CastFromHand && a.card_name.str() == "Fall of the Titans") { best = std::max(best, a.chosen_x); } }
+    }
+    CHECK(best == 3);
+}
+
