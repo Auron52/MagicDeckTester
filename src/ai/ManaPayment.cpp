@@ -13545,6 +13545,146 @@ void ScaledFedRecolourAfterForTest(GameState& state, const ManaCost& cost, const
     ScaledFedRecolourAfter(state, cost, pre);
 }
 
+// ---- STORAGE FIT (MTG_PAY_STORAGE_FIT, DEFAULT ON; =0 disables) --------------------------------------------------
+// A storage land (Dwarven Hold, Mercadian Bazaar, Hollow Trees, Rushwood Grove) BURSTS every counter on one tap and the
+// surplus floats, so WHICH banked sources pay a bill decides how much of the bank is lost. The greedy takes them in rank
+// / board order (storage 62, a sole-colour source such as Gemstone Mine 63) and the backtracker keeps its first covering
+// set; MTG_PAY_SHRINK / MTG_PAY_REFINE give back only a SUBSET of the taps, never a swap. Storage Lands claude-play
+// sweep 2, seed 50602 gi 1 T5, "Gemstone Mine; Seething Song, Irencrag Feat, Emrakul": the Song's {2}{R} took Sandstone
+// Needle's {R}{R} + Hollow Trees' two counters (a {G} floating away) where the Needle + Gemstone Mine pay exactly, and
+// Emrakul's {15} took Dwarven Hold 3 + the Mine for the last three where the Hold alone pays them -- two counters and
+// two mana lost, and the turn's float {R}{R}.
+//
+// After an outermost payment has committed: when it burst a charged storage land AND left mana floating, the same bill
+// is paid again on scratch copies of the board as it was, each time with a subset of the payment's BANKED taps
+// (storage lands, depletion lands, charge/mining lands; at most six) held out. The candidate that spends the least
+// banked mana -- storage counters, depletion counters x their tap yield, charge counters -- net of the float the rest
+// of the applying line can still take, is made instead (the board restored field by field, as MTG_PAY_REFINE does), provided it leaves the turn no less mana in
+// total (float + untapped supply), no less life or energy, no zone changed, and the rest of the applying line payable
+// whenever the engine's payment left it so. Ties keep the engine's payment. Mana payment is the standing greedy
+// exemption; every candidate is a legal payment of the same bill, colour-exact by the payer itself. Shared payer:
+// executor, rollout and human play pay through it alike (lockstep). Inert on a board without a charged storage land.
+static bool PayStorageFitOn()
+{
+    static const bool on = EnvOn("MTG_PAY_STORAGE_FIT", true);
+    return on;
+}
+namespace
+{
+thread_local bool t_storage_fitting = false;
+
+bool BoardHasChargedStorage(const GameState& s)
+{
+    const int a = s.active_player_index;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != a || p.tapped || p.storage_counters <= 0 || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.storage_land) { return true; }
+    }
+    return false;
+}
+
+// The banked mana a payment consumed, read against the board as it was before (the snapshot's fields).
+int StorageFitBankedSpent(const GameState& s, const PayRefineSnap& pre)
+{
+    const int a = s.active_player_index;
+    int spent = 0;
+    for (std::size_t i = 0; i < s.battlefield.size() && i < pre.bf.size(); ++i)
+    {
+        const Permanent& p = s.battlefield[i];
+        if (p.controller_index != a) { continue; }
+        spent += std::max(0, pre.bf[i].storage - p.storage_counters);
+        spent += std::max(0, pre.charge[i] - p.charge_counters);
+        if (pre.bf[i].depletion > 0)
+        {
+            int now = 0;
+            for (const Counter& c : p.counters) { if (c.type == Counter::Type::Depletion) { now = c.count; break; } }
+            const int used = pre.bf[i].depletion - std::max(0, now);
+            if (used > 0)
+            {
+                const CardDefinition* d = p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(p.card);
+                spent += used * std::max(1, d != nullptr ? ManaProducedPerTap(*d) : 1);
+            }
+        }
+    }
+    return spent;
+}
+
+void StorageFitAfter(GameState& state, const ManaCost& cost_in, bool for_creature, ManaPool* available,
+                     bool honor_legacy_cco, const PayRefineSnap& pre)
+{
+    const int a = state.active_player_index;
+    if (state.battlefield.size() != pre.bf.size() || state.players[a].graveyard.size() != pre.gy
+        || state.players[1 - a].life != pre.opp_life || state.opponent_lost_life_this_turn != pre.oll)
+    { return; }
+    std::vector<int> cand;   // card numbers of the banked sources this payment tapped
+    bool burst = false;
+    for (std::size_t i = 0; i < state.battlefield.size(); ++i)
+    {
+        const Permanent& p = state.battlefield[i];
+        if (p.controller_index != a || !p.tapped || pre.bf[i].tapped || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        const bool store = d->params.storage_land && pre.bf[i].storage > 0;
+        if (store) { burst = true; }
+        if (store || pre.bf[i].depletion > 0 || pre.charge[i] > p.charge_counters) { cand.push_back(p.card.m_number); }
+    }
+    if (!burst || cand.size() > 6 || FloatTotal(state) <= 0) { return; }
+    // The score: banked mana spent, net of the float the rest of the applying line can still take (a unit floated
+    // into the line's next cast is not lost -- Storage Lands seed 50602 gi 1: Hollow Trees' {G} over Seething Song's
+    // {2}{R} pays Irencrag Feat's {1} -- while one floated past the line's end is).
+    const ManaCost later = RampLaterBill(cost_in);
+    const int rest_mv = later.ManaValue();
+    auto score = [&](const GameState& g) -> int
+    { return StorageFitBankedSpent(g, pre) - std::min(FloatTotal(g), std::max(0, rest_mv)); };
+    const int score0  = score(state);
+    const int avail0  = AvailableManaPool(state).Total();
+    const int life0 = state.players[a].life, energy0 = state.players[a].energy_counters;
+    const bool line_check = rest_mv > 0 && LineBillPayable(state, later, for_creature);
+    std::vector<int> best;
+    int best_score = score0;
+    {
+        const RevealLogPause quiet;
+        t_storage_fitting = true;
+        ++t_refine_probe;   // scratch copies only: no [tapdbg] line (see TapDbgReal)
+        struct Reset { ~Reset() { t_storage_fitting = false; --t_refine_probe; } } reset;
+        RampScratch sc(state);
+        GameState& b = sc.Board();
+        ManaPool av;
+        const std::uint32_t nc = static_cast<std::uint32_t>(cand.size());
+        for (std::uint32_t m = 1; m < (1u << nc); ++m)
+        {
+            std::vector<int> held;
+            for (std::uint32_t k = 0; k < nc; ++k) { if (m & (1u << k)) { held.push_back(cand[k]); } }
+            b = state;
+            pre.Restore(b, nullptr);
+            av = pre.av;
+            if (!PayHoldingSet(b, held, cost_in, for_creature, available != nullptr ? &av : nullptr, honor_legacy_cco))
+            { continue; }
+            if (b.battlefield.size() != pre.bf.size() || b.players[a].graveyard.size() != pre.gy
+                || b.players[1 - a].life != pre.opp_life) { continue; }
+            if (b.players[a].life < life0 || b.players[a].energy_counters < energy0) { continue; }
+            const int sc_b = score(b);
+            if (sc_b >= best_score) { continue; }
+            if (AvailableManaPool(b).Total() < avail0) { continue; }
+            if (line_check && !LineBillPayable(b, later, for_creature)) { continue; }
+            best = held; best_score = sc_b;
+        }
+    }
+    if (best.empty()) { return; }
+    // Make it on the real board: back to the pre-payment fields, then the held payment.
+    PayRefineSnap made;
+    made.Take(state, available);
+    pre.Restore(state, available);
+    t_storage_fitting = true;
+    const bool ok = PayHoldingSet(state, best, cost_in, for_creature, available, honor_legacy_cco);
+    t_storage_fitting = false;
+    // Verified on a copy, refused here (a failed payment leaves the board as it found it): keep the engine's own.
+    if (!ok && state.battlefield.size() == made.bf.size()) { made.Restore(state, available); }
+}
+}   // namespace
+
 static bool TapForCostSharedCore(GameState& state, const ManaCost& cost_in, bool for_creature,
                                  ManaPool* available, bool honor_legacy_cco)
 {
@@ -13650,7 +13790,16 @@ static bool TapForCostSharedCore(GameState& state, const ManaCost& cost_in, bool
         if (!ok) { ok = TapForCostSharedDiag(state, cost_in, for_creature, available, honor_legacy_cco); }
     }
     else if (!state.dmg_events_armed)
-    { ok = TapForCostSharedDiag(state, cost_in, for_creature, available, honor_legacy_cco); }
+    {
+        // MTG_PAY_STORAGE_FIT (StorageFitAfter, above): the board as this payment found it, for the banked-mana check
+        // once it has committed. Taken only on a board with a charged untapped storage land.
+        std::optional<PayRefineSnap> sfit_pre;
+        if (t_pay_nest == 1 && !t_pay_refining && !t_storage_fitting && !manaoracle::t_float_only
+            && g_seed_pay_split == 0 && PayStorageFitOn() && BoardHasChargedStorage(state))
+        { sfit_pre.emplace(); sfit_pre->Take(state, available); }
+        ok = TapForCostSharedDiag(state, cost_in, for_creature, available, honor_legacy_cco);
+        if (ok && sfit_pre) { StorageFitAfter(state, cost_in, for_creature, available, honor_legacy_cco, *sfit_pre); }
+    }
     else
     {
         // PREVENT DAMAGE (armed only). The payment's taps recorded their triggers on the permanents

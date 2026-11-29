@@ -826,3 +826,107 @@ TEST_CASE("cast cap: a Tinder Farm crack is not a spell after Irencrag Feat -- S
     CHECK(x3);
     CHECK(x2_one_song);   // Song, Irencrag, Crackle X=2 (6 -> 9 = 3*2 + 2 + 1 spare) stays a line too
 }
+
+// Round-2 sweep flag B (seed 50602 gi 1 T5, seed 50608 gi 7 T8): once a bill needs storage, the payer burst storage
+// lands (all counters per tap) in board order, so mana floated away and counters were lost where an exact payment
+// existed. Per-cast payer (MTG_PAY_STORAGE_FIT): Emrakul's {15} over eleven floating {R} takes Dwarven Hold 3 +
+// Rushwood Grove 1 and keeps Hollow Trees' two counters -- not Dwarven Hold + Hollow Trees with a {R} floating.
+TEST_CASE("storage lands: the per-cast payer bursts the storage subset that pays exactly, not the first in board order")
+{
+    GameState s; s.active_player_index = 0; s.turn_number = 5; s.players[1].life = 20;
+    SLPut(s, "Dwarven Hold", 10).storage_counters = 3;
+    SLPut(s, "Hollow Trees", 11).storage_counters = 2;
+    SLPut(s, "Rushwood Grove", 12).storage_counters = 1;
+    s.floating_mana.red = 11;
+    ManaCost c15; c15.generic = 15;
+    ManaPool avail = AvailableManaPool(s, nullptr);
+    AIEngine ai;
+    REQUIRE(MtgTestSeam::TapForCost(ai, s, c15, avail, false));
+    CHECK(s.battlefield[0].tapped);                  // Dwarven Hold 3
+    CHECK_FALSE(s.battlefield[1].tapped);            // Hollow Trees kept, two counters banked
+    CHECK(s.battlefield[1].storage_counters == 2);
+    CHECK(s.battlefield[2].tapped);                  // Rushwood Grove 1
+    CHECK(s.floating_mana.Total() == 0);             // nothing floated away
+}
+
+// ...and the same game's whole line (Seething Song, Irencrag Feat, Emrakul off Sandstone Needle, Gemstone Mine, the
+// three storage lands and Lotus Bloom), in both apply worlds: exactly 22 paid, Hollow Trees' two counters kept.
+TEST_CASE("storage lands: Song, Irencrag, Emrakul pays exactly and keeps Hollow Trees (both worlds)")
+{
+    GameState s; s.active_player_index = 0; s.turn_number = 5; s.players[1].life = 20;
+    SLPut(s, "Dwarven Hold", 10).storage_counters = 3;
+    SLPut(s, "Hollow Trees", 11).storage_counters = 2;
+    SLPut(s, "Rushwood Grove", 12).storage_counters = 1;
+    SLPut(s, "Sandstone Needle", 13);
+    { Counter dep; dep.type = Counter::Type::Depletion; dep.count = 2; s.battlefield.back().counters.Add(dep); }
+    SLPut(s, "Gemstone Mine", 14).charge_counters = 3;
+    SLPut(s, "Lotus Bloom", 15);
+    s.players[0].hand = { SLCard("Seething Song", 20), SLCard("Irencrag Feat", 21), SLCard("Emrakul, the Aeons Torn", 22) };
+    for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+    bool found = false;
+    for (const TurnSolver::Plan& pl : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        if (SLCasts(pl) != 3) { continue; }
+        found = true;
+        GameState ro = s;
+        TurnSolver::ApplyPlan(ro, pl, true);
+        AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+        MtgTestSeam::CommitPhasePlan(eng, pl, true);
+        GameState ex = s;
+        eng.TakeTurn(ex, true, SLResolveStack);
+        for (const GameState* g : { &ro, &ex })
+        {
+            CHECK(SLCount(*g, "Emrakul, the Aeons Torn") == 1);
+            CHECK(g->battlefield[1].card.m_name.str() == "Hollow Trees");
+            CHECK_FALSE(g->battlefield[1].tapped);
+            CHECK(g->battlefield[1].storage_counters == 2);
+            CHECK(g->floating_mana.Total() == 0);
+        }
+        break;
+    }
+    CHECK(found);
+}
+
+// Whole-turn prepay (MTG_PREPAY_STORAGE_FIT): {G} + {15} on Bazaar 6, Bazaar 5, Grove 4, Hollow Trees 3, Dwarven Hold 2
+// and three renewable lands. The renewable three pay first and the storage subset is the fewest counters that cover the
+// rest (13: never the old 18 with {R}{G} floating and the basics untapped).
+TEST_CASE("storage lands: the whole-turn prepay spends the renewable lands and the fewest storage counters")
+{
+    GameState s; s.active_player_index = 0; s.turn_number = 8; s.players[1].life = 20;
+    SLPut(s, "Mercadian Bazaar", 10).storage_counters = 6;
+    SLPut(s, "Mercadian Bazaar", 11).storage_counters = 5;
+    SLPut(s, "Rushwood Grove", 12).storage_counters = 4;
+    SLPut(s, "Hollow Trees", 13).storage_counters = 3;
+    SLPut(s, "Dwarven Hold", 14).storage_counters = 2;
+    SLPut(s, "Forest", 15);
+    SLPut(s, "Stomping Ground", 16);
+    SLPut(s, "Tinder Farm", 17);
+    s.players[0].hand = { SLCard("Drop of Honey", 20), SLCard("Emrakul, the Aeons Torn", 21) };
+    for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+    bool found = false;
+    for (const TurnSolver::Plan& pl : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        if (SLCasts(pl) != 2 || pl.actions.size() != 2) { continue; }
+        found = true;
+        GameState ro = s;
+        TurnSolver::ApplyPlan(ro, pl, true);
+        AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+        MtgTestSeam::CommitPhasePlan(eng, pl, true);
+        GameState ex = s;
+        eng.TakeTurn(ex, true, SLResolveStack);
+        for (const GameState* g : { &ro, &ex })
+        {
+            CHECK(SLCount(*g, "Emrakul, the Aeons Torn") == 1);
+            int left = 0;
+            for (const Permanent& p : g->battlefield) { left += p.storage_counters; }
+            CHECK(left == 20 - 13);
+            for (const Permanent& p : g->battlefield)
+            {
+                const std::string nm = p.card.m_name.str();
+                if (nm == "Forest" || nm == "Stomping Ground" || nm == "Tinder Farm") { CHECK(p.tapped); }
+            }
+        }
+        break;
+    }
+    CHECK(found);
+}
