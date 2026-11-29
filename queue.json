@@ -8,6 +8,13 @@
    "id": "a7c2d36c718e:phase-1-2-deck-analyzer",
    "joined": "2026-11-29T21:21:00Z",
    "note": "Treefolk deck analysis and verification"
+  },
+  {
+   "branch": "wip/land-1203",
+   "host": "839667a3a15d",
+   "id": "839667a3a15d:wip/land-1203",
+   "joined": "2026-11-29T22:16:03Z",
+   "note": ""
   }
  ]
 }
