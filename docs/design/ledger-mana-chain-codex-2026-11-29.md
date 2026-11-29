@@ -53,7 +53,7 @@ USER's *"Please continue autonomously overnight."*: run the mana_clean gates and
 - **No landing in flight.** Claude's queue entry is gone; the next landing joins fresh from a new worktree off origin.
 
 ## B. After that
-- **wip/ds-slow** next (agent "ds-slow 4", not launched): `logs/ds-slow/ds-slow-handoff3.md` -- rebuild, test and
+- **wip/ds-slow**: agent "ds-slow 4" RUNNING since 18:30 (brief `build/scratch/ds_slow_brief4.txt`, handoff `logs/ds-slow/ds-slow-handoff4.md`; it rebases onto origin first): `logs/ds-slow/ds-slow-handoff3.md` -- rebuild, test and
   verify the parked `logs/ds-slow/uo-memo-nearest.patch` (MTG_UO_DFS_MEMO_NEAREST, memo at the apply site's
   nearest-order search, 4,693 failing searches walked in full), then re-profile. Note: binaries under build/ read
   cards.json from the PRIMARY checkout, so run units in a tree on the current origin. ds-slow CI 46277657733 running.
