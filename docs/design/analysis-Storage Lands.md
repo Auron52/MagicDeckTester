@@ -142,9 +142,19 @@ routing table.
   payability bounds and X ladders unchanged -- the fidelity defect of the old per-spell cut cannot recur); at the mana
   boundary that empties the pool (CrossManaBoundary + the draw-step empties, both worlds) the unspent float of a
   storage land's colour, up to what it burst this phase, goes back onto ONE storage land, unless the library moved this
-  phase (no clairvoyance). Selection: prepay STORAGE_FIT subsets fewest LANDS first, then fewest counters;
-  StorageFitAfter scores the refund and one forgone charge per storage land tapped (both charge modes forgo exactly one
-  counter per turn tapped for mana), ties to fewer counters removed. Bazaar / Hold / Grove / Hollow Trees notes rewritten.
+  phase (no clairvoyance). Selection: see the USER's selection order below (both charge modes forgo exactly one counter per turn
+  tapped for mana under the engine's end-of-turn charge model). Bazaar / Hold / Grove / Hollow Trees notes rewritten.
+  **SELECTION ORDER -- USER ruling 2026-11-29 ~08:00 UTC** (settles the 4 / 2 / 1 fork; supersedes "least banked
+  spent"), VERBATIM: *"Hmm... Good point. I guess it is correct to keep as many as well can storing for the turn. In
+  that situation you mentioned tapping the 4 leaves us with 1, 3, 2 for next turn vs 5 0 0 by tapping both. Hence
+  tapping fewer storage lands is preferable. However, if we had 4, 3, 2, 1 I would tap the 3 because you want to tap
+  as few as possible on a subsequent turn. That means that having a 5-mana producing land would be preferable. So, the
+  top priority is required colours, followed by tapping as few as possible, followed by retaining higher storage
+  counter count."* Read as: (1) colour-exact payments only; (2) FEWEST storage lands tapped; (3) most counters retained
+  into next turn (after the refund and the untapped lands' charges), ties to the CONCENTRATED next-turn vector (counts
+  sorted descending, lexicographically larger wins); (4) fewer counters removed. {4,2,1} need 3 -> the 4 alone (1,3,2
+  next turn); {4,3,2,1} need 3 -> the 3 (5,0,3,2). Both payers (prepay STORAGE_FIT rungs, per-cast StorageFitAfter)
+  score through ONE struct, `StorageSelectKey` (SpellEffects.h); both examples are unit tests.
 - **D2 -- Maze of Ith's ability omitted (sound fold).** It targets only an ATTACKING creature; the goldfish opponent
   never attacks, so every target is one of our attackers, and it prevents that creature's combat damage. Untapping
   buys nothing here (Emrakul has no tap ability; nothing attacks into it). Strictly dominated in this list.
