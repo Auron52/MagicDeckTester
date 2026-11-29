@@ -24304,6 +24304,18 @@ bool CreatureGivingProvider::SacTutorFreeGainPut(const CardDefinition& d) const
 // Returns the FULL ordered list rather than a single pick: the engine's FetchSearchCap (2) decides
 // how many the search actually branches on, so the policy stays a ranking and the search keeps its
 // say. MTG_UNPRUNED opens the whole list, as everywhere else.
+bool FiveColourProvider::CollectedActionAllowed(const GameState&, const Action& a, bool) const
+{
+    // Oko makes Food, and Generous Ent's new Food definition exposes its printed
+    // life-gain activation to every deck. Five Colour has no life-gain payoff and
+    // the passive opponent cannot deal damage. Spending two mana and sacrificing
+    // Food cannot advance its kill; keeping the artifact also preserves Oko's
+    // option to turn it into a 3/3 Elk. Human play bypasses this search filter.
+    return !(a.kind == Action::Kind::ActivatePermAbility
+             && a.ability_mode == Action::AbilityMode::TapLifegain
+             && a.card_name == "Food Token");
+}
+
 // Hold a live UTILITY mana source out of combat when its TAP is worth more than its chip damage
 // (USER-REPORTED 2026-08-09: "Deathrite only very rarely wants to attack, because it has abilities
 // which are more useful"). The reported misplay: Deathrite Shaman (a 1/2) swung for 1, which tapped

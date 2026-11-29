@@ -2482,6 +2482,8 @@ public:
     CertStance Certificate() const override
     { return { CertState::NotAssessed, "NOT ASSESSED. Test: is combat the ONLY route to the opponent's life, and does nothing in the pool grant haste or untap? See SnowProvider/FungusProvider for the worked shape." }; }
     const char* Name() const override { return "FiveColour"; }
+    bool RestrictsCollectedActions() const override { return true; }
+    bool CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const override;
     std::vector<std::string> FetchCandidates(const GameState&, int, const CardParams&) const override;
     bool ConsiderFetchHold(const GameState&, const CardDefinition&) const override { return false; }
     // Fetch search breadth: TOP ENTRY ONLY, this deck's reviewed policy (USER 2026-08-21, "I meant for our
