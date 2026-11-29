@@ -296,6 +296,8 @@ FOLLOW-UPS: the Pirates routing unit test resolves decks/ next to the binary (pr
 - **OWED (mine):** queue the Hinata-style d5 beam-off (W3 beam 0) A/B for Anti-Lifegain / Creature Giving / Dragonstorm (adopt if every deck net <= 0, searched weighted). Maze gate filler waiter bbhw5mk1l (DONE3) -> commit record. Follow-ups list in the 10:45 entry stands.
 - **USER DECISIONS OPEN:** Bruna 7a/7b (after BRUNA-RO reports); sac-fodder CPU trade (only if no priced arm passes). Heath Q1/Q2 and TOKEN_SELF direction are ANSWERED (above).
 
+**01:05 UTC 11-29** -- I STOPPED the Worldfire agent at 443K context, with no handoff. Its WIP is pushed at wip/wf-fix 19617d292 (continuation line seeds, rung in-order walk, keep-maker; UNBUILT, with the temp WF-TEMP-DEBUG trace still in). Worldfire agent 2 is launched to reconstruct its state from that WIP and finish the fix; its brief is build/scratch/wf_brief2.txt. I asked the Knights agent (259K) to hand off; its final message is the handoff, which I will write to logs/oracle-knights/knights-handoff.md. DS round 5 agent 3 is still alive: its chainC is running the cut3 instruction counts. cut1/cut2 bring DS on-off from +0.20% to about +0.03%. Cron b2f99aef was replaced by 0b71610e, whose prompt names the current agents and chains.
+
 **00:55 UTC 11-29 (pre-compaction STATE)** -- As 22:55 11-28, plus: KILLED the Worldfire agent's full-parallel ./build.sh
 (~30 cc1plus beside the 28-thread gate; MemAvailable 6 GB) at 00:48; told the WF and Knights agents to build ONLY via
 `flock claude_build.lock bash scripts/box_lane.sh --slots 2 --cap-gb 6 -- env MTG_BUILD_JOBS=2 ./build.sh` -- PUT THAT
