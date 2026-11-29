@@ -288,7 +288,10 @@ static_assert(std::is_trivially_copyable_v<Permanent>,
 // cast, and Build() compares only END-OF-TURN states -- so two end-of-turn siblings differing only in
 // it have identical futures. (Mid-turn identity keys are another matter: TurnSolver's BuildSimKey
 // folds its vanished-land residual, gated on a same-turn reader in hand.)
-static_assert(sizeof(Player) == 216,
+// 216 -> 224 (2026-11-29, Dragonstorm CPU): Library gained `m_seal` (MTG_LIB_SEAL), a CONTENT IDENTITY, not game
+// state: equal nonzero seals imply equal libraries, so it only short-cuts Library::operator== to the same verdict.
+// Nothing reads it as a value and two boards differing only in it are the same board. Nothing to fold.
+static_assert(sizeof(Player) == 224,
               "Player changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
 // 688 -> 696 (2026-09-01): ManaPool gained `wild_c`, and GameState embeds one as floating_mana.
@@ -702,7 +705,9 @@ static_assert(sizeof(Player) == 216,
 // physical game states remain equivalent for dominance, so only the size guard changes.
 // +0 bytes (2026-11-28, Storage Lands): `deck_has_least_power_destroy` (a bool in the 3-byte hole after
 // deck_has_demon_triggers) -- a DECK CONSTANT stamped once in StampDeckTraits, nothing to fold.
-static_assert(sizeof(GameState) == 1752,   // Zombies continuation marker and deck constants
+// +24 bytes (2026-11-29, MTG_LIB_SEAL): the three Libraries (two Players' and opponent2_library) each gained the 8-byte
+// seal, a content identity (see the Player note above) -- nothing to fold.
+static_assert(sizeof(GameState) == 1776,   // Library seals (+24)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");

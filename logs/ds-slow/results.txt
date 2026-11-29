@@ -212,3 +212,110 @@ m2_sp_ver MISMATCH lines=0 rc=0
    5.20% 0.00% [.] _ZL22EnumeratePlansWithLandRK9GameStatebP12PbLazyLayout 
    5.16% 0.00% [.] _ZL9FSLineWinRK9GameStateiiibP18TranspositionTableP11FSLineCacheP12SearchBudget 
    4.34% 4.34% [.] __memmove_avx512_unaligned_erms 
+## cut 3 (mtg_s1: MTG_LIB_SEAL default ON; off = MTG_LIB_SEAL=0 on the same binary). Binaries run from build/scratch/ds-slow/ut/bin (data dirs symlinked to this worktree: an exe under build/ resolves cards.json / heuristic_defaults.env off the PRIMARY checkout)
+s1_rep_on instructions=223805757377
+  ds_g11: played=1 avg=4.0000 digest=8a12b8416a0ad25e units=38896
+s1_rep_off instructions=258297143523
+  ds_g11: played=1 avg=4.0000 digest=8a12b8416a0ad25e units=38896
+s1_rep_on_x0 instructions=152483715328
+  ds_g11: played=1 avg=5.0000 digest=7b97fb38dff690c5 units=27703
+s1_ds200_on instructions=330561901198
+  ds_o0: played=25 avg=4.5200 digest=8a2ff5cc903b6d3e units=97253
+  ds_o100: played=25 avg=4.1600 digest=967beca61c86d868 units=38490
+  ds_o125: played=25 avg=4.0000 digest=4dea092cc4a05a24 units=11112
+  ds_o150: played=25 avg=4.4800 digest=3f6d7a7bc78e06c9 units=69135
+  ds_o175: played=25 avg=4.1600 digest=55939121db4e98c7 units=16904
+  ds_o25: played=25 avg=4.3600 digest=4cf5e91c6d5bce1b units=25001
+  ds_o50: played=25 avg=4.1200 digest=b0faba41de66fbe6 units=20929
+  ds_o75: played=25 avg=4.2800 digest=c2b00f29bb373a15 units=103005
+s1_ds200_off instructions=366209629058
+  ds_o0: played=25 avg=4.5200 digest=8a2ff5cc903b6d3e units=97253
+  ds_o100: played=25 avg=4.1600 digest=967beca61c86d868 units=38490
+  ds_o125: played=25 avg=4.0000 digest=4dea092cc4a05a24 units=11112
+  ds_o150: played=25 avg=4.4800 digest=3f6d7a7bc78e06c9 units=69135
+  ds_o175: played=25 avg=4.1600 digest=55939121db4e98c7 units=16904
+  ds_o25: played=25 avg=4.3600 digest=4cf5e91c6d5bce1b units=25001
+  ds_o50: played=25 avg=4.1200 digest=b0faba41de66fbe6 units=20929
+  ds_o75: played=25 avg=4.2800 digest=c2b00f29bb373a15 units=103005
+s1_zs_on instructions=678031765037
+  sha_o0: played=25 avg=4.9200 digest=7e6a2e7a96201909 units=736015
+  sha_o25: played=25 avg=4.4000 digest=a9cfb71148bd5311 units=638766
+  sha_o50: played=25 avg=4.9200 digest=e27493f0aff1c3bb units=910971
+  sha_o75: played=25 avg=5.0800 digest=ba50e3e9cfa5c19b units=885611
+  zom_o0: played=25 avg=4.2400 digest=df1cf7cfcc0332ae units=20403
+  zom_o25: played=25 avg=4.3600 digest=36c9b73b4763c415 units=34613
+  zom_o50: played=25 avg=4.2800 digest=663a4b5e8f0947d1 units=24131
+  zom_o75: played=25 avg=4.1600 digest=5bca6903891faf9f units=45246
+s1_zs_off instructions=678582843860
+  sha_o0: played=25 avg=4.9200 digest=7e6a2e7a96201909 units=736015
+  sha_o25: played=25 avg=4.4000 digest=a9cfb71148bd5311 units=638766
+  sha_o50: played=25 avg=4.9200 digest=e27493f0aff1c3bb units=910971
+  sha_o75: played=25 avg=5.0800 digest=ba50e3e9cfa5c19b units=885611
+  zom_o0: played=25 avg=4.2400 digest=df1cf7cfcc0332ae units=20403
+  zom_o25: played=25 avg=4.3600 digest=36c9b73b4763c415 units=34613
+  zom_o50: played=25 avg=4.2800 digest=663a4b5e8f0947d1 units=24131
+  zom_o75: played=25 avg=4.1600 digest=5bca6903891faf9f units=45246
+## MTG_UO_STATS repro, mtg_s1 (sealed = memo hits whose probe board's library still held the walk's seal)
+[uo-stats] tree-any memo casts=3 searches=1417 probes=2834 hits=0 sealed=0
+[uo-stats] tree-any memo casts=4 searches=5707 probes=47971 hits=6362 sealed=6362
+[uo-stats] tree-any memo casts=5 searches=8827 probes=254608 hits=98944 sealed=98944
+[uo-stats] tree-any memo casts=6 searches=10346 probes=838540 hits=438621 sealed=438621
+[uo-stats] tree-any memo casts=7 searches=29496 probes=3861533 hits=1801800 sealed=1801800
+## MTG_UO_DFS_VERIFY=1, mtg_s1
+s1_ver MISMATCH lines=0 rc=0
+[uo-dfs-verify] searches=40000 mismatches=0
+s1_rep_ver MISMATCH lines=0 rc=0
+[uo-dfs-verify] searches=20000 mismatches=0
+## perf --call-graph dwarf, mtg_s1, repro at MTG_DECISION_PRICED_X=0 (inclusive %): UoDfsMemo::Find 21.1% -> 8.5%, GameState== 20.6% -> 7.8%, Library== 12.7% -> gone (<0.8%)
+## cut 4, NOT SHIPPED (mtg_s2 = s1 + MTG_DS_ARRANGE_PREFIX_FAIL: the prefix rule in DragonstormProvider::ArrangeCastOrder's Ruby funding / cheap-ritual permutation loops; off = =0). EXACT but a dead lever -> deleted from the tree, kept as logs/ds-slow/ds-arrange-prefix-fail.patch
+s2_rep_on instructions=224517771865
+  ds_g11: played=1 avg=4.0000 digest=8a12b8416a0ad25e units=38896
+s2_rep_off instructions=223817786462
+  ds_g11: played=1 avg=4.0000 digest=8a12b8416a0ad25e units=38896
+s2_rep_on_x0 instructions=152969002192
+  ds_g11: played=1 avg=5.0000 digest=7b97fb38dff690c5 units=27703
+s2_ds200_on instructions=330985096868
+  ds_o0: played=25 avg=4.5200 digest=8a2ff5cc903b6d3e units=97253
+  ds_o100: played=25 avg=4.1600 digest=967beca61c86d868 units=38490
+  ds_o125: played=25 avg=4.0000 digest=4dea092cc4a05a24 units=11112
+  ds_o150: played=25 avg=4.4800 digest=3f6d7a7bc78e06c9 units=69135
+  ds_o175: played=25 avg=4.1600 digest=55939121db4e98c7 units=16904
+  ds_o25: played=25 avg=4.3600 digest=4cf5e91c6d5bce1b units=25001
+  ds_o50: played=25 avg=4.1200 digest=b0faba41de66fbe6 units=20929
+  ds_o75: played=25 avg=4.2800 digest=c2b00f29bb373a15 units=103005
+s2_ds200_off instructions=330579308303
+  ds_o0: played=25 avg=4.5200 digest=8a2ff5cc903b6d3e units=97253
+  ds_o100: played=25 avg=4.1600 digest=967beca61c86d868 units=38490
+  ds_o125: played=25 avg=4.0000 digest=4dea092cc4a05a24 units=11112
+  ds_o150: played=25 avg=4.4800 digest=3f6d7a7bc78e06c9 units=69135
+  ds_o175: played=25 avg=4.1600 digest=55939121db4e98c7 units=16904
+  ds_o25: played=25 avg=4.3600 digest=4cf5e91c6d5bce1b units=25001
+  ds_o50: played=25 avg=4.1200 digest=b0faba41de66fbe6 units=20929
+  ds_o75: played=25 avg=4.2800 digest=c2b00f29bb373a15 units=103005
+s2_zs_on instructions=678064176518
+  sha_o0: played=25 avg=4.9200 digest=7e6a2e7a96201909 units=736015
+  sha_o25: played=25 avg=4.4000 digest=a9cfb71148bd5311 units=638766
+  sha_o50: played=25 avg=4.9200 digest=e27493f0aff1c3bb units=910971
+  sha_o75: played=25 avg=5.0800 digest=ba50e3e9cfa5c19b units=885611
+  zom_o0: played=25 avg=4.2400 digest=df1cf7cfcc0332ae units=20403
+  zom_o25: played=25 avg=4.3600 digest=36c9b73b4763c415 units=34613
+  zom_o50: played=25 avg=4.2800 digest=663a4b5e8f0947d1 units=24131
+  zom_o75: played=25 avg=4.1600 digest=5bca6903891faf9f units=45246
+s2_zs_off instructions=678095125130
+  sha_o0: played=25 avg=4.9200 digest=7e6a2e7a96201909 units=736015
+  sha_o25: played=25 avg=4.4000 digest=a9cfb71148bd5311 units=638766
+  sha_o50: played=25 avg=4.9200 digest=e27493f0aff1c3bb units=910971
+  sha_o75: played=25 avg=5.0800 digest=ba50e3e9cfa5c19b units=885611
+  zom_o0: played=25 avg=4.2400 digest=df1cf7cfcc0332ae units=20403
+  zom_o25: played=25 avg=4.3600 digest=36c9b73b4763c415 units=34613
+  zom_o50: played=25 avg=4.2800 digest=663a4b5e8f0947d1 units=24131
+  zom_o75: played=25 avg=4.1600 digest=5bca6903891faf9f units=45246
+s2_ds200_pver rc=0 MISMATCH lines=0
+  [ds-arrange-prefix] walks=600908 skipped_walks=80943 verified=80943 PAYABLE_SKIPPED=0
+s2_rep_pver rc=0 MISMATCH lines=0
+  [ds-arrange-prefix] walks=489936 skipped_walks=0 verified=0 PAYABLE_SKIPPED=0
+s2_ver rc=0 MISMATCH lines=0
+  [uo-dfs-verify] searches=40000 mismatches=0
+  [ds-arrange-prefix] walks=98191 skipped_walks=78208 verified=0 PAYABLE_SKIPPED=0
+  (the OPS walks it skips were already paymemo hits; repro 0 skips of 489,936 asks. +0.3% repro, +0.1% DS200: not shipped)
+## units, mtg-test s2 (= s1 + cut 4): [unit_par] 4352 / 4352 cases, 4351 pass; the 1 failure was test_known_library's stale CHECK(sizeof(Library) == 32), now 40 (fixed in the commit)

@@ -13418,6 +13418,7 @@ struct UnlockOrderDfs
     // given order when it is a leaf). Null: every order (the full tree, up to 7 casts).
     const std::vector<std::vector<int>>* cands = nullptr;
     long long               memo_probes = 0, memo_hits = 0;   // MTG_UO_STATS
+    long long               memo_sealed = 0;   // MTG_UO_STATS: hits whose board's library was still sealed (MTG_LIB_SEAL)
 };
 // MTG_UO_DFS_MEMO (DEFAULT ON; =0 -> every node of the any-mode tree is walked, as before) -- a transposition table
 // over the unlock-order tree's nodes. Two prefixes holding the same casts in different orders often leave the SAME
@@ -13443,6 +13444,22 @@ struct UnlockOrderDfs
 static bool UoDfsMemoOn()
 {
     static const bool on = EnvOn("MTG_UO_DFS_MEMO", true);
+    return on;
+}
+// MTG_LIB_SEAL (DEFAULT ON; =0 -> the memo's board compare walks every library card by card, as before) -- the memo's
+// hit is a COMPLETE board compare (boardid::BoardsEqual), and most of it was the libraries, compared card by card on
+// every hit (Dragonstorm s5410011 gi 11: Library== 12.7% of the run, inside UoDfsMemo::Find's 21%), though no node of
+// a walk had changed them. SeqWalkFixedOrder now SEALS its scratch board's libraries (Library::Seal) when the walk
+// feeds the memo; every snapshot and memo entry is a copy of that board, so it carries the seal, and Library's
+// operator== answers `true` for two equal seals without the walk. EXACT: equal nonzero seals imply equal contents
+// (Library.h, SEAL: every non-const member clears it, copies carry it, Seal() mints a never-used value), so the
+// compare's verdict is unchanged, only its cost; a step that touches a library (any non-const access) unseals that
+// board, which then compares card by card as before. The seal is minted right after the scratch board is copy-
+// assigned from the walk's input, so no mutable reference into its libraries survives (assignment invalidated them):
+// the one obligation Seal() puts on its caller.
+static bool LibSealOn()
+{
+    static const bool on = EnvOn("MTG_LIB_SEAL", true);
     return on;
 }
 struct UoDfsMemo
@@ -13595,7 +13612,12 @@ static bool UnlockOrderDfsRec(UnlockOrderDfs& d, GameState& cp, std::vector<Acti
         const std::uint64_t h = UoDfsMemo::Key(cp, placed, g_line_unpaid_cost,
                                                static_cast<std::uint64_t>(d.cands != nullptr ? rhi - rlo : 0));
         ++d.memo_probes;
-        if (d.memo->Find(cp, placed, g_line_unpaid_cost, h, depth, rlo, rhi)) { ++d.memo_hits; return false; }
+        if (d.memo->Find(cp, placed, g_line_unpaid_cost, h, depth, rlo, rhi))
+        {
+            ++d.memo_hits;
+            if (cp.players[static_cast<std::size_t>(cp.active_player_index)].library.SealId() != 0) { ++d.memo_sealed; }
+            return false;
+        }
         if (d.include_given || lb > 0 || d.cands != nullptr)
         { d.memo->Insert(cp, placed, g_line_unpaid_cost, h, depth, rlo, rhi); }
     }
@@ -13798,6 +13820,13 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
     // this probe is the same shape -- a full GameState copy on entry, thrown away on return.
     PayScratch _pay_scratch(state);
     GameState& cp = _pay_scratch.Board();
+    // MTG_LIB_SEAL: the memo's boards are all copies of this one (see LibSealOn). Sealed HERE, straight after the
+    // copy-assignment above invalidated every reference into its libraries.
+    if (dfs != nullptr && dfs->memo != nullptr && LibSealOn())
+    {
+        for (Player& pl : cp.players) { pl.library.Seal(); }
+        cp.opponent2_library.Seal();
+    }
     // MTG_AURA_HOLD_MEMO: the enumeration scope this walk may answer its land-Aura host-hold question from (checked
     // HERE, before the walk binds its own line cost; nullptr = always compute). See paymemo::AuraHoldProbe.
     // An in-order walk (OrderPaysSequentially's, vial_in_order) bypasses only when a Vial put in `sel` lays Treasures
@@ -15150,26 +15179,27 @@ struct Counters
 inline Counters g_c;
 struct MemoCounters
 {
-    std::atomic<long long> searches[8]{}, probes[8]{}, hits[8]{};
+    std::atomic<long long> searches[8]{}, probes[8]{}, hits[8]{}, sealed[8]{};
     ~MemoCounters()
     {
         if (!On()) { return; }
         for (int k = 0; k < 8; ++k)
         {
             if (searches[k].load() == 0) { continue; }
-            std::fprintf(stderr, "[uo-stats] tree-any memo casts=%d searches=%lld probes=%lld hits=%lld\n", k,
-                         searches[k].load(), probes[k].load(), hits[k].load());
+            std::fprintf(stderr, "[uo-stats] tree-any memo casts=%d searches=%lld probes=%lld hits=%lld sealed=%lld\n",
+                         k, searches[k].load(), probes[k].load(), hits[k].load(), sealed[k].load());
         }
     }
 };
 inline MemoCounters g_m;
-inline void NoteMemo(int casts, long long probes, long long hits)
+inline void NoteMemo(int casts, long long probes, long long hits, long long sealed)
 {
     if (probes == 0) { return; }
     const int k = std::clamp(casts, 0, 7);
     g_m.searches[k].fetch_add(1, std::memory_order_relaxed);
     g_m.probes[k].fetch_add(probes, std::memory_order_relaxed);
     g_m.hits[k].fetch_add(hits, std::memory_order_relaxed);
+    g_m.sealed[k].fetch_add(sealed, std::memory_order_relaxed);
 }
 inline void Note(int route, const GameState& state, int casts, bool paid, long long walks, unsigned long long t0)
 {
@@ -15418,7 +15448,7 @@ static bool UnlockOrderSearchTree(const GameState& state, const std::vector<Acti
     if (uostats::On())
     {
         uostats::Note(nearest ? 1 : 2, state, n, paid, 0, uos_t0);
-        uostats::NoteMemo(n, d.memo_probes, d.memo_hits);
+        uostats::NoteMemo(n, d.memo_probes, d.memo_hits, d.memo_sealed);
     }
     if (memo_probes != nullptr) { *memo_probes = d.memo_probes; }
     if (memo_hits != nullptr) { *memo_hits = d.memo_hits; }

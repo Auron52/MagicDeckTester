@@ -1,0 +1,245 @@
+--- a/src/ai/TurnSolver.cpp
++++ b/src/ai/TurnSolver.cpp
+@@ -13258,11 +13258,30 @@
+     static const bool on = EnvOn("MTG_LIB_SEAL", true);
+     return on;
+ }
++// MTG_UO_DFS_MEMO_NEAREST (DEFAULT ON; =0 -> the apply site's nearest-mode tree walks every node, as before) -- the
++// memo in `nearest` mode (the apply site, UnlockPayableOrder), while nothing has been found. Before the first paying
++// leaf the nearest tree prunes nothing by inversions (`live` cuts on best_inv only once found), so a node's subtree is
++// walked in full exactly as in any-mode, and a node with identical inputs (the any-mode key) has the same live leaves'
++// verdicts: if the stored one's subtree held no paying leaf, the probe's holds none either, and skipping it changes
++// neither `found` nor `best`. Two differences from any-mode, both handled: the search does not stop at a find, so an
++// entry whose own subtree FOUND a leaf is withdrawn when that node returns (UoDfsMemo::Kill); and once anything is
++// found the memo is neither probed nor filled (the later subtrees are bound-pruned, so they are not complete). The
++// floor-0 rule is any-mode's (include_given is false here: those nodes are probed, never stored).
++// MTG_UO_DFS_VERIFY=1 checks the nearest ORDER against the order-by-order search.
++static bool UoDfsMemoNearestOn()
++{
++    static const bool on = EnvOn("MTG_UO_DFS_MEMO_NEAREST", true);
++    return on;
++}
+ struct UoDfsMemo
+ {
+     static constexpr std::size_t kSlots = 4096, kCap = 2048;   // open addressing, at most half full
+     // lo / hi: the node's candidate range (MTG_UO_DFS_WIDE's restricted tree; 0 / 0 in the full tree).
+-    struct Entry { std::uint64_t placed = 0, hash = 0; int depth = 0, lo = 0, hi = 0; ManaCost unpaid{}; GameState board; };
++    struct Entry
++    {
++        std::uint64_t placed = 0, hash = 0; int depth = 0, lo = 0, hi = 0; bool dead = false; ManaCost unpaid{};
++        GameState board;
++    };
+     const std::vector<std::vector<int>>* cands = nullptr;   // the restricted tree's candidates (null: every order)
+     // The restricted tree's node subtree is its candidates' suffixes, so two nodes share it only when those match.
+     bool SameSuffixes(int depth, int lo, int hi, int lo2, int hi2) const
+@@ -13330,22 +13349,28 @@
+         {
+             if (stamp[i] != gen) { return false; }
+             const Entry& e = pool[slot[i] - 1];
+-            if (e.hash == h && e.placed == placed && e.depth == depth && e.unpaid == unpaid
++            if (!e.dead && e.hash == h && e.placed == placed && e.depth == depth && e.unpaid == unpaid
+                 && SameSuffixes(depth, lo, hi, e.lo, e.hi) && boardid::BoardsEqual(e.board, cp))
+             { return true; }
+         }
+     }
+-    void Insert(const GameState& cp, std::uint64_t placed, const ManaCost& unpaid, std::uint64_t h, int depth, int lo,
+-                int hi)
++    // The entry's index, or -1 when the table is full.
++    int Insert(const GameState& cp, std::uint64_t placed, const ManaCost& unpaid, std::uint64_t h, int depth, int lo,
++               int hi)
+     {
+-        if (used >= kCap) { return; }
++        if (used >= kCap) { return -1; }
+         if (pool.size() <= used) { pool.emplace_back(); }
+         Entry& e = pool[used++];
+-        e.placed = placed; e.hash = h; e.depth = depth; e.lo = lo; e.hi = hi; e.unpaid = unpaid; e.board = cp;
++        e.placed = placed; e.hash = h; e.depth = depth; e.lo = lo; e.hi = hi; e.dead = false; e.unpaid = unpaid;
++        e.board = cp;
+         std::size_t i = h & (kSlots - 1);
+         while (stamp[i] == gen) { i = (i + 1) & (kSlots - 1); }
+         stamp[i] = gen; slot[i] = static_cast<std::uint32_t>(used);
++        return static_cast<int>(used) - 1;
+     }
++    // MTG_UO_DFS_MEMO_NEAREST: withdraw an entry whose subtree turned out to hold a paying leaf (it stays in its probe
++    // chain, never matching).
++    void Kill(int idx) { if (idx >= 0) { pool[static_cast<std::size_t>(idx)].dead = true; } }
+ };
+ // One table per nesting level, warm per thread (UoDfsSnap's pattern: a walk's cast step can itself price a line).
+ struct UoDfsMemoLease
+@@ -13401,7 +13426,8 @@
+     // with one cast left is a single step: not worth a board copy. In the restricted tree (MTG_UO_DFS_WIDE) a node's
+     // subtree is its candidate range's suffixes, which the entry must match too; nothing in it is left out, so
+     // every such node is stored.
+-    if (d.memo != nullptr && depth > 0 && n - depth >= 2 && unlock_acts.empty())
++    int memo_idx = -1;   // this node's entry, withdrawn if its subtree finds (MTG_UO_DFS_MEMO_NEAREST)
++    if (d.memo != nullptr && depth > 0 && n - depth >= 2 && unlock_acts.empty() && !d.found)
+     {
+         std::uint64_t placed = 0;
+         for (int q = 0; q < n; ++q) { if (d.placed[static_cast<std::size_t>(q)]) { placed |= 1ULL << q; } }
+@@ -13415,7 +13441,7 @@
+             return false;
+         }
+         if (d.include_given || lb > 0 || d.cands != nullptr)
+-        { d.memo->Insert(cp, placed, g_line_unpaid_cost, h, depth, rlo, rhi); }
++        { memo_idx = d.memo->Insert(cp, placed, g_line_unpaid_cost, h, depth, rlo, rhi); }
+     }
+     int cpos[UnlockOrderDfs::kMaxCasts], clb[UnlockOrderDfs::kMaxCasts], clo[UnlockOrderDfs::kMaxCasts],
+         chi[UnlockOrderDfs::kMaxCasts], k = 0;
+@@ -13508,8 +13534,9 @@
+             }
+         }
+         d.placed[static_cast<std::size_t>(p)] = 0;
+-        if (stop) { return true; }
++        if (stop) { if (d.found && memo_idx >= 0) { d.memo->Kill(memo_idx); } return true; }
+     }
++    if (d.found && memo_idx >= 0) { d.memo->Kill(memo_idx); }
+     return false;
+ }
+ template <class Step, class Finish>
+@@ -14961,23 +14988,24 @@
+ inline Counters g_c;
+ struct MemoCounters
+ {
+-    std::atomic<long long> searches[8]{}, probes[8]{}, hits[8]{}, sealed[8]{};
++    std::atomic<long long> searches[16]{}, probes[16]{}, hits[16]{}, sealed[16]{};   // [0, 8) any-mode, [8, 16) nearest
+     ~MemoCounters()
+     {
+         if (!On()) { return; }
+-        for (int k = 0; k < 8; ++k)
++        for (int k = 0; k < 16; ++k)
+         {
+             if (searches[k].load() == 0) { continue; }
+-            std::fprintf(stderr, "[uo-stats] tree-any memo casts=%d searches=%lld probes=%lld hits=%lld sealed=%lld\n",
+-                         k, searches[k].load(), probes[k].load(), hits[k].load(), sealed[k].load());
++            std::fprintf(stderr, "[uo-stats] %s memo casts=%d searches=%lld probes=%lld hits=%lld sealed=%lld\n",
++                         k < 8 ? "tree-any" : "tree-nearest", k % 8, searches[k].load(), probes[k].load(),
++                         hits[k].load(), sealed[k].load());
+         }
+     }
+ };
+ inline MemoCounters g_m;
+-inline void NoteMemo(int casts, long long probes, long long hits, long long sealed)
++inline void NoteMemo(bool nearest, int casts, long long probes, long long hits, long long sealed)
+ {
+     if (probes == 0) { return; }
+-    const int k = std::clamp(casts, 0, 7);
++    const int k = std::clamp(casts, 0, 7) + (nearest ? 8 : 0);
+     g_m.searches[k].fetch_add(1, std::memory_order_relaxed);
+     g_m.probes[k].fetch_add(probes, std::memory_order_relaxed);
+     g_m.hits[k].fetch_add(hits, std::memory_order_relaxed);
+@@ -15219,7 +15247,7 @@
+         d.cands = &wide;
+     }
+     std::optional<UoDfsMemoLease> memo;
+-    if (!nearest && n >= 3 && (memo_force < 0 ? UoDfsMemoOn() : memo_force != 0))
++    if ((!nearest || UoDfsMemoNearestOn()) && n >= 3 && (memo_force < 0 ? UoDfsMemoOn() : memo_force != 0))
+     {
+         memo.emplace();
+         d.memo = memo->memo;
+@@ -15230,7 +15258,7 @@
+     if (uostats::On())
+     {
+         uostats::Note(nearest ? 1 : 2, state, n, paid, 0, uos_t0);
+-        uostats::NoteMemo(n, d.memo_probes, d.memo_hits, d.memo_sealed);
++        uostats::NoteMemo(nearest, n, d.memo_probes, d.memo_hits, d.memo_sealed);
+     }
+     if (memo_probes != nullptr) { *memo_probes = d.memo_probes; }
+     if (memo_hits != nullptr) { *memo_hits = d.memo_hits; }
+@@ -15267,7 +15295,7 @@
+ 
+ TurnSolver::UoAnyTreeProbe TurnSolver::UnlockOrderAnyTreeForTest(const GameState& state, const std::vector<Action>& acts,
+                                                                 const std::vector<int>& order, bool memo,
+-                                                                bool include_given, bool by_order)
++                                                                bool include_given, bool by_order, bool nearest)
+ {
+     UoAnyTreeProbe r;
+     std::vector<int> o = order;
+@@ -15276,10 +15304,12 @@
+     {
+         r.paid = (include_given && SeqWalkFixedOrder(state, acts, sel, order, none))
+               || UnlockOrderSearchByOrder(state, acts, sel, o, none);
++        if (r.paid) { r.order = o; }
+         return r;
+     }
+-    r.paid = UnlockOrderSearchTree(state, acts, sel, o, none, /*nearest=*/false, include_given, memo ? 1 : 0, &r.probes,
+-                                   &r.hits);
++    r.paid = UnlockOrderSearchTree(state, acts, sel, o, none, nearest, nearest ? false : include_given, memo ? 1 : 0,
++                                   &r.probes, &r.hits);
++    if (r.paid) { r.order = o; }
+     return r;
+ }
+ 
+diff --git a/src/ai/TurnSolver.h b/src/ai/TurnSolver.h
+index d4cd689b3..b9840eb98 100644
+--- a/src/ai/TurnSolver.h
++++ b/src/ai/TurnSolver.h
+@@ -3754,10 +3754,12 @@ public:
+     // order of `order` pay; `include_given` makes the given order a leaf too), with the transposition memo forced on
+     // or off. `probes` / `hits`: the memo's node lookups and the subtrees it skipped. `by_order`: the old
+     // order-by-order search instead (with the given order walked first when `include_given`), the reference answer.
+-    struct UoAnyTreeProbe { bool paid = false; long long probes = 0, hits = 0; };
++    // `nearest` (MTG_UO_DFS_MEMO_NEAREST): the apply site's nearest-mode tree instead (include_given ignored);
++    // `order` is the paying order found (the by_order reference's is its nearest).
++    struct UoAnyTreeProbe { bool paid = false; long long probes = 0, hits = 0; std::vector<int> order; };
+     static UoAnyTreeProbe UnlockOrderAnyTreeForTest(const GameState& state, const std::vector<Action>& acts,
+                                                     const std::vector<int>& order, bool memo, bool include_given,
+-                                                    bool by_order = false);
++                                                    bool by_order = false, bool nearest = false);
+     // MTG_PO_DAMAGE_ORDER -- the payable-order fallback for a line holding a cast that needs same-turn DAMAGE (Needle
+     // Drop's "target that was dealt damage this turn", a spectacle cost not yet live, Chandra's Incinerator's discount)
+     // beside a face-burn cast that would supply it. The given order is kept when the sequential walk -- with that
+diff --git a/test/unit/test_dragonstorm_user_order.cpp b/test/unit/test_dragonstorm_user_order.cpp
+index 5a81cbb7a..af022ab4a 100644
+--- a/test/unit/test_dragonstorm_user_order.cpp
++++ b/test/unit/test_dragonstorm_user_order.cpp
+@@ -608,3 +608,50 @@ TEST_CASE("Unlock-order tree, any-mode: the transposition memo and the wide tree
+     CHECK(wide_paid > 0);
+     CHECK(wide_unpaid > 0);
+ }
++
++TEST_CASE("Unlock-order tree, nearest mode: the memo before the first find never moves the nearest order (MTG_UO_DFS_MEMO_NEAREST)")
++{
++    // The apply site asks for the NEAREST paying order. Until a leaf pays, the nearest tree walks every live subtree in
++    // full, so a node already walked from identical inputs without finding is skipped; an entry whose subtree found is
++    // withdrawn, and nothing is probed after a find. Memo on or off, the tree returns the order-by-order search's
++    // nearest order on every board.
++    UoArms arms(true);
++    const std::vector<std::vector<const char*>> lines = {
++        { kRite, kDesp, kPyr, kMed, kSeeth, kScour },
++        { kMed, kRite, kDesp, kPyr, kSeeth, kStorm },
++        { kRite, kRite, kDesp, kMed, kSeeth, kScour, kStorm },
++        { kMed, kPyr, kDesp, kSeeth, kScour },
++        { kMed, kRite, kDesp, kPyr, kSeeth, kRite, kScour, kStorm },           // 8 casts: the wide tree
++        { kRite, kPyr, kMed, kDesp, kPyr, kSeeth, kDesp, kScour, kStorm },     // 9 casts
++    };
++    long long hits = 0, hits_paid = 0;
++    int paid_lines = 0, unpaid_lines = 0;
++    for (const auto& line : lines)
++    {
++        for (int m = 0; m <= 6; ++m)
++        {
++            CAPTURE(line.size());
++            CAPTURE(m);
++            std::vector<std::string> hand(line.begin(), line.end());
++            const GameState s = BoardUo(m, hand);
++            std::vector<Action> acts;
++            for (const char* n : line) { acts.push_back(CastUo(s, n)); }
++            std::vector<int> ord(acts.size());
++            for (std::size_t i = 0; i < ord.size(); ++i) { ord[i] = static_cast<int>(i); }
++            const TurnSolver::UoAnyTreeProbe ref = TurnSolver::UnlockOrderAnyTreeForTest(s, acts, ord, false, false, true);
++            const TurnSolver::UoAnyTreeProbe off = TurnSolver::UnlockOrderAnyTreeForTest(s, acts, ord, false, false, false, true);
++            const TurnSolver::UoAnyTreeProbe on  = TurnSolver::UnlockOrderAnyTreeForTest(s, acts, ord, true, false, false, true);
++            CHECK(off.paid == ref.paid);
++            CHECK(on.paid == ref.paid);
++            CHECK(off.order == ref.order);
++            CHECK(on.order == ref.order);
++            CHECK(off.probes == 0);
++            hits += on.hits;
++            if (on.paid) { hits_paid += on.hits; ++paid_lines; } else { ++unpaid_lines; }
++        }
++    }
++    CHECK(hits > 0);         // the memo skipped repeated nodes
++    CHECK(hits_paid > 0);    // ... in searches that went on to find a nearest order too
++    CHECK(paid_lines > 0);
++    CHECK(unpaid_lines > 0);
++}

@@ -170,3 +170,80 @@ TEST_CASE("board identity: a cache pointer can only separate boards (Card::m_def
     GameState d = c;
     CHECK(Same(c, d));
 }
+
+// MTG_LIB_SEAL (Library.h, SEAL): equal nonzero seals imply equal libraries, so operator== may answer without the
+// card walk. Every way to change a library must clear the seal, a copy must carry it, a move must take it from the
+// source, and Seal() must mint a value no other library holds.
+TEST_CASE("library seal: copies carry it, every mutation clears it, the compare verdict never changes")
+{
+    GameState a = Sample();
+    Library& la = a.players[0].library;
+    CHECK(la.SealId() == 0);
+    la.Seal();
+    const std::uint64_t s = la.SealId();
+    CHECK(s != 0);
+    la.Seal();                       // idempotent on a sealed library
+    CHECK(la.SealId() == s);
+
+    const GameState b = a;           // copy-construct
+    CHECK(b.players[0].library.SealId() == s);
+    CHECK(Same(a, b));
+    GameState c;
+    c = a;                           // copy-assign
+    CHECK(c.players[0].library.SealId() == s);
+    CHECK(Same(a, c));
+
+    // A fresh seal on an equal library is a different value; the full compare still says equal.
+    GameState d = Sample();
+    d.players[0].library.Seal();
+    CHECK(d.players[0].library.SealId() != s);
+    CHECK(Same(a, d));
+
+    // Each mutator / non-const accessor clears the seal, and the changed library compares unequal.
+    auto mutated = [&](auto&& f)
+    {
+        GameState m = a;
+        REQUIRE(m.players[0].library.SealId() == s);
+        f(m.players[0].library);
+        CHECK(m.players[0].library.SealId() == 0);
+        return m;
+    };
+    CHECK_FALSE(Same(a, mutated([](Library& l) { (void)l.DrawTop(); })));
+    CHECK_FALSE(Same(a, mutated([](Library& l) { l[0].m_number = 999; })));
+    CHECK_FALSE(Same(a, mutated([](Library& l) { l.front().m_number = 998; })));
+    CHECK_FALSE(Same(a, mutated([](Library& l) { l.RawAt(1).m_number = 997; })));
+    CHECK_FALSE(Same(a, mutated([](Library& l) { l.begin()->m_number = 996; })));
+    CHECK_FALSE(Same(a, mutated([](Library& l) { (l.end() - 1)->m_number = 995; })));
+    CHECK_FALSE(Same(a, mutated([](Library& l) { Card x = l[0]; l.push_back(x); })));
+    CHECK_FALSE(Same(a, mutated([](Library& l) { Card x = l[0]; l.insert(l.begin() + 2, x); })));
+    CHECK_FALSE(Same(a, mutated([](Library& l) { l.erase(l.begin() + 1); })));
+    CHECK_FALSE(Same(a, mutated([](Library& l) { l.NoteKnownAt(3); })));
+    CHECK_FALSE(Same(a, mutated([](Library& l) { l.NoteBottomed(); })));
+    CHECK_FALSE(Same(a, mutated([](Library& l) { l.ShuffleByKey(12345); })));
+    CHECK_FALSE(Same(a, mutated([](Library& l) { l.Shuffle(7); })));
+    std::vector<Card> drawn;
+    CHECK_FALSE(Same(a, mutated([&](Library& l) { l.DrawN(2, drawn); })));
+    // A no-op through a non-const accessor still unseals (conservative); the full compare then says equal.
+    CHECK(Same(a, mutated([](Library& l) { (void)l[0]; })));
+
+    // A move hands the seal over and clears the source's.
+    GameState e = a;
+    GameState f = std::move(e);
+    CHECK(f.players[0].library.SealId() == s);
+    CHECK(e.players[0].library.SealId() == 0);
+    CHECK(Same(a, f));
+    GameState g = Sample();
+    GameState h = a;
+    g = std::move(h);
+    CHECK(g.players[0].library.SealId() == s);
+    CHECK(h.players[0].library.SealId() == 0);
+    CHECK(Same(a, g));
+
+    // Restoring a sealed snapshot over an unsealed board makes it sealed and equal again (the tree's sibling restore).
+    GameState w = a;
+    (void)w.players[0].library.DrawTop();
+    CHECK(w.players[0].library.SealId() == 0);
+    w = b;
+    CHECK(w.players[0].library.SealId() == s);
+    CHECK(Same(a, w));
+}

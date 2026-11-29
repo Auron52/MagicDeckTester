@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <stdexcept>
 #include <algorithm>
+#include <atomic>
 
 // Draw-from-top library backed by a single vector with a TOP CURSOR.
 //
@@ -64,7 +65,8 @@ public:
     // dropping keeps the per-node copy cost equal to the old (erase-shrunk) vector form.
     Library(const Library& o)
         : m_cards(o.m_cards.begin() + static_cast<std::ptrdiff_t>(o.m_top), o.m_cards.end()),
-          m_bottom_known(o.m_bottom_known), m_bottom_placed(o.m_bottom_placed), m_known_top(o.m_known_top)
+          m_bottom_known(o.m_bottom_known), m_bottom_placed(o.m_bottom_placed), m_known_top(o.m_known_top),
+          m_seal(o.m_seal)
     {
     }
     Library& operator=(const Library& o)
@@ -76,21 +78,65 @@ public:
             m_bottom_known = o.m_bottom_known;
             m_bottom_placed = o.m_bottom_placed;
             m_known_top = o.m_known_top;
+            m_seal = o.m_seal;
         }
         return *this;
     }
-    Library(Library&&) noexcept            = default;
+    // A move leaves the source's contents unspecified, so the source drops its seal (see SEAL below); the target
+    // holds exactly the source's old contents and keeps it.
+    Library(Library&& o) noexcept
+        : m_cards(std::move(o.m_cards)), m_top(o.m_top), m_bottom_known(o.m_bottom_known),
+          m_bottom_placed(o.m_bottom_placed), m_known_top(o.m_known_top), m_seal(o.m_seal)
+    {
+        o.m_seal = 0;
+    }
+    Library& operator=(Library&& o) noexcept
+    {
+        if (this != &o)
+        {
+            m_cards = std::move(o.m_cards);
+            m_top = o.m_top; m_bottom_known = o.m_bottom_known; m_bottom_placed = o.m_bottom_placed;
+            m_known_top = o.m_known_top; m_seal = o.m_seal;
+            o.m_seal = 0;
+        }
+        return *this;
+    }
     // COMPLETE LOGICAL EQUALITY (the mana oracle shares identical boards; BoardsEqual in ai/ManaOracle.cpp): the
     // live window [m_top, end) and every piece of known-library information. The drawn prefix below m_top is not
     // part of the library (no reader reaches it; a copy drops it), so two libraries that differ only there are equal.
+    // Two libraries holding the same SEAL are equal without the walk (see SEAL below).
     bool operator==(const Library& o) const
     {
+        if (m_seal != 0 && m_seal == o.m_seal) { return true; }
         return size() == o.size() && m_bottom_known == o.m_bottom_known && m_bottom_placed == o.m_bottom_placed
             && m_known_top == o.m_known_top
             && std::equal(m_cards.begin() + static_cast<std::ptrdiff_t>(m_top), m_cards.end(),
                           o.m_cards.begin() + static_cast<std::ptrdiff_t>(o.m_top));
     }
-    Library& operator=(Library&&) noexcept = default;
+
+    // ---- SEAL: a content identity for the complete equality above (MTG_LIB_SEAL; 2026-11-29) -------------------
+    // INVARIANT: two Library objects whose m_seal is equal and nonzero hold logically equal contents (the live window
+    // and every known-library field operator== compares). How it holds:
+    //   * Seal() is the ONLY minter: it gives an unsealed library a value no other object has ever held (a
+    //     process-wide counter), so at that moment no other object shares it.
+    //   * A copy (ctor or assignment) makes the target's contents equal to the source's and copies the seal; a move
+    //     hands the seal to the target and clears the source's (its contents are left unspecified).
+    //   * EVERY other non-const member function clears the seal on entry: each mutator, and each NON-CONST accessor
+    //     (front, operator[], begin, end, RawAt), because the reference or iterator it returns can write. So a
+    //     content change through a member function always unseals the object it changes.
+    //   * The one remaining route is a write through a mutable reference obtained BEFORE the object was given its
+    //     seal (by Seal() or by a copy / move into it). Into a copy / move target that is impossible: assigning a
+    //     std::vector invalidates every reference into its old elements (a copy-constructed target is new storage).
+    //     So it reduces to Seal()'s caller, who must call it where no mutable reference into the library is
+    //     outstanding -- TurnSolver's only site seals a scratch board straight after copy-assigning it from the
+    //     search's input (SeqWalkFixedOrder, MTG_LIB_SEAL), when every reference into its old storage is invalid.
+    // Not part of the value: it only ever turns a full compare into the same `true`. An unsealed library (0, the
+    // default: nothing seals it outside the unlock-order memo) compares card by card exactly as before.
+    void Seal()
+    {
+        if (m_seal == 0) { m_seal = s_next_seal.fetch_add(1, std::memory_order_relaxed); }
+    }
+    std::uint64_t SealId() const { return m_seal; }   // diagnostics (MTG_UO_STATS) only
 
     // --- size / access over the live window [m_top, end) ---
     bool        empty() const { return m_top >= m_cards.size(); }
@@ -100,7 +146,7 @@ public:
     // provider may read those cards (RawAt(size() - KnownBottom() + i)). Drawing into the pile
     // shrinks it with the library (the min). Sites that bottom without noting (a dig's "rest to the
     // bottom") only make the count conservative. Read by GaladrielProvider's Crackle rule.
-    void        NoteBottomed()      { if (m_bottom_known < 0xFF) { ++m_bottom_known; } }
+    void        NoteBottomed()      { m_seal = 0; if (m_bottom_known < 0xFF) { ++m_bottom_known; } }
     std::size_t KnownBottom() const { return std::min<std::size_t>(m_bottom_known, size()); }
     std::size_t size()  const { return m_cards.size() - m_top; }
 
@@ -119,15 +165,15 @@ public:
     //   * Any SHUFFLE forgets both (Shuffle / ShuffleByKey / assign).
     // READ ONLY BY THE BLIND SEARCH (BlindUnknownOrder below, MTG_SEARCH_BLIND_UNKNOWN): nothing else
     // in the engine reads these fields, no key folds them, so play with the blind mode off is byte-
-    // identical by construction. They share the 8 bytes the old 32-bit m_top + m_bottom_known held,
-    // so sizeof(Library) stays 32 (Player 200 / GameState 1160, Dominance.h's tripwires).
+    // identical by construction. They share the 8 bytes the old 32-bit m_top + m_bottom_known held
+    // (sizeof(Library) was 32 then; the SEAL's 8 bytes made it 40 on 2026-11-29).
     std::uint32_t KnownTopMask()   const { return m_known_top; }
     std::size_t   BottomPlaced()   const { return std::min<std::size_t>(m_bottom_placed, size()); }
     bool          KnownAt(std::size_t i) const { return i < 32 && ((m_known_top >> i) & 1u) != 0; }
     // The leading run of known positions (0 when the top card is unknown).
     int           KnownTopRun()    const { int n = 0; while (n < 32 && ((m_known_top >> n) & 1u) != 0) { ++n; } return std::min<int>(n, static_cast<int>(size())); }
     // Explicit notes, for a site that reveals cards without moving them (none in the engine today).
-    void          NoteKnownAt(std::size_t i) { if (i < 32) { m_known_top |= (1u << i); } }
+    void          NoteKnownAt(std::size_t i) { m_seal = 0; if (i < 32) { m_known_top |= (1u << i); } }
 
     // THE BLIND RESHUFFLE (the known-respecting clairvoyance test; MTG_SEARCH_BLIND_UNKNOWN). Re-randomise
     // ONLY what the owner does not know: every live position that is neither a known position nor in the
@@ -137,6 +183,7 @@ public:
     // is still "these positions known"). Never called by play unless the blind mode is on.
     void BlindUnknownOrder(std::uint64_t salt)
     {
+        m_seal = 0;
         const std::size_t n = size();
         if (n < 2) { return; }
         const std::size_t bottom = std::min<std::size_t>(m_bottom_placed, n);
@@ -177,11 +224,11 @@ public:
     // the game could have seen that index. Null sink => one predicted-not-taken branch, byte-
     // identical. Shuffle()/ShuffleByKey() deliberately reach m_cards[m_top + k] DIRECTLY and so are
     // NOT recorded: a shuffle permutes identities it never reveals to the player.
-    Card&       front()       { indexcarry::NoteNumber(m_cards[m_top].m_number); return m_cards[m_top]; }
+    Card&       front()       { m_seal = 0; indexcarry::NoteNumber(m_cards[m_top].m_number); return m_cards[m_top]; }
     const Card& front() const { indexcarry::NoteNumber(m_cards[m_top].m_number); return m_cards[m_top]; }
 
     Card&       operator[](std::size_t i)
-    { indexcarry::NoteNumber(m_cards[m_top + i].m_number); return m_cards[m_top + i]; }
+    { m_seal = 0; indexcarry::NoteNumber(m_cards[m_top + i].m_number); return m_cards[m_top + i]; }
     const Card& operator[](std::size_t i) const
     { indexcarry::NoteNumber(m_cards[m_top + i].m_number); return m_cards[m_top + i]; }
 
@@ -190,8 +237,8 @@ public:
     // is deliberately blunt: a provider that sums library composition (pips, outlets, counts) makes
     // an UNDRAWN card outcome-relevant, which is precisely the "inaccessible != irrelevant" trap.
     // Two call sites are exempt via RawAt() below, each for a stated reason.
-    iterator       begin()       { indexcarry::NoteWholeLibraryRead(); return m_cards.begin() + static_cast<std::ptrdiff_t>(m_top); }
-    iterator       end()         { return m_cards.end(); }
+    iterator       begin()       { m_seal = 0; indexcarry::NoteWholeLibraryRead(); return m_cards.begin() + static_cast<std::ptrdiff_t>(m_top); }
+    iterator       end()         { m_seal = 0; return m_cards.end(); }
     const_iterator begin() const { indexcarry::NoteWholeLibraryRead(); return m_cards.begin() + static_cast<std::ptrdiff_t>(m_top); }
     const_iterator end()   const { return m_cards.end(); }
 
@@ -208,17 +255,18 @@ public:
     // DERIVED from, and the walk happens before the game has a state to decide anything in. Do not
     // reach for it from anywhere a game is in progress.
     const Card& RawAt(std::size_t i) const { return m_cards[m_top + i]; }
-    Card&       RawAt(std::size_t i)       { return m_cards[m_top + i]; }
+    Card&       RawAt(std::size_t i)       { m_seal = 0; return m_cards[m_top + i]; }
 
     // --- mutation (forwarded; the passed iterators already point into the live window) ---
     // A push_back is a BOTTOM placement by a game action (see KNOWN LIBRARY INFORMATION above).
-    void push_back(const Card& c) { m_cards.push_back(c); NotePlacedBottom(); }
-    void push_back(Card&& c)      { m_cards.push_back(std::move(c)); NotePlacedBottom(); }
+    void push_back(const Card& c) { m_seal = 0; m_cards.push_back(c); NotePlacedBottom(); }
+    void push_back(Card&& c)      { m_seal = 0; m_cards.push_back(std::move(c)); NotePlacedBottom(); }
 
     // erase / insert keep the known-position mask aligned with the live positions (an insert is a
     // placement the owner knows; an insert at the very bottom is a bottom placement).
     iterator erase(const_iterator pos)
     {
+        m_seal = 0;
         const std::size_t n0  = size();
         const std::size_t idx = static_cast<std::size_t>(pos - (m_cards.cbegin() + static_cast<std::ptrdiff_t>(m_top)));
         KnownErase(idx);
@@ -227,6 +275,7 @@ public:
     }
     iterator insert(const_iterator pos, const Card& c)
     {
+        m_seal = 0;
         const std::size_t n0  = size();
         const std::size_t idx = static_cast<std::size_t>(pos - (m_cards.cbegin() + static_cast<std::ptrdiff_t>(m_top)));
         KnownInsert(idx, n0);
@@ -234,6 +283,7 @@ public:
     }
     iterator insert(const_iterator pos, Card&& c)
     {
+        m_seal = 0;
         const std::size_t n0  = size();
         const std::size_t idx = static_cast<std::size_t>(pos - (m_cards.cbegin() + static_cast<std::ptrdiff_t>(m_top)));
         KnownInsert(idx, n0);
@@ -243,6 +293,7 @@ public:
     template <class InputIt>
     void assign(InputIt first, InputIt last)
     {
+        m_seal = 0;
         m_cards.assign(first, last);
         m_top = 0;
         m_bottom_known = 0;
@@ -254,6 +305,7 @@ public:
     // Throws if the library is empty -- drawing from an empty library is a loss condition.
     Card DrawTop()
     {
+        m_seal = 0;
         if (empty())
         {
             // TODO: store an m_owner_index on Library at construction time, then throw a
@@ -275,6 +327,7 @@ public:
     // identical for every game that does not deck out (the suite never empties its library).
     int DrawN(int n, std::vector<Card>& destination)
     {
+        m_seal = 0;
         int drawn = 0;
         for (; drawn < n && !empty(); ++drawn)
         {
@@ -306,6 +359,7 @@ public:
     // the same algorithm over n cards yields the same permutation.
     void Shuffle(uint64_t seed)
     {
+        m_seal = 0;
         m_bottom_known = 0;   // a shuffle forgets the known bottom pile
         m_bottom_placed = 0;  // ...and every known position (KNOWN LIBRARY INFORMATION)
         m_known_top = 0;
@@ -349,6 +403,7 @@ public:
     // Shuffle, including its cross-platform permutation.
     void ShuffleUnseen(uint64_t seed)
     {
+        m_seal = 0;
         const std::size_t n = size();
         const std::size_t fixed_bottom = KnownBottom();
         const std::size_t placed_bottom = BottomPlaced();
@@ -408,6 +463,7 @@ public:
     }
     void ShuffleByKey(uint64_t seed)
     {
+        m_seal = 0;
         m_bottom_known = 0;   // a shuffle forgets the known bottom pile
         m_bottom_placed = 0;  // ...and every known position (KNOWN LIBRARY INFORMATION)
         m_known_top = 0;
@@ -464,10 +520,11 @@ public:
 private:
     static inline thread_local const Library* s_unknown_draw_target = nullptr;
     static inline thread_local int* s_unknown_draw_count = nullptr;
-    void NotePlacedBottom() { if (m_bottom_placed < 0xFF) { ++m_bottom_placed; } }
+    void NotePlacedBottom() { m_seal = 0; if (m_bottom_placed < 0xFF) { ++m_bottom_placed; } }
     // Remove live position idx from the known mask (positions below it move up one).
     void KnownErase(std::size_t idx)
     {
+        m_seal = 0;
         if (idx >= 32) { return; }
         const std::uint32_t low  = idx == 0 ? 0u : (m_known_top & ((1u << idx) - 1u));
         const std::uint32_t high = idx >= 31 ? 0u : ((m_known_top >> (idx + 1)) << idx);
@@ -477,6 +534,7 @@ private:
     // at the very bottom of a non-empty library is a bottom placement instead.
     void KnownInsert(std::size_t idx, std::size_t n0)
     {
+        m_seal = 0;
         if (idx >= n0 && n0 > 0) { NotePlacedBottom(); return; }
         if (idx >= 32) { return; }
         const std::uint32_t lowmask = idx == 0 ? 0u : ((1u << idx) - 1u);
@@ -487,11 +545,13 @@ private:
 
     std::vector<Card> m_cards;
     // 16-bit index + two 8-bit counts + the 32-bit known-position mask share the 8 bytes the old
-    // 32-bit m_top / m_bottom_known held: sizeof(Library) stays 32, and the search deep-copies two of
-    // them at every node. (No library approaches 65,535 cards; the counts saturate at 255.)
+    // 32-bit m_top / m_bottom_known held (sizeof(Library) 32 before the 8-byte seal), and the search deep-copies
+    // three of them at every node. (No library approaches 65,535 cards; the counts saturate at 255.)
     std::uint16_t     m_top = 0;   // index of the current top; live library is [m_top, size())
     std::uint8_t      m_bottom_known = 0;    // see NoteBottomed
     std::uint8_t      m_bottom_placed = 0;   // see KNOWN LIBRARY INFORMATION
     std::uint32_t     m_known_top = 0;       // see KNOWN LIBRARY INFORMATION
+    std::uint64_t     m_seal = 0;            // see SEAL (0 = unsealed); +8 bytes, MTG_LIB_SEAL 2026-11-29
+    static inline std::atomic<std::uint64_t> s_next_seal{1};
 };
-static_assert(sizeof(Library) == 32, "Library grew -- see the packing note above its fields");
+static_assert(sizeof(Library) == 40, "Library grew -- see the packing note above its fields");

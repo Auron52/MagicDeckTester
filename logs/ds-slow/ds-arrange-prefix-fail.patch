@@ -1,0 +1,107 @@
+diff --git a/src/ai/DecisionProviders.cpp b/src/ai/DecisionProviders.cpp
+index 421706c1d..adf1078e7 100644
+--- a/src/ai/DecisionProviders.cpp
++++ b/src/ai/DecisionProviders.cpp
+@@ -20260,6 +20260,33 @@ bool DragonstormProvider::OrderedSubsetRealisable(const GameState& s0, const std
+     return !(restrictor && fd != nullptr && fd->params.impulse_exile > 0);
+ }
+ 
++// MTG_DS_ARRANGE_PREFIX_FAIL (DEFAULT ON; =0 walks every candidate) -- the Ruby funding fallbacks below ask the
++// sequential walk about many orders, every one a permutation of the arranged `order` on one board (the funding move,
++// then up to |prefix| x |rituals|! cheap-ritual permutations), and take the first that pays. The walk is fail-fast
++// with a state before cast k that depends only on the casts before it (the prefix rule, at
++// TurnSolver::OrderPaysSequentially, which reports the failing position only when the rule holds for the question).
++// So once a walk reports that it could not pay the cast at position p, every later candidate beginning with the same
++// p+1 casts is unpayable too and is not walked: the loops read exactly the verdicts they read before, in the same
++// order, and take the same first payable candidate (EXACT; the EDF range projection's MTG_EDF_RANGE_PREFIX_FAIL is the
++// precedent). MTG_DS_ARRANGE_PREFIX_FAIL_VERIFY=1 walks each skipped candidate anyway and counts a payable one (must
++// be 0; printed at exit with the skip count).
++static bool DsArrangePrefixFailOn()       { static const bool v = EnvOn("MTG_DS_ARRANGE_PREFIX_FAIL", true); return v; }
++static bool DsArrangePrefixFailVerifyOn() { static const bool v = EnvOn("MTG_DS_ARRANGE_PREFIX_FAIL_VERIFY"); return v; }
++namespace dsarrangeprefix
++{
++inline std::atomic<long long> g_walks{0}, g_skips{0}, g_verified{0}, g_mismatch{0};
++struct Dump
++{
++    ~Dump()
++    {
++        if (!DsArrangePrefixFailVerifyOn() && !EnvOn("MTG_UO_STATS")) { return; }
++        std::fprintf(stderr, "[ds-arrange-prefix] walks=%lld skipped_walks=%lld verified=%lld PAYABLE_SKIPPED=%lld\n",
++                     g_walks.load(), g_skips.load(), g_verified.load(), g_mismatch.load());
++    }
++};
++inline Dump g_dump;
++}
++
+ void DragonstormProvider::ArrangeCastOrder(const GameState& s, const std::vector<Action>& acts,
+                                            std::vector<int>& order) const
+ {
+@@ -20381,6 +20408,35 @@ void DragonstormProvider::ArrangeCastOrder(const GameState& s, const std::vector
+     static const bool s_funding = EnvOn("MTG_DRAGONSTORM_RUBY_FUNDING", true); // DEFAULT ON; =0 control
+     if (!s_funding || meds.size() != 1 || order.size() > 7
+         || best_reach >= static_cast<int>(order.size())) { return; }
++    // Every order `pays` is asked below is a permutation of this `order` (MTG_DS_ARRANGE_PREFIX_FAIL).
++    const bool pf_on = DsArrangePrefixFailOn();
++    std::set<std::vector<int>> dead;   // failed prefixes: the casts up to and including the one the walk could not pay
++    std::vector<int> pf_pre;
++    auto pays = [&](const std::vector<int>& o) -> bool
++    {
++        if (pf_on && !dead.empty())
++        {
++            pf_pre.clear();
++            for (int i : o)
++            {
++                pf_pre.push_back(i);
++                if (dead.count(pf_pre) == 0) { continue; }
++                dsarrangeprefix::g_skips.fetch_add(1, std::memory_order_relaxed);
++                if (DsArrangePrefixFailVerifyOn())
++                {
++                    dsarrangeprefix::g_verified.fetch_add(1, std::memory_order_relaxed);
++                    if (TurnSolver::OrderPaysSequentially(s, acts, o))
++                    { dsarrangeprefix::g_mismatch.fetch_add(1, std::memory_order_relaxed); }
++                }
++                return false;
++            }
++        }
++        dsarrangeprefix::g_walks.fetch_add(1, std::memory_order_relaxed);
++        int fp = -1;
++        const bool ok = TurnSolver::OrderPaysSequentially(s, acts, o, pf_on ? &fp : nullptr);
++        if (!ok && pf_on && fp >= 0 && fp < static_cast<int>(o.size())) { dead.emplace(o.begin(), o.begin() + fp + 1); }
++        return ok;
++    };
+     // A Seething Song can fund Ruby even though its printed cost is three.
+     // The cheap-ritual permutation below intentionally stops before Song;
+     // move Ruby behind the contiguous pre-Feat ritual run only when this
+@@ -20414,12 +20470,12 @@ void DragonstormProvider::ArrangeCastOrder(const GameState& s, const std::vector
+             && std::any_of(order.begin() + end, order.end(), [&](int i)
+                { const CardDefinition* d = def_of(i); return d != nullptr && d->card.IsCreature(); })
+             && !TurnSolver::OrderPrepaysWholeTurn(s, acts, order)
+-            && !TurnSolver::OrderPaysSequentially(s, acts, order))
++            && !pays(order))
+         {
+             std::vector<int> candidate(order);
+             candidate.erase(candidate.begin() + ruby_pos);
+             candidate.insert(candidate.begin() + end - 1, meds[0]);
+-            if (TurnSolver::OrderPaysSequentially(s, acts, candidate))
++            if (pays(candidate))
+             { order = std::move(candidate); return; }
+         }
+     }
+@@ -20443,7 +20499,7 @@ void DragonstormProvider::ArrangeCastOrder(const GameState& s, const std::vector
+         || !std::any_of(order.begin() + prefix, order.end(), [&](int i)
+            { const CardDefinition* d = def_of(i); return d != nullptr && d->card.IsCreature(); })
+         || TurnSolver::OrderPrepaysWholeTurn(s, acts, order)
+-        || TurnSolver::OrderPaysSequentially(s, acts, order)) { return; }
++        || pays(order)) { return; }
+ 
+     std::vector<std::vector<int>> perms;
+     std::vector<int> perm(rituals.size());
+@@ -20469,7 +20525,7 @@ void DragonstormProvider::ArrangeCastOrder(const GameState& s, const std::vector
+                 candidate[static_cast<std::size_t>(k)] = k == ruby_slot ? meds[0]
+                     : rituals[static_cast<std::size_t>(p[static_cast<std::size_t>(r++)])];
+             }
+-            if (candidate != order && TurnSolver::OrderPaysSequentially(s, acts, candidate))
++            if (candidate != order && pays(candidate))
+             { order = std::move(candidate); return; }
+         }
+     }

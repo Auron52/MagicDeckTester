@@ -125,8 +125,9 @@ TEST_CASE("known library: the primitives keep the known-position mask and the pl
     lib.assign(cp.begin(), cp.end());
     CHECK(lib.KnownTopMask() == 0u);
     CHECK(lib.BottomPlaced() == 0);
-    // The library stays 32 bytes (Player 200 / GameState 1160: Dominance.h's tripwires).
-    CHECK(sizeof(Library) == 32);
+    // The library is 40 bytes: the 32 the known-library fields were packed into, plus the 8-byte SEAL
+    // (MTG_LIB_SEAL, 2026-11-29; Dominance.h's tripwires record the Player / GameState sizes).
+    CHECK(sizeof(Library) == 40);
 }
 
 TEST_CASE("known library: the NC draw probe counts only unknown draws from the real library")
