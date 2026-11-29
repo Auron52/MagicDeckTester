@@ -685,6 +685,12 @@ add_executable(mtg-test
     test/unit/test_free_turns.cpp
 )
 target_link_libraries(mtg-test PRIVATE mtg-core doctest::doctest)
+# Unit-test TUs are compile-heavy and are never used by the simulator. On the
+# constrained development box, -O1 compiled representative tests 22-38% faster
+# than Release's -O3 while keeping the engine library and binaries at -O3.
+if(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$")
+    target_compile_options(mtg-test PRIVATE $<$<CONFIG:Release>:-O1>)
+endif()
 # Precompiled header for the unit tests ONLY (the engine binaries are untouched, so codegen and determinism
 # are too). Nearly every test TU includes the same heavy engine headers; parsing them once instead of ~150
 # times is most of mtg-test's compile time, which was 12 of the Windows CI build's 18 minutes.
