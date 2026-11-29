@@ -6302,7 +6302,8 @@ bool RealizationCovers(const Realization& r, const GameState& root, const Engine
 // same-line outcome's exact script with each other pin and asks for the engine's board EXACTLY (core key, line,
 // resources): a pin changes only which match is taken, so an outcome that differs in mana -- a tapped source, a
 // counter, life, the floating pool -- can never match, and still flags. Only reached for an outcome that would
-// otherwise be reported, and only when a same-line outcome's hand differs from the engine's (a dig's signature).
+// otherwise be reported, and only when a same-line outcome's hand or battlefield names differ from the engine's (a dig's
+// signature).
 // MTG_ORACLE_DIG_PIN_COVER (DEFAULT ON, oracle-only; =0 -> not tried, the verdict as before). Read per call (the path
 // is reached only for a would-be gap) so a unit test can pin it.
 bool DigPinCovers(const GameState& root, bool pre, const TurnSolver::Plan& plan, const Realization& r,
@@ -6310,17 +6311,24 @@ bool DigPinCovers(const GameState& root, bool pre, const TurnSolver::Plan& plan,
 {
     if (!EnvOn("MTG_ORACLE_DIG_PIN_COVER", true)) { return false; }
     const int a = e.active_player_index;
-    std::multiset<std::string> eh;
-    for (const Card& c : e.players[static_cast<std::size_t>(a)].hand) { eh.insert(c.m_name.str()); }
+    // The dig's signature: the names in hand AND on the battlefield differ. The battlefield too, because a dug card
+    // can be put onto it the same turn (Aether Vial: Knights s30321458 T4, Benalish Marshal in the engine's board,
+    // Knight Exemplar in the oracle's, both hands empty).
+    const auto names = [a](const GameState& g)
+    {
+        std::multiset<std::string> m;
+        for (const Card& c : g.players[static_cast<std::size_t>(a)].hand) { m.insert(c.m_name.str()); }
+        for (const Permanent& p : g.battlefield) { if (p.controller_index == a) { m.insert(p.card.m_name.str()); } }
+        return m;
+    };
+    const std::multiset<std::string> eh = names(e);
     // The widest dig a plan can hold is Acclaimed Contender's five; the pin clamps to the last rank, so 0..7 reaches
     // every match of any dig the card pool has (a larger index is a duplicate of the last).
     constexpr int kPins = 8;
     for (const Outcome& o : r.outcomes)
     {
         if (!o.Full() || o.line != e_line || SelfHasLost(o.St())) { continue; }
-        std::multiset<std::string> oh;
-        for (const Card& c : o.St().players[static_cast<std::size_t>(a)].hand) { oh.insert(c.m_name.str()); }
-        if (oh == eh) { continue; }   // not a dig difference
+        if (names(o.St()) == eh) { continue; }   // not a dig difference
         for (int k = 0; k < kPins; ++k)
         {
             if (k == plan.etbdig_choice || (k == 0 && plan.etbdig_choice < 0)) { continue; }   // -1 is rank 0

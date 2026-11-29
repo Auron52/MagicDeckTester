@@ -2151,11 +2151,13 @@ TEST_CASE("mana oracle: Acclaimed Contender's ranked dig pick read off a tap-ahe
         for (const Card& c : g.players[0].hand) { h += c.m_name.str() + ","; }
         int up = 0;
         for (const Permanent& p : g.battlefield) { if (p.card.IsLand() && !p.tapped) { ++up; } }
-        MESSAGE("pin ", k, " engine hand=", h, " untapped lands=", up);
+        INFO("pin ", k, " engine hand=", h, " untapped lands=", up);
+        CHECK(up == 0);   // the engine's payer tapped every land before the dig resolved (the tap-ahead)
         {
-            // The premise: without the dig-pin cover the oracle's payments do not reach the engine's board.
+            // The premise: without the dig-pin cover the oracle's payments do not reach the engine's board
+            // (pins -1 and 0 take Marshal of Zhalfir in the engine's realisation, pin 1 Venerable Knight).
             OracleEnvPin off("MTG_ORACLE_DIG_PIN_COVER", "0");
-            MESSAGE("pin ", k, " covered without the cover: ", manaoracle::CoversEngineOutcome(s, /*pre=*/true, plan));
+            CHECK_FALSE(manaoracle::CoversEngineOutcome(s, /*pre=*/true, plan));
         }
         CHECK(manaoracle::CoversEngineOutcome(s, /*pre=*/true, plan));
         const std::vector<std::string> v = manaoracle::PlanVerdict(s, /*pre=*/true, plan, { plan });
