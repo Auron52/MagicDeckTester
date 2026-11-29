@@ -714,3 +714,53 @@ TEST_CASE("Emrakul, the Aeons Torn: protection from colored spells -- colored bu
     CHECK(bears_pin);
 }
 
+// Defect 5 (sweep game 5, seed 50506 gi 5 T6): "Burgeoning, Drop of Honey" ({G} + {G}) off Hickory Woodlot (two
+// depletion counters, {T}: {G}{G}) and Hollow Trees (three storage counters) BURST the Trees -- three {G} for two
+// pips, a {G} wasted and the battery's upkeep charge lost -- instead of tapping the Woodlot for exactly {G}{G}.
+// The storage land taps LAST and is held whenever the bill is payable without it.
+namespace {
+GameState SLWoodlotTreesBoard()
+{
+    GameState s; s.active_player_index = 0; s.turn_number = 6; s.players[1].life = 20;
+    SLPut(s, "Hickory Woodlot", 10);
+    { Counter dep; dep.type = Counter::Type::Depletion; dep.count = 2; s.battlefield.back().counters.Add(dep); }
+    SLPut(s, "Hollow Trees", 11).storage_counters = 3;
+    SLPut(s, "Mercadian Bazaar", 12).storage_counters = 4;
+    SLPut(s, "Rushwood Grove", 13);
+    s.players[0].hand = { SLCard("Burgeoning", 20), SLCard("Drop of Honey", 21) };
+    for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+    return s;
+}
+}  // namespace
+
+TEST_CASE("storage lands: a {G}+{G} line taps the depletion Woodlot for exactly {G}{G}, never bursts Hollow Trees")
+{
+    const GameState s = SLWoodlotTreesBoard();
+    TurnSolver::Plan two;
+    for (const TurnSolver::Plan& pl : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        if (SLCasts(pl) == 2 && pl.actions.size() == 2) { two = pl; break; }
+    }
+    REQUIRE(SLCasts(two) == 2);
+    GameState ro = s;
+    TurnSolver::ApplyPlan(ro, two, true);
+    AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+    MtgTestSeam::CommitPhasePlan(eng, two, true);
+    GameState ex = s;
+    eng.TakeTurn(ex, true, SLResolveStack);
+    for (const GameState* g : { &ro, &ex })
+    {
+        CHECK(g->players[0].hand.empty());
+        CHECK(g->battlefield[0].tapped);                  // Hickory Woodlot paid {G}{G}
+        CHECK_FALSE(g->battlefield[1].tapped);            // Hollow Trees held, its three counters banked
+        CHECK(g->battlefield[1].storage_counters == 3);
+    }
+    // One bill of {G}{G} through the shared payer: the same choice.
+    GameState p = s;
+    ManaCost gg; gg.green = 2;
+    ManaPool avail = AvailableManaPool(p, nullptr);
+    AIEngine ai;
+    REQUIRE(MtgTestSeam::TapForCost(ai, p, gg, avail, false));
+    CHECK(p.battlefield[0].tapped);
+    CHECK_FALSE(p.battlefield[1].tapped);
+}
