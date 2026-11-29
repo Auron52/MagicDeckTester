@@ -296,6 +296,13 @@ FOLLOW-UPS: the Pirates routing unit test resolves decks/ next to the binary (pr
 - **OWED (mine):** queue the Hinata-style d5 beam-off (W3 beam 0) A/B for Anti-Lifegain / Creature Giving / Dragonstorm (adopt if every deck net <= 0, searched weighted). Maze gate filler waiter bbhw5mk1l (DONE3) -> commit record. Follow-ups list in the 10:45 entry stands.
 - **USER DECISIONS OPEN:** Bruna 7a/7b (after BRUNA-RO reports); sac-fodder CPU trade (only if no priced arm passes). Heath Q1/Q2 and TOKEN_SELF direction are ANSWERED (above).
 
+**08:45 UTC 11-29 status.**
+- land-1201 prebuild 3 (with fedcdedd8 = ds-slow cut) PASS 4362/4362 (07:20). Push queue: #2 behind Treefolk (head) and wip/storage-lands; waiter re-armed.
+- Gate 1129a running for real since 07:14 on a stamp-matching PGO (earlier resumes lost the in-gate PGO build on each yield; my separate queued `./build.sh pgo` then failed to link in build/pgo-work, harmless). Resumed 07:45 after a yield.
+- ds-slow cd9a5e0b1 Windows CI 46235893797 PASS. ds-slow agent 2 (~230K) building its next cut in the lane.
+- BS capped sample (mdc7, 7 oracle-heavy games, 2 slots): 4/7 done, digests identical to lf_dc and fin_dc_a; cmpdec when the last 3 land (~1 h).
+- WF agent 4 (~188K) on its d8 b0 recheck.
+
 **07:05 UTC 11-29 status.**
 - ds-slow agent 1 done (305K, stopped): bisect -> 945228291 (RitualReducerOrderDomain sends every Medallion+ritual DS subset into the order-by-order unlock search; ~99% pay in no order). Cut cd9a5e0b1 (wip/ds-slow, MTG_UO_DFS_REDUCER default ON, exact: 0 mismatches over 42,822 verified searches): repro 1,665.6G -> 468.1G instr, DS200 1,826G -> 583G (pre-regression 181.3G). Cherry-picked to land-1201 as fedcdedd8. CI 46235893797 (wip/ds-slow) running.
 - ds-slow agent 2 launched (brief build/scratch/ds_slow_brief2.txt): repeat-state skip / supply bound, exact.
