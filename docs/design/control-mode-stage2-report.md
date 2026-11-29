@@ -464,7 +464,10 @@ Enchanted Evening's marker does not carry `control_score: true` yet, and the dec
   Default: as listed. A correction goes into `cards.json` as `control_kind`.
 * **S5. The gauntlet's settings for the mapping.** Its shipped play settings, or d3 b10? Default: shipped settings
   (§7.5's "at play settings"). `plan` prints the projection before any replay, and d3 b10 is the first lever if
-  the projection is out of reach.
+  the projection is out of reach. **RULED (USER 11-29, verbatim):** *"I would keep shipped settings for now, unless we
+  find that other settings are significantly cheaper at low quality cost. In that case, you can bring the trade to
+  me."* Shipped settings stay; a cheaper setting is brought to the USER as a trade (cost and quality numbers), never
+  adopted by an agent.
 * **S6. Does a control deck face itself?** Default: yes, every `goldfish: true` deck is in the gauntlet, so Hinata
   faces Hinata.
 * **S7. The stage-2 gap.** With no search change, the decks whose control cards are `goldfish_inert` or
@@ -476,7 +479,7 @@ Enchanted Evening's marker does not carry `control_score: true` yet, and the dec
   changes that do not move play. It is not built.
 
 **Added 2026-11-28 with the driver (section 13). Each is a modelling judgement, with the default the driver takes:**
-* **S9. Parallax Wave alone. RULED (USER 11-28, verbatim): *"And, to be fair, even Parallax Wave on its own can exile
+* **S9. Parallax Wave alone. RULED (USER 11-28, and the policy USER 11-29; verbatim below): *"And, to be fair, even Parallax Wave on its own can exile
   at instant speed."* and, on spending the counters, *"Right, the decision to exile or not is not completely obvious.
   The engine will need to make some value judgements or searched decisions."*** Now the engine's `wave:T[:ret=R]`
   (harness doc section 12): the Wave keeps its own 5 fade counters (one off at each later round's start = the control
@@ -488,10 +491,23 @@ Enchanted Evening's marker does not carry `control_score: true` yet, and the dec
   longer), `biggest` (one exile per application point). A Wave-alone game is replayed once per policy (an arm; plan
   counts the extra arms) and each (control game, gauntlet seed) pair is scored on the arm with the largest delay,
   clairvoyant like stage 1's target arms; the report prints the greedy-only E beside the best-of-set E and the share
-  of pairs each policy wins. **USER question (default taken: the four policies, clairvoyant best arm):** is the
-  best-of-set the right reading, or should one policy be the score? Holding counters back on another rule (e.g. only
-  for a lethal attacker) was not tried. A real searched decision, the control deck's own search choosing each
-  activation, belongs to stage 4 co-simulation.
+  of pairs each policy wins. The USER answered the policy question (11-29, verbatim): *"Interesting. I definitely
+  don't think greedy is a good idea. As a player of the deck reserve2 is probably the closest to how I play, because
+  that is the only way to get Opalescence online. The only exception would be to prevent lethal. That said, the
+  biggest attacker is not always the right call (creatures with nasty abilities are a real problem) and some
+  creatures (1/1s with no abilities that are not pumped or buffed as an example) are typically not worth the exile at
+  all until Opalescence is online. Holding back on irrelevant creatures can help save the Wave for creatures that are
+  more troublesome. But yeah, there is some ways in which the decision is not necessarily accurate enough without
+  search. At some point we'll have to try searched and use it with heuristic prunes. The fully heuristic idea is
+  possible if we have no other alternatives, but I still lean toward the pruning idea even for this."*
+  **What the driver does now (2026-11-29):** the HEADLINE arm is `reserve2` (it also wins ties). The report prints, in
+  order: (a) the reserve2-only E (the headline; Force of Vigor's target per matchup, S12); (b) per MATCHUP, one
+  policy (and FoV target) per gauntlet deck, the one with the lowest mean pair score over that deck's pairs (a player
+  who knows the opposing deck picks a plan; chosen on the same 40 seeds, so it carries a mild selection optimism);
+  (c) per PAIR, the clairvoyant lowest pair score (an upper reading, not a plan a player can follow); (d) greedy-only
+  (reference); then the share of pairs each policy takes. By construction (c) <= (b) <= (a) and (b) <= (d). The
+  "prevent lethal" exception and "hold back on irrelevant creatures" are not modelled by any of the four policies;
+  the searched decision with heuristic prunes is the USER's stated direction (a separate design doc).
 * **S10. The Wave + Opalescence loop. RULED (USER 11-28, verbatim): *"Technically for S10 we should be able to exile
   the haste creatures as well."*** `exile:T-15:creature:all:at=start+combat` while both are ours and at most one
   Sterling Grove is (two Groves shroud the Wave): every gauntlet creature is exiled for good at the start of each of
@@ -508,14 +524,34 @@ Enchanted Evening's marker does not carry `control_score: true` yet, and the dec
   in the mapping): (1) the same rule kills every mana-value-0 permanent (tokens, Ornithopter, MV-0 artifacts):
   `zero_toughness:T-15:perm:mv<=0` expresses it, and the mapping uses the land form per the ruling; (2) the lock's
   other half, Opalescence making the gauntlet's surviving creatures MV/MV, is not modelled.
-* **S12. Force of Vigor / Calming Verse.** Force of Vigor under Enchanted Evening destroys two lands; without it the
-  best artifact and the best enchantment. Calming Verse under Enchanted Evening destroys every gauntlet permanent;
+* **S12. Force of Vigor / Calming Verse. RULED (USER 11-29, verbatim):** *"Unfortunately this kind of depends on what
+  you are playing against. For creature decks you are probably better off hitting two creatures that do the most
+  damage. (whether from their lord bonus, other ability or P/T) Lands make sense for decks that are spell-based. Blood
+  Sun would be a good example, though hitting Blood Sun itself is also worth it if they don't have too much mana
+  out."* and *"For S12 it is a similar problem. Ideally we want searched with heuristics there as well."*
+  **What the driver does now (2026-11-29):** Force of Vigor under our Enchanted Evening is three target ARMS, chosen
+  PER MATCHUP like S9's reading (b): `lands` (`destroy:t:land:0` twice, the pre-11-29 spec, so its cells are reused),
+  `creatures` (`destroy:t:creature:big` twice: the two highest-power creatures) and `nonland`
+  (`destroy:t:nonland:big` twice: the two highest-mana-value nonland permanents, which covers a Blood Sun). Without
+  Enchanted Evening it stays the best artifact plus the best enchantment, no arm. An arm id is `<wave policy>/<FoV
+  target>`; a game with both is the product (12 arms). The effect keeps its kind (`land_destruction`) in every arm,
+  so "without land_destruction" removes it whichever target it took. **Known gap:** `big` ranks creatures by power
+  and everything else by mana value, so a lord's bonus or an ability's value is not seen; that is what the searched
+  design closes. In the 200 real games only 4 Force of Vigor resolves were under Enchanted Evening, so the arms add
+  38 keys. Calming Verse under Enchanted Evening destroys every gauntlet permanent;
   without it every enchantment. "Under EE" = our Enchanted Evening on the battlefield when the spell resolves (log
   order), never the deck-level classification.
-* **S13. `target=self` on a one-sided mass effect.** The section 3 rule drops every `target=self` event. The engine
-  writes `target=self` for a resolution that changed nothing of the opponent's and removed something of ours, so a
-  Calming Verse whose only victims in OUR game were our own enchantments (the passive opponent had none) is dropped,
-  although in the replay it would still destroy the gauntlet's enchantments. Default: drop (the section 3 rule).
+* **S13. `target=self` resolutions. RULED (USER 11-29, verbatim; default kept):** *"S13: For this case I guess it is
+  kind of okay. In the real rollout we want to cast this on a different turn where there are targets to hit, but the
+  fact they were useless on that turn is still part of the information that should go into their value. Hitting our
+  own stuff is useless in most decks, so the default prune should be to treat it as not cast as you mentioned."* The
+  section 3 rule drops every `target=self` event: the engine writes `target=self` for a resolution that changed
+  nothing of the opponent's and removed something of ours. **Corrected 2026-11-29 (the earlier text named the wrong
+  card):** in the 200 real games the 50 `target=self` drops are ALL Force of Vigor (its resolves: 50 self, 6 opp,
+  4 none). Calming Verse resolves were 40 `none` and 4 `opp`, never `self`, and its `target=none` resolves ARE mapped
+  (25 sweepers in the schedule). Example, game 21 (seed 8,200,022): Calming Verse on turn 3 hits nothing; on turn 4 a
+  hard-cast Force of Vigor destroys our OWN Wild Growth, because the passive opponent had only a Forest (trace:
+  `build/scratch/control-mode/fov_probe/trace/`). Default and ruling: drop (treated as not cast).
 * **S14. The early-stop cap.** `min(15, K_s + max(W - T_1))` (the first effect's round), not section 5's `T_k`:
   the chain form's floor is `>= T_1`, not `T_k`, so only the `T_1` cap keeps the chain E that every report prints
   (S1) exact. It runs some cells a few rounds longer. `--cap prefix` restores section 5's cap (prefix form exact only).
@@ -582,7 +618,7 @@ battlefield-state rules below); `target=self` is dropped; `activate` is census o
 | Parallax Wave enters (no loop that round) | `exile_until:t:creature:all:ret=min(t+3, leave)` | removal |
 | Oblivion Ring (any `etb_exile_..._until_leaves`) enters | `exile_until:t:nonland:big:ret=<its leave>` (99 = never) | removal |
 | Calming Verse resolves | `destroy:t:perm:all` under EE, else `destroy:t:enchantment:all` | sweeper |
-| Force of Vigor resolves | `destroy:t:land:0` x2 under EE, else `destroy:t:artifact:big;destroy:t:enchantment:big` | land_destruction / removal |
+| Force of Vigor resolves | under EE three target arms chosen per matchup (S12): `destroy:t:land:0` x2, `destroy:t:creature:big` x2, `destroy:t:nonland:big` x2; else `destroy:t:artifact:big;destroy:t:enchantment:big` | land_destruction / removal |
 | a noncreature-spell tax piece enters | `tax:t-<leave-1>:N:noncreature` | tax |
 | generic (other decks; mostly stage 3) | removal `destroy:t:creature:big`; bounce `bounce:t:creature:big`; sweeper `destroy:t:creature:all`; all_permanents `destroy:t:perm:all`; counters `counter[_to_hand\|_to_top]:t:mv>=1` (stage-1 fixed policy); discard `discard:t:nonland:big`; land destruction `destroy:t:land:0`, `/all` `destroy:t:land:all`; tap-down `tap:t:creature:big`; life gain `life:t:N` (N from the detail, else the parameter) | the finding's kind |
 | unmapped (no harness kind) | fog, blocker, a lock piece outside the two deck rules: counted in the census | - |
@@ -624,7 +660,29 @@ prefix. Effects are ordered by credited round, then log order; `T >= W` is dropp
   format either way).
 * **Scratch** (`build/scratch/control-mode/replay/`): `v1_stompy/`, `v3_skip/` (the end-to-end runs and their
   reports), `synth_ee/` (the synthetic schedule and `plan.txt`), `ee_real/` (a 10-game real sample, section 13.5).
-* **Next, in order:**
+* **RUNNING (cm-ee1, 2026-11-29): the first real Enchanted Evening stage-2 replay, pass 1 of `--defer`.**
+  * Done: the 200 EE control games and the 40-seed baseline, pooled into ONE `mtg --batch` at 24 threads
+    (`build/scratch/control-mode/baseline40/`, the ctrl job's stderr and `.wins` symlinked into
+    `build/scratch/control-mode/ee_games/`; 2,800 games, 15 min wall; heartbeat 24/24). The EE games at the shipped
+    profile cost 3.9 core-hours (70 s per game, W mean 6.725). `baseline ingest` -> `logs/control-mode/baseline40/`
+    at src `fc188e216e2a`; **V10: 1400 / 1400 shared per-game digests identical (65 decks), PASS**. `schedule` ->
+    `logs/control-mode/schedule/Enchanted_Evening.json`: 302 effects (1.51 per game), 144 prefix keys, 40 empty
+    schedules, 50 `target=self` drops, 66 dropped at or after W, 0 unmapped.
+  * `plan` (24 threads, x2.5 disrupted-game factor, shipped settings): full schedules 363,093 cells, 372.5
+    core-hours (15.5 h); **full + "without kind X" 486,262 cells, 506.5 core-hours (21.1 h)**; pass 1 of `--defer`
+    173,596 cells, **234.6 core-hours (9.8 h)**, 312,666 deferred. Above the ~250 core-hour line, so pass 1 of
+    `--defer` was run (S15), not the single pooled batch. Plan text: `build/scratch/control-mode/plan_ee.txt`.
+  * The run: `build/scratch/control-mode/ee_replay/pass1/` (42,998 jobs, 558 keys), binary `build/PGO/mtg` (PGO+LTO
+    stamped `fc188e216e2a` = HEAD:src, byte-identical to Release), launched 02:34 UTC detached by
+    `ee_replay/launch_pass.sh`, **PID 3193054** (the `bash -c` wrapper), stdout / stderr `pass1/batch.out` /
+    `pass1/batch.err`, **DONE marker `pass1/DONE` (holds the exit code)**.
+  * Driver changed DURING pass 1 (Python only; src untouched, so every pass-1 cell stays valid): the S9 headline is
+    reserve2 with the four readings, and S12's Force of Vigor arms under EE (section 11). The regenerated schedule has
+    identical effects; `plan` now counts 596 keys, 518,576 cells with "without" (540.0 core-hours), pass-1 shape
+    182,692; the 38 new FoV keys (4 resolves under EE in 200 games) are picked up by pass 2's `make --defer`.
+  * After it: `ingest pass1`, then `make ee_replay/pass2 --defer` (the cells still needed once their parents are in),
+    one pooled batch, `ingest`, repeat until `make` reports 0 cells; then `assemble`, `report`, V6 / V7 / V9 / V12.
+* **Next, in order (before cm-ee1):**
   1. The Enchanted Evening play profile (S3, cm-sched's successor) and its control games:
      `games make build/scratch/control-mode/replay/ee --deck "decks/Enchanted Evening" --games 200`, small lane.
   2. `baseline make build/scratch/control-mode/baseline40` (a big run, ~0.6 core-hours), `baseline ingest` (V10).

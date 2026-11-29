@@ -44,7 +44,7 @@ import math
 import os
 import re
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -66,9 +66,21 @@ NEVER = 99                             # an exile_until return round no game rea
 # Parallax Wave alone (S9, USER 11-28: "even Parallax Wave on its own can exile at instant speed"): the engine's
 # `wave` kind keeps the Wave's own 5 fade counters and spends them at the gauntlet's turn start and beginning of
 # combat. How to spend them is a value judgement (USER 11-28: "the decision to exile or not is not completely
-# obvious"), so a Wave-alone game is replayed once per policy (an ARM) and each (control game, gauntlet seed) pair is
-# scored on the arm with the largest delay -- clairvoyant, like stage 1's target arms. The first is the default arm.
-WAVE_POLICIES = ("greedy", "reserve1", "reserve2", "biggest")
+# obvious"), so a Wave-alone game is replayed once per policy (an ARM). The HEADLINE arm is reserve2 (USER 11-29:
+# "I definitely don't think greedy is a good idea. As a player of the deck reserve2 is probably the closest to how I
+# play, because that is the only way to get Opalescence online."); the first policy listed is the headline and wins
+# ties. `greedy` is the ENGINE's default policy, so its spec carries no policy= field.
+WAVE_POLICIES = ("reserve2", "greedy", "reserve1", "biggest")
+ENGINE_WAVE_DEFAULT = "greedy"
+HEADLINE_WAVE = "reserve2"
+# Force of Vigor under our Enchanted Evening (S12, USER 11-29: "Unfortunately this kind of depends on what you are
+# playing against. For creature decks you are probably better off hitting two creatures that do the most damage. ...
+# Lands make sense for decks that are spell-based."): three target ARMS, chosen PER MATCHUP. `lands` is the spec the
+# driver wrote before 11-29 (so its cells are reused). `big` ranks creatures by power and everything else by mana
+# value: a lord's or an ability's value is not seen (the searched design closes that gap).
+FOV_EE_ARMS = ("lands", "creatures", "nonland")
+FOV_EE_CLASS = {"lands": "land:0", "creatures": "creature:big", "nonland": "nonland:big"}
+NO_DIM = "-"                           # an arm id's placeholder for a dimension the game does not have
 ARM_FACTOR = 2.5                       # a disrupted game over a baseline game (stage-1 pilot, cost-weighted)
 HORIZON_FACTOR = 1.2                   # the baseline at max_turns 15 over the suite shape (stage-1 driver)
 MAPPING_DIR = os.path.join(ROOT, "logs/control-mode/mapping")
@@ -494,20 +506,67 @@ def is_wave_alone(spec):
     return any(x.strip().startswith("wave:") for x in spec.split(";"))
 
 
+def is_fov_ee(e):
+    """Force of Vigor (any `destroy up to N artifacts and/or enchantments` card) resolving under our Enchanted
+    Evening: the effect whose targets are an S12 arm."""
+    return e.get("source") == "resolve:removal/art_ench" and e.get("kind") == "land_destruction"
+
+
 def arm_policies(effects):
-    """The Wave policy arms a schedule needs: every policy when it holds a Wave-alone effect, else the default."""
-    return WAVE_POLICIES if any(is_wave_alone(e["spec"]) for e in effects) else WAVE_POLICIES[:1]
+    """The Wave policy arms a schedule needs: every policy when it holds a Wave-alone effect, else none (NO_DIM)."""
+    return WAVE_POLICIES if any(is_wave_alone(e["spec"]) for e in effects) else (NO_DIM,)
+
+
+def fov_arms(effects):
+    return FOV_EE_ARMS if any(is_fov_ee(e) for e in effects) else (NO_DIM,)
+
+
+def arm_ids(effects):
+    """Every arm a schedule needs: `<wave policy>/<Force of Vigor target>`, NO_DIM for an absent dimension. The first
+    id is the headline order's first (reserve2, lands)."""
+    return ["%s/%s" % (w, f) for w in arm_policies(effects) for f in fov_arms(effects)]
 
 
 def arm_spec(spec, policy):
-    """A spec under a Wave policy arm (the default arm's spec is unchanged: `greedy` is the engine default)."""
-    if policy == WAVE_POLICIES[0]:
+    """A spec under a Wave policy arm (`greedy` is the engine default: its spec is unchanged)."""
+    if policy in (ENGINE_WAVE_DEFAULT, NO_DIM):
         return spec
     return ";".join(x + ":policy=" + policy if x.strip().startswith("wave:") else x for x in spec.split(";"))
 
 
-def arm_effects(effects, policy):
-    return [dict(e, spec=arm_spec(e["spec"], policy)) for e in effects]
+def fov_spec(spec, arm):
+    """Force of Vigor under EE: each `destroy:T:land:0` part retargeted to the arm's class (`lands` unchanged)."""
+    if arm in ("lands", NO_DIM):
+        return spec
+    out = []
+    for x in spec.split(";"):
+        p = x.strip().split(":")
+        if len(p) == 4 and p[0] == "destroy" and p[2] == "land":
+            x = "destroy:%s:%s" % (p[1], FOV_EE_CLASS[arm])
+        out.append(x)
+    return ";".join(out)
+
+
+def arm_effects(effects, arm):
+    """The schedule under arm `<wave>/<fov>` (a bare Wave policy name is accepted: `<policy>/-`)."""
+    w, _, f = arm.partition("/")
+    f = f or NO_DIM
+    return [dict(e, spec=fov_spec(arm_spec(e["spec"], w), f) if is_fov_ee(e) else arm_spec(e["spec"], w))
+            for e in effects]
+
+
+def project_arm(arm, avail):
+    """A full arm id onto the ids a record holds (a game without a Wave or without Force of Vigor under EE)."""
+    w, _, f = arm.partition("/")
+    for c in (arm, "%s/%s" % (w, NO_DIM), "%s/%s" % (NO_DIM, f), "%s/%s" % (NO_DIM, NO_DIM)):
+        if c in avail:
+            return c
+    raise KeyError(arm)
+
+
+def candidate_arms(wave=None):
+    """The full arm ids a reading chooses among: every Wave policy (wave=None) or one, times every FoV arm."""
+    return ["%s/%s" % (w, f) for w in (WAVE_POLICIES if wave is None else (wave,)) for f in FOV_EE_ARMS]
 
 
 def game_keys(game, without=True):
@@ -515,14 +574,14 @@ def game_keys(game, without=True):
     "full" / "without" are the default arm's; "arms" holds every Wave policy arm the game needs (the default too)."""
     p = gauntlet_parity(game["otp"])
     arms = {}
-    for pol in arm_policies(game["effects"]):
-        effs = arm_effects(game["effects"], pol)
+    for arm in arm_ids(game["effects"]):
+        effs = arm_effects(game["effects"], arm)
         a = {"full": prefix_keys(p, effs), "without": {}}
         if without:
             for k in sorted({e["kind"] for e in effs}):
                 a["without"][k] = prefix_keys(p, [e for e in effs if e["kind"] != k])
-        arms[pol] = a
-    d = arms[WAVE_POLICIES[0]]
+        arms[arm] = a
+    d = arms[next(iter(arms))]
     return {"full": d["full"], "without": d["without"], "arms": arms}
 
 
@@ -545,8 +604,8 @@ def key_infos(schedules, without=True):
     for sch in schedules:
         for g in sch["games"]:
             ks = game_keys(g, without)
-            for pol, a in ks["arms"].items():
-                effs = arm_effects(g["effects"], pol)
+            for arm, a in ks["arms"].items():
+                effs = arm_effects(g["effects"], arm)
                 note(a["full"], effs, g["w"])
                 for kind, kk in a["without"].items():
                     note(kk, [e for e in effs if e["kind"] != kind], g["w"])
@@ -778,6 +837,7 @@ def build_schedule(deck_path, name, events_by_game, wins, seed_base, with_incide
         games.append(g)
     return {"format": SCHED_FORMAT, "deck": name, "deck_file": os.path.relpath(str(deck_path), ROOT),
             "source": source, "seed_base": seed_base, "with_incidental": with_incidental, "wave_policies": list(WAVE_POLICIES),
+            "fov_ee_arms": list(FOV_EE_ARMS),
             "w_known": wins is not None, "otp_mismatch": mism, "census": dict(tot), "games": games}
 
 
@@ -1072,37 +1132,101 @@ def _kill_rank(v):
     return W_UNWON + 1 if v is None else v      # an unkilled (censored) game is the largest delay
 
 
-def best_arm(by_policy):
-    """{policy: {deck: [rec]}} -> {deck: [rec]}: per (control game, gauntlet seed) pair the arm whose FULL schedule
-    kills latest (the largest delay; ties: the first policy in WAVE_POLICIES). With one arm the records are returned
-    as they are. Otherwise each record carries "arm" (the chosen policy) and "arms" {policy: prefix_k}, so the report
-    can print the default-arm-only E and the share of pairs each policy wins."""
-    pols = [p for p in WAVE_POLICIES if p in by_policy]
-    if len(pols) == 1:
-        return by_policy[pols[0]]
+def merge_arms(by_arm):
+    """{arm: {deck: [rec]}} -> {deck: [rec]}. With one arm the records are returned as they are; otherwise each
+    record carries "arms" {arm: prefix_k} and its prefix_k is the first arm's until select_arms chooses."""
+    arms = list(by_arm)
+    if len(arms) == 1:
+        return by_arm[arms[0]]
     out = {}
-    for d in by_policy[pols[0]]:
-        lst = []
-        for i, r0 in enumerate(by_policy[pols[0]][d]):
-            cand = [(p, by_policy[p][d][i]) for p in pols]
-            best_p, best = max(cand, key=lambda pr: (_kill_rank(pr[1]["prefix_k"][-1] if pr[1]["prefix_k"] else None),
-                                                       -pols.index(pr[0])))
-            lst.append(dict(best, arm=best_p, arms={p: r["prefix_k"] for p, r in cand}))
-        out[d] = lst
+    for d in by_arm[arms[0]]:
+        out[d] = [dict(r0, arms={a: by_arm[a][d][i]["prefix_k"] for a in arms})
+                  for i, r0 in enumerate(by_arm[arms[0]][d])]
     return out
 
 
-def default_arm(res):
-    """The results with every pair scored on the DEFAULT Wave policy arm (greedy) instead of the best arm."""
+def best_arm(by_policy):
+    """Per pair the arm whose full schedule kills latest (ties: the first arm given). Kept for the per-pair reading;
+    -> {deck: [rec]} with "arm" set."""
+    m = merge_arms(by_policy)
+    return {d: [_pick_pair(r, list(by_policy)) for r in recs] for d, recs in m.items()}
+
+
+def _pick_pair(r, cands):
+    if "arms" not in r:
+        return r
+    av = r["arms"]
+    proj = [project_arm(c, av) if "/" in c or c in av else c for c in cands]
+    best = max(range(len(proj)), key=lambda i: (_kill_rank(av[proj[i]][-1] if av[proj[i]] else None), -i))
+    return dict(r, prefix_k=av[proj[best]], arm=proj[best])
+
+
+def _datasets(g):
+    """-> [(label, {deck: [rec]}, rounds)] of one assembled game: the full schedule and each "without" filter."""
+    effs = g.get("effects") or []
+    out = [("full", g["gauntlet"], [int(e["round"]) for e in effs])]
+    for kind, bd in sorted((g.get("without") or {}).items()):
+        out.append(("without:" + kind, bd, [int(e["round"]) for e in effs if e.get("kind") != kind]))
+    return out
+
+
+def select_arms(res, wave=None, scope="matchup", h=None, form="prefix"):
+    """The results with every armed record scored on one arm.
+    * scope "pair": per (control game, gauntlet seed) pair the arm with the lowest pair score (clairvoyant: an
+      UPPER reading; ties go to the first candidate).
+    * scope "matchup": per gauntlet deck ONE arm, the one with the lowest mean pair score over that deck's pairs
+      (a player who knows the opposing deck picks a plan; chosen on the same 40 seeds, so mildly optimistic).
+      Chosen separately for the full schedule and for each "without" filter.
+    `wave` fixes the Wave policy (None = choose it too); the Force of Vigor arm is always chosen.
+    -> (results, {dataset: {deck: arm}}) (the choice map is empty for scope "pair")."""
+    h = cs.check_horizon(h if h is not None else res.get("horizon", cs.DEFAULT_HORIZON))
+    cands = candidate_arms(wave)
+    choice = {}
+    if scope == "matchup":
+        tot = defaultdict(lambda: defaultdict(float))
+        for g in res["games"]:
+            w = cs.censor_w(g.get("w"), h)
+            for lab, bd, rounds in _datasets(g):
+                for d, recs in bd.items():
+                    for r in recs:
+                        if "arms" not in r:
+                            continue
+                        memo = {}
+                        for c in cands:
+                            a = project_arm(c, r["arms"])
+                            if a not in memo:
+                                memo[a] = cs.pair_score(w, rounds, [cs.delay(r.get("k"), x) for x in r["arms"][a]],
+                                                        form)
+                            tot[(lab, d)][c] += memo[a]
+        for (lab, d), by in tot.items():
+            choice.setdefault(lab, {})[d] = min(cands, key=lambda c: (by[c], cands.index(c)))
+
+    def pick(lab, d, r, w, rounds):
+        if "arms" not in r:
+            return r
+        if scope == "pair":
+            proj = [project_arm(c, r["arms"]) for c in cands]
+            sc = [cs.pair_score(w, rounds, [cs.delay(r.get("k"), x) for x in r["arms"][a]], form) for a in proj]
+            a = proj[min(range(len(proj)), key=lambda i: (sc[i], i))]
+        else:
+            a = project_arm(choice.get(lab, {}).get(d, cands[0]), r["arms"])
+        return dict(r, prefix_k=r["arms"][a], arm=a)
+
     out = dict(res, games=[])
-    d0 = WAVE_POLICIES[0]
     for g in res["games"]:
-        def pick(recs):
-            return [dict(r, prefix_k=r["arms"][d0]) if "arms" in r else r for r in recs]
-        out["games"].append(dict(g, gauntlet={d: pick(rs) for d, rs in g["gauntlet"].items()},
-                                 without={k: {d: pick(rs) for d, rs in bd.items()}
-                                          for k, bd in (g.get("without") or {}).items()}))
-    return out
+        w = cs.censor_w(g.get("w"), h)
+        ds = {lab: rounds for lab, _bd, rounds in _datasets(g)}
+        ng = dict(g, gauntlet={d: [pick("full", d, r, w, ds["full"]) for r in rs] for d, rs in g["gauntlet"].items()},
+                  without={k: {d: [pick("without:" + k, d, r, w, ds["without:" + k]) for r in rs]
+                               for d, rs in bd.items()}
+                           for k, bd in (g.get("without") or {}).items()})
+        out["games"].append(ng)
+    return out, choice
+
+
+def default_arm(res, h=None):
+    """The HEADLINE reading: the Wave on reserve2 (USER S9 11-29), Force of Vigor's target arm per matchup."""
+    return select_arms(res, HEADLINE_WAVE, "matchup", h)[0]
 
 
 def assemble(schedules, tables, horizon=None, without=True, cap_mode="chain", mapping_dir=MAPPING_DIR,
@@ -1162,9 +1286,10 @@ def assemble(schedules, tables, horizon=None, without=True, cap_mode="chain", ma
             if gl is None:
                 break
             per_arm[pol] = (gl, wo)
-        gl = None if len(per_arm) != len(ks["arms"]) else best_arm({p: v[0] for p, v in per_arm.items()})
+        gl = None if len(per_arm) != len(ks["arms"]) else merge_arms({p: v[0] for p, v in per_arm.items()})
         if gl is not None:
-            wo = {kind: best_arm({p: v[1][kind] for p, v in per_arm.items()}) for kind in per_arm[WAVE_POLICIES[0]][1]}
+            first = next(iter(per_arm.values()))
+            wo = {kind: merge_arms({p: v[1][kind] for p, v in per_arm.items()}) for kind in first[1]}
         if gl is None:
             missing += 1
             continue
@@ -1175,7 +1300,7 @@ def assemble(schedules, tables, horizon=None, without=True, cap_mode="chain", ma
     measured = status.get("cached", 0)
     nd = len(sch["games"])
     stamps = sorted({(t["stamp"].get("src_tree") or "")[:12] for t in tables.values()})
-    return {"format": RESULTS_FORMAT, "deck": sch["deck"], "horizon": horizon or cs.DEFAULT_HORIZON,
+    doc = {"format": RESULTS_FORMAT, "deck": sch["deck"], "horizon": horizon or cs.DEFAULT_HORIZON,
             "games": games,
             "census": {"control_games": nd, "scored_games": len(games), "missing_games": missing,
                        "gauntlet_decks": len(tables),
@@ -1185,6 +1310,9 @@ def assemble(schedules, tables, horizon=None, without=True, cap_mode="chain", ma
                        "effects_per_game": (sum(len(g["effects"]) for g in sch["games"]) / nd) if nd else 0,
                        "dropped_at_or_after_w": sch["census"].get("dropped_at_or_after_w", 0),
                        "schedule_census": sch["census"], "cap_mode": cap_mode}}
+    # Every armed record keeps "arms"; prefix_k is the HEADLINE reading (reserve2, FoV per matchup) so that
+    # control_score.py score reads the headline; the report re-selects every reading at its own horizon.
+    return default_arm(doc) if games else doc
 
 
 def cmd_assemble(a):
@@ -1266,16 +1394,6 @@ def format_full_report(res, h):
     if any(g["effects"] for g in res["games"]):
         first = cs.score_report(truncated(res, lambda e: True), h)["E"]
         lines += ["", "  E from the FIRST effect alone (terms k <= 1): %.3f" % first]
-        armed = [r for g in res["games"] for recs in g["gauntlet"].values() for r in recs if "arm" in r]
-        if armed:
-            e0 = cs.score_report(default_arm(res), h)["E"]
-            share = defaultdict(int)
-            for r in armed:
-                share[r["arm"]] += 1
-            lines.append("  Wave-alone policy arms (S9; each pair scored on its best arm, clairvoyant): E %.3f best-of-set"
-                         " vs %.3f %s-only; pairs won: %s" % (
-                             rep["E"], e0, WAVE_POLICIES[0],
-                             ", ".join("%s %.0f%%" % (p, 100.0 * share[p] / len(armed)) for p in WAVE_POLICIES)))
         if any("Parallax Wave" in e["card"] for g in res["games"] for e in g["effects"]):
             wave = cs.score_report(truncated(res, lambda e: "Parallax Wave" in e["card"]), h)["E"]
             lines.append("  E with the terms up to the first Parallax Wave effect (V12): %.3f" % wave)
@@ -1298,15 +1416,95 @@ def format_full_report(res, h):
     return "\n".join(lines)
 
 
+def arm_readings(res, h):
+    """S9 / S12 readings (USER 11-29): (a) reserve2, FoV per matchup (the headline); (b) per matchup, both chosen;
+    (c) per pair, clairvoyant (an upper reading); (d) greedy, FoV per matchup (reference). -> dict."""
+    out = {}
+    for lab, wave, scope in (("a_reserve2", HEADLINE_WAVE, "matchup"), ("b_matchup", None, "matchup"),
+                             ("c_pair", None, "pair"), ("d_greedy", ENGINE_WAVE_DEFAULT, "matchup")):
+        r, choice = select_arms(res, wave, scope, h)
+        rep_p = cs.score_report(r, h, "prefix")
+        rep_c = cs.score_report(r, h, "chain")
+        es = [cs.score_game(g, h, "prefix")["e"] for g in r["games"]]
+        wave_n, fov_n = defaultdict(int), defaultdict(int)
+        npair = nfov = 0
+        for g in r["games"]:
+            for recs in g["gauntlet"].values():
+                for x in recs:
+                    if "arm" not in x:
+                        continue
+                    wpol, _, f = x["arm"].partition("/")
+                    if wpol != NO_DIM:
+                        wave_n[wpol] += 1
+                        npair += 1
+                    if f != NO_DIM:
+                        fov_n[f] += 1
+                        nfov += 1
+        full = choice.get("full", {})
+        out[lab] = {"E": rep_p["E"], "se": cg.mean_se(es)[1], "E_chain": rep_c["E"], "W": rep_p["W"],
+                    "per_deck": rep_p["per_deck"], "e_without": rep_p["e_without"],
+                    "wave_pairs": dict(wave_n), "wave_pairs_n": npair, "fov_pairs": dict(fov_n), "fov_pairs_n": nfov,
+                    "choice_full": full,
+                    "decks_by_wave": dict(Counter(c.split("/")[0] for c in full.values())),
+                    "decks_by_fov": dict(Counter(c.split("/")[1] for c in full.values()))}
+    return out
+
+
+def format_arm_readings(rd):
+    lab = {"a_reserve2": "(a) reserve2 Wave, FoV target per matchup  [HEADLINE]",
+           "b_matchup": "(b) per matchup: Wave policy AND FoV target chosen per gauntlet deck (mild selection "
+                        "optimism: chosen on the same 40 seeds)",
+           "c_pair": "(c) per pair, clairvoyant best arm (an UPPER reading, not a plan a player can follow)",
+           "d_greedy": "(d) greedy Wave, FoV target per matchup (reference)"}
+    lines = ["", "  Wave policy and Force of Vigor target readings (S9 / S12; USER 11-29):"]
+    for k in ("a_reserve2", "b_matchup", "c_pair", "d_greedy"):
+        x = rd[k]
+        lines.append("    %s" % lab[k])
+        lines.append("        E %.3f +- %s   [chain %.3f]   (E - W %+.3f)"
+                     % (x["E"], "%.3f" % x["se"] if x["se"] is not None else "n/a", x["E_chain"], x["E"] - x["W"]))
+        if x["wave_pairs_n"]:
+            lines.append("        Wave-alone pairs by policy: " + ", ".join(
+                "%s %.0f%%" % (p, 100.0 * x["wave_pairs"].get(p, 0) / x["wave_pairs_n"]) for p in WAVE_POLICIES)
+                + " (%d pairs)" % x["wave_pairs_n"])
+        if x["fov_pairs_n"]:
+            lines.append("        FoV-under-EE pairs by target: " + ", ".join(
+                "%s %.0f%%" % (p, 100.0 * x["fov_pairs"].get(p, 0) / x["fov_pairs_n"]) for p in FOV_EE_ARMS)
+                + " (%d pairs)" % x["fov_pairs_n"])
+        if x["choice_full"] and k == "b_matchup":
+            lines.append("        decks choosing each Wave policy: " + ", ".join(
+                "%s %d" % (p, x["decks_by_wave"].get(p, 0)) for p in WAVE_POLICIES + (NO_DIM,)
+                if x["decks_by_wave"].get(p)))
+        if x["choice_full"]:
+            lines.append("        decks choosing each FoV target: " + ", ".join(
+                "%s %d" % (p, x["decks_by_fov"].get(p, 0)) for p in FOV_EE_ARMS + (NO_DIM,)
+                if x["decks_by_fov"].get(p)))
+    return lines
+
+
 def cmd_report(a):
     with open(a.results) as f:
         res = json.load(f)
     h = cs.check_horizon(a.horizon if a.horizon is not None else res.get("horizon", cs.DEFAULT_HORIZON))
-    txt = format_full_report(res, h)
+    head = default_arm(res, h)
+    txt = format_full_report(head, h)
+    armed = any("arms" in r for g in res["games"] for recs in g["gauntlet"].values() for r in recs)
+    rd = arm_readings(res, h) if armed else {}
+    if rd:
+        txt += "\n" + "\n".join(format_arm_readings(rd))
     print(txt)
     if a.out:
         with open(a.out, "w") as f:
             f.write(txt + "\n")
+    if a.json:
+        R = report_numbers(head, h)
+        with open(a.json, "w") as f:
+            json.dump({"deck": res.get("deck"), "horizon": h, "headline": "reserve2 Wave, FoV target per matchup",
+                       "E": R["prefix"]["E"], "se": R["se"], "W": R["prefix"]["W"], "E_chain": R["chain"]["E"],
+                       "unwon_share_12": R["prefix"]["unwon_share_12"], "unwon_share_15": R["unwon_15"],
+                       "per_deck": R["prefix"]["per_deck"], "per_deck_chain": R["chain"]["per_deck"],
+                       "base_k": R["base_k"], "race": R["prefix"]["race"], "race_none": R["prefix"]["race_none"],
+                       "e_without": R["prefix"]["e_without"], "readings": rd, "census": res.get("census")},
+                      f, indent=1)
 
 
 # -------------------------------------------------------------------------------------------------------------------
@@ -1428,6 +1626,7 @@ def main(argv=None):
     rp.add_argument("results")
     rp.add_argument("--horizon", type=int, default=None)
     rp.add_argument("--out", default="")
+    rp.add_argument("--json", default="", help="also write the numbers (headline + the S9/S12 readings) as JSON")
 
     b = sp.add_parser("baseline")
     bs = b.add_subparsers(dest="sub", required=True)

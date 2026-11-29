@@ -240,13 +240,17 @@ def test_keys():
     g = {"otp": 0, "w": 9, "effects": eff}
     ks = cr.game_keys(g)
     LOOP = "exile:5-15:creature:all:at=start+combat"
-    check(ks["full"] == ["play|wave:4", "play|wave:4;" + LOOP], "prefix keys", ks)
-    check(ks["without"] == {"lock_piece": ["play|wave:4"], "removal": ["play|" + LOOP]}, "without-kind keys",
+    R2 = "wave:4:policy=reserve2"
+    # "full" / "without" are the HEADLINE arm's (reserve2, USER S9 11-29)
+    check(ks["full"] == ["play|" + R2, "play|" + R2 + ";" + LOOP], "prefix keys (headline arm reserve2)", ks["full"])
+    check(ks["without"] == {"lock_piece": ["play|" + R2], "removal": ["play|" + LOOP]}, "without-kind keys",
           ks["without"])
-    # S9 policy arms: one per Wave policy; the default arm is the plain spec, the others add policy=
-    check(list(ks["arms"]) == list(cr.WAVE_POLICIES), "a Wave-alone game expands into one arm per policy", ks["arms"])
-    check(ks["arms"]["reserve1"]["full"] == ["play|wave:4:policy=reserve1", "play|wave:4:policy=reserve1;" + LOOP]
-          and ks["arms"]["reserve1"]["without"]["removal"] == ["play|" + LOOP], "a policy arm's keys", ks["arms"])
+    # S9 policy arms: one per Wave policy, headline first; greedy (the engine default) is the plain spec
+    check(list(ks["arms"]) == ["%s/-" % p for p in cr.WAVE_POLICIES] and cr.WAVE_POLICIES[0] == "reserve2",
+          "a Wave-alone game expands into one arm per policy, reserve2 first", list(ks["arms"]))
+    check(ks["arms"]["greedy/-"]["full"] == ["play|wave:4", "play|wave:4;" + LOOP]
+          and ks["arms"]["reserve1/-"]["full"] == ["play|wave:4:policy=reserve1", "play|wave:4:policy=reserve1;" + LOOP]
+          and ks["arms"]["reserve1/-"]["without"]["removal"] == ["play|" + LOOP], "a policy arm's keys", ks["arms"])
     infos = cr.key_infos([{"games": [g]}])
     k2 = ks["full"][1]
     check(infos[k2]["parent"] == ks["full"][0] and infos[k2]["inject_first"] == 4 and infos[k2]["inject_last"] == 5
@@ -255,17 +259,74 @@ def test_keys():
     check("play|wave:4:policy=biggest" in infos and len(infos) == 2 + 3 * 2 + 1,
           "key_infos notes every arm (plan counts their cells)", sorted(infos))
     g0 = {"otp": 0, "w": 9, "effects": effects([L(4, "Opalescence", 20, "enter")], 0, 9)[0]}
-    check(list(cr.game_keys(g0)["arms"]) == [cr.WAVE_POLICIES[0]], "no Wave alone: the default arm only")
-    # best_arm: per pair the arm whose full schedule kills latest (None = unkilled = the largest delay)
-    by = {"greedy": {"D": [{"gi": 0, "k": 5, "prefix_k": [6, 7]}, {"gi": 1, "k": 5, "prefix_k": [6]}]},
-          "reserve1": {"D": [{"gi": 0, "k": 5, "prefix_k": [6, 9]}, {"gi": 1, "k": 5, "prefix_k": [6]}]},
-          "reserve2": {"D": [{"gi": 0, "k": 5, "prefix_k": [6, None]}, {"gi": 1, "k": 5, "prefix_k": [5]}]},
-          "biggest": {"D": [{"gi": 0, "k": 5, "prefix_k": [6, 8]}, {"gi": 1, "k": 5, "prefix_k": [6]}]}}
+    check(list(cr.game_keys(g0)["arms"]) == ["-/-"], "no Wave alone, no FoV under EE: one arm")
+
+    # S12 (USER 11-29): Force of Vigor under EE -> three target arms; without EE no arm
+    effv, _ = effects([L(4, "Enchanted Evening", 40, "enter"), L(5, "Force of Vigor", 30, "resolve", "opp")], 0, 9)
+    gv = {"otp": 0, "w": 9, "effects": effv}
+    kv = cr.game_keys(gv)
+    check(list(kv["arms"]) == ["-/lands", "-/creatures", "-/nonland"], "FoV under EE: three target arms",
+          list(kv["arms"]))
+    check(kv["arms"]["-/lands"]["full"] == ["play|destroy:6:land:0;destroy:6:land:0"]
+          and kv["arms"]["-/creatures"]["full"] == ["play|destroy:6:creature:big;destroy:6:creature:big"]
+          and kv["arms"]["-/nonland"]["full"] == ["play|destroy:6:nonland:big;destroy:6:nonland:big"],
+          "FoV arms' specs (lands = the pre-11-29 spec, so its cells are reused)", kv["arms"])
+    effn, _ = effects([L(5, "Force of Vigor", 30, "resolve", "opp")], 0, 9)
+    check(list(cr.game_keys({"otp": 0, "w": 9, "effects": effn})["arms"]) == ["-/-"],
+          "FoV without EE: artifact + enchantment, no arm")
+    # a Wave game with FoV under EE: the product (4 x 3)
+    effw, _ = effects([L(3, "Parallax Wave", 10, "enter"), L(4, "Enchanted Evening", 40, "enter"),
+                       L(5, "Force of Vigor", 30, "resolve", "opp")], 0, 9)
+    kw = cr.game_keys({"otp": 0, "w": 9, "effects": effw})
+    check(len(kw["arms"]) == 12 and list(kw["arms"])[0] == "reserve2/lands", "Wave x FoV arms: the product",
+          list(kw["arms"]))
+    check(cr.project_arm("greedy/creatures", {"greedy/-": 1, "reserve2/-": 1}) == "greedy/-"
+          and cr.project_arm("greedy/creatures", {"-/creatures": 1}) == "-/creatures"
+          and cr.project_arm("greedy/creatures", {"-/-": 1}) == "-/-", "project_arm onto a game's own arms")
+
+    # best_arm / per-pair reading: the latest kill (None = unkilled = the largest delay); ties go to the first arm
+    by = {"reserve2/-": {"D": [{"gi": 0, "k": 5, "prefix_k": [6, None]}, {"gi": 1, "k": 5, "prefix_k": [5]}]},
+          "greedy/-": {"D": [{"gi": 0, "k": 5, "prefix_k": [6, 7]}, {"gi": 1, "k": 5, "prefix_k": [6]}]},
+          "reserve1/-": {"D": [{"gi": 0, "k": 5, "prefix_k": [6, 9]}, {"gi": 1, "k": 5, "prefix_k": [6]}]},
+          "biggest/-": {"D": [{"gi": 0, "k": 5, "prefix_k": [6, 8]}, {"gi": 1, "k": 5, "prefix_k": [6]}]}}
     b = cr.best_arm(by)["D"]
-    check(b[0]["arm"] == "reserve2" and b[0]["prefix_k"] == [6, None] and b[1]["arm"] == "greedy"
-          and b[0]["arms"]["greedy"] == [6, 7], "best arm: the latest kill; ties go to the default", b)
-    res = {"games": [{"gauntlet": {"D": b}, "without": {}}]}
-    check(cr.default_arm(res)["games"][0]["gauntlet"]["D"][0]["prefix_k"] == [6, 7], "default_arm restores greedy")
+    check(b[0]["arm"] == "reserve2/-" and b[0]["prefix_k"] == [6, None] and b[1]["arm"] == "greedy/-"
+          and b[0]["arms"]["greedy/-"] == [6, 7], "best arm: the latest kill; ties go to the first", b)
+    # select_arms: the four readings
+    m = cr.merge_arms(by)
+    res = {"horizon": 12, "games": [{"game": 0, "w": 9, "on_the_play": True,
+                                     "effects": [{"round": 3, "kind": "removal"}, {"round": 4, "kind": "lock_piece"}],
+                                     "gauntlet": {"D": [m["D"][0]]}, "without": {}},
+                                    {"game": 1, "w": 9, "on_the_play": True,
+                                     "effects": [{"round": 3, "kind": "removal"}],
+                                     "gauntlet": {"D": [m["D"][1]]}, "without": {}}]}
+    head = cr.default_arm(res)
+    check(head["games"][0]["gauntlet"]["D"][0]["prefix_k"] == [6, None]
+          and head["games"][1]["gauntlet"]["D"][0]["prefix_k"] == [5], "headline: reserve2 on every pair")
+    gr, ch = cr.select_arms(res, "greedy", "matchup")
+    check(gr["games"][0]["gauntlet"]["D"][0]["prefix_k"] == [6, 7] and ch["full"]["D"] == "greedy/lands",
+          "fixed greedy reading", ch)
+    pp, _ = cr.select_arms(res, None, "pair")
+    check(pp["games"][0]["gauntlet"]["D"][0]["arm"] == "reserve2/-"
+          and pp["games"][1]["gauntlet"]["D"][0]["arm"] == "greedy/-", "per-pair reading: each pair its own arm")
+    mm, ch = cr.select_arms(res, None, "matchup")
+    arms_used = {g["gauntlet"]["D"][0]["arm"] for g in mm["games"]}
+    check(len(arms_used) == 1, "per-matchup reading: ONE policy per gauntlet deck", (arms_used, ch))
+    # the matchup choice minimises the deck's mean pair score over the candidates
+    tot = {}
+    for c in cr.candidate_arms(None):
+        ssum = 0.0
+        for g in res["games"]:
+            r = g["gauntlet"]["D"][0]
+            pk = r["arms"][cr.project_arm(c, r["arms"])]
+            ssum += cs.pair_score(9, [e["round"] for e in g["effects"]], [cs.delay(5, x) for x in pk], "prefix")
+        tot[c] = ssum
+    best = min(cr.candidate_arms(None), key=lambda c: (tot[c], cr.candidate_arms(None).index(c)))
+    check(ch["full"]["D"] == best, "per-matchup choice = the lowest mean pair score", (ch, tot))
+    rd = cr.arm_readings(res, 12)
+    check(rd["c_pair"]["E"] <= rd["b_matchup"]["E"] + 1e-12 <= rd["a_reserve2"]["E"] + 2e-12
+          and rd["b_matchup"]["E"] <= rd["d_greedy"]["E"] + 1e-12,
+          "readings: per pair <= per matchup <= any fixed policy", {k: v["E"] for k, v in rd.items()})
 
 
 def table(deck, ks, seed_base=8100001, depth=5, budget=20, src="T" * 40):
