@@ -5,7 +5,7 @@
 Both live on branch `wip/batch-1120b` (worktree `.claude/worktrees/batch-1120b`). A copy of this ledger rides each landing
 onto `phase-1-2-deck-analyzer`.
 
-**Last updated: 17:50 UTC 11-29.**
+**Last updated: 18:25 UTC 11-29.**
 
 ## If you are Codex picking this up
 Claude stops when its usage runs out. When it does, its subagents and `run_in_background` waiters stop too. Detached
@@ -57,19 +57,18 @@ USER's *"Please continue autonomously overnight."*: run the mana_clean gates and
   verify the parked `logs/ds-slow/uo-memo-nearest.patch` (MTG_UO_DFS_MEMO_NEAREST, memo at the apply site's
   nearest-order search, 4,693 failing searches walked in full), then re-profile. Note: binaries under build/ read
   cards.json from the PRIMARY checkout, so run units in a tree on the current origin. ds-slow CI 46277657733 running.
-- **wip/gal-oracle**: gal 2 stopped (HEAD 664930b38, handoff `logs/gal-oracle/gal-oracle-handoff2.md`): TAP_GOAL_FOLD
-  deleted; MTG_ORACLE_FEED_SIM + MTG_ORACLE_FED_DUP_FOLD (check modes 0 mismatches, digests identical); FED_DOM_FOLD
-  (the lever for the {1}{U}{G} probe cap) fix 4d9765c7e unbuilt. Agent "gal 3" running (brief
-  `build/scratch/gal_oracle_brief3.txt`, handoff `logs/gal-oracle/gal-oracle-handoff3.md`): build + test, uncapped?,
-  60-game A/B, docs, squash. It stops and reports if tables stay capped (stuck-line rule).
-- **wip/gal-oracle**: agent stopped at handoff (499K, over limit). Commits 72bd1f9f4, 6f309e0c3, ad7ab42f3: three
-  oracle-only folds (MTG_ORACLE_FED_ZERO_FOLD, MTG_ORACLE_PURE_FACE_FOLD, MTG_ORACLE_TAP_GOAL_FOLD), one decision 72 s ->
-  45-49 s, tables still at the probe ceiling. Windows CI 46253080635 RED: 2 of its 4 new units fail
-  (test_mana_oracle.cpp:2434 fed-fold table size, :2544 tap-goal fold skipped nothing); TAP_GOAL_FOLD redid 17/24
-  plans in full on s30076055 (do not keep it ON until understood). 60-game measurement NOT run. NOT landable.
-  Next agent should also try an exact cut of the feed-colour retry (gate 1129a: 43.6M tried, 0 paid).
-  Next agent (not launched): compile/run units, run the 60-game A/B (`logs/gal-oracle/ab.sh`), then the leftover
-  converter-chain case. Read `logs/gal-oracle/gal-oracle-handoff.md`.
+- **wip/gal-oracle: PARKED 18:25 (stuck-line rule: three agents, tables still capped).** HEAD 448705eb0; handoffs
+  `logs/gal-oracle/gal-oracle-handoff{,2}.md` + gal 3's results in `logs/gal-oracle/r2/README.txt`.
+  - Kept, exact (check modes 0 mismatches, digests identical), CPU effect NOT yet measured on Galadriel: FED_ZERO_FOLD,
+    PURE_FACE_FOLD, MTG_ORACLE_FEED_SIM (feed-colour retry cut), MTG_ORACLE_FED_DUP_FOLD. TAP_GOAL_FOLD deleted.
+  - **MTG_ORACLE_FED_DOM_FOLD must be DELETED before anything lands** (agent's own lever: ~9x MORE oracle CPU on seed
+    30076004 -- 11.4e12 vs 1.27e12 instructions -- and no verdict gained; "cut CPU"). Its _CHECK mode is also defective
+    (compares only against options recorded before the folded subtree).
+  - Why still capped: each {1}{U}{G} table (4 Rumble Arena + 4 Crystal Grotto converters) is genuinely wide under the
+    131,072-probe ceiling; freed probes just buy more paying sets of incomparable options. Next idea (not attempted):
+    Pareto admission INTO the payment table as options are recorded, scored on what the verdict reads, so tables finish.
+    Crackle X=14 tables are a second, untouched family. Galadriel stays out of the gates until then.
+  - Raise with the USER only if a new approach is needed beyond that idea; no successor agent without a new plan.
 - **Worldfire residual agent** (D1) not launched.
 
 ## C. Filler gates
