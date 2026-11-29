@@ -350,7 +350,8 @@ def cmd_explain(args):
                           "wall_us", "contended"}
     for k, v in r.items():
         if k not in skip and v:
-            print(f"    {k:>20} {v:>12,}")
+            value = f"{v:,}" if isinstance(v, (int, float)) else str(v)
+            print(f"    {k:>20} {value:>12}")
     print("\n  DERIVED")
     print(f"    memo hit rate        {d['memo_rate']*100:>6.1f}%")
     print(f"    pay solves / unit    {d['pay_per_unit']:>6.1f}")

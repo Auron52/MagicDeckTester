@@ -9,6 +9,7 @@
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/EffectHandler.h"
+#include "core/EnvFlags.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 #include "core/RevelationPackages.h"
@@ -117,6 +118,44 @@ TEST_CASE("revelation: a missing red source can accompany fetched Blood Sun")
         { paired = true; }
     }
     CHECK(paired);
+}
+
+TEST_CASE("revelation: missing Sun trial keeps a Sun slot in a searched package")
+{
+    GameState s = Base6();
+    s.players[0].hand.push_back(Card6("Diabolic Revelation", 1));
+    s.players[0].library.push_back(Card6("Blood Sun", 2));
+    s.players[0].library.push_back(Card6("Time Warp", 3));
+    const std::vector<const CardDefinition*> defs = { &Def6("Blood Sun"), &Def6("Time Warp") };
+    const std::vector<int> caps = { 1, 1 };
+    CHECK(BloodSunProvider().RevelationPackageRefused(s, defs, { 0, 1 }, 1, caps)
+          == EnvOn("MTG_BLOODSUN_REV_REQUIRE_MISSING_SUN"));
+    CHECK_FALSE(BloodSunProvider().RevelationPackageRefused(s, defs, { 1, 0 }, 1, caps));
+
+    s.players[0].hand.push_back(Card6("Blood Sun", 4));
+    CHECK_FALSE(BloodSunProvider().RevelationPackageRefused(s, defs, { 0, 1 }, 1, caps));
+}
+
+TEST_CASE("revelation: pre-Sun large-land package trial keeps an available Sun route")
+{
+    GameState s = Base6();
+    s.players[0].hand.push_back(Card6("Diabolic Revelation", 1));
+    s.players[0].library.push_back(Card6("Blood Sun", 2));
+    s.players[0].library.push_back(Card6("Lotus Vale", 3));
+    s.players[0].library.push_back(Card6("Time Warp", 4));
+    const std::vector<const CardDefinition*> defs = {
+        &Def6("Blood Sun"), &Def6("Lotus Vale"), &Def6("Time Warp") };
+    CHECK(BloodSunProvider().RevelationPackageRefused(s, defs, { 0, 1, 1 })
+          == (EnvOn("MTG_BLOODSUN_REV_LANDS_REQUIRE_SUN")
+              || EnvOn("MTG_BLOODSUN_REV_LANDS_REQUIRE_SUN_X2")));
+    CHECK_FALSE(BloodSunProvider().RevelationPackageRefused(s, defs, { 1, 1, 0 }));
+    s.players[0].hand.push_back(Card6("Grim Tutor", 5));
+    CHECK(BloodSunProvider().RevelationPackageRefused(s, defs, { 0, 1, 1 })
+          == EnvOn("MTG_BLOODSUN_REV_LANDS_REQUIRE_SUN_X2"));
+    CHECK_FALSE(BloodSunProvider().RevelationPackageRefused(s, defs, { 0, 1, 0 }));
+    s.players[0].hand.pop_back();
+    s.players[0].hand.push_back(Card6("Blood Sun", 6));
+    CHECK_FALSE(BloodSunProvider().RevelationPackageRefused(s, defs, { 0, 1, 1 }));
 }
 
 TEST_CASE("revelation: params, and the rank-lex generator yields every multiset exactly once (closed form)")

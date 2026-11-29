@@ -8,6 +8,7 @@
 #include "ManaOracle.h"
 #include "../core/EnvFlags.h"
 #include "../core/LandAbilityLoss.h"   // Blood Sun step 6: RevelationClassOrder reads EffectiveLandDef
+#include "../core/GameEngine.h"        // outer bottom candidate's initial Sun route
 #include <iostream>
 #include <cstdlib>
 #include <cctype>
@@ -73235,8 +73236,32 @@ bool BloodSunRevPriorityThisTurn(const GameState& s)
     // Package priority helps the decision being made now. Letting it change hypothetical
     // later turns or mulligan-bottom trial games changes setup choices before the actual
     // Revelation turn through lookahead and can bottom a needed Lotus or Emrakul.
-    return BloodSunRevPriorityOn() && turncensus::t_probe == 0 && (!TurnSolver::DecisionRootOpen()
-        || s.TurnSeq() == TurnSolver::DecisionRootTurn());
+    // Trial only: once a bottoming trial's own decision root already has Blood Sun,
+    // let its current-turn priority try the bridge packages. The broad probe-game
+    // priority changed earlier bottoming choices; this guard leaves pre-Sun roots
+    // and speculative later turns alone. Default off pending blind A/B evidence.
+    static const bool probe_root_sun = EnvOn("MTG_BLOODSUN_REV_PRIORITY_PROBE_ROOT_SUN");
+    // Trials: promote current-turn packages only, or also promote the
+    // speculative continuation when the visible root already has Sun, Grim,
+    // and Warp but lacks Revelation. Those future casts dominate the
+    // remaining package census; measure them separately from the root turn.
+    static const bool probe_root_sun_grim_warp =
+        EnvOn("MTG_BLOODSUN_REV_PRIORITY_PROBE_ROOT_SUN_GRIM_WARP"); // DEFAULT OFF
+    static const bool probe_root_sun_grim_warp_future =
+        EnvOn("MTG_BLOODSUN_REV_PRIORITY_PROBE_ROOT_SUN_GRIM_WARP_FUTURE"); // DEFAULT OFF
+    const bool selected_warp_root = (probe_root_sun_grim_warp || probe_root_sun_grim_warp_future)
+        && TurnSolver::DecisionRootHasGrimTutor()
+        && TurnSolver::DecisionRootHasTimeWarp()
+        && TurnSolver::DecisionRootRevelationCount() == 0;
+    const bool selected_probe_root = TurnSolver::DecisionRootOpen()
+        && TurnSolver::DecisionRootBloodSun()
+        && (probe_root_sun || selected_warp_root);
+    return BloodSunRevPriorityOn()
+        && (turncensus::t_probe == 0 || selected_probe_root)
+        && (!TurnSolver::DecisionRootOpen()
+            || s.TurnSeq() == TurnSolver::DecisionRootTurn()
+            || (turncensus::t_probe != 0 && probe_root_sun_grim_warp_future
+                && selected_probe_root && selected_warp_root));
 }
 
 // MTG_BLOODSUN_GRIM_PRUNE: the SUB-LEVER of the prune that narrows Grim Tutor's OWN targets (ledger B12, USER 2026-11-21,
@@ -73267,6 +73292,91 @@ bool BloodSunMachSunOrderOn()
 {
     static const bool on = EnvOn("MTG_BLOODSUN_MACH_SUN_ORDER", true)
                         && !EnvOn("MTG_LEGACY_BLOODSUN_MACH_SUN_ORDER");   // DEFAULT ON; legacy =1 restores
+    return on;
+}
+bool BloodSunMachDirectSunOn()
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_MACH_DIRECT_SUN"); // DEFAULT OFF in scratch; main defaults on
+    return on;
+}
+bool BloodSunMachGrimPairSunOnlyOn()
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_MACH_GRIM_PAIR_SUN_ONLY"); // DEFAULT OFF; paired-hand dominance trial
+    return on;
+}
+bool BloodSunMachGrimRootOnlyOn()
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_MACH_GRIM_ROOT_ONLY"); // DEFAULT OFF; rollout-isolation trial
+    return on;
+}
+bool BloodSunHeldSunNowOn()
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_CAST_HELD_SUN_NOW"); // DEFAULT OFF; visible cast-priority trial
+    return on;
+}
+bool BloodSunHeldSunPairContinuationOn()
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_CAST_HELD_SUN_PAIR_CONTINUATION"); // DEFAULT OFF; narrow trial
+    return on;
+}
+bool BloodSunHeldSunRootHeldOn()
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_CAST_HELD_SUN_ROOT_HELD"); // DEFAULT OFF; decision-root guard trial
+    return on;
+}
+bool BloodSunHeldSunRootTurnOnlyOn()
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_CAST_HELD_SUN_ROOT_TURN_ONLY"); // DEFAULT OFF; future-turn guard
+    return on;
+}
+bool BloodSunHeldSunTutorThenSunOn()
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_HELD_SUN_TUTOR_THEN_SUN"); // DEFAULT OFF; same-turn mana-land route
+    return on;
+}
+bool BloodSunHeldSunMissingBigTutorOn()
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_HELD_SUN_MISSING_BIG_TUTOR"); // DEFAULT OFF; visible mana deficit
+    return on;
+}
+bool BloodSunHeldSunFastbondTutorOn()
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_HELD_SUN_FASTBOND_TUTOR"); // DEFAULT OFF; held-land route
+    return on;
+}
+bool BloodSunMachDupGrimPruneOn()
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_MACH_DUP_GRIM_PRUNE"); // DEFAULT OFF; paired-tutor setup trial
+    return on;
+}
+bool BloodSunMachDupGrimBroadOn()
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_MACH_DUP_GRIM_BROAD"); // DEFAULT OFF; remove setup guard in A/B
+    return on;
+}
+bool BloodSunMachNoGrimPruneOn()
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_MACH_NO_GRIM_PRUNE"); // DEFAULT OFF; direct-Sun transmute trial
+    return on;
+}
+bool BloodSunMachNoGrimRootOnlyOn()
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_MACH_NO_GRIM_ROOT_ONLY"); // DEFAULT OFF; rollout-isolation trial
+    return on;
+}
+bool BloodSunMachDupHeldGrimOn()
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_MACH_DUP_HELD_GRIM"); // DEFAULT OFF; redundant-transmute trial
+    return on;
+}
+bool BloodSunMachDupHeldRootOnlyOn()
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_MACH_DUP_HELD_ROOT_ONLY"); // DEFAULT OFF; speculative-branch guard
+    return on;
+}
+bool BloodSunMachDupHeldMissingSunOnlyOn()
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_MACH_DUP_HELD_MISSING_SUN"); // DEFAULT OFF; missing-role guard
     return on;
 }
 
@@ -73390,6 +73500,54 @@ bool BloodSunMachAndGrimHeld(const GameState& s, int controller)
     }
     return false;
 }
+bool BloodSunMachGrimMissingSunPair(const GameState& s, int controller)
+{
+    if (BloodSunMachGrimRootOnlyOn() && TurnSolver::InRolloutPlayout()) { return false; }
+    bool mach = false, grim = false;
+    for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+    {
+        if (c.m_name == "Blood Sun") { return false; }
+        if (c.m_is_staged) { continue; }
+        mach |= c.m_name == "Dimir Machinations";
+        grim |= c.m_name == "Grim Tutor";
+    }
+    return mach && grim;
+}
+bool BloodSunHeldSunNowPayable(const GameState& s, int controller)
+{
+    if (!BloodSunHeldSunNowOn() || !BloodSunPruneLive()
+        || LandNonManaAbilitiesSuppressed(s)) { return false; }
+    // A future state after Revelation fetched Sun is evaluated inside the
+    // current decision's search. Forcing Sun in that hypothetical state can
+    // change the score of Revelation *before* Sun is held (seed 13018 T6).
+    // Limit this trial to decisions whose root already holds the Sun.
+    if (BloodSunHeldSunRootHeldOn()
+        && (!TurnSolver::DecisionRootOpen() || !TurnSolver::DecisionRootHasBloodSunInHand()))
+    { return false; }
+    if (BloodSunHeldSunRootTurnOnlyOn() && TurnSolver::DecisionRootOpen()
+        && s.TurnSeq() != TurnSolver::DecisionRootTurn())
+    { return false; }
+    if (BloodSunHeldSunPairContinuationOn())
+    {
+        if (TurnSolver::InRolloutPlayout()) { return false; }
+        bool grim = false, used_mach = false;
+        for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+        { grim |= c.m_name == "Grim Tutor" && !c.m_is_staged; }
+        for (const Card& c : s.players[static_cast<std::size_t>(controller)].graveyard)
+        { used_mach |= c.m_name == "Dimir Machinations"; }
+        if (!grim || !used_mach) { return false; }
+    }
+    for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+    {
+        if (c.m_name != "Blood Sun" || c.m_is_staged) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { return false; }
+        GameState payment = s;
+        return TapForCostDirect(payment, d->card.m_mana_cost, false)
+            && payment.players[static_cast<std::size_t>(controller)].life > 0;
+    }
+    return false;
+}
 bool BsProducesRed(const CardParams& p)
 {
     return std::find(p.produces.begin(), p.produces.end(), Color::Red) != p.produces.end();
@@ -73456,13 +73614,324 @@ int BloodSunRole(const GameState& s, const CardDefinition* d, bool sun_out, bool
 
 // BLOOD SUN step 6: Diabolic Revelation's ordinary package order (design §5.4). A stable sort of the classes by
 // BloodSunRole. ORDER only: the enumeration is complete whatever this returns (core/RevelationPackages.h).
+// Blood Sun's spell order is deliberately separate from any condemnation rule.
+// Blood Sun draws on entry, so a rank without the opaque-set opt-in would not
+// sequence the very plans it is meant to improve. Keep both pieces on the same
+// trial switch until the draw-breakpoint and fixed-hand comparisons are complete.
+static bool BloodSunCastOrderOn()
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_CAST_ORDER", true); // DEFAULT ON; =0 restores generic spell order
+    if (!on) { return false; }
+    // The Machinations+Grim pair gives a visible, ordered route to the
+    // missing Sun. Once Sun is active, the combo casts also have a stable
+    // order. A lone held Sun or Revelation does not justify reordering the
+    // whole setup search; those roots caused the 100-game cost reversal.
+    static const bool pair_or_active =
+        EnvOn("MTG_BLOODSUN_CAST_ORDER_PAIR_OR_ACTIVE", true); // DEFAULT ON; restricts full order to visible route
+    if (pair_or_active && TurnSolver::DecisionRootOpen())
+    {
+        return TurnSolver::DecisionRootBloodSun()
+            || (!TurnSolver::DecisionRootHasBloodSunInHand()
+                && TurnSolver::DecisionRootHasMachinations()
+                && TurnSolver::DecisionRootHasGrimTutor());
+    }
+    // A no-route setup root has no visible Sun or tutor to sequence. The
+    // general order can redirect its early land/drop-maker choices toward a
+    // speculative future Sun draw (seed 2002/index 15). Let the order begin
+    // when a real decision root actually has a route to the combo.
+    static const bool root_route = EnvOn("MTG_BLOODSUN_CAST_ORDER_ROOT_ROUTE"); // DEFAULT OFF; narrower order trial
+    return !root_route || !TurnSolver::DecisionRootOpen()
+        || TurnSolver::DecisionRootBloodSun()
+        || TurnSolver::DecisionRootHasBloodSunInHand()
+        || TurnSolver::DecisionRootHasTutor();
+}
+
+static bool BloodSunLandPostSunOrderOn()
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_LAND_POSTSUN_ORDER"); // DEFAULT OFF; land-condemnation trial
+    return BloodSunCastOrderOn() && on;
+}
+
+static bool BloodSunLandKeepActiveSunOrderOn()
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_LAND_KEEP_ACTIVE_SUN_ORDER"); // DEFAULT OFF; isolate land slot
+    return on;
+}
+
+int BloodSunProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (!BloodSunCastOrderOn()) { return DeckProvider::CastOrderRank(s, def); }
+    const std::string& name = def.card.m_name.str();
+    // A land the current state can play is searched before this cast section.
+    // Exploration/Fastbond opens another searched land-and-cast continuation
+    // at site 10, so the same order runs again after each new drop. Blood Sun
+    // itself draws and similarly re-runs the order on the new state.
+    // Condemnation reads a breakpoint site's rank AFTER it resolves. Keep
+    // Sun's nominal slot stable in the original land-order trial so that its
+    // own draw cannot make a held land appear declined before the cast. A
+    // separate trial keeps the shipped active-Sun order to isolate the land
+    // slot; rank 5 remains after Sun's nominal rank 4 in that state.
+    if (name == "Blood Sun")
+    {
+        if (BloodSunLandPostSunOrderOn() && !BloodSunLandKeepActiveSunOrderOn()) { return 1; }
+        if (!LandNonManaAbilitiesSuppressed(s)) { return 1; }
+        // A second Sun still draws. Let that information arrive before a
+        // tutor shuffles the library (seed 2002/index 43's T3 chain).
+        static const bool draw_before_tutor =
+            EnvOn("MTG_BLOODSUN_REDUNDANT_SUN_BEFORE_TUTOR", true); // DEFAULT ON; draw before tutor shuffle
+        return draw_before_tutor ? 4 : 50;
+    }
+    // Trial: a held drop-maker can become useful only after Revelation fetches
+    // lands. Put both casts after Revelation in the executable order as well
+    // as the breakpoint's order-aware decline test.
+    static const bool dropmakers_after_rev =
+        EnvOn("MTG_BLOODSUN_DROPMAKERS_AFTER_REV"); // DEFAULT OFF; Revelation sequencing trial
+    if (name == "Fastbond")                    { return dropmakers_after_rev ? 7 : 2; }
+    if (name == "Exploration")                 { return dropmakers_after_rev ? 8 : 3; }
+    // Dimir Machinations transmute is a Channel action, outside the cast
+    // sorter; its SPELL mode is last and normally pruned in autonomous play.
+    if (name == "Grim Tutor")                  { return 5; }
+    if (name == "Diabolic Revelation")         { return 6; }
+    if (name == "Burgeoning")                  { return dropmakers_after_rev ? 9 : 7; }
+    if (name == "Time Warp")                   { return dropmakers_after_rev ? 10 : 8; }
+    if (name == "Emrakul, the Aeons Torn")      { return dropmakers_after_rev ? 11 : 9; }
+    if (name == "Ulamog, the Ceaseless Hunger") { return dropmakers_after_rev ? 12 : 10; }
+    if (name == "Dimir Machinations")          { return dropmakers_after_rev ? 13 : 11; }
+    return 100 + DeckProvider::CastOrderRank(s, def);
+}
+
+int BloodSunProvider::CastOrderActionRank(const GameState& s, const Action& a, int rank) const
+{
+    // A second Sun spends mana and reveals a draw before an already-payable
+    // Revelation. When the exhausted-drop package order is promoted, try the
+    // visible tutor bridge first; the Sun cast remains in the later search.
+    static const bool payable_rev_first =
+        EnvOn("MTG_BLOODSUN_REV_DROP_KEEP_PAYABLE_REV_FIRST"); // DEFAULT OFF; order-recovery trial
+    if (payable_rev_first && LandNonManaAbilitiesSuppressed(s)
+        && a.kind == Action::Kind::CastFromHand && a.card_name == "Blood Sun")
+    {
+        bool held_revelation = false;
+        for (const Card& c : s.ActivePlayer().hand)
+        { held_revelation |= !c.m_is_staged && c.m_name == "Diabolic Revelation"; }
+        if (held_revelation)
+        {
+            const CardDefinition* d = CardDatabase::Instance().Lookup("Diabolic Revelation");
+            if (d != nullptr)
+            {
+                ManaCost bill = d->card.m_mana_cost;
+                bill.generic += std::max(1, bill.x_pips);
+                bill.has_x = false; bill.x_pips = 0;
+                if (TurnSolver::CostPayableExact(s, bill, false)) { return 50; }
+            }
+        }
+    }
+    // The breakpoint site's nominal Sun rank must stay at 1 after resolution,
+    // but a second Sun cast while one is already active still belongs late in
+    // the executable order. Keep that distinction in the concrete-action rank.
+    if (BloodSunLandPostSunOrderOn() && !BloodSunLandKeepActiveSunOrderOn()
+        && a.kind == Action::Kind::CastFromHand
+        && a.card_name == "Blood Sun" && LandNonManaAbilitiesSuppressed(s))
+    { return 50; }
+    return rank;
+}
+
+bool BloodSunProvider::OrderOpaqueCastsByRank() const { return BloodSunCastOrderOn(); }
+
+int BloodSunProvider::LandDropCastOrderRankInState(const GameState& s) const
+{
+    if (!BloodSunLandPostSunOrderOn()) { return -1; }
+    // Before Sun, an ideal drop can wait for the Sun cast or a tutor that
+    // fetches it; the enumerator still tries land-first when its mana is
+    // needed. After Sun, let the tutors and land-play engines resolve before
+    // treating an unused drop as declined. A tutor can fetch Fastbond or a
+    // better land, so its continuation must still consider a held land.
+    // The drop stays ahead of Time Warp; a land needed to pay an earlier cast
+    // remains available through land-first enumeration.
+    // Rank 5 ties Grim Tutor but precedes Revelation: a focused trial of
+    // Revelation-site held-land declines without Grim-site declines. The
+    // shipped/trial-default rank 7 remains unchanged when unset.
+    static const int post_sun_rank = EnvInt("MTG_BLOODSUN_LAND_POSTSUN_RANK", 7);
+    return LandNonManaAbilitiesSuppressed(s) ? post_sun_rank : -1;
+}
+
+const char* BloodSunProvider::CastOrderTierName(int rank) const
+{
+    if (!BloodSunCastOrderOn()) { return DeckProvider::CastOrderTierName(rank); }
+    switch (rank)
+    {
+        case 1: return "Blood Sun";
+        case 2: return "Fastbond";
+        case 3: return "Exploration";
+        case 5: return "Grim Tutor";
+        case 6: return "Diabolic Revelation";
+        case 7: return "Burgeoning";
+        case 8: return "Time Warp";
+        case 9: return "Emrakul";
+        case 10: return "Ulamog";
+        case 11: return "Dimir Machinations spell";
+        default: return DeckProvider::CastOrderTierName(rank);
+    }
+}
+
+bool BloodSunProvider::MayOpenRestrictedSecondMain() const
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_REV_M2_AFTER_CAST"); // DEFAULT OFF; visible tutor follow-up trial
+    return on;
+}
+
+bool BloodSunProvider::RestrictedSecondMainLive(const GameState& s) const
+{
+    if (!MayOpenRestrictedSecondMain() || HumanPlayActive())
+    { return false; }
+    if (EnvOn("MTG_BLOODSUN_REV_M2_DIAG") && LandNonManaAbilitiesSuppressed(s))
+    {
+        static std::atomic<int> n{0};
+        if (n.fetch_add(1, std::memory_order_relaxed) < 40)
+        {
+            std::cerr << "[bs-rev-m2] turn=" << s.turn_number
+                      << " extra=" << s.in_extra_turn << " spells=" << s.spells_cast_this_turn
+                      << " drops=" << s.ActivePlayer().lands_played_this_turn
+                      << '/' << s.ActivePlayer().LandDropsAvailable() << " pool=" << s.floating_mana.Total()
+                      << " hand=";
+            for (const Card& c : s.ActivePlayer().hand) { std::cerr << c.m_name << ','; }
+            std::cerr << " lands=";
+            for (const Permanent& pm : s.battlefield)
+            {
+                if (pm.controller_index != s.active_player_index || !pm.card.IsLand()) { continue; }
+                std::cerr << pm.card.m_name << (pm.tapped ? "(T)," : ",");
+            }
+            std::cerr << '\n';
+        }
+    }
+    if (s.in_extra_turn || s.spells_cast_this_turn == 0 || !LandNonManaAbilitiesSuppressed(s))
+    { return false; }
+    if (TurnSolver::DecisionRootOpen() && s.TurnSeq() != TurnSolver::DecisionRootTurn())
+    { return false; }
+    // A first-main Revelation can fetch lands which pay for a held Warp, but
+    // the plan was built before those lands arrived. Open a searched second
+    // main only when the replacement tutor, Warp, and land-drop engine are
+    // visible after a cast this turn. The same predicate gates search and
+    // execution, avoiding a scored continuation the executor cannot play.
+    const Player& pl = s.ActivePlayer();
+    bool warp = false, revelation = false, held_emrakul = false;
+    bool old_exploration = false, fastbond = false;
+    int big_lands = 0, lotus_lands = 0, land_mana = 0;
+    for (const Card& c : pl.hand)
+    {
+        warp |= c.m_name == "Time Warp";
+        revelation |= c.m_name == "Diabolic Revelation";
+        held_emrakul |= c.m_name == "Emrakul, the Aeons Torn";
+        if (c.m_name == "Lotus Field" || c.m_name == "Lotus Vale")
+        { ++big_lands; ++lotus_lands; land_mana += 3; }
+        else if (c.m_name == "Scorched Ruins")
+        { ++big_lands; land_mana += 4; }
+    }
+    int available_mana = s.floating_mana.Total();
+    for (const Permanent& pm : s.battlefield)
+    {
+        if (pm.controller_index != s.active_player_index || pm.def_absent) { continue; }
+        old_exploration |= pm.card.m_name == "Exploration" && !pm.entered_this_turn;
+        fastbond |= pm.card.m_name == "Fastbond";
+        if (!pm.card.IsLand() || pm.tapped) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(pm.card);
+        if (d != nullptr)
+        { available_mana += std::max(1, EffectiveLandDef(s, *d).params.produces_amount); }
+    }
+    const int open_drops = std::max(0, pl.LandDropsAvailable() - pl.lands_played_this_turn);
+    // A Revelation often spends every floating mana but fetches the two lands
+    // which fund Warp in the second main. Their plays must count here.
+    return warp && revelation && !held_emrakul && old_exploration && !fastbond && open_drops >= 2
+        && big_lands >= 2 && lotus_lands >= 1
+        && available_mana + (open_drops >= big_lands ? land_mana : 3 * open_drops) >= 5;
+}
+
 void BloodSunProvider::RevelationClassOrder(const GameState& s, const std::vector<const CardDefinition*>& class_defs,
                                             std::vector<int>& order) const
 {
     const bool sun_out = LandNonManaAbilitiesSuppressed(s);
     const bool user = BloodSunPruneLive();
+    // A land cannot help this turn without a remaining drop. In that state
+    // put the missing drop-maker ahead of the otherwise land-first class order.
+    static const bool drop_maker_first =
+        EnvOn("MTG_BLOODSUN_REV_DROP_MAKER_FIRST"); // DEFAULT OFF; isolate exhausted-drop class order
+    static const bool keep_redundant_sun =
+        EnvOn("MTG_BLOODSUN_REV_DROP_KEEP_REDUNDANT_SUN"); // DEFAULT OFF; visible-order guard trial
+    bool held_redundant_sun = keep_redundant_sun && TurnSolver::DecisionRootOpen()
+        && TurnSolver::DecisionRootBloodSun() && TurnSolver::DecisionRootHasBloodSunInHand();
+    if (drop_maker_first && keep_redundant_sun && sun_out)
+    {
+        for (const Card& c : s.ActivePlayer().hand)
+        { held_redundant_sun |= !c.m_is_staged && c.m_name == "Blood Sun"; }
+    }
+    const bool need_drop_maker = drop_maker_first && !held_redundant_sun && user && sun_out
+        && s.ActivePlayer().LandDropsAvailable() <= s.ActivePlayer().lands_played_this_turn;
+    static const bool require_payable_maker =
+        EnvOn("MTG_BLOODSUN_REV_DROP_REQUIRE_PAYABLE_MAKER"); // DEFAULT OFF; same-turn mana guard trial
+    bool land_held = false;
+    if (need_drop_maker && require_payable_maker)
+    {
+        for (const Card& c : s.ActivePlayer().hand)
+        { land_held |= !c.m_is_staged && c.IsLand(); }
+    }
+    const CardDefinition* rev_def = need_drop_maker && require_payable_maker
+        ? CardDatabase::Instance().Lookup("Diabolic Revelation") : nullptr;
+    // Trial: once Sun is active, secure the next Revelation before expanding
+    // big-land combinations if the one being cast is the only held copy.
+    // This changes rank-lex package order only; every admitted multiset remains.
+    static const bool replacement_first =
+        EnvOn("MTG_BLOODSUN_REV_ROLE_FIRST_MISSING"); // DEFAULT OFF
+    // Trial refinement: a Sun obtained only in a speculative future must not
+    // steer an earlier pre-Sun setup or bottoming decision. Once Sun is held
+    // or active at the real decision root, rank the replacement normally.
+    static const bool root_sun_access =
+        EnvOn("MTG_BLOODSUN_REV_ROLE_FIRST_ROOT_SUN_ACCESS"); // DEFAULT OFF
+    // A root with Sun but no visible Revelation or held Grim+Warp route can
+    // have its unrelated tutor choice redirected by a hypothetical later
+    // Revelation (seed 14317: second Grim chose Warp over the second Vale).
+    static const bool root_combo_access =
+        EnvOn("MTG_BLOODSUN_REV_ROLE_FIRST_ROOT_COMBO_ACCESS"); // DEFAULT OFF
+    const bool eligible_root = (!root_sun_access || (TurnSolver::DecisionRootOpen()
+        && (TurnSolver::DecisionRootBloodSun() || TurnSolver::DecisionRootHasBloodSunInHand())));
+    const bool eligible_combo = !root_combo_access || (TurnSolver::DecisionRootOpen()
+        && (TurnSolver::DecisionRootRevelationCount() > 0
+            || (TurnSolver::DecisionRootHasTimeWarp() && TurnSolver::DecisionRootHasGrimTutor())));
+    int held_revelations = 0;
+    if (replacement_first && eligible_root && eligible_combo && user && sun_out)
+    {
+        for (const Card& c : s.ActivePlayer().hand)
+        { held_revelations += !c.m_is_staged && c.m_name == "Diabolic Revelation"; }
+    }
     std::vector<int> key(class_defs.size());
-    for (std::size_t i = 0; i < class_defs.size(); ++i) { key[i] = BloodSunRole(s, class_defs[i], sun_out, user); }
+    for (std::size_t i = 0; i < class_defs.size(); ++i)
+    {
+        key[i] = BloodSunRole(s, class_defs[i], sun_out, user);
+        if (need_drop_maker && class_defs[i] != nullptr
+            && (class_defs[i]->params.unlimited_land_plays
+                || class_defs[i]->params.static_extra_land_drops > 0))
+        {
+            bool promote = true;
+            if (require_payable_maker)
+            {
+                promote = false;
+                if (rev_def != nullptr)
+                {
+                    ManaCost bill = rev_def->card.m_mana_cost;
+                    bill.generic += (land_held ? 1 : 2) * std::max(1, bill.x_pips);
+                    bill.has_x = false; bill.x_pips = 0;
+                    const ManaCost& maker = class_defs[i]->card.m_mana_cost;
+                    bill.generic += maker.generic; bill.white += maker.white;
+                    bill.blue += maker.blue; bill.black += maker.black;
+                    bill.red += maker.red; bill.green += maker.green;
+                    bill.colorless += maker.colorless;
+                    promote = TurnSolver::CostPayableExact(s, bill, false);
+                }
+            }
+            if (promote) { key[i] = 0; }
+        }
+        if (replacement_first && eligible_root && eligible_combo && user && sun_out && held_revelations <= 1
+            && class_defs[i] != nullptr && class_defs[i]->params.tutor_up_to_x)
+        { key[i] = 0; }
+    }
     std::stable_sort(order.begin(), order.end(), [&](int a, int b)
                      { return key[static_cast<std::size_t>(a)] < key[static_cast<std::size_t>(b)]; });
 }
@@ -73476,6 +73945,21 @@ static bool BloodSunRevMissingSunAndRed(const GameState& s, int me);
 // first-turn wins need a different package before that expansion: a held Emrakul plus Fastbond,
 // Lotus and Warp (seed 1), and the Revelation/Exploration/two-Lotus/Warp bridge (seed 7).
 // The emitter validates these against the ordinary restrictions and removes their later-wave twins.
+bool BloodSunHeldFastbondBridgePriorityOn()
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_HELD_FB_BRIDGE_PRIORITY"); // DEFAULT OFF; rank-bridge trial
+    return on;
+}
+bool BloodSunHeldFastbondBridgeRankOn()
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_HELD_FB_BRIDGE_RANK"); // DEFAULT OFF; rank-bridge trial
+    return on;
+}
+bool BloodSunVisibleRevelationBridgesOn()
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_REV_VISIBLE_BRIDGES"); // DEFAULT OFF; first-winning-turn trial
+    return on;
+}
 std::vector<std::vector<std::string>> BloodSunProvider::RevelationPriorityPackages(const GameState& s, int xmax) const
 {
     const bool current_turn = BloodSunRevPriorityThisTurn(s);
@@ -73485,7 +73969,207 @@ std::vector<std::vector<std::string>> BloodSunProvider::RevelationPriorityPackag
     const bool same_round_extra = BloodSunRevPriorityOn() && turncensus::t_probe == 0
         && TurnSolver::DecisionRootOpen() && s.in_extra_turn
         && s.turn_number == TurnSolver::DecisionRootTurn();
-    if ((!current_turn && !same_round_extra) || HumanPlayActive()) { return {}; }
+    // Trial: the X=1 fetched-Emrakul front below is available at the real
+    // decision, but not in speculative later turns. An Emrakul cast now earns
+    // one attack, and an already queued extra turn earns another; when those
+    // attacks are lethal, offer the exact payable fetch in that future state.
+    static const bool future_emrakul_single =
+        EnvOn("MTG_BLOODSUN_REV_FUTURE_EMRAKUL_SINGLE"); // DEFAULT OFF
+    const auto emrakul_single_ready = [&]()
+    {
+        if (!future_emrakul_single || current_turn || same_round_extra
+            || !BloodSunPruneLive() || HumanPlayActive()
+            || !TurnSolver::DecisionRootOpen()
+            || !LandNonManaAbilitiesSuppressed(s) || xmax < 16
+            || s.Opponent().life <= 0 || s.Opponent().life > 30
+            || (s.Opponent().life > 15 && s.pending_extra_turns < 1))
+        { return false; }
+        for (const Card& c : s.ActivePlayer().hand)
+        { if (c.m_name == "Emrakul, the Aeons Torn") { return false; } }
+        bool emrakul_library = false;
+        for (const Card& c : s.ActivePlayer().library)
+        { if (c.m_name == "Emrakul, the Aeons Torn") { emrakul_library = true; break; } }
+        if (!emrakul_library) { return false; }
+        const CardDefinition* rev_def = CardDatabase::Instance().Lookup("Diabolic Revelation");
+        const CardDefinition* em_def = CardDatabase::Instance().Lookup("Emrakul, the Aeons Torn");
+        if (rev_def == nullptr || em_def == nullptr) { return false; }
+        ManaCost bill = rev_def->card.m_mana_cost;
+        bill.generic += std::max(1, bill.x_pips) + em_def->card.m_mana_cost.generic;
+        bill.has_x = false; bill.x_pips = 0;
+        return TurnSolver::CostPayableExact(s, bill, false);
+    };
+    const bool single_ready = future_emrakul_single && emrakul_single_ready();
+    // Trial: a mana-rich Revelation can hold fifteen mana to
+    // cast a fetched Emrakul immediately. The ordinary X selector reserves
+    // that mana only when Emrakul is already held, so a double-Emrakul
+    // package is absent from the first wave even on a board with no Warp
+    // left. Offer the same verified two-card package at the real decision
+    // and in its speculative futures, so bottoming can value a line the
+    // played game can also take. This is ORDER only.
+    static const bool future_emrakul_pair =
+        EnvOn("MTG_BLOODSUN_REV_FUTURE_EMRAKUL_PAIR"); // DEFAULT OFF
+    const auto emrakul_pair_ready = [&]()
+    {
+        if (!future_emrakul_pair || !BloodSunPruneLive() || HumanPlayActive()
+            || !TurnSolver::DecisionRootOpen()
+            || !LandNonManaAbilitiesSuppressed(s) || s.pending_extra_turns != 0
+            || xmax < 17 || s.Opponent().life > 30) { return false; }
+        const Player& fp = s.ActivePlayer();
+        int emrakuls = 0, warps = 0;
+        bool warp_held = false;
+        for (const Card& c : fp.library)
+        {
+            emrakuls += c.m_name == "Emrakul, the Aeons Torn";
+            warps += c.m_name == "Time Warp";
+        }
+        for (const Card& c : fp.hand) { warp_held |= c.m_name == "Time Warp"; }
+        if (emrakuls < 2 || warps != 0 || warp_held) { return false; }
+        int recurring_mana = 0;
+        for (const Permanent& pm : s.battlefield)
+        {
+            if (pm.controller_index != s.active_player_index || pm.def_absent || !pm.card.IsLand()) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(pm.card);
+            if (d != nullptr)
+            { recurring_mana += std::max(1, EffectiveLandDef(s, *d).params.produces_amount); }
+        }
+        if (recurring_mana < 15) { return false; }
+        const CardDefinition* rev_def = CardDatabase::Instance().Lookup("Diabolic Revelation");
+        const CardDefinition* em_def = CardDatabase::Instance().Lookup("Emrakul, the Aeons Torn");
+        if (rev_def == nullptr || em_def == nullptr) { return false; }
+        ManaCost bill = rev_def->card.m_mana_cost;
+        bill.generic += 2 * std::max(1, bill.x_pips) + em_def->card.m_mana_cost.generic;
+        bill.has_x = false; bill.x_pips = 0;
+        return TurnSolver::CostPayableExact(s, bill, false);
+    };
+    const bool pair_ready = future_emrakul_pair && emrakul_pair_ready();
+    // Trial: with no turn queued and an opponent above 15 life, fetching an
+    // Emrakul and a Warp can produce two Emrakul attacks in this credited
+    // round. The first Emrakul is cast now; its extra turn casts Warp and
+    // supplies the first attack, and the Warp turn supplies the second.
+    // Admit the package only when the full Revelation X=2 plus Emrakul bill
+    // is exactly payable now and the board untaps to at least five mana.
+    static const bool future_emrakul_warp =
+        EnvOn("MTG_BLOODSUN_REV_FUTURE_EMRAKUL_WARP"); // DEFAULT OFF
+    const auto emrakul_warp_ready = [&]()
+    {
+        if (!future_emrakul_warp || !BloodSunPruneLive() || HumanPlayActive()
+            || !TurnSolver::DecisionRootOpen()
+            || !LandNonManaAbilitiesSuppressed(s) || s.pending_extra_turns != 0
+            || xmax < 17 || s.Opponent().life <= 15 || s.Opponent().life > 30)
+        { return false; }
+        const Player& fp = s.ActivePlayer();
+        bool emrakul_lib = false, warp_lib = false;
+        for (const Card& c : fp.library)
+        {
+            emrakul_lib |= c.m_name == "Emrakul, the Aeons Torn";
+            warp_lib |= c.m_name == "Time Warp";
+        }
+        if (!emrakul_lib || !warp_lib) { return false; }
+        for (const Card& c : fp.hand)
+        {
+            if (c.m_name == "Emrakul, the Aeons Torn" || c.m_name == "Time Warp")
+            { return false; }
+        }
+        int recurring_mana = 0;
+        for (const Permanent& pm : s.battlefield)
+        {
+            if (pm.controller_index != s.active_player_index || pm.def_absent || !pm.card.IsLand()) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(pm.card);
+            if (d != nullptr)
+            { recurring_mana += std::max(1, EffectiveLandDef(s, *d).params.produces_amount); }
+        }
+        if (recurring_mana < 5) { return false; }
+        const CardDefinition* rev_def = CardDatabase::Instance().Lookup("Diabolic Revelation");
+        const CardDefinition* em_def = CardDatabase::Instance().Lookup("Emrakul, the Aeons Torn");
+        if (rev_def == nullptr || em_def == nullptr) { return false; }
+        ManaCost bill = rev_def->card.m_mana_cost;
+        bill.generic += 2 * std::max(1, bill.x_pips) + em_def->card.m_mana_cost.generic;
+        bill.has_x = false; bill.x_pips = 0;
+        return TurnSolver::CostPayableExact(s, bill, false);
+    };
+    const bool warp_ready = future_emrakul_warp && emrakul_warp_ready();
+    // Trial: at eleven mana with Sun active, Revelation X=5 can fetch the
+    // missing Fastbond, replacement Revelation, two Lotuses, and Warp.
+    // Reserving {G} casts Fastbond; its two land plays fund Warp this turn.
+    // The go-off rank already recognizes this bridge after it is offered,
+    // but the rank-lex package order can leave it beyond the first wave.
+    static const bool fetched_fastbond_bridge =
+        EnvOn("MTG_BLOODSUN_REV_FETCHED_FB_BRIDGE_PRIORITY"); // DEFAULT OFF
+    const auto fetched_fastbond_package = [&]() -> std::vector<std::string>
+    {
+        // This five-role package is the bridge at max X=5, or max X=6 when
+        // one mana must be reserved to cast Fastbond after Revelation. At
+        // max X>=7 the extra slots can fetch Emrakul without spending the
+        // Fastbond reserve; promoting this setup first instead sends the
+        // speculative search through an unnecessary second tutor chain.
+        if (!fetched_fastbond_bridge || !BloodSunPruneLive() || HumanPlayActive()
+            || !TurnSolver::DecisionRootOpen() || !LandNonManaAbilitiesSuppressed(s)
+            || s.pending_extra_turns != 0 || xmax < 5 || xmax > 6
+            || s.ActivePlayer().life <= 2 || s.Opponent().life <= 0
+            || s.Opponent().life > 30)
+        { return {}; }
+        const Player& fp = s.ActivePlayer();
+        int held_rev = 0;
+        for (const Card& c : fp.hand)
+        {
+            held_rev += c.m_name == "Diabolic Revelation";
+            if (c.m_name == "Fastbond" || c.m_name == "Time Warp"
+                || c.m_name == "Lotus Vale" || c.m_name == "Lotus Field")
+            { return {}; }
+        }
+        if (held_rev != 1) { return {}; }
+        int lib_rev = 0, lib_fb = 0, lib_warp = 0, lib_vale = 0, lib_field = 0, lib_em = 0;
+        for (const Card& c : fp.library)
+        {
+            const std::string& nm = c.m_name.str();
+            lib_rev += nm == "Diabolic Revelation";
+            lib_fb += nm == "Fastbond";
+            lib_warp += nm == "Time Warp";
+            lib_vale += nm == "Lotus Vale";
+            lib_field += nm == "Lotus Field";
+            lib_em += nm == "Emrakul, the Aeons Torn";
+        }
+        if (lib_rev < 1 || lib_fb < 1 || lib_warp < 1
+            || lib_vale + lib_field < 2 || lib_em < 1) { return {}; }
+        int recurring_mana = 0;
+        for (const Permanent& pm : s.battlefield)
+        {
+            if (pm.controller_index != s.active_player_index || pm.def_absent || !pm.card.IsLand()) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(pm.card);
+            if (d != nullptr)
+            { recurring_mana += std::max(1, EffectiveLandDef(s, *d).params.produces_amount); }
+        }
+        if (recurring_mana < 11) { return {}; }
+        const CardDefinition* rev_def = CardDatabase::Instance().Lookup("Diabolic Revelation");
+        const CardDefinition* fb_def = CardDatabase::Instance().Lookup("Fastbond");
+        if (rev_def == nullptr || fb_def == nullptr) { return {}; }
+        ManaCost bill = rev_def->card.m_mana_cost;
+        bill.generic += 5 * std::max(1, bill.x_pips);
+        bill.has_x = false; bill.x_pips = 0;
+        const ManaCost& fb_cost = fb_def->card.m_mana_cost;
+        bill.generic += fb_cost.generic; bill.white += fb_cost.white;
+        bill.blue += fb_cost.blue; bill.black += fb_cost.black;
+        bill.red += fb_cost.red; bill.green += fb_cost.green;
+        bill.colorless += fb_cost.colorless;
+        if (!TurnSolver::CostPayableExact(s, bill, false)) { return {}; }
+        std::vector<std::string> want{ "Diabolic Revelation", "Fastbond" };
+        while (lib_vale > 0 && want.size() < 4)
+        { want.push_back("Lotus Vale"); --lib_vale; }
+        while (lib_field > 0 && want.size() < 4)
+        { want.push_back("Lotus Field"); --lib_field; }
+        want.push_back("Time Warp");
+        return want;
+    };
+    const std::vector<std::string> fastbond_package =
+        fetched_fastbond_bridge ? fetched_fastbond_package() : std::vector<std::string>{};
+    std::vector<std::vector<std::string>> fast_front;
+    if (single_ready) { fast_front.push_back({ "Emrakul, the Aeons Torn" }); }
+    if (!fastbond_package.empty()) { fast_front.push_back(fastbond_package); }
+    if (pair_ready) { fast_front.push_back({ "Emrakul, the Aeons Torn", "Emrakul, the Aeons Torn" }); }
+    if (warp_ready) { fast_front.push_back({ "Emrakul, the Aeons Torn", "Time Warp" }); }
+    if (!current_turn && !same_round_extra)
+    { return fast_front; }
+    if (HumanPlayActive()) { return {}; }
     const bool sun_out = LandNonManaAbilitiesSuppressed(s);
     const int me = s.active_player_index;
     const Player& pl = s.players[static_cast<std::size_t>(me)];
@@ -73508,16 +74192,18 @@ std::vector<std::vector<std::string>> BloodSunProvider::RevelationPriorityPackag
     for (int k = 0; k < vale && k < 2; ++k) { lotuses.push_back("Lotus Vale"); }
     for (int k = 0; k < field && static_cast<int>(lotuses.size()) < 2; ++k)
     { lotuses.push_back("Lotus Field"); }
-    std::vector<std::vector<std::string>> out;
-    bool emrakul_held = false, warp_held = false, fastbond_held = false, exploration_held = false;
+    std::vector<std::vector<std::string>> out = std::move(fast_front);
+    bool emrakul_held = false, ulamog_held = false, warp_held = false, fastbond_held = false, exploration_held = false;
     bool sun_held = false, grim_held = false, machinations_held = false;
     int revelation_held = 0;
     bool fastbond_out = false;
+    int active_explorations = 0;
     int land_mana = 0, hand_lands = 0, hand_big_lands = 0;
     for (const Permanent& pm : s.battlefield)
     {
         if (pm.controller_index != me || pm.def_absent) { continue; }
         if (pm.card.m_name == "Fastbond") { fastbond_out = true; }
+        if (pm.card.m_name == "Exploration") { ++active_explorations; }
         if (!pm.card.IsLand()) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(pm.card);
         if (d != nullptr) { land_mana += std::max(1, EffectiveLandDef(s, *d).params.produces_amount); }
@@ -73527,6 +74213,7 @@ std::vector<std::vector<std::string>> BloodSunProvider::RevelationPriorityPackag
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
         if (d == nullptr) { continue; }
         emrakul_held |= d->params.cast_trigger_extra_turns > 0;
+        ulamog_held |= c.m_name == "Ulamog, the Ceaseless Hunger";
         warp_held |= d->params.extra_turns_on_resolve > 0;
         fastbond_held |= d->params.unlimited_land_plays;
         exploration_held |= d->params.static_extra_land_drops > 0 && !d->params.unlimited_land_plays;
@@ -73541,6 +74228,16 @@ std::vector<std::vector<std::string>> BloodSunProvider::RevelationPriorityPackag
             land_mana += std::max(1, EffectiveLandDef(s, *d).params.produces_amount);
         }
     }
+    static const bool presun_fb_held_lands =
+        EnvOn("MTG_BLOODSUN_REV_PRESUN_FB_HELD_LANDS"); // DEFAULT OFF; wave-0 package-order trial
+    static const bool presun_fb_route =
+        EnvOn("MTG_BLOODSUN_REV_PRESUN_FB_ROUTE"); // DEFAULT OFF; narrow visible-route A/B
+    if (presun_fb_held_lands && BloodSunPruneLive() && !sun_out && !fastbond_held
+        && fb > 0 && hand_lands >= 2 && revelation_held >= 2
+        && pl.LandDropsAvailable() <= pl.lands_played_this_turn
+        && (!presun_fb_route || (!sun_held && sun > 0 && (ruins > 0 || vale > 0 || field > 0)
+            && !fastbond_out && !exploration_held && active_explorations == 0)))
+    { out.push_back({ "Fastbond" }); }
     // Revelation X=1 can fetch and cast Emrakul immediately at 21 mana.
     // The rank-lex wave otherwise spends its early slots on lands and a
     // budgeted search can defer that same-round win to the next turn.
@@ -73563,12 +74260,88 @@ std::vector<std::vector<std::string>> BloodSunProvider::RevelationPriorityPackag
     if (sun_out && !fastbond_out && fb && warp && revelation_held >= 2
         && hand_big_lands >= 1 && !lotuses.empty() && xmax >= 3 && pl.life > 2)
     { out.push_back({ "Fastbond", field > 0 ? "Lotus Field" : lotuses[0], "Time Warp" }); }
+    // With two Revelations already held, the first can spend only X=3 on
+    // Fastbond and two mana lands. Those drops pay for the second Revelation,
+    // which can then fetch Warp and the rest of the extra-turn chain. Admit
+    // this explicit package in wave zero. The rank-lex X gate is an independent
+    // trial; priority packages are validated by the emitter's caps and payment.
+    static const bool held_rev_reserve3 =
+        EnvOn("MTG_BLOODSUN_X_HELD_REV_RESERVE3"); // DEFAULT OFF
+    if (held_rev_reserve3 && sun_out && (emrakul_held || ulamog_held) && revelation_held >= 2
+        && !fastbond_out && !fastbond_held && fb > 0 && field > 0 && ruins > 0
+        && xmax >= 3 && pl.life > 2)
+    { out.push_back({ "Fastbond", "Lotus Field", "Scorched Ruins" }); }
+    // When Revelation spends the available mana, open land slots and a held
+    // Warp make high-mana lands the immediate missing resource. Pick the
+    // playable three/four-mana lands from the current library; colored mana
+    // leads because Warp and later tutors need it. No later spell is assumed.
+    static const bool mana_drop_need =
+        EnvOn("MTG_BLOODSUN_REV_MANA_DROP_NEED"); // DEFAULT OFF
+    const int bridge_drops = pl.LandDropsAvailable() - pl.lands_played_this_turn;
+    const bool warp_needs_fetched_mana = warp_held && hand_big_lands == 0
+        && land_mana < 6 + 2 + 5;
+    if (mana_drop_need && sun_out && warp_needs_fetched_mana
+        && !fastbond_out && xmax >= 2
+        && bridge_drops >= 2 && hand_lands < bridge_drops
+        && TurnSolver::DecisionRootOpen()
+        && s.TurnSeq() == TurnSolver::DecisionRootTurn())
+    {
+        std::vector<std::pair<int, std::string>> land_choices;
+        for (const Card& c : pl.library)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d == nullptr || !d->card.IsLand()) { continue; }
+            const CardParams& e = EffectiveLandDef(s, *d).params;
+            if (e.enters_tapped || e.produces_amount < 3 || e.produces_amount > 4) { continue; }
+            const int score = 100 * (e.produces.size() > 1) + 10 * e.produces_amount
+                + !d->params.enters_tapped;
+            land_choices.emplace_back(score, c.m_name.str());
+        }
+        std::stable_sort(land_choices.begin(), land_choices.end(),
+                         [](const auto& a, const auto& b) { return a.first > b.first; });
+        if (land_choices.size() >= 2)
+        { out.push_back({ land_choices[0].second, land_choices[1].second }); }
+    }
     if (sun_out && rev && exp && warp && lotuses.size() >= 2 && BloodSunRevExplorationBridge(s, me))
     { out.push_back({ "Diabolic Revelation", "Exploration", lotuses[0], lotuses[1], "Time Warp" }); }
+    // The missing roles of two first-winning-turn references. With two active
+    // Explorations and a held Warp, a smaller X=3 package buys the replacement
+    // Revelation and two high-mana drops. With one active and one held
+    // Exploration, X=6 supplies the replacement, four high-mana lands and
+    // Warp. The normal emitter still checks the package caps and castability.
+    if (EnvOn("MTG_BLOODSUN_REV_VISIBLE_BRIDGES_DIAG"))
+    {
+        static std::atomic<int> diag_count{0};
+        if (diag_count.fetch_add(1, std::memory_order_relaxed) < 24)
+        {
+            std::cerr << "[bs-rev-visible] turn=" << s.turn_number << " root=" << TurnSolver::DecisionRootTurn()
+                      << " probe=" << turncensus::t_probe << " current=" << current_turn
+                      << " xmax=" << xmax << " sun=" << sun_out << " exp=" << active_explorations
+                      << " warpheld=" << warp_held << " expheld=" << exploration_held
+                      << " revheld=" << revelation_held << " revlib=" << rev
+                      << " lotuses=" << lotuses.size() << " ruins=" << ruins
+                      << " drops=" << pl.LandDropsAvailable() - pl.lands_played_this_turn
+                      << " manaest=" << BloodSunTurnManaEstimate(s, me) << '\n';
+        }
+    }
+    if (BloodSunVisibleRevelationBridgesOn() && current_turn && sun_out
+        && !fastbond_out && !fastbond_held && revelation_held < 2 && rev > 0
+        && pl.LandDropsAvailable() - pl.lands_played_this_turn >= 2)
+    {
+        if (active_explorations >= 2 && warp_held && !lotuses.empty() && ruins > 0
+            && xmax >= 3 && BloodSunTurnManaEstimate(s, me) >= 8)
+        { out.push_back({ "Diabolic Revelation", lotuses[0], "Scorched Ruins" }); }
+        if (active_explorations >= 1 && exploration_held && warp > 0
+            && lotuses.size() >= 2 && ruins >= 2 && xmax >= 6
+            && BloodSunTurnManaEstimate(s, me) >= 11)
+        { out.push_back({ "Diabolic Revelation", lotuses[0], lotuses[1],
+                          "Scorched Ruins", "Scorched Ruins", "Time Warp" }); }
+    }
     // Assemble the bridge from the roles that are actually missing. A Fastbond on the
     // battlefield already buys the Lotus drops; a held Warp or second Revelation
     // likewise need not consume another tutor slot. The go-off rank checks mana/life.
-    if (sun_out && fastbond_out && lotuses.size() >= 2 && (warp || warp_held)
+    if (sun_out && (fastbond_out || (BloodSunHeldFastbondBridgePriorityOn() && fastbond_held))
+        && lotuses.size() >= 2 && (warp || warp_held)
         && (rev || revelation_held >= 2) && pl.life > 2)
     {
         std::vector<std::string> bridge;
@@ -73683,11 +74456,19 @@ bool BloodSunProvider::RevelationXAdmitted(const GameState& s, int x, int xmax, 
         && !(s.in_extra_turn && s.turn_number == TurnSolver::DecisionRootTurn()))
     {
         static const bool s_legacy_future_x = EnvOn("MTG_LEGACY_BLOODSUN_FUTURE_REFINED_X");
-        if (s_legacy_future_x || !LandNonManaAbilitiesSuppressed(s) || xmax < 4) { return true; }
+        // Test the same resource reservations before Sun is active in a
+        // speculative later round. Max X and states with max X below
+        // four remain untouched; other X values use the existing
+        // resource-reservation rule.
+        static const bool s_refine_pre_sun_future_x =
+            EnvOn("MTG_BLOODSUN_X_REFINE_PRE_SUN_FUTURE"); // DEFAULT OFF
+        if (s_legacy_future_x || xmax < 4
+            || (!LandNonManaAbilitiesSuppressed(s) && !s_refine_pre_sun_future_x))
+        { return true; }
     }
     bool sun_out = LandNonManaAbilitiesSuppressed(s);
-    bool sun = false, fastbond = false, warp = false, emrakul_held = false;
-    int big_lands = 0;
+    bool sun = false, fastbond = false, warp = false, emrakul_held = false, ulamog_held = false;
+    int big_lands = 0, held_revelations = 0;
     const Player& pl = s.ActivePlayer();
     for (const Card& c : pl.hand)
     {
@@ -73696,6 +74477,8 @@ bool BloodSunProvider::RevelationXAdmitted(const GameState& s, int x, int xmax, 
         fastbond |= nm == "Fastbond" || nm == "Exploration";
         warp |= nm == "Time Warp";
         emrakul_held |= nm == "Emrakul, the Aeons Torn";
+        ulamog_held |= nm == "Ulamog, the Ceaseless Hunger";
+        held_revelations += nm == "Diabolic Revelation";
     }
     for (const Card& c : pl.library)
     {
@@ -73704,8 +74487,47 @@ bool BloodSunProvider::RevelationXAdmitted(const GameState& s, int x, int xmax, 
         fastbond |= nm == "Fastbond" || nm == "Exploration";
         big_lands += nm == "Lotus Vale" || nm == "Lotus Field" || nm == "Scorched Ruins";
     }
+    // Trial: once Fastbond is already active, reserving one or two mana to
+    // cast another land-drop enabler cannot unlock additional land plays.
+    // Keep max X and the independent Sun, Warp, Emrakul, and X=5/6 options.
+    static const bool no_green_reserve_with_fastbond =
+        EnvOn("MTG_BLOODSUN_X_NO_GREEN_RESERVE_WITH_FASTBOND"); // DEFAULT OFF
+    bool fastbond_out = false;
+    // The broad trial changed seed 7743's T3 Machinations-for-Sun into Grim
+    // Tutor when the actual X choice was still in a hypothetical later turn.
+    // A tutor held at the root can route to Sun or Revelation; keep those
+    // future reservation options until the player reaches that real turn.
+    const bool tutor_root_future = TurnSolver::DecisionRootOpen()
+        && s.TurnSeq() != TurnSolver::DecisionRootTurn()
+        && TurnSolver::DecisionRootHasTutor();
+    static const bool guard_tutor_root_future =
+        EnvOn("MTG_BLOODSUN_X_NO_GREEN_GUARD_TUTOR_ROOT"); // DEFAULT OFF
+    static const bool guard_mach_root_future =
+        EnvOn("MTG_BLOODSUN_X_NO_GREEN_GUARD_MACH_ROOT"); // DEFAULT OFF
+    const bool mach_root_future = guard_mach_root_future && TurnSolver::DecisionRootOpen()
+        && s.TurnSeq() != TurnSolver::DecisionRootTurn()
+        && TurnSolver::DecisionRootHasMachinations();
+    if (no_green_reserve_with_fastbond && !(guard_tutor_root_future && tutor_root_future)
+        && !mach_root_future)
+    {
+        for (const Permanent& pm : s.battlefield)
+        {
+            if (pm.controller_index == s.active_player_index && !pm.def_absent
+                && pm.card.m_name == "Fastbond") { fastbond_out = true; break; }
+        }
+    }
     const int reserve = mana_xmax - x;
-    if (fastbond && (reserve == 1 || reserve == 2)) { return true; }
+    // Two Revelations already held can chain a smaller first search: spend X=3
+    // on Fastbond and mana lands, then cast the second Revelation this turn.
+    // Keep this as a provider-owned admission trial, independent of package
+    // ranking, to measure whether the 20-ms search reaches that sibling.
+    static const bool held_rev_reserve3 =
+        EnvOn("MTG_BLOODSUN_X_HELD_REV_RESERVE3"); // DEFAULT OFF
+    if (held_rev_reserve3 && sun_out && x == 3 && reserve == 3
+        && held_revelations >= 2 && (emrakul_held || ulamog_held)
+        && fastbond && big_lands >= 2)
+    { return true; }
+    if (fastbond && !fastbond_out && (reserve == 1 || reserve == 2)) { return true; }
     if (!sun_out && sun && (reserve == 3 || (fastbond && reserve == 4))) { return true; }
     if (warp && reserve == 5) { return true; }
     if (emrakul_held && reserve == 15) { return true; }
@@ -73772,7 +74594,7 @@ std::vector<int> BloodSunProvider::CleanupDiscardCandidates(
         if (c.m_is_staged) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
         defs[static_cast<std::size_t>(i)] = d;
-        if (c.IsLand()) { lands.push_back(i); continue; }
+        if (d != nullptr && d->card.IsLand()) { lands.push_back(i); continue; }
         if (d == nullptr) { continue; }
         if (BsIsSun(*d) && sun < 0) { sun = i; }
         if (d->params.tutor_up_to_x && rev < 0) { rev = i; }
@@ -74260,6 +75082,30 @@ static std::vector<std::string> BloodSunGrimV2Candidates(const GameState& s, int
 // Grim Tutor (and the transmute's synthesized exact-MV search): the generic list restricted to the USER's targets,
 // ordered by BloodSunRole (the per-cast named axis searches every name; the order is its in-place first combination and
 // the beyond-horizon front). Diabolic Revelation's packages ride RevelationPackageRestrict instead.
+// With both tutors already in hand, a second Grim Tutor spends another {1}{B}{B} and three life before finding
+// Blood Sun. A direct Machinations -> Blood Sun keeps the held Grim available for the next missing role. This is
+// only a setup hypothesis: a second Grim can be useful in a Sun-free line, so screen it before adoption.
+bool BloodSunMachDupGrimSetup(const GameState& s, int controller, bool broad)
+{
+    if (!broad && BloodSunTurnManaEstimate(s, controller) >= 5) { return false; }
+    bool mach = false, grim = false;
+    for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+    {
+        const std::string& nm = c.m_name.str();
+        if (!broad && (nm == "Blood Sun" || nm == "Fastbond" || nm == "Time Warp"
+            || nm == "Emrakul, the Aeons Torn")) { return false; }
+        if (c.m_is_staged) { continue; }
+        if (nm == "Dimir Machinations") { mach = true; }
+        else if (nm == "Grim Tutor") { grim = true; }
+    }
+    if (!mach || !grim) { return false; }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (!broad && p.controller_index == controller && !p.def_absent && p.card.m_name == "Fastbond")
+        { return false; }
+    }
+    return true;
+}
 std::vector<std::string> BloodSunProvider::TutorCandidates(const GameState& s, int controller, const CardParams& pp) const
 {
     std::vector<std::string> all = GenericProvider::TutorCandidates(s, controller, pp);
@@ -74267,6 +75113,410 @@ std::vector<std::string> BloodSunProvider::TutorCandidates(const GameState& s, i
         || pp.tutor_from_graveyard) { return all; }
     const bool transmute = pp.tutor_exact_mv >= 0;
     const bool sun_out = LandNonManaAbilitiesSuppressed(s);
+    // With both tutors held, Machinations' transmute must secure the missing
+    // Sun. Grim remains in the cast menu: a plan may fetch Sun with Machinations
+    // and then spend Grim on a different role when Sun cannot be cast yet. The
+    // plan-level filter below removes Grim lines that omit that first fetch.
+    if (BloodSunMachGrimPairSunOnlyOn() && !sun_out
+        && BloodSunMachGrimMissingSunPair(s, controller)
+        && std::find(all.begin(), all.end(), "Blood Sun") != all.end())
+    {
+        if (transmute)
+        {
+            all.erase(std::remove_if(all.begin(), all.end(), [](const std::string& nm)
+            { return nm != "Blood Sun"; }), all.end());
+        }
+    }
+    // Trial: Scorched Ruins cannot be played autonomously before Blood Sun.
+    // A single-target Grim search for it while Sun is neither active nor held
+    // depends on a later Sun draw or another tutor before the land is useful.
+    static const bool no_pre_sun_ruins = EnvOn("MTG_BLOODSUN_GRIM_NO_PRE_SUN_RUINS"); // DEFAULT OFF
+    static const bool no_pre_sun_big_lands = EnvOn("MTG_BLOODSUN_GRIM_NO_PRE_SUN_BIG_LANDS"); // DEFAULT OFF
+    static const bool no_pre_sun_ruins_rev_guard =
+        EnvOn("MTG_BLOODSUN_GRIM_NO_PRE_SUN_RUINS_REV_GUARD"); // DEFAULT OFF
+    static const bool no_pre_sun_ruins_tutor_root_guard =
+        EnvOn("MTG_BLOODSUN_GRIM_NO_PRE_SUN_RUINS_TUTOR_ROOT_GUARD"); // DEFAULT OFF
+    // A root hand with a tutor still needs to value both target routes while
+    // looking ahead. Restrict the speculative target only after that later
+    // turn becomes a real decision root.
+    const bool tutor_root_future = no_pre_sun_ruins_tutor_root_guard && TurnSolver::DecisionRootOpen()
+        && s.TurnSeq() != TurnSolver::DecisionRootTurn() && TurnSolver::DecisionRootHasTutor();
+    if (((no_pre_sun_ruins && !tutor_root_future) || no_pre_sun_big_lands)
+        && !transmute && !sun_out && pp.lose_life_on_resolve == 3)
+    {
+        bool held = false;
+        for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+        { if (c.m_name == "Blood Sun") { held = true; break; } }
+        if (!held)
+        {
+            bool rev_route = false;
+            if (no_pre_sun_ruins_rev_guard
+                && std::find(all.begin(), all.end(), "Blood Sun") != all.end())
+            {
+                for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+                { if (c.m_name == "Diabolic Revelation") { rev_route = true; break; } }
+            }
+            if (!rev_route)
+            { all.erase(std::remove(all.begin(), all.end(), "Scorched Ruins"), all.end()); }
+            if (no_pre_sun_big_lands)
+            {
+                all.erase(std::remove(all.begin(), all.end(), "Lotus Vale"), all.end());
+                all.erase(std::remove(all.begin(), all.end(), "Lotus Field"), all.end());
+            }
+        }
+    }
+    // An early Lotus or Fastbond can pay for Grim, but the resulting setup
+    // cannot use large lands efficiently until Blood Sun is found. If no
+    // other visible card can find Sun, take it with Grim now. Preserve a
+    // potentially same-turn Warp at eight or more available mana.
+    static const bool lotus_route_sun_first =
+        EnvOn("MTG_BLOODSUN_GRIM_LOTUS_ROUTE_SUN_FIRST"); // DEFAULT OFF
+    if (lotus_route_sun_first && !HumanPlayActive()
+        && !DecisionUnpruned(UnprunedGate::Tutor) && !transmute && !sun_out
+        && pp.lose_life_on_resolve == 3
+        && std::find(all.begin(), all.end(), "Blood Sun") != all.end())
+    {
+        bool sun_held = false, rev_held = false, mach_held = false;
+        int grim_held = 0;
+        bool accelerated = false, fastbond_out = false;
+        for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+        {
+            sun_held |= c.m_name == "Blood Sun";
+            rev_held |= c.m_name == "Diabolic Revelation";
+            mach_held |= c.m_name == "Dimir Machinations";
+            grim_held += c.m_name == "Grim Tutor";
+            accelerated |= c.m_name == "Lotus Vale" || c.m_name == "Lotus Field";
+        }
+        for (const Permanent& pm : s.battlefield)
+        {
+            if (pm.controller_index == controller && !pm.def_absent
+                && (pm.card.m_name == "Lotus Vale" || pm.card.m_name == "Lotus Field"
+                    || pm.card.m_name == "Fastbond"))
+            {
+                accelerated = true;
+                fastbond_out |= pm.card.m_name == "Fastbond";
+            }
+        }
+        // A held Revelation can fetch Sun plus another role when Fastbond
+        // is absent. Once Fastbond is already active, Grim should fetch the
+        // missing Sun first and leave Revelation for the wider package.
+        // Two held Grims can allocate one search to a large land and the
+        // other to Revelation before fetching Sun with that Revelation.
+        // Preserve both menus even with Fastbond active: blind seed 12505
+        // won T7 through this route, while forcing the first Grim to Sun
+        // left it unwon by T8. Seed 8812 also needs both menus before
+        // Fastbond is active during full-search bottoming.
+        const bool other_sun_route = sun_held || mach_held || (rev_held && !fastbond_out)
+            || grim_held >= 2;
+        if (accelerated && !other_sun_route)
+        {
+            const bool warp_now = BloodSunTurnManaEstimate(s, controller) >= 8;
+            all.erase(std::remove_if(all.begin(), all.end(), [&](const std::string& nm)
+            { return nm != "Blood Sun" && !(warp_now && nm == "Time Warp"); }), all.end());
+        }
+    }
+    // Trial: with two Grims and a held Warp but no large land, the first
+    // tutor should secure Blood Sun. The second can then find Revelation or
+    // another role. Keep the full menu when a big land is already present
+    // (seed 8812's bottoming counterexample), when Sun lacks visible red,
+    // or when Revelation/Machinations already offers another Sun route.
+    static const bool double_no_big_sun_first =
+        EnvOn("MTG_BLOODSUN_GRIM_DOUBLE_NO_BIG_SUN_FIRST"); // DEFAULT OFF
+    if (double_no_big_sun_first && !HumanPlayActive()
+        && !DecisionUnpruned(UnprunedGate::Tutor) && !transmute && !sun_out
+        && pp.lose_life_on_resolve == 3
+        && std::find(all.begin(), all.end(), "Blood Sun") != all.end())
+    {
+        int grims = 0;
+        bool warp_held = false, sun_held = false, rev_held = false, mach_held = false;
+        bool big_land = false, red = false;
+        for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            grims += c.m_name == "Grim Tutor";
+            warp_held |= c.m_name == "Time Warp" && !c.m_is_staged;
+            sun_held |= c.m_name == "Blood Sun";
+            rev_held |= c.m_name == "Diabolic Revelation";
+            mach_held |= c.m_name == "Dimir Machinations";
+            if (d != nullptr && d->card.IsLand())
+            {
+                big_land |= BsIsBigLand(*d);
+                red |= BsProducesRed(d->params);
+            }
+        }
+        for (const Permanent& pm : s.battlefield)
+        {
+            if (pm.controller_index != controller || pm.def_absent || !pm.card.IsLand()) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(pm.card);
+            if (d == nullptr) { continue; }
+            big_land |= BsIsBigLand(*d);
+            red |= BsProducesRed(d->params);
+        }
+        if (grims >= 2 && warp_held && red && !big_land
+            && !sun_held && !rev_held && !mach_held)
+        {
+            const CardDefinition* tw = CardDatabase::Instance().Lookup("Time Warp");
+            const bool castable_warp = tw != nullptr && BloodSunGrimTimeWarpCastable(s, controller, *tw);
+            all.erase(std::remove_if(all.begin(), all.end(), [&](const std::string& nm)
+            { return nm != "Blood Sun" && !(castable_warp && nm == "Time Warp"); }), all.end());
+        }
+    }
+    // Trial: two held Revelations already supply the later package chain.
+    // With no large land, Grim's first target should be the missing Sun;
+    // taking Fastbond first delayed seed 11218's visible T5 win to unwon.
+    // A large land keeps the existing held-Revelation land/Time-Warp routes.
+    static const bool rev_double_no_big_sun_first =
+        EnvOn("MTG_BLOODSUN_GRIM_REV_DOUBLE_NO_BIG_SUN_FIRST"); // DEFAULT OFF
+    if (rev_double_no_big_sun_first && !HumanPlayActive()
+        && !DecisionUnpruned(UnprunedGate::Tutor) && !transmute && !sun_out
+        && pp.lose_life_on_resolve == 3
+        && std::find(all.begin(), all.end(), "Blood Sun") != all.end())
+    {
+        int revs = 0;
+        bool sun_held = false, mach_held = false, big_land = false, red = false, fastbond_out = false;
+        for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            revs += c.m_name == "Diabolic Revelation" && !c.m_is_staged;
+            sun_held |= c.m_name == "Blood Sun";
+            mach_held |= c.m_name == "Dimir Machinations";
+            if (d != nullptr && d->card.IsLand())
+            {
+                big_land |= BsIsBigLand(*d);
+                red |= BsProducesRed(d->params);
+            }
+        }
+        for (const Permanent& pm : s.battlefield)
+        {
+            if (pm.controller_index != controller || pm.def_absent) { continue; }
+            fastbond_out |= pm.card.m_name == "Fastbond";
+            if (!pm.card.IsLand()) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(pm.card);
+            if (d == nullptr) { continue; }
+            big_land |= BsIsBigLand(*d);
+            red |= BsProducesRed(d->params);
+        }
+        if (revs >= 2 && !sun_held && !mach_held && !big_land && red && !fastbond_out)
+        {
+            const CardDefinition* tw = CardDatabase::Instance().Lookup("Time Warp");
+            const bool castable_warp = tw != nullptr && BloodSunGrimTimeWarpCastable(s, controller, *tw);
+            all.erase(std::remove_if(all.begin(), all.end(), [&](const std::string& nm)
+            { return nm != "Blood Sun" && !(castable_warp && nm == "Time Warp"); }), all.end());
+        }
+    }
+    // Trial: before Sun, a single-target search should secure the missing
+    // Sun instead of speculating on a later Sun draw. Keep a Time Warp that
+    // can be tutored and cast now, and leave the rare high-mana hard-cast
+    // Eldrazi route complete. The human and unpruned menus remain complete.
+    static const bool grim_missing_sun_first =
+        EnvOn("MTG_BLOODSUN_GRIM_MISSING_SUN_FIRST"); // DEFAULT OFF
+    // A tutor drawn only in the speculative continuation was not visible
+    // when the root decision was made. Keep its targets complete there.
+    static const bool grim_missing_sun_root_held =
+        EnvOn("MTG_BLOODSUN_GRIM_MISSING_SUN_ROOT_HELD"); // DEFAULT OFF
+    if (grim_missing_sun_first && !HumanPlayActive()
+        && !DecisionUnpruned(UnprunedGate::Tutor) && !transmute && !sun_out
+        && pp.lose_life_on_resolve == 3
+        && std::find(all.begin(), all.end(), "Blood Sun") != all.end()
+        && BloodSunTurnManaEstimate(s, controller) < 13
+        && (!grim_missing_sun_root_held || TurnSolver::DecisionRootHasGrimTutor()))
+    {
+        bool sun_held = false, mach_held = false;
+        for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+        {
+            sun_held |= !c.m_is_staged && c.m_name == "Blood Sun";
+            mach_held |= !c.m_is_staged && c.m_name == "Dimir Machinations";
+        }
+        if (!sun_held && !mach_held)
+        {
+            const CardDefinition* tw = CardDatabase::Instance().Lookup("Time Warp");
+            const bool warp_now = tw != nullptr && BloodSunGrimTimeWarpCastable(s, controller, *tw);
+            all.erase(std::remove_if(all.begin(), all.end(), [&](const std::string& nm)
+            { return nm != "Blood Sun" && !(warp_now && nm == "Time Warp"); }), all.end());
+        }
+    }
+    // Trial: when Sun and Revelation were both visible in the decision
+    // root, Grim's remaining setup job at low mana is to find mana,
+    // additional land drops, or a turn. Revelation can retrieve the
+    // finisher once the board can cast it. Preserve the full menu above
+    // eight mana, where a direct Eldrazi route can matter.
+    static const bool grim_held_sun_rev_setup =
+        EnvOn("MTG_BLOODSUN_GRIM_HELD_SUN_REV_SETUP"); // DEFAULT OFF
+    if (grim_held_sun_rev_setup && !HumanPlayActive()
+        && !DecisionUnpruned(UnprunedGate::Tutor) && !transmute && !sun_out
+        && pp.lose_life_on_resolve == 3 && TurnSolver::DecisionRootOpen()
+        && TurnSolver::DecisionRootHasGrimTutor()
+        && TurnSolver::DecisionRootHasBloodSunInHand()
+        && TurnSolver::DecisionRootRevelationCount() > 0
+        && BloodSunTurnManaEstimate(s, controller) < 8)
+    {
+        bool sun_held = false, rev_held = false;
+        for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+        {
+            if (c.m_is_staged) { continue; }
+            sun_held |= c.m_name == "Blood Sun";
+            rev_held |= c.m_name == "Diabolic Revelation";
+        }
+        if (sun_held && rev_held)
+        {
+            const auto setup_target = [](const std::string& nm)
+            {
+                const CardDefinition* d = CardDatabase::Instance().Lookup(nm);
+                return d != nullptr && (d->card.IsLand()
+                    || d->params.unlimited_land_plays
+                    || d->params.static_extra_land_drops > 0
+                    || d->params.opponent_land_play_put_land_from_hand
+                    || d->params.extra_turns_on_resolve > 0);
+            };
+            if (std::any_of(all.begin(), all.end(), setup_target))
+            {
+                all.erase(std::remove_if(all.begin(), all.end(), [&](const std::string& nm)
+                { return !setup_target(nm); }), all.end());
+            }
+        }
+    }
+    // Trial: with Sun active and a visible Warp already held, a Grim Tutor
+    // should secure the missing Revelation for the following turns. The
+    // remaining mana below 13 cannot pay for Grim plus Ulamog this turn.
+    // Keep the full menu if a finisher is already held or active Fastbond
+    // makes the one-land mana estimate too conservative.
+    static const bool grim_active_sun_warp_rev =
+        EnvOn("MTG_BLOODSUN_GRIM_ACTIVE_SUN_WARP_REV"); // DEFAULT OFF
+    if (grim_active_sun_warp_rev && !HumanPlayActive()
+        && !DecisionUnpruned(UnprunedGate::Tutor) && !transmute && sun_out
+        && pp.lose_life_on_resolve == 3 && TurnSolver::DecisionRootOpen()
+        && TurnSolver::DecisionRootHasGrimTutor()
+        && TurnSolver::DecisionRootHasTimeWarp()
+        && TurnSolver::DecisionRootRevelationCount() == 0
+        && BloodSunTurnManaEstimate(s, controller) < 13
+        && std::find(all.begin(), all.end(), "Diabolic Revelation") != all.end())
+    {
+        bool rev_held = false, warp_held = false, finisher_held = false;
+        bool extra_drop_maker_held = false, fastbond_out = false;
+        int lands_held = 0;
+        for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+        {
+            if (c.m_is_staged) { continue; }
+            rev_held |= c.m_name == "Diabolic Revelation";
+            warp_held |= c.m_name == "Time Warp";
+            finisher_held |= c.m_name == "Ulamog, the Ceaseless Hunger"
+                || c.m_name == "Emrakul, the Aeons Torn";
+            extra_drop_maker_held |= c.m_name == "Fastbond" || c.m_name == "Exploration";
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            lands_held += d != nullptr && d->card.IsLand() ? 1 : 0;
+        }
+        for (const Permanent& pm : s.battlefield)
+        {
+            if (pm.controller_index == controller && !pm.def_absent && pm.card.m_name == "Fastbond")
+            { fastbond_out = true; break; }
+        }
+        const Player& me = s.players[static_cast<std::size_t>(controller)];
+        const bool multi_land_route = lands_held >= 2
+            && (extra_drop_maker_held
+                || me.LandDropsAvailable() - me.lands_played_this_turn >= 2);
+        // The one-drop mana estimate can undercount multiple available land
+        // plays. Keep the finisher targets whenever this visible route could
+        // cross the thirteen-mana Grim + Ulamog threshold.
+        if (!rev_held && warp_held && !finisher_held && !fastbond_out
+            && !multi_land_route)
+        {
+            all.erase(std::remove_if(all.begin(), all.end(), [](const std::string& nm)
+            { return nm != "Diabolic Revelation"; }), all.end());
+        }
+    }
+    // Trial: below the same-turn Warp threshold, a lone Grim is the only
+    // visible route to missing Blood Sun when no other tutor or Revelation is
+    // held. With no large land to exploit yet, secure Sun before searching
+    // for a speculative combo piece. Keep higher-mana and active-Fastbond
+    // states intact; they may use Grim for an immediate continuation.
+    static const bool no_big_low_mana_sun_first =
+        EnvOn("MTG_BLOODSUN_GRIM_NO_BIG_LOW_MANA_SUN_FIRST"); // DEFAULT OFF
+    if (no_big_low_mana_sun_first && !HumanPlayActive()
+        && !DecisionUnpruned(UnprunedGate::Tutor) && !transmute && !sun_out
+        && pp.lose_life_on_resolve == 3
+        && std::find(all.begin(), all.end(), "Blood Sun") != all.end()
+        && BloodSunTurnManaEstimate(s, controller) < 8)
+    {
+        bool sun_held = false, rev_held = false, mach_held = false;
+        bool big_land = false, red = false, fastbond_out = false;
+        for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            sun_held |= c.m_name == "Blood Sun";
+            rev_held |= c.m_name == "Diabolic Revelation";
+            mach_held |= c.m_name == "Dimir Machinations";
+            if (d != nullptr && d->card.IsLand())
+            {
+                big_land |= BsIsBigLand(*d);
+                red |= BsProducesRed(d->params);
+            }
+        }
+        for (const Permanent& pm : s.battlefield)
+        {
+            if (pm.controller_index != controller || pm.def_absent) { continue; }
+            fastbond_out |= pm.card.m_name == "Fastbond";
+            if (!pm.card.IsLand()) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(pm.card);
+            if (d == nullptr) { continue; }
+            big_land |= BsIsBigLand(*d);
+            red |= BsProducesRed(d->params);
+        }
+        if (!sun_held && !rev_held && !mach_held && !big_land && red && !fastbond_out)
+        { all.erase(std::remove_if(all.begin(), all.end(), [](const std::string& nm)
+            { return nm != "Blood Sun"; }), all.end()); }
+    }
+    if (transmute && !sun_out && BloodSunMachDirectSunOn()
+        && std::find(all.begin(), all.end(), "Blood Sun") != all.end())
+    {
+        bool sun_held = false;
+        for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+        { if (c.m_name == "Blood Sun") { sun_held = true; break; } }
+        if (!sun_held)
+        { all.erase(std::remove(all.begin(), all.end(), "Grim Tutor"), all.end()); }
+    }
+    if (transmute && BloodSunMachDupHeldGrimOn()
+        && (!BloodSunMachDupHeldRootOnlyOn() || !TurnSolver::InRolloutPlayout())
+        && (!BloodSunMachDupHeldMissingSunOnlyOn() || (!sun_out && [&]()
+            {
+                for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+                { if (c.m_name == "Blood Sun") { return false; } }
+                return true;
+            }())))
+    {
+        bool grim_held = false;
+        for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+        {
+            if (c.m_name == "Grim Tutor" && !c.m_is_staged) { grim_held = true; break; }
+        }
+        if (grim_held)
+        { all.erase(std::remove(all.begin(), all.end(), "Grim Tutor"), all.end()); }
+    }
+    bool sun_held = false;
+    if (transmute && !sun_out)
+    {
+        for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+        {
+            if (c.m_name == "Blood Sun") { sun_held = true; break; }
+        }
+    }
+    if (transmute && !sun_out && !sun_held
+        && std::find(all.begin(), all.end(), "Blood Sun") != all.end())
+    {
+        if (BloodSunMachDupGrimPruneOn() && BloodSunMachDupGrimSetup(s, controller, BloodSunMachDupGrimBroadOn()))
+        {
+            all.erase(std::remove(all.begin(), all.end(), "Grim Tutor"), all.end());
+        }
+        if (BloodSunMachNoGrimPruneOn()
+            && (!BloodSunMachNoGrimRootOnlyOn() || !TurnSolver::InRolloutPlayout()))
+        {
+            bool grim_held = false;
+            for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+            {
+                if (c.m_name == "Grim Tutor" && !c.m_is_staged) { grim_held = true; break; }
+            }
+            if (!grim_held) { all.erase(std::remove(all.begin(), all.end(), "Grim Tutor"), all.end()); }
+        }
+    }
     if (BloodSunMachGrimSunPruneOn() && !transmute && !sun_out
         && pp.lose_life_on_resolve == 3   // Grim Tutor, not a future single-card tutor
         && BloodSunMachAndGrimHeld(s, controller))
@@ -74340,6 +75590,581 @@ bool BloodSunProvider::TutorNeedsCandidate(const GameState& /*s*/, int /*control
 {
     return BloodSunPruneLive() && pp.tutor_to_hand && !pp.tutor_up_to_x && !pp.wish_from_sideboard
         && !pp.tutor_from_graveyard;
+}
+
+// Opening setup trial: with both fastlands in hand, playing Exploration now
+// puts red and black on board before either fastland starts entering tapped.
+// A held bounceland is excluded: it changes the land-order calculation, and
+// the post-Sun case has a different preference again.
+static bool BsT1FastlandExplorationSetup(const GameState& s)
+{
+    static const bool t1_fastland_setup = EnvOn("MTG_BLOODSUN_T1_FASTLAND_EXPLORATION"); // DEFAULT OFF
+    // Wider trial: casting Exploration off a single safe green fastland is
+    // already free when there is no competing turn-one spell. It can wait to
+    // use the extra land drop, including for a held bounceland before Sun.
+    static const bool t1_exploration_now = EnvOn("MTG_BLOODSUN_T1_EXPLORATION_NOW"); // DEFAULT OFF
+    static const bool t1_exp_with_tutor = EnvOn("MTG_BLOODSUN_T1_EXP_WITH_TUTOR"); // DEFAULT OFF; unpayable T1 tutor trial
+    if ((!t1_fastland_setup && !t1_exploration_now) || !BloodSunPruneLive()
+        || LandNonManaAbilitiesSuppressed(s)
+        || HumanPlayActive() || DecisionUnpruned() || s.turn_number != 1
+        || (TurnSolver::DecisionRootOpen() && s.TurnSeq() != TurnSolver::DecisionRootTurn())
+        || s.ActivePlayer().lands_played_this_turn != 0)
+    { return false; }
+    bool copperline = false, marsh = false, exploration = false;
+    bool competing_spell = false, bounce_land = false;
+    for (const Permanent& pm : s.battlefield)
+    {
+        if (pm.controller_index == s.active_player_index && !pm.def_absent && pm.card.IsLand())
+        { return false; }
+    }
+    for (const Card& c : s.ActivePlayer().hand)
+    {
+        if (c.m_is_staged) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        const std::string& nm = c.m_name.str();
+        copperline |= nm == "Copperline Gorge";
+        marsh |= nm == "Blooming Marsh";
+        exploration |= nm == "Exploration";
+        bounce_land |= d->card.IsLand() && d->params.etb_bounce_land;
+        competing_spell |= !d->card.IsLand() && nm != "Exploration"
+            && (d->card.m_mana_cost.ManaValue() <= 2 || nm == "Blood Sun"
+                || nm == "Dimir Machinations"
+                || (!t1_exp_with_tutor && (nm == "Grim Tutor" || nm == "Diabolic Revelation")));
+    }
+    return exploration && !competing_spell
+        && ((t1_fastland_setup && copperline && marsh && !bounce_land)
+            || (t1_exploration_now && (copperline || marsh)));
+}
+
+// Later low-mana setup trial. If a fastland can pay for Exploration, no
+// three-mana tutor or Sun is payable even after the land drop, and the only
+// other one-mana spells are absent, holding Exploration wastes an open turn.
+// Keep this to current T2/T3 roots with no Exploration already on board; a
+// speculative future setup can alter an earlier decision through the cache.
+static bool BsLowManaExplorationSetup(const GameState& s)
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_LOW_MANA_EXPLORATION_SETUP"); // DEFAULT OFF
+    if (!on || !BloodSunPruneLive() || LandNonManaAbilitiesSuppressed(s)
+        || HumanPlayActive() || DecisionUnpruned() || s.turn_number < 2 || s.turn_number > 3
+        || (TurnSolver::DecisionRootOpen() && s.TurnSeq() != TurnSolver::DecisionRootTurn())
+        || s.ActivePlayer().lands_played_this_turn != 0
+        || BloodSunTurnManaEstimate(s, s.active_player_index) > 2)
+    { return false; }
+    int board_lands = 0;
+    for (const Permanent& pm : s.battlefield)
+    {
+        if (pm.controller_index != s.active_player_index || pm.def_absent) { continue; }
+        if (pm.card.m_name == "Exploration") { return false; }
+        board_lands += pm.card.IsLand() ? 1 : 0;
+    }
+    if (board_lands > 2) { return false; }
+    bool fastland = false, exploration = false;
+    for (const Card& c : s.ActivePlayer().hand)
+    {
+        if (c.m_is_staged) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        const std::string& nm = c.m_name.str();
+        fastland |= nm == "Copperline Gorge" || nm == "Blooming Marsh";
+        exploration |= nm == "Exploration";
+        if (!d->card.IsLand() && nm != "Exploration" && d->card.m_mana_cost.ManaValue() <= 2)
+        { return false; }
+    }
+    return fastland && exploration;
+}
+
+static bool BsSunCastableWith(const GameState& s, int controller, const CardDefinition& sun,
+                             int hi, bool next_turn);
+
+// If a single land and an ordinary hand land can pay for the held Sun now,
+// first playing a tapped bounceland would return that sole mana source and
+// give up the same-turn Sun route. Keep the Fastbond branch: it can add more
+// lands before Sun and is the winning continuation in seed 2051/index 49.
+static bool BsHeldSunSoleLandBounceDelay(const GameState& s)
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_HELD_SUN_SOLE_LAND_BOUNCE_DELAY"); // DEFAULT OFF
+    if (!on || !BloodSunPruneLive() || LandNonManaAbilitiesSuppressed(s)
+        || HumanPlayActive() || DecisionUnpruned()
+        || (TurnSolver::DecisionRootOpen() && s.TurnSeq() != TurnSolver::DecisionRootTurn())
+        || s.ActivePlayer().lands_played_this_turn != 0 || s.ActivePlayer().life <= 3)
+    { return false; }
+    int board_lands = 0;
+    for (const Permanent& pm : s.battlefield)
+    { board_lands += pm.controller_index == s.active_player_index && !pm.def_absent && pm.card.IsLand(); }
+    if (board_lands != 1) { return false; }
+    const CardDefinition* sun = CardDatabase::Instance().Lookup("Blood Sun");
+    if (sun == nullptr) { return false; }
+    bool held_sun = false, held_bounce = false;
+    const std::vector<Card>& hand = s.ActivePlayer().hand;
+    for (const Card& c : hand)
+    {
+        if (c.m_is_staged) { continue; }
+        held_sun |= c.m_name == "Blood Sun";
+        const CardDefinition* d = LandFaceDefOf(CardDatabase::Instance().LookupCached(c));
+        held_bounce |= d != nullptr && d->card.IsLand() && !c.m_impulse_no_land
+            && d->params.etb_bounce_land;
+    }
+    if (!held_sun || !held_bounce) { return false; }
+    for (int j = 0; j < static_cast<int>(hand.size()); ++j)
+    {
+        const Card& c = hand[static_cast<std::size_t>(j)];
+        if (c.m_is_staged || c.m_impulse_no_land) { continue; }
+        const CardDefinition* d = LandFaceDefOf(CardDatabase::Instance().LookupCached(c));
+        if (d == nullptr || !d->card.IsLand()) { continue; }
+        if (!d->params.etb_bounce_land && d->params.etb_replace_sacrifice_untapped_lands == 0
+            && d->params.etb_sacrifice_lands == 0
+            && BsSunCastableWith(s, s.active_player_index, *sun, j, /*next_turn=*/false))
+        { return true; }
+    }
+    return false;
+}
+
+// A low-mana setup decision whose only actionable plan casts Exploration.
+// The final menu check in PlanListAdmit confirms that no land or other
+// spell is offered before removing the empty pass.
+static bool BsExplorationOnlyActionState(const GameState& s)
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_EXPLORATION_ONLY_ACTION"); // DEFAULT OFF
+    if (!on || !BloodSunPruneLive() || LandNonManaAbilitiesSuppressed(s)
+        || HumanPlayActive() || DecisionUnpruned() || s.turn_number > 3
+        || s.ActivePlayer().life <= 3
+        || (TurnSolver::DecisionRootOpen() && s.TurnSeq() != TurnSolver::DecisionRootTurn()))
+    { return false; }
+    int lands = 0;
+    for (const Permanent& pm : s.battlefield)
+    {
+        if (pm.controller_index != s.active_player_index || pm.def_absent) { continue; }
+        lands += pm.card.IsLand() ? 1 : 0;
+        if (pm.card.m_name == "Fastbond") { return false; }
+    }
+    if (lands != 1) { return false; }
+    bool exploration = false;
+    for (const Card& c : s.ActivePlayer().hand)
+    {
+        if (c.m_is_staged) { continue; }
+        if (c.m_name == "Blood Sun") { return false; }
+        exploration |= c.m_name == "Exploration";
+    }
+    return exploration;
+}
+
+// With Exploration active and the sole land already tapped, getting a
+// bounceland's tapped entry out of the way uses no mana this turn. The
+// final menu check only cuts pass if every actionable plan is such a land.
+static bool BsNoSunBounceOnlyActionState(const GameState& s)
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_PRESUN_BOUNCE_ONLY_ACTION"); // DEFAULT OFF
+    static const bool prefer = EnvOn("MTG_BLOODSUN_PRESUN_T1_BOUNCE_AFTER_EXPLORATION"); // DEFAULT OFF
+    if ((!on && !prefer) || !BloodSunPruneLive() || LandNonManaAbilitiesSuppressed(s)
+        || HumanPlayActive() || DecisionUnpruned() || s.turn_number > 3
+        || s.ActivePlayer().life <= 3
+        || (TurnSolver::DecisionRootOpen() && s.TurnSeq() != TurnSolver::DecisionRootTurn()))
+    { return false; }
+    int lands = 0;
+    bool exploration = false;
+    for (const Permanent& pm : s.battlefield)
+    {
+        if (pm.controller_index != s.active_player_index || pm.def_absent) { continue; }
+        if (pm.card.m_name == "Exploration") { exploration = true; }
+        if (pm.card.IsLand())
+        {
+            ++lands;
+            if (!pm.tapped) { return false; }
+        }
+    }
+    if (!exploration || lands != 1) { return false; }
+    bool bounce = false;
+    for (const Card& c : s.ActivePlayer().hand)
+    {
+        if (c.m_is_staged) { continue; }
+        if (c.m_name == "Blood Sun") { return false; }
+        const CardDefinition* d = LandFaceDefOf(CardDatabase::Instance().LookupCached(c));
+        bounce |= d != nullptr && d->card.IsLand() && d->params.etb_bounce_land;
+    }
+    return bounce;
+}
+
+// At the early no-Sun setup root, a tapped one-mana land plus Exploration
+// can get one bounceland's tapped entry out of the way. Carnarium supplies
+// the red needed for Sun; when the sole land is Graven Cairns, Rot Farm's
+// independent black/green source instead unlocks Cairns and future green,
+// provided no other ordinary one-mana land is available in hand. This
+// preference is for setup lands before Revelation, not lands fetched by it.
+// Return 1 for Carnarium, 2 for Rot Farm, or 0 when the rule does not apply.
+static int BsEarlyBouncePreference(const GameState& s)
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_PRESUN_ONE_LAND_BOUNCE_PREF", true); // DEFAULT ON; =0 restores full land choice
+    if (!on || !BloodSunPruneLive() || HumanPlayActive() || DecisionUnpruned()
+        || LandNonManaAbilitiesSuppressed(s) || s.floating_mana.Total() != 0
+        || s.turn_number > 3 || s.ActivePlayer().life <= 3)
+    { return 0; }
+    int lands = 0, explorations = 0;
+    bool ordinary_tapped_land = false, graven = false, fastbond = false;
+    for (const Permanent& pm : s.battlefield)
+    {
+        if (pm.controller_index != s.active_player_index || pm.def_absent) { continue; }
+        if (pm.card.IsLand())
+        {
+            ++lands;
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(pm.card);
+            ordinary_tapped_land = pm.tapped && d != nullptr && !BsIsBigLand(*d)
+                && !d->params.etb_bounce_land && d->params.produces_amount <= 1;
+            graven = pm.card.m_name == "Graven Cairns";
+        }
+        explorations += pm.card.m_name == "Exploration";
+        fastbond |= pm.card.m_name == "Fastbond";
+    }
+    if (lands != 1 || !ordinary_tapped_land || explorations == 0 || fastbond) { return 0; }
+    bool rakdos = false, golgari = false, other_ordinary_land = false;
+    for (const Card& c : s.ActivePlayer().hand)
+    {
+        if (c.m_is_staged || c.m_impulse_no_land) { continue; }
+        rakdos |= c.m_name == "Rakdos Carnarium";
+        golgari |= c.m_name == "Golgari Rot Farm";
+        if (graven && !other_ordinary_land && c.m_name != "Graven Cairns")
+        {
+            const CardDefinition* d = LandFaceDefOf(CardDatabase::Instance().LookupCached(c));
+            other_ordinary_land = d != nullptr && d->card.IsLand() && !BsIsBigLand(*d)
+                && !d->params.etb_bounce_land && d->params.produces_amount <= 1;
+        }
+    }
+    return rakdos && golgari ? (graven && !other_ordinary_land ? 2 : 1) : 0;
+}
+
+static bool BsActiveSunRotFarmPreference(const GameState& s)
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_ACTIVE_SUN_PREFER_ROTFARM", true); // DEFAULT ON; =0 restores full land choice
+    if (!on || !BloodSunPruneLive() || HumanPlayActive() || DecisionUnpruned()
+        || !LandNonManaAbilitiesSuppressed(s)) { return false; }
+    bool rakdos = false, golgari = false;
+    for (const Card& c : s.ActivePlayer().hand)
+    {
+        if (c.m_is_staged || c.m_impulse_no_land) { continue; }
+        rakdos |= c.m_name == "Rakdos Carnarium";
+        golgari |= c.m_name == "Golgari Rot Farm";
+    }
+    return rakdos && golgari;
+}
+
+bool BloodSunProvider::PlanListFilterLive(const GameState& s) const
+{
+    if (BsT1FastlandExplorationSetup(s) || BsLowManaExplorationSetup(s)
+        || BsHeldSunSoleLandBounceDelay(s) || BsExplorationOnlyActionState(s)
+        || BsNoSunBounceOnlyActionState(s) || BsEarlyBouncePreference(s) != 0
+        || BsActiveSunRotFarmPreference(s)) { return true; }
+    // Seed 12969: after Machinations had already put Sun in hand, the search
+    // spent its three untapped lands on Grim Tutor instead of casting Sun.
+    // Keep Sun-containing plans when Sun's bill is payable on this board.
+    if (BloodSunHeldSunNowPayable(s, s.active_player_index)) { return true; }
+    if (!BloodSunMachGrimPairSunOnlyOn() || !BloodSunPruneLive()
+        || LandNonManaAbilitiesSuppressed(s)
+        || !BloodSunMachGrimMissingSunPair(s, s.active_player_index))
+    { return false; }
+    for (const Card& c : s.ActivePlayer().library)
+    { if (c.m_name == "Blood Sun") { return true; } }
+    return false;
+}
+
+void BloodSunProvider::PlanListAdmit(const GameState& s, const std::vector<PlanView>& plans,
+                                     std::vector<char>& admit) const
+{
+    if (!PlanListFilterLive(s)) { return; }
+    const int bounce_preference = BsEarlyBouncePreference(s);
+    if (bounce_preference != 0)
+    {
+        const char* preferred = bounce_preference == 1 ? "Rakdos Carnarium" : "Golgari Rot Farm";
+        const char* disfavored = bounce_preference == 1 ? "Golgari Rot Farm" : "Rakdos Carnarium";
+        bool has_preferred = false;
+        for (std::size_t i = 0; i < plans.size(); ++i)
+        {
+            has_preferred |= admit[i] && *plans[i].land == preferred
+                && plans[i].actions->empty();
+        }
+        if (has_preferred)
+        {
+            for (std::size_t i = 0; i < plans.size(); ++i)
+            {
+                if (admit[i] && *plans[i].land == disfavored
+                    && plans[i].actions->empty()) { admit[i] = 0; }
+            }
+        }
+    }
+    if (BsActiveSunRotFarmPreference(s))
+    {
+        bool has_golgari = false;
+        for (std::size_t i = 0; i < plans.size(); ++i)
+        {
+            has_golgari |= admit[i] && *plans[i].land == "Golgari Rot Farm"
+                && plans[i].actions->empty();
+        }
+        if (has_golgari)
+        {
+            for (std::size_t i = 0; i < plans.size(); ++i)
+            {
+                if (admit[i] && *plans[i].land == "Rakdos Carnarium"
+                    && plans[i].actions->empty()) { admit[i] = 0; }
+            }
+        }
+    }
+    if (BsT1FastlandExplorationSetup(s) || BsLowManaExplorationSetup(s))
+    {
+        // Either fastland can go first; keep both orders. Tomb can still
+        // enter untapped later, while the fastlands may lose that option.
+        for (std::size_t i = 0; i < plans.size(); ++i)
+        {
+            const std::string& land = *plans[i].land;
+            if (land != "Copperline Gorge" && land != "Blooming Marsh") { admit[i] = 0; continue; }
+            bool casts_exploration = false;
+            for (const Action& a : *plans[i].actions)
+            { casts_exploration |= a.kind == Action::Kind::CastFromHand && a.card_name == "Exploration"; }
+            if (!casts_exploration) { admit[i] = 0; }
+        }
+    }
+    if (BsHeldSunSoleLandBounceDelay(s))
+    {
+        // Separate trial: once the ordinary land opens a visible Sun cast,
+        // playing only that land or passing leaves both Sun and the held
+        // land-drop maker unused. Preserve every spell plan, notably the
+        // Fastbond-before-Sun route and any payable setup tutor.
+        static const bool commit = EnvOn("MTG_BLOODSUN_HELD_SUN_SOLE_LAND_COMMIT"); // DEFAULT OFF
+        for (std::size_t i = 0; i < plans.size(); ++i)
+        {
+            const CardDefinition* d = CardDatabase::Instance().Lookup(*plans[i].land);
+            if (d != nullptr && d->params.etb_bounce_land) { admit[i] = 0; }
+            if (commit && plans[i].actions->empty()) { admit[i] = 0; }
+        }
+    }
+    if (BsExplorationOnlyActionState(s))
+    {
+        bool has_exploration = false, only_exploration = true;
+        for (std::size_t i = 0; i < plans.size(); ++i)
+        {
+            if (!admit[i]) { continue; }
+            if (!plans[i].land->empty()) { only_exploration = false; break; }
+            for (const Action& a : *plans[i].actions)
+            {
+                if (a.kind != Action::Kind::CastFromHand || a.card_name != "Exploration")
+                { only_exploration = false; break; }
+                has_exploration = true;
+            }
+            if (!only_exploration) { break; }
+        }
+        if (only_exploration && has_exploration)
+        {
+            for (std::size_t i = 0; i < plans.size(); ++i)
+            { if (admit[i] && plans[i].actions->empty()) { admit[i] = 0; } }
+        }
+    }
+    if (BsNoSunBounceOnlyActionState(s))
+    {
+        static const bool prefer = EnvOn("MTG_BLOODSUN_PRESUN_T1_BOUNCE_AFTER_EXPLORATION"); // DEFAULT OFF
+        static const bool safe_guard =
+            EnvOn("MTG_BLOODSUN_PRESUN_T1_BOUNCE_SAFE_GUARD"); // DEFAULT OFF; A/B repair
+        bool prefer_this = prefer && s.turn_number == 1;
+        if (prefer_this && safe_guard)
+        {
+            int active_explorations = 0;
+            bool active_fastbond = false, ordinary_sole_land = false;
+            for (const Permanent& pm : s.battlefield)
+            {
+                if (pm.controller_index != s.active_player_index || pm.def_absent) { continue; }
+                active_explorations += pm.card.m_name == "Exploration";
+                active_fastbond |= pm.card.m_name == "Fastbond";
+                if (!pm.card.IsLand()) { continue; }
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(pm.card);
+                ordinary_sole_land = d != nullptr && !BsIsBigLand(*d)
+                    && !d->params.etb_bounce_land && d->params.produces_amount <= 1;
+            }
+            prefer_this = s.floating_mana.Total() == 0 && active_explorations == 1
+                && !active_fastbond && ordinary_sole_land;
+        }
+        bool has_bounce = false, only_bounce = true;
+        for (std::size_t i = 0; i < plans.size(); ++i)
+        {
+            if (!admit[i]) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().Lookup(*plans[i].land);
+            if (d != nullptr && d->params.etb_bounce_land && plans[i].actions->empty())
+            { has_bounce = true; continue; }
+            if (plans[i].land->empty() && plans[i].actions->empty()) { continue; }
+            only_bounce = false;
+            if (!prefer_this) { break; }
+        }
+        if (only_bounce && has_bounce)
+        {
+            for (std::size_t i = 0; i < plans.size(); ++i)
+            {
+                if (admit[i] && plans[i].land->empty() && plans[i].actions->empty())
+                { admit[i] = 0; }
+            }
+        }
+        // On T1 after Exploration has spent the sole land's mana, a
+        // bounceland can clear its tapped entry now. The normal second
+        // land or empty pass leaves that entry cost for a later turn.
+        // Preserve any spell plan and every held/active-Sun state.
+        if (prefer_this && has_bounce)
+        {
+            bool cheap_spell = false;
+            for (const Card& c : s.ActivePlayer().hand)
+            {
+                if (c.m_is_staged) { continue; }
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                cheap_spell |= d != nullptr && !d->card.IsLand()
+                    && d->card.m_mana_cost.ManaValue() <= 2;
+            }
+            if (!cheap_spell)
+            {
+                for (std::size_t i = 0; i < plans.size(); ++i)
+                {
+                    if (!admit[i] || !plans[i].actions->empty()) { continue; }
+                    const CardDefinition* d = CardDatabase::Instance().Lookup(*plans[i].land);
+                    if (d == nullptr || !d->params.etb_bounce_land) { admit[i] = 0; }
+                }
+            }
+        }
+    }
+    const bool cast_sun_now = BloodSunHeldSunNowPayable(s, s.active_player_index);
+    const bool paired_missing_sun = BloodSunMachGrimPairSunOnlyOn()
+        && BloodSunMachGrimMissingSunPair(s, s.active_player_index);
+    // Trial: when Revelation is the other missing engine role and the
+    // Machinations -> Sun -> cast Sun bill cannot be paid now, Grim can
+    // fetch Revelation first while Machinations remains available for Sun
+    // on the next turn. Seed 12969 needs exactly that visible allocation.
+    // Keep the stricter paired rule when Revelation is already held or Sun
+    // can be fetched and cast in this turn.
+    static const bool paired_allow_missing_revelation =
+        EnvOn("MTG_BLOODSUN_MACH_GRIM_PAIR_ALLOW_MISSING_REV"); // DEFAULT OFF
+    bool grim_revelation_before_sun = false;
+    if (paired_allow_missing_revelation && paired_missing_sun)
+    {
+        bool held_revelation = false;
+        for (const Card& c : s.ActivePlayer().hand)
+        { held_revelation |= !c.m_is_staged && c.m_name == "Diabolic Revelation"; }
+        if (!held_revelation)
+        {
+            const CardDefinition* mach = CardDatabase::Instance().Lookup("Dimir Machinations");
+            const CardDefinition* sun = CardDatabase::Instance().Lookup("Blood Sun");
+            if (mach != nullptr && mach->params.transmute_cost.has_value() && sun != nullptr)
+            {
+                ManaCost bill = *mach->params.transmute_cost;
+                const ManaCost& b = sun->card.m_mana_cost;
+                bill.generic += b.generic; bill.white += b.white; bill.blue += b.blue;
+                bill.black += b.black; bill.red += b.red; bill.green += b.green;
+                bill.colorless += b.colorless;
+                grim_revelation_before_sun = !TurnSolver::CostPayableExact(s, bill, false);
+            }
+        }
+    }
+    bool grim_then_sun_payable = false;
+    if (cast_sun_now && BloodSunHeldSunTutorThenSunOn())
+    {
+        const CardDefinition* grim = CardDatabase::Instance().Lookup("Grim Tutor");
+        const CardDefinition* sun = CardDatabase::Instance().Lookup("Blood Sun");
+        if (grim != nullptr && sun != nullptr)
+        {
+            ManaCost bill = grim->card.m_mana_cost;
+            const ManaCost& b = sun->card.m_mana_cost;
+            bill.generic += b.generic; bill.white += b.white; bill.blue += b.blue;
+            bill.black += b.black; bill.red += b.red; bill.green += b.green;
+            bill.colorless += b.colorless;
+            grim_then_sun_payable = TurnSolver::CostPayableExact(s, bill, false);
+        }
+    }
+    bool missing_big_land = false;
+    if (cast_sun_now && BloodSunHeldSunMissingBigTutorOn())
+    {
+        missing_big_land = true;
+        for (const Card& c : s.ActivePlayer().hand)
+        {
+            if (c.m_is_staged) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d != nullptr && BsIsBigLand(*d)) { missing_big_land = false; break; }
+        }
+    }
+    bool fastbond_tutor_route = false;
+    if (cast_sun_now && BloodSunHeldSunFastbondTutorOn())
+    {
+        int held_lands = 0;
+        bool big_land = false, emrakul = false, fastbond = false;
+        for (const Card& c : s.ActivePlayer().hand)
+        {
+            if (c.m_is_staged) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d == nullptr) { continue; }
+            if (d->card.IsLand()) { ++held_lands; big_land |= BsIsBigLand(*d); }
+            emrakul |= d->params.cast_trigger_extra_turns > 0;
+            fastbond |= d->params.unlimited_land_plays;
+        }
+        for (const Permanent& pm : s.battlefield)
+        {
+            if (pm.controller_index == s.active_player_index && !pm.def_absent
+                && pm.card.m_name == "Fastbond")
+            { fastbond = true; break; }
+        }
+        fastbond_tutor_route = held_lands >= 2 && big_land && emrakul && !fastbond;
+    }
+    for (std::size_t i = 0; i < plans.size(); ++i)
+    {
+        bool sun_fetched = false;
+        bool sun_cast = false;
+        bool setup_tutor = false;
+        for (const Action& a : *plans[i].actions)
+        {
+            if (a.kind == Action::Kind::Channel && a.card_name == "Dimir Machinations"
+                && a.tutor_target == "Blood Sun")
+            { sun_fetched = true; }
+            if (a.kind == Action::Kind::CastFromHand && a.card_name == "Blood Sun")
+            { sun_cast = true; }
+            if ((grim_then_sun_payable || missing_big_land) && a.kind == Action::Kind::CastFromHand
+                && a.card_name == "Grim Tutor"
+                && (a.tutor_target == "Scorched Ruins" || a.tutor_target == "Lotus Vale"
+                    || a.tutor_target == "Lotus Field"))
+            { setup_tutor = true; }
+            if (fastbond_tutor_route && a.kind == Action::Kind::CastFromHand
+                && a.card_name == "Grim Tutor" && a.tutor_target == "Fastbond")
+            { setup_tutor = true; }
+            if (paired_missing_sun && a.kind == Action::Kind::CastFromHand && a.card_name == "Grim Tutor"
+                && !sun_fetched
+                && !(grim_revelation_before_sun && a.tutor_target == "Diabolic Revelation"))
+            { admit[i] = 0; break; }
+        }
+        if (cast_sun_now && !sun_cast && !setup_tutor) { admit[i] = 0; }
+    }
+}
+
+// Trial: at no more than two available mana before Sun, an Exploration
+// cast paired with the same land and other actions dominates holding it.
+// The deck's only other spells at this mana are Fastbond and Burgeoning;
+// keep the full menu when either is held because they compete for green.
+// The generic cast-dominance fold also keeps any plan whose actions open
+// a breakpoint, so an extra land-play continuation can still use mana.
+bool BloodSunProvider::CastDominanceLive(const GameState& s) const
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_EARLY_EXPLORATION_DOMINANCE"); // DEFAULT OFF
+    if (!on || !BloodSunPruneLive() || LandNonManaAbilitiesSuppressed(s))
+    { return false; }
+    bool exploration_held = false;
+    for (const Card& c : s.ActivePlayer().hand)
+    {
+        if (c.m_is_staged) { continue; }
+        const std::string& nm = c.m_name.str();
+        if (nm == "Fastbond" || nm == "Burgeoning") { return false; }
+        exploration_held |= nm == "Exploration";
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && d->card.IsLand())
+        {
+            if (LandPlayOffered(s, s.active_player_index, *d)
+                && nm != "City of Brass" && nm != "Blooming Marsh"
+                && nm != "Copperline Gorge" && nm != "Graven Cairns")
+            { return false; }
+        }
+    }
+    return exploration_held && BloodSunTurnManaEstimate(s, s.active_player_index) <= 2;
+}
+
+int BloodSunProvider::CastDominanceClass(const GameState&, const CardDefinition& d) const
+{
+    return d.card.m_name == "Exploration" ? kCastDomAdd | kCastDomOpensBp : 0;
 }
 
 // (a) Diabolic Revelation, USER (verbatim): "Generally speaking, if you have only one Diabolic Revelation and only 6 (or
@@ -74419,9 +76244,532 @@ void BloodSunProvider::RevelationPackageRestrict(const GameState& s, int hand_in
 // package whose every card is a Diabolic Revelation is refused (with the one-copy cap: X = 1 fetching only a
 // Revelation). X = 0 is never cast autonomously in any arm (fold F-R4), so it needs no rule here.
 bool BloodSunProvider::RevelationPackageRefused(const GameState& s, const std::vector<const CardDefinition*>& class_defs,
-                                                const std::vector<int>& counts) const
+                                                const std::vector<int>& counts, int mana_xmax,
+                                                const std::vector<int>& caps, const std::vector<int>& group,
+                                                const std::vector<int>& group_cap) const
 {
     if (!BloodSunPruneLive()) { return false; }
+    // Trial: a Revelation cast while Sun is missing must fetch Sun in its
+    // package. Its other slots remain free for a replacement Revelation,
+    // mana, and the land-drop/extra-turn roles. No restriction applies if
+    // Sun is already active or held, or it cannot be searched from the deck.
+    static const bool require_missing_sun =
+        EnvOn("MTG_BLOODSUN_REV_REQUIRE_MISSING_SUN"); // DEFAULT OFF
+    // Narrow trial: keep future speculative Revelation packages available
+    // while pruning only packages cast in the decision root's present turn.
+    // The broad arm redirected an early bottoming trial into a large T2
+    // continuation even though the played T6 win did not change.
+    static const bool require_missing_sun_root =
+        EnvOn("MTG_BLOODSUN_REV_REQUIRE_MISSING_SUN_ROOT"); // DEFAULT OFF
+    // Narrow trial: when a pre-Sun Revelation can fetch nine cards, omit
+    // packages that leave the engine's missing Sun behind. Smaller searches
+    // keep their full target space; they may need mana or a land-drop maker
+    // before Sun can be cast. This tests the owner's high-X red flag without
+    // redirecting every early speculative Revelation package.
+    static const bool require_missing_sun_x9 =
+        EnvOn("MTG_BLOODSUN_REV_REQUIRE_MISSING_SUN_X9"); // DEFAULT OFF
+    int package_x = 0;
+    if (require_missing_sun_x9)
+    { for (int count : counts) { package_x += count; } }
+    const bool require_sun_here = require_missing_sun
+        || (require_missing_sun_root && TurnSolver::DecisionRootOpen()
+            && s.TurnSeq() == TurnSolver::DecisionRootTurn())
+        || (require_missing_sun_x9 && package_x >= 9);
+    if (require_sun_here && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::Tutor)
+        && !LandNonManaAbilitiesSuppressed(s))
+    {
+        bool sun_held = false, sun_searchable = false, sun_fetched = false;
+        for (const Card& c : s.ActivePlayer().hand)
+        { sun_held |= !c.m_is_staged && c.m_name == "Blood Sun"; }
+        if (!sun_held)
+        {
+            for (std::size_t k = 0; k < class_defs.size() && k < counts.size(); ++k)
+            {
+                const CardDefinition* d = class_defs[k];
+                if (d == nullptr || !d->params.lands_lose_nonmana_abilities) { continue; }
+                sun_searchable |= k < caps.size() && caps[k] > 0;
+                sun_fetched |= counts[k] > 0;
+            }
+            if (sun_searchable && !sun_fetched) { return true; }
+        }
+    }
+    // Trial: unlike a Lotus, Scorched Ruins has no admitted pre-Sun land
+    // route. When Sun is missing and searchable, fetching Ruins before Sun
+    // leaves that package slot unusable until an unknown later Sun draw.
+    // Preserve held Sun, active Sun, and every package that fetches Sun.
+    static const bool pre_sun_ruins_needs_sun =
+        EnvOn("MTG_BLOODSUN_REV_PRE_SUN_RUINS_NEEDS_SUN"); // DEFAULT OFF
+    if (pre_sun_ruins_needs_sun && !HumanPlayActive()
+        && !DecisionUnpruned(UnprunedGate::Tutor)
+        && !LandNonManaAbilitiesSuppressed(s))
+    {
+        bool held_sun = false;
+        for (const Card& c : s.ActivePlayer().hand)
+        { held_sun |= !c.m_is_staged && c.m_name == "Blood Sun"; }
+        if (!held_sun)
+        {
+            bool searchable_sun = false, fetched_sun = false, fetched_ruins = false;
+            for (std::size_t k = 0; k < class_defs.size() && k < counts.size(); ++k)
+            {
+                const CardDefinition* d = class_defs[k];
+                if (d == nullptr) { continue; }
+                if (d->params.lands_lose_nonmana_abilities)
+                {
+                    searchable_sun |= k < caps.size() && caps[k] > 0;
+                    fetched_sun |= counts[k] > 0;
+                }
+                fetched_ruins |= counts[k] > 0 && d->card.m_name == "Scorched Ruins";
+            }
+            if (searchable_sun && fetched_ruins && !fetched_sun) { return true; }
+        }
+    }
+    // Trial: a wide active-Sun package with no replacement Revelation
+    // normally runs out of the engine card. Keep the direct finisher plus
+    // extra-turn bridge, including pieces already held or on the board.
+    // Other packages that leave Revelation in the library depend on a
+    // later unknown draw or another tutor. This is a quality hypothesis;
+    // test its first-winning-turn and full-bottoming effects before use.
+    static const bool wide_needs_replacement =
+        EnvOn("MTG_BLOODSUN_REV_WIDE_NEEDS_REPLACEMENT"); // DEFAULT OFF
+    // A Time Warp can bridge into Grim Tutor for the next Revelation. This
+    // is the visible two-turn engine route even when the current package
+    // does not fetch a finisher or a replacement Revelation directly.
+    static const bool wide_allow_grim_bridge =
+        EnvOn("MTG_BLOODSUN_REV_WIDE_ALLOW_GRIM_BRIDGE"); // DEFAULT OFF
+    // Seed 12933's T2 dual-tutor root still needs the full future package
+    // menu to value its Rakdos Carnarium drop. The actual T4 winning
+    // packages pass this filter, but removing other speculative packages
+    // redirects the finite search into a T5 line. Isolate that root.
+    static const bool wide_keep_root_dual_tutor =
+        EnvOn("MTG_BLOODSUN_REV_WIDE_KEEP_ROOT_DUAL_TUTOR"); // DEFAULT OFF
+    // When Ruins is already held but the Sun/Revelation engine is incomplete
+    // at this decision root, speculative wide packages price the setup land
+    // and tutor choices. Seeds 14800/14817 lose their sampled T5 forecast
+    // before reaching the winning package if that future menu is narrowed.
+    static const bool wide_keep_root_ruins_setup =
+        EnvOn("MTG_BLOODSUN_REV_WIDE_KEEP_ROOT_RUINS_SETUP"); // DEFAULT OFF
+    // Narrower follow-up: the captured seed-14817 setup root is pre-Sun,
+    // holds both Ruins and Revelation; seed-14800's extra-turn root has
+    // Ruins already on board, active Sun, and Grim but no Revelation.
+    static const bool wide_keep_root_ruins_presun_rev =
+        EnvOn("MTG_BLOODSUN_REV_WIDE_KEEP_ROOT_RUINS_PRESUN_REV"); // DEFAULT OFF
+    // Seed 14817 develops Ruins through active Exploration before Sun.
+    // Require that land-drop engine at the root to avoid reopening every
+    // speculative pre-Sun Ruins/Revelation state in bottoming trials.
+    static const bool wide_keep_root_ruins_presun_exploration =
+        EnvOn("MTG_BLOODSUN_REV_WIDE_KEEP_ROOT_RUINS_PRESUN_EXPLORATION"); // DEFAULT OFF
+    static const bool wide_keep_root_ruins_board_grim =
+        EnvOn("MTG_BLOODSUN_REV_WIDE_KEEP_ROOT_RUINS_BOARD_GRIM"); // DEFAULT OFF
+    // Gate seed 2004's Copperline-bottom hand holds Warp and Revelation
+    // with active Sun and Ruins on board. Its X=3 replacement package is
+    // identical with or without the wide cut, but narrowing later
+    // packages redirects the search from Warp-now (T6) to a T7 line.
+    static const bool wide_keep_root_ruins_board_warp_rev =
+        EnvOn("MTG_BLOODSUN_REV_WIDE_KEEP_ROOT_RUINS_BOARD_WARP_REV"); // DEFAULT OFF
+    // The T6 Warp-first root has two Explorations. The same broad exception
+    // suppresses a T4 Revelation/Warp line with only one Exploration.
+    static const bool wide_keep_root_ruins_board_warp_rev_two_explorations =
+        EnvOn("MTG_BLOODSUN_REV_WIDE_KEEP_ROOT_RUINS_BOARD_WARP_REV_TWO_EXPLORATIONS"); // DEFAULT OFF
+    // Seed 14911 can play two further held Ruins before Warp and wins on
+    // T3 with the normal package cut. Reopening the full menu in its T3
+    // second main makes it pass. The repaired gate hand holds one Ruins.
+    static const bool wide_keep_root_ruins_board_warp_rev_one_held_ruins =
+        EnvOn("MTG_BLOODSUN_REV_WIDE_KEEP_ROOT_RUINS_BOARD_WARP_REV_ONE_HELD_RUINS"); // DEFAULT OFF
+    // Seed 14902 has active Sun and Exploration, a held Ruins, and Grim
+    // but no Revelation. Grim->Revelation can be cast with that Ruins
+    // immediately and lead into the next-turn chain; the board-only
+    // Ruins guard misses this earlier root.
+    static const bool wide_keep_root_ruins_hand_grim_exploration =
+        EnvOn("MTG_BLOODSUN_REV_WIDE_KEEP_ROOT_RUINS_HAND_GRIM_EXPLORATION"); // DEFAULT OFF
+    // Trial: the same replacement-Revelation criterion at X=5. At X=5
+    // the package is already large enough to buy the usual continuation
+    // roles, but held pieces can make a no-replacement bridge correct; the
+    // existing finisher/extra-turn exception remains in force.
+    static const bool wide_min_x5 =
+        EnvOn("MTG_BLOODSUN_REV_WIDE_MIN_X5"); // DEFAULT OFF
+    // The X=5 threshold changed pre-Sun bottom forecasts in seeds 14803
+    // and 14912, discarding a red source and Blood Sun respectively.
+    // Keep the X=6 threshold for setup decisions and test X=5 only when
+    // the decision root already has the engine active.
+    static const bool wide_min_x5_active_sun_root =
+        EnvOn("MTG_BLOODSUN_REV_WIDE_MIN_X5_ACTIVE_SUN_ROOT"); // DEFAULT OFF
+    const bool wide_x5_here = wide_min_x5
+        && (!wide_min_x5_active_sun_root
+            || (TurnSolver::DecisionRootOpen() && TurnSolver::DecisionRootBloodSun()));
+    // Seed 13617's held Sun/Revelation/Grim root can use Grim to buy
+    // the missing Ruins before casting Sun. Narrowing speculative X=5
+    // packages there redirected the finite search to a T7 route.
+    static const bool wide_keep_root_sun_grim_rev =
+        EnvOn("MTG_BLOODSUN_REV_WIDE_KEEP_ROOT_SUN_GRIM_REV"); // DEFAULT OFF
+    if (wide_needs_replacement && !HumanPlayActive()
+        && !DecisionUnpruned(UnprunedGate::Tutor)
+        && LandNonManaAbilitiesSuppressed(s) && mana_xmax >= (wide_x5_here ? 5 : 6)
+        && !(wide_keep_root_dual_tutor && TurnSolver::DecisionRootOpen()
+             && TurnSolver::DecisionRootHasMachinations()
+             && TurnSolver::DecisionRootHasGrimTutor())
+        && !(wide_keep_root_ruins_setup && TurnSolver::DecisionRootOpen()
+             && TurnSolver::DecisionRootHasScorchedRuinsInHand()
+             && (!TurnSolver::DecisionRootBloodSun()
+                 || TurnSolver::DecisionRootRevelationCount() == 0))
+        && !(wide_keep_root_ruins_presun_rev && TurnSolver::DecisionRootOpen()
+             && !TurnSolver::DecisionRootBloodSun()
+             && TurnSolver::DecisionRootHasScorchedRuinsInHand()
+             && TurnSolver::DecisionRootRevelationCount() > 0)
+        && !(wide_keep_root_ruins_presun_exploration && TurnSolver::DecisionRootOpen()
+             && !TurnSolver::DecisionRootBloodSun()
+             && TurnSolver::DecisionRootHasScorchedRuinsInHand()
+             && TurnSolver::DecisionRootRevelationCount() > 0
+             && TurnSolver::DecisionRootHasActiveExploration())
+        && !(wide_keep_root_ruins_board_grim && TurnSolver::DecisionRootOpen()
+             && TurnSolver::DecisionRootBloodSun()
+             && TurnSolver::DecisionRootHasScorchedRuinsOnBoard()
+             && TurnSolver::DecisionRootHasGrimTutor()
+             && TurnSolver::DecisionRootRevelationCount() == 0)
+        && !(wide_keep_root_ruins_board_warp_rev && TurnSolver::DecisionRootOpen()
+             && TurnSolver::DecisionRootBloodSun()
+             && TurnSolver::DecisionRootHasScorchedRuinsOnBoard()
+             && TurnSolver::DecisionRootHasTimeWarp()
+             && TurnSolver::DecisionRootRevelationCount() > 0
+             && (!wide_keep_root_ruins_board_warp_rev_two_explorations
+                 || TurnSolver::DecisionRootActiveExplorationCount() >= 2)
+             && (!wide_keep_root_ruins_board_warp_rev_one_held_ruins
+                 || TurnSolver::DecisionRootScorchedRuinsInHandCount() <= 1))
+        && !(wide_keep_root_ruins_hand_grim_exploration && TurnSolver::DecisionRootOpen()
+             && TurnSolver::DecisionRootBloodSun()
+             && TurnSolver::DecisionRootHasActiveExploration()
+             && TurnSolver::DecisionRootHasScorchedRuinsInHand()
+             && TurnSolver::DecisionRootHasGrimTutor()
+             && TurnSolver::DecisionRootRevelationCount() == 0)
+        && !(wide_keep_root_sun_grim_rev && TurnSolver::DecisionRootOpen()
+             && !TurnSolver::DecisionRootBloodSun()
+             && TurnSolver::DecisionRootHasBloodSunInHand()
+             && TurnSolver::DecisionRootHasGrimTutor()
+             && TurnSolver::DecisionRootRevelationCount() > 0
+             && !TurnSolver::DecisionRootHasScorchedRuinsInHand()))
+    {
+        int fetched = 0;
+        for (int n : counts) { fetched += n; }
+        if (fetched >= (wide_x5_here ? 5 : 6))
+        {
+            int rev_hand = 0;
+            bool rev_searchable = false, rev_fetched = false;
+            bool finisher = false, extra_turn = s.pending_extra_turns > 0;
+            bool grim_bridge = false;
+            for (const Card& c : s.ActivePlayer().hand)
+            {
+                rev_hand += c.m_name == "Diabolic Revelation";
+                finisher |= c.m_name == "Emrakul, the Aeons Torn"
+                    || c.m_name == "Ulamog, the Ceaseless Hunger";
+                extra_turn |= c.m_name == "Time Warp"
+                    || c.m_name == "Emrakul, the Aeons Torn";
+                grim_bridge |= c.m_name == "Grim Tutor";
+            }
+            if (rev_hand <= 1)
+            {
+                for (std::size_t k = 0; k < class_defs.size() && k < counts.size(); ++k)
+                {
+                    const CardDefinition* d = class_defs[k];
+                    if (d == nullptr) { continue; }
+                    if (d->params.tutor_up_to_x)
+                    {
+                        rev_searchable |= k < caps.size() && caps[k] > 0;
+                        rev_fetched |= counts[k] > 0;
+                    }
+                    if (counts[k] > 0)
+                    {
+                        finisher |= d->params.cast_trigger_extra_turns > 0
+                            || d->card.m_name == "Ulamog, the Ceaseless Hunger";
+                        extra_turn |= d->params.extra_turns_on_resolve > 0
+                            || d->params.cast_trigger_extra_turns > 0;
+                        grim_bridge |= d->card.m_name == "Grim Tutor";
+                    }
+                }
+                if (rev_searchable && !rev_fetched)
+                {
+                    for (const Permanent& pm : s.battlefield)
+                    {
+                        if (pm.controller_index == s.active_player_index && !pm.def_absent
+                            && pm.card.IsCreature() && pm.EffectivePower() > 0)
+                        { finisher = true; break; }
+                    }
+                    if ((!finisher && !(wide_allow_grim_bridge && grim_bridge))
+                        || !extra_turn) { return true; }
+                }
+            }
+        }
+    }
+    // Trial: the X selector reserves one or two mana for a cheap continuation.
+    // A package with no such fetched spell and no cheap spell already held
+    // cannot spend that mana this turn; max X keeps the same setup targets.
+    // Preserve every affordable cheap nonland card, including future deck
+    // additions. Require an actual legal one-card package extension before
+    // declaring the smaller X dominated by the larger search.
+    static const bool no_idle_reserve_1_2 =
+        EnvOn("MTG_BLOODSUN_REV_NO_IDLE_RESERVE_1_2"); // DEFAULT OFF
+    // An open land drop lets a fetched land turn the reserved mana into a
+    // larger held spell (seed 10420: Ruins, then Sun and Warp).
+    if (no_idle_reserve_1_2
+        && s.ActivePlayer().lands_played_this_turn >= s.ActivePlayer().LandDropsAvailable())
+    {
+        int fetched = 0;
+        bool cheap = false, fetched_sun = false;
+        for (std::size_t k = 0; k < counts.size() && k < class_defs.size(); ++k)
+        {
+            fetched += counts[k];
+            const CardDefinition* d = class_defs[k];
+            cheap |= d != nullptr && counts[k] > 0 && !d->card.IsLand()
+                && d->card.m_mana_cost.ManaValue() <= 2;
+            fetched_sun |= d != nullptr && counts[k] > 0 && d->params.lands_lose_nonmana_abilities;
+        }
+        const int reserve = mana_xmax - fetched;
+        if ((reserve == 1 || reserve == 2) && !cheap)
+        {
+            for (const Card& c : s.ActivePlayer().hand)
+            {
+                if (c.m_is_staged) { continue; }
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                cheap |= d != nullptr && !d->card.IsLand()
+                    && d->card.m_mana_cost.ManaValue() <= 2;
+            }
+            if (!cheap)
+            {
+                const bool red_requires_sun = !fetched_sun && BloodSunRevSunRedPackageOn()
+                    && BloodSunRevMissingSunAndRed(s, s.active_player_index);
+                for (std::size_t k = 0; k < counts.size() && k < caps.size(); ++k)
+                {
+                    if (counts[k] >= caps[k]) { continue; }
+                    // The standing missing-red rule rejects City/Rakdos
+                    // without Sun. Such a card cannot certify that this
+                    // package has a larger admitted replacement.
+                    if (red_requires_sun && class_defs[k] != nullptr
+                        && (class_defs[k]->card.m_name == "City of Brass"
+                            || class_defs[k]->card.m_name == "Rakdos Carnarium"))
+                    { continue; }
+                    const int g = group.empty() || k >= group.size() ? -1 : group[k];
+                    if (g >= 0 && g < static_cast<int>(group_cap.size()))
+                    {
+                        int used = 0;
+                        for (std::size_t j = 0; j < counts.size() && j < group.size(); ++j)
+                        { if (group[j] == g) { used += counts[j]; } }
+                        if (used >= group_cap[static_cast<std::size_t>(g)]) { continue; }
+                    }
+                    return true;
+                }
+            }
+        }
+    }
+    // Trial: with Sun active and no land-drop or extra-turn enabler, a
+    // replacement Revelation plus three or more large lands stocks lands
+    // beyond the current and next ordinary turn. Already-granted extra
+    // turns keep the whole package available. The cheaper X that takes
+    // two lands keeps the replacement tutor. Preserve any held, active, or
+    // fetched enabler; the documented five-land T3 win fetched Time Warp.
+    static const bool replacement_big_land_cap2 =
+        EnvOn("MTG_BLOODSUN_REV_REPLACEMENT_BIG_LAND_CAP2"); // DEFAULT OFF
+    static const bool held_replacement_big_land_cap2 =
+        EnvOn("MTG_BLOODSUN_REV_HELD_REPLACEMENT_BIG_LAND_CAP2"); // DEFAULT OFF
+    if ((replacement_big_land_cap2 || held_replacement_big_land_cap2)
+        && LandNonManaAbilitiesSuppressed(s)
+        && s.pending_extra_turns == 0)
+    {
+        int big_lands = 0;
+        bool replacement = false, enabler = false;
+        for (std::size_t k = 0; k < class_defs.size() && k < counts.size(); ++k)
+        {
+            const CardDefinition* d = class_defs[k];
+            if (d == nullptr || counts[k] <= 0) { continue; }
+            if (BsIsBigLand(*d)) { big_lands += counts[k]; }
+            replacement |= d->params.tutor_up_to_x;
+            enabler |= d->params.unlimited_land_plays || d->params.static_extra_land_drops > 0
+                || d->params.extra_turns_on_resolve > 0 || d->params.cast_trigger_extra_turns > 0;
+        }
+        // A second Revelation already held can replace the one being cast.
+        // Require two visible copies because this state may still include
+        // the Revelation whose package is being enumerated.
+        if (!replacement && held_replacement_big_land_cap2)
+        {
+            int rev_hand = 0;
+            for (const Card& c : s.ActivePlayer().hand)
+            { rev_hand += c.m_name == "Diabolic Revelation"; }
+            replacement = rev_hand >= 2;
+        }
+        if (replacement && big_lands > 2 && !enabler)
+        {
+            for (const Card& c : s.ActivePlayer().hand)
+            {
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                if (d != nullptr)
+                { enabler |= d->params.unlimited_land_plays || d->params.static_extra_land_drops > 0
+                    || d->params.extra_turns_on_resolve > 0 || d->params.cast_trigger_extra_turns > 0; }
+            }
+            for (const Permanent& pm : s.battlefield)
+            {
+                if (pm.controller_index != s.active_player_index || pm.def_absent) { continue; }
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(pm.card);
+                if (d != nullptr)
+                { enabler |= d->params.unlimited_land_plays || d->params.static_extra_land_drops > 0; }
+            }
+            if (!enabler) { return true; }
+        }
+    }
+    // Trial: if a held Machinations can transmute for Sun and cast it now,
+    // spending this turn's mana on Revelation X=2 for Sun plus a large land
+    // delays the active Sun when the Revelation/Sun bill is not payable.
+    // Restrict this to the real decision turn; a future search state must not
+    // alter the current tutor choice on the strength of a hypothetical bill.
+    static const bool mach_sun_before_rev_x2 =
+        EnvOn("MTG_BLOODSUN_REV_MACH_SUN_BEFORE_X2"); // DEFAULT OFF
+    if (mach_sun_before_rev_x2 && TurnSolver::DecisionRootOpen()
+        && s.TurnSeq() == TurnSolver::DecisionRootTurn()
+        && !LandNonManaAbilitiesSuppressed(s))
+    {
+        int fetched = 0;
+        bool sun = false, big = false;
+        for (std::size_t k = 0; k < class_defs.size() && k < counts.size(); ++k)
+        {
+            const CardDefinition* d = class_defs[k];
+            if (d == nullptr || counts[k] <= 0) { continue; }
+            fetched += counts[k];
+            sun |= d->params.lands_lose_nonmana_abilities;
+            big |= BsIsBigLand(*d);
+        }
+        if (fetched == 2 && sun && big)
+        {
+            const CardDefinition* mach = nullptr;
+            const CardDefinition* rev = nullptr;
+            for (const Card& c : s.ActivePlayer().hand)
+            {
+                if (c.m_is_staged) { continue; }
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                if (c.m_name == "Dimir Machinations" && d != nullptr
+                    && d->params.transmute_cost.has_value()) { mach = d; }
+                if (c.m_name == "Diabolic Revelation") { rev = d; }
+            }
+            const CardDefinition* sun_def = CardDatabase::Instance().Lookup("Blood Sun");
+            if (mach != nullptr && rev != nullptr && sun_def != nullptr)
+            {
+                auto add_bill = [](ManaCost& a, const ManaCost& b)
+                {
+                    a.generic += b.generic; a.white += b.white; a.blue += b.blue;
+                    a.black += b.black; a.red += b.red; a.green += b.green;
+                    a.colorless += b.colorless;
+                };
+                ManaCost mach_sun = *mach->params.transmute_cost;
+                add_bill(mach_sun, sun_def->card.m_mana_cost);
+                ManaCost rev_sun = rev->card.m_mana_cost;
+                rev_sun.generic += 2 * std::max(1, rev_sun.x_pips);
+                rev_sun.has_x = false; rev_sun.x_pips = 0;
+                add_bill(rev_sun, sun_def->card.m_mana_cost);
+                if (TurnSolver::CostPayableExact(s, mach_sun, false)
+                    && !TurnSolver::CostPayableExact(s, rev_sun, false))
+                {
+                    // An ordinary land drop may make the Revelation route
+                    // cast Sun in the same turn; preserve that option.
+                    bool drop_helps = false;
+                    const Player& pl = s.ActivePlayer();
+                    if (pl.lands_played_this_turn < pl.LandDropsAvailable())
+                    {
+                        for (std::size_t i = 0; i < pl.hand.size() && !drop_helps; ++i)
+                        {
+                            const CardDefinition* land = LandFaceDefOf(
+                                CardDatabase::Instance().LookupCached(pl.hand[i]));
+                            if (land == nullptr || !land->card.IsLand()
+                                || pl.hand[i].m_impulse_no_land
+                                || land->params.etb_replace_sacrifice_untapped_lands > 0
+                                || land->params.etb_sacrifice_lands > 0) { continue; }
+                            GameState probe = s;
+                            drop_helps = PlayLandFromHand(probe, i, *land, LandPlayOptions{})
+                                && TurnSolver::CostPayableExact(probe, rev_sun, false);
+                        }
+                    }
+                    if (!drop_helps) { return true; }
+                }
+            }
+        }
+    }
+    // Trial: large lands fetched without Blood Sun cannot be played by the
+    // current autonomous pre-Sun land rule. Keep the package when Sun is
+    // already accessible or no Sun remains among the library's package
+    // classes. The first arm also keeps a held tutor route; a second arm
+    // requires Sun only once X can fetch it alongside the large land.
+    static const bool lands_require_sun = EnvOn("MTG_BLOODSUN_REV_LANDS_REQUIRE_SUN"); // DEFAULT OFF
+    static const bool lands_require_sun_x2 = EnvOn("MTG_BLOODSUN_REV_LANDS_REQUIRE_SUN_X2"); // DEFAULT OFF
+    static const bool x2_keep_active_drop_enabler =
+        EnvOn("MTG_BLOODSUN_REV_X2_KEEP_ACTIVE_DROP_ENABLER"); // DEFAULT OFF
+    static const bool require_sun_role_x3 = EnvOn("MTG_BLOODSUN_REV_REQUIRE_SUN_ROLE_X3"); // DEFAULT OFF
+    static const bool guard_tutor_root_future =
+        EnvOn("MTG_BLOODSUN_REV_LANDS_GUARD_TUTOR_ROOT"); // DEFAULT OFF
+    static const bool guard_single_tutor_root_future =
+        EnvOn("MTG_BLOODSUN_REV_LANDS_GUARD_SINGLE_TUTOR_ROOT"); // DEFAULT OFF
+    static const bool guard_revelation_only_root_future =
+        EnvOn("MTG_BLOODSUN_REV_LANDS_GUARD_REVELATION_ONLY_ROOT"); // DEFAULT OFF
+    // Future package restrictions can change the value of a tutor still held
+    // at the decision root, before that tutor has chosen its target. Keep the
+    // speculative packages until the player reaches the actual Revelation.
+    // The narrower trial also protects every root tutor within the credited
+    // round, including its extra turns: two saved T4 wins were delayed when
+    // their chain's future package was pruned after the turn sequence changed.
+    const bool future_turn = TurnSolver::DecisionRootOpen()
+        && s.TurnSeq() != TurnSolver::DecisionRootTurn();
+    const bool tutor_root_future = future_turn
+        && ((guard_tutor_root_future && TurnSolver::DecisionRootHasTutor())
+            || (guard_single_tutor_root_future
+                && (TurnSolver::DecisionRootHasMachinations() || TurnSolver::DecisionRootHasGrimTutor()
+                    || (TurnSolver::DecisionRootHasTutor()
+                        && s.turn_number == TurnSolver::DecisionRootNominalTurn())))
+            || (guard_revelation_only_root_future && TurnSolver::DecisionRootRevelationCount() == 1
+                && !TurnSolver::DecisionRootHasMachinations()
+                && !TurnSolver::DecisionRootHasGrimTutor()));
+    if ((lands_require_sun || lands_require_sun_x2 || require_sun_role_x3) && !tutor_root_future
+        && !LandNonManaAbilitiesSuppressed(s))
+    {
+        bool big_land = false, fetched_sun = false, library_sun = false, extra_turn_package = false;
+        int fetched_count = 0;
+        for (std::size_t k = 0; k < class_defs.size(); ++k)
+        {
+            const CardDefinition* d = class_defs[k];
+            if (d == nullptr) { continue; }
+            library_sun |= d->params.lands_lose_nonmana_abilities;
+            if (k >= counts.size() || counts[k] == 0) { continue; }
+            fetched_count += counts[k];
+            fetched_sun |= d->params.lands_lose_nonmana_abilities;
+            big_land |= BsIsBigLand(*d);
+            extra_turn_package |= d->params.extra_turns_on_resolve > 0
+                || d->params.cast_trigger_extra_turns > 0;
+        }
+        if (!fetched_sun && library_sun)
+        {
+            bool held_sun = false, held_tutor = false;
+            for (const Card& c : s.ActivePlayer().hand)
+            {
+                held_sun |= c.m_name == "Blood Sun";
+                held_tutor |= c.m_name == "Grim Tutor" || c.m_name == "Dimir Machinations";
+            }
+            bool active_drop_enabler = false;
+            if (x2_keep_active_drop_enabler && lands_require_sun_x2
+                && TurnSolver::DecisionRootRevelationCount() == 1)
+            {
+                for (const Permanent& pm : s.battlefield)
+                {
+                    if (pm.controller_index != s.active_player_index || pm.def_absent) { continue; }
+                    const CardDefinition* d = CardDatabase::Instance().LookupCached(pm.card);
+                    if (d != nullptr && (d->params.unlimited_land_plays
+                        || d->params.static_extra_land_drops > 0))
+                    { active_drop_enabler = true; break; }
+                }
+            }
+            if (!held_sun && big_land && !active_drop_enabler
+                && (lands_require_sun || lands_require_sun_x2)
+                && (!held_tutor || (lands_require_sun_x2 && fetched_count >= 2)))
+            { return true; }
+            // Trial: at X>=3 there is room for Sun plus two setup cards.
+            // If Sun is missing, a package made only of setup cards leaves the
+            // most important role unfilled. Preserve Warp and Emrakul packages,
+            // which can start an extra-turn route without Sun this turn.
+            if (require_sun_role_x3 && !held_sun && fetched_count >= 3
+                && !extra_turn_package) { return true; }
+        }
+    }
     if (BloodSunRevSunRedPackageOn())
     {
         bool red = false, sun = false;
@@ -74488,6 +76836,8 @@ int BloodSunGoOffRank(const GameState& s, const std::vector<Action>& cands, cons
     }
     int extra = 0, cast_power = 0, spent = 0;
     bool warp_in_hand = false;
+    bool fastbond_in_hand = false;
+    bool exploration_in_hand = false;
     bool emrakul_in_hand = false;
     int revelation_in_hand = 0;
     for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
@@ -74495,15 +76845,25 @@ int BloodSunGoOffRank(const GameState& s, const std::vector<Action>& cands, cons
         const CardDefinition* hd = CardDatabase::Instance().LookupCached(c);
         if (hd == nullptr) { continue; }
         warp_in_hand |= hd->params.extra_turns_on_resolve > 0;
+        fastbond_in_hand |= hd->params.unlimited_land_plays;
+        exploration_in_hand |= hd->params.static_extra_land_drops > 0
+            && !hd->params.unlimited_land_plays;
         emrakul_in_hand |= hd->params.cast_trigger_extra_turns > 0;
         revelation_in_hand += hd->params.tutor_up_to_x ? 1 : 0;
     }
     bool fetch_emrakul = false, bridge = false, fastbond_bridge = false, held_emrakul_bridge = false;
+    bool visible_x3_bridge = false, visible_x6_bridge = false;
     bool fastbond_out = false;
+    int active_explorations = 0;
     for (const Permanent& pm : s.battlefield)
-    { fastbond_out |= pm.controller_index == me && !pm.def_absent && pm.card.m_name == "Fastbond"; }
+    {
+        if (pm.controller_index != me || pm.def_absent) { continue; }
+        fastbond_out |= pm.card.m_name == "Fastbond";
+        active_explorations += pm.card.m_name == "Exploration";
+    }
     int bridge_revelation_cost = 1 << 20;
     int fastbond_bridge_cost = 1 << 20;
+    int visible_x3_cost = 1 << 20, visible_x6_cost = 1 << 20;
     ManaCost fastbond_bridge_bill;
     for (int j : sel)
     {
@@ -74517,7 +76877,7 @@ int BloodSunGoOffRank(const GameState& s, const std::vector<Action>& cands, cons
         if (d->card.IsCreature()) { cast_power += std::max(0, d->card.m_power.value_or(0)); }
         if (d->params.tutor_up_to_x && revpkg::IsPackage(a.tutor_target.str()))
         {
-            int lotuses = 0;
+            int lotuses = 0, ruins = 0;
             bool warp = false, rev = false, exploration = false, fastbond = false;
             for (const std::string& nm : revpkg::DecodePackage(a.tutor_target.str()))
             {
@@ -74525,6 +76885,7 @@ int BloodSunGoOffRank(const GameState& s, const std::vector<Action>& cands, cons
                 if (fd == nullptr) { continue; }
                 if (fd->params.cast_trigger_extra_turns > 0) { fetch_emrakul = true; }
                 if (nm == "Lotus Vale" || nm == "Lotus Field") { ++lotuses; }
+                if (nm == "Scorched Ruins") { ++ruins; }
                 warp |= fd->params.extra_turns_on_resolve > 0;
                 rev |= fd->params.tutor_up_to_x;
                 exploration |= fd->params.static_extra_land_drops > 0 && !fd->params.unlimited_land_plays;
@@ -74537,7 +76898,8 @@ int BloodSunGoOffRank(const GameState& s, const std::vector<Action>& cands, cons
                 bridge_revelation_cost = std::min(bridge_revelation_cost, a.cost.ManaValue());
             }
             if ((warp || warp_in_hand) && (rev || revelation_in_hand >= 2)
-                && (fastbond || fastbond_out) && lotuses >= 2)
+                && (fastbond || fastbond_out || (BloodSunHeldFastbondBridgeRankOn() && fastbond_in_hand))
+                && lotuses >= 2)
             {
                 const CardDefinition* fb = CardDatabase::Instance().Lookup("Fastbond");
                 if (fb != nullptr)
@@ -74560,6 +76922,16 @@ int BloodSunGoOffRank(const GameState& s, const std::vector<Action>& cands, cons
             }
             if (BloodSunRevPriorityThisTurn(s) && emrakul_in_hand && warp && fastbond && lotuses >= 1)
             { held_emrakul_bridge = true; }
+            if (BloodSunVisibleRevelationBridgesOn() && BloodSunRevPriorityThisTurn(s)
+                && !fastbond_out && !fastbond_in_hand && rev)
+            {
+                if (a.chosen_x == 3 && active_explorations >= 2
+                    && warp_in_hand && lotuses >= 1 && ruins >= 1)
+                { visible_x3_bridge = true; visible_x3_cost = std::min(visible_x3_cost, a.cost.ManaValue()); }
+                if (a.chosen_x == 6 && active_explorations >= 1 && exploration_in_hand && warp
+                    && lotuses >= 2 && ruins >= 2)
+                { visible_x6_bridge = true; visible_x6_cost = std::min(visible_x6_cost, a.cost.ManaValue()); }
+            }
         }
     }
     if (now_power + extra * (bf_power + cast_power) >= opp_life) { return 2; }
@@ -74587,6 +76959,12 @@ int BloodSunGoOffRank(const GameState& s, const std::vector<Action>& cands, cons
     // pay its cast after Revelation, and both non-first land plays must leave us alive.
     if (fastbond_bridge && LandNonManaAbilitiesSuppressed(s) && next_turn_board + 6 >= 16
         && pl.life > 2 && TurnSolver::CostPayableExact(s, fastbond_bridge_bill, false)) { return 1; }
+    if (LandNonManaAbilitiesSuppressed(s)
+        && pl.LandDropsAvailable() - pl.lands_played_this_turn >= 2
+        && ((visible_x3_bridge && BloodSunTurnManaEstimate(s, me) >= visible_x3_cost
+             && next_turn_board + 7 >= 14)
+            || (visible_x6_bridge && BloodSunTurnManaEstimate(s, me) >= visible_x6_cost)))
+    { return 1; }
     if (held_emrakul_bridge && LandNonManaAbilitiesSuppressed(s) && pl.life > 4)
     {
         int held_lands = 0;
@@ -74606,6 +76984,91 @@ bool BloodSunProvider::PlanMoveOrderFront(const GameState& s, const std::vector<
 {
     if (HumanPlayActive()) { return false; }
     if (BloodSunGoOffOn() && BloodSunGoOffRank(s, cands, sel) > 0) { return true; }
+    // Once both tutors are held, rank the complete Machinations -> Sun ->
+    // cast-Sun line ahead of stopping after the search when the combined bill
+    // is already payable. The shorter line stays available, and retains its
+    // ordinary front when the remaining mana cannot cast Sun.
+    if (BloodSunMachGrimPairSunOnlyOn() && BloodSunPruneLive()
+        && !LandNonManaAbilitiesSuppressed(s))
+    {
+        bool fetched_sun = false, cast_sun = false;
+        for (int j : sel)
+        {
+            if (j < 0 || j >= static_cast<int>(cands.size())) { continue; }
+            const Action& a = cands[static_cast<std::size_t>(j)];
+            fetched_sun |= a.kind == Action::Kind::Channel && a.card_name == "Dimir Machinations"
+                && a.tutor_target == "Blood Sun";
+            cast_sun |= a.kind == Action::Kind::CastFromHand && a.card_name == "Blood Sun";
+        }
+        if (fetched_sun && BloodSunMachGrimMissingSunPair(s, s.active_player_index))
+        {
+            if (cast_sun) { return true; }
+            const CardDefinition* mach = CardDatabase::Instance().Lookup("Dimir Machinations");
+            const CardDefinition* sun = CardDatabase::Instance().Lookup("Blood Sun");
+            if (mach != nullptr && mach->params.transmute_cost.has_value() && sun != nullptr)
+            {
+                ManaCost bill = *mach->params.transmute_cost;
+                const ManaCost& b = sun->card.m_mana_cost;
+                bill.generic += b.generic; bill.white += b.white; bill.blue += b.blue;
+                bill.black += b.black; bill.red += b.red; bill.green += b.green;
+                bill.colorless += b.colorless;
+                if (TurnSolver::CostPayableExact(s, bill, false)) { return false; }
+            }
+        }
+    }
+    // Trial: a visible path to the missing Sun is setup progress even when
+    // the short horizon cannot yet score the later Revelation chain. A held
+    // Sun cast takes this tier as soon as a plan can pay for it; a tutor that
+    // actually fetches Sun takes it while Sun is absent. This changes order,
+    // not legality, and keeps the human/unpruned menus intact.
+    // When a large mana land is already held at this decision
+    // root, casting the held Sun unlocks it without first spending Grim on a
+    // land. With no large land held, Grim -> Scorched Ruins before Sun can be
+    // the faster route (seed 2002/index 43); keep that order available.
+    static const bool sun_setup_held_big =
+        EnvOn("MTG_BLOODSUN_SUN_SETUP_HELD_BIG", true); // =0 restores the old plan order
+    if (sun_setup_held_big && BloodSunPruneLive() && !LandNonManaAbilitiesSuppressed(s)
+        && TurnSolver::DecisionRootOpen()
+        && s.TurnSeq() == TurnSolver::DecisionRootTurn()
+        && TurnSolver::DecisionRootHasBloodSunInHand())
+    {
+        bool big_land = false;
+        for (const Card& c : s.ActivePlayer().hand)
+        {
+            if (c.m_is_staged || c.m_impulse_no_land) { continue; }
+            big_land |= c.m_name == "Scorched Ruins" || c.m_name == "Lotus Vale"
+                || c.m_name == "Lotus Field";
+        }
+        if (big_land)
+        {
+            for (int j : sel)
+            {
+                if (j < 0 || j >= static_cast<int>(cands.size())) { continue; }
+                const Action& a = cands[static_cast<std::size_t>(j)];
+                if (a.kind == Action::Kind::CastFromHand && a.card_name == "Blood Sun")
+                { return true; }
+            }
+        }
+    }
+    static const bool sun_setup_front = EnvOn("MTG_BLOODSUN_SUN_SETUP_FRONT"); // DEFAULT OFF
+    if (sun_setup_front && BloodSunPruneLive() && !LandNonManaAbilitiesSuppressed(s))
+    {
+        for (int j : sel)
+        {
+            if (j < 0 || j >= static_cast<int>(cands.size())) { continue; }
+            const Action& a = cands[static_cast<std::size_t>(j)];
+            if (a.kind == Action::Kind::CastFromHand && a.card_name == "Blood Sun") { return true; }
+            if ((a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::Channel)
+                && (a.card_name == "Grim Tutor" || a.card_name == "Dimir Machinations")
+                && a.tutor_target == "Blood Sun") { return true; }
+            if (a.kind == Action::Kind::CastFromHand && a.card_name == "Diabolic Revelation"
+                && revpkg::IsPackage(a.tutor_target.str()))
+            {
+                for (const std::string& target : revpkg::DecodePackage(a.tutor_target.str()))
+                { if (target == "Blood Sun") { return true; } }
+            }
+        }
+    }
     if (!BloodSunMachSunOrderOn() || !BloodSunPruneLive())
     { return false; }
     for (int j : sel)
@@ -74633,6 +77096,59 @@ bool BloodSunProvider::PlanMoveOrderFront(const GameState& s, const std::vector<
 //   (3) then the most TAPPED victims (F-L1: a tapped copy before an untapped one of the same class);
 // then the menu's own order. A RESTRICTION (USER-authored, DEFAULT ON); human play is offered every land (the caller);
 // MTG_BLOODSUN_LOTUS_SAC_PRUNE=0 keeps the whole menu.
+static bool BsLotusSacMana3On()
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_LOTUS_SAC_MANA3"); // DEFAULT OFF; blind trial
+    return on;
+}
+
+static bool BsSunLotusOverSmallOn()
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_SUN_LOTUS_OVER_SMALL"); // DEFAULT OFF; branch trial
+    return on;
+}
+
+static bool BsSunCityOverSmallOn()
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_SUN_CITY_OVER_SMALL"); // DEFAULT OFF; branch trial
+    return on;
+}
+
+static bool BsLotusTutorRouteOn()
+{
+    // Unset follows the original joint trial; set explicitly to isolate its
+    // newly admitted tutor route from the sacrifice-cost cutoff in A/B runs.
+    static const bool on = EnvOn("MTG_BLOODSUN_LOTUS_TUTOR_ROUTE", BsLotusSacMana3On());
+    return on;
+}
+
+static bool BsLotusPairTooCostly(const GameState& s, const std::vector<int>& pair)
+{
+    int lost = 0;
+    for (int i : pair)
+    {
+        if (i < 0) { return true; } // Field sacrificing itself gains no permanent mana
+        if (i >= static_cast<int>(s.battlefield.size())) { continue; }
+        const CardDefinition* land = CardDatabase::Instance().LookupCached(s.battlefield[static_cast<std::size_t>(i)].card);
+        if (land == nullptr) { continue; }
+        if (BsIsBigLand(*land) && land->params.produces_one_color) { return true; } // existing Lotus
+        lost += std::max(1, EffectiveLandDef(s, *land).params.produces_amount);
+    }
+    return lost > 3;
+}
+
+static int BsLotusPairLostMana(const GameState& s, const std::vector<int>& pair)
+{
+    int lost = 0;
+    for (int i : pair)
+    {
+        if (i < 0 || i >= static_cast<int>(s.battlefield.size())) { continue; }
+        const CardDefinition* land = CardDatabase::Instance().LookupCached(s.battlefield[static_cast<std::size_t>(i)].card);
+        if (land != nullptr) { lost += std::max(1, EffectiveLandDef(s, *land).params.produces_amount); }
+    }
+    return lost;
+}
+
 bool BloodSunLotusSacPruneOn()
 {
     static const bool on = EnvOn("MTG_BLOODSUN_LOTUS_SAC_PRUNE", true);   // DEFAULT ON (USER-decided); =0 the full menu
@@ -74647,12 +77163,18 @@ void BloodSunProvider::LotusSacrificeRestrict(const GameState& s, int controller
     { return BsIsBigLand(d) && d.params.produces_one_color; };
     // The entering Vale is not on the battlefield yet but is kept: one any-colour source (a Field is on it already).
     const bool entering_off_bf = def.params.etb_replace_sacrifice_untapped_lands > 0;
+    // Trial: the owner's revised preference is to give up the least mana
+    // first, then retain access to {B}{B}{R}, then {G}. Keep the former key
+    // behind the default-off switch for a paired full-search quality check.
+    static const bool mana_first = EnvOn("MTG_BLOODSUN_LOTUS_SAC_MANA_FIRST"); // DEFAULT OFF
     std::size_t best = 0;
-    int best_key[3] = { 1 << 20, 1 << 20, 1 << 20 };
+    int best_key[5] = { 1 << 20, 1 << 20, 1 << 20, 1 << 20, 1 << 20 };
     for (std::size_t k = 0; k < picks.size(); ++k)
     {
         const std::vector<int>& v = picks[k];
-        int nr = 0, ng = 0, nb = 0, lotus = (entering_off_bf && is_lotus(def)) ? 1 : 0, karoos = 0, untapped = 0;
+        if (BsLotusSacMana3On() && BsLotusPairTooCostly(s, v)) { continue; }
+        int nr = 0, ng = 0, nb = 0, lotus = (entering_off_bf && is_lotus(def)) ? 1 : 0;
+        int karoos = 0, untapped = 0, lost_mana = 0;
         bool self_victim = false;
         for (int i : v) { if (i < 0) { self_victim = true; } }   // the virtual (not yet entered) Field
         if (!entering_off_bf && !self_victim && std::find(v.begin(), v.end(), -1) == v.end()
@@ -74674,6 +77196,7 @@ void BloodSunProvider::LotusSacrificeRestrict(const GameState& s, int controller
             {
                 if (e.params.etb_bounce_land) { ++karoos; }
                 if (!pm.tapped) { ++untapped; }
+                lost_mana += std::max(1, e.params.produces_amount);
                 continue;
             }
             if (is_lotus(*d)) { ++lotus; continue; }
@@ -74686,10 +77209,28 @@ void BloodSunProvider::LotusSacrificeRestrict(const GameState& s, int controller
             }
             nr += r ? 1 : 0; ng += g ? 1 : 0; nb += b ? 1 : 0;
         }
-        const int gap = std::max(0, 1 - nr) + std::max(0, 1 - ng) + std::max(0, 2 - nb);
-        const int key[3] = { karoos, std::max(0, gap - lotus), untapped };
-        if (std::lexicographical_compare(key, key + 3, best_key, best_key + 3))
-        { best = k; std::copy(key, key + 3, best_key); }
+        const int br_gap = std::max(0, 1 - nr) + std::max(0, 2 - nb);
+        const int green_gap = std::max(0, 1 - ng);
+        int key[5];
+        if (mana_first)
+        {
+            // Spend a flexible Lotus source on the scarce tutor/Sun colours
+            // before green. The entering Lotus is included in `lotus`.
+            key[0] = lost_mana;
+            key[1] = std::max(0, br_gap - lotus);
+            key[2] = std::max(0, green_gap - std::max(0, lotus - br_gap));
+            key[3] = karoos;
+            key[4] = untapped;
+        }
+        else
+        {
+            key[0] = karoos;
+            key[1] = std::max(0, br_gap + green_gap - lotus);
+            key[2] = untapped;
+            key[3] = key[4] = 0;
+        }
+        if (std::lexicographical_compare(key, key + 5, best_key, best_key + 5))
+        { best = k; std::copy(key, key + 5, best_key); }
     }
     std::vector<int> keep = std::move(picks[best]);
     picks.clear();
@@ -74721,14 +77262,21 @@ bool BloodSunProvider::CastTriggerTargetsOpponentOnly(const GameState& s, int co
     // target; with two legal opposing permanents, exiling our own mana, land-drop enablers, Blood Sun,
     // or attackers has no benefit in the passive-opponent game. This is a quality-screened heuristic,
     // not a generic target equivalence. The engine checks the two-target premise and human chooser.
-    // Later hypothetical turns stay complete while the root lacks Blood Sun: narrowing them had
-    // changed early land and Fastbond choices in two blind ordinary games.
+    // Later hypothetical turns stay complete while the root has neither active nor held Blood Sun:
+    // narrowing them had changed early land and Fastbond choices in two blind ordinary games.
     static const bool on = EnvOn("MTG_BLOODSUN_ULAMOG_OPP_ONLY", true)
                         && !EnvOn("MTG_LEGACY_BLOODSUN_ULAMOG_OPP_ONLY"); // DEFAULT ON; legacy off
+    static const bool future_no_tutor = EnvOn("MTG_BLOODSUN_ULAMOG_FUTURE_NO_TUTOR", true); // DEFAULT ON; =0 restores the held-Sun-root guard
+    static const bool future_root_held_sun =
+        EnvOn("MTG_BLOODSUN_ULAMOG_FUTURE_ROOT_HELD_SUN", true); // DEFAULT ON; =0 restores the active-Sun-root guard
+    static const bool broad_future =
+        EnvOn("MTG_BLOODSUN_ULAMOG_OPP_BROAD_FUTURE"); // DEFAULT OFF; test tutor-root setup ordering
     return on && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::Tutor)
         && controller == 0 && s.active_player_index == 0 && !destroy && !untap_pump
-        && (!TurnSolver::DecisionRootOpen() || TurnSolver::DecisionRootBloodSun()
-            || s.TurnSeq() == TurnSolver::DecisionRootTurn());
+        && (broad_future || !TurnSolver::DecisionRootOpen() || TurnSolver::DecisionRootBloodSun()
+            || s.TurnSeq() == TurnSolver::DecisionRootTurn()
+            || (future_no_tutor && !TurnSolver::DecisionRootHasTutor())
+            || (future_root_held_sun && TurnSolver::DecisionRootHasBloodSunInHand()));
 }
 
 // Blood Sun perf part 4: the plan-list price (DecisionProvider::PlanListPricePer). DEFAULT OFF: a re-pricing that is inert
@@ -74744,6 +77292,441 @@ int BloodSunProvider::PlanListPricePer() const
 bool BloodSunProvider::NeverCast(const CardDefinition& def) const
 {
     return BloodSunPruneLive() && BloodSunMachinationsCastPruneOn() && def.params.look_top_target_player_exile_reorder > 0;
+}
+
+// Trial only: the broad held-Ulamog cast cut delayed blind wins. Five of the
+// six inspected failures began the changed decision with a tutor in hand;
+// the sixth actually cast Ulamog on that decision's current turn. Keep those
+// cases complete and cut only later hypothetical Ulamog casts from a root
+// with no Sun tutor, while the opponent is above 20 life. Keep every cast in
+// the root's credited round, including extra turns: seed 6261 wins on T6 by
+// casting Emrakul then Ulamog, while a speculative same-round Ulamog cut
+// delayed it to T7. This is a quality hypothesis, not a dominance proof, and
+// defaults off pending blind screens.
+// A separate default-off arm tries casts in later credited rounds from a root
+// with active Blood Sun even when a tutor is held. It preserves the root's
+// current round, including any extra turns that could use Ulamog to win now.
+bool BloodSunProvider::OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const
+{
+    static const bool grim_prune_trace = EnvOn("MTG_BLOODSUN_GRIM_PRUNE_TRACE"); // DEFAULT OFF; diagnostic
+    static std::atomic<int> grim_prune_trace_rows{0};
+    if (grim_prune_trace && def.card.m_name == "Grim Tutor" && s.turn_number == 3
+        && s.phase == Phase::PreCombatMain && TurnSolver::DecisionRootOpen()
+        && s.TurnSeq() == TurnSolver::DecisionRootTurn()
+        && BloodSunMachGrimMissingSunPair(s, controller)
+        && grim_prune_trace_rows.fetch_add(1) < 60)
+    {
+        std::cerr << "BS_GRIM_OFFER root=" << TurnSolver::DecisionRootOpen()
+                  << " seq=" << s.TurnSeq() << '/' << TurnSolver::DecisionRootTurn()
+                  << " sun=" << LandNonManaAbilitiesSuppressed(s)
+                  << " pair=" << BloodSunMachGrimMissingSunPair(s, controller)
+                  << " hand=";
+        for (const Card& c : s.ActivePlayer().hand) { std::cerr << c.m_name << ','; }
+        std::cerr << " bf=";
+        for (const Permanent& pm : s.battlefield) { std::cerr << pm.card.m_name << ','; }
+        std::cerr << '\n';
+    }
+    // Trial: with both tutors held and Sun still missing, a payable
+    // Machinations transmute can secure Sun before spending the flexible
+    // Grim Tutor. The plan-list filter already drops most Grim-first lines,
+    // but only after search has generated and scored their branches.
+    // Keep Grim when transmute is not yet payable; a Grim land search can
+    // then be the bridge that enables Machinations on this turn.
+    static const bool grim_after_payable_mach =
+        EnvOn("MTG_BLOODSUN_GRIM_AFTER_PAYABLE_MACH"); // DEFAULT OFF
+    // Seed 13617 bottoms two Rot Farms: Grim -> Fastbond on T3 develops
+    // enough lands to cast Sun on T5. Machinations can transmute on T3,
+    // but Sun cannot yet be cast, so the broad cut redirects setup and
+    // doubles search work. Require the combined fetch-and-cast bill.
+    static const bool grim_after_payable_mach_and_sun =
+        EnvOn("MTG_BLOODSUN_GRIM_AFTER_PAYABLE_MACH_AND_SUN"); // DEFAULT OFF
+    // Narrower bridge exception: when multiple lands are stranded in hand
+    // and no land-drop engine is already available, keep Grim -> Fastbond
+    // while Sun cannot be fetched and cast in the current turn.
+    static const bool grim_after_payable_mach_keep_stuck_lands =
+        EnvOn("MTG_BLOODSUN_GRIM_AFTER_PAYABLE_MACH_KEEP_STUCK_LANDS"); // DEFAULT OFF
+    if (grim_after_payable_mach && BloodSunPruneLive()
+        && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::Tutor)
+        && controller == s.active_player_index
+        && def.card.m_name == "Grim Tutor"
+        && !LandNonManaAbilitiesSuppressed(s)
+        && TurnSolver::DecisionRootOpen()
+        && s.TurnSeq() == TurnSolver::DecisionRootTurn()
+        && BloodSunMachGrimMissingSunPair(s, controller))
+    {
+        const CardDefinition* mach = CardDatabase::Instance().Lookup("Dimir Machinations");
+        const CardDefinition* sun = CardDatabase::Instance().Lookup("Blood Sun");
+        bool searchable_sun = false;
+        for (const Card& c : s.ActivePlayer().library)
+        { searchable_sun |= c.m_name == "Blood Sun"; }
+        if (searchable_sun && mach != nullptr && mach->params.transmute_cost.has_value()
+            && TurnSolver::CostPayableExact(s, *mach->params.transmute_cost, false))
+        {
+            bool combined_payable = false;
+            if ((grim_after_payable_mach_and_sun || grim_after_payable_mach_keep_stuck_lands)
+                && sun != nullptr)
+            {
+                ManaCost bill = *mach->params.transmute_cost;
+                const ManaCost& b = sun->card.m_mana_cost;
+                bill.generic += b.generic; bill.white += b.white; bill.blue += b.blue;
+                bill.black += b.black; bill.red += b.red; bill.green += b.green;
+                bill.colorless += b.colorless;
+                combined_payable = TurnSolver::CostPayableExact(s, bill, false);
+            }
+            bool cut = !grim_after_payable_mach_and_sun || combined_payable;
+            if (cut && grim_after_payable_mach_keep_stuck_lands && !combined_payable)
+            {
+                int held_lands = 0;
+                bool land_drop_engine = false;
+                for (const Card& c : s.ActivePlayer().hand)
+                {
+                    if (c.m_is_staged) { continue; }
+                    const CardDefinition* ld =
+                        LandFaceDefOf(CardDatabase::Instance().LookupCached(c));
+                    held_lands += ld != nullptr && ld->card.IsLand();
+                    land_drop_engine |= c.m_name == "Fastbond" || c.m_name == "Exploration";
+                }
+                for (const Permanent& pm : s.battlefield)
+                {
+                    land_drop_engine |= pm.controller_index == controller && !pm.def_absent
+                        && (pm.card.m_name == "Fastbond" || pm.card.m_name == "Exploration");
+                }
+                if (held_lands >= 2 && !land_drop_engine) { cut = false; }
+                if (grim_prune_trace && s.turn_number == 3 && grim_prune_trace_rows.load() <= 60)
+                { std::cerr << "BS_GRIM_BRIDGE held=" << held_lands
+                            << " engine=" << land_drop_engine << " cut=" << cut << '\n'; }
+            }
+            if (grim_prune_trace && s.turn_number == 3 && grim_prune_trace_rows.load() <= 60)
+            { std::cerr << "BS_GRIM_CUT combined=" << combined_payable << " cut=" << cut << '\n'; }
+            if (cut) { return false; }
+        }
+    }
+    // A Time Warp in hand can normally wait until an already-pending extra
+    // turn: lands untap before it must be cast, and no opponent turn is
+    // inserted. Restrict the trial to a hand that will not need to discard
+    // at this turn's cleanup; unusual resource and finite-search cases
+    // still require paired quality checks before enabling this rule.
+    static const bool defer_warp_when_pending =
+        EnvOn("MTG_BLOODSUN_DEFER_WARP_WHEN_PENDING"); // DEFAULT OFF
+    if (defer_warp_when_pending && BloodSunPruneLive()
+        && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::Tutor)
+        && controller == s.active_player_index
+        && def.card.m_name == "Time Warp"
+        && s.pending_extra_turns > 0
+        && s.ActivePlayer().hand.size() <= 7)
+    { return false; }
+    // Trial: when the Sun board can pay for an Emrakul already in hand,
+    // Ulamog's ten-mana cast loses the immediate extra turn and flying
+    // attacker. Check exact payment before removing that alternate cast.
+    static const bool ulamog_when_emrakul_payable =
+        EnvOn("MTG_BLOODSUN_ULAMOG_HELD_EMRAKUL_PAYABLE"); // DEFAULT OFF
+    if (ulamog_when_emrakul_payable && BloodSunPruneLive()
+        && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::Tutor)
+        && controller == s.active_player_index
+        && def.card.m_name == "Ulamog, the Ceaseless Hunger"
+        && LandNonManaAbilitiesSuppressed(s))
+    {
+        const CardDefinition* em = CardDatabase::Instance().Lookup("Emrakul, the Aeons Torn");
+        if (em != nullptr)
+        {
+            bool held = false;
+            for (const Card& c : s.ActivePlayer().hand)
+            { held |= c.m_name == "Emrakul, the Aeons Torn"; }
+            if (held && TurnSolver::CostPayableExact(s, em->card.m_mana_cost, false))
+            { return false; }
+        }
+    }
+    // Trial: Fastbond already permits any number of land plays. Exploration
+    // does not prevent Fastbond's damage trigger, so casting it adds no land
+    // plays or life to this deck's passive-opponent game.
+    static const bool skip_exploration_with_fastbond =
+        EnvOn("MTG_BLOODSUN_SKIP_EXPLORATION_WITH_FASTBOND"); // DEFAULT OFF
+    // A pre-Sun decision holding Machinations and Grim can choose the direct
+    // Machinations -> Sun setup instead of Grim -> Fastbond. Removing an
+    // Exploration cast from the latter speculative route made seed 13617
+    // value Grim -> Fastbond on T3 and delayed its fixed-hand win T6 -> T7.
+    // Keep that root's full menu while testing the narrower cast cut.
+    static const bool skip_exploration_keep_root_dual_tutor =
+        EnvOn("MTG_BLOODSUN_SKIP_EXPLORATION_FB_KEEP_ROOT_DUAL_TUTOR"); // DEFAULT OFF
+    // Seed 14801 kept Fastbond and Exploration but delayed a T7 win to T8
+    // when this cut changed the real T1 plan after Fastbond: two lands were
+    // held until T2. Keep the current credited round complete and test the
+    // cast cut only in hypothetical later-round continuations.
+    static const bool skip_exploration_future_only =
+        EnvOn("MTG_BLOODSUN_SKIP_EXPLORATION_FB_FUTURE_ONLY"); // DEFAULT OFF
+    // A Fastbond drawn or cast only in a speculative later round can alter
+    // the real root's setup choice and erase a round-win search witness.
+    // Only apply the cut once Fastbond is active in the real decision root.
+    static const bool skip_exploration_root_active =
+        EnvOn("MTG_BLOODSUN_SKIP_EXPLORATION_FB_ROOT_ACTIVE"); // DEFAULT OFF
+    if (skip_exploration_with_fastbond && BloodSunPruneLive()
+        && !HumanPlayActive() && !DecisionUnpruned()
+        && def.card.m_name == "Exploration"
+        && (!skip_exploration_root_active
+            || (TurnSolver::DecisionRootOpen()
+                && TurnSolver::DecisionRootHasActiveFastbond()))
+        && (!skip_exploration_future_only
+            || (TurnSolver::DecisionRootOpen()
+                && s.TurnSeq() != TurnSolver::DecisionRootTurn()
+                && s.turn_number != TurnSolver::DecisionRootNominalTurn()))
+        && !(skip_exploration_keep_root_dual_tutor && TurnSolver::DecisionRootOpen()
+             && !TurnSolver::DecisionRootBloodSun()
+             && !TurnSolver::DecisionRootHasBloodSunInHand()
+             && TurnSolver::DecisionRootHasMachinations()
+             && TurnSolver::DecisionRootHasGrimTutor()))
+    {
+        for (const Permanent& pm : s.battlefield)
+        {
+            if (pm.controller_index == controller && !pm.def_absent && pm.card.m_name == "Fastbond")
+            { return false; }
+        }
+    }
+    // A second Fastbond grants no additional land plays. Its extra trigger
+    // instead charges another life for every land beyond the first.
+    static const bool skip_duplicate_fastbond =
+        EnvOn("MTG_BLOODSUN_SKIP_DUP_FASTBOND"); // DEFAULT OFF
+    if (skip_duplicate_fastbond && BloodSunPruneLive()
+        && !HumanPlayActive() && !DecisionUnpruned()
+        && def.card.m_name == "Fastbond")
+    {
+        for (const Permanent& pm : s.battlefield)
+        {
+            if (pm.controller_index == controller && !pm.def_absent && pm.card.m_name == "Fastbond")
+            { return false; }
+        }
+    }
+    // Trial: a Time Warp first seen on a hypothetical later credited turn
+    // is not available to a nonclairvoyant root with neither Warp nor a
+    // tutor. Preserve every cast during the root's credited round, including
+    // its extra turns, and every future cast from a root that can seek Warp.
+    static const bool future_warp_no_root_route =
+        EnvOn("MTG_BLOODSUN_FUTURE_WARP_NO_ROOT_ROUTE"); // DEFAULT OFF
+    static const bool future_warp_keep_root_sun =
+        EnvOn("MTG_BLOODSUN_FUTURE_WARP_KEEP_ROOT_SUN"); // DEFAULT OFF
+    static const bool future_warp_keep_unpayable_held_sun =
+        EnvOn("MTG_BLOODSUN_FUTURE_WARP_KEEP_ROOT_UNPAYABLE_HELD_SUN"); // DEFAULT OFF
+    if (future_warp_no_root_route && BloodSunPruneLive()
+        && !HumanPlayActive() && !DecisionUnpruned()
+        && def.params.extra_turns_on_resolve > 0
+        && TurnSolver::DecisionRootOpen()
+        && s.TurnSeq() != TurnSolver::DecisionRootTurn()
+        && s.turn_number != TurnSolver::DecisionRootNominalTurn()
+        && !TurnSolver::DecisionRootHasTutor()
+        && !TurnSolver::DecisionRootHasTimeWarp()
+        && !(future_warp_keep_root_sun
+            && (TurnSolver::DecisionRootBloodSun()
+                || TurnSolver::DecisionRootHasBloodSunInHand()))
+        && !(future_warp_keep_unpayable_held_sun
+            && TurnSolver::DecisionRootHasBloodSunInHand()
+            && !TurnSolver::DecisionRootBloodSunPayable()))
+    {
+        static const bool trace_future_warp_cut =
+            EnvOn("MTG_BLOODSUN_FUTURE_WARP_CUT_TRACE"); // DEFAULT OFF; diagnostic
+        static std::atomic<int> trace_future_warp_rows{0};
+        if (trace_future_warp_cut && s.game_seed == 2040
+            && trace_future_warp_rows.fetch_add(1, std::memory_order_relaxed) < 100000)
+        {
+            std::fprintf(stderr,
+                         "[bs-future-warp-cut] root_seq=%d root_nominal=%d seq=%d nominal=%d"
+                         " root_sun=%d held_sun=%d payable_sun=%d root_tutor=%d root_warp=%d\n",
+                         TurnSolver::DecisionRootTurn(), TurnSolver::DecisionRootNominalTurn(),
+                         s.TurnSeq(), s.turn_number, TurnSolver::DecisionRootBloodSun() ? 1 : 0,
+                         TurnSolver::DecisionRootHasBloodSunInHand() ? 1 : 0,
+                         TurnSolver::DecisionRootBloodSunPayable() ? 1 : 0,
+                         TurnSolver::DecisionRootHasTutor() ? 1 : 0,
+                         TurnSolver::DecisionRootHasTimeWarp() ? 1 : 0);
+        }
+        return false;
+    }
+    // Trial: a tutor first drawn in a later hypothetical credited round is
+    // unavailable at the actual decision root. Preserve the whole current
+    // round, including granted extra turns, and preserve roots with a tutor
+    // or Blood Sun already in hand/on board. Those visible routes can turn
+    // land setup into a real next-round search; seed 11429 shows why cutting
+    // their future continuations changes an Exploration decision.
+    static const bool future_tutor_no_root_route =
+        EnvOn("MTG_BLOODSUN_FUTURE_TUTOR_NO_ROOT_ROUTE"); // DEFAULT OFF
+    // A held Time Warp can carry a setup board into the extra-turn round
+    // where a drawn tutor becomes useful. Blind seed 14003 keeps two Warps
+    // and active Exploration; cutting its future tutor continuations made
+    // the search spend its land drops before the T7 Blood Sun chain.
+    static const bool future_tutor_keep_root_warp =
+        EnvOn("MTG_BLOODSUN_FUTURE_TUTOR_KEEP_ROOT_WARP"); // DEFAULT OFF; refinement trial
+    // Seed 14167's active root Burgeoning made the T3 land sequence worth
+    // preserving; cutting a speculative tutor continuation held City in
+    // hand and widened the following T4 search from 321 to 397,390 scored
+    // candidates. Keep such roots while testing the future-tutor prune.
+    static const bool future_tutor_keep_root_burgeoning =
+        EnvOn("MTG_BLOODSUN_FUTURE_TUTOR_KEEP_ROOT_BURGEONING"); // DEFAULT OFF
+    // Trial: Burgeoning protects a visible setup only when the root can
+    // actually deploy a land without first finding Sun. A lone Lotus Field
+    // cannot provide that ordinary pre-Sun route (seed 14412 T5 roots).
+    static const bool future_tutor_burgeoning_needs_safe_land =
+        EnvOn("MTG_BLOODSUN_FUTURE_TUTOR_BURGEONING_NEEDS_SAFE_LAND"); // DEFAULT OFF
+    if (future_tutor_no_root_route && BloodSunPruneLive()
+        && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::Tutor)
+        && (def.card.m_name == "Grim Tutor" || def.card.m_name == "Diabolic Revelation")
+        && TurnSolver::DecisionRootOpen()
+        && s.TurnSeq() != TurnSolver::DecisionRootTurn()
+        && s.turn_number != TurnSolver::DecisionRootNominalTurn()
+        && !TurnSolver::DecisionRootHasTutor()
+        && !(future_tutor_keep_root_warp && TurnSolver::DecisionRootHasTimeWarp())
+        && !(future_tutor_keep_root_burgeoning && TurnSolver::DecisionRootHasActiveBurgeoning()
+            && (!future_tutor_burgeoning_needs_safe_land
+                || TurnSolver::DecisionRootHasNonsacrificeLand()))
+        && !TurnSolver::DecisionRootBloodSun()
+        && !TurnSolver::DecisionRootHasBloodSunInHand())
+    { return false; }
+    static const bool future_no_tutor_cast = EnvOn("MTG_BLOODSUN_ULAMOG_FUTURE_CAST_NO_TUTOR");
+    static const bool future_root_sun_cast = EnvOn("MTG_BLOODSUN_ULAMOG_FUTURE_CAST_ROOT_SUN"); // DEFAULT OFF; root-Sun trial
+    // The heavy pre-Sun Revelation roots can search for a future Ulamog,
+    // but they cannot cast one in the current credited round. Test omitting
+    // only hypothetical later-round casts when Ulamog was not held at the
+    // actual root; preserve current-round and visible held-finisher routes.
+    static const bool future_pre_sun_tutor_cast =
+        EnvOn("MTG_BLOODSUN_ULAMOG_FUTURE_CAST_PRE_SUN_TUTOR"); // DEFAULT OFF
+    static const bool future_pre_sun_keep_sole_grim =
+        EnvOn("MTG_BLOODSUN_ULAMOG_FUTURE_CAST_PRESERVE_SOLE_GRIM"); // DEFAULT OFF
+    // A sole Grim is a visible route to Sun, but in an early 20-life
+    // one-head root it still cannot make an unseen, unheld Ulamog cast
+    // in a later nominal round the necessary setup line. Isolate that
+    // exception from the two-head rule, where Ulamog needs more attacks.
+    static const bool future_20hp_sole_grim =
+        EnvOn("MTG_BLOODSUN_ULAMOG_FUTURE_CAST_20HP_SOLE_GRIM"); // DEFAULT OFF
+    // The repaired Grim-only guard has passed T1-T3 quality screens. Probe
+    // one later setup turn without admitting the dual-tutor/Fastbond roots
+    // that lost visible land or Blood Sun development in the broad trial.
+    static const bool future_20hp_sole_grim_t4 =
+        EnvOn("MTG_BLOODSUN_ULAMOG_FUTURE_CAST_20HP_SOLE_GRIM_T4"); // DEFAULT OFF
+    // Wider trial for an early pre-Sun 20-life root. Retain this
+    // separately so the sole-Grim result can be measured on its own.
+    static const bool future_20hp_early_pre_sun =
+        EnvOn("MTG_BLOODSUN_ULAMOG_FUTURE_CAST_20HP_EARLY_PRE_SUN"); // DEFAULT OFF
+    // Seed 3004's fixed Grim-bottom T2 root has active Exploration and a
+    // Blooming Marsh in hand. Removing the later Ulamog continuation makes
+    // it pass up that land drop and delays the visible Sun setup by a turn.
+    static const bool future_20hp_keep_active_exploration =
+        EnvOn("MTG_BLOODSUN_ULAMOG_FUTURE_CAST_20HP_KEEP_ACTIVE_EXPLORATION"); // DEFAULT OFF
+    // A held Ulamog with a visible tutor but no held Warp can still be
+    // cast this round. Probe cutting only speculative casts in later
+    // nominal rounds before Sun has been found; the tutor can instead
+    // fetch the missing Sun or the stronger Emrakul route.
+    static const bool future_pre_sun_held_with_tutor_cast =
+        EnvOn("MTG_BLOODSUN_ULAMOG_FUTURE_CAST_HELD_TUTOR_NO_WARP"); // DEFAULT OFF
+    static const bool future_pre_sun_held_late_only =
+        EnvOn("MTG_BLOODSUN_ULAMOG_FUTURE_CAST_HELD_TUTOR_LATE_ONLY"); // DEFAULT OFF
+    static const bool future_pre_sun_held_two_big =
+        EnvOn("MTG_BLOODSUN_ULAMOG_FUTURE_CAST_HELD_TUTOR_TWO_BIG"); // DEFAULT OFF
+    static const bool future_pre_sun_held_fastbond_big =
+        EnvOn("MTG_BLOODSUN_ULAMOG_FUTURE_CAST_HELD_TUTOR_FASTBOND_BIG"); // DEFAULT OFF
+    const bool early_sole_grim_root = TurnSolver::DecisionRootHasGrimTutor()
+        && !TurnSolver::DecisionRootHasMachinations()
+        && TurnSolver::DecisionRootRevelationCount() == 0
+        && TurnSolver::DecisionRootNominalTurn()
+            <= (future_20hp_sole_grim_t4 ? 4 : 3);
+    const bool twenty_life_trial = s.players[1].life == 20
+        && ((future_20hp_early_pre_sun
+             && TurnSolver::DecisionRootNominalTurn() <= 3)
+            || (future_20hp_sole_grim && early_sole_grim_root))
+        && !TurnSolver::DecisionRootBloodSun()
+        && !TurnSolver::DecisionRootHasBloodSunInHand()
+        && !TurnSolver::DecisionRootHasUlamog()
+        && !(future_20hp_keep_active_exploration
+            && TurnSolver::DecisionRootHasActiveExploration()
+            && TurnSolver::DecisionRootHasNonsacrificeLand());
+    if ((future_no_tutor_cast || future_root_sun_cast || future_pre_sun_tutor_cast
+            || future_pre_sun_held_with_tutor_cast)
+        && BloodSunPruneLive() && !HumanPlayActive()
+        && !DecisionUnpruned(UnprunedGate::Tutor)
+        && controller == 0 && s.active_player_index == 0
+        && def.card.m_name == "Ulamog, the Ceaseless Hunger"
+        && TurnSolver::DecisionRootOpen()
+        && s.TurnSeq() != TurnSolver::DecisionRootTurn()
+        && s.turn_number != TurnSolver::DecisionRootNominalTurn()
+        && ((future_no_tutor_cast && !TurnSolver::DecisionRootHasTutor())
+            || (future_root_sun_cast && TurnSolver::DecisionRootBloodSun())
+            || (future_pre_sun_tutor_cast && !TurnSolver::DecisionRootBloodSun()
+                && !TurnSolver::DecisionRootHasBloodSunInHand()
+                && !TurnSolver::DecisionRootHasUlamog()
+                // Grim without another tutor type is the visible route to Sun
+                // or Revelation; keep its future-finisher credit in bottoming.
+                && !(future_pre_sun_keep_sole_grim
+                    && TurnSolver::DecisionRootHasGrimTutor()
+                    && !TurnSolver::DecisionRootHasMachinations()
+                    && TurnSolver::DecisionRootRevelationCount() == 0
+                    && !twenty_life_trial))
+            || (future_pre_sun_held_with_tutor_cast
+                && !TurnSolver::DecisionRootBloodSun()
+                && !TurnSolver::DecisionRootHasBloodSunInHand()
+                && TurnSolver::DecisionRootHasUlamog()
+                && TurnSolver::DecisionRootHasTutor()
+                && !TurnSolver::DecisionRootHasTimeWarp()
+                && (!future_pre_sun_held_two_big
+                    || TurnSolver::DecisionRootBigLandInHandCount() >= 2
+                    || (future_pre_sun_held_fastbond_big
+                        && TurnSolver::DecisionRootHasActiveFastbond()
+                        && TurnSolver::DecisionRootBigLandInHandCount() >= 1))
+                && (!future_pre_sun_held_late_only
+                    || (TurnSolver::DecisionRootMaxTurns() > 0
+                        && TurnSolver::DecisionRootNominalTurn()
+                            >= TurnSolver::DecisionRootMaxTurns() - 2))))
+        && (s.players[1].life > 20 || twenty_life_trial))
+    { return false; }
+    return true;
+}
+
+int BloodSunProvider::LandEntryOrderClass(const GameState& s, int controller, const CardDefinition& def) const
+{
+    if (controller != s.active_player_index || !def.card.IsLand()) { return -1; }
+    // The enumeration fold needs entry commutativity, not merely an equal
+    // final state. Pre-Sun bouncelands and sacrifice lands do not satisfy it.
+    if (!LandNonManaAbilitiesSuppressed(s)) { return -1; }
+    return LandOrderSeenUniformClass(s);
+}
+
+int BloodSunProvider::LandOrderSeenUniformClass(const GameState& s) const
+{
+    static const bool active_on = EnvOn("MTG_BLOODSUN_LAND_ORDER_CLASS", true); // DEFAULT ON; =0 exact-order control
+    static const bool pre_on = EnvOn("MTG_BLOODSUN_PRESUN_LAND_ORDER_CLASS", true); // DEFAULT ON; =0 keeps exact order
+    static const bool pre_root_mach_only = EnvOn("MTG_BLOODSUN_PRESUN_ROOT_MACH_ONLY", true); // DEFAULT ON; =0 broad trial
+    if (!BloodSunPruneLive() || HumanPlayActive() || DecisionUnpruned()) { return -1; }
+    if (!LandNonManaAbilitiesSuppressed(s))
+    {
+        if (!pre_on) { return -1; }
+        if (pre_root_mach_only
+            && (!TurnSolver::DecisionRootOpen() || !TurnSolver::DecisionRootHasMachinations()
+                || TurnSolver::DecisionRootHasBloodSunInHand()))
+        { return -1; }
+        // If a Sun was cast and removed this turn, its battlefield position
+        // no longer divides the land entries. Refuse to fold in that case.
+        for (const Card& c : s.exile) { if (c.m_name == "Blood Sun") { return -1; } }
+        for (const Player& pl : s.players)
+        { for (const Card& c : pl.graveyard) { if (c.m_name == "Blood Sun") { return -1; } } }
+        return 0;
+    }
+    if (!active_on) { return -1; }
+    static const bool keep_revelation_chain =
+        EnvOn("MTG_BLOODSUN_LAND_ORDER_KEEP_REV_CHAIN", true); // DEFAULT ON; =0 probes the unguarded fold
+    if (keep_revelation_chain && s.ActivePlayer().lands_played_this_turn >= 2)
+    {
+        int big_lands_entered = 0;
+        for (const Permanent& pm : s.battlefield)
+        {
+            if (pm.controller_index != s.active_player_index || !pm.entered_this_turn) { continue; }
+            const std::string& name = pm.card.m_name.str();
+            if (name == "Lotus Field" || name == "Lotus Vale" || name == "Scorched Ruins")
+            { if (++big_lands_entered == 2) { break; } }
+        }
+        if (big_lands_entered >= 2)
+        {
+            for (const Card& c : s.ActivePlayer().hand)
+            { if (c.m_name == "Diabolic Revelation") { return -1; } }
+        }
+    }
+    // With Blood Sun active, these lands have no entry choices or triggers.
+    // The engine's existing land-order fold still verifies complete post-entry
+    // state identity before skipping a later twin.
+    return 0;
 }
 
 // Step 6d item 3 (USER, VERBATIM): "On the Red-source exception we only need one red source." -> Rakdos Carnarium and
@@ -74810,6 +77793,90 @@ static bool BsSunCastableWith(const GameState& s, int controller, const CardDefi
     }
     return TapForCostDirect(probe, sun.card.m_mana_cost, /*for_creature=*/false);
 }
+// A tutor for Blood Sun has a different colour bill from the Sun itself. In particular,
+// Machinations' transmute costs {1}{B}{B}, not its printed {2}{B} spell cost.
+static bool BsTutorSunRoutePays(const GameState& s, int controller, const ManaCost& tutor_cost,
+                                const ManaCost& sun_cost, bool tutor_now)
+{
+    auto pays = [&](const ManaCost& cost, bool next_turn)
+    {
+        GameState probe = s;
+        probe.active_player_index = controller;
+        if (next_turn)
+        {
+            for (Permanent& pm : probe.battlefield)
+            { if (pm.controller_index == controller) { pm.tapped = false; } }
+        }
+        return TapForCostDirect(probe, cost, /*for_creature=*/false);
+    };
+    // These are separate turns: tutor first, Blood Sun after drawing no additional mana.
+    return pays(tutor_cost, !tutor_now) && pays(sun_cost, true);
+}
+static bool BsLotusTutorSunRoute(const GameState& s, int controller, const CardDefinition& lotus)
+{
+    const Player& pl = s.players[static_cast<std::size_t>(controller)];
+    const CardDefinition* sun = CardDatabase::Instance().Lookup("Blood Sun");
+    if (sun == nullptr) { return false; }
+    bool sun_in_library = false;
+    for (const Card& c : pl.library) { if (c.m_name == "Blood Sun") { sun_in_library = true; break; } }
+    if (!sun_in_library) { return false; }
+    std::vector<ManaCost> tutor_costs;
+    for (const Card& c : pl.hand)
+    {
+        if (c.m_is_staged) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        if (c.m_name == "Grim Tutor" && pl.life > 3) { tutor_costs.push_back(d->card.m_mana_cost); }
+        else if (c.m_name == "Dimir Machinations" && d->params.transmute_cost.has_value())
+        { tutor_costs.push_back(*d->params.transmute_cost); }
+    }
+    if (tutor_costs.empty()) { return false; }
+    const std::vector<std::vector<int>> picks =
+        LotusSacrificePicksImpl(s, controller, lotus, -1, /*virtual_self=*/true);
+    if (picks.empty() || (BsLotusSacMana3On() && BsLotusPairTooCostly(s, picks.front()))) { return false; }
+    const bool tutor_now = controller == s.active_player_index
+        && lotus.params.etb_replace_sacrifice_untapped_lands > 0; // Vale enters untapped; Field does not
+    // Either Lotus produces three mana of any one colour. That pays the tutor's
+    // {1}{B}{B} on one turn and Blood Sun's {2}{R} on the next, even with no
+    // other land. The only useful question here is whether the Lotus is needed.
+    for (const ManaCost& cost : tutor_costs)
+    {
+        if (controller == s.active_player_index
+            && (!TurnSolver::DecisionRootOpen() || s.TurnSeq() == TurnSolver::DecisionRootTurn()))
+        {
+            GameState before_lotus = s;
+            if (TapForCostDirect(before_lotus, cost, /*for_creature=*/false))
+            {
+                // Pay the tutor first. With Sun in hand, the held-Sun Lotus gate
+                // then decides whether a Lotus is needed for red. Field can use
+                // tapped victims; Vale can be played next turn without delaying Sun.
+                // Apply this only to this decision's turn. Narrowing a speculative
+                // future route changed the seed-17 turn-one setup to pass.
+                continue;
+            }
+        }
+        if (BsTutorSunRoutePays(s, controller, cost, sun->card.m_mana_cost, tutor_now)) { continue; }
+        bool ordinary_drop_works = false;
+        std::vector<std::string> tried;
+        for (int j = 0; j < static_cast<int>(pl.hand.size()); ++j)
+        {
+            const CardDefinition* d = LandFaceDefOf(CardDatabase::Instance().LookupCached(pl.hand[static_cast<std::size_t>(j)]));
+            if (d == nullptr || !d->card.IsLand() || pl.hand[static_cast<std::size_t>(j)].m_impulse_no_land
+                || d->params.etb_replace_sacrifice_untapped_lands > 0 || d->params.etb_sacrifice_lands > 0)
+            { continue; }
+            const std::string& name = pl.hand[static_cast<std::size_t>(j)].m_name.str();
+            if (std::find(tried.begin(), tried.end(), name) != tried.end()) { continue; }
+            tried.push_back(name);
+            GameState drop = s;
+            drop.active_player_index = controller;
+            if (PlayLandFromHand(drop, static_cast<std::size_t>(j), *d, LandPlayOptions{})
+                && BsTutorSunRoutePays(drop, controller, cost, sun->card.m_mana_cost, tutor_now))
+            { ordinary_drop_works = true; break; }
+        }
+        if (!ordinary_drop_works) { return true; }
+    }
+    return false;
+}
 // ...and does a NON-SACRIFICING land in hand (one whose entry sacrifices no land: not a Lotus, not Scorched Ruins)
 // make it castable instead? Then the Lotus is not the drop (USER: "The Lotus plan is just a backup plan").
 static bool BsNonSacLandCastsSun(const GameState& s, int controller, const CardDefinition& sun, bool next_turn)
@@ -74828,9 +77895,111 @@ static bool BsNonSacLandCastsSun(const GameState& s, int controller, const CardD
     }
     return false;
 }
+// Trial arm: before Blood Sun, a Lotus never eats another Lotus or a pair
+// producing over three mana (including two bouncelands).
+// Read the already-restricted victim menu, so this checks the actual B13
+// default pair. A virtual entering Field (-1) is not an existing mana source.
+static bool BsLotusSacCostly(const GameState& s, int controller, const CardDefinition& def)
+{
+    if (!BsLotusSacMana3On()) { return false; }
+    const std::vector<std::vector<int>> picks =
+        LotusSacrificePicksImpl(s, controller, def, -1, /*virtual_self=*/true);
+    if (picks.empty()) { return false; }
+    const std::vector<int>& pair = picks.front();
+    if (BsLotusPairTooCostly(s, pair)) { return true; }
+    if (BsLotusPairLostMana(s, pair) < 3) { return false; }
+    // Trading exactly three mana is only useful to unlock the held Sun's red.
+    // A tapped red source still counts as access for this comparison: it untaps
+    // next turn, so trading it merely for tempo is not the colour exception.
+    for (const Permanent& pm : s.battlefield)
+    {
+        if (pm.controller_index != controller || !pm.card.IsLand()) { continue; }
+        const CardDefinition* land = CardDatabase::Instance().LookupCached(pm.card);
+        if (land != nullptr && BsProducesRed(EffectiveLandDef(s, *land).params)) { return true; }
+    }
+    return false;
+}
 bool BloodSunProvider::LandPlayOffered(const GameState& s, int controller, const CardDefinition& def) const
 {
-    if (!BloodSunPruneLive() || !BsIsBigLand(def) || LandNonManaAbilitiesSuppressed(s)) { return true; }
+    if (!BloodSunPruneLive()) { return true; }
+    // The broad first-drop trial increased search work in the gate population.
+    // On the second turn-one drop, Blooming Marsh can enter untapped now while
+    // Tomb retains the option to enter untapped later. Both provide {B}/{G}.
+    // Keep City of Brass: its blue access can matter before Sun, even when a
+    // fastland plus the first land already cover black and red.
+    static const bool t1_fastland_first = EnvOn("MTG_BLOODSUN_T1_FASTLAND_FIRST"); // DEFAULT OFF; broad comparison arm
+    static const bool t1_fastland_second = EnvOn("MTG_BLOODSUN_T1_FASTLAND_SECOND", true); // DEFAULT ON; =0 restores the Tomb choice
+    const int t1_drops = s.players[static_cast<std::size_t>(controller)].lands_played_this_turn;
+    const bool broad_first = t1_fastland_first && t1_drops == 0
+        && (def.card.m_name == "Overgrown Tomb" || def.card.m_name == "City of Brass");
+    bool narrow_second = t1_fastland_second && t1_drops == 1
+        && def.card.m_name == "Overgrown Tomb";
+    if (narrow_second)
+    {
+        int own_lands = 0;
+        for (const Permanent& pm : s.battlefield)
+        { own_lands += pm.controller_index == controller && pm.card.IsLand(); }
+        // Blooming Marsh taps on entry once three other lands are present.
+        narrow_second = own_lands <= 2;
+    }
+    if ((broad_first || narrow_second)
+        && s.turn_number == 1
+        && controller == s.active_player_index
+        && !LandNonManaAbilitiesSuppressed(s))
+    {
+        bool fastland = false, route = false;
+        for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+        {
+            if (c.m_is_staged || c.m_impulse_no_land) { continue; }
+            const std::string& name = c.m_name.str();
+            if (name == "Blooming Marsh" || (broad_first && name == "Copperline Gorge"))
+            { fastland = true; }
+            if (name == "Blood Sun" || name == "Grim Tutor" || name == "Dimir Machinations"
+                || name == "Diabolic Revelation") { route = true; }
+        }
+        if (fastland && !route) { return false; }
+    }
+    // With Blood Sun active, a Lotus in hand enters untapped without sacrificing lands.
+    // For this deck it produces the same choice of one colour as a simple one-mana land,
+    // plus two generic mana. Play/put the Lotus first and keep the smaller land for a
+    // later drop. Filter lands can split colours via another source, Karoos make two
+    // mana, and Scorched Ruins makes four, so those alternatives remain searched.
+    // Limit the trial to the current decision turn. Applying it in speculative
+    // future turns changed a pre-Sun Grim Tutor choice in blind seed 7615 and
+    // delayed a turn-five win despite no actual land-choice conflict.
+    if (BsSunLotusOverSmallOn() && LandNonManaAbilitiesSuppressed(s) && def.card.IsLand()
+        && (!TurnSolver::DecisionRootOpen() || s.TurnSeq() == TurnSolver::DecisionRootTurn())
+        && !BsIsBigLand(def))
+    {
+        const CardParams& e = EffectiveLandDef(s, def).params;
+        if (e.produces_amount <= 1 && !e.is_filter && !e.etb_bounce_land)
+        {
+            for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+            {
+                if (c.m_is_staged || c.m_impulse_no_land) { continue; }
+                if (c.m_name == "Lotus Vale" || c.m_name == "Lotus Field") { return false; }
+            }
+        }
+    }
+    // Under Blood Sun, City of Brass enters untapped and its tap-damage
+    // trigger is removed. Its any-colour mana therefore dominates a simple
+    // fastland or Tomb for this land drop; keep the narrower land for later.
+    // Only the current decision turn is searched under this trial, to avoid
+    // a speculative future land choice changing an earlier setup decision.
+    if (BsSunCityOverSmallOn() && LandNonManaAbilitiesSuppressed(s)
+        && (!TurnSolver::DecisionRootOpen() || s.TurnSeq() == TurnSolver::DecisionRootTurn()))
+    {
+        const std::string& nm = def.card.m_name.str();
+        if (nm == "Blooming Marsh" || nm == "Copperline Gorge" || nm == "Overgrown Tomb")
+        {
+            for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+            {
+                if (!c.m_is_staged && !c.m_impulse_no_land && c.m_name == "City of Brass")
+                { return false; }
+            }
+        }
+    }
+    if (!BsIsBigLand(def) || LandNonManaAbilitiesSuppressed(s)) { return true; }
     const CardParams& p = def.params;
     if (!BsProducesRed(p)) { return false; }                           // Scorched Ruins
     const Player& pl = s.players[static_cast<std::size_t>(controller)];
@@ -74844,7 +78013,6 @@ bool BloodSunProvider::LandPlayOffered(const GameState& s, int controller, const
         if (BsIsBigLand(*d) && BsProducesRed(d->params) && d->params.etb_replace_sacrifice_untapped_lands > 0)
         { vale_in_hand = true; }
     }
-    if (sun == nullptr) { return false; }
     int lands = 0, untapped = 0;
     for (const Permanent& pm : s.battlefield)
     {
@@ -74853,6 +78021,20 @@ bool BloodSunProvider::LandPlayOffered(const GameState& s, int controller, const
         if (!pm.tapped) { ++untapped; }
     }
     const bool our_turn = controller == s.active_player_index;
+    if (sun == nullptr)
+    {
+        // A Lotus can also be the missing black source for Grim Tutor or a Machinations transmute.
+        // The tutor and Blood Sun must each be payable on successive turns after the sacrifice.
+        // Offer this setup rescue only during the decision's current turn. Looking for it in
+        // hypothetical later turns changed mulligan bottoms and opening setup choices before
+        // the extra branch could actually be used. A later real turn gets its own root search.
+        if (!BsLotusTutorRouteOn() || lands < 2) { return false; }
+        if (TurnSolver::DecisionRootOpen() && s.TurnSeq() != TurnSolver::DecisionRootTurn()) { return false; }
+        if (p.etb_replace_sacrifice_untapped_lands > 0)
+        { if (untapped < p.etb_replace_sacrifice_untapped_lands) { return false; } }
+        else if (vale_in_hand) { return false; }
+        return BsLotusTutorSunRoute(s, controller, def);
+    }
     // Step 6d item 3: a put on the OPPONENT's turn (Burgeoning) -- Lotus Vale and Lotus Field alike (USER: "equivalent
     // there"), judged for OUR NEXT TURN: >= 2 other lands of ours, our other mana could not cast Blood Sun then, and no
     // non-sacrificing land in hand, put instead, would. The Field-only-without-a-Vale prune is our land PLAY's only.
@@ -74861,7 +78043,8 @@ bool BloodSunProvider::LandPlayOffered(const GameState& s, int controller, const
         const int need = std::max(p.etb_replace_sacrifice_untapped_lands, p.etb_sacrifice_lands);
         if (lands < need) { return false; }
         return !BsSunCastableWith(s, controller, *sun, -1, /*next_turn=*/true)
-            && !BsNonSacLandCastsSun(s, controller, *sun, /*next_turn=*/true);
+            && !BsNonSacLandCastsSun(s, controller, *sun, /*next_turn=*/true)
+            && !BsLotusSacCostly(s, controller, def);
     }
     // Our land play: the other mana cannot cast Blood Sun this turn, and no non-sacrificing land in hand, played
     // instead, would (USER: "The Lotus plan is just a backup plan").
@@ -74874,9 +78057,93 @@ bool BloodSunProvider::LandPlayOffered(const GameState& s, int controller, const
     {
         if (untapped < p.etb_replace_sacrifice_untapped_lands) { return false; }
         if (sun->card.m_mana_cost.ManaValue() > p.produces_amount) { return false; }   // the Vale alone must pay it
-        return lotus_needed();
+        return lotus_needed() && !BsLotusSacCostly(s, controller, def);
     }
     // Lotus Field
     if (lands < p.etb_sacrifice_lands || vale_in_hand) { return false; }
-    return lotus_needed();
+    return lotus_needed() && !BsLotusSacCostly(s, controller, def);
+}
+bool BloodSunProvider::OffersLandDeferral(const GameState& s) const
+{
+    // With Sun active, held lands enter without their sacrifice/bounce/tapped-entry abilities.
+    // If this hand cannot reveal another land before the turn ends, playing one now adds a mana
+    // source and leaves every later turn's drop available. A tutor or another Sun can reveal a
+    // better land after the current cast, so those hands retain the hold line. Fastbond's life
+    // cost also makes a land drop a real choice. The generic list filter keeps land-after-cast
+    // plans, which covers Exploration cast before the next drop.
+    static const bool active_sun_drop = EnvOn("MTG_BLOODSUN_ACTIVE_SUN_USE_DROP"); // DEFAULT OFF; A/B
+    static const bool broad_bottom_trial = EnvOn("MTG_BLOODSUN_ACTIVE_SUN_DROP_BROAD_BOTTOM_TRIAL"); // DEFAULT OFF; diagnostic A/B
+    static const bool keep_bottomed_tutor = EnvOn("MTG_BLOODSUN_ACTIVE_SUN_DROP_KEEP_BOTTOMED_TUTOR"); // DEFAULT OFF; A/B
+    if (active_sun_drop && BloodSunPruneLive() && !HumanPlayActive() && !DecisionUnpruned()
+        && (broad_bottom_trial || t_bottom_trial_start_sun != 0)
+        && !(keep_bottomed_tutor && t_bottom_trial_start_sun == 0
+             && t_bottom_trial_removed_sun_tutor == 1)
+        && LandNonManaAbilitiesSuppressed(s))
+    {
+        bool fastbond = false, reveal_land = false;
+        for (const Permanent& pm : s.battlefield)
+        {
+            fastbond |= pm.controller_index == s.active_player_index && !pm.def_absent
+                && pm.card.m_name == "Fastbond";
+        }
+        for (const Card& c : s.ActivePlayer().hand)
+        {
+            const std::string& name = c.m_name.str();
+            reveal_land |= name == "Blood Sun" || name == "Diabolic Revelation"
+                || name == "Grim Tutor" || name == "Dimir Machinations";
+        }
+        if (!fastbond && !reveal_land) { return false; }
+    }
+    // Trial: on turn one, passing with no land in play while an ordinary
+    // untapped land is available cannot improve this passive matchup. A
+    // later tutor valuation must not make that zero-mana pass attractive.
+    static const bool first_land = EnvOn("MTG_BLOODSUN_FIRST_LAND_DROP"); // DEFAULT OFF
+    if (first_land && BloodSunPruneLive() && !HumanPlayActive() && !DecisionUnpruned()
+        && s.turn_number == 1 && !LandNonManaAbilitiesSuppressed(s))
+    {
+        bool land_in_play = false, ordinary_land = false;
+        for (const Permanent& pm : s.battlefield)
+        {
+            land_in_play |= pm.controller_index == s.active_player_index
+                && !pm.def_absent && pm.card.IsLand();
+        }
+        if (!land_in_play)
+        {
+            for (const Card& c : s.ActivePlayer().hand)
+            {
+                if (c.m_is_staged) { continue; }
+                const std::string& nm = c.m_name.str();
+                ordinary_land |= nm == "City of Brass" || nm == "Blooming Marsh"
+                              || nm == "Copperline Gorge" || nm == "Graven Cairns";
+            }
+            if (ordinary_land) { return false; }
+        }
+    }
+    // Trial: before Sun, a no-cost ordinary land drop is a strictly useful
+    // resource when the hand has no current Sun/tutor line to cast first.
+    // Keep deferral for bounce/sacrifice lands, active Fastbond's life cost,
+    // and hands that can fetch/cast Sun before choosing a land.
+    static const bool safe_drop = EnvOn("MTG_BLOODSUN_PRE_SUN_USE_SAFE_DROP"); // DEFAULT OFF
+    static const bool safe_drop_keep_exploration =
+        EnvOn("MTG_BLOODSUN_PRE_SUN_SAFE_DROP_KEEP_EXPLORATION"); // DEFAULT OFF; A/B
+    if (!safe_drop || !BloodSunPruneLive() || LandNonManaAbilitiesSuppressed(s)
+        || HumanPlayActive() || DecisionUnpruned()) { return true; }
+    for (const Permanent& pm : s.battlefield)
+    {
+        if (pm.controller_index == s.active_player_index && !pm.def_absent
+            && (pm.card.m_name == "Fastbond"
+                || (safe_drop_keep_exploration && pm.card.m_name == "Exploration")))
+        { return true; }
+    }
+    bool ordinary_land = false;
+    for (const Card& c : s.ActivePlayer().hand)
+    {
+        if (c.m_is_staged) { continue; }
+        const std::string& nm = c.m_name.str();
+        if (nm == "Blood Sun" || nm == "Grim Tutor" || nm == "Dimir Machinations"
+            || nm == "Diabolic Revelation") { return true; }
+        ordinary_land |= nm == "City of Brass" || nm == "Blooming Marsh"
+                      || nm == "Copperline Gorge" || nm == "Graven Cairns";
+    }
+    return !ordinary_land;
 }

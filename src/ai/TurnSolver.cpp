@@ -474,10 +474,25 @@ static std::atomic<long long> g_w0_chain_prescans{0};    // rank-0 walks that pu
 // post-apply duplication makes it one.
 static std::atomic<long long> g_w0_unif_miss_nomemo{0};  // rank sibling never reported a count
 static std::atomic<long long> g_w0_unif_miss_multi{0};   // it reported 2+ class-on breakpoints
+// MTG_W0_MULTI_KEY_CENSUS: read-only post-apply comparison for the multi-breakpoint
+// uniform variants that the exact <=1 identity deliberately leaves in the search.
+static std::atomic<long long> g_w0_multi_rank{0}, g_w0_multi_uniform{0};
+static std::atomic<long long> g_w0_multi_same{0}, g_w0_multi_different{0};
+static std::atomic<long long> g_w0_multi_no_rank{0}, g_w0_multi_two{0}, g_w0_multi_more{0};
 static std::atomic<long long> g_w0_chain_miss_noci{0};   // rank 0 never published a ci
 static std::atomic<long long> g_w0_chain_miss_pastw{0};  // ci >= W -- the case the arm EXISTS for
 static std::atomic<long long> g_w0_chain_miss_neg{0};    // ci < 0 -- resolves EMPTY, not collapsed
 static std::atomic<long long> g_w0_chain_miss_nbp{0};    // ci < W but rank ci saw 2+ breakpoints
+static std::atomic<long long> g_w0_chain_empty_one{0};
+static std::atomic<long long> g_w0_chain_empty_multi{0};
+static std::atomic<long long> g_w0_chain_empty_missing{0};
+static std::atomic<long long> g_w0_chain_empty_po_inherited{0};
+static std::atomic<long long> g_w0_chain_empty_po_skipped{0};
+static std::atomic<long long> g_w0_chain_empty_po_other{0};
+static std::atomic<long long> g_w0_chain_empty_po_reached{0};
+static std::atomic<long long> g_w0_chain_empty_key_same{0};
+static std::atomic<long long> g_w0_chain_empty_key_different{0};
+static std::atomic<long long> g_w0_chain_empty_key_missing{0};
 // MTG_BP_W0_FSW_VERIFY: did the NOBP arm's claim hold? `bad` > 0 refutes the identity outright.
 static std::atomic<long long> g_w0_nobp_verify_ok{0};
 static std::atomic<long long> g_w0_nobp_verify_bad{0};
@@ -2073,6 +2088,13 @@ void TurnSolver::RecordCommittedDepth(int committed_sub_depth)
 // pass the start gate admitted and that ran on past its budget (the overrun ceiling is 25x). Counted only
 // under MTG_ROLLOUT_STATS; read-only.
 static std::atomic<long long> g_units_after_spent{0};
+static std::atomic<long long> g_after_spent_site[unitsite::kSiteCount];
+// MTG_CTT_ACTUAL_PROBE: compare searched Ulamog ranks with the legal option
+// count at the cast-trigger chooser. Read-only; a rank past the count clamps.
+static std::atomic<long long> g_ctt_actual_calls{0}, g_ctt_actual_clamped{0},
+                              g_ctt_actual_zero{0}, g_ctt_actual_rank0{0};
+static std::atomic<long long> g_ctt_actual_by_count[5];   // 0, 1, 2-4, 5-16, 17+
+static std::atomic<long long> g_ctt_single_opp_plans{0}, g_ctt_single_opp_ranks{0};
 // MTG_DEV_SEQ_STATS (diagnostic): per-site units spent inside a two-pass search's SECOND pass.
 static thread_local int g_dvs_in_p2 = 0;
 static std::atomic<long long> g_dvs_p2_site[unitsite::kSiteCount];
@@ -2125,7 +2147,10 @@ static inline void ConsumeAt(SearchBudget* budget, unitsite::Site site)
 {
     if (budget == nullptr) { if (pricedbudget::On()) { pricedbudget::Drop(); } return; }
     if (s_rollout_stats && !budget->Unlimited() && budget->Used() >= budget->Limit())
-    { g_units_after_spent.fetch_add(1, std::memory_order_relaxed); }
+    {
+        g_units_after_spent.fetch_add(1, std::memory_order_relaxed);
+        g_after_spent_site[site].fetch_add(1, std::memory_order_relaxed);
+    }
     const long long u = PricedUnits(budget, 1);
     budget->Consume(u);
     PricedTraceAt(static_cast<int>(site), u);
@@ -2413,6 +2438,16 @@ namespace
                           << "  (nomemo = coverage, a lever; multi = 2+ class-on breakpoints, where"
                              " uniform k is NOT rank k and declining it deletes a line)\n";
             }
+            if (EnvOn("MTG_W0_MULTI_KEY_CENSUS"))
+            {
+                std::cerr << "[rollout-stats] w0_multi_key rank=" << g_w0_multi_rank.load()
+                          << " uniform=" << g_w0_multi_uniform.load()
+                          << " same=" << g_w0_multi_same.load()
+                          << " different=" << g_w0_multi_different.load()
+                          << " no_rank=" << g_w0_multi_no_rank.load()
+                          << " two=" << g_w0_multi_two.load()
+                          << " more=" << g_w0_multi_more.load() << "\n";
+            }
             // The SAME two arms inside FSLineWin (MTG_BP_W0_FSW), reported separately because the
             // point of the port is that these were ZERO while that host did 94.6% of the work.
             if (g_fsw_nobp_skipped.load() > 0 || g_fsw_unif_collapsed.load() > 0)
@@ -2460,6 +2495,19 @@ namespace
                           << "  (noci = rank 0 published nothing -> coverage; empty = ci < 0,"
                              " deliberately not collapsed; past_w = the case the arm exists for;"
                              " multi = rank ci saw 2+ breakpoints)\n";
+                std::cerr << "[rollout-stats] w0_chain_empty_sibling one=" << g_w0_chain_empty_one.load()
+                          << " multi=" << g_w0_chain_empty_multi.load()
+                          << " missing=" << g_w0_chain_empty_missing.load()
+                          << "  (read-only ci<0 census; explicit Empty at bp_at=0, no new skip)\n";
+                std::cerr << "[rollout-stats] w0_chain_empty_po inherited=" << g_w0_chain_empty_po_inherited.load()
+                          << " chain_skip=" << g_w0_chain_empty_po_skipped.load()
+                          << " other_skip=" << g_w0_chain_empty_po_other.load()
+                          << " reached=" << g_w0_chain_empty_po_reached.load()
+                          << "  (playout-fold overlap for ci<0 chains; no new skip)\n";
+                std::cerr << "[rollout-stats] w0_chain_empty_key same=" << g_w0_chain_empty_key_same.load()
+                          << " different=" << g_w0_chain_empty_key_different.load()
+                          << " missing=" << g_w0_chain_empty_key_missing.load()
+                          << "  (post-apply exact-key comparison to explicit Empty; no new skip)\n";
             }
             if (DedupCensusOn())
             {
@@ -3009,6 +3057,30 @@ namespace
             }
             std::cerr << "[rollout-stats] units_after_budget_spent=" << g_units_after_spent.load()
                       << " share=" << (site_tot ? static_cast<double>(g_units_after_spent.load()) / site_tot : 0.0) << "\n";
+            std::cerr << "[rollout-stats] units_after_budget_spent_by_site";
+            for (int i = 0; i < unitsite::kSiteCount; ++i)
+            {
+                const long long n = g_after_spent_site[i].load();
+                if (n > 0) { std::cerr << ' ' << unitsite::kNames[i] << ':' << n; }
+            }
+            std::cerr << "\n";
+            if (EnvOn("MTG_CTT_ACTUAL_PROBE"))
+            {
+                std::cerr << "[ctt-actual-probe] calls=" << g_ctt_actual_calls.load()
+                          << " clamped=" << g_ctt_actual_clamped.load()
+                          << " zero=" << g_ctt_actual_zero.load()
+                          << " rank0=" << g_ctt_actual_rank0.load()
+                          << " options_hist=";
+                for (int i = 0; i < 5; ++i)
+                { std::cerr << i << ':' << g_ctt_actual_by_count[i].load() << ' '; }
+                std::cerr << "\n";
+            }
+            if (EnvOn("MTG_BLOODSUN_CTT_SINGLE_OPP_WIDTH")
+                || EnvOn("MTG_BLOODSUN_CTT_SAFE_CASTS_OPP_WIDTH"))
+            {
+                std::cerr << "[ctt-single-opp-width] plans=" << g_ctt_single_opp_plans.load()
+                          << " ranks_avoided=" << g_ctt_single_opp_ranks.load() << "\n";
+            }
             {
                 long long meter_tot = 0;
                 for (int i : { unitsite::kMeterRolloutStep, unitsite::kMeterGreedyWalk })
@@ -4229,7 +4301,26 @@ static thread_local int           g_d0_permit_nest     = 0;       // live Greedy
 // binding budget finishes the current turn's frames before it stops paying for later ones (USER
 // preference, CLAUDE.md "WHEN A BUDGET BINDS, FINISH THE TURN BEFORE REACHING THE NEXT").
 static thread_local int           g_decision_root_turn = -1;
+static thread_local int           g_decision_root_nominal_turn = -1;
+static thread_local int           g_decision_root_max_turns = 0;
 static thread_local bool          g_decision_root_blood_sun = false;
+static thread_local bool          g_decision_root_has_tutor = false;
+static thread_local bool          g_decision_root_has_machinations = false;
+static thread_local bool          g_decision_root_has_grim_tutor = false;
+static thread_local bool          g_decision_root_has_time_warp = false;
+static thread_local bool          g_decision_root_has_ulamog = false;
+static thread_local int           g_decision_root_big_land_in_hand_count = 0;
+static thread_local bool          g_decision_root_has_active_fastbond = false;
+static thread_local bool          g_decision_root_has_active_burgeoning = false;
+static thread_local bool          g_decision_root_has_nonsacrifice_land = false;
+static thread_local bool          g_decision_root_has_blood_sun_in_hand = false;
+static thread_local bool          g_decision_root_blood_sun_payable = false;
+static thread_local bool          g_decision_root_has_scorched_ruins_in_hand = false;
+static thread_local int           g_decision_root_scorched_ruins_in_hand_count = 0;
+static thread_local bool          g_decision_root_has_scorched_ruins_on_board = false;
+static thread_local bool          g_decision_root_has_active_exploration = false;
+static thread_local int           g_decision_root_active_exploration_count = 0;
+static thread_local int           g_decision_root_revelation_count = 0;
 SearchBudget* TurnSolver::DecisionBudget()   { return g_decision_budget; }
 
 void AlchemistComboRouteNoteApplyContext(int other_actions);   // DecisionProviders.cpp (MTG_AA_ROUTE_STATS only)
@@ -4300,7 +4391,26 @@ bool TurnSolver::RouteTapeScope::Clean() const
         && routetape::t_tutor_pos == (tut_ != nullptr ? tut_->size() : 0);
 }
 int           TurnSolver::DecisionRootTurn() { return g_decision_root_turn; }
+int           TurnSolver::DecisionRootNominalTurn() { return g_decision_root_nominal_turn; }
+int           TurnSolver::DecisionRootMaxTurns() { return g_decision_root_max_turns; }
 bool          TurnSolver::DecisionRootBloodSun() { return g_decision_root_blood_sun; }
+bool          TurnSolver::DecisionRootHasTutor() { return g_decision_root_has_tutor; }
+bool          TurnSolver::DecisionRootHasMachinations() { return g_decision_root_has_machinations; }
+bool          TurnSolver::DecisionRootHasGrimTutor() { return g_decision_root_has_grim_tutor; }
+bool          TurnSolver::DecisionRootHasTimeWarp() { return g_decision_root_has_time_warp; }
+bool          TurnSolver::DecisionRootHasUlamog() { return g_decision_root_has_ulamog; }
+int           TurnSolver::DecisionRootBigLandInHandCount() { return g_decision_root_big_land_in_hand_count; }
+bool          TurnSolver::DecisionRootHasActiveFastbond() { return g_decision_root_has_active_fastbond; }
+bool          TurnSolver::DecisionRootHasActiveBurgeoning() { return g_decision_root_has_active_burgeoning; }
+bool          TurnSolver::DecisionRootHasNonsacrificeLand() { return g_decision_root_has_nonsacrifice_land; }
+bool          TurnSolver::DecisionRootHasBloodSunInHand() { return g_decision_root_has_blood_sun_in_hand; }
+bool          TurnSolver::DecisionRootBloodSunPayable() { return g_decision_root_blood_sun_payable; }
+bool          TurnSolver::DecisionRootHasScorchedRuinsInHand() { return g_decision_root_has_scorched_ruins_in_hand; }
+int           TurnSolver::DecisionRootScorchedRuinsInHandCount() { return g_decision_root_scorched_ruins_in_hand_count; }
+bool          TurnSolver::DecisionRootHasScorchedRuinsOnBoard() { return g_decision_root_has_scorched_ruins_on_board; }
+bool          TurnSolver::DecisionRootHasActiveExploration() { return g_decision_root_has_active_exploration; }
+int           TurnSolver::DecisionRootActiveExplorationCount() { return g_decision_root_active_exploration_count; }
+int           TurnSolver::DecisionRootRevelationCount() { return g_decision_root_revelation_count; }
 bool          TurnSolver::DecisionRootOpen() { return g_decision_root_open; }
 bool          TurnSolver::InD0Runner()       { return g_d0_permit_nest > 0; }
 // Owned by the OUTERMOST frame of a real decision -- SolveWithLookahead's budgeted root and
@@ -4313,23 +4423,169 @@ struct DecisionBudgetScope
     SearchBudget* const prev;
     const bool          prev_open;
     const int           prev_turn;
+    const int           prev_nominal_turn;
+    const int           prev_max_turns;
     const bool          prev_blood_sun;
-    DecisionBudgetScope(bool set, SearchBudget* b, const GameState& state)
+    const bool          prev_has_tutor;
+    const bool          prev_has_machinations;
+    const bool          prev_has_grim_tutor;
+    const bool          prev_has_time_warp;
+    const bool          prev_has_ulamog;
+    const int           prev_big_land_in_hand_count;
+    const bool          prev_has_active_fastbond;
+    const bool          prev_has_active_burgeoning;
+    const bool          prev_has_nonsacrifice_land;
+    const bool          prev_has_blood_sun_in_hand;
+    const bool          prev_blood_sun_payable;
+    const bool          prev_has_scorched_ruins_in_hand;
+    const int           prev_scorched_ruins_in_hand_count;
+    const bool          prev_has_scorched_ruins_on_board;
+    const bool          prev_has_active_exploration;
+    const int           prev_active_exploration_count;
+    const int           prev_revelation_count;
+    DecisionBudgetScope(bool set, SearchBudget* b, const GameState& state, int max_turns = 0)
         : prev(g_decision_budget), prev_open(g_decision_root_open), prev_turn(g_decision_root_turn),
-          prev_blood_sun(g_decision_root_blood_sun)
+          prev_nominal_turn(g_decision_root_nominal_turn),
+          prev_max_turns(g_decision_root_max_turns),
+          prev_blood_sun(g_decision_root_blood_sun), prev_has_tutor(g_decision_root_has_tutor),
+          prev_has_machinations(g_decision_root_has_machinations),
+          prev_has_grim_tutor(g_decision_root_has_grim_tutor),
+          prev_has_time_warp(g_decision_root_has_time_warp),
+          prev_has_ulamog(g_decision_root_has_ulamog),
+          prev_big_land_in_hand_count(g_decision_root_big_land_in_hand_count),
+          prev_has_active_fastbond(g_decision_root_has_active_fastbond),
+          prev_has_active_burgeoning(g_decision_root_has_active_burgeoning),
+          prev_has_nonsacrifice_land(g_decision_root_has_nonsacrifice_land),
+          prev_has_blood_sun_in_hand(g_decision_root_has_blood_sun_in_hand),
+          prev_blood_sun_payable(g_decision_root_blood_sun_payable),
+          prev_has_scorched_ruins_in_hand(g_decision_root_has_scorched_ruins_in_hand),
+          prev_scorched_ruins_in_hand_count(g_decision_root_scorched_ruins_in_hand_count),
+          prev_has_scorched_ruins_on_board(g_decision_root_has_scorched_ruins_on_board),
+          prev_has_active_exploration(g_decision_root_has_active_exploration),
+          prev_active_exploration_count(g_decision_root_active_exploration_count),
+          prev_revelation_count(g_decision_root_revelation_count)
     {
         if (set)
         {
             g_decision_budget    = (b != nullptr && !b->Unlimited()) ? b : nullptr;
             g_decision_root_open = true;
             g_decision_root_turn = state.TurnSeq();
+            g_decision_root_nominal_turn = state.turn_number;
+            g_decision_root_max_turns = max_turns;
             g_decision_root_blood_sun = state.deck_has_land_ability_loss
                                      && LandNonManaAbilitiesSuppressed(state);
+            g_decision_root_has_tutor = false;
+            g_decision_root_has_machinations = false;
+            g_decision_root_has_grim_tutor = false;
+            g_decision_root_has_time_warp = false;
+            g_decision_root_has_ulamog = false;
+            g_decision_root_big_land_in_hand_count = 0;
+            g_decision_root_has_active_fastbond = false;
+            g_decision_root_has_active_burgeoning = false;
+            g_decision_root_has_nonsacrifice_land = false;
+            g_decision_root_has_blood_sun_in_hand = false;
+            g_decision_root_blood_sun_payable = false;
+            g_decision_root_has_scorched_ruins_in_hand = false;
+            g_decision_root_scorched_ruins_in_hand_count = 0;
+            g_decision_root_has_scorched_ruins_on_board = false;
+            g_decision_root_has_active_exploration = false;
+            g_decision_root_active_exploration_count = 0;
+            g_decision_root_revelation_count = 0;
+            static const bool check_bloodsun_safe_land =
+                EnvOn("MTG_BLOODSUN_FUTURE_TUTOR_BURGEONING_NEEDS_SAFE_LAND"); // DEFAULT OFF
+            for (const Permanent& pm : state.battlefield)
+            {
+                if (pm.controller_index == state.active_player_index && !pm.def_absent
+                    && pm.card.m_name == "Burgeoning")
+                { g_decision_root_has_active_burgeoning = true; break; }
+            }
+            if (state.deck_has_land_ability_loss)
+            {
+                for (const Permanent& pm : state.battlefield)
+                {
+                    if (pm.controller_index == state.active_player_index && !pm.def_absent
+                        && pm.card.m_name == "Fastbond")
+                    { g_decision_root_has_active_fastbond = true; break; }
+                }
+            }
+            static const bool check_ruins_board =
+                EnvOn("MTG_BLOODSUN_REV_WIDE_KEEP_ROOT_RUINS_BOARD_GRIM"); // DEFAULT OFF
+            if (check_ruins_board && state.deck_has_land_ability_loss)
+            {
+                for (const Permanent& pm : state.battlefield)
+                {
+                    if (pm.controller_index == state.active_player_index && !pm.def_absent
+                        && pm.card.m_name == "Scorched Ruins")
+                    { g_decision_root_has_scorched_ruins_on_board = true; break; }
+                }
+            }
+            static const bool check_exploration_setup =
+                EnvOn("MTG_BLOODSUN_REV_WIDE_KEEP_ROOT_RUINS_PRESUN_EXPLORATION"); // DEFAULT OFF
+            if (check_exploration_setup && state.deck_has_land_ability_loss)
+            {
+                for (const Permanent& pm : state.battlefield)
+                {
+                    if (pm.controller_index == state.active_player_index && !pm.def_absent
+                        && pm.card.m_name == "Exploration")
+                    { g_decision_root_has_active_exploration = true;
+                      ++g_decision_root_active_exploration_count; }
+                }
+            }
+            for (const Card& c : state.ActivePlayer().hand)
+            {
+                if (check_bloodsun_safe_land && state.deck_has_land_ability_loss && c.IsLand())
+                {
+                    const CardDefinition* land = CardDatabase::Instance().LookupCached(c);
+                    g_decision_root_has_nonsacrifice_land |= land != nullptr
+                        && land->params.etb_replace_sacrifice_untapped_lands == 0
+                        && land->params.etb_sacrifice_lands == 0;
+                }
+                const std::string& nm = c.m_name.str();
+                if (nm == "Dimir Machinations") { g_decision_root_has_machinations = true; }
+                if (nm == "Grim Tutor") { g_decision_root_has_grim_tutor = true; }
+                if (nm == "Time Warp") { g_decision_root_has_time_warp = true; }
+                if (nm == "Ulamog, the Ceaseless Hunger") { g_decision_root_has_ulamog = true; }
+                if (nm == "Lotus Field" || nm == "Lotus Vale" || nm == "Scorched Ruins")
+                { ++g_decision_root_big_land_in_hand_count; }
+                if (nm == "Blood Sun") { g_decision_root_has_blood_sun_in_hand = true; }
+                if (nm == "Scorched Ruins")
+                { g_decision_root_has_scorched_ruins_in_hand = true;
+                  ++g_decision_root_scorched_ruins_in_hand_count; }
+                if (nm == "Diabolic Revelation") { ++g_decision_root_revelation_count; }
+                if (nm == "Grim Tutor" || nm == "Dimir Machinations" || nm == "Diabolic Revelation")
+                { g_decision_root_has_tutor = true; }
+            }
+            static const bool check_unpayable_held_sun =
+                EnvOn("MTG_BLOODSUN_FUTURE_WARP_KEEP_ROOT_UNPAYABLE_HELD_SUN"); // DEFAULT OFF
+            if (check_unpayable_held_sun && g_decision_root_has_blood_sun_in_hand)
+            {
+                const CardDefinition* sun = CardDatabase::Instance().Lookup("Blood Sun");
+                g_decision_root_blood_sun_payable = sun != nullptr
+                    && TurnSolver::CostPayableExact(state, sun->card.m_mana_cost, false);
+            }
         }
     }
     ~DecisionBudgetScope()
     { g_decision_budget = prev; g_decision_root_open = prev_open; g_decision_root_turn = prev_turn;
-      g_decision_root_blood_sun = prev_blood_sun; }
+      g_decision_root_nominal_turn = prev_nominal_turn;
+      g_decision_root_max_turns = prev_max_turns;
+      g_decision_root_blood_sun = prev_blood_sun; g_decision_root_has_tutor = prev_has_tutor;
+      g_decision_root_has_machinations = prev_has_machinations;
+      g_decision_root_has_grim_tutor = prev_has_grim_tutor;
+      g_decision_root_has_time_warp = prev_has_time_warp;
+      g_decision_root_has_ulamog = prev_has_ulamog;
+      g_decision_root_big_land_in_hand_count = prev_big_land_in_hand_count;
+      g_decision_root_has_active_fastbond = prev_has_active_fastbond;
+      g_decision_root_has_active_burgeoning = prev_has_active_burgeoning;
+      g_decision_root_has_nonsacrifice_land = prev_has_nonsacrifice_land;
+      g_decision_root_has_blood_sun_in_hand = prev_has_blood_sun_in_hand;
+      g_decision_root_blood_sun_payable = prev_blood_sun_payable;
+      g_decision_root_has_scorched_ruins_in_hand = prev_has_scorched_ruins_in_hand;
+      g_decision_root_scorched_ruins_in_hand_count = prev_scorched_ruins_in_hand_count;
+      g_decision_root_has_scorched_ruins_on_board = prev_has_scorched_ruins_on_board;
+      g_decision_root_has_active_exploration = prev_has_active_exploration;
+      g_decision_root_active_exploration_count = prev_active_exploration_count;
+      g_decision_root_revelation_count = prev_revelation_count; }
 };
 // Charge `n` units of provider-side sub-search work to the decision's budget. Attributed to its own
 // census bucket so the u_* columns still sum to `units` (turn_census.py refuses a row otherwise).
@@ -4656,6 +4912,11 @@ bool RippleCensusBeyondHorizon() { return TurnSolver::InRolloutPlayout() || Turn
 // library digest's size=>content assumption only holds within one decision). Also read by the
 // MTG_CONSIDER_STATS diagnostics to scope duplicate counting the same way.
 static thread_local uint64_t g_decision_epoch = 0;
+// Read-only large-list probe: the rollout memo lends its exact mid-turn key
+// to SolveWithLookahead without rebuilding that key (which records pin reads).
+static thread_local bool t_m1_probe_active = false;
+static thread_local bool t_m1_probe_large = false;
+static thread_local TranspositionTable::Key t_m1_probe_key{};
 std::uint64_t TurnSolver::DecisionEpoch() { return g_decision_epoch; }
 
 // MTG_CANTRIP_ORDER watermark: the cantrip-class cast whose breakpoint CONTINUATION is being
@@ -4888,6 +5149,10 @@ static thread_local const CardDefinition* g_bp_site_def = nullptr;
 // ...and HOW that site was reached: false = CAST from hand, true = an ability ACTIVATED off the
 // battlefield. See CantripOrderScope for why the card itself cannot answer this.
 static thread_local bool g_bp_site_activated = false;
+
+// Outermost solve's turn, or -1 for executor work. Declared here so the land
+// and spell breakpoint filters share the same decision-space boundary.
+static thread_local int g_condemn_root_turn = -1;
 
 // ...and the TURN the snapshot was taken on (-1 = no snapshot).
 static thread_local int g_bp_site_turn = -1;
@@ -6392,7 +6657,15 @@ static bool BpSiteAddedMana(const GameState& state)
 static bool BpSlotIsAfterSite(const GameState& state, const Card& cand)
 {
     if (BpSiteAddedMana(state)) { return true; }   // mana-adding site: nothing here was a decline
-    if (!BpCondemnOrderAwareEnabled() || g_bp_site_def == nullptr) { return false; }
+    // Site 10 is an extra-land-drop rearm, not a cast. Its section-start
+    // snapshot is bound with a null site, so there is no named cast rank that
+    // proves a held spell was declined. A replacement land can also change
+    // usable mana without increasing ManaSourceCount. Measure withholding
+    // this null-site verdict before changing the default classifier.
+    static const bool require_cast_site =
+        EnvOn("MTG_BP_CONDEMN_REQUIRE_CAST_SITE"); // DEFAULT OFF; site-10 premise trial
+    if (g_bp_site_def == nullptr) { return require_cast_site; }
+    if (!BpCondemnOrderAwareEnabled()) { return false; }
     const CardDefinition* cd = CardDatabase::Instance().LookupCached(cand);
     if (cd == nullptr) { return false; }
     // NO TYPE EXEMPTIONS. Four used to sit here -- mana source, ritual/Treasure, tutor, cost
@@ -7159,12 +7432,38 @@ static thread_local bool g_land_drop_reserved = false;
 static bool BpLandDropSlotPassed(const GameState& state)
 {
     if (!BpCondemnLandEnabled()) { return false; }
+    // A no-Sun opening hand can enter active-Sun states during a bottom trial. Keep its
+    // land choices intact until that bottom policy is settled; ordinary play is unaffected.
+    static const bool require_bottom_sun = EnvOn("MTG_BP_CONDEMN_LAND_REQUIRE_BOTTOM_SUN"); // DEFAULT OFF
+    if (require_bottom_sun && t_bottom_trial_start_sun == 0) { return false; }
+    // A no-Sun bottom candidate with one visible tutor route is sensitive to the
+    // sampled draw's tutor package. Two retained routes keep the land-slot prune.
+    static const bool require_two_routes = EnvOn("MTG_BP_CONDEMN_LAND_REQUIRE_TWO_ROUTES"); // DEFAULT OFF
+    if (require_two_routes && t_bottom_trial_start_sun == 0
+        && t_bottom_trial_sun_tutor_routes < 2) { return false; }
+    // In bottoming, the complete candidate game has a searched sibling for every kept
+    // bottom. Once play is committed, a tutor continuation has no alternate bottom to
+    // fall back to; measure retaining its land choices while pruning full-play trials.
+    static const bool bottom_only = EnvOn("MTG_BP_CONDEMN_LAND_BOTTOM_ONLY"); // DEFAULT OFF
+    if (bottom_only && t_bottom_trial_start_sun < 0) { return false; }
+    // A narrower measured reach: a no-Sun bottom candidate with redundant
+    // visible tutor access. Keep rank-5 off in real play and held-Sun trials,
+    // whose Revelation land cuts changed first winning turns in blind replays.
+    static const bool no_sun_two_routes =
+        EnvOn("MTG_BP_CONDEMN_LAND_NO_SUN_BOTTOM_TWO_ROUTES"); // DEFAULT OFF
+    if (no_sun_two_routes && !(t_bottom_trial_start_sun == 0
+                               && t_bottom_trial_sun_tutor_routes >= 2)) { return false; }
     if (g_bp_hand_before == nullptr || g_bp_site_def == nullptr) { return false; }
     if (g_land_drop_reserved) { return false; }   // Karoo: the drop was TAKEN, not declined
     if (!BpClassifyActive(state)) { return false; }
+    // Cast condemnation excludes leaf rollouts by default. Apply the same
+    // decision-space boundary to the land slot: a rollout's cheap continuation
+    // is not evidence that a held drop was a settled searched decline.
+    if (BpCondemnSearchedOnlyEnabled() && !(g_search_candidate_enum || g_condemn_root_turn < 0))
+    { return false; }
     if (BpSiteAddedMana(state)) { return false; }
     const DecisionProvider& prov = ResolveProvider(state);
-    const int drop_rank = prov.LandDropCastOrderRank();
+    const int drop_rank = prov.LandDropCastOrderRankInState(state);
     if (drop_rank < 0) { return false; }                  // no declared slot -> no rule
     // An ACTIVATED site runs after every cast, so the drop's slot -- wherever the deck put it -- is
     // behind us by construction (the same law as BpSlotIsAfterSite, read from the other side).
@@ -12215,6 +12514,46 @@ static int FsRootDumpTurn()
 {
     static const int v = EnvInt("MTG_FS_ROOT_DUMP", 0);
     return v;
+}
+// Trial: a Revelation that fetches land drops cannot put a cast funded by those
+// lands in its pre-tutor plan. Search one post-combat main for the two visible
+// Blood Sun bridges. The real executor re-solves in the current main after the
+// tutor; this is only the root candidate's continuation evaluation.
+static bool BloodSunRevFollowupM2(const GameState& s, const TurnSolver::Plan& p)
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_REV_M2_FOLLOWUP"); // DEFAULT OFF
+    if (!on || HumanPlayActive() || turncensus::t_probe != 0 || s.in_extra_turn
+        || !TurnSolver::DecisionRootOpen() || s.TurnSeq() != TurnSolver::DecisionRootTurn()
+        || std::strcmp(ResolveProvider(s).Name(), "BloodSun") != 0
+        || !LandNonManaAbilitiesSuppressed(s)) { return false; }
+    int active_exploration = 0;
+    bool held_warp = false, held_exploration = false;
+    for (const Permanent& pm : s.battlefield)
+    { active_exploration += pm.controller_index == s.active_player_index && !pm.def_absent
+                            && pm.card.m_name == "Exploration"; }
+    for (const Card& c : s.ActivePlayer().hand)
+    {
+        held_warp |= c.m_name == "Time Warp";
+        held_exploration |= c.m_name == "Exploration";
+    }
+    for (const Action& a : p.actions)
+    {
+        if (a.kind != Action::Kind::CastFromHand || a.card_name != "Diabolic Revelation"
+            || !revpkg::IsPackage(a.tutor_target.str())) { continue; }
+        int revelation = 0, lotus = 0, ruins = 0, warp = 0;
+        for (const std::string& name : revpkg::DecodePackage(a.tutor_target.str()))
+        {
+            revelation += name == "Diabolic Revelation";
+            lotus += name == "Lotus Vale" || name == "Lotus Field";
+            ruins += name == "Scorched Ruins";
+            warp += name == "Time Warp";
+        }
+        if (a.chosen_x == 3 && active_exploration >= 2 && held_warp
+            && revelation && lotus && ruins) { return true; }
+        if (a.chosen_x == 6 && active_exploration >= 1 && held_exploration
+            && revelation && lotus >= 2 && ruins >= 2 && warp) { return true; }
+    }
+    return false;
 }
 // One plan as text: "land=<land>: <cast> + <cast>". Shared by the root dump and the rollout trace
 // below so the two print the same plan the same way.
@@ -29951,7 +30290,6 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
 // from FUTURE-TURN stamps inside the line machinery). The outermost SolveWithLookahead owns the
 // marker (RAII, first-entry wins, thread-local like the scripted pins); ApplyPlanDirect stamps
 // only at that turn. Unset (an apply outside any solve, e.g. offline tools) stamps as before.
-static thread_local int g_condemn_root_turn = -1;
 struct CondemnRootTurnGuard
 {
     bool owner = false;
@@ -32935,6 +33273,354 @@ struct Report
 };
 inline Report g_report;
 }   // namespace nodekind
+
+// MTG_BASE_CAND_CENSUS: diagnostic only. Separate the high-charge ordinary base
+// cast/land/pass family from the post-apply exact and land-order dedup outcomes.
+namespace basecand
+{
+inline bool On() { static const bool v = EnvOn("MTG_BASE_CAND_CENSUS"); return v; } // DEFAULT OFF
+inline std::atomic<long long> g_charged[2]{}, g_cand_dup[2]{}, g_exact_dup[2]{},
+    g_land_dup[2]{}, g_cut_twin[2]{}; // [0] budget available, [1] already spent before charge
+inline std::atomic<long long> g_exact_first_kind[nodekind::kN + 1]{}, g_exact_dropped{0};
+inline std::atomic<long long> g_base_same_actions{0}, g_base_same_land{0}, g_base_same_plan{0};
+inline std::atomic<long long> g_base_same_actions_land{0};
+inline std::atomic<long long> g_bounce_repeat_sun{0}, g_bounce_repeat_sun_noactions{0};
+inline std::atomic<long long> g_bounce_fan_sun{0}, g_bounce_fan_sun_noactions{0};
+inline std::atomic<long long> g_bounce_fan_sun_landfirst{0};
+// Charged-reach shape, not generated width: [real/trial][Sun active/held/neither]
+// [drop open/exhausted][plays land/holds land][cast count 0/1/2+].
+inline std::atomic<long long> g_shape[2][3][2][2][3]{};
+// Inclusive subtree units for the same reached shapes, split by breakpoint
+// provenance. Nested candidates overlap; these totals rank investigation only.
+inline std::atomic<long long> g_shape_inclusive[2][3][3][2][2][3]{};
+// Same-list pre-Sun Carnarium/Rot Farm reach. [real/bottom trial][Sun held]
+// [existing early-bounce guard shape][negative/rank0/rank1+][Carnarium/Rot Farm].
+// Inclusive work overlaps nested candidate scopes and is not removable work.
+inline std::atomic<long long> g_presun_pair_lists[2][2][2]{};
+inline std::atomic<long long> g_presun_pair_reached[2][2][2][3][2]{};
+inline std::atomic<long long> g_presun_pair_inclusive[2][2][2][3][2]{};
+inline std::atomic<long long> g_presun_pair_cast_lists[2][2][2]{};
+inline std::atomic<long long> g_presun_pair_board_colors[2][2][2][8]{};
+constexpr int kLandNames = 11;
+constexpr int kPresunHoldId = kLandNames;
+inline std::atomic<long long> g_presun_list_choice[2][2][kLandNames + 1]{};
+inline std::atomic<long long> g_presun_list_pair[2][kLandNames + 1][kLandNames + 1]{};
+inline std::atomic<long long> g_presun_choice_reached[2][2][3][kLandNames + 1][2]{};
+inline std::atomic<long long> g_presun_choice_inclusive[2][2][3][kLandNames + 1][2]{};
+// Pair-specific charged reach: Marsh/hold, Gorge/hold, Graven/hold,
+// Tomb/Marsh, Tomb/hold. Side 0 is the first named choice, side 1 the second.
+constexpr int kPresunFocusPairs = 5;
+inline constexpr int kPresunFocusId[kPresunFocusPairs][2] = {
+    {5, kPresunHoldId}, {6, kPresunHoldId}, {7, kPresunHoldId}, {9, 5}, {9, kPresunHoldId} };
+inline std::atomic<long long> g_presun_focus_reached[2][2][3][kPresunFocusPairs][2]{};
+inline std::atomic<long long> g_presun_focus_inclusive[2][2][3][kPresunFocusPairs][2]{};
+static const char* kLandName[kLandNames] = {
+    "Lotus Vale", "Scorched Ruins", "Lotus Field", "Golgari Rot Farm", "Rakdos Carnarium",
+    "Blooming Marsh", "Copperline Gorge", "Graven Cairns", "City of Brass", "Overgrown Tomb", "other" };
+inline int LandId(const std::string& name)
+{
+    for (int i = 0; i + 1 < kLandNames; ++i) { if (name == kLandName[i]) { return i; } }
+    return kLandNames - 1;
+}
+// Reached active-Sun land/no-cast candidates, per name; strict means no other
+// action or breakpoint action. Sibling counts describe the generated list.
+inline std::atomic<long long> g_land_no_cast[kLandNames]{}, g_land_strict[kLandNames]{};
+inline std::atomic<long long> g_land_distinct[kLandNames][3]{}, g_land_same_name[kLandNames][3]{};
+inline std::atomic<long long> g_land_slot[kLandNames][2]{}, g_land_bpmeta[kLandNames][2]{};
+// KindOf labels rank-0 breakpoint variants as kOther. Keep positional
+// breakpoint ranks explicit before treating any same-name plan as a base.
+inline std::atomic<long long> g_bpclass[2][3][2]{}, g_land_bpclass[kLandNames][3][2]{};
+inline std::atomic<long long> g_bpclass_inclusive[2][3][2]{}, g_land_bpclass_inclusive[3][2]{};
+inline std::atomic<long long> g_neg_land_same_reached[3]{}, g_neg_land_same_applied[3]{},
+    g_neg_land_same_apply_units[3]{}, g_neg_land_same_inclusive[3]{};
+// Rank-zero plans are reported as kOther by nodekind. Count generated width,
+// actual apply reach, and post-apply key convergence separately.
+inline std::atomic<long long> g_rank0_generated[2]{}, g_rank0_applied[2][3]{},
+    g_rank0_any[2][2]{}, g_rank0_post[2][3]{}, g_rank0_post_cut[2]{};
+// Thread CPU, not elapsed time: an upper bound on work a sound pre-apply fold
+// could avoid. [single/uniform][unique/exact duplicate/land twin].
+inline std::atomic<long long> g_rank0_copy_to_key_ns[2][3]{}, g_rank0_apply_ns[2][3]{};
+inline std::atomic<long long> g_neg_post[3]{}, g_neg_copy_to_key_ns[3]{}, g_neg_apply_ns[3]{};
+inline long long ThreadCpuNs()
+{
+    timespec ts{};
+    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts);
+    return static_cast<long long>(ts.tv_sec) * 1000000000LL + ts.tv_nsec;
+}
+struct BpWorkScope
+{
+    int trial = -1, choice = 0, all = 0;
+    int neg_land_same = -1;
+    int shape_sun = -1, shape_drop = 0, shape_land = 0, shape_casts = 0;
+    int pair_held = -1, pair_early = 0, pair_land = 0;
+    int presun_id = -1, presun_held = 0, presun_multi = 0;
+    int presun_focus_mask = 0;
+    bool clean_sun_land = false;
+    long long start = 0;
+    void Arm(int trial_in, int choice_in, bool all_in)
+    { trial = trial_in; choice = choice_in; all = all_in ? 1 : 0; start = gamework::t_used; }
+    ~BpWorkScope()
+    {
+        if (trial < 0) { return; }
+        // Inclusive: nested candidate scopes can charge the same unit again.
+        const long long units = std::max<long long>(0, gamework::t_used - start);
+        g_bpclass_inclusive[trial][choice][all].fetch_add(units, std::memory_order_relaxed);
+        if (shape_sun >= 0)
+        { g_shape_inclusive[trial][choice][shape_sun][shape_drop][shape_land][shape_casts]
+              .fetch_add(units, std::memory_order_relaxed); }
+        if (pair_held >= 0)
+        { g_presun_pair_inclusive[trial][pair_held][pair_early][choice][pair_land]
+              .fetch_add(units, std::memory_order_relaxed); }
+        if (presun_id >= 0)
+        { g_presun_choice_inclusive[trial][presun_held][choice][presun_id][presun_multi]
+              .fetch_add(units, std::memory_order_relaxed); }
+        for (int pair = 0; pair < kPresunFocusPairs; ++pair)
+        for (int side = 0; side < 2; ++side)
+        { if (presun_focus_mask & (1 << (pair * 2 + side)))
+          { g_presun_focus_inclusive[trial][presun_held][choice][pair][side]
+                .fetch_add(units, std::memory_order_relaxed); } }
+        if (clean_sun_land)
+        { g_land_bpclass_inclusive[choice][all].fetch_add(units, std::memory_order_relaxed); }
+        if (neg_land_same >= 0)
+        { g_neg_land_same_inclusive[neg_land_same].fetch_add(units, std::memory_order_relaxed); }
+    }
+};
+inline std::atomic<long long> g_land_big_sibling[kLandNames]{}, g_land_small_sibling[kLandNames]{};
+inline std::atomic<long long> g_land_lists[11]{}, g_land_lists_generated{0};
+// Scorched-vs-smaller same-list reach. Inclusive subtree units overlap across
+// nested candidates; they are a ranking/cost diagnostic, not additive savings.
+inline std::atomic<long long> g_scorch_pair_lists{0};
+inline std::atomic<long long> g_scorch_pair_n[kLandNames]{}, g_scorch_pair_units[kLandNames]{};
+inline std::atomic<long long> g_scorch_pair_bp[kLandNames][2]{};
+inline std::atomic<long long> g_scorch_pair_no_spell_n[kLandNames]{}, g_scorch_pair_no_spell_units[kLandNames]{};
+struct LandPairScope
+{
+    int id = -1;
+    long long start = 0;
+    bool no_spell = false;
+    void Arm(int name_id, bool bp, bool no_spell_in_hand)
+    {
+        id = name_id;
+        start = gamework::t_used;
+        no_spell = no_spell_in_hand;
+        g_scorch_pair_n[id].fetch_add(1, std::memory_order_relaxed);
+        g_scorch_pair_bp[id][bp ? 1 : 0].fetch_add(1, std::memory_order_relaxed);
+        if (no_spell) { g_scorch_pair_no_spell_n[id].fetch_add(1, std::memory_order_relaxed); }
+    }
+    ~LandPairScope()
+    {
+        if (id >= 0)
+        {
+            const long long units = std::max<long long>(0, gamework::t_used - start);
+            g_scorch_pair_units[id].fetch_add(units, std::memory_order_relaxed);
+            if (no_spell) { g_scorch_pair_no_spell_units[id].fetch_add(units, std::memory_order_relaxed); }
+        }
+    }
+};
+inline std::mutex g_base_diff_mu;
+inline std::unordered_map<std::string, long long> g_base_diff_fields;
+inline std::atomic<int> g_sample_by_kind[nodekind::kN + 1]{};
+struct Report
+{
+    ~Report()
+    {
+        if (!On()) { return; }
+        for (int s = 0; s < 2; ++s)
+        {
+            std::fprintf(stderr,
+                "[base-cand] spent=%d charged=%lld cand_dup=%lld exact_dup=%lld land_dup=%lld cut_twin_searched=%lld\n",
+                s, g_charged[s].load(), g_cand_dup[s].load(), g_exact_dup[s].load(),
+                g_land_dup[s].load(), g_cut_twin[s].load());
+        }
+        std::fprintf(stderr, "[base-cand-first] dropped_cast=%lld\n", g_exact_dropped.load());
+        std::fprintf(stderr, "[base-cand-identity] base_base same_actions=%lld same_land=%lld full_plan=%lld\n",
+                     g_base_same_actions.load(), g_base_same_land.load(), g_base_same_plan.load());
+        std::fprintf(stderr, "[base-cand-identity] same_actions_land=%lld\n",
+                     g_base_same_actions_land.load());
+        std::fprintf(stderr, "[base-cand-bounce] repeat_sun=%lld repeat_sun_noactions=%lld fan_sun=%lld fan_sun_noactions=%lld fan_sun_landfirst=%lld\n",
+                     g_bounce_repeat_sun.load(), g_bounce_repeat_sun_noactions.load(),
+                     g_bounce_fan_sun.load(), g_bounce_fan_sun_noactions.load(),
+                     g_bounce_fan_sun_landfirst.load());
+        {
+            std::lock_guard<std::mutex> lock(g_base_diff_mu);
+            std::vector<std::pair<std::string, long long>> fields(g_base_diff_fields.begin(), g_base_diff_fields.end());
+            std::sort(fields.begin(), fields.end(), [](const auto& a, const auto& b) { return a.second > b.second; });
+            for (const auto& [name, count] : fields)
+            { std::fprintf(stderr, "[base-cand-diff] field=%s count=%lld\n", name.c_str(), count); }
+        }
+        for (int k = 0; k <= nodekind::kN; ++k)
+        {
+            if (g_exact_first_kind[k].load() == 0) { continue; }
+            std::fprintf(stderr, "[base-cand-first] kind=%s count=%lld\n",
+                k == nodekind::kN ? "unknown" : nodekind::kNames[k], g_exact_first_kind[k].load());
+        }
+        for (int trial = 0; trial < 2; ++trial)
+        for (int sun = 0; sun < 3; ++sun)
+        for (int drop = 0; drop < 2; ++drop)
+        for (int land = 0; land < 2; ++land)
+        for (int casts = 0; casts < 3; ++casts)
+        {
+            const long long n = g_shape[trial][sun][drop][land][casts].load();
+            if (n != 0)
+            { std::fprintf(stderr, "[base-cand-shape] trial=%d sun=%d drop_open=%d plays_land=%d casts=%d charged=%lld\n",
+                           trial, sun, drop, land, casts, n); }
+        }
+        for (int trial = 0; trial < 2; ++trial)
+        for (int bc = 0; bc < 3; ++bc)
+        for (int sun = 0; sun < 3; ++sun)
+        for (int drop = 0; drop < 2; ++drop)
+        for (int land = 0; land < 2; ++land)
+        for (int casts = 0; casts < 3; ++casts)
+        {
+            const long long u = g_shape_inclusive[trial][bc][sun][drop][land][casts].load();
+            if (u != 0)
+            { std::fprintf(stderr, "[base-cand-shape-work] trial=%d choice=%s sun=%d drop_open=%d plays_land=%d casts=%d inclusive_units=%lld\n",
+                           trial, bc == 0 ? "negative" : (bc == 1 ? "rank0" : "rank1plus"),
+                           sun, drop, land, casts, u); }
+        }
+        for (int trial = 0; trial < 2; ++trial)
+        for (int held = 0; held < 2; ++held)
+        for (int early = 0; early < 2; ++early)
+        {
+            const long long lists = g_presun_pair_lists[trial][held][early].load();
+            if (lists == 0) { continue; }
+            std::fprintf(stderr, "[base-cand-presun-pair] trial=%d held_sun=%d early_guard_shape=%d lists=%lld cast_sibling_lists=%lld\n",
+                         trial, held, early, lists, g_presun_pair_cast_lists[trial][held][early].load());
+            for (int colors = 0; colors < 8; ++colors)
+            {
+                const long long n = g_presun_pair_board_colors[trial][held][early][colors].load();
+                if (n != 0) { std::fprintf(stderr, "[base-cand-presun-pair-colors] trial=%d held_sun=%d early_guard_shape=%d untapped_named_mask=%d lists=%lld\n",
+                                           trial, held, early, colors, n); }
+            }
+            for (int bc = 0; bc < 3; ++bc)
+            for (int land = 0; land < 2; ++land)
+            {
+                const long long n = g_presun_pair_reached[trial][held][early][bc][land].load();
+                const long long u = g_presun_pair_inclusive[trial][held][early][bc][land].load();
+                if (n != 0) { std::fprintf(stderr, "[base-cand-presun-pair-work] trial=%d held_sun=%d early_guard_shape=%d choice=%s land=%s reached=%lld inclusive_units=%lld\n",
+                                           trial, held, early, bc == 0 ? "negative" : (bc == 1 ? "rank0" : "rank1plus"),
+                                           land == 0 ? "Rakdos Carnarium" : "Golgari Rot Farm", n, u); }
+            }
+        }
+        for (int trial = 0; trial < 2; ++trial)
+        for (int held = 0; held < 2; ++held)
+        for (int id = 0; id <= kLandNames; ++id)
+        {
+            const long long lists = g_presun_list_choice[trial][held][id].load();
+            if (lists == 0) { continue; }
+            const char* name = id == kPresunHoldId ? "hold" : kLandName[id];
+            std::fprintf(stderr, "[base-cand-presun-choice-list] trial=%d held_sun=%d choice=%s lists=%lld\n",
+                         trial, held, name, lists);
+            for (int bc = 0; bc < 3; ++bc)
+            for (int multi = 0; multi < 2; ++multi)
+            {
+                const long long n = g_presun_choice_reached[trial][held][bc][id][multi].load();
+                const long long u = g_presun_choice_inclusive[trial][held][bc][id][multi].load();
+                if (n != 0)
+                { std::fprintf(stderr, "[base-cand-presun-choice-work] trial=%d held_sun=%d bp=%d choice=%s has_other_choice=%d reached=%lld inclusive_units=%lld\n",
+                               trial, held, bc, name, multi, n, u); }
+            }
+        }
+        for (int trial = 0; trial < 2; ++trial)
+        for (int first = 0; first <= kLandNames; ++first)
+        for (int second = first + 1; second <= kLandNames; ++second)
+        {
+            const long long lists = g_presun_list_pair[trial][first][second].load();
+            if (lists == 0) { continue; }
+            std::fprintf(stderr, "[base-cand-presun-list-pair] trial=%d first=%s second=%s lists=%lld\n",
+                         trial, first == kPresunHoldId ? "hold" : kLandName[first],
+                         second == kPresunHoldId ? "hold" : kLandName[second], lists);
+        }
+        for (int trial = 0; trial < 2; ++trial)
+        for (int held = 0; held < 2; ++held)
+        for (int bp = 0; bp < 3; ++bp)
+        for (int pair = 0; pair < kPresunFocusPairs; ++pair)
+        for (int side = 0; side < 2; ++side)
+        {
+            const long long n = g_presun_focus_reached[trial][held][bp][pair][side].load();
+            if (n == 0) { continue; }
+            const int id = kPresunFocusId[pair][side];
+            const char* name = id == kPresunHoldId ? "hold" : kLandName[id];
+            std::fprintf(stderr, "[base-cand-presun-focus-work] trial=%d held_sun=%d bp=%d pair=%d side=%s reached=%lld inclusive_units=%lld\n",
+                         trial, held, bp, pair, name, n,
+                         g_presun_focus_inclusive[trial][held][bp][pair][side].load());
+        }
+        for (int id = 0; id < kLandNames; ++id)
+        {
+            if (g_land_no_cast[id].load() == 0) { continue; }
+            std::fprintf(stderr,
+                "[base-cand-land] name=%s no_cast=%lld strict=%lld distinct_1_2_3=%lld/%lld/%lld same_name_1_2_3=%lld/%lld/%lld slot_0_other=%lld/%lld bpmeta_no_yes=%lld/%lld big_sibling=%lld small_sibling=%lld\n",
+                kLandName[id], g_land_no_cast[id].load(), g_land_strict[id].load(),
+                g_land_distinct[id][0].load(), g_land_distinct[id][1].load(), g_land_distinct[id][2].load(),
+                g_land_same_name[id][0].load(), g_land_same_name[id][1].load(), g_land_same_name[id][2].load(),
+                g_land_slot[id][0].load(), g_land_slot[id][1].load(),
+                g_land_bpmeta[id][0].load(), g_land_bpmeta[id][1].load(),
+                g_land_big_sibling[id].load(), g_land_small_sibling[id].load());
+            for (int bc = 0; bc < 3; ++bc)
+            for (int all = 0; all < 2; ++all)
+            { if (g_land_bpclass[id][bc][all].load() != 0)
+              { std::fprintf(stderr, "[base-cand-land-bpclass] name=%s choice=%s all=%d reached=%lld\n",
+                             kLandName[id], bc == 0 ? "negative" : (bc == 1 ? "rank0" : "rank1plus"),
+                             all, g_land_bpclass[id][bc][all].load()); } }
+        }
+        for (int trial = 0; trial < 2; ++trial)
+        for (int bc = 0; bc < 3; ++bc)
+        for (int all = 0; all < 2; ++all)
+        { if (g_bpclass[trial][bc][all].load() != 0)
+          { std::fprintf(stderr, "[base-cand-bpclass] trial=%d choice=%s all=%d reached=%lld inclusive_units=%lld\n",
+                         trial, bc == 0 ? "negative" : (bc == 1 ? "rank0" : "rank1plus"),
+                         all, g_bpclass[trial][bc][all].load(), g_bpclass_inclusive[trial][bc][all].load()); } }
+        for (int bc = 0; bc < 3; ++bc)
+        for (int all = 0; all < 2; ++all)
+        { if (g_land_bpclass_inclusive[bc][all].load() != 0)
+          { std::fprintf(stderr, "[base-cand-land-bpwork] choice=%s all=%d inclusive_units=%lld\n",
+                         bc == 0 ? "negative" : (bc == 1 ? "rank0" : "rank1plus"),
+                         all, g_land_bpclass_inclusive[bc][all].load()); } }
+        for (int same = 0; same < 3; ++same)
+        { std::fprintf(stderr,
+              "[base-cand-neg-land-same] sibling_count=%s reached=%lld applied=%lld apply_units=%lld inclusive_units=%lld\n",
+              same == 0 ? "1" : (same == 1 ? "2" : "3plus"),
+              g_neg_land_same_reached[same].load(), g_neg_land_same_applied[same].load(),
+              g_neg_land_same_apply_units[same].load(), g_neg_land_same_inclusive[same].load()); }
+        for (int all = 0; all < 2; ++all)
+        {
+            std::fprintf(stderr,
+                "[base-cand-rank0] all=%d generated=%lld applied_classon_0_1_2plus=%lld/%lld/%lld any_no_yes=%lld/%lld post_unique_exact_land=%lld/%lld/%lld post_cut=%lld\n",
+                all, g_rank0_generated[all].load(),
+                g_rank0_applied[all][0].load(), g_rank0_applied[all][1].load(), g_rank0_applied[all][2].load(),
+                g_rank0_any[all][0].load(), g_rank0_any[all][1].load(),
+                g_rank0_post[all][0].load(), g_rank0_post[all][1].load(), g_rank0_post[all][2].load(),
+                g_rank0_post_cut[all].load());
+            for (int outcome = 0; outcome < 3; ++outcome)
+            { std::fprintf(stderr,
+                "[base-cand-rank0-cpu] all=%d outcome=%s copy_to_key_ns=%lld apply_ns=%lld\n",
+                all, outcome == 0 ? "unique" : (outcome == 1 ? "exact" : "land_twin"),
+                g_rank0_copy_to_key_ns[all][outcome].load(), g_rank0_apply_ns[all][outcome].load()); }
+        }
+        for (int outcome = 0; outcome < 3; ++outcome)
+        { std::fprintf(stderr,
+            "[base-cand-neg-cpu] outcome=%s candidates=%lld copy_to_key_ns=%lld apply_ns=%lld\n",
+            outcome == 0 ? "unique" : (outcome == 1 ? "exact" : "land_twin"),
+            g_neg_post[outcome].load(), g_neg_copy_to_key_ns[outcome].load(),
+            g_neg_apply_ns[outcome].load()); }
+        std::fprintf(stderr, "[base-cand-land-lists] with_clean_land=%lld\n", g_land_lists_generated.load());
+        for (int n = 0; n <= 10; ++n)
+        { if (g_land_lists[n].load() != 0)
+          { std::fprintf(stderr, "[base-cand-land-lists] distinct=%d lists=%lld\n", n, g_land_lists[n].load()); } }
+        std::fprintf(stderr, "[base-cand-scorch-pair] generated_lists=%lld (clean Scorched and clean small land)\n",
+                     g_scorch_pair_lists.load());
+        for (int id = 0; id < kLandNames; ++id)
+        {
+            if (g_scorch_pair_n[id].load() == 0) { continue; }
+            std::fprintf(stderr, "[base-cand-scorch-pair] name=%s reached=%lld inclusive_units=%lld bp_no_yes=%lld/%lld no_spell_reached=%lld no_spell_inclusive_units=%lld\n",
+                         kLandName[id], g_scorch_pair_n[id].load(), g_scorch_pair_units[id].load(),
+                         g_scorch_pair_bp[id][0].load(), g_scorch_pair_bp[id][1].load(),
+                         g_scorch_pair_no_spell_n[id].load(), g_scorch_pair_no_spell_units[id].load());
+        }
+    }
+};
+inline Report g_report;
+}   // namespace basecand
 
 // ---- MTG_VAMP_AXIS_CENSUS (DIAGNOSTIC, DEFAULT OFF; Vampires search cost, 2026-10-21) ---------------
 // WHICH DECISION MULTIPLIES THE SEARCH. For every candidate a plan loop charges a unit for (the
@@ -36302,6 +36988,10 @@ namespace w0collapse
         // (base plan index << 8 | j) -> chain slot j's resolved continuation index, as measured by
         // rank 0's apply (-1 = the list offers no chainable continuation at that slot).
         std::unordered_map<std::uint64_t, int> chain_ci;
+        // Diagnostic only: ci<0 may share the explicit Empty sibling when its
+        // path reaches one breakpoint; site-8 resolved_by_plan still needs audit.
+        std::unordered_map<int, int> empty_nbp;
+        std::unordered_map<int, TranspositionTable::Key> empty_key;
         // Base plans whose own apply reached NO breakpoint occurrence of ANY class.
         std::unordered_set<int> nobp;
         // VERIFY ONLY (MTG_BP_W0_FSW_VERIFY): each base plan's post-apply dedup key, so a
@@ -36325,6 +37015,12 @@ namespace w0collapse
             // so it ships with the identity repaired rather than with a flag to repair it.
             if (nobp_on && self >= 0 && g_bp_any_last == any_before
                 && !g_bp_searchonly_suppressed) { m.nobp.insert(self); }
+            return;
+        }
+        if (chain_on && pl.bp_base >= 0 && !pl.bp_all && pl.bp_at == 0
+            && pl.bp_choice == kBpEmptyChoice)
+        {
+            m.empty_nbp[pl.bp_base] = static_cast<int>(g_bp_classon_last - classon_before);
             return;
         }
         // RANK variants only: bp_at 0 (the index every collapse here is about), a real rank, and
@@ -36381,7 +37077,16 @@ namespace w0collapse
             if (ic == m.chain_ci.end())
             { g_w0_chain_miss_noci.fetch_add(1, std::memory_order_relaxed); return kNone; }
             if (ic->second < 0)
-            { g_w0_chain_miss_neg.fetch_add(1, std::memory_order_relaxed); return kNone; }
+            {
+                g_w0_chain_miss_neg.fetch_add(1, std::memory_order_relaxed);
+                const auto ie = m.empty_nbp.find(p.bp_base);
+                if (ie == m.empty_nbp.end())
+                { g_w0_chain_empty_missing.fetch_add(1, std::memory_order_relaxed); }
+                else if (ie->second <= 1)
+                { g_w0_chain_empty_one.fetch_add(1, std::memory_order_relaxed); }
+                else { g_w0_chain_empty_multi.fetch_add(1, std::memory_order_relaxed); }
+                return kNone;
+            }
             if (ic->second >= w)
             { g_w0_chain_miss_pastw.fetch_add(1, std::memory_order_relaxed); return kNone; }
             const auto ir = m.rank_nbp.find((static_cast<std::uint64_t>(p.bp_base) << 24)
@@ -36390,6 +37095,31 @@ namespace w0collapse
             g_w0_chain_miss_nbp.fetch_add(1, std::memory_order_relaxed);
         }
         return kNone;
+    }
+
+    // Read-only check for the ci<0 hypothesis. The explicit Empty arm and
+    // chain fallback hand out the same Plan{}, but their resolved_by_plan
+    // return values differ at some sites; exact state equality is necessary,
+    // not a sufficient semantic proof for a pre-apply collapse.
+    inline void ObserveEmptyKey(Memo& m, const TurnSolver::Plan& p, const GameState& after)
+    {
+        if (p.bp_base < 0 || p.bp_at != 0) { return; }
+        if (p.bp_choice == kBpEmptyChoice && !p.bp_all)
+        { m.empty_key[p.bp_base] = BuildDedupKey(after); return; }
+        if (!p.bp_all || p.bp_choice < kBpChainChoice) { return; }
+        const int j = p.bp_choice - kBpChainChoice;
+        if (j < 0 || j >= kBpChainMemoSlots) { return; }
+        const auto ci = m.chain_ci.find((static_cast<std::uint64_t>(p.bp_base) << 8)
+                                        | static_cast<std::uint64_t>(j));
+        if (ci == m.chain_ci.end() || ci->second >= 0) { return; }
+        const auto en = m.empty_nbp.find(p.bp_base);
+        if (en == m.empty_nbp.end() || en->second > 1) { return; }
+        const auto ek = m.empty_key.find(p.bp_base);
+        if (ek == m.empty_key.end())
+        { g_w0_chain_empty_key_missing.fetch_add(1, std::memory_order_relaxed); return; }
+        (BuildDedupKey(after) == ek->second ? g_w0_chain_empty_key_same
+                                           : g_w0_chain_empty_key_different)
+            .fetch_add(1, std::memory_order_relaxed);
     }
 }
 
@@ -36716,6 +37446,14 @@ inline std::atomic<long long> g_closed_cut{0};    // windows closed cut
 inline std::atomic<long long> g_upgraded{0};      // ...a later twin's uncut close upgraded a cut entry
 inline std::atomic<long long> g_unclosed{0};      // windows never closed (skipped / pruned / returned early)
 inline bool StatsOn() { static const bool v = EnvOn("MTG_LAND_TWIN_STATS"); return v; }
+// Diagnostic only: distinguish land-order twins from the much wider land-choice axis census.
+// 0: fewer than two entered lands; 1/2: class unavailable before/after Sun;
+// 3: eligible before Sun; 4: eligible after Sun in one segment; 5: Sun divides entered lands.
+inline bool PhaseStatsOn() { static const bool v = EnvOn("MTG_LAND_TWIN_PHASE_STATS"); return v; } // DEFAULT OFF
+inline std::atomic<long long> g_phase_checked[6]{};
+inline std::atomic<long long> g_phase_skipped[6]{};
+inline std::atomic<long long> g_phase_cut_searched[6]{};
+inline std::atomic<long long> g_special_checked{0}, g_special_skipped{0}, g_special_cut_searched{0};
 // DIAGNOSTIC ONLY (bisecting which skip moves a game; single-thread replays): MTG_LAND_TWIN_SKIP_LIMIT=N admits only
 // the first N would-be skips of this thread (the rest are searched as a cut twin would be); default -1 = no limit.
 // MTG_LAND_TWIN_TRACE=1 prints every skip with its ordinal and the skipped state's board.
@@ -36732,9 +37470,45 @@ struct Dumper
                              " closed clean=%lld cut=%lld upgraded=%lld unclosed=%lld\n",
                      g_checked.load(), g_skipped.load(), g_skip_hexit.load(), g_cut_searched.load(),
                      g_closed_clean.load(), g_closed_cut.load(), g_upgraded.load(), g_unclosed.load());
+        if (PhaseStatsOn())
+        {
+            for (int k = 0; k < 6; ++k)
+            {
+                std::fprintf(stderr, "[land-twin-phase] kind=%d checked=%lld skipped=%lld cut-twin-searched=%lld\n",
+                             k, g_phase_checked[k].load(), g_phase_skipped[k].load(),
+                             g_phase_cut_searched[k].load());
+            }
+            std::fprintf(stderr, "[land-twin-phase] special checked=%lld skipped=%lld cut-twin-searched=%lld\n",
+                         g_special_checked.load(), g_special_skipped.load(), g_special_cut_searched.load());
+        }
     }
 };
 inline Dumper g_dumper;
+}
+static std::pair<int, bool> LandTwinPhaseKind(const GameState& s)
+{
+    int n = 0, before = 0, after = 0;
+    bool sun = false, sun_this_turn = false, special = false;
+    for (const Permanent& pm : s.battlefield)
+    {
+        if (pm.card.m_name == "Blood Sun")
+        {
+            sun = true;
+            if (pm.entered_this_turn) { sun_this_turn = true; }
+        }
+        if (pm.controller_index != s.active_player_index || !pm.entered_this_turn || !pm.card.IsLand())
+        { continue; }
+        ++n;
+        if (sun_this_turn) { ++after; } else { ++before; }
+        const std::string& name = pm.card.m_name.str();
+        special |= name == "Lotus Field" || name == "Lotus Vale" || name == "Scorched Ruins"
+            || name == "Golgari Rot Farm" || name == "Rakdos Carnarium";
+    }
+    if (n < 2) { return { 0, special }; }
+    const int cls = ResolveProvider(s).LandOrderSeenUniformClass(s);
+    if (cls < 0) { return { sun ? 2 : 1, special }; }
+    if (!sun) { return { 3, special }; }
+    return { before != 0 && after != 0 ? 5 : 4, special };
 }
 struct LandTwinSet
 {
@@ -36825,7 +37599,24 @@ static bool LandTwinDup(SeenSet& seen, LandTwinSet& tw, const GameState& s, cons
     tw.Drop();
     if (!seen.insert(exact).second) { return true; }
     if (!FoldLandOrderSeenLive(s)) { return false; }
+    const bool phase_stats = landtwin::PhaseStatsOn();
+    const auto phase = phase_stats ? LandTwinPhaseKind(s) : std::pair<int, bool>{ 0, false };
     const bool skip = tw.Check(fold(SeenKeyGiven(s, &raw)));
+    if (phase_stats)
+    {
+        landtwin::g_phase_checked[phase.first].fetch_add(1, std::memory_order_relaxed);
+        if (phase.second) { landtwin::g_special_checked.fetch_add(1, std::memory_order_relaxed); }
+        if (skip)
+        {
+            landtwin::g_phase_skipped[phase.first].fetch_add(1, std::memory_order_relaxed);
+            if (phase.second) { landtwin::g_special_skipped.fetch_add(1, std::memory_order_relaxed); }
+        }
+        else if (tw.upgrade)
+        {
+            landtwin::g_phase_cut_searched[phase.first].fetch_add(1, std::memory_order_relaxed);
+            if (phase.second) { landtwin::g_special_cut_searched.fetch_add(1, std::memory_order_relaxed); }
+        }
+    }
     if (landtwin::TraceOn())
     {
         std::string bf;
@@ -43195,14 +43986,59 @@ namespace revwave
         long long n = 0;
         int nest;
         ContPendScope* prev;
+        std::size_t current_base = static_cast<std::size_t>(-1);
+        long long unbound_notes = 0;
+        std::unordered_set<std::size_t> pending_bases;   // pending continuation provenance
+        std::unordered_set<std::size_t> observed_bases;  // completed wave-0 base applies only
         explicit ContPendScope(int rollout_nest);
         ~ContPendScope();
     };
     inline thread_local ContPendScope* t_cont_scope = nullptr;
     inline ContPendScope::ContPendScope(int rollout_nest) : nest(rollout_nest), prev(t_cont_scope) { t_cont_scope = this; }
     inline ContPendScope::~ContPendScope() { t_cont_scope = prev; }
+    inline bool ContBaseProbeOn()
+    { static const bool on = EnvOn("MTG_REV_CONT_BASE_PROBE"); return on; }   // DEFAULT OFF; diagnostic
+    inline bool ContPendingBaseOnlyOn()
+    { static const bool on = EnvOn("MTG_BLOODSUN_REV_CONT_PENDING_BASE_ONLY"); return on; } // DEFAULT OFF; A/B
+    inline bool ContKeepMissingSunRevRootOn()
+    { static const bool on = EnvOn("MTG_BLOODSUN_REV_CONT_KEEP_MISSING_SUN_REV_ROOT"); return on; } // DEFAULT OFF; route guard A/B
+    inline bool ContBaseTrackOn() { return ContBaseProbeOn() || ContPendingBaseOnlyOn(); }
+    struct ContBaseScope
+    {
+        ContPendScope* scope = nullptr;
+        std::size_t saved = static_cast<std::size_t>(-1);
+        explicit ContBaseScope(ContPendScope& s, std::size_t base)
+        {
+            if (!ContBaseTrackOn()) { return; }
+            scope = &s; saved = s.current_base; s.current_base = base;
+        }
+        ~ContBaseScope() { if (scope != nullptr) { scope->current_base = saved; } }
+    };
+    struct ContBaseProbe
+    {
+        std::atomic<long long> calls{0}, bases{0}, pending{0}, observed{0}, unbound{0}, notes{0}, pruned{0};
+        ~ContBaseProbe()
+        {
+            if (!ContBaseProbeOn()) { return; }
+            std::fprintf(stderr, "[rev-cont-base] calls=%lld bases=%lld pending_bases=%lld"
+                         " observed_bases=%lld unbound_calls=%lld pending_notes=%lld pruned_bases=%lld\n",
+                         calls.load(), bases.load(), pending.load(), observed.load(),
+                         unbound.load(), notes.load(), pruned.load());
+        }
+    };
+    inline ContBaseProbe g_cont_base_probe;
     inline void NoteContPending(int rollout_nest)
-    { if (t_cont_scope != nullptr && t_cont_scope->nest == rollout_nest) { ++t_cont_scope->n; } }
+    {
+        if (t_cont_scope == nullptr || t_cont_scope->nest != rollout_nest) { return; }
+        ++t_cont_scope->n;
+        if (ContBaseTrackOn())
+        {
+            if (ContBaseProbeOn()) { g_cont_base_probe.notes.fetch_add(1, std::memory_order_relaxed); }
+            if (t_cont_scope->current_base != static_cast<std::size_t>(-1))
+            { t_cont_scope->pending_bases.insert(t_cont_scope->current_base); }
+            else { ++t_cont_scope->unbound_notes; }
+        }
+    }
 }
 
 // FOLD F-E1 (Blood Sun step 7, design §8; SOUND DOMINANCE, MTG_LEGEND_KEEP_OLD_FOLD, DEFAULT ON, =0 restores both
@@ -44620,7 +45456,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         }
                         if (!found) { valid = false; break; }
                     }
-                    if (!valid || over_group_cap(pc) || rprov.RevelationPackageRefused(state, gdefs, pc))
+                    if (!valid || over_group_cap(pc)
+                        || rprov.RevelationPackageRefused(state, gdefs, pc, rmax, caps, grp, grp_cap))
                     { continue; }
                     if (!priority_counts.insert(pc).second) { continue; }
                     const std::string key = revpkg::EncodePackage(0, revpkg::PackageNames(classes, ranked, pc));
@@ -44641,7 +45478,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         if (over_group_cap(c)) { continue; }   // -> the NextLex condition below
                         // One refused multiset (RevelationPackageRefused; Blood Sun step 6e, the USER's B8): skipped
                         // like a group-cap overflow, no ordinal spent. Default false.
-                        if (rprov.RevelationPackageRefused(state, gdefs, c)) { continue; }
+                        if (rprov.RevelationPackageRefused(state, gdefs, c, rmax, caps, grp, grp_cap)) { continue; }
                         if (o >= end) { revwave::g_state.pending = true; break; }
                         if (o == 0) { ++dg_xd; }
                         if (!priority_counts.empty() && priority_counts.find(c) != priority_counts.end())
@@ -68130,6 +68967,24 @@ namespace
     }
     struct BpCandsProbe
     {
+        // Site 10 conflates a cast putting a card in hand with the no-cast extra-drop rearm.
+        // Keep the named arming card separate before attributing its large fan to tutor work.
+        static constexpr int kSite10Sources = 7;
+        static constexpr const char* kSite10Name[kSite10Sources] = {
+            "null untagged", "Blood Sun", "Grim Tutor", "Diabolic Revelation", "other cast",
+            "null section arm", "null cont-drop rearm" };
+        std::atomic<uint64_t> site10_n[kSite10Sources]{};
+        std::atomic<uint64_t> site10_empty[kSite10Sources]{};
+        std::atomic<uint64_t> site10_reach[kSite10Sources]{};
+        std::atomic<uint64_t> site10_total[kSite10Sources]{};
+        // Which apply context generated each list: bit 0 = inside rollout, bit 1 = inside
+        // breakpoint enumeration. A list observed here need not be a scored outer candidate.
+        std::atomic<uint64_t> site10_context[kSite10Sources][4]{};
+        // Section-arm reason bits: hand gain=1, playable top land=2, returned Equipment=4,
+        // newly open extra drop=8. Multiple simultaneous reasons keep their exact mask.
+        std::atomic<uint64_t> section_n[16]{};
+        std::atomic<uint64_t> section_empty[16]{};
+        std::atomic<uint64_t> section_reach[16]{};
         std::atomic<uint64_t> hist[kBpSites][kBpCandsBuckets]{};
         std::atomic<uint64_t> n[kBpSites]{};            // searched breakpoints seen
         std::atomic<uint64_t> total[kBpSites]{};        // Σ cands.size()
@@ -68164,6 +69019,32 @@ namespace
         ~BpCandsProbe()
         {
             if (!EnvOn("MTG_BP_CANDS_PROBE")) { return; }
+            for (int s = 0; s < kSite10Sources; ++s)
+            {
+                std::fprintf(stderr, "[bp-cands-site10] %-20s n=%llu empty=%llu reach=%llu total=%llu\n",
+                             kSite10Name[s],
+                             static_cast<unsigned long long>(site10_n[s].load(std::memory_order_relaxed)),
+                             static_cast<unsigned long long>(site10_empty[s].load(std::memory_order_relaxed)),
+                             static_cast<unsigned long long>(site10_reach[s].load(std::memory_order_relaxed)),
+                             static_cast<unsigned long long>(site10_total[s].load(std::memory_order_relaxed)));
+                for (int ctx = 0; ctx < 4; ++ctx)
+                {
+                    const uint64_t n = site10_context[s][ctx].load(std::memory_order_relaxed);
+                    if (n != 0)
+                    { std::fprintf(stderr, "[bp-cands-context] %-20s ctx=%d n=%llu\n",
+                                   kSite10Name[s], ctx, static_cast<unsigned long long>(n)); }
+                }
+            }
+            for (int mask = 0; mask < 16; ++mask)
+            {
+                const uint64_t n = section_n[mask].load(std::memory_order_relaxed);
+                const uint64_t e = section_empty[mask].load(std::memory_order_relaxed);
+                if (n == 0 && e == 0) { continue; }
+                std::fprintf(stderr, "[bp-cands-section] mask=%d n=%llu empty=%llu reach=%llu\n", mask,
+                             static_cast<unsigned long long>(n),
+                             static_cast<unsigned long long>(e),
+                             static_cast<unsigned long long>(section_reach[mask].load(std::memory_order_relaxed)));
+            }
             for (int i = 0; i < kBpSites; ++i)
             {
                 const uint64_t cnt = n[i].load(std::memory_order_relaxed);
@@ -68226,11 +69107,113 @@ namespace
         }
     };
     BpCandsProbe g_bp_cands_probe;
-    inline void BpCands(int site, int len, int width)
+    inline int BpSite10Source(int origin)
+    {
+        if (g_bp_site_def)
+        {
+            const std::string& name = g_bp_site_def->card.m_name.str();
+            return name == "Blood Sun" ? 1 : name == "Grim Tutor" ? 2
+                 : name == "Diabolic Revelation" ? 3 : 4;
+        }
+        return origin == 1 || (origin & 0x10) ? 5 : origin == 2 ? 6 : 0;
+    }
+    namespace bproutework
+    {
+        // The first targeted occurrence of a charged outer candidate, not every list read by its
+        // nested apply. Inclusive units overlap across parent/child solves; the scored split says
+        // how often this route actually passed post-apply folds and reached a rollout.
+        struct Scope;
+        static thread_local Scope* t_active = nullptr;
+        static std::atomic<uint64_t> g_n[9][2]{}, g_units[9][2]{};
+        struct Scope
+        {
+            Scope* prev = nullptr;
+            int target_depth = 0;
+            int route = 0; // 1 other site, 2..8 site-10 sources, 0 no targeted occurrence
+            long long start = 0;
+            bool active = false, scored = false;
+            explicit Scope(const TurnSolver::Plan& p)
+            {
+                static const bool on = EnvOn("MTG_BP_ROUTE_WORK_PROBE"); // diagnostic, default off
+                active = on && p.bp_choice >= 0;
+                if (!active) { return; }
+                prev = t_active;
+                t_active = this;
+                target_depth = g_apd_depth + 1;
+                start = gamework::t_used;
+            }
+            ~Scope()
+            {
+                if (!active) { return; }
+                t_active = prev;
+                const int s = scored ? 1 : 0;
+                g_n[route][s].fetch_add(1, std::memory_order_relaxed);
+                g_units[route][s].fetch_add(
+                    static_cast<uint64_t>(std::max<long long>(0, gamework::t_used - start)),
+                    std::memory_order_relaxed);
+            }
+        };
+        inline void Note(int site, int origin, int seen_before, const TurnSolver::Plan& plan)
+        {
+            Scope* const p = t_active;
+            if (p == nullptr || p->route != 0 || p->target_depth != g_apd_depth
+                || (!plan.bp_all && seen_before != plan.bp_at)) { return; }
+            p->route = site == 10 ? 2 + BpSite10Source(origin) : 1;
+        }
+        struct Dump
+        {
+            ~Dump()
+            {
+                if (!EnvOn("MTG_BP_ROUTE_WORK_PROBE")) { return; }
+                static constexpr const char* name[9] = {
+                    "no target", "other site", "site10 null untagged", "site10 Sun",
+                    "site10 Grim", "site10 Revelation", "site10 other cast",
+                    "site10 section", "site10 cont-drop"};
+                for (int r = 0; r < 9; ++r)
+                {
+                    std::fprintf(stderr, "[bp-route-work] %-22s apply_only=%llu/%llu scored=%llu/%llu\n",
+                                 name[r],
+                                 static_cast<unsigned long long>(g_n[r][0].load()),
+                                 static_cast<unsigned long long>(g_units[r][0].load()),
+                                 static_cast<unsigned long long>(g_n[r][1].load()),
+                                 static_cast<unsigned long long>(g_units[r][1].load()));
+                }
+            }
+        };
+        static Dump g_dump;
+    }
+    inline void BpCands(int site, int len, int width, int site10_origin)
     {
         static const bool on = EnvOn("MTG_BP_CANDS_PROBE");
         if (!on) { return; }
         if (!BpSiteInRange(site, "bp-cands")) { return; }
+        if (site == 10)
+        {
+            const int src = BpSite10Source(site10_origin);
+            g_bp_cands_probe.site10_context[src][(g_rollout_nest > 0 ? 1 : 0)
+                                                | (g_bp_enum_depth > 0 ? 2 : 0)]
+                .fetch_add(1, std::memory_order_relaxed);
+            if (len <= 0)
+            {
+                g_bp_cands_probe.site10_empty[src].fetch_add(1, std::memory_order_relaxed);
+                if (src == 5 && (site10_origin & 0x10))
+                { g_bp_cands_probe.section_empty[site10_origin & 15].fetch_add(1, std::memory_order_relaxed); }
+            }
+            else
+            {
+                g_bp_cands_probe.site10_n[src].fetch_add(1, std::memory_order_relaxed);
+                g_bp_cands_probe.site10_reach[src].fetch_add(
+                    static_cast<uint64_t>(std::min(len, width)), std::memory_order_relaxed);
+                g_bp_cands_probe.site10_total[src].fetch_add(
+                    static_cast<uint64_t>(len), std::memory_order_relaxed);
+                if (src == 5 && (site10_origin & 0x10))
+                {
+                    g_bp_cands_probe.section_n[site10_origin & 15].fetch_add(1, std::memory_order_relaxed);
+                    g_bp_cands_probe.section_reach[site10_origin & 15].fetch_add(
+                        static_cast<uint64_t>(std::min(len, width)), std::memory_order_relaxed);
+                }
+            }
+        }
         // RECORD THE EMPTY LIST, then bail -- every stat below divides by a length. See `empty`.
         if (len <= 0)
         {
@@ -72633,6 +73616,7 @@ struct BpPrefixSnap
     bool put_armed    = false;       // deferred_put_armed (site 10) -- the same role again. Missing until
                                      // 2026-11-19: a resumed site-10 pass (a put-in-hand / hand-entry
                                      // tutor, an F7 extra-drop re-arm) re-solved as plain-cantrip site 3
+    int site10_origin = 0;           // MTG_BP_CANDS_PROBE only: 1 section arm, 2 continuation drop rearm
     bool cascade_free = false;       // the cascade one-shot as the prefix left it: apply_one takes it
                                      // at its head, so false at every capture (kept for exactness)
     int  pin_top = -1, pin_etbdig = -1, pin_tutor = -1, pin_reorder = -1, pin_putback = -1;   // scripted-pin state
@@ -75269,6 +76253,11 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
     // ...and its twin for the EXTRA-DROP re-arm after a continuation (Exploration; see the end of the deferred
     // loop): a continuation that played a land with another drop open opens one more pass.
     bool deferred_drop_rearm = false;
+    // Diagnostic provenance is captured at the arming event, before the deferred loop clears its
+    // rearm flags. It is carried through prefix resumes so a null cast-order site is not silently
+    // mistaken for a continuation land-drop rearm.
+    int deferred_site10_origin = 0;
+    int active_site10_origin = 0;
     // ...and its twin for a NESTED ACQUISITION (Blood Sun step 6d, docs/design/blood-sun-pipeline.md §14): a
     // continuation of THIS loop whose own cast puts a searched card in hand (a tutor-to-hand -- Grim Tutor fetching
     // Diabolic Revelation, then the Revelation's package; a creature tutor, a Garth acquisition, Soulfire's dig)
@@ -76213,6 +77202,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         const int  bp_ch       = plan.bp_all ? plan.bp_choice : TurnSolver::BpChoiceAt(plan, seen_before);
         const bool eligible    = plan.bp_choice >= 0 && class_on
                               && (plan.bp_all ? bp_all_here : bp_ch >= 0);
+        if (eligible) { bproutework::Note(site, active_site10_origin, seen_before, plan); }
         dbg_bp_seen_before = seen_before; dbg_bp_eligible = eligible; dbg_bp_class_on = class_on;
         dbg_bp_cands = -1;
         // Report the running count so the wave walker can open a slot for each nested breakpoint it
@@ -76474,7 +77464,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // Sample once per distinct breakpoint, not once per variant: the W variants of one base
             // plan all re-reach the SAME breakpoint state (that is the enum memo's premise), and
             // bp_choice == 0 is always emitted, so gating on it counts each occurrence exactly once.
-            if (plan.bp_choice == 0) { BpCands(site, g_bp_cands_last, BpSearchWidth()); }
+            if (plan.bp_choice == 0)
+            { BpCands(site, g_bp_cands_last, BpSearchWidth(), active_site10_origin); }
             // MTG_BP_CONT_TRACE=<turn> (diagnostic, print-only, default 0 = off): the continuation
             // LIST a breakpoint offers on that turn, once per list (rank 0). "Is the line in the
             // list at all?" is the first question for a line the search cannot express, and no
@@ -78217,6 +79208,26 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 const int  n = destroy ? def.params.cast_trigger_destroy_target_permanents
                                        : def.params.cast_trigger_exile_target_permanents;
                 if (n <= 0) { continue; }
+                static const bool ctt_actual_probe = EnvOn("MTG_CTT_ACTUAL_PROBE"); // DEFAULT OFF; read-only
+                if (ctt_actual_probe && state.deck_has_land_ability_loss)
+                {
+                    const int rank = CastTriggerTargetPinFor(state);
+                    if (rank >= 0)
+                    {
+                        std::vector<std::vector<int>> classes;
+                        CastTriggerTargetClasses(state, state.active_player_index, destroy, classes);
+                        std::vector<int> counts;
+                        for (const auto& cls : classes) { counts.push_back(static_cast<int>(cls.size())); }
+                        const long long options = CastTriggerOptionCount(counts, n);
+                        const int bucket = options == 0 ? 0 : options == 1 ? 1
+                                         : options <= 4 ? 2 : options <= 16 ? 3 : 4;
+                        g_ctt_actual_calls.fetch_add(1, std::memory_order_relaxed);
+                        g_ctt_actual_by_count[bucket].fetch_add(1, std::memory_order_relaxed);
+                        if (options == 0) { g_ctt_actual_zero.fetch_add(1, std::memory_order_relaxed); }
+                        if (rank == 0) { g_ctt_actual_rank0.fetch_add(1, std::memory_order_relaxed); }
+                        if (rank >= options) { g_ctt_actual_clamped.fetch_add(1, std::memory_order_relaxed); }
+                    }
+                }
                 const std::vector<int> nums = ChooseCastTriggerTargets(state, state.active_player_index, n,
                                                                        destroy, def.card.m_name.str());
                 if (!nums.empty())
@@ -82938,6 +83949,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         bp_seen_shadow           = bp_resume->bp_seen;
         deferred_cantrip_resolve = true;                  // captured AT the armed re-solve
         deferred_cantrip_site    = bp_resume->deferred_site;
+        deferred_site10_origin   = bp_resume->site10_origin; // diagnostic-only arming provenance
         deferred_hand_before     = bp_resume->deferred_hand;
         deferred_trick_armed     = bp_resume->trick_armed;
         deferred_equip_armed     = bp_resume->equip_armed;
@@ -83496,6 +84508,18 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         deferred_cantrip_resolve = true;
         deferred_hand_before     = hand_at_section;
         deferred_put_armed       = true;   // site 10 -- see deferred_site_index
+        deferred_site10_origin   = 1;      // section-level hand/top/equipment/drop arm
+        static const bool s_bp_cands_probe = EnvOn("MTG_BP_CANDS_PROBE"); // diagnostic only
+        if (s_bp_cands_probe) // repeat pure predicates to retain simultaneous causes
+        {
+            int why = 0;
+            if (g_hand_entry_seq != seq_at_section
+                && TurnSolver::SectionHandGainedACard(hand_at_section, state)) { why |= 1; }
+            if (TurnSolver::TopLandNewlyPlayable(top_at_section, state, karoo_deferred)) { why |= 2; }
+            if (TurnSolver::EquipmentReturnedFromGraveyard(gyeq_at_section, state)) { why |= 4; }
+            if (TurnSolver::LandDropNewlyOpen(drops_at_section, state, karoo_deferred)) { why |= 8; }
+            deferred_site10_origin = 0x10 | why;
+        }
     }
 
     // A prefix resume re-enters the loop at the capturing pass: the guard below increments again, so start one back
@@ -83516,6 +84540,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
            && (top_first_pass || deferred_top_rearm || deferred_drop_rearm || deferred_nest_rearm || partition_loop)
            && (top_reset_passes++ <= 4 || (deferred_drop_rearm && TurnSolver::DropRearmUnbounded(state))))
     {
+        active_site10_origin = deferred_site10_origin;
+        deferred_site10_origin = 0;
         top_first_pass    = false;
         deferred_top_rearm = false;
         deferred_drop_rearm = false;
@@ -83537,6 +84563,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             bp_capture->trick_armed  = deferred_trick_armed;
             bp_capture->equip_armed  = deferred_equip_armed;
             bp_capture->put_armed    = deferred_put_armed;
+            bp_capture->site10_origin = active_site10_origin;
             bp_capture->cascade_free = cascade_free;
             bp_capture->pin_top      = g_scripted_top_choice;
             bp_capture->pin_etbdig   = g_scripted_etbdig_choice;
@@ -83583,6 +84610,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             bp_capture->trick_armed  = deferred_trick_armed;
             bp_capture->equip_armed  = deferred_equip_armed;
             bp_capture->put_armed    = deferred_put_armed;
+            bp_capture->site10_origin = active_site10_origin;
             bp_capture->cascade_free = cascade_free;
             bp_capture->pin_top      = g_scripted_top_choice;
             bp_capture->pin_etbdig   = g_scripted_etbdig_choice;
@@ -83827,6 +84855,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         {
             deferred_cantrip_resolve = true;
             deferred_drop_rearm      = true;
+            deferred_site10_origin   = 2; // the continuation just played a land; another drop opened
             deferred_trick_armed     = false;   // a pure site-10 occurrence (see deferred_site_index)
             deferred_equip_armed     = false;
             deferred_put_armed       = true;
@@ -101884,6 +102913,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 continue;
             }
             int n_max = 0, added = p.land_to_play.empty() ? 0 : 1;
+            bool casts_targeting_permanent = false;
             for (const Action& a : p.actions)
             {
                 const CardDefinition* d = CardDatabase::Instance().LookupInterned(a.card_name);
@@ -101891,6 +102921,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 const int n = std::max(d->params.cast_trigger_exile_target_permanents,
                                        d->params.cast_trigger_destroy_target_permanents);
                 if (n > 0) { n_max = std::max(n_max, n); }
+                if (n > 0 && a.kind == Action::Kind::CastFromHand && d->card.IsPermanentCard())
+                { casts_targeting_permanent = true; }
                 if (d->card.IsPermanentCard()) { ++added; }   // may add a class before (or be) the trigger
             }
             if (const Action* seed = CycleSeedOf(p.actions))
@@ -101907,7 +102939,73 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             long long w = ragga_w;
             if (n_max > 0)
             {
+                // A cast trigger resolves before its spell. The last targeted
+                // permanent cast by this plan cannot be one of its own targets;
+                // earlier targeted casts may already be on the board. This is
+                // a conservative width reduction; all other added cards remain
+                // in the upper bound even when they enter too late.
+                static const bool s_ctt_exclude_self = EnvOn("MTG_BLOODSUN_CTT_EXCLUDE_SELF"); // DEFAULT OFF; A/B
+                if (s_ctt_exclude_self && state.deck_has_land_ability_loss && casts_targeting_permanent
+                    && t_bottom_trial_start_sun != 0 && TurnSolver::DecisionRootOpen()
+                    && (TurnSolver::DecisionRootBloodSun() || TurnSolver::DecisionRootHasBloodSunInHand()))
+                { --added; }
                 std::vector<int> counts = board_counts();
+                // A single Ceaseless Hunger cast cannot target itself. With
+                // the provider's opponent-only rule active and two legal
+                // opposing permanents, neither its own body nor its own
+                // land drop enters the target set. The wider safe-casts arm
+                // is a trial: breakpoint continuations before Ulamog still
+                // need an audit before its bound could be called exact.
+                static const bool ctt_single_opp =
+                    EnvOn("MTG_BLOODSUN_CTT_SINGLE_OPP_WIDTH"); // DEFAULT OFF; exact-width A/B
+                static const bool ctt_safe_casts_opp =
+                    EnvOn("MTG_BLOODSUN_CTT_SAFE_CASTS_OPP_WIDTH"); // DEFAULT OFF; wider exact-width A/B
+                int ceaseless_casts = 0;
+                bool safe_casts = ctt_single_opp && p.actions.size() == 1;
+                if (ctt_safe_casts_opp)
+                {
+                    safe_casts = true;
+                    for (const Action& a : p.actions)
+                    {
+                        const std::string& nm = a.card_name.str();
+                        if (a.kind != Action::Kind::CastFromHand) { safe_casts = false; break; }
+                        ceaseless_casts += nm == "Ulamog, the Ceaseless Hunger";
+                        if (nm != "Ulamog, the Ceaseless Hunger" && nm != "Fastbond"
+                            && nm != "Exploration" && nm != "Burgeoning"
+                            && nm != "Grim Tutor" && nm != "Diabolic Revelation"
+                            && nm != "Dimir Machinations" && nm != "Time Warp"
+                            && nm != "Emrakul, the Aeons Torn")
+                        { safe_casts = false; break; }
+                    }
+                    safe_casts = safe_casts && ceaseless_casts == 1;
+                }
+                else if (safe_casts)
+                { safe_casts = p.actions.front().kind == Action::Kind::CastFromHand
+                               && p.actions.front().card_name == "Ulamog, the Ceaseless Hunger"; }
+                if ((ctt_single_opp || ctt_safe_casts_opp) && state.deck_has_land_ability_loss && n_max == 2
+                    && safe_casts
+                    && ResolveProvider(state).CastTriggerTargetsOpponentOnly(state, me, false, false))
+                {
+                    int legal_opp = 0;
+                    for (const Permanent& q : state.battlefield)
+                    {
+                        if (q.controller_index != me
+                            && (!(q.card.IsCreature() || q.is_animated) || !CreatureHasShroud(q, state)))
+                        { ++legal_opp; }
+                    }
+                    if (legal_opp >= 2)
+                    {
+                        if (s_rollout_stats)
+                        {
+                            const long long old_w = CastTriggerOptionCount(
+                                [&] { std::vector<int> c = counts; c.insert(c.end(), added, 1); return c; }(), n_max);
+                            const long long new_w = CastTriggerOptionCount(counts, n_max);
+                            g_ctt_single_opp_plans.fetch_add(1, std::memory_order_relaxed);
+                            g_ctt_single_opp_ranks.fetch_add(std::max(0LL, old_w - new_w), std::memory_order_relaxed);
+                        }
+                        added = 0;
+                    }
+                }
                 for (int k = 0; k < added; ++k) { counts.push_back(1); }
                 w = std::max(w, CastTriggerOptionCount(counts, n_max));
             }
@@ -103526,9 +104624,28 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 || p.bp_choice >= 0) { continue; }
             const CardDefinition* ld = CardDatabase::Instance().Lookup(p.land_to_play);
             if (ld == nullptr || !ld->params.etb_bounce_land) { continue; }
+            // An already-active Blood Sun removes this land's Karoo trigger. A land-only
+            // plan cannot remove Sun before entry; a land-first plan with no pre-land
+            // search actions enters before any casts or their breakpoint continuations.
+            // Both scopes are DEFAULT OFF semantic enumeration trials.
+            static const bool s_sun_landonly_bounce = EnvOn("MTG_BOUNCE_ACTIVE_SUN_LANDONLY");
+            static const bool s_sun_landfirst_bounce = EnvOn("MTG_BOUNCE_ACTIVE_SUN_LANDFIRST");
+            const bool landfirst = p.land_slot == 0 && !p.land_search_before_land;
+            if (((s_sun_landonly_bounce && p.actions.empty() && p.breakpoint_actions.empty())
+                 || (s_sun_landfirst_bounce && landfirst))
+                && !EffectiveLandDef(state, *ld).params.etb_bounce_land)
+            { continue; }
             const std::size_t width = width_of(p, size_for(p.land_to_play));
             if (bouncestats::Enabled()) { bouncestats::RecordEmit(width); }
             if (width <= 1) { continue; }
+            if (basecand::On() && LandNonManaAbilitiesSuppressed(state))
+            {
+                basecand::g_bounce_fan_sun.fetch_add(1, std::memory_order_relaxed);
+                if (p.actions.empty() && p.breakpoint_actions.empty())
+                { basecand::g_bounce_fan_sun_noactions.fetch_add(1, std::memory_order_relaxed); }
+                if (landfirst)
+                { basecand::g_bounce_fan_sun_landfirst.fetch_add(1, std::memory_order_relaxed); }
+            }
             // The fan's sibling identity (Plan::bounce_group), stamped on the base plan and every
             // clone, for the candidate loops' bounce fold. Never 0 for a fanned plan.
             static thread_local int s_bounce_group = 0;
@@ -107782,7 +108899,29 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncached(const GameSt
             std::vector<TurnSolver::Plan> kept;
             kept.reserve(all.size());
             for (TurnSolver::Plan& p : all) { if (!p.land_to_play.empty()) { kept.push_back(std::move(p)); } }
-            if (!kept.empty()) { all.swap(kept); }
+            if (!kept.empty())
+            {
+                static const bool s_bs_drop_stats = EnvOn("MTG_BLOODSUN_ACTIVE_SUN_DROP_STATS"); // diagnostic only
+                if (s_bs_drop_stats && LandNonManaAbilitiesSuppressed(state))
+                {
+                    static std::atomic<long long> lists{0}, dropped{0}, offered{0};
+                    static struct Report
+                    {
+                        std::atomic<long long>& lists;
+                        std::atomic<long long>& dropped;
+                        std::atomic<long long>& offered;
+                        ~Report()
+                        {
+                            std::fprintf(stderr, "[bs-active-drop] lists=%lld offered=%lld dropped=%lld\n",
+                                         lists.load(), offered.load(), dropped.load());
+                        }
+                    } report{lists, dropped, offered};
+                    lists.fetch_add(1, std::memory_order_relaxed);
+                    dropped.fetch_add(static_cast<long long>(all.size() - kept.size()), std::memory_order_relaxed);
+                    offered.fetch_add(static_cast<long long>(all.size()), std::memory_order_relaxed);
+                }
+                all.swap(kept);
+            }
         }
     }
     // A PROVIDER'S PLAN-LEVEL MAIN-1 FOLD (DecisionProvider::Main1PlanFoldLive / Main1PlanAdmitted; Shadowborn's
@@ -108259,13 +109398,14 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
             const DecisionProvider& p = ResolveProvider(state);
             std::fprintf(stderr,
                          "[condemn-who] plan_n=%d tail=%d turn=%d drop=%s rank=%d"
-                         " site=%s site_rank=%d site_net=%d\n",
+                         " site=%s site_rank=%d site_net=%d bottom_sun=%d tutor_routes=%d\n",
                          g_bp_plan_casts ? static_cast<int>(g_bp_plan_casts->size()) : -1, 0,
-                         state.turn_number, c.m_name.c_str(), p.LandDropCastOrderRank(),
+                         state.turn_number, c.m_name.c_str(), p.LandDropCastOrderRankInState(state),
                          g_bp_site_def ? g_bp_site_def->card.m_name.c_str() : "(none)",
                          g_bp_site_def ? p.CastOrderRank(state, *g_bp_site_def) : -1,
                          g_bp_site_def ? TreasureSpellNetMana(
-                             state, state.active_player_index, *g_bp_site_def) : 0);
+                             state, state.active_player_index, *g_bp_site_def) : 0,
+                         t_bottom_trial_start_sun, t_bottom_trial_sun_tutor_routes);
         }
         return true;
     };
@@ -115022,16 +116162,32 @@ static TranspositionTable::Key SeenKeyGiven(const GameState& state, const Transp
     { if (pm.controller_index == me && pm.entered_this_turn && pm.card.IsLand()) { ++n_entered; } }
     if (n_entered < 2) { return exact_key(); }
     const DecisionProvider& prov = ResolveProvider(state);
-    std::vector<std::pair<int, int>> pos;   // (class, battlefield index)
+    const int uniform_class = prov.LandOrderSeenUniformClass(state);
+    if (uniform_class == -1) { return exact_key(); }
+    using LandOrderClass = std::pair<int, int>; // (provider class, Blood Sun segment)
+    std::vector<std::pair<LandOrderClass, int>> pos; // (class, battlefield index)
     pos.reserve(static_cast<std::size_t>(n_entered));
+    int blood_sun_segment = 0;
     for (std::size_t i = 0; i < state.battlefield.size(); ++i)
     {
         const Permanent& pm = state.battlefield[i];
+        // A Sun cast this turn is a boundary for land-order equivalence.
+        // Lands on opposite sides entered under different rules; only
+        // canonicalise permutations within one side of that cast.
+        if (state.deck_has_land_ability_loss && pm.entered_this_turn
+            && pm.card.m_name == "Blood Sun")
+        { ++blood_sun_segment; }
         if (pm.controller_index != me || !pm.entered_this_turn || !pm.card.IsLand()) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(pm.card);
-        if (d == nullptr) { continue; }
-        const int c = prov.LandEntryOrderClass(state, me, *d);
-        if (c >= 0) { pos.emplace_back(c, static_cast<int>(i)); }
+        int c = uniform_class;
+        if (c < 0)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(pm.card);
+            if (d == nullptr) { continue; }
+            c = prov.LandEntryOrderClass(state, me, *d);
+        }
+        if (c >= 0)
+        { pos.emplace_back(LandOrderClass{ c, state.deck_has_land_ability_loss ? blood_sun_segment : 0 },
+                           static_cast<int>(i)); }
     }
     // Within each class, is the card-number order already the battlefield order? Then the key is the exact one.
     bool sorted = true;
@@ -115047,9 +116203,9 @@ static TranspositionTable::Key SeenKeyGiven(const GameState& state, const Transp
     }
     if (sorted) { return exact_key(); }
     GameState c = state;
-    std::vector<int> cls;
+    std::vector<LandOrderClass> cls;
     for (const auto& pc : pos) { if (std::find(cls.begin(), cls.end(), pc.first) == cls.end()) { cls.push_back(pc.first); } }
-    for (int k : cls)
+    for (const LandOrderClass& k : cls)
     {
         std::vector<int> idx;
         for (const auto& pc : pos) { if (pc.first == k) { idx.push_back(pc.second); } }   // ascending positions
@@ -122128,18 +123284,40 @@ static std::vector<TurnSolver::Plan> RevWaveTranche(int k, SearchBudget* budget,
 template <class ScoreFn, class StopFn>
 static bool RevContWaves(const GameState& state, const CandSeq& plans, std::size_t limit, SearchBudget* budget,
                          const revwave::ContPendScope& pend, ScoreFn&& score, StopFn&& round_won,
-                         TurnSolver::Plan& won_plan)
+                         TurnSolver::Plan& won_plan,
+                         const std::unordered_set<std::size_t>* pending_bases_only = nullptr)
 {
     if (pend.n == 0) { return false; }
     std::vector<TurnSolver::Plan> bases;   // the base plans; bp_wave0 cleared so every slot opens at rank 0
     const std::size_t lim = std::min(limit, plans.size());
+    long long pruned_bases = 0;
     for (std::size_t i = 0; i < lim; ++i)
     {
         if (plans[i].bp_choice >= 0) { continue; }
+        // A loop iteration can advance candidates_done without applying the
+        // base. Such a base has no evidence that its wave-0 continuation is
+        // exhausted, so leave its wave-k fan intact.
+        if (pending_bases_only != nullptr && pend.observed_bases.count(i) != 0
+            && pending_bases_only->count(i) == 0)
+        { ++pruned_bases; continue; }
         bases.push_back(plans[i]);
         bases.back().bp_wave0 = false;
     }
     if (bases.empty()) { return false; }
+    if (revwave::ContBaseProbeOn())
+    {
+        long long eligible = 0;
+        for (std::size_t i = 0; i < lim; ++i)
+        { eligible += plans[i].bp_choice < 0 && pend.pending_bases.count(i) != 0; }
+        revwave::g_cont_base_probe.calls.fetch_add(1, std::memory_order_relaxed);
+        revwave::g_cont_base_probe.bases.fetch_add(static_cast<long long>(bases.size()), std::memory_order_relaxed);
+        revwave::g_cont_base_probe.pending.fetch_add(eligible, std::memory_order_relaxed);
+        for (std::size_t i = 0; i < lim; ++i)
+        { revwave::g_cont_base_probe.observed.fetch_add(plans[i].bp_choice < 0
+            && pend.observed_bases.count(i) != 0, std::memory_order_relaxed); }
+        revwave::g_cont_base_probe.unbound.fetch_add(eligible == 0, std::memory_order_relaxed);
+        revwave::g_cont_base_probe.pruned.fetch_add(pruned_bases, std::memory_order_relaxed);
+    }
     for (int k = 1; k < 60; ++k)
     {
         if (round_won()) { revwave::g_phase_round_win_stops.fetch_add(1, std::memory_order_relaxed); break; }
@@ -123959,6 +125137,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             continue;
         }
         if (bp_root && FsRootDumpTurn() == state.turn_number) { FsDumpPlan("scan", p, -1); }
+        const bool tutor_followup_m2 = second_main || BloodSunRevFollowupM2(state, p);
         // Rollout trace for this root plan's tail (MTG_FS_ROOT_DUMP_SIM; see FsSimTraceScope).
         FsSimTraceScope _fst(bp_root && FsRootDumpTurn() == state.turn_number && FsRootDumpSimOn());
         // MTG_FB_HOLD_FOLD_FREE: a searched banked-hold variant is charged its node unit only once the
@@ -124089,6 +125268,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         if (m1_dvs) { g_bp_seen_last = 0; g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0; }
         const unsigned long long dvs_lat_apply0 = g_devseq_latent_n;   // MTG_DEV_SEQ_TAIL_SKIP (the apply skip)
         ApplyPlanDirect(s, p, true, &bp, node_host_here ? &node_snap : nullptr);
+        if (fsw_chain_here) { w0collapse::ObserveEmptyKey(fsw_w0, p, s); }
         const bool dvs_apply_latent = g_devseq_latent_n != dvs_lat_apply0;
         const int  dvs_apply_n = g_bp_cands_last, dvs_apply_m = g_bp_demoted_last;
         if (m1_dvs && !node_snap.pending && DevSeqSeedWorth(p.bp_at, g_bp_seen_last, g_bp_seen_latent, g_bp_canon_drop_mask, g_bp_scoped_mask))
@@ -124424,7 +125604,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                         if (!dvs_g.Skip(dvs_cut))
                         {
                             tail = FSLineTail(s3, depth - 1, max_turns, dvs_cut,
-                                              second_main, tt, lc, budget, nullptr, eot_ptr);
+                                              tutor_followup_m2, tt, lc, budget, nullptr, eot_ptr);
                             dvs_g.Done(tail, dvs_cut);
                         }
                     }
@@ -124695,7 +125875,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                 DvsTailGate dvs_g(lc, &dvs_tails, key_win, s, 0, !rec_vals);   // MTG_DEV_SEQ_TAIL_SKIP
                 if (!dvs_g.Skip(dvs_cut))
                 {
-                    tail = FSLineTail(s, depth - 1, max_turns, dvs_cut, second_main,
+                    tail = FSLineTail(s, depth - 1, max_turns, dvs_cut, tutor_followup_m2,
                                       tt, lc, budget, &dom_arch, eot_ptr);
                     // ...and the APPLY skip's record (see the second pass's check above the unit charge): a plan
                     // whose apply met no latent occurrence and whose only other trace on this node's later work is
@@ -127875,6 +129055,58 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
                             : kDefaultGrowth;
             if (p18_qg && p18_K > 0 && have_prev2 && l_prev2 == 0 && ratio > kDefaultGrowth) { ratio = kDefaultGrowth; }
             double estimate = static_cast<double>(c_prev) * ratio;
+            // Trial, default off: a depth-1 memo hit warmed during bottoming is a poor
+            // price for the first uncached depth-2 pass. Keep the ordinary gate, but
+            // price that pass from a configurable minimum prior-pass cost.
+            static const int s_bloodsun_cached_d1_floor =
+                std::max(0, EnvInt("MTG_BLOODSUN_CACHED_D1_GATE_FLOOR", 0));
+            // Trial: a payable held tutor can set up the next draw without spending a land drop.
+            // Preserve the ordinary ladder estimate for that visible route.
+            static const bool s_cached_d1_keep_payable_tutor =
+                EnvOn("MTG_BLOODSUN_CACHED_D1_KEEP_PAYABLE_TUTOR"); // DEFAULT OFF
+            // Trial: only price the cached pass from the visible two-drop-maker fan.
+            // An active Exploration and held Burgeoning make the next depth much wider
+            // than the almost-free depth-1 memo hit predicts.
+            static const bool s_cached_d1_two_drop_makers =
+                EnvOn("MTG_BLOODSUN_CACHED_D1_TWO_DROP_MAKERS"); // DEFAULT OFF
+            bool two_drop_makers = !s_cached_d1_two_drop_makers;
+            if (s_cached_d1_two_drop_makers && s_bloodsun_cached_d1_floor > 0
+                && pass_depth == 2 && state.deck_has_land_ability_loss)
+            {
+                bool active_exploration = false;
+                for (const Permanent& permanent : state.battlefield)
+                {
+                    if (permanent.controller_index == state.active_player_index && !permanent.def_absent
+                        && permanent.card.m_name == "Exploration")
+                    { active_exploration = true; break; }
+                }
+                if (active_exploration)
+                {
+                    for (const Card& card : state.ActivePlayer().hand)
+                    {
+                        if (card.m_name == "Burgeoning") { two_drop_makers = true; break; }
+                    }
+                }
+            }
+            bool payable_tutor = false;
+            if (s_cached_d1_keep_payable_tutor && s_bloodsun_cached_d1_floor > 0
+                && state.deck_has_land_ability_loss && !LandNonManaAbilitiesSuppressed(state)
+                && pass_depth == 2 && c_prev < s_bloodsun_cached_d1_floor)
+            {
+                for (const Card& card : state.ActivePlayer().hand)
+                {
+                    const std::string& name = card.m_name.str();
+                    if (name != "Grim Tutor" && name != "Diabolic Revelation") { continue; }
+                    const CardDefinition* def = CardDatabase::Instance().LookupCached(card);
+                    if (def && CostPayableExact(state, def->card.m_mana_cost, false))
+                    { payable_tutor = true; break; }
+                }
+            }
+            if (s_bloodsun_cached_d1_floor > 0 && state.deck_has_land_ability_loss
+                && !LandNonManaAbilitiesSuppressed(state)
+                && pass_depth == 2 && g_fsline_nest == 0 && g_rollout_nest == 0
+                && c_prev < s_bloodsun_cached_d1_floor && !payable_tutor && two_drop_makers)
+            { estimate = std::max(estimate, static_cast<double>(s_bloodsun_cached_d1_floor) * ratio); }
             const double remaining = static_cast<double>(budget->Remaining()) + p18_credit;
             bool fits = g_reserve_value_pass ? (estimate + estimate <= gate_alpha * remaining)
                                              : (estimate <= gate_alpha * remaining);
@@ -128738,7 +129970,7 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
     // SolveWithLookahead's). Same outermost-frame predicate as the work ceiling, minus the
     // finite-budget clause -- an unlimited budget is exactly the case this exists to announce.
     DecisionBudgetScope _dbs_fs(g_cs_solver_nest == 0 && g_rollout_nest == 0 && g_fsline_nest == 0,
-                                budget, state);
+                                budget, state, max_turns);
     if (allow_chain_tape && depth > 0 && g_cs_solver_nest == 0 && g_rollout_nest == 0 && g_fsline_nest == 0)
     {
         SearchLine chain;
@@ -131473,7 +132705,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
     // TurnSolver::DecisionBudget(): this is one of the two decision roots (see the struct).
     DecisionBudgetScope _dbs(enforce_budget && g_cs_solver_nest == 1 && g_rollout_nest == 0
                                  && g_fsline_nest == 0,
-                             budget, state);
+                             budget, state, max_turns);
     // Per-decision TOTAL work ceiling (MTG_DECISION_WORK_X, default 0 = off; DecisionWorkMeter.h):
     // limit = base budget x multiplier, armed ONLY at the outermost real budgeted decision --
     // rollout / line-walk / measurement re-entries bill the root's meter, they never re-arm it.
@@ -131505,6 +132737,43 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                                  workctr::t_n[0], workctr::t_n[1], workctr::t_n[2], workctr::t_n[3], workctr::t_n[4],
                                  workctr::t_n[5], workctr::t_n[6], workctr::t_n[7], workctr::t_n[8], workctr::t_n[9]); } }
     } _dwdbg(s_dw_debug && decision_root, state.turn_number);
+
+    // A main phase with no offered action, land drop, or creature to attack
+    // with has only the pass line. Land drops are folded outside CollectActions,
+    // so an empty action list alone is NOT enough (seed 14819, Ulamog bottom,
+    // T5: Scorched Ruins into Revelation). Keep this trial at the real root.
+    static const bool bloodsun_forced_empty_main_pass =
+        EnvOn("MTG_BLOODSUN_FORCED_EMPTY_MAIN_PASS"); // DEFAULT OFF
+    const auto no_offered_hand_land = [&]()
+    {
+        const Player& ap = state.ActivePlayer();
+        if (ap.lands_played_this_turn >= ap.LandDropsAvailable()) { return true; }
+        const DecisionProvider& prov = ResolveProvider(state);
+        for (const Card& c : ap.hand)
+        {
+            if (c.m_impulse_no_land) { continue; }
+            const CardDefinition* def = LandFaceDefOf(CardDatabase::Instance().LookupCached(c));
+            if (def != nullptr && prov.LandPlayOffered(state, state.active_player_index, *def))
+            { return false; }
+        }
+        return true;
+    };
+    if (bloodsun_forced_empty_main_pass && decision_root && depth > 0
+        && state.deck_has_land_ability_loss && !HumanPlayActive() && !DecisionUnpruned()
+        && std::none_of(state.battlefield.begin(), state.battlefield.end(),
+            [&](const Permanent& pm)
+            { return pm.controller_index == state.active_player_index
+                && !pm.def_absent && pm.card.IsCreature(); })
+        && no_offered_hand_land() && CollectActions(state, is_pre_combat).empty())
+    {
+        static const bool trace = EnvOn("MTG_BLOODSUN_FORCED_EMPTY_MAIN_TRACE");
+        if (trace)
+        { std::fprintf(stderr, "[bs-forced-pass] seed=%llu turn=%d pre=%d\n",
+                       static_cast<unsigned long long>(state.game_seed),
+                       state.turn_number, is_pre_combat ? 1 : 0); }
+        report(max_turns + 1, 0);
+        return Plan{};
+    }
 
     if (depth <= 0)
     {
@@ -131682,6 +132951,65 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             report(state.turn_number, depth - 1);
             return win;
         }
+    }
+
+    // After full enumeration, a sole actionless candidate with no pending
+    // package wave is the only possible main-phase play. The ordinary search
+    // would still spend its budget scoring that pass's future turns (Blood Sun
+    // seed 2046, T2, 450,004 units). Return the already-enumerated plan so
+    // any pins it carries remain intact. A separate trial admits the same
+    // shortcut inside a rollout: its caller still applies this sole plan and
+    // continues simulating subsequent turns.
+    static const bool bloodsun_sole_pass_after_enum =
+        EnvOn("MTG_BLOODSUN_SOLE_PASS_AFTER_ENUM"); // DEFAULT OFF
+    static const bool bloodsun_sole_pass_rollout =
+        EnvOn("MTG_BLOODSUN_SOLE_PASS_AFTER_ENUM_ROLLOUT"); // DEFAULT OFF
+    if (((bloodsun_sole_pass_after_enum && decision_root)
+         || (bloodsun_sole_pass_rollout && !enforce_budget && g_rollout_nest > 0))
+        && state.deck_has_land_ability_loss && !HumanPlayActive() && !DecisionUnpruned()
+        && !rv_pending && gw_dropped == 0 && cands.size() == 1
+        && candidates.size() == 1 && candidates.front().actions.empty()
+        && candidates.front().land_to_play.empty()
+        && std::none_of(state.battlefield.begin(), state.battlefield.end(),
+            [&](const Permanent& pm)
+            { return pm.controller_index == state.active_player_index
+                && !pm.def_absent && pm.card.IsCreature(); }))
+    {
+        static const bool trace = EnvOn("MTG_BLOODSUN_SOLE_PASS_AFTER_ENUM_TRACE");
+        if (trace)
+        { std::fprintf(stderr, "[bs-sole-pass] seed=%llu turn=%d pre=%d\n",
+                       static_cast<unsigned long long>(state.game_seed),
+                       state.turn_number, is_pre_combat ? 1 : 0); }
+        report(max_turns + 1, 0);
+        return candidates.front();
+    }
+
+    // A sole actionable plan is also a forced choice after the complete
+    // enumeration. Its future score cannot change which plan is selected.
+    // Materialize a lazy candidate before returning it, and retain the
+    // special hold axes that are appended later in this function.
+    static const bool bloodsun_sole_plan_after_enum =
+        EnvOn("MTG_BLOODSUN_SOLE_PLAN_AFTER_ENUM"); // DEFAULT OFF
+    if (bloodsun_sole_plan_after_enum && decision_root
+        && state.deck_has_land_ability_loss && !HumanPlayActive() && !DecisionUnpruned()
+        && !rv_pending && gw_dropped == 0 && cands.size() == 1
+        && candidates.size() == 1
+        && (!candidates.front().actions.empty() || !candidates.front().land_to_play.empty())
+        && !FaceUpHoldPassMissing(state, candidates)
+        && !(is_pre_combat && EotHoldTwinGate(state))
+        && std::none_of(state.battlefield.begin(), state.battlefield.end(),
+            [&](const Permanent& pm)
+            { return pm.controller_index == state.active_player_index
+                && !pm.def_absent && pm.card.IsCreature(); }))
+    {
+        PbLazyMaterialize(candidates, pb_lazy);
+        static const bool trace = EnvOn("MTG_BLOODSUN_SOLE_PLAN_AFTER_ENUM_TRACE");
+        if (trace)
+        { std::fprintf(stderr, "[bs-sole-plan] seed=%llu turn=%d pre=%d\n",
+                       static_cast<unsigned long long>(state.game_seed),
+                       state.turn_number, is_pre_combat ? 1 : 0); }
+        report(max_turns + 1, 0);
+        return candidates.front();
     }
 
     // NOTHING TO CAST: the pass (Plan{}) is returned unscored -- and its apply runs the dig loop, so on a
@@ -131913,6 +133241,78 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 if (b >= 0) { cp_base_of[i] = b; cp_is_base[static_cast<std::size_t>(b)] = 1; }
             }
         }
+    }
+
+    // Print-only census of actual paid candidates in large Blood Sun lists.
+    // Raw enumeration width says nothing about how many plans survive the
+    // nested round-win stop and reach scoring.
+    struct CttScoreProbe
+    {
+        bool on = false;
+        int turn = 0;
+        int depth = 0;
+        int pre = 0;
+        int nest = 0;
+        int budgeted = 0;
+        int max_turns = 0;
+        int second_main = 0;
+        int cantrip_site = 0;
+        int bp_site = 0;
+        int overrun = 0;
+        uint64_t epoch = 0;
+        TranspositionTable::Key state_key{};
+        TranspositionTable::Key memo_key{};
+        int memo_key_valid = 0;
+        long long entry_used = 0;
+        std::size_t listed = 0;
+        long long charged = 0;
+        long long charged_target = 0;
+        long long post_apply_dup = 0;
+        long long post_apply_dup_target = 0;
+        long long kind[nodekind::kN] = {};
+        ~CttScoreProbe()
+        {
+            if (!on || charged < 200) { return; }
+            if (memo_key_valid) { t_m1_probe_large = true; }
+            std::fprintf(stderr,
+                         "[ctt-score-probe] turn=%d depth=%d pre=%d nest=%d budgeted=%d"
+                         " epoch=%llu boundary_key=%016llx:%016llx memo_key=%016llx:%016llx memo_valid=%d max=%d m2=%d cantrip_site=%d bp_site=%d overrun=%d entry_used=%lld"
+                         " listed=%zu charged=%lld target=%lld post_apply_dup=%lld target_dup=%lld"
+                         " bp=%lld rev=%lld xturn=%lld tutor=%lld other=%lld\n",
+                         turn, depth, pre, nest, budgeted,
+                         static_cast<unsigned long long>(epoch),
+                         static_cast<unsigned long long>(state_key.h1),
+                         static_cast<unsigned long long>(state_key.h2),
+                         static_cast<unsigned long long>(memo_key.h1),
+                         static_cast<unsigned long long>(memo_key.h2), memo_key_valid,
+                         max_turns, second_main,
+                         cantrip_site, bp_site, overrun,
+                         entry_used, listed, charged, charged_target,
+                         post_apply_dup, post_apply_dup_target,
+                         kind[nodekind::kBpVar], kind[nodekind::kRevPkg], kind[nodekind::kXTurn],
+                         kind[nodekind::kTutorCast], kind[nodekind::kOther]);
+        }
+    } ctt_score_probe;
+    static const bool s_ctt_score_probe = EnvOn("MTG_CTT_SCORE_PROBE"); // DEFAULT OFF; diagnostic
+    if (s_ctt_score_probe && state.deck_has_land_ability_loss && candidates.size() >= 100)
+    {
+        ctt_score_probe.on = true;
+        ctt_score_probe.turn = state.turn_number;
+        ctt_score_probe.depth = depth;
+        ctt_score_probe.pre = is_pre_combat ? 1 : 0;
+        ctt_score_probe.nest = g_rollout_nest;
+        ctt_score_probe.budgeted = enforce_budget ? 1 : 0;
+        ctt_score_probe.max_turns = max_turns;
+        ctt_score_probe.second_main = second_main ? 1 : 0;
+        ctt_score_probe.cantrip_site = g_cantrip_order_site ? 1 : 0;
+        ctt_score_probe.bp_site = g_bp_site_def ? 1 : 0;
+        ctt_score_probe.overrun = budget && budget->Overrun() ? 1 : 0;
+        ctt_score_probe.epoch = g_decision_epoch;
+        ctt_score_probe.state_key = BuildSimKey(state, depth, max_turns, second_main);
+        ctt_score_probe.memo_key_valid = t_m1_probe_active ? 1 : 0;
+        if (t_m1_probe_active) { ctt_score_probe.memo_key = t_m1_probe_key; }
+        ctt_score_probe.entry_used = budget ? budget->Used() : 0;
+        ctt_score_probe.listed = candidates.size();
     }
 
     for (int sub_depth = 0; sub_depth <= depth - 1; ++sub_depth)
@@ -132318,6 +133718,59 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                                  untapped_srcs, dap.hand.size(), hs.c_str(),
                                  state.battlefield.size(), bs.c_str(), tops.c_str());
                 }
+                // Bounded provenance for the wide-list audit. A rendered action list can hide
+                // breakpoint indices, land slots, and other Plan fields; count full equality
+                // before treating two printed lines as interchangeable. This runs only for the
+                // first six MTG_BF_DUMP lists, never in normal play.
+                {
+                    std::map<std::string, long long> by_land;
+                    std::map<int, long long> by_bp;
+                    std::map<int, long long> by_slot;
+                    std::map<std::string, const Plan*> visible_first;
+                    std::map<std::string, long long> visible_diffs;
+                    std::vector<const Plan*> distinct;
+                    long long exact_repeats = 0;
+                    for (const Plan& q : candidates)
+                    {
+                        ++by_land[q.land_to_play.empty() ? "(pass)" : std::string(q.land_to_play)];
+                        ++by_bp[q.bp_choice < 0 ? -1 : q.bp_choice];
+                        ++by_slot[q.land_slot];
+                        std::string shown_key = std::string(q.land_to_play) + "|"
+                                              + std::to_string(q.land_slot) + "|"
+                                              + std::to_string(q.bp_choice);
+                        for (const Action& a : q.actions)
+                        {
+                            shown_key += "|" + render(a) + "[" + std::to_string(a.sac_source_id)
+                                       + "," + std::to_string(a.hand_index) + "]";
+                        }
+                        auto [fit, fresh] = visible_first.emplace(std::move(shown_key), &q);
+                        if (!fresh)
+                        {
+                            const std::string diff = PbVerifyFieldDiff(*fit->second, q);
+                            ++visible_diffs[diff.empty() ? "(unreported field)" : diff];
+                        }
+                        bool seen = false;
+                        for (const Plan* prior : distinct)
+                        { if (*prior == q) { seen = true; break; } }
+                        if (seen) { ++exact_repeats; }
+                        else { distinct.push_back(&q); }
+                    }
+                    std::fprintf(stderr, "  PROVENANCE full_plan_repeats=%lld distinct=%zu bp_base=%lld bp_variants=%zu\n",
+                                 exact_repeats, distinct.size(), by_bp[-1], candidates.size() - static_cast<std::size_t>(by_bp[-1]));
+                    for (const auto& [name, count] : by_land)
+                    { std::fprintf(stderr, "  PROVENANCE land=%s count=%lld\n", name.c_str(), count); }
+                    for (const auto& [slot, count] : by_slot)
+                    { std::fprintf(stderr, "  PROVENANCE land_slot=%d count=%lld\n", slot, count); }
+                    for (const auto& [bp, count] : by_bp)
+                    { std::fprintf(stderr, "  PROVENANCE bp_choice=%d count=%lld\n", bp, count); }
+                    std::vector<std::pair<long long, std::string>> ranked_diffs;
+                    for (const auto& [diff, count] : visible_diffs)
+                    { ranked_diffs.emplace_back(count, diff); }
+                    std::sort(ranked_diffs.rbegin(), ranked_diffs.rend());
+                    for (std::size_t j = 0; j < ranked_diffs.size() && j < 8; ++j)
+                    { std::fprintf(stderr, "  PROVENANCE same_printed_plan count=%lld differing=%s\n",
+                                   ranked_diffs[j].first, ranked_diffs[j].second.c_str()); }
+                }
                 for (const auto& kv : alpha)
                 {
                     std::fprintf(stderr, "  ALPHA %-40s in %5lld plans | srcs=%zu hands=%zu\n",
@@ -132415,6 +133868,10 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         bool bp_variants_here = cands.Lazy();   // every lazy entry (put-back clone, look-top variant) is PlanDupSkippable
         for (const Plan& p : candidates) { if (bp_variants_here) { break; } if (PlanDupSkippable(p)) { bp_variants_here = true; break; } }
         std::unordered_set<TranspositionTable::Key, TranspositionTable::KeyHash> bp_seen_states;
+        // Diagnostic only: which charged plan first inserted an exact post-apply key.
+        // Indices refer to the stable candidate view for this pass.
+        std::unordered_map<TranspositionTable::Key, std::pair<int, std::size_t>,
+                           TranspositionTable::KeyHash> base_cand_first;
         LandTwinSet bp_twins;   // P5b-3: the land-order twins beside it (see LandTwinSet)
         // The bounce fold (see BounceFoldMemo), wherever the post-apply dedup it replaces runs.
         BounceFoldMemo bounce_fold;
@@ -132499,6 +133956,10 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         // wave 0 emits afterwards. Per pass, like every other set here.
         std::unordered_map<std::uint64_t, int> w0_unif_nbp;
         const bool unifcollapse_here = BpW0UnifCollapseOn();
+        // Diagnostic only. The rank's final key is recorded after its apply, so this measures
+        // actual convergence without assuming that a second breakpoint is policy-blind.
+        const bool w0_multi_key_here = EnvOn("MTG_W0_MULTI_KEY_CENSUS");
+        std::unordered_map<std::uint64_t, TranspositionTable::Key> w0_multi_rank_keys;
         // ...and the wave-0 NOBP skip (MTG_BP_W0_NOBP), which reads `bp_nobp` below. It needs that
         // memo populated, so it forces the recording on even where BpWaveNoBpOn would not.
         const bool w0nobp_here = BpW0NoBpOn();
@@ -132554,6 +134015,16 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         // this candidate's, set just before it).
         auto po_record = [&](const Plan& pl, const pofold::Harvest& h, const GameState& after)
         {
+            if (basecand::On() && pl.bp_choice == 0 && nodekind::KindOf(pl) == nodekind::kOther)
+            {
+                const int all = pl.bp_all ? 1 : 0;
+                const int classon = static_cast<int>(g_bp_classon_last - classon_before);
+                basecand::g_rank0_applied[all][std::min(2, std::max(0, classon))]
+                    .fetch_add(1, std::memory_order_relaxed);
+                basecand::g_rank0_any[all][g_bp_any_last != any_before ? 1 : 0]
+                    .fetch_add(1, std::memory_order_relaxed);
+            }
+            if (w0chain_here) { w0collapse::ObserveEmptyKey(w0_chain, pl, after); }
             if (!po_here) { return; }
             if (h.base.plan == &pl)
             {
@@ -132651,6 +134122,28 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             e.max_k = std::max(e.max_k, pl.bp_choice);
             e.m     = g_bp_demoted_last;   // MTG_BP_NEW_ONLY_DEMOTE (same enumeration as `n`)
         };
+        auto w0multi_record = [&](const Plan& pl, const GameState& after)
+        {
+            if (!w0_multi_key_here || pl.bp_base < 0 || pl.bp_at != 0
+                || pl.bp_choice < 0 || pl.bp_choice >= kBpEmptyChoice) { return; }
+            const std::uint64_t rk = (static_cast<std::uint64_t>(pl.bp_base) << 24)
+                                   | static_cast<std::uint64_t>(pl.bp_choice);
+            if (!pl.bp_all)
+            {
+                w0_multi_rank_keys.insert_or_assign(rk, BuildDedupKey(after));
+                g_w0_multi_rank.fetch_add(1, std::memory_order_relaxed);
+                return;
+            }
+            const auto count = w0_unif_nbp.find(rk);
+            if (count == w0_unif_nbp.end() || count->second < 2) { return; }
+            g_w0_multi_uniform.fetch_add(1, std::memory_order_relaxed);
+            (count->second == 2 ? g_w0_multi_two : g_w0_multi_more).fetch_add(1, std::memory_order_relaxed);
+            const auto prior = w0_multi_rank_keys.find(rk);
+            if (prior == w0_multi_rank_keys.end())
+            { g_w0_multi_no_rank.fetch_add(1, std::memory_order_relaxed); return; }
+            (prior->second == BuildDedupKey(after) ? g_w0_multi_same : g_w0_multi_different)
+                .fetch_add(1, std::memory_order_relaxed);
+        };
         // EOT dominance (MTG_DOM_CENSUS / MTG_DOM_PRUNE): the per-pass end-of-turn sibling frontier.
         // Per PASS, not per decision: every candidate in this loop reaches its boundary having
         // consumed the SAME draws, which is the comparability precondition. See the helper above.
@@ -132717,6 +134210,137 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 }
                 std::fprintf(stderr, "\n");
             }
+        }
+        // Diagnostic only: count genuine alternative land names in this list,
+        // separately from repeated slots/pins of one name. The candidate
+        // charge below samples these immutable list counts after earlier folds.
+        if (basecand::On())
+        {
+            for (std::size_t j = 0; j < n_cands; ++j)
+            {
+                Plan storage;
+                const Plan& q = cands.At(j, storage);
+                if (q.bp_choice == 0 && nodekind::KindOf(q) == nodekind::kOther)
+                { basecand::g_rank0_generated[q.bp_all ? 1 : 0].fetch_add(1, std::memory_order_relaxed); }
+            }
+        }
+        std::array<int, basecand::kLandNames> base_land_list_names{};
+        std::array<int, basecand::kLandNames> base_neg_land_list_names{};
+        int base_land_list_distinct = 0;
+        bool base_land_no_spell = false;
+        int presun_pair_held = -1, presun_pair_early = 0;
+        std::array<bool, basecand::kLandNames + 1> presun_choice_names{};
+        int presun_held = -1, presun_choice_count = 0;
+        if (basecand::On() && !LandNonManaAbilitiesSuppressed(state))
+        {
+            bool rakdos = false, golgari = false, cast_sibling = false;
+            presun_held = 0;
+            for (const Card& c : state.ActivePlayer().hand)
+            { if (!c.m_is_staged && c.m_name == "Blood Sun") { presun_held = 1; break; } }
+            for (std::size_t j = 0; j < n_cands; ++j)
+            {
+                Plan storage;
+                const Plan& q = cands.At(j, storage);
+                if (q.actions.empty() && q.breakpoint_actions.empty())
+                {
+                    const int id = q.land_to_play.empty() ? basecand::kPresunHoldId
+                                                           : basecand::LandId(q.land_to_play);
+                    presun_choice_names[id] = true;
+                }
+                const bool r = q.land_to_play == "Rakdos Carnarium";
+                const bool g = q.land_to_play == "Golgari Rot Farm";
+                if (!r && !g) { continue; }
+                if (q.actions.empty() && q.breakpoint_actions.empty())
+                { rakdos |= r; golgari |= g; }
+                else { cast_sibling = true; }
+            }
+            const int trial = turncensus::t_probe > 0 ? 1 : 0;
+            for (int first = 0; first <= basecand::kLandNames; ++first)
+            {
+                if (!presun_choice_names[first]) { continue; }
+                ++presun_choice_count;
+                basecand::g_presun_list_choice[trial][presun_held][first]
+                    .fetch_add(1, std::memory_order_relaxed);
+                for (int second = first + 1; second <= basecand::kLandNames; ++second)
+                { if (presun_choice_names[second])
+                  { basecand::g_presun_list_pair[trial][first][second]
+                        .fetch_add(1, std::memory_order_relaxed); } }
+            }
+            if (rakdos && golgari)
+            {
+                presun_pair_held = 0;
+                for (const Card& c : state.ActivePlayer().hand)
+                { if (!c.m_is_staged && c.m_name == "Blood Sun") { presun_pair_held = 1; break; } }
+                int lands = 0, explorations = 0, colors = 0;
+                bool ordinary_tapped = false, fastbond = false;
+                for (const Permanent& pm : state.battlefield)
+                {
+                    if (pm.controller_index != state.active_player_index || pm.def_absent) { continue; }
+                    const std::string& name = pm.card.m_name.str();
+                    explorations += name == "Exploration";
+                    fastbond |= name == "Fastbond";
+                    if (!pm.card.IsLand()) { continue; }
+                    ++lands;
+                    const CardDefinition* d = CardDatabase::Instance().LookupCached(pm.card);
+                    if (d != nullptr)
+                    {
+                        const CardParams& p = d->params;
+                        const bool big = (p.etb_replace_sacrifice_untapped_lands > 0
+                                          || p.etb_sacrifice_lands > 0) && p.produces_amount >= 3;
+                        ordinary_tapped = pm.tapped && !big && !p.etb_bounce_land
+                            && p.produces_amount <= 1;
+                    }
+                    if (pm.tapped) { continue; }
+                    if (name == "City of Brass" || name == "Lotus Vale" || name == "Lotus Field")
+                    { colors |= 7; }
+                    else if (name == "Blooming Marsh" || name == "Overgrown Tomb"
+                             || name == "Golgari Rot Farm") { colors |= 6; }
+                    else if (name == "Copperline Gorge") { colors |= 5; }
+                    else if (name == "Rakdos Carnarium") { colors |= 3; }
+                    // Graven Cairns needs another colored payment to filter;
+                    // this coarse mask deliberately gives it no guaranteed color.
+                }
+                presun_pair_early = state.turn_number <= 3 && state.ActivePlayer().life > 3
+                    && state.floating_mana.Total() == 0 && lands == 1 && ordinary_tapped
+                    && explorations > 0 && !fastbond ? 1 : 0;
+                basecand::g_presun_pair_lists[trial][presun_pair_held][presun_pair_early]
+                    .fetch_add(1, std::memory_order_relaxed);
+                if (cast_sibling)
+                { basecand::g_presun_pair_cast_lists[trial][presun_pair_held][presun_pair_early]
+                      .fetch_add(1, std::memory_order_relaxed); }
+                basecand::g_presun_pair_board_colors[trial][presun_pair_held][presun_pair_early][colors]
+                    .fetch_add(1, std::memory_order_relaxed);
+            }
+        }
+        if (basecand::On() && turncensus::t_probe > 0 && LandNonManaAbilitiesSuppressed(state))
+        {
+            base_land_no_spell = true;
+            for (const Card& c : state.ActivePlayer().hand)
+            { if (!c.m_is_staged && !c.IsLand()) { base_land_no_spell = false; break; } }
+            for (std::size_t j = 0; j < n_cands; ++j)
+            {
+                Plan storage;
+                const Plan& q = cands.At(j, storage);
+                if (q.land_to_play.empty() || !q.actions.empty() || !q.breakpoint_actions.empty()
+                    || nodekind::KindOf(q) != nodekind::kOther) { continue; }
+                const int id = basecand::LandId(q.land_to_play);
+                ++base_land_list_names[id];
+                if (q.bp_choice < 0) { ++base_neg_land_list_names[id]; }
+            }
+            for (int id = 0; id < basecand::kLandNames; ++id)
+            {
+                if (base_land_list_names[id] == 0) { continue; }
+                ++base_land_list_distinct;
+            }
+            if (base_land_list_distinct > 0)
+            {
+                basecand::g_land_lists_generated.fetch_add(1, std::memory_order_relaxed);
+                basecand::g_land_lists[std::min(10, base_land_list_distinct)].fetch_add(1, std::memory_order_relaxed);
+            }
+            bool small = false;
+            for (int id = 5; id <= 9; ++id) { small |= base_land_list_names[id] > 0; }
+            if (base_land_list_names[1] > 0 && small)
+            { basecand::g_scorch_pair_lists.fetch_add(1, std::memory_order_relaxed); }
         }
         for (std::size_t ci = 0; ci < n_cands; ++ci)
         {
@@ -132793,6 +134417,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 }
             }
             const Plan& plan = cands.At(ci, pb_syn);
+            revwave::ContBaseScope _rv_base(rv_cont,
+                plan.bp_base >= 0 ? static_cast<std::size_t>(plan.bp_base) : ci);
             // MTG_NESTED_EXH_AXIS: a Ponder order variant at rank >= W, once the decision budget is spent.
             if (nested_exh_w > 0 && plan.ponder_choice >= nested_exh_w && budget->Exhausted())
             {
@@ -132868,10 +134494,28 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             // class-on count for the uniform and chain collapses), which for a twin of the base are
             // the rank-0 measurement and the base's own count.
             const TranspositionTable::Key* po_expect = nullptr;
+            bool chain_empty_po_candidate = false;
+            if (w0chain_here && plan.bp_all && plan.bp_base >= 0
+                && plan.bp_choice >= kBpChainChoice)
+            {
+                const int j = plan.bp_choice - kBpChainChoice;
+                const auto ic = w0_chain.chain_ci.find((static_cast<std::uint64_t>(plan.bp_base) << 8)
+                                                        | static_cast<std::uint64_t>(j));
+                chain_empty_po_candidate = j >= 0 && j < kBpChainMemoSlots
+                    && ic != w0_chain.chain_ci.end() && ic->second < 0;
+            }
             if (po_here)
             {
                 int po_twin = -1;
                 const int po_why = pofold::SkipReason(po_memo, plan, BpSearchWidth(), &po_twin);
+                if (chain_empty_po_candidate)
+                {
+                    if (po_why == pofold::kChainEmpty)
+                    { g_w0_chain_empty_po_skipped.fetch_add(1, std::memory_order_relaxed); }
+                    else if (po_why == pofold::kNone)
+                    { g_w0_chain_empty_po_reached.fetch_add(1, std::memory_order_relaxed); }
+                    else { g_w0_chain_empty_po_other.fetch_add(1, std::memory_order_relaxed); }
+                }
                 if (po_why != pofold::kNone)
                 {
                     const pofold::Family& pf = po_memo.fam.at(plan.bp_base);
@@ -132887,6 +134531,14 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     }
                     else
                     {
+                        if (w0chain_here && po_why == pofold::kEmpty
+                            && plan.bp_at == 0 && plan.bp_choice == kBpEmptyChoice)
+                        {
+                            // The adopted playout fold proved this Empty arm equal to its
+                            // measured base; carry only its breakpoint count for the census.
+                            w0_chain.empty_nbp[plan.bp_base] = pf.classon;
+                            g_w0_chain_empty_po_inherited.fetch_add(1, std::memory_order_relaxed);
+                        }
                         (po_why == pofold::kEmpty ? pofold::g_skip_empty
                          : po_why == pofold::kRank ? pofold::g_skip_rank
                          : po_why == pofold::kChainEmpty ? pofold::g_skip_chain_empty
@@ -132912,6 +134564,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     }
                 }
             }
+            else if (chain_empty_po_candidate)
+            { g_w0_chain_empty_po_reached.fetch_add(1, std::memory_order_relaxed); }
 
             // THE BOUNCE FOLD (MTG_BOUNCE_FOLD; see BounceFoldMemo). Before the unit charge and the
             // copy, like the collapses above. What the post-apply dedup's skip would have left: the
@@ -133059,12 +134713,127 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
 
             // One work unit for this candidate's inline first turn (combat + post
             // main); the remaining turns are counted inside SimulateToEnd.
+            const bool base_cand_here = basecand::On() && nodekind::KindOf(plan) == nodekind::kOther;
+            basecand::LandPairScope base_land_pair_scope;
+            basecand::BpWorkScope base_bp_work_scope;
+            int base_neg_same_bucket = -1;
+            // Exhausted() records a budget bind and would poison the land-twin clean watermark.
+            // The census must observe the same predicate without changing search bookkeeping.
+            const int base_cand_spent = base_cand_here && budget != nullptr && budget->ExhaustedQuiet() ? 1 : 0;
+            if (base_cand_here)
+            {
+                basecand::g_charged[base_cand_spent].fetch_add(1, std::memory_order_relaxed);
+                const auto& ap = state.ActivePlayer();
+                const int trial = turncensus::t_probe > 0 ? 1 : 0;
+                const int bpclass = plan.bp_choice < 0 ? 0 : (plan.bp_choice == 0 ? 1 : 2);
+                basecand::g_bpclass[trial][bpclass][plan.bp_all ? 1 : 0]
+                    .fetch_add(1, std::memory_order_relaxed);
+                base_bp_work_scope.Arm(trial, bpclass, plan.bp_all);
+                int sun = LandNonManaAbilitiesSuppressed(state) ? 2 : 0;
+                if (sun == 0)
+                { for (const Card& c : ap.hand)
+                  { if (c.m_name.str() == "Blood Sun") { sun = 1; break; } } }
+                const int drop = ap.lands_played_this_turn < ap.LandDropsAvailable() ? 1 : 0;
+                int land = plan.land_to_play.empty() ? 0 : 1;
+                int casts = 0;
+                for (const Action& a : plan.actions)
+                {
+                    land |= a.kind == Action::Kind::PlayLand ? 1 : 0;
+                    if (a.kind == Action::Kind::CastFromHand) { casts = std::min(2, casts + 1); }
+                }
+                basecand::g_shape[trial][sun][drop][land][casts].fetch_add(1, std::memory_order_relaxed);
+                base_bp_work_scope.shape_sun = sun;
+                base_bp_work_scope.shape_drop = drop;
+                base_bp_work_scope.shape_land = land;
+                base_bp_work_scope.shape_casts = casts;
+                if (presun_held >= 0 && plan.actions.empty() && plan.breakpoint_actions.empty())
+                {
+                    const int id = plan.land_to_play.empty() ? basecand::kPresunHoldId
+                                                              : basecand::LandId(plan.land_to_play);
+                    base_bp_work_scope.presun_id = id;
+                    base_bp_work_scope.presun_held = presun_held;
+                    base_bp_work_scope.presun_multi = presun_choice_count > 1 ? 1 : 0;
+                    basecand::g_presun_choice_reached[trial][presun_held][bpclass][id]
+                        [base_bp_work_scope.presun_multi].fetch_add(1, std::memory_order_relaxed);
+                    for (int pair = 0; pair < basecand::kPresunFocusPairs; ++pair)
+                    {
+                        const int first = basecand::kPresunFocusId[pair][0];
+                        const int second = basecand::kPresunFocusId[pair][1];
+                        if (!presun_choice_names[first] || !presun_choice_names[second]) { continue; }
+                        const int side = id == first ? 0 : (id == second ? 1 : -1);
+                        if (side < 0) { continue; }
+                        base_bp_work_scope.presun_focus_mask |= 1 << (pair * 2 + side);
+                        basecand::g_presun_focus_reached[trial][presun_held][bpclass][pair][side]
+                            .fetch_add(1, std::memory_order_relaxed);
+                    }
+                }
+                if (presun_pair_held >= 0 && plan.actions.empty() && plan.breakpoint_actions.empty()
+                    && (plan.land_to_play == "Rakdos Carnarium"
+                        || plan.land_to_play == "Golgari Rot Farm"))
+                {
+                    const int pair_land = plan.land_to_play == "Rakdos Carnarium" ? 0 : 1;
+                    base_bp_work_scope.pair_held = presun_pair_held;
+                    base_bp_work_scope.pair_early = presun_pair_early;
+                    base_bp_work_scope.pair_land = pair_land;
+                    basecand::g_presun_pair_reached[trial][presun_pair_held][presun_pair_early]
+                        [bpclass][pair_land].fetch_add(1, std::memory_order_relaxed);
+                }
+                if (trial == 1 && sun == 2 && land == 1 && casts == 0)
+                {
+                    const int id = basecand::LandId(plan.land_to_play);
+                    basecand::g_land_no_cast[id].fetch_add(1, std::memory_order_relaxed);
+                    if (plan.actions.empty() && plan.breakpoint_actions.empty())
+                    {
+                        base_bp_work_scope.clean_sun_land = true;
+                        basecand::g_land_strict[id].fetch_add(1, std::memory_order_relaxed);
+                        basecand::g_land_distinct[id][std::min(2, std::max(0, base_land_list_distinct - 1))]
+                            .fetch_add(1, std::memory_order_relaxed);
+                        basecand::g_land_same_name[id][std::min(2, std::max(0, base_land_list_names[id] - 1))]
+                            .fetch_add(1, std::memory_order_relaxed);
+                        basecand::g_land_slot[id][plan.land_slot == 0 ? 0 : 1]
+                            .fetch_add(1, std::memory_order_relaxed);
+                        basecand::g_land_bpmeta[id][plan.bp_choice >= 0 || plan.bp_base >= 0 || plan.bp_all ? 1 : 0]
+                            .fetch_add(1, std::memory_order_relaxed);
+                        basecand::g_land_bpclass[id][bpclass][plan.bp_all ? 1 : 0]
+                            .fetch_add(1, std::memory_order_relaxed);
+                        if (bpclass == 0)
+                        {
+                            base_neg_same_bucket = std::min(2, std::max(0, base_neg_land_list_names[id] - 1));
+                            base_bp_work_scope.neg_land_same = base_neg_same_bucket;
+                            basecand::g_neg_land_same_reached[base_neg_same_bucket]
+                                .fetch_add(1, std::memory_order_relaxed);
+                        }
+                        bool other_big = false, other_small = false;
+                        for (int other = 0; other < basecand::kLandNames; ++other)
+                        {
+                            if (other == id || base_land_list_names[other] == 0) { continue; }
+                            other_big |= other <= 2;
+                            other_small |= other >= 5 && other <= 9;
+                        }
+                        if (other_big) { basecand::g_land_big_sibling[id].fetch_add(1, std::memory_order_relaxed); }
+                        if (other_small) { basecand::g_land_small_sibling[id].fetch_add(1, std::memory_order_relaxed); }
+                        bool pair_small = false;
+                        for (int other = 5; other <= 9; ++other)
+                        { pair_small |= base_land_list_names[other] > 0; }
+                        if (base_land_list_names[1] > 0 && pair_small
+                            && (id == 1 || (id >= 5 && id <= 9)))
+                        { base_land_pair_scope.Arm(id, plan.bp_choice >= 0 || plan.bp_base >= 0 || plan.bp_all,
+                                                   base_land_no_spell); }
+                    }
+                }
+            }
             // MTG_FB_HOLD_FOLD_FREE: a searched banked-hold variant pays this unit only once the combat-pin
             // fold below has not folded it (FSLineWin's twin; see FbHoldFoldFreeOn).
             const bool fb_fold_free = is_pre_combat && pin_fold_here
                                    && ((plan.fb_hold_choice >= 0 && FbHoldFoldFreeOn())
                                        || PlanHasAttackTriggerPin(plan));   // ...and a Tectonic / Flinger pin
             if (!fb_fold_free) { ConsumeAt(budget, unitsite::kLookaheadCand); }
+            if (ctt_score_probe.on)
+            {
+                ++ctt_score_probe.charged;
+                if (plan.cast_trigger_target_choice >= 0) { ++ctt_score_probe.charged_target; }
+                ++ctt_score_probe.kind[nodekind::KindOf(plan)];
+            }
             if (m2yield::Enabled()) { ++m2yield::t_lacand; }
             if (ko && s_rollout_stats)
             {
@@ -133076,6 +134845,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             cantripattr::XScope _cax(plan);   // MTG_CANTRIP_ATTRIB: the seed / tutor axes
             nodekind::Scope _nk(plan);   // MTG_NODE_KIND_ATTRIB (diagnostic)
             ChargePutBackVariant(budget, plan);   // MTG_PUTBACK_PRICE (inert at an unlimited budget)
+            bproutework::Scope bp_route_work_scope(plan); // default-off inclusive route attribution
             VampCandCensus(plan, is_pre_combat);
             vampaxis::Scope _vax(vax_list, plan, &state);   // MTG_VAMP_AXIS_CENSUS (diagnostic)
 
@@ -133115,10 +134885,66 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             // counter so each census block below can ask whether THIS apply dropped one of its own
             // casts -- i.e. whether the duplicate state was manufactured by subset optimism.
             const std::uint64_t dd_drops_before = DedupCensusOn() ? g_dropped_cast_count : 0;
+            const std::uint64_t base_cand_drops_before = base_cand_here ? g_dropped_cast_count : 0;
             const std::uint64_t dd_strand_before =
                 DedupCensusOn() ? g_stranded_activation_count : 0;
             const std::uint64_t dd_strand_td_before =
                 DedupCensusOn() ? g_stranded_tapdraw_count : 0;
+            auto base_cand_record_key = [&](const TranspositionTable::Key& exact, bool was_exact, bool dup)
+            {
+                if (!basecand::On()) { return; }
+                if (!was_exact)
+                {
+                    base_cand_first.emplace(exact, std::make_pair(nodekind::KindOf(plan), ci));
+                    return;
+                }
+                if (!base_cand_here || !dup || !PlanDupSkippable(plan)) { return; }
+                const auto prior = base_cand_first.find(exact);
+                const int k = prior == base_cand_first.end() ? nodekind::kN : prior->second.first;
+                basecand::g_exact_first_kind[k].fetch_add(1, std::memory_order_relaxed);
+                const bool dropped = g_dropped_cast_count != base_cand_drops_before;
+                if (dropped) { basecand::g_exact_dropped.fetch_add(1, std::memory_order_relaxed); }
+                Plan first_storage;
+                const Plan* first = prior == base_cand_first.end() ? nullptr
+                    : &cands.At(prior->second.second, first_storage);
+                if (k == nodekind::kOther && first != nullptr)
+                {
+                    const bool same_actions = first->actions == plan.actions;
+                    const bool same_land = first->land_to_play == plan.land_to_play;
+                    if (same_actions)
+                    { basecand::g_base_same_actions.fetch_add(1, std::memory_order_relaxed); }
+                    if (same_land)
+                    { basecand::g_base_same_land.fetch_add(1, std::memory_order_relaxed); }
+                    if (same_actions && same_land)
+                    {
+                        basecand::g_base_same_actions_land.fetch_add(1, std::memory_order_relaxed);
+                        if (first->bounce_choice != plan.bounce_choice && LandNonManaAbilitiesSuppressed(state))
+                        {
+                            basecand::g_bounce_repeat_sun.fetch_add(1, std::memory_order_relaxed);
+                            if (plan.actions.empty() && plan.breakpoint_actions.empty())
+                            { basecand::g_bounce_repeat_sun_noactions.fetch_add(1, std::memory_order_relaxed); }
+                        }
+                        std::istringstream names(PbVerifyFieldDiff(*first, plan));
+                        std::string name;
+                        std::lock_guard<std::mutex> lock(basecand::g_base_diff_mu);
+                        while (names >> name) { ++basecand::g_base_diff_fields[name]; }
+                    }
+                    if (*first == plan)
+                    { basecand::g_base_same_plan.fetch_add(1, std::memory_order_relaxed); }
+                }
+                if (basecand::g_sample_by_kind[k].fetch_add(1, std::memory_order_relaxed) < 2)
+                {
+                    const std::string now_sig = PlanCopySig(plan);
+                    const std::string first_sig = first == nullptr ? "(unrecorded)" : PlanCopySig(*first);
+                    std::fprintf(stderr,
+                        "[base-cand-sample] turn=%d pre=%d spent=%d dropped=%d first_kind=%s first_land=%s current_land=%s first=%s current=%s\n",
+                        state.turn_number, is_pre_combat ? 1 : 0, base_cand_spent, dropped ? 1 : 0,
+                        k == nodekind::kN ? "unknown" : nodekind::kNames[k],
+                        first == nullptr ? "(unrecorded)" : first->land_to_play.c_str(),
+                        plan.land_to_play.c_str(),
+                        first_sig.c_str(), now_sig.c_str());
+                }
+            };
             // COMBAT-PIN MAIN-PHASE SHARE (see the block before the pass loop): a variant whose base's
             // apply was cached starts from that post-apply state instead of re-applying it.
             const std::size_t cp_i = ci;
@@ -133128,6 +134954,9 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 const auto it = cp_cache.find(cp_base_of[cp_i]);
                 if (it != cp_cache.end()) { cp_shared = &it->second; }
             }
+            const bool base_cpu_here = base_cand_here && plan.bp_choice <= 0;
+            const long long base_copy_cpu_start = base_cpu_here ? basecand::ThreadCpuNs() : 0;
+            long long base_apply_cpu_ns = 0;
             GameState copy = cp_shared != nullptr ? *cp_shared : state;
             // Make g_bp_cands_last describe THIS apply (same reset FSLineWin does, same reason).
             if (w0len_here) { g_bp_cands_last = 0; g_bp_demoted_last = 0; }
@@ -133179,7 +135008,22 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                         stf.on ? SummitTwinFold::Witness::Take(cp_units0) : SummitTwinFold::Witness{};
                     PrePlanShareArm(la_pps, copy);   // `copy` is a fresh copy of `state` (no cp_shared)
                     const pofold::Harvest po_h = pofold::ApplyMeasured(
-                        po_arm_base(plan), po_arm_r0(plan), po_ci, [&] { pb_fold.ArmTable(plan); ApplyPlanDirect(copy, plan, true); });
+                        po_arm_base(plan), po_arm_r0(plan), po_ci, [&] {
+                            pb_fold.ArmTable(plan);
+                            const long long neg_apply_start = base_neg_same_bucket >= 0 ? gamework::t_used : 0;
+                            const long long apply_cpu_start = base_cpu_here ? basecand::ThreadCpuNs() : 0;
+                            ApplyPlanDirect(copy, plan, true);
+                            if (base_cpu_here)
+                            { base_apply_cpu_ns += basecand::ThreadCpuNs() - apply_cpu_start; }
+                            if (base_neg_same_bucket >= 0)
+                            {
+                                basecand::g_neg_land_same_applied[base_neg_same_bucket].fetch_add(1, std::memory_order_relaxed);
+                                basecand::g_neg_land_same_apply_units[base_neg_same_bucket]
+                                    .fetch_add(std::max<long long>(0, gamework::t_used - neg_apply_start), std::memory_order_relaxed);
+                            }
+                            if (revwave::ContBaseTrackOn() && plan.bp_choice < 0)
+                            { rv_cont.observed_bases.insert(ci); }
+                        });
                     etbc_fold.Record(cp_i, ec_w0, budget != nullptr ? budget->Used() : 0, false,
                                      [&] { return BuildDedupKey(copy); });
                     if (etbc_expect >= 0) { etbc_fold.Check(etbc_expect, BuildDedupKey(copy), state.turn_number); }
@@ -133216,6 +135060,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 if (bounce_expect != nullptr)
                 { BounceFoldMemo::CountVerify(BuildDedupKey(copy) == *bounce_expect); }
                 w0len_record(plan);
+                w0multi_record(plan, copy);
                 la_dvs_record(plan);   // MTG_BP_DEV_SEQ
                 if (candcensus::On())
                 {
@@ -133377,7 +135222,11 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                          ? g_put_bounce_verify_ok : g_put_bounce_verify_bad).fetch_add(1, std::memory_order_relaxed);
                 }
                 if (CandDedupActive() && !reframe_seen.insert(EotHoldFoldKey(BuildDedupKey(copy), plan)).second)
-                { ++candidates_done; continue; }
+                {
+                    if (base_cand_here)
+                    { basecand::g_cand_dup[base_cand_spent].fetch_add(1, std::memory_order_relaxed); }
+                    ++candidates_done; continue;
+                }
                 // The post-apply key, through the combat-pin share's prefix cache when it can be: a
                 // cached base banks its prefix, a sharing variant finishes the base's prefix with its
                 // own pins (EXACT -- see BuildDedupKeyBeforeLandSearchPins). Anything else: the full key.
@@ -133405,10 +135254,51 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 // P5b-3: the exact key as always; a land-order twin is a duplicate only of an uncut evaluation.
                 if (bp_variants_here
                     && [&] { const TranspositionTable::Key raw = post_apply_key();
-                             return LandTwinDup(bp_seen_states, bp_twins, copy, raw, EotHoldFoldKey(raw, plan),
-                                                [&](const TranspositionTable::Key& k) { return EotHoldFoldKey(k, plan); }); }()
+                             const TranspositionTable::Key exact = EotHoldFoldKey(raw, plan);
+                             const bool was_exact = base_cand_here && bp_seen_states.count(exact) != 0;
+                             const bool dup = LandTwinDup(bp_seen_states, bp_twins, copy, raw, exact,
+                                                [&](const TranspositionTable::Key& k) { return EotHoldFoldKey(k, plan); });
+                             if (base_cpu_here)
+                             {
+                                 const int outcome = dup ? (was_exact ? 1 : 2) : 0;
+                                 const long long elapsed = basecand::ThreadCpuNs() - base_copy_cpu_start;
+                                 if (plan.bp_choice == 0)
+                                 {
+                                     const int all = plan.bp_all ? 1 : 0;
+                                     basecand::g_rank0_copy_to_key_ns[all][outcome]
+                                         .fetch_add(elapsed, std::memory_order_relaxed);
+                                     basecand::g_rank0_apply_ns[all][outcome]
+                                         .fetch_add(base_apply_cpu_ns, std::memory_order_relaxed);
+                                     basecand::g_rank0_post[all][outcome]
+                                         .fetch_add(1, std::memory_order_relaxed);
+                                     if (dup && PlanDupSkippable(plan))
+                                     { basecand::g_rank0_post_cut[all].fetch_add(1, std::memory_order_relaxed); }
+                                 }
+                                 else
+                                 {
+                                     basecand::g_neg_post[outcome].fetch_add(1, std::memory_order_relaxed);
+                                     basecand::g_neg_copy_to_key_ns[outcome].fetch_add(elapsed, std::memory_order_relaxed);
+                                     basecand::g_neg_apply_ns[outcome].fetch_add(base_apply_cpu_ns, std::memory_order_relaxed);
+                                 }
+                             }
+                             base_cand_record_key(exact, was_exact, dup);
+                             if (base_cand_here)
+                             {
+                                 if (dup && PlanDupSkippable(plan))
+                                 { (was_exact ? basecand::g_exact_dup[base_cand_spent]
+                                              : basecand::g_land_dup[base_cand_spent])
+                                     .fetch_add(1, std::memory_order_relaxed); }
+                                 else if (!dup && bp_twins.open && bp_twins.upgrade)
+                                 { basecand::g_cut_twin[base_cand_spent].fetch_add(1, std::memory_order_relaxed); }
+                             }
+                             return dup; }()
                     && PlanDupSkippable(plan))
                 {
+                    if (ctt_score_probe.on)
+                    {
+                        ++ctt_score_probe.post_apply_dup;
+                        if (plan.cast_trigger_target_choice >= 0) { ++ctt_score_probe.post_apply_dup_target; }
+                    }
                     if (plan.bp_choice < 0) { g_axis_dup_skips.fetch_add(1, std::memory_order_relaxed); }
                     ++candidates_done; continue;
                 }
@@ -133479,7 +135369,22 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 PrePlanShareArm(la_pps, copy);   // `copy` is a fresh copy of `state`
                 {
                     const pofold::Harvest po_h = pofold::ApplyMeasured(
-                        po_arm_base(plan), po_arm_r0(plan), po_ci, [&] { pb_fold.ArmTable(plan); ApplyPlanDirect(copy, plan, false); });
+                        po_arm_base(plan), po_arm_r0(plan), po_ci, [&] {
+                            pb_fold.ArmTable(plan);
+                            const long long neg_apply_start = base_neg_same_bucket >= 0 ? gamework::t_used : 0;
+                            const long long apply_cpu_start = base_cpu_here ? basecand::ThreadCpuNs() : 0;
+                            ApplyPlanDirect(copy, plan, false);
+                            if (base_cpu_here)
+                            { base_apply_cpu_ns += basecand::ThreadCpuNs() - apply_cpu_start; }
+                            if (base_neg_same_bucket >= 0)
+                            {
+                                basecand::g_neg_land_same_applied[base_neg_same_bucket].fetch_add(1, std::memory_order_relaxed);
+                                basecand::g_neg_land_same_apply_units[base_neg_same_bucket]
+                                    .fetch_add(std::max<long long>(0, gamework::t_used - neg_apply_start), std::memory_order_relaxed);
+                            }
+                            if (revwave::ContBaseTrackOn() && plan.bp_choice < 0)
+                            { rv_cont.observed_bases.insert(ci); }
+                        });
                     etbc_fold.Record(cand_index, ec_w0, budget != nullptr ? budget->Used() : 0, false,
                                      [&] { return BuildDedupKey(copy); });
                     if (etbc_expect >= 0) { etbc_fold.Check(etbc_expect, BuildDedupKey(copy), state.turn_number); }
@@ -133497,6 +135402,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 if (bounce_expect != nullptr)
                 { BounceFoldMemo::CountVerify(BuildDedupKey(copy) == *bounce_expect); }
                 w0len_record(plan);
+                w0multi_record(plan, copy);
                 la_dvs_record(plan);   // MTG_BP_DEV_SEQ
                 // Moraug: the additional combats this main-2 candidate queued run before its win test.
                 RunPostMain2ExtraCombats(copy);
@@ -133649,9 +135555,52 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     }
                 }
                 if (CandDedupActive() && !reframe_seen.insert(BuildDedupKey(copy)).second)
-                { ++candidates_done; continue; }
+                {
+                    if (base_cand_here)
+                    { basecand::g_cand_dup[base_cand_spent].fetch_add(1, std::memory_order_relaxed); }
+                    ++candidates_done; continue;
+                }
                 if (bp_variants_here
-                    && LandTwinDup(bp_seen_states, bp_twins, copy)   // P5b-3 (see the pre-combat branch)
+                    && [&] {
+                        const TranspositionTable::Key raw = BuildDedupKey(copy);
+                        const bool was_exact = base_cand_here && bp_seen_states.count(raw) != 0;
+                        const bool dup = LandTwinDup(bp_seen_states, bp_twins, copy, raw, raw,
+                                                     [](const TranspositionTable::Key& k) { return k; });
+                        if (base_cpu_here)
+                        {
+                            const int outcome = dup ? (was_exact ? 1 : 2) : 0;
+                            const long long elapsed = basecand::ThreadCpuNs() - base_copy_cpu_start;
+                            if (plan.bp_choice == 0)
+                            {
+                                const int all = plan.bp_all ? 1 : 0;
+                                basecand::g_rank0_copy_to_key_ns[all][outcome]
+                                    .fetch_add(elapsed, std::memory_order_relaxed);
+                                basecand::g_rank0_apply_ns[all][outcome]
+                                    .fetch_add(base_apply_cpu_ns, std::memory_order_relaxed);
+                                basecand::g_rank0_post[all][outcome]
+                                    .fetch_add(1, std::memory_order_relaxed);
+                                if (dup && PlanDupSkippable(plan))
+                                { basecand::g_rank0_post_cut[all].fetch_add(1, std::memory_order_relaxed); }
+                            }
+                            else
+                            {
+                                basecand::g_neg_post[outcome].fetch_add(1, std::memory_order_relaxed);
+                                basecand::g_neg_copy_to_key_ns[outcome].fetch_add(elapsed, std::memory_order_relaxed);
+                                basecand::g_neg_apply_ns[outcome].fetch_add(base_apply_cpu_ns, std::memory_order_relaxed);
+                            }
+                        }
+                        base_cand_record_key(raw, was_exact, dup);
+                        if (base_cand_here)
+                        {
+                            if (dup && PlanDupSkippable(plan))
+                            { (was_exact ? basecand::g_exact_dup[base_cand_spent]
+                                         : basecand::g_land_dup[base_cand_spent])
+                                .fetch_add(1, std::memory_order_relaxed); }
+                            else if (!dup && bp_twins.open && bp_twins.upgrade)
+                            { basecand::g_cut_twin[base_cand_spent].fetch_add(1, std::memory_order_relaxed); }
+                        }
+                        return dup;
+                    }()   // P5b-3 (see the pre-combat branch)
                     && PlanDupSkippable(plan))
                 {
                     if (plan.bp_choice < 0) { g_axis_dup_skips.fetch_add(1, std::memory_order_relaxed); }
@@ -133728,6 +135677,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             leafeval::t_tb = leafeval::kInvalid;   // this candidate's leaf publishes into it, or not
             leafeval::t_life = leafeval::kInvalid;
             leafeval::t_inf = -1;                  // ...and its winning rollout's inf-life stamp
+            bp_route_work_scope.scored = true;
             int win_turn = SimulateToEnd(std::move(copy), sub_depth, max_turns, budget,
                                          cand_cutoff, second_main, tt);
             bp_twins.Close(true, win_turn);   // P5b-3: this candidate's evaluation ends here
@@ -133898,6 +135848,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                                    TranspositionTable::KeyHash> la_prefix_states;
                 while (walker.Next(cands, v))
                 {
+                    revwave::ContBaseScope _rv_base(rv_cont, walker.LastBase());
                     if (AnytimeStop(budget))
                     { ++g_fs_trunc_events;
                       if (BpWaveProbeOn()) { g_bp_wave_probe.stopped.fetch_add(1); } break; }
@@ -134221,7 +136172,19 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             if (!rv_stop && !rv_round_won() && BpWavesHere(budget))
             {
                 Plan rv_wp;
-                if (RevContWaves(state, cands, cands.size(), budget, rv_cont, score_gw, rv_round_won, rv_wp))
+                // A completed wave-0 base apply that reported no pending
+                // package cannot open a wave-k continuation. Keep the full
+                // fan for unobserved bases, incomplete scans, and reports
+                // without base provenance; those cases lack that witness.
+                const bool pending_base_only = revwave::ContPendingBaseOnlyOn()
+                    && state.deck_has_land_ability_loss && !enforce_budget
+                    && candidates_done >= static_cast<long long>(n_cands)
+                    && rv_cont.unbound_notes == 0
+                    && !(revwave::ContKeepMissingSunRevRootOn() && DecisionRootOpen()
+                        && DecisionRootRevelationCount() > 0 && !DecisionRootBloodSun()
+                        && !DecisionRootHasBloodSunInHand());
+                if (RevContWaves(state, cands, cands.size(), budget, rv_cont, score_gw, rv_round_won, rv_wp,
+                                 pending_base_only ? &rv_cont.pending_bases : nullptr))
                 { report(state.turn_number, depth - 1); return rv_wp; }
             }
         }
@@ -135872,18 +137835,48 @@ static TurnSolver::Plan RolloutPreCombatSolve(const GameState& state, int depth,
     const unsigned long long drops_before = g_condemn_drops;
     const unsigned long long trunc_before = g_fs_trunc_events;
     const unsigned long long binds_before = budgetbind::t_binds;
+    struct LargeListProbeScope
+    {
+        bool enabled, old_active, old_large;
+        TranspositionTable::Key old_key;
+        LargeListProbeScope(bool on, const TranspositionTable::Key& key)
+            : enabled(on), old_active(t_m1_probe_active), old_large(t_m1_probe_large),
+              old_key(t_m1_probe_key)
+        {
+            if (enabled) { t_m1_probe_active = true; t_m1_probe_large = false; t_m1_probe_key = key; }
+        }
+        ~LargeListProbeScope()
+        {
+            if (enabled)
+            { t_m1_probe_active = old_active; t_m1_probe_large = old_large; t_m1_probe_key = old_key; }
+        }
+    } large_list_probe(EnvOn("MTG_CTT_SCORE_PROBE") && state.deck_has_land_ability_loss, k);
     TurnSolver::Plan p = TurnSolver::SolveWithLookahead(state, /*is_pre_combat=*/true, depth,
                                                         max_turns, budget,
                                                         /*enforce_budget=*/false, second_main, tt);
+    const auto report_large_list = [&](const char* result)
+    {
+        if (large_list_probe.enabled && t_m1_probe_large)
+        {
+            std::fprintf(stderr, "[ctt-m1-probe] epoch=%llu memo_key=%016llx:%016llx result=%s"
+                                 " trunc_delta=%llu bind_delta=%llu exceeded=%d\n",
+                         static_cast<unsigned long long>(g_decision_epoch),
+                         static_cast<unsigned long long>(k.h1),
+                         static_cast<unsigned long long>(k.h2), result,
+                         static_cast<unsigned long long>(g_fs_trunc_events - trunc_before),
+                         static_cast<unsigned long long>(budgetbind::t_binds - binds_before),
+                         decisionwork::Exceeded() ? 1 : 0);
+        }
+    };
     // The nested solve can itself open a new pass (a breakpoint node's FSLineWin root bumps the
     // epoch); an entry is only stored under the epoch it was computed in.
-    if (m1memo::t_epoch != g_decision_epoch) { return p; }
+    if (m1memo::t_epoch != g_decision_epoch) { report_large_list("epoch"); return p; }
     // Under a finite budget, a solve that saw a truncation (overrun ceiling, decision-work ceiling) or
     // any budget bind (a cut that books no truncation; see SearchBudget.h) may hold a cut rather than
     // an answer: do not store it (see the header comment). Unbudgeted: unchanged.
     if (finite_budget && (g_fs_trunc_events != trunc_before || budgetbind::t_binds != binds_before
                           || decisionwork::Exceeded()))
-    { return p; }
+    { report_large_list("bounded"); return p; }
     const long long entry_bytes = tier1::On()
         ? PortablePlanBytes(p) + tier1::kMapNodeB + 16
         : static_cast<long long>(ApproxPlanBytes(p))
@@ -135901,6 +137894,7 @@ static TurnSolver::Plan RolloutPreCombatSolve(const GameState& state, int depth,
     cache[k] = solvememo::Entry{ g_decision_epoch, p,
                                  static_cast<uint32_t>(g_condemn_drops - drops_before),
                                  static_cast<uint32_t>(g_fs_trunc_events - trunc_before) };
+    report_large_list("stored");
     if (s_rollout_stats)
     {
         const uint64_t sz = cache.size();
@@ -136746,6 +138740,31 @@ static bool BpEnumBuildKey(const GameState& state, bool is_pre_combat,
     if (revwave::g_state.wave > 0 || revwave::t_cont_wave > 0)
     { Fold(key, 0x52565700ull + static_cast<std::uint64_t>(revwave::g_state.wave) * 64u
                 + static_cast<std::uint64_t>(revwave::t_cont_wave)); }
+    // The experimental Blood Sun future-Warp rule reads the decision root,
+    // not just this breakpoint state. A T6 root with no tutor can decline a
+    // future Warp where a T7 root holding Grim Tutor must offer it. Without
+    // these folds the game-persistent breakpoint cache may serve T6's list at
+    // T7 (seed 2040: 941 content disagreements and a T7 -> T8 delay).
+    static const bool bs_future_warp_root_key =
+        EnvOn("MTG_BLOODSUN_FUTURE_WARP_KEY_ROOT_CONTEXT"); // DEFAULT OFF
+    static const bool bs_future_warp_rule =
+        EnvOn("MTG_BLOODSUN_FUTURE_WARP_NO_ROOT_ROUTE"); // DEFAULT OFF
+    if (bs_future_warp_root_key && bs_future_warp_rule
+        && state.deck_has_land_ability_loss)
+    {
+        Fold(key, 0xB510F07Aull);
+        Fold(key, TurnSolver::DecisionRootOpen() ? 1u : 0u);
+        if (TurnSolver::DecisionRootOpen())
+        {
+            Fold(key, static_cast<std::uint64_t>(TurnSolver::DecisionRootTurn()));
+            Fold(key, static_cast<std::uint64_t>(TurnSolver::DecisionRootNominalTurn()));
+            Fold(key, TurnSolver::DecisionRootHasTutor() ? 1u : 0u);
+            Fold(key, TurnSolver::DecisionRootHasTimeWarp() ? 1u : 0u);
+            Fold(key, TurnSolver::DecisionRootBloodSun() ? 1u : 0u);
+            Fold(key, TurnSolver::DecisionRootHasBloodSunInHand() ? 1u : 0u);
+            Fold(key, TurnSolver::DecisionRootBloodSunPayable() ? 1u : 0u);
+        }
+    }
     *out = key;
     return true;
 }
@@ -138839,9 +140858,24 @@ static BpEnumEntry* BpEnumEntryFor(const GameState& state, bool is_pre_combat,
             bpuse::g_raw_keys.insert(raw);
             bpuse::g_full_keys.insert(key);
         }
-        if (cache.size() >= bp_enum_cap || !plancache::Fits(psz))
+        const bool bp_count_full = cache.size() >= bp_enum_cap;
+        // Fits() increments the shared refusal counter on failure; preserve the
+        // original short circuit so this diagnostic cannot manufacture a refusal.
+        const bool bp_bytes_full = !bp_count_full && !plancache::Fits(psz);
+        if (bp_count_full || bp_bytes_full)
         {
             if (BpEnumProbeOn()) { g_bp_enum_probe.clears.fetch_add(1, std::memory_order_relaxed); }
+            // Print-only, default off; a one-game run attributes the clear to its
+            // worker without the process-global counter's multiworker ambiguity.
+            static const bool s_clear_why = EnvOn("MTG_BP_ENUM_CLEAR_WHY");
+            static thread_local int t_clear_why_printed = 0;
+            if (s_clear_why && state.deck_has_land_ability_loss && t_clear_why_printed++ < 128)
+            {
+                std::fprintf(stderr, "[bp-clear-why] seed=%llu turn=%d reason=%s size=%zu cap=%zu psz=%lld pool=%lld budget=%lld\n",
+                             static_cast<unsigned long long>(state.game_seed), state.turn_number,
+                             bp_count_full ? "count" : "bytes", cache.size(), bp_enum_cap, psz,
+                             plancache::PoolUsed().load(std::memory_order_relaxed), plancache::BudgetBytes());
+            }
             // DIAGNOSTIC (MTG_BP_SCRATCH_KEEP=1): evicted entries are moved aside, not destroyed, so a caller
             // still holding one (outer frame) reads what it was handed.
             static const bool s_keep_ev = EnvOn("MTG_BP_SCRATCH_KEEP");
@@ -144415,6 +146449,31 @@ void TurnSolver::PlanDumpAt(const GameState& state, bool is_pre_combat, int dept
     // full Solve), which would reach this same turn again and recurse without bound.
     static thread_local bool busy = false;
     if (busy) { return; }
+    // Diagnostic root selector for a turn with many mulligan trial states.
+    // Value-carrying strings use raw getenv; unset leaves the dump unchanged.
+    static const std::string need_hand_1 = []{ const char* e = std::getenv("MTG_PLAN_DUMP_HAND_HAS");
+                                                 return e ? std::string(e) : std::string(); }();
+    static const std::string need_hand_2 = []{ const char* e = std::getenv("MTG_PLAN_DUMP_HAND_HAS2");
+                                                 return e ? std::string(e) : std::string(); }();
+    static const std::string need_hand_3 = []{ const char* e = std::getenv("MTG_PLAN_DUMP_HAND_HAS3");
+                                                 return e ? std::string(e) : std::string(); }();
+    static const std::string need_board = []{ const char* e = std::getenv("MTG_PLAN_DUMP_BOARD_HAS");
+                                                return e ? std::string(e) : std::string(); }();
+    auto hand_has = [&](const std::string& name)
+    {
+        if (name.empty()) { return true; }
+        for (const Card& c : state.ActivePlayer().hand)
+        { if (c.m_name == name) { return true; } }
+        return false;
+    };
+    if (!hand_has(need_hand_1) || !hand_has(need_hand_2) || !hand_has(need_hand_3)) { return; }
+    if (!need_board.empty())
+    {
+        bool found = false;
+        for (const Permanent& pm : state.battlefield)
+        { found |= pm.controller_index == state.active_player_index && pm.card.m_name == need_board; }
+        if (!found) { return; }
+    }
     // ONCE PER (turn, phase). A turn reaches a decision root more than once -- pre-combat main and
     // second main are separate decisions, and a phase can be re-solved -- so without this the dump
     // repeats and the reader cannot tell a genuine second decision from a re-entry of the first.

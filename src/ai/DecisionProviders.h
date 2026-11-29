@@ -4358,6 +4358,15 @@ public:
                "package axis makes the reachable damage depend on the library. ProvenNoWinThisRound (one-sided, "
                "round-aware) is design step 9." }; }
     const char* Name() const override { return "BloodSun"; }
+    // Set-level spell order. The order is a trial until its opaque draw/breakpoint
+    // interactions have been checked against the fixed-hand and blind games.
+    int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    int CastOrderActionRank(const GameState& s, const Action& action, int rank) const override;
+    bool OrderOpaqueCastsByRank() const override;
+    const char* CastOrderTierName(int rank) const override;
+    int LandDropCastOrderRankInState(const GameState& s) const override;
+    bool RestrictedSecondMainLive(const GameState& s) const override;
+    bool MayOpenRestrictedSecondMain() const override;
     // GRIM TUTOR (design §9.1): every TutorCandidates name is searched by the per-cast named axis.
     // Diabolic Revelation (tutor_up_to_x) is NOT a single-target tutor: its package rides its own cast-time axis.
     bool TutorCastTimeAxis(const CardParams& p) const override
@@ -4380,7 +4389,14 @@ public:
     //  (c) pre-Blood Sun land plays / Burgeoning puts (LandPlayOffered).
     std::vector<std::string> TutorCandidates(const GameState& s, int controller, const CardParams& pp) const override;
     bool TutorNeedsCandidate(const GameState& s, int controller, const CardParams& pp) const override;
+    bool PlanListFilterLive(const GameState& s) const override;
+    void PlanListAdmit(const GameState& s, const std::vector<PlanView>& plans,
+                       std::vector<char>& admit) const override;
+    bool CastDominanceLive(const GameState& s) const override;
+    int CastDominanceClass(const GameState& s, const CardDefinition& d) const override;
+    int CastDominanceKeep(const GameState&, const PlanView&) const override { return kCastDomKeepB; }
     bool LandPlayOffered(const GameState& s, int controller, const CardDefinition& def) const override;
+    bool OffersLandDeferral(const GameState& s) const override;
     // Step 6d: the playout's greedy drop honours (c) as well (LandPlayOffered answers true with the lever off).
     bool GreedyLandHonoursOffer() const override { return true; }
     // Step 7: Overgrown Tomb's pay-2-or-tapped is a searched land option (own death is live in this deck, B1).
@@ -4399,15 +4415,20 @@ public:
     //      offered either while the sub-lever MTG_BLOODSUN_PRUNE_MACHINATIONS_CAST (DEFAULT ON, provisional) is on
     //      (NeverCast). The transmute is untouched (its own emitter, not the hand-cast loop).
     bool RevelationPackageRefused(const GameState& s, const std::vector<const CardDefinition*>& class_defs,
-                                  const std::vector<int>& counts) const override;
+                                  const std::vector<int>& counts, int mana_xmax = 0,
+                                  const std::vector<int>& caps = {}, const std::vector<int>& group = {},
+                                  const std::vector<int>& group_cap = {}) const override;
     bool OffersOpponentLookTarget(const GameState& s, const CardDefinition& def) const override;
     bool NeverCast(const CardDefinition& def) const override;
+    bool OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const override;
+    int LandEntryOrderClass(const GameState& s, int controller, const CardDefinition& def) const override;
+    int LandOrderSeenUniformClass(const GameState& s) const override;
     // MTG_BLOODSUN_ROUND_WIN_STOP (DEFAULT ON, a sound identity fold): see DecisionProvider::NestedRoundWinStop.
     bool NestedRoundWinStop() const override;
     // MTG_BLOODSUN_LAZY_CTT (DEFAULT ON, exact): see DecisionProvider::LazyCastTriggerTargetFan.
     bool LazyCastTriggerTargetFan() const override;
-    // MTG_BLOODSUN_ULAMOG_OPP_ONLY (DEFAULT ON; legacy hatch): prune own exile targets after the
-    // current decision root already has Blood Sun, or on its current turn.
+    // MTG_BLOODSUN_ULAMOG_OPP_ONLY (DEFAULT ON; legacy hatch): prune own exile targets when the
+    // current decision root has active or held Blood Sun, or on its current turn.
     bool CastTriggerTargetsOpponentOnly(const GameState& s, int controller, bool destroy,
                                         bool untap_pump) const override;
     // MTG_BLOODSUN_PLAN_PRICE (DEFAULT OFF; it moves budgeted play): see DecisionProvider::PlanListPricePer.

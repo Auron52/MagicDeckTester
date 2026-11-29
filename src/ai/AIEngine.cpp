@@ -20,6 +20,7 @@
 #include "Profiler.h"
 #include "../cards/CardDatabase.h"
 #include "../core/GameEngine.h"
+#include "../core/LandAbilityLoss.h"
 #include "../core/EffectHandler.h"   // PushCastTriggers (real-stack cascade/demonstrate)
 #include "../core/SpellEffects.h"
 #include "../core/Companion.h"
@@ -1265,7 +1266,15 @@ void AIEngine::HandleMulligan(GameState& state, int max_turns)
         ap.library.Shuffle(state.game_seed + 0xD1B54A32D192ED03ULL);   // distinct from the post seed
     }
 
-    if (mulligan_count > 0) { BottomCards(state, mulligan_count, max_turns); }
+    if (mulligan_count > 0)
+    {
+        BottomCards(state, mulligan_count, max_turns);
+        // Diagnostic, default off: isolate only breakpoint-list residency left by
+        // bottoming trials. ClearPerGameCaches would also reset the work ledger and
+        // falsely remove bottoming cost from the admission gate.
+        static const bool s_post_bottom_clear_bp = EnvOn("MTG_POST_BOTTOM_CLEAR_BP_DIAG");
+        if (s_post_bottom_clear_bp) { TurnSolver::ClearBreakpointCachesForDiagnostic(); }
+    }
 
     // Confounded-bottoming A/B (MTG_CONFOUND_BOTTOM): after the bottoming DECISION is made, reshuffle the
     // remaining library with a seed DECORRELATED from the per-mulligan order the clairvoyant lookahead
@@ -2192,6 +2201,25 @@ int AIEngine::RolloutWinTurnFrom(GameState trial, int max_turns,
     turncensus::ProbeTag _tcp;
     GameLogger* saved = m_logger;
     m_logger          = nullptr;
+    // Diagnostic: capture one blinded bottom trial's played continuation.
+    // The usual rollout deliberately has no logger; this opt-in trace lets
+    // us inspect a forecast that changed a bottom choice without changing
+    // the trial's library, search settings, or package menu.
+    static const int s_capture_trial = EnvInt("MTG_BOTTOM_CAPTURE_TRIAL_ID", 0); // DEFAULT OFF
+    const char* capture_path = std::getenv("MTG_BOTTOM_CAPTURE_TRACE_PATH");
+    const bool capture_trial = s_capture_trial > 0
+        && t_bottom_trial_trace == s_capture_trial && capture_path && *capture_path;
+    GameLogger capture_logger;
+    if (capture_trial)
+    {
+        capture_logger.StartGame("bottom-trial", escstats::t_gi, "d1", trial.game_seed, {});
+        std::vector<int> nums;
+        std::vector<std::string> names;
+        for (const Card& c : trial.ActivePlayer().hand)
+        { nums.push_back(c.m_number); names.push_back(c.m_name.str()); }
+        capture_logger.LogOpeningHand(nums, names);
+        m_logger = &capture_logger;
+    }
     m_in_rollout      = true;
     // Attach the deck's learned play models to the rollout state so a DIRECT rollout (keep/bottom
     // generator, MULL-EV, Land's Edge probe -- all of which call PlayOut without going through
@@ -2226,9 +2254,15 @@ int AIEngine::RolloutWinTurnFrom(GameState trial, int max_turns,
     std::vector<int> saved_script_atk_pin = std::move(m_script_atk_pin);
     m_script_atk_pin.clear();
     GameEngine engine(*this);
+    if (capture_trial) { engine.SetLogger(&capture_logger); }
     engine.SetStopAfterTurn(m_bottom_turn_cap);   // MTG_BOTTOM_TURN_CUT (0 = off); consumed here
     m_bottom_turn_cap = 0;
     int win_turn = engine.PlayOutFrom(trial, max_turns, from);
+    if (capture_trial)
+    {
+        capture_logger.EndGame(win_turn);
+        capture_logger.WriteToFile(capture_path);
+    }
     if (lands_out)
     {
         int n = 0;
@@ -2290,6 +2324,52 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
 {
     BottomCostScope _bcs(count);   // MTG_ROLLOUT_STATS cost attribution; see BottomCostScope
     Player& ap = state.ActivePlayer();
+    auto bottom_rollout = [&](GameState trial)
+    {
+        // The Ulamog width bound may be safe for a hand that STARTS with Sun even if a later
+        // decision root changes its hand. Capture the candidate after bottoming, before play.
+        const int prev = t_bottom_trial_start_sun;
+        bool has_sun = LandNonManaAbilitiesSuppressed(trial);
+        if (!has_sun)
+        {
+            for (const Card& c : trial.ActivePlayer().hand)
+            { if (c.m_name.str() == "Blood Sun") { has_sun = true; break; } }
+        }
+        t_bottom_trial_start_sun = has_sun ? 1 : 0;
+        const int prev_routes = t_bottom_trial_sun_tutor_routes;
+        int tutor_routes = 0;
+        for (const Card& c : trial.ActivePlayer().hand)
+        {
+            const std::string& name = c.m_name.str();
+            tutor_routes += name == "Grim Tutor" || name == "Diabolic Revelation"
+                         || name == "Dimir Machinations";
+        }
+        t_bottom_trial_sun_tutor_routes = tutor_routes;
+        const int prev_removed_tutor = t_bottom_trial_removed_sun_tutor;
+        bool removed_tutor = false;
+        for (const Card& c : ap.hand)
+        {
+            const std::string& name = c.m_name.str();
+            if (name != "Grim Tutor" && name != "Diabolic Revelation"
+                && name != "Dimir Machinations") { continue; }
+            bool retained = false;
+            for (const Card& kept : trial.ActivePlayer().hand)
+            { if (kept.m_number == c.m_number) { retained = true; break; } }
+            removed_tutor |= !retained;
+        }
+        t_bottom_trial_removed_sun_tutor = removed_tutor ? 1 : 0;
+        struct Restore
+        {
+            int prior_sun, prior_tutor, prior_routes;
+            ~Restore()
+            {
+                t_bottom_trial_start_sun = prior_sun;
+                t_bottom_trial_removed_sun_tutor = prior_tutor;
+                t_bottom_trial_sun_tutor_routes = prior_routes;
+            }
+        } restore{prev, prev_removed_tutor, prev_routes};
+        return RolloutWinTurn(std::move(trial), max_turns);
+    };
 
     // Blind exhaustive-policy bottoming: when the deck carries an exhaustive keep/bottom table and it
     // covers this hand's bucket composition, bottom toward the table's optimal kept-subcomposition
@@ -2515,7 +2595,7 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
                 { if (m & (1u << idx)) { tp.library.push_back(tp.hand[idx]); } }
                 for (int idx = h0 - 1; idx >= 0; --idx)
                 { if (m & (1u << idx)) { tp.hand.erase(tp.hand.begin() + idx); } }
-                return RolloutWinTurn(std::move(trial), max_turns);
+                return bottom_rollout(std::move(trial));
             };
             {
                 BottomEvalScope _beval(*this, eff_beval_depth, eff_beval_budget, eff_beval_units);   // cheap-eval override, subset rollouts only
@@ -2780,7 +2860,7 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
                         trial_ap.library.Shuffle(rs);                   // unseen future draw order
                         trial_ap.library.push_back(std::move(bottomed)); // the removed card truly bottoms
                         trial.shuffle_salt_search = rs;   // rollout mid-game shuffles fold this too
-                        acc += RolloutWinTurn(std::move(trial), max_turns);
+                        acc += bottom_rollout(std::move(trial));
                     }
                     win_turn[j] = static_cast<int>((acc + s_blind_k / 2) / s_blind_k);  // rounded mean
                 }
@@ -2818,7 +2898,7 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
                             trial_ap.hand.erase(trial_ap.hand.begin() + twin);
                             m_bottom_turn_cap = stop;
                             if (s_trial_trace) { t_bottom_trial_trace = (1LL << 24) | (i << 8) | twin; }
-                            win = RolloutWinTurn(std::move(trial), max_turns);
+                            win = bottom_rollout(std::move(trial));
                             m_bottom_turn_cap = 0;
                             // A capped trial reads max_turns + 1 (RolloutWinTurnFrom): worse than the best.
                             if (BottomCostStatsOn()) { g_bottom_rolls.fetch_add(1, std::memory_order_relaxed); }
@@ -2858,7 +2938,7 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
                                      static_cast<unsigned long long>(state.game_seed), j,
                                      ap.hand[j].m_name.c_str(), membudget::CurrentRssBytes() / (1024 * 1024));
                     }
-                    win_turn[j] = RolloutWinTurn(std::move(trial), max_turns);
+                    win_turn[j] = bottom_rollout(std::move(trial));
                     if (s_trial_trace)
                     {
                         std::fprintf(stderr, "[btrial-done] seed=%llu refine=%d win=%d rss_mb=%lld\n",
@@ -4987,9 +5067,35 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     }
                     static const bool s_fd_always_research =
                         EnvOn("MTG_FD_ALWAYS_RESEARCH");
+                    // A future-Time-Warp search restriction can be correct
+                    // for this decision root and become stale on the next
+                    // nominal turn, after a tutor or Warp is drawn. A line
+                    // verified under that root must be re-searched then;
+                    // replaying it skipped a visible T7 Grim Tutor -> Warp
+                    // route in Blood Sun seed 2040 (T7 -> T8). Keep a
+                    // same-round win and roots that already hold a route.
+                    static const bool s_bs_warp_replan =
+                        EnvOn("MTG_BLOODSUN_FUTURE_WARP_REPLAN_NEXT_TURN"); // DEFAULT OFF
+                    static const bool s_bs_warp_rule =
+                        EnvOn("MTG_BLOODSUN_FUTURE_WARP_NO_ROOT_ROUTE"); // DEFAULT OFF
+                    bool bs_warp_replan = false;
+                    if (s_bs_warp_replan && s_bs_warp_rule
+                        && state.deck_has_land_ability_loss
+                        && line.win_turn > state.turn_number)
+                    {
+                        bool root_has_route = false;
+                        for (const Card& c : state.ActivePlayer().hand)
+                        {
+                            const std::string& nm = c.m_name.str();
+                            root_has_route |= nm == "Time Warp" || nm == "Grim Tutor"
+                                || nm == "Dimir Machinations" || nm == "Diabolic Revelation";
+                        }
+                        bs_warp_replan = !root_has_route;
+                    }
                     const bool p18_noreplay = TurnSolver::TakeNoReplay();   // P18i _pllr (screen only)
                     const bool verified_win =
                         !s_fd_always_research && !blindsearch::NoReplay() && !p18_noreplay
+                        && !bs_warp_replan
                         && line.win_turn <= state.turn_number + searched_depth - 1;
                     if (s_fd_trace)
                     {

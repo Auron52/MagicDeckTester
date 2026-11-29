@@ -11,6 +11,13 @@ class AIEngine;
 // this to the trial's id right before a bottom trial's playout; PlayOutFrom takes it (resetting it
 // to 0, so a rollout NESTED in the trial is not traced) and prints the trial's per-turn work units.
 inline thread_local long long t_bottom_trial_trace = 0;
+// -1 outside a bottom candidate, 0/1 according to the ORIGINAL candidate hand. Nested turn
+// searches may later draw or tutor Blood Sun; those roots must not rewrite this trial premise.
+inline thread_local int t_bottom_trial_start_sun = -1;
+// -1 outside a bottom candidate; 1 when the candidate removed a Sun-access tutor.
+inline thread_local int t_bottom_trial_removed_sun_tutor = -1;
+// -1 outside bottoming; number of visible Sun-access tutors retained by the candidate.
+inline thread_local int t_bottom_trial_sun_tutor_routes = -1;
 
 class GameEngine
 {

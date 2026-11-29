@@ -5,10 +5,12 @@
 
 #include "ai/DecisionProviders.h"
 #include "ai/HeuristicArm.h"
+#include "ai/LandPlay.h"
 #include "ai/SearchBudget.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
+#include "core/EnvFlags.h"
 #include "core/HeuristicDefaults.h"
 #include "core/RevelationPackages.h"
 #include "core/SpellEffects.h"
@@ -114,6 +116,12 @@ struct PriorityArmPf
     { heurarm::t_arm[heurarm::BLOODSUN_REV_PRIORITY] = on ? 1 : 0; }
     ~PriorityArmPf() { heurarm::t_arm = saved; }
 };
+struct LandFoldArmPf
+{
+    heurarm::Arm saved;
+    LandFoldArmPf() : saved(heurarm::t_arm) { heurarm::t_arm[heurarm::FOLD_LAND_ORDER_SEEN] = 1; }
+    ~LandFoldArmPf() { heurarm::t_arm = saved; }
+};
 std::string FirstShedPf(const GameState& s)
 {
     const std::vector<int> rank = ProvPf().CleanupDiscardCandidates(s, nullptr);
@@ -121,6 +129,114 @@ std::string FirstShedPf(const GameState& s)
     return s.players[0].hand[static_cast<std::size_t>(rank.front())].m_name.str();
 }
 }   // namespace
+
+TEST_CASE("Blood Sun trial ranks the complete cast list and revisits Sun on a continuation")
+{
+    GameState s = BasePf(0, 20);
+    const auto rank = [&](const char* name) { return ProvPf().CastOrderRank(s, DefPf(name)); };
+    if (EnvOn("MTG_BLOODSUN_CAST_ORDER"))
+    {
+        CHECK(ProvPf().OrderOpaqueCastsByRank());
+        const bool land_order = EnvOn("MTG_BLOODSUN_LAND_POSTSUN_ORDER");
+        if (land_order)
+        {
+            CHECK(rank("Blood Sun") == 1);  // breakpoint site's nominal rank survives resolution
+            CHECK(ProvPf().LandDropCastOrderRankInState(s) == 7);
+            CHECK(ProvPf().CastOrderActionRank(s, CastPf("Blood Sun"), rank("Blood Sun")) == 50);
+        }
+        else
+        {
+            CHECK(rank("Blood Sun") > rank("Dimir Machinations"));   // redundant with Sun active
+            CHECK(ProvPf().LandDropCastOrderRankInState(s) == -1);
+        }
+        s.battlefield.clear();
+        CHECK(ProvPf().LandDropCastOrderRankInState(s) == -1); // fetch/cast Sun may precede the drop
+        CHECK(rank("Blood Sun") < rank("Fastbond"));
+        CHECK(rank("Fastbond") < rank("Exploration"));
+        CHECK(rank("Exploration") < rank("Grim Tutor"));
+        CHECK(rank("Grim Tutor") < rank("Diabolic Revelation"));
+        CHECK(rank("Diabolic Revelation") < rank("Burgeoning"));
+        CHECK(rank("Burgeoning") < rank("Time Warp"));
+        CHECK(rank("Time Warp") < rank("Emrakul, the Aeons Torn"));
+        CHECK(rank("Emrakul, the Aeons Torn") < rank("Ulamog, the Ceaseless Hunger"));
+        CHECK(rank("Ulamog, the Ceaseless Hunger") < rank("Dimir Machinations"));
+        CHECK(rank("Blood Sun") < rank("Grim Tutor"));
+        CHECK(ProvPf().CastOrderActionRank(s, CastPf("Grim Tutor", "Scorched Ruins"), rank("Grim Tutor"))
+              == rank("Grim Tutor"));
+        CHECK(std::string(ProvPf().CastOrderTierName(rank("Blood Sun"))) == "Blood Sun");
+    }
+    else
+    {
+        CHECK_FALSE(ProvPf().OrderOpaqueCastsByRank());
+        CHECK(rank("Blood Sun") == GenericProvider().CastOrderRank(s, DefPf("Blood Sun")));
+    }
+}
+
+TEST_CASE("Blood Sun land twins do not cross a Sun cast")
+{
+    if (!EnvOn("MTG_BLOODSUN_LAND_ORDER_CLASS", true)) { return; }
+    const LandFoldArmPf fold;
+    GameState same_side = BasePf(0, 20);
+    same_side.deck_has_static_land_drops = true;
+    same_side.deck_has_landfall = false;
+    same_side.battlefield.clear();
+    PutPf(same_side, "Blood Sun", 1);
+    PutPf(same_side, "City of Brass", 11);
+    PutPf(same_side, "Graven Cairns", 12);
+    for (Permanent& pm : same_side.battlefield) { pm.entered_this_turn = true; }
+    CHECK(ProvPf().LandOrderSeenUniformClass(same_side) == 0);
+    GameState no_sun = same_side;
+    no_sun.battlefield.erase(no_sun.battlefield.begin());
+    CHECK(ProvPf().LandOrderSeenUniformClass(no_sun)
+          == (EnvOn("MTG_BLOODSUN_PRESUN_LAND_ORDER_CLASS") ? 0 : -1));
+    GameState same_side_reversed = same_side;
+    std::swap(same_side_reversed.battlefield[1], same_side_reversed.battlefield[2]);
+    CHECK(ProvPf().LandEntryOrderClass(same_side, 0, DefPf("City of Brass")) == 0);
+    CHECK(TurnSolver::LandOrderSeenKeyOf(same_side_reversed)
+          != TurnSolver::DedupKeyOf(same_side_reversed));
+    CHECK(TurnSolver::LandOrderSeenKeyOf(same_side)
+          == TurnSolver::LandOrderSeenKeyOf(same_side_reversed));
+    CHECK(TurnSolver::LandTwinSkipsForTest({ same_side, same_side_reversed }, { 0, 0 }) == 0b10u);
+
+    GameState split = same_side;
+    std::swap(split.battlefield[0], split.battlefield[1]);
+    GameState split_reversed = split;
+    std::swap(split_reversed.battlefield[0], split_reversed.battlefield[2]);
+    CHECK(TurnSolver::LandTwinSkipsForTest({ split, split_reversed }, { 0, 0 }) == 0u);
+    GameState revelation_chain = same_side;
+    PutPf(revelation_chain, "Scorched Ruins", 13);
+    PutPf(revelation_chain, "Lotus Field", 14);
+    revelation_chain.battlefield[3].entered_this_turn = true;
+    revelation_chain.battlefield[4].entered_this_turn = true;
+    revelation_chain.players[0].lands_played_this_turn = 2;
+    revelation_chain.players[0].hand.push_back(CardPf("Diabolic Revelation", 20));
+    CHECK(ProvPf().LandOrderSeenUniformClass(revelation_chain)
+          == (EnvOn("MTG_BLOODSUN_LAND_ORDER_KEEP_REV_CHAIN", true) ? -1 : 0));
+}
+
+TEST_CASE("Blood Sun pre-Sun land twins require the same post-apply state")
+{
+    if (!EnvOn("MTG_BLOODSUN_PRESUN_LAND_ORDER_CLASS")) { return; }
+    const LandFoldArmPf fold;
+    GameState ab = BasePf(0, 20);
+    ab.battlefield.clear();
+    ab.deck_has_static_land_drops = true;
+    ab.deck_has_landfall = false;
+    PutPf(ab, "City of Brass", 11);
+    PutPf(ab, "Graven Cairns", 12);
+    for (Permanent& pm : ab.battlefield) { pm.entered_this_turn = true; }
+    GameState ba = ab;
+    std::swap(ba.battlefield[0], ba.battlefield[1]);
+    CHECK(ProvPf().LandOrderSeenUniformClass(ab) == 0);
+    CHECK(ProvPf().LandEntryOrderClass(ab, 0, DefPf("City of Brass")) == -1);
+    CHECK(TurnSolver::LandTwinSkipsForTest({ ab, ba }, { 0, 0 }) == 0b10u);
+    GameState tapped = ba;
+    tapped.battlefield[0].tapped = true;
+    CHECK(TurnSolver::LandOrderSeenKeyOf(ab) != TurnSolver::LandOrderSeenKeyOf(tapped));
+    GameState sun_removed = ba;
+    sun_removed.exile.push_back(CardPf("Blood Sun", 1));
+    CHECK(ProvPf().LandOrderSeenUniformClass(sun_removed) == -1);
+}
 
 TEST_CASE("Blood Sun B14: keep three lands ahead of the second drop-maker")
 {
@@ -133,6 +249,16 @@ TEST_CASE("Blood Sun B14: keep three lands ahead of the second drop-maker")
     const BucketArmPf arm;
     CHECK(heurarm::Flag(heurarm::BLOODSUN_BUCKET_DISCARD, false));
     CHECK_FALSE(ProvPf().CleanupDiscardShedStable());
+    CHECK(FirstShedPf(s) == "Burgeoning");
+    // Runner hands may carry only a name; card types come from the definition.
+    s.players[0].hand.clear();
+    for (const std::string& name : names)
+    {
+        Card c;
+        c.m_name = InternedName(name);
+        c.m_number = num++;
+        s.players[0].hand.push_back(c);
+    }
     CHECK(FirstShedPf(s) == "Burgeoning");
 }
 
@@ -604,6 +730,418 @@ TEST_CASE("Blood Sun B13: Lotus Field takes the tapped twin before the untapped 
     const bool untapped_gone = std::find(v.begin(), v.end(), 2) != v.end();
     const bool tapped_gone   = std::find(v.begin(), v.end(), 1) != v.end();
     CHECK(!(untapped_gone && !tapped_gone));
+}
+
+TEST_CASE("Blood Sun B13 mana-first trial retains an existing Lotus over a Karoo")
+{
+    GameState s = NoSunPf({ "Lotus Vale", "Blooming Marsh", "Rakdos Carnarium", "Golgari Rot Farm" });
+    LotusArm arm(1);
+    const auto picks = LotusSacrificePicks(s, 0, DefPf("Lotus Vale"), -1);
+    REQUIRE(picks.size() == 1);
+    const bool lost_lotus = std::find(picks[0].begin(), picks[0].end(), 0) != picks[0].end();
+    if (EnvOn("MTG_BLOODSUN_LOTUS_SAC_MANA_FIRST"))
+    { CHECK_FALSE(lost_lotus); }
+    else
+    { CHECK(lost_lotus); }
+}
+
+TEST_CASE("Blood Sun Lotus mana-three trial: equal output only when the sacrifice unlocks red")
+{
+    GameState colour = NoSunPf({ "Golgari Rot Farm", "Blooming Marsh" });
+    colour.players[0].hand.push_back(CardPf("Blood Sun", 201));
+    colour.players[0].hand.push_back(CardPf("Lotus Vale", 202));
+    CHECK(ProvPf().LandPlayOffered(colour, 0, DefPf("Lotus Vale")));
+
+    GameState redundant = NoSunPf({ "Blooming Marsh", "Rakdos Carnarium" });
+    redundant.battlefield[1].tapped = true; // enough permanent mana and red, but not this turn's mana
+    redundant.players[0].hand.push_back(CardPf("Blood Sun", 201));
+    redundant.players[0].hand.push_back(CardPf("Lotus Field", 202));
+    CHECK(ProvPf().LandPlayOffered(redundant, 0, DefPf("Lotus Field"))
+          == !EnvOn("MTG_BLOODSUN_LOTUS_SAC_MANA3"));
+}
+
+TEST_CASE("Blood Sun Lotus mana-three trial: an existing Lotus or two Karoos are never victims")
+{
+    GameState lotus = NoSunPf({ "Lotus Vale", "Blooming Marsh" });
+    lotus.battlefield[0].tapped = true;
+    lotus.players[0].hand.push_back(CardPf("Blood Sun", 201));
+    lotus.players[0].hand.push_back(CardPf("Lotus Field", 202));
+    CHECK(ProvPf().LandPlayOffered(lotus, 0, DefPf("Lotus Field"))
+          == !EnvOn("MTG_BLOODSUN_LOTUS_SAC_MANA3"));
+
+    GameState karoos = NoSunPf({ "Golgari Rot Farm", "Rakdos Carnarium" });
+    karoos.battlefield[0].tapped = true;
+    karoos.battlefield[1].tapped = true;
+    karoos.players[0].hand.push_back(CardPf("Blood Sun", 201));
+    karoos.players[0].hand.push_back(CardPf("Lotus Field", 202));
+    CHECK(ProvPf().LandPlayOffered(karoos, 0, DefPf("Lotus Field"))
+          == !EnvOn("MTG_BLOODSUN_LOTUS_SAC_MANA3"));
+}
+
+TEST_CASE("Blood Sun Lotus mana-three trial: B13 selects an affordable pair from a mixed board")
+{
+    GameState s = NoSunPf({ "Golgari Rot Farm", "Golgari Rot Farm", "Blooming Marsh", "Blooming Marsh" });
+    s.players[0].hand.push_back(CardPf("Blood Sun", 201));
+    s.players[0].hand.push_back(CardPf("Lotus Field", 202));
+    const std::vector<std::vector<int>> picks =
+        LotusSacrificePicksImpl(s, 0, DefPf("Lotus Field"), -1, /*virtual_self=*/true);
+    REQUIRE(picks.size() == 1);
+    const std::vector<int> expected{ 2, 3 };
+    CHECK(picks[0] == expected);
+    CHECK(ProvPf().LandPlayOffered(s, 0, DefPf("Lotus Field")));
+}
+
+static bool BsTrialTutorRouteOnPf()
+{
+    return EnvOn("MTG_BLOODSUN_LOTUS_TUTOR_ROUTE", EnvOn("MTG_BLOODSUN_LOTUS_SAC_MANA3"));
+}
+
+TEST_CASE("Blood Sun Lotus mana-three trial: one black source can enable a tutor for Blood Sun")
+{
+    for (const char* tutor : { "Grim Tutor", "Dimir Machinations" })
+    {
+        for (const char* lotus : { "Lotus Vale", "Lotus Field" })
+        {
+            GameState need = NoSunPf({ "Copperline Gorge", "Golgari Rot Farm" });
+            need.players[0].hand.push_back(CardPf(tutor, 201));
+            need.players[0].hand.push_back(CardPf(lotus, 202));
+            need.players[0].library.push_back(CardPf("Blood Sun", 301));
+            CHECK(ProvPf().LandPlayOffered(need, 0, DefPf(lotus))
+                  == BsTrialTutorRouteOnPf());
+            if (BsTrialTutorRouteOnPf() && std::string(lotus) == "Lotus Vale")
+            {
+                GameState played = need;
+                REQUIRE(PlayLandFromHand(played, 1, DefPf(lotus), LandPlayOptions{}));
+                const CardDefinition& tutor_def = DefPf(tutor);
+                const ManaCost& tutor_cost = tutor_def.params.transmute_cost.has_value()
+                    ? *tutor_def.params.transmute_cost : tutor_def.card.m_mana_cost;
+                CHECK(TurnSolver::CostPayableExact(played, tutor_cost, false));
+                CHECK(TurnSolver::CostPayableExact(played, DefPf("Blood Sun").card.m_mana_cost, false));
+            }
+
+            // A normal Swamp drop supplies the second black while retaining red.
+            need.players[0].hand.push_back(CardPf("Swamp", 203));
+            CHECK_FALSE(ProvPf().LandPlayOffered(need, 0, DefPf(lotus)));
+        }
+
+        GameState redundant = NoSunPf({ "Blooming Marsh", "Rakdos Carnarium" });
+        redundant.players[0].hand.push_back(CardPf(tutor, 201));
+        redundant.players[0].hand.push_back(CardPf("Lotus Vale", 202));
+        redundant.players[0].library.push_back(CardPf("Blood Sun", 301));
+        CHECK_FALSE(ProvPf().LandPlayOffered(redundant, 0, DefPf("Lotus Vale")));
+    }
+}
+
+TEST_CASE("Blood Sun Lotus tutor route: Vale can tutor now when a normal drop only fixes next turn")
+{
+    GameState s = NoSunPf({ "Copperline Gorge", "Golgari Rot Farm", "Forest" });
+    s.players[0].hand.push_back(CardPf("Grim Tutor", 201));
+    s.players[0].hand.push_back(CardPf("Lotus Vale", 202));
+    s.players[0].hand.push_back(CardPf("Blooming Marsh", 203)); // enters tapped with three other lands
+    s.players[0].library.push_back(CardPf("Blood Sun", 301));
+    CHECK(ProvPf().LandPlayOffered(s, 0, DefPf("Lotus Vale"))
+          == BsTrialTutorRouteOnPf());
+    s.players[0].hand[1] = CardPf("Lotus Field", 202);
+    CHECK_FALSE(ProvPf().LandPlayOffered(s, 0, DefPf("Lotus Field"))); // a tapped Field gains no tempo
+}
+
+TEST_CASE("Blood Sun Lotus tutor route: cast a payable tutor before sacrificing its mana")
+{
+    for (const char* lotus : { "Lotus Field", "Lotus Vale" })
+    {
+        GameState s = NoSunPf({ "Blooming Marsh", "Golgari Rot Farm" });
+        s.players[0].hand.push_back(CardPf("Grim Tutor", 201));
+        s.players[0].hand.push_back(CardPf(lotus, 202));
+        s.players[0].library.push_back(CardPf("Blood Sun", 301));
+        CHECK_FALSE(ProvPf().LandPlayOffered(s, 0, DefPf(lotus)));
+        s.players[0].hand[0] = CardPf("Blood Sun", 201); // after casting the tutor
+        CHECK(ProvPf().LandPlayOffered(s, 0, DefPf(lotus)));
+    }
+}
+
+TEST_CASE("Blood Sun Lotus over small land trial: active Sun favors a playable Lotus")
+{
+    GameState s = BasePf(0, 20);
+    s.players[0].hand.push_back(CardPf("Lotus Field", 201));
+    s.players[0].hand.push_back(CardPf("Blooming Marsh", 202));
+    s.players[0].hand.push_back(CardPf("Graven Cairns", 203));
+    CHECK(ProvPf().LandPlayOffered(s, 0, DefPf("Blooming Marsh"))
+          == !EnvOn("MTG_BLOODSUN_SUN_LOTUS_OVER_SMALL"));
+    CHECK(ProvPf().LandPlayOffered(s, 0, DefPf("Graven Cairns")));
+    CHECK(ProvPf().LandPlayOffered(s, 0, DefPf("Lotus Field")));
+
+    s.active_player_index = 1; // Burgeoning put on the opponent's turn
+    CHECK(ProvPf().LandPlayOffered(s, 0, DefPf("Blooming Marsh"))
+          == !EnvOn("MTG_BLOODSUN_SUN_LOTUS_OVER_SMALL"));
+    s.players[0].hand[0].m_is_staged = true;
+    CHECK(ProvPf().LandPlayOffered(s, 0, DefPf("Blooming Marsh")));
+}
+
+TEST_CASE("Blood Sun Exploration trial: an active Fastbond already provides unlimited land drops")
+{
+    GameState s = BasePf(0, 20);
+    CHECK(ProvPf().OffersCastNow(s, 0, DefPf("Exploration")));
+    PutPf(s, "Fastbond", 202);
+    CHECK(ProvPf().OffersCastNow(s, 0, DefPf("Exploration"))
+          == !EnvOn("MTG_BLOODSUN_SKIP_EXPLORATION_WITH_FASTBOND"));
+    CHECK(ProvPf().OffersCastNow(s, 0, DefPf("Time Warp")));
+}
+
+TEST_CASE("Blood Sun City trial: a held City covers simple land colours under Sun")
+{
+    GameState s = BasePf(0, 20);
+    s.players[0].hand.push_back(CardPf("City of Brass", 201));
+    for (const char* small : { "Blooming Marsh", "Copperline Gorge", "Overgrown Tomb" })
+    {
+        CHECK(ProvPf().LandPlayOffered(s, 0, DefPf(small))
+              == !EnvOn("MTG_BLOODSUN_SUN_CITY_OVER_SMALL"));
+    }
+    CHECK(ProvPf().LandPlayOffered(s, 0, DefPf("City of Brass")));
+    CHECK(ProvPf().LandPlayOffered(s, 0, DefPf("Graven Cairns")));
+    s.players[0].hand[0].m_is_staged = true;
+    CHECK(ProvPf().LandPlayOffered(s, 0, DefPf("Blooming Marsh")));
+}
+
+TEST_CASE("Blood Sun Grim trial: Scorched Ruins waits for Blood Sun access")
+{
+    GameState s = NoSunPf({ "Swamp", "Swamp", "Swamp" });
+    s.players[0].hand.push_back(CardPf("Grim Tutor", 201));
+    s.players[0].library.push_back(CardPf("Scorched Ruins", 301));
+    s.players[0].library.push_back(CardPf("Blood Sun", 302));
+    s.players[0].library.push_back(CardPf("Lotus Vale", 303));
+    s.players[0].library.push_back(CardPf("Lotus Field", 304));
+    CHECK(HasPf(ProvPf().TutorCandidates(s, 0, DefPf("Grim Tutor").params), "Scorched Ruins")
+          == !(EnvOn("MTG_BLOODSUN_GRIM_NO_PRE_SUN_RUINS")
+               || EnvOn("MTG_BLOODSUN_GRIM_NO_PRE_SUN_BIG_LANDS")));
+    CHECK(HasPf(ProvPf().TutorCandidates(s, 0, DefPf("Grim Tutor").params), "Lotus Vale")
+          == !EnvOn("MTG_BLOODSUN_GRIM_NO_PRE_SUN_BIG_LANDS"));
+    CHECK(HasPf(ProvPf().TutorCandidates(s, 0, DefPf("Grim Tutor").params), "Lotus Field")
+          == !EnvOn("MTG_BLOODSUN_GRIM_NO_PRE_SUN_BIG_LANDS"));
+    s.players[0].hand.push_back(CardPf("Diabolic Revelation", 203));
+    CHECK(HasPf(ProvPf().TutorCandidates(s, 0, DefPf("Grim Tutor").params), "Scorched Ruins")
+          == (EnvOn("MTG_BLOODSUN_GRIM_NO_PRE_SUN_RUINS_REV_GUARD")
+              || !(EnvOn("MTG_BLOODSUN_GRIM_NO_PRE_SUN_RUINS")
+                   || EnvOn("MTG_BLOODSUN_GRIM_NO_PRE_SUN_BIG_LANDS"))));
+    s.players[0].hand.pop_back();
+    s.players[0].hand.push_back(CardPf("Blood Sun", 202));
+    CHECK(HasPf(ProvPf().TutorCandidates(s, 0, DefPf("Grim Tutor").params), "Scorched Ruins"));
+    CHECK(HasPf(ProvPf().TutorCandidates(s, 0, DefPf("Grim Tutor").params), "Lotus Vale"));
+}
+
+TEST_CASE("Blood Sun setup trials: missing Sun target and visible setup enter the front")
+{
+    GameState s = NoSunPf({ "Swamp", "Swamp", "Mountain", "Swamp", "Swamp", "Swamp" });
+    s.players[0].hand.push_back(CardPf("Grim Tutor", 201));
+    s.players[0].library.push_back(CardPf("Blood Sun", 301));
+    s.players[0].library.push_back(CardPf("Diabolic Revelation", 302));
+    const auto targets = ProvPf().TutorCandidates(s, 0, DefPf("Grim Tutor").params);
+    CHECK(HasPf(targets, "Blood Sun"));
+    CHECK(HasPf(targets, "Diabolic Revelation")
+          == !EnvOn("MTG_BLOODSUN_GRIM_MISSING_SUN_FIRST"));
+
+    Action grim = CastPf("Grim Tutor");
+    grim.tutor_target = InternedName("Blood Sun");
+    CHECK(ProvPf().PlanMoveOrderFront(s, { grim }, { 0 }, false)
+          == EnvOn("MTG_BLOODSUN_SUN_SETUP_FRONT"));
+    Action sun = CastPf("Blood Sun");
+    CHECK(ProvPf().PlanMoveOrderFront(s, { sun }, { 0 }, false)
+          == EnvOn("MTG_BLOODSUN_SUN_SETUP_FRONT"));
+}
+
+TEST_CASE("Blood Sun paired tutors: Machinations secures missing Sun before Grim")
+{
+    GameState s = NoSunPf({ "Swamp", "Swamp", "Mountain", "Swamp", "Swamp", "Swamp" });
+    s.players[0].hand.push_back(CardPf("Dimir Machinations", 201));
+    s.players[0].hand.push_back(CardPf("Grim Tutor", 202));
+    s.players[0].library.push_back(CardPf("Blood Sun", 301));
+    s.players[0].library.push_back(CardPf("Diabolic Revelation", 302));
+    const CardParams& mp = DefPf("Dimir Machinations").params;
+    const CardParams& gp = DefPf("Grim Tutor").params;
+    const bool paired = EnvOn("MTG_BLOODSUN_MACH_GRIM_PAIR_SUN_ONLY");
+    const auto mach = ProvPf().TutorCandidates(s, 0, mp);
+    const auto grim = ProvPf().TutorCandidates(s, 0, gp);
+    CHECK(HasPf(mach, "Blood Sun"));
+    if (paired)
+    {
+        CHECK(mach.size() == 1);
+        CHECK(HasPf(grim, "Diabolic Revelation"));
+        Action fetch = CastPf("Dimir Machinations", "Blood Sun");
+        fetch.kind = Action::Kind::Channel;
+        CHECK(ProvPf().PlanMoveOrderFront(s, { fetch, CastPf("Blood Sun") }, { 0, 1 }, false));
+        CHECK_FALSE(ProvPf().PlanMoveOrderFront(s, { fetch }, { 0 }, false));
+        GameState low_mana = s;
+        low_mana.battlefield.resize(3);
+        CHECK(ProvPf().PlanMoveOrderFront(low_mana, { fetch }, { 0 }, false));
+        const std::vector<Action> grim_only = { CastPf("Grim Tutor", "Diabolic Revelation") };
+        const std::vector<Action> fetch_then_grim = { fetch, grim_only[0] };
+        const std::vector<Action> grim_then_fetch = { grim_only[0], fetch };
+        const std::vector<Action> fetch_then_sun = { fetch, CastPf("Blood Sun") };
+        const std::string no_land;
+        const std::vector<DecisionProvider::PlanView> plans = {
+            { &grim_only, &no_land }, { &fetch_then_grim, &no_land },
+            { &grim_then_fetch, &no_land }, { &fetch_then_sun, &no_land }
+        };
+        CHECK(ProvPf().PlanListFilterLive(s));
+        std::vector<char> admit(plans.size(), 1);
+        ProvPf().PlanListAdmit(s, plans, admit);
+        const std::vector<char> expected = { 0, 1, 0, 1 };
+        CHECK(admit == expected);
+    }
+    s.players[0].hand.push_back(CardPf("Blood Sun", 203));
+    CHECK(HasPf(ProvPf().TutorCandidates(s, 0, gp), "Diabolic Revelation"));
+    s.players[0].hand.pop_back();
+    s.players[0].library = Library{};
+    s.players[0].library.push_back(CardPf("Diabolic Revelation", 302));
+    CHECK_FALSE(ProvPf().PlanListFilterLive(s));
+    CHECK(HasPf(ProvPf().TutorCandidates(s, 0, gp), "Diabolic Revelation"));
+}
+
+TEST_CASE("Blood Sun held-Sun trial: cast a payable Sun before another setup spell")
+{
+    GameState s = NoSunPf({ "Swamp", "Swamp", "Mountain" });
+    s.players[0].hand.push_back(CardPf("Blood Sun", 201));
+    s.players[0].hand.push_back(CardPf("Grim Tutor", 202));
+    s.players[0].library.push_back(CardPf("Diabolic Revelation", 301));
+    const std::vector<Action> sun = { CastPf("Blood Sun") };
+    const std::vector<Action> grim = { CastPf("Grim Tutor", "Diabolic Revelation") };
+    const std::vector<Action> both = { sun[0], grim[0] };
+    const std::string no_land;
+    const std::vector<DecisionProvider::PlanView> plans = {
+        { &sun, &no_land }, { &grim, &no_land }, { &both, &no_land }
+    };
+    const bool trial = EnvOn("MTG_BLOODSUN_CAST_HELD_SUN_NOW");
+    const bool narrow = EnvOn("MTG_BLOODSUN_CAST_HELD_SUN_PAIR_CONTINUATION");
+    const bool root_held = EnvOn("MTG_BLOODSUN_CAST_HELD_SUN_ROOT_HELD");
+    CHECK(ProvPf().PlanListFilterLive(s) == (trial && !narrow && !root_held));
+    std::vector<char> admit(plans.size(), 1);
+    ProvPf().PlanListAdmit(s, plans, admit);
+    const std::vector<char> expected = (trial && !narrow && !root_held) ? std::vector<char>{ 1, 0, 1 }
+                                                                        : std::vector<char>{ 1, 1, 1 };
+    CHECK(admit == expected);
+    s.players[0].hand.push_back(CardPf("Dimir Machinations", 203));
+    s.players[0].graveyard.push_back(s.players[0].hand.back());
+    s.players[0].hand.pop_back();
+    CHECK(ProvPf().PlanListFilterLive(s) == (trial && !root_held));
+    s.battlefield[2].tapped = true;
+    CHECK_FALSE(ProvPf().PlanListFilterLive(s));
+    GameState lethal = NoSunPf({ "City of Brass", "Swamp", "Swamp" });
+    lethal.players[0].life = 1;
+    lethal.players[0].hand.push_back(CardPf("Blood Sun", 401));
+    lethal.players[0].hand.push_back(CardPf("Grim Tutor", 402));
+    lethal.players[0].graveyard.push_back(CardPf("Dimir Machinations", 403));
+    CHECK_FALSE(ProvPf().PlanListFilterLive(lethal)); // paying with City would kill us
+}
+
+TEST_CASE("Blood Sun held-Sun trial: keep a same-turn Grim mana-land route")
+{
+    GameState s = NoSunPf({ "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Mountain" });
+    s.players[0].hand.push_back(CardPf("Blood Sun", 201));
+    s.players[0].hand.push_back(CardPf("Grim Tutor", 202));
+    s.players[0].library.push_back(CardPf("Scorched Ruins", 301));
+    s.players[0].library.push_back(CardPf("Time Warp", 302));
+    const std::vector<Action> sun = { CastPf("Blood Sun") };
+    const std::vector<Action> ruins = { CastPf("Grim Tutor", "Scorched Ruins") };
+    const std::vector<Action> warp = { CastPf("Grim Tutor", "Time Warp") };
+    const std::string no_land;
+    const std::vector<DecisionProvider::PlanView> plans = {
+        { &sun, &no_land }, { &ruins, &no_land }, { &warp, &no_land }
+    };
+    std::vector<char> admit(plans.size(), 1);
+    ProvPf().PlanListAdmit(s, plans, admit);
+    const bool restriction = EnvOn("MTG_BLOODSUN_CAST_HELD_SUN_NOW")
+        && !EnvOn("MTG_BLOODSUN_CAST_HELD_SUN_PAIR_CONTINUATION")
+        && !EnvOn("MTG_BLOODSUN_CAST_HELD_SUN_ROOT_HELD");
+    const bool route = EnvOn("MTG_BLOODSUN_HELD_SUN_TUTOR_THEN_SUN")
+        || EnvOn("MTG_BLOODSUN_HELD_SUN_MISSING_BIG_TUTOR");
+    CHECK(admit == (restriction ? std::vector<char>{ 1, static_cast<char>(route), 0 }
+                                : std::vector<char>{ 1, 1, 1 }));
+    s.battlefield.erase(s.battlefield.begin()); // five mana, retaining red, cannot pay both spells
+    admit.assign(plans.size(), 1);
+    ProvPf().PlanListAdmit(s, plans, admit);
+    CHECK(admit == (restriction ? std::vector<char>{ 1, static_cast<char>(EnvOn("MTG_BLOODSUN_HELD_SUN_MISSING_BIG_TUTOR")), 0 }
+                                : std::vector<char>{ 1, 1, 1 }));
+    s.players[0].hand.push_back(CardPf("Lotus Vale", 203));
+    admit.assign(plans.size(), 1);
+    ProvPf().PlanListAdmit(s, plans, admit);
+    CHECK(admit == (restriction ? std::vector<char>{ 1, 0, 0 }
+                                : std::vector<char>{ 1, 1, 1 }));
+}
+
+TEST_CASE("Blood Sun bounceland setup keeps the source needed by Graven Cairns")
+{
+    const std::vector<Action> empty;
+    const std::string rot = "Golgari Rot Farm", carn = "Rakdos Carnarium";
+    const std::vector<DecisionProvider::PlanView> plans = { { &empty, &rot }, { &empty, &carn } };
+    const bool pre = EnvOn("MTG_BLOODSUN_PRESUN_ONE_LAND_BOUNCE_PREF", true);
+    for (const std::string& sole : { "City of Brass", "Graven Cairns" })
+    {
+        GameState s = NoSunPf({ sole });
+        s.turn_number = 2;
+        s.battlefield[0].tapped = true;
+        PutPf(s, "Exploration", 101);
+        s.players[0].hand.push_back(CardPf(rot, 201));
+        s.players[0].hand.push_back(CardPf(carn, 202));
+        std::vector<char> admit(2, 1);
+        ProvPf().PlanListAdmit(s, plans, admit);
+        CHECK(admit == (pre ? (sole == "Graven Cairns" ? std::vector<char>{ 1, 0 }
+                                                     : std::vector<char>{ 0, 1 })
+                            : std::vector<char>{ 1, 1 }));
+        // A preference cannot discard the only admitted land plan.
+        admit = sole == "Graven Cairns" ? std::vector<char>{ 0, 1 }
+                                           : std::vector<char>{ 1, 0 };
+        ProvPf().PlanListAdmit(s, plans, admit);
+        CHECK(admit == (sole == "Graven Cairns" ? std::vector<char>{ 0, 1 }
+                                                : std::vector<char>{ 1, 0 }));
+        if (sole == "Graven Cairns")
+        {
+            s.players[0].hand.push_back(CardPf("Blooming Marsh", 203));
+            admit.assign(2, 1);
+            ProvPf().PlanListAdmit(s, plans, admit);
+            CHECK(admit == (pre ? std::vector<char>{ 0, 1 } : std::vector<char>{ 1, 1 }));
+        }
+    }
+    GameState sun = BasePf(1, 20);
+    sun.players[0].hand.push_back(CardPf(rot, 301));
+    sun.players[0].hand.push_back(CardPf(carn, 302));
+    std::vector<char> admit(2, 1);
+    ProvPf().PlanListAdmit(sun, plans, admit);
+    CHECK(admit == (EnvOn("MTG_BLOODSUN_ACTIVE_SUN_PREFER_ROTFARM", true)
+                    ? std::vector<char>{ 1, 0 } : std::vector<char>{ 1, 1 }));
+    admit = { 0, 1 };
+    ProvPf().PlanListAdmit(sun, plans, admit);
+    CHECK(admit == std::vector<char>{ 0, 1 });
+    const std::vector<Action> warp = { CastPf("Time Warp") };
+    const std::vector<DecisionProvider::PlanView> spell_plans = {
+        { &empty, &rot }, { &warp, &carn }
+    };
+    admit = { 1, 1 };
+    ProvPf().PlanListAdmit(sun, spell_plans, admit);
+    CHECK(admit == std::vector<char>{ 1, 1 });
+}
+
+TEST_CASE("Blood Sun held-Sun trial: held lands and Emrakul justify a Fastbond tutor")
+{
+    GameState s = NoSunPf({ "Swamp", "Swamp", "Mountain" });
+    s.players[0].hand.push_back(CardPf("Blood Sun", 201));
+    s.players[0].hand.push_back(CardPf("Grim Tutor", 202));
+    s.players[0].hand.push_back(CardPf("Scorched Ruins", 203));
+    s.players[0].hand.push_back(CardPf("Golgari Rot Farm", 204));
+    s.players[0].hand.push_back(CardPf("Emrakul, the Aeons Torn", 205));
+    s.players[0].library.push_back(CardPf("Fastbond", 301));
+    const std::vector<Action> fastbond = { CastPf("Grim Tutor", "Fastbond") };
+    const std::string no_land;
+    const std::vector<DecisionProvider::PlanView> plans = { { &fastbond, &no_land } };
+    std::vector<char> admit(1, 1);
+    ProvPf().PlanListAdmit(s, plans, admit);
+    const bool restriction = EnvOn("MTG_BLOODSUN_CAST_HELD_SUN_NOW")
+        && !EnvOn("MTG_BLOODSUN_CAST_HELD_SUN_PAIR_CONTINUATION")
+        && !EnvOn("MTG_BLOODSUN_CAST_HELD_SUN_ROOT_HELD");
+    CHECK(admit == std::vector<char>{ static_cast<char>(!restriction
+        || EnvOn("MTG_BLOODSUN_HELD_SUN_FASTBOND_TUTOR")) });
+    s.players[0].hand.pop_back(); // no Emrakul route
+    admit.assign(1, 1);
+    ProvPf().PlanListAdmit(s, plans, admit);
+    CHECK(admit == std::vector<char>{ static_cast<char>(!restriction) });
 }
 
 // ---- Blood Sun perf part 3: the cast-trigger target fan held lazily (MTG_BLOODSUN_LAZY_CTT) -------------------------

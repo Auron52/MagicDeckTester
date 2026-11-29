@@ -2159,6 +2159,11 @@ public:
     //     it -- see the note at add_for_land("", "") in EnumeratePlansWithLandUncached. A deck with a
     //     flood engine, or any other gate that removes the land-first plans, must leave this at -1.
     virtual int LandDropCastOrderRank() const { return -1; }
+    // Decks whose land slot changes with the board can refine the rank at a
+    // breakpoint. The default keeps every existing fixed-slot provider intact.
+    virtual int LandDropCastOrderRankInState(const GameState& s) const
+    { (void)s; return LandDropCastOrderRank(); }
+
 
     // CastOrderTierName -- the --cast-order-report's label for a rank TIER this provider defines.
     // nullptr = use the generic tier table (main.cpp). Display only; exists because an archetype's
@@ -5421,7 +5426,9 @@ public:
     // it exactly like a group-cap overflow: a skipped multiset takes no wave ordinal, so the rest of the restricted space
     // is still enumerated exactly once. Default false -> byte-identical. Never consulted in human play.
     virtual bool RevelationPackageRefused(const GameState&, const std::vector<const CardDefinition*>& /*class_defs*/,
-                                          const std::vector<int>& /*counts*/) const { return false; }
+                                          const std::vector<int>& /*counts*/, int /*mana_xmax*/,
+                                          const std::vector<int>& /*caps*/, const std::vector<int>& /*group*/,
+                                          const std::vector<int>& /*group_cap*/) const { return false; }
     // OffersOpponentLookTarget -- may autonomous play cast a "target player" look-and-exile spell (Dimir Machinations,
     // CardParams::look_top_target_player_exile_reorder) at the OPPONENT? The engine offers both targets (U3: neither is
     // inert); false RESTRICTS it to the self target (Blood Sun step 6e, USER B5). Default true -> byte-identical. Never
@@ -5434,6 +5441,15 @@ public:
     // never worse than a tapped land. OPT-IN, default false: every other provider's drop is unchanged (Blood Sun step 7:
     // Overgrown Tomb in a deck whose Fastbond / City of Brass / Grim Tutor life matters, B1).
     virtual bool SearchesShockLandPay() const { return false; }
+    // A fast path for the post-apply land-order seen key. -2 means ask
+    // LandEntryOrderClass for each land; -1 means no land can commute in this
+    // state; >=0 means every own land already entered this turn may be
+    // compared in that one class. Unlike the enumeration fold, this is a
+    // post-apply test: the key requires exact equality of every other state
+    // field after canonicalising positions, so entry effects that leave a
+    // different state cannot alias. A provider still has to rule out any
+    // cast boundary that the surviving state no longer records.
+    virtual int LandOrderSeenUniformClass(const GameState&) const { return -2; }
 };
 
 // ---------------------------------------------------------------------------------------------------
