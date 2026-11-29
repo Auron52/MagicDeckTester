@@ -5,7 +5,7 @@
 Both live on branch `wip/batch-1120b` (worktree `.claude/worktrees/batch-1120b`). A copy of this ledger rides each landing
 onto `phase-1-2-deck-analyzer`.
 
-**Last updated: 12:58 UTC 11-29.**
+**Last updated: 14:45 UTC 11-29.**
 
 ## If you are Codex picking this up
 Claude stops when its usage runs out. When it does, its subagents and `run_in_background` waiters stop too. Detached
@@ -49,10 +49,16 @@ USER's *"Please continue autonomously overnight."*: run the mana_clean gates and
 **Done before it:** land-1201 LANDED e1d70e7a4 at 10:53 (GT accepted: Beasts + DS round 5 play moves; alchemist d0
 gi241 moved by MTG_VISIBLE_CLOSER_KEEP, same T6 win). Shared CI 46254537710 PASSED. wip/ds-slow CI 46252135690 PASSED.
 
-**State at 12:58:** HOLDS THE LEASE since 12:52. Validation `push_queue.py hold -- bash
-build/scratch/land-1202/validate.sh` (PID `build/scratch/land-1202/validate.pid`, log `validate.log`; now builds under the
-box lock only, 28 jobs, then units in the lane (`UNIT.DONE`) + `MTG_PGO=0 test/regression.sh --both` (`TIERS.DONE`,
-`tiers.log`)). The prebuild was dropped. Gate 1129b yields to it.
+**State at 14:45: REQUEUED 14:14** (back of the queue; no `wait` armed until the finding below is settled).
+Validation on origin 6354c5ebd (head a4d305aad): units 4405/4405 PASS; tiers moved 29 cases / 46 games, wider than
+expected. Bisect (`build/scratch/land-1202/bis/`, 5 arms over the 46 games): 43 games move from the WF line levers
+(MTG_CONT_LINE_KEEP / _SEQ, MTG_LINE_KEEP_SEQ_WALK(_BOUND), MTG_LINE_SEQ_KEEP_MAKER, MTG_LINE_SEQ_ORDER), 3 Extra Turns
+games (same score) from MTG_MANA_CACHE_LENS_KEY, 0 from the UO memo/wide. Decks moved by WF levers: Blood Sun (20
+games, the only searched SLOWER: d5 s2002 gi93 T6->T7, d5 s3003 gi62 T5->T6, smoke d5 gi5 T4->T5), Alchemist, Niv,
+EDF, Selesnya v2, Snow, Dragons, Beasts 2HG, Extra Turns; d0 slower: Bruna gi249, Cyclone gi17 (T6->T9). Blood Sun was
+not in the wf-fix A/B. Running: d8 b0 recheck of the 3 Blood Sun games, WF on/off (`bis/d8.sh`, marker `D8.DONE`), and
+a per-flag bisect on the 20 Blood Sun games (`bis/flag.sh`, `FLAG.DONE`). Decide: if they recover at d8 b0 -> accept
+(budget variance); else fix the responsible lever, or land without the WF levers (lens + UO memo alone).
 
 Contents on origin e1d70e7a4:
 - `b2c2dee6d` wip/wf-fix squashed (7743a7a8d..094c59494; Worldfire line levers + walk bound + MTG_MANA_CACHE_LENS_KEY).
