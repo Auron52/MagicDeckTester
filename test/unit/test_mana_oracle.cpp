@@ -2165,3 +2165,35 @@ TEST_CASE("mana oracle: Acclaimed Contender's ranked dig pick read off a tap-ahe
         CHECK_FALSE(Has(v, "ORACLE-GAP"));
     }
 }
+
+// Breaching Dragonstorm s30233957 T6 (7 ORACLE-GAPs): the engine paid Sakashima's Protege's {4}{U}{U} with two Mountains,
+// Svyelunite Temple and Ferrous Lake fed by a Mountain's {R}; the oracle's verify fed the Lake with the Temple's {U} (the
+// float payer's fixed generic order), the bill came up a {U} short, and every option it kept tapped Remote Farm instead.
+// The same shape on its smallest board: {1}{U}{U} off Mountain + Temple + Lake pays only when the Mountain's {R} feeds the
+// Lake. The table must hold it, with the feed it paid with named (PreTap::feed_color).
+TEST_CASE("mana oracle: Ferrous Lake's {1} feed is a choice -- the Mountain's {R}, not the Temple's {U} (Dragonstorm)")
+{
+    EnsureOracleCards();
+    const GameState s = Board({ "Mountain", "Svyelunite Temple", "Ferrous Lake" });
+    const std::vector<std::string> want = { "Mountain:R", "Svyelunite Temple:U", "Ferrous Lake:UR" };
+    {
+        // The premise: the payer's own feed alone never verifies this payment.
+        OracleEnvPin off("MTG_ORACLE_FEED_COLOR", "0");
+        CHECK_FALSE(HasOption(manaoracle::MinimalPayments(s, Cost(1, 0, 2), /*for_creature=*/true, nullptr), want));
+    }
+    const auto opts = manaoracle::MinimalPayments(s, Cost(1, 0, 2), /*for_creature=*/true, nullptr);
+    REQUIRE(HasOption(opts, want));
+    for (const manaoracle::PayOption& o : opts)
+    {
+        if (Taps(o) != std::vector<std::string>{ "Ferrous Lake:UR", "Mountain:R", "Svyelunite Temple:U" }) { continue; }
+        for (const TurnSolver::PreTap& t : o.taps)
+        {
+            if (t.name == "Ferrous Lake") { CHECK(t.feed_color == static_cast<int>(Color::Red)); }
+        }
+        // The scripted apply pays the same feed: the taps leave {U}{U}{R}.
+        GameState g = s;
+        REQUIRE(manaoracle::PerformPayTaps(g, o));
+        CHECK(g.floating_mana.blue == 2);
+        CHECK(g.floating_mana.red == 1);
+    }
+}

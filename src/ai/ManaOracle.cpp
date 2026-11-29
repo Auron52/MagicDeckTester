@@ -400,6 +400,7 @@ std::atomic<long long> g_decisions{0}, g_plans{0}, g_plans_skipped{0}, g_applies
 std::atomic<long long> g_hit_only_cut{0};
 std::atomic<long long> g_order_fold{0};
 std::atomic<long long> g_order_fold_class_walk{0};
+std::atomic<long long> g_feed_color_tries{0}, g_feed_color_pays{0};   // named feed units tried / that paid
 std::atomic<long long> g_fed_order_tries{0}, g_fed_order_pays{0};   // chained-feed reorders tried / that paid   // plans past the order bound searched by their fold classes   // order variants not realised: an earlier order is the same apply
 std::atomic<long long> g_hit_only_drop_cut{0};   // hit-only frontiers below an already-dropped action
 // The GOAL FOLD (MTG_ORACLE_GOAL_FOLD, see Realize): kept frontiers not expanded; plans whose folded realisation was
@@ -481,6 +482,8 @@ struct Reporter
         { std::fprintf(stderr, "=== MANA ORACLE order fold: %lld order variants are an earlier order's apply (trailing activations) ===\n", g_order_fold.load()); }
         if (g_fed_order_pays.load() != 0 || g_fed_order_tries.load() != 0)
         { std::fprintf(stderr, "=== MANA ORACLE chained feeds: %lld fed-tap reorders tried, %lld paid ===\n", g_fed_order_tries.load(), g_fed_order_pays.load()); }
+        if (g_feed_color_pays.load() != 0 || g_feed_color_tries.load() != 0)
+        { std::fprintf(stderr, "=== MANA ORACLE feed colours: %lld named feed units tried, %lld paid ===\n", g_feed_color_tries.load(), g_feed_color_pays.load()); }
         if (g_order_fold_class_walk.load() != 0)
         { std::fprintf(stderr, "=== MANA ORACLE order fold: %lld plans past the order bound searched by fold class ===\n", g_order_fold_class_walk.load()); }
         if (g_hit_only_drop_cut.load() != 0)
@@ -662,6 +665,7 @@ std::string TapsText(const PayOption& o)
         else if (t.color >= 0 && t.color < 6) { s.push_back(kLetters[t.color]); }
         if (t.sac_crack) { s += "(crack)"; }
         if (t.sac_fodder) { s += "(eat)"; }
+        if (t.feed_color >= 0 && t.feed_color < 6) { s += "(feed "; s.push_back(kLetters[t.feed_color]); s += ")"; }
         for (int ac : t.aura_colors) { s += "+"; s.push_back(kLetters[ac]); }
         if (i < o.creature_route.size() && o.creature_route[i])
         {
@@ -2222,13 +2226,13 @@ struct PayEnum
                 const SrcClass& sc = srcs[static_cast<std::size_t>(pk.cls)];
                 if (sc.faces[static_cast<std::size_t>(pk.face)].fed) { ++nf; }
             }
-            if (!s_fed_order || nf < 2) { remember(false); return false; }
+            if (nf == 0) { remember(false); return false; }
             const std::size_t at = o.taps.size() - nf;   // Build puts the fed taps last
             const PayOption base = o;
             std::vector<std::size_t> perm(nf);
             for (std::size_t i = 0; i < nf; ++i) { perm[i] = i; }
             bool paid = false;
-            while (!paid && std::next_permutation(perm.begin(), perm.end()))
+            while (s_fed_order && nf >= 2 && !paid && std::next_permutation(perm.begin(), perm.end()))
             {
                 if (++probes > cap) { capped = true; return false; }
                 o = base;
@@ -2236,8 +2240,74 @@ struct PayEnum
                 g_fed_order_tries.fetch_add(1, std::memory_order_relaxed);
                 paid = PayAndRecord(o, &offered, &left);
             }
-            if (!paid) { return false; }
-            g_fed_order_pays.fetch_add(1, std::memory_order_relaxed);
+            if (paid) { g_fed_order_pays.fetch_add(1, std::memory_order_relaxed); }
+            // WHICH UNIT FEEDS A GENERIC CONVERTER IS A CHOICE TOO (Breaching Dragonstorm s30233957 T6, 7
+            // ORACLE-GAPs). A fed tap pays its {1} out of the floating pool in the float payer's fixed generic
+            // order, so Mountain + Mountain + Svyelunite Temple + Ferrous Lake beside a floating {R}{R} fed the Lake
+            // with the Temple's {U} and left {U}{R}{R}{R}{R}{R} for Sakashima's Protege's {4}{U}{U}: the payment the
+            // engine made (a Mountain's {R} feeds the Lake) was never verified, and every option the table kept
+            // tapped Remote Farm instead. So, once the payer's own feed (in every order) has failed, each fed
+            // generic converter names its feed unit (PreTap::feed_color), over the colours the float and the picked
+            // faces can hold, every order again. Each is paid for real, so only a payment that exists is recorded,
+            // and the option keeps the feed it paid with (the scripted apply pays the same one). Adds options, never
+            // removes one; reached only on a failed verify with a fed tap. MTG_ORACLE_FEED_COLOR=0 -> off.
+            const bool s_feed_color = EnvOn("MTG_ORACLE_FEED_COLOR", true);   // per call (a failed fed verify only): a test pins it
+            if (!paid && s_feed_color)
+            {
+                bool avail[6] = { false, false, false, false, false, false };
+                {
+                    const ManaPool& fp = state.floating_mana;
+                    const int have[6] = { fp.white, fp.blue, fp.black, fp.red, fp.green, fp.colorless };
+                    for (int c = 0; c < 6; ++c) { avail[c] = have[c] > 0; }
+                }
+                for (const Pick& pk : picks)
+                {
+                    const Face& fx = srcs[static_cast<std::size_t>(pk.cls)].faces[static_cast<std::size_t>(pk.face)];
+                    for (int c = 0; c < 6; ++c) { if (fx.col[c] > 0) { avail[c] = true; } }
+                }
+                std::vector<int> cands;
+                for (int c = 0; c < 6; ++c) { if (avail[c]) { cands.push_back(c); } }
+                // Per fed tap: may it name a feed (a generic {1} converter; a hybrid filter's feed has its own rule)?
+                std::vector<char> nameable(nf, 0);
+                bool any = false;
+                for (std::size_t i = 0; i < nf; ++i)
+                {
+                    const CardDefinition* d = CardDatabase::Instance().Lookup(base.taps[at + i].name);
+                    nameable[i] = (d != nullptr && !d->params.is_filter) ? 1 : 0;
+                    any = any || nameable[i] != 0;
+                }
+                if (any && cands.size() >= 2)   // one colour on offer: the payer's own feed already took it
+                {
+                    for (std::size_t i = 0; i < nf; ++i) { perm[i] = i; }
+                    const std::size_t k = cands.size() + 1;   // digit 0 = the payer's own pick
+                    do
+                    {
+                        std::vector<std::size_t> dig(nf, 0);
+                        while (!paid)
+                        {
+                            std::size_t p = 0;
+                            while (p < nf)
+                            {
+                                const std::size_t lim = nameable[perm[p]] != 0 ? k : 1;
+                                if (++dig[p] < lim) { break; }
+                                dig[p] = 0; ++p;
+                            }
+                            if (p == nf) { break; }   // every assignment of this order tried (all-zero was the base)
+                            if (++probes > cap) { capped = true; return false; }
+                            o = base;
+                            for (std::size_t i = 0; i < nf; ++i)
+                            {
+                                o.taps[at + i] = base.taps[at + perm[i]];
+                                o.taps[at + i].feed_color = dig[i] == 0 ? -1 : cands[dig[i] - 1];
+                            }
+                            g_feed_color_tries.fetch_add(1, std::memory_order_relaxed);
+                            paid = PayAndRecord(o, &offered, &left);
+                        }
+                    } while (!paid && s_fed_order && nf >= 2 && std::next_permutation(perm.begin(), perm.end()));
+                    if (paid) { g_feed_color_pays.fetch_add(1, std::memory_order_relaxed); }
+                }
+            }
+            if (!paid) { if (nf < 2 || !s_fed_order) { remember(false); } return false; }
         }
         // Only a multi-unit tap makes a leftover of its own: a set of one-unit taps pays exactly, and
         // the floating pool it was offered is already split by the outer set-aside enumeration.
