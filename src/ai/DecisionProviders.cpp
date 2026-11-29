@@ -21402,6 +21402,383 @@ std::vector<int> BreachingDragonstormProvider::CleanupDiscardCandidates(
     return CleanupDiscardRankingWithOrder(s, required_pieces, shed);
 }
 
+// ---- StorageLandsProvider: Drop of Honey's situation (Task 1) and the cleanup-discard buckets (Task 2) ----------------
+// docs/design/analysis-Storage Lands.md (D3 and 5i). The USER rulings, VERBATIM:
+//   Drop of Honey (2026-11-29): "Drop of Honey is almost prunable in this deck, but perhaps not quite when it comes to
+//     Emrakul locking the opponent. That said, it is kind of dicey even in that case. We can play around with it and
+//     perhaps make some rare rules where we would play it. Maybe when the opponent only has a small number of creatures,
+//     we aren't spend the mana for anything else and it is relatively early. (so that we wouldn't risk killing Emrakul)"
+//   and, settling prune-vs-order: "I would probably hard prune it if it doesn't match the situation I outlined. In
+//     goldfishing the opponent's creatures don't do much, so they only matter if they can be wiped out quickly before
+//     Emrakul lands."
+//   THAT SECOND RULING IS WHY THE PRUNE MAY BE LOSSY. CLAUDE.md's completeness rule ("a budget may re-price work, it may
+//   not make a line unfindable") forbids an agent's lossy gate; here the USER removed the line outright, by name, so a
+//   Drop of Honey cast outside the situation is not offered at any budget. MTG_STORAGELANDS_DROP_PRUNE=0 offers it again.
+//   Discard (2026-11-29): "For the discard heuristic we should probably drop bloom if it is later. The deck wants a number
+//     of lands so we should keep at least enough for next turn, but probably more if space allows. I would say that
+//     keeping only one payoff is a good idea if we are lacking in space." / "Actually Storage Lands have a similar rule.
+//     If it is late and we are nearing the win, they should be dropped before other lands." / "They are good early and
+//     not so strong late."
+//
+// THE SITUATION (agent thresholds; the ledger's D3 has the measurement):
+//   (1) no creature of OURS on the battlefield -- Drop destroys the least-power creature each upkeep, ours included, so
+//       on an opposing board it has emptied it kills our Emrakul (traced base play: 6 of 232 d5 games);
+//   (2) 1..max_opp opposing creatures (default 2) -- with none Drop is sacrificed on resolution and does nothing;
+//   (3) "wiped out quickly before Emrakul lands": one kill per upkeep, so cast on turn t against k creatures Drop has
+//       emptied the board, and sacrificed itself, by the upkeep of turn t + k. That must be <= clear_by (default 5): the
+//       earliest Emrakul cast in traced base play (seed 82001, d5 b20: first Emrakul on turns 5-8, the earliest on 5).
+//       Present creatures only: the spawn schedule is not visible information;
+//   (4) "we aren't spend[ing] the mana for anything else": the plan casts no other spell with a mana cost, and Drop's {G}
+//       can come from an IDLE RENEWABLE source -- an untapped land of ours making {G} that is not a storage battery
+//       (tapping it forgoes a counter: in this deck that IS the other use of the mana), not a depletion land and not a
+//       mining land (both spend a counter) -- or from the plan's own untapped land drop.
+//   (1)-(3) are the STATE half, read at CollectActions (OffersCastNow: search, rollouts, d0 and re-solves alike); (4) is
+//   the PLAN half, read on every plan enumeration (PlanListAdmit). Variants (heurarm, DEFAULT OFF): _LOOSE 3 creatures /
+//   turn 6, _STRICT 1 / turn 4, _ANYSRC drops (4)'s source half. _LAST (with the prune OFF) is the budget-staged ORDER:
+//   the same plans move-ordered last, nothing refused.
+static bool SlIsDrop(const CardDefinition* d) { return d != nullptr && d->params.upkeep_destroy_least_power_creature; }
+
+static bool SlDropPruneEnv()
+{
+    static const bool on = EnvOn("MTG_STORAGELANDS_DROP_PRUNE", true);   // DEFAULT ON (USER ruling); =0 offers Drop always
+    return heurarm::Flag(heurarm::STORAGELANDS_DROP_PRUNE, on);
+}
+
+bool StorageLandsProvider::DropPruneOn()
+{
+    return SlDropPruneEnv() && !HumanPlayActive() && !DecisionUnpruned();
+}
+
+bool StorageLandsProvider::DropLastOn()
+{
+    static const bool on = EnvOn("MTG_STORAGELANDS_DROP_LAST");   // DEFAULT OFF (staged-order A/B arm)
+    return heurarm::Flag(heurarm::STORAGELANDS_DROP_LAST, on) && !SlDropPruneEnv() && !HumanPlayActive()
+        && !DecisionUnpruned();
+}
+
+StorageLandsProvider::DropSituation StorageLandsProvider::DropThresholds()
+{
+    static const bool loose_env  = EnvOn("MTG_STORAGELANDS_DROP_LOOSE");    // DEFAULT OFF (threshold arm)
+    static const bool strict_env = EnvOn("MTG_STORAGELANDS_DROP_STRICT");   // DEFAULT OFF (threshold arm)
+    static const bool anysrc_env = EnvOn("MTG_STORAGELANDS_DROP_ANYSRC");   // DEFAULT OFF (threshold arm)
+    DropSituation t;
+    if (heurarm::Flag(heurarm::STORAGELANDS_DROP_LOOSE, loose_env))        { t.max_opp = 3; t.clear_by = 6; }
+    else if (heurarm::Flag(heurarm::STORAGELANDS_DROP_STRICT, strict_env)) { t.max_opp = 1; t.clear_by = 4; }
+    t.any_source = heurarm::Flag(heurarm::STORAGELANDS_DROP_ANYSRC, anysrc_env);
+    return t;
+}
+
+bool StorageLandsProvider::DropStateFits(const GameState& s, int controller, int turn)
+{
+    const DropSituation th = DropThresholds();
+    int opp = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (!p.card.IsCreature()) { continue; }
+        if (p.controller_index == controller) { return false; }   // (1)
+        ++opp;
+    }
+    return opp >= 1 && opp <= th.max_opp && turn + opp <= th.clear_by;   // (2), (3)
+}
+
+// An untapped land of this kind makes {G} without spending anything the deck banks.
+static bool SlRenewableGreen(const CardDefinition* d)
+{
+    if (d == nullptr || !d->card.IsLand()) { return false; }
+    const CardParams& p = d->params;
+    if (p.storage_land || p.enters_tapped_with_depletion > 0 || p.enters_with_mana_counters > 0) { return false; }
+    return std::find(p.produces.begin(), p.produces.end(), Color::Green) != p.produces.end();
+}
+
+bool StorageLandsProvider::DropPlanFits(const GameState& s, int controller, const std::vector<Action>& actions,
+                                        const std::string* land)
+{
+    int drops = 0;
+    const CardDefinition* land_def = (land != nullptr && !land->empty()) ? CardDatabase::Instance().Lookup(*land) : nullptr;
+    for (const Action& a : actions)
+    {
+        if (a.kind == Action::Kind::PlayLand && land_def == nullptr)
+        { land_def = a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name.str()); continue; }
+        if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::CastFromGraveyard) { continue; }
+        const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
+        if (SlIsDrop(d)) { ++drops; continue; }
+        const ManaCost& mc = d != nullptr ? d->card.m_mana_cost : a.cost;
+        if (mc.ManaValue() > 0 || mc.has_x) { return false; }   // (4): the mana goes to another spell
+    }
+    if (drops == 0) { return true; }
+    if (drops > 1) { return false; }   // a second Drop is the other spell
+    if (DropThresholds().any_source) { return true; }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != controller || p.tapped || p.def_absent || !p.card.IsLand()) { continue; }
+        if (SlRenewableGreen(CardDatabase::Instance().LookupCached(p.card))) { return true; }
+    }
+    return land_def != nullptr && !land_def->params.enters_tapped && SlRenewableGreen(land_def);
+}
+
+bool StorageLandsProvider::OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const
+{
+    if (!SlIsDrop(&def) || !DropPruneOn()) { return true; }
+    return DropStateFits(s, controller, s.turn_number);
+}
+
+bool StorageLandsProvider::PlanListFilterLive(const GameState& s) const
+{
+    if (!DropPruneOn()) { return false; }
+    for (const Card& c : s.players[static_cast<std::size_t>(s.active_player_index)].hand)
+    { if (SlIsDrop(CardDatabase::Instance().LookupCached(c))) { return true; } }
+    return false;
+}
+
+void StorageLandsProvider::PlanListAdmit(const GameState& s, const std::vector<PlanView>& plans,
+                                         std::vector<char>& admit) const
+{
+    for (std::size_t i = 0; i < plans.size(); ++i)
+    {
+        if (admit[i] && !DropPlanFits(s, s.active_player_index, *plans[i].actions, plans[i].land)) { admit[i] = 0; }
+    }
+}
+
+bool StorageLandsProvider::PlanMoveOrderBack(const GameState& s, const std::vector<Action>& cands,
+                                             const std::vector<int>& sel, bool projected_lethal) const
+{
+    (void)projected_lethal;
+    if (!DropLastOn()) { return false; }
+    bool has_drop = false;
+    std::vector<Action> acts;
+    acts.reserve(sel.size());
+    for (int j : sel)
+    {
+        if (j < 0 || static_cast<std::size_t>(j) >= cands.size()) { continue; }
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind == Action::Kind::CastFromHand
+            && SlIsDrop(a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name.str())))
+        { has_drop = true; }
+        acts.push_back(a);
+    }
+    if (!has_drop) { return false; }
+    const int me = s.active_player_index;
+    return !DropStateFits(s, me, s.turn_number) || !DropPlanFits(s, me, acts, nullptr);
+}
+
+// TASK 2 -- THE CLEANUP-DISCARD BUCKETS (5i, approved by the USER 2026-11-29 as amended above). KEEP ladder, best first:
+//   K1  ONE payoff: Crackle with Power > Fall of the Titans > a REACHABLE Emrakul (board + hand mana can make 15 within
+//       two turns: SlEmrakulReach). An unreachable Emrakul, and every Emrakul after the first, is overflow (a discarded
+//       Emrakul shuffles our graveyard, itself included, back into the library).
+//   K2  lands for NEXT turn's drops: 1 + one per Exploration / Burgeoning on the battlefield ("keep at least enough for
+//       next turn"), best first in the land rank below.
+//   K3  accelerants, quota 2: Irencrag Feat > Seething Song (net mana) > Lotus Bloom -- a Bloom only while NOT late
+//       ("drop bloom if it is later": a Bloom suspended late arrives three turns on, past the deck's typical win).
+//   K4  the SECOND payoff ("keeping only one payoff is a good idea if we are lacking in space": it sits below K2/K3).
+//   K5  every other mana land, in the land rank ("probably more if space allows"). EARLY: storage lands (Dwarven Hold,
+//       Mercadian Bazaar, Rushwood Grove, Hollow Trees) > Sandstone Needle > Gemstone Mine > Tinder Farm > Stomping
+//       Ground > Hickory Woodlot > Forest > any other mana land. LATE: the storage lands drop below every other mana
+//       land ("If it is late and we are nearing the win, they should be dropped before other lands") -- still above
+//       Maze of Ith.
+//   K6  engines (Exploration / Burgeoning) while at least 2 mana lands sit in hand; otherwise idle (overflow).
+// SHED order (first shed first): Maze of Ith (and any land making no mana here), a late Lotus Bloom, a Drop of Honey
+// whose situation cannot hold next turn (DropStateFits at turn + 1), the extra / unreachable Emrakul, idle engines,
+// unrecognised cards, a live Drop of Honey, accelerants past the quota, payoffs past the second, then K6 .. K1 reversed.
+// AGENT READINGS (stated in the ledger): the draft's "surplus basics" overflow entry is subsumed by K5 (the amendment
+// keeps more lands as space allows, so a Forest is simply the last-ranked mana land); "late" is the ONE shared
+// predicate LateNearWin.
+// ONE index per consultation through CleanupDiscardRankingWithOrder (5i rule 5). Not prefix-stable (Emrakul's reach,
+// the engines' land count and K2 read the hand), so the engine re-ranks after every shed.
+bool StorageLandsProvider::BucketDiscardOn()
+{
+    static const bool on = EnvOn("MTG_STORAGELANDS_BUCKET_DISCARD", true);   // DEFAULT ON (USER-approved); =0 -> generic
+    return heurarm::Flag(heurarm::STORAGELANDS_BUCKET_DISCARD, on);
+}
+
+bool StorageLandsProvider::LateNearWin(const GameState& s)
+{
+    static const bool late5_env = EnvOn("MTG_STORAGELANDS_LATE5");   // DEFAULT OFF (threshold arm)
+    const int first_late = heurarm::Flag(heurarm::STORAGELANDS_LATE5, late5_env) ? 5 : 4;
+    return s.turn_number + 1 >= first_late;
+}
+
+bool StorageLandsProvider::CleanupDiscardShedStable() const { return !BucketDiscardOn(); }
+
+namespace {
+// The early land rank (lower keeps first). -1 = makes no mana here (Maze of Ith).
+int SlLandRank(const CardDefinition* d, bool late)
+{
+    if (d == nullptr) { return 20; }
+    const CardParams& p = d->params;
+    const bool makes_mana = !p.produces.empty() || p.sac_for_mana_amount > 0;
+    if (!makes_mana) { return -1; }
+    if (p.storage_land)
+    {
+        static const char* const kStorage[] = { "Dwarven Hold", "Mercadian Bazaar", "Rushwood Grove", "Hollow Trees" };
+        int k = 4;
+        for (int i = 0; i < 4; ++i) { if (d->card.m_name == kStorage[i]) { k = i; break; } }
+        return (late ? 30 : 0) + k;
+    }
+    static const char* const kRest[] = { "Sandstone Needle", "Gemstone Mine", "Tinder Farm", "Stomping Ground",
+                                          "Hickory Woodlot", "Forest" };
+    for (int i = 0; i < 6; ++i) { if (d->card.m_name == kRest[i]) { return 10 + i; } }
+    return 16;   // any other mana land: after Forest (and, late, still above the storage lands)
+}
+
+int SlLandYield(const Permanent& p, const CardDefinition* d)
+{
+    if (d == nullptr) { return 1; }
+    const CardParams& q = d->params;
+    if (q.storage_land) { return p.storage_counters + 1; }
+    if (q.produces.empty() && q.sac_for_mana_amount <= 0) { return 0; }
+    return std::max({ 1, q.produces_amount, q.sac_for_mana_amount });
+}
+}   // namespace
+
+// Can the board plus the hand make Emrakul's 15 within two turns? Board: every land's burst (a storage battery its
+// counters + 1, a depletion land 2, a Tinder Farm its crack) plus a Lotus Bloom out or arriving within two turns (3);
+// growth: one more counter per storage battery and the next two turns' land drops from hand; the hand's rituals at
+// their net (Seething Song +2, Irencrag Feat +3). An upper-leaning estimate: it only decides whether Emrakul may be
+// the kept payoff.
+static bool SlEmrakulReach(const GameState& s, int me, int drops_per_turn)
+{
+    int mana = 0, batteries = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (p.card.IsLand()) { mana += SlLandYield(p, d); if (d != nullptr && d->params.storage_land) { ++batteries; } }
+        else if (d != nullptr && d->params.sac_for_mana_amount > 0) { mana += d->params.sac_for_mana_amount; }
+    }
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    for (const SuspendedCard& sc : pl.suspended_cards)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(sc.card);
+        if (d != nullptr && d->params.sac_for_mana_amount > 0 && sc.arrive_turn >= 0 && sc.arrive_turn <= s.turn_number + 2)
+        { mana += d->params.sac_for_mana_amount; }
+    }
+    int hand_lands = 0;
+    for (const Card& c : pl.hand)
+    {
+        if (c.m_is_staged) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        if (d->card.IsLand()) { if (SlLandRank(d, false) >= 0) { ++hand_lands; } continue; }
+        if (d->params.ritual_floating_mana > 0)
+        { mana += std::max(0, d->params.ritual_floating_mana - d->card.m_mana_cost.ManaValue()); }
+    }
+    mana += batteries + std::min(hand_lands, 2 * drops_per_turn);
+    return mana >= 15;
+}
+
+std::vector<int> StorageLandsProvider::BucketShedOrder(const GameState& s)
+{
+    const int me = s.active_player_index;
+    const Player& ap = s.players[static_cast<std::size_t>(me)];
+    const int n = static_cast<int>(ap.hand.size());
+    const bool late = LateNearWin(s);
+    auto def_at = [&](int i) { return CardDatabase::Instance().LookupCached(ap.hand[static_cast<std::size_t>(i)]); };
+
+    int drops = 1;   // next turn's land drops
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        drops += std::max(0, d->params.static_extra_land_drops);
+        if (d->params.opponent_land_play_put_land_from_hand) { ++drops; }
+    }
+
+    enum Role { R_PAYOFF, R_EMRAKUL, R_ACCEL, R_BLOOM, R_ENGINE, R_DROP, R_LAND, R_NOMANA, R_OTHER };
+    std::vector<int> role(static_cast<std::size_t>(n), R_OTHER), rank(static_cast<std::size_t>(n), 0);
+    int mana_lands_in_hand = 0;
+    for (int i = 0; i < n; ++i)
+    {
+        const Card& c = ap.hand[static_cast<std::size_t>(i)];
+        if (c.m_is_staged) { role[static_cast<std::size_t>(i)] = -1; continue; }
+        const CardDefinition* d = def_at(i);
+        int r = R_OTHER, k = 0;
+        if (d == nullptr) { r = R_OTHER; }
+        else if (d->card.IsLand())
+        {
+            k = SlLandRank(d, late);
+            r = k < 0 ? R_NOMANA : R_LAND;
+            if (r == R_LAND) { ++mana_lands_in_hand; }
+        }
+        else if (d->params.x_damage_multiplier >= 2)   { r = R_PAYOFF; k = 0; }   // Crackle with Power
+        else if (d->params.surge_cost.has_value())     { r = R_PAYOFF; k = 1; }   // Fall of the Titans
+        else if (d->params.cast_trigger_extra_turns > 0 && d->card.IsCreature()) { r = R_EMRAKUL; }
+        else if (d->params.ritual_floating_mana > 0)
+        { r = R_ACCEL; k = -(d->params.ritual_floating_mana - d->card.m_mana_cost.ManaValue()); }   // more net first
+        else if (d->params.suspend_time_counters > 0 && d->params.sac_for_mana_amount > 0) { r = R_BLOOM; }
+        else if (d->params.static_extra_land_drops > 0 || d->params.opponent_land_play_put_land_from_hand) { r = R_ENGINE; }
+        else if (SlIsDrop(d)) { r = R_DROP; }
+        role[static_cast<std::size_t>(i)] = r;
+        rank[static_cast<std::size_t>(i)] = k;
+    }
+    auto ids = [&](int r)
+    {
+        std::vector<int> v;
+        for (int i = 0; i < n; ++i) { if (role[static_cast<std::size_t>(i)] == r) { v.push_back(i); } }
+        std::stable_sort(v.begin(), v.end(), [&](int a, int b)
+        { return rank[static_cast<std::size_t>(a)] < rank[static_cast<std::size_t>(b)]; });
+        return v;
+    };
+    std::vector<int> payoffs = ids(R_PAYOFF), emrakuls = ids(R_EMRAKUL), accels = ids(R_ACCEL), blooms = ids(R_BLOOM);
+    std::vector<int> engines = ids(R_ENGINE), drops_h = ids(R_DROP), lands = ids(R_LAND), nomana = ids(R_NOMANA);
+    std::vector<int> others = ids(R_OTHER);
+
+    std::vector<int> extra_emrakul;   // overflow
+    if (!emrakuls.empty())
+    {
+        if (SlEmrakulReach(s, me, drops)) { payoffs.push_back(emrakuls.front()); emrakuls.erase(emrakuls.begin()); }
+        extra_emrakul = emrakuls;
+    }
+    std::vector<int> late_bloom;
+    if (late) { late_bloom = blooms; blooms.clear(); }
+    for (int b : blooms) { accels.push_back(b); }   // an early Bloom: the third accelerant name
+
+    // The keep ladder, best first.
+    std::vector<int> keep;
+    std::vector<char> kept(static_cast<std::size_t>(n), 0);
+    auto take = [&](int i) { if (!kept[static_cast<std::size_t>(i)]) { kept[static_cast<std::size_t>(i)] = 1; keep.push_back(i); } };
+    auto take_n = [&](const std::vector<int>& v, int cnt)
+    { for (int i : v) { if (cnt <= 0) { break; } if (!kept[static_cast<std::size_t>(i)]) { take(i); --cnt; } } };
+    take_n(payoffs, 1);                                       // K1
+    take_n(lands, drops);                                     // K2
+    take_n(accels, 2);                                        // K3
+    take_n(payoffs, 1);                                       // K4
+    take_n(lands, static_cast<int>(lands.size()));            // K5
+    if (mana_lands_in_hand >= 2) { take_n(engines, static_cast<int>(engines.size())); }   // K6
+
+    std::vector<int> shed;
+    std::vector<char> listed(static_cast<std::size_t>(n), 0);
+    auto put = [&](int i) { if (!listed[static_cast<std::size_t>(i)] && !kept[static_cast<std::size_t>(i)]) { listed[static_cast<std::size_t>(i)] = 1; shed.push_back(i); } };
+    for (int i : nomana)        { put(i); }
+    for (int i : late_bloom)    { put(i); }
+    const bool drop_next = DropStateFits(s, me, s.turn_number + 1);
+    if (!drop_next) { for (int i : drops_h) { put(i); } }
+    for (int i : extra_emrakul) { put(i); }
+    for (int i : engines)       { put(i); }   // idle (kept ones are skipped by put)
+    for (int i : others)        { put(i); }
+    for (int i : drops_h)       { put(i); }   // a live Drop
+    for (auto it = accels.rbegin(); it != accels.rend(); ++it)   { put(*it); }   // past the quota
+    for (auto it = payoffs.rbegin(); it != payoffs.rend(); ++it) { put(*it); }   // past the second
+    for (int i = 0; i < n; ++i) { if (role[static_cast<std::size_t>(i)] >= 0) { put(i); } }   // defensive: cannot fire
+    for (auto it = keep.rbegin(); it != keep.rend(); ++it) { shed.push_back(*it); }
+    return shed;
+}
+
+std::vector<int> StorageLandsProvider::CleanupDiscardCandidates(
+    const GameState& s, const std::vector<std::string>* required_pieces) const
+{
+    if (!BucketDiscardOn() || s.players[static_cast<std::size_t>(s.active_player_index)].hand.empty())
+    { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
+    std::vector<int> ranked = CleanupDiscardRankingWithOrder(s, required_pieces, BucketShedOrder(s));
+    if (ShedStats::Enabled())
+    {
+        const std::vector<int> gen = GenericProvider::CleanupDiscardCandidates(s, required_pieces);
+        ShedStats::CountPolicy(!ranked.empty() && !gen.empty() && ranked.front() != gen.front());
+    }
+    if (ranked.size() > 1) { ranked.resize(1); }
+    return ranked;
+}
+
 // ---- Goblins ---------------------------------------------------------------
 
 // Defer the creature-sac outlets (Siege-Gang damage / Pashalik tokens / Skirk's sac-for-mana and its

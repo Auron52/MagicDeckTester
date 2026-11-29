@@ -1023,6 +1023,13 @@ enum Slot : int
     STUFFY_ESCAPE_SCRY_PRUNE, // MTG_STUFFY_ESCAPE_SCRY_PRUNE  Stuffy Doll arm P (2026-11-19, USER 11-17 ~21:35 "perhaps even not castable. It is essentially a Scry 1" / 11-19 ~06:20 "the purpose of that card in the deck is primarily for indestructible and the combo, not for incidental scry 1"): StuffyDollProvider::CollectedActionAllowed refuses a Loran's Escape cast whose grant cannot matter this turn (StuffyEscapeCastIsScryOnly: not our creature, already indestructible, or no damage source this turn). LOSSY (the scry-only line becomes unfindable), DEFAULT OFF, A/B arm only
     STUFFY_ESCAPE_SCRY_LAST,  // MTG_STUFFY_ESCAPE_SCRY_LAST  Stuffy Doll arm W (2026-11-19): the same scry-only Loran's Escape plans stay on the menu but are MOVE-ORDERED LAST among their wins tier (StuffyDollProvider::PlanMoveOrderBack, MoveOrderLess's provider tier = -1). ORDER only: nothing refused at any budget; a budget reaches real lines first; a scry line wins only when strictly better. Inert at d0 (the runner never move-orders). DEFAULT OFF, A/B arm
     STUFFY_LETHAL_PULL_LEGACY,// MTG_STUFFY_LETHAL_PULL_LEGACY  MEASUREMENT arm for the Stuffy Doll split-lethal gate (2026-11-20): the gate (StuffyDollProvider::CollectedActionAllowed under MTG_STUFFY_SPLIT_LETHAL_M1) projected the main-1 sweeper WITH the Shaman en-Kor pull credit, but an unpinned pull is {stop} (dmgrx::AddPullRider's front), so the depth-0 runner and every beyond-horizon playout never pull: d0 gi134 cast a main-1 Chain Reaction 4 short (exactly the pull's share) and lost Nemesis. DEFAULT OFF (the gate projects without pulls); =1 restores the pull credit in the gate
+    STORAGELANDS_DROP_PRUNE,  // MTG_STORAGELANDS_DROP_PRUNE  Storage Lands Task 1 (USER 2026-11-29: "I would probably hard prune it if it doesn't match the situation I outlined"): Drop of Honey is offered only in the USER's situation (StorageLandsProvider::OffersCastNow + PlanListAdmit). LOSSY by USER ruling. DEFAULT ON; =0 offers it everywhere
+    STORAGELANDS_DROP_LAST,   // MTG_STORAGELANDS_DROP_LAST   ...the budget-staged form: a Drop plan outside the situation is MOVE-ORDERED LAST (PlanMoveOrderBack), nothing refused. DEFAULT OFF, A/B arm (only read with the prune off)
+    STORAGELANDS_DROP_LOOSE,  // MTG_STORAGELANDS_DROP_LOOSE  ...threshold variant: up to 3 opposing creatures, cleared by turn 6 (default 2 / turn 5). DEFAULT OFF, A/B arm
+    STORAGELANDS_DROP_STRICT, // MTG_STORAGELANDS_DROP_STRICT ...threshold variant: 1 opposing creature, cleared by turn 4. DEFAULT OFF, A/B arm
+    STORAGELANDS_DROP_ANYSRC, // MTG_STORAGELANDS_DROP_ANYSRC ...threshold variant: "the mana is not wanted elsewhere" without the idle-renewable-source half (any {G} source). DEFAULT OFF, A/B arm
+    STORAGELANDS_BUCKET_DISCARD,// MTG_STORAGELANDS_BUCKET_DISCARD  Storage Lands Task 2: the USER-approved (amended 2026-11-29) cleanup-discard buckets (StorageLandsProvider::CleanupDiscardCandidates). DEFAULT ON; =0 -> the generic max-MV ranking
+    STORAGELANDS_LATE5,       // MTG_STORAGELANDS_LATE5       ...variant of the shared "late / nearing the win" predicate: the kept card comes into use on turn >= 5 (default >= 4). DEFAULT OFF, A/B arm
     ONEDROPBURN_ORDER,        // MTG_ONEDROPBURN_ORDER  1 Drop Burn: the USER's cast order (approved 2026-11-18; one card per rank, OneDropBurnProvider::CastOrderRank) + the USER's main-2 rule (Needle Drop / Skewer after combat-only damage, then only the card Needle Drop drew) + Lavamancer / Canyon main-1 rules. The default lives at the reader (OneDropBurnOrderEnabled, DecisionProviders.cpp); =0 / =1 force it
     MIDRANGE_FIREBLAST_ORDER, // MTG_MIDRANGE_FIREBLAST_ORDER  Midrange Burn (USER 2026-11-18, "Let's addres this when we can"): Fireblast ranks 25 -- after the other burn (20), before the spectacle spells (30) and Chandra's Incinerator (1000) -- so its alternative cost sacrifices Mountains that have already tapped (MidrangeBurnProvider::CastOrderRank). Was 20 with the burn, where plan order could cast it first and strand the rest. The default lives at the reader; =0 / =1 force it
     SPECTACLE_CREDIT_ETB_OPP, // MTG_SPECTACLE_CREDIT_ETB_OPP  the spectacle plan credit counts a Vexing Devil cast (ETB damage the opponent chooses) as turning spectacle on when the one opponent policy (VexingDevilOpponentTakesDamage) takes it; before, {Devil, Skewer, Fireblast} in one main priced Skewer at {3}{R} and was cut (1 Drop Burn A/B 2026-11-18, seed 6006 gi 149). Default ON (modelling fix); =0 -> old credit
@@ -2149,6 +2156,13 @@ inline const char* Name(int slot)
         "MTG_STUFFY_ESCAPE_SCRY_PRUNE",
         "MTG_STUFFY_ESCAPE_SCRY_LAST",
         "MTG_STUFFY_LETHAL_PULL_LEGACY",
+        "MTG_STORAGELANDS_DROP_PRUNE",
+        "MTG_STORAGELANDS_DROP_LAST",
+        "MTG_STORAGELANDS_DROP_LOOSE",
+        "MTG_STORAGELANDS_DROP_STRICT",
+        "MTG_STORAGELANDS_DROP_ANYSRC",
+        "MTG_STORAGELANDS_BUCKET_DISCARD",
+        "MTG_STORAGELANDS_LATE5",
         "MTG_ONEDROPBURN_ORDER",
         "MTG_MIDRANGE_FIREBLAST_ORDER",
         "MTG_SPECTACLE_CREDIT_ETB_OPP",
