@@ -10976,7 +10976,7 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     // cannot cast past the limit (an Apex-exiled Dragonstorm is still a spell cast this turn). Keeps the
     // executor in lockstep with the enforced rollout. Inert (budget == -1) for every deck without a
     // max_casts_after card. See GameState::casts_remaining_this_turn.
-    if (state.casts_remaining_this_turn == 0) { return; }   // budget spent: this cast is illegal
+    if (state.casts_remaining_this_turn == 0) { castcap::Note(castcap::ExecRefuse); return; }   // budget spent: illegal
     // LURRUS OF THE DREAM-DEN: a graveyard cast under a cast PERMISSION -- the SHARED
     // GyCastPermissionLegal, checked before anything is paid (lockstep twin of apply_one's guard). The
     // card itself is the graveyard copy (`cast_zone`, re-found and erased there below); spent once paid.

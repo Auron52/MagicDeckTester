@@ -20160,10 +20160,9 @@ bool DragonstormProvider::MergesBreakpointLeftovers(const CardDefinition& site) 
 
 bool DragonstormProvider::CastUnderCastCap(const GameState& s, const CardDefinition& def) const
 {
+    (void)s;   // asked only with a cast LEFT (casts_remaining_this_turn > 0): a SPENT cap is refused for every
+               // deck by the engine itself (CollectActions), so no provider rule is needed for it any more.
     if (!UserOrderOn()) { return true; }
-    // A spent cap: no cast is legal (CastSpellFromHand refuses it), so offering one only buys a failed
-    // cast -- and at d0 a re-solve of it, over and over (the failed-cast re-solve, step 31).
-    if (s.casts_remaining_this_turn == 0) { return false; }
     return def.params.tutor_to_battlefield || def.card.IsCreature();
 }
 

@@ -1395,6 +1395,16 @@ void NoteGraveyardDamageDrop(const GameState& state, const Action& a);
 // realised whole (Dragons gate claude-queue-20261125a ORACLE-GAP). Reporting only, like the above.
 void NoteGraveyardReturnDrop(const GameState& state, const Action& a);
 
+// CAST-CAP CENSUS (MTG_CAST_CAP_TRACE=1, default off; reporting only -- no play reads it). Counts every place the
+// turn's cast cap (Irencrag Feat, GameState::casts_remaining_this_turn) removed or refused something, per site, and
+// prints the totals at exit, so a batch says whether a deck's play ever reaches one (the hand-loop skip and the
+// end-of-collect filter at a SPENT cap, an order that breaches the cap, a subset over a LIVE cap, and the two apply
+// worlds' execution-time refusal). Atomic: a threaded batch aggregates.
+namespace castcap {
+enum Site { HandSkip = 0, CollectFilter, OrderBreach, BaseBreach, SubsetSolve, SubsetEnum, ApplyRefuse, ExecRefuse, kSites };
+void Note(Site site);
+}
+
 class TurnSolver
 {
 public:
@@ -4084,6 +4094,11 @@ public:
     // The raw candidate list CollectActions emits for `state` (test hook; what both subset walkers index).
     static Action ChandraNestedCastOption(const std::string& option);
     static std::vector<Action> CollectActionsForTest(const GameState& state, bool is_pre_combat);
+    // The cast-cap rules (TurnSolver.cpp): does executing `acts` in order cast past the cap; does a subset of
+    // `cands` hold more casts than a cap LIVE at `state` leaves.
+    static bool OrderBreachesCastCapForTest(const GameState& state, const std::vector<Action>& acts);
+    static bool SubsetExceedsLiveCastCapForTest(const GameState& state, const std::vector<Action>& cands,
+                                                const std::vector<int>& sel);
     // Blood Sun step 6: the Diabolic Revelation wave phase's instrumentation (revwave, TurnSolver.cpp) -- packages
     // emitted by wave phases, and wave phases the generator-stop ended. Reset zeroes both.
     static long long RevelationWavePackagesForTest();
