@@ -1,15 +1,8 @@
 {
  "entries": [
   {
-   "branch": "bloodsun-ship",
-   "head_since": "2026-11-29T12:48:58Z",
-   "host": "8854e545ddab",
-   "id": "8854e545ddab:bloodsun-ship",
-   "joined": "2026-11-29T09:10:07Z",
-   "note": "Blood Sun suite admission and Sunday mulligan/value-leaf chain"
-  },
-  {
    "branch": "wip/land-1202",
+   "head_since": "2026-11-29T12:51:26Z",
    "host": "839667a3a15d",
    "id": "839667a3a15d:wip/land-1202",
    "joined": "2026-11-29T11:01:13Z",
