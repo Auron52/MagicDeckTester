@@ -5,7 +5,7 @@
 Both live on branch `wip/batch-1120b` (worktree `.claude/worktrees/batch-1120b`). A copy of this ledger rides each landing
 onto `phase-1-2-deck-analyzer`.
 
-**Last updated: 14:50 UTC 11-29.**
+**Last updated: 15:20 UTC 11-29.**
 
 ## If you are Codex picking this up
 Claude stops when its usage runs out. When it does, its subagents and `run_in_background` waiters stop too. Detached
@@ -67,15 +67,21 @@ Contents on origin e1d70e7a4:
   Conflicts with DS round 5 resolved as unions (EngineFlags.h, HeuristicArm.h). Play change (Extra Turns, WF): GT.
 - `7c7db07ee` = ds-slow 06d80ad38 (MTG_UO_DFS_MEMO + MTG_UO_DFS_WIDE, exact; units move only via the priced ceiling).
 - `7320f35aa` gate 1129a record.
-- ds-slow 3 commits go in the NEXT landing (too late for this one).
+- `e39bcb75a` = ds-slow 3's 08596925e (MTG_LIB_SEAL, exact, play+units identical; DS200 366G -> 331G; Dominance.h
+  size-guard conflict resolved to 1776 with both notes). Rebuild + full units in the lane: `build/scratch/land-1202/
+  prebuild2.sh` (PID `prebuild2.pid`, marker `PREBUILD2.DONE`); validate.sh now waits for it before building.
 
 **At the lease:** `MDT_PUSH_QUEUE_ID=839667a3a15d:wip/land-1202 python3 scripts/push_queue.py hold -- bash
 build/scratch/land-1202/validate.sh` (nohup; same steps as 1201's), then accept GT with a note naming the WF/Extra Turns
 play change, `check_gt_logs`, refs, `land`, CI watch, pull primary. Unexpected regressions: `requeue`.
 
 ## B. After that
-- **wip/ds-slow** agent "ds-slow 3" running (brief `build/scratch/ds_slow_brief3.txt`: cheaper memo equality, then next
-  measured cut). Handoff `logs/ds-slow/ds-slow-handoff3.md`. Cherry-pick only commits after 2b6b59deb.
+- **wip/ds-slow** next (agent "ds-slow 4", not launched): `logs/ds-slow/ds-slow-handoff3.md` -- rebuild, test and
+  verify the parked `logs/ds-slow/uo-memo-nearest.patch` (MTG_UO_DFS_MEMO_NEAREST, memo at the apply site's
+  nearest-order search, 4,693 failing searches walked in full), then re-profile. Note: binaries under build/ read
+  cards.json from the PRIMARY checkout, so run units in a tree on the current origin. ds-slow CI 46277657733 running.
+- **wip/gal-oracle**: agent "gal 2" running (brief `build/scratch/gal_oracle_brief2.txt`; handoff
+  `logs/gal-oracle/gal-oracle-handoff2.md`).
 - **wip/gal-oracle**: agent stopped at handoff (499K, over limit). Commits 72bd1f9f4, 6f309e0c3, ad7ab42f3: three
   oracle-only folds (MTG_ORACLE_FED_ZERO_FOLD, MTG_ORACLE_PURE_FACE_FOLD, MTG_ORACLE_TAP_GOAL_FOLD), one decision 72 s ->
   45-49 s, tables still at the probe ceiling. Windows CI 46253080635 RED: 2 of its 4 new units fail
