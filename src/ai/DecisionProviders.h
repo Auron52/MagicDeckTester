@@ -5708,6 +5708,11 @@ public:
     // ORDER only (the ranker's tie order); every land is still enumerated. See the definitions.
     bool PreferIdleTappedFirstOpeningLand(const GameState& s) const override;
     bool PreferOpeningTappedLand(const GameState& s, const CardDefinition& land) const override;
+    // Fall of the Titans' target sets (USER 2026-11-29: "Realistically we always go face with it and can hit either
+    // the other player (in 2HG) or an opponent creature otherwise."): the opponent first, plus the second head in 2HG
+    // (the face alone is then dominated: the head is free damage to the shared team life), or, in a one-head game,
+    // nothing or one opponent creature. A heuristic prune of the engine's complete set (DecisionProviders.cpp).
+    void PruneXBurnTargetSets(const GameState& s, int caster, std::vector<std::pair<int, int>>& sets) const override;
 };
 
 // The Worldfire keep order's result for one pool (the hand, plus the looked-at cards of a dig spell).

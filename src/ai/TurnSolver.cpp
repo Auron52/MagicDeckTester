@@ -61330,6 +61330,33 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         }
     }
     actions.swap(burn_targets);
+    // FALL OF THE TITANS' TARGET SETS (XBurnPinRoute, SpellEffects.h; USER 2026-11-29): each X variant fans into one
+    // variant per target set the engine enumerates (every legal set of up to two targets) and the deck's provider keeps
+    // (PruneXBurnTargetSets). The set rides tutor_target as a fixed-burn pin (so it is in every action / plan signature)
+    // and both worlds resolve it through ResolveXBurnPin; the declared count is not used (-1).
+    if (std::any_of(actions.begin(), actions.end(), [](const Action& a)
+        { return a.kind == Action::Kind::CastFromHand && a.def != nullptr && XBurnPinRoute(*a.def); }))
+    {
+        std::vector<Action> xb;
+        xb.reserve(actions.size() + 4);
+        for (Action& a : actions)
+        {
+            if (a.kind != Action::Kind::CastFromHand || a.def == nullptr || !XBurnPinRoute(*a.def) || a.chosen_x <= 0)
+            { xb.push_back(std::move(a)); continue; }
+            const int mult = std::max(1, a.def->params.x_damage_multiplier);
+            for (const FixedBurnPin& pin : XBurnTargetSets(state, state.active_player_index, *a.def, true))
+            {
+                Action v = a;
+                v.tutor_target    = WithFixedBurnPin(a.tutor_target.str(), pin);
+                v.crackle_targets = -1;
+                const int fh      = XBurnPinFaceHits(pin);
+                v.direct_damage   = fh * a.chosen_x * mult;
+                v.eval            = fh * a.chosen_x * mult * 100;
+                xb.push_back(std::move(v));
+            }
+        }
+        actions.swap(xb);
+    }
     // A BURN SPELL'S OWN SCRY IS SEARCHED (Magma Jet: "deals 2 damage to any target. Scry 2."). USER 2026-11-17
     // (docs/design/searched-scry-disposition.md): "It should be searched and typically overridden by a provider and
     // yes, this should be engine-wide." Until now the DirectDamage resolver's ScryTop took the provider's ONE
@@ -81971,6 +81998,12 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         const bool fixed_burn_targeted = FixedTargetedBurn(def) && FixedBurnSearchEnabled(state);
         if (fixed_burn_targeted
             && !PrepareFixedBurnPin(state, state.active_player_index, def, tutor_target, fixed_burn_pin)) { return; }
+        // Fall of the Titans' pinned target set (XBurnTargetSets): a target the plan named that is not legal now
+        // (it left, or never entered) makes this set uncastable (CR 601.2c) -- refused before any mutation, as the
+        // executor's CastSpellFromHand refuses it. Lockstep twin of AIEngine's check.
+        FixedBurnPin xburn_pin;
+        const bool xburn_pinned = XBurnPinnable(def) && DecodeFixedBurnPin(tutor_target, xburn_pin);
+        if (xburn_pinned && !XBurnPinLegal(state, state.active_player_index, def, xburn_pin)) { return; }
 
         // Path to Exile: a targeted spell with no legal target cannot be cast (CR 601.2c) -- a
         // self-target variant whose creature left earlier in this plan, or no opponent creature for
@@ -83241,6 +83274,11 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 chain_hit_controller = BurnTargetController(state, state.active_player_index, fixed_burn_pin.first);
                 direct_damage_resolved = ResolveFixedBurnPin(state, state.active_player_index,
                                                              def, fixed_burn_pin, dmg);
+            }
+            else if (xburn_pinned)   // Fall of the Titans' target set (lockstep: EffectHandler::ResolveDirectDamage)
+            {
+                chain_hit_controller = BurnTargetController(state, state.active_player_index, xburn_pin.first);
+                direct_damage_resolved = ResolveXBurnPin(state, state.active_player_index, def, xburn_pin, dmg);
             }
             else if (def.params.damage_each_opponent)
             {

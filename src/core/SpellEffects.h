@@ -21025,6 +21025,8 @@ inline std::string FixedBurnPinLabel(const GameState& s, int caster, const Fixed
     {
         if (target == 0) { return "opponent"; }
         if (target == -1) { return "you"; }
+        if (target == -4) { return "opponent's second head"; }
+        if (target == -2) { return "no target"; }   // kXBurnHead2 (Fall of the Titans in 2HG)
         for (const Permanent& p : s.battlefield)
         { if (p.card.m_number == target) { return p.card.m_name.str(); } }
         for (const Card& c : s.players[caster].hand)
@@ -21340,6 +21342,130 @@ inline bool ResolveFixedBurnPin(GameState& s, int caster, const CardDefinition& 
     bool resolved = false;
     if (d.params.targeting == Targeting::Multi) { resolved = hit(p.second, true); }
     return hit(p.first, false) || resolved;
+}
+
+// ---- "X DAMAGE TO EACH OF UP TO TWO TARGETS" (Fall of the Titans; CardParams::x_damage_max_targets == 2) -------------
+// USER 2026-11-29: "The targets for Fall of the Titans don't need to be restricted except by heuristic prunes.
+// Realistically we always go face with it and can hit either the other player (in 2HG) or an opponent creature
+// otherwise." So the ENGINE enumerates every legal target SET -- zero, one or two distinct targets among the opponent,
+// the 2HG second head, yourself and every creature / planeswalker the spell may target (BurnPermanentTargetLegal,
+// SpellTargetBlockedByProtection: Emrakul's protection from colored spells) -- each set carried on the action as a
+// FixedBurnPin in tutor_target (the fixed-burn pin's stable ids: 0 opponent, -1 you, > 0 a permanent's m_number,
+// -2 none; kXBurnHead2 the second opposing head). The DECK'S PROVIDER prunes / orders it (PruneXBurnTargetSets;
+// StorageLandsProvider: face first, plus the other head in 2HG or an opponent creature in a one-head game); an
+// unpruned enumeration (DecisionUnpruned FixedBurnTarget) keeps every set. Both worlds resolve a pinned cast through
+// ResolveXBurnPin, so executor and rollout deal the same damage to the same objects. Human play keeps the declared-
+// count route and its target chooser (every legal target, up to two). MTG_XBURN_TARGET_SETS (DEFAULT ON; =0 -> the
+// declared-count model: the face, plus the 2HG second head).
+constexpr int kXBurnHead2 = -4;
+inline bool XBurnTargetSetsOn()
+{
+    static const bool on = EnvOn("MTG_XBURN_TARGET_SETS", true);   // DEFAULT ON; =0 disables
+    return on;
+}
+inline bool XBurnPinnable(const CardDefinition& d)
+{
+    return d.tmpl == CardTemplate::DirectDamage && d.card.m_mana_cost.has_x && d.params.x_damage_max_targets == 2
+        && d.params.targeting == Targeting::Any && !d.params.damage_divided && !d.params.discount_targets_scale_x;
+}
+// The search's route (never human play, whose count picker + chooser already offer every set).
+inline bool XBurnPinRoute(const CardDefinition& d) { return XBurnPinnable(d) && XBurnTargetSetsOn() && !HumanPlayActive(); }
+inline int XBurnPinFaceHits(const FixedBurnPin& p)
+{
+    int n = 0;
+    for (int t : { p.first, p.second }) { if (t == 0 || t == kXBurnHead2) { ++n; } }
+    return n;
+}
+// Every legal target of the spell now (pending = also our creatures / planeswalkers still in hand, which an earlier
+// cast of the same plan may put onto the battlefield; the cast-time check refuses a variant whose target is absent).
+inline std::vector<int> XBurnTargets(const GameState& s, int caster, const CardDefinition& d, bool pending)
+{
+    std::vector<int> t{ 0 };
+    if (gamesetup::OpponentHeads() >= 2) { t.push_back(kXBurnHead2); }
+    t.push_back(-1);
+    for (const Permanent& p : s.battlefield)
+    {
+        if (!BurnPermanentTargetLegal(s, caster, p) || SpellTargetBlockedByProtection(p, d)) { continue; }
+        t.push_back(p.card.m_number);
+    }
+    if (pending)
+    {
+        for (const Card& c : s.players[caster].hand)
+        {
+            const CardDefinition* hd = CardDatabase::Instance().LookupCached(c);
+            if (hd == nullptr || (!hd->card.IsCreature() && !hd->card.HasType(CardType::Planeswalker))) { continue; }
+            if (hd->params.protection_from_colored_spells && d.card.ColorCount() > 0) { continue; }
+            t.push_back(c.m_number);
+        }
+    }
+    return t;
+}
+// Every set of up to two DISTINCT targets (the empty set too: "up to two"), in target order, before the provider.
+inline std::vector<FixedBurnPin> XBurnTargetSetsAll(const GameState& s, int caster, const CardDefinition& d, bool pending)
+{
+    const std::vector<int> t = XBurnTargets(s, caster, d, pending);
+    std::vector<FixedBurnPin> out;
+    out.push_back({ -2, -2, -1 });
+    for (std::size_t i = 0; i < t.size(); ++i)
+    {
+        out.push_back({ t[i], -2, -1 });
+        for (std::size_t j = i + 1; j < t.size(); ++j) { out.push_back({ t[i], t[j], -1 }); }
+    }
+    return out;
+}
+// ...and after the deck's provider (unless the enumeration is unpruned). Never empty: a provider that would drop every
+// set keeps them all.
+inline std::vector<FixedBurnPin> XBurnTargetSets(const GameState& s, int caster, const CardDefinition& d, bool pending)
+{
+    std::vector<FixedBurnPin> all = XBurnTargetSetsAll(s, caster, d, pending);
+    if (DecisionUnpruned(UnprunedGate::FixedBurnTarget)) { return all; }
+    std::vector<std::pair<int, int>> sets;
+    sets.reserve(all.size());
+    for (const FixedBurnPin& p : all) { sets.push_back({ p.first, p.second }); }
+    ResolveProvider(s).PruneXBurnTargetSets(s, caster, sets);
+    if (sets.empty()) { return all; }
+    std::vector<FixedBurnPin> out;
+    out.reserve(sets.size());
+    for (const auto& e : sets) { out.push_back({ e.first, e.second, -1 }); }
+    return out;
+}
+// Cast-time legality (CR 601.2c): every chosen target must be legal now, else this target set cannot be cast.
+inline bool XBurnPinLegal(const GameState& s, int caster, const CardDefinition& d, const FixedBurnPin& pin)
+{
+    for (int t : { pin.first, pin.second })
+    {
+        if (t == -2 || t == 0 || t == -1) { continue; }
+        if (t == kXBurnHead2) { if (gamesetup::OpponentHeads() < 2) { return false; } continue; }
+        bool ok = false;
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.card.m_number != t) { continue; }
+            ok = BurnPermanentTargetLegal(s, caster, p) && !SpellTargetBlockedByProtection(p, d);
+            break;
+        }
+        if (!ok) { return false; }
+    }
+    return pin.first != pin.second || pin.first == -2;
+}
+// Resolution, both worlds: X damage to each target still legal (CR 608.2b; with every target illegal the spell does
+// nothing). Either head of a 2HG team hits the shared team life. Returns true iff some target was legal.
+inline bool ResolveXBurnPin(GameState& s, int caster, const CardDefinition& d, const FixedBurnPin& pin, int damage)
+{
+    bool any = false;
+    for (int t : { pin.first, pin.second })
+    {
+        if (t == -2) { continue; }
+        if (t == 0 || t == kXBurnHead2) { DealPermanentAbilityDamage(s, caster, d, damage, 0, false); any = true; continue; }
+        if (t == -1) { DealPermanentAbilityDamage(s, caster, d, damage, kAbilitySelfTarget, false); any = true; continue; }
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.card.m_number != t) { continue; }
+            if (BurnPermanentTargetLegal(s, caster, q) && !SpellTargetBlockedByProtection(q, d))
+            { DealPermanentAbilityDamage(s, caster, d, damage, t, false); any = true; }
+            break;
+        }
+    }
+    return any;
 }
 
 // Select TARGET then both non-targeting exile costs, validate, pay mana, tap/exile, resolve.

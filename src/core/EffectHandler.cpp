@@ -1005,7 +1005,15 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
     if (def.params.damage_per_nonbasic_land > 0)
     { ResolveNonbasicLandDamage(state, entry.controller_index, def.params.damage_per_nonbasic_land); }
     FixedBurnPin fixed_burn_pin;
-    if (FixedTargetedBurn(def) && DecodeFixedBurnPin(entry.tutor_target, fixed_burn_pin))
+    if (XBurnPinnable(def) && DecodeFixedBurnPin(entry.tutor_target, fixed_burn_pin))
+    {
+        // Fall of the Titans' pinned target set (XBurnTargetSets): X to each target still legal. Lockstep twin of
+        // apply_one's xburn_pinned branch (both call ResolveXBurnPin). crackle_targets is -1, so the extra-target
+        // pass below adds nothing.
+        chain_hit_controller = BurnTargetController(state, entry.controller_index, fixed_burn_pin.first);
+        ResolveXBurnPin(state, entry.controller_index, def, fixed_burn_pin, damage);
+    }
+    else if (FixedTargetedBurn(def) && DecodeFixedBurnPin(entry.tutor_target, fixed_burn_pin))
     {
         chain_hit_controller = BurnTargetController(state, entry.controller_index, fixed_burn_pin.first);
         if (!ResolveFixedBurnPin(state, entry.controller_index, def, fixed_burn_pin, damage))
