@@ -5,7 +5,7 @@
 Both live on branch `wip/batch-1120b` (worktree `.claude/worktrees/batch-1120b`). A copy of this ledger rides each landing
 onto `phase-1-2-deck-analyzer`.
 
-**Last updated: 15:20 UTC 11-29.**
+**Last updated: 17:00 UTC 11-29.**
 
 ## If you are Codex picking this up
 Claude stops when its usage runs out. When it does, its subagents and `run_in_background` waiters stop too. Detached
@@ -14,10 +14,10 @@ USER's *"Please continue autonomously overnight."*: run the mana_clean gates and
 
 1. **Verify first:** `free -g`; `fuser build/scratch/claude_box.lock build/scratch/claude_build.lock` (then
    `ps -o pid,etime,args -p <pid>`); `cat build/scratch/<job>/*.pid` with `kill -0`; then
-   `python3 scripts/push_queue.py status`, run from `.claude/worktrees/land-1202`.
-2. **Push queue identity:** Claude's entry is `839667a3a15d:wip/land-1202`. Set
-   `MDT_PUSH_QUEUE_ID=839667a3a15d:wip/land-1202` to act as it (`land`, `requeue`, `leave`). If Claude stopped while head
-   of the queue, either finish the landing (section A) or `leave`. A silent head is reaped after 45 min.
+   `python3 scripts/push_queue.py status`, run from any worktree.
+2. **Push queue identity:** Claude's entries are `839667a3a15d:wip/<branch>` (set `MDT_PUSH_QUEUE_ID` to act as one:
+   `land`, `requeue`, `leave`). If Claude stopped while head of the queue, either finish the landing (section A) or
+   `leave`. A silent head is reaped after 45 min.
 
 ## Box rules (USER rulings, all in CLAUDE.md)
 - **One big engine process at a time** under `flock build/scratch/claude_box.lock`, with `MTG_RSS_CAP_GB=38..40`, and
@@ -45,35 +45,12 @@ USER's *"Please continue autonomously overnight."*: run the mana_clean gates and
 - **Subagents:** hand off at about 250K tokens, stop by 350K, never exceed 400K, and never push the shared branch.
 - **Status timer:** every overnight run gets a session-only 2-hourly status timer (`CronCreate`, `durable: false`).
 
-## A. Landing in flight: wip/land-1202 (worktree .claude/worktrees/land-1202)
-**Done before it:** land-1201 LANDED e1d70e7a4 at 10:53 (GT accepted: Beasts + DS round 5 play moves; alchemist d0
-gi241 moved by MTG_VISIBLE_CLOSER_KEEP, same T6 win). Shared CI 46254537710 PASSED. wip/ds-slow CI 46252135690 PASSED.
-
-**State at 14:45: REQUEUED 14:14** (back of the queue; no `wait` armed until the finding below is settled).
-Validation on origin 6354c5ebd (head a4d305aad): units 4405/4405 PASS; tiers moved 29 cases / 46 games, wider than
-expected. Bisect (`build/scratch/land-1202/bis/`, 5 arms over the 46 games): 43 games move from the WF line levers
-(MTG_CONT_LINE_KEEP / _SEQ, MTG_LINE_KEEP_SEQ_WALK(_BOUND), MTG_LINE_SEQ_KEEP_MAKER, MTG_LINE_SEQ_ORDER), 3 Extra Turns
-games (same score) from MTG_MANA_CACHE_LENS_KEY, 0 from the UO memo/wide. Decks moved by WF levers: Blood Sun (20
-games, the only searched SLOWER: d5 s2002 gi93 T6->T7, d5 s3003 gi62 T5->T6, smoke d5 gi5 T4->T5), Alchemist, Niv,
-EDF, Selesnya v2, Snow, Dragons, Beasts 2HG, Extra Turns; d0 slower: Bruna gi249, Cyclone gi17 (T6->T9). Blood Sun was
-not in the wf-fix A/B. SETTLED 14:50: all 3 slower Blood Sun games RECOVER at d8 b0 (gi93 T5, gi62 T5, gi5 T4; same with
-levers on and off) -> budget variance, accept. All 20 Blood Sun moves are MTG_CONT_LINE_KEEP alone (per-flag bisect).
-`push_queue.py wait` re-armed (log `build/scratch/land-1202/wait.log`). At the lease: re-run validate.sh as before, then
-accept GT with a note naming: WF line levers (MTG_CONT_LINE_KEEP moves Blood Sun; slower games recover at d8 b0) +
-MTG_MANA_CACHE_LENS_KEY (Extra Turns, same score); UO memo/wide play-identical.
-
-Contents on origin e1d70e7a4:
-- `b2c2dee6d` wip/wf-fix squashed (7743a7a8d..094c59494; Worldfire line levers + walk bound + MTG_MANA_CACHE_LENS_KEY).
-  Conflicts with DS round 5 resolved as unions (EngineFlags.h, HeuristicArm.h). Play change (Extra Turns, WF): GT.
-- `7c7db07ee` = ds-slow 06d80ad38 (MTG_UO_DFS_MEMO + MTG_UO_DFS_WIDE, exact; units move only via the priced ceiling).
-- `7320f35aa` gate 1129a record.
-- `e39bcb75a` = ds-slow 3's 08596925e (MTG_LIB_SEAL, exact, play+units identical; DS200 366G -> 331G; Dominance.h
-  size-guard conflict resolved to 1776 with both notes). Rebuild + full units in the lane: `build/scratch/land-1202/
-  prebuild2.sh` (PID `prebuild2.pid`, marker `PREBUILD2.DONE`); validate.sh now waits for it before building.
-
-**At the lease:** `MDT_PUSH_QUEUE_ID=839667a3a15d:wip/land-1202 python3 scripts/push_queue.py hold -- bash
-build/scratch/land-1202/validate.sh` (nohup; same steps as 1201's), then accept GT with a note naming the WF/Extra Turns
-play change, `check_gt_logs`, refs, `land`, CI watch, pull primary. Unexpected regressions: `requeue`.
+## A. Landings
+- **land-1201 LANDED e1d70e7a4** (10:53). CI PASSED.
+- **land-1202 LANDED 34ce87f79** (16:54): wf-fix squash (WF line levers + MTG_MANA_CACHE_LENS_KEY), ds-slow UO memo/wide
+  + MTG_LIB_SEAL, gate 1129a record. GT accepted (WF levers move Blood Sun etc.; the 3 slower searched Blood Sun games
+  recover at d8 b0; Lens key moves Extra Turns at the same score). Units 4406/4406. Shared CI 46286645302 watched.
+- **No landing in flight.** Claude's queue entry is gone; the next landing joins fresh from a new worktree off origin.
 
 ## B. After that
 - **wip/ds-slow** next (agent "ds-slow 4", not launched): `logs/ds-slow/ds-slow-handoff3.md` -- rebuild, test and
