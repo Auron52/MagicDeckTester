@@ -29,10 +29,11 @@ the primary-checkout play viewer running.
 2. Merfolk Turns value leaf: its keep table and profile are already present.
    Run the same value-leaf driver after the Maze's End stage is fully landed;
    inspect and land its decision and validation.
-3. Beasts: complete its remaining deck-analysis and verification gates first.
-   It has a profile but no keep table or value sidecar. Generate and adopt the
-   mulligan profile, then generate and adopt the value leaf, each through its
-   standard driver and validation.
+3. Beasts: the analysis ledger's 2026-11-24 checkpoint says implementation,
+   profile, three suite tiers, Stage 5 verification, references and cost gate
+   are complete and pushed. It has no keep table or value sidecar. Generate
+   and adopt the mulligan profile, then generate and adopt the value leaf,
+   each through its standard driver and validation.
 
 The source of truth for progress is each driver's log and decision record.
 An agent must stay active for dependent stages; a background shell job finishing
