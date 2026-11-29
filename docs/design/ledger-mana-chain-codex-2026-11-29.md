@@ -5,7 +5,7 @@
 Both live on branch `wip/batch-1120b` (worktree `.claude/worktrees/batch-1120b`). A copy of this ledger rides each landing
 onto `phase-1-2-deck-analyzer`.
 
-**Last updated: 11:15 UTC 11-29.**
+**Last updated: 12:45 UTC 11-29.**
 
 ## If you are Codex picking this up
 Claude stops when its usage runs out. When it does, its subagents and `run_in_background` waiters stop too. Detached
@@ -47,10 +47,10 @@ USER's *"Please continue autonomously overnight."*: run the mana_clean gates and
 
 ## A. Landing in flight: wip/land-1202 (worktree .claude/worktrees/land-1202)
 **Done before it:** land-1201 LANDED e1d70e7a4 at 10:53 (GT accepted: Beasts + DS round 5 play moves; alchemist d0
-gi241 moved by MTG_VISIBLE_CLOSER_KEEP, same T6 win). Shared CI 46254537710 watched.
+gi241 moved by MTG_VISIBLE_CLOSER_KEEP, same T6 win). Shared CI 46254537710 PASSED. wip/ds-slow CI 46252135690 PASSED.
 
 **State at 11:05:** joined the queue at 11:01 as `839667a3a15d:wip/land-1202` (number 2). Waiter writes
-`build/scratch/land-1202/wait.log` (rc 75 = re-arm `push_queue.py wait`). Prebuild + full units running in the lane
+`build/scratch/land-1202/wait.log` (rc 75 = re-arm `push_queue.py wait`). Prebuild + full units queued behind ds-slow 3's build on the build lock (12:45)
 (`build/scratch/land-1202/prebuild.sh`, PID `prebuild.pid`, marker `PREBUILD.DONE`).
 
 Contents on origin e1d70e7a4:
@@ -69,7 +69,10 @@ play change, `check_gt_logs`, refs, `land`, CI watch, pull primary. Unexpected r
   measured cut). Handoff `logs/ds-slow/ds-slow-handoff3.md`. Cherry-pick only commits after 2b6b59deb.
 - **wip/gal-oracle**: agent stopped at handoff (499K, over limit). Commits 72bd1f9f4, 6f309e0c3, ad7ab42f3: three
   oracle-only folds (MTG_ORACLE_FED_ZERO_FOLD, MTG_ORACLE_PURE_FACE_FOLD, MTG_ORACLE_TAP_GOAL_FOLD), one decision 72 s ->
-  45-49 s, tables still at the probe ceiling. Unit tests NOT compiled, 60-game measurement NOT run. NOT landable yet.
+  45-49 s, tables still at the probe ceiling. Windows CI 46253080635 RED: 2 of its 4 new units fail
+  (test_mana_oracle.cpp:2434 fed-fold table size, :2544 tap-goal fold skipped nothing); TAP_GOAL_FOLD redid 17/24
+  plans in full on s30076055 (do not keep it ON until understood). 60-game measurement NOT run. NOT landable.
+  Next agent should also try an exact cut of the feed-colour retry (gate 1129a: 43.6M tried, 0 paid).
   Next agent (not launched): compile/run units, run the 60-game A/B (`logs/gal-oracle/ab.sh`), then the leftover
   converter-chain case. Read `logs/gal-oracle/gal-oracle-handoff.md`.
 - **Worldfire residual agent** (D1) not launched.
