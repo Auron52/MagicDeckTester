@@ -14760,9 +14760,299 @@ static int KeepOwedFloatPay(GameState& state, const ManaCost& cost_in, bool for_
     return pay(state, available, &keep) ? 1 : 0;
 }
 
+// THE VISIBLE CLOSER PAST AN OPENER (MTG_VISIBLE_CLOSER_KEEP, EngineFlags.h). The payment of a breakpoint opener that
+// ends the named line (the hold is this cost and the line opens unseen: Apex of Power after its rituals) sees no later
+// demand in the hold, so the drain and the land ladder spend whatever pays. A creature in hand whose cost has a colour
+// this cost lacks is a visible later demand; when exactly one such card is in hand (the visible-closer lump rule's
+// "sole creature", MTG_ONDEMAND_VISIBLE_CONTRIB), or one of several whose bill dominates all the others', the plain
+// payment is judged against it EXACTLY (every crack of the lumps left, the complete backtracker, the opener's ten in the
+// colours the plan can name)
+// and, only when it strands the closer, a fixed list of alternative payments is tried; the first that pays this bill and
+// leaves the closer payable by the same judge (a witness) is made instead (CR 601.2h: the player chooses which mana pays):
+//   1. the floating units of the closer's colours (those this cost has no pip of) set aside for the payment;
+//   2. the untapped creature-only lands (Unclaimed Territory) held, with the same set-aside;
+//   3. each untapped lump (Lotus Bloom) cracked in each closer colour, its units of that colour set aside, without and
+//      then with the hold.
+// Returns -1 when the gate does not apply (the caller pays as before), else the payment's result. Dragonstorm need-later
+// Karrthus, Tyrant of Jund: s30095186 T6 / s30129223 T4 (Apex's {7}{R}{R}{R} drained the Bloom's floating {B} with red
+// left over), s30092745 T6 / s30113323 T5 / s30087571 T6 (Apex's generic took Unclaimed Territory's {C}, and Karrthus
+// had the Bloom for one of {B}{G} and nothing for the other).
+static thread_local bool t_visible_closer_busy = false;
+// The gate and the cheap exits of VisibleCloserKeepPay, apart from its body so the common case (nearly every gated
+// payment: no candidate closer, or nothing an alternative could use) pays for no more than these scans (CPU
+// 2026-11-28: the body's frame -- its arrays, vectors and lambdas -- cost more than the scans on a gated payment).
+// False -> VisibleCloserKeepPay would return -1 (the caller pays as before).
+static bool VisibleCloserKeepMayApply(const GameState& state, const ManaCost& cost_in)
+{
+    if (!g_line_opens_unseen || cost_in.generic <= 0) { return false; }
+    const ManaCost& lu = g_line_unpaid_cost;
+    if (lu.ManaValue() <= 0 || lu.ManaValue() != cost_in.ManaValue() || lu.white != cost_in.white
+        || lu.blue != cost_in.blue || lu.black != cost_in.black || lu.red != cost_in.red || lu.green != cost_in.green)
+    { return false; }
+    const int own[5] = { cost_in.white, cost_in.blue, cost_in.black, cost_in.red, cost_in.green };
+    // CHEAP EXITS FIRST (CPU 2026-11-28; exact: each is implied by a later -1, and nothing before them changes state).
+    // (a) No creature card in hand whose printed cost has a colour this cost lacks: no closer.
+    // (b) Every alternative needs a floating unit of a closer colour, an untapped creature-only land or an untapped
+    //     lump, and a closer colour is a colour this cost has no pip of; with none of them the list below is empty.
+    //     Tested before the closers are priced (EffectiveSpellCost per candidate): on the 64 other suite decks 9 in 10
+    //     gated payments with a candidate closer had none of them.
+    {
+        bool cand = false;
+        for (const Card& card : state.players[state.active_player_index].hand)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(card);
+            if (d == nullptr || !d->card.IsCreature()) { continue; }
+            const ManaCost& m = d->card.m_mana_cost;
+            const int pip[5] = { m.white, m.blue, m.black, m.red, m.green };
+            for (int c = 0; c < 5; ++c) { if (own[c] == 0 && pip[c] > 0) { cand = true; } }
+            if (cand) { break; }
+        }
+        if (!cand) { return false; }
+        const ManaPool& f = state.floating_mana;
+        const int fl[5] = { f.white, f.blue, f.black, f.red, f.green };
+        bool src = false;
+        for (int c = 0; c < 5; ++c) { if (own[c] == 0 && fl[c] > 0) { src = true; } }
+        for (std::size_t i = 0; !src && i < state.battlefield.size(); ++i)
+        {
+            const Permanent& q = state.battlefield[i];
+            if (q.controller_index != state.active_player_index || q.tapped) { continue; }
+            const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+            if (qd == nullptr) { continue; }
+            if (qd->params.colored_creature_only && q.card.IsLand()) { src = true; }
+            else if (!q.def_absent && IsOnDemandSacDef(*qd) && qd->params.sac_for_mana_victim_land_subtype.empty())
+            { src = true; }
+        }
+        if (!src) { return false; }
+    }
+    return true;
+}
+
+static int VisibleCloserKeepPay(GameState& state, const ManaCost& cost_in, bool for_creature, ManaPool* available,
+                                bool honor_legacy_cco)
+{
+    // VisibleCloserKeepMayApply(state, cost_in) holds (the caller tests it).
+    const int own[5] = { cost_in.white, cost_in.blue, cost_in.black, cost_in.red, cost_in.green };
+    // The closers: the creatures in hand whose cost has a colour this cost lacks. With more than one, the one whose
+    // effective bill DOMINATES every other's (no fewer of each colour and {C}, no smaller mana value; no hybrid, X,
+    // phyrexian or twobrid pip on either) stands for them all: a board that pays it pays each of the others (its
+    // coloured units cover their pips, the rest their generic). Karrthus ({4}{B}{R}{G}) over Dragonlord Kolaghan
+    // ({4}{B}{R}). No dominating closer: the continuation chooses between them, and the gate does not apply.
+    const CardDefinition* closer = nullptr;
+    ManaCost bill;
+    auto plain_cost = [](const ManaCost& m)
+    { return m.hybrid_count == 0 && m.phyrexian_count == 0 && m.twobrid_count == 0 && m.x_pips == 0 && !m.has_x; };
+    auto dominates = [](const ManaCost& a, const ManaCost& b)
+    {
+        return a.white >= b.white && a.blue >= b.blue && a.black >= b.black && a.red >= b.red && a.green >= b.green
+               && a.colorless >= b.colorless && a.ManaValue() >= b.ManaValue();
+    };
+    bool several = false;
+    std::vector<ManaCost> others;
+    for (const Card& card : state.players[state.active_player_index].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(card);
+        if (d == nullptr || !d->card.IsCreature()) { continue; }
+        const ManaCost& m = d->card.m_mana_cost;
+        const int pip[5] = { m.white, m.blue, m.black, m.red, m.green };
+        bool adds = false;
+        for (int c = 0; c < 5; ++c) { if (own[c] == 0 && pip[c] > 0) { adds = true; } }
+        if (!adds || d == closer) { continue; }
+        const ManaCost e = EffectiveSpellCost(*d, state, 1);
+        if (!plain_cost(e)) { return -1; }
+        if (closer == nullptr) { closer = d; bill = e; continue; }
+        several = true;
+        if (dominates(e, bill) && !dominates(bill, e)) { others.push_back(bill); closer = d; bill = e; }
+        else { others.push_back(e); }
+    }
+    if (closer == nullptr) { return -1; }
+    if (several) { for (const ManaCost& o : others) { if (!dominates(bill, o)) { return -1; } } }
+    const int bp[5] = { bill.white, bill.blue, bill.black, bill.red, bill.green };
+    int cmask = 0;   // the closer's colours this cost has no pip of
+    for (int c = 0; c < 5; ++c) { if (own[c] == 0 && bp[c] > 0) { cmask |= 1 << c; } }
+    if (cmask == 0) { return -1; }
+    static const char* kCol[5] = { "W", "U", "B", "R", "G" };
+    static const bool s_trace = EnvOn("MTG_VISIBLE_CLOSER_TRACE");
+    // The alternatives, in order: {lump index (-1 none), crack colour, hold the creature-only lands}.
+    struct Alt { int lump; int col; bool hold; };
+    std::vector<OnDemandCrack> lands, lumps;
+    CollectOnDemandCracks(state, lands, lumps);
+    bool any_cco = false;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index != state.active_player_index || q.tapped) { continue; }
+        const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+        if (qd != nullptr && qd->params.colored_creature_only && q.card.IsLand()) { any_cco = true; }
+    }
+    std::vector<Alt> alts;
+    {
+        const ManaPool& f = state.floating_mana;
+        const int fl[5] = { f.white, f.blue, f.black, f.red, f.green };
+        bool keeps = false;
+        for (int x = 0; x < 5; ++x) { if (((cmask >> x) & 1) && fl[x] > 0) { keeps = true; } }
+        if (keeps) { alts.push_back({ -1, -1, false }); }
+        if (any_cco) { alts.push_back({ -1, -1, true }); }
+        for (std::size_t li = 0; li < lumps.size(); ++li)
+        {
+            for (int x = 0; x < 5; ++x)
+            {
+                if (!((cmask >> x) & 1)) { continue; }
+                alts.push_back({ static_cast<int>(li), x, false });
+                if (any_cco) { alts.push_back({ static_cast<int>(li), x, true }); }
+            }
+        }
+    }
+    // No alternative (no floating unit of a closer colour, no creature-only land, no lump): the plain payment stands
+    // whatever the judge says, so this exit comes before the judge (exact; CPU 2026-11-28).
+    if (alts.empty()) { return -1; }
+    const ManaPool ritual = LineKeepRockFor(state).ritual;
+    // The opener's ten (Apex of Power cast from hand: "add ten mana of any one color") is credited in the colours the
+    // plan can name. LumpAwareBillPayableOpener credits it in each colour the bill has a pip of, but a red-only provider
+    // (ImpulseFloatColorRedOnly, Dragonstorm; not under MTG_UNPRUNED(SacColor)) only ever enumerates a RED Apex
+    // (TurnSolver's Apex colour variants), so a ten in Karrthus's {G} or {B} is a payment no plan makes: the judge would
+    // read a plain payment that strands Karrthus as keeping it (s30129223 T4: {B} drained, one Bloom left).
+    int ten = 0;
+    {
+        const Card* pc = PayingSpellCard();
+        const CardDefinition* pd = pc != nullptr ? CardDatabase::Instance().LookupCached(*pc) : nullptr;
+        ten = (pd != nullptr && !pc->m_is_staged) ? pd->params.impulse_float_amount : 0;
+    }
+    const bool ten_red_only = ten > 0 && ResolveProvider(state).ImpulseFloatColorRedOnly()
+                              && !DecisionUnpruned(UnprunedGate::SacColor);
+    auto witness = [&](const GameState& b) -> bool
+    {
+        const ManaPool& pf = b.floating_mana;
+        if (pf.white >= bill.white && pf.blue >= bill.blue && pf.black >= bill.black && pf.red >= bill.red
+            && pf.green >= bill.green && static_cast<int>(pf.Total()) >= bill.ManaValue()) { return true; }
+        if (!ten_red_only) { return LumpAwareBillPayableOpener(b, bill, ritual); }
+        ManaPool extra = ritual;   // the opener's ten in the one colour the plan can name (red)
+        AddColorToPool(extra, "R", ten);
+        return LumpAwareBillPayable(b, bill, extra);
+    };
+    // EXACT PRE-CHECK: no alternative can have a witness unless the closer is payable on the board BEFORE this payment
+    // (the same judge, the same credit). A payment only spends: every source the post-payment judge can use (an untapped
+    // source, a lump to crack, a floating unit) is on this board too, and the judge is complete and monotone in them, so
+    // when this board cannot pay the closer no post-payment board can, and the plain payment stands untouched (no copy).
+    if (!witness(state)) { return -1; }
+    auto cco_hold_bits = [](const GameState& b) -> std::uint64_t
+    {
+        std::uint64_t h = 0;
+        for (const Permanent& q : b.battlefield)
+        {
+            if (q.controller_index != b.active_player_index || q.tapped) { continue; }
+            const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+            if (qd != nullptr && qd->params.colored_creature_only && q.card.IsLand())
+            { h |= SelfTapSourceHoldBit(b, q.card.m_number); }
+        }
+        return h;
+    };
+    // One payment on `b` (the original board or a copy of it): the alternative's crack, the closer's floating units of
+    // its colours set aside, the hold; then the payer (this gate skipped). `alt` null: the plain payment.
+    auto pay = [&](GameState& b, ManaPool* av, const Alt* alt) -> bool
+    {
+        ManaPool keep;
+        std::uint64_t hold = 0;
+        if (alt != nullptr)
+        {
+            if (alt->lump >= 0)
+            {
+                OnDemandCrack k = lumps[static_cast<std::size_t>(alt->lump)];
+                k.color = kCol[alt->col];
+                if (!ApplyOnDemandCrack(b, k)) { return false; }
+            }
+            const ManaPool& f = b.floating_mana;
+            const int fl[5] = { f.white, f.blue, f.black, f.red, f.green };
+            int* kp[5] = { &keep.white, &keep.blue, &keep.black, &keep.red, &keep.green };
+            for (int x = 0; x < 5; ++x) { if ((cmask >> x) & 1) { *kp[x] = std::min(bp[x], fl[x]); } }
+            if (alt->hold) { hold = cco_hold_bits(b); }
+        }
+        t_visible_closer_busy = true;
+        ManaPool& fm = b.floating_mana;
+        fm.white -= keep.white; fm.blue -= keep.blue; fm.black -= keep.black; fm.red -= keep.red; fm.green -= keep.green;
+        bool ok;
+        {
+            const dmgev::PayHoldScope h(dmgev::t_pay_hold | hold);
+            ok = TapForCostShared(b, cost_in, for_creature, av, honor_legacy_cco);
+        }
+        b.floating_mana.AddPool(keep);
+        t_visible_closer_busy = false;
+        return ok;
+    };
+    // The first alternative with a witness, judged on copies of `orig`; -1 when none.
+    auto find_alt = [&](const GameState& orig) -> int
+    {
+        RampScratch s(orig);
+        for (std::size_t i = 0; i < alts.size(); ++i)
+        {
+            if (i > 0) { s.Board() = orig; }
+            ManaPool av;
+            if (available != nullptr) { av = *available; }
+            if (pay(s.Board(), available != nullptr ? &av : nullptr, &alts[i]) && witness(s.Board()))
+            { return static_cast<int>(i); }
+        }
+        return -1;
+    };
+    auto note = [&](int i)
+    {
+        if (!s_trace) { return; }
+        const Alt& a = alts[static_cast<std::size_t>(i)];
+        std::fprintf(stderr, "[visible-closer] T%d closer=%s alt=%d lump=%d col=%d hold=%d\n", state.turn_number,
+                     closer->card.m_name.str().c_str(), i, a.lump, a.col, a.hold ? 1 : 0);
+    };
+    bool pause_noop;
+    { const RevealLogPause probe; pause_noop = probe.noop; }
+    if (pause_noop)
+    {
+        // IN PLACE (the KeepOwedFloatPay route): the plain payment is made once, on the real board; only the original is
+        // copied, to retry with an alternative when the plain payment strands the closer.
+        RampScratch orig_s(state);
+        GameState* const orig = &orig_s.Board();
+        ManaPool orig_avail;
+        if (available != nullptr) { orig_avail = *available; }
+        if (!pay(state, available, nullptr)) { return 0; }
+        if (witness(state)) { return 1; }
+        const int i = find_alt(*orig);
+        if (i < 0)
+        {
+            if (s_trace)
+            { std::fprintf(stderr, "[visible-closer] T%d closer=%s alt=none\n", state.turn_number, closer->card.m_name.str().c_str()); }
+            return 1;
+        }
+        note(i);
+        state = *orig;                                       // the alternative replaces the plain payment
+        if (available != nullptr) { *available = orig_avail; }
+        return pay(state, available, &alts[static_cast<std::size_t>(i)]) ? 1 : 0;
+    }
+    int pick = -1;
+    {
+        const RevealLogPause quiet;
+        RampScratch trial(state);
+        ManaPool av;
+        if (available != nullptr) { av = *available; }
+        if (!pay(trial.Board(), available != nullptr ? &av : nullptr, nullptr)) { return -1; }
+        if (witness(trial.Board())) { return -1; }
+        pick = find_alt(state);
+    }
+    if (pick < 0)
+    {
+        if (s_trace)
+        { std::fprintf(stderr, "[visible-closer] T%d closer=%s alt=none\n", state.turn_number, closer->card.m_name.str().c_str()); }
+        return -1;
+    }
+    note(pick);
+    return pay(state, available, &alts[static_cast<std::size_t>(pick)]) ? 1 : 0;
+}
+
 bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creature,
                       ManaPool* available, bool honor_legacy_cco)
 {
+    if (g_line_opens_unseen && cost_in.generic > 0 && !t_visible_closer_busy && t_pilgrimage_pay_depth == 0
+        && t_pay_nest == 0 && !t_pay_refining
+        && !manaoracle::t_float_only && !(manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target)
+        && !HumanPlayActive() && VisibleCloserKeepOn() && VisibleCloserKeepMayApply(state, cost_in))
+    {
+        const int r = VisibleCloserKeepPay(state, cost_in, for_creature, available, honor_legacy_cco);
+        if (r >= 0) { return r != 0; }
+    }
     if (!t_keep_owed_float_busy && t_pilgrimage_pay_depth == 0 && g_line_seq != nullptr && t_pay_nest == 0
         && !t_pay_refining && !manaoracle::t_float_only
         && !(manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target) && !HumanPlayActive())

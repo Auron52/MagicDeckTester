@@ -1,0 +1,49 @@
+# Round 5 CPU cut (MTG_VISIBLE_CLOSER_KEEP), 2026-11-28/29. Branch rebased onto origin 8e4653481 first.
+# perf stat -e instructions:u, --threads 2, MTG_PGO=0, the lever pinned per job in the manifest (ins2.sh);
+# ds  = Dragonstorm play, 200 games, gi 0-199, seed 5410000+gi (the handoff's set; holds gi 11, see below)
+# ds2 = Dragonstorm play, 200 games, gi 25-224 (no gi 11)
+# nd  = 64 other suite play shapes x 25 games (the A/B o0 blocks)
+# binaries: pre = rebased lever before the cut (c9787c334); cut1 = alternatives list before the judge + cheapest caller
+# test first; cut2 = cut1 + (a) candidate-closer and (b) alternative-source exits before the closers are priced;
+# cut3 = cut2 with the gate and the cheap exits split into VisibleCloserKeepMayApply (FINAL)
+pre  ds  off 1829.646 G  on 1833.345 G  +3.698 G  +0.202%
+pre  ds2 off  193.251 G  on  193.591 G  +0.340 G  +0.176%
+pre  nd  off 5318.550 G  on 5326.139 G  +7.589 G  +0.143%
+cut1 ds  off 1826.889 G  on 1827.469 G  +0.580 G  +0.032%
+cut1 ds2 off  192.917 G  on  192.985 G  +0.069 G  +0.036%
+cut1 nd  off 5316.661 G  on 5318.796 G  +2.135 G  +0.040%
+cut2 ds  off 1826.928 G  on 1827.545 G  +0.617 G  +0.034%
+cut2 ds2 off  192.916 G  on  192.974 G  +0.058 G  +0.030%   (mean of 3 runs each)
+cut2 nd  off 5316.846 G  on 5318.684 G  +1.839 G  +0.035%
+cut3 ds  off 1826.916 G  on 1827.122 G  +0.206 G  +0.011%
+cut3 ds2 off  192.916 G  on  192.989 G  +0.073 G  +0.038%   (mean of 3 runs each; median on 192.968 -> +0.027%)
+cut3 nd  off 5316.777 G  on 5318.582 G  +1.805 G  +0.034%
+repeat noise (ds2, 3 runs per arm): on-arm spread up to 0.096 G (cut3: 193.048 / 192.968 / 192.952), off-arm 0.011 G
+pre-rebase reference (handoff 2, bin_final at 524d7c303): ds +0.24%, nd +0.136%
+the OFF arm itself fell 0.035% on nd (5318.55 -> 5316.78 G): the old caller ran its thread-local tests, HumanPlayActive
+and the flag read on EVERY payment before failing; it now fails on g_line_opens_unseen first. So the cut3 ON arm
+(5318.58 G) costs what the pre-cut binary cost with the lever OFF (5318.55 G).
+
+## Stage counters (temporary build on cut1's source order, lever on)
+ds2 (200 DS games): gate 106,129 | candidate closer 12,640 | an alternative exists 685 | pre-check witness 11 |
+  plain payment kept the closer 6 | alternative taken 0 | none 3
+nd (64 decks x 25): gate 1,883,142 | candidate closer 483,390 | an alternative exists 50,395 | pre-check witness 26,259 |
+  plain kept 3,267 | alternative taken 785 | none 19,534
+Before the cut the judge (LumpAwareBillPayable: a board copy per lump combo + the backtracker) ran on every
+candidate-closer payment (12,640 / 483,390); after it, on 685 / 50,395. The other decks' play is identical in the A/B
+even where an alternative is taken (785 payments, all inside lines whose outcome does not move).
+Residual (nd +0.034%): the cheap scans on 1.88M gated payments, and the lever's own work on the 50,395 that have a
+candidate closer AND an alternative source (pre-check, plain-payment judge, 19,534 fruitless alternative searches).
+That is the lever applying where its gate holds; cutting it further is a scope change (a play change, own A/B).
+
+## identity (every comparison: 0 missing, 0 digest/avg diffs, 0 units diffs)
+A/B Dragonstorm ON-arm jobs (240 jobs, 6,000 games, standard + 2HG; run_id.sh): pre vs cut1, pre vs cut2, pre vs cut3
+CPU sets ds / ds2 / nd, both arms: pre vs cut1 / cut2 / cut3 (8 + 8 + 64 jobs per arm, 2,000 games per arm)
+event repros (30 events, oracle on the event turn, lever on): see repro_identity.txt
+
+## origin finding (not this lever; lever OFF): Dragonstorm gi 11 seed 5410011 at play settings takes ~158 s CPU on the
+rebased tree (SLOW-GAME 158347 ms, units 56,605, wins T4). Profile (perf, lever =0): EnumeratePlansCore ->
+SubsetPayableSequential{Body,Impl,Tail} 31%, __memcmp 24%, UnlockOrderSearchByOrder 7%, SeqWalkFixedOrder 4.6%. The
+handoff's pre-rebase o0 block (25 games, gi 0-24) took 10.7 CPU-s in all; it now takes 154 CPU-s alone on one thread (275 s on a loaded box). It came in with the rebase
+(524d7c303..8e4653481: payable ritual / sacrifice cast-order repair 945228291 and its follow-ups are the likely
+source). Repro: mtg decks/Dragonstorm/Dragonstorm.cod --profile decks/Dragonstorm/Dragonstorm.profile.json --seed 5410011 --game-index 11 --games 1
