@@ -21025,8 +21025,8 @@ inline std::string FixedBurnPinLabel(const GameState& s, int caster, const Fixed
     {
         if (target == 0) { return "opponent"; }
         if (target == -1) { return "you"; }
-        if (target == -4) { return "opponent's second head"; }
-        if (target == -2) { return "no target"; }   // kXBurnHead2 (Fall of the Titans in 2HG)
+        if (target == -4) { return "opponent's second head"; }   // kXBurnHead2 (Fall of the Titans in 2HG)
+        if (target == -2) { return "no target"; }
         for (const Permanent& p : s.battlefield)
         { if (p.card.m_number == target) { return p.card.m_name.str(); } }
         for (const Card& c : s.players[caster].hand)
@@ -34468,7 +34468,9 @@ inline int ApplyPhenaxGodsMassMill(GameState& state, int controller)
 // is spent this phase, colour for colour -- PROVIDED the phase revealed nothing after the burst: the refund is made
 // only when the active player's library is the size it was at the phase's start (storage_base_lib), so a draw /
 // reveal / tutor mid-phase (whose card the float might have paid for) keeps the full burst, as an honest player who
-// had to decide first would. Kruphix (mana does not empty) refunds nothing. Shared by both worlds through
+// had to decide first would. KNOWN LIMIT: the gate is the library's SIZE, so a pure look that moves no card (a
+// scry or surveil without a draw, Magma Jet, a scry land) is not seen; no deck holding a storage land has one today
+// (Storage Lands, Dragonstorm, Worldfire: every look there draws or tutors). Kruphix (mana does not empty) refunds nothing. Shared by both worlds through
 // CrossManaBoundary and the draw-step empties (StorageRebase), so executor, rollout and human play are lockstep.
 // Never makes a line unfindable: the phase's mana is untouched and the only change is counters that would have
 // been lost. Inert on a board without a tapped storage land.
@@ -34476,6 +34478,42 @@ inline bool StoragePartialBurstOn()
 {
     static const bool on = EnvOn("MTG_STORAGE_PARTIAL_BURST", true);   // DEFAULT ON; =0 disables
     return on;
+}
+// ---- WHICH STORAGE LANDS TO TAP: the ONE scorer (StorageFitAfter and the prepay STORAGE_FIT rungs both use it) -------
+// The USER (2026-11-29 ~08:00 UTC), VERBATIM: "Hmm... Good point. I guess it is correct to keep as many as well can
+// storing for the turn. In that situation you mentioned tapping the 4 leaves us with 1, 3, 2 for next turn vs 5 0 0 by
+// tapping both. Hence tapping fewer storage lands is preferable. However, if we had 4, 3, 2, 1 I would tap the 3
+// because you want to tap as few as possible on a subsequent turn. That means that having a 5-mana producing land
+// would be preferable. So, the top priority is required colours, followed by tapping as few as possible, followed by
+// retaining higher storage counter count."
+// So, among payments of the same bill (lower key = better):
+//   0. required colours -- not a key term: every candidate either payer compares is a colour-exact payment of the
+//      same bill (the payer refuses the rest), so a land of the wrong colour is never "fewer".
+//   1. taps: the FEWEST storage lands tapped for mana (each one tapped forgoes this turn's charge).
+//   2. loss: the banked counters the payment loses for good (after the boundary refund, net of the float the rest of
+//      the line still takes), i.e. the MOST counters retained into next turn.
+//   3. conc: then the more CONCENTRATED next-turn vector -- every storage land's count after the refund and the
+//      charges (+1 for each land left untapped), sorted descending, lexicographically LARGER wins -- so next turn can
+//      pay from fewer lands ("having a 5-mana producing land would be preferable").
+//   4. raw: counters removed at the tap, before any refund.
+// The USER's examples (unit tests): {4,2,1} need 3 -> the 4 alone (next turn 1,3,2; not the 2+1 -> 5,0,0).
+// {4,3,2,1} need 3 -> the 3 (next turn 5,0,3,2; not the 4 partially -> 1,4,3,2).
+struct StorageSelectKey
+{
+    int taps = 0;
+    int loss = 0;
+    std::array<int, 10> conc{};   // the next-turn counts, sorted descending and NEGATED (so "<" prefers larger)
+    int raw = 0;
+    auto operator<=>(const StorageSelectKey&) const = default;
+};
+// next: every storage land's next-turn count (n of them; the 10 largest are compared). Sorts next in place.
+inline StorageSelectKey MakeStorageSelectKey(int taps, int loss, int* next, int n, int raw)
+{
+    StorageSelectKey k;
+    k.taps = taps; k.loss = loss; k.raw = raw;
+    std::sort(next, next + n, std::greater<int>());
+    for (int i = 0; i < n && i < 10; ++i) { k.conc[static_cast<std::size_t>(i)] = -next[i]; }
+    return k;
 }
 // The phase-start record (every permanent: a non-storage one holds 0 counters, so its base is 0 and never read).
 inline void StorageRebase(GameState& state)

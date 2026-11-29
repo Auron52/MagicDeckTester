@@ -1231,8 +1231,55 @@ TEST_CASE("storage partial burst: the 4-counter land is held when 4 mana is not 
     CHECK(s.floating_mana.Total() == 0);
 }
 
-// Fewest charges forgone: a 3-mana bill over Hold 4, Bazaar 2, Bazaar 1 -- the Hold alone (one charge forgone, its
-// spare counter refunded) rather than the exact 2 + 1 (two charges forgone).
+// THE USER's SELECTION ORDER (2026-11-29 ~08:00 UTC; StorageSelectKey in SpellEffects.h, the one scorer both payers
+// use): required colours, then the FEWEST storage lands tapped, then the most counters retained, then the more
+// concentrated next-turn counts. Both of the USER's examples:
+//   {4,2,1} need 3 -> tap the 4 alone (1 refunded; next turn 1,3,2) -- NOT the exact 2 + 1 (next turn 5,0,0).
+//   {4,3,2,1} need 3 -> tap the 3 (next turn 5,0,3,2) -- NOT the 4 partially (next turn 1,4,3,2).
+// (Before this ruling the fork was open: the literal "hold the one with 4 counters" read would tap the 2 + 1. The USER
+// settled it for fewer lands: "tapping fewer storage lands is preferable".)
+TEST_CASE("storage partial burst: StorageSelectKey orders the USER's two examples")
+{
+    {   // {4,2,1} need 3. The 4 alone: 1 land, 4 removed, 1 refunded -> 1, 2+1, 1+1. The 2+1: 2 lands -> 4+1, 0, 0.
+        int n4[3] = { 1, 3, 2 }, n21[3] = { 5, 0, 0 };
+        CHECK(MakeStorageSelectKey(1, 3, n4, 3, 4) < MakeStorageSelectKey(2, 3, n21, 3, 3));
+    }
+    {   // {4,3,2,1} need 3. The 3: 1 land -> 5,0,3,2. The 4 partially: 1 land, 1 refunded -> 1,4,3,2. Same loss (3).
+        int n3[4] = { 5, 0, 3, 2 }, n4[4] = { 1, 4, 3, 2 };
+        CHECK(MakeStorageSelectKey(1, 3, n3, 4, 3) < MakeStorageSelectKey(1, 3, n4, 4, 4));
+    }
+    {   // Fewer lands outranks counters kept: one land losing 4 beats two lands losing 3.
+        int a1[2] = { 0, 3 }, a2[2] = { 0, 0 };
+        CHECK(MakeStorageSelectKey(1, 4, a1, 2, 4) < MakeStorageSelectKey(2, 3, a2, 2, 3));
+    }
+}
+
+// The USER's second example through the per-cast payer: a 3-mana bill over Hold 4, Bazaar 3, Bazaar 2, Bazaar 1 taps
+// the 3-counter Bazaar exactly; every other storage land stays untapped (and charges at end of turn).
+TEST_CASE("storage partial burst: {4,3,2,1} for 3 taps the 3")
+{
+    GameState s; s.active_player_index = 0; s.turn_number = 5; s.players[1].life = 20;
+    SLPut(s, "Dwarven Hold", 10).storage_counters = 4;
+    SLPut(s, "Mercadian Bazaar", 11).storage_counters = 3;
+    SLPut(s, "Mercadian Bazaar", 12).storage_counters = 2;
+    SLPut(s, "Mercadian Bazaar", 13).storage_counters = 1;
+    StorageRebase(s);
+    ManaCost c3; c3.generic = 2; c3.red = 1;
+    ManaPool avail = AvailableManaPool(s, nullptr);
+    AIEngine ai;
+    REQUIRE(MtgTestSeam::TapForCost(ai, s, c3, avail, false));
+    CHECK_FALSE(s.battlefield[0].tapped);
+    CHECK(s.battlefield[1].tapped);
+    CHECK_FALSE(s.battlefield[2].tapped);
+    CHECK_FALSE(s.battlefield[3].tapped);
+    CHECK(s.floating_mana.Total() == 0);
+    CrossManaBoundary(s, 0);
+    CHECK(s.battlefield[0].storage_counters == 4);
+    CHECK(s.battlefield[1].storage_counters == 0);
+}
+
+// The USER's first example: a 3-mana bill over Hold 4, Bazaar 2, Bazaar 1 taps the Hold alone (one land, its spare
+// counter refunded: 4 -> 1; the 2 and the 1 charge -> next turn 1,3,2), not the exact 2 + 1 (next turn 5,0,0).
 TEST_CASE("storage partial burst: one bigger land beats two exact ones")
 {
     GameState s; s.active_player_index = 0; s.turn_number = 5; s.players[1].life = 20;
@@ -1255,6 +1302,7 @@ TEST_CASE("storage partial burst: one bigger land beats two exact ones")
 
 // Both apply worlds, through the whole-turn prepay: Reclamation Sage ({2}{G}) over Hollow Trees 4, Rushwood Grove 2,
 // Rushwood Grove 1. The rollout and the executor tap the same land and bank the same counters at the boundary.
+// The USER's {4,2,1} example: Hollow Trees alone (4 -> 1 after the refund), not the two Groves.
 TEST_CASE("storage partial burst: rollout and executor agree (whole-turn prepay, boundary refund)")
 {
     GameState s; s.active_player_index = 0; s.turn_number = 5; s.players[1].life = 20;
@@ -1285,6 +1333,46 @@ TEST_CASE("storage partial burst: rollout and executor agree (whole-turn prepay,
             CHECK_FALSE(g->battlefield[0].tapped);
             CHECK_FALSE(g->battlefield[1].tapped);
             CHECK(g->battlefield[2].storage_counters == 1);  // 4 burst, 3 spent, 1 back
+        }
+        break;
+    }
+    CHECK(found);
+}
+
+// The USER's {4,3,2,1} example through the whole-turn prepay, both worlds: Reclamation Sage ({2}{G}) over Hollow Trees
+// 4, Rushwood Grove 3, Rushwood Grove 2, Rushwood Grove 1 -- the 3-counter Grove pays; nothing is refunded.
+TEST_CASE("storage partial burst: {4,3,2,1} for 3 taps the 3 in the prepay, rollout and executor alike")
+{
+    GameState s; s.active_player_index = 0; s.turn_number = 5; s.players[1].life = 20;
+    SLPut(s, "Hollow Trees", 10).storage_counters = 4;
+    SLPut(s, "Rushwood Grove", 11).storage_counters = 3;
+    SLPut(s, "Rushwood Grove", 12).storage_counters = 2;
+    SLPut(s, "Rushwood Grove", 13).storage_counters = 1;
+    s.players[0].hand = { SLCard("Reclamation Sage", 20) };
+    for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+    StorageRebase(s);
+    bool found = false;
+    for (const TurnSolver::Plan& pl : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        if (SLCasts(pl) != 1) { continue; }
+        found = true;
+        GameState ro = s;
+        TurnSolver::ApplyPlan(ro, pl, true);
+        CrossManaBoundary(ro, 0);
+        AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+        MtgTestSeam::CommitPhasePlan(eng, pl, true);
+        GameState ex = s;
+        eng.TakeTurn(ex, true, SLResolveStack);
+        CrossManaBoundary(ex, 0);
+        for (const GameState* g : { &ro, &ex })
+        {
+            CHECK(SLCount(*g, "Reclamation Sage") == 1);
+            CHECK_FALSE(g->battlefield[0].tapped);
+            CHECK(g->battlefield[1].tapped);
+            CHECK_FALSE(g->battlefield[2].tapped);
+            CHECK_FALSE(g->battlefield[3].tapped);
+            CHECK(g->battlefield[0].storage_counters == 4);
+            CHECK(g->battlefield[1].storage_counters == 0);
         }
         break;
     }

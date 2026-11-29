@@ -75529,7 +75529,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
             // Bazaar 6 + Bazaar 5 + Grove 4 + Hollow Trees 3 = 18 -- {R}{G} floated away, Forest / Stomping Ground /
             // Tinder Farm stood untapped -- where the three renewable lands plus 13 counters (Bazaar 6 + Grove 4 + Hollow
             // Trees 3, or Bazaar 6 + Bazaar 5 + Dwarven Hold 2) pay exactly 16. So the storage lands are released a SUBSET at a time, the fewest counters first (then
-            // the fewest lands, then board order), each subset over the ladder's rungs exactly as the full hold is:
+            // the fewest lands, then board order; with MTG_STORAGE_PARTIAL_BURST on, StorageSelectKey's order below), each subset over the ladder's rungs exactly as the full hold is:
             // the counters stay the hardest-held resource, and the first subset that pays spends the least of them.
             // Subsets whose counters cannot cover what the non-storage supply provably cannot
             // (UntappedManaUpperBound, an over-count) are never tried. Lossless: every rung only holds, and the
@@ -75549,23 +75549,40 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
                 {
                     const int need_lb = combined.ManaValue() - static_cast<int>(bt_start.Total())
                                       - UntappedManaUpperBound(state, all_creatures, reserved_store);
-                    std::vector<std::pair<std::uint64_t, std::uint32_t>> subs;   // (sort key, released-subset bits)
+                    std::vector<std::pair<StorageSelectKey, std::uint32_t>> subs;   // (sort key, released-subset bits)
                     const std::uint32_t full = (1u << ns) - 1u;
                     for (std::uint32_t m = 1; m < full; ++m)
                     {
                         int sum = 0, cnt = 0;
                         for (int k = 0; k < ns; ++k) { if (m & (1u << k)) { sum += st_cnt[k]; ++cnt; } }
                         if (sum < need_lb) { continue; }
-                        // MTG_STORAGE_PARTIAL_BURST (StorageRefundWastedFloat): the counters a subset floats past
-                        // the bill come back at the phase's mana boundary, so what a subset really costs the bank
-                        // is the counters the turn SPENDS (the same for every covering subset) plus ONE CHARGE per
-                        // land it taps (a tapped storage land banks no counter this turn, both charge modes). So the
-                        // FEWEST LANDS first, then the fewest counters: a lone 4 for a 3-mana need beats a 2 + 1
-                        // (the USER, 2026-11-29: "tap the ones that waste the least charging"), and a 2 for a 2 beats
-                        // the 4 ("if we don't need 4 mana then we should try to hold the one with 4 counters").
-                        // =0 -> the old fewest-counters-first order.
-                        const std::uint64_t k1 = StoragePartialBurstOn() ? cnt : sum, k2 = StoragePartialBurstOn() ? sum : cnt;
-                        subs.push_back({ (k1 << 40) | (k2 << 32) | m, m });
+                        // MTG_STORAGE_PARTIAL_BURST: the USER's selection order, StorageSelectKey (SpellEffects.h, the
+                        // ONE scorer, shared with the per-cast StorageFitAfter): the FEWEST storage lands first, then
+                        // the most counters kept, then the more concentrated next-turn counts. A subset's surplus over
+                        // the bill (sum - need_lb) comes back at the phase's mana boundary onto the land that takes
+                        // back the most (StorageRefundWastedFloat: ties the bigger burst, then board order); every
+                        // storage land left out charges +1. So {4,2,1} for 3 releases the 4 alone (next turn 1,3,2)
+                        // and {4,3,2,1} for 3 releases the 3 (next turn 5,0,3,2, not the 4 -> 1,4,3,2). Required
+                        // colours: a subset that cannot pay the bill's colours fails its solve and the next is tried.
+                        // =0 -> the old fewest-counters-first order (then the fewest lands).
+                        StorageSelectKey key;
+                        if (StoragePartialBurstOn())
+                        {
+                            const int surplus = std::max(0, sum - std::max(0, need_lb));
+                            int ref = 0, ref_c = 0, ref_k = -1;
+                            for (int k = 0; k < ns; ++k)
+                            {
+                                if (!(m & (1u << k))) { continue; }
+                                const int amt = std::min(st_cnt[k], surplus);
+                                if (amt > ref || (amt == ref && amt > 0 && st_cnt[k] > ref_c)) { ref = amt; ref_c = st_cnt[k]; ref_k = k; }
+                            }
+                            int next[10];
+                            for (int k = 0; k < ns; ++k)
+                            { next[k] = (m & (1u << k)) ? (k == ref_k ? ref : 0) : st_cnt[k] + 1; }
+                            key = MakeStorageSelectKey(cnt, sum - ref, next, ns, sum);
+                        }
+                        else { key.loss = sum; key.raw = cnt; }
+                        subs.push_back({ key, m });
                     }
                     std::sort(subs.begin(), subs.end());
                     rung_cap = 256 - n0;   // room is kept for the original rungs below
