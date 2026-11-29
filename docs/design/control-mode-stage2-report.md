@@ -734,6 +734,17 @@ prefix. Effects are ordered by credited round, then log order; `T >= W` is dropp
     `logs/control-mode/cm-ee1-handoff.md`).
   * After it: `ingest pass1`, then `make ee_replay/pass2 --defer` (the cells still needed once their parents are in),
     one pooled batch, `ingest`, repeat until `make` reports 0 cells; then `assemble`, `report`, V6 / V7 / V9 / V12.
+* **PAUSED (2026-11-29 08:20 UTC, USER: paused until Monday; the other container needs the CPU on Sunday).** Pass 1
+  (PID 3193054, `build/scratch/control-mode/ee_replay/pass1/`, DONE marker `pass1/DONE` holding the exit code) is
+  left running to completion: 26,453 / 42,998 jobs at 08:18 UTC, about 178 jobs/min, expected to finish about
+  09:50 UTC. Nothing is to be launched after it before Monday (no pass 2, no V7). It runs WITH the chain early-stop
+  cap (launched before the S14b ruling). Measured cpu so far: about 114 core-hours at 61% of the jobs.
+  Driver since: `f8ec64dfa` (`--cap none` default, the freeze `logs/control-mode/mapping/freeze.json` v1,
+  `cache-stats`, `plan --cost-from`, `make --extra-cells`; section 13.6). **Monday, in order:** check `pass1/DONE`
+  holds 0 and `batch.out` has `BATCH done`; `ingest pass1` (the first step); `plan --cap none --cost-from pass1` and
+  `plan --cap chain --cost-from pass1`; apply the step-3 cost rule (handoff `logs/control-mode/cm-ee2-handoff.md`);
+  `make pass2 --defer` (with `--extra-cells` = the V7 sample), launch with `ee_replay/launch_pass.sh`; repeat; then
+  assemble / report / results.
 * **Next, in order (before cm-ee1):**
   1. The Enchanted Evening play profile (S3, cm-sched's successor) and its control games:
      `games make build/scratch/control-mode/replay/ee --deck "decks/Enchanted Evening" --games 200`, small lane.
