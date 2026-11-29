@@ -808,6 +808,11 @@ struct Permanent
     // chosen_keyword_mask, so sizeof(Permanent) does not move. Exact-match per-object state: folded
     // into the sim / dominance keys only when >= 0.
     int8_t    chosen_player        = -1;
+    // STORAGE PARTIAL BURST (USER 2026-11-29, StorageRefundWastedFloat in SpellEffects.h): the active player's LIBRARY
+    // SIZE (mod 256) when storage_phase_base below was taken. The refund is made only if it is unchanged at the
+    // boundary, i.e. no card was drawn, revealed or tutored after the burst could have been decided (no clairvoyance
+    // about this phase's later cards). Sits in the pad byte after chosen_player: sizeof(Permanent) does not move.
+    uint8_t   storage_base_lib      = 0;
     // "As this permanent enters, choose a creature type" (Urza's Incubator). The chosen type is
     // carried here as an INTERNED SUBTYPE ID (SubtypeRegistry), fixed at ETB and never changed, so
     // the card is generic -- the type is a property of the DECK it is played in, not baked into
@@ -826,6 +831,15 @@ struct Permanent
     // scan, for every deck). Here, with the two bools above folded into bit-fields, sizeof is 328 again.
     // Every put goes through PutOilCounters, which clamps to the int16 range (a goldfish game holds a handful).
     int16_t   oil_counters          = 0;
+    // STORAGE PARTIAL BURST (USER 2026-11-29): this land's storage_counters at the last MANA BOUNDARY (CR 500.4,
+    // CrossManaBoundary and the draw-step pool empties, both worlds), -1 = not known (a fresh object, a scenario
+    // fixture). base - storage_counters is what a tapped storage land burst THIS phase; at the next boundary the
+    // unspent float of its colour (up to that burst) goes back onto ONE such land -- the land removed only what the
+    // phase spent ("remove any number of storage counters"). Written ONLY at boundaries, never by a payment, so a
+    // payment trial and its field-by-field restore cannot leave it stale. A PHASE-ROOT CONSTANT for the search: every
+    // state one phase's search compares shares it, so nothing is folded into a key. In the pad after oil_counters:
+    // sizeof(Permanent) does not move.
+    int16_t   storage_phase_base    = -1;
     // SOULBOND pair (CR 702.46b, Silverblade Paladin): the PARTNER's card.m_number, 0 = unpaired.
     // Set only on the permanent that HAS soulbond (the equipped_to pattern -- one side holds the
     // link). READ-TIME VERIFIED by SoulbondPartnerIndex: every read re-checks the partner is still

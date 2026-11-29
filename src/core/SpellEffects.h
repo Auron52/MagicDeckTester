@@ -32824,6 +32824,69 @@ inline int ApplyPhenaxGodsMassMill(GameState& state, int controller)
     return activated;
 }
 
+// ---- STORAGE PARTIAL BURST (USER 2026-11-29; MTG_STORAGE_PARTIAL_BURST, DEFAULT ON; =0 -> all-or-nothing) ------------
+// "{T}, Remove any number of storage counters from this land: Add {R} for each storage counter removed this way."
+// The USER: "allow partial bursting just for wasted mana and only 1 storage land." A storage tap still CREDITS and
+// FLOATS every counter (TapSourceIntoFloat, the backtracker, every payability bound and X ladder: unchanged), so the
+// planner and the executor deliver exactly the same mana at every point of a phase -- the partial burst removed in
+// 69a26d4 was a per-spell cut that floated LESS than the planner credited and dropped legal casts
+// (docs/design/dragonstorm-plan-execution-fidelity-bug.md); this one changes nothing until the mana is gone anyway.
+// At the mana boundary that empties the pool (CR 500.4), the unspent float of a storage land's colour, up to what
+// that land burst THIS phase (storage_phase_base - storage_counters), goes back onto it as counters: the land
+// removed only what the phase spent. ONE land per boundary (the one that takes back the most; ties: the bigger
+// burst, then board order). Equivalent to the player choosing that smaller number at activation -- the same mana
+// is spent this phase, colour for colour -- PROVIDED the phase revealed nothing after the burst: the refund is made
+// only when the active player's library is the size it was at the phase's start (storage_base_lib), so a draw /
+// reveal / tutor mid-phase (whose card the float might have paid for) keeps the full burst, as an honest player who
+// had to decide first would. Kruphix (mana does not empty) refunds nothing. Shared by both worlds through
+// CrossManaBoundary and the draw-step empties (StorageRebase), so executor, rollout and human play are lockstep.
+// Never makes a line unfindable: the phase's mana is untouched and the only change is counters that would have
+// been lost. Inert on a board without a tapped storage land.
+inline bool StoragePartialBurstOn()
+{
+    static const bool on = EnvOn("MTG_STORAGE_PARTIAL_BURST", true);   // DEFAULT ON; =0 disables
+    return on;
+}
+// The phase-start record (every permanent: a non-storage one holds 0 counters, so its base is 0 and never read).
+inline void StorageRebase(GameState& state)
+{
+    const int a = state.active_player_index;
+    const std::uint8_t lib = (a >= 0 && a < 2) ? static_cast<std::uint8_t>(state.players[a].library.size() & 0xFF) : 0;
+    for (Permanent& p : state.battlefield)
+    {
+        p.storage_phase_base = static_cast<std::int16_t>(std::min(p.storage_counters, 32767));
+        p.storage_base_lib = lib;
+    }
+}
+// The refund (before the pool empties). Returns the counters put back (0 = none).
+inline int StorageRefundWastedFloat(GameState& state, int controller)
+{
+    if (!StoragePartialBurstOn() || state.floating_mana.Total() <= 0 || controller != state.active_player_index)
+    { return 0; }
+    const std::uint8_t lib = static_cast<std::uint8_t>(state.players[controller].library.size() & 0xFF);
+    // Floating units of each colour (W U B R G), net of snow units (a snow unit is not a storage land's).
+    const ManaPool& f = state.floating_mana;
+    const int by_col[5] = { f.white, f.blue, f.black, f.red, f.green };
+    int best = -1, best_amt = 0, best_burst = 0;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
+        if (p.controller_index != controller || !p.tapped || p.storage_phase_base <= p.storage_counters
+            || p.storage_base_lib != lib || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || !d->params.storage_land || d->params.produces.size() != 1) { continue; }
+        const int ci = static_cast<int>(d->params.produces[0]);
+        if (ci < 0 || ci >= 5) { continue; }
+        const int burst = p.storage_phase_base - p.storage_counters;
+        const int amt = std::min(burst, std::max(0, by_col[ci] - std::max(0, f.snow_units)));
+        if (amt > best_amt || (amt == best_amt && amt > 0 && burst > best_burst))
+        { best = i; best_amt = amt; best_burst = burst; }
+    }
+    if (best < 0 || best_amt <= 0) { return 0; }
+    state.battlefield[static_cast<std::size_t>(best)].storage_counters += best_amt;
+    return best_amt;
+}
+
 // At every step/phase boundary Kruphix replaces mana loss with a conversion
 // to colorless. Restricted pools remain separate; their spending restrictions
 // and the big-spell scope pointer survive the conversion.
@@ -32838,13 +32901,16 @@ inline void CrossManaBoundary(GameState& state, int controller)
     }
     if (!kruphix)
     {
+        StorageRefundWastedFloat(state, controller);   // MTG_STORAGE_PARTIAL_BURST: before the pool empties
         state.floating_mana.Clear();
         state.floating_creature_mana.Clear();
         state.floating_bigspell_mana.Clear();
         state.floating_bigspell_pp = nullptr;
         state.floating_haste_c = 0;
+        StorageRebase(state);
         return;
     }
+    StorageRebase(state);
     auto convert = [](ManaPool& pool)
     {
         const int amount = pool.Total();
