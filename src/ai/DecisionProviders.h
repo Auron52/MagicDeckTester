@@ -5326,13 +5326,11 @@ public:
     // price a lost mana source, so the search was indifferent. Restrict only (DestroyUpToArtEnchTargetOptions); the
     // beyond-horizon pick (DestroyUpToArtEnchPick) already never takes our own. Not consulted in human play (the human
     // owns the target); MTG_UNPRUNE=counterdestroy (the shared "own destroy targets" gate) restores our own targets.
-    // The SAME USER PRUNE for Calming Verse (coordinator, 2026-11-29): SWEEP-SELF is withdrawn whenever it would
-    // destroy one of OUR permanents (we control an enchantment at emission -- under Enchanted Evening always, EE
-    // itself is one); KEEP stays whenever an opposing enchantment exists, so a Verse that hits the opponent is still
-    // offered. Exception checked (none real): destroying our own Oblivion Ring / Parallax Wave returns its exiled
-    // cards, but an opponent's card coming back never helps us, and an O-Ring holding one of OUR cards (a forced
-    // own target against an empty goldfish board) gives back one card from a board the same clause 2 just wiped.
-    // Same gates as Force of Vigor (not in human play; MTG_UNPRUNE=counterdestroy restores it).
+    // Calming Verse (USER RULE 2026-11-29): *"Yes, Verse should always be cast with all of our lands tapped."* and
+    // *"Any other play is just plain bad."* -- SWEEP-SELF is never offered outside human play; KEEP stays whenever an
+    // opposing enchantment exists. Exception checked (none real): destroying our own Oblivion Ring / Parallax Wave
+    // returns its exiled cards, but an opponent's card coming back never helps us. Not in human play;
+    // MTG_UNPRUNE=counterdestroy restores the narrower board-read version (DecisionProviders.cpp).
     void CalmingVerseVariants(const GameState& s, int controller, bool& keep, bool& sweep) const override;   // .cpp
     void DestroyUpToArtEnchTargetOptions(const GameState& s, int controller,
                                          std::vector<std::vector<int>>& options) const override;   // DecisionProviders.cpp

@@ -39464,12 +39464,12 @@ bool SecondOpalExtension(const GameState& s, int controller)
 
 // Calming Verse's two-variant menu (restrict only; the class note in DecisionProviders.h). Emission board.
 //   KEEP: withdrawn with no enchantment we don't control (the sound no-op fold, every mode).
-//   SWEEP-SELF: withdrawn (a) with no enchantment on either side -- nothing to destroy, the sound no-op fold -- and
-//   (b) with an enchantment of ours, which clause 2 destroys whenever we keep an untapped land (the USER's own-target
-//   prune: "Hitting our own stuff is useless in most decks, so the default prune should be to treat it as not cast").
-//   A line that taps every land before the Verse makes SWEEP-SELF's board KEEP's, so (b) loses nothing there.
-//   Human play keeps SWEEP-SELF's menu as before (the human owns it; the emission board cannot see an enchantment
-//   the human casts first); MTG_UNPRUNE=counterdestroy lifts (b) only.
+//   SWEEP-SELF: ALWAYS withdrawn outside human play (USER RULE 2026-11-29: *"Yes, Verse should always be cast with all
+//   of our lands tapped."* / *"Any other play is just plain bad."*). This also closes the emission-board gap (an
+//   enchantment of ours cast earlier in the same main, or one the emission board cannot see). KEEP is also the
+//   beyond-horizon default (DecisionProvider::CalmingVerseKeepDefault), so the playout already follows the rule.
+//   Human play keeps SWEEP-SELF's menu (the human owns it). MTG_UNPRUNE=counterdestroy restores the narrower,
+//   board-read version: SWEEP-SELF withdrawn (a) with no enchantment on either side (no-op) and (b) with one of ours.
 void EnchantedEveningProvider::CalmingVerseVariants(const GameState& s, int controller, bool& keep, bool& sweep) const
 {
     bool opposing = false, ours = false;
@@ -39480,8 +39480,9 @@ void EnchantedEveningProvider::CalmingVerseVariants(const GameState& s, int cont
     }
     if (!opposing) { keep = false; }
     if (HumanPlayActive()) { return; }
+    if (!DecisionUnpruned(UnprunedGate::CounterDestroy)) { sweep = false; return; }   // the USER's rule
     if (!opposing && !ours) { sweep = false; }                                         // (a) no-op
-    if (ours && !DecisionUnpruned(UnprunedGate::CounterDestroy)) { sweep = false; }    // (b) the USER's prune
+    if (ours) { sweep = false; }                                                       // (b) would destroy ours
 }
 
 // Force of Vigor's searched target-set menu (restrict only; the class note in DecisionProviders.h): the sound no-op

@@ -613,9 +613,9 @@ TEST_CASE("EnchantedEveningProvider: Force of Vigor never targets our own perman
 }
 
 // Calming Verse under EnchantedEveningProvider (2026-11-29): the no-op cast (no enchantment on either side) is a sound
-// fold; SWEEP-SELF is withdrawn whenever it would destroy one of OUR permanents (the USER's own-target prune); KEEP
-// stays whenever it hits an opposing enchantment; SWEEP-SELF that hits only theirs stays; the idle pass stays.
-TEST_CASE("EnchantedEveningProvider: Calming Verse no-op cast folded; SWEEP-SELF never destroys ours; KEEP and not casting stay")
+// fold; SWEEP-SELF is never offered (USER rule: always cast with every land tapped); KEEP stays whenever it hits an
+// opposing enchantment; the idle pass stays.
+TEST_CASE("EnchantedEveningProvider: Calming Verse no-op cast folded; SWEEP-SELF never offered; KEEP and not casting stay")
 {
     static const EnchantedEveningProvider ee_prov;
     auto idle_ok = [](const GameState& st)
@@ -651,11 +651,12 @@ TEST_CASE("EnchantedEveningProvider: Calming Verse no-op cast folded; SWEEP-SELF
     CHECK(variants(w) == std::make_pair(false, false));
     CHECK(L5Pins(TurnSolver::EnumerateMainPlans(w, true), kVerse).empty());
     CHECK(idle_ok(w));
-    // An opposing enchantment and none of ours: KEEP and SWEEP-SELF both hit only theirs -> both offered.
+    // An opposing enchantment and none of ours: KEEP only (USER rule: the Verse is always cast with every land
+    // tapped, "Any other play is just plain bad.").
     GameState o = z;
     L5Put(o, kORing, 100010, 1);
-    CHECK(variants(o) == std::make_pair(true, true));
-    CHECK(L5Pins(TurnSolver::EnumerateMainPlans(o, true), kVerse) == std::set<std::string>{ "VK", "VS" });
+    CHECK(variants(o) == std::make_pair(true, false));
+    CHECK(L5Pins(TurnSolver::EnumerateMainPlans(o, true), kVerse) == std::set<std::string>{ "VK" });
     // Under our EE (every permanent an enchantment): KEEP only; the idle pass stays.
     GameState e = z;
     L5Put(e, kEE, 51);
