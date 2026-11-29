@@ -348,15 +348,37 @@ flags: 0 unresolved (A `2155f6bd7`, B `405ceec1a`)
 
 (none yet)
 
-## LIVE STATUS / RESUME (2026-11-29 ~04:30 UTC)
+## LIVE STATUS / RESUME (2026-11-29 ~07:30 UTC, orchestrator checkpoint before 4th compaction)
 
-Done: round-1 F1-F4 + round-2 A/B fixed (2155f6bd7, 405ceec1a; unit 4374/4374); all three tiers accepted for them
-(150144a4d, 71ded9234); verify_deck.py PASS on every gate (claude_sweep 0 unresolved).
+Done: round-1 F1-F4 + round-2 A/B (2155f6bd7, 405ceec1a); tiers accepted (smoke+reg, overnight storagelands);
+verify_deck PASS; USER rulings recorded (D1-D5, 5i discard, Drop of Honey hard prune). Rebased onto
+origin/phase-1-2-deck-analyzer at 07:05 (clean, 32 commits; refs check OK, check_gt_logs clean).
 
-Next: land through push_queue (joined 04:17, waiter armed) -> at turn: fetch + rebase onto
-origin/phase-1-2-deck-analyzer, check_references_safe, rebuild + unit + smoke + check_gt_logs under `hold`, land;
-gh run watch --interval 60 in bg. Then preserve the primary's CRLF `decks/Storage Lands/Storage Lands.cod` (identical
-modulo CRLF) as logs/storage-lands/orig-Storage-Lands.cod, move it aside, fast-forward the primary. Stage 6 report.
+IN FLIGHT -- I HOLD THE PUSH-QUEUE LEASE (head since 07:04): `push_queue.py hold -- bash
+build/scratch/storage-lands/landval.sh` (build + mtg-test + smoke + check_gt_logs; logs landbuild/landunit/landsmoke.log
+in build/scratch/storage-lands/). Its build waited on heavy.lock behind the agents' jobs. On finish: if smoke
+passes -> `push_queue.py land`; gh run watch --interval 60 (bg). If smoke shows diffs (upstream Blood Sun play +
+ours), classify (d8 b0 per slower searched game) and accept smoke with a one-line note (back up GT, restore
+dropped notes, check_gt_logs) -- or `requeue` if it won't fit the 1-2 h lease. Then the viewer: copy the primary's
+CRLF `decks/Storage Lands/Storage Lands.cod` to logs/storage-lands/orig-Storage-Lands.cod, move it aside,
+fast-forward the primary (`git -C /workspaces/MagicDeckTester pull --rebase`), rebuild it, restart the viewer only if
+needed (commit refs first; MDT_REFERENCE_BACKUP_DIR=/home/vscode/.claude/mdt-reference-backups). TELL THE USER the
+deck is playable in the viewer (they asked).
+
+Agents (each its own worktree from d2409c02f/29561f695; NEVER rebuild in their worktrees):
+- budget misses: .claude/worktrees/sl-budget, wip/storage-lands-budget, brief logs/storage-lands/budget-brief.md
+  (handoff -> budget-handoff.md).
+- partial burst + Fall targets (2nd agent, from burst-handoff.md): .claude/worktrees/sl-burst,
+  wip/storage-lands-burst (0a02001fe Task 1, 892e93188 WIP Task 2; unbuilt yet); handoff2 -> burst-handoff2.md.
+- provider policy (discard buckets + Drop of Honey hard prune): .claude/worktrees/sl-policy,
+  wip/storage-lands-policy, brief policy-brief.md (+ SendMessage'd USER hard-prune ruling); handoff -> policy-handoff.md.
+On each report: review commits, rebase onto the landed branch, then pooled smoke+regression, classify, accept, next
+landing batch (one join for all three if timing allows). Then the mulligan profile, then the value leaf (serial,
+alone on the box).
+
+OPEN USER QUESTION: burst selection fork -- 4/2/1 counters, need 3: agent taps the 4 alone (keeps 1 after the
+refund; 6 counters into next turn) vs the USER's literal "hold the one with 4" (tap 2+1; 5 counters). Default = the
+agent's (least waste); flip is one scoring spot.
 
 Open USER questions (surfaced, not blocking): D1 storage all-or-nothing burst (partial burst = shared engine work,
 moves Dragonstorm/Worldfire); D2-D5 sign-off; stale Bazaar/Hold bracket notes claiming a partial burst; 5i discard
