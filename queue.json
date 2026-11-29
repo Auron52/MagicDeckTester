@@ -1,20 +1,19 @@
 {
  "entries": [
   {
-   "branch": "phase-1-2-deck-analyzer",
-   "head_since": "2026-11-29T03:26:39Z",
-   "heartbeat": "2026-11-29T04:07:30Z",
-   "host": "a7c2d36c718e",
-   "id": "a7c2d36c718e:phase-1-2-deck-analyzer",
-   "joined": "2026-11-29T03:24:45Z",
-   "note": "Treefolk deck analysis and verification"
-  },
-  {
    "branch": "bloodsun-ship",
+   "head_since": "2026-11-29T04:07:41Z",
    "host": "8854e545ddab",
    "id": "8854e545ddab:bloodsun-ship",
    "joined": "2026-11-29T04:00:46Z",
    "note": "Blood Sun viewer fixes, references, quality-cleared play and performance exception"
+  },
+  {
+   "branch": "phase-1-2-deck-analyzer",
+   "host": "a7c2d36c718e",
+   "id": "a7c2d36c718e:phase-1-2-deck-analyzer",
+   "joined": "2026-11-29T04:07:41Z",
+   "note": "Treefolk deck analysis and verification"
   }
  ]
 }
