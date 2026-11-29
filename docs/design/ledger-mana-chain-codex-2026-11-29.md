@@ -50,7 +50,7 @@ USER's *"Please continue autonomously overnight."*: run the mana_clean gates and
 - **land-1202 LANDED 34ce87f79** (16:54): wf-fix squash (WF line levers + MTG_MANA_CACHE_LENS_KEY), ds-slow UO memo/wide
   + MTG_LIB_SEAL, gate 1129a record. GT accepted (WF levers move Blood Sun etc.; the 3 slower searched Blood Sun games
   recover at d8 b0; Lens key moves Extra Turns at the same score). Units 4406/4406. Shared CI 46286645302 watched.
-- **land-1203 QUEUED** (joined 21:19 as `839667a3a15d:wip/land-1203`, number 1). Worktree `.claude/worktrees/land-1203`
+- **land-1203 NOT QUEUED** (left the queue 21:22 at the head so the gate 1129b elves tail is not killed; rejoin with `push_queue.py join` from the worktree after gate DONE + record). Worktree `.claude/worktrees/land-1203`
   off origin 34ce87f79: `e6ddacfd0` = ds-slow 0c4cd8ddf (MTG_UO_DFS_MEMO_NEAREST, exact). Add the gate 1129b record
   before the lease. Prebuild in the lane (`build/scratch/land-1203/prebuild2.sh`, `PREBUILD2.DONE`); queue waiter log
   `build/scratch/land-1203/wait.log`. At the lease: nohup `push_queue.py hold -- bash build/scratch/land-1203/validate.sh`;
