@@ -2972,7 +2972,7 @@ struct PayEnum
             fd_key = FedDupKey(picks, fd_post);
             fd_key_ok = true;
             const auto it = fd_map.find(fd_key);
-            if (it != fd_map.end() && it->second)
+            if (FedDupEligible() && it != fd_map.end() && it->second)
             {
                 // A twin's Verify and subtree already reached everything this one would, with no retry paying: its
                 // base payment (just made, into the twin's result) is this one's answer, and nothing below it is new.
@@ -3465,13 +3465,14 @@ struct PayEnum
                 cur.push_back({ static_cast<int>(c), static_cast<int>(fi) });
                 const int site = t_trc_site; t_trc_site = 1;
                 // THE FED DUPLICATE-SUBTREE FOLD (FedDupFoldActive): a twin already explored this subtree cleanly.
-                const bool fd = FedDupEligible();
+                const bool fd_dup = FedDupEligible();
+                const bool fd = fd_dup || FedDomEligible();   // Verify reports the key / the pool for either fold
                 fd_want = fd; fd_from = c;
                 const long long rp0 = retry_pays;
                 const std::size_t out0 = out.size();
                 const bool vok = Verify(cur);
                 fd_want = false;
-                const bool hit = fd && fd_hit, key_ok = fd && fd_key_ok;
+                const bool hit = fd_dup && fd_hit, key_ok = fd_dup && fd_key_ok;
                 const std::uint64_t key = fd_key;
                 fd_hit = false; fd_key_ok = false;
                 t_trc_site = site;
