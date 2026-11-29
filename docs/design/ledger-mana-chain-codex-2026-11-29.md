@@ -5,7 +5,7 @@
 Both live on branch `wip/batch-1120b` (worktree `.claude/worktrees/batch-1120b`). A copy of this ledger rides each landing
 onto `phase-1-2-deck-analyzer`.
 
-**Last updated: 21:30 UTC 11-29.**
+**Last updated: 21:40 UTC 11-29.**
 
 ## If you are Codex picking this up
 Claude stops when its usage runs out. When it does, its subagents and `run_in_background` waiters stop too. Detached
@@ -56,12 +56,13 @@ USER's *"Please continue autonomously overnight."*: run the mana_clean gates and
 - **wip/ds-slow** (rebased on 34ce87f79): ds-slow 4 STOPPED at handoff (`logs/ds-slow/ds-slow-handoff4.md`).
   - `0c4cd8ddf` MTG_UO_DFS_MEMO_NEAREST: exact (verify 0), units 4407/4407, CI passed; DS200 356.7G -> 348.3G (-2.3%),
     repro -3.3%. READY to land.
-  - `41abe7b79` MTG_UO_RITUAL_BOUND (WIP): exact greedy one-pool sequencing proof that a line cannot be paid in any
-    order (card whitelists in CardDatabase). Verify so far 0 violations. Its measurement chain
-    `build/scratch/ds-slow/w4/build_r2.sh` (PID 724853, marker `w4/chainR2.DONE`) is running. Keep it only if it cuts
-    instructions with 0 violations + identical digests (then full units); else DELETE it (dead lever).
+  - `41abe7b79` MTG_UO_RITUAL_BOUND: measured DEAD (DS200 348.32G -> 348.08G, repro +0.07%, digests identical) ->
+    reverted on wip/ds-slow as `b9c635b3e` (pushed). Do not cherry-pick either.
   - Profile now: enumeration-site any-mode tree 57.9% of the repro, 55,954 searches, none pays.
-  - Next landing: a worktree off origin with these commit(s) + the gate 1129b record; GT units-only (play-identical).
+  - Next landing: a worktree off origin with `0c4cd8ddf` + the gate 1129b record; GT units-only (play-identical).
+  - **DS CPU line PARKED 21:40** (diminishing: last two cuts -2.3% and 0%). Dragonstorm 1,826G -> 348G per 200 games
+    since the regression; 181G before 945228291. The remaining cost is the enumeration-site any-mode tree proving lines
+    unpayable (57.9% of the repro); a further cut needs a new idea, not another small fold.
 - **wip/gal-oracle: PARKED 18:25 (stuck-line rule: three agents, tables still capped).** HEAD 448705eb0; handoffs
   `logs/gal-oracle/gal-oracle-handoff{,2}.md` + gal 3's results in `logs/gal-oracle/r2/README.txt`.
   - Kept, exact (check modes 0 mismatches, digests identical), CPU effect NOT yet measured on Galadriel: FED_ZERO_FOLD,
