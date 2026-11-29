@@ -11645,7 +11645,6 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         NoteLineHasteTakerCast(*def, bestow, effective);   // MTG_SERVANT_HASTE_KEEP (rollout twin: apply_one)
         NoteLineNoncreatureCast(*def);   // MTG_LINE_NC_LEFT (rollout twin: apply_one)
         NoteLineSeqCast(*def);           // MTG_LINE_SEQ_REST (rollout twin: apply_one)
-        struct WfDbgExec { bool prev; explicit WfDbgExec(bool on) : prev(g_wf_dbg_exec) { g_wf_dbg_exec = on; } ~WfDbgExec() { g_wf_dbg_exec = prev; } } _wfdbg(!m_in_rollout);   // WF-TEMP-DEBUG
         haste_from_mana = def->card.IsCreature() && !bestow && TakeHasteFloatForCreatureSpell(state, pay_bill);
         bool paid_ok = false;
         {

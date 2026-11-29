@@ -311,16 +311,33 @@ TEST_CASE("Worldfire cont line: Keldon's generic leaves Irencrag Feat's red (MTG
         LineSeqScope lsq(line);
         LineSeqRealisedOrder(line, order);
         REQUIRE(g_line_seq != nullptr);
-        CHECK((g_line_seq->acts != &line) == ord_on);
+        CHECK(g_line_seq->acts == &line);   // an index permutation, never a copy
+        CHECK((g_line_seq->order == order) == ord_on);
         CHECK(PayCastsWcl(s, realised) == (ord_on && maker_on));
+    }
+    // A record's stamp copies the sequence in its REALISED order (the stamp's cursor indexes it) and drops the permutation.
+    {
+        ArmWcl o(heurarm::LINE_SEQ_ORDER, true);
+        LineSeqScope lsq(line);
+        LineSeqRealisedOrder(line, order);
+        const std::shared_ptr<const std::vector<Action>> sh = LineSeqSharedActs();
+        REQUIRE(sh != nullptr);
+        REQUIRE(sh->size() == line.size());
+        for (std::size_t k = 0; k < order.size(); ++k)
+        { CHECK((*sh)[k].card_name == line[static_cast<std::size_t>(order[k])].card_name); }
+        CHECK(g_line_seq->acts == sh.get());
+        CHECK(g_line_seq->order.empty());
+        NoteLineSeqCast(DefWcl("Seething Song"));
+        CHECK(g_line_seq->valid);
+        CHECK(g_line_seq->next == 1);
     }
     // An identity order, or a sequence already stepped, is left as it is.
     {
         LineSeqScope lsq(line);
         LineSeqRealisedOrder(line, std::vector<int>{ 0, 1, 2, 3 });
-        CHECK(g_line_seq->acts == &line);
+        CHECK(g_line_seq->order.empty());
         NoteLineSeqCast(DefWcl("Keldon Halberdier"));
         LineSeqRealisedOrder(line, order);
-        CHECK(g_line_seq->acts == &line);
+        CHECK(g_line_seq->order.empty());
     }
 }

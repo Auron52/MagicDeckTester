@@ -1064,11 +1064,22 @@ struct LineSeq
     // MTG_CONT_LINE_SEQ: a shared copy of *acts for the records stamped under this sequence (made on the first stamp,
     // LineSeqSharedActs), or the stamped copy a committed-line replay bound (then acts points into it).
     std::shared_ptr<const std::vector<Action>> shared;
-    // MTG_LINE_SEQ_ORDER: the list in the REALISED cast order (LineSeqRealisedOrder), when acts points here.
-    std::vector<Action> own;
+    // MTG_LINE_SEQ_ORDER: the REALISED cast order as indices into *acts (LineSeqRealisedOrder; every index once), or
+    // empty for the list order. Indices, not a copy: every reader goes through LineSeqActs.
+    std::vector<int> order;
 };
+// The bound sequence's casts in the order the section casts them: *acts through LineSeq::order (or *acts itself).
+struct LineSeqView
+{
+    const std::vector<Action>* base;
+    const std::vector<int>*    order;
+    std::size_t size() const { return order->empty() ? base->size() : order->size(); }
+    const Action& operator[](std::size_t i) const
+    { return order->empty() ? (*base)[i] : (*base)[static_cast<std::size_t>((*order)[i])]; }
+    const Action* data() const { return base->data(); }   // identity numbering only (a scratch artifact's number)
+};
+inline LineSeqView LineSeqActs(const LineSeq& q) { return LineSeqView{ q.acts, &q.order }; }
 extern thread_local LineSeq* g_line_seq;
-extern thread_local bool g_wf_dbg_exec;   // WF-TEMP-DEBUG
 // A cast site's step: `def` is being cast now (before its payment).
 void NoteLineSeqCast(const CardDefinition& def);
 // MTG_LINE_SEQ_ORDER (EngineFlags.h): a MAIN cast section's realised order. `order` holds indices into `acts` in the

@@ -351,10 +351,30 @@ TEST_CASE("Niv payment hole 2: Izzet Signet's {2} routes the last feeder through
             CHECK(FindNp(*g, 11)->tapped);
         }
     }
-    // Both levers OFF: the feed-blind greedy strands the Lake and the Servant stays in hand (the hole).
+    // MTG_LINE_KEEP_SEQ_WALK alone (feed route and rock keep off) keeps the Servant too: the line-keep rung's summed tests
+    // refuse, the walk resolves the Signet being paid (LineSeqRestMakesMana counts the paid cast) and pays the Servant.
     {
         ArmNp off(heurarm::RAMP_FEED_ROUTE, false);
         ArmNp rock(heurarm::LINE_KEEP_ROCK, false);
+        ArmNp walk(heurarm::LINE_KEEP_SEQ_WALK, true);
+        GameState rw = s;
+        TurnSolver::ApplyPlan(rw, *p, true);
+        const GameState ew = RunExecutorNp(s, *p);
+        for (const GameState* g : { static_cast<const GameState*>(&rw), &ew })
+        {
+            INFO("walk only, world: " << WorldNp(g, &rw));
+            CHECK(FindNp(*g, 24) != nullptr);
+            CHECK(FindNp(*g, 12) != nullptr);
+            CHECK_FALSE(InHandNp(*g, 12));
+        }
+    }
+    // Both levers OFF: the feed-blind greedy strands the Lake and the Servant stays in hand (the hole). MTG_LINE_KEEP_SEQ_WALK
+    // closes it a third way (the in-order walk resolves the Signet being paid and its {U}{R} pays the Servant), so it is
+    // pinned off here too.
+    {
+        ArmNp off(heurarm::RAMP_FEED_ROUTE, false);
+        ArmNp rock(heurarm::LINE_KEEP_ROCK, false);
+        ArmNp walk(heurarm::LINE_KEEP_SEQ_WALK, false);
         GameState r0 = s;
         TurnSolver::ApplyPlan(r0, *p, true);
         const GameState e0 = RunExecutorNp(s, *p);
