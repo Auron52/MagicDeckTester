@@ -1,4 +1,4 @@
-# Regression ground truth -- commit a6b42b060  date 2026-11-29
+# Regression ground truth -- commit e39bcb75a  date 2026-11-29
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-11-14): periodic overnight 2026-11-14 (since fec16d7d2): 277 searched-slower unrecoverable at d8 b0, all attributed -- martyr 168/morph 91 keep-table artifacts, morph 3 keep table+MORPH_FETCH_RULE, spirits 8 USER fetch-hold drop (horizon variant pending USER), niv 3/dragons 1/edf 1 item-A wild-mana + bruna 1 PAY_HAND_GENERIC -> docs/design/handoff-mana-overnight-2026-11-14.md; held-out 2000 pairs: only niv +0.003 (item A)
 # accepted-with-regressions (overnight, 2026-11-15): Merfolk second Emperor cast and Three Tree City payment: one searched game faster and none slower; d0 four seeds slower by 0.0030 to 0.0115 turns
@@ -8,15 +8,15 @@
 # accepted-with-regressions (overnight, 2026-11-27): elves overnight rows resized ENTRY->FULL (d3 s4004 25->75, d5 x4 300->425) before the keep-table adoption, profile absent; the overlapping games are unchanged (0 play-changed)
 # accepted-with-regressions (overnight, 2026-11-28): Zombies FULL profile adoption checkpoint measured before Elves integration on d3cb201e0 (src d705b7b89; now integrated src 1d1b7b162): profile-off baseline and profile-on 14,410-game run on identical rows; d3 4000 -0.1495t, d5 2000 -0.1280t, 2HG d5 400 -0.0550t, d0 8000 -0.1897t, work units 0.39-0.46x; per-game attribution reproduced both arms, one Zombies same-hand digest exception resolved by forcing lookahead bottoming, 2HG zero unexplained. Later Elves-only source changes were not in this checkpoint.
 # accepted-with-regressions (overnight, 2026-11-29): storage-lands sweep-2 fixes (A 2155f6bd7 Irencrag cap ignores mana-ability cracks; B 405ceec1a payer spends fewest storage counters): storagelands only; searched 9 slower (8 churn at 4x/16x; d5_s5005 gi113 6->8 persists to 16x, T6 at d8 b0 both binaries) / 39 faster; d0 21 slower / 93 faster, all d0 rows faster
-# accepted-with-regressions (smoke, 2026-11-29): Beasts reducer-order/Nykthos + DS round 5 visible-closer play changes (also moves alchemist d0 gi241, same T6 win); DS unlock-order tree + oracle-only changes are play-identical
-# accepted-with-regressions (regression, 2026-11-29): Beasts reducer-order/Nykthos + DS round 5 visible-closer play changes (also moves alchemist d0 gi241, same T6 win); DS unlock-order tree + oracle-only changes are play-identical
+# accepted-with-regressions (smoke, 2026-11-29): WF line levers (MTG_CONT_LINE_KEEP moves Blood Sun 20 games, plus Alchemist/Niv/EDF/Selesnya v2/Snow/Dragons/Beasts 2HG/Extra Turns; the 3 slower searched Blood Sun games recover at d8 b0) + MTG_MANA_CACHE_LENS_KEY (Extra Turns, same score); UO memo/wide + MTG_LIB_SEAL play-identical
+# accepted-with-regressions (regression, 2026-11-29): WF line levers (MTG_CONT_LINE_KEEP moves Blood Sun 20 games, plus Alchemist/Niv/EDF/Selesnya v2/Snow/Dragons/Beasts 2HG/Extra Turns; the 3 slower searched Blood Sun games recover at d8 b0) + MTG_MANA_CACHE_LENS_KEY (Extra Turns, same score); UO memo/wide + MTG_LIB_SEAL play-identical
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
 # --- smoke ---
 bloodsun_smoke_d0_s1001=8.0110/52f838cb1ba7221f
-bloodsun_smoke_d3_s1001=5.6200/76eb709ad2c1a78e
-bloodsun_smoke_d5_s1001=5.4600/e175af45e532efcf
+bloodsun_smoke_d3_s1001=5.6200/26e136754552f6fe
+bloodsun_smoke_d5_s1001=5.4700/5f80dda6e8bd3955
 bloodsun2hg_smoke_d5_s1001=5.7600/4bc699af4ee29abf
 zombies_smoke_d0_s1001=4.6040/ae0515b5c79a66c9
 zombies_smoke_d3_s1001=4.3400/7ced5b959982aec1
@@ -121,7 +121,7 @@ hinata_smoke_d5_s1001=5.4000/e5cd2b732653a1ee
 beasts_smoke_d0_s1001=5.6280/515827e0128705c4
 beasts_smoke_d3_s1001=4.9000/a0a29b4cc540cde1
 beasts_smoke_d5_s1001=4.9000/a0a29b4cc540cde1
-cyclone_smoke_d0_s1001=8.2710/877c915515178a9c
+cyclone_smoke_d0_s1001=8.2680/f4dd2c93740d4646
 cyclone_smoke_d3_s1001=4.7800/a72d156a087d294f
 cyclone_smoke_d5_s1001=4.6600/b218c4739a8e99aa
 cyclone2hg_smoke_d3_s1001=4.9200/c8afe991c4ffd809
@@ -178,7 +178,7 @@ angels_smoke_d0_s1001=5.2510/d745ab1ec5f6a7d9
 angels_smoke_d3_s1001=4.5200/a575e53e018b55db
 angels_smoke_d5_s1001=4.6092/a8e06a07767d779d
 hinata2hg_smoke_d5_s1001=5.2800/90956b96267b1015
-beasts2hg_smoke_d5_s1001=5.0000/3b5bc7294dcfa606
+beasts2hg_smoke_d5_s1001=5.0000/839c39b36ef2f231
 antilife2hg_smoke_d5_s1001=3.9500/7b286896453874ab
 minotaur2hg_smoke_d5_s1001=5.3000/35d347aa75d70cb5
 goblins2hg_smoke_d5_s1001=3.9867/b5e656009b5b81f3
@@ -233,7 +233,7 @@ bruna_smoke_d5_s1001=4.7067/2e7221c3dae1d06d
 edf2hg_smoke_d5_s1001=3.9600/eaf4f68c9403ab1d
 edf_smoke_d0_s1001=5.2970/579dfd4317871fab
 edf_smoke_d3_s1001=4.0000/774b5c69921a3163
-edf_smoke_d5_s1001=4.1100/e6f4b55188824375
+edf_smoke_d5_s1001=4.1100/52be4779c5d5d7f7
 snow_smoke_d0_s1001=6.1240/6bb1b60fa0c1673c
 snow_smoke_d3_s1001=5.7600/f612e962bfe82367
 snow_smoke_d5_s1001=5.7520/a5dd02df9498c11f
@@ -255,10 +255,10 @@ vampires_smoke_d0_s1001=4.5450/638b23d7ff958bae
 vampires_smoke_d3_s1001=4.2000/b406cf4505875653
 vampires_smoke_d5_s1001=4.2229/8da3380dfa5a8ec4
 vampires2hg_smoke_d5_s1001=4.8600/a422a640a47218d0
-alchemist_smoke_d0_s1001=6.1180/651157004b6ba48e
-alchemist_smoke_d3_s1001=4.8800/8db593ca561c9902
-alchemist_smoke_d5_s1001=4.8400/7659fe9b2fc97373
-alchemist2hg_smoke_d5_s1001=4.9200/1709d92d18350143
+alchemist_smoke_d0_s1001=6.1180/e6dcaa2d8421ed71
+alchemist_smoke_d3_s1001=4.8800/8c633219b7ce3983
+alchemist_smoke_d5_s1001=4.8400/3c8760ec6ef3ea1e
+alchemist2hg_smoke_d5_s1001=4.9200/4681b3538b13cb5e
 elementals_smoke_d0_s1001=5.5990/b99732adb9702d4f
 elementals_smoke_d3_s1001=4.4400/569e3e19b099dd0b
 elementals_smoke_d5_s1001=4.3440/f6577f7145a707aa
@@ -280,10 +280,10 @@ merfolkturns2hg_smoke_d3_s1001=5.6000/328239bb41524a66
 
 # --- regression ---
 bloodsun_regression_d0_s2002=7.9850/33839d3624a91ecc
-bloodsun_regression_d3_s2002=5.5067/a955c3153c4f155a
-bloodsun_regression_d5_s2002=5.3467/47af22a88edf44c7
-bloodsun_regression_d5_s3003=5.2400/d6ed9dbdd9f27bcd
-bloodsun2hg_regression_d5_s2002=5.4000/3aa8e0069f29d6cb
+bloodsun_regression_d3_s2002=5.5067/f75e876aa8dd19ad
+bloodsun_regression_d5_s2002=5.3533/01920b1aa78b9cd7
+bloodsun_regression_d5_s3003=5.2467/e935a2673f685e08
+bloodsun2hg_regression_d5_s2002=5.4000/3934ba27adfe7973
 zombies_regression_d3_s30281=4.0000/617916b09aa10b53
 zombies_regression_d5_s30281=4.0000/617916b09aa10b53
 zombies_regression_d0_s2002=4.6400/fda384e5373642b4
@@ -361,10 +361,10 @@ hydras2hg_regression_d5_s2002=5.7067/5f26107633b4e835
 hydras_regression_d3_s30001=5.2000/c6424dda427a934c
 hydras_regression_d5_s30001=5.2000/c6424dda427a934c
 extraturns_regression_d0_s2002=5.5470/49a2bb43bf768079
-extraturns_regression_d3_s2002=4.7733/cfa7c1bc582a219c
-extraturns_regression_d5_s2002=4.6133/ff4d36aafaf86c3d
+extraturns_regression_d3_s2002=4.7733/d42fae6dc50fdfcd
+extraturns_regression_d5_s2002=4.6133/cc5957e87d4af3a0
 extraturns_regression_d5_s3003=4.6067/3215bc216ab38c11
-extraturns2hg_regression_d5_s2002=4.7333/2a423ba5fa0f6db9
+extraturns2hg_regression_d5_s2002=4.7333/bf3437b8987d537e
 cyclone_regression_d3_s30031=4.5000/9cae75a150715362
 cyclone_regression_d5_s30031=4.5000/9cae75a150715362
 shadowborn_regression_d3_s30073=4.6667/38367d12753e710e
@@ -507,7 +507,7 @@ gods_regression_d0_s2002=8.7520/f67a02d99da9e61d
 gods_regression_d3_s2002=5.6800/ef5456f08ab2ebf8
 gods_regression_d5_s2002=5.7600/97ba3012e1a3d1cd
 gods2hg_regression_d5_s2002=5.7800/374041261b5ab815
-cyclone_regression_d0_s2002=8.3290/2609c234d0cd4b31
+cyclone_regression_d0_s2002=8.3300/66e248280042c7ce
 cyclone_regression_d3_s2002=4.7467/9be4b6606d54c0a2
 cyclone_regression_d3_s3003=4.7733/6c81789ef931b686
 cyclone_regression_d5_s2002=4.6400/e02e65c189375137
@@ -519,7 +519,7 @@ shadowborn_regression_d5_s2002=4.7533/b944a342837b2138
 shadowborn_regression_d5_s3003=4.7867/d8b91b8620d4f00c
 dragonstorm_regression_d0_s2002=4.9800/3963df45c8665af9
 dragonstorm_regression_d3_s2002=4.2100/d91246b23561cad7
-dragonstorm_regression_d5_s2002=4.2965/f0df4052de76306d
+dragonstorm_regression_d5_s2002=4.2941/87f1fa719f578286
 dragonstorm_regression_d5_s3003=4.4094/a7a0f4b2078dd143
 auras_regression_d0_s2002=4.3300/55c7dcc0518c8e97
 auras_regression_d3_s2002=4.0057/d168162c4ea27db1
@@ -559,7 +559,7 @@ kittyv3_regression_d5_s2002=3.8067/3cafaadffa61368f
 kittyv3_regression_d5_s3003=3.6733/09633c91738ab95c
 dragons_regression_d0_s2002=5.8430/04704555708abe4f
 dragons_regression_d3_s2002=5.4900/0355b91471cd472f
-dragons_regression_d5_s2002=5.5380/e12c1b478eb81099
+dragons_regression_d5_s2002=5.5380/6ad3f22fdbc25358
 dragons_regression_d5_s3003=5.5080/42e13b75e01f0132
 breaching_regression_d0_s2002=4.8260/adffb5e208892762
 breaching_regression_d3_s2002=3.1200/07e86f6d3f74b5c1
@@ -606,8 +606,8 @@ pirates_regression_d5_s3003=4.3950/665d6b4da166bd30
 selesnyav2_regression_d0_s2002=5.0300/b10d9112e9cfcfb2
 selesnyav2_regression_d3_s2002=4.5800/cf1f305a9f5c44c1
 selesnyav2_regression_d5_s2002=4.5650/d9444244ce53d726
-selesnyav2_regression_d5_s3003=4.5800/b65decd192aff09d
-selesnyav22hg_regression_d5_s2002=4.8400/e3631ea3d540acbb
+selesnyav2_regression_d5_s3003=4.5800/d003d686720ebb29
+selesnyav22hg_regression_d5_s2002=4.8400/8920d6ccc1bdf16d
 soldiers_regression_d0_s2002=4.3950/a7d9af3852993966
 soldiers_regression_d3_s2002=4.2800/dd419d892d07e962
 soldiers_regression_d5_s2002=4.2150/b1a64213719f73af
@@ -616,7 +616,7 @@ pd_regression_d0_s2002=7.3270/a3542681fa6edb51
 pd_regression_d3_s2002=5.7200/f217f5da91b4fa87
 pd_regression_d5_s2002=5.4533/4ef9ecfad348b0ea
 pd_regression_d5_s3003=5.5133/136fe36cfac27d72
-bruna_regression_d0_s2002=5.8750/81ec8c02a648e7e4
+bruna_regression_d0_s2002=5.8760/1b0f87cab80d5827
 bruna_regression_d3_s2002=4.7200/8a05267c559ee032
 bruna_regression_d5_s2002=4.8600/57bdbbff9a69137e
 bruna_regression_d5_s3003=4.7000/57239a5dde34056f
@@ -627,7 +627,7 @@ edf_regression_d5_s3003=4.1200/38ee622f199c0d7c
 snow_regression_d0_s2002=6.1510/4ae43eafcf51dfd0
 snow_regression_d3_s2002=5.6800/03a7a63618f8dc93
 snow_regression_d5_s2002=5.6267/40dec3291e5ffabe
-snow_regression_d5_s3003=5.6867/a5d9a268d03f2766
+snow_regression_d5_s3003=5.6867/f64232022faca914
 landfall_regression_d0_s2002=7.3850/1a4cf004eace8387
 landfall_regression_d3_s2002=5.8800/4b07af5bd019eaa1
 landfall_regression_d5_s2002=5.6000/8f61036f2c7a1cc5
@@ -638,9 +638,9 @@ galadriel_regression_d5_s2002=4.8550/98ca1aefc59df668
 galadriel_regression_d5_s3003=4.9600/9eec92314f7cab12
 galadriel2hg_regression_d5_s2002=4.8133/76ab8e6994e2f20f
 niv_regression_d0_s2002=6.0360/7ae8e91785cc81b7
-niv_regression_d3_s2002=4.4800/8035f0017641d413
-niv_regression_d5_s2002=4.4800/20cd73d2244ed346
-niv_regression_d5_s3003=4.5000/b2f57c2297df0627
+niv_regression_d3_s2002=4.4800/e099b4d963b486d1
+niv_regression_d5_s2002=4.4800/869e2274322ea3bd
+niv_regression_d5_s3003=4.5000/6a33898013ee1bfd
 niv2hg_regression_d5_s2002=4.4400/a331c5ed655feccc
 colossus_regression_d0_s2002=4.4180/08ad897b3e6ac6e7
 colossus_regression_d3_s2002=3.4800/f59b6727e7bc20ef
@@ -651,10 +651,10 @@ vampires_regression_d3_s2002=4.2600/d3bfceddf2207af3
 vampires_regression_d5_s2002=4.2050/0fc94a168e4f34dd
 vampires_regression_d5_s3003=4.2650/360f967c7aae8700
 vampires2hg_regression_d5_s2002=4.8700/7b9850f2c4202938
-alchemist_regression_d0_s2002=6.1050/bb6312a65c0155be
+alchemist_regression_d0_s2002=6.1050/1021519d3057ce53
 alchemist_regression_d3_s2002=4.8000/853cf37353736ab2
-alchemist_regression_d5_s2002=4.8514/d9a9a137fbf1fd2d
-alchemist_regression_d5_s3003=4.9257/1d6f42ed6d73768f
+alchemist_regression_d5_s2002=4.8514/65c2c62d74391591
+alchemist_regression_d5_s3003=4.9257/c678e8805d637be7
 elementals_regression_d0_s2002=5.5970/51c42b6bed872187
 elementals_regression_d3_s2002=4.4000/d82164686432cd27
 elementals_regression_d5_s2002=4.2733/fe579e5384b5e37e
