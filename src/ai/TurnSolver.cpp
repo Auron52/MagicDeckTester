@@ -19126,6 +19126,60 @@ static bool SubsetRitualSpendsNothing(const std::vector<Action>& cands, const st
     return pool != nullptr && granter_cost > 0 && pre_granter < granter_cost;
 }
 // A ripple granter on `me`'s battlefield (the phantom test above needs none there).
+// THE PHANTOM RITUAL (DecisionProvider::PrunesUnfundableRitual; first user Storage Lands, 2026-11-29). The subset walks
+// price a ritual-bearing subset by the FLAT sum (supply + every gross float >= every cost), with no test that a ritual is
+// castable in sequence, so "Seething Song + Fall of the Titans" on two lands passes on the Song's own float although the
+// Song ({2}{R}) can never be cast. Both apply worlds then skip the Song (and the Fall it was to fund): the line realised
+// is one of the subset's own sub-subsets, which the list holds on its own, while the phantom still costs a whole subtree
+// (a searched node) or a greedy rollout (a leaf candidate). True when some ritual's cost exceeds the most mana that can
+// exist before it in ANY order: `pool` (the enumeration's own supply: lands at their yield, storage counters, on-demand
+// cracks) + every floating pool + the nets (gross - cost, when positive) of the subset's OTHER rituals and of its
+// sac-for-mana cracks (credited at their full float: over-counting only makes the fold decline). Colour is ignored
+// (an upper bound again). SOUND ONLY WHEN NO OTHER MEMBER CAN ADD MANA OR LOWER A COST, so it declines (keeps the
+// subset) for any member that is not a {0} suspend, a crack, a ritual without a ripple / graveyard escalation, or a hand
+// cast whose card makes no mana (not a land, no `produces`, no rock / dork / sac source, no land-tap bonus, no extra
+// land drop, no untap of mana sources) and lowers no cost (no Hinata / colour / subtype reducer, no affinity).
+static bool SubsetRitualUnfundable(const GameState& state, const std::vector<Action>& cands,
+                                   const std::vector<int>& sel, const ManaPool& pool)
+{
+    long long supply = static_cast<long long>(pool.Total()) + state.floating_mana.Total()
+                     + state.floating_creature_mana.Total() + state.floating_bigspell_mana.Total();
+    long long nets = 0;
+    bool any_ritual = false;
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind == Action::Kind::Suspend)
+        {
+            if (a.cost.ManaValue() > 0) { return false; }
+            continue;
+        }
+        if (a.kind == Action::Kind::SacForMana) { nets += std::max(0, static_cast<int>(a.ritual_float)); continue; }
+        if (a.kind != Action::Kind::CastFromHand || a.def == nullptr) { return false; }
+        const CardParams& pr = a.def->params;
+        if (a.ritual_float > 0)
+        {
+            if (a.ripple_chain_float > 0 || pr.ritual_float_gy_self_bonus) { return false; }
+            any_ritual = true;
+            nets += std::max(0, static_cast<int>(a.ritual_float) - a.cost.ManaValue());
+            continue;
+        }
+        const bool makes_or_saves_mana = a.def->card.IsLand() || !pr.produces.empty() || pr.mana_rock
+            || pr.sac_for_mana_amount > 0 || a.def->tmpl == CardTemplate::ManaDork || pr.land_tap_bonus > 0
+            || pr.static_extra_land_drops > 0 || pr.untap_x_mana_sources || pr.hinata_cost_reducer
+            || !pr.reduces_spell_color.empty() || !pr.reduces_spell_subtype.empty() || pr.affinity_for_subtype;
+        if (makes_or_saves_mana) { return false; }
+    }
+    if (!any_ritual) { return false; }
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind != Action::Kind::CastFromHand || a.ritual_float <= 0) { continue; }
+        const long long own = std::max(0, static_cast<int>(a.ritual_float) - a.cost.ManaValue());
+        if (a.cost.ManaValue() > supply + nets - own) { return true; }
+    }
+    return false;
+}
 static int SacNamedCreaturesOnBattlefield(const GameState& s)
 {
     const int me = s.active_player_index;
@@ -66804,6 +66858,8 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
                                     && !DecisionUnpruned(UnprunedGate::PayoffPrune);
     const bool ritual_spend_granter_bf = ritual_spend_prune_on && RippleGranterOnBattlefield(state);
     const int  ritual_spend_named_bf   = ritual_spend_prune_on ? SacNamedCreaturesOnBattlefield(state) : 0;
+    const bool ritual_phantom_prune_on = ResolveProvider(state).PrunesUnfundableRitual()
+                                      && !DecisionUnpruned(UnprunedGate::PayoffPrune);
     // ON-DEMAND sac-for-mana (Lotus Bloom; IsOnDemandSacDef) under the payoff prune and its storm-hold rule.
     // The crack is no plan action any more, so SubsetWastesAccelerant cannot see a subset that SPENDS it: the
     // payer cracks the Lotus at the cast the board cannot pay without it. A subset whose cost is payable only
@@ -67380,6 +67436,9 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         // ...and its SPEND form (PrunesRitualWithoutSpend; Shadowborn): a ritual whose mana nothing in the subset
         // spends. Lockstep twin in EnumeratePlans.
         if (ritual_spend_prune_on && SubsetRitualSpendsNothing(cands, sel, &pool, ritual_spend_granter_bf, ritual_spend_named_bf)) { return; }
+        // ...and the PHANTOM ritual (PrunesUnfundableRitual; Storage Lands): a ritual no order can cast. Lockstep twin in
+        // EnumeratePlans.
+        if (ritual_phantom_prune_on && SubsetRitualUnfundable(state, cands, sel, pool)) { return; }
         // Reject two SacForMana of the same source (its colour variants are mutually exclusive). Inert
         // without a SacForMana action (Lotus Bloom) -> byte-identical.
         // EnumeratePlanPositions' SacDupFold relies on this test being reached unconditionally by
@@ -90775,6 +90834,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                                     && !DecisionUnpruned(UnprunedGate::PayoffPrune);
     const bool ritual_spend_granter_bf = ritual_spend_prune_on && RippleGranterOnBattlefield(state);
     const int  ritual_spend_named_bf   = ritual_spend_prune_on ? SacNamedCreaturesOnBattlefield(state) : 0;
+    const bool ritual_phantom_prune_on = ResolveProvider(state).PrunesUnfundableRitual()
+                                      && !DecisionUnpruned(UnprunedGate::PayoffPrune);
     // ...and the reducer sink's "is a ritual needed?" facts (MTG_PAYOFF_REDUCER_SINK_NEEDED), once per
     // enumeration; only the branch-list prune below reads them.
     const ReducerSinkCtx reducer_ctx = payoff_prune_on ? BuildReducerSinkCtx(state) : ReducerSinkCtx{};
@@ -91869,6 +91930,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                                       &reducer_ctx)) { return; }
         // ...and its SPEND form (PrunesRitualWithoutSpend; Shadowborn). Lockstep twin of Solve's.
         if (ritual_spend_prune_on && SubsetRitualSpendsNothing(cands, sel, &pool, ritual_spend_granter_bf, ritual_spend_named_bf)) { return; }
+        // ...and the PHANTOM ritual (PrunesUnfundableRitual; Storage Lands). Lockstep twin of Solve's.
+        if (ritual_phantom_prune_on && SubsetRitualUnfundable(state, cands, sel, pool)) { return; }
         // Reject two SacForMana of the same source (mutually-exclusive colour variants). Inert
         // without a SacForMana action -> byte-identical.
         // EnumeratePlanPositions' SacDupFold relies on this test being reached unconditionally by

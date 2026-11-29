@@ -70243,6 +70243,42 @@ bool StorageLandsProvider::PrunesRitualWithoutSpend() const
     static const bool on = EnvOn("MTG_SL_RITUAL_SPEND_PRUNE", true);   // DEFAULT ON; =0 disables
     return on && !DecisionUnpruned() && !HumanPlayActive();
 }
+// THE PHANTOM RITUAL (TurnSolver SubsetRitualUnfundable). 2026-11-29 census, seed 50603 gi2: in the 1-ply leaf's turn-2
+// candidate lists (board: one Stomping Ground + the drop) 20 of 30 candidates were "Seething Song + Fall of the Titans"
+// at some X, with or without the Lotus suspend -- the Song costs 3 and at most 2 mana exist, so every one realised the
+// idle pass and still got its own greedy rollout. Sound: the dropped subset's ritual cannot be cast in any order, so
+// both apply worlds realise one of its own sub-subsets, which the list holds; the bound is an upper bound on mana
+// (colour ignored, every float and net credited) and the fold declines whenever a member could add mana or lower a
+// cost. Viewer and MTG_UNPRUNED keep the full menu.
+bool StorageLandsProvider::PrunesUnfundableRitual() const
+{
+    static const bool on = EnvOn("MTG_SL_RITUAL_PHANTOM_PRUNE", true);   // DEFAULT ON; =0 disables
+    return on && !DecisionUnpruned() && !HumanPlayActive();
+}
+// THE NO-LAND FAMILY (DecisionProvider::NoLandPlanDominated, first user Shadowborn). With the turn's drop unspent and a
+// land in hand, "play no land" (alone and with casts) is dominated by the same plan with a land played, for every land
+// this list holds: none has landfall, a bounce, or anything that counts lands in hand; a land played now enters no later
+// than it would from hand (Exploration's extra drops and Burgeoning's put are both fed by lands still in hand, but a
+// land put now is on the battlefield sooner, never later); a storage / depletion / mining land played earlier only banks
+// sooner; Maze of Ith makes no mana either way; and a held land only adds a cleanup discard. Stomping Ground's entry
+// choice (2 life or tapped) is its own plan axis on the land plan. Only the FIRST drop (lands_played_this_turn == 0),
+// as Shadowborn: an extra drop keeps the no-land family. The idle pass ("do nothing more") is appended and scored by
+// IdlePassMissing regardless (USER hard rule 2026-11-22), so this folds only the no-land plans that DO something.
+bool StorageLandsProvider::NoLandPlanDominated(const GameState& s) const
+{
+    static const bool on = EnvOn("MTG_SL_NO_LAND_FOLD", true);   // DEFAULT ON; =0 disables
+    if (!on || DecisionUnpruned() || HumanPlayActive()) { return false; }
+    const Player& ap = s.players[static_cast<std::size_t>(s.active_player_index)];
+    if (ap.lands_played_this_turn > 0) { return false; }
+    for (const Card& c : ap.hand)
+    {
+        if (c.m_impulse_no_land || c.m_is_staged) { continue; }   // not a land drop we could make
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && d->card.IsLand() && !d->params.etb_bounce_land
+            && d->params.etb_replace_sacrifice_land_subtype.empty()) { return true; }
+    }
+    return false;
+}
 static bool SbRitualAfterStoneOn()
 {
     // The USER's Ritual-after-Stone rule (2026-11-11). =1 / =0 select the arm; DEFAULT ON (a USER ruling).

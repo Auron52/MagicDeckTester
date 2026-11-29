@@ -1014,3 +1014,68 @@ TEST_CASE("storage lands: the spend-nothing fold keeps Seething Song and the Tin
     CHECK(song_crackle);    // Song (3) -> RRRRR + the rest funds a bigger Crackle
     CHECK(crack_crackle);   // the crack's {R}{W} funds Crackle's X
 }
+
+// THE PHANTOM RITUAL (StorageLandsProvider::PrunesUnfundableRitual, MTG_SL_RITUAL_PHANTOM_PRUNE; TurnSolver
+// SubsetRitualUnfundable). Seed 50603 gi2's leaf turn 2: one Stomping Ground + a land drop, Seething Song and Fall of
+// the Titans in hand. The flat sum credits the Song's own float, so "Song + surge Fall" at several X read payable on
+// two mana although the Song ({2}{R}) can never be cast -- 20 of the leaf's 30 candidates, each realising the pass.
+TEST_CASE("storage lands: a Seething Song no order can pay is a phantom, folded; on three lands Song + surge Fall stays")
+{
+    SearchedSL sp;
+    static const StorageLandsProvider prov;
+    auto census = [](bool provider, int mountains)
+    {
+        GameState s; s.active_player_index = 0; s.turn_number = 3; s.players[1].life = 20;
+        s.players[0].lands_played_this_turn = 1;   // the drop is spent: the menu is the casts on this board
+        s.m_provider = provider ? &prov : nullptr;
+        for (int i = 0; i < mountains; ++i) { SLPut(s, "Mountain", 10 + i); }
+        s.players[0].hand = { SLCard("Seething Song", 20), SLCard("Fall of the Titans", 21) };
+        for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+        int song = 0, best_fall_x = 0;
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+        {
+            if (!SLCasts(p, "Seething Song") || !SLCasts(p, "Fall of the Titans")) { continue; }   // Song alone: the spend fold
+            ++song;
+            for (const Action& a : p.actions)
+            { if (a.card_name.str() == "Fall of the Titans") { best_fall_x = std::max(best_fall_x, a.chosen_x); } }
+        }
+        return std::make_pair(song, best_fall_x);
+    };
+    CHECK(census(false, 2).first > 0);    // Generic: the phantom Song plans exist on two lands
+    CHECK(census(true, 2).first == 0);    // folded: no order casts a 3-mana Song off two
+    const auto three = census(true, 3);   // three lands pay the Song: RRRRR -> surge Fall {X}{R}, X = 4
+    CHECK(three.first > 0);
+    CHECK(three.second == 4);
+    CHECK(census(false, 3) == three);     // nothing payable is folded
+}
+
+// THE NO-LAND FAMILY (StorageLandsProvider::NoLandPlanDominated, MTG_SL_NO_LAND_FOLD). With the drop unspent and a land in
+// hand, "play no land" + casts is dominated by the same casts with the land played; the land plans keep every cast set.
+TEST_CASE("storage lands: with a land in hand the no-land cast plans are folded; every cast set stays with a land")
+{
+    SearchedSL sp;
+    static const StorageLandsProvider prov;
+    auto census = [](bool provider)
+    {
+        GameState s; s.active_player_index = 0; s.turn_number = 3; s.players[1].life = 20;
+        s.m_provider = provider ? &prov : nullptr;
+        SLPut(s, "Forest", 10); SLPut(s, "Forest", 11);
+        s.players[0].hand = { SLCard("Hollow Trees", 20), SLCard("Drop of Honey", 21), SLCard("Exploration", 22) };
+        for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+        int noland_casts = 0, land_drop = 0, land_expl = 0;
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+        {
+            if (p.land_to_play.empty() && !p.actions.empty()) { ++noland_casts; }
+            if (!p.land_to_play.empty() && SLCasts(p, "Drop of Honey")) { ++land_drop; }
+            if (!p.land_to_play.empty() && SLCasts(p, "Exploration")) { ++land_expl; }
+        }
+        return std::array<int, 3>{ noland_casts, land_drop, land_expl };
+    };
+    const auto generic = census(false), sl = census(true);
+    CHECK(generic[0] > 0);
+    CHECK(sl[0] == 0);
+    CHECK(sl[1] == generic[1]);
+    CHECK(sl[2] == generic[2]);
+    CHECK(sl[1] > 0);
+    CHECK(sl[2] > 0);
+}
