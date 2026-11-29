@@ -84,6 +84,7 @@ MANIFEST = {
     "miracle_cost":         ("free_cast",            present),
     "xenagos_combat_pump": ("target", truthy),
     "karametra_cast_land_search": ("tutor_etb", truthy),
+    "cycling_search_subtype": ("tutor_etb", truthy),  # Generous Ent: live Forest pick at cycling resolution
     "athreos_shroud": ("target", truthy),
     "keranos_first_draw":   ("target",             truthy),
     "klothys_first_main":   ("tutor_etb",          truthy),
@@ -499,6 +500,10 @@ MANIFEST = {
     # chooser "(upkeep reveal)", asked at the REAL upkeep only when the top is a creature of the chosen
     # type (PerformUpkeepHornReveal); 0 = take, -1 = leave it on top.
     "upkeep_look_top_chosen_type_to_hand": ("dig",    truthy),
+    # Leaf-Crowned Elder asks a hidden-top look (free_cast operation kinship_look), then a
+    # reveal (dig), then a free cast (free_cast). The manifest asserts the first/last type;
+    # the targeted viewer repro checks all three prompts in order.
+    "upkeep_kinship_free_play": ("free_cast", truthy),
     # Rick, Steadfast Leader (Soldiers, 2026-10-04): "As this enters, choose two abilities from among
     # first strike, vigilance, and lifelink." The Coldsteel Heart shape exactly -- an as-enters
     # REPLACEMENT decided at resolution (g_play_etb_keywords_chooser in FireOwnEtbTriggers), its own
@@ -1207,6 +1212,18 @@ def _cost_mv(card, cost_from):
 INERT_PARAMS = {
     # Storage Lands (2026-11-28)
     "sacrifice_when_no_creatures": "Drop of Honey's 'when there are no creatures on the battlefield, sacrifice this enchantment' -- a forced state trigger on itself, no choice",
+    # Treefolk (2026-11-28) -- mandatory effects, fixed values, or opponent-owned choices.
+    "pt_equals_forests_you_control": "Dungrove Elder's characteristic-defining P/T is fixed by Forest count",
+    "pt_equals_forests_plus_treefolk_you_control": "Dauntless Dourbark's characteristic-defining P/T is fixed by Forest and Treefolk counts",
+    "enters_with_minus_counters": "Wickerbough Elder enters with a fixed -1/-1 counter; its activated target uses the existing target decision",
+    "remove_counter_destroy_art_ench_minus": "Wickerbough Elder's fixed -1/-1-counter removal cost; its activated target uses the existing target decision",
+    "noncreature_cast_opponent_may_draw": "Heartwood Storyteller's may-draw choice belongs to the passive opponent, which always accepts",
+    "evolve": "Scurry Oak's evolve condition and counter placement are mandatory",
+    "counter_put_creates_squirrel": "Scurry Oak's optional untargeted token creation is provisionally auto-yes against the passive opponent",
+    "etb_team_pump_power": "Great Oak Guardian's fixed team power bonus; target-player choice is provisionally own side",
+    "etb_team_pump_tough": "Great Oak Guardian's fixed team toughness bonus; target-player choice is provisionally own side",
+    "etb_team_untap": "Great Oak Guardian's fixed untap effect; target-player choice is provisionally own side",
+    "etb_food_tokens": "Generous Ent creates a fixed number of Food tokens on entering; using a Food is a separate board activation",
     # Elves (2026-11-26) -- payloads and magnitudes of choices classified in MANIFEST.
     "multikick_enter_counters": "Joraga Warcaller -- enters with K +1/+1 counters, K fixed by the kick count already chosen (multikicker_cost -> main_phase), no choice of its own",
     "lord_per_own_plus_counter": "Joraga Warcaller -- a static lord whose bonus scales with the counters on it, no choice",
@@ -1337,6 +1354,7 @@ INERT_PARAMS = {
     "untap_pump_power": "Seedcradle Witch's +3/+3 payload (rides untap_pump_cost -> verb:untapact)",
     "untap_pump_tough": "Seedcradle Witch's +3/+3 payload (rides untap_pump_cost -> verb:untapact)",
     "tap_lifegain_flat": "Staff of Domination's flat 'gain 1 life' amount -- the payload of the taplife= activation (the loader derives tap_lifegain_cost from it), not a choice",
+    "tap_lifegain_sacrifice_self": "Food Token's sacrifice is a cost of the taplife= board activation; choosing that activation is the main_phase decision",
     # ---- Galadriel (2026-10-17) ----
     "mana_colors_of_graveyard_legends": "The Grey Havens' colour mode -- WHICH colour a tapped mana source makes is a payment question (the standing mana-payment exemption), not a player-facing decision",
     # ---- Landfall triggers (2026-10-15; OnLandEntered, core/SpellEffects.h) ----

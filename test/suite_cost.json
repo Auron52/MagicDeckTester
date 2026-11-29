@@ -562,6 +562,15 @@
    "total_core_ms": 362182,
    "worst_case": "th_regression_d5_b40"
   },
+  "treefolk": {
+   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
+   "cost_per_game_ms": 13917.8,
+   "jobs": 5,
+   "key": "treefolk",
+   "tier": "regression",
+   "total_core_ms": 3845178,
+   "worst_case": "treefolk2hg_regression_d5_b20"
+  },
   "vampires": {
    "cost_metric": "searched_depth_budget_pooled_seeds_v2",
    "cost_per_game_ms": 2309.91,

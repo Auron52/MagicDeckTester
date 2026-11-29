@@ -50,6 +50,7 @@ MODELED_ELSEWHERE_KEYWORDS = {
     # Ability words -- never real keywords (CR 207.2c: italic, zero rules meaning; the
     # ability they label is what has to be modelled, and the tag would say nothing):
     "landfall", "ferocious", "spectacle", "rot fly", "constellation", "addendum",
+    "kinship",  # Leaf-Crowned Elder's upkeep trigger is modeled structurally.
     "revolt", "raid", "delirium", "threshold", "hellbent", "morbid",
     "10,000 needles",  # Jumbo Cactuar's ability word; the attack trigger is modeled separately.
     # Enrage (Apex Altisaur): ability word, same class as morbid/revolt above. Its ABILITY
@@ -88,7 +89,9 @@ MODELED_ELSEWHERE_KEYWORDS = {
     #                        stripped here, so the bracket note is now the record.
     "fight", "double", "exert",
     # Keyword abilities this engine models via params / oracle logic, not a tag:
-    "cycling", "scry", "surveil", "cascade", "retrace", "replicate",
+    # Scryfall also tags Forestcycling as landcycling and typecycling. The
+    # cycling_search_subtype path models the whole ability, including its tutor.
+    "cycling", "forestcycling", "landcycling", "typecycling", "evolve", "scry", "surveil", "cascade", "retrace", "replicate",
     # Walk's buyback cost, Mastery's first-draw miracle cost, and Part's awaken
     # alternative cost/counters are cast and resolution mechanics, not innate
     # battlefield keyword tags. Their CardParams paths are reviewed in the

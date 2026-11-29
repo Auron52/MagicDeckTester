@@ -5003,6 +5003,8 @@ static void WriteDigDecisionJson(std::ostream& os, const GameState& s, const std
         d.Note("reply an examined index to put that card onto the battlefield (attaching is the "
                "next decision), or -1 to take nothing. Default = the AI's pick.");
     }
+    else if (source.find("(kinship reveal)") != std::string::npos)
+    { d.Note("reply 0 to reveal the matching top card, then choose whether to play it for free; -1 leaves it unrevealed on top."); }
     else if (source.find("(Merfolk cast pay {1})") != std::string::npos)
     {
         // Emperor Mihail II reuses the dig menu for a yes/no trigger payment.
@@ -5460,6 +5462,8 @@ static void WriteFreeCastDecisionJson(std::ostream& os, const GameState& s,
     if (source == "Chain Lightning (pay {R}{R})") { d.Word("operation", "pay_rr"); }
     else if (source == "Chain Lightning (copy spell)") { d.Word("operation", "copy"); }
     else if (source.find("(suspend)") != std::string::npos) { d.Word("operation", "suspend_cast"); }
+    else if (source.find("(kinship look)") != std::string::npos)
+    { d.Word("operation", "kinship_look"); }
     d.Int("ai_pick", heuristic_default);
     if (g_paid_exile_cast_prompt) { d.Bool("paid_cast", true); }
     // WHERE THE CANDIDATES LIVE, so the viewer can offer the choice IN THAT ZONE rather than in a
@@ -5512,6 +5516,8 @@ static void WriteFreeCastDecisionJson(std::ostream& os, const GameState& s,
     { d.Note("reply 0 to pay {R}{R}, or -1 to decline. Paying permits a separate optional copy choice."); }
     else if (source == "Chain Lightning (copy spell)")
     { d.Note("reply 0 to copy Chain Lightning, or -1 to decline. Copying is not casting; choose the copy's target next."); }
+    else if (source.find("(kinship look)") != std::string::npos)
+    { d.Note("reply 0 to look at the hidden top card, or -1 to decline. The candidate names the kinship source, not the unknown top card. Looking does not cast anything; if the card shares a creature type, reveal and cast choices follow."); }
     else if (g_paid_exile_cast_prompt)
     { d.Note("reply a candidate index to cast the exiled card paying its listed cost, or -1 to decline and deal 2 damage to each opponent. Default = the AI's pick."); }
     else

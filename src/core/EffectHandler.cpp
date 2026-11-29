@@ -182,6 +182,7 @@ void EffectHandler::EnterBattlefield(GameState& state, const StackEntry& entry,
                                              perm.card.m_name.str());
         PutPlusCounters(state, perm, ctrs);
     }
+    const int entered_number = perm.card.m_number;
     state.battlefield.push_back(perm);
 
     // Dragonstorm kill-engine (executor side): a Dragon entering fires the shared cascade --
@@ -205,8 +206,18 @@ void EffectHandler::EnterBattlefield(GameState& state, const StackEntry& entry,
     // StackEntry::enchant_target into ResolveChampionEtb (lockstep twin: apply_one). 0 for every other card.
     const ChampionPinScope _champ(entry.source.m_number,
                                   edef->params.champion_subtype.empty() ? 0 : entry.enchant_target);
-    FireOwnEtbTriggers(state, entry.controller_index, static_cast<int>(state.battlefield.size()) - 1,
-                   entry.tutor_target, entry.chosen_x.value_or(-1));
+    // Enter watchers can append tokens (Scurry Oak's evolve is one example), so back() may
+    // now name a token rather than the spell that entered. Resolve this card's own ETB on
+    // its instance, in lockstep with the rollout path.
+    for (int slot = 0; slot < static_cast<int>(state.battlefield.size()); ++slot)
+    {
+        if (state.battlefield[slot].card.m_number == entered_number)
+        {
+            FireOwnEtbTriggers(state, entry.controller_index, slot,
+                               entry.tutor_target, entry.chosen_x.value_or(-1));
+            break;
+        }
+    }
     // Devoured creatures' death triggers, per CR: the sacrifices happen as part of the enter, but
     // their triggers wait and resolve once the devouring creature is on the battlefield -- so
     // Tukatongue Thallid's replacement Saproling arrives too late to be devoured itself. No-op for

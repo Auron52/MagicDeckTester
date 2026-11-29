@@ -707,7 +707,8 @@ static_assert(sizeof(Player) == 224,
 // deck_has_demon_triggers) -- a DECK CONSTANT stamped once in StampDeckTraits, nothing to fold.
 // +24 bytes (2026-11-29, MTG_LIB_SEAL): the three Libraries (two Players' and opponent2_library) each gained the 8-byte
 // seal, a content identity (see the Player note above) -- nothing to fold.
-static_assert(sizeof(GameState) == 1776,   // Library seals (+24)
+// +16 bytes (2026-11-29, Treefolk): wider upkeep reveal pin for Leaf-Crowned Elder's nested tutor choices.
+static_assert(sizeof(GameState) == 1792,   // Library seals (+24) and wider upkeep reveal pin (+16)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -1207,7 +1208,8 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
     { fold(0xD0E700000000ull + static_cast<std::uint64_t>(s.scripted_doth_put)); }
     if (s.scripted_upkeep_tutor >= 0)
     { fold(0x555054555400ull + static_cast<std::uint64_t>(s.scripted_upkeep_tutor)); }
-    // Herald's Horn's take/leave mask (Boars I1): the same set-at-apply, consumed-at-next-upkeep class.
+    // Upkeep reveal pin (Herald's Horn and Leaf-Crowned Elder): the full int64 value is future
+    // determining, including a kinship-cast Harbinger's searched tutor target bits.
     if (s.scripted_upkeep_horn >= 0)
     { fold(0x484F524E0000ull + static_cast<std::uint64_t>(s.scripted_upkeep_horn)); }
     if (s.scripted_miracle_choice >= 0)

@@ -106,6 +106,7 @@ declare -A DECK_FILE=(
   [storagelands]="decks/Storage Lands/Storage Lands.cod"
   [stuffy]="decks/Stuffy Doll/Stuffy Doll.cod"
   [zombies]=decks/Zombies/Zombies.cod
+  [treefolk]=decks/Treefolk/Treefolk.cod
 )
 declare -A DECK_PROF=(
   [fungusv3]=decks/Fungus/Fungus.profile.json
@@ -174,6 +175,7 @@ declare -A DECK_PROF=(
   [storagelands]="decks/Storage Lands/Storage Lands.profile.json"
   [stuffy]="decks/Stuffy Doll/Stuffy Doll.profile.json"
   [zombies]=decks/Zombies/Zombies.profile.json
+  [treefolk]=decks/Treefolk/Treefolk.profile.json
 )
 
 # PLAY-SETTING SHAPE (USER 2026-10-27: "I would cut d3 b10 games to run more at play settings. d3 b10 is a nice
@@ -867,6 +869,10 @@ SMOKE_CASES=(
   "merfolkturns 3 1001   50 10"
   "merfolkturns 5 1001  100 20"
   "merfolkturns2hg 3 1001 10 10"
+  "treefolk 0 1001 1000 0"
+  "treefolk 3 1001 50 10"
+  "treefolk 5 1001 100 20"
+  "treefolk2hg 3 1001 10 10"
 )
 
 # regression: ~8-9 min pre-commit sweep -- two seeds at d3/d5, d0 single seed.
@@ -1469,6 +1475,11 @@ REGRESSION_CASES=(
   "merfolkturns 3 2002   50 10"
   "merfolkturns 5 2002  150 20"
   "merfolkturns 5 3003  150 20"
+  "treefolk 0 2002 1000 0"
+  "treefolk 3 2002 75 10"
+  "treefolk 5 2002 150 20"
+  "treefolk 5 3003 150 20"
+  "treefolk2hg 5 2002 30 20"
 
 )
 
@@ -2612,5 +2623,15 @@ OVERNIGHT_CASES=(
   # d3 19.7 and d5 4.3 core-s, no abandoned games.
   "merfolkturns 3 30161    3 0"
   "merfolkturns 5 30161    3 0"
+  "treefolk 0 4004 2000 0"
+  "treefolk 0 6006 2000 0"
+  "treefolk 0 8008 2000 0"
+  "treefolk 0 10010 2000 0"
+  "treefolk 3 4004 125 10"
+  "treefolk 5 4004 300 20"
+  "treefolk 5 5005 300 20"
+  "treefolk 5 6006 300 20"
+  "treefolk 5 7007 300 20"
+  "treefolk2hg 5 4004 40 20"
 
 )

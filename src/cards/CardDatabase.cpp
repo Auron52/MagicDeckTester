@@ -1522,6 +1522,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     }
 
     p.on_cast_trigger_max_mv = params.value("on_cast_trigger_max_mv", 0);
+    p.noncreature_cast_opponent_may_draw = params.value("noncreature_cast_opponent_may_draw", false);
     p.on_cast_trigger_damage = params.value("on_cast_trigger_damage", 0);
     // Spellshock: the Eidolon trigger with no mana-value cap. Widened HERE, once, so every reader of
     // the Eidolon pair (FireOnCastTriggers, the subset self-damage bill) sees it without a second
@@ -1675,6 +1676,8 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
             ManaCostFromString(params["remove_counter_destroy_art_ench_cost"].get<std::string>());
     // Migloz, Maze Crusher (Beasts E) -- see CardParams.
     p.remove_counter_destroy_art_ench_oil = params.value("remove_counter_destroy_art_ench_oil", 0);
+    p.remove_counter_destroy_art_ench_minus = params.value("remove_counter_destroy_art_ench_minus", false);
+    p.enters_with_minus_counters = params.value("enters_with_minus_counters", 0);
     p.enters_with_oil_counters            = params.value("enters_with_oil_counters", 0);
     if (params.contains("vigilance_menace_cost"))
         p.vigilance_menace_cost = ManaCostFromString(params["vigilance_menace_cost"].get<std::string>());
@@ -1781,6 +1784,9 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.tap_self_damage_any_mode = params.value("tap_self_damage_any_mode", false);
     if (params.contains("cycling_cost"))
         p.cycling_cost = ManaCostFromString(params["cycling_cost"].get<std::string>());
+    p.cycling_search_subtype = params.value("cycling_search_subtype", std::string{});
+    if (!p.cycling_search_subtype.empty() && !p.cycling_cost.has_value())
+        throw std::runtime_error("cycling_search_subtype requires cycling_cost");
     // Street Wraith's "Cycling--Pay 2 life": the life part of the cycling cost. The mana part stays in
     // cycling_cost (`""` for a life-only cycle), which every cycle site keys on -- a life cost with no
     // cycling_cost would be read by nothing, so it is a data error, not a silent no-op.
@@ -1819,6 +1825,8 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     // --- Snow (see the CardParams snow block) ---
     p.pt_equals_snow_permanents_you_control   = params.value("pt_equals_snow_permanents_you_control", false);
     p.pt_equals_snow_permanents_on_battlefield = params.value("pt_equals_snow_permanents_on_battlefield", false);
+    p.pt_equals_forests_you_control = params.value("pt_equals_forests_you_control", false);
+    p.pt_equals_forests_plus_treefolk_you_control = params.value("pt_equals_forests_plus_treefolk_you_control", false);
     p.damage_equals_snow_permanents = params.value("damage_equals_snow_permanents", false);
     if (params.contains("ice_counter_cost"))
         p.ice_counter_cost = ManaCostFromString(params["ice_counter_cost"].get<std::string>());
@@ -2397,6 +2405,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.chooses_creature_type     = params.value("chooses_creature_type", false);
     p.choose_type_on_enter      = params.value("choose_type_on_enter", false);
     p.upkeep_look_top_chosen_type_to_hand = params.value("upkeep_look_top_chosen_type_to_hand", false);
+    p.upkeep_kinship_free_play = params.value("upkeep_kinship_free_play", false);
     p.chosen_type_added_to_self = params.value("chosen_type_added_to_self", false);
     p.own_creature_enters_opp_life_loss = params.value("own_creature_enters_opp_life_loss", 0);
     p.own_creature_enters_opp_damage = params.value("own_creature_enters_opp_damage", 0);
@@ -2411,6 +2420,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.other_chosen_subtype_enters_counters = params.value("other_chosen_subtype_enters_counters", 0);
     p.lord_affects_chosen_subtype = params.value("lord_affects_chosen_subtype", false);
     p.etb_self_creates_tokens   = params.value("etb_self_creates_tokens", 0);
+    p.etb_food_tokens = params.value("etb_food_tokens", 0);
     p.etb_damage_any            = params.value("etb_damage_any", 0);
     p.etb_destroy_opp_creature  = params.value("etb_destroy_opp_creature", false);
     p.etb_tap_opp_creature      = params.value("etb_tap_opp_creature", false);
@@ -2635,6 +2645,9 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.mana_requires_land_subtype   = params.value("mana_requires_land_subtype", std::string{});
     p.untap_target_land = params.value("untap_target_land", false);
     p.etb_team_pump_per_creature   = params.value("etb_team_pump_per_creature", false);
+    p.etb_team_pump_power = params.value("etb_team_pump_power", 0);
+    p.etb_team_pump_tough = params.value("etb_team_pump_tough", 0);
+    p.etb_team_untap = params.value("etb_team_untap", false);
     p.etb_other_creatures_pump_power = params.value("etb_other_creatures_pump_power", 0);   // End-Raze Forerunners
     p.etb_other_creatures_pump_tough = params.value("etb_other_creatures_pump_tough", 0);
     p.etb_other_creatures_grant_vigilance = params.value("etb_other_creatures_grant_vigilance", false);
@@ -2730,6 +2743,8 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
         params.value("own_creature_enters_lifegain_toughness", false);
     p.own_creature_enters_self_counters =
         params.value("own_creature_enters_self_counters", 0);
+    p.evolve = params.value("evolve", false);
+    p.counter_put_creates_squirrel = params.value("counter_put_creates_squirrel", false);
     p.own_creature_enters_self_temp_power =
         params.value("own_creature_enters_self_temp_power", 0);   // Mausoleum Wanderer
     p.own_creature_enters_self_temp_tough =
@@ -2958,6 +2973,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.tap_lifegain_per_subtype = params.value("tap_lifegain_per_subtype", std::string{});
     p.tap_lifegain_count_all   = params.value("tap_lifegain_count_all", false);
     p.tap_lifegain_flat        = params.value("tap_lifegain_flat", 0);   // Staff of Domination
+    p.tap_lifegain_sacrifice_self = params.value("tap_lifegain_sacrifice_self", false);
     if (!p.tap_lifegain_per_subtype.empty() || p.tap_lifegain_flat > 0)
     {
         p.tap_lifegain_cost =

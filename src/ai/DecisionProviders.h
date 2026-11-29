@@ -476,6 +476,16 @@ public:
     { return { CertState::NotAssessed, "NOT ASSESSED. Gravecrawler recursion and Gray Merchant devotion need a deck-specific upper bound." }; }
 };
 
+class TreefolkProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "Treefolk"; }
+    bool CyclesAreSearched() const override { return true; }
+    std::vector<std::string> SearchedCycleSources(const GameState& s) const override;
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed, "NOT ASSESSED. Forestcycling and upkeep free casts need a deck-specific upper bound." }; }
+};
+
 // Mill's own provider keeps its decisions on the Generic surface. The signature
 // is gated on library-mill effects, not on fetch lands shared by other decks.
 // Hedron's searched four-trigger periodic target policy is the deck's explicit

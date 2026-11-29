@@ -17453,6 +17453,17 @@ static int ProjectPlanWalk(GameState& t, const GameState& state, const std::vect
                 { q.temp_power_bonus += x; q.temp_tough_bonus += x; }
             }
         }
+        if (pump && (d->params.etb_team_pump_power != 0 || d->params.etb_team_pump_tough != 0))
+        {
+            for (Permanent& q : t.battlefield)
+            {
+                if (q.controller_index == active && (q.card.IsCreature() || q.is_animated))
+                {
+                    q.temp_power_bonus += d->params.etb_team_pump_power;
+                    q.temp_tough_bonus += d->params.etb_team_pump_tough;
+                }
+            }
+        }
         if (pump && d->params.etb_other_creatures_pump_power != 0)
         {
             // End-Raze Forerunners' resolution (FireOwnEtbTriggersBody): +P/+T on every OTHER own creature.
@@ -17849,7 +17860,8 @@ static void BuildAttackTapCtx(const GameState& state, bool is_pre_combat, int pe
         {
             const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
             if (d == nullptr) { continue; }
-            if (pump && (d->params.etb_team_pump_per_creature || d->params.etb_other_creatures_pump_power != 0)
+            if (pump && (d->params.etb_team_pump_per_creature || d->params.etb_team_pump_power != 0
+                         || d->params.etb_other_creatures_pump_power != 0)
                 && d->card.IsCreature()) { f |= kWalkPump; }   // + End-Raze Forerunners (Boars I3a)
             if (life && d->params.cast_lifegain > 0 && !d->params.solo_target_trick
                 && (d->card.IsInstant() || d->card.IsSorcery())) { f |= kWalkLife; }
@@ -18761,7 +18773,11 @@ static int EvalCard(const CardDefinition& def, const GameState& state, int chose
                   : def.params.pt_equals_snow_permanents_you_control
                   ? SnowPermanentCount(state, state.active_player_index) + 1
                   : def.params.pt_equals_snow_permanents_on_battlefield
-                  ? SnowPermanentCount(state, -1) + 1 : 0;
+                  ? SnowPermanentCount(state, -1) + 1
+                  : def.params.pt_equals_forests_you_control
+                  ? TreefolkForestCdaCount(state, state.active_player_index, false)
+                  : def.params.pt_equals_forests_plus_treefolk_you_control
+                  ? TreefolkForestCdaCount(state, state.active_player_index, true) + 1 : 0;
         // "This creature enters with N +1/+1 counters on it" (Mossborn Hydra, a printed 0/0): price
         // the body it IS the instant it resolves (doubler-aware, exactly what PutPlusCounters will
         // put), or a 0/0 scores 0 here and the greedy leaf never deploys it. Its landfall doubling is
@@ -41107,6 +41123,8 @@ static bool BoardHasScalingAttacker(const GameState& state)
             || d->params.power_equals_creature_count
             || d->params.pt_equals_snow_permanents_you_control    // Abominable Treefolk: every
             || d->params.pt_equals_snow_permanents_on_battlefield // snow cast pre-combat pumps it
+            || d->params.pt_equals_forests_you_control
+            || d->params.pt_equals_forests_plus_treefolk_you_control
             || d->params.scales_per_matching) { return true; }
     }
     return false;
@@ -41464,6 +41482,8 @@ static DecisionProvider::MainPhase ClassifyMainPhase(const GameState& state,
         || p.power_equals_creature_count
         || p.pt_equals_snow_permanents_you_control
         || p.pt_equals_snow_permanents_on_battlefield
+        || p.pt_equals_forests_you_control
+        || p.pt_equals_forests_plus_treefolk_you_control
         || p.static_artifact_threshold > 0   // Goblin Tomb Raider: hasty whenever an artifact is out
         || p.attack_with_n_threshold > 0     // Harbin: on the battlefield at declare-attackers, even sick
         // Morph INT-1 pump family: every payload is this turn's combat (Berserk, Legion Leadership,
@@ -82224,8 +82244,18 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // non-Goblin creature -> other decks byte-identical.
             // CHAMPION's searched exile pick (enchant_target; lockstep with EffectHandler::EnterBattlefield).
             const ChampionPinScope _champ(cast_number, def.params.champion_subtype.empty() ? 0 : enchant_target);
-            FireOwnEtbTriggers(state, state.active_player_index,
-                           static_cast<int>(state.battlefield.size()) - 1, tutor_target, chosen_x);
+            // The enter watchers may append a token before this creature's own ETB resolves
+            // (Scurry Oak evolves when a larger Treefolk enters). Find the cast instance rather
+            // than assuming it is still the last battlefield entry.
+            for (int slot = 0; slot < static_cast<int>(state.battlefield.size()); ++slot)
+            {
+                if (state.battlefield[slot].card.m_number == cast_number)
+                {
+                    FireOwnEtbTriggers(state, state.active_player_index, slot,
+                                       tutor_target, chosen_x);
+                    break;
+                }
+            }
 
             // Devoured creatures' death triggers fire only now, with the devouring creature already
             // on the battlefield (CR) -- so Tukatongue Thallid's replacement Saproling arrives too
@@ -83982,6 +84012,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // Curator's triggers, with the seed's SEARCHED disposition j (before the draw / the walk).
         ResolveDiscardScryTriggers(state, me, DiscardScryTriggers(state, me), seed.devour_count);
         OnCardCycled(state, me, sd->params.cycling_mill_opponent);   // D3b -- searched chain
+        const bool typecycled = ResolveTypecycling(state, me, *sd, seed.tutor_target.str());
         std::vector<Action>* const rec_sink = sink_stack.empty() ? out_breakpoint : sink_stack.back();
         std::size_t rec_idx = std::numeric_limits<std::size_t>::max();
         if (out_breakpoint != nullptr && rec_sink != nullptr)
@@ -84004,12 +84035,12 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         auto step_sink = [&]() -> std::vector<Action>*
         { return rec_idx < rec_sink->size() ? &(*rec_sink)[rec_idx].breakpoint_casts : nullptr; };
         int fc_real = kCycFcDefault;
-        const bool replaced = cyclone_replaced_draw(*sd, seed.ponder_keep, fc_real,
+        const bool replaced = !typecycled && cyclone_replaced_draw(*sd, seed.ponder_keep, fc_real,
                                                     rec_idx != std::numeric_limits<std::size_t>::max()
                                                         ? step_sink() : nullptr);
         if (rec_idx != std::numeric_limits<std::size_t>::max())
         { (*rec_sink)[rec_idx].ponder_keep = replaced ? fc_real : seed.ponder_keep; }
-        if (!replaced)
+        if (!replaced && !typecycled)
         {
             const DrawAttemptResult draw = AttemptDrawIntoHand(state, me, HandEntryReason::Draw);
             if (!draw.satisfied) { state.player_lost_on_draw = true; }
@@ -85107,6 +85138,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                                            DiscardScryTriggers(state, state.active_player_index), -1);
                 // D2 -- the human-play cycle site.
                 OnCardCycled(state, state.active_player_index, sd->params.cycling_mill_opponent);
+                if (ResolveTypecycling(state, state.active_player_index, *sd,
+                                       a.tutor_target.str(), /*human_repick=*/true)) { continue; }
                 // Unpredictable Cyclone replaces the draw (the human answers the free cast at resolution).
                 int fc_real = kCycFcDefault;
                 if (cyclone_replaced_draw(*sd, kCycFcDefault, fc_real, nullptr)) { continue; }
@@ -87426,7 +87459,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // record is pushed BEFORE the walk (hazard R2), so the hit's nested breakpoint records nest under
             // the record the executor replays, and it carries the realised free-cast choice.
             bool dig_replaced = false;
-            if (!is_sac && CycleDrawReplacer(state, state.active_player_index, *sd) != nullptr)
+            const bool typecycled = !is_sac && ResolveTypecycling(state, state.active_player_index, *sd);
+            if (!is_sac && !typecycled && CycleDrawReplacer(state, state.active_player_index, *sd) != nullptr)
             {
                 std::vector<Action>* rep_sink = nullptr;
                 if (out_breakpoint)
@@ -87449,7 +87483,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // if the library is empty (can't draw from an empty library).
             bool drew_land = false;
             std::string drawn_land_name;   // filled only under the drawn-land hook (see below)
-            if (!dig_replaced)
+            if (!dig_replaced && !typecycled)
             {
             const DrawAttemptResult draw = AttemptDrawIntoHand(state, state.active_player_index,
                                                                 HandEntryReason::Draw);
@@ -110931,7 +110965,7 @@ static std::vector<TurnSolver::Plan> EnumerateM2PlansBody(const GameState& state
     return plans;
 }
 
-static constexpr std::size_t kPlanDomAssertedSize = 792;   // +0: Plan::combat_dig_choice (Garruk's Harbinger, Beasts D, keyed below; fits padding); +8: Plan::attack_choose_mode_choice (Elder Gargaroth, Beasts C, keyed below); +8: Plan::crossing_land_choice (Maze's End I3, keyed below); +24: Plan::reflect_targets (Stuffy Doll step 3); +8: Plan::sacfod_admit/sacfod_credit (MTG_SAC_FODDER_MENU scheduling/identity tags -- not a play axis, so not keyed).
+static constexpr std::size_t kPlanDomAssertedSize = 800;   // +8: Plan::upkeep_horn_choice widened for Leaf-Crowned Elder kinship and keyed in Xaxes below.
 // Recheck after integrating Boars axes with dynamic Mihail choices.
 // ---- PLAN-LEVEL SUBSET DOMINANCE CENSUS (MTG_PLANDOM_CENSUS, default OFF) ----------------------
 //
@@ -119198,8 +119232,9 @@ static TranspositionTable::Key BuildDedupKeyBeforeLandSearchPins(const GameState
                          static_cast<int>(state.scripted_doth_put),
                          // Herald's Horn's take/leave mask rides the tutor's slot, VALUE-GATED (Boars I1): every
                          // state without a horn pin keeps its exact key.
-                         static_cast<int>(state.scripted_upkeep_tutor)
-                             + (state.scripted_upkeep_horn >= 0 ? (static_cast<int>(state.scripted_upkeep_horn) + 1) << 16 : 0),
+                         static_cast<int>(static_cast<std::uint32_t>(state.scripted_upkeep_tutor)
+                             + (state.scripted_upkeep_horn >= 0
+                                ? (static_cast<std::uint32_t>(state.scripted_upkeep_horn + 1) << 16) : 0)),
                          static_cast<int>(state.scripted_miracle_choice),
                          // Profane Tutor's crossing-chosen fetch (appended: value-gated, own slot).
                          static_cast<int>(state.scripted_suspend_tutor),
@@ -119213,6 +119248,11 @@ static TranspositionTable::Key BuildDedupKeyBeforeLandSearchPins(const GameState
         { Fold(k, 0x9e3779b97f4a7c15ULL ^ (static_cast<std::uint64_t>(i + 1) << 40)
                      ^ static_cast<std::uint64_t>(static_cast<std::uint32_t>(pins[i]))); }
     }
+    // Preserve every existing Horn key (its old masks fit below 65535), while distinguishing the
+    // upper bits of Leaf-Crowned Elder's widened kinship/tutor pin. The low 16 bits ride the old
+    // tutor slot above; without this fold two different nested tutor choices could dedup together.
+    if (state.scripted_upkeep_horn >= 65535)
+    { Fold(k, 0x4B494E53484950ULL); Fold(k, static_cast<std::uint64_t>(state.scripted_upkeep_horn)); }
     if (state.scripted_early_ondemand_crack) { Fold(k, 0xEA4CCA11ull); }
     for (int v : state.scripted_boundary_dredge)
     { Fold(k, 0xD0ED6E12ull); Fold(k, static_cast<std::uint64_t>(v + 1)); }
@@ -122933,7 +122973,8 @@ static bool HornUncoveredPending(const GameState& state)
     {
         if (p.controller_index != state.active_player_index || p.def_absent) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d != nullptr && d->params.upkeep_look_top_chosen_type_to_hand) { return true; }
+        if (d != nullptr && (d->params.upkeep_look_top_chosen_type_to_hand
+                          || d->params.upkeep_kinship_free_play)) { return true; }
     }
     return false;
 }
@@ -123425,7 +123466,7 @@ public:
         if (klothys_) { sx.scripted_boundary_klothys = klothys_rank_; }
         if (keranos_) { sx.scripted_boundary_keranos = keranos_rank_; }
         if (fu_) { sx.scripted_eot_face_up = static_cast<std::int16_t>(fu_rank_); }
-        if (horn_) { sx.scripted_upkeep_horn = static_cast<std::int16_t>(horn_rank_); }
+        if (horn_) { sx.scripted_upkeep_horn = horn_rank_; }
         if (ulk_) { SetLegendKeepUpkeepPin(sx, ulk_menu_[ulk_rank_]); }
         if (cl_) { sx.scripted_crossing_lands = ClPack(); }
     }
@@ -123470,7 +123511,7 @@ public:
     int KlothysPin() const { return klothys_ && klothys_width_ > 1 ? klothys_rank_ : -2; }
     int KeranosPin() const { return keranos_ && keranos_width_ > 1 ? keranos_rank_ : -2; }
     int FaceUpPin() const { return fu_ && fu_width_ > 1 ? fu_rank_ : -2; }
-    int HornPin() const { return horn_ && horn_width_ > 1 ? horn_rank_ : -2; }
+    std::int64_t HornPin() const { return horn_ && horn_width_ > 1 ? horn_rank_ : -2; }
     int UpkeepLegendPin() const { return ulk_ && ulk_width_ > 1 ? ulk_menu_[ulk_rank_] : -2; }
     // The crossing-land pin to RECORD: the ranks this crossing resolved, when any ordinal had a choice (-2 = none).
     std::int64_t CrossingLandPin() const
@@ -123493,7 +123534,7 @@ public:
         if (KlothysPin() != -2) { p.next_klothys_choice = KlothysPin(); }
         if (KeranosPin() != -2) { p.next_keranos_choice = KeranosPin(); }
         if (FaceUpPin() != -2) { p.eot_face_up_choice = static_cast<std::int16_t>(FaceUpPin()); }
-        if (HornPin() != -2) { p.upkeep_horn_choice = static_cast<std::int16_t>(HornPin()); }
+        if (HornPin() != -2) { p.upkeep_horn_choice = HornPin(); }
         if (UpkeepLegendPin() != -2) { p.upkeep_legend_keep_choice = static_cast<std::int8_t>(UpkeepLegendPin()); }
         if (CrossingLandPin() != -2) { p.crossing_land_choice = CrossingLandPin(); }
     }
@@ -123501,12 +123542,12 @@ public:
     void RecordOnState(GameState& sx, int echo_pin, int doth_pin, int tutor_pin, int stut_pin,
                        int miracle_pin, int grace_pin, int emeria_pin, int land_pin,
                        const std::vector<int>& dredge_pins, int klothys_pin, int keranos_pin,
-                       int face_up_pin = -2, int horn_pin = -2, int ulk_pin = -2,
+                       int face_up_pin = -2, std::int64_t horn_pin = -2, int ulk_pin = -2,
                        std::int64_t cl_pin = -2) const
     {
         if (cl_pin != -2) { sx.scripted_crossing_lands = cl_pin; }
         if (ulk_pin != -2) { SetLegendKeepUpkeepPin(sx, ulk_pin); }
-        if (horn_pin != -2) { sx.scripted_upkeep_horn = static_cast<std::int16_t>(horn_pin); }
+        if (horn_pin != -2) { sx.scripted_upkeep_horn = horn_pin; }
         if (face_up_pin != -2) { sx.scripted_eot_face_up = static_cast<std::int16_t>(face_up_pin); }
         if (echo_pin != -2) { sx.scripted_echo = static_cast<std::int16_t>(echo_pin); }
         if (doth_pin != -2) { sx.scripted_doth_put = doth_pin; }
@@ -123636,8 +123677,8 @@ private:
     int              keranos_width_ = 1;
     bool             fu_ = false;                     // morph's opponent-end-step flip is decided at this crossing
     bool             horn_ = false;                   // Herald's Horn's upkeep take/leave is decided at this crossing
-    int              horn_rank_ = 0;
-    int              horn_width_ = 1;
+    std::int64_t     horn_rank_ = 0;
+    std::int64_t     horn_width_ = 1;
     bool             ulk_ = false;                    // the next upkeep's legend keep is decided at this crossing (LK3)
     int              ulk_rank_ = 0;
     bool             cl_ = false;   // the crossing land puts (Manabond / Burgeoning, I3)
@@ -123843,7 +123884,11 @@ bool BoundaryFan::Cross(GameState& sx)
     if (klothys_) { klothys_width_ = std::max(1, klothys_width); }
     if (keranos_) { keranos_width_ = std::max(1, keranos_width); }
     t_upkeep_horn_probe = prior_horn_probe;
-    if (horn_) { horn_width_ = 1 << std::min(horn_residuals, kHornPinOrdinals); }
+    // A kinship cast can change the top card seen by later upkeep triggers. A pin
+    // that declines an earlier cast may therefore expose fewer decisions than a
+    // prior pin. Keep the widest observed mask so the odometer still visits every
+    // later rank discovered on another branch.
+    if (horn_) { horn_width_ = std::max(horn_width_, std::int64_t{1} << std::min(horn_residuals, kHornPinOrdinals)); }
     t_crossing_land_probe = prior_cl_probe;
     if (cl_)
     {
@@ -124329,7 +124374,7 @@ int TurnSolver::ChooseRealCrossingLand(GameState& state, int depth, int max_turn
 // Herald's Horn's crossing node (Boars I1): the ChooseRealCrossingLand shape exactly -- iteratively deepened over
 // the horn digit's crossings, the winner left on the state and returned (-2 = nothing to decide: no Horn, a pin
 // already covering the upkeep, or no residual decision on this crossing).
-int TurnSolver::ChooseRealCrossingHorn(GameState& state, int depth, int max_turns,
+std::int64_t TurnSolver::ChooseRealCrossingHorn(GameState& state, int depth, int max_turns,
                                        SearchBudget* budget, bool second_main)
 {
     if (depth <= 0) { return -2; }
@@ -124337,7 +124382,7 @@ int TurnSolver::ChooseRealCrossingHorn(GameState& state, int depth, int max_turn
     if (!check.HornLive()) { return -2; }
     RevealLogPause _rlp;
     TranspositionTable tt;
-    int chosen = -2;
+    std::int64_t chosen = -2;
     // Nothing to decide unless some crossing has a pin: answer that from the crossings alone, before any rollout
     // (CrossingFanWide, an identity -- the pass-0 loop below would return the same thing after its rollouts).
     if (CrossingWidthProbeOn(/*last_node=*/false))
@@ -124351,7 +124396,8 @@ int TurnSolver::ChooseRealCrossingHorn(GameState& state, int depth, int max_turn
         if (sub > 0 && budget != nullptr && (budget->Exhausted() || budget->Overrun())) { break; }
         CrossingPassCeiling _cpc(budget, sub);   // a pass that will be discarded stops where it becomes discardable
         BoundaryFan fan(state, /*with_echo=*/false, false, false, false, false, /*horn_only=*/true);
-        int best_wt = max_turns + 2, best_pin = -2;
+        int best_wt = max_turns + 2;
+        std::int64_t best_pin = -2;
         bool wide = false;
         while (fan.Next())
         {
@@ -124367,7 +124413,7 @@ int TurnSolver::ChooseRealCrossingHorn(GameState& state, int depth, int max_turn
         if (sub > 0 && budget != nullptr && (budget->Exhausted() || budget->Overrun())) { break; }
         chosen = best_pin;
     }
-    if (chosen != -2) { state.scripted_upkeep_horn = static_cast<std::int16_t>(chosen); }
+    if (chosen != -2) { state.scripted_upkeep_horn = chosen; }
     return chosen;
 }
 std::vector<TurnSolver::Plan> TurnSolver::EnumerateM2HostPlansForTest(const GameState& state)
@@ -124378,9 +124424,9 @@ bool TurnSolver::HoldPassAppendedForTest(const GameState& state, const std::vect
     (void)state;   // the pass no longer depends on the board (IdlePassMissing, USER 2026-11-22)
     return !plans.empty() && IdlePassMissing(plans);
 }
-std::vector<std::pair<int, int>> TurnSolver::HornBoundaryForTest(const GameState& state)
+std::vector<std::pair<std::int64_t, int>> TurnSolver::HornBoundaryForTest(const GameState& state)
 {
-    std::vector<std::pair<int, int>> out;
+    std::vector<std::pair<std::int64_t, int>> out;
     BoundaryFan fan(state, /*with_echo=*/false);
     while (fan.Next())
     {
@@ -126155,7 +126201,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
             int  best_keranos = -2;
             int  best_face_up = -2;
             std::int64_t best_cl = -2;
-            int  best_horn = -2;
+            std::int64_t best_horn = -2;
             int  best_ulk = -2;
             std::vector<int> best_dredge;
             bool have      = false;
@@ -126276,7 +126322,7 @@ static void StampBoundaryPins(TurnSolver::Plan& p, const TurnSolver::SearchLine&
     if (tail.boundary_keranos != -2) { p.next_keranos_choice = tail.boundary_keranos; }
     if (tail.boundary_face_up != -2) { p.eot_face_up_choice = static_cast<std::int16_t>(tail.boundary_face_up); }
     if (tail.boundary_crossing_lands != -2) { p.crossing_land_choice = tail.boundary_crossing_lands; }
-    if (tail.boundary_horn != -2) { p.upkeep_horn_choice = static_cast<std::int16_t>(tail.boundary_horn); }
+    if (tail.boundary_horn != -2) { p.upkeep_horn_choice = tail.boundary_horn; }
     if (tail.boundary_ulk != -2) { p.upkeep_legend_keep_choice = static_cast<std::int8_t>(tail.boundary_ulk); }
     if (!tail.boundary_dredge_pins.empty()) { p.next_draw_dredge_pins = tail.boundary_dredge_pins; }
 }
@@ -135854,7 +135900,8 @@ static void VampCandCensus(const TurnSolver::Plan& plan, bool is_pre_combat)
 struct BoundaryChoice
 {
     int echo = -2, doth = -2, tutor = -2, stut = -2, miracle = -2, grace = -2, emeria = -2, land = -2;
-    int klothys = -2, keranos = -2, face_up = -2, horn = -2, ulk = -2;
+    int klothys = -2, keranos = -2, face_up = -2, ulk = -2;
+    std::int64_t horn = -2;
     std::int64_t crossing_lands = -2;   // Manabond / Burgeoning (I3)
     std::vector<int> dredge;
 };
@@ -135873,7 +135920,7 @@ static void RecordBoundaryChoice(TurnSolver::Plan& p, const BoundaryChoice& bc)
     if (bc.keranos != -2) { p.next_keranos_choice = bc.keranos; }
     if (bc.face_up != -2) { p.eot_face_up_choice = static_cast<std::int16_t>(bc.face_up); }
     if (bc.crossing_lands != -2) { p.crossing_land_choice = bc.crossing_lands; }
-    if (bc.horn != -2) { p.upkeep_horn_choice = static_cast<std::int16_t>(bc.horn); }
+    if (bc.horn != -2) { p.upkeep_horn_choice = bc.horn; }
     if (bc.ulk != -2) { p.upkeep_legend_keep_choice = static_cast<std::int8_t>(bc.ulk); }
 }
 static BoundaryChoice BoundaryChooseByRollout(GameState& copy, int sub_depth, int max_turns, SearchBudget* budget,

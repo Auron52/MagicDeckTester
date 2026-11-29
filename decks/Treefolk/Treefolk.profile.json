@@ -1,0 +1,57 @@
+{
+  "card_scores": {
+    "Bosk Banneret": [
+      0.31189566837447646,
+      0.007951776324227389
+    ],
+    "Burgeoning": [
+      0.0101087266862665
+    ],
+    "Dauntless Dourbark": [
+      0.1337441630182914
+    ],
+    "Dungrove Elder": [
+      -0.03657125816850648,
+      -0.09823144944252249
+    ],
+    "Generous Ent": [
+      0.04517807122849149
+    ],
+    "Great Oak Guardian": [
+      0.05475427350427342
+    ],
+    "Heartwood Storyteller": [
+      -0.18560003635206979
+    ],
+    "Leaf-Crowned Elder": [
+      -0.07315819864490525
+    ],
+    "Scurry Oak": [
+      -0.10717768878006328,
+      -0.13655788655788648
+    ],
+    "Timber Protector": [
+      0.10285217615245923,
+      -0.1401515151515147
+    ],
+    "Treefolk Harbinger": [
+      0.1192466390298712,
+      -0.044811320754717165
+    ],
+    "Wickerbough Elder": [
+      -0.12035254457576894
+    ]
+  },
+  "hand_score_threshold": -1e+18,
+  "mulligan": {
+    "bottom_order": "count_first",
+    "curve_check": "two_drop",
+    "max_lands": 5,
+    "min_color_sources": {},
+    "min_lands": 1,
+    "min_playable": 0,
+    "required_pieces": [],
+    "stop_at": 4
+  },
+  "version": 1
+}

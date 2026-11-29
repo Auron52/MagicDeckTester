@@ -3364,11 +3364,11 @@ void AIEngine::DecideCrossingFetch(GameState& state)
     }
     // Herald's Horn's residual take/leave (Boars I1), when the committed line's crossing recorded none. A leave
     // deviates from what the queued line assumed (its playout took), so it clears that line.
-    const int horn_pin = TurnSolver::ChooseRealCrossingHorn(view, m_lookahead_depth, m_max_turns, &budget,
+    const std::int64_t horn_pin = TurnSolver::ChooseRealCrossingHorn(view, m_lookahead_depth, m_max_turns, &budget,
                                                             m_search_post_combat);
     if (horn_pin != -2)
     {
-        state.scripted_upkeep_horn = static_cast<std::int16_t>(horn_pin);
+        state.scripted_upkeep_horn = horn_pin;
         if (horn_pin != 0) { m_committed_line.clear(); }
     }
     // The NEXT upkeep's legend-rule keep (Boars LK3), when the committed line's crossing recorded none (no-op without
@@ -10562,6 +10562,8 @@ AIEngine::DigOutcome AIEngine::PerformDigFull(GameState& state, const std::strin
                                    DiscardScryTriggers(state, state.active_player_index), scry_pin);
         // D1 -- the executor's cycle site: Hollow One's counter + Drannith Stinger's trigger.
         OnCardCycled(state, state.active_player_index, sd->params.cycling_mill_opponent);
+        if (ResolveTypecycling(state, state.active_player_index, *sd))
+        { return DigOutcome::DrewLand; }
         // UNPREDICTABLE CYCLONE: the draw is REPLACED (lockstep with TurnSolver's cyclone_replaced_draw:
         // walk -> cast the hit -> bottom the rest in a random order -> the Remand). The human never reaches
         // this site (human play applies through TurnSolver), so there is no chooser here.

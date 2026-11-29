@@ -1665,7 +1665,7 @@ struct GameState
     // Written at the turn's apply / the crossing's Stamp and consumed + cleared by that upkeep
     // (PerformUpkeepHornReveal, both worlds). FUTURE-DETERMINING: folded value-gated in dominance::Build(),
     // BuildDedupKey's pending pins and the boundary keys.
-    std::int16_t             scripted_upkeep_horn = -1;
+    std::int64_t             scripted_upkeep_horn = -1;
     // PROFANE TUTOR's off-suspend FETCH (MTG_PROFANE_RESOLVE_FAN, default ON): a suspended tutor_to_hand card
     // arriving at the NEXT upkeep. PACKED kLandSearchPinBits per tutor-search ordinal at that upkeep, in
     // resolution order (a ripple free copy's own search first, then the arrival's), each a rank into the

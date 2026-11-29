@@ -2133,6 +2133,18 @@ bool GenericProvider::ShouldConsiderDig(const GameState& s) const
     return true;
 }
 
+std::vector<std::string> TreefolkProvider::SearchedCycleSources(const GameState& s) const
+{
+    for (const Card& c : s.ActivePlayer().hand)
+    {
+        if (c.m_is_staged) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d && !d->params.cycling_search_subtype.empty())
+        { return {c.m_name.str()}; }
+    }
+    return {};
+}
+
 std::string GenericProvider::SelectDigSource(const GameState& s, const ManaPool& pool,
                                              bool& out_is_sac) const
 {
@@ -28108,6 +28120,7 @@ namespace
     // CardDatabase). Process lifetime, so GameState's raw pointer stays valid.
     const GenericProvider        g_generic;
     const ZombiesProvider        g_zombies;
+    const TreefolkProvider       g_treefolk;
     const MillProvider           g_mill;
     const ExtraTurnsProvider     g_extra_turns;
     const KithkinProvider        g_kithkin;
@@ -30759,6 +30772,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Archetype detection by card params (same shape as GoldFishRunner::DeckUsesSecondMain).
     // Order matters only if a deck mixed signatures; today each is exclusive (verified).
     bool anti = false, th = false, vial = false, hinata = false, burn = false, dragonstorm = false;
+    bool treefolk = false;
     bool mill = false; // gated library effects; fetch lands alone cannot set this signature
     bool extra_turn_resolve = false, extra_turn_signature = false;
     bool slivers = false;   // Hatchery Sliver / Thrumming Hivepool: SliversProvider, inside `vial`
@@ -31677,6 +31691,9 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
         {
             anti = true;
         }
+        if (p.evolve || p.pt_equals_forests_you_control
+            || p.pt_equals_forests_plus_treefolk_you_control
+            || !p.cycling_search_subtype.empty()) { treefolk = true; }
         // Treasure Hunt archetype = the actual flood-combo ENGINE only: Treasure Hunt itself
         // (DrawUntilNonland) or Land's Edge (discard_land_damage). A generic sac-to-draw / cycling /
         // scry-surveil land (Horizon Canopy, Lonely Sandbar, a Temple) is NOT the archetype -- those
@@ -31776,6 +31793,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     if (boars)       { return g_boars; }
     // Sea Creatures: its (interim) signature is carried by no other deck, so the position is free; it must beat `anti`
     // (fetchlands).
+    if (treefolk)    { return g_treefolk; }
     if (sea)         { return g_sea_creatures; }
     if (hydras)      { return g_hydras; }
     if (shadowborn)  { return g_shadowborn; }

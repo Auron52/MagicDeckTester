@@ -116,6 +116,8 @@ struct CardParams
     // On-cast trigger: when the controller casts a spell with MV <= on_cast_trigger_max_mv,
     // deal on_cast_trigger_damage to that player. Used for Eidolon of the Great Revel.
     int on_cast_trigger_max_mv  = 0;
+    // Heartwood Storyteller: a noncreature cast gives each opponent a may-draw trigger.
+    bool noncreature_cast_opponent_may_draw = false;
     int on_cast_trigger_damage  = 0;
     // The widened cap for on_cast_trigger_any_mv (Spellshock) -- above any reachable mana value.
     static constexpr int kOnCastAnyMv = 1 << 20;
@@ -695,6 +697,9 @@ struct CardParams
     // enchantment." The SAME route (PermAbilityMode::CounterDestroyArtEnch) with the counter half of the cost paid in
     // OIL: > 0 = remove this many Permanent::oil_counters instead of one +1/+1 counter (CounterDestroyCostPayable).
     int remove_counter_destroy_art_ench_oil = 0;
+    // Wickerbough Elder uses a -1/-1 counter for this cost, gaining +1/+1 when it pays.
+    bool remove_counter_destroy_art_ench_minus = false;
+    int enters_with_minus_counters = 0;
     // Migloz, Maze Crusher (Beasts E): "Migloz enters with five oil counters on it" -- an as-enters put on
     // Permanent::oil_counters at the universal enter cascade (FireEtbWatchers). 0 = none.
     int enters_with_oil_counters = 0;
@@ -1027,6 +1032,9 @@ struct CardParams
     // discard the card from hand to draw a card. Modelled as an activated ability the
     // AI uses only when the card is surplus (see AIEngine cycling heuristic).
     std::optional<ManaCost> cycling_cost;
+    // Typecycling replaces cycling's draw with a library search for a card with this subtype.
+    // Generous Ent uses "Forest"; the normal cycling watchers still fire.
+    std::string cycling_search_subtype;
 
     // Life-cost cycling (Street Wraith: "Cycling--Pay 2 life."): the LIFE part of the cycling cost,
     // paid in addition to `cycling_cost`'s mana part (Street Wraith carries `cycling_cost: ""`, an
@@ -1198,6 +1206,11 @@ struct CardParams
     // Rimefeather Owl (printed */*): as above but counting snow permanents ON THE BATTLEFIELD,
     // both players' -- global because the Owl's ice ability can make an OPPONENT permanent snow.
     bool pt_equals_snow_permanents_on_battlefield = false;
+
+    // Treefolk CDAs: Dungrove Elder counts Forests; Dauntless Dourbark counts
+    // Forests plus Treefolk (a Forest Treefolk would contribute to both terms).
+    bool pt_equals_forests_you_control = false;
+    bool pt_equals_forests_plus_treefolk_you_control = false;
 
     // Skred (direct_damage rider): damage = number of snow permanents you control, computed on
     // RESOLUTION (CR 608.2b) as a live battlefield scan, never baked at cast. JSON `damage` is 0.
@@ -3336,6 +3349,10 @@ struct CardParams
     // "may" is FOLDED to take where provably dominant (HornTakeFoldHolds) and otherwise SEARCHED
     // (GameState::scripted_upkeep_horn, Plan::upkeep_horn_choice -- a BoundaryFan digit).
     bool upkeep_look_top_chosen_type_to_hand = false;
+    // Leaf-Crowned Elder: kinship at upkeep may reveal a top card sharing a creature type
+    // and play it without paying its mana cost. The shared upkeep resolution handles both
+    // the executor and rollout, using the searched upkeep-reveal pin when applicable.
+    bool upkeep_kinship_free_play = false;
 
     // ---- "As this creature enters, choose a creature type. This creature is the chosen type in
     // addition to its other types." (Metallic Mimic, Adaptive Automaton) -- 2026-09-26, Pirates.
@@ -3382,6 +3399,7 @@ struct CardParams
     // the shared etb_created_token_power/toughness/subtypes spec (Lathliss). A card sets exactly
     // one ETB-token gate, so reusing that spec never conflicts with etb_other_subtype_creates_tokens.
     int etb_self_creates_tokens = 0;
+    int etb_food_tokens = 0;
 
     // ETB single-target burn ("When THIS enters, it deals N damage to any target" — Twinshot
     // Sniper 2). Collapses to the opponent's face vs a passive goldfish (optimal). > 0 gates it.
@@ -4203,6 +4221,11 @@ struct CardParams
     // battlefield at resolution (later arrivals correctly excluded, CR 611.2c). The trample
     // grant is inert (passive opponent never blocks) and not modelled -- disclosed.
     bool etb_team_pump_per_creature = false;
+    // Great Oak Guardian: the targeted player's creatures get a fixed pump and untap.
+    // The passive opponent never casts spells or blocks; targeting our player dominates.
+    int  etb_team_pump_power = 0;
+    int  etb_team_pump_tough = 0;
+    bool etb_team_untap = false;
     // End-Raze Forerunners ETB (Boars I3a): "other creatures you control get +P/+T and gain vigilance and
     // trample until end of turn". Temp bonuses on every OTHER own creature / animated permanent at
     // RESOLUTION (CR 608.2h; later arrivals get nothing, CR 611.2c), in the shared FireOwnEtbTriggersBody
@@ -4427,6 +4450,11 @@ struct CardParams
     // counters MERGE into one entry -- BuildSimKey folds each Counter entry separately, so
     // un-merged entries would split the transposition key for boards that are actually identical.
     int  own_creature_enters_self_counters = 0;
+    // Scurry Oak: evolve checks the entering creature's live power/toughness against this
+    // creature at trigger and resolution, then puts one +1/+1 counter on itself.
+    bool evolve = false;
+    // One optional Squirrel token per event that puts one or more +1/+1 counters on this creature.
+    bool counter_put_creates_squirrel = false;
     // Mausoleum Wanderer: "Whenever another <enters_watch_subtypes> you control enters, this creature
     // gets +P/+T until end of turn." The until-EOT twin of own_creature_enters_self_counters: the payload
     // goes to temp_power_bonus / temp_tough_bonus (cleared by both cleanup sites), NOT a counter. Fired
@@ -5398,6 +5426,8 @@ struct CardParams
     // (TapLifegainAmount returns it when no subtype is set). Like the subtype it ARMS the mode, so
     // the loader derives tap_lifegain_cost (here "{2}") whenever either is present. 0 = inert.
     int  tap_lifegain_flat = 0;
+    // Food's {2}, {T}, sacrifice itself: gain 3 life. Sacrifice is an activation cost.
+    bool tap_lifegain_sacrifice_self = false;
 
     // ---- Soldiers (2026-10-04) -------------------------------------------------------------------
     // Every field below is new and gated (0 / false / empty / nullopt inert), so every deck that does
@@ -6127,6 +6157,7 @@ inline bool DefHasCreatureEnterWatcher(const CardParams& p)
         || p.own_creature_enters_lifegain > 0
         || p.own_creature_enters_lifegain_toughness
         || p.own_creature_enters_self_counters > 0
+        || p.evolve
         || p.own_creature_enters_self_temp_power > 0     // Mausoleum Wanderer (2026-11-13)
         || p.own_creature_enters_self_temp_tough > 0
         || p.other_nontoken_enters_counter_haste > 0

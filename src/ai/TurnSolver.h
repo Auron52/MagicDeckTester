@@ -2138,7 +2138,7 @@ public:
         // live payable source/target menu. The boundary fan chooses it before draw.
         std::int16_t upkeep_tutor_choice = -1;
         // Herald's Horn's next-upkeep take/leave mask (GameState::scripted_upkeep_horn; -1 = none chosen).
-        std::int16_t upkeep_horn_choice = -1;
+        std::int64_t upkeep_horn_choice = -1;
         std::int8_t miracle_choice = -1; // first-draw optional cast: 0 decline, 1 cast
         // Provider MOVE-ORDER front tier (DecisionProvider::PlanMoveOrderFront; Morph INT-8 (E): plans that
         // cast or regrow a Berserk-shape doubler are tried first). ORDERING ONLY, sorted below atk_forfeit and
@@ -3281,10 +3281,10 @@ public:
                                       SearchBudget* budget, bool second_main);
     // ...and Herald's Horn's upkeep "may" (Boars I1): a residual take/leave the committed line left unpinned is
     // searched at the end of the real turn; the winner goes to state.scripted_upkeep_horn (-2 = nothing to decide).
-    static int ChooseRealCrossingHorn(GameState& state, int depth, int max_turns,
+    static std::int64_t ChooseRealCrossingHorn(GameState& state, int depth, int max_turns,
                                       SearchBudget* budget, bool second_main);
     // Test hook: every crossing the horn axis makes from `state`, as (recorded pin or -2, hand size after it).
-    static std::vector<std::pair<int, int>> HornBoundaryForTest(const GameState& state);
+    static std::vector<std::pair<std::int64_t, int>> HornBoundaryForTest(const GameState& state);
     // Test hook: whether the main-phase hosts (FSLineWin's idle node, SolveWithLookahead) append the HOLD pass
     // to `plans` (the face-up flip hold, or the Stuffy Doll self-ping hold) -- the enumeration itself never
     // offers an empty main-1 plan once the land drop is spent.
@@ -4691,7 +4691,7 @@ public:
         // caller stamps it there (StampBoundaryPins); -2 = nothing chosen. Never set by FSLineWin itself.
         int boundary_doth = -2;
         int boundary_tutor = -2;
-        int boundary_horn = -2;    // ...and Herald's Horn's take/leave mask (Plan::upkeep_horn_choice)
+        std::int64_t boundary_horn = -2;    // upkeep reveal pin (Horn and kinship)
         int boundary_ulk = -2;     // ...and the next upkeep's legend keep (Plan::upkeep_legend_keep_choice, LK3)
         int boundary_miracle = -2;
         int boundary_stut = -2;   // ...and Profane Tutor's off-suspend fetch (Plan::suspend_tutor_choice)

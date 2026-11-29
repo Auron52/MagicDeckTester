@@ -1,6 +1,135 @@
 {
  "cards": [
   {
+   "name": "Dungrove Elder",
+   "mana_cost": "{2}{G}",
+   "types": ["Creature"],
+   "subtypes": ["Treefolk"],
+   "keywords": ["Hexproof"],
+   "power": 0,
+   "toughness": 0,
+   "oracle_text": "Hexproof (This creature can't be the target of spells or abilities your opponents control.)\nDungrove Elder's power and toughness are each equal to the number of Forests you control.",
+   "template": "vanilla_creature",
+   "parameters": {"pt_equals_forests_you_control": true}
+  },
+  {
+   "name": "Dauntless Dourbark",
+   "mana_cost": "{3}{G}",
+   "types": ["Creature"],
+   "subtypes": ["Treefolk", "Warrior"],
+   "keywords": [],
+   "power": 0,
+   "toughness": 0,
+   "oracle_text": "Dauntless Dourbark's power and toughness are each equal to the number of Forests you control plus the number of Treefolk you control.\nThis creature has trample as long as you control another Treefolk. [PARTIAL, PROVISIONAL: conditional trample is not applied. The passive opponent never blocks, so the grant cannot change combat damage. User sign-off pending.]",
+   "template": "vanilla_creature",
+   "parameters": {"pt_equals_forests_plus_treefolk_you_control": true}
+  },
+  {
+   "name": "Wickerbough Elder",
+   "mana_cost": "{3}{G}",
+   "types": ["Creature"],
+   "subtypes": ["Treefolk", "Shaman"],
+   "keywords": [],
+   "power": 4,
+   "toughness": 4,
+   "oracle_text": "This creature enters with a -1/-1 counter on it.\n{G}, Remove a -1/-1 counter from this creature: Destroy target artifact or enchantment.",
+   "template": "custom",
+   "parameters": {
+    "enters_with_minus_counters": 1,
+    "remove_counter_destroy_art_ench_cost": "{G}",
+    "remove_counter_destroy_art_ench_minus": true
+   }
+  },
+  {
+   "name": "Timber Protector",
+   "mana_cost": "{4}{G}",
+   "types": ["Creature"],
+   "subtypes": ["Treefolk", "Warrior"],
+   "keywords": [],
+   "power": 4,
+   "toughness": 6,
+   "oracle_text": "Other Treefolk creatures you control get +1/+1.\nOther Treefolk and Forests you control have indestructible. [PARTIAL, PROVISIONAL: the indestructible grant is not applied. The passive opponent has no destruction effects, and this deck has no effect that destroys its own Treefolk or Forests; the grant cannot change a goldfish outcome. User sign-off pending.]",
+   "template": "lord_effect",
+   "parameters": {
+    "subtypes_affected": ["Treefolk"],
+    "power_bonus": 1,
+    "tough_bonus": 1,
+    "lord_excludes_self": true
+   }
+  },
+  {
+   "name": "Heartwood Storyteller",
+   "mana_cost": "{1}{G}{G}",
+   "types": ["Creature"],
+   "subtypes": ["Treefolk"],
+   "keywords": [],
+   "power": 2,
+   "toughness": 3,
+   "oracle_text": "Whenever a player casts a noncreature spell, each of that player's opponents may draw a card. [The passive opponent chooses to draw when it has a library card. It never casts spells itself.]",
+   "template": "vanilla_creature",
+   "parameters": {"noncreature_cast_opponent_may_draw": true}
+  },
+  {
+   "name": "Great Oak Guardian",
+   "mana_cost": "{5}{G}",
+   "types": ["Creature"],
+   "subtypes": ["Treefolk"],
+   "keywords": ["Flash", "Reach"],
+   "power": 4,
+   "toughness": 5,
+   "oracle_text": "Flash (You may cast this spell any time you could cast an instant.)\nReach\nWhen this creature enters, creatures target player controls get +2/+2 until end of turn. Untap them. [PARTIAL, PROVISIONAL: the target-player choice resolves to this creature's controller; buffing the passive opponent's creatures cannot help win a goldfish. Flash casting on the opponent's turn is not searched. User sign-off pending.]",
+   "template": "custom",
+   "parameters": {
+    "etb_team_pump_power": 2,
+    "etb_team_pump_tough": 2,
+    "etb_team_untap": true
+   }
+  },
+  {
+   "name": "Treefolk Harbinger",
+   "mana_cost": "{G}",
+   "types": ["Creature"],
+   "subtypes": ["Treefolk", "Druid"],
+   "keywords": [],
+   "power": 0,
+   "toughness": 3,
+   "oracle_text": "When this creature enters, you may search your library for a Treefolk or Forest card, reveal it, then shuffle and put that card on top.",
+   "template": "custom",
+   "parameters": {
+    "tutor_to_top": true,
+    "tutor_types": ["Treefolk", "Forest"],
+    "tutor_shuffle_after": true,
+    "tutor_optional": true
+   }
+  },
+  {
+   "name": "Bosk Banneret",
+   "mana_cost": "{1}{G}",
+   "types": ["Creature"],
+   "subtypes": ["Treefolk", "Shaman"],
+   "keywords": [],
+   "power": 1,
+   "toughness": 3,
+   "oracle_text": "Treefolk spells and Shaman spells you cast cost {1} less to cast.",
+   "template": "vanilla_creature",
+   "parameters": {
+    "reduces_spell_subtype": "Treefolk",
+    "reduces_spell_subtype_also": "Shaman"
+   }
+  },
+  {
+   "name": "Leaf-Crowned Elder",
+   "mana_cost": "{2}{G}{G}",
+   "types": ["Creature"],
+   "subtypes": ["Treefolk", "Shaman"],
+   "keywords": [],
+   "power": 3,
+   "toughness": 5,
+   "oracle_text": "Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, you may play that card without paying its mana cost.",
+   "template": "custom",
+   "parameters": {"upkeep_kinship_free_play": true}
+  },
+  {
    "name": "Diregraf Ghoul",
    "mana_cost": "{B}",
    "types": ["Creature"],
@@ -5007,7 +5136,7 @@
     "Oko"
    ],
    "keywords": [],
-   "oracle_text": "+2: Create a Food token. (It's an artifact with \"{2}, {T}, Sacrifice this artifact: You gain 3 life.\")\n+1: Target artifact or creature loses all abilities and becomes a green Elk creature with base power and toughness 3/3.\n-5: Exchange control of target artifact or creature you control and target creature an opponent controls with power 3 or less. [Enters L4. +2 Food token created (its {2},{T},Sac: gain 3 ability = user-approved inert deferral; modeled value = Elk fodder). +1 target is SEARCHED (elk_target, folded into the plan signature): candidates are own Food tokens plus own attack-eligible creatures/artifacts under 3 power. CR 302.6 -- summoning sickness tracks how long you have CONTROLLED the permanent, not how long it has been a creature, so a permanent controlled since the turn began attacks the moment it becomes a 3/3 Elk; Elking a mana dork or a spare artifact is often the strongest line. Eval is target-aware and charges the dork-ramp loss, since losing all abilities kills mana production (a FLAT per-target eval measurably regressed greedy d0). -5 NOT ENUMERATED (user-approved): requires an opponent creature; the only candidates are spawn tokens that never attack/block -- worse than useless to steal at -5. Legend rule engine-enforced (x1).]",
+   "oracle_text": "+2: Create a Food token. (It's an artifact with \"{2}, {T}, Sacrifice this artifact: You gain 3 life.\")\n+1: Target artifact or creature loses all abilities and becomes a green Elk creature with base power and toughness 3/3.\n-5: Exchange control of target artifact or creature you control and target creature an opponent controls with power 3 or less. [Enters L4. +2 Food token created with its {2},{T},Sac: gain 3 life activation; it can also become Elk fodder. +1 target is SEARCHED (elk_target, folded into the plan signature): candidates are own Food tokens plus own attack-eligible creatures/artifacts under 3 power. CR 302.6 -- summoning sickness tracks how long you have CONTROLLED the permanent, not how long it has been a creature, so a permanent controlled since the turn began attacks the moment it becomes a 3/3 Elk; Elking a mana dork or a spare artifact is often the strongest line. Eval is target-aware and charges the dork-ramp loss, since losing all abilities kills mana production (a FLAT per-target eval measurably regressed greedy d0). -5 NOT ENUMERATED (user-approved): requires an opponent creature; the only candidates are spawn tokens that never attack/block -- worse than useless to steal at -5. Legend rule engine-enforced (x1).]",
    "template": "custom",
    "parameters": {
     "loyalty_start": 4,
@@ -20134,6 +20263,51 @@
    "parameters": {
     "fading_counters": 5,
     "fade_exile_target_creature": true
+   }
+  },
+  {
+   "name": "Scurry Oak",
+   "mana_cost": "{2}{G}",
+   "types": ["Creature"],
+   "subtypes": ["Treefolk"],
+   "keywords": [],
+   "power": 1,
+   "toughness": 2,
+   "oracle_text": "Evolve (Whenever a creature you control enters, if that creature has greater power or toughness than this creature, put a +1/+1 counter on this creature.)\nWhenever one or more +1/+1 counters are put on this creature, you may create a 1/1 green Squirrel creature token. [Evolve compares live P/T, including Forest/Treefolk characteristic-defining P/T; each qualifying entry puts one doubler-aware counter. One Squirrel per evolve event, regardless of counter count. The optional token is auto-yes against a passive opponent; this is a provisional viewer collapse. PARTIAL outside this deck: other counter-put sites are not all connected to the Squirrel trigger; Treefolk has no such source.]",
+   "template": "custom",
+   "parameters": {
+    "evolve": true,
+    "counter_put_creates_squirrel": true
+   }
+  },
+  {
+   "name": "Food Token",
+   "mana_cost": "",
+   "types": ["Artifact"],
+   "subtypes": ["Food"],
+   "keywords": [],
+   "oracle_text": "{2}, {T}, Sacrifice this artifact: You gain 3 life. [Token definition for Food made by Generous Ent and Oko. The tap and sacrifice are costs; a freshly created artifact can activate this turn. GainLife fires life-gain watchers. Tokens are created by CreateFoodTokens, not cast.]",
+   "template": "custom",
+   "parameters": {
+    "tap_lifegain_cost": "{2}",
+    "tap_lifegain_flat": 3,
+    "tap_lifegain_sacrifice_self": true
+   }
+  },
+  {
+   "name": "Generous Ent",
+   "mana_cost": "{5}{G}",
+   "types": ["Creature"],
+   "subtypes": ["Treefolk"],
+   "keywords": ["Reach"],
+   "power": 5,
+   "toughness": 7,
+   "oracle_text": "When this creature enters, create a Food token. (It's an artifact with '{2}, {T}, Sacrifice this artifact: You gain 3 life.')\nForestcycling {1} ({1}, Discard this card: Search your library for a Forest card, reveal it, put it into your hand, then shuffle.) [ETB Food uses the same token and activation as Oko. Forestcycling is typecycling, so it fires cycling watchers and replaces the normal draw with a tutor for a card with the Forest subtype; the player chooses among legal Forest names and the library is shuffled.]",
+   "template": "custom",
+   "parameters": {
+    "etb_food_tokens": 1,
+    "cycling_cost": "{1}",
+    "cycling_search_subtype": "Forest"
    }
   }
 ]

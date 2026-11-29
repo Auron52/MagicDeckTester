@@ -991,6 +991,15 @@
     "toughness": null,
     "type_line": "Legendary Land"
   },
+  "Bosk Banneret": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{1}{G}",
+    "oracle_text": "Treefolk spells and Shaman spells you cast cost {1} less to cast.",
+    "power": "1",
+    "toughness": "3",
+    "type_line": "Creature — Treefolk Shaman"
+  },
   "Botanical Sanctum": {
     "cmc": 0.0,
     "keywords": [],
@@ -1796,6 +1805,15 @@
     "toughness": "1",
     "type_line": "Creature — Human Knight"
   },
+  "Dauntless Dourbark": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{3}{G}",
+    "oracle_text": "Dauntless Dourbark's power and toughness are each equal to the number of Forests you control plus the number of Treefolk you control.\nThis creature has trample as long as you control another Treefolk.",
+    "power": "*",
+    "toughness": "*",
+    "type_line": "Creature — Treefolk Warrior"
+  },
   "Daxos, Blessed by the Sun": {
     "cmc": 2.0,
     "keywords": [],
@@ -2195,6 +2213,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Land"
+  },
+  "Dungrove Elder": {
+    "cmc": 3.0,
+    "keywords": [
+      "Hexproof"
+    ],
+    "mana_cost": "{2}{G}",
+    "oracle_text": "Hexproof (This creature can't be the target of spells or abilities your opponents control.)\nDungrove Elder's power and toughness are each equal to the number of Forests you control.",
+    "power": "*",
+    "toughness": "*",
+    "type_line": "Creature — Treefolk"
   },
   "Dwalin, Weaponmaster": {
     "cmc": 2.0,
@@ -3208,6 +3237,22 @@
     "toughness": "1",
     "type_line": "Creature — Elemental"
   },
+  "Generous Ent": {
+    "cmc": 6.0,
+    "keywords": [
+      "Cycling",
+      "Food",
+      "Forestcycling",
+      "Landcycling",
+      "Reach",
+      "Typecycling"
+    ],
+    "mana_cost": "{5}{G}",
+    "oracle_text": "Reach\nWhen this creature enters, create a Food token. (It's an artifact with \"{2}, {T}, Sacrifice this token: You gain 3 life.\")\nForestcycling {1} ({1}, Discard this card: Search your library for a Forest card, reveal it, put it into your hand, then shuffle.)",
+    "power": "5",
+    "toughness": "7",
+    "type_line": "Creature — Treefolk"
+  },
   "Genesis Wave": {
     "cmc": 3.0,
     "keywords": [],
@@ -3567,6 +3612,18 @@
     "toughness": "4",
     "type_line": "Creature — Zombie"
   },
+  "Great Oak Guardian": {
+    "cmc": 6.0,
+    "keywords": [
+      "Flash",
+      "Reach"
+    ],
+    "mana_cost": "{5}{G}",
+    "oracle_text": "Flash (You may cast this spell any time you could cast an instant.)\nReach\nWhen this creature enters, creatures target player controls get +2/+2 until end of turn. Untap them.",
+    "power": "4",
+    "toughness": "5",
+    "type_line": "Creature — Treefolk"
+  },
   "Green Sun's Zenith": {
     "cmc": 1.0,
     "keywords": [],
@@ -3740,6 +3797,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Land — Gate"
+  },
+  "Heartwood Storyteller": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{1}{G}{G}",
+    "oracle_text": "Whenever a player casts a noncreature spell, each of that player's opponents may draw a card.",
+    "power": "2",
+    "toughness": "3",
+    "type_line": "Creature — Treefolk"
   },
   "Hedge Maze": {
     "cmc": 0.0,
@@ -4649,6 +4715,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Sorcery — Arcane"
+  },
+  "Leaf-Crowned Elder": {
+    "cmc": 4.0,
+    "keywords": [
+      "Kinship"
+    ],
+    "mana_cost": "{2}{G}{G}",
+    "oracle_text": "Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, you may play that card without paying its mana cost.",
+    "power": "3",
+    "toughness": "5",
+    "type_line": "Creature — Treefolk Shaman"
   },
   "Leaf-Crowned Visionary": {
     "cmc": 2.0,
@@ -6944,6 +7021,17 @@
     "toughness": null,
     "type_line": "Snow Land"
   },
+  "Scurry Oak": {
+    "cmc": 3.0,
+    "keywords": [
+      "Evolve"
+    ],
+    "mana_cost": "{2}{G}",
+    "oracle_text": "Evolve (Whenever a creature you control enters, if that creature has greater power or toughness than this creature, put a +1/+1 counter on this creature.)\nWhenever one or more +1/+1 counters are put on this creature, you may create a 1/1 green Squirrel creature token.",
+    "power": "1",
+    "toughness": "2",
+    "type_line": "Creature — Treefolk"
+  },
   "Scute Swarm": {
     "cmc": 3.0,
     "keywords": [
@@ -8555,6 +8643,15 @@
     "toughness": "1",
     "type_line": "Creature — Merfolk Wizard"
   },
+  "Timber Protector": {
+    "cmc": 5.0,
+    "keywords": [],
+    "mana_cost": "{4}{G}",
+    "oracle_text": "Other Treefolk creatures you control get +1/+1.\nOther Treefolk and Forests you control have indestructible.",
+    "power": "4",
+    "toughness": "6",
+    "type_line": "Creature — Treefolk Warrior"
+  },
   "Time Warp": {
     "cmc": 5.0,
     "keywords": [],
@@ -8650,6 +8747,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Artifact Land"
+  },
+  "Treefolk Harbinger": {
+    "cmc": 1.0,
+    "keywords": [],
+    "mana_cost": "{G}",
+    "oracle_text": "When this creature enters, you may search your library for a Treefolk or Forest card, reveal it, then shuffle and put that card on top.",
+    "power": "0",
+    "toughness": "3",
+    "type_line": "Creature — Treefolk Druid"
   },
   "Trench Gorger": {
     "cmc": 8.0,
@@ -9223,6 +9329,15 @@
     "power": "2",
     "toughness": "2",
     "type_line": "Creature — Spirit Knight"
+  },
+  "Wickerbough Elder": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{3}{G}",
+    "oracle_text": "This creature enters with a -1/-1 counter on it.\n{G}, Remove a -1/-1 counter from this creature: Destroy target artifact or enchantment.",
+    "power": "4",
+    "toughness": "4",
+    "type_line": "Creature — Treefolk Shaman"
   },
   "Wild Defiance": {
     "cmc": 3.0,

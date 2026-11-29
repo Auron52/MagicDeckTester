@@ -1273,6 +1273,10 @@ inline void CreateTokens(GameState&, int, int, int, int, const std::vector<std::
                          const std::string& = std::string(),
                          const std::vector<std::string>& = std::vector<std::string>(),
                          const std::string& = std::string());   // printed token NAME (Koma's Coil); empty = generated
+inline void CreateFoodTokens(GameState&, int, int);
+inline int TreefolkForestCdaCount(const GameState&, int, bool);
+inline int DynamicBasePower(const CardDefinition&, const GameState&, int);
+inline int DynamicBaseToughness(const CardDefinition&, const GameState&, int);
 // THE TWO ENTER CASCADES. Every site that puts a permanent onto the battlefield calls both, in
 // this order, and they split by WHOSE ability fires:
 //
@@ -4637,6 +4641,21 @@ void PerformTutor(GameState& state, int controller_index, const CardParams& pp,
                          const std::string& target_name = "",
                          const std::string& source_name = "Tutor",
                          bool human_repick = false);
+
+inline bool ResolveTypecycling(GameState& state, int controller, const CardDefinition& def,
+                              const std::string& target_name = "", bool human_repick = false)
+{
+    if (def.params.cycling_search_subtype.empty()) { return false; }
+    CardParams search;
+    search.tutor_to_hand = true;
+    search.tutor_types = {"Land"};
+    search.tutor_required_subtype = def.params.cycling_search_subtype;
+    search.tutor_shuffle_after = true;
+    PerformTutor(state, controller, search, target_name,
+                 def.card.m_name.str() + " (" + def.params.cycling_search_subtype + "cycling)",
+                 human_repick);
+    return true;
+}
 
 // ---- HUMAN-PLAY TUTOR FAN COLLAPSE (viewer-only; MTG_PLAY_TUTOR_FAN_COLLAPSE, DEFAULT ON, =0 off)
 // "TRUE when a CAST of this card re-asks its tutor target at RESOLUTION, so the plan MENU must stop
@@ -8568,6 +8587,7 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
                        std::vector<std::string> kws; };
     std::vector<TokenSpec> to_create;
     int clues = 0;   // Malcolm's investigate, deferred past the loop like to_create
+    int heartwood_draws = 0;
     // Raggadragga's untap + pump triggers (Boars I3b), deferred past the loop like to_create: the untap and the
     // pump change the battlefield the loop walks. Each entry is the source's definition (one per Raggadragga).
     std::vector<const CardDefinition*> untap_pumps;
@@ -8582,6 +8602,9 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
         const Permanent& p = state.battlefield[i];
         const CardDefinition* def = CardDatabase::Instance().LookupCached(p.card);
         if (!def) { continue; }
+        if (def->params.noncreature_cast_opponent_may_draw && p.controller_index == active
+            && !cast_def.card.IsCreature())
+        { ++heartwood_draws; }
 
         // Malcolm, the Eyes: "Whenever you cast your SECOND spell each turn, investigate." Every
         // cast site increments spells_cast_this_turn BEFORE calling here, so == N is exact; it
@@ -8932,6 +8955,10 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
             }
         }
     }
+
+    if (heartwood_draws > 0 && state.opponent_library_dealt
+        && !state.players[1 - active].library.empty())
+    { TriggeredDraw(state, 1 - active, heartwood_draws, /*sink_skips_speculation=*/true); }
 
     for (const TokenSpec& s : to_create)
     { CreateTokens(state, active, s.n, s.p, s.t, s.subs, s.color, s.kws); }   // bulk
@@ -10728,6 +10755,9 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
     const int n = state.deck_has_creature_enter_watcher
                 ? static_cast<int>(state.battlefield.size())
                 : 0;
+    // An evolve counter can trigger Scurry Oak's Squirrel ability. Defer those tokens until
+    // this watcher walk ends: token entry re-enters this function and grows battlefield.
+    int scurry_evolve_tokens = 0;
     for (int i = 0; i < n; ++i)
     {
         if (i == entered_index) { continue; }   // "another creature"
@@ -10743,6 +10773,33 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
         // but a handful of them answer "no".
         if (!wd || !wd->enter_watcher) { continue; }
         const CardParams& wp = wd->params;
+        if (wp.evolve && w.controller_index == entered_controller)
+        {
+            auto live_pt = [&](const Permanent& q) -> std::pair<int, int>
+            {
+                const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+                const auto lord = ComputeLordBonus(q.card, state, q.controller_index,
+                                                    q.AnimatedAllTypes(), &q);
+                int power = q.EffectivePower() + lord.first;
+                int toughness = q.EffectiveToughness() + lord.second;
+                if (qd)
+                {
+                    power += DynamicBasePower(*qd, state, q.controller_index);
+                    toughness += DynamicBaseToughness(*qd, state, q.controller_index);
+                }
+                return {power, toughness};
+            };
+            const auto entrant_pt = live_pt(state.battlefield[entered_index]);
+            const auto oak_pt = live_pt(state.battlefield[i]);
+            // Evolve's intervening-if condition is checked when the creature enters and
+            // again as the trigger resolves. No opponent response exists in the goldfish.
+            if (entrant_pt.first > oak_pt.first || entrant_pt.second > oak_pt.second)
+            {
+                AddPlusCounters(state.battlefield[i],
+                                1 << DoublerShift(state, entered_controller, /*for_tokens=*/false));
+                if (wp.counter_put_creates_squirrel) { ++scurry_evolve_tokens; }
+            }
+        }
         // Surrak and Goreclaw changes the ENTRANT, not the watcher. The outer
         // loop already excludes the entrant as its own watcher. This trigger
         // also sees a simultaneous co-entrant once the batch is placed.
@@ -10954,6 +11011,8 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
             if (log) { note(entered_controller, w.card.m_name.str()); }
         }
     }
+    for (int i = 0; i < scurry_evolve_tokens; ++i)
+    { CreateTokens(state, entered_controller, 1, 1, 1, {"Squirrel"}, "G", {}, ""); }
 
     // Emiel the Blessed: "Whenever ANOTHER creature you control enters, you may pay {G/W}. If you
     // do, put a +1/+1 counter on it. If it's a Unicorn, put two +1/+1 counters on it instead."
@@ -12164,6 +12223,27 @@ inline void CreateTokens(
             && (state.battlefield.size() != bf_before + static_cast<std::size_t>(reps)
                 || state.next_token_number != tok_before + reps))
         { shift = DoublerShift(state, controller_index, /*for_tokens=*/true); }
+    }
+}
+
+inline void CreateFoodTokens(GameState& state, int controller, int count)
+{
+    if (count <= 0) { return; }
+    const int reps = 1 << DoublerShift(state, controller, /*for_tokens=*/true);
+    for (int i = 0; i < count * reps; ++i)
+    {
+        Permanent food;
+        food.card.m_name = "Food Token";
+        food.card.RehashName();
+        food.card.AddType(CardType::Artifact);
+        food.card.m_subtypes = {"Food"};
+        food.card.m_number = state.next_token_number++;
+        food.controller_index = controller;
+        food.owner_index = controller;
+        food.entered_this_turn = true;
+        food.is_token = true;
+        state.battlefield.push_back(food);
+        FireEtbWatchers(state, controller, static_cast<int>(state.battlefield.size()) - 1);
     }
 }
 
@@ -13802,6 +13882,13 @@ inline void FireEtbWatchers(GameState& state, int controller, int entered_index,
                               e.card.m_name.str() + " enters with " + std::to_string(e.oil_counters) + " oil counter"
                               + (e.oil_counters == 1 ? "" : "s"));
             }
+        }
+        if (ed != nullptr && ed->params.enters_with_minus_counters > 0)
+        {
+            e.counters.Add(Counter{Counter::Type::MinusOneMinusOne,
+                                   ed->params.enters_with_minus_counters
+                                   << DoublerShift(state, e.controller_index, /*for_tokens=*/false)});
+            AnnihilateCounters(e);
         }
         if (ed != nullptr && !ed->params.enters_with_plus_counters_per_other_subtype.empty()
             && (g_enters_with_preapplied == nullptr
@@ -15896,6 +15983,17 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
         }
     }
 
+    if (p.etb_team_pump_power != 0 || p.etb_team_pump_tough != 0 || p.etb_team_untap)
+    {
+        for (Permanent& q : state.battlefield)
+        {
+            if (q.controller_index != controller || !(q.card.IsCreature() || q.is_animated)) { continue; }
+            q.temp_power_bonus += p.etb_team_pump_power;
+            q.temp_tough_bonus += p.etb_team_pump_tough;
+            if (p.etb_team_untap) { q.tapped = false; }
+        }
+    }
+
     // End-Raze Forerunners (Boars I3a): "When this creature enters, OTHER creatures you control get +2/+2
     // and gain vigilance and trample until end of turn." Recipients read at RESOLUTION (CR 608.2h), so a
     // creature entering later this turn gets nothing (CR 611.2c). Shared by every enter route in both
@@ -16108,6 +16206,7 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                     p.etb_created_token_toughness, p.etb_created_token_subtypes,
                     p.created_token_color, HasteKeywords(p.created_token_haste));
     }
+    if (p.etb_food_tokens > 0) { CreateFoodTokens(state, controller, p.etb_food_tokens); }
     // (1-l) ETB tokens PER LAND (Avenger of Zendikar: "create a 0/1 green Plant creature token for
     //     each land you control"; Phylath, World Sculptor: "...for each BASIC land you control").
     //     The count is read at RESOLUTION (CR 608.2h), so a land that entered SIMULTANEOUSLY with
@@ -19072,10 +19171,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
     }
     else if (ab.effect == "food_token")
     {
-        // Oko +2: a Food artifact token. Its own "{2},{T},Sac: gain 3 life" ability is a
-        // user-approved inert deferral; the token's modeled value is Elk fodder (+1) and body
-        // count.
-        make_token("Food Token", false, 0, 0, {"Food"}, false, false, false);
+        CreateFoodTokens(state, controller, 1);
     }
     else if (ab.effect == "elk_transform")
     {
@@ -30591,7 +30687,8 @@ inline bool PayFireblastAlternative(GameState& state, int controller, const std:
 }
 
 inline void ResolveSuspendRipple(GameState& state, int controller, const CardDefinition& def);   // RIPPLE (below)
-inline void CastOffSuspend(GameState& state, int controller, const Card& card)
+inline void CastOffSuspend(GameState& state, int controller, const Card& card,
+                           bool from_suspend = true, int kinship_tutor_rank = -1)
 {
     const CardDefinition* def = CardDatabase::Instance().LookupCached(card);
     if (!def) { return; }
@@ -30636,6 +30733,13 @@ inline void CastOffSuspend(GameState& state, int controller, const Card& card)
     // do not come through here. Byte-identical for every deck that never suspends (this path never runs).
     ++state.spells_cast_this_turn;
     state.mv_cast_this_turn += PrintedSpellManaValue(*def);   // CFT damage accumulator (lockstep pair)
+    if (!from_suspend)
+    {
+        // Kinship casts a spell during upkeep, without paying its mana cost. In particular this
+        // is a CAST, not a put: cast triggers and prowess see it before it enters.
+        FireOnCastTriggers(state, *def, /*mana_spent=*/0);
+        FireProwess(state, *def);
+    }
     // RIPPLE (Thrumming Stone; Shadowborn INT-3): a cast off suspend IS a cast (CR 702.62e), so it ripples.
     // There is no stack here, so its trigger resolves INLINE, above the spell -- before the spell resolves
     // (a Profane Tutor's search, a Lotus Bloom's entry) and before this turn's draw (the upkeep). Shared by
@@ -30752,14 +30856,29 @@ inline void CastOffSuspend(GameState& state, int controller, const Card& card)
     // sim key with the keyword mask. (A zone move that copies the permanent's Card keeps the bit, which no
     // off-battlefield reader consults; Worldfire's exile files the printed card.)
     // No creature had suspend before Halberdier (Lotus Bloom is an artifact) -> byte-identical elsewhere.
-    if (perm.card.IsCreature()) { perm.card.AddKeyword(Keyword::Haste); }
+    if (from_suspend && perm.card.IsCreature()) { perm.card.AddKeyword(Keyword::Haste); }
     state.battlefield.push_back(perm);
     if (g_play_event_sink)   // nulled by RevealLogPause during search/rollout -> byte-identical
     {
-        EmitPlayEvent(state.turn_number, "suspend",
-                      "\xE2\x8C\x9B " + card.m_name.str() + " -- cast off suspend (enters play)");
+        EmitPlayEvent(state.turn_number, from_suspend ? "suspend" : "kinship",
+                      card.m_name.str() + (from_suspend ? " -- cast off suspend (enters play)"
+                                                        : " -- cast for free from kinship (enters play)"));
     }
     FireEtbWatchers(state, controller, static_cast<int>(state.battlefield.size()) - 1);
+    if (!from_suspend)
+    {
+        // A free kinship cast gets its own ETB trigger too (Harbinger's tutor, Generous Ent's
+        // Food, etc.). The suspend-only path above historically handled only its enter watchers.
+        const int saved = g_scripted_tutor_choice;
+        if (kinship_tutor_rank >= 0) { g_scripted_tutor_choice = kinship_tutor_rank; }
+        const int id = card.m_number;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            if (state.battlefield[i].card.m_number == id)
+            { FireOwnEtbTriggers(state, controller, i, std::string(), kEtbKxHeuristic); break; }
+        }
+        g_scripted_tutor_choice = saved;
+    }
 }
 
 // Apply a SUSPEND action ({0}): move the first matching in-hand card to Player::suspended_cards with
@@ -32667,9 +32786,27 @@ inline bool SoulbondOnlyWeakPartners(const GameState& state, int controller, int
     return legal > 0;
 }
 
+inline int TreefolkForestCdaCount(const GameState& state, int controller_index,
+                                  bool include_treefolk)
+{
+    int count = 0;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller_index) { continue; }
+        if (p.card.IsLand() && LandHasSubtypeNow(state, p, "Forest")) { ++count; }
+        if (include_treefolk && p.card.IsCreature() && CardHasSubtype(p.card, "Treefolk"))
+        { ++count; }
+    }
+    return count;
+}
+
 inline int DynamicBasePower(const CardDefinition& def, const GameState& state, int controller_index)
 {
     if (def.params.power_equals_creature_count) { return CreatureCount(state, controller_index); }
+    if (def.params.pt_equals_forests_you_control)
+    { return TreefolkForestCdaCount(state, controller_index, false); }
+    if (def.params.pt_equals_forests_plus_treefolk_you_control)
+    { return TreefolkForestCdaCount(state, controller_index, true); }
     if (def.params.pt_equals_snow_permanents_you_control)
     { return SnowPermanentCount(state, controller_index); }
     if (def.params.pt_equals_snow_permanents_on_battlefield)
@@ -32689,6 +32826,10 @@ inline int DynamicBaseToughness(const CardDefinition& def, const GameState& stat
     if (!def.params.toughness_equals_devotion_color.empty())   // Daxos: toughness = devotion to white
     { return DevotionTo(state, controller_index, def.params.toughness_equals_devotion_color); }
     if (def.params.toughness_equals_creature_count) { return CreatureCount(state, controller_index); }
+    if (def.params.pt_equals_forests_you_control)
+    { return TreefolkForestCdaCount(state, controller_index, false); }
+    if (def.params.pt_equals_forests_plus_treefolk_you_control)
+    { return TreefolkForestCdaCount(state, controller_index, true); }
     if (def.params.pt_equals_snow_permanents_you_control)
     { return SnowPermanentCount(state, controller_index); }
     if (def.params.pt_equals_snow_permanents_on_battlefield)
@@ -41657,6 +41798,8 @@ inline bool CounterDestroyCostPayable(const Permanent& src, const CardDefinition
 {
     if (d.params.remove_counter_destroy_art_ench_oil > 0)
     { return src.oil_counters >= d.params.remove_counter_destroy_art_ench_oil; }
+    if (d.params.remove_counter_destroy_art_ench_minus)
+    { return MinusCountersOn(src) > 0; }
     return PlusCountersOn(src) > 0;
 }
 inline std::vector<int> CounterDestroyLegalTargets(const GameState& state, int controller)
@@ -41694,6 +41837,14 @@ inline void ResolveCounterDestroyArtEnch(GameState& state, int controller, int s
     {
         // Migloz (Beasts E): the cost is OIL counters; P/T is untouched, so there is no toughness SBA to run.
         state.battlefield[static_cast<std::size_t>(si)].oil_counters -= sdef->params.remove_counter_destroy_art_ench_oil;
+    }
+    else if (sdef->params.remove_counter_destroy_art_ench_minus)
+    {
+        Permanent& src = state.battlefield[static_cast<std::size_t>(si)];
+        src.counters.Add(Counter::Type::MinusOneMinusOne, -1);
+        src.counters.erase(std::remove_if(src.counters.begin(), src.counters.end(),
+                                          [](const Counter& c) { return c.count <= 0; }),
+                           src.counters.end());
     }
     else
     {
@@ -43125,6 +43276,8 @@ inline std::string PermAbilityLabelFor(PermAbilityMode mode, const CardDefinitio
         return "remove " + std::to_string(d->params.remove_counter_destroy_art_ench_oil)
              + " oil counters: destroy target artifact or enchantment";
     }
+    if (mode == PermAbilityMode::CounterDestroyArtEnch && d != nullptr && d->params.remove_counter_destroy_art_ench_minus)
+    { return "remove a -1/-1 counter: destroy target artifact or enchantment"; }
     if (mode == PermAbilityMode::SelfPing && d != nullptr && d->params.self_ping_damage != 1)
     { return "it deals " + std::to_string(d->params.self_ping_damage) + " damage to itself"; }
     // A tap pinger's manual {T} (human play): the damage and the target class off the params (Vulshok
@@ -43134,6 +43287,8 @@ inline std::string PermAbilityLabelFor(PermAbilityMode mode, const CardDefinitio
         return "it deals " + std::to_string(d->params.tap_ping_damage) + " damage to "
              + (d->params.tap_ping_any_target ? "any target" : "target player or planeswalker");
     }
+    if (mode == PermAbilityMode::TapLifegain && d != nullptr && d->params.tap_lifegain_sacrifice_self)
+    { return "sacrifice this artifact: gain " + std::to_string(d->params.tap_lifegain_flat) + " life"; }
     if (mode == PermAbilityMode::TapLifegain && d != nullptr && d->params.tap_lifegain_per_subtype.empty()
         && d->params.tap_lifegain_flat > 0)
     { return "gain " + std::to_string(d->params.tap_lifegain_flat) + " life"; }
@@ -44501,6 +44656,12 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             // itself. amount 0 is impossible while Wellwisher is still on the battlefield, but the
             // guard is real -- GainLife early-returns at <= 0 and a zero gain is not an event.
             const int amt = TapLifegainAmount(state, controller, *d);
+            if (d->params.tap_lifegain_sacrifice_self)
+            {
+                // Food's sacrifice is part of its activation cost, before the life-gain
+                // ability resolves. Tokens cease to exist and never enter a graveyard.
+                state.battlefield.erase(state.battlefield.begin() + idx);
+            }
             if (amt > 0)
             {
                 GainLife(state, controller, amt);
@@ -56836,7 +56997,7 @@ inline void ResolvePutBackFromHand(GameState& state, int controller, int n,
 //     decision), written from Plan::upkeep_horn_choice / the BoundaryFan horn digit, consumed and cleared here.
 //     Unpinned (beyond the horizon, the d0 runner) a residual takes -- the permitted playout policy.
 //   * human play asks every match through the shared `dig` chooser ("(upkeep reveal)"; 0 = take, -1 = leave).
-inline constexpr int kHornPinOrdinals = 4;   // residual decisions one upkeep can pin (the deck runs 2 Horns)
+inline constexpr int kHornPinOrdinals = 40;  // up to four kinship casts, each with a 60-card tutor menu
 // BoundaryFan probe: the number of RESIDUAL decisions the crossing met (TurnSolver's horn digit width = 2^n).
 inline thread_local int* t_upkeep_horn_probe = nullptr;
 // Residual decisions resolved with NO pin (the playout default) -- for tests / census.
@@ -56896,16 +57057,20 @@ inline bool HornTakeFoldHolds(const GameState& state, int controller, int later_
 inline void PerformUpkeepHornReveal(GameState& state)
 {
     const int me = state.active_player_index;
-    const int pin = state.scripted_upkeep_horn;
+    const std::int64_t pin = state.scripted_upkeep_horn;
     state.scripted_upkeep_horn = -1;   // consumed by this upkeep whatever it finds
-    // Snapshot the Horns first (a take never changes the battlefield, but keep the walk independent of it).
-    std::vector<std::pair<std::string, uint16_t>> horns;   // (name, chosen type)
+    // Snapshot the sources first: kinship can cast a new creature, but that newcomer did not
+    // exist as triggers were put on the stack at the beginning of this upkeep.
+    struct UpkeepRevealSource { Card card; uint16_t chosen; bool kinship; };
+    std::vector<UpkeepRevealSource> horns;
     for (const Permanent& p : state.battlefield)
     {
         if (p.controller_index != me || p.def_absent) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d != nullptr && d->params.upkeep_look_top_chosen_type_to_hand)
-        { horns.emplace_back(p.card.m_name.str(), p.chosen_subtype_id); }
+        { horns.push_back({p.card, p.chosen_subtype_id, false}); }
+        if (d != nullptr && d->params.upkeep_kinship_free_play)
+        { horns.push_back({p.card, SubtypeRegistry::kNone, true}); }
     }
     if (horns.empty()) { return; }
     int residual = 0;   // residual decisions met so far (the pin's bit index)
@@ -56913,15 +57078,107 @@ inline void PerformUpkeepHornReveal(GameState& state)
     {
         Player& ap = state.players[me];
         if (ap.library.empty()) { break; }
+        if (horns[h].kinship)
+        {
+            // "May look" is a private, optional first stage. A human can decline before the
+            // top is shown; search folds a free look into the subsequent cast/decline decision.
+            bool look = true;
+            if (g_play_free_cast_chooser && !g_tap_speculating)
+            {
+                const std::vector<Card> source{horns[h].card};
+                look = (*g_play_free_cast_chooser)(state, me,
+                    horns[h].card.m_name.str() + " (kinship look)", source, 0, {}) >= 0;
+            }
+            if (!look) { continue; }
+            const CardDefinition* top = CardDatabase::Instance().LookupCached(ap.library.front());
+            bool shares = false;
+            if (top != nullptr)
+            {
+                for (const std::string& sub : horns[h].card.m_subtypes)
+                { if (CardHasSubtype(top->card, sub)) { shares = true; break; } }
+            }
+            if (!shares)
+            {
+                if (g_play_event_sink && !g_tap_speculating)
+                { EmitPlayEvent(state.turn_number, "ability", horns[h].card.m_name.str()
+                                + ": looked at " + ap.library.front().m_name.str()
+                                + " (no shared creature type; left on top)"); }
+                continue;
+            }
+            int tutor_bits = 0;
+            int tutor_names = 0;
+            if (top->params.tutor_to_top && !top->params.tutor_types.empty())
+            {
+                // A Harbinger cast by kinship has its OWN ETB tutor decision in this upkeep.
+                // Size the nested rank against the library after the free card leaves its top,
+                // exactly the zone its tutor will search. No forced provider-front target.
+                GameState probe = state;
+                (void)probe.ActivePlayer().library.DrawTop();
+                const auto ranked = RankedTutorCandidates(ResolveProvider(probe), probe, me, top->params);
+                std::vector<std::string> unique;
+                for (const std::string& name : ranked)
+                { if (std::find(unique.begin(), unique.end(), name) == unique.end()) { unique.push_back(name); } }
+                tutor_names = static_cast<int>(unique.size());
+                const int width = tutor_names + static_cast<int>(top->params.tutor_optional);
+                while ((1 << tutor_bits) < width) { ++tutor_bits; }
+            }
+            int kinship_tutor_rank = -1;
+            bool reveal = true;
+            if (g_play_dig_chooser && !g_tap_speculating)
+            {
+                const std::vector<Card> examined{ap.library.front()};
+                const std::vector<int> legal{0};
+                reveal = (*g_play_dig_chooser)(state, me,
+                    horns[h].card.m_name.str() + " (kinship reveal)", examined, legal, 0) == 0;
+            }
+            else
+            {
+                // Only CAST versus decline changes a goldfish state. A public reveal followed by
+                // decline is equivalent to declining the reveal. Extra pin bits choose the nested
+                // Harbinger ETB tutor target when the free card has such a trigger.
+                if (state.casts_remaining_this_turn != 0)
+                {
+                    if (t_upkeep_horn_probe) { *t_upkeep_horn_probe += 1 + tutor_bits; }
+                    if (pin >= 0 && residual < kHornPinOrdinals)
+                    { reveal = ((pin >> residual) & 1) == 0; }
+                    else if (pin < 0) { g_horn_unpinned.fetch_add(1, std::memory_order_relaxed); }
+                    if (pin >= 0 && tutor_bits > 0 && residual + tutor_bits < kHornPinOrdinals)
+                    {
+                        int rank = static_cast<int>((pin >> (residual + 1)) & ((1LL << tutor_bits) - 1));
+                        if (top->params.tutor_optional && rank >= tutor_names)
+                        { kinship_tutor_rank = kTutorDeclineChoice; }
+                        else if (tutor_names > 0)
+                        { kinship_tutor_rank = std::min(rank, tutor_names - 1); }
+                    }
+                    residual += 1 + tutor_bits;
+                }
+                else { reveal = false; }
+            }
+            if (!reveal) { continue; }
+            if (g_play_event_sink && !g_tap_speculating)
+            { EmitPlayEvent(state.turn_number, "ability", horns[h].card.m_name.str()
+                            + ": revealed " + ap.library.front().m_name.str()); }
+            bool cast = state.casts_remaining_this_turn != 0;
+            if (cast && g_play_free_cast_chooser && !g_tap_speculating)
+            {
+                const std::vector<Card> offered{ap.library.front()};
+                cast = (*g_play_free_cast_chooser)(state, me,
+                    horns[h].card.m_name.str() + " (kinship cast)", offered, 0, {}) >= 0;
+            }
+            if (!cast) { continue; }
+            Card free_card = ap.library.DrawTop();
+            CastOffSuspend(state, me, free_card, /*from_suspend=*/false, kinship_tutor_rank);
+            continue;
+        }
         const CardDefinition* td = CardDatabase::Instance().LookupCached(ap.library.front());
-        const uint16_t chosen = horns[h].second;
+        const uint16_t chosen = horns[h].chosen;
         if (td == nullptr || !td->card.IsCreature() || chosen == SubtypeRegistry::kNone
             || !CardHasSubtypeId(td->card, chosen))
         {
             // The look happens even when the top card misses the chosen type. Show that private
             // peek in the viewer history so the next draw has an explanation; it stays on top.
             if (g_play_event_sink && !g_tap_speculating)
-            { EmitPlayEvent(state.turn_number, "ability", horns[h].first + ": looked at "
+            { EmitPlayEvent(state.turn_number, "ability", horns[h].card.m_name.str() + ": looked at "
                             + ap.library.front().m_name.str() + " (not the chosen creature type; left on top)"); }
             continue;
         }
@@ -56931,7 +57188,7 @@ inline void PerformUpkeepHornReveal(GameState& state)
         {
             const std::vector<Card> examined{ ap.library.front() };
             const std::vector<int>  legal{ 0 };
-            take = (*g_play_dig_chooser)(state, me, horns[h].first + " (upkeep reveal)", examined, legal, 0) == 0;
+            take = (*g_play_dig_chooser)(state, me, horns[h].card.m_name.str() + " (upkeep reveal)", examined, legal, 0) == 0;
         }
         else if (!HornTakeFoldHolds(state, me, later))
         {
@@ -56943,14 +57200,14 @@ inline void PerformUpkeepHornReveal(GameState& state)
         if (!take)
         {
             if (g_play_event_sink && !g_tap_speculating)
-            { EmitPlayEvent(state.turn_number, "ability", horns[h].first + ": left " + td->card.m_name.str() + " on top"); }
+            { EmitPlayEvent(state.turn_number, "ability", horns[h].card.m_name.str() + ": left " + td->card.m_name.str() + " on top"); }
             continue;
         }
         Card c = ap.library.DrawTop();
         const std::string cname = c.m_name.str();
         EnterHand(state, me, std::move(c), HandEntryReason::Reveal);
         if (g_play_event_sink && !g_tap_speculating)
-        { EmitPlayEvent(state.turn_number, "tutor", horns[h].first + ": revealed " + cname + " into hand"); }
+        { EmitPlayEvent(state.turn_number, "tutor", horns[h].card.m_name.str() + ": revealed " + cname + " into hand"); }
     }
 }
 
@@ -64958,7 +65215,8 @@ inline std::vector<Card> RippleResolveTrigger(GameState& s, int controller, cons
 // CastOffSuspend itself (it resolves at once, as the arrival does); ITS ripple answers rank 0 without
 // consuming an ordinal [disclosed: unreachable for this pool -- two Profane Tutors leave nothing to match].
 // t_suspend_ripple_depth: declared with the suspended-tutor pin (top of this file).
-inline void CastOffSuspend(GameState& state, int controller, const Card& card);
+inline void CastOffSuspend(GameState& state, int controller, const Card& card,
+                           bool from_suspend, int kinship_tutor_rank);
 inline void ResolveSuspendRipple(GameState& state, int controller, const CardDefinition& def)
 {
     const std::vector<int> ns = RippleInstanceNs(state, controller, def);
