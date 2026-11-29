@@ -461,3 +461,42 @@ TEST_CASE("Extra Turns Myriad searches zero one or two and can choose zero with 
     CHECK(s.players[0].library.size() == 2);
     CHECK(s.battlefield.empty());
 }
+
+// MTG_MANA_CACHE_LENS_KEY: the payable-mana cache must key a land's Lens bonus. A Lens is no mana source, so the key
+// never visited it, and a board with ONE imprinting Lens replayed its payment (two Islands tapped, one {U} left over) on
+// a board with TWO (one Island pays {3} exactly): phantom mana, which let the line-keep walk "pay" Extra Turns' {Horn of
+// Greed, Temporal Mastery, Walk the Aeons} off 15 mana (seeds 34000050, 45 repairs). The one-Lens solve runs first so a
+// key blind to the Lens would serve its entry to the two-Lens board.
+TEST_CASE("Mana cache keys the Extraplanar Lens bonus (no replay across Lens counts)")
+{
+    Load();
+    auto board = [](bool second_imprinted)
+    {
+        GameState s;
+        Put(s, "Extraplanar Lens", 10);
+        Put(s, "Extraplanar Lens", 11);
+        Put(s, "Snow-Covered Island", 12);
+        Put(s, "Snow-Covered Island", 13);
+        s.battlefield[0].lens_imprinted_land = s.battlefield[2].card.m_name;
+        if (second_imprinted) { s.battlefield[1].lens_imprinted_land = s.battlefield[2].card.m_name; }
+        return s;
+    };
+    ManaCost cost;
+    cost.generic = 3;
+    auto tapped_islands = [](const GameState& s)
+    {
+        int n = 0;
+        for (const Permanent& p : s.battlefield) { if (p.card.IsLand() && p.tapped) { ++n; } }
+        return n;
+    };
+    GameState one = board(false);
+    ManaPool left_one;
+    REQUIRE(TapForCostBacktrack(one, cost, false, ManaPool{}, nullptr, nullptr, &left_one));
+    CHECK(tapped_islands(one) == 2);
+    CHECK(left_one.Total() == 1);
+    GameState two = board(true);
+    ManaPool left_two;
+    REQUIRE(TapForCostBacktrack(two, cost, false, ManaPool{}, nullptr, nullptr, &left_two));
+    CHECK(tapped_islands(two) == 1);
+    CHECK(left_two.Total() == 0);
+}

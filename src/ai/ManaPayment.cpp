@@ -12772,6 +12772,8 @@ static LineKeepPlan LineReducerKeepHold(const GameState& state, const ManaCost& 
         return seq_bound == 1;
     };
     // DIAGNOSTIC (stats only, with the bound off): a walk that FIRED where the bound would have refused (expected none).
+    // Its one finding so far was not the bound's: Extra Turns' 45 (seeds 34000050) were phantom mana from a payable-mana
+    // cache key blind to Extraplanar Lens (MTG_MANA_CACHE_LENS_KEY, SpellEffects.cpp); with the key fixed they are 0.
     auto bound_fire_check = [&]()
     {
         if (!s_stats || LineKeepSeqWalkBoundOn()) { return; }
