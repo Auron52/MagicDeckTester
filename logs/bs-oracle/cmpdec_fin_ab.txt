@@ -1,0 +1,6 @@
+finished on both: 98, flag diffs among them: 0; capped on both: 7; finished only on fin_dc_a: 0, only on fin_dc_b: 0
+fin_dc_a: decisions=105 capped=7 (wall-backstop 7), games with a capped decision 6: g233 g300 g5 g51 g531 g91
+fin_dc_a flags: {'CAPPED': 459, 'CAPPED-DECISION': 743, 'CONTINUATION-DIFFERS': 16, 'DOMINATED-LAND': 204, 'DOMINATED-LIFE': 7, 'DROP-COVERED': 23, 'UNMODELED': 52}
+fin_dc_b: decisions=105 capped=7 (wall-backstop 7), games with a capped decision 6: g233 g300 g5 g51 g531 g91
+fin_dc_b flags: {'CAPPED': 459, 'CAPPED-DECISION': 743, 'CONTINUATION-DIFFERS': 16, 'DOMINATED-LAND': 204, 'DOMINATED-LIFE': 7, 'DROP-COVERED': 23, 'UNMODELED': 52}
+play digests: 7 jobs compared, 0 differ []

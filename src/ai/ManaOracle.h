@@ -32,6 +32,7 @@
 #include <atomic>
 #include <cstdint>
 #include <optional>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -52,6 +53,21 @@ namespace manaoracle
     // reported CAPPED-DECISION; these return false outside an oracle audit.
     bool DecisionBudgetActive();
     bool DecisionBudgetExceededWithOdo(long long pending_visits, bool force_wall_poll = false);
+    // DIAGNOSTIC (MTG_ORACLE_DERIVE_CENSUS=1, default off): the outermost breakpoint derivations an oracle audit runs,
+    // bucketed by (muted, past the hook's frontier, front-only), with their thread-CPU time. Slot < 0 = not counted.
+    int  DeriveCensusSlot(bool front_only);
+    void DeriveCensusAdd(int slot, long long ns);
+    // MTG_ORACLE_BP_RETAIN test seams (defined in TurnSolver.cpp, beside the retained cache): the oracle's
+    // retained-cache entry cap (0 = the default / env), the breakpoint derivations made so far on any thread, and the
+    // retain check's counts (MTG_ORACLE_BP_RETAIN_CHECK; the override forces it on (1) / off (0) / env (-1)).
+    // MTG_ORACLE_PARETO_FAST, for the tests: the fast form's cover verdict (and strictness) on two resource tables
+    // equals the map walk's, and the screen passes every cover.
+    bool      ParetoFastAgreesForTest(const std::map<std::string, int>& y, const std::map<std::string, int>& x);
+    void      ObserverBpCapOverrideForTest(std::size_t cap);
+    void      ObserverBpRetainCheckOverrideForTest(int v);
+    long long BpDerivationsForTest();
+    long long ObserverBpRetainMismatchesForTest();
+    long long ObserverBpRetainCheckedForTest();
     // A ripple copy was cast from a library reveal during this oracle apply.
     // Record its physical id before a later tutor shuffles away the evidence
     // from the final library order (Shadowborn's Dark Ritual chains).

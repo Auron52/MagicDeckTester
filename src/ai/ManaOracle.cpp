@@ -337,13 +337,47 @@ static long long BackstopNowNs()
 #endif
 }
 thread_local long long t_dec_wall_start = 0;
+// Per-thread physical tallies (never reset; a decision reads deltas): the oracle-side work the priced meter does not
+// see -- frontier records, Pareto comparisons at frontier admission, payment tables, outermost derivations.
+thread_local long long t_ph_fronts = 0, t_ph_pareto = 0, t_ph_tables = 0, t_ph_derives = 0;
+thread_local long long t_dec_ph_fronts0 = 0, t_dec_ph_pareto0 = 0;   // the tallies when the decision began
 inline long long DecisionSpentNs() { return workctr::t_priced - t_dec_start; }
-inline bool DecisionOut() { return t_dec_forced_cap || (t_dec_limit > 0 && DecisionSpentNs() >= t_dec_limit); }
+// THE DETERMINISTIC BACKSTOP (MTG_ORACLE_BACKSTOP_UNITS, DEFAULT ON; =0 restores the thread-CPU clock). The priced
+// meter does not see the oracle's own work: each frontier record (a board copy, its keys and resource table) and each
+// Pareto comparison at its admission -- Blood Sun seed 30000005 T5 m1 spent 75% of 349 s there at 44 priced s. The
+// thread-CPU backstop bounded that, but a clock moves with box load: one g531 decision stopped at 6.6M applies in one
+// run and 9.1M in another, so the gate's CAPPED-DECISION verdicts depended on the load. This backstop COUNTS that work
+// instead, at fitted prices (BackstopFrontNs / BackstopPairNs, ns per frontier record / per comparison), on top of the
+// priced work: the decision stops when priced + oracle-side reaches its budget, at the same point on any box under any
+// load. Applies, payments, keys and derivations are already priced (workctr). What stays unpriced is play's own
+// residency gap: a lookup the breakpoint cache's shadow serves free while the real entry was dropped at the shared plan
+// pool re-derives muted (MTG_ORACLE_BP_RETAIN keeps play's byte admission; its entry cap holds the rest).
+bool BackstopUnitsOn() { static const bool v = EnvOn("MTG_ORACLE_BACKSTOP_UNITS", true); return v; }
+// Fitted on the grouped admission (mtg.pg, 2026-11-28, one thread, priced at 0): Blood Sun s30000005 T5 m1 took 49.4 CPU
+// s for 26.2 priced s, 933,526 frontier records and 2.73 G screen visits -- 10 us and 5 ns cover the 23.2 s the priced
+// meter missed. On the derivation- and payment-heavy decisions (s30000531 / s30000051 T4 m1, 300 priced s: 207 / 176
+// CPU s) the priced meter already exceeds the CPU, so priced + oracle-side bounds all three. Env overrides: calibration.
+long long BackstopFrontNs() { static const long long v = std::max(0, EnvInt("MTG_ORACLE_BACKSTOP_FRONT_NS", 10000)); return v; }
+long long BackstopPairNs()  { static const long long v = std::max(0, EnvInt("MTG_ORACLE_BACKSTOP_PAIR_NS", 5)); return v; }
+inline long long OracleSideNs()
+{
+    return (t_ph_fronts - t_dec_ph_fronts0) * BackstopFrontNs() + (t_ph_pareto - t_dec_ph_pareto0) * BackstopPairNs();
+}
+inline bool DecisionOut()
+{
+    if (t_dec_forced_cap) { return true; }
+    if (t_dec_limit <= 0) { return false; }
+    const long long spent = DecisionSpentNs();
+    if (spent >= t_dec_limit) { return true; }
+    if (BackstopUnitsOn() && spent + OracleSideNs() >= t_dec_limit) { t_dec_wall_cap = true; t_dec_forced_cap = true; return true; }
+    return false;
+}
 std::string DecisionCapLabel()
 {
     const std::string n = std::to_string(t_dec_limit / 1000000000LL);
-    return t_dec_wall_cap ? "oracle audit backstop (" + n + " thread-CPU s)"
-                          : "decision work budget (MTG_MANA_ORACLE_DECISION_S=" + n + " priced s)";
+    if (!t_dec_wall_cap) { return "decision work budget (MTG_MANA_ORACLE_DECISION_S=" + n + " priced s)"; }
+    return BackstopUnitsOn() ? "oracle audit backstop (" + n + " s of priced + oracle-side work)"
+                             : "oracle audit backstop (" + n + " thread-CPU s)";
 }
 std::atomic<long long> g_dec_capped{0}, g_dec_capped_plans{0};
 // MTG_MANA_ORACLE_COST_TRACE=1 (diagnostic, default off): what each menu plan's audit (PLAN-COST) and each
@@ -2915,6 +2949,7 @@ std::vector<PayOption> MinimalPayments(const GameState& state, const ManaCost& c
                                        const Card* spell, const Card* ability_src, int sac_victim,
                                        std::size_t max_opts, int line_surplus_taps, bool sac_fodder)
 {
+    ++t_ph_tables;
     // FODDER ONLY WHERE THE PAYER EATS (the fodder-last block in TapForCostSharedImpl). The payer pays fodder-free
     // whenever the board can, and eats only when it cannot. A table offering a body beside a land that could pay is
     // a payment the engine never makes -- and on a wide Goblin board (T7, a dozen distinct bodies) every subset of
@@ -4206,27 +4241,90 @@ bool ParetoCovers(const Res& y, const Res& x, bool& strict)
 // then sum(y) >= sum(x) (strictly, when the cover is strict), and every name x holds a POSITIVE amount of, y holds a
 // positive amount of too -- so x's positive-name mask (one hashed bit per name) is a subset of y's. A pair failing
 // either is not a cover, so the online prune keeps and drops exactly the frontiers it did without the screen.
+//
+// THE FAST FORM (MTG_ORACLE_PARETO_FAST, DEFAULT ON; =0 the string-map walk). Blood Sun seed 30000005 T5 m1: 933,526
+// frontiers and not one pruned, so every admission compared the newcomer with its whole key bucket, twice; perf put
+// 75% of the decision's 349 s in that loop (ParetoCovers' std::map walk: string memcmp and tree increments), none of it
+// priced. The fast form keeps, per frontier, (1) its table as a vector of (name id, amount) sorted by id -- ids are
+// interned per thread, so every table of the walk is sorted by the same total order and the merge walk below gives
+// ParetoCovers' answer name for name -- and (2) eight GROUP SUMS (names hashed into eight groups): y >= x on every
+// name implies y's sum over any group of names >= x's, so a pair failing a group is no cover, the screen's argument
+// again. Exact by construction; MTG_ORACLE_PARETO_FAST_CHECK=1 also runs the map walk on every pair and reports a
+// [pareto-fast] MISMATCH.
 struct ParetoSig
 {
     long long     sum = 0;
     std::uint64_t pos = 0;
     bool          set = false;
+    long long     grp[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+    std::vector<std::pair<std::uint32_t, int>> cv;   // the fast form's table (filled only with it on)
 };
-ParetoSig ParetoSigOf(const Res& r)
+bool ParetoFastOn() { static const bool v = EnvOn("MTG_ORACLE_PARETO_FAST", true); return v; }
+bool ParetoFastCheckOn() { static const bool v = EnvOn("MTG_ORACLE_PARETO_FAST_CHECK"); return v; }
+std::atomic<long long> g_pf_checked{0}, g_pf_bad{0};
+struct ParetoFastReport
+{
+    ~ParetoFastReport()
+    {
+        if (!ParetoFastCheckOn()) { return; }
+        std::fprintf(stderr, "=== MANA ORACLE pareto fast check: checked=%lld mismatch=%lld ===\n", g_pf_checked.load(), g_pf_bad.load());
+    }
+} g_pareto_fast_report;
+thread_local std::unordered_map<std::string, std::uint32_t> t_res_ids;   // the fast form's name ids (per thread)
+ParetoSig ParetoSigOf(const Res& r, bool fast = false)
 {
     ParetoSig g;
     g.set = true;
+    if (fast) { g.cv.reserve(r.size()); }
     for (const auto& kv : r)
     {
         g.sum += kv.second;
-        if (kv.second > 0) { g.pos |= 1ULL << (std::hash<std::string>{}(kv.first) & 63U); }
+        const std::size_t h = std::hash<std::string>{}(kv.first);
+        if (kv.second > 0) { g.pos |= 1ULL << (h & 63U); }
+        if (fast)
+        {
+            g.grp[(h >> 6) & 7U] += kv.second;
+            const auto ins = t_res_ids.emplace(kv.first, static_cast<std::uint32_t>(t_res_ids.size()));
+            g.cv.emplace_back(ins.first->second, kv.second);
+        }
     }
+    if (fast) { std::sort(g.cv.begin(), g.cv.end()); }
     return g;
 }
 bool ParetoSigMayCover(const ParetoSig& y, const ParetoSig& x, bool need_strict)
 {
     if (need_strict ? y.sum <= x.sum : y.sum < x.sum) { return false; }
     return (x.pos & ~y.pos) == 0;
+}
+// ParetoCovers on the fast form (the same merge walk over interned ids).
+bool ParetoCoversFast(const ParetoSig& y, const ParetoSig& x, bool& strict)
+{
+    for (int k = 0; k < 8; ++k) { if (y.grp[k] < x.grp[k]) { strict = false; return false; } }
+    strict = false;
+    auto yi = y.cv.begin();
+    auto xi = x.cv.begin();
+    while (yi != y.cv.end() || xi != x.cv.end())
+    {
+        if (xi == x.cv.end() || (yi != y.cv.end() && yi->first < xi->first))
+        {
+            if (yi->second < 0) { return false; }
+            if (yi->second > 0) { strict = true; }
+            ++yi;
+        }
+        else if (yi == y.cv.end() || xi->first < yi->first)
+        {
+            if (xi->second > 0) { return false; }
+            ++xi;
+        }
+        else
+        {
+            if (yi->second < xi->second) { return false; }
+            if (yi->second > xi->second) { strict = true; }
+            ++yi;
+            ++xi;
+        }
+    }
+    return true;
 }
 bool OrderFoldCheck();
 
@@ -4717,14 +4815,47 @@ Realization Realize(const GameState& root, const TurnSolver::Plan& plan, bool pr
             // covers the newcomer too, strictly: covering is transitive). So a pruned board is given back as soon as
             // it is pruned, not after the whole layer has been held. A resumed layer's carried frontiers were
             // admitted the same way in the pass that reached them.
-            std::unordered_map<std::uint64_t, std::vector<std::size_t>> live;
-            for (std::size_t i = 0; i < fronts.size(); ++i) { if (!fronts[i].pdrop) { live[fronts[i].pkey].push_back(i); } }
+            // A key's kept frontiers, GROUPED BY THEIR SCREEN (THE PARETO SCREEN's sum and positive-name mask): the
+            // admission tests the screen once per group and visits only the members of groups that pass it. It used to
+            // test every kept frontier, twice per newcomer: Blood Sun seed 30000005 T5 m1 made 31.1 G such visits (933,526
+            // frontiers, none pruned), most of the decision's 627 CPU s. Exact: a member of a group that fails the screen
+            // fails it itself, and which frontiers are released, and whether the newcomer is covered, do not depend on
+            // the order the members are visited in.
+            struct LiveGrp { long long sum; std::uint64_t pos; std::vector<std::size_t> m; };
+            struct LiveBucket { std::vector<LiveGrp> g; std::map<std::pair<long long, std::uint64_t>, std::size_t> at; };
+            std::unordered_map<std::uint64_t, LiveBucket> live;
+            auto live_add = [&](LiveBucket& b, std::size_t i, long long sum, std::uint64_t pos)
+            {
+                const auto ins = b.at.emplace(std::make_pair(sum, pos), b.g.size());
+                if (ins.second) { b.g.push_back(LiveGrp{ sum, pos, {} }); }
+                b.g[ins.first->second].m.push_back(i);
+            };
             std::vector<ParetoSig> psig;   // per frontier index, filled on first use (THE PARETO SCREEN)
-            auto sig = [&](std::size_t i) -> ParetoSig
+            const bool pf_fast = ParetoFastOn();
+            // (A reference: psig grows only before an admission's first sig(), when a frontier has been added.)
+            auto sig = [&](std::size_t i) -> const ParetoSig&
             {
                 if (psig.size() < fronts.size()) { psig.resize(fronts.size()); }
-                if (!psig[i].set) { psig[i] = ParetoSigOf(fronts[i].pres); }
+                if (!psig[i].set) { psig[i] = ParetoSigOf(fronts[i].pres, pf_fast); }
                 return psig[i];
+            };
+            // ParetoCovers(fronts[y].pres, fronts[x].pres) -- through the fast form when it is on.
+            auto covers = [&](std::size_t y, std::size_t x, bool& strict) -> bool
+            {
+                if (!pf_fast) { return ParetoCovers(fronts[y].pres, fronts[x].pres, strict); }
+                const bool c = ParetoCoversFast(sig(y), sig(x), strict);
+                if (ParetoFastCheckOn())
+                {
+                    bool st2 = false;
+                    const bool c2 = ParetoCovers(fronts[y].pres, fronts[x].pres, st2);
+                    g_pf_checked.fetch_add(1, std::memory_order_relaxed);
+                    if (c2 != c || (c && st2 != strict))
+                    {
+                        if (g_pf_bad.fetch_add(1, std::memory_order_relaxed) < 10)
+                        { std::fprintf(stderr, "[pareto-fast] MISMATCH covers %d/%d strict %d/%d\n", c ? 1 : 0, c2 ? 1 : 0, strict ? 1 : 0, st2 ? 1 : 0); }
+                    }
+                }
+                return c;
             };
             auto release = [&](std::size_t i)
             {
@@ -4735,27 +4866,42 @@ Realization Realize(const GameState& root, const TurnSolver::Plan& plan, bool pr
                 f.acct.Set(0);
                 g_front_released.fetch_add(1, std::memory_order_relaxed);
             };
+            for (std::size_t i = 0; i < fronts.size(); ++i)
+            {
+                if (fronts[i].pdrop) { continue; }
+                const ParetoSig& g = sig(i);
+                live_add(live[fronts[i].pkey], i, g.sum, g.pos);
+            }
             auto admit = [&](std::size_t i)
             {
-                std::vector<std::size_t>& b = live[fronts[i].pkey];
-                const Res& xr = fronts[i].pres;
+                LiveBucket& b = live[fronts[i].pkey];
                 bool strict = false;
-                const ParetoSig xs = sig(i);
-                for (std::size_t y : b)
+                const ParetoSig& xs = sig(i);
+                const long long xsum = xs.sum;
+                const std::uint64_t xpos = xs.pos;
+                // the newcomer strictly covers: ParetoSigMayCover(xs, sig(y), need_strict) per group
+                for (LiveGrp& g : b.g)
                 {
-                    if (ParetoSigMayCover(xs, sig(y), /*need_strict=*/true) && ParetoCovers(xr, fronts[y].pres, strict)
-                        && strict)
-                    { release(y); }
+                    t_ph_pareto += 1;
+                    if (!(xsum > g.sum && (g.pos & ~xpos) == 0)) { continue; }
+                    t_ph_pareto += static_cast<long long>(g.m.size());
+                    bool released = false;
+                    for (std::size_t y : g.m)
+                    { if (covers(i, y, strict) && strict) { release(y); released = true; } }
+                    if (released)
+                    { g.m.erase(std::remove_if(g.m.begin(), g.m.end(), [&](std::size_t y) { return fronts[y].pdrop; }), g.m.end()); }
                 }
+                // ...and is covered: ParetoSigMayCover(sig(y), xs, !need_strict) per group
                 bool covered = false;
-                for (std::size_t y : b)
+                for (const LiveGrp& g : b.g)
                 {
-                    if (!fronts[y].pdrop && ParetoSigMayCover(sig(y), xs, /*need_strict=*/false)
-                        && ParetoCovers(fronts[y].pres, xr, strict))
-                    { covered = true; break; }
+                    t_ph_pareto += 1;
+                    if (!(g.sum >= xsum && (xpos & ~g.pos) == 0)) { continue; }
+                    t_ph_pareto += static_cast<long long>(g.m.size());
+                    for (std::size_t y : g.m) { if (covers(y, i, strict)) { covered = true; break; } }
+                    if (covered) { break; }
                 }
-                b.erase(std::remove_if(b.begin(), b.end(), [&](std::size_t y) { return fronts[y].pdrop; }), b.end());
-                if (covered) { release(i); } else { b.push_back(i); }
+                if (covered) { release(i); } else { live_add(b, i, xsum, xpos); }
                 peak_live = std::max(peak_live, t_board_live);
             };
             for (std::size_t li = start; li < layer.size(); ++li)
@@ -4840,6 +4986,7 @@ Realization Realize(const GameState& root, const TurnSolver::Plan& plan, bool pr
                     if (hit_only && stop_at_full && h.f_dropped)
                     { g_hit_only_drop_cut.fetch_add(1, std::memory_order_relaxed); continue; }
                     g_frontiers.fetch_add(1, std::memory_order_relaxed);
+                    ++t_ph_fronts;
                     fr.script       = std::move(script);
                     fr.cost         = h.f_cost;
                     fr.for_creature = h.f_for_creature;
@@ -7544,6 +7691,46 @@ void NoteContinuation(const GameState& s, const TurnSolver::Plan& cp)
 
 bool DecisionBudgetActive() { return t_dec_limit > 0; }
 
+namespace
+{
+std::atomic<long long> g_dcen_n[8], g_dcen_ns[8];
+bool DeriveCensusOn() { static const bool v = EnvOn("MTG_ORACLE_DERIVE_CENSUS"); return v; }
+struct DeriveCensusReport
+{
+    ~DeriveCensusReport()
+    {
+        if (!DeriveCensusOn()) { return; }
+        for (int i = 0; i < 8; ++i)
+        {
+            if (g_dcen_n[i].load() == 0) { continue; }
+            std::fprintf(stderr, "=== MANA ORACLE derive census: muted=%d post_frontier=%d front_only=%d n=%lld cpu_ms=%lld ===\n",
+                         i & 1, (i >> 1) & 1, (i >> 2) & 1, g_dcen_n[i].load(), g_dcen_ns[i].load() / 1000000);
+        }
+    }
+} g_derive_census_report;
+}
+bool ParetoFastAgreesForTest(const std::map<std::string, int>& y, const std::map<std::string, int>& x)
+{
+    bool s1 = false, s2 = false;
+    const bool c1 = ParetoCovers(y, x, s1);
+    const bool c2 = ParetoCoversFast(ParetoSigOf(y, true), ParetoSigOf(x, true), s2);
+    const bool screen_ok = !c1 || ParetoSigMayCover(ParetoSigOf(y, true), ParetoSigOf(x, true), s1);
+    return c1 == c2 && (!c1 || s1 == s2) && screen_ok;
+}
+int DeriveCensusSlot(bool front_only)
+{
+    if (t_dec_limit > 0) { ++t_ph_derives; }
+    if (!DeriveCensusOn() || t_dec_limit <= 0) { return -1; }
+    const bool post = t_hook != nullptr && t_hook->ended;
+    return (workctr::t_mute > 0 ? 1 : 0) | (post ? 2 : 0) | (front_only ? 4 : 0);
+}
+void DeriveCensusAdd(int slot, long long ns)
+{
+    if (slot < 0) { return; }
+    g_dcen_n[slot].fetch_add(1, std::memory_order_relaxed);
+    g_dcen_ns[slot].fetch_add(ns, std::memory_order_relaxed);
+}
+
 bool DecisionBudgetExceededWithOdo(long long pending_visits, bool force_wall_poll)
 {
     if (t_dec_limit <= 0) { return false; }
@@ -7560,6 +7747,12 @@ bool DecisionBudgetExceededWithOdo(long long pending_visits, bool force_wall_pol
     // repeat thousands of such derivations. This wall backstop is diagnostic
     // only: it never turns a miss into a clean result, and is polled at a
     // stride so the ordinary breakpoint walk does not read a clock per plan.
+    if (BackstopUnitsOn())
+    {   // deterministic: the counted oracle-side work (DecisionOut's backstop), with the pending odometer visits
+        if (DecisionSpentNs() + OracleSideNs() + workctr::kPriceNs[workctr::kOdoVisit] * pending_visits >= t_dec_limit)
+        { t_dec_wall_cap = true; t_dec_forced_cap = true; return true; }
+        return false;
+    }
     if (force_wall_poll || ++t_dec_wall_polls >= 4096)
     {
         t_dec_wall_polls = 0;
@@ -7879,18 +8072,22 @@ void AuditDecision(const GameState& state, bool is_pre_combat)
         bool saved_forced, saved_wall;
         unsigned saved_polls;
         long long saved_wall_start;
+        long long saved_f0, saved_p0;
         DecBudgetScope() : saved_n(t_dec_applies), saved_start(t_dec_start), saved_lim(t_dec_limit),
                            saved_forced(t_dec_forced_cap), saved_wall(t_dec_wall_cap),
-                           saved_polls(t_dec_wall_polls), saved_wall_start(t_dec_wall_start)
+                           saved_polls(t_dec_wall_polls), saved_wall_start(t_dec_wall_start),
+                           saved_f0(t_dec_ph_fronts0), saved_p0(t_dec_ph_pareto0)
         { t_dec_applies = 0; t_dec_start = workctr::t_priced; t_dec_limit = DecisionCapNs();
           t_dec_forced_cap = false; t_dec_wall_cap = false; t_dec_wall_polls = 0;
-          t_dec_wall_start = BackstopNowNs(); }
+          t_dec_wall_start = BackstopNowNs(); t_dec_ph_fronts0 = t_ph_fronts; t_dec_ph_pareto0 = t_ph_pareto; }
         ~DecBudgetScope()
         { t_dec_applies = saved_n; t_dec_start = saved_start; t_dec_limit = saved_lim;
           t_dec_forced_cap = saved_forced; t_dec_wall_cap = saved_wall;
-          t_dec_wall_polls = saved_polls; t_dec_wall_start = saved_wall_start; }
+          t_dec_wall_polls = saved_polls; t_dec_wall_start = saved_wall_start;
+          t_dec_ph_fronts0 = saved_f0; t_dec_ph_pareto0 = saved_p0; }
     } dec_budget;
     long long dec_n0[workctr::kKinds];   // the decision's work by kind (DECISION-COST's breakdown)
+    const long long ph0[4] = { t_ph_fronts, t_ph_pareto, t_ph_tables, t_ph_derives };
     for (int k = 0; k < workctr::kKinds; ++k) { dec_n0[k] = workctr::t_n[k]; }
     long long dec_skipped = 0;
     auto skip_out = [&](const TurnSolver::Plan& p, const char* what)
@@ -8039,6 +8236,10 @@ void AuditDecision(const GameState& state, bool is_pre_combat)
             by_kind += std::string(" ") + workctr::KindName(k) + "=" + std::to_string(d * workctr::kPriceNs[k] / 1000000LL)
                      + "ms(" + std::to_string(d) + ")";
         }
+        by_kind += " | phys: cpu_ms=" + std::to_string((BackstopNowNs() - t_dec_wall_start) / 1000000LL)
+                 + " fronts=" + std::to_string(t_ph_fronts - ph0[0]) + " pareto=" + std::to_string(t_ph_pareto - ph0[1])
+                 + " tables=" + std::to_string(t_ph_tables - ph0[2]) + " derives=" + std::to_string(t_ph_derives - ph0[3])
+                 + " oracle_side_ms=" + std::to_string(OracleSideNs() / 1000000LL);
         std::lock_guard<std::mutex> lk(g_print_mu);
         std::fprintf(stderr, "[mana-oracle] DECISION-COST %s plans=%zu gate_checked=%d applies=%lld (menu %lld, gate %lld) "
                              "priced_ms=%lld ms=%lld%s%s |%s\n",
