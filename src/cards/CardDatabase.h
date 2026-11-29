@@ -6042,13 +6042,6 @@ struct CardDefinition
     // fold's list), so the bound prices everything this card can do to a payment walk. false for a
     // Register-built definition (no JSON to audit) -- such a card sends the subset to the real walk.
     bool walk_bound_audited = false;
-    // THE RITUAL TOTAL-SUPPLY BOUND's card-data premises (MTG_UO_RITUAL_BOUND; the bound and its proof are at
-    // TurnSolver.cpp UoRitualBoundShort). Raw-key WHITELISTS (CardDatabase.cpp): `uo_bound_member` -- as a cast in an
-    // unlock-order line, everything the card does to the walk is a ritual / Apex float, a colour reducer, or nothing;
-    // `uo_bound_board` -- as a permanent, its supply is the payer's own UntappedManaUpperBound and nothing the walk does
-    // grows it or cuts a cost. false for a Register-built definition (no JSON to audit).
-    bool uo_bound_member = false;
-    bool uo_bound_board  = false;
     // THE INERT-FODDER DOMINANCE PRUNE's card-data premises (MTG_SAC_FODDER_INERT_PRUNE; the prune and its proof
     // are at TurnSolver.cpp BuildSacFodderMenuCtx). Three audited WHITELISTS of raw keys (CardDatabase.cpp), so a
     // param invented tomorrow is NOT audited and an unaudited card where the prune looks disables it:

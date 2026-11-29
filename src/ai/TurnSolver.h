@@ -3790,9 +3790,6 @@ public:
     // `nearest` (MTG_UO_DFS_MEMO_NEAREST): the apply site's nearest-mode tree instead (include_given ignored);
     // `order` is the paying order found (the by_order reference's is its nearest).
     struct UoAnyTreeProbe { bool paid = false; long long probes = 0, hits = 0; std::vector<int> order; };
-    // MTG_UO_RITUAL_BOUND: the total-supply proof the tree takes first (true = no order of `order` can pay).
-    static bool UoRitualBoundShortForTest(const GameState& state, const std::vector<Action>& acts,
-                                          const std::vector<int>& order);
     static UoAnyTreeProbe UnlockOrderAnyTreeForTest(const GameState& state, const std::vector<Action>& acts,
                                                     const std::vector<int>& order, bool memo, bool include_given,
                                                     bool by_order = false, bool nearest = false);
