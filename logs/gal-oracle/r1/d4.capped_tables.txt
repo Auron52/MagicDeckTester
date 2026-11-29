@@ -1,0 +1,5 @@
+      8 [pay-probes] cost={1}{U}{G} probes=131073 out=452 capped=1 lazy=0 srcs=14 dfs=11 fed=131062 surplus=0 memo_hits=0 pre_hits=0 fz=1/11/3/3 fd=56848
+      2 [pay-probes] cost={1}{U}{G} probes=131073 out=453 capped=1 lazy=0 srcs=15 dfs=12 fed=131061 surplus=0 memo_hits=0 pre_hits=0 fz=1/12/4/4 fd=56848
+     12 [pay-probes] cost={1}{U}{G} probes=131073 out=549 capped=1 lazy=0 srcs=14 dfs=11 fed=131062 surplus=0 memo_hits=0 pre_hits=0 fz=1/11/3/3 fd=56691
+      3 [pay-probes] cost={1}{U}{G} probes=131073 out=550 capped=1 lazy=0 srcs=15 dfs=12 fed=131061 surplus=0 memo_hits=0 pre_hits=0 fz=1/12/4/4 fd=56690
+      8 [pay-probes] cost={X}{42}{R}{R} probes=131073 out=14 capped=1 lazy=0 srcs=14 dfs=467554 fed=0 surplus=1006661 memo_hits=0 pre_hits=1437994 fz=1/467554/467554/467554 fd=0

@@ -1,0 +1,27 @@
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/gal-oracle/test/unit/test_mana_oracle.cpp:2418:
+TEST CASE:  mana oracle: the fed zero-leftover fold drops only dominated converter extensions, with the same verdicts
+
+/workspaces/MagicDeckTester/.claude/worktrees/gal-oracle/test/unit/test_mana_oracle.cpp:2458: MESSAGE: bare table: off 322 on 322 folded 0 / 1055
+
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/gal-oracle/test/unit/test_mana_oracle.cpp:2631:
+TEST CASE:  mana oracle: the fed dominance fold drops only dominated converter extensions, with the same verdicts
+
+/workspaces/MagicDeckTester/.claude/worktrees/gal-oracle/test/unit/test_mana_oracle.cpp:2655: ERROR: CHECK( f2 > f1 ) is NOT correct!
+  values: CHECK( 3421 >  3421 )
+
+/workspaces/MagicDeckTester/.claude/worktrees/gal-oracle/test/unit/test_mana_oracle.cpp:2657: MESSAGE: table: off 209 on 209
+
+/workspaces/MagicDeckTester/.claude/worktrees/gal-oracle/test/unit/test_mana_oracle.cpp:2659: ERROR: CHECK( t_on.size() < t_off.size() ) is NOT correct!
+  values: CHECK( 209 <  209 )
+
+===============================================================================
+[doctest] test cases:    13 |    12 passed | 1 failed | 4354 skipped
+[doctest] assertions: 11495 | 11493 passed | 2 failed |
+[doctest] Status: FAILURE!
+[game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0
+[enum-memo] hits=0 misses=0 clears=0
+[solve-memo] hits=0 misses=0 clears=0

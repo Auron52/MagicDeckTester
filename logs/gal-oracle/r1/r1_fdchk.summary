@@ -1,0 +1,13 @@
+=== MANA ORACLE fed duplicate-subtree fold: subtrees not extended=0 checked=2967835 mismatch=0 ===
+=== MANA ORACLE fed zero-leftover fold: subtrees not extended=5324468 checked options=0 mismatch=0 unverified=0 ===
+=== MANA ORACLE leftover fold: tables=386 folded=593848 checked=0 mismatch=0 conflicts=0 spills=0 ===
+=== MANA ORACLE pay-table memo: lookups=887 hits=501 kept=192 budget_full=0 checked=0 mismatch=0 ===
+=== MANA ORACLE: decisions=7 plans=505 skipped=0 applies=443016 frontiers=3349 pruned=2462 options=58158 engine_drops=0 gate_rejects=19(checked 19, skipped 0) MISS=0 ORACLE-GAP=0 UNMODELED=252 CAPPED=0 ms=114883 ===
+=== MANA ORACLE classes: UNMODELED=252 ===
+=== MANA ORACLE enum-gap rejections: noop=0 hidden=0 host_blind=0 cont_land=0 provider=0 ===
+=== MANA ORACLE hit-only cuts: 397 unpayable-payment subtrees not built ===
+=== MANA ORACLE goal fold: 505 plans, 0 frontiers not expanded, 0 plans realised again in full, 0 checked ===
+=== MANA ORACLE board memory: 0 searches capped by MTG_MANA_ORACLE_BOARD_MB, 2462 pruned frontier boards and 0 hit-only outcome boards given back early ===
+=== MANA ORACLE shared boards: 55339 outcome boards held for 55339 outcomes (0 shared); 0 share checks ===
+=== MANA ORACLE unmodeled: 252 x payment enumeration capped ===
+=== MANA ORACLE rollback census: lost=0 depth0=0 depth1=0 depth2=0 depth3+=0 inconsistent=0 capped=0 unfaithful=0 no-failed-payment=0 unmodeled=0 reorder=0 off-menu=0 need_in_plan=0 need_later=0 pay_rollback_rescued=0/0 ===

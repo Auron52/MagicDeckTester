@@ -1,0 +1,13 @@
+=== MANA ORACLE pure-face fold: probes folded=0 checked=14184 mismatch=0 ===
+=== MANA ORACLE feed simulation: tries not paid=0 (bulk 0) checked=36 mismatch=0 ===
+=== MANA ORACLE leftover fold: tables=398593 folded=39 checked=0 mismatch=0 conflicts=0 spills=0 ===
+=== MANA ORACLE pay-table memo: lookups=674495 hits=275902 kept=149000 budget_full=0 checked=0 mismatch=0 ===
+=== MANA ORACLE: decisions=2653 plans=15022 skipped=0 applies=781957 frontiers=719679 pruned=45184 options=405030 engine_drops=42 gate_rejects=47326(checked 47326, skipped 0) MISS=0 ORACLE-GAP=0 UNMODELED=0 CAPPED=0 ms=27668 ===
+=== MANA ORACLE classes: PHANTOM=42 DOMINATED-LAND=23 CONTINUATION-DIFFERS=8 ===
+=== MANA ORACLE enum-gap rejections: noop=0 hidden=0 host_blind=0 cont_land=0 provider=0 ===
+=== MANA ORACLE hit-only cuts: 512708 unpayable-payment subtrees not built ===
+=== MANA ORACLE feed colours: 36 named feed units tried, 18 paid ===
+=== MANA ORACLE goal fold: 14867 plans, 0 frontiers not expanded, 0 plans realised again in full, 0 checked ===
+=== MANA ORACLE board memory: 0 searches capped by MTG_MANA_ORACLE_BOARD_MB, 45184 pruned frontier boards and 0 hit-only outcome boards given back early ===
+=== MANA ORACLE shared boards: 47241 outcome boards held for 59711 outcomes (12470 shared); 0 share checks ===
+=== MANA ORACLE rollback census: lost=0 depth0=0 depth1=0 depth2=0 depth3+=0 inconsistent=0 capped=0 unfaithful=0 no-failed-payment=0 unmodeled=0 reorder=0 off-menu=0 need_in_plan=0 need_later=0 pay_rollback_rescued=0/0 ===
