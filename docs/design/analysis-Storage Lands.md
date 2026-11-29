@@ -108,6 +108,21 @@ routing table.
 
 ### PROVISIONAL deferrals (USER sign-off owed; taken provisionally, nothing blocks on them)
 
+**USER rulings 2026-11-29 (verbatim):**
+- D1: "For Storage-land bursting, it might be nice to allow partial bursting just for wasted mana and only 1 storage
+  land. We should optimize which storage lands get tapped if we haven't already, because we want to tap the ones that
+  waste the least charging. i.e. If we have one with 1 counter and don't need just that counter, we should charge that
+  one. On the flip side, if we don't need 4 mana then we should try to hold the one with 4 counters." -> being built
+  (agent, `wip/storage-lands-burst`, brief logs/storage-lands/burst-brief.md).
+- D2-D5: "That mostly seems good. The targets for Fall of the Titans don't need to be restricted except by heuristic
+  prunes. Realistically we always go face with it and can hit either the other player (in 2HG) or an opponent creature
+  otherwise." -> D2, D3, D5 APPROVED; D4 REVISED: engine enumerates every legal target set, the provider prunes
+  (same agent).
+- Stale Bazaar / Dwarven Hold notes: "Well I guess we will be adding partial bursting in some form, so maybe we can
+  leave or just tweak it?" -> tweaked to the new model by the same agent.
+- 5i discard draft: shown to the USER 2026-11-29 (with Sandstone Needle moved out of the storage group -- it is a
+  depletion land); approval pending.
+
 - **D1 -- storage "remove ANY NUMBER" is all-or-nothing (Rushwood Grove, Hollow Trees; also the existing Mercadian
   Bazaar / Dwarven Hold).** The engine's storage tap releases EVERY counter (ManaPayment.cpp: the per-spell partial
   burst was removed for executor/planner fidelity, docs/design/dragonstorm-plan-execution-fidelity-bug.md); the only
