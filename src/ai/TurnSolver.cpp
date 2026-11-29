@@ -18,6 +18,7 @@
 #include "Combat.h"
 #include "EngineFlags.h"
 #include "TranspositionTable.h"
+#include "BoardIdentity.h"          // MTG_UO_DFS_MEMO: complete board equality for the unlock-order tree
 #include "Dominance.h"              // EOT state dominance (MTG_DOM_CENSUS / MTG_DOM_PRUNE)
 #include "TurnCensus.h"             // per-DECISION work census (MTG_TURN_CENSUS)
 #include "KeepModel.h"              // MidGameEvaluator / ExtractMidGameFeatures (learned d0 eval)
@@ -13401,6 +13402,7 @@ static int ApexPairGateCredit(const GameState* state, const Action& a)
 // search".
 struct UnlockOrderDfs
 {
+    static constexpr int    kMaxCasts = 16;    // the widest line the tree walks (MTG_UO_DFS_WIDE); 7 without it
     const std::vector<int>* order = nullptr;   // the given cast order (cand indices)
     std::vector<int>        cls;               // class of each given position: the position of its first equal
     std::vector<int>        tail_classes;      // tail_classes[k]: distinct classes among positions k..n-1
@@ -13411,6 +13413,147 @@ struct UnlockOrderDfs
     std::vector<int>        best;              // the paying order found (cand indices)
     std::vector<int>        trial;
     std::vector<char>       placed;            // per given position
+    struct UoDfsMemo*       memo = nullptr;    // MTG_UO_DFS_MEMO (any-mode only): the failed-node table
+    // MTG_UO_DFS_WIDE: the class sequences the tree may walk (sorted, unique; the old search's candidate list, plus the
+    // given order when it is a leaf). Null: every order (the full tree, up to 7 casts).
+    const std::vector<std::vector<int>>* cands = nullptr;
+    long long               memo_probes = 0, memo_hits = 0;   // MTG_UO_STATS
+};
+// MTG_UO_DFS_MEMO (DEFAULT ON; =0 -> every node of the any-mode tree is walked, as before) -- a transposition table
+// over the unlock-order tree's nodes. Two prefixes holding the same casts in different orders often leave the SAME
+// node: Dragonstorm's Rite of Flame then a Medallion-discounted Desperate Ritual, or the other way round, taps the
+// same Mountain and floats the same {R}{R}{R}{R}, and the tree walked both subtrees in full. A node's subtree is a
+// function of exactly what the tree's own snapshot saves to resume a child (UnlockOrderDfsRec: the board `cp`, the
+// line's still-unpaid cost g_line_unpaid_cost and the unlocks still pending) plus WHICH casts remain (`placed`: each
+// class's casts are placed in their given relative order, so the per-position mask names them), every other input
+// being set-level and fixed for the search (see UnlockOrderDfs). The memo keys on all four, compared COMPLETELY --
+// the board by boardid::BoardsEqual (every GameState member), the bill by ManaCost's memberwise ==, the mask exactly,
+// and only nodes with no unlock pending -- so a hit is a node the tree has already resumed from identical inputs.
+// EXACT, any-mode only (the enumeration site, `nearest` false): the verdict there is "some live leaf pays", the
+// search stops at the first, so a node still in the table when another is looked up has had its whole subtree walked
+// and failed (an ancestor cannot match: its mask is a strict subset). A node's subtree can leave out one leaf -- the
+// given order itself, when it is not a leaf (include_given false) -- only on the given order's own prefix, the
+// floor-0 nodes, so those are looked up but never stored; every other stored subtree is complete, and the hit's own
+// live leaves are a subset of it. A miss only walks, so the table's capacity cap (kCap) costs sharing, never
+// exactness. `nearest` (the apply site) keeps the plain tree: its verdict is a ranked order, not an OR. In the
+// restricted tree beyond 7 casts (MTG_UO_DFS_WIDE) a node's subtree is the suffixes of its candidate range, so an entry
+// also matches only a node whose candidate suffixes are the same list (UoDfsMemo::SameSuffixes).
+// Dragonstorm s5410011 gi 11, d5 b20: see logs/ds-slow/results.txt. MTG_UO_DFS_VERIFY=1 checks it with the rest of
+// the tree against the order-by-order search.
+static bool UoDfsMemoOn()
+{
+    static const bool on = EnvOn("MTG_UO_DFS_MEMO", true);
+    return on;
+}
+struct UoDfsMemo
+{
+    static constexpr std::size_t kSlots = 4096, kCap = 2048;   // open addressing, at most half full
+    // lo / hi: the node's candidate range (MTG_UO_DFS_WIDE's restricted tree; 0 / 0 in the full tree).
+    struct Entry { std::uint64_t placed = 0, hash = 0; int depth = 0, lo = 0, hi = 0; ManaCost unpaid{}; GameState board; };
+    const std::vector<std::vector<int>>* cands = nullptr;   // the restricted tree's candidates (null: every order)
+    // The restricted tree's node subtree is its candidates' suffixes, so two nodes share it only when those match.
+    bool SameSuffixes(int depth, int lo, int hi, int lo2, int hi2) const
+    {
+        if (cands == nullptr) { return true; }
+        if (hi - lo != hi2 - lo2) { return false; }
+        for (int i = 0; i < hi - lo; ++i)
+        {
+            const std::vector<int>& a = (*cands)[static_cast<std::size_t>(lo + i)];
+            const std::vector<int>& b = (*cands)[static_cast<std::size_t>(lo2 + i)];
+            if (!std::equal(a.begin() + depth, a.end(), b.begin() + depth)) { return false; }
+        }
+        return true;
+    }
+    std::deque<Entry>          pool;       // warm boards (copy-assign keeps their capacity)
+    std::size_t                used = 0;
+    std::vector<std::uint32_t> slot;       // entry index + 1; valid only when stamp[i] == gen
+    std::vector<std::uint32_t> stamp;
+    std::uint32_t              gen = 0;
+    void Begin()
+    {
+        if (slot.empty()) { slot.assign(kSlots, 0); stamp.assign(kSlots, 0); }
+        used = 0;
+        if (++gen == 0) { std::fill(stamp.begin(), stamp.end(), 0u); gen = 1; }
+    }
+    // A bucket key only (a collision falls through to the complete comparison): any members will do, so it reads the
+    // ones a cast step moves -- the floating pool, the battlefield's taps / counters / size, the zone sizes, life --
+    // and not the library and hand contents boardid::BoardHash walks, which no node of one search tells apart.
+    static std::uint64_t Key(const GameState& cp, std::uint64_t placed, const ManaCost& unpaid, std::uint64_t suffixes)
+    {
+        std::uint64_t h = 0xCBF29CE484222325ULL;
+        const ManaPool& f = cp.floating_mana;
+        h = boardid::Mix(h, (static_cast<std::uint64_t>(f.white) << 0) ^ (static_cast<std::uint64_t>(f.blue) << 8)
+                                ^ (static_cast<std::uint64_t>(f.black) << 16) ^ (static_cast<std::uint64_t>(f.red) << 24)
+                                ^ (static_cast<std::uint64_t>(f.green) << 32) ^ (static_cast<std::uint64_t>(f.colorless) << 40)
+                                ^ (static_cast<std::uint64_t>(f.wild) << 48));
+        h = boardid::Mix(h, cp.battlefield.size());
+        for (const Permanent& p : cp.battlefield)
+        {
+            h = boardid::Mix(h, (static_cast<std::uint64_t>(static_cast<std::uint32_t>(p.card.m_number)) << 8)
+                                    ^ (p.tapped ? 1u : 0u) ^ (static_cast<std::uint64_t>(p.counters.size()) << 4));
+            for (const Counter& c : p.counters)
+            { h = boardid::Mix(h, (static_cast<std::uint64_t>(c.type) << 32) ^ static_cast<std::uint32_t>(c.count)); }
+        }
+        h = boardid::Mix(h, cp.exile.size());
+        for (const Player& pl : cp.players)
+        {
+            h = boardid::Mix(h, (static_cast<std::uint64_t>(static_cast<std::uint32_t>(pl.life)) << 32)
+                                    ^ (pl.hand.size() << 16) ^ pl.graveyard.size());
+        }
+        h = boardid::Mix(h, suffixes);
+        h = boardid::Mix(h, placed);
+        h = boardid::Mix(h, static_cast<std::uint64_t>(static_cast<std::uint32_t>(unpaid.generic))
+                                ^ (static_cast<std::uint64_t>(static_cast<std::uint32_t>(unpaid.red)) << 32));
+        h = boardid::Mix(h, static_cast<std::uint64_t>(static_cast<std::uint32_t>(unpaid.white))
+                                ^ (static_cast<std::uint64_t>(static_cast<std::uint32_t>(unpaid.blue)) << 16)
+                                ^ (static_cast<std::uint64_t>(static_cast<std::uint32_t>(unpaid.black)) << 32)
+                                ^ (static_cast<std::uint64_t>(static_cast<std::uint32_t>(unpaid.green)) << 48));
+        return h;
+    }
+    bool Find(const GameState& cp, std::uint64_t placed, const ManaCost& unpaid, std::uint64_t h, int depth, int lo,
+              int hi) const
+    {
+        for (std::size_t i = h & (kSlots - 1);; i = (i + 1) & (kSlots - 1))
+        {
+            if (stamp[i] != gen) { return false; }
+            const Entry& e = pool[slot[i] - 1];
+            if (e.hash == h && e.placed == placed && e.depth == depth && e.unpaid == unpaid
+                && SameSuffixes(depth, lo, hi, e.lo, e.hi) && boardid::BoardsEqual(e.board, cp))
+            { return true; }
+        }
+    }
+    void Insert(const GameState& cp, std::uint64_t placed, const ManaCost& unpaid, std::uint64_t h, int depth, int lo,
+                int hi)
+    {
+        if (used >= kCap) { return; }
+        if (pool.size() <= used) { pool.emplace_back(); }
+        Entry& e = pool[used++];
+        e.placed = placed; e.hash = h; e.depth = depth; e.lo = lo; e.hi = hi; e.unpaid = unpaid; e.board = cp;
+        std::size_t i = h & (kSlots - 1);
+        while (stamp[i] == gen) { i = (i + 1) & (kSlots - 1); }
+        stamp[i] = gen; slot[i] = static_cast<std::uint32_t>(used);
+    }
+};
+// One table per nesting level, warm per thread (UoDfsSnap's pattern: a walk's cast step can itself price a line).
+struct UoDfsMemoLease
+{
+    UoDfsMemoLease()
+    {
+        static thread_local std::deque<UoDfsMemo> pool;
+        static thread_local std::size_t           depth = 0;
+        while (pool.size() <= depth) { pool.emplace_back(); }
+        memo = &pool[depth];
+        m_depth = &depth;
+        ++depth;
+        memo->Begin();
+        memo->cands = nullptr;
+    }
+    ~UoDfsMemoLease() { --(*m_depth); }
+    UoDfsMemoLease(const UoDfsMemoLease&)            = delete;
+    UoDfsMemoLease& operator=(const UoDfsMemoLease&) = delete;
+    UoDfsMemo* memo = nullptr;
+private:
+    std::size_t* m_depth = nullptr;
 };
 // The snapshot boards of UnlockOrderDfsRec: one per tree depth, warm per thread, nesting-safe (PayScratch's
 // pattern; std::deque so growing never moves a board an outer frame holds).
@@ -13438,10 +13581,27 @@ private:
 // True once the search is over (any-mode found).
 template <class Step, class Finish>
 static bool UnlockOrderDfsRec(UnlockOrderDfs& d, GameState& cp, std::vector<Action>& unlock_acts, Step& step,
-                              Finish& finish, int depth, int lb)
+                              Finish& finish, int depth, int lb, int rlo, int rhi)
 {
     const int n = static_cast<int>(d.cls.size());
-    int cpos[8], clb[8], k = 0;
+    // MTG_UO_DFS_MEMO: a node already walked from identical inputs and failed fails again (see UoDfsMemo). A node
+    // with one cast left is a single step: not worth a board copy. In the restricted tree (MTG_UO_DFS_WIDE) a node's
+    // subtree is its candidate range's suffixes, which the entry must match too; nothing in it is left out, so
+    // every such node is stored.
+    if (d.memo != nullptr && depth > 0 && n - depth >= 2 && unlock_acts.empty())
+    {
+        std::uint64_t placed = 0;
+        for (int q = 0; q < n; ++q) { if (d.placed[static_cast<std::size_t>(q)]) { placed |= 1ULL << q; } }
+        const std::uint64_t h = UoDfsMemo::Key(cp, placed, g_line_unpaid_cost,
+                                               static_cast<std::uint64_t>(d.cands != nullptr ? rhi - rlo : 0));
+        ++d.memo_probes;
+        if (d.memo->Find(cp, placed, g_line_unpaid_cost, h, depth, rlo, rhi)) { ++d.memo_hits; return false; }
+        if (d.include_given || lb > 0 || d.cands != nullptr)
+        { d.memo->Insert(cp, placed, g_line_unpaid_cost, h, depth, rlo, rhi); }
+    }
+    int cpos[UnlockOrderDfs::kMaxCasts], clb[UnlockOrderDfs::kMaxCasts], clo[UnlockOrderDfs::kMaxCasts],
+        chi[UnlockOrderDfs::kMaxCasts], k = 0;
+    int r = rlo;   // restricted tree: the candidates are sorted, so each child's range follows the last
     for (int c = 0; c < n; ++c)
     {
         if (d.cls[static_cast<std::size_t>(c)] != c) { continue; }   // class ids: each class's first position
@@ -13449,9 +13609,19 @@ static bool UnlockOrderDfsRec(UnlockOrderDfs& d, GameState& cp, std::vector<Acti
         for (int q = c; q < n; ++q)
         { if (d.cls[static_cast<std::size_t>(q)] == c && !d.placed[static_cast<std::size_t>(q)]) { p = q; break; } }
         if (p < 0) { continue; }
+        int a = 0, b = 0;
+        if (d.cands != nullptr)
+        {
+            const std::vector<std::vector<int>>& cv = *d.cands;
+            while (r < rhi && cv[static_cast<std::size_t>(r)][static_cast<std::size_t>(depth)] < c) { ++r; }
+            a = r;
+            while (r < rhi && cv[static_cast<std::size_t>(r)][static_cast<std::size_t>(depth)] == c) { ++r; }
+            b = r;
+            if (a == b) { continue; }   // no candidate places this class here
+        }
         int add = 0;   // unplaced casts given before p: each lands after p, an inversion of every completion
         for (int q = 0; q < p; ++q) { if (!d.placed[static_cast<std::size_t>(q)]) { ++add; } }
-        cpos[k] = p; clb[k] = lb + add; ++k;
+        cpos[k] = p; clb[k] = lb + add; clo[k] = a; chi[k] = b; ++k;
     }
     // MTG_UO_FOLD (any-mode, given order included): the given order's child -- the one adding no inversion, the
     // class of the earliest unplaced position -- goes first, so a given order that pays is walked first, as the
@@ -13462,9 +13632,10 @@ static bool UnlockOrderDfsRec(UnlockOrderDfs& d, GameState& cp, std::vector<Acti
         for (int i = 1; i < k; ++i)
         {
             if (clb[i] != lb) { continue; }
-            const int p0 = cpos[i], l0 = clb[i];
-            for (int i2 = i; i2 > 0; --i2) { cpos[i2] = cpos[i2 - 1]; clb[i2] = clb[i2 - 1]; }
-            cpos[0] = p0; clb[0] = l0;
+            const int p0 = cpos[i], l0 = clb[i], a0 = clo[i], b0 = chi[i];
+            for (int i2 = i; i2 > 0; --i2)
+            { cpos[i2] = cpos[i2 - 1]; clb[i2] = clb[i2 - 1]; clo[i2] = clo[i2 - 1]; chi[i2] = chi[i2 - 1]; }
+            cpos[0] = p0; clb[0] = l0; clo[0] = a0; chi[0] = b0;
             break;
         }
     }
@@ -13510,7 +13681,8 @@ static bool UnlockOrderDfsRec(UnlockOrderDfs& d, GameState& cp, std::vector<Acti
         bool stop = false;
         if (step(j))
         {
-            if (depth + 1 < n) { stop = UnlockOrderDfsRec(d, cp, unlock_acts, step, finish, depth + 1, clb[i]); }
+            if (depth + 1 < n)
+            { stop = UnlockOrderDfsRec(d, cp, unlock_acts, step, finish, depth + 1, clb[i], clo[i], chi[i]); }
             else if (finish())
             {
                 d.found = true; d.best_inv = clb[i]; d.best = d.trial;
@@ -13530,7 +13702,8 @@ static bool UnlockOrderDfsRun(UnlockOrderDfs& d, GameState& cp, std::vector<Acti
     d.found = false; d.best_inv = 0; d.best.clear();
     d.trial.assign(n, -1);
     d.placed.assign(n, 0);
-    (void)UnlockOrderDfsRec(d, cp, unlock_acts, step, finish, 0, 0);
+    (void)UnlockOrderDfsRec(d, cp, unlock_acts, step, finish, 0, 0, 0,
+                            d.cands != nullptr ? static_cast<int>(d.cands->size()) : 0);
     return d.found;
 }
 // MTG_PO_DAMAGE_ORDER (mana-clean gate claude-queue-20261120b: 1 Drop Burn APPLY-DROP-ORDER 2,232, Midrange Burn 541).
@@ -14949,13 +15122,13 @@ namespace uostats
 inline bool On() { static const bool v = EnvOn("MTG_UO_STATS"); return v; }
 struct Counters
 {
-    std::atomic<long long> n[3]{}, paid[3]{}, walks[3]{}, cyc[3]{};
+    std::atomic<long long> n[4]{}, paid[4]{}, walks[4]{}, cyc[4]{};
     std::atomic<long long> by_turn_n[12]{}, by_turn_cyc[12]{}, by_len_n[10]{}, by_len_walks[10]{}, by_len_cyc[10]{};
     ~Counters()
     {
         if (!On()) { return; }
-        static const char* nm[3] = { "by-order", "tree-nearest", "tree-any" };
-        for (int r = 0; r < 3; ++r)
+        static const char* nm[4] = { "by-order", "tree-nearest", "tree-any", "apply-given" };
+        for (int r = 0; r < 4; ++r)
         {
             std::fprintf(stderr, "[uo-stats] %-12s searches=%lld paid=%lld walks=%lld Gcyc=%.2f\n", nm[r], n[r].load(),
                          paid[r].load(), walks[r].load(), cyc[r].load() / 1e9);
@@ -14975,6 +15148,29 @@ struct Counters
     }
 };
 inline Counters g_c;
+struct MemoCounters
+{
+    std::atomic<long long> searches[8]{}, probes[8]{}, hits[8]{};
+    ~MemoCounters()
+    {
+        if (!On()) { return; }
+        for (int k = 0; k < 8; ++k)
+        {
+            if (searches[k].load() == 0) { continue; }
+            std::fprintf(stderr, "[uo-stats] tree-any memo casts=%d searches=%lld probes=%lld hits=%lld\n", k,
+                         searches[k].load(), probes[k].load(), hits[k].load());
+        }
+    }
+};
+inline MemoCounters g_m;
+inline void NoteMemo(int casts, long long probes, long long hits)
+{
+    if (probes == 0) { return; }
+    const int k = std::clamp(casts, 0, 7);
+    g_m.searches[k].fetch_add(1, std::memory_order_relaxed);
+    g_m.probes[k].fetch_add(probes, std::memory_order_relaxed);
+    g_m.hits[k].fetch_add(hits, std::memory_order_relaxed);
+}
 inline void Note(int route, const GameState& state, int casts, bool paid, long long walks, unsigned long long t0)
 {
     const long long cyc = static_cast<long long>(__rdtsc() - t0);
@@ -15101,8 +15297,8 @@ static bool UoDfsVerifyOn()
     static const bool on = EnvOn("MTG_UO_DFS_VERIFY");
     return on;
 }
-// MTG_UO_DFS_REDUCER (DEFAULT ON; =0 -> a line with a permanent spell reducer keeps the order-by-order search, as
-// before). A same-line Ruby Medallion / Warchief / Incubator was kept out of the tree on the belief that the walk's
+// MTG_UO_DFS_REDUCER (DEFAULT ON; =0 -> a line with a permanent spell reducer or a Patrician Geist keeps the
+// order-by-order search, as before). A same-line Ruby Medallion / Warchief / Incubator was kept out of the tree on the belief that the walk's
 // setup reads the reducer credit in order. It does not: LineReducerCredit (MTG_LINE_REDUCER_KEEP) is a SUM over the
 // line's casts of SameTurnReducerDiscountFor, each priced off the whole-line counts (CountSameTurnReducers: colour
 // and subtype tallies, summed) and the cast's own action, never its position -- so it is a function of the cast
@@ -15117,20 +15313,37 @@ static bool UoDfsVerifyOn()
 // instructions for the game, against 84 G before 945228291. The tree: 468 G. The budget unit never saw those walks
 // (the priced decision ceiling saw their payments, so where it binds a game can move; at MTG_DECISION_PRICED_X=0 the
 // two routes play byte-identical games, units included).
-// Patrician Geist's graveyard credit (ActionGyCastReducerAmount) keeps the old search: no measured line needs it
-// moved, and it was not checked here.
+// Patrician Geist (ActionGyCastReducerAmount) joins too: its "{1} less from your graveyard" reaches the walk only
+// through that same LineReducerCredit sum, and only for a GRAVEYARD cast (SameTurnReducerDiscountFor), while the
+// orders searched here hold hand casts alone (both sites: UnlockPayableOrder and the enumeration's order build refuse
+// any other kind); the walk does not put a Geist on its board (it is not a joins_for_mana cast), so no cast's live
+// cost reads it in order. Its credit is therefore a function of the multiset as well.
 static bool UoDfsReducerOn()
 {
     static const bool on = EnvOn("MTG_UO_DFS_REDUCER", true);
     return on;
 }
+// MTG_UO_DFS_WIDE (DEFAULT ON; =0 -> a line of more than 7 casts keeps the order-by-order search, as before). Beyond
+// 7 casts the search walks only the single-move neighbourhood of the given order (UnlockOrderSearchByOrder): each
+// candidate from the top, a board copy and every cast re-paid. Dragonstorm s5410011 gi 11 (d5 b20, MTG_UO_STATS):
+// 22,690 such searches of 8 and 9 casts, 1.12M full walks, 39 Gcyc. The tree walks the SAME candidate list (built the
+// same way, UnlockOrderSearchTree) as a trie -- each candidate prefix paid once, a child resumed from its parent's
+// board -- in the same lexicographic order with the same ranking, so it gives every candidate its own walk's verdict
+// and `nearest` the same order (the argument of UnlockOrderDfs, the candidate list only restricting which children
+// exist). Up to UnlockOrderDfs::kMaxCasts casts; wider lines keep the old search.
+static bool UoDfsWideOn()
+{
+    static const bool on = EnvOn("MTG_UO_DFS_WIDE", true);
+    return on;
+}
 static bool UnlockOrderDfsEligible(const std::vector<Action>& acts, const std::vector<int>& order)
 {
-    if (order.size() < 2 || order.size() > 7) { return false; }   // beyond 7: the single-move neighbourhood
+    if (order.size() < 2) { return false; }
+    if (order.size() > (UoDfsWideOn() ? static_cast<std::size_t>(UnlockOrderDfs::kMaxCasts) : 7u)) { return false; }
     for (int j : order)
     {
         const Action& a = acts[static_cast<std::size_t>(j)];
-        if (ActionGyCastReducerAmount(a) > 0) { return false; }
+        if (!UoDfsReducerOn() && ActionGyCastReducerAmount(a) > 0) { return false; }
         const CardDefinition* d = a.def;
         if (!UoDfsReducerOn() && d != nullptr
             && (!d->params.reduces_spell_subtype.empty() || d->params.chooses_creature_type
@@ -15143,7 +15356,8 @@ static bool UnlockOrderDfsEligible(const std::vector<Action>& acts, const std::v
 // `include_given` (any-mode only, MTG_UO_FOLD): the given order is one of the tree's leaves, walked first.
 static bool UnlockOrderSearchTree(const GameState& state, const std::vector<Action>& acts,
                                   const std::vector<int>& sel, std::vector<int>& order,
-                                  const std::vector<int>& charged, bool nearest, bool include_given = false)
+                                  const std::vector<int>& charged, bool nearest, bool include_given = false,
+                                  int memo_force = -1, long long* memo_probes = nullptr, long long* memo_hits = nullptr)
 {
     const int n = static_cast<int>(order.size());
     UnlockOrderDfs d;
@@ -15169,9 +15383,45 @@ static bool UnlockOrderSearchTree(const GameState& state, const std::vector<Acti
         d.tail_classes[static_cast<std::size_t>(k)] = d.tail_classes[static_cast<std::size_t>(k) + 1] + (fresh ? 1 : 0);
     }
     if (d.tail_classes[0] < 2 && !d.include_given) { return false; }   // one class: no other order exists
+    // MTG_UO_DFS_WIDE: beyond 7 casts the old search walks the single-move neighbourhood (UnlockOrderSearchByOrder);
+    // the tree walks exactly that candidate list, restricted (UnlockOrderDfs::cands), built the same way.
+    std::vector<std::vector<int>> wide;
+    if (n > 7)
+    {
+        for (int from = 0; from < n; ++from)
+        {
+            for (int to = 0; to < n; ++to)
+            {
+                if (to == from) { continue; }
+                std::vector<int> m(d.cls);
+                const int x = m[static_cast<std::size_t>(from)];
+                m.erase(m.begin() + from);
+                m.insert(m.begin() + to, x);
+                if (m != d.cls) { wide.push_back(std::move(m)); }
+            }
+        }
+        if (d.include_given) { wide.push_back(d.cls); }
+        std::sort(wide.begin(), wide.end());
+        wide.erase(std::unique(wide.begin(), wide.end()), wide.end());
+        if (wide.empty()) { return false; }
+        d.cands = &wide;
+    }
+    std::optional<UoDfsMemoLease> memo;
+    if (!nearest && n >= 3 && (memo_force < 0 ? UoDfsMemoOn() : memo_force != 0))
+    {
+        memo.emplace();
+        d.memo = memo->memo;
+        d.memo->cands = d.cands;
+    }
     const unsigned long long uos_t0 = uostats::On() ? __rdtsc() : 0;
     const bool paid = SeqWalkFixedOrder(state, acts, sel, order, charged, nullptr, false, &d);
-    if (uostats::On()) { uostats::Note(nearest ? 1 : 2, state, n, paid, 0, uos_t0); }
+    if (uostats::On())
+    {
+        uostats::Note(nearest ? 1 : 2, state, n, paid, 0, uos_t0);
+        uostats::NoteMemo(n, d.memo_probes, d.memo_hits);
+    }
+    if (memo_probes != nullptr) { *memo_probes = d.memo_probes; }
+    if (memo_hits != nullptr) { *memo_hits = d.memo_hits; }
     if (!paid) { return false; }
     if (nearest) { order = d.best; }
     return true;
@@ -15201,6 +15451,24 @@ static bool UnlockOrderSearch(const GameState& state, const std::vector<Action>&
     { std::fprintf(stderr, "[uo-dfs-verify] searches=%lld mismatches=%lld\n", nn, s_bad.load()); }
     if (nearest) { order = o_old; }
     return r_old;
+}
+
+TurnSolver::UoAnyTreeProbe TurnSolver::UnlockOrderAnyTreeForTest(const GameState& state, const std::vector<Action>& acts,
+                                                                const std::vector<int>& order, bool memo,
+                                                                bool include_given, bool by_order)
+{
+    UoAnyTreeProbe r;
+    std::vector<int> o = order;
+    const std::vector<int> sel = order, none;
+    if (by_order)
+    {
+        r.paid = (include_given && SeqWalkFixedOrder(state, acts, sel, order, none))
+              || UnlockOrderSearchByOrder(state, acts, sel, o, none);
+        return r;
+    }
+    r.paid = UnlockOrderSearchTree(state, acts, sel, o, none, /*nearest=*/false, include_given, memo ? 1 : 0, &r.probes,
+                                   &r.hits);
+    return r;
 }
 
 // MTG_UO_FOLD (DEFAULT ON; =0 disables): the enumeration site's given walk joins the unlock-order tree (see
@@ -15384,7 +15652,10 @@ static bool SubsetPayableSequentialTail(const GameState& state, const std::vecto
                 UoTreeGapCensus(state, cands, sel, uot, uot_t0);
             }
             if (uot) { return true; }
-            return etb_ord != order && !UnlockOrderRealisesGiven(cands, order, etb_ord) && run_walk(etb_ord);
+            // Beyond 7 casts the tree walked only the single-move neighbourhood (MTG_UO_DFS_WIDE), which need not
+            // hold the ETB order: it is walked.
+            return etb_ord != order && (order.size() > 7 || !UnlockOrderRealisesGiven(cands, order, etb_ord))
+                && run_walk(etb_ord);
         };
         if (!UoDfsVerifyOn()) { if (fold()) { return true; } }
         else
@@ -15612,7 +15883,10 @@ bool TurnSolver::UnlockPayableOrder(const GameState& state, const std::vector<Ac
         && !FleshbagReducerOrderDomain(state, *use, order)
         && !SpellReducerOrderDomain(state, *use, order)) { return false; }
     const std::vector<int> none;
-    if (SeqWalkFixedOrder(state, *use, sel, order, none)) { return false; }   // the given order pays: kept
+    const unsigned long long uos_t0 = uostats::On() ? __rdtsc() : 0;
+    const bool given_pays = SeqWalkFixedOrder(state, *use, sel, order, none);
+    if (uostats::On()) { uostats::Note(3, state, static_cast<int>(order.size()), given_pays, 1, uos_t0); }
+    if (given_pays) { return false; }   // the given order pays: kept
     return UnlockOrderSearch(state, *use, sel, order, none, /*nearest=*/true);
 }
 

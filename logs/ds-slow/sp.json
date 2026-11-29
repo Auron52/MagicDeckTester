@@ -1,0 +1,36 @@
+{
+ "jobs": [
+  {
+   "name": "sp_o0",
+   "deck": "decks/Spirits/Spirits.cod",
+   "profile": "decks/Spirits/Spirits.profile.json",
+   "games": 25,
+   "seed": 5450000,
+   "game_index": 0
+  },
+  {
+   "name": "sp_o25",
+   "deck": "decks/Spirits/Spirits.cod",
+   "profile": "decks/Spirits/Spirits.profile.json",
+   "games": 25,
+   "seed": 5450025,
+   "game_index": 25
+  },
+  {
+   "name": "sp_o50",
+   "deck": "decks/Spirits/Spirits.cod",
+   "profile": "decks/Spirits/Spirits.profile.json",
+   "games": 25,
+   "seed": 5450050,
+   "game_index": 50
+  },
+  {
+   "name": "sp_o75",
+   "deck": "decks/Spirits/Spirits.cod",
+   "profile": "decks/Spirits/Spirits.profile.json",
+   "games": 25,
+   "seed": 5450075,
+   "game_index": 75
+  }
+ ]
+}

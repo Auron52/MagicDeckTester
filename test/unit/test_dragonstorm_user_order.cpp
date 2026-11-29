@@ -559,3 +559,58 @@ TEST_CASE("Unlock-order tree on a ritual-plus-Medallion line: the nearest paying
         CHECK(ord == std::vector<int>{ 0, 1, 2, 3 });
     }
 }
+
+TEST_CASE("Unlock-order tree, any-mode: the transposition memo and the wide tree never move a verdict (MTG_UO_DFS_MEMO, MTG_UO_DFS_WIDE)")
+{
+    // The enumeration site asks whether SOME order of a ritual-plus-Medallion line pays. Two prefixes holding the same
+    // casts in different orders often leave the same node (Rite then a Medallion-discounted Desperate, or the other
+    // way round, taps the same Mountain and floats the same mana); the memo walks such a node's subtree once. Beyond 7
+    // casts the tree walks the old search's single-move neighbourhood as a trie (MTG_UO_DFS_WIDE). On every board,
+    // payable or not, with the given order a leaf or not, the tree -- memo on or off -- answers what the old
+    // order-by-order search answers.
+    UoArms arms(true);
+    const std::vector<std::vector<const char*>> lines = {
+        { kRite, kDesp, kPyr, kMed, kSeeth, kScour },
+        { kMed, kRite, kDesp, kPyr, kSeeth, kStorm },
+        { kRite, kRite, kDesp, kMed, kSeeth, kScour, kStorm },
+        { kMed, kPyr, kDesp, kSeeth, kScour },
+        { kMed, kRite, kDesp, kPyr, kSeeth, kRite, kScour, kStorm },           // 8 casts: the wide tree
+        { kRite, kPyr, kMed, kDesp, kPyr, kSeeth, kDesp, kScour, kStorm },     // 9 casts
+    };
+    long long hits = 0, wide_hits = 0;
+    int paid_lines = 0, unpaid_lines = 0, wide_paid = 0, wide_unpaid = 0;
+    for (const auto& line : lines)
+    {
+        for (int m = 0; m <= 6; ++m)
+        {
+            std::vector<std::string> hand(line.begin(), line.end());
+            const GameState s = BoardUo(m, hand);
+            std::vector<Action> acts;
+            for (const char* n : line) { acts.push_back(CastUo(s, n)); }
+            std::vector<int> ord(acts.size());
+            for (std::size_t i = 0; i < ord.size(); ++i) { ord[i] = static_cast<int>(i); }
+            for (const bool include_given : { false, true })
+            {
+                CAPTURE(line.size());
+                CAPTURE(m);
+                CAPTURE(include_given);
+                const TurnSolver::UoAnyTreeProbe ref = TurnSolver::UnlockOrderAnyTreeForTest(s, acts, ord, false, include_given, true);
+                const TurnSolver::UoAnyTreeProbe off = TurnSolver::UnlockOrderAnyTreeForTest(s, acts, ord, false, include_given);
+                const TurnSolver::UoAnyTreeProbe on  = TurnSolver::UnlockOrderAnyTreeForTest(s, acts, ord, true, include_given);
+                CHECK(off.paid == ref.paid);
+                CHECK(on.paid == ref.paid);
+                CHECK(off.probes == 0);
+                CHECK(on.hits <= on.probes);
+                hits += on.hits;
+                (on.paid ? paid_lines : unpaid_lines) += 1;
+                if (line.size() > 7) { wide_hits += on.hits; (on.paid ? wide_paid : wide_unpaid) += 1; }
+            }
+        }
+    }
+    CHECK(hits > 0);         // the memo did skip repeated nodes
+    CHECK(wide_hits > 0);    // ... in the restricted tree too
+    CHECK(paid_lines > 0);   // ... on a sample holding both verdicts
+    CHECK(unpaid_lines > 0);
+    CHECK(wide_paid > 0);
+    CHECK(wide_unpaid > 0);
+}
