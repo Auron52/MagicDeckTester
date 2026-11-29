@@ -73364,7 +73364,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
     // so the joint solve may spend the ONE body the turn needs (the attacker / pump target) on a pip
     // a SPARE dork covers identically. The attacker-only rung (MTG_TAP_ATTACKER_RUNG, default on)
     // is that missing step; see TapAttackerRungEnabled for the AL gi8 case and its verification.
-    std::uint64_t rungs[64];   // 32 for the ladder proper; the storage hold below may double it
+    std::uint64_t rungs[256];   // 32 for the ladder proper; the storage hold / storage fit below may widen it
     int n_rungs = 0;
     int rung_cap = 32;
     // Dedup push: a rung is emitted only when non-empty, novel, and there is room. With the
@@ -73527,6 +73527,55 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
             rung_cap = 64;
             for (int k = 0; k < n0; ++k) { push(orig[k] | reserved_store); }
             push(reserved_store);
+            // STORAGE FIT (MTG_PREPAY_STORAGE_FIT, DEFAULT ON; =0 -> straight from "all held" to "all released").
+            // A storage tap bursts EVERY counter, so once the bill needs storage at all, releasing all of it at once
+            // let the solve (a DFS keeping its first solution in battlefield order) burst any covering set: Storage
+            // Lands claude-play sweep 2, seed 50608 gi 7 T8, "Forest; Drop of Honey, Emrakul" ({G} + {15}) paid
+            // Bazaar 6 + Bazaar 5 + Grove 4 + Hollow Trees 3 = 18 -- {R}{G} floated away, Forest / Stomping Ground /
+            // Tinder Farm stood untapped -- where the three renewable lands plus 13 counters (Bazaar 6 + Grove 4 + Hollow
+            // Trees 3, or Bazaar 6 + Bazaar 5 + Dwarven Hold 2) pay exactly 16. So the storage lands are released a SUBSET at a time, the fewest counters first (then
+            // the fewest lands, then board order), each subset over the ladder's rungs exactly as the full hold is:
+            // the counters stay the hardest-held resource, and the first subset that pays spends the least of them.
+            // Subsets whose counters cannot cover what the non-storage supply provably cannot
+            // (UntappedManaUpperBound, an over-count) are never tried. Lossless: every rung only holds, and the
+            // original rungs (everything released) still follow. Up to ten storage lands; past that, as before.
+            static const bool s_storage_fit = EnvOn("MTG_PREPAY_STORAGE_FIT", true);   // DEFAULT ON; =0 disables
+            if (s_storage_fit)
+            {
+                int st_idx[10], st_cnt[10];
+                int ns = 0;
+                for (int i = 0; i < n && ns <= 10; ++i)
+                {
+                    if (!(reserved_store & (1ull << i))) { continue; }
+                    if (ns < 10) { st_idx[ns] = i; st_cnt[ns] = state.battlefield[i].storage_counters; }
+                    ++ns;
+                }
+                if (ns >= 2 && ns <= 10)
+                {
+                    const int need_lb = combined.ManaValue() - static_cast<int>(bt_start.Total())
+                                      - UntappedManaUpperBound(state, all_creatures, reserved_store);
+                    std::vector<std::pair<std::uint64_t, std::uint32_t>> subs;   // (sort key, released-subset bits)
+                    const std::uint32_t full = (1u << ns) - 1u;
+                    for (std::uint32_t m = 1; m < full; ++m)
+                    {
+                        int sum = 0, cnt = 0;
+                        for (int k = 0; k < ns; ++k) { if (m & (1u << k)) { sum += st_cnt[k]; ++cnt; } }
+                        if (sum < need_lb) { continue; }
+                        subs.push_back({ (static_cast<std::uint64_t>(sum) << 40) | (static_cast<std::uint64_t>(cnt) << 32) | m,
+                                         m });
+                    }
+                    std::sort(subs.begin(), subs.end());
+                    rung_cap = 256 - n0;   // room is kept for the original rungs below
+                    for (const auto& e : subs)
+                    {
+                        std::uint64_t keep = reserved_store;
+                        for (int k = 0; k < ns; ++k) { if (e.second & (1u << k)) { keep &= ~(1ull << st_idx[k]); } }
+                        for (int k = 0; k < n0; ++k) { push(orig[k] | keep); }
+                        push(keep);
+                    }
+                    rung_cap = 256;
+                }
+            }
             for (int k = 0; k < n0; ++k) { push(orig[k]); }
         }
     }
