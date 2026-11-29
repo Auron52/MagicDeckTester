@@ -1,16 +1,8 @@
 {
  "entries": [
   {
-   "branch": "phase-1-2-deck-analyzer",
-   "head_since": "2026-11-29T05:19:11Z",
-   "heartbeat": "2026-11-29T06:55:10Z",
-   "host": "a7c2d36c718e",
-   "id": "a7c2d36c718e:phase-1-2-deck-analyzer",
-   "joined": "2026-11-29T04:07:41Z",
-   "note": "Treefolk deck analysis and verification"
-  },
-  {
    "branch": "wip/storage-lands",
+   "head_since": "2026-11-29T07:04:15Z",
    "host": "550a08fdc1f3",
    "id": "550a08fdc1f3:wip/storage-lands",
    "joined": "2026-11-29T04:17:25Z",
@@ -22,6 +14,13 @@
    "id": "839667a3a15d:wip/land-1201",
    "joined": "2026-11-29T05:10:16Z",
    "note": ""
+  },
+  {
+   "branch": "phase-1-2-deck-analyzer",
+   "host": "a7c2d36c718e",
+   "id": "a7c2d36c718e:phase-1-2-deck-analyzer",
+   "joined": "2026-11-29T07:04:15Z",
+   "note": "Treefolk deck analysis and verification"
   }
  ]
 }
