@@ -5,6 +5,7 @@
 
 #include "ai/DecisionProviders.h"
 #include "ai/HeuristicArm.h"
+#include "ai/LandPlay.h"
 #include "ai/SearchBudget.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
@@ -625,6 +626,88 @@ TEST_CASE("Blood Sun B13: Lotus Field takes the tapped twin before the untapped 
     const bool untapped_gone = std::find(v.begin(), v.end(), 2) != v.end();
     const bool tapped_gone   = std::find(v.begin(), v.end(), 1) != v.end();
     CHECK(!(untapped_gone && !tapped_gone));
+}
+
+TEST_CASE("Blood Sun Lotus mana-three trial: equal output only when the sacrifice unlocks red")
+{
+    GameState colour = NoSunPf({ "Golgari Rot Farm", "Blooming Marsh" });
+    colour.players[0].hand.push_back(CardPf("Blood Sun", 201));
+    colour.players[0].hand.push_back(CardPf("Lotus Vale", 202));
+    CHECK(ProvPf().LandPlayOffered(colour, 0, DefPf("Lotus Vale")));
+
+    GameState redundant = NoSunPf({ "Blooming Marsh", "Rakdos Carnarium" });
+    redundant.battlefield[1].tapped = true; // enough permanent mana and red, but not this turn's mana
+    redundant.players[0].hand.push_back(CardPf("Blood Sun", 201));
+    redundant.players[0].hand.push_back(CardPf("Lotus Field", 202));
+    CHECK(ProvPf().LandPlayOffered(redundant, 0, DefPf("Lotus Field"))
+          == !EnvOn("MTG_BLOODSUN_LOTUS_SAC_MANA3"));
+}
+
+TEST_CASE("Blood Sun Lotus mana-three trial: an existing Lotus or two Karoos are never victims")
+{
+    GameState lotus = NoSunPf({ "Lotus Vale", "Blooming Marsh" });
+    lotus.battlefield[0].tapped = true;
+    lotus.players[0].hand.push_back(CardPf("Blood Sun", 201));
+    lotus.players[0].hand.push_back(CardPf("Lotus Field", 202));
+    CHECK(ProvPf().LandPlayOffered(lotus, 0, DefPf("Lotus Field"))
+          == !EnvOn("MTG_BLOODSUN_LOTUS_SAC_MANA3"));
+
+    GameState karoos = NoSunPf({ "Golgari Rot Farm", "Rakdos Carnarium" });
+    karoos.battlefield[0].tapped = true;
+    karoos.battlefield[1].tapped = true;
+    karoos.players[0].hand.push_back(CardPf("Blood Sun", 201));
+    karoos.players[0].hand.push_back(CardPf("Lotus Field", 202));
+    CHECK(ProvPf().LandPlayOffered(karoos, 0, DefPf("Lotus Field"))
+          == !EnvOn("MTG_BLOODSUN_LOTUS_SAC_MANA3"));
+}
+
+TEST_CASE("Blood Sun Lotus mana-three trial: one black source can enable a tutor for Blood Sun")
+{
+    for (const char* tutor : { "Grim Tutor", "Dimir Machinations" })
+    {
+        for (const char* lotus : { "Lotus Vale", "Lotus Field" })
+        {
+            GameState need = NoSunPf({ "Copperline Gorge", "Golgari Rot Farm" });
+            need.players[0].hand.push_back(CardPf(tutor, 201));
+            need.players[0].hand.push_back(CardPf(lotus, 202));
+            need.players[0].library.push_back(CardPf("Blood Sun", 301));
+            CHECK(ProvPf().LandPlayOffered(need, 0, DefPf(lotus))
+                  == EnvOn("MTG_BLOODSUN_LOTUS_SAC_MANA3"));
+            if (EnvOn("MTG_BLOODSUN_LOTUS_SAC_MANA3") && std::string(lotus) == "Lotus Vale")
+            {
+                GameState played = need;
+                REQUIRE(PlayLandFromHand(played, 1, DefPf(lotus), LandPlayOptions{}));
+                const CardDefinition& tutor_def = DefPf(tutor);
+                const ManaCost& tutor_cost = tutor_def.params.transmute_cost.has_value()
+                    ? *tutor_def.params.transmute_cost : tutor_def.card.m_mana_cost;
+                CHECK(TurnSolver::CostPayableExact(played, tutor_cost, false));
+                CHECK(TurnSolver::CostPayableExact(played, DefPf("Blood Sun").card.m_mana_cost, false));
+            }
+
+            // A normal Swamp drop supplies the second black while retaining red.
+            need.players[0].hand.push_back(CardPf("Swamp", 203));
+            CHECK_FALSE(ProvPf().LandPlayOffered(need, 0, DefPf(lotus)));
+        }
+
+        GameState redundant = NoSunPf({ "Blooming Marsh", "Rakdos Carnarium" });
+        redundant.players[0].hand.push_back(CardPf(tutor, 201));
+        redundant.players[0].hand.push_back(CardPf("Lotus Vale", 202));
+        redundant.players[0].library.push_back(CardPf("Blood Sun", 301));
+        CHECK_FALSE(ProvPf().LandPlayOffered(redundant, 0, DefPf("Lotus Vale")));
+    }
+}
+
+TEST_CASE("Blood Sun Lotus tutor route: Vale can tutor now when a normal drop only fixes next turn")
+{
+    GameState s = NoSunPf({ "Copperline Gorge", "Golgari Rot Farm", "Forest" });
+    s.players[0].hand.push_back(CardPf("Grim Tutor", 201));
+    s.players[0].hand.push_back(CardPf("Lotus Vale", 202));
+    s.players[0].hand.push_back(CardPf("Blooming Marsh", 203)); // enters tapped with three other lands
+    s.players[0].library.push_back(CardPf("Blood Sun", 301));
+    CHECK(ProvPf().LandPlayOffered(s, 0, DefPf("Lotus Vale"))
+          == EnvOn("MTG_BLOODSUN_LOTUS_SAC_MANA3"));
+    s.players[0].hand[1] = CardPf("Lotus Field", 202);
+    CHECK_FALSE(ProvPf().LandPlayOffered(s, 0, DefPf("Lotus Field"))); // a tapped Field gains no tempo
 }
 
 // ---- Blood Sun perf part 3: the cast-trigger target fan held lazily (MTG_BLOODSUN_LAZY_CTT) -------------------------

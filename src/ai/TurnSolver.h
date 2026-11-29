@@ -3137,6 +3137,8 @@ public:
     static void              ChargeAaRouteUnits(SearchBudget* budget, int n);
     // The turn number of the decision frame DecisionBudget() belongs to (-1 when no frame is open).
     static int               DecisionRootTurn();
+    // The credited round of the root; extra turns advance DecisionRootTurn() but not this value.
+    static int               DecisionRootNominalTurn();
     static bool              DecisionRootBloodSun();
     // True when the outer decision began with Grim Tutor, Dimir Machinations, or Diabolic Revelation in hand.
     static bool              DecisionRootHasBloodSunTutor();

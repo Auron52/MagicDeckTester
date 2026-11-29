@@ -73462,6 +73462,55 @@ int BloodSunRole(const GameState& s, const CardDefinition* d, bool sun_out, bool
 
 // BLOOD SUN step 6: Diabolic Revelation's ordinary package order (design §5.4). A stable sort of the classes by
 // BloodSunRole. ORDER only: the enumeration is complete whatever this returns (core/RevelationPackages.h).
+bool BloodSunProvider::MayOpenRestrictedSecondMain() const
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_REV_M2_AFTER_CAST", true); // DEFAULT ON; visible Revelation bridge
+    return on;
+}
+
+bool BloodSunProvider::RestrictedSecondMainLive(const GameState& s) const
+{
+    if (!MayOpenRestrictedSecondMain() || HumanPlayActive()) { return false; }
+    if (s.in_extra_turn || s.spells_cast_this_turn == 0 || !LandNonManaAbilitiesSuppressed(s))
+    { return false; }
+    if (TurnSolver::DecisionRootOpen() && s.TurnSeq() != TurnSolver::DecisionRootTurn())
+    { return false; }
+    // A first-main Revelation can fetch lands that fund a held Warp, although
+    // its pre-fetch plan cannot include that Warp. Search and executor both
+    // consult this state predicate before opening a second main. A pre-existing
+    // Exploration is required; Fastbond can play the lands in main one. A
+    // held Emrakul keeps the direct mana package available (seed 13010).
+    const Player& pl = s.ActivePlayer();
+    bool warp = false, revelation = false, held_emrakul = false;
+    bool old_exploration = false, fastbond = false;
+    int big_lands = 0, lotus_lands = 0, land_mana = 0;
+    for (const Card& c : pl.hand)
+    {
+        warp |= c.m_name == "Time Warp";
+        revelation |= c.m_name == "Diabolic Revelation";
+        held_emrakul |= c.m_name == "Emrakul, the Aeons Torn";
+        if (c.m_name == "Lotus Field" || c.m_name == "Lotus Vale")
+        { ++big_lands; ++lotus_lands; land_mana += 3; }
+        else if (c.m_name == "Scorched Ruins")
+        { ++big_lands; land_mana += 4; }
+    }
+    int available_mana = s.floating_mana.Total();
+    for (const Permanent& pm : s.battlefield)
+    {
+        if (pm.controller_index != s.active_player_index || pm.def_absent) { continue; }
+        old_exploration |= pm.card.m_name == "Exploration" && !pm.entered_this_turn;
+        fastbond |= pm.card.m_name == "Fastbond";
+        if (!pm.card.IsLand() || pm.tapped) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(pm.card);
+        if (d != nullptr)
+        { available_mana += std::max(1, EffectiveLandDef(s, *d).params.produces_amount); }
+    }
+    const int open_drops = std::max(0, pl.LandDropsAvailable() - pl.lands_played_this_turn);
+    return warp && revelation && !held_emrakul && old_exploration && !fastbond && open_drops >= 2
+        && big_lands >= 2 && lotus_lands >= 1
+        && available_mana + (open_drops >= big_lands ? land_mana : 3 * open_drops) >= 5;
+}
+
 void BloodSunProvider::RevelationClassOrder(const GameState& s, const std::vector<const CardDefinition*>& class_defs,
                                             std::vector<int>& order) const
 {
@@ -73482,6 +73531,11 @@ static bool BloodSunRevMissingSunAndRed(const GameState& s, int me);
 // first-turn wins need a different package before that expansion: a held Emrakul plus Fastbond,
 // Lotus and Warp (seed 1), and the Revelation/Exploration/two-Lotus/Warp bridge (seed 7).
 // The emitter validates these against the ordinary restrictions and removes their later-wave twins.
+bool BloodSunVisibleRevelationBridgesOn()
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_REV_VISIBLE_BRIDGES", true); // DEFAULT ON; first-winning-turn bridge
+    return on;
+}
 std::vector<std::vector<std::string>> BloodSunProvider::RevelationPriorityPackages(const GameState& s, int xmax) const
 {
     const bool current_turn = BloodSunRevPriorityThisTurn(s);
@@ -73519,11 +73573,13 @@ std::vector<std::vector<std::string>> BloodSunProvider::RevelationPriorityPackag
     bool sun_held = false, grim_held = false, machinations_held = false;
     int revelation_held = 0;
     bool fastbond_out = false;
+    int active_explorations = 0;
     int land_mana = 0, hand_lands = 0, hand_big_lands = 0;
     for (const Permanent& pm : s.battlefield)
     {
         if (pm.controller_index != me || pm.def_absent) { continue; }
         if (pm.card.m_name == "Fastbond") { fastbond_out = true; }
+        active_explorations += pm.card.m_name == "Exploration";
         if (!pm.card.IsLand()) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(pm.card);
         if (d != nullptr) { land_mana += std::max(1, EffectiveLandDef(s, *d).params.produces_amount); }
@@ -73571,6 +73627,22 @@ std::vector<std::vector<std::string>> BloodSunProvider::RevelationPriorityPackag
     { out.push_back({ "Fastbond", field > 0 ? "Lotus Field" : lotuses[0], "Time Warp" }); }
     if (sun_out && rev && exp && warp && lotuses.size() >= 2 && BloodSunRevExplorationBridge(s, me))
     { out.push_back({ "Diabolic Revelation", "Exploration", lotuses[0], lotuses[1], "Time Warp" }); }
+    // Two saved first-turn wins need a visible replacement Revelation plus
+    // high-mana land drops before Warp; prioritize their exact missing roles.
+    // The package emitter still checks copies, caps, and cast payment.
+    if (BloodSunVisibleRevelationBridgesOn() && current_turn && sun_out
+        && !fastbond_out && !fastbond_held && revelation_held < 2 && rev > 0
+        && pl.LandDropsAvailable() - pl.lands_played_this_turn >= 2)
+    {
+        if (active_explorations >= 2 && warp_held && !lotuses.empty() && ruins > 0
+            && xmax >= 3 && BloodSunTurnManaEstimate(s, me) >= 8)
+        { out.push_back({ "Diabolic Revelation", lotuses[0], "Scorched Ruins" }); }
+        if (active_explorations >= 1 && exploration_held && warp > 0
+            && lotuses.size() >= 2 && ruins >= 2 && xmax >= 6
+            && BloodSunTurnManaEstimate(s, me) >= 11)
+        { out.push_back({ "Diabolic Revelation", lotuses[0], lotuses[1],
+                          "Scorched Ruins", "Scorched Ruins", "Time Warp" }); }
+    }
     // Assemble the bridge from the roles that are actually missing. A Fastbond on the
     // battlefield already buys the Lotus drops; a held Warp or second Revelation
     // likewise need not consume another tutor slot. The go-off rank checks mana/life.
@@ -74508,6 +74580,7 @@ int BloodSunGoOffRank(const GameState& s, const std::vector<Action>& cands, cons
     }
     int extra = 0, cast_power = 0, spent = 0;
     bool warp_in_hand = false;
+    bool fastbond_in_hand = false, exploration_in_hand = false;
     bool emrakul_in_hand = false;
     int revelation_in_hand = 0;
     for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
@@ -74515,15 +74588,25 @@ int BloodSunGoOffRank(const GameState& s, const std::vector<Action>& cands, cons
         const CardDefinition* hd = CardDatabase::Instance().LookupCached(c);
         if (hd == nullptr) { continue; }
         warp_in_hand |= hd->params.extra_turns_on_resolve > 0;
+        fastbond_in_hand |= hd->params.unlimited_land_plays;
+        exploration_in_hand |= hd->params.static_extra_land_drops > 0
+            && !hd->params.unlimited_land_plays;
         emrakul_in_hand |= hd->params.cast_trigger_extra_turns > 0;
         revelation_in_hand += hd->params.tutor_up_to_x ? 1 : 0;
     }
     bool fetch_emrakul = false, bridge = false, fastbond_bridge = false, held_emrakul_bridge = false;
+    bool visible_x3_bridge = false, visible_x6_bridge = false;
     bool fastbond_out = false;
+    int active_explorations = 0;
     for (const Permanent& pm : s.battlefield)
-    { fastbond_out |= pm.controller_index == me && !pm.def_absent && pm.card.m_name == "Fastbond"; }
+    {
+        if (pm.controller_index != me || pm.def_absent) { continue; }
+        fastbond_out |= pm.card.m_name == "Fastbond";
+        active_explorations += pm.card.m_name == "Exploration";
+    }
     int bridge_revelation_cost = 1 << 20;
     int fastbond_bridge_cost = 1 << 20;
+    int visible_x3_cost = 1 << 20, visible_x6_cost = 1 << 20;
     ManaCost fastbond_bridge_bill;
     for (int j : sel)
     {
@@ -74537,7 +74620,7 @@ int BloodSunGoOffRank(const GameState& s, const std::vector<Action>& cands, cons
         if (d->card.IsCreature()) { cast_power += std::max(0, d->card.m_power.value_or(0)); }
         if (d->params.tutor_up_to_x && revpkg::IsPackage(a.tutor_target.str()))
         {
-            int lotuses = 0;
+            int lotuses = 0, ruins = 0;
             bool warp = false, rev = false, exploration = false, fastbond = false;
             for (const std::string& nm : revpkg::DecodePackage(a.tutor_target.str()))
             {
@@ -74545,6 +74628,7 @@ int BloodSunGoOffRank(const GameState& s, const std::vector<Action>& cands, cons
                 if (fd == nullptr) { continue; }
                 if (fd->params.cast_trigger_extra_turns > 0) { fetch_emrakul = true; }
                 if (nm == "Lotus Vale" || nm == "Lotus Field") { ++lotuses; }
+                if (nm == "Scorched Ruins") { ++ruins; }
                 warp |= fd->params.extra_turns_on_resolve > 0;
                 rev |= fd->params.tutor_up_to_x;
                 exploration |= fd->params.static_extra_land_drops > 0 && !fd->params.unlimited_land_plays;
@@ -74580,6 +74664,16 @@ int BloodSunGoOffRank(const GameState& s, const std::vector<Action>& cands, cons
             }
             if (BloodSunRevPriorityThisTurn(s) && emrakul_in_hand && warp && fastbond && lotuses >= 1)
             { held_emrakul_bridge = true; }
+            if (BloodSunVisibleRevelationBridgesOn() && BloodSunRevPriorityThisTurn(s)
+                && !fastbond_out && !fastbond_in_hand && rev)
+            {
+                if (a.chosen_x == 3 && active_explorations >= 2
+                    && warp_in_hand && lotuses >= 1 && ruins >= 1)
+                { visible_x3_bridge = true; visible_x3_cost = std::min(visible_x3_cost, a.cost.ManaValue()); }
+                if (a.chosen_x == 6 && active_explorations >= 1 && exploration_in_hand && warp
+                    && lotuses >= 2 && ruins >= 2)
+                { visible_x6_bridge = true; visible_x6_cost = std::min(visible_x6_cost, a.cost.ManaValue()); }
+            }
         }
     }
     if (now_power + extra * (bf_power + cast_power) >= opp_life) { return 2; }
@@ -74607,6 +74701,12 @@ int BloodSunGoOffRank(const GameState& s, const std::vector<Action>& cands, cons
     // pay its cast after Revelation, and both non-first land plays must leave us alive.
     if (fastbond_bridge && LandNonManaAbilitiesSuppressed(s) && next_turn_board + 6 >= 16
         && pl.life > 2 && TurnSolver::CostPayableExact(s, fastbond_bridge_bill, false)) { return 1; }
+    if (LandNonManaAbilitiesSuppressed(s)
+        && pl.LandDropsAvailable() - pl.lands_played_this_turn >= 2
+        && ((visible_x3_bridge && BloodSunTurnManaEstimate(s, me) >= visible_x3_cost
+             && next_turn_board + 7 >= 14)
+            || (visible_x6_bridge && BloodSunTurnManaEstimate(s, me) >= visible_x6_cost)))
+    { return 1; }
     if (held_emrakul_bridge && LandNonManaAbilitiesSuppressed(s) && pl.life > 4)
     {
         int held_lands = 0;
@@ -74653,6 +74753,39 @@ bool BloodSunProvider::PlanMoveOrderFront(const GameState& s, const std::vector<
 //   (3) then the most TAPPED victims (F-L1: a tapped copy before an untapped one of the same class);
 // then the menu's own order. A RESTRICTION (USER-authored, DEFAULT ON); human play is offered every land (the caller);
 // MTG_BLOODSUN_LOTUS_SAC_PRUNE=0 keeps the whole menu.
+static bool BsLotusSacMana3On()
+{
+    static const bool on = EnvOn("MTG_BLOODSUN_LOTUS_SAC_MANA3"); // DEFAULT OFF; blind trial
+    return on;
+}
+
+static bool BsLotusPairTooCostly(const GameState& s, const std::vector<int>& pair)
+{
+    int lost = 0;
+    for (int i : pair)
+    {
+        if (i < 0) { return true; } // Field sacrificing itself gains no permanent mana
+        if (i >= static_cast<int>(s.battlefield.size())) { continue; }
+        const CardDefinition* land = CardDatabase::Instance().LookupCached(s.battlefield[static_cast<std::size_t>(i)].card);
+        if (land == nullptr) { continue; }
+        if (BsIsBigLand(*land) && land->params.produces_one_color) { return true; } // existing Lotus
+        lost += std::max(1, EffectiveLandDef(s, *land).params.produces_amount);
+    }
+    return lost > 3;
+}
+
+static int BsLotusPairLostMana(const GameState& s, const std::vector<int>& pair)
+{
+    int lost = 0;
+    for (int i : pair)
+    {
+        if (i < 0 || i >= static_cast<int>(s.battlefield.size())) { continue; }
+        const CardDefinition* land = CardDatabase::Instance().LookupCached(s.battlefield[static_cast<std::size_t>(i)].card);
+        if (land != nullptr) { lost += std::max(1, EffectiveLandDef(s, *land).params.produces_amount); }
+    }
+    return lost;
+}
+
 bool BloodSunLotusSacPruneOn()
 {
     static const bool on = EnvOn("MTG_BLOODSUN_LOTUS_SAC_PRUNE", true);   // DEFAULT ON (USER-decided); =0 the full menu
@@ -74672,6 +74805,7 @@ void BloodSunProvider::LotusSacrificeRestrict(const GameState& s, int controller
     for (std::size_t k = 0; k < picks.size(); ++k)
     {
         const std::vector<int>& v = picks[k];
+        if (BsLotusSacMana3On() && BsLotusPairTooCostly(s, v)) { continue; }
         int nr = 0, ng = 0, nb = 0, lotus = (entering_off_bf && is_lotus(def)) ? 1 : 0, karoos = 0, untapped = 0;
         bool self_victim = false;
         for (int i : v) { if (i < 0) { self_victim = true; } }   // the virtual (not yet entered) Field
@@ -74770,6 +74904,30 @@ bool BloodSunProvider::NeverCast(const CardDefinition& def) const
     return BloodSunPruneLive() && BloodSunMachinationsCastPruneOn() && def.params.look_top_target_player_exile_reorder > 0;
 }
 
+bool BloodSunProvider::OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const
+{
+    // A held Ulamog can finish a two-attack chain in the current credited round,
+    // including its extra turns. Later speculative casts above 20 opponent life
+    // are a lower-value branch when the root cannot tutor, or already has Sun.
+    // This is a blind-quality-screened heuristic, not a dominance proof.
+    static const bool no_tutor = EnvOn("MTG_BLOODSUN_ULAMOG_FUTURE_CAST_NO_TUTOR", true)
+                              && !EnvOn("MTG_LEGACY_BLOODSUN_ULAMOG_FUTURE_CAST_NO_TUTOR");
+    static const bool root_sun = EnvOn("MTG_BLOODSUN_ULAMOG_FUTURE_CAST_ROOT_SUN", true)
+                              && !EnvOn("MTG_LEGACY_BLOODSUN_ULAMOG_FUTURE_CAST_ROOT_SUN");
+    if ((no_tutor || root_sun) && BloodSunPruneLive() && !HumanPlayActive()
+        && !DecisionUnpruned(UnprunedGate::Tutor)
+        && controller == 0 && s.active_player_index == 0
+        && def.card.m_name == "Ulamog, the Ceaseless Hunger"
+        && TurnSolver::DecisionRootOpen()
+        && s.TurnSeq() != TurnSolver::DecisionRootTurn()
+        && s.turn_number != TurnSolver::DecisionRootNominalTurn()
+        && ((no_tutor && !TurnSolver::DecisionRootHasBloodSunTutor())
+            || (root_sun && TurnSolver::DecisionRootBloodSun()))
+        && s.players[1].life > 20)
+    { return false; }
+    return true;
+}
+
 // Step 6d item 3 (USER, VERBATIM): "On the Red-source exception we only need one red source." -> Rakdos Carnarium and
 // City of Brass (the exception's two names; each already capped at 1 by BloodSunTutorTargetCap) share one group of
 // cap 1, so no package takes both. Lever-gated like every other B3 restriction.
@@ -74834,6 +74992,76 @@ static bool BsSunCastableWith(const GameState& s, int controller, const CardDefi
     }
     return TapForCostDirect(probe, sun.card.m_mana_cost, /*for_creature=*/false);
 }
+// A tutor for Blood Sun has a different colour bill from the Sun itself. In particular,
+// Machinations' transmute costs {1}{B}{B}, not its printed {2}{B} spell cost.
+static bool BsTutorSunRoutePays(const GameState& s, int controller, const ManaCost& tutor_cost,
+                                const ManaCost& sun_cost, bool tutor_now)
+{
+    auto pays = [&](const ManaCost& cost, bool next_turn)
+    {
+        GameState probe = s;
+        probe.active_player_index = controller;
+        if (next_turn)
+        {
+            for (Permanent& pm : probe.battlefield)
+            { if (pm.controller_index == controller) { pm.tapped = false; } }
+        }
+        return TapForCostDirect(probe, cost, /*for_creature=*/false);
+    };
+    // These are separate turns: tutor first, Blood Sun after drawing no additional mana.
+    return pays(tutor_cost, !tutor_now) && pays(sun_cost, true);
+}
+static bool BsLotusTutorSunRoute(const GameState& s, int controller, const CardDefinition& lotus)
+{
+    const Player& pl = s.players[static_cast<std::size_t>(controller)];
+    const CardDefinition* sun = CardDatabase::Instance().Lookup("Blood Sun");
+    if (sun == nullptr) { return false; }
+    bool sun_in_library = false;
+    for (const Card& c : pl.library) { if (c.m_name == "Blood Sun") { sun_in_library = true; break; } }
+    if (!sun_in_library) { return false; }
+    std::vector<ManaCost> tutor_costs;
+    for (const Card& c : pl.hand)
+    {
+        if (c.m_is_staged) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        if (c.m_name == "Grim Tutor" && pl.life > 3) { tutor_costs.push_back(d->card.m_mana_cost); }
+        else if (c.m_name == "Dimir Machinations" && d->params.transmute_cost.has_value())
+        { tutor_costs.push_back(*d->params.transmute_cost); }
+    }
+    if (tutor_costs.empty()) { return false; }
+    const std::vector<std::vector<int>> picks =
+        LotusSacrificePicksImpl(s, controller, lotus, -1, /*virtual_self=*/true);
+    if (picks.empty() || BsLotusPairTooCostly(s, picks.front())) { return false; }
+    const bool tutor_now = controller == s.active_player_index
+        && lotus.params.etb_replace_sacrifice_untapped_lands > 0; // Vale enters untapped; Field does not
+    // Either Lotus produces three mana of any one colour. That pays the tutor's
+    // {1}{B}{B} on one turn and Blood Sun's {2}{R} on the next, even with no
+    // other land. The only useful question here is whether the Lotus is needed.
+    for (const ManaCost& cost : tutor_costs)
+    {
+        if (BsTutorSunRoutePays(s, controller, cost, sun->card.m_mana_cost, tutor_now)) { continue; }
+        bool ordinary_drop_works = false;
+        std::vector<std::string> tried;
+        for (int j = 0; j < static_cast<int>(pl.hand.size()); ++j)
+        {
+            const CardDefinition* d = LandFaceDefOf(CardDatabase::Instance().LookupCached(pl.hand[static_cast<std::size_t>(j)]));
+            if (d == nullptr || !d->card.IsLand() || pl.hand[static_cast<std::size_t>(j)].m_impulse_no_land
+                || d->params.etb_replace_sacrifice_untapped_lands > 0 || d->params.etb_sacrifice_lands > 0)
+            { continue; }
+            const std::string& name = pl.hand[static_cast<std::size_t>(j)].m_name.str();
+            if (std::find(tried.begin(), tried.end(), name) != tried.end()) { continue; }
+            tried.push_back(name);
+            GameState drop = s;
+            drop.active_player_index = controller;
+            if (PlayLandFromHand(drop, static_cast<std::size_t>(j), *d, LandPlayOptions{})
+                && BsTutorSunRoutePays(drop, controller, cost, sun->card.m_mana_cost, tutor_now))
+            { ordinary_drop_works = true; break; }
+        }
+        if (!ordinary_drop_works) { return true; }
+    }
+    return false;
+}
 // ...and does a NON-SACRIFICING land in hand (one whose entry sacrifices no land: not a Lotus, not Scorched Ruins)
 // make it castable instead? Then the Lotus is not the drop (USER: "The Lotus plan is just a backup plan").
 static bool BsNonSacLandCastsSun(const GameState& s, int controller, const CardDefinition& sun, bool next_turn)
@@ -74849,6 +75077,30 @@ static bool BsNonSacLandCastsSun(const GameState& s, int controller, const CardD
         if (std::find(tried.begin(), tried.end(), nm) != tried.end()) { continue; }
         tried.push_back(nm);
         if (BsSunCastableWith(s, controller, sun, j, next_turn)) { return true; }
+    }
+    return false;
+}
+// Trial arm: before Blood Sun, a Lotus never eats another Lotus or a pair
+// producing over three mana (including two bouncelands).
+// Read the already-restricted victim menu, so this checks the actual B13
+// default pair. A virtual entering Field (-1) is not an existing mana source.
+static bool BsLotusSacCostly(const GameState& s, int controller, const CardDefinition& def)
+{
+    if (!BsLotusSacMana3On()) { return false; }
+    const std::vector<std::vector<int>> picks =
+        LotusSacrificePicksImpl(s, controller, def, -1, /*virtual_self=*/true);
+    if (picks.empty()) { return false; }
+    const std::vector<int>& pair = picks.front();
+    if (BsLotusPairTooCostly(s, pair)) { return true; }
+    if (BsLotusPairLostMana(s, pair) < 3) { return false; }
+    // Trading exactly three mana is only useful to unlock the held Sun's red.
+    // A tapped red source still counts as access for this comparison: it untaps
+    // next turn, so trading it merely for tempo is not the colour exception.
+    for (const Permanent& pm : s.battlefield)
+    {
+        if (pm.controller_index != controller || !pm.card.IsLand()) { continue; }
+        const CardDefinition* land = CardDatabase::Instance().LookupCached(pm.card);
+        if (land != nullptr && BsProducesRed(EffectiveLandDef(s, *land).params)) { return true; }
     }
     return false;
 }
@@ -74868,7 +75120,6 @@ bool BloodSunProvider::LandPlayOffered(const GameState& s, int controller, const
         if (BsIsBigLand(*d) && BsProducesRed(d->params) && d->params.etb_replace_sacrifice_untapped_lands > 0)
         { vale_in_hand = true; }
     }
-    if (sun == nullptr) { return false; }
     int lands = 0, untapped = 0;
     for (const Permanent& pm : s.battlefield)
     {
@@ -74877,6 +75128,16 @@ bool BloodSunProvider::LandPlayOffered(const GameState& s, int controller, const
         if (!pm.tapped) { ++untapped; }
     }
     const bool our_turn = controller == s.active_player_index;
+    if (sun == nullptr)
+    {
+        // A Lotus can also be the missing black source for Grim Tutor or a Machinations transmute.
+        // The tutor and Blood Sun must each be payable on successive turns after the sacrifice.
+        if (!BsLotusSacMana3On() || lands < 2) { return false; }
+        if (p.etb_replace_sacrifice_untapped_lands > 0)
+        { if (untapped < p.etb_replace_sacrifice_untapped_lands) { return false; } }
+        else if (vale_in_hand) { return false; }
+        return BsLotusTutorSunRoute(s, controller, def);
+    }
     // Step 6d item 3: a put on the OPPONENT's turn (Burgeoning) -- Lotus Vale and Lotus Field alike (USER: "equivalent
     // there"), judged for OUR NEXT TURN: >= 2 other lands of ours, our other mana could not cast Blood Sun then, and no
     // non-sacrificing land in hand, put instead, would. The Field-only-without-a-Vale prune is our land PLAY's only.
@@ -74885,7 +75146,8 @@ bool BloodSunProvider::LandPlayOffered(const GameState& s, int controller, const
         const int need = std::max(p.etb_replace_sacrifice_untapped_lands, p.etb_sacrifice_lands);
         if (lands < need) { return false; }
         return !BsSunCastableWith(s, controller, *sun, -1, /*next_turn=*/true)
-            && !BsNonSacLandCastsSun(s, controller, *sun, /*next_turn=*/true);
+            && !BsNonSacLandCastsSun(s, controller, *sun, /*next_turn=*/true)
+            && !BsLotusSacCostly(s, controller, def);
     }
     // Our land play: the other mana cannot cast Blood Sun this turn, and no non-sacrificing land in hand, played
     // instead, would (USER: "The Lotus plan is just a backup plan").
@@ -74898,9 +75160,9 @@ bool BloodSunProvider::LandPlayOffered(const GameState& s, int controller, const
     {
         if (untapped < p.etb_replace_sacrifice_untapped_lands) { return false; }
         if (sun->card.m_mana_cost.ManaValue() > p.produces_amount) { return false; }   // the Vale alone must pay it
-        return lotus_needed();
+        return lotus_needed() && !BsLotusSacCostly(s, controller, def);
     }
     // Lotus Field
     if (lands < p.etb_sacrifice_lands || vale_in_hand) { return false; }
-    return lotus_needed();
+    return lotus_needed() && !BsLotusSacCostly(s, controller, def);
 }

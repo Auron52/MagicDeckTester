@@ -4358,6 +4358,8 @@ public:
                "package axis makes the reachable damage depend on the library. ProvenNoWinThisRound (one-sided, "
                "round-aware) is design step 9." }; }
     const char* Name() const override { return "BloodSun"; }
+    bool RestrictedSecondMainLive(const GameState& s) const override;
+    bool MayOpenRestrictedSecondMain() const override;
     // GRIM TUTOR (design §9.1): every TutorCandidates name is searched by the per-cast named axis.
     // Diabolic Revelation (tutor_up_to_x) is NOT a single-target tutor: its package rides its own cast-time axis.
     bool TutorCastTimeAxis(const CardParams& p) const override
@@ -4402,6 +4404,7 @@ public:
                                   const std::vector<int>& counts) const override;
     bool OffersOpponentLookTarget(const GameState& s, const CardDefinition& def) const override;
     bool NeverCast(const CardDefinition& def) const override;
+    bool OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const override;
     // MTG_BLOODSUN_ROUND_WIN_STOP (DEFAULT ON, a sound identity fold): see DecisionProvider::NestedRoundWinStop.
     bool NestedRoundWinStop() const override;
     // MTG_BLOODSUN_LAZY_CTT (DEFAULT ON, exact): see DecisionProvider::LazyCastTriggerTargetFan.

@@ -4229,6 +4229,7 @@ static thread_local int           g_d0_permit_nest     = 0;       // live Greedy
 // binding budget finishes the current turn's frames before it stops paying for later ones (USER
 // preference, CLAUDE.md "WHEN A BUDGET BINDS, FINISH THE TURN BEFORE REACHING THE NEXT").
 static thread_local int           g_decision_root_turn = -1;
+static thread_local int           g_decision_root_nominal_turn = -1;
 static thread_local bool          g_decision_root_blood_sun = false;
 static thread_local bool          g_decision_root_blood_sun_tutor = false;
 SearchBudget* TurnSolver::DecisionBudget()   { return g_decision_budget; }
@@ -4301,6 +4302,7 @@ bool TurnSolver::RouteTapeScope::Clean() const
         && routetape::t_tutor_pos == (tut_ != nullptr ? tut_->size() : 0);
 }
 int           TurnSolver::DecisionRootTurn() { return g_decision_root_turn; }
+int           TurnSolver::DecisionRootNominalTurn() { return g_decision_root_nominal_turn; }
 bool          TurnSolver::DecisionRootBloodSun() { return g_decision_root_blood_sun; }
 bool          TurnSolver::DecisionRootHasBloodSunTutor() { return g_decision_root_blood_sun_tutor; }
 bool          TurnSolver::DecisionRootOpen() { return g_decision_root_open; }
@@ -4315,10 +4317,12 @@ struct DecisionBudgetScope
     SearchBudget* const prev;
     const bool          prev_open;
     const int           prev_turn;
+    const int           prev_nominal_turn;
     const bool          prev_blood_sun;
     const bool          prev_blood_sun_tutor;
     DecisionBudgetScope(bool set, SearchBudget* b, const GameState& state)
         : prev(g_decision_budget), prev_open(g_decision_root_open), prev_turn(g_decision_root_turn),
+          prev_nominal_turn(g_decision_root_nominal_turn),
           prev_blood_sun(g_decision_root_blood_sun), prev_blood_sun_tutor(g_decision_root_blood_sun_tutor)
     {
         if (set)
@@ -4326,6 +4330,7 @@ struct DecisionBudgetScope
             g_decision_budget    = (b != nullptr && !b->Unlimited()) ? b : nullptr;
             g_decision_root_open = true;
             g_decision_root_turn = state.TurnSeq();
+            g_decision_root_nominal_turn = state.turn_number;
             g_decision_root_blood_sun = state.deck_has_land_ability_loss
                                      && LandNonManaAbilitiesSuppressed(state);
             g_decision_root_blood_sun_tutor = false;
@@ -4342,6 +4347,7 @@ struct DecisionBudgetScope
     }
     ~DecisionBudgetScope()
     { g_decision_budget = prev; g_decision_root_open = prev_open; g_decision_root_turn = prev_turn;
+      g_decision_root_nominal_turn = prev_nominal_turn;
       g_decision_root_blood_sun = prev_blood_sun;
       g_decision_root_blood_sun_tutor = prev_blood_sun_tutor; }
 };
