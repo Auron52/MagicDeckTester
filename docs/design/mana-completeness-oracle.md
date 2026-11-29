@@ -2301,3 +2301,20 @@ exact digests and replay scope are in
 The table now holds the bodies a live sac-for-mana outlet (Skirk Prospector, Utopia Mycon) can eat, as the payer
 does, when no fodder-free payment exists (`MTG_ORACLE_SAC_FODDER`, default ON, oracle-only). Goblins ORACLE-GAP
 367 -> 5 on gi 125000-126999; see `goblins-sac-mana-oracle-2026-11-18.md`.
+
+## Knights' ranked dig pick, and a converter's feed unit (2026-11-29, branch `wip/oracle-knights`)
+
+**The dig pick is no payment (`MTG_ORACLE_DIG_PIN_COVER`, default ON, oracle-only).** Knights gate
+`claude-queue-20261128b` raised 543 ORACLE-GAPs, every one "hand cards differ; library order differs" with Acclaimed
+Contender in the plan. A plan's ETB-dig pin is an index into `KnightsProvider::EtbDigCandidates`' ranking, which (since
+`MTG_KN_ETBDIG_RANK`, a6dcaafa8) puts the matches castable off the UNTAPPED lands first. The engine's payer can tap a land
+for a later cast before Contender's trigger resolves while the oracle's equal payment does not, so one pin names two
+cards. `DigPinCovers` replays a would-be gap's same-line outcomes (hand or battlefield names differ) under every other
+pin and covers only the engine's exact core key, line and resources, so a real mana difference still flags. On the 50
+flagged games plus a 300-game sample: ORACLE-GAP 571 -> 0 (Knights), every other class unchanged.
+
+**Which unit feeds a generic converter is a choice (`MTG_ORACLE_FEED_COLOR`, default ON, oracle-only).** Breaching
+Dragonstorm s30233957 T6 (7 ORACLE-GAPs): the oracle's verify paid Ferrous Lake's {1} in the float payer's fixed generic
+order (the Temple's {U}), so the engine's Mountains-only payment of Sakashima's Protege was never verified. After the
+payer's own feed fails in every order, each fed generic converter names its feed unit (`PreTap::feed_color`, set by the
+oracle only; the scripted apply pays the same unit). Adds options, never removes one.

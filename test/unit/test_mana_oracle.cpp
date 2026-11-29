@@ -18,6 +18,7 @@
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
+#include "core/SubtypeRegistry.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -2180,5 +2181,84 @@ TEST_CASE("mana oracle: the leftover fold pays each colour face's shared leftove
             CHECK_MESSAGE(a.taps[j].num == b.taps[j].num, "option ", i, " tap ", j);
             CHECK_MESSAGE(a.taps[j].color == b.taps[j].color, "option ", i, " tap ", j);
         }
+    }
+}
+
+// Knights gate claude-queue-20261128b (543 ORACLE-GAPs, s30320293 T4 the first): {Plains, Acclaimed Contender, Dauntless
+// Bodyguard} beside Unclaimed Territory and two Plains. The engine's payer taps all four lands at Contender's payment (the
+// Territory's creature-only unit floats for the Bodyguard), so no land is untapped when Contender's dig resolves; the
+// oracle's payment taps the Territory only for the Bodyguard. KnightsProvider::EtbDigCandidates (MTG_KN_ETBDIG_RANK) ranks
+// a match castable off the untapped lands first, so the same pin takes the lord (Marshal of Zhalfir) in the engine's
+// realisation and the one-drop (Venerable Knight) in the oracle's: equal mana, a different card in hand. The engine's
+// board is the oracle's own payment under another dig pin, so it is covered (DigPinCovers), and no ORACLE-GAP.
+TEST_CASE("mana oracle: Acclaimed Contender's ranked dig pick read off a tap-ahead board is no ORACLE-GAP (Knights)")
+{
+    EnsureOracleCards();
+    static const KnightsProvider prov;
+    GameState s = Board({ "Unclaimed Territory", "Venerable Knight", "Plains", "Inspiring Veteran", "Plains" });
+    s.m_provider = &prov;
+    s.players[0].life = s.players[1].life = 20;
+    for (Permanent& p : s.battlefield)
+    {
+        if (p.card.m_name.str() == "Unclaimed Territory") { p.chosen_subtype_id = SubtypeRegistry::Instance().Id("Knight"); }
+    }
+    Hand(s, { "Acclaimed Contender", "Dauntless Bodyguard", "Plains" });
+    SetLibrary(s, { "Venerable Knight", "Marshal of Zhalfir", "Plains", "Plains", "Plains",
+                    "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains" });
+    TurnSolver::Plan plan = PlanOf({ CastAction(s, "Acclaimed Contender"), CastAction(s, "Dauntless Bodyguard") });
+    plan.land_to_play = "Plains";
+    for (int k = -1; k < 2; ++k)
+    {
+        plan.etbdig_choice = k;
+        GameState g = s;
+        TurnSolver::ApplyPlan(g, plan, /*is_pre_combat=*/true);
+        std::string h;
+        for (const Card& c : g.players[0].hand) { h += c.m_name.str() + ","; }
+        int up = 0;
+        for (const Permanent& p : g.battlefield) { if (p.card.IsLand() && !p.tapped) { ++up; } }
+        INFO("pin ", k, " engine hand=", h, " untapped lands=", up);
+        CHECK(up == 0);   // the engine's payer tapped every land before the dig resolved (the tap-ahead)
+        {
+            // The premise: without the dig-pin cover the oracle's payments do not reach the engine's board
+            // (pins -1 and 0 take Marshal of Zhalfir in the engine's realisation, pin 1 Venerable Knight).
+            OracleEnvPin off("MTG_ORACLE_DIG_PIN_COVER", "0");
+            CHECK_FALSE(manaoracle::CoversEngineOutcome(s, /*pre=*/true, plan));
+        }
+        CHECK(manaoracle::CoversEngineOutcome(s, /*pre=*/true, plan));
+        const std::vector<std::string> v = manaoracle::PlanVerdict(s, /*pre=*/true, plan, { plan });
+        INFO("verdict: ", Joined(v));
+        CHECK_FALSE(Has(v, "ORACLE-GAP"));
+    }
+}
+
+// Breaching Dragonstorm s30233957 T6 (7 ORACLE-GAPs): the engine paid Sakashima's Protege's {4}{U}{U} with two Mountains,
+// Svyelunite Temple and Ferrous Lake fed by a Mountain's {R}; the oracle's verify fed the Lake with the Temple's {U} (the
+// float payer's fixed generic order), the bill came up a {U} short, and every option it kept tapped Remote Farm instead.
+// The same shape on its smallest board: {1}{U}{U} off Mountain + Temple + Lake pays only when the Mountain's {R} feeds the
+// Lake. The table must hold it, with the feed it paid with named (PreTap::feed_color).
+TEST_CASE("mana oracle: Ferrous Lake's {1} feed is a choice -- the Mountain's {R}, not the Temple's {U} (Dragonstorm)")
+{
+    EnsureOracleCards();
+    const GameState s = Board({ "Mountain", "Svyelunite Temple", "Ferrous Lake" });
+    const std::vector<std::string> want = { "Mountain:R", "Svyelunite Temple:U", "Ferrous Lake:UR" };
+    {
+        // The premise: the payer's own feed alone never verifies this payment.
+        OracleEnvPin off("MTG_ORACLE_FEED_COLOR", "0");
+        CHECK_FALSE(HasOption(manaoracle::MinimalPayments(s, Cost(1, 0, 2), /*for_creature=*/true, nullptr), want));
+    }
+    const auto opts = manaoracle::MinimalPayments(s, Cost(1, 0, 2), /*for_creature=*/true, nullptr);
+    REQUIRE(HasOption(opts, want));
+    for (const manaoracle::PayOption& o : opts)
+    {
+        if (Taps(o) != std::vector<std::string>{ "Ferrous Lake:UR", "Mountain:R", "Svyelunite Temple:U" }) { continue; }
+        for (const TurnSolver::PreTap& t : o.taps)
+        {
+            if (t.name == "Ferrous Lake") { CHECK(t.feed_color == static_cast<int>(Color::Red)); }
+        }
+        // The scripted apply pays the same feed: the taps leave {U}{U}{R}.
+        GameState g = s;
+        REQUIRE(manaoracle::PerformPayTaps(g, o));
+        CHECK(g.floating_mana.blue == 2);
+        CHECK(g.floating_mana.red == 1);
     }
 }
