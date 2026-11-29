@@ -70221,6 +70221,28 @@ bool ShadowbornProvider::PrunesRitualWithoutSpend() const
     static const bool on = EnvOn("MTG_SB_RITUAL_PAYOFF", true);
     return heurarm::Flag(heurarm::SB_RITUAL_PAYOFF, on) && SbPrunesOn();
 }
+// STORAGE LANDS -- the same SPEND-form prune (TurnSolver SubsetRitualSpendsNothing), as a SOUND DOMINANCE FOLD.
+// It drops a plan subset that casts a ritual (Seething Song, Irencrag Feat) or activates a mana ability that is a
+// plan action (Tinder Farm's sacrifice for {R}{W}; ritual_float > 0) and spends mana on nothing else -- e.g.
+// "Seething Song + crack Tinder Farm" on two lands (the Song cannot even be paid: apply realises "crack Tinder Farm for
+// nothing") or "crack Tinder Farm" alone. 2026-11-29 census (seed 50601 gi0, d5 b1000): 60 of the 246 turn-2 plans
+// the search scored were of this shape, each a full subtree.
+// WHY THE SIBLING DOMINATES IN THIS DECK (the subset without those actions, which the list holds -- the card stays in
+// hand / the land stays on the battlefield): their mana empties at the end of the phase (CR 500.4) and nothing in the
+// subset spends it; a subset of rituals, cracks and {0} suspends draws nothing, so no breakpoint continuation can
+// spend it later in the phase. What the ritual or the crack could still change, and why none of it applies here:
+// (a) the spells-cast count -- read only by Fall of the Titans' SURGE, and a surge Fall in a later main is matched by
+// casting the ritual in that main instead (same count, more mana); the deck has no storm, prowess or cast trigger;
+// (b) Irencrag Feat's cast cap -- a Feat cast for nothing only removes casts; (c) the sacrificed Tinder Farm -- no
+// card here cares about a land or permanent going to the graveyard (Emrakul's shuffle reads Emrakul only), and
+// keeping the land keeps both its tap and its crack for later. So the dropped subset is never better: a sound
+// identity/dominance fold at EVERY budget (nothing becomes unfindable; USER 2026-10-01: collapse wasted search
+// unconditionally). The viewer (human play) and the MTG_UNPRUNED audit arm keep the full menu.
+bool StorageLandsProvider::PrunesRitualWithoutSpend() const
+{
+    static const bool on = EnvOn("MTG_SL_RITUAL_SPEND_PRUNE", true);   // DEFAULT ON; =0 disables
+    return on && !DecisionUnpruned() && !HumanPlayActive();
+}
 static bool SbRitualAfterStoneOn()
 {
     // The USER's Ritual-after-Stone rule (2026-11-11). =1 / =0 select the arm; DEFAULT ON (a USER ruling).
