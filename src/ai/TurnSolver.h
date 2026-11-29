@@ -3787,10 +3787,12 @@ public:
     // order of `order` pay; `include_given` makes the given order a leaf too), with the transposition memo forced on
     // or off. `probes` / `hits`: the memo's node lookups and the subtrees it skipped. `by_order`: the old
     // order-by-order search instead (with the given order walked first when `include_given`), the reference answer.
-    struct UoAnyTreeProbe { bool paid = false; long long probes = 0, hits = 0; };
+    // `nearest` (MTG_UO_DFS_MEMO_NEAREST): the apply site's nearest-mode tree instead (include_given ignored);
+    // `order` is the paying order found (the by_order reference's is its nearest).
+    struct UoAnyTreeProbe { bool paid = false; long long probes = 0, hits = 0; std::vector<int> order; };
     static UoAnyTreeProbe UnlockOrderAnyTreeForTest(const GameState& state, const std::vector<Action>& acts,
                                                     const std::vector<int>& order, bool memo, bool include_given,
-                                                    bool by_order = false);
+                                                    bool by_order = false, bool nearest = false);
     // MTG_PO_DAMAGE_ORDER -- the payable-order fallback for a line holding a cast that needs same-turn DAMAGE (Needle
     // Drop's "target that was dealt damage this turn", a spectacle cost not yet live, Chandra's Incinerator's discount)
     // beside a face-burn cast that would supply it. The given order is kept when the sequential walk -- with that
