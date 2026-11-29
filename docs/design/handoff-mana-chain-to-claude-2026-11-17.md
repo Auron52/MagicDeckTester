@@ -296,6 +296,14 @@ FOLLOW-UPS: the Pirates routing unit test resolves decks/ next to the binary (pr
 - **OWED (mine):** queue the Hinata-style d5 beam-off (W3 beam 0) A/B for Anti-Lifegain / Creature Giving / Dragonstorm (adopt if every deck net <= 0, searched weighted). Maze gate filler waiter bbhw5mk1l (DONE3) -> commit record. Follow-ups list in the 10:45 entry stands.
 - **USER DECISIONS OPEN:** Bruna 7a/7b (after BRUNA-RO reports); sac-fodder CPU trade (only if no priced arm passes). Heath Q1/Q2 and TOKEN_SELF direction are ANSWERED (above).
 
+**00:55 UTC 11-29 (pre-compaction STATE)** -- As 22:55 11-28, plus: KILLED the Worldfire agent's full-parallel ./build.sh
+(~30 cc1plus beside the 28-thread gate; MemAvailable 6 GB) at 00:48; told the WF and Knights agents to build ONLY via
+`flock claude_build.lock bash scripts/box_lane.sh --slots 2 --cap-gb 6 -- env MTG_BUILD_JOBS=2 ./build.sh` -- PUT THAT
+COMMAND IN EVERY FUTURE BRIEF (my briefs said plain ./build.sh). Waiters: bgasfzgvc (filler 3, chain PID 3485610, attempt 2,
+44,216 games left), b4074fqq6 (BS chain5, PID 3404738; only fin_dc_b 1-thread arm left). On chain5: small agent fixes the
+BP_RETAIN unit test (test_mana_oracle.cpp:2190, 0 derivations reached), reads logs/bs-oracle/cmp*_fin.txt +
+cmpdec_fin_ab.txt (determinism), full units. land-1201 waits for DS round 5 agent 3.
+
 **22:55 UTC 11-28 (pre-compaction STATE)** -- RUNNING: (1) FILLER 3 claude-queue-20261128c (10 old-src decks x 5000;
 chain PID 3485610; build/scratch/claude_gate_1128c/{status,gate.log,DONE}; waiter bs1gsk66u ~107 min cap: re-arm) in
 worktree gate-1128; on DONE commit its record there and cherry-pick to land-1201. (2) DS round 5 agent 3 (wip/ds-apply5;
