@@ -270,7 +270,7 @@ and each of d's 20 seeds s of the opposite parity, the cell is needed iff:
    there is nothing to run. (V6 samples skipped cells to confirm this.)
 2. It is not already cached with an adequate `censor_at`.
 
-**Early stop.** A cell's `max_turns` is `min(15, K_s + max over its consumers of (W - T_k))`. Past that round
+**Early stop (opt-in since 2026-11-29: the default is no cap, every cell at 15; S14b, section 13.6).** A cell's `max_turns` is `min(15, K_s + max over its consumers of (W - T_k))`. Past that round
 every consumer's term has already reached its floor `T_k`. An unwon cell is then a lock, `delay = inf`, for those
 consumers, which is exact for each of them. A later consumer that needs more re-runs the cell at a higher cap.
 
@@ -442,8 +442,11 @@ Enchanted Evening's marker does not carry `control_score: true` yet, and the dec
 
 ## 11. Open questions (each with the default taken; nothing waits on them)
 
-* **S1. Which form of the pair score?** The §4.1 "prefix" form, or the survival-chained form (finding 3)?
-  Default: prefix, because it is the parent doc's formula and the more conservative of the two. Every report
+* **S1. Which form of the pair score? RULED (USER 11-29, verbatim): *"For the chain formula it sounds better than
+  the prefix formula. We do indeed want to count earlier slowing in the value of the spell cast later. Otherwise we
+  miss real value there."*** The report leads with the chain form; the prefix form is printed beside it. (The
+  history follows.) The §4.1 "prefix" form, or the survival-chained form (finding 3)?
+  The first default was prefix, because it is the parent doc's formula and the more conservative of the two. Every report
   prints both E values. **USER (11-29, verbatim):** *"In fact, those cases where we don't reach the control effect
   count as it being entirely ineffective, but that is where it really matters what other control effects were used.
   If I cast one control spell on Turn 6, that isn't going to do me much good. But if I cast one on Turn 6 and have been
@@ -451,8 +454,8 @@ Enchanted Evening's marker does not carry `control_score: true` yet, and the dec
   (W 12, effects on rounds 2 / 4 / 6 with delays 2 / 4 / lock): prefix gives E 6 (a race LOSS against a turn-4 deck
   that is locked out), chain gives E 2. **Since 2026-11-29 the report LEADS with the chain form** and prints the
   prefix form beside it as the conservative reading (`LEAD_FORM` in the driver; the S9/S12 per-matchup and per-pair
-  arm choices also use the lead form). **S1 is still the USER's call** (the coordinator told the USER this is the
-  default unless they say otherwise). S14 stays at the `T_1` cap, which the chain form needs to be exact.
+  arm choices also use the lead form). The USER then ruled for chain (above). Under an early-stop cap the
+  `T_1` cap (S14) is the one the chain form needs to be exact; the default is now no cap at all (S14).
 * **S2. Censored games.** A disrupted gauntlet game that does not kill by 15 is scored as a lock (`D = inf`). An
   UNDISRUPTED game that does not kill by 15 gives no credit (`D = 0`). Default: as stated. The pessimistic
   `censored="bound"` variant (`D = 16 - K`) is available. The defaults are confined to games with no kill inside
@@ -482,9 +485,30 @@ Enchanted Evening's marker does not carry `control_score: true` yet, and the dec
   self-targeted (Hinata, Cyclone, Niv-Mizzet Combo, Worldfire) score `E == W` or near it. Default: report them
   anyway as the stage-2 baseline, so that the stage-3 gain can be measured. Enchanted Evening is the first deck
   whose stage-2 E means anything.
-* **S8. Cache invalidation.** Default: strict, with every cell keyed on the `HEAD:src` tree. A
-  baseline-digest-carry with sampled verification (deck_compare's carry pattern) could keep cells across engine
-  changes that do not move play. It is not built.
+* **S8. Cache invalidation. RULED (USER 11-29, verbatim), replacing the strict default:** *""Every stored replay is
+  thrown away whenever the engine source changes" I don't agree with that. I would rather pre-cache with one version
+  or incrementally cache with one binary and only update occasionally. The alternative is too expensive."* **What the
+  driver does now:** the cache is keyed on a FREEZE (`freeze.json` in the mapping dir: the frozen src tree, the
+  binary's sha256 and frozen copies of the run-time data files), never on HEAD, so HEAD moving on the branch does not
+  make it stale; an occasional deliberate update is `refresh` (a new versioned mapping dir). Section 13.6. (The first
+  default was strict keying on `HEAD:src`; a baseline-digest-carry was the alternative it named.)
+* **S8b. Effects at or after our kill turn W (USER 11-29, verbatim):** *""Effects after our kill aren't replayed"
+  This point is arguable to me. Do we want to add this extra dimension to the data? It seems to me that this point
+  is arguable. It helps in one axis in that we don't need to keep playing to turn 15, but hurts in that we need more
+  playouts to cover the full set of possibilities. Since my idea was to cache this, it increases the size quite a
+  lot."* The coordinator's answer: dropping the effects at or after W is exact (an effect on or after our kill round
+  cannot change the race) and adds no key dimension: a key is the effect pattern only. The early-stop CAP was the
+  only W-dependence of a stored cell, and the next ruling removes it.
+* **S14b. No early stop. RULED (USER 11-29, verbatim):** *"I would rather avoid the early stop for now if the cost
+  isn't huge to do so. The reason being that it can apply to any game following that pattern and does not need a
+  recache."* and *"But, it depends on us making good use of the cache which hopefully we will."* Then, on the
+  fallback (verbatim): *"The other alternative would be to keep the early stop and need to update when the turn gets
+  later. I suppose that is possible if we are finding the other too costly. This might be okay if we are doing the
+  incremental binary approach."* **What the driver does:** `--cap none` is the default (every cell at max_turns 15;
+  a stored cell is the gauntlet's kill round or "no kill by 15", independent of any W). If the uncapped remainder
+  fails the cost rule, the fallback is to keep the chain cap for the remaining passes (never a mixed state); a later
+  consumer with a later W then extends a cell by re-running it at a higher cap with the SAME frozen binary (the cell
+  stores its `censor_at`). New cache versions start uncapped either way. Which way this run went: section 13.4.
 
 **Added 2026-11-28 with the driver (section 13). Each is a modelling judgement, with the default the driver takes:**
 * **S9. Parallax Wave alone. RULED (USER 11-28, and the policy USER 11-29; verbatim below): *"And, to be fair, even Parallax Wave on its own can exile
@@ -565,7 +589,7 @@ Enchanted Evening's marker does not carry `control_score: true` yet, and the dec
   (25 sweepers in the schedule). Example, game 21 (seed 8,200,022): Calming Verse on turn 3 hits nothing; on turn 4 a
   hard-cast Force of Vigor destroys our OWN Wild Growth, because the passive opponent had only a Forest (trace:
   `build/scratch/control-mode/fov_probe/trace/`). Default and ruling: drop (treated as not cast).
-* **S14. The early-stop cap.** `min(15, K_s + max(W - T_1))` (the first effect's round), not section 5's `T_k`:
+* **S14. The early-stop cap (now opt-in, `--cap chain`; the default is `--cap none`, S14b).** `min(15, K_s + max(W - T_1))` (the first effect's round), not section 5's `T_k`:
   the chain form's floor is `>= T_1`, not `T_k`, so only the `T_1` cap keeps the chain E that every report prints
   (S1) exact. It runs some cells a few rounds longer. `--cap prefix` restores section 5's cap (prefix form exact only).
 * **S15. Parents first.** A cell whose parent prefix kills before the cell's last effect starts IS the parent's game
@@ -590,7 +614,7 @@ one job per cell on the prototype grammar until these exist.
 
 ## 13. The driver as built: `scripts/control_replay.py` (2026-11-28)
 
-Tests: `python3 test/control_replay_test.py` (72 checks; synthetic data plus real `[ctrl-sched]` lines as a fixture, no engine). `python3 test/control_score_test.py`
+Tests: `python3 test/control_replay_test.py` (106 checks; synthetic data plus real `[ctrl-sched]` lines as a fixture, no engine). `python3 test/control_score_test.py`
 and `python3 test/control_gauntlet_test.py` still pass.
 
 ### 13.1 Steps
@@ -606,11 +630,21 @@ and `python3 test/control_gauntlet_test.py` still pass.
 | assemble | `assemble --schedule f --out results.json` | the results document `control_score.py score` reads (plus `inject` / `spec` per effect and a census). Every pair is looked up: screened -> K_s, base unwon -> D = 0, implied -> the parent's kill, cached -> `k_ctrl` (`null` = a lock). An unmeasured cell refuses unless `--partial` |
 | report | `report results.json [--horizon H]` | section 7: E +- se beside raw W, the chain-form E, unwon share at 12 / H / 15, per gauntlet deck E_d, base K, race win with and without control, the "without kind X" rows, E from the first effect alone and up to the first Parallax Wave (V12), the census |
 
-**The cache key (S8, strict).** A cell is `(stamp id, key, gi)`. The stamp is the baseline table's `decklist_sha256`,
+| freeze | `freeze --binary B --src-tree T [--version v1] [--mapping-dir D]` | names the cache's freeze: writes `<D>/freeze.json` and copies `cards.json` / `heuristic_defaults.env` of tree T beside the binary (section 13.6) |
+| refresh | `refresh --version vN --binary B --src-tree T` | the occasional update: a NEW dir `logs/control-mode/mapping-vN/` with its own freeze, made current through `logs/control-mode/mapping.current`; the old dir is untouched |
+| cache-stats | `cache-stats --schedule f [--cap none]` | cells stored (at 15 / below), this plan's lookups (cached: measured for these control games vs reused from another consumer; implied; needed), keys shared across control games. `plan` prints the same line |
+
+`plan --cost-from <pass dir> [..]` adds a projection on the MEASURED cpu of finished passes (per gauntlet deck,
+`cpu = a * games + b * rounds played`, fitted by least squares; the pooled kill-round sample, with an unkilled cell
+counted as 15, gives the projected rounds of a cell at its cap), split into new cells and re-runs of stored cells.
+
+**The cache key.** A cell is `(stamp id, key, gi)`. The stamp is the baseline table's `decklist_sha256`,
 `artifacts`, `src_tree`, `src_dirty`, `harness`, `seed_base`, `max_turns`, `depth`, `budget_ms`; `n`, `play_digest`
 and the census are left out (they describe the baseline job, not the replayed game). A cached cell serves a consumer
-iff it killed (exact at any cap) or ran unwon at least to that consumer's cap. `--allow-stale` (validation runs on the
-stage-1 tables) is refused unless `--mapping-dir` points away from the shared cache.
+iff it killed (kept at any cap; V7 samples whether a cap moved it) or ran unwon at least to that consumer's cap
+(under `--cap none` that is 15). When a cell has several records, the one run at the HIGHER max_turns stands for it (then a kill over no kill): V9 showed max_turns changes play, so a 15 run supersedes a capped run of the same cell. `make --extra-cells f` pools validation cells (V7) into a pass at 15. The stamp's `src_tree` is checked against the cache's FREEZE, not HEAD (S8 as ruled,
+section 13.6). `--allow-stale` (validation runs on the stage-1 tables) is refused unless `--mapping-dir` points away
+from every shared cache dir.
 
 **Timing (section 3).** T = our `turn_number`; the injection turn is T + 0 when our game is on the play and T + 1 on
 the draw, for our-turn and opponent-turn events alike; the key's parity is the gauntlet's, the opposite of ours.
@@ -723,3 +757,34 @@ activations (census), 32 game-end closes, no `target=self` resolve, every line's
 * `plan` on these 10 games: 13,102 cells with the "without" keys, 7.4 core-hours at the shipped gauntlet settings
   (7,004 cells / 4.6 core-hours in pass 1 of `--defer`), consistent with the synthetic 200-game projection of 13.3
   (keys are shared across games, so the cost grows slower than the game count).
+
+### 13.6 The cache as a reusable store: the freeze, no cap, and how a later consumer looks cells up
+
+USER 11-29 (S8, S14b): one frozen binary, cached incrementally and updated only occasionally, no early stop, and
+*"it depends on us making good use of the cache"*.
+* **The freeze.** `logs/control-mode/mapping/freeze.json` (version `v1`): src tree `fc188e216e2a`, binary
+  `build/frozen/control-mode/fc188e216e2a/mtg` (sha256 `96838e06ccc1...`, byte-identical to the PGO build pass 1 ran),
+  and frozen copies beside it of `cards.json` (passed as `--cards-json`) and `src/ai/data/heuristic_defaults.env` (the
+  binary finds it by walking up from its own directory; without the copy it would read the PRIMARY checkout's file).
+  `make` refuses a baseline whose src stamp is not the freeze's tree, or a freeze whose binary or data copies changed;
+  it records the freeze in the run's `meta.json` and prints the frozen run command. `ingest` refuses a run whose
+  `launch.txt` does not name a binary with the frozen sha. Decklists, profiles and the artifacts beside them are
+  read from the checkout at run time, so they are still checked per deck (a changed one makes only that deck stale).
+* **Updating.** `refresh --version v2 --binary <new frozen mtg> --src-tree <tree>` starts `logs/control-mode/mapping-v2/`
+  and makes it current (`logs/control-mode/mapping.current`). The baseline is then rebuilt with that binary
+  (`baseline make` / `ingest --out` a new baseline dir) and the cells refill incrementally as consumers need them.
+* **No cap.** With `--cap none` (the default) a cell runs to max_turns 15 and stores the gauntlet's kill round or "no
+  kill by 15". Neither the key nor the result depends on any control game's W, so a cell serves every consumer whose
+  schedule contains that effect pattern. A cell stored by an early-stop pass (`censor_at < 15`, no kill) is needed
+  again by an uncapped consumer and is re-run at 15; a capped cell that killed keeps its kill round (V7 samples it).
+* **The lookup, for a later consumer** (another control deck, or a stage-3 searched line with its own W):
+  1. Build its schedule (`schedule` from its `[ctrl-sched]` lines, or any `ctrl-schedule-v1` document a searched
+     line writes): per game `otp`, W and the effects `{round, inject, kind, spec}`.
+  2. Its keys are `<gauntlet parity>|<spec;spec;...>` over each effect prefix (plus the "without kind X" and arm
+     keys). The key holds only the effect pattern (kinds, injection rounds, selectors, arm policy); W is not in it.
+  3. A pair is looked up per gauntlet deck d and opposite-parity seed gi as `(stamp id of d's baseline, key, gi)`
+     in `logs/control-mode/mapping/<d>.jsonl` (the current version's dir); `plan` / `cache-stats` show what is
+     cached, implied by a cached parent, or still needed; `make` + the frozen launcher + `ingest` add only the needed
+     cells; `assemble` then reads everything from the cache.
+  Each record also carries provenance (not part of the key): `for` = the control decks it was run for, `freeze` =
+  the version and binary sha that played it, which is what `cache-stats` splits own vs reused cells on.

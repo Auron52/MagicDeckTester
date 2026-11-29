@@ -20,6 +20,7 @@ import math
 import os
 import random
 import shutil
+import subprocess
 import sys
 import tempfile
 import types
@@ -364,14 +365,27 @@ def test_cells():
     check(cr.cell_cap(5, infos["play|a;b"], "chain") == 11 and cr.cell_cap(5, infos["play|a;b"], "prefix") == 8
           and cr.cell_cap(9, infos["play|a"]) == 15, "early-stop cap: K + W - T_1 (chain-safe), K + W - T_k, <= 15")
     cache = {(sid, "play|a", 0): {"k_ctrl": None, "censor_at": 10}}
-    st, _, cap = cr.classify_cell("play|a", infos["play|a"], {"gi": 0, "k": 5}, cache, sid, infos)
+    st, _, cap = cr.classify_cell("play|a", infos["play|a"], {"gi": 0, "k": 5}, cache, sid, infos, "chain")
     check(st == "needed" and cap == 11, "cache: an unwon cell at cap 10 does not serve a consumer needing 11")
     cache = {(sid, "play|a", 0): {"k_ctrl": None, "censor_at": 11}}
-    st, v, _ = cr.classify_cell("play|a", infos["play|a"], {"gi": 0, "k": 5}, cache, sid, infos)
+    st, v, _ = cr.classify_cell("play|a", infos["play|a"], {"gi": 0, "k": 5}, cache, sid, infos, "chain")
     check(st == "cached" and v is None, "cache: an unwon cell at cap 11 is a lock for it")
+    # --cap none (the default since 11-29): 15 whatever W; an early-stop cell stored unwon below 15 is re-run at 15
+    check(cr.DEFAULT_CAP == "none" and cr.cell_cap(3, infos["play|a;b"]) == 15 and cr.cell_cap(3, infos["play|a"],
+                                                                                               "none") == 15,
+          "cap none: every cell at max_turns 15 (the default)")
+    st, _, cap = cr.classify_cell("play|a", infos["play|a"], {"gi": 0, "k": 5}, cache, sid, infos)
+    check(st == "needed" and cap == 15, "cap none: a capped unkilled cell (11) is NEEDED again, at 15")
+    st, v, _ = cr.classify_cell("play|a", infos["play|a"], {"gi": 0, "k": 5},
+                                {(sid, "play|a", 0): {"k_ctrl": None, "censor_at": 15}}, sid, infos)
+    check(st == "cached" and v is None, "cap none: a cell unwon at 15 is a lock for every consumer")
+    i2 = dict(infos["play|a"], maxw=16)
+    st, v, _ = cr.classify_cell("play|a", i2, {"gi": 0, "k": 5}, {(sid, "play|a", 0): {"k_ctrl": 9, "censor_at": 15}},
+                                sid, {"play|a": i2})
+    check(st == "cached" and v == 9, "cap none: the cell serves a consumer with any W (W is not in the key or cap)")
     cache = {(sid, "play|a", 0): {"k_ctrl": 6, "censor_at": 8}}
     st, v, _ = cr.classify_cell("play|a", infos["play|a"], {"gi": 0, "k": 5}, cache, sid, infos)
-    check(st == "cached" and v == 6, "cache: a kill is exact at any cap")
+    check(st == "cached" and v == 6, "cache: a kill before its cap is kept (also under cap none; V7 samples it)")
     st, v, _ = cr.classify_cell("play|a;b", infos["play|a;b"], {"gi": 0, "k": 5}, cache, sid, infos)
     check(st == "implied" and v == 6, "implied: the parent killed on 6, before the round-7 effect starts")
     st, _, _ = cr.classify_cell("play|a;b", infos["play|a;b"], {"gi": 0, "k": 5},
@@ -692,6 +706,109 @@ def test_guard():
           and "x" not in cl["Enchanted Evening"]["arms"], "guard: deck context taken per arm's own counts")
 
 
+def test_freeze_and_stats():
+    """The freeze (USER 11-29): staleness keys on freeze.json, never HEAD; a run is ingested only when its launched
+    binary is the frozen one; cache-stats counts reuse; the measured cost model fits a + b * rounds."""
+    tmp = tempfile.mkdtemp(prefix="crfreeze_")
+    try:
+        bdir = os.path.join(tmp, "frozen")
+        os.makedirs(bdir)
+        binp = os.path.join(bdir, "mtg")
+        with open(binp, "wb") as f:
+            f.write(b"not really a binary")
+        tree = subprocess.run(["git", "-C", ROOT, "rev-parse", "HEAD:src"], capture_output=True,
+                              text=True).stdout.strip()
+        mdir = os.path.join(tmp, "mapping")
+        fz = cr.make_freeze(mdir, binp, tree, "vT")
+        check(fz["src_tree"] == tree and os.path.exists(os.path.join(bdir, "cards.json"))
+              and os.path.exists(os.path.join(bdir, "src/ai/data/heuristic_defaults.env")) and not cr.verify_freeze(fz),
+              "freeze: freeze.json + the data copies beside the binary (cards.json, heuristic_defaults.env)")
+        check(cr.freeze_tree(mdir)[0] == tree and cr.load_freeze(mdir)["version"] == "vT",
+              "freeze: staleness keys on the freeze's tree")
+        fake = dict(fz, src_tree="F" * 40)
+        with open(os.path.join(mdir, cr.FREEZE_FILE), "w") as f:
+            json.dump(fake, f)
+        check(cr.freeze_tree(mdir)[0] == "F" * 40, "freeze: HEAD moving does not matter, the freeze names the tree")
+        t = table("x", [5] * 40, src="F" * 40)
+        try:
+            cr.check_stale({"x": t}, {"x": {"deck": "decks/Burn/Burn.txt", "profile": "decks/Burn/Burn.profile.json"}},
+                           False, mdir)
+            check(False, "freeze: the baseline is checked against the freeze's tree")
+        except SystemExit as e:
+            check("src_tree" not in str(e), "freeze: a baseline at the freeze's tree is not stale on src", str(e))
+        try:
+            cr.make_freeze(mdir, binp, tree, "vT")
+            check(False, "freeze: a dir frozen on another tree refuses a second freeze")
+        except SystemExit:
+            check(True, "freeze: a dir frozen on another tree refuses a second freeze (refresh = a new dir)")
+        with open(os.path.join(bdir, "mtg"), "ab") as f:
+            f.write(b"x")
+        check(cr.verify_freeze(fz), "freeze: a changed binary breaks the freeze")
+        # ingest's run check
+        with open(os.path.join(mdir, cr.FREEZE_FILE), "w") as f:
+            json.dump(dict(fz, binary_sha256=cr.sha256_file(binp)), f)
+        run = os.path.join(tmp, "pass")
+        os.makedirs(run)
+        meta = {"src_tree": tree, "jobs": {}}
+        check(any("launch.txt" in w for w in cr.check_run_freeze(meta, run, mdir)), "ingest: no launch.txt -> refused")
+        with open(os.path.join(run, "launch.txt"), "w") as f:
+            f.write("binary %s (frozen)\n" % binp)
+        check(cr.check_run_freeze(meta, run, mdir) == [], "ingest: launched with the frozen binary -> accepted")
+        with open(os.path.join(run, "launch.txt"), "w") as f:
+            f.write("binary %s\n" % os.path.join(tmp, "nope"))
+        check(cr.check_run_freeze(meta, run, mdir) != [], "ingest: another binary -> refused")
+        # cache-stats: own vs reused
+        ks = [5] * 40
+        tables = {"x": table("x", ks)}
+        g = sgame(0, True, 8, [(3, "removal", "destroy:3:creature:big")])
+        g2 = sgame(1, True, 9, [(3, "removal", "destroy:3:creature:big")])
+        S = [sched([g, g2])]
+        sid = cr.stamp_id(cr.cell_stamp(tables["x"]))
+        key = cr.prefix_keys(cr.gauntlet_parity(True), g["effects"])[0]
+        cdir = os.path.join(tmp, "cache")
+        os.makedirs(cdir)
+        draw = [x for x in tables["x"]["games"] if not x["otp"]]
+        with open(os.path.join(cdir, "x.jsonl"), "w") as f:
+            for i, gg in enumerate(draw):
+                f.write(json.dumps({"key": key, "gi": gg["gi"], "k_ctrl": 7, "censor_at": 15 if i else 9,
+                                    "stamp": cr.cell_stamp(tables["x"]), "for": ["Ctrl"] if i % 2 else ["Other"]}) + "\n")
+        r = cr.cache_stats(S, tables, cdir)
+        check(r["stored"]["cells"] == 20 and r["stored"]["below_15"] == 1 and r["keys_shared"] == 1
+              and r["lookups"]["cached"] == 20 and r["lookups"]["cached_own"] == 10
+              and r["lookups"]["cached_other"] == 10, "cache-stats: stored, own vs reused, shared keys", r)
+        check(sid and "reused from another consumer" in cr.format_cache_stats(r), "cache-stats: one line")
+        check(cr.better({"censor_at": 15, "k_ctrl": None}, {"censor_at": 9, "k_ctrl": 7})
+              and cr.better({"censor_at": 15, "k_ctrl": 8}, {"censor_at": 9, "k_ctrl": 7})
+              and cr.better({"censor_at": 10, "k_ctrl": 7}, {"censor_at": 10, "k_ctrl": None})
+              and not cr.better({"censor_at": 9, "k_ctrl": 7}, {"censor_at": 15, "k_ctrl": None}),
+              "cache: the run at the higher max_turns stands for the cell (V9); a 15 run supersedes a capped kill")
+        # measured cost model
+        pd = os.path.join(tmp, "p1")
+        os.makedirs(pd)
+        jobs = {}
+        out = []
+        for j, (n, rounds, cap) in enumerate([(2, (5, 6), 8), (3, (4, -1, 7), 9), (1, (-1,), 6)]):
+            name = "x__%d__c%d" % (j, cap)
+            jobs[name] = {"deck": "x", "cap": cap, "gis": list(range(n))}
+            played = sum(r if r > 0 else cap for r in rounds)
+            out.append("%s: played=%d avg=0 digest=00 ms=1 units=1 cpu=%d" % (name, n, 1000 * n + 100 * played))
+            with open(os.path.join(pd, name + ".wins"), "w") as f:
+                for gi, r in enumerate(rounds):
+                    f.write("%d %d d\n" % (gi, r))
+        with open(os.path.join(pd, "meta.json"), "w") as f:
+            json.dump({"jobs": jobs}, f)
+        with open(os.path.join(pd, "batch.out"), "w") as f:
+            f.write("\n".join(out) + "\n")
+        mc = cr.measured_costs([pd])
+        check(abs(mc["x"]["a"] - 1000) < 1e-6 and abs(mc["x"]["b"] - 100) < 1e-6 and len(mc["x"]["x"]) == 6,
+              "measured cost: cpu = a * games + b * rounds fitted exactly", mc)
+        c15 = cr.measured_cell_ms(mc, "x", 15, 0)
+        c6 = cr.measured_cell_ms(mc, "x", 6, 0)
+        check(c15 > c6 > 1000, "measured cost: an uncapped cell projects dearer than a capped one", (c15, c6))
+    finally:
+        shutil.rmtree(tmp)
+
+
 def main():
     test_parser()
     test_real_lines()
@@ -704,6 +821,7 @@ def main():
     test_v1_v3_v4()
     test_cap_exact()
     test_defer()
+    test_freeze_and_stats()
     test_guard()
     print()
     if FAILS:

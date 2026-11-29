@@ -23,7 +23,14 @@ The pipeline, one deck at a time for the control games and ONE pooled batch for 
         ONE pooled `mtg --batch` manifest over every needed cell of every key of every gauntlet deck.
   ingest <dir>
         .wins + [ctrl-inject] lines -> the mapping cache logs/control-mode/mapping/<deck>.jsonl, every cell keyed
-        strictly on the baseline stamp (incl. HEAD:src; S8).
+        on the baseline stamp, whose src tree must be the cache's FREEZE (freeze.json; never HEAD; S8 as ruled).
+  freeze --binary B --src-tree T | refresh --version vN --binary B --src-tree T
+        name the cache's frozen binary (+ data copies) / start a new cache version (section 13.6).
+  cache-stats --schedule f ..
+        cells stored, this plan's reuse (own vs another consumer's cells), keys shared across control games.
+  --cap none (default) | chain | prefix
+        none: every cell at max_turns 15, a cell independent of any W (USER 11-29: no early stop); chain / prefix:
+        the early-stop caps (S14).
   assemble --schedule f [--baseline-dir D] --out results.json
         cache + the control games -> the results document scripts/control_score.py score reads.
   report <results.json> [--horizon H]
@@ -31,9 +38,9 @@ The pipeline, one deck at a time for the control games and ONE pooled batch for 
         control, the "without kind X" rows, the unwon share at 12, and the census.
 
 Runs (CLAUDE.md): the control games are a small job (scripts/box_lane.sh --slots 2 -- ...); the replay batch is a
-BIG run, alone on the box, at full concurrency:
-  build/Release/mtg --batch <dir>/manifest.json --threads $(nproc) --game-log-dir <dir> [--resume] \\
-      > <dir>/batch.out 2> <dir>/batch.err
+BIG run, alone on the box, at full concurrency, with the FROZEN binary (make prints the exact command):
+  <frozen mtg> --batch <dir>/manifest.json --cards-json <frozen cards.json> --threads $(nproc) --game-log-dir <dir> \\
+      > <dir>/batch.out 2> <dir>/batch.err      (and a <dir>/launch.txt "binary <path>" line, which ingest checks)
 Scratch goes on the build volume (build/scratch/control-mode/replay/), caches and summaries under logs/control-mode/.
 """
 import argparse
@@ -43,6 +50,7 @@ import json
 import math
 import os
 import re
+import subprocess
 import sys
 from collections import Counter, defaultdict
 
@@ -90,6 +98,136 @@ BASELINE20 = os.path.join(ROOT, "logs/control-mode/baseline")
 # they describe the baseline JOB (how many games it ran, the inert census), not the game a cell replays.
 CELL_STAMP_KEYS = ("decklist_sha256", "artifacts", "src_tree", "src_dirty", "harness", "seed_base", "max_turns",
                    "depth", "budget_ms")
+# The early-stop cap (section 5, S14). "none" (the DEFAULT since 2026-11-29, USER: "I would rather avoid the early
+# stop for now if the cost isn't huge to do so. The reason being that it can apply to any game following that
+# pattern and does not need a recache."): every cell runs at max_turns 15, so a stored cell is the gauntlet's kill
+# round or "no kill by 15", independent of any control game's W. "chain" / "prefix" are the early-stop caps; a cell
+# they stored unwon below 15 is NEEDED again (re-run at a higher cap) by any consumer that needs more.
+CAP_MODES = ("none", "chain", "prefix")
+DEFAULT_CAP = "none"
+
+# -------------------------------------------------------------------------------------------------------------------
+# The FREEZE (USER 2026-11-29, replacing S8's strict HEAD:src keying: "I would rather pre-cache with one version or
+# incrementally cache with one binary and only update occasionally. The alternative is too expensive.")
+#   A mapping cache dir holds freeze.json: the frozen src tree, the binary (path + sha256) and the frozen copies of
+#   the two data files the binary reads at run time (cards.json, given as --cards-json; heuristic_defaults.env, found
+#   by walking up from the binary's own directory). Staleness keys on the FREEZE, never on HEAD: HEAD moving on the
+#   branch does not make the cache stale. The deck-side stamps (decklist, profile and the artifacts beside it) are
+#   still checked against the files the run reads. A deliberate new version is `refresh`: a NEW versioned mapping dir
+#   with its own freeze (and a baseline rebuilt with the new binary); the old dir stays untouched.
+# -------------------------------------------------------------------------------------------------------------------
+FREEZE_FORMAT = "ctrl-freeze-v1"
+FREEZE_FILE = "freeze.json"
+MAPPING_CURRENT = os.path.join(ROOT, "logs/control-mode/mapping.current")   # names the current version's dir
+FREEZE_DATA = {"cards": ("cards/data/cards.json", "cards.json"),
+               "heuristic_defaults": ("ai/data/heuristic_defaults.env", "src/ai/data/heuristic_defaults.env")}
+
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def default_mapping_dir():
+    """The current cache version's dir: mapping.current (a path relative to the repo root) when it exists, else the
+    version-1 dir logs/control-mode/mapping."""
+    if os.path.exists(MAPPING_CURRENT):
+        with open(MAPPING_CURRENT) as f:
+            rel = f.read().strip()
+        if rel:
+            return os.path.join(ROOT, rel)
+    return MAPPING_DIR
+
+
+def is_shared_cache(mapping_dir):
+    """A shared (non-scratch) cache dir: the default one, or any versioned dir under logs/control-mode/mapping*."""
+    p = os.path.abspath(mapping_dir)
+    base = os.path.abspath(os.path.join(ROOT, "logs/control-mode"))
+    return p in (os.path.abspath(MAPPING_DIR), os.path.abspath(default_mapping_dir())) or (
+        os.path.dirname(p) == base and os.path.basename(p).startswith("mapping"))
+
+
+def load_freeze(mapping_dir):
+    path = os.path.join(mapping_dir, FREEZE_FILE)
+    if not os.path.exists(path):
+        return None
+    with open(path) as f:
+        fz = json.load(f)
+    if fz.get("format") != FREEZE_FORMAT:
+        raise SystemExit("%s is not a %s file" % (path, FREEZE_FORMAT))
+    return fz
+
+
+def make_freeze(mapping_dir, binary, src_tree, version, root=ROOT, note=""):
+    """Write <mapping_dir>/freeze.json for `binary` built from `src_tree`, after copying the run-time data files of
+    that tree beside the binary (never overwriting a different copy). Refuses a mapping dir frozen differently."""
+    binary = os.path.abspath(binary)
+    bdir = os.path.dirname(binary)
+    stamp_tree = os.path.join(bdir, "SRC_TREE")
+    if os.path.exists(stamp_tree):
+        with open(stamp_tree) as f:
+            if f.read().strip() != src_tree:
+                raise SystemExit("%s names another src tree than %s" % (stamp_tree, src_tree))
+    data = {}
+    for name, (in_tree, beside) in FREEZE_DATA.items():
+        blob = subprocess.run(["git", "-C", root, "show", "%s:%s" % (src_tree, in_tree)], capture_output=True)
+        if blob.returncode != 0:
+            raise SystemExit("git show %s:%s failed: %s" % (src_tree[:12], in_tree, blob.stderr.decode()[:200]))
+        dst = os.path.join(bdir, beside)
+        want = hashlib.sha256(blob.stdout).hexdigest()
+        if os.path.exists(dst):
+            if sha256_file(dst) != want:
+                raise SystemExit("%s exists and differs from %s:%s" % (dst, src_tree[:12], in_tree))
+        else:
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            with open(dst, "wb") as f:
+                f.write(blob.stdout)
+        data[name] = {"path": dst, "sha256": want}
+    fz = {"format": FREEZE_FORMAT, "version": version, "src_tree": src_tree, "binary": binary,
+          "binary_sha256": sha256_file(binary), "data": data, "note": note,
+          "created": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+    old = load_freeze(mapping_dir)
+    if old is not None:
+        same = all(old.get(k) == fz[k] for k in ("src_tree", "binary_sha256"))
+        if not same:
+            raise SystemExit("%s is already frozen on src %s / binary %s: a new version is `refresh` into a NEW dir"
+                             % (mapping_dir, old["src_tree"][:12], old["binary_sha256"][:12]))
+        return old
+    os.makedirs(mapping_dir, exist_ok=True)
+    with open(os.path.join(mapping_dir, FREEZE_FILE), "w") as f:
+        json.dump(fz, f, indent=1)
+    return fz
+
+
+def verify_freeze(fz):
+    """-> [reasons] the frozen binary or its data copies no longer match the freeze (empty = usable)."""
+    why = []
+    if not os.path.exists(fz["binary"]) or sha256_file(fz["binary"]) != fz["binary_sha256"]:
+        why.append("binary %s missing or changed" % fz["binary"])
+    for name, d in fz.get("data", {}).items():
+        if not os.path.exists(d["path"]) or sha256_file(d["path"]) != d["sha256"]:
+            why.append("%s copy %s missing or changed" % (name, d["path"]))
+    return why
+
+
+def freeze_tree(mapping_dir):
+    """The src tree a cache is keyed on: its freeze's, or HEAD:src for an unfrozen (scratch / legacy) dir."""
+    fz = load_freeze(mapping_dir)
+    if fz is not None:
+        return fz["src_tree"], fz
+    return cg.src_tree()[0], None
+
+
+def run_command(d, fz):
+    """The command that runs a replay pass with the frozen binary (what $S/ee_replay/launch_pass.sh does)."""
+    if fz is None:
+        return ("build/Release/mtg --batch %s/manifest.json --threads $(nproc) --game-log-dir %s > %s/batch.out "
+                "2> %s/batch.err   (UNFROZEN cache dir: freeze it first for a real run)" % (d, d, d, d))
+    return ("%s --batch %s/manifest.json --cards-json %s --threads $(nproc) --game-log-dir %s > %s/batch.out "
+            "2> %s/batch.err" % (fz["binary"], d, fz["data"]["cards"]["path"], d, d, d))
 
 # -------------------------------------------------------------------------------------------------------------------
 # The [ctrl-sched] line (section 3)
@@ -612,10 +750,13 @@ def key_infos(schedules, without=True):
     return infos
 
 
-def cell_cap(k_base, info, cap="chain"):
-    """The early-stop max_turns of a cell (section 5): min(15, K_s + max over consumers of (W - T)). T = the first
-    effect's round ("chain", the default: the chain form's term floor is >= T_1, so the cap is exact for BOTH forms
-    S1 prints) or the key's last effect ("prefix": exact for the prefix form only, as the stage-2 doc wrote it)."""
+def cell_cap(k_base, info, cap=DEFAULT_CAP):
+    """The max_turns of a cell. "none" (the default): 15, whatever the consumers' W. Otherwise the early-stop cap
+    (section 5): min(15, K_s + max over consumers of (W - T)). T = the first effect's round ("chain": the chain
+    form's term floor is >= T_1, so the cap is exact for BOTH forms S1 prints) or the key's last effect ("prefix":
+    exact for the prefix form only, as the stage-2 doc wrote it)."""
+    if cap == "none":
+        return MAP_H
     t = info["t_first"] if cap == "chain" else info["t_last"]
     return min(MAP_H, k_base + info["maxw"] - t)
 
@@ -634,7 +775,7 @@ def stamp_id(stamp):
 
 
 def load_cache(deck, mapping_dir=MAPPING_DIR):
-    """-> {(stamp_id, key, gi): best record}. Best = a kill (exact at any cap), else the highest censor_at."""
+    """-> {(stamp_id, key, gi): best record}. Best = the highest censor_at, then a kill (better())."""
     path = os.path.join(mapping_dir, deck + ".jsonl")
     out = {}
     if not os.path.exists(path):
@@ -653,9 +794,12 @@ def load_cache(deck, mapping_dir=MAPPING_DIR):
 
 
 def better(a, b):
-    if (a["k_ctrl"] is not None) != (b["k_ctrl"] is not None):
-        return a["k_ctrl"] is not None
-    return a["censor_at"] > b["censor_at"]
+    """The record that stands for a cell: the one run at the HIGHER max_turns (V9: max_turns enters the mulligan /
+    bottoming rollouts and the lookahead, so the run nearest 15 is the faithful one; a 15 run supersedes any capped
+    run of the same cell), then a kill over no kill."""
+    if a["censor_at"] != b["censor_at"]:
+        return a["censor_at"] > b["censor_at"]
+    return (a["k_ctrl"] is not None) and (b["k_ctrl"] is None)
 
 
 def adequate(rec, cap):
@@ -673,7 +817,7 @@ def opposite_seeds(table, parity, n=GAUNTLET_SEEDS):
     return [g for g in table["games"] if g["gi"] < n and bool(g["otp"]) == want]
 
 
-def classify_cell(key, info, g, cache, sid, infos, cap_mode="chain"):
+def classify_cell(key, info, g, cache, sid, infos, cap_mode=DEFAULT_CAP):
     """-> (status, value, cap). status: 'screened' (rule 1: the gauntlet killed before the first effect; D = 0),
     'base_unwon' (S2: the undisrupted game never kills; D = 0), 'cached', 'implied' (the parent prefix killed
     before this key's last effect starts, so the game is the parent's), or 'needed'."""
@@ -749,18 +893,24 @@ def check_stale(tables, gauntlet, allow_stale, mapping_dir=MAPPING_DIR):
     """Refuse a stale baseline (S8). --allow-stale is for VALIDATION runs only and needs its own mapping dir: a
     cell measured against a stale baseline carries a stamp that does not describe the binary that ran it, so it
     must never land in the shared cache."""
-    if allow_stale and os.path.abspath(mapping_dir) == os.path.abspath(MAPPING_DIR):
-        raise SystemExit("--allow-stale needs a scratch --mapping-dir (never the shared cache %s)" % MAPPING_DIR)
-    tree, _dirty = cg.src_tree()
+    if allow_stale and is_shared_cache(mapping_dir):
+        raise SystemExit("--allow-stale needs a scratch --mapping-dir (never a shared cache, %s)" % mapping_dir)
+    tree, fz = freeze_tree(mapping_dir)       # the FREEZE's tree, not HEAD's (USER 11-29); HEAD for an unfrozen dir
+    if fz is not None:
+        bad = verify_freeze(fz)
+        if bad:
+            raise SystemExit("the freeze of %s no longer holds: %s" % (mapping_dir, "; ".join(bad)))
     stale = {}
     for d, t in tables.items():
         why = cg.stale_reasons(t, gauntlet[d], tree) if d in gauntlet else ["not in the gauntlet"]
         if why:
             stale[d] = why
     if stale and not allow_stale:
-        raise SystemExit("stale baseline (S8: every cell is keyed on it): %s\n  rebuild it (baseline make/ingest) or "
-                         "pass --allow-stale for a validation run" % "; ".join(
-                             "%s: %s" % (d, ",".join(w)) for d, w in sorted(stale.items())))
+        raise SystemExit("stale baseline (every cell is keyed on it; src checked against %s): %s\n  rebuild it "
+                         "(baseline make/ingest) or "
+                         "pass --allow-stale for a validation run" % (
+                             "the freeze " + tree[:12] if fz else "HEAD:src", "; ".join(
+                                 "%s: %s" % (d, ",".join(w)) for d, w in sorted(stale.items()))))
     return stale
 
 
@@ -912,7 +1062,7 @@ def key_depth(key, infos):
     return n
 
 
-def enumerate_cells(schedules, tables, without=True, cap_mode="chain", mapping_dir=MAPPING_DIR, n=GAUNTLET_SEEDS,
+def enumerate_cells(schedules, tables, without=True, cap_mode=DEFAULT_CAP, mapping_dir=MAPPING_DIR, n=GAUNTLET_SEEDS,
                     defer=False):
     """-> (infos, cells {deck: [(key, gi, cap)]}, counts {deck: {status: n}}, implied_bound {deck: n}).
 
@@ -938,6 +1088,8 @@ def enumerate_cells(schedules, tables, without=True, cap_mode="chain", mapping_d
                     st = "deferred"
                 st_of[(key, g["gi"])] = st
                 counts[d][st] += 1
+                if st in ("needed", "deferred") and (sid, key, g["gi"]) in cache:
+                    counts[d][st + "_rerun"] += 1     # stored, but below the cap this plan needs (re-run higher)
                 if st == "needed":
                     cells[d].append((key, g["gi"], cap))
                     if late:
@@ -945,22 +1097,147 @@ def enumerate_cells(schedules, tables, without=True, cap_mode="chain", mapping_d
     return infos, dict(cells), {d: dict(v) for d, v in counts.items()}, dict(bound)
 
 
+def measured_costs(pass_dirs):
+    """Fit each gauntlet deck's replay cost on FINISHED replay passes: cpu_ms(job) = a * games + b * rounds played
+    (rounds = the kill round, or the cap when unkilled), least squares over the deck's jobs (a single per-round
+    rate when the fit goes negative), plus the deck's pooled kill-round sample (an unkilled cell counts as 15, so a
+    projection at a higher cap is an upper estimate). -> {deck: {"a", "b", "x": [rounds], "cpu", "games"}}."""
+    acc = defaultdict(lambda: {"rows": [], "x": []})
+    for pd in pass_dirs:
+        with open(os.path.join(pd, "meta.json")) as f:
+            meta = json.load(f)
+        with open(os.path.join(pd, "batch.out"), errors="replace") as f:
+            res = cg.parse_stdout(f.read())
+        for name, m in meta["jobs"].items():
+            r = res.get(name)
+            wp = os.path.join(pd, name + ".wins")
+            if r is None or not os.path.exists(wp):
+                continue
+            wins = cg.read_wins(wp)
+            rounds = n = 0
+            for gi in m["gis"]:
+                if gi not in wins:
+                    continue
+                k = cg.kill_round(wins[gi][0], m["cap"])
+                rounds += k if k is not None else m["cap"]
+                n += 1
+                acc[m["deck"]]["x"].append(k if k is not None else MAP_H)
+            if n:
+                acc[m["deck"]]["rows"].append((n, rounds, float(r["cpu"])))
+    out = {}
+    for d, v in acc.items():
+        rows = v["rows"]
+        snn = sum(n * n for n, _, _ in rows)
+        snr = sum(n * r for n, r, _ in rows)
+        srr = sum(r * r for _, r, _ in rows)
+        snc = sum(n * c for n, _, c in rows)
+        src = sum(r * c for _, r, c in rows)
+        det = snn * srr - snr * snr
+        a_, b_ = ((snc * srr - src * snr) / det, (src * snn - snc * snr) / det) if det > 0 else (-1, -1)
+        if a_ < 0 or b_ < 0:
+            a_, b_ = 0.0, sum(c for _, _, c in rows) / max(1, sum(r for _, r, _ in rows))
+        out[d] = {"a": a_, "b": b_, "x": v["x"], "cpu": sum(c for _, _, c in rows),
+                  "games": sum(n for n, _, _ in rows)}
+    return out
+
+
+def measured_cell_ms(mc, d, cap, fallback):
+    """Projected cpu ms of one cell of deck d at max_turns `cap` from measured_costs (fallback when unmeasured)."""
+    m = mc.get(d)
+    if not m or not m["x"]:
+        return fallback
+    return m["a"] + m["b"] * sum(min(x, cap) for x in m["x"]) / len(m["x"])
+
+
+def cache_stats(schedules, tables, mapping_dir, without=True, cap_mode=DEFAULT_CAP):
+    """How well the cache is used (USER 11-29: "it depends on us making good use of the cache"): cells stored (at 15
+    vs below it), and for these control games' plan: lookups served from the cache, split by who the cells were
+    measured for (this deck's own runs vs another consumer's), and keys shared across control games."""
+    names = {s["deck"] for s in schedules}
+    stored = Counter()
+    for d in tables:
+        for r in load_cache(d, mapping_dir).values():
+            stored["cells"] += 1
+            stored["at_15" if r["censor_at"] >= MAP_H else "below_15"] += 1
+            stored["killed" if r["k_ctrl"] is not None else "unkilled"] += 1
+    infos = key_infos(schedules, without)
+    games_of = defaultdict(set)
+    for sch in schedules:
+        for g in sch["games"]:
+            ks = game_keys(g, without)
+            for a in ks["arms"].values():
+                for k in a["full"] + [x for kk in a["without"].values() for x in kk]:
+                    games_of[k].add((sch["deck"], g["gi"]))
+    use = Counter()
+    for d, t in sorted(tables.items()):
+        cache = load_cache(d, mapping_dir)
+        sid = stamp_id(cell_stamp(t))
+        by_par = {p: opposite_seeds(t, p) for p in ("play", "draw")}
+        for key, info in infos.items():
+            for g in by_par[info["parity"]]:
+                st, _v, _c = classify_cell(key, info, g, cache, sid, infos, cap_mode)
+                use[st] += 1
+                if st == "cached":
+                    rec = cache[(sid, key, g["gi"])]
+                    mine = set(rec.get("for") or []) & names
+                    use["cached_own" if mine else "cached_other"] += 1
+    shared = [k for k, v in games_of.items() if len(v) > 1]
+    return {"stored": dict(stored), "lookups": dict(use), "keys": len(games_of), "keys_shared": len(shared),
+            "key_uses": sum(len(v) for v in games_of.values())}
+
+
+def format_cache_stats(cs_):
+    st, u = cs_["stored"], cs_["lookups"]
+    return ("cache: %d cells stored (%d at 15, %d below 15; %d killed, %d unkilled); this plan's lookups: cached %d "
+            "(%d measured for these control games, %d reused from another consumer), implied %d, needed %d, "
+            "deferred %d, screened %d, base unwon %d; keys %d, %d shared by >= 2 control games (%d key uses)"
+            % (st.get("cells", 0), st.get("at_15", 0), st.get("below_15", 0), st.get("killed", 0),
+               st.get("unkilled", 0), u.get("cached", 0), u.get("cached_own", 0), u.get("cached_other", 0),
+               u.get("implied", 0), u.get("needed", 0), u.get("deferred", 0), u.get("screened", 0),
+               u.get("base_unwon", 0), cs_["keys"], cs_["keys_shared"], cs_["key_uses"]))
+
+
+def cmd_cache_stats(a):
+    schedules = load_schedules(a.schedule)
+    gauntlet = cg.gauntlet()
+    tables = load_gauntlet_tables(a.baseline_dir, cg._csv(a.decks), gauntlet)
+    r = cache_stats(schedules, tables, a.mapping_dir, True, a.cap)
+    fz = load_freeze(a.mapping_dir)
+    print("mapping dir %s (%s)" % (a.mapping_dir, "freeze %s, src %s, binary %s" % (
+        fz["version"], fz["src_tree"][:12], fz["binary_sha256"][:12]) if fz else "UNFROZEN"))
+    print(format_cache_stats(r))
+    if a.json:
+        with open(a.json, "w") as f:
+            json.dump(r, f, indent=1)
+
+
 def cmd_plan(a):
     schedules = load_schedules(a.schedule)
     gauntlet = cg.gauntlet()
     tables = load_gauntlet_tables(a.baseline_dir, cg._csv(a.decks), gauntlet)
-    tree, _ = cg.src_tree()
+    tree, fz = freeze_tree(a.mapping_dir)
     stale = {d: cg.stale_reasons(t, gauntlet[d], tree) for d, t in tables.items() if d in gauntlet}
     stale = {d: w for d, w in stale.items() if w}
     costs = deck_costs(gauntlet, tables)
     # A table with fewer than 20 seeds of a parity (the stage-1 20-seed baseline) is projected to 20 per parity.
     scale = {d: (GAUNTLET_SEEDS // 2) / max(1, min(len(opposite_seeds(t, "play")), len(opposite_seeds(t, "draw"))))
              for d, t in tables.items()}
+    mc = measured_costs(a.cost_from) if a.cost_from else {}
     rows = []
     for wo, defer in ((False, False), (True, False), (True, True)):
         infos, cells, counts, bound = enumerate_cells(schedules, tables, wo, a.cap, a.mapping_dir, defer=defer)
         play = sum(costs[d][0] * ARM_FACTOR * len(v) * scale[d] for d, v in cells.items()) / 3.6e6
         d3 = sum(costs[d][1] * ARM_FACTOR * len(v) * scale[d] for d, v in cells.items()) / 3.6e6
+        if mc:
+            caches = {d: load_cache(d, a.mapping_dir) for d in cells}
+            sids = {d: stamp_id(cell_stamp(tables[d])) for d in cells}
+            meas = {"new": 0.0, "rerun": 0.0}
+            for d, v in cells.items():
+                for key, gi, cap in v:
+                    c = measured_cell_ms(mc, d, cap, costs[d][0] * ARM_FACTOR)
+                    meas["rerun" if (sids[d], key, gi) in caches[d] else "new"] += c * scale[d] / 3.6e6
+        else:
+            meas = None
         counts = {d: {k: v * scale[d] for k, v in c.items()} for d, c in counts.items()}
         cells = {d: [None] * int(round(len(v) * scale[d])) for d, v in cells.items()}
         bound = {d: v * scale[d] for d, v in bound.items()}
@@ -968,7 +1245,7 @@ def cmd_plan(a):
         for c in counts.values():
             for k, v in c.items():
                 tot[k] += v
-        rows.append((wo, infos, cells, tot, play, d3, bound, counts, defer))
+        rows.append((wo, infos, cells, tot, play, d3, bound, counts, defer, meas))
     ng = sum(len(s["games"]) for s in schedules)
     print("plan: %d schedule file(s) (%s), %d control games, gauntlet %d decks (baseline %s)"
           % (len(schedules), ", ".join(s["deck"] for s in schedules), ng, len(tables), a.baseline_dir))
@@ -979,9 +1256,17 @@ def cmd_plan(a):
               "below are PROJECTED to %d per parity; extend the baseline to %d first"
               % (len(short), GAUNTLET_SEEDS // 2, GAUNTLET_SEEDS // 2, GAUNTLET_SEEDS))
     if stale:
-        print("  NOTE: %d baseline tables are STALE (%s): make refuses them; rebuild at HEAD:src first"
-              % (len(stale), ", ".join(sorted({w for ws in stale.values() for w in ws}))))
-    for wo, infos, cells, tot, play, d3, bound, _, defer in rows:
+        print("  NOTE: %d baseline tables are STALE (%s) against %s: make refuses them"
+              % (len(stale), ", ".join(sorted({w for ws in stale.values() for w in ws})),
+                 "the freeze %s" % tree[:12] if fz else "HEAD:src (unfrozen cache dir)"))
+    print("  cap mode: %s%s" % (a.cap, " (every cell at max_turns 15; a cell is independent of W)" if a.cap == "none"
+                                 else " (early stop; a cell stored unwon below 15 is re-run by a later consumer)"))
+    if mc:
+        fit = sum(m["cpu"] for m in mc.values()) / 3.6e6
+        print("  MEASURED cost model from %s: %d decks, %d games, %.1f core-hours of cpu (cpu = a + b * rounds per "
+              "game, per deck; an unkilled cell counts as 15 at a higher cap)"
+              % (", ".join(a.cost_from), len(mc), sum(m["games"] for m in mc.values()), fit))
+    for wo, infos, cells, tot, play, d3, bound, _, defer, meas in rows:
         n = sum(len(v) for v in cells.values())
         label = ("PASS 1 of a parents-first make (--defer), full + 'without'" if defer else
                  "full schedules + 'without kind X'" if wo else "full schedules only")
@@ -995,7 +1280,16 @@ def cmd_plan(a):
         print("    projected (x%.1f disrupted-game factor): %.2f core-hours at the SHIPPED play settings (S5 default) "
               "= %.2f h wall at %d threads;  d3 b10: %.2f core-hours = %.2f h" % (
                   ARM_FACTOR, play, play / a.threads, a.threads, d3, d3 / a.threads))
-    wo, infos, cells, tot, play, d3, bound, counts, _ = rows[1]
+        nre = tot.get("needed_rerun", 0)
+        if nre or tot.get("deferred_rerun", 0):
+            print("    of them RE-RUNS of stored cells below this plan's cap: needed %.0f, deferred %.0f"
+                  % (nre, tot.get("deferred_rerun", 0)))
+        if meas is not None:
+            m = meas["new"] + meas["rerun"]
+            print("    MEASURED-cost projection: %.2f core-hours = %.2f h wall at %d threads (new cells %.2f, re-runs "
+                  "%.2f)" % (m, m / a.threads, a.threads, meas["new"], meas["rerun"]))
+    print("  " + format_cache_stats(cache_stats(schedules, tables, a.mapping_dir, True, a.cap)))
+    wo, infos, cells, tot, play, d3, bound, counts, _, _ = rows[1]
     top = sorted(cells.items(), key=lambda kv: -costs[kv[0]][0] * len(kv[1]))[:12]
     print("\n  largest decks (with 'without'): " + ", ".join(
         "%s %d cells %.2f ch" % (d, len(v), costs[d][0] * ARM_FACTOR * len(v) / 3.6e6) for d, v in top))
@@ -1052,30 +1346,54 @@ def cmd_make(a):
                          "`baseline make --settings %s`" % (a.settings, ", ".join(sorted(off)), a.settings))
     infos, cells, counts, _ = enumerate_cells(schedules, tables, not a.no_without, a.cap, a.mapping_dir,
                                               defer=a.defer)
+    n_extra = 0
+    if a.extra_cells:
+        # Validation cells pooled into the same batch (V7: stored capped cells re-run at 15). Each is a normal cell at
+        # max_turns 15, so ingest stores it and it supersedes the capped record (better()).
+        with open(a.extra_cells) as f:
+            extra = json.load(f)
+        have = {(d, k, gi) for d, v in cells.items() for k, gi, _c in v}
+        for e in extra:
+            if e["deck"] not in tables:
+                continue
+            if (e["deck"], e["key"], e["gi"]) not in have:
+                cells.setdefault(e["deck"], []).append((e["key"], e["gi"], MAP_H))
+                have.add((e["deck"], e["key"], e["gi"]))
+                n_extra += 1
+        infos = dict(infos)
     costs = deck_costs(gauntlet, tables)
     jobs, meta_jobs = build_manifest(cells, tables, gauntlet, costs, a.settings)
     os.makedirs(a.dir, exist_ok=True)
     with open(os.path.join(a.dir, "manifest.json"), "w") as f:
         json.dump({"jobs": jobs}, f, indent=1)
-    tree, dirty = cg.src_tree()
+    head, dirty = cg.src_tree()
+    tree, fz = freeze_tree(a.mapping_dir)
     with open(os.path.join(a.dir, "meta.json"), "w") as f:
-        json.dump({"format": "ctrl-replay-run-v1", "src_tree": tree, "src_dirty": dirty, "settings": a.settings,
-                   "baseline_dir": os.path.abspath(a.baseline_dir), "cap": a.cap, "jobs": meta_jobs}, f)
+        json.dump({"format": "ctrl-replay-run-v1", "src_tree": tree, "head_src_tree": head,
+                   "src_dirty": dirty if fz is None else False, "settings": a.settings,
+                   "baseline_dir": os.path.abspath(a.baseline_dir), "cap": a.cap,
+                   "mapping_dir": os.path.abspath(a.mapping_dir), "freeze": fz,
+                   "consumers": sorted({s_["deck"] for s_ in schedules}), "jobs": meta_jobs}, f)
     n = sum(len(v["gis"]) for v in meta_jobs.values())
     nd = sum(c.get("deferred", 0) for c in counts.values())
-    print("%d jobs, %d cells, %d gauntlet decks, %d keys -> %s/manifest.json (ONE pooled batch)%s"
-          % (len(jobs), n, len(cells), len(infos), a.dir, ("; %d cells deferred to the next pass" % nd) if nd else ""))
-    print("run (a BIG run: alone on the box, full concurrency):\n  build/Release/mtg --batch %s/manifest.json "
-          "--threads $(nproc) --game-log-dir %s > %s/batch.out 2> %s/batch.err" % (a.dir, a.dir, a.dir, a.dir))
+    print("%d jobs, %d cells, %d gauntlet decks, %d keys -> %s/manifest.json (ONE pooled batch)%s%s"
+          % (len(jobs), n, len(cells), len(infos), a.dir, ("; %d cells deferred to the next pass" % nd) if nd else "",
+             ("; %d extra validation cells at 15" % n_extra) if n_extra else ""))
+    print("run (a BIG run: alone on the box, full concurrency), from the repo root:\n  " + run_command(a.dir, fz))
 
 
 # -------------------------------------------------------------------------------------------------------------------
 # ingest / assemble
 # -------------------------------------------------------------------------------------------------------------------
 
-def ingest_records(meta, wins_by_job, injects):
-    """-> {deck: [cell record]} from a replay run. A cell missing from .wins is left out (an unfinished run)."""
+def ingest_records(meta, wins_by_job, injects, consumers=None):
+    """-> {deck: [cell record]} from a replay run. A cell missing from .wins is left out (an unfinished run).
+    Provenance fields (not part of the cell key): "for" = the control decks the run was made for, "freeze" = the
+    cache version and binary sha that played it."""
     out = defaultdict(list)
+    fz = meta.get("freeze") or {}
+    prov = {"for": sorted(consumers if consumers is not None else meta.get("consumers") or []),
+            "freeze": {"version": fz.get("version"), "binary_sha256": fz.get("binary_sha256")} if fz else None}
     for name, m in meta["jobs"].items():
         wins = wins_by_job.get(name)
         if wins is None:
@@ -1093,23 +1411,61 @@ def ingest_records(meta, wins_by_job, injects):
             out[m["deck"]].append({"format": CELL_FORMAT, "key": m["key"], "gi": gi,
                                    "seed": m["stamp"]["seed_base"] + gi, "k_ctrl": cg.kill_round(wt, m["cap"]),
                                    "wt": wt, "digest": wins[gi][1], "censor_at": m["cap"],
-                                   "applied": [applied[gi][i] for i in range(nparts)], "stamp": m["stamp"]})
+                                   "applied": [applied[gi][i] for i in range(nparts)], "stamp": m["stamp"],
+                                   **prov})
     return dict(out)
+
+
+def launched_binary(d):
+    """The binary a pass was launched with, from <dir>/launch.txt ("binary <path> ..."), or None."""
+    p = os.path.join(d, "launch.txt")
+    if not os.path.exists(p):
+        return None
+    with open(p) as f:
+        for line in f:
+            if line.startswith("binary "):
+                b = line.split()[1]
+                return b if os.path.isabs(b) else os.path.join(ROOT, b)
+    return None
+
+
+def check_run_freeze(meta, d, mapping_dir):
+    """-> [reasons] a finished run may not go into this (frozen) cache: the run's tree, the binary that ran it."""
+    fz = load_freeze(mapping_dir)
+    if fz is None:
+        return []
+    why = []
+    if meta.get("src_tree") != fz["src_tree"]:
+        why.append("run src %s != freeze src %s" % (str(meta.get("src_tree"))[:12], fz["src_tree"][:12]))
+    mfz = meta.get("freeze")
+    if mfz and mfz.get("binary_sha256") != fz["binary_sha256"]:
+        why.append("run made for binary %s, freeze is %s" % (mfz["binary_sha256"][:12], fz["binary_sha256"][:12]))
+    b = launched_binary(d)
+    if b is None:
+        why.append("no launch.txt naming the binary that ran (launch with the frozen binary)")
+    elif not os.path.exists(b) or sha256_file(b) != fz["binary_sha256"]:
+        why.append("launched binary %s is not the frozen one (sha %s)" % (b, fz["binary_sha256"][:12]))
+    return why
 
 
 def cmd_ingest(a):
     with open(os.path.join(a.dir, "meta.json")) as f:
         meta = json.load(f)
     bad = sorted({m["deck"] for m in meta["jobs"].values() if m["stamp"]["src_tree"] != meta["src_tree"]})
-    if a.allow_stale and os.path.abspath(a.mapping_dir) == os.path.abspath(MAPPING_DIR):
-        raise SystemExit("--allow-stale needs a scratch --mapping-dir (never the shared cache %s)" % MAPPING_DIR)
+    if a.allow_stale and is_shared_cache(a.mapping_dir):
+        raise SystemExit("--allow-stale needs a scratch --mapping-dir (never a shared cache, %s)" % a.mapping_dir)
     if bad and not a.allow_stale:
-        raise SystemExit("run src %s differs from the baseline stamp of %s (S8): refusing"
+        raise SystemExit("run src %s differs from the baseline stamp of %s: refusing"
                          % (meta["src_tree"][:12], ", ".join(bad)))
+    why = check_run_freeze(meta, a.dir, a.mapping_dir)
+    if why and not a.allow_stale:
+        raise SystemExit("the run does not match the freeze of %s: %s" % (a.mapping_dir, "; ".join(why)))
+    if not meta.get("freeze"):
+        meta["freeze"] = load_freeze(a.mapping_dir)
     with open(os.path.join(a.dir, "batch.err"), errors="replace") as f:
         _games, injects, _play = cg.parse_stderr(f.read().splitlines())
     wins = {fn[:-5]: cg.read_wins(os.path.join(a.dir, fn)) for fn in os.listdir(a.dir) if fn.endswith(".wins")}
-    recs = ingest_records(meta, wins, injects)
+    recs = ingest_records(meta, wins, injects, cg._csv(a.consumers) if a.consumers else None)
     os.makedirs(a.mapping_dir, exist_ok=True)
     for d, rs in sorted(recs.items()):
         with open(os.path.join(a.mapping_dir, d + ".jsonl"), "a") as f:
@@ -1230,7 +1586,7 @@ def default_arm(res, h=None):
     return select_arms(res, HEADLINE_WAVE, "matchup", h)[0]
 
 
-def assemble(schedules, tables, horizon=None, without=True, cap_mode="chain", mapping_dir=MAPPING_DIR,
+def assemble(schedules, tables, horizon=None, without=True, cap_mode=DEFAULT_CAP, mapping_dir=MAPPING_DIR,
              partial=False, n=GAUNTLET_SEEDS):
     """-> the results document control_score.py reads (+ "census"). One results doc per control deck."""
     if len(schedules) != 1:
@@ -1592,6 +1948,28 @@ def cmd_baseline_ingest(a):
 
 # -------------------------------------------------------------------------------------------------------------------
 
+def cmd_freeze(a):
+    fz = make_freeze(a.mapping_dir, a.binary, a.src_tree, a.version, note=a.note)
+    print("freeze %s: src %s, binary %s (sha %s); data copies: %s -> %s"
+          % (fz["version"], fz["src_tree"][:12], fz["binary"], fz["binary_sha256"][:12],
+             ", ".join("%s %s" % (k, v["sha256"][:12]) for k, v in fz["data"].items()),
+             os.path.join(a.mapping_dir, FREEZE_FILE)))
+
+
+def cmd_refresh(a):
+    """The occasional UPDATE: a new cache version in its own dir, made current. The old dir is left as it is."""
+    rel = os.path.join("logs/control-mode", "mapping-" + a.version)
+    d = os.path.join(ROOT, rel)
+    if os.path.exists(os.path.join(d, FREEZE_FILE)):
+        raise SystemExit("%s already holds a freeze: pick a new --version" % d)
+    fz = make_freeze(d, a.binary, a.src_tree, a.version, note=a.note)
+    with open(MAPPING_CURRENT, "w") as f:
+        f.write(rel + "\n")
+    print("new cache version %s at %s (src %s, binary sha %s), now current (%s). Next: rebuild the baseline with the "
+          "frozen binary (baseline make/ingest into a new --out), then plan / make / ingest as usual."
+          % (a.version, rel, fz["src_tree"][:12], fz["binary_sha256"][:12], MAPPING_CURRENT))
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = p.add_subparsers(dest="cmd", required=True)
@@ -1620,24 +1998,45 @@ def main(argv=None):
         x.add_argument("--schedule", nargs="+", required=True)
         x.add_argument("--baseline-dir", default=BASELINE40)
         x.add_argument("--decks", default="")
-        x.add_argument("--mapping-dir", default=MAPPING_DIR)
-        x.add_argument("--cap", choices=("chain", "prefix"), default="chain")
+        x.add_argument("--mapping-dir", default=None, help="default: the current cache version (mapping.current)")
+        x.add_argument("--cap", choices=CAP_MODES, default=DEFAULT_CAP,
+                       help="none (default): every cell at max_turns 15; chain / prefix: the early-stop caps")
 
     pl = sp.add_parser("plan")
     common(pl)
     pl.add_argument("--threads", type=int, default=len(os.sched_getaffinity(0)))
+    pl.add_argument("--cost-from", nargs="+", default=[], help="finished replay pass dirs: project on their MEASURED "
+                    "cpu (a + b * rounds per game, per deck) beside the x%.1f factor" % ARM_FACTOR)
+    cst = sp.add_parser("cache-stats")
+    common(cst)
+    cst.add_argument("--json", default="")
+    fr = sp.add_parser("freeze", help="name the freeze of a cache dir (binary + src tree + data copies)")
+    fr.add_argument("--binary", required=True)
+    fr.add_argument("--src-tree", required=True)
+    fr.add_argument("--version", default="v1")
+    fr.add_argument("--mapping-dir", default=None)
+    fr.add_argument("--note", default="")
+    rf = sp.add_parser("refresh", help="start a NEW cache version (new dir, new freeze) and make it current")
+    rf.add_argument("--version", required=True)
+    rf.add_argument("--binary", required=True)
+    rf.add_argument("--src-tree", required=True)
+    rf.add_argument("--note", default="")
     mk = sp.add_parser("make")
     mk.add_argument("dir")
     common(mk)
     mk.add_argument("--settings", choices=("play", "d3b10"), default="play")
     mk.add_argument("--no-without", action="store_true")
     mk.add_argument("--allow-stale", action="store_true")
+    mk.add_argument("--extra-cells", default="", help="JSON [{deck, key, gi}]: also run these cells at max_turns 15 "
+                    "in the same batch (validation, e.g. V7)")
     mk.add_argument("--defer", action="store_true", help="parents first: leave out cells a measured parent may imply; "
                     "re-run make after ingest for the next pass")
     ig = sp.add_parser("ingest")
     ig.add_argument("dir")
-    ig.add_argument("--mapping-dir", default=MAPPING_DIR)
+    ig.add_argument("--mapping-dir", default=None)
     ig.add_argument("--allow-stale", action="store_true")
+    ig.add_argument("--consumers", default="", help="comma list of control decks the run was made for (provenance; "
+                    "default: the run's meta)")
     asm = sp.add_parser("assemble")
     common(asm)
     asm.add_argument("--out", required=True)
@@ -1666,6 +2065,14 @@ def main(argv=None):
     bi.add_argument("--compare", default=BASELINE20)
 
     a = p.parse_args(argv)
+    if getattr(a, "mapping_dir", "unset") is None:
+        a.mapping_dir = default_mapping_dir()
+    if a.cmd == "cache-stats":
+        return cmd_cache_stats(a)
+    if a.cmd == "freeze":
+        return cmd_freeze(a)
+    if a.cmd == "refresh":
+        return cmd_refresh(a)
     if a.cmd == "games":
         return cmd_games_make(a)
     if a.cmd == "schedule":
