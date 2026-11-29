@@ -5,7 +5,7 @@
 Both live on branch `wip/batch-1120b` (worktree `.claude/worktrees/batch-1120b`). A copy of this ledger rides each landing
 onto `phase-1-2-deck-analyzer`.
 
-**Last updated: 12:45 UTC 11-29.**
+**Last updated: 12:58 UTC 11-29.**
 
 ## If you are Codex picking this up
 Claude stops when its usage runs out. When it does, its subagents and `run_in_background` waiters stop too. Detached
@@ -49,16 +49,17 @@ USER's *"Please continue autonomously overnight."*: run the mana_clean gates and
 **Done before it:** land-1201 LANDED e1d70e7a4 at 10:53 (GT accepted: Beasts + DS round 5 play moves; alchemist d0
 gi241 moved by MTG_VISIBLE_CLOSER_KEEP, same T6 win). Shared CI 46254537710 PASSED. wip/ds-slow CI 46252135690 PASSED.
 
-**State at 11:05:** joined the queue at 11:01 as `839667a3a15d:wip/land-1202` (number 2). Waiter writes
-`build/scratch/land-1202/wait.log` (rc 75 = re-arm `push_queue.py wait`). Prebuild + full units queued behind ds-slow 3's build on the build lock (12:45)
-(`build/scratch/land-1202/prebuild.sh`, PID `prebuild.pid`, marker `PREBUILD.DONE`).
+**State at 12:58:** HOLDS THE LEASE since 12:52. Validation `push_queue.py hold -- bash
+build/scratch/land-1202/validate.sh` (PID `build/scratch/land-1202/validate.pid`, log `validate.log`; now builds under the
+box lock only, 28 jobs, then units in the lane (`UNIT.DONE`) + `MTG_PGO=0 test/regression.sh --both` (`TIERS.DONE`,
+`tiers.log`)). The prebuild was dropped. Gate 1129b yields to it.
 
 Contents on origin e1d70e7a4:
 - `b2c2dee6d` wip/wf-fix squashed (7743a7a8d..094c59494; Worldfire line levers + walk bound + MTG_MANA_CACHE_LENS_KEY).
   Conflicts with DS round 5 resolved as unions (EngineFlags.h, HeuristicArm.h). Play change (Extra Turns, WF): GT.
 - `7c7db07ee` = ds-slow 06d80ad38 (MTG_UO_DFS_MEMO + MTG_UO_DFS_WIDE, exact; units move only via the priced ceiling).
 - `7320f35aa` gate 1129a record.
-- Add if ready before the lease: ds-slow 3 commits (agent running).
+- ds-slow 3 commits go in the NEXT landing (too late for this one).
 
 **At the lease:** `MDT_PUSH_QUEUE_ID=839667a3a15d:wip/land-1202 python3 scripts/push_queue.py hold -- bash
 build/scratch/land-1202/validate.sh` (nohup; same steps as 1201's), then accept GT with a note naming the WF/Extra Turns
