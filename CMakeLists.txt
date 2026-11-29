@@ -109,6 +109,12 @@ FetchContent_MakeAvailable(nlohmann_json)
 set(MTG_GENERATED_DIR "${CMAKE_BINARY_DIR}/generated")
 set(MTG_ENGINE_FP_HEADER "${MTG_GENERATED_DIR}/engine_fp.h")
 file(MAKE_DIRECTORY "${MTG_GENERATED_DIR}")
+# The source tree this build belongs to, baked in so a binary reads ITS OWN tree's committed data files
+# (src/ai/data/heuristic_defaults.env, and the unit tests' cards.json / decks) wherever the build dir lives.
+# Walking up from the executable alone reached the PRIMARY checkout from a worktree whose build/ is a link
+# onto the shared build volume. Configure-time and rewritten only when the path changes (no rebuilds).
+# Resolution order and reasoning: src/core/HeuristicDefaults.h.
+configure_file("${CMAKE_SOURCE_DIR}/cmake/build_source_dir.h.in" "${MTG_GENERATED_DIR}/build_source_dir.h" @ONLY)
 add_custom_target(mtg_engine_fp
     BYPRODUCTS "${MTG_ENGINE_FP_HEADER}"
     COMMAND ${CMAKE_COMMAND}
@@ -686,6 +692,7 @@ add_executable(mtg-test
     test/unit/test_mazes_end_rank_object.cpp
     test/unit/test_greedy_tie_scoring.cpp
     test/unit/test_free_turns.cpp
+    test/unit/test_heuristic_defaults_path.cpp
 )
 target_link_libraries(mtg-test PRIVATE mtg-core doctest::doctest)
 # The test target has a large PCH and each concurrent GCC frontend consumed
