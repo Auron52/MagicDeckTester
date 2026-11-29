@@ -693,6 +693,11 @@ prefix. Effects are ordered by credited round, then log order; `T >= W` is dropp
     reserve2 with the four readings, and S12's Force of Vigor arms under EE (section 11). The regenerated schedule has
     identical effects; `plan` now counts 596 keys, 518,576 cells with "without" (540.0 core-hours), pass-1 shape
     182,692; the 38 new FoV keys (4 resolves under EE in 200 games) are picked up by pass 2's `make --defer`.
+  * Measured beside it (small lane): **V6 PASS** 390 / 390 screened cells give k_ctrl == K_s (digests identical too).
+    **V9: 39 / 40** won-by-12 EE games identical at max_turns 12 and 15; gi 1 has the same W (8) but a different
+    digest, deterministically. `max_turns` enters the mulligan / bottoming rollouts and the lookahead, so a cell's
+    early-stop cap can change play; V7 must also re-run KILLED capped cells at 15 (handoff:
+    `logs/control-mode/cm-ee1-handoff.md`).
   * After it: `ingest pass1`, then `make ee_replay/pass2 --defer` (the cells still needed once their parents are in),
     one pooled batch, `ingest`, repeat until `make` reports 0 cells; then `assemble`, `report`, V6 / V7 / V9 / V12.
 * **Next, in order (before cm-ee1):**
