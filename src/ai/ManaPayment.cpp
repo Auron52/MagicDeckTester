@@ -14457,7 +14457,7 @@ static int KeepOwedFloatPay(GameState& state, const ManaCost& cost_in, bool for_
     return pay(state, available, &keep) ? 1 : 0;
 }
 
-static bool TapForCostSharedImpl(GameState& state, const ManaCost& cost_in, bool for_creature,
+static bool TapForCostSharedWfOuter(GameState& state, const ManaCost& cost_in, bool for_creature,
                       ManaPool* available, bool honor_legacy_cco);
 bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creature,
                       ManaPool* available, bool honor_legacy_cco)
@@ -14466,11 +14466,11 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     static const int s_dbg_turn = EnvInt("MTG_WF_PAYDBG", 0);
     if (s_dbg_turn <= 0 || (s_dbg_turn != 99 && state.turn_number != s_dbg_turn) || !g_wf_dbg_exec || t_pay_nest != 0 || t_pilgrimage_pay_depth != 0
         || t_keep_owed_float_busy)
-    { return TapForCostSharedImpl(state, cost_in, for_creature, available, honor_legacy_cco); }
+    { return TapForCostSharedWfOuter(state, cost_in, for_creature, available, honor_legacy_cco); }
     const ManaPool fb = state.floating_mana;
     const LineSeq* q = g_line_seq;
     const int seq_state = q == nullptr ? -1 : (q->valid ? q->next : -2);
-    const bool paid = TapForCostSharedImpl(state, cost_in, for_creature, available, honor_legacy_cco);
+    const bool paid = TapForCostSharedWfOuter(state, cost_in, for_creature, available, honor_legacy_cco);
     const Card* pc = PayingSpellCard();
     const ManaPool& f = state.floating_mana;
     std::fprintf(stderr, "[wfpay] s%llu T%d %s paid=%d cost=%s hold=%s kb=%d seq=%d hook=%d fl U%d R%d B%d C%d -> U%d R%d B%d C%d |",
@@ -14486,7 +14486,7 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     std::fprintf(stderr, "\n");
     return paid;
 }
-static bool TapForCostSharedImpl(GameState& state, const ManaCost& cost_in, bool for_creature,
+static bool TapForCostSharedWfOuter(GameState& state, const ManaCost& cost_in, bool for_creature,
                       ManaPool* available, bool honor_legacy_cco)
 {
     if (!t_keep_owed_float_busy && t_pilgrimage_pay_depth == 0 && g_line_seq != nullptr && t_pay_nest == 0
