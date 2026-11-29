@@ -160,6 +160,24 @@ both depths (Worldfire / Maze's End precedent: one-game rows).
 - **5c unwon games at d5**: gi10 (77011) and gi25 (77026) stay unwon at b200 (10x). gi10 read: mull to 6, drew three
   Maze of Ith (no mana here) and two Crackles; X=1 T4 + X=2 T8 leaves the opponent at 5. Not starvation -- a flood draw.
 
+## 5c2 -- horizon-honest tie-break (2026-11-29)
+
+`leaf_tiebreak_check.py` (12000 paired games at play settings, one pooled batch, post-fix binary): net -1596 turns
+(half A -763, half B -833), 1461 better / 291 worse, binding 14.6%. VERDICT: keep the default (ON). Storage Lands banks
+counters for a burst payoff, the archetype this lever is known to misprice, but the metric says it helps here.
+
+## 5h -- viewer decision surface (2026-11-29)
+
+`audit_viewer_decisions.py` (sweep seeds 50501, 18 games + targeted escalation): no HARD MISS, no SELF-GUARD failure.
+- First run reported Tinder Farm / Lotus Bloom `sac_for_mana_amount` as a board-activation HARD MISS. That was the
+  audit, not the viewer: self-sac mana sources carry no `activate` chip BY USER RULING 2026-09-04 ("You can just
+  sacrifice it when we need to"; src/main.cpp `self_sac_mana`), and the deck has no other activation to mask it.
+  The audit now mirrors main.cpp's predicate (`_board_activation_exempt`).
+- Burgeoning `dig`: VERIFIED by the targeted search (gi 11).
+- Emrakul `legend_keep`: UNVERIFIED (two copies never on the battlefield together). The type is the generic legend
+  rule chooser (DECISIONS.md, every legend since Boars I5b), with unit coverage in test_boars_i5b / bloodsun_step7 /
+  sea_sin_dies / shadowborn_int9; Emrakul carries no param of its own. Disclosed in 6a.
+
 ## 5i -- discard bucket policy (DRAFT, reported to the USER; not implemented until approved)
 
 Evidence (Stage 4, 400 d3 games): 12 cleanup sheds (0.03/game, all at hand 8); status quo optimal 11/12, mean regret

@@ -1045,6 +1045,20 @@ PLAN_KEY_SATISFIES = {
 # a generic int, or None for a free ({T} / counter / loyalty) activation. It is what separates "the
 # engine cannot wire this" (a HARD miss) from "the sweep never had the mana" (UNVERIFIED) -- without
 # it a {5} ability like Sliver Hive's reads as broken in any short sweep.
+def _board_activation_exempt(key, params):
+    """A SELF-sac mana source (Lotus Bloom, Tinder Farm, Dwarven Ruins) carries NO `activate` chip by USER
+    ruling 2026-09-04 ("Dwarven ruins doesn't need a dedicated activated ability in the viewer. You can just
+    sacrifice it when we need to."): the human declares the spells and the engine cracks it as an implicit
+    mana source (src/main.cpp `self_sac_mana`). Only the variants that keep the chip there -- a creature
+    outlet, a haste rider, a crack that eats ANOTHER land -- are expected to surface `activate`. Mirror of
+    main.cpp's predicate, so the gate cannot demand a chip the viewer deliberately omits (Storage Lands
+    2026-11-29: Tinder Farm + Lotus Bloom read as a HARD MISS in a deck with no other activation)."""
+    if key != "sac_for_mana_amount":
+        return False
+    return not (params.get("sac_creature_outlet") or params.get("sac_for_mana_grants_haste")
+                or params.get("sac_for_mana_victim_land_subtype"))
+
+
 BOARD_ACTIVATIONS = {
     "tap_creates_tokens_per_controlled_subtype": ("activate",       truthy,   None),  # Krenko's {T}
     "sac_creature_outlet":                       ("activate",       truthy,   "sac_creature_cost"),
@@ -3469,7 +3483,8 @@ def main():
         for c in cs:
             for key, (_marker, pred, _cf) in BOARD_ACTIVATIONS.items():
                 v = (c.get("parameters") or {}).get(key)
-                if v is not None and pred(v): return True
+                if v is not None and pred(v) and not _board_activation_exempt(key, c.get("parameters") or {}):
+                    return True
         return False
     if not expected_types and not _has_board_activation(cards):
         print("No param-driven interactive decisions expected for this deck. PASS.")
@@ -3617,7 +3632,7 @@ def main():
     for name, card in ((c.get("name"), c) for c in cards):
         for key, (marker, pred, cost_from) in BOARD_ACTIVATIONS.items():
             v = (card.get("parameters") or {}).get(key)
-            if v is None or not pred(v):
+            if v is None or not pred(v) or _board_activation_exempt(key, card.get("parameters") or {}):
                 continue
             if marker in activations:
                 continue
