@@ -1460,6 +1460,8 @@ public:
         bool sac_crack = false;         // oracle-only: an on-demand land's crack, distinct from its plain tap
         bool sac_fodder = false;        // oracle-only: EAT this body through the live §2b sac-for-mana outlet
                                         // (Skirk Prospector, Utopia Mycon) -- the payer's kind-5 source, not a tap
+        int  feed_color = -1;           // oracle-only: the floating unit (Color-as-int) that pays a fed generic
+                                        // converter's {1} feed (Ferrous Lake); -1 = the float payer's own pick
         bool operator==(const PreTap&) const = default;
     };
 

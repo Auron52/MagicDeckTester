@@ -17433,6 +17433,16 @@ static std::string ApplyPreTapImpl(GameState& state, const TurnSolver::PreTap& t
         {
             ManaCost feed;
             feed.generic = IsScaledManaLand(*def) ? q.mana_per_creature_feeder_generic : 1;
+            // The oracle's named feed unit (PreTap::feed_color; the engine never sets it): the {1} is paid with a
+            // unit of exactly that colour, as a pip of it, so the float payer's fixed generic order is not the only
+            // feed the oracle can verify (Breaching Dragonstorm s30233957 T6: Ferrous Lake fed by a Mountain's {R},
+            // not the Temple's {U} the {U}{U} bill needs).
+            if (t.feed_color >= 0 && t.feed_color < 6 && feed.generic == 1)
+            {
+                feed.generic = 0;
+                int* const pip[6] = { &feed.white, &feed.blue, &feed.black, &feed.red, &feed.green, &feed.colorless };
+                *pip[t.feed_color] = 1;
+            }
             fed = PayCostFromFloat(state, feed);
         }
         if (!fed)
