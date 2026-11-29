@@ -1036,7 +1036,7 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
     // Lockstep with ApplyPlanDirect (the rollout resolves the identical set from crackle_targets).
     if (IsXCountTargetSpell(def))   // Crackle, or a fixed "up to N targets" X burn (Fall of the Titans)
     {
-        CrackleHitExtraTargets(state, entry.controller_index, damage, entry.crackle_targets.value_or(-1));
+        CrackleHitExtraTargets(state, entry.controller_index, damage, entry.crackle_targets.value_or(-1), def);
     }
 
     // Rider "target opponent gains N life" (Fiery Justice) -> reversed to damage by a

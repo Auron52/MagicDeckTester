@@ -1725,6 +1725,9 @@ INERT_PARAMS = {
     # "This spell can't be countered" (Niv-Mizzet, Parun; Emrakul): a static property read only by the
     # remand rider (the Remand still resolves and draws; the spell then resolves). No player choice.
     "cant_be_countered": "static property (a Remand on it draws and does not counter) -- no choice",
+    # Emrakul's protection from colored spells: a static target-legality rule (a colored spell's target menu simply
+    # omits it); no player choice.
+    "protection_from_colored_spells": "static target-legality property (colored spells can't target it) -- no choice",
     # --- Creature Giving (gift-the-opponent drain) -----------------------------------------
     # Every trigger here is automatic (no player choice): the enter-watchers are mandatory-taken
     # "you may" beneficials, the gifts are fixed-count opponent tokens, the sweep hits every

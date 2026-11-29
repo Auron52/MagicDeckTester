@@ -4317,7 +4317,8 @@ struct TargetOption { std::vector<ChosenTarget> targets; std::string label; };
 // `players_only` (Targeting::Player, e.g. Skullcrack -> "target player or planeswalker") restricts
 // the set to the two faces -- no creatures. Any-target burn (Lightning Bolt) offers creatures too.
 static void CollectDamageTargets(const GameState& s, int controller, bool players_only,
-                                 std::vector<ChosenTarget>& out, std::vector<std::string>& labels)
+                                 std::vector<ChosenTarget>& out, std::vector<std::string>& labels,
+                                 const CardDefinition* spell = nullptr)
 {
     int opp = 1 - controller;
     out.push_back({ 0, opp });        labels.push_back("Opponent (face)");
@@ -4339,6 +4340,8 @@ static void CollectDamageTargets(const GameState& s, int controller, bool player
                 // opponent spawns that exist precisely "to provide creature targets for spells like
                 // Searing Blood" (GameState.h). Found by the Dragons Stage-5d claude-play sweep.
                 if (!BurnPermanentTargetLegal(s, controller, p)) { continue; }
+                // Emrakul's protection from colored spells (CR 702.16b): a colored burn spell can't target it.
+                if (spell != nullptr && SpellTargetBlockedByProtection(p, *spell)) { continue; }
                 out.push_back({ 1, i });
                 labels.push_back(p.card.m_name.str() + (side == controller ? " (yours)" : " (opponent)"));
             }
@@ -8403,7 +8406,7 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
             }
             else if (crackle)
             {
-                for (int t : CrackleTargetOrder(s, controller, per_target_damage))
+                for (int t : CrackleTargetOrder(s, controller, per_target_damage, def))
                 {
                     if      (t == CRACKLE_OPP_FACE)  { legal.push_back({ 0, 1 - controller, 0 }); legal_labels.push_back("Opponent"); }
                     else if (t == CRACKLE_SELF_FACE) { legal.push_back({ 0, controller, 0 });     legal_labels.push_back("You (self)"); }
@@ -8412,6 +8415,14 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
                     else if (t == CRACKLE_OPP_FACE2) { legal.push_back({ 0, 2, 0 });              legal_labels.push_back("Opponent (second head)"); }
                     else                             { legal.push_back({ 1, t, 0 });              legal_labels.push_back(s.battlefield[t].card.m_name.str()); }
                 }
+                // "Any target" includes yourself at ANY damage (CR 115.4). CrackleExtraTargetOrder leaves the self
+                // face out once the hit would be lethal -- an autonomous-order rule (its count-based extras must
+                // never kill us) -- so a big Crackle's menu lacked "You (self)" while a small Fall of the Titans'
+                // had it (Storage Lands claude-play sweep). The human still may pick it; appended LAST so every
+                // existing option keeps its index.
+                bool self_listed = false;
+                for (const ChosenTarget& t : legal) { if (t.kind == 0 && t.index == controller) { self_listed = true; } }
+                if (!self_listed) { legal.push_back({ 0, controller, 0 }); legal_labels.push_back("You (self) -- lethal to you"); }
             }
             else if (activated_target)
             {
@@ -8501,8 +8512,17 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
             else if (exile_removal && def.params.allow_self_target)
                                      { CollectCreatureTargets(s, controller, legal, legal_labels); }
             else if (exile_removal)  { CollectOpponentCreatureTargets(s, controller, legal, legal_labels); }
-            else if (creature_burn)  { CollectCreatureTargets(s, controller, legal, legal_labels); }
-            else                     { CollectDamageTargets(s, controller, players_only, legal, legal_labels); }
+            else if (creature_burn)
+            {
+                CollectCreatureTargets(s, controller, legal, legal_labels);
+                // Emrakul's protection from colored spells (CR 702.16b): drop what this colored spell can't target.
+                for (std::size_t k = legal.size(); k-- > 0;)
+                {
+                    if (legal[k].kind == 1 && SpellTargetBlockedByProtection(s.battlefield[static_cast<std::size_t>(legal[k].index)], def))
+                    { legal.erase(legal.begin() + static_cast<std::ptrdiff_t>(k)); legal_labels.erase(legal_labels.begin() + static_cast<std::ptrdiff_t>(k)); }
+                }
+            }
+            else                     { CollectDamageTargets(s, controller, players_only, legal, legal_labels, &def); }
 
             // Divided damage (Fiery Justice / Magma Opus): the player allocates `per_target_damage`
             // (the TOTAL here) among ANY number of the legal targets, each >= 1. The answer is ONE

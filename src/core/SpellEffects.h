@@ -20234,6 +20234,18 @@ inline bool FixedTargetedBurn(const CardDefinition& d)
 struct FixedBurnPin { int first = 0; int second = -2; int paired_controller = -1; };
 inline thread_local int g_paired_burn_stage = 0;
 inline thread_local int g_paired_burn_controller = -1;
+// PROTECTION FROM COLORED SPELLS (CardParams::protection_from_colored_spells; Emrakul, the Aeons Torn). CR 702.16b:
+// a permanent with protection from spells that are one or more colors can't be the target of such a spell. True
+// when `spell` is a colored spell (CR 105.2: any color in its color mask) and `p` has the protection. A colorless
+// spell and every ABILITY (not a spell) target it freely. Damage from a colored spell is also prevented (CR
+// 702.16e), but in a goldfish game that damage only ever arrives through a target, so refusing the target is
+// the whole of it (no deck that holds Emrakul casts a colored non-targeted creature-damage spell).
+inline bool SpellTargetBlockedByProtection(const Permanent& p, const CardDefinition& spell)
+{
+    if (spell.card.ColorCount() == 0) { return false; }
+    const CardDefinition* pd = CardDatabase::Instance().LookupCached(p.card);
+    return pd != nullptr && pd->params.protection_from_colored_spells;
+}
 inline bool BurnPermanentTargetLegal(const GameState& s, int caster, const Permanent& p)
 {
     if (CreatureHasShroud(p, s)) { return false; }
@@ -20346,7 +20358,7 @@ inline std::vector<FixedBurnPin> FixedBurnCandidates(const GameState& s, int cas
     std::vector<std::pair<int, int>> creatures, walkers;
     for (const Permanent& p : s.battlefield)
     {
-        if (!BurnPermanentTargetLegal(s, caster, p)) { continue; }
+        if (!BurnPermanentTargetLegal(s, caster, p) || SpellTargetBlockedByProtection(p, d)) { continue; }
         if (p.card.IsCreature() || p.is_animated) { creatures.push_back({p.card.m_number, p.controller_index}); }
         if (p.card.HasType(CardType::Planeswalker)) { walkers.push_back({p.card.m_number, p.controller_index}); }
     }
@@ -20581,7 +20593,7 @@ inline bool ResolveFixedBurnPin(GameState& s, int caster, const CardDefinition& 
         for (const Permanent& q : s.battlefield)
         {
             if (q.card.m_number != target) { continue; }
-            if (!BurnPermanentTargetLegal(s, caster, q)) { return false; }
+            if (!BurnPermanentTargetLegal(s, caster, q) || SpellTargetBlockedByProtection(q, d)) { return false; }
             if (creature_only && ((!q.card.IsCreature() && !q.is_animated)
                                  || q.controller_index != p.paired_controller)) { return false; }
             if (!creature_only && (d.params.targeting == Targeting::Multi
@@ -48444,8 +48456,10 @@ constexpr int CRACKLE_OPP_FACE2 = TARGET_OPP_FACE2;   // 2HG second head (Oppone
 // order), then your NON-Hinata creatures, then self-if-safe, then Hinata LAST (targeting her
 // removes the discount for later spells, so she is only taken at the maximum count). The
 // searched/declared crackle_targets count picks the first N of this list.
+// `spell` is the casting spell: a creature it may not target (SpellTargetBlockedByProtection -- Emrakul's
+// protection from colored spells) is not in the order, for the search, the rollout, the executor and the viewer.
 inline std::vector<int> CrackleExtraTargetOrder(const GameState& state, int controller,
-                                                int per_target_dmg)
+                                                int per_target_dmg, const CardDefinition& spell)
 {
     std::vector<int> out;
     // 2HG: the second head is the BEST extra -- 5X more into the shared team pool AND a discount
@@ -48454,36 +48468,41 @@ inline std::vector<int> CrackleExtraTargetOrder(const GameState& state, int cont
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)   // opponent creatures
     {
         const Permanent& p = state.battlefield[i];
-        if (p.controller_index != controller && p.card.IsCreature()) { out.push_back(i); }
+        if (p.controller_index != controller && p.card.IsCreature()
+            && !SpellTargetBlockedByProtection(p, spell)) { out.push_back(i); }
     }
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)   // own non-Hinata creatures
     {
         const Permanent& p = state.battlefield[i];
-        if (p.controller_index == controller && p.card.IsCreature() && !IsHinataPermanent(p)) { out.push_back(i); }
+        if (p.controller_index == controller && p.card.IsCreature() && !IsHinataPermanent(p)
+            && !SpellTargetBlockedByProtection(p, spell)) { out.push_back(i); }
     }
     if (per_target_dmg < state.players[controller].life) { out.push_back(-1); }   // self, only if non-lethal
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)   // Hinata LAST
     {
         const Permanent& p = state.battlefield[i];
-        if (p.controller_index == controller && p.card.IsCreature() && IsHinataPermanent(p)) { out.push_back(i); }
+        if (p.controller_index == controller && p.card.IsCreature() && IsHinataPermanent(p)
+            && !SpellTargetBlockedByProtection(p, spell)) { out.push_back(i); }
     }
     return out;
 }
 
 // Number of extra Crackle targets available (cap on the declared count) at this per-target damage.
-inline int CrackleExtraTargetCount(const GameState& state, int controller, int per_target_dmg)
+inline int CrackleExtraTargetCount(const GameState& state, int controller, int per_target_dmg,
+                                   const CardDefinition& spell)
 {
-    return static_cast<int>(CrackleExtraTargetOrder(state, controller, per_target_dmg).size());
+    return static_cast<int>(CrackleExtraTargetOrder(state, controller, per_target_dmg, spell).size());
 }
 
 // Deal Crackle's `per_target_dmg` (= 5X) to the first `count` extra targets from
 // CrackleExtraTargetOrder (creatures + self), then destroy lethal creatures (SBA), so a killed
 // creature leaves the target pool for later spells. The opponent FACE damage is applied separately
 // by the caller. Lockstep between ApplyPlanDirect (rollout/search) and EffectHandler (executor).
-inline void CrackleHitExtraTargets(GameState& state, int controller, int per_target_dmg, int count)
+inline void CrackleHitExtraTargets(GameState& state, int controller, int per_target_dmg, int count,
+                                   const CardDefinition& spell)
 {
     if (count <= 0 || per_target_dmg <= 0) { return; }
-    std::vector<int> order = CrackleExtraTargetOrder(state, controller, per_target_dmg);
+    std::vector<int> order = CrackleExtraTargetOrder(state, controller, per_target_dmg, spell);
     const int n = std::min(count, static_cast<int>(order.size()));
     std::vector<int> dead;
     for (int s = 0; s < n; ++s)
@@ -48520,11 +48539,11 @@ inline void CrackleHitExtraTargets(GameState& state, int controller, int per_tar
 // included, byte-identical to the old face+extras resolution), while human play may choose any
 // subset. Total legal target count = 1 (opp face) + CrackleExtraTargetCount.
 inline std::vector<int> CrackleTargetOrder(const GameState& state, int controller,
-                                           int per_target_dmg)
+                                           int per_target_dmg, const CardDefinition& spell)
 {
     std::vector<int> out;
     out.push_back(CRACKLE_OPP_FACE);                                        // opponent face FIRST
-    for (int t : CrackleExtraTargetOrder(state, controller, per_target_dmg)) { out.push_back(t); }
+    for (int t : CrackleExtraTargetOrder(state, controller, per_target_dmg, spell)) { out.push_back(t); }
     return out;
 }
 
