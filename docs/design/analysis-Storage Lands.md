@@ -226,7 +226,24 @@ target (Crackle up to X targets; Fall up to two), land_entry (Stomping Ground), 
 Lotus Bloom's sacrifice colour (existing viewer TODO in its cards.json note) and Lotus Bloom's "may cast" off suspend
 (declining never helps). No HARD MISS observed.
 
-flags: 4 unresolved (F1-F4, fix in progress)
+Fixes (2026-11-29, fix agent; each defect reproduced on the pre-fix binary and gone on the new one):
+- F1 -> `10e620349` (spent cap offers no cast; a listed/searched order that casts past the cap is never offered) and
+  `e9dafd4aa` (a 2nd Irencrag Feat has the 1st's cast rank, so the subset gates never counted it "after"; census find).
+- F2 -> `ed9239ceb` Emrakul protection from colored spells (CR 702.16b) in target enumeration. Not modelled: colored
+  Aura/pump targeting it and non-targeting colored prevention (no deck holding Emrakul reaches either).
+- F3 -> `a3adfd8c4` X sizing credits every subset of sac-for-mana cracks (g6 T6: Crackle X=4 + Tinder crack now offered,
+  wins T6 played out; g14: Fall X=25 offered). Autonomous re-verify of g6 (`--seed 50507 --game-index 6`, d5): b1000
+  wins T6 (was unfindable at any budget), b20 still T7 -- a budget miss now, not a completeness hole.
+- F4 -> `0a2fdf958` whole-turn prepay holds charged storage lands first (`MTG_PREPAY_STORAGE_HOLD`, default ON; g5:
+  Woodlot pays, Hollow Trees keeps 3 counters).
+Census (pooled, seed 77001; d0 400 / d3 30 / play 40 games per deck): Storage Lands d0 8.465->8.445, d3 6.767->6.567,
+play 6.80->6.525 (12 faster, 1 slower: gi20 7->8, recovers at d8 b0 T7); Worldfire / Hinata single-game moves;
+Dragonstorm identical. Unit 4370/4370.
+Residual (not a play defect): the search still applies some plans whose cast the cap then refuses (census: Dragonstorm
+251, Worldfire 32, Hinata 16) -- wasted search only, both search and executor refuse; plan built on a different state
+than it is applied to (staged/continuation path suspected). Recorded, not chased.
+
+flags: 0 unresolved (F1-F4 fixed; tier GT re-accept pending)
 
 ## Approved deferrals
 
