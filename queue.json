@@ -22,6 +22,13 @@
    "id": "a7c2d36c718e:phase-1-2-deck-analyzer",
    "joined": "2026-11-29T07:04:15Z",
    "note": "Treefolk deck analysis and verification"
+  },
+  {
+   "branch": "bloodsun-ship",
+   "host": "8854e545ddab",
+   "id": "8854e545ddab:bloodsun-ship",
+   "joined": "2026-11-29T09:10:07Z",
+   "note": "Blood Sun suite admission and Sunday mulligan/value-leaf chain"
   }
  ]
 }
