@@ -57,6 +57,7 @@ EquivReport DiscoverEquivalence(const Decklist& deck, const MulliganProfile& pro
     // refilled per candidate) and whose remaining 6 cards + 53-card library are held FIXED -> CRN.
     std::vector<GameState>         tpl(probes);
     std::vector<std::vector<Card>> base6(probes);
+    std::vector<int>               slot_numbers(probes);
     for (int i = 0; i < probes; ++i)
     {
         GameState s = GoldFishRunner::SetupGame(deck, seed_off + static_cast<uint64_t>(i));
@@ -66,6 +67,7 @@ EquivReport DiscoverEquivalence(const Decklist& deck, const MulliganProfile& pro
         s.on_the_play       = true;
         std::vector<Card> seven;
         s.ActivePlayer().library.DrawN(7, seven);          // library now holds the fixed remaining 53
+        slot_numbers[i] = seven[0].m_number;                 // substitute into this card's stable identity
         base6[i].assign(seven.begin() + 1, seven.end());   // drop slot 0 (the test slot)
         s.ActivePlayer().hand.clear();                     // hand is set per candidate below
         tpl[i] = std::move(s);
@@ -109,7 +111,9 @@ EquivReport DiscoverEquivalence(const Decklist& deck, const MulliganProfile& pro
                     GameState s = tpl[i];               // fixed library + fixed base6 (CRN)
                     Player& ap = s.ActivePlayer();
                     ap.hand = base6[i];
-                    ap.hand.push_back(reps[k]);         // hand = base6 + candidate (7 cards)
+                    Card candidate = reps[k];
+                    candidate.m_number = slot_numbers[i];  // raw decklist representatives are unnumbered
+                    ap.hand.push_back(std::move(candidate)); // hand = base6 + candidate (7 cards)
                     return ai.RolloutKeepWinTurn(s, 0, max_turns);
                 });
             if (!only.empty())
