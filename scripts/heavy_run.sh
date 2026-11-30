@@ -24,8 +24,14 @@
 # process on the box, so a small-lane job could keep a tail from releasing. The job's own CPU is what says
 # it is in a tail; memory is the separate MemAvailable check below.
 set -u
-PRIMARY=/workspaces/MagicDeckTester
-LOCK=${MTG_HEAVY_LOCK:-$PRIMARY/build/heavy.lock}
+# Every linked worktree must contend for the same lock, even when the primary
+# checkout has a different workspace name. Keep the explicit override for
+# callers that deliberately coordinate with another checkout.
+if ! git_common_dir=$(git -C "$(dirname -- "${BASH_SOURCE[0]}")" rev-parse --path-format=absolute --git-common-dir); then
+  echo "heavy_run: cannot locate the shared Git checkout" >&2
+  exit 2
+fi
+LOCK=${MTG_HEAVY_LOCK:-$(dirname -- "$git_common_dir")/build/heavy.lock}
 TAILS=$(dirname "$LOCK")/heavy.tails
 SAMPLE_S=${MTG_HEAVY_SAMPLE_S:-30}
 TAIL_SAMPLES=${MTG_HEAVY_TAIL_SAMPLES:-10}          # 10 x 30 s = 5 min of sustained tail
