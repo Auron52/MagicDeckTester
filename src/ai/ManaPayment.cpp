@@ -14753,7 +14753,44 @@ bool LineSeqRestAmountBound(const GameState& state, const ManaCost& cost_in, int
     // float added at once, looser still. A refusal: no walk pays.
     // ...and NOT with a source on `z` that converts floating mana (AnyUntappedFilterSource: a filter land, a ramp filter,
     // a scaled land): a float fed into it comes out in another colour (Cascade Bluffs: a ritual's {R} -> {U}{U}).
-    if (extra.wild > 0 || (extra.Total() > 0 && AnyUntappedFilterSource(z)))
+    // ...unless EVERY payment of this bill taps every such source (CPU 2026-11-30, exact; MTG_LINE_KEEP_SEQ_WALK_CONV_GATE=0
+    // restores the plain fallback): then none is untapped when the first float appears, the walk untaps nothing, and the
+    // residual test above stands. A source is tapped by every payment when the board WITHOUT it cannot cover this bill
+    // (UntappedManaUpperBound, PaymentManaCovers' own sound bound, less the float; either creature mode). An artifact of
+    // the rest (numbered from 100000 above) enters after this payment, untapped, so it keeps the fallback. Cyclone
+    // {Seething Song, Brainstorm} on Steam Vents + Cascade Bluffs + Island: the Song takes all three lands, its {R}x5
+    // cannot make the Brainstorm's {U}, and the fallback's summed bill let the Song's own float pay the Song -- 6,998
+    // repair searches per 50 games, none of which could fire.
+    auto conv_may_stay_up = [&]() -> bool
+    {
+        static const bool s_gate = EnvOn("MTG_LINE_KEEP_SEQ_WALK_CONV_GATE", true);
+        if (!s_gate) { return true; }
+        const int nb = cost_in.ManaValue() - static_cast<int>(z.floating_mana.Total());
+        if (nb <= 0 || z.battlefield.size() > 64) { return true; }
+        const int active = z.active_player_index;
+        std::vector<std::pair<int, int>> fold;
+        CollectLandAuraFold(z, active, fold);   // every land aura's bonus (an empty fold: there is none)
+        const std::vector<std::pair<int, int>>* fp = &fold;
+        for (std::size_t i = 0; i < z.battlefield.size(); ++i)
+        {
+            const Permanent& p = z.battlefield[i];
+            if (p.controller_index != active || p.tapped) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d == nullptr) { continue; }
+            // AnyUntappedFilterSource's predicate (SpellEffects.h), source by source.
+            const bool conv = IsManaConversionSource(d->params) || IsScaledManaLand(*d)
+                           || (d->params.untap_creature_cost.has_value()
+                               && UntapBurstBestYield(z, active, *d, /*require_tapped=*/true) >= 2);
+            if (!conv) { continue; }
+            if (p.card.m_number >= 100000) { return true; }
+            const std::uint64_t without = 1ull << i;
+            if (UntappedManaUpperBound(z, true, without, nb, fp) >= nb
+                || UntappedManaUpperBound(z, false, without, nb, fp) >= nb)
+            { return true; }
+        }
+        return false;
+    };
+    if (extra.wild > 0 || (extra.Total() > 0 && AnyUntappedFilterSource(z) && conv_may_stay_up()))
     { *why = 4; return LumpAwareBillPayable(z, joint, extra); }
     const long long left = static_cast<long long>(avail[0]) + avail[1] + avail[2] + avail[3] + avail[4] + avail[5];
     residual.generic -= static_cast<int>(std::min({ left, gen_after, static_cast<long long>(residual.generic) }));

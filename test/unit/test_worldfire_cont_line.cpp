@@ -384,3 +384,27 @@ TEST_CASE("Worldfire cont line: the walk's in-order bound (MTG_LINE_KEEP_SEQ_WAL
         CHECK(bound(t, { CastWcl(t, "Lightning Bolt"), CastWcl(t, "Seething Song"), CastWcl(t, "Lightning Bolt") }));
     }
 }
+
+TEST_CASE("Worldfire cont line: the bound's converter gate (MTG_LINE_KEEP_SEQ_WALK_CONV_GATE)")
+{
+    // Cyclone {Seething Song, Brainstorm}: Steam Vents + Cascade Bluffs + Island make three, the Song takes all three
+    // (so the Bluffs is tapped before the Song's {R}x5 floats), and red cannot make the Brainstorm's {U}: no walk pays.
+    // The summed fallback (a float could be fed into an untapped filter) let the Song's own float pay the Song.
+    GameState s = BaseWcl(3);
+    PutWcl(s, "Steam Vents", 60);
+    PutWcl(s, "Cascade Bluffs", 61);
+    PutWcl(s, "Island", 62);
+    auto bound = [](const GameState& b, const std::vector<Action>& line, int& why) -> bool
+    {
+        LineSeqScope lsq(line);
+        return LineSeqRestAmountBound(b, line[0].cost, 0, &why);
+    };
+    int why = 0;
+    CHECK_FALSE(bound(s, { CastWcl(s, "Seething Song"), CastWcl(s, "Brainstorm") }, why));
+    CHECK(why == 3);   // the residual test judged it: every payment of the Song taps the Bluffs
+    // A fourth land: the Song can be paid without the Bluffs, which then turns a floating {R} into {U}{U}.
+    GameState t = s;
+    PutWcl(t, "Island", 63);
+    CHECK(bound(t, { CastWcl(t, "Seething Song"), CastWcl(t, "Brainstorm") }, why));
+    CHECK(why == 4);
+}
