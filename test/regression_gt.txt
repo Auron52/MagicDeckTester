@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 3f23609e0  date 2026-11-30
+# Regression ground truth -- commit 3fed42817  date 2026-11-30
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (smoke, 2026-11-29): MTG_UO_DFS_MEMO_NEAREST (exact memo) frees budget: dragonstorm_regression_d5_s2002 gi171 play moves at the same score (T6); no slower or faster game
 # accepted-with-regressions (regression, 2026-11-29): MTG_UO_DFS_MEMO_NEAREST (exact memo) frees budget: dragonstorm_regression_d5_s2002 gi171 play moves at the same score (T6); no slower or faster game
@@ -6,6 +6,7 @@
 # accepted-with-regressions (regression, 2026-11-30): Stuffy keep-table adoption: all 936 changed regression games attributed to mulligan count, bottom choice, or bottomed-card order; zero unexplained; paired keep and confounded bottoming A/Bs both passed.
 # accepted-with-regressions (smoke, 2026-11-30): Stuffy value sidecar nlfit d6b20: held-out 8000-game shape A/B -0.00500 turns at 0.990x units; d6b20 -0.00013 at 0.998x. Scoped smoke/regression four slower games recover at 4x or 16x budget; smoke d3 +0.020, regression d5 s2002 +0.0067.
 # accepted-with-regressions (regression, 2026-11-30): Stuffy value sidecar nlfit d6b20: held-out 8000-game shape A/B -0.00500 turns at 0.990x units; d6b20 -0.00013 at 0.998x. Scoped smoke/regression four slower games recover at 4x or 16x budget; smoke d3 +0.020, regression d5 s2002 +0.0067.
+# accepted-with-regressions (regression, 2026-11-30): Periodic GT correction for three pre-existing stale keys found during Stuffy lease validation: saved 3f23609e0 PGO binary and current Release both produce these same results; fivecolour d5 s3003 improves gi143 T6->T5; fivecolour2hg d5 s2002 and minotaur d5 s3003 retain win turns with changed play digests, no slower game.
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
@@ -531,7 +532,7 @@ mirrorwing_regression_d5_s3003=4.0800/870690857d1bcd3b
 fivecolour_regression_d0_s2002=5.4900/8edcc3135ebb2234
 fivecolour_regression_d3_s2002=4.7200/5d745187dd130538
 fivecolour_regression_d5_s2002=4.7950/7baa58f3106f01e4
-fivecolour_regression_d5_s3003=4.7600/6f053d2e58670701
+fivecolour_regression_d5_s3003=4.7550/0e6b9d2758f59047
 stompy_regression_d0_s2002=4.8480/adac7cd3d1249aa5
 stompy_regression_d3_s2002=4.1400/d917ff616cd9fa4b
 stompy_regression_d5_s2002=4.0920/261195a11f29a5b6
@@ -543,7 +544,7 @@ jumbo_regression_d5_s3003=4.0560/a71576fecc92f1d5
 minotaur_regression_d0_s2002=5.2770/e63f4939688ada40
 minotaur_regression_d3_s2002=4.8600/09f681253371f0ce
 minotaur_regression_d5_s2002=4.8620/9eeb61b27a604550
-minotaur_regression_d5_s3003=4.8320/7ee19f845b4ef9de
+minotaur_regression_d5_s3003=4.8320/285b5ea0bee2ba43
 kittyv3_regression_d0_s2002=4.8230/e4e2dea81ad9952a
 kittyv3_regression_d3_s2002=3.8400/61719472b29cdac2
 kittyv3_regression_d5_s2002=3.8067/3cafaadffa61368f
@@ -578,7 +579,7 @@ minotaur2hg_regression_d5_s2002=5.3667/c21a0bc9d38929a1
 goblins2hg_regression_d5_s2002=4.0133/10342cca617daf70
 knights2hg_regression_d5_s2002=4.9500/a08ef8fba54e97e0
 whiteknights2hg_regression_d5_s2002=4.5400/b497197b7d3176cb
-fivecolour2hg_regression_d5_s2002=5.2533/05e16918a3dca3d1
+fivecolour2hg_regression_d5_s2002=5.2533/ca5e17931ea4a5ff
 fluctuator2hg_regression_d5_s2002=3.5100/b1a2b10306370517
 angels2hg_regression_d5_s2002=5.1400/56adbb4ab4e2bf70
 pd2hg_regression_d5_s2002=5.6667/dc4a0871672beb1f
