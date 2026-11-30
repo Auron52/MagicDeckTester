@@ -132,15 +132,17 @@ add_custom_target(mtg_flag_registry
 
 # Shared game engine library — linked by both the runner and the analyzer
 add_library(mtg-core STATIC
+    # Ninja emits object edges in this order. Start the two longest Release compiles early so
+    # smaller engine objects can finish while they run instead of leaving a long link tail.
+    src/ai/TurnSolver.cpp
+    src/ai/DecisionProviders.cpp
     src/core/GameEngine.cpp
     src/core/SpellEffects.cpp
     src/core/GameLogger.cpp
     src/core/EffectHandler.cpp
     src/deck/DeckLoader.cpp
     src/ai/AIEngine.cpp
-    src/ai/DecisionProviders.cpp
     src/ai/ProviderHeuristicRequired.cpp
-    src/ai/TurnSolver.cpp
     src/ai/ManaPayment.cpp
     src/ai/ManaOracle.cpp
     src/ai/PlanContext.cpp
@@ -287,9 +289,9 @@ add_executable(mtg-analyze
 )
 target_link_libraries(mtg-analyze PRIVATE mtg-core)
 
-# Unit tests (backlog C2): a SECONDS-long faithfulness check for the units the executor/rollout
-# unification (Tier C) touches -- the cheap seam the 15-minute smoke run cannot provide. Scope is
-# deliberately tiny: golden-value tests for twin units only, not a general test suite.
+# Full unit suite: direct rules, executor/rollout, and search checks. Ordinary build.sh calls
+# select mtg and mtg-analyze; regression builds the small target below, and overnight/CI build
+# this complete target explicitly.
 #   ctest --test-dir build -C Release        (or just run build/Release/mtg-test)
 FetchContent_Declare(
     doctest
@@ -685,11 +687,24 @@ add_executable(mtg-test
     test/unit/test_free_turns.cpp
 )
 target_link_libraries(mtg-test PRIVATE mtg-core doctest::doctest)
+# Regression already runs the engine, scenario corpus, and saved-reference replay. Compile only
+# this small set of direct engine checks for its routine gate; the full 377-source unit target
+# remains available for the occasional complete run and Windows CI.
+add_executable(mtg-regression-test EXCLUDE_FROM_ALL
+    test/unit/test_mana_payment.cpp
+    test/unit/test_mana_oracle.cpp
+    test/unit/test_tutor_fail_to_find.cpp
+    test/unit/test_keep_table.cpp
+    test/unit/test_provider_heuristic_required.cpp
+    test/unit/test_rollout_cut_store.cpp
+)
+target_link_libraries(mtg-regression-test PRIVATE mtg-core doctest::doctest)
 # Unit-test TUs are compile-heavy and are never used by the simulator. On the
 # constrained development box, -O1 compiled representative tests 22-38% faster
 # than Release's -O3 while keeping the engine library and binaries at -O3.
 if(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$")
     target_compile_options(mtg-test PRIVATE $<$<CONFIG:Release>:-O1>)
+    target_compile_options(mtg-regression-test PRIVATE $<$<CONFIG:Release>:-O1>)
 endif()
 # Precompiled header for the unit tests ONLY (the engine binaries are untouched, so codegen and determinism
 # are too). Nearly every test TU includes the same heavy engine headers; parsing them once instead of ~150
@@ -698,17 +713,20 @@ endif()
 # force-included doctest.h would pre-empt, so it skips the PCH.
 option(MTG_TEST_PCH "Precompiled header for mtg-test" ON)
 if(MTG_TEST_PCH)
-    target_precompile_headers(mtg-test PRIVATE
+    set(MTG_TEST_PCH_HEADERS
         <string> <vector> <algorithm>
         <doctest/doctest.h>
         [["cards/CardDatabase.h"]] [["core/HeuristicDefaults.h"]] [["core/GameState.h"]]
         [["core/SpellEffects.h"]] [["core/GameSetup.h"]]
         [["ai/DecisionProviders.h"]] [["ai/TurnSolver.h"]] [["ai/HeuristicArm.h"]])
+    target_precompile_headers(mtg-test PRIVATE ${MTG_TEST_PCH_HEADERS})
+    target_precompile_headers(mtg-regression-test PRIVATE ${MTG_TEST_PCH_HEADERS})
     set_source_files_properties(test/unit/test_mana_payment.cpp PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
     # GCC 13 then reports a known false positive (-Wstringop-overread inside std::string's move, inlined
     # from SpellEffects.h's TopOption) in every TU that sees the header through the PCH. Test target only.
     if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
         target_compile_options(mtg-test PRIVATE -Wno-stringop-overread)
+        target_compile_options(mtg-regression-test PRIVATE -Wno-stringop-overread)
     endif()
 endif()
 # Run from the SOURCE dir: the tests load src/cards/data/cards.json, and ctest's default working

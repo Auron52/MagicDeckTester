@@ -42,6 +42,9 @@ log "build rc=$brc  $(ls -la build/Release/mtg 2>/dev/null | awk '{print $5, $6,
 
 # ---- 2. Cheap gates first -- they fail fast and cost minutes, not hours -------------------------
 log "--- unit ---"
+./build.sh release -- --target mtg-test >> "$OUT/build.log" 2>&1
+ubrc=$?
+[ $ubrc -eq 0 ] || { log "ABORT: unit build failed, see $OUT/build.log"; exit 1; }
 build/Release/mtg-test >> "$OUT/unit.log" 2>&1
 log "unit rc=$?  $(grep -oE '[0-9]+ passed \| [0-9]+ failed' "$OUT/unit.log" | tail -1)"
 

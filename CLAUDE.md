@@ -17,6 +17,14 @@ Build with the repo-root script, which produces an **optimized** binary every ti
 ./build.sh pgo             # -O3 + PGO+LTO  -> build/PGO              (~1.3x faster, byte-identical; Linux only)
 ```
 
+An ordinary `./build.sh` builds `mtg` and `mtg-analyze`, not the 377-source unit
+executable. Build it explicitly when needed with
+`./build.sh release -- --target mtg-test` (or `build.cmd release -- --target mtg-test`
+on Windows). `test/regression.sh` builds and runs the six-source `mtg-regression-test`
+target in regression mode; overnight builds and runs the full `mtg-test` target.
+Smoke does not compile unit tests. Never run a pre-existing `mtg-test` binary as
+evidence for current source without first building its target.
+
 **PGO+LTO is the engine for every LONG run** (user, 2026-10-08: *"we should be using PGO+LTO for
 everything except maybe quick development cycles. It would also be good for screening changes."*).
 `./build.sh pgo` trains on the whole regression suite in one pooled batch (~10-15 min) and stamps

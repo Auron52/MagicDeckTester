@@ -44,3 +44,20 @@ for this repeated work. CMake supports a
 but [ccache's precompiled-header requirements](https://ccache.dev/manual/latest.html#_precompiled_headers)
 include relaxed macro checks. The test target needs a correctness check before
 adopting that configuration.
+
+## Build selection and long-tail order
+
+The ordinary Linux and Windows build wrappers now request only `mtg` and
+`mtg-analyze`. The full 377-source `mtg-test` target is built explicitly by the
+overnight regression gate and Windows CI. The routine regression gate builds a
+six-source `mtg-regression-test` target covering mana payment/oracle, required
+tutor shuffles, keep-table loading, provider policy, and rollout cut/store.
+Its first Release build took 84 core seconds across the six objects and PCH,
+with the link ready 33 seconds after compilation started; all 123 cases and
+2,703,337 assertions passed. Ordinary builds therefore avoid the full test
+target's roughly 164 core minutes of compilation. Smoke builds no unit target.
+
+Within `mtg-core`, `TurnSolver.cpp` and `DecisionProviders.cpp` now lead the
+source list. CMake emitted them as the first two Ninja object edges, allowing
+their long optimization passes to start before the smaller engine objects.
+This changes scheduling, not compiler flags or the linked engine's source set.

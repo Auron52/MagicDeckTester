@@ -43,6 +43,14 @@ The harness lives in `test/`:
 | `logs/<mode>/mtg.run` | snapshot of the exact binary that produced this run (`+ .meta` records its git hash/state) | no (gitignored) |
 | `regression_result_<mode>.txt` | last run's summary table | no (gitignored) |
 
+Unit build selection is part of the tier driver: smoke compiles no C++ unit
+target, regression builds and runs the six-source `mtg-regression-test` target,
+and overnight builds and runs the complete `mtg-test` target. Each target is
+built from current sources immediately before it runs, so a previously built
+unit executable cannot be mistaken for a current test result. Ordinary
+`./build.sh` builds only `mtg` and `mtg-analyze`; build `mtg-test` explicitly
+when a full unit run is needed outside overnight.
+
 > **Saved references (`references/`) are irreplaceable user work** — see CLAUDE.md's first Repository
 > Convention: the viewer runs ONLY from the primary checkout, new references are committed + pushed at
 > once, and `python3 scripts/check_references_safe.py` must pass before any worktree is removed

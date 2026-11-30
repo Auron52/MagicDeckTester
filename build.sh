@@ -30,7 +30,8 @@
 #   ./build.sh profile
 #   ./build.sh pgo                       # PGO+LTO, trained on the whole regression suite -> build/PGO
 #   ./build.sh pgo decks/<Deck>          # PGO+LTO, trained on that deck only
-#   ./build.sh <mode> -- --target mtg     # forward extra args to the build step
+#   ./build.sh <mode> -- --target mtg-test # build the full unit executable on demand
+#   ./build.sh <mode> -- --target mtg-regression-test # build the small regression unit executable
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -54,6 +55,9 @@ esac
 # Any args after a literal `--` are forwarded to the build step (e.g. --target mtg).
 build_args=()
 if [ "${1:-}" = "--" ]; then shift; build_args=("$@"); fi
+# The 377-source unit target dominates a clean build but ordinary play/analyzer work does not
+# run it. An explicit build target still takes precedence, including mtg-test for full gates.
+if [ ${#build_args[@]} -eq 0 ]; then build_args=(--target mtg mtg-analyze); fi
 
 # Prerequisites, checked BY NAME with an install hint. Letting cmake's own error surface
 # ("No CMAKE_CXX_COMPILER could be found") tells a first-time user nothing about which of

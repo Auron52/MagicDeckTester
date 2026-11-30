@@ -18,7 +18,7 @@ separate, deliberate route, never the default. See CLAUDE.md.
 .\build.ps1                          # release -> build/Release
 .\build.ps1 relwithdebinfo
 .\build.ps1 profile
-.\build.ps1 release -- --target mtg  # forward extra args to the build step
+.\build.ps1 release -- --target mtg-test  # full unit executable on demand
 
 .NOTES
 Prefer build.cmd, which invokes this with -ExecutionPolicy Bypass. Windows client machines
@@ -64,6 +64,10 @@ switch ($Mode.ToLowerInvariant()) {
 $buildArgs = @()
 if ($Rest -and $Rest.Count -gt 0 -and $Rest[0] -eq '--') {
     $buildArgs = $Rest[1..($Rest.Count - 1)]
+}
+if ($buildArgs.Count -eq 0) {
+    # Ordinary builds need the simulator and analyzer; full unit tests are an explicit target.
+    $buildArgs = @('--target', 'mtg', 'mtg-analyze')
 }
 
 # ---- prerequisites ---------------------------------------------------------------

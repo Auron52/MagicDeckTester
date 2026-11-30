@@ -331,6 +331,40 @@ stage_line() {   # <name> <seconds> [note]
 }
 RUN_T0=$(date +%s)
 
+# Build only the unit coverage this tier needs. Smoke stays a quick engine fingerprint gate;
+# regression exercises shared engine seams, while the occasional overnight run pays for all
+# unit sources. Building here prevents a previous mtg-test binary from silently testing old code.
+UNIT_TARGET=""
+if [[ " ${MODES[*]} " == *" overnight "* ]]; then
+  UNIT_TARGET=mtg-test
+elif [[ " ${MODES[*]} " == *" regression "* ]]; then
+  UNIT_TARGET=mtg-regression-test
+fi
+if [ -n "$UNIT_TARGET" ]; then
+  UNIT_LOG_DIR="build/scratch/unit-gate/$UNIT_TARGET"
+  mkdir -p "$UNIT_LOG_DIR"
+  UNIT_T0=$(date +%s)
+  if ! ./build.sh release -- --target "$UNIT_TARGET" > "$UNIT_LOG_DIR/build.log" 2>&1; then
+    echo "ERROR: $UNIT_TARGET build failed; see $UNIT_LOG_DIR/build.log" >&2
+    tail -40 "$UNIT_LOG_DIR/build.log" >&2
+    exit 1
+  fi
+  UNIT_BIN="build/Release/$UNIT_TARGET"
+  [ -x "$UNIT_BIN" ] || UNIT_BIN="$UNIT_BIN.exe"
+  UNIT_RC=0
+  if [ "$UNIT_TARGET" = mtg-test ]; then
+    bash scripts/unit_par.sh "$UNIT_BIN" > "$UNIT_LOG_DIR/run.log" 2>&1 || UNIT_RC=$?
+  else
+    "$UNIT_BIN" --no-colors > "$UNIT_LOG_DIR/run.log" 2>&1 || UNIT_RC=$?
+  fi
+  if [ "${UNIT_RC:-0}" -ne 0 ]; then
+    echo "ERROR: $UNIT_TARGET failed; see $UNIT_LOG_DIR/run.log" >&2
+    tail -40 "$UNIT_LOG_DIR/run.log" >&2
+    exit "$UNIT_RC"
+  fi
+  stage_line "unit $UNIT_TARGET" "$(( $(date +%s) - UNIT_T0 ))"
+fi
+
 # Snapshot the binary into the run dir and execute the COPY. A long run can then
 # overlap with rebuilds of build/Release/mtg (iterating on other work) without
 # hitting ETXTBSY ("Text file busy", which the linker raises when it opens a running
