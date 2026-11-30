@@ -1,0 +1,8 @@
+{
+  "merge": [
+    {
+      "cards": ["Sacred Foundry", "Inspiring Vantage"],
+      "why": "Both provide red or white mana from an opening hand. Vantage can usually be played before its tapped-entry restriction applies; Foundry's optional life payment is a small cost for this deck. This merges mulligan buckets only, while games still play the actual lands."
+    }
+  ]
+}
