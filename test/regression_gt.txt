@@ -1,4 +1,4 @@
-# Regression ground truth -- commit e6ddacfd0  date 2026-11-29
+# Regression ground truth -- commit eaa2cb819  date 2026-11-30
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-11-14): periodic overnight 2026-11-14 (since fec16d7d2): 277 searched-slower unrecoverable at d8 b0, all attributed -- martyr 168/morph 91 keep-table artifacts, morph 3 keep table+MORPH_FETCH_RULE, spirits 8 USER fetch-hold drop (horizon variant pending USER), niv 3/dragons 1/edf 1 item-A wild-mana + bruna 1 PAY_HAND_GENERIC -> docs/design/handoff-mana-overnight-2026-11-14.md; held-out 2000 pairs: only niv +0.003 (item A)
 # accepted-with-regressions (overnight, 2026-11-15): Merfolk second Emperor cast and Three Tree City payment: one searched game faster and none slower; d0 four seeds slower by 0.0030 to 0.0115 turns
@@ -141,8 +141,8 @@ mirrorwing_smoke_d0_s1001=5.7010/fba4637ab7f953d0
 mirrorwing_smoke_d3_s1001=4.3800/22ccd743fba23f8c
 mirrorwing_smoke_d5_s1001=4.1920/81914c7f16446819
 fivecolour_smoke_d0_s1001=5.4160/3f3fa996f326c7ff
-fivecolour_smoke_d3_s1001=4.7400/f18efe3c6a8ec807
-fivecolour_smoke_d5_s1001=4.7680/1c0612c5d5588784
+fivecolour_smoke_d3_s1001=4.7400/76980fc9be0b4f4a
+fivecolour_smoke_d5_s1001=4.7680/d27a9bd99b1f5eab
 stompy_smoke_d0_s1001=4.8080/34dcf22c3f6244bf
 stompy_smoke_d3_s1001=3.9800/1ca02aadd38d8c2d
 stompy_smoke_d5_s1001=4.0000/a6a9686430b050fe

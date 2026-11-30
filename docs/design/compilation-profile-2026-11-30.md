@@ -22,6 +22,11 @@ optimization flag:
 The rebuilt test executable passed 4,407 cases and 3,761,783 assertions. The
 simulator binary's compile command still has only `-O3`.
 
+For the final landing rebuild, four jobs were used while the large engine
+objects compiled. Once `mtg` linked, the incremental `mtg-test` build was
+restarted with six jobs. This keeps the peak memory of the engine compiles
+separate from the many smaller test compiles on the same 10.9 GiB box.
+
 ## Large engine files and repeated builds
 
 In the same full rebuild, `TurnSolver.cpp` took 692 seconds and
