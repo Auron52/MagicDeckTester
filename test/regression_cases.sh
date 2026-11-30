@@ -1532,10 +1532,10 @@ OVERNIGHT_CASES=(
   "mazesend     0  8008 2000 0"
   "mazesend     0 10010 2000 0"
   "mazesend     3  4004   25 10"
-  "mazesend     5  4004  300 20"
-  "mazesend     5  5005  300 20"
-  "mazesend     5  6006  300 20"
-  "mazesend     5  7007  357 20"
+  "mazesend     5  4004  425 20"
+  "mazesend     5  5005  425 20"
+  "mazesend     5  6006  425 20"
+  "mazesend     5  7007  425 20"
   # worldfire: overnight ENTRY set (2026-11-21; Hinata's pre-keep-table shape, P5: one d3 sanity row). No
   # worldfire2hg overnight rows (the smoke/regression canary covers the 2HG team-life path).
   "worldfire    0  4004 2000 0"

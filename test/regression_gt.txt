@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 3fed42817  date 2026-11-30
+# Regression ground truth -- commit dbb1d485d  date 2026-11-30
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (smoke, 2026-11-29): MTG_UO_DFS_MEMO_NEAREST (exact memo) frees budget: dragonstorm_regression_d5_s2002 gi171 play moves at the same score (T6); no slower or faster game
 # accepted-with-regressions (regression, 2026-11-29): MTG_UO_DFS_MEMO_NEAREST (exact memo) frees budget: dragonstorm_regression_d5_s2002 gi171 play moves at the same score (T6); no slower or faster game
@@ -722,10 +722,10 @@ mazesend_overnight_d0_s6006=6.7095/45ad5a2a7a1c0032
 mazesend_overnight_d0_s8008=6.6950/36d5a55feef2854b
 mazesend_overnight_d0_s10010=6.7205/4578eb54426e5a44
 mazesend_overnight_d3_s4004=5.4400/36491a5dade3bd2b
-mazesend_overnight_d5_s4004=5.4667/f6ec2d5d7bfed77f
-mazesend_overnight_d5_s5005=5.6133/f74cfce1a1ee7256
-mazesend_overnight_d5_s6006=5.4700/d0cd0750bdc08ecd
-mazesend_overnight_d5_s7007=5.4314/f55c4916b511d910
+mazesend_overnight_d5_s4004=5.4659/0b4c2fdb012a1e7f
+mazesend_overnight_d5_s5005=5.5882/a5c1ebc7e03daf2c
+mazesend_overnight_d5_s6006=5.4706/1eea1747f56cb733
+mazesend_overnight_d5_s7007=5.4353/b97465aa9156cd69
 worldfire_overnight_d0_s4004=7.5975/3bf87c82276f7e4d
 worldfire_overnight_d0_s6006=7.5855/604d45bc054176f2
 worldfire_overnight_d0_s8008=7.5635/05a3a851ffe7b3a5
