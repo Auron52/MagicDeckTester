@@ -1,15 +1,8 @@
 {
  "entries": [
   {
-   "branch": "stuffy-buckets-ship",
-   "head_since": "2026-11-30T21:12:59Z",
-   "host": "8854e545ddab",
-   "id": "8854e545ddab:stuffy-buckets-ship",
-   "joined": "2026-11-30T21:12:59Z",
-   "note": ""
-  },
-  {
    "branch": "wip/land-1130r",
+   "head_since": "2026-11-30T21:25:39Z",
    "host": "839667a3a15d",
    "id": "839667a3a15d:wip/land-1130r",
    "joined": "2026-11-30T21:16:39Z",
