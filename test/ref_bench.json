@@ -535,6 +535,18 @@
    "shortfalls": [],
    "src": "587dcce678b33e6a61d28b2760d0c11a8f693f79"
   },
+  "treefolk": {
+   "hand_mismatch": 0,
+   "hand_mismatch_games": [],
+   "human": 5.6,
+   "max_turns": 8,
+   "n": 10,
+   "policy": "committed value_play",
+   "search": 5.4,
+   "short": 0,
+   "shortfalls": [],
+   "src": "97a96663e8cc65a2b9a0993c0c06399074c74936"
+  },
   "vampires": {
    "hand_mismatch": 0,
    "hand_mismatch_games": [],
