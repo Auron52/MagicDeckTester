@@ -15,3 +15,11 @@ The measured topic-branch configuration passed all 12 saved first-winning-turn r
 The fallback bottomer retains full play depth and budget. Blood Sun's profile generation remains deferred at the user's request so the other container can use the machine. When generation resumes, start a fresh journal against the then-current play digest. The stopped earlier journal has a different play digest and cannot be resumed normally. The experimental 16 MB tier-1 TT allocation, unvalidated land-order prunes, and default-off diagnostic arms are not adopted by this decision.
 
 Detailed measurements, counterexamples, and experiment logs remain on the `bloodsun-analysis` and `bloodsun-mach-prune` topic branches. No `VERIFIED_GATE_PASS` marker should be written for this exception.
+
+## Temporary suite pause — 2026-11-29
+
+The user approved removing Blood Sun from **all three** regression tiers while its exhaustive keep table is unfinished. Its entry rows cost about 14.85 million core-ms in a deck-only regression run; compared with an earlier full-suite run without Blood Sun, that is an estimated 27–30% of the resulting regression cost. This is a cross-run estimate, not a measured same-run share. The attempted K=19 generation projected roughly a week to complete, so the expected near-term reduction in fallback bottoming cost is unavailable. The cost-gate exception above remains historical context, not a claim that Blood Sun currently belongs in the suite.
+
+The 18 removed case rows, fingerprints, per-game `.wins` logs, and job cost estimates can be restored exactly from commit `2bbac47e2e45c1ab31a5e012d2a16f43e06b0b1c`. Restore all three tiers together, then remeasure and accept any ground truth that has changed. Blood Sun's card, scenario, reference, and viewer checks remain available independently. Removing the suite mapping intentionally makes `mullgen.sh run` and `valueleaf.sh run` refuse a new generation until the user chooses to restore the deck or explicitly overrides their suite precondition.
+
+The paused K=19 generation journal remains in the `bloodsun-ship` worktree at `decks/Blood Sun/Blood Sun.keepmodel.exhaustive.raw.json.journal` (397,846 records at pause). Its local `logs/bloodsun_sunday/progress.md` records the pause and resume context; no automatic restart is armed.

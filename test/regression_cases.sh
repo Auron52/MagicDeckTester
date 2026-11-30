@@ -106,7 +106,6 @@ declare -A DECK_FILE=(
   [storagelands]="decks/Storage Lands/Storage Lands.cod"
   [stuffy]="decks/Stuffy Doll/Stuffy Doll.cod"
   [zombies]=decks/Zombies/Zombies.cod
-  [bloodsun]="decks/Blood Sun/Blood Sun.cod"
 )
 declare -A DECK_PROF=(
   [fungusv3]=decks/Fungus/Fungus.profile.json
@@ -175,7 +174,6 @@ declare -A DECK_PROF=(
   [storagelands]="decks/Storage Lands/Storage Lands.profile.json"
   [stuffy]="decks/Stuffy Doll/Stuffy Doll.profile.json"
   [zombies]=decks/Zombies/Zombies.profile.json
-  [bloodsun]="decks/Blood Sun/Blood Sun.profile.json"
 )
 
 # PLAY-SETTING SHAPE (USER 2026-10-27: "I would cut d3 b10 games to run more at play settings. d3 b10 is a nice
@@ -206,12 +204,6 @@ declare -A DECK_PROF=(
 # into turn 11 -- legal but volatile), and slivers actively spins on its heavy tail. The
 # deeper/generous budgets live in OVERNIGHT instead. See search-perf-investigation memory.
 SMOKE_CASES=(
-  # Blood Sun: user-approved cost exception (docs/design/blood-sun-admission-2026-11-29.md).
-  # Pre-keep-table entry rows; full play and bottoming settings remain in force.
-  "bloodsun    0 1001 1000  0"
-  "bloodsun    3 1001   50 10"
-  "bloodsun    5 1001  100 20"
-  "bloodsun2hg 5 1001   25 20"
   # Zombies: pre-keep-table entry set. Gray Merchant drains each opponent, so 2HG has its own canary.
   "zombies    0 1001 1000  0"
   "zombies    3 1001   50 10"
@@ -883,11 +875,6 @@ SMOKE_CASES=(
 # (see SMOKE block). slivers must stay low regardless -- it spins on its heavy tail (s2002 d5
 # was 16.5 min at budget 200) for zero benefit. d0 has no search. Only antilife is new here.
 REGRESSION_CASES=(
-  "bloodsun    0 2002 1000  0"
-  "bloodsun    3 2002   75 10"
-  "bloodsun    5 2002  150 20"
-  "bloodsun    5 3003  150 20"
-  "bloodsun2hg 5 2002   75 20"
   "zombies       3 30281    5  0"
   "zombies       5 30281    5  0"
   "zombies       0 2002 1000  0"
@@ -1506,17 +1493,6 @@ REGRESSION_CASES=(
 # See .claude/skills/regression-testing.md rule 7 and
 # docs/design/searched-design-audit-blind-spots.md ("Method trap: overlapping seed bases").
 OVERNIGHT_CASES=(
-  # Baseline the post-keep Hinata play-row floor before generating the table, so adoption can be
-  # audited against the same game set. The user approved Blood Sun's exceptional pre-table cost.
-  "bloodsun    0  4004 2000  0"
-  "bloodsun    0  6006 2000  0"
-  "bloodsun    0  8008 2000  0"
-  "bloodsun    0 10010 2000  0"
-  "bloodsun    3  4004   25 10"
-  "bloodsun    5  4004  425 20"
-  "bloodsun    5  5005  425 20"
-  "bloodsun    5  6006  425 20"
-  "bloodsun    5  7007  425 20"
   "zombies       3 30381    5  0"
   "zombies       5 30381    5  0"
   "zombies       0  4004 2000  0"

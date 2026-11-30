@@ -14,10 +14,6 @@
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
 # --- smoke ---
-bloodsun_smoke_d0_s1001=8.0110/52f838cb1ba7221f
-bloodsun_smoke_d3_s1001=5.6200/26e136754552f6fe
-bloodsun_smoke_d5_s1001=5.4700/5f80dda6e8bd3955
-bloodsun2hg_smoke_d5_s1001=5.7600/4bc699af4ee29abf
 zombies_smoke_d0_s1001=4.6040/ae0515b5c79a66c9
 zombies_smoke_d3_s1001=4.3400/7ced5b959982aec1
 zombies_smoke_d5_s1001=4.2900/3b469b1654f2fd3c
@@ -279,11 +275,6 @@ merfolkturns_smoke_d5_s1001=5.5300/ba0fe25beb7fb28b
 merfolkturns2hg_smoke_d3_s1001=5.6000/328239bb41524a66
 
 # --- regression ---
-bloodsun_regression_d0_s2002=7.9850/33839d3624a91ecc
-bloodsun_regression_d3_s2002=5.5067/f75e876aa8dd19ad
-bloodsun_regression_d5_s2002=5.3533/01920b1aa78b9cd7
-bloodsun_regression_d5_s3003=5.2467/e935a2673f685e08
-bloodsun2hg_regression_d5_s2002=5.4000/3934ba27adfe7973
 zombies_regression_d3_s30281=4.0000/617916b09aa10b53
 zombies_regression_d5_s30281=4.0000/617916b09aa10b53
 zombies_regression_d0_s2002=4.6400/fda384e5373642b4
@@ -702,15 +693,6 @@ merfolkturns_regression_d5_s2002=5.3200/4452be2ded693aa5
 merfolkturns_regression_d5_s3003=5.4400/0640528e49a98cef
 
 # --- overnight ---
-bloodsun_overnight_d0_s4004=7.9490/cedaea4d7c59c924
-bloodsun_overnight_d0_s6006=7.9730/97cca6e286fc3c4e
-bloodsun_overnight_d0_s8008=8.0210/59542d963b0c705a
-bloodsun_overnight_d0_s10010=7.9375/90de415d9274fcaf
-bloodsun_overnight_d3_s4004=5.7200/8516b9ea0de39d3a
-bloodsun_overnight_d5_s4004=5.5224/ba7567d5a5ae5905
-bloodsun_overnight_d5_s5005=5.4141/7efadc5de3142734
-bloodsun_overnight_d5_s6006=5.3482/c4b483723380eb4c
-bloodsun_overnight_d5_s7007=5.4541/7b822e0d70e705db
 zombies_overnight_d3_s30381=4.0000/22263bc570ec2c81
 zombies_overnight_d5_s30381=4.0000/22263bc570ec2c81
 zombies_overnight_d0_s4004=4.5975/0833a8a95b67b025
