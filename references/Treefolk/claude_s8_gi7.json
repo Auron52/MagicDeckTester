@@ -1,0 +1,586 @@
+{
+  "seed": 8, "game_index": 7, "win_turn": 6, "won": true,
+  "mulligan": { "count": 1, "bottom": [34] }, "karoo_float": 1, "fetch_activation": 1, "opponent_land_model": 1, "opponent_land_entry": 1, "free_turns": 1, "opponent_spawn_land": 1, "opponent_bounce_opening": 1, "opponent_shuffle_ordinal": 1, "fetch_on_play": 1, "combat_damage_steps": 1, "pain_defer": 1, "gsz_copy_id": 1, "spell_copy_id": 1, "magus_upkeep_prompt": 1,
+  "decisions": [
+    { "chosen": 0, "decision": {
+  "decision_index": 0,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 0,
+  "on_the_play": true,
+  "to_bottom": 0,
+  "hand": [{ "num": 59, "name": "Wickerbough Elder" }, { "num": 14, "name": "Forest" }, { "num": 15, "name": "Forest" }, { "num": 16, "name": "Forest" }, { "num": 40, "name": "Heartwood Storyteller" }, { "num": 41, "name": "Heartwood Storyteller" }, { "num": 17, "name": "Forest" }],
+  "ai_choice": 0,
+  "note": "reply 1 to KEEP this hand (then bottom 0 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 1, "decision": {
+  "decision_index": 1,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 1,
+  "on_the_play": true,
+  "to_bottom": 1,
+  "hand": [{ "num": 34, "name": "Forest" }, { "num": 43, "name": "Leaf-Crowned Elder" }, { "num": 24, "name": "Forest" }, { "num": 10, "name": "Dungrove Elder" }, { "num": 36, "name": "Forest" }, { "num": 4, "name": "Bosk Banneret" }, { "num": 23, "name": "Forest" }],
+  "ai_choice": 1,
+  "note": "reply 1 to KEEP this hand (then bottom 1 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 2,
+  "type": "bottom",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "bottom_step": 0,
+  "bottom_total": 1,
+  "hand": [{ "num": 34, "name": "Forest", "win_optimal": true }, { "num": 43, "name": "Leaf-Crowned Elder", "win_optimal": true }, { "num": 24, "name": "Forest", "win_optimal": true }, { "num": 10, "name": "Dungrove Elder", "win_optimal": true }, { "num": 36, "name": "Forest", "win_optimal": true }, { "num": 4, "name": "Bosk Banneret", "win_optimal": true }, { "num": 23, "name": "Forest", "win_optimal": true }],
+  "ai_choice": { "index": 0, "num": 34, "name": "Forest" },
+  "ai_set": [],
+  "note": "reply the hand INDEX (0-based) of the card to put on the bottom (step 1 of 1)"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 3,
+  "main_ordinal": 0,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [], "vial_counters": [], "hand": [{ "num": 4, "name": "Bosk Banneret", "cost": "{1}{G}", "mv": 2, "kind": "permanent", "is_creature": true }, { "num": 10, "name": "Dungrove Elder", "cost": "{2}{G}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 24, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 36, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 23, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 43, "name": "Leaf-Crowned Elder", "cost": "{2}{G}{G}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 54, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Forest; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Forest", "casts": [], "actions": [] },
+    { "index": 1, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 4,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Forest", "idx": 0, "num": 24, "is_land": true, "taps": "G" }], "vial_counters": [], "hand": [{ "num": 4, "name": "Bosk Banneret", "cost": "{1}{G}", "mv": 2, "kind": "permanent", "is_creature": true }, { "num": 10, "name": "Dungrove Elder", "cost": "{2}{G}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 36, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 23, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 43, "name": "Leaf-Crowned Elder", "cost": "{2}{G}{G}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 54, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 5,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Forest", "idx": 0, "num": 24, "is_land": true, "taps": "G" }], "vial_counters": [], "hand": [{ "num": 4, "name": "Bosk Banneret", "cost": "{1}{G}", "mv": 2, "kind": "permanent", "is_creature": true }, { "num": 10, "name": "Dungrove Elder", "cost": "{2}{G}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 36, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 23, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 43, "name": "Leaf-Crowned Elder", "cost": "{2}{G}{G}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 54, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "cast_order": ["**", "land=Forest", "cast=Bosk Banneret"], "decision": {
+  "decision_index": 6,
+  "main_ordinal": 1,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 2, "card": "Forest" }],
+  "events": [{ "turn": 1, "kind": "land", "text": "opponent plays Plains" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Forest", "idx": 1, "num": 24, "is_land": true, "taps": "G" }], "vial_counters": [], "hand": [{ "num": 4, "name": "Bosk Banneret", "cost": "{1}{G}", "mv": 2, "kind": "permanent", "is_creature": true }, { "num": 10, "name": "Dungrove Elder", "cost": "{2}{G}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 36, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 23, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 30, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 43, "name": "Leaf-Crowned Elder", "cost": "{2}{G}{G}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 53, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "Plains", "idx": 0, "num": 100026, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Forest; cast: Bosk Banneret", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Bosk Banneret"], "actions": [{ "card": "Bosk Banneret" }] },
+    { "index": 1, "summary": "land=Forest; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Forest", "casts": [], "actions": [] },
+    { "index": 2, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 7,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Bosk Banneret", "idx": 3, "num": 4, "sick": true, "is_land": false, "power": 1, "toughness": 3 }, { "name": "Forest", "idx": 1, "num": 24, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 2, "num": 36, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 10, "name": "Dungrove Elder", "cost": "{2}{G}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 23, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 30, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 43, "name": "Leaf-Crowned Elder", "cost": "{2}{G}{G}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 53, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "Plains", "idx": 0, "num": 100026, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 8,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Bosk Banneret", "idx": 3, "num": 4, "sick": true, "is_land": false, "power": 1, "toughness": 3 }, { "name": "Forest", "idx": 1, "num": 24, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 2, "num": 36, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 10, "name": "Dungrove Elder", "cost": "{2}{G}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 23, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 30, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 43, "name": "Leaf-Crowned Elder", "cost": "{2}{G}{G}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 53, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "Plains", "idx": 0, "num": 100026, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "cast_order": ["**", "land=Forest", "cast=Leaf-Crowned Elder"], "decision": {
+  "decision_index": 9,
+  "main_ordinal": 2,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 3, "card": "Treefolk Harbinger" }],
+  "events": [{ "turn": 2, "kind": "land", "text": "opponent plays Plains" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Bosk Banneret", "idx": 4, "num": 4, "is_land": false, "power": 1, "toughness": 3 }, { "name": "Forest", "idx": 2, "num": 24, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 3, "num": 36, "is_land": true, "taps": "G" }], "vial_counters": [], "hand": [{ "num": 10, "name": "Dungrove Elder", "cost": "{2}{G}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 23, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 30, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 43, "name": "Leaf-Crowned Elder", "cost": "{2}{G}{G}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 55, "name": "Treefolk Harbinger", "cost": "{G}", "mv": 1, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 52, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "4/4 Creature", "idx": 5, "num": 500000, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Plains", "idx": 0, "num": 100026, "is_land": true }, { "name": "Plains", "idx": 1, "num": 100043, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Forest; cast: Leaf-Crowned Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Leaf-Crowned Elder"], "actions": [{ "card": "Leaf-Crowned Elder" }] },
+    { "index": 1, "summary": "land=Forest; cast: Dungrove Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Dungrove Elder"], "actions": [{ "card": "Dungrove Elder" }] },
+    { "index": 2, "summary": "land=Forest; cast: Dungrove Elder, Treefolk Harbinger → Forest", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Forest" }] },
+    { "index": 3, "summary": "land=Forest; cast: Treefolk Harbinger → Forest, Dungrove Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Forest" }, { "card": "Dungrove Elder" }] },
+    { "index": 4, "summary": "land=Forest; cast: Dungrove Elder, Treefolk Harbinger → Treefolk Harbinger", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Treefolk Harbinger" }] },
+    { "index": 5, "summary": "land=Forest; cast: Treefolk Harbinger → Treefolk Harbinger, Dungrove Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Treefolk Harbinger" }, { "card": "Dungrove Elder" }] },
+    { "index": 6, "summary": "land=Forest; cast: Dungrove Elder, Treefolk Harbinger → Dungrove Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Dungrove Elder" }] },
+    { "index": 7, "summary": "land=Forest; cast: Treefolk Harbinger → Dungrove Elder, Dungrove Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Dungrove Elder" }, { "card": "Dungrove Elder" }] },
+    { "index": 8, "summary": "land=Forest; cast: Dungrove Elder, Treefolk Harbinger → Leaf-Crowned Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Leaf-Crowned Elder" }] },
+    { "index": 9, "summary": "land=Forest; cast: Treefolk Harbinger → Leaf-Crowned Elder, Dungrove Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Leaf-Crowned Elder" }, { "card": "Dungrove Elder" }] },
+    { "index": 10, "summary": "land=Forest; cast: Dungrove Elder, Treefolk Harbinger → Great Oak Guardian", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Great Oak Guardian" }] },
+    { "index": 11, "summary": "land=Forest; cast: Treefolk Harbinger → Great Oak Guardian, Dungrove Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Great Oak Guardian" }, { "card": "Dungrove Elder" }] },
+    { "index": 12, "summary": "land=Forest; cast: Dungrove Elder, Treefolk Harbinger → Dauntless Dourbark", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Dauntless Dourbark" }] },
+    { "index": 13, "summary": "land=Forest; cast: Treefolk Harbinger → Dauntless Dourbark, Dungrove Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Dauntless Dourbark" }, { "card": "Dungrove Elder" }] },
+    { "index": 14, "summary": "land=Forest; cast: Dungrove Elder, Treefolk Harbinger → Bosk Banneret", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Bosk Banneret" }] },
+    { "index": 15, "summary": "land=Forest; cast: Treefolk Harbinger → Bosk Banneret, Dungrove Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Bosk Banneret" }, { "card": "Dungrove Elder" }] },
+    { "index": 16, "summary": "land=Forest; cast: Dungrove Elder, Treefolk Harbinger → Heartwood Storyteller", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Heartwood Storyteller" }] },
+    { "index": 17, "summary": "land=Forest; cast: Treefolk Harbinger → Heartwood Storyteller, Dungrove Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Heartwood Storyteller" }, { "card": "Dungrove Elder" }] },
+    { "index": 18, "summary": "land=Forest; cast: Dungrove Elder, Treefolk Harbinger → Generous Ent", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Generous Ent" }] },
+    { "index": 19, "summary": "land=Forest; cast: Treefolk Harbinger → Generous Ent, Dungrove Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Generous Ent" }, { "card": "Dungrove Elder" }] },
+    { "index": 20, "summary": "land=Forest; cast: Dungrove Elder, Treefolk Harbinger → Timber Protector", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Timber Protector" }] },
+    { "index": 21, "summary": "land=Forest; cast: Treefolk Harbinger → Timber Protector, Dungrove Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Timber Protector" }, { "card": "Dungrove Elder" }] },
+    { "index": 22, "summary": "land=Forest; cast: Dungrove Elder, Treefolk Harbinger → Scurry Oak", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Scurry Oak" }] },
+    { "index": 23, "summary": "land=Forest; cast: Treefolk Harbinger → Scurry Oak, Dungrove Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Scurry Oak" }, { "card": "Dungrove Elder" }] },
+    { "index": 24, "summary": "land=Forest; cast: Dungrove Elder, Treefolk Harbinger → Wickerbough Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Wickerbough Elder" }] },
+    { "index": 25, "summary": "land=Forest; cast: Treefolk Harbinger → Wickerbough Elder, Dungrove Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Wickerbough Elder" }, { "card": "Dungrove Elder" }] },
+    { "index": 26, "summary": "land=Forest; cast: Dungrove Elder, Treefolk Harbinger → fail to find (X=0)", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "(decline search)" }] },
+    { "index": 27, "summary": "land=Forest; cast: Treefolk Harbinger → fail to find (X=0), Dungrove Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "(decline search)" }, { "card": "Dungrove Elder" }] },
+    { "index": 28, "summary": "land=none; cast: Dungrove Elder", "declared_order_payability": "not_verified", "land": null, "casts": ["Dungrove Elder"], "actions": [{ "card": "Dungrove Elder" }] },
+    { "index": 29, "summary": "land=Forest; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Forest", "casts": [], "actions": [] },
+    { "index": 30, "summary": "land=Forest; cast: Treefolk Harbinger → Forest", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Forest" }] },
+    { "index": 31, "summary": "land=Forest; cast: Treefolk Harbinger → Treefolk Harbinger", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Treefolk Harbinger" }] },
+    { "index": 32, "summary": "land=Forest; cast: Treefolk Harbinger → Dungrove Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Dungrove Elder" }] },
+    { "index": 33, "summary": "land=Forest; cast: Treefolk Harbinger → Leaf-Crowned Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Leaf-Crowned Elder" }] },
+    { "index": 34, "summary": "land=Forest; cast: Treefolk Harbinger → Great Oak Guardian", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Great Oak Guardian" }] },
+    { "index": 35, "summary": "land=Forest; cast: Treefolk Harbinger → Dauntless Dourbark", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Dauntless Dourbark" }] },
+    { "index": 36, "summary": "land=Forest; cast: Treefolk Harbinger → Bosk Banneret", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Bosk Banneret" }] },
+    { "index": 37, "summary": "land=Forest; cast: Treefolk Harbinger → Heartwood Storyteller", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Heartwood Storyteller" }] },
+    { "index": 38, "summary": "land=Forest; cast: Treefolk Harbinger → Generous Ent", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Generous Ent" }] },
+    { "index": 39, "summary": "land=Forest; cast: Treefolk Harbinger → Timber Protector", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Timber Protector" }] },
+    { "index": 40, "summary": "land=Forest; cast: Treefolk Harbinger → Scurry Oak", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Scurry Oak" }] },
+    { "index": 41, "summary": "land=Forest; cast: Treefolk Harbinger → Wickerbough Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Wickerbough Elder" }] },
+    { "index": 42, "summary": "land=Forest; cast: Treefolk Harbinger → fail to find (X=0)", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "(decline search)" }] },
+    { "index": 43, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] },
+    { "index": 44, "summary": "land=none; cast: Treefolk Harbinger → Forest", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Forest" }] },
+    { "index": 45, "summary": "land=none; cast: Treefolk Harbinger → Treefolk Harbinger", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Treefolk Harbinger" }] },
+    { "index": 46, "summary": "land=none; cast: Treefolk Harbinger → Dungrove Elder", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Dungrove Elder" }] },
+    { "index": 47, "summary": "land=none; cast: Treefolk Harbinger → Leaf-Crowned Elder", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Leaf-Crowned Elder" }] },
+    { "index": 48, "summary": "land=none; cast: Treefolk Harbinger → Great Oak Guardian", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Great Oak Guardian" }] },
+    { "index": 49, "summary": "land=none; cast: Treefolk Harbinger → Dauntless Dourbark", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Dauntless Dourbark" }] },
+    { "index": 50, "summary": "land=none; cast: Treefolk Harbinger → Bosk Banneret", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Bosk Banneret" }] },
+    { "index": 51, "summary": "land=none; cast: Treefolk Harbinger → Heartwood Storyteller", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Heartwood Storyteller" }] },
+    { "index": 52, "summary": "land=none; cast: Treefolk Harbinger → Generous Ent", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Generous Ent" }] },
+    { "index": 53, "summary": "land=none; cast: Treefolk Harbinger → Timber Protector", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Timber Protector" }] },
+    { "index": 54, "summary": "land=none; cast: Treefolk Harbinger → Scurry Oak", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Scurry Oak" }] },
+    { "index": 55, "summary": "land=none; cast: Treefolk Harbinger → Wickerbough Elder", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Wickerbough Elder" }] },
+    { "index": 56, "summary": "land=none; cast: Treefolk Harbinger → fail to find (X=0)", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "(decline search)" }] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 10,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Bosk Banneret", "idx": 4, "num": 4, "is_land": false, "power": 1, "toughness": 3 }, { "name": "Forest", "idx": 2, "num": 24, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 3, "num": 36, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 6, "num": 23, "tapped": true, "is_land": true }, { "name": "Leaf-Crowned Elder", "idx": 7, "num": 43, "sick": true, "is_land": false, "power": 3, "toughness": 5 }], "vial_counters": [], "hand": [{ "num": 10, "name": "Dungrove Elder", "cost": "{2}{G}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 30, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 55, "name": "Treefolk Harbinger", "cost": "{G}", "mv": 1, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 52, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "4/4 Creature", "idx": 5, "num": 500000, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Plains", "idx": 0, "num": 100026, "is_land": true }, { "name": "Plains", "idx": 1, "num": 100043, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 11,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 3, "kind": "combat", "text": "⚔ attacked: Bosk Banneret (1) — 1 to opponent (20→19)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Bosk Banneret", "idx": 4, "num": 4, "tapped": true, "is_land": false, "power": 1, "toughness": 3 }, { "name": "Forest", "idx": 2, "num": 24, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 3, "num": 36, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 6, "num": 23, "tapped": true, "is_land": true }, { "name": "Leaf-Crowned Elder", "idx": 7, "num": 43, "sick": true, "is_land": false, "power": 3, "toughness": 5 }], "vial_counters": [], "hand": [{ "num": 10, "name": "Dungrove Elder", "cost": "{2}{G}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 30, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 55, "name": "Treefolk Harbinger", "cost": "{G}", "mv": 1, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 52, "land_drops_left": 0 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "4/4 Creature", "idx": 5, "num": 500000, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Plains", "idx": 0, "num": 100026, "is_land": true }, { "name": "Plains", "idx": 1, "num": 100043, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 12,
+  "type": "free_cast",
+  "source": "Leaf-Crowned Elder (kinship look)",
+  "turn": 4,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Bosk Banneret", "idx": 5, "num": 4, "is_land": false, "power": 1, "toughness": 3 }, { "name": "Forest", "idx": 3, "num": 24, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 4, "num": 36, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 7, "num": 23, "is_land": true, "taps": "G" }, { "name": "Leaf-Crowned Elder", "idx": 8, "num": 43, "is_land": false, "power": 3, "toughness": 5 }], "vial_counters": [], "hand": [{ "num": 10, "name": "Dungrove Elder", "cost": "{2}{G}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 30, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 55, "name": "Treefolk Harbinger", "cost": "{G}", "mv": 1, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 52, "land_drops_left": 1 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "4/4 Creature", "idx": 6, "num": 500000, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Plains", "idx": 0, "num": 100026, "is_land": true }, { "name": "Plains", "idx": 1, "num": 100043, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100035, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": [] },
+  "heuristic_default": 0,
+  "operation": "kinship_look",
+  "ai_pick": 0,
+  "candidates": [{ "index": 0, "name": "Leaf-Crowned Elder" }],
+  "note": "reply 0 to look at the hidden top card, or -1 to decline. The candidate names the kinship source, not the unknown top card. Looking does not cast anything; if the card shares a creature type, reveal and cast choices follow."
+}
+},
+    { "chosen": 12, "cast_order": ["**", "land=Forest", "cast=Treefolk Harbinger", "cast=Dungrove Elder"], "decision": {
+  "decision_index": 13,
+  "main_ordinal": 3,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 4, "card": "Forest" }],
+  "events": [{ "turn": 3, "kind": "land", "text": "opponent plays Plains" }, { "turn": 4, "kind": "ability", "text": "Leaf-Crowned Elder: looked at Forest (no shared creature type; left on top)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Bosk Banneret", "idx": 5, "num": 4, "is_land": false, "power": 1, "toughness": 3 }, { "name": "Forest", "idx": 3, "num": 24, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 4, "num": 36, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 7, "num": 23, "is_land": true, "taps": "G" }, { "name": "Leaf-Crowned Elder", "idx": 8, "num": 43, "is_land": false, "power": 3, "toughness": 5 }], "vial_counters": [], "hand": [{ "num": 10, "name": "Dungrove Elder", "cost": "{2}{G}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 30, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 27, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 55, "name": "Treefolk Harbinger", "cost": "{G}", "mv": 1, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 51, "land_drops_left": 1 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "4/4 Creature", "idx": 6, "num": 500000, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Plains", "idx": 0, "num": 100026, "is_land": true }, { "name": "Plains", "idx": 1, "num": 100043, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100035, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Forest; cast: Dungrove Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Dungrove Elder"], "actions": [{ "card": "Dungrove Elder" }] },
+    { "index": 1, "summary": "land=Forest; cast: Dungrove Elder, Treefolk Harbinger → Forest", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Forest" }] },
+    { "index": 2, "summary": "land=Forest; cast: Treefolk Harbinger → Forest, Dungrove Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Forest" }, { "card": "Dungrove Elder" }] },
+    { "index": 3, "summary": "land=Forest; cast: Dungrove Elder, Treefolk Harbinger → Treefolk Harbinger", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Treefolk Harbinger" }] },
+    { "index": 4, "summary": "land=Forest; cast: Treefolk Harbinger → Treefolk Harbinger, Dungrove Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Treefolk Harbinger" }, { "card": "Dungrove Elder" }] },
+    { "index": 5, "summary": "land=Forest; cast: Dungrove Elder, Treefolk Harbinger → Dungrove Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Dungrove Elder" }] },
+    { "index": 6, "summary": "land=Forest; cast: Treefolk Harbinger → Dungrove Elder, Dungrove Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Dungrove Elder" }, { "card": "Dungrove Elder" }] },
+    { "index": 7, "summary": "land=Forest; cast: Dungrove Elder, Treefolk Harbinger → Leaf-Crowned Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Leaf-Crowned Elder" }] },
+    { "index": 8, "summary": "land=Forest; cast: Treefolk Harbinger → Leaf-Crowned Elder, Dungrove Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Leaf-Crowned Elder" }, { "card": "Dungrove Elder" }] },
+    { "index": 9, "summary": "land=Forest; cast: Dungrove Elder, Treefolk Harbinger → Great Oak Guardian", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Great Oak Guardian" }] },
+    { "index": 10, "summary": "land=Forest; cast: Treefolk Harbinger → Great Oak Guardian, Dungrove Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Great Oak Guardian" }, { "card": "Dungrove Elder" }] },
+    { "index": 11, "summary": "land=Forest; cast: Dungrove Elder, Treefolk Harbinger → Dauntless Dourbark", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Dauntless Dourbark" }] },
+    { "index": 12, "summary": "land=Forest; cast: Treefolk Harbinger → Dauntless Dourbark, Dungrove Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Dauntless Dourbark" }, { "card": "Dungrove Elder" }] },
+    { "index": 13, "summary": "land=Forest; cast: Dungrove Elder, Treefolk Harbinger → Bosk Banneret", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Bosk Banneret" }] },
+    { "index": 14, "summary": "land=Forest; cast: Treefolk Harbinger → Bosk Banneret, Dungrove Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Bosk Banneret" }, { "card": "Dungrove Elder" }] },
+    { "index": 15, "summary": "land=Forest; cast: Dungrove Elder, Treefolk Harbinger → Heartwood Storyteller", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Heartwood Storyteller" }] },
+    { "index": 16, "summary": "land=Forest; cast: Treefolk Harbinger → Heartwood Storyteller, Dungrove Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Heartwood Storyteller" }, { "card": "Dungrove Elder" }] },
+    { "index": 17, "summary": "land=Forest; cast: Dungrove Elder, Treefolk Harbinger → Generous Ent", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Generous Ent" }] },
+    { "index": 18, "summary": "land=Forest; cast: Treefolk Harbinger → Generous Ent, Dungrove Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Generous Ent" }, { "card": "Dungrove Elder" }] },
+    { "index": 19, "summary": "land=Forest; cast: Dungrove Elder, Treefolk Harbinger → Timber Protector", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Timber Protector" }] },
+    { "index": 20, "summary": "land=Forest; cast: Treefolk Harbinger → Timber Protector, Dungrove Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Timber Protector" }, { "card": "Dungrove Elder" }] },
+    { "index": 21, "summary": "land=Forest; cast: Dungrove Elder, Treefolk Harbinger → Scurry Oak", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Scurry Oak" }] },
+    { "index": 22, "summary": "land=Forest; cast: Treefolk Harbinger → Scurry Oak, Dungrove Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Scurry Oak" }, { "card": "Dungrove Elder" }] },
+    { "index": 23, "summary": "land=Forest; cast: Dungrove Elder, Treefolk Harbinger → Wickerbough Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Wickerbough Elder" }] },
+    { "index": 24, "summary": "land=Forest; cast: Treefolk Harbinger → Wickerbough Elder, Dungrove Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Wickerbough Elder" }, { "card": "Dungrove Elder" }] },
+    { "index": 25, "summary": "land=Forest; cast: Dungrove Elder, Treefolk Harbinger → fail to find (X=0)", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "(decline search)" }] },
+    { "index": 26, "summary": "land=Forest; cast: Treefolk Harbinger → fail to find (X=0), Dungrove Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "(decline search)" }, { "card": "Dungrove Elder" }] },
+    { "index": 27, "summary": "land=none; cast: Dungrove Elder", "declared_order_payability": "not_verified", "land": null, "casts": ["Dungrove Elder"], "actions": [{ "card": "Dungrove Elder" }] },
+    { "index": 28, "summary": "land=none; cast: Dungrove Elder, Treefolk Harbinger → Forest", "declared_order_payability": "not_verified", "land": null, "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Forest" }] },
+    { "index": 29, "summary": "land=none; cast: Treefolk Harbinger → Forest, Dungrove Elder", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Forest" }, { "card": "Dungrove Elder" }] },
+    { "index": 30, "summary": "land=none; cast: Dungrove Elder, Treefolk Harbinger → Treefolk Harbinger", "declared_order_payability": "not_verified", "land": null, "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Treefolk Harbinger" }] },
+    { "index": 31, "summary": "land=none; cast: Treefolk Harbinger → Treefolk Harbinger, Dungrove Elder", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Treefolk Harbinger" }, { "card": "Dungrove Elder" }] },
+    { "index": 32, "summary": "land=none; cast: Dungrove Elder, Treefolk Harbinger → Dungrove Elder", "declared_order_payability": "not_verified", "land": null, "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Dungrove Elder" }] },
+    { "index": 33, "summary": "land=none; cast: Treefolk Harbinger → Dungrove Elder, Dungrove Elder", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Dungrove Elder" }, { "card": "Dungrove Elder" }] },
+    { "index": 34, "summary": "land=none; cast: Dungrove Elder, Treefolk Harbinger → Leaf-Crowned Elder", "declared_order_payability": "not_verified", "land": null, "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Leaf-Crowned Elder" }] },
+    { "index": 35, "summary": "land=none; cast: Treefolk Harbinger → Leaf-Crowned Elder, Dungrove Elder", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Leaf-Crowned Elder" }, { "card": "Dungrove Elder" }] },
+    { "index": 36, "summary": "land=none; cast: Dungrove Elder, Treefolk Harbinger → Great Oak Guardian", "declared_order_payability": "not_verified", "land": null, "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Great Oak Guardian" }] },
+    { "index": 37, "summary": "land=none; cast: Treefolk Harbinger → Great Oak Guardian, Dungrove Elder", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Great Oak Guardian" }, { "card": "Dungrove Elder" }] },
+    { "index": 38, "summary": "land=none; cast: Dungrove Elder, Treefolk Harbinger → Dauntless Dourbark", "declared_order_payability": "not_verified", "land": null, "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Dauntless Dourbark" }] },
+    { "index": 39, "summary": "land=none; cast: Treefolk Harbinger → Dauntless Dourbark, Dungrove Elder", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Dauntless Dourbark" }, { "card": "Dungrove Elder" }] },
+    { "index": 40, "summary": "land=none; cast: Dungrove Elder, Treefolk Harbinger → Bosk Banneret", "declared_order_payability": "not_verified", "land": null, "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Bosk Banneret" }] },
+    { "index": 41, "summary": "land=none; cast: Treefolk Harbinger → Bosk Banneret, Dungrove Elder", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Bosk Banneret" }, { "card": "Dungrove Elder" }] },
+    { "index": 42, "summary": "land=none; cast: Dungrove Elder, Treefolk Harbinger → Heartwood Storyteller", "declared_order_payability": "not_verified", "land": null, "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Heartwood Storyteller" }] },
+    { "index": 43, "summary": "land=none; cast: Treefolk Harbinger → Heartwood Storyteller, Dungrove Elder", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Heartwood Storyteller" }, { "card": "Dungrove Elder" }] },
+    { "index": 44, "summary": "land=none; cast: Dungrove Elder, Treefolk Harbinger → Generous Ent", "declared_order_payability": "not_verified", "land": null, "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Generous Ent" }] },
+    { "index": 45, "summary": "land=none; cast: Treefolk Harbinger → Generous Ent, Dungrove Elder", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Generous Ent" }, { "card": "Dungrove Elder" }] },
+    { "index": 46, "summary": "land=none; cast: Dungrove Elder, Treefolk Harbinger → Timber Protector", "declared_order_payability": "not_verified", "land": null, "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Timber Protector" }] },
+    { "index": 47, "summary": "land=none; cast: Treefolk Harbinger → Timber Protector, Dungrove Elder", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Timber Protector" }, { "card": "Dungrove Elder" }] },
+    { "index": 48, "summary": "land=none; cast: Dungrove Elder, Treefolk Harbinger → Scurry Oak", "declared_order_payability": "not_verified", "land": null, "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Scurry Oak" }] },
+    { "index": 49, "summary": "land=none; cast: Treefolk Harbinger → Scurry Oak, Dungrove Elder", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Scurry Oak" }, { "card": "Dungrove Elder" }] },
+    { "index": 50, "summary": "land=none; cast: Dungrove Elder, Treefolk Harbinger → Wickerbough Elder", "declared_order_payability": "not_verified", "land": null, "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "Wickerbough Elder" }] },
+    { "index": 51, "summary": "land=none; cast: Treefolk Harbinger → Wickerbough Elder, Dungrove Elder", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Wickerbough Elder" }, { "card": "Dungrove Elder" }] },
+    { "index": 52, "summary": "land=none; cast: Dungrove Elder, Treefolk Harbinger → fail to find (X=0)", "declared_order_payability": "not_verified", "land": null, "casts": ["Dungrove Elder", "Treefolk Harbinger"], "cast_order_canonical": ["Dungrove Elder", "Treefolk Harbinger"], "actions": [{ "card": "Dungrove Elder" }, { "card": "Treefolk Harbinger", "tutor_target": "(decline search)" }] },
+    { "index": 53, "summary": "land=none; cast: Treefolk Harbinger → fail to find (X=0), Dungrove Elder", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger", "Dungrove Elder"], "cast_order_canonical": ["Treefolk Harbinger", "Dungrove Elder"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "(decline search)" }, { "card": "Dungrove Elder" }] },
+    { "index": 54, "summary": "land=Forest; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Forest", "casts": [], "actions": [] },
+    { "index": 55, "summary": "land=Forest; cast: Treefolk Harbinger → Forest", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Forest" }] },
+    { "index": 56, "summary": "land=Forest; cast: Treefolk Harbinger → Treefolk Harbinger", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Treefolk Harbinger" }] },
+    { "index": 57, "summary": "land=Forest; cast: Treefolk Harbinger → Dungrove Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Dungrove Elder" }] },
+    { "index": 58, "summary": "land=Forest; cast: Treefolk Harbinger → Leaf-Crowned Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Leaf-Crowned Elder" }] },
+    { "index": 59, "summary": "land=Forest; cast: Treefolk Harbinger → Great Oak Guardian", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Great Oak Guardian" }] },
+    { "index": 60, "summary": "land=Forest; cast: Treefolk Harbinger → Dauntless Dourbark", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Dauntless Dourbark" }] },
+    { "index": 61, "summary": "land=Forest; cast: Treefolk Harbinger → Bosk Banneret", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Bosk Banneret" }] },
+    { "index": 62, "summary": "land=Forest; cast: Treefolk Harbinger → Heartwood Storyteller", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Heartwood Storyteller" }] },
+    { "index": 63, "summary": "land=Forest; cast: Treefolk Harbinger → Generous Ent", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Generous Ent" }] },
+    { "index": 64, "summary": "land=Forest; cast: Treefolk Harbinger → Timber Protector", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Timber Protector" }] },
+    { "index": 65, "summary": "land=Forest; cast: Treefolk Harbinger → Scurry Oak", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Scurry Oak" }] },
+    { "index": 66, "summary": "land=Forest; cast: Treefolk Harbinger → Wickerbough Elder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Wickerbough Elder" }] },
+    { "index": 67, "summary": "land=Forest; cast: Treefolk Harbinger → fail to find (X=0)", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "(decline search)" }] },
+    { "index": 68, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] },
+    { "index": 69, "summary": "land=none; cast: Treefolk Harbinger → Forest", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Forest" }] },
+    { "index": 70, "summary": "land=none; cast: Treefolk Harbinger → Treefolk Harbinger", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Treefolk Harbinger" }] },
+    { "index": 71, "summary": "land=none; cast: Treefolk Harbinger → Dungrove Elder", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Dungrove Elder" }] },
+    { "index": 72, "summary": "land=none; cast: Treefolk Harbinger → Leaf-Crowned Elder", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Leaf-Crowned Elder" }] },
+    { "index": 73, "summary": "land=none; cast: Treefolk Harbinger → Great Oak Guardian", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Great Oak Guardian" }] },
+    { "index": 74, "summary": "land=none; cast: Treefolk Harbinger → Dauntless Dourbark", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Dauntless Dourbark" }] },
+    { "index": 75, "summary": "land=none; cast: Treefolk Harbinger → Bosk Banneret", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Bosk Banneret" }] },
+    { "index": 76, "summary": "land=none; cast: Treefolk Harbinger → Heartwood Storyteller", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Heartwood Storyteller" }] },
+    { "index": 77, "summary": "land=none; cast: Treefolk Harbinger → Generous Ent", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Generous Ent" }] },
+    { "index": 78, "summary": "land=none; cast: Treefolk Harbinger → Timber Protector", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Timber Protector" }] },
+    { "index": 79, "summary": "land=none; cast: Treefolk Harbinger → Scurry Oak", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Scurry Oak" }] },
+    { "index": 80, "summary": "land=none; cast: Treefolk Harbinger → Wickerbough Elder", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "Wickerbough Elder" }] },
+    { "index": 81, "summary": "land=none; cast: Treefolk Harbinger → fail to find (X=0)", "declared_order_payability": "not_verified", "land": null, "casts": ["Treefolk Harbinger"], "actions": [{ "card": "Treefolk Harbinger", "tutor_target": "(decline search)" }] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 14,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "reveals": [{ "turn": 4, "source": "Treefolk Harbinger (searched)", "cards": [{ "name": "Dauntless Dourbark", "disposition": "to top" }] }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Bosk Banneret", "idx": 5, "num": 4, "is_land": false, "power": 1, "toughness": 3 }, { "name": "Dungrove Elder", "idx": 11, "num": 10, "sick": true, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Forest", "idx": 3, "num": 24, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 4, "num": 36, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 7, "num": 23, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 9, "num": 30, "is_land": true, "taps": "G" }, { "name": "Leaf-Crowned Elder", "idx": 8, "num": 43, "is_land": false, "power": 3, "toughness": 5 }, { "name": "Treefolk Harbinger", "idx": 10, "num": 55, "sick": true, "is_land": false, "power": 0, "toughness": 3 }], "vial_counters": [], "hand": [{ "num": 27, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 51, "land_drops_left": 0 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "4/4 Creature", "idx": 6, "num": 500000, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Plains", "idx": 0, "num": 100026, "is_land": true }, { "name": "Plains", "idx": 1, "num": 100043, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100035, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 15,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 4, "kind": "combat", "text": "⚔ attacked: Bosk Banneret (1), Leaf-Crowned Elder (3) — 4 to opponent (19→15)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Bosk Banneret", "idx": 5, "num": 4, "tapped": true, "is_land": false, "power": 1, "toughness": 3 }, { "name": "Dungrove Elder", "idx": 11, "num": 10, "sick": true, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Forest", "idx": 3, "num": 24, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 4, "num": 36, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 7, "num": 23, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 9, "num": 30, "is_land": true, "taps": "G" }, { "name": "Leaf-Crowned Elder", "idx": 8, "num": 43, "tapped": true, "is_land": false, "power": 3, "toughness": 5 }, { "name": "Treefolk Harbinger", "idx": 10, "num": 55, "sick": true, "is_land": false, "power": 0, "toughness": 3 }], "vial_counters": [], "hand": [{ "num": 27, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 51, "land_drops_left": 0 },
+  "opponent": { "life": 15, "battlefield": [{ "name": "4/4 Creature", "idx": 6, "num": 500000, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Plains", "idx": 0, "num": 100026, "is_land": true }, { "name": "Plains", "idx": 1, "num": 100043, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100035, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 16,
+  "type": "free_cast",
+  "source": "Leaf-Crowned Elder (kinship look)",
+  "turn": 5,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Bosk Banneret", "idx": 6, "num": 4, "is_land": false, "power": 1, "toughness": 3 }, { "name": "Dungrove Elder", "idx": 12, "num": 10, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Forest", "idx": 4, "num": 24, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 5, "num": 36, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 8, "num": 23, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 10, "num": 30, "is_land": true, "taps": "G" }, { "name": "Leaf-Crowned Elder", "idx": 9, "num": 43, "is_land": false, "power": 3, "toughness": 5 }, { "name": "Treefolk Harbinger", "idx": 11, "num": 55, "is_land": false, "power": 0, "toughness": 3 }], "vial_counters": [], "hand": [{ "num": 27, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 51, "land_drops_left": 1 },
+  "opponent": { "life": 15, "battlefield": [{ "name": "4/4 Creature", "idx": 7, "num": 500000, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Plains", "idx": 0, "num": 100026, "is_land": true }, { "name": "Plains", "idx": 1, "num": 100043, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100035, "is_land": true }, { "name": "Plains", "idx": 3, "num": 100039, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": [] },
+  "heuristic_default": 0,
+  "operation": "kinship_look",
+  "ai_pick": 0,
+  "candidates": [{ "index": 0, "name": "Leaf-Crowned Elder" }],
+  "note": "reply 0 to look at the hidden top card, or -1 to decline. The candidate names the kinship source, not the unknown top card. Looking does not cast anything; if the card shares a creature type, reveal and cast choices follow."
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 17,
+  "type": "dig",
+  "source": "Leaf-Crowned Elder (kinship reveal)",
+  "turn": 5,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Bosk Banneret", "idx": 6, "num": 4, "is_land": false, "power": 1, "toughness": 3 }, { "name": "Dungrove Elder", "idx": 12, "num": 10, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Forest", "idx": 4, "num": 24, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 5, "num": 36, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 8, "num": 23, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 10, "num": 30, "is_land": true, "taps": "G" }, { "name": "Leaf-Crowned Elder", "idx": 9, "num": 43, "is_land": false, "power": 3, "toughness": 5 }, { "name": "Treefolk Harbinger", "idx": 11, "num": 55, "is_land": false, "power": 0, "toughness": 3 }], "vial_counters": [], "hand": [{ "num": 27, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 51, "land_drops_left": 1 },
+  "opponent": { "life": 15, "battlefield": [{ "name": "4/4 Creature", "idx": 7, "num": 500000, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Plains", "idx": 0, "num": 100026, "is_land": true }, { "name": "Plains", "idx": 1, "num": 100043, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100035, "is_land": true }, { "name": "Plains", "idx": 3, "num": 100039, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": [] },
+  "heuristic_default": 0,
+  "examined": [{ "index": 0, "legal": true, "name": "Dauntless Dourbark" }],
+  "note": "reply 0 to reveal the matching top card, then choose whether to play it for free; -1 leaves it unrevealed on top."
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 18,
+  "type": "free_cast",
+  "source": "Leaf-Crowned Elder (kinship cast)",
+  "turn": 5,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Bosk Banneret", "idx": 6, "num": 4, "is_land": false, "power": 1, "toughness": 3 }, { "name": "Dungrove Elder", "idx": 12, "num": 10, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Forest", "idx": 4, "num": 24, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 5, "num": 36, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 8, "num": 23, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 10, "num": 30, "is_land": true, "taps": "G" }, { "name": "Leaf-Crowned Elder", "idx": 9, "num": 43, "is_land": false, "power": 3, "toughness": 5 }, { "name": "Treefolk Harbinger", "idx": 11, "num": 55, "is_land": false, "power": 0, "toughness": 3 }], "vial_counters": [], "hand": [{ "num": 27, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 51, "land_drops_left": 1 },
+  "opponent": { "life": 15, "battlefield": [{ "name": "4/4 Creature", "idx": 7, "num": 500000, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Plains", "idx": 0, "num": 100026, "is_land": true }, { "name": "Plains", "idx": 1, "num": 100043, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100035, "is_land": true }, { "name": "Plains", "idx": 3, "num": 100039, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": [] },
+  "heuristic_default": 0,
+  "ai_pick": 0,
+  "candidates": [{ "index": 0, "name": "Dauntless Dourbark" }],
+  "note": "reply a candidate index to cast that spell WITHOUT paying its mana cost, or -1 to decline. Default = the AI's pick."
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 19,
+  "main_ordinal": 4,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 5, "card": "Forest" }],
+  "events": [{ "turn": 4, "kind": "land", "text": "opponent plays Plains" }, { "turn": 5, "kind": "ability", "text": "Leaf-Crowned Elder: revealed Dauntless Dourbark" }, { "turn": 5, "kind": "kinship", "text": "Dauntless Dourbark -- cast for free from kinship (enters play)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Bosk Banneret", "idx": 6, "num": 4, "is_land": false, "power": 1, "toughness": 3 }, { "name": "Dauntless Dourbark", "idx": 13, "num": 8, "sick": true, "is_land": false, "power": 9, "toughness": 9 }, { "name": "Dungrove Elder", "idx": 12, "num": 10, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Forest", "idx": 4, "num": 24, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 5, "num": 36, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 8, "num": 23, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 10, "num": 30, "is_land": true, "taps": "G" }, { "name": "Leaf-Crowned Elder", "idx": 9, "num": 43, "is_land": false, "power": 3, "toughness": 5 }, { "name": "Treefolk Harbinger", "idx": 11, "num": 55, "is_land": false, "power": 0, "toughness": 3 }], "vial_counters": [], "hand": [{ "num": 27, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 20, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 49, "land_drops_left": 1 },
+  "opponent": { "life": 15, "battlefield": [{ "name": "4/4 Creature", "idx": 7, "num": 500000, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Plains", "idx": 0, "num": 100026, "is_land": true }, { "name": "Plains", "idx": 1, "num": 100043, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100035, "is_land": true }, { "name": "Plains", "idx": 3, "num": 100039, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Forest; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Forest", "casts": [], "actions": [] },
+    { "index": 1, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 20,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Bosk Banneret", "idx": 6, "num": 4, "is_land": false, "power": 1, "toughness": 3 }, { "name": "Dauntless Dourbark", "idx": 13, "num": 8, "sick": true, "is_land": false, "power": 10, "toughness": 10 }, { "name": "Dungrove Elder", "idx": 12, "num": 10, "is_land": false, "power": 5, "toughness": 5 }, { "name": "Forest", "idx": 4, "num": 24, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 5, "num": 36, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 8, "num": 23, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 10, "num": 30, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 14, "num": 27, "is_land": true, "taps": "G" }, { "name": "Leaf-Crowned Elder", "idx": 9, "num": 43, "is_land": false, "power": 3, "toughness": 5 }, { "name": "Treefolk Harbinger", "idx": 11, "num": 55, "is_land": false, "power": 0, "toughness": 3 }], "vial_counters": [], "hand": [{ "num": 20, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 49, "land_drops_left": 0 },
+  "opponent": { "life": 15, "battlefield": [{ "name": "4/4 Creature", "idx": 7, "num": 500000, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Plains", "idx": 0, "num": 100026, "is_land": true }, { "name": "Plains", "idx": 1, "num": 100043, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100035, "is_land": true }, { "name": "Plains", "idx": 3, "num": 100039, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 21,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 5, "kind": "combat", "text": "⚔ attacked: Bosk Banneret (1), Leaf-Crowned Elder (3), Dungrove Elder (5) — 9 to opponent (15→6)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Bosk Banneret", "idx": 6, "num": 4, "tapped": true, "is_land": false, "power": 1, "toughness": 3 }, { "name": "Dauntless Dourbark", "idx": 13, "num": 8, "sick": true, "is_land": false, "power": 10, "toughness": 10 }, { "name": "Dungrove Elder", "idx": 12, "num": 10, "tapped": true, "is_land": false, "power": 5, "toughness": 5 }, { "name": "Forest", "idx": 4, "num": 24, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 5, "num": 36, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 8, "num": 23, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 10, "num": 30, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 14, "num": 27, "is_land": true, "taps": "G" }, { "name": "Leaf-Crowned Elder", "idx": 9, "num": 43, "tapped": true, "is_land": false, "power": 3, "toughness": 5 }, { "name": "Treefolk Harbinger", "idx": 11, "num": 55, "tapped": true, "is_land": false, "power": 0, "toughness": 3 }], "vial_counters": [], "hand": [{ "num": 20, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 49, "land_drops_left": 0 },
+  "opponent": { "life": 6, "battlefield": [{ "name": "4/4 Creature", "idx": 7, "num": 500000, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Plains", "idx": 0, "num": 100026, "is_land": true }, { "name": "Plains", "idx": 1, "num": 100043, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100035, "is_land": true }, { "name": "Plains", "idx": 3, "num": 100039, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 22,
+  "type": "free_cast",
+  "source": "Leaf-Crowned Elder (kinship look)",
+  "turn": 6,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Bosk Banneret", "idx": 6, "num": 4, "is_land": false, "power": 1, "toughness": 3 }, { "name": "Dauntless Dourbark", "idx": 13, "num": 8, "is_land": false, "power": 10, "toughness": 10 }, { "name": "Dungrove Elder", "idx": 12, "num": 10, "is_land": false, "power": 5, "toughness": 5 }, { "name": "Forest", "idx": 4, "num": 24, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 5, "num": 36, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 8, "num": 23, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 10, "num": 30, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 14, "num": 27, "is_land": true, "taps": "G" }, { "name": "Leaf-Crowned Elder", "idx": 9, "num": 43, "is_land": false, "power": 3, "toughness": 5 }, { "name": "Treefolk Harbinger", "idx": 11, "num": 55, "is_land": false, "power": 0, "toughness": 3 }], "vial_counters": [], "hand": [{ "num": 20, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 49, "land_drops_left": 1 },
+  "opponent": { "life": 6, "battlefield": [{ "name": "4/4 Creature", "idx": 7, "num": 500000, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Plains", "idx": 0, "num": 100026, "is_land": true }, { "name": "Plains", "idx": 1, "num": 100043, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100035, "is_land": true }, { "name": "Plains", "idx": 3, "num": 100039, "is_land": true }], "library_size": 48, "hand_size": 7, "graveyard": ["Archangel of Thune"] },
+  "heuristic_default": 0,
+  "operation": "kinship_look",
+  "ai_pick": 0,
+  "candidates": [{ "index": 0, "name": "Leaf-Crowned Elder" }],
+  "note": "reply 0 to look at the hidden top card, or -1 to decline. The candidate names the kinship source, not the unknown top card. Looking does not cast anything; if the card shares a creature type, reveal and cast choices follow."
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 23,
+  "type": "dig",
+  "source": "Leaf-Crowned Elder (kinship reveal)",
+  "turn": 6,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Bosk Banneret", "idx": 6, "num": 4, "is_land": false, "power": 1, "toughness": 3 }, { "name": "Dauntless Dourbark", "idx": 13, "num": 8, "is_land": false, "power": 10, "toughness": 10 }, { "name": "Dungrove Elder", "idx": 12, "num": 10, "is_land": false, "power": 5, "toughness": 5 }, { "name": "Forest", "idx": 4, "num": 24, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 5, "num": 36, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 8, "num": 23, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 10, "num": 30, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 14, "num": 27, "is_land": true, "taps": "G" }, { "name": "Leaf-Crowned Elder", "idx": 9, "num": 43, "is_land": false, "power": 3, "toughness": 5 }, { "name": "Treefolk Harbinger", "idx": 11, "num": 55, "is_land": false, "power": 0, "toughness": 3 }], "vial_counters": [], "hand": [{ "num": 20, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 49, "land_drops_left": 1 },
+  "opponent": { "life": 6, "battlefield": [{ "name": "4/4 Creature", "idx": 7, "num": 500000, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Plains", "idx": 0, "num": 100026, "is_land": true }, { "name": "Plains", "idx": 1, "num": 100043, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100035, "is_land": true }, { "name": "Plains", "idx": 3, "num": 100039, "is_land": true }], "library_size": 48, "hand_size": 7, "graveyard": ["Archangel of Thune"] },
+  "heuristic_default": 0,
+  "examined": [{ "index": 0, "legal": true, "name": "Timber Protector" }],
+  "note": "reply 0 to reveal the matching top card, then choose whether to play it for free; -1 leaves it unrevealed on top."
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 24,
+  "type": "free_cast",
+  "source": "Leaf-Crowned Elder (kinship cast)",
+  "turn": 6,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Bosk Banneret", "idx": 6, "num": 4, "is_land": false, "power": 1, "toughness": 3 }, { "name": "Dauntless Dourbark", "idx": 13, "num": 8, "is_land": false, "power": 10, "toughness": 10 }, { "name": "Dungrove Elder", "idx": 12, "num": 10, "is_land": false, "power": 5, "toughness": 5 }, { "name": "Forest", "idx": 4, "num": 24, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 5, "num": 36, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 8, "num": 23, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 10, "num": 30, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 14, "num": 27, "is_land": true, "taps": "G" }, { "name": "Leaf-Crowned Elder", "idx": 9, "num": 43, "is_land": false, "power": 3, "toughness": 5 }, { "name": "Treefolk Harbinger", "idx": 11, "num": 55, "is_land": false, "power": 0, "toughness": 3 }], "vial_counters": [], "hand": [{ "num": 20, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 49, "land_drops_left": 1 },
+  "opponent": { "life": 6, "battlefield": [{ "name": "4/4 Creature", "idx": 7, "num": 500000, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Plains", "idx": 0, "num": 100026, "is_land": true }, { "name": "Plains", "idx": 1, "num": 100043, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100035, "is_land": true }, { "name": "Plains", "idx": 3, "num": 100039, "is_land": true }], "library_size": 48, "hand_size": 7, "graveyard": ["Archangel of Thune"] },
+  "heuristic_default": 0,
+  "ai_pick": 0,
+  "candidates": [{ "index": 0, "name": "Timber Protector" }],
+  "note": "reply a candidate index to cast that spell WITHOUT paying its mana cost, or -1 to decline. Default = the AI's pick."
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 25,
+  "main_ordinal": 5,
+  "type": "main_phase",
+  "turn": 6,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 6, "card": "Burgeoning" }],
+  "events": [{ "turn": 6, "kind": "ability", "text": "Leaf-Crowned Elder: revealed Timber Protector" }, { "turn": 6, "kind": "kinship", "text": "Timber Protector -- cast for free from kinship (enters play)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Bosk Banneret", "idx": 6, "num": 4, "is_land": false, "power": 2, "toughness": 4 }, { "name": "Dauntless Dourbark", "idx": 13, "num": 8, "is_land": false, "power": 12, "toughness": 12 }, { "name": "Dungrove Elder", "idx": 12, "num": 10, "is_land": false, "power": 6, "toughness": 6 }, { "name": "Forest", "idx": 4, "num": 24, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 5, "num": 36, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 8, "num": 23, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 10, "num": 30, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 14, "num": 27, "is_land": true, "taps": "G" }, { "name": "Leaf-Crowned Elder", "idx": 9, "num": 43, "is_land": false, "power": 4, "toughness": 6 }, { "name": "Timber Protector", "idx": 15, "num": 53, "sick": true, "is_land": false, "power": 4, "toughness": 6 }, { "name": "Treefolk Harbinger", "idx": 11, "num": 55, "is_land": false, "power": 1, "toughness": 4 }], "vial_counters": [], "hand": [{ "num": 5, "name": "Burgeoning", "cost": "{G}", "mv": 1, "kind": "permanent" }, { "num": 20, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 47, "land_drops_left": 1 },
+  "opponent": { "life": 6, "battlefield": [{ "name": "4/4 Creature", "idx": 7, "num": 500000, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Plains", "idx": 0, "num": 100026, "is_land": true }, { "name": "Plains", "idx": 1, "num": 100043, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100035, "is_land": true }, { "name": "Plains", "idx": 3, "num": 100039, "is_land": true }], "library_size": 48, "hand_size": 7, "graveyard": ["Archangel of Thune"] },
+  "plans": [
+    { "index": 0, "summary": "land=Forest; cast: Burgeoning", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Burgeoning"], "actions": [{ "card": "Burgeoning" }] },
+    { "index": 1, "summary": "land=none; cast: Burgeoning", "declared_order_payability": "not_verified", "land": null, "casts": ["Burgeoning"], "actions": [{ "card": "Burgeoning" }] },
+    { "index": 2, "summary": "land=Forest; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Forest", "casts": [], "actions": [] },
+    { "index": 3, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+}
+  ],
+  "final_events": [
+    { "turn": 6, "kind": "combat", "text": "⚔ attacked: Bosk Banneret (2), Leaf-Crowned Elder (4), Treefolk Harbinger (1), Dungrove Elder (6), Dauntless Dourbark (12) — 25 to opponent (6→-19)" }
+  ]
+}
