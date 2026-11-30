@@ -687,6 +687,22 @@ add_executable(mtg-test
     test/unit/test_free_turns.cpp
 )
 target_link_libraries(mtg-test PRIVATE mtg-core doctest::doctest)
+# The test target has a large PCH and each concurrent GCC frontend consumed
+# over 1 GiB in measured parallel builds on a 23 GiB host (2026-11-30).
+# Retain the build's -j<nproc> setting; bound only these memory-heavy compiles.
+if(CMAKE_GENERATOR MATCHES "Ninja" AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    cmake_host_system_information(RESULT _mtg_total_memory_mb QUERY TOTAL_PHYSICAL_MEMORY)
+    if(_mtg_total_memory_mb GREATER 4096)
+        # Leave 3 GiB for the OS/viewer; use peak rather than average RSS for
+        # the compiler allowance. The measured host admits 15 test compiles.
+        math(EXPR _mtg_test_compile_jobs "(${_mtg_total_memory_mb} - 3072) / 1400")
+        if(_mtg_test_compile_jobs LESS 1)
+            set(_mtg_test_compile_jobs 1)
+        endif()
+        set_property(GLOBAL APPEND PROPERTY JOB_POOLS mtg_test_compile=${_mtg_test_compile_jobs})
+        set_property(TARGET mtg-test PROPERTY JOB_POOL_COMPILE mtg_test_compile)
+    endif()
+endif()
 # Regression already runs the engine, scenario corpus, and saved-reference replay. Compile only
 # this small set of direct engine checks for its routine gate; the full 377-source unit target
 # remains available for the occasional complete run and Windows CI.
