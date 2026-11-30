@@ -1,13 +1,3 @@
 {
- "entries": [
-  {
-   "branch": "wip/maze-gen2",
-   "head_since": "2026-11-30T23:10:40Z",
-   "heartbeat": "2026-11-30T23:21:57Z",
-   "host": "550a08fdc1f3",
-   "id": "550a08fdc1f3:wip/maze-gen2",
-   "joined": "2026-11-30T23:10:40Z",
-   "note": "Maze's End keep profile, audited GT, and memory-safe 32-job test build"
-  }
- ]
+ "entries": []
 }
