@@ -1,8 +1,8 @@
 {
   "merge": [
     {
-      "cards": ["Sacred Foundry", "Inspiring Vantage"],
-      "why": "Both provide red or white mana from an opening hand. Vantage can usually be played before its tapped-entry restriction applies; Foundry's optional life payment is a small cost for this deck. This merges mulligan buckets only, while games still play the actual lands."
+      "cards": ["Sacred Foundry", "Inspiring Vantage", "Arid Mesa"],
+      "why": "All three provide early red or white mana. Vantage can usually be played before its tapped-entry restriction applies; Mesa can fetch Foundry or a basic land. Their life-cost differences rarely change an opening keep. Mesa's shuffle changes clairvoyant rollout draws but is not a reason to keep a separate mulligan bucket. Games still play the actual lands."
     }
   ]
 }
