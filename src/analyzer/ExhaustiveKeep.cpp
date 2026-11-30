@@ -880,7 +880,7 @@ static std::string RolloutConfigDigest(const Decklist& deck, const MulliganProfi
 //   4 = per-deck bucket POLICY constrains the clustering (2026-08-23, BucketPolicy.h). keep_apart
 //       vetoes a union, so the same inputs can now yield different classes depending on a file the
 //       old cache key knew nothing about.
-static constexpr int kDiscoveryVersion = 4;
+static constexpr int kDiscoveryVersion = 5;  // substituted probe cards now keep a stable game-card ID
 
 static EquivReport BuildEquivalenceClasses(const Decklist& deck, const MulliganProfile& profile,
                                            const ExhaustiveKeepConfig& cfg,
