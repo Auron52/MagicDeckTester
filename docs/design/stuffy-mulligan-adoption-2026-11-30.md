@@ -1,0 +1,9 @@
+# Stuffy Doll exhaustive mulligan adoption (2026-11-30)
+
+The K=17 table generated on the frozen `bloodsun-suite-pause` checkout in 7 h 40 m with PGO+LTO, depth 1 and budget 3 ms. It covers 202,082 size-seven bucket hands. The opening-hand bucket policy is documented in `stuffy-mulligan-buckets-2026-11-30.md`; it keeps Plains separate and groups Sacred Foundry, Inspiring Vantage, and Arid Mesa. The generated policy and poolable raw sidecar are shipped as gzip artifacts.
+
+The generator's artifact check passed. Its paired keep comparison against static stopped after four seed pairs at **-0.18750 turns** (t=-14.90, 4/4 improved). The confounded bottoming comparison against lookahead stopped after four seed pairs at **-0.10625 turns** (t=-16.16, 4/4 improved). Negative deltas favour the exhaustive policy. The frozen run's play digest was `930edd2a7c1ff572`; an isolated probe with the latest shared Release source reproduced that exact digest at the generation settings.
+
+Smoke and regression were measured on the latest shared source with the gzip artifacts attached. The four smoke rows all improved. Regression's seven rows moved; some individual small rows slowed, but the game-count-weighted aggregate improved by approximately 0.075 turns over 1,435 games. The exact baseline-off and artifact-on replay matched both tiers, and the attribution checker found **zero unexplained changes**: all 936 changed regression games were due to mulligan count, bottom choice, or bottomed-card order. Smoke and regression ground truth were accepted with their per-game logs. The overnight tier is left for the next pooled periodic checkpoint.
+
+The artifact was generated before a later shared-branch source change. The matching play digest at generation settings establishes that the table remained internally consistent and compatible with the adoption measurement. The value-leaf stage follows this adoption.

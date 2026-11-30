@@ -1,8 +1,9 @@
-# Regression ground truth -- commit ca6d50b85  date 2026-11-30
+# Regression ground truth -- commit b861b0919  date 2026-11-30
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (smoke, 2026-11-29): MTG_UO_DFS_MEMO_NEAREST (exact memo) frees budget: dragonstorm_regression_d5_s2002 gi171 play moves at the same score (T6); no slower or faster game
 # accepted-with-regressions (regression, 2026-11-29): MTG_UO_DFS_MEMO_NEAREST (exact memo) frees budget: dragonstorm_regression_d5_s2002 gi171 play moves at the same score (T6); no slower or faster game
 # accepted-with-regressions (overnight, 2026-11-30): Periodic full checkpoint measured ca6d50b85 (2026-11-30, 32 threads: 843 jobs, 809713 games, batch 73 min, 38.8 worker-h; Blood Sun paused in all tiers by 60241b550). Searched pooled -0.0024 t/game, 982 faster/396 slower, 1 win->unwon. All 396 slower replayed at d8 b0: 189 recover (creature_giving 52, landfall 23, zombies 16, cyclone 13, misc); 203 Elves 123/Worldfire 80 reproduce the old turn exactly with MTG_EXHAUSTIVE_PROFILE=none MTG_VALUE_PROFILE=none at the old d5/d3 settings = keep-table+value-leaf adoptions (167448402/87b0da3ad, ed3c31d3c/c0ccc6440; decks net -0.128/-0.154 t/game); Maze's End 2 unrecovered (d5 s7007 g102 4->5, s5005 g255 5->6) + 2 d8 b0 replays still running (s6006 g251, s7007 g303), deck net -0.018 t/game, root cause owed. d0 pooled -0.0036 (Worldfire keep-table churn 914 unwon/992 won). Carried: 11-14 Spirits USER fetch-hold drop (horizon variant pending USER, docs/design/handoff-mana-overnight-2026-11-14.md); 11-26 debt in docs/design/overnight-rebaseline-2026-11-26.md.
+# accepted-with-regressions (regression, 2026-11-30): Stuffy keep-table adoption: all 936 changed regression games attributed to mulligan count, bottom choice, or bottomed-card order; zero unexplained; paired keep and confounded bottoming A/Bs both passed.
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
@@ -39,10 +40,10 @@ sea_smoke_d0_s1001=6.2460/6fa6bb3f885aa840
 sea_smoke_d3_s1001=5.8600/4f12927ed031bf83
 sea_smoke_d5_s1001=5.8100/a25fe6bd63d91404
 sea2hg_smoke_d5_s1001=6.5200/878c67a93f45dfa0
-stuffy_smoke_d0_s1001=5.9450/2dbb77e56547d0db
-stuffy_smoke_d3_s1001=4.6000/ab8008a0b49cc9c4
-stuffy_smoke_d5_s1001=4.6200/bb00d93855cdf321
-stuffy2hg_smoke_d5_s1001=4.6800/62f0aa9fd36e3930
+stuffy_smoke_d0_s1001=5.7870/d5c1dd0bd554b4c2
+stuffy_smoke_d3_s1001=4.4400/8d2b155f751fa2ef
+stuffy_smoke_d5_s1001=4.5100/182172e185ec0952
+stuffy2hg_smoke_d5_s1001=4.6000/a03668e63384ccaa
 morph_smoke_d0_s1001=4.7290/b921c4823d7493eb
 morph_smoke_d3_s1001=3.9800/1c976242fe19f916
 morph_smoke_d5_s1001=4.0500/a3e311e382409e80
@@ -327,13 +328,13 @@ boars_regression_d3_s30261=4.6000/51b7d682e20dada8
 boars_regression_d5_s30261=4.6000/51b7d682e20dada8
 sea_regression_d3_s30011=5.6000/25390dba696c15e5
 sea_regression_d5_s30011=5.6000/452c6fea87ea3419
-stuffy_regression_d0_s2002=6.0110/a11bb3470d883bcf
-stuffy_regression_d3_s2002=4.5000/4ac6c297cfe688e4
-stuffy_regression_d5_s2002=4.5400/4f4043dc39d3c07a
-stuffy_regression_d5_s3003=4.6333/fefdcca6152bf3ba
-stuffy2hg_regression_d5_s2002=4.7733/7f48d7c8ddab35c4
-stuffy_regression_d3_s30071=4.0000/093ed8b9f77d39cb
-stuffy_regression_d5_s30071=4.0000/093ed8b9f77d39cb
+stuffy_regression_d0_s2002=5.8930/1d1fe5d6c176af50
+stuffy_regression_d3_s2002=4.6200/5c7a24a44115766d
+stuffy_regression_d5_s2002=4.6467/9a784f6ba1ee02ea
+stuffy_regression_d5_s3003=4.4267/e80a71e08d03fd60
+stuffy2hg_regression_d5_s2002=5.0000/236d777940756c6d
+stuffy_regression_d3_s30071=4.2000/31c6889a50049af1
+stuffy_regression_d5_s30071=4.2000/31c6889a50049af1
 morph_regression_d0_s2002=4.7570/40589be09009b966
 morph_regression_d3_s2002=4.0267/447efc68ceb587b9
 morph_regression_d5_s2002=4.0333/5c405c08af614684
