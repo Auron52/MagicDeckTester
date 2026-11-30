@@ -1,4 +1,18 @@
 {
+  "keep_apart": [
+    {
+      "cards": ["Plains", "Sacred Foundry"],
+      "why": "Plains cannot produce red; a keep with Plains can lack mana for the deck's red spells."
+    },
+    {
+      "cards": ["Plains", "Inspiring Vantage"],
+      "why": "Plains cannot produce red; Vantage can when played early."
+    },
+    {
+      "cards": ["Plains", "Arid Mesa"],
+      "why": "Plains cannot produce red; Mesa can fetch a Mountain or Sacred Foundry."
+    }
+  ],
   "merge": [
     {
       "cards": ["Sacred Foundry", "Inspiring Vantage", "Arid Mesa"],

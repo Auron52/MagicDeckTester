@@ -22,8 +22,19 @@ opening keep needs a separate Mesa bucket. The three-land merge is a judgment
 based on the cards' mana access and the user's 2026-11-30 preference, not a claim
 that the paired signatures match.
 
-The same 100 probes automatically merged Boros Reckoner with Spiteful Sliver.
-If that merge survives the generator's 400-probe discovery, the two merged
-groups give K=16 and 140,531 size-seven bucket compositions, versus 410,429
-unmerged card compositions. The official screen and discovery may change K;
-do not pin it from this preliminary probe.
+The 100 probes also merged Boros Reckoner with Spiteful Sliver, but that did
+not survive the official 400-probe discovery. Instead, the 400-probe run
+automatically merged **Plains with Foundry**. The forced red/white-land merge
+then pulled Plains into a 12-card bucket with Foundry, Vantage, and Mesa: K=16,
+140,397 size-seven hands. This is unsound for keep decisions because Plains
+cannot pay for Blasphemous Act or Chain Reaction. We stopped that generation
+after roughly 5,500 floor cells and archived its journal at
+`logs/Stuffy_Doll_mullgen/Stuffy_Doll.K16-Plains-merged.journal` (SHA-256
+`21ebf2b6184be961ad397962424a4f818fb161793438ddce159e15ddc0fc0d65`).
+
+The revised policy explicitly keeps Plains apart from Foundry, Vantage, and
+Mesa while still merging the three red/white-capable lands. The repeat
+400-probe discovery confirmed K=17. The old K=16 guard refused the intentional
+change; a one-time `MTG_KEEP_ACCEPT_K=1` read of the cached discovery recorded
+K=17 in the profile. The corrected table has 202,082 size-seven hands. Future
+generation runs use the strict K guard again.
