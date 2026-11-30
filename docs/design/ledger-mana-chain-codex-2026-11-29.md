@@ -7,6 +7,12 @@ onto `phase-1-2-deck-analyzer`.
 
 **Last updated: 15:20 UTC 11-29.**
 
+## 2026-11-30 Codex Worldfire pickup (newer than the 11-29 snapshot below)
+
+The Worldfire residual CPU follow-up is committed as `c098b66d6` on `wip/wf-residual`, rebased onto `3f23609e0` and ready to land through the push queue. It adds a sound converter-spent proof to the continuation walk; `MTG_LINE_KEEP_SEQ_WALK_CONV_GATE=0` restores the old fallback. Direct Release A/B on the final code is play-identical for 100 Worldfire and 50 Cyclone games; Cyclone instructions fall 0.416%, Worldfire is flat (+0.001%). Full units pass (4,408 cases, 3,761,820 assertions). Post-rebase smoke passes 263/263 configurations and 82,212 games with no changed game or digest; `check_gt_logs.py` reports 1,527 consistent keys. Both before- and after-rebase reference scans passed for all 323 worktrees. The detailed proof, measurements and exact open order seeds are in `docs/design/worldfire-residual-cpu-2026-11-30.md`.
+
+Worldfire remains **issues** in `mana_clean`: the prior 2,000-game oracle sample has 14 APPLY-DROP-ORDER events. Tutor-before-draw, Ponder-before-Brainstorm and ritual reorder cases need separate payable-order rescue without changing the user-owned cast ranks. The wider line-lever CPU premium remains about +1.6% Worldfire and +1.4% Cyclone on the short diagnostic blocks; the new guard only cuts the converter strand. A full smoke+regression attempt was stopped after finding four Five Colour differences that reproduce on clean-source Release and PGO binaries with this guard both on and off; they are existing regression GT drift, not this patch. The smoke tier is clean.
+
 ## If you are Codex picking this up
 Claude stops when its usage runs out. When it does, its subagents and `run_in_background` waiters stop too. Detached
 (`nohup`/setsid) chains keep running, but **nothing reacts when one finishes unless you look**. The standing program is the
