@@ -62,7 +62,7 @@ Release first: `./build.sh` (never raw `cmake` — see CLAUDE.md; a bare `cmake`
 |------|------|--------|--------|---------|-------|
 | smoke | `--smoke` | < 15 min | ~4.5-6.5 min PGO, 6.5-11 min Release (2026-11-19, 32 cores) | frequently / before every push | 1001 |
 | regression | *(default)* | < 45 min | `--both` (smoke + regression pooled): ~19 min PGO, 22-25 min Release (2026-11-19, 32 cores) | before committing | 2002, 3003 |
-| overnight | `--overnight` | full sweep | 10 h 52 m game batch (2026-11-26, 793 jobs, 12 threads); ~30 min PGO on 29 threads with 578 jobs (2026-11-10) | any time — see below | 4004, 5005, 6006, 7007 |
+| overnight | `--overnight` | full sweep | 73 min game batch on 32 threads (2026-11-30, 843 jobs, 38.8 worker-h; +7 min Release, ~18 min PGO); 10 h 52 m on the 12-thread laptop (2026-11-26, 793 jobs, ~3.3x slower per worker); ~30 min PGO on 29 threads with 578 jobs (2026-11-10) | any time — see below | 4004, 5005, 6006, 7007 |
 
 > **The old < 8 h sizing rule was measured on a faster host and a smaller matrix; it is not a ceiling for the current full tier.**
 > Measured 2026-09-26 on a
