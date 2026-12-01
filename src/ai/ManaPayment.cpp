@@ -15469,6 +15469,58 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     CollectOnDemandCracks(state, lands, lumps);
     if (lands.empty() && lumps.empty())
     { return TapForCostSharedCore(state, cost_in, for_creature, available, honor_legacy_cco); }
+    // Keep blue after a Bloom-blue Ponder while the other Bloom pays a
+    // following Halberdier. =0 restores the ordinary payment.
+    static const bool s_wf_halberdier_blue_reserve = EnvOn("MTG_WF_HALBERDIER_BLUE_RESERVE", true);
+    if (s_wf_halberdier_blue_reserve && g_scripted_tapmode == 4 && !state.scripted_early_ondemand_crack
+        && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
+        && PayingSpellCard() != nullptr && PayingSpellCard()->m_name == "Keldon Halberdier"
+        && cost_in.generic == 4 && cost_in.red == 1 && state.floating_mana.blue > 0)
+    {
+        bool blue_later = false;
+        for (const Card& c : state.ActivePlayer().hand)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            blue_later |= d != nullptr && !d->card.IsLand() && d->card.m_mana_cost.blue > 0;
+        }
+        std::uint64_t blue_hold = 0;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index != state.active_player_index || q.tapped) { continue; }
+            if (q.card.m_name == "Island" || q.card.m_name == "Steam Vents")
+            { blue_hold |= SelfTapSourceHoldBit(state, q.card.m_number); }
+        }
+        if (blue_later && blue_hold != 0)
+        {
+            ManaPool keep;
+            keep.blue = 1;
+            for (const OnDemandCrack& lump : lumps)
+            {
+                bool bloom = false;
+                for (const Permanent& q : state.battlefield)
+                { bloom |= q.card.m_number == lump.num && q.card.m_name == "Lotus Bloom"; }
+                if (!bloom) { continue; }
+                OnDemandCrack red = lump;
+                red.color = "R";
+                const dmgev::PayHoldScope reserve(dmgev::t_pay_hold | blue_hold);
+                RampScratch trial_s(state);
+                ManaPool trial_avail;
+                if (!OnDemandTrial(state, {red}, true, cost_in, for_creature, available,
+                                   trial_avail, honor_legacy_cco, trial_s.Board(), &keep)) { continue; }
+                bool blue_land_left = false;
+                for (const Permanent& q : trial_s.Board().battlefield)
+                {
+                    if (q.controller_index == state.active_player_index && !q.tapped
+                        && (q.card.m_name == "Island" || q.card.m_name == "Steam Vents"))
+                    { blue_land_left = true; break; }
+                }
+                if (!blue_land_left || trial_s.Board().floating_mana.blue < 1) { continue; }
+                if (OnDemandPayWith(state, {red}, true, cost_in, for_creature,
+                                    available, honor_legacy_cco, &keep)) { return true; }
+                return false;
+            }
+        }
+    }
     // A searched line may need the Lake's four black mana for later casts or an activation even
     // when this individual bill is payable by tapping it for one. Try that line on a copy before
     // committing the sacrifice. The pin remains for a later payment if no Lake is crackable yet.

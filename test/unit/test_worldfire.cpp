@@ -490,6 +490,41 @@ TEST_CASE("worldfire: searched Ponder payment can use Bloom blue for a visible s
     CHECK_FALSE(s.scripted_early_ondemand_crack);
 }
 
+TEST_CASE("worldfire: Bloom-blue Ponder line can keep blue through a Halberdier payment")
+{
+    if (!EnvOn("MTG_WF_PONDER_BLOOM_BLUE_PAY", true)
+        || !EnvOn("MTG_WF_HALBERDIER_BLUE_RESERVE", true)) { return; }
+    WorldfireProvider prov;
+    GameState s = WFTutorBase(0);
+    s.m_provider = &prov;
+    WFPut(s, "Island", 9);
+    WFPut(s, "Sandstone Needle", 38);
+    WFPut(s, "Lotus Bloom", 14);
+    WFPut(s, "Lotus Bloom", 15);
+    const Card ponder = WFCard("Ponder", 30);
+    const Card halberdier = WFCard("Keldon Halberdier", 10);
+    const Card brainstorm = WFCard("Brainstorm", 31);
+    s.players[0].hand = {ponder, halberdier, brainstorm};
+    const ScriptedTapMode mode(4);
+    s.scripted_early_ondemand_crack = true;
+    {
+        const SpellSubtypePayScope paying(&ponder);
+        ManaPool available = AvailableManaPool(s);
+        REQUIRE(TapForCostShared(s, ponder.m_mana_cost, false, &available, false));
+    }
+    CHECK_FALSE(s.scripted_early_ondemand_crack);
+    CHECK(s.floating_mana.blue == 2);
+    s.players[0].hand = {halberdier, brainstorm};
+    {
+        const SpellSubtypePayScope paying(&halberdier);
+        ManaPool available = AvailableManaPool(s);
+        REQUIRE(TapForCostShared(s, halberdier.m_mana_cost, true, &available, false));
+    }
+    CHECK_FALSE(s.battlefield[0].tapped);   // Island remains for Brainstorm
+    CHECK(s.floating_mana.blue >= 1);
+    CHECK(s.battlefield.size() == 2);       // both Blooms spent on demand
+}
+
 TEST_CASE("worldfire provider: Rift Bolt is held until the combo; Halberdier is never held")
 {
     WorldfireProvider prov;

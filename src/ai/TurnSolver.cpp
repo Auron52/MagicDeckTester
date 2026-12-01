@@ -102903,11 +102903,14 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         }
         if (bloom && blue_spells >= 2)
         {
+            static const bool s_wf_halberdier_blue_reserve = EnvOn("MTG_WF_HALBERDIER_BLUE_RESERVE", true);
             std::vector<TurnSolver::Plan> extra;
             for (const TurnSolver::Plan& p : all)
             {
                 const bool trailing_halberdier = p.actions.size() == 2
-                    && p.actions[1].kind == Action::Kind::Suspend
+                    && (p.actions[1].kind == Action::Kind::Suspend
+                        || (s_wf_halberdier_blue_reserve
+                            && p.actions[1].kind == Action::Kind::CastFromHand))
                     && p.actions[1].card_name == "Keldon Halberdier";
                 if (p.tapmode_choice != 0
                     || !p.land_to_play.empty()
