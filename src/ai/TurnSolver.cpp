@@ -40211,6 +40211,22 @@ static void AppendTopTutorDrawOrderSignature(std::string& sig, const std::vector
     }
 }
 
+// The searched Worldfire line can draw through Ponder before Overmaster: Ponder fixes the top card,
+// then Overmaster draws it. The ordinary cantrip order also stays available. The action-set signature
+// sorts casts by name, so record this pair's relative order to keep both plans through deduplication.
+static bool WfPonderOvermasterOrderOn()
+{
+    static const bool on = EnvOn("MTG_WF_PONDER_OVERMASTER_ORDER", true);   // DEFAULT ON; =0 restores the old plan set
+    return on;
+}
+static void AppendWfPonderOvermasterSignature(std::string& sig, const std::vector<Action>& acts)
+{
+    if (acts.size() != 2) { return; }
+    const bool po = acts[0].card_name == "Ponder" && acts[1].card_name == "Overmaster";
+    const bool op = acts[0].card_name == "Overmaster" && acts[1].card_name == "Ponder";
+    if (po || op) { sig += po ? "|wf-po:PO" : "|wf-po:OP"; }
+}
+
 static bool TopTutorDrawOrderOn()
 {
     static const bool on = EnvOn("MTG_TOP_TUTOR_DRAW_ORDER", true);   // DEFAULT ON; =0 restores the old plan set
@@ -90787,6 +90803,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
         sig.append(base + s.off, s.len);
     }
     if (TopTutorDrawOrderOn()) { AppendTopTutorDrawOrderSignature(sig, p.actions); }
+    if (WfPonderOvermasterOrderOn()) { AppendWfPonderOvermasterSignature(sig, p.actions); }
     return sig;
 }
 
@@ -94760,10 +94777,27 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             tutor_variant = plan;
             TutorBeforeCantripVariant(tutor_variant->actions);
         }
+        std::optional<TurnSolver::Plan> ponder_overmaster_variant;
+        if (WfPonderOvermasterOrderOn() && g_searched_play && !HumanPlayActive()
+            && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0 && plan.actions.size() == 2
+            && plan.actions[0].kind == Action::Kind::CastFromHand && plan.actions[0].card_name == "Overmaster"
+            && plan.actions[1].kind == Action::Kind::CastFromHand && plan.actions[1].card_name == "Ponder")
+        {
+            ponder_overmaster_variant = plan;
+            std::swap(ponder_overmaster_variant->actions[0], ponder_overmaster_variant->actions[1]);
+            ponder_overmaster_variant->searched_order = true;
+        }
         plans.push_back(std::move(plan));
         if (tutor_variant)
         {
             plans.push_back(std::move(*tutor_variant));
+            workctr::Inc(workctr::kPlanEmit);
+            if (gefcensus::On()) { gefcensus::g_emitted.fetch_add(1, std::memory_order_relaxed); }
+            if (ds_on_push) { ds_on_push(); }
+        }
+        if (ponder_overmaster_variant)
+        {
+            plans.push_back(std::move(*ponder_overmaster_variant));
             workctr::Inc(workctr::kPlanEmit);
             if (gefcensus::On()) { gefcensus::g_emitted.fetch_add(1, std::memory_order_relaxed); }
             if (ds_on_push) { ds_on_push(); }
@@ -96791,6 +96825,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             if (p.land_from_top)           { sig += "|top"; }
         }
         if (TopTutorDrawOrderOn()) { AppendTopTutorDrawOrderSignature(sig, p.actions); }
+        if (WfPonderOvermasterOrderOn()) { AppendWfPonderOvermasterSignature(sig, p.actions); }
         return sig;
     };
     // The autonomous signature goes through the arena builder (identical string, see PlanSigFastOn);

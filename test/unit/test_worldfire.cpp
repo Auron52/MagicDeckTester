@@ -8,6 +8,7 @@
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/EffectHandler.h"
+#include "core/EnvFlags.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
@@ -327,6 +328,32 @@ TEST_CASE("worldfire: searched play keeps both tutor-to-top and cantrip orders")
         CHECK(tutor_first > 0);
         CHECK(draw_first > 0);
     }
+}
+
+TEST_CASE("worldfire: searched Ponder before Overmaster keeps the top-card draw line")
+{
+    if (!EnvOn("MTG_WF_PONDER_OVERMASTER_ORDER", true)) { return; }
+    WorldfireProvider prov;
+    GameState s = WFTutorBase(1);
+    s.m_provider = &prov;
+    s.players[0].lands_played_this_turn = 1;
+    WFPut(s, "Island", 11);
+    s.players[0].hand = {WFCard("Overmaster", 30), WFCard("Ponder", 31)};
+    const bool saved = g_searched_play;
+    TurnSolver::SetSearchedPlay(true);
+    const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+    TurnSolver::SetSearchedPlay(saved);
+    bool found_default = false, found_top_draw = false;
+    for (const auto& p : plans)
+    {
+        if (p.actions.size() != 2) { continue; }
+        if (p.actions[0].card_name == "Overmaster" && p.actions[1].card_name == "Ponder")
+        { found_default = true; }
+        if (p.actions[0].card_name == "Ponder" && p.actions[1].card_name == "Overmaster" && p.searched_order)
+        { found_top_draw = true; }
+    }
+    CHECK(found_default);
+    CHECK(found_top_draw);
 }
 
 TEST_CASE("worldfire provider: Rift Bolt is held until the combo; Halberdier is never held")
