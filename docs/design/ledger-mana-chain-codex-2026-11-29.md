@@ -7,6 +7,10 @@ onto `phase-1-2-deck-analyzer`.
 
 **Last updated: 15:20 UTC 11-29.**
 
+## 2026-12-01 Worldfire tutor-order pickup
+
+The `wip/wf-residual` follow-up adds a searched tutor-to-top-before-draw plan variant (`MTG_TOP_TUTOR_DRAW_ORDER`, default on) while retaining draw-before-tutor. The six original tutor oracle seeds now clear in five cases; seed 33001048 still emits a report whose dropped `Seething Song` is not in the printed `{Ponder, Personal Tutor}` plan, requiring oracle/apply-path investigation. Full smoke changed only Worldfire/2HG (one slower game recovered at depth 8/unlimited budget); full regression changed only those decks (two faster, zero slower). Fresh A/B: standard Worldfire 2,000 games net 23 turns faster, 2HG 500 games net 1 turn slower, with all 21 individual slower games recovered at depth 8/unlimited budget. The full measurements and remaining order seeds are in `docs/design/worldfire-residual-cpu-2026-11-30.md`. Smoke/regression GT and the 1,527-key consistency check are complete; the code/GT batch is pending queue landing. Other Worldfire ritual/cantrip orders and the wider line-lever CPU premium remain open.
+
 ## 2026-11-30 Codex Worldfire pickup (newer than the 11-29 snapshot below)
 
 The Worldfire residual CPU follow-up is committed as `c098b66d6` on `wip/wf-residual`, rebased onto `3f23609e0` and ready to land through the push queue. It adds a sound converter-spent proof to the continuation walk; `MTG_LINE_KEEP_SEQ_WALK_CONV_GATE=0` restores the old fallback. Direct Release A/B on the final code is play-identical for 100 Worldfire and 50 Cyclone games; Cyclone instructions fall 0.416%, Worldfire is flat (+0.001%). Full units pass (4,408 cases, 3,761,820 assertions). Post-rebase smoke passes 263/263 configurations and 82,212 games with no changed game or digest; `check_gt_logs.py` reports 1,527 consistent keys. Both before- and after-rebase reference scans passed for all 323 worktrees. The detailed proof, measurements and exact open order seeds are in `docs/design/worldfire-residual-cpu-2026-11-30.md`.

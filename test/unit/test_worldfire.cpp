@@ -293,6 +293,42 @@ TEST_CASE("worldfire provider: the tutors fetch only missing combo pieces")
     }
 }
 
+TEST_CASE("worldfire: searched play keeps both tutor-to-top and cantrip orders")
+{
+    WorldfireProvider prov;
+    for (const auto& [draw_name, tutor_name] : { std::pair{"Brainstorm", "Mystical Tutor"},
+                                                std::pair{"Ponder", "Personal Tutor"} })
+    {
+        GameState s = WFTutorBase(0);
+        s.m_provider = &prov;
+        s.players[0].lands_played_this_turn = 1;
+        WFPut(s, "Island", 10);
+        WFPut(s, "Island", 11);
+        s.players[0].hand = { WFCard(draw_name, 30), WFCard(tutor_name, 31) };
+        const bool saved = g_searched_play;
+        TurnSolver::SetSearchedPlay(true);
+        const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+        TurnSolver::SetSearchedPlay(saved);
+        int tutor_first = 0, draw_first = 0;
+        for (const auto& plan : plans)
+        {
+            int tutor = -1, draw = -1;
+            for (int i = 0; i < static_cast<int>(plan.actions.size()); ++i)
+            {
+                const auto& a = plan.actions[static_cast<std::size_t>(i)];
+                if (a.card_name == tutor_name) { tutor = i; }
+                if (a.card_name == draw_name) { draw = i; }
+            }
+            if (tutor < 0 || draw < 0) { continue; }
+            if (tutor < draw) { ++tutor_first; }
+            else              { ++draw_first; }
+        }
+        INFO(draw_name << " + " << tutor_name);
+        CHECK(tutor_first > 0);
+        CHECK(draw_first > 0);
+    }
+}
+
 TEST_CASE("worldfire provider: Rift Bolt is held until the combo; Halberdier is never held")
 {
     WorldfireProvider prov;

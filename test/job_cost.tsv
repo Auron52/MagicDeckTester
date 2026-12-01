@@ -1,7 +1,7 @@
 # Per-job work UNITS per game, from the last accepted run of each key (test/lib/job_cost.py).
 # Scheduling only (regression.sh turns it into the job's LPT weight) -- never a result.
 alchemist2hg_smoke_d3_s1001	26439
-alchemist2hg_smoke_d5_s1001	21635
+alchemist2hg_smoke_d5_s1001	21637
 alchemist_overnight_d0_s10010	1
 alchemist_overnight_d0_s4004	1
 alchemist_overnight_d0_s6006	1
@@ -17,15 +17,15 @@ alchemist_overnight_d5_s5005	17487
 alchemist_overnight_d5_s6006	18896
 alchemist_overnight_d5_s7007	21065
 alchemist_regression_d0_s2002	1
-alchemist_regression_d3_s2002	12345
+alchemist_regression_d3_s2002	12346
 alchemist_regression_d3_s3003	14060
-alchemist_regression_d3_s30211	58298
+alchemist_regression_d3_s30211	58302
 alchemist_regression_d5_s2002	20839
-alchemist_regression_d5_s3003	16208
+alchemist_regression_d5_s3003	16217
 alchemist_regression_d5_s30211	39443
 alchemist_smoke_d0_s1001	1
-alchemist_smoke_d3_s1001	14155
-alchemist_smoke_d5_s1001	16626
+alchemist_smoke_d3_s1001	14157
+alchemist_smoke_d5_s1001	16629
 angels2hg_overnight_d5_s4004	5227
 angels2hg_overnight_d5_s5005	4457
 angels2hg_overnight_d5_s6006	3904
@@ -1678,8 +1678,8 @@ whiteknights_regression_d5_s3003	399
 whiteknights_smoke_d0_s1001	1
 whiteknights_smoke_d3_s1001	1231
 whiteknights_smoke_d5_s1001	340
-worldfire2hg_regression_d5_s2002	21415
-worldfire2hg_smoke_d5_s1001	20017
+worldfire2hg_regression_d5_s2002	22022
+worldfire2hg_smoke_d5_s1001	20762
 worldfire_overnight_d0_s10010	1
 worldfire_overnight_d0_s4004	1
 worldfire_overnight_d0_s6006	1
@@ -1692,14 +1692,14 @@ worldfire_overnight_d5_s5005	28592
 worldfire_overnight_d5_s6006	21476
 worldfire_overnight_d5_s7007	21247
 worldfire_regression_d0_s2002	1
-worldfire_regression_d3_s2002	14663
+worldfire_regression_d3_s2002	15638
 worldfire_regression_d3_s30401	23281
-worldfire_regression_d5_s2002	19285
-worldfire_regression_d5_s3003	20565
+worldfire_regression_d5_s2002	20740
+worldfire_regression_d5_s3003	19780
 worldfire_regression_d5_s30401	3619
 worldfire_smoke_d0_s1001	1
-worldfire_smoke_d3_s1001	16732
-worldfire_smoke_d5_s1001	23231
+worldfire_smoke_d3_s1001	17165
+worldfire_smoke_d5_s1001	23467
 zombies2hg_overnight_d5_s4004	3464
 zombies2hg_overnight_d5_s5005	3394
 zombies2hg_overnight_d5_s6006	3758

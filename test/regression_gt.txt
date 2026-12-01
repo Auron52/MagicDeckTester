@@ -7,6 +7,8 @@
 # accepted-with-regressions (smoke, 2026-11-30): Stuffy value sidecar nlfit d6b20: held-out 8000-game shape A/B -0.00500 turns at 0.990x units; d6b20 -0.00013 at 0.998x. Scoped smoke/regression four slower games recover at 4x or 16x budget; smoke d3 +0.020, regression d5 s2002 +0.0067.
 # accepted-with-regressions (regression, 2026-11-30): Stuffy value sidecar nlfit d6b20: held-out 8000-game shape A/B -0.00500 turns at 0.990x units; d6b20 -0.00013 at 0.998x. Scoped smoke/regression four slower games recover at 4x or 16x budget; smoke d3 +0.020, regression d5 s2002 +0.0067.
 # accepted-with-regressions (regression, 2026-11-30): Periodic GT correction for three pre-existing stale keys found during Stuffy lease validation: saved 3f23609e0 PGO binary and current Release both produce these same results; fivecolour d5 s3003 improves gi143 T6->T5; fivecolour2hg d5 s2002 and minotaur d5 s3003 retain win turns with changed play digests, no slower game.
+# accepted-with-regressions (smoke, 2026-12-01): Worldfire tutor-to-top before draw variant; smoke gi38 T4->T5 recovers at d8 b0; fresh 2000 standard games 35 faster/13 slower (-23 turns), 500 2HG games 8/8 (+1 turn); all 21 slower recover at d8 b0; full regression 2 faster/0 slower
+# accepted-with-regressions (regression, 2026-12-01): Worldfire tutor-to-top before draw variant; smoke gi38 T4->T5 recovers at d8 b0; fresh 2000 standard games 35 faster/13 slower (-23 turns), 500 2HG games 8/8 (+1 turn); all 21 slower recover at d8 b0; full regression 2 faster/0 slower
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
@@ -21,8 +23,8 @@ mazesend_smoke_d5_s1001=5.2652/00c349f5a62cce0f
 mazesend2hg_smoke_d5_s1001=4.9000/ad094977a2628675
 worldfire_smoke_d0_s1001=7.5040/f18dca648689b4ad
 worldfire_smoke_d3_s1001=4.6000/48ab046b96c46521
-worldfire_smoke_d5_s1001=4.2500/12932f3c48513023
-worldfire2hg_smoke_d5_s1001=4.3000/d25de4d9b71c4c6c
+worldfire_smoke_d5_s1001=4.2750/f5efdfd235bb7329
+worldfire2hg_smoke_d5_s1001=4.3000/cdedeb836942631d
 elves_smoke_d0_s1001=4.8030/e103c288bc7fa594
 elves_smoke_d3_s1001=4.7000/548329ebb00c879f
 elves_smoke_d5_s1001=4.4750/1affb2ae14f7619a
@@ -288,10 +290,10 @@ mazesend_regression_d3_s2002=5.5333/6a11ff0b34d1890c
 mazesend_regression_d5_s2002=5.3587/59b2aa8b2fce543f
 mazesend_regression_d5_s3003=5.3867/f99443ce2a238c6b
 worldfire_regression_d0_s2002=7.5630/2bdc8590f5bba2e8
-worldfire_regression_d3_s2002=4.4000/081d355c612385e5
-worldfire_regression_d5_s2002=4.2833/480d5df96c5371f4
-worldfire_regression_d5_s3003=4.1667/3d363c38a1492ddc
-worldfire2hg_regression_d5_s2002=4.4000/c16d81b09cb8c5d6
+worldfire_regression_d3_s2002=4.4000/85c10bca4e875182
+worldfire_regression_d5_s2002=4.2833/728884b451e5fa78
+worldfire_regression_d5_s3003=4.0833/687ca9f7252e4cfd
+worldfire2hg_regression_d5_s2002=4.4000/180bbbd1e86a3c55
 elves_regression_d0_s2002=4.7670/494ffcd4c458fd92
 elves_regression_d3_s2002=4.3333/2085a13fef8fdd6f
 elves_regression_d5_s2002=4.3167/8f16561528798fc7

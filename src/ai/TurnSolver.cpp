@@ -40031,7 +40031,9 @@ static bool IsPlainCantrip(const Action& a)
 //                    cast payoff is still NOT REPRESENTABLE: the on_cast_trigger_* pair models Eidolon
 //                    of the Great Revel, which damages the CASTER (a punisher, opposite polarity);
 //                    such a card needs a payoff-polarity param, and its check goes here too.
-// Where neither applies, cantrip-first is a strict dominance improvement.
+// Where neither applies, cantrip-first is the default. Tutor-to-top is an exception: drawing
+// before choosing a target and choosing a target before drawing are both kept as searched plans
+// (TutorBeforeCantripVariant), because neither order dominates the other.
 // `niv_ctx`: MTG_NIV_CAST_ORDER's Q2 ruling (USER 2026-10-31) -- Curiosity / Tandem Lookout go ahead of the
 // cantrips only when a Niv is in play or earlier in the plan (`niv_out`: a Niv on the battlefield or cast by
 // this plan; `niv_host`: this Curiosity's host is such a Niv). nullptr = the unconditional hoist.
@@ -40161,6 +40163,58 @@ static void ApplyCantripFirstOrder(const GameState& state, std::vector<Action>& 
     for (Action& a : pre)      { acts.push_back(std::move(a)); }
     for (Action& a : cantrips) { acts.push_back(std::move(a)); }
     for (Action& a : rest)     { acts.push_back(std::move(a)); }
+}
+
+// A tutor-to-top and a draw have two meaningful orders: draw first can reveal a card before the tutor
+// chooses its target, while tutor first can draw the chosen card immediately. Cantrip-first's ordinary
+// partition keeps the first route; this is the second route for searched plans. Moving the tutor in
+// the only plan would erase the first route (Worldfire s2009 wins T3 with Ponder then Mystical Tutor).
+static bool TutorAfterCantrip(const std::vector<Action>& acts)
+{
+    auto draw = std::find_if(acts.begin(), acts.end(), IsPlainCantrip);
+    if (draw == acts.end()) { return false; }
+    auto tutor = [](const Action& a)
+    { return a.kind == Action::Kind::CastFromHand && a.def != nullptr && a.def->params.tutor_to_top; };
+    return std::find_if(draw + 1, acts.end(), tutor) != acts.end();
+}
+
+static void TutorBeforeCantripVariant(std::vector<Action>& acts)
+{
+    auto draw = std::find_if(acts.begin(), acts.end(), IsPlainCantrip);
+    std::stable_partition(draw, acts.end(), [](const Action& a)
+    { return a.kind == Action::Kind::CastFromHand && a.def != nullptr && a.def->params.tutor_to_top; });
+}
+
+static bool TopTutorPrecedesDraw(const std::vector<Action>& acts)
+{
+    bool tutor_seen = false;
+    for (const Action& a : acts)
+    {
+        if (a.kind == Action::Kind::CastFromHand && a.def != nullptr && a.def->params.tutor_to_top)
+        { tutor_seen = true; }
+        if (tutor_seen && IsPlainCantrip(a)) { return true; }
+    }
+    return false;
+}
+
+static void AppendTopTutorDrawOrderSignature(std::string& sig, const std::vector<Action>& acts)
+{
+    if (!TopTutorPrecedesDraw(acts)) { return; }
+    // Preserve every relative tutor/draw position. A single yes/no marker would merge
+    // draw-tutor-draw with tutor-draw-draw when a plan has multiple cantrips.
+    sig += "|top-tutor-draw:";
+    for (const Action& a : acts)
+    {
+        if (a.kind == Action::Kind::CastFromHand && a.def != nullptr && a.def->params.tutor_to_top)
+        { sig.push_back('T'); }
+        else if (IsPlainCantrip(a)) { sig.push_back('D'); }
+    }
+}
+
+static bool TopTutorDrawOrderOn()
+{
+    static const bool on = EnvOn("MTG_TOP_TUTOR_DRAW_ORDER", true);   // DEFAULT ON; =0 restores the old plan set
+    return on;
 }
 
 // --- Canonical cantrip ordering (MTG_CANTRIP_ORDER, DEFAULT OFF -- measurement lever) ----------
@@ -90696,6 +90750,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
         sig.push_back(kPlanSigLetters[s.bucket]);
         sig.append(base + s.off, s.len);
     }
+    if (TopTutorDrawOrderOn()) { AppendTopTutorDrawOrderSignature(sig, p.actions); }
     return sig;
 }
 
@@ -94653,6 +94708,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         // (MayPrecedeCantrip: Curiosity), which the end-sort used to drag back behind the cantrip; now
         // it goes ahead of the cantrip right after its same-plan host (ApplyCantripFirstOrder's pull).
         ApplyCantripFirstOrder(state, plan.actions);   // no-op unless MTG_CANTRIP_FIRST
+        // DEFAULT ON; =0 restores the single cantrip-first plan. A tutor-to-top placed after a
+        // co-planned draw has a distinct reachable result when moved before that draw. Keep both
+        // plan orders so the search can choose from the actual post-draw states.
         if (BfCensusOn()) { bfcensus::g_subsets_scored[1].fetch_add(1, std::memory_order_relaxed); }
         if (enumstats::Enabled()) { enumstats::g_e_surv.fetch_add(1, std::memory_order_relaxed); }
         if (dup_twin)
@@ -94660,7 +94718,20 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             plan.land_tie_key = dupactfold::kTwinTag;
             dupactfold::g_pushed.fetch_add(1, std::memory_order_relaxed);
         }
+        std::optional<TurnSolver::Plan> tutor_variant;
+        if (TopTutorDrawOrderOn() && g_searched_play && !HumanPlayActive() && TutorAfterCantrip(plan.actions))
+        {
+            tutor_variant = plan;
+            TutorBeforeCantripVariant(tutor_variant->actions);
+        }
         plans.push_back(std::move(plan));
+        if (tutor_variant)
+        {
+            plans.push_back(std::move(*tutor_variant));
+            workctr::Inc(workctr::kPlanEmit);
+            if (gefcensus::On()) { gefcensus::g_emitted.fetch_add(1, std::memory_order_relaxed); }
+            if (ds_on_push) { ds_on_push(); }
+        }
         // Diagnostic for a single enumeration that grows past the RSS watchdog
         // before its usual exit-time census can report the board and action menu.
         static const bool s_enum_grow_trace = EnvOn("MTG_ENUM_GROW_TRACE");
@@ -96683,6 +96754,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             if (p.land_slot != 0)          { sig += "|at" + std::to_string(static_cast<int>(p.land_slot)); }
             if (p.land_from_top)           { sig += "|top"; }
         }
+        if (TopTutorDrawOrderOn()) { AppendTopTutorDrawOrderSignature(sig, p.actions); }
         return sig;
     };
     // The autonomous signature goes through the arena builder (identical string, see PlanSigFastOn);
