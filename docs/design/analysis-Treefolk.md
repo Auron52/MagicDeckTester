@@ -49,6 +49,13 @@ costs, types, and P/T were fetched for each new card before implementation.
 - User's pre-existing `.vscode/settings.json` modification is unrelated and preserved.
 - Second main remains off: no Treefolk card turns combat damage or tapped attackers into a resource usable in this deck's post-combat main. Great Oak Guardian's untap does not enable a post-combat line here.
 
+## Mulligan profile adoption (2026-12-01)
+
+- The exhaustive fast recipe generated a 13-bucket, R30 keep and bottom policy. The measured generation setting was depth 1, budget 1 ms (rank correlation 0.9982 against depth 5, budget 20 ms); generation completed in about nine hours.
+- The keep A/B improved average win turn by 0.0578 over static across five seed pairs. The confounded bottoming A/B improved it by 0.0640 across four pairs. Both cleared the adoption bar.
+- Smoke, regression, and overnight Treefolk ground truth were rebaselined after per-game attribution. Every searched slower game (6, 42, and 94 respectively) had a different kept hand. The 2 regression and 12 overnight same-hand digest changes matched the old digest when lookahead bottoming was restored, isolating bottoming-method residue rather than a play-logic leak.
+- The shipped policy and poolable raw sidecar are compressed in the deck folder. Replaying all four smoke keys against the compressed policy matched the accepted per-game logs byte for byte. The full unit suite and ground-truth consistency check passed.
+
 ## Codex-play sweep
 
 - commit: `c320685cacbe` plus the uncommitted Treefolk implementation in this analysis; the rebuilt binary was used for the corrected repro and seeds 500010–500014.

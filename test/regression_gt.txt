@@ -3,6 +3,10 @@
 # accepted-with-regressions (overnight, 2026-11-30): Periodic full checkpoint measured ca6d50b85 (2026-11-30, 32 threads: 843 jobs, 809713 games, batch 73 min, 38.8 worker-h; Blood Sun paused in all tiers by 60241b550). Searched pooled -0.0024 t/game, 982 faster/396 slower, 1 win->unwon. All 396 slower replayed at d8 b0: 189 recover (creature_giving 52, landfall 23, zombies 16, cyclone 13, misc); 203 Elves 123/Worldfire 80 reproduce the old turn exactly with MTG_EXHAUSTIVE_PROFILE=none MTG_VALUE_PROFILE=none at the old d5/d3 settings = keep-table+value-leaf adoptions (167448402/87b0da3ad, ed3c31d3c/c0ccc6440; decks net -0.128/-0.154 t/game); Maze's End 2 unrecovered (d5 s7007 g102 4->5, s5005 g255 5->6) + 2 d8 b0 replays still running (s6006 g251, s7007 g303), deck net -0.018 t/game, root cause owed. d0 pooled -0.0036 (Worldfire keep-table churn 914 unwon/992 won). Carried: 11-14 Spirits USER fetch-hold drop (horizon variant pending USER, docs/design/handoff-mana-overnight-2026-11-14.md); 11-26 debt in docs/design/overnight-rebaseline-2026-11-26.md.
 # accepted-with-regressions (smoke, 2026-12-01): Worldfire Brainstorm planned-copy put-back: smoke d5 gi22 T3->T4; regression d5 s2002 gi6 T4->T5 and s3003 gi4 T3->T6; all recover at 4x, 16x, and depth8 unlimited. Held-out 2000 standard games net -10 win turns and 500 2HG net -4; non-Worldfire rows unchanged.
 # accepted-with-regressions (regression, 2026-12-01): Worldfire Brainstorm planned-copy put-back: smoke d5 gi22 T3->T4; regression d5 s2002 gi6 T4->T5 and s3003 gi4 T3->T6; all recover at 4x, 16x, and depth8 unlimited. Held-out 2000 standard games net -10 win turns and 500 2HG net -4; non-Worldfire rows unchanged.
+# accepted-with-regressions (regression, 2026-11-30): Stuffy keep-table adoption: all 936 changed regression games attributed to mulligan count, bottom choice, or bottomed-card order; zero unexplained; paired keep and confounded bottoming A/Bs both passed.
+# accepted-with-regressions (regression, 2026-12-01): Treefolk exhaustive keep adoption: 42 searched slower games have changed kept hands; 2 same-hand digest changes reproduce old play with lookahead bottoming; confounded keep and bottoming A/B both improved
+# accepted-with-regressions (smoke, 2026-12-01): Treefolk exhaustive keep adoption: all 6 searched slower smoke games changed kept hands; both off/on replays reproduce baselines; keep and confounded bottoming A/B improved
+# accepted-with-regressions (overnight, 2026-12-01): Treefolk exhaustive keep adoption: 94 searched slower games arise from changed kept hands; 12 same-hand digest changes reproduce old play with lookahead bottoming; off/on replays reproduce baselines; confounded keep and bottoming A/B improved
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
@@ -266,10 +270,10 @@ merfolkturns_smoke_d0_s1001=5.9040/ab3ee5c581f09509
 merfolkturns_smoke_d3_s1001=5.4600/9d159a92759a04cc
 merfolkturns_smoke_d5_s1001=5.5300/ba0fe25beb7fb28b
 merfolkturns2hg_smoke_d3_s1001=5.6000/328239bb41524a66
-treefolk_smoke_d0_s1001=5.9480/6ea031566d1bd1cf
-treefolk_smoke_d3_s1001=5.3800/73612fc7f04c9e7b
-treefolk_smoke_d5_s1001=5.3500/64508de9b5427ebf
-treefolk2hg_smoke_d3_s1001=5.8000/95f3c81c80e44813
+treefolk_smoke_d0_s1001=5.8300/c2e52ce591a77eec
+treefolk_smoke_d3_s1001=5.2400/4ecd3c7fa6b8a81b
+treefolk_smoke_d5_s1001=5.2300/18443fc9c6fef9f2
+treefolk2hg_smoke_d3_s1001=5.7000/98b60858266b715f
 
 # --- regression ---
 zombies_regression_d3_s30281=4.0000/617916b09aa10b53
@@ -688,11 +692,11 @@ merfolkturns_regression_d0_s2002=5.8910/0b3115e713449902
 merfolkturns_regression_d3_s2002=5.2000/0806ca488d13a918
 merfolkturns_regression_d5_s2002=5.3200/4452be2ded693aa5
 merfolkturns_regression_d5_s3003=5.4400/0640528e49a98cef
-treefolk_regression_d0_s2002=5.9830/252ed778d742f021
-treefolk_regression_d3_s2002=5.1600/1f527b15dc2aa03e
-treefolk_regression_d5_s2002=5.2067/15d21de99a28ebd1
-treefolk_regression_d5_s3003=5.2133/b69c8e11c12ebead
-treefolk2hg_regression_d5_s2002=5.4667/a4091facd2b71f27
+treefolk_regression_d0_s2002=5.8740/d3176199f30ed0b7
+treefolk_regression_d3_s2002=5.2133/f22cb1b734eb7dc9
+treefolk_regression_d5_s2002=5.2467/9e32247102941ab1
+treefolk_regression_d5_s3003=5.2400/5b1500dfbb8ba045
+treefolk2hg_regression_d5_s2002=5.6333/dd12514ab67d10f4
 
 # --- overnight ---
 zombies_overnight_d3_s30381=4.0000/22263bc570ec2c81
@@ -1528,13 +1532,13 @@ merfolkturns_overnight_d5_s6006=5.4260/860f3cadc66f92d9
 merfolkturns_overnight_d5_s7007=5.4351/67e673b7f35c7cdf
 merfolkturns_overnight_d3_s30161=5.3333/15a6c8ef87ecbf8d
 merfolkturns_overnight_d5_s30161=5.3333/15a6c8ef87ecbf8d
-treefolk_overnight_d0_s4004=5.9550/1e4ed8515f165a40
-treefolk_overnight_d0_s6006=5.9710/4366b533bfa5c0f3
-treefolk_overnight_d0_s8008=5.9735/4ba5d5830e4d30d8
-treefolk_overnight_d0_s10010=5.9715/0b8f719456f2b7f6
-treefolk_overnight_d3_s4004=5.2640/7f561a88d25a5297
-treefolk_overnight_d5_s4004=5.2367/dff3b761e4069227
-treefolk_overnight_d5_s5005=5.1867/050ab629735a423e
-treefolk_overnight_d5_s6006=5.2267/df90b8a1c8916cc8
-treefolk_overnight_d5_s7007=5.2200/68f4f047e199354a
-treefolk2hg_overnight_d5_s4004=5.6750/8d92ab060feb06d8
+treefolk_overnight_d0_s4004=5.8340/73efcba8a743adc5
+treefolk_overnight_d0_s6006=5.8635/1066b881d7c35872
+treefolk_overnight_d0_s8008=5.8435/9402b0298c51c4ea
+treefolk_overnight_d0_s10010=5.8450/a789123b8b6c801a
+treefolk_overnight_d3_s4004=5.2000/c67c6a442d8fcefd
+treefolk_overnight_d5_s4004=5.2167/0e264f44fe00d273
+treefolk_overnight_d5_s5005=5.2000/0513c8dfb9e35548
+treefolk_overnight_d5_s6006=5.2367/2289d2edc0728f66
+treefolk_overnight_d5_s7007=5.2033/44be147b33ab236a
+treefolk2hg_overnight_d5_s4004=5.7750/54227d445cfc96ad

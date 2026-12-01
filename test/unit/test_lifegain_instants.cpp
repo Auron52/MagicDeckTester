@@ -232,6 +232,7 @@ TEST_CASE("ApplyCastLifegain: Heroes' Reunion is ONE event of 7")
 
 TEST_CASE("ApplyCastLifegain: Rest for the Weary reads the landfall condition AS IT RESOLVES")
 {
+    EnsureCardsLi();
     const CardDefinition& rw = DefLi("Rest for the Weary");
 
     SUBCASE("no land entered this turn: 4")
