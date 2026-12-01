@@ -516,40 +516,43 @@ TEST_CASE("worldfire: Bloom red bank pays suspend without tapping Vents")
     CHECK_FALSE(s.battlefield[1].tapped);  // Vents's blue is still available for Ponder.
 }
 
-TEST_CASE("worldfire: two red suspends and Preordain offer a Bloom-red plan sibling")
+TEST_CASE("worldfire: two red suspends and a blue cantrip offer a Bloom-red plan sibling")
 {
     if (!EnvOn("MTG_WF_BLOOM_RED_BANK", true)
         || !EnvOn("MTG_WF_BLOOM_RED_DOUBLE_SUSPEND", true)) { return; }
     WorldfireProvider prov;
-    GameState s = WFTutorBase(0);
-    s.m_provider = &prov;
-    s.deck_has_ondemand_sac = true;
-    s.players[0].lands_played_this_turn = 1;
-    WFPut(s, "Steam Vents", 54);
-    WFPut(s, "Lotus Bloom", 14);
-    s.players[0].hand = {WFCard("Preordain", 30), WFCard("Keldon Halberdier", 31),
-                         WFCard("Keldon Halberdier", 32)};
-    const bool saved = g_searched_play;
-    TurnSolver::SetSearchedPlay(true);
-    const auto plans = TurnSolver::EnumerateMainPlans(s, true);
-    TurnSolver::SetSearchedPlay(saved);
-    bool ordinary = false, banked = false;
-    for (const auto& p : plans)
+    for (const char* cantrip_name : {"Preordain", "Ponder"})
     {
-        bool preordain = false;
-        int suspends = 0;
-        for (const Action& a : p.actions)
+        GameState s = WFTutorBase(0);
+        s.m_provider = &prov;
+        s.deck_has_ondemand_sac = true;
+        s.players[0].lands_played_this_turn = 1;
+        WFPut(s, "Steam Vents", 54);
+        WFPut(s, "Lotus Bloom", 14);
+        s.players[0].hand = {WFCard(cantrip_name, 30), WFCard("Keldon Halberdier", 31),
+                             WFCard("Keldon Halberdier", 32)};
+        const bool saved = g_searched_play;
+        TurnSolver::SetSearchedPlay(true);
+        const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+        TurnSolver::SetSearchedPlay(saved);
+        bool ordinary = false, banked = false;
+        for (const auto& p : plans)
         {
-            preordain |= a.kind == Action::Kind::CastFromHand && a.card_name == "Preordain";
-            suspends += a.kind == Action::Kind::Suspend
-                && (a.card_name == "Keldon Halberdier" || a.card_name == "Rift Bolt");
+            bool cantrip = false;
+            int suspends = 0;
+            for (const Action& a : p.actions)
+            {
+                cantrip |= a.kind == Action::Kind::CastFromHand && a.card_name == cantrip_name;
+                suspends += a.kind == Action::Kind::Suspend
+                    && (a.card_name == "Keldon Halberdier" || a.card_name == "Rift Bolt");
+            }
+            if (!cantrip || suspends < 2) { continue; }
+            ordinary |= p.tapmode_choice == 0;
+            banked |= p.tapmode_choice == 5;
         }
-        if (!preordain || suspends < 2) { continue; }
-        ordinary |= p.tapmode_choice == 0;
-        banked |= p.tapmode_choice == 5;
+        CHECK(ordinary);
+        CHECK(banked);
     }
-    CHECK(ordinary);
-    CHECK(banked);
 }
 
 TEST_CASE("worldfire: Bloom-blue Ponder line can keep blue through a Halberdier payment")

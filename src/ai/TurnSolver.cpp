@@ -102956,21 +102956,20 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             for (const TurnSolver::Plan& p : all)
             {
                 if (p.tapmode_choice != 0 || (!vents && p.land_to_play != "Steam Vents")) { continue; }
-                bool feat = false, blue_cantrip = false, preordain = false;
+                bool feat = false, blue_cantrip = false;
                 int red_suspends = 0;
                 for (const Action& a : p.actions)
                 {
                     feat |= a.kind == Action::Kind::CastFromHand && a.card_name == "Irencrag Feat";
                     blue_cantrip |= a.kind == Action::Kind::CastFromHand
                         && (a.card_name == "Ponder" || a.card_name == "Preordain");
-                    preordain |= a.kind == Action::Kind::CastFromHand && a.card_name == "Preordain";
                     red_suspends += a.kind == Action::Kind::Suspend
                         && (a.card_name == "Keldon Halberdier" || a.card_name == "Rift Bolt");
                 }
-                // Two red suspends can spend Vents before Preordain even when
+                // Two red suspends can spend Vents before the blue cantrip even when
                 // Feat remains in hand rather than in this root plan.
                 if (!blue_cantrip || red_suspends == 0
-                    || (!feat && !(WfBloomRedDoubleSuspendOn() && preordain && red_suspends >= 2))) { continue; }
+                    || (!feat && !(WfBloomRedDoubleSuspendOn() && red_suspends >= 2))) { continue; }
                 TurnSolver::Plan v = p;
                 v.tapmode_choice = 5;
                 extra.push_back(std::move(v));
