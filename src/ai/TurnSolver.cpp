@@ -106070,7 +106070,30 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             if (n_max > 0)
             {
                 std::vector<int> counts = board_counts();
-                for (int k = 0; k < added; ++k) { counts.push_back(1); }
+                // The Blood Sun provider's Ulamog chooser keeps only opposing
+                // permanents when it has two legal opposing targets. Every
+                // permanent this plan can add before that cast is ours, so
+                // counting it here creates target ranks that later clamp to
+                // an existing choice. Match the chooser's premise exactly.
+                static const bool narrow_opp_width = EnvOn("MTG_BLOODSUN_CTT_OPP_WIDTH", true)
+                    && !EnvOn("MTG_LEGACY_BLOODSUN_CTT_OPP_WIDTH"); // DEFAULT ON; legacy=1 restores
+                bool added_can_target = true;
+                if (narrow_opp_width && !g_play_loyalty_chooser
+                    && std::strcmp(ResolveProvider(state).Name(), "BloodSun") == 0
+                    && ResolveProvider(state).CastTriggerTargetsOpponentOnly(
+                        state, me, /*destroy=*/false, /*untap_pump=*/false))
+                {
+                    int legal_opp = 0;
+                    for (const Permanent& q : state.battlefield)
+                    {
+                        if (q.controller_index != me
+                            && (!(q.card.IsCreature() || q.is_animated) || !CreatureHasShroud(q, state)))
+                        { ++legal_opp; }
+                    }
+                    if (legal_opp >= 2) { added_can_target = false; }
+                }
+                if (added_can_target)
+                { for (int k = 0; k < added; ++k) { counts.push_back(1); } }
                 w = std::max(w, CastTriggerOptionCount(counts, n_max));
             }
             if (w <= 1) { continue; }
