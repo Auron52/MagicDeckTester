@@ -29,8 +29,10 @@ Headers were touched and a full rebuild launched (build4/5/6 logs in `build/scra
 
 ## Remaining, in order
 1. (done)
-2. `audit_card_fields.py --update` was started (output `build/scratch/walls/fields_update.txt`); when done run the
-   offline `python3 scripts/audit_card_fields.py`, commit `src/cards/data/scryfall_reference.json`.
+2. `audit_card_fields.py --update` RAN but hit 232x HTTP 429: the offline audit is rc 1 (fails closed) on 5 UNFETCHED
+   cards (Arcades, Overgrown Battlement, Tree of Redemption, Jaddi Offshoot, Spara's Headquarters); every HARD field
+   that was compared matches. The partially-refreshed `scryfall_reference.json` is left UNCOMMITTED. Re-run
+   `--update` once the rate limit clears, then the offline audit, then commit the snapshot.
 3. Sanity: `build/scratch/walls/tools/sanity.sh` (d0/d3/d5 x20, nonconv x50, fd-oracle x50; DONE marker
    `build/scratch/walls/sanity/DONE`). Read >= 2 per-game logs: walls cast, grants/Arcades attack for toughness,
    Battlement scaling, Tree exchanges, Shield Sphere ({0}) cast. Report `[nonconv]` / `[fd-diverge]` counts.
