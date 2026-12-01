@@ -66,14 +66,17 @@ verify, main.cpp scenario loader).
 
 ## Approved deferrals
 
-(none yet)
+USER 2026-12-01: *"Sure, those can remain unmodelled for the time being."*
+
+* **Shield Sphere** -- "Whenever this creature blocks, put a -0/-1 counter on it": not modelled. The goldfish
+  opponent never attacks, so we never block and the trigger can never fire.
+* **Perimeter Captain** -- "Whenever a creature you control with defender blocks, you may gain 2 life": not
+  modelled, same reason.
 
 ## Provisional decisions (awaiting USER sign-off)
 
-* **Shield Sphere** -- "Whenever this creature blocks, put a -0/-1 counter on it": not modelled. The goldfish
-  opponent never attacks, so we never block and the trigger can never fire. Bracket-noted PARTIAL (PROVISIONAL).
-* **Perimeter Captain** -- "Whenever a creature you control with defender blocks, you may gain 2 life": not
-  modelled, same reason. Bracket-noted PARTIAL (PROVISIONAL).
+(none)
+
 * Inert-by-construction notes (not deferrals of a choice): flying on Arcades and Wall of Denial (no blockers).
 
 ## Stage 5 verdicts
