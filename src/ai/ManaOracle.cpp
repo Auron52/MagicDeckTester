@@ -5067,9 +5067,23 @@ Realization Realize(const GameState& root, const TurnSolver::Plan& plan, bool pr
                 if (engine_untap)
                 { o.unscripted += (o.unscripted.empty() ? "" : ", ") + std::string("(an untap effect's choice of lands)"); }
                 std::set<int> by_script(h.tapped_by_script.begin(), h.tapped_by_script.end());
+                // Mode 2's Steam Vents tap is a searched, deterministic plan instruction
+                // before Brainstorm, not an engine choice outside the oracle's payment
+                // script. Realize applies the same pin before enumerating each payment;
+                // only the first eligible Vents in root order is exempt here.
+                int blue_bank_source = 0;
+                if (plan.tapmode_choice == 2)
+                {
+                    for (const Permanent& q : root.battlefield)
+                    {
+                        if (q.controller_index == act && !q.tapped && q.card.m_name == "Steam Vents")
+                        { blue_bank_source = q.card.m_number; break; }
+                    }
+                }
                 for (const Permanent& p0 : root.battlefield)
                 {
                     if (p0.controller_index != act || p0.tapped || by_script.count(p0.card.m_number) != 0) { continue; }
+                    if (blue_bank_source != 0 && p0.card.m_number == blue_bank_source) { continue; }
                     if (plan_srcs.count(p0.card.m_number) != 0 || plan_names.count(p0.card.m_name.str()) != 0) { continue; }
                     // ...nor one a continuation tapped as its own activation's {T} cost (not a mana choice).
                     if (std::find(act_tap_srcs.begin(), act_tap_srcs.end(), p0.card.m_number) != act_tap_srcs.end())

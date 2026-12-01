@@ -40219,6 +40219,11 @@ static bool WfPonderOvermasterOrderOn()
     static const bool on = EnvOn("MTG_WF_PONDER_OVERMASTER_ORDER", true);   // DEFAULT ON; =0 restores the old plan set
     return on;
 }
+static bool WfBrainstormBlueBankOn()
+{
+    static const bool on = EnvOn("MTG_WF_BRAINSTORM_BLUE_BANK", true); // DEFAULT ON; =0 restores the old plan set
+    return on;
+}
 static void AppendWfPonderOvermasterSignature(std::string& sig, const std::vector<Action>& acts)
 {
     if (acts.size() != 2) { return; }
@@ -78630,6 +78635,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
     // breakpoint re-solve after a mint prices under the same world as the prepay. ONE body with the
     // executor's committed plan and its searched breakpoint re-solve (PlanPaymentPinScope).
     PlanPaymentPinScope _pay(plan);
+    if (plan.tapmode_choice == 2) { ApplyWorldfireBrainstormBlueBank(state); }
     // What this line still owes for casts it has not paid yet, so a mid-line greedy sink (replicate)
     // cannot spend a later cast's mana and get it dropped. Built from the plan's own action costs --
     // the SAME numbers the subset math afforded the plan with -- and decremented in apply_one as each
@@ -102785,6 +102791,39 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // drop-available path fanned EVERY axis, and every one of those variants was inert because no
     // continuation pin was ever installed.
     const bool cont_axes_only = g_bp_enum_depth > 0;
+    // Keep both payments of a lone Brainstorm on Skerry + Steam Vents. Mode 2
+    // banks Vents's {U} before the draw; its ordinary sibling remains available.
+    // Only the decision being committed needs this payment branch now. A future
+    // turn is re-solved at its own root; fanning it in every lookahead inflated
+    // work before the branch was reachable in real play (the BP-node root-turn
+    // precedent uses this same boundary).
+    if (!cont_axes_only && g_searched_play && WfBrainstormBlueBankOn() && !HumanPlayActive()
+        && (g_condemn_root_turn < 0 || state.TurnSeq() == g_condemn_root_turn)
+        && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0)
+    {
+        bool vents = false, skerry = false;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index != state.active_player_index || q.tapped) { continue; }
+            vents  |= q.card.m_name == "Steam Vents";
+            skerry |= q.card.m_name == "Saprazzan Skerry";
+        }
+        if (vents && skerry)
+        {
+            std::vector<TurnSolver::Plan> extra;
+            for (const TurnSolver::Plan& p : all)
+            {
+                if (p.tapmode_choice != 0 || !p.land_to_play.empty() || p.actions.size() != 1
+                    || p.actions[0].kind != Action::Kind::CastFromHand
+                    || p.actions[0].card_name != "Brainstorm") { continue; }
+                TurnSolver::Plan v = p;
+                v.tapmode_choice = 2;
+                extra.push_back(std::move(v));
+            }
+            all.insert(all.end(), std::make_move_iterator(extra.begin()),
+                                  std::make_move_iterator(extra.end()));
+        }
+    }
     // MTG_PB_LAZY_CANDS: the lazy clone blocks of THIS list start empty (see PbLazyLayout).
     if (pb_lazy != nullptr) { *pb_lazy = PbLazyLayout{}; }
     // Where `all` ended before the axes ran. Everything appended past here is a CLONE of some plan

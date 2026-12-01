@@ -1398,6 +1398,8 @@ bool OracleOptionConsumesEarlyCrackPin(const GameState& state, const std::vector
 // through ApplyHumanPreTap made a commit with no pre-taps print hundreds of them once MTG_PAY_REFINE went
 // default ON (c1d71aab0). Same legality, same taps, same return value: only the stderr line differs.
 std::string ApplyEnginePreTap(GameState& state, const TurnSolver::PreTap& t);
+// Searched Worldfire Brainstorm payment mode 2: bank Steam Vents's blue before the draw.
+bool ApplyWorldfireBrainstormBlueBank(GameState& state);
 
 // "{U}" / "{U}{R}" -- the face a pre-tap names, for the play-history line ("manual tap: ... for").
 std::string HumanPreTapFaceText(const TurnSolver::PreTap& t);

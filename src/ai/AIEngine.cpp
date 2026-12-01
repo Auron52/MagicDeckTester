@@ -5553,6 +5553,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // replay pays in the world the line was scored in. A searched breakpoint re-solve replaces the
     // pair for the rest of the phase (rs_pay, below).
     PlanPaymentPinScope _pay_exec(plan);
+    if (plan.tapmode_choice == 2) { ApplyWorldfireBrainstormBlueBank(state); }
     // MTG_REAL_PAY_SCRIPT (ManaOracle.h PlanPaymentScript; real play only): when the search's own apply of this plan
     // drops an action the board can pay for, or pays it on a dominated set of taps, the executor pays with the mana
     // oracle's realisation of the same plan. A SAFE hook: each scripted payment is used only while it fits (its bill
