@@ -107,6 +107,7 @@ declare -A DECK_FILE=(
   [stuffy]="decks/Stuffy Doll/Stuffy Doll.cod"
   [zombies]=decks/Zombies/Zombies.cod
   [treefolk]=decks/Treefolk/Treefolk.cod
+  [walls]=decks/Walls/Walls.cod
 )
 declare -A DECK_PROF=(
   [fungusv3]=decks/Fungus/Fungus.profile.json
@@ -176,6 +177,7 @@ declare -A DECK_PROF=(
   [stuffy]="decks/Stuffy Doll/Stuffy Doll.profile.json"
   [zombies]=decks/Zombies/Zombies.profile.json
   [treefolk]=decks/Treefolk/Treefolk.profile.json
+  [walls]=decks/Walls/Walls.profile.json
 )
 
 # PLAY-SETTING SHAPE (USER 2026-10-27: "I would cut d3 b10 games to run more at play settings. d3 b10 is a nice
@@ -873,6 +875,15 @@ SMOKE_CASES=(
   "treefolk 3 1001 50 10"
   "treefolk 5 1001 100 20"
   "treefolk2hg 3 1001 10 10"
+  # walls (Walls): ADDED 2026-12-01 by the analysis (docs/design/analysis-walls.md), all three tiers at once, at
+  # the pre-keep-table ENTRY shape (Stuffy Doll's). Bant defenders dealing combat damage by toughness (Arcades,
+  # Assault Formation), WallsProvider, no value_play block -> play rows are d5 b20. No keep table and no value
+  # leaf yet, so GT WILL move when they land. walls2hg: Tree of Redemption exchanges YOUR life total with its
+  # toughness, so 30 team life changes the Tree's line; 2HG starting life matters.
+  "walls      0  1001 1000  0"
+  "walls      3  1001   50 10"
+  "walls      5  1001  100 20"
+  "walls2hg   5  1001   25 20"
 )
 
 # regression: ~8-9 min pre-commit sweep -- two seeds at d3/d5, d0 single seed.
@@ -1480,7 +1491,18 @@ REGRESSION_CASES=(
   "treefolk 5 2002 150 20"
   "treefolk 5 3003 150 20"
   "treefolk2hg 5 2002 30 20"
-
+  # walls: ENTRY set, two d5/b20 play blocks + one d3/b10 sanity row (see the SMOKE block).
+  "walls      0  2002 1000  0"
+  "walls      3  2002   50 10"
+  "walls      5  2002  150 20"
+  "walls      5  3003  150 20"
+  "walls2hg   5  2002   75 20"
+  # Walls unlimited backstop (2026-12-01): 16 5-game blocks screened at d3 and d5 (budget 0, abandon_units 2e6,
+  # MTG_SLOW_GAME_MS=5000, 30001..30151 step 10, all 32 threads busy). The deck's budget-0 tail is heavy: 24 of 160
+  # games hit the cap and blocks ran up to ~290 s. 30071 was the cheapest clean block (d3 17.5 s / 398K units, d5
+  # 11.8 s / 309K units for 5 games, slowest game 8.4 s); keep it fixed. Disjoint from the overnight block (30151).
+  "walls            3 30071   5 0"
+  "walls            5 30071   5 0"
 )
 
 # overnight: wide multi-seed sweep -- 4 seeds, large game counts for tight statistics.
@@ -2633,5 +2655,23 @@ OVERNIGHT_CASES=(
   "treefolk 5 6006 300 20"
   "treefolk 5 7007 300 20"
   "treefolk2hg 5 4004 40 20"
-
+  # walls: overnight ENTRY set before its keep table (2026-12-01; d0 4x2000, one d3 b10 sanity row, d5 4x300 b20
+  # play rows, walls2hg d5 4x75 b20). Expand to the FULL set just before the keep table is adopted.
+  "walls      0  4004 2000  0"
+  "walls      0  6006 2000  0"
+  "walls      0  8008 2000  0"
+  "walls      0 10010 2000  0"
+  "walls      3  4004  125 10"
+  "walls      5  4004  300 20"
+  "walls      5  5005  300 20"
+  "walls      5  6006  300 20"
+  "walls      5  7007  300 20"
+  "walls2hg   5  4004   75 20"
+  "walls2hg   5  5005   75 20"
+  "walls2hg   5  6006   75 20"
+  "walls2hg   5  7007   75 20"
+  # Walls unlimited backstop (2026-12-01): block 30151 from the same screen (d3 17.3 s / 335K units, d5 15.5 s /
+  # 314K units for 5 games, slowest game 9.3 s). Disjoint from the regression block (30071).
+  "walls            3 30151   5 0"
+  "walls            5 30151   5 0"
 )

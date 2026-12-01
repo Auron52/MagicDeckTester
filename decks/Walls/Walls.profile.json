@@ -1,0 +1,93 @@
+{
+  "card_scores": {
+    "Arcades, the Strategist": [
+      0.10829209462725675,
+      -0.2470224682933111
+    ],
+    "Assault Formation": [
+      -0.06167836467032117,
+      -0.049606069448497436
+    ],
+    "Birds of Paradise": [
+      0.20076303561168807,
+      -0.20426556202418222
+    ],
+    "Boseiju, Who Endures": [
+      -0.08526256352343253
+    ],
+    "Breeding Pool": [
+      0.0026219857736125007
+    ],
+    "Flooded Strand": [
+      0.08349344678515092
+    ],
+    "Forest": [
+      0.026447352906497024
+    ],
+    "Green Sun's Zenith": [
+      -0.039739705405972714,
+      -0.24204876755897153
+    ],
+    "Hallowed Fountain": [
+      -0.149248553910728
+    ],
+    "Jaddi Offshoot": [
+      0.015358916579782722
+    ],
+    "Overgrown Battlement": [
+      0.107598224173584,
+      -0.05849838783970451
+    ],
+    "Perimeter Captain": [
+      0.10302589165020226
+    ],
+    "Plains": [
+      -0.1718053375196229,
+      -0.10245322245322264
+    ],
+    "Razorverge Thicket": [
+      0.04727756784610104,
+      0.02485218033998482
+    ],
+    "Shield Sphere": [
+      0.4374093289729277,
+      0.1615958668197477
+    ],
+    "Spara's Headquarters": [
+      -0.006644518272425515
+    ],
+    "Temple Garden": [
+      -0.024761159708887703
+    ],
+    "Tree of Redemption": [
+      -0.014254038644282652
+    ],
+    "Wall of Blossoms": [
+      -0.1173732775090448,
+      0.11857876712328785
+    ],
+    "Wall of Denial": [
+      -0.10956337960516827
+    ],
+    "Wall of Omens": [
+      -0.06602254428341414,
+      -0.12403100775193732
+    ],
+    "Windswept Heath": [
+      0.07581230956733709,
+      -0.11466666666666647
+    ]
+  },
+  "hand_score_threshold": -1e+18,
+  "mulligan": {
+    "bottom_order": "count_first",
+    "curve_check": "two_drop",
+    "max_lands": 5,
+    "min_color_sources": {},
+    "min_lands": 1,
+    "min_playable": 0,
+    "required_pieces": [],
+    "stop_at": 4
+  },
+  "version": 1
+}
