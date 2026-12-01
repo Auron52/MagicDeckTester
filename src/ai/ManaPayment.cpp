@@ -15501,6 +15501,52 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
             }
         }
     }
+    // Three ready Needles can pay Halberdier's whole bill in red, leaving
+    // Bloom's blue float for visible later spells. The trial still verifies
+    // the full bill with that blue set aside.
+    // DEFAULT ON; =0 restores the ordinary Halberdier payment.
+    static const bool s_wf_halberdier_float_blue = EnvOn("MTG_WF_HALBERDIER_FLOAT_BLUE", true);
+    if (s_wf_halberdier_float_blue && t_pay_nest == 0 && !t_pay_refining && !manaoracle::t_float_only
+        && !(manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target)
+        && !HumanPlayActive() && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
+        && PayingSpellCard() != nullptr && PayingSpellCard()->m_name == "Keldon Halberdier"
+        && cost_in.generic == 4 && cost_in.red == 1 && state.floating_mana.blue > 0)
+    {
+        int ready_needles = 0;
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index == state.active_player_index && !p.tapped && !p.def_absent
+                && p.card.m_name == "Sandstone Needle")
+            { ++ready_needles; }
+        }
+        int blue_later = 0;
+        for (const Card& c : state.ActivePlayer().hand)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d != nullptr && !d->card.IsLand()) { blue_later += d->card.m_mana_cost.blue; }
+        }
+        const int blue_keep = std::min(blue_later, state.floating_mana.blue);
+        if (ready_needles >= 3 && blue_keep > 0)
+        {
+            RampScratch trial_s(state);
+            GameState& trial = trial_s.Board();
+            ManaPool trial_avail;
+            ManaPool* trial_avail_p = nullptr;
+            if (available != nullptr) { trial_avail = *available; trial_avail_p = &trial_avail; }
+            trial.floating_mana.blue -= blue_keep;
+            const bool trial_paid = TapForCostSharedCore(trial, cost_in, for_creature,
+                                                         trial_avail_p, honor_legacy_cco);
+            trial.floating_mana.blue += blue_keep;
+            if (trial_paid && trial.floating_mana.blue >= blue_keep)
+            {
+                state.floating_mana.blue -= blue_keep;
+                const bool committed = TapForCostSharedCore(state, cost_in, for_creature,
+                                                             available, honor_legacy_cco);
+                state.floating_mana.blue += blue_keep;
+                return committed;
+            }
+        }
+    }
     // Outermost payments only: a nested payment, a refine probe, the oracle's float-only pass and its own
     // scripted copy each pay as they always have (they never see a crack the outer payment did not make).
     if (!state.deck_has_ondemand_sac || t_pay_nest != 0 || t_pay_refining || manaoracle::t_float_only

@@ -525,6 +525,40 @@ TEST_CASE("worldfire: Bloom-blue Ponder line can keep blue through a Halberdier 
     CHECK(s.battlefield.size() == 2);       // both Blooms spent on demand
 }
 
+TEST_CASE("worldfire: three Needles pay Halberdier while two floated blue pay Tutors")
+{
+    if (!EnvOn("MTG_WF_HALBERDIER_FLOAT_BLUE", true)) { return; }
+    WorldfireProvider prov;
+    GameState s = WFTutorBase(0);
+    s.m_provider = &prov;
+    for (int id = 38; id <= 40; ++id)
+    {
+        WFPut(s, "Sandstone Needle", id);
+        s.battlefield.back().counters.Add(Counter::Type::Depletion, 2);
+    }
+    s.floating_mana.blue = 2;
+    const Card halberdier = WFCard("Keldon Halberdier", 10);
+    const Card tutor1 = WFCard("Personal Tutor", 51);
+    const Card tutor2 = WFCard("Personal Tutor", 52);
+    s.players[0].hand = {halberdier, tutor1, tutor2};
+    {
+        const SpellSubtypePayScope paying(&halberdier);
+        ManaPool available = AvailableManaPool(s);
+        REQUIRE(TapForCostShared(s, halberdier.m_mana_cost, true, &available, false));
+    }
+    CHECK(s.floating_mana.blue == 2);
+    CHECK(s.battlefield[0].tapped);
+    CHECK(s.battlefield[1].tapped);
+    CHECK(s.battlefield[2].tapped);
+    for (const Card& tutor : {tutor1, tutor2})
+    {
+        const SpellSubtypePayScope paying(&tutor);
+        ManaPool available = AvailableManaPool(s);
+        REQUIRE(TapForCostShared(s, tutor.m_mana_cost, false, &available, false));
+    }
+    CHECK(s.floating_mana.blue == 0);
+}
+
 TEST_CASE("worldfire: Feat can pay red lands and leave floated blue for Personal Tutor")
 {
     if (!EnvOn("MTG_WF_TUTOR_BLUE_RESERVE", true)) { return; }

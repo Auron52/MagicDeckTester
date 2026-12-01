@@ -19974,6 +19974,47 @@
      "seed": 30066000,
      "src": "10aefcdfe7a44afd6b67148161130615e51f9e88",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 114,
+      "APPLY-DROP-ORDER": 4,
+      "CONTINUATION-DIFFERS": 3319,
+      "DOMINATED-LAND": 9035,
+      "DROP-COVERED": 7740,
+      "PHANTOM": 146253
+     },
+     "commit": "726dafcc977ca2e79e6a7a8cf907e70c68d57f4f",
+     "date": "2026-12-01T17:09:48Z",
+     "decisions": 56854,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 71000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 118,
+     "life_breakpoints": [],
+     "ms_off": 4361332,
+     "ms_on": 5897851,
+     "report": "logs/mana_clean/codex-worldfire-post-ponder-20261201/report.md",
+     "run": "codex-worldfire-post-ponder-20261201",
+     "seed": 30071000,
+     "src": "d8b09483db785d8c50cb942b93f6164b83f9e15a",
+     "verdict": "issues"
     }
    ]
   },
