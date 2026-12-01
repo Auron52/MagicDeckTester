@@ -5080,10 +5080,21 @@ Realization Realize(const GameState& root, const TurnSolver::Plan& plan, bool pr
                         { blue_bank_source = q.card.m_number; break; }
                     }
                 }
+                int red_bank_source = 0;
+                if (plan.tapmode_choice == 3)
+                {
+                    for (const Permanent& q : root.battlefield)
+                    {
+                        if (q.controller_index == act && !q.tapped && q.card.m_name == "Mercadian Bazaar"
+                            && q.storage_counters > 0)
+                        { red_bank_source = q.card.m_number; break; }
+                    }
+                }
                 for (const Permanent& p0 : root.battlefield)
                 {
                     if (p0.controller_index != act || p0.tapped || by_script.count(p0.card.m_number) != 0) { continue; }
                     if (blue_bank_source != 0 && p0.card.m_number == blue_bank_source) { continue; }
+                    if (red_bank_source != 0 && p0.card.m_number == red_bank_source) { continue; }
                     if (plan_srcs.count(p0.card.m_number) != 0 || plan_names.count(p0.card.m_name.str()) != 0) { continue; }
                     // ...nor one a continuation tapped as its own activation's {T} cost (not a mana choice).
                     if (std::find(act_tap_srcs.begin(), act_tap_srcs.end(), p0.card.m_number) != act_tap_srcs.end())

@@ -1400,6 +1400,8 @@ bool OracleOptionConsumesEarlyCrackPin(const GameState& state, const std::vector
 std::string ApplyEnginePreTap(GameState& state, const TurnSolver::PreTap& t);
 // Searched Worldfire Brainstorm payment mode 2: bank Steam Vents's blue before the draw.
 bool ApplyWorldfireBrainstormBlueBank(GameState& state);
+// Searched Worldfire Ponder payment mode 3: burst Mercadian Bazaar's red before the draw.
+bool ApplyWorldfirePonderBazaarBank(GameState& state);
 
 // "{U}" / "{U}{R}" -- the face a pre-tap names, for the play-history line ("manual tap: ... for").
 std::string HumanPreTapFaceText(const TurnSolver::PreTap& t);

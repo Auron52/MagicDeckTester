@@ -416,6 +416,40 @@ TEST_CASE("worldfire: blue bank also covers Brainstorm followed by Halberdier su
     CHECK(banked);
 }
 
+TEST_CASE("worldfire: Ponder keeps an optional Bazaar red bank")
+{
+    if (!EnvOn("MTG_WF_PONDER_BAZAAR_BANK")) { return; }
+    WorldfireProvider prov;
+    GameState s = WFTutorBase(0);
+    s.m_provider = &prov;
+    s.players[0].lands_played_this_turn = 1;
+    WFPut(s, "Mercadian Bazaar", 21);
+    s.battlefield.back().storage_counters = 2;
+    WFPut(s, "Island", 9);
+    WFPut(s, "Steam Vents", 54);
+    s.players[0].hand = {WFCard("Ponder", 30), WFCard("Rift Bolt", 31),
+                         WFCard("Personal Tutor", 32)};
+    const bool saved = g_searched_play;
+    TurnSolver::SetSearchedPlay(true);
+    const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+    TurnSolver::SetSearchedPlay(saved);
+    bool ordinary = false, banked = false;
+    for (const auto& p : plans)
+    {
+        if (p.actions.size() != 1 || p.actions[0].card_name != "Ponder") { continue; }
+        ordinary |= p.tapmode_choice == 0;
+        banked |= p.tapmode_choice == 3;
+    }
+    CHECK(ordinary);
+    CHECK(banked);
+    CHECK(ApplyWorldfirePonderBazaarBank(s));
+    CHECK(s.battlefield[0].tapped);
+    CHECK(s.battlefield[0].storage_counters == 0);
+    CHECK_FALSE(s.battlefield[1].tapped);
+    CHECK_FALSE(s.battlefield[2].tapped);
+    CHECK(s.floating_mana.red == 2);
+}
+
 TEST_CASE("worldfire provider: Rift Bolt is held until the combo; Halberdier is never held")
 {
     WorldfireProvider prov;

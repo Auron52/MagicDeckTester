@@ -40224,6 +40224,11 @@ static bool WfBrainstormBlueBankOn()
     static const bool on = EnvOn("MTG_WF_BRAINSTORM_BLUE_BANK", true); // DEFAULT ON; =0 restores the old plan set
     return on;
 }
+static bool WfPonderBazaarBankOn()
+{
+    static const bool on = EnvOn("MTG_WF_PONDER_BAZAAR_BANK", true); // DEFAULT ON; =0 restores the old plan set
+    return on;
+}
 static void AppendWfPonderOvermasterSignature(std::string& sig, const std::vector<Action>& acts)
 {
     if (acts.size() != 2) { return; }
@@ -78636,6 +78641,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
     // executor's committed plan and its searched breakpoint re-solve (PlanPaymentPinScope).
     PlanPaymentPinScope _pay(plan);
     if (plan.tapmode_choice == 2) { ApplyWorldfireBrainstormBlueBank(state); }
+    if (plan.tapmode_choice == 3) { ApplyWorldfirePonderBazaarBank(state); }
     // What this line still owes for casts it has not paid yet, so a mid-line greedy sink (replicate)
     // cannot spend a later cast's mana and get it dropped. Built from the plan's own action costs --
     // the SAME numbers the subset math afforded the plan with -- and decremented in apply_one as each
@@ -102822,6 +102828,38 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     || p.actions[0].card_name != "Brainstorm") { continue; }
                 TurnSolver::Plan v = p;
                 v.tapmode_choice = 2;
+                extra.push_back(std::move(v));
+            }
+            all.insert(all.end(), std::make_move_iterator(extra.begin()),
+                                  std::make_move_iterator(extra.end()));
+        }
+    }
+    // A charged Bazaar can bank red before Ponder's draw, leaving an Island
+    // payment for the cantrip and Steam Vents's blue for a later Tutor. Keep
+    // the ordinary payment as a sibling: bursting the storage counters has a
+    // real future cost. The branch applies only to the committed root turn.
+    if (!cont_axes_only && g_searched_play && WfPonderBazaarBankOn() && !HumanPlayActive()
+        && (g_condemn_root_turn < 0 || state.TurnSeq() == g_condemn_root_turn)
+        && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0)
+    {
+        bool bazaar = false, island = false;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index != state.active_player_index || q.tapped) { continue; }
+            bazaar |= q.card.m_name == "Mercadian Bazaar" && q.storage_counters > 0;
+            island |= q.card.m_name == "Island";
+        }
+        if (bazaar && island)
+        {
+            std::vector<TurnSolver::Plan> extra;
+            for (const TurnSolver::Plan& p : all)
+            {
+                if (p.tapmode_choice != 0 || p.actions.size() != 1
+                    || (!p.land_to_play.empty() && p.land_to_play != "Scalding Tarn")
+                    || p.actions[0].kind != Action::Kind::CastFromHand
+                    || p.actions[0].card_name != "Ponder") { continue; }
+                TurnSolver::Plan v = p;
+                v.tapmode_choice = 3;
                 extra.push_back(std::move(v));
             }
             all.insert(all.end(), std::make_move_iterator(extra.begin()),
