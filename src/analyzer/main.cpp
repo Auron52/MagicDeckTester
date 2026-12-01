@@ -499,6 +499,7 @@ static int RunScoreCompsMode(const AnalyzerArgs& a)
     for (int b = 0; b < K; ++b) { for (const std::string& n : buckets[b]) { bof[n] = b; } }
     const int R = []{ const char* s = std::getenv("MTG_SCORE_R");
                       return (s && *s) ? std::max(1, std::atoi(s)) : 400; }();
+    const int r_start = std::max(0, EnvInt("MTG_SCORE_R_START", 0));  // diagnostic slice; DEFAULT 0
     const int depth = []{ const char* s = std::getenv("MTG_EQUIV_DEPTH");
                           return (s && *s) ? std::max(0, std::atoi(s)) : 5; }();
     // Was hard-coded to 20 (ExhaustiveKeepConfig::budget_ms), which made the scorer unable to answer
@@ -598,6 +599,14 @@ static int RunScoreCompsMode(const AnalyzerArgs& a)
     // and are a pure function of (deck, seed, depth, budget), so this counter is exact after a
     // handful of rollouts and identical everywhere. See ai/GameWorkMeter.h.
     std::atomic<long long> total_work{0};
+    // Diagnostic only: retain matched physical-hand outcomes, so a card-pair
+    // comparison can use paired variance rather than two independent arm SEs.
+    const bool log_rollouts = EnvOn("MTG_SCORE_ROLLOUT_LOG");
+    // Diagnostic only: give every physical deck copy a seed-derived rank before
+    // drawing. Pair swaps then leave all common library cards in the same order,
+    // reducing variance from unrelated shuffle permutations. DEFAULT OFF.
+    const bool stable_pair_draws = EnvOn("MTG_SCORE_STABLE_PAIR_DRAWS");
+    std::mutex rollout_log_mu;
     const std::map<std::string, int>& bofref = bof;   // const ref -> concurrent-safe find()
     auto worker = [&]()
     {
@@ -616,8 +625,9 @@ static int RunScoreCompsMode(const AnalyzerArgs& a)
                 // costs a second. Unset => both, byte-identical.
                 if (score_pd >= 0 && pd != score_pd) { continue; }
                 double sum = 0, sumsq = 0;
-                for (int r = 0; r < R; ++r)
+                for (int sample = 0; sample < R; ++sample)
                 {
+                    const int r = r_start + sample;
                     const uint64_t rs = 777'000'000ULL + 0x9E3779B97F4A7C15ULL * (r + 1)
                                       + 100003ULL * static_cast<uint64_t>(pd);
                     GameState s = GoldFishRunner::SetupGame(a.deck, rs);
@@ -644,9 +654,17 @@ static int RunScoreCompsMode(const AnalyzerArgs& a)
                             if (bit != bofref.end() && bit->second == b)
                             { ap.hand.push_back(ap.library[k]); ap.library.erase(ap.library.begin()+k); --need; }
                             else { ++k; } } }
-                    ap.library.Shuffle(SaltSeed(rs, 0x5EED5ULL));   // unbias continuation (see ExhaustiveKeep)
+                    if (stable_pair_draws) { ap.library.ShuffleByKey(SaltSeed(rs, 0x5EED5ULL)); }
+                    else { ap.library.Shuffle(SaltSeed(rs, 0x5EED5ULL)); }   // unbias continuation (see ExhaustiveKeep)
                     gamework::Begin(0);   // disarmed: reset the counter, never abandon a scoring rollout
                     double wt = ai.RolloutKeepWinTurn(s, 0, a.max_turns);
+                    if (log_rollouts)
+                    {
+                        std::lock_guard<std::mutex> lk(rollout_log_mu);
+                        std::cerr << "[score-rollout] item=" << w << " pd=" << pd
+                                  << " r=" << r << " win=" << wt
+                                  << " label=" << items[w].line << '\n';
+                    }
                     my_work += gamework::Used();
                     sum += wt; sumsq += wt*wt;
                 }

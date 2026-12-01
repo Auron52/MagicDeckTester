@@ -22,6 +22,7 @@
 #include <iostream>
 #include <limits>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <ostream>
 #include <set>
@@ -868,6 +869,11 @@ static std::string RolloutConfigDigest(const Decklist& deck, const MulliganProfi
         fold = Fnv(BloodSunNoFailedGrimBpOn()
                        ? "bloodsun-failed-grim-bp-v1:on"
                        : "bloodsun-failed-grim-bp-v1:off", fold);
+        // Experimental conditional label sharing changes the sampled physical
+        // hand for a composition. Keep its raw cells/journal separate from an
+        // ordinary generation even when the 64 play games happen to match.
+        if (EnvOn("MTG_KEEP_BLOODSUN_CONDITIONAL_ALIAS"))
+        { fold = Fnv("bloodsun-conditional-alias-v3", fold); }
     }
     char buf[17];
     std::snprintf(buf, sizeof(buf), "%016llx", static_cast<unsigned long long>(fold));
@@ -2437,6 +2443,127 @@ void RunExhaustiveKeep(std::ostream& os, const Decklist& deck, const MulliganPro
         { work_idx[HAND - H][i] = static_cast<int>(work.size()); work.push_back({ H, i }); }
     }
 
+    // EXPERIMENTAL, DEFAULT OFF: share rollout samples between Blood Sun hands
+    // whose Lotus or bounceland identity is irrelevant under the hand's other
+    // mana sources. The table still has all 19 PHYSICAL buckets. In particular,
+    // a bottomed six-card composition gets its own eligibility test; a seven-
+    // card merge never silently carries across a removed support land.
+    const bool conditional_alias = EnvOn("MTG_KEEP_BLOODSUN_CONDITIONAL_ALIAS");
+    struct AliasGroup
+    {
+        std::vector<int> members;                  // physical work indices
+        std::vector<std::uint64_t> cumulative;     // hypergeometric member weights
+        std::uint64_t total = 0;
+        bool extra_vale = false;
+        std::vector<char> state;                   // 0 missing, 1 computing, 2 ready
+        std::vector<double> value;                 // [r * 2 + pd]
+        std::mutex mu;
+        std::condition_variable cv;
+    };
+    std::vector<int> alias_group_of;
+    std::vector<std::unique_ptr<AliasGroup>> alias_groups;
+    if (conditional_alias)
+    {
+        if (!bucket_of.count("Blood Sun") || K != 19 || !arm_counts.empty() || trace_on)
+        { throw std::runtime_error("conditional Blood Sun alias requires the single Blood Sun deck"); }
+        const char* unprune = std::getenv("MTG_UNPRUNE");
+        if (!EnvOn("MTG_BLOODSUN_USER_PRUNE", true) || EnvOn("MTG_UNPRUNED")
+            || (unprune != nullptr && *unprune != '\0'))
+        { throw std::runtime_error("conditional Blood Sun alias requires the default Blood Sun land-play prune"); }
+        alias_group_of.assign(work.size(), -1);
+        auto bi = [&](const char* name) -> int {
+            auto it = bucket_of.find(name);
+            if (it == bucket_of.end())
+            { throw std::runtime_error(std::string("conditional Blood Sun alias missing ") + name); }
+            return it->second;
+        };
+        const int city=bi("City of Brass"), copper=bi("Copperline Gorge");
+        const int bloom=bi("Blooming Marsh"), tomb=bi("Overgrown Tomb");
+        const int cairns=bi("Graven Cairns"), rot=bi("Golgari Rot Farm");
+        const int carn=bi("Rakdos Carnarium");
+        const int vale=bi("Lotus Vale"), field=bi("Lotus Field");
+        const int sun=bi("Blood Sun"), fastbond=bi("Fastbond"), exploration=bi("Exploration");
+        if (bloom != tomb || vale == field || rot == carn)
+        { throw std::runtime_error("conditional Blood Sun alias needs the established K=19 buckets"); }
+
+        std::map<std::vector<int>, std::vector<int>> by_key;
+        for (int w = 0; w < static_cast<int>(work.size()); ++w)
+        {
+            const std::vector<int>& h = TB(work[w].H).comps[work[w].idx];
+            const int normal = h[city] + h[copper] + h[bloom] + h[cairns];
+            const int bounce = h[rot] + h[carn];
+            const bool colored = h[city] + h[copper] + h[bloom] + bounce > 0;
+            const bool cairns_color = h[cairns] > 0 && colored;
+            const bool red_lotus = h[city] + h[copper] + h[carn] > 0 || cairns_color;
+            const bool red_bounce = h[city] + h[copper] > 0 || cairns_color;
+            const bool green = h[city] + h[copper] + h[bloom] > 0;
+            const bool black = h[city] + h[bloom] + bounce > 0 || cairns_color;
+            const bool two_black = h[city] + h[bloom] + bounce >= 2 || cairns_color;
+            const int capacity = normal + 2 * bounce;
+            const bool mana_ready = capacity >= 3 && normal >= 2 && (normal >= 3 || bounce >= 1);
+            const bool timing_safe = h[sun] == 0 ||
+                (h[fastbond] == 0 && !(h[exploration] > 0 && bounce > 0));
+            // The default play prune does not offer Scorched Ruins before Sun,
+            // so its presence in hand does not invalidate this colour guard.
+            const bool lotus_ok = h[vale] + h[field] > 0 &&
+                mana_ready && timing_safe &&
+                ((red_lotus && black && two_black) || (h[sun] > 0 && red_lotus));
+            // Once one Vale is already present, the remaining Lotus identity is
+            // a separate candidate equivalence even when the first-Lotus mana
+            // predicate above is too conservative. Keep that first Vale exact.
+            const bool extra_vale_ok = !lotus_ok && h[vale] > 0 && h[vale] + h[field] > 1;
+            // Held Sun + Fastbond is a measured d1/b1 search-order outlier for
+            // the bounceland pair. Do not pool its labels while that miss exists.
+            const bool bounce_ok = bounce > 0 && red_bounce && green &&
+                !(h[sun] > 0 && h[fastbond] > 0);
+            std::vector<int> key = h;
+            if (lotus_ok) { key[vale] += key[field]; key[field] = 0; }
+            else if (extra_vale_ok) { key[field] += key[vale] - 1; key[vale] = 1; }
+            if (bounce_ok) { key[rot] += key[carn]; key[carn] = 0; }
+            key.push_back(lotus_ok ? 1 : 0);
+            key.push_back(bounce_ok ? 1 : 0);
+            key.push_back(extra_vale_ok ? 1 : 0);
+            by_key[std::move(key)].push_back(w);
+        }
+        long long aliased_cells = 0;
+        std::array<long long, 8> aliased_by_size{};
+        for (const auto& [key, members] : by_key)
+        {
+            if (members.size() < 2) { continue; }
+            auto g = std::make_unique<AliasGroup>();
+            g->members = members;
+            g->extra_vale = key.back() != 0;
+            g->state.assign(static_cast<std::size_t>(cfg.rollouts) * 2, 0);
+            g->value.assign(static_cast<std::size_t>(cfg.rollouts) * 2, 0.0);
+            for (int w : members)
+            {
+                const auto& h = TB(work[w].H).comps[work[w].idx];
+                const std::uint64_t weight =
+                    static_cast<std::uint64_t>(Comb(count[vale], h[vale])) * Comb(count[field], h[field]) *
+                    Comb(count[rot], h[rot]) * Comb(count[carn], h[carn]);
+                if (weight == 0 || g->total > std::numeric_limits<std::uint64_t>::max() - weight)
+                { throw std::runtime_error("conditional Blood Sun alias weight overflow"); }
+                g->total += weight;
+                g->cumulative.push_back(g->total);
+                alias_group_of[w] = static_cast<int>(alias_groups.size());
+            }
+            aliased_cells += static_cast<long long>(members.size()) - 1;
+            aliased_by_size[static_cast<std::size_t>(work[members.front()].H)] +=
+                static_cast<long long>(members.size()) - 1;
+            alias_groups.push_back(std::move(g));
+        }
+        std::cerr << "[keepgen] EXPERIMENTAL Blood Sun conditional alias: "
+                  << alias_groups.size() << " shared groups, " << aliased_cells
+                  << " duplicate physical cells avoidable of " << work.size() << "\n";
+        if (EnvOn("MTG_KEEP_BLOODSUN_ALIAS_COUNT_ONLY"))
+        {
+            os << "conditional-alias count-only: " << aliased_cells << " duplicate cells";
+            for (int H = HAND; H >= min_size; --H) { os << " H" << H << "=" << aliased_by_size[H]; }
+            os << "\n";
+            return;
+        }
+    }
+
     // ---- MEASURED per-cell cost, for SLOWEST-FIRST wave dispatch -----------------------------------
     // Microseconds accumulated per (size, cell, side) by run_batch, inside the acc_mtx commit it
     // already holds. READ ONLY to ORDER a wave's dispatch; never folded into a label, a count, a
@@ -2946,10 +3073,54 @@ void RunExhaustiveKeep(std::ostream& os, const Decklist& deck, const MulliganPro
         if (abandon_failed.load()) { return std::numeric_limits<double>::quiet_NaN(); }
         const int H = work[w].H, idx = work[w].idx;
         const std::vector<int>& comp = tables[HAND - H].comps[idx];
+        const int agi = conditional_alias ? alias_group_of[w] : -1;
+        const int seed_w = agi >= 0 ? alias_groups[agi]->members.front() : w;
         const uint64_t rs = cfg.seed + 21'000'000ULL
                           + 0x9E3779B97F4A7C15ULL * (static_cast<uint64_t>(r) + 1)
-                          + 1000003ULL * static_cast<uint64_t>(w) + static_cast<uint64_t>(pd);
-        const double wt = run_rs(ai, H, comp, pd, r, rs, hit);
+                          + 1000003ULL * static_cast<uint64_t>(seed_w) + static_cast<uint64_t>(pd);
+        double wt;
+        if (agi >= 0 && hit == nullptr && r >= 0 && r < cfg.rollouts)
+        {
+            AliasGroup& g = *alias_groups[agi];
+            const std::size_t slot = static_cast<std::size_t>(r) * 2 + pd;
+            bool compute = false;
+            {
+                std::unique_lock<std::mutex> lk(g.mu);
+                g.cv.wait(lk, [&]{ return g.state[slot] != 1; });
+                if (g.state[slot] == 2) { wt = g.value[slot]; }
+                else { g.state[slot] = 1; compute = true; }
+            }
+            if (compute)
+            {
+                // Sample a physical member with its exact multivariate-
+                // hypergeometric multiplicity. The rejected range removes
+                // modulo bias; the hash uses only this cell/side/rollout seed.
+                auto mix = [](std::uint64_t x) {
+                    x ^= x >> 30; x *= 0xbf58476d1ce4e5b9ULL;
+                    x ^= x >> 27; x *= 0x94d049bb133111ebULL;
+                    return x ^ (x >> 31);
+                };
+                std::uint64_t x = mix(rs ^ 0x9e3779b97f4a7c15ULL);
+                const std::uint64_t reject_below = (0ULL - g.total) % g.total;
+                while (x < reject_below) { x = mix(x + 0x9e3779b97f4a7c15ULL); }
+                const auto it = std::upper_bound(g.cumulative.begin(), g.cumulative.end(), x % g.total);
+                const int chosen_w = g.members[static_cast<std::size_t>(it - g.cumulative.begin())];
+                const Work& chosen = work[chosen_w];
+                try
+                {
+                    wt = run_rs(ai, chosen.H, tables[HAND - chosen.H].comps[chosen.idx], pd, r, rs, nullptr);
+                }
+                catch (...)
+                {
+                    { std::lock_guard<std::mutex> lk(g.mu); g.state[slot] = 0; }
+                    g.cv.notify_all();
+                    throw;
+                }
+                { std::lock_guard<std::mutex> lk(g.mu); g.value[slot] = wt; g.state[slot] = 2; }
+                g.cv.notify_all();
+            }
+        }
+        else { wt = run_rs(ai, H, comp, pd, r, rs, hit); }
         if (std::isnan(wt)) { return wt; }
         for (const DiagSlow& d : diag_slow)
         {
@@ -3375,6 +3546,27 @@ void RunExhaustiveKeep(std::ostream& os, const Decklist& deck, const MulliganPro
                 ? (seq_start + i / 2) % n7
                 : static_cast<int>((static_cast<uint64_t>(i) * 2654435761ULL + 12345ULL) % static_cast<uint64_t>(n7));
         }
+        // Prototype diagnostic: request both physical members of one aliased
+        // seven-card group repeatedly, on each side and at the same rollout
+        // index. Cached samples must agree across members and cost zero units
+        // after the first computation for that side.
+        if (EnvOn("MTG_KEEP_BENCH_ALIAS_REUSE"))
+        {
+            if (!conditional_alias || bench_n < 8)
+            { throw std::runtime_error("alias reuse bench requires the opt-in alias and N>=8"); }
+            const AliasGroup* selected = nullptr;
+            const bool extra_vale_only = EnvOn("MTG_KEEP_BENCH_ALIAS_EXTRA_VALE");
+            for (const auto& g : alias_groups)
+            {
+                if (g->members.size() >= 2 && work[g->members[0]].H == HAND
+                    && (!extra_vale_only || g->extra_vale))
+                { selected = g.get(); break; }
+            }
+            if (!selected) { throw std::runtime_error("alias reuse bench found no seven-card group"); }
+            for (int i = 0; i < bench_n; ++i)
+            { cell[i] = work[selected->members[(i / 2) % 2]].idx; }
+            std::cerr << "[bench] alias-reuse cells=" << cell[0] << "," << cell[2] << "\n";
+        }
         std::atomic<int> next{0};
         // Marker for an external profiler to start collecting at (e.g. callgrind --instr-atstart=no +
         // callgrind_control -i on): everything above is setup, everything below is the sample.
@@ -3412,6 +3604,15 @@ void RunExhaustiveKeep(std::ostream& os, const Decklist& deck, const MulliganPro
             const uint64_t v = (static_cast<uint64_t>(cell[i]) << 20) ^ (static_cast<uint64_t>(i & 1) << 16)
                              ^ static_cast<uint64_t>(wts[i] * 16.0);
             dg = (dg ^ v) * 1099511628211ULL;
+        }
+        if (EnvOn("MTG_KEEP_BENCH_ALIAS_REUSE"))
+        {
+            for (int i = 2; i < bench_n; ++i)
+            {
+                if (wts[i] != wts[i & 1])
+                { throw std::runtime_error("alias reuse bench returned unequal values"); }
+            }
+            std::cerr << "[bench] alias-reuse verified; charged units=" << usum << "\n";
         }
         std::vector<int> ord(static_cast<std::size_t>(bench_n));
         for (int i = 0; i < bench_n; ++i) { ord[i] = i; }
