@@ -4717,6 +4717,16 @@ bool RippleCensusBeyondHorizon() { return TurnSolver::InRolloutPlayout() || Turn
 // library digest's size=>content assumption only holds within one decision). Also read by the
 // MTG_CONSIDER_STATS diagnostics to scope duplicate counting the same way.
 static thread_local uint64_t g_decision_epoch = 0;
+// P18j (sampled_gate 4): > 0 while the lookahead runs ahead of the ladder; the game-level caches (rollout game cache,
+// game line cache, in-window cache) take no store from it, so a miss leaves the ladder the caches it would have had.
+namespace p18 { inline thread_local int t_nostore = 0; inline thread_local int t_zcuts = 0; }   // t_zcuts: _pzb, per game
+// t_walk_edge (> 0 while a sparse-ladder walk pass runs): the last turn of that pass's window. A constant leaf reached
+// AT OR BEFORE it stands for the REST OF A WINDOW TURN (the tail a breakpoint continuation or an edge node hands to the
+// horizon), where the ladder's rollout pass plays that turn out and can find its win; the walk's leafless pass must
+// see the same, or its "no in-window win" is not a refutation and the walk commits a later win (Maze's End 17000084
+// T4: the rollout pass wins T5 through a Maze's End replay continuation, leafless pass 2 scores that tail 9, pass 3
+// commits T6). Such a leaf is rolled out (cut at the window edge); every leaf past the window stays constant.
+namespace p18 { inline thread_local int t_walk_edge = 0; inline thread_local long long t_walk_edge_rolls = 0; }
 std::uint64_t TurnSolver::DecisionEpoch() { return g_decision_epoch; }
 
 // MTG_CANTRIP_ORDER watermark: the cantrip-class cast whose breakpoint CONTINUATION is being
@@ -115875,6 +115885,7 @@ void TurnSolver::ClearBreakpointCachesForDiagnostic()
 void TurnSolver::ClearPerGameCaches()
 {
     ++spsx::t_game_gen;        // MTG_SPSX_GAME: a new game is a new SubsetPayableSequential memo scope
+    p18::t_zcuts = 0;          // _pzb: the root rollout's consecutive cuts this game
     IdHintGameClear();         // MTG_ID_HINT_GAME: the previous decision's hints are this game's only
     InWinCacheClear();         // MTG_INWIN_CACHE (empty when off)
     RolloutSuffixProbeClear(); // MTG_ROLLOUT_SUFFIX_PROBE (empty when off)
@@ -117886,12 +117897,33 @@ static std::uint64_t SfxProbeCtx(const GameState& state);   // defined after gam
 // mana cache off). A served answer is one such path. Measured as a play change.
 namespace rgc
 {
-    struct E { int result; int bound; long long tb; long long life; bool win; };
+    // cost: the work units the stored rollout spent from this key's state to its end (a start key: the whole rollout; a
+    // turn-boundary key: its suffix). Data only -- no reader of the answer looks at it. t_hit_cost: the cost of the
+    // last hit's entry on this thread (-1 = the last outermost lookup missed); the sparse ladder prices a root rollout
+    // answered from the cache with it (`_pzh`).
+    struct E { int result; int bound; long long tb; long long life; bool win; long long cost; };
     inline thread_local std::unordered_map<TranspositionTable::Key, E, TranspositionTable::KeyHash> t_map;
+    inline thread_local long long t_hit_cost = -1;
+    inline thread_local long long t_hit_sum = 0;   // running sum of answered hits' stored costs (this thread; data only, `_pabb`)
+    // `_pabc`: while a bounded pass 1 runs, t_pab_cut = its bound and t_pab_ucut = the unbounded pass's root cut; t_pab_sum
+    // sums the stored cost of the no-win hits only the bound made usable (taken before the pass has an incumbent --
+    // the leaf's cutoff is still the bound -- with a stored bound below the root cut, which an unbounded pass misses).
+    inline thread_local int t_pab_cut = 0, t_pab_ucut = 0; inline thread_local long long t_pab_sum = 0;
     inline std::atomic<long long> g_hits{0}, g_win_hits{0}, g_lookups{0}, g_stores{0}, g_full{0};
     inline std::size_t Cap()
     { static const std::size_t v = static_cast<std::size_t>(std::max(0, EnvInt("MTG_ROLLOUT_GAME_CACHE_CAP", 262144))); return v; }
     inline TranspositionTable::Key Key(TranspositionTable::Key k, std::uint64_t ctx) { Fold(k, 0xE3C0FFEEull); Fold(k, ctx); return k; }
+    // `_prgw` (A/B, 2026-11-25): a store WIDENS a narrower no-win. Without it the first answer stored under a key stays for
+    // the game, so a no-win proved only by turn W (a bounded pass's rollout) shadows every later wider answer at that key: the
+    // wider query misses, re-runs, and its result is dropped by emplace. The leaf table and the game line cache already let
+    // a wider refutation supersede (TranspositionTable::StoreNoWin, gamelc). A win (cutoff-independent) or a no-win with a
+    // larger bound replaces the whole entry (its leaf grade and cost belong to that run); a stored win is never replaced.
+    inline bool WidenOn()
+    {
+        static thread_local std::string k; static thread_local bool v = false;
+        if (k != valuearm::t_deck_key) { k = valuearm::t_deck_key; v = k.find("_prgw") != std::string::npos; }
+        return v;
+    }
     struct Reporter
     {
         ~Reporter()
@@ -117914,6 +117946,7 @@ namespace sfxprobe
     struct E { int result; int cutoff; std::uint64_t epoch; bool start; std::uint64_t ctx; };
     inline thread_local std::unordered_map<TranspositionTable::Key, E, TranspositionTable::KeyHash> t_map;
     inline thread_local std::vector<TranspositionTable::Key> t_pending;
+    inline thread_local std::vector<long long> t_pending_u;   // gamework::t_used when each t_pending key was taken
     inline thread_local bool t_collect = false;
     // [0] start-key match, [1] suffix-key match; each split same-decision / earlier-decision
     inline std::atomic<long long> g_roll{0}, g_roll_u{0};
@@ -117923,7 +117956,7 @@ namespace sfxprobe
     // same-cutoff matches whose FRESH rollout was not clean (a bind or truncation), and how many of those disagree
     inline std::atomic<long long> g_eqc_fresh_unclean{0}, g_eqc_dis_unclean{0};
     inline std::atomic<int> g_printed{0};
-    inline void Clear() { t_map.clear(); t_pending.clear(); t_collect = false; }
+    inline void Clear() { t_map.clear(); t_pending.clear(); t_pending_u.clear(); t_collect = false; }
     struct Reporter
     {
         ~Reporter()
@@ -118023,6 +118056,7 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
             if (CanonSimKeyOn()) { Fold(bk, FsOrderSig(state)); }
             if (t_rollout_narrow) { Fold(bk, kRolloutNarrowTag); }
             sfxprobe::t_pending.push_back(bk);
+            sfxprobe::t_pending_u.push_back(gamework::t_used);
         }
         if (chain_only && (g_et_chain_trial_aborted || EtChainTrialBudgetExceeded()))
         { leafeval::Publish(leafeval::kInvalid); return max_turns + 1; }
@@ -119094,11 +119128,14 @@ static int SimulateToEnd(GameState&& state, int depth, int max_turns,
         rgc::g_lookups.fetch_add(1, std::memory_order_relaxed);
         if (p17::On()) { ++p17::t_rgc_look; }
         const auto it = rgc::t_map.find(rgc::Key(key, sfx_ctx));
+        rgc::t_hit_cost = -1;
         if (it != rgc::t_map.end())
         {
             const rgc::E& e = it->second;
+            rgc::t_hit_cost = e.cost;
             if (e.win)
             {
+                rgc::t_hit_sum += std::max(0LL, e.cost);
                 rgc::g_hits.fetch_add(1, std::memory_order_relaxed); rgc::g_win_hits.fetch_add(1, std::memory_order_relaxed);
                 if (p17::On()) { ++p17::t_rgc_hit; }
                 if (e.result <= cutoff_turn) { return e.result; }
@@ -119107,6 +119144,8 @@ static int SimulateToEnd(GameState&& state, int depth, int max_turns,
             }
             if (nowin_armed && cutoff_turn <= e.bound)
             {
+                rgc::t_hit_sum += std::max(0LL, e.cost);
+                if (rgc::t_pab_cut > 0 && cutoff_turn == rgc::t_pab_cut && e.bound < rgc::t_pab_ucut) { rgc::t_pab_sum += std::max(0LL, e.cost); }
                 rgc::g_hits.fetch_add(1, std::memory_order_relaxed);
                 if (p17::On()) { ++p17::t_rgc_hit; }
                 if (cutoff_turn >= max_turns) { leafeval::Publish(e.tb); leafeval::PublishLife(e.life); }
@@ -119122,8 +119161,9 @@ static int SimulateToEnd(GameState&& state, int depth, int max_turns,
             auto it = sfxprobe::t_map.find(key);
             if (it != sfxprobe::t_map.end()) { sfx_copy = it->second; sfx_hit = &sfx_copy; }
         }
-        sfxprobe::t_pending.clear();
+        sfxprobe::t_pending.clear(); sfxprobe::t_pending_u.clear();
         sfxprobe::t_pending.push_back(key);   // [0] = this rollout's own start key
+        sfxprobe::t_pending_u.push_back(gamework::t_used);
         sfxprobe::t_collect = true;
     }
     int result = SimulateToEndImpl(state, depth, max_turns, budget, cutoff_turn, second_main, tt);
@@ -119131,19 +119171,31 @@ static int SimulateToEnd(GameState&& state, int depth, int max_turns,
     {
         if (!sfx_on) { sfxprobe::t_collect = false; }
         const bool rgc_clean = g_fs_trunc_events == trunc_at_entry && budgetbind::t_binds == binds_at_entry
-                            && g_condemn_drops == drops_at_entry && workctr::StoresAllowedAt(workctr::kRefRgc);
+                            && g_condemn_drops == drops_at_entry && workctr::StoresAllowedAt(workctr::kRefRgc)
+                            && p18::t_nostore == 0;
         const bool win = result <= max_turns;
         if (rgc_clean && (win || (nowin_armed && NoWinStoreUngradedOn())))
         {
-            const rgc::E e{ result, std::min(cutoff_turn, max_turns + 1), leafeval::t_tb, leafeval::t_life, win };
+            rgc::E e{ result, std::min(cutoff_turn, max_turns + 1), leafeval::t_tb, leafeval::t_life, win, 0 };
             for (std::size_t i = 0; i < sfxprobe::t_pending.size(); ++i)
             {
+                e.cost = i < sfxprobe::t_pending_u.size() ? std::max(0LL, gamework::t_used - sfxprobe::t_pending_u[i]) : -1;
+                if (rgc::WidenOn())
+                {
+                    const auto rk = rgc::Key(sfxprobe::t_pending[i], sfx_ctx);
+                    const auto ex = rgc::t_map.find(rk);
+                    if (ex != rgc::t_map.end())
+                    {
+                        if (!ex->second.win && (e.win || ex->second.bound < e.bound)) { ex->second = e; }
+                        continue;
+                    }
+                }
                 if (rgc::t_map.size() >= rgc::Cap()) { rgc::g_full.fetch_add(1, std::memory_order_relaxed); break; }
                 if (rgc::t_map.emplace(rgc::Key(sfxprobe::t_pending[i], sfx_ctx), e).second)
                 { rgc::g_stores.fetch_add(1, std::memory_order_relaxed); }
             }
         }
-        if (!sfx_on) { sfxprobe::t_pending.clear(); }
+        if (!sfx_on) { sfxprobe::t_pending.clear(); sfxprobe::t_pending_u.clear(); }
     }
     if (sfx_on)
     {
@@ -119191,7 +119243,7 @@ static int SimulateToEnd(GameState&& state, int depth, int max_turns,
             for (std::size_t i = 0; i < sfxprobe::t_pending.size() && sfxprobe::t_map.size() < (1u << 22); ++i)
             { sfxprobe::t_map.emplace(sfxprobe::t_pending[i], sfxprobe::E{ result, std::min(cutoff_turn, max_turns + 1), g_decision_epoch, i == 0, sfx_ctx }); }
         }
-        sfxprobe::t_pending.clear();
+        sfxprobe::t_pending.clear(); sfxprobe::t_pending_u.clear();
     }
     if (g_fs_sim_trace > 0) { std::fprintf(stderr, "[fs-sim] << win=%d\n", result); }
     if (ttprobe::On() && tt != nullptr)
@@ -121457,7 +121509,10 @@ namespace p16
     // MTG_P16_ORACLE=<file> (MEASUREMENT ONLY, default unset): "seed ord T sm K" per top-level decision, from a
     // heuristic-ladder trace. The ladder then runs passes 1..K-1 LEAFLESS and only pass K on rollouts -- the
     // "skip every superseded rollout, knowing K" upper bound. Never a play shape: it reads another run's answers.
-    struct OKey { unsigned long long s; int ord; bool operator<(const OKey& o) const { return s != o.s ? s < o.s : ord < o.ord; } };
+    // A line may start with a DECK TAG ("tag seed ord T sm K W"): it then applies only to jobs whose deck key contains
+    // "/v/<tag>/", so one oracle file serves a pooled batch of several decks that share game seeds (2026-11-20).
+    struct OKey { std::string tag; unsigned long long s; int ord;
+                  bool operator<(const OKey& o) const { return tag != o.tag ? tag < o.tag : (s != o.s ? s < o.s : ord < o.ord); } };
     struct OVal { int T, sm, K, W; };
     inline const std::map<OKey, OVal>& Oracle()
     {
@@ -121468,10 +121523,28 @@ namespace p16
             while (std::getline(in, ln))
             {
                 unsigned long long sd; int ord, T, sm, K, W = 0;
-                if (std::sscanf(ln.c_str(), "%llu %d %d %d %d %d", &sd, &ord, &T, &sm, &K, &W) >= 5) { r[OKey{sd, ord}] = OVal{T, sm, K, W}; }
+                std::string tag; const char* body = ln.c_str();
+                if (!ln.empty() && (ln[0] < '0' || ln[0] > '9'))
+                {
+                    const std::size_t sp = ln.find(' ');
+                    if (sp == std::string::npos) { continue; }
+                    tag = ln.substr(0, sp); body = ln.c_str() + sp + 1;
+                }
+                if (std::sscanf(body, "%llu %d %d %d %d %d", &sd, &ord, &T, &sm, &K, &W) >= 5) { r[OKey{tag, sd, ord}] = OVal{T, sm, K, W}; }
             }
             return r; }();
         return m;
+    }
+    inline const std::string& OracleTag()   // this job's deck tag: the directory after "/v/" in its deck key ("" = none)
+    {
+        static thread_local std::string key, tag;
+        if (key != valuearm::t_deck_key)
+        {
+            key = valuearm::t_deck_key; tag.clear();
+            const std::size_t p = key.find("/v/");
+            if (p != std::string::npos) { const std::size_t e = key.find('/', p + 3); tag = key.substr(p + 3, e == std::string::npos ? std::string::npos : e - p - 3); }
+        }
+        return tag;
     }
     inline thread_local unsigned long long t_o_seed = 0;
     inline thread_local int  t_o_ord = 0;
@@ -121490,7 +121563,8 @@ namespace p16
         if (seed != t_o_seed) { t_o_seed = seed; t_o_ord = 0; t_o_dead = false; }
         const int ord = t_o_ord++;
         if (t_o_dead) { return; }
-        auto it = m.find(OKey{seed, ord});
+        auto it = m.find(OKey{std::string(), seed, ord});
+        if (it == m.end()) { it = m.find(OKey{OracleTag(), seed, ord}); }
         if (it == m.end() || it->second.T != T || it->second.sm != (sm ? 1 : 0)) { t_o_dead = true; return; }
         t_oracle_K = it->second.K;
         t_oracle_W = (valuearm::t_deck_key.find("asp") != std::string::npos) ? it->second.W : 0;   // arm dir holds "asp"
@@ -121591,7 +121665,7 @@ namespace p18
     inline thread_local Sampler* t_smp = nullptr;
     struct Knob { double z = kZ, cvf = kCvFloor, f = 0.0; bool actual_rem = false, noasp = false, nobound = false, verify = false,
                          nocredit = false, asym = false, rx = false, b1 = false, b2 = false, b3 = false, lcap = false, rr = false, rx2 = false, fx = false,
-                         rr2 = false, ul = false, nr = false, cr = false, hx = false, fd = false, ua = false, zn = false, ne = false, qg = false, qh = false, qk = false, qf = false, qr = false, qz = false, ll = false, llt = false, llr = false; double llf = 1.0, llg = 0.0; int bk = 8, hxd = 3, mid = INT_MAX, wn = 0, hw = 0; double hxf = 1.0, lean = 1.0, mr = 2.0, ppr = 0.0, fr = 0.0, us = 0.0, mi = 0.0, af = 0.0, a1 = 0.0, b3r = 0.0, ag = 0.0; };
+                         rr2 = false, ul = false, nr = false, cr = false, hx = false, fd = false, ua = false, zn = false, ne = false, qg = false, qh = false, qk = false, qf = false, qr = false, qz = false, ll = false, llt = false, llr = false, llw = false, lrf = false, pkt = false, plx = false, pzb = false, pms = false, tp1 = false, zh = false, cx = false, pcr = false, nt1 = false, ptc = false, ptg = false, ptgs = false, t1g = false, pnc = false, pzr = false, pzrt = false; int pch = 99; double pts = 0.5, pzc = 0.01, pal = 0.1; double llf = 1.0, llg = 0.0; int bk = 8, hxd = 3, mid = INT_MAX, wn = 0, hw = 0; double hxf = 1.0, lean = 1.0, mr = 2.0, ppr = 0.0, fr = 0.0, us = 0.0, mi = 0.0, af = 0.0, a1 = 0.0, b3r = 0.0, ag = 0.0; };
     // Mode 2 is the measured fast shape. Keep mode 1 as the original raw sampler for reproducible
     // research; arm-key suffixes below remain diagnostic overrides of either starting shape.
     inline Knob Knobs()
@@ -121606,8 +121680,28 @@ namespace p18
             // with no later game; worse than heur on gate-bound decks, so it is opt-in per deck.
             o.ll = o.llr = true;
         }
-        else if (valuearm::t_deck_sampled_gate == 2)
+        else if (valuearm::t_deck_sampled_gate == 4)
         {
+            // Mode 4 = the SPARSE HEURISTIC LADDER (value_play.ladder "sparse"; docs/design/sparse-heuristic-ladder.md;
+            // P18j in the research history): the WIN-TRIGGERED lookahead (_pllw) with a refunded miss (_plrf) and no replay (_pllr),
+            // before pass 1 only, its target pass and cheap leafless passes walked past the predicted reach
+            // (_pkt, _plx), the root rollout backed off for the rest of a game after two consecutive cuts (_pzb), and a
+            // past-reach allowance of the whole decision budget (_pal100; the priced cap bounds it). Screened on P1..P16
+            // and S2..S5, held out on H1/H2 (S5 0.959x heur CPU, 2 earlier / 0 later; H2 56 decks x 200 0.954x, 2 / 1).
+            o.llw = o.lrf = o.llr = o.pkt = o.plx = o.pzb = true; o.pal = 1.0;
+            // ...and a CACHED in-window root-rollout trigger walks from pass 2, after the real pass 1, under the share
+            // rule (_ptc; USER 2026-11-25 "If it is better overall then sure"). Aspiration (_pab _pab1 _pabc) is the other
+            // half of the mode's default and lives at the pass loop (the _pab block). Held out on HO3 (20M x 600,
+            // 8 decks, 2026-11-25): 0.959x heur CPU, below heur on every deck. "_xptc" turns _ptc off (research arms).
+            o.ptc = k.find("_xptc") == std::string::npos;
+        }
+        else if (valuearm::t_deck_sampled_gate == 2 || valuearm::t_deck_sampled_gate == 5)
+        {
+            // Mode 5 (RESEARCH, 2026-11-19; not adopted): mode 4's win-triggered lookahead, and on a miss mode 2's
+            // PRICED SAMPLED gate instead of the whole heuristic ladder (_pms) -- passes below the priced committing
+            // depth K leafless, rollouts at K only (USER 2026-11-19: "I want to actually skip some of the rollouts we
+            // don't need"). Mode 2's cold-price losses predate P18j's isolation / refund / priced caps.
+            if (valuearm::t_deck_sampled_gate == 5) { o.llw = o.lrf = o.llr = o.pkt = o.plx = o.pzb = o.pms = true; o.pal = 1.0; }
             o.z = 0.0;   // the measured H7 shape; earlier `_pzn` arm names accidentally parsed as `_pz0`
             o.b1 = o.b2 = o.b3 = true;
             o.b3r = 3.0;
@@ -121626,6 +121720,25 @@ namespace p18
                 { out = std::atof(k.c_str() + p + std::strlen(tag)) / 10.0; }
             } };
         num("_pz", o.z); num("_pcv", o.cvf);
+        if (k.find("_ptp1") != std::string::npos) { o.tp1 = true; }   // the sparse ladder's pass-1 trigger (A/B)
+        if (k.find("_pzh") != std::string::npos) { o.zh = true; }     // a cached root rollout priced at its stored cost (A/B)
+        if (k.find("_pcx") != std::string::npos) { o.cx = true; }     // ...and its walk never passes the priced reach (A/B)
+        if (k.find("_pnx") != std::string::npos) { o.pkt = o.plx = false; }   // no walk past the priced reach at all (A/B)
+        if (k.find("_pcr") != std::string::npos) { o.pcr = true; }     // a cached trigger's walk stops on a CHAIN-predicted short reach (A/B)
+        if (k.find("_pnt1") != std::string::npos) { o.nt1 = true; }   // no lookahead on turn 1 (A/B)
+        if (k.find("_ptgs") != std::string::npos) { o.ptg = o.ptgs = true; }   // _ptp1's walk guarded (+ the share rule) (A/B)
+        else if (k.find("_ptg") != std::string::npos) { o.ptg = true; }       // _ptp1's walk guarded: chain reach, no extension (A/B)
+        if (k.find("_pnc") != std::string::npos) { o.pnc = true; }    // the pass-1 hook's guarded walk without the chain reach (A/B)
+        { const std::size_t q = k.find("_pch"); if (q != std::string::npos) { o.pch = std::max(1, std::atoi(k.c_str() + q + 4)); } }   // chain looks pch passes ahead
+        if (k.find("_pt1g") != std::string::npos) { o.t1g = true; }   // turn 1: no root rollout; the guarded pass-1 trigger (A/B)
+        if (k.find("_ptc") != std::string::npos) { o.ptc = true; }
+        // _pzr (A/B): the lookahead is NOT memo-epoch isolated and nothing it spends is refunded: a root rollout that
+        // misses (cut at its cap or no win in the window) and a walk that misses warm pass 1's memos instead of being
+        // thrown away, and pass 1's gate cost carries their units (p18_z_add), so the start gate still reads pass 1 at
+        // about the cost heur's own pass 1 has. _pzrt: the root rollout also runs on the decision's rollout table.
+        if (k.find("_pzr") != std::string::npos) { o.pzr = true; }
+        if (k.find("_pzrt") != std::string::npos) { o.pzrt = true; }    // a CACHED root-rollout trigger walks from pass 2, after pass 1 (A/B)
+        { const std::size_t q = k.find("_pts"); if (q != std::string::npos) { o.pts = std::atof(k.c_str() + q + 4) / 100.0; } }   // ...if pass 1's rollout share >= pts
         num("_pf", o.f);                                      // ROBUST-OR-EXACT margin F (0 = off)
         o.nocredit = k.find("_pfnc") != std::string::npos;   // the fallback ladder gates on the real remaining budget
         // _pfa<10F>: ASYMMETRIC band (thr, thr*F] -- a price that fits admits as is (a deeper commit measured harmless), only
@@ -121788,6 +121901,32 @@ namespace p18
         // depth may be one the heuristic ladder never searches, and a verified line locks the plan in (L2 Alchemist
         // 9500073: a T1 leafless W5 proved T5 and was replayed; heur re-searched at T2 and won T4).
         o.llr = k.find("_pllr") != std::string::npos;
+        // _pllw (P18j): the lookahead runs only once a ROLLOUT has shown a win inside the search window, and only to
+        // the depth that win needs. A rollout's win turn W is a line the model can play, so the leafless pass at depth
+        // W - T + 1 proves a win <= W; the first leafless pass with an in-window win is the earliest win, i.e. exactly
+        // where the heuristic ladder's own pass would stop. The trigger is read (a) before pass 1 from one rollout of
+        // the root (FSLineWin depth 0), and (b) after every completed rollout pass from its line. No trigger -> the
+        // decision is the heuristic ladder's, with no lookahead spend at all.
+        if (k.find("_pllw") != std::string::npos) { o.llw = true; }
+        // _plrf: a lookahead that ends without a commit REFUNDS its units to the decision budget (SearchBudget::Refund),
+        // so the heuristic ladder that continues runs on exactly its own budget (its in-pass Exhausted() cuts included,
+        // which a start-gate credit alone does not restore). The game/decision work meters still count the spend.
+        if (k.find("_plrf") != std::string::npos) { o.lrf = true; }
+        // _pkt (screen): the walk's TARGET pass (W - T + 1, where the trigger's rollout line is in the window) is walked
+        // even past the ladder's predicted reach -- it is the pass a realizable rollout win makes a hit, and the first
+        // in-window win exits it (Angels 13010018 T1: leafless W4 1523 + W5 5 units vs heur's 7.4k, refused at W4).
+        if (k.find("_pkt") != std::string::npos) { o.pkt = true; }
+        // _plx (screen): an intermediate pass past the predicted reach is still walked when its LEAFLESS cost,
+        // extrapolated, is no more than the price of the rollout pass below it.
+        if (k.find("_plx") != std::string::npos) { o.plx = true; }
+        // _pzb (screen): after two consecutive root rollouts of this game were cut at their cap, run no more of them this
+        // game (Extra Turns: 421 of 424 cut, 0 hits; S3 2026-11-17).
+        if (k.find("_pzb") != std::string::npos) { o.pzb = true; }
+        // _pal<percent> (screen): the past-reach allowance as a fraction of the decision budget (default 10). S4: at 10% a
+        // Kithkin / Minotaur / Soldiers intermediate pass was cut ~2.2k units in where S2 (no allowance) hit at ~8k.
+        { const std::size_t p = k.find("_pal"); if (p != std::string::npos) { o.pal = std::atof(k.c_str() + p + 4) / 100.0; } }
+        // _pzc<permille> (screen): the root rollout's cap as a fraction of the decision budget (default 10 = 1%).
+        { const std::size_t q = k.find("_pzc"); if (q != std::string::npos) { o.pzc = std::atof(k.c_str() + q + 4) / 1000.0; } }
         // _pllg<pct>: PREDICTIVE stop -- before leafless pass k, its cost is extrapolated as the heuristic ladder's gate
         // extrapolates (l_{k-1}^2 / l_{k-2}; pass 2 = l_1 x bootstrap growth); a pass predicted above pct% of the decision
         // budget is not started (a walk cut short is wasted). 0 = off.
@@ -121818,6 +121957,21 @@ inline thread_local long long g_fs_hexits       = 0;
 static long long FsHexitsNow() { return g_fs_hexits; }
 inline thread_local long long g_fs_leaf_wt_sum  = 0;
 inline thread_local long long g_fs_memo_win_hits = 0, g_fs_memo_nowin_hits = 0, g_fs_memo_order_miss = 0, g_fs_memo_stale = 0;
+// MTG_ESC_P2_MEAS (DIAGNOSTIC, print-only, default off): the escalation's PATH 2 heuristic ladder, measured per deck
+// -- its decisions and units, and its top-level rollout leaves split by outcome: no win at all (w > max_turns), and
+// no win the pass could use (w > the leaf's cutoff: it cannot beat the incumbent / window). Printed at exit.
+namespace escp2
+{
+    inline thread_local int on = 0;
+    inline thread_local long long t[8] = {};   // leaves, leaf units, nowin leaves, nowin units, uncut leaves, uncut units
+    struct Agg { std::mutex m; std::map<std::string, std::array<long long, 10>> d;
+                 ~Agg() { if (d.empty()) { return; }
+                          for (auto& kv : d) { const auto& a = kv.second;
+                              std::fprintf(stderr, "[escp2] %s decisions=%lld p2_units=%lld leaves=%lld leaf_units=%lld nowin_leaves=%lld nowin_units=%lld useless_leaves=%lld useless_units=%lld decisions_no_win=%lld\n",
+                                           kv.first.c_str(), a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8]); } } };
+    inline Agg& G() { static Agg g; return g; }
+    inline bool On() { static const bool v = EnvOn("MTG_ESC_P2_MEAS"); return v; }
+}
 namespace p16
 {
     // MTG_P17_LEDGER snapshot, in print order: cpu_ns nodes leaf_evals tt_look tt_hit memo_win memo_nowin glc_w glc_n
@@ -127076,7 +127230,12 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         // probe run full rollouts while reporting a 100% "hit" rate: identical units in both arms,
         // which is what gave it away. Byte-identical for every pre-existing caller: the flag is
         // set only by the emulated ladder's warm-ups and by the lazy-leaf probe.
-        if (g_force_constant_leaf || (vm && vm->constant))
+        // The sparse-ladder walk's in-window leaf (see p18::t_walk_edge): rolled out like the ladder's, not constant.
+        static const bool s_walk_edge_roll = EnvOn("MTG_P18_WALK_EDGE_ROLL", true);
+        const bool walk_edge_leaf = s_walk_edge_roll && p18::t_walk_edge > 0 && g_rollout_nest == 0
+                                 && state.turn_number <= p18::t_walk_edge;
+        if (walk_edge_leaf) { ++p18::t_walk_edge_rolls; }
+        if ((g_force_constant_leaf || (vm && vm->constant)) && !walk_edge_leaf)
         {
             // NO-LEAF: never a win here; the search commits only what it proves inside the horizon.
             if (p18::t_smp != nullptr && g_rollout_nest == 0) { p18::t_smp->Offer(state, cutoff); }   // sampled gate: the pass's leaves
@@ -127143,6 +127302,13 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             const long long p16u0 = budget ? budget->Used() : 0;   // MTG_P16_TRACE (print-only)
             w = SimulateToEnd(std::move(leaf), EffectiveFdLeafDepth(), max_turns, budget, cutoff, second_main, tt);
             if (budget) { p16::t_leaf_units += budget->Used() - p16u0; }
+            if (escp2::on > 0 && g_rollout_nest == 0)
+            {
+                const long long du = budget ? budget->Used() - p16u0 : 0;
+                escp2::t[0] += 1; escp2::t[1] += du;
+                if (w > max_turns) { escp2::t[2] += 1; escp2::t[3] += du; }
+                if (w > cutoff)    { escp2::t[4] += 1; escp2::t[5] += du; }
+            }
         }
         g_fs_leaf_wt_sum += w;
         return { w, {} };
@@ -130464,7 +130630,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             }
             else { gamelc::g_ver_unreached.fetch_add(1, std::memory_order_relaxed); }
         }
-        if (complete)
+        if (complete && p18::t_nostore == 0)
         {
             // A node searched under `cutoff` proves only its best win AT OR BEFORE the cutoff. A win it returns
             // past the cutoff (a horizon rollout that ran on) is just a line it met, not the best one, and a later
@@ -130556,7 +130722,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                 }
             }
         }
-        if (complete && !dvs_sup)
+        if (complete && !dvs_sup && p18::t_nostore == 0)
         {
             const int we = state.turn_number + depth - 1;
             const bool win = best.win_turn <= std::min(cutoff, max_turns);
@@ -131208,6 +131374,47 @@ struct DevSeqDeferredP2
     int  cut2 = 0, c1 = 0, depth = 0, known_miss = 0, win1 = 0;
 };
 static thread_local DevSeqDeferredP2* g_devseq_cd_defer = nullptr;   // set by FullSearchLineHybrid around its probe only
+// THE SPARSE LADDER ACROSS THE TWO PASSES (P18k; mode 4, see p18_walk in FullSearchLine). Pass 1 and pass 2 of one
+// two-pass search are two FullSearchLine calls, and each ran its own sparse-ladder lookahead from scratch: the walk's
+// line memo was a local of the call, so a pass 1 the walk decided handed pass 2 nothing, and pass 2 re-ran the root
+// rollout (under a cut it could not win by) and then the whole rollout ladder, cold -- where the heuristic ladder's
+// pass 2 rides on pass 1's carried memo (Hydras 18270000 T1: heur pass 2 = 1,273 units, mode 4's = 5,614; K1, mode
+// 4's pass 2 was 15.7 % of Martyr Lifegain's units against heur's 9.9 %). The orchestrator now owns, across both:
+//  * the walk's line memo, carried exactly as the ladder's is (it records and reads in the ladder carry's dvs mode, so
+//    FslEraseDirty, the tail skip, the node keep and the apply skip all act on it), and the walk's memo epoch, so
+//    pass 2's walk reads what pass 1's walk solved (the heuristic ladder's passes share one epoch the same way);
+//  * whether pass 1's walk committed. Then pass 2 walks too -- leafless passes 1..k* under its root cut, no root
+//    rollout, where k* = cut - T + 1 (ROOT-CUT CLAMP: a deeper pass asks the same question, its extra ply starting
+//    past the cut where neither a node nor a leaf can win by it -- the max-turns clamp's identity -- under fresh memo
+//    keys: Martyr Lifegain's pass-2 walk pass 5 cost 3-4.5k units for nothing). Pass 1's walk commit at pass c1 put
+//    its win W inside the pass-c1 window, so the cut W-1 lies inside pass k*'s window and every in-window tail a
+//    rollout pass would play out is rolled out by the walk too (p18::t_walk_edge): a pass-2 walk that completes pass
+//    k* with no win PROVES there is no win by W-1 in the full tree to depth c1 -- the rollout ladder's pass-c1 answer
+//    -- and pass 1's line stands. A win it finds is the minimum (every walked pass below refuted). A walk the budget
+//    cuts (cap, reach, truncation) ends pass 2 as a spent budget does: pass 1's line stands (K2 ran the cold rollout
+//    ladder after it and paid both). A re-pricing under a budget; at an unlimited one nothing is cut;
+//  * pass 1's root rollout. Pass 2's is the same rollout of the same state under a cut no looser, so when pass 1's
+//    completed one won only after pass 2's cut, pass 2's cannot win and is not run (exact at every budget).
+// Measured (K4, 8 bare decks x 200, seeds 18,000,000, vs heur): every game the same win turn; units Martyr Lifegain
+// 1.004 -> 0.966, Hydras 1.009 -> 0.990, the other six unchanged (no walk commit meets a pass 2 there).
+// MTG_P18_DVS_WALK=0 (or arm key `_pdw0`) turns all three off (A/B only).
+struct P18DvsWalk
+{
+    int pass = 0;                 // 1 = the two-pass search's pass 1 is running, 2 = its pass 2
+    FSLineCache cache;            // the walk's line memo, both passes
+    uint64_t epoch = 0;           // the walk's memo epoch (0 = none yet)
+    bool walk_won = false;        // pass 1: the walk committed
+    int  walk_k = 0, walk_win = 0;
+    double walk_q = 0.0;          // the q its reach pricing used
+    bool z_done = false;          // pass 1: a root rollout completed (not cut, not skipped) ...
+    int  z_win = 0, z_cut = 0;    // ... with this answer, under this cut
+};
+static thread_local P18DvsWalk* g_p18_dvs = nullptr;   // set by FullSearchLine's two-pass orchestrator around each pass
+static bool P18DvsWalkOn()
+{
+    static const bool v = EnvOn("MTG_P18_DVS_WALK", true);
+    return v && valuearm::t_deck_key.find("_pdw0") == std::string::npos;
+}
 
 TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int depth,
                                                   int max_turns, bool second_main,
@@ -131267,6 +131474,9 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
         DevSeqDirtyKeys dirty_keys;
         DevSeqDirtyKeys* const dirty_hard_prev = g_devseq_dirty_hard_keys;
         DevSeqDirtyKeys dirty_hard_keys;   // DevSeqDeferredP2's provenance (see g_devseq_dirty_hard_keys)
+        P18DvsWalk p18_dw;                 // the sparse ladder across the two passes (see P18DvsWalk)
+        P18DvsWalk* const p18_dw_prev = g_p18_dvs;
+        const bool p18_dw_on = P18DvsWalkOn();
         g_devseq_latent_hit = false;
         g_fsl_root_cut      = cut_prev;
         const unsigned long long hard_n0 = g_devseq_hard_n;
@@ -131286,7 +131496,10 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
             carry.dvs_mode      = (dvs_ts || DvsDirtyReadOn()) ? 1 : 0;
             g_devseq_dirty_keys = &dirty_keys;
             g_devseq_dirty_hard_keys = &dirty_hard_keys;
+            if (p18_dw_on) { p18_dw.pass = 1; p18_dw.cache.dvs_mode = carry.dvs_mode; g_p18_dvs = &p18_dw; }
             line1 = FullSearchLine(state, depth, max_turns, second_main, tt, budget, &c1);
+            g_p18_dvs = p18_dw_prev;
+            p18_dw.cache.dvs_mode = 0;
             carry.dvs_mode      = 0;
             g_devseq_dirty_meta = meta_prev;
             g_devseq_dirty      = dirty_prev;
@@ -131331,6 +131544,7 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
             return line1;
         }
         FslEraseDirty(&carry, dirty, dirty_meta, cut2);
+        if (p18_dw_on && !p18_dw.cache.empty()) { FslEraseDirty(&p18_dw.cache, dirty, dirty_meta, cut2); }
         devseqstats::Carry(carry.size(), dirty.size());
         g_lazy_known_miss_depth = known_miss;
         g_fsl_root_cut = cut2;
@@ -131340,7 +131554,12 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
         carry.dvs_mode = DvsTailSkipOn() ? 2 : 0;   // MTG_DEV_SEQ_TAIL_SKIP: read (see DvsTailGate)
         carry.dvs_dirty.clear();
         carry.dvs_dirty_hard.clear();
+        if (p18_dw_on)
+        { p18_dw.pass = 2; p18_dw.cache.dvs_mode = carry.dvs_mode; p18_dw.cache.dvs_dirty.clear(); p18_dw.cache.dvs_dirty_hard.clear();
+          g_p18_dvs = &p18_dw; }
         SearchLine line2 = FullSearchLine(state, c1 > 0 ? c1 : depth, max_turns, second_main, tt, budget, &c2);
+        g_p18_dvs = p18_dw_prev;
+        p18_dw.cache.dvs_mode = 0;
         carry.dvs_mode = 0;
         if (devseqstats::On())
         {
@@ -131377,6 +131596,9 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
         return line1;
     }
     RevealLogPause _rlp;  // planning: suppress scry/dig reveal logging (real play only)
+    // The two-pass orchestrator's sparse-ladder state (see P18DvsWalk) belongs to THIS call only: nothing it calls sees it.
+    P18DvsWalk* const p18_dvs = g_p18_dvs;
+    g_p18_dvs = nullptr;
     // A root cut (pass 2 above) belongs to THIS ladder's root only: a nested full-line search starts unbounded.
     const int root_cut = FslRootCut(max_turns);
     g_fsl_root_cut = 0;
@@ -131461,6 +131683,9 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
     int        prev_committed = committed_depth;
 
     long long c_prev = 0, c_prev2 = 0;       // work units of passes k-1, k-2
+    long long p18_ab_boot = 0;               // _pabb: a bounded pass 1's game-cache hits, priced at their stored cost
+    bool      p18_ab_p1 = false;             // _pabk: this decision's pass 1 ran bounded and its bound held
+    bool      p18_pck = false;               // _pck is on (set at the pass loop's _pab block; the gate runs before it)
     bool      have_prev = false, have_prev2 = false;
     long long l_prev = -1, l_prev2 = -1;     // rollout-leaf units of passes k-1, k-2 (sampled gate _pqg only)
     long long pr_prev = 0, pr_prev2 = 0;     // PRICED work (workctr::t_priced, ns) of passes k-1, k-2: the priced gate
@@ -132050,6 +132275,212 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
                      && g_rollout_nest == 0 && !vl_active && !g_force_heuristic_leaf && !emul_done && !lazy_done
                      && depth >= 1;
     int  p18_K = 0;                     // the pass the ladder below runs on rollouts (0 = off)
+    // P18j (_pllw, mode 4): the WIN-TRIGGERED leafless lookahead (see p18::Knobs). Walks leafless passes kfrom..kto
+    // (every pass below kfrom refuted: no in-window win, so the first in-window win a pass returns is the minimum) and
+    // commits the first in-window win for the current turn only. Without a commit the spend since u0 is refunded
+    // (_plrf), so the ladder continues on exactly its own budget. Returns true when it committed.
+    bool p18_llw = false, p18_lrf = false, p18_llr = false, p18_pkt = false, p18_plx = false; double p18_pal = 0.1;
+    bool p18_chain = false; int p18_pch = 99;   // _pcr: the walk's reach is checked by extrapolating the ladder's gate to its target pass
+    bool p18_we = true;   // the walk's in-window leaves rolled out (p18::t_walk_edge); arm key `_pwe0` = off (A/B only)
+    long long p18_z_add = 0;            // the root rollout's units: they warmed pass 1's rollouts, so its gate cost carries them
+    FSLineCache p18w_cache;             // keys fold the remaining depth: walk k+1 reuses walk k
+    // ...owned by the two-pass orchestrator when there is one, so pass 2's walk reads pass 1's (see P18DvsWalk).
+    FSLineCache* const p18w_use = p18_dvs != nullptr ? &p18_dvs->cache : &p18w_cache;
+    // Per-depth leafless cost and leaf count, the largest seen this decision: a re-walk answered from p18w_cache costs
+    // ~0 and reaches no leaf, which must not price the rollout pass it stands for at ~0.
+    long long p18_wl[16] = {}, p18_wn[16] = {};
+    // PRICED BOUND: a leafless pass's units miss most of its real cost (the window-edge cut stops nodes after their
+    // applies and enumeration, charged nothing; Gods 14210035 T4: walk pass 4 = 9404 units, 14.5 s, ~50x the deck's
+    // rollout-pass cost per unit). So every lookahead pass is also bounded in PRICED work (workctr::t_priced, the
+    // per-decision priced ceiling's meter) at its unit allowance valued at the reference cost per unit, and a miss
+    // refunds its priced work from that ceiling as it refunds its units: the ladder then runs on exactly its own.
+    long long p18_pu0 = 0;              // workctr::t_priced when the lookahead began
+    static const long long s_p18_ref_ns = std::max(1, EnvInt("MTG_DECISION_PRICED_REF_NS", 25000));
+    struct P18PricedCap
+    {
+        long long ps, pl; bool on;
+        explicit P18PricedCap(long long units) : ps(decisionwork::t_pr_start), pl(decisionwork::t_pr_limit), on(units > 0)
+        {
+            if (!on) { return; }
+            long long lim = SearchBudget::SatMulD(static_cast<double>(s_p18_ref_ns), units);
+            if (pl > 0) { lim = std::min(lim, std::max(1LL, pl - (workctr::t_priced - ps))); }   // never past the decision's
+            decisionwork::t_pr_start = workctr::t_priced; decisionwork::t_pr_limit = std::max(1LL, lim);
+        }
+        bool Tripped() const { return on && decisionwork::PricedExceededQuiet(); }
+        ~P18PricedCap() { if (on) { decisionwork::t_pr_start = ps; decisionwork::t_pr_limit = pl; } }
+    };
+    auto p18_refund = [&](long long u0)
+    {
+        if (budget == nullptr || budget->Unlimited()) { return; }
+        const long long du = budget->Used() - u0;
+        budget->Refund(du);
+        if (decisionwork::t_limit > 0 && du > 0) { decisionwork::t_used = std::max(0LL, decisionwork::t_used - du); }
+        if (decisionwork::t_pr_limit > 0) { decisionwork::t_pr_start += workctr::t_priced - p18_pu0; }
+    };
+    // PREDICTED REACH: leafless pass k (k >= 2) is walked only if the heuristic ladder's own start gate would admit
+    // rollout pass k, its gate fed the rollout costs c_{k-1}, c_{k-2} -- real where that pass ran on rollouts (the
+    // first walked pass after a rollout pass is gated exactly as the ladder gates it), else PRICED as the leafless
+    // pass's cost plus its leaf count times r, the rollout units per leaf. A walk past the ladder's reach would buy a
+    // depth the ladder never searches; a wrong price only moves cost (a miss is refunded), never the ladder's answer.
+    // q = rollout units per leaf per simulated turn; a pass-k leaf's rollout runs from turn T+k and is cut at the
+    // incumbent W (it can only matter by winning before W), so pass k is priced at l_k + n_k * q * max(0, W - T - k).
+    // `complete` (optional): set when every pass kfrom..kto ran to completion (none cut, capped or refused) -- with no
+    // win, a refutation of every win by min(root_cut, T+kto-1); then, with `keep_complete`, nothing is refunded.
+    auto p18_walk = [&](int kfrom, int kto, long long u0, double cm2, double cm1, double q, int W,
+                        bool* complete = nullptr, bool keep_complete = false) -> bool
+    {
+        bool ran_all = true;
+        const double rem_ref = (budget == nullptr || budget->Unlimited()) ? 0.0
+                             : static_cast<double>(budget->Remaining() + (budget->Used() - u0));
+        double spent = 0.0;
+        const bool unl = (budget == nullptr || budget->Unlimited());
+        const long long ol_saved = budget ? budget->OverrunLimit() : 0;
+        long long cap_abs = 0;
+        if (!unl)
+        {
+            // The walk may spend at most what is left of the decision budget, and never past the ladder's own
+            // overrun ceiling for a pass (nor an enclosing one).
+            const long long w = budget->Used();
+            cap_abs = w + std::max(1LL, budget->Remaining());
+            const long long ceil_abs = s_overrun_prop ? SearchBudget::SatAdd(w, SearchBudget::SatMulD(kOverrunBudgetMult, budget->EffectiveLimit()))
+                                                      : w + std::max(static_cast<long long>(kOverrunBeta * static_cast<double>(budget->Limit())), kOverrunFloor);
+            cap_abs = std::min(cap_abs, ceil_abs);
+            if (ol_saved > 0) { cap_abs = std::min(cap_abs, ol_saved); }
+        }
+        bool won = false;
+        for (int k = kfrom; k <= kto; ++k)
+        {
+            // _pcr: CHAIN REACH -- before pass k, the ladder's own gate extrapolated from the priced costs so far
+            // (c_j = c_{j-1}^2 / c_{j-2}) through the target pass; a pass predicted beyond the reach ends the walk now,
+            // before its cost is spent (a walk the ladder could not follow to its target is a refunded miss anyway).
+            if (p18_chain && !unl && k >= 2)
+            {
+                double a = cm2, b = cm1, sp = spent; bool short_ = false;
+                for (int j = k; j <= std::min(kto, k + p18_pch - 1); ++j)
+                {
+                    const double e = b * (a > 0.0 ? b / a : kDefaultGrowth);
+                    if (e > gate_alpha * std::max(0.0, rem_ref - sp)) { short_ = true; break; }
+                    sp += e; a = b; b = e;
+                }
+                if (short_) { p16::Rec('W', k, 0, 0, 4, max_turns + 1, 0); ran_all = false; break; }
+            }
+            double est_k = 0.0;
+            long long beyond = 0;   // > 0: this pass is past the predicted reach, with this allowance
+            if (!unl && k >= 2)
+            {
+                const double ratio = cm2 > 0.0 ? cm1 / cm2 : kDefaultGrowth;
+                est_k = cm1 * ratio;
+                if (est_k > gate_alpha * std::max(0.0, rem_ref - spent))
+                {
+                    // beyond the ladder's (predicted) reach -- unless _pkt (the target pass) or _plx (cheap leafless)
+                    const double lk1 = k - 1 < 16 ? static_cast<double>(p18_wl[k - 1]) : 0.0;
+                    const double lk2 = k - 2 >= 1 && k - 2 < 16 ? static_cast<double>(p18_wl[k - 2]) : 0.0;
+                    const double lest = lk2 > 0.0 ? lk1 * lk1 / lk2 : lk1 * kDefaultGrowth;
+                    // Past the reach a pass gets a SMALL allowance: a tenth of the decision budget (_pkt's target pass is
+                    // usually cheap because its first in-window win exits it, but on Five Colour a target pass ran to the
+                    // whole remaining budget, 17 times in 100 games, with no win).
+                    const double allow = p18_pal * static_cast<double>(budget->Limit());
+                    const bool ext = (p18_pkt && k == kto) || (p18_plx && k < kto && lest <= cm1 && lest <= allow);
+                    if (!ext) { p16::Rec('W', k, 0, 0, 4, max_turns + 1, 0); ran_all = false; break; }
+                    beyond = static_cast<long long>(allow);
+                }
+            }
+            const long long w0 = budget ? budget->Used() : 0;
+            // Leaves = horizon evaluations plus the nodes the window-edge cut stopped (a pass-k leaf sits at turn
+            // T+k, past the walk's cut, so most leaves end there before reaching the leaf code).
+            const long long n0 = g_fs_leaf_evals + static_cast<long long>(g_fs_cut_prunes);
+            long long cap_k = cap_abs;
+            if (cap_k > 0 && beyond > 0) { cap_k = std::min(cap_k, w0 + std::max(1LL, beyond)); }
+            if (cap_k > 0) { budget->SetOverrunLimit(cap_k); }
+            SearchLine pr;
+            const auto p18_t0 = std::chrono::steady_clock::now();   // DIAGNOSTIC (trace only): the pass's wall ms
+            bool ptrip = false;
+            {
+                P18PricedCap _pc(cap_k > 0 ? cap_k - w0 : 0);
+                ForceConstantLeafGuard _a(true); ConstantLeafPassGuard _b(true);
+                struct WalkEdge { int s; explicit WalkEdge(int e) : s(p18::t_walk_edge) { p18::t_walk_edge = e; }
+                                  ~WalkEdge() { p18::t_walk_edge = s; } } _we(p18_we ? std::min(root_cut, state.turn_number + k - 1) : 0);
+                // The walk only commits an in-window win, so it searches under that bound: cut at the window's edge.
+                // MTG_P18_WALKDIAG (DIAGNOSTIC, default 0): bit 1 = each walk pass on a fresh transposition table and
+                // line cache instead of the decision's (isolates a cache answer from the search itself).
+                static const int s_wdiag = EnvInt("MTG_P18_WALKDIAG", 0);
+                if (s_wdiag & 1)
+                { TranspositionTable dtt; FSLineCache dlc;
+                  pr = FSLineWin(state, k, max_turns, std::min(root_cut, state.turn_number + k - 1), second_main, &dtt, &dlc, budget); }
+                else
+                { pr = FSLineWin(state, k, max_turns, std::min(root_cut, state.turn_number + k - 1), second_main, tt,
+                                 p18w_use, budget); }
+                ptrip = _pc.Tripped();
+            }
+            const bool hit = (cap_k > 0 && budget->Used() >= cap_k) || ptrip;
+            if (cap_k > 0) { budget->SetOverrunLimit(ol_saved); }
+            const int p18_ms = static_cast<int>(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - p18_t0).count());
+            if (hit || pr.truncated) { p16::Rec('W', k, (budget ? budget->Used() : 0) - w0, 0, 3, pr.win_turn, p18_ms); ran_all = false; break; }
+            const long long lk = (budget ? budget->Used() : 0) - w0,
+                            nk = g_fs_leaf_evals + static_cast<long long>(g_fs_cut_prunes) - n0;
+            if (k < 16 && lk > p18_wl[k]) { p18_wl[k] = lk; p18_wn[k] = nk; }
+            const double r = q * static_cast<double>(std::max(0, W - state.turn_number - k));
+            const double ck = k < 16 ? static_cast<double>(p18_wl[k]) + static_cast<double>(p18_wn[k]) * r
+                                     : static_cast<double>(lk) + static_cast<double>(nk) * r;   // rollout pass k's price
+            spent += ck; cm2 = cm1; cm1 = ck;
+            p16::Rec('W', k, lk, static_cast<long long>(ck), 0, pr.win_turn, p18_ms);   // leaf field = the price; dvs = ms
+            {   // MTG_P18_WALKDIAG bit 2 (DIAGNOSTIC): on a walk pass with no in-window win, the same pass UNBUDGETED on
+                // fresh tables, leafless and on rollouts, printed: does a rollout pass find an in-window win the leafless
+                // pass refuted?
+                static const int s_wdiag2 = EnvInt("MTG_P18_WALKDIAG", 0);
+                if ((s_wdiag2 & 2) && pr.win_turn > state.turn_number + k - 1)
+                {
+                    const int cut = std::min(root_cut, state.turn_number + k - 1);
+                    SearchLine a, b;
+                    { TranspositionTable dtt; FSLineCache dlc; ForceConstantLeafGuard _a(true);
+                      const int we = p18::t_walk_edge; p18::t_walk_edge = 0;   // the pre-fix leafless pass
+                      a = FSLineWin(state, k, max_turns, cut, second_main, &dtt, &dlc, nullptr); p18::t_walk_edge = we; }
+                    { TranspositionTable dtt; FSLineCache dlc;
+                      b = FSLineWin(state, k, max_turns, max_turns, second_main, &dtt, &dlc, nullptr); }
+                    std::cerr << "[p18diag] T" << state.turn_number << " k=" << k << " cut=" << cut << " walk_win=" << pr.win_turn
+                              << " leafless_unl=" << a.win_turn << " rollout_unl=" << b.win_turn << " W=" << W << "\n";
+                }
+            }
+            if (pr.win_turn <= state.turn_number + k - 1)
+            {
+                line = pr; committed_depth = k; prev_line = line; prev_committed = k;
+                if (p18_llr) { p18::t_noreplay = true; }
+                won = true; break;
+            }
+        }
+        if (complete != nullptr) { *complete = ran_all && !won; }
+        if (!won && p18_lrf && !unl && !(keep_complete && ran_all)) { p18_refund(u0); }
+        return won;
+    };
+    // The lookahead's isolation (see the comments where the up-front lookahead opens them): its own memo epoch -- shared
+    // by both passes of a two-pass search (see P18DvsWalk) -- and no store into the game-level caches.
+    struct P18EpochIsolate
+    {
+        uint64_t saved; bool on;
+        explicit P18EpochIsolate(bool o, P18DvsWalk* dw) : saved(g_decision_epoch), on(o)
+        {
+            static thread_local uint64_t n = 0;
+            if (!on) { return; }
+            if (dw != nullptr && dw->epoch != 0) { g_decision_epoch = dw->epoch; return; }
+            g_decision_epoch = (1ULL << 63) | ++n;
+            if (dw != nullptr) { dw->epoch = g_decision_epoch; }
+        }
+        ~P18EpochIsolate() { if (on) { g_decision_epoch = saved; } }
+    };
+    struct P18NoStore { bool on; explicit P18NoStore(bool o) : on(o) { if (on) { ++p18::t_nostore; } }
+                        ~P18NoStore() { if (on) { --p18::t_nostore; } } };
+    // _pgk (see the ladder): the guarded priced skip's switch, margin, share floor and pass-1 rollout price
+    bool p18_gk_on = false; double p18_gk_m = 1.0, p18_gk_s = 0.5, p18_gk_q = -1.0;
+    if (valuearm::t_deck_sampled_gate == 4 && p16::t_hyb_nest == 1 && g_fsline_nest == 0 && g_rollout_nest == 0 && !vl_active)
+    {
+        const std::string& gk = valuearm::t_deck_key;
+        p18_gk_on = gk.find("_pgk") != std::string::npos;
+        { const std::size_t q = gk.find("_pgm"); if (q != std::string::npos) { p18_gk_m = std::atof(gk.c_str() + q + 4) / 100.0; } }
+        { const std::size_t q = gk.find("_pgs"); if (q != std::string::npos) { p18_gk_s = std::atof(gk.c_str() + q + 4) / 100.0; } }
+    }
+    bool p18_t1g = false;               // _pt1g: this decision's pass-1 hook is the guarded turn-1 trigger
+    bool p18_tpc = false;               // _ptc: the pass-1 hook was armed by a cached root-rollout trigger
+    bool p18_tp1 = false;               // _ptp1: the walk's trigger is the ladder's pass 1, not a root rollout (see below)
     double p18_credit = 0.0;            // ROBUST-OR-EXACT fallback: the pricing spend the heuristic ladder's gate gives back
     bool p18_rx = false;                // REFUSE-EXACT: the ladder below continues past p18_K on its own gate
     double p18_c2 = 0.0;                // REFUSE-EXACT: the priced cost of pass p18_K-1 (the heuristic gate's c_{k-1})
@@ -132097,7 +132528,139 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
         int p18_k3_gap = INT_MAX;        // exact pass-three rollout win minus its searched horizon
         long long p18_n1 = 0, p18_n2 = 0; // _pus: leaf counts of the last two leafless passes
         bool p18_ll_done = false;         // _pll: the lookahead decided this decision (commit or ladder fallback)
-        if (kn.ll && !kn.verify)
+        p18_llw = kn.llw && !kn.verify; p18_lrf = kn.lrf; p18_llr = kn.llr; p18_pkt = kn.pkt; p18_plx = kn.plx; p18_pal = kn.pal;
+        p18_we = valuearm::t_deck_key.find("_pwe0") == std::string::npos;
+        if (p18_llw && kn.nt1 && state.turn_number == 1) { p18_ll_done = true; p18_K = 0; p18_wb = 0; }   // _pnt1 (A/B): no lookahead on turn 1
+        else if (p18_llw)
+        {
+            // EPOCH-ISOLATED: the per-decision memos (the rollout main-1 solve memo, the enumeration and greedy-Solve
+            // memos) are scoped on g_decision_epoch, and the root rollout and the walk would otherwise warm them for
+            // the ladder's pass 1 -- which then looks cheaper than it is, and the start gate (c2/c1, c1 x growth)
+            // leaves the ladder's own K (Hinata 13220014 T1: pass 1 9125 -> 246 units after the root rollout; Gods
+            // 13210007 T1: a pass 3 the ladder refuses). Under their own epoch the lookahead's entries can never hit
+            // after it, so a miss hands the ladder exactly the memo state it would have had.
+            P18EpochIsolate _p18_epoch(!kn.pzr, p18_dvs);
+            const long long zr0 = gamework::t_used; const bool zr_lrf = p18_lrf; if (kn.pzr) { p18_lrf = false; }
+            // ...and no store into the game-level caches (the rollout game cache, the game line cache, the in-window
+            // cache), whose hits are not charged as their recompute. The lookahead still READS them. NOT the workctr
+            // mute: the plan / mana caches charge a hit as the recompute it stands for (priced ledger), so warming them
+            // moves neither the ladder's units nor its gate, while a mute also stops the PRICED count (workctr::Inc),
+            // hiding the lookahead from every priced bound -- Gods 14210035 T4: a muted leafless pass 4 ran 174 s to its
+            // unit cap, with every content cache off.
+            P18NoStore _p18_nostore(true);
+            p18_pu0 = workctr::t_priced;
+            // One rollout of the root: if it already wins inside the window, walk leafless to the depth that win
+            // needs before any rollout pass; else (or on a miss) the heuristic ladder from pass 1, trigger armed.
+            const long long u0 = budget ? budget->Used() : 0;
+            SearchLine r0;
+            // On a SCRATCH rollout table: in the shared one it would pre-pay pass 1's PV rollout, and a cheaper-looking
+            // pass 1 moves the ladder's start gate off its own K (Hinata 13220004 T1: c1 5034 -> 1965, then a 25k pass
+            // 2 the heuristic ladder refuses). Charging it back cannot fix that: the gate reads c2/c1, so any mismatch
+            // in c1 moves K one way or the other (Gods 13210007 T1).
+            r0.win_turn = max_turns + 1;
+            // Bounded like a ladder pass: a rollout does not stop on the budget, only on the overrun guard, and an
+            // unarmed root rollout ran to 260k units in an 18k decision (Extra Turns T4). It may spend a quarter of
+            // what is left; a rollout cut there (or by the pass ceiling) is no trigger. P12 (16 decks x 20 games): every
+            // root rollout that led to a commit cost <= 1% of the decision budget outside Extra Turns / Kitty / Vampires,
+            // while the ones that led nowhere ran to 5-20% (Hinata, Mill, Niv Mizzet): the cap is 1% (_pzc).
+            const long long z_ol = budget ? budget->OverrunLimit() : 0;
+            if (!unl && budget != nullptr)
+            {
+                long long zc_abs = u0 + std::max(1LL, std::min(budget->Remaining(),
+                                       static_cast<long long>(kn.pzc * static_cast<double>(budget->Limit()))));
+                const long long ceil_abs = s_overrun_prop ? SearchBudget::SatAdd(u0, SearchBudget::SatMulD(kOverrunBudgetMult, budget->EffectiveLimit()))
+                                                          : u0 + std::max(static_cast<long long>(kOverrunBeta * static_cast<double>(budget->Limit())), kOverrunFloor);
+                zc_abs = std::min(zc_abs, ceil_abs);
+                if (z_ol > 0) { zc_abs = std::min(zc_abs, z_ol); }
+                budget->SetOverrunLimit(zc_abs);
+            }
+            bool z_ptrip = false;
+            const bool z_skip = kn.pzb && p18::t_zcuts >= 2;
+            // Pass 2 of a two-pass search (see P18DvsWalk): no root rollout after a pass-1 walk commit (pass 2 walks),
+            // nor when pass 1's completed root rollout won only past this cut (this one cannot win).
+            const int  z_cutv  = std::min(root_cut, state.turn_number + depth - 1);
+            const bool dw2     = p18_dvs != nullptr && p18_dvs->pass == 2;
+            const bool p2_walk = dw2 && p18_dvs->walk_won;
+            // _ptp1: no root rollout at all -- the trigger is the ladder's own pass 1 (see the hook after it).
+            p18_tp1 = (kn.tp1 || (kn.t1g && state.turn_number == 1)) && !p2_walk;
+            p18_t1g = kn.t1g && state.turn_number == 1 && p18_tp1;
+            const bool z_none  = p2_walk || p18_tp1
+                              || (dw2 && p18_dvs->z_done && z_cutv <= p18_dvs->z_cut && p18_dvs->z_win > z_cutv);
+            if (!z_skip && !z_none)
+            { // Its PRICED bound is a tenth of the decision budget, not its 1% unit cap: a rollout step costs ~5x an
+              // interior unit (units-misprice), and at 1% priced the root rollout was cut on most Gods decisions.
+              P18PricedCap _pc(!unl && budget != nullptr
+                  ? std::max(budget->OverrunLimit() - u0, static_cast<long long>(0.1 * static_cast<double>(budget->Limit()))) : 0);
+              FSLineCache zc; TranspositionTable ztt;
+              rgc::t_hit_cost = -1;
+              // Cut at the window's edge: the trigger only asks whether a rollout wins inside the window, so the
+              // rollout stops there (an extra-turn chain rolled out to its end cost Extra Turns 11x heur).
+              r0 = FSLineWin(state, 0, max_turns, z_cutv, second_main, kn.pzrt ? tt : &ztt, &zc, budget);
+              z_ptrip = _pc.Tripped(); }
+            const bool z_cut = (!unl && budget != nullptr && budget->Overrun()) || z_ptrip;
+            if (!unl && budget != nullptr) { budget->SetOverrunLimit(z_ol); }
+            if (z_cut) { r0.win_turn = max_turns + 1; }
+            if (!z_skip && !z_none) { p18::t_zcuts = z_cut ? p18::t_zcuts + 1 : 0; }
+            if (p18_dvs != nullptr && p18_dvs->pass == 1 && !z_skip && !z_cut)
+            { p18_dvs->z_done = true; p18_dvs->z_win = r0.win_turn; p18_dvs->z_cut = z_cutv; }
+            // (trace: the leaf field carries the cached entry's stored cost when the rollout was answered from the game cache)
+            if (!p18_tp1) { p16::Rec('Z', 0, (budget ? budget->Used() : 0) - u0, (z_skip || z_none) ? 0 : std::max(0LL, rgc::t_hit_cost), z_none ? 7 : z_skip ? 6 : (z_cut ? 3 : 0), r0.win_turn, 0); }
+            // r = the root rollout's units. Answered from the rollout table (0 units: an earlier decision rolled it
+            // out), it prices nothing, so the walk stops at leafless pass 1 and the ladder's own costs gate the rest.
+            const long long z_meas = (budget ? budget->Used() : 0) - u0;
+            // _pzh (A/B): a root rollout answered from the rollout game cache (0 units) is priced at what the cached
+            // rollout cost from this state when it was computed (rgc::E::cost), so its walk is gated as a computed one.
+            const long long z = (z_meas > 0 || !kn.zh || z_skip || z_none || z_cut || rgc::t_hit_cost <= 0) ? z_meas : rgc::t_hit_cost;
+            p18_z_add = 0;
+            // _ptc (A/B): a root rollout answered from the game cache (it cost nothing, so it prices nothing) that wins
+            // inside the window arms the pass-1 hook instead of walking now: the ladder's rollout pass 1 runs as heur's
+            // does, and the walk from pass 2 is gated on its REAL cost and rollout price (cache hits included), with
+            // the chain reach and no past-reach extension. A refusal there costs nothing.
+            if (kn.ptc && !p18_tp1 && !p2_walk && z_meas == 0 && !z_skip && !z_none && !z_cut
+                && r0.win_turn <= state.turn_number + depth - 1)
+            { p18_tp1 = p18_tpc = true; }
+            // A root rollout answered from cache (0 units: an earlier decision of this game rolled it out) prices
+            // nothing and, on P15, led to 7 commits in 333 walks while its pass-1 walks cost Hinata / Mill / Landfall
+            // Elementals 1.5-5%: no walk.
+            if (p2_walk)
+            {
+                // Pass 2 after a pass-1 walk commit (see P18DvsWalk): walk leafless passes 1..depth (= pass 1's
+                // committed depth) under the root cut, on pass 1's carried walk memo. Completing pass `depth` with no
+                // win refutes every win by the root cut (the cut lies inside pass depth's window): pass 1's line
+                // stands and no rollout ladder runs.
+                // ROOT-CUT CLAMP: a pass deeper than cut - T + 1 asks the same question under the cut (its extra
+                // ply starts past the cut, where neither a node nor a leaf can win by it; the max-turns clamp's
+                // identity), so the walk stops there. A walk the budget cuts (cap, reach, truncation) ends pass 2
+                // as a spent budget does: pass 1's line stands (no cold rollout ladder after it).
+                const int kto = std::max(1, std::min(depth, root_cut - state.turn_number + 1));
+                bool comp = false;
+                const bool lrf_s = p18_lrf; p18_lrf = false;   // pass 2 ends here either way: nothing to refund for
+                p18_done = p18_walk(1, kto, u0, 0.0, 0.0, p18_dvs->walk_q, p18_dvs->walk_win, &comp, true);
+                p18_lrf = lrf_s;
+                if (!p18_done)
+                { line = SearchLine{ max_turns + 1, {} }; committed_depth = depth; p18_done = true;
+                  p16::Rec('W', kto, 0, 0, comp ? 8 : 9, max_turns + 1, 0); }
+            }
+            else if (!p18_tp1 && z > 0 && r0.win_turn <= state.turn_number + depth - 1)
+            { const double q = static_cast<double>(z) / static_cast<double>(r0.win_turn - state.turn_number + 1);
+              // _pcx (A/B): a walk on a CACHED trigger (z priced from the stored cost) never extends past the priced
+              // reach (no _pkt / _plx): ME2 2026-11-25, its past-reach walks were almost all deeper than the ladder goes.
+              const bool cx = kn.cx && z_meas == 0;
+              const bool pkt_s = p18_pkt, plx_s = p18_plx;
+              if (cx) { p18_pkt = p18_plx = false; }
+              p18_chain = kn.pcr && z_meas == 0;
+              p18_done = p18_walk(1, std::max(1, r0.win_turn - state.turn_number + 1), u0, 0.0, 0.0, q, r0.win_turn);
+              p18_pkt = pkt_s; p18_plx = plx_s; p18_chain = false;
+              if (p18_done && p18_dvs != nullptr && p18_dvs->pass == 1)
+              { p18_dvs->walk_won = true; p18_dvs->walk_k = committed_depth; p18_dvs->walk_win = line.win_turn; p18_dvs->walk_q = q; } }
+            else if (p18_lrf && !unl && budget != nullptr) { p18_refund(u0); }
+            // A miss hands the decision to the ordinary ladder from pass 1 -- or, under _pms (mode 5), to the priced
+            // sampled gate below (p18_K stays 1).
+            if (p18_done || !kn.pms) { p18_ll_done = true; p18_K = 0; p18_wb = 0; }
+            p18_lrf = zr_lrf;
+            if (kn.pzr && !p18_done) { p18_z_add = gamework::t_used - zr0; }   // _pzr: the lookahead's spend is pass 1's
+        }
+        if (kn.ll && !kn.verify && !p18_llw)   // (an `_pllw` key also contains `_pll`)
         {
             const long long u0 = budget ? budget->Used() : 0;
             const long long ol_saved = budget ? budget->OverrunLimit() : 0;
@@ -132124,7 +132687,18 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
                 SearchLine pr;
                 {
                     ForceConstantLeafGuard _a(true); ConstantLeafPassGuard _b(true);
-                    pr = FSLineWin(state, k, max_turns, root_cut, second_main, ltt, &p18_leafless_cache, budget);
+                    // Arm key `_pwe1` (A/B only, default off so the shipped mode-3 decks are unchanged): the walk-edge
+                    // roll of p18::t_walk_edge inside this lookahead too -- a leaf at or before the pass's last window
+                    // turn is rolled out (cut there), so the pass proves every in-window win its rollout pass sees.
+                    static thread_local std::string s_k3; static thread_local bool s_we3 = false;
+                    if (s_k3 != valuearm::t_deck_key) { s_k3 = valuearm::t_deck_key; s_we3 = s_k3.find("_pwe1") != std::string::npos; }
+                    const int we_saved = p18::t_walk_edge;
+                    // ... and, as in the walk, the pass is cut at that edge (it commits only an in-window win, and the
+                    // rolled-out edge leaves then stop there instead of rolling to the root cut).
+                    const int cut3 = s_we3 ? std::min(root_cut, state.turn_number + k - 1) : root_cut;
+                    if (s_we3) { p18::t_walk_edge = cut3; }
+                    pr = FSLineWin(state, k, max_turns, cut3, second_main, ltt, &p18_leafless_cache, budget);
+                    p18::t_walk_edge = we_saved;
                 }
                 l2 = l1; l1 = static_cast<double>((budget ? budget->Used() : 0) - w0);
                 const bool hit = cap_abs > 0 && budget->Used() >= cap_abs;
@@ -132162,12 +132736,12 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
                 {
                     // ANYTIME COMMIT, as the ladder below: a strictly better proven win is kept, else the prior line.
                     const bool rescued = s_id_anytime && p1.win_turn < prev_line.win_turn;
-                    p16::Rec('H', 1, c1, 0, rescued ? 2 : 1, p1.win_turn, g_devseq_suppress > 0 ? 1 : (g_devseq_two_pass > 0 ? 2 : 0));
+                    p16::Rec('H', 1, c1, p16::t_leaf_units - leaf0, rescued ? 2 : 1, p1.win_turn, g_devseq_suppress > 0 ? 1 : (g_devseq_two_pass > 0 ? 2 : 0));
                     if (rescued) { line = p1; committed_depth = 1; escstats::t_esc_rescued_main = true; }
                     else         { line = prev_line; committed_depth = prev_committed; }
                     p18_done = true; break;
                 }
-                p16::Rec('H', 1, c1, 0, 0, p1.win_turn, g_devseq_suppress > 0 ? 1 : (g_devseq_two_pass > 0 ? 2 : 0));
+                p16::Rec('H', 1, c1, p16::t_leaf_units - leaf0, 0, p1.win_turn, g_devseq_suppress > 0 ? 1 : (g_devseq_two_pass > 0 ? 2 : 0));
                 if (p1.truncated) { p18_K = 1; break; }   // the ladder below runs pass 1 its own way (order-free re-search)
                 const double rem = static_cast<double>(budget->Remaining());
                 const double e2 = static_cast<double>(c1) * kDefaultGrowth;
@@ -132206,12 +132780,12 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
                 if (ab2)
                 {
                     const bool rescued = s_id_anytime && p2.win_turn < prev_line.win_turn;
-                    p16::Rec('H', 2, c2, 0, rescued ? 2 : 1, p2.win_turn, g_devseq_suppress > 0 ? 1 : (g_devseq_two_pass > 0 ? 2 : 0));
+                    p16::Rec('H', 2, c2, p16::t_leaf_units - leaf0, rescued ? 2 : 1, p2.win_turn, g_devseq_suppress > 0 ? 1 : (g_devseq_two_pass > 0 ? 2 : 0));
                     if (rescued) { line = p2; committed_depth = 2; escstats::t_esc_rescued_main = true; }
                     else { line = prev_line; committed_depth = prev_committed; }
                     p18_done = true; break;
                 }
-                p16::Rec('H', 2, c2, 0, 0, p2.win_turn, g_devseq_suppress > 0 ? 1 : (g_devseq_two_pass > 0 ? 2 : 0));
+                p16::Rec('H', 2, c2, p16::t_leaf_units - leaf0, 0, p2.win_turn, g_devseq_suppress > 0 ? 1 : (g_devseq_two_pass > 0 ? 2 : 0));
                 p18_K = 2;
                 if (p2.truncated) { p18_stop = 2; break; }
                 line = p2; committed_depth = 2; prev_line = line; prev_committed = 2; p18_exact_prev = true;
@@ -132255,12 +132829,12 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
                 if (ab3)
                 {
                     const bool rescued = s_id_anytime && p3.win_turn < prev_line.win_turn;
-                    p16::Rec('H', 3, c3, 0, rescued ? 2 : 1, p3.win_turn, g_devseq_suppress > 0 ? 1 : (g_devseq_two_pass > 0 ? 2 : 0));
+                    p16::Rec('H', 3, c3, p16::t_leaf_units - leaf0, rescued ? 2 : 1, p3.win_turn, g_devseq_suppress > 0 ? 1 : (g_devseq_two_pass > 0 ? 2 : 0));
                     if (rescued) { line = p3; committed_depth = 3; escstats::t_esc_rescued_main = true; }
                     else { line = prev_line; committed_depth = prev_committed; }
                     p18_done = true; break;
                 }
-                p16::Rec('H', 3, c3, 0, 0, p3.win_turn, g_devseq_suppress > 0 ? 1 : (g_devseq_two_pass > 0 ? 2 : 0));
+                p16::Rec('H', 3, c3, p16::t_leaf_units - leaf0, 0, p3.win_turn, g_devseq_suppress > 0 ? 1 : (g_devseq_two_pass > 0 ? 2 : 0));
                 p18_K = 3;
                 if (p3.truncated) { p18_stop = 3; break; }
                 line = p3; committed_depth = 3; prev_line = line; prev_committed = 3; p18_exact_prev = true;
@@ -132692,6 +133266,7 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
                             : kDefaultGrowth;
             if (p18_qg && p18_K > 0 && have_prev2 && l_prev2 == 0 && ratio > kDefaultGrowth) { ratio = kDefaultGrowth; }
             double estimate = static_cast<double>(c_prev) * ratio;
+            if (p18_ab_boot > 0 && !p18_pck && !(have_prev2 && c_prev2 > 0)) { estimate = static_cast<double>(c_prev + p18_ab_boot) * ratio; }
             const double remaining = static_cast<double>(budget->Remaining()) + p18_credit;
             bool fits = g_reserve_value_pass ? (estimate + estimate <= gate_alpha * remaining)
                                              : (estimate <= gate_alpha * remaining);
@@ -132735,12 +133310,54 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
             if (!fits) { break; }
         }
 
+        // _pgk (A/B, sparse ladder; research): GUARDED PRICED SKIP. After a REAL rollout pass 1 that spent >= pts of its
+        // cost on rollouts (its per-leaf rollout price q is then measured, cache hits included), pass k (2 <= k < depth)
+        // is first run LEAFLESS; priced as l_k + n_k * q * turns, if the ladder's own gate would still admit pass k+1 (by a
+        // margin m) the pass is superseded and its rollouts are skipped -- the gate carries the price. A leafless in-window
+        // win commits (a proof). Lossy where the price errs (a deeper commit than the ladder's); quality is A/B'd.
+        if (p18_gk_on && pass_depth >= 2 && pass_depth < depth && have_prev && p18_gk_q >= 0.0 && p16K == 0 && p18_K == 0
+            && budget != nullptr && !budget->Unlimited() && c_prev > 0 && line.win_turn <= max_turns)
+        {
+            const double g_ratio = (have_prev2 && c_prev2 > 0) ? static_cast<double>(c_prev) / static_cast<double>(c_prev2) : kDefaultGrowth;
+            const double g_rem = static_cast<double>(budget->Remaining()) + p18_credit;
+            const double g_ek = static_cast<double>(c_prev) * g_ratio;
+            const double g_ek1 = g_ek * g_ratio;
+            if (g_ek1 * p18_gk_m <= gate_alpha * std::max(0.0, g_rem - g_ek))
+            {
+                const long long g_u0 = budget->Used();
+                const long long g_n0 = g_fs_leaf_evals + static_cast<long long>(g_fs_cut_prunes);
+                const long long g_pr0 = workctr::t_priced;
+                SearchLine gpr;
+                { ForceConstantLeafGuard _oc(true); ConstantLeafPassGuard _op(true);
+                  gpr = FSLineWin(state, pass_depth, max_turns, root_cut, second_main, tt, &p16_leafless_cache, budget); }
+                const long long g_lk = budget->Used() - g_u0;
+                const long long g_nk = g_fs_leaf_evals + static_cast<long long>(g_fs_cut_prunes) - g_n0;
+                if (!gpr.truncated && gpr.win_turn <= state.turn_number + pass_depth - 1)
+                {
+                    p16::Rec('G', pass_depth, g_lk, 0, 0, gpr.win_turn, 0);
+                    line = gpr; committed_depth = pass_depth; prev_line = line; prev_committed = pass_depth; break;
+                }
+                const double g_ck = static_cast<double>(g_lk)
+                                  + static_cast<double>(g_nk) * p18_gk_q * static_cast<double>(std::max(0, line.win_turn - state.turn_number - pass_depth + 1));
+                const double g_e1 = g_ck * g_ck / static_cast<double>(c_prev);
+                if (!gpr.truncated && !budget->Overrun() && g_e1 * p18_gk_m <= gate_alpha * std::max(0.0, static_cast<double>(budget->Remaining()) + p18_credit - g_ck))
+                {
+                    p16::Rec('G', pass_depth, g_lk, static_cast<long long>(g_ck), 0, max_turns + 1, 0);
+                    c_prev2 = c_prev; have_prev2 = true; c_prev = std::max(1LL, static_cast<long long>(g_ck));
+                    l_prev2 = l_prev; l_prev = static_cast<long long>(g_ck) - g_lk;
+                    pr_prev2 = pr_prev; pr_prev = workctr::t_priced - g_pr0;
+                    continue;
+                }
+                p16::Rec('G', pass_depth, g_lk, static_cast<long long>(g_ck), 4, max_turns + 1, 0);
+            }
+        }
+
         // SAMPLED GATE: the committing pass starts at the best win its sampled rollouts reached (a real line reaches it).
         const int p18_cut = (p18_K > 0 && p18_wb > 0) ? std::min(root_cut, p18_wb) : root_cut;
         long long used_before = budget ? budget->Used() : 0;
-        const long long pr_before = workctr::t_priced;   // priced start gate (see above)
+        long long pr_before = workctr::t_priced;   // priced start gate (see above)
         long long leaves_before = g_fs_leaf_evals;   // K-predictor: per-pass leaf-count delta (probe recording)
-        const long long p16_leaf0 = p16::t_leaf_units;   // MTG_P16_TRACE (print-only)
+        long long p16_leaf0 = p16::t_leaf_units;   // MTG_P16_TRACE (print-only)
         const long long lad_tl0 = g_tt_look_n, lad_th0 = g_tt_hit_n;
         // Arm the OVERRUN guard: this pass may exceed its estimate, but if its real cost blows past
         // the ceiling it is pathological -- abort and keep the best line we hold (see the anytime
@@ -132767,20 +133384,81 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
         OrderOracleProbe _oop;   // MTG_ORDER_ORACLE (diagnostic; see g_oo_vals)
         _oop.Begin(tt, budget);
         // P17 aspiration oracle (measurement only): the committing pass starts at the recorded final win turn.
+        // _pab (A/B, sparse ladder research; the deck key -- the profile path -- holds "_pab", so a plain-heur arm can
+        // carry it): ASPIRATION FROM THE PASS BELOW. Pass k >= 2 starts at the win turn the completed rollout pass k-1
+        // of this decision reached (K2 heur: the committing pass equals it in ~85-90% of T2+ decisions). Sound: a pass
+        // that wins by the bound has the same best win as the unbounded pass, and one that does not is searched again
+        // from the root cut below. At every budget.
+        // _pab1: pass 1 too, at the win the previous top-level decision of this game committed (its bounded rollouts
+        // left no-win entries at that bound, which a pass 1 at the same bound reads; an unbounded pass 1 cannot, and a
+        // pass 1 that pays for them moves heur's gate -- E12 Merfolk T2: c1 15 -> 292 units, then a 39k pass 3).
+        // _pabx: a failed bounded attempt is spent but kept out of the pass cost the start gate reads.
+        static thread_local std::string s_pab_key; static thread_local bool s_pab = false, s_pab1 = false, s_pabx = false, s_pabb = false, s_pabc = false, s_pabk = false, s_pce = false, s_pck = false, s_pcke = false, s_pabv = false;
+        static thread_local unsigned long long s_pab_seed = 0; static thread_local int s_pab_win = 0, s_pab_gate = -1, s_pab_turn = 0; static thread_local bool s_pabt = false;
+        if (s_pab_key != valuearm::t_deck_key || s_pab_gate != valuearm::t_deck_sampled_gate)
+        {
+            s_pab_key = valuearm::t_deck_key; s_pab_gate = valuearm::t_deck_sampled_gate; s_pab = s_pab_key.find("_pab") != std::string::npos;
+            s_pab1 = s_pab_key.find("_pab1") != std::string::npos; s_pabx = s_pab_key.find("_pabx") != std::string::npos;
+            s_pabb = s_pab_key.find("_pabb") != std::string::npos; s_pabc = s_pab_key.find("_pabc") != std::string::npos;
+            // The sparse ladder (mode 4) runs aspiration by default: _pab + _pab1 + _pabc (HO3 2026-11-25; the USER ruled
+            // the mode must do LESS work for the same depth, never spend the saving on depth). "_xab" turns it off.
+            if (valuearm::t_deck_sampled_gate == 4 && s_pab_key.find("_xab") == std::string::npos) { s_pab = s_pab1 = s_pabc = true; }
+            // _pabk (A/B): CONSISTENT aspiration -- pass k >= 2 is bounded only when this decision's pass 1 was (and its
+            // bound held), so the gate's c_k / c_(k-1) never divides a bounded pass by an unbounded one (T1: pass 1 has no
+            // previous decision to bound it; a bounded pass 2 under-reads c2 and admits a pass 3 heur refuses, whose
+            // leaves then make T2's bounded pass 1 cache-cheap). _xpc (A/B): mode 4 without _pabc.
+            s_pabk = s_pab_key.find("_pabk") != std::string::npos;
+            if (s_pab_key.find("_xpc") != std::string::npos) { s_pabc = false; }
+            // _pce (A/B): _pabc prices nothing when pass 1's win sits at the window edge (W >= T + depth - 1). HO3 heur:
+            // a deeper pass improves a pass-1 win 0 % / 0.6 % / 5.1 % / 16.2 % of the time at W - T = 1 / 2 / 3 / 4, and every
+            // priced refusal heur's deeper pass improved on (4 of 104, incl. both later games) was at the edge.
+            s_pce = s_pab_key.find("_pce") != std::string::npos;
+            // _pck (A/B): every bounded pass k (not only pass 1) has its bound-only game-cache hits priced INTO its gate
+            // cost c_k (pass 1's price too, instead of the bootstrap-only adjustment), so c_(k+1)'s estimate and the
+            // c_k / c_(k-1) ratio read like-for-like. HO4 Stuffy: bounded passes 1-3 answered from the cache (3-9 units
+            // each, heur's pass 3 428-20k) -> ratio ~1 admitted a pass 4 heur never ran (+3 % of units). _pcke: no price
+            // for a pass whose win sits at/after the window edge (the _pce rule on every pass).
+            s_pcke = s_pab_key.find("_pcke") != std::string::npos; s_pck = s_pcke || s_pab_key.find("_pck") != std::string::npos;
+            // _pabv (A/B, all-modes aspiration screen 2026-11-25): aspiration also on LEAFLESS passes (a constant leaf, the
+            // no-leaf probe of the single / emulated / escalation shapes). A constant leaf never claims a win, so a pass
+            // bounded at W returns a win by W iff one exists and a failed bound is searched again from the root cut: as
+            // sound as on rollouts. A learned (rating) leaf stays excluded.
+            s_pabv = s_pab_key.find("_pabv") != std::string::npos;
+            // _pabt (A/B, 2026-11-25): pass 1's bound comes only from an earlier-or-same-turn decision. The previous
+            // decision is matched on game_seed, which every mulligan bottom TRIAL game shares with the real game, so the
+            // real game's T1 could be bounded by a trial game's late commit (Beasts 23050104: c1 889 -> 1545, which admitted
+            // a 50.9k pass 3). A trial ends turns after T1, so a stored turn later than this decision's is never this game.
+            s_pabt = s_pab_key.find("_pabt") != std::string::npos;
+        }
+        const bool p18_ab_top = s_pab && p16K == 0 && p16::t_hyb_nest == 1 && g_fsline_nest == 0 && g_rollout_nest == 0
+                             && (!vl_active || (s_pabv && vl_constant));
+        const int p18_ab_w = (pass_depth >= 2 && prev_committed == pass_depth - 1 && (!s_pabk || p18_ab_p1)) ? prev_line.win_turn
+                           : (pass_depth == 1 && s_pab1 && s_pab_seed == static_cast<unsigned long long>(state.game_seed)
+                              && (!s_pabt || s_pab_turn <= state.turn_number)) ? s_pab_win : 0;
+        const int p18_ab = (p18_ab_top && p18_ab_w >= state.turn_number && p18_ab_w <= max_turns) ? p18_ab_w : 0;
         const int pass_cut = (p16K > 0 && pass_depth == p16K && p16::t_oracle_W > 0)
-                           ? std::min(root_cut, p16::t_oracle_W) : p18_cut;
+                           ? std::min(root_cut, p16::t_oracle_W) : (p18_ab > 0 ? std::min(p18_cut, p18_ab) : p18_cut);
+        const long long p18_hs0 = rgc::t_hit_sum, p18_ps0 = rgc::t_pab_sum;
+        p18_pck = s_pck;
+        const bool p18_pc_on = s_pabc && (pass_depth == 1 || s_pck) && p18_ab > 0 && pass_cut < root_cut;
+        if (p18_pc_on) { rgc::t_pab_cut = pass_cut; rgc::t_pab_ucut = root_cut; }
         SearchLine attempt = FSLineWin(state, pass_depth, max_turns, pass_cut, second_main, tt, &line_cache, budget);
+        if (p18_pc_on) { rgc::t_pab_cut = rgc::t_pab_ucut = 0; }
         bool p18_asp_fail = false;
         if (pass_cut < root_cut && p16K == 0 && !(budget != nullptr && budget->Overrun()) && attempt.win_turn > pass_cut)
         {
             // The bound was too tight (no line wins by it): search the pass again from the ladder's own root cut.
             p18_asp_fail = true;
+            if (p18_ab > 0 && s_pabx && budget != nullptr)
+            {
+                used_before = budget->Used(); pr_before = workctr::t_priced; p16_leaf0 = p16::t_leaf_units; leaves_before = g_fs_leaf_evals;
+            }
             attempt = FSLineWin(state, pass_depth, max_turns, root_cut, second_main, tt, &line_cache, budget);
         }
         _oop.End(state, pass_depth, max_turns, second_main, attempt, budget);
         bool aborted = (budget != nullptr && budget->Overrun());
         if (budget != nullptr) { budget->SetOverrunLimit(0); }   // disarm
-        if (p18_on && p18_asp_fail) { p16::Rec('A', pass_depth, 0, 0, 0, pass_cut, 0); }
+        if ((p18_on || p18_ab > 0) && p18_asp_fail) { p16::Rec('A', pass_depth, 0, 0, 0, pass_cut, 0); }
 
         if (aborted)
         {
@@ -132836,6 +133514,14 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
         line = attempt;
         committed_depth = pass_depth;
         prev_line = line; prev_committed = committed_depth;   // this pass completed
+        if (p18_ab_top) { s_pab_seed = static_cast<unsigned long long>(state.game_seed); s_pab_win = line.win_turn; s_pab_turn = state.turn_number; }
+        // _pabb: a bounded pass 1 answered from the game cache is no predictor of pass 2 (its leaves are, pass 2's are
+        // not): HO2 Mill 19410160 T2 c1 110 units (heur's unbounded 4825) -> a 62k pass 2; 19410210 131 -> 153k. The
+        // bootstrap estimate reads pass 1 with its hits priced at their stored cost (rgc::E::cost).
+        // (a pass 1 whose bound failed was searched again from the root cut -- an unbounded pass 1, as heur's: nothing to price)
+        if (pass_depth == 1) { p18_ab_p1 = p18_ab > 0 && !p18_asp_fail; }
+        if (pass_depth == 1) { p18_ab_boot = (p18_asp_fail || (s_pce && line.win_turn >= state.turn_number + depth - 1)) ? 0 : (s_pabb && p18_ab > 0) ? rgc::t_hit_sum - p18_hs0 : p18_pc_on ? rgc::t_pab_sum - p18_ps0 : 0;
+                               if (p18_ab_boot > 0) { p16::Rec('B', 1, 0, p18_ab_boot, 0, line.win_turn, 0); } }   // trace: the price (leaf field)
         // K-predictor: record the PROBE's leaf count at this depth (leaf-independent structure the escalation
         // reuses to predict its own affordable depth). Only while the probe records; index guarded.
         long long cost = (budget ? budget->Used() : 0) - used_before;
@@ -132875,10 +133561,63 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
 
         c_prev2 = c_prev;   have_prev2 = have_prev;
         c_prev  = cost;     have_prev  = true;
+        if (s_pck && p18_pc_on && !p18_asp_fail
+            && !((s_pcke || pass_depth == 1) && s_pce && line.win_turn >= state.turn_number + depth - 1))
+        {
+            const long long pk = rgc::t_pab_sum - p18_ps0;
+            if (pk > 0) { c_prev += pk; if (pass_depth >= 2) { p16::Rec('B', pass_depth, 0, pk, 0, line.win_turn, 0); } }
+        }
         l_prev2 = l_prev;   l_prev = p16::t_leaf_units - p16_leaf0;
         if (p18_rx && pass_depth == p18_K && p18_c2 > 0.0) { c_prev2 = static_cast<long long>(p18_c2); have_prev2 = true; l_prev2 = p18_lfK1; }
         if (p18_rx && pass_depth == p18_K) { c_prev += static_cast<long long>(p18_cK_add); }   // _prx2: the samples that warmed it
+        // P18j: the root rollout ran pass 1's PV rollout ahead of it (a cache hit inside the pass), so the start gate
+        // reads pass 1 at the cost it would have had: without this a warmed pass 1 looks cheap and the gate admits a
+        // pass 2 the heuristic ladder refuses (Hinata 13220004 T1: c1 5034 -> 1965, then a 25k pass 2).
+        if (pass_depth == 1 && p18_z_add > 0) { c_prev += p18_z_add; }
+        if (pass_depth == 1 && p18_gk_on)   // _pgk: pass 1's per-leaf, per-turn rollout price (or off when rollouts were a small share)
+        {
+            const long long g_nl = std::max(1LL, g_fs_leaf_evals - leaves_before);
+            p18_gk_q = (cost > 0 && line.win_turn <= max_turns && static_cast<double>(std::max(0LL, l_prev)) >= p18_gk_s * static_cast<double>(cost))
+                     ? (static_cast<double>(l_prev) / static_cast<double>(g_nl)) / static_cast<double>(std::max(1, line.win_turn - state.turn_number))
+                     : -1.0;
+        }
         pr_prev2 = pr_prev; pr_prev = workctr::t_priced - pr_before;
+        // _ptp1 (sparse ladder, arm key; A/B): THE TRIGGER IS PASS 1. The heuristic ladder runs its rollout pass 1 in
+        // every case, so its line costs the lookahead nothing (the root rollout it replaces cost ~0.5 % of units on
+        // every bare deck, K1). If that line wins inside the window at W > T, pass 1 refuted every win by T (a rollout
+        // pass sees every in-window win the leafless pass does), so leafless passes 2..W-T+1 are walked -- pass 2 gated
+        // on pass 1's real cost exactly as the ladder gates its own pass 2 -- and the first proven in-window win
+        // commits. A miss refunds the walk and the ladder continues at pass 2 on exactly its own budget and costs.
+        // (_ptc: only when pass 1 spent at least pts of its cost on rollouts -- ME5 2026-11-25: where the game cache answered
+        // pass 1's rollouts the deeper passes are cheap too and a walk only duplicates their tree.)
+        if (p18_tp1 && (p18_tpc || p18_t1g || p18::Knobs().ptgs) && pass_depth == 1 && static_cast<double>(std::max(0LL, l_prev)) < p18::Knobs().pts * static_cast<double>(c_prev))
+        { p18_tp1 = false; }
+        if (p18_tp1 && pass_depth == 1 && !p18_done && p18_K == 0 && depth >= 2 && !line.truncated
+            && line.win_turn > state.turn_number && line.win_turn <= state.turn_number + depth - 1 && line.win_turn <= root_cut)
+        {
+            p18_tp1 = false;
+            const int W = line.win_turn;
+            const long long nl = std::max(1LL, g_fs_leaf_evals - leaves_before);
+            const double q = (static_cast<double>(std::max(0LL, l_prev)) / static_cast<double>(nl))
+                           / static_cast<double>(std::max(1, W - state.turn_number));
+            bool won = false;
+            {
+                P18EpochIsolate _e(true, p18_dvs); P18NoStore _n(true);
+                p18_pu0 = workctr::t_priced;
+                const long long u0 = budget ? budget->Used() : 0;
+                const bool pkt_s = p18_pkt, plx_s = p18_plx;
+                if (p18_tpc || p18_t1g || p18::Knobs().ptg) { p18_pkt = p18_plx = false; p18_chain = !p18::Knobs().pnc; p18_pch = p18::Knobs().pch; }
+                won = p18_walk(2, W - state.turn_number + 1, u0, 0.0, static_cast<double>(c_prev), q, W);
+                p18_pkt = pkt_s; p18_plx = plx_s; p18_chain = false; p18_pch = 99;
+            }
+            if (won)
+            {
+                if (p18_dvs != nullptr && p18_dvs->pass == 1)
+                { p18_dvs->walk_won = true; p18_dvs->walk_k = committed_depth; p18_dvs->walk_win = line.win_turn; p18_dvs->walk_q = q; }
+                p18_done = true;
+                break;
+            }
+        }
 
         // Jump-ladder: with a measured growth ratio, extrapolate to the deepest affordable K and skip the
         // intermediate passes d(pass+1)..d(K-1) -- go straight to K. K is chosen by the SAME start-gate math
@@ -135007,7 +135746,19 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
             else
             {
                 g_lazy_known_miss_depth = value_leafless_miss;   // same state: its lazy probe would re-prove the miss
+                const bool e2 = escp2::On();
+                const long long e2u0 = esc_budget ? esc_budget->Used() : 0;
+                if (e2) { ++escp2::on; for (long long& x : escp2::t) { x = 0; } }
                 hline = FullSearchLine(state, esc_depth, max_turns, second_main, tt, esc_budget, &hcommitted);
+                if (e2)
+                {
+                    --escp2::on;
+                    std::lock_guard<std::mutex> lk(escp2::G().m);
+                    auto& a = escp2::G().d[valuearm::t_deck_key];
+                    a[0] += 1; a[1] += (esc_budget ? esc_budget->Used() : 0) - e2u0;
+                    for (int i = 0; i < 6; ++i) { a[2 + i] += escp2::t[i]; }
+                    a[8] += hline.win_turn > max_turns ? 1 : 0;
+                }
             }
             if (s_esc_measure && esc_budget && hcommitted >= 1)
             {
