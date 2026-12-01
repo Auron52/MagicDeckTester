@@ -8,6 +8,13 @@
    "id": "a7c2d36c718e:phase-1-2-deck-analyzer",
    "joined": "2026-12-01T10:06:43Z",
    "note": "Treefolk mulligan profile fully validated; ready to land"
+  },
+  {
+   "branch": "wip/wf-residual",
+   "host": "839667a3a15d",
+   "id": "839667a3a15d:wip/wf-residual",
+   "joined": "2026-12-01T11:39:24Z",
+   "note": ""
   }
  ]
 }
