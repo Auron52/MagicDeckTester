@@ -15,6 +15,13 @@
    "id": "839667a3a15d:wip/wf-residual",
    "joined": "2026-12-01T08:30:50Z",
    "note": "Worldfire Bazaar Ponder red bank; full combined gate clean"
+  },
+  {
+   "branch": "codex/p18-pipeline-integration",
+   "host": "550a08fdc1f3",
+   "id": "550a08fdc1f3:codex/p18-pipeline-integration",
+   "joined": "2026-12-01T08:50:38Z",
+   "note": ""
   }
  ]
 }
