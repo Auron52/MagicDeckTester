@@ -6762,6 +6762,23 @@ void AuditPlan(const GameState& root, bool pre, const TurnSolver::Plan& plan, co
     // What the engine's line meant to use from hand: what it did use, plus the casts it dropped.
     std::multiset<std::string> e_want = LeftHand(root, e);
     for (const std::string& c : e_cast) { e_want.insert(c); }
+    // LeftHand counts a Brainstorm put-back as a card used from hand. A dropped cast that
+    // started in the hand cannot be rescued merely by putting that copy into the library:
+    // Worldfire s33001048's alleged Seething Song rescue paid {U} for Brainstorm, which
+    // put Song back. Keep the existing line comparison, but require the root-hand copies
+    // of dropped casts to have actually left both hand and library before calling it a hit.
+    std::multiset<std::string> root_available, dropped_root_casts;
+    if (!e_cast.empty())
+    {
+        for (const Card& c : root.players[root.active_player_index].hand) { root_available.insert(c.m_name.str()); }
+        for (const std::string& c : e_cast)
+        {
+            const auto it = root_available.find(c);
+            if (it != root_available.end()) { dropped_root_casts.insert(c); root_available.erase(it); }
+        }
+    }
+    const OutcomeTest dropped_casts_used = [&](const Outcome& o)
+    { return dropped_root_casts.empty() || Includes(UsedFromHand(root, o.St()), dropped_root_casts); };
     // ---- the complete side, in the engine's own order ----------------------------------------------
     const long long main_a0 = t_dec_applies;
     struct MainCost { const long long& a0; bool done = false; void Stop() { if (!done) { g_cost_main.fetch_add(t_dec_applies - a0); done = true; } } ~MainCost() { Stop(); } } _main_cost{ main_a0 };
@@ -7016,7 +7033,7 @@ void AuditPlan(const GameState& root, bool pre, const TurnSolver::Plan& plan, co
         for (const Outcome& o : r.outcomes)
         {
             if (!o.Clean()) { continue; }
-            if (!Includes(o.left, e_want)) { other_full = true; continue; }
+            if (!Includes(o.left, e_want) || !dropped_casts_used(o)) { other_full = true; continue; }
             if (full == nullptr) { full = &o; }
             if (!sib_covers(o)) { uncovered_all.push_back(&o); if (uncovered == nullptr) { uncovered = &o; } }
         }
@@ -7177,13 +7194,13 @@ void AuditPlan(const GameState& root, bool pre, const TurnSolver::Plan& plan, co
         {
             int cap = NodeCap();
             Realization got = Realize(root, candidate, pre, /*stop_at_full=*/true, {}, false,
-                                      &e_want, nullptr, nullptr, /*hit_only=*/true);
+                                      &e_want, &dropped_casts_used, nullptr, /*hit_only=*/true);
             if (got.capped && !got.mem_capped && t_node_cap == 0 && s_retry > cap && !DecisionOut())
             {
                 const int saved = t_node_cap;
                 t_node_cap = s_retry;
                 got = Realize(root, candidate, pre, /*stop_at_full=*/true, {}, false,
-                              &e_want, nullptr, nullptr, /*hit_only=*/true);
+                              &e_want, &dropped_casts_used, nullptr, /*hit_only=*/true);
                 t_node_cap = saved;
                 cap = s_retry;
                 g_cap_retry.fetch_add(1, std::memory_order_relaxed);
@@ -7256,7 +7273,7 @@ void AuditPlan(const GameState& root, bool pre, const TurnSolver::Plan& plan, co
                     other_partial = true;
                     if (other_why.empty()) { other_why = "a mana choice the oracle does not drive: " + o.unscripted; }
                 }
-                if (!o.Clean() || !Includes(o.left, e_want)) { continue; }
+                if (!o.Clean() || !Includes(o.left, e_want) || !dropped_casts_used(o)) { continue; }
                 // HIDDEN INFORMATION, as the ENUM-GAP pass reads it (TapsHiddenCard): an order is chosen when the plan
                 // is, so an order that pays only off a card taken from the top of the library (a ritual Thrumming
                 // Stone's ripple revealed) is no order the engine could have picked. Shadowborn gate sb-D2-20261114
