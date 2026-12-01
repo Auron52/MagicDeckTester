@@ -175,6 +175,9 @@ struct Job
     // can each hold gigabytes of transient state on a hard seed; serialising just those copies
     // leaves the other workers free to take different games from the same pooled queue.
     int             same_seed_inflight  = 0;   // 0 = no limit (all existing manifests)
+    // Matrix-only: once one serialised copy abandons a physical game, the matrix will discard
+    // that game in every arm. Do not spend another work ceiling on copies it cannot use.
+    bool            skip_same_seed_on_abandon = false;
     // INDEX-CARRY SKIP LIST ("skip_games": [<global gi>, ...]), the consumer half of
     // src/core/IndexCarry.h. GLOBAL indices (i.e. game_index + i), matching every other gi the
     // manifest and the `[win]` lines speak in. A listed game is NEVER ENQUEUED: no work item, no
@@ -825,6 +828,9 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
     j.game_index          = jspec.value("game_index", 0);   // chunk offset; see Job::game_index
     j.same_seed_inflight  = jspec.value("same_seed_inflight", 0);
     if (j.same_seed_inflight < 0) { throw std::runtime_error("same_seed_inflight must be nonnegative"); }
+    j.skip_same_seed_on_abandon = jspec.value("skip_same_seed_on_abandon", false);
+    if (j.skip_same_seed_on_abandon && j.same_seed_inflight != 1)
+    { throw std::runtime_error("skip_same_seed_on_abandon requires same_seed_inflight=1"); }
     // Index-carry skip list (see Job::skip_games). VALIDATED HERE, loudly, because a silently
     // ignored or out-of-range entry would read as "the carry skipped that game" while the game
     // actually ran -- or worse, as a game the driver then fills in from base having never checked
@@ -1072,7 +1078,8 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         // default object is key-sorted, so dump() is canonical.
         static const char* const kNonPlay[] = {
             "name", "games", "game_index", "seed", "skip_games", "weight", "cell", "row",
-            "same_seed_inflight", "abandon_units", "abandon_k", "abandon_calib", "abandon_floor_units"};
+            "same_seed_inflight", "skip_same_seed_on_abandon", "abandon_units", "abandon_k",
+            "abandon_calib", "abandon_floor_units"};
         json spec = jspec;
         if (spec.is_object()) { for (const char* k : kNonPlay) { spec.erase(k); } }
         uint64_t h = batchpartial::Fnv1a(spec.dump());
@@ -1904,6 +1911,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
         std::vector<std::deque<std::pair<std::size_t, WorkItem>>> parked;   // per cell, with index
         std::vector<int>                  inflight;           // games running, per cell
         std::map<std::pair<std::string, uint64_t>, int> seed_inflight;
+        std::set<std::pair<std::string, uint64_t>>       seed_abandoned;
         std::map<std::pair<std::string, uint64_t>,
                  std::deque<std::pair<std::size_t, WorkItem>>> seed_parked;
         long long                         outstanding = 0;    // items taken but not yet finalised
@@ -2005,6 +2013,18 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
             cv.notify_all();
         }
 
+        void MarkSeedAbandoned(const WorkItem& wi)
+        {
+            std::lock_guard<std::mutex> lk(mtx);
+            seed_abandoned.insert(seed_key(wi));
+        }
+
+        bool SeedAbandoned(const WorkItem& wi)
+        {
+            std::lock_guard<std::mutex> lk(mtx);
+            return seed_abandoned.count(seed_key(wi)) != 0;
+        }
+
         std::function<int(const WorkItem&)> cell_of;   // bound below, once jobs is in scope
     };
     Pool pool;
@@ -2072,6 +2092,18 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
         const Job& j = jobs[wi.job];
         return std::make_pair(j.deck_path, j.seed + static_cast<uint64_t>(wi.game));
     };
+    // A resumed run already knows which physical games were abandoned. The sibling copies were
+    // intentionally not written to partial files, so recover the shared verdict from the original
+    // abandoned record before any worker takes a game.
+    for (std::size_t j = 0; j < jobs.size(); ++j)
+    {
+        if (!jobs[j].skip_same_seed_on_abandon) { continue; }
+        for (int g = 0; g < jobs[j].games; ++g)
+        {
+            if (prefilled[j][g] && abandoned_at[j][g])
+            { pool.seed_abandoned.insert(pool.seed_key({static_cast<int>(j), g})); }
+        }
+    }
 
     const long long s_slow_game_ms = SlowGameMs();
     const bool      s_dump_wins    = EnvOn("MTG_DUMP_WINS");   // see the emission in the worker
@@ -2442,6 +2474,31 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     continue;
                 }
 
+                // Matrix cells share one game population. Once a serialised copy abandons a
+                // physical game, the driver will filter that game out of every arm, so later
+                // copies cannot contribute a result. Leave calibration samples alone: each cell
+                // needs its own first-N costs to freeze a reproducible relative ceiling.
+                const CellCeiling& skip_cc = *cell_ceiling[static_cast<std::size_t>(job.cell_id)];
+                const bool calibration_game =
+                    skip_cc.need > 0 && job.game_index + wi.game < skip_cc.calib;
+                if (job.skip_same_seed_on_abandon && !calibration_game && pool.SeedAbandoned(wi))
+                {
+                    const int gi = job.game_index + wi.game;
+                    win_turns[wi.job][wi.game] = kSkipped;
+                    abandoned_at[wi.job][wi.game] = 1;
+                    std::fprintf(stderr, "[batch] shared-abandon job=%s gi=%d seed=%llu\n",
+                                 job.name.c_str(), gi,
+                                 static_cast<unsigned long long>(job.seed + static_cast<uint64_t>(wi.game)));
+                    pool.OnFinished(wi);
+                    if (on_job_done && remaining[wi.job].fetch_sub(1, std::memory_order_acq_rel) == 1)
+                    {
+                        BatchJobResult r = reduce_job(wi.job);
+                        std::lock_guard<std::mutex> lk(cb_mtx);
+                        on_job_done(r);
+                    }
+                    continue;
+                }
+
                 if (wi.job != cached_job)
                 {
                     // The job's VALUE-LEAF ARM must be installed BEFORE the engine is built: the
@@ -2661,6 +2718,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     // scoring it as a loss would make skipping CHANGE the number we are measuring.
                     wt = kSkipped;
                     abandoned_at[wi.job][wi.game] = 1;
+                    if (job.skip_same_seed_on_abandon) { pool.MarkSeedAbandoned(wi); }
                     // The caller needs to know WHICH game, in the same self-contained form as
                     // SLOW-GAME, because the skip list is per (deck, seed, offset) and is what every
                     // other cell filters on. Units, not ms: the decision was deterministic and the

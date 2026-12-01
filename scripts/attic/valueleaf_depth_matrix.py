@@ -1280,6 +1280,10 @@ def run_incremental(args):
                 # other workers with different
                 # games from this same pooled queue; the ordering changes no result.
                 job["same_seed_inflight"] = 1
+                # Once one copy abandons a physical game, every cell's result for that game is
+                # filtered out at reduce time. Tell the pool to skip the remaining serial copies
+                # immediately, rather than spending a work ceiling on each one at the tail.
+                job["skip_same_seed_on_abandon"] = True
                 # Per-deck greedy-leaf threshold (see LEAF_K / run_leafcal).
                 if c["arm"] == "H" and LEAF_K.get(dname) and c["depth"] >= LEAF_K[dname]:
                     job["leaf_greedy_from_depth"]=LEAF_K[dname]
