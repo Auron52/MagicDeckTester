@@ -186,3 +186,15 @@ TEST_CASE("Walls: the grant's K menu reaches every useful defender, and only the
     CHECK(DefenderGrantCanonicalSource(s, WNum(s, 9)));          // the first copy to enter
     CHECK_FALSE(DefenderGrantCanonicalSource(s, WNum(s, 8)));    // its twin: an identical grant, folded
 }
+
+TEST_CASE("Walls: a grant with no useful target is a clean no-op, not a paid one")
+{
+    // Verify 2026-12-01: a plan "Tree exchange + grant" paid the {G} after the exchange had tapped the Tree.
+    GameState s = WBase();
+    WPut(s, "Assault Formation", 9);
+    Permanent& tree = WPut(s, "Tree of Redemption", 1);
+    CHECK(PermAbilitySourceLive(s, 0, 9, PermAbilityMode::GrantAttackDespiteDefender, nullptr));
+    tree.tapped = true;
+    CHECK(DefenderGrantLegalTarget(s, WNum(s, 1)));   // still a legal target ...
+    CHECK_FALSE(PermAbilitySourceLive(s, 0, 9, PermAbilityMode::GrantAttackDespiteDefender, nullptr));   // ... not a useful one
+}

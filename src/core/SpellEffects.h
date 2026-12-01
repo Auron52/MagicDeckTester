@@ -43000,12 +43000,21 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
             ManaCost extra;
             if (!PingLoopNeeds(state, controller, p, extra)) { return false; }
         }
-        // Assault Formation: no legal target (a creature with defender, not shrouded) -> no activation.
+        // Assault Formation: no legal target (a creature with defender, not shrouded) -> no activation. AUTONOMOUS play
+        // also needs a USEFUL target (DefenderGrantUsefulTargets): a planned grant goes stale when an earlier step of
+        // the same plan taps its body (Tree of Redemption's exchange, Overgrown Battlement paying), and paying {G} to
+        // grant nothing only loses the mana the combat pump could spend -- a clean no-op instead (both worlds read this
+        // check before paying, so they stay in lockstep). Verify 2026-12-01: "Tree exchange + grant" paid the {G}
+        // after the exchange had tapped the Tree. Human play keeps the rules-legal set.
         if (mode == PermAbilityMode::GrantAttackDespiteDefender)
         {
-            bool any = false;
-            for (const Permanent& q : state.battlefield) { if (DefenderGrantLegalTarget(state, q)) { any = true; break; } }
-            if (!any) { return false; }
+            if (!HumanPlayActive()) { if (DefenderGrantUsefulTargets(state, controller).empty()) { return false; } }
+            else
+            {
+                bool any = false;
+                for (const Permanent& q : state.battlefield) { if (DefenderGrantLegalTarget(state, q)) { any = true; break; } }
+                if (!any) { return false; }
+            }
         }
         // Bilbo: "Activate only if you have 111 or more life." An activation RESTRICTION, checked
         // when the ability is activated (CR 602.5b) -- i.e. here, before any cost is paid (a
