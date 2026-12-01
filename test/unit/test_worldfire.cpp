@@ -450,6 +450,46 @@ TEST_CASE("worldfire: Ponder keeps an optional Bazaar red bank")
     CHECK(s.floating_mana.red == 2);
 }
 
+TEST_CASE("worldfire: searched Ponder payment can use Bloom blue for a visible second blue spell")
+{
+    if (!EnvOn("MTG_WF_PONDER_BLOOM_BLUE_PAY", true)) { return; }
+    WorldfireProvider prov;
+    GameState s = WFTutorBase(0);
+    s.m_provider = &prov;
+    s.players[0].lands_played_this_turn = 1;
+    WFPut(s, "Island", 9);
+    WFPut(s, "Lotus Bloom", 14);
+    s.players[0].hand = {WFCard("Ponder", 30), WFCard("Brainstorm", 31)};
+    // Runtime hand cards can omit the printed mana cost; the axis must use
+    // the database definition when counting visible blue spells.
+    s.players[0].hand[1].m_mana_cost = ManaCost{};
+    const bool saved = g_searched_play;
+    TurnSolver::SetSearchedPlay(true);
+    const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+    TurnSolver::SetSearchedPlay(saved);
+    bool ordinary = false, bloom_blue = false;
+    for (const auto& p : plans)
+    {
+        if (p.actions.size() != 1 || p.actions[0].card_name != "Ponder") { continue; }
+        ordinary |= p.tapmode_choice == 0;
+        bloom_blue |= p.tapmode_choice == 4;
+    }
+    CHECK(ordinary);
+    CHECK(bloom_blue);
+
+    const Card ponder = s.players[0].hand[0];
+    const SpellSubtypePayScope paying(&ponder);
+    const ScriptedTapMode mode(4);
+    s.scripted_early_ondemand_crack = true;
+    ManaPool available = AvailableManaPool(s);
+    CHECK(TapForCostShared(s, ponder.m_mana_cost, false, &available, false));
+    CHECK(s.battlefield.size() == 1);
+    CHECK(s.battlefield[0].card.m_name == "Island");
+    CHECK_FALSE(s.battlefield[0].tapped);
+    CHECK(s.floating_mana.blue == 2);
+    CHECK_FALSE(s.scripted_early_ondemand_crack);
+}
+
 TEST_CASE("worldfire provider: Rift Bolt is held until the combo; Halberdier is never held")
 {
     WorldfireProvider prov;

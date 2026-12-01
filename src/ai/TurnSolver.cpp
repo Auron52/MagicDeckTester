@@ -40239,6 +40239,11 @@ static bool WfPonderBazaarBankOn()
     static const bool on = EnvOn("MTG_WF_PONDER_BAZAAR_BANK", true); // DEFAULT ON; =0 restores the old plan set
     return on;
 }
+static bool WfPonderBloomBluePayOn()
+{
+    static const bool on = EnvOn("MTG_WF_PONDER_BLOOM_BLUE_PAY", true); // DEFAULT ON; =0 restores the old plan set
+    return on;
+}
 static void AppendWfPonderOvermasterSignature(std::string& sig, const std::vector<Action>& acts)
 {
     if (acts.size() != 2) { return; }
@@ -78652,6 +78657,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
     PlanPaymentPinScope _pay(plan);
     if (plan.tapmode_choice == 2) { ApplyWorldfireBrainstormBlueBank(state); }
     if (plan.tapmode_choice == 3) { ApplyWorldfirePonderBazaarBank(state); }
+    if (plan.tapmode_choice == 4) { state.scripted_early_ondemand_crack = true; }
     // What this line still owes for casts it has not paid yet, so a mid-line greedy sink (replicate)
     // cannot spend a later cast's mana and get it dropped. Built from the plan's own action costs --
     // the SAME numbers the subset math afforded the plan with -- and decremented in apply_one as each
@@ -102870,6 +102876,46 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     || p.actions[0].card_name != "Ponder") { continue; }
                 TurnSolver::Plan v = p;
                 v.tapmode_choice = 3;
+                extra.push_back(std::move(v));
+            }
+            all.insert(all.end(), std::make_move_iterator(extra.begin()),
+                                  std::make_move_iterator(extra.end()));
+        }
+    }
+    // A visible second blue spell can need Bloom's blue even though the first
+    // Ponder can be paid from a land. Search that payment as a sibling; the
+    // payer cracks Bloom while paying Ponder, never as a standalone action.
+    if (!cont_axes_only && g_searched_play && WfPonderBloomBluePayOn() && !HumanPlayActive()
+        && (g_condemn_root_turn < 0 || state.TurnSeq() == g_condemn_root_turn)
+        && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0)
+    {
+        bool bloom = false;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index == state.active_player_index && !q.tapped
+                && q.card.m_name == "Lotus Bloom") { bloom = true; break; }
+        }
+        int blue_spells = 0;
+        for (const Card& c : state.players[state.active_player_index].hand)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d != nullptr && !d->card.IsLand() && d->card.m_mana_cost.blue > 0) { ++blue_spells; }
+        }
+        if (bloom && blue_spells >= 2)
+        {
+            std::vector<TurnSolver::Plan> extra;
+            for (const TurnSolver::Plan& p : all)
+            {
+                const bool trailing_halberdier = p.actions.size() == 2
+                    && p.actions[1].kind == Action::Kind::Suspend
+                    && p.actions[1].card_name == "Keldon Halberdier";
+                if (p.tapmode_choice != 0
+                    || !p.land_to_play.empty()
+                    || (p.actions.size() != 1 && !trailing_halberdier)
+                    || p.actions[0].kind != Action::Kind::CastFromHand
+                    || p.actions[0].card_name != "Ponder") { continue; }
+                TurnSolver::Plan v = p;
+                v.tapmode_choice = 4;
                 extra.push_back(std::move(v));
             }
             all.insert(all.end(), std::make_move_iterator(extra.begin()),

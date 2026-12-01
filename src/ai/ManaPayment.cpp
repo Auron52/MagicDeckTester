@@ -15498,7 +15498,30 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
         for (int c = 0; c < 5; ++c) { if (keep_pips[c] > 0 && have[c] + pool.wild < keep_pips[c]) { return true; } }
         return false;
     };
-    if (state.scripted_early_ondemand_crack)
+    if (state.scripted_early_ondemand_crack && g_scripted_tapmode == 4
+        && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0)
+    {
+        const Card* paying = PayingSpellCard();
+        if (paying != nullptr && paying->m_name == "Ponder"
+            && cost_in.generic == 0 && cost_in.white == 0 && cost_in.blue == 1
+            && cost_in.black == 0 && cost_in.red == 0 && cost_in.green == 0)
+        {
+            for (const OnDemandCrack& lump : lumps)
+            {
+                for (const Permanent& q : state.battlefield)
+                {
+                    if (q.card.m_number != lump.num || q.card.m_name != "Lotus Bloom") { continue; }
+                    OnDemandCrack blue = lump;
+                    blue.color = "U";
+                    if (OnDemandPayWith(state, {blue}, true, cost_in, for_creature,
+                                        available, honor_legacy_cco))
+                    { state.scripted_early_ondemand_crack = false; return true; }
+                    break;
+                }
+            }
+        }
+    }
+    if (state.scripted_early_ondemand_crack && g_scripted_tapmode != 4)
     {
         const bool keep_early = keep_colour && LineRestAfter(cost_in, keep_pips) > 0;
         for (const OnDemandCrack& k : lands)
@@ -17917,6 +17940,19 @@ static std::string ApplyPreTapImpl(GameState& state, const TurnSolver::PreTap& t
 bool OracleOptionConsumesEarlyCrackPin(const GameState& state, const std::vector<TurnSolver::PreTap>& taps)
 {
     if (!state.scripted_early_ondemand_crack) { return false; }
+    if (g_scripted_tapmode == 4)
+    {
+        for (const TurnSolver::PreTap& t : taps)
+        {
+            if (t.color != static_cast<int>(Color::Blue)) { continue; }
+            for (const Permanent& p : state.battlefield)
+            {
+                if (p.card.m_number == t.num && p.controller_index == state.active_player_index
+                    && p.card.m_name == "Lotus Bloom") { return true; }
+            }
+        }
+        return false;
+    }
     int land_cracks = 0;
     for (const TurnSolver::PreTap& t : taps)
     {
