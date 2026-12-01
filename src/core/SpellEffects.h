@@ -42891,6 +42891,26 @@ inline std::vector<int> DefenderGrantUsefulTargets(const GameState& s, int contr
     return idx;
 }
 
+// Two Assault Formations carry the SAME grant ({G}, no {T}, identical effect), so every plan that activates the
+// second copy's grant has an identical twin on the first: the search offers the grant from the OLDEST own copy only
+// (state.battlefield is entry order). A SOUND IDENTITY FOLD (collapse unconditionally, no flag): the source is never
+// tapped or consumed by the ability, and nothing in the list removes our own enchantment mid-plan; the useful-target
+// clamp already bounds the K block by what can attack, so one source's 1..useful covers every two-source split. It
+// removed the A(xk1) + B(xk2) product (and its k1 + k2 > useful waste: d3 s880091 gi90 T4 paid a third {G} for two
+// useful bodies). Human play keeps both copies' buttons (a human may click either).
+inline bool DefenderGrantCanonicalSource(const GameState& s, const Permanent& src)
+{
+    if (HumanPlayActive()) { return true; }
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.card.m_number == src.card.m_number) { return true; }
+        if (q.controller_index != src.controller_index) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d != nullptr && d->params.defender_attack_grant_cost.has_value()) { return false; }
+    }
+    return true;
+}
+
 // ---- TREE OF REDEMPTION (PermAbilityMode::ExchangeLifeToughness; Walls 2026-12-01) ----------------------------
 // "{T}: Exchange your life total with this creature's toughness." At resolution: T = the Tree's live toughness
 // (CombatToughnessOf: base + pumps + counters + lords + Auras), L = your life. Your life becomes T and the Tree's

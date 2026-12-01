@@ -7241,7 +7241,8 @@ static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const P
         if (m.mode == PermAbilityMode::SelfBounce && !SelfBounceOffered(state, sd)) { continue; }
         if (PermAbilityTaps(m.mode) && (src.tapped || !CanTapNow(src, state.battlefield))) { continue; }
         // Walls: the grant with nothing useful to grant, and the Tree's identity exchange, are never offered.
-        if (m.mode == PermAbilityMode::GrantAttackDespiteDefender && DefenderGrantUsefulTargets(state, ctrl).empty())
+        if (m.mode == PermAbilityMode::GrantAttackDespiteDefender
+            && (!DefenderGrantCanonicalSource(state, src) || DefenderGrantUsefulTargets(state, ctrl).empty()))
         { continue; }
         if (m.mode == PermAbilityMode::ExchangeLifeToughness && !ExchangeLifeToughnessUseful(state, src, ctrl))
         { continue; }
@@ -37017,7 +37018,8 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
             && state.players[ctrl].graveyard.size() < 7) { continue; }
         if (PermAbilityTaps(modes[i].mode) && (p.tapped || !CanTapNow(p, state.battlefield))) { continue; }
         // Walls: the grant with nothing useful to grant, and the Tree's identity exchange, present no key.
-        if (modes[i].mode == PermAbilityMode::GrantAttackDespiteDefender && DefenderGrantUsefulTargets(state, ctrl).empty())
+        if (modes[i].mode == PermAbilityMode::GrantAttackDespiteDefender
+            && (!DefenderGrantCanonicalSource(state, p) || DefenderGrantUsefulTargets(state, ctrl).empty()))
         { continue; }
         if (modes[i].mode == PermAbilityMode::ExchangeLifeToughness && !ExchangeLifeToughnessUseful(state, p, ctrl))
         { continue; }
@@ -54740,10 +54742,14 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     // clamp). WHICH bodies is the dominance fold documented at DefenderGrantUsefulTargets.
                     if (m.mode == Action::AbilityMode::GrantAttackDespiteDefender)
                     {
+                        if (!DefenderGrantCanonicalSource(state, src)) { continue; }   // the oldest copy offers it
                         const int useful = static_cast<int>(
                             DefenderGrantUsefulTargets(state, state.active_player_index).size());
                         if (useful <= 0) { continue; }
                         for (int& k : counts) { k = std::min(k, useful); }
+                        // The generic menu is the full 1..max_affordable range for this mode (a K cap of 3 hid a
+                        // fourth attacker), so the clamp leaves a run of K == useful: one emission each.
+                        counts.erase(std::unique(counts.begin(), counts.end()), counts.end());
                     }
                     // ExchangeLifeToughness (Tree of Redemption): the identity exchange (life == base == live
                     // toughness) only taps the Tree -- a pure no-op, never offered (the ONLY fold; whether and when

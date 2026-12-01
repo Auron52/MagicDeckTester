@@ -2353,12 +2353,19 @@ public:
     // "how much value" but WHICH OF OUR OWN CREATURES DIE and whether we do, so the cap of 3 would
     // steal a real decision (the core invariant). The generic answer is the whole range
     // 1..max_affordable; a deck provider may narrow it.
+    //
+    // And GrantAttackDespiteDefender (Assault Formation's "{G}: target creature with defender can attack"): K is
+    // HOW MANY defenders attack, so a cap of 3 made a fourth attacker unfindable at every budget from a single
+    // Formation (Walls 2026-12-01: Forest x4 + Battlement/Sphere/Omens/Jaddi vs 17 life dealt 14, never 17). The
+    // call site caps K at the useful-target count (DefenderGrantUsefulTargets) and drops the duplicates, so the
+    // full range adds no menu entry past what can actually attack.
     virtual std::vector<int> ManaSinkActivationCounts(const GameState& s, const Permanent& source,
                                                      PermAbilityMode mode, int max_affordable) const
     {
         (void)s; (void)source;
         std::vector<int> out;
-        if (mode == PermAbilityMode::PingAll || mode == PermAbilityMode::TargetPump)
+        if (mode == PermAbilityMode::PingAll || mode == PermAbilityMode::TargetPump
+            || mode == PermAbilityMode::GrantAttackDespiteDefender)
         {
             for (int k = 1; k <= max_affordable; ++k) { out.push_back(k); }
             return out;

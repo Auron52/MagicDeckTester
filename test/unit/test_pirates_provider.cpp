@@ -382,6 +382,9 @@ TEST_CASE("Pirates routing: every deck in decks/ resolves exactly as before, Pir
         {"Blood Sun", "BloodSun"},
         // Treefolk's Forestcycling and power scaling route to its own provider.
         {"Treefolk", "Treefolk"},
+        // Walls (2026-12-01): WallsProvider, routed above stompy/anti on defender_attack_grant_cost /
+        // defenders_can_attack / mana_per_creature_keyword (Assault Formation, Arcades, Overgrown Battlement).
+        {"Walls", "Walls"},
     };
 
     namespace fs = std::filesystem;

@@ -1,0 +1,45 @@
+{
+  "_comment": "Walls verify 2026-12-01: ONE Assault Formation, four untapped non-sick defenders (Overgrown Battlement 0/4, Shield Sphere 0/6, Wall of Omens 0/4, Jaddi Offshoot 0/3) and four Forests vs 17 life. The kill needs four {G} grants paid by the Forests so all four walls attack for their toughness: 4+6+4+3 = 17. Tapping Battlement for mana instead gives 8 mana, three grants (13) and one {2}{G} +0/+1 pump (+3) = 16. FAILED before the fix: the generic ManaSinkActivationCounts capped the grant's K at 3 (14 damage). Filler Swords to Plowshares: a dead draw.",
+  "deck": "decks/Walls/Walls.cod",
+  "turn": 4,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 17,
+  "battlefield": [
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Assault Formation"
+    },
+    {
+      "name": "Overgrown Battlement"
+    },
+    {
+      "name": "Shield Sphere"
+    },
+    {
+      "name": "Wall of Omens"
+    },
+    {
+      "name": "Jaddi Offshoot"
+    }
+  ],
+  "hand": [],
+  "library_filler": "Swords to Plowshares",
+  "library_size": 40,
+  "depth": 3,
+  "budget_ms": 20,
+  "max_turns": 4,
+  "expect_win_turn": 4,
+  "opponent_list": "White Knights"
+}

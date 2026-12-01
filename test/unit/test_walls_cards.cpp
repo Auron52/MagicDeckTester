@@ -168,3 +168,21 @@ TEST_CASE("Walls: Assault Formation's +0/+1 pump is spent as toughness damage by
     CHECK(CombatDamageOf(WNum(s, 1), s) == 5);
     CHECK(CombatDamageOf(WNum(s, 2), s) == 7);
 }
+
+TEST_CASE("Walls: the grant's K menu reaches every useful defender, and only the oldest Formation offers it")
+{
+    // Verify 2026-12-01: the generic ManaSinkActivationCounts capped K at 3, so a single Formation could never let a
+    // fourth defender attack (Forest x4 + Battlement / Sphere / Omens / Jaddi vs 17 life dealt 14 at every budget).
+    GameState s = WBase();
+    WPut(s, "Assault Formation", 9);
+    WPut(s, "Assault Formation", 8);
+    for (int i = 0; i < 4; ++i) { WPut(s, "Wall of Omens", 1 + i); }
+    const std::vector<int> ks = WProvider().ManaSinkActivationCounts(s, WNum(s, 9),
+                                                                     PermAbilityMode::GrantAttackDespiteDefender, 6);
+    REQUIRE(ks.size() == 6);
+    CHECK(ks.front() == 1);
+    CHECK(ks.back() == 6);
+    CHECK(DefenderGrantUsefulTargets(s, 0).size() == 4);
+    CHECK(DefenderGrantCanonicalSource(s, WNum(s, 9)));          // the first copy to enter
+    CHECK_FALSE(DefenderGrantCanonicalSource(s, WNum(s, 8)));    // its twin: an identical grant, folded
+}
