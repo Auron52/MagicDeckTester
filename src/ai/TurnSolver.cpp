@@ -40244,6 +40244,11 @@ static bool WfPonderBloomBluePayOn()
     static const bool on = EnvOn("MTG_WF_PONDER_BLOOM_BLUE_PAY", true); // DEFAULT ON; =0 restores the old plan set
     return on;
 }
+static bool WfBloomRedBankOn()
+{
+    static const bool on = EnvOn("MTG_WF_BLOOM_RED_BANK", true); // DEFAULT ON; =0 restores the old plan set
+    return on;
+}
 static void AppendWfPonderOvermasterSignature(std::string& sig, const std::vector<Action>& acts)
 {
     if (acts.size() != 2) { return; }
@@ -78658,6 +78663,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
     if (plan.tapmode_choice == 2) { ApplyWorldfireBrainstormBlueBank(state); }
     if (plan.tapmode_choice == 3) { ApplyWorldfirePonderBazaarBank(state); }
     if (plan.tapmode_choice == 4) { state.scripted_early_ondemand_crack = true; }
+    if (plan.tapmode_choice == 5) { ApplyWorldfireBloomRedBank(state); }
     // What this line still owes for casts it has not paid yet, so a mid-line greedy sink (replicate)
     // cannot spend a later cast's mana and get it dropped. Built from the plan's own action costs --
     // the SAME numbers the subset math afforded the plan with -- and decremented in apply_one as each
@@ -102919,6 +102925,44 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     || p.actions[0].card_name != "Ponder") { continue; }
                 TurnSolver::Plan v = p;
                 v.tapmode_choice = 4;
+                extra.push_back(std::move(v));
+            }
+            all.insert(all.end(), std::make_move_iterator(extra.begin()),
+                                  std::make_move_iterator(extra.end()));
+        }
+    }
+    // A red suspend before Feat and a blue cantrip can spend Vents and strand
+    // that cantrip's blue payment. Search Bloom's red as a sibling of the ordinary line;
+    // the bank is a legal mana activation before the first action.
+    if (!cont_axes_only && g_searched_play && WfBloomRedBankOn() && !HumanPlayActive()
+        && (g_condemn_root_turn < 0 || state.TurnSeq() == g_condemn_root_turn)
+        && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0)
+    {
+        bool bloom = false, vents = false;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index != state.active_player_index || q.tapped) { continue; }
+            bloom |= q.card.m_name == "Lotus Bloom";
+            vents |= q.card.m_name == "Steam Vents";
+        }
+        if (bloom)
+        {
+            std::vector<TurnSolver::Plan> extra;
+            for (const TurnSolver::Plan& p : all)
+            {
+                if (p.tapmode_choice != 0 || (!vents && p.land_to_play != "Steam Vents")) { continue; }
+                bool feat = false, blue_cantrip = false, red_suspend = false;
+                for (const Action& a : p.actions)
+                {
+                    feat |= a.kind == Action::Kind::CastFromHand && a.card_name == "Irencrag Feat";
+                    blue_cantrip |= a.kind == Action::Kind::CastFromHand
+                        && (a.card_name == "Ponder" || a.card_name == "Preordain");
+                    red_suspend |= a.kind == Action::Kind::Suspend
+                        && (a.card_name == "Keldon Halberdier" || a.card_name == "Rift Bolt");
+                }
+                if (!feat || !blue_cantrip || !red_suspend) { continue; }
+                TurnSolver::Plan v = p;
+                v.tapmode_choice = 5;
                 extra.push_back(std::move(v));
             }
             all.insert(all.end(), std::make_move_iterator(extra.begin()),

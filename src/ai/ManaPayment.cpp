@@ -18145,6 +18145,21 @@ bool ApplyWorldfirePonderBazaarBank(GameState& state)
     return false;
 }
 
+bool ApplyWorldfireBloomRedBank(GameState& state)
+{
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != state.active_player_index || p.tapped
+            || p.card.m_name != "Lotus Bloom") { continue; }
+        TurnSolver::PreTap tap;
+        tap.name = "Lotus Bloom";
+        tap.num = p.card.m_number;
+        tap.color = static_cast<int>(Color::Red);
+        return ApplyEnginePreTap(state, tap).empty();
+    }
+    return false;
+}
+
 // Terastodon's doomed-source drain (SpellEffects.h g_tera_drain_hook, MTG_TERA_DRAIN_DOOMED): the destroy loop's
 // untapped basic-land victim taps for its one colour through the payer's own pre-tap route. A refusal taps
 // nothing (the old behaviour).

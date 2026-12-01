@@ -1402,6 +1402,7 @@ std::string ApplyEnginePreTap(GameState& state, const TurnSolver::PreTap& t);
 bool ApplyWorldfireBrainstormBlueBank(GameState& state);
 // Searched Worldfire Ponder payment mode 3: burst Mercadian Bazaar's red before the draw.
 bool ApplyWorldfirePonderBazaarBank(GameState& state);
+bool ApplyWorldfireBloomRedBank(GameState& state);
 
 // "{U}" / "{U}{R}" -- the face a pre-tap names, for the play-history line ("manual tap: ... for").
 std::string HumanPreTapFaceText(const TurnSolver::PreTap& t);

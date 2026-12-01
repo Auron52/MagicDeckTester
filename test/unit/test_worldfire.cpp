@@ -490,6 +490,32 @@ TEST_CASE("worldfire: searched Ponder payment can use Bloom blue for a visible s
     CHECK_FALSE(s.scripted_early_ondemand_crack);
 }
 
+TEST_CASE("worldfire: Bloom red bank pays suspend without tapping Vents")
+{
+    if (!EnvOn("MTG_WF_BLOOM_RED_BANK", true)) { return; }
+    WorldfireProvider prov;
+    GameState s = WFTutorBase(0);
+    s.m_provider = &prov;
+    s.turn_number = 4;
+    s.deck_has_ondemand_sac = true;
+    WFPut(s, "Mercadian Bazaar", 21);
+    s.battlefield.back().storage_counters = 2;
+    WFPut(s, "Steam Vents", 55);
+    WFPut(s, "Lotus Bloom", 16);
+    s.players[0].hand = {WFCard("Worldfire", 29), WFCard("Ponder", 30),
+                         WFCard("Irencrag Feat", 31), WFCard("Rift Bolt", 32)};
+    CHECK(ApplyWorldfireBloomRedBank(s));
+    CHECK(s.battlefield.size() == 2);
+    CHECK_FALSE(s.battlefield[0].tapped);
+    CHECK_FALSE(s.battlefield[1].tapped);
+    CHECK(s.floating_mana.red == 3);
+    ApplySuspend(s, 0, "Rift Bolt");
+    REQUIRE(s.players[0].suspended_cards.size() == 1);
+    CHECK(s.floating_mana.red == 2);
+    CHECK_FALSE(s.battlefield[0].tapped);
+    CHECK_FALSE(s.battlefield[1].tapped);  // Vents's blue is still available for Ponder.
+}
+
 TEST_CASE("worldfire: Bloom-blue Ponder line can keep blue through a Halberdier payment")
 {
     if (!EnvOn("MTG_WF_PONDER_BLOOM_BLUE_PAY", true)
