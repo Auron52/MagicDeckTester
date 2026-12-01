@@ -1,3 +1,12 @@
 {
- "entries": []
+ "entries": [
+  {
+   "branch": "wip/wf-cantrip-blue",
+   "head_since": "2026-12-01T23:38:34Z",
+   "host": "839667a3a15d",
+   "id": "839667a3a15d:wip/wf-cantrip-blue",
+   "joined": "2026-12-01T23:38:34Z",
+   "note": ""
+  }
+ ]
 }
