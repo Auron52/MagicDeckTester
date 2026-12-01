@@ -15,6 +15,13 @@
    "id": "8854e545ddab:bloodsun-ship",
    "joined": "2026-12-01T05:04:19Z",
    "note": "Blood Sun scoped failed-Grim continuation fix and bias audit"
+  },
+  {
+   "branch": "wip/wf-residual",
+   "host": "839667a3a15d",
+   "id": "839667a3a15d:wip/wf-residual",
+   "joined": "2026-12-01T06:11:42Z",
+   "note": ""
   }
  ]
 }
