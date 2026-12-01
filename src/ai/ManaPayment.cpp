@@ -15462,10 +15462,10 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     const bool paid = [&]() -> bool {
     // A visible Personal Tutor can need the last
     // blue after a red ritual in a developed cantrip line (three spells already
-    // cast). Trial with that blue set aside and commit only when other sources
-    // cover the bill. The spell-count gate avoids changing a lone Brainstorm's
-    // Song continuation before the later blue spell is established. =0 restores
-    // the ordinary payment.
+    // cast), or after the searched Bloom-blue Ponder payment has established
+    // that blue one spell earlier. Trial with that blue set aside and commit
+    // only when other sources cover the bill. The ordinary early Brainstorm
+    // Song continuation stays outside this gate. =0 restores ordinary payment.
     static const bool s_wf_tutor_blue_reserve = EnvOn("MTG_WF_TUTOR_BLUE_RESERVE", true);
     if (s_wf_tutor_blue_reserve && t_pay_nest == 0 && !t_pay_refining && !manaoracle::t_float_only
         && !(manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target)
@@ -15473,7 +15473,9 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
         && PayingSpellCard() != nullptr
         && ((PayingSpellCard()->m_name == "Irencrag Feat" && cost_in.generic == 1 && cost_in.red == 3)
             || (PayingSpellCard()->m_name == "Seething Song" && cost_in.generic == 2 && cost_in.red == 1))
-        && state.floating_mana.blue > 0 && state.spells_cast_this_turn >= 3)
+        && state.floating_mana.blue > 0
+        && (state.spells_cast_this_turn >= 3
+            || (g_scripted_tapmode == 4 && state.spells_cast_this_turn >= 2)))
     {
         bool tutor_visible = false;
         for (const Card& c : state.ActivePlayer().hand)
