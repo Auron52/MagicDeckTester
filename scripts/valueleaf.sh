@@ -1416,10 +1416,12 @@ PY
         # loop). Only when the matrix nominated a candidate; the OFF arm is the staged model exactly
         # as it stands (no trust), the ON arm is that plus value_trust_depth = the candidate, so the
         # single difference between them is the lever under test.
-        _cand=$(python3 -c "
+        _cand=$(python3 - "$staged" <<'PY'
 import json,sys
-try:    print(json.load(open('$staged')).get('value_trust_depth_candidate') or '')
-except Exception: print('')")
+try:    print(json.load(open(sys.argv[1])).get('value_trust_depth_candidate') or '')
+except Exception: print('')
+PY
+)
         if [ -n "$_cand" ]; then
             python3 - "$staged" "$vroot/$key/trust_on.value.json" "$_cand" <<'PY'
 import json, sys
