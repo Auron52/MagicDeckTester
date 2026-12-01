@@ -338,6 +338,18 @@
     "toughness": "1",
     "type_line": "Creature — Elf Druid"
   },
+  "Arcades, the Strategist": {
+    "cmc": 4.0,
+    "keywords": [
+      "Flying",
+      "Vigilance"
+    ],
+    "mana_cost": "{1}{G}{W}{U}",
+    "oracle_text": "Flying, vigilance\nWhenever a creature you control with defender enters, draw a card.\nEach creature you control with defender assigns combat damage equal to its toughness rather than its power and can attack as though it didn't have defender.",
+    "power": "3",
+    "toughness": "5",
+    "type_line": "Legendary Creature — Elder Dragon"
+  },
   "Arcanum Wings": {
     "cmc": 2.0,
     "keywords": [
@@ -441,6 +453,15 @@
     "power": "3",
     "toughness": "3",
     "type_line": "Creature — Cat Knight"
+  },
+  "Assault Formation": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{1}{G}",
+    "oracle_text": "Each creature you control assigns combat damage equal to its toughness rather than its power.\n{G}: Target creature with defender can attack this turn as though it didn't have defender.\n{2}{G}: Creatures you control get +0/+1 until end of turn.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment"
   },
   "Asylum Visitor": {
     "cmc": 2.0,
@@ -4244,6 +4265,18 @@
     "toughness": null,
     "type_line": "Artifact"
   },
+  "Jaddi Offshoot": {
+    "cmc": 1.0,
+    "keywords": [
+      "Defender",
+      "Landfall"
+    ],
+    "mana_cost": "{G}",
+    "oracle_text": "Defender\nLandfall — Whenever a land you control enters, you gain 1 life.",
+    "power": "0",
+    "toughness": "3",
+    "type_line": "Creature — Plant"
+  },
   "Jared Carthalion": {
     "cmc": 5.0,
     "keywords": [
@@ -5957,6 +5990,17 @@
     "toughness": null,
     "type_line": "Land — Gate"
   },
+  "Overgrown Battlement": {
+    "cmc": 2.0,
+    "keywords": [
+      "Defender"
+    ],
+    "mana_cost": "{1}{G}",
+    "oracle_text": "Defender\n{T}: Add {G} for each creature you control with defender.",
+    "power": "0",
+    "toughness": "4",
+    "type_line": "Creature — Wall"
+  },
   "Overgrown Tomb": {
     "cmc": 0.0,
     "keywords": [],
@@ -6076,6 +6120,17 @@
     "power": "2",
     "toughness": "3",
     "type_line": "Creature — Drake"
+  },
+  "Perimeter Captain": {
+    "cmc": 1.0,
+    "keywords": [
+      "Defender"
+    ],
+    "mana_cost": "{W}",
+    "oracle_text": "Defender\nWhenever a creature you control with defender blocks, you may gain 2 life.",
+    "power": "0",
+    "toughness": "4",
+    "type_line": "Creature — Human Soldier"
   },
   "Personal Tutor": {
     "cmc": 1.0,
@@ -7277,6 +7332,17 @@
     "toughness": null,
     "type_line": "Land — Mountain Forest"
   },
+  "Shield Sphere": {
+    "cmc": 0.0,
+    "keywords": [
+      "Defender"
+    ],
+    "mana_cost": "{0}",
+    "oracle_text": "Defender\nWhenever this creature blocks, put a -0/-1 counter on it.",
+    "power": "0",
+    "toughness": "6",
+    "type_line": "Artifact Creature — Wall"
+  },
   "Shivan Dragon": {
     "cmc": 6.0,
     "keywords": [
@@ -7658,6 +7724,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Sorcery"
+  },
+  "Spara's Headquarters": {
+    "cmc": 0.0,
+    "keywords": [
+      "Cycling"
+    ],
+    "mana_cost": "",
+    "oracle_text": "({T}: Add {G}, {W}, or {U}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land — Forest Plains Island"
   },
   "Spark Elemental": {
     "cmc": 1.0,
@@ -8739,6 +8816,17 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Tree of Redemption": {
+    "cmc": 4.0,
+    "keywords": [
+      "Defender"
+    ],
+    "mana_cost": "{3}{G}",
+    "oracle_text": "Defender\n{T}: Exchange your life total with this creature's toughness.",
+    "power": "0",
+    "toughness": "13",
+    "type_line": "Creature — Plant"
+  },
   "Tree of Tales": {
     "cmc": 0.0,
     "keywords": [],
@@ -9259,6 +9347,41 @@
     "power": "0",
     "toughness": "0",
     "type_line": "Artifact Creature — Construct"
+  },
+  "Wall of Blossoms": {
+    "cmc": 2.0,
+    "keywords": [
+      "Defender"
+    ],
+    "mana_cost": "{1}{G}",
+    "oracle_text": "Defender\nWhen this creature enters, draw a card.",
+    "power": "0",
+    "toughness": "4",
+    "type_line": "Creature — Plant Wall"
+  },
+  "Wall of Denial": {
+    "cmc": 3.0,
+    "keywords": [
+      "Defender",
+      "Flying",
+      "Shroud"
+    ],
+    "mana_cost": "{1}{W}{U}",
+    "oracle_text": "Defender, flying\nShroud (This creature can't be the target of spells or abilities.)",
+    "power": "0",
+    "toughness": "8",
+    "type_line": "Creature — Wall"
+  },
+  "Wall of Omens": {
+    "cmc": 2.0,
+    "keywords": [
+      "Defender"
+    ],
+    "mana_cost": "{1}{W}",
+    "oracle_text": "Defender\nWhen this creature enters, draw a card.",
+    "power": "0",
+    "toughness": "4",
+    "type_line": "Creature — Wall"
   },
   "Wanderwine Prophets": {
     "cmc": 6.0,
