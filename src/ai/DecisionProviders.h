@@ -5321,6 +5321,35 @@ public:
 // deck owns a provider (analyze-deck Stage 4a). An EMPTY derivation of DeckProvider (the Generic
 // surface), so it inherits every judgement hook byte-for-byte: play-neutral by construction. The lock
 // cluster (Enchanted Evening, Opalescence, Calming Verse, Parallax Wave, Force of Vigor) extends it.
+// WALLS (Bant defender / toughness-damage; onboarding 2026-12-01). Derives from DeckProvider (== Generic behaviour):
+// the deck routed to AntiLifegainProvider only by accident (its fetchlands' fetch_land_types), so the honest base is
+// the generic one. Routed at the TOP of SelectDecisionProvider by its own signature (the `walls` flag: Assault
+// Formation's grant, Arcades' defender-attack static, Overgrown Battlement's keyword-scaled mana -- params carried by
+// no other card). Its hooks:
+//   * ActivationOrderRank: Assault Formation's {G} grant runs LAST in the trailing pass (the grant's dominance fold
+//     needs every payment and {T} activation of the plan done first -- DefenderGrantUsefulTargets).
+//   * OrderDefenderAttackGrantTargets: the base order (most combat damage, then no own {T} ability, then m_number),
+//     named here as this deck's reviewable target rule. ORDER ONLY.
+//   * ComboCardValue: the greedy chooser's (d0 runner / beyond-horizon playout) value of a creature that assigns
+//     combat damage by TOUGHNESS or has DEFENDER, of Assault Formation and of Arcades (EvalCard prices a creature by
+//     printed power, so every wall would score 0 and the playout would never cast one). The permitted greedy sites
+//     only; the search itself is untouched.
+//   * Certificate: NotAssessed.
+class WallsProvider : public DeckProvider
+{
+public:
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED. A winless-turn bound must price toughness-as-damage (Assault Formation / Arcades) "
+               "including the {2}{G} +0/+1 team pump the combat converter spends leftover mana on, Overgrown "
+               "Battlement's defender-scaled mana, the walls' ETB draws and Arcades' enter-draw, and Tree of "
+               "Redemption's life/toughness exchange before claiming no line wins." }; }
+    const char* Name() const override { return "Walls"; }
+    int  ActivationOrderRank(const GameState& s, const CardDefinition& def) const override;
+    void OrderDefenderAttackGrantTargets(const GameState& s, int controller, std::vector<int>& idx) const override;
+    bool ComboCardValue(const GameState& s, const CardDefinition& def, int dmg_unit, int& out) const override;
+};
+
 class EnchantedEveningProvider : public DeckProvider
 {
 public:

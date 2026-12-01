@@ -412,6 +412,7 @@ add_executable(mtg-test
     test/unit/test_domain_open_exact.cpp
     test/unit/test_dork_atk_provider_hold.cpp
     test/unit/test_kicker_additional_cost.cpp
+    test/unit/test_walls_cards.cpp
     test/unit/test_morph_pumps.cpp
     test/unit/test_morph.cpp
     test/unit/test_boars_cards.cpp

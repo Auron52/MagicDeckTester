@@ -1209,6 +1209,7 @@ static Keyword KeywordFromString(const std::string& s)
     if (s == "Multikicker")   { return Keyword::Multikicker; } // inert tag; param-modelled (multikicker_cost)
     if (s == "Squad")         { return Keyword::Squad; }       // inert tag; param-modelled (squad_cost)
     if (s == "Surge")         { return Keyword::Surge; }       // inert tag; param-modelled (surge_cost)
+    if (s == "Shroud")        { return Keyword::Shroud; }      // ENFORCED by CreatureHasShroud (Wall of Denial)
     throw std::runtime_error("Unknown keyword: " + s);
 }
 
@@ -2995,6 +2996,20 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
         p.etb_untap_control_subtypes.push_back(s);
     p.team_pump_taps_source = params.value("team_pump_taps_source", false);
     p.team_pump_tough       = params.value("team_pump_tough", 0);
+    // Walls (2026-12-01) -- see CardParams.
+    p.own_creatures_toughness_damage = params.value("own_creatures_toughness_damage", false);
+    p.own_defenders_toughness_damage = params.value("own_defenders_toughness_damage", false);
+    p.defenders_can_attack           = params.value("defenders_can_attack", false);
+    if (params.contains("defender_attack_grant_cost"))
+        p.defender_attack_grant_cost = ManaCostFromString(params["defender_attack_grant_cost"].get<std::string>());
+    for (const std::string& k : params.value("enters_watch_keywords", json::array()))
+        p.enters_watch_keywords.push_back(static_cast<int>(KeywordFromString(k)));
+    if (params.contains("mana_per_creature_keyword"))
+        p.mana_per_creature_keyword =
+            static_cast<int>(KeywordFromString(params["mana_per_creature_keyword"].get<std::string>()));
+    p.tap_exchange_life_toughness    = params.value("tap_exchange_life_toughness", false);
+    if (p.tap_exchange_life_toughness)
+        p.tap_exchange_life_toughness_cost = ManaCostFromString(std::string{});   // {T} is the whole cost
     p.attack_with_n_threshold       = params.value("attack_with_n_threshold", 0);
     p.attack_with_n_subtype         = params.value("attack_with_n_subtype", std::string{});
     p.attack_with_n_team_pump_power = params.value("attack_with_n_team_pump_power", 0);

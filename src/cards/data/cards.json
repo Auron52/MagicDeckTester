@@ -20309,6 +20309,243 @@
     "cycling_cost": "{1}",
     "cycling_search_subtype": "Forest"
    }
+  },
+ {
+  "name": "Wall of Blossoms",
+  "mana_cost": "{1}{G}",
+  "types": [
+   "Creature"
+  ],
+  "subtypes": [
+   "Plant",
+   "Wall"
+  ],
+  "keywords": [
+   "Defender"
+  ],
+  "power": 0,
+  "toughness": 4,
+  "oracle_text": "Defender\nWhen this creature enters, draw a card. [ETB draw = etb_self_draw 1 (forced, untargeted, a real draw) in the shared FireOwnEtbTriggers cascade. Defender read by CanAttackFull: it attacks only under Arcades, the Strategist or Assault Formation's {G} grant, then for its toughness.]",
+  "template": "vanilla_creature",
+  "parameters": {
+   "etb_self_draw": 1
   }
+ },
+ {
+  "name": "Wall of Omens",
+  "mana_cost": "{1}{W}",
+  "types": [
+   "Creature"
+  ],
+  "subtypes": [
+   "Wall"
+  ],
+  "keywords": [
+   "Defender"
+  ],
+  "power": 0,
+  "toughness": 4,
+  "oracle_text": "Defender\nWhen this creature enters, draw a card. [ETB draw = etb_self_draw 1 (forced, untargeted, a real draw) in the shared FireOwnEtbTriggers cascade. Defender read by CanAttackFull: it attacks only under Arcades, the Strategist or Assault Formation's {G} grant, then for its toughness.]",
+  "template": "vanilla_creature",
+  "parameters": {
+   "etb_self_draw": 1
+  }
+ },
+ {
+  "name": "Wall of Denial",
+  "mana_cost": "{1}{W}{U}",
+  "types": [
+   "Creature"
+  ],
+  "subtypes": [
+   "Wall"
+  ],
+  "keywords": [
+   "Defender",
+   "Flying",
+   "Shroud"
+  ],
+  "power": 0,
+  "toughness": 8,
+  "oracle_text": "Defender, flying\nShroud (This creature can't be the target of spells or abilities.) [Shroud ENFORCED via Keyword::Shroud in CreatureHasShroud: Assault Formation's {G} grant cannot target it, so it attacks only under Arcades, the Strategist. PARTIAL: flying is inert -- the goldfish opponent never blocks.]",
+  "template": "vanilla_creature",
+  "parameters": {}
+ },
+ {
+  "name": "Shield Sphere",
+  "mana_cost": "{0}",
+  "types": [
+   "Artifact",
+   "Creature"
+  ],
+  "subtypes": [
+   "Wall"
+  ],
+  "keywords": [
+   "Defender"
+  ],
+  "power": 0,
+  "toughness": 6,
+  "oracle_text": "Defender\nWhenever this creature blocks, put a -0/-1 counter on it. [PARTIAL (PROVISIONAL deferral, awaiting USER sign-off): the block trigger never fires -- the goldfish opponent never attacks, so this creature never blocks. Defender read by CanAttackFull: it attacks only under Arcades or Assault Formation's {G} grant, for its toughness 6.]",
+  "template": "vanilla_creature",
+  "parameters": {}
+ },
+ {
+  "name": "Perimeter Captain",
+  "mana_cost": "{W}",
+  "types": [
+   "Creature"
+  ],
+  "subtypes": [
+   "Human",
+   "Soldier"
+  ],
+  "keywords": [
+   "Defender"
+  ],
+  "power": 0,
+  "toughness": 4,
+  "oracle_text": "Defender\nWhenever a creature you control with defender blocks, you may gain 2 life. [PARTIAL (PROVISIONAL deferral, awaiting USER sign-off): the block trigger never fires -- the goldfish opponent never attacks, so no creature of ours ever blocks. Defender read by CanAttackFull: it attacks only under Arcades or Assault Formation's {G} grant, for its toughness 4.]",
+  "template": "vanilla_creature",
+  "parameters": {}
+ },
+ {
+  "name": "Assault Formation",
+  "mana_cost": "{1}{G}",
+  "types": [
+   "Enchantment"
+  ],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "Each creature you control assigns combat damage equal to its toughness rather than its power.\n{G}: Target creature with defender can attack this turn as though it didn't have defender.\n{2}{G}: Creatures you control get +0/+1 until end of turn. [All three clauses modelled. (1) own_creatures_toughness_damage: AssignsCombatDamageByToughness / CombatDamageOf at every combat-damage site (executor, rollout, lethal projections, attack pricing, the payer's hold value). (2) defender_attack_grant_cost -> PermAbilityMode::GrantAttackDespiteDefender: no {T}, repeatable; the activation COUNT is searched, the targets are the top K by combat damage (a sound dominance fold vs the passive goldfish -- DefenderGrantUsefulTargets); shroud (Wall of Denial), summoning-sick, tapped and already-able bodies are never useful targets; the grant runs last in the trailing pass. Human play: the full legal target set. (3) team_pump_cost {2}{G} +0/+1: spent from leftover mana by the combat converter (ApplyFirebreathing), priced per attacker as its toughness gain when it assigns damage by toughness; the +0/+1 on non-attackers is never read.]",
+  "template": "custom",
+  "parameters": {
+   "own_creatures_toughness_damage": true,
+   "defender_attack_grant_cost": "{G}",
+   "team_pump_cost": "{2}{G}",
+   "team_pump_power": 0,
+   "team_pump_tough": 1
+  }
+ },
+ {
+  "name": "Arcades, the Strategist",
+  "mana_cost": "{1}{G}{W}{U}",
+  "types": [
+   "Creature"
+  ],
+  "supertypes": [
+   "Legendary"
+  ],
+  "subtypes": [
+   "Elder",
+   "Dragon"
+  ],
+  "keywords": [
+   "Flying",
+   "Vigilance"
+  ],
+  "power": 3,
+  "toughness": 5,
+  "oracle_text": "Flying, vigilance\nWhenever a creature you control with defender enters, draw a card.\nEach creature you control with defender assigns combat damage equal to its toughness rather than its power and can attack as though it didn't have defender. [Draw: own_creature_enters_draw 1 filtered by enters_watch_keywords [Defender] (cast or put, e.g. Green Sun's Zenith). Static: own_defenders_toughness_damage (CombatDamageOf) + defenders_can_attack (board-scanned in CanAttackFull via DefenderMayAttack; summoning sickness still applies). Vigilance read by CreatureHasVigilance. Legendary: the legend rule. PARTIAL: flying is inert -- the goldfish opponent never blocks.]",
+  "template": "custom",
+  "parameters": {
+   "own_creature_enters_draw": 1,
+   "enters_watch_keywords": [
+    "Defender"
+   ],
+   "own_defenders_toughness_damage": true,
+   "defenders_can_attack": true
+  }
+ },
+ {
+  "name": "Overgrown Battlement",
+  "mana_cost": "{1}{G}",
+  "types": [
+   "Creature"
+  ],
+  "subtypes": [
+   "Wall"
+  ],
+  "keywords": [
+   "Defender"
+  ],
+  "power": 0,
+  "toughness": 4,
+  "oracle_text": "Defender\n{T}: Add {G} for each creature you control with defender. [Scaled mana dork, keyword form (mana_per_creature_keyword Defender): one tap yields {G} x the live count of creatures YOU control with defender, itself included, tapped or summoning-sick ones too (ScaledDorkCount via ScaledDorkCountsCard at every scaled-dork site). The {T} is not usable while summoning sick. Tapping for mana and attacking are mutually exclusive (no vigilance); which sources pay is the mana-payment exemption, whose hold value prices this body by its toughness when it assigns damage by toughness.]",
+  "template": "mana_dork",
+  "parameters": {
+   "produces": [
+    "G"
+   ],
+   "mana_per_creature_keyword": "Defender"
+  }
+ },
+ {
+  "name": "Tree of Redemption",
+  "mana_cost": "{3}{G}",
+  "types": [
+   "Creature"
+  ],
+  "subtypes": [
+   "Plant"
+  ],
+  "keywords": [
+   "Defender"
+  ],
+  "power": 0,
+  "toughness": 13,
+  "oracle_text": "Defender\n{T}: Exchange your life total with this creature's toughness. [PermAbilityMode::ExchangeLifeToughness, a searched main-phase plan action ({T}, single emission, not while summoning sick; it and attacking are mutually exclusive). At resolution T = the Tree's live toughness (base + pumps + counters + lords + Auras), L = your life: your life becomes T (a GainLife event, or a life LOSS -- never damage) and the Tree's BASE toughness becomes L (layer 7b, written onto the permanent's card -- the Trench Gorger precedent, DefHasMutableBasePT -- so pumps still apply on top, ruling 2018-03-16). If you can't gain life the exchange does nothing. The only fold is the pure no-op L == base == live toughness; whether and when to exchange is SEARCHED.]",
+  "template": "custom",
+  "parameters": {
+   "tap_exchange_life_toughness": true
+  }
+ },
+ {
+  "name": "Jaddi Offshoot",
+  "mana_cost": "{G}",
+  "types": [
+   "Creature"
+  ],
+  "subtypes": [
+   "Plant"
+  ],
+  "keywords": [
+   "Defender",
+   "Landfall"
+  ],
+  "power": 0,
+  "toughness": 3,
+  "oracle_text": "Defender\nLandfall — Whenever a land you control enters, you gain 1 life. [landfall_lifegain 1 (the Courser of Kruphix param): one GainLife event per land entering under your control, played or put (OnLandEntered), so a fetchland and the land it fetches are two events. Life matters in this list through Tree of Redemption's exchange and the shock / fetch life payments.]",
+  "template": "custom",
+  "parameters": {
+   "landfall_lifegain": 1
+  }
+ },
+ {
+  "name": "Spara's Headquarters",
+  "mana_cost": "",
+  "types": [
+   "Land"
+  ],
+  "subtypes": [
+   "Forest",
+   "Plains",
+   "Island"
+  ],
+  "keywords": [
+   "Cycling"
+  ],
+  "oracle_text": "({T}: Add {G}, {W}, or {U}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.) [The Zagoth Triome shape: produces G/W/U, enters_tapped, cycling_cost {3}. Its Forest / Plains / Island subtypes make it a legal Windswept Heath and Flooded Strand target.]",
+  "template": "basic_land",
+  "parameters": {
+   "produces": [
+    "G",
+    "W",
+    "U"
+   ],
+   "enters_tapped": true,
+   "cycling_cost": "{3}"
+  }
+ }
 ]
 }

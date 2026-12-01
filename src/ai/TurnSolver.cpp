@@ -713,7 +713,8 @@ inline uint64_t FungibilityKey(const Permanent& p)
          | (p.landfall_resolved_twice ? 2097152ull : 0ull)          // ... and twice (1<<21)
          | (static_cast<uint64_t>(p.AttacksThisTurn()) << 22)       // Moraug's per-turn attack count (bits 22-24)
          | (p.enduring_noncreature ? 33554432ull : 0ull)            // Enduring Innocence's noncreature return (1<<25)
-         | (p.temp_vigilance ? 67108864ull : 0ull));                // End-Raze Forerunners' until-EOT grant (1<<26)
+         | (p.temp_vigilance ? 67108864ull : 0ull)                  // End-Raze Forerunners' until-EOT grant (1<<26)
+         | (p.temp_attack_despite_defender ? 134217728ull : 0ull)); // Assault Formation's until-EOT grant (1<<27)
     // Fresh-hold exemption (MTG_ETB_TREASURE_SPEND): an exempt fresh Treasure pays this turn, a
     // held one does not, so they are not fungible. Mixed only when set -> every other key unchanged.
     if (p.fresh_hold_exempt) { Mix(h, 0xF4E5F4E5ull); }
@@ -3771,6 +3772,7 @@ static std::string BoardSignature(const GameState& s)
         if (p.temp_lifelink){ e += "/ll"; }   // Heliod until-EOT lifelink grant
         if (p.temp_double_strike) { e += "/ds"; }   // Valiant Knight until-EOT team grant
         if (p.temp_vigilance) { e += "/vg"; }   // End-Raze Forerunners until-EOT grant
+        if (p.temp_attack_despite_defender) { e += "/adf"; }   // Assault Formation until-EOT grant
         if (p.paired_with != 0) { e += "/sb" + std::to_string(p.paired_with); }   // soulbond pair
         if (p.exile_at_end) { e += "/x"; }    // Twinflame token, exiled at end step
         if (p.sac_at_end_step) { e += "/xs"; } // Soulstoke put, sacrificed at end step
@@ -3781,7 +3783,7 @@ static std::string BoardSignature(const GameState& s)
         // Trench Gorger's base P/T (set by its ETB; Sea Creatures I6): param-gated, so every other deck keeps
         // the EXACT prior signature.
         if (const CardDefinition* gd = CardDatabase::Instance().LookupCached(p.card);
-            gd != nullptr && gd->params.etb_exile_library_lands_set_base_pt)
+            gd != nullptr && DefHasMutableBasePT(*gd))
         { e += "/bp" + std::to_string(p.card.m_power.value_or(0)) + "," + std::to_string(p.card.m_toughness.value_or(0)); }
         e += "/d" + std::to_string(p.damage);
         e += "/a" + std::to_string(p.aura_attached_to);
@@ -6728,6 +6730,8 @@ static bool BpActivationAbilityUnambiguous(const CardParams& p)
     if (p.tap_lifegain_cost)              { ++n; }
     if (p.land_search_activation_cost)    { ++n; }   // Evolving Wilds / Myriad / Khalni (one each)
     if (p.self_ping_cost)                 { ++n; }   // Stuffy Doll's {T} self-ping
+    if (p.defender_attack_grant_cost)     { ++n; }   // Assault Formation's {G} grant (it also carries a team pump)
+    if (p.tap_exchange_life_toughness_cost) { ++n; } // Tree of Redemption's {T} exchange
     return n == 1;
 }
 
@@ -7227,6 +7231,8 @@ static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const P
         { PermAbilityMode::TapTreasure,         &sd.params.tap_treasure_cost             },   // Heap Gate (I4), LAST
         { PermAbilityMode::SelfPing,            &sd.params.self_ping_cost                },   // Stuffy Doll, appended LAST
         { PermAbilityMode::TeamBasePT,          &sd.params.team_base_pt_cost             },   // Allosaurus Shepherd, LAST
+        { PermAbilityMode::GrantAttackDespiteDefender, &sd.params.defender_attack_grant_cost },   // Assault Formation, LAST
+        { PermAbilityMode::ExchangeLifeToughness, &sd.params.tap_exchange_life_toughness_cost },  // Tree of Redemption, LAST
     };
     const int ctrl = state.active_player_index;
     for (const ModeSpec& m : modes)
@@ -7234,6 +7240,11 @@ static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const P
         if (!m.cost->has_value()) { continue; }
         if (m.mode == PermAbilityMode::SelfBounce && !SelfBounceOffered(state, sd)) { continue; }
         if (PermAbilityTaps(m.mode) && (src.tapped || !CanTapNow(src, state.battlefield))) { continue; }
+        // Walls: the grant with nothing useful to grant, and the Tree's identity exchange, are never offered.
+        if (m.mode == PermAbilityMode::GrantAttackDespiteDefender && DefenderGrantUsefulTargets(state, ctrl).empty())
+        { continue; }
+        if (m.mode == PermAbilityMode::ExchangeLifeToughness && !ExchangeLifeToughnessUseful(state, src, ctrl))
+        { continue; }
         // Voldaren Estate: the Vampire-reduced cost NOW; the Blood crack: a card to discard.
         if (m.mode == PermAbilityMode::TapBlood)
         {
@@ -16190,6 +16201,8 @@ static std::vector<AttackingManaSource> CollectAttackingManaSources(const GameSt
         base_pw += DynamicBasePower(*def, state, active);
         base_pw += AuraBonusFor(p, state).first;
         base_pw += EquipBonusFor(p, state).first;            // attached equipment
+        // Assault Formation / Arcades: the damage is the TOUGHNESS (lockstep with PendingAttackDamage).
+        if (AssignsCombatDamageByToughness(p, state)) { base_pw = ToughnessDamageAssembly(p, state, lord_tb, 0); }
         int power = base_pw * (ds ? 2 : 1);                  // mirrors PendingAttackDamage exactly
         {   // Umezawa's Jitte projection -- same shared closed form as the combat core
             const int jbf = FindAttachedChargeEquip(state, p);
@@ -16289,7 +16302,7 @@ static int CountAttackGatherPump(const GameState& state, int active,
     {
         atk_idx.push_back(static_cast<int>(p - state.battlefield.data()));
         nums.push_back(p->card.m_number);
-        before += std::max(0, CombatPowerOf(*p, state)) * (CreatureHasDoubleStrike(*p, state) ? 2 : 1);
+        before += std::max(0, CombatDamageOf(*p, state)) * (CreatureHasDoubleStrike(*p, state) ? 2 : 1);
     }
     GameState t = state;
     FireAttackGatherAuras(t, active, atk_idx);
@@ -16300,7 +16313,7 @@ static int CountAttackGatherPump(const GameState& state, int active,
         for (const Permanent& q : t.battlefield)
         {
             if (q.card.m_number != num) { continue; }
-            after += std::max(0, CombatPowerOf(q, t)) * (CreatureHasDoubleStrike(q, t) ? 2 : 1);
+            after += std::max(0, CombatDamageOf(q, t)) * (CreatureHasDoubleStrike(q, t) ? 2 : 1);
             break;
         }
     }
@@ -16323,7 +16336,7 @@ static int CountCombatTransformPump(const GameState& state, int active,
     {
         atk_idx.push_back(static_cast<int>(p - state.battlefield.data()));
         nums.push_back(p->card.m_number);
-        before += std::max(0, CombatPowerOf(*p, state)) * (CreatureHasDoubleStrike(*p, state) ? 2 : 1);
+        before += std::max(0, CombatDamageOf(*p, state)) * (CreatureHasDoubleStrike(*p, state) ? 2 : 1);
     }
     GameState t = state;
     RevealLogPause quiet;   // a projection never asks a human or logs
@@ -16333,7 +16346,7 @@ static int CountCombatTransformPump(const GameState& state, int active,
     for (const int qi : RefindByNumberInOrder(t, nums))
     {
         const Permanent& q = t.battlefield[static_cast<std::size_t>(qi)];
-        after += std::max(0, CombatPowerOf(q, t)) * (CreatureHasDoubleStrike(q, t) ? 2 : 1);
+        after += std::max(0, CombatDamageOf(q, t)) * (CreatureHasDoubleStrike(q, t) ? 2 : 1);
     }
     return after - before;
 }
@@ -16558,7 +16571,7 @@ static int CountAttackLandSearchPump(const GameState& state, int active,
     {
         atk_idx.push_back(static_cast<int>(p - state.battlefield.data()));
         nums.push_back(p->card.m_number);
-        before += std::max(0, CombatPowerOf(*p, state)) * (CreatureHasDoubleStrike(*p, state) ? 2 : 1);
+        before += std::max(0, CombatDamageOf(*p, state)) * (CreatureHasDoubleStrike(*p, state) ? 2 : 1);
     }
     GameState t = state;
     FireAttackLandSearch(t, active, atk_idx);
@@ -16567,7 +16580,7 @@ static int CountAttackLandSearchPump(const GameState& state, int active,
     for (const int qi : RefindByNumberInOrder(t, nums))   // occurrence-exact (see the helper)
     {
         const Permanent& q = t.battlefield[static_cast<std::size_t>(qi)];
-        after += std::max(0, CombatPowerOf(q, t)) * (CreatureHasDoubleStrike(q, t) ? 2 : 1);
+        after += std::max(0, CombatDamageOf(q, t)) * (CreatureHasDoubleStrike(q, t) ? 2 : 1);
     }
     return after - before;
 }
@@ -16669,7 +16682,7 @@ static int CountAttackDoubleTeamCountersPump(const GameState& state, int active,
         if (c0 <= 0) { continue; }
         int c = c0;
         for (int t = 0; t < k; ++t) { c = std::min(c + (std::min(c, kPlusCounterCap) << sh), kPlusCounterCap); }
-        const int pw0 = CombatPowerOf(*p, state);
+        const int pw0 = CombatDamageOf(*p, state);
         const int pw1 = pw0 + (c - c0);
         gain += (std::max(0, pw1) - std::max(0, pw0)) * (CreatureHasDoubleStrike(*p, state) ? 2 : 1);
     }
@@ -16814,6 +16827,9 @@ static int PendingAttackDamageImpl(const GameState& state)
         }
         base_pw += AuraBonusFor(p, state, &bs.attached).first;   // Bogles: attached auras + Kor self-buff
         base_pw += EquipBonusFor(p, state, &bs.attached).first;  // attached equipment
+        // Assault Formation / Arcades: the damage is the TOUGHNESS (lockstep with Combat.cpp).
+        if (AssignsCombatDamageByToughness(p, state))
+        { base_pw = ToughnessDamageAssembly(p, state, lord_tb, 0, &bs.attached); }
         bool jitte_bearer = false;
         {   // Umezawa's Jitte projection -- same shared closed form as the combat core
             const int jbf = FindAttachedChargeEquip(state, p, &bs.attached);
@@ -17747,12 +17763,12 @@ static void BuildAttackTapCtx(const GameState& state, bool is_pre_combat, int pe
     // Point 9: which candidates feed a live subtype scaler (ComputePlanTraits' casts_scaler_food).
     if (pending_atk > 0 && AttackTapPayerOrderEnabled())
     {
-        std::vector<const std::string*> scaler_subs;
+        std::vector<const CardParams*> scaler_subs;   // each live scaler's params (subtype OR keyword form)
         for (const Permanent& p : state.battlefield)
         {
             if (p.controller_index != active || p.tapped || p.def_absent) { continue; }
             const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-            if (d != nullptr && IsScaledManaDork(*d)) { scaler_subs.push_back(&d->params.mana_per_creature_subtype); }
+            if (d != nullptr && IsScaledManaDork(*d)) { scaler_subs.push_back(&d->params); }
         }
         if (!scaler_subs.empty())
         {
@@ -17762,9 +17778,9 @@ static void BuildAttackTapCtx(const GameState& state, bool is_pre_combat, int pe
                 if (a.kind != Action::Kind::CastFromHand) { continue; }
                 const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
                 if (d == nullptr || !d->card.IsCreature()) { continue; }
-                for (const std::string* sub : scaler_subs)
+                for (const CardParams* sub : scaler_subs)
                 {
-                    if (!CardHasSubtype(d->card, *sub)) { continue; }
+                    if (!ScaledDorkCountsCard(d->card, *sub)) { continue; }
                     if (ctx.cand_food.empty()) { ctx.cand_food.assign(cands.size(), 0); }
                     ctx.cand_food[static_cast<std::size_t>(j)] = 1;
                     break;
@@ -22144,7 +22160,15 @@ static void HasteUnlockedManaOf(const GameState& state, int host_id, ManaPool& o
 // do X=8 on T6 when I had enough on board for up to X=10" -- Llanowar Elves then Genesis Wave with
 // two Archdruids + Wirewood Lodge: the X range was sized on the un-grown board (8) and the burst's
 // growth was credited nowhere.
-struct DorkGrowthGroup { const std::string* sub; Color col; int live; int burst; int per_feeder() const { return live + burst; } };
+struct DorkGrowthGroup
+{
+    const std::string* sub; Color col; int live; int burst;
+    int kw = -1;   // Overgrown Battlement's keyword form (mana_per_creature_keyword): grouped on the KEYWORD, sub = ""
+    int per_feeder() const { return live + burst; }
+    // Does a creature card feed this group? The subtype read verbatim, or the keyword (ScaledDorkCountsCard's rule).
+    bool Counts(const Card& c) const
+    { return kw >= 0 ? c.HasKeyword(static_cast<Keyword>(kw)) : CardHasSubtype(c, *sub); }
+};
 static std::vector<DorkGrowthGroup> ScanDorkGrowthGroups(const GameState& state)
 {
     std::vector<DorkGrowthGroup> out;
@@ -22160,6 +22184,7 @@ static std::vector<DorkGrowthGroup> ScanDorkGrowthGroups(const GameState& state)
         // grows by own_creature_enters_self_counters per feeder -- grouped under its WATCHED subtype (a lord
         // entering adds one more through the lord bonus, not credited here: an under-credit, the safe side).
         const std::string* gsub = &d->params.mana_per_creature_subtype;
+        const int gkw = d->params.mana_per_creature_keyword;   // -1 for every subtype dork
         if (d->params.mana_per_own_power)
         {
             if (d->params.own_creature_enters_self_counters != 1 || d->params.enters_watch_subtypes.empty())
@@ -22169,10 +22194,10 @@ static std::vector<DorkGrowthGroup> ScanDorkGrowthGroups(const GameState& state)
         bool found = false;
         for (DorkGrowthGroup& g : out)
         {
-            if (*g.sub == *gsub && g.col == d->params.produces[0])
+            if (*g.sub == *gsub && g.kw == gkw && g.col == d->params.produces[0])
             { ++g.live; found = true; break; }
         }
-        if (!found) { out.push_back({ gsub, d->params.produces[0], 1, 0 }); }
+        if (!found) { out.push_back({ gsub, d->params.produces[0], 1, 0, gkw }); }
     }
     if (out.empty() || !UntapBurstGrowthEnabled()) { return out; }
     for (const Permanent& p : state.battlefield)
@@ -22184,7 +22209,7 @@ static std::vector<DorkGrowthGroup> ScanDorkGrowthGroups(const GameState& state)
         const std::optional<Color> feed = UntapBurstFeedColor(*d);
         for (DorkGrowthGroup& g : out)
         {
-            if (feed.has_value() && *feed == g.col && *g.sub == d->params.untap_creature_subtype)
+            if (feed.has_value() && *feed == g.col && g.kw < 0 && *g.sub == d->params.untap_creature_subtype)
             { ++g.burst; break; }
         }
     }
@@ -22207,7 +22232,7 @@ static int DorkGrowthXPotential(const GameState& state, int skip)
         if (!hd || !hd->card.IsCreature()) { continue; }
         for (const DorkGrowthGroup& g : groups)
         {
-            if (!CardHasSubtype(hd->card, *g.sub)) { continue; }
+            if (!g.Counts(hd->card)) { continue; }
             const int gain = g.per_feeder() - hd->card.m_mana_cost.ManaValue();
             if (gain > 0) { potential += gain; }
             break;
@@ -23324,7 +23349,8 @@ static bool PermIsPlainForFoldImpl(const GameState& state, const Permanent& p, i
                                     || p.fade_counters != 0 || p.time_counters != 0 || p.oil_counters != 0))
     { return false; }
     why = foldcensus::kTempHasteEtc;
-    if (p.temp_haste || p.temp_lifelink || p.temp_double_strike || p.temp_vigilance || p.exile_at_end
+    if (p.temp_haste || p.temp_lifelink || p.temp_double_strike || p.temp_vigilance
+        || p.temp_attack_despite_defender || p.exile_at_end
         || p.sac_at_end_step || p.destroy_at_end_if_attacked || p.return_at_end_step || p.unearthed
         || p.temp_base_set) { return false; }
     why = foldcensus::kChosenSubtype;
@@ -23340,7 +23366,7 @@ static bool PermIsPlainForFoldImpl(const GameState& state, const Permanent& p, i
     if (!static_cast<const std::string&>(p.copy_printed_name).empty()) { return false; }
     // Trench Gorger: a base P/T set away from the printed one (its ETB) makes two same-name copies differ.
     if (const CardDefinition* gd = CardDatabase::Instance().LookupCached(p.card);
-        gd != nullptr && gd->params.etb_exile_library_lands_set_base_pt
+        gd != nullptr && DefHasMutableBasePT(*gd)
         && (p.card.m_power != gd->card.m_power || p.card.m_toughness != gd->card.m_toughness)) { return false; }
     // ...and nothing ATTACHED TO it. This is the "land auras" case: the attachment lives on the
     // OTHER permanent, so it cannot be seen from p's own fields.
@@ -36977,6 +37003,8 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
         { PermAbilityMode::TapFight,    &pp.tap_fight_cost     },   // Contested Cliffs (Beasts B) -- appended LAST
         { PermAbilityMode::SacTutorTop, &pp.sac_tutor_top_cost },   // Sterling Grove (no {T}) -- appended LAST
         { PermAbilityMode::TeamBasePT,  &pp.team_base_pt_cost  },   // Allosaurus Shepherd -- appended LAST
+        { PermAbilityMode::GrantAttackDespiteDefender, &pp.defender_attack_grant_cost },   // Assault Formation -- LAST
+        { PermAbilityMode::ExchangeLifeToughness, &pp.tap_exchange_life_toughness_cost },  // Tree of Redemption -- LAST
     };
     for (std::size_t i = 0; i < sizeof modes / sizeof modes[0]; ++i)
     {
@@ -36988,6 +37016,11 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
         if (modes[i].mode == PermAbilityMode::ThresholdLoot
             && state.players[ctrl].graveyard.size() < 7) { continue; }
         if (PermAbilityTaps(modes[i].mode) && (p.tapped || !CanTapNow(p, state.battlefield))) { continue; }
+        // Walls: the grant with nothing useful to grant, and the Tree's identity exchange, present no key.
+        if (modes[i].mode == PermAbilityMode::GrantAttackDespiteDefender && DefenderGrantUsefulTargets(state, ctrl).empty())
+        { continue; }
+        if (modes[i].mode == PermAbilityMode::ExchangeLifeToughness && !ExchangeLifeToughnessUseful(state, p, ctrl))
+        { continue; }
         // Boast (Usher of the Fallen): a PayToken restricted to "attacked this turn / once each turn" is no
         // option until it is live (the shared gate), so a copy CAST in main 1 presents no new key.
         if (modes[i].mode == PermAbilityMode::PayToken
@@ -42016,7 +42049,11 @@ static int OptimisticTurnMana(const GameState& state)
         {
             const CardDefinition* hd = CardDatabase::Instance().LookupCached(c);
             if (hd && hd->card.IsCreature()
-                && CardHasSubtype(hd->card, d->params.mana_per_creature_subtype)) { ++m; }
+                && ScaledDorkCountsCard(hd->card, d->params)) { ++m; }
+            // Overgrown Battlement (the keyword form): a Green Sun's Zenith PUT of a defender also grows it this
+            // turn. Credited at one per tutor-put card in hand (a sound over-credit; keyword form only, so every
+            // subtype dork's ceiling is byte-identical).
+            else if (hd && d->params.mana_per_creature_keyword >= 0 && hd->params.tutor_to_battlefield_single) { ++m; }
         }
     }
     return m;
@@ -45812,7 +45849,7 @@ static bool LegendKeepOldDominates(const GameState& state, int me, const CardDef
         || q.marked_for_destruction || q.temp_power_bonus != 0 || q.temp_tough_bonus != 0
         || q.charge_counters != 0 || q.verse_counters != 0 || q.storage_counters != 0 || q.loyalty != 0
         || q.loyalty_activated_this_turn || q.temp_haste || q.temp_lifelink || q.temp_double_strike
-        || q.temp_vigilance || q.temp_indestructible || q.exile_at_end || q.sac_at_end_step
+        || q.temp_vigilance || q.temp_attack_despite_defender || q.temp_indestructible || q.exile_at_end || q.sac_at_end_step
         || q.destroy_at_end_if_attacked || q.return_at_end_step || q.AttacksThisTurn() != 0 || q.is_animated
         || !static_cast<const std::string&>(q.copy_printed_name).empty() || q.chosen_color != -1
         || q.chosen_subtype_id != 0 || q.chosen_keyword_mask != 0 || q.linked_exile_number != 0
@@ -49636,6 +49673,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                           + (p.temp_haste ? "h" : "") + (p.temp_lifelink ? "L" : "")
                           + (p.temp_double_strike ? "D" : "")
                           + (p.temp_vigilance ? "V" : "")
+                          + (p.temp_attack_despite_defender ? "A" : "")
                           + (p.destroy_at_end_if_attacked ? "B" : "")   // Berserked: dies if it attacks
                           + (p.return_at_end_step ? "R" : "")           // Ilharg put body: back to hand tonight
                           + (p.unearthed ? "U" : "")                    // unearthed: exiled at end step
@@ -51169,7 +51207,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     if (p.controller_index != state.active_player_index || p.tapped
                         || !(p.card.IsCreature() || p.is_animated)
                         || !CanAttackFull(p, state.battlefield, state.active_player_index)) { continue; }
-                    attack_damage += std::max(0, CombatPowerOf(p, state))
+                    attack_damage += std::max(0, CombatDamageOf(p, state))
                         * (CreatureHasDoubleStrike(p, state) ? 2 : 1);
                 }
             }
@@ -54426,6 +54464,12 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     // block below): a repeat only reaches Elves that entered since, which a later main-phase
                     // decision (or the post-entry site) re-offers on its own.
                     { Action::AbilityMode::TeamBasePT,     &sd->params.team_base_pt_cost    },
+                    // Assault Formation's "{G}: target creature with defender can attack this turn as though it
+                    // didn't have defender" -- appended LAST. {T}-less, repeatable: a K block (the GrantLifelink
+                    // shape), clamped below to the USEFUL targets. Tree of Redemption's "{T}: exchange your life
+                    // total with its toughness" -- appended LAST, a {T} mode: a single emission.
+                    { Action::AbilityMode::GrantAttackDespiteDefender, &sd->params.defender_attack_grant_cost },
+                    { Action::AbilityMode::ExchangeLifeToughness, &sd->params.tap_exchange_life_toughness_cost },
                 };
                 for (const ModeSpec& m : modes)
                 {
@@ -54690,6 +54734,22 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         if (useful <= 0) { continue; }
                         for (int& k : counts) { k = std::min(k, useful); }
                     }
+                    // GrantAttackDespiteDefender (Assault Formation): only a body that WOULD attack with the grant
+                    // gains anything (DefenderGrantUsefulTargets: own, defender, no shroud, untapped, not sick, not
+                    // already granted, no Arcades) -- cap K there; none -> no action (lossless, the GrantLifelink
+                    // clamp). WHICH bodies is the dominance fold documented at DefenderGrantUsefulTargets.
+                    if (m.mode == Action::AbilityMode::GrantAttackDespiteDefender)
+                    {
+                        const int useful = static_cast<int>(
+                            DefenderGrantUsefulTargets(state, state.active_player_index).size());
+                        if (useful <= 0) { continue; }
+                        for (int& k : counts) { k = std::min(k, useful); }
+                    }
+                    // ExchangeLifeToughness (Tree of Redemption): the identity exchange (life == base == live
+                    // toughness) only taps the Tree -- a pure no-op, never offered (the ONLY fold; whether and when
+                    // to exchange is otherwise searched).
+                    if (m.mode == Action::AbilityMode::ExchangeLifeToughness
+                        && !ExchangeLifeToughnessUseful(state, src, state.active_player_index)) { continue; }
                     // PingAll (Pyrohemia): an activation whose own hit kills us is never a win (our
                     // death is checked before its Tamanoa gain; both-dead is a DRAW) -- lossless.
                     if (m.mode == Action::AbilityMode::PingAll
@@ -54766,6 +54826,20 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                                          ? sd->params.ping_all_amount * k
                                            * gamesetup::OpponentHeads() : 0;
                         if (m.mode == Action::AbilityMode::PingAll) { a.eval = a.direct_damage; }
+                        // Assault Formation's grant: worth the combat damage the K bodies it lets attack will deal
+                        // (the top K in the apply's own order), on TapDamage's x2 scale. The damage itself reaches
+                        // the projection through PendingAttackDamage once the grant is applied (never direct_damage).
+                        if (m.mode == Action::AbilityMode::GrantAttackDespiteDefender)
+                        {
+                            const std::vector<int> tg = DefenderGrantUsefulTargets(state, state.active_player_index);
+                            int dmg = 0;
+                            for (int j = 0; j < k && j < static_cast<int>(tg.size()); ++j)
+                            {
+                                const Permanent& q = state.battlefield[static_cast<std::size_t>(tg[static_cast<std::size_t>(j)])];
+                                dmg += std::max(0, CombatDamageOf(q, state)) * (CreatureHasDoubleStrike(q, state) ? 2 : 1);
+                            }
+                            a.eval = 2 * dmg;
+                        }
                         a.is_noncreature = true;
                         if (m.mode == Action::AbilityMode::ThresholdLoot)
                         {
@@ -69858,10 +69932,13 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
             if (src.controller_index != me || src.def_absent) { continue; }
             const CardDefinition* d = CardDatabase::Instance().LookupCached(src.card);
             if (d == nullptr) { continue; }
-            if (d->params.team_pump_cost.has_value() && d->params.team_pump_power > 0
-                && !d->params.team_pump_taps_source)
+            if (d->params.team_pump_cost.has_value() && !d->params.team_pump_taps_source
+                && (d->params.team_pump_power > 0
+                    || (d->params.team_pump_tough > 0 && state.deck_has_toughness_damage)))   // Assault Formation
             {
-                int matching = 0;
+                // Per matching attacker: its power bump, or its toughness bump when it assigns combat damage by
+                // toughness -- the converter's own pricing (ApplyFirebreathing), so the bound stays an upper bound.
+                int gain = 0;
                 for (const Permanent& q : state.battlefield)
                 {
                     if (q.controller_index != me || (!q.card.IsCreature() && !q.is_animated)) { continue; }
@@ -69869,9 +69946,13 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
                     bool m = d->params.team_pump_subtypes.empty();
                     for (const std::string& sub : d->params.team_pump_subtypes)
                     { if (q.AnimatedAllTypes() || CardHasSubtype(q.card, sub)) { m = true; break; } }
-                    if (m) { ++matching; }
+                    if (m)
+                    {
+                        gain += AssignsCombatDamageByToughness(q, state) ? d->params.team_pump_tough
+                                                                         : d->params.team_pump_power;
+                    }
                 }
-                const double r = static_cast<double>(d->params.team_pump_power * matching)
+                const double r = static_cast<double>(gain)
                                / std::max(1, d->params.team_pump_cost->ManaValue());
                 best_ratio = std::max(best_ratio, r);
             }
@@ -71922,7 +72003,7 @@ PlanTraits TurnSolver::ComputePlanTraits(const GameState& state, const std::vect
         {
             for (int s = 0; s < n_scalers && !t.casts_scaler_food; ++s)
             {
-                if (CardHasSubtype(d->card, scalers[s]->params.mana_per_creature_subtype))
+                if (ScaledDorkCountsCard(d->card, scalers[s]->params))
                 { t.casts_scaler_food = true; }
             }
         }
@@ -76854,6 +76935,7 @@ static bool HumanTwinPermanents(const GameState* state, int x, int y)
         && a.animated_printed_types == b.animated_printed_types && a.temp_haste == b.temp_haste
         && a.temp_lifelink == b.temp_lifelink && a.temp_double_strike == b.temp_double_strike
         && a.temp_vigilance == b.temp_vigilance
+        && a.temp_attack_despite_defender == b.temp_attack_despite_defender
         && a.skip_next_untap == b.skip_next_untap && a.etb_tap_pending == b.etb_tap_pending
         && a.exile_at_end == b.exile_at_end && a.pay_sac_eaten == b.pay_sac_eaten
         && a.mana_tap_mark == b.mana_tap_mark && a.echo_resolved == b.echo_resolved
@@ -88576,6 +88658,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
         p.temp_lifelink         = false;   // Heliod's until-EOT lifelink grant expires (same lockstep)
         p.temp_double_strike    = false;   // Valiant Knight's until-EOT team grant expires (CR 514.2)
         p.temp_vigilance        = false;   // End-Raze Forerunners' until-EOT grant (lockstep w/ CleanupStep)
+        p.temp_attack_despite_defender = false;   // Assault Formation's until-EOT grant (lockstep w/ CleanupStep)
         p.temp_indestructible   = false;
         if (p.islandize_target == p.card.m_number) { p.islandize_target = 0; }
         p.is_animated           = false;
@@ -93395,7 +93478,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                     const Action& c = cands[j];
                     if (c.kind != Action::Kind::CastFromHand || !c.def) { continue; }
                     if (!c.def->card.IsCreature()) { continue; }
-                    if (!CardHasSubtype(c.def->card, *dg.sub)) { continue; }
+                    if (!dg.Counts(c.def->card)) { continue; }
                     s_growth_mvs.push_back(c.cost.ManaValue());
                     AddCostCarryingHybrids(feeder_costs, c.cost);
                 }
@@ -94949,7 +95032,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         for (const Action& a : cands)
         {
             if (a.kind == Action::Kind::CastFromHand && a.def && a.def->card.IsCreature()
-                && CardHasSubtype(a.def->card, *dg.sub)) { ++matches; }
+                && dg.Counts(a.def->card)) { ++matches; }
         }
         growth_bound += dg.per_feeder() * matches;
     }
@@ -114722,6 +114805,7 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
             | (static_cast<std::uint64_t>(pm.mana_tap_mark) << 40)
             | (static_cast<std::uint64_t>(pm.temp_vigilance) << 41)     // End-Raze until-EOT grant (0 elsewhere)
             | (static_cast<std::uint64_t>(pm.return_at_end_step) << 42) // Ilharg put body (0 elsewhere)
+            | (static_cast<std::uint64_t>(pm.temp_attack_despite_defender) << 43) // Assault Formation (0 elsewhere)
             | (static_cast<std::uint64_t>(pm.unearthed) << 48)          // Unearth (0 elsewhere)
             | (static_cast<std::uint64_t>(pm.temp_base_set) << 49));    // Allosaurus Shepherd (0 elsewhere)
         mix(static_cast<std::uint64_t>(static_cast<std::uint8_t>(pm.chosen_color)) | (static_cast<std::uint64_t>(pm.garth_chosen_mask) << 8)
@@ -116142,6 +116226,7 @@ inline bool NumberedTapSource(const Permanent& perm)
         || pp.tap_target_pump_cost.has_value() || pp.tap_token_cost.has_value()
         || pp.tap_fight_cost.has_value()
         || pp.tap_put_from_hand_cost.has_value() || pp.self_ping_cost.has_value()
+        || pp.tap_exchange_life_toughness_cost.has_value()   // Tree of Redemption's {T} exchange
         || pp.life_gated_put_creatures_cost.has_value() || pp.sac_lifegain_per_creature_cost.has_value()
         || (pp.land_search_activation_taps && pp.land_search_activation_cost.has_value());
 }
@@ -116999,7 +117084,7 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         // them, but N is not a function of the board alone once a Gorger is bounced and recast). Param-gated:
         // every other deck keeps the EXACT prior key.
         if (const CardDefinition* gd = CardDatabase::Instance().LookupCached(perm.card);
-            gd != nullptr && gd->params.etb_exile_library_lands_set_base_pt)
+            gd != nullptr && DefHasMutableBasePT(*gd))
         {
             Fold(tk, 0x60E6E5);
             Fold(tk, static_cast<uint64_t>(static_cast<int64_t>(perm.card.m_power.value_or(-1))));
@@ -117115,6 +117200,7 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         if (perm.temp_lifelink){ Fold(tk, 0x11FE11); }   // Heliod's until-EOT lifelink grant
         if (perm.temp_double_strike) { Fold(tk, 0x2D5D5); }   // Valiant Knight's until-EOT grant
         if (perm.temp_vigilance) { Fold(tk, 0x7161A); }   // End-Raze Forerunners' until-EOT grant
+        if (perm.temp_attack_despite_defender) { Fold(tk, 0xADF0D); }   // Assault Formation's until-EOT grant
         if (perm.temp_indestructible) { Fold(tk, 0x1D357); }  // Boros Charm until-EOT grant
         // Soulbond pair (Silverblade Paladin). NONZERO-gated, so every deck without soulbond keeps
         // its exact prior key. Future-determining: which creature is paired decides which body
@@ -150315,7 +150401,8 @@ static const char* PlanDumpModeName(PermAbilityMode m)
         "TapSubtypeSteal", "TransformSelf", "TapTargetPump", "PayCounterSelf", "CounterPing", "PingLoop",
         "SacNamedTutorPut", "TargetPump", "UntapLand", "FigureTwo", "FigureFour", "FigureEight",
         "ThresholdLoot", "CounterDestroyArtEnch", "TurnFaceUp", "TurnFaceUpLate", "SelfBounce", "TapTutorPut", "TapTreasure",
-        "SelfPing", "TapPing", "TapFight", "SacTutorTop", "FadeExileCreature", "TeamBasePT"
+        "SelfPing", "TapPing", "TapFight", "SacTutorTop", "FadeExileCreature", "TeamBasePT",
+        "GrantAttackDespiteDefender", "ExchangeLifeToughness"
     };
     const int i = static_cast<int>(m);
     if (i >= 0 && i < static_cast<int>(sizeof(kNames) / sizeof(kNames[0]))) { return kNames[i]; }

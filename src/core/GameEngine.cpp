@@ -1678,6 +1678,7 @@ void GameEngine::CleanupStep(GameState& state)
         p.temp_lifelink         = false;   // Heliod's "gains lifelink until end of turn" expires
         p.temp_double_strike    = false;   // Valiant Knight's team "gain double strike until EOT"
         p.temp_vigilance        = false;   // End-Raze Forerunners' team "gain vigilance until EOT"
+        p.temp_attack_despite_defender = false;   // Assault Formation's "can attack as though no defender"
         p.temp_indestructible   = false;
         if (p.islandize_target == p.card.m_number) { p.islandize_target = 0; }
         p.is_animated           = false;

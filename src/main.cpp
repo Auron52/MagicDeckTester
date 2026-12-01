@@ -280,6 +280,7 @@ static void JsonBattlefield(std::ostream& os, const GameState& s, int controller
         {
             Permanent q = p;
             q.tapped = false;   // sickness, not the tap state, is the question
+            q.temp_attack_despite_defender = true;   // ...nor defender (a wall is "sick" only if it entered this turn)
             sick = !CanAttackFull(q, s.battlefield, p.controller_index);
         }
         rows.push_back({ p.card.m_name, p.card.IsLand(), is_le, std::move(cs), pi, p.tapped,
@@ -4754,6 +4755,7 @@ static void WriteBounceDecisionJson(std::ostream& os, const GameState& s, const 
             {
                 Permanent q = p;
                 q.tapped = false;
+                q.temp_attack_despite_defender = true;   // sickness only, not defender
                 sick = !CanAttackFull(q, s.battlefield, p.controller_index);
             }
             os << ", \"num\": " << p.card.m_number << ", \"sick\": " << (sick ? "true" : "false");
@@ -4775,6 +4777,7 @@ static void WriteBounceDecisionJson(std::ostream& os, const GameState& s, const 
             {
                 Permanent q = p;
                 q.tapped = false;
+                q.temp_attack_despite_defender = true;   // sickness only, not defender
                 sick = !CanAttackFull(q, s.battlefield, p.controller_index);
             }
             std::vector<std::string> attached;
@@ -11019,6 +11022,7 @@ static int RunScenario(const std::filesystem::path& scenario_path)
             if (const int pc = e.value("plus_counters", 0); pc > 0) { p.counters.Add(Counter::Type::PlusOnePlusOne, pc); }
             p.temp_lifelink     = e.value("temp_lifelink", false);
             p.temp_vigilance    = e.value("temp_vigilance", false);   // End-Raze until-EOT grant (Boars I3a)
+            p.temp_attack_despite_defender = e.value("temp_attack_despite_defender", false);   // Assault Formation
             p.hone_counters     = e.value("hone_counters", 0);
             p.oil_counters      = e.value("oil_counters", 0);   // Migloz (Beasts E)
             // A staged planeswalker's loyalty (Permanent::loyalty is the source of truth; the Loyalty counter

@@ -23,7 +23,6 @@ static int AttackerDamageLowerBound(const GameState& state, const Permanent& p, 
 {
     const bool animated = p.is_animated;
     auto [lord_pb, lord_tb] = ComputeLordBonus(p.card, state, active, p.AnimatedAllTypes(), &p);
-    (void)lord_tb;
     int base_pw = p.EffectivePower() + lord_pb;
     if (const CardDefinition* adef = CardDatabase::Instance().LookupCached(p.card))
     {
@@ -32,6 +31,8 @@ static int AttackerDamageLowerBound(const GameState& state, const Permanent& p, 
     }
     base_pw += AuraBonusFor(p, state).first;
     base_pw += EquipBonusFor(p, state).first;
+    // Assault Formation / Arcades: the damage is the TOUGHNESS (the shared assembly; Walls 2026-12-01).
+    if (AssignsCombatDamageByToughness(p, state)) { base_pw = ToughnessDamageAssembly(p, state, lord_tb, 0); }
     return base_pw;
 }
 
@@ -379,6 +380,9 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
             }
             base_pw += AuraBonusFor(p, state, &bs.attached).first;
             base_pw += EquipBonusFor(p, state, &bs.attached).first;
+            // Assault Formation / Arcades: the damage is the TOUGHNESS (lockstep with the single-step loop).
+            if (AssignsCombatDamageByToughness(p, state))
+            { base_pw = ToughnessDamageAssembly(p, state, lord_tb, exalted_bonus, &bs.attached); }
             int power = base_pw;
             // Kami of False Hope: all combat damage this turn is prevented -- nothing is dealt, so
             // Jitte neither spends nor earns, and the power>0 consequences below (life loss, lifelink,
@@ -615,6 +619,10 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
         }
         base_pw += AuraBonusFor(p, state, &bs.attached).first;   // Bogles: attached auras + Kor self-buff
         base_pw += EquipBonusFor(p, state, &bs.attached).first;  // KittyEquipment: attached equipment
+        // Assault Formation / Arcades: each such creature assigns combat damage equal to its TOUGHNESS
+        // (Walls 2026-12-01; the shared assembly, gated on the deck constant inside the predicate).
+        if (AssignsCombatDamageByToughness(p, state))
+        { base_pw = ToughnessDamageAssembly(p, state, lord_tb, exalted_bonus, &bs.attached); }
         // Umezawa's Jitte: spend charge counters on +2/+2 (greedy default / provider / human
         // side-channel), earn 2 per damage event -- the shared closed form (JitteDamageMath) the
         // two TurnSolver projections also use, so search and execution stay lockstep.

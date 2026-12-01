@@ -576,6 +576,7 @@ static void VerifyPaySnapRestore(const std::vector<Permanent>& now,
         if (a.temp_lifelink != b.temp_lifelink)       { fail(i, "temp_lifelink"); }
         if (a.temp_double_strike != b.temp_double_strike) { fail(i, "temp_double_strike"); }
         if (a.temp_vigilance != b.temp_vigilance)     { fail(i, "temp_vigilance"); }
+        if (a.temp_attack_despite_defender != b.temp_attack_despite_defender) { fail(i, "temp_attack_despite_defender"); }
         if (a.paired_with != b.paired_with)           { fail(i, "paired_with"); }
         if (a.exile_at_end != b.exile_at_end)         { fail(i, "exile_at_end"); }
         if (a.sac_at_end_step != b.sac_at_end_step)   { fail(i, "sac_at_end_step"); }
@@ -16240,7 +16241,7 @@ bool manaoracle::ScriptedPay(GameState& state, const ManaCost& cost_in, bool for
             for (const Permanent& q : state.battlefield)
             {
                 if (!sd->params.mana_per_creature_count_all && q.controller_index != sp.controller_index) { continue; }
-                if (q.card.IsCreature() && CardHasSubtype(q.card, sd->params.mana_per_creature_subtype))
+                if (q.card.IsCreature() && ScaledDorkCountsCard(q.card, sd->params))   // subtype or keyword
                 { h.scaled_counted.push_back(q.card.m_number); }
             }
             break;

@@ -215,6 +215,9 @@ enum class Keyword
     // CardParams::surge_cost (EffectiveSpellCostImpl's alternate base, CastXPips, Action::surge_pending). No engine
     // code reads this enumerator; it exists so Scryfall's keywords array can be pasted VERBATIM (see Jump's note).
     Surge,
+    // Shroud (Wall of Denial, 2026-12-01): ENFORCED, not an inert tag -- CreatureHasShroud reads the printed
+    // keyword, so Assault Formation's {G} grant ("target creature with defender") cannot target the Wall.
+    Shroud,
     // Sentinel: MUST stay last. Keyword ordinals are bit indices into Card::m_keyword_mask (uint64_t).
     KeywordCount_
 };

@@ -5765,6 +5765,8 @@ inline bool ConvokeBodyTapAbilityLive(const GameState& s, const Permanent& p, co
         || (pp.tap_lifegain_cost.has_value()    && PermAbilityTaps(PermAbilityMode::TapLifegain))
         || (pp.activated_dig_cost.has_value()   && PermAbilityTaps(PermAbilityMode::ActivatedDig))
         || (pp.self_ping_cost.has_value()       && PermAbilityTaps(PermAbilityMode::SelfPing))    // Stuffy Doll
+        || (pp.tap_exchange_life_toughness_cost.has_value()
+            && PermAbilityTaps(PermAbilityMode::ExchangeLifeToughness))                             // Tree of Redemption
         || pp.tap_ping_damage > 0;   // Creature Burn's free {T} pingers (Fireslinger / Vulshok / Pyromancer)
     // Bloodline Keeper / Lord of Lineage (Vampires B): "{T}: Create a 2/2 black Vampire token with
     // flying" -- tapping the body for convoke forfeits its token, so a live one is COSTLY (the A1 hand-off
@@ -5775,6 +5777,32 @@ inline bool ConvokeBodyTapAbilityLive(const GameState& s, const Permanent& p, co
     return has_tap_ability && CanTapNow(p, s.battlefield, nullptr);
 }
 inline int CombatPowerOf(const Permanent& p, const GameState& state);   // defined far below
+// TOUGHNESS AS COMBAT DAMAGE (Walls, 2026-12-01). Assault Formation: "Each creature you control assigns combat
+// damage equal to its toughness rather than its power"; Arcades, the Strategist: the same for each creature you
+// control WITH DEFENDER. One predicate for every combat-damage site -- the executor's and rollout's shared combat
+// core (Combat.cpp), the lethal projections, attack pricing, the payer's hold value -- so the worlds agree.
+// The deck constant GameState::deck_has_toughness_damage skips the walk for every deck without a source.
+inline bool AssignsCombatDamageByToughness(const Permanent& p, const GameState& state)
+{
+    if (!state.deck_has_toughness_damage) { return false; }
+    if (!p.card.IsCreature() && !p.is_animated) { return false; }
+    const bool defender = p.card.HasKeyword(Keyword::Defender);
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index != p.controller_index || q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d == nullptr) { continue; }
+        if (d->params.own_creatures_toughness_damage) { return true; }
+        if (defender && d->params.own_defenders_toughness_damage) { return true; }
+    }
+    return false;
+}
+// The live toughness (LethalToughness + Aura toughness -- Phenax's sum) and the damage a creature assigns in
+// combat (its toughness under a source above, else CombatPowerOf). NOT clamped, like CombatPowerOf: callers
+// clamp with max(0, ...). Defined beside LethalToughness. CombatPowerOf itself stays POWER: fight, "X = power"
+// and greatest-power readers must not see toughness.
+inline int CombatToughnessOf(const Permanent& p, const GameState& state);
+inline int CombatDamageOf(const Permanent& p, const GameState& state);
 inline ConvokeClasses ClassifyConvokeBodiesEx(const GameState& s, int controller, const ConvokeRules& r)
 {
     ConvokeClasses out;
@@ -7327,6 +7355,8 @@ inline bool CreatureHasShroud(const Permanent& creature, const GameState& state,
                               int* src_out = nullptr)
 {
     if (src_out) { *src_out = 0; }
+    // The PRINTED keyword (Wall of Denial, 2026-12-01). src_out stays 0: there is no Equipment to move away.
+    if (creature.card.HasKeyword(Keyword::Shroud)) { return true; }
     for (const Permanent& a : state.battlefield)
     {
         if (a.controller_index != creature.controller_index) { continue; }
@@ -8510,7 +8540,9 @@ inline bool PayDrawPlayoutSpare(const GameState& state, int controller, const Ma
         if (p.controller_index != controller) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d == nullptr) { continue; }
-        if (d->params.team_pump_cost.has_value() && d->params.team_pump_power > 0 && !d->params.team_pump_mainphase)
+        if (d->params.team_pump_cost.has_value() && !d->params.team_pump_mainphase
+            && (d->params.team_pump_power > 0
+                || (d->params.team_pump_tough > 0 && state.deck_has_toughness_damage)))   // Assault Formation +0/+1
         {
             ManaCost u = *d->params.team_pump_cost;
             if (d->params.team_pump_taps_source) { u.generic += 1; }
@@ -10283,6 +10315,25 @@ inline bool TapTokenSourceLive(const GameState& state, const Permanent& src, con
     return true;
 }
 
+// "Can attack as though it didn't have defender" (Walls, 2026-12-01). Two sources:
+//   * Assault Formation's "{G}: Target creature with defender can attack this turn as though it didn't have
+//     defender" -- the per-permanent until-EOT Permanent::temp_attack_despite_defender;
+//   * Arcades, the Strategist's static "Each creature you control with defender ... can attack as though it
+//     didn't have defender" -- CardParams::defenders_can_attack on an own battlefield permanent, scanned here.
+// Only reached for a creature that HAS defender, so a deck without one never pays the scan. It lifts the
+// defender restriction ONLY: summoning sickness still applies (CR 302.6; nothing here grants haste).
+inline bool DefenderMayAttack(const Permanent& p, const std::vector<Permanent>& battlefield, int controller_index)
+{
+    if (p.temp_attack_despite_defender) { return true; }
+    for (const Permanent& q : battlefield)
+    {
+        if (q.controller_index != controller_index || q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d != nullptr && d->params.defenders_can_attack) { return true; }
+    }
+    return false;
+}
+
 // Overload taking a GatherHasteSources() prefilter, for callers that test EVERY creature on the
 // battlefield and would otherwise re-derive the same board-level answer once per creature. The
 // three-argument form below delegates here with no prefilter and is byte-identical to before, so
@@ -10296,7 +10347,8 @@ inline bool CanAttackFull(
     if (!p.card.IsCreature() && !p.is_animated) { return false; }
     if (p.tapped)                               { return false; }
     if (p.etb_tap_pending)                      { return false; }   // Colossification: tapped at phase end
-    if (p.card.HasKeyword(Keyword::Defender))   { return false; }
+    if (p.card.HasKeyword(Keyword::Defender)
+        && !DefenderMayAttack(p, battlefield, controller_index)) { return false; }
     if (!p.entered_this_turn && !p.gained_control_this_turn) { return true; }
     if (p.card.HasKeyword(Keyword::Haste))      { return true; }
     if (p.temp_haste)                           { return true; }
@@ -10315,7 +10367,8 @@ inline bool CanAttackFull(
     if (!p.card.IsCreature() && !p.is_animated) { return false; }
     if (p.tapped)                               { return false; }
     if (p.etb_tap_pending)                      { return false; }   // Colossification: tapped at phase end
-    if (p.card.HasKeyword(Keyword::Defender))   { return false; }
+    if (p.card.HasKeyword(Keyword::Defender)
+        && !DefenderMayAttack(p, battlefield, controller_index)) { return false; }
     // Summoning sickness applies to animated lands too: an animated Mutavault may attack
     // only if the LAND has been controlled since before this turn (entered_this_turn is
     // false), or it has haste. Mutavault grants NO haste itself, so a land animated the
@@ -10723,6 +10776,15 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
     // here -- the same reason Emiel's Unicorn check below hand-rolls it.
     auto enters_subtype_ok = [&](const CardParams& wp) -> bool
     {
+        // Keyword OR-filter on the entrant (Arcades, the Strategist: "a creature you control WITH DEFENDER";
+        // CardParams::enters_watch_keywords). Empty for every other watcher -> byte-identical.
+        if (!wp.enters_watch_keywords.empty())
+        {
+            bool kw = false;
+            for (const int k : wp.enters_watch_keywords)
+            { if (state.battlefield[entered_index].card.HasKeyword(static_cast<Keyword>(k))) { kw = true; break; } }
+            if (!kw) { return false; }
+        }
         if (wp.enters_watch_subtypes.empty()) { return true; }
         for (const std::string& want : wp.enters_watch_subtypes)
         {
@@ -11345,7 +11407,7 @@ inline bool LegendCopiesInterchangeable(const GameState& state, const std::vecto
             || p.marked_for_destruction || p.temp_power_bonus != 0 || p.temp_tough_bonus != 0
             || p.charge_counters != 0 || p.verse_counters != 0 || p.storage_counters != 0 || p.loyalty != 0
             || p.loyalty_activated_this_turn || p.temp_haste || p.temp_lifelink || p.temp_double_strike
-            || p.temp_vigilance || p.temp_indestructible || p.exile_at_end || p.sac_at_end_step
+            || p.temp_vigilance || p.temp_attack_despite_defender || p.temp_indestructible || p.exile_at_end || p.sac_at_end_step
             || p.destroy_at_end_if_attacked || p.return_at_end_step || p.AttacksThisTurn() != 0 || p.is_animated
             || !static_cast<const std::string&>(p.copy_printed_name).empty() || p.chosen_color != -1
             || p.chosen_subtype_id != 0 || p.chosen_keyword_mask != 0 || p.linked_exile_number != 0
@@ -12936,8 +12998,8 @@ inline bool LandfallTargetFoldKey(const GameState& state, const Permanent& p, st
     if (p.damage != 0 || p.pending_death_trigger != 0 || p.marked_for_destruction) { return false; }
     if (p.aura_attached_to != 0 || p.equipped_to != 0 || p.paired_with != 0)      { return false; }
     if (p.temp_power_bonus != 0 || p.temp_tough_bonus != 0)                       { return false; }
-    if (p.temp_lifelink || p.temp_double_strike || p.temp_vigilance || p.return_at_end_step
-        || p.skip_next_untap || p.etb_tap_pending || p.temp_base_set)             { return false; }
+    if (p.temp_lifelink || p.temp_double_strike || p.temp_vigilance || p.temp_attack_despite_defender
+        || p.return_at_end_step || p.skip_next_untap || p.etb_tap_pending || p.temp_base_set) { return false; }
     if (!mix_doom && (p.temp_haste || p.exile_at_end || p.sac_at_end_step
                       || p.destroy_at_end_if_attacked || p.unearthed))           { return false; }
     if (p.is_animated || p.echo_resolved)                                         { return false; }
@@ -15457,6 +15519,11 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     if (!def) { return; }
     const CardParams& p = def->params;
 
+    // Tree of Redemption: a new object (CR 400.7) enters with its PRINTED base toughness -- an exchange's base
+    // (written onto the card, DefHasMutableBasePT) must not survive a zone change. Param-gated -> byte-identical.
+    if (p.tap_exchange_life_toughness)
+    { state.battlefield[entered_index].card.m_toughness = def->card.m_toughness; }
+
     if (p.champion_merfolk)
     {
         const int self_number = state.battlefield[entered_index].card.m_number;
@@ -16927,7 +16994,7 @@ inline int OpponentVisibleDamageThisTurn(const GameState& s, int attacker, int e
         {
             if (!hs) { hs = GatherHasteSources(s.battlefield, attacker); }
             if (CanAttackFull(q, s.battlefield, attacker, &*hs))
-            { c = std::max(0, CombatPowerOf(q, s)) * (CreatureHasDoubleStrike(q, s) ? 2 : 1); }
+            { c = std::max(0, CombatDamageOf(q, s)) * (CreatureHasDoubleStrike(q, s) ? 2 : 1); }
         }
         const CardDefinition* pd = nullptr;
         const int p = TapPingerReady(s, q, attacker, &pd) ? pd->params.tap_ping_damage : 0;
@@ -19981,7 +20048,7 @@ inline std::string AttachHostClassKey(const GameState& state, const Permanent& p
     k += p.tapped ? "T" : "u";
     k += "/" + std::to_string(p.temp_power_bonus) + "," + std::to_string(p.temp_tough_bonus)
        + (p.temp_haste ? "h" : "") + (p.temp_lifelink ? "L" : "") + (p.temp_double_strike ? "D" : "")
-       + (p.temp_vigilance ? "V" : "")
+       + (p.temp_vigilance ? "V" : "") + (p.temp_attack_despite_defender ? "A" : "")
        + "/c" + p.counters.KeyFragment();
     std::vector<std::string> worn;
     for (const Permanent& q : state.battlefield)
@@ -30307,7 +30374,12 @@ inline int ApplyFirebreathing(GameState& state, int controller,
             const Permanent& src = state.battlefield[si];
             if (src.controller_index != controller) { continue; }
             const CardDefinition* d = CardDatabase::Instance().LookupCached(src.card);
-            if (!d || !d->params.team_pump_cost.has_value() || d->params.team_pump_power <= 0)
+            // Assault Formation's "{2}{G}: Creatures you control get +0/+1" pumps only TOUGHNESS, which is damage
+            // exactly for an attacker that assigns combat damage by toughness (Walls 2026-12-01). Admitted only
+            // under the deck constant, so every other deck's power-0 team pump stays skipped as before.
+            if (!d || !d->params.team_pump_cost.has_value()
+                || (d->params.team_pump_power <= 0
+                    && !(d->params.team_pump_tough > 0 && state.deck_has_toughness_damage)))
             { continue; }
             // "{5}, {T}: ..." (Fortified Beachhead): the source TAPS as part of the cost, so a tapped
             // copy has no activation left, and its own mana -- which the leftover pool counts while
@@ -30317,7 +30389,10 @@ inline int ApplyFirebreathing(GameState& state, int controller,
             ManaCost c = d->params.team_pump_cost.value();
             if (taps_src) { c.generic += 1; }
             if (!pool.CanPay(c)) { continue; }
-            int matching = 0;
+            // Damage gained per matching attacker: its POWER bump, or its TOUGHNESS bump when it assigns combat
+            // damage by toughness (Assault Formation / Arcades -- the shared predicate, false for every deck
+            // without a source, so `gain` is team_pump_power x matching exactly as before there).
+            int gain = 0;
             for (int idx : attacker_indices)
             {
                 const Permanent& a = state.battlefield[idx];
@@ -30325,10 +30400,14 @@ inline int ApplyFirebreathing(GameState& state, int controller,
                 bool m = d->params.team_pump_subtypes.empty();
                 for (const std::string& sub : d->params.team_pump_subtypes)
                 { if (a.AnimatedAllTypes() || CardHasSubtype(a.card, sub)) { m = true; break; } }
-                if (m) { ++matching; }
+                if (m)
+                {
+                    gain += AssignsCombatDamageByToughness(a, state) ? d->params.team_pump_tough
+                                                                     : d->params.team_pump_power;
+                }
             }
-            if (matching <= 0) { continue; }
-            double ratio = static_cast<double>(d->params.team_pump_power * matching)
+            if (gain <= 0) { continue; }
+            double ratio = static_cast<double>(gain)
                          / std::max(1, c.ManaValue());
             if (ratio > best_ratio + 1e-9)
             { best_ratio = ratio; best_kind = 2; best_src_idx = si; }
@@ -32874,7 +32953,7 @@ inline int AttackersCombatDamage(const GameState& g, const std::vector<int>& atk
         {
             if (q.card.m_number != num) { continue; }
             if (q.card.IsCreature() || q.is_animated)
-            { dmg += std::max(0, CombatPowerOf(q, g)) * (CreatureHasDoubleStrike(q, g) ? 2 : 1); }
+            { dmg += std::max(0, CombatDamageOf(q, g)) * (CreatureHasDoubleStrike(q, g) ? 2 : 1); }
             break;
         }
     }
@@ -32931,9 +33010,35 @@ inline bool PhenaxTapMillLive(const GameState& state, int controller, int source
     return phenax && source != nullptr && (source->card.IsCreature() || source->is_animated) && !source->tapped
         && CanTapNow(*source, state.battlefield);
 }
+inline int CombatToughnessOf(const Permanent& p, const GameState& state)
+{
+    return LethalToughness(p, state) + AuraBonusFor(p, state).second;
+}
+inline int CombatDamageOf(const Permanent& p, const GameState& state)
+{
+    return AssignsCombatDamageByToughness(p, state) ? CombatToughnessOf(p, state) : CombatPowerOf(p, state);
+}
+// The toughness half of the INLINE combat assemblies (Combat.cpp's single-step and two-step loops and its
+// replay lower bound; TurnSolver's attack-damage projection), from the terms they already gather for power:
+// printed + temp + counters (EffectiveToughness), the lord toughness bonus, `extra` (exalted +1/+1 applies to
+// both halves), animation, characteristic-defining toughness, Aura and Equipment toughness. Clamped at 0: a
+// creature with toughness <= 0 assigns no damage (CR 510.1a). Equals max(0, CombatToughnessOf + extra).
+inline int ToughnessDamageAssembly(const Permanent& p, const GameState& state, int lord_tb, int extra,
+                                   const std::vector<int>* attached = nullptr)
+{
+    int t = p.EffectiveToughness() + lord_tb + extra;
+    if (const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card))
+    {
+        if (p.is_animated) { t += d->params.animate_toughness; }
+        t += DynamicBaseToughness(*d, state, p.controller_index);
+    }
+    t += AuraBonusFor(p, state, attached).second;
+    t += EquipBonusFor(p, state, attached).second;
+    return std::max(0, t);
+}
 inline int PhenaxMillAmount(const Permanent& p, const GameState& state)
 {
-    return std::max(0, LethalToughness(p, state) + AuraBonusFor(p, state).second);
+    return std::max(0, CombatToughnessOf(p, state));
 }
 inline bool ApplyPhenaxTapMill(GameState& state, int controller, int source_id, int target_player)
 {
@@ -34569,7 +34674,7 @@ private:
 // combat power x DS.
 inline int LargestAttackerScore(const Permanent& p, const GameState& s)
 {
-    int  pw = CombatPowerOf(p, s);
+    int  pw = CombatDamageOf(p, s);
     bool ds = CreatureHasDoubleStrike(p, s);
     if (g_plan_trail_flips.n > 0 && g_plan_trail_flips.Pending(s, p.card.m_number))
     {
@@ -36262,8 +36367,22 @@ inline bool IsScaledManaDork(const CardDefinition& def)
     if (def.params.mana_per_life_gained) { return true; }
     // Marwyn, the Nurturer: the same shape again -- one tap yields this permanent's LIVE power.
     if (def.params.mana_per_own_power) { return true; }
+    // Overgrown Battlement: "{T}: Add {G} for each creature you control WITH DEFENDER" -- the keyword form.
+    if (def.params.mana_per_creature_keyword >= 0) { return true; }
     return !def.params.mana_per_creature_subtype.empty()
         && def.params.mana_per_creature_feeder_generic == 0;
+}
+
+// Does a scaled dork's count include a creature with this CARD (a definition card, or a battlefield copy)? The
+// subtype form (Priest of Titania's Elf) or the keyword form (Overgrown Battlement's defender). EVERY site that
+// matches a card against a scaled dork's count goes through here, so the keyword form cannot be under-credited at
+// one of them -- the enumeration's mana ceiling among them, where a miss would make a line unfindable. The subtype
+// half is the historical CardHasSubtype read verbatim (byte-identical for every subtype dork).
+inline bool ScaledDorkCountsCard(const Card& c, const CardParams& dork)
+{
+    if (dork.mana_per_creature_keyword >= 0)
+    { return c.HasKeyword(static_cast<Keyword>(dork.mana_per_creature_keyword)); }
+    return CardHasSubtype(c, dork.mana_per_creature_subtype);
 }
 
 // "X mana of any ONE color": amt > 1 across a multi-colour `produces`, but unlike a Karoo (which
@@ -36298,12 +36417,11 @@ inline int ScaledDorkCount(const GameState& state, int controller, const CardDef
         }
         return best;
     }
-    const std::string& sub = def.params.mana_per_creature_subtype;
     int n = 0;
     for (const Permanent& q : state.battlefield)
     {
         if (!def.params.mana_per_creature_count_all && q.controller_index != controller) { continue; }
-        if (q.card.IsCreature() && CardHasSubtype(q.card, sub)) { ++n; }
+        if (q.card.IsCreature() && ScaledDorkCountsCard(q.card, def.params)) { ++n; }
     }
     return n;
 }
@@ -36322,7 +36440,7 @@ inline int ScaledDorkEntryYield(const GameState& state, int controller, const Ca
     if (def.params.mana_per_own_power)
     { return std::max(0, def.card.m_power.value_or(0) + ComputeLordBonus(def.card, state, controller).first); }
     int n = ScaledDorkCount(state, controller, def);
-    if (def.card.IsCreature() && CardHasSubtype(def.card, def.params.mana_per_creature_subtype)) { ++n; }
+    if (def.card.IsCreature() && ScaledDorkCountsCard(def.card, def.params)) { ++n; }
     return n;
 }
 
@@ -37089,7 +37207,7 @@ inline bool FeedsLiveScaledDork(const GameState& state, const CardDefinition& de
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (!d || !IsScaledManaDork(*d)) { continue; }
         if (!CanTapNow(p, state.battlefield)) { continue; }
-        if (CardHasSubtype(def.card, d->params.mana_per_creature_subtype)) { return true; }
+        if (ScaledDorkCountsCard(def.card, d->params)) { return true; }
     }
     return false;
 }
@@ -37119,7 +37237,7 @@ inline bool CastGrowsScaledDork(const CardDefinition& dork, const Permanent& bod
         }
         return false;
     }
-    return cast.card.IsCreature() && CardHasSubtype(cast.card, dork.params.mana_per_creature_subtype);
+    return cast.card.IsCreature() && ScaledDorkCountsCard(cast.card, dork.params);
 }
 
 // --- Three Tree City scaled mana ability ------------------------------------------------------
@@ -40572,6 +40690,7 @@ inline std::uint64_t StealAttackBodyKey(const GameState& s, const Permanent& q)
     c.temp_lifelink = false;
     c.temp_double_strike = false;
     c.temp_vigilance = false;
+    c.temp_attack_despite_defender = false;
     c.temp_indestructible = false;
     c.once_per_turn_used = false;
     std::uint64_t k = 0;
@@ -40582,7 +40701,7 @@ inline std::uint64_t StealAttackBodyKey(const GameState& s, const Permanent& q)
     mix(static_cast<std::uint64_t>(static_cast<std::uint32_t>(q.temp_tough_bonus + 4096)));
     mix((q.temp_haste ? 1u : 0u) | (q.temp_lifelink ? 2u : 0u) | (q.temp_double_strike ? 4u : 0u)
         | (q.once_per_turn_used ? 8u : 0u) | (q.cond_haste ? 16u : 0u) | (q.temp_vigilance ? 32u : 0u)
-        | (q.temp_base_set ? 64u : 0u));
+        | (q.temp_base_set ? 64u : 0u) | (q.temp_attack_despite_defender ? 128u : 0u));
     return k;
 }
 
@@ -42727,6 +42846,92 @@ inline void UndoActivationOtherTap(GameState& state, int controller, int tapped_
 // plan) is a clean no-op rather than a paid one -- the UntapCreature discipline.
 // `discard_pin` (the Blood token's BloodDraw only): the activation's searched discard name; null/empty
 // = unpinned (any non-staged hand card pays the discard).
+// ---- ASSAULT FORMATION's grant (PermAbilityMode::GrantAttackDespiteDefender; Walls 2026-12-01) ----------------
+// "{G}: Target creature with defender can attack this turn as though it didn't have defender."
+// LEGAL target: any creature with defender that can be targeted (no shroud -- Wall of Denial; CR 702.18b).
+inline bool DefenderGrantLegalTarget(const GameState& s, const Permanent& q)
+{
+    if (!q.card.IsCreature() && !q.is_animated) { return false; }
+    if (!q.card.HasKeyword(Keyword::Defender)) { return false; }
+    return !CreatureHasShroud(q, s);
+}
+// USEFUL target: an OWN legal target that cannot attack now and WOULD attack with the grant -- untapped, not
+// summoning-sick (nothing here grants haste), not already granted, and no Arcades static already lifting defender
+// (then CanAttackFull is already true and the grant changes nothing). An opponent's creature never attacks in a
+// goldfish, so granting it is waste.
+inline bool DefenderGrantUsefulTarget(const GameState& s, const Permanent& q, int controller)
+{
+    if (q.controller_index != controller || q.temp_attack_despite_defender) { return false; }
+    if (!DefenderGrantLegalTarget(s, q)) { return false; }
+    if (CanAttackFull(q, s.battlefield, controller)) { return false; }
+    Permanent t = q;
+    t.temp_attack_despite_defender = true;
+    return CanAttackFull(t, s.battlefield, controller);
+}
+// The useful targets, in the order a K-block takes them (DecisionProvider::OrderDefenderAttackGrantTargets).
+//
+// WHY "THE TOP K" IS A SOUND DOMINANCE FOLD (not a heuristic narrowing). The activation COUNT K is the searched
+// decision (a K block of ActivatePermAbility; K = 0 is the action's absence). For a fixed K and the same plan, two
+// target sets differ only in (a) the damage dealt in THIS combat and (b) which bodies end the turn tapped (an
+// attacker without vigilance taps). (b) is never read: the opponent never attacks (no blocks, no block triggers),
+// the deck has no second main (DeckUsesSecondMain false -- combat produces no resource here), nothing at the end
+// step reads an untapped creature, and every body untaps next turn. So the set with the most combat damage weakly
+// dominates. The grant runs LAST in the trailing pass (WallsProvider::ActivationOrderRank), after every payment and
+// {T} activation of the plan, so a body the plan taps (Battlement mana, a Tree exchange) is already excluded here,
+// and nothing after it in main 1 can tap a granted body except the combat pump's payer, which runs after attackers
+// are declared and tapped (TapDeclaredAttackersBeforePump). Ties prefer a body with no {T} ability of its own.
+// Residual: a breakpoint continuation AFTER the trailing pass could tap a granted Battlement / Tree; that wastes the
+// {G} visibly to the search in both worlds (no divergence) and is reachable only through a mid-main draw.
+inline std::vector<int> DefenderGrantUsefulTargets(const GameState& s, int controller)
+{
+    std::vector<int> idx;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    { if (DefenderGrantUsefulTarget(s, s.battlefield[static_cast<std::size_t>(i)], controller)) { idx.push_back(i); } }
+    if (idx.size() > 1) { ResolveProvider(s).OrderDefenderAttackGrantTargets(s, controller, idx); }
+    return idx;
+}
+
+// ---- TREE OF REDEMPTION (PermAbilityMode::ExchangeLifeToughness; Walls 2026-12-01) ----------------------------
+// "{T}: Exchange your life total with this creature's toughness." At resolution: T = the Tree's live toughness
+// (CombatToughnessOf: base + pumps + counters + lords + Auras), L = your life. Your life becomes T and the Tree's
+// BASE toughness becomes L (layer 7b, written onto the permanent's card -- the Trench Gorger precedent,
+// DefHasMutableBasePT), so pumps and counters still apply on top (ruling 2018-03-16). The life change is a GAIN
+// (GainLife, counted as life gained) or a LOSS (never damage). If you can't gain life the exchange does nothing.
+// The pure identity case (L == base == T) is a no-op and is never offered (ExchangeLifeToughnessUseful).
+inline bool ExchangeLifeToughnessUseful(const GameState& s, const Permanent& t, int controller)
+{
+    const int L = s.players[static_cast<std::size_t>(controller)].life;
+    return !(L == t.card.m_toughness.value_or(0) && L == CombatToughnessOf(t, s));
+}
+inline void ResolveExchangeLifeToughness(GameState& state, int controller, int idx)
+{
+    if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { return; }
+    const int T = CombatToughnessOf(state.battlefield[static_cast<std::size_t>(idx)], state);
+    const int L = state.players[static_cast<std::size_t>(controller)].life;
+    if (T > L && PlayersCantGainLifeNow(state)) { return; }   // can't gain life -> the exchange does nothing
+    const int num = state.battlefield[static_cast<std::size_t>(idx)].card.m_number;
+    const std::string name = state.battlefield[static_cast<std::size_t>(idx)].card.m_name.str();
+    state.battlefield[static_cast<std::size_t>(idx)].card.m_toughness = L;
+    if (T > L) { GainLife(state, controller, T - L); }
+    else if (T < L)
+    {
+        state.players[static_cast<std::size_t>(controller)].life = T;   // a life LOSS, not damage
+        if (state.dmg_events_armed && controller == state.active_player_index) { dmgev::SbaCheckpoint(state); }
+    }
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.card.m_number != num) { continue; }
+        if (LethalToughness(q, state) <= 0) { g_pending_zero_toughness.push_back(num); }
+        break;
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "ability",
+                      name + ": exchange -- your life " + std::to_string(L) + "\xE2\x86\x92" + std::to_string(T)
+                      + ", its base toughness becomes " + std::to_string(L));
+    }
+}
+
 inline bool PermAbilitySourceLive(const GameState& state, int controller, int source_id,
                                   PermAbilityMode mode, const std::string* discard_pin)
 {
@@ -42774,6 +42979,13 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
         {
             ManaCost extra;
             if (!PingLoopNeeds(state, controller, p, extra)) { return false; }
+        }
+        // Assault Formation: no legal target (a creature with defender, not shrouded) -> no activation.
+        if (mode == PermAbilityMode::GrantAttackDespiteDefender)
+        {
+            bool any = false;
+            for (const Permanent& q : state.battlefield) { if (DefenderGrantLegalTarget(state, q)) { any = true; break; } }
+            if (!any) { return false; }
         }
         // Bilbo: "Activate only if you have 111 or more life." An activation RESTRICTION, checked
         // when the ability is activated (CR 602.5b) -- i.e. here, before any cost is paid (a
@@ -43126,6 +43338,9 @@ inline const char* PermAbilityLabel(PermAbilityMode mode)
         case PermAbilityMode::FigureFour:  return "become a 4/4 Kithkin Spirit Warrior";
         case PermAbilityMode::FigureEight: return "become an 8/8 Kithkin Spirit Warrior Avatar";
         case PermAbilityMode::TeamBasePT:  return "each of your creatures of the type has base P/T set until end of turn";
+        case PermAbilityMode::GrantAttackDespiteDefender:
+            return "target creature with defender can attack this turn as though it didn't have defender";
+        case PermAbilityMode::ExchangeLifeToughness: return "exchange your life total with its toughness";
         case PermAbilityMode::CounterPing:    return "remove a +1/+1 counter: 1 damage to any target";
         case PermAbilityMode::CounterDestroyArtEnch: return "remove a +1/+1 counter: destroy target artifact or enchantment";
         case PermAbilityMode::FadeExileCreature:     return "remove a fade counter: exile target creature";
@@ -43777,6 +43992,41 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
         case PermAbilityMode::PingLoop:
             RunPingLoop(state, controller, source_id);
             break;
+        case PermAbilityMode::ExchangeLifeToughness:
+            ResolveExchangeLifeToughness(state, controller, idx);   // the {T} is already paid by the caller
+            break;
+        case PermAbilityMode::GrantAttackDespiteDefender:
+        {
+            // Assault Formation (see DefenderGrantUsefulTargets): autonomous pick = the first USEFUL target in the
+            // provider's order (each activation of a K block takes the next). Human override: the loyalty-target
+            // chooser over the FULL rules-legal set (every creature with defender, no shroud), heuristic preselected.
+            const std::vector<int> useful = DefenderGrantUsefulTargets(state, controller);
+            int pick = useful.empty() ? -1 : useful.front();
+            if (g_play_loyalty_chooser)
+            {
+                std::vector<int> legal;
+                for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+                { if (DefenderGrantLegalTarget(state, state.battlefield[static_cast<std::size_t>(i)])) { legal.push_back(i); } }
+                if (!legal.empty())
+                {
+                    int heur = 0;
+                    for (int k = 0; k < static_cast<int>(legal.size()); ++k) { if (legal[k] == pick) { heur = k; break; } }
+                    const int c = (*g_play_loyalty_chooser)(state, controller, src_name + " {G}",
+                                                            "can attack this turn as though it didn't have defender",
+                                                            legal, heur);
+                    if (c >= 0 && c < static_cast<int>(legal.size())) { pick = legal[c]; }
+                }
+            }
+            if (pick < 0) { break; }   // nothing useful: the cost is spent, nothing happens
+            state.battlefield[static_cast<std::size_t>(pick)].temp_attack_despite_defender = true;
+            if (g_play_event_sink)
+            {
+                EmitPlayEvent(state.turn_number, "ability",
+                              src_name + ": " + state.battlefield[static_cast<std::size_t>(pick)].card.m_name.str()
+                              + " can attack this turn as though it didn't have defender");
+            }
+            break;
+        }
         case PermAbilityMode::GrantLifelink:
         {
             // Heliod, Sun-Crowned: "{1}{W}: Another target creature gains lifelink until end of
@@ -44899,6 +45149,9 @@ inline int SpendRepeatActivations(GameState& state, int controller, int source_i
                                       ? &def.params.figure_eight_cost
                                       : (mode == PermAbilityMode::TeamBasePT)
                                       ? &def.params.team_base_pt_cost
+                                      // Assault Formation's "{G}: target creature with defender can attack".
+                                      : (mode == PermAbilityMode::GrantAttackDespiteDefender)
+                                      ? &def.params.defender_attack_grant_cost
                                       : &def.params.exile_opponent_top_cost;
     if (!rc->has_value()) { return 0; }
 
@@ -44970,6 +45223,11 @@ inline int SpendRepeatActivations(GameState& state, int controller, int source_i
                 ++targets;
             }
             useful = std::min(useful, targets);
+        }
+        else if (mode == PermAbilityMode::GrantAttackDespiteDefender)
+        {
+            // Only a body that would attack with the grant gains anything (see DefenderGrantUsefulTargets).
+            useful = std::min(useful, static_cast<int>(DefenderGrantUsefulTargets(state, controller).size()));
         }
         if (useful <= 0) { break; }
 
@@ -50640,7 +50898,7 @@ inline int TeamPumpLethalCount(const GameState& s, int ctrl, const CardDefinitio
             if (qd && qd->params.mana_per_life_gained) { t.tapped = false; }
         }
         if (!CanAttackFull(t, s.battlefield, ctrl)) { continue; }
-        power += std::max(0, CombatPowerOf(q, s));
+        power += std::max(0, CombatDamageOf(q, s));
         bool m = pp.team_pump_subtypes.empty();
         for (const std::string& sub : pp.team_pump_subtypes)
         { if (q.AnimatedAllTypes() || CardHasSubtype(q.card, sub)) { m = true; break; } }
@@ -50975,7 +51233,7 @@ inline int UntapLoopPumpIterations(const GameState& s, int ctrl, int shape, int 
         Permanent t = q;
         if (&q == tgt) { t.tapped = false; }
         if (!CanAttackFull(t, s.battlefield, ctrl)) { continue; }
-        power += std::max(0, CombatPowerOf(q, s));
+        power += std::max(0, CombatDamageOf(q, s));
         if (&q == tgt) { tgt_attacks = true; }
     }
     if (!tgt_attacks) { return 0; }
@@ -51575,7 +51833,7 @@ inline bool CombatLethalNow(const GameState& s, int ctrl)
     {
         if (q.controller_index != ctrl || (!q.card.IsCreature() && !q.is_animated)) { continue; }
         if (!CanAttackFull(q, s.battlefield, ctrl)) { continue; }
-        power += std::max(0, CombatPowerOf(q, s));
+        power += std::max(0, CombatDamageOf(q, s));
     }
     return power >= opp;
 }
@@ -64116,6 +64374,7 @@ inline std::string RemovalSelfTargetFoldKey(const GameState& s, const Permanent&
     if (p.enduring_noncreature) { k += "|encr"; }   // Enduring Innocence's noncreature return (gated)
     if (p.chosen_player >= 0) { k += "|cp"; add(p.chosen_player); }   // Stuffy Doll's chosen player (gated)
     if (p.temp_vigilance) { k += "|vig"; }   // End-Raze Forerunners' until-EOT vigilance (gated)
+    if (p.temp_attack_despite_defender) { k += "|adf"; }   // Assault Formation's until-EOT grant (gated)
     add(p.damage); add(p.temp_power_bonus); add(p.temp_tough_bonus); add(p.pending_death_trigger);
     add(p.charge_counters); add(p.verse_counters); add(p.lore_counters); add(p.storage_counters);
     add(p.loyalty); add(p.ice_counters); add(p.age_counters); add(p.spore_counters);
@@ -64475,7 +64734,7 @@ inline int AuraHostKeyCreatureSwing(const GameState& t, std::size_t i, std::vect
     if (swing_memo == nullptr || swing_memo->size() != t.battlefield.size())
     { return std::max(0, CombatPowerOf(q, t)) * (CreatureHasDoubleStrike(q, t) ? 2 : 1); }
     int& m = (*swing_memo)[i];
-    if (m < 0) { m = std::max(0, CombatPowerOf(q, t)) * (CreatureHasDoubleStrike(q, t) ? 2 : 1); }
+    if (m < 0) { m = std::max(0, CombatDamageOf(q, t)) * (CreatureHasDoubleStrike(q, t) ? 2 : 1); }
     return m;
 }
 

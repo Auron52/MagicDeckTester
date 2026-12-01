@@ -8092,6 +8092,30 @@ std::vector<int> DecisionProvider::OwnPumpTargetCandidates(
     return out;
 }
 
+// Assault Formation's grant targets (see the declaration): most combat damage first, then no own {T} ability, then
+// the lowest m_number. A total order, so the pick is deterministic in both worlds.
+void DecisionProvider::OrderDefenderAttackGrantTargets(const GameState& s, int /*controller*/, std::vector<int>& idx) const
+{
+    struct Key { int dmg; int taps; int num; };
+    std::vector<std::pair<Key, int>> k;
+    k.reserve(idx.size());
+    for (const int i : idx)
+    {
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
+        const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+        const int dmg = std::max(0, CombatDamageOf(q, s)) * (CreatureHasDoubleStrike(q, s) ? 2 : 1);
+        const bool taps = d != nullptr && (d->tmpl == CardTemplate::ManaDork || d->params.mana_rock
+                                           || ConvokeBodyTapAbilityLive(s, q, d));
+        k.push_back({ Key{ dmg, taps ? 1 : 0, q.card.m_number }, i });
+    }
+    std::sort(k.begin(), k.end(), [](const std::pair<Key, int>& a, const std::pair<Key, int>& b) {
+        if (a.first.dmg != b.first.dmg) { return a.first.dmg > b.first.dmg; }
+        if (a.first.taps != b.first.taps) { return a.first.taps < b.first.taps; }
+        return a.first.num < b.first.num;
+    });
+    for (std::size_t j = 0; j < k.size(); ++j) { idx[j] = k[j].second; }
+}
+
 bool GenericProvider::ShouldEmitRiskyAltPayload(const GameState&, int, const CardDefinition&, bool) const
 {
     return false;   // no risky alt-cost payloads in a generic deck.
@@ -8767,6 +8791,9 @@ static bool HoldManaSourceForCollapsedMain(const GameState& s, const Permanent& 
     // its anthem makes a "0-power" dork a 2/3 that EffectivePower (no lords) would misread. Sound exemption.
     if (AttackUntapsAttacker(s, p))                         { return false; }
     if (p.EffectivePower() > 0)                             { return false; }
+    // Assault Formation / Arcades: a 0-power dork that assigns combat damage by toughness (Overgrown Battlement
+    // 0/4, Birds 0/1 under Formation) is a real attacker, not a 0-power body -- same exemption as power > 0.
+    if (AssignsCombatDamageByToughness(p, s) && CombatToughnessOf(p, s) > 0) { return false; }
     const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
     if (!d || d->tmpl != CardTemplate::ManaDork)            { return false; }
     if (!CanTapNow(p, s.battlefield))                       { return false; }
@@ -9048,7 +9075,7 @@ bool DecisionProvider::AttackWith(const GameState& s, const Permanent& attacker)
     {
         const CardDefinition* pd = CardDatabase::Instance().LookupCached(attacker.card);
         if (pd != nullptr && pd->params.tap_ping_damage > 0 && !attacker.card.HasKeyword(Keyword::Vigilance)
-            && CombatPowerOf(attacker, s) < pd->params.tap_ping_damage && !AttackHasNonPowerValue(s, attacker))
+            && CombatDamageOf(attacker, s) < pd->params.tap_ping_damage && !AttackHasNonPowerValue(s, attacker))
         { return false; }
     }
     // Step 9c: a SEARCHED attack hold of a Guilty-Conscience-enchanted creature (dmgrx::AttackHeld; the plan's
@@ -10042,6 +10069,10 @@ int GenericProvider::ManaSourceHoldValue(const GameState& s, const Permanent& p,
     // live -- Faeburrow Elder is printed 0/0 with domain_self_pump (+1/+1 per colour), so on the
     // printed value it ranked as the SMALLEST body and was tapped ahead of a 1/1 Bloom Tender
     // (fivecolour d0 gi94: a 5-power vigilance attacker lost, T5 -> T6).
+    // Assault Formation / Arcades: a body that assigns combat damage by TOUGHNESS is worth its toughness (a 0/4
+    // Overgrown Battlement is a 4-damage attacker, not the smallest body). Deck-constant gated: byte-identical
+    // for every deck without a source.
+    if (AssignsCombatDamageByToughness(p, s)) { return 1 + std::max(0, CombatToughnessOf(p, s)); }
     const int lord_pb = ComputeLordBonus(p.card, s, s.active_player_index, false, &p).first;
     return 1 + std::max(0, p.EffectivePower() + lord_pb);
 }
@@ -12418,6 +12449,8 @@ static int AttackPowerOf(const GameState& s, const Permanent& p)
     }
     base += AuraBonusFor(p, s).first;
     base += EquipBonusFor(p, s).first;
+    // Assault Formation / Arcades: the damage is the TOUGHNESS (the shared combat assembly; Walls 2026-12-01).
+    if (AssignsCombatDamageByToughness(p, s)) { base = ToughnessDamageAssembly(p, s, lb.second, 0); }
     return base;
 }
 
@@ -26727,6 +26760,96 @@ bool SpiritsProvider::ComboCardValue(const GameState& s, const CardDefinition& d
     return true;
 }
 
+// ---- WallsProvider (onboarding 2026-12-01; see the class comment) -------------------------------------------------
+int WallsProvider::ActivationOrderRank(const GameState&, const CardDefinition& def) const
+{
+    // Assault Formation's grant LAST (its fold's premise); every other activation (Tree of Redemption's exchange)
+    // keeps no opinion and so runs before it.
+    return def.params.defender_attack_grant_cost.has_value() ? 1000 : 0;
+}
+
+void WallsProvider::OrderDefenderAttackGrantTargets(const GameState& s, int controller, std::vector<int>& idx) const
+{
+    DecisionProvider::OrderDefenderAttackGrantTargets(s, controller, idx);   // most damage, no own {T}, m_number
+}
+
+// The greedy chooser's value (EvalCard's unit: damage-equivalents x dmg_unit) for this deck's toughness / defender
+// cards. EvalCard prices a creature as PRINTED POWER x expected attacks (one fewer without haste) and returns 0 for
+// a 0-power body, so without this every wall, Assault Formation and Arcades' payoff score ~0 and the playout never
+// deploys them. Same arithmetic as EvalCard, with the damage a body will actually assign:
+//   * a creature: its toughness when a toughness source (Formation: every creature; Arcades: defenders) is on the
+//     battlefield or in hand, else its power; 0 attacks for a defender with no Arcades / Formation available; plus
+//     1 damage-equivalent per ETB draw (EvalCard's draw convention) and the enter-draw an Arcades on board adds for
+//     a defender, plus EvalCard's mana-dork ramp credit for a scaled dork;
+//   * Arcades itself: its own body (power) PLUS every defender on our battlefield now attacking for its toughness
+//     (net of what Formation already lets it deal);
+//   * Assault Formation: every creature on our battlefield now dealing toughness instead of power (defenders only
+//     when Arcades already lets them attack -- the {G} grant is a further spend the search prices).
+// Other cards fall through to EvalCard (return false).
+bool WallsProvider::ComboCardValue(const GameState& s, const CardDefinition& def, int dmg_unit, int& out) const
+{
+    const CardParams& pp = def.params;
+    const int me = s.active_player_index;
+    const bool is_formation = pp.own_creatures_toughness_damage;
+    const bool is_arcades   = pp.own_defenders_toughness_damage || pp.defenders_can_attack;
+    const bool defender     = def.card.HasKeyword(Keyword::Defender);
+    if (!def.card.IsCreature() && !is_formation) { return false; }
+    // Sources available now or from hand.
+    bool formation = false, arcades = false, arcades_bf = false;
+    auto note = [&](const CardDefinition* d, bool bf) {
+        if (d == nullptr) { return; }
+        if (d->params.own_creatures_toughness_damage) { formation = true; }
+        if (d->params.own_defenders_toughness_damage || d->params.defenders_can_attack)
+        { arcades = true; if (bf) { arcades_bf = true; } }
+    };
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index == me && !p.def_absent) { note(CardDatabase::Instance().LookupCached(p.card), true); } }
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
+    { note(CardDatabase::Instance().LookupCached(c), false); }
+    const int attacks_all = std::max(1, std::min(6 - s.turn_number + 1, 5));   // TurnSolver's ExpectedAttacks
+    if (is_formation && !def.card.IsCreature())
+    {
+        int gain = 0;
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.controller_index != me || (!p.card.IsCreature() && !p.is_animated)) { continue; }
+            if (p.card.HasKeyword(Keyword::Defender))
+            {
+                // Arcades already makes a defender deal its toughness; without it, Formation's {G} grant is what
+                // lets it attack at all (a further spend, credited here so the enabler is deployed).
+                if (!arcades_bf) { gain += std::max(0, CombatToughnessOf(p, s)); }
+                continue;
+            }
+            gain += std::max(0, CombatToughnessOf(p, s) - std::max(0, CombatPowerOf(p, s)));
+        }
+        out = gain * attacks_all * dmg_unit;
+        return true;
+    }
+    if (!(defender || is_arcades || formation || arcades)) { return false; }   // an ordinary body: EvalCard
+    const int attacks = def.card.HasKeyword(Keyword::Haste) ? attacks_all : std::max(0, attacks_all - 1);
+    const int power = def.card.m_power.value_or(0);
+    const int tough = def.card.m_toughness.value_or(0);
+    const bool by_tough = formation || (arcades && defender);
+    const bool can_attack = !defender || arcades || formation;
+    int dmg = can_attack ? std::max(0, by_tough ? tough : power) : 0;
+    int value = dmg * attacks * dmg_unit;
+    value += pp.etb_self_draw * dmg_unit;
+    if (defender && arcades_bf) { value += dmg_unit; }   // Arcades' enter-draw
+    if (def.tmpl == CardTemplate::ManaDork && dmg == 0) { value += 100 * std::min(attacks_all, 4); }   // EvalCard's ramp
+    if (is_arcades)
+    {
+        int enabled = 0;
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.controller_index != me || !p.card.IsCreature() || !p.card.HasKeyword(Keyword::Defender)) { continue; }
+            enabled += std::max(0, CombatToughnessOf(p, s));
+        }
+        value += enabled * attacks * dmg_unit;
+    }
+    out = value;
+    return true;
+}
+
 bool SpiritsProvider::OfferOwnNonbasicLandDestroy(const GameState& s, int controller) const
 {
     for (const Card& c : s.players[static_cast<std::size_t>(controller)].library)
@@ -28201,6 +28324,7 @@ namespace
     const WorldfireProvider      g_worldfire;
     const StorageLandsProvider   g_storage_lands;
     const EnchantedEveningProvider g_enchanted_evening;
+    const WallsProvider          g_walls;
 }
 
 // Our own damage is useful whenever a gain engine is on the board (see the class comment). Rules
@@ -31086,6 +31210,14 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Utopia Sprawl / Wild Growth (AccomplishedAlchemist / Auras), the fetchlands, Idyllic Tutor
     // (Anti-Lifegain), Exploration (Maze's End). Returns FIRST: the fetchlands set `anti` alone.
     bool enchanted_evening = false;
+    // WALLS (onboarding 2026-12-01). MUST return ABOVE `anti` (Windswept Heath / Flooded Strand's fetch_land_types)
+    // and `stompy` (a scaled mana dork). Signature = OR of params carried by no other card, from THREE different
+    // cards, so a deckbuilding swap cannot lose it: Assault Formation's defender_attack_grant_cost, Arcades'
+    // defenders_can_attack, Overgrown Battlement's mana_per_creature_keyword. NEVER the bare toughness-damage params
+    // (a Doran / High Alert could join another deck). EXCLUDED, with reasons: Green Sun's Zenith (a green staple),
+    // the walls' etb_self_draw (Ice-Fang Coatl / Silvergill Adept carry it), Jaddi's landfall_lifegain (Courser),
+    // Spara's Headquarters (a triome), the fetch / shock / fast lands.
+    bool walls = false;
     // SPIRITS (W/U(/b) Spirit tribal on Aether Vial; onboarding 2026-11-13). MUST return ABOVE `anti`
     // (Flooded Strand's fetch_land_types), `goblin` (a Spirit dies-watcher such as Millicent's) and
     // `vial && slivers` (Millicent's affinity_for_subtype) -- the archetype-neutral misroute class
@@ -31144,6 +31276,8 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
             || p.destroy_opp_enchantments_then_own_if_untapped_land || p.destroy_up_to_artifacts_enchantments > 0
             || p.fade_exile_target_creature)
         { enchanted_evening = true; }
+        if (p.defender_attack_grant_cost.has_value() || p.defenders_can_attack || p.mana_per_creature_keyword >= 0)
+        { walls = true; }
         if (p.spell_exile_opponent_until_mv > 0 || p.landfall_mill_opponent > 0
             || p.landfall_mill_target_player || p.cycling_mill_opponent > 0
             || p.spell_mill_opponent > 0)
@@ -31788,6 +31922,9 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Maze's End: FIRST -- its signature is carried by no other deck, so the position is free.
     // Worldfire: FIRST -- its signature is carried by no other deck, so the position is free.
     // Enchanted Evening: FIRST -- its signature is carried by no other deck, so the position is free.
+    // Walls: FIRST -- its signature is carried by no other deck (see the flag), and it must beat `anti` (fetchlands)
+    // and `stompy` (a scaled mana dork).
+    if (walls)         { return g_walls; }
     if (storage_lands) { return g_storage_lands; }   // its own params only (see StorageLandsProvider)
     if (enchanted_evening) { return g_enchanted_evening; }
     if (worldfire)   { return g_worldfire; }
@@ -48857,7 +48994,9 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
         v.push_back(p.is_token); v.push_back(p.entered_this_turn); v.push_back(p.fresh_hold_exempt);
         v.push_back(p.gained_control_this_turn); v.push_back(p.marked_for_destruction); v.push_back(p.is_animated);
         v.push_back(p.animated_printed_types); v.push_back(p.temp_haste); v.push_back(p.temp_lifelink);
-        v.push_back(p.temp_double_strike); v.push_back(p.temp_vigilance); v.push_back(p.skip_next_untap); v.push_back(p.etb_tap_pending);
+        v.push_back(p.temp_double_strike); v.push_back(p.temp_vigilance);
+        if (p.temp_attack_despite_defender) { v.push_back(0xADF0D); }   // Assault Formation grant (gated)
+        v.push_back(p.skip_next_untap); v.push_back(p.etb_tap_pending);
         v.push_back(p.exile_at_end); v.push_back(p.pay_sac_eaten); v.push_back(p.mana_tap_mark); v.push_back(p.echo_resolved);
         v.push_back(p.storage_hold_this_turn); v.push_back(p.loyalty_activated_this_turn);
         v.push_back(p.colored_cast_lifegain_used_this_turn); v.push_back(p.storied_draw_used_this_turn);

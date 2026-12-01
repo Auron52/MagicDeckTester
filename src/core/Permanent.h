@@ -425,6 +425,15 @@ enum class PermAbilityMode
     // repeatable, legal while summoning-sick, so in PermAbilityTaps' exclusion list. A single emission
     // (never a K block: a second activation only reaches Elves that entered since). Appended LAST.
     TeamBasePT,
+    // {G}: Target creature with defender can attack this turn as though it didn't have defender  (Assault
+    // Formation; CardParams::defender_attack_grant_cost). NO {T}: repeatable within a turn (the GrantLifelink
+    // shape, a K block). Sets the target's Permanent::temp_attack_despite_defender. The COUNT K is searched; the
+    // targets are the top K by combat damage (DecisionProvider::OrderDefenderAttackGrantTargets -- a sound
+    // dominance fold vs the passive goldfish, see DefenderGrantUsefulTargets). Appended LAST.
+    GrantAttackDespiteDefender,
+    // {T}: Exchange your life total with this creature's toughness  (Tree of Redemption; CardParams::
+    // tap_exchange_life_toughness). A {T} mode, single emission; ResolveExchangeLifeToughness. Appended LAST.
+    ExchangeLifeToughness,
 };
 // Is `m` one of the two morph turn-face-up modes?
 inline bool IsTurnFaceUpMode(PermAbilityMode m)
@@ -464,6 +473,7 @@ inline bool PermAbilityTaps(PermAbilityMode m)
         && m != PermAbilityMode::FigureFour
         && m != PermAbilityMode::FigureEight
         && m != PermAbilityMode::TeamBasePT           // Allosaurus Shepherd: "{4}{G}{G}:" -- no {T}
+        && m != PermAbilityMode::GrantAttackDespiteDefender   // Assault Formation: "{G}:" -- no {T}
         && m != PermAbilityMode::TurnFaceUp           // morph: a special action, no {T} (CR 702.37e)
         && m != PermAbilityMode::TurnFaceUpLate;
     // SacLandSearch (Evolving Wilds / Myriad Landscape) is deliberately ABSENT: its cost has {T}.
@@ -577,6 +587,14 @@ struct Permanent
                                             // when set; a BOUNDARY ASSERTION in Dominance (refused in
                                             // AtCleanBoundary beside temp_double_strike). Never set
                                             // outside that payload -> byte-identical elsewhere.
+    bool      temp_attack_despite_defender = false; // Assault Formation's "{G}: Target creature with
+                                            // defender can attack this turn as though it didn't have
+                                            // defender" (PermAbilityMode::GrantAttackDespiteDefender).
+                                            // Read by DefenderMayAttack (the defender line of every
+                                            // CanAttack overload). The temp_vigilance lockstep exactly:
+                                            // reset at BOTH cleanup sites, folded into every key only
+                                            // when set, a Dominance BOUNDARY ASSERTION. Never set
+                                            // outside that mode -> byte-identical elsewhere.
     bool      temp_indestructible  = false; // Boros Charm; battlefield-only until cleanup
     // EXERT (CR 701.38, Amonkhet): "it doesn't untap during your next untap step". Set when an
     // ability whose cost includes exerting this permanent is activated (CardParams::tap_token_exerts
@@ -1003,7 +1021,9 @@ struct Permanent
         {
             return false;
         }
-        if (card.HasKeyword(Keyword::Defender))
+        // Defender: only the per-permanent Assault Formation grant is visible here (no battlefield);
+        // Arcades' board static is honoured by CanAttackFull (DefenderMayAttack), the engine's reader.
+        if (card.HasKeyword(Keyword::Defender) && !temp_attack_despite_defender)
         {
             return false;
         }

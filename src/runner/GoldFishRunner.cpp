@@ -1963,6 +1963,8 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         bool first_equip_waiver = false;
         // Raubahn's attack attach: the axis fan-out + projection scans (GameState::deck_has_attack_attach).
         bool attack_attach = false;
+        // Assault Formation / Arcades: toughness-as-combat-damage (GameState::deck_has_toughness_damage).
+        bool toughness_damage = false;
         // Walking Ballista's counter ping (GameState::deck_has_counter_ping): the param its sites test.
         bool counter_ping = false;
         // Creature Burn's tap pingers (GameState::deck_has_tap_ping): Fireslinger / Vulshok / Pyromancer.
@@ -2084,6 +2086,8 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 if (d->params.first_equip_free || d->params.storied_first_equip_free)
                 { first_equip_waiver = true; }
                 if (d->params.attack_attach_equipment)        { attack_attach = true; }
+                if (d->params.own_creatures_toughness_damage || d->params.own_defenders_toughness_damage)
+                { toughness_damage = true; }
                 if (d->params.remove_counter_ping_damage > 0) { counter_ping = true; }
                 if (d->params.tap_ping_damage > 0) { tap_ping = true; }
                 if (d->params.etb_target_creature_pump_power > 0 || d->params.etb_target_creature_pump_toughness > 0)
@@ -2249,6 +2253,8 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         // Same reasoning, no lever: a clear bit proves no Raubahn can exist, so the attack-attach axis
         // scan and the projection's CountAttackAttachPump scan are provably empty.
         state.deck_has_attack_attach       = garth || attack_attach;
+        // Same reasoning, no lever: a clear bit proves AssignsCombatDamageByToughness's walk finds no source.
+        state.deck_has_toughness_damage    = garth || toughness_damage;
         // Same reasoning, no lever: a clear bit proves no counter pinger can exist, so CounterPingFinish,
         // the CounterPingReach projection term and the Heliod bump scan are dead code for that deck.
         state.deck_has_counter_ping        = garth || counter_ping;

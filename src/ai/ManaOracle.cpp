@@ -2925,7 +2925,7 @@ std::vector<Pick> ScaledAheadClasses(const GameState& state, const std::vector<S
         const CardDefinition* d = CardDatabase::Instance().LookupCached(sp->card);
         if (d == nullptr || !IsScaledManaDork(*d) || d->params.mana_per_life_gained) { continue; }
         if (!d->params.mana_per_creature_count_all && vp->controller_index != sp->controller_index) { continue; }
-        if (!CardHasSubtype(vp->card, d->params.mana_per_creature_subtype)) { continue; }
+        if (!ScaledDorkCountsCard(vp->card, d->params)) { continue; }   // subtype or keyword (Battlement)
         int best = -1;
         for (std::size_t fi = 0; fi < sc.faces.size(); ++fi)
         {

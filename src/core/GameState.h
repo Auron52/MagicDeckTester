@@ -384,6 +384,11 @@ struct GameState
     // PerformUpkeepDestroyLeastPower and DropOfHoneyStateCheck. A DECK CONSTANT (StampDeckTraits), never folded; in
     // the same 3-byte hole (sizeof(GameState) unchanged). Default true like its neighbours (unstamped = walk).
     bool deck_has_least_power_destroy = true;
+    // TOUGHNESS-AS-COMBAT-DAMAGE (Assault Formation / Arcades, the Strategist; Walls 2026-12-01), the next byte of the
+    // same hole: AssignsCombatDamageByToughness's board walk runs at every combat-damage site (executor, rollout,
+    // lethal projection, attack pricing), so a clear bit PROVES the walk finds no source and every such site reads
+    // power exactly as before. A DECK CONSTANT stamped once in StampDeckTraits -- nothing to fold. DEFAULT TRUE.
+    bool deck_has_toughness_damage = true;
     std::array<int, 2> noncombat_damage_received_this_turn{};
     std::vector<IncineratorDamageTrigger> pending_incinerator_damage;
     int noncombat_trigger_depth = 0;

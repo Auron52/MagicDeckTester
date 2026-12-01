@@ -250,6 +250,13 @@ MANIFEST = {
     # Allosaurus Shepherd's "{4}{G}{G}: Elves base 5/5 until end of turn": whether / when to activate is a
     # main_phase board activation (generic act_label `act=`), no target.
     "team_base_pt_cost": ("main_phase",                  present),
+    # WALLS (2026-12-01). Assault Formation's "{G}: Target creature with defender can attack this turn as though it
+    # didn't have defender": the activation COUNT is a main_phase plan line; WHICH creature is the loyalty-target
+    # `target` prompt over every creature with defender and no shroud (the Heliod precedent, heuristic preselected).
+    "defender_attack_grant_cost": ("target",            truthy),
+    # Tree of Redemption's "{T}: Exchange your life total with this creature's toughness": whether / when is a
+    # main_phase board activation (generic act_label `act=`), no target.
+    "tap_exchange_life_toughness": ("main_phase",        truthy),
     # Spellskite (Morph INT-1): the redirect is a searched plan VARIANT of a solo-target trick cast
     # (Action::trick_redirect, verb "redirect"), and its {U/P} mana-vs-2-life choice is the phyrexian
     # twin -- both ride main_phase plan variants.
@@ -1007,6 +1014,9 @@ NAME_CHOICES = {
     # NAME rather than team_pump_cost so the Lathliss deferral below is not silently re-scoped.
     # AccomplishedAlchemist 2026-10-19 (sweep seeds 80003/80006/80008 read it as "silent").
     "Ezuri, Renegade Leader": "firebreathe",
+    # Assault Formation's "{2}{G}: Creatures you control get +0/+1" rides the same combat converter (toughness-priced
+    # for attackers that assign damage by toughness): the AMOUNT is the turn-keyed `firebreathe` decision.
+    "Assault Formation": "firebreathe",
     "Purphoros, God of the Forge": "firebreathe",
 }
 
@@ -1152,6 +1162,8 @@ BOARD_ACTIVATIONS = {
     "self_counter_cost":                         ("activate",       truthy,   "self_counter_cost"),    # Walking Ballista {4}
     "figure_two_cost":                          ("activate",       truthy,   "figure_two_cost"),
     "team_base_pt_cost":                        ("activate",       present,  "team_base_pt_cost"),   # Allosaurus Shepherd
+    "defender_attack_grant_cost":               ("activate",       truthy,   "defender_attack_grant_cost"),   # Assault Formation {G}
+    "tap_exchange_life_toughness":              ("activate",       truthy,   None),   # Tree of Redemption {T}
     "figure_four_cost":                         ("activate",       truthy,   "figure_four_cost"),
     "figure_eight_cost":                        ("activate",       truthy,   "figure_eight_cost"),
     "remove_counter_ping_damage":                ("activate",       positive, None),                   # Walking Ballista ping (counter cost)
@@ -1210,6 +1222,12 @@ def _cost_mv(card, cost_from):
 # one dangerous error; under-listing just yields a longer, safe review list.
 # ---------------------------------------------------------------------------
 INERT_PARAMS = {
+    # Walls (2026-12-01) -- statics and filters, no choice.
+    "own_creatures_toughness_damage": "Assault Formation's 'each creature you control assigns combat damage equal to its toughness' -- a static rule, no choice",
+    "own_defenders_toughness_damage": "Arcades, the Strategist's toughness-damage static for defenders -- a static rule, no choice",
+    "defenders_can_attack": "Arcades, the Strategist's 'can attack as though it didn't have defender' -- a static permission; WHICH creatures attack is the standing attack exemption",
+    "enters_watch_keywords": "keyword FILTER on an automatic enter trigger (Arcades: a creature with defender) -- legality, not a choice",
+    "mana_per_creature_keyword": "Overgrown Battlement -- its tap yields {G} x the creatures you control with defender (a fixed colour and amount); whether to tap is the mana-payment exemption",
     # Storage Lands (2026-11-28)
     "sacrifice_when_no_creatures": "Drop of Honey's 'when there are no creatures on the battlefield, sacrifice this enchantment' -- a forced state trigger on itself, no choice",
     # Treefolk (2026-11-28) -- mandatory effects, fixed values, or opponent-owned choices.

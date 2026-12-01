@@ -5603,6 +5603,15 @@ public:
     // MEMORY bound: the verdicts are the verdicts on the materialised list, entry for entry. Default false:
     // byte-identical. ElvesProvider: true (the Visionary pay-draw fan, kFanPayDraw).
     virtual bool PlanListAdmitReadsLazyViews(const GameState&) const { return false; }
+
+    // OrderDefenderAttackGrantTargets -- Assault Formation's "{G}: Target creature with defender can attack this
+    // turn as though it didn't have defender" (PermAbilityMode::GrantAttackDespiteDefender): ORDER `idx` (battlefield
+    // indices of the USEFUL targets, DefenderGrantUsefulTargets) so the K activations of a block take the first K.
+    // ORDER ONLY -- never drop or add an index. The activation COUNT is the searched decision; WHICH bodies is a
+    // dominance fold whose soundness argument lives at DefenderGrantUsefulTargets. Base (DecisionProviders.cpp): the
+    // most combat damage first (CombatDamageOf x double strike), then bodies with NO {T} ability of their own (a
+    // Battlement's mana, a Tree's exchange stay available), then the lowest m_number.
+    virtual void OrderDefenderAttackGrantTargets(const GameState& s, int controller, std::vector<int>& idx) const;
 };
 
 // ---------------------------------------------------------------------------------------------------

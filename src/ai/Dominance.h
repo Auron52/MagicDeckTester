@@ -708,6 +708,8 @@ static_assert(sizeof(Player) == 224,
 // +24 bytes (2026-11-29, MTG_LIB_SEAL): the three Libraries (two Players' and opponent2_library) each gained the 8-byte
 // seal, a content identity (see the Player note above) -- nothing to fold.
 // +16 bytes (2026-11-29, Treefolk): wider upkeep reveal pin for Leaf-Crowned Elder's nested tutor choices.
+// +0 bytes (2026-12-01, Walls): `deck_has_toughness_damage` (a bool in the hole after deck_has_least_power_destroy)
+// -- a DECK CONSTANT stamped once in StampDeckTraits, nothing to fold.
 static_assert(sizeof(GameState) == 1792,   // Library seals (+24) and wider upkeep reveal pin (+16)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
@@ -929,6 +931,7 @@ inline bool AtCleanBoundary(const GameState& s)
         if (p.temp_lifelink)                                        { return false; }   // Heliod until-EOT grant
         if (p.temp_double_strike)                                   { return false; }   // Valiant Knight until-EOT grant
         if (p.temp_vigilance)                                       { return false; }   // End-Raze Forerunners until-EOT grant
+        if (p.temp_attack_despite_defender)                         { return false; }   // Assault Formation until-EOT grant
         if (p.temp_indestructible)                                  { return false; }   // Boros Charm until-EOT grant
         if (p.etb_tap_pending)                                      { return false; }   // Colossification deferral (mid-turn only)
         if (p.marked_for_destruction)                               { return false; }
@@ -1632,7 +1635,7 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         }
         // Trench Gorger's ETB-set base P/T (Sea Creatures I6), the same shape.
         if (const CardDefinition* gd = CardDatabase::Instance().LookupCached(p.card);
-            gd != nullptr && gd->params.etb_exile_library_lands_set_base_pt)
+            gd != nullptr && DefHasMutableBasePT(*gd))
         {
             mfold(static_cast<std::uint64_t>(p.card.m_power.value_or(0)));
             mfold(static_cast<std::uint64_t>(p.card.m_toughness.value_or(0)));

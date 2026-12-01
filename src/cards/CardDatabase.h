@@ -5469,6 +5469,36 @@ struct CardParams
     // copy per turn) and the toughness half of the pump (inert in a goldfish, applied for fidelity).
     bool                     team_pump_taps_source = false;
     int                      team_pump_tough = 0;
+    // ---- WALLS (2026-12-01): toughness-as-combat-damage + defender attack permission ---------------
+    // Assault Formation: "Each creature you control assigns combat damage equal to its toughness rather than
+    // its power." Arcades, the Strategist: "Each creature you control WITH DEFENDER assigns combat damage equal
+    // to its toughness rather than its power and can attack as though it didn't have defender." Read ONLY
+    // through AssignsCombatDamageByToughness / CombatDamageOf (SpellEffects.h), which every combat-damage site
+    // shares, and gated on the deck constant GameState::deck_has_toughness_damage. false = inert.
+    bool                     own_creatures_toughness_damage = false;
+    bool                     own_defenders_toughness_damage = false;
+    // Arcades' "can attack as though it didn't have defender" for every own creature with defender
+    // (DefenderMayAttack). Summoning sickness still applies. false = inert.
+    bool                     defenders_can_attack = false;
+    // Assault Formation: "{G}: Target creature with defender can attack this turn as though it didn't have
+    // defender." PermAbilityMode::GrantAttackDespiteDefender -- no {T}, repeatable; sets the target's
+    // Permanent::temp_attack_despite_defender. The activation COUNT K is searched; the targets are the top K by
+    // combat damage (a sound dominance fold, DecisionProvider::OrderDefenderAttackGrantTargets). nullopt = inert.
+    std::optional<ManaCost>  defender_attack_grant_cost;
+    // Arcades: "Whenever a creature you control WITH DEFENDER enters, draw a card." A keyword OR-filter on the
+    // ENTERING creature of an enter watcher (own_creature_enters_draw), beside enters_watch_subtypes. Keyword
+    // ordinals (Keyword enum); empty = unfiltered.
+    std::vector<int>         enters_watch_keywords;
+    // Overgrown Battlement: "{T}: Add {G} for each creature you control with defender." The keyword form of the
+    // scaled mana dork (mana_per_creature_subtype counts a SUBTYPE and routes to StompyProvider -- a keyword is
+    // not a subtype). A Keyword ordinal; -1 = inert. Every scaled-dork site matches through ScaledDorkCountsCard.
+    int                      mana_per_creature_keyword = -1;
+    // Tree of Redemption: "{T}: Exchange your life total with this creature's toughness."
+    // PermAbilityMode::ExchangeLifeToughness; the cost is DERIVED by the loader as an EMPTY ManaCost ({T} is the
+    // whole cost, the self_ping_cost shape). The base toughness is written onto the permanent's card (layer 7b,
+    // the Trench Gorger precedent: DefHasMutableBasePT) and reset to printed on battlefield entry.
+    bool                     tap_exchange_life_toughness = false;
+    std::optional<ManaCost>  tap_exchange_life_toughness_cost;
     // Harbin, Vanguard Aviator: "Whenever you attack with five or more Soldiers, creatures you control
     // get +1/+1 and gain flying until end of turn." A controller-level attack trigger: the source
     // need not attack; DECLARED attackers matching the subtype are counted (CR 508.1/508.4 -- tokens
@@ -6135,6 +6165,15 @@ struct CardDefinition
     std::shared_ptr<const CardParams> activated_tutor;
     CardParams params;
 };
+
+// Does this card's PERMANENT carry a base P/T written onto its own Card copy (layer 7b, persisting across turns),
+// so two same-named copies can differ in base P/T? Trench Gorger (its ETB sets base = lands exiled) and Tree of
+// Redemption (its exchange sets base toughness = your former life). The key / fold sites that must see the base
+// test this ONE predicate, so a new card cannot be missed at one of them. Param-gated: every other card false.
+inline bool DefHasMutableBasePT(const CardDefinition& d)
+{
+    return d.params.etb_exile_library_lands_set_base_pt || d.params.tap_exchange_life_toughness;
+}
 
 // The lockstep disjunction for CardDefinition::enter_watcher: TRUE iff FireCreatureEnterWatchers
 // (core/SpellEffects.h) has a clause that could fire for this definition. Six terms, one per `if`
