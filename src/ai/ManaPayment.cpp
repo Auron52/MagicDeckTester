@@ -15460,6 +15460,45 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     // MTG_LEFTOVER_LINE_SWAP: the general float before this payment (read only on an outermost success below).
     const ManaPool float_before = state.floating_mana;
     const bool paid = [&]() -> bool {
+    // A visible Personal Tutor can need the last
+    // blue after a red ritual in a developed cantrip line (three spells already
+    // cast). Trial with that blue set aside and commit only when other sources
+    // cover the bill. The spell-count gate avoids changing a lone Brainstorm's
+    // Song continuation before the later blue spell is established. =0 restores
+    // the ordinary payment.
+    static const bool s_wf_tutor_blue_reserve = EnvOn("MTG_WF_TUTOR_BLUE_RESERVE", true);
+    if (s_wf_tutor_blue_reserve && t_pay_nest == 0 && !t_pay_refining && !manaoracle::t_float_only
+        && !(manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target)
+        && !HumanPlayActive() && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
+        && PayingSpellCard() != nullptr
+        && ((PayingSpellCard()->m_name == "Irencrag Feat" && cost_in.generic == 1 && cost_in.red == 3)
+            || (PayingSpellCard()->m_name == "Seething Song" && cost_in.generic == 2 && cost_in.red == 1))
+        && state.floating_mana.blue > 0 && state.spells_cast_this_turn >= 3)
+    {
+        bool tutor_visible = false;
+        for (const Card& c : state.ActivePlayer().hand)
+        { tutor_visible |= c.m_name == "Personal Tutor"; }
+        if (tutor_visible)
+        {
+            RampScratch trial_s(state);
+            GameState& trial = trial_s.Board();
+            ManaPool trial_avail;
+            ManaPool* trial_avail_p = nullptr;
+            if (available != nullptr) { trial_avail = *available; trial_avail_p = &trial_avail; }
+            --trial.floating_mana.blue;
+            const bool trial_paid = TapForCostSharedCore(trial, cost_in, for_creature,
+                                                         trial_avail_p, honor_legacy_cco);
+            ++trial.floating_mana.blue;
+            if (trial_paid && trial.floating_mana.blue > 0)
+            {
+                --state.floating_mana.blue;
+                const bool committed = TapForCostSharedCore(state, cost_in, for_creature,
+                                                             available, honor_legacy_cco);
+                ++state.floating_mana.blue;
+                return committed;
+            }
+        }
+    }
     // Outermost payments only: a nested payment, a refine probe, the oracle's float-only pass and its own
     // scripted copy each pay as they always have (they never see a crack the outer payment did not make).
     if (!state.deck_has_ondemand_sac || t_pay_nest != 0 || t_pay_refining || manaoracle::t_float_only

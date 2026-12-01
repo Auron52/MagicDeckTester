@@ -525,6 +525,66 @@ TEST_CASE("worldfire: Bloom-blue Ponder line can keep blue through a Halberdier 
     CHECK(s.battlefield.size() == 2);       // both Blooms spent on demand
 }
 
+TEST_CASE("worldfire: Feat can pay red lands and leave floated blue for Personal Tutor")
+{
+    if (!EnvOn("MTG_WF_TUTOR_BLUE_RESERVE", true)) { return; }
+    WorldfireProvider prov;
+    GameState s = WFTutorBase(0);
+    s.m_provider = &prov;
+    WFPut(s, "Sandstone Needle", 38);
+    s.battlefield.back().counters.Add(Counter::Type::Depletion, 2);
+    WFPut(s, "Sandstone Needle", 39);
+    s.battlefield.back().counters.Add(Counter::Type::Depletion, 2);
+    s.floating_mana.blue = 1;
+    s.spells_cast_this_turn = 3;
+    const Card feat = WFCard("Irencrag Feat", 50);
+    const Card tutor = WFCard("Personal Tutor", 51);
+    s.players[0].hand = {feat, tutor};
+    {
+        const SpellSubtypePayScope paying(&feat);
+        ManaPool available = AvailableManaPool(s);
+        REQUIRE(TapForCostShared(s, feat.m_mana_cost, false, &available, false));
+    }
+    CHECK(s.floating_mana.blue == 1);
+    CHECK(s.battlefield[0].tapped);
+    CHECK(s.battlefield[1].tapped);
+    s.players[0].hand = {tutor};
+    {
+        const SpellSubtypePayScope paying(&tutor);
+        ManaPool available = AvailableManaPool(s);
+        REQUIRE(TapForCostShared(s, tutor.m_mana_cost, false, &available, false));
+    }
+}
+
+TEST_CASE("worldfire: Song can pay red lands and leave floated blue for Personal Tutor")
+{
+    if (!EnvOn("MTG_WF_TUTOR_BLUE_RESERVE", true)) { return; }
+    WorldfireProvider prov;
+    GameState s = WFTutorBase(0);
+    s.m_provider = &prov;
+    WFPut(s, "Sandstone Needle", 38);
+    s.battlefield.back().counters.Add(Counter::Type::Depletion, 2);
+    WFPut(s, "Sandstone Needle", 39);
+    s.battlefield.back().counters.Add(Counter::Type::Depletion, 2);
+    s.floating_mana.blue = 2;
+    s.spells_cast_this_turn = 3;
+    const Card song = WFCard("Seething Song", 50);
+    const Card tutor = WFCard("Personal Tutor", 51);
+    s.players[0].hand = {song, tutor};
+    {
+        const SpellSubtypePayScope paying(&song);
+        ManaPool available = AvailableManaPool(s);
+        REQUIRE(TapForCostShared(s, song.m_mana_cost, false, &available, false));
+    }
+    CHECK(s.floating_mana.blue >= 1);
+    s.players[0].hand = {tutor};
+    {
+        const SpellSubtypePayScope paying(&tutor);
+        ManaPool available = AvailableManaPool(s);
+        REQUIRE(TapForCostShared(s, tutor.m_mana_cost, false, &available, false));
+    }
+}
+
 TEST_CASE("worldfire provider: Rift Bolt is held until the combo; Halberdier is never held")
 {
     WorldfireProvider prov;
