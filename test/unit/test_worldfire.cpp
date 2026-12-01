@@ -585,6 +585,37 @@ TEST_CASE("worldfire: three Needles pay Halberdier while two floated blue pay Tu
     CHECK(s.floating_mana.blue == 0);
 }
 
+TEST_CASE("worldfire: red three-mana spell preserves Bloom blue for a visible cantrip")
+{
+    if (!EnvOn("MTG_WF_CANTRIP_BLUE_RESERVE", true)) { return; }
+    WorldfireProvider prov;
+    for (const char* red_name : {"Seething Song", "Rift Bolt"})
+    {
+        GameState s = WFTutorBase(0);
+        s.m_provider = &prov;
+        for (int id = 38; id <= 39; ++id)
+        {
+            WFPut(s, "Sandstone Needle", id);
+            s.battlefield.back().counters.Add(Counter::Type::Depletion, 2);
+        }
+        s.floating_mana.blue = 2;
+        const Card red = WFCard(red_name, 50);
+        const Card brainstorm = WFCard("Brainstorm", 51);
+        s.players[0].hand = {red, brainstorm};
+        {
+            const SpellSubtypePayScope paying(&red);
+            ManaPool available = AvailableManaPool(s);
+            REQUIRE(TapForCostShared(s, red.m_mana_cost, false, &available, false));
+        }
+        CHECK(s.floating_mana.blue >= 1);
+        const bool needle_tapped = s.battlefield[0].tapped || s.battlefield[1].tapped;
+        CHECK(needle_tapped);
+        const SpellSubtypePayScope paying(&brainstorm);
+        ManaPool available = AvailableManaPool(s);
+        CHECK(TapForCostShared(s, brainstorm.m_mana_cost, false, &available, false));
+    }
+}
+
 TEST_CASE("worldfire: Feat can pay red lands and leave floated blue for Personal Tutor")
 {
     if (!EnvOn("MTG_WF_TUTOR_BLUE_RESERVE", true)) { return; }
