@@ -40249,6 +40249,11 @@ static bool WfBloomRedBankOn()
     static const bool on = EnvOn("MTG_WF_BLOOM_RED_BANK", true); // DEFAULT ON; =0 restores the old plan set
     return on;
 }
+static bool WfBloomRedDoubleSuspendOn()
+{
+    static const bool on = EnvOn("MTG_WF_BLOOM_RED_DOUBLE_SUSPEND", true); // DEFAULT ON; =0 removes this sibling
+    return on;
+}
 static void AppendWfPonderOvermasterSignature(std::string& sig, const std::vector<Action>& acts)
 {
     if (acts.size() != 2) { return; }
@@ -102951,16 +102956,21 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             for (const TurnSolver::Plan& p : all)
             {
                 if (p.tapmode_choice != 0 || (!vents && p.land_to_play != "Steam Vents")) { continue; }
-                bool feat = false, blue_cantrip = false, red_suspend = false;
+                bool feat = false, blue_cantrip = false, preordain = false;
+                int red_suspends = 0;
                 for (const Action& a : p.actions)
                 {
                     feat |= a.kind == Action::Kind::CastFromHand && a.card_name == "Irencrag Feat";
                     blue_cantrip |= a.kind == Action::Kind::CastFromHand
                         && (a.card_name == "Ponder" || a.card_name == "Preordain");
-                    red_suspend |= a.kind == Action::Kind::Suspend
+                    preordain |= a.kind == Action::Kind::CastFromHand && a.card_name == "Preordain";
+                    red_suspends += a.kind == Action::Kind::Suspend
                         && (a.card_name == "Keldon Halberdier" || a.card_name == "Rift Bolt");
                 }
-                if (!feat || !blue_cantrip || !red_suspend) { continue; }
+                // Two red suspends can spend Vents before Preordain even when
+                // Feat remains in hand rather than in this root plan.
+                if (!blue_cantrip || red_suspends == 0
+                    || (!feat && !(WfBloomRedDoubleSuspendOn() && preordain && red_suspends >= 2))) { continue; }
                 TurnSolver::Plan v = p;
                 v.tapmode_choice = 5;
                 extra.push_back(std::move(v));
