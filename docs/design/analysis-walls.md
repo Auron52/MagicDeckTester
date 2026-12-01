@@ -79,6 +79,24 @@ USER 2026-12-01: *"Sure, those can remain unmodelled for the time being."*
 
 * Inert-by-construction notes (not deferrals of a choice): flying on Arcades and Wall of Denial (no blockers).
 
+## Play verification (2026-12-01, verify agent)
+
+Logs: `build/scratch/walls/verify/` (build volume). Batch repro in this runner is `--seed $((S+gi)) --game-index gi`
+(NOT `gi%10`). The per-game JSON logs the grant only as a generic ABILITY row (no target) and does not log Arcades'
+enter draws; the play events (`--claude-play ... --choices 1 --choices-then-auto`) show both.
+
+* Fixed `a5b738d48`: the generic `ManaSinkActivationCounts` capped Formation's grant at K <= 3, so one Formation could
+  never let a 4th defender attack (scenario `test/scenarios/walls_formation_four_grants.json`, 14 of 17 before).
+  Twin Formations folded to the oldest copy (sound identity fold; removed "Formation x3 + Formation x3" waste).
+* Fixed `cf0c43685`: a planned grant with no USEFUL target (its body tapped earlier in the plan by the Tree's exchange or
+  Battlement paying) is a clean no-op instead of a paid {G}.
+* Confirmed: grants fire (~100 per 100 d3 games), never on Wall of Denial or a sick wall; granted walls deal toughness;
+  the {2}{G} +0/+1 pump adds exactly +1 per toughness-dealer; Tree exchange happens (sanity s777008 gi8: exchange T4,
+  Tree 16 + Blossoms 4 = exact T5 kill); Shield Sphere cast whenever drawn and useful; Arcades draws on a GSZ-put Tree;
+  legend rule keeps the non-sick Arcades; Battlement yields the live defender count.
+* Harness (no profile, seeds 880001 d3 b20 x100 / 880501 d5 b40 x60, after both fixes): `[nonconv]` 0, `[fd-diverge]` 0.
+  d3 99/100 won, avg 4.74 (pre-fix 4.73: gi15 T5->T6, recovers T5 at d8 b0); d5 60/60, avg 4.5667 (unchanged).
+
 ## Stage 5 verdicts
 
 (not run)
