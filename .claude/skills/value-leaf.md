@@ -332,6 +332,17 @@ the check in the value-leaf."*).
   ladder paid ~5-10% more instructions per unit than the rollout ladder on Landfall. A marginal "cheaper" verdict
   for `emul` is worth a callgrind check before committing it.
 
+**Phase E.8 screens the sparse heuristic ladder after the other adoption and play-setting stages.**
+It runs only when the deck would otherwise ship a heuristic-ladder shape (including an emulated ladder).
+One pooled batch compares the live shape with `value_play.ladder: "sparse"` on eight fresh paired
+seeds of 500 games each. If that comparison has slower games, a second pooled batch checks them at
+depth 8 with unlimited budget. It installs sparse in the run's checkout only when work units decrease,
+paired win-turn score does not worsen at all, and every slower game recovers. A failure is recorded as a residual loser to investigate;
+it does not silently leave a deck considered finished on the bare heuristic ladder. This stage is also
+available alone as `bash scripts/valueleaf.sh sparse decks/<Deck>`, so completed value-leaf runs can
+receive the screen without regenerating their rows or matrix. The design and measurements are in
+`docs/design/sparse-heuristic-ladder.md`.
+
 **Phase E.6 decides the deck's escalation-skip allowance** (`escalation_skip_r`, USER 2026-10-13).
 It runs LAST, after E.5, E.7 and E.7b (USER 2026-10-22; it used to run before E.7): the allowance is a measurement
 of the probe that ships -- the leaf now live, at the play setting and trust that ship (Vampires' E.6 had run at d5
