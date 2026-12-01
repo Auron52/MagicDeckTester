@@ -37,8 +37,32 @@ life/toughness exchange.
 
 ## Stage 2 — cards (status)
 
+Integrator pass 2026-12-01 (branch `wip/walls`). Shared engine work: `AssignsCombatDamageByToughness` /
+`CombatToughnessOf` / `CombatDamageOf` / `ToughnessDamageAssembly` (SpellEffects.h) at every combat-damage site
+(Combat.cpp single-step, two-step and the replay lower bound; TurnSolver `PendingAttackDamageImpl`,
+`CollectAttackingManaSources`, the `CountAttack*Pump` deltas, the Gods mass-mill attack term; SpellEffects
+`AttackersCombatDamage`, `OpponentVisibleDamageThisTurn`, `LargestAttackerScore`, `CombatLethalNow`,
+`TeamPumpLethalCount`, the untap-pump count, `AuraHostKeyCreatureSwing`; DecisionProviders `AttackPowerOf`,
+`ManaSourceHoldValue`, `HoldManaSourceForCollapsedMain`, the tap-pinger attack gate), gated on the deck constant
+`GameState::deck_has_toughness_damage` (stamped in GoldFishRunner). `CombatPowerOf` itself stays power.
+`DefenderMayAttack` (temp flag OR an own `defenders_can_attack` permanent) in both `CanAttackFull` overloads;
+`Permanent::CanAttack` honours the temp flag only. `Permanent::temp_attack_despite_defender` follows
+`temp_vigilance`'s lockstep (both cleanup resets, every key/hash/fold, Dominance boundary assertion, ManaPayment
+verify, main.cpp scenario loader).
+
 | card | tier | status | viewer bucket | notes |
 |---|---|---|---|---|
+| Wall of Blossoms | 1 | done | none (forced draw) | `vanilla_creature` + `etb_self_draw 1` |
+| Wall of Omens | 1 | done | none | same |
+| Wall of Denial | 2 | done | none | new `Keyword::Shroud`, enforced in `CreatureHasShroud`; flying bracket-noted inert |
+| Shield Sphere | 1 | done (PROVISIONAL deferral) | none | {0} creature; block trigger deferred (never blocks) |
+| Perimeter Captain | 1 | done (PROVISIONAL deferral) | none | block-lifegain trigger deferred (never blocks) |
+| Assault Formation | 3 | done | A: grant target = `target` (loyalty chooser, full legal set); grant count = `main_phase`; pump = `firebreathe` | `own_creatures_toughness_damage`; `PermAbilityMode::GrantAttackDespiteDefender` (K searched, top-K fold, last in trailing pass); +0/+1 via the combat converter (R1) |
+| Arcades, the Strategist | 3 | done | A: `legend_keep` | `own_creature_enters_draw` + new `enters_watch_keywords`; `own_defenders_toughness_damage`; `defenders_can_attack` |
+| Overgrown Battlement | 2 | done | none (payment exemption) | new `mana_per_creature_keyword`; `ScaledDorkCountsCard` at every scaled-dork site (incl. the enumeration mana ceiling, which also credits a GSZ put) |
+| Tree of Redemption | 3 | done | A: `main_phase` (`act=`) | new {T} `PermAbilityMode::ExchangeLifeToughness`, fully searched (identity no-op not offered); base on the card (`DefHasMutableBasePT`), reset to printed on entry |
+| Jaddi Offshoot | 1 | done | none | `landfall_lifegain 1` |
+| Spara's Headquarters | 1 | done | A: `cycle` | triome shape (`produces` GWU, `enters_tapped`, `cycling_cost {3}`) |
 
 ## Approved deferrals
 
@@ -46,7 +70,11 @@ life/toughness exchange.
 
 ## Provisional decisions (awaiting USER sign-off)
 
-(none yet)
+* **Shield Sphere** -- "Whenever this creature blocks, put a -0/-1 counter on it": not modelled. The goldfish
+  opponent never attacks, so we never block and the trigger can never fire. Bracket-noted PARTIAL (PROVISIONAL).
+* **Perimeter Captain** -- "Whenever a creature you control with defender blocks, you may gain 2 life": not
+  modelled, same reason. Bracket-noted PARTIAL (PROVISIONAL).
+* Inert-by-construction notes (not deferrals of a choice): flying on Arcades and Wall of Denial (no blockers).
 
 ## Stage 5 verdicts
 
