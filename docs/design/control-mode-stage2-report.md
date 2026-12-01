@@ -745,6 +745,19 @@ prefix. Effects are ordered by credited round, then log order; `T >= W` is dropp
   `plan --cap chain --cost-from pass1`; apply the step-3 cost rule (handoff `logs/control-mode/cm-ee2-handoff.md`);
   `make pass2 --defer` (with `--extra-cells` = the V7 sample), launch with `ee_replay/launch_pass.sh`; repeat; then
   assemble / report / results.
+* **RESUMED (replay driver, 2026-12-01 23:42 UTC; running log `logs/control-mode/driver-status.md`).** Pass 1 DONE = 0,
+  "BATCH done (42998 jobs, 173596 games)", 119.6 core-hours of cpu. `build/PGO/mtg` had been rebuilt since (no
+  longer the frozen sha), so `pass1/launch.txt` names the byte-identical frozen copy (original kept as
+  `launch.txt.orig`). **Ingested: 173,596 / 173,596 cells (65 decks).**
+  * **Cost rule.** `plan --cost-from pass1`, MEASURED, full + "without kind X": `--cap none` 312,575 cells,
+    **240.35 core-hours = 10.01 h wall** at 24 threads (new cells 163.23 + re-running 72,652 stored capped-unkilled
+    cells at 15, 77.12); `--cap chain` 239,923 cells, **113.74 core-hours = 4.74 h**. Ratio **2.11x > 2x** (the wall
+    limit holds), so the USER's fallback applies: **the chain cap for EVERY remaining pass** (never mixed). A narrow
+    miss, reported to the USER. (`--defer` pass-2 shape: 144.09 vs 67.79 core-hours, 2.13x; the x2.5-factor
+    projections were 307.33 vs 199.07.)
+  * V7 sample (`logs/control-mode/cm-ee2-v7.py`, now killed AND unkilled): 390 killed + 390 unkilled capped cells, 6
+    of each per gauntlet deck, pooled into pass 2 at 15 by `make --extra-cells` (`merge_extra_cells` now RAISES a
+    cell the chain plan needs below 15 to 15 instead of skipping it).
 * **Next, in order (before cm-ee1):**
   1. The Enchanted Evening play profile (S3, cm-sched's successor) and its control games:
      `games make build/scratch/control-mode/replay/ee --deck "decks/Enchanted Evening" --games 200`, small lane.

@@ -1333,6 +1333,29 @@ def build_manifest(cells, tables, entries, costs, settings="play"):
     return jobs, meta_jobs
 
 
+def merge_extra_cells(cells, extra, decks):
+    """Pool validation cells [{deck, key, gi}] into cells {deck: [(key, gi, cap)]} at max_turns 15 (V7). A cell the
+    plan already needs below 15 (an early-stop cap) is RAISED to 15, never skipped: a validation cell must be played
+    at 15 whatever the plan's cap (driver 2026-12-01, the chain cap kept by the cost rule). Decks not in `decks` are
+    ignored. -> the number of cells added or raised."""
+    have = {(d, k, gi): (d, i) for d, v in cells.items() for i, (k, gi, _c) in enumerate(v)}
+    n = 0
+    for e in extra:
+        if e["deck"] not in decks:
+            continue
+        ck = (e["deck"], e["key"], e["gi"])
+        if ck not in have:
+            cells.setdefault(e["deck"], []).append((e["key"], e["gi"], MAP_H))
+            have[ck] = (e["deck"], len(cells[e["deck"]]) - 1)
+            n += 1
+        else:
+            d, i = have[ck]
+            if cells[d][i][2] < MAP_H:
+                cells[d][i] = (e["key"], e["gi"], MAP_H)
+                n += 1
+    return n
+
+
 def cmd_make(a):
     schedules = load_schedules(a.schedule)
     gauntlet = cg.gauntlet()
@@ -1352,14 +1375,7 @@ def cmd_make(a):
         # max_turns 15, so ingest stores it and it supersedes the capped record (better()).
         with open(a.extra_cells) as f:
             extra = json.load(f)
-        have = {(d, k, gi) for d, v in cells.items() for k, gi, _c in v}
-        for e in extra:
-            if e["deck"] not in tables:
-                continue
-            if (e["deck"], e["key"], e["gi"]) not in have:
-                cells.setdefault(e["deck"], []).append((e["key"], e["gi"], MAP_H))
-                have.add((e["deck"], e["key"], e["gi"]))
-                n_extra += 1
+        n_extra = merge_extra_cells(cells, extra, tables)
         infos = dict(infos)
     costs = deck_costs(gauntlet, tables)
     jobs, meta_jobs = build_manifest(cells, tables, gauntlet, costs, a.settings)

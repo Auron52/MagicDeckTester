@@ -809,6 +809,17 @@ def test_freeze_and_stats():
         shutil.rmtree(tmp)
 
 
+def test_extra_cells():
+    H = cr.MAP_H
+    cells = {"a": [("k1", 1, 7), ("k1", 2, H)], "b": [("k2", 3, 5)]}
+    n = cr.merge_extra_cells(cells, [{"deck": "a", "key": "k1", "gi": 1}, {"deck": "a", "key": "k1", "gi": 2},
+                                     {"deck": "a", "key": "k3", "gi": 4}, {"deck": "a", "key": "k3", "gi": 4},
+                                     {"deck": "c", "key": "k9", "gi": 0}], {"a": 1, "b": 1})
+    check(n == 2 and cells["a"] == [("k1", 1, H), ("k1", 2, H), ("k3", 4, H)] and cells["b"] == [("k2", 3, 5)],
+          "extra cells: a capped needed cell is raised to 15, one already at 15 or repeated is not counted, an unknown "
+          "deck is ignored", (n, cells))
+
+
 def main():
     test_parser()
     test_real_lines()
@@ -823,6 +834,7 @@ def main():
     test_defer()
     test_freeze_and_stats()
     test_guard()
+    test_extra_cells()
     print()
     if FAILS:
         print("%d FAILED" % len(FAILS))
