@@ -1,16 +1,8 @@
 {
  "entries": [
   {
-   "branch": "wip/wf-residual",
-   "head_since": "2026-12-01T04:40:42Z",
-   "heartbeat": "2026-12-01T04:57:30Z",
-   "host": "839667a3a15d",
-   "id": "839667a3a15d:wip/wf-residual",
-   "joined": "2026-12-01T04:40:42Z",
-   "note": ""
-  },
-  {
    "branch": "phase-1-2-deck-analyzer",
+   "head_since": "2026-12-01T04:58:01Z",
    "host": "a7c2d36c718e",
    "id": "a7c2d36c718e:phase-1-2-deck-analyzer",
    "joined": "2026-12-01T04:47:34Z",
