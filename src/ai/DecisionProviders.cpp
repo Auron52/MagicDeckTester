@@ -75696,6 +75696,20 @@ bool BloodSunProvider::PlanMoveOrderFront(const GameState& s, const std::vector<
 {
     if (HumanPlayActive()) { return false; }
     if (BloodSunGoOffOn() && BloodSunGoOffRank(s, cands, sel) > 0) { return true; }
+    // Once Sun is castable, explore that setup line
+    // before spending the same turn's search budget on a flexible tutor. Every
+    // other plan remains reachable; the reference T2 Sun/Grim bridge is a test.
+    static const bool s_sun_cast_front = EnvOn("MTG_BLOODSUN_SUN_CAST_FRONT", true)
+        && !EnvOn("MTG_LEGACY_BLOODSUN_SUN_CAST_FRONT"); // DEFAULT ON; legacy restores prior order
+    if (s_sun_cast_front && !LandNonManaAbilitiesSuppressed(s))
+    {
+        for (int j : sel)
+        {
+            if (j < 0 || j >= static_cast<int>(cands.size())) { continue; }
+            const Action& a = cands[static_cast<std::size_t>(j)];
+            if (a.kind == Action::Kind::CastFromHand && a.card_name == "Blood Sun") { return true; }
+        }
+    }
     if (!BloodSunMachSunOrderOn() || !BloodSunPruneLive())
     { return false; }
     for (int j : sel)
@@ -75763,9 +75777,20 @@ bool BloodSunLotusSacPruneOn()
 }
 
 void BloodSunProvider::LotusSacrificeRestrict(const GameState& s, int controller, const CardDefinition& def,
-                                              std::vector<std::vector<int>>& picks) const
+                                              int self_index, std::vector<std::vector<int>>& picks) const
 {
     if (picks.size() <= 1 || !BloodSunPruneLive() || !BloodSunLotusSacPruneOn()) { return; }
+    // With no landfall payoff in this deck, playing Field only to sacrifice that same Field
+    // and another land is strictly worse than declining the land drop. The color-gap ranking
+    // used to prefer that pair over keeping Field: a scored Sun opener sacrificed Field and
+    // Copperline on T2, then waited until T6 to cast Sun instead of establishing Field for T3.
+    // The count-only menu uses -1 for the virtual entering Field; resolution uses self_index.
+    if (def.params.etb_sacrifice_lands > 0)
+    {
+        picks.erase(std::remove_if(picks.begin(), picks.end(), [&](const std::vector<int>& v)
+        { return std::find(v.begin(), v.end(), self_index) != v.end(); }), picks.end());
+        if (picks.size() <= 1) { return; }
+    }
     auto is_lotus = [](const CardDefinition& d)   // Lotus Vale / Lotus Field: three mana of any one colour
     { return BsIsBigLand(d) && d.params.produces_one_color; };
     // The entering Vale is not on the battlefield yet but is kept: one any-colour source (a Field is on it already).
@@ -75951,7 +75976,14 @@ static bool BsSunCastableWith(const GameState& s, int controller, const CardDefi
     probe.active_player_index = controller;
     auto untap_ours = [&]()
     { for (Permanent& pm : probe.battlefield) { if (pm.controller_index == controller) { pm.tapped = false; } } };
-    if (next_turn) { untap_ours(); }
+    if (next_turn)
+    {
+        // Mana floated this turn expires before the next turn's Sun cast.
+        probe.floating_mana = ManaPool{};
+        probe.floating_creature_mana = ManaPool{};
+        probe.floating_bigspell_mana = ManaPool{};
+        untap_ours();
+    }
     if (hi >= 0)
     {
         Player& pl = probe.players[static_cast<std::size_t>(controller)];
@@ -75973,6 +76005,9 @@ static bool BsTutorSunRoutePays(const GameState& s, int controller, const ManaCo
         probe.active_player_index = controller;
         if (next_turn)
         {
+            probe.floating_mana = ManaPool{};
+            probe.floating_creature_mana = ManaPool{};
+            probe.floating_bigspell_mana = ManaPool{};
             for (Permanent& pm : probe.battlefield)
             { if (pm.controller_index == controller) { pm.tapped = false; } }
         }

@@ -5367,9 +5367,10 @@ public:
     // of battlefield indices; -1 = the entering Lotus Field counted before it is on the battlefield): it may only drop
     // entries, never add or reorder one. Autonomous play only (the caller skips it under human play). Default: keep all.
     // `def` = the entering Lotus land (a Vale / Ruins is not on the battlefield yet; a Field is).
+    // `self_index` identifies that entering Field at resolution; -1 is its virtual count-only slot.
     virtual void LotusSacrificeRestrict(const GameState& s, int controller, const CardDefinition& def,
-                                        std::vector<std::vector<int>>& picks) const
-    { (void)s; (void)controller; (void)def; (void)picks; }
+                                        int self_index, std::vector<std::vector<int>>& picks) const
+    { (void)s; (void)controller; (void)def; (void)self_index; (void)picks; }
     virtual std::vector<int> LotusSacrificeRanking(const GameState& s, int controller,
                                                    const std::vector<int>& land_indices) const
     {

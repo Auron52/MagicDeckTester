@@ -60263,7 +60263,8 @@ inline std::vector<std::vector<int>> LotusSacrificePicksImpl(const GameState& st
         if (replacement && p.tapped) { continue; }
         elig.push_back(i);
     }
-    (void)self_index;   // the entering Field is ON the battlefield, so it is already in `elig`
+    // The entering Field is ON the battlefield, so it is already in `elig`; pass its identity
+    // to the provider so a deck-specific restriction can distinguish it from older Fields.
     const bool vself = virtual_self && !replacement;   // count-only: the Field that has not entered yet
     const int total = static_cast<int>(elig.size()) + (vself ? 1 : 0);
     if (total <= need)
@@ -60316,7 +60317,8 @@ inline std::vector<std::vector<int>> LotusSacrificePicksImpl(const GameState& st
     rec(rec, 0, need);
     // The provider's restriction (DecisionProvider::LotusSacrificeRestrict; Blood Sun B13 collapses it to ONE pair),
     // autonomous play only: a human is offered every land.
-    if (out.size() > 1 && !HumanPlayActive()) { ResolveProvider(state).LotusSacrificeRestrict(state, controller, def, out); }
+    if (out.size() > 1 && !HumanPlayActive())
+    { ResolveProvider(state).LotusSacrificeRestrict(state, controller, def, self_index, out); }
     return out;
 }
 inline std::vector<std::vector<int>> LotusSacrificePicks(const GameState& state, int controller,
