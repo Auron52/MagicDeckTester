@@ -102791,7 +102791,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // drop-available path fanned EVERY axis, and every one of those variants was inert because no
     // continuation pin was ever installed.
     const bool cont_axes_only = g_bp_enum_depth > 0;
-    // Keep both payments of a lone Brainstorm on Skerry + Steam Vents. Mode 2
+    // Keep both payments of Brainstorm on Skerry + Steam Vents. Mode 2
     // banks Vents's {U} before the draw; its ordinary sibling remains available.
     // Only the decision being committed needs this payment branch now. A future
     // turn is re-solved at its own root; fanning it in every lookahead inflated
@@ -102813,7 +102813,11 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             std::vector<TurnSolver::Plan> extra;
             for (const TurnSolver::Plan& p : all)
             {
-                if (p.tapmode_choice != 0 || !p.land_to_play.empty() || p.actions.size() != 1
+                const bool trailing_halberdier = p.actions.size() == 2
+                    && p.actions[1].kind == Action::Kind::Suspend
+                    && p.actions[1].card_name == "Keldon Halberdier";
+                if (p.tapmode_choice != 0 || !p.land_to_play.empty()
+                    || (p.actions.size() != 1 && !trailing_halberdier)
                     || p.actions[0].kind != Action::Kind::CastFromHand
                     || p.actions[0].card_name != "Brainstorm") { continue; }
                 TurnSolver::Plan v = p;

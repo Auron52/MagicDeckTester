@@ -386,6 +386,36 @@ TEST_CASE("worldfire: searched Brainstorm keeps an optional blue bank on Skerry 
     CHECK(s.floating_mana.blue == 1);
 }
 
+TEST_CASE("worldfire: blue bank also covers Brainstorm followed by Halberdier suspend")
+{
+    if (!EnvOn("MTG_WF_BRAINSTORM_BLUE_BANK")) { return; }
+    WorldfireProvider prov;
+    GameState s = WFTutorBase(0);
+    s.m_provider = &prov;
+    s.players[0].lands_played_this_turn = 1;
+    WFPut(s, "Sandstone Needle", 38);
+    s.battlefield.back().counters.Add(Counter::Type::Depletion, 2);
+    WFPut(s, "Steam Vents", 54);
+    WFPut(s, "Saprazzan Skerry", 44);
+    s.battlefield.back().counters.Add(Counter::Type::Depletion, 2);
+    s.players[0].hand = {WFCard("Brainstorm", 30), WFCard("Keldon Halberdier", 31)};
+    const bool saved = g_searched_play;
+    TurnSolver::SetSearchedPlay(true);
+    const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+    TurnSolver::SetSearchedPlay(saved);
+    bool ordinary = false, banked = false;
+    for (const auto& p : plans)
+    {
+        if (p.actions.size() != 2 || p.actions[0].card_name != "Brainstorm"
+            || p.actions[1].kind != Action::Kind::Suspend
+            || p.actions[1].card_name != "Keldon Halberdier") { continue; }
+        ordinary |= p.tapmode_choice == 0;
+        banked |= p.tapmode_choice == 2;
+    }
+    CHECK(ordinary);
+    CHECK(banked);
+}
+
 TEST_CASE("worldfire provider: Rift Bolt is held until the combo; Halberdier is never held")
 {
     WorldfireProvider prov;
