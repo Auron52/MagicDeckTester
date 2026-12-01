@@ -1,16 +1,8 @@
 {
  "entries": [
   {
-   "branch": "bloodsun-ship",
-   "head_since": "2026-12-01T22:40:39Z",
-   "heartbeat": "2026-12-01T23:11:09Z",
-   "host": "8854e545ddab",
-   "id": "8854e545ddab:bloodsun-ship",
-   "joined": "2026-12-01T22:40:39Z",
-   "note": ""
-  },
-  {
    "branch": "wip/wf-combined-pay",
+   "head_since": "2026-12-01T23:11:23Z",
    "host": "839667a3a15d",
    "id": "839667a3a15d:wip/wf-combined-pay",
    "joined": "2026-12-01T23:09:09Z",
