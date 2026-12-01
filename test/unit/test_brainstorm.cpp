@@ -21,6 +21,7 @@
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
 #include "ai/AIEngine.h"
+#include "ai/DecisionProviders.h"
 #include "ai/TurnSolver.h"
 #include "ai/HeuristicArm.h"
 #include "ai/SearchBudget.h"
@@ -425,6 +426,79 @@ TEST_CASE("Brainstorm: PutBackPickAt == PutBackCandidates rank for rank (random 
         }
     }
     CHECK(checked > 2000);
+}
+
+TEST_CASE("Brainstorm: default put-back keeps planned copies and leaves searched pins alone")
+{
+    GameState pre = BoardBs({"Ponder", "Seething Song", "Island", "Keldon Halberdier"}, {"Island"});
+    TurnSolver::Plan default_plan;
+    Action brainstorm;
+    brainstorm.kind = Action::Kind::CastFromHand;
+    brainstorm.card_name = "Brainstorm";
+    brainstorm.hand_index = 0;
+    default_plan.actions.push_back(brainstorm);
+    Action ponder;
+    ponder.kind = Action::Kind::CastFromHand;
+    ponder.card_name = "Ponder";
+    ponder.hand_index = 1;
+    default_plan.actions.push_back(ponder);
+    if (PlanPutBackKeepOn())
+    {
+        static WorldfireProvider provider;
+        pre.m_provider = &provider;
+        CHECK(TurnSolver::PutBackKeepNumbers(pre, default_plan) == std::vector<int>{20, 21});
+        default_plan.putback_group = 7;
+        CHECK(TurnSolver::PutBackKeepNumbers(pre, default_plan).empty());
+        default_plan.putback_group = 0;
+        default_plan.putback_choice = 1;
+        CHECK(TurnSolver::PutBackKeepNumbers(pre, default_plan).empty());
+        pre.m_provider = nullptr;
+    }
+    GameState s = pre;
+    s.players[0].hand.erase(s.players[0].hand.begin());
+    const auto candidates = PutBackCandidates(s, 0, 2);
+    REQUIRE(candidates.size() > 2u);
+    const int keep = s.players[0].hand[static_cast<std::size_t>(candidates[0][0])].m_number;
+    const std::vector<int> outer{keep};
+    PlanPutBackKeepScope scope(outer);
+    CHECK(g_plan_putback_keep == &outer);
+    {
+        const std::vector<int> inner{9999};
+        PlanPutBackKeepScope nested(inner);
+        CHECK(g_plan_putback_keep == &inner);
+    }
+    CHECK(g_plan_putback_keep == &outer);
+    if (!PlanPutBackKeepOn()) { return; }
+
+    std::vector<std::pair<int, int>> expected;
+    for (const auto& c : candidates)
+    { expected.emplace_back(s.players[0].hand[static_cast<std::size_t>(c[0])].m_number,
+                            s.players[0].hand[static_cast<std::size_t>(c[1])].m_number); }
+    for (int k = 0; k < static_cast<int>(candidates.size()); ++k)
+    {
+        GameState t = s;
+        { ScriptedPutBack pin(k == 0 ? -1 : k); ResolvePutBackFromHand(t, 0, 2, kBs); }
+        const auto pair = std::make_pair(t.players[0].library[0].m_number, t.players[0].library[1].m_number);
+        if (k == 0) { CHECK(pair.first != keep); CHECK(pair.second != keep); }
+        else { CHECK(pair == expected[static_cast<std::size_t>(k)]); }
+    }
+
+    GameState dup = BoardBs({"Ponder", "Ponder", "Island", "Seething Song"}, {"Island"});
+    dup.players[0].hand.erase(dup.players[0].hand.begin());
+    const std::vector<int> first_copy{dup.players[0].hand[0].m_number};
+    PlanPutBackKeepScope dup_scope(first_copy);
+    bool checked_last_copy = false;
+    const PutBackPick width = PutBackPickAt(dup, 0, 2, 0);
+    for (int k = 0; k < width.count; ++k)
+    {
+        const PutBackPick p = PutBackPickAt(dup, 0, 2, k);
+        const int a = dup.players[0].hand[static_cast<std::size_t>(p.idx[0])].m_number;
+        const int b = dup.players[0].hand[static_cast<std::size_t>(p.idx[1])].m_number;
+        if ((a == first_copy[0] && b != dup.players[0].hand[1].m_number)
+            || (b == first_copy[0] && a != dup.players[0].hand[1].m_number))
+        { CHECK_FALSE(PutBackTouchesPlanKeep(dup, 0, p)); checked_last_copy = true; break; }
+    }
+    CHECK(checked_last_copy);
 }
 
 // THE TWO BUDGET LEVERS ARE INERT AT AN UNLIMITED BUDGET. MTG_PUTBACK_PRICE (extra units per put-back

@@ -2774,6 +2774,7 @@ public:
     // after-all-casts plan (enumerated without the land). The hand-index maps (the sac axis's
     // build_hmap, the new-only filter) key on it.
     static bool PlanCastsEnumeratedPostDrop(const Plan& p);
+    static std::vector<int> PutBackKeepNumbers(const GameState& state, const Plan& p);
 
     // ...and the test that decides WHICH SITE NUMBER the resulting breakpoint gets: does an EXISTING
     // param-keyed class already claim this cast? Site 10 is the FALLBACK for what the whitelists

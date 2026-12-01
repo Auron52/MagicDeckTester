@@ -40777,6 +40777,40 @@ bool TurnSolver::PlanCastsEnumeratedPostDrop(const Plan& p)
         && p.land_slot != kLandSlotAfterCasts;
 }
 
+std::vector<int> TurnSolver::PutBackKeepNumbers(const GameState& state, const Plan& plan)
+{
+    std::vector<int> out;
+    // A searched put-back fan already has an explicit rank for each candidate. This
+    // rule only adjusts the provider's default when that fan was pruned.
+    if (!PlanPutBackKeepOn() || plan.putback_group != 0 || plan.putback_choice >= 0
+        || std::strcmp(ResolveProvider(state).Name(), "Worldfire") != 0) { return out; }
+    if (std::none_of(plan.actions.begin(), plan.actions.end(), [](const Action& a)
+        { return a.kind == Action::Kind::CastFromHand && a.card_name == "Brainstorm"; })) { return out; }
+    const Player& ap = state.ActivePlayer();
+    int removed = -1;
+    if (PlanCastsEnumeratedPostDrop(plan))
+    {
+        for (std::size_t i = 0; i < ap.hand.size(); ++i)
+        {
+            const Card& c = ap.hand[i];
+            if (c.m_name != plan.land_to_play || c.m_impulse_no_land) { continue; }
+            if (!PlayableAsLand(CardDatabase::Instance().LookupCached(c))) { continue; }
+            if (removed < 0) { removed = static_cast<int>(i); }
+            if (c.m_is_staged) { removed = static_cast<int>(i); break; }
+        }
+    }
+    for (const Action& a : plan.actions)
+    {
+        if (a.kind != Action::Kind::CastFromHand || a.hand_index < 0) { continue; }
+        const int pre = removed >= 0 && a.hand_index >= removed ? a.hand_index + 1 : a.hand_index;
+        if (pre < 0 || pre >= static_cast<int>(ap.hand.size())) { continue; }
+        const Card& c = ap.hand[static_cast<std::size_t>(pre)];
+        if (c.m_name != a.card_name) { continue; }
+        if (std::find(out.begin(), out.end(), c.m_number) == out.end()) { out.push_back(c.m_number); }
+    }
+    return out;
+}
+
 bool TurnSolver::TopLandNewlyPlayable(int top_snapshot, const GameState& state, bool drop_reserved)
 {
     if (!state.deck_has_top_land_play || drop_reserved) { return false; }
@@ -78310,6 +78344,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                             int caller_line)
 {
     PrePlanShare* const pps = PrePlanShareTake(state);   // armed by a sibling loop for exactly this board
+    const std::vector<int> pb_keep = bp_resume == nullptr ? TurnSolver::PutBackKeepNumbers(state, plan) : std::vector<int>{};
+    PlanPutBackKeepScope _pb_keep_scope(pb_keep, bp_resume == nullptr && !pb_keep.empty());
     g_apply_caller_line = caller_line;
     ScriptedKeranosTargets _skeranos(plan.keranos_targets,
         g_keranos_probe_offer != nullptr && g_apd_depth + 1 == g_keranos_probe_depth

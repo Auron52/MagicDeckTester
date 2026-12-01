@@ -4630,6 +4630,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     }
 
     TurnSolver::Plan plan;  // empty plan == do nothing this phase
+    std::vector<int> pb_keep_exec;
+    bool pb_keep_captured = false;
     bool fd_plan_committed = false;  // full-depth: plan came from the committed line
     // ...and that line reached a VERIFIED win (the search finished). A one-turn estimate commit is
     // committed but NOT verified: its breakpoints may re-solve on information the search never saw.
@@ -5333,6 +5335,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             // keep (Galadriel seed 9101 gi1/gi2/gi6 T5, MTG_TRACE=legend pinned=0). WritePostApplyStatePins below
             // writes the same value again (idempotent).
             if (plan.legend_keep_turn != 0) { SetLegendKeepNow(state, plan.legend_keep_turn); }
+            // Capture the plan's exact hand copies BEFORE its land drop shifts hand indices.
+            pb_keep_exec = TurnSolver::PutBackKeepNumbers(state, plan);
+            pb_keep_captured = true;
             if (fold_land && plan.land_decided && !plan.land_to_play.empty())
             {
                 const CardDefinition* ld = CardDatabase::Instance().Lookup(plan.land_to_play);
@@ -5408,6 +5413,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             }
         }
     }
+    if (!pb_keep_captured) { pb_keep_exec = TurnSolver::PutBackKeepNumbers(state, plan); }
 
     // Deploy a creature from hand via Aether Vial (lords boost subsequent spell evals).
     auto deploy_via_vial = [&](const std::string& name, const std::string& etb_pin = std::string())
@@ -5511,6 +5517,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     ScriptedSagaCh1 _ssc1_exec(plan.saga_ch1_choice);
     ScriptedReorder _sr_exec(plan.ponder_choice);   // executor/rollout lockstep for the Ponder disposition
     ScriptedPutBack _sputback_exec(plan.putback_choice);   // executor/rollout lockstep for the Brainstorm put-back
+    PlanPutBackKeepScope _pb_keep_exec(pb_keep_exec, !pb_keep_exec.empty());
     // BLIND SEARCH (blindsearch; off => null => byte-identical): the real game's put-back / Ponder choice is made
     // at the resolution, after the reveal, by the blind chooser (never inside a trial game).
     blindsearch::DrawChooser _bdc_obj(*this, is_pre_combat_main);

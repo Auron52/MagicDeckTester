@@ -56101,6 +56101,22 @@ inline void ReorderTopNoShuffle(GameState& state, int n, const std::string& sour
 // second)"): the hand is `examined`, every card is legal, the reply is the card to place; the put-back
 // is mandatory, so -1 takes the default.
 inline thread_local int g_scripted_putback_choice = -1;   // -1 = the provider's default (ordinal 0)
+// MTG_PLAN_PUTBACK_KEEP: planned-hand-copy reservation for a Worldfire
+// Brainstorm whose searched put-back fan is pruned to the default. Default on;
+// =0 restores the provider's unmodified first candidate for A/B comparison.
+inline bool PlanPutBackKeepOn() { static const bool on = EnvOn("MTG_PLAN_PUTBACK_KEEP", true); return on; }
+inline thread_local const std::vector<int>* g_plan_putback_keep = nullptr;
+struct PlanPutBackKeepScope
+{
+    explicit PlanPutBackKeepScope(const std::vector<int>& keep, bool install = true)
+        : saved(g_plan_putback_keep), active(install)
+    { if (active) { g_plan_putback_keep = &keep; } }
+    ~PlanPutBackKeepScope() { if (active) { g_plan_putback_keep = saved; } }
+    PlanPutBackKeepScope(const PlanPutBackKeepScope&) = delete;
+    PlanPutBackKeepScope& operator=(const PlanPutBackKeepScope&) = delete;
+    const std::vector<int>* saved;
+    bool active;
+};
 // What the LAST autonomous put-back resolved: its candidate count and the rank it took (the pin's,
 // clamped, or 0 for the default). Read by ApplyPlanDirect for the put-back fold (PutBackFoldMemo in
 // TurnSolver.cpp); -1 when nothing (or a human) resolved one.
@@ -56751,6 +56767,43 @@ inline std::vector<int> PutBackFirstCandidate(const GameState& state, int contro
     return out;
 }
 
+inline void PutBackRemapLastCopies(const GameState& state, const Player& pl,
+                                   const int* pick, int take, int* remap)
+{
+    for (int j = 0; j < take; ++j)
+    {
+        const int orig = pick[j];
+        const std::uint64_t k = PutBackClassKey(state, pl.hand[static_cast<std::size_t>(orig)]);
+        int best = orig;
+        for (int i = static_cast<int>(pl.hand.size()) - 1; i >= 0; --i)
+        {
+            const Card& c = pl.hand[static_cast<std::size_t>(i)];
+            if (!PutBackEligible(c) || PutBackClassKey(state, c) != k) { continue; }
+            bool used = false;
+            for (int q = 0; q < j; ++q) { if (remap[q] == i) { used = true; break; } }
+            if (used) { continue; }
+            best = i;
+            break;
+        }
+        remap[j] = best;
+    }
+}
+
+inline bool PutBackTouchesPlanKeep(const GameState& state, int controller, const PutBackPick& p)
+{
+    if (g_plan_putback_keep == nullptr || g_plan_putback_keep->empty() || p.take <= 0) { return false; }
+    const Player& pl = state.players[controller];
+    int remap[2];
+    PutBackRemapLastCopies(state, pl, p.idx, p.take, remap);
+    for (int j = 0; j < p.take; ++j)
+    {
+        const int num = pl.hand[static_cast<std::size_t>(remap[j])].m_number;
+        if (std::find(g_plan_putback_keep->begin(), g_plan_putback_keep->end(), num) != g_plan_putback_keep->end())
+        { return true; }
+    }
+    return false;
+}
+
 // Resolve the put-back: choose (pin / human / default), then move the cards from hand to the library
 // top so that pick[0] is drawn first. Shared by the executor (EffectHandler::ResolveDrawSpell) and the
 // rollout (apply_one's DrawSpell branch) -- lockstep by construction.
@@ -56760,7 +56813,25 @@ inline void ResolvePutBackFromHand(GameState& state, int controller, int n,
     if (n <= 0) { return; }
     // The candidate at the pinned rank (clamped) or the default (rank 0), and the list's length --
     // PutBackPickAt for n <= 2, the reference list otherwise. Identical to indexing the full list.
-    const int want = g_scripted_putback_choice >= 0 ? g_scripted_putback_choice : 0;
+    const int logical_want = g_scripted_putback_choice >= 0 ? g_scripted_putback_choice : 0;
+    int want = logical_want;
+    if (PlanPutBackKeepOn() && n == 2 && !discard_instead && source == "Brainstorm"
+        && g_scripted_putback_choice < 0
+        && g_plan_putback_keep != nullptr && !g_plan_putback_keep->empty()
+        && g_play_dig_chooser == nullptr && g_blind_draw_chooser == nullptr)
+    {
+        const PutBackPick base = PutBackPickAt(state, controller, n, 0);
+        if (base.count > 1 && PutBackTouchesPlanKeep(state, controller, base))
+        {
+            for (int k = 1; k < base.count; ++k)
+            {
+                const PutBackPick candidate = PutBackPickAt(state, controller, n, k);
+                if (PutBackTouchesPlanKeep(state, controller, candidate)) { continue; }
+                want = k;
+                break;
+            }
+        }
+    }
     int count = 0, take = 0;
     const int* pick = nullptr;
     PutBackPick fast;
@@ -56794,7 +56865,7 @@ inline void ResolvePutBackFromHand(GameState& state, int controller, int n,
     }
     if (count <= 0) { return; }
     g_putback_resolved_w = count;
-    g_putback_resolved_i = 0;
+    g_putback_resolved_i = std::min(want, count - 1);
     std::vector<int> chosen;   // human play's pick (one card at a time)
     if (g_scripted_putback_choice >= 0)
     {
@@ -56896,23 +56967,7 @@ inline void ResolvePutBackFromHand(GameState& state, int controller, int n,
     int remap[8];
     if (pick != nullptr && pick != chosen.data() && take <= 8)
     {
-        for (int j = 0; j < take; ++j)
-        {
-            const int orig = pick[j];
-            const std::uint64_t k = PutBackClassKey(state, pl.hand[static_cast<std::size_t>(orig)]);
-            int best = orig;
-            for (int i = static_cast<int>(pl.hand.size()) - 1; i >= 0; --i)
-            {
-                const Card& c = pl.hand[static_cast<std::size_t>(i)];
-                if (!PutBackEligible(c) || PutBackClassKey(state, c) != k) { continue; }
-                bool used = false;
-                for (int q = 0; q < j; ++q) { if (remap[q] == i) { used = true; break; } }
-                if (used) { continue; }
-                best = i;
-                break;
-            }
-            remap[j] = best;
-        }
+        PutBackRemapLastCopies(state, pl, pick, take, remap);
         pick = remap;
     }
     // MTG_SCRY_TRACE=<turn> also covers the put-back (diagnostic, print-only).
