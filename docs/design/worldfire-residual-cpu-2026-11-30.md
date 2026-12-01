@@ -38,4 +38,14 @@ Fresh shipped-play A/B (`build/scratch/wf-residual/tutor_heldout.json`, same fin
 
 Other Worldfire order cases remain. Seeds 33001227 and 33001295 need Ponder before Brainstorm; 33001151 and 33001952 reorder rituals; the others mix cantrips, rituals and suspend. A payable-order rescue needs to cover these without changing the user-owned cast ranks. The wider CPU premium of the shipped line levers also remains; the converter-spent guard trims only its converter strand.
 
+### 2026-12-01: Ponder-before-Brainstorm searched-variant trial (not shipped)
+
+A searched plan variant swapped only Ponder/Brainstorm slots, retaining the original plan and every tutor, ritual and suspend position. It cleared the six APPLY-DROP-ORDER events on seeds 33001227 and 33001295; the four-seed oracle replay fell from seven events to the one Seething Song/Irencrag Feat event on 33001952. The focused unit and all 4,410 unit cases passed. On the fresh 2,000-game standard Worldfire A/B (`build/scratch/wf-residual/ponder_heldout_*.out`), it had four faster and four slower games, net **one extra win turn**, and +1.2% search units (60,073,814 to 60,799,333). The 500-game 2HG arm had no win-turn changes. All four slower standard games recovered the baseline turn and play digest at depth 8/unlimited budget (`ponder_slower_d8_*.out`). This misses the no-worse-per-deck shipped-play bar, so the trial code was removed. A lower-cost order rescue is still needed.
+
+### 2026-12-01: cast-cap ritual before draw trial (not shipped)
+
+The remaining seed 33001952 is a real drop. The combined `MTG_TAPDBG` and `MTG_DBG_MULTI` trace (`ritual_combo_diag.err`) shows Brainstorm cast first and put Irencrag Feat back; Seething Song then casts, and the planned Feat has `hand=0->0`. A searched order that rotates an ordinary ritual before the cast-cap ritual, marks the plan `searched_order`, and puts both before Brainstorm clears that oracle event (7 to 6 APPLY-DROP-ORDER events in the same four-seed replay). The focused unit and all 4,410 unit cases passed.
+
+The 2,000-game standard Worldfire held-out A/B (`cap_heldout_*.out`) had zero faster and one slower game, net one extra win turn; the 500-game 2HG arm also had zero faster and one slower, net one extra turn. Search units rose from 60,073,814 to 60,385,740 (+0.5%). This misses the no-worse-per-deck bar in both shapes, so the trial code was removed. The next rescue should make the payable plan's realisation match its chosen order without adding a searched branch to every matching subset.
+
 Source lead for the remaining cases: `PayableCastOrderCoreImpl` enters its ordinary order search only when it sees a funding producer or reveal-cost cast. The tutor fix keeps two searched plans across the draw breakpoint; other cantrip and ritual permutations need their own sound, bounded search path or apply-order rescue.
