@@ -56,6 +56,13 @@ costs, types, and P/T were fetched for each new card before implementation.
 - Smoke, regression, and overnight Treefolk ground truth were rebaselined after per-game attribution. Every searched slower game (6, 42, and 94 respectively) had a different kept hand. The 2 regression and 12 overnight same-hand digest changes matched the old digest when lookahead bottoming was restored, isolating bottoming-method residue rather than a play-logic leak.
 - The shipped policy and poolable raw sidecar are compressed in the deck folder. Replaying all four smoke keys against the compressed policy matched the accepted per-game logs byte for byte. The full unit suite and ground-truth consistency check passed.
 
+## Value-leaf generation and sparse ladder (2026-12-01)
+
+- The frozen run used commit `f21212db7`, including the adopted exhaustive mulligan policy. It dumped 2,500 games into 13,087 unique training rows and fitted a 120-tree model (held-out RMSE 0.3161 turns). Its 52-cell matrix completed 20,800 games without an intractable cell.
+- The learned leaf was **rejected for play** after eight paired seeds of 1,000 games: 5.23388 average turns versus 5.23262 live, a +0.00125-turn difference (paired t +0.76), with 1.669 times the engine work units. The leafless escalation, leafless final-depth pass, and emulated ladder also failed the adoption bar. The trained model is retained as `Treefolk.value.DISABLED.json`; only `Treefolk.value.json` activates a play sidecar.
+- The final sparse heuristic ladder screen used eight fresh paired seeds of 500 games. It finished six games a turn earlier and none later (mean -0.00150 turns, paired t -2.45), with 0.9821 times the work units. The adopted live sidecar contains only `{"value_play":{"ladder":"sparse"}}`; it does not activate the rejected learned leaf.
+- The focused smoke and regression gate passed 679 scenarios and replayed 1,012 saved references with no play drift or decision gap. All three Treefolk smoke keys were unchanged. The four regression keys had one changed game: d5 seed 2002, game 83 won on turn 5 instead of 6. The sparse ladder cast two Treefolk Harbingers on turn 3, tutored Dauntless Dourbark, and won on turn 5; the old line did not cast either Harbinger until turn 5. No game became slower. The changed regression key was accepted after this per-game audit; the periodic overnight tier remains for its normal pooled run.
+
 ## Codex-play sweep
 
 - commit: `c320685cacbe` plus the uncommitted Treefolk implementation in this analysis; the rebuilt binary was used for the corrected repro and seeds 500010–500014.
