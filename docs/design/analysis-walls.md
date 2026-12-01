@@ -97,6 +97,23 @@ enter draws; the play events (`--claude-play ... --choices 1 --choices-then-auto
 * Harness (no profile, seeds 880001 d3 b20 x100 / 880501 d5 b40 x60, after both fixes): `[nonconv]` 0, `[fd-diverge]` 0.
   d3 99/100 won, avg 4.74 (pre-fix 4.73: gi15 T5->T6, recovers T5 at d8 b0); d5 60/60, avg 4.5667 (unchanged).
 
+## Regression suite (Stage 4-bis / 5j, 2026-12-01)
+
+* **Cost gate** (`suite_gate.py --cost decks/Walls`, one pooled regression run of walls + hinata, Release):
+  walls **8265 ms/game** (worst shape `walls2hg_regression_d5_b20`) vs hinata **7007 ms/game** in the same run =
+  **1.18x** (limit 3x) -> PASS. `suite_gate.py --require` passes.
+* **Rows** (`cb7be1131`; ENTRY shape copied from Stuffy Doll; no `value_play` block, so the d5 rows are d5 b20):
+  smoke d0 1000 / d3 50 b10 / d5 100 b20 / walls2hg d5 25; regression d0 1000 / d3 50 / d5 2x150 / walls2hg d5 75 +
+  budget-0 backstop s30071 (d3, d5, 5 games); overnight ENTRY set d0 4x2000 / d3 125 / d5 4x300 / walls2hg d5 4x75 +
+  backstop s30151. walls2hg because Tree of Redemption exchanges your life with its toughness (30 team life).
+* **Backstop screen**: 16 5-game blocks (30001..30151 step 10) at d3/d5 b0, abandon_units 2e6. The budget-0 tail is
+  heavy (24 of 160 games hit the cap); 30071 and 30151 were the cheapest clean blocks (slowest game ~9 s).
+* **Walls cost per tier** (pre-fix binary, core-s): smoke 949, regression 2069, overnight 7513.
+* **GT status**: regression GT accepted in `cb7be1131` on the PRE-FIX binary (d0 5.8820, d3 4.8400, d5 4.6867 /
+  4.6267, walls2hg 5.1200, backstops 4.0000). Smoke and overnight were run but NOT accepted: a Walls play fix
+  (the payer tapping a Formation-granted attacker) is landing first. All three tiers are to be re-run and accepted after
+  it; the steps are in `logs/walls/suite-handoff.md`.
+
 ## Stage 5 verdicts
 
 (not run)
