@@ -13,6 +13,7 @@
 #include "LandPlay.h"
 #include "Combat.h"
 #include "EngineFlags.h"
+#include "BloodSunFailedGrim.h"
 #include "TurnSolver.h"
 #include "TranspositionTable.h"
 #include "SearchBudget.h"
@@ -7208,10 +7209,16 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 m_cast_riders = CastRiders::Of(a); cast_by_name(a.card_name, a.tutor_target, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.free_cast, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked); resolve_now(); walker_cast_activation(a);
                 const bool cont_cast_paid = last_cast_paid;   // before the nested re-solve overwrites it
                 const bool put_armed_c = put_in_hand_armed(BpNameOf(a));
+                // A failed Grim Tutor cast cannot add a card to hand. In Blood
+                // Sun continuations, retrying it at the same breakpoint can
+                // re-solve an unchanged state until the recursion cap.
+                const bool bs_failed_grim = BloodSunNoFailedGrimBpOn() && !cont_cast_paid
+                    && a.card_name == "Grim Tutor"
+                    && std::string(ResolveProvider(state).Name()) == "BloodSun";
                 // MTG_EXEC_FAILED_CAST_NO_RESOLVE: an UNPAID continuation cast opens no nested
                 // breakpoint either (the rollout's continuation apply_one returns before arming).
                 if ((is_draw_engine(BpNameOf(a)) || put_armed_c)
-                    && (cont_cast_paid || !ExecFailedCastNoResolve()))
+                    && (cont_cast_paid || (!ExecFailedCastNoResolve() && !bs_failed_grim)))
                 {
                     rdb_site = CardDatabase::Instance().Lookup(BpNameOf(a));
                     pin_rdb_hand();

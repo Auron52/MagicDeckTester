@@ -33,6 +33,7 @@
 #include "EquivalenceDiscovery.h"
 #include "SlowRollouts.h"
 #include "../ai/AIEngine.h"
+#include "../ai/BloodSunFailedGrim.h"
 #include "../ai/MulliganProfileIO.h"
 #include "../cards/CardDatabase.h"
 #include "../core/GameEngine.h"
@@ -856,6 +857,17 @@ static std::string RolloutConfigDigest(const Decklist& deck, const MulliganProfi
         const uint64_t d = digests[gi];
         for (int b = 0; b < 8; ++b)
         { fold ^= static_cast<uint8_t>((d >> (b * 8)) & 0xff); fold *= 1099511628211ULL; }
+    }
+    // The 64-game battery can miss a rare failed-Grim continuation even though
+    // it changes a mulligan cell's charged work and potentially its play.
+    // Stamp this Blood Sun policy explicitly so an old journal/cache cannot be
+    // resumed or pooled across the switch just because the battery missed it.
+    if (std::any_of(deck.mainboard.begin(), deck.mainboard.end(),
+                    [](const Card& c) { return c.m_name == "Blood Sun"; }))
+    {
+        fold = Fnv(BloodSunNoFailedGrimBpOn()
+                       ? "bloodsun-failed-grim-bp-v1:on"
+                       : "bloodsun-failed-grim-bp-v1:off", fold);
     }
     char buf[17];
     std::snprintf(buf, sizeof(buf), "%016llx", static_cast<unsigned long long>(fold));
