@@ -201,7 +201,7 @@ static int RunExhaustiveKeepMode(const AnalyzerArgs& a)
     // "uniform", which silently ran with no continuous pool, no journal, no gen-time projection and no
     // slow-cell report. See docs/design/keepgen-no-off-switches.md. FLIP_EPS is the stop threshold;
     // R_BATCH the per-wave add -- those tune the schedule without being able to switch it off.
-    cfg.r_batch   = env_int("MTG_KEEP_R_BATCH", 16, 1);
+    cfg.r_batch   = env_int("MTG_KEEP_R_BATCH", 8, 1);
     cfg.flip_eps  = []{ const char* s = std::getenv("MTG_KEEP_FLIP_EPS");
                         return (s && *s) ? std::max(0.0, std::atof(s)) : 0.10; }();   // USER 2026-10-18: 0.10 for every run
     cfg.se_prior  = []{ const char* s = std::getenv("MTG_KEEP_SE_PRIOR");
