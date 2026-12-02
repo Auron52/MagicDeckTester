@@ -832,7 +832,9 @@ TEST_CASE("ctrl_block keyword audit: first strike, deathtouch, flying / reach, m
 TEST_CASE("ctrl_block attack clock: attack-trigger self-pumps are applied (Goblin Piledriver)")
 {
     // Piledriver is 1/2 on the board: a 2/2 blocker kills it and survives. Attacking beside two other Goblins it is
-    // 5/2: the same blocker only trades. So it is not held; the two 1/1 Goblins the 2/2 kills are.
+    // 5/2: the same blocker only trades, so in the full attack it is not threatened -- the projection sees 5 + 1
+    // through, not 1 + 1 + 1. The clock still does not pay at 20, so the two 1/1 Goblins the 2/2s kill stay home;
+    // and then Piledriver would attack ALONE as a 1/2, threatened again, so the fixpoint holds it too.
     GameState s = CbFresh(kCbRule);
     const int pd = CbReal(s, "Goblin Piledriver", 101, 0);
     const int g1 = CbGoblin(s, "1/1 goblin a", 1, 1, 102);
@@ -840,8 +842,14 @@ TEST_CASE("ctrl_block attack clock: attack-trigger self-pumps are applied (Gobli
     CbCreature(s, "2/2 x", 2, 2, 201, 1);
     CbCreature(s, "2/2 y", 2, 2, 202, 1);
     CHECK(ctrlblock::Threatened(s, s.battlefield[static_cast<std::size_t>(pd)]));
-    CHECK_FALSE(CbHold(s, pd));
+    const ctrlblock::ClockProjection pr = ctrlblock::ProjectAttack(s, 0, { 101, 102, 103 });
+    REQUIRE_FALSE(pr.through.empty());
+    CHECK(pr.through[0] == 5);                        // Piledriver 5/2 unblocked (the 2/2s take the 1/1s), pumped
     CHECK(CbHold(s, g1));
+    CHECK(CbHold(s, pd));
+    s.players[1].life = 5;                            // lethal now with the pump: everything attacks
+    CHECK_FALSE(CbHold(s, pd));
+    CHECK_FALSE(CbHold(s, g1));
 }
 
 TEST_CASE("ctrl_block attack clock: battle cry is in the projection (the White Knights gi 28 defect)")
