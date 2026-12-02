@@ -21,8 +21,10 @@ regression rows, 681 scenarios, 1,022 strict viewer references, both required
 suboptimal games, zero changed play, and 1,553 consistent GT logs. Held
 validation passed, and the batch landed as `4e8d51438` at 08:24 UTC. Windows
 CI run `46840974168` is pending. The fresh post-fix PGO block for games
-91,000–95,999 (`codex-worldfire-post-bazaar-20261202`) is running. See the
-dated Bazaar section of the Worldfire design note. While that block runs,
+91,000–95,999 (`codex-worldfire-post-bazaar-20261202`) completed with 81
+issues (71 APPLY-DROP, 10 APPLY-DROP-ORDER), zero gaps or caps, and identical
+oracle-on/off play. See the dated Bazaar section of the Worldfire design note.
+During that block,
 seed 30087401's 11 residual flags were traced to whole-turn prepayment
 tapping Steam Vents for blue before Feat needs its red. Disabling batch
 prepayment for that exact replay clears its flags with identical game output;
