@@ -99,3 +99,28 @@ binary/cards -- restart it from the primary checkout only after checking for unc
   viewer audit 5h, discard 5i, site-10 canon-audit root cause (75 untestable at apply@129826 without Well).
   Then Stage 6 report, push batch via push_queue (join once), then USER: "when all of those are finished, start
   the mulligan profile" (`mullgen.sh run decks/Clerics`, alone on the box, after suite membership).
+
+## Update ~13:40 UTC
+- 4-bis cost gate PASS: clerics 6559 ms/game vs hinata 30332 = 0.22x (`test/suite_cost.json` row, uncommitted, with the
+  `test/regression_cases.sh` rows).
+- canon site-10 agent (brief `logs/clerics/canon10-brief.md`, handoff `logs/clerics/canon10-handoff.md`): has a TEMP
+  DIAG hunk in primary `src/ai/TurnSolver.cpp` + a primary Release build under the lock; told to revert it after its
+  diag batch and move fix work to worktree `.claude/worktrees/canon10`. After the revert: rebuild primary Release at
+  HEAD, then run the three tiers `--deck=clerics,clerics2hg` and accept filtered.
+- claude-play sweep RUNNING: 16 Opus agents, seeds 50001-50016, frozen binary `build/scratch/clerics-sweep/mtg`
+  (= HEAD src build of 11:04), results `logs/clerics/sweep/s<S>.json`.
+
+## Update ~14:20 UTC
+- claude-play sweep DONE (16 Opus, seeds 50001-50016, `logs/clerics/sweep/`): search avg 5.625 = Claude avg 5.625;
+  14 ties, 50015 search faster (agent's bottom), 50014 Claude T5 vs search T6 at d5/d8 b0 -> ROOT-CAUSED: cast order
+  (no Clerics CastOrderRank; plan order kept on a tie; Champion-before-Speaker unfindable). Fix a68c6f021
+  (`MTG_CLERICS_WATCHER_ORDER`, watcher-first, default ON, PROVISIONAL, USER owns the cast order).
+- canon site 10 ROOT-CAUSED: Orzhov Basilica (Karoo) bounce arms site 10 with no PlanOpensBreakpoint clause -> canon
+  front casts declined cards ("play Karoo and hold" unfindable). Fix 4ef022b22 (moves EVERY Karoo deck). Handoff
+  `logs/clerics/canon10-handoff.md` (design alternative: exact fold at the arming, USER question).
+- Speaker cards.json note scoped to the Hammer list: 27b9a1bea.
+- RUNNING: `logs/clerics/fix-chain.sh` under heavy lock (build, unit, canon audit, s50014 on/off, FULL smoke) ->
+  `logs/clerics/fix/`, marker `logs/clerics/fix/DONE`. Baseline binary for A/B: build/scratch/clerics-sweep/mtg (pre-fix).
+- NEXT: smoke movers -> held-out A/B (old vs new binary) on moving Karoo decks + d8 b0 recovery of slower games;
+  Clerics watcher-order A/B (lever on/off); then accept smoke GT (all movers), regression (+clerics rows), clerics
+  overnight rows; commit rows + GT; Stage 6 report; push_queue join; then mullgen.
