@@ -117,3 +117,70 @@ enter draws; the play events (`--claude-play ... --choices 1 --choices-then-auto
 ## Stage 5 verdicts
 
 (not run)
+
+## Claude-play sweep findings (2026-12-01/02, fix agent)
+
+Sweep: 16 games, `logs/walls/sweep-results.jsonl` (seed 950000+gi, profile attached, AI benchmark d5 b200). Fix commit
+`da44b27c9` (all changes are `WallsProvider` overrides, so no other deck can move). Repros were re-mapped onto the
+fixed binary by plan CONTENT (`build/scratch/walls/fix/remap.py`), since plan indices shift once play changes.
+
+1. **BUG, FIXED -- the payer spent a Formation attacker (g4 T5, g15 T8).** Root cause: the generic creature band
+   ranks a SCALED dork first on an attack turn (`GenericProvider::ManaSourceRank`: F=64 for the scaler, F+1 for a
+   flat dork -- "one big body pays what N flat bodies would"), so a {G} grant took Overgrown Battlement (a granted or
+   grantable 4-damage attacker under Formation) over Birds (1 damage). The hold value never ran: the two had
+   different ranks. The autonomous K-block grant payment (`PayRepeatActivation` -> `TapForCostDirect`) reads the same
+   rank, so it made the same choice whenever a block reached the creature band; in the autonomous world Battlement's
+   GGG usually funds the +0/+1 pump instead, which is why the verify pass saw no lost kill. Fix:
+   `WallsProvider::ManaSourceRank` puts every band dork at F+1 (a plan casting the scaler's food keeps F+2) and
+   `ManaSourceHoldValue` orders them pre-combat by attack loss, spending the cheapest-loss subset of the band that
+   covers the bill net of untapped lands (so "Battlement pays GGG" still wins when Birds cannot cover it). And a
+   green-preserving land rule: within a plain-land tier a land that cannot make {G} pays first (Plains 9 before
+   Forest 10; g15's Formation generic took a Forest and the fifth grant had no green land left). Replays: g4 T5
+   Birds pays the third grant, Wall of Blossoms + Omens + Battlement attack for **12 = lethal, T5** (was 9, T6);
+   g15 T8 Plains pays the generic, **27 damage, T8 kill** (was 19, T9). Unit tests in `test_walls_cards.cpp`.
+2. **NOT A TAP LEAK -- a 0-damage combat attack (g4 T2).** No payment ran (`MTG_TAPDBG`: no Birds tap). Birds (0/1, no
+   Formation yet) was declared by the attack-everything default and tapped by combat; a 0-damage attack writes no
+   combat event, so it looked like a leak. Fixed anyway as a heuristic: `WallsProvider::ShouldAttackWith` keeps a mana
+   creature home when its swing deals 0 (no non-power value), so it keeps its mana for main 2.
+3. **g3 (human T4 vs search T5): a MULLIGAN difference, not search.** The 7-card hand the human kept (GSZ x2,
+   Arcades, Formation, Battlement, Shield Sphere, Boseiju; on the draw) is mulliganed by the AI (`ai_choice 0`; Walls
+   has no keep table yet -- the default mulligan rule). Autonomous: T5 at d5 b200 AND at d8 b0 (both mulligan to 6),
+   before and after the fix. From the KEPT hand (`--choices 1 --choices-then-auto`): **T4 at d5 b200 and at d8 b0**,
+   before and after. Neither budget starvation nor a search hole; it belongs to the mulligan-profile stage.
+4. **Unpayable plan offered (g7 T3): LABELLED, not a bug.** "land=Plains; cast: Arcades, Wall of Blossoms" counts
+   Battlement's growth from the Blossoms (the enumeration's flat ceiling: 6 mana), but no order pays it (Arcades needs
+   {W}{U} from Plains / Spara's HQ, Blossoms needs Forest + one of them, Battlement yields 2 before Blossoms and 3
+   only after). The menu ALREADY says so: `declared_order_payability: known_drops`, `drops: ["Wall of Blossoms"]`
+   (human drop probe), and the viewer renders it with the red drop warning. The house rule is to keep and label such
+   plans (deleting them was measured wrong twice: `g_order_drop_label`). The search's valuation applies the plan, so
+   the dropped cast is never credited (fd-diverge 0 below). The player overlooked the label.
+5. **Birds swung instead of funding the +0/+1 pump (g1 T4): FIXED.** The attack declaration (a standing greedy
+   exemption) declared Birds, so the converter (`ApplyFirebreathing`) had 2 lands for a 3-mana pump. Fix in the
+   provider's attack heuristic (`WallsProvider::ShouldAttackWith`): with L untapped non-attacking mana and the
+   attack-capable dorks D (loss l, yield y), hold the h cheapest dorks that maximise
+   `-sum l + floor((L + sum y)/3) x (other toughness attackers + |D| - h)`. g1 T4 now **10** (Blossoms 5 + Battlement 5)
+   instead of 9. Scenario `test/scenarios/walls_birds_funds_formation_pump.json` (FAILS on the old binary: 9 of 10).
+6. **Viewer plan cap: the HUMAN viewer hides nothing.** `MTG_PLAY_PLANS_CAP` (200) only caps the emitted menu
+   (`plans_hidden` says so); the viewer assembles lines by clicking and validates them engine-side against the FULL
+   list (`--validate-line` / CheckLine), the grant COUNT is one `act=` per click with the phase re-prompting
+   (DECISIONS.md row), and GSZ's X / target is the human's own pick. Claude-play agents can pass
+   `MTG_PLAY_PLANS_CAP=0` to see every plan. Nothing to fix.
+7. **Second Assault Formation (g11 T4): WASTED, FIXED.** Formation's toughness rule is one static and its grant / pump
+   repeat off the first copy, so a second copy does nothing. It was cast because `ComboCardValue` priced it like the
+   first (plan value summed two full gains). Now a Formation is worth 0 while one is ours, and `PlanListAdmit` folds a
+   plan that casts a redundant copy (sound dominance, live only with <= 6 cards in hand so a cleanup discard can't be
+   the reason to cast it; never in human play). g11 replay: no double Formation, still T5.
+
+**Validation (binary of `da44b27c9`):** `scripts/unit_par.sh` 4419/4419 PASS; Walls unit cases 12/12 (229 asserts);
+both `walls_*` scenarios PASS (681/681 in smoke's sanity gate). Harness, no profile, same seeds as the verify pass
+(scratch `build/scratch/walls/fix/h/`, per-game vs `build/scratch/walls/verify/*3`):
+* d3 b20 x100 (s880001): 99/100, avg **4.7300** (was 4.7400) -- 1 faster (s880091 T5->T4), 0 slower;
+  `MTG_FLAG_NONCONV=1` `[nonconv]` 0; `MTG_FD_ORACLE=1` `fd-diverge` 0 (same per-game result).
+* d5 b40 x60 (s880501): 60/60, avg **4.5500** (was 4.5667) -- 1 faster (s880511 T5->T4), 0 slower; `[nonconv]` 0,
+  `fd-diverge` 0.
+* Smoke (`regression.sh --smoke`, not accepted): 263 configs unchanged, searched and d0 **play-changed=0**; the 4 Walls
+  keys are NEW (walls d0 5.7750, d3 4.7200, d5 4.6000, walls2hg d5 5.1600). The Walls REGRESSION GT accepted in
+  `cb7be1131` was taken on the pre-fix binary and is now stale for the walls keys -- re-run and accept with the
+  other tiers (`logs/walls/suite-handoff.md`).
+* Information: the human viewer does not ASK whether Birds attacks (Walls has no `MayDeclineAttack` creature); the
+  attack-vs-pump hold above decides it in human play too, and the firebreathe (pump amount) prompt still asks.
