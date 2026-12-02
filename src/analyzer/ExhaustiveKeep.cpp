@@ -811,7 +811,8 @@ ExhaustiveKeepPolicy BuildPolicyFromTables(
 // byte-identical), the digest lets those sidecars still pool. Reuses the digest-only GameLogger
 // that the batch regression path already validated as behaviour-neutral.
 static std::string RolloutConfigDigest(const Decklist& deck, const MulliganProfile& profile,
-                                       int depth, int budget_ms, int max_turns)
+                                       int depth, int budget_ms, int max_turns,
+                                       const BucketPolicy* policy)
 {
     constexpr int      kGames    = 64;                    // coverage vs cost (negligible beside R rollouts)
     constexpr uint64_t kSeedBase = 0x9E3779B97F4A7C15ULL; // FIXED -> the battery is machine-independent
@@ -875,6 +876,13 @@ static std::string RolloutConfigDigest(const Decklist& deck, const MulliganProfi
         if (EnvOn("MTG_KEEP_BLOODSUN_CONDITIONAL_ALIAS"))
         { fold = Fnv("bloodsun-conditional-alias-v3", fold); }
     }
+    // The GENERIC conditional alias (the deck's buckets.json `conditional_merge`, BucketPolicy.h)
+    // changes which physical hand a shared composition's rollout samples -- exactly like the Blood
+    // Sun fold above. Stamp the rule text AND an algorithm version, so a journal / raw / probe chunk
+    // rolled under one rule set (or none) can never resume or pool under another, even when the 64
+    // play games match. Bump the version when the sharing or member-draw logic changes.
+    if (policy != nullptr && !policy->conditional_merge.empty())
+    { fold = Fnv("conditional-merge-alias-v1\n" + policy->ConditionalCanonical(), fold); }
     char buf[17];
     std::snprintf(buf, sizeof(buf), "%016llx", static_cast<unsigned long long>(fold));
     return std::string(buf);
@@ -2251,7 +2259,8 @@ void RunExhaustiveKeep(std::ostream& os, const Decklist& deck, const MulliganPro
     if (!cfg.out_profile.empty() || !cfg.out_raw.empty())
     {
         const auto t_dig = std::chrono::steady_clock::now();
-        play_digest = RolloutConfigDigest(deck, profile, cfg.depth, cfg.budget_ms, cfg.max_turns);
+        play_digest = RolloutConfigDigest(deck, profile, cfg.depth, cfg.budget_ms, cfg.max_turns,
+                                          cfg.policy);
         os << "rollout-config play digest (d" << cfg.depth << "/b" << cfg.budget_ms
            << ", 64-game battery): " << play_digest << "\n";
         std::cerr << "[keepgen] play digest: " << play_digest << " ("
@@ -2448,7 +2457,22 @@ void RunExhaustiveKeep(std::ostream& os, const Decklist& deck, const MulliganPro
     // mana sources. The table still has all 19 PHYSICAL buckets. In particular,
     // a bottomed six-card composition gets its own eligibility test; a seven-
     // card merge never silently carries across a removed support land.
-    const bool conditional_alias = EnvOn("MTG_KEEP_BLOODSUN_CONDITIONAL_ALIAS");
+    //
+    // The GENERIC conditional alias (below the Blood Sun block) is the same machinery driven by the
+    // deck's buckets.json `conditional_merge` rules instead of a hard-coded predicate. The two are
+    // mutually exclusive; `conditional_alias` (what the consumer in run_one reads) is either one.
+    const bool bloodsun_alias = EnvOn("MTG_KEEP_BLOODSUN_CONDITIONAL_ALIAS");
+    const bool generic_alias  = cfg.policy != nullptr && !cfg.policy->conditional_merge.empty();
+    if (bloodsun_alias && generic_alias)
+    {
+        throw std::runtime_error("MTG_KEEP_BLOODSUN_CONDITIONAL_ALIAS and a buckets.json"
+                                 " conditional_merge are both active -- they are mutually exclusive"
+                                 " (pick one alias source)");
+    }
+    const bool conditional_alias = bloodsun_alias || generic_alias;
+    // Count-only (print the avoidable duplicate cells, then stop before any rollout): the generic
+    // name is honoured by both paths, the Blood Sun name by the Blood Sun path as before.
+    const bool alias_count_only = EnvOn("MTG_KEEP_ALIAS_COUNT_ONLY");
     struct AliasGroup
     {
         std::vector<int> members;                  // physical work indices
@@ -2462,7 +2486,7 @@ void RunExhaustiveKeep(std::ostream& os, const Decklist& deck, const MulliganPro
     };
     std::vector<int> alias_group_of;
     std::vector<std::unique_ptr<AliasGroup>> alias_groups;
-    if (conditional_alias)
+    if (bloodsun_alias)
     {
         if (!bucket_of.count("Blood Sun") || K != 19 || !arm_counts.empty() || trace_on)
         { throw std::runtime_error("conditional Blood Sun alias requires the single Blood Sun deck"); }
@@ -2555,9 +2579,78 @@ void RunExhaustiveKeep(std::ostream& os, const Decklist& deck, const MulliganPro
         std::cerr << "[keepgen] EXPERIMENTAL Blood Sun conditional alias: "
                   << alias_groups.size() << " shared groups, " << aliased_cells
                   << " duplicate physical cells avoidable of " << work.size() << "\n";
-        if (EnvOn("MTG_KEEP_BLOODSUN_ALIAS_COUNT_ONLY"))
+        if (EnvOn("MTG_KEEP_BLOODSUN_ALIAS_COUNT_ONLY") || alias_count_only)
         {
             os << "conditional-alias count-only: " << aliased_cells << " duplicate cells";
+            for (int H = HAND; H >= min_size; --H) { os << " H" << H << "=" << aliased_by_size[H]; }
+            os << "\n";
+            return;
+        }
+    }
+    else if (generic_alias)
+    {
+        // Same guards as the Blood Sun path where they are not deck-specific: an arm set's envelope
+        // holds compositions no single deck plays (their hypergeometric weights would be a different
+        // deck's), and the execution trace records per-cell touches the shared sample cannot provide.
+        if (!arm_counts.empty() || trace_on)
+        {
+            throw std::runtime_error("conditional_merge alias is incompatible with MTG_KEEP_ARM_DECKS"
+                                     " and MTG_KEEP_TRACE");
+        }
+        std::vector<std::vector<std::string>> bucket_members(static_cast<std::size_t>(K));
+        for (int b = 0; b < K; ++b) { bucket_members[static_cast<std::size_t>(b)] = eq.classes[b].members; }
+        const std::vector<ConditionalAliasRule> rules = ResolveConditionalMerge(*cfg.policy, bucket_members);
+        alias_group_of.assign(work.size(), -1);
+        std::map<std::vector<int>, std::vector<int>> by_key;
+        for (int w = 0; w < static_cast<int>(work.size()); ++w)
+        {
+            const std::vector<int>& h = TB(work[w].H).comps[work[w].idx];
+            by_key[ConditionalAliasKey(rules, h)].push_back(w);
+        }
+        long long aliased_cells = 0;
+        std::array<long long, 8> aliased_by_size{};
+        for (const auto& [key, members] : by_key)
+        {
+            if (members.size() < 2) { continue; }
+            auto g = std::make_unique<AliasGroup>();
+            g->members = members;
+            g->state.assign(static_cast<std::size_t>(cfg.rollouts) * 2, 0);
+            g->value.assign(static_cast<std::size_t>(cfg.rollouts) * 2, 0.0);
+            for (int w : members)
+            {
+                // Exact multivariate-hypergeometric multiplicity of this physical member, up to the
+                // factor every member of the group shares (all non-rule buckets are identical).
+                const auto& h = TB(work[w].H).comps[work[w].idx];
+                std::uint64_t weight = 1;
+                for (const ConditionalAliasRule& r : rules)
+                    for (int m : r.members)
+                    {
+                        const std::uint64_t c = static_cast<std::uint64_t>(Comb(count[m], h[m]));
+                        if (c == 0 || weight > std::numeric_limits<std::uint64_t>::max() / c)
+                        { throw std::runtime_error("conditional_merge alias weight overflow"); }
+                        weight *= c;
+                    }
+                if (g->total > std::numeric_limits<std::uint64_t>::max() - weight)
+                { throw std::runtime_error("conditional_merge alias weight overflow"); }
+                g->total += weight;
+                g->cumulative.push_back(g->total);
+                alias_group_of[w] = static_cast<int>(alias_groups.size());
+            }
+            aliased_cells += static_cast<long long>(members.size()) - 1;
+            aliased_by_size[static_cast<std::size_t>(work[members.front()].H)] +=
+                static_cast<long long>(members.size()) - 1;
+            alias_groups.push_back(std::move(g));
+        }
+        std::cerr << "[keepgen] conditional_merge alias (" << rules.size() << " rule"
+                  << (rules.size() == 1 ? "" : "s") << " from " << cfg.policy->path << "): "
+                  << alias_groups.size() << " shared groups, " << aliased_cells
+                  << " duplicate physical cells avoidable of " << work.size() << " ("
+                  << (static_cast<long long>(work.size()) - aliased_cells) << " distinct)\n";
+        if (alias_count_only)
+        {
+            os << "conditional-alias count-only: " << aliased_cells << " duplicate cells of "
+               << work.size() << " physical, " << (static_cast<long long>(work.size()) - aliased_cells)
+               << " distinct;";
             for (int H = HAND; H >= min_size; --H) { os << " H" << H << "=" << aliased_by_size[H]; }
             os << "\n";
             return;
@@ -3612,7 +3705,9 @@ void RunExhaustiveKeep(std::ostream& os, const Decklist& deck, const MulliganPro
                 if (wts[i] != wts[i & 1])
                 { throw std::runtime_error("alias reuse bench returned unequal values"); }
             }
-            std::cerr << "[bench] alias-reuse verified; charged units=" << usum << "\n";
+            std::cerr << "[bench] alias-reuse verified; charged units=" << usum << " per request:";
+            for (int i = 0; i < bench_n; ++i) { std::cerr << " " << units[i]; }
+            std::cerr << "\n";
         }
         std::vector<int> ord(static_cast<std::size_t>(bench_n));
         for (int i = 0; i < bench_n; ++i) { ord[i] = i; }

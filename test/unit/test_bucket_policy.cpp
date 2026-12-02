@@ -250,3 +250,200 @@ TEST_CASE("bucket policy: the shipped KittyEquipment ruling loads and keeps the 
     REQUIRE(pol.keep_apart.size() == 1);
     CHECK_FALSE(pol.keep_apart[0].why.empty());
 }
+
+// ---- conditional_merge (2026-12-02, Walls) ------------------------------------------------------
+
+namespace
+{
+// The Walls K=19 physical bucketing (tier-1 merges + the by-construction fetch class), in a fixed
+// order so the tests can name indices.
+const std::vector<std::vector<std::string>> kWallsBuckets = {
+    {"Wall of Omens"},                               // 0
+    {"Wall of Blossoms"},                            // 1
+    {"Plains"},                                      // 2
+    {"Temple Garden", "Razorverge Thicket"},         // 3
+    {"Forest", "Boseiju, Who Endures"},              // 4
+    {"Birds of Paradise"},                           // 5
+    {"Hallowed Fountain"},                           // 6
+    {"Breeding Pool"},                               // 7
+    {"Spara's Headquarters"},                        // 8
+    {"Windswept Heath", "Flooded Strand"},           // 9
+    {"Wall of Denial"},                              // 10
+    {"Shield Sphere"},                               // 11
+    {"Assault Formation"},                           // 12
+    {"Green Sun's Zenith"},                          // 13
+    {"Perimeter Captain"},                           // 14
+    {"Arcades, the Strategist"},                     // 15
+    {"Overgrown Battlement"},                        // 16
+    {"Tree of Redemption"},                          // 17
+    {"Jaddi Offshoot"},                              // 18
+};
+
+std::vector<std::string> WallsNames()
+{
+    std::vector<std::string> n;
+    for (const auto& b : kWallsBuckets) { n.insert(n.end(), b.begin(), b.end()); }
+    return n;
+}
+
+const char* kWallsRule = R"({
+  "conditional_merge": [
+    { "cards": ["Wall of Omens", "Wall of Blossoms"],
+      "requires": {
+        "W": ["Plains", "Temple Garden", "Razorverge Thicket", "Hallowed Fountain",
+              "Spara's Headquarters", "Windswept Heath", "Flooded Strand", "Birds of Paradise"],
+        "G": ["Forest", "Boseiju, Who Endures", "Temple Garden", "Razorverge Thicket",
+              "Breeding Pool", "Spara's Headquarters", "Windswept Heath", "Flooded Strand"] },
+      "why": "test" }
+  ]
+})";
+
+std::vector<int> Hand(std::initializer_list<std::pair<int, int>> bc)
+{
+    std::vector<int> h(kWallsBuckets.size(), 0);
+    for (auto [b, c] : bc) { h[static_cast<std::size_t>(b)] = c; }
+    return h;
+}
+}  // namespace
+
+TEST_CASE("bucket policy: conditional_merge parses, validates and resolves onto physical buckets")
+{
+    const BucketPolicy pol = LoadBucketPolicy(WritePolicy("cond_walls", kWallsRule));
+    REQUIRE_FALSE(pol.Empty());   // a conditional-only policy must still reach the generator
+    REQUIRE(pol.conditional_merge.size() == 1);
+    CHECK(pol.MergeSpec().empty());   // never an unconditional merge
+    CHECK_NOTHROW(ValidateBucketPolicy(pol, WallsNames()));
+    const auto rules = ResolveConditionalMerge(pol, kWallsBuckets);
+    REQUIRE(rules.size() == 1);
+    CHECK(rules[0].members == std::vector<int>{0, 1});
+    REQUIRE(rules[0].reqs.size() == 2);   // std::map order: "G" then "W"
+    CHECK(rules[0].reqs[0] == std::vector<int>{3, 4, 7, 8, 9});
+    CHECK(rules[0].reqs[1] == std::vector<int>{2, 3, 5, 6, 8, 9});
+}
+
+TEST_CASE("bucket policy: conditional_merge eligibility key on Walls hands")
+{
+    const BucketPolicy pol = LoadBucketPolicy(WritePolicy("cond_walls_key", kWallsRule));
+    const auto rules = ResolveConditionalMerge(pol, kWallsBuckets);
+    auto eligible = [&](const std::vector<int>& h) { return ConditionalAliasEligible(rules[0], h); };
+
+    // Omens + Plains only: white but no green -> NOT eligible (Blossoms would be uncastable).
+    CHECK_FALSE(eligible(Hand({{0, 1}, {2, 1}})));
+    // Omens + Temple Garden: the dual satisfies both keys -> eligible.
+    CHECK(eligible(Hand({{0, 1}, {3, 1}})));
+    // Blossoms + Birds + Forest: Forest is G, Birds is W -> eligible.
+    CHECK(eligible(Hand({{1, 1}, {5, 1}, {4, 1}})));
+    // Omens + Birds alone: Birds counts for W only (casting it needs G) -> NOT eligible.
+    CHECK_FALSE(eligible(Hand({{0, 1}, {5, 1}})));
+    // Both colours but no wall -> nothing to fold, not eligible.
+    CHECK_FALSE(eligible(Hand({{3, 2}, {12, 1}})));
+    // A fetch alone reaches both colours.
+    CHECK(eligible(Hand({{1, 2}, {9, 1}})));
+
+    // Keys: eligible hands that differ only in the Omens/Blossoms split share a key...
+    const auto k_omens    = ConditionalAliasKey(rules, Hand({{0, 2}, {3, 1}, {11, 1}}));
+    const auto k_split    = ConditionalAliasKey(rules, Hand({{0, 1}, {1, 1}, {3, 1}, {11, 1}}));
+    const auto k_blossoms = ConditionalAliasKey(rules, Hand({{1, 2}, {3, 1}, {11, 1}}));
+    CHECK(k_omens == k_split);
+    CHECK(k_split == k_blossoms);
+    CHECK(k_omens.size() == kWallsBuckets.size() + 1);   // + one eligibility bit
+    CHECK(k_omens.back() == 1);
+    CHECK(k_omens[0] == 2);
+    CHECK(k_omens[1] == 0);
+    // ...but ineligible ones stay exact.
+    const auto k_o = ConditionalAliasKey(rules, Hand({{0, 1}, {2, 1}}));
+    const auto k_b = ConditionalAliasKey(rules, Hand({{1, 1}, {2, 1}}));
+    CHECK(k_o != k_b);
+    CHECK(k_o.back() == 0);
+    CHECK(k_o == [] { auto h = Hand({{0, 1}, {2, 1}}); h.push_back(0); return h; }());
+    // A different non-rule bucket never shares.
+    CHECK(ConditionalAliasKey(rules, Hand({{0, 1}, {3, 1}}))
+          != ConditionalAliasKey(rules, Hand({{1, 1}, {4, 1}})));
+}
+
+TEST_CASE("bucket policy: conditional_merge Canonical is order-insensitive, why-blind, and additive")
+{
+    const auto a = WritePolicy("cond_canon_a", R"({
+      "merge": [ { "cards": ["P", "Q"], "why": "x" } ],
+      "conditional_merge": [ { "cards": ["A", "B"], "requires": { "W": ["L1", "L2"], "G": ["L3"] },
+                               "why": "one" } ] })");
+    const auto b = WritePolicy("cond_canon_b", R"({
+      "conditional_merge": [ { "cards": ["B", "A"], "requires": { "G": ["L3"], "W": ["L2", "L1"] },
+                               "why": "completely different prose" } ],
+      "merge": [ { "cards": ["Q", "P"], "why": "y" } ] })");
+    CHECK(LoadBucketPolicy(a).Canonical() == LoadBucketPolicy(b).Canonical());
+    const auto c = WritePolicy("cond_canon_c", R"({
+      "merge": [ { "cards": ["P", "Q"], "why": "x" } ],
+      "conditional_merge": [ { "cards": ["A", "B"], "requires": { "W": ["L1"], "G": ["L3"] },
+                               "why": "one" } ] })");
+    CHECK(LoadBucketPolicy(a).Canonical() != LoadBucketPolicy(c).Canonical());
+    // Without conditional rules the canonical text is exactly what it was before the feature.
+    const auto d = WritePolicy("cond_canon_d", R"({ "merge": [ { "cards": ["P", "Q"], "why": "x" } ] })");
+    CHECK(LoadBucketPolicy(d).Canonical() == "merge|P|Q\n");
+    CHECK(LoadBucketPolicy(d).ConditionalCanonical().empty());
+    CHECK(LoadBucketPolicy(a).Canonical() == "merge|P|Q\n" + LoadBucketPolicy(a).ConditionalCanonical());
+}
+
+TEST_CASE("bucket policy: malformed conditional_merge rules are rejected")
+{
+    // No why.
+    CHECK_THROWS_AS(LoadBucketPolicy(WritePolicy("cond_nowhy", R"({ "conditional_merge": [
+        { "cards": ["A", "B"], "requires": { "W": ["L"] } } ] })")), std::runtime_error);
+    // No requires (that is an unconditional merge) / misspelled key / empty object / empty list.
+    CHECK_THROWS_AS(LoadBucketPolicy(WritePolicy("cond_noreq", R"({ "conditional_merge": [
+        { "cards": ["A", "B"], "require": { "W": ["L"] }, "why": "x" } ] })")), std::runtime_error);
+    CHECK_THROWS_AS(LoadBucketPolicy(WritePolicy("cond_emptyreq", R"({ "conditional_merge": [
+        { "cards": ["A", "B"], "requires": {}, "why": "x" } ] })")), std::runtime_error);
+    CHECK_THROWS_AS(LoadBucketPolicy(WritePolicy("cond_emptylist", R"({ "conditional_merge": [
+        { "cards": ["A", "B"], "requires": { "W": [] }, "why": "x" } ] })")), std::runtime_error);
+    // One card.
+    CHECK_THROWS_AS(LoadBucketPolicy(WritePolicy("cond_one", R"({ "conditional_merge": [
+        { "cards": ["A"], "requires": { "W": ["L"] }, "why": "x" } ] })")), std::runtime_error);
+
+    const std::vector<std::string> names = WallsNames();
+    // A name the deck does not contain (in cards, then in requires).
+    CHECK_THROWS_AS(ValidateBucketPolicy(LoadBucketPolicy(WritePolicy("cond_unk1", R"({ "conditional_merge": [
+        { "cards": ["Wall of Omens", "Wall of Blosoms"], "requires": { "W": ["Plains"] }, "why": "x" } ] })")),
+        names), std::runtime_error);
+    CHECK_THROWS_AS(ValidateBucketPolicy(LoadBucketPolicy(WritePolicy("cond_unk2", R"({ "conditional_merge": [
+        { "cards": ["Wall of Omens", "Wall of Blossoms"], "requires": { "W": ["Plain"] }, "why": "x" } ] })")),
+        names), std::runtime_error);
+    // A member that is also a requirement.
+    CHECK_THROWS_AS(ValidateBucketPolicy(LoadBucketPolicy(WritePolicy("cond_selfreq", R"({ "conditional_merge": [
+        { "cards": ["Wall of Omens", "Wall of Blossoms"], "requires": { "W": ["Wall of Omens"] }, "why": "x" } ] })")),
+        names), std::runtime_error);
+    // A card in two rules.
+    CHECK_THROWS_AS(ValidateBucketPolicy(LoadBucketPolicy(WritePolicy("cond_two", R"({ "conditional_merge": [
+        { "cards": ["Wall of Omens", "Wall of Blossoms"], "requires": { "W": ["Plains"] }, "why": "x" },
+        { "cards": ["Wall of Omens", "Wall of Denial"], "requires": { "W": ["Plains"] }, "why": "y" } ] })")),
+        names), std::runtime_error);
+
+    // Bucket level: a member merged with another card is not its own bucket.
+    const BucketPolicy merged_member = LoadBucketPolicy(WritePolicy("cond_merged", R"({ "conditional_merge": [
+        { "cards": ["Temple Garden", "Plains"], "requires": { "G": ["Forest", "Boseiju, Who Endures"] },
+          "why": "x" } ] })"));
+    CHECK_NOTHROW(ValidateBucketPolicy(merged_member, names));
+    CHECK_THROWS_AS(ResolveConditionalMerge(merged_member, kWallsBuckets), std::runtime_error);
+    // Bucket level: a requirement naming half a physical bucket (Forest without Boseiju).
+    const BucketPolicy half = LoadBucketPolicy(WritePolicy("cond_half", R"({ "conditional_merge": [
+        { "cards": ["Wall of Omens", "Wall of Blossoms"], "requires": { "G": ["Forest"] }, "why": "x" } ] })"));
+    CHECK_NOTHROW(ValidateBucketPolicy(half, names));
+    CHECK_THROWS_AS(ResolveConditionalMerge(half, kWallsBuckets), std::runtime_error);
+}
+
+TEST_CASE("bucket policy: the shipped Walls ruling resolves and keeps tier 1 unchanged")
+{
+    const std::filesystem::path deck = "decks/Walls/Walls.cod";
+    if (!std::filesystem::exists(deck)) { return; }   // running outside the repo root
+    const BucketPolicy pol = LoadBucketPolicy(deck);
+    REQUIRE(pol.merge.size() == 2);
+    REQUIRE(pol.conditional_merge.size() == 1);
+    CHECK(pol.conditional_merge[0].cards == std::vector<std::string>{"Wall of Omens", "Wall of Blossoms"});
+    CHECK_FALSE(pol.conditional_merge[0].why.empty());
+    CHECK_NOTHROW(ValidateBucketPolicy(pol, WallsNames()));
+    const auto rules = ResolveConditionalMerge(pol, kWallsBuckets);
+    REQUIRE(rules.size() == 1);
+    REQUIRE(rules[0].reqs.size() == 2);
+    CHECK(rules[0].reqs[0] == std::vector<int>{3, 4, 7, 8, 9});   // G
+    CHECK(rules[0].reqs[1] == std::vector<int>{2, 3, 5, 6, 8, 9});   // W
+}

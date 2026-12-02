@@ -8,5 +8,15 @@
       "cards": ["Forest", "Boseiju, Who Endures"],
       "why": "USER 2026-12-02 (tier 1, 'definitely safe'): both are untapped {G}; Boseiju's channel has no legal target in a goldfish (approved deferral). Edge: a second Boseiju dies to the legend rule (2 copies). Discovery distance 0.0475."
     }
+  ],
+  "conditional_merge": [
+    {
+      "cards": ["Wall of Omens", "Wall of Blossoms"],
+      "requires": {
+        "W": ["Plains", "Temple Garden", "Razorverge Thicket", "Hallowed Fountain", "Spara's Headquarters", "Windswept Heath", "Flooded Strand", "Birds of Paradise"],
+        "G": ["Forest", "Boseiju, Who Endures", "Temple Garden", "Razorverge Thicket", "Breeding Pool", "Spara's Headquarters", "Windswept Heath", "Flooded Strand"]
+      },
+      "why": "USER 2026-12-02 (tier 2 as a CONDITIONAL merge): 'We make sure that both green and white accessible through normal lands or fetch lands. If they are the two are close enough to equivalent.' and, on Birds of Paradise, 'It might be okay to use as well if we have green.' Omens ({1}{W}) and Blossoms ({1}{G}) are the same 0/4 cantrip defender once both colours are reachable, so a hand holding a wall plus a W source AND a G source shares rollout samples across the Omens/Blossoms split; any other hand stays exact. Birds counts for W only (G is also required, so it is castable). Both fetches reach both colours in this list (cards.json fetch_land_types): Windswept Heath = Forest/Plains (Plains, Forest, Temple Garden, Breeding Pool, Hallowed Fountain, Spara's HQ); Flooded Strand = Plains/Island (W: Plains, Temple Garden, Hallowed Fountain, Spara's HQ; G: Temple Garden, Breeding Pool, Spara's HQ). Known residual difference: Green Sun's Zenith (X=2) can fetch Blossoms but not Omens."
+    }
   ]
 }
