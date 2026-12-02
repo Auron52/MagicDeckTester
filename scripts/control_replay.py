@@ -577,9 +577,115 @@ def body_effects(ivs, info, last_round, otp, add):
                 add(x, "blocker", card, spec, "deck:opal_body")
 
 
-def build_effects(events, otp, w, info, with_incidental=False, with_bodies=False):
+# -------------------------------------------------------------------------------------------------------------------
+# Merging SAME-ROUND body effects (v2 prep, 2026-12-02; argument in logs/control-mode/v2-prep.md "Body merges")
+#
+# Every effect of credited round T is injected at the same gauntlet turn, at the same harness points, so from the
+# gauntlet's side the effects of one round are simultaneous. As separate effects they are separate PREFIX LEVELS: the
+# score gets a term for "body 1 out, body 2 not yet", a state neither game ever had, and the replay pays a cell for
+# each such level. A merged effect is ONE prefix level whose spec is its parts' specs joined in their original order,
+# so its key is exactly the key the LAST part had before the merge (the merged schedule's keys are a subset of the
+# unmerged ones). Each part keeps its own kind: "without kind X" removes exactly the parts of kind X, as before.
+#   none       one effect per body (the pre-merge schedule);
+#   bodies     every body that starts in the same round is one effect;
+#   animating  (DEFAULT) also folds them into that round's Opalescence deck-rule effects (the Wave + Opalescence loop
+#              and the Enchanted Evening + Opalescence land lock: Opalescence's arrival starts them and animates the
+#              bodies at the same moment).
+# Only `deck:opal_body` effects and the two deck-rule sources ever merge; a round with a single such effect is left
+# as it is, so a schedule without bodies is unchanged by every mode.
+# -------------------------------------------------------------------------------------------------------------------
+BODY_MERGES = ("none", "bodies", "animating")
+DEFAULT_BODY_MERGE = "animating"
+BODY_SOURCE = "deck:opal_body"
+ANIMATING_SOURCES = ("deck:wave_loop", "deck:ee_opal_lands")
+
+
+def effect_parts(e):
+    """The parts of an effect: a merged effect's "parts", else the effect itself."""
+    return e.get("parts") or [e]
+
+
+def effect_kinds(e):
+    """The distinct kinds of an effect's parts, in part order (a plain effect: [its kind])."""
+    out = []
+    for p in effect_parts(e):
+        if p["kind"] not in out:
+            out.append(p["kind"])
+    return out
+
+
+def combine_parts(t, inject, parts):
+    """One effect from same-round parts (in order). A single part is returned as a plain effect, so dropping a kind
+    from a merged effect that leaves one part gives back exactly the unmerged effect (same fields, same key)."""
+    parts = [{k: p[k] for k in ("kind", "card", "spec", "source")} for p in parts]
+    if len(parts) == 1:
+        return dict(parts[0], round=t, inject=inject)
+    srcs = []
+    for p in parts:
+        if p["source"] not in srcs:
+            srcs.append(p["source"])
+    kinds = []
+    for p in parts:
+        if p["kind"] not in kinds:
+            kinds.append(p["kind"])
+    return {"round": t, "inject": inject, "kind": kinds[0], "kinds": kinds,
+            "card": "+".join(p["card"] for p in parts), "spec": ";".join(p["spec"] for p in parts),
+            "source": "+".join(srcs), "parts": parts}
+
+
+def merge_bodies(effects, mode=DEFAULT_BODY_MERGE):
+    """Merge the same-round body effects (and, `animating`, the round's Opalescence deck-rule effects) into one
+    effect per round. The merged effect sits at the first merged effect's position; build_effects orders a round as
+    loop, land lock, bodies, then events, so the merged run is contiguous and the parts keep their order."""
+    if mode not in BODY_MERGES:
+        raise ValueError("body merge must be one of %s, got %r" % (BODY_MERGES, mode))
+    if mode == "none":
+        return list(effects)
+    want = (BODY_SOURCE,) + (ANIMATING_SOURCES if mode == "animating" else ())
+    out, i = [], 0
+    while i < len(effects):
+        t = effects[i]["round"]
+        j = i
+        while j < len(effects) and effects[j]["round"] == t:
+            j += 1
+        rnd = effects[i:j]
+        idx = [x for x, e in enumerate(rnd) if e.get("source") in want and "parts" not in e]
+        has_body = any(rnd[x].get("source") == BODY_SOURCE for x in idx)
+        if len(idx) >= 2 and has_body:
+            if idx != list(range(idx[0], idx[-1] + 1)):
+                raise ValueError("merge_bodies: round %d's merged effects are not contiguous: %r"
+                                 % (t, [e["spec"] for e in rnd]))
+            m = combine_parts(t, rnd[idx[0]]["inject"], [p for x in idx for p in effect_parts(rnd[x])])
+            rnd = rnd[:idx[0]] + [m] + rnd[idx[-1] + 1:]
+        out.extend(rnd)
+        i = j
+    return out
+
+
+def drop_kind(effects, kind):
+    """The schedule without kind X: every PART of that kind removed (a merged effect keeps its other parts, as one
+    effect); an effect left with no part is gone. For unmerged effects this is the old `kind != X` filter."""
+    out = []
+    for e in effects:
+        parts = effect_parts(e)
+        keep = [p for p in parts if p["kind"] != kind]
+        if len(keep) == len(parts):
+            out.append(e)
+        elif keep:
+            out.append(combine_parts(e["round"], e["inject"], keep))
+    return out
+
+
+def schedule_kinds(effects):
+    """Every kind with a "without" row: the kinds of every part."""
+    return sorted({k for e in effects for k in effect_kinds(e)})
+
+
+def build_effects(events, otp, w, info, with_incidental=False, with_bodies=False, body_merge=DEFAULT_BODY_MERGE):
     """One control game's events -> (effects, census). An effect is {"round": T credited, "inject": injection turn,
-    "kind", "card", "spec", "source"}. Effects with T >= W are dropped (W unwon = 16); census counts the rest."""
+    "kind", "card", "spec", "source"}. Effects with T >= W are dropped (W unwon = 16); census counts the rest.
+    With bodies, same-round body effects are merged by `body_merge` (merge_bodies; a no-op without bodies); a merged
+    effect also carries "kinds" and "parts"."""
     wd = w if w is not None else W_UNWON
     last_round = max([ev["round"] for ev in events] + [w if w is not None else MAP_H])
     census = {"events": len(events), "self_ignored": 0, "activate": 0, "unmapped": defaultdict(int),
@@ -713,6 +819,8 @@ def build_effects(events, otp, w, info, with_incidental=False, with_bodies=False
         e.pop("_seq", None)
         kept.append(e)
     census["unmapped"] = dict(census["unmapped"])
+    if with_bodies:
+        kept = merge_bodies(kept, body_merge)
     return kept, census
 
 
@@ -741,10 +849,14 @@ def is_wave_alone(spec):
     return any(x.strip().startswith("wave:") for x in spec.split(";"))
 
 
+def _is_fov_part(p):
+    return p.get("source") == "resolve:removal/art_ench" and p.get("kind") == "land_destruction"
+
+
 def is_fov_ee(e):
     """Force of Vigor (any `destroy up to N artifacts and/or enchantments` card) resolving under our Enchanted
-    Evening: the effect whose targets are an S12 arm."""
-    return e.get("source") == "resolve:removal/art_ench" and e.get("kind") == "land_destruction"
+    Evening: the effect whose targets are an S12 arm (any part of a merged effect)."""
+    return any(_is_fov_part(p) for p in effect_parts(e))
 
 
 def arm_policies(effects):
@@ -786,8 +898,17 @@ def arm_effects(effects, arm):
     """The schedule under arm `<wave>/<fov>` (a bare Wave policy name is accepted: `<policy>/-`)."""
     w, _, f = arm.partition("/")
     f = f or NO_DIM
-    return [dict(e, spec=fov_spec(arm_spec(e["spec"], w), f) if is_fov_ee(e) else arm_spec(e["spec"], w))
-            for e in effects]
+
+    def part_spec(p):
+        return fov_spec(arm_spec(p["spec"], w), f) if _is_fov_part(p) else arm_spec(p["spec"], w)
+    out = []
+    for e in effects:
+        if "parts" in e:
+            parts = [dict(p, spec=part_spec(p)) for p in e["parts"]]
+            out.append(dict(e, parts=parts, spec=";".join(p["spec"] for p in parts)))
+        else:
+            out.append(dict(e, spec=part_spec(e)))
+    return out
 
 
 def project_arm(arm, avail):
@@ -813,8 +934,8 @@ def game_keys(game, without=True):
         effs = arm_effects(game["effects"], arm)
         a = {"full": prefix_keys(p, effs), "without": {}}
         if without:
-            for k in sorted({e["kind"] for e in effs}):
-                a["without"][k] = prefix_keys(p, [e for e in effs if e["kind"] != k])
+            for k in schedule_kinds(effs):
+                a["without"][k] = prefix_keys(p, drop_kind(effs, k))
         arms[arm] = a
     d = arms[next(iter(arms))]
     return {"full": d["full"], "without": d["without"], "arms": arms}
@@ -843,7 +964,7 @@ def key_infos(schedules, without=True):
                 effs = arm_effects(g["effects"], arm)
                 note(a["full"], effs, g["w"])
                 for kind, kk in a["without"].items():
-                    note(kk, [e for e in effs if e["kind"] != kind], g["w"])
+                    note(kk, drop_kind(effs, kind), g["w"])
     return infos
 
 
@@ -984,6 +1105,72 @@ def load_schedules(paths):
     return out
 
 
+# -------------------------------------------------------------------------------------------------------------------
+# Subsamples (v2 prep, 2026-12-02): a FIXED subset of the control games (by game index) and fewer gauntlet seeds per
+# deck. Both keep the score's equal-weight means unbiased: E is the mean over control games of E(g), so a subset
+# drawn without regard to outcome (a seeded random sample, stratified by parity with proportional allocation) is an
+# unbiased estimate of the all-games mean; and every gauntlet deck keeps the SAME number of seeds (the first N game
+# indices, N/2 of each parity; the seeds 8100001 + gi are random draws, so the first N are as random as any N), so the
+# equal weight per deck is unchanged and each deck's mean stays unbiased. Cells are keyed (stamp, key, gi) exactly as
+# in a full run, so a later full run reuses every subsample cell. The standard-error cost of each is `se-cost`.
+# -------------------------------------------------------------------------------------------------------------------
+SUBSET_FORMAT = "ctrl-games-subset-v1"
+
+
+def read_games_subset(spec):
+    """`--games-subset`: a JSON file (a list of gis, or {"gis": [...]}) or a comma list of gis. -> sorted [gi] or
+    None (no subset)."""
+    if not spec:
+        return None
+    if os.path.exists(spec):
+        with open(spec) as f:
+            v = json.load(f)
+        gis = v.get("gis") if isinstance(v, dict) else v
+    else:
+        gis = [int(x) for x in spec.split(",") if x.strip()]
+    if not gis or not all(isinstance(x, int) for x in gis):
+        raise SystemExit("--games-subset %s: no game indices" % spec)
+    return sorted(set(gis))
+
+
+def apply_games_subset(schedules, gis):
+    """The schedules restricted to the control games in `gis` (None: unchanged). Refuses a gi a schedule lacks."""
+    if gis is None:
+        return schedules
+    out = []
+    for s_ in schedules:
+        have = {g["gi"] for g in s_["games"]}
+        miss = sorted(set(gis) - have)
+        if miss:
+            raise SystemExit("--games-subset: %s has no control games %s" % (s_["deck"], miss[:10]))
+        out.append(dict(s_, games=[g for g in s_["games"] if g["gi"] in set(gis)], games_subset=list(gis)))
+    return out
+
+
+def make_games_subset(schedule, n, seed):
+    """A fixed subset of n control games: a seeded random sample, stratified by parity (otp) in proportion, sorted.
+    Proportional allocation keeps it self-weighting, so the plain mean over the subset is unbiased."""
+    import random
+    rnd = random.Random(seed)
+    by = defaultdict(list)
+    for g in schedule["games"]:
+        by[bool(g["otp"])].append(g["gi"])
+    tot = sum(len(v) for v in by.values())
+    out = []
+    keys = sorted(by)
+    for i, k in enumerate(keys):
+        m = n - len(out) if i == len(keys) - 1 else int(round(n * len(by[k]) / tot))
+        out += rnd.sample(sorted(by[k]), m)
+    return sorted(out)
+
+
+def check_gauntlet_seeds(n):
+    if n < 2 or n > GAUNTLET_SEEDS or n % 2:
+        raise SystemExit("--gauntlet-seeds must be even, 2..%d (the first N game indices: N/2 per parity), got %d"
+                         % (GAUNTLET_SEEDS, n))
+    return n
+
+
 def load_gauntlet_tables(baseline_dir, decks=None, gauntlet=None):
     """The stored baseline tables, restricted to the current gauntlet (a deck that left it has no entry to replay)."""
     tables = cg.load_tables(baseline_dir, decks)
@@ -1063,7 +1250,7 @@ def cmd_games_make(a):
 # -------------------------------------------------------------------------------------------------------------------
 
 def build_schedule(deck_path, name, events_by_game, wins, seed_base, with_incidental, cards, job=None, source="",
-                   with_bodies=False):
+                   with_bodies=False, body_merge=DEFAULT_BODY_MERGE):
     """-> the ctrl-schedule-v1 document. `wins` = {gi: (wt, digest)} of the control job (None: W unknown)."""
     info = deck_card_info(deck_path, cards)
     gis = sorted(set(wins or {}) | {gi for (j, gi) in events_by_game if job is None or j == job})
@@ -1082,7 +1269,7 @@ def build_schedule(deck_path, name, events_by_game, wins, seed_base, with_incide
             otp = line_otp.pop() if len(line_otp) == 1 else otp
         wt = (wins or {}).get(gi, (None, ""))[0]
         w = cg.kill_round(wt) if wt is not None else None
-        eff, cen = build_effects(evs, otp, w, info, with_incidental, with_bodies)
+        eff, cen = build_effects(evs, otp, w, info, with_incidental, with_bodies, body_merge)
         for k in ("events", "self_ignored", "activate", "dropped_at_or_after_w", "opp_permanent", "game_end"):
             tot[k] += cen[k]
         for k, v in cen["unmapped"].items():
@@ -1093,6 +1280,7 @@ def build_schedule(deck_path, name, events_by_game, wins, seed_base, with_incide
         games.append(g)
     return {"format": SCHED_FORMAT, "deck": name, "deck_file": os.path.relpath(str(deck_path), ROOT),
             "source": source, "seed_base": seed_base, "with_incidental": with_incidental, "with_bodies": with_bodies,
+            "body_merge": body_merge if with_bodies else None,
             "wave_policies": list(WAVE_POLICIES),
             "fov_ee_arms": list(FOV_EE_ARMS),
             "w_known": wins is not None, "otp_mismatch": mism, "census": dict(tot), "games": games}
@@ -1118,7 +1306,8 @@ def cmd_schedule(a):
         print("WARNING: no .wins for the control games: W unknown, every game treated as unwon (W = %d) for the drop"
               % W_UNWON)
     sch = build_schedule(str(deck_path), name, events, wins, seed_base, a.with_incidental, cards, job,
-                         os.path.relpath(log, ROOT) if os.path.isabs(log) else log, getattr(a, "bodies", False))
+                         os.path.relpath(log, ROOT) if os.path.isabs(log) else log, getattr(a, "bodies", False),
+                         getattr(a, "body_merge", DEFAULT_BODY_MERGE))
     out = a.out or os.path.join(ROOT, "logs/control-mode/schedule", name.replace(" ", "_") + ".json")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w") as f:
@@ -1131,10 +1320,15 @@ def format_schedule(sch):
     gs = sch["games"]
     n = len(gs)
     neff = sum(len(g["effects"]) for g in gs)
+    nparts = sum(len(effect_parts(e)) for g in gs for e in g["effects"])
+    nmerged = sum(1 for g in gs for e in g["effects"] if "parts" in e)
     keys = {k for g in gs for k in g["keys"]}
     lines = ["schedule: %s, %d control games (%s), %d effects (%.2f / game), %d distinct prefix keys"
              % (sch["deck"], n, "W from .wins" if sch["w_known"] else "W UNKNOWN", neff, neff / n if n else 0,
                 len(keys))]
+    if sch.get("with_bodies"):
+        lines.append("  bodies on, body merge %s: %d parts in %d effects (%d merged effects)"
+                     % (sch.get("body_merge") or "none", nparts, neff, nmerged))
     c = sch["census"]
     lines.append("  events %d: activate %d (census only), target=self %d (ignored), dropped at/after W %d, %s"
                  % (c.get("events", 0), c.get("activate", 0), c.get("self_ignored", 0),
@@ -1144,7 +1338,8 @@ def format_schedule(sch):
     byk = defaultdict(lambda: defaultdict(int))
     for g in gs:
         for e in g["effects"]:
-            byk[e["kind"]][e["round"]] += 1
+            for p in effect_parts(e):
+                byk[p["kind"]][e["round"]] += 1
     for k in sorted(byk):
         lines.append("  %-18s by round: %s" % (k, " ".join("r%d=%d" % kv for kv in sorted(byk[k].items()))))
     empty = sum(1 for g in gs if not g["effects"])
@@ -1261,7 +1456,7 @@ def measured_cell_ms(mc, d, cap, fallback):
     return m["a"] + m["b"] * memo[cap]
 
 
-def cache_stats(schedules, tables, mapping_dir, without=True, cap_mode=DEFAULT_CAP):
+def cache_stats(schedules, tables, mapping_dir, without=True, cap_mode=DEFAULT_CAP, n=GAUNTLET_SEEDS):
     """How well the cache is used (USER 11-29: "it depends on us making good use of the cache"): cells stored (at 15
     vs below it), and for these control games' plan: lookups served from the cache, split by who the cells were
     measured for (this deck's own runs vs another consumer's), and keys shared across control games."""
@@ -1284,7 +1479,7 @@ def cache_stats(schedules, tables, mapping_dir, without=True, cap_mode=DEFAULT_C
     for d, t in sorted(tables.items()):
         cache = load_cache(d, mapping_dir)
         sid = stamp_id(cell_stamp(t))
-        by_par = {p: opposite_seeds(t, p) for p in ("play", "draw")}
+        by_par = {p: opposite_seeds(t, p, n) for p in ("play", "draw")}
         for key, info in infos.items():
             for g in by_par[info["parity"]]:
                 st, _v, _c = classify_cell(key, info, g, cache, sid, infos, cap_mode)
@@ -1310,10 +1505,10 @@ def format_cache_stats(cs_):
 
 
 def cmd_cache_stats(a):
-    schedules = load_schedules(a.schedule)
+    schedules = apply_games_subset(load_schedules(a.schedule), read_games_subset(a.games_subset))
     gauntlet = cg.gauntlet()
     tables = load_gauntlet_tables(a.baseline_dir, cg._csv(a.decks), gauntlet)
-    r = cache_stats(schedules, tables, a.mapping_dir, True, a.cap)
+    r = cache_stats(schedules, tables, a.mapping_dir, True, a.cap, a.gauntlet_seeds)
     fz = load_freeze(a.mapping_dir)
     print("mapping dir %s (%s)" % (a.mapping_dir, "freeze %s, src %s, binary %s" % (
         fz["version"], fz["src_tree"][:12], fz["binary_sha256"][:12]) if fz else "UNFROZEN"))
@@ -1324,7 +1519,8 @@ def cmd_cache_stats(a):
 
 
 def cmd_plan(a):
-    schedules = load_schedules(a.schedule)
+    schedules = apply_games_subset(load_schedules(a.schedule), read_games_subset(a.games_subset))
+    ns = a.gauntlet_seeds
     gauntlet = cg.gauntlet()
     tables = load_gauntlet_tables(a.baseline_dir, cg._csv(a.decks), gauntlet)
     tree, fz = freeze_tree(a.mapping_dir)
@@ -1332,12 +1528,12 @@ def cmd_plan(a):
     stale = {d: w for d, w in stale.items() if w}
     costs = deck_costs(gauntlet, tables)
     # A table with fewer than 20 seeds of a parity (the stage-1 20-seed baseline) is projected to 20 per parity.
-    scale = {d: (GAUNTLET_SEEDS // 2) / max(1, min(len(opposite_seeds(t, "play")), len(opposite_seeds(t, "draw"))))
+    scale = {d: (ns // 2) / max(1, min(len(opposite_seeds(t, "play", ns)), len(opposite_seeds(t, "draw", ns))))
              for d, t in tables.items()}
     mc = measured_costs(a.cost_from) if a.cost_from else {}
     rows = []
     for wo, defer in ((False, False), (True, False), (True, True)):
-        infos, cells, counts, bound = enumerate_cells(schedules, tables, wo, a.cap, a.mapping_dir, defer=defer)
+        infos, cells, counts, bound = enumerate_cells(schedules, tables, wo, a.cap, a.mapping_dir, n=ns, defer=defer)
         play = sum(costs[d][0] * ARM_FACTOR * len(v) * scale[d] for d, v in cells.items()) / 3.6e6
         d3 = sum(costs[d][1] * ARM_FACTOR * len(v) * scale[d] for d, v in cells.items()) / 3.6e6
         if mc:
@@ -1359,10 +1555,12 @@ def cmd_plan(a):
                 tot[k] += v
         rows.append((wo, infos, cells, tot, play, d3, bound, counts, defer, meas))
     ng = sum(len(s["games"]) for s in schedules)
-    print("plan: %d schedule file(s) (%s), %d control games, gauntlet %d decks (baseline %s)"
-          % (len(schedules), ", ".join(s["deck"] for s in schedules), ng, len(tables), a.baseline_dir))
-    short = {d: t for d, t in tables.items() if len(opposite_seeds(t, "play")) < GAUNTLET_SEEDS // 2
-             or len(opposite_seeds(t, "draw")) < GAUNTLET_SEEDS // 2}
+    print("plan: %d schedule file(s) (%s), %d control games%s, gauntlet %d decks x %d seeds%s (baseline %s)"
+          % (len(schedules), ", ".join(s["deck"] for s in schedules), ng,
+             " (SUBSET %s)" % a.games_subset if a.games_subset else "", len(tables), ns,
+             " (SUBSAMPLE: the first %d game indices)" % ns if ns != GAUNTLET_SEEDS else "", a.baseline_dir))
+    short = {d: t for d, t in tables.items() if len(opposite_seeds(t, "play", ns)) < ns // 2
+             or len(opposite_seeds(t, "draw", ns)) < ns // 2}
     if short:
         print("  NOTE: %d decks have fewer than %d seeds per parity (the stage-1 20-seed baseline): their cell counts "
               "below are PROJECTED to %d per parity; extend the baseline to %d first"
@@ -1400,7 +1598,7 @@ def cmd_plan(a):
             m = meas["new"] + meas["rerun"]
             print("    MEASURED-cost projection: %.2f core-hours = %.2f h wall at %d threads (new cells %.2f, re-runs "
                   "%.2f)" % (m, m / a.threads, a.threads, meas["new"], meas["rerun"]))
-    print("  " + format_cache_stats(cache_stats(schedules, tables, a.mapping_dir, True, a.cap)))
+    print("  " + format_cache_stats(cache_stats(schedules, tables, a.mapping_dir, True, a.cap, ns)))
     wo, infos, cells, tot, play, d3, bound, counts, _, _ = rows[1]
     top = sorted(cells.items(), key=lambda kv: -costs[kv[0]][0] * len(kv[1]))[:12]
     print("\n  largest decks (with 'without'): " + ", ".join(
@@ -1470,7 +1668,8 @@ def merge_extra_cells(cells, extra, decks):
 
 
 def cmd_make(a):
-    schedules = load_schedules(a.schedule)
+    gsub = read_games_subset(a.games_subset)
+    schedules = apply_games_subset(load_schedules(a.schedule), gsub)
     gauntlet = cg.gauntlet()
     tables = load_gauntlet_tables(a.baseline_dir, cg._csv(a.decks), gauntlet)
     check_stale(tables, gauntlet, a.allow_stale, a.mapping_dir)
@@ -1481,7 +1680,7 @@ def cmd_make(a):
         raise SystemExit("--settings %s does not match the baseline settings of %s: build the baseline with "
                          "`baseline make --settings %s`" % (a.settings, ", ".join(sorted(off)), a.settings))
     infos, cells, counts, _ = enumerate_cells(schedules, tables, not a.no_without, a.cap, a.mapping_dir,
-                                              defer=a.defer)
+                                              n=a.gauntlet_seeds, defer=a.defer)
     n_extra = 0
     if a.extra_cells:
         # Validation cells pooled into the same batch (V7: stored capped cells re-run at 15). Each is a normal cell at
@@ -1502,7 +1701,8 @@ def cmd_make(a):
                    "src_dirty": dirty if fz is None else False, "settings": a.settings,
                    "baseline_dir": os.path.abspath(a.baseline_dir), "cap": a.cap,
                    "mapping_dir": os.path.abspath(a.mapping_dir), "freeze": fz,
-                   "consumers": sorted({s_["deck"] for s_ in schedules}), "jobs": meta_jobs}, f)
+                   "consumers": sorted({s_["deck"] for s_ in schedules}), "games_subset": gsub,
+                   "gauntlet_seeds": a.gauntlet_seeds, "jobs": meta_jobs}, f)
     n = sum(len(v["gis"]) for v in meta_jobs.values())
     nd = sum(c.get("deferred", 0) for c in counts.values())
     print("%d jobs, %d cells, %d gauntlet decks, %d keys -> %s/manifest.json (ONE pooled batch)%s%s"
@@ -1651,7 +1851,8 @@ def _datasets(g):
     effs = g.get("effects") or []
     out = [("full", g["gauntlet"], [int(e["round"]) for e in effs])]
     for kind, bd in sorted((g.get("without") or {}).items()):
-        out.append(("without:" + kind, bd, [int(e["round"]) for e in effs if e.get("kind") != kind]))
+        out.append(("without:" + kind, bd, [int(e["round"]) for e in effs
+                                            if any(k != kind for k in (e.get("kinds") or [e.get("kind")]))]))
     return out
 
 
@@ -1780,8 +1981,10 @@ def assemble(schedules, tables, horizon=None, without=True, cap_mode=DEFAULT_CAP
             missing += 1
             continue
         games.append({"game": g["gi"], "seed": g["seed"], "on_the_play": bool(g["otp"]), "w": g["w"],
-                      "effects": [{"round": e["round"], "kind": e["kind"], "card": e["card"], "inject": e["inject"],
-                                   "spec": e["spec"]} for e in g["effects"]],
+                      "effects": [dict({"round": e["round"], "kind": e["kind"], "card": e["card"],
+                                        "inject": e["inject"], "spec": e["spec"]},
+                                       **({"kinds": e["kinds"], "parts": e["parts"]} if "parts" in e else {}))
+                                  for e in g["effects"]],
                       "gauntlet": gl, "without": wo})
     measured = status.get("cached", 0)
     nd = len(sch["games"])
@@ -1795,18 +1998,20 @@ def assemble(schedules, tables, horizon=None, without=True, cap_mode=DEFAULT_CAP
                        "locks_at_cap": locks["cap"], "locks_at_15": locks["15"], "measured": measured,
                        "effects_per_game": (sum(len(g["effects"]) for g in sch["games"]) / nd) if nd else 0,
                        "dropped_at_or_after_w": sch["census"].get("dropped_at_or_after_w", 0),
-                       "schedule_census": sch["census"], "cap_mode": cap_mode}}
+                       "schedule_census": sch["census"], "cap_mode": cap_mode,
+                       "games_subset": sch.get("games_subset"), "gauntlet_seeds": n}}
     # Every armed record keeps "arms"; prefix_k is the HEADLINE reading (reserve2, FoV per matchup) so that
     # control_score.py score reads the headline; the report re-selects every reading at its own horizon.
     return default_arm(doc) if games else doc
 
 
 def cmd_assemble(a):
-    schedules = load_schedules(a.schedule)
+    schedules = apply_games_subset(load_schedules(a.schedule), read_games_subset(a.games_subset))
     gauntlet = cg.gauntlet()
     tables = load_gauntlet_tables(a.baseline_dir, cg._csv(a.decks), gauntlet)
     check_stale(tables, gauntlet, a.allow_stale, a.mapping_dir)
-    res = assemble(schedules, tables, a.horizon, not a.no_without, a.cap, a.mapping_dir, a.partial)
+    res = assemble(schedules, tables, a.horizon, not a.no_without, a.cap, a.mapping_dir, a.partial,
+                   a.gauntlet_seeds)
     with open(a.out, "w") as f:
         json.dump(res, f, indent=1)
     print("%d of %d control games assembled -> %s" % (len(res["games"]), res["census"]["control_games"], a.out))
@@ -1837,6 +2042,12 @@ def report_numbers(res, h):
     return {"prefix": rep, "chain": rep_c, "se": se, "se_chain": se_c, "base_k": base_k,
             "unwon_15": sum(1 for w in ws if w is None) / len(ws) if ws else 0.0,
             "chain_per_game": [c["e"] for c in chain]}
+
+
+def is_wave_effect(e):
+    """V12's "first Parallax Wave effect": a part played by the Wave (alone, or the loop), never a Wave BODY (under
+    Opalescence the Wave is also a 4/4 blocker, which is not what V12 asks about)."""
+    return any("Parallax Wave" in p.get("card", "") and p.get("kind") != "blocker" for p in effect_parts(e))
 
 
 def truncated(res, upto):
@@ -1894,14 +2105,15 @@ def format_full_report(res, h, form=LEAD_FORM):
         t1 = truncated(res, lambda e: True)
         lines += ["", "  E from the FIRST effect alone (terms k <= 1): %.3f   [%s %.3f]"
                   % (cs.score_report(t1, h, form)["E"], oth, cs.score_report(t1, h, oth)["E"])]
-        if any("Parallax Wave" in e["card"] for g in res["games"] for e in g["effects"]):
-            tw = truncated(res, lambda e: "Parallax Wave" in e["card"])
+        if any(is_wave_effect(e) for g in res["games"] for e in g["effects"]):
+            tw = truncated(res, is_wave_effect)
             lines.append("  E with the terms up to the first Parallax Wave effect (V12): %.3f   [%s %.3f]"
                          % (cs.score_report(tw, h, form)["E"], oth, cs.score_report(tw, h, oth)["E"]))
     byk = defaultdict(lambda: defaultdict(int))
     for g in res["games"]:
         for e in g["effects"]:
-            byk[e["kind"]][e["round"]] += 1
+            for p in effect_parts(e):
+                byk[p["kind"]][e["round"]] += 1
     cells = c.get("cells") or {}
     tot = sum(cells.values())
     lines += ["", "  census: %.2f effects / game; dropped at or after W: %d; scored %d of %d control games"
@@ -2025,6 +2237,153 @@ def cmd_report(a):
 
 
 # -------------------------------------------------------------------------------------------------------------------
+# se-cost: the standard-error price of a subsample, from a finished run's per-pair values (v1: ee-stage2-results.json)
+# -------------------------------------------------------------------------------------------------------------------
+
+def subsample_results(res, gis=None, n=GAUNTLET_SEEDS):
+    """A results document restricted to the control games `gis` (None: all) and the gauntlet seeds gi < n."""
+    keep = None if gis is None else set(gis)
+
+    def cut(bd):
+        return {d: [r for r in recs if r["gi"] < n] for d, recs in bd.items()}
+    games = [dict(g, gauntlet=cut(g["gauntlet"]), without={k: cut(bd) for k, bd in (g.get("without") or {}).items()})
+             for g in res["games"] if keep is None or g["game"] in keep]
+    return dict(res, games=games)
+
+
+def crossed_boot_se(res, h, form, reps, seed):
+    """Bootstrap se of E resampling BOTH the control games (within parity) and, independently, each gauntlet deck's
+    seeds (within parity): the gauntlet seeds are shared by every control game, so their noise does not average out
+    over games (a seed-fixed se ignores it). The two-way ("pigeonhole") bootstrap slightly over-states the variance
+    (it counts the pair residual more than once), so this is a conservative figure."""
+    import random
+    rnd = random.Random(seed)
+    blocks = defaultdict(list)                  # parity -> [(game, {deck: {gi: e}})]
+    for g in res["games"]:
+        w = cs.censor_w(g.get("w"), h)
+        rounds = [int(e["round"]) for e in g["effects"]]
+        per = {}
+        for d, recs in g["gauntlet"].items():
+            per[d] = {r["gi"]: cs.pair_score(w, rounds, [cs.delay(r.get("k"), x) for x in r["prefix_k"]], form)
+                      for r in recs}
+        blocks[bool(g["on_the_play"])].append(per)
+    G = sum(len(v) for v in blocks.values())
+    ests, per_deck = [], defaultdict(list)
+    for _ in range(reps):
+        tot = 0.0
+        dk = defaultdict(float)
+        for par, games in blocks.items():
+            decks = sorted(games[0])
+            gw = Counter(rnd.randrange(len(games)) for _ in games)
+            for d in decks:
+                gis = sorted(games[0][d])
+                sw = Counter(rnd.choice(gis) for _ in gis)
+                acc = 0.0
+                for gi_, c in sw.items():
+                    acc += c * sum(m * games[x][d][gi_] for x, m in gw.items())
+                tot += acc / (len(gis) * len(decks))
+                dk[d] += acc / len(gis)
+        ests.append(tot / G)
+        for d, v in dk.items():
+            per_deck[d].append(v / G)
+
+    def sd(xs):
+        m = sum(xs) / len(xs)
+        return math.sqrt(sum((x - m) ** 2 for x in xs) / (len(xs) - 1))
+    pd = sorted(sd(v) for v in per_deck.values())
+    return sd(ests), pd[len(pd) // 2]
+
+
+def se_cost(res, h, form=None, designs=(), reps=200, seed=1):
+    """-> [row] per design (label, gis, n): E, the report's seed-fixed se (between control games), the crossed se,
+    the realised difference from the full design, and the seed-fixed se of each "without kind X" paired delta."""
+    form = form or LEAD_FORM
+    rows = []
+    full = None
+    for lab, gis, n in designs:
+        r = subsample_results(res, gis, n)
+        sg = [cs.score_game(g, h, form) for g in r["games"]]
+        es = [x["e"] for x in sg]
+        m, se, k = cg.mean_se(es)
+        kinds = sorted({kk for x in sg for kk in x["e_without"]})
+        dse = {kk: cg.mean_se([x["e_without"].get(kk, x["e"]) - x["e"] for x in sg]) for kk in kinds}
+        sec, sed = crossed_boot_se(r, h, form, reps, seed) if reps else (None, None)
+        row = {"label": lab, "games": k, "seeds": n, "E": m, "se_games": se, "se_crossed": sec,
+               "se_deck_median": sed,
+               "without_delta": {kk: {"delta": v[0], "se": v[1]} for kk, v in dse.items()}}
+        if full is None:
+            full = row
+        row["diff_from_first"] = m - full["E"]
+        rows.append(row)
+    return rows
+
+
+def format_se_cost(rows, form):
+    lines = ["se cost of subsamples (form=%s; per-pair values of the results given; se_games = the report's "
+             "convention, gauntlet seeds fixed; se_crossed = games AND gauntlet seeds resampled, conservative)" % form,
+             "  (se E_d: the median over gauntlet decks of one deck's E_d se, crossed; the per-deck table's noise)",
+             "  %-34s %6s %6s %8s %9s %10s %11s %10s %9s" % ("design", "games", "seeds", "E", "se_games",
+                                                            "se_crossed", "se ratio", "E - first", "se E_d")]
+    f0 = rows[0]
+    for r in rows:
+        lines.append("  %-34s %6d %6d %8.3f %9.4f %10s %11s %+10.4f %9s" % (
+            r["label"], r["games"], r["seeds"], r["E"], r["se_games"],
+            "%.4f" % r["se_crossed"] if r["se_crossed"] is not None else "-",
+            "%.2fx/%s" % (r["se_games"] / f0["se_games"],
+                          "%.2fx" % (r["se_crossed"] / f0["se_crossed"]) if r["se_crossed"] else "-"),
+            r["diff_from_first"], "%.4f" % r["se_deck_median"] if r["se_deck_median"] is not None else "-"))
+    kinds = sorted({k for r in rows for k in r["without_delta"]})
+    if kinds:
+        lines.append("  paired 'without kind X' deltas (E_without - E, per control game; se_games):")
+        for r in rows:
+            lines.append("    %-32s %s" % (r["label"], "  ".join(
+                "-%s %+.3f +- %.4f" % (k, r["without_delta"][k]["delta"], r["without_delta"][k]["se"])
+                for k in kinds if k in r["without_delta"])))
+    return "\n".join(lines)
+
+
+def cmd_se_cost(a):
+    with open(a.results) as f:
+        res = json.load(f)
+    h = cs.check_horizon(a.horizon if a.horizon is not None else res.get("horizon", cs.DEFAULT_HORIZON))
+    res = default_arm(res, h)                    # the headline reading (as `report`)
+    gis = read_games_subset(a.games_subset)
+    designs = [("all games x %d seeds" % GAUNTLET_SEEDS, None, GAUNTLET_SEEDS)]
+    if gis:
+        designs.append(("subset (%d games) x %d seeds" % (len(gis), GAUNTLET_SEEDS), gis, GAUNTLET_SEEDS))
+    for n in a.gauntlet_seeds:
+        check_gauntlet_seeds(n)
+        designs.append(("all games x %d seeds" % n, None, n))
+        if gis:
+            designs.append(("subset (%d games) x %d seeds" % (len(gis), n), gis, n))
+    rows = se_cost(res, h, a.form, designs, a.boot, a.seed)
+    txt = format_se_cost(rows, a.form or LEAD_FORM)
+    print(txt)
+    if a.out:
+        with open(a.out, "w") as f:
+            f.write(txt + "\n")
+        with open(a.out + ".json", "w") as f:
+            json.dump({"results": a.results, "horizon": h, "form": a.form or LEAD_FORM, "boot": a.boot,
+                       "rows": rows}, f, indent=1)
+
+
+def cmd_games_subset(a):
+    sch = load_schedules([a.schedule])[0]
+    gis = make_games_subset(sch, a.n, a.seed)
+    doc = {"format": SUBSET_FORMAT, "deck": sch["deck"], "schedule": a.schedule, "n": len(gis), "seed": a.seed,
+           "how": "random.Random(%d): a sample of each parity (otp) in proportion to its games, sorted "
+                  "(control_replay.make_games_subset)" % a.seed,
+           "otp": {"play": sum(1 for g in sch["games"] if g["gi"] in set(gis) and g["otp"]),
+                   "draw": sum(1 for g in sch["games"] if g["gi"] in set(gis) and not g["otp"])},
+           "gis": gis}
+    os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
+    with open(a.out, "w") as f:
+        json.dump(doc, f, indent=1)
+    print("%d of %d control games (%d on the play, %d on the draw) -> %s"
+          % (len(gis), len(sch["games"]), doc["otp"]["play"], doc["otp"]["draw"], a.out))
+
+
+# -------------------------------------------------------------------------------------------------------------------
 # baseline (40 seeds; control_gauntlet.py's route) and the V10 determinism check
 # -------------------------------------------------------------------------------------------------------------------
 
@@ -2134,6 +2493,9 @@ def main(argv=None):
     s.add_argument("--bodies", action="store_true",
                    help="emit `body` effects (our Opalescence-animated enchantments; design 5.6.1 step 2). Only "
                         "meaningful with a blocking replay (--ctrl-block); the key changes, so it is opt-in")
+    s.add_argument("--body-merge", choices=BODY_MERGES, default=DEFAULT_BODY_MERGE,
+                   help="with --bodies: one effect per same-round group of bodies (`bodies`), also folded into the "
+                        "round's Opalescence deck-rule effect (`animating`, default), or none (one prefix per body)")
 
     def common(x):
         x.add_argument("--schedule", nargs="+", required=True)
@@ -2147,6 +2509,12 @@ def main(argv=None):
                             "part of the cell stamp")
         x.add_argument("--ctrl-attack", choices=("hold", "all"), default="hold",
                        help="with --ctrl-block: the gauntlet's attack policy (Q10 (b) hold, default; (a) all)")
+        x.add_argument("--games-subset", default="",
+                       help="a FIXED subset of the control games: a JSON file (list of gis or {\"gis\": [...]}, e.g. "
+                            "logs/control-mode/subsets/ee50.json) or a comma list. Equal-weight means stay unbiased")
+        x.add_argument("--gauntlet-seeds", type=int, default=GAUNTLET_SEEDS,
+                       help="gauntlet games per deck: the first N game indices (N/2 per parity; default %d)"
+                            % GAUNTLET_SEEDS)
 
     pl = sp.add_parser("plan")
     common(pl)
@@ -2196,6 +2564,21 @@ def main(argv=None):
     rp.add_argument("--out", default="")
     rp.add_argument("--json", default="", help="also write the numbers (headline + the S9/S12 readings) as JSON")
 
+    sc_ = sp.add_parser("se-cost", help="the se price of a games subset / fewer gauntlet seeds, from a finished "
+                        "run's per-pair values")
+    sc_.add_argument("results")
+    sc_.add_argument("--games-subset", default="")
+    sc_.add_argument("--gauntlet-seeds", type=int, nargs="*", default=[])
+    sc_.add_argument("--horizon", type=int, default=None)
+    sc_.add_argument("--form", choices=cs.FORMS, default=None)
+    sc_.add_argument("--boot", type=int, default=200, help="crossed bootstrap replicates (0: skip)")
+    sc_.add_argument("--seed", type=int, default=1)
+    sc_.add_argument("--out", default="")
+    gs_ = sp.add_parser("games-subset", help="write a fixed, parity-stratified random subset of a schedule's games")
+    gs_.add_argument("--schedule", required=True)
+    gs_.add_argument("--n", type=int, required=True)
+    gs_.add_argument("--seed", type=int, default=20261202)
+    gs_.add_argument("--out", required=True)
     b = sp.add_parser("baseline")
     bs = b.add_subparsers(dest="sub", required=True)
     bm = bs.add_parser("make")
@@ -2216,6 +2599,12 @@ def main(argv=None):
         BLOCK.update({"ctrl_block": a.ctrl_block, "ctrl_attack": a.ctrl_attack})
     if getattr(a, "mapping_dir", "unset") is None:
         a.mapping_dir = default_mapping_dir()
+    if a.cmd in ("plan", "make", "assemble", "cache-stats"):
+        check_gauntlet_seeds(a.gauntlet_seeds)
+    if a.cmd == "se-cost":
+        return cmd_se_cost(a)
+    if a.cmd == "games-subset":
+        return cmd_games_subset(a)
     if a.cmd == "cache-stats":
         return cmd_cache_stats(a)
     if a.cmd == "freeze":

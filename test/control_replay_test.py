@@ -248,7 +248,7 @@ def test_bodies():
              L(7, "Opalescence", 20, "leave")]
     evs = cr.parse_sched(lines)
     lst = evs[next(iter(evs))]
-    eff, _ = cr.build_effects(lst, 1, 9, INFO, False, True)
+    eff, _ = cr.build_effects(lst, 1, 9, INFO, False, True, "none")
     bodies = sorted(e["spec"] for e in eff if e["kind"] == "blocker")
     want = sorted(["body:3-4:3/3:name=Enchantress's Presence", "body:5-6:3/3:hexproof:name=Enchantress's Presence",
                    "body:4-4:3/3:name=Oblivion Ring", "body:5-6:3/3:hexproof:name=Oblivion Ring",
@@ -260,7 +260,7 @@ def test_bodies():
     check(rounds == sorted(rounds), "bodies: effects stay sorted by round")
     eff0, _ = cr.build_effects(lst, 1, 9, INFO, False)
     check(not [e for e in eff0 if e["kind"] == "blocker"], "bodies: off by default (the key does not change)")
-    eff1, _ = cr.build_effects(lst, 0, 9, INFO, False, True)
+    eff1, _ = cr.build_effects(lst, 0, 9, INFO, False, True, "none")
     check("body:4-5:3/3:name=Enchantress's Presence" in [e["spec"] for e in eff1],
           "bodies: on the draw the injection turn is round + 1", specs(eff1))
     lc = cr.log_cards(INFO)
@@ -284,6 +284,230 @@ def test_bodies():
         cr.BLOCK.clear()
     check(cr.stamp_id(cr.cell_stamp(t)) == sid_off and "ctrl_block" not in cr.cell_stamp(t),
           "stamp: unchanged when blocking is off")
+
+
+def flat(effs):
+    """A schedule's parts in order: [(round, inject, kind, spec)]."""
+    return [(e["round"], e["inject"], p["kind"], p["spec"]) for e in effs for p in cr.effect_parts(e)]
+
+
+def all_rows(effs):
+    """{row: schedule} for the full schedule and every "without kind X" row (part-aware)."""
+    out = {"full": effs}
+    for k in cr.schedule_kinds(effs):
+        out["-" + k] = cr.drop_kind(effs, k)
+    return out
+
+
+def e_of(effs, w, oracle, form):
+    """E(g) of one pair: the prefix delays from an oracle on the cell KEY (so identical keys give identical cells)."""
+    keys = cr.prefix_keys("play", effs)
+    return cs.pair_score(w, [e["round"] for e in effs], [oracle(k) for k in keys], form)
+
+
+def test_body_merge():
+    """v2 body merges (logs/control-mode/v2-prep.md "Body merges"): a synthetic case per merge."""
+    # Round 4: Opalescence enters beside a Wave (r3), Enchanted Evening (r3), Presence (r2) and Sterling Grove (r3):
+    # the loop, the land lock and four bodies all start on round 4. Round 6: Exploration and an Oblivion Ring enter
+    # under Opalescence: two bodies plus the O-Ring's own exile (an EVENT effect, never merged).
+    lines = [L(2, "Enchantress's Presence", 80, "enter"), L(3, "Parallax Wave", 10, "enter"),
+             L(3, "Enchanted Evening", 40, "enter"), L(3, "Sterling Grove", 70, "enter"),
+             L(4, "Opalescence", 20, "enter"), L(6, "Exploration", 85, "enter"), L(6, "Oblivion Ring", 60, "enter")]
+    evs = cr.parse_sched(lines)
+    lst = evs[next(iter(evs))]
+    un, _ = cr.build_effects(lst, 1, 9, INFO, False, True, "none")
+    mb, _ = cr.build_effects(lst, 1, 9, INFO, False, True, "bodies")
+    ma, _ = cr.build_effects(lst, 1, 9, INFO, False, True, "animating")
+    dflt, _ = cr.build_effects(lst, 1, 9, INFO, False, True)
+    nb = sum(1 for e in un if e["kind"] == "blocker")
+    check(nb == 6 and len(un) == 10, "merge fixture: 6 bodies (4 on r4, 2 on r6), the loop, the land lock, the "
+                                     "Wave's own effect and the O-Ring exile", specs(un))
+    check(flat(mb) == flat(un) and flat(ma) == flat(un), "merge: every part kept, in the original order (both modes)",
+          (flat(mb), flat(ma)))
+    check(flat(dflt) == flat(ma) and cr.DEFAULT_BODY_MERGE == "animating", "merge: the default is `animating`")
+    # bodies: one effect per round's bodies; the deck-rule effects stay separate
+    r4 = [e for e in mb if e["round"] == 4]
+    check([cr.effect_kinds(e) for e in r4] == [["lock_piece"], ["land_destruction"], ["blocker"]]
+          and len(r4[2]["parts"]) == 4 and r4[2]["kind"] == "blocker",
+          "merge `bodies`: the four r4 bodies are ONE effect after the loop and the land lock", specs(r4))
+    r6 = [e for e in mb if e["round"] == 6]
+    check([cr.effect_kinds(e) for e in r6] == [["blocker"], ["removal"]] and len(r6[0]["parts"]) == 2,
+          "merge `bodies`: the r6 bodies are one effect; the O-Ring exile (an event) stays its own", specs(r6))
+    # animating: the loop, the land lock and the r4 bodies are one effect; r6 has no deck-rule effect
+    a4 = [e for e in ma if e["round"] == 4]
+    check(len(a4) == 1 and a4[0]["kinds"] == ["lock_piece", "land_destruction", "blocker"]
+          and a4[0]["kind"] == "lock_piece" and len(a4[0]["parts"]) == 6,
+          "merge `animating`: loop + land lock + 4 bodies are ONE r4 effect (kinds kept per part)", specs(a4))
+    check([e["spec"] for e in ma if e["round"] == 6] == [e["spec"] for e in r6],
+          "merge `animating`: a round without a deck-rule effect merges its bodies only")
+    # keys: the merged schedules' keys are a SUBSET of the unmerged ones (same cells), for every row
+    for lab, m in (("bodies", mb), ("animating", ma)):
+        rows_u, rows_m = all_rows(un), all_rows(m)
+        check(set(rows_m) == set(rows_u), "merge %s: the same 'without kind X' rows" % lab, (sorted(rows_m),
+                                                                                           sorted(rows_u)))
+        ok_sub = all(set(cr.prefix_keys("play", rows_m[r])) <= set(cr.prefix_keys("play", rows_u[r])) for r in rows_u)
+        ok_last = all(cr.prefix_keys("play", rows_m[r])[-1:] == cr.prefix_keys("play", rows_u[r])[-1:]
+                      for r in rows_u)
+        check(ok_sub and ok_last, "merge %s: every row's keys are a subset of the unmerged row's keys, ending on the "
+                                  "same full-schedule key" % lab)
+        # "without kind X" removes exactly what it removed before: the same parts, in the same order
+        check(all(flat(rows_m[r]) == flat(rows_u[r]) for r in rows_u),
+              "merge %s: every 'without kind X' row removes exactly the parts it removed unmerged" % lab,
+              {r: (flat(rows_m[r]), flat(rows_u[r])) for r in rows_u if flat(rows_m[r]) != flat(rows_u[r])})
+        gk = cr.game_keys({"otp": True, "effects": m})
+        gu = cr.game_keys({"otp": True, "effects": un})
+        nk_m = len(set(gk["full"]) | {k for v in gk["without"].values() for k in v})
+        nk_u = len(set(gu["full"]) | {k for v in gu["without"].values() for k in v})
+        check(nk_m < nk_u, "merge %s: fewer distinct keys (%d < %d)" % (lab, nk_m, nk_u))
+    # kind-aware drops in `animating`: -lock_piece keeps the land lock and the bodies (as one effect); -blocker keeps
+    # the loop and the land lock (as one effect); -land_destruction keeps the loop and the bodies
+    def kinds_of_r4(effs):
+        return [cr.effect_kinds(e) for e in effs if e["round"] == 4]
+    check(kinds_of_r4(cr.drop_kind(ma, "lock_piece")) == [["land_destruction", "blocker"]]
+          and kinds_of_r4(cr.drop_kind(ma, "blocker")) == [["lock_piece", "land_destruction"]]
+          and kinds_of_r4(cr.drop_kind(ma, "land_destruction")) == [["lock_piece", "blocker"]],
+          "merge `animating`: 'without X' drops only the X parts of the merged effect")
+    one = cr.drop_kind(cr.drop_kind(ma, "lock_piece"), "blocker")
+    check([e for e in one if e["round"] == 4] == [e for e in un if e["round"] == 4 and e["kind"] == "land_destruction"],
+          "drop_kind: a merged effect left with ONE part is exactly the unmerged effect (same fields, same key)")
+    # the Wave policy arms reach a Wave part inside a merged effect; the merged spec follows its parts
+    wave_m = [dict(e) for e in ma]
+    wave_m[0] = cr.combine_parts(wave_m[0]["round"], wave_m[0]["inject"],
+                                 [dict(e, spec="wave:%d" % e["inject"], kind="removal", source="enter:wave")
+                                  for e in [wave_m[0]]] + list(cr.effect_parts(wave_m[1])))
+    arm = cr.arm_effects(wave_m, "reserve2/-")
+    check(arm[0]["spec"].split(";")[0].endswith(":policy=reserve2")
+          and arm[0]["spec"] == ";".join(p["spec"] for p in arm[0]["parts"]),
+          "arm_effects: a Wave part inside a merged effect gets the policy; the joined spec follows the parts",
+          arm[0]["spec"])
+    check(cr.merge_bodies(cr.build_effects(cr.parse_sched([L(3, "Parallax Wave", 10, "enter"),
+                                                           L(4, "Opalescence", 20, "enter")])[("ee__ctrl", 1)],
+                                           1, 9, INFO)[0]) == cr.build_effects(
+              cr.parse_sched([L(3, "Parallax Wave", 10, "enter"), L(4, "Opalescence", 20, "enter")])[("ee__ctrl", 1)],
+              1, 9, INFO)[0], "merge: a schedule without bodies is unchanged")
+    try:
+        cr.merge_bodies(un, "everything")
+        check(False, "merge_bodies: an unknown mode is refused")
+    except ValueError:
+        check(True, "merge_bodies: an unknown mode is refused")
+
+    # SCORE: with a cell oracle that is monotone within a round (each extra same-round part delays at least as
+    # much), E is unchanged by either merge, in both forms and in every row.
+    def mono(key):
+        parts = cr.key_spec(key).split(";")
+        return 0.7 * len(parts) + 0.3 * sum(1 for x in parts if x.startswith("body:"))
+    for lab, m in (("bodies", mb), ("animating", ma)):
+        same = True
+        for form in ("prefix", "chain"):
+            for r, effs in all_rows(m).items():
+                eu = e_of(all_rows(un)[r], 9, mono, form)
+                em = e_of(effs, 9, mono, form)
+                same = same and abs(eu - em) < EPS
+        check(same, "merge %s: E unchanged (prefix and chain, full and every 'without' row) when the cells are "
+                    "monotone within a round" % lab)
+    # ... and with a NON-monotone oracle (an intermediate same-round prefix, a state neither game had, delays MORE
+    # than the round's full set) the merge removes exactly that fictional term: prefix E can only rise.
+    full_u = cr.prefix_keys("play", un)
+    mid = full_u[3]                     # loop + land lock + 1 of the 4 r4 bodies: fictional
+
+    def bump(key):
+        return 8.0 if key == mid else mono(key)
+    eu, ea = e_of(un, 13, bump, "prefix"), e_of(ma, 13, bump, "prefix")
+    check(ea > eu + EPS and abs(ea - e_of(ma, 13, mono, "prefix")) < EPS
+          and abs(e_of(un, 13, mono, "prefix") - ea) < EPS,
+          "merge: a non-monotone intermediate prefix credited E unmerged (%.3f); merged it is gone (%.3f)" % (eu, ea))
+    # round trip through enumerate -> ingest -> assemble -> score with a merged schedule and its "without" rows
+    rnd = random.Random(11)
+    ks = {d: [rnd.choice([4, 5, 6, 7, None]) for _ in range(40)] for d in ("a", "b")}
+    tables = {d: table(d, ks[d]) for d in ks}
+
+    def oracle(d, key, gi):
+        k = ks[d][gi]
+        return None if k is None else k + len(cr.key_spec(key).split(";")) // 2
+    for lab, m in (("none", un), ("animating", ma)):
+        world = Run(tables, oracle)
+        S = [sched([{"gi": 0, "seed": 8200001, "otp": True, "w": 9, "effects": m}])]
+        world.run(S, cap="none")
+        res = world.results(S, cap="none")
+        rep = cs.score_report(res, 12, "chain")
+        if lab == "none":
+            base = rep
+        world.close()
+    check(abs(rep["E"] - base["E"]) < EPS and set(rep["e_without"]) == set(base["e_without"])
+          and all(abs(rep["e_without"][k] - base["e_without"][k]) < EPS for k in base["e_without"]),
+          "merge round trip: assemble + score of the merged schedule equals the unmerged one (monotone oracle), "
+          "every 'without' row included", (rep["E"], base["E"], rep["e_without"], base["e_without"]))
+
+
+def test_subsamples():
+    """v2 subsample options: a fixed games subset (by gi) and fewer gauntlet seeds; se-cost on per-pair values."""
+    games = [sgame(gi, gi % 2 == 1, 7 + gi % 3, [(3, "removal", "destroy:3:creature:big")]) for gi in range(40)]
+    S = sched(games)
+    sub = cr.make_games_subset(S, 10, 5)
+    otp = [g["otp"] for g in games if g["gi"] in set(sub)]
+    check(len(sub) == 10 and sub == sorted(sub) and sum(otp) == 5 and cr.make_games_subset(S, 10, 5) == sub,
+          "games subset: fixed (seeded), sorted, stratified by parity in proportion (5 + 5)", sub)
+    check(cr.read_games_subset("3,1,3") == [1, 3] and cr.read_games_subset("") is None, "games subset: comma list")
+    tmp = tempfile.mkdtemp(prefix="crsub_")
+    try:
+        f = os.path.join(tmp, "s.json")
+        with open(f, "w") as fh:
+            json.dump({"format": cr.SUBSET_FORMAT, "gis": [4, 2]}, fh)
+        check(cr.read_games_subset(f) == [2, 4], "games subset: JSON file {gis}")
+    finally:
+        shutil.rmtree(tmp)
+    sub_s = cr.apply_games_subset([S], sub)[0]
+    check([g["gi"] for g in sub_s["games"]] == sub and len(S["games"]) == 40, "apply_games_subset: filters a copy")
+    try:
+        cr.apply_games_subset([S], [999])
+        check(False, "apply_games_subset: an unknown gi is refused")
+    except SystemExit:
+        check(True, "apply_games_subset: an unknown gi is refused")
+    for bad in (0, 3, 42):
+        try:
+            cr.check_gauntlet_seeds(bad)
+            check(False, "gauntlet seeds %d refused" % bad)
+        except SystemExit:
+            pass
+    check(cr.check_gauntlet_seeds(20) == 20, "gauntlet seeds: even 2..40 accepted, others refused")
+    # fewer gauntlet seeds: the first N gis, N/2 of each parity, every deck the same count
+    ks = {d: [5] * 40 for d in ("a", "b")}
+    tables = {d: table(d, ks[d]) for d in ks}
+    _i, c40, _c, _b = cr.enumerate_cells([S], tables, False, "none", tempfile.gettempdir() + "/crsub_none", n=40)
+    _i, c20, _c, _b = cr.enumerate_cells([S], tables, False, "none", tempfile.gettempdir() + "/crsub_none", n=20)
+    check(all(len(c20[d]) * 2 == len(c40[d]) and all(gi < 20 for _k, gi, _cap in c20[d]) for d in ks),
+          "gauntlet seeds 20: half the cells, gi < 20 only", {d: (len(c20[d]), len(c40[d])) for d in ks})
+    # round trip with both subsamples: per deck 10 seeds (5 per parity... the opposite parity: 10), subset games only
+    world = Run(tables, lambda d, key, gi: 6 + gi % 3)
+    world.run([sub_s], cap="none")
+    res = cr.assemble([sub_s], tables, 12, True, "none", world.dir, n=20)
+    world.close()
+    check(len(res["games"]) == 10 and all(len(recs) == 10 for g in res["games"] for recs in g["gauntlet"].values())
+          and res["census"]["gauntlet_seeds"] == 20 and res["census"]["games_subset"] == sub,
+          "assemble: the subset's games x 10 opposite-parity seeds per deck, recorded in the census")
+    # subsample_results / se_cost on synthetic per-pair values
+    fill = _fill(tables, S)
+    try:
+        full = cr.assemble([S], tables, 12, True, "none", fill, n=40)
+    finally:
+        shutil.rmtree(fill)
+    rows = cr.se_cost(full, 12, "prefix", [("all", None, 40), ("sub", sub, 40), ("all20", None, 20)], reps=20, seed=3)
+    es = [cs.score_game(g, 12, "prefix")["e"] for g in full["games"]]
+    m, se, _ = cr.cg.mean_se(es)
+    check(abs(rows[0]["E"] - m) < EPS and abs(rows[0]["se_games"] - se) < EPS and rows[0]["diff_from_first"] == 0
+          and rows[1]["games"] == 10 and rows[2]["seeds"] == 20 and rows[0]["se_crossed"] is not None
+          and "removal" in rows[0]["without_delta"],
+          "se_cost: the full design reproduces the report's E and se; subset / seed rows sized right", rows[:1])
+    r20 = cr.subsample_results(full, sub, 20)
+    check(len(r20["games"]) == 10 and all(r["gi"] < 20 for g in r20["games"] for recs in g["gauntlet"].values()
+                                          for r in recs), "subsample_results: games and seeds cut")
+
+
+def _fill(tables, S):
+    """A temp mapping dir with every cell of S measured (oracle 6 + gi % 3 + effects) -> its path."""
+    world = Run(tables, lambda d, key, gi: 6 + gi % 4 + len(cr.key_spec(key).split(";")))
+    world.run([S], cap="none")
+    return world.dir
 
 
 def test_keys():
@@ -876,6 +1100,8 @@ def main():
     test_timing()
     test_ee_mapping()
     test_bodies()
+    test_body_merge()
+    test_subsamples()
     test_keys()
     test_cells()
     test_manifest()

@@ -632,6 +632,8 @@ and `python3 test/control_gauntlet_test.py` still pass.
 
 | freeze | `freeze --binary B --src-tree T [--version v1] [--mapping-dir D]` | names the cache's freeze: writes `<D>/freeze.json` and copies `cards.json` / `heuristic_defaults.env` of tree T beside the binary (section 13.6) |
 | refresh | `refresh --version vN --binary B --src-tree T` | the occasional update: a NEW dir `logs/control-mode/mapping-vN/` with its own freeze, made current through `logs/control-mode/mapping.current`; the old dir is untouched |
+| se-cost | `se-cost results.json [--games-subset f] [--gauntlet-seeds N ..]` | the standard-error price of a games subset / fewer gauntlet seeds, from a finished run's per-pair values (seeds-fixed and crossed-bootstrap se, per-deck E_d se, paired "without" deltas) |
+| games-subset | `games-subset --schedule f --n 50 --out f` | a fixed, parity-stratified random subset of the control games, used by `--games-subset` on plan / make / assemble / cache-stats (with `--gauntlet-seeds N`: the first N gauntlet game indices) |
 | cache-stats | `cache-stats --schedule f [--cap none]` | cells stored (at 15 / below), this plan's lookups (cached: measured for these control games vs reused from another consumer; implied; needed), keys shared across control games. `plan` prints the same line |
 
 `plan --cost-from <pass dir> [..]` adds a projection on the MEASURED cpu of finished passes (per gauntlet deck,
@@ -1126,5 +1128,18 @@ question are in `logs/control-mode/v2-evasion-hash-facts.md`. Both are committed
   The cause is one prefix per body. Merging bodies that enter in the same round (simultaneous under Opalescence)
   brings arm (a) to 1,248 core-hours, and merging them into the animating event brings it to 736. Neither is built:
   the scope is a USER question (see `v2-prep.md`).
+* **Body merges BUILT (2026-12-02, `v2-prep.md` section 5).** `schedule --bodies --body-merge animating` (default):
+  the bodies of one round and that round's Opalescence deck-rule effects (loop, land lock) are ONE prefix level; a
+  merged effect keeps per-part kinds, so every "without kind X" row removes exactly what it removed before. The merged
+  keys are a subset of the unmerged ones (no new cells); E is unchanged whenever the cells are monotone inside a
+  round, and otherwise loses only credit for partial-round states no game had (re-scoring v1 that way moves every
+  number by < 0.0001). Arm (a) full + without, cap none: **1,046.7 core-hours (43.6 h)** at 40 gauntlet seeds, 525.4
+  (21.9 h) at 20. The 736 of the probe needed a -blocker row that left merged bodies in, so it is not reachable with a
+  correct row; the brief's "-lock_piece also removes the bodies" reading would be 755.6 (open question, 5.3).
+* **Subsamples BUILT:** `--games-subset` (fixed list, `logs/control-mode/subsets/ee50.json`: 50 games, parity-
+  stratified) and `--gauntlet-seeds N` on plan / make / assemble / cache-stats, and `se-cost` (the se price from a
+  finished run's per-pair values). On v1: 20 seeds cost +6% se on E (+10% on a deck's E_d), 10 seeds +7% / +13%; the
+  50-game subset doubles the se. Recommended package (a) 200 x 20 full + without, (b) and (c) ee50 x 20 full, (d)
+  200 x 20 full: **807.5 core-hours, 33.6 h wall** (section 5.5 there).
 * `control_replay.py`: `measured_cell_ms` memoised per (deck, cap). A plan with bodies had run for 45+ minutes;
   output is byte-identical.

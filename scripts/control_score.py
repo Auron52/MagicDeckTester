@@ -239,7 +239,9 @@ def score_game(game, h=DEFAULT_HORIZON, form="prefix", censored="lock"):
            "race_none": {d: mean(v) for d, v in races0.items()},
            "race_without": {}, "e_without": {}}
     for kind, by_deck in (game.get("without") or {}).items():
-        keep = [r for r, e in zip(rounds, effects) if e.get("kind") != kind]
+        # A merged effect (several same-round parts, "kinds") stays in the "without" schedule while any part of
+        # another kind is left (control_replay.drop_kind); a plain effect has one kind.
+        keep = [r for r, e in zip(rounds, effects) if any(k != kind for k in (e.get("kinds") or [e.get("kind")]))]
         pw, rw = {}, {}
         for deck, recs in by_deck.items():
             es, rs = [], []
