@@ -809,6 +809,35 @@ TEST_CASE("worldfire: Song can pay red lands and leave floated blue for Personal
     }
 }
 
+TEST_CASE("worldfire: Song keeps Bloom blue for Mystical Tutor after a cantrip sequence")
+{
+    if (!EnvOn("MTG_WF_MYSTICAL_BLUE_RESERVE", true)) { return; }
+    WorldfireProvider prov;
+    GameState s = WFTutorBase(0);
+    s.m_provider = &prov;
+    WFPut(s, "Sandstone Needle", 39);
+    s.battlefield.back().counters.Add(Counter::Type::Depletion, 2);
+    WFPut(s, "Mercadian Bazaar", 21);
+    s.battlefield.back().storage_counters = 2;
+    s.floating_mana.blue = 1;
+    s.spells_cast_this_turn = 3;
+    const Card song = WFCard("Seething Song", 50);
+    const Card tutor = WFCard("Mystical Tutor", 51);
+    s.players[0].hand = {song, tutor};
+    {
+        const SpellSubtypePayScope paying(&song);
+        ManaPool available = AvailableManaPool(s);
+        REQUIRE(TapForCostShared(s, song.m_mana_cost, false, &available, false));
+    }
+    CHECK(s.floating_mana.blue == 1);
+    s.players[0].hand = {tutor};
+    {
+        const SpellSubtypePayScope paying(&tutor);
+        ManaPool available = AvailableManaPool(s);
+        CHECK(TapForCostShared(s, tutor.m_mana_cost, false, &available, false));
+    }
+}
+
 TEST_CASE("worldfire provider: Rift Bolt is held until the combo; Halberdier is never held")
 {
     WorldfireProvider prov;

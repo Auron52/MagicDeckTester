@@ -15508,26 +15508,32 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
             }
         }
     }
-    // A visible Personal Tutor can need the last
-    // blue after a red ritual in a developed cantrip line (three spells already
-    // cast), or after the searched Bloom-blue Ponder payment has established
-    // that blue one spell earlier. Trial with that blue set aside and commit
-    // only when other sources cover the bill. The ordinary early Brainstorm
-    // Song continuation stays outside this gate. =0 restores ordinary payment.
+    // A visible Personal Tutor can need the last blue after a red ritual in a
+    // developed cantrip line (three spells already cast), or after the searched
+    // Bloom-blue Ponder payment has established that blue one spell earlier.
+    // Mystical Tutor needs the same reserve after at least two casts when Song follows
+    // Brainstorm and Ponder. Trial with that blue set aside and commit only when
+    // other sources cover the bill. =0 restores ordinary payment for each gate.
     static const bool s_wf_tutor_blue_reserve = EnvOn("MTG_WF_TUTOR_BLUE_RESERVE", true);
-    if (s_wf_tutor_blue_reserve && t_pay_nest == 0 && !t_pay_refining && !manaoracle::t_float_only
+    static const bool s_wf_mystical_blue_reserve = EnvOn("MTG_WF_MYSTICAL_BLUE_RESERVE", true);
+    const bool personal_window = s_wf_tutor_blue_reserve
+        && (state.spells_cast_this_turn >= 3
+            || (g_scripted_tapmode == 4 && state.spells_cast_this_turn >= 2));
+    const bool mystical_window = s_wf_mystical_blue_reserve
+        && state.spells_cast_this_turn >= 2
+        && PayingSpellCard() != nullptr && PayingSpellCard()->m_name == "Seething Song";
+    if ((personal_window || mystical_window) && t_pay_nest == 0 && !t_pay_refining && !manaoracle::t_float_only
         && !(manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target)
         && !HumanPlayActive() && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
         && PayingSpellCard() != nullptr
         && ((PayingSpellCard()->m_name == "Irencrag Feat" && cost_in.generic == 1 && cost_in.red == 3)
             || (PayingSpellCard()->m_name == "Seething Song" && cost_in.generic == 2 && cost_in.red == 1))
-        && state.floating_mana.blue > 0
-        && (state.spells_cast_this_turn >= 3
-            || (g_scripted_tapmode == 4 && state.spells_cast_this_turn >= 2)))
+        && state.floating_mana.blue > 0)
     {
         bool tutor_visible = false;
         for (const Card& c : state.ActivePlayer().hand)
-        { tutor_visible |= c.m_name == "Personal Tutor"; }
+        { tutor_visible |= (personal_window && c.m_name == "Personal Tutor")
+                        || (mystical_window && c.m_name == "Mystical Tutor"); }
         if (tutor_visible)
         {
             RampScratch trial_s(state);
