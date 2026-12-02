@@ -6650,7 +6650,8 @@ bool GoalFoldAdmissible(const GameState& root, const GameState& e)
             || !q.face_down_real_name.empty() || !q.adventure_parent_name.empty() || q.enter_as_copy_of_entrant
             || q.enter_as_copy_of_creature || q.token_copy_of_target || q.landfall_copy_self_at_lands != 0
             || q.frontline_copy_tokens != 0 || q.endstep_token_ascend_copy || q.dies_trigger_copy_self_token
-            || q.garth_copy_ability || q.steal_tap_count != 0;
+            || q.garth_copy_ability || q.steal_tap_count != 0
+            || !q.tap_sac_transform_back_name.empty();   // Westvale Abbey: a land that becomes Ormendahl (Clerics E)
     };
     const Player& pl = root.players[static_cast<std::size_t>(a)];
     for (const Card& c : pl.hand)      { if (changer(c)) { return false; } }

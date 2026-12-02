@@ -793,6 +793,9 @@ MANIFEST = {
     # onto the battlefield". WHICH Demon (or fail to find) = a main_phase plan variant (verb sacnamed=);
     # WHICH six = `sacrifice` board clicks at resolution (ApplyPermAbility's SacNamedTutorPut case).
     "sac_named_count":               ("sacrifice",    positive),
+    # Westvale Abbey's "{5}, {T}, Sacrifice five creatures: Transform this land" (Clerics E): the five bodies (the
+    # cost) are `sacrifice` board clicks at resolution (ApplyPermAbility TapSacTransform, SacBurstScope "pick k of 5").
+    "tap_sac_transform_count":       ("sacrifice",    positive),
     # Abhorrent Overlord's upkeep "sacrifice a creature": the `sacrifice` board click at the upkeep
     # (PerformUpkeepSacrificeCreature); the search pins the victim the turn before (demon_trigger_choice).
     "upkeep_sacrifice_creature":     ("sacrifice",    positive),
@@ -1182,6 +1185,9 @@ BOARD_ACTIVATIONS = {
     "remove_counter_ping_damage":                ("activate",       positive, None),                   # Walking Ballista ping (counter cost)
     "can_animate":                               ("verb:animate",   truthy,   "animate_cost"),
     "tap_token_cost":                            ("verb:taptoken",  truthy,   "tap_token_cost"),
+    # Westvale Abbey's sacrifice-five transform (Clerics E): the main_phase board activation rides the
+    # Bloodline Keeper verb (transform=<source>); the five bodies are `sacrifice` prompts.
+    "tap_sac_transform_cost":                    ("verb:transform", truthy,   "tap_sac_transform_cost"),
     "channel_cost":                              ("verb:channel",   truthy,   "channel_cost"),
     # Dimir House Guard's Transmute rides the Channel kind and its verb (a from-HAND activation).
     "transmute_cost":                            ("verb:channel",   truthy,   "transmute_cost"),
@@ -2304,6 +2310,10 @@ INERT_PARAMS = {
     # ---- Clerics C (2026-12-02) ----
     "tap_subtype_cost_subtype": "Ancestor's Prophet's cost detail ('Clerics') -- rides tap_subtype_cost_count -> target / verb:tapgain",
     "tap_subtype_lifegain": "Ancestor's Prophet's fixed gain (10) -- no choice",
+    # ---- Clerics E (2026-12-02) ----
+    "tap_token_life_cost": "Westvale Abbey's 'Pay 1 life' -- a fixed part of the token cost (legal at life >= 1), no choice",
+    "tap_sac_transform_back_name": "Westvale Abbey's back face (Ormendahl) -- the face it becomes, no choice",
+    "tap_sac_transform_untap": "Westvale Abbey's 'then untap it' -- a fixed part of the effect, no choice",
     "transform_front_name": "Lord of Lineage's front face -- the card it becomes OFF the battlefield (CR 712.8a), no choice",
     "transform_min_controlled_subtype": "Bloodline Keeper's activation restriction detail (rides transform_cost -> verb:transform)",
     "transform_min_controlled_count": "Bloodline Keeper's activation restriction detail (rides transform_cost -> verb:transform)",
@@ -2401,6 +2411,7 @@ MAINPHASE_PARAMS = {
     # Vampires B: Bloodline Keeper's "{B}: Transform this creature" -- a main_phase board activation
     # (ActivatePermAbility/TransformSelf, the transform= verb); its in-combat window is the `dig`
     # "(combat transform)" reuse, keyed on transform_back_name in MANIFEST.
+    "tap_sac_transform_cost": "Westvale Abbey's {5},{T},sacrifice-five transform = a main_phase board activation (transform= verb); the five bodies are `sacrifice` prompts (tap_sac_transform_count)",
     "transform_cost":      "Bloodline Keeper's {B} transform = a main_phase board activation (transform= verb); the in-combat window is `dig` (transform_back_name)",
     "alt_cost_requires_subtype": "free-pitch alt cost = a distinct cast plan variant",
     "alt_lifegain_cost":   "free-pitch alt cost (opponent-lifegain half is goldfish-inert)",
@@ -2551,6 +2562,10 @@ STATE_GATED_TYPES = {
         "the `revive` decision can decline -- it stays in the graveyard' and the hand-built repro "
         "`--claude-play --seed 91011 --choices 0,1,1,0,-1,-1,0,0,1,-1,-1,38` (Stromkirk Condemned discards "
         "Bloodghast on T2; the T3 land drop asks `revive`; docs/design/analysis-Vampires.md).",
+    ("tap_sac_transform_count", "sacrifice"):
+        "Westvale Abbey's transform needs {5} from five other sources and five creatures at once (a mid-game "
+        "board); its five-body prompts are pinned by test/unit/test_westvale_abbey.cpp 'human play: five "
+        "sacrifice prompts'.",
     ("tap_subtype_cost_count", "target"):
         "Ancestor's Prophet needs five untapped Clerics at once (a mid-game board); its five-body prompts are "
         "pinned by test/unit/test_ancestors_prophet.cpp 'human play: five target prompts'.",
@@ -2790,6 +2805,9 @@ def modeled_tokens(card):
         t.add("sacrifice")
     # Shadowborn INT-2: the Apostle's six (and its Demon search, a plan variant) and the Overlord's upkeep
     # sacrifice are `sacrifice` board clicks; Reaper's morbid destroy is a `target` board click.
+    # Clerics E: Westvale Abbey's five bodies are `sacrifice` board clicks (ApplyPermAbility TapSacTransform).
+    if p.get("tap_sac_transform_count", 0) > 0:
+        t.add("sacrifice")
     if p.get("sac_named_count") or p.get("upkeep_sacrifice_creature"):
         t.add("sacrifice")
         if p.get("sac_named_count"):

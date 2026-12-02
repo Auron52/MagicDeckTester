@@ -20667,6 +20667,64 @@
     "tap_subtype_cost_subtype": "Cleric",
     "tap_subtype_lifegain": 10
    }
+  },
+  {
+   "name": "Westvale Abbey",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "{T}: Add {C}.\n{5}, {T}, Pay 1 life: Create a 1/1 white and black Human Cleric creature token.\n{5}, {T}, Sacrifice five creatures: Transform this land, then untap it. [TRANSFORMING DFC, FRONT FACE (Westvale Abbey // Ormendahl, Profane Prince); listed under the front name as in every zone but the battlefield (CR 712.8). MANA: {C}. TOKEN: Sliver Hive's tap_token family (Action::Kind::TapForTokenPay, viewer verb taptoken=Westvale Abbey): the {T} is paid BEFORE the {5}, so the Abbey never funds itself; 'Pay 1 life' is part of the cost (tap_token_life_cost 1), legal only at life >= 1 (CR 119.4) -- one predicate, TapTokenSourceLive, read by the enumeration and both apply sites, which subtract the life after the mana. The token is a 1/1 WHITE AND BLACK Human Cleric (Prophet fodder, a Cleric for Cavern's chosen type), entering summoning-sick. TRANSFORM: PermAbilityMode::TapSacTransform (tap_sac_transform_cost {5} / _count 5 / _back_name / _untap) -- NOT transform_back_name, which would emit Bloodline Keeper's {T}-less transform. WHICH five creatures is SEARCHED: one variant per distinct count vector over FULL-identity readiness classes (a body's whole state minus tapped / new, times its readiness), with the SOUND readiness dominance fold (never a ready copy while a weaker copy of the same body is left over); no width cap, no 'weakest five' pick in the engine; within a class the lowest-numbered bodies go (an identity fold). Tokens, Ormendahl (the other Abbey's) and tapped or sick creatures are all legal. The five are sacrificed SIMULTANEOUSLY (SacrificeTogether): every one leaves before any cascade, so a Fiend Hunter among them returns its card only after all five are gone and a Soul Warden sacrificed in the same cost never sees it enter. Then the land transforms IN PLACE (same object, CR 712.8 / 701.28 -- not an entering: no Warden / Champion / Voice trigger) and untaps; Ormendahl has haste, so it may attack the turn the Abbey was played. A second Ormendahl meets the legend rule at once (LegendRuleSbaCheckpoint). Both mains, no main-1 prune; ClericsProvider opens its restricted post-combat main for a payable Abbey activation (MTG_CLERICS_WESTVALE_M2, PROVISIONAL), so 'attack with everything, then sacrifice five that attacked' is findable. Creatures added earlier in the same main (casts, tokens) reach the transform through breakpoint site 9 (activation key kActTapSacTransform = floor(own creatures / 5)). Human play: transform=Westvale Abbey, then five `sacrifice` board clicks. PARTIAL (disclosed): no opponent-end-step window for either ability (the token is identical there; the transform at end step would let surviving Wardens gain from the opponent's spawns -- a small edge main 2 gives up).]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "C"
+    ],
+    "tap_token_cost": "{5}",
+    "tap_token_power": 1,
+    "tap_token_toughness": 1,
+    "tap_token_subtypes": [
+     "Human",
+     "Cleric"
+    ],
+    "tap_token_color": "WB",
+    "tap_token_life_cost": 1,
+    "tap_sac_transform_cost": "{5}",
+    "tap_sac_transform_count": 5,
+    "tap_sac_transform_back_name": "Ormendahl, Profane Prince",
+    "tap_sac_transform_untap": true
+   }
+  },
+  {
+   "name": "Ormendahl, Profane Prince",
+   "mana_cost": "",
+   "types": [
+    "Creature"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [
+    "Demon"
+   ],
+   "keywords": [
+    "Flying",
+    "Lifelink",
+    "Indestructible",
+    "Haste"
+   ],
+   "colors": [
+    "B"
+   ],
+   "power": 9,
+   "toughness": 7,
+   "oracle_text": "Flying, lifelink, indestructible, haste [TRANSFORMING DFC, BACK FACE of Westvale Abbey // Ormendahl, Profane Prince. NEVER CAST and never in any zone but the battlefield: the entry exists so a transformed Abbey resolves its own characteristics through LookupCached on its name (the Lord of Lineage / Moonrage Brute precedent). Black by colour indicator. Legendary (the legend rule applies to a second one). Not a Cleric, not a land, no mana ability. Lifelink is the shared combat core's ONE GainLife of the damage dealt (one life-gain event: Voice of the Blessed and Heliod trigger once). Indestructible stops destruction, not sacrifice (it is legal fodder for the other Abbey). Haste: it may attack the turn it transforms. Leaving the battlefield it becomes a Westvale Abbey card (CR 712.8a; NormalizeLeftDayboundFace keyed on transform_front_name). PARTIAL, PROVISIONAL: its mana value on the battlefield reads 0 (empty cost), which is also the front face's (a land), so it is exact here; devotion 0. Flying parsed, inert (no blockers).]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "transform_front_name": "Westvale Abbey"
+   }
   }
 ]
 }

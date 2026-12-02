@@ -20460,6 +20460,7 @@ static int VampArrivalsBeforeBlood(const GameState& state, const std::vector<Act
         if (d.kind == Action::Kind::ActivatePermAbility
             && (d.ability_mode == Action::AbilityMode::TapSubtypeSteal
                 || d.ability_mode == Action::AbilityMode::TapSubtypeLifegain
+                || d.ability_mode == Action::AbilityMode::TapSacTransform   // Westvale Abbey (band 2)
                 || d.ability_mode == Action::AbilityMode::TransformSelf)) { bands = true; break; }
     }
     const Action& blood = cands[static_cast<std::size_t>(sel[pb])];
@@ -20599,6 +20600,7 @@ static bool SubsetVampOutletInvalid(const GameState& state, const std::vector<Ac
         if (c.kind == Action::Kind::ActivatePermAbility
             && (c.ability_mode == Action::AbilityMode::TapSubtypeSteal
                 || c.ability_mode == Action::AbilityMode::TapSubtypeLifegain   // Ancestor's Prophet (Clerics C)
+                || c.ability_mode == Action::AbilityMode::TapSacTransform      // Westvale (no 6a / 6b: no arrivals)
                 || c.ability_mode == Action::AbilityMode::TransformSelf))
         {
             if ((c.needs_cast_mask & 1) != 0 && puts_name(c.card_name.str()) == 0) { return true; }   // 6a
@@ -20941,7 +20943,8 @@ static void BuildVampRulePre(const GameState& state, const std::vector<Action>& 
         x.band = static_cast<std::int8_t>(TrailingBandOf(c));
         const bool st6 = c.kind == Action::Kind::ActivatePermAbility
             && (c.ability_mode == Action::AbilityMode::TapSubtypeSteal || c.ability_mode == Action::AbilityMode::TransformSelf
-                || c.ability_mode == Action::AbilityMode::TapSubtypeLifegain);
+                || c.ability_mode == Action::AbilityMode::TapSubtypeLifegain
+                || c.ability_mode == Action::AbilityMode::TapSacTransform);   // Westvale: the band only
         if (st6) { b |= kVfSt6; }
         if (st6 && c.ability_mode == Action::AbilityMode::TapSubtypeSteal) { b |= kVfSteal; }
         if (st6 && (c.needs_cast_mask & 1) != 0) { b |= kVfNeedsSrc; }
@@ -36886,7 +36889,10 @@ enum : uint64_t {
     kActTeamPumpFloat = 226,
     // Ancestor's Prophet (Clerics C): "Tap five untapped Clerics you control" -- floor(untapped Clerics / 5) in
     // bits 40+, so a second activation in the same main re-arms site 9 (the kActSacNamed shape).
-    kActTapSubtypeLive = 227
+    kActTapSubtypeLive = 227,
+    // Westvale Abbey (Clerics E): an untapped FRONT-face Abbey whose {5} is affordable -- floor(own creatures / N)
+    // in bits 40+, so "cast the fifth creature, then transform" and a second Abbey's transform re-arm site 9.
+    kActTapSacTransform = 228
 };
 inline uint64_t ActKey(int m_number, uint64_t ability)
 { return (static_cast<uint64_t>(static_cast<uint32_t>(m_number)) << 8) | ability; }
@@ -37497,6 +37503,19 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
         const int k = untapped / pp.tap_subtype_cost_count;
         if (k > 0)
         { out.push_back(ActKey(num, kActTapSubtypeLive) | (static_cast<uint64_t>(std::min(k, 0xFFFF)) << 40)); }
+    }
+
+    // WESTVALE ABBEY (Clerics E): "{5}, {T}, Sacrifice five creatures: Transform this land". The transform is
+    // enumerated on the PRE-plan board only (no hypothetical arrivals), so a plan that brings our creature count
+    // to N (a cast, a token) must re-plan the rest of the main for the transform to be findable in that main --
+    // the key's value floor(own creatures / N) rises exactly then (and falls when the first Abbey's sacrifice
+    // leaves a second Abbey a different count). Never per body (the over-arm failure). A COMPLETENESS route.
+    if (pp.tap_sac_transform_count > 0 && !pp.tap_sac_transform_back_name.empty() && !p.tapped
+        && CanTapNow(p, state.battlefield))
+    {
+        const int k = TapSacOwnCreatureCount(state, ctrl) / pp.tap_sac_transform_count;
+        if (k > 0 && ActAffordable(state, ctrl, p.card, pp.tap_sac_transform_cost, total_cache))
+        { out.push_back(ActKey(num, kActTapSacTransform) | (static_cast<uint64_t>(std::min(k, 0xFFFF)) << 40)); }
     }
 }
 
@@ -44139,6 +44158,150 @@ static void EmitStealVariants(const GameState& state, const Card& src_card, cons
     }
 }
 
+// WESTVALE ABBEY'S TRANSFORM -- every searched variant (Clerics E; resolver: SpellEffects.h "WESTVALE ABBEY",
+// ApplyPermAbility's TapSacTransform case). "{5}, {T}, Sacrifice five creatures: Transform this land, then untap it."
+//   * BODIES: one variant per distinct count vector over the FULL-identity readiness classes (TapSacBaseKey x
+//     TapSacReadiness) summing to the count, within each class's multiplicity, minus the vectors the SOUND
+//     readiness dominance fold rejects (see the SpellEffects block note). NO width cap, no "weakest five" pick.
+//   * Bodies the SAME plan adds (a creature cast, a Speaker Angel, the other Abbey's token) are NOT hypothetical
+//     members here: the activation is enumerated on the pre-plan board. "Cast the fifth creature, then transform
+//     in the same main" comes through breakpoint site 9 instead -- the activation key kActTapSacTransform carries
+//     floor(creatures / N), and PlanOpensBreakpoint marks a plan that can raise it (a COMPLETENESS route).
+//   * SOURCE FOLD (sound): two untapped Abbeys with the same LandfallTargetFoldKey are the same source -- only the
+//     lowest-numbered one emits; the other's transform is reached through site 9 after the first resolves.
+//   * Both mains (no main-1 prune): main 1 lets the 9/7 haste attack; main 2 sacrifices bodies that attacked.
+//   * ORDER ONLY (the eval): fewest given-up "value" (tokens and sick / tapped bodies first, then small P+T). A
+//     ROLLOUT LEAF (beyond the horizon) keeps only the front -- the permitted playout policy.
+//   * HUMAN PLAY: one unpinned entry; the five bodies are `sacrifice` board clicks at resolution.
+static void EmitTapSacTransformVariants(const GameState& state, const Permanent& src, const CardDefinition* sd,
+                                        std::vector<Action>& actions)
+{
+    if (sd == nullptr || !sd->params.tap_sac_transform_cost.has_value() || TapSacTransformBackDef(*sd) == nullptr)
+    { return; }
+    const int me = state.active_player_index;
+    const int N  = sd->params.tap_sac_transform_count;
+    if (N <= 0 || N > 8 || src.controller_index != me) { return; }
+    if (src.tapped || !CanTapNow(src, state.battlefield)) { return; }
+    // The identical-source fold.
+    {
+        std::uint64_t sk = 0;
+        if (LandfallTargetFoldKey(state, src, sk))
+        {
+            for (const Permanent& q : state.battlefield)
+            {
+                if (q.controller_index != me || q.card.m_number >= src.card.m_number || q.card.m_name != src.card.m_name
+                    || q.tapped) { continue; }
+                std::uint64_t qk = 0;
+                if (LandfallTargetFoldKey(state, q, qk) && qk == sk) { return; }
+            }
+        }
+    }
+    Action base;
+    base.kind           = Action::Kind::ActivatePermAbility;
+    base.card_name      = src.card.m_name;
+    base.def            = sd;
+    base.hand_index     = -1;
+    base.sac_source_id  = src.card.m_number;
+    base.ability_mode   = Action::AbilityMode::TapSacTransform;
+    base.chosen_x       = 1;
+    base.cost           = EffectiveActivationCost(state, me, src.card, *sd->params.tap_sac_transform_cost);
+    base.is_noncreature = true;
+    if (HumanPlayActive())
+    {
+        if (TapSacOwnCreatureCount(state, me) < N) { return; }
+        Action a = base;
+        a.eval = 1;
+        actions.push_back(std::move(a));
+        return;
+    }
+    struct Cls { std::uint64_t base; int bidx; int rdy; int rep; int cnt; int cost; };
+    std::vector<Cls> cls;
+    std::vector<std::uint64_t> bases;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (!TapSacBodyLegal(q, me)) { continue; }
+        const std::uint64_t b = TapSacBaseKey(state, q);
+        const int r = TapSacReadiness(q);
+        bool found = false;
+        for (Cls& c : cls)
+        {
+            if (c.base != b || c.rdy != r) { continue; }
+            ++c.cnt; found = true;
+            if (q.card.m_number < c.rep) { c.rep = q.card.m_number; }
+            break;
+        }
+        if (found) { continue; }
+        int bi = -1;
+        for (std::size_t i = 0; i < bases.size(); ++i) { if (bases[i] == b) { bi = static_cast<int>(i); break; } }
+        if (bi < 0) { bi = static_cast<int>(bases.size()); bases.push_back(b); }
+        // ORDER ONLY: what a body of this class gives up -- a token least, a ready body most.
+        const int cost = (q.is_token ? 0 : 20) + 4 * r + std::max(0, q.EffectivePower()) + std::max(0, q.EffectiveToughness());
+        cls.push_back(Cls{ b, bi, r, q.card.m_number, 1, cost });
+    }
+    int total = 0;
+    for (const Cls& c : cls) { total += c.cnt; }
+    if (total < N) { return; }
+    std::stable_sort(cls.begin(), cls.end(), [](const Cls& x, const Cls& y) { return x.rep < y.rep; });
+    struct Var { StealTapSpec spec; int cost; };
+    std::vector<Var> vars;
+    std::vector<int> cnt(cls.size(), 0);
+    std::vector<int> cap_suf(cls.size() + 1, 0);
+    for (std::size_t i = cls.size(); i-- > 0;) { cap_suf[i] = cap_suf[i + 1] + cls[i].cnt; }
+    // THE READINESS DOMINANCE FOLD, per base identity (SOUND): no T/U/S copy while an X copy is left; no S copy
+    // while a T or U copy is left.
+    auto dominated = [&]() -> bool
+    {
+        for (std::size_t b = 0; b < bases.size(); ++b)
+        {
+            int have[4] = { 0, 0, 0, 0 }, take[4] = { 0, 0, 0, 0 };
+            for (std::size_t j = 0; j < cls.size(); ++j)
+            {
+                if (cls[j].bidx != static_cast<int>(b)) { continue; }
+                have[cls[j].rdy] += cls[j].cnt;
+                take[cls[j].rdy] += cnt[j];
+            }
+            if (take[1] + take[2] + take[3] > 0 && take[0] < have[0]) { return true; }
+            if (take[3] > 0 && (take[1] < have[1] || take[2] < have[2])) { return true; }
+        }
+        return false;
+    };
+    auto rec = [&](auto& self, std::size_t i, int left) -> void
+    {
+        if (i < cls.size() && cap_suf[i] < left) { return; }
+        if (i == cls.size())
+        {
+            if (left != 0 || dominated()) { return; }
+            Var v;
+            v.spec.n = static_cast<std::int8_t>(N);
+            v.cost = 0;
+            int k = 0;
+            for (std::size_t j = 0; j < cls.size(); ++j)
+            {
+                for (int m = 0; m < cnt[j]; ++m) { v.spec.slot[static_cast<std::size_t>(k++)] = cls[j].rep; }
+                v.cost += cnt[j] * cls[j].cost;
+            }
+            std::sort(v.spec.slot.begin(), v.spec.slot.begin() + N);
+            vars.push_back(v);
+            return;
+        }
+        const int cap = std::min(left, cls[i].cnt);
+        for (int c = cap; c >= 0; --c) { cnt[i] = c; self(self, i + 1, left - c); }
+        cnt[i] = 0;
+    };
+    rec(rec, 0, N);
+    if (vars.empty()) { return; }
+    std::stable_sort(vars.begin(), vars.end(), [](const Var& x, const Var& y) { return x.cost < y.cost; });
+    const bool leaf = !(g_search_candidate_enum || g_condemn_root_turn < 0);
+    for (const Var& v : vars)
+    {
+        Action a = base;
+        a.steal_spec = stealspec::Intern(v.spec);
+        a.eval       = 1000 - v.cost;
+        actions.push_back(std::move(a));
+        if (leaf) { return; }   // the playout policy: the front of the order only
+    }
+}
+
 // SHADOWBORN APOSTLE'S ACTIVATION -- every searched variant (INT-2; resolver: SpellEffects.h
 // "SHADOWBORN APOSTLE", ApplyPermAbility's SacNamedTutorPut case). ONE emission per BOARD, never per copy:
 // the effect does not reference its source, so the copies are interchangeable sources (an identity fold;
@@ -45411,6 +45574,7 @@ static MadnessBodyBooks MadnessTriggerBooks(const GameState& state, const std::v
         if (d.kind == Action::Kind::ActivatePermAbility
             && (d.ability_mode == Action::AbilityMode::TapSubtypeSteal
                 || d.ability_mode == Action::AbilityMode::TapSubtypeLifegain
+                || d.ability_mode == Action::AbilityMode::TapSacTransform   // Westvale Abbey (band 2)
                 || d.ability_mode == Action::AbilityMode::TransformSelf)) { bands = true; break; }
     }
     const Action& outlet = cands[static_cast<std::size_t>(sel[po])];
@@ -55578,6 +55742,9 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             { EmitStealVariants(state, src.card, sd, /*hand_src=*/false, actions, Action::AbilityMode::TapSubtypeLifegain); }
             if (!sd->params.transform_back_name.empty())
             { EmitTransformAction(state, src.card, sd, /*hand_src=*/false, actions); }
+            // Westvale Abbey's "{5}, {T}, Sacrifice five creatures: transform" (Clerics E; EmitTapSacTransformVariants).
+            if (sd->params.tap_sac_transform_count > 0)
+            { EmitTapSacTransformVariants(state, src, sd, actions); }
 
             // ---- Voldaren Estate: "{5}, {T}: Create a Blood token. This ability costs {1} less to
             // activate for each Vampire you control." (PermAbilityMode::TapBlood; Vampires A2.) NOT in
@@ -78642,6 +78809,7 @@ bool TurnSolver::TrailingHasCountBands(const std::vector<Action>& acts)
         if (a.kind == Action::Kind::ActivatePermAbility
             && (a.ability_mode == Action::AbilityMode::TapSubtypeSteal
                 || a.ability_mode == Action::AbilityMode::TapSubtypeLifegain
+                || a.ability_mode == Action::AbilityMode::TapSacTransform   // Westvale Abbey (band 2)
                 || a.ability_mode == Action::AbilityMode::TransformSelf)) { return true; }
     }
     return false;
@@ -78670,8 +78838,12 @@ static int TrailingBandOf(const Action& a)
     if (a.kind == Action::Kind::ActivatePermAbility
         && (a.ability_mode == Action::AbilityMode::TapSubtypeSteal
             || a.ability_mode == Action::AbilityMode::TapSubtypeLifegain)) { return 1; }
+    // Westvale Abbey's sacrifice-five transform shares the transform band: after the token taps (its own token,
+    // a Speaker Angel -- one more body it can sacrifice) and the tap-five activations (a Prophet may tap a body
+    // before it is sacrificed), before any sacrifice outlet.
     if (a.kind == Action::Kind::ActivatePermAbility
-        && a.ability_mode == Action::AbilityMode::TransformSelf)   { return 2; }
+        && (a.ability_mode == Action::AbilityMode::TransformSelf
+            || a.ability_mode == Action::AbilityMode::TapSacTransform)) { return 2; }
     if (a.kind == Action::Kind::SacCreatureOutlet)                 { return 3; }
     return 0;
 }
@@ -86834,6 +87006,10 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 }
                 if (!tok_paid)
                 { state.battlefield[pi].tapped = false; break; }
+                // Westvale Abbey's "Pay 1 life" (the rest of the COST; legal per TapTokenSourceLive). Twin in the
+                // other world, same position: after the {T} and the mana, before the token.
+                if (td->params.tap_token_life_cost > 0)
+                { state.players[state.active_player_index].life -= td->params.tap_token_life_cost; }
                 // CreateToken appends to the battlefield, so `p` must not be touched after this.
                 // Colour + keywords (Speaker's white flying Angel); empty for Hive / Basri.
                 CreateToken(state, state.active_player_index,
@@ -100806,6 +100982,39 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
             if (bodies >= 2 * d->params.tap_subtype_cost_count) { mask |= 1 << 9; break; }
         }
     }
+    // Westvale Abbey (Clerics E; kActTapSacTransform): an untapped front-face Abbey is on the board and the plan can
+    // change floor(own creatures / N) -- it adds creatures (a creature cast / Vial put, a creature token tap) that
+    // carry the count across a multiple of N, or it holds a transform while another untapped Abbey remains (whose
+    // count then falls). Conservative (a superset: the key's delta is the exact gate).
+    if ((mask & (1 << 9)) == 0 && TurnSolver::PostEntryBreakpointClassOn())
+    {
+        const int me = state.active_player_index;
+        int abbeys = 0, n = 0;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index != me || q.tapped || q.def_absent) { continue; }
+            const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+            if (qd != nullptr && qd->params.tap_sac_transform_count > 0 && TapSacTransformBackDef(*qd) != nullptr)
+            { ++abbeys; n = qd->params.tap_sac_transform_count; }
+        }
+        if (abbeys > 0 && n > 0)
+        {
+            const int now = TapSacOwnCreatureCount(state, me);
+            int adds = 0, transforms = 0;
+            for (const Action& a : p.actions)
+            {
+                const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+                if (d == nullptr) { continue; }
+                if ((a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::ActivateVial)
+                    && !a.bestow && !a.adventure && d->card.IsCreature()) { ++adds; }
+                else if (a.kind == Action::Kind::TapForTokenPay && d->params.tap_token_power > 0) { ++adds; }
+                else if (a.kind == Action::Kind::ActivatePermAbility
+                         && a.ability_mode == Action::AbilityMode::TapSacTransform) { ++transforms; }
+            }
+            if ((adds > 0 && (now + adds) / n > now / n) || (transforms > 0 && abbeys > transforms && now - n >= n))
+            { mask |= 1 << 9; }
+        }
+    }
     // Raggadragga (Boars I3b): a plan that can fire its cast trigger can untap a tapped mana creature mid-phase
     // (kActUntapRefund) -- the same width bound the target axis uses says whether it can fire at all.
     if ((mask & (1 << 9)) == 0 && TurnSolver::PostEntryBreakpointClassOn() && state.deck_has_cast_target_trigger
@@ -103684,6 +103893,16 @@ static bool LegendKeepTurnFanLive(const GameState& state, const LegendKeepTurnZo
         copy  = copy || LegendCopyRouteParams(d->params);
         if (a.kind == Action::Kind::CastFromHand && d->card.HasSupertype(Supertype::Legendary) && d->card.IsPermanentCard())
         { cast_names.push_back(a.card_name); }
+        // Westvale Abbey (Clerics E): a transform into a legendary back face (Ormendahl) while one is already ours
+        // makes a legend group at the transform -- the two can differ (tapped after attacking vs untapped), so
+        // which one stays is the searched keep, not keep-oldest.
+        if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::TapSacTransform)
+        {
+            const CardDefinition* bd = TapSacTransformBackDef(*d);
+            if (bd != nullptr && bd->card.HasSupertype(Supertype::Legendary)
+                && std::find(z.bf_names.begin(), z.bf_names.end(), bd->card.m_name) != z.bf_names.end())
+            { return true; }
+        }
     }
     if (z.bf_names.empty() && cast_names.empty()) { return false; }
     if (copy) { return true; }
@@ -146641,7 +146860,7 @@ static std::string BoardActivationIllegalReason(const GameState& s, const TurnSo
         if (!live(name))
         { return "you control no '" + name + "' to transform"; }
         const CardDefinition* d = def_of(name);
-        if (d && d->params.transform_back_name.empty())
+        if (d && d->params.transform_back_name.empty() && d->params.tap_sac_transform_back_name.empty())
         { return "'" + name + "' has no transform ability"; }
     }
 
@@ -147895,7 +148114,8 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                 && a.ability_mode == Action::AbilityMode::TapSubtypeLifegain)
             { tapGainNames.push_back(a.card_name); continue; }
             if (transform_declared && a.kind == Action::Kind::ActivatePermAbility
-                && a.ability_mode == Action::AbilityMode::TransformSelf)
+                && (a.ability_mode == Action::AbilityMode::TransformSelf
+                    || a.ability_mode == Action::AbilityMode::TapSacTransform))   // Westvale Abbey: transform=<source>
             { transformNames.push_back(a.card_name); continue; }
             if (faceup_declared && a.kind == Action::Kind::ActivatePermAbility
                 && (a.ability_mode == Action::AbilityMode::TurnFaceUp
@@ -151339,7 +151559,7 @@ static const char* PlanDumpModeName(PermAbilityMode m)
         "ThresholdLoot", "CounterDestroyArtEnch", "TurnFaceUp", "TurnFaceUpLate", "SelfBounce", "TapTutorPut", "TapTreasure",
         "SelfPing", "TapPing", "TapFight", "SacTutorTop", "FadeExileCreature", "TeamBasePT",
         "GrantAttackDespiteDefender", "ExchangeLifeToughness",
-        "TapSubtypeLifegain"
+        "TapSubtypeLifegain", "TapSacTransform"
     };
     const int i = static_cast<int>(m);
     if (i >= 0 && i < static_cast<int>(sizeof(kNames) / sizeof(kNames[0]))) { return kNames[i]; }

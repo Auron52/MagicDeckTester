@@ -10312,6 +10312,11 @@ inline bool TapTokenSourceLive(const GameState& state, const Permanent& src, con
     const int n = d.params.tap_token_min_life_above_start;
     if (n > 0 && state.players[src.controller_index].life < gamesetup::StartingLife() + n)
     { return false; }
+    // Westvale Abbey's "Pay 1 life" is part of the COST: a player can pay life only while their life total is
+    // at least the payment (CR 119.4), so the activation is illegal below it. Paid (subtracted) at both
+    // TapForTokenPay apply sites after the mana. 0 = no life cost (every other source).
+    const int lc = d.params.tap_token_life_cost;
+    if (lc > 0 && state.players[src.controller_index].life < lc) { return false; }
     return true;
 }
 
@@ -23344,6 +23349,57 @@ inline void DestroyFireTogether(GameState& state, int controller, const std::vec
         RefreshReconfigureCreatures(state);
     }
     SweepOrphanedAuras(state);   // an Aura on a destroyed host (CR 704.5m)
+}
+
+// ==== SIMULTANEOUS SACRIFICE (Westvale Abbey's "Sacrifice five creatures"; Clerics E) =========================
+// A cost that sacrifices several permanents sacrifices them AT ONCE (CR 701.21a / 608.2: one event). So every
+// listed permanent (by m_number, ours; one that is gone is skipped) leaves FIRST -- to its OWNER's graveyard
+// (CR 400.3; a token there is cleaned up by the shared death cascade), attachments falling off (CR 301.5c), an
+// unearthed one exiled instead (CR 702.84a, deferred) -- and only THEN does each departure's cascade run, in
+// list order: the sacrifice watchers and OnCreatureDies (dies + leaves-the-battlefield watchers: Fiend Hunter's
+// linked card returns HERE, after all of them are gone, so a Soul Warden sacrificed in the same cost never sees
+// it enter -- "leaves-the-battlefield abilities look back", but an enter watcher must be on the battlefield).
+// Sacrifice ignores indestructible (CR 701.21a). Returns how many left.
+inline int SacrificeTogether(GameState& state, int controller, const std::vector<int>& numbers)
+{
+    struct Gone { Card card; bool tok; int m1; int total; int owner; };
+    std::vector<Gone> gone;
+    std::vector<Permanent> unearth_left;
+    int n = 0;
+    bool lord_left = false;
+    for (int num : numbers)
+    {
+        int bi = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+            if (q.card.m_number == num && q.controller_index == controller) { bi = i; break; }
+        }
+        if (bi < 0) { continue; }
+        ++n;
+        if (UnearthExileDeferred(state, static_cast<std::size_t>(bi), "sacrificed", unearth_left)) { continue; }
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
+        Gone g{ q.card, q.is_token, MinusCountersOn(q), DyingCountersTotal(q), q.owner_index };
+        state.players[static_cast<std::size_t>(g.owner)].graveyard.push_back(RevealedCard(g.card));
+        state.battlefield.erase(state.battlefield.begin() + bi);
+        for (Permanent& o : state.battlefield)
+        {
+            if (o.equipped_to      == num) { o.equipped_to      = 0; }
+            if (o.aura_attached_to == num) { o.aura_attached_to = 0; }
+        }
+        if (CardIsLord(g.card)) { lord_left = true; }
+        gone.push_back(std::move(g));
+    }
+    GyShuffleBatch _gyb(state);   // one event: a graveyard shuffle waits for all of them
+    for (std::size_t i = 0; i < unearth_left.size(); ++i) { FireSacrificeWatchers(state, controller); }
+    FireUnearthedLeaves(state, unearth_left);
+    for (const Gone& g : gone)
+    {
+        FireSacrificeWatchers(state, controller);
+        OnCreatureDies(state, controller, g.card, g.tok, g.m1, nullptr, g.total, g.owner);
+    }
+    if (lord_left && LordLeaveSbaOn()) { SweepZeroToughnessSba(state); }
+    return n;
 }
 
 // ---- CALMING VERSE (lock cluster step 3; design §4.3) --------------------------------------------------------
@@ -41044,6 +41100,128 @@ inline const std::string& TapSubtypeCostSubtype(const CardDefinition& d, PermAbi
     return kNone;
 }
 
+// ===== WESTVALE ABBEY // ORMENDAHL, PROFANE PRINCE (Clerics E): "{5}, {T}, Sacrifice five creatures: Transform
+// this land, then untap it." PermAbilityMode::TapSacTransform; CardParams::tap_sac_transform_*. ==================
+//
+// THE FIVE BODIES are a SEARCHED choice (the no-greedy rule), stored as an interned StealTapSpec (Action::
+// steal_spec, the StealPin in both trailing passes) whose slots are class REPRESENTATIVES' card numbers. Unlike
+// Captivating Vampire's TAP (tapped status is all the cost changes), a sacrifice removes the body -- its statics,
+// its triggers, its future attacks -- so the classes are FULL identity: a body's BASE identity
+// (LandfallTargetFoldKey over a copy with `tapped` / `entered_this_turn` cleared, mix_doom keyed: name, types,
+// P/T, keywords, counters, token provenance, attack count, end-step fate; anything it refuses -- an attachment, a
+// pump, a linked exile such as Fiend Hunter's -- is a singleton) plus its READINESS (TapSacReadiness, the
+// Shadowborn codes: X tapped+new, T tapped, U untapped+new, S untapped). Two bodies in one class are identical for
+// the rest of the game, so "which of the class" is not a decision: the apply takes the class's lowest-numbered
+// members. ONE variant per distinct count vector over the classes, summing to the count.
+//
+// THE READINESS DOMINANCE FOLD (SOUND, always on -- the Shadowborn fold generalised per base identity): within one
+// base identity the copies differ only in readiness, and they become identical at our next untap. X (tapped and
+// new) can do nothing any other copy cannot, and S (untapped, not new) can do everything any other copy can; T vs U
+// do not dominate each other. So a vector that sacrifices a T / U / S copy while an X copy of the same base
+// identity is left over, or an S copy while a T or U copy is left over, is weakly dominated and is not emitted.
+// What stays searched: how many of each base identity, and the T-vs-U split.
+//
+// The resolver is shared by the liveness check and the payment in BOTH worlds: the battlefield indices of the
+// bodies the spec names on the live board, or empty when a class is short (a stale spec -- a clean no-op, nothing
+// paid: NO SUBSTITUTION, which would be an in-window pick).
+inline int TapSacReadiness(const Permanent& q)
+{
+    if (q.tapped) { return q.entered_this_turn ? 0 : 1; }
+    return q.entered_this_turn ? 2 : 3;
+}
+inline bool TapSacBodyLegal(const Permanent& q, int controller)
+{
+    return q.controller_index == controller && (q.card.IsCreature() || q.is_animated);
+}
+inline std::uint64_t TapSacBaseKey(const GameState& s, const Permanent& q)
+{
+    Permanent c = q;
+    c.tapped = false;
+    c.entered_this_turn = false;
+    std::uint64_t k = 0;
+    if (!LandfallTargetFoldKey(s, c, k, nullptr, /*mix_doom=*/true))
+    { return 0x5ACB000000000000ull ^ static_cast<std::uint64_t>(static_cast<std::uint32_t>(q.card.m_number)); }
+    return k;
+}
+inline std::uint64_t TapSacClassKey(std::uint64_t base, int readiness)
+{
+    std::uint64_t h = base;
+    h ^= static_cast<std::uint64_t>(readiness + 1) * 0x9E3779B97F4A7C15ull + (h << 6) + (h >> 2);
+    return h * 0xBF58476D1CE4E5B9ull;
+}
+inline std::vector<int> ResolveTapSacBodies(const GameState& s, int controller, const StealTapSpec& spec)
+{
+    const int nb = static_cast<int>(s.battlefield.size());
+    std::vector<std::uint64_t> key(static_cast<std::size_t>(nb), 0);
+    std::vector<char> legal(static_cast<std::size_t>(nb), 0), used(static_cast<std::size_t>(nb), 0);
+    for (int i = 0; i < nb; ++i)
+    {
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
+        if (!TapSacBodyLegal(q, controller)) { continue; }
+        legal[static_cast<std::size_t>(i)] = 1;
+        key[static_cast<std::size_t>(i)] = TapSacClassKey(TapSacBaseKey(s, q), TapSacReadiness(q));
+    }
+    std::vector<int> out;
+    for (int k = 0; k < spec.n && k < 8; ++k)
+    {
+        const int v = spec.slot[static_cast<std::size_t>(k)];
+        int rep = -1;
+        for (int i = 0; i < nb; ++i)
+        {
+            if (legal[static_cast<std::size_t>(i)] && s.battlefield[static_cast<std::size_t>(i)].card.m_number == v)
+            { rep = i; break; }
+        }
+        if (rep < 0) { return {}; }
+        const std::uint64_t want = key[static_cast<std::size_t>(rep)];
+        int best = -1;
+        for (int i = 0; i < nb; ++i)
+        {
+            if (!legal[static_cast<std::size_t>(i)] || used[static_cast<std::size_t>(i)] || key[static_cast<std::size_t>(i)] != want)
+            { continue; }
+            if (best < 0 || s.battlefield[static_cast<std::size_t>(i)].card.m_number
+                            < s.battlefield[static_cast<std::size_t>(best)].card.m_number) { best = i; }
+        }
+        if (best < 0) { return {}; }
+        used[static_cast<std::size_t>(best)] = 1;
+        out.push_back(best);
+    }
+    return out;
+}
+// The UNPINNED order (human play's preselection; an autonomous unpinned apply -- never emitted, counted by
+// g_tap_sac_unpinned): weakest readiness first, tokens first, smallest P+T, lowest number.
+inline std::vector<int> TapSacFallbackOrder(const GameState& s, int controller)
+{
+    std::vector<int> v;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    { if (TapSacBodyLegal(s.battlefield[static_cast<std::size_t>(i)], controller)) { v.push_back(i); } }
+    std::stable_sort(v.begin(), v.end(), [&](int x, int y)
+    {
+        const Permanent& a = s.battlefield[static_cast<std::size_t>(x)];
+        const Permanent& b = s.battlefield[static_cast<std::size_t>(y)];
+        if (TapSacReadiness(a) != TapSacReadiness(b)) { return TapSacReadiness(a) < TapSacReadiness(b); }
+        if (a.is_token != b.is_token) { return a.is_token; }
+        const int pa = a.EffectivePower() + a.EffectiveToughness(), pb = b.EffectivePower() + b.EffectiveToughness();
+        if (pa != pb) { return pa < pb; }
+        return a.card.m_number < b.card.m_number;
+    });
+    return v;
+}
+inline int TapSacOwnCreatureCount(const GameState& s, int controller)
+{
+    int n = 0;
+    for (const Permanent& q : s.battlefield) { if (TapSacBodyLegal(q, controller)) { ++n; } }
+    return n;
+}
+// The source is a live FRONT face: it carries the ability and its back face's DB entry exists.
+inline const CardDefinition* TapSacTransformBackDef(const CardDefinition& d)
+{
+    if (d.params.tap_sac_transform_count <= 0 || d.params.tap_sac_transform_back_name.empty()) { return nullptr; }
+    return CardDatabase::Instance().Lookup(d.params.tap_sac_transform_back_name);
+}
+// MEASUREMENT: an AUTONOMOUS transform applied with no spec inside the search window (the no-greedy rule: must
+// read 0 -- every autonomous variant carries its spec).
+inline std::atomic<long long> g_tap_sac_unpinned{0};
+
 // ---- KESSIG WOLF RUN: "{X}{R}{G}, {T}: Target creature gets +X/+0 and gains trample until end of turn."
 // (PermAbilityMode::TapTargetPump; CardParams::tap_target_pump_*; 2026-10-22.)
 //
@@ -43429,6 +43607,23 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
             }
             else if (CountSacNamed(state, controller, p.card.m_name) < n) { return false; }
         }
+        // Westvale Abbey (Clerics E): "Sacrifice five creatures" is part of the COST, so the activation is impossible
+        // without five creatures -- checked before the {T} and the {5} are paid. The source must be a FRONT face
+        // whose back face exists (a transformed Ormendahl carries no ability: a stale plan is a clean no-op).
+        // Pinned (the searched spec): THAT composition must still resolve (ResolveTapSacBodies) -- NO
+        // substitution. Unpinned (human play): five creatures exist. The {T} itself is the generic tail below.
+        if (mode == PermAbilityMode::TapSacTransform)
+        {
+            const CardDefinition* wd = CardDatabase::Instance().LookupCached(p.card);
+            if (wd == nullptr || TapSacTransformBackDef(*wd) == nullptr) { return false; }
+            const int n = wd->params.tap_sac_transform_count;
+            const StealTapSpec* wspec = stealspec::Get(g_steal_pin.spec);
+            if (wspec != nullptr)
+            {
+                if (wspec->n != n || ResolveTapSacBodies(state, controller, *wspec).empty()) { return false; }
+            }
+            else if (TapSacOwnCreatureCount(state, controller) < n) { return false; }
+        }
         // A tap pinger's manual {T} (human play): the source must still be an own, untapped pinger that may
         // {T} now (summoning sickness, CR 302.6) -- the one predicate every folded ping reads. A stale plan
         // (it was tapped by an earlier step, or left) is a clean no-op.
@@ -43644,6 +43839,8 @@ inline const char* PermAbilityLabel(PermAbilityMode mode)
         case PermAbilityMode::TransformSelf:  return "transform it (you control five or more Vampires)";
         case PermAbilityMode::TapSubtypeLifegain:
                                               return "tap five untapped Clerics: gain 10 life";
+        case PermAbilityMode::TapSacTransform:
+                                              return "sacrifice five creatures: transform this land, then untap it";
         case PermAbilityMode::TapTargetPump:
         case PermAbilityMode::TargetPump:     return "target creature gets a pump until end of turn";
         case PermAbilityMode::UntapLand:      return "untap target land";
@@ -44929,6 +45126,105 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             GainLife(state, controller, amt);
             if (g_play_event_sink && !g_tap_speculating)
             { EmitPlayEvent(state.turn_number, "lifegain", src_name + ": gain " + std::to_string(amt) + " life"); }
+            break;
+        }
+        case PermAbilityMode::TapSacTransform:
+        {
+            // Westvale Abbey: "{5}, {T}, Sacrifice five creatures: Transform this land, then untap it." The {T} and
+            // the {5} were paid by the caller after PermAbilitySourceLive checked the five bodies under the same
+            // pin (StealPinScope -- installed for every ActivatePermAbility in both worlds); the spec is CONSUMED.
+            const StealPin pin = g_steal_pin;
+            g_steal_pin = StealPin{};
+            const CardDefinition* bd = TapSacTransformBackDef(*d);
+            const int n = d->params.tap_sac_transform_count;
+            if (bd == nullptr || n <= 0) { break; }
+            const int src_num = state.battlefield[static_cast<std::size_t>(idx)].card.m_number;
+            // 1. THE COST: the five bodies (CR 601.2h -- costs before the effect).
+            //    * PINNED: exactly the bodies ResolveTapSacBodies names on the live board.
+            //    * HUMAN PLAY: N `sacrifice` board clicks over every own creature not yet picked, the pinned /
+            //      fallback body preselected; forced (not prompted) once the creatures left are exactly the
+            //      ones still owed.
+            //    * UNPINNED AUTONOMOUS (never emitted; counted -- must read 0 inside the window): the fallback
+            //      order (TapSacFallbackOrder).
+            const StealTapSpec* spec = stealspec::Get(pin.spec);
+            std::vector<int> chosen;
+            if (spec != nullptr) { chosen = ResolveTapSacBodies(state, controller, *spec); }
+            else
+            {
+                chosen = TapSacFallbackOrder(state, controller);
+                if (static_cast<int>(chosen.size()) > n) { chosen.resize(static_cast<std::size_t>(n)); }
+                if (!HumanPlayActive() && greedywindow::InWindow(0))
+                { g_tap_sac_unpinned.fetch_add(1, std::memory_order_relaxed); }
+            }
+            if (g_play_sacrifice_chooser != nullptr && !g_tap_speculating)
+            {
+                std::vector<int> picked;
+                for (int k = 0; k < n; ++k)
+                {
+                    std::vector<int> legal;
+                    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+                    {
+                        if (!TapSacBodyLegal(state.battlefield[static_cast<std::size_t>(i)], controller)) { continue; }
+                        if (std::find(picked.begin(), picked.end(), i) != picked.end()) { continue; }
+                        legal.push_back(i);
+                    }
+                    if (static_cast<int>(legal.size()) < n - k) { picked.clear(); break; }
+                    if (static_cast<int>(legal.size()) == n - k)
+                    { picked.insert(picked.end(), legal.begin(), legal.end()); break; }   // forced
+                    int heur = 0;
+                    std::vector<int> rest;   // the default bodies still owed, in default order (disclosed)
+                    for (int ci : chosen)
+                    {
+                        if (std::find(picked.begin(), picked.end(), ci) != picked.end()) { continue; }
+                        if (std::find(legal.begin(), legal.end(), ci) == legal.end()) { continue; }
+                        if (rest.empty())
+                        { heur = static_cast<int>(std::find(legal.begin(), legal.end(), ci) - legal.begin()); }
+                        rest.push_back(ci);
+                    }
+                    SacBurstScope _burst(k, n, &rest);   // discloses "pick 5" + the whole default on the frame
+                    const int c = (*g_play_sacrifice_chooser)(state, controller, src_name, legal, heur);
+                    const int pick = (c >= 0 && c < static_cast<int>(legal.size())) ? c : heur;
+                    picked.push_back(legal[static_cast<std::size_t>(pick)]);
+                }
+                chosen = picked;
+            }
+            if (static_cast<int>(chosen.size()) != n) { break; }   // unreachable after the liveness check
+            std::vector<int> nums;
+            for (int i : chosen) { nums.push_back(state.battlefield[static_cast<std::size_t>(i)].card.m_number); }
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                std::string who;
+                for (int i : chosen)
+                {
+                    if (!who.empty()) { who += ", "; }
+                    who += state.battlefield[static_cast<std::size_t>(i)].card.m_name.str();
+                }
+                EmitPlayEvent(state.turn_number, "sacrifice",
+                              "\xF0\x9F\x94\xAA " + src_name + " -- sacrificed " + std::to_string(n)
+                              + " creatures (" + who + ")");
+            }
+            // The five leave AT ONCE (one event), then their cascades -- SacrificeTogether.
+            SacrificeTogether(state, controller, nums);
+            // 2. THE EFFECT: transform, then untap. Same OBJECT (CR 712.8 / 701.28): card number, counters and
+            //    the entered-this-turn flag persist and it is NOT an entering -- no enter watcher (Soul Warden,
+            //    Auriok Champion), no ETB. Ormendahl has haste, so it may attack this turn either way.
+            int si = -1;
+            for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+            {
+                const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+                if (q.card.m_number == src_num && q.controller_index == controller) { si = i; break; }
+            }
+            if (si < 0) { break; }   // the land left during the cascade: nothing to transform
+            Permanent& w = state.battlefield[static_cast<std::size_t>(si)];
+            SwapDayboundFace(w, *bd);
+            if (d->params.tap_sac_transform_untap) { w.tapped = false; }
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "ability", src_name + " transforms into " + bd->card.m_name.str()
+                              + (d->params.tap_sac_transform_untap ? ", then untaps" : ""));
+            }
+            // A second Ormendahl (the other Abbey) meets the legend rule now (CR 704.5j), in both worlds.
+            LegendRuleSbaCheckpoint(state);
             break;
         }
         case PermAbilityMode::SacNamedTutorPut:

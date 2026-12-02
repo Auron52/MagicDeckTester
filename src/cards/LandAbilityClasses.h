@@ -63,6 +63,9 @@ inline constexpr std::string_view kSelfGuardKeys[] = {
     "tap_target_pump_cost", "tap_target_pump_grants_trample", "tap_target_pump_grants_unblockable",
     "tap_target_pump_per_subtype_both", "tap_target_pump_power", "tap_target_pump_tough",
     "tap_token_cost", "tap_token_power", "tap_token_requires_subtypes", "tap_token_subtypes", "tap_token_toughness",
+    "tap_token_color", "tap_token_life_cost",   // Westvale Abbey's Human Cleric token (Clerics E)
+    "tap_sac_transform_cost", "tap_sac_transform_count", "tap_sac_transform_back_name",
+    "tap_sac_transform_untap",                  // Westvale Abbey's transform into Ormendahl (Clerics E)
     "tap_tutor_put_cost", "tap_tutor_put_return_self", "tutor_required_subtype", "tutor_shuffle_after", "tutor_types",
     "alt_win_distinct_named_count", "alt_win_distinct_named_subtype",
     "tap_treasure_cost", "tap_treasure_tap_other_subtype", "tap_damage_cost", "tap_damage_each_opponent",

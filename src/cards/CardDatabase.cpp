@@ -1087,6 +1087,8 @@ std::vector<std::string> CardDatabase::MdfcBackFaceNames() const
         if (!def.params.daybound_back_name.empty()) { out.push_back(def.params.daybound_back_name); }
         // ...and an ACTIVATED transform's back face (Lord of Lineage, Bloodline Keeper's; Vampires B).
         if (!def.params.transform_back_name.empty()) { out.push_back(def.params.transform_back_name); }
+        // ...and Westvale Abbey's sacrifice transform (Ormendahl, Profane Prince; Clerics E).
+        if (!def.params.tap_sac_transform_back_name.empty()) { out.push_back(def.params.tap_sac_transform_back_name); }
     }
     std::sort(out.begin(), out.end());
     out.erase(std::unique(out.begin(), out.end()), out.end());
@@ -1701,6 +1703,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     for (const std::string& s : params.value("tap_token_keywords", json::array()))
         p.tap_token_keywords.push_back(s);
     p.tap_token_min_life_above_start = params.value("tap_token_min_life_above_start", 0);
+    p.tap_token_life_cost            = params.value("tap_token_life_cost", 0);   // Westvale Abbey
 
     // Slimefoot: mana-only, no-{T}, repeatable token maker (PermAbilityMode::PayToken).
     if (params.contains("pay_token_cost"))
@@ -3143,6 +3146,12 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.tap_subtype_cost_count   = params.value("tap_subtype_cost_count", 0);          // Ancestor's Prophet
     p.tap_subtype_cost_subtype = params.value("tap_subtype_cost_subtype", std::string{});
     p.tap_subtype_lifegain     = params.value("tap_subtype_lifegain", 0);
+    // Westvale Abbey's transform (Clerics E; PermAbilityMode::TapSacTransform).
+    if (params.contains("tap_sac_transform_cost"))
+        p.tap_sac_transform_cost = ManaCostFromString(params["tap_sac_transform_cost"].get<std::string>());
+    p.tap_sac_transform_count     = params.value("tap_sac_transform_count", 0);
+    p.tap_sac_transform_back_name = params.value("tap_sac_transform_back_name", std::string{});
+    p.tap_sac_transform_untap     = params.value("tap_sac_transform_untap", false);
     p.steal_adds_subtype = params.value("steal_adds_subtype", std::string{});
     p.transform_back_name  = params.value("transform_back_name", std::string{});
     p.transform_front_name = params.value("transform_front_name", std::string{});

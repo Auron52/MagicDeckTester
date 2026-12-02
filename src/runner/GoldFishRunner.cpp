@@ -2067,6 +2067,10 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 // a Prophet the plan casts tap itself. (The stamp also turns off the audit's goal fold, which
                 // only costs that fold -- never play.)
                 if (d->params.tap_subtype_cost_count > 0)                { tap_steal = true; }
+                // Westvale Abbey (Clerics E): a LAND that becomes a creature mid-plan (its back face, Ormendahl, is not
+                // in the decklist, so this front-face param is the only place the scan can see it). The stamp turns
+                // off the mana oracle's goal fold, whose premise is that no permanent changes face.
+                if (!d->params.tap_sac_transform_back_name.empty())       { transform = true; }
                 if (d->params.enters_look_top_land_or_hand) { look_top_watcher = true; }
                 if (d->params.etb_untap_lands > 0 || d->params.untap_x_mana_sources
                     || !d->params.mana_requires_land_subtype.empty() || d->params.untap_creature_cost.has_value()

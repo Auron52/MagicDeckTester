@@ -518,6 +518,7 @@ static std::vector<std::size_t> DisplayActionOrder(const GameState& s, const Tur
         if ((a.kind == Action::Kind::ActivatePermAbility
              && (a.ability_mode == Action::AbilityMode::TransformSelf || a.ability_mode == Action::AbilityMode::TapSubtypeSteal
                  || a.ability_mode == Action::AbilityMode::TapSubtypeLifegain
+                 || a.ability_mode == Action::AbilityMode::TapSacTransform
                  || a.ability_mode == Action::AbilityMode::TapBlood || a.ability_mode == Action::AbilityMode::BloodDraw))
             || (a.kind == Action::Kind::ActivatePump && a.gy_exile_mode == 4)
             || (a.kind == Action::Kind::SacCreatureOutlet && a.def != nullptr && IsDiscardSacOutlet(a.def->params)))
@@ -1684,7 +1685,7 @@ static void WriteBoardContext(std::ostream& os, const GameState& s, int reveal_c
             const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
             if (d == nullptr) { return; }
             for (const std::string* b : { &d->params.mdfc_back_name, &d->params.daybound_back_name,
-                                          &d->params.transform_back_name })
+                                          &d->params.transform_back_name, &d->params.tap_sac_transform_back_name })
             { if (!b->empty()) { mdfc_backs.push_back(*b); } }
         };
         if (!all_backs.empty())
@@ -3536,7 +3537,8 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
                          && ac.ability_mode == Action::AbilityMode::TapSubtypeSteal)
                 { os << ", \"verb\": \"steal\""; }
                 else if (ac.kind == Action::Kind::ActivatePermAbility
-                         && ac.ability_mode == Action::AbilityMode::TransformSelf)
+                         && (ac.ability_mode == Action::AbilityMode::TransformSelf
+                             || ac.ability_mode == Action::AbilityMode::TapSacTransform))   // Westvale Abbey too
                 { os << ", \"verb\": \"transform\""; }
                 // Ancestor's Prophet's "Tap five untapped Clerics you control: You gain 10 life" (Clerics C):
                 // no mana cost, so board_acts' affordability probe cannot tell it from a hard cast of a copy
@@ -11077,6 +11079,8 @@ static int RunScenario(const std::filesystem::path& scenario_path)
             p.temp_lifelink     = e.value("temp_lifelink", false);
             p.temp_vigilance    = e.value("temp_vigilance", false);   // End-Raze until-EOT grant (Boars I3a)
             p.temp_attack_despite_defender = e.value("temp_attack_despite_defender", false);   // Assault Formation
+            p.temp_power_bonus  = e.value("temp_power", 0);   // an until-EOT pump already resolved (Westvale fixture, Clerics E)
+            p.sac_at_end_step   = e.value("sac_at_end_step", false);   // a delayed "sacrifice it at end step" (Westvale fixture)
             p.hone_counters     = e.value("hone_counters", 0);
             p.oil_counters      = e.value("oil_counters", 0);   // Migloz (Beasts E)
             // A staged planeswalker's loyalty (Permanent::loyalty is the source of truth; the Loyalty counter

@@ -441,6 +441,12 @@ enum class PermAbilityMode
     // (the interned tap spec, StealPin.spec); one shared payer (PayTapSubtypeCost) in both worlds. Emitted
     // out of band (never a K block). Appended LAST.
     TapSubtypeLifegain,
+    // {5}, {T}, Sacrifice five creatures: Transform this land, then untap it  (Westvale Abbey // Ormendahl,
+    // Profane Prince; CardParams::tap_sac_transform_*; Clerics E). HAS {T} (the Abbey's own -- paid before the
+    // mana, so it never funds itself), so it is NOT in PermAbilityTaps' exclusion list. WHICH five bodies is
+    // SEARCHED (the interned spec on Action::steal_spec, TapSacSpec classes); the five leave SIMULTANEOUSLY
+    // (SacrificeTogether). Emitted out of band (never a K block). Appended LAST.
+    TapSacTransform,
 };
 // Is `m` one of the two morph turn-face-up modes?
 inline bool IsTurnFaceUpMode(PermAbilityMode m)

@@ -8439,6 +8439,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 }
                 if (!tok_paid)
                 { state.battlefield[pi].tapped = false; break; }
+                // Westvale Abbey's "Pay 1 life" (the rest of the COST; legal per TapTokenSourceLive). Twin in the
+                // other world, same position: after the {T} and the mana, before the token.
+                if (td->params.tap_token_life_cost > 0)
+                { state.players[state.active_player_index].life -= td->params.tap_token_life_cost; }
                 const int num = a.sac_source_id;
                 CreateToken(state, state.active_player_index,
                             td->params.tap_token_power, td->params.tap_token_toughness,

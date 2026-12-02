@@ -767,6 +767,10 @@ struct CardParams
     // 2HG job (team life 30) needs 37, which is the 2020-06-23 ruling. Same reading as
     // life_above_start_anthem_life. 0 = no life restriction (Hive, Basri).
     int                      tap_token_min_life_above_start = 0;
+    // Westvale Abbey: "{5}, {T}, Pay 1 life: Create a 1/1 ... token." Pay N life is part of the COST (CR 118.3 /
+    // 119.4): legal only while life >= N, read by TapTokenSourceLive (enumeration and both apply sites), and
+    // subtracted at both TapForTokenPay apply sites after the mana is paid. 0 = no life cost.
+    int                      tap_token_life_cost = 0;
 
     // Slimefoot, the Stowaway: "{4}: Create a 1/1 green Saproling creature token." A mana-only
     // activated token maker with NO {T} and NO sacrifice -- deliberately NOT tap_token_cost above,
@@ -5882,6 +5886,19 @@ struct CardParams
     int                      tap_subtype_cost_count = 0;
     std::string              tap_subtype_cost_subtype;
     int                      tap_subtype_lifegain = 0;
+    // Westvale Abbey // Ormendahl, Profane Prince (Clerics E): "{5}, {T}, Sacrifice five creatures: Transform
+    // this land, then untap it." PermAbilityMode::TapSacTransform -- HAS {T} (the source's own), plus the mana
+    // and the five bodies; which five is a SEARCHED axis (TapSacSpec count vectors over full-identity readiness
+    // classes, StealTapSpec storage). Deliberately NOT transform_back_name: that would emit Bloodline Keeper's
+    // {T}-less TransformSelf and arm the creature in-combat transform window.
+    //   tap_sac_transform_cost      -- the mana ({5});
+    //   tap_sac_transform_count     -- the bodies (5);
+    //   tap_sac_transform_back_name -- the back face's DB entry (it carries transform_front_name back);
+    //   tap_sac_transform_untap     -- "then untap it".
+    std::optional<ManaCost>  tap_sac_transform_cost;
+    int                      tap_sac_transform_count = 0;
+    std::string              tap_sac_transform_back_name;
+    bool                     tap_sac_transform_untap = false;
     // Bloodline Keeper // Lord of Lineage: "{B}: Transform this creature. Activate only if you control
     // five or more Vampires." PermAbilityMode::TransformSelf -- NO {T} (legal while sick or tapped).
     //   transform_back_name  -- on the FRONT entry: the back face's DB entry (the permanent swaps to it
