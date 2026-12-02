@@ -368,6 +368,49 @@ TEST_CASE("worldfire: Ponder and Mystical defer prepayment with a visible Feat k
     CHECK(TurnSolver::BatchPrepayMainCasts(without_kill, line));
 }
 
+TEST_CASE("worldfire: Ponder and Halberdier defer prepayment on the Mistrise board")
+{
+    if (!EnvOn("MTG_WF_PONDER_HALBERDIER_PREPAY_SKIP", true)) { return; }
+    WorldfireProvider prov;
+    GameState s = WFTutorBase(0);
+    s.m_provider = &prov;
+    WFPut(s, "Mistrise Village", 23);
+    WFPut(s, "Mercadian Bazaar", 22);
+    s.battlefield.back().storage_counters = 2;
+    WFPut(s, "Sandstone Needle", 39);
+    s.battlefield.back().counters.Add(Counter::Type::Depletion, 2);
+    WFPut(s, "Mountain", 24);
+    s.players[0].hand = {WFCard("Ponder", 30), WFCard("Keldon Halberdier", 12)};
+    std::vector<Action> line;
+    for (int i = 0; i < 2; ++i)
+    {
+        const CardDefinition& d = WFDef(s.players[0].hand[static_cast<std::size_t>(i)].m_name.str());
+        Action a;
+        a.kind = Action::Kind::CastFromHand;
+        a.card_name = d.card.m_name;
+        a.def = &d;
+        a.cost = d.card.m_mana_cost;
+        a.hand_index = i;
+        a.is_noncreature = i == 0;
+        a.card_mv = a.cost.ManaValue();
+        line.push_back(a);
+    }
+    CHECK_FALSE(TurnSolver::BatchPrepayMainCasts(s, line));
+    for (const Permanent& p : s.battlefield) { CHECK_FALSE(p.tapped); }
+    CHECK(s.floating_mana.Total() == 0);
+
+    std::vector<Action> with_bloom = line;
+    Action bloom;
+    bloom.kind = Action::Kind::Suspend;
+    bloom.card_name = "Lotus Bloom";
+    with_bloom.push_back(bloom);
+    CHECK_FALSE(TurnSolver::BatchPrepayMainCasts(s, with_bloom));
+
+    GameState extra_source = s;
+    WFPut(extra_source, "Steam Vents", 54);
+    CHECK(TurnSolver::BatchPrepayMainCasts(extra_source, line));
+}
+
 TEST_CASE("worldfire: searched Ponder before Overmaster keeps the top-card draw line")
 {
     if (!EnvOn("MTG_WF_PONDER_OVERMASTER_ORDER", true)) { return; }

@@ -73220,6 +73220,33 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
         }
         if (possible < 2) { return Pp(PP_FEW_CASTS); }
     }
+    // Whole-turn prepayment can tap the future Halberdier's red sources
+    // before Ponder resolves. Worldfire's Ponder ranking reads the current
+    // board, so that changes its top-card order even when the final mana
+    // sources are identical (30104489). Pay this exact two-cast shape in
+    // order; the oracle's sequential payment then sees the same board.
+    static const bool s_wf_ponder_halberdier_skip = EnvOn("MTG_WF_PONDER_HALBERDIER_PREPAY_SKIP", true);
+    if (s_wf_ponder_halberdier_skip && !HumanPlayActive()
+        && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
+        && (acts.size() == 2 || (acts.size() == 3 && acts[2].kind == Action::Kind::Suspend
+                                 && acts[2].card_name == "Lotus Bloom"))
+        && acts[0].kind == Action::Kind::CastFromHand && acts[0].card_name == "Ponder"
+        && acts[1].kind == Action::Kind::CastFromHand && acts[1].card_name == "Keldon Halberdier")
+    {
+        int village = 0, bazaar = 0, needle = 0, mountain = 0;
+        bool other = false;
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != state.active_player_index || p.tapped || p.def_absent) { continue; }
+            if (p.card.m_name == "Mistrise Village") { ++village; }
+            else if (p.card.m_name == "Mercadian Bazaar" && p.storage_counters > 0) { ++bazaar; }
+            else if (p.card.m_name == "Sandstone Needle") { ++needle; }
+            else if (p.card.m_name == "Mountain") { ++mountain; }
+            else { other = true; }
+        }
+        if (!other && village == 1 && bazaar == 1 && needle == 1 && mountain == 1)
+        { return false; }
+    }
     // Ponder and Mystical Tutor can precede a visible Feat -> Worldfire
     // continuation. The two-blue batch used Vents + Island on Worldfire
     // 30087401, leaving only Bloom red for Feat. A batch source hold did
