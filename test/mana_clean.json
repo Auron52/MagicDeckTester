@@ -20057,6 +20057,48 @@
      "seed": 30076000,
      "src": "35b061f9df9840987613653193f88a34ff0cd95b",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 45,
+      "APPLY-DROP-ORDER": 6,
+      "CONTINUATION-DIFFERS": 3770,
+      "DOMINATED-LAND": 9607,
+      "DROP-COVERED": 8023,
+      "HIDDEN-INFO": 2,
+      "PHANTOM": 146999
+     },
+     "commit": "c7c5005a129d2fc173a01dfeb4a31134b24dcc36",
+     "date": "2026-12-02T00:26:30Z",
+     "decisions": 56865,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 81000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 51,
+     "life_breakpoints": [],
+     "ms_off": 4137958,
+     "ms_on": 5716922,
+     "report": "logs/mana_clean/codex-worldfire-post-cantrip-double-suspend-20261202/report.md",
+     "run": "codex-worldfire-post-cantrip-double-suspend-20261202",
+     "seed": 30081000,
+     "src": "221529873c7fdb16f65babf8e1f48e57e6656bd1",
+     "verdict": "issues"
     }
    ]
   },
