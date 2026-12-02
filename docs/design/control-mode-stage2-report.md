@@ -1151,3 +1151,84 @@ question are in `logs/control-mode/v2-evasion-hash-facts.md`. Both are committed
   games. A body arriving after its parent's kill is the existing `implied` rule (`--defer`), exact. Bodies alone delay
   the gauntlet in 37% of first-level cells, which is why the levels cost what they do. **Launch blockers found:** a
   segfault with blocking on (`ApplyFirebreathing`, angels gi 6) and a creature_giving block-enumeration blow-up.
+
+### 14.10 v2 arm (d), the clean v1 bridge: results on the v3 freeze (2026-12-02/03)
+
+Arm (d) = 200 EE control games x 20 gauntlet seeds, the NO-BODIES schedule, full only (`--no-without`), no
+`--ctrl-block`, `--cap none`: Wave re-ranking + the coupled loop + v2's own games against v1, no blocking. USER, on the
+v2 package: *"For now 1 is fine. This is the work the computer is primarily dedicated to and I would like to get some
+real data out of it. i.e. How expensive is this, how well does it work etc."* Outputs (on the host drive):
+`logs/control-mode/ee-v2-d-results.json` (not committed, 29 MB), `ee-v2-d-report.txt` / `.json`, `ee-v2-d-vs-v1.txt` /
+`.json` (paired comparison, script `ee-v2-d-compare.py`), `ee-v2-d-se-cost.txt`, `ee-v2-d-v6.txt`, the run log
+`ee-v2-d-status.md`; v1 cut to 20 seeds: `ee-v1-20seeds-report.txt` / `.json`.
+
+**Freeze v3.** feature/control-mode `20f38eec3` (v2 + ctrl-block-fix), src tree `a732552e3641`, PGO+LTO binary
+`build/frozen/control-mode/a732552e3641/mtg` (sha256 `d797606ce9b3`), cards.json `001f68b765ca` (the evasion card data
+of `3997c6fb2`; v1 / v2 had `c395111e420f`), heuristic_defaults.env unchanged. `logs/control-mode/mapping-v3` is now
+current (`mapping.current`). Launcher `launch_pass_v3.sh` (v2's plus `MTG_RSS_CAP_GB=36`).
+
+**Re-record + baseline (one pooled batch, 2,800 games, 10.3 min, 2.74 core-hours).** The 200 EE control games are
+**200 / 200 digest- and W-identical to v2's** (W mean 6.610); the 40-seed baseline is **2600 / 2600 per-game digests
+identical to baseline40-v2** (V10 PASS). So neither the ctrl-block-fix commits nor the evasion card data move goldfish
+play; nothing to explain. Both schedules rebuilt (`logs/control-mode/schedule/v3/`): effects identical to v2's.
+
+**Cost.**
+
+| | cells | cpu (core-hours) | wall |
+|---|---|---|---|
+| plan (MEASURED model from v1's passes; cap none) | 196,990 needed | 145.74 | 6.07 h |
+| plan, cap chain (for the cost rule) | | 102.88 (none / chain 1.42x < 2x: **cap none**) | 4.29 h |
+| expected range (ctrl-block-fix arm-(c) calibration 0.83x .. 1.71x, defer ~0.985) | | ~119 .. ~245 | |
+| pass 1 (`--defer`) | 74,127 | 90.15 | 4 h 20 min (24/24 throughout) |
+| pass 2 | 48,035 | 56.76 | 2 h 24 min |
+| pass 3 | 29,888 | 19.13 | 49 min (+19 min queued on BOX.lock behind another holder) |
+| pass 4 | 7,927 | 4.46 | 12 min |
+| pass 5 | 1,975 | 2.12 | 5.5 min |
+| pass 6 | 1,811 | 1.97 | 5 min |
+| **total** | **163,763 (0.83 of planned)** | **174.6 (1.20x the plan)** | **7 h 56 min of batches** (8 h 20 min launch to finish) |
+
+* The v1 model projected 84.5 core-hours for pass 1's own cells: actual 1.07x. After pass 1, `plan --cost-from
+  d_pass1` put the remainder at 90.3 (none) vs 70.1 (chain), 1.29x, so cap none stayed; passes 2-6 took 84.4.
+* The plan counts every needed cell; `--defer` ran 0.83 of them (as in v1), so the 1.20x is a per-cell excess over
+  v1's model of roughly 1.4x, partly offset by the skipped cells. The total sits in the lower half of the range.
+* Slow games: 3,115 over 30 s; the longest ~16.4 min (hinata gi 13); the most by deck hinata 833, snow 509, beasts 349,
+  extraturns 313.
+* **Memory:** pass 2 peaked at 27.4 GB RSS, past 3/4 of the 36 GB cap (25 `[rss-cap]` warnings), with all 24
+  workers on extraturns cells at once (~1.1 GB per game). Pass 3 reached 24.4 GB; the others stayed under 10 GB. No
+  abort, but a pass that pools more extraturns cells, or a bodies arm, could reach the cap.
+
+**Quality (chain form, the headline reading: reserve2 Wave, FoV per matchup; paired by control game against v1
+re-assembled at the same 20 seeds).**
+
+| | E | E prefix | W | E - W | race win (chain, all-deck) |
+|---|---|---|---|---|---|
+| v1 at 20 seeds | 5.997 +- 0.099 | 6.130 | 6.725 | -0.728 | 29.2% |
+| **arm (d), v3** | **5.822 +- 0.096** | 5.946 | 6.610 | -0.788 | 31.4% |
+| paired delta | **-0.175 +- 0.041** | -0.184 +- 0.035 | -0.115 | **-0.060 +- 0.032** | |
+
+* About two thirds of the E drop is W: the re-recorded control games end 0.115 rounds sooner (the EE own-target prunes,
+  already in v2; 21 games earlier, none later). The control credit itself, E - W, improves by 0.060 +- 0.032 (1.9 se);
+  on the 179 games whose W did not move, E falls 0.059 +- 0.025. That is what re-ranking + the coupled loop buy on the
+  same games.
+* **Every one of the 65 gauntlet decks' E_d falls** (median about -0.17; paired se 0.03-0.06 per deck). Largest: snow
+  -0.375, extraturns -0.327, shadowborn -0.301, landfall -0.265, cyclone -0.255, hinata -0.248, pd -0.244. Smallest:
+  edf -0.059, mazesend -0.071, jumbo -0.074, auras -0.090, sea -0.090, creature_giving -0.096. All 65 deltas are
+  negative; 61 are past 2 se.
+* Readings: (a) 5.822, (b) per matchup 5.816, (c) clairvoyant 5.807, (d) greedy 5.851. **The Wave policy order
+  reversed:** in v1 greedy beat reserve2 by 0.023 (with the uncoupled loop handing greedy a free loop, 14.4); with the
+  coupled loop reserve2 beats greedy by 0.029, and per matchup 39 of 65 decks now choose reserve2 (v1 at 20 seeds: 7;
+  at 40: 5). This is the direction the S9 caveat predicted.
+* se: 0.0955 (seeds fixed), 0.094 crossed; median per-deck E_d se 0.117 (`se-cost`).
+* The arms differ in cap: v1 ran the chain cap, (d) cap none. v1's V7 put the consumer-term effect of the cap at
+  <= 2e-5 on every reading, so the comparison is not confounded by it.
+
+**Validation.**
+* **V6 PASS:** 390 / 390 screened cells (6 per gauntlet deck, random, from (d)'s own keys and the first 20 seeds) run
+  anyway give k_ctrl == K_s, digests identical in 390 / 390.
+* V7: not applicable (cap none, every cell at 15).
+* **V10 PASS** (above).
+* **V12:** E from the first effect alone 6.029 (74% of E - W; v1 at 20 seeds 6.232, 68%); up to the first Parallax
+  Wave effect 6.141 (60%; v1 6.327, 55%). The early Wave carries a larger share of the control value than in v1.
+* Census: 1.47 effects per game (v1 1.51), 62 dropped at or after W; lookups 603,850: measured 380,553, screened
+  180,037, implied 43,260; 109,758 locks at 15. The v3 cache holds 163,763 cells, every one reusable by a later 40-seed
+  extension (gi 20-39 only) or by any consumer sharing a key.

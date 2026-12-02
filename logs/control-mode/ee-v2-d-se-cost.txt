@@ -1,0 +1,5 @@
+se cost of subsamples (form=chain; per-pair values of the results given; se_games = the report's convention, gauntlet seeds fixed; se_crossed = games AND gauntlet seeds resampled, conservative)
+  (se E_d: the median over gauntlet decks of one deck's E_d se, crossed; the per-deck table's noise)
+  design                              games  seeds        E  se_games se_crossed    se ratio  E - first    se E_d
+  all games x 40 seeds                  200     40    5.822    0.0955     0.0941 1.00x/1.00x    +0.0000    0.1171
+  all games x 20 seeds                  200     20    5.822    0.0955     0.0941 1.00x/1.00x    +0.0000    0.1171

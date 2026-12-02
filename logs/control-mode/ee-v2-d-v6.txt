@@ -1,0 +1,1 @@
+V6 screening exact (arm d, v3): 390 / 390 screened cells give k_ctrl == K_s PASS (per-game digest identical to the baseline game in 390 / 390)

@@ -1,0 +1,104 @@
+control score: Enchanted Evening  (LEAD form=chain, prefix beside it; horizon 12, unwon = 13), 200 control games
+  gauntlet: 65 goldfish decks x 10 opposite-parity seeds, baseline stamp a732552e3641
+  E 5.822 +- 0.096   beside raw W 6.610   (E - W -0.788)        [form=prefix: E 5.946 +- 0.087]
+  unwon share: 0.0% at 12, 0.0% at H=12, 0.0% at 15
+
+  gauntlet deck                    E_d  prefix   base K  race win   no ctrl
+  alchemist                      5.545   5.670     4.65     42.6%      6.0%
+  angels                         5.672   5.841     4.55     33.0%      3.1%
+  antilife                       6.128   6.207     4.00     16.1%      0.6%
+  auras                          6.205   6.212     3.85     10.9%      0.3%
+  beasts                         5.474   5.693     5.25     46.0%      9.3%
+  boars                          5.526   5.700     4.95     44.1%      7.4%
+  breaching                      6.498   6.519     3.05      2.1%      0.0%
+  bruna                          5.670   5.840     4.85     39.6%      9.8%
+  burn                           5.845   5.948     4.40     24.1%      1.1%
+  colossus                       6.120   6.157     3.30     14.0%      0.0%
+  creature_giving                6.240   6.288     4.65     16.2%      4.9%
+  creatureburn                   5.707   5.865     5.00     37.9%      7.0%
+  critter                        5.898   6.055     4.20     21.7%      0.6%
+  cyclone                        5.640   5.758     4.70     40.9%      4.5%
+  dragons                        5.370   5.580     5.40     56.0%     12.1%
+  dragonstorm                    6.094   6.168     4.55     25.7%      6.8%
+  edf                            6.100   6.160     3.95     18.1%      1.2%
+  elementals                     5.790   5.920     4.20     26.6%      0.6%
+  elves                          5.768   5.950     4.50     28.7%      3.1%
+  extraturns                     5.491   5.505     4.85     45.6%      6.3%
+  fivecolour                     5.637   5.815     4.75     35.9%      4.0%
+  fluctuator                     6.415   6.427     3.55      7.8%      3.2%
+  fungusv3                       5.827   5.995     4.55     26.2%      1.2%
+  galadriel                      6.263   6.268     4.60     17.7%      3.6%
+  giants                         5.441   5.614     5.70     60.8%     22.5%
+  goblins                        6.267   6.340     3.40      7.5%      0.0%
+  gods                           5.917   5.966     5.60     47.5%     20.4%
+  hinata                         5.296   5.426     5.60     65.5%     16.4%
+  hydras                         5.529   5.680     5.45     50.2%     12.1%
+  jumbo                          5.938   6.040     3.95     22.4%      0.3%
+  kithkin                        5.700   5.900     4.70     32.5%      1.9%
+  kittyv3                        6.008   6.063     3.75     21.1%      5.2%
+  knights                        5.752   5.935     4.40     25.1%      0.3%
+  landfall                       5.399   5.635     5.75     62.7%     17.2%
+  lhc                            5.667   5.815     4.70     36.6%      9.4%
+  martyr                         5.582   5.772     4.85     38.9%      3.3%
+  mazesend                       6.187   6.205     5.50     35.6%     15.4%
+  melira                         5.620   5.804     4.75     41.8%      9.8%
+  merfolk                        5.876   6.055     4.20     21.3%      0.3%
+  merfolkturns                   5.442   5.650     5.35     51.2%      9.9%
+  midrangeburn                   5.940   6.020     4.40     28.1%      9.2%
+  mill                           6.096   6.127     5.10     31.5%     12.8%
+  minotaur                       5.663   5.866     4.95     37.0%      3.0%
+  mirrorwing                     5.844   5.963     4.05     24.2%      2.0%
+  modernrwburn                   6.278   6.324     3.60      6.9%      0.0%
+  morph                          5.767   5.882     4.15     29.1%      1.1%
+  niv                            5.553   5.728     4.60     42.0%      2.4%
+  onedropburn                    6.354   6.377     3.50      5.6%      0.3%
+  pd                             5.243   5.433     5.40     61.8%     12.0%
+  pirates                        5.849   6.009     4.40     23.9%      1.1%
+  redelem                        5.734   5.915     4.50     32.4%      5.8%
+  sea                            5.381   5.545     5.85     60.9%     27.6%
+  selesnyav2                     5.660   5.809     4.50     31.6%      0.9%
+  shadowborn                     5.834   5.960     4.90     34.4%     12.8%
+  slivers                        5.870   6.019     4.10     20.0%      0.0%
+  snow                           5.332   5.563     5.75     62.0%     23.7%
+  soldiers                       5.848   6.006     4.30     23.1%      0.9%
+  spirits                        5.801   5.968     4.45     25.7%      0.9%
+  stompy                         5.940   6.024     3.85     19.1%      0.0%
+  stuffy                         5.665   5.817     4.85     40.5%     12.8%
+  th                             6.455   6.460     4.35     13.2%      6.4%
+  vampires                       5.847   6.009     4.25     23.1%      0.9%
+  whiteknights                   5.904   6.040     4.10     19.9%      0.0%
+  worldfire                      6.277   6.285     4.45     16.7%      3.6%
+  zombies                        5.752   5.930     4.50     27.4%      0.9%
+  (equal-weight mean)            5.822   5.946              31.4%      5.9%
+
+  E from the FIRST effect alone (terms k <= 1): 6.029   [prefix 6.029]
+  E with the terms up to the first Parallax Wave effect (V12): 6.141   [prefix 6.148]
+
+  census: 1.47 effects / game; dropped at or after W: 62; scored 200 of 200 control games
+    land_destruction   by round: r3=1 r4=12 r5=34 r6=37 r7=7 r8=4 r9=1
+    lock_piece         by round: r4=21 r5=35 r6=21 r7=6 r8=1 r11=1
+    removal            by round: r2=9 r3=35 r4=40 r5=14 r6=5 r7=2 r10=1
+    sweeper            by round: r5=2 r7=3 r8=1
+    cell lookups 603850: measured 380553, screened 180037 (rule 1), base unwon 0 (S2), implied 43260; locks among measured: 0 at an early-stop cap, 109758 at 15
+
+  Wave policy and Force of Vigor target readings (S9 / S12; USER 11-29):
+    (a) reserve2 Wave, FoV target per matchup  [HEADLINE]
+        E 5.822 +- 0.096   [prefix 5.946]   (E - W -0.788)
+        Wave-alone pairs by policy: reserve2 100%, greedy 0%, reserve1 0%, biggest 0% (42250 pairs)
+        FoV-under-EE pairs by target: lands 23%, creatures 31%, nonland 46% (3250 pairs)
+        decks choosing each FoV target: lands 15, creatures 20, nonland 30
+    (b) per matchup: Wave policy AND FoV target chosen per gauntlet deck (mild selection optimism: chosen on the same 40 seeds)
+        E 5.816 +- 0.096   [prefix 5.938]   (E - W -0.794)
+        Wave-alone pairs by policy: reserve2 60%, greedy 18%, reserve1 9%, biggest 12% (42250 pairs)
+        FoV-under-EE pairs by target: lands 25%, creatures 28%, nonland 48% (3250 pairs)
+        decks choosing each Wave policy: reserve2 39, greedy 12, reserve1 6, biggest 8
+        decks choosing each FoV target: lands 16, creatures 18, nonland 31
+    (c) per pair, clairvoyant best arm (an UPPER reading, not a plan a player can follow)
+        E 5.807 +- 0.096   [prefix 5.937]   (E - W -0.803)
+        Wave-alone pairs by policy: reserve2 96%, greedy 3%, reserve1 0%, biggest 1% (42250 pairs)
+        FoV-under-EE pairs by target: lands 84%, creatures 13%, nonland 3% (3250 pairs)
+    (d) greedy Wave, FoV target per matchup (reference)
+        E 5.851 +- 0.093   [prefix 5.957]   (E - W -0.759)
+        Wave-alone pairs by policy: reserve2 0%, greedy 100%, reserve1 0%, biggest 0% (42250 pairs)
+        FoV-under-EE pairs by target: lands 25%, creatures 29%, nonland 46% (3250 pairs)
+        decks choosing each FoV target: lands 16, creatures 19, nonland 30
