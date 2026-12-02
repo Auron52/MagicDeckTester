@@ -26816,20 +26816,9 @@ static bool WallsPreCombatPayment(const GameState& s)
     return s.phase == Phase::PreCombatMain;
 }
 
-// MTG_WALLS_SWEEP_RULES (DEFAULT ON; =0 -> every one of the three overrides below -- this tap rank, the hold value and
-// ShouldAttackWith -- defers to DeckProvider exactly, the pre-da44b27c9 behaviour). The held-out A/B lever for the
-// three sweep rules (USER 2026-12-02: "Testing it is not a bad idea, but the ideas seem reasonable."); a job flag
-// (heurarm) so both arms share one pooled batch. The second-Formation fold is sound dominance and is NOT under it.
-static bool WallsSweepRulesOn()
-{
-    static const bool on = EnvOn("MTG_WALLS_SWEEP_RULES", true);   // DEFAULT ON; =0 -> DeckProvider behaviour
-    return heurarm::Flag(heurarm::WALLS_SWEEP_RULES, on);
-}
-
 int WallsProvider::ManaSourceRank(const GameState& s, const CardDefinition& def) const
 {
     const int r = DeckProvider::ManaSourceRank(s, def);
-    if (!WallsSweepRulesOn()) { return r; }
     // GREEN IS THE DEMAND COLOUR (sweep g15 T8: Formation's generic took a Forest over a Plains, and the fifth {G}
     // grant then had no green land left). Every repeatable sink here is green -- the {G} grant, the {2}{G} pump --
     // and so are GSZ, Birds, Blossoms, Battlement, Tree and Jaddi; white and blue are one-off pips (Arcades, Omens,
@@ -26850,7 +26839,6 @@ int WallsProvider::ManaSourceRank(const GameState& s, const CardDefinition& def)
 
 int WallsProvider::ManaSourceHoldValue(const GameState& s, const Permanent& p, const CardDefinition& def) const
 {
-    if (!WallsSweepRulesOn()) { return DeckProvider::ManaSourceHoldValue(s, p, def); }
     if (!WallsPreCombatPayment(s) || def.tmpl != CardTemplate::ManaDork) { return 0; }
     const int me = p.controller_index;
     bool grant_live = false;
@@ -26936,7 +26924,7 @@ static int WallsTeamPumpCost(const GameState& s, int me, int& tough)
 
 bool WallsProvider::ShouldAttackWith(const GameState& s, const Permanent& p) const
 {
-    if (!s.deck_has_toughness_damage || !WallsSweepRulesOn()) { return DeckProvider::ShouldAttackWith(s, p); }
+    if (!s.deck_has_toughness_damage) { return DeckProvider::ShouldAttackWith(s, p); }
     const CardDefinition* pd = CardDatabase::Instance().LookupCached(p.card);
     if (pd == nullptr || pd->tmpl != CardTemplate::ManaDork || p.card.HasKeyword(Keyword::Vigilance))
     { return DeckProvider::ShouldAttackWith(s, p); }
@@ -27145,7 +27133,11 @@ bool WallsProvider::ComboCardValue(const GameState& s, const CardDefinition& def
 //              mana permanents (each land 1, Birds 1, Overgrown Battlement at its defender count), plus one for each
 //              mana card kept in hand (a land is the drop; a second land or a dork is the turn after). Lands first
 //              (most of W/U/G first, then untapped), then dorks by yield. Overgrown Battlement is MANA only while no
-//              enabler is ours or kept (and no GSZ can fetch Arcades); otherwise it is a threat wall.
+//              enabler is ours or kept (and no GSZ can fetch Arcades); otherwise it is a threat wall. When the first
+//              GSZ is the only route to Arcades, its cost (5) is set aside -- the target becomes 5 and it is the
+//              enabler reserve -- only once it is close (next turn's mana >= 4) and board + hand reach the
+//              3-defender floor (USER 2026-12-02: not "early when it is multiple turns out", but "later when we have
+//              free space in hand").
 //   THREATS    the rest, by CASTABILITY NEXT TURN first (USER: "Tree for example is not good unless you happen to
 //              have 4 spare mana for it"): castable = mana value <= next turn's mana (board + one land drop) minus the
 //              cheapest kept enabler's cost when none is ours, with its colours available from the board or a hand
@@ -27156,7 +27148,10 @@ bool WallsProvider::ComboCardValue(const GameState& s, const CardDefinition& def
 //              mana - 1 >= 2 (USER: "you don't even need the colours for it"), worth the best library creature it
 //              reaches (Arcades while none is ours or kept, Tree, Omens-class Blossoms) less one.
 //   SURPLUS    mana beyond the target -- shed FIRST of all live cards (after the dead below): lands (a basic of a
-//              covered colour first), then dorks.
+//              covered colour first), then dorks -- except the LAST land in hand (no land kept for coverage or the
+//              target), which is kept ahead of the surplus dorks (USER 2026-12-02: a land drop is mana right away). A dork in hand that cannot be CAST next turn (no {G} source on the
+//              board or in hand, or its mana value above next turn's mana) is not mana at all: it counts nothing
+//              toward the target and sheds before the surplus.
 //   DEAD       a duplicate Arcades (the legend rule), then an Assault Formation while one is ours or kept (its three
 //              clauses are all redundant on a second copy: the sweep-g11 fold).
 //
@@ -27257,12 +27252,13 @@ WallsShedPlan WallsBuildShedPlan(const GameState& s)
         }
     }
     bool library_arcades = false;
+    int arcades_mv = 0;
     std::vector<const CardDefinition*> library_targets;   // green creatures a GSZ can put
     for (const Card& c : s.players[static_cast<std::size_t>(me)].library)
     {
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
         if (d == nullptr || !d->card.IsCreature() || d->card.m_mana_cost.green <= 0) { continue; }
-        if (WallsIsArcades(d)) { library_arcades = true; }
+        if (WallsIsArcades(d)) { library_arcades = true; arcades_mv = d->card.m_mana_cost.ManaValue(); }
         if (std::find(library_targets.begin(), library_targets.end(), d) == library_targets.end())
         { library_targets.push_back(d); }
     }
@@ -27311,6 +27307,26 @@ WallsShedPlan WallsBuildShedPlan(const GameState& s)
             const int c = def[static_cast<std::size_t>(i)]->card.m_mana_cost.ManaValue();
             reserve = reserve == 0 ? c : std::min(reserve, c);
         }
+    }
+    // GSZ AS THE ARCADES ROUTE (USER 2026-12-02: "The policy should not set aside mana for GSZ early when it is
+    // multiple turns out, but should later when we have free space in hand."). With no enabler ours or kept and the
+    // first GSZ able to fetch Arcades, its cost ({G} + X = Arcades' MV) is set aside -- as the enabler reserve AND as
+    // the mana target -- only once it is CLOSE (next turn's mana within one source of it) and the hand has ROOM
+    // (board + hand defenders reach the 3-defender floor, so the mana kept for it is not a floor wall's slot).
+    // Earlier it is not reserved: the mana target stays 4 and the threats are judged without it.
+    int mana_target_n = kWallsManaTarget;
+    if (reserve == 0 && !formation_bf && !arcades_bf && !arcades_kept && gsz_kept && library_arcades)
+    {
+        const int gsz_cost = 1 + arcades_mv;
+        int avail_def = defenders;   // board defenders + Shield Spheres in hand
+        for (int i = 0; i < n; ++i)
+        {
+            const CardDefinition* d = def[static_cast<std::size_t>(i)];
+            if (role[static_cast<std::size_t>(i)] != kThreat || d == nullptr) { continue; }
+            if (WallsIsGsz(d) || (d->card.IsCreature() && d->card.HasKeyword(Keyword::Defender))) { ++avail_def; }
+        }
+        if (mana_m + 1 >= gsz_cost && avail_def >= kWallsThreatFloor)
+        { reserve = gsz_cost; mana_target_n = std::max(mana_target_n, gsz_cost); }
     }
     const int spare = mana_m - reserve;
     const unsigned colours_m = colours_next | hand_land_colours;
@@ -27418,16 +27434,42 @@ WallsShedPlan WallsBuildShedPlan(const GameState& s)
     });
     int mana_sum = mana_next;
     for (std::size_t k = 0; k < n_cover; ++k) { mana_sum += mana_yield(mana_keep[k]); }
-    std::vector<int> mana_target, mana_surplus;
+    // A dork in hand is next turn's mana only if it can be CAST next turn: its pips from the board or a hand land
+    // (Birds and Battlement both need {G}) and its mana value within next turn's mana. One that cannot (no green
+    // source anywhere) is not mana and not a castable body: it counts nothing toward the target and sheds before
+    // the surplus mana (mana_dead, below).
+    auto dork_castable = [&](int i)
+    {
+        const CardDefinition* d = def[static_cast<std::size_t>(i)];
+        return d->card.m_mana_cost.ManaValue() <= mana_m && (WallsPips(*d) & ~colours_m) == 0;
+    };
+    std::vector<int> mana_target, mana_surplus, mana_dead;
     for (int i : rest)
     {
-        if (mana_sum < kWallsManaTarget) { mana_target.push_back(i); mana_sum += mana_yield(i); }
+        if (role[static_cast<std::size_t>(i)] == kDork && !dork_castable(i)) { mana_dead.push_back(i); }
+        else if (mana_sum < mana_target_n) { mana_target.push_back(i); mana_sum += mana_yield(i); }
         else { mana_surplus.push_back(i); }
     }
     // Above the target a surplus LAND sheds before a surplus dork (5i: covered basic -> other land -> Birds): the
     // land's only use is mana we already have, a dork is also a body. Keep order = dorks first, then lands.
     std::stable_partition(mana_surplus.begin(), mana_surplus.end(),
                           [&](int i) { return role[static_cast<std::size_t>(i)] != kLand; });
+    // ...UNLESS it is the last land in hand (USER 2026-12-02: "A spare land should be discarded before a spare birds
+    // unless we have no other lands in hand (land drops are usually better than acceleration creatures in that
+    // situation because we get the mana right away) or the colours for the land are important."). With no land kept
+    // for coverage or the target, the best surplus land (the first in the land sort) is kept ahead of the surplus
+    // dorks; any further surplus lands still shed first. (The colour clause is the coverage keep above.)
+    {
+        bool land_kept = false;
+        for (std::size_t k = 0; k < n_cover; ++k) { if (role[static_cast<std::size_t>(mana_keep[k])] == kLand) { land_kept = true; } }
+        for (int i : mana_target) { if (role[static_cast<std::size_t>(i)] == kLand) { land_kept = true; } }
+        if (!land_kept)
+        {
+            const auto first_land = std::find_if(mana_surplus.begin(), mana_surplus.end(),
+                                                 [&](int i) { return role[static_cast<std::size_t>(i)] == kLand; });
+            if (first_land != mana_surplus.end()) { std::rotate(mana_surplus.begin(), first_land, first_land + 1); }
+        }
+    }
 
     // ---- assemble the KEEP order, then reverse it -----------------------------------------------------------------
     std::vector<int> keep;
@@ -27443,6 +27485,7 @@ WallsShedPlan WallsBuildShedPlan(const GameState& s)
     for (int i : mana_target) { keep.push_back(i); }
     for (; t_next < threats.size(); ++t_next) { keep.push_back(threats[t_next].idx); }
     for (int i : mana_surplus) { keep.push_back(i); }
+    for (int i : mana_dead) { keep.push_back(i); }
     for (int i = 0; i < n; ++i) { if (role[static_cast<std::size_t>(i)] == kDupArcades) { keep.push_back(i); } }
     for (int i = 0; i < n; ++i) { if (role[static_cast<std::size_t>(i)] == kDeadFormation) { keep.push_back(i); } }
     plan.order.assign(keep.rbegin(), keep.rend());
@@ -27494,6 +27537,148 @@ bool WallsProvider::CleanupDiscardShedStable() const
     // the hand, so shedding the last land can reorder the threats. Re-asked per card (~1 cleanup in 400 games).
     if (!WallsBucketDiscardOn()) { return DeckProvider::CleanupDiscardShedStable(); }
     return false;
+}
+
+// ---- WallsProvider: Green Sun's Zenith's fetch (the Chord-class put axis; USER 2026-12-02) ------------------------
+// USER (verbatim): "Prune it, I was talking about the fetch decision, yes. It looks less crazy than I was thinking,
+// though. There are only 6 targets max. I would say Jaddi Offshoot would rarely be the target you want and birds isn't
+// great when we have good mana. Overgrown Battlement is not worth it when we have a significant amount of mana out, but
+// is pretty good earlier. Arcades is a good choice unless he is out already or easily playable from hand. (getting a
+// second copy is bad in that case) Wall of Blossoms is a good choice once other pieces are in place and we don't have
+// the mana available for Tree of Redemption. Tree of Redemption is good when we have Arcades or Assault formation out
+// and are able to afford the mana." -- and: "Yeah, honestly Jaddi may be possible to fully prune. That one is tough to
+// say. The others are situational for the most part."
+// Census (d5 b20, 2026-12-02): GSZ casts are 23% of every emitted plan, 35-47% at T1-T4 roots holding a GSZ.
+//
+// THE MEASURES (from the deck's numbers): M = mana OUT (every mana permanent of ours: a land its yield, Birds 1,
+// Overgrown Battlement its defender count); A = mana AVAILABLE now (the untapped, unsick part of M, plus one for an
+// untapped-entering hand land while the land drop is open). Thresholds: "good mana" = M >= 4 (the discard policy's
+// target, USER 5i: "4 mana is enough most of the time"); "significant mana" = M >= 5 (GSZ for Arcades / Tree costs 5);
+// Arcades "easily playable from hand" = an Arcades in hand with {W}{U}{G} among the board + hand lands and M + the land
+// drop >= 4; "Tree unaffordable" = A < 5; "pieces in place" = an Assault Formation or Arcades ours.
+// THE RULES (MTG_WALLS_GSZ_RULES): Birds only below good mana; Battlement only below significant mana; Arcades not
+// while one is castable from hand; Wall of Blossoms only with an enabler ours and no affordable Tree in the library;
+// Tree only with an enabler ours; Jaddi only with an enabler ours and A < 3 (no X=2 wall affordable: "rarely"). If the
+// rules leave no target GSZ can pay for while one exists, they withdraw (GSZ stays castable).
+// THE LEGEND FOLD (MTG_WALLS_GSZ_LEGEND): no Arcades while one is ours. The second copy dies to the legend rule
+// (EnforceLegendRule); Arcades has no defender (no draw of its own) and no ETB, so the put buys only a shuffle and one
+// dead Arcades out of the library, for a live card and five mana -- dominated in expectation, though not pointwise in
+// the clairvoyant engine (the shuffle reorders a library the search reads), hence a lever rather than a silent fold.
+// A HARD RESTRICTION at every budget (PutTargetOk is a gate; the site un-narrows only for human play and
+// MTG_UNPRUNED's Tutor gate) -- not a budget-staged order: the engine has no per-variant wave for one hand card.
+namespace
+{
+enum : unsigned
+{
+    kWgBirds = 1u, kWgJaddi = 2u, kWgBlossoms = 4u, kWgBattlement = 8u, kWgTree = 16u, kWgArcades = 32u
+};
+unsigned WallsGszClass(const CardDefinition& d)
+{
+    if (WallsIsArcades(&d)) { return kWgArcades; }
+    if (WallsIsBattlement(&d)) { return kWgBattlement; }
+    if (d.tmpl == CardTemplate::ManaDork) { return kWgBirds; }
+    if (d.params.tap_exchange_life_toughness) { return kWgTree; }
+    if (d.params.landfall_lifegain > 0) { return kWgJaddi; }
+    if (d.params.etb_self_draw > 0 && d.card.HasKeyword(Keyword::Defender)) { return kWgBlossoms; }
+    return 0u;
+}
+}   // namespace
+
+DecisionProvider::PutPolicy WallsProvider::PutTargetPolicy(const GameState& s, int controller) const
+{
+    PutPolicy pol;
+    static const bool s_legend = EnvOn("MTG_WALLS_GSZ_LEGEND", true);
+    static const bool s_rules  = EnvOn("MTG_WALLS_GSZ_RULES", true);
+    static const bool s_nojad  = EnvOn("MTG_WALLS_GSZ_NO_JADDI");
+    const bool legend = heurarm::Flag(heurarm::WALLS_GSZ_LEGEND, s_legend);
+    const bool rules  = heurarm::Flag(heurarm::WALLS_GSZ_RULES, s_rules);
+    const bool nojad  = heurarm::Flag(heurarm::WALLS_GSZ_NO_JADDI, s_nojad);
+    if (!legend && !rules && !nojad) { return pol; }
+
+    const unsigned kW = WallsColourBit(Color::White), kU = WallsColourBit(Color::Blue), kG = WallsColourBit(Color::Green);
+    bool formation_bf = false, arcades_bf = false;
+    int mana_out = 0, mana_avail = 0;
+    unsigned colours = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != controller || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        if (IsAssaultFormation(d)) { formation_bf = true; }
+        if (WallsIsArcades(d)) { arcades_bf = true; }
+        int y = 0;
+        if (p.card.IsLand() && !p.card.IsCreature()) { if (!d->params.produces.empty()) { y = std::max(1, ManaProducedPerTap(*d)); } }
+        else if (d->tmpl == CardTemplate::ManaDork)
+        { y = IsScaledManaDork(*d) ? ScaledDorkCount(s, controller, *d) : ManaProducedPerTap(*d); }
+        if (y <= 0) { continue; }
+        mana_out += y;
+        colours |= WallsSourceColours(*d);
+        const bool sick = p.card.IsCreature() && p.entered_this_turn && !p.card.HasKeyword(Keyword::Haste);
+        if (!p.tapped && !sick) { mana_avail += y; }
+    }
+    bool arcades_hand = false, land_drop = false;
+    unsigned hand_land_colours = 0;
+    for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+    {
+        if (c.m_is_staged) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        if (WallsIsArcades(d)) { arcades_hand = true; }
+        if (d->card.IsLand() && !d->card.IsCreature() && !d->params.produces.empty())
+        {
+            hand_land_colours |= WallsSourceColours(*d);
+            if (!d->params.enters_tapped) { land_drop = true; }
+        }
+    }
+    const bool drop_open = s.players[static_cast<std::size_t>(controller)].lands_played_this_turn == 0;
+    if (drop_open && land_drop) { ++mana_avail; }
+    const bool enabler = formation_bf || arcades_bf;
+
+    unsigned skip_rules = 0;
+    if (rules)
+    {
+        if (mana_out >= 4) { skip_rules |= kWgBirds; }
+        if (mana_out >= 5) { skip_rules |= kWgBattlement; }
+        const unsigned cols = colours | (drop_open ? hand_land_colours : 0u);
+        if (arcades_hand && (cols & (kW | kU | kG)) == (kW | kU | kG) && mana_out + (drop_open && land_drop ? 1 : 0) >= 4)
+        { skip_rules |= kWgArcades; }
+        if (!enabler) { skip_rules |= kWgTree | kWgBlossoms | kWgJaddi; }
+        else
+        {
+            if (mana_avail >= 3) { skip_rules |= kWgJaddi; }
+            bool tree_lib = false;
+            for (const Card& c : s.players[static_cast<std::size_t>(controller)].library)
+            {
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                if (d != nullptr && d->params.tap_exchange_life_toughness) { tree_lib = true; break; }
+            }
+            if (tree_lib && mana_avail >= 5) { skip_rules |= kWgBlossoms; }
+        }
+        // Withdraw when the rules leave nothing GSZ can pay for ({G} + X = the target's MV) while something exists.
+        bool any_pay = false, any_kept_pay = false;
+        for (const Card& c : s.players[static_cast<std::size_t>(controller)].library)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d == nullptr || !d->card.IsCreature() || d->card.m_mana_cost.green <= 0) { continue; }
+            if (1 + d->card.m_mana_cost.ManaValue() > mana_avail) { continue; }
+            const unsigned k = WallsGszClass(*d);
+            if (legend && k == kWgArcades && arcades_bf) { continue; }
+            if (nojad && k == kWgJaddi) { continue; }
+            any_pay = true;
+            if ((k & skip_rules) == 0) { any_kept_pay = true; break; }
+        }
+        if (any_pay && !any_kept_pay) { skip_rules = 0; }
+    }
+    unsigned skip = skip_rules;
+    if (legend && arcades_bf) { skip |= kWgArcades; }
+    if (nojad) { skip |= kWgJaddi; }
+    if (skip != 0) { pol.narrow = true; pol.deck_bits = skip; }
+    return pol;
+}
+
+bool WallsProvider::PutTargetOk(const PutPolicy& pol, const CardDefinition& d) const
+{
+    return (WallsGszClass(d) & pol.deck_bits) == 0;
 }
 
 bool SpiritsProvider::OfferOwnNonbasicLandDestroy(const GameState& s, int controller) const

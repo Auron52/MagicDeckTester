@@ -36,6 +36,7 @@ void EnsureCardsSb2()
 
 Card FullCardSb2(const std::string& name, int number)
 {
+    EnsureCardsSb2();   // a case that runs first (alone, or at a shard boundary) must load the database itself
     const CardDefinition* def = CardDatabase::Instance().Lookup(name);
     REQUIRE_MESSAGE(def != nullptr, "card not in cards.json: ", name);
     Card c     = def->card;

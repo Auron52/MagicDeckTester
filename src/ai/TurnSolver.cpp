@@ -63541,6 +63541,10 @@ namespace enumstats
     // the question "what are we trimming" has no answer on the rows that matter most.
     // Stages: enter -> saturation collapse -> the pre.* rule battery -> flat mana -> emitted.
     inline std::atomic<std::uint64_t> g_e_enter{0}, g_e_sat{0}, g_e_rules{0}, g_e_surv{0};
+    // The X-tutor share of that emitted count (Walls GSZ census, 2026-12-02): emitted plans holding a
+    // Chord-class cast (tutor_to_battlefield_single + tutor_mv_max_is_x: GSZ, Chord of Calling), split
+    // by the cast's X (<=1, 2, 3, >=4). Counters only, under the same gate.
+    inline std::atomic<std::uint64_t> g_e_xtut{0}, g_e_xtut_x[4] = {};
     // The real-payment RESCUE (SubsetPayableWithFilters), which copies the board per call. `armed`
     // is a board/hand fact (a filter source, or a land Aura / filter still in HAND), so it can be
     // true for a whole enumeration while no individual subset can use it -- and then every flat-mana
@@ -94925,7 +94929,20 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         // co-planned draw has a distinct reachable result when moved before that draw. Keep both
         // plan orders so the search can choose from the actual post-draw states.
         if (BfCensusOn()) { bfcensus::g_subsets_scored[1].fetch_add(1, std::memory_order_relaxed); }
-        if (enumstats::Enabled()) { enumstats::g_e_surv.fetch_add(1, std::memory_order_relaxed); }
+        if (enumstats::Enabled())
+        {
+            enumstats::g_e_surv.fetch_add(1, std::memory_order_relaxed);
+            for (const Action& xa : plan.actions)
+            {
+                if (xa.kind != Action::Kind::CastFromHand || xa.tutor_target.empty()) { continue; }
+                const CardDefinition* xd = CardDatabase::Instance().Lookup(xa.card_name.str());
+                if (xd == nullptr || !xd->params.tutor_to_battlefield_single || !xd->params.tutor_mv_max_is_x) { continue; }
+                enumstats::g_e_xtut.fetch_add(1, std::memory_order_relaxed);
+                const int xb = xa.chosen_x <= 1 ? 0 : (xa.chosen_x >= 4 ? 3 : xa.chosen_x - 1);
+                enumstats::g_e_xtut_x[xb].fetch_add(1, std::memory_order_relaxed);
+                break;   // one per plan
+            }
+        }
         if (dup_twin)
         {
             plan.land_tie_key = dupactfold::kTwinTag;
@@ -150128,6 +150145,11 @@ static long long MtgTurnCensusFlag(int f)   // nodekind's non-exclusive plan fla
     X(enum_pass_sat,      MTG_TURN_CENSUS_CV(enumstats::g_e_sat))                                 \
     X(enum_pass_rules,    MTG_TURN_CENSUS_CV(enumstats::g_e_rules))                               \
     X(enum_emitted,       MTG_TURN_CENSUS_CV(enumstats::g_e_surv))                                \
+    X(enum_xtut,          MTG_TURN_CENSUS_CV(enumstats::g_e_xtut))                                \
+    X(enum_xtut_x1,       MTG_TURN_CENSUS_CV(enumstats::g_e_xtut_x[0]))                           \
+    X(enum_xtut_x2,       MTG_TURN_CENSUS_CV(enumstats::g_e_xtut_x[1]))                           \
+    X(enum_xtut_x3,       MTG_TURN_CENSUS_CV(enumstats::g_e_xtut_x[2]))                           \
+    X(enum_xtut_x4,       MTG_TURN_CENSUS_CV(enumstats::g_e_xtut_x[3]))                           \
     /* The SITUATION axis. On Fungus the branching hot spot turned out to be a situation CLASS
      * (`groups=5-8 board=16+` = 7.2% of calls but 64.5% of the odometer space), and the per-card
      * "driver" attribution was explicitly withdrawn there as unsound: odo is the product over ALL

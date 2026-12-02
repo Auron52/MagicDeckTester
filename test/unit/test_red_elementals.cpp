@@ -43,6 +43,7 @@ void EnsureCardsRe()
 
 const CardDefinition& DRe(const std::string& name)
 {
+    EnsureCardsRe();   // a case that runs first (alone, or at a shard boundary) must load the database itself
     const CardDefinition* d = CardDatabase::Instance().Lookup(name);
     REQUIRE_MESSAGE(d != nullptr, "card not in cards.json: ", name);
     return *d;

@@ -75,7 +75,7 @@ USER 2026-12-01: *"Sure, those can remain unmodelled for the time being."*
 
 ## Provisional decisions (awaiting USER sign-off)
 
-* **The three Walls-only payment / attack-hold heuristics of `da44b27c9`** (dork payer = cheapest attack loss, non-G land pays generic first, a mana creature stays home when its mana funds a bigger pump): ON. Held-out A/B 2026-12-02 (`MTG_WALLS_SWEEP_RULES`, see "Held-out A/B of the three sweep play rules"): ON is faster by 0.0067 (d5, 3000 games, se 0.0019) and 0.0220 (2HG, 1000, se 0.0046); every ON-slower game recovers at d8 b0. Agent recommendation: keep ON, delete the lever.
+* **The three Walls-only payment / attack-hold heuristics of `da44b27c9`** (dork payer = cheapest attack loss, non-G land pays generic first, a mana creature stays home when its mana funds a bigger pump): ON, **unconditional** -- the A/B lever `MTG_WALLS_SWEEP_RULES` was DELETED 2026-12-02 after the held-out A/B (ON faster by 0.0067 d5, se 0.0019; 0.0220 2HG, se 0.0046; every ON-slower game recovers at d8 b0; see "Held-out A/B of the three sweep play rules"). Default play is byte-identical to the lever's ON arm; its =0 unit case went with it.
 * **Discard bucket policy**: BUILT to the USER's 2026-12-02 ruling (`MTG_WALLS_BUCKET_DISCARD`, default ON; see "5i — Discard: USER ruling ... and the BUILT policy"); non-inferior on 4000 held-out games. Open for the USER: the 3-defender floor, the three interpretation notes, and that the "prune" is decided by index 0 under the shipped `MTG_DISCARD_NODE` + width 1.
 
 * Inert-by-construction notes (not deferrals of a choice): flying on Arcades and Wall of Denial (no blockers).
@@ -302,7 +302,7 @@ Arcades' W/U coverage demand, =0 hatch == generic).
 **Interpretation notes (agent; flag if wrong):** a colour-coverage land is kept even above the mana target (a fifth
 land that is the only {U} for a hand Wall of Denial is not "surplus"); a surplus land sheds before a surplus Birds
 (5i proposal order: the land's only use is mana we already have; Birds is also a body); a GSZ's cost is NOT reserved
-as the enabler's when it is the only route (it can fetch a wall instead).
+as the enabler's when it is the only route (it can fetch a wall instead). **-> Answered by the USER, ruling 2 below.**
 
 **Held-out A/B (2026-12-02, ONE pooled batch with the Task-A arms below; non-inferiority bar).** Seeds 6200001+ (d5)
 / 6700001+ (2HG), blocks of 50, arms innermost, play setting (profile, b20); `build/scratch/walls/abx/` (`gen.py`,
@@ -334,6 +334,32 @@ landing (the parent's call).
 Verdict: non-inferior (2 slower in 4,000 paired games, both recovered at d8 b0; the 5i bound already capped the axis
 at ~0.003 turns/game). The 5i doubts and the agent interpretation notes above are the USER's to confirm.
 
+
+### 5i — Discard: USER ruling 2 (2026-12-02) on the interpretation notes, and the Birds castability fix
+
+USER (verbatim), answering the notes above (1 = the 3-defender floor / colour-coverage keep, 2 = surplus land before
+surplus Birds, the GSZ cost note): *"1. That sounds fine to me. 2. A spare land should be discarded before a spare
+birds unless we have no other lands in hand (land drops are usually better than acceleration creatures in that
+situation because we get the mana right away) or the colours for the land are important. (connecting in with your
+first point) The policy should not set aside mana for GSZ early when it is multiple turns out, but should later when we
+have free space in hand."*
+
+BUILT (`WallsBuildShedPlan`, under the same `MTG_WALLS_BUCKET_DISCARD` lever):
+* **Floor + coverage keep: confirmed** as built (no change).
+* **Last land kept over a surplus Birds:** a surplus land still sheds before a surplus dork, except when NO land is kept
+  for coverage or the target -- then the best surplus land (the first in the land sort) is kept ahead of the surplus
+  dorks; further surplus lands still shed first. The colour clause is the coverage keep.
+* **GSZ's cost set aside only when close and with room:** with no enabler ours or kept and the first GSZ the only route
+  to Arcades (one in the library), its cost ({G} + X = 5) becomes the enabler reserve AND the mana target (5 instead of
+  4) only when next turn's mana (board + the land drop) is within one source of it (>= 4) and board + hand defenders
+  reach the 3-defender floor ("free space in hand", connected to point 1). Earlier: target 4, threats judged without it.
+* **Birds castability (fix, noted by the previous agent):** a dork in hand counts toward the mana target only if it can
+  be CAST next turn (its pips from the board or a hand land -- Birds and Battlement both need {G} -- and its mana value
+  within next turn's mana). One that cannot is not mana: it counts nothing and sheds before the surplus mana.
+* Unit cases (`test/unit/test_walls_cards.cpp`): Birds with no {G} anywhere sheds first / a green land makes it mana
+  again; the last land kept over Birds / a second land still sheds first; GSZ reserve when close with room, not without
+  room, not when multiple turns out; two older expectations updated to the ruling (surplus Plains -> Birds -> Forest;
+  Forest -> Birds -> Fountain).
 
 ## Mulligan generation prep (2026-12-02) -- bucket proposal AWAITING USER
 

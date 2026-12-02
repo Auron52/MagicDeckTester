@@ -5373,6 +5373,13 @@ public:
     std::vector<int> CleanupDiscardShedOrder(
         const GameState& s, const std::vector<std::string>* required_pieces) const override;
     bool CleanupDiscardShedStable() const override;
+    // Green Sun's Zenith's FETCH decision (USER 2026-12-02, "Prune it, I was talking about the fetch decision"):
+    // which library creature the Chord-class put axis offers (SEARCH ONLY; human play is unnarrowed by the site).
+    // MTG_WALLS_GSZ_LEGEND (default ON): no Arcades while one is ours. MTG_WALLS_GSZ_RULES (default ON pending the
+    // USER): the USER's situational target rules. MTG_WALLS_GSZ_NO_JADDI (default OFF, an A/B arm): never Jaddi.
+    // A HARD restriction at every budget (the house PutTargetOk mechanism); MTG_UNPRUNED's Tutor gate opens it.
+    PutPolicy PutTargetPolicy(const GameState& s, int controller) const override;
+    bool      PutTargetOk(const PutPolicy& pol, const CardDefinition& d) const override;
 };
 
 class EnchantedEveningProvider : public DeckProvider

@@ -337,20 +337,6 @@ TEST_CASE("Walls sweep g15: a generic pip takes the land that cannot make {G} (P
     CHECK(WNum(s, 1).tapped != WNum(s, 2).tapped);   // exactly one Forest spent
 }
 
-TEST_CASE("Walls MTG_WALLS_SWEEP_RULES=0: the g4 {G} grant falls back to the generic order (Battlement pays)")
-{
-    // The A/B lever's off arm reproduces the pre-da44b27c9 payment: the scaled dork ranks first on an attack turn.
-    ManaCost g;
-    g.green = 1;
-    heurarm::t_arm[heurarm::WALLS_SWEEP_RULES] = 0;
-    GameState s = WSweepBoard();
-    const bool paid = TapForCostDirect(s, g, /*for_creature=*/false);
-    heurarm::t_arm[heurarm::WALLS_SWEEP_RULES] = -1;
-    REQUIRE(paid);
-    CHECK(WNum(s, 3).tapped);
-    CHECK_FALSE(WNum(s, 4).tapped);
-}
-
 // ---- the cleanup-discard bucket policy (analysis-Walls.md 5i, USER ruling 2026-12-02) ---------------------------
 // Every expected order below is derived BY HAND in the case's comment from the rule text in DecisionProviders.cpp
 // ("WallsProvider: the cleanup-discard BUCKET policy"), not read off the code.
@@ -447,15 +433,16 @@ TEST_CASE("Walls discard: Tree of Redemption is kept only with 4 spare mana next
 TEST_CASE("Walls discard: above the mana target, surplus lands then Birds shed before any threat")
 {
     // Four lands + Formation ours: 4 mana next turn = the target, G and W covered. Every hand land and the Birds
-    // is SURPLUS; surplus keep order = dorks, then lands -> shed Plains, Forest (index order reversed), then Birds.
-    // The generic rule would shed a 2-drop wall (max MV).
+    // is SURPLUS; surplus keep order = dorks, then lands -> Plains sheds first; then, Forest being the LAST land in
+    // hand (USER 2026-12-02: "a spare land should be discarded before a spare birds unless we have no other lands in
+    // hand"), Birds sheds before it. The generic rule would shed a 2-drop wall (max MV).
     GameState s = WBase();
     WPut(s, "Assault Formation", 9);
     WPut(s, "Forest", 1); WPut(s, "Plains", 2); WPut(s, "Temple Garden", 3); WPut(s, "Razorverge Thicket", 4);
     WHandOf(s, { "Forest", "Plains", "Birds of Paradise", "Wall of Omens", "Perimeter Captain", "Jaddi Offshoot",
                  "Wall of Blossoms", "Shield Sphere" });
     CHECK(WNames(s, WProvider().CleanupDiscardCandidates(s, nullptr))
-          == std::vector<std::string>{ "Plains", "Forest", "Birds of Paradise" });
+          == std::vector<std::string>{ "Plains", "Birds of Paradise", "Forest" });
     CHECK(WNames(s, CleanupDiscardRanking(s, nullptr)).front() == "Wall of Omens");   // the control arm differs
     SUBCASE("below the target the drop is kept: one land of three on board reaches 4 with the drop")
     {
@@ -464,6 +451,106 @@ TEST_CASE("Walls discard: above the mana target, surplus lands then Birds shed b
         CHECK(o[0] == "Plains");
         CHECK(o[1] == "Birds of Paradise");
         CHECK(WPos(o, "Forest") > WPos(o, "Jaddi Offshoot"));   // the drop outranks the threats beyond the floor
+    }
+}
+
+TEST_CASE("Walls discard: a Birds with no {G} source anywhere is not mana -- it sheds before the surplus lands")
+{
+    // Board: Plains, Hallowed Fountain (2 mana, W/U; no G). Hand: Plains, Birds, Omens, Blossoms, Captain, Denial,
+    // Sphere, Arcades. No hand land makes {G}, so Birds ({G}) cannot be cast next turn: it adds nothing to the target.
+    // Arcades (the enabler, none ours, no GSZ) is kept; reserve 4 -> spare 3 - 4 < 0: every threat uncastable.
+    // Floor: Sphere + Omens + Blossoms (1000 each). Coverage: need G (always) and W/U (Omens, Arcades); G uncovered
+    // and no hand land has it -> no coverage land. Target: 2 + Plains = 3 < 4, Plains kept; Birds is DEAD mana.
+    // Keep: Arcades, Omens, Blossoms, Plains, then the threats (Denial 80 with an Arcades kept, Captain 40), then
+    // Birds. Shed order: Birds first. (Before the fix Birds counted toward the target -- 2 + Plains + Birds = 4 --
+    // and was kept above Denial and Captain, so Captain shed first.)
+    GameState s = WBase();
+    WPut(s, "Plains", 1); WPut(s, "Hallowed Fountain", 2);
+    WHandOf(s, { "Plains", "Birds of Paradise", "Wall of Omens", "Wall of Blossoms", "Perimeter Captain",
+                 "Wall of Denial", "Shield Sphere", "Arcades, the Strategist" });
+    const std::vector<std::string> o = WNames(s, WProvider().CleanupDiscardShedOrder(s, nullptr));
+    CHECK(o.front() == "Birds of Paradise");
+    CHECK(WPos(o, "Plains") > WPos(o, "Perimeter Captain"));   // the drop toward the target outranks the threats
+    SUBCASE("a green land in hand makes Birds castable: it is mana again (kept toward the target)")
+    {
+        s.players[0].hand[0] = WHand("Forest", 500);   // G now covered by the drop; 2 + Forest = 3, + Birds = 4
+        const std::vector<std::string> g = WNames(s, WProvider().CleanupDiscardShedOrder(s, nullptr));
+        CHECK(g.front() != "Birds of Paradise");
+        CHECK(WPos(g, "Birds of Paradise") > WPos(g, "Perimeter Captain"));
+    }
+}
+
+TEST_CASE("Walls discard: the LAST land in hand is kept ahead of a surplus Birds (USER 2026-12-02)")
+{
+    // USER: "A spare land should be discarded before a spare birds unless we have no other lands in hand (land drops
+    // are usually better than acceleration creatures in that situation because we get the mana right away)".
+    // Board: Forest, Plains, Temple Garden, Razorverge + Formation ours: 4 mana next turn = the target, G and W
+    // covered (Denial's U is not demanded: no Arcades, so it cannot attack). Hand: Forest, Birds, Omens, Blossoms,
+    // Captain, Jaddi, Sphere, Denial. Forest and Birds are both surplus; Forest is the only land -> kept ahead of
+    // Birds. Threats (spare 5): Omens, Blossoms (floor with Sphere), Captain 40, Jaddi 30, Denial (U missing) last.
+    // Shed: Birds, Forest, Denial, Jaddi, Captain, ...
+    GameState s = WBase();
+    WPut(s, "Assault Formation", 9);
+    WPut(s, "Forest", 1); WPut(s, "Plains", 2); WPut(s, "Temple Garden", 3); WPut(s, "Razorverge Thicket", 4);
+    WHandOf(s, { "Forest", "Birds of Paradise", "Wall of Omens", "Wall of Blossoms", "Perimeter Captain",
+                 "Jaddi Offshoot", "Shield Sphere", "Wall of Denial" });
+    const std::vector<std::string> o = WNames(s, WProvider().CleanupDiscardShedOrder(s, nullptr));
+    CHECK(std::vector<std::string>(o.begin(), o.begin() + 3)
+          == std::vector<std::string>{ "Birds of Paradise", "Forest", "Wall of Denial" });
+    SUBCASE("with a second land in hand, a spare land still sheds before Birds")
+    {
+        s.players[0].hand.back() = WHand("Plains", 600);   // Denial -> Plains: two surplus lands
+        const std::vector<std::string> p = WNames(s, WProvider().CleanupDiscardShedOrder(s, nullptr));
+        CHECK(std::vector<std::string>(p.begin(), p.begin() + 3)
+              == std::vector<std::string>{ "Plains", "Birds of Paradise", "Forest" });
+    }
+}
+
+TEST_CASE("Walls discard: GSZ's Arcades cost is set aside only when close and with room (USER 2026-12-02)")
+{
+    // USER: "The policy should not set aside mana for GSZ early when it is multiple turns out, but should later when
+    // we have free space in hand." The first GSZ is the only route to Arcades (in the library; no enabler ours or
+    // kept): its cost {4}{G} = 5.
+    SUBCASE("close (4 mana next turn) and room: the target is 5, so the 2nd hand land outranks a beyond-floor threat")
+    {
+        // Board Forest, Forest, Plains (3); hand GSZ, Forest, Forest, Omens, Blossoms, Blossoms, Captain, Sphere.
+        // M = 3 + drop = 4 -> 4 + 1 >= 5: close. Defenders: Sphere + Omens + 2 Blossoms + Captain = 5 >= 3: room.
+        // Reserve 5: every threat uncastable, by value: Omens, Blossoms, Blossoms, Captain. Floor: Sphere, Omens,
+        // Blossoms. Target 5: 3 + Forest + Forest. Keep: Omens, Blossoms, Forest, Forest, Blossoms, Captain.
+        GameState s = WBase();
+        WPut(s, "Forest", 1); WPut(s, "Forest", 2); WPut(s, "Plains", 3);
+        s.players[0].library.push_back(WHand("Arcades, the Strategist", 300));
+        WHandOf(s, { "Green Sun's Zenith", "Forest", "Forest", "Wall of Omens", "Wall of Blossoms", "Wall of Blossoms",
+                     "Perimeter Captain", "Shield Sphere" });
+        const std::vector<std::string> o = WNames(s, WProvider().CleanupDiscardShedOrder(s, nullptr));
+        CHECK(std::vector<std::string>(o.begin(), o.begin() + 3)
+              == std::vector<std::string>{ "Perimeter Captain", "Wall of Blossoms", "Forest" });
+    }
+    SUBCASE("close but NO room (one defender in reach): not set aside -- target 4, the 2nd land is surplus")
+    {
+        // Same board; hand GSZ, Forest, Forest, Birds, Birds, Omens, Plains, Plains. Defenders: Omens = 1 < 3.
+        // Target 4: 3 + Forest; Forest, Plains, Plains and both Birds surplus (lands shed first).
+        GameState s = WBase();
+        WPut(s, "Forest", 1); WPut(s, "Forest", 2); WPut(s, "Plains", 3);
+        s.players[0].library.push_back(WHand("Arcades, the Strategist", 300));
+        WHandOf(s, { "Green Sun's Zenith", "Forest", "Forest", "Birds of Paradise", "Birds of Paradise", "Wall of Omens",
+                     "Plains", "Plains" });
+        const std::vector<std::string> o = WNames(s, WProvider().CleanupDiscardShedOrder(s, nullptr));
+        CHECK(o.front() != "Birds of Paradise");
+        CHECK(WPos(o, "Birds of Paradise") > 2);   // three spare lands shed before the Birds
+    }
+    SUBCASE("multiple turns out (3 mana next turn): not set aside -- threats judged on the real spare")
+    {
+        // Board Forest, Plains; hand GSZ, Forest, Tree, Omens, Blossoms, Captain, Sphere, Jaddi. M = 3 -> 3 + 1 < 5.
+        // Spare 3: Omens, Blossoms castable 1000, Jaddi 41 (Tree in hand), Captain 40 castable, Tree (MV 4)
+        // uncastable -> Tree sheds FIRST. Had 5 been reserved, every threat would be uncastable and Captain (40)
+        // would shed first.
+        GameState s = WBase();
+        WPut(s, "Forest", 1); WPut(s, "Plains", 2);
+        s.players[0].library.push_back(WHand("Arcades, the Strategist", 300));
+        WHandOf(s, { "Green Sun's Zenith", "Forest", "Tree of Redemption", "Wall of Omens", "Wall of Blossoms",
+                     "Perimeter Captain", "Shield Sphere", "Jaddi Offshoot" });
+        CHECK(WNames(s, WProvider().CleanupDiscardShedOrder(s, nullptr)).front() == "Tree of Redemption");
     }
 }
 
@@ -489,7 +576,8 @@ TEST_CASE("Walls discard: dead Formation and a duplicate Arcades shed first; GSZ
 {
     // Formation and Arcades ours. Hand: Formation (dead), Arcades (legend duplicate), Hallowed Fountain, Forest,
     // Omens, Blossoms, Captain, Birds. Board: 3 Forests + Birds -> 4 mana, all colours (Birds): every hand mana card
-    // is surplus. Shed: Formation, Arcades, then surplus lands (Forest 1 colour before Fountain 2), then Birds.
+    // is surplus. Shed: Formation, Arcades, then surplus lands (Forest 1 colour before Fountain 2) -- but Fountain,
+    // the last land left, is kept ahead of the surplus Birds (USER 2026-12-02), so Birds sheds before it.
     GameState s = WBase();
     WPut(s, "Assault Formation", 9); WPut(s, "Arcades, the Strategist", 8);
     WPut(s, "Forest", 1); WPut(s, "Forest", 2); WPut(s, "Forest", 3); WPut(s, "Birds of Paradise", 4);
@@ -497,8 +585,8 @@ TEST_CASE("Walls discard: dead Formation and a duplicate Arcades shed first; GSZ
                  "Wall of Blossoms", "Perimeter Captain", "Birds of Paradise" });
     const std::vector<std::string> o = WNames(s, WProvider().CleanupDiscardShedOrder(s, nullptr));
     CHECK(std::vector<std::string>(o.begin(), o.begin() + 5)
-          == std::vector<std::string>{ "Assault Formation", "Arcades, the Strategist", "Forest", "Hallowed Fountain",
-                                       "Birds of Paradise" });
+          == std::vector<std::string>{ "Assault Formation", "Arcades, the Strategist", "Forest", "Birds of Paradise",
+                                       "Hallowed Fountain" });
     SUBCASE("colour coverage: Arcades in hand needs W/U unless a GSZ is in hand")
     {
         // Board: 4 Forests (G only, 4 mana = the target). Hand: Arcades (the enabler, none ours), Hallowed Fountain,
@@ -515,5 +603,94 @@ TEST_CASE("Walls discard: dead Formation and a duplicate Arcades shed first; GSZ
         t.players[0].hand[6] = WHand("Green Sun's Zenith", 400);
         const std::vector<std::string> gsz = WNames(t, WProvider().CleanupDiscardShedOrder(t, nullptr));
         CHECK(gsz.front() == "Hallowed Fountain");   // GSZ reaches Arcades on {G}: the Fountain is surplus
+    }
+}
+
+// ---- Green Sun's Zenith's fetch (USER 2026-12-02; WallsProvider::PutTargetPolicy) ---------------------------------
+namespace
+{
+// Which of the six GSZ targets the policy admits on board s (the library holds one of each).
+std::vector<std::string> WGszAdmitted(GameState& s)
+{
+    const char* six[] = { "Birds of Paradise", "Jaddi Offshoot", "Wall of Blossoms", "Overgrown Battlement",
+                          "Tree of Redemption", "Arcades, the Strategist" };
+    int k = 700;
+    for (const char* n : six) { s.players[0].library.push_back(WHand(n, k++)); }
+    const DecisionProvider::PutPolicy pol = WProvider().PutTargetPolicy(s, 0);
+    std::vector<std::string> out;
+    for (const char* n : six) { if (!pol.narrow || WProvider().PutTargetOk(pol, WDef(n))) { out.push_back(n); } }
+    return out;
+}
+}  // namespace
+
+TEST_CASE("Walls GSZ fetch: early (2 mana, no enabler) -> Birds, Battlement, Arcades; not Tree / Blossoms / Jaddi")
+{
+    // M = 2 (< good mana 4): Birds and Battlement admitted; no enabler ours: Tree, Blossoms, Jaddi skipped; Arcades
+    // not in hand: admitted. A = 2 + nothing: only X <= 1 is payable (Birds) -> a kept payable target exists.
+    GameState s = WBase();
+    WPut(s, "Forest", 1); WPut(s, "Plains", 2);
+    CHECK(WGszAdmitted(s) == std::vector<std::string>{ "Birds of Paradise", "Overgrown Battlement",
+                                                       "Arcades, the Strategist" });
+}
+
+TEST_CASE("Walls GSZ fetch: enabler out with 5 mana -> Tree and Arcades-less late targets")
+{
+    // Formation ours, 5 lands (M = A = 5): Birds (M >= 4) and Battlement (M >= 5) skipped; Tree admitted (enabler);
+    // Blossoms skipped (Tree in library and A >= 5); Jaddi skipped (A >= 3); Arcades admitted (none ours, none in hand).
+    GameState s = WBase();
+    WPut(s, "Assault Formation", 9);
+    WPut(s, "Forest", 1); WPut(s, "Forest", 2); WPut(s, "Plains", 3); WPut(s, "Temple Garden", 4); WPut(s, "Forest", 5);
+    CHECK(WGszAdmitted(s) == std::vector<std::string>{ "Tree of Redemption", "Arcades, the Strategist" });
+    SUBCASE("only 3 available (two lands tapped): Blossoms admitted (Tree unaffordable)")
+    {
+        s.battlefield[1].tapped = true; s.battlefield[2].tapped = true;
+        CHECK(WGszAdmitted(s) == std::vector<std::string>{ "Wall of Blossoms", "Tree of Redemption",
+                                                           "Arcades, the Strategist" });
+    }
+}
+
+TEST_CASE("Walls GSZ fetch: the legend fold, Arcades castable from hand, the withdraw, and the Jaddi arm")
+{
+    SUBCASE("an Arcades ours: never fetch a second (MTG_WALLS_GSZ_LEGEND), even with the rules off")
+    {
+        GameState s = WBase();
+        WPut(s, "Arcades, the Strategist", 9);
+        WPut(s, "Forest", 1); WPut(s, "Plains", 2);
+        heurarm::t_arm[heurarm::WALLS_GSZ_RULES] = 0;
+        const std::vector<std::string> a = WGszAdmitted(s);
+        heurarm::t_arm[heurarm::WALLS_GSZ_RULES] = -1;
+        CHECK(WPos(a, "Arcades, the Strategist") < 0);
+        CHECK(a.size() == 5);
+    }
+    SUBCASE("Arcades in hand, castable next turn ({W}{U}{G} on board, 4 mana): GSZ does not fetch another")
+    {
+        GameState s = WBase();
+        WPut(s, "Forest", 1); WPut(s, "Hallowed Fountain", 2); WPut(s, "Temple Garden", 3); WPut(s, "Forest", 4);
+        WHandOf(s, { "Arcades, the Strategist" });
+        CHECK(WPos(WGszAdmitted(s), "Arcades, the Strategist") < 0);
+    }
+    SUBCASE("the rules leave nothing payable (2 mana, M >= 4 skips Birds, no enabler) -> they withdraw")
+    {
+        // M = 4 (two lands tapped, two untapped): Birds skipped (good mana), Battlement admitted but X = 2 needs 3;
+        // Arcades needs 5. A = 2: only X <= 1 is payable (Birds, Jaddi), both skipped by the rules -> withdrawn.
+        GameState s = WBase();
+        WPut(s, "Forest", 1); WPut(s, "Forest", 2); WPut(s, "Plains", 3); WPut(s, "Plains", 4);
+        s.battlefield[2].tapped = true; s.battlefield[3].tapped = true;
+        CHECK(WGszAdmitted(s).size() == 6);
+    }
+    SUBCASE("MTG_WALLS_GSZ_NO_JADDI: never Jaddi, even where the rules would allow it")
+    {
+        // Formation ours, 2 lands: A = 2 < 3 -> the rules admit Jaddi; the arm removes it.
+        GameState s = WBase();
+        WPut(s, "Assault Formation", 9);
+        WPut(s, "Forest", 1); WPut(s, "Plains", 2);
+        CHECK(WPos(WGszAdmitted(s), "Jaddi Offshoot") >= 0);
+        GameState t = WBase();
+        WPut(t, "Assault Formation", 9);
+        WPut(t, "Forest", 1); WPut(t, "Plains", 2);
+        heurarm::t_arm[heurarm::WALLS_GSZ_NO_JADDI] = 1;
+        const std::vector<std::string> a = WGszAdmitted(t);
+        heurarm::t_arm[heurarm::WALLS_GSZ_NO_JADDI] = -1;
+        CHECK(WPos(a, "Jaddi Offshoot") < 0);
     }
 }
