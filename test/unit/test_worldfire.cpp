@@ -908,6 +908,33 @@ TEST_CASE("worldfire: three Needles pay Halberdier while two floated blue pay Tu
     CHECK(s.floating_mana.blue == 0);
 }
 
+TEST_CASE("worldfire: Skerry pays Halberdier generic to preserve red for Feat")
+{
+    if (!EnvOn("MTG_WF_HALBERDIER_FLOAT_RED", true)) { return; }
+    WorldfireProvider prov;
+    GameState s = WFTutorBase(0);
+    s.m_provider = &prov;
+    WFPut(s, "Saprazzan Skerry", 42);
+    s.battlefield.back().counters.Add(Counter::Type::Depletion, 2);
+    s.floating_mana.red = 7;
+    const Card halberdier = WFCard("Keldon Halberdier", 10);
+    const Card feat = WFCard("Irencrag Feat", 57);
+    s.players[0].hand = {halberdier, feat};
+    {
+        const SpellSubtypePayScope paying(&halberdier);
+        ManaPool available = AvailableManaPool(s);
+        REQUIRE(TapForCostShared(s, halberdier.m_mana_cost, true, &available, false));
+    }
+    CHECK(s.battlefield[0].tapped);
+    CHECK(s.floating_mana.red >= 3);
+    CHECK(s.floating_mana.blue >= 1);
+    {
+        const SpellSubtypePayScope paying(&feat);
+        ManaPool available = AvailableManaPool(s);
+        CHECK(TapForCostShared(s, feat.m_mana_cost, false, &available, false));
+    }
+}
+
 TEST_CASE("worldfire: red three-mana spell preserves Bloom blue for a visible cantrip")
 {
     if (!EnvOn("MTG_WF_CANTRIP_BLUE_RESERVE", true)) { return; }

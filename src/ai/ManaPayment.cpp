@@ -15735,6 +15735,46 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
             }
         }
     }
+    // A second Song can leave seven red before Halberdier. Spending all of it
+    // on Halberdier strands a visible Feat, while a ready Skerry can supply
+    // the generic mana and leave one blue floating for Feat's generic pip.
+    // Trial with three red held, and commit only when the whole bill pays.
+    static const bool s_wf_halberdier_float_red = EnvOn("MTG_WF_HALBERDIER_FLOAT_RED", true);
+    if (s_wf_halberdier_float_red && t_pay_nest == 0 && !t_pay_refining && !manaoracle::t_float_only
+        && !(manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target)
+        && !HumanPlayActive() && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
+        && PayingSpellCard() != nullptr && PayingSpellCard()->m_name == "Keldon Halberdier"
+        && cost_in.generic == 4 && cost_in.red == 1 && state.floating_mana.red >= 7)
+    {
+        bool feat_visible = false, ready_skerry = false;
+        for (const Card& c : state.ActivePlayer().hand)
+        { feat_visible |= c.m_name == "Irencrag Feat"; }
+        for (const Permanent& p : state.battlefield)
+        {
+            ready_skerry |= p.controller_index == state.active_player_index && !p.tapped
+                && !p.def_absent && p.card.m_name == "Saprazzan Skerry";
+        }
+        if (feat_visible && ready_skerry)
+        {
+            RampScratch trial_s(state);
+            GameState& trial = trial_s.Board();
+            ManaPool trial_avail;
+            ManaPool* trial_avail_p = nullptr;
+            if (available != nullptr) { trial_avail = *available; trial_avail_p = &trial_avail; }
+            trial.floating_mana.red -= 3;
+            const bool trial_paid = TapForCostSharedCore(trial, cost_in, for_creature,
+                                                         trial_avail_p, honor_legacy_cco);
+            trial.floating_mana.red += 3;
+            if (trial_paid && trial.floating_mana.red >= 3)
+            {
+                state.floating_mana.red -= 3;
+                const bool committed = TapForCostSharedCore(state, cost_in, for_creature,
+                                                             available, honor_legacy_cco);
+                state.floating_mana.red += 3;
+                return committed;
+            }
+        }
+    }
     // Three ready Needles can pay Halberdier's whole bill in red, leaving
     // Bloom's blue float for visible later spells. The trial still verifies
     // the full bill with that blue set aside.
