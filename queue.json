@@ -1,3 +1,12 @@
 {
- "entries": []
+ "entries": [
+  {
+   "branch": "wip/heuristic-defaults-path",
+   "head_since": "2026-12-02T04:09:55Z",
+   "host": "67d5329561c0",
+   "id": "67d5329561c0:wip/heuristic-defaults-path",
+   "joined": "2026-12-02T04:09:55Z",
+   "note": "heuristic-defaults path fix (control-mode coordinator)"
+  }
+ ]
 }
