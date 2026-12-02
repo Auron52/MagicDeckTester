@@ -1003,6 +1003,52 @@ TEST_CASE("worldfire: charged Bazaar pays red while Steam Vents stays blue")
     CHECK(song_board.floating_mana.blue >= 1);
 }
 
+TEST_CASE("worldfire: two Song plan keeps fetched Island for Ponder")
+{
+    if (!EnvOn("MTG_WF_DOUBLE_SONG_ISLAND_BANK", true)) { return; }
+    WorldfireProvider prov;
+    GameState s = WFTutorBase(0);
+    s.m_provider = &prov;
+    WFPut(s, "Steam Vents", 54);
+    WFPut(s, "Saprazzan Skerry", 42);
+    s.battlefield.back().counters.Add(Counter::Type::Depletion, 2);
+    WFPut(s, "Sandstone Needle", 38);
+    s.battlefield.back().counters.Add(Counter::Type::Depletion, 2);
+    TurnSolver::Plan plan;
+    plan.land_decided = true;
+    plan.land_to_play = "Scalding Tarn";
+    for (const auto& [kind, name] : {
+             std::pair{Action::Kind::CastFromHand, "Seething Song"},
+             std::pair{Action::Kind::CastFromHand, "Irencrag Feat"},
+             std::pair{Action::Kind::CastFromHand, "Seething Song"},
+             std::pair{Action::Kind::CastFromHand, "Ponder"},
+             std::pair{Action::Kind::Suspend, "Keldon Halberdier"}})
+    {
+        Action a; a.kind = kind; a.card_name = name; plan.actions.push_back(a);
+    }
+    REQUIRE(WorldfireDoubleSongIslandBankPlan(s, plan));
+    TurnSolver::Plan undecided = plan;
+    undecided.land_decided = false;
+    CHECK_FALSE(WorldfireDoubleSongIslandBankPlan(s, undecided));
+    TurnSolver::Plan one_song = plan;
+    one_song.actions.erase(one_song.actions.begin() + 2);
+    CHECK_FALSE(WorldfireDoubleSongIslandBankPlan(s, one_song));
+
+    WFPut(s, "Island", 9);
+    s.battlefield[2].tapped = true; // Needle paid the preceding suspend.
+    s.floating_mana.red = 1;
+    const Card song = WFCard("Seething Song", 46);
+    s.players[0].hand = {song, WFCard("Seething Song", 50), WFCard("Ponder", 29)};
+    {
+        WorldfireDoubleSongIslandBankScope bank(true);
+        const SpellSubtypePayScope paying(&song);
+        ManaPool available = AvailableManaPool(s);
+        REQUIRE(TapForCostShared(s, song.m_mana_cost, false, &available, false));
+    }
+    CHECK_FALSE(s.battlefield[3].tapped);
+    CHECK(static_cast<bool>(s.battlefield[1].tapped || s.battlefield[0].tapped));
+}
+
 TEST_CASE("worldfire provider: Rift Bolt is held until the combo; Halberdier is never held")
 {
     WorldfireProvider prov;

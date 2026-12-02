@@ -633,6 +633,7 @@ bool IsDoomedPlanBody(const GameState& state, int active, const Permanent& p)
 
 thread_local int g_tapdbg_oracle_apply = 0;   // TEMP DIAG (claude1115): oracle EngineApply taps
 static thread_local bool t_wf_bazaar_suspend_bank = false;
+static thread_local bool t_wf_double_song_island_bank = false;
 static bool TapDbgReal() { return (g_real_resolution && t_refine_probe == 0) || g_tapdbg_oracle_apply > 0; }
 
 // Tap one non-filter source, producing `amt` of colour `col`, applying depletion
@@ -15463,6 +15464,36 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     // MTG_LEFTOVER_LINE_SWAP: the general float before this payment (read only on an outermost success below).
     const ManaPool float_before = state.floating_mana;
     const bool paid = [&]() -> bool {
+    // In the two-Song Worldfire line, Skerry and Needle can fund the first
+    // Song while the fetched Island remains available for the later Ponder.
+    // Try each Song with Island held; if it cannot be paid, use the ordinary
+    // payer. The plan scope keeps the same choice in rollout and execution.
+    if (t_wf_double_song_island_bank && t_pay_nest == 0 && !t_pay_refining
+        && !manaoracle::t_float_only
+        && !(manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target)
+        && !HumanPlayActive() && PayingSpellCard() != nullptr
+        && PayingSpellCard()->m_name == "Seething Song"
+        && cost_in.generic == 2 && cost_in.red == 1)
+    {
+        std::uint64_t island_hold = 0;
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index == state.active_player_index && !p.tapped && !p.def_absent
+                && p.card.m_name == "Island")
+            { island_hold |= SelfTapSourceHoldBit(state, p.card.m_number); }
+        }
+        if (island_hold != 0)
+        {
+            const dmgev::PayHoldScope reserve(dmgev::t_pay_hold | island_hold);
+            RampScratch trial_s(state);
+            ManaPool trial_avail;
+            ManaPool* trial_avail_p = nullptr;
+            if (available != nullptr) { trial_avail = *available; trial_avail_p = &trial_avail; }
+            if (TapForCostSharedCore(trial_s.Board(), cost_in, for_creature,
+                                     trial_avail_p, honor_legacy_cco))
+            { return TapForCostSharedCore(state, cost_in, for_creature, available, honor_legacy_cco); }
+        }
+    }
     // The matching Worldfire plan suspends a red card before Song, Feat and a
     // blue cantrip. Spend charged Bazaar red on that suspend, leaving Vents
     // blue available. Keep the choice inside this payment so the oracle can
@@ -18362,6 +18393,41 @@ bool WorldfireBazaarSuspendBlueBankPlan(const GameState& state, const TurnSolver
     }
     return red_suspend == 1 && blue_cantrip == 1 && song == 1 && feat == 1;
 }
+
+bool WorldfireDoubleSongIslandBankPlan(const GameState& state, const TurnSolver::Plan& plan)
+{
+    static const bool on = EnvOn("MTG_WF_DOUBLE_SONG_ISLAND_BANK", true);
+    if (!on || HumanPlayActive() || !plan.land_decided || plan.land_to_play != "Scalding Tarn"
+        || std::strcmp(ResolveProvider(state).Name(), "Worldfire") != 0
+        || state.floating_mana.blue > 0) { return false; }
+    int vents = 0, skerry = 0, needle = 0;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != state.active_player_index || p.tapped || p.def_absent) { continue; }
+        if (p.card.m_name == "Steam Vents") { ++vents; }
+        else if (p.card.m_name == "Saprazzan Skerry") { ++skerry; }
+        else if (p.card.m_name == "Sandstone Needle") { ++needle; }
+        else { return false; }
+    }
+    if (vents != 1 || skerry != 1 || needle != 1) { return false; }
+    int song = 0, ponder = 0, feat = 0, suspend = 0;
+    for (const Action& a : plan.actions)
+    {
+        if (a.kind == Action::Kind::CastFromHand && a.card_name == "Seething Song") { ++song; }
+        else if (a.kind == Action::Kind::CastFromHand && a.card_name == "Ponder") { ++ponder; }
+        else if (a.kind == Action::Kind::CastFromHand && a.card_name == "Irencrag Feat") { ++feat; }
+        else if (a.kind == Action::Kind::Suspend && a.card_name == "Keldon Halberdier") { ++suspend; }
+        else { return false; }
+    }
+    return song == 2 && ponder >= 1 && ponder <= 2 && feat <= 1 && suspend == 1;
+}
+
+WorldfireDoubleSongIslandBankScope::WorldfireDoubleSongIslandBankScope(bool enabled)
+    : saved(t_wf_double_song_island_bank)
+{ t_wf_double_song_island_bank = enabled; }
+
+WorldfireDoubleSongIslandBankScope::~WorldfireDoubleSongIslandBankScope()
+{ t_wf_double_song_island_bank = saved; }
 
 WorldfireBazaarSuspendBankScope::WorldfireBazaarSuspendBankScope(bool enabled)
     : saved(t_wf_bazaar_suspend_bank)

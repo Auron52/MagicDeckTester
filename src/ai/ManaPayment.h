@@ -1405,12 +1405,21 @@ bool ApplyWorldfirePonderBazaarBank(GameState& state);
 bool ApplyWorldfireBloomRedBank(GameState& state);
 bool WorldfireTripleSuspendBlueBankPlan(const GameState& state, const TurnSolver::Plan& plan);
 bool WorldfireBazaarSuspendBlueBankPlan(const GameState& state, const TurnSolver::Plan& plan);
+bool WorldfireDoubleSongIslandBankPlan(const GameState& state, const TurnSolver::Plan& plan);
 struct WorldfireBazaarSuspendBankScope
 {
     explicit WorldfireBazaarSuspendBankScope(bool enabled);
     ~WorldfireBazaarSuspendBankScope();
     WorldfireBazaarSuspendBankScope(const WorldfireBazaarSuspendBankScope&) = delete;
     WorldfireBazaarSuspendBankScope& operator=(const WorldfireBazaarSuspendBankScope&) = delete;
+    bool saved;
+};
+struct WorldfireDoubleSongIslandBankScope
+{
+    explicit WorldfireDoubleSongIslandBankScope(bool enabled);
+    ~WorldfireDoubleSongIslandBankScope();
+    WorldfireDoubleSongIslandBankScope(const WorldfireDoubleSongIslandBankScope&) = delete;
+    WorldfireDoubleSongIslandBankScope& operator=(const WorldfireDoubleSongIslandBankScope&) = delete;
     bool saved;
 };
 

@@ -5559,6 +5559,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     if (plan.tapmode_choice == 2) { ApplyWorldfireBrainstormBlueBank(state); }
     if (plan.tapmode_choice == 3) { ApplyWorldfirePonderBazaarBank(state); }
     WorldfireBazaarSuspendBankScope _bazaar_suspend(WorldfireBazaarSuspendBlueBankPlan(state, plan));
+    WorldfireDoubleSongIslandBankScope _double_song_island(WorldfireDoubleSongIslandBankPlan(state, plan));
     if (plan.tapmode_choice == 4) { state.scripted_early_ondemand_crack = true; }
     if (plan.tapmode_choice == 5 || WorldfireTripleSuspendBlueBankPlan(state, plan))
     { ApplyWorldfireBloomRedBank(state); }
