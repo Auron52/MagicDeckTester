@@ -75,8 +75,8 @@ USER 2026-12-01: *"Sure, those can remain unmodelled for the time being."*
 
 ## Provisional decisions (awaiting USER sign-off)
 
-* **The three Walls-only payment / attack-hold heuristics of `da44b27c9`** (dork payer = cheapest attack loss, non-G land pays generic first, a mana creature stays home when its mana funds a bigger pump): ON and baked into the accepted GT; checked on the sweep / verification seeds only (no held-out A/B). Agent default: keep ON.
-* **Discard bucket policy** (5i proposal below): NOT implemented; the axis is bounded at ~0.003 turns/game.
+* **The three Walls-only payment / attack-hold heuristics of `da44b27c9`** (dork payer = cheapest attack loss, non-G land pays generic first, a mana creature stays home when its mana funds a bigger pump): ON. Held-out A/B 2026-12-02 (`MTG_WALLS_SWEEP_RULES`, see "Held-out A/B of the three sweep play rules"): ON is faster by 0.0067 (d5, 3000 games, se 0.0019) and 0.0220 (2HG, 1000, se 0.0046); every ON-slower game recovers at d8 b0. Agent recommendation: keep ON, delete the lever.
+* **Discard bucket policy**: BUILT to the USER's 2026-12-02 ruling (`MTG_WALLS_BUCKET_DISCARD`, default ON; see "5i — Discard: USER ruling ... and the BUILT policy"); non-inferior on 4000 held-out games. Open for the USER: the 3-defender floor, the three interpretation notes, and that the "prune" is decided by index 0 under the shipped `MTG_DISCARD_NODE` + width 1.
 
 * Inert-by-construction notes (not deferrals of a choice): flying on Arcades and Wall of Denial (no blockers).
 
@@ -247,6 +247,94 @@ attacks free and draws) and the sweep's fastest kills used both; (b) Wall of Den
 (=0 -> the generic ranking), rule-vs-searched labels (zero regret), then the smoke / regression / overnight accept flow
 (non-inferiority).
 
+### 5i — Discard: USER ruling (2026-12-02) and the BUILT policy
+
+**USER ruling on the proposal, verbatim (2026-12-02):** *"4 mana is enough most of the time, so we should make this
+specific to when we have enough. Also, we should not keep 4-5 mana and not have enough walls. I guess you said keep at
+least 2 threats and maybe that is enough, but perhaps not. Shield Sphere is great and I would basically never discard
+it because of the pure speed. Which threats are discarded should depend on how much mana we have out next turn,
+because Tree for example is not good unless you happen to have 4 spare mana for it. Omens and Blossoms are also very
+good because of the card draw. GSZ is quite good. It should be kept in most hands as it can get mana, Arcades and
+other threats when you need them. We should prune it, by the way."* -- *"GSZ is also amazing with Battlements as you
+don't even need the colours for it."* -- *"So Arcades can be played, for example, without white or blue."* Doubts (a)
+one enabler bucket each and (b) Wall of Denial demoted without Arcades: no objection, kept as proposed; (c) GSZ vs
+Tree: superseded by the GSZ ruling.
+
+**Built** (`WallsProvider::CleanupDiscardCandidates` / `CleanupDiscardShedOrder` / `CleanupDiscardShedStable`, behind
+`MTG_WALLS_BUCKET_DISCARD`, default ON, =0 -> the generic max-MV ranking; a heurarm job flag). Keep order, most kept
+first (the shed order is its reverse, protected cards last):
+* **Protected** -- every Shield Sphere and the FIRST GSZ: never a discard candidate unless every card in hand is
+  protected (then GSZ before Sphere).
+* **Enablers** -- one Formation while none is ours, one Arcades while none is ours.
+* **Threat floor = 3 defenders** (battlefield defenders + Spheres in hand + kept walls), kept before mana. Why 3, not
+  2: three toughness-4 walls (12) plus the +0/+1 pump is the smallest attacking shape of the sweep's on-curve kills
+  (g4 T5: Blossoms + Omens + Battlement = 12, lethal); two walls (8) cannot threaten a T5 kill however much mana backs
+  them -- the USER's "we should not keep 4-5 mana and not have enough walls".
+* **Colour coverage** -- the fewest hand lands that add a colour the kept spells need and no board source makes: {G}
+  always; {W} Omens / Captain / Denial; {U} Denial; {W}{U} for an Arcades in hand **unless a GSZ is in hand** (it puts
+  Arcades on {G} + 4).
+* **Mana to the target of 4** -- next turn's mana = our mana permanents (land 1, Birds 1, Battlement at its defender
+  count) + one per kept hand mana card (a land is the drop). Lands first (more of W/U/G, then untapped), dorks by
+  yield. Battlement is mana only while no enabler is ours / kept (and no GSZ can fetch Arcades), else a threat wall.
+* **Threats**, by castability NEXT turn first: mana value <= next turn's mana (board + one land drop) minus the cheapest
+  kept enabler's cost when none is ours, colours from the board or a hand land. Then value: Omens = Blossoms (card
+  draw) > Tree (13) > Denial (8; last without Arcades) > Battlement > Jaddi (only with a Tree ours / in hand) > Captain
+  > Jaddi. A second GSZ is a threat at its best reachable target ({G} + X generic, X = next turn's mana - 1 >= 2; the
+  best green creature left in the library, Arcades while none is ours / kept), less one.
+* **Surplus mana** above the target sheds first of all live cards (lands, a covered basic first, then dorks), after a
+  **duplicate Arcades** and a **dead Formation** (one ours or kept).
+
+**The prune (USER: "We should prune it"):** the candidate set is the first **three distinct names** of the
+unprotected shed order (the generic rule returned the whole hand). Three: the policy's least certain boundary (surplus
+mana vs. the weakest threat; the floor the USER doubted) sits in that window in a typical 8-card hand; the cards the
+policy is sure about (enablers, floor, Sphere, first GSZ) are excluded. Distinct names because copies are the same
+branch. **What actually searches it today: nothing beyond index 0** -- found while root-causing the A/B below: the
+executor's out-of-band trial pass (`AIEngine::ChooseDiscard`) is retired by `MTG_DISCARD_NODE` (default ON since
+2026-08-06), and the in-search axis (`Plan::discard_choice`) needs `CleanupDiscardSearchWidth() > 1` (kept at 1 as
+briefed). So under the shipped settings the policy's own first shed decides, as for every other deck; the
+`DecisionProvider.h` hook comment ("the executor ... trials exactly the returned indices") predates `MTG_DISCARD_NODE`
+and is stale. `CleanupDiscardShedOrder` is the full order (multi-card sheds); not prefix-stable (next turn's mana reads
+the hand), so a multi-card shed re-asks per card. Unit cases in `test/unit/test_walls_cards.cpp` (GSZ / Sphere
+protected, second GSZ a threat, uncastable Tree first vs. castable at 4 spare, surplus lands then Birds above the
+target, the drop kept below it, the 3-defender floor before mana, dead Formation / duplicate Arcades first, GSZ removes
+Arcades' W/U coverage demand, =0 hatch == generic).
+
+**Interpretation notes (agent; flag if wrong):** a colour-coverage land is kept even above the mana target (a fifth
+land that is the only {U} for a hand Wall of Denial is not "surplus"); a surplus land sheds before a surplus Birds
+(5i proposal order: the land's only use is mana we already have; Birds is also a body); a GSZ's cost is NOT reserved
+as the enabler's when it is the only route (it can fetch a wall instead).
+
+**Held-out A/B (2026-12-02, ONE pooled batch with the Task-A arms below; non-inferiority bar).** Seeds 6200001+ (d5)
+/ 6700001+ (2HG), blocks of 50, arms innermost, play setting (profile, b20); `build/scratch/walls/abx/` (`gen.py`,
+`cmp.py`, `main.err`). Arms paired per game: base (both levers ON) vs `bucket0` (`MTG_WALLS_BUCKET_DISCARD=0`).
+
+| cell | n | base (policy ON) | policy OFF | delta OFF-ON (se) | policy ON slower / faster |
+|---|---|---|---|---|---|
+| walls d5 b20 | 3000 | 4.6797 | 4.6790 | -0.0007 (0.0005) | 2 / 0 |
+| walls2hg d5 b20 | 1000 | 5.0950 | 5.0950 | 0 | 0 / 0 |
+
+Reach (`MTG_SHED_STATS`, 600 games d5, policy ON): **5 real cleanup sheds** (all in one game stuck on two Plains),
+74,127 rollout sheds, and the policy's first shed differs from the generic max-MV pick in **89.5%** of them -- so it
+reshapes the rollout VALUES the search reads, and moves a real game ~1 in 1,500. Both slower games recover at
+`--depth 8 --budget-ms 0` (batch `d8all`):
+* **s6217001 gi30 (T6 -> T7).** At d5 b20 both arms skip the T2 land drop (two Windswept Heath held: playing one
+  cracks and shuffles a library the clairvoyant search has read as good -- a fetch/clairvoyance artifact, not the
+  policy; at d8 b0 the Heath is played T2) and reach T2 cleanup with 8 cards. The policy sheds Jaddi Offshoot (beyond
+  the floor; Omens / Blossoms rank first), the generic sheds a Wall of Omens (max MV). The next fetch cracks differ,
+  so the draws differ. d8 b0 with the policy ON: **T6** (recovers).
+* **s6255001 gi12 (T4 -> T5).** No real discard: the policy changes the ROLLOUT sheds, so T2's near-tie between
+  "Omens + Sphere" and "Sphere + Battlement" flips; Omens' draw advances the library. d8 b0 policy ON: **T4**.
+
+**Smoke (`433a84e5c` source, `regression.sh --smoke`, NOT accepted):** 265 configs unchanged; only Walls keys move,
+both at the same score: `walls_smoke_d0_s1001` 5.7750 (digest 95a4bc3a -> 9cbd1235; d0 play-changed 5, slower 0) and
+`walls2hg_smoke_d5_s1001` 5.1600 (digest 45d01ae2 -> a1e75f39; gi2 T6 both: Perimeter Captain cast T5 instead of T2,
+same kept hand and draws). walls d3 / d5 smoke unchanged. Searched slower 0 / faster 0. To accept with the next
+landing (the parent's call).
+
+Verdict: non-inferior (2 slower in 4,000 paired games, both recovered at d8 b0; the 5i bound already capped the axis
+at ~0.003 turns/game). The 5i doubts and the agent interpretation notes above are the USER's to confirm.
+
+
 ## Mulligan generation prep (2026-12-02) -- bucket proposal AWAITING USER
 
 Nothing installed: no `Walls.buckets.json`, no `expected_buckets`, no `mull_gen_*` written (all USER-gated or
@@ -348,6 +436,28 @@ both `walls_*` scenarios PASS (681/681 in smoke's sanity gate). Harness, no prof
 * Information: the human viewer does not ASK whether Birds attacks (Walls has no `MayDeclineAttack` creature); the
   attack-vs-pump hold above decides it in human play too, and the firebreathe (pump amount) prompt still asks.
 
+### Held-out A/B of the three sweep play rules (2026-12-02, `MTG_WALLS_SWEEP_RULES`)
+
+USER 2026-12-02: *"Testing it is not a bad idea, but the ideas seem reasonable."* Lever `MTG_WALLS_SWEEP_RULES`
+(default ON, heurarm job flag; =0 -> `WallsProvider::ManaSourceRank` / `ManaSourceHoldValue` / `ShouldAttackWith`
+defer to `DeckProvider` exactly). =0 replays the sweep repros at the pre-fix numbers (g4 T5 **9**, g15 T8 **19**, g1
+T4 **9**; ON: 12 / 27-28 / 10). One pooled batch (with the discard arms), held-out seeds 6200001+ / 6700001+, arms
+innermost, play setting d5 b20, 61,093 core-s / 36 min on 32 threads:
+
+| cell | n | rules ON | rules OFF | delta OFF-ON (se) | ON faster / ON slower |
+|---|---|---|---|---|---|
+| walls d5 b20 | 3000 | **4.6797** | 4.6863 | +0.0067 (0.0019) | 26 / 6 |
+| walls2hg d5 b20 | 1000 | **5.0950** | 5.1170 | +0.0220 (0.0046) | 22 / 0 |
+
+Unwon unchanged (10 / 10 d5, 1 / 1 2HG). **All six ON-slower games recover at `--depth 8 --budget-ms 0`** to the OFF
+arm's turn (s6201001 gi17 T5, s6212001 gi48 T4, s6217001 gi36 T5, s6221001 gi30 T5, s6238001 gi3 T5, s6253001 gi35
+T4). Mechanism, from single-game replays (`build/scratch/walls/abx/rep/`): none diverges at a payment or attack the
+rules decide directly; the first difference is a near-tie pick at T1-T3 (which land T1 -- Heath vs Spara's HQ vs
+Razorverge; Captain vs Battlement T2; Formation vs GSZ-for-Battlement T3 in gi17), reached because the rules change
+the rollout values the search compares, after which fetch / GSZ shuffles give the two arms different draws. Budget
+starvation on a near-tie, recovered by depth. **Verdict: the three rules are a clear gain (2HG ~5 se, d5 ~3.5 se);
+recommend keeping them ON** and deleting the lever (the parent's / USER's call).
+
 ## Claude-play sweep
 - commit: `3b90de64b`+wip/walls at `43d9eb0b8` (sweep played on the binary with the Formation K / twin-fold fixes; the
   payer/attack-hold fixes in `da44b27c9` came from its findings)
@@ -411,7 +521,7 @@ Battlement's keyword-scaled mana), above `anti` (fetchlands) and `stompy` (scale
 | `Certificate` | NotAssessed | -- | no winless-turn certificate |
 | inherited: `ConsiderFetchHold` = false (root default, USER 2026-11-14) | Heath / Strand CRACK ON PLAY autonomously (hold only at life <= 3) | PRUNE (USER-ruled default) | the hold lines (see fetch_hold_review); human play and `MTG_UNPRUNE=fetch` keep the hold |
 | inherited: `OnPlayFetchWidth` = 1 | the land-drop crack searches ONE target (top of the `FETCH_RANK_PIPS` order) | PRUNE (measured, agent default pending the USER's ruling since 2026-11-14) | a second target (e.g. Breeding Pool vs Temple Garden for a U pip next turn); the search is clairvoyant, so the alternatives are mostly clairvoyance |
-| inherited: cleanup discard = max-MV first | `CleanupDiscardCandidates` base rule | heuristic | ranks Arcades / Tree (MV 4) FIRST to pitch -- backwards for this deck; see the 5i proposal (1 real cleanup shed in 400 games, so the stakes are tiny) |
+| `CleanupDiscardCandidates` / `CleanupDiscardShedOrder` (`MTG_WALLS_BUCKET_DISCARD`, default ON) | the cleanup shed: the 5i bucket policy as ruled by the USER 2026-12-02 (protected Sphere + first GSZ, enablers, 3-defender floor, colour coverage, mana to 4, threats by castability next turn then value, surplus mana / duplicates / dead Formation first) | PRUNE to three distinct names; under `MTG_DISCARD_NODE` + width 1 index 0 decides (a heuristic pick, as for every deck) | a wrong first shed; fires ~1 real cleanup in 400 games (5i bound ~0.003 turns/game) |
 | inherited: combat converter `ApplyFirebreathing` | spends leftover mana on Formation's {2}{G} pump in combat | attack/payment exemption | pump amount is asked in human play (`firebreathe`) |
 
 ### 4. Play-viewer auto-resolved decisions
