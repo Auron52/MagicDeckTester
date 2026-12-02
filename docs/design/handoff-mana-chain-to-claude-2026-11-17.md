@@ -1,5 +1,15 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire continuation (2026-12-02):** Read
+`docs/design/worldfire-residual-cpu-2026-11-30.md` for the current
+payment-rule results and remaining traces. The Mystical Tutor blue-reserve
+candidate is committed on `wip/wf-mystical-blue`; its guarded same-binary
+5,000-game A/B removes three APPLY-DROP flags with no added flags or changed
+play digests. The exact-source combined gate is running in
+`build/scratch/wf-mystical-guard-final-gate.out`. The candidate has not
+joined the push queue or landed yet. The next fresh Worldfire block is
+game indices 86,000–90,999 after landing.
+
 This is the current local handoff in the **primary checkout** `/workspaces/MagicDeckTester`, branch `phase-1-2-deck-analyzer`. Continue the mana-clean queue autonomously until the queue is empty or a real user tradeoff remains. Read root `CLAUDE.md`, `.claude/skills/regression-testing.md`, `.claude/skills/coding-conventions.md`, and `.claude/skills/mtg-ai.md` before modifying the related code. The older queue and history are in `docs/design/handoff-mana-chain-to-codex-2026-11-14.md`; this document supersedes its status paragraphs.
 
 ## >>> CURRENT LEDGER (11-29): docs/design/ledger-mana-chain-codex-2026-11-29.md -- READ THAT FIRST; the 11-22 section below is STALE <<<
