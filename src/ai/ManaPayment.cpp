@@ -632,6 +632,7 @@ bool IsDoomedPlanBody(const GameState& state, int active, const Permanent& p)
 }
 
 thread_local int g_tapdbg_oracle_apply = 0;   // TEMP DIAG (claude1115): oracle EngineApply taps
+static thread_local bool t_wf_bazaar_suspend_bank = false;
 static bool TapDbgReal() { return (g_real_resolution && t_refine_probe == 0) || g_tapdbg_oracle_apply > 0; }
 
 // Tap one non-filter source, producing `amt` of colour `col`, applying depletion
@@ -15462,6 +15463,35 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     // MTG_LEFTOVER_LINE_SWAP: the general float before this payment (read only on an outermost success below).
     const ManaPool float_before = state.floating_mana;
     const bool paid = [&]() -> bool {
+    // The matching Worldfire plan suspends a red card before Song, Feat and a
+    // blue cantrip. Spend charged Bazaar red on that suspend, leaving Vents
+    // blue available. Keep the choice inside this payment so the oracle can
+    // drive the same Bazaar option; a pre-tap at plan entry is UNMODELED.
+    if (t_wf_bazaar_suspend_bank && cost_in.ManaValue() == 1 && cost_in.red == 1
+        && PayingSpellCard() == nullptr && t_pay_nest == 0 && !t_pay_refining
+        && !manaoracle::t_float_only
+        && !(manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target)
+        && !HumanPlayActive())
+    {
+        std::uint64_t vents_hold = 0;
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index == state.active_player_index && !p.tapped && !p.def_absent
+                && p.card.m_name == "Steam Vents")
+            { vents_hold |= SelfTapSourceHoldBit(state, p.card.m_number); }
+        }
+        if (vents_hold != 0)
+        {
+            const dmgev::PayHoldScope reserve(dmgev::t_pay_hold | vents_hold);
+            RampScratch trial_s(state);
+            ManaPool trial_avail;
+            ManaPool* trial_avail_p = nullptr;
+            if (available != nullptr) { trial_avail = *available; trial_avail_p = &trial_avail; }
+            if (TapForCostSharedCore(trial_s.Board(), cost_in, for_creature,
+                                     trial_avail_p, honor_legacy_cco))
+            { return TapForCostSharedCore(state, cost_in, for_creature, available, honor_legacy_cco); }
+        }
+    }
     // After a blue cantrip, a red three-mana cast can spend Bloom's blue
     // on generic mana and strand the next visible cantrip. With a later Feat
     // visible, two ready Needles can cover the red cast and leave red for Feat.
@@ -18231,6 +18261,45 @@ bool WorldfireTripleSuspendBlueBankPlan(const GameState& state, const TurnSolver
     }
     return red_suspends == 3 && blue_cantrips == 1;
 }
+
+bool WorldfireBazaarSuspendBlueBankPlan(const GameState& state, const TurnSolver::Plan& plan)
+{
+    static const bool on = EnvOn("MTG_WF_BAZAAR_SUSPEND_BLUE_BANK", true); // DEFAULT ON; =0 restores ordinary payment
+    if (!on || HumanPlayActive() || !plan.land_decided
+        || std::strcmp(ResolveProvider(state).Name(), "Worldfire") != 0
+        || (!plan.land_to_play.empty() && plan.land_to_play != "Mercadian Bazaar"
+            && plan.land_to_play != "Steam Vents")) { return false; }
+    int bazaars = 0, vents = plan.land_to_play == "Steam Vents" ? 1 : 0;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != state.active_player_index || p.tapped || p.def_absent) { continue; }
+        if (p.card.m_name == "Mercadian Bazaar" && p.storage_counters > 0) { ++bazaars; }
+        else if (p.card.m_name == "Steam Vents") { ++vents; }
+        else { return false; }
+    }
+    if (bazaars == 0 || vents != 1 || state.floating_mana.blue > 0) { return false; }
+    int red_suspend = 0, blue_cantrip = 0, song = 0, feat = 0;
+    for (const Action& a : plan.actions)
+    {
+        if (a.kind == Action::Kind::Suspend
+            && (a.card_name == "Keldon Halberdier" || a.card_name == "Rift Bolt"))
+        { ++red_suspend; }
+        else if (a.kind == Action::Kind::CastFromHand
+                 && (a.card_name == "Ponder" || a.card_name == "Preordain" || a.card_name == "Brainstorm"))
+        { ++blue_cantrip; }
+        else if (a.kind == Action::Kind::CastFromHand && a.card_name == "Seething Song") { ++song; }
+        else if (a.kind == Action::Kind::CastFromHand && a.card_name == "Irencrag Feat") { ++feat; }
+        else if (a.kind != Action::Kind::Suspend || a.card_name != "Lotus Bloom") { return false; }
+    }
+    return red_suspend == 1 && blue_cantrip == 1 && song == 1 && feat == 1;
+}
+
+WorldfireBazaarSuspendBankScope::WorldfireBazaarSuspendBankScope(bool enabled)
+    : saved(t_wf_bazaar_suspend_bank)
+{ t_wf_bazaar_suspend_bank = enabled; }
+
+WorldfireBazaarSuspendBankScope::~WorldfireBazaarSuspendBankScope()
+{ t_wf_bazaar_suspend_bank = saved; }
 
 bool ApplyWorldfireBloomRedBank(GameState& state)
 {

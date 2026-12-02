@@ -450,6 +450,46 @@ TEST_CASE("worldfire: Ponder keeps an optional Bazaar red bank")
     CHECK(s.floating_mana.red == 2);
 }
 
+TEST_CASE("worldfire: Bazaar pays a red suspend while Vents stays blue for Ponder")
+{
+    if (!EnvOn("MTG_WF_BAZAAR_SUSPEND_BLUE_BANK", true)) { return; }
+    WorldfireProvider prov;
+    for (bool play_vents : {false, true})
+    {
+        GameState s = WFTutorBase(0);
+        s.m_provider = &prov;
+        WFPut(s, "Mercadian Bazaar", 22);
+        s.battlefield.back().storage_counters = 3;
+        if (!play_vents) { WFPut(s, "Steam Vents", 54); }
+        s.players[0].hand = {WFCard("Seething Song", 1), WFCard("Irencrag Feat", 2),
+                             WFCard("Ponder", 3), WFCard("Keldon Halberdier", 4)};
+        TurnSolver::Plan plan;
+        plan.land_decided = true;
+        if (play_vents) { plan.land_to_play = "Steam Vents"; }
+        for (const auto& [kind, name] : {
+                 std::pair{Action::Kind::CastFromHand, "Seething Song"},
+                 std::pair{Action::Kind::CastFromHand, "Irencrag Feat"},
+                 std::pair{Action::Kind::CastFromHand, "Ponder"},
+                 std::pair{Action::Kind::Suspend, "Keldon Halberdier"}})
+        {
+            Action a; a.kind = kind; a.card_name = name; plan.actions.push_back(a);
+        }
+        REQUIRE(WorldfireBazaarSuspendBlueBankPlan(s, plan));
+        TurnSolver::Plan undecided = plan;
+        undecided.land_decided = false;
+        CHECK_FALSE(WorldfireBazaarSuspendBlueBankPlan(s, undecided));
+        if (play_vents) { WFPut(s, "Steam Vents", 54); }
+        {
+            WorldfireBazaarSuspendBankScope bank(true);
+            ApplySuspend(s, 0, "Keldon Halberdier");
+        }
+        REQUIRE(s.players[0].suspended_cards.size() == 1);
+        CHECK(s.battlefield[0].tapped);
+        CHECK_FALSE(s.battlefield[1].tapped);
+        CHECK(s.floating_mana.red == 2);
+    }
+}
+
 TEST_CASE("worldfire: searched Ponder payment can use Bloom blue for a visible second blue spell")
 {
     if (!EnvOn("MTG_WF_PONDER_BLOOM_BLUE_PAY", true)) { return; }
