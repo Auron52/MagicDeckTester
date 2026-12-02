@@ -20183,6 +20183,47 @@
      "seed": 30091000,
      "src": "77c58891405e34f75b700dd5034785d12fd52063",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 39,
+      "APPLY-DROP-ORDER": 14,
+      "CONTINUATION-DIFFERS": 3254,
+      "DOMINATED-LAND": 9915,
+      "DROP-COVERED": 8377,
+      "PHANTOM": 144994
+     },
+     "commit": "0a17b5aebe53774e1f8f24edd649a6f0bea1a219",
+     "date": "2026-12-02T10:56:25Z",
+     "decisions": 57349,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 96000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 53,
+     "life_breakpoints": [],
+     "ms_off": 4568647,
+     "ms_on": 6299005,
+     "report": "logs/mana_clean/codex-worldfire-post-tutor-prepay-20261202/report.md",
+     "run": "codex-worldfire-post-tutor-prepay-20261202",
+     "seed": 30096000,
+     "src": "361c0627897f7c7a3c1704a2a62bd57485f8f99c",
+     "verdict": "issues"
     }
    ]
   },

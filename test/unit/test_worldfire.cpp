@@ -916,6 +916,50 @@ TEST_CASE("worldfire: Song keeps Bloom blue for Mystical Tutor after a cantrip s
     }
 }
 
+TEST_CASE("worldfire: charged Bazaar pays red while Steam Vents stays blue")
+{
+    if (!EnvOn("MTG_WF_BAZAAR_VENTS_BLUE_PAY", true)) { return; }
+    WorldfireProvider prov;
+    GameState s = WFTutorBase(0);
+    s.m_provider = &prov;
+    WFPut(s, "Mercadian Bazaar", 20);
+    s.battlefield.back().storage_counters = 2;
+    WFPut(s, "Steam Vents", 54);
+    const Card ponder = WFCard("Ponder", 30);
+    const Card bolt = WFCard("Rift Bolt", 31);
+    s.players[0].hand = {bolt, ponder};
+    {
+        ManaPool available = AvailableManaPool(s);
+        REQUIRE(TapForCostShared(s, WFDef("Rift Bolt").params.suspend_cost.value(), false,
+                                 &available, false));
+    }
+    CHECK(s.battlefield[0].tapped);       // Bazaar pays the red suspend
+    CHECK_FALSE(s.battlefield[1].tapped); // Vents remains for Ponder
+    {
+        const SpellSubtypePayScope paying(&ponder);
+        ManaPool available = AvailableManaPool(s);
+        REQUIRE(TapForCostShared(s, ponder.m_mana_cost, false, &available, false));
+    }
+
+    GameState song_board = WFTutorBase(0);
+    song_board.m_provider = &prov;
+    WFPut(song_board, "Mercadian Bazaar", 20);
+    song_board.battlefield.back().storage_counters = 2;
+    WFPut(song_board, "Steam Vents", 54);
+    song_board.floating_mana.blue = 2;
+    song_board.floating_mana.red = 1;
+    const Card song = WFCard("Seething Song", 32);
+    song_board.players[0].hand = {song, ponder, WFCard("Irencrag Feat", 33)};
+    {
+        const SpellSubtypePayScope paying(&song);
+        ManaPool available = AvailableManaPool(song_board);
+        REQUIRE(TapForCostShared(song_board, song.m_mana_cost, false, &available, false));
+    }
+    CHECK(song_board.battlefield[0].tapped);
+    CHECK_FALSE(song_board.battlefield[1].tapped);
+    CHECK(song_board.floating_mana.blue >= 1);
+}
+
 TEST_CASE("worldfire provider: Rift Bolt is held until the combo; Halberdier is never held")
 {
     WorldfireProvider prov;

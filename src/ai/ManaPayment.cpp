@@ -15492,6 +15492,75 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
             { return TapForCostSharedCore(state, cost_in, for_creature, available, honor_legacy_cco); }
         }
     }
+    // A charged Bazaar can pay a red bill while Vents remains blue for a
+    // visible later cantrip. Worldfire 30094906 spends Vents red on a one-red
+    // action and drops Preordain; 30094557 spends the last Bloom blue on
+    // Song's generic after using Vents red, then drops Ponder. Trial the
+    // current bill with Vents held and, for Song, one blue set aside. Commit
+    // only when that exact payment succeeds; otherwise keep the ordinary
+    // payer. The Song case also requires visible Feat, as the earlier broad
+    // cantrip-blue reserve added misses without that red continuation. A
+    // Needle on the battlefield, even tapped after being played this turn,
+    // changes a blue-cast continuation at Worldfire 30100513. A visible Song
+    // can supply the red continuation; forcing Bazaar before it moves three
+    // held-out games later. A ready Bloom can supply the later blue bill and
+    // this reserve moves a d0 Feat/Worldfire win to a tutor loss (gi971).
+    // Keep the one-red rule to the Bazaar/Vents shape without those sources.
+    static const bool s_wf_bazaar_vents_blue = EnvOn("MTG_WF_BAZAAR_VENTS_BLUE_PAY", true);
+    const bool wf_one_red = cost_in.ManaValue() == 1 && cost_in.red == 1
+        && PayingSpellCard() == nullptr;
+    const bool wf_song = cost_in.generic == 2 && cost_in.red == 1
+        && PayingSpellCard() != nullptr && PayingSpellCard()->m_name == "Seething Song"
+        && state.floating_mana.blue > 0;
+    if (s_wf_bazaar_vents_blue && (wf_one_red || wf_song) && t_pay_nest == 0 && !t_pay_refining
+        && !manaoracle::t_float_only
+        && !(manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target)
+        && !HumanPlayActive() && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0)
+    {
+        bool blue_later = false, feat_visible = false, song_visible = false;
+        bool bazaar = false, needle_present = false, bloom_present = false;
+        std::uint64_t vents_hold = 0;
+        for (const Card& c : state.ActivePlayer().hand)
+        {
+            blue_later |= c.m_name == "Ponder" || c.m_name == "Brainstorm" || c.m_name == "Preordain"
+                || c.m_name == "Personal Tutor" || c.m_name == "Mystical Tutor";
+            feat_visible |= c.m_name == "Irencrag Feat";
+            song_visible |= c.m_name == "Seething Song";
+        }
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != state.active_player_index || p.def_absent) { continue; }
+            needle_present |= p.card.m_name == "Sandstone Needle";
+            bloom_present |= p.card.m_name == "Lotus Bloom";
+            if (p.tapped) { continue; }
+            bazaar |= p.card.m_name == "Mercadian Bazaar" && p.storage_counters > 0;
+            if (p.card.m_name == "Steam Vents")
+            { vents_hold |= SelfTapSourceHoldBit(state, p.card.m_number); }
+        }
+        if (blue_later && (!wf_song || feat_visible)
+            && (!wf_one_red || (!needle_present && !song_visible && !bloom_present))
+            && bazaar && vents_hold != 0)
+        {
+            const dmgev::PayHoldScope reserve(dmgev::t_pay_hold | vents_hold);
+            RampScratch trial_s(state);
+            GameState& trial = trial_s.Board();
+            ManaPool trial_avail;
+            ManaPool* trial_avail_p = nullptr;
+            if (available != nullptr) { trial_avail = *available; trial_avail_p = &trial_avail; }
+            if (wf_song) { --trial.floating_mana.blue; }
+            const bool trial_paid = TapForCostSharedCore(trial, cost_in, for_creature,
+                                                         trial_avail_p, honor_legacy_cco);
+            if (wf_song) { ++trial.floating_mana.blue; }
+            if (trial_paid)
+            {
+                if (wf_song) { --state.floating_mana.blue; }
+                const bool committed = TapForCostSharedCore(state, cost_in, for_creature,
+                                                             available, honor_legacy_cco);
+                if (wf_song) { ++state.floating_mana.blue; }
+                return committed;
+            }
+        }
+    }
     // After a blue cantrip, a red three-mana cast can spend Bloom's blue
     // on generic mana and strand the next visible cantrip. With a later Feat
     // visible, two ready Needles can cover the red cast and leave red for Feat.
