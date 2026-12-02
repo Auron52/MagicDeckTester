@@ -875,7 +875,7 @@ SMOKE_CASES=(
   "treefolk 3 1001 50 10"
   "treefolk 5 1001 100 20"
   "treefolk2hg 3 1001 10 10"
-  # walls (Walls): ADDED 2026-12-01 by the analysis (docs/design/analysis-walls.md), all three tiers at once, at
+  # walls (Walls): ADDED 2026-12-01 by the analysis (docs/design/analysis-Walls.md), all three tiers at once, at
   # the pre-keep-table ENTRY shape (Stuffy Doll's). Bant defenders dealing combat damage by toughness (Arcades,
   # Assault Formation), WallsProvider, no value_play block -> play rows are d5 b20. No keep table and no value
   # leaf yet, so GT WILL move when they land. walls2hg: Tree of Redemption exchanges YOUR life total with its
