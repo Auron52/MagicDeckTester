@@ -107,11 +107,23 @@ This is a **USER decision**, like `MTG_ALLOW_UNTESTED_DECK` — an agent that wa
 Value-carrying flag, so it keeps a raw `getenv` + parse per `coding-conventions.md` rule 3; `=0` is
 treated as unset, matching the repo's `=0`-means-off convention.
 
-### 4b. Retention is JOURNAL-ONLY
+### 4b. Retention covers the JOURNAL and the PROBE CARRY, never a raw snapshot
 
 The raw-snapshot resume path still refuses. A raw records a per-cell count but **no terminal flag**, so
 "completed cell-side" — the restriction that makes mixing defensible at all — is not expressible from
 it. The journal is also where the prize actually is.
+
+**Probe carry (added 2026-12-02, USER, Beasts):** *"if we have say 1 complete set of rollouts, we can keep
+that and have the newer engine generate the rest."* A complete recommend probe (`<out_raw>.probe`,
+`floor_complete`) is one rollout of every cell-side at r=0. `LoadProbeCarry` now admits a probe rolled
+by a foreign engine when `MTG_KEEP_RETAIN_FOREIGN` names the probe's digest — the gate is
+`probecarry::Judge` (`src/analyzer/ProbeCarryGate.h`, unit-tested in `test_probe_carry_gate.cpp`): every
+other fingerprint (markers, bucket_fp, deck_fp, seed_base, K, max_mull, equiv_seed) and the rollout config
+are still required. The whole floor is the probe's unit of completeness, so every carried cell is taken.
+The carry is recorded as `meta.probe_retained_from` in a fresh journal header (or a `probe_retain` record
+appended to a resumed one), so a later resume without the flag still stamps the artifacts; the carried
+cells are marked in `retain_prov`, so `MTG_KEEP_RETAIN_VERIFY=<n>` re-rolls them paired on this engine.
+Both artifacts' provenance note names the probe's engine.
 
 ### 4c. Only COMPLETED cell-sides are taken
 
