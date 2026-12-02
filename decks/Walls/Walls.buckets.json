@@ -1,0 +1,12 @@
+{
+  "merge": [
+    {
+      "cards": ["Temple Garden", "Razorverge Thicket"],
+      "why": "USER 2026-12-02 (tier 1, 'definitely safe'): both are untapped G/W duals on turns 1-3; the shock's 2 life is near-free in a goldfish and Razorverge only enters tapped from the fourth land. Discovery distance 0.0275."
+    },
+    {
+      "cards": ["Forest", "Boseiju, Who Endures"],
+      "why": "USER 2026-12-02 (tier 1, 'definitely safe'): both are untapped {G}; Boseiju's channel has no legal target in a goldfish (approved deferral). Edge: a second Boseiju dies to the legend rule (2 copies). Discovery distance 0.0475."
+    }
+  ]
+}
