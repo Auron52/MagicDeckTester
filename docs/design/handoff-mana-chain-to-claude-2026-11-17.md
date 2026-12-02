@@ -32,9 +32,18 @@ drop an **undeclared** Seething Song after Ponder/Brainstorm continuation;
 rollback cannot recover it. Seeds `30107526`, `30108902`, `30109516` are
 similar acquisition-continuation cases. The remaining order seeds include
 `30109700` (two; Preordain→Ponder) and singletons `30107101`, `30107606`,
-`30108249`, `30108607`, `30109456`. Next work should trace one undeclared
-continuation with exact level-3 replay and then test the payment fix on its
-seed and fresh block. Continue via the active Codex Goal across turns.
+`30108249`, `30108607`, `30109456`. Exact level-3 replay of `30106451`
+(`build/scratch/wf-fresh-30106451.err`, game-index 106451) confirms four
+APPLY-DROPs. The root menu entry names Ponder, Brainstorm and two suspends,
+but its breakpoint continuation plays an unplanned Needle and casts an
+unplanned Seething Song, which drops. Oracle payment reaches a distinct
+Mountain continuation and pays all six decisions, including Song; its
+alternate payment spends Lotus Bloom for red first and later preserves
+Mountain red. This is a payment and acquisition-continuation problem; fixing
+only the root plan's cast order will not reach that board. Next compare the
+engine's breakpoint payment path to the oracle's successful path, then test
+the smallest payment fix on this seed and a fresh block. Continue via the
+active Codex Goal across turns.
 
 **Worldfire continuation (2026-12-02):** Read
 `docs/design/worldfire-residual-cpu-2026-11-30.md` for current payment-rule
