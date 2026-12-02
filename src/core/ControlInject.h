@@ -22,7 +22,9 @@
 //     goldfisher permanent dies to the toughness SBA the moment it enters (GameState::ctrl_zt, read by
 //     TypeStaticsSbaCheckpoint in both worlds, like the tax);
 //   * `wave` is a Parallax Wave with its own fade-counter budget, spent by a named policy at the start of each
-//     goldfisher turn and at its beginning of combat; the exiled cards return when the Wave leaves.
+//     goldfisher turn and at its beginning of combat; the exiled cards return when the Wave leaves;
+//   * `exile:...:creature:loop` is the Wave + Opalescence loop: every legal Wave target, for good; with `via=wave` it
+//     runs only while the spec's own earlier Wave is alive with a counter to start it (and that Wave stops fading).
 // Grammar, every kind's exact semantics and the output formats: docs/design/control-inject-harness.md.
 #include <cstdint>
 #include <string>
@@ -52,13 +54,17 @@ enum class Kind : std::uint8_t
 };
 
 // How a `wave` spends its fade counters at an application point (USER 11-28: "the decision to exile or not is not
-// completely obvious"; a set of policies, scored clairvoyantly by the driver, not a hard-coded rule).
+// completely obvious"; a set of policies, scored clairvoyantly by the driver, not a hard-coded rule). Every policy
+// exiles ONE creature at a time and re-ranks against the board that is left, by the combat damage the exile prevents
+// THIS turn (its own damage, plus what it gives the others: a haste granter's or a lord's) -- harness doc section 12.
+// The HOLDING policies (Reserve1, Reserve2, Biggest) follow the USER's 11-29 rule: they skip a vanilla 1/1 token, and
+// they spend past their hold only while the board in front of them is lethal.
 enum class WavePolicy : std::uint8_t
 {
-    Greedy,     // exile every creature that could attack, largest power first, while counters remain
-    Reserve1,   // the same, never spending the last counter (the Wave lives one upkeep longer)
-    Reserve2,   // never spending the last two
-    Biggest,    // at most one exile per application point: the largest attacker
+    Greedy,     // exile every creature whose exile prevents damage, best first, while counters remain
+    Reserve1,   // the same, never spending the last counter (the Wave lives one upkeep longer) except to stop lethal
+    Reserve2,   // never spending the last two, except to stop lethal
+    Biggest,    // at most one exile per application point (the best), except to stop lethal
 };
 
 // Which objects are candidates. Permanents: the goldfisher's, in battlefield order. Hand: its non-staged hand
@@ -89,6 +95,9 @@ struct Effect
     int         mv_max    = -1;      // zero_toughness: only permanents of mana value <= mv_max (-1 = any)
     int         counters  = 5;       // wave: fade counters on entering (-1 = unbounded: the Opalescence loop)
     WavePolicy  policy    = WavePolicy::Greedy;   // wave
+    bool        loop      = false;   // exile `loop` selector: the Wave + Opalescence loop -- every creature that is a
+                                     // LEGAL Wave target (shroud, opponent hexproof, protection from everything)
+    bool        via_wave  = false;   // exile `loop:via=wave`: the loop runs through the spec's own earlier `wave`
     std::string text;            // the effect as written, echoed in every log line
 };
 

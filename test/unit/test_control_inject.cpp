@@ -625,3 +625,224 @@ TEST_CASE("ctrl_inject S9: wave policies, upkeep counters, ret= and targeting")
         CHECK(CiFind(s, 10) >= 0);
     }
 }
+
+// ---- the Wave's threat ranking and the targeted loop (USER 11-29 S9 policy rule; USER 12-02 re-ranking) -----------
+namespace {
+Permanent& CiFresh0(GameState& s, const std::string& name, int number)   // entered this turn (summoning sick)
+{
+    Permanent& p = CiPerm(s, name, number);
+    p.entered_this_turn = true;
+    return p;
+}
+int CiGoblinTokens(GameState& s, int n)   // definition-less 1/1 Goblin tokens, controlled since the turn began
+{
+    for (int i = 0; i < n; ++i) { CreateToken(s, 0, 1, 1, { "Goblin" }, "R", {}); }
+    int made = 0;
+    for (Permanent& p : s.battlefield) { if (p.is_token) { p.entered_this_turn = false; ++made; } }
+    return made;
+}
+int CiOnBoard(const GameState& s, const std::string& name)
+{
+    int n = 0;
+    for (const Permanent& p : s.battlefield) { if (p.card.m_name.str() == name) { ++n; } }
+    return n;
+}
+} // namespace
+
+TEST_CASE("ctrl_inject S9 rank: the haste granter goes first, and the Wave re-ranks after every exile")
+{
+    // Breaching's turn 3 (stage-2 report 14.7): Maelstrom Wanderer grants haste to two Annoyed Altisaurs; Boarding
+    // Party has its own. Ranked by power ONCE, reserve2's three counters went to Wanderer and both Altisaurs -- which
+    // cannot attack once Wanderer is gone -- and Boarding Party attacked. Re-ranked: Wanderer (it prevents 7 + 6 + 6),
+    // then Boarding Party; the Altisaurs then prevent nothing and keep the counters.
+    GameState s = CiFresh(3);
+    CiArm arm("wave:3:policy=reserve2", s);
+    ctrlinject::OnRoundStart(s);                                  // empty board: nothing at the start point
+    CiFresh0(s, "Annoyed Altisaur", 21);
+    CiFresh0(s, "Annoyed Altisaur", 22);
+    CiFresh0(s, "Maelstrom Wanderer", 20);
+    CiFresh0(s, "Boarding Party", 23);
+    REQUIRE(CanAttackFull(s.battlefield[static_cast<std::size_t>(CiFind(s, 21))], s.battlefield, 0));
+    CHECK(ctrlinject::OnBeginCombat(s));
+    CHECK(CiFind(s, 20) < 0);
+    CHECK(CiFind(s, 23) < 0);
+    CHECK(CiFind(s, 21) >= 0);
+    CHECK(CiFind(s, 22) >= 0);
+    CHECK_FALSE(CanAttackFull(s.battlefield[static_cast<std::size_t>(CiFind(s, 21))], s.battlefield, 0));
+    // Two counters were spent, three are left: a third creature with haste is still affordable (reserve2: 3 - 2 = 1).
+    CiFresh0(s, "Keldon Champion", 24);
+    CHECK(ctrlinject::OnBeginCombat(s));
+    CHECK(CiFind(s, 24) < 0);
+    CiFresh0(s, "Keldon Champion", 25);
+    CHECK_FALSE(ctrlinject::OnBeginCombat(s));                    // two left = the reserve: held (not lethal)
+    CHECK(CiFind(s, 25) >= 0);
+}
+
+TEST_CASE("ctrl_inject S9 rank: a lord is credited with what it gives the others")
+{
+    // Goblin King (2/2, other Goblins +1/+1) over five Goblin tokens prevents 2 + 5 = 7; the Altisaur only its own 6.
+    GameState s = CiFresh(3);
+    CiPerm(s, "Goblin King", 30);
+    CiPerm(s, "Annoyed Altisaur", 31);
+    REQUIRE(CiGoblinTokens(s, 5) == 5);
+    CiArm arm("wave:3:counters=3:policy=reserve2", s);            // one counter to spend
+    ctrlinject::OnRoundStart(s);
+    CHECK(CiFind(s, 30) < 0);
+    CHECK(CiFind(s, 31) >= 0);
+    CHECK(CiOnBoard(s, "Goblin King") == 0);
+}
+
+TEST_CASE("ctrl_inject S9 rank: a holding policy breaks its reserve only to stop lethal")
+{
+    // USER 11-29: "The only exception would be to prevent lethal." Three 3-power hasty attackers: at 20 life reserve2's
+    // one spendable counter takes one; at 5 life it keeps going (9 >= 5, then 6 >= 5) and stops once 3 < 5.
+    for (const int life : { 20, 5 })
+    {
+        GameState s = CiFresh(3);
+        s.players[1].life = life;
+        CiPerm(s, "Keldon Champion", 40);
+        CiPerm(s, "Keldon Champion", 41);
+        CiPerm(s, "Keldon Champion", 42);
+        CiArm arm("wave:3:counters=3:policy=reserve2", s);
+        ctrlinject::OnRoundStart(s);
+        CHECK(CiOnBoard(s, "Keldon Champion") == (life == 20 ? 2 : 1));
+    }
+    // biggest (one exile per point) follows the same exception.
+    GameState s = CiFresh(3);
+    s.players[1].life = 5;
+    CiPerm(s, "Keldon Champion", 40);
+    CiPerm(s, "Keldon Champion", 41);
+    CiPerm(s, "Keldon Champion", 42);
+    CiArm arm("wave:3:policy=biggest", s);
+    ctrlinject::OnRoundStart(s);
+    CHECK(CiOnBoard(s, "Keldon Champion") == 1);
+}
+
+TEST_CASE("ctrl_inject S9 rank: a vanilla 1/1 token is not worth a held counter; greedy and lethal still take it")
+{
+    // USER 11-29: "some creatures (1/1s with no abilities that are not pumped or buffed as an example) are typically
+    // not worth the exile at all until Opalescence is online."
+    {
+        GameState s = CiFresh(3);
+        REQUIRE(CiGoblinTokens(s, 2) == 2);
+        CiPerm(s, "Llanowar Elves", 50);                          // a 1/1 CARD: its ability is real, never vanilla
+        CiArm arm("wave:3:policy=reserve1", s);
+        ctrlinject::OnRoundStart(s);
+        CHECK(CiOnBoard(s, "Llanowar Elves") == 0);
+        CHECK(CiGoblinTokens(s, 0) == 2);                         // both tokens held
+    }
+    {
+        GameState s = CiFresh(3);
+        REQUIRE(CiGoblinTokens(s, 2) == 2);
+        CiArm arm("wave:3:policy=greedy", s);
+        ctrlinject::OnRoundStart(s);
+        CHECK(CiGoblinTokens(s, 0) == 0);                         // greedy: every candidate
+    }
+    {
+        GameState s = CiFresh(3);
+        s.players[1].life = 2;                                    // two 1/1s are lethal
+        REQUIRE(CiGoblinTokens(s, 2) == 2);
+        CiArm arm("wave:3:policy=reserve1", s);
+        ctrlinject::OnRoundStart(s);
+        CHECK(CiGoblinTokens(s, 0) == 1);                         // one exile stops lethal; the other is held
+    }
+    {
+        GameState s = CiFresh(3);                                 // a buffed token is not vanilla
+        CiPerm(s, "Goblin King", 30);
+        REQUIRE(CiGoblinTokens(s, 1) == 1);
+        CiArm arm("wave:3:counters=4:policy=reserve2", s);        // two to spend; the King prevents 2 + 1, first
+        ctrlinject::OnRoundStart(s);
+        CHECK(CiFind(s, 30) < 0);
+        CHECK(CiGoblinTokens(s, 0) == 1);                         // once the King is gone it is a vanilla 1/1: held
+    }
+}
+
+TEST_CASE("ctrl_inject S10 loop: every legal Wave target -- hexproof, shroud and protection from everything stay; 0 power and summoning sick go")
+{
+    GameState s = CiFresh(3);
+    CiPerm(s, "Slippery Bogle", 60);                              // hexproof (CR 702.11b)
+    CiPerm(s, "Progenitus", 61);                                  // protection from everything (CR 702.16b)
+    CiPerm(s, "Llanowar Elves", 62);
+    Permanent& g = CiPerm(s, "Lightning Greaves", 63);            // equipped: shroud (CR 702.18a)
+    g.equipped_to = 62;
+    CiPerm(s, "Taunting Elf", 64);                                // 0 power: the loop takes it anyway
+    CiFresh0(s, "Annoyed Altisaur", 65);                          // cannot attack this turn: taken anyway
+    {
+        const ctrlinject::Spec sp = ctrlinject::Parse("exile:3-15:creature:loop:at=start+combat:via=wave");
+        CHECK(sp[0].loop);
+        CHECK(sp[0].via_wave);
+        CHECK(sp[0].sel == ctrlinject::Sel::All);
+        CHECK_THROWS(ctrlinject::Parse("exile:3:perm:loop"));
+        CHECK_THROWS(ctrlinject::Parse("exile:3:creature:loop:0"));
+        CHECK_THROWS(ctrlinject::Parse("exile:3:creature:all:via=wave"));
+        CHECK_THROWS(ctrlinject::Parse("destroy:3:creature:loop"));
+    }
+    CiArm arm("exile:3:creature:loop:at=start+combat", s);
+    ctrlinject::OnRoundStart(s);
+    CHECK(CiFind(s, 60) >= 0);
+    CHECK(CiFind(s, 61) >= 0);
+    CHECK(CiFind(s, 62) >= 0);
+    CHECK(CiFind(s, 64) < 0);
+    CHECK(CiFind(s, 65) < 0);
+    // The untargeted `all` still takes everything (a sweeper does not target).
+    CiArm arm2("exile:3:creature:all", s);
+    ctrlinject::OnRoundStart(s);
+    CHECK(CiFind(s, 60) < 0);
+    CHECK(CiFind(s, 61) < 0);
+    CHECK(CiFind(s, 62) < 0);
+}
+
+TEST_CASE("ctrl_inject S10 loop via=wave: the replay's own Wave must be alive with a counter; it stops fading while looping")
+{
+    // Greedy empties a 2-counter Wave on round 3; it is sacrificed at the round-4 upkeep, so the loop never starts
+    // (stage-2 S9 caveat: the loop used to start anyway) and both exiled creatures come back and stay.
+    {
+        GameState s = CiFresh(3);
+        CiPerm(s, "Keldon Champion", 11);
+        CiPerm(s, "Kitchen Finks", 12);
+        CiArm arm("wave:3:counters=2;exile:4-6:creature:loop:at=start+combat:via=wave", s);
+        ctrlinject::OnRoundStart(s);
+        CHECK(CiFind(s, 11) < 0);
+        CHECK(CiFind(s, 12) < 0);
+        s.turn_number = 4;
+        ctrlinject::OnRoundStart(s);
+        CHECK(CiFind(s, 11) >= 0);
+        CHECK(CiFind(s, 12) >= 0);
+        CHECK_FALSE(ctrlinject::OnBeginCombat(s));
+    }
+    // A Wave with counters left starts the loop: it exiles itself, its earlier exile comes back as a new object (its
+    // ETB fires again: Keldon Champion's 3) and the loop exiles it for good with everything else it can target.
+    {
+        GameState s = CiFresh(3);
+        CiPerm(s, "Keldon Champion", 11);
+        CiArm arm("wave:3:policy=biggest;exile:4-6:creature:loop:at=start+combat:via=wave", s);
+        ctrlinject::OnRoundStart(s);                              // biggest: Champion only (4 counters left)
+        CHECK(CiFind(s, 11) < 0);
+        CiPerm(s, "Kitchen Finks", 12);
+        const int life0 = s.Opponent().life;
+        s.turn_number = 4;
+        ctrlinject::OnRoundStart(s);
+        CHECK(s.Opponent().life == life0 - 3);
+        CHECK(CiFind(s, 11) < 0);
+        CHECK(CiFind(s, 12) < 0);
+        CHECK(CiIn(s.exile, 11));
+        CHECK_FALSE(ctrlinject::BenefitPending(s));               // exiled for good: nothing is due back
+    }
+    // Looping, the Wave does not fade: a 2-counter Wave loops rounds 4-6 and is still alive (fresh counters) at 7.
+    {
+        GameState s = CiFresh(3);
+        CiArm arm("wave:3:counters=2:policy=biggest;exile:4-6:creature:loop:at=start+combat:via=wave", s);
+        for (int r = 3; r <= 7; ++r) { s.turn_number = r; ctrlinject::OnRoundStart(s); }
+        CiPerm(s, "Keldon Champion", 13);
+        CHECK(ctrlinject::OnBeginCombat(s));                      // the Wave alone again, one exile per point
+        CHECK(CiFind(s, 13) < 0);
+    }
+    // Without a `wave` in the spec the loop is a fresh Wave: it runs.
+    {
+        GameState s = CiFresh(4);
+        CiPerm(s, "Keldon Champion", 11);
+        CiArm arm("exile:4-6:creature:loop:at=start+combat:via=wave", s);
+        ctrlinject::OnRoundStart(s);
+        CHECK(CiFind(s, 11) < 0);
+    }
+}

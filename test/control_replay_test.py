@@ -109,14 +109,14 @@ def test_real_lines():
     g3 = by[("enchanted_evening__ctrl", 3)]
     eff, cen = cr.build_effects(g3, 1, 6, INFO)
     check(specs(eff) == [(4, 4, "removal", "wave:4"),
-                         (5, 5, "lock_piece", "exile:5-15:creature:all:at=start+combat")] and cen["activate"] == 7
+                         (5, 5, "lock_piece", "exile:5-15:creature:loop:at=start+combat:via=wave")] and cen["activate"] == 7
           and cen["game_end"] == 4, "real gi 3 (on the play, W 6): Wave r4, loop r5 with the Grove flickered",
           (specs(eff), cen))
     g1 = by[("enchanted_evening__ctrl", 1)]
     eff, cen = cr.build_effects(g1, 1, 9, INFO)
     check(specs(eff) == [(2, 2, "removal", "exile_until:2:nonland:big:ret=9"),
                          (6, 6, "removal", "wave:6"),
-                         (8, 8, "lock_piece", "exile:8-15:creature:all:at=start+combat"),
+                         (8, 8, "lock_piece", "exile:8-15:creature:loop:at=start+combat:via=wave"),
                          (8, 8, "land_destruction", "zero_toughness:8-15:land")],
           "real gi 1 (W 9): O-Ring r2 back when our Wave exiles it r9, Wave r6, loop + EE/Opal lands r8",
           specs(eff))
@@ -172,7 +172,7 @@ def test_ee_mapping():
              L(5, "Enchanted Evening", 40, "enter"), L(6, "Calming Verse", 50, "resolve", "opp")]
     eff, cen = effects(lines, 0, 9)
     want = [(3, 4, "removal", "wave:4"),
-            (4, 5, "lock_piece", "exile:5-15:creature:all:at=start+combat"),
+            (4, 5, "lock_piece", "exile:5-15:creature:loop:at=start+combat:via=wave"),
             (5, 6, "land_destruction", "zero_toughness:6-15:land"),
             (5, 6, "removal", "destroy:6:artifact:big;destroy:6:enchantment:big"),
             (6, 7, "sweeper", "destroy:7:perm:all")]
@@ -205,15 +205,20 @@ def test_ee_mapping():
     check(specs(eff) == [(3, 3, "removal", "exile_until:3:nonland:big:ret=%d" % cr.NEVER)], "O-Ring kept: no return")
     # the Wave entering with Opalescence already out: the loop subsumes the exile-until
     eff, _ = effects([L(3, "Opalescence", 20, "enter"), L(4, "Parallax Wave", 10, "enter")], 1, 9)
-    check(specs(eff) == [(4, 4, "lock_piece", "exile:4-15:creature:all:at=start+combat")], "Wave under Opal: loop only", specs(eff))
+    check(specs(eff) == [(4, 4, "lock_piece", "exile:4-15:creature:loop:at=start+combat")], "Wave under Opal: loop only", specs(eff))
     # the loop broken when Opalescence leaves (on the play: through the gauntlet's turn 5)
     eff, _ = effects([L(3, "Opalescence", 20, "enter"), L(4, "Parallax Wave", 10, "enter"),
                       L(6, "Opalescence", 20, "leave")], 1, 9)
-    check(specs(eff) == [(4, 4, "lock_piece", "exile:4-5:creature:all:at=start+combat")], "loop ends when Opal leaves", specs(eff))
+    check(specs(eff) == [(4, 4, "lock_piece", "exile:4-5:creature:loop:at=start+combat")], "loop ends when Opal leaves", specs(eff))
     # the Wave's self-exile loop (leave + enter in one round) is ONE interval
     eff, _ = effects([L(3, "Opalescence", 20, "enter"), L(4, "Parallax Wave", 10, "enter"),
                       L(5, "Parallax Wave", 10, "leave"), L(5, "Parallax Wave", 10, "enter")], 1, 9)
-    check(specs(eff) == [(4, 4, "lock_piece", "exile:4-15:creature:all:at=start+combat")], "same-round leave/enter: continuous")
+    check(specs(eff) == [(4, 4, "lock_piece", "exile:4-15:creature:loop:at=start+combat")], "same-round leave/enter: continuous")
+    # a second, FRESH Wave entering as the loop starts: the loop runs through it, not the replay's older Wave
+    eff, _ = effects([L(3, "Parallax Wave", 10, "enter"), L(4, "Opalescence", 20, "enter"),
+                      L(4, "Parallax Wave", 11, "enter")], 1, 9)
+    check(specs(eff) == [(3, 3, "removal", "wave:3"), (4, 4, "lock_piece", "exile:4-15:creature:loop:at=start+combat")],
+          "fresh Wave at the loop's start: the loop is not coupled to the older Wave", specs(eff))
     # Sterling Grove: at most one of ours, else the Wave is shrouded and the loop is impossible
     base = [L(3, "Opalescence", 20, "enter"), L(4, "Parallax Wave", 10, "enter"), L(2, "Sterling Grove", 70, "enter")]
     eff, _ = effects(base, 1, 9)
@@ -225,7 +230,7 @@ def test_ee_mapping():
                         L(8, "Parallax Wave", 10, "leave", detail="ctrl:own,why:game_end"),
                         L(8, "Opalescence", 20, "leave", detail="ctrl:own,why:game_end")], 1, 8)
     check(specs(eff) == [(3, 3, "removal", "wave:3"),
-                         (4, 4, "lock_piece", "exile:4-15:creature:all:at=start+combat")] and cen["game_end"] == 2,
+                         (4, 4, "lock_piece", "exile:4-15:creature:loop:at=start+combat:via=wave")] and cen["game_end"] == 2,
           "game_end leaves keep the intervals open (Wave on its own counters, loop to 15)", specs(eff))
     # a listed permanent the passive opponent controls is not ours (no role, no effect)
     eff, cen = effects([L(3, "Opalescence", 20, "enter"),
@@ -240,7 +245,7 @@ def test_keys():
     eff, _ = effects([L(3, "Parallax Wave", 10, "enter"), L(4, "Opalescence", 20, "enter")], 0, 9)
     g = {"otp": 0, "w": 9, "effects": eff}
     ks = cr.game_keys(g)
-    LOOP = "exile:5-15:creature:all:at=start+combat"
+    LOOP = "exile:5-15:creature:loop:at=start+combat:via=wave"
     R2 = "wave:4:policy=reserve2"
     # "full" / "without" are the HEADLINE arm's (reserve2, USER S9 11-29)
     check(ks["full"] == ["play|" + R2, "play|" + R2 + ";" + LOOP], "prefix keys (headline arm reserve2)", ks["full"])

@@ -86,6 +86,9 @@ An effect whose round is never reached (the game was won earlier) does nothing a
   * `name=<Card Name>`: the first candidate with exactly that name. Must be the LAST field (the name runs
     to the end of the effect and may contain `:`).
   * `all`: every candidate (a sweeper, Mind Twist, a lock on every spell).
+  * `loop` (`exile` with class `creature` only): the Parallax Wave + Opalescence loop. Every creature the Wave can
+    legally TARGET (section 12), whatever its power and whether it can attack. With `via=wave` it runs through the
+    spec's own earlier `wave` (section 12).
 * **amount**: a bare integer for `tax` and `life` (required); for every other kind a bare integer is an
   index selector.
 * `ret=R`: `exile_until` only, required, `R > R2`.
@@ -131,7 +134,10 @@ Examples:
     counter_to_hand:3:mv>=2                  Remand the first spell of mana value >= 2 on round 3
     counter_to_top:4:name=Lightning Bolt     Memory Lapse aimed at a Bolt on round 4
     land:3:0;land:4:0                        Stone Rain twice (prototype alias)
-    exile:5-15:creature:all:at=start+combat  the Wave + Opalescence loop: a haste creature never attacks (S10)
+    exile:5-15:creature:all:at=start+combat  every creature, untargeted, at both points (a sweeper-like lock)
+    exile:5-15:creature:loop:at=start+combat the Wave + Opalescence loop (S10): every legal Wave target, at both points
+    wave:3:policy=reserve2;exile:5-15:creature:loop:at=start+combat:via=wave
+                                             ...run through the replay's own Wave: no loop if reserve2 left it dead
     zero_toughness:6-15                      Enchanted Evening + Opalescence: no land of ours survives to tap (S11)
     zero_toughness:6-15:perm:mv<=0           ...and every mana-value-0 permanent too (tokens, MV-0 artifacts)
     wave:4:ret=9                             Parallax Wave alone from round 4, our real Wave leaving at round 9 (S9)
@@ -145,9 +151,9 @@ zone-change route, so the goldfisher's watchers see it as the rules require.
 
 **Targeting.** A single-target selector (index, `big`, `mv>=`, `name=`) TARGETS: a permanent with shroud or
 hexproof (`PermanentHasShroud`, `Keyword::Hexproof`; the control player is an opponent, CR 702.11b /
-702.18a) is not a candidate. `all` does not target and takes them too. Not modelled: protection from a
-colour (the effect has no colour), ward (its cost is taken as paid), "can't be the target of" riders other
-than hexproof / shroud.
+702.18a) is not a candidate. `all` does not target and takes them too; `loop` targets (section 12). Not modelled:
+protection from a colour (the effect has no colour), ward (its cost is taken as paid), "can't be the target of"
+riders other than hexproof / shroud.
 
 * **destroy**: one simultaneous destroy event (`DestroyRemoveTogether` + `DestroyFireTogether`). An
   indestructible permanent stays (CR 702.12b; outcome `indestructible`). Umbra armor (CR 702.89a) applies:
@@ -623,10 +629,49 @@ opponent's lands are not touched).
   point (the control player's upkeep) one comes off; with none left it is sacrificed. `ret=R` makes it leave at
   round R's start point if it is still there (the real game's Wave leaving first).
 * At the start point of each goldfisher turn and at its beginning of combat, it exiles per its POLICY, one counter per
-  exile. Candidates: the goldfisher's creatures that could attack this combat (at the start point every creature
-  without defender, since all untap and have been controlled since the turn began; at combat `CanAttackFull`:
-  untapped, not summoning sick unless hasty), with power > 0, TARGETABLE (the ability targets: shroud / hexproof are
-  skipped), largest power first.
+  exile, ONE creature at a time, re-ranked against the board that is left after each exile (2026-12-02, USER:
+  *"Right, it makes sense then to prioritize both blocking and re-ranking, because Wave is the best control card we
+  have in this mode."*).
+  * **Candidates:** the goldfisher's creatures the Wave can TARGET (below) whose exile PREVENTS combat damage this
+    turn. Prevented = the attack potential now minus the potential with that creature gone. The potential is the sum,
+    over the creatures that attack this combat, of `CombatPowerOf` (lords, anthems, Auras, Equipment, animation,
+    characteristic P/T), doubled for double strike. At the start point every creature without defender attacks (all
+    untap and have been controlled since the turn began). At combat `CanAttackFull` decides: untapped, not summoning
+    sick unless hasty from any source, a lord's grant included.
+  * **What this credits.** A haste granter (Maelstrom Wanderer) is credited with the damage of every creature that
+    loses haste with it. A lord is credited with the bonus it gives the others. After the granter goes, the creatures
+    that relied on it prevent nothing and are no longer candidates. Ties: the creature's own combat power, then
+    battlefield order. Identical creatures (`CastTriggerTargetFoldKey`) share one evaluation.
+  * **Not credited:** a non-combat ability (an engine such as Niv-Mizzet or Heliod). It ranks by the combat damage it
+    deals. The USER's *"creatures with nasty abilities are a real problem"* is only partly covered.
+* **Legal Wave target** (`WaveTargetLegal`, also the loop's): the engine's own Wave predicate (`FadeExileTargetLegal`:
+  a creature, no shroud, no hexproof against the control player) plus protection from everything (Progenitus;
+  CR 702.16b). Checked 2026-12-02 against every gauntlet decklist: no gauntlet card has static protection from white,
+  which would stop the white Wave's ability (CR 702.16b). Not modelled:
+  * Spirit Mantle's protection from creatures (Auras). It would stop the LOOP, where Opalescence makes the Wave a
+    creature, but not the Wave alone. The card data does not carry it, and adding a card parameter changes the
+    card-data hash.
+  * a protection granted in response (Mother of Runes, Bruna / Martyr).
+  * ward: the cost is taken as paid. In an unbounded loop this means unlimited mana for ward.
+* **Policies.** How many counters a point may spend:
+  * `greedy`: every candidate while counters remain.
+  * `reserve1` / `reserve2`: never the last 1 / 2 counters.
+  * `biggest`: one exile per point.
+
+  The three HOLDING policies follow the USER's 11-29 rule (S9, quoted in full in the stage-2 report):
+  * *"some creatures (1/1s with no abilities that are not pumped or buffed as an example) are typically not worth the
+    exile at all until Opalescence is online"*. A vanilla 1/1 is a creature TOKEN with no card definition and no
+    keyword, printed 1/1 and still 1/1 in combat, with no counter, pump, Aura or Equipment. It is never a candidate
+    for them. A 1/1 CARD is never taken for vanilla: its ability may be one the engine does not model (Mother of
+    Runes). Under Opalescence the Wave is the loop, a separate effect, so for the `wave` kind Opalescence is never
+    online.
+  * *"The only exception would be to prevent lethal"*. While the attack potential in front of the Wave is at least
+    the control player's life, a holding policy keeps exiling past its hold (and vanilla 1/1s become candidates),
+    until the potential is below lethal or no counter is left.
+  * Greedy keeps its meaning (the maximal-spend reference).
+* Each exile line carries `candidates` (ranked, at the first pick), `potential` / `life` / `potential_after`, and
+  per exile `prevented` and `why` (`rank` or `lethal`). `held_vanilla` counts the vanilla 1/1s held when nothing else
+  was left. The policies' measured effect on the audit cells is in the stage-2 report, section 14.8.
 * When it leaves, every card it exiled returns as a new object under its owner (the `exile_until` return route: ETBs
   fire again); a token ceased to exist and does not return.
 * Policies (`policy=`): `greedy` (every candidate while counters remain; the default), `reserve1` / `reserve2` (never
@@ -643,4 +688,28 @@ opponent's lands are not touched).
   `count` = cards due back); each return is the usual `phase: "return"` line.
 * Not modelled: the Wave exiling the goldfisher's NON-attacking creatures for value (mana creatures), or the
   passive opponent's own creatures; a Wave that the goldfisher removes (the harness Wave is the opponent's and
-  cannot be interacted with).
+  cannot be interacted with); counters our own control game spent on its Wave (the replay's Wave spends only its
+  policy's).
+
+**The loop (`exile:<t>-<R2>:creature:loop:at=start+combat[:via=wave]`, S10, 2026-12-02).** Replaces the untargeted
+`exile:...:creature:all` mapping, which also took hexproof / shroud creatures (stage-2 report 14.7: auras, spirits,
+beasts, bruna with Lightning Greaves).
+* It exiles, for good, every goldfisher creature that is a legal Wave target (`WaveTargetLegal` above), at the turn
+  start and at the beginning of combat. Power, summoning sickness and ability to attack do NOT matter: a 0-power
+  Birds that an Aura swap would make an attacker, and a creature that cannot attack yet, go too. That is why
+  `wave:R:counters=inf`, whose candidates must prevent damage, is not the loop.
+* **`via=wave`** couples the loop to the spec's own EARLIER `wave` effect, the replay's Wave. Starting the loop takes
+  a fade counter (the Wave exiles itself), so the loop runs only if that Wave is alive with a counter when the loop
+  round starts (after its upkeep). With none, the loop line is a no-op (`applied: 0`, `why`). With no `wave` in the
+  spec, the loop is a fresh Wave and runs. This closes the stage-2 S9 caveat: a policy that spent the Wave before
+  Opalescence no longer gets the loop for free.
+* **Starting the loop.** The Wave's leave trigger returns every card it had exiled as a new object (ETBs fire), and
+  the loop then exiles them for good if it can target them. The Wave comes back with fresh counters (logged
+  `phase: "loop"`).
+* **While looping** the Wave neither fades nor spends by its policy. After the loop's last round it carries on as the
+  Wave alone from fresh counters. Its `ret=` still ends it.
+* The driver emits `via=wave` when the loop's Wave entered before the loop's round and no fresh Wave entered with it
+  (`scripts/control_replay.py` `loop_wave_is_older`). Without it, a Wave entering under Opalescence has no `wave`
+  effect of its own.
+* Known gaps: the loop acts at two points only (stage-2 report 14.7, the TIMING class), and Spirit Mantle / ward as
+  above.

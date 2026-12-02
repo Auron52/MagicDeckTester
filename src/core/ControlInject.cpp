@@ -62,7 +62,9 @@ struct GameCtx
     std::vector<int>               finalized;         // [effect]: counters logged through this round
     std::vector<char>              tax_on;            // [effect]: the tax is currently in force
     std::vector<char>              zt_on;             // [effect]: the zero_toughness lock is currently in force
-    struct WaveRt { bool alive = false; int counters = 0; };
+    // looping: the Wave is inside a `loop:via=wave` effect's rounds (through round loop_to): under Opalescence it
+    // exiles itself and comes back with fresh counters, so it neither fades nor spends by its policy meanwhile.
+    struct WaveRt { bool alive = false; int counters = 0; bool looping = false; int loop_to = 0; };
     std::vector<WaveRt>            waves;             // [effect]: a `wave`'s state
     std::vector<std::string>       zt_deaths;         // goldfisher permanents the lock killed this turn (logged at its end)
 };
@@ -233,11 +235,17 @@ Effect ParseOne(const std::string& text)
             }
             Bad(text, "wave takes counters=N|inf, policy=<name> and ret=R only");
         }
+        // The Wave + Opalescence loop (S10): every legal Wave target, exiled for good; `via=wave` couples it to the
+        // spec's own earlier `wave` (harness doc section 12).
+        if (e.kind == Kind::Exile && t == "loop")     { e.sel = Sel::All; e.loop = true; continue; }
+        if (e.kind == Kind::Exile && t == "via=wave") { e.via_wave = true; continue; }
         Class c;
         if (!have_class && ParseClass(t, c)) { e.cls = c; have_class = true; continue; }
         if (ParseSel(t, e)) { continue; }
         Bad(text, "unexpected field \"" + t + "\"");
     }
+    if (e.loop && (e.cls != Class::Creature || e.sel != Sel::All)) { Bad(text, "the loop selector takes the creature class and no other selector"); }
+    if (e.via_wave && !e.loop) { Bad(text, "via=wave belongs to the loop selector"); }
     if (e.kind == Kind::Tax)
     {
         if (!have_amount || e.amount < 1) { Bad(text, "tax needs an amount >= 1"); }
@@ -435,6 +443,19 @@ int FindBf(const GameState& s, int number)
     return -1;
 }
 
+// Can the control player's Parallax Wave TARGET this permanent ("Exile target creature")? The engine's own Wave
+// predicate (FadeExileTargetLegal: a creature, no shroud, no hexproof against an opponent; CR 702.18a / 702.11b) plus
+// protection from everything (CR 702.16b; Progenitus), the one protection the engine carries. Not modelled: other
+// protection (the pool has no static protection from white; Spirit Mantle's protection from creatures would stop the
+// LOOP, where Opalescence makes the Wave a creature, but its card data does not carry it), a protection granted in
+// response (Mother of Runes), and ward (its cost is taken as paid).
+bool WaveTargetLegal(const GameState& s, const Permanent& p, int control_player)
+{
+    if (!FadeExileTargetLegal(s, p, control_player)) { return false; }
+    const CardDefinition* d = p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(p.card);
+    return d == nullptr || !d->params.protection_from_everything;
+}
+
 // The goldfisher's permanents of the effect's class. A single-target effect TARGETS, so shroud and hexproof
 // (the control player is an opponent, CR 702.11b / 702.18a) make a permanent no candidate; an `all` effect does
 // not target and takes them too. `untapped_only`: the tap effect's candidates.
@@ -447,7 +468,8 @@ std::vector<Cand> BoardCands(const GameState& s, const Effect& e, bool untapped_
     {
         if (p.controller_index != me || !PermMatches(p, e.cls)) { continue; }
         if (untapped_only && p.tapped) { continue; }
-        if (targeted && (PermanentHasShroud(p, s) || p.HasKeyword(Keyword::Hexproof))) { continue; }
+        if (e.loop ? !WaveTargetLegal(s, p, 1 - me)
+                   : targeted && (PermanentHasShroud(p, s) || p.HasKeyword(Keyword::Hexproof))) { continue; }
         Cand c;
         c.key   = p.card.m_number;
         c.name  = p.card.m_name.str();
@@ -516,12 +538,69 @@ void DoDestroy(GameState& s, const std::vector<int>& numbers, std::vector<std::s
     DestroyFireTogether(s, destroyer, gone, unearth_left);
 }
 
+void ProcessReturns(GameState& s, bool& changed);   // below
+
+// A `loop:via=wave` effect (spec position k): does the Wave + Opalescence loop run at this point? It runs through the
+// spec's own EARLIER `wave` when there is one -- the replay's Wave, with whatever its policy has spent, so a Wave
+// that emptied itself before Opalescence arrived cannot start the loop (the stage-2 S9 caveat) -- and through a fresh
+// Wave when the spec holds none (the real game's Wave entered with the loop). Starting takes a fade counter: the Wave
+// exiles ITSELF, so its leave trigger returns every card it had exiled (new objects, their ETBs fire; the loop then
+// exiles them for good if the Wave can target them) and the Wave with fresh counters. While looping it neither fades
+// nor spends by its policy (WaveUpkeep, ApplyWave); after the loop's last round it carries on from fresh counters.
+bool LoopLive(GameState& s, int k, const Effect& e, bool& changed)
+{
+    if (!e.via_wave) { return true; }
+    int waves = 0, pick = -1;
+    for (int j = 0; j < k; ++j)
+    {
+        const Effect& we = t_ctx.spec[static_cast<std::size_t>(j)];
+        if (we.kind != Kind::Wave) { continue; }
+        ++waves;
+        GameCtx::WaveRt& w = t_ctx.waves[static_cast<std::size_t>(j)];
+        if (!w.alive) { continue; }
+        if (w.looping) { w.loop_to = std::max(w.loop_to, e.to); return true; }
+        if (we.counters >= 0 && w.counters == 0) { continue; }
+        const int have = we.counters < 0 ? 1 << 20 : w.counters;
+        const int best = pick < 0 ? -1 : (t_ctx.spec[static_cast<std::size_t>(pick)].counters < 0
+                                          ? 1 << 20 : t_ctx.waves[static_cast<std::size_t>(pick)].counters);
+        if (have > best) { pick = j; }
+    }
+    if (waves == 0) { return true; }
+    if (pick < 0) { return false; }
+    const Effect& we = t_ctx.spec[static_cast<std::size_t>(pick)];
+    GameCtx::WaveRt& w = t_ctx.waves[static_cast<std::size_t>(pick)];
+    ojson j = Head(s, pick, we);
+    j["phase"] = "loop";
+    j["loop_effect"] = k;
+    j["counters_before"] = w.counters;
+    w.looping = true;
+    w.loop_to = e.to;
+    if (we.counters >= 0) { w.counters = we.counters; }
+    int back = 0;
+    for (PendingReturn& pr : t_ctx.returns) { if (pr.effect == pick) { pr.ret = s.turn_number; ++back; } }
+    j["count"] = back;
+    j["applied"] = 1;
+    Emit("ctrl-inject", j);
+    PlayEvent(s, "control effect " + we.text + ": the Wave + Opalescence loop starts (the Wave exiles itself)");
+    if (back > 0) { ProcessReturns(s, changed); }
+    return true;
+}
+
 // The `skip` / range bookkeeping and every per-effect application at the round's start.
 void ApplyBoard(GameState& s, int k, const Effect& e, bool& changed, const char* point = nullptr)
 {
     ojson j = Head(s, k, e);
     if (point != nullptr) { j["point"] = point; }
     j["features"] = Features(s);
+    if (e.loop && !LoopLive(s, k, e, changed))
+    {
+        j["count"] = 0;
+        j["candidates"] = ojson::array();
+        j["applied"] = 0;
+        j["why"] = "no live Wave: the replay's Wave is gone or has no fade counter to start the loop";
+        Emit("ctrl-inject", j);
+        return;
+    }
     const std::vector<Cand> cands = BoardCands(s, e, false);
     const std::vector<int> pick = Choose(e, cands);
     j["count"]      = static_cast<int>(cands.size());
@@ -734,14 +813,20 @@ void WaveUpkeep(GameState& s)
         const Effect& e = t_ctx.spec[k];
         GameCtx::WaveRt& w = t_ctx.waves[k];
         if (e.kind != Kind::Wave || !w.alive || r <= e.from) { continue; }
+        if (w.looping && r > w.loop_to)
+        {
+            w.looping = false;                               // the loop broke: fresh counters from its last self-exile
+            if (e.counters >= 0) { w.counters = e.counters; }
+        }
         const char* why = nullptr;
         if (e.ret != 0 && r >= e.ret) { why = "ret"; }
-        else if (e.counters >= 0 && w.counters == 0) { why = "no fade counter: sacrificed"; }
+        else if (!w.looping && e.counters >= 0 && w.counters == 0) { why = "no fade counter: sacrificed"; }
         ojson j = Head(s, static_cast<int>(k), e);
         if (why == nullptr)
         {
-            if (e.counters >= 0) { --w.counters; }
+            if (!w.looping && e.counters >= 0) { --w.counters; }
             j["phase"] = "upkeep";
+            if (w.looping) { j["looping"] = true; }
             j["counters"] = w.counters;
             j["count"] = 1;
             j["applied"] = 1;
@@ -749,6 +834,7 @@ void WaveUpkeep(GameState& s)
             continue;
         }
         w.alive = false;
+        w.looping = false;
         int pending = 0;
         for (PendingReturn& pr : t_ctx.returns) { if (pr.effect == static_cast<int>(k)) { pr.ret = r; ++pending; } }
         j["phase"] = "leave";
@@ -761,91 +847,204 @@ void WaveUpkeep(GameState& s)
     }
 }
 
-// wave: one application point. Candidates: the goldfisher's creatures that could attack this combat (at `start`,
-// before the untap step: every creature without defender, since all of them untap and have been controlled since
-// the turn began; at `combat`: CanAttackFull -- untapped, not summoning sick unless hasty), with power > 0, and
-// TARGETABLE (the Wave's ability targets: shroud and hexproof are skipped, CR 702.18a / 702.11b). Largest power
-// first (ties: battlefield order). The policy sets how many counters this point may spend.
+// ---- wave: the threat ranking (USER 11-29 on S9 and 12-02 on re-ranking) -------------------------------------------
+// Does q attack in this turn's combat, as the Wave sees it at `point`? At the START point (before the untap step)
+// every creature without defender: they all untap and have been controlled since the turn began (CR 302.6). At the
+// beginning of COMBAT the engine's one legality gate, CanAttackFull: untapped, not summoning sick unless it has haste
+// from ANY source (its own, a lord's grant such as Maelstrom Wanderer's, equipment, until-end-of-turn).
+bool WaveSeesAttacker(const Permanent& q, const GameState& g, int me, bool combat)
+{
+    if (q.controller_index != me || !PermIsCreature(q)) { return false; }
+    return combat ? CanAttackFull(q, g.battlefield, me) : !q.card.HasKeyword(Keyword::Defender);
+}
+
+// The combat damage the goldfisher's attackers would deal this turn on board g: each attacker's CombatPowerOf (lords,
+// Auras, Equipment, animation, characteristic P/T) doubled for double strike, as combat damage sums it. No blockers
+// (the passive opponent never blocks; harness doc section 8).
+int WaveAttackPotential(const GameState& g, int me, bool combat)
+{
+    if (g.combat_damage_prevented_this_turn) { return 0; }
+    int sum = 0;
+    for (const Permanent& q : g.battlefield)
+    {
+        if (!WaveSeesAttacker(q, g, me, combat)) { continue; }
+        sum += std::max(0, CombatPowerOf(q, g)) * (CreatureHasDoubleStrike(q, g) ? 2 : 1);
+    }
+    return sum;
+}
+
+// USER 11-29: "some creatures (1/1s with no abilities that are not pumped or buffed as an example) are typically not
+// worth the exile at all until Opalescence is online." A creature TOKEN with no card definition (so no ability the
+// engine knows of), no keyword, printed 1/1 and still 1/1 in combat (no lord, anthem, counter, pump, Aura or
+// Equipment). A non-token card is never taken for vanilla: a 1/1 card's ability may be one the engine does not model
+// (Mother of Runes), and exiling it is the safe side. Under Opalescence the Wave is the loop, a separate effect, so
+// for the `wave` kind Opalescence is never online.
+bool WaveVanillaOneOne(const Permanent& p, const GameState& s)
+{
+    if (!p.is_token || p.card.m_keyword_mask != 0 || !p.counters.empty()) { return false; }
+    if (p.temp_power_bonus != 0 || p.temp_tough_bonus != 0) { return false; }
+    if (!p.def_absent && CardDatabase::Instance().LookupCached(p.card) != nullptr) { return false; }
+    if (p.card.m_power.value_or(-1) != 1 || p.card.m_toughness.value_or(-1) != 1) { return false; }
+    const int num = p.card.m_number;
+    for (const Permanent& q : s.battlefield) { if (q.aura_attached_to == num || q.equipped_to == num) { return false; } }
+    return CombatPowerOf(p, s) == 1 && LethalToughness(p, s) == 1;
+}
+
+// One ranked Wave candidate: the damage its exile prevents this combat (potential now - potential without it).
+struct WaveCand
+{
+    int         num       = 0;
+    std::string name;
+    int         prevented = 0;
+    int         power     = 0;
+    bool        vanilla   = false;
+};
+
+// The goldfisher's creatures the Wave can target whose exile prevents damage this combat, best first: prevented
+// damage, then the creature's own combat power, then battlefield order. Identical creatures (the engine's identity
+// fold, CastTriggerTargetFoldKey) share one evaluation, so a wide token board costs one per class.
+std::vector<WaveCand> WaveRank(const GameState& s, int me, bool combat, int pot, const std::vector<int>& refused)
+{
+    std::vector<WaveCand> out;
+    std::vector<int> linked;
+    LandfallTargetLinks(s, linked);
+    std::vector<std::pair<std::uint64_t, int>> memo;   // fold key -> prevented
+    GameState g = s;
+    for (std::size_t i = 0; i < s.battlefield.size(); ++i)
+    {
+        const Permanent& p = s.battlefield[i];
+        if (p.controller_index != me || !PermIsCreature(p) || !WaveTargetLegal(s, p, 1 - me)) { continue; }
+        if (std::find(refused.begin(), refused.end(), p.card.m_number) != refused.end()) { continue; }
+        std::uint64_t key = 0;
+        const bool fold = CastTriggerTargetFoldKey(s, p, key, &linked) && key != 0;
+        int prevented = -1;
+        if (fold) { for (const auto& m : memo) { if (m.first == key) { prevented = m.second; break; } } }
+        if (prevented < 0)
+        {
+            // g == s except that p is missing: erase, measure, put it back where it was.
+            const std::size_t at = static_cast<std::size_t>(FindBf(g, p.card.m_number));
+            Permanent keep = g.battlefield[at];
+            g.battlefield.erase(g.battlefield.begin() + static_cast<std::ptrdiff_t>(at));
+            prevented = pot - WaveAttackPotential(g, me, combat);
+            g.battlefield.insert(g.battlefield.begin() + static_cast<std::ptrdiff_t>(at), std::move(keep));
+            if (fold) { memo.emplace_back(key, prevented); }
+        }
+        if (prevented <= 0) { continue; }
+        WaveCand c;
+        c.num       = p.card.m_number;
+        c.name      = p.card.m_name.str();
+        c.prevented = prevented;
+        c.power     = CombatPowerOf(p, s);
+        c.vanilla   = WaveVanillaOneOne(p, s);
+        out.push_back(std::move(c));
+    }
+    std::stable_sort(out.begin(), out.end(), [](const WaveCand& a, const WaveCand& b) {
+        return a.prevented != b.prevented ? a.prevented > b.prevented : a.power > b.power;
+    });
+    return out;
+}
+
+// wave: one application point (the start of a goldfisher turn, or its beginning of combat). The Wave exiles ONE
+// creature at a time and re-ranks against the board that is left (WaveRank), so after a haste granter goes, the
+// creatures that relied on it are no longer worth a counter, and a lord's exile is credited with the damage it gave
+// the others (USER 12-02: "it makes sense then to prioritize both blocking and re-ranking, because Wave is the best
+// control card we have in this mode"). How many counters this point may spend is the POLICY:
+//   * greedy   -- every candidate while counters remain;
+//   * reserve1 / reserve2 -- never the last 1 / 2 counters, biggest -- one exile per point; and these HOLDING policies
+//     follow the USER's 11-29 rule (verbatim in harness doc section 12): a vanilla 1/1 token is not worth a counter,
+//     and the hold is broken only to stop lethal ("The only exception would be to prevent lethal") -- while the
+//     attackers in front of the Wave are lethal, it keeps exiling past its hold until they are not or it is empty.
+// A heuristic that orders and restricts the Wave's targets, in the harness only; the searched version with these as
+// prunes is the USER's stated direction (docs/design/control-searched-decisions.md).
 void ApplyWave(GameState& s, int k, const Effect& e, const char* point, bool& changed)
 {
     GameCtx::WaveRt& w = t_ctx.waves[static_cast<std::size_t>(k)];
-    if (!w.alive) { return; }
+    if (!w.alive || w.looping) { return; }
     const int me = s.active_player_index;
     const bool combat = std::string(point) == "combat";
-    std::vector<Cand> cands;
-    for (const Permanent& p : s.battlefield)
-    {
-        if (p.controller_index != me || !PermIsCreature(p)) { continue; }
-        if (PermanentHasShroud(p, s) || p.HasKeyword(Keyword::Hexproof)) { continue; }
-        if (combat ? !CanAttackFull(p, s.battlefield, me) : p.card.HasKeyword(Keyword::Defender)) { continue; }
-        const int pw = p.EffectivePower();
-        if (pw <= 0) { continue; }
-        Cand c;
-        c.key = p.card.m_number;
-        c.name = p.card.m_name.str();
-        c.mv = p.card.m_mana_cost.ManaValue();
-        c.power = pw;
-        cands.push_back(std::move(c));
-    }
-    std::stable_sort(cands.begin(), cands.end(), [](const Cand& a, const Cand& b) { return a.power > b.power; });
-    int budget = static_cast<int>(cands.size());
-    if (e.counters >= 0)
-    {
-        const int reserve = e.policy == WavePolicy::Reserve1 ? 1 : (e.policy == WavePolicy::Reserve2 ? 2 : 0);
-        budget = std::min(budget, std::max(0, w.counters - reserve));
-    }
-    if (e.policy == WavePolicy::Biggest) { budget = std::min(budget, 1); }
+    const int reserve = e.policy == WavePolicy::Reserve1 ? 1 : (e.policy == WavePolicy::Reserve2 ? 2 : 0);
+    const bool holds = e.policy != WavePolicy::Greedy;
+    const int per_point = e.policy == WavePolicy::Biggest ? 1 : 1 << 30;
     ojson j = Head(s, k, e);
     j["phase"] = "exile";
     j["point"] = point;
     j["features"] = Features(s);
-    j["count"] = static_cast<int>(cands.size());
-    j["candidates"] = Names(cands);
     j["counters_before"] = w.counters;
+    std::vector<int> refused;   // chosen but still on the battlefield: never chosen again at this point
     std::vector<int> nums;
     std::vector<bool> was_token;
-    ojson what = ojson::array();
-    for (int i = 0; i < budget; ++i)
+    ojson what = ojson::array(), outcome = ojson::array(), prevented = ojson::array(), why = ojson::array();
+    int spent = 0, applied = 0, skipped_vanilla = 0;
+    bool first = true;
+    while (true)
     {
-        const Cand& c = cands[static_cast<std::size_t>(i)];
-        nums.push_back(c.key);
-        const int bi = FindBf(s, c.key);
-        was_token.push_back(bi >= 0 && (s.battlefield[static_cast<std::size_t>(bi)].is_token
-                                        || c.key >= GameState::kFirstOppSpawnNumber));
-        what.push_back(c.name);
-    }
-    if (!nums.empty())
-    {
-        ResolveCastTriggerTargets(s, 1 - me, "Control effect", nums, /*destroy=*/false);
-        PlayEvent(s, "control effect " + e.text + " (" + point + "): exiles "
-                     + what.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace));
-    }
-    std::vector<std::string> outcome;
-    int applied = 0;
-    for (std::size_t i = 0; i < nums.size(); ++i)
-    {
-        const bool left = FindBf(s, nums[i]) < 0;
-        outcome.push_back(left ? (was_token[i] ? "token: ceases to exist" : "exiled") : "stayed");
-        if (!left) { continue; }
-        ++applied;
-        if (e.counters >= 0) { --w.counters; }   // one fade counter per activation
-        if (was_token[i]) { continue; }
-        for (const Card& c : s.exile)
+        const int pot = WaveAttackPotential(s, me, combat);
+        const bool lethal = pot > 0 && pot >= s.players[static_cast<std::size_t>(1 - me)].life;
+        std::vector<WaveCand> rank = WaveRank(s, me, combat, pot, refused);
+        if (first)
         {
-            if (c.m_number != nums[i]) { continue; }
+            ojson names = ojson::array();
+            for (const WaveCand& c : rank) { names.push_back(c.name); }
+            j["count"] = static_cast<int>(rank.size());
+            j["candidates"] = names;
+            j["potential"] = pot;
+            j["life"] = s.players[static_cast<std::size_t>(1 - me)].life;
+            first = false;
+        }
+        if (holds && !lethal)
+        {
+            const std::size_t n0 = rank.size();
+            rank.erase(std::remove_if(rank.begin(), rank.end(), [](const WaveCand& c) { return c.vanilla; }), rank.end());
+            if (rank.empty()) { skipped_vanilla = static_cast<int>(n0); }
+        }
+        if (rank.empty()) { break; }
+        const bool have = e.counters < 0 || w.counters > 0;
+        bool ok = have && spent < per_point && (e.counters < 0 || w.counters - reserve > 0);
+        const char* because = "rank";
+        if (!ok && holds && lethal && have) { ok = true; because = "lethal"; }
+        if (!ok) { break; }
+        const WaveCand& c = rank.front();
+        const int bi = FindBf(s, c.num);
+        const bool token = bi >= 0 && (s.battlefield[static_cast<std::size_t>(bi)].is_token
+                                       || c.num >= GameState::kFirstOppSpawnNumber);
+        ResolveCastTriggerTargets(s, 1 - me, "Control effect", { c.num }, /*destroy=*/false);
+        const bool left = FindBf(s, c.num) < 0;
+        nums.push_back(c.num);
+        was_token.push_back(token);
+        what.push_back(c.name);
+        prevented.push_back(c.prevented);
+        why.push_back(because);
+        outcome.push_back(left ? (token ? "token: ceases to exist" : "exiled") : "stayed");
+        if (!left) { refused.push_back(c.num); continue; }
+        ++applied;
+        ++spent;
+        if (e.counters >= 0) { --w.counters; }   // one fade counter per activation
+        if (token) { continue; }
+        for (const Card& x : s.exile)
+        {
+            if (x.m_number != c.num) { continue; }
             PendingReturn pr;
-            pr.number = nums[i];
+            pr.number = c.num;
             pr.owner  = me;
-            pr.ret    = 1 << 30;   // due when the Wave leaves (WaveUpkeep)
+            pr.ret    = 1 << 30;   // due when the Wave leaves (WaveUpkeep) or starts the loop (LoopLive)
             pr.effect = k;
-            pr.name   = c.m_name.str();
+            pr.name   = x.m_name.str();
             t_ctx.returns.push_back(std::move(pr));
             break;
         }
     }
+    if (!nums.empty())
+    {
+        PlayEvent(s, "control effect " + e.text + " (" + point + "): exiles "
+                     + what.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace));
+    }
     j["applied"] = applied;
     j["what"] = what;
     j["outcome"] = outcome;
+    j["prevented"] = prevented;
+    j["why"] = why;
+    if (skipped_vanilla > 0) { j["held_vanilla"] = skipped_vanilla; }
+    j["potential_after"] = WaveAttackPotential(s, me, combat);
     j["counters"] = w.counters;
     if (applied > 0) { changed = true; }
     Emit("ctrl-inject", j);

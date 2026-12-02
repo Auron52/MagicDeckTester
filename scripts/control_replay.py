@@ -487,6 +487,28 @@ def runs(rounds_true):
     return out
 
 
+LOOP_SPEC = "exile:%d-%d:creature:loop:at=start+combat"
+OLD_LOOP_RE = re.compile(r"exile:\d+-\d+:creature:all:at=start\+combat")   # the pre-2026-12-02 loop mapping
+
+
+def loop_wave_is_older(ivs, info, a):
+    """Is the Wave present when the loop starts (round a) one that entered EARLIER (so the replay's own `wave` effect
+    models it), with no fresh Wave entering at a?"""
+    older = fresh = False
+    for lst in ivs.values():
+        for s, b, card in lst:
+            if "wave" not in roles_of(info.get(card, {})):
+                continue
+            end = (b - 1) if b is not None else a       # present at the END of rounds s..end (role_rounds)
+            if not (s <= a <= end):
+                continue
+            if s == a:
+                fresh = True
+            elif s < a:
+                older = True
+    return older and not fresh
+
+
 def build_effects(events, otp, w, info, with_incidental=False):
     """One control game's events -> (effects, census). An effect is {"round": T credited, "inject": injection turn,
     "kind", "card", "spec", "source"}. Effects with T >= W are dropped (W unwon = 16); census counts the rest."""
@@ -513,8 +535,13 @@ def build_effects(events, otp, w, info, with_incidental=False):
         hi = MAP_H if b >= last_round else inject_turn(b, otp)
         # S10 (USER 11-28: "Technically for S10 we should be able to exile the haste creatures as well."): the loop
         # exiles at instant speed, so again at the gauntlet's beginning of combat (a haste creature never attacks).
+        # `loop` = every creature the Wave can legally TARGET (hexproof / shroud / protection from everything stay),
+        # whatever its power or whether it can attack. `via=wave` when the loop's Wave entered BEFORE the loop (and no
+        # fresh one entered with it): the replay's own Wave effect is that Wave, so the loop runs only if the replay's
+        # policy left it alive with a counter (harness doc section 12; the stage-2 S9 caveat).
         add(a, "lock_piece", "Parallax Wave + Opalescence",
-            "exile:%d-%d:creature:all:at=start+combat" % (inject_turn(a, otp), max(hi, inject_turn(a, otp))),
+            LOOP_SPEC % (inject_turn(a, otp), max(hi, inject_turn(a, otp)))
+            + (":via=wave" if loop_wave_is_older(ivs, info, a) else ""),
             "deck:wave_loop")
         loop_starts.add(a)
     land_rounds = [t for t in range(1, last_round + 1)
@@ -1838,16 +1865,25 @@ def arm_readings(res, h):
     return out
 
 
-def format_arm_readings(rd):
+def loop_uncoupled(res):
+    """The S9 caveat holds only for results built on the pre-2026-12-02 loop (`creature:all`: untargeted, not
+    coupled to the replay's Wave); the `creature:loop...:via=wave` form closes it (harness doc section 12)."""
+    return any(OLD_LOOP_RE.search(e.get("spec", "")) for g in res.get("games", []) for e in g.get("effects", []))
+
+
+def format_arm_readings(rd, uncoupled=True):
     lab = {"a_reserve2": "(a) reserve2 Wave, FoV target per matchup  [HEADLINE]",
            "b_matchup": "(b) per matchup: Wave policy AND FoV target chosen per gauntlet deck (mild selection "
                         "optimism: chosen on the same 40 seeds)",
            "c_pair": "(c) per pair, clairvoyant best arm (an UPPER reading, not a plan a player can follow)",
            "d_greedy": "(d) greedy Wave, FoV target per matchup (reference)"}
-    lines = ["", "  Wave policy and Force of Vigor target readings (S9 / S12; USER 11-29):",
+    lines = ["", "  Wave policy and Force of Vigor target readings (S9 / S12; USER 11-29):"]
+    if uncoupled:
+        lines += [
              "    CAVEAT: the Wave + Opalescence loop starts at the round both are ours in OUR game, whatever the replay's",
              "    own Wave has spent, so a policy that empties the Wave before Opalescence (greedy, biggest) still gets the",
-             "    loop for free. That inflates greedy and the best-of readings (b) and (c) against reserve2 (engine fix owed)."]
+             "    loop for free. That inflates greedy and the best-of readings (b) and (c) against reserve2 (these results",
+             "    use the old untargeted `creature:all` loop; the `creature:loop:via=wave` form closes it)."]
     for k in ("a_reserve2", "b_matchup", "c_pair", "d_greedy"):
         x = rd[k]
         lines.append("    %s" % lab[k])
@@ -1882,7 +1918,7 @@ def cmd_report(a):
     armed = any("arms" in r for g in res["games"] for recs in g["gauntlet"].values() for r in recs)
     rd = arm_readings(res, h) if armed else {}
     if rd:
-        txt += "\n" + "\n".join(format_arm_readings(rd))
+        txt += "\n" + "\n".join(format_arm_readings(rd, loop_uncoupled(res)))
     print(txt)
     if a.out:
         with open(a.out, "w") as f:
