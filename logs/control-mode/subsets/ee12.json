@@ -1,0 +1,26 @@
+{
+ "format": "ctrl-games-subset-v1",
+ "deck": "Enchanted Evening",
+ "schedule": "logs/control-mode/schedule/v2/Enchanted_Evening.bodies.json",
+ "n": 12,
+ "seed": 20261202,
+ "how": "random.Random(20261202): a sample of each parity (otp) in proportion to its games, sorted (control_replay.make_games_subset)",
+ "otp": {
+  "play": 6,
+  "draw": 6
+ },
+ "gis": [
+  2,
+  3,
+  32,
+  42,
+  61,
+  77,
+  78,
+  121,
+  129,
+  139,
+  156,
+  186
+ ]
+}

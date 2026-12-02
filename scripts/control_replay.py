@@ -53,6 +53,7 @@ import re
 import subprocess
 import sys
 from collections import Counter, defaultdict
+from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -664,7 +665,8 @@ def merge_bodies(effects, mode=DEFAULT_BODY_MERGE):
 
 def drop_kind(effects, kind):
     """The schedule without kind X: every PART of that kind removed (a merged effect keeps its other parts, as one
-    effect); an effect left with no part is gone. For unmerged effects this is the old `kind != X` filter."""
+    effect); an effect left with no part is gone. For unmerged effects this is the old `kind != X` filter. A FOLDED
+    effect (fold_body_levels) keeps its credited round, and its injection turn becomes its kept parts' earliest."""
     out = []
     for e in effects:
         parts = effect_parts(e)
@@ -672,8 +674,179 @@ def drop_kind(effects, kind):
         if len(keep) == len(parts):
             out.append(e)
         elif keep:
-            out.append(combine_parts(e["round"], e["inject"], keep))
+            inj = min(part_inject(p) for p in keep) if e.get("folded") else e["inject"]
+            m = combine_parts(e["round"], inj, keep)
+            if e.get("folded") and "parts" in m:
+                m["folded"] = True
+            out.append(m)
     return out
+
+
+def part_inject(p):
+    """A part's injection turn, read off its spec (`<kind>:<turn>[-<to>]:...`; the first spec of a multi-spec part)."""
+    return int(re.match(r"\d+", p["spec"].split(";")[0].split(":")[1]).group())
+
+
+# -------------------------------------------------------------------------------------------------------------------
+# BODY SCREENS (v2 screen agent, 2026-12-02; logs/control-mode/v2-screen.md). The bodies arms pay a cell for every
+# prefix level a body adds. Two ways to pay less:
+#   * COPY (per gauntlet deck, `--body-copy`): for a deck in the class, every cell is the cell of the same key with
+#     its `body:` parts removed (the "-blocker" row's key; the empty key is the baseline game, rule 1's identity).
+#     `exact` (DEFAULT ON) = the decks that can never have an attacking creature: no creature or Vehicle card in the
+#     main or side board, and no card that makes, animates, steals or reanimates one (deck_attack_class). A body only
+#     ever acts as a blocker (it is a synthetic vanilla creature, ControlInject.cpp BodyEnter), the defender declares
+#     blocks only against a declared attacker (Combat.cpp InitBlocks) and the hold-back rule is asked per attacker
+#     (DecisionProviders.cpp), so with no attacker there is no point in the game -- the search's lookahead included --
+#     where a body is read. `evasion` (near-exact, default OFF until measured) adds the decks whose every creature,
+#     token included, has an evasion our bodies cannot block (flying: our bodies have neither flying nor reach;
+#     Blocking.cpp CanBlock).
+#   * FOLD (approximation, `--body-fold`, default OFF): a body-only effect is not a prefix level of its own; its
+#     parts join the next effect that has a non-body part (credited at that effect's round, injected at the body's
+#     own turn), and trailing body-only effects become one last level. The kept levels' keys are unchanged (keys are
+#     the cumulative spec), so no new cell; the dropped levels' terms leave E.
+# -------------------------------------------------------------------------------------------------------------------
+BODY_COPY_MODES = ("off", "exact", "evasion")
+DEFAULT_BODY_COPY = "exact"
+COPY_SIDS = set()          # stamp ids of the gauntlet decks resolved by copy (set by set_body_screens)
+BODY_SCREEN = {"copy": "off", "fold": False, "decks": {}}
+EVASION_KWS = ("Flying", "Shadow", "Fear", "Intimidate", "Horsemanship")
+# A card that can put a creature on the goldfisher's side, by oracle text or parameter name (conservative: any match
+# takes the deck out of the `exact` class unless the card is reviewed below).
+CREATURE_SOURCE_RE = re.compile(
+    r"creature tokens?|\bbecomes? (?:a|an)\b[^.]*\bcreature|\b(?:is|are) (?:still |also )?(?:a|an)\b[^.]{0,30}"
+    r"\bcreature\b|\bare\b[^.]{0,30}\bcreatures\b|\bgains? control|exchange control|\bcrew\b|"
+    r"onto the battlefield under your control|(?:creature|permanent) cards? [^.]*onto the battlefield|"
+    r"\bcopy\b[^.]*\bcreature", re.I)
+CREATURE_SOURCE_PARAM_RE = re.compile(r"token|animat|becomes?_(?:a_)?creature|gain_control|steal|reanimat|crew|"
+                                      r"manland|creature_land|to_battlefield", re.I)
+# Cards the regexes flag that were reviewed against cards.json and cannot give the goldfisher a creature, or (for the
+# evasion class) give it only evasive ones. Each holds the reason. Keyed by name, so a NEW card in a list is never
+# covered by an old review.
+SOURCE_REVIEWED = {
+    "Heap Gate": "its token is a Treasure (an artifact, never a creature)",
+    "Archdruid's Charm": "mode 1 puts a LAND onto the battlefield (a creature card goes to hand, and Maze's End holds "
+                         "none); modes 2-3 make no creature",
+    "Karrthus, Tyrant of Jund": "evasion class: 'gain control of all Dragons' -- our bodies have no creature type",
+    "Utvara Hellkite": "evasion class: its tokens are 6/6 Dragons WITH flying (attack_per_token_keywords)",
+    "Lathliss, Dragon Queen": "evasion class: its tokens are 5/5 Dragons WITH flying (etb_created_token_keywords)",
+    "Dragonstorm": "evasion class: puts a Dragon permanent card from the library; every Dragon in the list flies",
+}
+
+
+def card_creature_source(c):
+    """-> the reason a cards.json entry may put a creature on its controller's side, or '' (none found)."""
+    if "Creature" in (c.get("types") or []) or "Vehicle" in (c.get("subtypes") or []):
+        return "creature" if "Creature" in (c.get("types") or []) else "vehicle"
+    txt = re.sub(r"\[[^\]]*\]", "", c.get("oracle_text") or "")      # the engine's bracketed notes are not oracle
+    m = CREATURE_SOURCE_RE.search(txt)
+    if m:
+        return "oracle: " + m.group(0)
+    keys = [k for k, v in (c.get("parameters") or {}).items() if v and CREATURE_SOURCE_PARAM_RE.search(k)]
+    return ("param: " + ",".join(keys)) if keys else ""
+
+
+def card_evasive(c):
+    """A creature (or a token it makes) our bodies can never block: an evasion keyword, or an unblockable param."""
+    p = c.get("parameters") or {}
+    if any(k in EVASION_KWS for k in (c.get("keywords") or [])) or p.get("unblockable"):
+        return True
+    return False
+
+
+def deck_attack_class(deck_file, cards):
+    """-> (class, notes): "no_attacker" (no card can ever give the goldfisher an attacking creature), "evasive" (every
+    creature it can have flies or is unblockable to our bodies), or "ground". Main AND side board (a wish deck reaches
+    its side board); a card missing from cards.json makes the deck "ground" (unknown)."""
+    from analyze_deck import LoadDeckCounts
+    names = []
+    for board in ("main", "side"):
+        try:
+            names += [n for n in LoadDeckCounts(Path(deck_file), board=board) if n not in names]
+        except Exception:                                   # no side board section
+            pass
+    notes, cls = [], "no_attacker"
+    for n in names:
+        c = cards.get(n)
+        if c is None:
+            return "ground", ["%s: not in cards.json" % n]
+        why = card_creature_source(c)
+        if not why:
+            continue
+        if why == "creature":
+            maker = CREATURE_SOURCE_RE.search(re.sub(r"\[[^\]]*\]", "", c.get("oracle_text") or "")) or any(
+                v and CREATURE_SOURCE_PARAM_RE.search(k) for k, v in (c.get("parameters") or {}).items())
+            if maker and n not in SOURCE_REVIEWED:
+                return "ground", notes + ["%s: a creature that also makes or takes creatures (not reviewed)" % n]
+            if card_evasive(c):
+                notes.append("%s: evasive creature (%s)" % (n, ",".join(k for k in c.get("keywords") or []
+                                                                          if k in EVASION_KWS) or "unblockable"))
+                cls = "evasive"
+                continue
+            return "ground", notes + ["%s: creature without evasion" % n]
+        rev = SOURCE_REVIEWED.get(n)
+        if rev is None:
+            return "ground", notes + ["%s: %s (not reviewed)" % (n, why)]
+        notes.append("%s: %s -- reviewed: %s" % (n, why, rev))
+        if rev.startswith("evasion class"):
+            cls = "evasive"
+    return cls, notes
+
+
+def body_free_key(key):
+    """The key with every `body:` part removed; None when nothing else is left (the undisrupted game)."""
+    rest = [x for x in key_spec(key).split(";") if not x.strip().startswith("body:")]
+    return ("%s|%s" % (key_parity(key), ";".join(rest))) if rest else None
+
+
+def has_body(key):
+    return any(x.strip().startswith("body:") for x in key_spec(key).split(";"))
+
+
+def fold_body_levels(effects):
+    """FOLD (approximation): every effect whose parts are all bodies joins the next effect that has a non-body part
+    (credited at THAT effect's round, injected at the earliest part's turn); trailing body-only effects become ONE
+    last effect at the last one's round. A merged effect is marked "folded"."""
+    out, pend = [], []
+
+    def fold(group, t):
+        parts = [p for x in group for p in effect_parts(x)]
+        m = combine_parts(t, min(x["inject"] for x in group), parts)
+        if "parts" in m:
+            m["folded"] = True
+        return m
+
+    for e in effects:
+        if all(p["kind"] == "blocker" for p in effect_parts(e)):
+            pend.append(e)
+            continue
+        out.append(fold(pend + [e], e["round"]) if pend else e)
+        pend = []
+    if len(pend) == 1:
+        out.append(pend[0])
+    elif pend:
+        out.append(fold(pend, pend[-1]["round"]))
+    return out
+
+
+def apply_body_fold(schedules):
+    return [dict(s_, games=[dict(g, effects=fold_body_levels(g["effects"])) for g in s_["games"]], body_fold=True)
+            for s_ in schedules]
+
+
+def set_body_screens(copy_mode, fold, tables, cards_path):
+    """Arm the screens for one command: COPY_SIDS = the stamp ids of the decks in the copy class."""
+    COPY_SIDS.clear()
+    BODY_SCREEN.update({"copy": copy_mode, "fold": bool(fold), "decks": {}})
+    if copy_mode == "off":
+        return
+    with open(cards_path) as f:
+        cards = {c["name"]: c for c in json.load(f)["cards"]}
+    want = ("no_attacker",) if copy_mode == "exact" else ("no_attacker", "evasive")
+    for d, t in sorted(tables.items()):
+        cls, _notes = deck_attack_class(os.path.join(ROOT, t["deck_file"]), cards)
+        if cls in want:
+            COPY_SIDS.add(stamp_id(cell_stamp(t)))
+            BODY_SCREEN["decks"][d] = cls
 
 
 def schedule_kinds(effects):
@@ -965,6 +1138,22 @@ def key_infos(schedules, without=True):
                 note(a["full"], effs, g["w"])
                 for kind, kk in a["without"].items():
                     note(kk, drop_kind(effs, kind), g["w"])
+    if COPY_SIDS:
+        # BODY COPY: a copy-class deck reads every body key off its body-free key (body_free_key). Those are the
+        # "-blocker" row's keys; without the "without" rows (or for a row that drops another kind) they may be new
+        # keys, noted here as VIRTUAL: only the copy-class decks enumerate them (enumerate_cells / cache_stats).
+        real = set(infos)
+        for sch in schedules:
+            for g in sch["games"]:
+                for arm in arm_ids(g["effects"]):
+                    effs = arm_effects(g["effects"], arm)
+                    rows = [effs] + ([drop_kind(effs, k) for k in schedule_kinds(effs)] if without else [])
+                    for row in rows:
+                        bf = drop_kind(row, "blocker")
+                        if bf:
+                            note(prefix_keys(gauntlet_parity(g["otp"]), bf), bf, g["w"])
+        for k in set(infos) - real:
+            infos[k]["virtual"] = True
     return infos
 
 
@@ -1052,6 +1241,16 @@ def classify_cell(key, info, g, cache, sid, infos, cap_mode=DEFAULT_CAP):
         return "base_unwon", None, None
     if info["inject_first"] > k:
         return "screened", k, None
+    if sid in COPY_SIDS and has_body(key):
+        # BODY COPY (exact class / measured evasion class): the cell IS its body-free key's cell; with no other part
+        # left it is the undisrupted game (the baseline kill, rule 1's identity). 'copy_wait': that cell is needed.
+        bf = body_free_key(key)
+        if bf is None:
+            return "copied", k, None
+        st, v, cap = classify_cell(bf, infos[bf], g, cache, sid, infos, cap_mode)
+        if st in ("needed", "deferred", "copy_wait"):
+            return "copy_wait", None, cap
+        return "copied", v, cap
     cap = cell_cap(k, info, cap_mode)
     rec = cache.get((sid, key, g["gi"]))
     if adequate(rec, cap):
@@ -1059,7 +1258,7 @@ def classify_cell(key, info, g, cache, sid, infos, cap_mode=DEFAULT_CAP):
     par = info.get("parent")
     if par is not None:
         st, v, _ = classify_cell(par, infos[par], g, cache, sid, infos, cap_mode)
-        if st in ("cached", "implied") and v is not None and v < info["inject_last"]:
+        if st in ("cached", "implied", "copied") and v is not None and v < info["inject_last"]:
             return "implied", v, cap
     return "needed", None, cap
 
@@ -1382,6 +1581,8 @@ def enumerate_cells(schedules, tables, without=True, cap_mode=DEFAULT_CAP, mappi
         st_of = {}
         for key in order:
             info = infos[key]
+            if info.get("virtual") and sid not in COPY_SIDS:
+                continue
             for g in by_par[info["parity"]]:
                 st, _v, cap = classify_cell(key, info, g, cache, sid, infos, cap_mode)
                 late = info["parent"] is not None and g["k"] is not None and g["k"] < info["inject_last"]
@@ -1481,6 +1682,8 @@ def cache_stats(schedules, tables, mapping_dir, without=True, cap_mode=DEFAULT_C
         sid = stamp_id(cell_stamp(t))
         by_par = {p: opposite_seeds(t, p, n) for p in ("play", "draw")}
         for key, info in infos.items():
+            if info.get("virtual") and sid not in COPY_SIDS:
+                continue
             for g in by_par[info["parity"]]:
                 st, _v, _c = classify_cell(key, info, g, cache, sid, infos, cap_mode)
                 use[st] += 1
@@ -1508,6 +1711,7 @@ def cmd_cache_stats(a):
     schedules = apply_games_subset(load_schedules(a.schedule), read_games_subset(a.games_subset))
     gauntlet = cg.gauntlet()
     tables = load_gauntlet_tables(a.baseline_dir, cg._csv(a.decks), gauntlet)
+    schedules = screens_for(a, schedules, tables)
     r = cache_stats(schedules, tables, a.mapping_dir, True, a.cap, a.gauntlet_seeds)
     fz = load_freeze(a.mapping_dir)
     print("mapping dir %s (%s)" % (a.mapping_dir, "freeze %s, src %s, binary %s" % (
@@ -1518,11 +1722,31 @@ def cmd_cache_stats(a):
             json.dump(r, f, indent=1)
 
 
+def screens_for(a, schedules, tables):
+    """--body-copy / --body-fold for one command -> the (possibly folded) schedules. The deck classes read the
+    FROZEN cards.json when the cache dir is frozen (what the replay plays with), else the checkout's."""
+    fz = load_freeze(a.mapping_dir)
+    cards_path = fz["data"]["cards"]["path"] if fz else os.path.join(ROOT, "src/cards/data/cards.json")
+    set_body_screens(a.body_copy, a.body_fold, tables, cards_path)
+    return apply_body_fold(schedules) if a.body_fold else schedules
+
+
+def format_screens():
+    b = BODY_SCREEN
+    by = defaultdict(list)
+    for d, c in sorted(b["decks"].items()):
+        by[c].append(d)
+    return ("body screens: copy %s (%s), fold %s" % (
+        b["copy"], "; ".join("%s: %s" % (c, ", ".join(v)) for c, v in sorted(by.items())) or "no deck",
+        "ON (approximation)" if b["fold"] else "off"))
+
+
 def cmd_plan(a):
     schedules = apply_games_subset(load_schedules(a.schedule), read_games_subset(a.games_subset))
     ns = a.gauntlet_seeds
     gauntlet = cg.gauntlet()
     tables = load_gauntlet_tables(a.baseline_dir, cg._csv(a.decks), gauntlet)
+    schedules = screens_for(a, schedules, tables)
     tree, fz = freeze_tree(a.mapping_dir)
     stale = {d: cg.stale_reasons(t, gauntlet[d], tree) for d, t in tables.items() if d in gauntlet}
     stale = {d: w for d, w in stale.items() if w}
@@ -1571,6 +1795,7 @@ def cmd_plan(a):
                  "the freeze %s" % tree[:12] if fz else "HEAD:src (unfrozen cache dir)"))
     print("  cap mode: %s%s" % (a.cap, " (every cell at max_turns 15; a cell is independent of W)" if a.cap == "none"
                                  else " (early stop; a cell stored unwon below 15 is re-run by a later consumer)"))
+    print("  " + format_screens())
     if mc:
         fit = sum(m["cpu"] for m in mc.values()) / 3.6e6
         print("  MEASURED cost model from %s: %d decks, %d games, %.1f core-hours of cpu (cpu = a + b * rounds per "
@@ -1581,9 +1806,9 @@ def cmd_plan(a):
         label = ("PASS 1 of a parents-first make (--defer), full + 'without'" if defer else
                  "full schedules + 'without kind X'" if wo else "full schedules only")
         print("\n  %s: %d distinct keys; cells: needed %d, screened %.0f (rule 1), base unwon %.0f (S2), cached %.0f, "
-              "implied %.0f%s"
+              "implied %.0f, body copy %.0f (+ %.0f waiting on a needed body-free cell)%s"
               % (label, len(infos), n, tot.get("screened", 0), tot.get("base_unwon", 0), tot.get("cached", 0),
-                 tot.get("implied", 0),
+                 tot.get("implied", 0), tot.get("copied", 0), tot.get("copy_wait", 0),
                  ("; deferred %.0f (each later pass replays only those still needed once their parents are in)"
                   % tot.get("deferred", 0)) if defer else
                  "; a parents-first pass could save at most %.0f of them" % sum(bound.values())))
@@ -1673,6 +1898,7 @@ def cmd_make(a):
     gauntlet = cg.gauntlet()
     tables = load_gauntlet_tables(a.baseline_dir, cg._csv(a.decks), gauntlet)
     check_stale(tables, gauntlet, a.allow_stale, a.mapping_dir)
+    schedules = screens_for(a, schedules, tables)
     # D = K' - K pairs a replay with ITS baseline game, so both must be played at the same settings (S5).
     off = [d for d, t in tables.items()
            if (a.settings == "d3b10") != (t["stamp"].get("depth") == 3 and t["stamp"].get("budget_ms") == 10)]
@@ -1702,12 +1928,13 @@ def cmd_make(a):
                    "baseline_dir": os.path.abspath(a.baseline_dir), "cap": a.cap,
                    "mapping_dir": os.path.abspath(a.mapping_dir), "freeze": fz,
                    "consumers": sorted({s_["deck"] for s_ in schedules}), "games_subset": gsub,
-                   "gauntlet_seeds": a.gauntlet_seeds, "jobs": meta_jobs}, f)
+                   "gauntlet_seeds": a.gauntlet_seeds, "body_screen": dict(BODY_SCREEN), "jobs": meta_jobs}, f)
     n = sum(len(v["gis"]) for v in meta_jobs.values())
     nd = sum(c.get("deferred", 0) for c in counts.values())
     print("%d jobs, %d cells, %d gauntlet decks, %d keys -> %s/manifest.json (ONE pooled batch)%s%s"
           % (len(jobs), n, len(cells), len(infos), a.dir, ("; %d cells deferred to the next pass" % nd) if nd else "",
              ("; %d extra validation cells at 15" % n_extra) if n_extra else ""))
+    print(format_screens())
     print("run (a BIG run: alone on the box, full concurrency), from the repo root:\n  " + run_command(a.dir, fz))
 
 
@@ -1808,7 +2035,7 @@ def cmd_ingest(a):
 
 def lookup(key, info, g, cache, sid, infos, cap_mode):
     st, v, _cap = classify_cell(key, info, g, cache, sid, infos, cap_mode)
-    if st == "needed":
+    if st in ("needed", "copy_wait"):
         raise KeyError(key)
     return st, v
 
@@ -2010,8 +2237,10 @@ def cmd_assemble(a):
     gauntlet = cg.gauntlet()
     tables = load_gauntlet_tables(a.baseline_dir, cg._csv(a.decks), gauntlet)
     check_stale(tables, gauntlet, a.allow_stale, a.mapping_dir)
+    schedules = screens_for(a, schedules, tables)
     res = assemble(schedules, tables, a.horizon, not a.no_without, a.cap, a.mapping_dir, a.partial,
                    a.gauntlet_seeds)
+    res["census"]["body_screen"] = dict(BODY_SCREEN)
     with open(a.out, "w") as f:
         json.dump(res, f, indent=1)
     print("%d of %d control games assembled -> %s" % (len(res["games"]), res["census"]["control_games"], a.out))
@@ -2512,6 +2741,13 @@ def main(argv=None):
         x.add_argument("--games-subset", default="",
                        help="a FIXED subset of the control games: a JSON file (list of gis or {\"gis\": [...]}, e.g. "
                             "logs/control-mode/subsets/ee50.json) or a comma list. Equal-weight means stay unbiased")
+        x.add_argument("--body-copy", choices=BODY_COPY_MODES, default=DEFAULT_BODY_COPY,
+                       help="resolve a gauntlet deck's body keys by copy of the body-free key: `exact` (default) for "
+                            "decks that can never attack, `evasion` also for all-evasive decks (near-exact, measured; "
+                            "logs/control-mode/v2-screen.md), `off`")
+        x.add_argument("--body-fold", action="store_true",
+                       help="APPROXIMATION (default off): no body-only prefix levels; a body-only effect is credited "
+                            "with the next non-body effect (or as one last level)")
         x.add_argument("--gauntlet-seeds", type=int, default=GAUNTLET_SEEDS,
                        help="gauntlet games per deck: the first N game indices (N/2 per parity; default %d)"
                             % GAUNTLET_SEEDS)

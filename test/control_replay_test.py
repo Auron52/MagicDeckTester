@@ -1094,6 +1094,107 @@ def test_extra_cells():
           "deck is ignored", (n, cells))
 
 
+def test_body_screens():
+    """v2 body screens (logs/control-mode/v2-screen.md): the deck classes, body copy, the fold."""
+    # --- deck classes on synthetic cards.json entries
+    cards = {"Land": {"types": ["Land"], "oracle_text": "{T}: Add {R}."},
+             "Bolt": {"types": ["Instant"], "oracle_text": "Bolt deals 3 damage to any target."},
+             "Bear": {"types": ["Creature"], "keywords": [], "oracle_text": ""},
+             "Bird": {"types": ["Creature"], "keywords": ["Flying"], "oracle_text": "Flying"},
+             "Maker": {"types": ["Sorcery"], "oracle_text": "Create two 1/1 white Soldier creature tokens."},
+             "Animate": {"types": ["Enchantment"], "oracle_text": "Each other enchantment is a creature."},
+             "Chooser": {"types": ["Land"], "oracle_text": "As this land enters, choose a creature type."},
+             "Param": {"types": ["Artifact"], "oracle_text": "", "parameters": {"creates_tokens": 1}}}
+    d = tempfile.mkdtemp(prefix="crscr_")
+
+    def cls(lines, side=()):
+        f = os.path.join(d, "x.txt")
+        with open(f, "w") as fh:
+            fh.write("\n".join(lines) + ("\nSideboard\n" + "\n".join(side) if side else "") + "\n")
+        return cr.deck_attack_class(f, cards)[0]
+    check(cls(["20 Land", "4 Bolt", "2 Chooser"]) == "no_attacker", "class: lands + burn (+ 'choose a creature "
+                                                                       "type') can never attack")
+    check(cls(["20 Land", "4 Bear"]) == "ground", "class: a ground creature")
+    check(cls(["20 Land", "4 Bird"]) == "evasive", "class: every creature flies")
+    check(cls(["20 Land"], ["1 Bear"]) == "ground", "class: the side board counts (a wish reaches it)")
+    check(cls(["20 Land", "4 Maker"]) == "ground" and cls(["20 Land", "1 Animate"]) == "ground"
+          and cls(["20 Land", "1 Param"]) == "ground", "class: a token maker / animator / token param is unreviewed")
+    check(cls(["20 Land", "1 Unknown"]) == "ground", "class: a card not in cards.json is unknown, never exact")
+    shutil.rmtree(d, ignore_errors=True)
+    # --- keys
+    check(cr.body_free_key("play|exile:4-15:creature:loop;body:4-15:4/4:name=W") == "play|exile:4-15:creature:loop"
+          and cr.body_free_key("draw|body:5-15:3/3:name=P") is None and cr.has_body("draw|body:5-15:3/3:name=P")
+          and not cr.has_body("play|wave:3"), "body_free_key / has_body")
+    # --- copy: a schedule wave(r3) ; body(r4) ; body+removal(r6) (on the play: inject = round)
+    g = sgame(0, True, 9, [(3, "removal", "destroy:3:creature:big"), (4, "blocker", "body:4-15:4/4:name=W"),
+                           (6, "blocker", "body:6-15:3/3:name=P")])
+    for e in g["effects"]:
+        e["source"] = "deck:opal_body" if e["kind"] == "blocker" else "s"
+    g["effects"][2] = cr.combine_parts(6, 6, [g["effects"][2],
+                                              {"kind": "removal", "card": "o", "spec": "exile_until:6:nonland:big:ret=99",
+                                               "source": "s"}])
+    S = sched([g])
+    t_copy, t_norm = table("th", [5, 5]), table("burn", [5, 5])
+    t_copy["stamp"]["decklist_sha256"] = "other"
+    tables = {"th": t_copy, "burn": t_norm}
+    cr.COPY_SIDS.clear()
+    infos0 = cr.key_infos([S], True)
+    check(not any(i.get("virtual") for i in infos0.values()), "copy off: no virtual key")
+    sid_c = cr.stamp_id(cr.cell_stamp(t_copy))
+    cr.COPY_SIDS.add(sid_c)
+    try:
+        infos = cr.key_infos([S], False)          # full only: the body-free keys are VIRTUAL
+        virt = sorted(k for k, i in infos.items() if i.get("virtual"))
+        check(virt == ["draw|destroy:3:creature:big;exile_until:6:nonland:big:ret=99"], "copy: the body-free key of a full-only plan "
+                                                                         "is a virtual key", virt)
+        full = cr.game_keys(g, False)["full"]
+        cache = {(sid_c, "draw|destroy:3:creature:big", 1): {"k_ctrl": 7, "censor_at": 15}}
+        gg = {"gi": 1, "k": 5}
+        st, v, _ = cr.classify_cell(full[1], infos[full[1]], gg, cache, sid_c, infos)
+        check(st == "copied" and v == 7, "copy: wave;body reads the wave cell (7)", (st, v))
+        st, v, _ = cr.classify_cell(full[2], infos[full[2]], gg, cache, sid_c, infos)
+        check(st == "copy_wait", "copy: wave;body;body+O-Ring waits on its body-free cell (needed)", st)
+        sid_n = cr.stamp_id(cr.cell_stamp(t_norm))
+        st, _, _ = cr.classify_cell(full[1], infos[full[1]], gg, {}, sid_n, infos)
+        check(st == "needed", "copy: a deck outside the class is unchanged")
+        g1 = sgame(0, True, 9, [(4, "blocker", "body:4-15:4/4:name=W")])
+        i1 = cr.key_infos([sched([g1])], False)
+        k1 = cr.game_keys(g1, False)["full"][0]
+        st, v, _ = cr.classify_cell(k1, i1[k1], gg, {}, sid_c, i1)
+        check(st == "copied" and v == 5, "copy: a body-only first level is the undisrupted game (its base kill)")
+        _i, cells, counts, _b = cr.enumerate_cells([S], tables, False, "none", tempfile.gettempdir() + "/crscr_none",
+                                                   n=4)
+        keys_c = sorted({k for k, _gi, _c in cells.get("th", [])})
+        keys_n = sorted({k for k, _gi, _c in cells.get("burn", [])})
+        check(not any(cr.has_body(k) for k in keys_c) and "draw|destroy:3:creature:big;exile_until:6:nonland:big:ret=99" in keys_c,
+              "copy: the class deck measures only body-free keys (the virtual one included)", keys_c)
+        check(len(keys_n) == 3 and not any(_i[k].get("virtual") for k in keys_n),
+              "copy: the other deck measures every full key and no virtual key", keys_n)
+    finally:
+        cr.COPY_SIDS.clear()
+    # --- fold
+    eff = [dict(e) for e in g["effects"]]
+    fo = cr.fold_body_levels(eff)
+    check(len(fo) == 2 and fo[1]["round"] == 6 and fo[1]["inject"] == 4 and fo[1].get("folded")
+          and [p["spec"] for p in fo[1]["parts"]][0] == "body:4-15:4/4:name=W",
+          "fold: the r4 body joins the r6 effect (credited r6, injected on 4)", fo)
+    check(set(cr.prefix_keys("play", fo)) <= set(cr.prefix_keys("play", eff))
+          and cr.prefix_keys("play", fo)[-1] == cr.prefix_keys("play", eff)[-1],
+          "fold: the kept keys are a subset of the unfolded keys, ending on the same full key")
+    wo = cr.drop_kind(fo, "blocker")
+    check([(e["round"], e["inject"]) for e in wo] == [(3, 3), (6, 6)],
+          "fold: -blocker gives the unfolded -blocker row (the O-Ring at r6, injected on 6)", wo)
+    tr = cr.fold_body_levels([eff[0], eff[1], dict(eff[1], round=5, inject=5, spec="body:5-15:1/1:name=E")])
+    check(len(tr) == 2 and tr[1]["round"] == 5 and tr[1]["inject"] == 4 and len(tr[1]["parts"]) == 2,
+          "fold: trailing body-only effects are ONE last level", tr)
+    check(cr.fold_body_levels([eff[0]]) == [eff[0]], "fold: a schedule without bodies is unchanged")
+    # prefix form: dropping terms never lowers E; with the same cells the fold E >= the unfolded E
+    w, ds = 9, [1.0, 3.0, 4.0]
+    e_un = cs.pair_score(w, [e["round"] for e in eff], ds, "prefix")
+    e_fo = cs.pair_score(w, [e["round"] for e in fo], [ds[0], ds[2]], "prefix")
+    check(e_fo >= e_un, "fold: prefix-form E never falls (%.2f >= %.2f)" % (e_fo, e_un))
+
+
 def main():
     test_parser()
     test_real_lines()
@@ -1112,6 +1213,7 @@ def main():
     test_freeze_and_stats()
     test_guard()
     test_extra_cells()
+    test_body_screens()
     print()
     if FAILS:
         print("%d FAILED" % len(FAILS))

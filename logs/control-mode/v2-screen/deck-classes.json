@@ -1,0 +1,476 @@
+{
+ "alchemist": {
+  "class": "ground",
+  "notes": [
+   "Accomplished Alchemist: creature without evasion"
+  ],
+  "deck_file": "decks/Accomplished Alchemist/Accomplished Alchemist.cod"
+ },
+ "angels": {
+  "class": "ground",
+  "notes": [
+   "Lyra Dawnbringer: evasive creature (Flying)",
+   "Archangel of Thune: evasive creature (Flying)",
+   "Lyra, Archangel of Dawn: evasive creature (Flying)",
+   "Giada, Font of Hope: evasive creature (Flying)",
+   "Youthful Valkyrie: evasive creature (Flying)",
+   "Lightstall Inquisitor: creature without evasion"
+  ],
+  "deck_file": "decks/Angels/Angels.cod"
+ },
+ "antilife": {
+  "class": "ground",
+  "notes": [
+   "Skyshroud Cutter: creature without evasion"
+  ],
+  "deck_file": "decks/Anti-Lifegain/Anti-Lifegain.cod"
+ },
+ "auras": {
+  "class": "ground",
+  "notes": [
+   "Kor Spiritdancer: creature without evasion"
+  ],
+  "deck_file": "decks/Auras/Auras.cod"
+ },
+ "beasts": {
+  "class": "ground",
+  "notes": [
+   "Thragtusk: a creature that also makes or takes creatures (not reviewed)"
+  ],
+  "deck_file": "decks/Beasts/Beasts.cod"
+ },
+ "boars": {
+  "class": "ground",
+  "notes": [
+   "Ilharg, the Raze-Boar: a creature that also makes or takes creatures (not reviewed)"
+  ],
+  "deck_file": "decks/Boars/Boars.cod"
+ },
+ "breaching": {
+  "class": "ground",
+  "notes": [
+   "Maelstrom Wanderer: creature without evasion"
+  ],
+  "deck_file": "decks/Breaching Dragonstorm/Breaching Dragonstorm.cod"
+ },
+ "bruna": {
+  "class": "ground",
+  "notes": [
+   "Somberwald Sage: creature without evasion"
+  ],
+  "deck_file": "decks/Bruna/Bruna.cod"
+ },
+ "burn": {
+  "class": "ground",
+  "notes": [
+   "Monastery Swiftspear: creature without evasion"
+  ],
+  "deck_file": "decks/Burn/Burn.txt"
+ },
+ "colossus": {
+  "class": "ground",
+  "notes": [
+   "Ardenn, Intrepid Archaeologist: creature without evasion"
+  ],
+  "deck_file": "decks/Colossus Hammer/Colossus Hammer.cod"
+ },
+ "creature_giving": {
+  "class": "ground",
+  "notes": [
+   "Forbidden Orchard: oracle: creature token (not reviewed)"
+  ],
+  "deck_file": "decks/Creature Giving/Creature Giving.cod"
+ },
+ "creatureburn": {
+  "class": "ground",
+  "notes": [
+   "Ball Lightning: creature without evasion"
+  ],
+  "deck_file": "decks/Creature Burn/Creature Burn.cod"
+ },
+ "critter": {
+  "class": "ground",
+  "notes": [
+   "Soul Warden: creature without evasion"
+  ],
+  "deck_file": "decks/Critter Lifegain/Critter Lifegain.cod"
+ },
+ "cyclone": {
+  "class": "ground",
+  "notes": [
+   "Emrakul, the Aeons Torn: evasive creature (Flying)",
+   "Ulamog, the Ceaseless Hunger: creature without evasion"
+  ],
+  "deck_file": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod"
+ },
+ "dragons": {
+  "class": "ground",
+  "notes": [
+   "Atsushi, the Blazing Sky: evasive creature (Flying)",
+   "Inferno of the Star Mounts: evasive creature (Flying)",
+   "Scourge of Valkas: evasive creature (Flying)",
+   "Utvara Hellkite: evasive creature (Flying)",
+   "Lathliss, Dragon Queen: evasive creature (Flying)",
+   "Dragonspeaker Shaman: creature without evasion"
+  ],
+  "deck_file": "decks/Dragons/Dragons.cod"
+ },
+ "dragonstorm": {
+  "class": "evasive",
+  "notes": [
+   "Dragonstorm: oracle: are all Creatures -- reviewed: evasion class: puts a Dragon permanent card from the library; every Dragon in the list flies",
+   "Scourge of Valkas: evasive creature (Flying)",
+   "Dragonlord Kolaghan: evasive creature (Flying)",
+   "Karrthus, Tyrant of Jund: evasive creature (Flying)",
+   "Utvara Hellkite: evasive creature (Flying)",
+   "Lathliss, Dragon Queen: evasive creature (Flying)"
+  ],
+  "deck_file": "decks/Dragonstorm/Dragonstorm.cod"
+ },
+ "edf": {
+  "class": "ground",
+  "notes": [
+   "Eldrazi Displacer: creature without evasion"
+  ],
+  "deck_file": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod"
+ },
+ "elementals": {
+  "class": "ground",
+  "notes": [
+   "Risen Reef: creature without evasion"
+  ],
+  "deck_file": "decks/Landfall Elementals/Landfall Elementals.cod"
+ },
+ "elves": {
+  "class": "ground",
+  "notes": [
+   "Immaculate Magistrate: creature without evasion"
+  ],
+  "deck_file": "decks/Elves/Elves.cod"
+ },
+ "extraturns": {
+  "class": "ground",
+  "notes": [
+   "Emrakul, the Aeons Torn: evasive creature (Flying)",
+   "Ulamog, the Ceaseless Hunger: creature without evasion"
+  ],
+  "deck_file": "decks/Extra Turns/Extra Turns.cod"
+ },
+ "fivecolour": {
+  "class": "ground",
+  "notes": [
+   "Jared Carthalion: oracle: creature token (not reviewed)"
+  ],
+  "deck_file": "decks/Five Colour/Five Colour.cod"
+ },
+ "fluctuator": {
+  "class": "ground",
+  "notes": [
+   "Drannith Stinger: creature without evasion"
+  ],
+  "deck_file": "decks/Fluctuator/Fluctuator.cod"
+ },
+ "fungusv3": {
+  "class": "ground",
+  "notes": [
+   "Brightcap Badger: a creature that also makes or takes creatures (not reviewed)"
+  ],
+  "deck_file": "decks/Fungus/Fungus.cod"
+ },
+ "galadriel": {
+  "class": "ground",
+  "notes": [
+   "Galadriel of Lothl\u00f3rien: a creature that also makes or takes creatures (not reviewed)"
+  ],
+  "deck_file": "decks/Galadriel/Galadriel.cod"
+ },
+ "giants": {
+  "class": "ground",
+  "notes": [
+   "Inferno Titan: creature without evasion"
+  ],
+  "deck_file": "decks/Giants/Giants.cod"
+ },
+ "goblins": {
+  "class": "ground",
+  "notes": [
+   "Muxus, Goblin Grandee: a creature that also makes or takes creatures (not reviewed)"
+  ],
+  "deck_file": "decks/Goblins/Goblins.cod"
+ },
+ "gods": {
+  "class": "ground",
+  "notes": [
+   "Keranos, God of Storms: creature without evasion"
+  ],
+  "deck_file": "decks/Gods/Gods.cod"
+ },
+ "hinata": {
+  "class": "ground",
+  "notes": [
+   "Hinata, Dawn-Crowned: evasive creature (Flying)",
+   "Forbidden Orchard: oracle: creature token (not reviewed)"
+  ],
+  "deck_file": "decks/Hinata/Hinata.cod"
+ },
+ "hydras": {
+  "class": "ground",
+  "notes": [
+   "Kalonian Hydra: creature without evasion"
+  ],
+  "deck_file": "decks/Hydras/Hydras.cod"
+ },
+ "jumbo": {
+  "class": "ground",
+  "notes": [
+   "Voyaging Satyr: creature without evasion"
+  ],
+  "deck_file": "decks/Jumbo Cactuar/Jumbo Cactuar.cod"
+ },
+ "kithkin": {
+  "class": "ground",
+  "notes": [
+   "Wizened Cenn: creature without evasion"
+  ],
+  "deck_file": "decks/Kithkin/Kithkin.cod"
+ },
+ "kittyv3": {
+  "class": "ground",
+  "notes": [
+   "Adelbert Steiner: creature without evasion"
+  ],
+  "deck_file": "decks/Kitty Equipment/Kitty Equipment.cod"
+ },
+ "knights": {
+  "class": "ground",
+  "notes": [
+   "Dauntless Bodyguard: creature without evasion"
+  ],
+  "deck_file": "decks/Knights/Knights.cod"
+ },
+ "landfall": {
+  "class": "ground",
+  "notes": [
+   "Rampaging Baloths: a creature that also makes or takes creatures (not reviewed)"
+  ],
+  "deck_file": "decks/Landfall/Landfall.cod"
+ },
+ "lhc": {
+  "class": "ground",
+  "notes": [
+   "Soul Warden: creature without evasion"
+  ],
+  "deck_file": "decks/Lifegain Heliod Combo/Lifegain Heliod Combo.cod"
+ },
+ "martyr": {
+  "class": "ground",
+  "notes": [
+   "Lurrus of the Dream-Den: creature without evasion"
+  ],
+  "deck_file": "decks/Martyr Lifegain/Martyr Lifegain.cod"
+ },
+ "mazesend": {
+  "class": "no_attacker",
+  "notes": [
+   "Archdruid's Charm: param: tutor_land_to_battlefield -- reviewed: mode 1 puts a LAND onto the battlefield (a creature card goes to hand, and Maze's End holds none); modes 2-3 make no creature"
+  ],
+  "deck_file": "decks/Maze's End/Maze's End.cod"
+ },
+ "melira": {
+  "class": "ground",
+  "notes": [
+   "Melira, Sylvok Outcast: creature without evasion"
+  ],
+  "deck_file": "decks/Melira Pod/Melira Pod.cod"
+ },
+ "merfolk": {
+  "class": "ground",
+  "notes": [
+   "Lord of Atlantis: creature without evasion"
+  ],
+  "deck_file": "decks/Merfolk/Merfolk.cod"
+ },
+ "merfolkturns": {
+  "class": "ground",
+  "notes": [
+   "Deeproot Pilgrimage: oracle: creature token (not reviewed)"
+  ],
+  "deck_file": "decks/Merfolk Turns/Merfolk Turns.cod"
+ },
+ "midrangeburn": {
+  "class": "ground",
+  "notes": [
+   "Monastery Swiftspear: creature without evasion"
+  ],
+  "deck_file": "decks/Midrange Burn/Midrange Burn.cod"
+ },
+ "mill": {
+  "class": "ground",
+  "notes": [
+   "Hedron Crab: creature without evasion"
+  ],
+  "deck_file": "decks/Mill/Mill.cod"
+ },
+ "minotaur": {
+  "class": "ground",
+  "notes": [
+   "Boros Reckoner: creature without evasion"
+  ],
+  "deck_file": "decks/Minotaur/Minotaur.cod"
+ },
+ "mirrorwing": {
+  "class": "ground",
+  "notes": [
+   "Mirrorwing Dragon: a creature that also makes or takes creatures (not reviewed)"
+  ],
+  "deck_file": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod"
+ },
+ "modernrwburn": {
+  "class": "ground",
+  "notes": [
+   "Goblin Guide: creature without evasion"
+  ],
+  "deck_file": "decks/Modern RW Burn/Modern RW Burn.cod"
+ },
+ "morph": {
+  "class": "ground",
+  "notes": [
+   "Blistering Firecat: creature without evasion"
+  ],
+  "deck_file": "decks/Morph/Morph.cod"
+ },
+ "niv": {
+  "class": "ground",
+  "notes": [
+   "Niv-Mizzet, the Firemind: evasive creature (Flying)",
+   "Niv-Mizzet, Parun: evasive creature (Flying)",
+   "Tandem Lookout: creature without evasion"
+  ],
+  "deck_file": "decks/NivMizzetCombo/NivMizzetCombo.cod"
+ },
+ "onedropburn": {
+  "class": "ground",
+  "notes": [
+   "Goblin Guide: creature without evasion"
+  ],
+  "deck_file": "decks/1 Drop Burn/1 Drop Burn.cod"
+ },
+ "pd": {
+  "class": "ground",
+  "notes": [
+   "Tamanoa: creature without evasion"
+  ],
+  "deck_file": "decks/Prevent Damage/Prevent Damage.cod"
+ },
+ "pirates": {
+  "class": "ground",
+  "notes": [
+   "Daring Buccaneer: creature without evasion"
+  ],
+  "deck_file": "decks/Pirates/Pirates.cod"
+ },
+ "redelem": {
+  "class": "ground",
+  "notes": [
+   "Hellspark Elemental: creature without evasion"
+  ],
+  "deck_file": "decks/Red Elementals/Red Elementals.cod"
+ },
+ "sea": {
+  "class": "ground",
+  "notes": [
+   "Trench Gorger: creature without evasion"
+  ],
+  "deck_file": "decks/Sea Creatures/Sea Creatures.cod"
+ },
+ "selesnyav2": {
+  "class": "ground",
+  "notes": [
+   "Feed the Clan: oracle: permanent cards onto the battlefield (not reviewed)"
+  ],
+  "deck_file": "decks/Selesnya Lifegain/Selesnya Lifegain.cod"
+ },
+ "shadowborn": {
+  "class": "ground",
+  "notes": [
+   "Shadowborn Apostle: creature without evasion"
+  ],
+  "deck_file": "decks/Shadowborn Apostle/Shadowborn Apostle.cod"
+ },
+ "slivers": {
+  "class": "ground",
+  "notes": [
+   "Aether Vial: oracle: creature card with mana value equal to the number of charge counters on this artifact from your hand onto the battlefield (not reviewed)"
+  ],
+  "deck_file": "decks/Slivers/Slivers.txt"
+ },
+ "snow": {
+  "class": "ground",
+  "notes": [
+   "Rimefeather Owl: evasive creature (Flying)",
+   "Boreal Druid: creature without evasion"
+  ],
+  "deck_file": "decks/Snow/Snow.cod"
+ },
+ "soldiers": {
+  "class": "ground",
+  "notes": [
+   "Champion of the Parish: creature without evasion"
+  ],
+  "deck_file": "decks/Soldiers/Soldiers.cod"
+ },
+ "spirits": {
+  "class": "ground",
+  "notes": [
+   "Geist of Saint Traft: a creature that also makes or takes creatures (not reviewed)"
+  ],
+  "deck_file": "decks/Spirits/Spirits.cod"
+ },
+ "stompy": {
+  "class": "ground",
+  "notes": [
+   "Apex Altisaur: creature without evasion"
+  ],
+  "deck_file": "decks/Stompy Surprise/Stompy Surprise.cod"
+ },
+ "stuffy": {
+  "class": "ground",
+  "notes": [
+   "Stuffy Doll: creature without evasion"
+  ],
+  "deck_file": "decks/Stuffy Doll/Stuffy Doll.cod"
+ },
+ "th": {
+  "class": "no_attacker",
+  "notes": [],
+  "deck_file": "decks/Treasure Hunt/Treasure Hunt.txt"
+ },
+ "vampires": {
+  "class": "ground",
+  "notes": [
+   "Falkenrath Pit Fighter: creature without evasion"
+  ],
+  "deck_file": "decks/Vampires/Vampires.cod"
+ },
+ "whiteknights": {
+  "class": "ground",
+  "notes": [
+   "Dauntless Bodyguard: creature without evasion"
+  ],
+  "deck_file": "decks/White Knights/White Knights.cod"
+ },
+ "worldfire": {
+  "class": "ground",
+  "notes": [
+   "Keldon Halberdier: creature without evasion"
+  ],
+  "deck_file": "decks/Worldfire/Worldfire.cod"
+ },
+ "zombies": {
+  "class": "ground",
+  "notes": [
+   "Blood Scrivener: creature without evasion"
+  ],
+  "deck_file": "decks/Zombies/Zombies.cod"
+ }
+}
