@@ -2063,6 +2063,10 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 if (!d->params.transform_back_name.empty()
                     || !d->params.transform_front_name.empty())           { transform = true; }
                 if (d->params.steal_tap_count > 0)                       { tap_steal = true; }
+                // Ancestor's Prophet (Clerics C) rides the same stamp: it gates the hand-source scan that lets
+                // a Prophet the plan casts tap itself. (The stamp also turns off the audit's goal fold, which
+                // only costs that fold -- never play.)
+                if (d->params.tap_subtype_cost_count > 0)                { tap_steal = true; }
                 if (d->params.enters_look_top_land_or_hand) { look_top_watcher = true; }
                 if (d->params.etb_untap_lands > 0 || d->params.untap_x_mana_sources
                     || !d->params.mana_requires_land_subtype.empty() || d->params.untap_creature_cost.has_value()

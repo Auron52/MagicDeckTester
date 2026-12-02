@@ -1972,6 +1972,7 @@ function queueActivation(src, opt, clickedNum){
     : opt.verb==='landsearch' ? `${src}: sacrificing it to search for land(s). Commit the phase to resolve it — you pick WHICH lands as it resolves.`
     : opt.verb==='steal' ? `${src}: tapping five untapped Vampires to gain control of a creature. Commit the phase to resolve it — you pick the creature, then the five Vampires to tap, as it resolves.`
     : opt.verb==='transform' ? `${src}: paying {B} to transform it into Lord of Lineage (other Vampires get +2/+2). Commit the phase to resolve it.`
+    : opt.verb==='tapgain' ? `${src}: tapping five untapped Clerics to gain 10 life. Commit the phase to resolve it — you pick the five Clerics to tap as it resolves.`
     : opt.verb==='face_up' ? `${src}: turning it FACE UP (a special action — pays its morph/megamorph cost) at this point in your line. Queue it before or after your spells as you want it.`
     : opt.verb==='pod' ? `${src}: tapping it and sacrificing a creature to fetch ${opt.name}. You pick the victim when committing.`
     : opt.verb==='ooze' ? `${src}: paying {G} to exile ${opt.name} from a graveyard. Commit the phase to resolve it.`
@@ -3046,6 +3047,7 @@ function renderPlanbar() {
               : p.verb==='landsearch' ? ' ⟳ sac → search for lands'
               : p.verb==='steal'     ? ' ⟳ tap 5 Vampires → steal'
               : p.verb==='transform' ? ' ⟳ transform'
+              : p.verb==='tapgain'   ? ' ⟳ tap 5 Clerics → +10 life'
               : p.verb==='face_up'   ? ' ↑ turn face up'
               : p.verb==='sacnamed'  ? ' ⟳ sac six → ' + (p.name||'Demon')
               : p.verb==='equip'     ? ' ⟳ equip'
@@ -4947,6 +4949,7 @@ function activationPickerHtml(pick){
                    : o.verb==='landsearch' ? `${o.name} — sacrifice it: search for land(s) (you pick them as it resolves)`
                    : o.verb==='steal'     ? `${o.name} — tap five untapped Vampires: gain control of target creature (you pick it and the five as it resolves)`
                    : o.verb==='transform' ? `${o.name} — {B}: transform it into Lord of Lineage`
+                   : o.verb==='tapgain'   ? `${o.name} — tap five untapped Clerics: gain 10 life (you pick the five as it resolves)`
                    : o.verb==='sacnamed'  ? (o.name==='(no fetch)' ? `{B}, sacrifice six: search for a Demon and find nothing (still shuffles)`
                                                                    : `{B}, sacrifice six: put ${o.name} onto the battlefield (you pick the six as it resolves)`)
                    // Always the single activation now: the go-off count is filtered out of the click

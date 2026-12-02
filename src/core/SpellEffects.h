@@ -40901,6 +40901,27 @@ inline int StealColourMaskOf(const Card& c)
 inline int StealFreeCode(int colour_mask, bool tap_live) { return 1 + colour_mask + (tap_live ? 32 : 0); }
 inline int StealFreeCodeOf(const GameState& s, const Permanent& q)
 { return StealFreeCode(StealColourMaskOf(q.card), StealBodyTapAbilityLive(s, q)); }
+// ANCESTOR'S PROPHET's classification (TapSubtypeLifegain; Clerics C). The steal's FREE code asks "would
+// tapping this body forfeit a {T} ability it could use NOW?" -- and for Speaker of the Heavens below its
+// life gate the answer is "no", so the steal files it with the inert bodies (Soul Warden). For the LIFEGAIN
+// cost that answer is wrong: the +10 is exactly what lifts the gate, so the Speaker's {T} becomes usable the
+// moment this activation resolves. Filed with the dead bodies, the class's lowest-number fold could tap the
+// very Speaker the gain is for, and "Prophet with four other Clerics, then Speaker makes an Angel" would be
+// unfindable whenever Speaker had the lower number. So here a body whose ONLY obstacle is a relative life gate
+// (untapped, able to {T} -- CR 302.6) counts as live-{T}. Prophet-only: the steal and convoke keep their codes
+// (ConvokeBodyTapAbilityLive is untouched), so Vampires stays byte-identical.
+inline bool LifegainCostBodyTapAbilityLive(const GameState& s, const Permanent& q)
+{
+    if (StealBodyTapAbilityLive(s, q)) { return true; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+    return d != nullptr && d->params.tap_token_cost.has_value() && d->params.tap_token_min_life_above_start > 0
+        && !q.tapped && CanTapNow(q, s.battlefield);
+}
+inline int TapCostFreeCodeOf(const GameState& s, const Permanent& q, bool lifegain)
+{
+    return lifegain ? StealFreeCode(StealColourMaskOf(q.card), LifegainCostBodyTapAbilityLive(s, q))
+                    : StealFreeCodeOf(s, q);
+}
 // The ATTACK-body identity key (see the block note). Built on LandfallTargetFoldKey's exhaustive state
 // fold, over a copy with the fields that fold refuses to key -- until-end-of-turn bonuses and keywords,
 // the once-each-turn flag, `tapped` -- cleared and then mixed back in BY VALUE: a team pump that hits
@@ -40937,7 +40958,7 @@ inline std::uint64_t StealAttackBodyKey(const GameState& s, const Permanent& q)
 // short of members -- a stale variant, a clean no-op). Deterministic: every slot takes the
 // lowest-numbered untapped matching body not already taken.
 inline std::vector<int> ResolveStealBodies(const GameState& s, int controller, const std::string& sub,
-                                           const StealTapSpec& spec)
+                                           const StealTapSpec& spec, bool lifegain = false)
 {
     std::vector<int> out;
     std::vector<char> used(s.battlefield.size(), 0);
@@ -40974,7 +40995,7 @@ inline std::vector<int> ResolveStealBodies(const GameState& s, int controller, c
         {
             const int code = -v;
             ok = take_best([&](const Permanent& q)
-                           { return StealBodyIsFree(s, q) && StealFreeCodeOf(s, q) == code; });
+                           { return StealBodyIsFree(s, q) && TapCostFreeCodeOf(s, q, lifegain) == code; });
         }
         if (!ok) { return {}; }
     }
@@ -41006,6 +41027,22 @@ inline bool StealTargetLegal(const Permanent& q, int controller)
     return q.controller_index != controller && (q.card.IsCreature() || q.is_animated);
 }
 inline int StealSourceTapCount(const CardDefinition& d) { return d.params.steal_tap_count; }
+// THE "TAP N UNTAPPED <SUBTYPE> YOU CONTROL" COST, per mode: Captivating Vampire's steal (steal_tap_*) and
+// Ancestor's Prophet's lifegain (tap_subtype_cost_*). One reader so the enumerator, the subset rules, the
+// liveness check and the payer can never read different params for the same activation.
+inline int TapSubtypeCostCount(const CardDefinition& d, PermAbilityMode m)
+{
+    if (m == PermAbilityMode::TapSubtypeSteal)    { return d.params.steal_tap_count; }
+    if (m == PermAbilityMode::TapSubtypeLifegain) { return d.params.tap_subtype_cost_count; }
+    return 0;
+}
+inline const std::string& TapSubtypeCostSubtype(const CardDefinition& d, PermAbilityMode m)
+{
+    static const std::string kNone;
+    if (m == PermAbilityMode::TapSubtypeSteal)    { return d.params.steal_tap_subtype; }
+    if (m == PermAbilityMode::TapSubtypeLifegain) { return d.params.tap_subtype_cost_subtype; }
+    return kNone;
+}
 
 // ---- KESSIG WOLF RUN: "{X}{R}{G}, {T}: Target creature gets +X/+0 and gains trample until end of turn."
 // (PermAbilityMode::TapTargetPump; CardParams::tap_target_pump_*; 2026-10-22.)
@@ -43352,6 +43389,30 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
                 if (untapped < sd2->params.steal_tap_count) { return false; }
             }
         }
+        // Ancestor's Prophet: the FIVE BODIES are the whole cost (no target, no mana). Pinned: the pinned
+        // classes still have their untapped members (ResolveStealBodies, the lifegain classification) --
+        // NO SUBSTITUTION. Unpinned (human play): enough untapped Clerics.
+        if (mode == PermAbilityMode::TapSubtypeLifegain)
+        {
+            const CardDefinition* ld = CardDatabase::Instance().LookupCached(p.card);
+            if (ld == nullptr || ld->params.tap_subtype_cost_count <= 0 || ld->params.tap_subtype_lifegain <= 0)
+            { return false; }
+            const std::string& lsub = ld->params.tap_subtype_cost_subtype;
+            const StealTapSpec* lspec = stealspec::Get(g_steal_pin.spec);
+            if (lspec != nullptr)
+            {
+                if (ResolveStealBodies(state, controller, lsub, *lspec, /*lifegain=*/true).empty()) { return false; }
+            }
+            else
+            {
+                int untapped = 0;
+                for (const Permanent& q : state.battlefield)
+                {
+                    if (q.controller_index == controller && !q.tapped && PermCountsAsSubtype(q, lsub)) { ++untapped; }
+                }
+                if (untapped < ld->params.tap_subtype_cost_count) { return false; }
+            }
+        }
         // Shadowborn Apostle: "Sacrifice six creatures named ~" is part of the COST (CR 602.2b), so the
         // activation is impossible without six copies -- checked before the {B} is paid. Pinned (the
         // searched readiness-count code): THAT composition must still be realisable (ResolveSacNamedBodies),
@@ -43581,6 +43642,8 @@ inline const char* PermAbilityLabel(PermAbilityMode mode)
         case PermAbilityMode::TapSubtypeSteal:
                                               return "tap five untapped Vampires: gain control of target creature";
         case PermAbilityMode::TransformSelf:  return "transform it (you control five or more Vampires)";
+        case PermAbilityMode::TapSubtypeLifegain:
+                                              return "tap five untapped Clerics: gain 10 life";
         case PermAbilityMode::TapTargetPump:
         case PermAbilityMode::TargetPump:     return "target creature gets a pump until end of turn";
         case PermAbilityMode::UntapLand:      return "untap target land";
@@ -43621,15 +43684,15 @@ inline const char* PermAbilityLabel(PermAbilityMode mode)
 //     inside the window): FREE bodies first, then the lowest-power attackers, by card number.
 // Returns false, tapping nothing, when the bodies cannot be found (unreachable after the liveness
 // check -- kept so no future caller can turn a stale plan into a free steal).
-inline bool PayTapSubtypeCost(GameState& state, int controller, const CardDefinition& sd,
-                              const std::string& src_name, int spec_id)
+// `lifegain` = Ancestor's Prophet's cost (TapSubtypeLifegain): the same payer, its own count / subtype and
+// its own FREE classification (TapCostFreeCodeOf) -- see the callers in ApplyPermAbility.
+inline bool PayTapSubtypeCost(GameState& state, int controller, int n, const std::string& sub,
+                              const std::string& src_name, int spec_id, bool lifegain = false)
 {
-    const int n = sd.params.steal_tap_count;
-    const std::string& sub = sd.params.steal_tap_subtype;
     if (n <= 0) { return false; }
     const StealTapSpec* spec = stealspec::Get(spec_id);
     std::vector<int> chosen;
-    if (spec != nullptr) { chosen = ResolveStealBodies(state, controller, sub, *spec); }
+    if (spec != nullptr) { chosen = ResolveStealBodies(state, controller, sub, *spec, lifegain); }
     if (g_play_loyalty_chooser != nullptr && !g_tap_speculating)
     {
         std::vector<int> picked;
@@ -44822,7 +44885,8 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             if (ti < 0) { break; }   // the pinned target is gone (unreachable after the liveness check)
             const int target_number = state.battlefield[static_cast<std::size_t>(ti)].card.m_number;
             // 2. THE COST: tap the five (sick bodies and this creature itself included).
-            if (!PayTapSubtypeCost(state, controller, *d, src_name, pin.spec)) { break; }
+            if (!PayTapSubtypeCost(state, controller, d->params.steal_tap_count, d->params.steal_tap_subtype,
+                                   src_name, pin.spec)) { break; }
             // 3. THE EFFECT (layer 2 control, layer 4 type -- both permanent: the ability has no
             //    duration, 2010-08-15 ruling). Owner unchanged: sacrificed later it goes to its OWNER's
             //    graveyard (SacrificePermanentAt). gained_control_this_turn = CR 302.6 sickness by
@@ -44844,6 +44908,27 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
                 }
                 break;
             }
+            break;
+        }
+        case PermAbilityMode::TapSubtypeLifegain:
+        {
+            // Ancestor's Prophet: "Tap five untapped Clerics you control: You gain 10 life." No mana, no
+            // target; the caller checked PermAbilitySourceLive under the same pin. The pin's tap spec is
+            // CONSUMED here (StealPinScope -- installed for every ActivatePermAbility in both worlds).
+            const StealPin pin = g_steal_pin;
+            g_steal_pin = StealPin{};
+            const int amt = d->params.tap_subtype_lifegain;
+            if (amt <= 0) { break; }
+            // 1. THE COST (CR 601.2h): the five bodies, by the one shared payer and the lifegain classes.
+            if (!PayTapSubtypeCost(state, controller, d->params.tap_subtype_cost_count,
+                                   d->params.tap_subtype_cost_subtype, src_name, pin.spec, /*lifegain=*/true))
+            { break; }
+            // 2. THE EFFECT: ONE GainLife = ONE life-gain event (CR 119.10) -- Voice of the Blessed and
+            //    Heliod each see one gain; routing through GainLife fires every watcher and bumps
+            //    life_gained_this_turn.
+            GainLife(state, controller, amt);
+            if (g_play_event_sink && !g_tap_speculating)
+            { EmitPlayEvent(state.turn_number, "lifegain", src_name + ": gain " + std::to_string(amt) + " life"); }
             break;
         }
         case PermAbilityMode::SacNamedTutorPut:

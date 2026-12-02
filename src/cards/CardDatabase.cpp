@@ -3140,6 +3140,9 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     // CardParams for each field's oracle clause.
     p.steal_tap_count    = params.value("steal_tap_count", 0);
     p.steal_tap_subtype  = params.value("steal_tap_subtype", std::string{});
+    p.tap_subtype_cost_count   = params.value("tap_subtype_cost_count", 0);          // Ancestor's Prophet
+    p.tap_subtype_cost_subtype = params.value("tap_subtype_cost_subtype", std::string{});
+    p.tap_subtype_lifegain     = params.value("tap_subtype_lifegain", 0);
     p.steal_adds_subtype = params.value("steal_adds_subtype", std::string{});
     p.transform_back_name  = params.value("transform_back_name", std::string{});
     p.transform_front_name = params.value("transform_front_name", std::string{});

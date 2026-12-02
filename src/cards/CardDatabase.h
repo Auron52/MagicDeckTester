@@ -5874,6 +5874,14 @@ struct CardParams
     int                      steal_tap_count = 0;
     std::string              steal_tap_subtype;
     std::string              steal_adds_subtype;
+    // Ancestor's Prophet (Clerics C): "Tap five untapped Clerics you control: You gain 10 life."
+    // PermAbilityMode::TapSubtypeLifegain -- the SAME "tap N untapped <subtype> you control" cost as the
+    // steal (no {T}: sick bodies and the source itself pay; one shared payer, PayTapSubtypeCost), with a
+    // flat life gain instead of the steal. Its own params rather than steal_tap_count, which drags in the
+    // steal's target legality, SubtypeCountUpperBound's +1 and steal_adds_subtype. 0 / empty = none.
+    int                      tap_subtype_cost_count = 0;
+    std::string              tap_subtype_cost_subtype;
+    int                      tap_subtype_lifegain = 0;
     // Bloodline Keeper // Lord of Lineage: "{B}: Transform this creature. Activate only if you control
     // five or more Vampires." PermAbilityMode::TransformSelf -- NO {T} (legal while sick or tapped).
     //   transform_back_name  -- on the FRONT entry: the back face's DB entry (the permanent swaps to it

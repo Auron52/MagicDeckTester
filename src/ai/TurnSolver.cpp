@@ -20447,6 +20447,7 @@ static int VampArrivalsBeforeBlood(const GameState& state, const std::vector<Act
         const Action& d = cands[static_cast<std::size_t>(idx)];
         if (d.kind == Action::Kind::ActivatePermAbility
             && (d.ability_mode == Action::AbilityMode::TapSubtypeSteal
+                || d.ability_mode == Action::AbilityMode::TapSubtypeLifegain
                 || d.ability_mode == Action::AbilityMode::TransformSelf)) { bands = true; break; }
     }
     const Action& blood = cands[static_cast<std::size_t>(sel[pb])];
@@ -20585,6 +20586,7 @@ static bool SubsetVampOutletInvalid(const GameState& state, const std::vector<Ac
         }
         if (c.kind == Action::Kind::ActivatePermAbility
             && (c.ability_mode == Action::AbilityMode::TapSubtypeSteal
+                || c.ability_mode == Action::AbilityMode::TapSubtypeLifegain   // Ancestor's Prophet (Clerics C)
                 || c.ability_mode == Action::AbilityMode::TransformSelf))
         {
             if ((c.needs_cast_mask & 1) != 0 && puts_name(c.card_name.str()) == 0) { return true; }   // 6a
@@ -20592,8 +20594,9 @@ static bool SubsetVampOutletInvalid(const GameState& state, const std::vector<Ac
             if (c.vamp_casts_needed > 0 && sd6 != nullptr)
             {
                 const bool steal = c.ability_mode == Action::AbilityMode::TapSubtypeSteal;
-                const std::string& sub = steal ? sd6->params.steal_tap_subtype
-                                               : sd6->params.transform_min_controlled_subtype;
+                const std::string& sub = c.ability_mode == Action::AbilityMode::TransformSelf
+                                       ? sd6->params.transform_min_controlled_subtype
+                                       : TapSubtypeCostSubtype(*sd6, c.ability_mode);
                 int adds = 0;
                 for (int jdx : sel)
                 {
@@ -20925,7 +20928,8 @@ static void BuildVampRulePre(const GameState& state, const std::vector<Action>& 
         x.rank = trailing ? TrailingRankOf(prov, state, c) : 0;   // TrailingRankOf is 0 off the trailing kinds
         x.band = static_cast<std::int8_t>(TrailingBandOf(c));
         const bool st6 = c.kind == Action::Kind::ActivatePermAbility
-            && (c.ability_mode == Action::AbilityMode::TapSubtypeSteal || c.ability_mode == Action::AbilityMode::TransformSelf);
+            && (c.ability_mode == Action::AbilityMode::TapSubtypeSteal || c.ability_mode == Action::AbilityMode::TransformSelf
+                || c.ability_mode == Action::AbilityMode::TapSubtypeLifegain);
         if (st6) { b |= kVfSt6; }
         if (st6 && c.ability_mode == Action::AbilityMode::TapSubtypeSteal) { b |= kVfSteal; }
         if (st6 && (c.needs_cast_mask & 1) != 0) { b |= kVfNeedsSrc; }
@@ -20950,9 +20954,9 @@ static void BuildVampRulePre(const GameState& state, const std::vector<Action>& 
         // rule 6: the steal / transform subtype (6b)
         if (st6 && c.vamp_casts_needed > 0 && d != nullptr)
         {
-            const bool steal = c.ability_mode == Action::AbilityMode::TapSubtypeSteal;
-            const int k = sub_index(subs6, nsubs6, steal ? d->params.steal_tap_subtype
-                                                        : d->params.transform_min_controlled_subtype);
+            const int k = sub_index(subs6, nsubs6, c.ability_mode == Action::AbilityMode::TransformSelf
+                                                        ? d->params.transform_min_controlled_subtype
+                                                        : TapSubtypeCostSubtype(*d, c.ability_mode));
             if (k < 0) { return; }
             x.r6_sub = static_cast<std::int8_t>(k);
         }
@@ -28718,6 +28722,7 @@ static SubsetFilterPre BuildSubsetFilterPre(const GameState& state, const std::v
             // Vampires B: the steal / the transform (rule 6 -- the hand-source cast, the arrivals).
             || (a.kind == Action::Kind::ActivatePermAbility
                 && (a.ability_mode == Action::AbilityMode::TapSubtypeSteal
+                    || a.ability_mode == Action::AbilityMode::TapSubtypeLifegain   // Ancestor's Prophet (rule 6)
                     || a.ability_mode == Action::AbilityMode::TransformSelf))
             // Morph: a hand-source TRAIL flip (rule 6c -- the face-down cast it needs).
             || (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::TurnFaceUpLate
@@ -36866,7 +36871,10 @@ enum : uint64_t {
     kActFadeExile = 225,
     // Assault Formation's toughness-only team pump with mana FLOATING in main 1 (deck_has_toughness_damage): its
     // value min(float, the pump's mana value) in bits 40+ -- see CollectActivationKeys.
-    kActTeamPumpFloat = 226
+    kActTeamPumpFloat = 226,
+    // Ancestor's Prophet (Clerics C): "Tap five untapped Clerics you control" -- floor(untapped Clerics / 5) in
+    // bits 40+, so a second activation in the same main re-arms site 9 (the kActSacNamed shape).
+    kActTapSubtypeLive = 227
 };
 inline uint64_t ActKey(int m_number, uint64_t ability)
 { return (static_cast<uint64_t>(static_cast<uint32_t>(m_number)) << 8) | ability; }
@@ -37459,6 +37467,25 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
     if (pp.tap_token_cost.has_value() && pp.tap_token_min_life_above_start > 0 && BpSpeakerGateOn()
         && TapTokenSourceLive(state, p, *d))
     { out.push_back(ActKey(num, kActTapTokenLive)); }
+
+    // ANCESTOR'S PROPHET (Clerics C): "Tap five untapped Clerics you control: You gain 10 life." No {T} and no
+    // mana, so the ability is repeatable while the bodies last -- but a plan holds ONE activation per source
+    // (kDupPermAbil), so the SECOND one (ten or more untapped Clerics) needs a continuation. The key's value is
+    // floor(untapped Clerics / N): the plan's own activation lowers it by one (a NEW key -> site 9 re-plans onto
+    // the next activation), and a cast that brings the count to a multiple of N raises it. Never per body (the
+    // over-arm failure). A COMPLETENESS route, not a lever: without it the second activation is unfindable.
+    if (pp.tap_subtype_cost_count > 0 && pp.tap_subtype_lifegain > 0 && !pp.tap_subtype_cost_subtype.empty())
+    {
+        int untapped = 0;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index == ctrl && !q.tapped && PermCountsAsSubtype(q, pp.tap_subtype_cost_subtype))
+            { ++untapped; }
+        }
+        const int k = untapped / pp.tap_subtype_cost_count;
+        if (k > 0)
+        { out.push_back(ActKey(num, kActTapSubtypeLive) | (static_cast<uint64_t>(std::min(k, 0xFFFF)) << 40)); }
+    }
 }
 
 // MTG_SAC_FODDER_ACT_MAKER: does a permanent we control carry a MANA-COSTED token ability
@@ -43928,18 +43955,30 @@ static int SubtypeCountUpperBound(const GameState& state, const std::string& sub
 //     that order -- the permitted playout policy (the madness / convoke precedent).
 // `hand_src` != nullptr: a Captivating Vampire the SAME plan casts (needs_cast_mask bit0, re-resolved
 // by name at apply): it may tap itself while summoning-sick.
+//
+// ANCESTOR'S PROPHET (mode TapSubtypeLifegain; Clerics C) shares the TAP-SET axis and everything below it:
+// the same body classes, arrivals, count vectors, variant order and rollout-leaf front. It has NO target,
+// so its target axis is one empty slot (enchant_target 0, power 0): the eval reduces to the order "fewest
+// given-up attack power, then fewest arrivals". Its FREE classes use the lifegain classification
+// (TapCostFreeCodeOf -- a Speaker below its gate is a live-{T} body). The steal path is untouched: same
+// classes, same order, same eval (Vampires byte-identical).
 static void EmitStealVariants(const GameState& state, const Card& src_card, const CardDefinition* sd,
-                              bool hand_src, std::vector<Action>& actions)
+                              bool hand_src, std::vector<Action>& actions,
+                              Action::AbilityMode mode = Action::AbilityMode::TapSubtypeSteal)
 {
     const int me = state.active_player_index;
-    const int N  = sd->params.steal_tap_count;
-    const std::string& sub = sd->params.steal_tap_subtype;
+    const bool lifegain = mode == Action::AbilityMode::TapSubtypeLifegain;
+    const int N  = TapSubtypeCostCount(*sd, mode);
+    const std::string& sub = TapSubtypeCostSubtype(*sd, mode);
     if (N <= 0 || N > 8 || sub.empty()) { return; }
+    if (lifegain && sd->params.tap_subtype_lifegain <= 0) { return; }
     // TARGET classes.
     struct Tgt { std::uint64_t key; int rep; int pw; };
     std::vector<Tgt> tgts;
+    if (lifegain) { tgts.push_back(Tgt{ 0, 0, 0 }); }   // no target: one empty slot
     for (const Permanent& q : state.battlefield)
     {
+        if (lifegain) { break; }
         if (!StealTargetLegal(q, me)) { continue; }
         std::uint64_t key = 0;
         if (!LandfallTargetFoldKey(state, q, key))
@@ -43962,7 +44001,7 @@ static void EmitStealVariants(const GameState& state, const Card& src_card, cons
     base.def             = sd;
     base.hand_index      = -1;
     base.sac_source_id   = src_card.m_number;
-    base.ability_mode    = Action::AbilityMode::TapSubtypeSteal;
+    base.ability_mode    = mode;
     base.chosen_x        = 1;
     base.cost            = ManaCost{};
     base.needs_cast_mask = hand_src ? 1 : 0;
@@ -43994,7 +44033,7 @@ static void EmitStealVariants(const GameState& state, const Card& src_card, cons
     for (const Permanent& q : state.battlefield)
     {
         if (q.controller_index != me || q.tapped || !PermCountsAsSubtype(q, sub)) { continue; }
-        if (StealBodyIsFree(state, q)) { add_free(StealFreeCodeOf(state, q), true); continue; }
+        if (StealBodyIsFree(state, q)) { add_free(TapCostFreeCodeOf(state, q, lifegain), true); continue; }
         const std::uint64_t key = StealAttackBodyKey(state, q);
         bool found = false;
         for (Cls& c : cls)
@@ -45359,6 +45398,7 @@ static MadnessBodyBooks MadnessTriggerBooks(const GameState& state, const std::v
         const Action& d = cands[static_cast<std::size_t>(idx)];
         if (d.kind == Action::Kind::ActivatePermAbility
             && (d.ability_mode == Action::AbilityMode::TapSubtypeSteal
+                || d.ability_mode == Action::AbilityMode::TapSubtypeLifegain
                 || d.ability_mode == Action::AbilityMode::TransformSelf)) { bands = true; break; }
     }
     const Action& outlet = cands[static_cast<std::size_t>(sel[po])];
@@ -54115,10 +54155,14 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             {
                 const CardDefinition* hd = CardDatabase::Instance().LookupCached(hc);
                 if (hd == nullptr
-                    || (hd->params.steal_tap_count <= 0 && hd->params.transform_back_name.empty())) { continue; }
+                    || (hd->params.steal_tap_count <= 0 && hd->params.transform_back_name.empty()
+                        && hd->params.tap_subtype_cost_count <= 0)) { continue; }
                 if (std::find(seen_src.begin(), seen_src.end(), hc.m_name) != seen_src.end()) { continue; }
                 seen_src.push_back(hc.m_name);
                 if (hd->params.steal_tap_count > 0 && !human_hs) { EmitStealVariants(state, hc, hd, /*hand_src=*/true, actions); }
+                // Ancestor's Prophet (Clerics C): a Prophet the same plan casts may tap itself (no {T}).
+                if (hd->params.tap_subtype_cost_count > 0 && !human_hs)
+                { EmitStealVariants(state, hc, hd, /*hand_src=*/true, actions, Action::AbilityMode::TapSubtypeLifegain); }
                 if (!hd->params.transform_back_name.empty()) { EmitTransformAction(state, hc, hd, /*hand_src=*/true, actions); }
             }
         }
@@ -55515,6 +55559,11 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // Lineage) carries no transform_back_name, so it emits nothing here.
             if (sd->params.steal_tap_count > 0)
             { EmitStealVariants(state, src.card, sd, /*hand_src=*/false, actions); }
+            // Ancestor's Prophet's "Tap five untapped Clerics you control: You gain 10 life" (Clerics C): the
+            // steal's tap-set axis with no target (EmitStealVariants' lifegain mode), the same one-per-source-
+            // per-plan shape; a second activation comes through site 9 (kActTapSubtypeLive).
+            if (sd->params.tap_subtype_cost_count > 0)
+            { EmitStealVariants(state, src.card, sd, /*hand_src=*/false, actions, Action::AbilityMode::TapSubtypeLifegain); }
             if (!sd->params.transform_back_name.empty())
             { EmitTransformAction(state, src.card, sd, /*hand_src=*/false, actions); }
 
@@ -78580,6 +78629,7 @@ bool TurnSolver::TrailingHasCountBands(const std::vector<Action>& acts)
     {
         if (a.kind == Action::Kind::ActivatePermAbility
             && (a.ability_mode == Action::AbilityMode::TapSubtypeSteal
+                || a.ability_mode == Action::AbilityMode::TapSubtypeLifegain
                 || a.ability_mode == Action::AbilityMode::TransformSelf)) { return true; }
     }
     return false;
@@ -78603,8 +78653,11 @@ static int TrailingRankOf(const DecisionProvider& prov, const GameState& state, 
 }
 static int TrailingBandOf(const Action& a)
 {
+    // Ancestor's Prophet's tap-five shares the steal's band: after the token taps (a Cleric token made
+    // this pass is one more body it can tap), before any transform and any sacrifice.
     if (a.kind == Action::Kind::ActivatePermAbility
-        && a.ability_mode == Action::AbilityMode::TapSubtypeSteal) { return 1; }
+        && (a.ability_mode == Action::AbilityMode::TapSubtypeSteal
+            || a.ability_mode == Action::AbilityMode::TapSubtypeLifegain)) { return 1; }
     if (a.kind == Action::Kind::ActivatePermAbility
         && a.ability_mode == Action::AbilityMode::TransformSelf)   { return 2; }
     if (a.kind == Action::Kind::SacCreatureOutlet)                 { return 3; }
@@ -98735,6 +98788,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             if (a.kind == Action::Kind::ActivatePermAbility
                 && (a.ability_mode == Action::AbilityMode::TransformSelf
                     || a.ability_mode == Action::AbilityMode::TapSubtypeSteal
+                    || a.ability_mode == Action::AbilityMode::TapSubtypeLifegain
                     || a.ability_mode == Action::AbilityMode::TapBlood
                     || a.ability_mode == Action::AbilityMode::BloodDraw)) { return true; }
             if (a.kind == Action::Kind::ActivatePump && a.gy_exile_mode == 4) { return true; }
@@ -99729,6 +99783,7 @@ static bool PlanActionMayGainLife(const Action& a, bool enter_watch)
                 || (pp.sac_creature_outlet && pp.dies_trigger_self_gain > 0);
         case Action::Kind::ActivatePermAbility:
             return a.ability_mode == Action::AbilityMode::TapLifegain
+                || a.ability_mode == Action::AbilityMode::TapSubtypeLifegain   // Ancestor's Prophet's +10
                 || a.ability_mode == Action::AbilityMode::SacLifePerCreature
                 || (a.ability_mode == Action::AbilityMode::Drain && DrainGainPerActivation(pp) > 0);
         case Action::Kind::JitteModeAbility:      return a.gy_exile_mode == 2;
@@ -100715,6 +100770,28 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
                     || PlanActionMayGainLife(a, enter_watch))
                 { mask |= 1 << 9; break; }
             }
+        }
+    }
+    // Ancestor's Prophet's SECOND activation (kActTapSubtypeLive): a plan holding a Prophet activation while the
+    // untapped Clerics now plus the ones the plan can add reach 2N leaves N for another activation -- the key's
+    // value drops by one, and the continuation is where that activation is offered. Conservative (a superset:
+    // the key's delta is the exact gate); only a plan holding the activation is touched.
+    if ((mask & (1 << 9)) == 0 && TurnSolver::PostEntryBreakpointClassOn())
+    {
+        for (const Action& a : p.actions)
+        {
+            if (a.kind != Action::Kind::ActivatePermAbility || a.ability_mode != Action::AbilityMode::TapSubtypeLifegain)
+            { continue; }
+            const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+            if (d == nullptr || d->params.tap_subtype_cost_count <= 0) { continue; }
+            const std::string& sub = d->params.tap_subtype_cost_subtype;
+            int bodies = static_cast<int>(StealBodyArrivals(state, sub).size());
+            for (const Permanent& q : state.battlefield)
+            {
+                if (q.controller_index == state.active_player_index && !q.tapped && PermCountsAsSubtype(q, sub))
+                { ++bodies; }
+            }
+            if (bodies >= 2 * d->params.tap_subtype_cost_count) { mask |= 1 << 9; break; }
         }
     }
     // Raggadragga (Boars I3b): a plan that can fire its cast trigger can untap a tapped mana creature mid-phase
@@ -146495,6 +146572,16 @@ static std::string BoardActivationIllegalReason(const GameState& s, const TurnSo
         if (d && d->params.steal_tap_count <= 0)
         { return "'" + name + "' has no tap-Vampires-to-gain-control ability"; }
     }
+    // --- tapgain= (Ancestor's Prophet): source presence and the ability on that card; the five untapped
+    // Clerics are NOT asserted (the line's own casts can supply them -- the LegalNotEnumerated grade).
+    for (const std::string& name : spec.tap_gains)
+    {
+        if (!live(name))
+        { return "you control no '" + name + "' to activate"; }
+        const CardDefinition* d = def_of(name);
+        if (d && d->params.tap_subtype_cost_count <= 0)
+        { return "'" + name + "' has no tap-creatures-to-gain-life ability"; }
+    }
     // --- sacnamed= (Shadowborn Apostle): the value is the DEMON (or "(no fetch)"). The six copies are
     // NOT asserted -- the line's own casts can supply them (the LegalNotEnumerated grade).
     for (const std::string& fetch : spec.sac_nameds)
@@ -147349,6 +147436,7 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                       spec.tap_lifes.empty() && spec.aura_swaps.empty()
                       && spec.land_searches.empty()
                       && spec.steals.empty() && spec.transforms.empty() && spec.face_ups.empty()
+                      && spec.tap_gains.empty()
                       && spec.face_downs.empty() && spec.face_down_ups.empty()
                       && spec.sac_nameds.empty()
                       && spec.untap_acts.empty() && spec.tap_draws.empty()
@@ -147538,6 +147626,9 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
     std::vector<std::string> sortedSteals = spec.steals;
     std::sort(sortedSteals.begin(), sortedSteals.end());
     const bool steal_declared = !spec.steals.empty();
+    std::vector<std::string> sortedTapGains = spec.tap_gains;   // tapgain= (Ancestor's Prophet)
+    std::sort(sortedTapGains.begin(), sortedTapGains.end());
+    const bool tapgain_declared = !spec.tap_gains.empty();
     std::vector<std::string> sortedTransforms = spec.transforms;
     std::sort(sortedTransforms.begin(), sortedTransforms.end());
     const bool transform_declared = !spec.transforms.empty();
@@ -147652,6 +147743,7 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
         std::vector<std::string> teamPumpNames;   // ActivatePump mode 9 (human play): ALWAYS teampump=
         std::vector<std::string> landSearchNames;
         std::vector<std::string> stealNames;
+        std::vector<std::string> tapGainNames;
         std::vector<std::string> transformNames;
         std::vector<std::string> faceUpNames;
         std::vector<int> jitteModes, gyExileModes;
@@ -147787,6 +147879,9 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
             if (steal_declared && a.kind == Action::Kind::ActivatePermAbility
                 && a.ability_mode == Action::AbilityMode::TapSubtypeSteal)
             { stealNames.push_back(a.card_name); continue; }
+            if (tapgain_declared && a.kind == Action::Kind::ActivatePermAbility
+                && a.ability_mode == Action::AbilityMode::TapSubtypeLifegain)
+            { tapGainNames.push_back(a.card_name); continue; }
             if (transform_declared && a.kind == Action::Kind::ActivatePermAbility
                 && a.ability_mode == Action::AbilityMode::TransformSelf)
             { transformNames.push_back(a.card_name); continue; }
@@ -148054,6 +148149,12 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
             std::vector<std::string> v2 = stealNames;
             std::sort(v2.begin(), v2.end());
             if (v2 != sortedSteals) { continue; }
+        }
+        if (tapgain_declared)
+        {
+            std::vector<std::string> v2 = tapGainNames;
+            std::sort(v2.begin(), v2.end());
+            if (v2 != sortedTapGains) { continue; }
         }
         if (transform_declared)
         {
@@ -151225,7 +151326,8 @@ static const char* PlanDumpModeName(PermAbilityMode m)
         "SacNamedTutorPut", "TargetPump", "UntapLand", "FigureTwo", "FigureFour", "FigureEight",
         "ThresholdLoot", "CounterDestroyArtEnch", "TurnFaceUp", "TurnFaceUpLate", "SelfBounce", "TapTutorPut", "TapTreasure",
         "SelfPing", "TapPing", "TapFight", "SacTutorTop", "FadeExileCreature", "TeamBasePT",
-        "GrantAttackDespiteDefender", "ExchangeLifeToughness"
+        "GrantAttackDespiteDefender", "ExchangeLifeToughness",
+        "TapSubtypeLifegain"
     };
     const int i = static_cast<int>(m);
     if (i >= 0 && i < static_cast<int>(sizeof(kNames) / sizeof(kNames[0]))) { return kNames[i]; }

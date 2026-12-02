@@ -434,6 +434,13 @@ enum class PermAbilityMode
     // {T}: Exchange your life total with this creature's toughness  (Tree of Redemption; CardParams::
     // tap_exchange_life_toughness). A {T} mode, single emission; ResolveExchangeLifeToughness. Appended LAST.
     ExchangeLifeToughness,
+    // Tap five untapped Clerics you control: You gain 10 life  (Ancestor's Prophet; CardParams::
+    // tap_subtype_cost_count / _subtype / tap_subtype_lifegain; Clerics C). The TapSubtypeSteal COST with a
+    // flat gain for its effect: NO {T} on the source (it may be one of the five, sick or not -- CR 302.6
+    // restricts only {T}/{Q}), so it is in PermAbilityTaps' exclusion list. WHICH five bodies is SEARCHED
+    // (the interned tap spec, StealPin.spec); one shared payer (PayTapSubtypeCost) in both worlds. Emitted
+    // out of band (never a K block). Appended LAST.
+    TapSubtypeLifegain,
 };
 // Is `m` one of the two morph turn-face-up modes?
 inline bool IsTurnFaceUpMode(PermAbilityMode m)
@@ -463,6 +470,7 @@ inline bool PermAbilityTaps(PermAbilityMode m)
         && m != PermAbilityMode::QuestSacLandSearch   // Khalni Heart Expedition: counters + sac, no {T}
         && m != PermAbilityMode::ReconfigureUnattach  // Lizard Blades: "{2}: unattach" -- no {T}
         && m != PermAbilityMode::TapSubtypeSteal      // Captivating Vampire: taps five OTHER bodies
+        && m != PermAbilityMode::TapSubtypeLifegain   // Ancestor's Prophet: taps five Clerics, no {T}
         && m != PermAbilityMode::TransformSelf        // Bloodline Keeper: "{B}: Transform" -- no {T}
         && m != PermAbilityMode::PayCounterSelf       // Walking Ballista: "{4}: put a counter" -- no {T}
         && m != PermAbilityMode::CounterPing          // Walking Ballista: "remove a counter: 1 damage"

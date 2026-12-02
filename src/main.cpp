@@ -517,6 +517,7 @@ static std::vector<std::size_t> DisplayActionOrder(const GameState& s, const Tur
         if (TurnSolver::IsTrailingActivation(a.kind)) { ++trailing; }
         if ((a.kind == Action::Kind::ActivatePermAbility
              && (a.ability_mode == Action::AbilityMode::TransformSelf || a.ability_mode == Action::AbilityMode::TapSubtypeSteal
+                 || a.ability_mode == Action::AbilityMode::TapSubtypeLifegain
                  || a.ability_mode == Action::AbilityMode::TapBlood || a.ability_mode == Action::AbilityMode::BloodDraw))
             || (a.kind == Action::Kind::ActivatePump && a.gy_exile_mode == 4)
             || (a.kind == Action::Kind::SacCreatureOutlet && a.def != nullptr && IsDiscardSacOutlet(a.def->params)))
@@ -3537,6 +3538,13 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
                 else if (ac.kind == Action::Kind::ActivatePermAbility
                          && ac.ability_mode == Action::AbilityMode::TransformSelf)
                 { os << ", \"verb\": \"transform\""; }
+                // Ancestor's Prophet's "Tap five untapped Clerics you control: You gain 10 life" (Clerics C):
+                // no mana cost, so board_acts' affordability probe cannot tell it from a hard cast of a copy
+                // in hand -- the steal= reason. The value is the SOURCE; the five bodies are asked at
+                // resolution (board-click `target` prompts, "tapped to pay its cost (k of 5)").
+                else if (ac.kind == Action::Kind::ActivatePermAbility
+                         && ac.ability_mode == Action::AbilityMode::TapSubtypeLifegain)
+                { os << ", \"verb\": \"tapgain\""; }
                 // MORPH: turn a face-down permanent face up (a special action) -- before the plan's casts
                 // ("first") or after them ("after casts", Den Protector); tutor_target (already
                 // serialised) is the searched regrowth.
@@ -6554,6 +6562,7 @@ static TurnSolver::LineSpec ParseLineSpec(const std::string& spec)
         else if (key == "taplife")   { ls.tap_lifes.push_back(val); }     // Wellwisher "{T}: gain 1 per Elf"
         else if (key == "landsearch"){ ls.land_searches.push_back(val); }
         else if (key == "steal")     { ls.steals.push_back(val); }       // Captivating Vampire's steal (Vampires B)
+        else if (key == "tapgain")   { ls.tap_gains.push_back(val); }    // Ancestor's Prophet (Clerics C)
         else if (key == "sacnamed")  { ls.sac_nameds.push_back(val); }   // Shadowborn Apostle (the Demon)
         else if (key == "transform") { ls.transforms.push_back(val); }
         // Morph (CR 702.37a): this cast of <name> is the face-down cast (facedown=) / the face-down cast turned

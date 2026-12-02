@@ -720,6 +720,10 @@ MANIFEST = {
     # the creature, then the five bodies (the cost), are board-click `target` prompts asked at
     # resolution (SpellEffects.h ApplyPermAbility TapSubtypeSteal -> PayTapSubtypeCost).
     "steal_tap_count":                 ("target",      positive),
+    # Ancestor's Prophet's "Tap five untapped Clerics you control: You gain 10 life" (Clerics C): the five
+    # bodies (the cost) are board-click `target` prompts at resolution (ApplyPermAbility TapSubtypeLifegain
+    # -> PayTapSubtypeCost, the steal's payer). No target of its own.
+    "tap_subtype_cost_count":          ("target",      positive),
     # Bloodline Keeper's {B} transform IN COMBAT (after Mavren Fein's attack token): the `dig` reuse
     # "(combat transform)" (ApplyCombatTransforms). The main-phase transform is the transform= verb.
     "transform_back_name":             ("dig",         truthy),
@@ -1160,6 +1164,8 @@ BOARD_ACTIVATIONS = {
     # Keeper's {B} transform get their OWN verbs for the taplife reason: the list runs two copies of
     # each, so `cast=<name>` cannot be told apart from hard-casting the copy in hand.
     "steal_tap_count":                           ("verb:steal",     positive, None),
+    # Ancestor's Prophet's no-mana tap-five activation: its own verb for the steal= reason (Clerics C).
+    "tap_subtype_cost_count":                    ("verb:tapgain",   positive, None),
     "transform_cost":                            ("verb:transform", truthy,   "transform_cost"),
     # Evolving Wilds / Terramorphic Expanse ({T}, Sacrifice -- cost ""), Myriad Landscape ({2}, {T},
     # Sacrifice) and Khalni Heart Expedition (three quest counters + sacrifice): the landsearch= verb
@@ -2295,6 +2301,9 @@ INERT_PARAMS = {
     # ---- Vampires B (2026-10-18) ----
     "steal_tap_subtype": "Captivating Vampire's cost detail ('Vampires') -- rides steal_tap_count -> target / verb:steal",
     "steal_adds_subtype": "Captivating Vampire's 'It becomes a Vampire' -- a fixed characteristic of the effect, no choice",
+    # ---- Clerics C (2026-12-02) ----
+    "tap_subtype_cost_subtype": "Ancestor's Prophet's cost detail ('Clerics') -- rides tap_subtype_cost_count -> target / verb:tapgain",
+    "tap_subtype_lifegain": "Ancestor's Prophet's fixed gain (10) -- no choice",
     "transform_front_name": "Lord of Lineage's front face -- the card it becomes OFF the battlefield (CR 712.8a), no choice",
     "transform_min_controlled_subtype": "Bloodline Keeper's activation restriction detail (rides transform_cost -> verb:transform)",
     "transform_min_controlled_count": "Bloodline Keeper's activation restriction detail (rides transform_cost -> verb:transform)",
@@ -2542,6 +2551,9 @@ STATE_GATED_TYPES = {
         "the `revive` decision can decline -- it stays in the graveyard' and the hand-built repro "
         "`--claude-play --seed 91011 --choices 0,1,1,0,-1,-1,0,0,1,-1,-1,38` (Stromkirk Condemned discards "
         "Bloodghast on T2; the T3 land drop asks `revive`; docs/design/analysis-Vampires.md).",
+    ("tap_subtype_cost_count", "target"):
+        "Ancestor's Prophet needs five untapped Clerics at once (a mid-game board); its five-body prompts are "
+        "pinned by test/unit/test_ancestors_prophet.cpp 'human play: five target prompts'.",
     ("steal_tap_count", "target"):
         "Captivating Vampire's steal needs five untapped Vampires AND an opponent creature at once (a "
         "late-game, spawn-pattern-dependent board); its target + five-body prompts are pinned by the "
@@ -2861,6 +2873,9 @@ def modeled_tokens(card):
     # Vampires B: Captivating Vampire's "Gain control of target creature" IS the `target` board-click
     # (then the five bodies of its cost, the same prompt) -- PayTapSubtypeCost / ApplyPermAbility.
     if p.get("steal_tap_count", 0) > 0:
+        t.add("target")
+    # Clerics C: Ancestor's Prophet's five bodies are the same `target` board-click (PayTapSubtypeCost).
+    if p.get("tap_subtype_cost_count", 0) > 0:
         t.add("target")
     # Magnetic Theft's "target Equipment ... target creature" IS the two-click `target` decision.
     if p.get("attach_target_equipment"):

@@ -4430,6 +4430,11 @@ public:
         // (board-click `target`), never on the line. EMPTY keeps the legacy name-in-casts matching.
         std::vector<std::string> steals;
         std::vector<std::string> transforms;
+        // "tapgain=<source name>" (Clerics C): Ancestor's Prophet's "Tap five untapped Clerics you control:
+        // You gain 10 life" (PermAbilityMode::TapSubtypeLifegain), naming the SOURCE -- the steal= reason (no
+        // mana cost, and a copy may sit in hand). The five bodies are asked at resolution (board-click
+        // `target`), never on the line. EMPTY keeps the legacy name-in-casts matching.
+        std::vector<std::string> tap_gains;
         // "faceup=<real name>" (also `face_up=`, the plan verb the viewer writes; Morph INT-2b): a main-phase
         // turn-face-up of a face-down permanent (PermAbilityMode::TurnFaceUp / TurnFaceUpLate), naming the REAL
         // card. Its own verb because the action's card is the face ("X (Face-down)") and a copy of X in hand is a
