@@ -5380,6 +5380,11 @@ public:
     // A HARD restriction at every budget (the house PutTargetOk mechanism); MTG_UNPRUNED's Tutor gate opens it.
     PutPolicy PutTargetPolicy(const GameState& s, int controller) const override;
     bool      PutTargetOk(const PutPolicy& pol, const CardDefinition& d) const override;
+    // Assault Formation's {2}{G}: +0/+1 paid from mana FLOATING in main 1 (the combat converter cannot reach a float:
+    // it empties when the phase ends, CR 500.4). The counts the float can fund (1..ceil(float / 3), within the
+    // affordable maximum); the search branches over them beside not activating. Definition in DecisionProviders.cpp.
+    std::vector<int> MainPhaseTeamPumpCounts(const GameState& s, const Permanent& source,
+                                             int max_affordable) const override;
 };
 
 class EnchantedEveningProvider : public DeckProvider

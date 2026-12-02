@@ -861,3 +861,142 @@ TEST_CASE("Walls viewer: teampump= matches only the mode-9 pump; act= Formation 
     CHECK(g.plan_index != pump_index);
     for (const TurnSolver::LineVariant& v : g.variants) { CHECK(v.plan_index != pump_index); }
 }
+
+// ---- the AMENDED GSZ target rules (MTG_WALLS_GSZ_AMENDED, default OFF; an A/B arm, 2026-12-02) ----------------------
+TEST_CASE("Walls GSZ fetch, amended arm: Blossoms before an enabler; Tree with the enabler in hand or a 2nd GSZ")
+{
+    struct ArmOn
+    {
+        ArmOn() { heurarm::t_arm[heurarm::WALLS_GSZ_AMENDED] = 1; }
+        ~ArmOn() { heurarm::t_arm[heurarm::WALLS_GSZ_AMENDED] = -1; }
+    };
+    SUBCASE("default OFF: the early board is the rules arm's exactly")
+    {
+        GameState s = WBase();
+        WPut(s, "Forest", 1); WPut(s, "Plains", 2);
+        CHECK(WGszAdmitted(s) == std::vector<std::string>{ "Birds of Paradise", "Overgrown Battlement",
+                                                           "Arcades, the Strategist" });
+    }
+    SUBCASE("early, no enabler anywhere: Blossoms admitted, Tree still not")
+    {
+        ArmOn on;
+        GameState s = WBase();
+        WPut(s, "Forest", 1); WPut(s, "Plains", 2);
+        CHECK(WGszAdmitted(s) == std::vector<std::string>{ "Birds of Paradise", "Wall of Blossoms",
+                                                           "Overgrown Battlement", "Arcades, the Strategist" });
+    }
+    SUBCASE("Assault Formation in HAND: Tree admitted")
+    {
+        ArmOn on;
+        GameState s = WBase();
+        WPut(s, "Forest", 1); WPut(s, "Plains", 2);
+        WHandOf(s, { "Assault Formation" });
+        CHECK(WPos(WGszAdmitted(s), "Tree of Redemption") >= 0);
+    }
+    SUBCASE("a second GSZ in hand, Arcades in the library, 5 mana next turn: Tree admitted; 4 next turn: not")
+    {
+        ArmOn on;
+        GameState s = WBase();
+        WPut(s, "Forest", 1); WPut(s, "Forest", 2); WPut(s, "Plains", 3); WPut(s, "Temple Garden", 4);
+        WHandOf(s, { "Green Sun's Zenith", "Green Sun's Zenith", "Forest" });
+        CHECK(WPos(WGszAdmitted(s), "Tree of Redemption") >= 0);
+        GameState t = WBase();
+        WPut(t, "Forest", 1); WPut(t, "Forest", 2); WPut(t, "Plains", 3); WPut(t, "Temple Garden", 4);
+        WHandOf(t, { "Green Sun's Zenith", "Green Sun's Zenith" });   // no land in hand: 4 mana next turn
+        CHECK(WPos(WGszAdmitted(t), "Tree of Redemption") < 0);
+        GameState u = WBase();
+        WPut(u, "Forest", 1); WPut(u, "Forest", 2); WPut(u, "Plains", 3); WPut(u, "Temple Garden", 4);
+        WHandOf(u, { "Green Sun's Zenith", "Forest" });               // the only GSZ is the one being cast
+        CHECK(WPos(WGszAdmitted(u), "Tree of Redemption") < 0);
+    }
+    SUBCASE("MTG_WALLS_GSZ_RULES=0: the amended arm adds nothing (it amends the rules)")
+    {
+        ArmOn on;
+        heurarm::t_arm[heurarm::WALLS_GSZ_RULES] = 0;
+        GameState s = WBase();
+        WPut(s, "Forest", 1); WPut(s, "Plains", 2);
+        const std::vector<std::string> a = WGszAdmitted(s);
+        heurarm::t_arm[heurarm::WALLS_GSZ_RULES] = -1;
+        CHECK(a.size() == 6);
+    }
+}
+
+// ---- Assault Formation's +0/+1 off a main-1 FLOAT (analysis-Walls.md, "Float-funded main-1 toughness pump") ---------
+// End to end: test/scenarios/walls_float_funds_formation_pump.json (lethal only through the float pump).
+namespace
+{
+GameState WFloatBoard(int float_green)
+{
+    GameState s = WBase();
+    s.deck_has_toughness_damage = true;
+    WPut(s, "Assault Formation", 9);
+    WPut(s, "Wall of Omens", 1);
+    WPut(s, "Shield Sphere", 2);
+    WPut(s, "Forest", 10);
+    s.floating_mana.green = float_green;
+    return s;
+}
+std::vector<int> WFloatPumpCounts(const GameState& s, bool is_pre_combat)
+{
+    std::vector<int> ks;
+    for (const Action& a : TurnSolver::CollectActionsForTest(s, is_pre_combat))
+    {
+        if (a.kind == Action::Kind::ActivatePump && a.sac_source_id == 9 && a.gy_exile_mode == 2)
+        { ks.push_back(a.chosen_x); }
+    }
+    std::sort(ks.begin(), ks.end());
+    return ks;
+}
+}  // namespace
+
+TEST_CASE("Walls float pump: the provider offers the counts the float funds, only with an attacker")
+{
+    GameState s = WFloatBoard(3);
+    const Permanent& f = WNum(s, 9);
+    CHECK(WProvider().MainPhaseTeamPumpCounts(s, f, 1) == std::vector<int>{ 1 });
+    s.floating_mana.green = 4;   // 4 float + the Forest = 5: one pump affordable, ceil(4/3) = 2 capped at 1
+    CHECK(WProvider().MainPhaseTeamPumpCounts(s, f, 1) == std::vector<int>{ 1 });
+    CHECK(WProvider().MainPhaseTeamPumpCounts(s, f, 2) == std::vector<int>{ 1, 2 });
+    s.floating_mana.green = 1;   // the float funds part of one pump: k = 1 only (k = 2 would be land mana alone)
+    CHECK(WProvider().MainPhaseTeamPumpCounts(s, f, 3) == std::vector<int>{ 1 });
+    s.floating_mana.green = 0;
+    CHECK(WProvider().MainPhaseTeamPumpCounts(s, f, 3).empty());
+    GameState t = WFloatBoard(3);
+    for (Permanent& p : t.battlefield) { if (p.card.IsCreature()) { p.entered_this_turn = true; } }
+    CHECK(WProvider().MainPhaseTeamPumpCounts(t, WNum(t, 9), 1).empty());   // nothing can attack this turn
+}
+
+TEST_CASE("Walls float pump: CollectActions emits it pre-combat with a float, and nowhere else")
+{
+    CHECK(WFloatPumpCounts(WFloatBoard(3), true) == std::vector<int>{ 1 });
+    CHECK(WFloatPumpCounts(WFloatBoard(3), false).empty());   // after combat a +0/+1 changes nothing
+    CHECK(WFloatPumpCounts(WFloatBoard(0), true).empty());    // no float: the combat converter owns it
+    GameState s = WFloatBoard(3);
+    s.deck_has_toughness_damage = false;                      // toughness is not damage: nothing reads it
+    CHECK(WFloatPumpCounts(s, true).empty());
+}
+
+TEST_CASE("Walls float pump: a float beside the pump is a NEW site-9 key (the re-plan onto the float)")
+{
+    GameState start = WFloatBoard(0);
+    const std::vector<uint64_t> pre = TurnSolver::SnapshotActivatableAbilities(start);
+    GameState after = WFloatBoard(3);
+    CHECK(TurnSolver::PostEntryActivationPending(after, pre));
+    // Present at plan start with the same float -> nothing new.
+    CHECK_FALSE(TurnSolver::PostEntryActivationPending(after, TurnSolver::SnapshotActivatableAbilities(after)));
+    // Spending the float (back to none) never arms.
+    CHECK_FALSE(TurnSolver::PostEntryActivationPending(start, TurnSolver::SnapshotActivatableAbilities(after)));
+    // With the plain pump key ALREADY live at plan start (enough lands), the float alone still arms -- pre-combat
+    // only: in the post-combat main there is no float key, so the same float arms nothing.
+    auto rich = [](int fl, Phase ph)
+    {
+        GameState g = WFloatBoard(fl);
+        WPut(g, "Forest", 11); WPut(g, "Forest", 12);
+        g.phase = ph;
+        return g;
+    };
+    CHECK(TurnSolver::PostEntryActivationPending(
+        rich(3, Phase::PreCombatMain), TurnSolver::SnapshotActivatableAbilities(rich(0, Phase::PreCombatMain))));
+    CHECK_FALSE(TurnSolver::PostEntryActivationPending(
+        rich(3, Phase::PostCombatMain), TurnSolver::SnapshotActivatableAbilities(rich(0, Phase::PostCombatMain))));
+}

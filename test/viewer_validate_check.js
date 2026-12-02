@@ -288,8 +288,19 @@ function main() {
       // a card that is already on the battlefield and mis-read as a CheckLine regression.
       if (fr.satisfied_early) { tally.skipped++; continue; }
       const ch = fr.recorded_index;
-      if (!(typeof ch === 'number' && ch >= 0 && ch < (d.plans || []).length)) { continue; }  // a pass
-      const plan = d.plans[ch];
+      if (!(typeof ch === 'number' && ch >= 0)) { continue; }  // a pass
+      // The recorded pick is the plan's ENGINE index (its `index` field), not an array position: the
+      // viewer's display cap (MTG_PLAY_PLANS_CAP) saves a ranked top slice with gaps, so position and
+      // index part ways as soon as one plan is hidden. Anchor on the field exactly as the resolver does
+      // (viewer_protocol_check.py, "Anchor by each stored plan's own index FIELD"); positional lookup is
+      // the fallback for pre-"index"-field references only. Positional lookup rebuilt Walls s9_gi8 T3's
+      // played "Plains; Wall of Omens, Wall of Blossoms" (index 47) as array slot 47 -- index 62, a
+      // labelled known_drops plan with two X=0 Green Sun's Zeniths -- and reported the engine's payment
+      // of THAT plan as a search hole (2026-12-02).
+      const dplans = d.plans || [];
+      let plan = dplans.find(pp => pp && pp.index === ch);
+      if (!plan && dplans.length && !('index' in (dplans[0] || {}))) { plan = dplans[ch]; }
+      if (!plan) { continue; }   // beyond the saved slice: no recorded plan to rebuild the line from
       // A COMBO-OFF plan is committed from its own button (index.html excludes combo_off from the
       // hand-built walk), never as a queued line, so there is no human line here to validate. It
       // only ever "validated" as a bare `cast=<outlet>` name match, which LineSpec's hand-cast

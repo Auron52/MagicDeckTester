@@ -36780,7 +36780,10 @@ enum : uint64_t {
     kActCompanionHand = 224,
     // Parallax Wave (EE lock step 4): a fade counter and an admitted exile target -- a Wave cast this main is newly
     // activatable, which opens site 9 so the same main can exile with it.
-    kActFadeExile = 225
+    kActFadeExile = 225,
+    // Assault Formation's toughness-only team pump with mana FLOATING in main 1 (deck_has_toughness_damage): its
+    // value min(float, the pump's mana value) in bits 40+ -- see CollectActivationKeys.
+    kActTeamPumpFloat = 226
 };
 inline uint64_t ActKey(int m_number, uint64_t ability)
 { return (static_cast<uint64_t>(static_cast<uint32_t>(m_number)) << 8) | ability; }
@@ -37265,6 +37268,26 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
     else if ((pp.discard_team_pump_power > 0 || pp.discard_team_pump_toughness > 0)
              && DiscardTeamPumpLive(state, ctrl, num, std::string()))
     { out.push_back(ActKey(num, kActTeamPump)); }
+    // THE FLOAT-FUNDED TOUGHNESS PUMP (Assault Formation's {2}{G}: +0/+1; analysis-Walls.md, "Float-funded main-1
+    // toughness pump"). A plan applies its casts first, and a payment by a multi-mana source (Overgrown Battlement's
+    // GGG for a {G}) leaves mana FLOATING that nothing in the plan spends and that empties when main 1 ends (CR
+    // 500.4) -- the combat converter never sees it. The pump's plain key above was already present at plan start,
+    // so without its own key the delta rule saw nothing new and no continuation re-planned onto the float: the line
+    // "cast, then pump off the float" was unfindable at every budget. THE KEY: the float beside a live toughness-only
+    // team pump, valued min(float, the pump's mana value) in bits 40+ (capped so a growing float re-opens at most
+    // that many times). Absent with no float, so a plan that spends the float never arms. Pre-combat only, and only
+    // where toughness is combat damage (the CollectActions emission's own gate), so every other deck is unchanged.
+    if (state.deck_has_toughness_damage && state.phase == Phase::PreCombatMain
+        && state.floating_mana.Total() > 0 && pp.team_pump_cost.has_value()
+        && pp.team_pump_power <= 0 && pp.team_pump_tough > 0 && !pp.team_pump_taps_source
+        && !pp.team_pump_mainphase && !pp.team_pump_grants_haste && !pp.team_pump_grants_double_strike
+        && !pp.team_pump_grants_lifelink
+        && ActAffordable(state, ctrl, p.card, pp.team_pump_cost, total_cache))
+    {
+        const int fl = std::min(static_cast<int>(state.floating_mana.Total()),
+                                std::max(1, pp.team_pump_cost->ManaValue()));
+        out.push_back(ActKey(num, kActTeamPumpFloat) | (static_cast<uint64_t>(fl) << 40));
+    }
     // Flinthoof Boar's self haste (ActivatePump mode 6): present exactly while the enumerator would emit it
     // (the shared liveness predicate) and its {R} fits the total -- so a Flinthoof cast mid-plan presents a
     // NEW key, and one already live at plan start (a declined haste) arms nothing.
@@ -56293,7 +56316,16 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // cannot reach is FLOATING mana, which empties when main 1 ends (CR 500.4) -- the mana an
             // unbounded untap loop makes. MainPhaseTeamPumpCounts proposes the lethal count from that
             // float; the variant is mode 2 (ApplyActivatePump: +power AND +toughness to the subtype).
-            else if (sd->params.team_pump_cost.has_value() && sd->params.team_pump_power > 0
+            // A TOUGHNESS-ONLY stacking pump (Assault Formation's "{2}{G}: creatures you control get +0/+1") is the
+            // same shape wherever toughness IS combat damage (GameState::deck_has_toughness_damage: Formation /
+            // Arcades), and only before combat -- after it a +0/+1 changes nothing in a goldfish. Mana floated in
+            // main 1 (Overgrown Battlement's GGG paying a {G}) is lost to the converter there exactly as Ezuri's is,
+            // so without this a line that spends it on the pump was unfindable at every budget
+            // (docs/design/analysis-Walls.md, "Float-funded main-1 toughness pump"). The provider proposes the counts
+            // (WallsProvider: the ones the float funds); every other deck's deck_has_toughness_damage is false.
+            else if (sd->params.team_pump_cost.has_value()
+                     && (sd->params.team_pump_power > 0
+                         || (sd->params.team_pump_tough > 0 && is_pre_combat && state.deck_has_toughness_damage))
                      && !sd->params.team_pump_mainphase
                      && !sd->params.team_pump_taps_source && sd->params.team_pump_cost->hybrid_count == 0
                      && state.floating_mana.Total() > 0)   // the float is the only mana the converter misses
@@ -56319,7 +56351,9 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         c.generic *= k; c.white *= k; c.blue *= k; c.black *= k;
                         c.red *= k; c.green *= k; c.colorless *= k;
                         a.cost           = c;
-                        a.eval           = 5000;          // the lethal pump: ordering only
+                        // the lethal pump: ordering only. A toughness-only pump's count is a damage amount, not a
+                        // kill: priced like the mode-2 K variants above (the rollout scores the real damage).
+                        a.eval           = sd->params.team_pump_power > 0 ? 5000 : k;
                         a.is_noncreature = true;
                         actions.push_back(std::move(a));
                     }

@@ -1,0 +1,24 @@
+{
+  "_comment": "Float-funded main-1 toughness pump (2026-12-02, analysis-Walls.md 'Float-funded main-1 toughness pump'). Arcades, Overgrown Battlement, Wall of Omens, Shield Sphere and Wall of Blossoms (four defenders: Battlement taps for GGGG) and one Forest; Assault Formation in hand; opponent at 22. Casting Formation needs Battlement's tap, which FLOATS the rest: {2}{G} of it buys Formation's +0/+1 for the four attackers (Omens 5 + Sphere 7 + Blossoms 5 + Arcades 6 = 23, lethal). The combat converter cannot spend a float (it empties when main 1 ends), and without Formation every creature attacks for 21. FAILED before the fix: the toughness-only pump was not a main-phase option and no continuation re-planned onto the float.",
+  "deck": "decks/Walls/Walls.cod",
+  "turn": 5,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 22,
+  "battlefield": [
+    { "name": "Forest" },
+    { "name": "Arcades, the Strategist" },
+    { "name": "Overgrown Battlement" },
+    { "name": "Wall of Omens" },
+    { "name": "Shield Sphere" },
+    { "name": "Wall of Blossoms" }
+  ],
+  "hand": ["Assault Formation"],
+  "library_filler": "Swords to Plowshares",
+  "library_size": 40,
+  "depth": 3,
+  "budget_ms": 20,
+  "max_turns": 5,
+  "expect_win_turn": 5,
+  "opponent_list": "White Knights"
+}
