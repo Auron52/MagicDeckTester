@@ -867,7 +867,7 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
     // CONTROL-EFFECT INJECTION (docs/design/control-inject-harness.md). Both absent for every suite job.
     j.ctrl_inject = ctrlinject::Parse(jspec.value("ctrl_inject", std::string()));
     j.ctrl_record = jspec.value("ctrl_record", false);
-    // BLOCKING (design 5.6.1): "ctrl_block": "none" | "rule" arms the declare-blockers step for the passive opponent's
+    // BLOCKING (design 5.6.1): "ctrl_block": "none" | "rule" (+ "ctrl_attack": "hold" | "all") arms the declare-blockers step for the passive opponent's
     // creatures (the control deck's, in a control replay). Absent = off: no game of any other job ever blocks (Q11).
     {
         const std::string cb = jspec.value("ctrl_block", std::string());
@@ -875,6 +875,14 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         else if (cb == "rule") { j.ctrl_block = 1 + static_cast<std::uint8_t>(ctrlblock::Policy::Rule); }
         else if (!cb.empty())
         { throw std::runtime_error("manifest job \"" + j.name + "\": ctrl_block must be \"none\" or \"rule\", not \"" + cb + "\""); }
+        // The attacker's policy (Q10): "hold" (the default: hold back an attacker that would die to a block for
+        // nothing) or "all" (attack with everything: the upper bound). Only with ctrl_block.
+        const std::string ca = jspec.value("ctrl_attack", std::string());
+        if (!ca.empty() && cb.empty())
+        { throw std::runtime_error("manifest job \"" + j.name + "\": ctrl_attack needs ctrl_block"); }
+        if (ca == "all") { j.ctrl_block |= ctrlblock::kAttackAll; }
+        else if (!ca.empty() && ca != "hold")
+        { throw std::runtime_error("manifest job \"" + j.name + "\": ctrl_attack must be \"hold\" or \"all\", not \"" + ca + "\""); }
     }
     // CONTROL-SCORING STAGE 2 (docs/design/control-inject-harness.md section 11): {"<card name>": ["<kind>", ...]}.
     // Only the names reach the engine (it does no classification); the kinds are the driver's record.

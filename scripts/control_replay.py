@@ -370,18 +370,42 @@ def deck_card_info(deck_path, cards):
     """-> {card: {"params", "findings": [finding]}} over the control deck's main board, deck context applied."""
     rep = ccc.classify_deck(deck_path, cards)
     return {r["card"]: {"params": cards[r["card"]].get("parameters") or {}, "findings": r["findings"],
-                        "types": cards[r["card"]].get("types") or []} for r in rep["rows"]}
+                        "types": cards[r["card"]].get("types") or [],
+                        "subtypes": cards[r["card"]].get("subtypes") or [],
+                        "mv": mana_value(cards[r["card"]].get("mana_cost") or "")} for r in rep["rows"]}
+
+
+def mana_value(cost):
+    """`{3}{W/U}{W/U}` -> 5 (X counts 0; a hybrid or Phyrexian symbol counts 1)."""
+    mv = 0
+    for sym in re.findall(r"\{([^}]*)\}", cost):
+        if sym.isdigit():
+            mv += int(sym)
+        elif sym not in ("X", "Y", "Z"):
+            mv += 1
+    return mv
+
+
+def body_card(info_card):
+    """A card of ours that Opalescence animates: a non-Aura enchantment (USER 2026-11-27 / design 5.6.1 step 2)."""
+    return "Enchantment" in (info_card.get("types") or []) and "Aura" not in (info_card.get("subtypes") or [])
 
 
 def log_cards(info):
     """The job's ctrl_log_cards: every card with a finding (primary and incidental), its kinds (section 3)."""
     out = {}
+    opal = any("opal" in roles_of(i) for i in info.values())
     for n, i in sorted(info.items()):
         ks = []
         for f in i["findings"]:
             k = kind_key(f)
             if k not in ks:
                 ks.append(k)
+        # Under an Opalescence of ours every other non-Aura enchantment is a creature (a blocker, design 5.6.1 step 2):
+        # log its presence too, so the schedule can emit its `body` (Enchantress's Presence and Exploration have no
+        # control finding of their own).
+        if opal and body_card(i) and "blocker" not in ks:
+            ks.append("blocker")
         if ks:
             out[n] = ks
     return out
@@ -509,7 +533,51 @@ def loop_wave_is_older(ivs, info, a):
     return older and not fresh
 
 
-def build_effects(events, otp, w, info, with_incidental=False):
+def body_effects(ivs, info, last_round, otp, add):
+    """Design 5.6.1 step 2: under an Opalescence of ours each OTHER non-Aura enchantment of ours is an MV/MV creature,
+    a blocker in the gauntlet's replay: one `body` effect per (permanent, contiguous run of rounds) in which it and
+    another Opalescence are on our battlefield at the end of our turn (the role_rounds convention). Sterling Grove
+    gives the others shroud: written as `hexproof` (vs the goldfisher the two are the same -- only its own spells
+    target). A permanent of mana value 0 would be a 0/0 and is never a body. Bodies the [ctrl-sched] log does not
+    list (a card without a logged role) are missed: the games-make job logs them since `log_cards` adds `blocker`."""
+    present = defaultdict(set)                          # round -> {num}
+    card_of = {}
+    for num, lst in ivs.items():
+        for a, b, card in lst:
+            end = (b - 1) if b is not None else last_round
+            for t in range(a, end + 1):
+                present[t].add(num)
+            card_of[num] = card
+    for num, card in sorted(card_of.items(), key=lambda kv: (str(kv[0]), kv[1])):
+        ic = info.get(card, {})
+        mv = ic.get("mv", 0)
+        if not body_card(ic) or mv < 1:
+            continue
+        state = {}
+        for t in range(1, last_round + 1):
+            if num not in present[t]:
+                continue
+            others = [n for n in present[t] if n != num]
+            if not any("opal" in roles_of(info.get(card_of[n], {})) for n in others):
+                continue
+            state[t] = any("grove" in roles_of(info.get(card_of[n], {})) for n in others)
+        for a, b in runs(list(state)):
+            # split a run where the Grove's shroud changes
+            seg = [a]
+            for t in range(a + 1, b + 1):
+                if state[t] != state[t - 1]:
+                    seg.append(t)
+            seg.append(b + 1)
+            for x, y in zip(seg, seg[1:]):
+                hi = MAP_H if y - 1 >= last_round else inject_turn(y - 1, otp)
+                lo = inject_turn(x, otp)
+                if lo > MAP_H:
+                    continue
+                spec = "body:%d-%d:%d/%d%s:name=%s" % (lo, max(hi, lo), mv, mv, ":hexproof" if state[x] else "", card)
+                add(x, "blocker", card, spec, "deck:opal_body")
+
+
+def build_effects(events, otp, w, info, with_incidental=False, with_bodies=False):
     """One control game's events -> (effects, census). An effect is {"round": T credited, "inject": injection turn,
     "kind", "card", "spec", "source"}. Effects with T >= W are dropped (W unwon = 16); census counts the rest."""
     wd = w if w is not None else W_UNWON
@@ -552,6 +620,8 @@ def build_effects(events, otp, w, info, with_incidental=False):
         # toughness SBA as it enters (not destroy: indestructible does not save it; landfall still triggers).
         add(a, "land_destruction", "Enchanted Evening + Opalescence",
             "zero_toughness:%d-%d:land" % (inject_turn(a, otp), max(hi, inject_turn(a, otp))), "deck:ee_opal_lands")
+    if with_bodies:
+        body_effects(ivs, info, last_round, otp, add)
 
     # --- per-event effects
     ee_now = 0
@@ -792,9 +862,17 @@ def cell_cap(k_base, info, cap=DEFAULT_CAP):
 # The mapping cache (section 5): logs/control-mode/mapping/<deck>.jsonl, one line per measured cell
 # -------------------------------------------------------------------------------------------------------------------
 
+# BLOCKING (design 5.6.1 step 5): the replay's job fields when blocking is on, set by --ctrl-block / --ctrl-attack.
+# They are part of every cell's stamp (so a blocking cell never stands for an unblocked one) and of every job.
+# Empty when off, so every stamp id cached before blocking existed is unchanged.
+BLOCK = {}
+
+
 def cell_stamp(table):
     st = table.get("stamp") or {}
-    return {k: st.get(k) for k in CELL_STAMP_KEYS}
+    out = {k: st.get(k) for k in CELL_STAMP_KEYS}
+    out.update(BLOCK)
+    return out
 
 
 def stamp_id(stamp):
@@ -984,7 +1062,8 @@ def cmd_games_make(a):
 # schedule
 # -------------------------------------------------------------------------------------------------------------------
 
-def build_schedule(deck_path, name, events_by_game, wins, seed_base, with_incidental, cards, job=None, source=""):
+def build_schedule(deck_path, name, events_by_game, wins, seed_base, with_incidental, cards, job=None, source="",
+                   with_bodies=False):
     """-> the ctrl-schedule-v1 document. `wins` = {gi: (wt, digest)} of the control job (None: W unknown)."""
     info = deck_card_info(deck_path, cards)
     gis = sorted(set(wins or {}) | {gi for (j, gi) in events_by_game if job is None or j == job})
@@ -1003,7 +1082,7 @@ def build_schedule(deck_path, name, events_by_game, wins, seed_base, with_incide
             otp = line_otp.pop() if len(line_otp) == 1 else otp
         wt = (wins or {}).get(gi, (None, ""))[0]
         w = cg.kill_round(wt) if wt is not None else None
-        eff, cen = build_effects(evs, otp, w, info, with_incidental)
+        eff, cen = build_effects(evs, otp, w, info, with_incidental, with_bodies)
         for k in ("events", "self_ignored", "activate", "dropped_at_or_after_w", "opp_permanent", "game_end"):
             tot[k] += cen[k]
         for k, v in cen["unmapped"].items():
@@ -1013,7 +1092,8 @@ def build_schedule(deck_path, name, events_by_game, wins, seed_base, with_incide
         g["keys"] = game_keys(g)["full"]
         games.append(g)
     return {"format": SCHED_FORMAT, "deck": name, "deck_file": os.path.relpath(str(deck_path), ROOT),
-            "source": source, "seed_base": seed_base, "with_incidental": with_incidental, "wave_policies": list(WAVE_POLICIES),
+            "source": source, "seed_base": seed_base, "with_incidental": with_incidental, "with_bodies": with_bodies,
+            "wave_policies": list(WAVE_POLICIES),
             "fov_ee_arms": list(FOV_EE_ARMS),
             "w_known": wins is not None, "otp_mismatch": mism, "census": dict(tot), "games": games}
 
@@ -1038,7 +1118,7 @@ def cmd_schedule(a):
         print("WARNING: no .wins for the control games: W unknown, every game treated as unwon (W = %d) for the drop"
               % W_UNWON)
     sch = build_schedule(str(deck_path), name, events, wins, seed_base, a.with_incidental, cards, job,
-                         os.path.relpath(log, ROOT) if os.path.isabs(log) else log)
+                         os.path.relpath(log, ROOT) if os.path.isabs(log) else log, getattr(a, "bodies", False))
     out = a.out or os.path.join(ROOT, "logs/control-mode/schedule", name.replace(" ", "_") + ".json")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w") as f:
@@ -1350,6 +1430,7 @@ def build_manifest(cells, tables, entries, costs, settings="play"):
                  "games": hi - lo + 1, "seed": t["stamp"]["seed_base"] + lo, "game_index": lo,
                  "budget_ms": t["stamp"]["budget_ms"], "max_turns": cap, "ctrl_inject": key_spec(key),
                  "weight": int(costs.get(d, (0,))[0] * ARM_FACTOR * len(gis))}
+            j.update(BLOCK)
             if settings == "d3b10":
                 j["depth"], j["budget_ms"] = 3, 10
             skip = sorted(set(range(lo, hi + 1)) - set(gis))
@@ -2045,6 +2126,9 @@ def main(argv=None):
     s.add_argument("--seed-base", type=int, default=CTRL_SEED_BASE)
     s.add_argument("--out", default="")
     s.add_argument("--with-incidental", action="store_true")
+    s.add_argument("--bodies", action="store_true",
+                   help="emit `body` effects (our Opalescence-animated enchantments; design 5.6.1 step 2). Only "
+                        "meaningful with a blocking replay (--ctrl-block); the key changes, so it is opt-in")
 
     def common(x):
         x.add_argument("--schedule", nargs="+", required=True)
@@ -2053,6 +2137,11 @@ def main(argv=None):
         x.add_argument("--mapping-dir", default=None, help="default: the current cache version (mapping.current)")
         x.add_argument("--cap", choices=CAP_MODES, default=DEFAULT_CAP,
                        help="none (default): every cell at max_turns 15; chain / prefix: the early-stop caps")
+        x.add_argument("--ctrl-block", choices=("none", "rule"), default=None,
+                       help="blocking replays (design 5.6.1): our creatures (`body` effects) block with this policy; "
+                            "part of the cell stamp")
+        x.add_argument("--ctrl-attack", choices=("hold", "all"), default="hold",
+                       help="with --ctrl-block: the gauntlet's attack policy (Q10 (b) hold, default; (a) all)")
 
     pl = sp.add_parser("plan")
     common(pl)
@@ -2117,6 +2206,9 @@ def main(argv=None):
     bi.add_argument("--compare", default=BASELINE20)
 
     a = p.parse_args(argv)
+    BLOCK.clear()
+    if getattr(a, "ctrl_block", None):
+        BLOCK.update({"ctrl_block": a.ctrl_block, "ctrl_attack": a.ctrl_attack})
     if getattr(a, "mapping_dir", "unset") is None:
         a.mapping_dir = default_mapping_dir()
     if a.cmd == "cache-stats":

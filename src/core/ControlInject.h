@@ -51,6 +51,9 @@ enum class Kind : std::uint8_t
     CounterToTop,   // Memory Lapse: on top of its owner's library
     ZeroToughness,  // Enchanted Evening + Opalescence: matching permanents are 0/0 creatures and die as they enter
     Wave,           // Parallax Wave: fade counters, exile target creature per counter, all return when it leaves
+    Body,           // a creature of OURS (the passive opponent's) from round `from` to `to`: a blocker (design 5.6.1)
+    Block,          // block:R:i -- the defender declares candidate i (ctrlblock::EnumerateDeclarations) at round R's
+                    // first combat: the driver's clairvoyant block sweep (design 5.6.1 step 3). Needs ctrl_block.
 };
 
 // How a `wave` spends its fade counters at an application point (USER 11-28: "the decision to exile or not is not
@@ -98,6 +101,9 @@ struct Effect
     bool        loop      = false;   // exile `loop` selector: the Wave + Opalescence loop -- every creature that is a
                                      // LEGAL Wave target (shroud, opponent hexproof, protection from everything)
     bool        via_wave  = false;   // exile `loop:via=wave`: the loop runs through the spec's own earlier `wave`
+    int         body_power = 0;          // body: power / toughness
+    int         body_tough = 0;
+    std::vector<int> body_kws;           // body: Keyword values (core/Card.h) it has
     std::string text;            // the effect as written, echoed in every log line
 };
 
@@ -142,6 +148,14 @@ bool KillOnOppTurn();
 // Is a benefit still to come that the goldfisher's search cannot see (an exiled card due back, a tax due to
 // end)? While it is, the executor must not end the game on the search's proven_no_win.
 bool BenefitPending(const GameState& state);
+// BLOCKING (design 5.6.1 step 3). IsRealGame: `state` is the installed real game (never a search / rollout copy,
+// never a tap speculation). BlockPin: the `block:R:i` candidate index for this round's FIRST combat of the real game,
+// consumed on read (-1 = none). LogBlocks: the real game's `[ctrl-inject]` line for a declaration (phase "block":
+// count = candidates the driver can pin, total = all legal declarations, chosen = the declared one's index or -1,
+// pin = the pin read or -1, plan = "blocker>attacker" pairs).
+bool IsRealGame(const GameState& state);
+int  BlockPin(const GameState& state);
+void LogBlocks(const GameState& state, int count, int total, int chosen, int pin, const std::vector<std::string>& plan);
 // The game is over: finalize unmatched counters and print the per-game record (ctrl_record).
 void FinishGame(const GameState& state, int win_turn);
 }  // namespace ctrlinject

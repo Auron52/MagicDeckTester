@@ -4,6 +4,8 @@
 #include <doctest/doctest.h>
 #include "ai/Blocking.h"
 #include "ai/Combat.h"
+#include "ai/DecisionProviders.h"
+#include "core/ControlInject.h"
 #include "cards/CardDatabase.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
@@ -324,4 +326,344 @@ TEST_CASE("ctrl_block: landwalk and protection from everything are unblockable")
     CHECK_FALSE(ctrlblock::CanBlock(s, *CbFind(s, 201), s.battlefield[static_cast<std::size_t>(w)]));
     const int pg = CbReal(s, "Progenitus", 102, 0);
     CHECK_FALSE(ctrlblock::CanBlock(s, *CbFind(s, 201), s.battlefield[static_cast<std::size_t>(pg)]));
+}
+
+// ============================================================================================================
+// Step 2: our creatures (`body` effect), step 3: the defender's rule / enumeration / pin, step 4: the attacker's
+// hold-back rule (design 5.6.1).
+// ============================================================================================================
+namespace {
+constexpr std::uint8_t kCbRule = 1 + static_cast<std::uint8_t>(ctrlblock::Policy::Rule);
+
+struct CbArm
+{
+    CbArm(const std::string& spec, const GameState& s) { ctrlinject::Install(ctrlinject::Parse(spec), false, "unit", 0, s); }
+    ~CbArm() { ctrlinject::Clear(); }
+};
+
+const Permanent* CbBody(const GameState& s)
+{
+    for (const Permanent& p : s.battlefield) { if (p.card.m_name.str().rfind("Body: ", 0) == 0) { return &p; } }
+    return nullptr;
+}
+
+bool CbParses(const std::string& spec)
+{
+    try { (void)ctrlinject::Parse(spec); return true; } catch (const std::exception&) { return false; }
+}
+}  // namespace
+
+TEST_CASE("ctrl_block body: grammar and refusals")
+{
+    const ctrlinject::Spec a = ctrlinject::Parse("body:3-5:4/4:flying:first_strike:name=Parallax Wave");
+    REQUIRE(a.size() == 1);
+    CHECK(a[0].kind == ctrlinject::Kind::Body);
+    CHECK(a[0].from == 3);
+    CHECK(a[0].to == 5);
+    CHECK(a[0].body_power == 4);
+    CHECK(a[0].body_tough == 4);
+    CHECK(a[0].body_kws.size() == 2);
+    CHECK(a[0].name == "Parallax Wave");
+    CHECK(std::string(ctrlinject::KindName(a[0].kind)) == "body");
+    CHECK(CbParses("body:2:0/3"));
+    CHECK_FALSE(CbParses("body:2"));               // no P/T
+    CHECK_FALSE(CbParses("body:2:3/0"));           // toughness >= 1
+    CHECK_FALSE(CbParses("body:2:2/2:shroud"));    // not a body keyword
+    CHECK(CbParses("block:4:2"));
+    CHECK_FALSE(CbParses("block:4"));              // needs its index
+    CHECK_FALSE(CbParses("block:4-5:0"));          // one round
+    CHECK_FALSE(CbParses("block:4:-1"));
+}
+
+TEST_CASE("ctrl_block body: enters at R under the passive opponent with a synthetic name, leaves at R2+1")
+{
+    GameState s = CbFresh(kCbRule);
+    s.turn_number = 3;
+    CbArm arm("body:3-4:5/5:name=Enchanted Evening", s);
+    CHECK(CbBody(s) == nullptr);
+    ctrlinject::OnRoundStart(s);
+    const Permanent* b = CbBody(s);
+    REQUIRE(b != nullptr);
+    CHECK(b->card.m_name.str() == "Body: Enchanted Evening 5/5");
+    CHECK(b->controller_index == 1);
+    CHECK(b->card.IsCreature());
+    CHECK(b->card.m_power == 5);
+    CHECK(b->card.m_toughness == 5);
+    CHECK(b->card.m_number >= GameState::kFirstOppSpawnNumber);
+    CHECK_FALSE(b->tapped);
+    CHECK(ctrlinject::BenefitPending(s));          // a blocker still due to leave: the search cannot see it
+    s.turn_number = 4;
+    ctrlinject::OnRoundStart(s);
+    CHECK(CbBody(s) != nullptr);
+    s.turn_number = 5;
+    ctrlinject::OnRoundStart(s);
+    CHECK(CbBody(s) == nullptr);
+    CHECK(s.players[1].graveyard.empty());         // it left our game; it did not die
+    CHECK_FALSE(ctrlinject::BenefitPending(s));
+}
+
+TEST_CASE("ctrl_block body: a body killed in the replay stays dead (open loop, design 5.6)")
+{
+    GameState s = CbFresh(kCbRule);
+    s.turn_number = 3;
+    CbArm arm("body:3-6:2/2", s);
+    ctrlinject::OnRoundStart(s);
+    const Permanent* b = CbBody(s);
+    REQUIRE(b != nullptr);
+    const int a = CbCreature(s, "3/3", 3, 3, 101, 0);
+    const int life = s.players[1].life;
+    // the rule blocks: the 2/2 cannot kill the 3/3 and survives nothing, so it chumps only when lethal -- force it
+    const CombatDamageResult r = CbCombat(s, { a }, { { b->card.m_number } });
+    CHECK(r.total_damage == 0);
+    CHECK(s.players[1].life == life);
+    CHECK(CbBody(s) == nullptr);
+    for (int t = 4; t <= 7; ++t) { s.turn_number = t; ctrlinject::OnRoundStart(s); CHECK(CbBody(s) == nullptr); }
+}
+
+TEST_CASE("ctrl_block body: zero_toughness never kills a body (it locks only the goldfisher's permanents)")
+{
+    GameState s = CbFresh(kCbRule);
+    s.turn_number = 3;
+    CbArm arm("zero_toughness:3-5:perm;body:3-5:4/4", s);
+    ctrlinject::OnRoundStart(s);
+    REQUIRE(CbBody(s) != nullptr);
+    CtrlZeroToughnessSweep(s);
+    CHECK(CbBody(s) != nullptr);
+}
+
+TEST_CASE("ctrl_block body: the rule blocks with it in the real game, and logs the declaration")
+{
+    GameState s = CbFresh(kCbRule);
+    s.turn_number = 3;
+    CbArm arm("body:3-5:4/4", s);
+    ctrlinject::OnRoundStart(s);
+    const int a = CbCreature(s, "3/3", 3, 3, 101, 0);
+    const int life = s.players[1].life;
+    const CombatDamageResult r = ResolveCombatDamage(s, { a }, 0, false);
+    CHECK(r.total_damage == 0);
+    CHECK(s.players[1].life == life);
+    CHECK(CbFind(s, 101) == nullptr);              // a free kill: the 4/4 survives
+    REQUIRE(CbBody(s) != nullptr);
+    CHECK(CbBody(s)->damage == 3);
+}
+
+TEST_CASE("ctrl_block rule: free kill, even trade, no bad trade, wall soaks the non-trampler, chump only vs lethal")
+{
+    SUBCASE("a blocker that kills and survives blocks")
+    {
+        GameState s = CbFresh(kCbRule);
+        const int a = CbCreature(s, "3/3", 3, 3, 101, 0);
+        CbCreature(s, "4/4", 4, 4, 201, 1);
+        const ctrlblock::Plan p = ctrlblock::RulePlan(s, { a });
+        CHECK(p.by_atk[0] == std::vector<int>{ 201 });
+    }
+    SUBCASE("an even trade is taken, a worse one is not")
+    {
+        GameState s = CbFresh(kCbRule);
+        const int a1 = CbCreature(s, "2/2", 2, 2, 101, 0);
+        CbCreature(s, "2/2 blk", 2, 2, 201, 1);
+        CHECK(ctrlblock::RulePlan(s, { a1 }).by_atk[0] == std::vector<int>{ 201 });
+        GameState t = CbFresh(kCbRule);
+        const int a2 = CbCreature(t, "3/1", 3, 1, 101, 0);
+        CbCreature(t, "3/3 blk", 3, 3, 201, 1);        // both die; the attacker is worth 4, the blocker 6
+        CHECK(ctrlblock::RulePlan(t, { a2 }).by_atk[0].empty());
+    }
+    SUBCASE("a wall soaks where it stops the most: a trampler loses only the wall's toughness")
+    {
+        GameState s = CbFresh(kCbRule);
+        const int tr = CbCreature(s, "5/5 trample", 5, 5, 101, 0, { Keyword::Trample });
+        const int nt = CbCreature(s, "3/3", 3, 3, 102, 0);
+        CbCreature(s, "0/2 wall", 0, 2, 201, 1);
+        // the 0/2 dies to either -> no wall; it chumps only vs lethal (20 life): no block
+        CHECK_FALSE(ctrlblock::RulePlan(s, { tr, nt }).Any());
+        GameState w = CbFresh(kCbRule);
+        const int tr2 = CbCreature(w, "6/6 trample", 6, 6, 101, 0, { Keyword::Trample });
+        const int nt2 = CbCreature(w, "4/4", 4, 4, 102, 0);
+        CbCreature(w, "0/5 wall", 0, 5, 201, 1);       // survives the 4/4 (stops 4); dies to the trampler
+        const ctrlblock::Plan p = ctrlblock::RulePlan(w, { tr2, nt2 });
+        CHECK(p.by_atk[0].empty());
+        CHECK(p.by_atk[1] == std::vector<int>{ 201 });
+    }
+    SUBCASE("a chump only when the damage coming is lethal")
+    {
+        GameState s = CbFresh(kCbRule);
+        const int a = CbCreature(s, "5/5", 5, 5, 101, 0);
+        CbCreature(s, "1/1", 1, 1, 201, 1);
+        CHECK_FALSE(ctrlblock::RulePlan(s, { a }).Any());
+        s.players[1].life = 5;
+        CHECK(ctrlblock::RulePlan(s, { a }).by_atk[0] == std::vector<int>{ 201 });
+    }
+    SUBCASE("a menace attacker takes two chump blockers when lethal; one is not enough")
+    {
+        GameState s = CbFresh(kCbRule);
+        const int a = CbCreature(s, "5/5 menace", 5, 5, 101, 0, { Keyword::Menace });
+        CbCreature(s, "1/1 a", 1, 1, 201, 1);
+        s.players[1].life = 5;
+        CHECK_FALSE(ctrlblock::RulePlan(s, { a }).Any());
+        CbCreature(s, "1/1 b", 1, 1, 202, 1);
+        const ctrlblock::Plan p = ctrlblock::RulePlan(s, { a });
+        CHECK(p.by_atk[0].size() == 2);
+        CHECK(ctrlblock::LegalDeclaration(s, { a }, p));
+    }
+    SUBCASE("first strike: a first-striking blocker that kills first survives (a free kill)")
+    {
+        GameState s = CbFresh(kCbRule);
+        const int a = CbCreature(s, "3/2", 3, 2, 101, 0);
+        CbCreature(s, "2/1 first strike", 2, 1, 201, 1, { Keyword::FirstStrike });
+        const ctrlblock::Duel d = ctrlblock::OneOnOne(s, *CbFind(s, 201), *CbFind(s, 101));
+        CHECK(d.a_dies);
+        CHECK_FALSE(d.b_dies);
+        CHECK(ctrlblock::RulePlan(s, { a }).by_atk[0] == std::vector<int>{ 201 });
+    }
+    SUBCASE("flying: a ground blocker is never assigned to a flier")
+    {
+        GameState s = CbFresh(kCbRule);
+        const int a = CbCreature(s, "2/2 flier", 2, 2, 101, 0, { Keyword::Flying });
+        CbCreature(s, "4/4", 4, 4, 201, 1);
+        s.players[1].life = 1;
+        CHECK_FALSE(ctrlblock::RulePlan(s, { a }).Any());
+    }
+}
+
+TEST_CASE("ctrl_block enumerate: canonical, no block first, identical blockers folded, illegal ones dropped")
+{
+    GameState s = CbFresh(kCbRule);
+    const int a0 = CbCreature(s, "2/2 a", 2, 2, 101, 0);
+    const int a1 = CbCreature(s, "3/3 b", 3, 3, 102, 0);
+    CbCreature(s, "1/1", 1, 1, 201, 1);
+    CbCreature(s, "1/1", 1, 1, 202, 1);
+    int total = 0;
+    const std::vector<ctrlblock::Plan> c = ctrlblock::EnumerateDeclarations(s, { a0, a1 }, 64, &total);
+    CHECK(total == 6);                              // {n,a0,a1} for two identical blockers, unordered: 3*4/2
+    REQUIRE(c.size() == 6);
+    CHECK_FALSE(c[0].Any());
+    for (const ctrlblock::Plan& p : c) { CHECK(ctrlblock::LegalDeclaration(s, { a0, a1 }, p)); }
+    SUBCASE("a capped list keeps the fewest-blocker plans")
+    {
+        int t2 = 0;
+        const std::vector<ctrlblock::Plan> c2 = ctrlblock::EnumerateDeclarations(s, { a0, a1 }, 3, &t2);
+        CHECK(t2 == 6);
+        REQUIRE(c2.size() == 3);
+        CHECK_FALSE(c2[0].Any());
+    }
+    SUBCASE("menace: single blocks are not candidates")
+    {
+        GameState m = CbFresh(kCbRule);
+        const int am = CbCreature(m, "2/2 menace", 2, 2, 101, 0, { Keyword::Menace });
+        CbCreature(m, "1/1 x", 1, 1, 201, 1);
+        CbCreature(m, "1/1 y", 1, 1, 202, 2 - 1);
+        int t3 = 0;
+        const std::vector<ctrlblock::Plan> c3 = ctrlblock::EnumerateDeclarations(m, { am }, 64, &t3);
+        CHECK(t3 == 2);                             // none, or both
+    }
+}
+
+TEST_CASE("ctrl_block pin: block:R:i declares candidate i at round R's first combat of the REAL game only")
+{
+    GameState s = CbFresh(kCbRule);
+    s.turn_number = 4;
+    const int a = CbCreature(s, "3/3", 3, 3, 101, 0);
+    CbCreature(s, "1/1", 1, 1, 201, 1);
+    CbArm arm("block:4:1", s);                      // candidate 1 = the 1/1 chumps the 3/3 (the rule would not)
+    {
+        GameState copy = s;                         // a search / rollout copy: the pin is not its
+        const CombatDamageResult rc = ResolveCombatDamage(copy, { a }, 0, false);
+        CHECK(rc.total_damage == 3);
+    }
+    const int life = s.players[1].life;
+    const CombatDamageResult r = ResolveCombatDamage(s, { a }, 0, false);
+    CHECK(r.total_damage == 0);
+    CHECK(s.players[1].life == life);
+    CHECK(CbFind(s, 201) == nullptr);
+    CHECK(ctrlinject::BlockPin(s) == -1);           // consumed
+}
+
+TEST_CASE("ctrl_block attack: hold back an attacker that would die to a block for nothing (Q10 (b))")
+{
+    SUBCASE("held vs a killing blocker; attack-all, policy none and blocking off never hold")
+    {
+        GameState s = CbFresh(kCbRule);
+        const int a = CbCreature(s, "2/2", 2, 2, 101, 0);
+        CbCreature(s, "4/4", 4, 4, 201, 1);
+        CHECK(ctrlblock::HoldBackAttacker(s, s.battlefield[static_cast<std::size_t>(a)]));
+        CHECK_FALSE(GenericProvider().AttackWith(s, s.battlefield[static_cast<std::size_t>(a)]));
+        s.ctrl_block = kCbRule | ctrlblock::kAttackAll;
+        CHECK_FALSE(ctrlblock::HoldBackAttacker(s, s.battlefield[static_cast<std::size_t>(a)]));
+        CHECK(GenericProvider().AttackWith(s, s.battlefield[static_cast<std::size_t>(a)]));
+        s.ctrl_block = 1 + static_cast<std::uint8_t>(ctrlblock::Policy::None);
+        CHECK_FALSE(ctrlblock::HoldBackAttacker(s, s.battlefield[static_cast<std::size_t>(a)]));
+        s.ctrl_block = 0;
+        CHECK(GenericProvider().AttackWith(s, s.battlefield[static_cast<std::size_t>(a)]));
+    }
+    SUBCASE("a wall that kills nothing holds nothing back; a trade is not 'for nothing'")
+    {
+        GameState s = CbFresh(kCbRule);
+        const int a = CbCreature(s, "2/2", 2, 2, 101, 0);
+        CbCreature(s, "0/5 wall", 0, 5, 201, 1);
+        CHECK_FALSE(ctrlblock::HoldBackAttacker(s, s.battlefield[static_cast<std::size_t>(a)]));
+        GameState t = CbFresh(kCbRule);
+        const int b = CbCreature(t, "2/2", 2, 2, 101, 0);
+        CbCreature(t, "2/2 blk", 2, 2, 201, 1);
+        CHECK_FALSE(ctrlblock::HoldBackAttacker(t, t.battlefield[static_cast<std::size_t>(b)]));
+    }
+    SUBCASE("a flier is not held by a ground blocker; a trampler that gets damage through is not held")
+    {
+        GameState s = CbFresh(kCbRule);
+        const int a = CbCreature(s, "2/2 flier", 2, 2, 101, 0, { Keyword::Flying });
+        CbCreature(s, "4/4", 4, 4, 201, 1);
+        CHECK_FALSE(ctrlblock::HoldBackAttacker(s, s.battlefield[static_cast<std::size_t>(a)]));
+        GameState t = CbFresh(kCbRule);
+        const int b = CbCreature(t, "5/3 trample", 5, 3, 101, 0, { Keyword::Trample });
+        CbCreature(t, "3/4", 3, 4, 201, 1);
+        CHECK_FALSE(ctrlblock::HoldBackAttacker(t, t.battlefield[static_cast<std::size_t>(b)]));
+    }
+    SUBCASE("a wide board outnumbering the killers two to one attacks; lethal through attacks")
+    {
+        GameState s = CbFresh(kCbRule);
+        const int a = CbCreature(s, "1/1 a", 1, 1, 101, 0);
+        CbCreature(s, "1/1 b", 1, 1, 102, 0);
+        CbCreature(s, "3/3", 3, 3, 201, 1);
+        CHECK_FALSE(ctrlblock::HoldBackAttacker(s, s.battlefield[static_cast<std::size_t>(a)]));   // 2 vs 1
+        GameState t = CbFresh(kCbRule);
+        const int b = CbCreature(t, "2/2 a", 2, 2, 101, 0);
+        CbCreature(t, "3/3", 3, 3, 201, 1);
+        CbCreature(t, "3/3 c", 3, 3, 202, 1);
+        CbCreature(t, "2/2 b", 2, 2, 102, 0);
+        CbCreature(t, "2/2 c", 2, 2, 103, 0);
+        CHECK(ctrlblock::HoldBackAttacker(t, t.battlefield[static_cast<std::size_t>(b)]));         // 3 vs 2
+        t.players[1].life = 2;                                                                       // 1 gets through: lethal
+        CHECK_FALSE(ctrlblock::HoldBackAttacker(t, t.battlefield[static_cast<std::size_t>(b)]));
+    }
+}
+
+TEST_CASE("ctrl_block: the goldfish opponent's scheduled spawns never block (removal targets, not our creatures)")
+{
+    GameState s = CbFresh(kCbRule);
+    const int a = CbCreature(s, "3/3", 3, 3, 101, 0);
+    Card sp;
+    sp.m_name = "4/4 Creature";                    // GameEngine's spawn site: "<P>/<T> Creature", a spawn number
+    sp.RehashName();
+    sp.AddType(CardType::Creature);
+    sp.m_power = 4;
+    sp.m_toughness = 4;
+    sp.m_number = s.next_opp_spawn_number++;
+    Permanent p;
+    p.card = sp;
+    p.controller_index = 1;
+    p.owner_index = 1;
+    s.battlefield.push_back(p);
+    CHECK(ctrlblock::IsGoldfishSpawn(s.battlefield.back()));
+    CHECK_FALSE(ctrlblock::IsPotentialBlocker(s.battlefield.back(), 1));
+    CHECK_FALSE(ctrlblock::RulePlan(s, { a }).Any());
+    CHECK_FALSE(ctrlblock::HoldBackAttacker(s, s.battlefield[static_cast<std::size_t>(a)]));
+    int total = 0;
+    (void)ctrlblock::EnumerateDeclarations(s, { a }, 64, &total);
+    CHECK(total == 1);
+    // a body is not a spawn, whatever its number
+    s.turn_number = 3;
+    CbArm arm("body:3:4/4", s);
+    ctrlinject::OnRoundStart(s);
+    REQUIRE(CbBody(s) != nullptr);
+    CHECK_FALSE(ctrlblock::IsGoldfishSpawn(*CbBody(s)));
+    CHECK(ctrlblock::IsPotentialBlocker(*CbBody(s), 1));
 }

@@ -21,17 +21,25 @@
 //   * first / double strike: a first or double striking BLOCKER also makes a first-strike damage step (CR 510.4).
 #include "../core/GameState.h"
 #include <cstdint>
+#include <string>
 #include <utility>
 #include <vector>
 
 namespace ctrlblock
 {
-// How the defender (the control deck in the replay) chooses its blocks. GameState::ctrl_block = 1 + Policy.
+// How the defender (the control deck in the replay) chooses its blocks. GameState::ctrl_block's low nibble is
+// 1 + Policy (0 = blocking off); bit kAttackAll picks the ATTACKER's policy (design 5.6.1 step 4, Q10).
 enum class Policy : std::uint8_t
 {
     None = 0,   // never blocks (the upper bound of the gauntlet's damage; equals the unblocked replay)
     Rule = 1,   // the non-clairvoyant rule of design 5.6 (step 3); also what the goldfisher's lookahead predicts
 };
+// The attacker (the goldfishing gauntlet deck) holds back by default an attacker that would die to a block for
+// nothing (Q10 (b), HoldBackAttacker). With this bit set it attacks with everything (Q10 (a), the upper bound).
+constexpr std::uint8_t kAttackAll = 0x10;
+inline bool BlockingOn(const GameState& s) { return (s.ctrl_block & 0x0F) != 0; }
+inline Policy DefenderPolicy(const GameState& s) { return static_cast<Policy>((s.ctrl_block & 0x0F) - 1); }
+inline bool AttackAll(const GameState& s) { return (s.ctrl_block & kAttackAll) != 0; }
 
 // A block declaration: per attacker k (the order of the combat's atk_idx), the card numbers of its blockers.
 struct Plan
@@ -47,7 +55,11 @@ bool HasReach(const Permanent& p, const GameState& s);
 bool HasMenace(const Permanent& p, const GameState& s);
 bool HasTrample(const Permanent& p, const GameState& s);
 
-// A creature of `defender` that could block this combat: untapped, a creature (or animated).
+// The goldfish passive opponent's SCHEDULED spawns (GoldFishRunner::PopulateOpponentSpawns, "<P>/<T> Creature" from the
+// opponent spawn numbers): removal targets of the goldfish model, not the control deck's creatures, so they never
+// block (design 5.6.1; a gifted creature of a real card -- a Forbidden Orchard spirit -- does).
+bool IsGoldfishSpawn(const Permanent& p);
+// A creature of `defender` that could block this combat: untapped, a creature (or animated), not a goldfish spawn.
 bool IsPotentialBlocker(const Permanent& p, int defender);
 // May `blocker` block `attacker` (per-pair evasion; menace is a whole-declaration rule, see LegalDeclaration)?
 bool CanBlock(const GameState& s, const Permanent& blocker, const Permanent& attacker);
@@ -55,9 +67,63 @@ bool CanBlock(const GameState& s, const Permanent& blocker, const Permanent& att
 // no blocker used twice, every menace attacker blocked by none or by two or more.
 bool LegalDeclaration(const GameState& s, const std::vector<int>& atk_idx, const Plan& plan);
 
-// The defender's declaration for this combat (the policy in GameState::ctrl_block; a forced plan in unit tests).
-// An illegal forced plan is a programming error and aborts.
+// The defender's declaration for this combat: a forced plan (unit tests); else, in the installed REAL game only, a
+// `block:R:i` pin of the control harness (candidate i of EnumerateDeclarations at round R's first combat: the
+// driver's clairvoyant sweep); else the policy in GameState::ctrl_block. The real game logs every declaration
+// (`[ctrl-inject]` phase "block": the candidate count the driver sweeps). An illegal forced plan aborts.
 Plan DeclareBlocks(const GameState& s, const std::vector<int>& atk_idx);
+
+// One blocker against one attacker, on static board facts (power, lethal toughness less marked damage, first /
+// double strike ordering, deathtouch, trample, indestructible). `stopped` = the attacker's damage kept off the player
+// by this block; `to_player` = its trample excess; `b_dealt` = the damage the blocker deals the attacker (what a
+// reflector passes on to the defender).
+struct Duel
+{
+    bool a_dies = false;
+    bool b_dies = false;
+    int  to_player = 0;
+    int  stopped = 0;
+    int  b_dealt = 0;
+};
+Duel OneOnOne(const GameState& s, const Permanent& blocker, const Permanent& attacker);
+// The attacker's full unblocked damage this combat (power, doubled for double strike; 0 if negative).
+int UnblockedDamage(const GameState& s, const Permanent& attacker);
+// A reflector: "whenever this is dealt damage, it deals that much damage to ..." (Stuffy Doll, Boros Reckoner,
+// Screaming Nemesis, Mogg Maniac). Blocking it costs the blocker's damage.
+bool IsReflector(const GameState& s, const Permanent& attacker);
+
+// The non-clairvoyant rule (design 5.6; Policy::Rule), on combat facts only, in this order:
+//   1. a blocker that kills an attacker and survives blocks the most valuable such attacker (value = power +
+//      toughness), the smallest such blocker first;
+//   2. a trade (both die) when it is even or better (attacker's value >= blocker's), the smallest blocker first;
+//   3. a blocker that survives the block (a wall) soaks the attacker it stops the most damage of -- a non-trampler
+//      loses all of it, a trampler only the blocker's toughness; vs a reflector only when it stops more than the
+//      blocker reflects (USER 2026-11-27: "you would rather take 1 than 3");
+//   4. only when the damage still coming is lethal: chump blocks, each where it stops the most, until it is not
+//      (a menace attacker takes two of the remaining blockers).
+// Not priced yet (each is disclosed in design 5.6.1): the per-gauntlet-deck body value (a liability vs Hinata /
+// Stuffy / Creature Giving), the Q8 trouble value of an attacker, Screaming Nemesis's life-gain lockout, double
+// blocks to kill a large attacker, and instant-speed tricks. The clairvoyant scored choice sees all of them.
+Plan RulePlan(const GameState& s, const std::vector<int>& atk_idx);
+
+// Every legal declaration for this combat in canonical order: no block first, then by the number of blocking
+// creatures, each blocker's choice in battlefield order (none, then attackers in atk_idx order). Identical untapped
+// blockers (same name, P/T, damage, keywords) are a symmetry: their choices are kept non-decreasing (a sound fold).
+// At most `cap` are returned; `total` (if set) receives the full count (counted up to 1,000,000).
+std::vector<Plan> EnumerateDeclarations(const GameState& s, const std::vector<int>& atk_idx, int cap, int* total);
+constexpr int kEnumerateCap = 64;
+// "blocker>attacker" pairs by name, for the log.
+std::vector<std::string> DescribePlan(const GameState& s, const std::vector<int>& atk_idx, const Plan& plan);
+
+// Q10 (b), step 4: should the gauntlet deck HOLD BACK this eligible attacker? True when blocking is on, attack-all
+// is off, the attacker has no attack-trigger value (the caller checks), and the defender has an untapped potential
+// blocker that would kill it one-on-one while surviving and stopping all its damage ("die to a block for nothing"),
+// UNLESS the attack is wide enough: the creatures so threatened outnumber those killing blockers at least two to
+// one, or what gets through after the defender blocks the biggest threatened attackers is lethal (USER Q10: "If you
+// have a big board of small creatures they cannot all say 'oh there is a blocker that would kill me' and not attack
+// ... The question is whether they outnumber the blockers that would kill them and by how much."). A blocker that
+// kills nothing (a 0-power wall) never holds anything back.
+bool HoldBackAttacker(const GameState& s, const Permanent& attacker);
 
 // Unit tests: force the declaration of every following combat on this thread (nullptr = back to the policy).
 void ForcePlanForTest(const Plan* p);

@@ -241,6 +241,51 @@ def test_ee_mapping():
     check([e["round"] for e in eff] == [3, 5], "effects sorted by round")
 
 
+def test_bodies():
+    """Design 5.6.1 steps 2 and 5: Opalescence-animated enchantments as `body` effects; the blocking stamp."""
+    lines = [L(2, "Enchantress's Presence", 80, "enter"), L(2, "Utopia Sprawl", 90, "enter"),
+             L(3, "Opalescence", 20, "enter"), L(4, "Oblivion Ring", 60, "enter"), L(5, "Sterling Grove", 70, "enter"),
+             L(7, "Opalescence", 20, "leave")]
+    evs = cr.parse_sched(lines)
+    lst = evs[next(iter(evs))]
+    eff, _ = cr.build_effects(lst, 1, 9, INFO, False, True)
+    bodies = sorted(e["spec"] for e in eff if e["kind"] == "blocker")
+    want = sorted(["body:3-4:3/3:name=Enchantress's Presence", "body:5-6:3/3:hexproof:name=Enchantress's Presence",
+                   "body:4-4:3/3:name=Oblivion Ring", "body:5-6:3/3:hexproof:name=Oblivion Ring",
+                   "body:5-6:2/2:name=Sterling Grove"])
+    check(bodies == want, "bodies: every other non-Aura enchantment under Opalescence is an MV/MV body; Grove's shroud "
+                          "(hexproof) splits a run; no Aura, no body for Opalescence itself", bodies)
+    check(all(e["source"] == "deck:opal_body" for e in eff if e["kind"] == "blocker"), "bodies: source deck:opal_body")
+    rounds = [e["round"] for e in eff]
+    check(rounds == sorted(rounds), "bodies: effects stay sorted by round")
+    eff0, _ = cr.build_effects(lst, 1, 9, INFO, False)
+    check(not [e for e in eff0 if e["kind"] == "blocker"], "bodies: off by default (the key does not change)")
+    eff1, _ = cr.build_effects(lst, 0, 9, INFO, False, True)
+    check("body:4-5:3/3:name=Enchantress's Presence" in [e["spec"] for e in eff1],
+          "bodies: on the draw the injection turn is round + 1", specs(eff1))
+    lc = cr.log_cards(INFO)
+    check("blocker" in lc.get("Enchantress's Presence", []) and "Utopia Sprawl" not in lc
+          and "blocker" in lc.get("Exploration", []), "log_cards: every non-Aura enchantment is logged under Opalescence",
+          {k: v for k, v in lc.items() if "blocker" in v})
+    check(cr.mana_value("{3}{W/U}{W/U}") == 5 and cr.mana_value("{X}{G}") == 1, "mana_value: hybrid 1, X 0")
+    # step 5: the blocking job fields are in every cell stamp and job, and absent (old stamp ids) when off
+    t = table("burn", [5] * 40)
+    sid_off = cr.stamp_id(cr.cell_stamp(t))
+    cr.BLOCK.update({"ctrl_block": "rule", "ctrl_attack": "hold"})
+    try:
+        st = cr.cell_stamp(t)
+        jobs, meta = cr.build_manifest({"burn": [("play|body:3-5:4/4", 1, 15)]}, {"burn": t},
+                                       {"burn": {"deck": "d", "profile": "p"}}, {})
+        check(st.get("ctrl_block") == "rule" and st.get("ctrl_attack") == "hold" and cr.stamp_id(st) != sid_off,
+              "stamp: blocking is part of the cell stamp")
+        check(jobs[0].get("ctrl_block") == "rule" and jobs[0].get("ctrl_attack") == "hold"
+              and meta[jobs[0]["name"]]["stamp"] == st, "manifest: blocking job fields", jobs[0])
+    finally:
+        cr.BLOCK.clear()
+    check(cr.stamp_id(cr.cell_stamp(t)) == sid_off and "ctrl_block" not in cr.cell_stamp(t),
+          "stamp: unchanged when blocking is off")
+
+
 def test_keys():
     eff, _ = effects([L(3, "Parallax Wave", 10, "enter"), L(4, "Opalescence", 20, "enter")], 0, 9)
     g = {"otp": 0, "w": 9, "effects": eff}
@@ -830,6 +875,7 @@ def main():
     test_real_lines()
     test_timing()
     test_ee_mapping()
+    test_bodies()
     test_keys()
     test_cells()
     test_manifest()

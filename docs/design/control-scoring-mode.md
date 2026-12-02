@@ -941,6 +941,69 @@ killing or dealing damage, with attack-all (a) reported beside it as the upper b
 **Step 5, mapping keys.** The cache stamp gains `ctrl_block` and every `body` effect is part of the spec, so it is in
 the cell key; blockers interact, so their effects are joint terms (7.5 levels 2-3).
 
+**Status (2026-12-02, branch `wip/ctrl-blocking`).**
+* **Step 1 built** (`Blocking.{h,cpp}`, the combat split in `Combat.cpp`): unit-tested; smoke at `MTG_PGO=0` 255 / 255
+  PASS, 0 configs changed, 0 play changes (searched and d0); `check_gt_logs.py` consistent.
+* **Step 2 built.** `body` kind (grammar above; `Body: X P/T`, opponent spawn numbers, untapped). The schedule step
+  emits bodies only with `control_replay.py schedule --bodies` (opt-in: the cell keys change): under an Opalescence of
+  ours every OTHER non-Aura enchantment of ours is an MV/MV body for each run of rounds it and another Opalescence are
+  out; Sterling Grove's shroud on the others is written `hexproof` (vs the goldfisher the same thing). `log_cards`
+  now logs every non-Aura enchantment of a deck that runs Opalescence (kind `blocker`): Enchantress's Presence and
+  Exploration had no logged role, so the stage-2 EE games (logged before this) miss their bodies until the EE games
+  are re-run.
+* **Step 3 built.** `Policy::Rule` (`ctrlblock::RulePlan`): free kills, then even-or-better trades (value = power +
+  toughness), then walls soaking where they stop the most (a reflector only when the stop beats the reflected
+  damage), then chumps only while the damage still coming is lethal (a menace attacker takes two). NOT priced yet:
+  the per-gauntlet-deck body value, the Q8 trouble value, Screaming Nemesis's lockout, double blocks to kill, and
+  instant-speed tricks; the clairvoyant choice sees all of them. `EnumerateDeclarations` (no block first, then by the
+  number of blockers; identical blockers folded; capped at 64, the full count logged). `block:R:i` pin (the real
+  game's first combat of round R) and a `[ctrl-inject]` `phase: "block"` line per real-game declaration. The
+  clairvoyant sweep is `scripts/control_block_sweep.py` (round by round; ties keep the rule's choice).
+* **Step 4 built.** `ctrlblock::HoldBackAttacker` in `DecisionProvider::AttackWith` (every declaration and
+  projection): an attacker that a defender's blocker would kill while surviving and stopping all of its damage stays
+  home, unless the threatened attackers outnumber those killers two to one or what gets through is lethal; an
+  attacker with attack-trigger value always attacks; a blocker that kills nothing holds nothing back. Job field
+  `ctrl_attack`: `hold` (Q10 (b), default) / `all` (Q10 (a), the upper bound).
+* **Step 5 built.** `control_replay.py --ctrl-block none|rule [--ctrl-attack hold|all]` on plan / make / assemble /
+  cache-stats: the fields go into every job and every cell stamp (absent when off, so every existing stamp id stands).
+* **Defaults taken (USER to confirm):** (1) the gauntlet's gifted creatures on our side (Forbidden Orchard spirits,
+  Hunted Phantasm's goblins, Varchild's survivors) block whenever the job arms blocking; (2) blocks are declared
+  inside the combat core, i.e. after the attacker's firebreathing / pumps; (3) the attacker's hold-back margin is
+  "two to one" (the USER's "by how much" left open); (4) the rule's trade test uses power + toughness as value;
+  (5) the pin fixes only the round's FIRST combat (an extra combat in the round uses the rule).
+* **Goldfish spawns never block.** The goldfish passive opponent's scheduled `<P>/<T> Creature` spawns (removal targets
+  in 8 of every 10 games, `GoldFishRunner::PopulateOpponentSpawns`) are on the same side as our bodies; they are not
+  the control deck's creatures, so `IsPotentialBlocker` excludes them (found by the first sweep: Elves attacks were
+  blocked by a "1/1 Creature"). They are still on the battlefield in every replay, as in the stage-2 baseline.
+* **Sanity read (2026-12-02, 40 cells, 0.09 core-hours).** EE games from `ee_sched_bodies.json` (bodies on, no Wave +
+  Opalescence loop, a body out at or before the gauntlet's stage-2 kill round), 4 random gauntlet games each of
+  Goblins, Kithkin, Elves, Knights, Zombies, Soldiers, Minotaur, Vampires, Boars and Angels; headline arm
+  (reserve2 / lands); all arms on this binary. Kill round (no kill by 15 = 16), shift vs `none` (bodies out, never
+  block): **rule +2.05** (22 delayed, 0 hastened, 18 same), **attack-all +2.63** (23 / 0 / 17), **clairvoyant
+  +2.95** (24 / 0 / 16). Per deck (none -> rule / all / clair): Zombies 5.00 -> 10.75 / 11.75 / 11.00, Minotaur 5.75 ->
+  9.50 / 10.25 / 10.75, Knights 4.50 -> 7.75 / 7.75 / 9.75, Soldiers 5.25 -> 8.25 / 9.00 / 8.50, Kithkin 4.50 -> 6.50 /
+  9.50 / 8.50, Goblins 5.00 -> 6.75 / 6.75 / 7.00, Elves 5.00 -> 5.25 / 5.50 / 7.75, Boars 5.50 -> 5.75 / 5.75 / 6.25,
+  Vampires 4.50 -> 5.00, Angels 5.00 -> 5.00 (fliers). 6 of the 40 go unwon with the rule. Reading: blocking is a
+  large effect against ground creature decks (the USER's expectation for Opalescence), the rule recovers about 70%
+  of the clairvoyant delay, and a held-back attack is not the source of the stalls (attack-all delays more). Two
+  over-credit risks sit on top: unmodelled evasion (Zombies' Lord of the Accursed menace is not in the data, and
+  Zombies moves most), and the open loop (a body that dies in the replay lives on in our own game). Many shifts
+  land past the EE game's own W, where the mapping caps them anyway.
+* **Evasion census (2026-12-02, all 65 gauntlet decks, card data unchanged).** Over-credit risk from evasion the
+  readers do not see: HIGH 6 (Auras: Rancor / Armadillo Cloak / Gryff's Boon / Alpha Authority on one hexproof
+  attacker; Jumbo: Chariot of Victory, Surrak, Nylea trample; Sea Creatures: Serpent of Yawning Depths; Slivers:
+  Galerider + Cloudshredder flying lords; Creature Giving: Hunted Phantasm unblockable; Merfolk Turns: Merfolk
+  Sovereign + Rogue's Passage on Wanderwine Prophets), MED 16 (Bruna, Morph, Stompy, Boars, Giants, Minotaur,
+  Zombies, Soldiers, Critter, Martyr, Selesnya v2, Beasts, Elementals, Mirrorwing, Merfolk, Hydras), LOW 11, NONE 32.
+  Engine params that exist but no combat reader uses: `tap_target_pump_grants_unblockable`, `AuraColorBonus::
+  unblockable`, `cast_trigger_team_pump_trample`, `cast_trigger_untap_pump_grants_trample`,
+  `tap_target_pump_grants_trample`, `creature_count_anthem_keywords` Trample. Detail:
+  `logs/ctrl-blocking-evasion-census.txt` in the `ctrl-blocking` worktree (untracked). Changing `cards.json` moves the card-data hash
+  (play identity, keep-table stamps): a USER decision.
+* **Disclosed simplifications added by steps 2-4:** bodies the stage-2 log did not list (Presence, Exploration) are
+  missing from the existing EE schedule; the candidate list is capped at 64 (the clairvoyant sweep never sees a
+  declaration past it); the hold-back rule reads printed evasion only, like `CanBlock` (see the evasion census).
+
 ### 5.7 Counters in goldfish decks: Remand (tempo) and Memory Lapse (control) (USER example, 2026-11-27)
 
 USER, verbatim: "For example cards like Remand and Memory Lapse are both very strong, but have been heavily

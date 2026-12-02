@@ -1,3 +1,4 @@
+#include "Blocking.h"   // control-mode blocking: the attacker's hold-back rule (DecisionProvider::AttackWith)
 #include <array>
 #include <bit>      // std::popcount / std::countr_zero (the Vial-family curve fill's subset DP)
 #include <limits>
@@ -9051,6 +9052,12 @@ bool DecisionProvider::AttackWith(const GameState& s, const Permanent& attacker)
     // FSLineWin branch's alternative combat and the executor's pin of it. Placed after the two engine
     // holds so a tower victim (0-power, never released by override 3) and an aura-swap hold stand.
     if (g_dork_atk_override == 3 && ProviderHeldDorkReleasable(s, attacker)) { return true; }
+    // CONTROL-MODE BLOCKING (design 5.6.1 step 4, USER Q10 (b); GameState::ctrl_block, 0 in every goldfish / 2HG /
+    // viewer game): hold back an attacker that would die to a block for nothing, unless the attack is wide enough
+    // (ctrlblock::HoldBackAttacker). An attacker with attack-trigger value still attacks. Read by every declaration
+    // and projection through this gate, so both worlds hold it alike.
+    if (s.ctrl_block != 0 && !AttackHasNonPowerValue(s, attacker) && ctrlblock::HoldBackAttacker(s, attacker))
+    { return false; }
     return ShouldAttackWith(s, attacker);
 }
 

@@ -66,6 +66,8 @@ struct GameCtx
     // exiles itself and comes back with fresh counters, so it neither fades nor spends by its policy meanwhile.
     struct WaveRt { bool alive = false; int counters = 0; bool looping = false; int loop_to = 0; };
     std::vector<WaveRt>            waves;             // [effect]: a `wave`'s state
+    std::vector<int>               body_num;          // [effect]: a `body`'s card number while it is ours (0 = none)
+    std::vector<char>              block_used;        // [effect]: a `block` pin was read
     std::vector<std::string>       zt_deaths;         // goldfisher permanents the lock killed this turn (logged at its end)
 };
 
@@ -173,6 +175,8 @@ Effect ParseOne(const std::string& text)
     else if (k == "counter_to_top")  { e.kind = Kind::CounterToTop;  spell = true; e.cls = Class::Card; }
     else if (k == "zero_toughness")  { e.kind = Kind::ZeroToughness; e.cls = Class::Land; e.sel = Sel::All; }
     else if (k == "wave")            { e.kind = Kind::Wave;          e.cls = Class::Creature; }
+    else if (k == "body")            { e.kind = Kind::Body;          e.cls = Class::Creature; }
+    else if (k == "block")           { e.kind = Kind::Block; }
     else { Bad(text, "unknown kind \"" + k + "\""); }
     if (tok.size() < 2 || tok[1].empty()) { Bad(text, "missing round"); }
     {
@@ -201,6 +205,35 @@ Effect ParseOne(const std::string& text)
             Bad(text, "unexpected field \"" + t + "\"");
         }
         if (e.kind == Kind::Skip) { Bad(text, "skip takes no field"); }
+        if (e.kind == Kind::Block)
+        {
+            if (!have_amount && ParseInt(t, v) && v >= 0) { e.index = v; have_amount = true; continue; }
+            Bad(text, "block takes one candidate index >= 0 only (block:R:i)");
+        }
+        if (e.kind == Kind::Body)
+        {
+            // body:R[-R2]:P/T[:<keyword>..][:name=X] (design 5.6.1 step 2)
+            const std::size_t sl = t.find('/');
+            int pw = 0, tg = 0;
+            if (sl != std::string::npos && ParseInt(t.substr(0, sl), pw) && ParseInt(t.substr(sl + 1), tg))
+            {
+                if (pw < 0 || tg < 1 || pw > 99 || tg > 99) { Bad(text, "body P/T must be 0..99 / 1..99"); }
+                e.body_power = pw; e.body_tough = tg; have_amount = true;
+                continue;
+            }
+            if (t.rfind("name=", 0) == 0) { e.name = t.substr(5); continue; }
+            static const std::pair<const char*, Keyword> kKw[] = {
+                { "flying", Keyword::Flying }, { "reach", Keyword::Reach }, { "first_strike", Keyword::FirstStrike },
+                { "double_strike", Keyword::DoubleStrike }, { "deathtouch", Keyword::Deathtouch },
+                { "lifelink", Keyword::Lifelink }, { "vigilance", Keyword::Vigilance }, { "trample", Keyword::Trample },
+                { "menace", Keyword::Menace }, { "indestructible", Keyword::Indestructible },
+                { "defender", Keyword::Defender }, { "hexproof", Keyword::Hexproof } };
+            bool kw = false;
+            for (const auto& [nm, kv] : kKw) { if (t == nm) { e.body_kws.push_back(static_cast<int>(kv)); kw = true; } }
+            if (kw) { continue; }
+            Bad(text, "body takes P/T, keywords (flying, reach, first_strike, double_strike, deathtouch, lifelink, "
+                      "vigilance, trample, menace, indestructible, defender, hexproof) and name=X only");
+        }
         if (t.rfind("ret=", 0) == 0 && (e.kind == Kind::ExileUntil || e.kind == Kind::Wave) && ParseInt(t.substr(4), v))
         { e.ret = v; continue; }
         if (t.rfind("at=", 0) == 0 && board && e.kind != Kind::Tap)
@@ -252,6 +285,9 @@ Effect ParseOne(const std::string& text)
         if (e.amount > (e.tax_class == TaxClass::All ? 255 : 15)) { Bad(text, "tax amount too large"); }
     }
     if (e.kind == Kind::Life && (!have_amount || e.amount < 1)) { Bad(text, "life needs an amount >= 1"); }
+    if (e.kind == Kind::Body && !have_amount) { Bad(text, "body needs its P/T"); }
+    if (e.kind == Kind::Block && !have_amount) { Bad(text, "block needs its candidate index (block:R:i)"); }
+    if (e.kind == Kind::Block && e.to != e.from) { Bad(text, "block takes one round"); }
     if (e.kind == Kind::ExileUntil && e.ret <= e.to) { Bad(text, "exile_until needs ret=<round> after its last round"); }
     if (e.kind == Kind::Wave && e.to != e.from) { Bad(text, "wave takes one round (the round it enters)"); }
     if (e.kind == Kind::Wave && e.ret != 0 && e.ret <= e.from) { Bad(text, "wave's ret=<round> must follow its round"); }
@@ -1171,6 +1207,8 @@ const char* KindName(Kind k)
     case Kind::CounterToTop:  return "counter_to_top";
     case Kind::ZeroToughness: return "zero_toughness";
     case Kind::Wave:          return "wave";
+    case Kind::Body:          return "body";
+    case Kind::Block:         return "block";
     }
     return "?";
 }
@@ -1193,7 +1231,8 @@ Spec Parse(const std::string& s)
 void Install(const Spec& spec, bool record, const char* job, int gi, const GameState& state)
 {
     t_ctx = GameCtx{};
-    t_armed = !spec.empty() || record;
+    // Blocking (ctrl_block) arms the harness too: its real game logs every declaration for the driver.
+    t_armed = !spec.empty() || record || state.ctrl_block != 0;
     if (!t_armed) { return; }
     t_ctx.spec       = spec;
     t_ctx.record     = record;
@@ -1205,6 +1244,8 @@ void Install(const Spec& spec, bool record, const char* job, int gi, const GameS
     t_ctx.tax_on.assign(spec.size(), 0);
     t_ctx.zt_on.assign(spec.size(), 0);
     t_ctx.waves.assign(spec.size(), {});
+    t_ctx.body_num.assign(spec.size(), 0);
+    t_ctx.block_used.assign(spec.size(), 0);
     t_real = &state;
 }
 
@@ -1217,6 +1258,63 @@ void Clear()
 
 bool Armed() { return t_armed; }
 
+// ---- body (design 5.6.1 step 2): a creature of ours in the replay --------------------------------------------
+// It enters at the start point of round `from` (the control player's turn r precedes the goldfisher's) under the
+// passive opponent, untapped (summoning sickness never matters to a blocker), with a SYNTHETIC name so no card
+// definition or static of the real card reaches the replay. It leaves at the start point of round `to` + 1 (our
+// permanent left our game), unless the replay already killed it (it stays dead: the open loop of design 5.6).
+static void BodyEnter(GameState& s, int k, const Effect& e, bool& changed)
+{
+    const int opp = 1 - s.active_player_index;
+    Card c;
+    c.m_name = "Body: " + (e.name.empty() ? std::string("creature") : e.name) + " " + std::to_string(e.body_power)
+             + "/" + std::to_string(e.body_tough);
+    c.RehashName();
+    c.AddType(CardType::Creature);
+    c.m_power     = e.body_power;
+    c.m_toughness = e.body_tough;
+    for (int kw : e.body_kws) { c.AddKeyword(static_cast<Keyword>(kw)); }
+    c.m_number = s.next_opp_spawn_number++;
+    Permanent p;
+    p.card             = c;
+    p.controller_index = opp;
+    p.owner_index      = opp;
+    s.battlefield.push_back(p);
+    FireCreatureEnterWatchers(s, opp, static_cast<int>(s.battlefield.size()) - 1);   // as a scheduled spawn
+    t_ctx.body_num[static_cast<std::size_t>(k)] = c.m_number;
+    changed = true;
+    ojson j = Head(s, k, e);
+    j["phase"] = "enter";
+    j["what"] = ojson::array({ c.m_name.str() });
+    j["count"] = 1;
+    j["applied"] = 1;
+    Emit("ctrl-inject", j);
+}
+
+static void BodyLeave(GameState& s, int k, const Effect& e, bool& changed)
+{
+    const int num = t_ctx.body_num[static_cast<std::size_t>(k)];
+    t_ctx.body_num[static_cast<std::size_t>(k)] = 0;
+    int applied = 0;
+    std::string name;
+    for (std::size_t i = 0; i < s.battlefield.size(); ++i)
+    {
+        if (s.battlefield[i].card.m_number != num) { continue; }
+        name = s.battlefield[i].card.m_name.str();
+        s.battlefield.erase(s.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
+        applied = 1;
+        changed = true;
+        break;
+    }
+    ojson j = Head(s, k, e);
+    j["phase"] = "leave";
+    j["count"] = 1;
+    j["applied"] = applied;
+    j["outcome"] = ojson::array({ applied != 0 ? "left" : "already gone in the replay" });
+    if (applied != 0) { j["what"] = ojson::array({ name }); }
+    Emit("ctrl-inject", j);
+}
+
 RoundStart OnRoundStart(GameState& state)
 {
     RoundStart rs;
@@ -1227,6 +1325,12 @@ RoundStart OnRoundStart(GameState& state)
     ProcessReturns(state, rs.changed);
     RecomputeTax(state, rs.changed);
     RecomputeZt(state, rs.changed);
+    for (std::size_t k = 0; k < t_ctx.spec.size(); ++k)
+    {
+        const Effect& e = t_ctx.spec[k];
+        if (e.kind == Kind::Body && t_ctx.body_num[k] != 0 && r > e.to)
+        { BodyLeave(state, static_cast<int>(k), e, rs.changed); }
+    }
     for (std::size_t k = 0; k < t_ctx.spec.size(); ++k)
     {
         const Effect& e = t_ctx.spec[k];
@@ -1266,6 +1370,9 @@ RoundStart OnRoundStart(GameState& state)
         }
         case Kind::Discard:
             ApplyDiscard(state, static_cast<int>(k), e, rs.changed);
+            break;
+        case Kind::Body:
+            if (r == e.from && t_ctx.body_num[k] == 0) { BodyEnter(state, static_cast<int>(k), e, rs.changed); }
             break;
         case Kind::Life:
             ApplyLife(state, static_cast<int>(k), e, rs.changed);
@@ -1495,6 +1602,44 @@ int OppTurnLife(int round)
 
 bool KillOnOppTurn() { return t_ctx.kill_on_opp_turn; }
 
+bool IsRealGame(const GameState& state)
+{
+    return t_armed && t_real == &state && !g_tap_speculating;
+}
+
+int BlockPin(const GameState& state)
+{
+    if (!IsRealGame(state)) { return -1; }
+    for (std::size_t k = 0; k < t_ctx.spec.size(); ++k)
+    {
+        const Effect& e = t_ctx.spec[k];
+        if (e.kind != Kind::Block || e.from != state.turn_number || t_ctx.block_used[k] != 0) { continue; }
+        t_ctx.block_used[k] = 1;
+        return e.index;
+    }
+    return -1;
+}
+
+void LogBlocks(const GameState& state, int count, int total, int chosen, int pin, const std::vector<std::string>& plan)
+{
+    if (!IsRealGame(state)) { return; }
+    ojson j;
+    j["job"]     = t_ctx.job;
+    j["gi"]      = t_ctx.gi;
+    j["round"]   = state.turn_number;
+    j["effect"]  = "block";
+    j["n"]       = -1;        // not a spec effect: never counted into an effect's `applied`
+    j["kind"]    = "block";
+    j["phase"]   = "block";
+    j["count"]   = count;
+    j["total"]   = total;
+    j["chosen"]  = chosen;
+    j["pin"]     = pin;
+    j["applied"] = plan.empty() ? 0 : 1;
+    j["plan"]    = plan;
+    Emit("ctrl-inject", j);
+}
+
 bool BenefitPending(const GameState& state)
 {
     if (!t_armed) { return false; }
@@ -1502,6 +1647,7 @@ bool BenefitPending(const GameState& state)
     for (const Effect& e : t_ctx.spec)
     {
         if ((e.kind == Kind::Tax || e.kind == Kind::ZeroToughness) && e.to >= state.turn_number) { return true; }
+        if (e.kind == Kind::Body && e.to >= state.turn_number) { return true; }   // a blocker still due to leave
     }
     return false;
 }

@@ -28,6 +28,8 @@ nothing, and plays byte-identically (section 9).
 |---|---|---|---|
 | `ctrl_inject` | string | `""` | the effect schedule (grammar in section 4). A parse error aborts the manifest with `ctrl_inject: "<effect>": <why>`. |
 | `ctrl_record` | bool | `false` | print one `[ctrl-game]` line per game: the damage curve, the kill kind (section 6.2). Effects need not be present: `ctrl_record` alone is how the no-control BASELINE table is recorded. |
+| `ctrl_block` | string | absent | BLOCKING (design 5.6.1): `"none"` or `"rule"`. The passive opponent's creatures (our `body` effects, and anything the gauntlet gives us) may block the goldfisher's attackers, with that policy; `"none"` declares no block (the unblocked reference with the bodies present). Absent = no game ever blocks (Q11). Arms the harness by itself, so the real game logs every declaration (`phase: "block"`, 6.1). |
+| `ctrl_attack` | string | `"hold"` | with `ctrl_block` only: the goldfisher's attack policy. `"hold"` (Q10 (b)): an attacker that would die to a block for nothing stays home unless the attack is wide enough (`ctrlblock::HoldBackAttacker`); `"all"` (Q10 (a)): attack with everything, the upper bound. |
 | `max_turns` | int | 8 | the horizon. The mapping horizon is 15 (Q5 ruling); 15 is tested (section 9). An unwon game's `.wins` turn is `-1`; score it as `max_turns + 1`. |
 
 Every other job field works as usual (`deck`, `profile`, `games`, `seed`, `game_index`, `depth`,
@@ -59,6 +61,8 @@ of round t comes before the goldfisher's turn of round t. So, for an effect of r
 | a board kind with `at=combat` / `at=start+combat` | (also) at the goldfisher's BEGINNING OF COMBAT, before attackers are declared, in EVERY goldfisher turn of round t (extra turns included) | an instant-speed exile after a haste creature resolved (the Wave + Opalescence loop, S10) |
 | `zero_toughness` | in force from the start of round t to the end of R2: what is there dies at the start point, and anything matching that enters later dies at once | Enchanted Evening + Opalescence (S11) |
 | `wave` | enters at the start point of round t; its counter comes off at each later round's start point (the control player's upkeep); it exiles at the start point AND at the beginning of combat of every goldfisher turn while it lives | Parallax Wave alone (S9) |
+| `body` | enters at the start point of round t, leaves at the start point of round R2 + 1 (unless the replay killed it: it stays dead) | a creature of ours: an Opalescence-animated enchantment (design 5.6.1 step 2) |
+| `block` | the goldfisher's FIRST combat of round t in the real game | the clairvoyant block choice: the defender declares candidate i |
 
 The hooks run only at the first turn of each new round (never inside a goldfisher extra turn or a free
 turn of the same round). A counter of round t can hit a spell in any goldfisher turn of round t, including
@@ -111,6 +115,8 @@ An effect whose round is never reached (the game was won earlier) does nothing a
 | `counter_to_top` | class, selector | Memory Lapse |
 | `zero_toughness` | optional class (default `land`), optional `mv<=N` | a continuous lock: every matching goldfisher permanent is a 0/0 creature (section 12) |
 | `wave` | optional `counters=N` (default 5) or `counters=inf`, `policy=greedy\|reserve1\|reserve2\|biggest` (default `greedy`), `ret=R` | a Parallax Wave with its own fade counters (section 12); ONE round (it enters then) |
+| `body` | `P/T` (power 0..99, toughness 1..99), keywords (`flying`, `reach`, `first_strike`, `double_strike`, `deathtouch`, `lifelink`, `vigilance`, `trample`, `menace`, `indestructible`, `defender`, `hexproof`), `name=X` last | a creature of the PASSIVE OPPONENT (ours) named `Body: X P/T` (synthetic: no card definition or static of the real card applies), untapped, numbered from the opponent spawn range; `zero_toughness` never touches it (it locks the goldfisher's permanents only). Blocks only in a `ctrl_block` job |
+| `block` | candidate index `i` (`block:R:i`, ONE round) | the real game's first combat of round R declares candidate i of `ctrlblock::EnumerateDeclarations` (canonical: no block first, then by the number of blockers; identical blockers folded; at most 64). An index past the count is ignored (the policy declares). Needs `ctrl_block` |
 
 **`at=` (board kinds `destroy`, `exile`, `exile_until`, `bounce`; not `tap`):** `at=start` (the default: the turn's start
 point only), `at=combat` (the beginning of combat only), `at=start+combat` (both). The combat point applies in
@@ -275,7 +281,8 @@ executor ignores that proof and plays on.
 | `what` | the names actually chosen |
 | `applied` | how many were affected (left the battlefield, were tapped / discarded / countered; 1 for a skip, a tax start, a life gain that changed the total). `0` = a no-op |
 | `outcome` | per chosen object: board `destroyed` / `indestructible` / `umbra armor: ...` / `gone`, or `left` / `stayed` / `token: ceases to exist`; counters `graveyard` / `hand` / `library top` / `exile (flashback)` / `copy: ceases to exist` / `can't be countered`; returns `returned` / `no longer in exile` |
-| `phase` | `tax`: `start` / `end`; `exile_until`: `return` on the return line |
+| `phase` | `tax`: `start` / `end`; `exile_until`: `return` on the return line; `body`: `enter` / `leave`; `block`: every block declaration of the real game in a `ctrl_block` job |
+| `count`, `total`, `chosen`, `pin`, `plan` | `block` lines (`effect: "block"`, `n: -1`, never counted into an effect's `applied`): `count` = candidate declarations a `block:R:i` pin can name (capped at 64), `total` = all legal declarations, `chosen` = the declared one's index (-1 if outside the capped list), `pin` = the pin read (-1 = none), `plan` = `"blocker>attacker"` pairs |
 | `ret` | `exile_until`: the return round |
 | `amount`, `delta`, `class`, `mv`, `skipped` | kind-specific (life asked / gained, the tax class, the countered spell's mana value, a no-op in a skipped round) |
 | `features` | the goldfisher's state as the effect meets it (below) |
