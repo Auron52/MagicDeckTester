@@ -920,7 +920,10 @@ cap, 2,605 at 15.
 * **Caveat (S9, disclosed bias; the engine fix is owed in the next batch):** the Wave + Opalescence loop starts at
   the round both are ours in OUR game, whatever the replay's own Wave has spent. So greedy and biggest get the loop
   free, which inflates (d) and the best-of readings (b) and (c) against reserve2. Even with that bias in its favour,
-  greedy beats reserve2 by only 0.023, so the headline is not sensitive to this caveat.
+  greedy beats reserve2 by only 0.023, so the headline is not sensitive to this caveat. **Closed for v2 (2026-12-02,
+  section 14.8):** the loop is now `exile:a-b:creature:loop:...:via=wave`, which runs only while the replay's own
+  Wave is alive with a counter, and the driver emits it whenever that Wave predates the loop round. The v1 numbers
+  above were produced with the uncoupled loop and still carry the bias; the next full run uses the coupled form.
 * (c) <= (b) holds in the lead (chain) form. In the prefix column (c) 6.102 sits 0.003 above (b) 6.099 because the
   per-pair choice is made on the chain score.
 
@@ -1019,3 +1022,75 @@ frozen binary.
   -0.022 bound); instant-speed timing; and the goldfish-fast gauntlet (6.1). **Over-crediting EE:** hexproof
   (+0.007), protection from white / ward ignored, our own game spending the Wave's counters (S9), and the gauntlet
   never destroying our enchantments.
+
+### 14.8 Wave re-ranking, the USER holding rules and the targeted, coupled loop (2026-12-02)
+
+Engine change (harness only; `ctrl_inject` is the only route in, so smoke is 255 / 255 PASS with 0 play-changed and
+the unit suite 4361 / 4361): `ApplyWave` exiles ONE creature at a time and re-ranks against the current board by damage
+prevented this combat (`CombatPowerOf`, double strike, `CanAttackFull` at combat so granted haste counts). The holding
+policies (reserve1 / reserve2 / biggest) skip a vanilla 1/1 token and break their hold only while the board is lethal
+(USER S9 ruling); greedy still spends on every candidate. The loop is `exile:a-b:creature:loop` (every legal Wave
+target: shroud, opponent hexproof and protection from everything excluded) and, with `:via=wave`, runs only while the
+replay's own Wave is alive with a counter (harness doc sections 4, 5 and 12). Measured with the new binary against the
+audit's frozen-binary cells (790 jobs). **Equivalence controls:** breaching base 20 / 20 and the untargeted-loop cells
+271 / 271 have identical digests, so the measurement is paired.
+
+**Breaching, EE on the play, Wave on round 3** (20 games; base mean K 3.10; held = gauntlet kill later than base;
+lock = unkilled by 15; delay = mean k - K with unkilled = 16):
+
+| policy | wave:3 OLD | wave:3 NEW | + R4 loop OLD (uncoupled) | + R4 loop NEW (via=wave) |
+|---|---|---|---|---|
+| greedy | held 19, delay 1.05 | held 19, delay 0.95 | held 20, lock 20, delay 12.90 | held 20, lock 3, delay 2.70 |
+| reserve1 | held 15, delay 0.75 | held 19, delay 0.95 | held 16, lock 16, delay 10.30 | held 20, lock 3, delay 2.70 |
+| reserve2 | held 11, delay 0.55 | held 19, delay 0.95 | held 13, lock 13, delay 8.35 | held 20, lock 17, delay 11.10 |
+| biggest | held 5, delay 0.25 | held 19, delay 0.95 | held 7, lock 7, delay 4.45 | held 20, lock 17, delay 11.10 |
+
+* **Re-ranking fixes the T3 hold.** Every policy now holds the T3 attack in 19 / 20 games (OLD: reserve2 11 / 20 on Wave alone;
+  13 / 20 with the loop, which is the audit's 14.7 figure; biggest 5). The ranking takes the haste granter (Maelstrom Wanderer) first and
+  then re-ranks, so counters no longer go to Annoyed Altisaurs that cannot attack once Wanderer is gone. All four
+  policies agree on Wave alone because the breaching board is lethal, and every holding policy then spends like greedy
+  until it is not. This matches the by-hand audit (Wanderer, then Boarding Parties: 15 / 18 held with 3 counters).
+* **With the loop, the policy now decides the outcome, as the USER said it does.** reserve2 and biggest keep a counter
+  for the R4 loop and lock 17 / 20. greedy spends its last counters, the Wave fades and is sacrificed, so the loop never
+  starts and the gauntlet kills on round 4 (3 locks). reserve1 does the same: its one held counter goes to fading at
+  our upkeep, before Opalescence can be cast. The OLD greedy 20 / 20 lock was the S9 bias of section 14.4 (the
+  uncoupled loop came free). In the 3 reserve2 games that are not locked, the lethal exception spent the Wave down to 0
+  on T3.
+* So the USER's line (*"T3 Parallax Wave and stop the haste granters, T4 Opalescence and clear the board"*) is now
+  what the harness plays under reserve2, and it holds 17 / 20 on the play.
+
+**Early-loop cells (cellsD, 271): gauntlet still kills by 15.** OLD untargeted `all` / OLD `wave:R:counters=inf` /
+NEW targeted loop:
+
+| deck | cells | all | wave:inf | NEW loop |
+|---|---|---|---|---|
+| auras | 21 | 0 | 21 | 21 |
+| beasts | 54 | 1 | 23 | 23 |
+| bruna | 45 | 0 | 45 | 27 |
+| martyr | 54 | 0 | 0 | 0 |
+| soldiers | 30 | 0 | 0 | 0 |
+| spirits | 42 | 0 | 20 | 20 |
+| whiteknights | 25 | 0 | 18 | 0 |
+| total | 271 | 1 | 127 | 91 |
+
+* Auras, beasts and spirits: hexproof creatures the old untargeted loop wrongly exiled now stay and kill through,
+  the same as with `wave:inf`. The audit's hand counts (beasts 18, bruna 20) were estimates; the measured numbers are 23 and 27.
+* Bruna: 27, not wave:inf's 45. Lightning Greaves (shroud) keeps its creature, but `wave:inf`'s power/attack filter
+  also left the aura-swap attacker, which the loop takes. Whiteknights: 0 (wave:inf's filter missed its attackers;
+  every one is a legal Wave target).
+* This is the audit's "worth E +0.007" over-credit, now removed from the harness. The re-scored E comes with the next
+  full run.
+
+**Kill-through cells (cellsA, 68): 60 unchanged, 5 earlier, 3 later.**
+* Earlier, from the coupling (goblins gi 0 and gi 7: 7 -> 5; lhc gi 28: 7 -> 6; burn gi 22, biggest: 8 -> 5). The
+  replay's Wave spent its last counter and was sacrificed, so the loop no longer runs. The old cells credited a loop the
+  game could not have.
+* Earlier, from targeting (fivecolour gi 30: 9 -> 8). Lightning Greaves and Progenitus stay on the board.
+* Later (dragons gi 1: 10 -> 12; gi 36: 10 -> 11; gi 12: 9 -> 12). All are noncombat kills (Inferno of the Star Mounts
+  and others). The coupled loop re-exiles the Wave's earlier exiles, and the gauntlet's goldfish re-searches a
+  different board. This is the same non-monotone search as the 48 `loop_EARLIER_kill` cells in 14.7, not a defect.
+
+**Still not modelled (documented in harness doc section 12):** Spirit Mantle's protection from creatures (it would stop
+the loop, where the Wave is a creature); adding a card param would change the canonical card-data hash. Ward is taken
+as paid. Mother of Runes' response is not modelled. Our own game's Wave counters (56 games) are not carried in. Non-token
+1/1s are never vanilla, because the `vanilla_creature` template also covers cards with unmodelled abilities.
