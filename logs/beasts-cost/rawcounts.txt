@@ -1,0 +1,65 @@
+1 Drop Burn                  R=30 rb=16/fe0.1 d1 b1 cells=   55982 meanR7= 8.34 meanRsub=18.89 meanR=12.65 frac_of_cap=0.422
+Accomplished Alchemist       R=40 rb=16/fe0.1 d1 b1 cells=  221598 meanR7= 5.03 meanRsub=40.00 meanR=17.39 frac_of_cap=0.435
+Angels                       R=40 rb=16/fe0.1 d1 b3 cells=  319672 meanR7= 7.87 meanRsub=40.00 meanR=18.77 frac_of_cap=0.469
+Anti-Lifegain                R=40 rb=None/feNone dNone bNone cells= 1041030 meanR7=19.39 meanRsub=40.00 meanR=25.48 frac_of_cap=0.637
+Auras                        R=40 rb=16/fe0.1 d1 b3 cells=  734642 meanR7= 9.72 meanRsub=40.00 meanR=19.20 frac_of_cap=0.480
+Boars                        R=30 rb=16/fe0.1 d1 b1 cells=  740408 meanR7= 8.47 meanRsub=18.22 meanR=11.39 frac_of_cap=0.380
+Breaching Dragonstorm        R=40 rb=None/feNone d4 b3 cells=   51566 meanR7= 9.28 meanRsub=40.00 meanR=21.91 frac_of_cap=0.548
+Bruna                        R=30 rb=16/fe0.1 d1 b3 cells= 1837154 meanR7= 7.04 meanRsub=19.67 meanR=10.44 frac_of_cap=0.348
+Burn                         R=60 rb=None/feNone dNone bNone cells=   37706 meanR7=17.82 meanRsub=60.00 meanR=35.51 frac_of_cap=0.592
+Colossus Hammer              R=40 rb=16/fe0.02 d1 b1 cells=  878200 meanR7= 8.30 meanRsub=40.00 meanR=17.78 frac_of_cap=0.444
+Creature Burn                R=30 rb=16/fe0.1 d1 b3 cells=  902418 meanR7= 5.88 meanRsub=14.29 meanR= 8.42 frac_of_cap=0.281
+Creature Giving              R=30 rb=16/fe0.1 d1 b3 cells= 1243366 meanR7= 6.76 meanRsub=19.43 meanR=10.36 frac_of_cap=0.345
+Critter Lifegain             R=40 rb=16/fe0.1 d1 b3 cells=   96042 meanR7= 6.25 meanRsub=40.00 meanR=19.62 frac_of_cap=0.490
+Dragons                      R=40 rb=16/fe0.1 d1 b3 cells=  485258 meanR7= 6.24 meanRsub=40.00 meanR=17.13 frac_of_cap=0.428
+Dragonstorm                  R=40 rb=None/feNone dNone bNone cells=  546050 meanR7= 4.22 meanRsub=40.00 meanR=15.26 frac_of_cap=0.381
+Eldrazi Displacer Flicker    R=30 rb=16/fe0.1 d1 b1 cells= 1082030 meanR7= 8.30 meanRsub=23.04 meanR=12.50 frac_of_cap=0.417
+Elves                        R=30 rb=16/fe0.1 d1 b1 cells=  418248 meanR7= 6.59 meanRsub=14.15 meanR= 9.10 frac_of_cap=0.303
+Extra Turns                  R=30 rb=16/fe0.1 d1 b1 cells=  138766 meanR7= 5.46 meanRsub=13.53 meanR= 8.52 frac_of_cap=0.284
+Five Colour                  R=30 rb=16/fe0.1 d2 b3 cells= 5273162 meanR7= 6.29 meanRsub=14.56 meanR= 8.36 frac_of_cap=0.279
+Fluctuator                   R=40 rb=None/feNone d5 b20 cells=  120236 meanR7=13.14 meanRsub=40.00 meanR=23.13 frac_of_cap=0.578
+Fungus                       R=40 rb=16/fe0.02 d3 b1 cells=  324550 meanR7=12.88 meanRsub=40.00 meanR=22.04 frac_of_cap=0.551
+Galadriel                    R=40 rb=16/fe0.02 d5 b20 cells=   17230 meanR7=11.36 meanRsub=40.00 meanR=24.82 frac_of_cap=0.621
+Giants                       R=40 rb=16/fe0.1 d1 b3 cells=  175290 meanR7= 4.63 meanRsub=40.00 meanR=17.53 frac_of_cap=0.438
+Goblins                      R=30 rb=16/fe0.1 d6 b10 cells= 1193078 meanR7= 5.62 meanRsub=12.10 meanR= 7.57 frac_of_cap=0.252
+Gods                         R=30 rb=16/fe0.1 d1 b1 cells=  528168 meanR7= 6.25 meanRsub=22.64 meanR=11.42 frac_of_cap=0.381
+Hinata                       R=30 rb=16/fe0.1 d1 b3 cells= 1209404 meanR7= 6.69 meanRsub=22.92 meanR=11.35 frac_of_cap=0.378
+Hydras                       R=30 rb=16/fe0.1 d1 b1 cells=  134862 meanR7= 4.34 meanRsub= 8.54 meanR= 5.95 frac_of_cap=0.198
+Jumbo Cactuar                R=30 rb=16/fe0.1 d1 b1 cells=  101398 meanR7= 5.69 meanRsub=13.18 meanR= 8.60 frac_of_cap=0.287
+Kithkin                      R=30 rb=16/fe0.1 d1 b3 cells=  126958 meanR7= 6.12 meanRsub=13.79 meanR= 8.97 frac_of_cap=0.299
+Kitty Equipment              R=30 rb=16/fe0.1 d2 b3 cells=  171168 meanR7= 6.21 meanRsub=14.68 meanR= 9.40 frac_of_cap=0.313
+Knights                      R=60 rb=None/feNone dNone bNone cells=  135146 meanR7=18.38 meanRsub=60.00 meanR=33.49 frac_of_cap=0.558
+Landfall Elementals          R=30 rb=16/fe0.1 d1 b1 cells= 1393372 meanR7= 5.46 meanRsub=18.46 meanR= 9.18 frac_of_cap=0.306
+Landfall                     R=30 rb=16/fe0.1 d3 b3 cells=  684048 meanR7= 6.81 meanRsub=34.80 meanR=15.44 frac_of_cap=0.515
+Lifegain Heliod Combo        R=30 rb=16/fe0.1 d1 b1 cells=  156208 meanR7= 5.84 meanRsub=13.33 meanR= 8.64 frac_of_cap=0.288
+Martyr Lifegain              R=30 rb=16/fe0.1 d1 b1 cells=  198886 meanR7= 5.05 meanRsub=12.61 meanR= 7.83 frac_of_cap=0.261
+Maze's End                   R=30 rb=16/fe0.1 d1 b1 cells= 1312788 meanR7= 7.30 meanRsub=23.61 meanR=11.88 frac_of_cap=0.396
+Melira Pod                   R=30 rb=16/fe0.1 d3 b3 cells= 2177028 meanR7= 6.23 meanRsub=16.43 meanR= 9.05 frac_of_cap=0.302
+Merfolk Turns                R=30 rb=16/fe0.1 d1 b1 cells=  456738 meanR7= 6.49 meanRsub=16.31 meanR= 9.69 frac_of_cap=0.323
+Merfolk                      R=30 rb=16/fe0.1 d1 b1 cells=   83680 meanR7= 7.73 meanRsub=18.19 meanR=11.78 frac_of_cap=0.393
+Midrange Burn                R=30 rb=16/fe0.1 d1 b1 cells=  177692 meanR7= 5.83 meanRsub=17.99 meanR=10.24 frac_of_cap=0.341
+Mill                         R=30 rb=16/fe0.1 d1 b1 cells=  386578 meanR7= 7.40 meanRsub=23.41 meanR=12.60 frac_of_cap=0.420
+Minotaur                     R=40 rb=None/feNone d1 b3 cells=  436170 meanR7=14.06 meanRsub=40.00 meanR=22.31 frac_of_cap=0.558
+Mirrorwing Dragon            R=40 rb=16/fe0.1 d2 b3 cells=  454420 meanR7= 7.53 meanRsub=40.00 meanR=17.71 frac_of_cap=0.443
+Modern RW Burn               R=30 rb=16/fe0.1 d1 b1 cells=   96926 meanR7= 7.29 meanRsub=17.26 meanR=11.04 frac_of_cap=0.368
+Morph                        R=30 rb=16/fe0.1 d1 b3 cells=  675954 meanR7= 6.78 meanRsub=19.95 meanR=10.82 frac_of_cap=0.361
+NivMizzetCombo               R=30 rb=16/fe0.1 d1 b1 cells=  408492 meanR7= 7.60 meanRsub=22.68 meanR=12.45 frac_of_cap=0.415
+Pirates                      R=30 rb=None/feNone d1 b3 cells=  505538 meanR7=10.23 meanRsub=22.96 meanR=14.26 frac_of_cap=0.475
+Prevent Damage               R=30 rb=None/feNone d2 b3 cells= 1082030 meanR7=10.82 meanRsub=23.09 meanR=14.31 frac_of_cap=0.477
+Red Elementals               R=30 rb=16/fe0.1 d1 b3 cells=  126958 meanR7= 5.97 meanRsub=13.98 meanR= 8.94 frac_of_cap=0.298
+Sea Creatures                R=30 rb=16/fe0.1 d1 b3 cells=  620904 meanR7= 5.97 meanRsub=18.57 meanR= 9.91 frac_of_cap=0.330
+Selesnya Lifegain            R=30 rb=16/fe0.1 d1 b3 cells=  372322 meanR7= 5.18 meanRsub=17.64 meanR= 9.28 frac_of_cap=0.309
+Shadowborn Apostle           R=30 rb=16/fe0.1 d2 b1 cells=  129152 meanR7= 6.05 meanRsub=20.37 meanR=11.85 frac_of_cap=0.395
+Slivers                      R=60 rb=None/feNone dNone bNone cells=   28234 meanR7=22.86 meanRsub=60.00 meanR=39.59 frac_of_cap=0.660
+Snow                         R=30 rb=16/fe0.1 d2 b1 cells=  513948 meanR7= 6.11 meanRsub=17.74 meanR= 9.78 frac_of_cap=0.326
+Soldiers                     R=30 rb=None/feNone d1 b3 cells=  757782 meanR7= 8.71 meanRsub=18.24 meanR=11.69 frac_of_cap=0.390
+Spirits                      R=30 rb=16/fe0.1 d1 b1 cells=  812022 meanR7= 6.39 meanRsub=19.41 meanR=10.36 frac_of_cap=0.345
+Stompy Surprise              R=40 rb=16/fe0.1 d3 b3 cells=  495192 meanR7= 6.25 meanRsub=40.00 meanR=17.49 frac_of_cap=0.437
+Stuffy Doll                  R=30 rb=16/fe0.1 d1 b3 cells=  583814 meanR7= 6.21 meanRsub=18.19 meanR= 9.90 frac_of_cap=0.330
+Treasure Hunt                R=40 rb=16/fe0.1 d3 b20 cells=  179404 meanR7= 8.21 meanRsub=40.00 meanR=19.54 frac_of_cap=0.488
+Treefolk                     R=30 rb=16/fe0.1 d1 b1 cells=  110728 meanR7= 4.98 meanRsub=10.38 meanR= 7.05 frac_of_cap=0.235
+Unpredictable Cyclone        R=30 rb=16/fe0.1 d1 b1 cells= 1647274 meanR7= 7.77 meanRsub=22.06 meanR=11.70 frac_of_cap=0.390
+Vampires                     R=40 rb=16/fe0.1 d1 b1 cells=  248126 meanR7= 7.66 meanRsub=40.00 meanR=18.92 frac_of_cap=0.473
+White Knights                R=40 rb=None/feNone d5 b6 cells=  152356 meanR7=12.98 meanRsub=40.00 meanR=23.04 frac_of_cap=0.576
+Worldfire                    R=30 rb=16/fe0.1 d2 b8 cells=  949756 meanR7= 7.91 meanRsub=21.60 meanR=11.92 frac_of_cap=0.397
+Zombies                      R=30 rb=16/fe0.1 d1 b1 cells=   23612 meanR7= 6.62 meanRsub=16.45 meanR=11.21 frac_of_cap=0.374
