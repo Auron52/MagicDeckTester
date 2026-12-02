@@ -52,6 +52,9 @@ Integrator #1 (2026-12-02):
 | Cavern of Souls (gap) | 2 | `colored_creature_chosen_type`: the type is chosen at every entry route (provider pick; generic = dominant subtype = **Cleric**), stored on the permanent unless every creature card carries it (identity fold -> mono-tribal decks unchanged). Coloured mana then pays only creature spells of that type in every payer (greedy, backtracker, flow oracle, payment oracle, exact order walk, mana cache key); the batch prepay declines a batch holding an off-type creature. **Heliod can no longer be paid with Cavern colour.** Human play: `creature_type` menu when the choice is live; old references replay with `--legacy-cavern-type`. |
 | Fiend Hunter | 2/3 | O-Ring linked-exile machinery + `etb_exile_until_leaves_types ["Creature"]` + `etb_exile_until_leaves_optional`. Search: base = decline, one pinned variant per identity class of legal target (both sides), per matching hand card, per devotion-gated God not yet a creature. Human: dig "(may exile until leaves)". |
 | Leonin Relic-Warder | 2/3 | Same, filter Artifact/Enchantment (legal here: Well, Heliod). No target pruned; exiling the Well is weakly dominated in Clerics -- a candidate Clerics-provider restriction (USER-owned prune), not taken. |
+| Ancestor's Prophet | 3 | `PermAbilityMode::TapSubtypeLifegain` on the Captivating Vampire tap-five machinery: searched five-body axis (count vectors over identity classes), sick bodies and itself pay, ONE GainLife(10) event; Prophet-only classification files a below-gate Speaker as live-{T}; second activation via site 9 (`kActTapSubtypeLive`); viewer `tapgain=` + five `target` prompts. test_ancestors_prophet 13/13; Vampires/Speaker/Martyr/Colossus unit suites + 62 scenarios green. |
+| Speaker of the Heavens (gap) | 2 | Gate already re-read mid-main via site 9 (MTG_BP_SPEAKER_GATE); Prophet's activation now counts as a gain (`PlanActionMayGainLife`); stale card note rewritten. Scenarios `clerics_prophet_then_speaker_same_main` T6, `clerics_warden_casts_cross_speaker_gate` T6. |
+| ClericsProvider (Stage 4a) | -- | Own provider (DeckProvider base, not Soldiers), routed FIRST (above soldiers/critter; Glowrider's tax alone would route to soldiers). Restricted M2 = Speaker clause (MTG_SPEAKER_M2) OR live Prophet (`MTG_CLERICS_PROPHET_M2`, default ON, PROVISIONAL -- USER's call). `clerics_m2_prophet_speaker` T6 vs `_off` control T7. Only decks/Clerics + the fixture deck carry the signature cards. |
 
 Engine fixes riding Group B (correctness, all decks): an opponent spawn exiled by the O-Ring resolver is a TOKEN and
 ceases to exist (it used to be parked and returned); the resolver now runs the leave refreshes (devotion, type statics,
@@ -100,6 +103,10 @@ TurnSolver.cpp, cards.json, main.cpp) + `010ede57f` (test fix) + `75ee41079` (Sc
   not modelled: the opponent never controls an enchantment here, so the trigger never has a target (CR 603.3d).
 - **Fiend Hunter / Leonin Relic-Warder (PARTIAL)** -- the ETB/LTB stack race (the source leaving before its ETB
   resolves makes the exile permanent) is not modelled; Relic-Warder never targets itself (not an artifact/enchantment).
+
+- **Ancestor's Prophet (PARTIAL)** -- no in-combat activation window (tapping vigilant attackers after declaration,
+  before damage; Bloodline Keeper combat-window precedent). Prophet sets `deck_has_tap_steal`, which also disables the
+  audit-only goal fold for Clerics (perf only).
 
 ## Approved deferrals
 
