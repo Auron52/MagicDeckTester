@@ -56325,6 +56325,60 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     }
                 }
             }
+            // HUMAN PLAY: a mana-costed team pump as an ordinary MAIN-PHASE activation (ActivatePump mode 9,
+            // kHumanTeamPumpMode -- see its note in SpellEffects.h; USER 2026-12-02, Walls: "Okay, then use it
+            // before? nothing in here can only be used in combat to my knowledge."). Assault Formation's
+            // "{2}{G}: +0/+1", Lathliss's "{1}{R}: Dragons +1/+0", Ezuri's "{2}{G}{G}{G}: Elves +3/+3", Fortified
+            // Beachhead's "{5}, {T}: Soldiers +1/+1". ONE activation per action -- the viewer stacks repeat clicks
+            // into consecutive segments (main.cpp tags it `repeatable`) and the phase re-prompts after each, so
+            // the human can activate it as many times as the mana allows without a K fan multiplying the menu.
+            // Pre-combat only: after combat a P/T pump changes nothing in a goldfish (the Wirewood Lodge rule --
+            // never a guaranteed no-op in the human menu), and only while a matching creature would get it.
+            // Payable is probed on a scratch copy through the REAL payment (the Minotaur seed 9403 lesson above).
+            // NEVER autonomous: rollouts run under HumanPlaySuppress and the autonomous search never sees it, so
+            // every non-human run is byte-identical. The combat converter remains the autonomous spend; whether
+            // the SEARCH should also own a main-phase pump is recorded in docs/design/analysis-Walls.md.
+            if (HumanPlayActive() && is_pre_combat && !team_pump_keyword
+                && sd->params.team_pump_cost.has_value()
+                && HumanTeamPumpLive(state, state.active_player_index, src.card.m_number))
+            {
+                bool beneficiary = false;
+                for (const Permanent& q : state.battlefield)
+                {
+                    if (q.controller_index != state.active_player_index) { continue; }
+                    if (!q.card.IsCreature() && !q.is_animated) { continue; }
+                    bool m = sd->params.team_pump_subtypes.empty();
+                    for (const std::string& sub : sd->params.team_pump_subtypes)
+                    { if (q.AnimatedAllTypes() || CardHasSubtype(q.card, sub)) { m = true; break; } }
+                    if (m) { beneficiary = true; break; }
+                }
+                const ManaCost per = sd->params.team_pump_cost.value();
+                bool payable = false;
+                if (beneficiary)
+                {
+                    GameState scratch = state;
+                    std::optional<CreatureAbilityPayScope> probe_pay_scope;
+                    if (!PumpSourceIsNonCreature(scratch, state.active_player_index, src.card.m_number))
+                    { probe_pay_scope.emplace(&src.card); }
+                    TapHumanTeamPumpSource(scratch, state.active_player_index, src.card.m_number, true);
+                    payable = TapForCostDirect(scratch, per, /*for_creature=*/false);
+                }
+                if (payable)
+                {
+                    Action a;
+                    a.kind           = Action::Kind::ActivatePump;
+                    a.card_name      = src.card.m_name;
+                    a.def            = sd;
+                    a.hand_index     = -1;
+                    a.sac_source_id  = src.card.m_number;
+                    a.chosen_x       = 1;
+                    a.gy_exile_mode  = kHumanTeamPumpMode;
+                    a.cost           = per;
+                    a.eval           = 1;
+                    a.is_noncreature = true;
+                    actions.push_back(std::move(a));
+                }
+            }
 
             // ---- Stromkirk Condemned (Vampires A2): "Discard a card: Vampires you control get +1/+1
             // until end of turn. Activate only once each turn." ActivatePump MODE 4. No mana and no {T},
@@ -77042,6 +77096,11 @@ static bool HumanStepMatches(const HumanStepToken& st, const Action& a, const Ga
             && a.tutor_target.str() == st.name;
     }
     if (a.card_name.str() != st.name || !HumanVerbMatchesKind(st.verb, a.kind)) { return false; }
+    // `teampump=` names the human-play main-phase team pump (ActivatePump mode 9) and nothing else, and no other
+    // board verb claims it -- Assault Formation's `act=` is its {G} defender grant, a different ability.
+    if (!st.verb.empty()
+        && (st.verb == "teampump") != (a.kind == Action::Kind::ActivatePump && a.gy_exile_mode == kHumanTeamPumpMode))
+    { return false; }
     if (a.kind == Action::Kind::CompanionToHand
         && ((st.verb == "companioncast") != (a.chosen_x == 1))) { return false; }
     if (a.kind == Action::Kind::CastFromHand
@@ -86201,8 +86260,21 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         {
             // Burning-Fist discard-pump / Sethron team-pump-with-haste: pay K x cost, then apply K
             // activations. Stranded (cost unpayable, or the source left) -> full no-op, both worlds.
-            // Creature-source ability payment scope: Secluded Courtyard's coloured mana is legal (D12).
-            CreatureAbilityPayScope pump_pay_scope(AbilitySourceCard(state, state.active_player_index, a.sac_source_id));
+            // Creature-source ability payment scope: Secluded Courtyard's coloured mana is legal (D12). Not for a
+            // NON-creature source (Assault Formation's human-play mode 9): PumpSourceIsNonCreature is false for
+            // every other pump source, so this is the unconditional scope it always was for them.
+            std::optional<CreatureAbilityPayScope> pump_pay_scope;
+            if (!PumpSourceIsNonCreature(state, state.active_player_index, a.sac_source_id))
+            { pump_pay_scope.emplace(AbilitySourceCard(state, state.active_player_index, a.sac_source_id)); }
+            // Human-play main-phase team pump (mode 9): liveness first; a {T} source taps before the mana is paid
+            // and untaps if the payment fails (lockstep with the executor's twin).
+            bool pump_src_tapped = false;
+            if (a.gy_exile_mode == kHumanTeamPumpMode)
+            {
+                if (!HumanTeamPumpLive(state, state.active_player_index, a.sac_source_id))
+                { ++g_trailing_act_skips; continue; }
+                pump_src_tapped = TapHumanTeamPumpSource(state, state.active_player_index, a.sac_source_id, true);
+            }
             // Stromkirk Condemned (mode 4, Vampires A2): liveness FIRST -- unused this turn and the
             // pinned card in hand -- so a stale activation is a clean no-op (it costs no mana anyway).
             if (a.gy_exile_mode == 4)
@@ -86247,7 +86319,11 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 ApplyActivatePump(state, state.active_player_index, a.sac_source_id,
                                   a.gy_exile_mode == 5 ? 2 : a.gy_exile_mode, pump_k, a.discard_name.str());
             }
-            else { ++g_trailing_act_skips; }
+            else
+            {
+                if (pump_src_tapped) { TapHumanTeamPumpSource(state, state.active_player_index, a.sac_source_id, false); }
+                ++g_trailing_act_skips;
+            }
         }
         else if (a.kind == Action::Kind::UntapCreature)
         {
@@ -145884,6 +145960,17 @@ static std::string BoardActivationIllegalReason(const GameState& s, const TurnSo
         if (d && d->params.tap_ping_damage <= 0)
         { return "'" + name + "' has no '{T}: deals damage' ability"; }
     }
+    // --- teampump= : a mana-costed team pump (human play, ActivatePump mode 9). Source presence + the ability;
+    // an unaffordable one, a tapped Beachhead or a post-combat main is the search's LegalNotEnumerated grade.
+    for (const std::string& name : spec.team_pumps)
+    {
+        if (!live(name))
+        { return "you control no '" + name + "' to activate"; }
+        const CardDefinition* d = def_of(name);
+        if (d && (!d->params.team_pump_cost.has_value()
+                  || (d->params.team_pump_power <= 0 && d->params.team_pump_tough <= 0)))
+        { return "'" + name + "' has no mana-costed team pump"; }
+    }
 
     for (const std::string& name : spec.self_pings)
     {
@@ -146601,7 +146688,8 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                       && spec.face_downs.empty() && spec.face_down_ups.empty()
                       && spec.sac_nameds.empty()
                       && spec.untap_acts.empty() && spec.tap_draws.empty()
-                      && spec.self_pings.empty() && spec.tap_pings.empty()))
+                      && spec.self_pings.empty() && spec.tap_pings.empty()
+                      && spec.team_pumps.empty()))
     {
         out.verdict = V::Accept; out.plan_index = -1;
         out.matched_summary = "pass / cast nothing";
@@ -146804,6 +146892,9 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
     // TapPing action is matched by this verb alone (an undeclared line never matches a manual-ping plan).
     std::vector<std::string> sortedTapPings = spec.tap_pings;
     std::sort(sortedTapPings.begin(), sortedTapPings.end());
+    // teampump= (the human-play main-phase team pump, ActivatePump mode 9): the tapping= rule -- no legacy split.
+    std::vector<std::string> sortedTeamPumps = spec.team_pumps;
+    std::sort(sortedTeamPumps.begin(), sortedTeamPumps.end());
     // pod= / ooze= (Birthing Pod / Scavenging Ooze activations), the same declared-vs-legacy
     // split every verb above uses -- an undeclared line keeps matching the action's card name in
     // the ordinary cast multiset, so saved references are unaffected.
@@ -146894,6 +146985,7 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
         std::vector<std::string> tapLifeNames;
         std::vector<std::string> selfPingNames;
         std::vector<std::string> tapPingNames;
+        std::vector<std::string> teamPumpNames;   // ActivatePump mode 9 (human play): ALWAYS teampump=
         std::vector<std::string> landSearchNames;
         std::vector<std::string> stealNames;
         std::vector<std::string> transformNames;
@@ -147019,6 +147111,8 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
             { selfPingNames.push_back(a.card_name); continue; }
             if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::TapPing)
             { tapPingNames.push_back(a.card_name); continue; }
+            if (a.kind == Action::Kind::ActivatePump && a.gy_exile_mode == kHumanTeamPumpMode)
+            { teamPumpNames.push_back(a.card_name); continue; }
             if (a.kind == Action::Kind::ActivateUntap)
             { untapActs.push_back({ a.card_name.str(), a.sac_source_id, a.sac_victim_id,
                                     a.chosen_x >= kUntapLoopToNeed }); continue; }
@@ -147198,6 +147292,11 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
             std::vector<std::string> v2 = tapPingNames;
             std::sort(v2.begin(), v2.end());
             if (v2 != sortedTapPings) { continue; }
+        }
+        {
+            std::vector<std::string> v2 = teamPumpNames;
+            std::sort(v2.begin(), v2.end());
+            if (v2 != sortedTeamPumps) { continue; }
         }
         if (selfping_declared)
         {

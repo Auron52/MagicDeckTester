@@ -1,0 +1,36 @@
+{
+  "_comment": [
+    "VIEWER (USER 2026-12-02, Walls), the refusing twin of walls_human_formation_pump_birds_tap.json: Birds already",
+    "tapped and only two untapped Forests, so Formation's {2}{G} main-phase pump (teampump=, ActivatePump mode 9) cannot",
+    "be paid. The engine must not offer it (its payment is probed on a scratch copy, the Minotaur seed 9403 rule) and",
+    "teampump= must not be accepted -- an accepted unpayable activation is a no-op the mid-phase re-prompt re-offers",
+    "forever (the Wirewood Lodge phantom-option loop)."
+  ],
+  "deck": "decks/Walls/Walls.cod",
+  "env": { "MTG_HUMAN_PLAY": "1" },
+  "turn": 4,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 20,
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "battlefield": [
+    { "name": "Forest" },
+    { "name": "Forest" },
+    { "name": "Forest", "tapped": true },
+    { "name": "Forest", "tapped": true },
+    { "name": "Assault Formation" },
+    { "name": "Birds of Paradise", "tapped": true },
+    { "name": "Wall of Blossoms" },
+    { "name": "Wall of Omens" }
+  ],
+  "hand": [],
+  "library_filler": "Swords to Plowshares",
+  "library_size": 40,
+  "depth": 1,
+  "budget_ms": 20,
+  "max_turns": 4,
+  "opponent_list": "White Knights",
+  "validate_line": "teampump=Assault Formation",
+  "expect_verdict": "legal_not_enumerated"
+}

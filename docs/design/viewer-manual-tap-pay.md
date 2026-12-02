@@ -345,6 +345,15 @@ payer's filter branches now call `ConsumeHybridFilterFeed` / `TapConversionSourc
 at once without a pre-tap, i.e. on every search, rollout and autonomous apply. Smoke at the commit:
 140/140 configs unchanged against ground truth, per-game audit play-changed 0, scenarios 289/289.
 
+## Team pumps in a main phase (2026-12-02)
+
+A hand tap can now fund a mana-costed TEAM PUMP in main 1 (Assault Formation's `{2}{G}: +0/+1`, Lathliss, Ezuri,
+Fortified Beachhead): human play offers it as `ActivatePump` mode 9 with its own line verb, `teampump=<source>`
+(USER 2026-12-02, Walls: *"Okay, then use it before? nothing in here can only be used in combat to my knowledge."*).
+`tap=Birds of Paradise#9:G;teampump=Assault Formation` keeps Birds home and spends its {G} on the pump; the combat
+`firebreathe` prompt still offers further pumps from whatever is left. Details: `docs/design/analysis-Walls.md`,
+"Viewer: Formation's {2}{G} pump as a main-phase activation".
+
 ## Deliberately not done
 
 * **Untapping / undoing a tap mid-line.** A committed tap is committed; the chip's `✕` removes it

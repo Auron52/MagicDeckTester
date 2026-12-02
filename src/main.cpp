@@ -1408,6 +1408,17 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                     // Migloz, Maze Crusher (Beasts E): "{1}, Remove an oil counter: vigilance and menace".
                     tag = a.card_name + ": gains vigilance and menace until end of turn (remove an oil counter)";
                 }
+                else if (a.gy_exile_mode == kHumanTeamPumpMode)
+                {
+                    // The human-play main-phase team pump (USER 2026-12-02, Walls): one activation, P AND T --
+                    // "Assault Formation: team +0/+1 (main phase)". The mode-2 text below would print nothing
+                    // for a toughness-only pump.
+                    const CardDefinition* pd = CardDatabase::Instance().Lookup(a.card_name);
+                    const std::string who = (pd && !pd->params.team_pump_subtypes.empty())
+                        ? pd->params.team_pump_subtypes.front() + "s" : std::string("team");
+                    tag = a.card_name + ": " + who + " +" + std::to_string(pd ? pd->params.team_pump_power : 0)
+                        + "/+" + std::to_string(pd ? pd->params.team_pump_tough : 0) + " (main phase)";
+                }
                 else if (a.gy_exile_mode == 6)
                 {
                     // Flinthoof Boar (Boars I1): "{R}: This creature gains haste until end of turn." The
@@ -3368,7 +3379,23 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
                 // be AMBIGUOUS with a hand cast of the same-named card: Stoneforge's put and a hard
                 // cast of the Equipment it puts both read `cast=Colossus Hammer`, and equipping the
                 // Bonesplitter in play reads the same as casting the copy in hand.
-                if (ac.kind == Action::Kind::AttachAllEquipment)      { os << ", \"verb\": \"attachall\""; }
+                // The HUMAN-PLAY main-phase team pump (ActivatePump mode 9; USER 2026-12-02, Walls): its own
+                // verb, because `act=Assault Formation` is the {G} defender grant on the same permanent, and an
+                // act_label so the board picker shows the two abilities apart (the Utopia Mycon lesson above).
+                if (ac.kind == Action::Kind::ActivatePump && ac.gy_exile_mode == kHumanTeamPumpMode)
+                {
+                    const CardDefinition* pd = ac.def ? ac.def : CardDatabase::Instance().Lookup(ac.card_name);
+                    std::string lab = ac.cost.ToDisplayString();
+                    if (pd && pd->params.team_pump_taps_source) { lab += ", {T}"; }
+                    lab += ": " + (pd && !pd->params.team_pump_subtypes.empty()
+                                       ? pd->params.team_pump_subtypes.front() + " creatures you control"
+                                       : std::string("creatures you control"))
+                         + " get +" + std::to_string(pd ? pd->params.team_pump_power : 0)
+                         + "/+" + std::to_string(pd ? pd->params.team_pump_tough : 0) + " until end of turn";
+                    os << ", \"act_label\": "; JsonStr(os, lab);
+                    os << ", \"verb\": \"teampump\"";
+                }
+                else if (ac.kind == Action::Kind::AttachAllEquipment)      { os << ", \"verb\": \"attachall\""; }
                 else if (ac.kind == Action::Kind::AttachAllFreeEquipment)
                 { os << ", \"verb\": \"equipallfree\", \"host\": " << ac.sac_victim_id
                      << ", \"pieces\": "
@@ -3892,6 +3919,10 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
             if (ac.kind == Action::Kind::PharikaExile || ac.kind == Action::Kind::BronzePut
                 || ac.kind == Action::Kind::ActivateBlink
                 || ac.kind == Action::Kind::ActivateUntap
+                // The human-play main-phase team pump (mode 9): no {T} and no sacrifice, so a click stacks
+                // another one (Fortified Beachhead's "{5}, {T}:" is the exception -- one per untapped copy).
+                || (ac.kind == Action::Kind::ActivatePump && ac.gy_exile_mode == kHumanTeamPumpMode
+                    && !(ac.def && ac.def->params.team_pump_taps_source))
                 || (ac.kind == Action::Kind::ActivatePermAbility
                     && (ac.ability_mode == Action::AbilityMode::Drain
                         || ac.ability_mode == Action::AbilityMode::ExileTop
@@ -6593,6 +6624,7 @@ static TurnSolver::LineSpec ParseLineSpec(const std::string& spec)
         else if (key == "tapdraw")   { ls.tap_draws.push_back(val); }
         else if (key == "selfping")  { ls.self_pings.push_back(val); }    // Stuffy Doll "{T}: 1 damage to itself"
         else if (key == "tapping")   { ls.tap_pings.push_back(val); }     // a tap pinger's manual {T} (human play)
+        else if (key == "teampump")  { ls.team_pumps.push_back(val); }    // a main-phase team pump (human play, mode 9)
     }
     return ls;
 }

@@ -1499,6 +1499,39 @@ function checkSegmentOrder() {
 // index per decision against a hand the previous pick shrank, so the picks go in CLICK order, each
 // re-based: an earlier pick at a lower index shifts it down by one. (They used to be sorted into
 // descending index order -- always valid, never the order the human chose.)
+// THE HUMAN-PLAY MAIN-PHASE TEAM PUMP (USER 2026-12-02, Walls: "I didn't see the option to use assault
+// formations second ability in the viewer" ... "Okay, then use it before?"). The engine publishes Assault
+// Formation's {2}{G} +0/+1 as an activation with verb `teampump` and `repeatable` (ActivatePump mode 9): its
+// own verb because `act=Assault Formation` is the card's {G} defender grant, and repeatable so a second click
+// stacks a second activation as its own segment. With Birds of Paradise tapped by hand first, the segment is
+// pinned and the "**" sequence carries the tap's position ahead of the pump.
+function checkTeamPumpVerb() {
+  const fails = [];
+  const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const pump = () => ({ name: 'Assault Formation', src: 'Assault Formation', kind: 'activate', verb: 'teampump',
+                        repeatable: true, srcNum: 5 });
+  const grant = { name: 'Assault Formation', src: 'Assault Formation', kind: 'activate', srcNum: 5 };
+  const birds = { kind: 'pretap', name: 'Birds of Paradise', num: 9, color: 'G' };
+  if (LB.encodeLine([pump()]) !== 'teampump=Assault Formation')
+    fails.push(`one pump -> ${LB.encodeLine([pump()])}`);
+  // The grant keeps `act=` (unchanged); the two abilities never share a token.
+  if (LB.encodeLine([grant, pump()]) !== 'act=Assault Formation;teampump=Assault Formation')
+    fails.push(`grant + pump -> ${LB.encodeLine([grant, pump()])}`);
+  // Hand-tapped Birds pays it: the tap leads the line and the pinned sequence.
+  const seg = [birds, pump()];
+  const want = 'tap=Birds of Paradise#9:G;teampump=Assault Formation;'
+             + 'seq=tap=Birds of Paradise#9:G|teampump=Assault Formation#5';
+  if (LB.validationLine(seg) !== want) fails.push(`Birds tap + pump -> ${LB.validationLine(seg)}`);
+  // Two clicks = two activations, committed as consecutive segments (an engine Plan holds one per source).
+  const p1 = pump(), p2 = pump();
+  const parts = LB.segmentParts([birds, p1, p2]);
+  if (parts.length !== 2 || parts[0].length !== 2 || parts[1].length !== 1 || parts[1][0] !== p2)
+    fails.push(`tap, pump, pump -> ${JSON.stringify(parts.map(sg => sg.map(p => p.verb || p.kind)))}`);
+  if (!eq(LB.sequenceTokens([p1]), ['teampump=Assault Formation#5']))
+    fails.push(`pump step token -> ${JSON.stringify(LB.sequenceTokens([p1]))}`);
+  return fails;
+}
+
 function checkShrinkingIndices() {
   const fails = [];
   const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -1645,6 +1678,10 @@ function main() {
   landAfterFails.forEach(m => console.log(`  FAIL  land after casts: ${m}`));
   console.log(`Viewer land after casts: ${landAfterFails.length ? 'WRONG' : 'a mid-line land the rest pays from splits into the engine\'s two steps'} ` +
               `(${landAfterFails.length} FAIL)`);
+  const teamPumpFails = checkTeamPumpVerb();
+  teamPumpFails.forEach(m => console.log(`  FAIL  team pump: ${m}`));
+  console.log(`Viewer team pump: ${teamPumpFails.length ? 'WRONG' : 'teampump= is its own verb, stacks per click, a hand tap leads it'} ` +
+              `(${teamPumpFails.length} FAIL)`);
   const fetchSuspendFails = checkFetchSuspendRoute();
   fetchSuspendFails.forEach(m => console.log(`  FAIL  fetch suspend: ${m}`));
   console.log(`Viewer fetch suspend route: ${fetchSuspendFails.length ? 'WRONG' : 'land, crack, suspend become three payable segments'} ` +
@@ -1652,7 +1689,7 @@ function main() {
   return (fail + dimFails.length + repFails.length + digFails.length + landFails.length + sacFails.length + borosFails.length + exproFails.length + verbFails.length
           + mixFails.length + hostFails.length + stackFails.length + macroFails.length
           + tapFails.length + topFails.length + topSpellFails.length + posFails.length + kickFails.length + setKickFails.length + morphFails.length
-          + suspendFails.length + fetchSuspendFails.length + landAfterFails.length + karooFails.length + seqFails.length + shrinkFails.length + segFails.length) ? 1 : 0;
+          + suspendFails.length + fetchSuspendFails.length + teamPumpFails.length + landAfterFails.length + karooFails.length + seqFails.length + shrinkFails.length + segFails.length) ? 1 : 0;
 }
 
 process.exit(main());
