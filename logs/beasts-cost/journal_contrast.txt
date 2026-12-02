@@ -1,0 +1,5 @@
+windows 55
+cheapest5 cost ['0.23', '0.24', '0.24', '0.25', '0.25']
+    Windswept He 0.34, Garruk's Pac 0.88, Forest 0.40, Krosan Warch 0.32, Woodland Bel 0.09, Wild Growth 0.12, Utopia Spraw 0.11, Urza's Incub 0.18, Questing Bea 0.38, Nykthos, Shr 0.26, Mountain 0.24, Migloz, Maze 0.37, Bloated Cont 0.24, Kaheera, the 0.24, Herald of Il 0.44, Gruul Turf 0.24, Garruk, Prim 0.24, Garruk's Har 0.24, Elder Gargar 0.44, Craterhoof B 0.24, Cragplate Ba 0.24, Contested Cl 0.37, Cavern of So 0.37
+dearest5 cost ['0.53', '0.58', '0.91', '0.96', '1.04']
+    Woodland Bel 0.16, Wild Growth 0.86, Utopia Spraw 1.06, Urza's Incub 0.31, Questing Bea 0.21, Nykthos, Shr 0.19, Mountain 0.23, Migloz, Maze 0.37, Bloated Cont 0.25, Kaheera, the 0.25, Herald of Il 0.49, Gruul Turf 0.26, Garruk, Prim 0.26, Garruk's Har 0.26, Elder Gargar 0.52, Craterhoof B 0.26, Cragplate Ba 0.26, Contested Cl 0.40, Cavern of So 0.40

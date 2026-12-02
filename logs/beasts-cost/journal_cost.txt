@@ -1,0 +1,98 @@
+records 2118333
+win-turn agreement on first 200k: 200000
+runs [26, 46] [(7800, 630114), (13800, 1553882)]
+run0 t=  600 recs= 16673 H7=100.0% cost/rec=0.576 thread-s
+run0 t=  900 recs= 42535 H7=100.0% cost/rec=0.226 thread-s
+run0 t= 1200 recs= 37286 H7=100.0% cost/rec=0.257 thread-s
+run0 t= 1500 recs= 29484 H7=100.0% cost/rec=0.326 thread-s
+run0 t= 1800 recs= 20012 H7=100.0% cost/rec=0.480 thread-s
+run0 t= 2100 recs=  9993 H7=100.0% cost/rec=0.961 thread-s
+run0 t= 2400 recs= 31584 H7=100.0% cost/rec=0.304 thread-s
+run0 t= 2700 recs= 21941 H7=100.0% cost/rec=0.438 thread-s
+run0 t= 3000 recs= 10500 H7=100.0% cost/rec=0.914 thread-s
+run0 t= 3300 recs= 18400 H7=100.0% cost/rec=0.522 thread-s
+run0 t= 3600 recs=  9195 H7=100.0% cost/rec=1.044 thread-s
+run0 t= 3900 recs= 17979 H7=100.0% cost/rec=0.534 thread-s
+run0 t= 4200 recs= 33375 H7=100.0% cost/rec=0.288 thread-s
+run0 t= 4500 recs= 18332 H7=100.0% cost/rec=0.524 thread-s
+run0 t= 4800 recs= 21432 H7=100.0% cost/rec=0.448 thread-s
+run0 t= 5100 recs= 22965 H7=100.0% cost/rec=0.418 thread-s
+run0 t= 5400 recs= 36598 H7=100.0% cost/rec=0.262 thread-s
+run0 t= 5700 recs= 22624 H7=100.0% cost/rec=0.424 thread-s
+run0 t= 6000 recs= 20665 H7=100.0% cost/rec=0.465 thread-s
+run0 t= 6300 recs= 25464 H7=100.0% cost/rec=0.377 thread-s
+run0 t= 6600 recs= 30320 H7=100.0% cost/rec=0.317 thread-s
+run0 t= 6900 recs= 27293 H7=100.0% cost/rec=0.352 thread-s
+run0 t= 7200 recs= 38782 H7=100.0% cost/rec=0.248 thread-s
+run0 t= 7500 recs= 37854 H7=100.0% cost/rec=0.254 thread-s
+run0 t= 7800 recs= 28828 H7=100.0% cost/rec=0.333 thread-s
+run1 t=  600 recs= 31939 H7=100.0% cost/rec=0.301 thread-s
+run1 t=  900 recs= 36441 H7=100.0% cost/rec=0.263 thread-s
+run1 t= 1200 recs= 27942 H7=100.0% cost/rec=0.344 thread-s
+run1 t= 1500 recs= 35998 H7=100.0% cost/rec=0.267 thread-s
+run1 t= 1800 recs= 37316 H7=100.0% cost/rec=0.257 thread-s
+run1 t= 2100 recs= 22260 H7=100.0% cost/rec=0.431 thread-s
+run1 t= 2400 recs= 19377 H7=100.0% cost/rec=0.495 thread-s
+run1 t= 2700 recs= 19084 H7=100.0% cost/rec=0.503 thread-s
+run1 t= 3000 recs= 22807 H7=100.0% cost/rec=0.421 thread-s
+run1 t= 3300 recs= 28194 H7=100.0% cost/rec=0.340 thread-s
+run1 t= 3600 recs= 32137 H7=100.0% cost/rec=0.299 thread-s
+run1 t= 3900 recs= 35630 H7=100.0% cost/rec=0.269 thread-s
+run1 t= 4200 recs= 36822 H7=100.0% cost/rec=0.261 thread-s
+run1 t= 4500 recs= 27035 H7=100.0% cost/rec=0.355 thread-s
+run1 t= 4800 recs= 39423 H7=100.0% cost/rec=0.244 thread-s
+run1 t= 5100 recs= 40330 H7=100.0% cost/rec=0.238 thread-s
+run1 t= 5400 recs= 32597 H7=100.0% cost/rec=0.295 thread-s
+run1 t= 5700 recs= 26973 H7=100.0% cost/rec=0.356 thread-s
+run1 t= 6000 recs= 24080 H7=100.0% cost/rec=0.399 thread-s
+run1 t= 6300 recs= 30813 H7=100.0% cost/rec=0.312 thread-s
+run1 t= 6600 recs= 31118 H7=100.0% cost/rec=0.309 thread-s
+run1 t= 6900 recs= 30516 H7=100.0% cost/rec=0.315 thread-s
+run1 t= 7200 recs= 23690 H7=100.0% cost/rec=0.405 thread-s
+run1 t= 7500 recs= 28895 H7=100.0% cost/rec=0.332 thread-s
+run1 t= 7800 recs= 36575 H7=100.0% cost/rec=0.262 thread-s
+run1 t= 8100 recs= 38190 H7=100.0% cost/rec=0.251 thread-s
+run1 t= 8400 recs= 34555 H7=100.0% cost/rec=0.278 thread-s
+run1 t= 8700 recs= 26353 H7=100.0% cost/rec=0.364 thread-s
+run1 t= 9000 recs= 26780 H7=100.0% cost/rec=0.358 thread-s
+run1 t= 9300 recs= 30611 H7=100.0% cost/rec=0.314 thread-s
+run1 t= 9600 recs= 41883 H7= 20.4% cost/rec=0.229 thread-s
+run1 t= 9900 recs= 30252 H7=  0.0% cost/rec=0.317 thread-s
+run1 t=10200 recs= 24665 H7=  0.0% cost/rec=0.389 thread-s
+run1 t=10500 recs= 25517 H7=  0.0% cost/rec=0.376 thread-s
+run1 t=10800 recs= 29329 H7=  0.0% cost/rec=0.327 thread-s
+run1 t=11100 recs= 30256 H7=  0.0% cost/rec=0.317 thread-s
+run1 t=11400 recs= 41834 H7=  0.0% cost/rec=0.229 thread-s
+run1 t=11700 recs= 43975 H7=  0.0% cost/rec=0.218 thread-s
+run1 t=12000 recs= 33538 H7=  0.0% cost/rec=0.286 thread-s
+run1 t=12300 recs= 47814 H7=  0.0% cost/rec=0.201 thread-s
+run1 t=12600 recs= 47668 H7=  0.0% cost/rec=0.201 thread-s
+run1 t=12900 recs= 48893 H7=  0.0% cost/rec=0.196 thread-s
+run1 t=13200 recs= 46546 H7=  0.0% cost/rec=0.206 thread-s
+run1 t=13500 recs= 50519 H7=  0.0% cost/rec=0.190 thread-s
+run1 t=13800 recs=   825 H7=  0.0% cost/rec=0.142 thread-s
+overall mean cost/rec 0.317
+bucket: mean cost of records whose hand holds it (vs overall)
+  Wild Growth                  n=  580180 mean=0.368
+  Utopia Sprawl                n=  581305 mean=0.355
+  Woodland Bellower            n=  444100 mean=0.338
+  Urza's Incubator             n=  558202 mean=0.324
+  Elder Gargaroth              n=  582330 mean=0.321
+  Cavern of Souls              n=  558933 mean=0.321
+  Contested Cliffs             n=  558946 mean=0.321
+  Herald of Ilharg             n=  582274 mean=0.321
+  Cragplate Baloth             n=  466562 mean=0.320
+  Craterhoof Behemoth          n=  466559 mean=0.320
+  Garruk's Harbinger           n=  466562 mean=0.320
+  Garruk, Primal Hunter        n=  466555 mean=0.320
+  Gruul Turf                   n=  466611 mean=0.320
+  Kaheera, the Orphanguard     n=  466512 mean=0.320
+  Bloated Contaminator         n=  466513 mean=0.320
+  Migloz, Maze Crusher         n=  559683 mean=0.320
+  Mountain                     n=  466375 mean=0.319
+  Nykthos, Shrine to Nyx       n=  466092 mean=0.317
+  Questing Beast               n=  558366 mean=0.317
+  Krosan Warchief              n=  586564 mean=0.305
+  Garruk's Packleader          n=  578793 mean=0.293
+  Windswept Heath              n=  572982 mean=0.290
+  Forest                       n=  559270 mean=0.274
