@@ -681,20 +681,111 @@ TEST_CASE("Walls GSZ fetch: the legend fold, Arcades castable from hand, the wit
         s.battlefield[2].tapped = true; s.battlefield[3].tapped = true;
         CHECK(WGszAdmitted(s).size() == 6);
     }
-    SUBCASE("MTG_WALLS_GSZ_NO_JADDI: never Jaddi, even where the rules would allow it")
+    SUBCASE("MTG_WALLS_GSZ_NO_JADDI (narrowed): Jaddi kept at two mana, where it is the only defender GSZ can buy")
     {
-        // Formation ours, 2 lands: A = 2 < 3 -> the rules admit Jaddi; the arm removes it.
-        GameState s = WBase();
-        WPut(s, "Assault Formation", 9);
-        WPut(s, "Forest", 1); WPut(s, "Plains", 2);
-        CHECK(WPos(WGszAdmitted(s), "Jaddi Offshoot") >= 0);
+        // Formation ours, 2 lands: A = 2 < 3 -> the rules admit Jaddi, and so does the narrowed arm (J1).
         GameState t = WBase();
         WPut(t, "Assault Formation", 9);
         WPut(t, "Forest", 1); WPut(t, "Plains", 2);
         heurarm::t_arm[heurarm::WALLS_GSZ_NO_JADDI] = 1;
         const std::vector<std::string> a = WGszAdmitted(t);
         heurarm::t_arm[heurarm::WALLS_GSZ_NO_JADDI] = -1;
+        CHECK(WPos(a, "Jaddi Offshoot") >= 0);
+    }
+}
+
+// ---- never-Jaddi, NARROWED (MTG_WALLS_GSZ_NO_JADDI; analysis-Walls.md "Jaddi: the cheapest defender") -------------
+namespace
+{
+std::vector<std::string> WGszAdmittedLib(GameState& s, const std::vector<const char*>& lib)
+{
+    int k = 700;
+    for (const char* n : lib) { s.players[0].library.push_back(WHand(n, k++)); }
+    const DecisionProvider::PutPolicy pol = WProvider().PutTargetPolicy(s, 0);
+    std::vector<std::string> out;
+    for (const char* n : lib) { if (!pol.narrow || WProvider().PutTargetOk(pol, WDef(n))) { out.push_back(n); } }
+    return out;
+}
+struct WNoJaddiOn
+{
+    WNoJaddiOn() { heurarm::t_arm[heurarm::WALLS_GSZ_NO_JADDI] = 1; }
+    ~WNoJaddiOn() { heurarm::t_arm[heurarm::WALLS_GSZ_NO_JADDI] = -1; }
+};
+// M = 5 (five lands), two tapped: A = 3. No enabler: the rules skip everything GSZ can pay for (Birds M >= 4,
+// Battlement M >= 5, Tree / Blossoms / Jaddi no enabler; Arcades needs 5) -> they withdraw.
+GameState WJaddiA3()
+{
+    GameState s = WBase();
+    WPut(s, "Forest", 1); WPut(s, "Forest", 2); WPut(s, "Plains", 3); WPut(s, "Plains", 4); WPut(s, "Forest", 5);
+    s.battlefield[3].tapped = true; s.battlefield[4].tapped = true;
+    return s;
+}
+}  // namespace
+
+TEST_CASE("Walls GSZ fetch, narrowed never-Jaddi: pruned only where a 0/4 defender is payable and the spare mana idles")
+{
+    SUBCASE("arm off: the withdraw at A = 3 offers all six")
+    {
+        GameState s = WJaddiA3();
+        CHECK(WGszAdmitted(s).size() == 6);
+    }
+    SUBCASE("A = 3, empty hand: Blossoms / Battlement (X = 2) dominate Jaddi -> pruned, the rest still withdrawn")
+    {
+        WNoJaddiOn on;
+        GameState s = WJaddiA3();
+        const std::vector<std::string> a = WGszAdmitted(s);
         CHECK(WPos(a, "Jaddi Offshoot") < 0);
+        CHECK(a.size() == 5);
+    }
+    SUBCASE("A = 3 with Birds in hand: Birds + GSZ -> Jaddi spends all three (J2) -> kept")
+    {
+        WNoJaddiOn on;
+        GameState s = WJaddiA3();
+        WHandOf(s, { "Birds of Paradise" });
+        CHECK(WPos(WGszAdmitted(s), "Jaddi Offshoot") >= 0);
+    }
+    SUBCASE("A = 2 (the s8370001 gi12 shape: the turn's last two mana): Jaddi kept (J1)")
+    {
+        WNoJaddiOn on;
+        GameState s = WBase();
+        WPut(s, "Forest", 1); WPut(s, "Forest", 2); WPut(s, "Plains", 3); WPut(s, "Plains", 4);
+        s.battlefield[2].tapped = true; s.battlefield[3].tapped = true;
+        CHECK(WGszAdmitted(s).size() == 6);
+    }
+    SUBCASE("A = 6 with Arcades in hand: Arcades (4) + GSZ -> Jaddi (2) is the whole turn (J2); at A = 7 it is not")
+    {
+        // Arcades castable from hand ({W}{U}{G} out): the rules skip every payable target and withdraw.
+        GameState s = WBase();
+        WPut(s, "Forest", 1); WPut(s, "Hallowed Fountain", 2); WPut(s, "Temple Garden", 3); WPut(s, "Forest", 4);
+        WPut(s, "Plains", 5); WPut(s, "Forest", 6);
+        WHandOf(s, { "Arcades, the Strategist" });
+        GameState seven = s;
+        WPut(seven, "Forest", 7);
+        GameState off = seven;
+        CHECK(WPos(WGszAdmitted(off), "Jaddi Offshoot") >= 0);   // arm off: withdrawn, Jaddi offered
+        WNoJaddiOn on;
+        CHECK(WPos(WGszAdmitted(s), "Jaddi Offshoot") >= 0);
+        CHECK(WPos(WGszAdmitted(seven), "Jaddi Offshoot") < 0);
+    }
+    SUBCASE("a second GSZ in hand: GSZ X = 1 twice spends four (J2); the one being cast is not counted")
+    {
+        WNoJaddiOn on;
+        GameState s = WBase();
+        WPut(s, "Forest", 1); WPut(s, "Forest", 2); WPut(s, "Plains", 3); WPut(s, "Plains", 4); WPut(s, "Forest", 5);
+        s.battlefield[4].tapped = true;   // M = 5, A = 4
+        GameState one = s;
+        WHandOf(s, { "Green Sun's Zenith", "Green Sun's Zenith" });
+        CHECK(WPos(WGszAdmitted(s), "Jaddi Offshoot") >= 0);
+        WHandOf(one, { "Green Sun's Zenith" });
+        CHECK(WPos(WGszAdmitted(one), "Jaddi Offshoot") < 0);
+    }
+    SUBCASE("no Blossoms / Battlement left in the library: nothing dominates Jaddi -> kept (J3)")
+    {
+        WNoJaddiOn on;
+        GameState s = WJaddiA3();
+        const std::vector<std::string> a = WGszAdmittedLib(s, { "Birds of Paradise", "Jaddi Offshoot",
+                                                                "Tree of Redemption", "Arcades, the Strategist" });
+        CHECK(WPos(a, "Jaddi Offshoot") >= 0);
     }
 }
 
@@ -932,6 +1023,50 @@ TEST_CASE("Walls GSZ fetch, amended arm: Blossoms before an enabler; Tree with t
             WPut(g, "Forest", 1); WPut(g, "Forest", 2); WPut(g, "Forest", 3); WPut(g, "Forest", 4);
             WHandOf(g, { "Wall of Blossoms", "Overgrown Battlement" });      // colour need -> Birds still skipped
             CHECK(WPos(WGszAdmitted(g), "Birds of Paradise") < 0);
+        }
+    }
+    SUBCASE("the amendments only ADD: a colour-stuck Birds does not suppress the withdraw (Jaddi at two mana stays)")
+    {
+        // The s8325001 gi14 shape: M = 4, A = 2, no enabler, Wall of Denial in hand with no blue source. The rules
+        // withdraw (only Birds / Jaddi are payable and both are skipped); the first amended version kept Birds by the
+        // colour clause, which suppressed the withdraw and dropped Jaddi.
+        ArmOn on;
+        GameState s = WBase();
+        WPut(s, "Forest", 1); WPut(s, "Forest", 2); WPut(s, "Plains", 3); WPut(s, "Plains", 4);
+        s.battlefield[2].tapped = true; s.battlefield[3].tapped = true;
+        WHandOf(s, { "Wall of Denial" });
+        CHECK(WGszAdmitted(s).size() == 6);
+    }
+    SUBCASE("the amendments only ADD: an early Blossoms does not suppress the withdraw (GSZ -> Arcades stays)")
+    {
+        // The s8300001 gi21 shape: M = A = 5, no enabler, Arcades in hand and castable ({W}{U}{G} out): the rules skip
+        // every payable target and withdraw, so GSZ -> Arcades is offered; the first amended version kept Blossoms,
+        // which suppressed the withdraw and dropped GSZ -> Arcades.
+        ArmOn on;
+        GameState s = WBase();
+        WPut(s, "Forest", 1); WPut(s, "Hallowed Fountain", 2); WPut(s, "Temple Garden", 3); WPut(s, "Forest", 4);
+        WPut(s, "Plains", 5);
+        WHandOf(s, { "Arcades, the Strategist" });
+        CHECK(WGszAdmitted(s).size() == 6);
+    }
+    SUBCASE("the amended set contains the rules arm's on every board here")
+    {
+        std::vector<GameState> boards;
+        { GameState s = WBase(); WPut(s, "Forest", 1); WPut(s, "Plains", 2); boards.push_back(s); }
+        { GameState s = WJaddiA3(); boards.push_back(s); }
+        { GameState s = WJaddiA3(); WHandOf(s, { "Wall of Denial", "Arcades, the Strategist" }); boards.push_back(s); }
+        { GameState s = WBase(); WPut(s, "Assault Formation", 9); WPut(s, "Forest", 1); WPut(s, "Plains", 2);
+          WPut(s, "Forest", 3); boards.push_back(s); }
+        { GameState s = WBase(); WPut(s, "Forest", 1); WPut(s, "Forest", 2); WPut(s, "Forest", 3); WPut(s, "Forest", 4);
+          WHandOf(s, { "Wall of Denial", "Green Sun's Zenith", "Green Sun's Zenith", "Forest" }); boards.push_back(s); }
+        for (const GameState& b : boards)
+        {
+            GameState r = b;
+            const std::vector<std::string> rules = WGszAdmitted(r);
+            ArmOn on;
+            GameState a = b;
+            const std::vector<std::string> amended = WGszAdmitted(a);
+            for (const std::string& n : rules) { CHECK_MESSAGE(WPos(amended, n.c_str()) >= 0, n); }
         }
     }
     SUBCASE("MTG_WALLS_GSZ_RULES=0: the amended arm adds nothing (it amends the rules)")
