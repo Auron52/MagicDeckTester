@@ -713,6 +713,11 @@ struct GameState
     //     and a fetchland so played is never cracked (LandPlay.cpp). Written between turns like the tax.
     std::uint8_t             ctrl_zt                      = 0;
     std::uint8_t             ctrl_zt_mv                   = 0;
+    //   ctrl_block -- BLOCKING in a control-mode replay (design 5.6 / 5.6.1; ai/Blocking.h): 0 = off (every goldfish,
+    //     2HG and viewer game: nothing ever blocks, Q11), else 1 + ctrlblock::Policy. Set once by ctrlinject::Install
+    //     from the job's "ctrl_block" field and constant for the whole game (search and rollouts included, so the
+    //     goldfisher's lookahead sees blocks): nothing to fold. Read once per combat by ResolveCombatDamage.
+    std::uint8_t             ctrl_block                   = 0;
     // Extra turns are taken in reverse creation order (CR 500.7). Zero names our player;
     // one names the passive opponent. Keep the old own-turn count for the existing search
     // gates and for scenario states that install pending_extra_turns directly.

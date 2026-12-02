@@ -148,6 +148,7 @@ add_library(mtg-core STATIC
     src/ai/PlanContext.cpp
     src/ai/LandPlay.cpp
     src/ai/Combat.cpp
+    src/ai/Blocking.cpp
     src/ai/KeepModel.cpp
     src/runner/GoldFishRunner.cpp
     src/runner/BatchRunner.cpp
@@ -684,6 +685,7 @@ add_executable(mtg-test
     test/unit/test_greedy_tie_scoring.cpp
     test/unit/test_free_turns.cpp
     test/unit/test_control_inject.cpp
+    test/unit/test_ctrl_block.cpp
     test/unit/test_control_sched.cpp
 )
 target_link_libraries(mtg-test PRIVATE mtg-core doctest::doctest)

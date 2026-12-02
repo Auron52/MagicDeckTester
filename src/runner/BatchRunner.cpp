@@ -10,6 +10,7 @@
 #include "../core/GameLogger.h"
 #include "../core/SpellEffects.h"   // MTG_PREPAY_WILD_AUDIT per-game counts (t_pwt_game_*)
 #include "../core/ControlInject.h"  // ctrl_inject / ctrl_record job fields (default off)
+#include "../ai/Blocking.h"        // ctrl_block job field (default off)
 #include "../core/ControlSched.h"   // ctrl_log_cards job field: the [ctrl-sched] schedule log (default off)
 #include "../core/EnvFlags.h"
 #include "../core/GameSetup.h"
@@ -216,6 +217,7 @@ struct Job
     bool            legacy_passive_opponent_lands = false; // historical Mill reference replay
     ctrlinject::Spec ctrl_inject;                          // control-effect injection (core/ControlInject.h); none by default
     bool            ctrl_record          = false;          // per-game damage curve + kill kind ([ctrl-game] on stderr)
+    std::uint8_t    ctrl_block           = 0;              // blocking in a control replay: GameState::ctrl_block (ai/Blocking.h); 0 = off
     std::vector<std::string> ctrl_log_cards;               // [ctrl-sched] schedule log of these cards (core/ControlSched.h); none by default
     bool            legacy_shared_shuffle_ordinal = false; // reference recorded before the opponent's own shuffle ordinal
     int             depth               = 0;
@@ -865,6 +867,15 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
     // CONTROL-EFFECT INJECTION (docs/design/control-inject-harness.md). Both absent for every suite job.
     j.ctrl_inject = ctrlinject::Parse(jspec.value("ctrl_inject", std::string()));
     j.ctrl_record = jspec.value("ctrl_record", false);
+    // BLOCKING (design 5.6.1): "ctrl_block": "none" | "rule" arms the declare-blockers step for the passive opponent's
+    // creatures (the control deck's, in a control replay). Absent = off: no game of any other job ever blocks (Q11).
+    {
+        const std::string cb = jspec.value("ctrl_block", std::string());
+        if (cb == "none") { j.ctrl_block = 1 + static_cast<std::uint8_t>(ctrlblock::Policy::None); }
+        else if (cb == "rule") { j.ctrl_block = 1 + static_cast<std::uint8_t>(ctrlblock::Policy::Rule); }
+        else if (!cb.empty())
+        { throw std::runtime_error("manifest job \"" + j.name + "\": ctrl_block must be \"none\" or \"rule\", not \"" + cb + "\""); }
+    }
     // CONTROL-SCORING STAGE 2 (docs/design/control-inject-harness.md section 11): {"<card name>": ["<kind>", ...]}.
     // Only the names reach the engine (it does no classification); the kinds are the driver's record.
     if (jspec.contains("ctrl_log_cards"))
@@ -2633,6 +2644,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                 const long long e0[9] = { escstats::t_take_n, escstats::t_take_u, escstats::t_disc_n, escstats::t_disc_u, escstats::t_disc_ver_n, escstats::t_disc_ver_earlier, escstats::t_disc_ver_equal, escstats::t_disc_rescued_n, escstats::t_disc_rescued_main_n };
                 escstats::t_job = job.name.c_str(); escstats::t_gi = wi.game;
                 const long long pbp0 = TurnSolver::PutBackPriceCharged();
+                state.ctrl_block = job.ctrl_block;   // 0 unless the job set ctrl_block (control replays only)
                 ctrlinject::Install(job.ctrl_inject, job.ctrl_record, job.name.c_str(), global_gi, state);
                 ctrlsched::Install(job.ctrl_log_cards, job.name.c_str(), global_gi,
                                    static_cast<long long>(job.seed) + wi.game, state);   // inert unless ctrl_log_cards

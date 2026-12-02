@@ -7,6 +7,7 @@
 #include "../core/DamageEvents.h"   // dmgev::t_pay_hold (MTG_FB_HOLD_BANKED)
 #include "EngineFlags.h"
 #include "ManaPayment.h"           // AvailableManaPool
+#include "Blocking.h"              // control-mode replays only (GameState::ctrl_block)
 #include <atomic>
 #include <cstdio>
 #include <limits>
@@ -230,6 +231,120 @@ static void RefindCombatSources(const GameState& state, int controller, std::vec
     for (std::size_t k = 0; k < n; ++k) { idx[k] = RefindPermanentByNumber(state, controller, ids[k], idx[k]); }
 }
 
+// ---- BLOCKING (control-mode replays only; ai/Blocking.h, design 5.6.1) ---------------------------------------
+//
+// Reached only when GameState::ctrl_block is set (a control-mode batch job) AND the defender declared at least one
+// block; every other combat leaves `on` false and runs the code below exactly as before. With blocks, each attacker's
+// damage of a step splits into a player part (life loss, the combat-damage-to-a-player triggers, the viewer line) and
+// creature parts; lifelink reads the total dealt. The blockers deal their damage to the attacker each blocks. A step's
+// creature damage is ONE simultaneous event applied after the step's player damage and lifelink and BEFORE the step's
+// combat-damage triggers (state-based actions come before triggers are put on the stack, CR 704.3); positions are then
+// re-found by identity, so the identity tracking (MTG_COMBAT_STABLE_SOURCES) is forced on for such a combat.
+struct BlockCtx
+{
+    bool on = false;
+    ctrlblock::Plan plan;
+    std::vector<int>  atk_num;               // the attackers' card numbers, atk_idx order
+    std::vector<int>  blk_num, blk_atk;      // every blocker: its card number and the attacker k it blocks
+    std::vector<char> blk_fs, blk_ds;        // first / double strike as the first damage step begins (CR 510.4)
+    std::vector<ctrlblock::CreatureHit> hits;   // this step's creature damage, applied together
+};
+
+static int FindPermNumber(const GameState& s, int num)
+{
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    { if (s.battlefield[static_cast<std::size_t>(i)].card.m_number == num) { return i; } }
+    return -1;
+}
+
+static void InitBlocks(const GameState& s, const std::vector<int>& atk_idx, BlockCtx& bc)
+{
+    bc.plan = ctrlblock::DeclareBlocks(s, atk_idx);
+    bc.on = bc.plan.Any();
+    if (!bc.on) { return; }
+    for (int i : atk_idx) { bc.atk_num.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
+    for (std::size_t k = 0; k < bc.plan.by_atk.size(); ++k)
+    {
+        for (int num : bc.plan.by_atk[k])
+        {
+            const Permanent& b = s.battlefield[static_cast<std::size_t>(FindPermNumber(s, num))];
+            bc.blk_num.push_back(num);
+            bc.blk_atk.push_back(static_cast<int>(k));
+            bc.blk_fs.push_back(CreatureHasFirstStrike(b, s) ? 1 : 0);
+            bc.blk_ds.push_back(CreatureHasDoubleStrike(b, s) ? 1 : 0);
+        }
+    }
+}
+
+// Attacker k (battlefield index idx) deals `power` this step: returns its damage to the player and queues its
+// damage to its blockers; `dealt_total` = everything it dealt (lifelink).
+static int SplitAttackerDamage(const GameState& s, BlockCtx& bc, std::size_t k, int idx, int power, int& dealt_total)
+{
+    const Permanent& a = s.battlefield[static_cast<std::size_t>(idx)];
+    std::vector<int> live;
+    for (int num : bc.plan.by_atk[k]) { if (FindPermNumber(s, num) >= 0) { live.push_back(num); } }
+    const ctrlblock::Split sp = ctrlblock::AssignAttackerDamage(s, a, power, !bc.plan.by_atk[k].empty(), live);
+    const bool dt = !sp.to_blockers.empty() && CreatureHasDeathtouch(a, s);
+    for (const auto& [num, amt] : sp.to_blockers)
+    { bc.hits.push_back(ctrlblock::CreatureHit{ a.card, a.controller_index, num, amt, dt }); }
+    dealt_total = sp.Total();
+    return sp.to_player;
+}
+
+// The blockers' damage of this step (two_step: the first step takes the first / double strikers, the regular step
+// the others and the double strikers), each to its attacker if both are still on the battlefield; then the whole
+// step's creature damage, the deaths, and the blockers' lifelink (the defender gains, CR 702.15b).
+static void FinishBlockStep(GameState& s, BlockCtx& bc, bool two_step, bool first_step)
+{
+    std::vector<int> lifelink;
+    if (!s.combat_damage_prevented_this_turn)   // Kami of False Hope prevents the blockers' damage too
+    {
+        for (std::size_t j = 0; j < bc.blk_num.size(); ++j)
+        {
+            if (two_step)
+            {
+                const bool in_step = first_step ? (bc.blk_fs[j] || bc.blk_ds[j]) : (!bc.blk_fs[j] || bc.blk_ds[j]);
+                if (!in_step) { continue; }
+            }
+            const int bi = FindPermNumber(s, bc.blk_num[j]);
+            const int target = bc.atk_num[static_cast<std::size_t>(bc.blk_atk[j])];
+            if (bi < 0 || FindPermNumber(s, target) < 0) { continue; }
+            const Permanent& b = s.battlefield[static_cast<std::size_t>(bi)];
+            const int pw = std::max(0, CombatPowerOf(b, s));
+            if (pw <= 0) { continue; }
+            bc.hits.push_back(ctrlblock::CreatureHit{ b.card, b.controller_index, target, pw,
+                                                      CreatureHasDeathtouch(b, s) });
+            if (CreatureHasLifelink(b, s)) { lifelink.push_back(pw); }
+        }
+    }
+    ctrlblock::ApplyCombatCreatureDamage(s, bc.hits);
+    bc.hits.clear();
+    for (int amt : lifelink) { OpponentGainsLife(s, s.active_player_index, amt, "lifelink"); }
+}
+
+// Drop the connectors a block step's deaths removed (re-found to -1), keeping the aligned lists aligned. Their
+// combat-damage-to-a-player triggers are dropped with them (a disclosed simplification: the rules would still
+// trigger them from last-known information).
+static void DropGoneConnectors(std::vector<int>& idx, std::vector<int>& pw, std::vector<int>& id,
+                               std::vector<int>& ev, std::vector<int>& num)
+{
+    std::size_t w = 0;
+    const bool aligned_ev = ev.size() == idx.size();
+    for (std::size_t r = 0; r < idx.size(); ++r)
+    {
+        if (idx[r] < 0) { continue; }
+        idx[w] = idx[r];
+        if (r < pw.size()) { pw[w] = pw[r]; }
+        if (r < id.size()) { id[w] = id[r]; }
+        if (aligned_ev) { ev[w] = ev[r]; num[w] = num[r]; }
+        ++w;
+    }
+    idx.resize(w);
+    if (pw.size() > w) { pw.resize(w); }
+    if (id.size() > w) { id.resize(w); }
+    if (aligned_ev) { ev.resize(w); num.resize(w); }
+}
+
 // ---- CR 510.4: the TWO combat damage steps -----------------------------------------------------------
 //
 // "If at least one attacking or blocking creature has first strike or double strike as the combat
@@ -275,7 +390,8 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
                                                      int exalted_bonus, bool collect_descs, int declared_n,
                                                      const BoardSources& bs_in,
                                                      const std::vector<char>& fs_of,
-                                                     const std::vector<char>& ds_of)
+                                                     const std::vector<char>& ds_of,
+                                                     BlockCtx* bc = nullptr)
 {
     CombatDamageResult out;
     const int active  = state.active_player_index;
@@ -285,8 +401,9 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
     std::vector<char> jitte_done(n, 0);
     // MTG_COMBAT_STABLE_SOURCES: the attackers' positions are re-found by identity for the regular step (`atk`, a
     // copy of atk_idx), since a first-step combat-damage hook can remove a permanent (a Lackey put's enter cascade);
-    // their names are kept for the viewer line, which reads an attacker that may since have left.
-    const bool stable = CombatStableSourcesOn();
+    // their names are kept for the viewer line, which reads an attacker that may since have left. Forced on for a
+    // combat with blocks, whose deaths remove permanents between the steps.
+    const bool stable = CombatStableSourcesOn() || bc != nullptr;
     std::vector<int> atk(atk_idx);
     std::vector<int> atk_id;
     std::vector<InternedName> atk_name;
@@ -407,6 +524,12 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
                     jitte_done[k]      = 1;
                 }
             }
+            // Blocks (control-mode replays): `power` is what the attacker deals; only `to_player` reaches the player.
+            int dealt_total = power;
+            const int to_player = bc != nullptr ? SplitAttackerDamage(state, *bc, k, idx, power, dealt_total) : power;
+            if (bc != nullptr && to_player <= 0 && dealt_total > 0 && CreatureHasLifelink(p, state, &bs.lifelink))
+            { step_lifelink.push_back(dealt_total); }
+            power = to_player;
             state.players[opp_idx].life -= power;
             out.total_damage += power;
             dealt[k] += power;
@@ -428,7 +551,7 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
                 if (adef && adef->params.combat_damage_free_cast) { ++state.free_casts_available; }
                 if (adef && adef->params.combat_damage_sac_merfolk_extra_turn)
                 { prophets.push_back(p.card.m_number); }
-                if (CreatureHasLifelink(p, state, &bs.lifelink)) { step_lifelink.push_back(power); }
+                if (CreatureHasLifelink(p, state, &bs.lifelink)) { step_lifelink.push_back(dealt_total); }
             }
         }
         // Lifelink: one life-gain EVENT per lifelinking member of THIS step (CR 510.2, 702.15b,
@@ -452,6 +575,14 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
                 state.opponent_lost_life_this_turn = true;
             }
             FireUtvaraAttackTokens(state, active, attackers);
+        }
+        // Blocks: this step's creature damage and its deaths, before the step's triggers (see BlockCtx).
+        if (bc != nullptr)
+        {
+            FinishBlockStep(state, *bc, /*two_step=*/true, first_step);
+            RefindCombatSources(state, active, step_idx, step_id);
+            DropGoneConnectors(step_idx, step_pw, step_id, step_events, step_num);
+            RefindCombatSources(state, active, atk, atk_id);
         }
         // This step's combat-damage triggers (CR 603.2), in the single-step path's order. Drana first:
         // her counters commute with every hook below (none of them reads power), and they must be on
@@ -535,9 +666,14 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
     std::vector<int> damaging_num;   // ...keyed by per-copy m_number, re-found at the hook (see there)
     std::vector<int> prophets;
     std::vector<int> rfx_num, rfx_pw;   // reflect_armed only: Guilty Conscience hosts (dmgrx::CombatDamageDealt)
+    // BLOCKING (control-mode replays only, GameState::ctrl_block; see BlockCtx): the defender's declaration. With no
+    // block (every goldfish game: ctrl_block is 0) `bc.on` is false and nothing below changes.
+    BlockCtx bc;
+    if (state.ctrl_block != 0) { InitBlocks(state, atk_idx, bc); }
     // MTG_COMBAT_STABLE_SOURCES: each connector's card number, aligned with damaging_idx, so the hooks after the Lackey
     // put re-find their sources by identity (RefindCombatSources) -- a put's enter cascade can remove a permanent.
-    const bool stable = CombatStableSourcesOn();
+    // Forced on for a combat with blocks, whose deaths remove permanents.
+    const bool stable = CombatStableSourcesOn() || bc.on;
     std::vector<int> damaging_id;
     // Lifelink gains, ONE ENTRY PER LIFELINKING ATTACKER, applied AFTER the damage loop. Combat
     // damage is simultaneous (CR 510.2) and lifelink's gain is part of that damage event
@@ -573,8 +709,11 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
         fs_of[k] = CreatureHasFirstStrike(p, state, &bs.fs) ? 1 : 0;
         if (ds_of[k] || fs_of[k]) { any_first_step = true; }
     }
+    // A first or double striking BLOCKER makes the first-strike step too (CR 510.4).
+    for (std::size_t j = 0; j < bc.blk_num.size(); ++j) { if (bc.blk_fs[j] || bc.blk_ds[j]) { any_first_step = true; } }
     if (any_first_step && CombatDamageStepsOn())   // =false only when replaying a pre-rule reference
-    { return ResolveCombatDamageTwoStep(state, atk_idx, exalted_bonus, collect_descs, declared_n, bs, fs_of, ds_of); }
+    { return ResolveCombatDamageTwoStep(state, atk_idx, exalted_bonus, collect_descs, declared_n, bs, fs_of, ds_of,
+                                        bc.on ? &bc : nullptr); }
 
     // The ordinary one-step path historically tapped each attacker inside the
     // damage loop. For a Pilgrimage board, resolve the simultaneous declare-
@@ -648,6 +787,14 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
             power             = jdmg;
             je.charge_counters = jafter;
         }
+        // Blocks (control-mode replays): `power` is what the attacker deals; only `to_player` reaches the player.
+        int dealt_total = power;
+        if (bc.on)
+        {
+            power = SplitAttackerDamage(state, bc, atk_k - 1, idx, power, dealt_total);
+            if (power <= 0 && dealt_total > 0 && CreatureHasLifelink(p, state, &bs.lifelink))
+            { pending_lifelink.push_back(dealt_total); }
+        }
         state.players[opp_idx].life -= power;
         out.total_damage += power;
         if (power > 0)
@@ -671,7 +818,7 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
             { prophets.push_back(p.card.m_number); }
             // Lifelink (modeled): combat damage also gains the controller that much life. Inert vs
             // the passive opponent's clock, tracked for life-total decks.
-            if (CreatureHasLifelink(p, state, &bs.lifelink)) { pending_lifelink.push_back(power); }
+            if (CreatureHasLifelink(p, state, &bs.lifelink)) { pending_lifelink.push_back(dealt_total); }
         }
         if (collect_descs && power > 0)
         { out.attacker_descs.push_back(p.card.m_name.str() + " (" + std::to_string(power) + ")"); }
@@ -709,11 +856,22 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
     // FireUtvaraAttackTokens reads before any CreateToken.
     FireUtvaraAttackTokens(state, active, trig_src);
 
+    // Blocks: the creature damage and its deaths, before the combat-damage triggers below (see BlockCtx). The
+    // `attackers` pointers are not read after this point.
+    std::vector<int> atk_live(atk_idx);
+    if (bc.on)
+    {
+        FinishBlockStep(state, bc, /*two_step=*/false, /*first_step=*/false);
+        RefindCombatSources(state, active, damaging_idx, damaging_id);
+        DropGoneConnectors(damaging_idx, damaging_pw, damaging_id, damaging_events, damaging_num);
+        RefindCombatSources(state, active, atk_live, bc.atk_num);
+    }
+
     // Drana-style team counters (combat_damage_counters_each_attacker) from a source that dealt
     // damage in this single step. Only reachable by a source WITHOUT first strike (Drana's own
     // printed first strike sends her combat to the two-step path), and then its counters land after
     // the last damage -- future turns only. Empty list (every other deck) -> skipped.
-    if (!bs.cd_counters.empty()) { FireCombatDamageTeamCounters(state, active, atk_idx, damaging_idx); }
+    if (!bs.cd_counters.empty()) { FireCombatDamageTeamCounters(state, active, bc.on ? atk_live : atk_idx, damaging_idx); }
 
     // Goblin Lackey: each attacker that dealt combat damage to the player may put a matching Goblin
     // permanent from hand onto the battlefield (shared enter cascade). Fired AFTER Utvara so the
