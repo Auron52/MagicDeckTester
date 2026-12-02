@@ -44,6 +44,10 @@ DECISION_CAP = 400            # a >8-turn game never needs this many decisions; 
 KNOWN_TYPES = {
     "main_phase", "mulligan", "bottom", "vial_charge",
     "scry", "surveil", "reorder", "divide", "target", "bounce",
+    # The legend rule's keep-one board pick (CR 704.5j; LegendKeepPick). Emitted by the same writer as
+    # `bounce` (WriteBounceDecisionJson) with `heuristic_default` indexing `legal`, so the generic
+    # single-int reply follows the engine's autonomous keep. First hit by Walls (4 Arcades, 2 Boseiju).
+    "legend_keep",
     "dig", "discard", "expressive_iteration", "retrace_discard", "replicate", "land_entry",
     # Utopia Sprawl's as-enters colour selection is a single option index with
     # the engine's default exposed by the viewer, so reply_for's generic path applies.
