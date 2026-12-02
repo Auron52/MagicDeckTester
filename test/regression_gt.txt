@@ -6,6 +6,7 @@
 # accepted-with-regressions (regression, 2026-12-01): Treefolk exhaustive keep adoption: 42 searched slower games have changed kept hands; 2 same-hand digest changes reproduce old play with lookahead bottoming; confounded keep and bottoming A/B both improved
 # accepted-with-regressions (overnight, 2026-12-01): Treefolk exhaustive keep adoption: 94 searched slower games arise from changed kept hands; 12 same-hand digest changes reproduce old play with lookahead bottoming; off/on replays reproduce baselines; confounded keep and bottoming A/B improved
 # accepted-with-regressions (smoke, 2026-12-02): Clerics Cavern of Souls chosen creature type (rules fix): Merfolk Turns d0 6 slower (gi290 T8->unwon, gi474/816/852/878/986), d5 gi55 play change same T6; every changed game's first divergence is a Seahunter (Human Mercenary) cast the old any-creature Cavern paid {U} for; --legacy-cavern-type reproduces the old snapshot exactly in all 10 games. Other 261 cases byte-identical.
+# accepted-with-regressions (smoke, 2026-12-02): Clerics E tap-token own-mana debit (Sliver Hive can no longer count its own mana toward its own token cost): Slivers d0+d5 0 slower, averages unchanged, 3 searched + 3 d0 games play-changed at the same turn. Other 261 cases byte-identical.
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
@@ -86,9 +87,9 @@ fungusv3_smoke_d0_s1001=5.2340/afdfa7fdff8118eb
 fungusv3_smoke_d3_s1001=4.4600/7a5f2f005d3240cd
 fungusv3_smoke_d5_s1001=4.5086/2e64f1b6bf8fe686
 fungusv32hg_smoke_d5_s1001=4.7400/669e0a4a1be36385
-slivers_smoke_d0_s1001=4.6520/2197f00d469dcd3f
+slivers_smoke_d0_s1001=4.6520/09c08a90139cd249
 slivers_smoke_d3_s1001=4.1867/1bd9514ecee22d6e
-slivers_smoke_d5_s1001=4.2369/9672248c83845f37
+slivers_smoke_d5_s1001=4.2369/f9084534fba9e464
 burn_smoke_d0_s1001=4.4340/870dec2eca716504
 burn_smoke_d3_s1001=4.4400/66921a2e4aaff4ad
 burn_smoke_d5_s1001=4.2756/d335f0ef0c24a2ff
