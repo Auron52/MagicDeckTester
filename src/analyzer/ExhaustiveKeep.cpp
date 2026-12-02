@@ -4368,6 +4368,12 @@ void RunExhaustiveKeep(std::ostream& os, const Decklist& deck, const MulliganPro
             std::cerr << "[keepgen] RESUME(journal): reloaded " << resume_loaded << " cell-sides"
                       << (refs_loaded ? " + fixed refs" : "") << " from " << journal_path
                       << " -> continuing\n" << std::flush;
+            if (journal_probe_retain.retained)
+            {
+                std::cerr << "[keepgen] RESUME(journal): this journal holds a MIXED probe carry -- the r=0 slice of "
+                          << journal_probe_retain.cellsides << " cell-sides was rolled by play "
+                          << journal_probe_retain.digest << "; both artifacts will declare it\n" << std::flush;
+            }
             if (retain_active)
             {
                 std::cerr << "[keepgen] RETAINED (MIXED PROVENANCE): " << retained_cellsides
@@ -4672,10 +4678,15 @@ void RunExhaustiveKeep(std::ostream& os, const Decklist& deck, const MulliganPro
 
         // ---- 3. Report. The THRESHOLD is the user's call; this states the numbers and the defaults it
         // would be judged against, and never decides to ship anything.
+        // A foreign PROBE carry (no journal retained): its engine and its r=0 slice (one rollout per cell-side).
+        const bool probe_only = !retain_active && probe_retain.retained;
         os << "\n=== RETENTION SIMILARITY TEST (mixed-provenance) ===\n"
-           << "retained engine : play " << retain_foreign_digest << " (commit " << retain_foreign_commit << ")\n"
+           << "retained engine : play " << (probe_only ? probe_retain.digest : retain_foreign_digest) << " (commit "
+           << (probe_only ? probe_retain.commit : retain_foreign_commit) << ")" << (probe_only ? " -- probe carry" : "")
+           << "\n"
            << "this engine     : play " << play_digest << " (commit " << cfg.commit << ")\n"
-           << "retained        : " << retained_cellsides << " cell-sides / " << retained_rollouts << " rollouts\n"
+           << "retained        : " << (probe_only ? probe_retain.cellsides : retained_cellsides) << " cell-sides / "
+           << (probe_only ? probe_retain.cellsides : retained_rollouts) << " rollouts\n"
            << "sample          : " << sample.size() << " cell-sides / " << sample_rollouts
            << " rollouts, PAIRED on identical seeds\n"
            << "\nwin-turn delta (this engine - retained), paired:\n"
