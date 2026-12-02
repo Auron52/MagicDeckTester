@@ -27116,6 +27116,386 @@ bool WallsProvider::ComboCardValue(const GameState& s, const CardDefinition& def
     return true;
 }
 
+// ---- WallsProvider: the cleanup-discard BUCKET policy (analysis-Walls.md 5i; USER ruling 2026-12-02) ---------------
+// USER, on the 5i proposal (verbatim): "4 mana is enough most of the time, so we should make this specific to when we
+// have enough. Also, we should not keep 4-5 mana and not have enough walls. I guess you said keep at least 2 threats
+// and maybe that is enough, but perhaps not. Shield Sphere is great and I would basically never discard it because of
+// the pure speed. Which threats are discarded should depend on how much mana we have out next turn, because Tree for
+// example is not good unless you happen to have 4 spare mana for it. Omens and Blossoms are also very good because of
+// the card draw. GSZ is quite good. It should be kept in most hands as it can get mana, Arcades and other threats when
+// you need them. We should prune it, by the way." -- "GSZ is also amazing with Battlements as you don't even need the
+// colours for it." -- "So Arcades can be played, for example, without white or blue."
+// The 5i doubts (a) one enabler bucket EACH for Formation and Arcades and (b) Wall of Denial demoted without Arcades
+// stand as proposed (no objection); (c) GSZ vs Tree is superseded by the GSZ ruling.
+//
+// THE KEEP ORDER (most kept first; the shed order is its reverse, the protected cards last of all):
+//   PROTECTED  every Shield Sphere ({0} 0/6 defender: "basically never discard it") and the FIRST Green Sun's Zenith
+//              (mana via Battlement / Birds needing only {G}, the Arcades tutor with no W/U, a threat tutor). Never a
+//              discard CANDIDATE unless every card in hand is protected.
+//   ENABLERS   one Assault Formation while none is ours, one Arcades while none is ours (one bucket EACH: they stack).
+//   FLOOR      threats (below) until our defenders on the battlefield + Shield Spheres in hand + kept threat walls
+//              reach THREE. Why 3, not the proposal's 2 (USER: "maybe that is enough, but perhaps not"; "we should not
+//              keep 4-5 mana and not have enough walls"): three toughness-4 walls (12) plus the +0/+1 pump is the
+//              smallest attacking shape of the sweep's on-curve kills (g4 T5: Blossoms + Omens + Battlement = 12,
+//              lethal), and two walls (8) cannot threaten a T5 kill however much mana backs them.
+//   COLOUR     the fewest hand lands that cover a colour the kept spells need and no board source makes: {G} always
+//              (every sink); {W} for Omens / Captain / Denial; {U} for Denial; {W}{U} for an Arcades in hand UNLESS a
+//              GSZ is in hand (USER: "Arcades can be played, for example, without white or blue" -- GSZ at X=4).
+//   MANA       to the TARGET of 4 mana next turn (USER: "4 mana is enough most of the time"): next turn's mana is our
+//              mana permanents (each land 1, Birds 1, Overgrown Battlement at its defender count), plus one for each
+//              mana card kept in hand (a land is the drop; a second land or a dork is the turn after). Lands first
+//              (most of W/U/G first, then untapped), then dorks by yield. Overgrown Battlement is MANA only while no
+//              enabler is ours or kept (and no GSZ can fetch Arcades); otherwise it is a threat wall.
+//   THREATS    the rest, by CASTABILITY NEXT TURN first (USER: "Tree for example is not good unless you happen to
+//              have 4 spare mana for it"): castable = mana value <= next turn's mana (board + one land drop) minus the
+//              cheapest kept enabler's cost when none is ours, with its colours available from the board or a hand
+//              land. Then by value: Omens = Blossoms (card draw) > Tree of Redemption (13) > Wall of Denial (8; only
+//              with an Arcades ours or kept -- shroud blocks Formation's grant -- else last) > Overgrown Battlement
+//              (4 + mana) > Jaddi Offshoot (3, only while a Tree is ours or in hand) > Perimeter Captain (4) > Jaddi.
+//              A SECOND GSZ is a threat at its best reachable target: castable with {G} + X generic, X = next turn's
+//              mana - 1 >= 2 (USER: "you don't even need the colours for it"), worth the best library creature it
+//              reaches (Arcades while none is ours or kept, Tree, Omens-class Blossoms) less one.
+//   SURPLUS    mana beyond the target -- shed FIRST of all live cards (after the dead below): lands (a basic of a
+//              covered colour first), then dorks.
+//   DEAD       a duplicate Arcades (the legend rule), then an Assault Formation while one is ours or kept (its three
+//              clauses are all redundant on a second copy: the sweep-g11 fold).
+//
+// THE PRUNE (USER: "We should prune it"): CleanupDiscardCandidates returns the first THREE distinct names of the
+// unprotected shed order -- the admissible set, instead of the generic rule's whole hand. Three: the policy's least
+// certain boundary (surplus mana vs. the weakest threat; the floor the USER doubted) sits in that window in a typical
+// 8-card hand, while the cards the policy is sure about (enablers, the floor, Sphere, the first GSZ) are excluded.
+// Distinct NAMES because two copies of a card are the same branch. WHAT SEARCHES THE SET TODAY: nothing beyond index
+// 0. The executor's out-of-band trial pass (AIEngine::ChooseDiscard) is retired by MTG_DISCARD_NODE (default ON), and
+// the in-search axis (Plan::discard_choice) needs CleanupDiscardSearchWidth() > 1, which stays 1 here (a blind
+// per-plan fan, measured worse wherever it was swept; the real decision fires ~1 game in 400). So under the shipped
+// settings index 0 -- the policy's own first shed -- decides, exactly as for every other deck; the set is what the
+// axis would branch over if opened (and what MTG_DISCARD_NODE=0 trials). CleanupDiscardShedOrder is the full order
+// (multi-card sheds). Not prefix-stable (next turn's mana and the coverage read the hand), so a multi-card shed
+// re-asks after each card.
+// MTG_WALLS_BUCKET_DISCARD (DEFAULT ON; =0 -> DeckProvider's generic max-MV ranking, every hand card a candidate).
+static bool WallsBucketDiscardOn()
+{
+    static const bool on = EnvOn("MTG_WALLS_BUCKET_DISCARD", true);   // DEFAULT ON; =0 -> generic max-MV
+    return heurarm::Flag(heurarm::WALLS_BUCKET_DISCARD, on);
+}
+
+namespace
+{
+constexpr int kWallsManaTarget   = 4;   // USER: "4 mana is enough most of the time"
+constexpr int kWallsThreatFloor  = 3;   // defenders, board + hand (see the comment above)
+constexpr int kWallsDiscardWidth = 3;   // distinct names in the searched candidate set
+
+struct WallsShedPlan
+{
+    std::vector<int> order;     // every hand index, most expendable first; protected cards last
+    std::vector<char> prot;     // per hand index: a protected card (never a candidate unless all are)
+};
+
+unsigned WallsColourBit(Color c) { return 1u << static_cast<unsigned>(c); }
+
+unsigned WallsSourceColours(const CardDefinition& d)
+{
+    unsigned m = 0;
+    for (Color c : d.params.produces) { m |= WallsColourBit(c); }
+    return m & (WallsColourBit(Color::White) | WallsColourBit(Color::Blue) | WallsColourBit(Color::Green));
+}
+
+unsigned WallsPips(const CardDefinition& d)
+{
+    const ManaCost& c = d.card.m_mana_cost;
+    unsigned m = 0;
+    if (c.white > 0) { m |= WallsColourBit(Color::White); }
+    if (c.blue > 0)  { m |= WallsColourBit(Color::Blue); }
+    if (c.green > 0) { m |= WallsColourBit(Color::Green); }
+    return m;
+}
+
+bool WallsIsGsz(const CardDefinition* d)
+{ return d != nullptr && d->params.tutor_to_battlefield_single && d->params.tutor_mv_max_is_x; }
+bool WallsIsArcades(const CardDefinition* d) { return d != nullptr && d->params.defenders_can_attack; }
+bool WallsIsSphere(const CardDefinition* d)
+{
+    return d != nullptr && d->card.IsCreature() && d->card.HasKeyword(Keyword::Defender)
+           && d->card.m_mana_cost.ManaValue() == 0;
+}
+bool WallsIsBattlement(const CardDefinition* d)
+{ return d != nullptr && d->tmpl == CardTemplate::ManaDork && IsScaledManaDork(*d); }
+
+WallsShedPlan WallsBuildShedPlan(const GameState& s)
+{
+    const int me = s.active_player_index;
+    const std::vector<Card>& hand = s.players[static_cast<std::size_t>(me)].hand;
+    const int n = static_cast<int>(hand.size());
+    const unsigned kG = WallsColourBit(Color::Green);
+    WallsShedPlan plan;
+    plan.prot.assign(static_cast<std::size_t>(n), 0);
+    std::vector<const CardDefinition*> def(static_cast<std::size_t>(n), nullptr);
+    for (int i = 0; i < n; ++i) { def[static_cast<std::size_t>(i)] = CardDatabase::Instance().LookupCached(hand[static_cast<std::size_t>(i)]); }
+
+    // ---- the board, next turn ----------------------------------------------------------------------------------
+    bool formation_bf = false, arcades_bf = false, tree_seen = false;
+    int defenders = 0, mana_next = 0;
+    unsigned colours_next = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        if (IsAssaultFormation(d)) { formation_bf = true; }
+        if (WallsIsArcades(d)) { arcades_bf = true; }
+        if (d->params.tap_exchange_life_toughness) { tree_seen = true; }
+        if (p.card.IsCreature() && d->card.HasKeyword(Keyword::Defender)) { ++defenders; }
+        if (p.card.IsLand() && !p.card.IsCreature())
+        {
+            if (!d->params.produces.empty()) { mana_next += std::max(1, ManaProducedPerTap(*d)); colours_next |= WallsSourceColours(*d); }
+            continue;
+        }
+        if (d->tmpl == CardTemplate::ManaDork)
+        {
+            const int y = IsScaledManaDork(*d) ? ScaledDorkCount(s, me, *d) : ManaProducedPerTap(*d);
+            if (y > 0) { mana_next += y; colours_next |= WallsSourceColours(*d); }
+        }
+    }
+    bool library_arcades = false;
+    std::vector<const CardDefinition*> library_targets;   // green creatures a GSZ can put
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].library)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || !d->card.IsCreature() || d->card.m_mana_cost.green <= 0) { continue; }
+        if (WallsIsArcades(d)) { library_arcades = true; }
+        if (std::find(library_targets.begin(), library_targets.end(), d) == library_targets.end())
+        { library_targets.push_back(d); }
+    }
+
+    // ---- roles -----------------------------------------------------------------------------------------------
+    enum Role { kProt, kEnabler, kDeadFormation, kDupArcades, kLand, kDork, kThreat };
+    std::vector<int> role(static_cast<std::size_t>(n), kThreat);
+    bool formation_kept = false, arcades_kept = false, gsz_kept = false, land_in_hand = false;
+    unsigned hand_land_colours = 0;
+    for (int i = 0; i < n; ++i)
+    {
+        const CardDefinition* d = def[static_cast<std::size_t>(i)];
+        int& r = role[static_cast<std::size_t>(i)];
+        if (d == nullptr) { r = kThreat; continue; }
+        if (WallsIsSphere(d)) { r = kProt; }
+        else if (WallsIsGsz(d) && !gsz_kept) { r = kProt; gsz_kept = true; }
+        else if (IsAssaultFormation(d))
+        { if (formation_bf || formation_kept) { r = kDeadFormation; } else { r = kEnabler; formation_kept = true; } }
+        else if (WallsIsArcades(d))
+        { if (arcades_bf || arcades_kept) { r = kDupArcades; } else { r = kEnabler; arcades_kept = true; } }
+        else if (d->card.IsLand() && !d->card.IsCreature())
+        {
+            r = kLand;
+            if (!d->params.produces.empty() && !d->params.enters_tapped) { land_in_hand = true; }
+            hand_land_colours |= WallsSourceColours(*d);
+        }
+        else if (d->tmpl == CardTemplate::ManaDork && !WallsIsBattlement(d)) { r = kDork; }
+        else { r = kThreat; }
+        if (d->params.tap_exchange_life_toughness) { tree_seen = true; }
+        if (WallsIsSphere(d)) { ++defenders; }
+    }
+    const bool arcades_live = arcades_bf || arcades_kept;
+    const bool enabler_live = formation_bf || formation_kept || arcades_live || (gsz_kept && library_arcades);
+    // Overgrown Battlement: a scaled dork with no enabler in reach, a threat wall otherwise.
+    for (int i = 0; i < n; ++i)
+    { if (WallsIsBattlement(def[static_cast<std::size_t>(i)]) && !enabler_live) { role[static_cast<std::size_t>(i)] = kDork; } }
+
+    // ---- next turn's spare mana (castability) --------------------------------------------------------------------
+    const int mana_m = mana_next + (land_in_hand ? 1 : 0);
+    int reserve = 0;
+    if (!formation_bf && !arcades_bf)
+    {
+        for (int i = 0; i < n; ++i)
+        {
+            if (role[static_cast<std::size_t>(i)] != kEnabler) { continue; }
+            const int c = def[static_cast<std::size_t>(i)]->card.m_mana_cost.ManaValue();
+            reserve = reserve == 0 ? c : std::min(reserve, c);
+        }
+    }
+    const int spare = mana_m - reserve;
+    const unsigned colours_m = colours_next | hand_land_colours;
+
+    auto threat_value = [&](const CardDefinition* d) -> int
+    {
+        if (d == nullptr) { return 0; }
+        if (WallsIsArcades(d)) { return arcades_live ? 0 : 1000; }   // a GSZ target: the enabler
+        if (d->params.etb_self_draw > 0 && d->card.HasKeyword(Keyword::Defender)) { return 1000; }   // Omens = Blossoms
+        if (d->params.tap_exchange_life_toughness) { return 130; }                                    // Tree
+        if (d->card.HasKeyword(Keyword::Shroud)) { return arcades_live ? 80 : 1; }                   // Wall of Denial
+        if (WallsIsBattlement(d)) { return 45; }
+        if (d->params.landfall_lifegain > 0) { return tree_seen ? 41 : 30; }                         // Jaddi Offshoot
+        if (d->tmpl == CardTemplate::ManaDork) { return 10; }                                         // Birds
+        const int t = d->card.m_toughness.value_or(0), pw = d->card.m_power.value_or(0);
+        return 10 * std::max(t, pw);                                                                  // Captain 40
+    };
+    struct Threat { int idx; bool castable; int value; bool defender; };
+    std::vector<Threat> threats;
+    for (int i = 0; i < n; ++i)
+    {
+        if (role[static_cast<std::size_t>(i)] != kThreat) { continue; }
+        const CardDefinition* d = def[static_cast<std::size_t>(i)];
+        Threat t{ i, false, 0, false };
+        if (d != nullptr && WallsIsGsz(d))
+        {
+            // {X}{G}: the best green creature in the library at X = spare - 1 (castable from X = 2: a wall).
+            const int x = spare - 1;
+            t.castable = x >= 2 && (colours_m & kG) != 0;
+            const int reach = std::max(x, 2);
+            int best = 0;
+            for (const CardDefinition* q : library_targets)
+            { if (q->card.m_mana_cost.ManaValue() <= reach) { best = std::max(best, threat_value(q)); } }
+            t.value = std::max(0, best - 1);
+            t.defender = true;
+        }
+        else if (d != nullptr)
+        {
+            t.castable = d->card.m_mana_cost.ManaValue() <= spare && (WallsPips(*d) & ~colours_m) == 0;
+            t.value = threat_value(d);
+            t.defender = d->card.IsCreature() && d->card.HasKeyword(Keyword::Defender);
+        }
+        threats.push_back(t);
+    }
+    std::stable_sort(threats.begin(), threats.end(), [](const Threat& a, const Threat& b)
+    {
+        if (a.castable != b.castable) { return a.castable; }
+        return a.value > b.value;
+    });
+
+    // ---- mana: colour coverage, then the target ------------------------------------------------------------------
+    unsigned need = kG;
+    for (int i = 0; i < n; ++i)
+    {
+        const CardDefinition* d = def[static_cast<std::size_t>(i)];
+        const int r = role[static_cast<std::size_t>(i)];
+        if (d == nullptr || d->card.IsLand()) { continue; }
+        if (r == kDeadFormation || r == kDupArcades) { continue; }
+        if (WallsIsArcades(d) && gsz_kept) { need |= kG; continue; }   // GSZ reaches Arcades on {G} alone
+        if (d->card.HasKeyword(Keyword::Shroud) && !arcades_live) { continue; }   // a Denial that cannot attack
+        need |= WallsPips(*d);
+    }
+    unsigned uncovered = need & ~colours_next;
+    std::vector<int> mana_keep;     // keep order of the hand's mana cards
+    std::vector<char> used(static_cast<std::size_t>(n), 0);
+    while (uncovered != 0)
+    {
+        int best = -1, best_bits = 0;
+        for (int i = 0; i < n; ++i)
+        {
+            if (role[static_cast<std::size_t>(i)] != kLand || used[static_cast<std::size_t>(i)]) { continue; }
+            const int b = std::popcount(WallsSourceColours(*def[static_cast<std::size_t>(i)]) & uncovered);
+            if (b > best_bits) { best_bits = b; best = i; }
+        }
+        if (best < 0) { break; }
+        used[static_cast<std::size_t>(best)] = 1;
+        mana_keep.push_back(best);
+        uncovered &= ~WallsSourceColours(*def[static_cast<std::size_t>(best)]);
+    }
+    const std::size_t n_cover = mana_keep.size();
+    std::vector<int> rest;
+    for (int i = 0; i < n; ++i)
+    {
+        const int r = role[static_cast<std::size_t>(i)];
+        if ((r == kLand || r == kDork) && !used[static_cast<std::size_t>(i)]) { rest.push_back(i); }
+    }
+    auto mana_yield = [&](int i)
+    {
+        const CardDefinition* d = def[static_cast<std::size_t>(i)];
+        if (role[static_cast<std::size_t>(i)] == kLand) { return 1; }
+        return WallsIsBattlement(d) ? defenders + 1 : std::max(1, ManaProducedPerTap(*d));
+    };
+    std::stable_sort(rest.begin(), rest.end(), [&](int a, int b)
+    {
+        const bool la = role[static_cast<std::size_t>(a)] == kLand, lb = role[static_cast<std::size_t>(b)] == kLand;
+        if (la != lb) { return la; }   // lands first: the drop
+        if (la)
+        {
+            const int ca = std::popcount(WallsSourceColours(*def[static_cast<std::size_t>(a)]));
+            const int cb = std::popcount(WallsSourceColours(*def[static_cast<std::size_t>(b)]));
+            if (ca != cb) { return ca > cb; }   // a basic of a covered colour sheds before a dual / fetch / triome
+            return !def[static_cast<std::size_t>(a)]->params.enters_tapped && def[static_cast<std::size_t>(b)]->params.enters_tapped;
+        }
+        return mana_yield(a) > mana_yield(b);
+    });
+    int mana_sum = mana_next;
+    for (std::size_t k = 0; k < n_cover; ++k) { mana_sum += mana_yield(mana_keep[k]); }
+    std::vector<int> mana_target, mana_surplus;
+    for (int i : rest)
+    {
+        if (mana_sum < kWallsManaTarget) { mana_target.push_back(i); mana_sum += mana_yield(i); }
+        else { mana_surplus.push_back(i); }
+    }
+    // Above the target a surplus LAND sheds before a surplus dork (5i: covered basic -> other land -> Birds): the
+    // land's only use is mana we already have, a dork is also a body. Keep order = dorks first, then lands.
+    std::stable_partition(mana_surplus.begin(), mana_surplus.end(),
+                          [&](int i) { return role[static_cast<std::size_t>(i)] != kLand; });
+
+    // ---- assemble the KEEP order, then reverse it -----------------------------------------------------------------
+    std::vector<int> keep;
+    keep.reserve(static_cast<std::size_t>(n));
+    for (int i = 0; i < n; ++i) { if (role[static_cast<std::size_t>(i)] == kEnabler) { keep.push_back(i); } }
+    std::size_t t_next = 0;
+    while (t_next < threats.size() && defenders < kWallsThreatFloor)
+    {
+        if (threats[t_next].defender) { ++defenders; }
+        keep.push_back(threats[t_next++].idx);
+    }
+    for (std::size_t k = 0; k < n_cover; ++k) { keep.push_back(mana_keep[k]); }
+    for (int i : mana_target) { keep.push_back(i); }
+    for (; t_next < threats.size(); ++t_next) { keep.push_back(threats[t_next].idx); }
+    for (int i : mana_surplus) { keep.push_back(i); }
+    for (int i = 0; i < n; ++i) { if (role[static_cast<std::size_t>(i)] == kDupArcades) { keep.push_back(i); } }
+    for (int i = 0; i < n; ++i) { if (role[static_cast<std::size_t>(i)] == kDeadFormation) { keep.push_back(i); } }
+    plan.order.assign(keep.rbegin(), keep.rend());
+    // Protected last: the first GSZ, then every Shield Sphere (the most protected card in the list).
+    for (int i = 0; i < n; ++i)
+    { if (role[static_cast<std::size_t>(i)] == kProt && !WallsIsSphere(def[static_cast<std::size_t>(i)])) { plan.order.push_back(i); plan.prot[static_cast<std::size_t>(i)] = 1; } }
+    for (int i = 0; i < n; ++i)
+    { if (role[static_cast<std::size_t>(i)] == kProt && WallsIsSphere(def[static_cast<std::size_t>(i)])) { plan.order.push_back(i); plan.prot[static_cast<std::size_t>(i)] = 1; } }
+    return plan;
+}
+}   // namespace
+
+std::vector<int> WallsProvider::CleanupDiscardShedOrder(
+    const GameState& s, const std::vector<std::string>* required_pieces) const
+{
+    if (!WallsBucketDiscardOn() || s.players[static_cast<std::size_t>(s.active_player_index)].hand.empty())
+    { return DeckProvider::CleanupDiscardShedOrder(s, required_pieces); }
+    return CleanupDiscardRankingCounted(s, required_pieces, WallsBuildShedPlan(s).order);
+}
+
+std::vector<int> WallsProvider::CleanupDiscardCandidates(
+    const GameState& s, const std::vector<std::string>* required_pieces) const
+{
+    if (!WallsBucketDiscardOn() || s.players[static_cast<std::size_t>(s.active_player_index)].hand.empty())
+    { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
+    const std::vector<Card>& hand = s.players[static_cast<std::size_t>(s.active_player_index)].hand;
+    const WallsShedPlan plan = WallsBuildShedPlan(s);
+    const std::vector<int> ranked = CleanupDiscardRankingCounted(s, required_pieces, plan.order);
+    // The prune: the first kWallsDiscardWidth distinct names of the UNPROTECTED order; the protected tail only when
+    // every card in hand is protected.
+    std::vector<int> out;
+    for (int pass = 0; pass < 2 && out.empty(); ++pass)
+    {
+        for (int i : ranked)
+        {
+            if (static_cast<int>(out.size()) >= kWallsDiscardWidth) { break; }
+            if (pass == 0 && plan.prot[static_cast<std::size_t>(i)]) { continue; }
+            bool dup = false;
+            for (int j : out) { if (hand[static_cast<std::size_t>(j)].m_name == hand[static_cast<std::size_t>(i)].m_name) { dup = true; break; } }
+            if (!dup) { out.push_back(i); }
+        }
+    }
+    return out;
+}
+
+bool WallsProvider::CleanupDiscardShedStable() const
+{
+    // Not prefix-stable while the policy is on: next turn's mana (a land drop in hand) and the colour coverage read
+    // the hand, so shedding the last land can reorder the threats. Re-asked per card (~1 cleanup in 400 games).
+    if (!WallsBucketDiscardOn()) { return DeckProvider::CleanupDiscardShedStable(); }
+    return false;
+}
+
 bool SpiritsProvider::OfferOwnNonbasicLandDestroy(const GameState& s, int controller) const
 {
     for (const Card& c : s.players[static_cast<std::size_t>(controller)].library)

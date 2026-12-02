@@ -1174,6 +1174,7 @@ enum Slot : int
     LINE_SEQ_ORDER,           // MTG_LINE_SEQ_ORDER  a main cast section re-binds MTG_LINE_SEQ_REST's sequence to the order it really casts (LineSeqRealisedOrder), so a rank-sorted line keeps its owed-float keep and walk. Worldfire {Keldon Halberdier, Seething Song x2, Irencrag Feat}. DEFAULT ON; =0 -> byte-identical
     LINE_SEQ_KEEP_MAKER,      // MTG_LINE_SEQ_KEEP_MAKER  the owed-float keep and the walk keep a colour the rest makes LATER for the casts up to and including its first maker (a ritual's output cannot pay its own cost). Worldfire Keldon's {4}{R} drained Irencrag Feat's {R}{R}{R}. DEFAULT ON; =0 -> byte-identical
     WALLS_SWEEP_RULES,        // MTG_WALLS_SWEEP_RULES  the three Walls play rules of da44b27c9 (claude-play sweep 2026-12-01): (1) the pre-combat creature-band tap order (every band dork one rank, cheapest-attack-loss covering subset pays: WallsProvider::ManaSourceRank / ManaSourceHoldValue), (2) a plain land that cannot make {G} pays first within its tier, (3) a mana creature stays home when its swing deals 0 or its mana funds more Formation +0/+1 pumps (WallsProvider::ShouldAttackWith). Held-out A/B lever (USER 2026-12-02: "Testing it is not a bad idea"). DEFAULT ON; =0 -> each override defers to DeckProvider exactly (the pre-da44b27c9 behaviour; the second-Formation fold is NOT under this lever)
+    WALLS_BUCKET_DISCARD,     // MTG_WALLS_BUCKET_DISCARD  the Walls cleanup-discard BUCKET policy (analysis-Walls.md 5i, USER ruling 2026-12-02): dead Formation / duplicate Arcades first, mana above the next-turn target of 4 next, threats by castability next turn then value, first GSZ and Shield Sphere protected, a 3-defender floor; a PRUNE (top-3 candidate set, searched by the executor) plus the full shed order. DEFAULT ON; =0 -> GenericProvider's max-MV ranking
     COUNT
 };
 
@@ -2292,6 +2293,7 @@ inline const char* Name(int slot)
         "MTG_LINE_SEQ_ORDER",
         "MTG_LINE_SEQ_KEEP_MAKER",
         "MTG_WALLS_SWEEP_RULES",
+        "MTG_WALLS_BUCKET_DISCARD",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

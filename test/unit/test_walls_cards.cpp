@@ -350,3 +350,170 @@ TEST_CASE("Walls MTG_WALLS_SWEEP_RULES=0: the g4 {G} grant falls back to the gen
     CHECK(WNum(s, 3).tapped);
     CHECK_FALSE(WNum(s, 4).tapped);
 }
+
+// ---- the cleanup-discard bucket policy (analysis-Walls.md 5i, USER ruling 2026-12-02) ---------------------------
+// Every expected order below is derived BY HAND in the case's comment from the rule text in DecisionProviders.cpp
+// ("WallsProvider: the cleanup-discard BUCKET policy"), not read off the code.
+namespace
+{
+Card WHand(const char* name, int number)
+{
+    (void)WDef(name);   // loads the database, checks the name
+    Card c;             // a hand card is a NAME-ONLY placeholder in real play
+    c.m_name = name;
+    c.RehashName();
+    c.m_number = number;
+    return c;
+}
+std::vector<std::string> WNames(const GameState& s, const std::vector<int>& idx)
+{
+    std::vector<std::string> out;
+    for (int i : idx) { out.push_back(s.players[0].hand[static_cast<std::size_t>(i)].m_name.str()); }
+    return out;
+}
+int WPos(const std::vector<std::string>& v, const char* name)
+{
+    const auto it = std::find(v.begin(), v.end(), std::string(name));
+    return it == v.end() ? -1 : static_cast<int>(it - v.begin());
+}
+void WHandOf(GameState& s, const std::vector<const char*>& names)
+{
+    int k = 100;
+    for (const char* n : names) { s.players[0].hand.push_back(WHand(n, k++)); }
+}
+}  // namespace
+
+TEST_CASE("Walls discard: the first GSZ and Shield Sphere are never candidates; an uncastable Tree goes first")
+{
+    // Board Forest, Plains, Temple Garden, Birds: 4 mana next turn, W and G. No land in hand, so M = 4; the kept
+    // Formation (none ours) reserves 2 -> spare 2. Defenders: 0 on board + Sphere = 1.
+    // Threats: Omens / Blossoms castable 1000; Jaddi castable, Tree in hand -> 41; Captain castable 40; Tree MV 4 >
+    // spare -> uncastable. Floor: Omens, Blossoms (3 defenders). Keep: Formation, Omens, Blossoms, Jaddi, Captain,
+    // Tree. Shed: Tree, Captain, Jaddi, Blossoms, Omens, Formation, then GSZ, Sphere.
+    GameState s = WBase();
+    WPut(s, "Forest", 1); WPut(s, "Plains", 2); WPut(s, "Temple Garden", 3); WPut(s, "Birds of Paradise", 4);
+    WHandOf(s, { "Green Sun's Zenith", "Shield Sphere", "Assault Formation", "Wall of Omens", "Wall of Blossoms",
+                 "Perimeter Captain", "Tree of Redemption", "Jaddi Offshoot" });
+    const std::vector<std::string> cand = WNames(s, WProvider().CleanupDiscardCandidates(s, nullptr));
+    CHECK(cand == std::vector<std::string>{ "Tree of Redemption", "Perimeter Captain", "Jaddi Offshoot" });
+    const std::vector<std::string> order = WNames(s, WProvider().CleanupDiscardShedOrder(s, nullptr));
+    CHECK(order == std::vector<std::string>{ "Tree of Redemption", "Perimeter Captain", "Jaddi Offshoot",
+                                             "Wall of Blossoms", "Wall of Omens", "Assault Formation",
+                                             "Green Sun's Zenith", "Shield Sphere" });
+    SUBCASE("a SECOND GSZ is an ordinary threat (a candidate when it ranks low); the first stays protected")
+    {
+        // Replace Jaddi with a second GSZ: X = spare - 1 = 1 < 2 -> uncastable, worth its X=2 target (Blossoms,
+        // in the library) - 1 = 999. Uncastable order: GSZ#2 (999) > Tree (130) -> Tree sheds first, then GSZ#2.
+        s.players[0].hand.back() = WHand("Green Sun's Zenith", 200);
+        s.players[0].library.push_back(WHand("Wall of Blossoms", 300));
+        const std::vector<int> c = WProvider().CleanupDiscardCandidates(s, nullptr);
+        CHECK(std::find(c.begin(), c.end(), 0) == c.end());   // the first GSZ (hand index 0)
+        CHECK(WNames(s, c) == std::vector<std::string>{ "Tree of Redemption", "Green Sun's Zenith", "Perimeter Captain" });
+    }
+    SUBCASE("only protected cards left: they become the candidates (GSZ before Sphere)")
+    {
+        GameState t = WBase();
+        WHandOf(t, { "Shield Sphere", "Green Sun's Zenith", "Shield Sphere" });
+        CHECK(WNames(t, WProvider().CleanupDiscardCandidates(t, nullptr))
+              == std::vector<std::string>{ "Green Sun's Zenith", "Shield Sphere" });
+    }
+    SUBCASE("MTG_WALLS_BUCKET_DISCARD=0 is the generic max-MV ranking (every card a candidate)")
+    {
+        heurarm::t_arm[heurarm::WALLS_BUCKET_DISCARD] = 0;
+        const std::vector<int> off = WProvider().CleanupDiscardCandidates(s, nullptr);
+        const std::vector<int> gen = CleanupDiscardRanking(s, nullptr);
+        heurarm::t_arm[heurarm::WALLS_BUCKET_DISCARD] = -1;
+        CHECK(off == gen);
+        CHECK(off.size() == s.players[0].hand.size());
+    }
+}
+
+TEST_CASE("Walls discard: Tree of Redemption is kept only with 4 spare mana next turn")
+{
+    // Formation ours (no reserve). Hand: Tree, Captain, Omens, Blossoms, Jaddi, Sphere, GSZ, Omens (no land).
+    // Floor: Sphere + Omens + Blossoms. 3 lands: spare 3 -> Tree uncastable, sheds FIRST.
+    // 4 lands: spare 4 -> Tree castable (130) above Jaddi (41, a Tree in hand) and Captain (40) -> Captain first.
+    GameState s = WBase();
+    WPut(s, "Assault Formation", 9);
+    WPut(s, "Forest", 1); WPut(s, "Plains", 2); WPut(s, "Temple Garden", 3);
+    WHandOf(s, { "Tree of Redemption", "Perimeter Captain", "Wall of Omens", "Wall of Blossoms", "Jaddi Offshoot",
+                 "Shield Sphere", "Green Sun's Zenith", "Wall of Omens" });
+    CHECK(WNames(s, WProvider().CleanupDiscardCandidates(s, nullptr)).front() == "Tree of Redemption");
+    WPut(s, "Forest", 4);
+    const std::vector<std::string> c = WNames(s, WProvider().CleanupDiscardCandidates(s, nullptr));
+    CHECK(c == std::vector<std::string>{ "Perimeter Captain", "Jaddi Offshoot", "Tree of Redemption" });
+}
+
+TEST_CASE("Walls discard: above the mana target, surplus lands then Birds shed before any threat")
+{
+    // Four lands + Formation ours: 4 mana next turn = the target, G and W covered. Every hand land and the Birds
+    // is SURPLUS; surplus keep order = dorks, then lands -> shed Plains, Forest (index order reversed), then Birds.
+    // The generic rule would shed a 2-drop wall (max MV).
+    GameState s = WBase();
+    WPut(s, "Assault Formation", 9);
+    WPut(s, "Forest", 1); WPut(s, "Plains", 2); WPut(s, "Temple Garden", 3); WPut(s, "Razorverge Thicket", 4);
+    WHandOf(s, { "Forest", "Plains", "Birds of Paradise", "Wall of Omens", "Perimeter Captain", "Jaddi Offshoot",
+                 "Wall of Blossoms", "Shield Sphere" });
+    CHECK(WNames(s, WProvider().CleanupDiscardCandidates(s, nullptr))
+          == std::vector<std::string>{ "Plains", "Forest", "Birds of Paradise" });
+    CHECK(WNames(s, CleanupDiscardRanking(s, nullptr)).front() == "Wall of Omens");   // the control arm differs
+    SUBCASE("below the target the drop is kept: one land of three on board reaches 4 with the drop")
+    {
+        s.battlefield.pop_back();   // Razorverge: 3 mana next turn -> the first sorted land (Forest) is kept
+        const std::vector<std::string> o = WNames(s, WProvider().CleanupDiscardShedOrder(s, nullptr));
+        CHECK(o[0] == "Plains");
+        CHECK(o[1] == "Birds of Paradise");
+        CHECK(WPos(o, "Forest") > WPos(o, "Jaddi Offshoot"));   // the drop outranks the threats beyond the floor
+    }
+}
+
+TEST_CASE("Walls discard: the 3-defender floor is kept before mana to the target, the rest of the threats after")
+{
+    // Board: Forest only (1 mana, G). Hand: Plains, Temple Garden, Razorverge, Captain, Jaddi, Denial, Omens,
+    // Blossoms. M = 1 + drop = 2, no enabler -> spare 2. Threats: Omens, Blossoms 1000; Captain 40; Jaddi 30
+    // (castable); Denial MV 3 uncastable, value 1 (no Arcades). Floor 3: Omens, Blossoms, Captain.
+    // Coverage: W uncovered -> Plains (first land adding W). Target: 1 + Plains = 2, + Temple = 3, + Razorverge = 4.
+    // Keep: Omens, Blossoms, Captain, Plains, Temple, Razorverge, Jaddi, Denial.
+    GameState s = WBase();
+    WPut(s, "Forest", 1);
+    WHandOf(s, { "Plains", "Temple Garden", "Razorverge Thicket", "Perimeter Captain", "Jaddi Offshoot",
+                 "Wall of Denial", "Wall of Omens", "Wall of Blossoms" });
+    const std::vector<std::string> o = WNames(s, WProvider().CleanupDiscardShedOrder(s, nullptr));
+    CHECK(o == std::vector<std::string>{ "Wall of Denial", "Jaddi Offshoot", "Razorverge Thicket", "Temple Garden",
+                                         "Plains", "Perimeter Captain", "Wall of Blossoms", "Wall of Omens" });
+    CHECK(WNames(s, WProvider().CleanupDiscardCandidates(s, nullptr))
+          == std::vector<std::string>{ "Wall of Denial", "Jaddi Offshoot", "Razorverge Thicket" });
+}
+
+TEST_CASE("Walls discard: dead Formation and a duplicate Arcades shed first; GSZ makes Arcades need no W/U")
+{
+    // Formation and Arcades ours. Hand: Formation (dead), Arcades (legend duplicate), Hallowed Fountain, Forest,
+    // Omens, Blossoms, Captain, Birds. Board: 3 Forests + Birds -> 4 mana, all colours (Birds): every hand mana card
+    // is surplus. Shed: Formation, Arcades, then surplus lands (Forest 1 colour before Fountain 2), then Birds.
+    GameState s = WBase();
+    WPut(s, "Assault Formation", 9); WPut(s, "Arcades, the Strategist", 8);
+    WPut(s, "Forest", 1); WPut(s, "Forest", 2); WPut(s, "Forest", 3); WPut(s, "Birds of Paradise", 4);
+    WHandOf(s, { "Assault Formation", "Arcades, the Strategist", "Hallowed Fountain", "Forest", "Wall of Omens",
+                 "Wall of Blossoms", "Perimeter Captain", "Birds of Paradise" });
+    const std::vector<std::string> o = WNames(s, WProvider().CleanupDiscardShedOrder(s, nullptr));
+    CHECK(std::vector<std::string>(o.begin(), o.begin() + 5)
+          == std::vector<std::string>{ "Assault Formation", "Arcades, the Strategist", "Forest", "Hallowed Fountain",
+                                       "Birds of Paradise" });
+    SUBCASE("colour coverage: Arcades in hand needs W/U unless a GSZ is in hand")
+    {
+        // Board: 4 Forests (G only, 4 mana = the target). Hand: Arcades (the enabler, none ours), Hallowed Fountain,
+        // green threats, Sphere. Without a GSZ the kept Arcades needs {W}{U}: Fountain is a COVERAGE land, kept
+        // above the threats beyond the floor (Battlement 45 uncastable sheds first). With a GSZ in hand Arcades is
+        // reachable on {G} alone (USER 2026-12-02), so the Fountain is surplus mana and sheds FIRST.
+        GameState t = WBase();
+        WPut(t, "Forest", 1); WPut(t, "Forest", 2); WPut(t, "Forest", 3); WPut(t, "Forest", 4);
+        WHandOf(t, { "Arcades, the Strategist", "Hallowed Fountain", "Wall of Blossoms", "Jaddi Offshoot",
+                     "Wall of Blossoms", "Overgrown Battlement", "Wall of Blossoms", "Shield Sphere" });
+        const std::vector<std::string> no_gsz = WNames(t, WProvider().CleanupDiscardShedOrder(t, nullptr));
+        CHECK(no_gsz.front() == "Overgrown Battlement");
+        CHECK(WPos(no_gsz, "Hallowed Fountain") > WPos(no_gsz, "Overgrown Battlement"));   // coverage keeps it
+        t.players[0].hand[6] = WHand("Green Sun's Zenith", 400);
+        const std::vector<std::string> gsz = WNames(t, WProvider().CleanupDiscardShedOrder(t, nullptr));
+        CHECK(gsz.front() == "Hallowed Fountain");   // GSZ reaches Arcades on {G}: the Fountain is surplus
+    }
+}

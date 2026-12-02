@@ -5362,6 +5362,17 @@ public:
     // dominated by the same plan without it (sound fold; never in human play).
     bool PlanListFilterLive(const GameState& s) const override;
     void PlanListAdmit(const GameState& s, const std::vector<PlanView>& plans, std::vector<char>& admit) const override;
+    // The cleanup-discard BUCKET policy (analysis-Walls.md 5i, USER ruling 2026-12-02): dead Formation / duplicate
+    // Arcades, surplus mana above a next-turn target of 4, threats by castability next turn then value (Omens =
+    // Blossoms first), a 3-defender floor; Shield Sphere and the first GSZ protected. A PRUNE: the candidate set is
+    // the top three distinct names (index 0 decides under MTG_DISCARD_NODE + search width 1); the shed order is the
+    // full ranking.
+    // MTG_WALLS_BUCKET_DISCARD (DEFAULT ON; =0 -> the generic max-MV ranking). Definitions in DecisionProviders.cpp.
+    std::vector<int> CleanupDiscardCandidates(
+        const GameState& s, const std::vector<std::string>* required_pieces) const override;
+    std::vector<int> CleanupDiscardShedOrder(
+        const GameState& s, const std::vector<std::string>* required_pieces) const override;
+    bool CleanupDiscardShedStable() const override;
 };
 
 class EnchantedEveningProvider : public DeckProvider
