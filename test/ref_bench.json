@@ -606,6 +606,18 @@
    "short": 0,
    "shortfalls": [],
    "src": "d705b7b89e0109031674541b07198613650ce262"
+  },
+  "clerics": {
+   "hand_mismatch": 0,
+   "hand_mismatch_games": [],
+   "human": 5.2,
+   "max_turns": 8,
+   "n": 10,
+   "policy": "committed value_play",
+   "search": 5.1,
+   "short": 0,
+   "shortfalls": [],
+   "src": "a94b12161608b106753c26db19c210a583b4761c"
   }
  }
 }
