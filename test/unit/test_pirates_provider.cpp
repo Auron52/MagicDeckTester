@@ -226,6 +226,7 @@ TEST_CASE("Pirates routing: every deck in decks/ resolves exactly as before, Pir
         {"Auras", "Auras"},                   {"Breaching Dragonstorm", "BreachingDragonstorm"},
         {"Extra Turns", "ExtraTurns"},       {"Kithkin", "Kithkin"},
         {"Creature Giving", "CreatureGiving"}, {"Critter Lifegain", "CritterLifegain"}, {"Lifegain Heliod Combo", "LifegainHeliodCombo"},
+        {"Clerics", "Clerics"},
         {"Dragons", "Dragons"},               {"Dragonstorm", "Dragonstorm"},
         {"Gods", "Gods"},
         {"Eldrazi Displacer Flicker", "EldraziFlicker"}, {"Five Colour", "FiveColour"},
