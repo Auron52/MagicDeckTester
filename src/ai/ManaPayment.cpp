@@ -15521,6 +15521,8 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
             || (g_scripted_tapmode == 4 && state.spells_cast_this_turn >= 2));
     const bool mystical_window = s_wf_mystical_blue_reserve
         && state.spells_cast_this_turn >= 2
+        && state.floating_mana.blue > 0
+        && cost_in.generic == 2 && cost_in.red == 1
         && PayingSpellCard() != nullptr && PayingSpellCard()->m_name == "Seething Song";
     if ((personal_window || mystical_window) && t_pay_nest == 0 && !t_pay_refining && !manaoracle::t_float_only
         && !(manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target)
