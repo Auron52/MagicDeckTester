@@ -665,7 +665,10 @@ three ways:
   script before this branch, 9 REGRESSION; with it, **283 accept / 1 choose / 0 REGRESSION**, search 261 yes / 0 NO.
 * **1 new Shadowborn_Apostle entry** (s7_gi6 T4, index 123 in a 48-plan slice, so newly reached). It is the same
   `legal_not_enumerated` Lake-of-the-Dead line shape as the 5 pre-existing Shadowborn entries.
-VVC_RERUN_PLACEHOLDER
+**Confirming full run with both fixes** (`build/scratch/walls-fix/vvc_all2.txt`): **5,044 accept**, 519 choose, 0
+unsupported, 14 fails, of which **12 REGRESSION**. Search: **4,650 yes / 0 NO**. The 12 are the 11 pre-existing
+entries (Landfall_Elementals s9 T3/T4, Morph s1/s7/s9, Red_Elementals s8, Shadowborn_Apostle s2/s3/s4/s6/s10) plus
+the newly reached Shadowborn s7_gi6 T4. Before the fix the same refs gave 14 REGRESSION; Walls has 0.
 The baseline (`test/viewer_validate_baseline.txt`) was NOT updated. The remaining REGRESSIONs predate this change
 (11 of them) or belong to the same known Shadowborn class. They are for the owners of those decks; rebaselining here
 would hide them. "8 baseline known-fail(s) now pass" is unchanged from before the fix.
