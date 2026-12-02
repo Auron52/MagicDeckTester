@@ -17,6 +17,13 @@ Handoffs: `logs/clerics/integrator*-handoff.md`. Box: 12-thread / 10 GB — ever
   Provider routed first (above soldiers/critter), derived from base DeckProvider; restricted M2 lever
   `MTG_CLERICS_PROPHET_M2` default ON (provisional).
 
+## Update 2026-12-02 ~04:10 UTC
+- 1b DONE: A/B/F verified (4439/4439 unit, audits rc 0, 143 refs replay clean). Smoke 261/263 identical; Merfolk
+  Turns movers all = Cavern-type rules fix (Seahunter {U}); smoke GT accepted `247a3ef5a` (with-regressions note).
+- Group C branch tip `2ea422b95` (split commits); 2b still building/testing mtg-test.
+- Group E (Westvale) agent launched in worktree `.claude/worktrees/clerics-E` (branch `clerics-E` on `2ea422b95`);
+  brief `logs/clerics/integratorE-brief.md`; handoff would be `logs/clerics/integratorE-handoff.md`.
+
 ## Next steps (orchestrator)
 1. When 1b reports: review smoke movers; accept smoke GT only after every mover is explained (Merfolk Turns).
 2. When 2b reports: rebase the worktree commits onto the primary branch (never merge), rebuild, smoke
