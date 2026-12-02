@@ -437,6 +437,40 @@ TEST_CASE("worldfire: searched Ponder before Overmaster keeps the top-card draw 
     CHECK(found_top_draw);
 }
 
+TEST_CASE("worldfire: Bazaar and Bloom offer Song Halberdier Ponder order")
+{
+    if (!EnvOn("MTG_WF_SONG_HALBERDIER_PONDER_ORDER", true)) { return; }
+    WorldfireProvider prov;
+    GameState s = WFTutorBase(0);
+    s.m_provider = &prov;
+    s.turn_number = 5;
+    s.players[0].lands_played_this_turn = 1;
+    WFPut(s, "Mercadian Bazaar", 20);
+    s.battlefield.back().storage_counters = 2;
+    WFPut(s, "Lotus Bloom", 14);
+    s.players[0].hand = {WFCard("Seething Song", 30), WFCard("Ponder", 31),
+                         WFCard("Brainstorm", 32), WFCard("Keldon Halberdier", 33)};
+    const bool saved = g_searched_play;
+    TurnSolver::SetSearchedPlay(true);
+    const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+    TurnSolver::SetSearchedPlay(saved);
+    bool song_first = false;
+    for (const auto& p : plans)
+    {
+        if (!p.searched_order || p.actions.empty()) { continue; }
+        std::string order;
+        for (const auto& a : p.actions)
+        {
+            if (a.kind == Action::Kind::CastFromHand && a.card_name == "Seething Song") { order += 'S'; }
+            else if (a.kind == Action::Kind::CastFromHand && a.card_name == "Ponder") { order += 'P'; }
+            else if (a.kind == Action::Kind::CastFromHand && a.card_name == "Brainstorm") { order += 'B'; }
+            else if (a.kind == Action::Kind::CastFromHand && a.card_name == "Keldon Halberdier") { order += 'H'; }
+        }
+        if (order == "SHP") { song_first = true; }
+    }
+    CHECK(song_first);
+}
+
 TEST_CASE("worldfire: searched Brainstorm keeps an optional blue bank on Skerry and Steam Vents")
 {
     if (!EnvOn("MTG_WF_BRAINSTORM_BLUE_BANK")) { return; }
