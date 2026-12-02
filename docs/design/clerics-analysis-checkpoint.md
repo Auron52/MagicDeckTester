@@ -60,3 +60,14 @@ binary/cards -- restart it from the primary checkout only after checking for unc
 - Well: does the Visionary playout ruling ("if nothing else uses the mana, draw") extend to Well? Default yes in
   main/combat, decline at upkeep.
 - Spawns exiled by O-Ring/Hunter now cease to exist (follows the engine's token convention; changes O-Ring play).
+
+## Update ~08:20 UTC
+- Group E DONE: cherry-picked onto primary (`b760abb13` tap-token own-mana debit, `fe4e6fcdf` Scryfall, `2b6751d12`
+  Westvale, `b503d9128` provider M2 + tests), ledger `87bf74c80`. Agent: mtg-test 4466/4466, scenarios pass.
+- RUNNING (pid 327744, holds build/.heavy.lock): Release build -> smoke. Logs `logs/clerics/E-primary-build.log`,
+  `logs/clerics/E-smoke.log`, marker `logs/clerics/E-smoke.DONE`. Watch movers: Slivers (Sliver Hive tap-token debit
+  fix), Vampires, Shadowborn, Speaker decks.
+- Group D (Well) agent launched in `.claude/worktrees/clerics-D` (branch `clerics-D` on `b503d9128`); brief
+  `logs/clerics/integratorD-brief.md`; handoff would be `logs/clerics/integratorD-handoff.md`.
+- New open USER question (E): viewer-audit INERT classification of `tap_token_life_cost`,
+  `tap_sac_transform_back_name`, `tap_sac_transform_untap`.
