@@ -239,6 +239,15 @@
     "toughness": null,
     "type_line": "Artifact"
   },
+  "Ancestor's Prophet": {
+    "cmc": 5.0,
+    "keywords": [],
+    "mana_cost": "{4}{W}",
+    "oracle_text": "Tap five untapped Clerics you control: You gain 10 life.",
+    "power": "1",
+    "toughness": "5",
+    "type_line": "Creature — Human Cleric"
+  },
   "Ancestral Anger": {
     "cmc": 1.0,
     "keywords": [],
@@ -6006,6 +6015,21 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Ormendahl, Profane Prince": {
+    "cmc": 0.0,
+    "keywords": [
+      "Flying",
+      "Haste",
+      "Indestructible",
+      "Lifelink",
+      "Transform"
+    ],
+    "mana_cost": "",
+    "oracle_text": "Flying, lifelink, indestructible, haste",
+    "power": "9",
+    "toughness": "7",
+    "type_line": "Legendary Creature — Demon"
+  },
   "Ornithopter of Paradise": {
     "cmc": 2.0,
     "keywords": [
@@ -9487,6 +9511,21 @@
     "power": "1",
     "toughness": "1",
     "type_line": "Creature — Elf"
+  },
+  "Westvale Abbey": {
+    "cmc": 0.0,
+    "keywords": [
+      "Flying",
+      "Haste",
+      "Indestructible",
+      "Lifelink",
+      "Transform"
+    ],
+    "mana_cost": "",
+    "oracle_text": "{T}: Add {C}.\n{5}, {T}, Pay 1 life: Create a 1/1 white and black Human Cleric creature token.\n{5}, {T}, Sacrifice five creatures: Transform this land, then untap it.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land"
   },
   "Whelming Wave": {
     "cmc": 4.0,

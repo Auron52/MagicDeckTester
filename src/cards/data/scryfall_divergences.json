@@ -57,5 +57,11 @@
  },
  "Bloated Contaminator": {
   "keywords": "Toxic and Proliferate are not engine keywords (the loader has no tag for either): toxic 1 is the toxic param (ApplyToxicPoison, both combat damage-step shapes) and the proliferate is combat_damage_self_proliferate (FireCombatDamageProliferate, a searched subset). Trample is tagged (inert vs the goldfish, which never blocks). Reviewed 2026-11-22 (Beasts G)."
+ },
+ "Westvale Abbey": {
+  "keywords": "Transforming DFC (Westvale Abbey // Ormendahl, Profane Prince): Scryfall reports CARD-LEVEL keywords for both faces (Flying, Lifelink, Indestructible, Haste, Transform). The FRONT face is a land with no keyword; Flying / Lifelink / Indestructible / Haste belong to the back face (the Ormendahl entry, tagged there) and Transform is the layout itself, modelled structurally (tap_sac_transform_* + PermAbilityMode::TapSacTransform, an activated ability). Reviewed 2026-12-02 (Clerics E)."
+ },
+ "Ormendahl, Profane Prince": {
+  "keywords": "Transforming DFC back face: Scryfall's card-level keywords include the layout's Transform; the back face carries no transform of its own (transform_front_name only re-faces it off the battlefield, CR 712.8a). Flying / Lifelink / Indestructible / Haste ARE tagged on this entry (Flying inert: no blockers). Reviewed 2026-12-02 (Clerics E)."
  }
 }
