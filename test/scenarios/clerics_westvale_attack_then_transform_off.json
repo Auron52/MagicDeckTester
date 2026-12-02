@@ -1,0 +1,70 @@
+{
+  "deck": "test/scenarios/decks/ClericsWestvale.txt",
+  "turn": 4,
+  "on_the_play": true,
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "library_filler": "Emrakul, the Aeons Torn",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 200,
+  "active_life": 20,
+  "opponent_life": 24,
+  "max_turns": 8,
+  "battlefield": [
+    {
+      "name": "Westvale Abbey"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Soul Warden",
+      "sick": false,
+      "temp_power": 2,
+      "sac_at_end_step": true
+    },
+    {
+      "name": "Soul Warden",
+      "sick": false,
+      "temp_power": 2,
+      "sac_at_end_step": true
+    },
+    {
+      "name": "Soul Warden",
+      "sick": false,
+      "temp_power": 2,
+      "sac_at_end_step": true
+    },
+    {
+      "name": "Soul Warden",
+      "sick": false,
+      "temp_power": 2,
+      "sac_at_end_step": true
+    },
+    {
+      "name": "Soul Warden",
+      "sick": false,
+      "temp_power": 2,
+      "sac_at_end_step": true
+    }
+  ],
+  "hand": [],
+  "_comment": "Control for clerics_westvale_attack_then_transform.json: MTG_CLERICS_WESTVALE_M2=0 closes the Westvale clause of the restricted main 2 (no Speaker, no Prophet here, so main 2 does not open). Remaining lines: transform in main 1 (9, then Ormendahl 9: 24 -> 15 -> 6, win T6) or attack with the Wardens (15) and lose them at end step (no five creatures left for a T5 transform): win T6, a turn later.",
+  "expect_win_turn": 6,
+  "env": {
+    "MTG_CLERICS_WESTVALE_M2": "0"
+  }
+}

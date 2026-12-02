@@ -1,0 +1,70 @@
+{
+  "deck": "test/scenarios/decks/ClericsWestvale.txt",
+  "turn": 4,
+  "on_the_play": true,
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "library_filler": "Emrakul, the Aeons Torn",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 200,
+  "active_life": 20,
+  "opponent_life": 24,
+  "max_turns": 8,
+  "battlefield": [
+    {
+      "name": "Westvale Abbey"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Soul Warden",
+      "sick": false,
+      "temp_power": 2,
+      "sac_at_end_step": true
+    },
+    {
+      "name": "Soul Warden",
+      "sick": false,
+      "temp_power": 2,
+      "sac_at_end_step": true
+    },
+    {
+      "name": "Soul Warden",
+      "sick": false,
+      "temp_power": 2,
+      "sac_at_end_step": true
+    },
+    {
+      "name": "Soul Warden",
+      "sick": false,
+      "temp_power": 2,
+      "sac_at_end_step": true
+    },
+    {
+      "name": "Soul Warden",
+      "sick": false,
+      "temp_power": 2,
+      "sac_at_end_step": true
+    }
+  ],
+  "hand": [],
+  "_comment": "Westvale Abbey in ClericsProvider's restricted post-combat main (MTG_CLERICS_WESTVALE_M2, default ON, PROVISIONAL). T4: five Soul Wardens carry an already-resolved +2/+0 until end of turn (3/1) and a delayed 'sacrifice at the beginning of the end step' (sac_at_end_step). Attack with all five: 15 (24 -> 9). Main 2 opens (an untapped Abbey, {5} from the five Plains, five creatures) and the only transform variant sacrifices the five tapped attackers (they would die at end step anyway); Ormendahl untaps. T5: Ormendahl 9 -> 0, win T5. Main-1 transform: 9 (-> 15), T5 9 (-> 6): T6. No transform: 15, then the Wardens die and nothing is left: no T5 win. Control: clerics_westvale_attack_then_transform_off.json.",
+  "expect_log_sequence": [
+    "T4 MAIN_2 ABILITY Westvale Abbey"
+  ],
+  "expect_win_turn": 5
+}

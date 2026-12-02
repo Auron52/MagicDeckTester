@@ -67341,8 +67341,9 @@ bool ColossusHammerProvider::RestrictedSecondMainAdmits(const GameState& s, cons
 // The phase opens while either is live after combat and its menu is exactly those activations (the search
 // branches: pass, Speaker, or each Prophet tap-set variant) -- a provider RESTRICTION, never a pick. Main 1
 // keeps both activations (no main-1 prune): main 1 vs main 2 is the USER's call, and the lever lets them make
-// it. EXTENSION POINTS for the later Clerics integrators: Westvale Abbey's token / transform (E.md) and cards
-// Well of Lost Dreams drew in combat (D.md) OR their clauses into ClericsSecondMainLive and the admit below.
+// it. Westvale Abbey's token / transform (Clerics E, MTG_CLERICS_WESTVALE_M2) is the third clause, below. EXTENSION
+// POINT for the later Clerics integrators: cards Well of Lost Dreams drew in combat (D.md) OR their clauses into
+// ClericsSecondMainLive and the admit below.
 //
 // DEFAULT ON, PROVISIONAL (USER-owned: main 1 vs main 2); =0 closes the Prophet clause only.
 namespace
@@ -67375,16 +67376,74 @@ bool ProphetActivationLive(const GameState& s)
     return false;
 }
 
+// WESTVALE ABBEY (Clerics E; MTG_CLERICS_WESTVALE_M2, heurarm CLERICS_WESTVALE_M2, DEFAULT ON, PROVISIONAL).
+// "Attack with everything, then sacrifice five that attacked" is a real line: the five give their damage AND feed
+// the transform. Without a post-combat window it was unfindable at any budget (the deck plays no second main).
+// The token ("{5}, {T}, Pay 1 life") rides along: main 2 leaves the same mana as the opponent's end step, so it
+// is the post-combat home for the token too. Main 1 keeps both (no main-1 prune). NOT BUILT (disclosed): the
+// opponent's-end-step window, which weakly dominates main 2 for the transform (spawns enter on their turn and
+// surviving Wardens gain from them).
+bool ClericsWestvaleM2Enabled()
+{
+    static const bool on = EnvOn("MTG_CLERICS_WESTVALE_M2", true);   // DEFAULT ON (PROVISIONAL); =0 closes it
+    return heurarm::Flag(heurarm::CLERICS_WESTVALE_M2, on);
+}
+
+// An own untapped FRONT-face Westvale Abbey with an activation payable now: {5} from OTHER sources (its {T} is
+// part of the cost, so its own {C} cannot help -- total-only, a superset), and life >= the token's life cost or
+// N creatures for the transform. The same predicates the enumeration reads (TapTokenSourceLive,
+// TapSacOwnCreatureCount), so the phase never opens on an activation the menu cannot hold beyond mana colour.
+bool WestvaleActivationLive(const GameState& s)
+{
+    const int me = s.active_player_index;
+    int total = -1;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent || p.tapped) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || TapSacTransformBackDef(*d) == nullptr) { continue; }
+        if (total < 0)
+        {
+            ManaPool have = AvailableManaPool(s);
+            have.AddPool(s.floating_mana);
+            total = static_cast<int>(have.Total());
+        }
+        const int other = total - 1;   // the Abbey's own {C} pays nothing toward its own activation
+        const bool token = d->params.tap_token_cost.has_value() && TapTokenSourceLive(s, p, *d)
+                        && d->params.tap_token_cost->ManaValue() <= other;
+        const bool xform = d->params.tap_sac_transform_cost.has_value()
+                        && d->params.tap_sac_transform_cost->ManaValue() <= other
+                        && TapSacOwnCreatureCount(s, me) >= d->params.tap_sac_transform_count;
+        if (token || xform) { return true; }
+    }
+    return false;
+}
+
+bool IsWestvaleSource(const CardDefinition* d)
+{
+    return d != nullptr && d->params.tap_sac_transform_count > 0 && !d->params.tap_sac_transform_back_name.empty();
+}
+
 bool ClericsSecondMainLive(const GameState& s)
 {
-    return SpeakerSecondMainLive(s) || (ClericsProphetM2Enabled() && ProphetActivationLive(s));
+    return SpeakerSecondMainLive(s) || (ClericsProphetM2Enabled() && ProphetActivationLive(s))
+        || (ClericsWestvaleM2Enabled() && WestvaleActivationLive(s));
 }
 
 bool ClericsSecondMainAdmits(const Action& a)
 {
     if (SpeakerSecondMainAdmits(a)) { return true; }
-    return ClericsProphetM2Enabled() && a.kind == Action::Kind::ActivatePermAbility
-        && a.ability_mode == Action::AbilityMode::TapSubtypeLifegain;
+    if (ClericsProphetM2Enabled() && a.kind == Action::Kind::ActivatePermAbility
+        && a.ability_mode == Action::AbilityMode::TapSubtypeLifegain) { return true; }
+    // Westvale Abbey: its token tap and every transform variant (the search still branches over them).
+    if (ClericsWestvaleM2Enabled())
+    {
+        if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::TapSacTransform)
+        { return true; }
+        if (a.kind == Action::Kind::TapForTokenPay && IsWestvaleSource(CardDatabase::Instance().Lookup(a.card_name)))
+        { return true; }
+    }
+    return false;
 }
 }   // namespace
 
