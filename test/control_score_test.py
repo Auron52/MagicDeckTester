@@ -269,6 +269,20 @@ def test_report_end_to_end():
           (rep["race"], rep["race_none"]))
     check(close(rep["e_without"]["lock_piece"], (cs.mean([3.0, 7.0]) + 9.0) / 2),
           "report: E without the lock piece uses the filtered schedule's own delays", rep["e_without"])
+    # A second control game with no lock piece: it keeps its own E in the "without lock_piece" mean, so E_without
+    # can never fall below E when E(g) <= E_without(g) per game.
+    res2 = {"horizon": 12, "games": res["games"] + [
+        {"game": 1, "on_the_play": True, "w": 5,
+         "effects": [{"round": 3, "kind": "removal", "card": "Parallax Wave"}],
+         "gauntlet": {"Creature": [{"seed": 1, "k": 5, "prefix_k": [6]}], "Burn": [{"seed": 1, "k": 4, "prefix_k": [4]}]}}]}
+    rep2 = cs.score_report(res2)
+    g1 = cs.score_game(res2["games"][1])["e"]
+    check(close(rep2["e_without"]["lock_piece"], (rep["e_without"]["lock_piece"] + g1) / 2)
+          and rep2["e_without"]["lock_piece"] >= rep2["E"] - 1e-12,
+          "report: a game without the kind keeps its own E in the without mean (no subset-vs-all delta)",
+          (rep2["e_without"], rep2["E"], g1))
+    check(set(rep2["race_without"]["lock_piece"]) == {"Creature", "Burn"}, "report: race without covers every deck",
+          rep2["race_without"])
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as fh:
         json.dump(res, fh)
         path = fh.name

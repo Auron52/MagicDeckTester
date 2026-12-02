@@ -273,11 +273,15 @@ def score_report(results, h=None, form="prefix", censored="lock"):
         "per_deck": {d: mean(g["per_deck"][d] for g in games if d in g["per_deck"]) for d in decks},
         "race": {d: mean(g["race"][d] for g in games if d in g["race"]) for d in decks},
         "race_none": {d: mean(g["race_none"][d] for g in games if d in g["race_none"]) for d in decks},
-        "e_without": {k: mean(g["e_without"][k] for g in games if k in g["e_without"]) for k in kinds},
-        "race_without": {k: {d: mean(g["race_without"][k][d] for g in games
-                                     if k in g["race_without"] and d in g["race_without"][k])
-                             for d in decks if any(k in g["race_without"] and d in g["race_without"][k]
-                                                   for g in games)}
+        # A control game with no effect of kind k has an unchanged schedule without it, so it contributes its own E
+        # (and race result). Averaging only over the games that HAVE the kind compared a subset mean with the
+        # all-games E and could print a negative "without" delta (driver 2026-12-02: -lock_piece read -0.207 on EE's
+        # first real run although E(g) <= E_without(g) holds per game).
+        "e_without": {k: mean(g["e_without"].get(k, g["e"]) for g in games) for k in kinds},
+        "race_without": {k: {d: mean((g["race_without"][k] if k in g["race_without"] else g["race"])[d]
+                                     for g in games
+                                     if d in (g["race_without"][k] if k in g["race_without"] else g["race"]))
+                             for d in decks}
                          for k in kinds},
     }
 

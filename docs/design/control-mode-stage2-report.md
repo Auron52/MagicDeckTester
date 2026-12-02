@@ -410,13 +410,13 @@ Enchanted Evening's marker does not carry `control_score: true` yet, and the dec
 | V3 | a known lock -> `E == L` | unit test; end to end, a hand-built `skip:L;skip:L+1;...;skip:15` schedule (a lock made of the prototype's `skip`) must leave every replay unwon, so `D = inf` and `E = L` exactly, per game | unit: PASS (`test/control_replay_test.py` too, through make / ingest / assemble). **End to end: PASS**: `skip:3..15` (on the play) / `skip:4..15` (on the draw) on Burn + Stompy, 78 real cells (`make` -> engine -> `ingest`), every one unwon at its early-stop cap, so E = 3 exactly on every unscreened pair; the 2 pairs screened by rule 1 (killed on round 3) score W, E_d = 3.150 as predicted |
 | V4 | monotonicity | unit property tests (floor, `E <= W`, in W, in D, a later effect); end to end, a schedule's measured E never rises when an effect is appended, and its prefix cells are bit-identical to the shorter schedule's cells (determinism) | unit: PASS; driver: PASS (30 random trials through the cache; the shorter schedule's cells are reused, not re-run) |
 | V5 | `LB <= E` for every continuation | unit property test, both forms, 24,000 continuations each | PASS |
-| V6 | screening is exact | run a sample of screened-out cells anyway; each must give `k_ctrl == K_s` | to run |
-| V7 | the early-stop cap is exact | re-run a sample of capped cells at 15; every consumer's term is unchanged | logic: PASS (synthetic: capped vs every cell at 15, both forms under the chain-safe cap, the prefix form under the prefix cap); engine sample: to run |
+| V6 | screening is exact | run a sample of screened-out cells anyway; each must give `k_ctrl == K_s` | **PASS** (2026-11-29): 390 / 390 screened cells give k_ctrl == K_s, digests identical too (section 14) |
+| V7 | the early-stop cap is exact | re-run a sample of capped cells at 15; every consumer's term is unchanged | logic: PASS. **Engine (2026-12-02): kill round unchanged in 387 / 390 killed capped cells (99.2%) and 389 / 390 unkilled ones (99.74%), so the cap is NOT exactly inert in the engine (V9's mechanism); consumer terms: 2 of 200 control games move, by <= 0.0016, every reading and without row by <= 2e-5: PASS for the score** (section 14) |
 | V8 | parity and timing | every pair has opposite `otp`; an instant logged on the opponent's turn on the draw is credited `turn_number` (= their turn - 1) and injected on their own turn | logic: PASS (unit, real line format); real lines: see section 13 |
-| V9 | the horizon run at 15 equals 12 for won games | a sample of control games at `max_turns 12` and 15: every game won by round 12 has the same W and digest | to run |
-| V10 | baseline determinism | building the baseline twice gives identical digests | built: `baseline ingest` writes `v10-determinism.txt` (the 40-seed table's gi 0..19 against the stored 20-seed table); to run with the 40-seed baseline |
+| V9 | the horizon run at 15 equals 12 for won games | a sample of control games at `max_turns 12` and 15: every game won by round 12 has the same W and digest | **39 / 40** (2026-11-29): same W in 40 / 40; gi 1 differs in digest only, deterministically (max_turns enters the rollouts) |
+| V10 | baseline determinism | building the baseline twice gives identical digests | **PASS** (2026-11-29): 1400 / 1400 shared per-game digests identical, 65 decks |
 | V11 | `skip` analytic check on the baseline seeds | +1.000 for every game not won before the skipped round (the probe's check, with the "your next turn" fix of §8.3) | stage 1 |
-| V12 | Enchanted Evening first | E against raw W, and how much comes from the round-3 Wave alone (E with only the terms up to the first Wave) | built: the report prints `E from the FIRST effect alone` and `E with the terms up to the first Parallax Wave effect`; to run |
+| V12 | Enchanted Evening first | E against raw W, and how much comes from the round-3 Wave alone (E with only the terms up to the first Wave) | **Run (2026-12-02):** E 5.992 (chain) beside W 6.725; with the terms up to the first Parallax Wave effect E 6.324, so the Wave-first prefix carries 55% of E - W; the first effect alone 6.228 (68%) (section 14) |
 | V13 | the classification | the USER reviews section 2 | open |
 
 ## 10. Findings about the parent design doc
@@ -758,6 +758,10 @@ prefix. Effects are ordered by credited round, then log order; `T >= W` is dropp
   * V7 sample (`logs/control-mode/cm-ee2-v7.py`, now killed AND unkilled): 390 killed + 390 unkilled capped cells, 6
     of each per gauntlet deck, pooled into pass 2 at 15 by `make --extra-cells` (`merge_extra_cells` now RAISES a
     cell the chain plan needs below 15 to 15 instead of skipping it).
+* **COMPLETE (replay driver, 2026-12-02 04:10 UTC).** Passes 2-5 under the chain cap (136,955 + 74,019 + 13,570 +
+  3,776 cells; 87.9 core-hours); `make` then reported 0 cells. Assembled 200 / 200, report and V7 done: **section 14**
+  holds the results, the cost and the verdicts. A report defect (the "without" E averaged over a subset of games) was
+  fixed in `scripts/control_score.py`.
 * **Next, in order (before cm-ee1):**
   1. The Enchanted Evening play profile (S3, cm-sched's successor) and its control games:
      `games make build/scratch/control-mode/replay/ee --deck "decks/Enchanted Evening" --games 200`, small lane.
@@ -819,3 +823,144 @@ USER 11-29 (S8, S14b): one frozen binary, cached incrementally and updated only 
      cells; `assemble` then reads everything from the cache.
   Each record also carries provenance (not part of the key): `for` = the control decks it was run for, `freeze` =
   the version and binary sha that played it, which is what `cache-stats` splits own vs reused cells on.
+
+## 14. Results: Enchanted Evening, the first real stage-2 run (2026-12-02)
+
+Run: 200 EE control games (shipped profile, W mean 6.725) against 65 goldfish gauntlet decks x 20 opposite-parity
+seeds (40-seed baseline, stamp `fc188e216e2a`), every cell played by the FROZEN v1 binary (sha `96838e06ccc1`),
+**chain early-stop cap on every pass** (section 14.4), headline arm reserve2 Wave with Force of Vigor's target chosen
+per matchup (S9 / S12). Outputs (gitignored, on the host drive): `logs/control-mode/ee-stage2-results.json`,
+`ee-stage2-report.txt` / `.json`, `v7-terms.txt`, `driver-status.md` (the timestamped driver log).
+
+### 14.1 Headline
+
+| | E (chain, LEADS) | E (prefix) | raw W | E - W (chain) | race win (chain form, all-deck mean) |
+|---|---|---|---|---|---|
+| Enchanted Evening | **5.992 +- 0.100** | 6.126 +- 0.091 | 6.725 | **-0.733** | 29.1% (5.2% with no control) |
+
+Unwon share: 0.0% at 12, 0.0% at 15 (every control game wins by round 12, so the horizon question Q5 does not arise
+for EE). The chain form credits 0.134 rounds more than the prefix form: an earlier effect's delay that lets EE
+survive to a later one (S1) is worth about a seventh of a round per game here.
+
+### 14.2 Per gauntlet deck
+
+E_d chain / prefix (base K = the undisrupted gauntlet kill round; race win in the prefix form; the chain-form race
+column is in the report text). Sorted by E_d: control pays most against the slower creature decks (pd, sea, dragons,
+hinata: E_d ~5.5 against base K ~5.5, about half the races won) and least against fast burn / combo (breaching,
+th, fluctuator, onedropburn: E_d ~6.5, base K 3.1-4.2, 0-8% of races won), which is the split section 4.5 wanted
+visible.
+
+| E_d chain / prefix (base K, race win) | | |
+|---|---|---|
+| pd 5.48 / 5.67 (K 5.40, 52%) | extraturns 5.86 / 5.89 (K 4.70, 34%) | gods 6.06 / 6.11 (K 5.70, 43%) |
+| sea 5.49 / 5.71 (K 5.70, 51%) | kithkin 5.87 / 6.07 (K 4.65, 22%) | burn 6.07 / 6.18 (K 4.38, 17%) |
+| dragons 5.55 / 5.79 (K 5.62, 51%) | fivecolour 5.87 / 6.06 (K 4.70, 24%) | shadowborn 6.09 / 6.19 (K 5.00, 30%) |
+| hinata 5.58 / 5.70 (K 5.53, 54%) | zombies 5.92 / 6.11 (K 4.53, 19%) | kittyv3 6.16 / 6.21 (K 4.03, 18%) |
+| merfolkturns 5.65 / 5.88 (K 5.40, 44%) | elementals 5.93 / 6.10 (K 4.30, 17%) | midrangeburn 6.17 / 6.23 (K 4.28, 18%) |
+| landfall 5.65 / 5.85 (K 5.72, 53%) | redelem 5.93 / 6.11 (K 4.45, 19%) | dragonstorm 6.20 / 6.28 (K 4.50, 23%) |
+| giants 5.66 / 5.86 (K 5.45, 45%) | spirits 5.93 / 6.13 (K 4.60, 19%) | edf 6.24 / 6.30 (K 3.90, 11%) |
+| snow 5.70 / 5.91 (K 5.72, 51%) | fungusv3 5.94 / 6.11 (K 4.58, 19%) | auras 6.24 / 6.31 (K 3.95, 9%) |
+| beasts 5.70 / 5.94 (K 5.10, 33%) | creatureburn 5.95 / 6.10 (K 4.78, 25%) | antilife 6.24 / 6.31 (K 4.15, 13%) |
+| alchemist 5.72 / 5.85 (K 4.58, 32%) | elves 5.97 / 6.15 (K 4.35, 16%) | mazesend 6.26 / 6.28 (K 5.50, 34%) |
+| hydras 5.74 / 5.93 (K 5.35, 40%) | jumbo 5.97 / 6.11 (K 4.05, 15%) | mill 6.26 / 6.29 (K 5.05, 27%) |
+| martyr 5.74 / 5.96 (K 5.12, 35%) | mirrorwing 5.98 / 6.11 (K 4.15, 17%) | colossus 6.27 / 6.35 (K 3.30, 6%) |
+| niv 5.75 / 5.90 (K 4.60, 32%) | knights 5.98 / 6.17 (K 4.28, 11%) | galadriel 6.33 / 6.34 (K 4.65, 19%) |
+| selesnyav2 5.79 / 5.94 (K 4.60, 27%) | vampires 5.99 / 6.17 (K 4.20, 12%) | creature_giving 6.34 / 6.39 (K 4.58, 14%) |
+| boars 5.79 / 5.97 (K 4.85, 30%) | pirates 5.99 / 6.17 (K 4.55, 17%) | goblins 6.34 / 6.42 (K 3.70, 8%) |
+| lhc 5.83 / 6.02 (K 4.70, 27%) | soldiers 6.01 / 6.18 (K 4.30, 13%) | modernrwburn 6.39 / 6.45 (K 3.73, 4%) |
+| melira 5.83 / 6.02 (K 4.65, 28%) | slivers 6.02 / 6.18 (K 4.20, 13%) | worldfire 6.41 / 6.43 (K 4.40, 14%) |
+| stuffy 5.84 / 6.00 (K 4.72, 30%) | morph 6.02 / 6.12 (K 4.00, 17%) | onedropburn 6.47 / 6.50 (K 3.62, 3%) |
+| angels 5.84 / 6.02 (K 4.60, 25%) | merfolk 6.03 / 6.22 (K 4.25, 11%) | fluctuator 6.51 / 6.53 (K 3.55, 5%) |
+| bruna 5.84 / 5.99 (K 4.97, 34%) | stompy 6.05 / 6.17 (K 3.95, 13%) | th 6.59 / 6.59 (K 4.17, 8%) |
+| minotaur 5.85 / 6.07 (K 4.92, 28%) | whiteknights 6.05 / 6.20 (K 4.08, 10%) | breaching 6.65 / 6.66 (K 3.08, 0%) |
+| cyclone 5.85 / 5.99 (K 4.75, 34%) | critter 6.06 / 6.22 (K 4.22, 12%) | |
+
+### 14.3 Without one effect kind, V12, the census
+
+| schedule | E chain (delta) | E prefix (delta) | race win |
+|---|---|---|---|
+| full | 5.992 | 6.126 | 29.1% |
+| - removal (Wave alone, O-Ring, ...) | 6.433 (+0.440) | 6.440 (+0.314) | 18.1% |
+| - lock_piece (the Wave + Opalescence loop) | 6.168 (+0.175) | 6.222 (+0.096) | 21.9% |
+| - land_destruction (FoV / EE + Opal land lock) | 6.090 (+0.097) | 6.212 (+0.086) | 25.2% |
+| - sweeper (Calming Verse) | 6.013 (+0.020) | 6.143 (+0.017) | 28.7% |
+
+Removal carries the most value, then the loop. Every kind also moves the race-win share, so none of them shows
+section 5.6's over-rating signal (an E move with no race move).
+**Report defect found and fixed on this run:** `control_score.score_report` averaged a kind's "without" E over ONLY
+the control games that contain that kind and printed the delta against the all-games E, a subset-vs-all comparison.
+The first report read -lock_piece **-0.207** and -sweeper **+1.429**. Per game E(g) <= E_without(g) always holds
+(the without schedule is a sub-schedule, and the min over k only gains terms), so a negative delta was impossible.
+At the cell level the loop clearly helps (80,626 loop / parent cell pairs: 66,495 kill later or never with the loop,
+14,083 the same, 48 earlier). A game without the kind now contributes its own E and race result; tested in
+`test/control_score_test.py`. The table above is the corrected one.
+
+**V12:** E from the first effect alone (terms k <= 1) **6.228**; E with the terms up to the first Parallax Wave
+effect **6.324** (prefix 6.331). So the first effect is worth 68% of E - W, and the Wave-first prefix 55%. A game
+with no Wave scores W in the V12 reading, which is why it sits above the first-effect reading.
+
+Census: 1.51 effects per game (302), 66 dropped at or after W; by kind and round: removal r2-r7 (peak r3-r4),
+lock_piece r4-r8 (peak r5), land_destruction r3-r9 (peak r5-r6), sweeper r2-r10 (25 in all). Cell lookups 2,849,600:
+measured 1,659,515, screened 975,265 (rule 1), implied 214,820; locks among measured cells: 670,735 at an early-stop
+cap, 2,605 at 15.
+
+### 14.4 The Wave policy and Force of Vigor readings (S9 / S12), with the loop-bias caveat
+
+| reading | E chain | E prefix | E - W |
+|---|---|---|---|
+| (a) reserve2, FoV target per matchup (HEADLINE) | 5.992 +- 0.100 | 6.126 | -0.733 |
+| (b) per matchup: Wave policy and FoV target per gauntlet deck | 5.962 +- 0.101 | 6.099 | -0.763 |
+| (c) per pair, clairvoyant best arm (upper reading) | 5.953 +- 0.102 | 6.102 | -0.772 |
+| (d) greedy Wave, FoV per matchup (reference) | 5.969 +- 0.101 | 6.108 | -0.756 |
+
+* The four readings span 0.039 rounds, well under one standard error (0.10). **The Wave policy barely matters to
+  the score as measured.** Per matchup (b), decks choose greedy 25, reserve1 26, biggest 9, reserve2 5. Per pair (c),
+  reserve2 is (or ties) the best arm in 92% of Wave-alone pairs. FoV per matchup: nonland 31 decks, lands 19,
+  creatures 15. Per pair the clairvoyant FoV pick is lands in 80% of FoV pairs.
+* **Caveat (S9, disclosed bias; the engine fix is owed in the next batch):** the Wave + Opalescence loop starts at
+  the round both are ours in OUR game, whatever the replay's own Wave has spent. So greedy and biggest get the loop
+  free, which inflates (d) and the best-of readings (b) and (c) against reserve2. Even with that bias in its favour,
+  greedy beats reserve2 by only 0.023, so the headline is not sensitive to this caveat.
+* (c) <= (b) holds in the lead (chain) form. In the prefix column (c) 6.102 sits 0.003 above (b) 6.099 because the
+  per-pair choice is made on the chain score.
+
+### 14.5 Validation verdicts
+
+* **V6 PASS:** 390 / 390 screened cells give k_ctrl == K_s, digests identical too.
+* **V7, engine:** of 780 capped cells re-run at 15 (390 killed + 390 unkilled, 6 of each per gauntlet deck, pooled
+  into pass 2), the kill round is unchanged in 387 / 390 killed (99.2%; digest in 377) and 389 / 390 unkilled
+  (99.74%). The differences: lhc gi 22 (cap 9) 7 -> 8, pd gi 29 (cap 9) 7 -> 8, worldfire gi 26 (cap 10) 10 -> 5,
+  and selesnyav2 gi 6 (cap 8) unkilled -> killed on 8. `max_turns` enters the mulligan / bottoming rollouts and the
+  lookahead (V9's mechanism), so the cap is not exactly inert in the engine. **V7, consumer terms (what the score
+  reads):** assembling with the capped records of those 780 cells instead of their 15 records changes 2 of 200
+  control games, by <= 0.0016; the headline, every reading (a)-(d) and every without row move by <= 2e-5. **PASS for
+  the score**, with the engine-level rate disclosed. Handoff step 6 (re-run ALL 152,688 stored killed capped cells
+  at 15) was costed at ~69 core-hours, 2.77x the capped remainder, so it fails the cost rule and was not run.
+* **V9:** 39 / 40 won-by-12 EE games identical at max_turns 12 and 15. The 40th (gi 1) has the same W with a
+  different digest, deterministically.
+* **V10 PASS:** 1400 / 1400 shared per-game digests identical (65 decks).
+* **V12:** section 14.3.
+
+### 14.6 Cost: spent vs projected, and the cache
+
+* **Cap choice (cost rule, 2026-12-01):** `plan --cost-from pass1`, MEASURED, full + without: `--cap none` 240.35
+  core-hours (10.01 h) vs `--cap chain` 113.74 (4.74 h) = **2.11x > 2x**, so the chain cap was kept for every
+  remaining pass (the USER's fallback). A narrow miss.
+
+| pass | cells | cpu (core-hours) | wall | heartbeat |
+|---|---|---|---|---|
+| 1 (2026-11-29, `--defer`) | 173,596 | 119.6 | ~6.0 h | 24/24 |
+| 2 (+ 780 V7 cells at 15) | 136,955 | 56.3 | 2 h 37 min | 24/24 |
+| 3 | 74,019 | 27.1 | 1 h 13 min | 24/24 |
+| 4 | 13,570 | 4.0 | 11 min | 24/24 |
+| 5 | 3,776 | 0.53 | ~2 min | (under 10 min) |
+| **total** | **401,916** | **207.5** | ~10 h | |
+
+  Projected before the run, with the x2.5 disrupted-game factor: 506.5 core-hours for full + without (pass 1 alone
+  234.6), so the factor over-projected about 2.4x. The MEASURED model from pass 1 projected 113.74 for passes 2-5;
+  they took 87.9 (0.77x, the V7 cells included). Pass 3 waited 14 min behind a BIGBOX hold (the fov-prune A/B).
+* **Cache (v1, `logs/control-mode/mapping/`):** 401,136 cells stored (1,692 at 15, 399,444 below; 167,293 killed,
+  233,843 unkilled). This plan: cached 401,136, implied 117,440, needed 0. 596 keys, 159 shared by >= 2 control
+  games (1,138 key uses). All cells are EE's own; none is reused from another consumer yet.
+  A later consumer with a later W extends a capped unkilled cell at a higher cap with the same frozen binary (S14b
+  fallback). A new cache version stays `--cap none` by default.
