@@ -133,3 +133,24 @@ Proposed structure (not ruled): three tiers, each calibrated by the one above it
   or both hands of a keep comparison mostly cancels. The exception is a choice whose value IS the flexibility
   (instant-speed removal, counters, a Wave held for the right turn); those are under-credited, and a swap or keep
   decision that turns on one needs the validation tier's sanity check.
+
+### 6.1 Is the branch tree actually cheaper than co-sim / 1v1? Unknown -- measure it (USER 2026-12-02)
+
+USER, verbatim: "But the problem here is that it isn't clear how much faster this would be than 1v1 play. It might
+be necessary to build that at some point as a comparison."
+
+Rough count, not measured:
+* **Replay today:** v1 ran ~870 gauntlet cells per own game (pass 1: 173,596 cells over 200 games) at ~2.5 core-s
+  per cell; all passes 207.5 core-h, i.e. ~1 core-h per own game across 65 decks. Branching (3.1a) multiplies it
+  by an estimated 1.5-2.5x.
+* **Co-sim pair (3.3):** one own game + one gauntlet game in lockstep, no prefix cells, but the own game is replayed
+  once per gauntlet game (65x per own game). With an own game in the tens of core-s, that is the same order as the
+  replay's ~1 core-h per own game, possibly less. The own-game cost is the unknown.
+* **The replay's real advantage is REUSE:** cells are cached per schedule prefix and gauntlet game, so a card swap
+  or a timing branch recomputes only post-divergence cells; co-sim and 1v1 recompute everything per change.
+* **1v1's real cost is the opponent model in the search** (parent §6.3): each side's lookahead considering the
+  other's responses. A co-sim where each side searches as if the opponent were passive and reality interrupts is
+  about two goldfish games.
+* **Order proposed:** build co-sim (stage 4) as the comparison point: the smaller build, the runner section 4's
+  references need anyway, and it turns this section's estimate into a measured per-pair cost. Real 1v1 with
+  opponent modelling on top of it, as the low-volume ground truth.
