@@ -27,8 +27,12 @@ oracle-on/off play. See the dated Bazaar section of the Worldfire design note.
 During that block,
 seed 30087401's 11 residual flags were traced to whole-turn prepayment
 tapping Steam Vents for blue before Feat needs its red. Disabling batch
-prepayment for that exact replay clears its flags with identical game output;
-the scoped fix and held-out A/B remain to be done after the fresh run.
+prepayment for that exact replay clears its flags with identical game output.
+A scoped prepay skip now passes its focused unit and same-binary A/B: 59→48
+flags on games 86,000–90,999, only seed 30087401 removed, no flags added;
+games 91,000–95,999 remain at the identical 81 signatures. Among the older
+5,000 games only seed 30087401 changed its play digest, with the same turn-4
+win. The full regression gate and queue landing remain pending.
 
 This is the current local handoff in the **primary checkout** `/workspaces/MagicDeckTester`, branch `phase-1-2-deck-analyzer`. Continue the mana-clean queue autonomously until the queue is empty or a real user tradeoff remains. Read root `CLAUDE.md`, `.claude/skills/regression-testing.md`, `.claude/skills/coding-conventions.md`, and `.claude/skills/mtg-ai.md` before modifying the related code. The older queue and history are in `docs/design/handoff-mana-chain-to-codex-2026-11-14.md`; this document supersedes its status paragraphs.
 

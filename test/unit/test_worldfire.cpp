@@ -330,6 +330,44 @@ TEST_CASE("worldfire: searched play keeps both tutor-to-top and cantrip orders")
     }
 }
 
+TEST_CASE("worldfire: Ponder and Mystical defer prepayment with a visible Feat kill")
+{
+    if (!EnvOn("MTG_WF_TUTOR_FEAT_PREPAY_SKIP", true)) { return; }
+    WorldfireProvider prov;
+    GameState s = WFTutorBase(0);
+    s.m_provider = &prov;
+    WFPut(s, "Steam Vents", 54);
+    WFPut(s, "Saprazzan Skerry", 42);
+    s.battlefield.back().counters.Add(Counter::Type::Depletion, 2);
+    WFPut(s, "Saprazzan Skerry", 43);
+    s.battlefield.back().counters.Add(Counter::Type::Depletion, 2);
+    WFPut(s, "Lotus Bloom", 14);
+    WFPut(s, "Island", 9);
+    s.players[0].hand = {WFCard("Ponder", 30), WFCard("Mystical Tutor", 31),
+                         WFCard("Irencrag Feat", 32), WFCard("Worldfire", 33)};
+    std::vector<Action> line;
+    for (int i = 0; i < 2; ++i)
+    {
+        const CardDefinition& d = WFDef(s.players[0].hand[static_cast<std::size_t>(i)].m_name.str());
+        Action a;
+        a.kind = Action::Kind::CastFromHand;
+        a.card_name = d.card.m_name;
+        a.def = &d;
+        a.cost = d.card.m_mana_cost;
+        a.hand_index = i;
+        a.is_noncreature = true;
+        a.card_mv = a.cost.ManaValue();
+        line.push_back(a);
+    }
+    CHECK_FALSE(TurnSolver::BatchPrepayMainCasts(s, line));
+    for (const Permanent& p : s.battlefield) { CHECK_FALSE(p.tapped); }
+    CHECK(s.floating_mana.Total() == 0);
+
+    GameState without_kill = s;
+    without_kill.players[0].hand.pop_back();
+    CHECK(TurnSolver::BatchPrepayMainCasts(without_kill, line));
+}
+
 TEST_CASE("worldfire: searched Ponder before Overmaster keeps the top-card draw line")
 {
     if (!EnvOn("MTG_WF_PONDER_OVERMASTER_ORDER", true)) { return; }

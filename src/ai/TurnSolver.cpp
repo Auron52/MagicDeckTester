@@ -73162,6 +73162,36 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
         }
         if (possible < 2) { return Pp(PP_FEW_CASTS); }
     }
+    // Ponder and Mystical Tutor can precede a visible Feat -> Worldfire
+    // continuation. The two-blue batch used Vents + Island on Worldfire
+    // 30087401, leaving only Bloom red for Feat. A batch source hold did
+    // not reach this payer, but declining just this batch lets the ordinary
+    // per-cast payments use Skerry blue and preserve Vents red. The batch
+    // remains enabled for every other plan.
+    static const bool s_wf_tutor_feat_skip = EnvOn("MTG_WF_TUTOR_FEAT_PREPAY_SKIP", true);
+    if (s_wf_tutor_feat_skip && !HumanPlayActive() && acts.size() == 2
+        && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
+        && acts[0].kind == Action::Kind::CastFromHand && acts[1].kind == Action::Kind::CastFromHand
+        && ((acts[0].card_name == "Ponder" && acts[1].card_name == "Mystical Tutor")
+            || (acts[0].card_name == "Mystical Tutor" && acts[1].card_name == "Ponder")))
+    {
+        bool feat = false, worldfire = false;
+        for (const Card& c : state.ActivePlayer().hand)
+        { feat |= c.m_name == "Irencrag Feat"; worldfire |= c.m_name == "Worldfire"; }
+        if (feat && worldfire)
+        {
+            int skerries = 0;
+            bool vents = false, bloom = false;
+            for (const Permanent& p : state.battlefield)
+            {
+                if (p.controller_index != state.active_player_index || p.tapped || p.def_absent) { continue; }
+                if (p.card.m_name == "Saprazzan Skerry") { ++skerries; }
+                else if (p.card.m_name == "Lotus Bloom") { bloom = true; }
+                else if (p.card.m_name == "Steam Vents") { vents = true; }
+            }
+            if (skerries >= 2 && bloom && vents) { return false; }
+        }
+    }
     // LIFE-SCALED SOURCE GROWN BY THE BATCH (DecisionProvider::LifeScaledManaInOrderWalk -- false for every
     // provider but AccomplishedAlchemist under MTG_AA_GENERIC_WEATHER_FLEX / MTG_AA_CAST_ORDER_V2, so every
     // other turn is byte-identical). The prepay pays EVERY cast jointly from the plan-start board before the
