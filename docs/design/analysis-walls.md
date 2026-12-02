@@ -184,3 +184,16 @@ both `walls_*` scenarios PASS (681/681 in smoke's sanity gate). Harness, no prof
   other tiers (`logs/walls/suite-handoff.md`).
 * Information: the human viewer does not ASK whether Birds attacks (Walls has no `MayDeclineAttack` creature); the
   attack-vs-pump hold above decides it in human play too, and the firebreathe (pump amount) prompt still asks.
+
+## Claude-play sweep
+- commit: `3b90de64b`+wip/walls at `43d9eb0b8` (sweep played on the binary with the Formation K / twin-fold fixes; the
+  payer/attack-hold fixes in `da44b27c9` came from its findings)
+- seeds: 950000 games: 16 (gi 0-15, `--seed 950000+gi --game-index gi`, AI benchmark d5 b200), Sonnet player agents
+- flags: 0 unresolved
+- Results: 9 ties, 6 Claude slower (own play / GSZ shuffle / mulligan path), 1 Claude faster (g3: the AI mulligans the
+  hand the player kept; from that hand the search also wins T4 -- a keep-table matter, see findings above).
+- Real defect found and fixed: g4 + g15, the payer tapped a Formation-granted Overgrown Battlement for a later grant
+  while Birds sat untapped (`da44b27c9`). g1 Birds attack-vs-pump fixed in the same commit; g11 redundant second
+  Formation fixed. Note-level, dismissed with reason: grant target list includes summoning-sick / already-granted
+  defenders (legal, full-legal-set human-play rule); g7 unpayable plan is already labelled `known_drops`; plan-list
+  cap is claude-play menu only (viewer builds lines by click). Per-game records: `logs/walls/sweep-results.jsonl`.
