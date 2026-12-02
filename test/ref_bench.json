@@ -559,6 +559,18 @@
    "shortfalls": [],
    "src": "587dcce678b33e6a61d28b2760d0c11a8f693f79"
   },
+  "walls": {
+   "hand_mismatch": 0,
+   "hand_mismatch_games": [],
+   "human": 4.6,
+   "max_turns": 8,
+   "n": 10,
+   "policy": "committed value_play",
+   "search": 4.6,
+   "short": 0,
+   "shortfalls": [],
+   "src": "c5719d6ab08c71a09b06e043322e1919202e18ff"
+  },
   "whiteknights": {
    "hand_mismatch": 0,
    "hand_mismatch_games": [],
