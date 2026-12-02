@@ -3983,6 +3983,18 @@ static bool TapDebitCand(const Action& ta, bool gyr_debit)
 {
     if (ta.sac_source_id < 0) { return false; }
     if (ta.kind == Action::Kind::ActivatePermAbility) { return PermAbilityTaps(ta.ability_mode); }
+    // The tap_token family's "{cost}, {T}: create a token" (Sliver Hive, Westvale Abbey; Clerics E, 2026-12-02): the
+    // {T} is paid before the mana in both apply worlds (TapForTokenPay sets the source tapped, then pays, then
+    // untaps on failure), so a LAND source's own mana can fund neither the token nor anything else in the plan.
+    // Without this the menu offered "Abbey + four Plains: make a token", which both worlds then no-op'd. Same
+    // CPU filter as the gy-return branch: a creature source (Speaker, Basri, Bloodline Keeper) makes no mana and
+    // is not scanned.
+    if (ta.kind == Action::Kind::TapForTokenPay && ta.sac_source_id > 0)
+    {
+        const CardDefinition* td = ta.def ? ta.def : CardDatabase::Instance().LookupInterned(ta.card_name);
+        return td != nullptr && (td->card.IsLand() || td->params.mana_rock || td->tmpl == CardTemplate::ManaDork
+                                 || !td->params.produces.empty());
+    }
     if (!gyr_debit || ta.kind != Action::Kind::GraveyardReturnAbility || ta.sac_source_id <= 0) { return false; }
     const CardDefinition* d = ta.def ? ta.def : CardDatabase::Instance().LookupInterned(ta.card_name);
     return d == nullptr || d->card.IsLand() || d->params.mana_rock || d->tmpl == CardTemplate::ManaDork
