@@ -1402,6 +1402,14 @@ std::string ApplyEnginePreTap(GameState& state, const TurnSolver::PreTap& t);
 bool ApplyWorldfireBrainstormBlueBank(GameState& state);
 // Searched Worldfire Ponder payment mode 3: burst Mercadian Bazaar's red before the draw.
 bool ApplyWorldfirePonderBazaarBank(GameState& state);
+struct WorldfirePonderDoubleBlueBankScope
+{
+    explicit WorldfirePonderDoubleBlueBankScope(bool enabled);
+    ~WorldfirePonderDoubleBlueBankScope();
+    WorldfirePonderDoubleBlueBankScope(const WorldfirePonderDoubleBlueBankScope&) = delete;
+    WorldfirePonderDoubleBlueBankScope& operator=(const WorldfirePonderDoubleBlueBankScope&) = delete;
+    bool saved;
+};
 bool ApplyWorldfireBloomRedBank(GameState& state);
 bool WorldfireTripleSuspendBlueBankPlan(const GameState& state, const TurnSolver::Plan& plan);
 bool WorldfireBazaarSuspendBlueBankPlan(const GameState& state, const TurnSolver::Plan& plan);

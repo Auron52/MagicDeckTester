@@ -531,6 +531,42 @@ TEST_CASE("worldfire: Ponder keeps an optional Bazaar red bank")
     CHECK(s.floating_mana.red == 2);
 }
 
+TEST_CASE("worldfire: second Ponder can search a Vents and Skerry blue bank")
+{
+    if (!EnvOn("MTG_WF_PONDER_DOUBLE_BLUE_BANK", true)) { return; }
+    WorldfireProvider prov;
+    GameState s = WFTutorBase(0);
+    s.m_provider = &prov;
+    s.players[0].lands_played_this_turn = 1;
+    WFPut(s, "Steam Vents", 54);
+    WFPut(s, "Saprazzan Skerry", 42);
+    s.battlefield.back().counters.Add(Counter::Type::Depletion, 2);
+    s.players[0].hand = {WFCard("Ponder", 29), WFCard("Ponder", 30)};
+    const bool saved = g_searched_play;
+    TurnSolver::SetSearchedPlay(true);
+    const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+    TurnSolver::SetSearchedPlay(saved);
+    bool ordinary = false, banked = false;
+    for (const auto& p : plans)
+    {
+        if (p.actions.size() != 1 || p.actions[0].card_name != "Ponder") { continue; }
+        ordinary |= p.tapmode_choice == 0;
+        banked |= p.tapmode_choice == 6;
+    }
+    CHECK(ordinary);
+    CHECK(banked);
+    const Card ponder = s.players[0].hand[0];
+    {
+        WorldfirePonderDoubleBlueBankScope bank(true);
+        const SpellSubtypePayScope paying(&ponder);
+        ManaPool available = AvailableManaPool(s);
+        REQUIRE(TapForCostShared(s, ponder.m_mana_cost, false, &available, false));
+    }
+    CHECK(s.battlefield[0].tapped);
+    CHECK(s.battlefield[1].tapped);
+    CHECK(s.floating_mana.blue == 2);
+}
+
 TEST_CASE("worldfire: Bazaar pays a red suspend while Vents stays blue for Ponder")
 {
     if (!EnvOn("MTG_WF_BAZAAR_SUSPEND_BLUE_BANK", true)) { return; }
