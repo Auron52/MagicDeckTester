@@ -35,6 +35,11 @@ Handoffs: `logs/clerics/integrator*-handoff.md`. Box: 12-thread / 10 GB — ever
    leaf tie-break check, claude-play sweep ~15-20 Opus/Claude agents, viewer audit), Stage 6 report.
 5. Push via `scripts/push_queue.py` (slow box: join at most once per 4 h), one batch.
 
+## Update ~08:00 UTC
+- Group C replayed onto primary (`b4ec29281`, `6cb5ecebb`), ledger `4b6d27069`; Release build + smoke: 263/263
+  byte-identical (Vampires / Colossus Hammer / Martyr Lifegain included). No GT change.
+- Group E agent rebased clerics-E onto primary; testing.
+
 ## USER request (2026-12-02 ~06:40 UTC)
 "let me know when we have it running in the viewer" -- tell the user as soon as decks/Clerics loads and plays in the
 viewer (needs Well of Lost Dreams + Westvale in the primary checkout, built; check the running viewer serves the new
