@@ -1,4 +1,5 @@
 {
+  "value_play": { "expected_buckets": 23, "mull_gen_depth": 1, "mull_gen_budget_ms": 3 },
   "card_scores": {
     "Bloated Contaminator": [
       -0.031291008642925
