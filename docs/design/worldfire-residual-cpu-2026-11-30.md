@@ -254,7 +254,7 @@ The pending Bloom-bank batch rebased onto shared `3868fe683` and passed its held
 
 ### 2026-12-02: visible Mystical Tutor keeps Song from spending Bloom blue
 
-The Bloom-bank batch landed as `057f98c7c` on `phase-1-2-deck-analyzer` at 04:08 UTC. Windows CI run `46807644803` is active. The revised Mystical reserve trial is committed on `wip/wf-mystical-blue` and rebased onto that landing; the change is still local.
+The Bloom-bank batch landed as `057f98c7c` on `phase-1-2-deck-analyzer` at 04:08 UTC. Windows CI run `46807644803` passed. The revised Mystical reserve trial is committed on `wip/wf-mystical-blue` and rebased onto that landing; the change is still local.
 
 The exact seed 30084515 has **MISS=0 on versus 3 off**, with identical game digest and search units. On the same 5,000-game 81,000–85,999 block, the same-binary `MTG_WF_MYSTICAL_BLUE_RESERVE` A/B (`build/scratch/wf-mystical-v2-fresh5k-{0,1}`) has **38 issues off (32 APPLY-DROP, 6 APPLY-DROP-ORDER) versus 35 on (29, 6)**. Exactly the three seed-30084515 signatures disappear, none appears, all 44 job play digests and win averages match, and search units move from 117,308,626 off to 117,308,601 on. Both arms have zero ORACLE-GAP, UNMODELED and CAPPED. The older 2,000-game block (`wf-mystical-v2-old2k-on`, seeds 33000000–33001999) still has zero misses and gaps; its 20 job digests match the prior `wf-cantrip-feat-old2k` run, confirming the manifest is the same block. The pre-rebase 4,425-case unit suite passed.
 
