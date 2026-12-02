@@ -1,0 +1,19 @@
+{
+ "format": "ctrl-freeze-v1",
+ "version": "v2",
+ "src_tree": "0324651d384b17d1aa3b5253a0db06d777cdefd2",
+ "binary": "/workspaces/MagicDeckTester/build/frozen/control-mode/0324651d384b/mtg",
+ "binary_sha256": "6f82ac116e4ea27aca8ad38ea19c32fef476652f5cafff744d4d2f2b2085a54c",
+ "data": {
+  "cards": {
+   "path": "/workspaces/MagicDeckTester/build/frozen/control-mode/0324651d384b/cards.json",
+   "sha256": "c395111e420fee4f67f317f676a9e2d08422124d3bfbf3cb24a0f1fdd91fe6b1"
+  },
+  "heuristic_defaults": {
+   "path": "/workspaces/MagicDeckTester/build/frozen/control-mode/0324651d384b/src/ai/data/heuristic_defaults.env",
+   "sha256": "3892412d17225ff0b05eee916c0233e0b92e9682571d69aff7ae3be9020e10bc"
+  }
+ },
+ "note": "v2: Wave re-ranking + targeted/coupled loop + blocking steps 1-5 (feature/control-mode e1873680c); PGO+LTO, byte-identical to build/PGO at 0324651d384b; NOT made current (mapping.current still v1) until the evasion question is answered",
+ "created": "2026-12-02T07:45:34Z"
+}

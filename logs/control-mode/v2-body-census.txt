@@ -1,0 +1,20 @@
+games 200, effects 935 (4.67 per game), W mean 6.610
+by kind: {'blocker': 642, 'removal': 106, 'lock_piece': 85, 'land_destruction': 96, 'sweeper': 6}
+body effects 642 (3.21 per game); games with >=1 body 197
+body effects by card: {'Opalescence': 114, 'Oblivion Ring': 36, 'Parallax Wave': 97, 'Sterling Grove': 88, "Enchantress's Presence": 153, 'Exploration': 55, 'Enchanted Evening': 99}
+injection round: mean bodies out / games with >=1 / max / mean total toughness
+  r3  0.09   17  1  0.22
+  r4  0.53   59  4  1.50
+  r5  1.39  116  6  4.43
+  r6  2.33  161  5  7.70
+  r7  2.50  164  7  8.34
+  r8  2.46  161  6  8.22
+  r9  2.52  165  6  8.43
+  r10 2.51  165  6  8.41
+  r11 2.50  165  6  8.39
+  r12 2.52  166  6  8.43
+  r13 2.52  166  6  8.43
+  r14 2.52  166  6  8.43
+  r15 2.52  166  6  8.43
+first body round: mean 5.23, distribution {3: 17, 4: 42, 5: 59, 6: 52, 7: 20, 8: 2, 9: 4, 12: 1}
+without bodies: 293 effects (1.47 per game)

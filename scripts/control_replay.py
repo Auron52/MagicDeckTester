@@ -1253,7 +1253,12 @@ def measured_cell_ms(mc, d, cap, fallback):
     m = mc.get(d)
     if not m or not m["x"]:
         return fallback
-    return m["a"] + m["b"] * sum(min(x, cap) for x in m["x"]) / len(m["x"])
+    # Memoised per cap: the pooled sample has thousands of entries per deck and a plan asks once per CELL (millions
+    # with bodies), so re-summing it each time made a v2 plan run for hours. Same value, computed once per (deck, cap).
+    memo = m.setdefault("_mean_rounds", {})
+    if cap not in memo:
+        memo[cap] = sum(min(x, cap) for x in m["x"]) / len(m["x"])
+    return m["a"] + m["b"] * memo[cap]
 
 
 def cache_stats(schedules, tables, mapping_dir, without=True, cap_mode=DEFAULT_CAP):

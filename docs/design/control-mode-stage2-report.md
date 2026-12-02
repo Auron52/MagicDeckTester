@@ -1094,3 +1094,37 @@ NEW targeted loop:
 the loop, where the Wave is a creature); adding a card param would change the canonical card-data hash. Ward is taken
 as paid. Mother of Runes' response is not modelled. Our own game's Wave counters (56 games) are not carried in. Non-token
 1/1s are never vanilla, because the `vanilla_creature` template also covers cards with unmodelled abilities.
+
+### 14.9 v2 preparation (2026-12-02; the replay is NOT launched)
+
+The v2 run (blocking + Wave re-ranking + the coupled loop) is prepared and waits on the open USER question about
+evasion card data. Full detail, plan numbers and the launch commands: `logs/control-mode/v2-prep.md`. The facts for the
+question are in `logs/control-mode/v2-evasion-hash-facts.md`. Both are committed with `-f`, since `logs/` is ignored.
+
+* **Freeze v2:** src `0324651d384b`, PGO+LTO binary `build/frozen/control-mode/0324651d384b/mtg` (sha `6f82ac116e4e`).
+  `logs/control-mode/mapping-v2/freeze.json` exists but is NOT made current. cards.json and `heuristic_defaults.env`
+  are byte-identical to v1's copies. `6529abb4a` (heuristic-defaults path) is not on this branch: the binary walks up
+  to its frozen copy as v1's does.
+* **Re-recorded 200 EE control games** (same seeds and settings, frozen v2 binary, pooled with the v2 40-seed baseline:
+  2,800 games, 9.6 min wall):
+  * W mean 6.610 (v1 6.725): 21 games earlier, 0 later, 99 / 200 digests identical. The movers are the EE
+    own-target prunes.
+  * **V10: 2600 / 2600 gauntlet digests identical to v1** (re-ranking and blocking leave goldfish unchanged).
+* **Schedule with bodies:**
+  * 935 effects (4.67 per game), 695 keys. 642 bodies (3.21 per game), and 208 of them are Presence / Exploration, which
+    v1 never logged.
+  * About 2.5 bodies out per game from round 6 on, total toughness about 8.4.
+  * Bodies are Opalescence (beside a second one), Wave, Enchanted Evening, Presence, O-Ring, Grove and Exploration.
+    Utopia Sprawl and Wild Growth are Auras and do not count. Calming Verse is a sorcery.
+* **Cost (MEASURED model from v1's passes; upper bound on cells, under-estimate per cell for the blocking arms):**
+
+  | arm | cells | cap none | cap chain |
+  |---|---|---|---|
+  | each bodies arm (blocking rule + hold / attack-all / no-block control), full + without | 2.84 M | 2,091 core-hours | 1,419 |
+  | the no-bodies v1-comparable arm | 0.54 M | 402 | 287 |
+
+  The cause is one prefix per body. Merging bodies that enter in the same round (simultaneous under Opalescence)
+  brings arm (a) to 1,248 core-hours, and merging them into the animating event brings it to 736. Neither is built:
+  the scope is a USER question (see `v2-prep.md`).
+* `control_replay.py`: `measured_cell_ms` memoised per (deck, cap). A plan with bodies had run for 45+ minutes;
+  output is byte-identical.
