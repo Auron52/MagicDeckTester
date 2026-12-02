@@ -729,6 +729,52 @@ disjoint from every earlier Walls run.
   threads), base ~16.5k core-s (~9 min), plus a d8 b0 tail. Two binaries need two batches. That barrier cannot be
   avoided without a lever, and the float pump is a completeness fix, so it gets no lever.
 
+## Jaddi: the cheapest defender -- root cause of the GSZ A/B losses, and the fixes (2026-12-02)
+
+**The A/B it explains** (`build/scratch/walls-fix/ab/`, d5 b20 held-out, avg win turn): nojaddi vs cur d5 +0.0018
+(se 0.0008, 17 slower / 6 faster), 2HG +0.0015 (se 0.0017, 7 / 4), d8 b0 recovery 11 of 24; amended vs cur d5 -0.0060
+(se 0.0025, 38 faster / 20 slower), 2HG +0.0050 (se 0.0041, 11 / 6), recovery 25 of 31. Every slower game was replayed
+on both arms with game logs (`build/scratch/walls-jaddi/logs/`, `replay.sh`, `gsz.py`, `div.py`, `jctx.py`).
+
+**Mechanism (all 13 nojaddi non-recoveries, and 4 of the 6 amended ones).** In each, cur's winning line spends the
+turn's LAST two mana on GSZ X=1 -> Jaddi Offshoot. Jaddi is the only DEFENDER at mana value <= 1; Birds, the other X=1
+target, is not a defender and attacks for 0 under Arcades. So for two mana it adds a 0/3 body that attacks for 3 the
+next turn under the enabler arriving then (and +1 to Overgrown Battlement's mana; with Arcades already out, it also
+draws). The board/hand condition, read off the logs (`jctx.py`): no mana source untapped after the fetch; the fetch is
+the last cast of the turn, usually after the mid-turn re-solve that follows a wall's ETB draw; an Arcades in hand or one
+GSZ away (often the same GSZ, shuffled back and redrawn). Examples: d5 s8370001 gi12 T3 (Omens, Sphere, Blossoms, GSZ
+X=1 -> Jaddi; T4 GSZ -> Arcades attacks for exactly 17 = 4+6+4+3; nojaddi fetched a second Birds and dealt 10); 2HG
+s8828001 gi23 T3 (Arcades from hand, then GSZ X=1 -> Jaddi with the last two: Jaddi draws, attacks T4). How the rules
+let it through: with no enabler out the rules skip Jaddi, but at two mana every payable target (Birds at M >= 4, Jaddi)
+is skipped, so the rules WITHDRAW and Jaddi is offered; never-Jaddi took it out of the withdraw too.
+
+**The amended arm's 6 non-recoveries.** 4 are the same Jaddi need, through a different door: the amended additions are
+applied BEFORE the withdraw, so an added payable target suppresses it and removes what the rules arm offers.
+* s8325001 gi14 (direct): M = 4, two mana left, Wall of Denial in hand with no blue source. The Birds colour clause
+  kept Birds, the rules no longer withdrew, and Jaddi was gone (amended fetched Birds; cur fetched Jaddi, won T4).
+* s8353001 gi24, s8339001 gi8, 2HG s8811001 gi17 and s8815001 gi41: cur's win is the same last-two-mana Jaddi fetch
+  (all four also fail under nojaddi); the arms part at T1/T2 at b20.
+* s8300001 gi21 (not Jaddi): cur cast GSZ X=4 -> Arcades on T3 with an Arcades castable in HAND (rules: "not while one
+  is castable from hand"), reached through the withdraw at M = A = 5. The amended early Blossoms was payable, so no
+  withdraw and no GSZ -> Arcades. The win needs Arcades on T3 and the GSZ shuffle (T4 draws Assault Formation), a
+  clairvoyant line. s8333001 gi11 (recovered) is the same shape.
+* **The 2HG loss** (11 slower / 6 faster): 4 of the 11 are the Jaddi need (s8809001 gi10, s8811001 gi17, s8812001 gi48,
+  s8815001 gi41, the two non-recoveries among them); the other 7 part at T1/T2 (fetchland and first-drop choices)
+  and recover at d8 b0, i.e. budget allocation at b20 under a wider menu.
+
+**Fixes (`WallsProvider::PutTargetPolicy`):**
+* **Amended arm (`MTG_WALLS_GSZ_AMENDED`, still default OFF -- the USER's decision):** the additions (early Blossoms,
+  Tree with the enabler next turn, the Birds colour clause) are applied AFTER the withdraw, which now reads the rules
+  arm's own skips. The amended set therefore CONTAINS the rules arm's at every root; it can only add targets.
+* **Narrowed never-Jaddi (`MTG_WALLS_GSZ_NO_JADDI`):** Jaddi is pruned only where a 0/4 defender dominates it -- A >= 3
+  (GSZ can pay X = 2), a Wall of Blossoms or Overgrown Battlement in the library, and the one mana Jaddi saves buys
+  nothing (A - 2 is not a sum of the other hand spells' costs; a second GSZ counts at X = 1 / 2 / 4). Kept: A <= 2 (J1),
+  the spare mana spent (J2: Birds + Jaddi at 3, Arcades + Jaddi at 6, two GSZs), no 0/4 left (J3).
+* Unit tests (`test/unit/test_walls_cards.cpp`): "Walls GSZ fetch, narrowed never-Jaddi: ..." (A = 3 empty hand pruned;
+  Birds in hand kept; A = 2 kept; Arcades at 6 kept, at 7 pruned; two GSZs kept, one pruned; no 0/4 in the library
+  kept) and in the amended case: the colour-stuck Birds and the early Blossoms no longer suppress the withdraw, and
+  the amended set contains the rules set on five boards.
+
 ## Claude-play sweep
 - commit: `3b90de64b`+wip/walls at `43d9eb0b8` (sweep played on the binary with the Formation K / twin-fold fixes; the
   payer/attack-hold fixes in `da44b27c9` came from its findings)

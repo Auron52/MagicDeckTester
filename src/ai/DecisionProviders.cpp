@@ -27559,7 +27559,9 @@ bool WallsProvider::CleanupDiscardShedStable() const
 // THE RULES (MTG_WALLS_GSZ_RULES): Birds only below good mana; Battlement only below significant mana; Arcades not
 // while one is castable from hand; Wall of Blossoms only with an enabler ours and no affordable Tree in the library;
 // Tree only with an enabler ours; Jaddi only with an enabler ours and A < 3 (no X=2 wall affordable: "rarely"). If the
-// rules leave no target GSZ can pay for while one exists, they withdraw (GSZ stays castable).
+// rules leave no target GSZ can pay for while one exists, they withdraw (GSZ stays castable). The AMENDED arm
+// (MTG_WALLS_GSZ_AMENDED) only adds targets after that withdraw; the NARROWED never-Jaddi (MTG_WALLS_GSZ_NO_JADDI)
+// removes Jaddi only where a payable 0/4 defender dominates it (see the block in PutTargetPolicy).
 // THE LEGEND FOLD (MTG_WALLS_GSZ_LEGEND): no Arcades while one is ours. The second copy dies to the legend rule
 // (EnforceLegendRule); Arcades has no defender (no draw of its own) and no ETB, so the put buys only a shuffle and one
 // dead Arcades out of the library, for a live card and five mana -- dominated in expectation, though not pointwise in
@@ -27640,16 +27642,67 @@ DecisionProvider::PutPolicy WallsProvider::PutTargetPolicy(const GameState& s, i
     if (drop_open && land_drop) { ++mana_avail; }
     const bool enabler = formation_bf || arcades_bf;
 
+    // NEVER-JADDI, NARROWED (MTG_WALLS_GSZ_NO_JADDI; analysis-Walls.md "Jaddi: the cheapest defender"). The blanket
+    // prune lost games that d8 b0 could not recover (13 of 24 slower games): in every one, the winning line spent the
+    // turn's LAST two mana on GSZ X=1 -> Jaddi, the only DEFENDER at mana value <= 1 (Birds, the other X=1 target, is no
+    // defender), so it attacked for 3 next turn under the Arcades / Formation arriving then (and, with Arcades out, drew
+    // a card). So Jaddi stays wherever it is the cheapest defender that fits: (J1) A <= 2 -- GSZ cannot reach a 0/4
+    // defender (X = 2 needs 3); (J2) the one mana Jaddi saves over a 0/4 is spent: A - 2 is exactly a sum of other hand
+    // spells' costs (Arcades + Jaddi at 6, Birds + Jaddi at 3, a second GSZ at X = 1 / 2 / 4); (J3) no Wall of Blossoms /
+    // Overgrown Battlement is left in the library. Pruned only where a 0/4 defender (Blossoms: + a card; Battlement: +
+    // mana) is payable and the spare mana buys nothing. A RESTRICTION (the search branches over everything else).
+    bool jaddi_pruned = false;
+    if (nojad && mana_avail >= 3)
+    {
+        bool def04_lib = false;
+        for (const Card& c : s.players[static_cast<std::size_t>(controller)].library)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d == nullptr) { continue; }
+            const unsigned k = WallsGszClass(*d);
+            if (k == kWgBlossoms || k == kWgBattlement) { def04_lib = true; break; }
+        }
+        if (def04_lib)
+        {
+            // Reachable spends of the OTHER hand cards (the cast GSZ excluded once): a bitmask of sums < 64.
+            unsigned long long reach = 1ull;
+            bool cast_gsz_skipped = false;
+            for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+            {
+                if (c.m_is_staged) { continue; }
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                if (d == nullptr || d->card.IsLand()) { continue; }
+                if (d->params.tutor_to_battlefield_single && d->params.tutor_mv_max_is_x)
+                {
+                    if (!cast_gsz_skipped) { cast_gsz_skipped = true; continue; }
+                    reach |= (reach << 2) | (reach << 3) | (reach << 5);   // GSZ at X = 1 / 2 / 4 ({G} + X)
+                    continue;
+                }
+                const int mv = d->card.m_mana_cost.ManaValue();
+                if (mv > 0 && mv < 64) { reach |= reach << mv; }
+            }
+            const int spare = mana_avail - 2;
+            const bool spent = spare < 64 && ((reach >> spare) & 1ull) != 0;
+            jaddi_pruned = !spent;
+        }
+    }
+
     unsigned skip_rules = 0;
     if (rules)
     {
         if (mana_out >= 4) { skip_rules |= kWgBirds; }
         if (mana_out >= 5) { skip_rules |= kWgBattlement; }
         const unsigned cols = colours | (drop_open ? hand_land_colours : 0u);
-        // AMENDED ARM, the Birds COLOUR clause (USER 2026-12-02: "Birds is when you are really mana constrained or
-        // stuck unable to play certain colors"): even at good mana, Birds stays a target when the deck is
-        // colour-stuck -- a nonland card in hand has a {W}, {U} or {G} pip that no board source (nor a hand land,
-        // while the drop is open) produces. Birds taps for any colour.
+        // THE AMENDED ARM (MTG_WALLS_GSZ_AMENDED, default OFF; analysis-Walls.md "Amended GSZ target rules") only ADDS
+        // targets to the rules arm: `unskip` is applied after the withdraw below, which reads the rules arm's own skips.
+        // (The first version applied the additions first, so an added payable target -- an early Blossoms, a
+        // colour-stuck Birds -- suppressed the withdraw and REMOVED targets the rules arm offers: Jaddi at two mana,
+        // GSZ -> Arcades with an Arcades castable from hand; 6 d8 b0 non-recoveries, analysis-Walls.md "Jaddi".)
+        unsigned unskip = 0;
+        // The Birds COLOUR clause (USER 2026-12-02: "Birds is when you are really mana constrained or stuck unable to
+        // play certain colors"): even at good mana, Birds stays a target when the deck is colour-stuck -- a nonland
+        // card in hand has a {W}, {U} or {G} pip that no board source (nor a hand land, while the drop is open)
+        // produces. Birds taps for any colour.
         if (amend && (skip_rules & kWgBirds) != 0)
         {
             unsigned need = 0;
@@ -27663,23 +27716,22 @@ DecisionProvider::PutPolicy WallsProvider::PutTargetPolicy(const GameState& s, i
                 if (mc.blue > 0) { need |= kU; }
                 if (mc.green > 0) { need |= kG; }
             }
-            if ((need & ~cols) != 0) { skip_rules &= ~kWgBirds; }
+            if ((need & ~cols) != 0) { unskip |= kWgBirds; }
         }
         if (arcades_hand &&(cols & (kW | kU | kG)) == (kW | kU | kG) && mana_out + (drop_open && land_drop ? 1 : 0) >= 4)
         { skip_rules |= kWgArcades; }
         if (!enabler)
         {
             skip_rules |= kWgTree | kWgBlossoms | kWgJaddi;
-            // THE AMENDED ARM (MTG_WALLS_GSZ_AMENDED, default OFF; analysis-Walls.md "Amended GSZ target rules"),
-            // from the d8 b0 non-recoveries of the rules arm: 13 of 21 were an early GSZ -> Wall of Blossoms (the
-            // 0/4 + draw digs to the enabler), 5 a Tree on T3 with the enabler following on T4. So Blossoms is
+            // AMENDED, from the d8 b0 non-recoveries of the rules arm: 13 of 21 were an early GSZ -> Wall of Blossoms
+            // (the 0/4 + draw digs to the enabler), 5 a Tree on T3 with the enabler following on T4. So Blossoms is
             // admitted before an enabler is out, and Tree when the enabler is "in place by next turn": an Assault
             // Formation or Arcades in HAND, or a second GSZ in hand (the one being cast is the first) that can
             // fetch an Arcades from the library next turn (X = 4: five mana by then -- the mana out now plus a land
             // in hand).
             if (amend)
             {
-                skip_rules &= ~kWgBlossoms;
+                unskip |= kWgBlossoms;
                 bool arcades_lib = false;
                 if (gsz_hand >= 2)
                 {
@@ -27690,7 +27742,7 @@ DecisionProvider::PutPolicy WallsProvider::PutTargetPolicy(const GameState& s, i
                     }
                 }
                 const bool gsz_arcades_next = arcades_lib && mana_out + (land_in_hand ? 1 : 0) >= 5;
-                if (formation_hand || arcades_hand || gsz_arcades_next) { skip_rules &= ~kWgTree; }
+                if (formation_hand || arcades_hand || gsz_arcades_next) { unskip |= kWgTree; }
             }
         }
         else
@@ -27713,15 +27765,15 @@ DecisionProvider::PutPolicy WallsProvider::PutTargetPolicy(const GameState& s, i
             if (1 + d->card.m_mana_cost.ManaValue() > mana_avail) { continue; }
             const unsigned k = WallsGszClass(*d);
             if (legend && k == kWgArcades && arcades_bf) { continue; }
-            if (nojad && k == kWgJaddi) { continue; }
+            if (jaddi_pruned && k == kWgJaddi) { continue; }
             any_pay = true;
             if ((k & skip_rules) == 0) { any_kept_pay = true; break; }
         }
-        if (any_pay && !any_kept_pay) { skip_rules = 0; }
+        skip_rules = (any_pay && !any_kept_pay) ? 0u : (skip_rules & ~unskip);
     }
     unsigned skip = skip_rules;
     if (legend && arcades_bf) { skip |= kWgArcades; }
-    if (nojad) { skip |= kWgJaddi; }
+    if (jaddi_pruned) { skip |= kWgJaddi; }
     if (skip != 0) { pol.narrow = true; pol.deck_bits = skip; }
     return pol;
 }
