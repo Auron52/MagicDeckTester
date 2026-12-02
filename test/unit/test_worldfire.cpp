@@ -920,6 +920,9 @@ TEST_CASE("worldfire: Skerry pays Halberdier generic to preserve red for Feat")
     const Card halberdier = WFCard("Keldon Halberdier", 10);
     const Card feat = WFCard("Irencrag Feat", 57);
     s.players[0].hand = {halberdier, feat};
+    GameState two_halberdiers = s;
+    two_halberdiers.players[0].hand.insert(two_halberdiers.players[0].hand.begin() + 1,
+                                          WFCard("Keldon Halberdier", 11));
     {
         const SpellSubtypePayScope paying(&halberdier);
         ManaPool available = AvailableManaPool(s);
@@ -933,6 +936,13 @@ TEST_CASE("worldfire: Skerry pays Halberdier generic to preserve red for Feat")
         ManaPool available = AvailableManaPool(s);
         CHECK(TapForCostShared(s, feat.m_mana_cost, false, &available, false));
     }
+    {
+        const SpellSubtypePayScope paying(&halberdier);
+        ManaPool available = AvailableManaPool(two_halberdiers);
+        REQUIRE(TapForCostShared(two_halberdiers, halberdier.m_mana_cost, true, &available, false));
+    }
+    CHECK_FALSE(two_halberdiers.battlefield[0].tapped);
+    CHECK(two_halberdiers.floating_mana.red == 2);
 }
 
 TEST_CASE("worldfire: red three-mana spell preserves Bloom blue for a visible cantrip")

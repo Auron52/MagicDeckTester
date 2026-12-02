@@ -15747,14 +15747,20 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
         && cost_in.generic == 4 && cost_in.red == 1 && state.floating_mana.red >= 7)
     {
         bool feat_visible = false, ready_skerry = false;
+        int halberdiers_in_hand = 0;
         for (const Card& c : state.ActivePlayer().hand)
-        { feat_visible |= c.m_name == "Irencrag Feat"; }
+        {
+            feat_visible |= c.m_name == "Irencrag Feat";
+            halberdiers_in_hand += c.m_name == "Keldon Halberdier";
+        }
         for (const Permanent& p : state.battlefield)
         {
             ready_skerry |= p.controller_index == state.active_player_index && !p.tapped
                 && !p.def_absent && p.card.m_name == "Saprazzan Skerry";
         }
-        if (feat_visible && ready_skerry)
+        // With another Halberdier pending, the Skerry also funds that cast;
+        // holding Feat red is not a dominance claim for the whole line.
+        if (feat_visible && ready_skerry && halberdiers_in_hand == 1)
         {
             RampScratch trial_s(state);
             GameState& trial = trial_s.Board();
