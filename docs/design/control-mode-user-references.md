@@ -50,8 +50,12 @@ in-replay decisions (`docs/design/control-searched-decisions.md`), stage 4 co-si
   elsewhere), so the mana and development the control spell costs are real in every branch.
 * Every branch's schedule replays against each gauntlet deck. Branches share their prefix up to the split, and the
   chain-E prefix cells are already per prefix, so only post-split cells are new.
-* Choice between branches, both ends of a bracket: CLAIRVOYANT (best branch per gauntlet deck: upper bound) and a
-  RULE that sees only the gauntlet board up to the split round (e.g. cast the Wave now if their next attack is
+* Choice between branches is PER PAIR (one of our games x one gauntlet game), never an average over timings (USER
+  2026-12-02: "just averaging the result is really not going to do the trick. You kind of need the optimization per
+  gauntlet game, since the scores are different in each."). E per pair = opt over branches of that branch's chain E
+  (each branch with its own W); averaging stays outside (pairs, decks, our games). Both ends of a bracket:
+  CLAIRVOYANT (best branch for that gauntlet game; it also knows that game's future draws, so an upper bound) and a
+  RULE over the branch tree that sees only that gauntlet game's board up to each split round (e.g. cast the Wave now if their next attack is
   lethal or near it, else hold): legitimate, since at that round the board is visible.
 * Containment: at most two options per point and two or three points per game (about 3-4 schedules per game);
   estimated 1.5-2.5x the replay after prefix sharing. A report/calibration-tier tool (section 6), and a label source
