@@ -1,16 +1,14 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
 **Worldfire continuation (2026-12-02):** Read
-`docs/design/worldfire-residual-cpu-2026-11-30.md` for the current
-payment-rule results and remaining traces. The Mystical Tutor blue-reserve
-candidate is committed on `wip/wf-mystical-blue`; its guarded same-binary
-5,000-game A/B removes three APPLY-DROP flags with no added flags or changed
-play digests. The exact-source combined gate passed in
-`build/scratch/wf-mystical-guard-final-gate.out`: 4,446 unit cases,
-267 smoke rows, 428 regression rows, 681 scenarios and 1,012 strict viewer
-references, with no per-game changes. The candidate has not
-joined the push queue or landed yet. The next fresh Worldfire block is
-game indices 86,000–90,999 after landing.
+`docs/design/worldfire-residual-cpu-2026-11-30.md` for current payment-rule
+results and remaining traces. The Mystical Tutor blue-reserve fix landed as
+`f800ba0b1` after its guarded 5,000-game A/B removed three APPLY-DROP flags
+without added flags or changed play digests. The full gate passed 4,446 unit
+cases, 267 smoke rows, 428 regression rows, 681 scenarios and 1,012 strict
+viewer references; held validation passed too. Windows CI run `46824847574`
+is being watched. A fresh Worldfire mana-clean block is running for game
+indices 86,000–90,999 (`codex-worldfire-post-mystical-20261202`).
 
 This is the current local handoff in the **primary checkout** `/workspaces/MagicDeckTester`, branch `phase-1-2-deck-analyzer`. Continue the mana-clean queue autonomously until the queue is empty or a real user tradeoff remains. Read root `CLAUDE.md`, `.claude/skills/regression-testing.md`, `.claude/skills/coding-conventions.md`, and `.claude/skills/mtg-ai.md` before modifying the related code. The older queue and history are in `docs/design/handoff-mana-chain-to-codex-2026-11-14.md`; this document supersedes its status paragraphs.
 
