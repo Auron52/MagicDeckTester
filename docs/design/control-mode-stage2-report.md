@@ -964,3 +964,58 @@ cap, 2,605 at 15.
   games (1,138 key uses). All cells are EE's own; none is reused from another consumer yet.
   A later consumer with a later W extends a capped unkilled cell at a higher cap with the same frozen binary (S14b
   fallback). A new cache version stays `--cap none` by default.
+
+### 14.7 Is E an under-estimate? The line-availability audit (2026-12-02)
+
+Full audit, examples and per-deck table: `logs/control-mode/ee-underestimate-audit.md` (gitignored, host drive).
+Asked because the USER expects a T3 Wave, T4/T5 Opalescence hand to stop creature decks almost outright. The 200
+control games were replayed with full traces (200 / 200 identical W and digest) and the missing cells measured with the
+frozen binary.
+
+* **The cause is the schedule EE's goldfish search produces, not the replay's lock.** The goldfish minimises EE's own
+  kill turn W, so it prefers Opalescence (often a second copy) and Enchanted Evening to the Wave. The Wave is
+  castable by T3 in 41 games and cast by T3 in 27. It is castable before W in 115 games and never cast in 28 of them.
+  On the 80 turns where it was castable and not cast, the goldfish cast Opalescence 43 times and Enchanted Evening 16.
+  Idyllic Tutor fetched Opalescence 33 times and Enchanted Evening 20, and the Wave 8 times. Example, game 70: Tutor
+  fetches the Wave on T2; T3 casts Enchantress's Presence with the Wave castable; then Opalescence, a second
+  Opalescence and Enchanted Evening; the Wave is never cast. Mulligans are not the driver (E 6.017 / 5.786 / 6.130
+  at 0 / 1 / 2+ mulligans).
+* **Re-score bound (Q2):** if every game takes the Wave at its earliest castable round and the loop at the earliest
+  Opalescence round after it, E goes **5.992 -> 5.783** (59 games change; per pair min(actual, synthetic),
+  reserve2 cells, W kept). That is what a control-valuing search (stage 3) could buy with today's draws. Stage 3 is
+  where this gets fixed; the replay is not.
+* **The lock itself:** in the 80 games with the loop, 71.4% of pairs are killed BEFORE it arrives, 24.3% are locked
+  and 5.2% kill through it. Every traced kill-through is noncombat or an alternate win: burn, Crackle, Replenish +
+  Purphoros, Treasure Hunt + Land's Edge, Worldfire, Dragonstorm, mill, Maze's End. Locking every one of them would move
+  E by only -0.022.
+* **Harness defects found (both small):** (1) TIMING, under-crediting EE. The loop / Wave act only before untap and at
+  beginning of combat, so creature engines resolved in upkeep or main 1 act untouched: creature_giving's Defense of
+  the Heart -> Massacre Wurm drain, edf's Emiel + Drake + Essence Depleter, Niv-Mizzet, Heliod + Ballista. That costs
+  E 0.0024. It needs an any-time (ETB / activation) point; the after-declare-attackers point on the engine list does
+  not fix it. (2) TARGETING, over-crediting EE. The loop's `exile:...:creature:all` does not target, so it exiles
+  hexproof / shroud creatures a real Wave cannot target. Targeted, the loop is killed through in auras 21 / 21,
+  spirits 20 / 42, beasts 18 / 54 and bruna 20 / 45 (Lightning Greaves) early-loop cells. That is worth E +0.007.
+  `wave:R:counters=inf` is NOT a drop-in replacement: its candidate filter (power > 0, CanAttackFull at beginning of
+  combat) misses bruna's aura-swap attacker and whiteknights' kills. The right loop spec is "every creature that is a
+  legal Wave target".
+* **The 48 `loop_EARLIER_kill` cells** (9 gauntlet games: antilife 24, gods 20, edf 2, two burn decks 1 each) are the
+  gauntlet's goldfish re-searching after the loop changed its board and finding a faster NONCOMBAT line (e.g.
+  antilife casting Reverent Silence for its alternative cost into Tainted Remedy). The search is not monotone under
+  disruption. Not a harness defect.
+* **Breaching:** on the play the T3 attack (8-11 attackers, 49-67 power) is holdable. Exile Maelstrom Wanderer (the
+  only haste granter), then Boarding Parties: under lethal in 15 / 18 attacking games with 3 counters and 18 / 18 with
+  5. The harness ranks by power once, before any exile, and spends counters on Annoyed Altisaurs that cannot attack
+  once Wanderer is gone, so reserve2 holds 13 / 20 (greedy 20 / 20). Once T3 is held the R4 loop always locks. This is
+  the threat-ranking item already on the engine list; worth a few pairs. On the draw breaching is REAL (it kills before
+  our T3). USER: *"It is a genuine bad matchup for almost all of the decks in the suite right now."*
+* **Emrakul:** protection is never consulted by the Wave's target filter (only shroud and hexproof), so Emrakul is a
+  legal target, correctly. In 40 / 40 cyclone and extraturns Wave cells an Eldrazi was a candidate and was exiled at
+  beginning of combat (53 Emrakul and 24 Ulamog exiles), before attackers, so no annihilator. With the loop neither deck
+  is ever killed through.
+* **Not modelled, helping EE:** blocking (5.6). Opalescence is out before W in 198 / 200 games (from round 4.74 on
+  average, about 2 animated bodies of total toughness 6). It is the largest unmeasured item for the creature
+  matchups. Also: Opalescence animating the gauntlet's enchantments, and with Enchanted Evening all its permanents
+  (Land's Edge, Tainted Remedy, Defense of the Heart, Dragon Tempest, Mana Cannons become loop targets; inside the
+  -0.022 bound); instant-speed timing; and the goldfish-fast gauntlet (6.1). **Over-crediting EE:** hexproof
+  (+0.007), protection from white / ward ignored, our own game spending the Wave's counters (S9), and the gauntlet
+  never destroying our enchantments.
