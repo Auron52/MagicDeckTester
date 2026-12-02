@@ -1,3 +1,12 @@
 {
- "entries": []
+ "entries": [
+  {
+   "branch": "wip/wf-cantrip-blue",
+   "head_since": "2026-12-02T03:35:32Z",
+   "host": "839667a3a15d",
+   "id": "839667a3a15d:wip/wf-cantrip-blue",
+   "joined": "2026-12-02T03:35:32Z",
+   "note": "Worldfire triple-suspend Bloom bank: full gate passed"
+  }
+ ]
 }
