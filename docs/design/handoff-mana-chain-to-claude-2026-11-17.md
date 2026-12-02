@@ -18,6 +18,19 @@ validation and land the combined batch with `test/mana_clean.json` and these
 records if clean. See the dated Feat-red section in
 `docs/design/worldfire-residual-cpu-2026-11-30.md`.
 
+Next exact lead while the gate runs: seed `30107526` T4
+(`build/scratch/wf-fresh-30107526.err`, game-index 107526) has three
+APPLY-DROPs on the `land=Scalding Tarn + cast:Ponder` root plan. Its
+continuation casts Feat, then a second Ponder. The engine pays the first
+Ponder from fetched Steam Vents blue, then Feat from Bazaar red and drops
+the second Ponder; the oracle pays the first Ponder by cracking Lotus Bloom
+for blue, keeping two blue floating through Feat for the second Ponder.
+`WfPonderBloomBluePayOn` already adds a Bloom-blue payment sibling for a
+single-Ponder root plan, but `src/ai/TurnSolver.cpp` around line 103280
+requires `land_to_play.empty()`, excluding this Scalding Tarn plan. A scoped
+land variant is an untested lead; first check the exact seed's sibling
+coverage and shipped-play A/B before adopting it.
+
 **Worldfire overnight continuation (2026-12-02 22:00 UTC):** The combined
 double-Ponder blue-bank and Song/Halberdier/Ponder order batch landed as
 `341415795` at 21:11 UTC after held validation (4,473/4,473 unit cases,
