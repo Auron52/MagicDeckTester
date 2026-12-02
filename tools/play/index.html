@@ -6904,6 +6904,16 @@ function xValuePanelHtml(d){
       h+=`<button class="${k===def?'primary':'ghost'}" data-xv="${k}">tap ${k} → draw ${k}${k===def?'  ·  AI':''}</button>`;
     return h+`</div>`;
   }
+  if (d.x_kind==='lifegain_draw'){
+    // Well of Lost Dreams (Clerics D, 2026-12-02): pay {X} (X <= the life just gained), draw X.
+    let h=`<h3>${esc(d.source||'Well of Lost Dreams')} — pay X to draw X?</h3>`;
+    h+=`<div class="sub">You gained <b>${d.life_gained|0}</b> life. Pay up to <b>{${max}}</b> generic mana and draw that many cards (your library: <b>${d.library_size|0}</b>). 0 declines.</div>`;
+    h+=`<div class="tutgrid">`+cardMini(d.source||'')+`</div>`;
+    h+=`<div class="pbtns" style="margin-top:10px;flex-wrap:wrap"><span class="spacer"></span>`;
+    for (let k=0;k<=max;k++)
+      h+=`<button class="${k===def?'primary':'ghost'}" data-xv="${k}">${k===0?'decline':`pay ${k} → draw ${k}`}${k===def?'  ·  AI':''}</button>`;
+    return h+`</div>`;
+  }
   if (d.x_kind==='finale'){
     let h=`<h3>Finale of Devastation — choose X</h3>`;
     h+=`<div class="sub">Pay X, then choose a creature card with mana value X or less from your library or graveyard. At X ≥ 10, your creatures gain +X/+X and haste until end of turn.</div>`;
@@ -6940,6 +6950,7 @@ function commitXValue(d, n){
   if (d.x_kind==='etb_destroy_k'){ pushChoice(d, n, `${d.source}: target ${n} noncreature permanent${n===1?'':'s'}`); return; }
   if (d.x_kind==='finale'){ pushChoice(d, n, `${d.source}: X=${n}`); return; }
   if (d.x_kind==='etb_tap_draw'){ pushChoice(d, n, `${d.source}: tap ${n} Gate${n===1?'':'s'}, draw ${n}`); return; }
+  if (d.x_kind==='lifegain_draw'){ pushChoice(d, n, n>0?`${d.source}: pay ${n}, draw ${n}`:`${d.source}: decline`); return; }
   pushChoice(d, n, `${d.source}: X=${n} → ${d.draw_target==='opponent'?'opponent':'you'} draw${d.draw_target==='opponent'?'s':''}`);
 }
 // Firebreathe amount modal (#4): a combat-phase decision (the viewer's first NON-main-phase breakpoint

@@ -1,0 +1,43 @@
+{
+  "deck": "test/scenarios/decks/ClericsCore.txt",
+  "turn": 5,
+  "on_the_play": true,
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "library_filler": "Emrakul, the Aeons Torn",
+  "library_size": 30,
+  "library_top": [
+    "Voice of the Blessed",
+    "Plains",
+    "Plains"
+  ],
+  "depth": 3,
+  "budget_ms": 200,
+  "active_life": 20,
+  "opponent_life": 20,
+  "max_turns": 8,
+  "battlefield": [
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Well of Lost Dreams"
+    },
+    {
+      "name": "Speaker of the Heavens",
+      "sick": false
+    }
+  ],
+  "hand": [],
+  "_comment": "Well of Lost Dreams (Clerics D): a COMBAT lifelink gain. Speaker of the Heavens (1/1 vigilance lifelink) attacks; its 1 life is a Well event in combat, the searched combat pin (Plan::well_combat_pay) pays {1} and draws Voice of the Blessed; the card drawn in combat opens ClericsProvider's restricted main 2 (MTG_CLERICS_WELL_M2), where Voice ({W}{W}) is cast off the two Plains left. Main 1 holds nothing castable, so main 2 is the only place the line exists.",
+  "expect_log_sequence": [
+    "T5 COMBAT",
+    "T5 MAIN_2 CAST_SPELL Voice of the Blessed"
+  ]
+}

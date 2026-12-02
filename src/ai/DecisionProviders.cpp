@@ -67383,6 +67383,16 @@ bool ProphetActivationLive(const GameState& s)
 // is the post-combat home for the token too. Main 1 keeps both (no main-1 prune). NOT BUILT (disclosed): the
 // opponent's-end-step window, which weakly dominates main 2 for the transform (spawns enter on their turn and
 // surviving Wardens gain from them).
+// Well of Lost Dreams (Clerics D): cards a Well drew IN COMBAT (lifelink: Speaker, Ormendahl, Heliod's grant) are new
+// resources after combat, so the restricted main 2 opens and admits every action (the Sea Creatures Leviathan
+// precedent; the search still branches over all of it, idle pass included). PROVISIONAL -- main 1 vs main 2 is the
+// USER's call. =0 closes the clause.
+bool ClericsWellM2Enabled()
+{
+    static const bool on = EnvOn("MTG_CLERICS_WELL_M2", true);   // DEFAULT ON (PROVISIONAL); =0 closes it
+    return heurarm::Flag(heurarm::CLERICS_WELL_M2, on);
+}
+
 bool ClericsWestvaleM2Enabled()
 {
     static const bool on = EnvOn("MTG_CLERICS_WESTVALE_M2", true);   // DEFAULT ON (PROVISIONAL); =0 closes it
@@ -67427,7 +67437,8 @@ bool IsWestvaleSource(const CardDefinition* d)
 bool ClericsSecondMainLive(const GameState& s)
 {
     return SpeakerSecondMainLive(s) || (ClericsProphetM2Enabled() && ProphetActivationLive(s))
-        || (ClericsWestvaleM2Enabled() && WestvaleActivationLive(s));
+        || (ClericsWestvaleM2Enabled() && WestvaleActivationLive(s))
+        || (ClericsWellM2Enabled() && s.cards_drawn_in_combat > 0);
 }
 
 bool ClericsSecondMainAdmits(const Action& a)
@@ -67454,7 +67465,7 @@ bool ClericsProvider::RestrictedSecondMainLive(const GameState& s) const
 
 bool ClericsProvider::RestrictedSecondMainAdmits(const GameState& s, const Action& a) const
 {
-    (void)s;
+    if (ClericsWellM2Enabled() && s.cards_drawn_in_combat > 0) { return true; }   // Well drew in combat: a full main 2
     return ClericsSecondMainAdmits(a);
 }
 

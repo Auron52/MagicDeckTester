@@ -31,6 +31,10 @@ struct ContPinScope
     ContPinScope(const ContPins* p, GameState& st)
     {
         if (p == nullptr) { return; }
+        // Well of Lost Dreams: a continuation starts after its breakpoint's action, when the outer pin's group is over,
+        // so the outer carry (a gain-capped leftover meant for that group's next event) ends here -- pinned or not, the
+        // same as the executor's re-solve, whose WritePostApplyStatePins zeroes it. Sticky like the ordinal.
+        st.lifegain_draw_carry = 0;
         // THE CONTINUATION'S OWN CAST-TRIGGER PAYMENTS (LOCKSTEP #21). A pinned continuation starts its own
         // ordinal stream: bit i is the i-th optional cast trigger of ITS casts, exactly as the plan enumeration
         // that emitted the variant counted them (EnumeratePlans' Visionary block runs in continuation lists).

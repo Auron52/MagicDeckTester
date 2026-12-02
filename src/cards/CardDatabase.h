@@ -2716,6 +2716,12 @@ struct CardParams
     //                                          life-gain EVENT, plus a `lifegain_counters` viewer
     //                                          decision -- never a searched per-event branch.
     bool lifegain_each_own_creature_counters_that_many = false;
+    //   lifegain_may_pay_draw               -- Well of Lost Dreams: "Whenever you gain life, you may pay {X},
+    //                                          X <= the life gained. If you do, draw X cards." One trigger per
+    //                                          copy per life-gain EVENT, settled after FireLifegainWatchers'
+    //                                          walk; X is SEARCHED (Plan::mihail_pay_choice slots in the main
+    //                                          phase, Plan::well_combat_pay in combat), never a provider pick.
+    bool lifegain_may_pay_draw = false;
     bool lifegain_counters_once_each_turn              = false;
     //   lifegain_counters_subtypes          -- subtype OR-filter on the RECIPIENTS of the line
     //                                          above. EMPTY = every creature you control, so

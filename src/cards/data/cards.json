@@ -20725,6 +20725,18 @@
    "parameters": {
     "transform_front_name": "Westvale Abbey"
    }
+  },
+  {
+   "name": "Well of Lost Dreams",
+   "mana_cost": "{4}",
+   "types": ["Artifact"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Whenever you gain life, you may pay {X}, where X is less than or equal to the amount of life you gained. If you do, draw X cards. [lifegain_may_pay_draw: one trigger per Well per life-gain EVENT (CR 119.10), resolved in the shared FireLifegainWatchers from the one GainLife hook, so the executor and the rollout stay in lockstep. The payment is settled AFTER the watcher walk (no permanent moves mid-walk). X is generic and paid with TapForCostDirect(for_creature=false), so Cavern of Souls pays only {C}; Glowrider taxes the Well's CAST ({5}), never the trigger (an ability). Several Wells on one event are folded to one total (identical triggers, nothing between them; CR 119.10 caps each at the amount gained). X IS SEARCHED: a main-phase pin (Plan::mihail_pay_choice, its uint8 slot k = the X budget injected at the k-th Well event of the plan's apply; an unspent budget carries to the next event) fanned at every predicted life-gain group's first event, X = 1..min(mana, gain); a combat pin (Plan::well_combat_pay, the total X over the combat's lifelink events). Unpinned = decline inside the search window; beyond the horizon (a greedy playout plan's PaySpare) it pays the largest X that keeps the rest of the line payable. Drawn cards open the site-10 put-in-hand breakpoint, so they are castable in the same main; cards drawn in combat open the Clerics provider's post-combat main. Human play: x_value kind lifegain_draw (0..min(gained, affordable)). [PARTIAL: an UPKEEP gain (an opponent spawn entering at our untap under Soul Warden) is DECLINED -- no next-upkeep pin yet (disclosed).]]",
+   "template": "custom",
+   "parameters": {
+    "lifegain_may_pay_draw": true
+   }
   }
 ]
 }

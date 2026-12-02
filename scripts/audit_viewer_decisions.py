@@ -654,6 +654,11 @@ MANIFEST = {
     # the `x_value` prompt (x_kind etb_tap_draw), WHICH Gates the `target` board picks that follow
     # (g_play_loyalty_chooser), both at FireOwnEtbTriggersBody (shared executor + rollout/viewer apply).
     "etb_tap_subtype_draw":           ("x_value",     truthy),
+    # ---- Clerics D (2026-12-02) ----
+    # Well of Lost Dreams' "you may pay {X} (X <= life gained), draw X": the `x_value` prompt (x_kind lifegain_draw,
+    # target 6) at FireLifegainWatchers' Well settle (shared executor + rollout/viewer apply), once per Well per
+    # life-gain event and only when {1} is payable; default = the searched pin's X, else 0.
+    "lifegain_may_pay_draw":          ("x_value",     truthy),
     # Archdruid's Charm mode 3 "Exile target artifact or enchantment": the MODE and its TARGET are cast
     # variants (one per legal artifact/enchantment, Action::tutor_target "AX<n>") in HUMAN play; the deck
     # provider withholds the mode autonomously (OffersModalExileArtEnch -- every legal target is our own).

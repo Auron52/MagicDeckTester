@@ -55,6 +55,12 @@ struct MihailPayChoices
     bool IsPinned() const { return pinned; }
     bool Paid(std::size_t ordinal) const
     { return pinned && ordinal < bits.size() && bits[ordinal] != 0; }
+    // WELL OF LOST DREAMS (lifegain_may_pay_draw) rides the same pin with its own reading: slot k is the X BUDGET
+    // injected at the k-th Well life-gain event of the apply (0..255; an unspent budget carries forward in
+    // GameState::lifegain_draw_carry). The ordinal cursor is scripted_mihail_trigger_ordinal, shared because no
+    // list runs a Well beside a Mihail-type or Visionary source (the fans stand down when they meet; disclosed).
+    std::uint8_t Amount(std::size_t ordinal) const
+    { return (pinned && ordinal < bits.size()) ? bits[ordinal] : static_cast<std::uint8_t>(0); }
     void Clear()
     {
         pinned = false; bits.clear();
@@ -85,7 +91,11 @@ struct MihailPayChoices
     {
         std::string result;
         result.reserve(bits.size());
-        for (std::uint8_t bit : bits) { result.push_back(bit ? '1' : '0'); }
+        for (std::uint8_t bit : bits)
+        {
+            if (bit <= 9) { result.push_back(static_cast<char>('0' + bit)); }   // a Well X budget may exceed 1
+            else { result += "(" + std::to_string(static_cast<int>(bit)) + ")"; }
+        }
         return result;
     }
     bool operator==(const MihailPayChoices& other) const

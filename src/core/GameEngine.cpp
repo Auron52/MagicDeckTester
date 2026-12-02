@@ -464,6 +464,10 @@ void GameEngine::UntapStep(GameState& state)
     state.scripted_combat_landfall_target = -1;     // ...and the combat landfall-target rank (same lockstep)
     state.scripted_combat_transform = -1;           // ...and Bloodline Keeper's combat transform (same lockstep)
     state.scripted_militia_pride_pay = -1;
+    state.scripted_well_combat_pay = -1;    // Well of Lost Dreams (both turn-start sites)
+    state.well_combat_paid = 0;
+    state.lifegain_draw_carry = 0;
+    state.cards_drawn_in_combat = 0;
     state.scripted_mihail_pay_choice.Clear();
     state.scripted_mihail_trigger_ordinal = 0;
     state.scripted_attack_put = -1;     // Ilharg's searched attack put (same lockstep)

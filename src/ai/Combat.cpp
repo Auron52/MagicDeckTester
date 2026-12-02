@@ -438,7 +438,10 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
         // Lifelink: one life-gain EVENT per lifelinking member of THIS step (CR 510.2, 702.15b,
         // 119.10). After a first step, its watchers (Thune / Pridemate counters, a threshold anthem)
         // are what the regular step reads.
-        for (int amt : step_lifelink) { GainLife(state, active, amt); }
+        {
+            LifegainCombatScope _wc;   // Well of Lost Dreams: a combat gain reads the combat pin
+            for (int amt : step_lifelink) { GainLife(state, active, amt); }
+        }
         if (!first_step)
         {
             // The attack-trigger hooks the single-step path fires after its damage loop -- once, after
@@ -693,7 +696,13 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
     // Lifelink (deferred, see pending_lifelink): one GainLife per lifelinking attacker, in attack
     // order. GainLife's watchers only add counters -- they never add or remove a permanent -- so
     // the `attackers` pointers consumed below stay valid.
-    for (int amt : pending_lifelink) { GainLife(state, active, amt); }
+    {
+        LifegainCombatScope _wc;   // Well of Lost Dreams: a combat gain reads the combat pin
+        for (int amt : pending_lifelink) { GainLife(state, active, amt); }
+    }
+    // The combat's Well of Lost Dreams pin is spent once its last damage step's gains have resolved: clearing it here
+    // lets every pin at or above what the combat could pay reach ONE state (and key), so the dedup collapses them.
+    if (state.scripted_well_combat_pay >= 0) { state.scripted_well_combat_pay = -1; state.well_combat_paid = 0; }
 
     // Attack triggers (e.g. Leeching Sliver: each attacking Sliver costs the opponent 1 life).
     // Life LOSS, not combat damage: it still marks the lost-life flag (which drives spectacle), and
@@ -801,6 +810,7 @@ static bool FbProbeCombat(GameState& probe, std::vector<int>& idx, FbPayer payer
     int exalted = (static_cast<int>(idx.size()) == 1) ? CountExalted(probe.battlefield, active) : 0;
     if (exalted > 0)   // the trailing doublers cast after exalted (MTG_DOUBLER_AFTER_EXALTED), as the combat sites
     { exalted += DoublerDeferExaltedExtra(probe, probe.battlefield[static_cast<std::size_t>(idx[0])], exalted); }
+    WellDrawSuppressScope _nowell;   // a lethality probe: no Well ordinal, no prompt
     ResolveCombatDamage(probe, idx, exalted, /*collect_descs=*/false);
     return probe.Opponent().life <= 0 || dmgev::OpponentLostRaw(probe);
 }

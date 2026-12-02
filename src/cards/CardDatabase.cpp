@@ -2221,6 +2221,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.lifegain_each_own_creature_counters_that_many =
         params.value("lifegain_each_own_creature_counters_that_many", false);
     p.lifegain_counters_once_each_turn     = params.value("lifegain_counters_once_each_turn", false);
+    p.lifegain_may_pay_draw                = params.value("lifegain_may_pay_draw", false);   // Well of Lost Dreams
     for (const std::string& s : params.value("lifegain_counters_subtypes", json::array()))
         p.lifegain_counters_subtypes.push_back(s);
     p.lifegain_target_own_counter         = params.value("lifegain_target_own_counter", false);

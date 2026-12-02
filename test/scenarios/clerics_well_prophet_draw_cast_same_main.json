@@ -1,0 +1,64 @@
+{
+  "deck": "test/scenarios/decks/ClericsCore.txt",
+  "turn": 5,
+  "on_the_play": true,
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "library_filler": "Emrakul, the Aeons Torn",
+  "library_size": 30,
+  "library_top": [
+    "Voice of the Blessed",
+    "Plains",
+    "Plains",
+    "Plains"
+  ],
+  "depth": 3,
+  "budget_ms": 200,
+  "active_life": 20,
+  "opponent_life": 11,
+  "max_turns": 8,
+  "battlefield": [
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Well of Lost Dreams"
+    },
+    {
+      "name": "Ancestor's Prophet",
+      "sick": true
+    },
+    {
+      "name": "Soul Warden",
+      "sick": true
+    },
+    {
+      "name": "Soul Warden",
+      "sick": true
+    },
+    {
+      "name": "Soul Warden",
+      "sick": true
+    },
+    {
+      "name": "Soul Warden",
+      "sick": true
+    }
+  ],
+  "hand": [],
+  "_comment": "Well of Lost Dreams (Clerics D): Prophet's +10 is ONE life-gain event; the searched X pays {1} at it and draws Voice of the Blessed, and the site-10 hand-entry breakpoint re-solves the rest of main 1 so Voice ({W}{W}) is cast off the three Plains left. Its entry fires the four Wardens (four more Well events, declined or paid by the continuation's own pin) and Voice takes a counter per gain -> a 6/6 flier. T6: 4 Wardens + Prophet + Voice >= 11. Without the same-main cast Voice would arrive T6 at the earliest (summoning sick) and the board deals 5 on T6.",
+  "expect_log_sequence": [
+    "T5 MAIN_1 ABILITY Ancestor's Prophet",
+    "T5 MAIN_1 CAST_SPELL Voice of the Blessed"
+  ],
+  "expect_win_turn": 6
+}

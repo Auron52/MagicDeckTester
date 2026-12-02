@@ -1598,6 +1598,27 @@ struct GameState
     std::int8_t              scripted_legend_keep = 0;
     // Militia's Pride payment count, installed by the pre-combat plan and consumed at attack triggers.
     std::int16_t             scripted_militia_pride_pay = -1;
+    // WELL OF LOST DREAMS (lifegain_may_pay_draw; Clerics D, 2026-12-02), in the padding before the Mihail pin:
+    //   scripted_well_combat_pay -- Plan::well_combat_pay, the searched TOTAL X paid over this combat's lifelink
+    //     gain events (-1 = unpinned: decline, or the playout's spare policy). Written write-when-set by
+    //     WritePostApplyStatePins, cleared with the combat pins at both turn starts.
+    //   well_combat_paid -- how much of it the combat has paid so far (the count fold's cursor).
+    //   lifegain_draw_carry -- the main-phase pin's unspent X budget, carried to the next Well event (reset with the
+    //     ordinal at every pin write; kept across a breakpoint resume, like the ordinal).
+    //   cards_drawn_in_combat -- cards a Well drew during this turn's combat (opens the Clerics provider's main 2).
+    // All four are FUTURE-DETERMINING within the turn: folded value-gated into the sim / dominance / state keys.
+    std::int8_t              scripted_well_combat_pay = -1;
+    std::uint8_t             well_combat_paid = 0;
+    std::uint8_t             lifegain_draw_carry = 0;
+    std::uint8_t             cards_drawn_in_combat = 0;
+    std::uint64_t WellStateWord() const   // 0 when every Well field is at rest (the value gate)
+    {
+        if (scripted_well_combat_pay < 0 && well_combat_paid == 0 && lifegain_draw_carry == 0 && cards_drawn_in_combat == 0)
+        { return 0; }
+        return (static_cast<std::uint64_t>(static_cast<std::uint8_t>(scripted_well_combat_pay)) << 24)
+             | (static_cast<std::uint64_t>(well_combat_paid) << 16)
+             | (static_cast<std::uint64_t>(lifegain_draw_carry) << 8) | cards_drawn_in_combat | (1ull << 32);
+    }
     MihailPayChoices        scripted_mihail_pay_choice; // one entry per trigger in resolution order
     std::size_t             scripted_mihail_trigger_ordinal = 0;
     // Ilharg, the Raze-Boar's attack put (Plan::attack_put_choice, Boars I5a): a per-turn COMBAT PIN.

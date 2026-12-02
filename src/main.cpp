@@ -6174,6 +6174,20 @@ static void WriteXValueDecisionJson(std::ostream& os, const GameState& s, const 
         d.Note("reply how many untapped Gates to tap (0..max_x); you draw a card for each. You then choose each Gate on the board. Tapped Gates cannot make mana this turn.");
         return;
     }
+    if (target == 6)
+    {
+        // Well of Lost Dreams (Clerics D): "Whenever you gain life, you may pay {X}, where X is less than or equal to
+        // the amount of life you gained. If you do, draw X cards." Asked once per Well per life-gain event, only when
+        // {1} is payable; max_x = min(life gained, what the pool pays now, library). The lethal_x slot carries the
+        // life gained.
+        d.Type("x_value").Source(source).Turn(s).Board(s)
+         .Word("x_kind", "lifegain_draw").Int("life_gained", lethal_x).Int("min_x", 0).Int("max_x", max_x);
+        d.Int("library_size", static_cast<int>(s.ActivePlayer().library.size()));
+        d.HeuristicDefault(default_x);
+        d.Note("reply the X to pay for " + source + " (0.." + std::to_string(max_x) + "; you gained "
+               + std::to_string(lethal_x) + " life): pay {X} generic and draw X cards. 0 declines.");
+        return;
+    }
     if (target == 4)
     {
         d.Type("x_value").Source(source).Turn(s).Board(s)

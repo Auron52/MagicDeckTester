@@ -710,7 +710,10 @@ static_assert(sizeof(Player) == 224,
 // +16 bytes (2026-11-29, Treefolk): wider upkeep reveal pin for Leaf-Crowned Elder's nested tutor choices.
 // +0 bytes (2026-12-01, Walls): `deck_has_toughness_damage` (a bool in the hole after deck_has_least_power_destroy)
 // -- a DECK CONSTANT stamped once in StampDeckTraits, nothing to fold.
-static_assert(sizeof(GameState) == 1792,   // Library seals (+24) and wider upkeep reveal pin (+16)
+// +8 bytes (2026-12-02, Clerics D, Well of Lost Dreams): scripted_well_combat_pay / well_combat_paid /
+// lifegain_draw_carry / cards_drawn_in_combat (4 bytes after scripted_militia_pride_pay; the hole was not wide
+// enough) -- FOLDED in Build() value-gated through GameState::WellStateWord().
+static_assert(sizeof(GameState) == 1800,   // + Well of Lost Dreams' four bytes (+8 with alignment)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -1179,6 +1182,8 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         s.scripted_mihail_pay_choice.FoldValues(fold);
         fold(0x1A64000000ull + static_cast<std::uint64_t>(s.scripted_mihail_trigger_ordinal));
     }
+    // Well of Lost Dreams' combat pin, its cursor, the main pin's carry and the combat draws (value-gated).
+    if (const std::uint64_t wk = s.WellStateWord(); wk != 0) { fold(0x1A65000000ull ^ wk); }
     // Prophets' combat choices remain live until their corresponding damage triggers resolve.
     // Only the unconsumed suffix can affect this state's future.
     if (s.scripted_prophets_sac_cursor < static_cast<int>(s.scripted_prophets_sac.size()))

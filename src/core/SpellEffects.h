@@ -11680,6 +11680,174 @@ inline int CountLifegainCounterRecipients(const GameState& state, int player, co
     return n;
 }
 
+// ---- WELL OF LOST DREAMS (lifegain_may_pay_draw; Clerics D, 2026-12-02) ------------------------------------------
+// "Whenever you gain life, you may pay {X}, where X is less than or equal to the amount of life you gained. If you do,
+// draw X cards." Settled by FireLifegainWatchers AFTER its battlefield walk (the walk must never move a permanent), once
+// per life-gain EVENT for every Well we control: the copies' triggers resolve back to back with nothing castable between
+// them and pay generic mana for the same top cards, so only their TOTAL is a decision (the count fold; each copy's X is
+// capped by the gain, so the total is capped by gain x copies).
+//   * MAIN PHASE: the searched pin (Plan::mihail_pay_choice read as X budgets, MihailPayChoices::Amount): event k of the
+//     apply (scripted_mihail_trigger_ordinal, shared -- no list runs a Well beside a Mihail-type / Visionary source)
+//     injects slot k; whatever the event cannot pay (gain cap, mana) carries to the next event (lifegain_draw_carry).
+//   * COMBAT (LifegainCombatScope, Combat.cpp's lifelink gains): the combat total (scripted_well_combat_pay), consumed
+//     across the combat's events (well_combat_paid). Cards drawn here are counted in cards_drawn_in_combat.
+//   * UNPINNED: decline inside the search window. A greedy beyond-horizon plan (MihailPayChoices::PaySpare, set by
+//     MarkPlayoutPayDraw) pays the LARGEST X whose payment leaves the rest of the line payable (PayDrawPlayoutSpare;
+//     USER 2026-11-27's Visionary ruling extended to the Well -- an OPEN user question, surfaced). An upkeep gain (an
+//     opponent spawn entering at our untap under Soul Warden) finds the pin cleared and declines [PARTIAL: no
+//     next-upkeep pin yet].
+//   * HUMAN: x_value kind lifegain_draw (target 6), offered only when {1} is payable; 0..min(gain x copies, mana,
+//     library); default = the pin's X.
+// Executor and rollout both reach this through the one GainLife hook, so they are in lockstep by construction.
+// Projections (ProjectEnterLifegain, the combat damage probe) run under WellDrawSuppressScope: no ordinal, no prompt.
+inline thread_local bool g_lifegain_combat_scope = false;
+inline thread_local int  g_well_draw_suppress    = 0;
+struct LifegainCombatScope
+{
+    bool prev;
+    LifegainCombatScope() : prev(g_lifegain_combat_scope) { g_lifegain_combat_scope = true; }
+    ~LifegainCombatScope() { g_lifegain_combat_scope = prev; }
+    LifegainCombatScope(const LifegainCombatScope&) = delete;
+    LifegainCombatScope& operator=(const LifegainCombatScope&) = delete;
+};
+struct WellDrawSuppressScope
+{
+    WellDrawSuppressScope() { ++g_well_draw_suppress; }
+    ~WellDrawSuppressScope() { --g_well_draw_suppress; }
+    WellDrawSuppressScope(const WellDrawSuppressScope&) = delete;
+    WellDrawSuppressScope& operator=(const WellDrawSuppressScope&) = delete;
+};
+// The largest X in [0, cap] whose {X} the pool pays right now (generic, for_creature = false: Cavern pays only {C}).
+// Affordability is monotone in X, so a binary search over probe copies.
+inline int WellMaxAffordableX(const GameState& state, int cap)
+{
+    if (cap <= 0) { return 0; }
+    TapSpeculationScope _spec;   // probes: no play events from their payments
+    int lo = 0, hi = cap;
+    while (lo < hi)
+    {
+        const int mid = (lo + hi + 1) / 2;
+        GameState probe = state;
+        ManaCost c;
+        c.generic = mid;
+        if (TapForCostDirect(probe, c, /*for_creature=*/false)) { lo = mid; } else { hi = mid - 1; }
+    }
+    return lo;
+}
+// THE FAN'S PROBE (TurnSolver's AppendSubdecisionAxes): the main-phase pin addresses Well events by ORDINAL, so the
+// fan reads each base plan's ordinals off a real apply instead of predicting them -- the same stream the executor and
+// the rollout advance, so no payment the line can make is left unaddressed by a mispredicted group start. While a
+// recorder is installed every main-phase Well event DECLINES (the base plan is unpinned: the stream it records is the
+// one every variant walks up to its first paid event) and is recorded with its gain cap (gain x copies, library), the
+// pool's affordable X at that moment, and an ACTION STAMP (casts, land drops, our tapped and our permanent counts) that
+// differs between two plan actions and does not move inside one action's enter cascade while the Well declines.
+struct WellProbeEvent { std::size_t ord; int cap; int afford; std::uint64_t stamp; };
+inline thread_local std::vector<WellProbeEvent>* g_well_probe = nullptr;
+inline std::uint64_t WellActionStamp(const GameState& state, int player)
+{
+    std::uint64_t tapped = 0, own = 0;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index != player) { continue; }
+        ++own;
+        if (q.tapped) { ++tapped; }
+    }
+    return (static_cast<std::uint64_t>(state.spells_cast_this_turn & 0xFFFF) << 48)
+         ^ (static_cast<std::uint64_t>(state.players[player].lands_played_this_turn & 0xFF) << 40)
+         ^ (tapped << 20) ^ own;
+}
+inline void ResolveWellLifegainDraw(GameState& state, int player, int amount, int wells, const std::string& src_name)
+{
+    if (g_well_draw_suppress > 0 || amount <= 0 || wells <= 0) { return; }
+    if (player != state.active_player_index) { return; }   // goldfish: our gains happen on our turn
+    if (g_well_probe != nullptr && !g_lifegain_combat_scope)
+    {
+        const int cap = std::min({ amount * wells, static_cast<int>(state.players[player].library.size()), 255 });
+        g_well_probe->push_back(WellProbeEvent{ state.scripted_mihail_trigger_ordinal++, cap,
+                                                WellMaxAffordableX(state, 255),
+                                                WellActionStamp(state, player) });
+        return;   // declines: the recorded stream is the unpinned base plan's
+    }
+    const bool combat = g_lifegain_combat_scope;
+    bool pinned = false;
+    int budget = 0;
+    if (combat)
+    {
+        pinned = state.scripted_well_combat_pay >= 0;
+        if (pinned) { budget = std::max(0, static_cast<int>(state.scripted_well_combat_pay) - static_cast<int>(state.well_combat_paid)); }
+    }
+    else
+    {
+        const std::size_t ord = state.scripted_mihail_trigger_ordinal++;
+        pinned = state.scripted_mihail_pay_choice.IsPinned();
+        budget = static_cast<int>(state.lifegain_draw_carry) + state.scripted_mihail_pay_choice.Amount(ord);
+    }
+    Player& pl = state.players[player];
+    const int cap = std::min({ amount * wells, static_cast<int>(pl.library.size()), 255 });
+    int x = std::min(budget, cap);
+    if (x > 0) { x = WellMaxAffordableX(state, x); }
+    std::vector<int> held;   // attack-ready creatures the spare payment must not tap (PayDrawPlayoutSpare)
+    if (!pinned && x == 0 && cap > 0 && state.scripted_mihail_pay_choice.PaySpare())
+    {
+        for (int t = WellMaxAffordableX(state, cap); t >= 1; --t)
+        {
+            ManaCost c;
+            c.generic = t;
+            if (PayDrawPlayoutSpare(state, player, c, state.scripted_mihail_pay_choice, &held)) { x = t; break; }
+        }
+    }
+    if (g_play_x_value_chooser != nullptr && !g_tap_speculating)
+    {
+        const int afford = WellMaxAffordableX(state, cap);
+        if (afford >= 1)
+        {
+            const int h = (*g_play_x_value_chooser)(state, player, src_name, /*target=*/6, afford,
+                                                    std::min(x, afford), /*life gained=*/amount);
+            if (h >= 0 && h <= afford) { x = h; held.clear(); }
+        }
+    }
+    // The carry holds only what the GAIN cap left unpaid: a budget the pool could not pay now cannot be paid later in
+    // the same apply (mana does not grow mid-line), so dropping it makes every pin above the affordable X reach the
+    // same state as the affordable X (one key -> the dedup collapses them) instead of a distinct, equivalent carry.
+    const int mana_short = std::max(0, std::min(budget, cap) - x);
+    int paid = 0;
+    if (x > 0)
+    {
+        ManaCost c;
+        c.generic = x;
+        PayDrawSetTapped(state, held, true);   // empty unless the spare test held attackers
+        const bool ok = TapForCostDirect(state, c, /*for_creature=*/false);
+        PayDrawSetTapped(state, held, false);
+        if (ok)
+        {
+            paid = x;
+            Player& vp = state.players[player];
+            const std::size_t before = vp.hand.size();
+            const int drawn = DrawIntoHand(state, player, x, HandEntryReason::Draw);
+            vp.cards_drawn_this_turn += drawn;
+            if (combat) { state.cards_drawn_in_combat = static_cast<std::uint8_t>(std::min(255, state.cards_drawn_in_combat + drawn)); }
+            if (g_play_draw_sink)
+            {
+                for (std::size_t hi = before; hi < vp.hand.size(); ++hi)
+                { g_play_draw_sink->push_back({ state.turn_number, vp.hand[hi].m_name.str() }); }
+            }
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "trigger", src_name + " (gained " + std::to_string(amount)
+                              + "): paid {" + std::to_string(x) + "}, drew " + std::to_string(drawn));
+            }
+        }
+    }
+    if (combat)
+    {
+        if (pinned) { state.well_combat_paid = static_cast<std::uint8_t>(std::min(255, state.well_combat_paid + paid)); }
+    }
+    else if (pinned)
+    {
+        state.lifegain_draw_carry = static_cast<std::uint8_t>(std::clamp(budget - paid - mana_short, 0, 255));
+    }
+}
+
 inline void FireLifegainWatchers(GameState& state, int player, int amount)
 {
     // Speculative-tap regions save/restore LIFE around phantom taps but not counters; no
@@ -11698,7 +11866,8 @@ inline void FireLifegainWatchers(GameState& state, int player, int amount)
             || qp.lifegain_each_own_creature_counters > 0
             || qp.lifegain_each_own_creature_counters_that_many   // Nykthos Paragon
             || qp.lifegain_target_own_counter
-            || qp.lifegain_target_opp_loses_that_much || qp.lifegain_each_opp_loses > 0)
+            || qp.lifegain_target_opp_loses_that_much || qp.lifegain_each_opp_loses > 0
+            || qp.lifegain_may_pay_draw)   // Well of Lost Dreams
         { any = true; break; }
     }
     if (!any) { return; }
@@ -11723,6 +11892,8 @@ inline void FireLifegainWatchers(GameState& state, int player, int amount)
     // never run it at all.
     int  once_budget   = 0;
     bool once_resolved = false;
+    int  wells         = 0;   // Well of Lost Dreams copies: settled after the walk (ResolveWellLifegainDraw)
+    std::string well_name;
     for (int i = 0; i < n; ++i)
     {
         if (state.battlefield[i].controller_index != player) { continue; }
@@ -11731,6 +11902,7 @@ inline void FireLifegainWatchers(GameState& state, int player, int amount)
         const CardDefinition* wd = CardDatabase::Instance().LookupCached(state.battlefield[i].card);
         if (!wd) { continue; }
         const CardParams& wp = wd->params;
+        if (wp.lifegain_may_pay_draw) { ++wells; if (well_name.empty()) { well_name = wd->card.m_name.str(); } }
         // "put a +1/+1 counter on this creature" (Ajani's Pridemate / Voice of the Blessed / token).
         if (wp.lifegain_self_counters > 0)
         {
@@ -11898,6 +12070,7 @@ inline void FireLifegainWatchers(GameState& state, int player, int amount)
     }
     if (log && !ev.empty())
     { EmitPlayEvent(state.turn_number, "trigger", "\xE2\x9D\xA4\xEF\xB8\x8F life gained: " + ev); }
+    if (wells > 0) { ResolveWellLifegainDraw(state, player, amount, wells, well_name); }
 }
 
 // "Whenever another creature you control dies, you gain N" (Daxos, Blessed by the Sun). Called

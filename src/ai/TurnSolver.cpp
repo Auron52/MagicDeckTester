@@ -1055,6 +1055,7 @@ static bool PlanHasCombatPin(const TurnSolver::Plan& p)
         || p.combat_crack_choice >= 0          // ...and the in-combat Khalni crack
         || p.combat_transform_choice >= 0      // ...and Bloodline Keeper's in-combat transform (Vampires B)
         || p.militia_pride_pay_choice >= 0
+        || p.well_combat_pay >= 0              // Well of Lost Dreams' combat X (Clerics D)
         || p.attack_put_choice != -1           // Ilharg's attack put (I5a)
         || p.legend_keep_turn != 0             // the turn's legend-rule keep (Boars LK)
         || p.attack_attach_choice >= 0         // Raubahn's attack attach: read in THIS combat only
@@ -1758,6 +1759,7 @@ inline void Record(const GameState& s, const TurnSolver::Plan& first, const Turn
     pl("fbhold", first.fb_hold_choice != dup.fb_hold_choice);
     pl("ctransform", first.combat_transform_choice != dup.combat_transform_choice);
     pl("pridepay", first.militia_pride_pay_choice != dup.militia_pride_pay_choice);
+    pl("wellpay", first.well_combat_pay != dup.well_combat_pay);
     pl("mihailpay", first.mihail_pay_choice != dup.mihail_pay_choice);
     pl("attackput", first.attack_put_choice != dup.attack_put_choice);
     pl("legendkeep", first.legend_keep_turn != dup.legend_keep_turn);
@@ -17499,6 +17501,7 @@ static int ProjectPlanWalk(GameState& t, const GameState& state, const std::vect
                            const std::vector<int>& sel, bool pump, bool life, bool lord, bool board_lord)
 {
     RevealLogPause _rlp;   // a projection: no play events, no human choosers
+    WellDrawSuppressScope _nowell;   // a projection: no Well of Lost Dreams ordinal or payment
     const int active = t.active_player_index;
     std::vector<int> order;
     PlanCastOrder(state, cands, sel, order);
@@ -33895,6 +33898,8 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
     { fold(0x1A610000ull + static_cast<uint64_t>(static_cast<uint32_t>(p.combat_transform_choice + 2))); }
     if (p.militia_pride_pay_choice != -1)
     { fold(0x1A620000ull + static_cast<uint64_t>(static_cast<uint32_t>(p.militia_pride_pay_choice + 2))); }
+    if (p.well_combat_pay != -1)
+    { fold(0x1A650000ull + static_cast<uint64_t>(static_cast<uint32_t>(p.well_combat_pay + 2))); }
     if (p.mihail_pay_choice.IsPinned() || p.mihail_pay_choice.PaySpare())
     { fold(0x1A630000ull); p.mihail_pay_choice.FoldValues(fold); }
     if (p.attack_put_choice != -1)
@@ -34226,6 +34231,7 @@ static bool IsApplyEmptyPlan(const TurnSolver::Plan& p)
         && p.land_search_pins.empty() && p.attack_land_search_choice == -1
         && p.upkeep_land_search_choice == -1 && p.combat_crack_choice == -1
         && p.combat_transform_choice == -1 && p.militia_pride_pay_choice == -1 && !p.mihail_pay_choice.IsPinned()
+        && p.well_combat_pay == -1
         && p.attack_put_choice == -1 && p.legend_keep_turn == 0 && p.upkeep_legend_keep_choice == -1
         && p.early_ondemand_crack == -1
         && p.land_search_act_slot == -1
@@ -34303,6 +34309,7 @@ static bool PlanIsAxisVariantExceptOrder(const TurnSolver::Plan& p)
         || p.upkeep_land_search_choice >= 0 || p.combat_crack_choice >= 0
         || p.combat_transform_choice >= 0   // Bloodline Keeper's in-combat transform (Vampires B)
         || p.militia_pride_pay_choice >= 0
+        || p.well_combat_pay >= 0
         || p.mihail_pay_choice.IsPinned()
         || p.attack_put_choice != -1
         || p.legend_keep_turn != 0   // the turn's legend-rule keep (Boars LK): an inert twin lands on its base's state
@@ -35307,6 +35314,7 @@ inline std::uint64_t PlanH(const TurnSolver::Plan& p, int ax)
     }
     const int extra[] = { p.discard_choice, p.dig_choice, p.scry_choice, p.tutor_choice, p.fb_hold_choice,
                           p.landfall_target_choice, p.combat_transform_choice, p.militia_pride_pay_choice,
+                          p.well_combat_pay,
                           p.tapmode_choice,
                           p.freshmode_choice, p.vial_charge_choice, p.atk_dork_release, p.bounce_choice,
                           p.etbdig_choice, p.etbcounter_choice, p.ponder_choice, p.putback_choice,
@@ -66170,6 +66178,7 @@ namespace solvememo
             || a.combat_crack_choice != b.combat_crack_choice
             || a.combat_transform_choice != b.combat_transform_choice
             || a.militia_pride_pay_choice != b.militia_pride_pay_choice
+            || a.well_combat_pay != b.well_combat_pay
             || a.mihail_pay_choice != b.mihail_pay_choice
             || a.attack_put_choice != b.attack_put_choice
             || a.legend_keep_turn != b.legend_keep_turn
@@ -68042,8 +68051,11 @@ static bool SubsetHasUncastHasteRider(const std::vector<Action>& cands, const st
 static void MarkPlayoutPayDraw(const GameState& state, bool is_pre_combat, TurnSolver::Plan& p)
 {
     if (p.mihail_pay_choice.IsPinned() || HumanPlayActive()) { return; }
+    // Well of Lost Dreams (lifegain_may_pay_draw) reads the same playout policy: an unpinned Well event of a greedy
+    // plan pays the largest spare X (ResolveWellLifegainDraw), in main 1, its combat and main 2 (not at upkeep).
     auto is_pay_draw = [](const CardDefinition* d)
-    { return d != nullptr && d->params.cast_subtype_pay_draw_cost.has_value() && !d->params.cast_trigger_subtype.empty(); };
+    { return d != nullptr && ((d->params.cast_subtype_pay_draw_cost.has_value() && !d->params.cast_trigger_subtype.empty())
+                              || d->params.lifegain_may_pay_draw); };
     bool live = false;
     for (const Permanent& q : state.battlefield)
     {
@@ -79422,8 +79434,10 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
     // child resumed at ordinal 0, paid again and drew Wirewood Lodge -- a world one card ahead, scored as a
     // T5 kill that realised T6 ([fd-diverge] proven_at_turn=3).
     const std::size_t resume_trigger_ordinal = state.scripted_mihail_trigger_ordinal;
+    const std::uint8_t resume_draw_carry = state.lifegain_draw_carry;   // Well of Lost Dreams: the same cursor class
     TurnSolver::WritePostApplyStatePins(state, plan);
-    if (bp_resume != nullptr) { state.scripted_mihail_trigger_ordinal = resume_trigger_ordinal; }
+    if (bp_resume != nullptr)
+    { state.scripted_mihail_trigger_ordinal = resume_trigger_ordinal; state.lifegain_draw_carry = resume_draw_carry; }
     // Searched cleanup discard: same reasoning -- the shed happens in SimulateEndAndStartNextTurn,
     // after this function returns, so it rides the STATE rather than a scoped guard. (The executor
     // holds this one, and the Vial charge below, in AIEngine members.)
@@ -89460,6 +89474,10 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     state.scripted_combat_landfall_target = -1;    // ...and the combat landfall-target rank (same lockstep)
     state.scripted_combat_transform = -1;          // ...and Bloodline Keeper's combat transform (same lockstep)
     state.scripted_militia_pride_pay = -1;
+    state.scripted_well_combat_pay = -1;    // Well of Lost Dreams (both turn-start sites)
+    state.well_combat_paid = 0;
+    state.lifegain_draw_carry = 0;
+    state.cards_drawn_in_combat = 0;
     state.scripted_mihail_pay_choice.Clear();
     state.scripted_mihail_trigger_ordinal = 0;
     state.scripted_attack_put = -1;                // Ilharg's searched attack put (same lockstep)
@@ -100073,6 +100091,31 @@ static bool PlanLandPutFoldsInert(const GameState& state, const TurnSolver::Plan
 static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p, bool look_top_route)
 {
     int mask = 0;
+    // Site 10, WELL OF LOST DREAMS (lifegain_may_pay_draw): a plan whose searched X pins a Well payment draws X cards
+    // mid-line -- the site-10 put-in-hand / hand-entry breakpoint arms off the hand growing, and this is its route into
+    // the variant machinery (the canon audit's `unreachable` stays 0). Keyed on the PIN, not on the watcher: an unpinned
+    // Well declines inside the search window, so it draws nothing and arms nothing.
+    if (BpPutInHandEnabled() && p.mihail_pay_choice.IsPinned())
+    {
+        bool paid = false;
+        for (std::size_t k = 0; k < p.mihail_pay_choice.bits.size() && !paid; ++k) { paid = p.mihail_pay_choice.Amount(k) > 0; }
+        if (paid)
+        {
+            bool well = false;
+            for (const Permanent& q : state.battlefield)
+            {
+                if (q.controller_index != state.active_player_index) { continue; }
+                const CardDefinition* w = CardDatabase::Instance().LookupCached(q.card);
+                if (w && w->params.lifegain_may_pay_draw) { well = true; break; }
+            }
+            for (std::size_t i = 0; i < p.actions.size() && !well; ++i)
+            {
+                const CardDefinition* d = ActionCastDef(p.actions[i]);
+                well = d != nullptr && d->params.lifegain_may_pay_draw;
+            }
+            if (well) { mask |= 1 << 10; }
+        }
+    }
     // Every resolved nonpermanent can add an exile-cost card to an established Lavamancer.
     bool graveyard_damage_source = false;
     for (const Permanent& q : state.battlefield)
@@ -109318,6 +109361,175 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         }
     }
 
+    // WELL OF LOST DREAMS (lifegain_may_pay_draw; Clerics D, 2026-12-02): "Whenever you gain life, you may pay {X}, X <=
+    // the life gained. If you do, draw X cards." X is SEARCHED -- no greedy pick, no width, no {0,max} prune. Two axes:
+    //  (1) MAIN PHASE, on Plan::mihail_pay_choice read as X budgets (MihailPayChoices::Amount; ResolveWellLifegainDraw):
+    //      one variant per (life-gain GROUP g, X = 1..cap_g), the budget X injected at g's first Well event. Two SOUND
+    //      folds, the Leaf-Crowned Visionary pair: (a) the COUNT fold inside a group -- a group is one resolution (one
+    //      cast's enter cascade, one activation), nothing can be cast between its events and the payment is generic,
+    //      so only the group's TOTAL matters; an unspent budget carries to the group's next event; (b) FIRST PAID GROUP
+    //      -- a paid draw arms the site-10 put-in-hand breakpoint (MTG_BP_PUT_IN_HAND / MTG_BP_HAND_ENTRY), which
+    //      truncates the plan and re-solves, so no later slot is ever read; the continuation fans its own (this block
+    //      runs in continuation lists). A trailing-pass group (an activation: Prophet's +10, a Westvale / Speaker
+    //      token) is re-armed at the section's end rather than at the action, so the plan's own later trailing groups
+    //      would still read the stream: their lines are the PREFIX plan's (the plan that stops at the paid group)
+    //      continuation, which the enumeration also holds. With the breakpoint off (=0, the A/B hatch) the folds
+    //      are not valid and later-group payments in one plan are NOT emitted [disclosed: hatch only].
+    //      THE GROUPS ARE OBSERVED, NOT PREDICTED (2026-12-02, completeness): each base plan is applied once on a copy
+    //      under a Well probe (g_well_probe, SpellEffects.h), which declines every event and records its ORDINAL -- the
+    //      very stream the executor and the rollout advance -- its gain cap, the affordable X at that moment and an
+    //      action stamp. A run of equal stamps is one group; cap_g = min(the affordable X at its first event, the sum of
+    //      its events' gain caps). A first draft PREDICTED the ordinals from the plan's actions (watchers x creature
+    //      casts, ...); any miscount (an apply order the prediction did not model, a superset "may gain" action that
+    //      gained nothing) shifted every later group's start, and a payment at the real start was then expressible by
+    //      no variant at any budget. An ordinal the probe did not see recorded (a copy-and-assign resolution) gets a
+    //      singleton group with the conservative cap (over-estimates only make duplicates, never a gap).
+    //  (2) COMBAT, Plan::well_combat_pay: the TOTAL X over the combat's lifelink gain events (the count fold again:
+    //      nothing is cast inside a damage step), 1..min(the affordable X the base plan's probe leaves, 127), on every
+    //      plan WITHOUT another combat pin -- including the main-paid variants, because a continuation never carries
+    //      combat pins (they belong to the outer plan) -- and on the idle pass. Offered only when a lifelink attacker
+    //      is possible (after the probe: an own lifelink creature, a lifelink grant source, Westvale's transform).
+    // Stood down beside a Mihail-type / Visionary source (one shared ordinal stream; no list runs both -- disclosed).
+    if (!HumanPlayActive())
+    {
+        const int me = state.active_player_index;
+        int wells_now = 0;
+        bool shared_stream = false;
+        // A lifelink attacker is possible: an own lifelink creature, a lifelink grant (Heliod), Westvale's transform.
+        auto lifelink_on = [me](const GameState& s)
+        {
+            for (const Permanent& q : s.battlefield)
+            {
+                if (q.controller_index != me || q.def_absent) { continue; }
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+                if (d == nullptr) { continue; }
+                if ((q.card.IsCreature() || q.is_animated) && CreatureHasLifelink(q, s)) { return true; }
+                if (d->params.lifelink_grant_cost.has_value() || d->params.tap_sac_transform_count > 0) { return true; }
+            }
+            return false;
+        };
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index != me || q.def_absent) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+            if (d == nullptr) { continue; }
+            if (d->params.lifegain_may_pay_draw) { ++wells_now; }
+            if (d->params.cast_subtype_pay_token_cost || d->params.cast_subtype_pay_draw_cost.has_value()) { shared_stream = true; }
+        }
+        auto casts_well = [](const TurnSolver::Plan& p)
+        {
+            for (const Action& a : p.actions)
+            {
+                if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::CastFromGraveyard) { continue; }
+                const CardDefinition* d = ActionCastDef(a);
+                if (d && d->params.lifegain_may_pay_draw) { return true; }
+            }
+            return false;
+        };
+        bool any_well = wells_now > 0;
+        if (!any_well) { for (const TurnSolver::Plan& p : all) { if (casts_well(p)) { any_well = true; break; } } }
+        if (any_well && !shared_stream)
+        {
+            if (pb_lazy != nullptr && pb_lazy->active) { PbLazyMaterialize(all, *pb_lazy); }
+            const int mana_now = WellMaxAffordableX(state, 127);
+            const bool lifelink_now = lifelink_on(state);
+            struct BaseInfo { bool well = false; int mana_after = 0; bool lifelink = false; };
+            const std::size_t base_n = all.size();
+            std::vector<BaseInfo> info(base_n);
+            std::vector<TurnSolver::Plan> extra;
+            std::vector<std::size_t> extra_base;   // the base plan of each main-paid variant (its probe's mana / lifelink)
+            std::vector<WellProbeEvent> ev;
+            for (std::size_t pi = 0; pi < base_n; ++pi)
+            {
+                const TurnSolver::Plan& p = all[pi];
+                if (p.mihail_pay_choice.IsPinned()) { continue; }
+                if (wells_now == 0 && !casts_well(p)) { continue; }
+                info[pi].well = true;
+                if (p.actions.empty() && p.land_to_play.empty())
+                { info[pi].mana_after = mana_now; info[pi].lifelink = lifelink_now; continue; }
+                GameState copy = state;
+                ev.clear();
+                {
+                    RevealLogPause quiet;
+                    struct ProbeOn
+                    {
+                        std::vector<WellProbeEvent>* prev;
+                        explicit ProbeOn(std::vector<WellProbeEvent>* e) : prev(g_well_probe) { g_well_probe = e; }
+                        ~ProbeOn() { g_well_probe = prev; }
+                    } _probe(&ev);
+                    ApplyPlanDirect(copy, p, is_pre_combat);
+                }
+                info[pi].mana_after = WellMaxAffordableX(copy, 127);
+                info[pi].lifelink = lifelink_now || lifelink_on(copy);
+                // Index the records by ordinal (a speculative copy's event may repeat one; the first stands).
+                const std::size_t n_ord = std::max<std::size_t>(copy.scripted_mihail_trigger_ordinal,
+                    ev.empty() ? 0 : ev.back().ord + 1);
+                std::vector<const WellProbeEvent*> by_ord(n_ord, nullptr);
+                for (const WellProbeEvent& e : ev) { if (e.ord < n_ord && by_ord[e.ord] == nullptr) { by_ord[e.ord] = &e; } }
+                std::size_t k = 0;
+                while (k < n_ord)
+                {
+                    const std::size_t start = k;
+                    int cap = 0;
+                    if (by_ord[k] == nullptr)
+                    { cap = std::min(mana_now + (p.land_to_play.empty() ? 0 : 1), 255); ++k; }   // unrecorded: conservative
+                    else
+                    {
+                        const int afford = by_ord[k]->afford;
+                        const std::uint64_t stamp = by_ord[k]->stamp;
+                        int sum = 0;
+                        while (k < n_ord && by_ord[k] != nullptr && by_ord[k]->stamp == stamp)
+                        { sum = std::min(sum + by_ord[k]->cap, 255); ++k; }
+                        cap = std::min(afford, sum);
+                    }
+                    for (int x = 1; x <= cap; ++x)
+                    {
+                        TurnSolver::Plan v = p;
+                        v.mihail_pay_choice.Pin(start + 1);
+                        v.mihail_pay_choice.bits[start] = static_cast<std::uint8_t>(x);
+                        extra.push_back(std::move(v));
+                        extra_base.push_back(pi);
+                    }
+                }
+            }
+            if (is_pre_combat && !cont_axes_only)
+            {
+                std::vector<TurnSolver::Plan> combat;
+                bool have_pass = idle_pass;
+                auto fan_combat = [&](const TurnSolver::Plan& p, const BaseInfo& bi)
+                {
+                    if (!bi.well || !bi.lifelink || PlanHasCombatPin(p) || p.well_combat_pay >= 0) { return; }
+                    int left = bi.mana_after;
+                    for (std::size_t j = 0; j < p.mihail_pay_choice.bits.size(); ++j) { left -= p.mihail_pay_choice.Amount(j); }
+                    const int cap = std::min(std::max(0, left), 127);
+                    for (int x = 1; x <= cap; ++x)
+                    {
+                        TurnSolver::Plan v = p;
+                        v.well_combat_pay = static_cast<std::int8_t>(x);
+                        combat.push_back(std::move(v));
+                    }
+                };
+                for (std::size_t pi = 0; pi < base_n; ++pi)
+                {
+                    const TurnSolver::Plan& p = all[pi];
+                    if (p.actions.empty() && p.land_to_play.empty() && !p.mihail_pay_choice.IsPinned()) { have_pass = true; }
+                    fan_combat(p, info[pi]);
+                }
+                for (std::size_t j = 0; j < extra.size(); ++j) { fan_combat(extra[j], info[extra_base[j]]); }
+                if (!have_pass && wells_now > 0 && lifelink_now)
+                {
+                    TurnSolver::Plan idle;
+                    idle.land_decided = true;
+                    BaseInfo bi;
+                    bi.well = true; bi.mana_after = mana_now; bi.lifelink = true;
+                    fan_combat(idle, bi);
+                }
+                extra.insert(extra.end(), std::make_move_iterator(combat.begin()), std::make_move_iterator(combat.end()));
+            }
+            all.insert(all.end(), std::make_move_iterator(extra.begin()), std::make_move_iterator(extra.end()));
+        }
+    }
+
     // Militia's Pride: how many optional {W} attack triggers to pay. The trigger
     // resolver walks the declared nontoken attackers and Pride copies in stable
     // order; each paid trigger creates an identical tapped, attacking token.
@@ -109775,6 +109987,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 && p.attack_land_search_choice == -1 && p.upkeep_land_search_choice == -1
                 && p.combat_crack_choice == -1 && p.combat_transform_choice == -1
                 && p.militia_pride_pay_choice == -1 && !p.mihail_pay_choice.IsPinned()
+                && p.well_combat_pay == -1
                 && p.attack_put_choice == -1;
         };
         std::map<const CardDefinition*, std::size_t> width_cache;
@@ -112510,7 +112723,7 @@ static std::vector<TurnSolver::Plan> EnumerateM2PlansBody(const GameState& state
     return plans;
 }
 
-static constexpr std::size_t kPlanDomAssertedSize = 800;   // +8: Plan::upkeep_horn_choice widened for Leaf-Crowned Elder kinship and keyed in Xaxes below.
+static constexpr std::size_t kPlanDomAssertedSize = 808;   // +8: Plan::well_combat_pay (Clerics D, Well of Lost Dreams; keyed in Xaxes below). Before: upkeep_horn_choice widened (Leaf-Crowned Elder).
 // Recheck after integrating Boars axes with dynamic Mihail choices.
 // ---- PLAN-LEVEL SUBSET DOMINANCE CENSUS (MTG_PLANDOM_CENSUS, default OFF) ----------------------
 //
@@ -112726,6 +112939,7 @@ static void PlanDomCensus(const std::vector<TurnSolver::Plan>& all)
             add(pl.land_search_before_land);
             add(pl.combat_transform_choice);
             add(pl.militia_pride_pay_choice);
+            add(pl.well_combat_pay);
             x += "|mihail";
             pl.mihail_pay_choice.FoldValues([&](std::uint64_t v) { add(v); });
             add(pl.attack_put_choice);
@@ -112937,6 +113151,7 @@ static std::string PbVerifyFieldDiff(const TurnSolver::Plan& a, const TurnSolver
     if (!(a.combat_crack_choice == b.combat_crack_choice)) { d += " combat_crack_choice"; }
     if (!(a.combat_transform_choice == b.combat_transform_choice)) { d += " combat_transform_choice"; }
     if (!(a.militia_pride_pay_choice == b.militia_pride_pay_choice)) { d += " militia_pride_pay_choice"; }
+    if (a.well_combat_pay != b.well_combat_pay) { d += " well_combat_pay"; }
     if (a.mihail_pay_choice != b.mihail_pay_choice) { d += " mihail_pay_choice"; }
     if (!(a.attack_put_choice == b.attack_put_choice)) { d += " attack_put_choice"; }
     if (!(a.legend_keep_turn == b.legend_keep_turn)) { d += " legend_keep_turn"; }
@@ -113542,6 +113757,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncached(const GameSt
             if (p.bp_choice >= 0) { s += " | bp" + std::to_string(p.bp_choice) + "@" + std::to_string(p.bp_at); }
             if (p.combat_transform_choice >= 0) { s += " | ctx" + std::to_string((int)p.combat_transform_choice); }
             if (p.militia_pride_pay_choice >= 0) { s += " | pride" + std::to_string((int)p.militia_pride_pay_choice); }
+            if (p.well_combat_pay >= 0) { s += " | wellx" + std::to_string((int)p.well_combat_pay); }
             if (p.mihail_pay_choice.IsPinned()) { s += " | mihail" + p.mihail_pay_choice.Label(); }
             if (p.attack_put_choice != -1) { s += " | aput" + std::to_string((int)p.attack_put_choice); }
             if (p.legend_keep_turn != 0) { s += " | lkeep" + std::to_string((int)p.legend_keep_turn); }
@@ -115989,6 +116205,7 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
             state.scripted_mihail_pay_choice.FoldValues(mix);
             mix(static_cast<std::uint64_t>(state.scripted_mihail_trigger_ordinal));
         }
+        if (const std::uint64_t wk = state.WellStateWord(); wk != 0) { mix(0x1A65000000ull); mix(wk); }   // Well of Lost Dreams
         // The prepay's kept {C} (EDF only): value-gated, so every other deck's key is unchanged.
         if (const int pk = PrepayKeptC(state); pk != 0) { mix(0xC0F1u + static_cast<std::uint64_t>(pk)); }
         // The prepay's Cavern-class `wild` (GameState::floating_cco_wild): value-gated, so every other deck's key is unchanged.
@@ -120896,6 +121113,7 @@ static TranspositionTable::Key BuildDedupKeyBeforeLandSearchPins(const GameState
             state.scripted_mihail_pay_choice.FoldValues([&](std::uint64_t v) { Fold(k, v); });
             Fold(k, 0x1A64000000ull ^ static_cast<std::uint64_t>(state.scripted_mihail_trigger_ordinal));
         }
+        if (const std::uint64_t wk = state.WellStateWord(); wk != 0) { Fold(k, 0x1A65000000ull ^ wk); }   // Well of Lost Dreams
     }
     // The doubler-after-exalted run (MTG_DOUBLER_AFTER_EXALTED): which doublers trail the plan decides
     // this turn's combat damage. Value-gated (-1 = no live run), so every other deck keeps its exact key.
@@ -151907,6 +152125,8 @@ void TurnSolver::WritePostApplyStatePins(GameState& s, const Plan& p)
     if (p.militia_pride_pay_choice >= 0)   { s.scripted_militia_pride_pay = p.militia_pride_pay_choice; }
     s.scripted_mihail_pay_choice = p.mihail_pay_choice;
     s.scripted_mihail_trigger_ordinal = 0;
+    s.lifegain_draw_carry = 0;   // Well of Lost Dreams: the main pin's carry restarts with its ordinal stream
+    if (p.well_combat_pay >= 0) { s.scripted_well_combat_pay = p.well_combat_pay; s.well_combat_paid = 0; }
     if (p.attack_put_choice != -1)         { s.scripted_attack_put = p.attack_put_choice; }   // Ilharg (I5a)
     if (p.legend_keep_turn != 0)           { SetLegendKeepNow(s, p.legend_keep_turn); }   // the turn's legend keep (LK)
     if (p.upkeep_legend_keep_choice >= 0)  { SetLegendKeepUpkeepPin(s, p.upkeep_legend_keep_choice); }   // next upkeep's (LK3)

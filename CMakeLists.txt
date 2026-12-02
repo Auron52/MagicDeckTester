@@ -657,6 +657,7 @@ add_executable(mtg-test
     test/unit/test_lfe_fixpay.cpp
     test/unit/test_clerics_cavern_type.cpp
     test/unit/test_clerics_linked_exile.cpp
+    test/unit/test_clerics_well.cpp
     test/unit/test_lfe_integration.cpp
     test/unit/test_cyclone_phase1.cpp
     test/unit/test_extra_turns_big_spells.cpp

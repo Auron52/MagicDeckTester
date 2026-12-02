@@ -1932,7 +1932,12 @@ public:
         // Militia's Pride: number of declared nontoken attacker triggers for which to pay {W}.
         // -1 = no search pin; 0 = decline all. The shared combat resolver consumes it.
         std::int16_t militia_pride_pay_choice = -1;
-        MihailPayChoices mihail_pay_choice; // optional {1} in trigger order
+        // Well of Lost Dreams (Clerics D): the searched TOTAL X paid over THIS turn's combat lifelink gain events
+        // (the count fold: nothing is cast between them and the payment is generic). -1 = unpinned (decline in the
+        // search window; the playout's spare policy beyond it). Rides GameState::scripted_well_combat_pay; folded
+        // wherever militia_pride_pay_choice is (value-gated: != -1). A combat pin (PlanHasCombatPin).
+        std::int8_t well_combat_pay = -1;
+        MihailPayChoices mihail_pay_choice; // optional {1} in trigger order (Well: X budget per Well event)
         // Ilharg, the Raze-Boar's attack put (Boars I5a): -1 = no pin (the provider's AttackPutDefault), -2 = decline,
         // > 0 = the CARD NUMBER of the creature card to put (a number, not a rank: a cast between plan time and combat
         // re-ranks the hand -- the Flinger reasoning). Rides GameState::scripted_attack_put. Folded wherever
