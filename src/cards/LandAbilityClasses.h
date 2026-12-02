@@ -80,7 +80,7 @@ inline constexpr std::string_view kSelfGuardKeys[] = {
     // "as enters" choices / counters a MANA ability then depends on: dropping the entry leaves a mana ability the
     // engine would still model as working (no chosen colour / type, no counter to remove), so not gated here
     "etb_choose_color", "etb_choose_color_fixed", "chosen_color_adds_basic_land_type", "choose_type_on_enter",
-    "colored_creature_only", "colored_creature_ability_ok",
+    "colored_creature_only", "colored_creature_ability_ok", "colored_creature_chosen_type",
     "enters_tapped_with_depletion", "enters_with_mana_counters", "mana_counters_are_mining",
     "sacrifice_when_mana_counters_empty",
 };

@@ -503,6 +503,10 @@ MANIFEST = {
     # type the deck's creatures carry. Autonomous play keeps the provider's pick (ChosenCreatureSubtypeId).
     "chooses_creature_type": ("creature_type",        truthy),
     "chosen_type_added_to_self": ("creature_type",    truthy),
+    # Cavern of Souls (Clerics, 2026-12-02): "As this land enters, choose a creature type" -- the same `creature_type`
+    # menu (ResolveCcoChosenType, at the land drop / put path / enter cascade), asked when some deck type is not an
+    # identity (a mono-tribal list has nothing to choose and is not asked).
+    "colored_creature_chosen_type": ("creature_type", truthy),
     # Herald's Horn's upkeep "you may reveal it and put it into your hand" (Boars I1): the shared `dig`
     # chooser "(upkeep reveal)", asked at the REAL upkeep only when the top is a creature of the chosen
     # type (PerformUpkeepHornReveal); 0 = take, -1 = leave it on top.
@@ -529,6 +533,9 @@ MANIFEST = {
     # Oblivion Ring (Enchanted Evening, 2026-11-25): the MANDATORY both-sides ETB exile -- the same board-click
     # `target` (loyalty-chooser shape) over the full legal set.
     "etb_exile_nonland_until_leaves": ("target", truthy),
+    # Fiend Hunter / Leonin Relic-Warder (Clerics, 2026-12-02): the OPTIONAL form of the same machinery is the dig
+    # "(may exile until leaves)" modal (every legal target, -1 = exile nothing) -- not the mandatory board-click.
+    "etb_exile_until_leaves_optional": ("dig", truthy),
     "sac_draw_cost":         ("main_phase",           truthy),
     # "Enchant land": WHICH land carries the aura is a real decision and rides the existing
     # enchant_target plan-variant axis (one main_phase variant per legal land host), opened to
@@ -1228,6 +1235,8 @@ INERT_PARAMS = {
     "defenders_can_attack": "Arcades, the Strategist's 'can attack as though it didn't have defender' -- a static permission; WHICH creatures attack is the standing attack exemption",
     "enters_watch_keywords": "keyword FILTER on an automatic enter trigger (Arcades: a creature with defender) -- legality, not a choice",
     "mana_per_creature_keyword": "Overgrown Battlement -- its tap yields {G} x the creatures you control with defender (a fixed colour and amount); whether to tap is the mana-payment exemption",
+    # Clerics (2026-12-02)
+    "etb_exile_until_leaves_types": "Fiend Hunter / Leonin Relic-Warder -- the printed type filter of the exile target (creature; artifact or enchantment), the payload of the dig choice classified via etb_exile_until_leaves_optional",
     # Storage Lands (2026-11-28)
     "sacrifice_when_no_creatures": "Drop of Honey's 'when there are no creatures on the battlefield, sacrifice this enchantment' -- a forced state trigger on itself, no choice",
     # Treefolk (2026-11-28) -- mandatory effects, fixed values, or opponent-owned choices.
@@ -2599,6 +2608,9 @@ def expected_for_card(card, deck_cards=None):
             pass  # classified: inert / main_phase-ride / user-approved deferral
         else:
             unmapped.add(key)   # UNCLASSIFIED -> unmapped decision (wire it to surface) or new param -> guard trips
+    # Fiend Hunter / Leonin Relic-Warder: the OPTIONAL exile-until-leaves is the `dig` modal, never O-Ring's `target`.
+    if p.get("etb_exile_until_leaves_optional") and p.get("etb_exile_nonland_until_leaves"):
+        exp.discard("target")
     # Morph / megamorph (INT-2b): beside the main_phase plan variants, the opponent-end-step flip window
     # surfaces the `face_up` board prompt (one flip per answer, -1 = done).
     if p.get("morph_cost") or p.get("megamorph_cost"):
@@ -2845,7 +2857,7 @@ def modeled_tokens(card):
     if p.get("etb_or_transform_exile_opp_creature_until_leaves"):
         t.add("target")
     if p.get("etb_exile_nonland_until_leaves"):
-        t.add("target")
+        t.add("dig" if p.get("etb_exile_until_leaves_optional") else "target")
     # Vampires B: Captivating Vampire's "Gain control of target creature" IS the `target` board-click
     # (then the five bodies of its cost, the same prompt) -- PayTapSubtypeCost / ApplyPermAbility.
     if p.get("steal_tap_count", 0) > 0:

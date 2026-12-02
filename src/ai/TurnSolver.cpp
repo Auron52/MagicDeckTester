@@ -60107,12 +60107,27 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     // variants. Same decision-space gate and human-play rule as the Witness post-pass: rollout leaves keep
     // the base (the beyond-horizon pick); human play board-clicks the full legal set at resolution.
     // Gated on the param.
+    // FIEND HUNTER / LEONIN RELIC-WARDER (Clerics, 2026-12-02) ride this post-pass with an OPTIONAL, type-filtered
+    // exile (etb_exile_until_leaves_optional / _type_mask). Their base keeps the EMPTY pin = the provider's unpinned
+    // pick, by default DECLINE (DecisionProvider::EtbOptionalExileUntilLeavesPick); the variants (emitted from ONE
+    // legal option up, since declining is always the other choice) are:
+    //   * one OR<n> per IDENTITY CLASS of legal target at emission (CastTriggerTargetFoldKey -- the Parallax Wave
+    //     fold: two copies identical in all state are one choice, a relabelling no rule observes; SOUND, default ON),
+    //     restricted / ordered by EtbExileNonlandTargets;
+    //   * one OR<n> per permanent that is not a creature NOW but may become one later in the same plan (a
+    //     devotion-gated God: Heliod at devotion 4) when the filter names creatures;
+    //   * one OR<n> per matching nonland card in OUR HAND (first copy of each name; never the cast card itself), so
+    //     "cast it, then exile it with the Hunter" is findable -- the pin names that card's number, which it keeps
+    //     on the battlefield; a pin whose card was not cast resolves as the base and the dedup drops it;
+    //   * the explicit decline "ORN" only when the provider's unpinned pick on this board is NOT decline.
+    // Each def's pin set is built once per enumeration (a hand may hold a Hunter AND a Relic-Warder).
     {
         const bool or_decision_space = (g_search_candidate_enum || g_condemn_root_turn < 0)
                                     && !HumanPlayActive();
         const std::size_t or_n = actions.size();
         bool or_built = false;
         std::vector<int> or_nums;
+        std::vector<std::pair<const CardDefinition*, std::vector<std::string>>> opt_pins;
         for (std::size_t i = 0; or_decision_space && i < or_n; ++i)
         {
             if (actions[i].kind != Action::Kind::CastFromHand || actions[i].def == nullptr
@@ -60120,9 +60135,83 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 || !actions[i].tutor_target.str().empty()) { continue; }
             if (!actions[i].remand_by.empty() && actions[i].remand_chain_by.empty()
                 && !actions[i].def->params.cant_be_countered) { continue; }
+            const int me = state.active_player_index;
+            if (actions[i].def->params.etb_exile_until_leaves_optional)
+            {
+                const CardDefinition* od = actions[i].def;
+                std::size_t ci = 0;
+                while (ci < opt_pins.size() && opt_pins[ci].first != od) { ++ci; }
+                if (ci == opt_pins.size())
+                {
+                    std::vector<std::string> pins;
+                    std::vector<int> seen;
+                    auto add = [&](int num)
+                    {
+                        if (num <= 0 || std::find(seen.begin(), seen.end(), num) != seen.end()) { return; }
+                        seen.push_back(num);
+                        pins.push_back(ExileUntilLeavesPin(num));
+                    };
+                    const CardParams& op = od->params;
+                    const std::vector<int> legal = EtbExileNonlandLegal(state, me, /*source_number=*/0, &op);
+                    std::vector<int> links;
+                    LandfallTargetLinks(state, links);
+                    std::vector<std::uint64_t> keys;
+                    for (int ti : ResolveProvider(state).EtbExileNonlandTargets(state, me, legal))
+                    {
+                        if (std::find(legal.begin(), legal.end(), ti) == legal.end()) { continue; }   // restrict only
+                        const Permanent& q = state.battlefield[static_cast<std::size_t>(ti)];
+                        std::uint64_t k = 0;
+                        if (CastTriggerTargetFoldKey(state, q, k, &links) && k != 0)
+                        {
+                            if (std::find(keys.begin(), keys.end(), k) != keys.end()) { continue; }
+                            keys.push_back(k);
+                        }
+                        add(q.card.m_number);
+                    }
+                    if (op.etb_exile_until_leaves_type_mask & 1)
+                    {
+                        for (const Permanent& q : state.battlefield)
+                        {
+                            if (q.card.IsLand() || q.card.IsCreature() || q.is_animated) { continue; }
+                            const CardDefinition* qd = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+                            if (qd == nullptr || qd->params.creature_requires_devotion <= 0) { continue; }
+                            if (PermanentHasShroud(q, state)) { continue; }
+                            if (q.controller_index != me && q.HasKeyword(Keyword::Hexproof)) { continue; }
+                            add(q.card.m_number);
+                        }
+                    }
+                    const int cast_num = (actions[i].hand_index >= 0
+                                          && actions[i].hand_index < static_cast<int>(state.players[me].hand.size()))
+                        ? state.players[me].hand[static_cast<std::size_t>(actions[i].hand_index)].m_number : 0;
+                    std::vector<InternedName> names;
+                    for (const Card& hc : state.players[me].hand)
+                    {
+                        if (hc.m_number == cast_num) { continue; }
+                        const CardDefinition* hd = CardDatabase::Instance().LookupCached(hc);
+                        if (hd == nullptr || hd->card.IsLand()) { continue; }
+                        const int m = op.etb_exile_until_leaves_type_mask;
+                        const bool type_ok = m == 0
+                            || ((m & 1) && hd->card.IsCreature()) || ((m & 2) && hd->card.HasType(CardType::Artifact))
+                            || ((m & 4) && hd->card.IsEnchantment());
+                        if (!type_ok || std::find(names.begin(), names.end(), hc.m_name) != names.end()) { continue; }
+                        names.push_back(hc.m_name);
+                        add(hc.m_number);
+                    }
+                    if (!legal.empty()
+                        && ResolveProvider(state).EtbOptionalExileUntilLeavesPick(state, me, legal) >= 0)
+                    { pins.push_back(ExileUntilLeavesDeclinePin()); }
+                    opt_pins.emplace_back(od, std::move(pins));
+                }
+                for (const std::string& pn : opt_pins[ci].second)
+                {
+                    Action v = actions[i];               // copy BEFORE push_back (reallocation)
+                    v.tutor_target = pn;
+                    actions.push_back(std::move(v));
+                }
+                continue;
+            }
             if (!or_built)
             {
-                const int me = state.active_player_index;
                 const std::vector<int> legal = EtbExileNonlandLegal(state, me, /*source_number=*/0);
                 if (legal.size() >= 2)
                 {
@@ -71686,7 +71775,7 @@ namespace
 enum PrepayOutcome { PP_OK = 0, PP_DIG, PP_FLOOD, PP_FLOAT_NZ, PP_PRODUCER, PP_NO_DEF, PP_XSPELL,
                      PP_SOULFIRE, PP_HINATA, PP_FEW_CASTS, PP_UNPAYABLE, PP_WILD, PP_OK_MIXED,
                      PP_MINT_HOLD, PP_BIGMANA_MIXED, PP_PD_TIMING, PP_LIFE_SCALED, PP_SUBTYPE_MANA,
-                     PP_AURA_PARTIAL, PP_DYNAMIC_COST, PP_SCALER_GROWN, PP_CCO_VIAL_DIG, PP_N };
+                     PP_AURA_PARTIAL, PP_DYNAMIC_COST, PP_SCALER_GROWN, PP_CCO_VIAL_DIG, PP_CCO_TYPE_MIXED, PP_N };
 const char* const kPrepayName[PP_N] = {
     "PREPAID (no per-cast search)", "declined: dig-draw", "declined: flood engine",
     "declined: float non-empty", "declined: producer (ritual/rock)", "declined: no card def",
@@ -71702,7 +71791,8 @@ const char* const kPrepayName[PP_N] = {
     "partial: the held land Auras' bills (MTG_PREPAY_AURA_STAGE)",
     "declined: a cast in the line can reduce a later cast's cost",
     "declined: a subtype-scaled dork the batch's creatures grow (MTG_PREPAY_SCALER_GROWN)",
-    "declined: Vial dig with tight noncreature hand demand (MTG_PREPAY_CCO_VIAL_DIG)" };
+    "declined: Vial dig with tight noncreature hand demand (MTG_PREPAY_CCO_VIAL_DIG)",
+    "declined: a typed Cavern of Souls + a creature cast outside its chosen type" };
 struct PrepayProbe
 {
     std::atomic<std::uint64_t> n[PP_N];
@@ -73558,6 +73648,26 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
         if (!sd->params.mana_only_subtype_abilities && !sd->params.produces_any_combination) { continue; }
         if (sd->tmpl == CardTemplate::ManaDork && !CanTapNow(sp, state.battlefield)) { continue; }
         return Pp(PP_SUBTYPE_MANA);
+    }
+    // A TYPED CAVERN OF SOULS (colored_creature_chosen_type with a stored type; Clerics' Cavern naming Cleric). Its
+    // colours pay a creature spell of the chosen type only, and the joint solve below has no paying-spell identity
+    // (CcoChosenTypeOk answers it permissively) -- so with a creature cast OUTSIDE the type in the batch (Heliod, a
+    // God) it could spend the Cavern's {W} on it. Decline to the per-cast payer, which carries each cast's identity.
+    // A batch whose creature casts all carry the type is fungible exactly as for an untyped Cavern. Only a land that
+    // STORED a type reaches the test (the identity fold stores none), so every mono-tribal Cavern deck is unchanged.
+    for (const Permanent& sp : state.battlefield)
+    {
+        if (sp.controller_index != state.active_player_index || sp.tapped
+            || sp.chosen_subtype_id == SubtypeRegistry::kNone || !sp.card.IsLand()) { continue; }
+        const CardDefinition* sd = CardDatabase::Instance().LookupCached(sp.card);
+        if (sd == nullptr || !sd->params.colored_creature_chosen_type) { continue; }
+        for (const Action& a : acts)
+        {
+            if (a.kind != Action::Kind::CastFromHand) { continue; }
+            const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+            if (d != nullptr && d->card.IsCreature() && !d->card.m_subtypes.HasId(sp.chosen_subtype_id))
+            { return Pp(PP_CCO_TYPE_MIXED); }
+        }
     }
 
     const int active = state.active_player_index;

@@ -550,6 +550,13 @@ struct CardParams
     // Territory / Sliver Hive lack this clause -- casts only). Consulted by ProducesForPayment
     // under the CreatureAbilityPayScope payment context.
     bool colored_creature_ability_ok = false;
+    // Cavern of Souls (Clerics, 2026-12-02): "As this land enters, choose a creature type ... Spend this mana only
+    // to cast a creature spell of the CHOSEN type." The as-enters choice is made (provider pick; human menu) and
+    // stored on Permanent::chosen_subtype_id, and the coloured mana then pays only a creature spell carrying that
+    // type (CcoChosenTypeOk, SpellEffects.h). IDENTITY FOLD: when every creature card in the controller's deck
+    // (all zones + sideboard) carries the chosen type, nothing is stored and the land stays "any creature" --
+    // exact, and every mono-tribal deck stays byte-identical. Off -> the historical "any creature" model.
+    bool colored_creature_chosen_type = false;
 
     // Upkeep token creation: at the beginning of upkeep, create N creature tokens
     // with the given power/toughness/subtypes (e.g. Thrumming Hivepool: 2 × 1/1 Sliver).
@@ -5564,6 +5571,15 @@ struct CardParams
     // pinned "OR<n>"); the unpinned base / put paths take DecisionProvider::EtbExileNonlandTargetPick; human
     // play board-clicks it (`target`).
     bool                     etb_exile_nonland_until_leaves = false;
+    // Fiend Hunter / Leonin Relic-Warder (Clerics, 2026-12-02) on the same linked-exile machinery:
+    //   etb_exile_until_leaves_types (JSON array of "Creature" / "Artifact" / "Enchantment", parsed to this mask:
+    //     bit 0 creature -- IsCreature() or animated, so a devotion-gated God counts only while it is one --
+    //     bit 1 artifact, bit 2 enchantment): the target must have ONE of them. 0 = any nonland permanent (O-Ring).
+    //   etb_exile_until_leaves_optional: "you MAY exile" -- declining is legal (the decline pin "ORN"; the
+    //     unpinned pick is DecisionProvider::EtbOptionalExileUntilLeavesPick, default decline; human play is the
+    //     dig "(may exile until leaves)" modal over every legal target, -1 = exile nothing).
+    int                      etb_exile_until_leaves_type_mask = 0;
+    bool                     etb_exile_until_leaves_optional  = false;
     // Sterling Grove: "Other enchantments you control have shroud." A static ability of the source,
     // read by every shroud predicate (CreatureHasShroud / LandHasShroud / PermanentHasShroud) through
     // EnchantmentShroudFromGrant, behind the per-game deck stamp GameState::deck_has_enchantment_shroud

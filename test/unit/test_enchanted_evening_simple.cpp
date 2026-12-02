@@ -243,8 +243,12 @@ TEST_CASE("Enchantress's Presence: a non-enchantment spell does not trigger; two
 }
 
 // ---- Oblivion Ring ---------------------------------------------------------------------------------
-TEST_CASE("Oblivion Ring CAST exiles the opponent's spawn in BOTH worlds, linked; its leave returns it")
+TEST_CASE("Oblivion Ring CAST exiles the opponent's spawn in BOTH worlds; a spawn is a TOKEN, so it never returns")
 {
+    // 2026-12-02 (Clerics integrator): an opponent's scheduled spawn is a TOKEN (GameState::kFirstOppSpawnNumber --
+    // "is_token is not set on it"; Parallax Wave, destroy-together and bounce already read it so). Exiled, it ceases
+    // to exist (CR 111.8): nothing is parked in exile, nothing is linked, and the O-Ring's leave returns nothing.
+    // Before, this resolver alone tested only is_token, parked the spawn and returned it.
     GameState s = EeBoard(2, 2);
     EeSpawn(s, 2, 700001);
     EePut(s, "Exploration", 40);
@@ -257,21 +261,13 @@ TEST_CASE("Oblivion Ring CAST exiles the opponent's spawn in BOTH worlds, linked
         REQUIRE(ri >= 0);
         CHECK(EeIndex(g, "2/2 Creature", 1) < 0);            // the spawn, not our Exploration
         CHECK(EeIndex(g, "Exploration", 0) >= 0);
-        CHECK(g.battlefield[ri].linked_exile_number == 700001);
-        bool linked = false;
-        for (const Card& c : g.exile)
-        {
-            if (c.m_number != 700001) { continue; }
-            linked = CardIsExileUntilLeaves(c) && ExileUntilLeavesSource(c) == 30 && ExileUntilLeavesOwner(c) == 1;
-            CHECK_FALSE(CardIsLinkedExile(c));
-            CHECK_FALSE(CardIsSkyclaveExile(c));
-        }
-        CHECK(linked);
-        // O-Ring leaves (sacrificed as a cost: the noncreature route) -> the spawn returns under its owner.
+        CHECK(g.battlefield[ri].linked_exile_number == 0);   // a token: nothing linked
+        for (const Card& c : g.exile) { CHECK(c.m_number != 700001); }
+        // O-Ring leaves (sacrificed as a cost: the noncreature route) -> nothing returns.
         GameState h = g;
         SacrificeSourceAsCost(h, 0, EeIndex(h, kORing, 0));
         CHECK(EeInGraveyard(h, 0, kORing));
-        CHECK(EeIndex(h, "2/2 Creature", 1) >= 0);
+        CHECK(EeIndex(h, "2/2 Creature", 1) < 0);
         CHECK(h.exile.empty());
     });
 }

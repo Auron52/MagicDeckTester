@@ -1253,7 +1253,7 @@
    ],
    "subtypes": [],
    "keywords": [],
-   "oracle_text": "As this land enters, choose a creature type. {T}: Add {C}. {T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered. [Modelled as producing {C} plus all five colours, the colours restricted to CREATURE spells (colored_creature_only, enforced in the payer); the ETB creature-type choice is simplified to 'any creature' -- exact for a tribal list whose creatures share the named type (Soldiers 2026-10-04: every creature there is a Human Soldier). The uncounterable clause is not modelled -- inert: the passive opponent never counters. [Bracket corrected 2026-10-04: it used to say the colour restriction was not modelled, which has been false since colored_creature_only.]]",
+   "oracle_text": "As this land enters, choose a creature type.\n{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered. [Produces {C} plus all five colours; the colours pay only CREATURE spells (colored_creature_only) of the CHOSEN TYPE (colored_creature_chosen_type, 2026-12-02 for Clerics, whose Heliod, Sun-Crowned is a God, not a Cleric). The as-enters choice is made at every entry route (ResolveCcoChosenType): the deck's provider names the type (the generic pick is the deck's dominant creature subtype -- a provider one-option prune, surfaced per deck), and human play offers the `creature_type` menu (every creature type the deck carries, provider pick default) whenever some listed type is not an identity. IDENTITY FOLD: when every creature card the controller has (every zone, sideboard included) carries the chosen type, nothing is stored and the land stays 'any creature' -- exact, so mono-tribal lists (Slivers, Goblins, Elves, Beasts, Minotaur, Soldiers) are unchanged. Otherwise the type is stored on the permanent and every payer honours it (greedy payer, backtracker, flow oracle, payment oracle, exact order walk, mana cache key; the whole-turn batch prepay declines to the per-cast payer when a creature cast in the batch lacks the type). {C} pays anything. The uncounterable clause is not modelled -- inert: the passive opponent never counters.]",
    "template": "basic_land",
    "parameters": {
     "produces": [
@@ -1264,7 +1264,8 @@
      "G",
      "C"
     ],
-    "colored_creature_only": true
+    "colored_creature_only": true,
+    "colored_creature_chosen_type": true
    }
   },
   {
@@ -20618,6 +20619,38 @@
   "parameters": {
    "noncreature_spell_tax": 1
   }
- }
+ },
+  {
+   "name": "Fiend Hunter",
+   "mana_cost": "{1}{W}{W}",
+   "types": ["Creature"],
+   "subtypes": ["Human", "Cleric"],
+   "keywords": [],
+   "power": 1,
+   "toughness": 3,
+   "oracle_text": "When this creature enters, you may exile another target creature.\nWhen this creature leaves the battlefield, return the exiled card to the battlefield under its owner's control. [TWO LINKED TRIGGERS (CR 607.2a) on the Oblivion Ring machinery (etb_exile_nonland_until_leaves), narrowed by etb_exile_until_leaves_types [\"Creature\"] and made OPTIONAL by etb_exile_until_leaves_optional. Legal = every OTHER creature on EITHER side that we may target (shroud / an opponent's hexproof honoured); a devotion-gated God (Heliod, Sun-Crowned) only while it is a creature. 'You may': declining is legal. The exiled card is linked (kExileUntilLeavesBase marker + Permanent::linked_exile_number, folded into the state keys) and returns on ANY leave route reaching FireLeavesBattlefieldTriggers (sacrifice, death, bounce, blink, exile) as a NEW object under its OWNER through the full enter cascade: summoning sick, counters gone, its own ETBs and every creature-enters watcher (Soul Warden, Soul's Attendant, Auriok Champion) fire again. A token exiled ceases to exist (CR 111.8); an opponent's scheduled spawn is a token. Exiling one of ours also runs the leave refreshes (devotion -- Heliod at exactly five stops being a creature -- type statics, orphaned Auras). WHICH target is SEARCHED (TurnSolver's Oblivion Ring post-pass): one cast variant per identity class of legal target at emission, per matching creature card in our hand (cast earlier in the same plan), and per devotion-gated God not yet a creature; the unpinned base is DECLINE (DecisionProvider::EtbOptionalExileUntilLeavesPick); the provider may only restrict/order. Human play: the dig '(may exile until leaves)' modal over every legal target, -1 = exile nothing. PARTIAL (inert): the ETB/LTB stack race -- the Hunter leaving before its ETB resolves, so the exile is permanent -- is not modelled: the engine resolves the ETB on entry, and a permanent exile of our own creature is never better than declining; the opponent never removes the Hunter.]",
+   "template": "custom",
+   "parameters": {
+    "etb_exile_nonland_until_leaves": true,
+    "etb_exile_until_leaves_types": ["Creature"],
+    "etb_exile_until_leaves_optional": true
+   }
+  },
+  {
+   "name": "Leonin Relic-Warder",
+   "mana_cost": "{W}{W}",
+   "types": ["Creature"],
+   "subtypes": ["Cat", "Cleric"],
+   "keywords": [],
+   "power": 2,
+   "toughness": 2,
+   "oracle_text": "When this creature enters, you may exile target artifact or enchantment.\nWhen this creature leaves the battlefield, return the exiled card to the battlefield under its owner's control. [Same linked-exile machinery as Fiend Hunter (etb_exile_nonland_until_leaves + etb_exile_until_leaves_types [\"Artifact\",\"Enchantment\"] + etb_exile_until_leaves_optional). The opponent never controls an artifact or enchantment here (its spawns are creature bodies, its lands are lands), so in Clerics the legal set is OUR Well of Lost Dreams and OUR Heliod, Sun-Crowned (an enchantment whether or not devotion makes it a creature). Exiling Heliod drops devotion by one and loses its counters; it returns as a new object when this leaves, a creature then only if devotion >= 5. Every legal target is SEARCHED (one variant per identity class, plus matching cards in our hand; base = decline) -- no target is pruned (exiling the Well is weakly dominated in Clerics; dropping it would be a Clerics-provider restriction, not an engine fold). Human play: the dig '(may exile until leaves)' modal, -1 = exile nothing. PARTIAL (inert): the ETB/LTB stack race (see Fiend Hunter); Relic-Warder targeting ITSELF is never offered -- it is not an artifact or enchantment unless a static makes it one, and nothing in this list does.]",
+   "template": "custom",
+   "parameters": {
+    "etb_exile_nonland_until_leaves": true,
+    "etb_exile_until_leaves_types": ["Artifact", "Enchantment"],
+    "etb_exile_until_leaves_optional": true
+   }
+  }
 ]
 }

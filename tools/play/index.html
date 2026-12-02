@@ -5247,16 +5247,20 @@ function digPanelHtml(d){
        `<button class="${d.heuristic_default<0?'primary':'ghost'}" data-opt="-1">Exile nothing (sacrifice ${esc(src)})${d.heuristic_default<0?' (the AI\'s pick)':''}</button></div>`;
     return h;
   }
-  // Skyclave Apparition ("(may exile)") / White Orchid Phantom ("(may destroy nonbasic land)"):
-  // optional single-target ETBs -- the tiles are every legal target, the button takes none.
+  // Skyclave Apparition ("(may exile)") / White Orchid Phantom ("(may destroy nonbasic land)") / Fiend Hunter and
+  // Leonin Relic-Warder ("(may exile until leaves)"): optional single-target ETBs -- the tiles are every legal
+  // target, the button takes none.
   {
-    const mx=(d.source||'').match(/\s*\((may exile|may destroy nonbasic land)\)\s*$/);
+    const mx=(d.source||'').match(/\s*\((may exile|may exile until leaves|may destroy nonbasic land)\)\s*$/);
     if (mx) {
-      const exile=mx[1]==='may exile';
+      const exile=mx[1]!=='may destroy nonbasic land';
+      const untilLeaves=mx[1]==='may exile until leaves';
       const src=(d.source||'').slice(0, mx.index);
       const verb=exile?'Exile':'Destroy';
       let h=`<h3>${esc(src)} — ${exile?'exile a permanent':'destroy a nonbasic land'}?</h3>`;
-      h+=exile
+      h+=untilLeaves
+        ? `<div class="sub">${esc(src)} entered: you may exile one of these targets (every legal one, yours and the opponent's). It returns to the battlefield under its owner's control when ${esc(src)} leaves the battlefield (a token ceases to exist). Click one to exile it, or exile nothing.</div>`
+        : exile
         ? `<div class="sub">${esc(src)} entered: you may exile target nonland, nontoken permanent you don't control with mana value 4 or less. When it leaves the battlefield, the exiled card's owner creates an X/X Illusion (X = its mana value). Click one to exile it, or exile nothing.</div>`
         : `<div class="sub">${esc(src)} entered: you may destroy target nonbasic land — these are every nonbasic land on the battlefield, including yours. Its controller may then search for a basic land (enters tapped). Click one to destroy it, or destroy nothing.</div>`;
       h+=`<div class="tutgrid">`;

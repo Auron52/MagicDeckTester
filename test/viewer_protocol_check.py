@@ -587,6 +587,8 @@ def recording_rule_args(ref):
         args.append("--legacy-gsz-shuffle")
     if not ref.get("spell_copy_id"):
         args.append("--legacy-spell-copy")
+    if not ref.get("cavern_type"):
+        args.append("--legacy-cavern-type")
     if not ref.get("combat_damage_steps"):
         args.append("--legacy-single-damage-step")
     if ref.get("magus_upkeep_prompt") or any(

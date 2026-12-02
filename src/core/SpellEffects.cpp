@@ -3976,7 +3976,8 @@ static bool TapFlowInfeasible(const GameState& state, const ManaCost& cost, bool
         {
             bits |= (1u << static_cast<int>(Color::Colorless));   // only its free {C} mode survives
         }
-        else if (def->params.colored_creature_only && !for_creature
+        else if (def->params.colored_creature_only
+                 && !CcoColoursUsable(*def, &state.battlefield[i], for_creature)   // typed Cavern: chosen type
                  && !(def->params.colored_creature_ability_ok && PayingCreatureAbility()))
         {
             bits |= (1u << static_cast<int>(Color::Colorless));   // only its {C} survives
@@ -5206,7 +5207,9 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
         // has always applied. Stripping it here too meant a creature source's ability paid with the
         // Courtyard's colour was payable by the greedy and REFUSED by this fallback, so any such payment
         // the greedy could not settle failed outright (an Incandescent Soulstoke put, a Minotaur pump).
-        if (def->params.colored_creature_only && !for_creature
+        // A typed Cavern (colored_creature_chosen_type) strips the same way for a creature spell outside its type.
+        if (def->params.colored_creature_only
+            && !CcoColoursUsable(*def, &state.battlefield[i], for_creature)
             && !(def->params.colored_creature_ability_ok && PayingCreatureAbility()))
         {
             ccov.clear();
@@ -5827,8 +5830,8 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
                     {
                         for (int a2 = a1; a2 < np; ++a2)
                         {
-                            CcoAuditTap(*def, pick[a1], for_creature);
-                            CcoAuditTap(*def, pick[a2], for_creature);
+                            CcoAuditTap(*def, pick[a1], for_creature, &state.battlefield[i]);
+                            CcoAuditTap(*def, pick[a2], for_creature, &state.battlefield[i]);
                             ManaPool f = floating; f.Add(pick[a1], 1); f.Add(pick[a2], 1);
                             if (activate(f, /*drip_ok=*/true, storage_burn)) { return true; }
                         }
@@ -5838,7 +5841,7 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
                 if (bundle_src && !LegacyKarooPay())
                 {
                     ManaPool f = floating;
-                    for (Color c : produces) { CcoAuditTap(*def, c, for_creature); f.Add(c, 1); }
+                    for (Color c : produces) { CcoAuditTap(*def, c, for_creature, &state.battlefield[i]); f.Add(c, 1); }
                     if (activate(f, /*drip_ok=*/true, storage_burn)) { return true; }
                     continue;   // no single-colour branch exists for this source
                 }
@@ -5850,7 +5853,7 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
                         if (generic_rep_done) { continue; }   // interchangeable generic mana already tried
                         generic_rep_done = true;
                     }
-                    CcoAuditTap(*def, c, for_creature);   // audit: `produces` is cco-stripped above
+                    CcoAuditTap(*def, c, for_creature, &state.battlefield[i]);   // audit: `produces` is cco-stripped above
                     ManaPool f = floating; f.Add(c, amt);
                     // Aether Hub: a COLOURED tap pays {E}; the {C} mode is free. `produces` is
                     // already energy-stripped above, so reaching a coloured branch here means the
@@ -6749,6 +6752,24 @@ inline bool ManaCacheKey(const GameState& state, const ManaCost& cost, bool for_
                 if (bd != nullptr && bd->params.colored_creature_ability_ok)
                 { mix(h, 0xC0A7Bull); break; }
             }
+        }
+        // A TYPED CAVERN (colored_creature_chosen_type with a stored chosen type): its colours pay a creature
+        // spell of that type and not another of the same cost (Heliod, a God, vs a Cleric), so the per-Cavern
+        // verdict for THIS payment joins the key. Only a land that STORED a type is examined (the identity fold
+        // stores none), so every board without one -- every mono-tribal Cavern deck -- keys exactly as before.
+        if (for_creature)
+        {
+            std::uint64_t cco_bits = 0;
+            int cco_k = 0;
+            for (const Permanent& bp : state.battlefield)
+            {
+                if (bp.chosen_subtype_id == SubtypeRegistry::kNone || !bp.card.IsLand()) { continue; }
+                const CardDefinition* bd = CardDatabase::Instance().LookupCached(bp.card);
+                if (bd == nullptr || !bd->params.colored_creature_chosen_type) { continue; }
+                cco_bits |= (CcoChosenTypeOk(*bd, &bp) ? 1ull : 0ull) << (cco_k & 63);
+                ++cco_k;
+            }
+            if (cco_k > 0) { mix(h, 0xCA7E5ull ^ (cco_bits * 0x9E3779B97F4A7C15ull)); }
         }
         if (board_has_restricted)
         {

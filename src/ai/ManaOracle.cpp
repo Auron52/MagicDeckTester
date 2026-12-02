@@ -124,6 +124,13 @@ std::string OracleCreatureTap(GameState& state, const TurnSolver::PreTap& t)
         // outside the subtype -- the engine's own predicate on the paying spell's scope (permissive when unset,
         // exactly as the engine's payer is). Angels seed 1100020 gi19 T3: the oracle paid Bishop of Wings (a Human
         // Cleric) with Giada's {W} and reported a plan no legal payment realises as an ENUM-GAP.
+        // A TYPED Cavern (colored_creature_chosen_type): the creature-only pool would spend the unit on ANY creature
+        // spell, so the tap itself is refused for a spell outside the chosen type (the payer's predicate).
+        if (!ability && !CcoChosenTypeOk(*d, &p))
+        {
+            return "'" + t.name + "' makes coloured mana only for "
+                 + std::string(SubtypeRegistry::Instance().Name(p.chosen_subtype_id)) + " spells";
+        }
         if (!ability && !q.mana_only_subtype.empty())
         {
             // ...and its ABILITY half (Smokebraider: "or activate abilities of Elementals"): an ability payment may
@@ -1712,7 +1719,10 @@ std::vector<SrcClass> BuildSources(const GameState& state, bool for_creature, st
         // (Giada) only to a spell of that subtype (the paying-spell scope: MinimalPayments sets it from the frontier).
         std::string restricted;   // the coloured faces the creature route adds ("" = none)
         const bool ability_ok = d != nullptr && d->params.colored_creature_ability_ok && PayingCreatureAbility();
-        const bool subtype_ok = d == nullptr || d->params.mana_only_subtype.empty() || SubtypeManaOk(d->params);
+        // A TYPED Cavern (colored_creature_chosen_type): its colours only for a creature spell of the chosen type --
+        // the payer's own predicate (CcoChosenTypeOk off the paying-spell scope MinimalPayments sets).
+        const bool subtype_ok = d == nullptr
+            || ((d->params.mana_only_subtype.empty() || SubtypeManaOk(d->params)) && CcoChosenTypeOk(*d, &p));
         // ...and the ABILITY half of a subtype restriction (Smokebraider: "...or activate abilities of Elementals"):
         // an activated ability whose SOURCE has the subtype -- the payer's own predicate (RestrictedManaUsable's
         // !for_creature branch, SubtypeAbilityManaOk at the real-payment site), the source riding the frontier's
@@ -3905,6 +3915,14 @@ bool RefinePayment(const GameState& pre, const GameState& post, const ManaCost& 
             if (d != nullptr && ((d->params.creature_mana_only && !d->params.mana_only_subtype.empty())
                                  || (BigSpellOnlySource(d->params) && OracleBigSpellOn())))   // Troyan: the spell's MV
             { add(d->params); }
+            // A TYPED Cavern (colored_creature_chosen_type, a stored chosen type): its colours pay a creature spell of
+            // that type only, so the same bill is a different table for a Cleric and for Heliod (a God).
+            if (d != nullptr && for_creature && p.chosen_subtype_id != SubtypeRegistry::kNone
+                && d->params.colored_creature_chosen_type)
+            {
+                if (bit < 30 && CcoChosenTypeOk(*d, &p)) { k.ctx |= 1 << bit; }
+                ++bit;
+            }
         }
         if (pre.floating_bigspell_pp != nullptr && pre.floating_bigspell_mana.Total() > 0)
         { add(*pre.floating_bigspell_pp); }

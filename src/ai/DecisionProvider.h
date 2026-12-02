@@ -4934,6 +4934,16 @@ public:
                                           const std::vector<int>& legal) const
     { return EtbDestroyTargetPick(s, controller, legal); }
 
+    // EtbOptionalExileUntilLeavesPick -- the OPTIONAL form (Fiend Hunter, Leonin Relic-Warder:
+    // etb_exile_until_leaves_optional) when NO searched pin rode the entry (a put path, the unpinned base cast, a
+    // rollout leaf beyond the horizon). Returns an index INTO `legal`, or -1 = exile nothing. DEFAULT = decline:
+    // in the search every legal target is its own pinned variant (TurnSolver's Oblivion Ring post-pass), so the
+    // unpinned base is the decline line; a provider that overrides this to name a target makes the post-pass add
+    // the explicit decline pin "ORN", so "exile nothing" stays findable.
+    virtual int EtbOptionalExileUntilLeavesPick(const GameState& s, int controller,
+                                                const std::vector<int>& legal) const
+    { (void)s; (void)controller; (void)legal; return -1; }
+
     // CALMING VERSE (CardParams::destroy_opp_enchantments_then_own_if_untapped_land; lock cluster step 3). Whether
     // to tap every untapped land for mana before it resolves (KEEP: clause 2 then finds no untapped land and our
     // board survives) or to leave the lands (SWEEP-SELF) is a SEARCHED two-variant cast axis (TurnSolver's

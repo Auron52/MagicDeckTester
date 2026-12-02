@@ -233,6 +233,8 @@ static bool PlayLandCore(GameState& state, const Card& card, const CardDefinitio
     if (ChoosesCreatureTypeOnEnter(fdef.params))
     { FireEtbWatchers(state, state.active_player_index,
                       static_cast<int>(state.battlefield.size()) - 1, false); }
+    else if (fdef.params.colored_creature_chosen_type)   // Cavern of Souls: its as-enters type choice only
+    { ResolveCcoChosenType(state, static_cast<int>(state.battlefield.size()) - 1); }
     // "As this land enters, choose a color / a basic land type" (the CLB Gates, Thran Portal): an as-enters
     // REPLACEMENT, locked before anything can observe the land. The pin is the searched land-entry choice
     // (LandPlayOptions::rad_mode carries it -- see the land-entry pipeline in SpellEffects.h). Param-gated.

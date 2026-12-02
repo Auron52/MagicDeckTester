@@ -682,7 +682,7 @@ void TapSourceIntoFloat(GameState& state, int active, Permanent& p, const CardDe
         return;
     }
     if (!dmgev::CanPayManaTapLife(state, active, def)) { return; }
-    CcoAuditTap(def, col, for_creature);   // legality audit (MTG_CCO_AUDIT); inert when off
+    CcoAuditTap(def, col, for_creature, &p);   // legality audit (MTG_CCO_AUDIT); inert when off
     // TEMP DIAGNOSTIC (MTG_TAPDBG, default off): every real tap with source, colour and energy.
     { static const bool s_tapdbg = EnvOn("MTG_TAPDBG");
       if (s_tapdbg && TapDbgReal())
@@ -1240,7 +1240,7 @@ static std::uint64_t LineSpareSourceMask(const GameState& state, int active, boo
             for (Color c : pay)
             { const int ci = colour_idx(c); if (ci >= 0 && later[ci] > 0) { ok = false; break; } }
         }
-        if (ok && d->params.colored_creature_only && !for_creature)
+        if (ok && d->params.colored_creature_only && !CcoColoursUsable(*d, &p, for_creature))
         {
             for (Color c : EffectiveProducesFor(state, active, *d, &p))
             { const int ci = colour_idx(c); if (ci >= 0 && later[ci] > 0 && !other_makes(i, ci)) { ok = false; break; } }
@@ -6754,6 +6754,11 @@ static int ExactOrderWalkOnce(const GameState& state, const std::vector<Action>&
     }
     // Units of untapped colored_creature_only sources (booked as wild above): {C} for a noncreature cast.
     int cco = 0;
+    // ...of which TYPED Cavern units (colored_creature_chosen_type with a stored type): {C} also for a CREATURE cast
+    // outside the chosen type (Heliod, a God, under a Cavern naming Cleric). One type tracked (`cco_ty_id`); a second,
+    // different stored type (a human pick only) leaves its units counted as plain creature-only wild -- an over-count.
+    int cco_ty = 0;
+    uint16_t cco_ty_id = SubtypeRegistry::kNone;
     if (ExactWalkCcoOn())
     {
         for (const Permanent& p : state.battlefield)
@@ -6763,8 +6768,12 @@ static int ExactOrderWalkOnce(const GameState& state, const std::vector<Action>&
             if (pd == nullptr || !pd->params.colored_creature_only) { continue; }
             const int y = PermanentManaYield(state, p, *pd);
             cco += y >= 0 ? y : ManaProducedPerTap(*pd);
+            if (pd->params.colored_creature_chosen_type && p.chosen_subtype_id != SubtypeRegistry::kNone
+                && (cco_ty_id == SubtypeRegistry::kNone || cco_ty_id == p.chosen_subtype_id))
+            { cco_ty_id = p.chosen_subtype_id; cco_ty += y >= 0 ? y : ManaProducedPerTap(*pd); }
         }
         cco = std::min(cco, pool.wild);
+        cco_ty = std::min(cco_ty, cco);
     }
     int casts_left = state.casts_remaining_this_turn;   // -1 = unrestricted
     int red = 0, white = 0, blue = 0, black = 0, green = 0;   // same-turn colour reducers cast so far
@@ -6812,7 +6821,10 @@ static int ExactOrderWalkOnce(const GameState& state, const std::vector<Action>&
             // A noncreature cast sees the creature-only units as {C} (generic only); a creature cast
             // spends them FIRST (they are good for nothing else).
             const bool creature = d != nullptr && d->card.IsCreature();
-            const int  restrict = (!creature && cco > 0) ? std::min(cco, pool.wild) : 0;
+            // A creature cast outside a typed Cavern's chosen type sees THOSE units as {C} too.
+            const bool off_type = creature && cco_ty > 0 && !d->card.m_subtypes.HasId(cco_ty_id);
+            const int  restrict = (!creature && cco > 0) ? std::min(cco, pool.wild)
+                                : off_type ? std::min(cco_ty, pool.wild) : 0;
             if (restrict > 0) { pool.wild -= restrict; pool.colorless += restrict; }
             // The held land-Aura host taps now, only because this cast cannot be paid without it.
             if (la_in != nullptr)
@@ -6848,10 +6860,14 @@ static int ExactOrderWalkOnce(const GameState& state, const std::vector<Action>&
                 const int left = std::max(0, std::min(restrict, pool.colorless - (cl_before - restrict)));
                 pool.colorless -= left; pool.wild += left;
                 cco -= (restrict - left);
+                if (off_type) { cco_ty -= (restrict - left); }
             }
-            else if (creature && cco > 0)
+            if (creature && !off_type && cco > 0)
             { cco = std::max(0, cco - (wild_before - pool.wild)); }
+            else if (off_type && cco > cco_ty)   // the remaining untyped creature-only units this cast spent as wild
+            { cco = std::max(cco_ty, cco - (wild_before - pool.wild)); }
             cco = std::min(cco, pool.wild);
+            cco_ty = std::min(cco_ty, cco);
         }
         CreditCastOutput(state, acts, a, pool, ripple_live, feed.Take(a));
         sfw.GrantDebit(pool, a);   // MTG_SAC_FODDER_MENU (inert without a fodder pass)
@@ -17097,7 +17113,7 @@ static bool LineFloatTapFirstPlan(const GameState& state, const ManaCost& cost_i
             for (Color c : ProducesForPayment(state, active, *d, for_creature, &p))
             { const int ci = colour_idx(c); if (ci >= 0 && later_spare[ci] > 0) { ok = false; break; } }
         }
-        if (ok && d->params.colored_creature_only && !for_creature)
+        if (ok && d->params.colored_creature_only && !CcoColoursUsable(*d, &p, for_creature))
         {
             // `unseen_guard` (MTG_LINE_FLOAT_UNSEEN_GUARD): the line casts a breakpoint opener, so cards it
             // does not name yet will be castable later this turn and `later` under-states their pips. Every

@@ -5109,6 +5109,14 @@ static void WriteDigDecisionJson(std::ostream& os, const GameState& s, const std
                "as a new object when the champion leaves -- or -1 to exile nothing, which SACRIFICES the "
                "champion. Default = the AI's pick.");
     }
+    else if (source.find("(may exile until leaves)") != std::string::npos)
+    {
+        // Fiend Hunter / Leonin Relic-Warder's ETB (SpellEffects.h ResolveEtbExileNonlandUntilLeaves, optional):
+        // `examined` = every legal target on EITHER side (another creature / an artifact or enchantment).
+        d.Note("reply an examined index to EXILE that permanent until the source leaves the battlefield (it then "
+               "returns under its owner's control as a new object; a token exiled ceases to exist), or -1 to exile "
+               "nothing (\"you may\"). Default = the AI's pick.");
+    }
     else if (source.find("(may exile)") != std::string::npos)
     {
         // Skyclave Apparition's ETB (SpellEffects.h ResolveEtbExileUpToOne): `examined` = every legal
@@ -7100,6 +7108,9 @@ if (!log_dir.empty())
     // ...and for a resolved spell's COPY ID in the graveyard / exile (SpellCopyIdOn, GameLogger.h, Cyclone Q53):
     // a reference without `spell_copy_id` predates it and replays under --legacy-spell-copy.
     if (SpellCopyIdOn()) { out << ", \"spell_copy_id\": 1"; }
+    // ...and for Cavern of Souls' stored chosen type + its human `creature_type` prompt (g_play_legacy_cavern_type,
+    // GameLogger.h): a reference without `cavern_type` predates it and replays under --legacy-cavern-type.
+    if (!g_play_legacy_cavern_type) { out << ", \"cavern_type\": 1"; }
     // This adds a positional pre-draw decision only to viewer sessions that opted in.
     // Reference replay must pass the same flag; older games omit the stamp and keep their choices.
     if (g_play_magus_upkeep_prompt) { out << ", \"magus_upkeep_prompt\": 1"; }
@@ -12549,6 +12560,7 @@ int main(int argc, char* argv[])
         if (flag == "--legacy-human-fetch-hold") { g_play_legacy_human_fetch_hold = true; continue; } // replay references recorded under the human-play fetch hold (no fetch_on_play stamp; see LegacyHumanFetchHoldOn)
         if (flag == "--legacy-pain-pay")     { g_play_legacy_pain_pay = true; continue; }    // replay a reference recorded before the Prevent Damage pain deferral (value-less; see GameLogger.h)
         if (flag == "--legacy-single-damage-step") { g_play_legacy_single_damage_step = true; continue; } // replay a reference recorded before the CR 510.4 two-step combat damage (value-less; see GameLogger.h)
+        if (flag == "--legacy-cavern-type")  { g_play_legacy_cavern_type = true; continue; }  // replay a reference recorded before Cavern of Souls stored its chosen type (value-less; see GameLogger.h)
         if (flag == "--legacy-spell-copy")   { g_play_legacy_spell_copy = true; continue; }  // replay a reference recorded before the resolved-spell copy id (value-less; see GameLogger.h, Cyclone Q53)
         if (flag == "--legacy-opponent-land-entry") { g_play_legacy_opponent_land_entry = true; continue; } // replay a reference recorded before the opponent's land entry rules (no opponent_land_entry stamp; value-less; see GameLogger.h)
         if (flag == "--legacy-no-free-turns") { g_play_legacy_no_free_turns = true; continue; } // replay a reference recorded with MTG_FREE_TURNS off (no free_turns stamp; value-less; see GameLogger.h)

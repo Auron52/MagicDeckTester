@@ -1675,6 +1675,12 @@ inline bool GszShuffleCopyIdOn()
 // `--legacy-spell-copy` restores the template for REPLAY of a reference recorded before (its replayer,
 // test/viewer_protocol_check.py, passes it). MTG_SPELL_COPY_ID (heurarm slot SPELL_COPY_ID), DEFAULT ON.
 inline bool g_play_legacy_spell_copy = false;
+// CAVERN OF SOULS' CHOSEN TYPE (colored_creature_chosen_type, Clerics 2026-12-02): Cavern now stores the creature type
+// it names when that choice is not an identity (some creature card of the controller lacks the type), and a human is
+// offered the `creature_type` menu at its entry when the menu holds a non-identity type. The recording stamp
+// `cavern_type` reads this; `--legacy-cavern-type` restores the old "any creature" model (no stored type, no prompt)
+// for REPLAY of a reference recorded before (test/viewer_protocol_check.py passes it).
+inline bool g_play_legacy_cavern_type = false;
 inline bool SpellCopyIdOn()
 {
     static const bool s_env = EnvOn("MTG_SPELL_COPY_ID", true);

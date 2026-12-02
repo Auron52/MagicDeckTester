@@ -537,7 +537,7 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
                 "tap_creates_tokens_per_controlled_subtype", "tap_created_token_power", "tap_created_token_toughness",
                 "tap_created_token_subtypes",
                 "mana_per_creature_subtype", "mana_per_creature_feeder_generic", "choose_type_on_enter",
-                "colored_creature_only", "reduces_spell_subtype",
+                "colored_creature_only", "colored_creature_chosen_type", "reduces_spell_subtype",
                 "sac_outlet_creates_tokens", "sac_outlet_token_power", "sac_outlet_token_toughness",
                 "sac_outlet_token_subtypes",
             };
@@ -1622,6 +1622,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.mana_only_spell_or_x           = params.value("mana_only_spell_or_x", false);
     p.colored_creature_only          = params.value("colored_creature_only", false);
     p.colored_creature_ability_ok    = params.value("colored_creature_ability_ok", false);
+    p.colored_creature_chosen_type   = params.value("colored_creature_chosen_type", false);
     if (params.contains("gy_return_cost"))
         p.gy_return_cost = ManaCostFromString(params["gy_return_cost"].get<std::string>());
     p.gy_return_requires_subtype  = params.value("gy_return_requires_subtype", std::string());
@@ -2375,6 +2376,14 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.draw_on_cast_types        = params.value("draw_on_cast_types",
                                                std::vector<std::string>{});
     p.etb_exile_nonland_until_leaves   = params.value("etb_exile_nonland_until_leaves", false);
+    for (const std::string& t : params.value("etb_exile_until_leaves_types", std::vector<std::string>{}))
+    {
+        if      (t == "Creature")    { p.etb_exile_until_leaves_type_mask |= 1; }
+        else if (t == "Artifact")    { p.etb_exile_until_leaves_type_mask |= 2; }
+        else if (t == "Enchantment") { p.etb_exile_until_leaves_type_mask |= 4; }
+        else { throw std::runtime_error("etb_exile_until_leaves_types: unsupported type " + t); }
+    }
+    p.etb_exile_until_leaves_optional  = params.value("etb_exile_until_leaves_optional", false);
     p.grants_other_enchantments_shroud = params.value("grants_other_enchantments_shroud", false);
     p.static_all_permanents_enchantments = params.value("static_all_permanents_enchantments", false);
     p.static_animate_other_nonaura_enchantments_mv

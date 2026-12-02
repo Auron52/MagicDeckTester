@@ -13834,6 +13834,69 @@ inline int ApplyCounterHarvestAsEnters(GameState& state, int controller, int ent
     return removed;
 }
 
+// ---- CAVERN OF SOULS: "As this land enters, choose a creature type" (colored_creature_chosen_type) ---------------
+// Does EVERY creature card the controller has -- every zone the deck can cast from, the sideboard (a wish reaches
+// it), exile, the battlefield's printed cards -- carry subtype `id`? Then naming `id` is the IDENTITY: Cavern's
+// coloured mana pays exactly the creature spells "any creature" did, so nothing is stored (the fold). Tokens are
+// never cast and are excluded, as TallyDeckCreatureSubtypes excludes them. Card subtypes are printed and
+// game-constant, so the answer cannot change after the land has entered.
+inline bool AllCreatureCardsHaveSubtype(const GameState& state, int controller, uint16_t id)
+{
+    auto ok = [&](const Card& c) { return !c.IsCreature() || c.m_subtypes.HasId(id); };
+    const Player& p = state.players[static_cast<std::size_t>(controller)];
+    for (const Card& c : p.library)                  { if (!ok(ZoneCard(c))) { return false; } }
+    for (const Card& c : p.hand)                     { if (!ok(ZoneCard(c))) { return false; } }
+    for (const Card& c : p.graveyard)                { if (!ok(ZoneCard(c))) { return false; } }
+    for (const Card& c : p.sideboard)                { if (!ok(ZoneCard(c))) { return false; } }
+    for (const StagedCard& s : p.staged_cards)       { if (!ok(ZoneCard(s.card))) { return false; } }
+    for (const SuspendedCard& s : p.suspended_cards) { if (!ok(ZoneCard(s.card))) { return false; } }
+    for (const Card& c : state.exile)                { if (!ok(ZoneCard(c))) { return false; } }
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index != controller || q.is_token) { continue; }
+        const CardDefinition* qd = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+        if (!ok((qd && qd->params.chosen_type_added_to_self) ? qd->card : q.card)) { return false; }
+    }
+    return true;
+}
+
+// The as-enters choice for a land carrying colored_creature_only + colored_creature_chosen_type, made at every
+// entry route (the land drop, the put/fetch land path, the universal enter cascade). The deck's provider names the
+// type (DecisionProvider::ChosenCreatureSubtypeId; the generic pick is the deck's dominant creature subtype -- a
+// provider ONE-OPTION prune, surfaced to the USER per deck). HUMAN PLAY offers the `creature_type` menu (every
+// creature type the deck carries, provider pick default) whenever some menu type is NOT an identity, i.e. the choice
+// can matter; a menu of identities is skipped (every pick is the same as "any creature"). After the choice the
+// identity fold stores nothing (kNone = any creature), so every mono-tribal Cavern deck is byte-identical. Executor
+// and rollout share this one function; the human chooser is null in every search / rollout scope (RevealLogPause).
+inline void ResolveCcoChosenType(GameState& state, int entered_index)
+{
+    Permanent& e0 = state.battlefield[static_cast<std::size_t>(entered_index)];
+    if (g_play_legacy_cavern_type || e0.chosen_subtype_id != SubtypeRegistry::kNone) { return; }
+    const CardDefinition* ed = CardDatabase::Instance().LookupCached(e0.card);
+    if (ed == nullptr || !ed->params.colored_creature_chosen_type) { return; }
+    const int ctl = e0.controller_index;
+    uint16_t chosen = ResolveProvider(state).ChosenCreatureSubtypeId(state, ctl, *ed);
+    if (g_play_creature_type_chooser && !g_tap_speculating)
+    {
+        std::vector<uint16_t> ids = DeckCreatureSubtypeMenu(state, ctl);
+        bool live = false;
+        for (uint16_t id : ids) { if (!AllCreatureCardsHaveSubtype(state, ctl, id)) { live = true; break; } }
+        int dflt = -1;
+        for (std::size_t k = 0; k < ids.size(); ++k) { if (ids[k] == chosen) { dflt = static_cast<int>(k); break; } }
+        if (dflt < 0 && chosen != SubtypeRegistry::kNone) { ids.push_back(chosen); dflt = static_cast<int>(ids.size()) - 1; }
+        if (live && !ids.empty())
+        {
+            std::vector<std::string> names;
+            names.reserve(ids.size());
+            for (uint16_t id : ids) { names.push_back(SubtypeRegistry::Instance().Name(id)); }
+            const int pick = (*g_play_creature_type_chooser)(state, ctl, ed->card.m_name.str(), names, dflt);
+            if (pick >= 0 && pick < static_cast<int>(ids.size())) { chosen = ids[static_cast<std::size_t>(pick)]; }
+        }
+    }
+    if (chosen == SubtypeRegistry::kNone || AllCreatureCardsHaveSubtype(state, ctl, chosen)) { return; }   // identity
+    state.battlefield[static_cast<std::size_t>(entered_index)].chosen_subtype_id = chosen;
+}
+
 inline void FireEtbWatchers(GameState& state, int controller, int entered_index, bool fire_landfall)
 {
     if (entered_index < 0 || entered_index >= static_cast<int>(state.battlefield.size())) { return; }
@@ -14076,6 +14139,9 @@ inline void FireEtbWatchers(GameState& state, int controller, int entered_index,
             if (ed->params.chosen_type_added_to_self)
             { state.battlefield[entered_index].card.m_subtypes.push_back_id(chosen); }
         }
+        // Cavern of Souls (colored_creature_chosen_type) entering by a route that reaches this cascade.
+        else if (ed && ed->params.colored_creature_chosen_type && !ChoosesCreatureTypeOnEnter(ed->params))
+        { ResolveCcoChosenType(state, entered_index); }
     }
     // ---- AS-ENTERS +1/+1 COUNTERS, a REPLACEMENT EFFECT (CR 614) ----------------------------
     // Giada, Font of Hope: "Each OTHER Angel you control enters with an additional +1/+1 counter
@@ -16626,10 +16692,21 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     // worlds. Erases a permanent: entered_index may be stale after it (nothing below reads it for this card).
     // `chosen_tutor` = the cast's SEARCHED target pin ("OR<n>", TurnSolver's Oblivion Ring post-pass);
     // empty (a put path, the unpinned base, a rollout leaf) = the provider's pick off the live board.
+    // Fiend Hunter / Leonin Relic-Warder ride the same resolver (a type filter; an optional exile). The exile erases a
+    // permanent that may sit BEFORE this one, so the entrant's slot is re-found by number (the Primeval Titan shape).
     if (p.etb_exile_nonland_until_leaves)
     {
-        ResolveEtbExileNonlandUntilLeaves(state, controller, state.battlefield[entered_index].card.m_number,
-                                          def->card.m_name.str(), chosen_tutor);
+        const int self_num = state.battlefield[entered_index].card.m_number;
+        const int self_ctl = state.battlefield[entered_index].controller_index;
+        ResolveEtbExileNonlandUntilLeaves(state, controller, self_num, def->card.m_name.str(), chosen_tutor);
+        entered_index = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == self_num
+                && state.battlefield[static_cast<std::size_t>(i)].controller_index == self_ctl)
+            { entered_index = i; break; }
+        }
+        if (entered_index < 0) { return; }
     }
     if (p.etb_tap_opp_creature)     { TapLargestOppCreature(state, controller); }
 
@@ -23818,13 +23895,37 @@ inline int ExileUntilLeavesPinTarget(const std::string& pin)
     return n;
 }
 
-inline std::vector<int> EtbExileNonlandLegal(const GameState& state, int controller, int source_number)
+// The DECLINE pin of an OPTIONAL exile-until-leaves trigger (Fiend Hunter / Leonin Relic-Warder): "exile nothing".
+// ExileUntilLeavesPinTarget reads it as 0 (no target); the resolver tests it by value.
+inline const std::string& ExileUntilLeavesDeclinePin() { static const std::string v = "ORN"; return v; }
+
+// The TYPE FILTER of the exile-until-leaves family (CardParams::etb_exile_until_leaves_type_mask; 0 = any nonland
+// permanent, Oblivion Ring). "Creature" reads the permanent's CURRENT creature-ness (IsCreature or animated), so a
+// devotion-gated God (Heliod) is a legal Fiend Hunter target only while it is a creature; artifact / enchantment
+// read the permanent's current card types (an Enchanted Evening board makes every permanent an enchantment).
+inline bool EtbExileUntilLeavesTypeOk(const Permanent& q, int mask)
 {
+    if (mask == 0) { return true; }
+    if ((mask & 1) && (q.card.IsCreature() || q.is_animated)) { return true; }
+    if ((mask & 2) && q.card.HasType(CardType::Artifact))     { return true; }
+    if ((mask & 4) && q.card.IsEnchantment())                 { return true; }
+    return false;
+}
+
+// `params` (optional): the source's definition params -- its type filter. Null = Oblivion Ring's "another target
+// nonland permanent". The source itself is never legal ("another" on Oblivion Ring / Fiend Hunter; Leonin
+// Relic-Warder is a creature, not an artifact or enchantment, so excluding it is exact unless a static made it
+// one -- not reachable in any list that runs it).
+inline std::vector<int> EtbExileNonlandLegal(const GameState& state, int controller, int source_number,
+                                             const CardParams* params = nullptr)
+{
+    const int mask = params != nullptr ? params->etb_exile_until_leaves_type_mask : 0;
     std::vector<int> legal;
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
     {
         const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
         if (q.card.m_number == source_number || q.card.IsLand()) { continue; }   // "another", "nonland"
+        if (!EtbExileUntilLeavesTypeOk(q, mask)) { continue; }
         if (PermanentHasShroud(q, state)) { continue; }
         if (q.controller_index != controller && q.HasKeyword(Keyword::Hexproof)) { continue; }
         legal.push_back(i);
@@ -23835,7 +23936,18 @@ inline std::vector<int> EtbExileNonlandLegal(const GameState& state, int control
 inline void ResolveEtbExileNonlandUntilLeaves(GameState& state, int controller, int source_number,
                                               const std::string& src_name, const std::string& pin)
 {
-    const std::vector<int> legal = EtbExileNonlandLegal(state, controller, source_number);
+    // The source's definition (its type filter and whether the exile is optional): the source permanent if it is
+    // still here, else the card by name. Oblivion Ring's params read as before (no filter, mandatory).
+    const CardDefinition* sdef = nullptr;
+    for (const Permanent& sp : state.battlefield)
+    {
+        if (sp.card.m_number == source_number && !sp.def_absent)
+        { sdef = CardDatabase::Instance().LookupCached(sp.card); break; }
+    }
+    if (sdef == nullptr) { sdef = CardDatabase::Instance().Lookup(src_name); }
+    const CardParams* sp_params = sdef != nullptr ? &sdef->params : nullptr;
+    const bool optional = sp_params != nullptr && sp_params->etb_exile_until_leaves_optional;
+    const std::vector<int> legal = EtbExileNonlandLegal(state, controller, source_number, sp_params);
     if (legal.empty())
     {
         if (g_play_event_sink && !g_tap_speculating)
@@ -23844,8 +23956,10 @@ inline void ResolveEtbExileNonlandUntilLeaves(GameState& state, int controller, 
     }
     // The searched pin first (a target the search branched on); a pin whose permanent is gone or no longer
     // legal (it left, or gained shroud earlier in the plan) falls back to the unpinned pick -- that variant
-    // then only duplicates the base, which the post-apply dedup drops.
+    // then only duplicates the base, which the post-apply dedup drops. An OPTIONAL trigger's decline pin
+    // ("ORN") is "exile nothing".
     int k = -1;
+    const bool declined = optional && pin == ExileUntilLeavesDeclinePin();
     if (const int pn = ExileUntilLeavesPinTarget(pin); pn > 0)
     {
         for (int j = 0; j < static_cast<int>(legal.size()); ++j)
@@ -23854,15 +23968,45 @@ inline void ResolveEtbExileNonlandUntilLeaves(GameState& state, int controller, 
             { k = j; break; }
         }
     }
-    if (k < 0) { k = ResolveProvider(state).EtbExileNonlandTargetPick(state, controller, legal); }
-    if (k < 0 || k >= static_cast<int>(legal.size())) { k = 0; }
-    if (g_play_loyalty_chooser && legal.size() > 1)
+    if (optional)
     {
-        const int c = (*g_play_loyalty_chooser)(state, controller, src_name,
-                                                "exiled until " + src_name
-                                                + " leaves (another target nonland permanent -- mandatory)",
-                                                legal, k);
-        if (c >= 0 && c < static_cast<int>(legal.size())) { k = c; }
+        if (k < 0 && !declined) { k = ResolveProvider(state).EtbOptionalExileUntilLeavesPick(state, controller, legal); }
+        if (k >= static_cast<int>(legal.size())) { k = -1; }
+        // HUMAN PLAY: the dig "(may exile until leaves)" modal over EVERY legal target (either side), asked even
+        // with one target because declining is always a choice; -1 = exile nothing. Null in every search /
+        // rollout scope (RevealLogPause) and skipped while speculating.
+        if (g_play_dig_chooser != nullptr && !g_tap_speculating)
+        {
+            std::vector<Card> examined;
+            std::vector<int>  idx;
+            for (std::size_t li = 0; li < legal.size(); ++li)
+            {
+                examined.push_back(state.battlefield[static_cast<std::size_t>(legal[li])].card);
+                idx.push_back(static_cast<int>(li));
+            }
+            const int pick = (*g_play_dig_chooser)(state, controller, src_name + " (may exile until leaves)",
+                                                   examined, idx, k);
+            k = (pick >= 0 && pick < static_cast<int>(legal.size())) ? pick : -1;
+        }
+        if (k < 0)
+        {
+            if (g_play_event_sink && !g_tap_speculating)
+            { EmitPlayEvent(state.turn_number, "trigger", src_name + ": exiles nothing"); }
+            return;
+        }
+    }
+    else
+    {
+        if (k < 0) { k = ResolveProvider(state).EtbExileNonlandTargetPick(state, controller, legal); }
+        if (k < 0 || k >= static_cast<int>(legal.size())) { k = 0; }
+        if (g_play_loyalty_chooser && legal.size() > 1)
+        {
+            const int c = (*g_play_loyalty_chooser)(state, controller, src_name,
+                                                    "exiled until " + src_name
+                                                    + " leaves (another target nonland permanent -- mandatory)",
+                                                    legal, k);
+            if (c >= 0 && c < static_cast<int>(legal.size())) { k = c; }
+        }
     }
     const int bi = legal[static_cast<std::size_t>(k)];
     const Permanent gone = state.battlefield[static_cast<std::size_t>(bi)];
@@ -23874,7 +24018,11 @@ inline void ResolveEtbExileNonlandUntilLeaves(GameState& state, int controller, 
     state.battlefield.erase(state.battlefield.begin() + bi);
     bool source_here = false;
     for (const Permanent& sp : state.battlefield) { if (sp.card.m_number == source_number) { source_here = true; break; } }
-    if (!gone.is_token)
+    // A TOKEN exiled ceases to exist (CR 111.8) -- and an opponent's scheduled SPAWN is a token (GameState::
+    // kFirstOppSpawnNumber: "a spawn is a TOKEN (is_token is not set on it)"; Parallax Wave, destroy-together and
+    // bounce already read it so). It is never written to exile and nothing returns.
+    const bool token = gone.is_token || gone.card.m_number >= GameState::kFirstOppSpawnNumber;
+    if (!token)
     {
         Card c = RevealedCard(gone.card);
         c.m_is_staged     = false;
@@ -23891,10 +24039,21 @@ inline void ResolveEtbExileNonlandUntilLeaves(GameState& state, int controller, 
         EmitPlayEvent(state.turn_number, "trigger",
                       src_name + ": exiles "
                       + (gone.controller_index == controller ? std::string("your ") : std::string("the opponent's "))
-                      + gone.card.m_name.str() + " until it leaves the battlefield");
+                      + gone.card.m_name.str()
+                      + (token ? std::string(" (a token: it ceases to exist)")
+                               : std::string(" until it leaves the battlefield")));
     }
+    ResolveAthreosExile(state, gone);
+    if (gone.controller_index == state.active_player_index) { state.permanent_left_under_control_this_turn = true; }
     // The exiled permanent's own leave triggers (a returning Oblivion Ring's linked card, a Grove...).
     FireLeavesBattlefieldTriggers(state, gone.controller_index, gone.card);
+    // The board refreshes every other leave route runs (Parallax Wave's FadeExilePermanent): a white permanent
+    // exiled lowers devotion (Heliod at exactly five stops being a creature), the type statics re-derive, an
+    // Aura left on nothing goes (CR 704.5m).
+    RefreshDevotionCreatures(state);
+    RefreshTypeStatics(state);
+    RefreshReconfigureCreatures(state);
+    SweepOrphanedAuras(state);
 }
 
 // The LEAVES half, called from FireLeavesBattlefieldTriggers the moment the source leaves (CR 610.3c).
@@ -52718,6 +52877,40 @@ inline bool RestrictedFloatMayBeUsable(const GameState& state, bool for_creature
     return RestrictedManaUsable(pp, for_creature, /*site=*/4);
 }
 
+// ---- CAVERN OF SOULS' CHOSEN CREATURE TYPE (colored_creature_chosen_type; Clerics 2026-12-02) ----------
+// "Spend this mana only to cast a creature spell of the CHOSEN type." Until Clerics every Cavern deck was
+// mono-tribal, so the type was folded to "any creature" (exact there). Clerics breaks the premise: Heliod,
+// Sun-Crowned is a God, not a Cleric, so Cavern-named-Cleric colour may NOT pay Heliod's {W}. The type is chosen
+// as the land enters (ResolveCcoChosenType) and stored on Permanent::chosen_subtype_id; a land with NO stored type
+// is the identity fold (every creature card the controller has carries the type) and keeps the old model.
+//
+// May THIS permanent's COLOURED mana pay the creature spell being paid for? Read off the paying spell's printed
+// subtypes (PayingSpellCard, Giada's scope -- set at every cast site). UNSET identity -> YES, the same permissive
+// direction as SubtypeManaOk: a false NO would refuse a legal cast, a false YES only reproduces the pre-existing
+// "any creature" model on a path that has not been taught the spell (MTG_SUBTYPE_MANA_AUDIT counts those). The
+// whole-turn batch prepay never reaches here with a mixed batch: it declines to the per-cast payer while a typed
+// Cavern is up and a creature cast of the batch lacks the type (PP_CCO_TYPE_MIXED, TurnSolver.cpp).
+inline bool CcoChosenTypeOk(const CardDefinition& def, const Permanent* perm)
+{
+    if (perm == nullptr || perm->chosen_subtype_id == SubtypeRegistry::kNone
+        || !def.params.colored_creature_chosen_type)
+    { return true; }
+    const Card* c = PayingSpellCard();
+    if (SubtypeManaAuditOn())
+    {
+        SubtypeManaCheckedCount().fetch_add(1, std::memory_order_relaxed);
+        if (c == nullptr) { SubtypeManaUnsetScopeCount().fetch_add(1, std::memory_order_relaxed); }
+    }
+    if (c == nullptr) { return true; }
+    return c->m_subtypes.HasId(perm->chosen_subtype_id);
+}
+// The `for_creature` a colored_creature_only source should see for THIS payment: a creature spell, and -- for a
+// typed Cavern -- one of its chosen type. Identity (== for_creature) for every source without a stored type.
+inline bool CcoColoursUsable(const CardDefinition& def, const Permanent* perm, bool for_creature)
+{
+    return for_creature && CcoChosenTypeOk(def, perm);
+}
+
 // Colours a source may produce to pay for THIS spell (payment context -> for_creature is known).
 // Identical to EffectiveProduces for every source EXCEPT a colored_creature_only source (Unclaimed
 // Territory / Cavern of Souls: {C} free, coloured only for a creature spell of the chosen type,
@@ -52813,7 +53006,8 @@ inline const std::vector<Color>& ProducesForPayment(const GameState& state, int 
 {
     const std::vector<Color>& base = EffectiveProducesFor(state, controller, def, perm);
     if (perm != nullptr && LandTypeChangedToIsland(state, *perm)) { return base; }
-    if (!def.params.colored_creature_only || for_creature) { return base; }
+    // A typed Cavern (colored_creature_chosen_type) paying a creature spell OUTSIDE its chosen type: only {C}.
+    if (!def.params.colored_creature_only || CcoColoursUsable(def, perm, for_creature)) { return base; }
     // D12: Secluded Courtyard's clause also covers activated abilities of creature sources.
     if (def.params.colored_creature_ability_ok && PayingCreatureAbility()) { return base; }
     static thread_local std::vector<Color> only_c;
@@ -52838,11 +53032,13 @@ inline std::atomic<long long>& CcoAuditViolations()
 inline bool CcoAuditOn()
 { static const bool on = EnvOn("MTG_CCO_AUDIT"); return on; }
 
-inline void CcoAuditTap(const CardDefinition& def, Color col, bool for_creature)
+// `perm` (optional): a typed Cavern (colored_creature_chosen_type) tapped for colour while paying a creature spell
+// OUTSIDE its chosen type is a violation too (CcoColoursUsable).
+inline void CcoAuditTap(const CardDefinition& def, Color col, bool for_creature, const Permanent* perm = nullptr)
 {
     if (!CcoAuditOn() || !def.params.colored_creature_only) { return; }
     CcoAuditTaps().fetch_add(1, std::memory_order_relaxed);
-    if (col != Color::Colorless && !for_creature
+    if (col != Color::Colorless && !CcoColoursUsable(def, perm, for_creature)
         // D12: a coloured tap paying a creature-source ability is LEGAL for Secluded Courtyard.
         && !(def.params.colored_creature_ability_ok && PayingCreatureAbility()))
     {
@@ -59233,6 +59429,8 @@ inline void EnterLand(GameState& state, const CardDefinition& def_in, int card_n
     if (ChoosesCreatureTypeOnEnter(def.params))
     { FireEtbWatchers(state, ctrl,
                       static_cast<int>(state.battlefield.size()) - 1, false); }
+    else if (def.params.colored_creature_chosen_type)   // Cavern of Souls: its as-enters type choice only
+    { ResolveCcoChosenType(state, static_cast<int>(state.battlefield.size()) - 1); }
     // THE LAND-ENTRY PIPELINE (see above): the chosen colour (an as-enters replacement), then Amulet of
     // Vigor's untaps, before every other enter trigger. Both are no-ops for a land without the param /
     // a controller without an Amulet, so every other deck is byte-identical.
