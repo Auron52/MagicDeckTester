@@ -8935,6 +8935,85 @@ static int DevotionGrowthBoundPrePaid(const GameState& state, const std::vector<
     return std::min(best, DevotionGrowthBound(state, cands, &sel));
 }
 
+// DevotionGrowthBound for SubsetPayableWithFilters' SUPPLY GATE (SpwfProvablySupplyShort), tightened by WHEN the growth
+// is paid for -- the twin of DevotionGrowthBoundPrePaid for a walk that pays every member's WHOLE printed bill (a.cost)
+// with no live discount. The gate's loose addend credits every growth on top of the devotion land's credit; but the
+// land taps ONCE, and only a cast that has RESOLVED before it taps grows its fed yield. Such a cast's whole bill, and the
+// land's {feeder}, are therefore paid out of the OTHER mana. So, with `supply` the gate's bound before any growth (the
+// floating pools + the subset's land-Aura bonuses + UntappedManaUpperBound, which credits the land at least
+// nyk0 = max(1, best board devotion - feed): its {C} or its fed tap at the board's devotion), the other mana is at most
+// supply - nyk0, and the land's real net yield is at most max(1, max_c(board_dev[c] + G_c) - feed), where G_c is the
+// most colour-c devotion a set of member casts whose bills fit in supply - nyk0 - feed can add (a 0/1 knapsack, bounded
+// by its fractional relaxation; a bill-free cast counts in full). The walk then pays at most
+// supply - nyk0 + max(1, max_c(board_dev[c] + G_c) - feed), i.e. this addend. Never above the loose bound. The loose
+// bound stands where the model does not hold: two devotion lands, an untapper (the land taps twice), a ritual or a rock
+// in the subset (mana the supply does not hold), more than 16 members.
+static int DevotionGrowthBoundSpwf(const GameState& state, const std::vector<Action>& cands,
+                                   const std::vector<int>& sel, int supply)
+{
+    const int loose = DevotionGrowthBound(state, cands, &sel);
+    if (loose <= 0) { return loose; }
+    if (LiveDevotionLands(state) != 1 || sel.size() > 16) { return loose; }
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if ((a.def != nullptr && (a.def->params.untap_x_mana_sources || a.def->params.etb_untap_lands > 0))
+            || a.ritual_float > 0 || a.rock_mana.Total() > 0)
+        { return loose; }
+    }
+    int feed = -1;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != state.active_player_index || p.tapped) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && IsDevotionManaLand(*d) && !LandTypeChangedToIsland(state, p))
+        { feed = std::max(0, d->params.mana_per_creature_feeder_generic); break; }
+    }
+    if (feed < 0) { return loose; }
+    int board_dev[5];
+    DevotionAllColors(state, state.active_player_index, board_dev);
+    const int max_dev = std::max({ board_dev[0], board_dev[1], board_dev[2], board_dev[3], board_dev[4] });
+    const int nyk0 = std::max(1, max_dev - feed);
+    const int cap0 = supply - nyk0 - feed;
+    if (cap0 < 0) { return 0; }   // the other mana cannot even feed the land: its net is at most its {C}
+    int dev[16][5];
+    int wt[16];
+    int n = 0;
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        int add[5] = { 0, 0, 0, 0, 0 };
+        CastDevotionGrowth(state, a, add);
+        if (add[0] + add[1] + add[2] + add[3] + add[4] == 0) { continue; }
+        for (int c = 0; c < 5; ++c) { dev[n][c] = add[c]; }
+        wt[n] = std::max(0, a.cost.ManaValue());
+        ++n;
+    }
+    int best = max_dev;
+    for (int c = 0; c < 5; ++c)
+    {
+        int idx[16];
+        int m = 0;
+        int val = 0;
+        for (int i = 0; i < n; ++i)
+        {
+            if (dev[i][c] <= 0) { continue; }
+            if (wt[i] == 0) { val += dev[i][c]; continue; }
+            idx[m++] = i;
+        }
+        std::sort(idx, idx + m, [&](int x, int y) { return dev[x][c] * wt[y] > dev[y][c] * wt[x]; });
+        int cap = cap0;
+        for (int k = 0; k < m && cap > 0; ++k)
+        {
+            const int i = idx[k];
+            if (wt[i] <= cap) { val += dev[i][c]; cap -= wt[i]; }
+            else { val += dev[i][c] * cap / wt[i]; cap = 0; }
+        }
+        best = std::max(best, board_dev[c] + val);
+    }
+    return std::min(loose, std::max(0, std::max(1, best - feed) - nyk0));
+}
+
 // Does an ordered cast list hold a devotion-growing cast beside another cast, with a devotion land untapped? Then
 // WHICH cast resolves first decides the land's yield, so the payable-order search (UnlockOrderSearch, both sites)
 // must price the other orders: a pip-heavy permanent first can be the only order that pays (Gargaroth before
@@ -11724,8 +11803,12 @@ static bool SpwfProvablySupplyShort(const GameState& state, const std::vector<Ac
     BigSpellBatchScope   _bbs(-1);
     // + the devotion the subset's own permanents add to an untapped Nykthos before it taps (DevotionGrowthBound: an
     // upper bound; 0 with no devotion land, so byte-identical elsewhere).
-    int supply = floating + aura_extra + UntappedManaUpperBound(state, /*for_creature=*/true, 0)
-               + DevotionGrowthBound(state, cands, &sel);
+    // MTG_SPWF_DEVOTION_PREPAID (DEFAULT ON; =0 -> the loose addend): the growth paid for out of the other mana
+    // (DevotionGrowthBoundSpwf). A bound, so a verdict never changes: only fewer walks run.
+    static const bool s_dev_prepaid = EnvOn("MTG_SPWF_DEVOTION_PREPAID", true);
+    const int supply0 = floating + aura_extra + UntappedManaUpperBound(state, /*for_creature=*/true, 0);
+    int supply = supply0 + (s_dev_prepaid ? DevotionGrowthBoundSpwf(state, cands, sel, supply0)
+                                          : DevotionGrowthBound(state, cands, &sel));
     if (demand <= supply) { return false; }
     // MTG_SCALED_GROWTH_BOUND: an untapped Three Tree City yields one more per creature of its type the walk pays
     // before it taps (the walk's grower order), which the bound reads at the board's current count. +1 per matching
@@ -91882,6 +91965,180 @@ void TurnSolver::SoundFoldCounters(long long out[5])
     out[4] = seedwalk::g_folded.load();
 }
 
+// ---- THE EXEC-FEAS TOTAL CEILING (MTG_EF_TOTAL_CEIL, DEFAULT ON; =0 -> as before) ---------------------------------
+// The exec-feas rescue (EnumeratePlansCore's exec_feas_rescues) walks a subset the flat pool refused whenever the subset
+// holds an interaction the flat pool cannot price -- on Beasts, a devotion-growing cast beside a Nykthos (nearly every
+// creature), a land Aura with another cast, a reducer inversion. Its only pre-filter is the PIPS ceiling: the generic
+// part is forgiven outright, because a LIVE discount (Hinata's per-target -1) can talk it down. So almost every such
+// subset is walked: Beasts' bench, 112,150 of 114,008 exec-feas walks failed, and SubsetPayableSequential was ~11% of a
+// floor rollout. Of the failures, 55,538 were short of TOTAL mana by 3 or more.
+//
+// The ceiling here compares TOTAL demand with TOTAL supply, and is taken only where every input is a mechanism it
+// prices exactly (EfTotalCeilEligible), so the walk -- which recomputes each cast's cost on its scratch board
+// (EffectiveSpellCostImpl) and pays it from real sources -- can spend no less and draw no more:
+//   DEMAND >= combined.ManaValue(). `combined` holds each member's cost on this board, minus the subset's same-turn
+//     reducer credit (SameTurnReducerGenericCredit: every same-subset or put-target subtype / chosen-type / colour
+//     reducer assumed to resolve first). On its scratch board a cast's live cost differs from this board's only by the
+//     permanents earlier members JOIN (and their put targets): a reducer among them is in that credit (and never gives
+//     more than it); a taxer only raises the cost. Every OTHER live-cost input (EffectiveSpellCostImpl) is refused per
+//     member: affinity / per-creature / per-cycle / per-noncombat-damage reductions, Hinata (member or board), spectacle,
+//     surge, splice, an {X} cost, an alternative or free cost, a reveal-or-pay cost, a coloured-pip subtype reducer, a
+//     reduces_spell_subtype_also reducer (the credit counts it as 1), a graveyard-cast reducer. Non-cast members refuse.
+//   SUPPLY <= the flat supply (eff when credited, else pool; + the floating pools) + every member land Aura's bonus once
+//     per tap its host can make (1 + the untap-land sources on the board) + the devotion land's growth paid for out of
+//     that supply (EfDevotionTotalTerm). Refused where the walk can make other mana: a member that is a mana source of
+//     any kind (dork, rock, ritual, Treasure maker, land put, grant, land-tap bonus, untapper, enter-haste watcher) or
+//     whose ETB put can bring one, a scaled land (Three Tree City) or a per-life-gained source on the board, the
+//     ETB-untap refund lever.
+// Pure: it decides only whether the walk runs, never what the walk would say. MTG_EF_TOTAL_CEIL_VERIFY=1 walks every
+// refused subset anyway and counts any the walk PAYS (must be 0; the first few printed, the summary at exit).
+static bool EfTotalCeilOn()
+{
+    static const bool v = EnvOn("MTG_EF_TOTAL_CEIL", true);   // DEFAULT ON; =0 disables
+    return v;
+}
+static bool EfTotalCeilVerifyOn()
+{
+    static const bool v = EnvOn("MTG_EF_TOTAL_CEIL_VERIFY");   // diagnostic only
+    return v;
+}
+namespace eftotal
+{
+inline std::atomic<long long> g_tried{0}, g_refused{0}, g_bad{0};
+struct Dump
+{
+    ~Dump()
+    {
+        if (!EfTotalCeilVerifyOn()) { return; }
+        std::fprintf(stderr, "[ef-total] eligible=%lld refused=%lld verify_mismatch=%lld\n",
+                     g_tried.load(), g_refused.load(), g_bad.load());
+    }
+};
+inline Dump g_dump;
+}   // namespace eftotal
+// A definition whose cast cost the walk prices exactly as `combined` does, and which adds no supply (see above).
+static bool EfTotalDefPlain(const CardDefinition& d)
+{
+    const CardParams& q = d.params;
+    if (d.card.m_mana_cost.has_x || CostFallsAsCreaturesEnter(q) || q.cost_less_per_cycle_or_discard > 0
+        || q.cost_less_per_opponent_noncombat_damage || q.hinata_cost_reducer || q.spectacle_cost.has_value()
+        || q.surge_cost.has_value() || q.splice_cost.has_value() || q.reveal_or_pay_cost.has_value()
+        || !q.reduces_subtype_colored_subtype.empty() || !q.reduces_spell_subtype_also.empty()
+        || q.reduces_graveyard_cast_generic > 0)
+    { return false; }
+    if (IsBaselineManaSource(d) || q.ritual_floating_mana > 0 || q.etb_creates_treasures > 0 || q.land_search_on_resolve
+        || q.land_tap_bonus > 0 || !q.granted_tap_mana_subtypes.empty() || q.untap_x_mana_sources
+        || q.etb_untap_lands > 0 || q.other_nontoken_enters_counter_haste > 0 || q.mana_per_life_gained
+        || IsScaledManaLand(d))
+    { return false; }
+    return true;
+}
+// Is the total ceiling exact for this subset? `reducer_credit` = the subset's same-turn reducer credit was applied
+// to `combined` (any_reducer && reducer_attach_safe && CostTricksEnabled).
+static bool EfTotalCeilEligible(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel,
+                                bool reducer_credit)
+{
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind != Action::Kind::CastFromHand || a.def == nullptr || a.alt_cost || a.free_cast || a.evoke
+            || a.awaken || a.splice_count != 0 || a.phyrexian_life != 0 || a.twobrid_colored != 0
+            || a.convoke_green != 0 || a.convoke_other != 0 || a.ritual_float > 0 || a.rock_mana.Total() > 0
+            || a.cost.phyrexian_count != 0 || a.cost.twobrid_count != 0 || IsRevealCostCast(a))
+        { return false; }
+        if (!EfTotalDefPlain(*a.def)) { return false; }
+        if (IsSpellReducerDef(*a.def) && !reducer_credit) { return false; }
+        if (CastHasEtbLibraryPut(*a.def))
+        {
+            std::vector<const CardDefinition*> tg;
+            EtbPutTargetDefs(state, *a.def, tg);
+            for (const CardDefinition* t : tg)
+            {
+                if (!EfTotalDefPlain(*t)) { return false; }
+                if (IsSpellReducerDef(*t) && !reducer_credit) { return false; }
+            }
+        }
+    }
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != state.active_player_index || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        if (d->params.hinata_cost_reducer || d->params.mana_per_life_gained) { return false; }
+        if (!p.tapped && IsScaledManaLand(*d) && !IsDevotionManaLand(*d)) { return false; }
+    }
+    return true;
+}
+// The devotion land's TOTAL-mana growth term for the ceiling above: with no live devotion land, 0. Otherwise its fed tap
+// yields X = board devotion + what member casts resolved BEFORE it add, X of one colour; it taps once (two devotion
+// lands -> the loose DevotionGrowthBound, which credits every growth to each). A cast resolved before the tap was paid
+// in full before it, as was the {feeder}: out of the other mana, which is at most `supply` (the flat supply holds the
+// land's own credit, at least its {C}). Each cast spends at least `spend` (below). So X is at
+// most max_c(board_dev[c] + G_c), G_c the colour-c devotion of members whose spends fit in supply - feed (a 0/1 knapsack,
+// bounded by its fractional relaxation), and the land adds at most max(1, X - feed) to the other mana -- this term, an
+// over-count by the {C} the flat supply already holds.
+// `x_out` (when the term applies) receives X's bound itself: the colour check below credits the fed tap as X units of
+// any colour (its {feeder} is paid out of the other units, which the total term has already charged).
+// `spend[i]` (aligned with `sel`) is the least member sel[i] can cost the walk: its cost on this board less the reducer
+// credit it can get (the ceiling's premise).
+static int EfDevotionTotalTerm(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel,
+                               const int* spend, int supply, int* x_out)
+{
+    *x_out = 0;
+    const int lands = LiveDevotionLands(state);
+    if (lands == 0) { return 0; }
+    // Two devotion lands (or an oversized subset): no bound worth its proof here -- the ceiling stands down.
+    if (lands > 1 || sel.size() > 16) { *x_out = -1; return -1; }
+    int feed = 0;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != state.active_player_index || p.tapped) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && IsDevotionManaLand(*d) && !LandTypeChangedToIsland(state, p))
+        { feed = std::max(0, d->params.mana_per_creature_feeder_generic); break; }
+    }
+    int board_dev[5];
+    DevotionAllColors(state, state.active_player_index, board_dev);
+    int dev[16][5];
+    int wt[16];
+    int n = 0;
+    for (std::size_t i = 0; i < sel.size(); ++i)
+    {
+        const Action& a = cands[static_cast<std::size_t>(sel[i])];
+        int add[5] = { 0, 0, 0, 0, 0 };
+        CastDevotionGrowth(state, a, add);
+        if (add[0] + add[1] + add[2] + add[3] + add[4] == 0) { continue; }
+        for (int c = 0; c < 5; ++c) { dev[n][c] = add[c]; }
+        wt[n] = std::max(0, spend[i]);
+        ++n;
+    }
+    const int cap0 = std::max(0, supply - feed);
+    int best = 0;
+    for (int c = 0; c < 5; ++c)
+    {
+        int idx[16];
+        int m = 0;
+        int val = 0;
+        for (int i = 0; i < n; ++i)
+        {
+            if (dev[i][c] <= 0) { continue; }
+            if (wt[i] == 0) { val += dev[i][c]; continue; }
+            idx[m++] = i;
+        }
+        std::sort(idx, idx + m, [&](int x, int y) { return dev[x][c] * wt[y] > dev[y][c] * wt[x]; });
+        int cap = cap0;
+        for (int k = 0; k < m && cap > 0; ++k)
+        {
+            const int i = idx[k];
+            if (wt[i] <= cap) { val += dev[i][c]; cap -= wt[i]; }
+            else { val += dev[i][c] * cap / wt[i]; cap = 0; }
+        }
+        best = std::max(best, board_dev[c] + val);
+    }
+    *x_out = best;
+    return std::max(1, best - feed);
+}
+
 static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, bool is_pre_combat)
 {
     routetape::Suspend _rts;       // an enumeration's trial applies are not a route link's own resolutions
@@ -94448,6 +94705,75 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             { if (s_dbg_seq) { std::fprintf(stderr, "[dbgseq] scalar reject\n"); }
               if (gefcensus::On()) { GefCensusEfScalar(cands, sel, pool, eff, credited, ef_pips, ef_ceiling, aura_bonus); }
               _ct.label = "ef-scalar"; return false; }
+            // THE TOTAL CEILING (EfTotalCeilOn, above): demand and supply in total mana, where both are exact bounds.
+            if (EfTotalCeilOn() && !any_hinata_credit && !pending_noncombat_discount && !pending_enter_haste && !any_reveal_cost
+                && !EfScalarRefundOn()
+                && EfTotalCeilEligible(state, cands, sel, any_reducer && reducer_attach_safe && CostTricksEnabled()))
+            {
+                int untap_land_srcs = 0;
+                if (aura_bonus > 0)
+                {
+                    for (const Permanent& p : state.battlefield)
+                    {
+                        if (p.controller_index != state.active_player_index || p.tapped || p.def_absent) { continue; }
+                        if (UntapLandSourceDef(state, p) != nullptr) { ++untap_land_srcs; }
+                    }
+                }
+                const int flat = static_cast<int>((credited ? eff : pool).Total())
+                               + static_cast<int>(state.floating_mana.Total() + state.floating_creature_mana.Total()
+                                                  + state.floating_bigspell_mana.Total())
+                               + aura_bonus * (1 + untap_land_srcs);
+                int dev_x = 0;
+                int spend[16];
+                if (sel.size() <= 16)
+                {
+                    const bool rcred = any_reducer && reducer_attach_safe && CostTricksEnabled();
+                    SameTurnReducerCounts rc;
+                    if (rcred) { rc = CountSameTurnReducers(state, cands, sel); }
+                    for (std::size_t i = 0; i < sel.size(); ++i)
+                    {
+                        const int j = sel[i];
+                        const ManaCost& cc = spec_ctx.On(sel, j) ? spec_ctx.live_cost[static_cast<std::size_t>(j)]
+                                                                 : cands[static_cast<std::size_t>(j)].cost;
+                        const int disc = (rcred && rc.Any()) ? SameTurnReducerDiscountFor(state, rc, cands, j) : 0;
+                        spend[i] = std::max(cc.ManaValue() - cc.generic, cc.ManaValue() - disc);
+                    }
+                }
+                const int dev_term = EfDevotionTotalTerm(state, cands, sel, spend, flat, &dev_x);
+                const int total_ceiling = flat + dev_term;
+                // ...and COLOUR: the flat supply's own units (eff / pool, + the floating pools), every Aura bonus and the
+                // fed tap's X as units of ANY colour. The walk's sources can make no colour this multiset cannot (a
+                // karoo's two units, a dual's one, are each in it; the {feeder} only removes units), so a `combined`
+                // it cannot pay, colour by colour, no order of the walk pays either.
+                bool colour_short = false;
+                if (dev_term >= 0)
+                {
+                    ManaPool ub = credited ? eff : pool;
+                    ub.AddPool(state.floating_mana);
+                    ub.AddPool(state.floating_creature_mana);
+                    ub.AddPool(state.floating_bigspell_mana);
+                    ub.wild += aura_bonus * (1 + untap_land_srcs) + dev_x;
+                    colour_short = !ub.CanPay(combined);
+                }
+                if (EfTotalCeilVerifyOn()) { eftotal::g_tried.fetch_add(1, std::memory_order_relaxed); }
+                if (dev_term >= 0 && (combined.ManaValue() > total_ceiling || colour_short))
+                {
+                    if (EfTotalCeilVerifyOn())
+                    {
+                        eftotal::g_refused.fetch_add(1, std::memory_order_relaxed);
+                        if (SubsetPayableSequential(state, cands, sel)
+                            && eftotal::g_bad.fetch_add(1, std::memory_order_relaxed) < 10)
+                        {
+                            std::string acts;
+                            for (int j : sel) { acts += ' '; acts += cands[static_cast<std::size_t>(j)].card_name.str(); }
+                            std::fprintf(stderr, "[ef-total] MISMATCH t%d comb=%d ceil=%d flat=%d aura=%d |%s\n",
+                                         state.turn_number, combined.ManaValue(), total_ceiling, flat, aura_bonus,
+                                         acts.c_str());
+                        }
+                    }
+                    _ct.label = "ef-total"; return false;
+                }
+            }
             if (SubsetPayableSequential(state, cands, sel)) { exec_feas = 1; }
             else { _ct.label = "ef-walk-fail"; }
             if (gefcensus::On()) { (exec_feas == 1 ? gefcensus::g_walk_ok : gefcensus::g_walk_fail).fetch_add(1, std::memory_order_relaxed); }
