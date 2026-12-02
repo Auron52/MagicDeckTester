@@ -3,11 +3,13 @@
 // defender-scaled mana and Tree of Redemption's life/toughness exchange. Engine-level checks on the shared helpers.
 #include <doctest/doctest.h>
 #include "ai/DecisionProviders.h"
+#include "ai/HeuristicArm.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -333,4 +335,18 @@ TEST_CASE("Walls sweep g15: a generic pip takes the land that cannot make {G} (P
     REQUIRE(TapForCostDirect(s, c, /*for_creature=*/false));
     CHECK(WNum(s, 3).tapped);
     CHECK(WNum(s, 1).tapped != WNum(s, 2).tapped);   // exactly one Forest spent
+}
+
+TEST_CASE("Walls MTG_WALLS_SWEEP_RULES=0: the g4 {G} grant falls back to the generic order (Battlement pays)")
+{
+    // The A/B lever's off arm reproduces the pre-da44b27c9 payment: the scaled dork ranks first on an attack turn.
+    ManaCost g;
+    g.green = 1;
+    heurarm::t_arm[heurarm::WALLS_SWEEP_RULES] = 0;
+    GameState s = WSweepBoard();
+    const bool paid = TapForCostDirect(s, g, /*for_creature=*/false);
+    heurarm::t_arm[heurarm::WALLS_SWEEP_RULES] = -1;
+    REQUIRE(paid);
+    CHECK(WNum(s, 3).tapped);
+    CHECK_FALSE(WNum(s, 4).tapped);
 }

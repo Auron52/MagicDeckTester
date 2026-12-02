@@ -26816,9 +26816,20 @@ static bool WallsPreCombatPayment(const GameState& s)
     return s.phase == Phase::PreCombatMain;
 }
 
+// MTG_WALLS_SWEEP_RULES (DEFAULT ON; =0 -> every one of the three overrides below -- this tap rank, the hold value and
+// ShouldAttackWith -- defers to DeckProvider exactly, the pre-da44b27c9 behaviour). The held-out A/B lever for the
+// three sweep rules (USER 2026-12-02: "Testing it is not a bad idea, but the ideas seem reasonable."); a job flag
+// (heurarm) so both arms share one pooled batch. The second-Formation fold is sound dominance and is NOT under it.
+static bool WallsSweepRulesOn()
+{
+    static const bool on = EnvOn("MTG_WALLS_SWEEP_RULES", true);   // DEFAULT ON; =0 -> DeckProvider behaviour
+    return heurarm::Flag(heurarm::WALLS_SWEEP_RULES, on);
+}
+
 int WallsProvider::ManaSourceRank(const GameState& s, const CardDefinition& def) const
 {
     const int r = DeckProvider::ManaSourceRank(s, def);
+    if (!WallsSweepRulesOn()) { return r; }
     // GREEN IS THE DEMAND COLOUR (sweep g15 T8: Formation's generic took a Forest over a Plains, and the fifth {G}
     // grant then had no green land left). Every repeatable sink here is green -- the {G} grant, the {2}{G} pump --
     // and so are GSZ, Birds, Blossoms, Battlement, Tree and Jaddi; white and blue are one-off pips (Arcades, Omens,
@@ -26839,6 +26850,7 @@ int WallsProvider::ManaSourceRank(const GameState& s, const CardDefinition& def)
 
 int WallsProvider::ManaSourceHoldValue(const GameState& s, const Permanent& p, const CardDefinition& def) const
 {
+    if (!WallsSweepRulesOn()) { return DeckProvider::ManaSourceHoldValue(s, p, def); }
     if (!WallsPreCombatPayment(s) || def.tmpl != CardTemplate::ManaDork) { return 0; }
     const int me = p.controller_index;
     bool grant_live = false;
@@ -26924,7 +26936,7 @@ static int WallsTeamPumpCost(const GameState& s, int me, int& tough)
 
 bool WallsProvider::ShouldAttackWith(const GameState& s, const Permanent& p) const
 {
-    if (!s.deck_has_toughness_damage) { return DeckProvider::ShouldAttackWith(s, p); }
+    if (!s.deck_has_toughness_damage || !WallsSweepRulesOn()) { return DeckProvider::ShouldAttackWith(s, p); }
     const CardDefinition* pd = CardDatabase::Instance().LookupCached(p.card);
     if (pd == nullptr || pd->tmpl != CardTemplate::ManaDork || p.card.HasKeyword(Keyword::Vigilance))
     { return DeckProvider::ShouldAttackWith(s, p); }
