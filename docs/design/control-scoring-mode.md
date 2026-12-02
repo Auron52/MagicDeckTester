@@ -1027,6 +1027,42 @@ the cell key; blockers interact, so their effects are joint terms (7.5 levels 2-
      interchangeable attackers), fewest blockers first, under a count limit (1,000,000) and a node limit (4,000,000);
      the block line reports `"capped": 1` when a limit binds and the sweep prints it. Pin indices therefore refer to
      the folded list (a sweep made with the old binary does not carry over).
+  3. *Policy::None kept the never-blocks prunes lifted* (`1bd045350`). The evasion change gated Merfolk Turns'
+     Rogue's Passage / Merfolk Sovereign prunes, the Kessig Wolf Run fold and `GrantTempEvasion` on `ctrl_block != 0`,
+     which includes `Policy::None` (arm (c): bodies out, never blocking), where "the opponent never blocks" still
+     holds. Now gated on a blocking policy (`CtrlDefenderBlocks`, SpellEffects.h); goldfish byte-identical by
+     construction (smoke 255 / 255, 0 play changes). Arm (c) re-measured on the cost batch below: 8.37 -> **5.56
+     core-hours** (Merfolk Turns 7.0x cheaper; 4 of its 4,597 cells kill one round EARLIER, 9 -> 8, all Merfolk Turns
+     gi 0: the budget the lifted prunes wasted).
+  4. *No possible blocker keeps the folds under a blocking policy* (`8c8587650`). The same four sites now read
+     `CtrlBlockerPossible` = a blocking policy AND `ctrlblock::BlockerPossibleThisTurn`: false only when the defender
+     controls nothing but goldfish spawns and lands, no exiled card is linked to return to it, and the goldfisher's
+     deck (main + sideboard, Garth holding it open) has no card that can give the opponent a creature
+     (`GameState::deck_may_gift_creature`: Forbidden Orchard, Hunted Phantasm, Varchild's War-Riders, Skyclave
+     Apparition, Pharika). Bodies enter only at round start and the harness's mid-turn effects only remove the
+     goldfisher's permanents, so the answer at a node holds for the rest of the turn: a sound fold, ON, no lever.
+     Measured on arm (a), the cost batch's 4,597 cells (24 threads, box alone): **7.27 core-hours** (was 10.11, but
+     that run was pooled with arm (c), so part of the drop is contention: digests of every deck except Merfolk Turns are
+     identical, 4,575 / 4,597 jobs). Merfolk Turns alone (92 cells, old vs new binary, each alone): cpu 2.49 -> **1.64
+     core-hours**, gi 0 cells 225 -> 148 s mean, batch wall 11:27 -> 10:06, peak RSS 25.1 -> 24.4 GB (whole arm (a): 27.0
+     GB). Kill round: 4,592 / 4,597 identical; the 5 that differ are all Merfolk Turns gi 0 (3 cells 5 -> 7, 2 cells 9 ->
+     8). Root cause, budget: at 4x and 16x the budget both binaries play byte-identical games (kill 5 and 8; digests
+     `e5c450933df743b5`, `aa9755a03053e891`), so the fold removes nothing a larger budget finds; at b20 the removed
+     equal-valued branches reorder what the budget reaches. Not addressed: a body that is out from round 3 keeps the
+     activations live for the rest of the game (correctly: "can't be blocked" is real then), so cells with bodies keep
+     most of their cost.
+* **Measured cost of a blocking pass (2026-12-02, cost batch: 10 random EE games x gauntlet seeds 2 x 65 decks, full +
+  without, cap none, 4,597 cells per arm, 24 threads).** Arm (a) (rule + hold-back, `e7ce54f6c`): 10.11 core-hours of
+  cpu; per game mean 8.9 s, p50 0.75, p99 180, max 1,302 s. The same cells with `ctrl_block none`: 8.37 core-hours
+  before `1bd045350`, 5.56 after. Blocking code itself is about 1% of a profiled game's cpu; the cost is MORE SEARCH:
+  the tail is deck-intrinsic seeds (Merfolk Turns gi 0: 396 s per cell in (a), 269 s in (c) before the fix, 33 s after; Hinata gi 0
+  ~140-480 s in every arm; Snow gi 1 ~70-230 s), and in (a) Merfolk Turns' "can't be blocked" activations become live
+  (the main memory driver too: 30 GB RSS with 24 such games at once). Kill round (a) vs (c): same 3,979, later with
+  blocking 595, earlier 23. `--defer` barely cuts cpu (all passes 0.92 of the cells, 0.99 of the cpu: the implied
+  cells are the cheap early kills). Against v1's fitted per-deck model on the same cells: (a) 3.10x equal-weight,
+  1.26x if each parity's lighter seed is typical; (c) after the fix 1.71x / 0.83x. The 2-seed sample cannot narrow
+  that range; re-plan with `--cost-from` the real pass 1. Analysis: `build/scratch/control-mode/blockfix/
+  cost_analysis*.txt`; the re-planned package is in `logs/control-mode/v2-prep.md` (top).
 
 ### 5.7 Counters in goldfish decks: Remand (tempo) and Memory Lapse (control) (USER example, 2026-11-27)
 
