@@ -1,3 +1,5 @@
+#include "Blocking.h"           // control-mode attack pin / log (GameState::ctrl_block)
+#include "../core/ControlInject.h"
 #include "../core/OutputHealth.h"
 #include "ValueArm.h"
 #include "HeuristicArm.h"
@@ -12120,6 +12122,25 @@ std::vector<Permanent*> AIEngine::DeclareAttackers(GameState& state)
             { if (std::find(out.begin(), out.end(), &q) != out.end()) { ordered.push_back(&q); } }
             if (ordered != attackers) { manaoracle::g_real_pay_atk_pin_changed.fetch_add(1, std::memory_order_relaxed); }
             attackers.swap(ordered);
+        }
+    }
+    // CONTROL-MODE ATTACK (design 5.6.1, step 4 revised; GameState::ctrl_block, 0 in every goldfish / 2HG / viewer game):
+    // the real game logs its declaration against the natural one (the hold-back suppressed), and an `attack:R:M` pin of
+    // the clairvoyant attack sweep replaces it. Never inside a rollout.
+    if (!m_in_rollout && state.ctrl_block != 0 && ctrlinject::IsRealGame(state))
+    {
+        std::vector<int> natural;
+        {
+            ctrlblock::HoldSuppress hs;
+            natural = DeclareAttackerIndices(state);
+        }
+        std::vector<int> declared;
+        for (const Permanent* p : attackers) { declared.push_back(static_cast<int>(p - state.battlefield.data())); }
+        const std::vector<int> out = ctrlblock::RealGameAttackDeclaration(state, natural, declared);
+        if (out != declared)
+        {
+            attackers.clear();
+            for (int i : out) { attackers.push_back(&state.battlefield[static_cast<std::size_t>(i)]); }
         }
     }
     return attackers;

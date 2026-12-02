@@ -6,6 +6,7 @@
 // countered spell goes to the zone the counter names (CR 701.6a), with flashback's exile replacement (CR 702.34a)
 // and a copy ceasing to exist (CR 707.10a). Nothing here runs unless a batch job armed it (Install).
 #include "ControlInject.h"
+#include <memory>
 
 #include "GameState.h"
 #include "HandEntry.h"
@@ -68,6 +69,10 @@ struct GameCtx
     std::vector<WaveRt>            waves;             // [effect]: a `wave`'s state
     std::vector<int>               body_num;          // [effect]: a `body`'s card number while it is ours (0 = none)
     std::vector<char>              block_used;        // [effect]: a `block` pin was read
+    std::vector<char>              attack_used;       // [effect]: an `attack` pin was read
+    bool                           prepump_have = false;   // the pump census snapshot (SnapshotPrePump)
+    int                            prepump_turn = -1;
+    std::shared_ptr<GameState>     prepump;
     bool                           block_enum = false; // ctrl_block_enum: enumerate at every declaration (the sweep)
     std::vector<std::string>       zt_deaths;         // goldfisher permanents the lock killed this turn (logged at its end)
 };
@@ -178,6 +183,7 @@ Effect ParseOne(const std::string& text)
     else if (k == "wave")            { e.kind = Kind::Wave;          e.cls = Class::Creature; }
     else if (k == "body")            { e.kind = Kind::Body;          e.cls = Class::Creature; }
     else if (k == "block")           { e.kind = Kind::Block; }
+    else if (k == "attack")          { e.kind = Kind::Attack; }
     else { Bad(text, "unknown kind \"" + k + "\""); }
     if (tok.size() < 2 || tok[1].empty()) { Bad(text, "missing round"); }
     {
@@ -210,6 +216,11 @@ Effect ParseOne(const std::string& text)
         {
             if (!have_amount && ParseInt(t, v) && v >= 0) { e.index = v; have_amount = true; continue; }
             Bad(text, "block takes one candidate index >= 0 only (block:R:i)");
+        }
+        if (e.kind == Kind::Attack)
+        {
+            if (!have_amount && ParseInt(t, v) && v >= 0) { e.index = v; have_amount = true; continue; }
+            Bad(text, "attack takes one hold mask >= 0 only (attack:R:M)");
         }
         if (e.kind == Kind::Body)
         {
@@ -289,6 +300,8 @@ Effect ParseOne(const std::string& text)
     if (e.kind == Kind::Body && !have_amount) { Bad(text, "body needs its P/T"); }
     if (e.kind == Kind::Block && !have_amount) { Bad(text, "block needs its candidate index (block:R:i)"); }
     if (e.kind == Kind::Block && e.to != e.from) { Bad(text, "block takes one round"); }
+    if (e.kind == Kind::Attack && !have_amount) { Bad(text, "attack needs its hold mask (attack:R:M)"); }
+    if (e.kind == Kind::Attack && e.to != e.from) { Bad(text, "attack takes one round"); }
     if (e.kind == Kind::ExileUntil && e.ret <= e.to) { Bad(text, "exile_until needs ret=<round> after its last round"); }
     if (e.kind == Kind::Wave && e.to != e.from) { Bad(text, "wave takes one round (the round it enters)"); }
     if (e.kind == Kind::Wave && e.ret != 0 && e.ret <= e.from) { Bad(text, "wave's ret=<round> must follow its round"); }
@@ -1210,6 +1223,7 @@ const char* KindName(Kind k)
     case Kind::Wave:          return "wave";
     case Kind::Body:          return "body";
     case Kind::Block:         return "block";
+    case Kind::Attack:        return "attack";
     }
     return "?";
 }
@@ -1247,6 +1261,9 @@ void Install(const Spec& spec, bool record, const char* job, int gi, const GameS
     t_ctx.waves.assign(spec.size(), {});
     t_ctx.body_num.assign(spec.size(), 0);
     t_ctx.block_used.assign(spec.size(), 0);
+    t_ctx.attack_used.assign(spec.size(), 0);
+    t_ctx.prepump_have = false;
+    t_ctx.prepump.reset();
     t_real = &state;
 }
 
@@ -1624,8 +1641,60 @@ int BlockPin(const GameState& state)
 void SetBlockEnumerate(bool on) { t_ctx.block_enum = on; }
 bool BlockEnumerate() { return t_ctx.block_enum; }
 
+int AttackPin(const GameState& state)
+{
+    if (!IsRealGame(state)) { return -1; }
+    for (std::size_t k = 0; k < t_ctx.spec.size(); ++k)
+    {
+        const Effect& e = t_ctx.spec[k];
+        if (e.kind != Kind::Attack || e.from != state.turn_number || t_ctx.attack_used[k] != 0) { continue; }
+        t_ctx.attack_used[k] = 1;
+        return e.index;
+    }
+    return -1;
+}
+
+void LogAttack(const GameState& state, const std::vector<std::string>& cands, long long rule_mask, long long threat_mask,
+               int pin, const std::vector<std::string>& declared)
+{
+    if (!IsRealGame(state)) { return; }
+    ojson j;
+    j["job"]         = t_ctx.job;
+    j["gi"]          = t_ctx.gi;
+    j["round"]       = state.turn_number;
+    j["effect"]      = "attack";
+    j["n"]           = -1;        // not a spec effect: never counted into an effect's `applied`
+    j["kind"]        = "attack";
+    j["phase"]       = "attack";
+    j["cands"]       = cands;
+    j["rule_mask"]   = rule_mask;
+    j["threat_mask"] = threat_mask;
+    j["pin"]         = pin;
+    j["declared"]    = declared;
+    j["applied"]     = 0;
+    Emit("ctrl-inject", j);
+}
+
+void SnapshotPrePump(const GameState& state)
+{
+    if (!IsRealGame(state)) { return; }
+    t_ctx.prepump = std::make_shared<GameState>(state);
+    t_ctx.prepump_turn = state.turn_number;
+    t_ctx.prepump_have = true;
+}
+
+bool TakePrePump(const GameState& state, GameState& out)
+{
+    if (!t_ctx.prepump_have || !IsRealGame(state)) { return false; }
+    t_ctx.prepump_have = false;
+    if (t_ctx.prepump_turn != state.turn_number || !t_ctx.prepump) { t_ctx.prepump.reset(); return false; }
+    out = *t_ctx.prepump;
+    t_ctx.prepump.reset();
+    return true;
+}
+
 void LogBlocks(const GameState& state, int count, int total, int chosen, int pin, const std::vector<std::string>& plan,
-               int capped)
+               int capped, int pumped, int pump_differs)
 {
     if (!IsRealGame(state)) { return; }
     ojson j;
@@ -1641,6 +1710,7 @@ void LogBlocks(const GameState& state, int count, int total, int chosen, int pin
     j["chosen"]  = chosen;
     j["pin"]     = pin;
     if (capped >= 0) { j["capped"] = capped; }
+    if (pumped >= 0) { j["pumped"] = pumped; j["pump_differs"] = pump_differs; }
     j["applied"] = plan.empty() ? 0 : 1;
     j["plan"]    = plan;
     Emit("ctrl-inject", j);

@@ -232,6 +232,49 @@ bool LegalDeclaration(const GameState& s, const std::vector<int>& atk_idx, const
 
 void ForcePlanForTest(const Plan* p) { t_forced = p; }
 
+namespace
+{
+// The pump census (design 5.6.1 default (2), USER-accepted order): did the instant-speed pumps between the declare-
+// attackers triggers and this declaration change the attackers (`pumped`), and would the rule have declared
+// differently on the unpumped board (`differs`, compared as blocker>attacker card-number pairs)? -1 when there is no
+// snapshot (the real game only) or an attacker is missing from it (a token put onto the battlefield attacking).
+void PumpCensus(const GameState& s, const std::vector<int>& atk_idx, const Plan& plan, int& pumped, int& differs)
+{
+    pumped = -1;
+    differs = -1;
+    GameState pre;
+    if (!ctrlinject::TakePrePump(s, pre) || DefenderPolicy(s) != Policy::Rule) { return; }
+    std::vector<int> pre_idx;
+    int changed = 0;
+    for (int i : atk_idx)
+    {
+        const Permanent& a = s.battlefield[static_cast<std::size_t>(i)];
+        const int pi = FindByNumber(pre, a.card.m_number);
+        if (pi < 0) { return; }
+        pre_idx.push_back(pi);
+        const Permanent& b = pre.battlefield[static_cast<std::size_t>(pi)];
+        if (CombatPowerOf(a, s) != CombatPowerOf(b, pre) || LethalToughness(a, s) != LethalToughness(b, pre)
+            || EvasionOf(s, a) != EvasionOf(pre, b) || CreatureHasFirstStrike(a, s) != CreatureHasFirstStrike(b, pre)
+            || CreatureHasDoubleStrike(a, s) != CreatureHasDoubleStrike(b, pre)
+            || CreatureHasDeathtouch(a, s) != CreatureHasDeathtouch(b, pre))
+        { changed = 1; }
+    }
+    pumped = changed;
+    differs = 0;
+    if (!changed) { return; }
+    const Plan pp = RulePlan(pre, pre_idx);
+    auto pairs = [](const Plan& p, const std::vector<int>& anum) {
+        std::vector<std::pair<int, int>> v;
+        for (std::size_t k = 0; k < p.by_atk.size(); ++k) { for (int b : p.by_atk[k]) { v.push_back({ b, anum[k] }); } }
+        std::sort(v.begin(), v.end());
+        return v;
+    };
+    std::vector<int> anum;
+    for (int i : atk_idx) { anum.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
+    differs = pairs(pp, anum) != pairs(plan, anum) ? 1 : 0;
+}
+}  // namespace
+
 Plan DeclareBlocks(const GameState& s, const std::vector<int>& atk_idx)
 {
     Plan plan;
@@ -255,17 +298,21 @@ Plan DeclareBlocks(const GameState& s, const std::vector<int>& atk_idx)
         if (DefenderPolicy(s) == Policy::Rule) { plan = RulePlan(s, atk_idx); }
         if (pin < 0 && !ctrlinject::BlockEnumerate())
         {
-            ctrlinject::LogBlocks(s, -1, -1, -1, pin, DescribePlan(s, atk_idx, plan));
+            int pumped = -1, pump_differs = -1;
+            PumpCensus(s, atk_idx, plan, pumped, pump_differs);
+            ctrlinject::LogBlocks(s, -1, -1, -1, pin, DescribePlan(s, atk_idx, plan), -1, pumped, pump_differs);
             return plan;
         }
         int total = 0;
         bool capped = false;
+        int pumped = -1, pump_differs = -1;
+        PumpCensus(s, atk_idx, plan, pumped, pump_differs);
         const std::vector<Plan> cands = EnumerateDeclarations(s, atk_idx, kEnumerateCap, &total, &capped);
         int chosen = -1;
         if (pin >= 0 && pin < static_cast<int>(cands.size())) { plan = cands[static_cast<std::size_t>(pin)]; chosen = pin; }
         else { chosen = MatchDeclaration(s, atk_idx, cands, plan); }
         ctrlinject::LogBlocks(s, static_cast<int>(cands.size()), total, chosen, pin, DescribePlan(s, atk_idx, plan),
-                              capped ? 1 : 0);
+                              capped ? 1 : 0, pumped, pump_differs);
         return plan;
     }
     if (DefenderPolicy(s) == Policy::Rule) { plan = RulePlan(s, atk_idx); }
@@ -282,9 +329,22 @@ int NeedToKill(const GameState& s, const Permanent& victim, bool source_deathtou
     return std::max(1, LethalToughness(victim, s) - victim.damage);
 }
 
+// The rule's trade value (USER 2026-12-02: "we should count first strike, deathtouch etc."): power (doubled for double
+// strike) + remaining toughness, +1 each for first strike, deathtouch, flying, trample, lifelink and menace, +2 for
+// indestructible. A cheap keyword adjustment of the old power + toughness.
 int ValueOf(const GameState& s, const Permanent& p)
 {
-    return std::max(0, CombatPowerOf(p, s)) + std::max(0, LethalToughness(p, s) - p.damage);
+    const bool ds = CreatureHasDoubleStrike(p, s);
+    int v = std::max(0, CombatPowerOf(p, s)) * (ds ? 2 : 1) + std::max(0, LethalToughness(p, s) - p.damage);
+    const std::uint16_t ev = EvasionOf(s, p);
+    if (!ds && CreatureHasFirstStrike(p, s)) { ++v; }
+    if (CreatureHasDeathtouch(p, s)) { ++v; }
+    if ((ev & CardParams::kEvFlying) != 0) { ++v; }
+    if ((ev & CardParams::kEvTrample) != 0) { ++v; }
+    if ((ev & CardParams::kEvMenace) != 0) { ++v; }
+    if (CreatureHasLifelink(p, s)) { ++v; }
+    if (p.HasKeyword(Keyword::Indestructible)) { v += 2; }
+    return v;
 }
 
 struct BlkInfo { int num; int value; };
@@ -768,13 +828,14 @@ std::vector<std::string> DescribePlan(const GameState& s, const std::vector<int>
 }
 
 // ---- step 4: the attacker's hold-back rule (Q10 (b)) -----------------------------------------------------------
-bool HoldBackAttacker(const GameState& s, const Permanent& attacker)
+bool HoldBackAttackerOld(const GameState& s, const Permanent& attacker)
 {
     if (!BlockingOn(s) || AttackAll(s) || DefenderPolicy(s) == Policy::None) { return false; }
     const int me = attacker.controller_index;
     const int defender = 1 - me;
     auto killers_of = [&](const Permanent& a, std::vector<int>* out) {
-        if (Unblockable(s, a)) { return false; }
+        // A single killer cannot block a menace attacker (CR 702.111b): the keyword audit's legality fix.
+        if (Unblockable(s, a) || HasMenace(a, s)) { return false; }
         bool any = false;
         for (const Permanent& b : s.battlefield)
         {
@@ -810,6 +871,397 @@ bool HoldBackAttacker(const GameState& s, const Permanent& attacker)
     if (nthreat > nkill && through >= s.players[defender].life) { return false; }
     return true;
 }
+
+// ---- step 4 revised: the hold-back CLOCK (design 5.6.1; USER 2026-12-02) ----------------------------------------
+namespace
+{
+thread_local int t_hold_suppress = 0;
+
+bool IsThreatenedOn(const GameState& s, const Permanent& a)
+{
+    if (Unblockable(s, a) || HasMenace(a, s)) { return false; }
+    const int defender = 1 - a.controller_index;
+    for (const Permanent& b : s.battlefield)
+    {
+        if (!IsPotentialBlocker(b, defender) || !CanBlock(s, b, a)) { continue; }
+        const Duel d = OneOnOne(s, b, a);
+        if (d.a_dies && !d.b_dies) { return true; }
+    }
+    return false;
+}
+
+int ManaCostValue(const ManaCost& c)
+{
+    return c.generic + c.white + c.blue + c.black + c.red + c.green + c.colorless;
+}
+
+// Between projected combats: damage and every until-end-of-turn effect wear off, everything untaps (the defender's
+// untap step and ours), and this turn's creatures are no longer summoning sick.
+void ProjectNextTurn(GameState& g)
+{
+    for (Permanent& p : g.battlefield)
+    {
+        p.tapped                   = false;
+        p.damage                   = 0;
+        p.temp_power_bonus         = 0;
+        p.temp_tough_bonus         = 0;
+        p.temp_base_set            = false;
+        p.temp_lifelink            = false;
+        p.temp_double_strike       = false;
+        p.temp_evasion             = 0;
+        p.temp_indestructible      = false;
+        p.entered_this_turn        = false;
+        p.gained_control_this_turn = false;
+    }
+}
+
+// The attacker's on-board evasion it can activate and afford next turn (its lands pay; one activation per {T} source;
+// a creature source taps, so it leaves the attack): unblockable / trample to its best blockable attacker, a team
+// pump's keywords and power to the team. Returns the attackers that still attack.
+std::vector<int> ApplyNextTurnEvasion(GameState& g, int me, const std::vector<int>& atk_nums)
+{
+    int mana = 0;
+    for (const Permanent& q : g.battlefield) { if (q.controller_index == me && q.card.IsLand()) { ++mana; } }
+    std::vector<int> atk = atk_nums;
+    const int defender = 1 - me;
+    auto blockable_by_someone = [&](const Permanent& a) {
+        for (const Permanent& b : g.battlefield)
+        { if (IsPotentialBlocker(b, defender) && CanBlock(g, b, a)) { return true; } }
+        return false;
+    };
+    for (std::size_t si = 0; si < g.battlefield.size(); ++si)
+    {
+        const Permanent& src = g.battlefield[si];
+        if (src.controller_index != me || src.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(src.card);
+        if (d == nullptr) { continue; }
+        const CardParams& pp = d->params;
+        std::uint8_t bits = 0;
+        int cost = -1;
+        bool taps = false;
+        if (pp.tap_target_pump_cost.has_value()
+            && (pp.tap_target_pump_grants_unblockable || pp.tap_target_pump_grants_trample))
+        {
+            bits = pp.tap_target_pump_grants_unblockable ? static_cast<std::uint8_t>(CardParams::kEvUnblockable)
+                                                         : static_cast<std::uint8_t>(CardParams::kEvTrample);
+            cost = ManaCostValue(*pp.tap_target_pump_cost);
+            taps = true;
+        }
+        if (taps)
+        {
+            const int avail = mana - (src.card.IsLand() ? 1 : 0);
+            if (cost > avail) { continue; }
+            const int src_num = src.card.m_number;
+            atk.erase(std::remove(atk.begin(), atk.end(), src_num), atk.end());
+            int best = -1, best_dmg = 0;
+            for (std::size_t i = 0; i < g.battlefield.size(); ++i)
+            {
+                const Permanent& a = g.battlefield[i];
+                if (std::find(atk.begin(), atk.end(), a.card.m_number) == atk.end()) { continue; }
+                if ((EvasionOf(g, a) & bits) != 0 || !blockable_by_someone(a)) { continue; }
+                const int dmg = UnblockedDamage(g, a);
+                if (dmg > best_dmg) { best_dmg = dmg; best = static_cast<int>(i); }
+            }
+            if (best < 0) { continue; }
+            g.battlefield[static_cast<std::size_t>(best)].temp_evasion |= bits;
+            mana -= cost + (src.card.IsLand() ? 1 : 0);
+            continue;
+        }
+        if (pp.team_pump_cost.has_value() && pp.team_pump_grants_evasion != 0)
+        {
+            const int c = ManaCostValue(*pp.team_pump_cost);
+            if (c > mana) { continue; }
+            mana -= c;
+            for (Permanent& a : g.battlefield)
+            {
+                if (std::find(atk.begin(), atk.end(), a.card.m_number) == atk.end()) { continue; }
+                if (!pp.team_pump_subtypes.empty() && !HasType(a, pp.team_pump_subtypes)) { continue; }
+                a.temp_evasion |= static_cast<std::uint8_t>(pp.team_pump_grants_evasion & 0xFF);
+                a.temp_power_bonus += pp.team_pump_power;
+            }
+        }
+    }
+    return atk;
+}
+
+std::vector<int> IndicesOf(const GameState& g, const std::vector<int>& nums)
+{
+    std::vector<int> idx;
+    for (int i = 0; i < static_cast<int>(g.battlefield.size()); ++i)
+    {
+        const Permanent& p = g.battlefield[static_cast<std::size_t>(i)];
+        if (std::find(nums.begin(), nums.end(), p.card.m_number) != nums.end() && IsCreatureNow(p)) { idx.push_back(i); }
+    }
+    return idx;
+}
+
+// One projected combat on `g` (the attackers' self-pumps already applied): the defender's rule, single blocks by
+// OneOnOne, multiple blocks by AssignAttackerDamage; deaths removed. Returns the damage through; `life` drops by it and
+// rises by the defender's lifelink; `lost` = attackers that died.
+int ProjectCombat(GameState& g, const std::vector<int>& atk_idx, int& life, int& lost)
+{
+    lost = 0;
+    if (atk_idx.empty()) { return 0; }
+    const Plan plan = RulePlan(g, atk_idx);
+    int through = 0;
+    std::vector<int> dead;
+    for (std::size_t k = 0; k < atk_idx.size(); ++k)
+    {
+        const Permanent& a = g.battlefield[static_cast<std::size_t>(atk_idx[k])];
+        const std::vector<int>& bl = plan.by_atk[k];
+        if (bl.empty()) { through += UnblockedDamage(g, a); continue; }
+        if (bl.size() == 1)
+        {
+            const int bi = FindByNumber(g, bl[0]);
+            if (bi < 0) { continue; }
+            const Permanent& b = g.battlefield[static_cast<std::size_t>(bi)];
+            const Duel d = OneOnOne(g, b, a);
+            through += d.to_player;
+            if (d.a_dies) { dead.push_back(a.card.m_number); ++lost; }
+            if (d.b_dies) { dead.push_back(b.card.m_number); }
+            if (CreatureHasLifelink(b, g)) { life += d.b_dealt; }
+            continue;
+        }
+        const Split sp = AssignAttackerDamage(g, a, UnblockedDamage(g, a), true, bl);
+        through += sp.to_player;
+        const bool a_dt = CreatureHasDeathtouch(a, g);
+        for (const auto& [num, amt] : sp.to_blockers)
+        {
+            const int bi = FindByNumber(g, num);
+            if (bi < 0) { continue; }
+            const Permanent& b = g.battlefield[static_cast<std::size_t>(bi)];
+            const int need = NeedToKill(g, b, a_dt);
+            if (need != INT_MAX && amt >= need) { dead.push_back(num); }
+        }
+        int on_a = 0;
+        bool dt_hit = false;
+        for (int num : bl)
+        {
+            const int bi = FindByNumber(g, num);
+            if (bi < 0) { continue; }
+            const Permanent& b = g.battlefield[static_cast<std::size_t>(bi)];
+            const int bp = std::max(0, CombatPowerOf(b, g)) * (CreatureHasDoubleStrike(b, g) ? 2 : 1);
+            on_a += bp;
+            if (bp > 0 && CreatureHasDeathtouch(b, g)) { dt_hit = true; }
+            if (CreatureHasLifelink(b, g)) { life += bp; }
+        }
+        const int a_need = NeedToKill(g, a, dt_hit);
+        if (a_need != INT_MAX && on_a >= a_need) { dead.push_back(a.card.m_number); ++lost; }
+    }
+    life -= through;
+    if (!dead.empty())
+    {
+        g.battlefield.erase(std::remove_if(g.battlefield.begin(), g.battlefield.end(), [&](const Permanent& p) {
+            return std::find(dead.begin(), dead.end(), p.card.m_number) != dead.end();
+        }), g.battlefield.end());
+    }
+    return through;
+}
+
+// The attackers' attack-trigger self-pumps (Goblin Piledriver, Muxus, flat self-pumps), as the declare-attackers step
+// applies them: the shared ApplyAttackSelfPumps on the projection copy.
+void ApplySelfPumps(GameState& g, int me, const std::vector<int>& atk_idx)
+{
+    if (!atk_idx.empty()) { ApplyAttackSelfPumps(g, me, atk_idx); }
+}
+
+ClockProjection ProjectFrom(GameState& g, int me, std::vector<int> atk_nums, bool pumped)
+{
+    ClockProjection out;
+    const int defender = 1 - me;
+    int life = g.players[static_cast<std::size_t>(defender)].life;
+    // This turn's summoning-sick creatures join from the next combat on.
+    std::vector<int> later;
+    for (const Permanent& p : g.battlefield)
+    {
+        if (p.controller_index == me && IsCreatureNow(p) && p.entered_this_turn
+            && std::find(atk_nums.begin(), atk_nums.end(), p.card.m_number) == atk_nums.end()
+            && !p.card.HasKeyword(Keyword::Defender) && CombatPowerOf(p, g) > 0)
+        { later.push_back(p.card.m_number); }
+    }
+    for (int t = 0; t < kClockHorizon; ++t)
+    {
+        if (t > 0)
+        {
+            ProjectNextTurn(g);
+            if (t == 1) { atk_nums.insert(atk_nums.end(), later.begin(), later.end()); }
+            atk_nums = ApplyNextTurnEvasion(g, me, atk_nums);
+        }
+        std::vector<int> idx = IndicesOf(g, atk_nums);
+        if (t > 0 || !pumped) { ApplySelfPumps(g, me, idx); }
+        int lost = 0;
+        const int sent = static_cast<int>(idx.size());
+        const int thr = ProjectCombat(g, idx, life, lost);
+        out.through.push_back(thr);
+        out.life.push_back(life);
+        out.sent.push_back(sent);
+        out.lost.push_back(lost);
+        if (life <= 0) { out.kill = t; break; }
+        if (lost * 3 > sent) { out.light = false; }
+        if (sent == 0 || (thr == 0 && t > 0)) { break; }   // the attack has stalled
+        std::vector<int> alive;
+        for (int num : atk_nums) { if (FindByNumber(g, num) >= 0) { alive.push_back(num); } }
+        atk_nums.swap(alive);
+    }
+    return out;
+}
+
+// The board facts the team decision reads, as an exact cache key (no hashing, so no collision): the battlefield's
+// combat facts, both life totals, the turn, the policy byte, and the attacker's hand (the provider's mana holds read
+// it). The decision is a function of these, so a hit is the same decision.
+std::vector<long long> TeamKey(const GameState& s, int me)
+{
+    std::vector<long long> k;
+    k.reserve(16 + s.battlefield.size() * 14);
+    k.push_back(s.turn_number);
+    k.push_back(me);
+    k.push_back(s.active_player_index);
+    k.push_back(s.ctrl_block);
+    k.push_back(s.players[0].life);
+    k.push_back(s.players[1].life);
+    k.push_back(static_cast<long long>(s.battlefield.size()));
+    for (const Permanent& p : s.battlefield)
+    {
+        k.push_back(p.card.m_number);
+        k.push_back(static_cast<long long>(std::hash<std::string>{}(p.card.m_name.str())));
+        k.push_back(p.controller_index);
+        k.push_back((p.tapped ? 1 : 0) | (p.entered_this_turn ? 2 : 0) | (p.is_animated ? 4 : 0)
+                    | (p.gained_control_this_turn ? 8 : 0) | (p.temp_double_strike ? 16 : 0)
+                    | (p.temp_lifelink ? 32 : 0) | (p.temp_indestructible ? 64 : 0) | (p.temp_haste ? 128 : 0));
+        k.push_back(p.damage);
+        k.push_back(p.temp_power_bonus);
+        k.push_back(p.temp_tough_bonus);
+        k.push_back(p.temp_evasion);
+        k.push_back(p.card.m_power.value_or(-99));
+        k.push_back(p.card.m_toughness.value_or(-99));
+        k.push_back(static_cast<long long>(p.card.m_keyword_mask));
+        k.push_back(p.aura_attached_to);
+        k.push_back(p.equipped_to);
+        long long cs = 0;
+        for (const Counter& c : p.counters) { cs = cs * 31 + static_cast<long long>(c.type) * 1000 + c.count; }
+        k.push_back(cs);
+    }
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand) { k.push_back(c.m_number); }
+    return k;
+}
+
+struct TeamCache
+{
+    bool valid = false;
+    std::vector<long long> key;
+    std::vector<int> held;
+};
+thread_local TeamCache t_team;
+}  // namespace
+
+HoldSuppress::HoldSuppress() { ++t_hold_suppress; }
+HoldSuppress::~HoldSuppress() { --t_hold_suppress; }
+bool HoldSuppressed() { return t_hold_suppress > 0; }
+
+bool Threatened(const GameState& s, const Permanent& attacker) { return IsThreatenedOn(s, attacker); }
+
+ClockProjection ProjectAttack(const GameState& s, int me, const std::vector<int>& attackers)
+{
+    GameState g = s;
+    return ProjectFrom(g, me, attackers, /*pumped=*/false);
+}
+
+std::vector<int> TeamHeld(const GameState& s, int me, const AttackOracle& oracle)
+{
+    std::vector<long long> key = TeamKey(s, me);
+    if (t_team.valid && t_team.key == key) { return t_team.held; }
+    std::vector<int> held;
+    // The candidates: what the provider would attack with were this rule absent; always-attackers are never held.
+    std::vector<int> cand_nums, cand_idx, forced;
+    {
+        HoldSuppress hs;
+        for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+        {
+            const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+            if (p.controller_index != me || !CanAttackFull(p, s.battlefield, me)) { continue; }
+            if (!oracle.would_attack || !oracle.would_attack(p)) { continue; }
+            cand_nums.push_back(p.card.m_number);
+            cand_idx.push_back(i);
+            if (oracle.always_attacks && oracle.always_attacks(p)) { forced.push_back(p.card.m_number); }
+        }
+    }
+    if (!cand_idx.empty())
+    {
+        GameState g = s;
+        ApplySelfPumps(g, me, cand_idx);   // as the declare-attackers step would, every candidate attacking
+        std::vector<int> threatened;
+        for (int i : cand_idx)
+        {
+            const Permanent& p = g.battlefield[static_cast<std::size_t>(i)];
+            if (std::find(forced.begin(), forced.end(), p.card.m_number) != forced.end()) { continue; }
+            if (IsThreatenedOn(g, p)) { threatened.push_back(p.card.m_number); }
+        }
+        if (!threatened.empty())
+        {
+            const ClockProjection pr = ProjectFrom(g, me, cand_nums, /*pumped=*/true);
+            const bool pays = pr.kill >= 0 && (pr.kill <= 1 || pr.light);
+            if (!pays) { held = threatened; }
+        }
+    }
+    t_team.valid = true;
+    t_team.key.swap(key);
+    t_team.held = held;
+    return held;
+}
+
+bool HoldBackAttacker(const GameState& s, const Permanent& attacker, const AttackOracle& oracle)
+{
+    if (!BlockingOn(s) || AttackAll(s) || DefenderPolicy(s) == Policy::None) { return false; }
+    if (AttackOldRule(s)) { return HoldBackAttackerOld(s, attacker); }
+    // Held only if threatened on the board as it is or with the attack's self-pumps; the cheap one-attacker test
+    // first (a creature no blocker can kill is never held -- the common case, no projection).
+    if (oracle.always_attacks && oracle.always_attacks(attacker)) { return false; }
+    // The attack-trigger self-pumps only add power / toughness, so they can only make an attacker SAFER: one that no
+    // legal blocker kills on the board as it is is never held (the common case, no projection).
+    if (!IsThreatenedOn(s, attacker)) { return false; }
+    const std::vector<int> held = TeamHeld(s, attacker.controller_index, oracle);
+    return std::find(held.begin(), held.end(), attacker.card.m_number) != held.end();
+}
+
+std::vector<int> RealGameAttackDeclaration(const GameState& s, const std::vector<int>& natural_idx,
+                                           const std::vector<int>& declared_idx)
+{
+    if (!ctrlinject::IsRealGame(s)) { return declared_idx; }
+    std::vector<int> cands;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        if (std::find(natural_idx.begin(), natural_idx.end(), i) != natural_idx.end()
+            || std::find(declared_idx.begin(), declared_idx.end(), i) != declared_idx.end())
+        { cands.push_back(i); }
+    }
+    long long rule_mask = 0, threat_mask = 0;
+    std::vector<std::string> cdesc;
+    for (std::size_t c = 0; c < cands.size(); ++c)
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(cands[c])];
+        const bool declared = std::find(declared_idx.begin(), declared_idx.end(), cands[c]) != declared_idx.end();
+        const bool thr = IsThreatenedOn(s, p) || !declared;
+        if (c < 62)
+        {
+            if (!declared) { rule_mask |= 1LL << c; }
+            if (thr) { threat_mask |= 1LL << c; }
+        }
+        cdesc.push_back(std::to_string(p.card.m_number) + "|" + p.card.m_name.str() + "|" + (thr ? "1" : "0"));
+    }
+    const int pin = ctrlinject::AttackPin(s);
+    std::vector<int> out = declared_idx;
+    if (pin >= 0)
+    {
+        out.clear();
+        for (std::size_t c = 0; c < cands.size(); ++c)
+        { if (c >= 62 || (pin & (1LL << c)) == 0) { out.push_back(cands[c]); } }
+    }
+    std::vector<std::string> ddesc;
+    for (int i : out) { ddesc.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_name.str()); }
+    ctrlinject::LogAttack(s, cdesc, rule_mask, threat_mask, pin, ddesc);
+    return out;
+}
+
 Split AssignAttackerDamage(const GameState& s, const Permanent& attacker, int power, bool blocked,
                            const std::vector<int>& blockers)
 {

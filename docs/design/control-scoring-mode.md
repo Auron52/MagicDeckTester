@@ -1064,6 +1064,89 @@ the cell key; blockers interact, so their effects are joint terms (7.5 levels 2-
   that range; re-plan with `--cost-from` the real pass 1. Analysis: `build/scratch/control-mode/blockfix/
   cost_analysis*.txt`; the re-planned package is in `logs/control-mode/v2-prep.md` (top).
 
+**Step 4 revised: the hold-back CLOCK (2026-12-02, branch `wip/ctrl-holdback`).**
+
+USER ruling 2026-12-02, verbatim (why the 2:1 exception went): *"This is where I feel like we may be relying a bit too
+much on heuristics, particularly if we aren't validating them. If there are 2x the killing creatures on the other end
+we might be in trouble, since they can kill half our creatures and the other half can be blocked next turn. I would
+say that if the numbers are like that we need some to survive or a way to get creatures through next turn. (new
+evasion, etc.) The life total we get the opponent to should also be relevant and part of the calculation. We don't
+want to be attacking like this for more than 2 turns usually."*
+
+USER ruling 2026-12-02, verbatim, on the block rule's trade test (default (4) above): *"2-4. That makes sense most of
+the time, though we should count first strike, deathtouch etc. and of course whether the blockers can actually block
+the attackers. Those are quite relevant in the test."*
+
+Other USER rulings of the same date, verbatim:
+* On default (2), blocks declared after the attacker's pumps: *"This one is trickier. The "correct" way to handle it
+  for real games is pumps happening after blocking as long as they are instant speed, but given that we have
+  clairvoyance going on we might be able to let this slide."* (Kept; its measured cost is the pump census below.)
+* On default (1), gauntlet-given creatures blocking for us: *"Yes, it should be this way."*
+* v2 scope (the 784.8 core-hour four-arm package): *"For now 1 is fine. This is the work the computer is primarily
+  dedicated to and I would like to get some real data out of it. i.e. How expensive is this, how well does it work
+  etc."*
+* Earlier: *"Right, it makes sense then to prioritize both blocking and re-ranking, because Wave is the best control
+  card we have in this mode."* and *"Why is blocking so expensive? We should be able to help it with heuristics I
+  assume."*
+
+**The rule as built (`ctrlblock::HoldBackAttacker`, a gauntlet-side generic heuristic in
+`DecisionProvider::AttackWith`, the standing attack exemption; engaged only when `GameState::ctrl_block != 0`, so
+goldfish play is byte-identical).** It is a TEAM decision, computed once per board and cached; every attacker reads it.
+1. *Candidates* `C`: the creatures the provider would attack with if this rule did not exist (`AttackWith` with the
+   rule suppressed). Attack-trigger value creatures (`AttackHasNonPowerValue`) always attack and are never held.
+2. *Threatened*: a candidate that some LEGAL blocker of the defender kills one-on-one while surviving
+   (`OneOnOne`: first / double strike ordering, deathtouch on either side, trample, indestructible, damage already
+   marked, pumps on the board, and the attack-trigger self-pumps -- Goblin Piledriver, Muxus -- applied as if every
+   candidate attacks). Legality is `CanBlock`: untapped, flying / reach, unblockable, protection from creatures /
+   everything, landwalk, the power restrictions, Serpent's type restriction. A menace attacker is never threatened by
+   one killer (it needs two blockers, and the defender's rule double-blocks a menace attacker only to stop lethal).
+   No threatened candidate: nothing is held.
+3. *The clock projection*: plan A = every candidate attacks now, and every survivor (plus this turn's summoning-sick
+   creatures) attacks on each following turn, up to 4 projected combats. Each combat uses the DEFENDER'S OWN RULE
+   (`RulePlan`: free kills, even-or-better trades, walls soak, chumps only while the damage coming is lethal), resolved
+   by `OneOnOne` (single blocks) and `AssignAttackerDamage` (double blocks); deaths are removed, the defender's
+   lifelink blockers gain it life, damage and until-end-of-turn pumps wear off and everything untaps between turns. From
+   the second projected combat on, the attacker's on-board evasion that it can AFFORD from its lands is applied:
+   `tap_target_pump_grants_unblockable` (Rogue's Passage, Merfolk Sovereign, The Black Gate) makes its best blockable
+   attacker unblockable, `tap_target_pump_grants_trample` (Kessig Wolf Run) gives it trample, a `team_pump_cost` with
+   `team_pump_grants_evasion` (Ezuri's trample, Sethron's menace) grants the team its bits and power. A creature whose
+   own evasion the killers cannot block needs nothing: `CanBlock` already lets it through.
+4. *Decision*: attack with everything when plan A kills (defender's life <= 0) by the end of NEXT turn's combat
+   (two attacking turns -- the life total the attack brings the defender to is what makes the second turn lethal), OR
+   when it kills within the 4 projected combats AND the clock holds: every projected combat before the kill loses at
+   most one in three of the attackers it sends (light attrition: the killers cannot grind the board down). Otherwise
+   hold the threatened candidates and attack with the rest.
+* The USER's 2x case: four 2/2s into two 3/3 killers at 20 life -- this turn two die and 4 gets through, next turn
+  the other two are blocked and die: no kill, half lost per turn, so all four are held (the 2:1 rule attacked).
+* `ctrl_attack` values: `hold` (this rule, default), `all` (the upper bound), `hold_old` (the superseded 2:1 rule,
+  kept ONLY as a measurement arm for the validation below; delete after the USER has seen it).
+
+**Block-rule keyword audit (USER ruling above).** `RulePlan` / `OneOnOne` already handled first and double strike
+(a first striker that kills its blocker takes no damage), deathtouch on both sides, trample (lethal first), and
+indestructible, and every pass checks `CanBlock`, so legality was right; menace attackers are skipped by passes 1-3
+and double-blocked only by the lethal chump pass. Two defects fixed: (a) the OLD hold-back counted a single killer as
+a threat to a MENACE attacker (illegal alone); (b) the hold-back read the attacker at its pre-attack power, missing the
+attack-trigger self-pumps (Piledriver +2/+0 per other attacking Goblin). The trade value is now keyword-adjusted
+(cheap): power (doubled for double strike) + remaining toughness, +1 each for first strike, deathtouch, flying,
+trample, lifelink and menace, +2 for indestructible. Not handled, and why: protection from a COLOUR and "can't block"
+exist in the pool only as oracle text (Goblin Piledriver, Auriok Champion; Gravecrawler, Bloodghast, Carrion Feeder)
+and only on GAUNTLET creatures, which never block; our bodies are colourless synthetic creatures and the gifted
+tokens (Orchard Spirits, Phantasm's Goblins, War-Riders' Survivors) meet no pro-colour attacker of the deck that gives
+them -- adding the params would move the card-data hash (a USER decision); exalted (+1/+1 to a lone attacker) is
+not seen by the defender's rule.
+
+**Validation instruments.**
+* `attack:R:M` pin (harness grammar): at round R's FIRST real-game declaration, attack with the candidate list minus
+  the bitmask M (bit i = hold candidate i). Every real-game declaration with `ctrl_block` logs a `[ctrl-inject]`
+  `phase: "attack"` line: the candidates (number, name, threatened), `rule_mask`, `threat_mask`, the pin.
+* `scripts/control_attack_sweep.py`: the attack counterpart of `control_block_sweep.py` (clairvoyant over the
+  attacker's declaration, round by round, keeping the EARLIEST gauntlet kill; ties keep the rule's choice;
+  alternatives = the rule's mask, attack-all, hold-all-threatened, and per-attacker hold subsets up to a cap of 12).
+* Pump census: the real game snapshots the board after the attack triggers and BEFORE the instant-speed pumps
+  (Arcanum Wings' swap, Bloodline Keeper's transform, firebreathing, the in-combat doublers), and each block line
+  reports whether those pumps changed the attackers (`pumped`) and whether the rule's declaration on the snapshot
+  differs (`pump_differs`).
+
 ### 5.7 Counters in goldfish decks: Remand (tempo) and Memory Lapse (control) (USER example, 2026-11-27)
 
 USER, verbatim: "For example cards like Remand and Memory Lapse are both very strong, but have been heavily

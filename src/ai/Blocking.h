@@ -21,6 +21,7 @@
 //   * first / double strike: a first or double striking BLOCKER also makes a first-strike damage step (CR 510.4).
 #include "../core/GameState.h"
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -37,9 +38,13 @@ enum class Policy : std::uint8_t
 // The attacker (the goldfishing gauntlet deck) holds back by default an attacker that would die to a block for
 // nothing (Q10 (b), HoldBackAttacker). With this bit set it attacks with everything (Q10 (a), the upper bound).
 constexpr std::uint8_t kAttackAll = 0x10;
+// `ctrl_attack: hold_old`: the superseded 2:1 hold-back rule (design 5.6.1, "Step 4 revised"), kept ONLY as a
+// measurement arm for the clock rule's validation. Delete once the USER has seen the comparison.
+constexpr std::uint8_t kAttackOld = 0x20;
 inline bool BlockingOn(const GameState& s) { return (s.ctrl_block & 0x0F) != 0; }
 inline Policy DefenderPolicy(const GameState& s) { return static_cast<Policy>((s.ctrl_block & 0x0F) - 1); }
 inline bool AttackAll(const GameState& s) { return (s.ctrl_block & kAttackAll) != 0; }
+inline bool AttackOldRule(const GameState& s) { return (s.ctrl_block & kAttackOld) != 0; }
 
 // A block declaration: per attacker k (the order of the combat's atk_idx), the card numbers of its blockers.
 struct Plan
@@ -158,15 +163,64 @@ int MatchDeclaration(const GameState& s, const std::vector<int>& atk_idx, const 
 // "blocker>attacker" pairs by name, for the log.
 std::vector<std::string> DescribePlan(const GameState& s, const std::vector<int>& atk_idx, const Plan& plan);
 
-// Q10 (b), step 4: should the gauntlet deck HOLD BACK this eligible attacker? True when blocking is on, attack-all
-// is off, the attacker has no attack-trigger value (the caller checks), and the defender has an untapped potential
-// blocker that would kill it one-on-one while surviving and stopping all its damage ("die to a block for nothing"),
-// UNLESS the attack is wide enough: the creatures so threatened outnumber those killing blockers at least two to
-// one, or what gets through after the defender blocks the biggest threatened attackers is lethal (USER Q10: "If you
-// have a big board of small creatures they cannot all say 'oh there is a blocker that would kill me' and not attack
-// ... The question is whether they outnumber the blockers that would kill them and by how much."). A blocker that
-// kills nothing (a 0-power wall) never holds anything back.
-bool HoldBackAttacker(const GameState& s, const Permanent& attacker);
+// The attacker's side of a team hold-back decision: which creatures the provider would attack with if the hold-back
+// did not exist (AttackWith with HoldSuppress active), and which always attack (attack-trigger value). Both are
+// provider facts, so the provider supplies them (DecisionProvider::AttackWith).
+struct AttackOracle
+{
+    std::function<bool(const Permanent&)> would_attack;
+    std::function<bool(const Permanent&)> always_attacks;
+};
+// While alive on this thread, DecisionProvider::AttackWith skips the hold-back (the oracle's "would attack" and the
+// real game's natural declaration read through it).
+struct HoldSuppress
+{
+    HoldSuppress();
+    ~HoldSuppress();
+    HoldSuppress(const HoldSuppress&) = delete;
+    HoldSuppress& operator=(const HoldSuppress&) = delete;
+};
+bool HoldSuppressed();
+
+// THREATENED: a LEGAL blocker of the defender kills `attacker` one-on-one and survives (OneOnOne: first / double
+// strike ordering, deathtouch either side, trample, indestructible, marked damage, the board's pumps). A menace
+// attacker is never threatened by a single killer (it needs two blockers; the defender's rule double-blocks one only
+// to stop lethal). Reads the board as it is (no attack-trigger pumps; the team decision applies those first).
+bool Threatened(const GameState& s, const Permanent& attacker);
+
+// The clock projection of "every candidate attacks now, every survivor keeps attacking" (design 5.6.1, Step 4
+// revised), against the defender's own rule. Per projected combat t: what got through, the defender's life after it,
+// attackers sent and lost. kill = the first combat (0 = this one) that leaves the defender at <= 0, else -1.
+struct ClockProjection
+{
+    int kill = -1;
+    std::vector<int> through, life, sent, lost;
+    bool light = true;      // every combat before the kill (or every projected one) lost <= 1 in 3 of those sent
+};
+constexpr int kClockHorizon = 4;
+// `attackers` = card numbers of the candidates attacking now (`me`'s creatures); `s` is the pre-declaration board.
+ClockProjection ProjectAttack(const GameState& s, int me, const std::vector<int>& attackers);
+
+// Q10 (b), step 4 revised (USER 2026-12-02): should the gauntlet deck HOLD BACK this eligible attacker? A TEAM
+// decision, cached per board: nothing is held unless some candidate is Threatened (with the candidates' attack-
+// trigger self-pumps applied); then everything attacks if the clock projection kills by the end of NEXT turn's combat,
+// or kills within kClockHorizon combats with light attrition; otherwise the threatened candidates stay home and the
+// rest attack. False when blocking is off, attack-all is set, the defender never blocks, or the attacker always
+// attacks. `ctrl_attack: hold_old` (kAttackOld) runs the superseded 2:1 rule instead (HoldBackAttackerOld).
+bool HoldBackAttacker(const GameState& s, const Permanent& attacker, const AttackOracle& oracle);
+// The superseded rule (measurement arm only): held when a legal killer exists, unless the threatened attackers
+// outnumber those killers two to one or what gets through is lethal.
+bool HoldBackAttackerOld(const GameState& s, const Permanent& attacker);
+// The team's held set (card numbers) for `me` on this board (the cached decision HoldBackAttacker reads).
+std::vector<int> TeamHeld(const GameState& s, int me, const AttackOracle& oracle);
+
+// The REAL game's attack declaration under ctrl_block (AIEngine::DeclareAttackers): the candidate list is the natural
+// declaration (`natural_idx`, the hold-back suppressed) plus anything the provider declared beyond it, in battlefield
+// order; `declared_idx` is what the provider declared. An `attack:R:M` pin of round R's first real-game declaration
+// replaces it by "the candidates minus mask M". Logs the `[ctrl-inject]` phase "attack" line. Returns the declaration
+// (battlefield indices). Inert (returns declared_idx) outside the installed real game.
+std::vector<int> RealGameAttackDeclaration(const GameState& s, const std::vector<int>& natural_idx,
+                                           const std::vector<int>& declared_idx);
 
 // Unit tests: force the declaration of every following combat on this thread (nullptr = back to the policy).
 void ForcePlanForTest(const Plan* p);

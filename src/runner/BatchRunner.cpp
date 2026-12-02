@@ -876,14 +876,16 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         else if (cb == "rule") { j.ctrl_block = 1 + static_cast<std::uint8_t>(ctrlblock::Policy::Rule); }
         else if (!cb.empty())
         { throw std::runtime_error("manifest job \"" + j.name + "\": ctrl_block must be \"none\" or \"rule\", not \"" + cb + "\""); }
-        // The attacker's policy (Q10): "hold" (the default: hold back an attacker that would die to a block for
-        // nothing) or "all" (attack with everything: the upper bound). Only with ctrl_block.
+        // The attacker's policy (Q10; design 5.6.1 step 4 revised): "hold" (the default: the clock rule) or "all"
+        // (attack with everything: the upper bound), or "hold_old" (the superseded 2:1 rule: a measurement arm only).
+        // Only with ctrl_block.
         const std::string ca = jspec.value("ctrl_attack", std::string());
         if (!ca.empty() && cb.empty())
         { throw std::runtime_error("manifest job \"" + j.name + "\": ctrl_attack needs ctrl_block"); }
         if (ca == "all") { j.ctrl_block |= ctrlblock::kAttackAll; }
+        else if (ca == "hold_old") { j.ctrl_block |= ctrlblock::kAttackOld; }
         else if (!ca.empty() && ca != "hold")
-        { throw std::runtime_error("manifest job \"" + j.name + "\": ctrl_attack must be \"hold\" or \"all\", not \"" + ca + "\""); }
+        { throw std::runtime_error("manifest job \"" + j.name + "\": ctrl_attack must be \"hold\", \"all\" or \"hold_old\", not \"" + ca + "\""); }
         // "ctrl_block_enum": true -- the clairvoyant block sweep's jobs: the real game enumerates the candidate
         // declarations at every combat and logs their count (pure: the game played is the same without it).
         j.ctrl_block_enum = jspec.value("ctrl_block_enum", false);

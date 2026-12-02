@@ -1441,6 +1441,10 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // Mirrors TurnSolver::SimulateCombat (lockstep; ONE shared helper each). Both inert unless a
     // Bruna / an Aura-swap pin is present.
     FireAttackGatherAuras(state, state.active_player_index, atk_idx, declared_n);
+    // PUMP CENSUS (control-mode replays only, design 5.6.1 default (2)): the board after the declare-attackers
+    // triggers, before the instant-speed pumps below (aura swap, transform, firebreathing, the in-combat doublers);
+    // DeclareBlocks compares the rule's declaration on it with the one on the pumped board. Inert at ctrl_block 0.
+    if (state.ctrl_block != 0) { ctrlinject::SnapshotPrePump(state); }
     ApplyCombatAuraSwap(state, state.active_player_index, atk_idx);
     // Bloodline Keeper's IN-COMBAT transform (Vampires B): after every attack trigger (Mavren Fein's
     // token may be the fifth Vampire) and before anything reads power, so Lord of Lineage's +2/+2

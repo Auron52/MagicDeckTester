@@ -9064,12 +9064,20 @@ bool DecisionProvider::AttackWith(const GameState& s, const Permanent& attacker)
     // FSLineWin branch's alternative combat and the executor's pin of it. Placed after the two engine
     // holds so a tower victim (0-power, never released by override 3) and an aura-swap hold stand.
     if (g_dork_atk_override == 3 && ProviderHeldDorkReleasable(s, attacker)) { return true; }
-    // CONTROL-MODE BLOCKING (design 5.6.1 step 4, USER Q10 (b); GameState::ctrl_block, 0 in every goldfish / 2HG /
-    // viewer game): hold back an attacker that would die to a block for nothing, unless the attack is wide enough
-    // (ctrlblock::HoldBackAttacker). An attacker with attack-trigger value still attacks. Read by every declaration
-    // and projection through this gate, so both worlds hold it alike.
-    if (s.ctrl_block != 0 && !AttackHasNonPowerValue(s, attacker) && ctrlblock::HoldBackAttacker(s, attacker))
-    { return false; }
+    // CONTROL-MODE BLOCKING (design 5.6.1 step 4 revised, USER 2026-12-02; GameState::ctrl_block, 0 in every goldfish /
+    // 2HG / viewer game): hold back the attackers a legal blocker would kill, unless the clock projection says attacking
+    // pays off (lethal by next turn's combat, or within the horizon with light attrition) -- ctrlblock::HoldBackAttacker.
+    // An attacker with attack-trigger value still attacks. Read by every declaration and projection through this gate,
+    // so both worlds hold it alike.
+    if (s.ctrl_block != 0 && !ctrlblock::HoldSuppressed() && !AttackHasNonPowerValue(s, attacker))
+    {
+        // The team decision's oracle: what this provider would attack with were the hold-back absent (AttackWith with
+        // the hold suppressed), and which creatures always attack (attack-trigger value).
+        const ctrlblock::AttackOracle oracle{
+            [this, &s](const Permanent& p) { return AttackWith(s, p); },
+            [&s](const Permanent& p) { return AttackHasNonPowerValue(s, p); } };
+        if (ctrlblock::HoldBackAttacker(s, attacker, oracle)) { return false; }
+    }
     return ShouldAttackWith(s, attacker);
 }
 

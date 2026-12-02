@@ -337,6 +337,16 @@ TEST_CASE("ctrl_block: landwalk and protection from everything are unblockable")
 namespace {
 constexpr std::uint8_t kCbRule = 1 + static_cast<std::uint8_t>(ctrlblock::Policy::Rule);
 
+// The hold-back's provider oracle for hand-made boards: every creature would attack, none always attacks.
+ctrlblock::AttackOracle CbOracle()
+{
+    return { [](const Permanent&) { return true; }, [](const Permanent&) { return false; } };
+}
+bool CbHold(const GameState& s, int idx)
+{
+    return ctrlblock::HoldBackAttacker(s, s.battlefield[static_cast<std::size_t>(idx)], CbOracle());
+}
+
 struct CbArm
 {
     CbArm(const std::string& spec, const GameState& s) { ctrlinject::Install(ctrlinject::Parse(spec), false, "unit", 0, s); }
@@ -587,13 +597,13 @@ TEST_CASE("ctrl_block attack: hold back an attacker that would die to a block fo
         GameState s = CbFresh(kCbRule);
         const int a = CbCreature(s, "2/2", 2, 2, 101, 0);
         CbCreature(s, "4/4", 4, 4, 201, 1);
-        CHECK(ctrlblock::HoldBackAttacker(s, s.battlefield[static_cast<std::size_t>(a)]));
+        CHECK(CbHold(s, a));
         CHECK_FALSE(GenericProvider().AttackWith(s, s.battlefield[static_cast<std::size_t>(a)]));
         s.ctrl_block = kCbRule | ctrlblock::kAttackAll;
-        CHECK_FALSE(ctrlblock::HoldBackAttacker(s, s.battlefield[static_cast<std::size_t>(a)]));
+        CHECK_FALSE(CbHold(s, a));
         CHECK(GenericProvider().AttackWith(s, s.battlefield[static_cast<std::size_t>(a)]));
         s.ctrl_block = 1 + static_cast<std::uint8_t>(ctrlblock::Policy::None);
-        CHECK_FALSE(ctrlblock::HoldBackAttacker(s, s.battlefield[static_cast<std::size_t>(a)]));
+        CHECK_FALSE(CbHold(s, a));
         s.ctrl_block = 0;
         CHECK(GenericProvider().AttackWith(s, s.battlefield[static_cast<std::size_t>(a)]));
     }
@@ -602,40 +612,255 @@ TEST_CASE("ctrl_block attack: hold back an attacker that would die to a block fo
         GameState s = CbFresh(kCbRule);
         const int a = CbCreature(s, "2/2", 2, 2, 101, 0);
         CbCreature(s, "0/5 wall", 0, 5, 201, 1);
-        CHECK_FALSE(ctrlblock::HoldBackAttacker(s, s.battlefield[static_cast<std::size_t>(a)]));
+        CHECK_FALSE(CbHold(s, a));
         GameState t = CbFresh(kCbRule);
         const int b = CbCreature(t, "2/2", 2, 2, 101, 0);
         CbCreature(t, "2/2 blk", 2, 2, 201, 1);
-        CHECK_FALSE(ctrlblock::HoldBackAttacker(t, t.battlefield[static_cast<std::size_t>(b)]));
+        CHECK_FALSE(CbHold(t, b));
     }
     SUBCASE("a flier is not held by a ground blocker; a trampler that gets damage through is not held")
     {
         GameState s = CbFresh(kCbRule);
         const int a = CbCreature(s, "2/2 flier", 2, 2, 101, 0, { Keyword::Flying });
         CbCreature(s, "4/4", 4, 4, 201, 1);
-        CHECK_FALSE(ctrlblock::HoldBackAttacker(s, s.battlefield[static_cast<std::size_t>(a)]));
+        CHECK_FALSE(CbHold(s, a));
         GameState t = CbFresh(kCbRule);
         const int b = CbCreature(t, "5/3 trample", 5, 3, 101, 0, { Keyword::Trample });
         CbCreature(t, "3/4", 3, 4, 201, 1);
-        CHECK_FALSE(ctrlblock::HoldBackAttacker(t, t.battlefield[static_cast<std::size_t>(b)]));
+        CHECK_FALSE(CbHold(t, b));
     }
-    SUBCASE("a wide board outnumbering the killers two to one attacks; lethal through attacks")
+    SUBCASE("hold_old (the superseded 2:1 rule, a measurement arm): two to one attacks; lethal through attacks")
     {
-        GameState s = CbFresh(kCbRule);
+        GameState s = CbFresh(kCbRule | ctrlblock::kAttackOld);
         const int a = CbCreature(s, "1/1 a", 1, 1, 101, 0);
         CbCreature(s, "1/1 b", 1, 1, 102, 0);
         CbCreature(s, "3/3", 3, 3, 201, 1);
-        CHECK_FALSE(ctrlblock::HoldBackAttacker(s, s.battlefield[static_cast<std::size_t>(a)]));   // 2 vs 1
-        GameState t = CbFresh(kCbRule);
+        CHECK_FALSE(CbHold(s, a));   // 2 vs 1
+        GameState t = CbFresh(kCbRule | ctrlblock::kAttackOld);
         const int b = CbCreature(t, "2/2 a", 2, 2, 101, 0);
         CbCreature(t, "3/3", 3, 3, 201, 1);
         CbCreature(t, "3/3 c", 3, 3, 202, 1);
         CbCreature(t, "2/2 b", 2, 2, 102, 0);
         CbCreature(t, "2/2 c", 2, 2, 103, 0);
-        CHECK(ctrlblock::HoldBackAttacker(t, t.battlefield[static_cast<std::size_t>(b)]));         // 3 vs 2
+        CHECK(CbHold(t, b));         // 3 vs 2
         t.players[1].life = 2;                                                                       // 1 gets through: lethal
-        CHECK_FALSE(ctrlblock::HoldBackAttacker(t, t.battlefield[static_cast<std::size_t>(b)]));
+        CHECK_FALSE(CbHold(t, b));
     }
+}
+
+namespace {
+int CbGoblin(GameState& s, const std::string& name, int pw, int tg, int number)
+{
+    const int i = CbCreature(s, name, pw, tg, number, 0);
+    s.battlefield[static_cast<std::size_t>(i)].card.m_subtypes.push_back("Goblin");
+    return i;
+}
+}  // namespace
+
+TEST_CASE("ctrl_block attack clock: the USER's 2x killers case holds; the old 2:1 rule attacked")
+{
+    // Four 2/2s into two 3/3 killers at 20: this turn two die and 4 gets through, next turn the other two are blocked
+    // and die -- no kill, half the attack lost per turn ("they can kill half our creatures and the other half can be
+    // blocked next turn").
+    GameState s = CbFresh(kCbRule);
+    const int a = CbCreature(s, "2/2 a", 2, 2, 101, 0);
+    const int b = CbCreature(s, "2/2 b", 2, 2, 102, 0);
+    CbCreature(s, "2/2 c", 2, 2, 103, 0);
+    CbCreature(s, "2/2 d", 2, 2, 104, 0);
+    CbCreature(s, "3/3 x", 3, 3, 201, 1);
+    CbCreature(s, "3/3 y", 3, 3, 202, 1);
+    const ctrlblock::ClockProjection pr = ctrlblock::ProjectAttack(s, 0, { 101, 102, 103, 104 });
+    CHECK(pr.kill == -1);
+    REQUIRE(pr.through.size() >= 2);
+    CHECK(pr.through[0] == 4);
+    CHECK(pr.through[1] == 0);
+    CHECK(pr.lost[0] == 2);
+    CHECK(CbHold(s, a));
+    CHECK(CbHold(s, b));
+    GameState o = s;
+    o.ctrl_block = kCbRule | ctrlblock::kAttackOld;
+    CHECK_FALSE(CbHold(o, a));                        // 4 threatened >= 2 x 2 killers
+    SUBCASE("an unthreatened attacker still attacks beside the held ones")
+    {
+        const int f = CbCreature(s, "2/2 flier", 2, 2, 105, 0, { Keyword::Flying });
+        CHECK_FALSE(CbHold(s, f));
+        CHECK(CbHold(s, a));
+    }
+}
+
+TEST_CASE("ctrl_block attack clock: two-turn lethal attacks; the life total decides it")
+{
+    // Six 2/2s into two 3/3 killers: 8 through now, 4 next turn. At 12 life that is lethal by next turn's combat; at
+    // 20 the third swing stalls (two left vs two killers), and half-or-more losses are not light attrition.
+    GameState s = CbFresh(kCbRule);
+    const int a = CbCreature(s, "2/2 a", 2, 2, 101, 0);
+    for (int i = 1; i < 6; ++i) { CbCreature(s, "2/2 " + std::to_string(i), 2, 2, 101 + i, 0); }
+    CbCreature(s, "3/3 x", 3, 3, 201, 1);
+    CbCreature(s, "3/3 y", 3, 3, 202, 1);
+    s.players[1].life = 12;
+    const ctrlblock::ClockProjection pr = ctrlblock::ProjectAttack(s, 0, { 101, 102, 103, 104, 105, 106 });
+    CHECK(pr.kill == 1);
+    CHECK_FALSE(CbHold(s, a));
+    s.players[1].life = 20;
+    CHECK(CbHold(s, a));
+    s.players[1].life = 4;                            // lethal this turn
+    CHECK_FALSE(CbHold(s, a));
+}
+
+TEST_CASE("ctrl_block attack clock: the clock holds when the killers cannot grind the board down")
+{
+    // Ten 2/2s into one 3/3 killer at 40: 18, 16, then 14 -- the kill comes on the third swing, losing one in ten,
+    // one in nine: light attrition, so attack (the 2-turn limit is "usually").
+    GameState s = CbFresh(kCbRule);
+    const int a = CbCreature(s, "2/2 a", 2, 2, 101, 0);
+    for (int i = 1; i < 10; ++i) { CbCreature(s, "2/2 " + std::to_string(i), 2, 2, 101 + i, 0); }
+    CbCreature(s, "3/3 x", 3, 3, 201, 1);
+    s.players[1].life = 40;
+    std::vector<int> nums;
+    for (int i = 0; i < 10; ++i) { nums.push_back(101 + i); }
+    const ctrlblock::ClockProjection pr = ctrlblock::ProjectAttack(s, 0, nums);
+    CHECK(pr.kill == 2);
+    CHECK(pr.light);
+    CHECK_FALSE(CbHold(s, a));
+}
+
+TEST_CASE("ctrl_block attack clock: a hopeless grind holds (a killer and a wall vs three 1/1s)")
+{
+    GameState s = CbFresh(kCbRule);
+    const int a = CbCreature(s, "1/1 a", 1, 1, 101, 0);
+    CbCreature(s, "1/1 b", 1, 1, 102, 0);
+    CbCreature(s, "1/1 c", 1, 1, 103, 0);
+    CbCreature(s, "3/3 x", 3, 3, 201, 1);
+    CbCreature(s, "0/4 wall", 0, 4, 202, 1);
+    CHECK(CbHold(s, a));
+    GameState o = s;
+    o.ctrl_block = kCbRule | ctrlblock::kAttackOld;
+    CHECK_FALSE(CbHold(o, a));                        // the old rule: 3 threatened >= 2 x 1 killer
+}
+
+TEST_CASE("ctrl_block attack clock: on-board evasion next turn (Rogue's Passage) makes the clock")
+{
+    // Two 2/2s into one 3/3 killer at 4: one dies, 2 gets through; next turn the survivor is blocked -- unless the
+    // deck can make it unblockable. With Rogue's Passage and four more lands ({4}, {T}) it connects: lethal by next
+    // turn's combat.
+    GameState s = CbFresh(kCbRule);
+    const int a = CbCreature(s, "2/2 a", 2, 2, 101, 0);
+    CbCreature(s, "2/2 b", 2, 2, 102, 0);
+    CbCreature(s, "3/3 x", 3, 3, 201, 1);
+    s.players[1].life = 4;
+    CHECK(CbHold(s, a));
+    CbReal(s, "Rogue's Passage", 301, 0);
+    for (int i = 0; i < 3; ++i) { CbReal(s, "Forest", 302 + i, 0); }
+    CHECK(CbHold(s, a));                              // {4} not affordable from 3 other lands
+    CbReal(s, "Forest", 305, 0);
+    const ctrlblock::ClockProjection pr = ctrlblock::ProjectAttack(s, 0, { 101, 102 });
+    CHECK(pr.kill == 1);
+    CHECK_FALSE(CbHold(s, a));
+}
+
+TEST_CASE("ctrl_block keyword audit: first strike, deathtouch, flying / reach, menace in the threat test")
+{
+    SUBCASE("a first-striking attacker that kills its blocker first is not threatened")
+    {
+        GameState s = CbFresh(kCbRule);
+        const int a = CbCreature(s, "2/1 first strike", 2, 1, 101, 0, { Keyword::FirstStrike });
+        CbCreature(s, "2/2 blk", 2, 2, 201, 1);
+        CHECK_FALSE(ctrlblock::Threatened(s, s.battlefield[static_cast<std::size_t>(a)]));
+        CHECK_FALSE(CbHold(s, a));
+        GameState t = CbFresh(kCbRule);               // the same attacker without first strike dies and kills: a trade
+        const int b = CbCreature(t, "2/1", 2, 1, 101, 0);
+        CbCreature(t, "2/3 blk", 2, 3, 201, 1);
+        CHECK(ctrlblock::Threatened(t, t.battlefield[static_cast<std::size_t>(b)]));
+    }
+    SUBCASE("a first-striking blocker is a killer of what it kills first")
+    {
+        GameState s = CbFresh(kCbRule);
+        const int a = CbCreature(s, "3/2", 3, 2, 101, 0);
+        CbCreature(s, "2/1 first strike", 2, 1, 201, 1, { Keyword::FirstStrike });
+        CHECK(ctrlblock::Threatened(s, s.battlefield[static_cast<std::size_t>(a)]));
+        CHECK(CbHold(s, a));
+    }
+    SUBCASE("deathtouch: a surviving deathtouch blocker kills anything it can block; one that dies only trades")
+    {
+        GameState s = CbFresh(kCbRule);
+        const int a = CbCreature(s, "6/6", 6, 6, 101, 0);
+        CbCreature(s, "1/7 deathtouch", 1, 7, 201, 1, { Keyword::Deathtouch });
+        CHECK(ctrlblock::Threatened(s, s.battlefield[static_cast<std::size_t>(a)]));
+        GameState t = CbFresh(kCbRule);
+        const int b = CbCreature(t, "6/6", 6, 6, 101, 0);
+        CbCreature(t, "1/1 deathtouch", 1, 1, 201, 1, { Keyword::Deathtouch });
+        CHECK_FALSE(ctrlblock::Threatened(t, t.battlefield[static_cast<std::size_t>(b)]));   // both die
+        GameState u = CbFresh(kCbRule);               // first strike + deathtouch: kills first, survives
+        const int c = CbCreature(u, "6/6", 6, 6, 101, 0);
+        CbCreature(u, "1/1 fs dt", 1, 1, 201, 1, { Keyword::FirstStrike, Keyword::Deathtouch });
+        CHECK(ctrlblock::Threatened(u, u.battlefield[static_cast<std::size_t>(c)]));
+        GameState w = CbFresh(kCbRule);               // indestructible shrugs deathtouch off
+        const int d = CbCreature(w, "2/2 indestructible", 2, 2, 101, 0, { Keyword::Indestructible });
+        CbCreature(w, "1/7 deathtouch", 1, 7, 201, 1, { Keyword::Deathtouch });
+        CHECK_FALSE(ctrlblock::Threatened(w, w.battlefield[static_cast<std::size_t>(d)]));
+    }
+    SUBCASE("a flier is never threatened by a killer without flying or reach")
+    {
+        GameState s = CbFresh(kCbRule);
+        const int a = CbCreature(s, "2/2 flier", 2, 2, 101, 0, { Keyword::Flying });
+        CbCreature(s, "5/5", 5, 5, 201, 1);
+        CHECK_FALSE(ctrlblock::Threatened(s, s.battlefield[static_cast<std::size_t>(a)]));
+        CHECK_FALSE(CbHold(s, a));
+        CbCreature(s, "3/3 reach", 3, 3, 202, 1, { Keyword::Reach });
+        CHECK(ctrlblock::Threatened(s, s.battlefield[static_cast<std::size_t>(a)]));
+        CHECK(CbHold(s, a));
+    }
+    SUBCASE("menace: one killer is no threat (two blockers are needed); the old rule counted it")
+    {
+        GameState s = CbFresh(kCbRule);
+        const int a = CbCreature(s, "2/2 menace", 2, 2, 101, 0, { Keyword::Menace });
+        CbCreature(s, "4/4", 4, 4, 201, 1);
+        CHECK_FALSE(ctrlblock::Threatened(s, s.battlefield[static_cast<std::size_t>(a)]));
+        CHECK_FALSE(CbHold(s, a));
+        s.ctrl_block = kCbRule | ctrlblock::kAttackOld;
+        CHECK_FALSE(CbHold(s, a));
+    }
+    SUBCASE("the trade value counts keywords: a deathtouch 1/1 is worth trading a 2/1 for")
+    {
+        GameState s = CbFresh(kCbRule);
+        const int a = CbCreature(s, "1/1 deathtouch", 1, 1, 101, 0, { Keyword::Deathtouch });
+        CbCreature(s, "2/1 blk", 2, 1, 201, 1);          // value 3 vs the attacker's 1 + 1 + 1 (deathtouch) = 3
+        CHECK(ctrlblock::RulePlan(s, { a }).by_atk[0] == std::vector<int>{ 201 });
+    }
+}
+
+TEST_CASE("ctrl_block attack clock: attack-trigger self-pumps are applied (Goblin Piledriver)")
+{
+    // Piledriver is 1/2 on the board: a 2/2 blocker kills it and survives. Attacking beside two other Goblins it is
+    // 5/2: the same blocker only trades. So it is not held; the two 1/1 Goblins the 2/2 kills are.
+    GameState s = CbFresh(kCbRule);
+    const int pd = CbReal(s, "Goblin Piledriver", 101, 0);
+    const int g1 = CbGoblin(s, "1/1 goblin a", 1, 1, 102);
+    CbGoblin(s, "1/1 goblin b", 1, 1, 103);
+    CbCreature(s, "2/2 x", 2, 2, 201, 1);
+    CbCreature(s, "2/2 y", 2, 2, 202, 1);
+    CHECK(ctrlblock::Threatened(s, s.battlefield[static_cast<std::size_t>(pd)]));
+    CHECK_FALSE(CbHold(s, pd));
+    CHECK(CbHold(s, g1));
+}
+
+TEST_CASE("ctrl_block attack pin: attack:R:M holds candidate bits at round R's first REAL declaration only")
+{
+    GameState s = CbFresh(kCbRule);
+    s.turn_number = 4;
+    const int a0 = CbCreature(s, "2/2 a", 2, 2, 101, 0);
+    const int a1 = CbCreature(s, "2/2 b", 2, 2, 102, 0);
+    CbCreature(s, "3/3 x", 3, 3, 201, 1);
+    CbArm arm("attack:4:1", s);
+    {
+        GameState copy = s;                          // a search copy: never pinned
+        CHECK(ctrlblock::RealGameAttackDeclaration(copy, { a0, a1 }, { a1 }) == std::vector<int>{ a1 });
+    }
+    CHECK(ctrlblock::RealGameAttackDeclaration(s, { a0, a1 }, { a1 }) == std::vector<int>{ a1 });   // hold bit 0
+    CHECK(ctrlinject::AttackPin(s) == -1);           // consumed
+    CHECK(ctrlblock::RealGameAttackDeclaration(s, { a0, a1 }, { a1 }) == std::vector<int>{ a1 });   // unpinned: as declared
+    CbArm arm2("attack:4:0", s);
+    CHECK(ctrlblock::RealGameAttackDeclaration(s, { a0, a1 }, { a1 }) == std::vector<int>{ a0, a1 }); // attack-all
 }
 
 TEST_CASE("ctrl_block: the goldfish opponent's scheduled spawns never block (removal targets, not our creatures)")
@@ -657,7 +882,7 @@ TEST_CASE("ctrl_block: the goldfish opponent's scheduled spawns never block (rem
     CHECK(ctrlblock::IsGoldfishSpawn(s.battlefield.back()));
     CHECK_FALSE(ctrlblock::IsPotentialBlocker(s.battlefield.back(), 1));
     CHECK_FALSE(ctrlblock::RulePlan(s, { a }).Any());
-    CHECK_FALSE(ctrlblock::HoldBackAttacker(s, s.battlefield[static_cast<std::size_t>(a)]));
+    CHECK_FALSE(CbHold(s, a));
     int total = 0;
     (void)ctrlblock::EnumerateDeclarations(s, { a }, 64, &total);
     CHECK(total == 1);
@@ -854,9 +1079,21 @@ int NeedToKill(const GameState& s, const Permanent& victim, bool source_deathtou
     if (source_deathtouch) { return 1; }
     return std::max(1, LethalToughness(victim, s) - victim.damage);
 }
+// The rule's value as of the 2026-12-02 keyword audit (the memoisation reference only checks the memoisation, so it
+// reads the same value as the rule).
 int ValueOf(const GameState& s, const Permanent& p)
 {
-    return std::max(0, CombatPowerOf(p, s)) + std::max(0, LethalToughness(p, s) - p.damage);
+    const bool ds = CreatureHasDoubleStrike(p, s);
+    int v = std::max(0, CombatPowerOf(p, s)) * (ds ? 2 : 1) + std::max(0, LethalToughness(p, s) - p.damage);
+    const std::uint16_t ev = ctrlblock::EvasionOf(s, p);
+    if (!ds && CreatureHasFirstStrike(p, s)) { ++v; }
+    if (CreatureHasDeathtouch(p, s)) { ++v; }
+    if ((ev & CardParams::kEvFlying) != 0) { ++v; }
+    if ((ev & CardParams::kEvTrample) != 0) { ++v; }
+    if ((ev & CardParams::kEvMenace) != 0) { ++v; }
+    if (CreatureHasLifelink(p, s)) { ++v; }
+    if (p.HasKeyword(Keyword::Indestructible)) { v += 2; }
+    return v;
 }
 int FindByNumber(const GameState& s, int num)
 {

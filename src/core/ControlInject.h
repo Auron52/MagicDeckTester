@@ -54,6 +54,8 @@ enum class Kind : std::uint8_t
     Body,           // a creature of OURS (the passive opponent's) from round `from` to `to`: a blocker (design 5.6.1)
     Block,          // block:R:i -- the defender declares candidate i (ctrlblock::EnumerateDeclarations) at round R's
                     // first combat: the driver's clairvoyant block sweep (design 5.6.1 step 3). Needs ctrl_block.
+    Attack,         // attack:R:M -- the gauntlet attacks with its candidate list minus hold-mask M at round R's first
+                    // real-game declaration: the driver's clairvoyant ATTACK sweep (design 5.6.1, Step 4 revised).
 };
 
 // How a `wave` spends its fade counters at an application point (USER 11-28: "the decision to exile or not is not
@@ -162,7 +164,19 @@ int  BlockPin(const GameState& state);
 void SetBlockEnumerate(bool on);
 bool BlockEnumerate();
 void LogBlocks(const GameState& state, int count, int total, int chosen, int pin, const std::vector<std::string>& plan,
-               int capped = -1);
+               int capped = -1, int pumped = -1, int pump_differs = -1);
+// ATTACK (design 5.6.1, Step 4 revised). AttackPin: the `attack:R:M` hold mask for this round's FIRST real-game
+// declaration, consumed on read (-1 = none). LogAttack: the real game's `[ctrl-inject]` phase "attack" line
+// (cands = "number|name|threatened" per candidate in battlefield order; masks as bit i = candidate i held).
+int  AttackPin(const GameState& state);
+void LogAttack(const GameState& state, const std::vector<std::string>& cands, long long rule_mask, long long threat_mask,
+               int pin, const std::vector<std::string>& declared);
+// PUMP CENSUS (USER-accepted order, design 5.6.1 default (2)): the real game's board after the declare-attackers
+// triggers and BEFORE the instant-speed combat pumps; DeclareBlocks compares the rule's declaration on it with the
+// one on the pumped board. SnapshotPrePump: no-op outside the installed real game. TakePrePump: the snapshot for this
+// turn, moved out (empty if none).
+void SnapshotPrePump(const GameState& state);
+bool TakePrePump(const GameState& state, GameState& out);
 // The game is over: finalize unmatched counters and print the per-game record (ctrl_record).
 void FinishGame(const GameState& state, int win_turn);
 }  // namespace ctrlinject
