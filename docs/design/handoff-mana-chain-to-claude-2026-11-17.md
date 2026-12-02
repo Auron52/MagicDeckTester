@@ -1,5 +1,41 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire overnight continuation (2026-12-02 22:00 UTC):** The combined
+double-Ponder blue-bank and Song/Halberdier/Ponder order batch landed as
+`341415795` at 21:11 UTC after held validation (4,473/4,473 unit cases,
+267/267 smoke rows with byte-identical play, 1,553 GT logs consistent,
+331 reference scan safe). Windows CI `46971684896` was still running at
+22:00 UTC. A fresh PGO 5,000-game block, games 106,000–110,999,
+`codex-worldfire-post-blue-order-20261202`, found 51 issues: 36 APPLY-DROP,
+15 APPLY-DROP-ORDER, zero gaps/caps, and oracle-on/off play identical.
+The source stamp matched landed `HEAD:src`; report is
+`logs/mana_clean/codex-worldfire-post-blue-order-20261202/report.md` and the
+record is in `test/mana_clean.json` (local worktree commit `bda509e0e`, not
+yet landed). The independent seed block is not a before/after comparison.
+
+The top order seed `30108029` T4 has eight reports for Ponder/Brainstorm/
+Personal Tutor on two Saprazzan Skerries with a Sandstone Needle land drop.
+Oracle finds Tutor→Brainstorm→Ponder payable. A scoped trial worktree
+`wf-tutor-brainstorm-ponder` added that plan after land attachment: focused
+menu unit passed 33/33, but the exact level-3 replay stayed eight misses on
+both arms. A second trial admitted this three-spell set to the payable-order
+permutation search; a direct unit probe failed to reorder and exact replay
+again stayed eight misses. Both edits were discarded; trial worktree is
+clean. Do not repeat a menu-only variant or pure mana-order domain change.
+The plan variants produce different draw/put-back continuations, and the
+oracle's same-action sibling coverage requires all reached boards, which
+the extra variant did not satisfy. Investigate actual breakpoint continuation
+and card availability before changing policy.
+
+The other leading seeds `30106451` (four APPLY-DROP) and `30110490` (four)
+drop an **undeclared** Seething Song after Ponder/Brainstorm continuation;
+rollback cannot recover it. Seeds `30107526`, `30108902`, `30109516` are
+similar acquisition-continuation cases. The remaining order seeds include
+`30109700` (two; Preordain→Ponder) and singletons `30107101`, `30107606`,
+`30108249`, `30108607`, `30109456`. Next work should trace one undeclared
+continuation with exact level-3 replay and then test the payment fix on its
+seed and fresh block. Continue via the active Codex Goal across turns.
+
 **Worldfire continuation (2026-12-02):** Read
 `docs/design/worldfire-residual-cpu-2026-11-30.md` for current payment-rule
 results and remaining traces. The Mystical Tutor blue-reserve fix landed as
