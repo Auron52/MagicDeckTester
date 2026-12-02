@@ -34,8 +34,12 @@ games 91,000–95,999 remain at the identical 81 signatures. Among the older
 5,000 games only seed 30087401 changed its play digest, with the same turn-4
 win. The full gate passed 4,448 units, 267 smoke rows, 428 regression rows,
 681 scenarios, 1,022 strict viewer references, both required suboptimal
-games, zero regression play changes, and 1,553 consistent GT logs. Queue
-landing remains pending.
+games, zero regression play changes, and 1,553 consistent GT logs. Held
+validation passed, and the batch landed as `5efea4928` at 10:33 UTC. Windows
+CI run `46862432364` is active. The next fresh PGO block, games
+96,000–100,999 (`codex-worldfire-post-tutor-prepay-20261202`), is running.
+The next trace target is Bazaar red preserving Vents blue at seeds 30094557
+and 30094906; see the Worldfire design note for their payment traces.
 
 This is the current local handoff in the **primary checkout** `/workspaces/MagicDeckTester`, branch `phase-1-2-deck-analyzer`. Continue the mana-clean queue autonomously until the queue is empty or a real user tradeoff remains. Read root `CLAUDE.md`, `.claude/skills/regression-testing.md`, `.claude/skills/coding-conventions.md`, and `.claude/skills/mtg-ai.md` before modifying the related code. The older queue and history are in `docs/design/handoff-mana-chain-to-codex-2026-11-14.md`; this document supersedes its status paragraphs.
 
