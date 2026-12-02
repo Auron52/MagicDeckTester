@@ -67469,6 +67469,60 @@ bool ClericsProvider::RestrictedSecondMainAdmits(const GameState& s, const Actio
     return ClericsSecondMainAdmits(a);
 }
 
+// ---- ClericsProvider cast order: enter-lifegain watchers before the creatures they watch ----------------
+//
+// The deck had no cast order of its own: on the generic rank every creature sits at tier 10 and a tie falls to
+// PLAN order (CastOrderLessRanked: no total-order opt-in), and the search does not permute a plan's casts (no
+// WantsCastOrderingSearch) -- so for each cast SET exactly one order is ever realised, and it is whatever the
+// enumeration happened to list. Claude-play sweep seed 50014 (2026-12-02): T3 {Auriok Champion, Speaker of the
+// Heavens} was realised Speaker -> Champion, so Champion missed Speaker's entry (life 23, not 24); the T4
+// lifelink swing then stops at 26 instead of 27 and Speaker's post-combat Angel (life >= start + 7) is never
+// live, so the T5 kill is unfindable at ANY depth and budget (d5 b200, d5 b0 and d8 b0 all T6; with the
+// Champion-first order, or under MTG_SEARCH_ORDER=1, all three find T5).
+//
+// WHY WATCHER-FIRST (goldfish, this list). Swapping a watcher W ahead of another creature X changes only who
+// sees whose entry. W-first adds W's own trigger on X's entry (+1 life, and one more gain event for a Voice of
+// the Blessed / creature Heliod already on the board or being X itself, since X sees the gains its own entry
+// causes). What X-first could buy is X observing W's entry: nothing for a watcher X (two watchers see each
+// other once in either order), nothing for a creature payoff X (the events it would catch on W's entry come
+// from watchers already on the board, and it catches the same number on its own entry in the other order).
+// THE ONE EXCEPTION is a NON-creature Heliod (devotion < 5 at its entry): watchers do not trigger on it, while
+// it would still count the board watchers' gains on W's later entry -- one Heliod counter per such watcher --
+// so a Heliod-first order can be better there (CritterLifegain's USER order searches exactly that two-way).
+// Fiend Hunter's "exile another target creature" is a MAY with W one more legal target; life is never a cost
+// here beyond Westvale's 1; mana is unaffected (the same set from the same pool). Watcher-first is the order
+// the USER settled for the three sibling lists (CritterLifegain slot 10, Creature Giving rank 8, Lifegain
+// Heliod Combo via CritterLifegain) -- Clerics was the one deck with these watchers still on the generic order.
+//
+// Rank 9: before the generic creature tier (10), after the generic sub-10 tiers (none of which this list
+// holds). Two watchers tie and keep plan order (symmetric, see above). Everything else is the generic rank.
+// Not a full deck order -- Voice of the Blessed and Heliod's slots (and Heliod's devotion two-way above) are the
+// USER's review.
+namespace
+{
+constexpr int kClericsWatcherRank = 9;
+
+bool ClericsWatcherOrderOn()
+{
+    static const bool on = EnvOn("MTG_CLERICS_WATCHER_ORDER", true);   // DEFAULT ON (PROVISIONAL); =0 -> generic order
+    return heurarm::Flag(heurarm::CLERICS_WATCHER_ORDER, on);
+}
+}   // namespace
+
+int ClericsProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (ClericsWatcherOrderOn() && def.card.IsCreature()
+        && (def.params.any_creature_enters_lifegain > 0 || def.params.own_creature_enters_lifegain > 0))
+    { return kClericsWatcherRank; }
+    return GenericProvider::CastOrderRank(s, def);
+}
+
+const char* ClericsProvider::CastOrderTierName(int rank) const
+{
+    if (ClericsWatcherOrderOn() && rank == kClericsWatcherRank) { return "enter-lifegain watcher (before the creatures it watches)"; }
+    return nullptr;
+}
+
 // ---- MartyrLifegainProvider: Speaker of the Heavens' narrow second main --------------------------
 //
 // The SAME lever as ColossusHammerProvider's (MTG_SPEAKER_M2, heurarm SPEAKER_M2; default ON,

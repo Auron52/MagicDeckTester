@@ -1220,6 +1220,11 @@ public:
     bool RestrictedSecondMainLive(const GameState& s) const override;
     bool MayOpenRestrictedSecondMain() const override { return true; }
     bool RestrictedSecondMainAdmits(const GameState& s, const Action& a) const override;
+    // CAST ORDER (MTG_CLERICS_WATCHER_ORDER, heurarm CLERICS_WATCHER_ORDER; DEFAULT ON, PROVISIONAL -- the
+    // deck's cast order is the USER's call): an enter-lifegain watcher casts before the creatures it watches.
+    // DecisionProviders.cpp, "ClericsProvider cast order".
+    int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    const char* CastOrderTierName(int rank) const override;
 };
 
 // Colossus Hammer (R/W "cheat the equip {8}" voltron: Colossus Hammer onto a double striker via
