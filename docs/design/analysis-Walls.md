@@ -183,6 +183,17 @@ under the same budget, no sign.
 **Verdict: the hold does not earn its branch for Walls; the inherited decline (crack on play, root default) stands.**
 No lever was added. Nothing for the USER to decide unless they want the narrow Tree-exchange state examined further.
 
+**s6217031 gi30 (seed 6217001 block, gi30): the skipped T2 land drop, root-caused 2026-12-02** (single-game replays
+with `MTG_FD_TRACE=1`, `build/scratch/walls/gsz/t3/`). Hand T2: Captain, Omens x2, Blossoms, Heath x2, Sphere, Jaddi;
+Razorverge in play. At d5 b20 the T2 root reached **searched_depth=1** (31,080 units against an 18,000-unit decision
+budget) and the line it committed was `pre:<pass>{land=<none>}` at an estimated **win T7** -- the horizon playout gave
+"pass" and "Heath -> Breeding Pool + Omens" the same T7, and the tie fell to the pass. Real result T7. The same game at
+**d5 b0 (unlimited, same depth)** plays Heath + Omens on T2 and wins **T6**, as does d8 b0. So it is **budget pricing**:
+the line is findable at depth 5 the moment the budget allows a second searched turn; not a search hole (completeness
+holds), and not the fetch's shuffle (the d5 b0 line cracks the same Heath). The "do nothing" root is offered as it must
+be; what loses is a one-turn-deep estimate tie. No fix made: the general remedy is the budget/depth setting or a
+development-preferring tie-break among equal in-horizon win estimates, an engine-wide change outside this deck.
+
 ### 5i — discard: BOUND first
 
 `MTG_SHED_WORST=1` (the rollout cleanup sheds the WORST-ranked card) paired against default, ONE pooled batch
@@ -484,6 +495,78 @@ the rollout values the search compares, after which fetch / GSZ shuffles give th
 starvation on a near-tie, recovered by depth. **Verdict: the three rules are a clear gain (2HG ~5 se, d5 ~3.5 se);
 recommend keeping them ON** and deleting the lever (the parent's / USER's call).
 
+### GSZ fetch: census, USER ruling, prune and held-out A/B (2026-12-02)
+
+**Census first (task: "GSZ heuristics if that has a notable branching factor and cost").** Turn census
+(`MTG_TURN_CENSUS`, new columns `enum_xtut` / `enum_xtut_x1..x4` = emitted plans holding a Chord-class cast, by X;
+diagnostic, census units byte-identical to the uninstrumented binary over 8,884 rows), d5 b20, held-out seeds 7100001+
+(960 games) / 2HG 7600001+ (480), 32 single-threaded processes (`build/scratch/walls/gsz/`):
+
+| cell | real roots | roots holding GSZ | their share of units | emitted plans with a GSZ cast | X<=1 / X=2 / X=4 |
+|---|---|---|---|---|---|
+| d5 b20 | 3,086 | 49.4% | 61.1% | **22.9%** (1.98M of 8.66M) | 54% / 36% / 10% |
+| 2HG d5 b20 | 1,815 | 49.6% | 63.7% | **22.8%** (1.83M of 8.01M) | 49% / 37% / 14% |
+
+At roots holding a GSZ the GSZ plans are 34-47% of everything emitted on T1-T4, and those roots cost 1.3x (T1), 1.6x
+(T2), 2.2-2.6x (T3), 2.8-3.1x (T4) the units of same-turn roots without one. Notable by the decision rule.
+**Sound folds: none beyond the existing X > MV fold.** Every pair of targets leaves a different library, and GSZ's
+shuffle is read by the clairvoyant search, so no cross-target pair is pointwise dominated.
+Real-play fetches in the pre-change engine (640 logged games, seeds 7400001+, 349 GSZ casts): Arcades 107, Birds 74,
+Blossoms 45, Battlement 41, **Jaddi 32 (~9%, in ~5% of games, many of them T2 X=1)**, Tree 13, none 13, 25 ambiguous.
+
+**USER ruling (verbatim, 2026-12-02):** *"3. Prune it, I was talking about the fetch decision, yes. It looks less crazy
+than I was thinking, though. There are only 6 targets max. I would say Jaddi Offshoot would rarely be the target you
+want and birds isn't great when we have good mana. Overgrown Battlement is not worth it when we have a significant
+amount of mana out, but is pretty good earlier. Arcades is a good choice unless he is out already or easily playable
+from hand. (getting a second copy is bad in that case) Wall of Blossoms is a good choice once other pieces are in place
+and we don't have the mana available for Tree of Redemption. Tree of Redemption is good when we have Arcades or
+Assault formation out and are able to afford the mana."* -- and: *"Yeah, honestly Jaddi may be possible to fully prune.
+That one is tough to say. The others are situational for the most part."*
+
+**BUILT** (`WallsProvider::PutTargetPolicy` / `PutTargetOk`, the house tutor-target mechanism, search only; full
+thresholds in the code comment): M = mana out (every mana permanent), A = mana available now (+1 for an open land
+drop). Birds only while M < 4 ("good mana" = the discard policy's 4); Battlement only while M < 5 ("significant" =
+GSZ-for-Arcades/Tree money); Arcades not while one is ours (`MTG_WALLS_GSZ_LEGEND`) or castable from hand ({W}{U}{G}
+among board + hand lands, M + drop >= 4); Blossoms only with Formation/Arcades ours and no affordable Tree (A < 5 or none
+in library); Tree only with Formation/Arcades ours; Jaddi only with an enabler ours and A < 3. If the rules leave nothing
+GSZ can pay for while something exists, they withdraw. **This is a HARD restriction at every budget** (`PutTargetOk`
+is a gate; only human play and `MTG_UNPRUNED`'s Tutor gate un-narrow it) -- the engine has no per-variant wave inside
+one hand card (group waves are per hand-card group, and the root candidate loop aborts and rolls back a pass instead of
+keeping an ordered prefix), so an ordering would buy nothing and a staged admission would be new engine work.
+The legend fold is dominated in expectation (a live card + 5 mana for a shuffle and one dead Arcades out of the
+library) but not pointwise in the clairvoyant engine, so it is a lever too (default ON).
+
+**Held-out A/B** (one pooled batch, arms innermost, d5 b20 3,000 games / 2HG 1,000, seeds 7300001+ / 7800001+,
+`build/scratch/walls/gsz/ab/`; arms: `all0` = pre-change, `legend`, `rules` = legend + rules, `nojaddi` = legend +
+never Jaddi, rules off):
+
+| comparison | d5 delta (se), slower / faster | 2HG delta (se), slower / faster | units vs all0 (d5 / 2HG) |
+|---|---|---|---|
+| legend vs all0 | 0 (identical games) | **-0.0020** (0.0014), 0 / 2 | 0.999 / 0.997 |
+| rules vs legend | **-0.0033** (0.0029), 33 / 42 | **-0.0070** (0.0057), 13 / 20 | **0.778 / 0.775** |
+| nojaddi vs legend | +0.0023 (0.0020), 21 / 14 | -0.0040 (0.0028), 2 / 6 | 0.934 / 0.926 |
+
+Unwon unchanged in every arm (12 d5, 4 2HG). **Reading:** the USER's rules remove ~22% of the search's units and ~20%
+of CPU and are non-inferior (faster in both cells, within ~1.2 se) -> **left ON**; the default is the USER's call. The
+legend fold is tiny and never slower -> ON. Never-Jaddi saves ~7% units but is mixed (d5 slightly slower, 2HG slightly
+faster, both ~1.2-1.4 se) -> **left OFF** for the USER to decide on these numbers.
+
+**Census after (default levers, same seeds):** GSZ plans 22.9% -> **15.0%** of emitted plans (d5), 22.8% -> **13.4%**
+(2HG); d5 census units 31.8M -> 23.5M.
+
+**d8 b0 recovery (69 slower games, each replayed with the ARM's flags; `ab/d8.err`):** 44 recover, **24 do not**
+(21 rules, 3 nojaddi; 1 still running at writing) -- expected of a hard restriction: the faster line used a fetch the
+arm forbids, so no budget finds it. Root cause, from logged replays of all 24 (`build/scratch/walls/gsz/nrec/`):
+* **13 of 21 rules games: an EARLY Wall of Blossoms (GSZ X=2 on T2/T3, no enabler out yet).** The rule admits Blossoms
+  only "once other pieces are in place"; early, the 0/4 + draw is what digs to the enabler and makes the T4 kill.
+* **5 of 21: Tree of Redemption on T3 before any enabler is out, then Arcades T4** (two GSZs, or GSZ + a cast). The
+  rule admits Tree only with Formation/Arcades already on the battlefield.
+* **3 of 21 + all 3 nojaddi: an early Jaddi (T2/T3 X=1)** -- a cheap defender that counts toward the kill.
+**Proposed amendment (agent; the USER's call):** admit Blossoms without an enabler (keep "not when an affordable Tree
+is the better X" once an enabler is out), and admit Tree when an enabler is in HAND or a second GSZ can fetch Arcades
+next turn ("pieces in place" by next turn). Not yet measured -- the next step is the same pooled A/B with an
+`amended` arm. The 62 rules-faster games and the -22% units stand regardless.
+
 ## Claude-play sweep
 - commit: `3b90de64b`+wip/walls at `43d9eb0b8` (sweep played on the binary with the Formation K / twin-fold fixes; the
   payer/attack-hold fixes in `da44b27c9` came from its findings)
@@ -528,7 +611,7 @@ Battlement's keyword-scaled mana), above `anti` (fetchlands) and `stompy` (scale
 | Overgrown Battlement | {G} x live defender count (tapped / sick included); tap-for-mana vs attack mutually exclusive | fully modelled |
 | Tree of Redemption | exchange SEARCHED (single emission, not while sick); base toughness written at layer 7b; only the pure identity no-op is folded | fully modelled |
 | Jaddi Offshoot | `landfall_lifegain 1`, a fetch + its fetched land are two events | fully modelled |
-| Green Sun's Zenith | Chord branch: one variant per (distinct green library creature, X = its MV); X > MV folded (dominated); self-shuffle modelled; fail-to-find offered autonomously only when a provider says the cast is a payoff (never here), to a human at every X | the bracket's "In this list: Dina / Tamanoa" sentence describes ANOTHER deck (stale cross-reference, harmless). Walls targets: Birds / Jaddi X=1, Blossoms / Battlement X=2, Tree / Arcades X=4. |
+| Green Sun's Zenith | Chord branch: one variant per (distinct green library creature, X = its MV); X > MV folded (dominated); self-shuffle modelled; fail-to-find offered autonomously only when a provider says the cast is a payoff (never here), to a human at every X | the bracket's "In this list: Dina / Tamanoa" sentence describes ANOTHER deck (stale cross-reference, harmless). Walls targets: Birds / Jaddi X=1, Blossoms / Battlement X=2, Tree / Arcades X=4. **Fetch narrowed by `WallsProvider::PutTargetPolicy` (2026-12-02, see "GSZ fetch"):** no 2nd Arcades (`MTG_WALLS_GSZ_LEGEND`), the USER's situational target rules (`MTG_WALLS_GSZ_RULES`), optional never-Jaddi (`MTG_WALLS_GSZ_NO_JADDI`, default OFF); search only, a hard restriction at every budget. |
 | Boseiju, Who Endures | channel NOT modelled -- no legal target (opponent has no artifact/enchantment/nonbasic land); USER-approved deferral 2026-10-05 | inert (Arcades would discount it; still no target) |
 | Windswept Heath / Flooded Strand | real battlefield fetchlands; instant-speed crack collapsed to our main-phase slots; Strand's bracket mentions the Spirits list | see 3 (hold declined) |
 | Spara's Headquarters | triome shape (enters tapped, cycling {3}) | fully modelled |
@@ -548,6 +631,7 @@ Battlement's keyword-scaled mana), above `anti` (fetchlands) and `stompy` (scale
 | inherited: `ConsiderFetchHold` = false (root default, USER 2026-11-14) | Heath / Strand CRACK ON PLAY autonomously (hold only at life <= 3) | PRUNE (USER-ruled default) | the hold lines (see fetch_hold_review); human play and `MTG_UNPRUNE=fetch` keep the hold |
 | inherited: `OnPlayFetchWidth` = 1 | the land-drop crack searches ONE target (top of the `FETCH_RANK_PIPS` order) | PRUNE (measured, agent default pending the USER's ruling since 2026-11-14) | a second target (e.g. Breeding Pool vs Temple Garden for a U pip next turn); the search is clairvoyant, so the alternatives are mostly clairvoyance |
 | `CleanupDiscardCandidates` / `CleanupDiscardShedOrder` (`MTG_WALLS_BUCKET_DISCARD`, default ON) | the cleanup shed: the 5i bucket policy as ruled by the USER 2026-12-02 (protected Sphere + first GSZ, enablers, 3-defender floor, colour coverage, mana to 4, threats by castability next turn then value, surplus mana / duplicates / dead Formation first) | PRUNE to three distinct names; under `MTG_DISCARD_NODE` + width 1 index 0 decides (a heuristic pick, as for every deck) | a wrong first shed; fires ~1 real cleanup in 400 games (5i bound ~0.003 turns/game) |
+| `PutTargetPolicy` / `PutTargetOk` (`MTG_WALLS_GSZ_LEGEND` ON, `MTG_WALLS_GSZ_RULES` ON pending the USER, `MTG_WALLS_GSZ_NO_JADDI` OFF) | Green Sun's Zenith's fetch: which library creature the put axis offers (USER 2026-12-02 rules; thresholds in "GSZ fetch") | RESTRICT (a gate at every budget; human play and `MTG_UNPRUNED`'s Tutor gate un-narrow) | a fetch the rules exclude is unfindable by the search (lossy by construction -- the A/B and d8 b0 recovery are the evidence) |
 | inherited: combat converter `ApplyFirebreathing` | spends leftover mana on Formation's {2}{G} pump in combat | attack/payment exemption | pump amount is asked in human play (`firebreathe`) |
 
 ### 4. Play-viewer auto-resolved decisions
