@@ -20,7 +20,7 @@ The exact-source full gate passed 4,447 unit cases, 267 smoke rows, 428
 regression rows, 681 scenarios, 1,022 strict viewer references, both required
 suboptimal games, zero changed play, and 1,553 consistent GT logs. Held
 validation passed, and the batch landed as `4e8d51438` at 08:24 UTC. Windows
-CI run `46840974168` is pending. The fresh post-fix PGO block for games
+CI run `46840974168` passed. The fresh post-fix PGO block for games
 91,000–95,999 (`codex-worldfire-post-bazaar-20261202`) completed with 81
 issues (71 APPLY-DROP, 10 APPLY-DROP-ORDER), zero gaps or caps, and identical
 oracle-on/off play. See the dated Bazaar section of the Worldfire design note.
