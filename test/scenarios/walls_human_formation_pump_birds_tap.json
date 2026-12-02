@@ -1,0 +1,77 @@
+{
+  "_comment": [
+    "VIEWER (USER 2026-12-02, Walls): 'I didn't see the option to use assault formations second ability in the viewer'",
+    "and, on keeping Birds of Paradise home to pay for the pump: 'Okay, then use it before? nothing in here can only be",
+    "used in combat to my knowledge.' The g1 T4 board of walls_birds_funds_formation_pump.json (ONE Assault Formation,",
+    "four Forests, Birds 0/1, Wall of Blossoms 0/4, Wall of Omens 0/4 vs 10 life), played by a HUMAN: main 1 hand-taps",
+    "Birds for {G} and activates Formation's {2}{G} +0/+1 as an ordinary main-phase ability (teampump=, ActivatePump",
+    "mode 9 -- human play only), then grants both walls with the last two Forests (one grant per frame: the",
+    "phase re-prompts after each commit, as in the viewer). Both walls attack for 4+1 = 10:",
+    "lethal T4. Fails if the pump is not offered in a main phase, if teampump= stops matching it, if the hand tap does",
+    "not pay it, or if the main-phase toughness stops reaching Formation's combat damage."
+  ],
+  "deck": "decks/Walls/Walls.cod",
+  "env": {
+    "MTG_HUMAN_PLAY": "1"
+  },
+  "turn": 4,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 10,
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "battlefield": [
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Assault Formation"
+    },
+    {
+      "name": "Birds of Paradise"
+    },
+    {
+      "name": "Wall of Blossoms"
+    },
+    {
+      "name": "Wall of Omens"
+    }
+  ],
+  "hand": [],
+  "library_filler": "Swords to Plowshares",
+  "library_size": 40,
+  "depth": 3,
+  "budget_ms": 20,
+  "max_turns": 4,
+  "opponent_list": "White Knights",
+  "validate_line": "tap=Birds of Paradise#0:G;teampump=Assault Formation",
+  "expect_verdict": "accept",
+  "human_lines": [
+    "tap=Birds of Paradise#0:G;teampump=Assault Formation",
+    "act=Assault Formation",
+    "act=Assault Formation"
+  ],
+  "human_cast_orders": [
+    [
+      "**",
+      "tap=Birds of Paradise#0:G",
+      "teampump=Assault Formation"
+    ],
+    [],
+    []
+  ],
+  "expect_human_summary_contains": "team +0/+1 (main phase)",
+  "expect_history_contains": [
+    "Assault Formation: creatures you control +0/+1 until end of turn"
+  ],
+  "expect_win_turn": 4
+}

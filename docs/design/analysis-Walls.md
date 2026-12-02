@@ -57,7 +57,7 @@ verify, main.cpp scenario loader).
 | Wall of Denial | 2 | done | none | new `Keyword::Shroud`, enforced in `CreatureHasShroud`; flying bracket-noted inert |
 | Shield Sphere | 1 | done (PROVISIONAL deferral) | none | {0} creature; block trigger deferred (never blocks) |
 | Perimeter Captain | 1 | done (PROVISIONAL deferral) | none | block-lifegain trigger deferred (never blocks) |
-| Assault Formation | 3 | done | A: grant target = `target` (loyalty chooser, full legal set); grant count = `main_phase`; pump = `firebreathe` | `own_creatures_toughness_damage`; `PermAbilityMode::GrantAttackDespiteDefender` (K searched, top-K fold, last in trailing pass); +0/+1 via the combat converter (R1) |
+| Assault Formation | 3 | done | A: grant target = `target` (loyalty chooser, full legal set); grant count = `main_phase`; pump = `main_phase` (`teampump=`, human play, main 1, payable by a hand tap) AND `firebreathe` (leftover mana at combat) | `own_creatures_toughness_damage`; `PermAbilityMode::GrantAttackDespiteDefender` (K searched, top-K fold, last in trailing pass); +0/+1 via the combat converter (R1); human-play main-phase pump = `ActivatePump` mode 9 (2026-12-02, below) |
 | Arcades, the Strategist | 3 | done | A: `legend_keep` | `own_creature_enters_draw` + new `enters_watch_keywords`; `own_defenders_toughness_damage`; `defenders_can_attack` |
 | Overgrown Battlement | 2 | done | none (payment exemption) | new `mana_per_creature_keyword`; `ScaledDorkCountsCard` at every scaled-dork site (incl. the enumeration mana ceiling, which also credits a GSZ put) |
 | Tree of Redemption | 3 | done | A: `main_phase` (`act=`) | new {T} `PermAbilityMode::ExchangeLifeToughness`, fully searched (identity no-op not offered); base on the card (`DefHasMutableBasePT`), reset to printed on entry |
@@ -314,6 +314,52 @@ both `walls_*` scenarios PASS (681/681 in smoke's sanity gate). Harness, no prof
 * Information: the human viewer does not ASK whether Birds attacks (Walls has no `MayDeclineAttack` creature); the
   attack-vs-pump hold above decides it in human play too, and the firebreathe (pump amount) prompt still asks.
 
+## Viewer: Formation's {2}{G} pump as a main-phase activation (2026-12-02)
+
+USER 2026-12-02: *"I didn't see the option to use assault formations second ability in the viewer, though, that
+might be a mistake."* and, on keeping Birds of Paradise home to pay for the pump: *"Okay, then use it before? nothing
+in here can only be used in combat to my knowledge."*
+
+**Before:** the +0/+1 existed only as the combat converter (`AIEngine::Firebreathe` -> `ApplyFirebreathing`, leftover
+mana after attackers are declared; the human's `firebreathe` prompt appears only when that leftover is > 0). None of the
+ten Walls references ever got the prompt, and there was no main-phase activation, so a human could neither pump in
+main 1 paying with a chosen source (a hand-tapped Birds, `tap=`, main-phase only) nor use the ability at all when the
+prompt did not appear.
+
+**Now (generic, every `team_pump_cost` card whose pump is not already a searched main-phase activation -- Assault
+Formation, Lathliss, Ezuri, Fortified Beachhead):** in HUMAN play only (`HumanPlayActive()`), main 1 offers the team
+pump as `Action::Kind::ActivatePump` mode 9 (`kHumanTeamPumpMode`, `src/core/SpellEffects.h`): ONE activation per
+action, payable (probed on a scratch copy through the real payment), applied as mode 2 so the +P/+T lands in
+`temp_power_bonus` / `temp_tough_bonus` until end of turn and reaches `CombatToughnessOf` in combat. Line verb
+`teampump=<source>` (`LineSpec::team_pumps`, always its own verb -- `act=Assault Formation` stays the {G} grant), board
+picker label `{2}{G}: creatures you control get +0/+1 until end of turn`, `repeatable` (each extra click is its own
+segment; the phase re-prompts and re-offers it while mana remains). A hand tap pays first (floating mana is spent before
+anything is tapped). A Beachhead's `{T}` is tapped before the mana is paid and untapped if the payment fails. A
+non-creature source (Formation, a land) pays WITHOUT `CreatureAbilityPayScope` (no creature-only Courtyard mana). The
+combat prompt is unchanged: it reads the live pool, so it still offers pumps from whatever mana is LEFT after main 1 --
+nothing is counted twice. Main 2 does not offer it (a P/T pump after combat changes nothing in a goldfish).
+
+**Autonomous play is byte-identical:** mode 9 is never enumerated outside human play (rollouts run under
+`HumanPlaySuppress`), and the pay-scope / `{T}` changes are inert for every pre-existing pump source (all creatures).
+
+**Should the SEARCH also own a main-phase pump? Not built -- reasoning for the USER.** In a goldfish the pump's only
+readers are combat damage (Formation's toughness) and Tree of Redemption's exchange (pumping first moves +1 into LIFE,
+which nothing in this list reads). So a main-1 pump is dominated by the same pump at combat EXCEPT in two cases: (1) the
+mana is spent on an attacker -- Birds attacking cannot pay -- which is the attack decision, already owned by
+`WallsProvider::ShouldAttackWith` (Birds stays home when its mana buys more +0/+1 than its swing; fixture
+`walls_birds_funds_formation_pump.json`); (2) mana FLOATED in main 1 (Overgrown Battlement's GGG paying a single {G}
+leaves {G}{G} that empties at the end of the phase, CR 500.4) -- the converter cannot spend it. Case (2) is the one real
+completeness hole, and the engine already has the shape for it: the float-funded `MainPhaseTeamPumpCounts` emission
+(Ezuri, AccomplishedAlchemist C2b) -- but that branch requires `team_pump_power > 0`, so Formation's +0/+1 is excluded.
+The fix would be to admit a toughness-only pump there under `deck_has_toughness_damage` and have `WallsProvider` propose
+counts from the float. Not built (out of this change's scope, and it moves autonomous play: needs the usual A/B and GT
+accept); the WallsProvider payer avoids floating Battlement mana where Birds / a land can pay, so the hole should be rare.
+
+Tests: `test/unit/test_walls_cards.cpp` ("Walls viewer: ..." cases: both-worlds apply with a hand-tapped Birds, atomic
+unaffordable no-op, liveness / `{T}` / pay scope, CheckLine `teampump=` vs `act=`); `test/scenarios/
+walls_human_formation_pump_birds_tap.json` (MTG_HUMAN_PLAY, end to end: tap Birds, pump, two grants, lethal T4) and
+`walls_human_formation_pump_unaffordable.json`; `test/viewer_linebuild_check.js` (`checkTeamPumpVerb`).
+
 ## Claude-play sweep
 - commit: `3b90de64b`+wip/walls at `43d9eb0b8` (sweep played on the binary with the Formation K / twin-fold fixes; the
   payer/attack-hold fixes in `da44b27c9` came from its findings)
@@ -353,7 +399,7 @@ Battlement's keyword-scaled mana), above `anti` (fetchlands) and `stompy` (scale
 | Wall of Denial | shroud ENFORCED (Formation cannot grant it -> attacks only under Arcades); flying inert | flying inert (no blockers) |
 | Shield Sphere | block trigger (-0/-1 counter) NOT modelled -- USER-approved deferral 2026-12-01 | inert: never blocks |
 | Perimeter Captain | block lifegain NOT modelled -- USER-approved deferral 2026-12-01 | inert: never blocks (would feed Tree in a real game) |
-| Assault Formation | all three clauses modelled; grant COUNT searched, targets = top K by combat damage (sound dominance fold vs the passive goldfish); pump spent from leftover mana by the combat converter; the +0/+1 on non-attackers never read | the pump-in-combat is the standing attack/payment exemption (see 3) |
+| Assault Formation | all three clauses modelled; grant COUNT searched, targets = top K by combat damage (sound dominance fold vs the passive goldfish); pump spent from leftover mana by the combat converter (autonomous) -- a HUMAN may also activate it in main 1 (`teampump=`, mode 9); the +0/+1 on non-attackers never read | the pump-in-combat is the standing attack/payment exemption (see 3) |
 | Arcades | enter-draw filtered on Defender (cast or put); toughness static + defenders-can-attack; legend rule; flying inert | flying inert |
 | Overgrown Battlement | {G} x live defender count (tapped / sick included); tap-for-mana vs attack mutually exclusive | fully modelled |
 | Tree of Redemption | exchange SEARCHED (single emission, not while sick); base toughness written at layer 7b; only the pure identity no-op is folded | fully modelled |

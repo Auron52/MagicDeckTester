@@ -8240,7 +8240,18 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             // The pay scope marks this as a creature-source ability payment (ActivatePump sources
             // are always creatures -- the params only exist on them), so Secluded Courtyard's
             // coloured mana is legal here (D12).
-            CreatureAbilityPayScope pump_pay_scope(AbilitySourceCard(state, state.active_player_index, a.sac_source_id));
+            // ...except a NON-creature source (Assault Formation's human-play mode 9; lockstep with the rollout).
+            std::optional<CreatureAbilityPayScope> pump_pay_scope;
+            if (!PumpSourceIsNonCreature(state, state.active_player_index, a.sac_source_id))
+            { pump_pay_scope.emplace(AbilitySourceCard(state, state.active_player_index, a.sac_source_id)); }
+            // Human-play main-phase team pump (mode 9): liveness first; a {T} source taps before the mana is paid
+            // and untaps if the payment fails -- lockstep twin of the rollout's.
+            bool pump_src_tapped = false;
+            if (a.gy_exile_mode == kHumanTeamPumpMode)
+            {
+                if (!HumanTeamPumpLive(state, state.active_player_index, a.sac_source_id)) { continue; }
+                pump_src_tapped = TapHumanTeamPumpSource(state, state.active_player_index, a.sac_source_id, true);
+            }
             // Stromkirk Condemned (mode 4): liveness first -- lockstep twin of the rollout's.
             if (a.gy_exile_mode == 4
                 && !DiscardTeamPumpLive(state, state.active_player_index, a.sac_source_id,
@@ -8273,7 +8284,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                        && FundTeamPumpByLoop(state, state.active_player_index, pump_cost, a.chosen_x);
             }
             ManaPool avail = AvailableManaPool(state);
-            if (pump_ok && TapForCost(state, pump_cost, avail, /*for_creature=*/false))
+            const bool pump_paid = pump_ok && TapForCost(state, pump_cost, avail, /*for_creature=*/false);
+            if (!pump_paid && pump_src_tapped)
+            { TapHumanTeamPumpSource(state, state.active_player_index, a.sac_source_id, false); }
+            if (pump_paid)
             {
                 const MadnessHostScope _mh(&MadnessPayer(), MadnessPinOf(a));   // A1 (rollout twin)
                 const int n = ApplyActivatePump(state, state.active_player_index, a.sac_source_id,
@@ -8305,6 +8319,12 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                              + std::to_string(ad ? ad->params.discard_team_pump_toughness : 0)
                              + " (discarded " + (a.discard_name.empty() ? std::string("chosen card")
                                                                         : a.discard_name.str()) + ")";
+                    }
+                    else if (a.gy_exile_mode == kHumanTeamPumpMode)
+                    {
+                        // The human's main-phase team pump: one activation, power AND toughness (Formation's +0/+1).
+                        what = "team +" + std::to_string(ad ? ad->params.team_pump_power : 0) + "/+"
+                             + std::to_string(ad ? ad->params.team_pump_tough : 0);
                     }
                     else
                     {

@@ -25672,6 +25672,71 @@ inline bool OilVigilanceActivationLive(const GameState& state, int controller, i
     return false;
 }
 
+// ---- HUMAN-PLAY MAIN-PHASE TEAM PUMP (ActivatePump MODE 9; USER 2026-12-02, Walls) -------------
+// "I didn't see the option to use assault formations second ability in the viewer" and, on keeping
+// Birds of Paradise home to pay for it: "Okay, then use it before? nothing in here can only be used in
+// combat to my knowledge." A mana-costed team pump ("{2}{G}: Creatures you control get +0/+1 until end
+// of turn" -- team_pump_cost / _power / _tough / _subtypes) is an ordinary activated ability, legal any
+// time we have priority. Autonomously it is spent ONLY by the combat converter (ApplyFirebreathing, on
+// LEFTOVER mana after attackers are declared), which left a human no way to activate it in a main phase
+// -- paid with a source the human chose by hand (a Birds kept home), or at all when the combat prompt
+// never appeared. Mode 9 is that main-phase activation, ONE activation per action (the viewer stacks
+// clicks into consecutive segments: `repeatable`), matched only by the `teampump=` line verb. It is
+// enumerated ONLY under HumanPlayActive() (TurnSolver's CollectActions), so every rollout and every
+// autonomous run is byte-identical; it applies as mode 2 (the shared team grant), so the +P/+T lands in
+// Permanent::temp_power_bonus / temp_tough_bonus exactly like the converter's, carries into combat, and
+// is read by CombatToughnessOf under Assault Formation. The converter still spends what mana is LEFT at
+// combat (it reads the live pool), so nothing is counted twice. Cards whose team pump is already a
+// searched main-phase activation (team_pump_keyword in CollectActions: Sethron's haste, Valiant Knight,
+// Vito, Purphoros) keep their own mode-2 enumeration and are not offered mode 9.
+constexpr int kHumanTeamPumpMode = 9;
+
+// The one liveness predicate for mode 9, read by the enumeration and both pay sites BEFORE anything is
+// paid: our permanent with a team pump that changes P/T, and -- for a "{5}, {T}:" source (Fortified
+// Beachhead, team_pump_taps_source) -- untapped and able to tap now.
+inline bool HumanTeamPumpLive(const GameState& state, int controller, int source_id)
+{
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller || p.card.m_number != source_id) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || !d->params.team_pump_cost.has_value()) { return false; }
+        if (d->params.team_pump_power <= 0 && d->params.team_pump_tough <= 0) { return false; }
+        if (d->params.team_pump_taps_source && (p.tapped || !CanTapNow(p, state.battlefield, nullptr)))
+        { return false; }
+        return true;
+    }
+    return false;
+}
+// The {T} half of a "{5}, {T}:" team pump (Fortified Beachhead): tapped BEFORE the mana is paid, so the
+// source cannot pay for its own activation (the converter's tap_first, SpellEffects ApplyFirebreathing),
+// and untapped again by the caller when the payment fails (payment is atomic). Returns whether it tapped.
+inline bool TapHumanTeamPumpSource(GameState& state, int controller, int source_id, bool tap)
+{
+    for (Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller || p.card.m_number != source_id) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || !d->params.team_pump_taps_source) { return false; }
+        p.tapped = tap;
+        return true;
+    }
+    return false;
+}
+// Is an ActivatePump source a NON-creature permanent (Assault Formation, a land)? Then its payment must
+// NOT run under CreatureAbilityPayScope: that scope lets Secluded Courtyard's creature-only coloured mana
+// pay (D12), which is legal only for an ability of a CREATURE. Every pre-mode-9 pump source is a creature
+// (or gone), for which this answers false -- so both pay sites stay byte-identical for them.
+inline bool PumpSourceIsNonCreature(const GameState& state, int controller, int source_id)
+{
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller || p.card.m_number != source_id) { continue; }
+        return !(p.card.IsCreature() || p.is_animated);
+    }
+    return false;
+}
+
 // ---- Main-phase ACTIVATED PUMP (Action::Kind::ActivatePump) -------------------------------------
 // One shared apply for both shapes, called IDENTICALLY from the rollout (TurnSolver's trailing
 // apply pass) and the executor (AIEngine::TakeTurn) so the two worlds stay lockstep.
@@ -25704,6 +25769,8 @@ inline bool OilVigilanceActivationLive(const GameState& state, int controller, i
 //             the oil still covers -- PumpPayableActivations). No {T}: legal while summoning-sick.
 //   mode 8 -- OIL-COSTED VIGILANCE + MENACE (Migloz's "{1}, Remove an oil counter"). Both callers check
 //             OilVigilanceActivationLive before paying. temp_vigilance; menace inert. k is always 1.
+//   mode 9 -- the HUMAN-PLAY main-phase team pump (kHumanTeamPumpMode, above). Applies as mode 2 (the
+//             final else); both callers check HumanTeamPumpLive and tap a {T} source before paying.
 inline int ApplyActivatePump(GameState& state, int controller, int source_id, int mode, int k,
                              const std::string& discard_pin = std::string())
 {
@@ -25883,7 +25950,8 @@ inline int ApplyActivatePump(GameState& state, int controller, int source_id, in
                 // "Minotaurs +N/+0 and haste" literally, which would have described Valiant
                 // Knight's activation as pumping Minotaurs by 0 and granting haste.
                 std::string what;
-                if (sd->params.team_pump_power != 0)
+                // ...or toughness alone (Assault Formation's +0/+1, mode 9): it used to print nothing.
+                if (sd->params.team_pump_power != 0 || sd->params.team_pump_tough != 0)
                 { what = "+" + std::to_string(sd->params.team_pump_power) + "/+"
                          + std::to_string(sd->params.team_pump_tough); }
                 auto add = [&what](const char* kw)

@@ -138,6 +138,9 @@
   //               Sorcerer; names the SOURCE; a standalone segment, `alone`) (LineSpec::tap_pings)
   //   untaploop=  the closed-form untap LOOP on an untapper (same "#src@target" shape as untapact=;
   //               runs until the float funds the kill -- chunk C2b)        (LineSpec::untap_acts, loop)
+  //   teampump=   a mana-costed team pump as a MAIN-PHASE activation (Assault Formation's "{2}{G}: +0/+1",
+  //               Lathliss, Ezuri; human play only, ActivatePump mode 9; names the SOURCE; `repeatable`, so
+  //               each extra click is its own segment)                     (LineSpec::team_pumps)
   // The verbs whose value is a MODE INT rather than a card name. Kept as a set so encodeLine has one
   // rule instead of a growing `v === 'jittemode' || v === 'gyexile' || ...` chain.
   const MODE_VERBS = { jittemode: true, gyexile: true, figure: true };

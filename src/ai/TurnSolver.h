@@ -4530,6 +4530,12 @@ public:
         // mode is new, so there is no legacy cast= matching: a plan holding a TapPing action matches only a
         // line that declares exactly its tapping= names, and `cast=Cinder Pyromancer` stays the hand cast.
         std::vector<std::string> tap_pings;
+        // "teampump=<source name>": the HUMAN-PLAY main-phase team pump (ActivatePump mode 9,
+        // kHumanTeamPumpMode; Assault Formation's "{2}{G}: Creatures you control get +0/+1"), one entry per
+        // activation. ALWAYS its own verb, the tapping= shape: the mode is new and human-only, so a plan
+        // holding a mode-9 pump matches only a line that declares exactly its teampump= names, and
+        // `act=Assault Formation` stays the {G} defender grant.
+        std::vector<std::string> team_pumps;
         // "tap=<card name>#<m_number>:<W|U|B|R|G|C>": the MANUAL TAP/PAY fallback -- tap this
         // source for this face into the float before the line's payments run (see
         // TurnSolver::PreTap). NOT part of the plan multiset: a pre-tap changes how the line is

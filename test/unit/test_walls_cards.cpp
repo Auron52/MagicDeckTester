@@ -2,12 +2,15 @@
 // permission (Arcades' static, Formation's {G} grant), Wall of Denial's shroud, Overgrown Battlement's
 // defender-scaled mana and Tree of Redemption's life/toughness exchange. Engine-level checks on the shared helpers.
 #include <doctest/doctest.h>
+#include "ai/AIEngine.h"
 #include "ai/DecisionProviders.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
+#include "core/EffectHandler.h"
 #include "core/SpellEffects.h"
+#include "mtg_test_seam.h"
 #include <string>
 #include <vector>
 
@@ -333,4 +336,168 @@ TEST_CASE("Walls sweep g15: a generic pip takes the land that cannot make {G} (P
     REQUIRE(TapForCostDirect(s, c, /*for_creature=*/false));
     CHECK(WNum(s, 3).tapped);
     CHECK(WNum(s, 1).tapped != WNum(s, 2).tapped);   // exactly one Forest spent
+}
+
+// ---- the HUMAN-PLAY main-phase team pump (ActivatePump mode 9; USER 2026-12-02) ---------------------------------
+// "I didn't see the option to use assault formations second ability in the viewer" ... (on keeping Birds home to pay
+// for it) "Okay, then use it before? nothing in here can only be used in combat to my knowledge." The ENUMERATION is
+// HumanPlayActive()-only, which a unit test cannot switch on (process static): it is pinned end to end by
+// test/scenarios/walls_human_formation_pump_*.json (MTG_HUMAN_PLAY). Here: the shared apply in BOTH worlds, its
+// liveness / {T} / pay-scope helpers, and CheckLine's teampump= verb on a hand-built menu.
+namespace
+{
+void WResolveStack(GameState& st)
+{
+    while (!st.stack.empty())
+    {
+        const StackEntry e = st.stack.back();
+        st.stack.pop_back();
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(e.source);
+        if (d != nullptr) { EffectHandler::Resolve(st, e, *d); }
+    }
+}
+Action WTeamPump(const GameState& s, int source)
+{
+    const Permanent& src = WNum(s, source);
+    const CardDefinition& d = WDef(src.card.m_name.str().c_str());
+    Action a;
+    a.kind           = Action::Kind::ActivatePump;
+    a.card_name      = src.card.m_name;
+    a.def            = &d;
+    a.hand_index     = -1;
+    a.sac_source_id  = source;
+    a.chosen_x       = 1;
+    a.gy_exile_mode  = kHumanTeamPumpMode;
+    a.cost           = d.params.team_pump_cost.value();
+    a.eval           = 1;
+    a.is_noncreature = true;
+    return a;
+}
+// Rollout (TurnSolver::ApplyPlan) and executor (AIEngine::TakeTurn on the committed plan) from the same board.
+std::pair<GameState, GameState> WBothWorlds(const GameState& s, const TurnSolver::Plan& p)
+{
+    GameState ro = s;
+    TurnSolver::ApplyPlan(ro, p, true);
+    AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+    MtgTestSeam::CommitPhasePlan(eng, p, true);
+    GameState ex = s;
+    eng.TakeTurn(ex, true, WResolveStack);
+    return { ro, ex };
+}
+GameState WPumpBoard()
+{
+    GameState s = WBase();
+    s.deck_has_toughness_damage = true;
+    WPut(s, "Assault Formation", 9);
+    WPut(s, "Wall of Omens", 1);
+    WPut(s, "Wall of Blossoms", 2);
+    WPut(s, "Birds of Paradise", 4);
+    WPut(s, "Forest", 10);
+    WPut(s, "Forest", 11);
+    for (Permanent& p : s.battlefield)
+    { if (p.card.m_number == 1 || p.card.m_number == 2) { p.temp_attack_despite_defender = true; } }
+    return s;
+}
+}  // namespace
+
+TEST_CASE("Walls viewer: Formation's main-phase pump paid with a hand-tapped Birds -- +0/+1 to every creature, both worlds")
+{
+    GameState s = WPumpBoard();
+    // The human's `tap=Birds of Paradise#4:G` (ApplyHumanPreTap): Birds tapped, {G} floating.
+    for (Permanent& p : s.battlefield) { if (p.card.m_number == 4) { p.tapped = true; } }
+    s.floating_mana.green = 1;
+    TurnSolver::Plan p;
+    p.actions.push_back(WTeamPump(s, 9));
+    const auto [ro, ex] = WBothWorlds(s, p);
+    for (const GameState* g : { &ro, &ex })
+    {
+        CHECK(g->floating_mana.Total() == 0);               // the hand-tapped {G} paid first ...
+        CHECK(WNum(*g, 10).tapped);                          // ... and the two Forests the {2}
+        CHECK(WNum(*g, 11).tapped);
+        for (int n : { 1, 2, 4 }) { CHECK(WNum(*g, n).temp_tough_bonus == 1); }   // every creature we control
+        CHECK(WNum(*g, 1).temp_power_bonus == 0);
+        CHECK(CombatDamageOf(WNum(*g, 1), *g) == 5);         // Wall of Omens 0/4: Formation's toughness damage
+        CHECK(CombatDamageOf(WNum(*g, 2), *g) == 5);         // reads the main-phase +1 into combat
+    }
+}
+
+TEST_CASE("Walls viewer: an unaffordable main-phase pump is a clean no-op in both worlds (payment is atomic)")
+{
+    GameState s = WPumpBoard();
+    for (Permanent& p : s.battlefield) { if (p.card.m_number == 4 || p.card.m_number == 11) { p.tapped = true; } }
+    TurnSolver::Plan p;
+    p.actions.push_back(WTeamPump(s, 9));
+    const auto [ro, ex] = WBothWorlds(s, p);
+    for (const GameState* g : { &ro, &ex })
+    {
+        CHECK_FALSE(WNum(*g, 10).tapped);
+        CHECK(WNum(*g, 1).temp_tough_bonus == 0);
+    }
+}
+
+TEST_CASE("Walls viewer: mode-9 liveness, the {T} half and the non-creature pay scope")
+{
+    GameState s = WPumpBoard();
+    CHECK(HumanTeamPumpLive(s, 0, 9));                       // {2}{G}: +0/+1 -- toughness alone is a pump
+    CHECK(PumpSourceIsNonCreature(s, 0, 9));                 // an enchantment: no Courtyard creature-only mana
+    WPut(s, "Valiant Knight", 20);
+    CHECK_FALSE(HumanTeamPumpLive(s, 0, 20));                // a keyword-only grant (+0/+0) is not mode 9
+    CHECK_FALSE(PumpSourceIsNonCreature(s, 0, 20));          // a creature source keeps the D12 scope
+    CHECK_FALSE(HumanTeamPumpLive(s, 1, 9));                 // not ours
+
+    // Fortified Beachhead's "{5}, {T}: Soldiers you control get +1/+1": the source taps BEFORE the mana is paid
+    // (it cannot pay for itself), a tapped one is not live, and a failed payment untaps it again.
+    GameState b = WBase();
+    WPut(b, "Fortified Beachhead", 30);
+    WPut(b, "Thraben Inspector", 31);                        // a Soldier
+    for (int i = 0; i < 4; ++i) { WPut(b, "Plains", 40 + i); }
+    REQUIRE(HumanTeamPumpLive(b, 0, 30));
+    TurnSolver::Plan bp;
+    bp.actions.push_back(WTeamPump(b, 30));
+    {
+        const auto [ro, ex] = WBothWorlds(b, bp);            // four Plains: {5} unpayable without the Beachhead
+        for (const GameState* g : { &ro, &ex })
+        {
+            CHECK_FALSE(WNum(*g, 30).tapped);
+            CHECK(WNum(*g, 31).temp_tough_bonus == 0);
+        }
+    }
+    WPut(b, "Plains", 44);
+    {
+        const auto [ro, ex] = WBothWorlds(b, bp);
+        for (const GameState* g : { &ro, &ex })
+        {
+            CHECK(WNum(*g, 30).tapped);
+            CHECK(WNum(*g, 31).temp_power_bonus == 1);
+            CHECK(WNum(*g, 31).temp_tough_bonus == 1);
+            CHECK_FALSE(HumanTeamPumpLive(*g, 0, 30));       // tapped: no second activation
+        }
+    }
+}
+
+TEST_CASE("Walls viewer: teampump= matches only the mode-9 pump; act= Formation stays the defender grant")
+{
+    GameState s = WPumpBoard();
+    std::vector<TurnSolver::Plan> menu = TurnSolver::EnumerateMainPlans(s, true);   // autonomous: no mode 9
+    for (const TurnSolver::Plan& q : menu)
+    {
+        for (const Action& a : q.actions) { CHECK_FALSE(a.gy_exile_mode == kHumanTeamPumpMode); }
+    }
+    TurnSolver::Plan p;
+    p.actions.push_back(WTeamPump(s, 9));
+    menu.push_back(p);
+    const int pump_index = static_cast<int>(menu.size()) - 1;
+
+    TurnSolver::LineSpec pump;
+    pump.team_pumps.push_back("Assault Formation");
+    const TurnSolver::LineCheck c = TurnSolver::CheckLineExact(s, true, pump, &menu);
+    CHECK(c.verdict == TurnSolver::LineCheck::Verdict::Accept);
+    CHECK(c.plan_index == pump_index);
+
+    TurnSolver::LineSpec grant;   // `act=Assault Formation`
+    grant.casts.push_back("Assault Formation");
+    grant.board_acts.push_back("Assault Formation");
+    const TurnSolver::LineCheck g = TurnSolver::CheckLineExact(s, true, grant, &menu);
+    CHECK(g.plan_index != pump_index);
+    for (const TurnSolver::LineVariant& v : g.variants) { CHECK(v.plan_index != pump_index); }
 }
