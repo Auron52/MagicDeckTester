@@ -4,7 +4,7 @@ Deck: `decks/Clerics/Clerics.cod` (60, mono-white Cleric lifegain; no sideboard)
 Started 2026-12-01 on branch `phase-1-2-deck-analyzer` (base d4045acb1). Box: 12-thread / ~10 GB
 (the slow box: one heavy build/batch at a time under `flock build/.heavy.lock`).
 
-Status: **Stage 2 (implementation) in progress** -- groups A, B, F, C, E implemented (below); D (Well of Lost Dreams) remains.
+Status: **Stage 2 (implementation) complete** -- every card implemented (below); Stage 3 next.
 
 ## Stage 1 — coverage (2026-12-01)
 
@@ -58,6 +58,8 @@ Integrator #1 (2026-12-02):
 
 | Westvale Abbey // Ormendahl | 3 | Token on the tap_token family (+ `tap_token_life_cost`; life is a cost, legal at life >= 1) with the source's own-mana debit (correctness fix for every tap-token source: the Abbey's own {C} no longer counts toward its own {5}). Transform = `PermAbilityMode::TapSacTransform`: {T} before {5}; the five bodies SEARCHED (count vectors over full-identity readiness classes, sound readiness-dominance fold, no width cap; engine only ORDERS variants); simultaneous sacrifice (`SacrificeTogether`); same-object face swap, untap, haste, legend rule (+ legend-keep fan); site 9 key `kActTapSacTransform`; viewer `transform=` + five `sacrifice` prompts. test_westvale_abbey 14/14; full mtg-test 4466/4466. Not built: opponent-end-step window; same-plan arrivals reach the transform through a site-9 re-plan rather than as hypothetical bodies. |
 | ClericsProvider M2 (Westvale) | -- | `MTG_CLERICS_WESTVALE_M2` DEFAULT ON, PROVISIONAL (USER's call): the restricted post-combat main opens for a payable Abbey and admits its token tap + transform variants; main 1 keeps both. `clerics_westvale_attack_then_transform` T5 vs `_off` T6. |
+
+| Well of Lost Dreams | 3 | `lifegain_may_pay_draw`: one trigger per life-gain event, settled after the FireLifegainWatchers walk; X generic via TapForCostDirect(for_creature=false) (Cavern pays only {C}; Glowrider taxes the cast, not the trigger). X SEARCHED: main-phase pin (Visionary/Mihail `mihail_pay_choice` slot) as X budgets at OBSERVED group starts (a recording apply, `g_well_probe`, reads the real trigger ordinals -- the first draft's predicted ordinals left reachable payments unexpressible, fixed before landing), count fold + first-paid-group fold via the site-10 breakpoint, no width cap; combat total pin `Plan::well_combat_pay`; cards drawn in combat open the ClericsProvider main 2 (`MTG_CLERICS_WELL_M2`, default ON, PROVISIONAL). Playout beyond the horizon pays the spare X; upkeep declines. Viewer `x_value` kind `lifegain_draw`. test_clerics_well 12/12; mtg-test 4477/4477; scenarios 687/687 (`clerics_well_prophet_draw_cast_same_main` T6, `clerics_well_combat_draw_opens_main2`). Full deck d5/20 ms: 8 games avg 6.0, 12 more avg 5.08. Viewer audit PASS. |
 
 Engine fixes riding Group B (correctness, all decks): an opponent spawn exiled by the O-Ring resolver is a TOKEN and
 ceases to exist (it used to be parked and returned); the resolver now runs the leave refreshes (devotion, type statics,
@@ -113,6 +115,13 @@ TurnSolver.cpp, cards.json, main.cpp) + `010ede57f` (test fix) + `75ee41079` (Sc
 
 - **Westvale Abbey (PARTIAL)** -- no opponent-end-step activation window (weakly better than main 2 for the transform:
   surviving Wardens gain from the opponent's spawns). No lossy "weakest five" body prune (not built).
+
+- **Well of Lost Dreams (PARTIAL)** -- no upkeep payment (lifegain from opponent spawns at our upkeep declines); shares
+  the Visionary/Mihail pin slot and stands down beside either (no deck runs both); a second combat gets no pin; with
+  the site-10 breakpoint OFF later-group payments in one plan are not offered; several Wells on one trigger share one
+  human prompt; playout does not cap X at 7 - hand size.
+- **Canon audit, site 10** -- 39 untestable defaults at `apply@129826` on the full deck (pre-dates Well: 75 with Well
+  swapped for Plains; source not yet identified) + 12 from the Well recording apply. Owed: Stage 5 root-cause.
 
 ## Approved deferrals
 
