@@ -465,11 +465,13 @@ TEST_CASE("An Opalescence creature dying to the toughness SBA reaches its leave 
 {
     GameState s = L1Board();
     L1Put(s, kOpal, 54);
-    L1Spawn(s, 2, 700001);
+    // A NONTOKEN opponent creature (a number below GameState::kFirstOppSpawnNumber): an exiled SPAWN is a token and
+    // ceases to exist (CR 111.8), so the return this case pins needs a real card.
+    L1Spawn(s, 2, 4001);
     L1Put(s, kRing, 30);
-    // Exile the spawn with the Ring through the shared ETB resolver (linked to this Ring).
-    ResolveEtbExileNonlandUntilLeaves(s, 0, 30, kRing, ExileUntilLeavesPin(700001));
-    REQUIRE(L1Find(s, 700001) == nullptr);
+    // Exile it with the Ring through the shared ETB resolver (linked to this Ring).
+    ResolveEtbExileNonlandUntilLeaves(s, 0, 30, kRing, ExileUntilLeavesPin(4001));
+    REQUIRE(L1Find(s, 4001) == nullptr);
     RefreshTypeStatics(s);
     for (Permanent& p : s.battlefield)
     {

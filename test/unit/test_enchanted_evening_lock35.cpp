@@ -342,15 +342,17 @@ TEST_CASE("Calming Verse's own-land clause: no untapped land at resolution -> ou
 TEST_CASE("Calming Verse SWEEP-SELF destroys our Oblivion Ring through the leave chokepoint: its card returns")
 {
     GameState s = L5Board();
-    L5Spawn(s, 2, 700001);
+    // A NONTOKEN opponent creature (below GameState::kFirstOppSpawnNumber): an exiled spawn is a token and ceases
+    // to exist (CR 111.8), so the return this case pins needs a real card.
+    L5Spawn(s, 2, 4001);
     L5Put(s, "Plains", 105);
     L5Put(s, kORing, 30);
-    ResolveEtbExileNonlandUntilLeaves(s, 0, 30, kORing, ExileUntilLeavesPin(700001));
-    REQUIRE(L5Find(s, 700001) == nullptr);
+    ResolveEtbExileNonlandUntilLeaves(s, 0, 30, kORing, ExileUntilLeavesPin(4001));
+    REQUIRE(L5Find(s, 4001) == nullptr);
     ResolveCalmingVerse(s, 0, L5Def(kVerse), "VS");
     CHECK(L5Find(s, 30) == nullptr);
     CHECK(L5InGy(s, 0, 30));
-    const Permanent* back = L5Find(s, 700001);
+    const Permanent* back = L5Find(s, 4001);
     REQUIRE(back != nullptr);                                 // returned under its owner
     CHECK(back->controller_index == 1);
 }
@@ -466,10 +468,10 @@ TEST_CASE("Force of Vigor destroying an Oblivion Ring returns the exiled card (b
 {
     GameState s = L5Board();
     for (int k = 0; k < 4; ++k) { L5Put(s, "Forest", 101 + k); }
-    L5Spawn(s, 2, 700001);
+    L5Spawn(s, 2, 4001);   // nontoken (below kFirstOppSpawnNumber): an exiled spawn would cease to exist
     L5Put(s, kORing, 35);
-    ResolveEtbExileNonlandUntilLeaves(s, 0, 35, kORing, ExileUntilLeavesPin(700001));
-    REQUIRE(L5Find(s, 700001) == nullptr);
+    ResolveEtbExileNonlandUntilLeaves(s, 0, 35, kORing, ExileUntilLeavesPin(4001));
+    REQUIRE(L5Find(s, 4001) == nullptr);
     s.players[0].hand.push_back(L5Card(kFoV, 30));
     const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
     const std::optional<TurnSolver::Plan> p = L5Plan(plans, kFoV, DestroyUpToArtEnchPin({ 35 }));
@@ -479,7 +481,7 @@ TEST_CASE("Force of Vigor destroying an Oblivion Ring returns the exiled card (b
     w.Check([](const GameState& g) {
         CHECK(L5Find(g, 35) == nullptr);
         CHECK(L5InGy(g, 0, 35));
-        const Permanent* back = L5Find(g, 700001);
+        const Permanent* back = L5Find(g, 4001);
         REQUIRE(back != nullptr);
         CHECK(back->controller_index == 1);
     });
