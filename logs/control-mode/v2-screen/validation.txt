@@ -1,0 +1,118 @@
+excluded gauntlet games: [('angels', 6), ('creature_giving', '*')]
+== 1. COPY per cell: body key vs body-free key (frozen v2 binary, arm (a), 10 seeds; every stored cell, and HELD-OUT = keys of the ee12held games that no ee12fold game has)
+  th           class no_attacker body cells 240 (vs a cell 166, vs the baseline 74, no reference 41): kill round identical 240, digest identical 240; held-out 129, kill identical 129
+  mazesend     class no_attacker body cells 383 (vs a cell 222, vs the baseline 161, no reference 61): kill round identical 383, digest identical 338; held-out 197, kill identical 197
+  dragonstorm  class evasive     body cells 253 (vs a cell 158, vs the baseline 95, no reference 52): kill round identical 253, digest identical 253; held-out 120, kill identical 120
+  gods         class observed    body cells 296 (vs a cell 173, vs the baseline 123, no reference 73): kill round identical 276, digest identical 245; held-out 197, kill identical 180
+      DIFF draw|exile_until:4:nonland:big:ret=99;body:6-15:3/3:hexproof:name=Oblivion Ring;body:6-15: gi 6: body-free 7, with bodies 8
+      DIFF draw|wave:3:policy=biggest;exile_until:4:nonland:big:ret=7;body:5-6:3/3:name=Oblivion Ring gi 6: body-free 7, with bodies None
+      DIFF draw|wave:3:policy=biggest;exile_until:4:nonland:big:ret=7;body:5-6:3/3:name=Oblivion Ring gi 8: body-free 5, with bodies 6
+      DIFF draw|wave:3:policy=biggest;exile_until:4:nonland:big:ret=7;exile:5-15:creature:loop:at=sta gi 6: body-free None, with bodies 8
+      DIFF draw|wave:3:policy=biggest;exile_until:4:nonland:big:ret=7;exile:5-15:creature:loop:at=sta gi 6: body-free None, with bodies 8
+      DIFF draw|wave:3:policy=reserve1;exile_until:4:nonland:big:ret=7;body:5-6:3/3:name=Oblivion Rin gi 6: body-free 7, with bodies None
+      DIFF draw|wave:3:policy=reserve1;exile_until:4:nonland:big:ret=7;body:5-6:3/3:name=Oblivion Rin gi 8: body-free 5, with bodies 6
+      DIFF draw|wave:3:policy=reserve1;exile_until:4:nonland:big:ret=7;exile:5-15:creature:loop:at=st gi 6: body-free None, with bodies 8
+      DIFF draw|wave:3:policy=reserve1;exile_until:4:nonland:big:ret=7;exile:5-15:creature:loop:at=st gi 6: body-free None, with bodies 8
+      DIFF draw|wave:3:policy=reserve2;exile_until:4:nonland:big:ret=7;body:5-6:3/3:name=Oblivion Rin gi 6: body-free 7, with bodies None
+  galadriel    class observed    body cells 222 (vs a cell 142, vs the baseline 80, no reference 68): kill round identical 202, digest identical 173; held-out 140, kill identical 123
+      DIFF draw|body:4-15:2/2:name=Sterling Grove;zero_toughness:5-15:land;body:5-15:5/5:hexproof:nam gi 2: body-free 5, with bodies None
+      DIFF draw|body:4-15:2/2:name=Sterling Grove;zero_toughness:5-15:land;body:5-15:5/5:hexproof:nam gi 6: body-free 10, with bodies None
+      DIFF draw|body:4-15:2/2:name=Sterling Grove;zero_toughness:5-15:land;body:5-15:5/5:hexproof:nam gi 8: body-free 10, with bodies None
+      DIFF draw|body:4-15:4/4:name=Opalescence;body:4-15:4/4:name=Opalescence;zero_toughness:5-15:lan gi 2: body-free 5, with bodies None
+      DIFF draw|body:4-15:4/4:name=Opalescence;body:4-15:4/4:name=Opalescence;zero_toughness:5-15:lan gi 6: body-free 10, with bodies None
+      DIFF draw|body:4-15:4/4:name=Opalescence;body:4-15:4/4:name=Opalescence;zero_toughness:5-15:lan gi 8: body-free 10, with bodies None
+      DIFF draw|body:5-15:2/2:name=Sterling Grove;body:5-15:5/5:hexproof:name=Enchanted Evening;body: gi 2: body-free 5, with bodies 7
+      DIFF draw|body:5-5:4/4:name=Parallax Wave gi 2: body-free 5, with bodies 6
+      DIFF draw|body:5-5:4/4:name=Parallax Wave;body:6-15:4/4:hexproof:name=Parallax Wave;body:6-15:2 gi 2: body-free 5, with bodies 7
+      DIFF draw|body:5-5:4/4:name=Parallax Wave;body:6-15:4/4:hexproof:name=Parallax Wave;body:6-15:2 gi 2: body-free 5, with bodies 7
+  cyclone      class observed    body cells 254 (vs a cell 154, vs the baseline 100, no reference 64): kill round identical 247, digest identical 185; held-out 168, kill identical 161
+      DIFF draw|wave:3:policy=biggest;exile_until:4:nonland:big:ret=7;body:5-6:3/3:name=Oblivion Ring gi 6: body-free 6, with bodies 7
+      DIFF draw|wave:3:policy=biggest;exile_until:4:nonland:big:ret=7;body:5-6:3/3:name=Oblivion Ring gi 8: body-free 7, with bodies 6
+      DIFF draw|wave:3:policy=reserve1;exile_until:4:nonland:big:ret=7;body:5-6:3/3:name=Oblivion Rin gi 6: body-free 6, with bodies 7
+      DIFF draw|wave:3:policy=reserve1;exile_until:4:nonland:big:ret=7;body:5-6:3/3:name=Oblivion Rin gi 8: body-free 7, with bodies 6
+      DIFF draw|wave:3:policy=reserve2;exile_until:4:nonland:big:ret=7;body:5-6:3/3:name=Oblivion Rin gi 8: body-free 7, with bodies 6
+      DIFF draw|wave:3;exile_until:4:nonland:big:ret=7;body:5-6:3/3:name=Oblivion Ring;body:5-15:4/4: gi 6: body-free 6, with bodies 7
+      DIFF draw|wave:3;exile_until:4:nonland:big:ret=7;body:5-6:3/3:name=Oblivion Ring;body:5-15:4/4: gi 8: body-free 7, with bodies 6
+  mill         class observed    body cells 280 (vs a cell 168, vs the baseline 112, no reference 79): kill round identical 280, digest identical 273; held-out 184, kill identical 184
+
+== 2. COPY per pair: assembled E on the copy-class decks only (FULL schedule: a 'without' row's body-free key can be a key no row has, e.g. -removal then -blocker, which this batch did not measure), off vs exact vs evasion
+  chain  exact   pairs 180, differing 0 (max |dE| 0.0000); E over these decks 5.8833 -> 5.8833 (+0.0000); without rows dE 
+  chain  evasion pairs 180, differing 0 (max |dE| 0.0000); E over these decks 5.8833 -> 5.8833 (+0.0000); without rows dE 
+    (exact: lookups {'cached': 162, 'screened': 87, 'copied': 201})
+  prefix exact   pairs 180, differing 0 (max |dE| 0.0000); E over these decks 5.9056 -> 5.9056 (+0.0000); without rows dE 
+  prefix evasion pairs 180, differing 0 (max |dE| 0.0000); E over these decks 5.9056 -> 5.9056 (+0.0000); without rows dE 
+    (exact: lookups {'cached': 162, 'screened': 87, 'copied': 201})
+
+== 3. FOLD (approximation): every deck, full schedule, fold off vs on (copy off)
+  chain  pairs 3834: E up 657, down 1, max up 2.000, max down -1.000; 12-game E 5.1230 -> 5.2995 (+0.1766); 200-game headline shift ~ +0.0848 (x 96/200 affected)
+    per game dE(g): 2:+0.109, 5:+0.141, 31:+0.200, 45:+0.125, 75:+0.281, 78:+0.031, 94:+0.269, 139:+0.291, 162:+0.281, 168:+0.144, 175:+0.059, 194:+0.188
+    largest per-deck mean dE_d: elementals +0.467, kithkin +0.450, jumbo +0.433, merfolkturns +0.433, auras +0.417, redelem +0.400, burn +0.383, minotaur +0.367
+  prefix pairs 3834: E up 190, down 0, max up 2.000, max down 0.000; 12-game E 5.3475 -> 5.4025 (+0.0550); 200-game headline shift ~ +0.0264 (x 96/200 affected)
+    per game dE(g): 2:+0.009, 5:+0.037, 31:+0.019, 45:+0.006, 75:+0.056, 78:+0.044, 94:+0.366, 139:+0.016, 162:+0.003, 168:+0.031, 175:+0.048, 194:+0.025
+    largest per-deck mean dE_d: auras +0.217, stuffy +0.183, burn +0.167, fungusv3 +0.150, kittyv3 +0.150, hydras +0.133, martyr +0.133, colossus +0.117
+
+== 4. Bodies alone: first-level body-only cells against the undisrupted baseline game (kill round)
+  all decks: 3573 body-only first-level cells: kill same 2219, later 1338, earlier 16; digest identical 1150
+    colossus         n  20 same   0 later  20 earlier   0 digest-same   0
+    elementals       n  52 same   7 later  45 earlier   0 digest-same   0
+    kittyv3          n  17 same   3 later  14 earlier   0 digest-same   1
+    auras            n  37 same   7 later  30 earlier   0 digest-same   1
+    pirates          n  54 same  11 later  43 earlier   0 digest-same   0
+    merfolk          n  54 same  12 later  42 earlier   0 digest-same   0
+    soldiers         n  52 same  12 later  40 earlier   0 digest-same   0
+    vampires         n  52 same  12 later  40 earlier   0 digest-same   1
+    kithkin          n  58 same  14 later  44 earlier   0 digest-same   2
+    martyr           n  58 same  14 later  44 earlier   0 digest-same   7
+    knights          n  56 same  14 later  42 earlier   0 digest-same   1
+    merfolkturns     n  60 same  15 later  45 earlier   0 digest-same   1
+    jumbo            n  44 same  12 later  32 earlier   0 digest-same   1
+    zombies          n  56 same  16 later  40 earlier   0 digest-same   0
+    boars            n  56 same  18 later  38 earlier   0 digest-same   3
+    spirits          n  56 same  18 later  38 earlier   0 digest-same   9
+    minotaur         n  58 same  20 later  38 earlier   0 digest-same   2
+    redelem          n  52 same  19 later  33 earlier   0 digest-same   1
+    hydras           n  60 same  22 later  38 earlier   0 digest-same   7
+    burn             n  51 same  19 later  32 earlier   0 digest-same   5
+    elves            n  54 same  22 later  32 earlier   0 digest-same   1
+    beasts           n  60 same  26 later  34 earlier   0 digest-same  11
+    whiteknights     n  50 same  22 later  28 earlier   0 digest-same   0
+    sea              n  60 same  29 later  31 earlier   0 digest-same  17
+    mirrorwing       n  39 same  19 later  20 earlier   0 digest-same   3
+    fungusv3         n  58 same  30 later  28 earlier   0 digest-same   0
+    selesnyav2       n  56 same  30 later  26 earlier   0 digest-same   2
+    niv              n  54 same  29 later  25 earlier   0 digest-same  14
+    lhc              n  52 same  28 later  24 earlier   0 digest-same   0
+    slivers          n  50 same  27 later  23 earlier   0 digest-same   6
+    creatureburn     n  60 same  33 later  27 earlier   0 digest-same   5
+    stompy           n  47 same  26 later  21 earlier   0 digest-same   0
+    melira           n  54 same  30 later  24 earlier   0 digest-same  11
+    giants           n  60 same  34 later  24 earlier   2 digest-same   7
+    morph            n  45 same  26 later  19 earlier   0 digest-same   5
+    fluctuator       n  17 same  10 later   7 earlier   0 digest-same  10
+    modernrwburn     n  42 same  25 later  17 earlier   0 digest-same   0
+    fivecolour       n  60 same  37 later  23 earlier   0 digest-same  12
+    snow             n  60 same  38 later  22 earlier   0 digest-same   3
+    bruna            n  58 same  37 later  21 earlier   0 digest-same  21
+    stuffy           n  51 same  33 later  18 earlier   0 digest-same  13
+    dragons          n  60 same  42 later  18 earlier   0 digest-same  38
+    antilife         n  42 same  30 later   7 earlier   5 digest-same  25
+    goblins          n  15 same  11 later   4 earlier   0 digest-same   0
+    midrangeburn     n  47 same  35 later  12 earlier   0 digest-same  13
+    onedropburn      n  22 same  17 later   5 earlier   0 digest-same  12
+    angels           n  53 same  42 later  11 earlier   0 digest-same  17
+    landfall         n  60 same  48 later  12 earlier   0 digest-same  23
+    pd               n  60 same  51 later   9 earlier   0 digest-same   5
+    critter          n  54 same  47 later   7 earlier   0 digest-same   7
+    shadowborn       n  58 same  51 later   7 earlier   0 digest-same   8
+    edf              n  39 same  35 later   4 earlier   0 digest-same  18
+    alchemist        n  56 same  51 later   5 earlier   0 digest-same  28
+    hinata           n  60 same  55 later   0 earlier   5 digest-same  39
+    extraturns       n  58 same  54 later   0 earlier   4 digest-same  24
+    galadriel        n  80 same  76 later   4 earlier   0 digest-same  59
+    worldfire        n  54 same  53 later   1 earlier   0 digest-same  48
+    cyclone          n 100 same 100 later   0 earlier   0 digest-same  75
+    dragonstorm      n  95 same  95 later   0 earlier   0 digest-same  95
+    gods             n 123 same 123 later   0 earlier   0 digest-same 111
+    mazesend         n 161 same 161 later   0 earlier   0 digest-same 136
+    mill             n 112 same 112 later   0 earlier   0 digest-same 112
+    th               n  74 same  74 later   0 earlier   0 digest-same  74

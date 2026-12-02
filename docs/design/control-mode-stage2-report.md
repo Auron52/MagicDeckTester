@@ -1143,3 +1143,11 @@ question are in `logs/control-mode/v2-evasion-hash-facts.md`. Both are committed
   200 x 20 full: **807.5 core-hours, 33.6 h wall** (section 5.5 there).
 * `control_replay.py`: `measured_cell_ms` memoised per (deck, cap). A plan with bodies had run for 45+ minutes;
   output is byte-identical.
+* **Body screens (2026-12-02, `logs/control-mode/v2-screen.md`).** `--body-copy` (default `evasion`): for a gauntlet
+  deck that can never attack (th, mazesend) or whose every creature flies (dragonstorm), a body key's cell IS its
+  body-free key's cell. Validated on the frozen v2 binary: 876 / 876 body cells with the body-free kill round (831
+  digests), 0 / 180 pair E changed. Package 784.8 core-hours (was 807.5). The fold (no body-only prefix levels) moves
+  the chain headline by +0.085 and stays off; copying "observed" decks (gods, galadriel, cyclone) failed on held-out
+  games. A body arriving after its parent's kill is the existing `implied` rule (`--defer`), exact. Bodies alone delay
+  the gauntlet in 37% of first-level cells, which is why the levels cost what they do. **Launch blockers found:** a
+  segfault with blocking on (`ApplyFirebreathing`, angels gi 6) and a creature_giving block-enumeration blow-up.

@@ -5,6 +5,12 @@
 gauntlet-seed subsample options and `se-cost`, and re-plans every arm: the headline arm (a) full + without is now
 1,046.7 core-hours at 40 seeds (was 2,091.5), 525.4 at 20 seeds; a recommended four-arm package is 807.5 core-hours
 (33.6 h wall). One open question in 5.3 (what "-lock_piece" means after the merge).
+**Update 2026-12-02 (screen agent): `logs/control-mode/v2-screen.md`.** Body copy for gauntlet decks where a body can never
+be read (th, mazesend: no attacker possible; dragonstorm: every creature flies) is ON by default (measured: 876 / 876
+body cells kill-identical); the package is now 784.8 core-hours (was 807.5). The fold (no body-only levels) is OFF:
++0.085 on the chain headline. **Two engine defects block the launch:** a segfault with blocking on
+(`ApplyFirebreathing`, repro `logs/control-mode/v2-screen/crash-repro-angels-gi6.manifest.json`) and a creature_giving block-enumeration
+blow-up (one game > 18 min).
 **The replay passes are NOT launched.** The full v2 replay waits on the open USER question about evasion card data
 (below). Everything else is in place.
 
@@ -320,6 +326,8 @@ Pass 1 of `--defer` for (a) 200 x 20 full + without: 241.3 core-hours (10.1 h).
 The same caveats as section 4: the model counts every needed cell (v1 ran 0.83 of them, and over-projected passes 2-5
 by 1.3x), but it uses v1's kill rounds, and blocking delays kills (+2.05 rounds on creature decks in the sanity read),
 so per-cell cost in the blocking arms will be higher. Re-plan with `--cost-from` arm (a)'s pass 1.
+
+**Superseded by `v2-screen.md` section 6 (body copy ON): 784.8 core-hours, 32.7 h.**
 
 **Recommended package (pooled into one batch per pass; cap none), 33.6 h wall:**
 

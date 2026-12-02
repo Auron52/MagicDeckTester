@@ -1,0 +1,1909 @@
+{
+ "alchemist": {
+  "creatures": {
+   "Accomplished Alchemist": [],
+   "Elvish Harbinger": [],
+   "Ezuri, Renegade Leader": [],
+   "Seedcradle Witch": [],
+   "Arbor Elf": [],
+   "Galvanic Alchemist": [],
+   "Trufflesnout": [],
+   "Scholar of Athreos": [],
+   "Eternal Witness": [],
+   "Brindle Boar": []
+  },
+  "ground": [
+   "Accomplished Alchemist",
+   "Elvish Harbinger",
+   "Ezuri, Renegade Leader",
+   "Seedcradle Witch",
+   "Arbor Elf",
+   "Galvanic Alchemist",
+   "Trufflesnout",
+   "Scholar of Athreos",
+   "Eternal Witness",
+   "Brindle Boar"
+  ],
+  "mentions": [
+   "Living Wish(m)",
+   "Crab Umbra(m)",
+   "Utopia Sprawl(m)",
+   "Staff of Domination(m)",
+   "Feed the Clan(m)"
+  ]
+ },
+ "angels": {
+  "creatures": {
+   "Lyra Dawnbringer": [
+    "Flying"
+   ],
+   "Archangel of Thune": [
+    "Flying"
+   ],
+   "Lyra, Archangel of Dawn": [
+    "Flying"
+   ],
+   "Giada, Font of Hope": [
+    "Flying"
+   ],
+   "Youthful Valkyrie": [
+    "Flying"
+   ],
+   "Lightstall Inquisitor": [],
+   "Bishop of Wings": [],
+   "Righteous Valkyrie": [
+    "Flying"
+   ],
+   "Resplendent Angel": [
+    "Flying"
+   ]
+  },
+  "ground": [
+   "Lightstall Inquisitor",
+   "Bishop of Wings"
+  ],
+  "mentions": [
+   "Serra the Benevolent(m)",
+   "Lightning Greaves(m)",
+   "Swords to Plowshares(m)",
+   "Unexpectedly Absent(m)",
+   "Seraph Sanctuary(m)"
+  ]
+ },
+ "antilife": {
+  "creatures": {
+   "Skyshroud Cutter": [],
+   "Birds of Paradise": [
+    "Flying"
+   ],
+   "Plague Drone": [
+    "Flying"
+   ],
+   "Ignoble Hierarch": []
+  },
+  "ground": [
+   "Skyshroud Cutter",
+   "Ignoble Hierarch"
+  ],
+  "mentions": [
+   "Swords to Plowshares(m)",
+   "Invigorate(m)",
+   "Windswept Heath(m)",
+   "Enlightened Tutor(m)"
+  ]
+ },
+ "auras": {
+  "creatures": {
+   "Kor Spiritdancer": [],
+   "Light-Paws, Emperor's Voice": [],
+   "Gladecover Scout": [],
+   "Slippery Bogle": []
+  },
+  "ground": [
+   "Kor Spiritdancer",
+   "Light-Paws, Emperor's Voice",
+   "Gladecover Scout",
+   "Slippery Bogle"
+  ],
+  "mentions": [
+   "Lion Umbra(m)",
+   "Ethereal Armor(m)",
+   "Rancor(m)",
+   "Daybreak Coronet(m)",
+   "Armadillo Cloak(m)",
+   "Hyena Umbra(m)",
+   "Spirit Mantle(m)",
+   "Spider Umbra(m)",
+   "Ancestral Mask(m)",
+   "Alpha Authority(m)",
+   "Gryff's Boon(m)",
+   "Audacity(m)",
+   "All That Glitters(m)",
+   "Spirit Link(m)"
+  ]
+ },
+ "beasts": {
+  "creatures": {
+   "Thragtusk": [],
+   "Krosan Warchief": [],
+   "Elder Gargaroth": [],
+   "Questing Beast": [],
+   "Woodland Bellower": [],
+   "Cragplate Baloth": [],
+   "Craterhoof Behemoth": [],
+   "Garruk's Packleader": [],
+   "Garruk's Harbinger": [],
+   "Herald of Ilharg": [],
+   "Migloz, Maze Crusher": [],
+   "Bloated Contaminator": [],
+   "Kaheera, the Orphanguard": []
+  },
+  "ground": [
+   "Thragtusk",
+   "Krosan Warchief",
+   "Elder Gargaroth",
+   "Questing Beast",
+   "Woodland Bellower",
+   "Cragplate Baloth",
+   "Craterhoof Behemoth",
+   "Garruk's Packleader",
+   "Garruk's Harbinger",
+   "Herald of Ilharg",
+   "Migloz, Maze Crusher",
+   "Bloated Contaminator",
+   "Kaheera, the Orphanguard"
+  ],
+  "mentions": [
+   "Contested Cliffs(m)",
+   "Garruk, Primal Hunter(m)",
+   "Urza's Incubator(m)",
+   "Nykthos, Shrine to Nyx(m)",
+   "Utopia Sprawl(m)",
+   "Windswept Heath(m)",
+   "Cavern of Souls(m)"
+  ]
+ },
+ "boars": {
+  "creatures": {
+   "Ilharg, the Raze-Boar": [],
+   "End-Raze Forerunners": [],
+   "Decimator of the Provinces": [],
+   "Flinthoof Boar": [],
+   "Zhur-Taa Druid": [],
+   "Raggadragga, Goreguts Boss": [],
+   "Birds of Paradise": [
+    "Flying"
+   ],
+   "Herald of Ilharg": [],
+   "Somberwald Sage": [],
+   "Ignoble Hierarch": []
+  },
+  "ground": [
+   "Ilharg, the Raze-Boar",
+   "End-Raze Forerunners",
+   "Decimator of the Provinces",
+   "Flinthoof Boar",
+   "Zhur-Taa Druid",
+   "Raggadragga, Goreguts Boss",
+   "Herald of Ilharg",
+   "Somberwald Sage",
+   "Ignoble Hierarch"
+  ],
+  "mentions": [
+   "Lightning Greaves(ms)",
+   "Herald's Horn(m)",
+   "Windswept Heath(m)",
+   "Loxodon Warhammer(s)"
+  ]
+ },
+ "breaching": {
+  "creatures": {
+   "Maelstrom Wanderer": [],
+   "Annoyed Altisaur": [],
+   "Sakashima's Protege": [],
+   "Boarding Party": []
+  },
+  "ground": [
+   "Maelstrom Wanderer",
+   "Annoyed Altisaur",
+   "Sakashima's Protege",
+   "Boarding Party"
+  ],
+  "mentions": [
+   "Breaching Dragonstorm(m)",
+   "Call Forth the Tempest(m)"
+  ]
+ },
+ "bruna": {
+  "creatures": {
+   "Somberwald Sage": [],
+   "Birds of Paradise": [
+    "Flying"
+   ],
+   "Bruna, Light of Alabaster": [
+    "Flying"
+   ],
+   "Avacyn's Pilgrim": [],
+   "Mother of Runes": [],
+   "Linvala, Shield of Sea Gate": [
+    "Flying"
+   ],
+   "Troyan, Gutsy Explorer": [],
+   "Vexing Shusher": []
+  },
+  "ground": [
+   "Somberwald Sage",
+   "Avacyn's Pilgrim",
+   "Mother of Runes",
+   "Troyan, Gutsy Explorer",
+   "Vexing Shusher"
+  ],
+  "mentions": [
+   "Eldrazi Conscription(m)",
+   "Lightning Greaves(m)",
+   "Prodigious Growth(m)",
+   "Glittering Wish(m)",
+   "Mythic Proportions(m)",
+   "Colossification(m)",
+   "Arcanum Wings(m)",
+   "Boseiju, Who Endures(m)",
+   "Indrik Umbra(s)",
+   "Almost Perfect(s)",
+   "Unflinching Courage(s)",
+   "Detention Sphere(s)",
+   "Steel of the Godhead(s)"
+  ]
+ },
+ "burn": {
+  "creatures": {
+   "Monastery Swiftspear": [],
+   "Goblin Guide": [],
+   "Eidolon of the Great Revel": []
+  },
+  "ground": [
+   "Monastery Swiftspear",
+   "Goblin Guide",
+   "Eidolon of the Great Revel"
+  ],
+  "mentions": [
+   "Searing Blaze(m)",
+   "Searing Blood(m)"
+  ]
+ },
+ "colossus": {
+  "creatures": {
+   "Ardenn, Intrepid Archaeologist": [],
+   "Swiftblade Vindicator": [],
+   "Raubahn, Bull of Ala Mhigo": [],
+   "Kor Duelist": [],
+   "Speaker of the Heavens": [],
+   "Lizard Blades": [],
+   "Adelbert Steiner": []
+  },
+  "ground": [
+   "Ardenn, Intrepid Archaeologist",
+   "Swiftblade Vindicator",
+   "Raubahn, Bull of Ala Mhigo",
+   "Kor Duelist",
+   "Speaker of the Heavens",
+   "Lizard Blades",
+   "Adelbert Steiner"
+  ],
+  "mentions": [
+   "Forge Anew(m)",
+   "Sigarda's Aid(m)",
+   "Loxodon Warhammer(m)",
+   "Colossus Hammer(m)",
+   "Dragonfire Blade(m)",
+   "Magnetic Theft(m)",
+   "Path to Exile(m)",
+   "Steelshaper's Gift(m)"
+  ]
+ },
+ "creature_giving": {
+  "creatures": {
+   "Hunted Phantasm": [
+    "oracle-unblockable(unmodelled?)"
+   ],
+   "Suture Priest": [],
+   "Massacre Wurm": [],
+   "Soul Warden": [],
+   "Essence Warden": [],
+   "Varchild's War-Riders": [],
+   "Birds of Paradise": [
+    "Flying"
+   ]
+  },
+  "ground": [
+   "Hunted Phantasm",
+   "Suture Priest",
+   "Massacre Wurm",
+   "Soul Warden",
+   "Essence Warden",
+   "Varchild's War-Riders"
+  ],
+  "mentions": [
+   "Forbidden Orchard(m)",
+   "City of Brass(m)",
+   "Defense of the Heart(m)",
+   "Windswept Heath(m)",
+   "Enlightened Tutor(m)",
+   "Misty Rainforest(m)"
+  ]
+ },
+ "creatureburn": {
+  "creatures": {
+   "Ball Lightning": [],
+   "Cinder Pyromancer": [],
+   "Figure of Destiny": [],
+   "Goblin Fireslinger": [],
+   "Hellspark Elemental": [],
+   "Keldon Champion": [],
+   "Keldon Marauders": [],
+   "Spark Elemental": [],
+   "Vulshok Sorcerer": []
+  },
+  "ground": [
+   "Ball Lightning",
+   "Cinder Pyromancer",
+   "Figure of Destiny",
+   "Goblin Fireslinger",
+   "Hellspark Elemental",
+   "Keldon Champion",
+   "Keldon Marauders",
+   "Spark Elemental",
+   "Vulshok Sorcerer"
+  ],
+  "mentions": [
+   "Browbeat(m)",
+   "Flame Javelin(m)",
+   "Searing Blaze(m)",
+   "Teetering Peaks(m)"
+  ]
+ },
+ "critter": {
+  "creatures": {
+   "Soul Warden": [],
+   "Soul's Attendant": [],
+   "Serra Ascendant": [],
+   "Ajani's Pridemate": [],
+   "Voice of the Blessed": [],
+   "Ocelot Pride": [],
+   "Daxos, Blessed by the Sun": [],
+   "Archangel of Thune": [
+    "Flying"
+   ],
+   "Heliod, Sun-Crowned": [],
+   "Auriok Champion": [],
+   "Ranger-Captain of Eos": []
+  },
+  "ground": [
+   "Soul Warden",
+   "Soul's Attendant",
+   "Serra Ascendant",
+   "Ajani's Pridemate",
+   "Voice of the Blessed",
+   "Ocelot Pride",
+   "Daxos, Blessed by the Sun",
+   "Heliod, Sun-Crowned",
+   "Auriok Champion",
+   "Ranger-Captain of Eos"
+  ],
+  "mentions": [
+   "Ajani, Strength of the Pride(m)",
+   "Unexpectedly Absent(m)"
+  ]
+ },
+ "cyclone": {
+  "creatures": {
+   "Emrakul, the Aeons Torn": [
+    "Flying"
+   ],
+   "Ulamog, the Ceaseless Hunger": [],
+   "Street Wraith": [],
+   "Curator of Mysteries": [
+    "Flying"
+   ],
+   "Ulamog, the Infinite Gyre": []
+  },
+  "ground": [
+   "Ulamog, the Ceaseless Hunger",
+   "Street Wraith",
+   "Ulamog, the Infinite Gyre"
+  ],
+  "mentions": [
+   "Unpredictable Cyclone(m)",
+   "Remand(m)",
+   "Toxic Deluge(m)",
+   "Long-Term Plans(ms)"
+  ]
+ },
+ "dragons": {
+  "creatures": {
+   "Atsushi, the Blazing Sky": [
+    "Flying"
+   ],
+   "Inferno of the Star Mounts": [
+    "Flying"
+   ],
+   "Scourge of Valkas": [
+    "Flying"
+   ],
+   "Utvara Hellkite": [
+    "Flying"
+   ],
+   "Lathliss, Dragon Queen": [
+    "Flying"
+   ],
+   "Dragonspeaker Shaman": [],
+   "Glorybringer": [
+    "Flying"
+   ]
+  },
+  "ground": [
+   "Dragonspeaker Shaman"
+  ],
+  "mentions": [
+   "Dragon Tempest(m)",
+   "Urza's Incubator(m)",
+   "Fire Diamond(m)",
+   "Lightning Greaves(m)",
+   "Haven of the Spirit Dragon(m)"
+  ]
+ },
+ "dragonstorm": {
+  "creatures": {
+   "Scourge of Valkas": [
+    "Flying"
+   ],
+   "Dragonlord Kolaghan": [
+    "Flying"
+   ],
+   "Karrthus, Tyrant of Jund": [
+    "Flying"
+   ],
+   "Utvara Hellkite": [
+    "Flying"
+   ],
+   "Lathliss, Dragon Queen": [
+    "Flying"
+   ]
+  },
+  "ground": [],
+  "mentions": [
+   "Dragonstorm(m)",
+   "Unclaimed Territory(m)"
+  ]
+ },
+ "edf": {
+  "creatures": {
+   "Eldrazi Displacer": [],
+   "Emiel the Blessed": [],
+   "Cloud of Faeries": [
+    "Flying"
+   ],
+   "Peregrine Drake": [
+    "Flying"
+   ],
+   "Vexing Shusher": [],
+   "Essence Depleter": [],
+   "Dimensional Infiltrator": [
+    "Flying"
+   ]
+  },
+  "ground": [
+   "Eldrazi Displacer",
+   "Emiel the Blessed",
+   "Vexing Shusher",
+   "Essence Depleter"
+  ],
+  "mentions": [
+   "Conservatory(m)",
+   "Kitchen(m)",
+   "Training Grounds(m)",
+   "Living Wish(m)",
+   "Eladamri's Call(m)"
+  ]
+ },
+ "elementals": {
+  "creatures": {
+   "Risen Reef": [],
+   "Akoum Hellhound": [],
+   "Brushfire Elemental": [],
+   "Flamekin Harbinger": [],
+   "Fulminator Mage": [],
+   "Mossborn Hydra": [],
+   "Smokebraider": [],
+   "Fury": [],
+   "Incandescent Soulstoke": [],
+   "Metallic Mimic": [],
+   "Foundation Breaker": []
+  },
+  "ground": [
+   "Risen Reef",
+   "Akoum Hellhound",
+   "Brushfire Elemental",
+   "Flamekin Harbinger",
+   "Fulminator Mage",
+   "Mossborn Hydra",
+   "Smokebraider",
+   "Fury",
+   "Incandescent Soulstoke",
+   "Metallic Mimic",
+   "Foundation Breaker"
+  ],
+  "mentions": [
+   "Secluded Courtyard(m)",
+   "Terramorphic Expanse(m)",
+   "Aether Vial(m)",
+   "Unclaimed Territory(m)"
+  ]
+ },
+ "elves": {
+  "creatures": {
+   "Immaculate Magistrate": [],
+   "Joraga Warcaller": [],
+   "Llanowar Elves": [],
+   "Elvish Archdruid": [],
+   "Priest of Titania": [],
+   "Elvish Mystic": [],
+   "Allosaurus Shepherd": [],
+   "Taunting Elf": [],
+   "Elvish Clancaller": [],
+   "Ezuri, Renegade Leader": [],
+   "Galadhrim Brigade": [],
+   "Leaf-Crowned Visionary": [],
+   "Marwyn, the Nurturer": []
+  },
+  "ground": [
+   "Immaculate Magistrate",
+   "Joraga Warcaller",
+   "Llanowar Elves",
+   "Elvish Archdruid",
+   "Priest of Titania",
+   "Elvish Mystic",
+   "Allosaurus Shepherd",
+   "Taunting Elf",
+   "Elvish Clancaller",
+   "Ezuri, Renegade Leader",
+   "Galadhrim Brigade",
+   "Leaf-Crowned Visionary",
+   "Marwyn, the Nurturer"
+  ],
+  "mentions": [
+   "Genesis Wave(m)",
+   "Concordant Crossroads(m)",
+   "Wirewood Lodge(m)",
+   "Cavern of Souls(m)"
+  ]
+ },
+ "extraturns": {
+  "creatures": {
+   "Emrakul, the Aeons Torn": [
+    "Flying"
+   ],
+   "Ulamog, the Ceaseless Hunger": []
+  },
+  "ground": [
+   "Ulamog, the Ceaseless Hunger"
+  ],
+  "mentions": [
+   "Part the Waterveil(m)",
+   "Expropriate(m)"
+  ]
+ },
+ "fivecolour": {
+  "creatures": {
+   "Faeburrow Elder": [],
+   "Birds of Paradise": [
+    "Flying"
+   ],
+   "Maelstrom Archangel": [
+    "Flying"
+   ],
+   "Progenitus": [],
+   "Garth One-Eye": [],
+   "Two-Headed Hellkite": [
+    "Flying"
+   ],
+   "Cosmic Spider-Man": [
+    "Flying"
+   ],
+   "Deathrite Shaman": [],
+   "Bloom Tender": []
+  },
+  "ground": [
+   "Faeburrow Elder",
+   "Progenitus",
+   "Garth One-Eye",
+   "Deathrite Shaman",
+   "Bloom Tender"
+  ],
+  "mentions": [
+   "Jared Carthalion(m)",
+   "Lightning Greaves(m)",
+   "Nicol Bolas, Planeswalker(m)",
+   "Windswept Heath(m)",
+   "Misty Rainforest(m)",
+   "Oko, Thief of Crowns(m)",
+   "Ancient Cornucopia(m)"
+  ]
+ },
+ "fluctuator": {
+  "creatures": {
+   "Drannith Stinger": [],
+   "Hollow One": []
+  },
+  "ground": [
+   "Drannith Stinger",
+   "Hollow One"
+  ],
+  "mentions": [
+   "Forsake the Worldly(m)",
+   "Enlightened Tutor(m)",
+   "Unearth(m)"
+  ]
+ },
+ "fungusv3": {
+  "creatures": {
+   "Brightcap Badger": [],
+   "Sporecrown Thallid": [],
+   "Undercellar Myconid": [],
+   "Thallid": [],
+   "Shroofus Sproutsire": [],
+   "Utopia Mycon": []
+  },
+  "ground": [
+   "Brightcap Badger",
+   "Sporecrown Thallid",
+   "Undercellar Myconid",
+   "Thallid",
+   "Shroofus Sproutsire",
+   "Utopia Mycon"
+  ],
+  "mentions": [
+   "Beastmaster Ascension(m)",
+   "Saproling Burst(m)",
+   "Saproling Migration(m)",
+   "Doubling Season(m)",
+   "Concordant Crossroads(m)"
+  ]
+ },
+ "galadriel": {
+  "creatures": {
+   "Galadriel of Lothl\u00f3rien": []
+  },
+  "ground": [
+   "Galadriel of Lothl\u00f3rien"
+  ],
+  "mentions": [
+   "The Grey Havens(m)",
+   "Rumble Arena(m)"
+  ]
+ },
+ "giants": {
+  "creatures": {
+   "Inferno Titan": [],
+   "Sunrise Sovereign": [],
+   "Giant Harbinger": [],
+   "Borderland Behemoth": [],
+   "Hamletback Goliath": [],
+   "Stinkdrinker Daredevil": [],
+   "Surtland Flinger": [],
+   "Tectonic Giant": []
+  },
+  "ground": [
+   "Inferno Titan",
+   "Sunrise Sovereign",
+   "Giant Harbinger",
+   "Borderland Behemoth",
+   "Hamletback Goliath",
+   "Stinkdrinker Daredevil",
+   "Surtland Flinger",
+   "Tectonic Giant"
+  ],
+  "mentions": [
+   "Lightning Greaves(m)",
+   "Fire Diamond(m)",
+   "Pyroclasm(m)"
+  ]
+ },
+ "goblins": {
+  "creatures": {
+   "Muxus, Goblin Grandee": [],
+   "Rundvelt Hordemaster": [],
+   "Twinshot Sniper": [],
+   "Siege-Gang Commander": [],
+   "Goblin Lackey": [],
+   "Goblin Piledriver": [],
+   "Goblin Matron": [],
+   "Goblin King": [],
+   "Goblin Chieftain": [],
+   "Mogg War Marshal": [],
+   "Goblin Warchief": [],
+   "Skirk Prospector": [],
+   "Goblin Chainwhirler": [],
+   "Stingscourger": [],
+   "Krenko, Mob Boss": [],
+   "Pashalik Mons": []
+  },
+  "ground": [
+   "Muxus, Goblin Grandee",
+   "Rundvelt Hordemaster",
+   "Twinshot Sniper",
+   "Siege-Gang Commander",
+   "Goblin Lackey",
+   "Goblin Piledriver",
+   "Goblin Matron",
+   "Goblin King",
+   "Goblin Chieftain",
+   "Mogg War Marshal",
+   "Goblin Warchief",
+   "Skirk Prospector",
+   "Goblin Chainwhirler",
+   "Stingscourger",
+   "Krenko, Mob Boss",
+   "Pashalik Mons"
+  ],
+  "mentions": [
+   "Aether Vial(m)",
+   "Three Tree City(m)",
+   "Cavern of Souls(m)"
+  ]
+ },
+ "gods": {
+  "creatures": {
+   "Keranos, God of Storms": [],
+   "Mogis, God of Slaughter": [],
+   "Phenax, God of Deception": [],
+   "Golgari Grave-Troll": [],
+   "Stinkweed Imp": [
+    "Flying"
+   ],
+   "Xenagos, God of Revels": [],
+   "Iroas, God of Victory": [],
+   "Nylea, God of the Hunt": [],
+   "Pharika, God of Affliction": [],
+   "Purphoros, God of the Forge": [],
+   "Magus of the Bazaar": [],
+   "Klothys, God of Destiny": [],
+   "Purphoros, Bronze-Blooded": [],
+   "Kruphix, God of Horizons": [],
+   "Karametra, God of Harvests": [],
+   "Athreos, God of Passage": [],
+   "Athreos, Shroud-Veiled": [],
+   "Ephara, God of the Polis": [],
+   "Heliod, Sun-Crowned": []
+  },
+  "ground": [
+   "Keranos, God of Storms",
+   "Mogis, God of Slaughter",
+   "Phenax, God of Deception",
+   "Golgari Grave-Troll",
+   "Xenagos, God of Revels",
+   "Iroas, God of Victory",
+   "Nylea, God of the Hunt",
+   "Pharika, God of Affliction",
+   "Purphoros, God of the Forge",
+   "Magus of the Bazaar",
+   "Klothys, God of Destiny",
+   "Purphoros, Bronze-Blooded",
+   "Kruphix, God of Horizons",
+   "Karametra, God of Harvests",
+   "Athreos, God of Passage",
+   "Athreos, Shroud-Veiled",
+   "Ephara, God of the Polis",
+   "Heliod, Sun-Crowned"
+  ],
+  "mentions": [
+   "City of Brass(m)",
+   "Replenish(m)"
+  ]
+ },
+ "hinata": {
+  "creatures": {
+   "Hinata, Dawn-Crowned": [
+    "Flying"
+   ],
+   "Ornithopter of Paradise": [
+    "Flying"
+   ]
+  },
+  "ground": [],
+  "mentions": [
+   "Distorting Wake(m)",
+   "Forbidden Orchard(m)",
+   "Icy Blast(m)",
+   "Soulfire Eruption(m)",
+   "Remand(m)",
+   "Magma Opus(ms)"
+  ]
+ },
+ "hydras": {
+  "creatures": {
+   "Kalonian Hydra": [],
+   "Neverwinter Hydra": [],
+   "Primordial Hydra": [],
+   "Steelbane Hydra": [],
+   "Voracious Hydra": [],
+   "Gargos, Vicious Watcher": []
+  },
+  "ground": [
+   "Kalonian Hydra",
+   "Neverwinter Hydra",
+   "Primordial Hydra",
+   "Steelbane Hydra",
+   "Voracious Hydra",
+   "Gargos, Vicious Watcher"
+  ],
+  "mentions": [
+   "Nissa, Who Shakes the World(m)",
+   "Gauntlet of Power(m)",
+   "Lightning Greaves(m)",
+   "Garruk, Primal Hunter(m)"
+  ]
+ },
+ "jumbo": {
+  "creatures": {
+   "Voyaging Satyr": [],
+   "Arbor Elf": [],
+   "Jumbo Cactuar": [],
+   "Nylea, God of the Hunt": [],
+   "Surrak and Goreclaw": []
+  },
+  "ground": [
+   "Voyaging Satyr",
+   "Arbor Elf",
+   "Jumbo Cactuar",
+   "Nylea, God of the Hunt",
+   "Surrak and Goreclaw"
+  ],
+  "mentions": [
+   "Lightning Greaves(m)",
+   "Chariot of Victory(m)",
+   "Utopia Sprawl(m)",
+   "Green Sun's Zenith(m)",
+   "Tooth and Nail(m)",
+   "Finale of Devastation(ms)"
+  ]
+ },
+ "kithkin": {
+  "creatures": {
+   "Wizened Cenn": [],
+   "Cenn's Heir": [],
+   "Goldmeadow Stalwart": [],
+   "Figure of Destiny": [],
+   "Adaptive Automaton": [],
+   "Metallic Mimic": [],
+   "Knight of Meadowgrain": [],
+   "Kinsbaile Borderguard": []
+  },
+  "ground": [
+   "Wizened Cenn",
+   "Cenn's Heir",
+   "Goldmeadow Stalwart",
+   "Figure of Destiny",
+   "Adaptive Automaton",
+   "Metallic Mimic",
+   "Knight of Meadowgrain",
+   "Kinsbaile Borderguard"
+  ],
+  "mentions": [
+   "Militia's Pride(m)",
+   "Unexpectedly Absent(m)",
+   "Aether Vial(m)",
+   "Mutavault(m)"
+  ]
+ },
+ "kittyv3": {
+  "creatures": {
+   "Adelbert Steiner": [],
+   "Dwalin, Weaponmaster": [],
+   "Puresteel Paladin": [],
+   "Sram, Senior Edificer": [],
+   "Cid, Freeflier Pilot": [],
+   "K\u00edli the Resourceful": [],
+   "Kor Duelist": [],
+   "Armored Skyhunter": [
+    "Flying"
+   ]
+  },
+  "ground": [
+   "Adelbert Steiner",
+   "Dwalin, Weaponmaster",
+   "Puresteel Paladin",
+   "Sram, Senior Edificer",
+   "Cid, Freeflier Pilot",
+   "K\u00edli the Resourceful",
+   "Kor Duelist"
+  ],
+  "mentions": [
+   "Sigarda's Aid(m)",
+   "Ancient Den(m)",
+   "Cathar's Shield(m)",
+   "Accorder's Shield(m)",
+   "Dragonfire Blade(m)",
+   "Bone Saw(m)",
+   "Colossus Hammer(m)",
+   "Kite Shield(m)",
+   "Deconstruction Hammer(m)",
+   "Golem-Skin Gauntlets(m)",
+   "Skateboard(m)",
+   "Spidersilk Net(m)",
+   "Shadowspear(m)",
+   "Adaptive Omnitool(s)",
+   "Bonesplitter(s)",
+   "O-Naginata(s)",
+   "Umezawa's Jitte(s)"
+  ]
+ },
+ "knights": {
+  "creatures": {
+   "Dauntless Bodyguard": [],
+   "Venerable Knight": [],
+   "Worthy Knight": [],
+   "Acclaimed Contender": [],
+   "Knight Exemplar": [],
+   "Adeline, Resplendent Cathar": [],
+   "Benalish Marshal": [],
+   "Inspiring Veteran": [],
+   "Haytham Kenway": [],
+   "Marshal of Zhalfir": [],
+   "Hero of Bladehold": [],
+   "Valiant Knight": [],
+   "Kinsbaile Cavalier": [],
+   "Accorder Paladin": []
+  },
+  "ground": [
+   "Dauntless Bodyguard",
+   "Venerable Knight",
+   "Worthy Knight",
+   "Acclaimed Contender",
+   "Knight Exemplar",
+   "Adeline, Resplendent Cathar",
+   "Benalish Marshal",
+   "Inspiring Veteran",
+   "Haytham Kenway",
+   "Marshal of Zhalfir",
+   "Hero of Bladehold",
+   "Valiant Knight",
+   "Kinsbaile Cavalier",
+   "Accorder Paladin"
+  ],
+  "mentions": [
+   "Aether Vial(m)",
+   "Unclaimed Territory(m)",
+   "Secluded Courtyard(m)",
+   "Oblivion Ring(s)",
+   "Unexpectedly Absent(s)"
+  ]
+ },
+ "landfall": {
+  "creatures": {
+   "Rampaging Baloths": [],
+   "Avenger of Zendikar": [],
+   "Primeval Titan": [],
+   "Phylath, World Sculptor": [],
+   "Courser of Kruphix": [],
+   "Omnath, Locus of Rage": [],
+   "Terastodon": []
+  },
+  "ground": [
+   "Rampaging Baloths",
+   "Avenger of Zendikar",
+   "Primeval Titan",
+   "Phylath, World Sculptor",
+   "Courser of Kruphix",
+   "Omnath, Locus of Rage",
+   "Terastodon"
+  ],
+  "mentions": [
+   "Evolving Wilds(m)",
+   "Genesis Wave(m)",
+   "Haunted Fengraf(m)",
+   "Terramorphic Expanse(m)"
+  ]
+ },
+ "lhc": {
+  "creatures": {
+   "Soul Warden": [],
+   "Soul's Attendant": [],
+   "Heliod, Sun-Crowned": [],
+   "Walking Ballista": [],
+   "Voice of the Blessed": [],
+   "Auriok Champion": [],
+   "Serra Ascendant": [],
+   "Ranger-Captain of Eos": [],
+   "Ajani's Pridemate": [],
+   "Martyr of Sands": []
+  },
+  "ground": [
+   "Soul Warden",
+   "Soul's Attendant",
+   "Heliod, Sun-Crowned",
+   "Walking Ballista",
+   "Voice of the Blessed",
+   "Auriok Champion",
+   "Serra Ascendant",
+   "Ranger-Captain of Eos",
+   "Ajani's Pridemate",
+   "Martyr of Sands"
+  ],
+  "mentions": [
+   "Ajani, Strength of the Pride(m)",
+   "Abiding Grace(m)",
+   "Unexpectedly Absent(m)",
+   "Emeria, the Sky Ruin(m)"
+  ]
+ },
+ "martyr": {
+  "creatures": {
+   "Lurrus of the Dream-Den": [],
+   "Ranger of Eos": [],
+   "Ranger-Captain of Eos": [],
+   "Serra Ascendant": [],
+   "Martyr of Sands": [],
+   "Speaker of the Heavens": [],
+   "Squadron Hawk": [
+    "Flying"
+   ],
+   "Kami of False Hope": [],
+   "Thraben Inspector": [],
+   "Mother of Runes": [],
+   "Curious Farm Animals": [],
+   "Enduring Innocence": []
+  },
+  "ground": [
+   "Lurrus of the Dream-Den",
+   "Ranger of Eos",
+   "Ranger-Captain of Eos",
+   "Serra Ascendant",
+   "Martyr of Sands",
+   "Speaker of the Heavens",
+   "Kami of False Hope",
+   "Thraben Inspector",
+   "Mother of Runes",
+   "Curious Farm Animals",
+   "Enduring Innocence"
+  ],
+  "mentions": [
+   "Swords to Plowshares(m)",
+   "Unexpectedly Absent(m)",
+   "Abiding Grace(m)",
+   "Umezawa's Jitte(m)"
+  ]
+ },
+ "mazesend": {
+  "creatures": {},
+  "ground": [],
+  "mentions": [
+   "Heap Gate(m)",
+   "Baldur's Gate(m)",
+   "Basilisk Gate(m)",
+   "Gates Ablaze(m)",
+   "Archdruid's Charm(m)",
+   "Talon Gates of Madara(m)",
+   "The Black Gate(m)"
+  ]
+ },
+ "melira": {
+  "creatures": {
+   "Melira, Sylvok Outcast": [],
+   "Kitchen Finks": [],
+   "Murderous Redcap": [],
+   "Ignoble Hierarch": [],
+   "Reveillark": [
+    "Flying"
+   ],
+   "Voice of Resurgence": [],
+   "Reclamation Sage": [],
+   "Ranger of Eos": [],
+   "Ravenous Chupacabra": [],
+   "Carrion Feeder": [],
+   "Recruiter of the Guard": [],
+   "Birds of Paradise": [
+    "Flying"
+   ],
+   "Felidar Guardian": [],
+   "Scavenging Ooze": [],
+   "Vizier of Remedies": [],
+   "Severance Priest": [],
+   "Bloodthrone Vampire": [],
+   "Celes, Rune Knight": []
+  },
+  "ground": [
+   "Melira, Sylvok Outcast",
+   "Kitchen Finks",
+   "Murderous Redcap",
+   "Ignoble Hierarch",
+   "Voice of Resurgence",
+   "Reclamation Sage",
+   "Ranger of Eos",
+   "Ravenous Chupacabra",
+   "Carrion Feeder",
+   "Recruiter of the Guard",
+   "Felidar Guardian",
+   "Scavenging Ooze",
+   "Vizier of Remedies",
+   "Severance Priest",
+   "Bloodthrone Vampire",
+   "Celes, Rune Knight"
+  ],
+  "mentions": [
+   "Birthing Pod(m)",
+   "Chord of Calling(m)"
+  ]
+ },
+ "merfolk": {
+  "creatures": {
+   "Lord of Atlantis": [],
+   "Master of the Pearl Trident": [],
+   "Vodalian Hexcatcher": [],
+   "Silvergill Adept": [],
+   "Phantasmal Image": [],
+   "Tide Shaper": [],
+   "Cosi's Trickster": [],
+   "Kumena's Speaker": [],
+   "Merfolk Mistbinder": []
+  },
+  "ground": [
+   "Lord of Atlantis",
+   "Master of the Pearl Trident",
+   "Vodalian Hexcatcher",
+   "Silvergill Adept",
+   "Phantasmal Image",
+   "Tide Shaper",
+   "Cosi's Trickster",
+   "Kumena's Speaker",
+   "Merfolk Mistbinder"
+  ],
+  "mentions": [
+   "Aether Vial(m)",
+   "Unclaimed Territory(m)",
+   "Secluded Courtyard(m)"
+  ]
+ },
+ "merfolkturns": {
+  "creatures": {
+   "Emperor Mihail II": [],
+   "Stonybrook Banneret": [],
+   "Silvergill Douser": [],
+   "Wanderwine Prophets": [],
+   "Svyelun of Sea and Sky": [],
+   "Merfolk Sovereign": [],
+   "Rishadan Dockhand": [],
+   "Seahunter": [],
+   "Tidal Warrior": []
+  },
+  "ground": [
+   "Emperor Mihail II",
+   "Stonybrook Banneret",
+   "Silvergill Douser",
+   "Wanderwine Prophets",
+   "Svyelun of Sea and Sky",
+   "Merfolk Sovereign",
+   "Rishadan Dockhand",
+   "Seahunter",
+   "Tidal Warrior"
+  ],
+  "mentions": [
+   "Deeproot Pilgrimage(m)",
+   "Cavern of Souls(m)",
+   "Aether Vial(m)",
+   "Rogue's Passage(m)",
+   "Lightning Greaves(m)",
+   "Three Tree City(m)"
+  ]
+ },
+ "midrangeburn": {
+  "creatures": {
+   "Monastery Swiftspear": [],
+   "Chandra's Incinerator": [],
+   "Grim Lavamancer": []
+  },
+  "ground": [
+   "Monastery Swiftspear",
+   "Chandra's Incinerator",
+   "Grim Lavamancer"
+  ],
+  "mentions": [
+   "Searing Blaze(m)",
+   "Chandra, Torch of Defiance(m)"
+  ]
+ },
+ "mill": {
+  "creatures": {
+   "Hedron Crab": [],
+   "Ruin Crab": []
+  },
+  "ground": [
+   "Hedron Crab",
+   "Ruin Crab"
+  ],
+  "mentions": [
+   "Drown in the Loch(m)",
+   "Fatal Push(m)"
+  ]
+ },
+ "minotaur": {
+  "creatures": {
+   "Boros Reckoner": [],
+   "Fanatic of Mogis": [],
+   "Rageblood Shaman": [],
+   "Kragma Warcaller": [],
+   "Deathbellow Raider": [],
+   "Ragemonger": [],
+   "Gnarled Scarhide": [],
+   "Neheb, the Worthy": [],
+   "Burning-Fist Minotaur": [],
+   "Slaughter-Priest of Mogis": [],
+   "Sethron, Hurloon General": []
+  },
+  "ground": [
+   "Boros Reckoner",
+   "Fanatic of Mogis",
+   "Rageblood Shaman",
+   "Kragma Warcaller",
+   "Deathbellow Raider",
+   "Ragemonger",
+   "Gnarled Scarhide",
+   "Neheb, the Worthy",
+   "Burning-Fist Minotaur",
+   "Slaughter-Priest of Mogis",
+   "Sethron, Hurloon General"
+  ],
+  "mentions": [
+   "Unclaimed Territory(m)",
+   "Aether Vial(m)",
+   "Secluded Courtyard(m)",
+   "Cavern of Souls(m)"
+  ]
+ },
+ "mirrorwing": {
+  "creatures": {
+   "Mirrorwing Dragon": [
+    "Flying"
+   ],
+   "Zada, Hedron Grinder": [],
+   "Ignoble Hierarch": [],
+   "Elvish Mystic": []
+  },
+  "ground": [
+   "Zada, Hedron Grinder",
+   "Ignoble Hierarch",
+   "Elvish Mystic"
+  ],
+  "mentions": [
+   "Frontline Heroism(m)",
+   "Fists of Flame(m)",
+   "Gold Rush(m)",
+   "Oracle's Restoration(m)",
+   "Fortifying Draught(m)",
+   "Ancestral Anger(m)"
+  ]
+ },
+ "modernrwburn": {
+  "creatures": {
+   "Goblin Guide": [],
+   "Eidolon of the Great Revel": [],
+   "Monastery Swiftspear": [],
+   "Vexing Devil": []
+  },
+  "ground": [
+   "Goblin Guide",
+   "Eidolon of the Great Revel",
+   "Monastery Swiftspear",
+   "Vexing Devil"
+  ],
+  "mentions": [
+   "Searing Blaze(ms)",
+   "Boros Charm(m)"
+  ]
+ },
+ "morph": {
+  "creatures": {
+   "Blistering Firecat": [],
+   "Hystrodon": [],
+   "Den Protector": [],
+   "Birds of Paradise": [
+    "Flying"
+   ],
+   "Ignoble Hierarch": [],
+   "Spellskite": []
+  },
+  "ground": [
+   "Blistering Firecat",
+   "Hystrodon",
+   "Den Protector",
+   "Ignoble Hierarch",
+   "Spellskite"
+  ],
+  "mentions": [
+   "Vines of Vastwood(m)",
+   "Temur Battle Rage(m)",
+   "Berserk(m)",
+   "Wild Defiance(m)",
+   "Might of Old Krosa(m)",
+   "Legion Leadership(m)"
+  ]
+ },
+ "niv": {
+  "creatures": {
+   "Niv-Mizzet, the Firemind": [
+    "Flying"
+   ],
+   "Niv-Mizzet, Parun": [
+    "Flying"
+   ],
+   "Tandem Lookout": [],
+   "Generator Servant": []
+  },
+  "ground": [
+   "Tandem Lookout",
+   "Generator Servant"
+  ],
+  "mentions": [
+   "Remand(m)",
+   "Curiosity(m)"
+  ]
+ },
+ "onedropburn": {
+  "creatures": {
+   "Goblin Guide": [],
+   "Grim Lavamancer": [],
+   "Monastery Swiftspear": [],
+   "Vexing Devil": []
+  },
+  "ground": [
+   "Goblin Guide",
+   "Grim Lavamancer",
+   "Monastery Swiftspear",
+   "Vexing Devil"
+  ],
+  "mentions": []
+ },
+ "pd": {
+  "creatures": {
+   "Tamanoa": [],
+   "Rhox Faithmender": [],
+   "Vito, Thorn of the Dusk Rose": [],
+   "Dina, Soul Steeper": [],
+   "Purity": [
+    "Flying"
+   ],
+   "Dimir House Guard": [
+    "Fear"
+   ],
+   "Shriekmaw": [
+    "Fear"
+   ],
+   "Vexing Shusher": [],
+   "Timeless Witness": [],
+   "Bilbo, Birthday Celebrant": [],
+   "Acidic Slime": []
+  },
+  "ground": [
+   "Tamanoa",
+   "Rhox Faithmender",
+   "Vito, Thorn of the Dusk Rose",
+   "Dina, Soul Steeper",
+   "Vexing Shusher",
+   "Timeless Witness",
+   "Bilbo, Birthday Celebrant",
+   "Acidic Slime"
+  ],
+  "mentions": [
+   "Manabarbs(m)",
+   "City of Brass(m)",
+   "Battlefield Forge(ms)",
+   "Pyrohemia(m)",
+   "Living Wish(m)",
+   "Spellshock(m)",
+   "Rolling Earthquake(m)",
+   "Green Sun's Zenith(m)"
+  ]
+ },
+ "pirates": {
+  "creatures": {
+   "Daring Buccaneer": [],
+   "Corsair Captain": [],
+   "Kitesail Larcenist": [
+    "Flying"
+   ],
+   "Malcolm, the Eyes": [
+    "Flying"
+   ],
+   "Staunch Crewmate": [],
+   "Adaptive Automaton": [],
+   "Goblin Tomb Raider": [],
+   "Metallic Mimic": [],
+   "Dire Fleet Captain": [],
+   "Forerunner of the Coalition": [],
+   "Siren Stormtamer": [
+    "Flying"
+   ]
+  },
+  "ground": [
+   "Daring Buccaneer",
+   "Corsair Captain",
+   "Staunch Crewmate",
+   "Adaptive Automaton",
+   "Goblin Tomb Raider",
+   "Metallic Mimic",
+   "Dire Fleet Captain",
+   "Forerunner of the Coalition"
+  ],
+  "mentions": [
+   "Aether Vial(m)",
+   "Secluded Courtyard(m)",
+   "Unclaimed Territory(m)"
+  ]
+ },
+ "redelem": {
+  "creatures": {
+   "Hellspark Elemental": [],
+   "Spark Elemental": [],
+   "Flamekin Bladewhirl": [],
+   "Ball Lightning": [],
+   "Incandescent Soulstoke": [],
+   "Blistering Firecat": [],
+   "Nova Chaser": [],
+   "Sunspine Lynx": [],
+   "Thunderkin Awakener": [],
+   "Metallic Mimic": []
+  },
+  "ground": [
+   "Hellspark Elemental",
+   "Spark Elemental",
+   "Flamekin Bladewhirl",
+   "Ball Lightning",
+   "Incandescent Soulstoke",
+   "Blistering Firecat",
+   "Nova Chaser",
+   "Sunspine Lynx",
+   "Thunderkin Awakener",
+   "Metallic Mimic"
+  ],
+  "mentions": [
+   "Legion Leadership(m)"
+  ]
+ },
+ "sea": {
+  "creatures": {
+   "Trench Gorger": [],
+   "Summon: Leviathan": [],
+   "Sin, Unending Cataclysm": [
+    "Flying"
+   ],
+   "Lorthos, the Tidemaker": [],
+   "Serpent of Yawning Depths": [],
+   "Koma, World-Eater": [],
+   "Spawning Kraken": [],
+   "Hullbreaker Horror": [],
+   "Brinelin, the Moon Kraken": []
+  },
+  "ground": [
+   "Trench Gorger",
+   "Summon: Leviathan",
+   "Lorthos, the Tidemaker",
+   "Serpent of Yawning Depths",
+   "Koma, World-Eater",
+   "Spawning Kraken",
+   "Hullbreaker Horror",
+   "Brinelin, the Moon Kraken"
+  ],
+  "mentions": [
+   "Utopia Sprawl(m)",
+   "Misty Rainforest(m)",
+   "Worn Powerstone(m)",
+   "Kiora Bests the Sea God(m)",
+   "Whelming Wave(m)",
+   "Windswept Heath(m)",
+   "Flooded Grove(m)",
+   "Hedge Maze(m)",
+   "Flooded Strand(m)"
+  ]
+ },
+ "selesnyav2": {
+  "creatures": {
+   "Ageless Entity": [],
+   "Blossoming Bogbeast": [],
+   "Nykthos Paragon": [],
+   "Llanowar Elves": [],
+   "Elvish Mystic": [],
+   "Priest of Titania": [],
+   "Elvish Archdruid": [],
+   "Craterhoof Behemoth": [],
+   "Fyndhorn Elves": []
+  },
+  "ground": [
+   "Ageless Entity",
+   "Blossoming Bogbeast",
+   "Nykthos Paragon",
+   "Llanowar Elves",
+   "Elvish Mystic",
+   "Priest of Titania",
+   "Elvish Archdruid",
+   "Craterhoof Behemoth",
+   "Fyndhorn Elves"
+  ],
+  "mentions": [
+   "Feed the Clan(m)",
+   "Genesis Wave(m)",
+   "Blighted Steppe(m)",
+   "Wirewood Lodge(m)"
+  ]
+ },
+ "shadowborn": {
+  "creatures": {
+   "Shadowborn Apostle": [],
+   "Sire of Insanity": [],
+   "Reaper from the Abyss": [
+    "Flying"
+   ],
+   "Abhorrent Overlord": [
+    "Flying"
+   ],
+   "Jetmir, Nexus of Revels": []
+  },
+  "ground": [
+   "Shadowborn Apostle",
+   "Sire of Insanity",
+   "Jetmir, Nexus of Revels"
+  ],
+  "mentions": [
+   "Thrumming Stone(m)",
+   "Diabolic Intent(m)",
+   "Culling the Weak(m)"
+  ]
+ },
+ "slivers": {
+  "creatures": {
+   "Cloudshredder Sliver": [
+    "Flying"
+   ],
+   "Crystalline Sliver": [],
+   "Galerider Sliver": [
+    "Flying"
+   ],
+   "Hatchery Sliver": [],
+   "Hibernation Sliver": [],
+   "Leeching Sliver": [],
+   "Muscle Sliver": [],
+   "Plated Sliver": [],
+   "Predatory Sliver": [],
+   "Sinew Sliver": [],
+   "Striking Sliver": []
+  },
+  "ground": [
+   "Crystalline Sliver",
+   "Hatchery Sliver",
+   "Hibernation Sliver",
+   "Leeching Sliver",
+   "Muscle Sliver",
+   "Plated Sliver",
+   "Predatory Sliver",
+   "Sinew Sliver",
+   "Striking Sliver"
+  ],
+  "mentions": [
+   "Aether Vial(m)",
+   "Ancient Ziggurat(m)",
+   "Cavern of Souls(m)",
+   "Mutavault(m)",
+   "Secluded Courtyard(m)",
+   "Sliver Hive(m)",
+   "Thrumming Hivepool(m)",
+   "Unclaimed Territory(m)"
+  ]
+ },
+ "snow": {
+  "creatures": {
+   "Rimefeather Owl": [
+    "Flying"
+   ],
+   "Boreal Druid": [],
+   "Abominable Treefolk": [],
+   "Frost Augur": [],
+   "Ice-Fang Coatl": [
+    "Flying"
+   ],
+   "Jorn, God of Winter": [],
+   "Rimescale Dragon": [
+    "Flying"
+   ]
+  },
+  "ground": [
+   "Boreal Druid",
+   "Abominable Treefolk",
+   "Frost Augur",
+   "Jorn, God of Winter"
+  ],
+  "mentions": [
+   "Skred(m)",
+   "Coldsteel Heart(m)",
+   "Marit Lage's Slumber(m)"
+  ]
+ },
+ "soldiers": {
+  "creatures": {
+   "Champion of the Parish": [],
+   "Field Marshal": [],
+   "Thalia, Guardian of Thraben": [],
+   "Thalia's Lieutenant": [],
+   "Rick, Steadfast Leader": [],
+   "Esper Sentinel": [],
+   "Coppercoat Vanguard": [],
+   "Recruitment Officer": [],
+   "Jirina, Dauntless General": [],
+   "Harbin, Vanguard Aviator": [
+    "Flying"
+   ],
+   "General Kudro of Drannith": [],
+   "Cathar Commando": [],
+   "Brutal Cathar": [],
+   "King Darien XLVIII": [],
+   "Ranger-Captain of Eos": [],
+   "Recruiter of the Guard": []
+  },
+  "ground": [
+   "Champion of the Parish",
+   "Field Marshal",
+   "Thalia, Guardian of Thraben",
+   "Thalia's Lieutenant",
+   "Rick, Steadfast Leader",
+   "Esper Sentinel",
+   "Coppercoat Vanguard",
+   "Recruitment Officer",
+   "Jirina, Dauntless General",
+   "General Kudro of Drannith",
+   "Cathar Commando",
+   "Brutal Cathar",
+   "King Darien XLVIII",
+   "Ranger-Captain of Eos",
+   "Recruiter of the Guard"
+  ],
+  "mentions": [
+   "Aether Vial(m)",
+   "Unclaimed Territory(m)",
+   "Secluded Courtyard(m)",
+   "Fortified Beachhead(m)",
+   "Cavern of Souls(m)",
+   "Silent Clearing(m)",
+   "Unexpectedly Absent(s)"
+  ]
+ },
+ "spirits": {
+  "creatures": {
+   "Geist of Saint Traft": [],
+   "Drogskol Captain": [
+    "Flying"
+   ],
+   "Supreme Phantom": [
+    "Flying"
+   ],
+   "Spirit of the Labyrinth": [],
+   "Skyclave Apparition": [],
+   "Millicent, Restless Revenant": [
+    "Flying"
+   ],
+   "Patrician Geist": [
+    "Flying"
+   ],
+   "Mausoleum Wanderer": [
+    "Flying"
+   ],
+   "Shacklegeist": [
+    "Flying"
+   ],
+   "Usher of the Fallen": [],
+   "White Orchid Phantom": [
+    "Flying"
+   ],
+   "Metallic Mimic": []
+  },
+  "ground": [
+   "Geist of Saint Traft",
+   "Spirit of the Labyrinth",
+   "Skyclave Apparition",
+   "Usher of the Fallen",
+   "Metallic Mimic"
+  ],
+  "mentions": [
+   "Lingering Souls(m)",
+   "Flooded Strand(m)",
+   "Aether Vial(m)",
+   "Unclaimed Territory(m)",
+   "Secluded Courtyard(m)"
+  ]
+ },
+ "stompy": {
+  "creatures": {
+   "Apex Altisaur": [],
+   "Craterhoof Behemoth": [],
+   "Elderscale Wurm": [],
+   "Elvish Archdruid": [],
+   "Elvish Mystic": [],
+   "Fyndhorn Elves": [],
+   "Hornet Queen": [
+    "Flying"
+   ],
+   "Llanowar Elves": [],
+   "Priest of Titania": [],
+   "Terastodon": [],
+   "Vaultborn Tyrant": [],
+   "Ghalta, Stampede Tyrant": [],
+   "Worldspine Wurm": []
+  },
+  "ground": [
+   "Apex Altisaur",
+   "Craterhoof Behemoth",
+   "Elderscale Wurm",
+   "Elvish Archdruid",
+   "Elvish Mystic",
+   "Fyndhorn Elves",
+   "Llanowar Elves",
+   "Priest of Titania",
+   "Terastodon",
+   "Vaultborn Tyrant",
+   "Ghalta, Stampede Tyrant",
+   "Worldspine Wurm"
+  ],
+  "mentions": [
+   "Call of the Wild(m)",
+   "Natural Order(m)",
+   "Turntimber Symbiosis(m)",
+   "World War Hulk(m)",
+   "Worldly Tutor(m)"
+  ]
+ },
+ "stuffy": {
+  "creatures": {
+   "Stuffy Doll": [],
+   "Nomads en-Kor": [],
+   "Mogg Maniac": [],
+   "Boros Reckoner": [],
+   "Shaman en-Kor": [],
+   "Screaming Nemesis": [],
+   "Spiteful Sliver": []
+  },
+  "ground": [
+   "Stuffy Doll",
+   "Nomads en-Kor",
+   "Mogg Maniac",
+   "Boros Reckoner",
+   "Shaman en-Kor",
+   "Screaming Nemesis",
+   "Spiteful Sliver"
+  ],
+  "mentions": [
+   "Blasphemous Act(m)",
+   "Chain Reaction(m)",
+   "Guilty Conscience(m)",
+   "Loran's Escape(m)",
+   "Forbidden Orchard(m)"
+  ]
+ },
+ "th": {
+  "creatures": {},
+  "ground": [],
+  "mentions": []
+ },
+ "vampires": {
+  "creatures": {
+   "Falkenrath Pit Fighter": [],
+   "Falkenrath Gorger": [],
+   "Legion Lieutenant": [],
+   "Stromkirk Captain": [],
+   "Stromkirk Condemned": [],
+   "Captivating Vampire": [],
+   "Bloodghast": [],
+   "Markov Baron": [],
+   "Asylum Visitor": [],
+   "Vampire of the Dire Moon": [],
+   "Vampire Socialite": [],
+   "Drana, Liberator of Malakir": [
+    "Flying"
+   ],
+   "Bloodline Keeper": [
+    "Flying"
+   ]
+  },
+  "ground": [
+   "Falkenrath Pit Fighter",
+   "Falkenrath Gorger",
+   "Legion Lieutenant",
+   "Stromkirk Captain",
+   "Stromkirk Condemned",
+   "Captivating Vampire",
+   "Bloodghast",
+   "Markov Baron",
+   "Asylum Visitor",
+   "Vampire of the Dire Moon",
+   "Vampire Socialite"
+  ],
+  "mentions": [
+   "Voldaren Estate(m)",
+   "Unclaimed Territory(m)",
+   "Aether Vial(m)",
+   "Secluded Courtyard(m)",
+   "Worldfire(s)"
+  ]
+ },
+ "whiteknights": {
+  "creatures": {
+   "Dauntless Bodyguard": [],
+   "Basri, Tomorrow's Champion": [],
+   "Venerable Knight": [],
+   "Worthy Knight": [],
+   "Accorder Paladin": [],
+   "Knight Exemplar": [],
+   "Benalish Marshal": [],
+   "Silverblade Paladin": [],
+   "Adeline, Resplendent Cathar": [],
+   "Hero of Bladehold": [],
+   "Kinsbaile Cavalier": []
+  },
+  "ground": [
+   "Dauntless Bodyguard",
+   "Basri, Tomorrow's Champion",
+   "Venerable Knight",
+   "Worthy Knight",
+   "Accorder Paladin",
+   "Knight Exemplar",
+   "Benalish Marshal",
+   "Silverblade Paladin",
+   "Adeline, Resplendent Cathar",
+   "Hero of Bladehold",
+   "Kinsbaile Cavalier"
+  ],
+  "mentions": [
+   "Aether Vial(m)",
+   "Swords to Plowshares(m)",
+   "Unexpectedly Absent(m)"
+  ]
+ },
+ "worldfire": {
+  "creatures": {
+   "Keldon Halberdier": []
+  },
+  "ground": [
+   "Keldon Halberdier"
+  ],
+  "mentions": [
+   "Worldfire(m)",
+   "Flooded Strand(m)"
+  ]
+ },
+ "zombies": {
+  "creatures": {
+   "Blood Scrivener": [],
+   "Gray Merchant of Asphodel": [],
+   "Undead Warchief": [],
+   "Death Baron": [],
+   "Dread Wanderer": [],
+   "Cemetery Reaper": [],
+   "Lord of the Undead": [],
+   "Gravecrawler": [],
+   "Lord of the Accursed": [],
+   "Diregraf Ghoul": [],
+   "Fleshbag Marauder": []
+  },
+  "ground": [
+   "Blood Scrivener",
+   "Gray Merchant of Asphodel",
+   "Undead Warchief",
+   "Death Baron",
+   "Dread Wanderer",
+   "Cemetery Reaper",
+   "Lord of the Undead",
+   "Gravecrawler",
+   "Lord of the Accursed",
+   "Diregraf Ghoul",
+   "Fleshbag Marauder"
+  ],
+  "mentions": [
+   "Culling the Weak(m)"
+  ]
+ }
+}

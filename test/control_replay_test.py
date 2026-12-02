@@ -1116,6 +1116,8 @@ def test_body_screens():
                                                                        "type') can never attack")
     check(cls(["20 Land", "4 Bear"]) == "ground", "class: a ground creature")
     check(cls(["20 Land", "4 Bird"]) == "evasive", "class: every creature flies")
+    cards["Shade"] = {"types": ["Creature"], "keywords": ["Shadow"], "oracle_text": ""}
+    check(cls(["20 Land", "4 Shade"]) == "ground", "class: shadow is not modelled by CanBlock, so it is ground")
     check(cls(["20 Land"], ["1 Bear"]) == "ground", "class: the side board counts (a wish reaches it)")
     check(cls(["20 Land", "4 Maker"]) == "ground" and cls(["20 Land", "1 Animate"]) == "ground"
           and cls(["20 Land", "1 Param"]) == "ground", "class: a token maker / animator / token param is unreviewed")

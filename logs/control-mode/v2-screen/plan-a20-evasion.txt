@@ -1,0 +1,22 @@
+plan: 1 schedule file(s) (Enchanted Evening), 200 control games, gauntlet 65 decks x 20 seeds (SUBSAMPLE: the first 20 game indices) (baseline logs/control-mode/baseline40-v2)
+  cap mode: none (every cell at max_turns 15; a cell is independent of W)
+  body screens: copy evasion (evasive: dragonstorm; no_attacker: mazesend, th), fold off
+  MEASURED cost model from /workspaces/MagicDeckTester/build/scratch/control-mode/ee_replay/pass1, /workspaces/MagicDeckTester/build/scratch/control-mode/ee_replay/pass2, /workspaces/MagicDeckTester/build/scratch/control-mode/ee_replay/pass3, /workspaces/MagicDeckTester/build/scratch/control-mode/ee_replay/pass4, /workspaces/MagicDeckTester/build/scratch/control-mode/ee_replay/pass5: 65 decks, 401916 games, 207.6 core-hours of cpu (cpu = a + b * rounds per game, per deck; an unkilled cell counts as 15 at a higher cap)
+
+  full schedules only: 934 distinct keys; cells: needed 304275, screened 137713 (rule 1), base unwon 0 (S2), cached 0, implied 0, body copy 2103 (+ 9869 waiting on a needed body-free cell); a parents-first pass could save at most 167895 of them
+    projected (x2.5 disrupted-game factor): 251.52 core-hours at the SHIPPED play settings (S5 default) = 10.48 h wall at 24 threads;  d3 b10: 157.68 core-hours = 6.57 h
+    MEASURED-cost projection: 223.20 core-hours = 9.30 h wall at 24 threads (new cells 223.20, re-runs 0.00)
+
+  full schedules + 'without kind X': 1806 distinct keys; cells: needed 688675, screened 335849 (rule 1), base unwon 0 (S2), cached 0, implied 0, body copy 3799 (+ 22197 waiting on a needed body-free cell); a parents-first pass could save at most 432130 of them
+    projected (x2.5 disrupted-game factor): 567.36 core-hours at the SHIPPED play settings (S5 default) = 23.64 h wall at 24 threads;  d3 b10: 357.86 core-hours = 14.91 h
+    MEASURED-cost projection: 505.88 core-hours = 21.08 h wall at 24 threads (new cells 505.88, re-runs 0.00)
+
+  PASS 1 of a parents-first make (--defer), full + 'without': 1806 distinct keys; cells: needed 256545, screened 335849 (rule 1), base unwon 0 (S2), cached 0, implied 0, body copy 3799 (+ 22197 waiting on a needed body-free cell); deferred 432130 (each later pass replays only those still needed once their parents are in)
+    projected (x2.5 disrupted-game factor): 275.47 core-hours at the SHIPPED play settings (S5 default) = 11.48 h wall at 24 threads;  d3 b10: 167.91 core-hours = 7.00 h
+    MEASURED-cost projection: 229.90 core-hours = 9.58 h wall at 24 threads (new cells 229.90, re-runs 0.00)
+  cache: 0 cells stored (0 at 15, 0 below 15; 0 killed, 0 unkilled); this plan's lookups: cached 0 (0 measured for these control games, 0 reused from another consumer), implied 0, needed 688675, deferred 0, screened 335849, base unwon 0; keys 1607, 195 shared by >= 2 control games (2172 key uses)
+
+  largest decks (with 'without'): gods 13948 cells 99.52 ch, snow 14627 cells 48.99 ch, hinata 14646 cells 47.60 ch, beasts 13493 cells 42.03 ch, cyclone 11925 cells 27.51 ch, melira 11186 cells 26.24 ch, landfall 14905 cells 18.89 ch, pd 14156 cells 18.87 ch, mazesend 5261 cells 18.01 ch, fivecolour 12113 cells 16.52 ch, extraturns 12458 cells 14.89 ch, stuffy 11280 cells 14.43 ch
+  control games: Enchanted Evening 200 games (their own cost is the games-make run's cpu, printed in its batch.out)
+  baseline at 40 seeds (to build: 0 of 65 decks): 0.00 core-hours at play settings, 0.00 at d3 b10
+  cost source per deck: measured

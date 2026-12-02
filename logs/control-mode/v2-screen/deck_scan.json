@@ -1,0 +1,1404 @@
+{
+ "alchemist": {
+  "file": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+  "creatures": [
+   "Accomplished Alchemist(ms)",
+   "Elvish Harbinger(m)",
+   "Ezuri, Renegade Leader(m)",
+   "Seedcradle Witch(m)",
+   "Arbor Elf(ms)",
+   "Galvanic Alchemist(s)",
+   "Trufflesnout(s)",
+   "Scholar of Athreos(s)",
+   "Eternal Witness(s)",
+   "Brindle Boar(s)"
+  ],
+  "mentions": [
+   "Living Wish(m)",
+   "Crab Umbra(m)",
+   "Utopia Sprawl(m)",
+   "Staff of Domination(m)",
+   "Feed the Clan(m)"
+  ],
+  "missing": []
+ },
+ "angels": {
+  "file": "decks/Angels/Angels.cod",
+  "creatures": [
+   "Lyra Dawnbringer(m)",
+   "Archangel of Thune(m)",
+   "Lyra, Archangel of Dawn(m)",
+   "Giada, Font of Hope(m)",
+   "Youthful Valkyrie(m)",
+   "Lightstall Inquisitor(m)",
+   "Bishop of Wings(m)",
+   "Righteous Valkyrie(m)",
+   "Resplendent Angel(m)"
+  ],
+  "mentions": [
+   "Serra the Benevolent(m)",
+   "Lightning Greaves(m)",
+   "Swords to Plowshares(m)",
+   "Unexpectedly Absent(m)",
+   "Seraph Sanctuary(m)"
+  ],
+  "missing": []
+ },
+ "antilife": {
+  "file": "decks/Anti-Lifegain/Anti-Lifegain.cod",
+  "creatures": [
+   "Skyshroud Cutter(m)",
+   "Birds of Paradise(m)",
+   "Plague Drone(m)",
+   "Ignoble Hierarch(m)"
+  ],
+  "mentions": [
+   "Swords to Plowshares(m)",
+   "Invigorate(m)",
+   "Windswept Heath(m)",
+   "Enlightened Tutor(m)"
+  ],
+  "missing": []
+ },
+ "auras": {
+  "file": "decks/Auras/Auras.cod",
+  "creatures": [
+   "Kor Spiritdancer(m)",
+   "Light-Paws, Emperor's Voice(m)",
+   "Gladecover Scout(m)",
+   "Slippery Bogle(m)"
+  ],
+  "mentions": [
+   "Lion Umbra(m)",
+   "Ethereal Armor(m)",
+   "Rancor(m)",
+   "Daybreak Coronet(m)",
+   "Armadillo Cloak(m)",
+   "Hyena Umbra(m)",
+   "Spirit Mantle(m)",
+   "Spider Umbra(m)",
+   "Ancestral Mask(m)",
+   "Alpha Authority(m)",
+   "Gryff's Boon(m)",
+   "Audacity(m)",
+   "All That Glitters(m)",
+   "Spirit Link(m)"
+  ],
+  "missing": []
+ },
+ "beasts": {
+  "file": "decks/Beasts/Beasts.cod",
+  "creatures": [
+   "Thragtusk(m)",
+   "Krosan Warchief(m)",
+   "Elder Gargaroth(m)",
+   "Questing Beast(m)",
+   "Woodland Bellower(m)",
+   "Cragplate Baloth(m)",
+   "Craterhoof Behemoth(m)",
+   "Garruk's Packleader(m)",
+   "Garruk's Harbinger(m)",
+   "Herald of Ilharg(m)",
+   "Migloz, Maze Crusher(m)",
+   "Bloated Contaminator(m)",
+   "Kaheera, the Orphanguard(ms)"
+  ],
+  "mentions": [
+   "Contested Cliffs(m)",
+   "Garruk, Primal Hunter(m)",
+   "Urza's Incubator(m)",
+   "Nykthos, Shrine to Nyx(m)",
+   "Utopia Sprawl(m)",
+   "Windswept Heath(m)",
+   "Cavern of Souls(m)"
+  ],
+  "missing": []
+ },
+ "boars": {
+  "file": "decks/Boars/Boars.cod",
+  "creatures": [
+   "Ilharg, the Raze-Boar(m)",
+   "End-Raze Forerunners(m)",
+   "Decimator of the Provinces(m)",
+   "Flinthoof Boar(m)",
+   "Zhur-Taa Druid(m)",
+   "Raggadragga, Goreguts Boss(m)",
+   "Birds of Paradise(m)",
+   "Herald of Ilharg(m)",
+   "Somberwald Sage(m)",
+   "Ignoble Hierarch(ms)"
+  ],
+  "mentions": [
+   "Lightning Greaves(ms)",
+   "Herald's Horn(m)",
+   "Windswept Heath(m)",
+   "Loxodon Warhammer(s)"
+  ],
+  "missing": [
+   "Territorial Boar",
+   "Nessian Boar",
+   "Archetype of Endurance"
+  ]
+ },
+ "breaching": {
+  "file": "decks/Breaching Dragonstorm/Breaching Dragonstorm.cod",
+  "creatures": [
+   "Maelstrom Wanderer(m)",
+   "Annoyed Altisaur(m)",
+   "Sakashima's Protege(m)",
+   "Boarding Party(m)"
+  ],
+  "mentions": [
+   "Breaching Dragonstorm(m)",
+   "Call Forth the Tempest(m)"
+  ],
+  "missing": []
+ },
+ "bruna": {
+  "file": "decks/Bruna/Bruna.cod",
+  "creatures": [
+   "Somberwald Sage(m)",
+   "Birds of Paradise(m)",
+   "Bruna, Light of Alabaster(ms)",
+   "Avacyn's Pilgrim(m)",
+   "Mother of Runes(m)",
+   "Linvala, Shield of Sea Gate(s)",
+   "Troyan, Gutsy Explorer(s)",
+   "Vexing Shusher(s)"
+  ],
+  "mentions": [
+   "Eldrazi Conscription(m)",
+   "Lightning Greaves(m)",
+   "Prodigious Growth(m)",
+   "Glittering Wish(m)",
+   "Mythic Proportions(m)",
+   "Colossification(m)",
+   "Arcanum Wings(m)",
+   "Boseiju, Who Endures(m)",
+   "Indrik Umbra(s)",
+   "Almost Perfect(s)",
+   "Unflinching Courage(s)",
+   "Detention Sphere(s)",
+   "Steel of the Godhead(s)"
+  ],
+  "missing": []
+ },
+ "burn": {
+  "file": "decks/Burn/Burn.txt",
+  "creatures": [
+   "Monastery Swiftspear(m)",
+   "Goblin Guide(m)",
+   "Eidolon of the Great Revel(m)"
+  ],
+  "mentions": [
+   "Searing Blaze(m)",
+   "Searing Blood(m)"
+  ],
+  "missing": []
+ },
+ "colossus": {
+  "file": "decks/Colossus Hammer/Colossus Hammer.cod",
+  "creatures": [
+   "Ardenn, Intrepid Archaeologist(m)",
+   "Swiftblade Vindicator(m)",
+   "Raubahn, Bull of Ala Mhigo(m)",
+   "Kor Duelist(m)",
+   "Speaker of the Heavens(m)",
+   "Lizard Blades(m)",
+   "Adelbert Steiner(s)"
+  ],
+  "mentions": [
+   "Forge Anew(m)",
+   "Sigarda's Aid(m)",
+   "Loxodon Warhammer(m)",
+   "Colossus Hammer(m)",
+   "Dragonfire Blade(m)",
+   "Magnetic Theft(m)",
+   "Path to Exile(m)",
+   "Steelshaper's Gift(m)"
+  ],
+  "missing": [
+   "Beloved Princess",
+   "Danitha Capashen, Paragon",
+   "Outlaw Medic",
+   "Giott, King of the Dwarves",
+   "Rabbit Battery"
+  ]
+ },
+ "creature_giving": {
+  "file": "decks/Creature Giving/Creature Giving.cod",
+  "creatures": [
+   "Hunted Phantasm(m)",
+   "Suture Priest(m)",
+   "Massacre Wurm(m)",
+   "Soul Warden(m)",
+   "Essence Warden(m)",
+   "Varchild's War-Riders(m)",
+   "Birds of Paradise(m)"
+  ],
+  "mentions": [
+   "Forbidden Orchard(m)",
+   "City of Brass(m)",
+   "Defense of the Heart(m)",
+   "Windswept Heath(m)",
+   "Enlightened Tutor(m)",
+   "Misty Rainforest(m)"
+  ],
+  "missing": []
+ },
+ "creatureburn": {
+  "file": "decks/Creature Burn/Creature Burn.cod",
+  "creatures": [
+   "Ball Lightning(m)",
+   "Cinder Pyromancer(m)",
+   "Figure of Destiny(m)",
+   "Goblin Fireslinger(m)",
+   "Hellspark Elemental(m)",
+   "Keldon Champion(m)",
+   "Keldon Marauders(m)",
+   "Spark Elemental(m)",
+   "Vulshok Sorcerer(m)"
+  ],
+  "mentions": [
+   "Browbeat(m)",
+   "Flame Javelin(m)",
+   "Searing Blaze(m)",
+   "Teetering Peaks(m)"
+  ],
+  "missing": []
+ },
+ "critter": {
+  "file": "decks/Critter Lifegain/Critter Lifegain.cod",
+  "creatures": [
+   "Soul Warden(m)",
+   "Soul's Attendant(m)",
+   "Serra Ascendant(m)",
+   "Ajani's Pridemate(m)",
+   "Voice of the Blessed(m)",
+   "Ocelot Pride(m)",
+   "Daxos, Blessed by the Sun(m)",
+   "Archangel of Thune(m)",
+   "Heliod, Sun-Crowned(m)",
+   "Auriok Champion(m)",
+   "Ranger-Captain of Eos(m)"
+  ],
+  "mentions": [
+   "Ajani, Strength of the Pride(m)",
+   "Unexpectedly Absent(m)"
+  ],
+  "missing": []
+ },
+ "cyclone": {
+  "file": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+  "creatures": [
+   "Emrakul, the Aeons Torn(m)",
+   "Ulamog, the Ceaseless Hunger(m)",
+   "Street Wraith(m)",
+   "Curator of Mysteries(m)",
+   "Ulamog, the Infinite Gyre(m)"
+  ],
+  "mentions": [
+   "Unpredictable Cyclone(m)",
+   "Remand(m)",
+   "Toxic Deluge(m)",
+   "Long-Term Plans(ms)"
+  ],
+  "missing": [
+   "Architects of Will"
+  ]
+ },
+ "dragons": {
+  "file": "decks/Dragons/Dragons.cod",
+  "creatures": [
+   "Atsushi, the Blazing Sky(m)",
+   "Inferno of the Star Mounts(m)",
+   "Scourge of Valkas(m)",
+   "Utvara Hellkite(m)",
+   "Lathliss, Dragon Queen(m)",
+   "Dragonspeaker Shaman(m)",
+   "Glorybringer(m)"
+  ],
+  "mentions": [
+   "Dragon Tempest(m)",
+   "Urza's Incubator(m)",
+   "Fire Diamond(m)",
+   "Lightning Greaves(m)",
+   "Haven of the Spirit Dragon(m)"
+  ],
+  "missing": []
+ },
+ "dragonstorm": {
+  "file": "decks/Dragonstorm/Dragonstorm.cod",
+  "creatures": [
+   "Scourge of Valkas(m)",
+   "Dragonlord Kolaghan(m)",
+   "Karrthus, Tyrant of Jund(m)",
+   "Utvara Hellkite(m)",
+   "Lathliss, Dragon Queen(m)"
+  ],
+  "mentions": [
+   "Dragonstorm(m)",
+   "Unclaimed Territory(m)"
+  ],
+  "missing": []
+ },
+ "edf": {
+  "file": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+  "creatures": [
+   "Eldrazi Displacer(ms)",
+   "Emiel the Blessed(m)",
+   "Cloud of Faeries(ms)",
+   "Peregrine Drake(m)",
+   "Vexing Shusher(s)",
+   "Essence Depleter(s)",
+   "Dimensional Infiltrator(s)"
+  ],
+  "mentions": [
+   "Conservatory(m)",
+   "Kitchen(m)",
+   "Training Grounds(m)",
+   "Living Wish(m)",
+   "Eladamri's Call(m)"
+  ],
+  "missing": []
+ },
+ "elementals": {
+  "file": "decks/Landfall Elementals/Landfall Elementals.cod",
+  "creatures": [
+   "Risen Reef(m)",
+   "Akoum Hellhound(m)",
+   "Brushfire Elemental(m)",
+   "Flamekin Harbinger(m)",
+   "Fulminator Mage(m)",
+   "Mossborn Hydra(m)",
+   "Smokebraider(m)",
+   "Fury(m)",
+   "Incandescent Soulstoke(m)",
+   "Metallic Mimic(m)",
+   "Foundation Breaker(m)"
+  ],
+  "mentions": [
+   "Secluded Courtyard(m)",
+   "Terramorphic Expanse(m)",
+   "Aether Vial(m)",
+   "Unclaimed Territory(m)"
+  ],
+  "missing": [
+   "Mulldrifter"
+  ]
+ },
+ "elves": {
+  "file": "decks/Elves/Elves.cod",
+  "creatures": [
+   "Immaculate Magistrate(m)",
+   "Joraga Warcaller(m)",
+   "Llanowar Elves(m)",
+   "Elvish Archdruid(m)",
+   "Priest of Titania(m)",
+   "Elvish Mystic(m)",
+   "Allosaurus Shepherd(m)",
+   "Taunting Elf(m)",
+   "Elvish Clancaller(m)",
+   "Ezuri, Renegade Leader(m)",
+   "Galadhrim Brigade(m)",
+   "Leaf-Crowned Visionary(m)",
+   "Marwyn, the Nurturer(m)"
+  ],
+  "mentions": [
+   "Genesis Wave(m)",
+   "Concordant Crossroads(m)",
+   "Wirewood Lodge(m)",
+   "Cavern of Souls(m)"
+  ],
+  "missing": []
+ },
+ "extraturns": {
+  "file": "decks/Extra Turns/Extra Turns.cod",
+  "creatures": [
+   "Emrakul, the Aeons Torn(m)",
+   "Ulamog, the Ceaseless Hunger(m)"
+  ],
+  "mentions": [
+   "Part the Waterveil(m)",
+   "Expropriate(m)"
+  ],
+  "missing": []
+ },
+ "fivecolour": {
+  "file": "decks/Five Colour/Five Colour.cod",
+  "creatures": [
+   "Faeburrow Elder(m)",
+   "Birds of Paradise(m)",
+   "Maelstrom Archangel(m)",
+   "Progenitus(m)",
+   "Garth One-Eye(m)",
+   "Two-Headed Hellkite(m)",
+   "Cosmic Spider-Man(m)",
+   "Deathrite Shaman(m)",
+   "Bloom Tender(m)"
+  ],
+  "mentions": [
+   "Jared Carthalion(m)",
+   "Lightning Greaves(m)",
+   "Nicol Bolas, Planeswalker(m)",
+   "Windswept Heath(m)",
+   "Misty Rainforest(m)",
+   "Oko, Thief of Crowns(m)",
+   "Ancient Cornucopia(m)"
+  ],
+  "missing": []
+ },
+ "fluctuator": {
+  "file": "decks/Fluctuator/Fluctuator.cod",
+  "creatures": [
+   "Drannith Stinger(m)",
+   "Hollow One(m)"
+  ],
+  "mentions": [
+   "Forsake the Worldly(m)",
+   "Enlightened Tutor(m)",
+   "Unearth(m)"
+  ],
+  "missing": []
+ },
+ "fungusv3": {
+  "file": "decks/Fungus/Fungus.cod",
+  "creatures": [
+   "Brightcap Badger(m)",
+   "Sporecrown Thallid(m)",
+   "Undercellar Myconid(m)",
+   "Thallid(m)",
+   "Shroofus Sproutsire(m)",
+   "Utopia Mycon(m)"
+  ],
+  "mentions": [
+   "Beastmaster Ascension(m)",
+   "Saproling Burst(m)",
+   "Saproling Migration(m)",
+   "Doubling Season(m)",
+   "Concordant Crossroads(m)"
+  ],
+  "missing": []
+ },
+ "galadriel": {
+  "file": "decks/Galadriel/Galadriel.cod",
+  "creatures": [
+   "Galadriel of Lothl\u00f3rien(m)"
+  ],
+  "mentions": [
+   "The Grey Havens(m)",
+   "Rumble Arena(m)"
+  ],
+  "missing": []
+ },
+ "giants": {
+  "file": "decks/Giants/Giants.cod",
+  "creatures": [
+   "Inferno Titan(m)",
+   "Sunrise Sovereign(m)",
+   "Giant Harbinger(ms)",
+   "Borderland Behemoth(m)",
+   "Hamletback Goliath(m)",
+   "Stinkdrinker Daredevil(m)",
+   "Surtland Flinger(m)",
+   "Tectonic Giant(m)"
+  ],
+  "mentions": [
+   "Lightning Greaves(m)",
+   "Fire Diamond(m)",
+   "Pyroclasm(m)"
+  ],
+  "missing": [
+   "Dragon Breath"
+  ]
+ },
+ "goblins": {
+  "file": "decks/Goblins/Goblins.cod",
+  "creatures": [
+   "Muxus, Goblin Grandee(m)",
+   "Rundvelt Hordemaster(m)",
+   "Twinshot Sniper(m)",
+   "Siege-Gang Commander(m)",
+   "Goblin Lackey(m)",
+   "Goblin Piledriver(m)",
+   "Goblin Matron(m)",
+   "Goblin King(m)",
+   "Goblin Chieftain(m)",
+   "Mogg War Marshal(m)",
+   "Goblin Warchief(m)",
+   "Skirk Prospector(m)",
+   "Goblin Chainwhirler(m)",
+   "Stingscourger(m)",
+   "Krenko, Mob Boss(m)",
+   "Pashalik Mons(m)"
+  ],
+  "mentions": [
+   "Aether Vial(m)",
+   "Three Tree City(m)",
+   "Cavern of Souls(m)"
+  ],
+  "missing": [
+   "Experimental Frenzy"
+  ]
+ },
+ "gods": {
+  "file": "decks/Gods/Gods.cod",
+  "creatures": [
+   "Keranos, God of Storms(m)",
+   "Mogis, God of Slaughter(m)",
+   "Phenax, God of Deception(m)",
+   "Golgari Grave-Troll(m)",
+   "Stinkweed Imp(m)",
+   "Xenagos, God of Revels(m)",
+   "Iroas, God of Victory(m)",
+   "Nylea, God of the Hunt(m)",
+   "Pharika, God of Affliction(m)",
+   "Purphoros, God of the Forge(m)",
+   "Magus of the Bazaar(m)",
+   "Klothys, God of Destiny(m)",
+   "Purphoros, Bronze-Blooded(m)",
+   "Kruphix, God of Horizons(m)",
+   "Karametra, God of Harvests(m)",
+   "Athreos, God of Passage(m)",
+   "Athreos, Shroud-Veiled(m)",
+   "Ephara, God of the Polis(m)",
+   "Heliod, Sun-Crowned(s)"
+  ],
+  "mentions": [
+   "City of Brass(m)",
+   "Replenish(m)"
+  ],
+  "missing": [
+   "Heliod, God of the Sun",
+   "Thassa, Deep-Dwelling",
+   "Thassa, God of the Sea",
+   "Erebos, Bleak-Hearted",
+   "Erebos, God of the Dead",
+   "Nylea, Keen-Eyed"
+  ]
+ },
+ "hinata": {
+  "file": "decks/Hinata/Hinata.cod",
+  "creatures": [
+   "Hinata, Dawn-Crowned(m)",
+   "Ornithopter of Paradise(m)"
+  ],
+  "mentions": [
+   "Distorting Wake(m)",
+   "Forbidden Orchard(m)",
+   "Icy Blast(m)",
+   "Soulfire Eruption(m)",
+   "Remand(m)",
+   "Magma Opus(ms)"
+  ],
+  "missing": [
+   "Aether Gale",
+   "Dregs of Sorrow",
+   "Profane Command",
+   "Kozilek's Command",
+   "Inscription of Insight",
+   "Mystic Confluence",
+   "Sublime Epiphany",
+   "Illithid Harvester // Plant Tadpoles"
+  ]
+ },
+ "hydras": {
+  "file": "decks/Hydras/Hydras.cod",
+  "creatures": [
+   "Kalonian Hydra(m)",
+   "Neverwinter Hydra(m)",
+   "Primordial Hydra(m)",
+   "Steelbane Hydra(m)",
+   "Voracious Hydra(m)",
+   "Gargos, Vicious Watcher(m)"
+  ],
+  "mentions": [
+   "Nissa, Who Shakes the World(m)",
+   "Gauntlet of Power(m)",
+   "Lightning Greaves(m)",
+   "Garruk, Primal Hunter(m)"
+  ],
+  "missing": []
+ },
+ "jumbo": {
+  "file": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+  "creatures": [
+   "Voyaging Satyr(m)",
+   "Arbor Elf(m)",
+   "Jumbo Cactuar(m)",
+   "Nylea, God of the Hunt(m)",
+   "Surrak and Goreclaw(m)"
+  ],
+  "mentions": [
+   "Lightning Greaves(m)",
+   "Chariot of Victory(m)",
+   "Utopia Sprawl(m)",
+   "Green Sun's Zenith(m)",
+   "Tooth and Nail(m)",
+   "Finale of Devastation(ms)"
+  ],
+  "missing": [
+   "Haunted Cloak"
+  ]
+ },
+ "kithkin": {
+  "file": "decks/Kithkin/Kithkin.cod",
+  "creatures": [
+   "Wizened Cenn(m)",
+   "Cenn's Heir(m)",
+   "Goldmeadow Stalwart(m)",
+   "Figure of Destiny(m)",
+   "Adaptive Automaton(m)",
+   "Metallic Mimic(m)",
+   "Knight of Meadowgrain(m)",
+   "Kinsbaile Borderguard(m)"
+  ],
+  "mentions": [
+   "Militia's Pride(m)",
+   "Unexpectedly Absent(m)",
+   "Aether Vial(m)",
+   "Mutavault(m)"
+  ],
+  "missing": []
+ },
+ "kittyv3": {
+  "file": "decks/Kitty Equipment/Kitty Equipment.cod",
+  "creatures": [
+   "Adelbert Steiner(m)",
+   "Dwalin, Weaponmaster(m)",
+   "Puresteel Paladin(m)",
+   "Sram, Senior Edificer(m)",
+   "Cid, Freeflier Pilot(s)",
+   "K\u00edli the Resourceful(s)",
+   "Kor Duelist(s)",
+   "Armored Skyhunter(s)"
+  ],
+  "mentions": [
+   "Sigarda's Aid(m)",
+   "Ancient Den(m)",
+   "Cathar's Shield(m)",
+   "Accorder's Shield(m)",
+   "Dragonfire Blade(m)",
+   "Bone Saw(m)",
+   "Colossus Hammer(m)",
+   "Kite Shield(m)",
+   "Deconstruction Hammer(m)",
+   "Golem-Skin Gauntlets(m)",
+   "Skateboard(m)",
+   "Spidersilk Net(m)",
+   "Shadowspear(m)",
+   "Adaptive Omnitool(s)",
+   "Bonesplitter(s)",
+   "O-Naginata(s)",
+   "Umezawa's Jitte(s)"
+  ],
+  "missing": [
+   "Bloodforged Battle-Axe",
+   "Eater of Virtue",
+   "Lavaspur Boots",
+   "Bureau Headmaster",
+   "Wrecking Ball Arm",
+   "Greataxe",
+   "Halvar, God of Battle",
+   "Danitha Capashen, Paragon",
+   "Sokka, Swordmaster",
+   "Swordsman's Steel",
+   "Team Pennant",
+   "Leyline Axe",
+   "Thran Power Suit",
+   "Masterwork of Ingenuity"
+  ]
+ },
+ "knights": {
+  "file": "decks/Knights/Knights.cod",
+  "creatures": [
+   "Dauntless Bodyguard(m)",
+   "Venerable Knight(m)",
+   "Worthy Knight(m)",
+   "Acclaimed Contender(m)",
+   "Knight Exemplar(m)",
+   "Adeline, Resplendent Cathar(m)",
+   "Benalish Marshal(m)",
+   "Inspiring Veteran(m)",
+   "Haytham Kenway(m)",
+   "Marshal of Zhalfir(m)",
+   "Hero of Bladehold(s)",
+   "Valiant Knight(s)",
+   "Kinsbaile Cavalier(s)",
+   "Accorder Paladin(s)"
+  ],
+  "mentions": [
+   "Aether Vial(m)",
+   "Unclaimed Territory(m)",
+   "Secluded Courtyard(m)",
+   "Oblivion Ring(s)",
+   "Unexpectedly Absent(s)"
+  ],
+  "missing": [
+   "Student of Warfare"
+  ]
+ },
+ "landfall": {
+  "file": "decks/Landfall/Landfall.cod",
+  "creatures": [
+   "Rampaging Baloths(m)",
+   "Avenger of Zendikar(m)",
+   "Primeval Titan(m)",
+   "Phylath, World Sculptor(m)",
+   "Courser of Kruphix(m)",
+   "Omnath, Locus of Rage(m)",
+   "Terastodon(m)"
+  ],
+  "mentions": [
+   "Evolving Wilds(m)",
+   "Genesis Wave(m)",
+   "Haunted Fengraf(m)",
+   "Terramorphic Expanse(m)"
+  ],
+  "missing": []
+ },
+ "lhc": {
+  "file": "decks/Lifegain Heliod Combo/Lifegain Heliod Combo.cod",
+  "creatures": [
+   "Soul Warden(m)",
+   "Soul's Attendant(m)",
+   "Heliod, Sun-Crowned(m)",
+   "Walking Ballista(m)",
+   "Voice of the Blessed(m)",
+   "Auriok Champion(m)",
+   "Serra Ascendant(m)",
+   "Ranger-Captain of Eos(m)",
+   "Ajani's Pridemate(ms)",
+   "Martyr of Sands(ms)"
+  ],
+  "mentions": [
+   "Ajani, Strength of the Pride(m)",
+   "Abiding Grace(m)",
+   "Unexpectedly Absent(m)",
+   "Emeria, the Sky Ruin(m)"
+  ],
+  "missing": []
+ },
+ "martyr": {
+  "file": "decks/Martyr Lifegain/Martyr Lifegain.cod",
+  "creatures": [
+   "Lurrus of the Dream-Den(m)",
+   "Ranger of Eos(m)",
+   "Ranger-Captain of Eos(m)",
+   "Serra Ascendant(m)",
+   "Martyr of Sands(m)",
+   "Speaker of the Heavens(m)",
+   "Squadron Hawk(m)",
+   "Kami of False Hope(m)",
+   "Thraben Inspector(m)",
+   "Mother of Runes(m)",
+   "Curious Farm Animals(m)",
+   "Enduring Innocence(m)"
+  ],
+  "mentions": [
+   "Swords to Plowshares(m)",
+   "Unexpectedly Absent(m)",
+   "Abiding Grace(m)",
+   "Umezawa's Jitte(m)"
+  ],
+  "missing": []
+ },
+ "mazesend": {
+  "file": "decks/Maze's End/Maze's End.cod",
+  "creatures": [],
+  "mentions": [
+   "Heap Gate(m)",
+   "Baldur's Gate(m)",
+   "Basilisk Gate(m)",
+   "Gates Ablaze(m)",
+   "Archdruid's Charm(m)",
+   "Talon Gates of Madara(m)",
+   "The Black Gate(m)"
+  ],
+  "missing": []
+ },
+ "melira": {
+  "file": "decks/Melira Pod/Melira Pod.cod",
+  "creatures": [
+   "Melira, Sylvok Outcast(m)",
+   "Kitchen Finks(m)",
+   "Murderous Redcap(m)",
+   "Ignoble Hierarch(m)",
+   "Reveillark(m)",
+   "Voice of Resurgence(m)",
+   "Reclamation Sage(m)",
+   "Ranger of Eos(m)",
+   "Ravenous Chupacabra(m)",
+   "Carrion Feeder(m)",
+   "Recruiter of the Guard(m)",
+   "Birds of Paradise(m)",
+   "Felidar Guardian(m)",
+   "Scavenging Ooze(m)",
+   "Vizier of Remedies(m)",
+   "Severance Priest(m)",
+   "Bloodthrone Vampire(m)",
+   "Celes, Rune Knight(m)"
+  ],
+  "mentions": [
+   "Birthing Pod(m)",
+   "Chord of Calling(m)"
+  ],
+  "missing": []
+ },
+ "merfolk": {
+  "file": "decks/Merfolk/Merfolk.cod",
+  "creatures": [
+   "Lord of Atlantis(m)",
+   "Master of the Pearl Trident(m)",
+   "Vodalian Hexcatcher(m)",
+   "Silvergill Adept(m)",
+   "Phantasmal Image(m)",
+   "Tide Shaper(m)",
+   "Cosi's Trickster(m)",
+   "Kumena's Speaker(m)",
+   "Merfolk Mistbinder(m)"
+  ],
+  "mentions": [
+   "Aether Vial(m)",
+   "Unclaimed Territory(m)",
+   "Secluded Courtyard(m)"
+  ],
+  "missing": []
+ },
+ "merfolkturns": {
+  "file": "decks/Merfolk Turns/Merfolk Turns.cod",
+  "creatures": [
+   "Emperor Mihail II(m)",
+   "Stonybrook Banneret(m)",
+   "Silvergill Douser(m)",
+   "Wanderwine Prophets(m)",
+   "Svyelun of Sea and Sky(m)",
+   "Merfolk Sovereign(m)",
+   "Rishadan Dockhand(m)",
+   "Seahunter(m)",
+   "Tidal Warrior(m)"
+  ],
+  "mentions": [
+   "Deeproot Pilgrimage(m)",
+   "Cavern of Souls(m)",
+   "Aether Vial(m)",
+   "Rogue's Passage(m)",
+   "Lightning Greaves(m)",
+   "Three Tree City(m)"
+  ],
+  "missing": []
+ },
+ "midrangeburn": {
+  "file": "decks/Midrange Burn/Midrange Burn.cod",
+  "creatures": [
+   "Monastery Swiftspear(m)",
+   "Chandra's Incinerator(m)",
+   "Grim Lavamancer(m)"
+  ],
+  "mentions": [
+   "Searing Blaze(m)",
+   "Chandra, Torch of Defiance(m)"
+  ],
+  "missing": []
+ },
+ "mill": {
+  "file": "decks/Mill/Mill.cod",
+  "creatures": [
+   "Hedron Crab(m)",
+   "Ruin Crab(m)"
+  ],
+  "mentions": [
+   "Drown in the Loch(m)",
+   "Fatal Push(m)"
+  ],
+  "missing": []
+ },
+ "minotaur": {
+  "file": "decks/Minotaur/Minotaur.cod",
+  "creatures": [
+   "Boros Reckoner(m)",
+   "Fanatic of Mogis(m)",
+   "Rageblood Shaman(m)",
+   "Kragma Warcaller(m)",
+   "Deathbellow Raider(m)",
+   "Ragemonger(m)",
+   "Gnarled Scarhide(m)",
+   "Neheb, the Worthy(m)",
+   "Burning-Fist Minotaur(m)",
+   "Slaughter-Priest of Mogis(m)",
+   "Sethron, Hurloon General(m)"
+  ],
+  "mentions": [
+   "Unclaimed Territory(m)",
+   "Aether Vial(m)",
+   "Secluded Courtyard(m)",
+   "Cavern of Souls(m)"
+  ],
+  "missing": [
+   "Dragonskull Summit",
+   "Boros Strike-Captain"
+  ]
+ },
+ "mirrorwing": {
+  "file": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+  "creatures": [
+   "Mirrorwing Dragon(m)",
+   "Zada, Hedron Grinder(m)",
+   "Ignoble Hierarch(m)",
+   "Elvish Mystic(m)"
+  ],
+  "mentions": [
+   "Frontline Heroism(m)",
+   "Fists of Flame(m)",
+   "Gold Rush(m)",
+   "Oracle's Restoration(m)",
+   "Fortifying Draught(m)",
+   "Ancestral Anger(m)"
+  ],
+  "missing": []
+ },
+ "modernrwburn": {
+  "file": "decks/Modern RW Burn/Modern RW Burn.cod",
+  "creatures": [
+   "Goblin Guide(m)",
+   "Eidolon of the Great Revel(m)",
+   "Monastery Swiftspear(m)",
+   "Vexing Devil(s)"
+  ],
+  "mentions": [
+   "Searing Blaze(ms)",
+   "Boros Charm(m)"
+  ],
+  "missing": [
+   "Keening Apparition",
+   "War Priest of Thune",
+   "Wear // Tear",
+   "Smash to Smithereens",
+   "Blood Moon",
+   "Kor Firewalker"
+  ]
+ },
+ "morph": {
+  "file": "decks/Morph/Morph.cod",
+  "creatures": [
+   "Blistering Firecat(m)",
+   "Hystrodon(m)",
+   "Den Protector(m)",
+   "Birds of Paradise(m)",
+   "Ignoble Hierarch(m)",
+   "Spellskite(m)"
+  ],
+  "mentions": [
+   "Vines of Vastwood(m)",
+   "Temur Battle Rage(m)",
+   "Berserk(m)",
+   "Wild Defiance(m)",
+   "Might of Old Krosa(m)",
+   "Legion Leadership(m)"
+  ],
+  "missing": []
+ },
+ "niv": {
+  "file": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+  "creatures": [
+   "Niv-Mizzet, the Firemind(m)",
+   "Niv-Mizzet, Parun(m)",
+   "Tandem Lookout(m)",
+   "Generator Servant(m)"
+  ],
+  "mentions": [
+   "Remand(m)",
+   "Curiosity(m)"
+  ],
+  "missing": []
+ },
+ "onedropburn": {
+  "file": "decks/1 Drop Burn/1 Drop Burn.cod",
+  "creatures": [
+   "Goblin Guide(m)",
+   "Grim Lavamancer(m)",
+   "Monastery Swiftspear(m)",
+   "Vexing Devil(m)"
+  ],
+  "mentions": [],
+  "missing": []
+ },
+ "pd": {
+  "file": "decks/Prevent Damage/Prevent Damage.cod",
+  "creatures": [
+   "Tamanoa(ms)",
+   "Rhox Faithmender(ms)",
+   "Vito, Thorn of the Dusk Rose(ms)",
+   "Dina, Soul Steeper(ms)",
+   "Purity(s)",
+   "Dimir House Guard(s)",
+   "Shriekmaw(s)",
+   "Vexing Shusher(s)",
+   "Timeless Witness(s)",
+   "Bilbo, Birthday Celebrant(s)",
+   "Acidic Slime(s)"
+  ],
+  "mentions": [
+   "Manabarbs(m)",
+   "City of Brass(m)",
+   "Battlefield Forge(ms)",
+   "Pyrohemia(m)",
+   "Living Wish(m)",
+   "Spellshock(m)",
+   "Rolling Earthquake(m)",
+   "Green Sun's Zenith(m)"
+  ],
+  "missing": []
+ },
+ "pirates": {
+  "file": "decks/Pirates/Pirates.cod",
+  "creatures": [
+   "Daring Buccaneer(m)",
+   "Corsair Captain(m)",
+   "Kitesail Larcenist(m)",
+   "Malcolm, the Eyes(m)",
+   "Staunch Crewmate(m)",
+   "Adaptive Automaton(m)",
+   "Goblin Tomb Raider(m)",
+   "Metallic Mimic(m)",
+   "Dire Fleet Captain(m)",
+   "Forerunner of the Coalition(m)",
+   "Siren Stormtamer(m)"
+  ],
+  "mentions": [
+   "Aether Vial(m)",
+   "Secluded Courtyard(m)",
+   "Unclaimed Territory(m)"
+  ],
+  "missing": []
+ },
+ "redelem": {
+  "file": "decks/Red Elementals/Red Elementals.cod",
+  "creatures": [
+   "Hellspark Elemental(m)",
+   "Spark Elemental(m)",
+   "Flamekin Bladewhirl(m)",
+   "Ball Lightning(m)",
+   "Incandescent Soulstoke(m)",
+   "Blistering Firecat(m)",
+   "Nova Chaser(m)",
+   "Sunspine Lynx(m)",
+   "Thunderkin Awakener(m)",
+   "Metallic Mimic(m)"
+  ],
+  "mentions": [
+   "Legion Leadership(m)"
+  ],
+  "missing": []
+ },
+ "sea": {
+  "file": "decks/Sea Creatures/Sea Creatures.cod",
+  "creatures": [
+   "Trench Gorger(m)",
+   "Summon: Leviathan(m)",
+   "Sin, Unending Cataclysm(m)",
+   "Lorthos, the Tidemaker(m)",
+   "Serpent of Yawning Depths(m)",
+   "Koma, World-Eater(m)",
+   "Spawning Kraken(m)",
+   "Hullbreaker Horror(m)",
+   "Brinelin, the Moon Kraken(m)"
+  ],
+  "mentions": [
+   "Utopia Sprawl(m)",
+   "Misty Rainforest(m)",
+   "Worn Powerstone(m)",
+   "Kiora Bests the Sea God(m)",
+   "Whelming Wave(m)",
+   "Windswept Heath(m)",
+   "Flooded Grove(m)",
+   "Hedge Maze(m)",
+   "Flooded Strand(m)"
+  ],
+  "missing": []
+ },
+ "selesnyav2": {
+  "file": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+  "creatures": [
+   "Ageless Entity(m)",
+   "Blossoming Bogbeast(m)",
+   "Nykthos Paragon(m)",
+   "Llanowar Elves(m)",
+   "Elvish Mystic(m)",
+   "Priest of Titania(m)",
+   "Elvish Archdruid(m)",
+   "Craterhoof Behemoth(m)",
+   "Fyndhorn Elves(m)"
+  ],
+  "mentions": [
+   "Feed the Clan(m)",
+   "Genesis Wave(m)",
+   "Blighted Steppe(m)",
+   "Wirewood Lodge(m)"
+  ],
+  "missing": []
+ },
+ "shadowborn": {
+  "file": "decks/Shadowborn Apostle/Shadowborn Apostle.cod",
+  "creatures": [
+   "Shadowborn Apostle(m)",
+   "Sire of Insanity(m)",
+   "Reaper from the Abyss(m)",
+   "Abhorrent Overlord(m)",
+   "Jetmir, Nexus of Revels(m)"
+  ],
+  "mentions": [
+   "Thrumming Stone(m)",
+   "Diabolic Intent(m)",
+   "Culling the Weak(m)"
+  ],
+  "missing": []
+ },
+ "slivers": {
+  "file": "decks/Slivers/Slivers.txt",
+  "creatures": [
+   "Cloudshredder Sliver(m)",
+   "Crystalline Sliver(m)",
+   "Galerider Sliver(m)",
+   "Hatchery Sliver(m)",
+   "Hibernation Sliver(m)",
+   "Leeching Sliver(m)",
+   "Muscle Sliver(m)",
+   "Plated Sliver(m)",
+   "Predatory Sliver(m)",
+   "Sinew Sliver(m)",
+   "Striking Sliver(m)"
+  ],
+  "mentions": [
+   "Aether Vial(m)",
+   "Ancient Ziggurat(m)",
+   "Cavern of Souls(m)",
+   "Mutavault(m)",
+   "Secluded Courtyard(m)",
+   "Sliver Hive(m)",
+   "Thrumming Hivepool(m)",
+   "Unclaimed Territory(m)"
+  ],
+  "missing": []
+ },
+ "snow": {
+  "file": "decks/Snow/Snow.cod",
+  "creatures": [
+   "Rimefeather Owl(m)",
+   "Boreal Druid(m)",
+   "Abominable Treefolk(m)",
+   "Frost Augur(m)",
+   "Ice-Fang Coatl(m)",
+   "Jorn, God of Winter(m)",
+   "Rimescale Dragon(m)"
+  ],
+  "mentions": [
+   "Skred(m)",
+   "Coldsteel Heart(m)",
+   "Marit Lage's Slumber(m)"
+  ],
+  "missing": [
+   "Into the North",
+   "Spirit of the Aldergard",
+   "On Thin Ice",
+   "Search for Glory"
+  ]
+ },
+ "soldiers": {
+  "file": "decks/Soldiers/Soldiers.cod",
+  "creatures": [
+   "Champion of the Parish(m)",
+   "Field Marshal(m)",
+   "Thalia, Guardian of Thraben(m)",
+   "Thalia's Lieutenant(m)",
+   "Rick, Steadfast Leader(m)",
+   "Esper Sentinel(m)",
+   "Coppercoat Vanguard(m)",
+   "Recruitment Officer(m)",
+   "Jirina, Dauntless General(m)",
+   "Harbin, Vanguard Aviator(m)",
+   "General Kudro of Drannith(m)",
+   "Cathar Commando(m)",
+   "Brutal Cathar(m)",
+   "King Darien XLVIII(m)",
+   "Ranger-Captain of Eos(ms)",
+   "Recruiter of the Guard(ms)"
+  ],
+  "mentions": [
+   "Aether Vial(m)",
+   "Unclaimed Territory(m)",
+   "Secluded Courtyard(m)",
+   "Fortified Beachhead(m)",
+   "Cavern of Souls(m)",
+   "Silent Clearing(m)",
+   "Unexpectedly Absent(s)"
+  ],
+  "missing": [
+   "Savior of Ollenbock",
+   "Myrel, Shield of Argive",
+   "Soldier of the Pantheon",
+   "General's Enforcer",
+   "Descendant of Storms",
+   "Kytheon, Hero of Akros"
+  ]
+ },
+ "spirits": {
+  "file": "decks/Spirits/Spirits.cod",
+  "creatures": [
+   "Geist of Saint Traft(m)",
+   "Drogskol Captain(m)",
+   "Supreme Phantom(m)",
+   "Spirit of the Labyrinth(m)",
+   "Skyclave Apparition(m)",
+   "Millicent, Restless Revenant(m)",
+   "Patrician Geist(m)",
+   "Mausoleum Wanderer(m)",
+   "Shacklegeist(m)",
+   "Usher of the Fallen(m)",
+   "White Orchid Phantom(m)",
+   "Metallic Mimic(m)"
+  ],
+  "mentions": [
+   "Lingering Souls(m)",
+   "Flooded Strand(m)",
+   "Aether Vial(m)",
+   "Unclaimed Territory(m)",
+   "Secluded Courtyard(m)"
+  ],
+  "missing": []
+ },
+ "stompy": {
+  "file": "decks/Stompy Surprise/Stompy Surprise.cod",
+  "creatures": [
+   "Apex Altisaur(m)",
+   "Craterhoof Behemoth(m)",
+   "Elderscale Wurm(m)",
+   "Elvish Archdruid(m)",
+   "Elvish Mystic(m)",
+   "Fyndhorn Elves(m)",
+   "Hornet Queen(m)",
+   "Llanowar Elves(m)",
+   "Priest of Titania(m)",
+   "Terastodon(m)",
+   "Vaultborn Tyrant(m)",
+   "Ghalta, Stampede Tyrant(m)",
+   "Worldspine Wurm(m)"
+  ],
+  "mentions": [
+   "Call of the Wild(m)",
+   "Natural Order(m)",
+   "Turntimber Symbiosis(m)",
+   "World War Hulk(m)",
+   "Worldly Tutor(m)"
+  ],
+  "missing": []
+ },
+ "stuffy": {
+  "file": "decks/Stuffy Doll/Stuffy Doll.cod",
+  "creatures": [
+   "Stuffy Doll(m)",
+   "Nomads en-Kor(m)",
+   "Mogg Maniac(m)",
+   "Boros Reckoner(m)",
+   "Shaman en-Kor(m)",
+   "Screaming Nemesis(m)",
+   "Spiteful Sliver(m)"
+  ],
+  "mentions": [
+   "Blasphemous Act(m)",
+   "Chain Reaction(m)",
+   "Guilty Conscience(m)",
+   "Loran's Escape(m)",
+   "Forbidden Orchard(m)"
+  ],
+  "missing": []
+ },
+ "th": {
+  "file": "decks/Treasure Hunt/Treasure Hunt.txt",
+  "creatures": [],
+  "mentions": [],
+  "missing": []
+ },
+ "vampires": {
+  "file": "decks/Vampires/Vampires.cod",
+  "creatures": [
+   "Falkenrath Pit Fighter(m)",
+   "Falkenrath Gorger(m)",
+   "Legion Lieutenant(m)",
+   "Stromkirk Captain(m)",
+   "Stromkirk Condemned(m)",
+   "Captivating Vampire(m)",
+   "Bloodghast(m)",
+   "Markov Baron(m)",
+   "Asylum Visitor(m)",
+   "Vampire of the Dire Moon(m)",
+   "Vampire Socialite(m)",
+   "Drana, Liberator of Malakir(m)",
+   "Bloodline Keeper(m)"
+  ],
+  "mentions": [
+   "Voldaren Estate(m)",
+   "Unclaimed Territory(m)",
+   "Aether Vial(m)",
+   "Secluded Courtyard(m)",
+   "Worldfire(s)"
+  ],
+  "missing": [
+   "Anje Falkenrath",
+   "Anje's Ravager"
+  ]
+ },
+ "whiteknights": {
+  "file": "decks/White Knights/White Knights.cod",
+  "creatures": [
+   "Dauntless Bodyguard(m)",
+   "Basri, Tomorrow's Champion(m)",
+   "Venerable Knight(m)",
+   "Worthy Knight(m)",
+   "Accorder Paladin(m)",
+   "Knight Exemplar(m)",
+   "Benalish Marshal(m)",
+   "Silverblade Paladin(m)",
+   "Adeline, Resplendent Cathar(m)",
+   "Hero of Bladehold(m)",
+   "Kinsbaile Cavalier(m)"
+  ],
+  "mentions": [
+   "Aether Vial(m)",
+   "Swords to Plowshares(m)",
+   "Unexpectedly Absent(m)"
+  ],
+  "missing": []
+ },
+ "worldfire": {
+  "file": "decks/Worldfire/Worldfire.cod",
+  "creatures": [
+   "Keldon Halberdier(m)"
+  ],
+  "mentions": [
+   "Worldfire(m)",
+   "Flooded Strand(m)"
+  ],
+  "missing": []
+ },
+ "zombies": {
+  "file": "decks/Zombies/Zombies.cod",
+  "creatures": [
+   "Blood Scrivener(m)",
+   "Gray Merchant of Asphodel(m)",
+   "Undead Warchief(m)",
+   "Death Baron(m)",
+   "Dread Wanderer(m)",
+   "Cemetery Reaper(m)",
+   "Lord of the Undead(m)",
+   "Gravecrawler(m)",
+   "Lord of the Accursed(m)",
+   "Diregraf Ghoul(m)",
+   "Fleshbag Marauder(m)"
+  ],
+  "mentions": [
+   "Culling the Weak(m)"
+  ],
+  "missing": []
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "jobs": [
+  {
+   "name": "angels__c256ee4965__c15",
+   "deck": "decks/Angels/Angels.cod",
+   "profile": "decks/Angels/Angels.profile.json",
+   "games": 1,
+   "seed": 8100007,
+   "game_index": 6,
+   "budget_ms": 20,
+   "max_turns": 15,
+   "ctrl_inject": "exile_until:2:nonland:big:ret=99;body:3-15:3/3:name=Oblivion Ring;exile:4-15:creature:loop:at=start+combat;body:4-15:4/4:name=Parallax Wave",
+   "weight": 520,
+   "ctrl_block": "rule",
+   "ctrl_attack": "hold"
+  }
+ ]
+}

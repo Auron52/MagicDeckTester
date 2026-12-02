@@ -692,24 +692,29 @@ def part_inject(p):
 # prefix level a body adds. Two ways to pay less:
 #   * COPY (per gauntlet deck, `--body-copy`): for a deck in the class, every cell is the cell of the same key with
 #     its `body:` parts removed (the "-blocker" row's key; the empty key is the baseline game, rule 1's identity).
-#     `exact` (DEFAULT ON) = the decks that can never have an attacking creature: no creature or Vehicle card in the
+#     `exact` = the decks that can never have an attacking creature: no creature or Vehicle card in the
 #     main or side board, and no card that makes, animates, steals or reanimates one (deck_attack_class). A body only
 #     ever acts as a blocker (it is a synthetic vanilla creature, ControlInject.cpp BodyEnter), the defender declares
 #     blocks only against a declared attacker (Combat.cpp InitBlocks) and the hold-back rule is asked per attacker
 #     (DecisionProviders.cpp), so with no attacker there is no point in the game -- the search's lookahead included --
-#     where a body is read. `evasion` (near-exact, default OFF until measured) adds the decks whose every creature,
-#     token included, has an evasion our bodies cannot block (flying: our bodies have neither flying nor reach;
-#     Blocking.cpp CanBlock).
-#   * FOLD (approximation, `--body-fold`, default OFF): a body-only effect is not a prefix level of its own; its
+#     where a body is read. `evasion` (DEFAULT, both classes) adds the decks whose every creature, token included,
+#     flies (our bodies have neither flying nor reach; Blocking.cpp CanBlock), so no block is legal and no attacker is
+#     held back. Validated on the frozen v2 binary (v2-screen.md section 5): th 240 / 240, mazesend 383 / 383,
+#     dragonstorm 253 / 253 body cells with the body-free cell's kill round (digests: 240, 338, 253).
+#   * FOLD (approximation, `--body-fold`, default OFF; MEASURED TOO LOSSY: chain-form E +0.085 on the headline): a
+#     body-only effect is not a prefix level of its own; its
 #     parts join the next effect that has a non-body part (credited at that effect's round, injected at the body's
 #     own turn), and trailing body-only effects become one last level. The kept levels' keys are unchanged (keys are
 #     the cumulative spec), so no new cell; the dropped levels' terms leave E.
 # -------------------------------------------------------------------------------------------------------------------
 BODY_COPY_MODES = ("off", "exact", "evasion")
-DEFAULT_BODY_COPY = "exact"
+DEFAULT_BODY_COPY = "evasion"      # measured 2026-12-02: dragonstorm 253 / 253 body cells kill AND digest identical
 COPY_SIDS = set()          # stamp ids of the gauntlet decks resolved by copy (set by set_body_screens)
 BODY_SCREEN = {"copy": "off", "fold": False, "decks": {}}
-EVASION_KWS = ("Flying", "Shadow", "Fear", "Intimidate", "Horsemanship")
+# Only what the engine's CanBlock refuses to a vanilla body in EVERY binary since blocking landed (Blocking.cpp: flying
+# without flying / reach; protection from everything). Shadow, fear, intimidate and horsemanship are NOT modelled there,
+# so a body may block them; landwalk depends on the passive side's lands. Extend only with the binary that models it.
+EVASION_KWS = ("Flying",)
 # A card that can put a creature on the goldfisher's side, by oracle text or parameter name (conservative: any match
 # takes the deck out of the `exact` class unless the card is reviewed below).
 CREATURE_SOURCE_RE = re.compile(
@@ -748,9 +753,7 @@ def card_creature_source(c):
 def card_evasive(c):
     """A creature (or a token it makes) our bodies can never block: an evasion keyword, or an unblockable param."""
     p = c.get("parameters") or {}
-    if any(k in EVASION_KWS for k in (c.get("keywords") or [])) or p.get("unblockable"):
-        return True
-    return False
+    return any(k in EVASION_KWS for k in (c.get("keywords") or [])) or bool(p.get("protection_from_everything"))
 
 
 def deck_attack_class(deck_file, cards):
@@ -2742,8 +2745,8 @@ def main(argv=None):
                        help="a FIXED subset of the control games: a JSON file (list of gis or {\"gis\": [...]}, e.g. "
                             "logs/control-mode/subsets/ee50.json) or a comma list. Equal-weight means stay unbiased")
         x.add_argument("--body-copy", choices=BODY_COPY_MODES, default=DEFAULT_BODY_COPY,
-                       help="resolve a gauntlet deck's body keys by copy of the body-free key: `exact` (default) for "
-                            "decks that can never attack, `evasion` also for all-evasive decks (near-exact, measured; "
+                       help="resolve a gauntlet deck's body keys by copy of the body-free key: `exact` for decks that "
+                            "can never attack, `evasion` (default) also for all-flying decks (measured exact; "
                             "logs/control-mode/v2-screen.md), `off`")
         x.add_argument("--body-fold", action="store_true",
                        help="APPROXIMATION (default off): no body-only prefix levels; a body-only effect is credited "

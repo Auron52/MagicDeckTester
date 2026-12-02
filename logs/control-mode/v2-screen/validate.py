@@ -28,8 +28,14 @@ SCHED = os.path.join(W, "logs/control-mode/schedule/v2/Enchanted_Evening.bodies.
 SUBSET = os.path.join(W, "logs/control-mode/subsets/ee12fold.json")
 BASE = os.path.join(W, "logs/control-mode/baseline40-v2")
 COPY_DECKS = ("th", "mazesend", "dragonstorm")
-CLASS = {"th": "no_attacker", "mazesend": "no_attacker", "dragonstorm": "evasive"}
+CLASS = {"th": "no_attacker", "mazesend": "no_attacker", "dragonstorm": "evasive", "gods": "observed",
+         "galadriel": "observed", "cyclone": "observed", "mill": "observed"}
+HELD = os.path.join(W, "logs/control-mode/subsets/ee12held.json")
 NSEEDS = 10
+# Gauntlet games left out: the frozen v2 binary SEGFAULTS (ApplyFirebreathing, blocking on) in angels gi 6 under the
+# key "exile_until:2..;body:3-15:3/3:name=Oblivion Ring;exile:4-15:creature:loop..;body:4-15:4/4:name=Parallax Wave"
+# (validation.txt, "engine crash"); every other cell of that game is measured, but one missing cell would drop it.
+EXCLUDE = {("angels", 6)}
 H = cs.DEFAULT_HORIZON
 
 
@@ -40,6 +46,11 @@ def setup(mapping):
     gis = cr.read_games_subset(SUBSET)
     sch = cr.apply_games_subset(cr.load_schedules([SCHED]), gis)
     tables = cr.load_gauntlet_tables(BASE, None, cg.gauntlet())
+    for d, gi in EXCLUDE:
+        if gi == "*":
+            tables.pop(d, None)
+            continue
+        tables[d] = dict(tables[d], games=[g for g in tables[d]["games"] if g["gi"] != gi])
     return fz["data"]["cards"]["path"], sch, tables
 
 
@@ -65,6 +76,9 @@ def assemble(sch, tables, mapping, copy, fold, without, cards):
 
 def main(argv):
     mapping = os.path.abspath(argv[0])
+    for x in (argv[argv.index("--exclude") + 1].split(",") if "--exclude" in argv else []):
+        d, gi = x.split(":")
+        EXCLUDE.add((d, gi if gi == "*" else int(gi)))
     out = argv[argv.index("--out") + 1] if "--out" in argv else None
     lines = []
 
@@ -73,11 +87,20 @@ def main(argv):
         lines.append(x)
 
     cards, sch, tables = setup(mapping)
+    p("excluded gauntlet games: %s" % sorted(EXCLUDE, key=str))
     games = {g["gi"]: g for g in sch[0]["games"]}
 
     # ---- 1. copy, per cell
-    p("== 1. COPY per cell: body key vs body-free key (frozen v2 binary, arm (a), 12 games x 10 seeds)")
-    for d in COPY_DECKS:
+    p("== 1. COPY per cell: body key vs body-free key (frozen v2 binary, arm (a), 10 seeds; every stored cell, and "
+      "HELD-OUT = keys of the ee12held games that no ee12fold game has)")
+    held_keys = set()
+    if os.path.exists(HELD):
+        hs = cr.apply_games_subset(cr.load_schedules([SCHED]), cr.read_games_subset(HELD))
+        fold_keys = set(cr.key_infos(sch, True))
+        held_keys = set(cr.key_infos(hs, True)) - fold_keys
+    for d in CLASS:
+        if d not in tables:
+            continue
         t = tables[d]
         sid = cr.stamp_id(cr.cell_stamp(t))
         cache = cr.load_cache(d, mapping)
@@ -98,20 +121,26 @@ def main(argv):
                 ref_k, ref_dg, src = r2["k_ctrl"], r2["digest"], "cell"
             c["pairs_" + src] += 1
             same_k = rec["k_ctrl"] == ref_k
+            if key in held_keys:
+                c["held"] += 1
+                c["held_k_same"] += same_k
             c["k_same"] += same_k
             c["digest_same"] += rec["digest"] == ref_dg
             if not same_k:
                 diffs.append((key[:90], gi, ref_k, rec["k_ctrl"]))
         p("  %-12s class %-11s body cells %d (vs a cell %d, vs the baseline %d, no reference %d): kill round "
-          "identical %d, digest identical %d" % (d, CLASS[d], c["pairs_cell"] + c["pairs_baseline"], c["pairs_cell"],
-                                                 c["pairs_baseline"], c["no_ref"], c["k_same"], c["digest_same"]))
+          "identical %d, digest identical %d; held-out %d, kill identical %d" % (
+              d, CLASS[d], c["pairs_cell"] + c["pairs_baseline"], c["pairs_cell"], c["pairs_baseline"], c["no_ref"],
+              c["k_same"], c["digest_same"], c["held"], c["held_k_same"]))
         for x in diffs[:10]:
             p("      DIFF %s gi %d: body-free %s, with bodies %s" % x)
 
     # ---- 2. copy, per pair and headline (copy decks only, full + without)
-    p("\n== 2. COPY per pair: assembled E on the copy-class decks only (full + without), off vs exact vs evasion")
+    p("\n== 2. COPY per pair: assembled E on the copy-class decks only (FULL schedule: a 'without' row's body-free "
+      "key can be a key no row has, e.g. -removal then -blocker, which this batch did not measure), off vs exact vs "
+      "evasion")
     sub = {d: tables[d] for d in COPY_DECKS}
-    res = {m: assemble(sch, sub, mapping, m, False, True, cards) for m in ("off", "exact", "evasion")}
+    res = {m: assemble(sch, sub, mapping, m, False, False, cards) for m in ("off", "exact", "evasion")}
     for form in ("chain", "prefix"):
         base_pe, base_g = pair_es(res["off"], form)
         for m in ("exact", "evasion"):
@@ -162,7 +191,7 @@ def main(argv):
         base = {g["gi"]: g for g in t["games"]}
         c = Counter()
         for (s_, key, gi), rec in cache.items():
-            if s_ != sid or not all(x.startswith("body:") for x in cr.key_spec(key).split(";")):
+            if s_ != sid or gi not in base or not all(x.startswith("body:") for x in cr.key_spec(key).split(";")):
                 continue
             k0 = base[gi]["k"]
             k1 = rec["k_ctrl"]

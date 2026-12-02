@@ -1,0 +1,26 @@
+{
+ "format": "ctrl-games-subset-v1",
+ "deck": "Enchanted Evening",
+ "schedule": "logs/control-mode/schedule/v2/Enchanted_Evening.bodies.json",
+ "n": 12,
+ "seed": 20261203,
+ "how": "random.Random(20261203).sample of 6 play + 6 draw among the games NOT in ee12fold.json (held out for the observed body-copy class)",
+ "otp": {
+  "play": 6,
+  "draw": 6
+ },
+ "gis": [
+  13,
+  23,
+  24,
+  34,
+  37,
+  51,
+  77,
+  87,
+  98,
+  142,
+  144,
+  172
+ ]
+}
