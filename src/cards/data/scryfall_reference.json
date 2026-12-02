@@ -640,6 +640,15 @@
     "toughness": null,
     "type_line": "Land"
   },
+  "Battletide Alchemist": {
+    "cmc": 5.0,
+    "keywords": [],
+    "mana_cost": "{3}{W}{W}",
+    "oracle_text": "If a source would deal damage to a player, you may prevent X of that damage, where X is the number of Clerics you control.",
+    "power": "3",
+    "toughness": "4",
+    "type_line": "Creature — Kithkin Cleric"
+  },
   "Beastmaster Ascension": {
     "cmc": 3.0,
     "keywords": [],
@@ -2755,6 +2764,15 @@
     "toughness": "2",
     "type_line": "Creature — Human Soldier"
   },
+  "Fiend Hunter": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{1}{W}{W}",
+    "oracle_text": "When this creature enters, you may exile another target creature.\nWhen this creature leaves the battlefield, return the exiled card to the battlefield under its owner's control.",
+    "power": "1",
+    "toughness": "3",
+    "type_line": "Creature — Human Cleric"
+  },
   "Fiery Islet": {
     "cmc": 0.0,
     "keywords": [],
@@ -3387,6 +3405,15 @@
     "power": "4",
     "toughness": "4",
     "type_line": "Creature — Dragon"
+  },
+  "Glowrider": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{W}",
+    "oracle_text": "Noncreature spells cost {1} more to cast.",
+    "power": "2",
+    "toughness": "1",
+    "type_line": "Creature — Human Cleric"
   },
   "Gnarled Scarhide": {
     "cmc": 1.0,
@@ -4809,6 +4836,15 @@
     "toughness": "2",
     "type_line": "Creature — Vampire Knight"
   },
+  "Leonin Relic-Warder": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{W}{W}",
+    "oracle_text": "When this creature enters, you may exile target artifact or enchantment.\nWhen this creature leaves the battlefield, return the exiled card to the battlefield under its owner's control.",
+    "power": "2",
+    "toughness": "2",
+    "type_line": "Creature — Cat Cleric"
+  },
   "Life from the Loam": {
     "cmc": 2.0,
     "keywords": [
@@ -5308,6 +5344,15 @@
     "power": "6",
     "toughness": "5",
     "type_line": "Creature — Phyrexian Wurm"
+  },
+  "Master Apothecary": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{W}{W}{W}",
+    "oracle_text": "Tap an untapped Cleric you control: Prevent the next 2 damage that would be dealt to any target this turn.",
+    "power": "2",
+    "toughness": "2",
+    "type_line": "Creature — Human Cleric"
   },
   "Master of the Pearl Trident": {
     "cmc": 2.0,
@@ -7688,6 +7733,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Artifact"
+  },
+  "Soltari Visionary": {
+    "cmc": 3.0,
+    "keywords": [
+      "Shadow"
+    ],
+    "mana_cost": "{1}{W}{W}",
+    "oracle_text": "Shadow (This creature can block or be blocked by only creatures with shadow.)\nWhenever this creature deals damage to a player, destroy target enchantment that player controls.",
+    "power": "2",
+    "toughness": "2",
+    "type_line": "Creature — Soltari Cleric"
   },
   "Somberwald Sage": {
     "cmc": 3.0,
