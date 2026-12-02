@@ -3,6 +3,7 @@
 #include "../core/MemBudget.h"
 #include "ExhaustiveKeep.h"
 #include "BucketPolicy.h"
+#include "ProbeCarryGate.h"
 #include "../deck/DeckLoader.h"
 
 #include <algorithm>
@@ -1920,9 +1921,25 @@ static PruneCarry LoadPruneCarry(const Decklist& deck, const ExhaustiveKeepConfi
 //
 // Returns the number of cell-sides preloaded (0 = nothing carried). The caller owns what happens next:
 // resume_loaded and recompute() are its state, not this function's.
+//
+// MIXED-PROVENANCE PROBE CARRY (USER 2026-12-02, Beasts): MTG_KEEP_RETAIN_FOREIGN=<the probe's digest> admits a
+// probe rolled by a DIFFERENT play engine, exactly as the journal resume gate admits a foreign journal -- the
+// named digest only, every other fingerprint and the rollout config still required (probecarry::Judge). The
+// whole floor is the probe's unit of completeness (floor_complete), so every carried r=0 cell is taken. On a
+// retained carry `retained` reports the foreign side and `prov` (one mark per cell-side, the retain_prov layout)
+// records which cell-sides hold its rollout, so RETAIN-VERIFY can re-roll them paired and the artifacts declare
+// the mix.
+struct ProbeRetainInfo
+{
+    bool retained = false;
+    std::string digest, commit;
+    long long cellsides = 0;
+};
 static long long LoadProbeCarry(const Decklist& deck, const ExhaustiveKeepConfig& cfg,
                                 const EquivReport& eq, std::vector<SizeTable>& tables,
-                                int K, int min_size, const std::string& play_digest)
+                                int K, int min_size, const std::string& play_digest,
+                                ProbeRetainInfo* retained = nullptr,
+                                std::vector<std::vector<char>>* prov = nullptr)
 {
     const std::string probe_path = cfg.out_raw + ".probe";
     std::ifstream pf(probe_path);
@@ -1933,23 +1950,57 @@ static long long LoadProbeCarry(const Decklist& deck, const ExhaustiveKeepConfig
 
     const PoolFp pfp = ComputePoolFp(deck, eq, K);
     const auto& pm = pj["meta"];
-    const bool match = pm.value("probe", false) && pm.value("floor_complete", false)
-                    && pm.value("bucket_fp", 0ULL) == pfp.bucket
-                    && pm.value("deck_fp", 0ULL) == pfp.deck
-                    && pm.value("seed_base", ~0ULL) == cfg.seed
-                    && pm.value("K", -1) == K
-                    && pm.value("max_mull", -1) == cfg.max_mull
-                    && pm.value("equiv_seed", 0ULL) == cfg.equiv_seed
-                    && pm.value("play_digest", std::string()) == play_digest;
-    if (!match)
+    probecarry::ProbeMeta m;
+    m.probe          = pm.value("probe", false);
+    m.floor_complete = pm.value("floor_complete", false);
+    m.bucket_fp      = pm.value("bucket_fp", 0ULL);
+    m.deck_fp        = pm.value("deck_fp", 0ULL);
+    m.seed_base      = pm.value("seed_base", ~0ULL);
+    m.K              = pm.value("K", -1);
+    m.max_mull       = pm.value("max_mull", -1);
+    m.equiv_seed     = pm.value("equiv_seed", 0ULL);
+    m.play_digest    = pm.value("play_digest", std::string());
+    probecarry::Expect ex;
+    ex.bucket_fp = pfp.bucket; ex.deck_fp = pfp.deck; ex.seed_base = cfg.seed; ex.K = K;
+    ex.max_mull = cfg.max_mull; ex.equiv_seed = cfg.equiv_seed; ex.play_digest = play_digest;
+    ex.retain_foreign = RetainForeignDigest();
+    const probecarry::Verdict v = probecarry::Judge(m, ex);
+    if (v == probecarry::Verdict::Refuse)
     {
-        std::cerr << "[keepgen] PROBE-CARRY: " << probe_path << " present but fingerprint/play_digest"
-                     " MISMATCH -- ignoring (running fresh)\n" << std::flush;
+        std::cerr << "[keepgen] PROBE-CARRY: " << probe_path << " present but fingerprint MISMATCH -- ignoring"
+                     " (running fresh; MTG_KEEP_RETAIN_FOREIGN admits a foreign PLAY DIGEST only)\n" << std::flush;
+        return 0;
+    }
+    if (v == probecarry::Verdict::RefuseDigest)
+    {
+        std::cerr << "[keepgen] PROBE-CARRY: " << probe_path << " was rolled by play " << m.play_digest
+                  << ", this run plays " << play_digest << " -- ignoring (running fresh)\n";
+        if (ex.retain_foreign.empty())
+        {
+            std::cerr << "[keepgen]   (to carry it deliberately as a MIXED run, a USER may set"
+                         " MTG_KEEP_RETAIN_FOREIGN=" << m.play_digest << ")\n";
+        }
+        else
+        {
+            std::cerr << "[keepgen]   (MTG_KEEP_RETAIN_FOREIGN is set to '" << ex.retain_foreign
+                      << "', which does NOT name this probe's digest -- permission is per-digest)\n";
+        }
+        std::cerr << std::flush;
         return 0;
     }
     // The gate play_digest cannot make: a probe rolled at another depth/budget passes everything above.
     if (!RolloutCfgAllows(RolloutCfgOf(cfg), RolloutCfgFromMeta(pm), "PROBE-CARRY", probe_path))
     { return 0; }
+    const bool foreign = v == probecarry::Verdict::Retained;
+    if (foreign)
+    {
+        std::cerr << "[keepgen] PROBE-CARRY: PLAY-DIGEST MISMATCH -- " << probe_path << " was rolled by play "
+                  << m.play_digest << ", this run plays " << play_digest << " -- CARRYING ANYWAY on user"
+                     " permission (MTG_KEEP_RETAIN_FOREIGN names this digest). This run is MIXED-PROVENANCE:"
+                     " the probe's r=0 slice comes from the foreign engine, the rest from this one, and the"
+                     " journal and both artifacts declare it. Verify with MTG_KEEP_RETAIN_VERIFY=<n>.\n"
+                  << std::flush;
+    }
 
     long long carried = 0;
     for (const auto& sz : pj["sizes"])
@@ -1975,14 +2026,29 @@ static long long LoadProbeCarry(const Decklist& deck, const ExhaustiveKeepConfig
                 t.sumsq[i][pd] = e["sumsq"][pd].get<double>();
                 t.cnt[i][pd]   = c;
                 ++carried;
+                if (foreign && prov != nullptr)
+                {
+                    std::vector<char>& mk = (*prov)[static_cast<std::size_t>(HAND - H)];
+                    const std::size_t k = static_cast<std::size_t>(i) * 2 + static_cast<std::size_t>(pd);
+                    if (mk.size() <= k) { mk.resize(t.comps.size() * 2, 0); }
+                    mk[k] = 1;
+                }
             }
         }
     }
     if (carried > 0)
     {
         std::cerr << "[keepgen] PROBE-CARRY: reused " << carried << " cell-sides (r=0/cell) from "
-                  << probe_path << " -> rolling only r>=1 (byte-identical; saves 1 rollout/cell)\n"
-                  << std::flush;
+                  << probe_path << " -> rolling only r>=1 ("
+                  << (foreign ? "MIXED: r=0 from play " + m.play_digest : std::string("byte-identical"))
+                  << "; saves 1 rollout/cell)\n" << std::flush;
+        if (foreign && retained != nullptr)
+        {
+            retained->retained  = true;
+            retained->digest    = m.play_digest;
+            retained->commit    = pm.value("commit", std::string());
+            retained->cellsides = carried;
+        }
     }
     return carried;
 }
@@ -3999,6 +4065,10 @@ void RunExhaustiveKeep(std::ostream& os, const Decklist& deck, const MulliganPro
     //  * `retain_prov` holds the foreign side's identity for that declaration.
     bool retain_active = false;
     std::string retain_foreign_digest, retain_foreign_commit;
+    // MIXED-PROVENANCE PROBE CARRY (see LoadProbeCarry): `probe_retain` = THIS process carried a foreign probe's
+    // r=0 slice; `journal_probe_retain` = the journal being resumed already holds one (declared in its header or
+    // by a `probe_retain` record), so a resume without the flag still knows its cells carry foreign rollouts.
+    ProbeRetainInfo probe_retain, journal_probe_retain;
     long long retained_cellsides = 0, retained_rollouts = 0, retained_skipped_partial = 0;
     // Per-cell-side "this came from the foreign engine" marks, indexed [HAND-H][idx*2+pd] to match the
     // SizeTable layout. Lazily sized (only a retained resume ever touches it).
@@ -4125,6 +4195,15 @@ void RunExhaustiveKeep(std::ostream& os, const Decklist& deck, const MulliganPro
             // A refused resume must not leave retention latched -- the raw path below asks again, and a
             // stale true would apply the complete-only rule to an artifact that was never admitted.
             if (!matched) { retain_active = false; }
+            // A journal opened by a MIXED probe carry declares it in its header (see the journal open below).
+            if (matched && m.contains("probe_retained_from") && m["probe_retained_from"].is_object())
+            {
+                const auto& pr = m["probe_retained_from"];
+                journal_probe_retain.retained  = true;
+                journal_probe_retain.digest    = pr.value("play_digest", std::string());
+                journal_probe_retain.commit    = pr.value("commit", std::string());
+                journal_probe_retain.cellsides = pr.value("cellsides", 0LL);
+            }
         }
         if (matched)
         {
@@ -4152,6 +4231,20 @@ void RunExhaustiveKeep(std::ostream& os, const Decklist& deck, const MulliganPro
                       loaded_vg_roll[1] = e["vgroll"][1].get<double>();
                       loaded_vg_base    = e.value("vgbase", 0LL);
                       refs_vgroll_loaded = true; }
+                    continue;
+                }
+                if (e.contains("probe_retain"))
+                {
+                    // ...or, when a later process of the run made the carry, by its own record (see below).
+                    const auto& pr = e["probe_retain"];
+                    if (pr.is_object())
+                    {
+                        journal_probe_retain.retained  = true;
+                        journal_probe_retain.digest    = pr.value("play_digest", std::string());
+                        journal_probe_retain.commit    = pr.value("commit", std::string());
+                        journal_probe_retain.cellsides = std::max(journal_probe_retain.cellsides,
+                                                                  pr.value("cellsides", 0LL));
+                    }
                     continue;
                 }
                 if (e.contains("prov"))
@@ -4371,7 +4464,8 @@ void RunExhaustiveKeep(std::ostream& os, const Decklist& deck, const MulliganPro
     // incomplete floor) is rejected inside LoadProbeCarry.
     if (!cfg.recommend_only && !cfg.out_raw.empty())
     {
-        const long long carried = LoadProbeCarry(deck, cfg, eq, tables, K, min_size, play_digest);
+        const long long carried = LoadProbeCarry(deck, cfg, eq, tables, K, min_size, play_digest,
+                                                 &probe_retain, &retain_prov);
         if (carried > 0)
         {
             resume_loaded += carried;   // engages the Pass-A "start from loaded count" path below
@@ -4403,7 +4497,8 @@ void RunExhaustiveKeep(std::ostream& os, const Decklist& deck, const MulliganPro
     if (const char* vfy = std::getenv("MTG_KEEP_RETAIN_VERIFY"); vfy && *vfy && std::string(vfy) != "0")
     {
         const long long want = std::max<long long>(1, std::atoll(vfy));
-        if (!retain_active)
+        // A foreign probe's carried r=0 cells are marked in retain_prov too (LoadProbeCarry), so they verify the same way.
+        if (!retain_active && !probe_retain.retained)
         {
             os << "\nMTG_KEEP_RETAIN_VERIFY was set but this run retained nothing (no mixed-provenance"
                   " resume happened) -- there is nothing to verify.\n";
@@ -4681,10 +4776,28 @@ void RunExhaustiveKeep(std::ostream& os, const Decklist& deck, const MulliganPro
                 // means, so this is backward-compatible with every journal already on disk.
                 meta["provenance"] = nlohmann::json::array({
                     nlohmann::json{ { "id", 0 }, { "play_digest", play_digest }, { "commit", cfg.commit } } });
+                // A MIXED probe carry: the r=0 slice of the cells below was rolled by another engine, and every
+                // record that includes it says so through this header (a resume reads it back).
+                if (probe_retain.retained)
+                {
+                    meta["probe_retained_from"] = { { "play_digest", probe_retain.digest },
+                                                    { "commit", probe_retain.commit },
+                                                    { "cellsides", probe_retain.cellsides } };
+                }
                 { std::lock_guard<std::mutex> jl(journal_mtx);
                   journal_emit_locked(nlohmann::json({ { "meta", meta } }).dump() + "\n"); }
             }
-            else if (retain_active)
+            if (keep && probe_retain.retained)
+            {
+                // A resumed journal whose missing cells THIS process filled from a foreign probe: the header is
+                // written once, so the carry is declared by its own record kind (append-only, as for `prov`).
+                std::lock_guard<std::mutex> jl(journal_mtx);
+                journal_emit_locked(nlohmann::json{ { "probe_retain", { { "play_digest", probe_retain.digest },
+                                                                        { "commit", probe_retain.commit },
+                                                                        { "cellsides", probe_retain.cellsides } } }
+                                                  }.dump() + "\n");
+            }
+            if (keep && retain_active)
             {
                 // A RETAINED resume appends to a journal whose header describes the FOREIGN engine, and
                 // the header is written once, so the incoming engine declares itself with its own record
@@ -6867,6 +6980,20 @@ void RunExhaustiveKeep(std::ostream& os, const Decklist& deck, const MulliganPro
            << "); the remainder rolled by play " << play_digest << " (commit " << cfg.commit
            << "). Admitted by MTG_KEEP_RETAIN_FOREIGN (user permission). Not byte-reproducible.";
         provenance_note = pv.str();
+    }
+    // ...and a MIXED probe carry (this process's, or one the resumed journal declares): the r=0 slice of the
+    // carried cell-sides came from the probe's engine.
+    if (probe_retain.retained || journal_probe_retain.retained)
+    {
+        const ProbeRetainInfo& pr = probe_retain.retained ? probe_retain : journal_probe_retain;
+        // A resumed carry refills only the cells the journal had not refined yet, so the largest carry is the slice.
+        const long long cs = std::max(probe_retain.cellsides, journal_probe_retain.cellsides);
+        std::ostringstream pv;
+        pv << (provenance_note.empty() ? "MIXED: " : " Also ") << "the r=0 slice of " << cs
+           << " cell-sides was carried from a recommend probe rolled by play " << pr.digest << " (commit "
+           << pr.commit << "); every other rollout rolled by play " << play_digest << " (commit " << cfg.commit
+           << "). Admitted by MTG_KEEP_RETAIN_FOREIGN (user permission). Not byte-reproducible.";
+        provenance_note += pv.str();
     }
     WriteRuntimePolicy(os, deck, profile, cfg, tables, count, eq, r0, play_digest, provenance_note);
     WriteRawSidecar(os, deck, cfg, tables, eq, min_size, play_digest, trace_on, touch_names,
