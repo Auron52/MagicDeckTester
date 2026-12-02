@@ -943,7 +943,8 @@ the cell key; blockers interact, so their effects are joint terms (7.5 levels 2-
 
 **Status (2026-12-02, branch `wip/ctrl-blocking`).**
 * **Step 1 built** (`Blocking.{h,cpp}`, the combat split in `Combat.cpp`): unit-tested; smoke at `MTG_PGO=0` 255 / 255
-  PASS, 0 configs changed, 0 play changes (searched and d0); `check_gt_logs.py` consistent.
+  PASS, 0 configs changed, 0 play changes (searched and d0); `check_gt_logs.py` consistent. The same smoke on the
+  steps-2-5 binary: 255 / 255 PASS, 0 configs changed, 0 play changes.
 * **Step 2 built.** `body` kind (grammar above; `Body: X P/T`, opponent spawn numbers, untapped). The schedule step
   emits bodies only with `control_replay.py schedule --bodies` (opt-in: the cell keys change): under an Opalescence of
   ours every OTHER non-Aura enchantment of ours is an MV/MV body for each run of rounds it and another Opalescence are
