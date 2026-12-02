@@ -27646,7 +27646,26 @@ DecisionProvider::PutPolicy WallsProvider::PutTargetPolicy(const GameState& s, i
         if (mana_out >= 4) { skip_rules |= kWgBirds; }
         if (mana_out >= 5) { skip_rules |= kWgBattlement; }
         const unsigned cols = colours | (drop_open ? hand_land_colours : 0u);
-        if (arcades_hand && (cols & (kW | kU | kG)) == (kW | kU | kG) && mana_out + (drop_open && land_drop ? 1 : 0) >= 4)
+        // AMENDED ARM, the Birds COLOUR clause (USER 2026-12-02: "Birds is when you are really mana constrained or
+        // stuck unable to play certain colors"): even at good mana, Birds stays a target when the deck is
+        // colour-stuck -- a nonland card in hand has a {W}, {U} or {G} pip that no board source (nor a hand land,
+        // while the drop is open) produces. Birds taps for any colour.
+        if (amend && (skip_rules & kWgBirds) != 0)
+        {
+            unsigned need = 0;
+            for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+            {
+                if (c.m_is_staged) { continue; }
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);   // a hand Card is a NAME-ONLY
+                if (d == nullptr || d->card.IsLand()) { continue; }                 // placeholder: read the def
+                const ManaCost& mc = d->card.m_mana_cost;
+                if (mc.white > 0) { need |= kW; }
+                if (mc.blue > 0) { need |= kU; }
+                if (mc.green > 0) { need |= kG; }
+            }
+            if ((need & ~cols) != 0) { skip_rules &= ~kWgBirds; }
+        }
+        if (arcades_hand &&(cols & (kW | kU | kG)) == (kW | kU | kG) && mana_out + (drop_open && land_drop ? 1 : 0) >= 4)
         { skip_rules |= kWgArcades; }
         if (!enabler)
         {

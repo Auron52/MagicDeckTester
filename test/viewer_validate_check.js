@@ -385,6 +385,17 @@ function main() {
                                   verb: 'auraswap', inCombat: !!a.in_combat }]);
           return;
         }
+        // EQUIP ALL FREE (Puresteel Paladin / Kor Duelist host) is ONE board activation whose `casts`
+        // entry is the HOST's name, so the hand path rebuilt it as `cast=Puresteel Paladin` -- a {W}{W}
+        // hardcast of the copy in hand on a board whose lands were all tapped. Kitty_Equipment's nine
+        // "illegal" lines were exactly that (2026-12-02): picks beyond the 200-plan saved slice, which
+        // the positional lookup skipped until it anchored on the plan's `index` field. Rebuild it the
+        // way the viewer queues the host click (index.html: kind 'activate', verb 'equipallfree').
+        if (a && a.activate && a.verb === 'equipallfree' && !vialFlag[i]) {
+          built = built.concat([{ name: nm, src: nm, kind: 'activate', verb: 'equipallfree',
+                                  hostNum: a.host || 0, srcNum: a.host || 0 }]);
+          return;
+        }
         // Suspend pays its alternate cost from hand; rebuilding it as a normal
         // cast asks CheckLine to pay a different bill (Rift Bolt is {R}, not {2}{R}).
         if (a && a.verb === 'suspend' && !vialFlag[i]) {

@@ -909,6 +909,31 @@ TEST_CASE("Walls GSZ fetch, amended arm: Blossoms before an enabler; Tree with t
         WHandOf(u, { "Green Sun's Zenith", "Forest" });               // the only GSZ is the one being cast
         CHECK(WPos(WGszAdmitted(u), "Tree of Redemption") < 0);
     }
+    SUBCASE("the Birds COLOUR clause: at good mana Birds stays a target only while the hand is colour-stuck")
+    {
+        // Four Forests (M = 4, "good mana": the rules skip Birds). Wall of Denial ({1}{W}{U}) in hand needs W and U
+        // that no source makes -> the amended arm keeps Birds; the rules arm alone does not.
+        GameState s = WBase();
+        WPut(s, "Forest", 1); WPut(s, "Forest", 2); WPut(s, "Forest", 3); WPut(s, "Forest", 4);
+        WHandOf(s, { "Wall of Denial" });
+        GameState r = s;
+        CHECK(WPos(WGszAdmitted(r), "Birds of Paradise") < 0);              // arm off: the rules' M >= 4 skip
+        {
+            ArmOn on;
+            GameState a = s;
+            CHECK(WPos(WGszAdmitted(a), "Birds of Paradise") >= 0);         // colour-stuck: Birds admitted
+            GameState h = s;                                                 // a Hallowed Fountain in hand, drop
+            WHandOf(h, { "Hallowed Fountain" });                             // open: W and U are reachable
+            CHECK(WPos(WGszAdmitted(h), "Birds of Paradise") < 0);
+            GameState d = h;                                                 // ...but not with the drop used
+            d.players[0].lands_played_this_turn = 1;
+            CHECK(WPos(WGszAdmitted(d), "Birds of Paradise") >= 0);
+            GameState g = WBase();                                           // a mono-G hand at good mana: no
+            WPut(g, "Forest", 1); WPut(g, "Forest", 2); WPut(g, "Forest", 3); WPut(g, "Forest", 4);
+            WHandOf(g, { "Wall of Blossoms", "Overgrown Battlement" });      // colour need -> Birds still skipped
+            CHECK(WPos(WGszAdmitted(g), "Birds of Paradise") < 0);
+        }
+    }
     SUBCASE("MTG_WALLS_GSZ_RULES=0: the amended arm adds nothing (it amends the rules)")
     {
         ArmOn on;

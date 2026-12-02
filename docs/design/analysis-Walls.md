@@ -604,13 +604,127 @@ leaves {G}{G} that empties at the end of the phase, CR 500.4) -- the converter c
 completeness hole, and the engine already has the shape for it: the float-funded `MainPhaseTeamPumpCounts` emission
 (Ezuri, AccomplishedAlchemist C2b) -- but that branch requires `team_pump_power > 0`, so Formation's +0/+1 is excluded.
 The fix would be to admit a toughness-only pump there under `deck_has_toughness_damage` and have `WallsProvider` propose
-counts from the float. Not built (out of this change's scope, and it moves autonomous play: needs the usual A/B and GT
+counts from the float. BUILT later the same day: see "Float-funded main-1 toughness pump" below. (At the time: not built, out of this change's scope, and it moves autonomous play: needs the usual A/B and GT
 accept); the WallsProvider payer avoids floating Battlement mana where Birds / a land can pay, so the hole should be rare.
 
 Tests: `test/unit/test_walls_cards.cpp` ("Walls viewer: ..." cases: both-worlds apply with a hand-tapped Birds, atomic
 unaffordable no-op, liveness / `{T}` / pay scope, CheckLine `teampump=` vs `act=`); `test/scenarios/
 walls_human_formation_pump_birds_tap.json` (MTG_HUMAN_PLAY, end to end: tap Birds, pump, two grants, lethal T4) and
 `walls_human_formation_pump_unaffordable.json`; `test/viewer_linebuild_check.js` (`checkTeamPumpVerb`).
+
+## Float-funded main-1 toughness pump (2026-12-02, wip/walls-fix)
+
+Closes the "case (2)" hole named in the viewer section above: mana FLOATED in main 1 (Overgrown Battlement's GGGG paying
+a single {G}) empties when the phase ends (CR 500.4), so the combat converter (`ApplyFirebreathing`) can never spend it
+on Formation's +0/+1, and the search had no main-phase pump to spend it on. It is a COMPLETENESS fix (a line the
+search could not reach at any budget), so there is no lever: it ships on, validated as a play change.
+
+* `TurnSolver.cpp` CollectActions, the float-funded team-pump branch ("A TOUGHNESS-ONLY stacking pump"): admits
+  `team_pump_power > 0 || (team_pump_tough > 0 && is_pre_combat && state.deck_has_toughness_damage)`. Eval stays 5000
+  for a power pump; k for the toughness-only case.
+* `WallsProvider::MainPhaseTeamPumpCounts`: counts 1 .. min(affordable, ceil(float / 3)) when a float exists and we
+  have an untapped, non-sick creature to attack with. A count past that is paid wholly from untapped mana the combat
+  converter can still spend, so it is the same line.
+* Site-9 key `kActTeamPumpFloat = 226` (CollectActivationKeys): a float beside a live toughness-only pump, pre-combat,
+  under `deck_has_toughness_damage` (value `min(float, pump MV) << 40`). A plan that leaves a float therefore re-plans
+  onto it. The root still offers the idle pass: the float continuation list holds the empty plan #0
+  (MTG_SITE9_TRACE).
+* `cards.json` Assault Formation bracket note, clause (3), updated.
+* Scenario `test/scenarios/walls_float_funds_formation_pump.json`: opponent at 22, Formation cast off Battlement's
+  GGGG, float pays the pump. Base binary: 21 damage (opp at 1), FAIL. Fixed: 23 damage, `PASS (win by turn 5)`.
+* Unit tests (`test/unit/test_walls_cards.cpp`, "Walls float pump: ..."): provider counts, CollectActionsForTest
+  emission, the site-9 key.
+* Minor, left as is: the branch's `have = turn_pool(); have.AddPool(state.floating_mana)` counts the float twice
+  (AvailableManaPool already holds it when FloatLeftoverManaEnabled). This predates the change (Ezuri) and only
+  loosens `afford`; the provider caps by ceil(float / 3) anyway.
+* Held-out A/B PREPARED, not run (`base` vs `cur` below).
+
+## viewer_validate_check: s9_gi8 T3 "SEARCH-CANNOT-PAY" was the check, not the engine (2026-12-02)
+
+`test/viewer_validate_check.js` read the reference's recorded pick as an ARRAY POSITION (`d.plans[ch]`). A saved plan
+list is a ranked top slice with gaps (141 of 304 plans saved; `MTG_PLAY_PLANS_CAP`). The human's pick was plan INDEX 47,
+"land=Plains; cast: Wall of Omens, Wall of Blossoms" (payable: Omens first grows Battlement to 2). Array slot 47 holds
+index 62, "GSZ X=0 (fail to find), Omens, GSZ X=0, Blossoms", a plan already labelled `known_drops` (6 mana needed, 5
+reachable). So the oracle was right that index 62 has no payment. The fix anchors on each plan's `index` field, the way
+`viewer_protocol_check.py` already does (positional only for pre-index references). No engine change.
+Walls only, same binary: OLD 16 accept / 13 choose / 1 unsupported, search 15 yes / **1 NO**; NEW **26 accept / 15
+choose**, 0 REGRESSION, search **26 yes / 0 NO** (picks beyond the saved slice were silently skipped before and are now
+validated). `viewer_protocol_check.py --strict --only Walls` (fixed binary): 8 ok, 2 repaired (stale indices), 0 beaten /
+drift / diverged / enum-gap / contract-fail; 0 stateless fallbacks in 163 steps.
+**Full (all-deck) run of the index-anchored check** (`build/scratch/walls-fix/vvc_all.txt`, vs the last full run before
+the fix, `build/scratch/formation-pump/validate_check.log`, same 1,020 refs): accept 4,739 -> 5,035, choose 462 -> 519,
+unsupported 2 -> 0, search 4,338 yes / 1 NO -> 4,641 yes / **0 NO**, REGRESSION 14 -> 21. The REGRESSION set changed in
+three ways:
+* **3 Boars entries vanished** (s3_gi2 T5, s4_gi3 T2 and T3). The positional read had rebuilt the wrong plans for them.
+* **9 new Kitty_Equipment entries were a second check defect, now FIXED.** Picks such as index 11419 lie far beyond the
+  200-plan saved slice, so the positional read never reached them. Each was an "equip all free" ACTIVATION of an
+  on-board Puresteel Paladin / Sram (action `verb: equipallfree`, `host: 41`). The plan's `casts` field holds the
+  HOST's name, so vvc's hand path rebuilt it as `cast=Puresteel Paladin`: a {W}{W} hardcast of the copy in hand with
+  every land tapped. vvc now rebuilds it the way the viewer queues the host click (`kind: 'activate', verb:
+  'equipallfree'`, encodes `equipallfree=<host>`). Kitty_Equipment alone: old script 176 accept / 0 REGRESSION; new
+  script before this branch, 9 REGRESSION; with it, **283 accept / 1 choose / 0 REGRESSION**, search 261 yes / 0 NO.
+* **1 new Shadowborn_Apostle entry** (s7_gi6 T4, index 123 in a 48-plan slice, so newly reached). It is the same
+  `legal_not_enumerated` Lake-of-the-Dead line shape as the 5 pre-existing Shadowborn entries.
+VVC_RERUN_PLACEHOLDER
+The baseline (`test/viewer_validate_baseline.txt`) was NOT updated. The remaining REGRESSIONs predate this change
+(11 of them) or belong to the same known Shadowborn class. They are for the owners of those decks; rebaselining here
+would hide them. "8 baseline known-fail(s) now pass" is unchanged from before the fix.
+
+## GSZ fetch: amended arm, USER rulings 2-4, never-Jaddi re-test (2026-12-02)
+
+**USER rulings (verbatim, 2026-12-02), answering the amendment proposed above:**
+* *"Early GSZ typically you would go for Birds, Overgrown Battlement or Wall of Blossoms depending on what you need. The
+  acceleration is good, but if you are missing important pieces outside of mana the Wall of Blossoms should be better.
+  Birds is when you are really mana constrained or stuck unable to play certain colors. That said, you may also want to
+  save the GSZ for Arcades. That is not an uncommon line."*
+* *"For never Jaddi I would test it more. If it doesn't cause problems then we should use it because it is a prune."*
+* *"Overgrown Battlement is a big deal to drop early, especially if you have a second GSZ to use for Arcades or other
+  pieces like Tree of Redemption."*
+* *"I don't generally think battlement after 5 mana will be good, because it enters with summoning sickness."*
+
+**The amended arm, `MTG_WALLS_GSZ_AMENDED` (default OFF, an A/B arm; acts only with `MTG_WALLS_GSZ_RULES` on),
+`WallsProvider::PutTargetPolicy`:**
+* **Early Wall of Blossoms**: admitted before an enabler is out (confirmed by the first ruling). With an enabler out, the
+  rules arm's "not when an affordable Tree is in the library" still applies.
+* **Birds colour clause** (new, from "stuck unable to play certain colors"): at good mana (M >= 4, where the rules skip
+  Birds), Birds stays admitted while a nonland card in hand has a {W}, {U} or {G} pip that no source makes. The sources
+  are the board, plus hand lands while the land drop is open.
+* **Tree with the enabler "in place by next turn"**: kept as proposed (not addressed by the USER). Tree is admitted
+  when an Assault Formation or Arcades is in HAND. It is also admitted when a second GSZ is in hand, an Arcades is in
+  the library, and mana out + a land in hand reaches 5.
+* **"Save the GSZ for Arcades" needs no code.** Not casting GSZ is always a searched option (the search branches over
+  holding every card, and the idle pass is offered at every root), and Arcades is admitted unless one is ours or
+  castable from hand.
+* **Battlement: no change.** The rules arm's "Battlement only while M < 5" is the early drop the third ruling asks for,
+  and the fourth ruling confirms the cut-off. The second-GSZ follow-up the third ruling mentions is already searched:
+  Arcades and Tree stay admitted for the second GSZ. A check made before the fourth ruling arrived: in the 21 rules-arm
+  d8 b0 non-recoveries, the faster line fetched Battlement in exactly 1 game (s7301001 gi18, T2 X=2, ~2 mana out, which
+  the rules arm also fetched). **0 games fetched Battlement at mana out >= 5.**
+* Unit tests: "Walls GSZ fetch, amended arm: ..." (default OFF equals the rules arm; early Blossoms; Tree with Formation
+  in hand; a second GSZ + Arcades in library with 5 vs 4 mana next turn; the Birds colour clause: Wall of Denial with
+  four Forests admits Birds, a Hallowed Fountain in hand with the drop open does not, the same with the drop used does,
+  a mono-G hand does not; rules off: the amendment adds nothing).
+
+**Never-Jaddi (`MTG_WALLS_GSZ_NO_JADDI`, default OFF).** Per the second ruling, the A/B doubles its sample, and it
+becomes the default if it causes no problems. The adoption bar is the usual one: no deck-level slowdown on the held-out
+sample, and the slower games checked at d8 b0. The default flips only after that run.
+
+### Held-out A/B (PREPARED, NOT RUN -- the parent runs it in a box gap)
+
+Everything is in `/workspaces/MagicDeckTester/build/scratch/walls-fix/ab/`: `gen.py`, `cmp.py`, `d8gen.py`, `run.sh`,
+and the manifests. Seeds d5 b20 8300001+ / 2HG (life 30, 2 heads) d5 b20 8800001+, +1000 per block, 50 games per block,
+disjoint from every earlier Walls run.
+* FIXED binary (`bin/mtg.fixed-7614a19d`), `manifest.fixed.json`, **480 jobs** (24,000 games), arms innermost
+  per block. Blocks 0-59 d5 / 0-19 2HG: `cur`, `amended`, `nojaddi`, `amended_nojaddi`. Extension blocks 60-119 d5 /
+  20-39 2HG: `cur`, `nojaddi`. Per arm: `cur` and `nojaddi` 6,000 d5 + 2,000 2HG; `amended` and `amended_nojaddi`
+  3,000 + 1,000.
+* BASE binary (`bin/mtg.base-4a7d50af`, src of c3f508274, no float pump), `manifest.base.json`, **80 jobs** (4,000
+  games): `base` on blocks 0-59 / 0-19.
+* Pairs (`cmp.py`): base -> cur (float pump), cur -> amended, cur -> nojaddi, amended -> amended_nojaddi. `d8gen.py`
+  replays every slower game at d8 b0 with its arm's flags on the fixed binary.
+* Expected cost, from the earlier GSZ A/B's rules arm (d5 3.5 core-s/game, 2HG 6.0): fixed ~99k core-s (~52 min on 32
+  threads), base ~16.5k core-s (~9 min), plus a d8 b0 tail. Two binaries need two batches. That barrier cannot be
+  avoided without a lever, and the float pump is a completeness fix, so it gets no lever.
 
 ## Claude-play sweep
 - commit: `3b90de64b`+wip/walls at `43d9eb0b8` (sweep played on the binary with the Formation K / twin-fold fixes; the
@@ -676,7 +790,8 @@ Battlement's keyword-scaled mana), above `anti` (fetchlands) and `stompy` (scale
 | inherited: `ConsiderFetchHold` = false (root default, USER 2026-11-14) | Heath / Strand CRACK ON PLAY autonomously (hold only at life <= 3) | PRUNE (USER-ruled default) | the hold lines (see fetch_hold_review); human play and `MTG_UNPRUNE=fetch` keep the hold |
 | inherited: `OnPlayFetchWidth` = 1 | the land-drop crack searches ONE target (top of the `FETCH_RANK_PIPS` order) | PRUNE (measured, agent default pending the USER's ruling since 2026-11-14) | a second target (e.g. Breeding Pool vs Temple Garden for a U pip next turn); the search is clairvoyant, so the alternatives are mostly clairvoyance |
 | `CleanupDiscardCandidates` / `CleanupDiscardShedOrder` (`MTG_WALLS_BUCKET_DISCARD`, default ON) | the cleanup shed: the 5i bucket policy as ruled by the USER 2026-12-02 (protected Sphere + first GSZ, enablers, 3-defender floor, colour coverage, mana to 4, threats by castability next turn then value, surplus mana / duplicates / dead Formation first) | PRUNE to three distinct names; under `MTG_DISCARD_NODE` + width 1 index 0 decides (a heuristic pick, as for every deck) | a wrong first shed; fires ~1 real cleanup in 400 games (5i bound ~0.003 turns/game) |
-| `PutTargetPolicy` / `PutTargetOk` (`MTG_WALLS_GSZ_LEGEND` ON, `MTG_WALLS_GSZ_RULES` ON pending the USER, `MTG_WALLS_GSZ_NO_JADDI` OFF) | Green Sun's Zenith's fetch: which library creature the put axis offers (USER 2026-12-02 rules; thresholds in "GSZ fetch") | RESTRICT (a gate at every budget; human play and `MTG_UNPRUNED`'s Tutor gate un-narrow) | a fetch the rules exclude is unfindable by the search (lossy by construction -- the A/B and d8 b0 recovery are the evidence) |
+| `PutTargetPolicy` / `PutTargetOk` (`MTG_WALLS_GSZ_LEGEND` ON, `MTG_WALLS_GSZ_RULES` ON pending the USER, `MTG_WALLS_GSZ_NO_JADDI` OFF pending its re-test, `MTG_WALLS_GSZ_AMENDED` OFF, an A/B arm) | Green Sun's Zenith's fetch: which library creature the put axis offers (USER 2026-12-02 rules; thresholds in "GSZ fetch") | RESTRICT (a gate at every budget; human play and `MTG_UNPRUNED`'s Tutor gate un-narrow) | a fetch the rules exclude is unfindable by the search (lossy by construction -- the A/B and d8 b0 recovery are the evidence) |
+| `MainPhaseTeamPumpCounts` (2026-12-02, wip/walls-fix) | the counts of Formation's {2}{G} +0/+1 offered in main 1 off a FLOAT: 1 .. min(affordable, ceil(float / 3)), only with an attacker | RESTRICT counts (a count past ceil(float/3) is paid from untapped mana the combat converter still spends: the same line) | nothing beyond the dominance argument; the idle pass stays offered |
 | inherited: combat converter `ApplyFirebreathing` | spends leftover mana on Formation's {2}{G} pump in combat | attack/payment exemption | pump amount is asked in human play (`firebreathe`) |
 
 ### 4. Play-viewer auto-resolved decisions
