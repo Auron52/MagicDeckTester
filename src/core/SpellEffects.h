@@ -49,6 +49,19 @@
 #include <map>
 #include <mutex>
 
+// ---- Control-mode BLOCKING's until-end-of-turn evasion ------------------------------------------
+// Permanent::temp_evasion (CardParams::kEvTrample / kEvFlying / kEvMenace / kEvUnblockable). A NO-OP unless the
+// game is a control-mode replay (GameState::ctrl_block != 0): the goldfish opponent never blocks, so the bit would
+// have no reader there, and writing it would only split sim keys -- every goldfish / 2HG / viewer game is
+// therefore byte-identical by construction. Read only by ctrlblock::EvasionOf (ai/Blocking.cpp).
+inline void GrantTempEvasion(const GameState& state, Permanent& p, std::uint16_t bits)
+{
+    if (state.ctrl_block == 0) { return; }
+    constexpr std::uint16_t kTempable = CardParams::kEvTrample | CardParams::kEvFlying | CardParams::kEvMenace
+                                      | CardParams::kEvUnblockable;
+    p.temp_evasion = static_cast<std::uint8_t>(p.temp_evasion | (bits & kTempable));
+}
+
 // ---- Characteristics of a card OUTSIDE the battlefield -----------------------------------------
 // DeckLoader::MakePlaceholder builds every library/hand/graveyard Card from its NAME alone, so the
 // type / colour / mana-cost masks on such a Card are all EMPTY -- `gy_card.IsLand()` is false for a
@@ -8414,7 +8427,7 @@ inline std::vector<int> ChooseCastTriggerTargets(const GameState& state, int con
                                                  int rank_override);                           // defined below
 inline int CastTargetTriggerRankFor(const GameState& state, int ahead = 0);                              // defined below
 inline void ResolveUntapPumpTarget(GameState& state, int controller, const std::string& src_name, int number,
-                                   int power, int tough);                                       // defined below
+                                   int power, int tough, std::uint16_t evasion = 0);            // defined below
 // Hullbreaker Horror / Brinelin (Sea Creatures I4): ONE trigger INSTANCE of the optional nonland bounce, chosen and
 // resolved in place (defined with ReturnPermanentToOwnersHand below; see FireBounceTriggerInstance's note).
 inline void FireBounceTriggerInstance(GameState& state, int controller, const CardDefinition& src,
@@ -8955,7 +8968,8 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
                                                                rd->card.m_name.str(), /*untap_pump=*/true, rank);
         if (nums.empty()) { continue; }   // no legal target (every creature shrouded): removed (CR 603.3d)
         ResolveUntapPumpTarget(state, active, rd->card.m_name.str(), nums.front(),
-                               rd->params.cast_trigger_untap_pump_power, rd->params.cast_trigger_untap_pump_tough);
+                               rd->params.cast_trigger_untap_pump_power, rd->params.cast_trigger_untap_pump_tough,
+                               rd->params.cast_trigger_untap_pump_grants_trample ? CardParams::kEvTrample : 0);
     }
     // Hullbreaker / Brinelin bounces (Sea Creatures I4): after the untap-pumps, in battlefield order. The order of
     // simultaneous cast triggers is the controller's (CR 603.3b); fixed here (untap-pumps first, then bounces) in
@@ -11288,7 +11302,7 @@ inline bool LegendCopiesInterchangeable(const GameState& state, const std::vecto
             || p.marked_for_destruction || p.temp_power_bonus != 0 || p.temp_tough_bonus != 0
             || p.charge_counters != 0 || p.verse_counters != 0 || p.storage_counters != 0 || p.loyalty != 0
             || p.loyalty_activated_this_turn || p.temp_haste || p.temp_lifelink || p.temp_double_strike
-            || p.temp_vigilance || p.temp_indestructible || p.exile_at_end || p.sac_at_end_step
+            || p.temp_vigilance || p.temp_evasion != 0 || p.temp_indestructible || p.exile_at_end || p.sac_at_end_step
             || p.destroy_at_end_if_attacked || p.return_at_end_step || p.AttacksThisTurn() != 0 || p.is_animated
             || !static_cast<const std::string&>(p.copy_printed_name).empty() || p.chosen_color != -1
             || p.chosen_subtype_id != 0 || p.chosen_keyword_mask != 0 || p.linked_exile_number != 0
@@ -12858,7 +12872,7 @@ inline bool LandfallTargetFoldKey(const GameState& state, const Permanent& p, st
     if (p.damage != 0 || p.pending_death_trigger != 0 || p.marked_for_destruction) { return false; }
     if (p.aura_attached_to != 0 || p.equipped_to != 0 || p.paired_with != 0)      { return false; }
     if (p.temp_power_bonus != 0 || p.temp_tough_bonus != 0)                       { return false; }
-    if (p.temp_lifelink || p.temp_double_strike || p.temp_vigilance || p.return_at_end_step
+    if (p.temp_lifelink || p.temp_double_strike || p.temp_vigilance || p.temp_evasion != 0 || p.return_at_end_step
         || p.skip_next_untap || p.etb_tap_pending || p.temp_base_set)             { return false; }
     if (!mix_doom && (p.temp_haste || p.exile_at_end || p.sac_at_end_step
                       || p.destroy_at_end_if_attacked || p.unearthed))           { return false; }
@@ -15893,7 +15907,10 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
             for (Permanent& q : state.battlefield)
             {
                 if (q.controller_index == controller && (q.card.IsCreature() || q.is_animated))
-                { q.temp_power_bonus += x; q.temp_tough_bonus += x; }
+                {
+                    q.temp_power_bonus += x; q.temp_tough_bonus += x;
+                    GrantTempEvasion(state, q, p.etb_team_pump_grants_evasion);   // "gain trample": ctrl_block only
+                }
             }
         }
     }
@@ -15920,6 +15937,7 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
             q.temp_power_bonus += p.etb_other_creatures_pump_power;
             q.temp_tough_bonus += p.etb_other_creatures_pump_tough;
             if (p.etb_other_creatures_grant_vigilance) { q.temp_vigilance = true; }
+            GrantTempEvasion(state, q, p.etb_other_creatures_grant_evasion);   // "and trample": ctrl_block only
             ++hit;
         }
         if (g_play_event_sink && !g_tap_speculating)
@@ -16104,11 +16122,15 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
 
     // (1) ETB fixed-token creation ("create N 1/1 red Goblin tokens" -- Mogg War Marshal 1,
     //     Siege-Gang Commander 3). Uses the shared etb_created_token_* spec.
+    //     The tokens carry etb_created_token_keywords too (Hornet Queen: "with flying and deathtouch" -- read by
+    //     control-mode blocking; in goldfish nothing blocks and nothing our tokens attack has a creature).
     for (int k = 0; k < p.etb_self_creates_tokens; ++k)
     {
+        std::vector<std::string> kws = HasteKeywords(p.created_token_haste);
+        for (const std::string& kw : p.etb_created_token_keywords) { kws.push_back(kw); }
         CreateToken(state, controller, p.etb_created_token_power,
                     p.etb_created_token_toughness, p.etb_created_token_subtypes,
-                    p.created_token_color, HasteKeywords(p.created_token_haste));
+                    p.created_token_color, kws);
     }
     // (1-l) ETB tokens PER LAND (Avenger of Zendikar: "create a 0/1 green Plant creature token for
     //     each land you control"; Phylath, World Sculptor: "...for each BASIC land you control").
@@ -19888,6 +19910,7 @@ inline std::string AttachHostClassKey(const GameState& state, const Permanent& p
     k += "/" + std::to_string(p.temp_power_bonus) + "," + std::to_string(p.temp_tough_bonus)
        + (p.temp_haste ? "h" : "") + (p.temp_lifelink ? "L" : "") + (p.temp_double_strike ? "D" : "")
        + (p.temp_vigilance ? "V" : "")
+       + (p.temp_evasion != 0 ? "E" + std::to_string(p.temp_evasion) : std::string())   // ctrl_block only
        + "/c" + p.counters.KeyFragment();
     std::vector<std::string> worn;
     for (const Permanent& q : state.battlefield)
@@ -22982,7 +23005,7 @@ inline std::vector<int> ChooseCastTriggerTargets(const GameState& state, int con
 // the rest of the phase in BOTH worlds, so "cast the 7-drop with the Sage, untap the Sage, cast another creature"
 // is findable. Trample: recorded, never applied (D2 -- no blocker path; inert against the goldfish).
 inline void ResolveUntapPumpTarget(GameState& state, int controller, const std::string& src_name, int number,
-                                   int power, int tough)
+                                   int power, int tough, std::uint16_t evasion)
 {
     for (Permanent& q : state.battlefield)
     {
@@ -22999,6 +23022,7 @@ inline void ResolveUntapPumpTarget(GameState& state, int controller, const std::
         }
         q.temp_power_bonus += power;
         q.temp_tough_bonus += tough;
+        GrantTempEvasion(state, q, evasion);   // cast_trigger_untap_pump_grants_trample: control-mode blocking only
         if (g_play_event_sink && !g_tap_speculating)
         {
             EmitPlayEvent(state.turn_number, "trigger",
@@ -23393,7 +23417,7 @@ inline void ResolveDestroyUpToArtEnch(GameState& state, int controller, const Ca
 // controls AS IT RESOLVES (an emerge victim is already gone; the spell is still on the stack). Cleanup clears the
 // temp bonuses. Trample is recorded on the card only and inert (D2: nothing blocks).
 inline void ResolveCastTriggerTeamPump(GameState& state, int controller, int power, int tough,
-                                       const std::string& src_name)
+                                       const std::string& src_name, std::uint16_t evasion = 0)
 {
     int hit = 0;
     for (Permanent& q : state.battlefield)
@@ -23401,6 +23425,7 @@ inline void ResolveCastTriggerTeamPump(GameState& state, int controller, int pow
         if (q.controller_index != controller || !(q.card.IsCreature() || q.is_animated)) { continue; }
         q.temp_power_bonus += power;
         q.temp_tough_bonus += tough;
+        GrantTempEvasion(state, q, evasion);   // cast_trigger_team_pump_trample: control-mode blocking only
         ++hit;
     }
     if (g_play_event_sink && !g_tap_speculating)
@@ -25629,6 +25654,7 @@ inline int ApplyActivatePump(GameState& state, int controller, int source_id, in
         Permanent& s = state.battlefield[src];
         s.oil_counters -= std::max(1, sd->params.vigilance_menace_remove_oil);
         s.temp_vigilance = true;
+        GrantTempEvasion(state, s, CardParams::kEvMenace);   // "... and menace": control-mode blocking only
         if (g_play_event_sink && !g_tap_speculating)
         {
             EmitPlayEvent(state.turn_number, "ability", s.card.m_name.str() + ": removed an oil counter ("
@@ -25771,6 +25797,8 @@ inline int ApplyActivatePump(GameState& state, int controller, int source_id, in
                 // turn does not get it). Each lifelinking creature's combat damage is then its own
                 // lifegain event (ResolveCombatDamage), which Vito / Dina drain.
                 if (sd->params.team_pump_grants_lifelink) { q.temp_lifelink = true; }
+                // Sethron's menace, Ezuri's trample: control-mode blocking only (no-op at ctrl_block == 0).
+                GrantTempEvasion(state, q, sd->params.team_pump_grants_evasion);
             }
             if (g_play_event_sink && !g_tap_speculating)
             {
@@ -28930,6 +28958,7 @@ inline void ApplyAttackLifegainTeamPump(GameState& state, int controller,
             if (!(q.card.IsCreature() || q.is_animated)) { continue; }
             q.temp_power_bonus += x;
             q.temp_tough_bonus += x;
+            GrantTempEvasion(state, q, p.attack_team_pump_grants_evasion);   // "gain trample": ctrl_block only
         }
         if (g_play_event_sink != nullptr)
         {
@@ -28986,7 +29015,7 @@ inline void ApplyAttackThresholdTeamPump(GameState& state, int controller,
                                          const std::vector<int>& atk_idx, int declared_n)
 {
     if (!state.deck_has_attack_threshold || atk_idx.empty()) { return; }
-    struct Src { int thr; std::string sub; int pw; int tg; std::string name; };
+    struct Src { int thr; std::string sub; int pw; int tg; std::string name; std::uint16_t ev; };
     std::vector<Src> srcs;
     for (const Permanent& p : state.battlefield)
     {
@@ -28995,7 +29024,8 @@ inline void ApplyAttackThresholdTeamPump(GameState& state, int controller,
         if (!d || d->params.attack_with_n_threshold <= 0) { continue; }
         srcs.push_back({ d->params.attack_with_n_threshold, d->params.attack_with_n_subtype,
                          d->params.attack_with_n_team_pump_power,
-                         d->params.attack_with_n_team_pump_tough, p.card.m_name.str() });
+                         d->params.attack_with_n_team_pump_tough, p.card.m_name.str(),
+                         d->params.attack_with_n_team_pump_evasion });
     }
     if (srcs.empty()) { return; }
     const int bf_size = static_cast<int>(state.battlefield.size());
@@ -29017,6 +29047,7 @@ inline void ApplyAttackThresholdTeamPump(GameState& state, int controller,
             if (q.controller_index != controller || !(q.card.IsCreature() || q.is_animated)) { continue; }
             q.temp_power_bonus += src.pw;
             q.temp_tough_bonus += src.tg;
+            GrantTempEvasion(state, q, src.ev);   // Harbin's "and gain flying": control-mode blocking only
         }
         if (g_play_event_sink != nullptr)
         {
@@ -35488,6 +35519,23 @@ inline void ApplyTrickPayload(GameState& state, int controller, const CardDefini
     if (pp.grants_temp_indestructible) { tgt.temp_indestructible = true; }
     // Temur Battle Rage: double strike until end of turn (read only by CreatureHasDoubleStrike).
     if (pp.grants_temp_double_strike) { tgt.temp_double_strike = true; }
+    // Evasion riders for control-mode blocking (Fists of Flame / Ancestral Anger / Berserk: trample; Temur Battle
+    // Rage's FEROCIOUS trample, "if you control a creature with power 4 or greater", checked as it resolves).
+    // GrantTempEvasion is a no-op outside a control replay (ctrl_block == 0).
+    if (state.ctrl_block != 0)
+    {
+        GrantTempEvasion(state, tgt, pp.trick_grants_evasion);
+        if (pp.trick_grants_evasion_ferocious != 0)
+        {
+            bool ferocious = false;
+            for (const Permanent& q : state.battlefield)
+            {
+                if (q.controller_index == controller && (q.card.IsCreature() || q.is_animated)
+                    && CombatPowerOf(q, state) >= 4) { ferocious = true; break; }
+            }
+            if (ferocious) { GrantTempEvasion(state, state.battlefield[ti], pp.trick_grants_evasion_ferocious); }
+        }
+    }
     // Berserk: the delayed "destroy that creature if it attacked this turn" (DestroyAttackedAtEndStep).
     if (pp.trick_destroy_at_end_if_attacked) { tgt.destroy_at_end_if_attacked = true; }
 
@@ -40491,6 +40539,7 @@ inline std::uint64_t StealAttackBodyKey(const GameState& s, const Permanent& q)
     c.temp_lifelink = false;
     c.temp_double_strike = false;
     c.temp_vigilance = false;
+    c.temp_evasion = 0;
     c.temp_indestructible = false;
     c.once_per_turn_used = false;
     std::uint64_t k = 0;
@@ -40502,6 +40551,7 @@ inline std::uint64_t StealAttackBodyKey(const GameState& s, const Permanent& q)
     mix((q.temp_haste ? 1u : 0u) | (q.temp_lifelink ? 2u : 0u) | (q.temp_double_strike ? 4u : 0u)
         | (q.once_per_turn_used ? 8u : 0u) | (q.cond_haste ? 16u : 0u) | (q.temp_vigilance ? 32u : 0u)
         | (q.temp_base_set ? 64u : 0u));
+    if (q.temp_evasion != 0) { mix(0xE7A5000u | q.temp_evasion); }   // ctrl_block only: 0 (unmixed) in goldfish
     return k;
 }
 
@@ -44462,6 +44512,11 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             // (no blocker path in Combat.cpp, no Keyword::Trample reader; tap_target_pump_grants_trample).
             t.temp_power_bonus += pp;
             t.temp_tough_bonus += pt;
+            // The keyword riders, for control-mode blocking only (GrantTempEvasion: no-op at ctrl_block == 0):
+            // Kessig Wolf Run's trample; Merfolk Sovereign's / Rogue's Passage's / The Black Gate's "can't be
+            // blocked this turn" (the Gate's "by creatures that player controls": one opponent here).
+            GrantTempEvasion(state, t, (d->params.tap_target_pump_grants_trample ? CardParams::kEvTrample : 0)
+                                     | (d->params.tap_target_pump_grants_unblockable ? CardParams::kEvUnblockable : 0));
             if (g_play_event_sink && !g_tap_speculating)
             {
                 EmitPlayEvent(state.turn_number, "ability",
@@ -51810,6 +51865,7 @@ inline void EotWindowEndOfTurnReset(GameState& state)
         p.temp_haste            = false;
         p.temp_lifelink         = false;
         p.temp_double_strike    = false;
+        p.temp_evasion          = 0;
         p.temp_indestructible   = false;
         p.is_animated           = false;
         p.animated_printed_types = false;
@@ -57923,11 +57979,11 @@ inline void FireSagaChapter(GameState& state, int controller, const CardDefiniti
         // where X is its power and Y its toughness AS THE ABILITY RESOLVES. temp_*_bonus is the
         // until-end-of-turn accumulator the cleanup step clears, and EffectivePower/Toughness
         // already include counters and any earlier bonus, so this doubles the CURRENT value.
-        // The "gains trample" half is NOT modelled -- provably inert (the passive opponent never
-        // blocks, so excess damage through blockers never occurs), the same disclosure
-        // Craterhoof's trample grant carries.
+        // The "gains trample" half: inert in goldfish (the passive opponent never blocks); in a control-mode
+        // replay saga_ch3_grants_evasion sets Permanent::temp_evasion (GrantTempEvasion, ctrl_block only).
         tgt.temp_power_bonus += std::max(0, tgt.EffectivePower());
         tgt.temp_tough_bonus += std::max(0, tgt.EffectiveToughness());
+        GrantTempEvasion(state, tgt, pp.saga_ch3_grants_evasion);
     }
 }
 
@@ -63671,6 +63727,7 @@ inline std::string RemovalSelfTargetFoldKey(const GameState& s, const Permanent&
     if (p.enduring_noncreature) { k += "|encr"; }   // Enduring Innocence's noncreature return (gated)
     if (p.chosen_player >= 0) { k += "|cp"; add(p.chosen_player); }   // Stuffy Doll's chosen player (gated)
     if (p.temp_vigilance) { k += "|vig"; }   // End-Raze Forerunners' until-EOT vigilance (gated)
+    if (p.temp_evasion != 0) { k += "|ev"; add(p.temp_evasion); }   // ctrl_block until-EOT evasion (gated)
     add(p.damage); add(p.temp_power_bonus); add(p.temp_tough_bonus); add(p.pending_death_trigger);
     add(p.charge_counters); add(p.verse_counters); add(p.lore_counters); add(p.storage_counters);
     add(p.loyalty); add(p.ice_counters); add(p.age_counters); add(p.spore_counters);

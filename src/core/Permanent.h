@@ -577,6 +577,13 @@ struct Permanent
                                             // when set; a BOUNDARY ASSERTION in Dominance (refused in
                                             // AtCleanBoundary beside temp_double_strike). Never set
                                             // outside that payload -> byte-identical elsewhere.
+    // UNTIL-END-OF-TURN EVASION for control-mode BLOCKING only (CardParams::kEvTrample / kEvFlying / kEvMenace /
+    // kEvUnblockable bits: Merfolk Sovereign's "can't be blocked this turn", Decimator's team trample, Berserk,
+    // Harbin's team flying, ...). Written ONLY through GrantTempEvasion, which is a no-op while
+    // GameState::ctrl_block == 0, so it is 0 in every goldfish / 2HG / viewer game; read ONLY by
+    // ctrlblock::EvasionOf. Reset at BOTH cleanup sites in lockstep (CR 514.2); folded into the sim keys only when
+    // set; a BOUNDARY ASSERTION in Dominance beside temp_vigilance.
+    std::uint8_t temp_evasion      = 0;
     bool      temp_indestructible  = false; // Boros Charm; battlefield-only until cleanup
     // EXERT (CR 701.38, Amonkhet): "it doesn't untap during your next untap step". Set when an
     // ability whose cost includes exerting this permanent is activated (CardParams::tap_token_exerts

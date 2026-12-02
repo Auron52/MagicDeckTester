@@ -5794,7 +5794,51 @@ struct CardParams
     std::optional<ManaCost>  transform_cost;
     std::string              transform_min_controlled_subtype;
     int                      transform_min_controlled_count = 0;
+
+    // ---- EVASION, read ONLY by control-mode BLOCKING (ai/Blocking.cpp; design 5.6.1, branch control-mode) ----
+    // The goldfish opponent never blocks, so none of these is read by goldfish play: the static grants below are
+    // read only by ctrlblock::EvasionOf, and every until-end-of-turn grant writes Permanent::temp_evasion only
+    // while GameState::ctrl_block != 0 (GrantTempEvasion), so it is 0 in every goldfish / 2HG / viewer game.
+    // Each list holds evasion NAMES, parsed to a kEv* bitmask at load (an unknown name throws):
+    //   "Trample", "Flying", "Menace", "Unblockable" ("can't be blocked"), "Islandwalk", "Mountainwalk",
+    //   "ProtectionFromCreatures" (Spirit Mantle: no creature can block it, CR 702.16b),
+    //   "MaxOneBlocker" (Alpha Authority: "can't be blocked by more than one creature"),
+    //   "NoBlockPowerLE2" (Questing Beast / Brushfire Elemental: "can't be blocked by creatures with power 2 or
+    //   less"), "NoBlockLesserPower" (Den Protector: "creatures with power less than this creature's power can't
+    //   block it"), "OnlyBlockedByLordSubtypes" (Serpent of Yawning Depths: "can't be blocked except by" a
+    //   creature of one of lord_evasion_types).
+    // They are BLOCKING-ONLY keys (IsBlockingOnlyParamKey, CardDatabase.cpp): the loader's fail-toward-reader
+    // whitelists skip them, exactly as they treat a printed combat keyword (nothing blocks in goldfish).
+    static constexpr std::uint16_t kEvTrample = 1, kEvFlying = 2, kEvMenace = 4, kEvUnblockable = 8,
+        kEvIslandwalk = 16, kEvMountainwalk = 32, kEvProtCreatures = 64, kEvMaxOneBlocker = 128,
+        kEvNoBlockPowerLE2 = 256, kEvNoBlockLesserPower = 512, kEvOnlyLordSubtypes = 1024;
+    std::uint16_t aura_grants_evasion  = 0;   // Rancor, Armadillo Cloak, Spirit Mantle, Arcanum Wings, ...
+    std::uint16_t equip_grants_evasion = 0;   // Chariot of Victory, Loxodon Warhammer, Shadowspear
+    // A static LORD grant to creatures its controller controls: lord_evasion_types (empty = every creature;
+    // an all-creature-types animation matches any, the lord rule), lord_evasion_excludes_self ("other").
+    std::uint16_t lord_grants_evasion  = 0;
+    std::vector<std::string> lord_evasion_types;
+    bool          lord_evasion_excludes_self = false;
+    // The creature's own static evasion ("This creature can't be blocked"), optionally only while it has at
+    // least self_evasion_min_plus_counters +1/+1 counters (Primordial Hydra: trample at ten or more).
+    std::uint16_t self_evasion = 0;
+    int           self_evasion_min_plus_counters = 0;
+    // Serra Ascendant: the evasion half of life_threshold_pump ("as long as you have 30 or more life ... has
+    // flying"), on the same threshold (life_threshold_pump_life).
+    std::uint16_t life_threshold_pump_evasion = 0;
+    // UNTIL-END-OF-TURN grants (Permanent::temp_evasion, ctrl_block only), each on the effect it rides:
+    std::uint16_t trick_grants_evasion = 0;             // the pump trick's target (Fists of Flame, Berserk)
+    std::uint16_t trick_grants_evasion_ferocious = 0;   // ... only if you control a power >= 4 creature (TBR)
+    std::uint16_t team_pump_grants_evasion = 0;         // the team_pump_* activation (Sethron, Ezuri)
+    std::uint16_t etb_other_creatures_grant_evasion = 0;   // End-Raze Forerunners' ETB (other creatures)
+    std::uint16_t etb_team_pump_grants_evasion = 0;     // Craterhoof Behemoth's ETB (creatures you control)
+    std::uint16_t attack_team_pump_grants_evasion = 0;  // Blossoming Bogbeast's attack trigger
+    std::uint16_t attack_with_n_team_pump_evasion = 0;  // Harbin's five-Soldier attack trigger
+    std::uint16_t saga_ch3_grants_evasion = 0;          // World War Hulk chapter III's target
 };
+
+// A BLOCKING-ONLY param key (CardParams::kEv* block; defined in CardDatabase.cpp).
+bool IsBlockingOnlyParamKey(const std::string& k);
 
 // A BOARD-COUNTED cost reducer: the spell's price falls as permanents enter the battlefield THIS turn
 // (affinity for a subtype -- Thrumming Hivepool; "{1} less for each creature on the battlefield" --

@@ -434,9 +434,10 @@
    ],
    "power": 7,
    "toughness": 7,
-   "oracle_text": "Vigilance, trample, haste\nWhen this creature enters, other creatures you control get +2/+2 and gain vigilance and trample until end of turn. [etb_other_creatures_pump_power 2 / etb_other_creatures_pump_tough 2: until-EOT temp bonuses on every OTHER creature (and animated permanent) you control at RESOLUTION (CR 608.2h); a creature entering later gets nothing (CR 611.2c). Applied in the shared FireOwnEtbTriggersBody beside Craterhoof Behemoth, so a cast, an Ilharg put and every other enter route pump identically in executor and rollout; a simultaneous mass put pumps the other entrants too (the late own-ETB pass). etb_other_creatures_grant_vigilance: sets Permanent::temp_vigilance, read by CreatureHasVigilance at the attack-tap sites -- NOT inert here: a vigilant attacking Zhur-Taa Druid or mana dork stays untapped and still taps for mana (and the Druid's ping) after combat, and that combat-kept mana opens this turn's second main (UntapSecondMainLive's combat-kept-mana clause). The printed vigilance and haste are live keywords. The toughness half is applied for fidelity and is inert in effect (the opponent deals no damage). A grant arriving after attackers are declared (an Ilharg put) must not spare an already-declared attacker from its tap (CR 508.1f) -- owed by the Ilharg put helper. [PARTIAL, PROVISIONAL (D2): the TRAMPLE grant and the printed trample are not modelled -- provably inert: trample only matters when assigning combat damage through blockers (CR 702.19b) and the goldfish opponent never blocks; Keyword::Trample has no reader in Combat.cpp. The accepted Craterhoof Behemoth collapse.]]",
+   "oracle_text": "Vigilance, trample, haste\nWhen this creature enters, other creatures you control get +2/+2 and gain vigilance and trample until end of turn. [etb_other_creatures_pump_power 2 / etb_other_creatures_pump_tough 2: until-EOT temp bonuses on every OTHER creature (and animated permanent) you control at RESOLUTION (CR 608.2h); a creature entering later gets nothing (CR 611.2c). Applied in the shared FireOwnEtbTriggersBody beside Craterhoof Behemoth, so a cast, an Ilharg put and every other enter route pump identically in executor and rollout; a simultaneous mass put pumps the other entrants too (the late own-ETB pass). etb_other_creatures_grant_vigilance: sets Permanent::temp_vigilance, read by CreatureHasVigilance at the attack-tap sites -- NOT inert here: a vigilant attacking Zhur-Taa Druid or mana dork stays untapped and still taps for mana (and the Druid's ping) after combat, and that combat-kept mana opens this turn's second main (UntapSecondMainLive's combat-kept-mana clause). The printed vigilance and haste are live keywords. The toughness half is applied for fidelity and is inert in effect (the opponent deals no damage). A grant arriving after attackers are declared (an Ilharg put) must not spare an already-declared attacker from its tap (CR 508.1f) -- owed by the Ilharg put helper. [PARTIAL, PROVISIONAL (D2): the TRAMPLE grant and the printed trample are not modelled -- provably inert: trample only matters when assigning combat damage through blockers (CR 702.19b) and the goldfish opponent never blocks; Keyword::Trample has no reader in Combat.cpp. The accepted Craterhoof Behemoth collapse.]] [EVASION for control-mode BLOCKING: the ETB's \"gain ... trample\" for the other creatures until end of turn (etb_other_creatures_grant_evasion -> Permanent::temp_evasion) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "custom",
    "parameters": {
+    "etb_other_creatures_grant_evasion": ["Trample"],
     "etb_other_creatures_pump_power": 2,
     "etb_other_creatures_pump_tough": 2,
     "etb_other_creatures_grant_vigilance": true
@@ -1006,9 +1007,9 @@
    ],
    "power": 1,
    "toughness": 1,
-   "oracle_text": "Sliver creatures you control have flying. [Keyword lord not modelled: flying is not granted to other Slivers; Galerider itself has flying via its own effect]",
+   "oracle_text": "Sliver creatures you control have flying. [Keyword lord not modelled: flying is not granted to other Slivers; Galerider itself has flying via its own effect] [EVASION for control-mode BLOCKING: \"Sliver creatures you control have flying\" (lord_grants_evasion) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "vanilla_creature",
-   "parameters": {}
+   "parameters": {"lord_grants_evasion": ["Flying"], "lord_evasion_types": ["Sliver"]}
   },
   {
    "name": "Striking Sliver",
@@ -1048,9 +1049,10 @@
    ],
    "power": 1,
    "toughness": 1,
-   "oracle_text": "Sliver creatures you control have flying and haste. [Flying lord not modelled: no effect in goldfishing (no blockers). Haste lord implemented via grants_haste.]",
+   "oracle_text": "Sliver creatures you control have flying and haste. [Flying lord not modelled: no effect in goldfishing (no blockers). Haste lord implemented via grants_haste.] [EVASION for control-mode BLOCKING: \"Sliver creatures you control have flying\" (lord_grants_evasion; the haste half is grants_haste) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "vanilla_creature",
    "parameters": {
+    "lord_grants_evasion": ["Flying"], "lord_evasion_types": ["Sliver"],
     "grants_haste": true,
     "subtypes_affected": [
      "Sliver"
@@ -3403,9 +3405,10 @@
    "keywords": [
     "Enchant"
    ],
-   "oracle_text": "Enchant creature\nEnchanted creature gets +2/+0 and has trample.\nWhen this Aura is put into a graveyard from the battlefield, return it to its owner's hand. [Trample inert; the graveyard-return is inert vs the passive opponent (no removal/combat destroys our auras, so Rancor never leaves the battlefield).]",
+   "oracle_text": "Enchant creature\nEnchanted creature gets +2/+0 and has trample.\nWhen this Aura is put into a graveyard from the battlefield, return it to its owner's hand. [Trample inert; the graveyard-return is inert vs the passive opponent (no removal/combat destroys our auras, so Rancor never leaves the battlefield).] [EVASION for control-mode BLOCKING: the enchanted creature's trample (aura_grants_evasion) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "custom",
    "parameters": {
+    "aura_grants_evasion": ["Trample"],
     "aura_power_bonus": 2,
     "aura_tough_bonus": 0,
     "is_aura": true
@@ -3446,9 +3449,10 @@
    "keywords": [
     "Enchant"
    ],
-   "oracle_text": "Enchant creature\nEnchanted creature gets +2/+2 and has trample.\nWhenever enchanted creature deals damage, you gain that much life. [Lifelink modelled (\"deals damage -> gain that much life\"); trample inert.]",
+   "oracle_text": "Enchant creature\nEnchanted creature gets +2/+2 and has trample.\nWhenever enchanted creature deals damage, you gain that much life. [Lifelink modelled (\"deals damage -> gain that much life\"); trample inert.] [EVASION for control-mode BLOCKING: the enchanted creature's trample (aura_grants_evasion) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "custom",
    "parameters": {
+    "aura_grants_evasion": ["Trample"],
     "aura_power_bonus": 2,
     "aura_tough_bonus": 2,
     "aura_grants_lifelink": true,
@@ -3489,9 +3493,10 @@
    "keywords": [
     "Enchant"
    ],
-   "oracle_text": "Enchant creature\nEnchanted creature gets +1/+1 and has protection from creatures. [Protection inert vs the passive opponent (nothing blocks or targets our creature).]",
+   "oracle_text": "Enchant creature\nEnchanted creature gets +1/+1 and has protection from creatures. [Protection inert vs the passive opponent (nothing blocks or targets our creature).] [EVASION for control-mode BLOCKING: protection from creatures = no creature can block it (aura_grants_evasion; the damage-prevention half needs a block, so it never applies) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "custom",
    "parameters": {
+    "aura_grants_evasion": ["ProtectionFromCreatures"],
     "aura_power_bonus": 1,
     "aura_tough_bonus": 1,
     "is_aura": true
@@ -3551,9 +3556,10 @@
    "keywords": [
     "Enchant"
    ],
-   "oracle_text": "Enchant creature\nEnchanted creature has hexproof and can't be blocked by more than one creature. [Grants NO P/T. Both abilities inert vs the passive opponent; the aura still counts as an enchantment (scaling auras) and an Aura (Kor / Daybreak restriction).]",
+   "oracle_text": "Enchant creature\nEnchanted creature has hexproof and can't be blocked by more than one creature. [Grants NO P/T. Both abilities inert vs the passive opponent; the aura still counts as an enchantment (scaling auras) and an Aura (Kor / Daybreak restriction).] [EVASION for control-mode BLOCKING: \"can't be blocked by more than one creature\" (aura_grants_evasion) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "custom",
    "parameters": {
+    "aura_grants_evasion": ["MaxOneBlocker"],
     "aura_power_bonus": 0,
     "aura_tough_bonus": 0,
     "is_aura": true
@@ -3571,9 +3577,10 @@
    "keywords": [
     "Enchant"
    ],
-   "oracle_text": "Enchant creature\nEnchanted creature gets +1/+0 and has flying.\n{3}{W}: Return this card from your graveyard to the battlefield attached to target creature. Activate only as a sorcery. [Flying inert; the graveyard-return ability is inert (the aura never reaches the graveyard vs the passive opponent).]",
+   "oracle_text": "Enchant creature\nEnchanted creature gets +1/+0 and has flying.\n{3}{W}: Return this card from your graveyard to the battlefield attached to target creature. Activate only as a sorcery. [Flying inert; the graveyard-return ability is inert (the aura never reaches the graveyard vs the passive opponent).] [EVASION for control-mode BLOCKING: the enchanted creature's flying (aura_grants_evasion) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "custom",
    "parameters": {
+    "aura_grants_evasion": ["Flying"],
     "aura_power_bonus": 1,
     "aura_tough_bonus": 0,
     "is_aura": true
@@ -3591,9 +3598,10 @@
    "keywords": [
     "Enchant"
    ],
-   "oracle_text": "Enchant creature\nEnchanted creature gets +2/+0 and has trample.\nWhen this Aura is put into a graveyard from the battlefield, draw a card. [Trample inert; the dies-draw trigger is inert (the aura never leaves the battlefield vs the passive opponent).]",
+   "oracle_text": "Enchant creature\nEnchanted creature gets +2/+0 and has trample.\nWhen this Aura is put into a graveyard from the battlefield, draw a card. [Trample inert; the dies-draw trigger is inert (the aura never leaves the battlefield vs the passive opponent).] [EVASION for control-mode BLOCKING: the enchanted creature's trample (aura_grants_evasion) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "custom",
    "parameters": {
+    "aura_grants_evasion": ["Trample"],
     "aura_power_bonus": 2,
     "aura_tough_bonus": 0,
     "is_aura": true
@@ -3789,9 +3797,10 @@
    "keywords": [],
    "power": 2,
    "toughness": 2,
-   "oracle_text": "Other Goblins get +1/+1 and have mountainwalk. (They can't be blocked as long as defending player controls a Mountain.) [Mountainwalk lord grant INERT in goldfishing (evasion vs a passive non-blocking opponent); the +1/+1 Goblin lord is modelled.]",
+   "oracle_text": "Other Goblins get +1/+1 and have mountainwalk. (They can't be blocked as long as defending player controls a Mountain.) [Mountainwalk lord grant INERT in goldfishing (evasion vs a passive non-blocking opponent); the +1/+1 Goblin lord is modelled.] [EVASION for control-mode BLOCKING: \"Other Goblins ... have mountainwalk\" for our Goblins (lord_grants_evasion; the grant to an opponent's Goblins is not modelled) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "lord_effect",
    "parameters": {
+    "lord_grants_evasion": ["Mountainwalk"], "lord_evasion_types": ["Goblin"], "lord_evasion_excludes_self": true,
     "subtypes_affected": [
      "Goblin"
     ],
@@ -4212,9 +4221,10 @@
    "keywords": [],
    "power": 4,
    "toughness": 6,
-   "oracle_text": "This creature can't be blocked.\nWhen this creature enters, target opponent creates five 1/1 red Goblin creature tokens. [\"Can't be blocked\" is inert vs the passive goldfish opponent (it never blocks). The ETB gift is etb_opp_creates_tokens 5: five real opponent 1/1 Goblin tokens created through the shared enter cascade, so each drains per Suture Priest, counts toward Defense of the Heart's condition, and dies to a Massacre Wurm sweep. Single opponent -> \"target opponent\" is no choice.]",
+   "oracle_text": "This creature can't be blocked.\nWhen this creature enters, target opponent creates five 1/1 red Goblin creature tokens. [\"Can't be blocked\" is inert vs the passive goldfish opponent (it never blocks). The ETB gift is etb_opp_creates_tokens 5: five real opponent 1/1 Goblin tokens created through the shared enter cascade, so each drains per Suture Priest, counts toward Defense of the Heart's condition, and dies to a Massacre Wurm sweep. Single opponent -> \"target opponent\" is no choice.] [EVASION for control-mode BLOCKING: \"can't be blocked\" (self_evasion) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "custom",
    "parameters": {
+    "self_evasion": ["Unblockable"],
     "etb_opp_creates_tokens": 5,
     "etb_created_token_power": 1,
     "etb_created_token_toughness": 1,
@@ -5157,9 +5167,10 @@
    ],
    "subtypes": [],
    "keywords": [],
-   "oracle_text": "Draw a card. Until end of turn, target creature gains trample and gets +1/+0 for each card you've drawn this turn. [solo_target_trick: the target is a SEARCHED plan variant (incl. targeting a Zada/Mirrorwing magnet for the copy fan-out). Draw first, THEN count (oracle order): pump = +1/+0 x Player::cards_drawn_this_turn, recomputed per copy so stacked copies escalate. 'Gains trample' inert (passive opponent never blocks) -- not modelled.]",
+   "oracle_text": "Draw a card. Until end of turn, target creature gains trample and gets +1/+0 for each card you've drawn this turn. [solo_target_trick: the target is a SEARCHED plan variant (incl. targeting a Zada/Mirrorwing magnet for the copy fan-out). Draw first, THEN count (oracle order): pump = +1/+0 x Player::cards_drawn_this_turn, recomputed per copy so stacked copies escalate. 'Gains trample' inert (passive opponent never blocks) -- not modelled.] [EVASION for control-mode BLOCKING: \"gains trample\" until end of turn (trick_grants_evasion -> Permanent::temp_evasion) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "custom",
    "parameters": {
+    "trick_grants_evasion": ["Trample"],
     "solo_target_trick": true,
     "cast_draw": 1,
     "pump_per_cards_drawn_power": 1
@@ -5229,9 +5240,10 @@
    ],
    "subtypes": [],
    "keywords": [],
-   "oracle_text": "Target creature gains trample and gets +X/+0 until end of turn, where X is 1 plus the number of cards named Ancestral Anger in your graveyard.\nDraw a card. [solo_target_trick: X = 1 + graveyard copies of Ancestral Anger, computed at resolution (the resolving copy is still on the stack, so it does not count itself -- CR-faithful); gy_self_power_bonus. Cantrip draw per copy. 'Gains trample' inert (no blockers) -- not modelled.]",
+   "oracle_text": "Target creature gains trample and gets +X/+0 until end of turn, where X is 1 plus the number of cards named Ancestral Anger in your graveyard.\nDraw a card. [solo_target_trick: X = 1 + graveyard copies of Ancestral Anger, computed at resolution (the resolving copy is still on the stack, so it does not count itself -- CR-faithful); gy_self_power_bonus. Cantrip draw per copy. 'Gains trample' inert (no blockers) -- not modelled.] [EVASION for control-mode BLOCKING: \"gains trample\" until end of turn (trick_grants_evasion -> Permanent::temp_evasion) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "custom",
    "parameters": {
+    "trick_grants_evasion": ["Trample"],
     "solo_target_trick": true,
     "cast_draw": 1,
     "gy_self_power_bonus": 1
@@ -5460,9 +5472,10 @@
    "keywords": [
     "Equip"
    ],
-   "oracle_text": "Equipped creature gets +3/+0 and has trample and lifelink.\nEquip {3} [Trample approved-deferred 2026-08-13: the engine has no blocking anywhere, so trample can never fire differently than its absence (Armadillo Cloak precedent). Lifelink MODELED (equip_grants_lifelink -> CreatureHasLifelink's equipment scan).]",
+   "oracle_text": "Equipped creature gets +3/+0 and has trample and lifelink.\nEquip {3} [Trample approved-deferred 2026-08-13: the engine has no blocking anywhere, so trample can never fire differently than its absence (Armadillo Cloak precedent). Lifelink MODELED (equip_grants_lifelink -> CreatureHasLifelink's equipment scan).] [EVASION for control-mode BLOCKING: the equipped creature's trample (equip_grants_evasion) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "custom",
    "parameters": {
+    "equip_grants_evasion": ["Trample"],
     "is_equipment": true,
     "equip_cost_generic": 3,
     "equip_power_bonus": 3,
@@ -5484,9 +5497,10 @@
    "keywords": [
     "Equip"
    ],
-   "oracle_text": "Equipped creature gets +1/+1 and has trample and lifelink.\n{1}: Permanents your opponents control lose hexproof and indestructible until end of turn.\nEquip {2} [Trample approved-deferred (no blocking in engine); lifelink MODELED. The {1} strip ability approved-deferred 2026-08-13: opponent spawns never carry hexproof or indestructible, and this deck's removal is exile/tuck (never 'destroy'), so no reachable state changes.]",
+   "oracle_text": "Equipped creature gets +1/+1 and has trample and lifelink.\n{1}: Permanents your opponents control lose hexproof and indestructible until end of turn.\nEquip {2} [Trample approved-deferred (no blocking in engine); lifelink MODELED. The {1} strip ability approved-deferred 2026-08-13: opponent spawns never carry hexproof or indestructible, and this deck's removal is exile/tuck (never 'destroy'), so no reachable state changes.] [EVASION for control-mode BLOCKING: the equipped creature's trample (equip_grants_evasion) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "custom",
    "parameters": {
+    "equip_grants_evasion": ["Trample"],
     "is_equipment": true,
     "equip_cost_generic": 2,
     "equip_power_bonus": 1,
@@ -6459,6 +6473,7 @@
    "oracle_text": "Flying, deathtouch\nWhen this creature enters, create four 1/1 green Insect creature tokens with flying and deathtouch. [etb_self_creates_tokens 4 x 1/1 green Insect (created_token_color G -> legal Natural Order fodder). Token flying/deathtouch NOT modelled -- provably inert: the passive opponent never blocks or attacks, so evasion and combat-kill keywords never change an outcome; same for the Queen's own flying/deathtouch.]",
    "template": "custom",
    "parameters": {
+    "etb_created_token_keywords": ["Flying", "Deathtouch"],
     "etb_self_creates_tokens": 4,
     "etb_created_token_power": 1,
     "etb_created_token_toughness": 1,
@@ -6526,9 +6541,10 @@
    ],
    "power": 5,
    "toughness": 5,
-   "oracle_text": "Haste\nWhen this creature enters, creatures you control gain trample and get +X/+X until end of turn, where X is the number of creatures you control. [etb_team_pump_per_creature: +X/+X (temp, until EOT) to every own creature at resolution, X counted AFTER it enters (includes itself); creatures entering later this turn correctly get nothing (CR 611.2c). The trample grant is NOT modelled -- provably inert: the passive opponent never blocks, so excess-damage-through-blockers never occurs.]",
+   "oracle_text": "Haste\nWhen this creature enters, creatures you control gain trample and get +X/+X until end of turn, where X is the number of creatures you control. [etb_team_pump_per_creature: +X/+X (temp, until EOT) to every own creature at resolution, X counted AFTER it enters (includes itself); creatures entering later this turn correctly get nothing (CR 611.2c). The trample grant is NOT modelled -- provably inert: the passive opponent never blocks, so excess-damage-through-blockers never occurs.] [EVASION for control-mode BLOCKING: the ETB's \"gain trample\" until end of turn (etb_team_pump_grants_evasion -> Permanent::temp_evasion) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "custom",
    "parameters": {
+    "etb_team_pump_grants_evasion": ["Trample"],
     "etb_team_pump_per_creature": true
    }
   },
@@ -6549,6 +6565,7 @@
    "oracle_text": "Trample\nWhen this creature dies, create three 5/5 green Wurm creature tokens with trample.\nWhen Worldspine Wurm is put into a graveyard from anywhere, shuffle it into its owner's library. [Death trigger: dies_watch_includes_self + 3 x 5/5 green Wurm (created_token_color G; token trample inert -- no blockers). Shuffle-back is a TRIGGER, not a replacement -- it hits the graveyard first, so BOTH triggers fire on a death (Natural Order sac: 3 Wurms + the Wurm shuffled in BEFORE the search resolves -> it is a legal fetch target). graveyard_replace_shuffle_library also covers the cleanup-discard path (Progenitus wiring). Reachable death path in this sim: Natural Order's sacrifice.]",
    "template": "custom",
    "parameters": {
+    "dies_token_keywords": ["Trample"],
     "dies_watch_includes_self": true,
     "dies_trigger_creates_tokens": 3,
     "dies_token_power": 5,
@@ -6799,9 +6816,10 @@
    ],
    "power": 2,
    "toughness": 3,
-   "oracle_text": "Trample\nOther Minotaur creatures you control get +1/+1 and have trample. [Standard lord: +1/+1 to OTHER Minotaurs (lord_excludes_self), which includes Sethron's tokens. [PARTIAL: trample -- both its own and the grant -- is inert; trample only matters when a blocker absorbs damage, and this sim has no blocking. Disclosed deferral D3.]]",
+   "oracle_text": "Trample\nOther Minotaur creatures you control get +1/+1 and have trample. [Standard lord: +1/+1 to OTHER Minotaurs (lord_excludes_self), which includes Sethron's tokens. [PARTIAL: trample -- both its own and the grant -- is inert; trample only matters when a blocker absorbs damage, and this sim has no blocking. Disclosed deferral D3.]] [EVASION for control-mode BLOCKING: \"Other Minotaur creatures you control ... have trample\" (lord_grants_evasion) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "lord_effect",
    "parameters": {
+    "lord_grants_evasion": ["Trample"], "lord_evasion_types": ["Minotaur"], "lord_evasion_excludes_self": true,
     "subtypes_affected": [
      "Minotaur"
     ],
@@ -6866,9 +6884,10 @@
    "keywords": [],
    "power": 4,
    "toughness": 4,
-   "oracle_text": "Whenever Sethron or another nontoken Minotaur you control enters, create a 2/3 red Minotaur creature token.\n{2}{B/R}: Minotaurs you control get +1/+0 and gain menace and haste until end of turn. ({B/R} can be paid with either {B} or {R}.) [Token engine via etb_other_subtype_creates_tokens + etb_token_includes_self (the Lathliss shape widened to fire on the source's OWN enter, which is what 'Sethron OR another' means). Only NONTOKEN Minotaurs trigger it, and the created token is is_token, so it is loop-safe. The token carries subtype Minotaur, so Rageblood buffs it, Kragma hastes and pumps it, and Neheb's anthem covers it. The activated ability's +1/+0 rides team_pump_cost {2}{B/R} (a real hybrid pip) / team_pump_power / team_pump_subtypes, spendable as leftover combat mana; its HASTE half needs team_pump_grants_haste, because haste must land BEFORE attackers are declared and a combat-time converter structurally cannot do that -- so it is also enumerated as a searched main-phase Action::Kind::ActivatePump. Legend rule enforced (the deck runs 2 copies). [PARTIAL: the 'menace' rider is inert -- menace only restricts blockers. Disclosed deferral D7.]]",
+   "oracle_text": "Whenever Sethron or another nontoken Minotaur you control enters, create a 2/3 red Minotaur creature token.\n{2}{B/R}: Minotaurs you control get +1/+0 and gain menace and haste until end of turn. ({B/R} can be paid with either {B} or {R}.) [Token engine via etb_other_subtype_creates_tokens + etb_token_includes_self (the Lathliss shape widened to fire on the source's OWN enter, which is what 'Sethron OR another' means). Only NONTOKEN Minotaurs trigger it, and the created token is is_token, so it is loop-safe. The token carries subtype Minotaur, so Rageblood buffs it, Kragma hastes and pumps it, and Neheb's anthem covers it. The activated ability's +1/+0 rides team_pump_cost {2}{B/R} (a real hybrid pip) / team_pump_power / team_pump_subtypes, spendable as leftover combat mana; its HASTE half needs team_pump_grants_haste, because haste must land BEFORE attackers are declared and a combat-time converter structurally cannot do that -- so it is also enumerated as a searched main-phase Action::Kind::ActivatePump. Legend rule enforced (the deck runs 2 copies). [PARTIAL: the 'menace' rider is inert -- menace only restricts blockers. Disclosed deferral D7.]] [EVASION for control-mode BLOCKING: the team pump's \"gain menace\" until end of turn (team_pump_grants_evasion -> Permanent::temp_evasion) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "vanilla_creature",
    "parameters": {
+    "team_pump_grants_evasion": ["Menace"],
     "etb_other_subtype_creates_tokens": true,
     "etb_token_includes_self": true,
     "etb_token_requires_subtype": "Minotaur",
@@ -9231,9 +9250,10 @@
    ],
    "power": 1,
    "toughness": 1,
-   "oracle_text": "Lifelink (Damage dealt by this creature also causes you to gain that much life.)\nAs long as you have 30 or more life, this creature gets +5/+5 and has flying. [Lifelink is the parsed keyword, read by CreatureHasLifelink at Combat.cpp's damage site; its gain is its own life-gain event (CR 119.10), applied AFTER every attacker's damage (CR 510.2). The 30-life clause is a CONDITIONAL STATIC self-buff (life_threshold_pump_life 30 / _power 5 / _tough 5), evaluated inside ComputeLordBonus beside domain_self_pump -- which is why that function takes the whole GameState: the battlefield alone cannot see a life total. Continuously checked (CR 611.3), so it turns on and off with the life total; deliberately NOT temp_power_bonus, which is the until-EOT lane. Starting life is 20, so this needs +10: routinely reached here off 12 enter-watchers (Soul Warden / Soul's Attendant / Auriok Champion) firing on both sides' creatures including opponent spawns. PARTIAL: the granted FLYING is inert -- the passive opponent never blocks and no engine site reads Keyword::Flying in combat (the sole reader is haste_on_flying_enter, Dragon Tempest, not in this deck).]",
+   "oracle_text": "Lifelink (Damage dealt by this creature also causes you to gain that much life.)\nAs long as you have 30 or more life, this creature gets +5/+5 and has flying. [Lifelink is the parsed keyword, read by CreatureHasLifelink at Combat.cpp's damage site; its gain is its own life-gain event (CR 119.10), applied AFTER every attacker's damage (CR 510.2). The 30-life clause is a CONDITIONAL STATIC self-buff (life_threshold_pump_life 30 / _power 5 / _tough 5), evaluated inside ComputeLordBonus beside domain_self_pump -- which is why that function takes the whole GameState: the battlefield alone cannot see a life total. Continuously checked (CR 611.3), so it turns on and off with the life total; deliberately NOT temp_power_bonus, which is the until-EOT lane. Starting life is 20, so this needs +10: routinely reached here off 12 enter-watchers (Soul Warden / Soul's Attendant / Auriok Champion) firing on both sides' creatures including opponent spawns. PARTIAL: the granted FLYING is inert -- the passive opponent never blocks and no engine site reads Keyword::Flying in combat (the sole reader is haste_on_flying_enter, Dragon Tempest, not in this deck).] [EVASION for control-mode BLOCKING: flying at 30 or more life (life_threshold_pump_evasion, on life_threshold_pump_life) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "vanilla_creature",
    "parameters": {
+    "life_threshold_pump_evasion": ["Flying"],
     "life_threshold_pump_life": 30,
     "life_threshold_pump_power": 5,
     "life_threshold_pump_tough": 5
@@ -9438,9 +9458,10 @@
     "Saga"
    ],
    "keywords": [],
-   "oracle_text": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — The next red or green creature spell you cast this turn can be cast without paying its mana cost.\nII — Put three +1/+1 counters on target creature you control.\nIII — Choose target creature you control. Until end of turn, double its power and toughness and it gains trample. [FIRST SAGA IN THIS ENGINE (CR 714). SCHEDULING: Permanent::lore_counters -- one as it enters (CR 714.2a, an as-enters replacement, so chapter I resolves the turn it lands), one after the controller's DRAW STEP (CR 714.2b, the post-2022 wording printed on the card; .claude/skills/mtg-rules.md still summarises the PRE-2022 'each precombat main phase' rule -- the two are equivalent here, nothing happens in between against a passive opponent), sacrificed once chapter III resolves (CR 714.4). Advanced by AdvanceSagas() after the draw in BOTH worlds; the enter is deferred through g_pending_saga_enters because chapter I appends a permanent and callers of the enter cascade hold saved slot indices. lore_counters is folded into the TT key (nonzero-only, so other decks stay byte-identical) and is an EqualRequired dominance axis -- more counters is not better, it is also closer to the sacrifice. CHAPTER I is the card in this deck (a free Worldspine Wurm, mana value ELEVEN). Deliberately NOT routed through GameState::free_casts_available: that bank is a PHASE-BOUNDARY mechanism (filled by combat damage, spent post-combat) and the plan enumerator only emits free-cast variants when the bank is already nonzero at enumeration time, which a mid-main grant cannot express without reworking subset validity/ordering/dedup in the hottest code in the repo. Modelled instead as resolving INSIDE the Saga's own resolution -- the house pattern for a resolution-time choice (Terastodon's put path picks K the same way; so do the Lackey put and the sac-tutor put-list). The ordering freedom given up is DOMINATED: the controller already chooses when in the main phase to cast the Saga, so 'deploy the elves, THEN cast this and free-cast Craterhoof' is expressible; only 'cast this early and the freed spell later in the same turn' is lost, which is never better since the freed spell costs nothing either way. CHOICE, SEARCHED CHAPTER-I AXIS (the provider's projected pick is the default): candidates are the distinct CREATURE names in hand that are red or green, scored by the attack damage they add THIS turn -- measured by performing the put on a COPY of the state, so a Craterhoof team-pump or a Hornet Queen token wave is measured rather than guessed -- tie-broken by the board power left behind. That distinction is load-bearing: a hasty Craterhoof can beat a summoning-sick Worldspine Wurm, which a naive highest-mana-value pick would get backwards. Scoring is skipped when only one candidate exists. DISCLOSED SIMPLIFICATION: the freed creature is PUT onto the battlefield through the shared ETB cascade rather than moving through the stack as a cast spell. Inert for this 60 (no 'whenever you cast' trigger, no opponent to counter it, nothing reads storm count or mv_cast_this_turn); a deck that cared would need the real cast path. CHAPTER II: counters_on_target 3 via the shared Counter::Type::PlusOnePlusOne push (Scale the Heights' precedent). CHAPTER III: 'double its power and toughness' == +X/+Y until end of turn where X/Y are its values AS THE ABILITY RESOLVES, applied to temp_power_bonus/temp_tough_bonus (the cleanup-cleared accumulators). The 'gains trample' half is NOT modelled -- provably inert, the passive opponent never blocks so excess damage through blockers never occurs, the same disclosure Craterhoof's trample grant carries. TARGETING for II and III: DefaultSagaChapterTarget -- prefer a body that can still SWING THIS TURN (a chapter resolves before combat), then highest EffectivePower, ties to the lowest battlefield index so executor and rollout agree. With no creature the chapter has no legal target and is removed from the stack (CR 608.2b), a no-op here.]",
+   "oracle_text": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — The next red or green creature spell you cast this turn can be cast without paying its mana cost.\nII — Put three +1/+1 counters on target creature you control.\nIII — Choose target creature you control. Until end of turn, double its power and toughness and it gains trample. [FIRST SAGA IN THIS ENGINE (CR 714). SCHEDULING: Permanent::lore_counters -- one as it enters (CR 714.2a, an as-enters replacement, so chapter I resolves the turn it lands), one after the controller's DRAW STEP (CR 714.2b, the post-2022 wording printed on the card; .claude/skills/mtg-rules.md still summarises the PRE-2022 'each precombat main phase' rule -- the two are equivalent here, nothing happens in between against a passive opponent), sacrificed once chapter III resolves (CR 714.4). Advanced by AdvanceSagas() after the draw in BOTH worlds; the enter is deferred through g_pending_saga_enters because chapter I appends a permanent and callers of the enter cascade hold saved slot indices. lore_counters is folded into the TT key (nonzero-only, so other decks stay byte-identical) and is an EqualRequired dominance axis -- more counters is not better, it is also closer to the sacrifice. CHAPTER I is the card in this deck (a free Worldspine Wurm, mana value ELEVEN). Deliberately NOT routed through GameState::free_casts_available: that bank is a PHASE-BOUNDARY mechanism (filled by combat damage, spent post-combat) and the plan enumerator only emits free-cast variants when the bank is already nonzero at enumeration time, which a mid-main grant cannot express without reworking subset validity/ordering/dedup in the hottest code in the repo. Modelled instead as resolving INSIDE the Saga's own resolution -- the house pattern for a resolution-time choice (Terastodon's put path picks K the same way; so do the Lackey put and the sac-tutor put-list). The ordering freedom given up is DOMINATED: the controller already chooses when in the main phase to cast the Saga, so 'deploy the elves, THEN cast this and free-cast Craterhoof' is expressible; only 'cast this early and the freed spell later in the same turn' is lost, which is never better since the freed spell costs nothing either way. CHOICE, SEARCHED CHAPTER-I AXIS (the provider's projected pick is the default): candidates are the distinct CREATURE names in hand that are red or green, scored by the attack damage they add THIS turn -- measured by performing the put on a COPY of the state, so a Craterhoof team-pump or a Hornet Queen token wave is measured rather than guessed -- tie-broken by the board power left behind. That distinction is load-bearing: a hasty Craterhoof can beat a summoning-sick Worldspine Wurm, which a naive highest-mana-value pick would get backwards. Scoring is skipped when only one candidate exists. DISCLOSED SIMPLIFICATION: the freed creature is PUT onto the battlefield through the shared ETB cascade rather than moving through the stack as a cast spell. Inert for this 60 (no 'whenever you cast' trigger, no opponent to counter it, nothing reads storm count or mv_cast_this_turn); a deck that cared would need the real cast path. CHAPTER II: counters_on_target 3 via the shared Counter::Type::PlusOnePlusOne push (Scale the Heights' precedent). CHAPTER III: 'double its power and toughness' == +X/+Y until end of turn where X/Y are its values AS THE ABILITY RESOLVES, applied to temp_power_bonus/temp_tough_bonus (the cleanup-cleared accumulators). The 'gains trample' half is NOT modelled -- provably inert, the passive opponent never blocks so excess damage through blockers never occurs, the same disclosure Craterhoof's trample grant carries. TARGETING for II and III: DefaultSagaChapterTarget -- prefer a body that can still SWING THIS TURN (a chapter resolves before combat), then highest EffectivePower, ties to the lowest battlefield index so executor and rollout agree. With no creature the chapter has no legal target and is removed from the stack (CR 608.2b), a no-op here.] [EVASION for control-mode BLOCKING: chapter III's \"gains trample\" until end of turn (saga_ch3_grants_evasion -> Permanent::temp_evasion) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "custom",
    "parameters": {
+    "saga_ch3_grants_evasion": ["Trample"],
     "saga_chapters": 3,
     "saga_ch1_free_cast_creature_colors": "RG",
     "saga_ch2_counters_on_target": 3,
@@ -10455,9 +10476,10 @@
    "keywords": [],
    "power": 5,
    "toughness": 5,
-   "oracle_text": "Other Giant creatures you control get +2/+2 and have trample. [Standard lord, Rageblood Shaman's shape: +2/+2 to OTHER Giants via lord_effect + subtypes_affected [\"Giant\"] + lord_excludes_self, applied inside ComputeLordBonus -- the one shared P/T site that combat, the lethal-damage SBA and board eval all read, so executor and rollout are lockstep. NON-LEGENDARY and itself a Giant, so copies stack: two Sovereigns are 7/7 each. Reaches Inferno Titan, Giant Harbinger, Borderland Behemoth, Hamletback Goliath, Surtland Flinger and Tectonic Giant, but NOT Stinkdrinker Daredevil (Goblin Rogue). LIVE ON THE TURN IT ENTERS -- a static continuous ability needs no untap step -- so it pumps attackers that turn even though its own body is summoning sick. [PARTIAL: the TRAMPLE grant is not modelled -- Keyword::Trample has no read site anywhere in the engine (3 hits, all writes) and src/ai/Combat.cpp has no blocker path at all, so trample can only matter when a blocker absorbs damage and this sim models no blocking. WHY inert: structural. Same disclosure as Rageblood Shaman (Minotaur deferral D3) and Craterhoof Behemoth.]]",
+   "oracle_text": "Other Giant creatures you control get +2/+2 and have trample. [Standard lord, Rageblood Shaman's shape: +2/+2 to OTHER Giants via lord_effect + subtypes_affected [\"Giant\"] + lord_excludes_self, applied inside ComputeLordBonus -- the one shared P/T site that combat, the lethal-damage SBA and board eval all read, so executor and rollout are lockstep. NON-LEGENDARY and itself a Giant, so copies stack: two Sovereigns are 7/7 each. Reaches Inferno Titan, Giant Harbinger, Borderland Behemoth, Hamletback Goliath, Surtland Flinger and Tectonic Giant, but NOT Stinkdrinker Daredevil (Goblin Rogue). LIVE ON THE TURN IT ENTERS -- a static continuous ability needs no untap step -- so it pumps attackers that turn even though its own body is summoning sick. [PARTIAL: the TRAMPLE grant is not modelled -- Keyword::Trample has no read site anywhere in the engine (3 hits, all writes) and src/ai/Combat.cpp has no blocker path at all, so trample can only matter when a blocker absorbs damage and this sim models no blocking. WHY inert: structural. Same disclosure as Rageblood Shaman (Minotaur deferral D3) and Craterhoof Behemoth.]] [EVASION for control-mode BLOCKING: \"Other Giant creatures you control ... have trample\" (lord_grants_evasion) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "lord_effect",
    "parameters": {
+    "lord_grants_evasion": ["Trample"], "lord_evasion_types": ["Giant"], "lord_evasion_excludes_self": true,
     "subtypes_affected": [
      "Giant"
     ],
@@ -11688,9 +11710,10 @@
    ],
    "power": 2,
    "toughness": 2,
-   "oracle_text": "{G}: Regenerate another target Elf.\n{2}{G}{G}{G}: Elf creatures you control get +3/+3 and gain trample until end of turn. [TEAM PUMP modelled: team_pump_cost {2}{G}{G}{G} + team_pump_power 3 + team_pump_tough 3 + team_pump_subtypes [Elf] -- the Lathliss / Fortified Beachhead firebreathing machinery: a repeatable activation (no {T}) converted at combat by ApplyFirebreathing with leftover mana, every Elf you control (Ezuri included -- 'Elf creatures you control', not 'other') gets +3/+3 until end of turn. Legendary: the legend rule SBA applies (the deck runs 1). Elf Warrior is load-bearing: a legal Elvish Harbinger fetch. [PENDING (chunk C of docs/design/alchemist-untap-loop.md, NOT a deferral): the MAIN-PHASE pump fed by the Alchemist untap loop -- unbounded mana made in main 1 empties before combat, so the lethal-sized team pump has to be activated in the main phase with K sized to lethal; today only the combat converter spends mana on it.] [PARTIAL, PROVISIONAL pending user sign-off: '{G}: Regenerate another target Elf' is inert -- WHY: nothing ever destroys or damages our creatures (the passive opponent never attacks, blocks or casts removal), so a regeneration shield never applies. Trample is inert -- WHY: the opponent never blocks, so all combat damage reaches the player already. Regenerate is kept as an inert keyword tag for Scryfall fidelity.]]",
+   "oracle_text": "{G}: Regenerate another target Elf.\n{2}{G}{G}{G}: Elf creatures you control get +3/+3 and gain trample until end of turn. [TEAM PUMP modelled: team_pump_cost {2}{G}{G}{G} + team_pump_power 3 + team_pump_tough 3 + team_pump_subtypes [Elf] -- the Lathliss / Fortified Beachhead firebreathing machinery: a repeatable activation (no {T}) converted at combat by ApplyFirebreathing with leftover mana, every Elf you control (Ezuri included -- 'Elf creatures you control', not 'other') gets +3/+3 until end of turn. Legendary: the legend rule SBA applies (the deck runs 1). Elf Warrior is load-bearing: a legal Elvish Harbinger fetch. [PENDING (chunk C of docs/design/alchemist-untap-loop.md, NOT a deferral): the MAIN-PHASE pump fed by the Alchemist untap loop -- unbounded mana made in main 1 empties before combat, so the lethal-sized team pump has to be activated in the main phase with K sized to lethal; today only the combat converter spends mana on it.] [PARTIAL, PROVISIONAL pending user sign-off: '{G}: Regenerate another target Elf' is inert -- WHY: nothing ever destroys or damages our creatures (the passive opponent never attacks, blocks or casts removal), so a regeneration shield never applies. Trample is inert -- WHY: the opponent never blocks, so all combat damage reaches the player already. Regenerate is kept as an inert keyword tag for Scryfall fidelity.]] [EVASION for control-mode BLOCKING: the team pump's \"gain trample\" until end of turn (team_pump_grants_evasion -> Permanent::temp_evasion) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "vanilla_creature",
    "parameters": {
+    "team_pump_grants_evasion": ["Trample"],
     "team_pump_cost": "{2}{G}{G}{G}",
     "team_pump_power": 3,
     "team_pump_tough": 3,
@@ -12012,9 +12035,10 @@
    "keywords": [],
    "power": 3,
    "toughness": 3,
-   "oracle_text": "Whenever this creature attacks, you gain 2 life. Then creatures you control gain trample and get +X/+X until end of turn, where X is the amount of life you gained this turn. [NOT A BOAST CARD -- Commander 2021, one oracle_id across all 5 printings (c21/prm/plst/soc); a MANDATORY attack trigger with no activation cost, no \"attacked this turn\" clause and no once-per-turn limit. ONE printed trigger with two effects, modelled as two params so a future plain \"whenever this creature attacks, you gain N life\" card can reuse the first half alone. attack_trigger_lifegain 2 -- the \"you gain 2 life\" half, routed through the ONE shared GainLife() hook so it bumps Player::life_gained_this_turn AND fires the \"whenever you gain life\" watchers; this is its own life-gain EVENT (CR 119.10), so mid-combat it hands Ageless Entity 2 +1/+1 counters and can spend one Nykthos Paragon's once-each-turn team wave -- and because the gain lands at DECLARE-ATTACKERS, before the damage loop reads power, those counters grow the very swing that produced them. attack_team_pump_per_life_gained -- the \"Then creatures you control get +X/+X until end of turn\" half, with X read from life_gained_this_turn AFTER this instance's own gain (\"Then\" = oracle order, the Fortifying Draught read order exactly), so X counts the turn's OTHER gains too (Feed the Clan, Verdant Sun's Avatar's enter trigger, Wellwisher's tap, Blossoming Sands / Blighted Steppe) and not just this card's 2. TEAM-WIDE, unlike Fortifying Draught's pump_per_life_gained_power, which is a TARGETED single-creature trick payload (ApplyTrickPayload writes only state.battlefield[ti]) and therefore provably cannot be reused here -- the recipient loop is Craterhoof's etb_team_pump_per_creature shape instead. Temp bonuses, so the \"until end of turn\" duration is free (CR 514.2 cleanup zeroes temp_power_bonus/temp_tough_bonus); creatures entering AFTER the trigger resolves correctly get nothing (CR 611.2c). Fired at DECLARE-ATTACKERS per attacking copy in BOTH worlds from ONE shared helper (ApplyAttackLifegainTeamPump, called from GameEngine::CombatPhase and TurnSolver::SimulateCombat -- lockstep by construction, no second implementation to drift) and projected by PendingAttackDamage via CountAttackLifegainTeamPump so the search does not under-rate attacking. That projection is load-bearing here more than for any prior attack trigger, because the searched dork attack/hold (MTG_DORK_ATK_SEARCH, default ON) prices releasing a Llanowar Elves to swing against holding it for mana, and an unprojected pump prices that swing at 1 damage instead of 1+X. [PARTIAL: the projection deliberately IGNORES the counters the mid-combat gain hands Ageless Entity (+2/+2 permanent) and an unused Nykthos Paragon (+2/+2 on the whole team) -- a const path cannot create counters. Under-projection is the SAFE direction (the Piledriver precedent: lines are missed, never invented), but on a wide board the shortfall is ~2 x attackers, so it is disclosed rather than hidden; revisit only with a measurement.] Gain-then-pump happens in ONE loop iteration per copy, so two attacking copies give (+2, pump L+2) then (+2, pump L+4) -- the faithful sum of two separately resolving triggers. Only one copy is in this list, so that escalation path is unexercised; it is kept because it is the faithful reading and a screening round that goes to 2 copies would otherwise mis-count. Because the deck reads life_gained_this_turn from the BATTLEFIELD, this card is the SECOND entry in BuildSimKey's life_gained_this_turn fold gate (Accomplished Alchemist was the first) -- without it two states with the same life total and different life_gained_this_turn would share a memo key while producing combats that differ by X x attackers. Brushland (\"{T}: Add {G} or {W}. This land deals 1 damage to you\") makes that a live divergence rather than a theoretical one, since life LOSS never reduces life_gained_this_turn (CR 119.10). It also flips DeckUsesSecondMain: the 2 life is gained DURING combat and Accomplished Alchemist turns life gained this turn into MANA, so the gain is literally a resource that did not exist in the pre-combat main (2c-bis), spendable only post-combat -- the attack_draw_cards class, detected UNCONDITIONALLY on attack_trigger_lifegain rather than as a Bogbeast+Alchemist pair gate (the Shroofus rule: detection must not be parasitic on another card) -- BEHIND MTG_SL_SECOND_MAIN, which this reason shares with the Alchemist's and which is DEFAULT OFF since 2026-09-30 (identical win turns in 120 of 120 paired SelesnyaLifegain games for 2.15x the CPU), so by default the post-combat main is NOT searched and =1 arms it. The TRAMPLE grant is NOT modelled -- PROVABLY inert: trample only matters when damage must be assigned through blockers (CR 702.19b) and the passive goldfish opponent never blocks; Keyword::Trample exists in the enum but Combat.cpp never reads it and no grants_trample param exists in the tree. Verbatim the accepted Craterhoof Behemoth collapse. The TOUGHNESS half of +X/+X is applied faithfully but is likewise inert in effect (the opponent deals no damage) -- the accepted attack_pump_tough_per_other_matching position; applied anyway because it costs nothing and a future opponent model needs it. NO interactive choice and therefore NO viewer decision: the trigger is mandatory, untargeted, has no modes and no \"may\", and the pump amount is a computed constant. Trigger ORDER among several simultaneous attack triggers (CR 603.3b) is deliberately not surfaced -- the engine has never offered trigger ordering, and tokens-first / gain-first is strictly dominant against an opponent that never blocks (the ApplyBattleCry precedent); the pump is additive, so no ordering among this deck's own attack triggers changes X. Genesis Wave can put this body onto the battlefield; it enters without haste and cannot attack that turn, so there is no timing interaction -- but the recipient set is read at RESOLUTION, so the whole Wave's bodies get pumped the following turn and the loop must never be \"optimised\" into an attacker-only loop (that would also drop the untapped mana dorks the pump legitimately reaches).]",
+   "oracle_text": "Whenever this creature attacks, you gain 2 life. Then creatures you control gain trample and get +X/+X until end of turn, where X is the amount of life you gained this turn. [NOT A BOAST CARD -- Commander 2021, one oracle_id across all 5 printings (c21/prm/plst/soc); a MANDATORY attack trigger with no activation cost, no \"attacked this turn\" clause and no once-per-turn limit. ONE printed trigger with two effects, modelled as two params so a future plain \"whenever this creature attacks, you gain N life\" card can reuse the first half alone. attack_trigger_lifegain 2 -- the \"you gain 2 life\" half, routed through the ONE shared GainLife() hook so it bumps Player::life_gained_this_turn AND fires the \"whenever you gain life\" watchers; this is its own life-gain EVENT (CR 119.10), so mid-combat it hands Ageless Entity 2 +1/+1 counters and can spend one Nykthos Paragon's once-each-turn team wave -- and because the gain lands at DECLARE-ATTACKERS, before the damage loop reads power, those counters grow the very swing that produced them. attack_team_pump_per_life_gained -- the \"Then creatures you control get +X/+X until end of turn\" half, with X read from life_gained_this_turn AFTER this instance's own gain (\"Then\" = oracle order, the Fortifying Draught read order exactly), so X counts the turn's OTHER gains too (Feed the Clan, Verdant Sun's Avatar's enter trigger, Wellwisher's tap, Blossoming Sands / Blighted Steppe) and not just this card's 2. TEAM-WIDE, unlike Fortifying Draught's pump_per_life_gained_power, which is a TARGETED single-creature trick payload (ApplyTrickPayload writes only state.battlefield[ti]) and therefore provably cannot be reused here -- the recipient loop is Craterhoof's etb_team_pump_per_creature shape instead. Temp bonuses, so the \"until end of turn\" duration is free (CR 514.2 cleanup zeroes temp_power_bonus/temp_tough_bonus); creatures entering AFTER the trigger resolves correctly get nothing (CR 611.2c). Fired at DECLARE-ATTACKERS per attacking copy in BOTH worlds from ONE shared helper (ApplyAttackLifegainTeamPump, called from GameEngine::CombatPhase and TurnSolver::SimulateCombat -- lockstep by construction, no second implementation to drift) and projected by PendingAttackDamage via CountAttackLifegainTeamPump so the search does not under-rate attacking. That projection is load-bearing here more than for any prior attack trigger, because the searched dork attack/hold (MTG_DORK_ATK_SEARCH, default ON) prices releasing a Llanowar Elves to swing against holding it for mana, and an unprojected pump prices that swing at 1 damage instead of 1+X. [PARTIAL: the projection deliberately IGNORES the counters the mid-combat gain hands Ageless Entity (+2/+2 permanent) and an unused Nykthos Paragon (+2/+2 on the whole team) -- a const path cannot create counters. Under-projection is the SAFE direction (the Piledriver precedent: lines are missed, never invented), but on a wide board the shortfall is ~2 x attackers, so it is disclosed rather than hidden; revisit only with a measurement.] Gain-then-pump happens in ONE loop iteration per copy, so two attacking copies give (+2, pump L+2) then (+2, pump L+4) -- the faithful sum of two separately resolving triggers. Only one copy is in this list, so that escalation path is unexercised; it is kept because it is the faithful reading and a screening round that goes to 2 copies would otherwise mis-count. Because the deck reads life_gained_this_turn from the BATTLEFIELD, this card is the SECOND entry in BuildSimKey's life_gained_this_turn fold gate (Accomplished Alchemist was the first) -- without it two states with the same life total and different life_gained_this_turn would share a memo key while producing combats that differ by X x attackers. Brushland (\"{T}: Add {G} or {W}. This land deals 1 damage to you\") makes that a live divergence rather than a theoretical one, since life LOSS never reduces life_gained_this_turn (CR 119.10). It also flips DeckUsesSecondMain: the 2 life is gained DURING combat and Accomplished Alchemist turns life gained this turn into MANA, so the gain is literally a resource that did not exist in the pre-combat main (2c-bis), spendable only post-combat -- the attack_draw_cards class, detected UNCONDITIONALLY on attack_trigger_lifegain rather than as a Bogbeast+Alchemist pair gate (the Shroofus rule: detection must not be parasitic on another card) -- BEHIND MTG_SL_SECOND_MAIN, which this reason shares with the Alchemist's and which is DEFAULT OFF since 2026-09-30 (identical win turns in 120 of 120 paired SelesnyaLifegain games for 2.15x the CPU), so by default the post-combat main is NOT searched and =1 arms it. The TRAMPLE grant is NOT modelled -- PROVABLY inert: trample only matters when damage must be assigned through blockers (CR 702.19b) and the passive goldfish opponent never blocks; Keyword::Trample exists in the enum but Combat.cpp never reads it and no grants_trample param exists in the tree. Verbatim the accepted Craterhoof Behemoth collapse. The TOUGHNESS half of +X/+X is applied faithfully but is likewise inert in effect (the opponent deals no damage) -- the accepted attack_pump_tough_per_other_matching position; applied anyway because it costs nothing and a future opponent model needs it. NO interactive choice and therefore NO viewer decision: the trigger is mandatory, untargeted, has no modes and no \"may\", and the pump amount is a computed constant. Trigger ORDER among several simultaneous attack triggers (CR 603.3b) is deliberately not surfaced -- the engine has never offered trigger ordering, and tokens-first / gain-first is strictly dominant against an opponent that never blocks (the ApplyBattleCry precedent); the pump is additive, so no ordering among this deck's own attack triggers changes X. Genesis Wave can put this body onto the battlefield; it enters without haste and cannot attack that turn, so there is no timing interaction -- but the recipient set is read at RESOLUTION, so the whole Wave's bodies get pumped the following turn and the loop must never be \"optimised\" into an attacker-only loop (that would also drop the untapped mana dorks the pump legitimately reaches).] [EVASION for control-mode BLOCKING: the attack trigger's \"gain trample\" until end of turn (attack_team_pump_grants_evasion -> Permanent::temp_evasion) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "custom",
    "parameters": {
+    "attack_team_pump_grants_evasion": ["Trample"],
     "attack_trigger_lifegain": 2,
     "attack_team_pump_per_life_gained": true
    }
@@ -12276,9 +12300,10 @@
    ],
    "power": 3,
    "toughness": 2,
-   "oracle_text": "Flying\nWhenever you attack with five or more Soldiers, creatures you control get +1/+1 and gain flying until end of turn. [Cost/type/P-T pasted from Scryfall (WU, Legendary Creature -- Human Soldier, 3/2). Castable in this list off Fortified Beachhead ({W} or {U}) and off Unclaimed Territory / Secluded Courtyard / Cavern of Souls any-colour mana when their chosen type is Human OR Soldier (Harbin is both); Aether Vial on 2 puts it in. A creature spell, so Thalia's noncreature tax never applies. Recruiter of the Guard (toughness <= 2) and Recruitment Officer (MV <= 3) can both find it. THE TRIGGER: attack_with_n_threshold 5 / attack_with_n_subtype Soldier / attack_with_n_team_pump_power 1 / attack_with_n_team_pump_tough 1, applied by ApplyAttackThresholdTeamPump at declare-attackers in BOTH worlds (GameEngine::CombatPhase + TurnSolver::SimulateCombat -- ONE shared helper, lockstep by construction) and projected by PendingAttackDamage via CountAttackThresholdTeamPump so the search prices crossing the threshold. Harbin need NOT attack and need NOT be untapped or free of summoning sickness: the source is any Harbin you control on the battlefield as attackers are declared ('whenever YOU attack', not 'whenever this creature attacks'), so a Harbin cast or Vialed in pre-combat main enables the pump THIS turn -- which is why the param is an attack-helping Main1 term in ClassifyMainPhase and DeckFeedsCombat. The count is over DECLARED attackers only (CR 508.1 / 508.4): a creature put onto the battlefield attacking was never declared and does not count, so the count is taken BEFORE FireAttackCreateTokens widens the list (the Beastmaster Ascension / Inferno Titan position), while the PUMP lands AFTER the token block so such tokens are pumped (CR 603.3b ordering, tokens-first strictly dominant vs a never-blocking opponent -- the ApplyBattleCry precedent). A creature counts if it has the Soldier subtype or AnimatedAllTypes() (changeling-style animated land), the Kragma Warcaller matcher. Recipients: EVERY creature you control at resolution (Bogbeast's Craterhoof loop), not attackers only; temp bonuses, so 'until end of turn' is the CR 514.2 cleanup. Toughness half applied faithfully though inert in effect (the opponent deals no damage). Legendary: the engine's EnforceLegendRule keeps one copy, so at most one trigger per combat in practice; the helper still loops per source so a hypothetical copy effect would be counted faithfully. [PARTIAL (PROVISIONAL, awaiting user sign-off): the 'and gain flying until end of turn' grant is NOT modelled -- provably inert: evasion only matters against blockers and the passive goldfish opponent never blocks (no creatures, no block model); the engine has no temporary keyword-grant field and Combat reads no Flying. Verbatim the accepted Blossoming Bogbeast trample / Craterhoof Behemoth collapse. Harbin's own printed Flying is carried in keywords for fidelity and is inert for the same reason.] No interactive choice anywhere on the card (mandatory, untargeted, no modes, no 'may') -> no viewer decision.]",
+   "oracle_text": "Flying\nWhenever you attack with five or more Soldiers, creatures you control get +1/+1 and gain flying until end of turn. [Cost/type/P-T pasted from Scryfall (WU, Legendary Creature -- Human Soldier, 3/2). Castable in this list off Fortified Beachhead ({W} or {U}) and off Unclaimed Territory / Secluded Courtyard / Cavern of Souls any-colour mana when their chosen type is Human OR Soldier (Harbin is both); Aether Vial on 2 puts it in. A creature spell, so Thalia's noncreature tax never applies. Recruiter of the Guard (toughness <= 2) and Recruitment Officer (MV <= 3) can both find it. THE TRIGGER: attack_with_n_threshold 5 / attack_with_n_subtype Soldier / attack_with_n_team_pump_power 1 / attack_with_n_team_pump_tough 1, applied by ApplyAttackThresholdTeamPump at declare-attackers in BOTH worlds (GameEngine::CombatPhase + TurnSolver::SimulateCombat -- ONE shared helper, lockstep by construction) and projected by PendingAttackDamage via CountAttackThresholdTeamPump so the search prices crossing the threshold. Harbin need NOT attack and need NOT be untapped or free of summoning sickness: the source is any Harbin you control on the battlefield as attackers are declared ('whenever YOU attack', not 'whenever this creature attacks'), so a Harbin cast or Vialed in pre-combat main enables the pump THIS turn -- which is why the param is an attack-helping Main1 term in ClassifyMainPhase and DeckFeedsCombat. The count is over DECLARED attackers only (CR 508.1 / 508.4): a creature put onto the battlefield attacking was never declared and does not count, so the count is taken BEFORE FireAttackCreateTokens widens the list (the Beastmaster Ascension / Inferno Titan position), while the PUMP lands AFTER the token block so such tokens are pumped (CR 603.3b ordering, tokens-first strictly dominant vs a never-blocking opponent -- the ApplyBattleCry precedent). A creature counts if it has the Soldier subtype or AnimatedAllTypes() (changeling-style animated land), the Kragma Warcaller matcher. Recipients: EVERY creature you control at resolution (Bogbeast's Craterhoof loop), not attackers only; temp bonuses, so 'until end of turn' is the CR 514.2 cleanup. Toughness half applied faithfully though inert in effect (the opponent deals no damage). Legendary: the engine's EnforceLegendRule keeps one copy, so at most one trigger per combat in practice; the helper still loops per source so a hypothetical copy effect would be counted faithfully. [PARTIAL (PROVISIONAL, awaiting user sign-off): the 'and gain flying until end of turn' grant is NOT modelled -- provably inert: evasion only matters against blockers and the passive goldfish opponent never blocks (no creatures, no block model); the engine has no temporary keyword-grant field and Combat reads no Flying. Verbatim the accepted Blossoming Bogbeast trample / Craterhoof Behemoth collapse. Harbin's own printed Flying is carried in keywords for fidelity and is inert for the same reason.] No interactive choice anywhere on the card (mandatory, untargeted, no modes, no 'may') -> no viewer decision.] [EVASION for control-mode BLOCKING: the five-Soldier attack trigger's \"gain flying\" until end of turn (attack_with_n_team_pump_evasion -> Permanent::temp_evasion) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "vanilla_creature",
    "parameters": {
+    "attack_with_n_team_pump_evasion": ["Flying"],
     "attack_with_n_threshold": 5,
     "attack_with_n_subtype": "Soldier",
     "attack_with_n_team_pump_power": 1,
@@ -12593,9 +12618,10 @@
     "Aura Swap",
     "Enchant"
    ],
-   "oracle_text": "Enchant creature\nEnchanted creature has flying.\nAura swap {2}{U} ({2}{U}: Exchange this Aura with an Aura card in your hand.) [Enchant creature: is_aura, host = searched enchant_target. AURA SWAP MODELLED (aura_swap_cost) by the shared ApplyAuraSwap: Wings returns to hand and the hand Aura is PUT (not cast -- no cast triggers, does not target, so Lightning Greaves' shroud does NOT stop it, CR 303.4a vs 303.4f) onto the same creature and ENTERS (Colossification's ETB taps the host). If either half cannot complete nothing happens (ruling). TWO windows, both searched: the MAIN PHASE (Action::Kind::AuraSwap; a Wings cast this plan reaches it through breakpoint site 9, and the swap's return-to-hand opens site 10 for a recast) and IN COMBAT after attack triggers resolve (Plan::combat_aura_swap_choice -> ApplyCombatAuraSwap, both worlds), where Colossification's tap is free (CR 506.4). WHICH hand Aura comes in is the provider's DAMAGE-MAX pick (USER ruling 2026-10-05; AuraSwapRanking prices the swap by performing it: Almost Perfect's base set, a Colossification tap in a main phase, double strike) -- proven against the fully-branched MTG_AURA_SWAP_BRANCH control arm (Bruna ledger); human play offers every legal Aura. DeckUsesSecondMain detects aura_swap_cost (a combat swap returns Wings to hand -> main-2 recast). The opponent's-turn window is collapsed onto our combat/main-2 windows (equivalent vs a passive opponent) -- user-approved 2026-10-05. Flying grant inert (no blockers; nothing in Bruna reads Flying) -- user-approved 2026-10-05.]",
+   "oracle_text": "Enchant creature\nEnchanted creature has flying.\nAura swap {2}{U} ({2}{U}: Exchange this Aura with an Aura card in your hand.) [Enchant creature: is_aura, host = searched enchant_target. AURA SWAP MODELLED (aura_swap_cost) by the shared ApplyAuraSwap: Wings returns to hand and the hand Aura is PUT (not cast -- no cast triggers, does not target, so Lightning Greaves' shroud does NOT stop it, CR 303.4a vs 303.4f) onto the same creature and ENTERS (Colossification's ETB taps the host). If either half cannot complete nothing happens (ruling). TWO windows, both searched: the MAIN PHASE (Action::Kind::AuraSwap; a Wings cast this plan reaches it through breakpoint site 9, and the swap's return-to-hand opens site 10 for a recast) and IN COMBAT after attack triggers resolve (Plan::combat_aura_swap_choice -> ApplyCombatAuraSwap, both worlds), where Colossification's tap is free (CR 506.4). WHICH hand Aura comes in is the provider's DAMAGE-MAX pick (USER ruling 2026-10-05; AuraSwapRanking prices the swap by performing it: Almost Perfect's base set, a Colossification tap in a main phase, double strike) -- proven against the fully-branched MTG_AURA_SWAP_BRANCH control arm (Bruna ledger); human play offers every legal Aura. DeckUsesSecondMain detects aura_swap_cost (a combat swap returns Wings to hand -> main-2 recast). The opponent's-turn window is collapsed onto our combat/main-2 windows (equivalent vs a passive opponent) -- user-approved 2026-10-05. Flying grant inert (no blockers; nothing in Bruna reads Flying) -- user-approved 2026-10-05.] [EVASION for control-mode BLOCKING: the enchanted creature's flying (aura_grants_evasion) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "custom",
    "parameters": {
+    "aura_grants_evasion": ["Flying"],
     "is_aura": true,
     "aura_power_bonus": 0,
     "aura_tough_bonus": 0,
@@ -12719,9 +12745,10 @@
    "keywords": [
     "Enchant"
    ],
-   "oracle_text": "Enchant creature\nEnchanted creature gets +10/+10 and has trample and annihilator 2. (Whenever it attacks, defending player sacrifices two permanents of their choice.) [Flat +10/+10 modelled (aura_power_bonus/aura_tough_bonus; toughness stored, inert vs the passive opponent). Colorless: protection-from-a-colour (Mother of Runes) never makes it fall off. Trample inert (the goldfish opponent never blocks). Annihilator 2 inert (user-approved 2026-10-05): the defending player sacrifices, and the goldfish opponent controls no permanents (no OpponentSpawn for this deck) -- user-approved 2026-10-05. Kindred/Eldrazi typed faithfully; no card in the pool reads Kindred or Eldrazi.]",
+   "oracle_text": "Enchant creature\nEnchanted creature gets +10/+10 and has trample and annihilator 2. (Whenever it attacks, defending player sacrifices two permanents of their choice.) [Flat +10/+10 modelled (aura_power_bonus/aura_tough_bonus; toughness stored, inert vs the passive opponent). Colorless: protection-from-a-colour (Mother of Runes) never makes it fall off. Trample inert (the goldfish opponent never blocks). Annihilator 2 inert (user-approved 2026-10-05): the defending player sacrifices, and the goldfish opponent controls no permanents (no OpponentSpawn for this deck) -- user-approved 2026-10-05. Kindred/Eldrazi typed faithfully; no card in the pool reads Kindred or Eldrazi.] [EVASION for control-mode BLOCKING: the enchanted creature's trample (aura_grants_evasion; annihilator stays unmodelled) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "custom",
    "parameters": {
+    "aura_grants_evasion": ["Trample"],
     "is_aura": true,
     "aura_power_bonus": 10,
     "aura_tough_bonus": 10
@@ -12796,9 +12823,10 @@
    "keywords": [
     "Enchant"
    ],
-   "oracle_text": "Enchant creature\nEnchanted creature gets +8/+8 and has trample. [+8/+8 modelled (toughness stored, inert vs the passive opponent like every aura_tough_bonus). Trample inert: the goldfish opponent never blocks, so trample cannot change damage dealt.]",
+   "oracle_text": "Enchant creature\nEnchanted creature gets +8/+8 and has trample. [+8/+8 modelled (toughness stored, inert vs the passive opponent like every aura_tough_bonus). Trample inert: the goldfish opponent never blocks, so trample cannot change damage dealt.] [EVASION for control-mode BLOCKING: the enchanted creature's trample (aura_grants_evasion) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "custom",
    "parameters": {
+    "aura_grants_evasion": ["Trample"],
     "aura_power_bonus": 8,
     "aura_tough_bonus": 8,
     "is_aura": true
@@ -12835,9 +12863,10 @@
    "keywords": [
     "Enchant"
    ],
-   "oracle_text": "Enchant creature\nEnchanted creature gets +7/+7 and has trample. [+7/+7 modelled (aura_power_bonus/aura_tough_bonus; +T stored, inert vs the passive opponent). Trample inert: the goldfish opponent never blocks, so trample never changes damage dealt (same disclosure as Rancor/Armadillo Cloak). No cast-dependent clause: the bonus applies identically when Bruna, Light of Alabaster puts it onto the battlefield attached to her.]",
+   "oracle_text": "Enchant creature\nEnchanted creature gets +7/+7 and has trample. [+7/+7 modelled (aura_power_bonus/aura_tough_bonus; +T stored, inert vs the passive opponent). Trample inert: the goldfish opponent never blocks, so trample never changes damage dealt (same disclosure as Rancor/Armadillo Cloak). No cast-dependent clause: the bonus applies identically when Bruna, Light of Alabaster puts it onto the battlefield attached to her.] [EVASION for control-mode BLOCKING: the enchanted creature's trample (aura_grants_evasion) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "custom",
    "parameters": {
+    "aura_grants_evasion": ["Trample"],
     "aura_power_bonus": 7,
     "aura_tough_bonus": 7,
     "is_aura": true
@@ -12920,9 +12949,10 @@
    "keywords": [
     "Enchant"
    ],
-   "oracle_text": "Enchant creature\nEnchanted creature gets +2/+2 and has trample and lifelink. (Damage dealt by the creature also causes its controller to gain that much life.) [+2/+2 modelled (aura_power_bonus/aura_tough_bonus via AuraBonusFor; toughness stored, inert vs the passive opponent). Lifelink modelled (aura_grants_lifelink -> CreatureHasLifelink; our life total is not read by any card in this deck, so it is faithful but outcome-inert). Trample inert: the goldfish opponent never blocks, so all combat damage reaches the player regardless (precedent Rancor / Armadillo Cloak / Audacity).]",
+   "oracle_text": "Enchant creature\nEnchanted creature gets +2/+2 and has trample and lifelink. (Damage dealt by the creature also causes its controller to gain that much life.) [+2/+2 modelled (aura_power_bonus/aura_tough_bonus via AuraBonusFor; toughness stored, inert vs the passive opponent). Lifelink modelled (aura_grants_lifelink -> CreatureHasLifelink; our life total is not read by any card in this deck, so it is faithful but outcome-inert). Trample inert: the goldfish opponent never blocks, so all combat damage reaches the player regardless (precedent Rancor / Armadillo Cloak / Audacity).] [EVASION for control-mode BLOCKING: the enchanted creature's trample (aura_grants_evasion) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "custom",
    "parameters": {
+    "aura_grants_evasion": ["Trample"],
     "aura_power_bonus": 2,
     "aura_tough_bonus": 2,
     "aura_grants_lifelink": true,
@@ -13357,9 +13387,10 @@
    ],
    "power": 1,
    "toughness": 1,
-   "oracle_text": "Haste\nThis creature can't be blocked by creatures with power 2 or less.\nLandfall — Whenever a land you control enters, this creature gets +2/+2 until end of turn. [HASTE: the keyword, read by every attack-eligibility site -- it attacks the turn it is cast, which is what makes 'cast Brushfire, THEN play the land' worth +2/+2 of damage THIS turn; that position is searched (Plan::land_slot -- Brushfire is a landfall watcher). LANDFALL SELF-PUMP: landfall_self_pump_power 2 + landfall_self_pump_toughness 2, exactly as Akoum Hellhound: once per land played or put (OnLandEntered), until end of turn through temp_power_bonus / temp_tough_bonus, cleared at both cleanup sites. [PARTIAL: 'can't be blocked by creatures with power 2 or less' is not modelled; WHY inert: the passive goldfish opponent never blocks, so a restriction on its blockers changes no game (the Goblin King mountainwalk / Hunted Phantasm precedent). PROVISIONAL, user sign-off pending.]]",
+   "oracle_text": "Haste\nThis creature can't be blocked by creatures with power 2 or less.\nLandfall — Whenever a land you control enters, this creature gets +2/+2 until end of turn. [HASTE: the keyword, read by every attack-eligibility site -- it attacks the turn it is cast, which is what makes 'cast Brushfire, THEN play the land' worth +2/+2 of damage THIS turn; that position is searched (Plan::land_slot -- Brushfire is a landfall watcher). LANDFALL SELF-PUMP: landfall_self_pump_power 2 + landfall_self_pump_toughness 2, exactly as Akoum Hellhound: once per land played or put (OnLandEntered), until end of turn through temp_power_bonus / temp_tough_bonus, cleared at both cleanup sites. [PARTIAL: 'can't be blocked by creatures with power 2 or less' is not modelled; WHY inert: the passive goldfish opponent never blocks, so a restriction on its blockers changes no game (the Goblin King mountainwalk / Hunted Phantasm precedent). PROVISIONAL, user sign-off pending.]] [EVASION for control-mode BLOCKING: \"can't be blocked by creatures with power 2 or less\" (self_evasion) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "custom",
    "parameters": {
+    "self_evasion": ["NoBlockPowerLE2"],
     "landfall_self_pump_power": 2,
     "landfall_self_pump_toughness": 2
    }
@@ -14781,9 +14812,10 @@
    "keywords": [],
    "power": 0,
    "toughness": 0,
-   "oracle_text": "This creature enters with X +1/+1 counters on it.\nAt the beginning of your upkeep, double the number of +1/+1 counters on this creature.\nThis creature has trample as long as it has ten or more +1/+1 counters on it. [ENTERS WITH X (enters_with_x_plus_counters, the Walking Ballista route): an AS-ENTERS replacement (CR 614.1c) in the pre-push window of BOTH creature-enter sites (EffectHandler::EnterBattlefield / TurnSolver apply_one) reading the cast's chosen_x through PutPlusCounters (a put: a counter doubler applies). X is a SEARCHED axis; any non-cast entry has X = 0 and the 0/0 dies to the SBA (CR 704.5f). MANA VALUE is 2 off the stack (CR 202.3e). Hydra spell: Gargos's {4} reduction applies to the TOTAL cost including X (CR 601.2f, XCastGenericDiscount). UPKEEP (upkeep_double_self_counters): at the beginning of OUR upkeep, DoublePlusCounters (CR 701.10e: a put; clamped at 2^20), fired by one shared helper at the same point of GameEngine::UpkeepTail and TurnSolver::SimulateEndAndStartNextTurn (after the spore-counter upkeep). Mandatory, no target, no choice. The 'Double' keyword ACTION is not a keyword tag. TRAMPLE at ten or more counters is NOT MODELLED and INERT (approved deferral 2026-11-10): the passive opponent never blocks (no blocker path; Keyword::Trample has no reader), so it is deliberately absent from keywords.]",
+   "oracle_text": "This creature enters with X +1/+1 counters on it.\nAt the beginning of your upkeep, double the number of +1/+1 counters on this creature.\nThis creature has trample as long as it has ten or more +1/+1 counters on it. [ENTERS WITH X (enters_with_x_plus_counters, the Walking Ballista route): an AS-ENTERS replacement (CR 614.1c) in the pre-push window of BOTH creature-enter sites (EffectHandler::EnterBattlefield / TurnSolver apply_one) reading the cast's chosen_x through PutPlusCounters (a put: a counter doubler applies). X is a SEARCHED axis; any non-cast entry has X = 0 and the 0/0 dies to the SBA (CR 704.5f). MANA VALUE is 2 off the stack (CR 202.3e). Hydra spell: Gargos's {4} reduction applies to the TOTAL cost including X (CR 601.2f, XCastGenericDiscount). UPKEEP (upkeep_double_self_counters): at the beginning of OUR upkeep, DoublePlusCounters (CR 701.10e: a put; clamped at 2^20), fired by one shared helper at the same point of GameEngine::UpkeepTail and TurnSolver::SimulateEndAndStartNextTurn (after the spore-counter upkeep). Mandatory, no target, no choice. The 'Double' keyword ACTION is not a keyword tag. TRAMPLE at ten or more counters is NOT MODELLED and INERT (approved deferral 2026-11-10): the passive opponent never blocks (no blocker path; Keyword::Trample has no reader), so it is deliberately absent from keywords.] [EVASION for control-mode BLOCKING: trample at ten or more +1/+1 counters (self_evasion + self_evasion_min_plus_counters) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "custom",
    "parameters": {
+    "self_evasion": ["Trample"], "self_evasion_min_plus_counters": 10,
     "enters_with_x_plus_counters": true,
     "upkeep_double_self_counters": true
    }
@@ -15384,9 +15416,10 @@
    "keywords": [],
    "power": 2,
    "toughness": 2,
-   "oracle_text": "Other Merfolk get +1/+1 and have islandwalk. (They can't be blocked as long as defending player controls an Island.) [PARTIAL, USER-APPROVED 2026-11-01: islandwalk has no effect against the passive opponent, which never blocks. The symmetric bonus to opposing Merfolk is omitted; the fixed passive opponent has no Merfolk spawns. User approved this goldfish deferral on 2026-11-01.]",
+   "oracle_text": "Other Merfolk get +1/+1 and have islandwalk. (They can't be blocked as long as defending player controls an Island.) [PARTIAL, USER-APPROVED 2026-11-01: islandwalk has no effect against the passive opponent, which never blocks. The symmetric bonus to opposing Merfolk is omitted; the fixed passive opponent has no Merfolk spawns. User approved this goldfish deferral on 2026-11-01.] [EVASION for control-mode BLOCKING: \"Other Merfolk ... have islandwalk\" for our Merfolk (lord_grants_evasion; identical to Master of the Pearl Trident so the identity fold stands -- the grant to an OPPONENT's Merfolk is not modelled: no opponent here has one) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "lord_effect",
    "parameters": {
+    "lord_grants_evasion": ["Islandwalk"], "lord_evasion_types": ["Merfolk"], "lord_evasion_excludes_self": true,
     "subtypes_affected": [
      "Merfolk"
     ],
@@ -15407,9 +15440,10 @@
    "keywords": [],
    "power": 2,
    "toughness": 2,
-   "oracle_text": "Other Merfolk creatures you control get +1/+1 and have islandwalk. (They can't be blocked as long as defending player controls an Island.) [PARTIAL, USER-APPROVED 2026-11-01: islandwalk has no effect against the passive opponent, which never blocks. User approved this goldfish deferral on 2026-11-01.]",
+   "oracle_text": "Other Merfolk creatures you control get +1/+1 and have islandwalk. (They can't be blocked as long as defending player controls an Island.) [PARTIAL, USER-APPROVED 2026-11-01: islandwalk has no effect against the passive opponent, which never blocks. User approved this goldfish deferral on 2026-11-01.] [EVASION for control-mode BLOCKING: \"Other Merfolk creatures you control ... have islandwalk\" (lord_grants_evasion) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "lord_effect",
    "parameters": {
+    "lord_grants_evasion": ["Islandwalk"], "lord_evasion_types": ["Merfolk"], "lord_evasion_excludes_self": true,
     "subtypes_affected": [
      "Merfolk"
     ],
@@ -15866,9 +15900,10 @@
    "keywords": [
     "Equip"
    ],
-   "oracle_text": "Equipped creature has first strike, trample, and haste.\nEquip {1} [First strike and haste are read from the attached equipment. Trample is printed but has no combat effect against the passive opponent, which never blocks.]",
+   "oracle_text": "Equipped creature has first strike, trample, and haste.\nEquip {1} [First strike and haste are read from the attached equipment. Trample is printed but has no combat effect against the passive opponent, which never blocks.] [EVASION for control-mode BLOCKING: the equipped creature's trample (equip_grants_evasion) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "custom",
    "parameters": {
+    "equip_grants_evasion": ["Trample"],
     "is_equipment": true,
     "equip_cost_generic": 1,
     "equip_grants_first_strike": true,
@@ -15934,9 +15969,10 @@
    ],
    "power": 6,
    "toughness": 5,
-   "oracle_text": "Trample\nOther creatures you control have trample.\nWhenever another nontoken creature you control enters, put a +1/+1 counter on it. It gains haste until end of turn. [The counter and haste trigger is modelled on each nontoken entrant, including one put onto the battlefield. Trample has no combat effect against this goldfish opponent, which never blocks.]",
+   "oracle_text": "Trample\nOther creatures you control have trample.\nWhenever another nontoken creature you control enters, put a +1/+1 counter on it. It gains haste until end of turn. [The counter and haste trigger is modelled on each nontoken entrant, including one put onto the battlefield. Trample has no combat effect against this goldfish opponent, which never blocks.] [EVASION for control-mode BLOCKING: \"Other creatures you control have trample\" (lord_grants_evasion) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "vanilla_creature",
    "parameters": {
+    "lord_grants_evasion": ["Trample"], "lord_evasion_excludes_self": true,
     "other_nontoken_enters_counter_haste": 1
    }
   },
@@ -15958,9 +15994,10 @@
    ],
    "power": 6,
    "toughness": 6,
-   "oracle_text": "Indestructible\nAs long as your devotion to green is less than five, Nylea isn't a creature.\nOther creatures you control have trample.\n{3}{G}: Target creature gets +2/+2 until end of turn. [Devotion and activated pump implemented; pump can target Nylea herself while she is a creature. Indestructible and trample have no live effect against the passive goldfish opponent, which never deals damage or blocks.]",
+   "oracle_text": "Indestructible\nAs long as your devotion to green is less than five, Nylea isn't a creature.\nOther creatures you control have trample.\n{3}{G}: Target creature gets +2/+2 until end of turn. [Devotion and activated pump implemented; pump can target Nylea herself while she is a creature. Indestructible and trample have no live effect against the passive goldfish opponent, which never deals damage or blocks.] [EVASION for control-mode BLOCKING: \"Other creatures you control have trample\" (lord_grants_evasion; static, also while Nylea is not a creature) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "custom",
    "parameters": {
+    "lord_grants_evasion": ["Trample"], "lord_evasion_excludes_self": true,
     "creature_requires_devotion": 5,
     "devotion_color": "G",
     "target_pump_cost": "{3}{G}",
@@ -16796,8 +16833,8 @@
       "power": 7,
       "toughness": 4,
       "template": "custom",
-      "oracle_text": "Indestructible\nAs long as your devotion to red and white is less than seven, Iroas isn't a creature.\nCreatures you control have menace.\nPrevent all damage that would be dealt to attacking creatures you control.",
-      "parameters": {"creature_requires_devotion": 7, "devotion_color": "RW", "iroas_combat_guard": true}
+      "oracle_text": "Indestructible\nAs long as your devotion to red and white is less than seven, Iroas isn't a creature.\nCreatures you control have menace.\nPrevent all damage that would be dealt to attacking creatures you control. [EVASION for control-mode BLOCKING: \"Creatures you control have menace\" (lord_grants_evasion; static, also while Iroas is not a creature) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
+      "parameters": {"lord_grants_evasion": ["Menace"], "creature_requires_devotion": 7, "devotion_color": "RW", "iroas_combat_guard": true}
    },
   {
       "name": "Karametra, God of Harvests",
@@ -16890,9 +16927,10 @@
       ],
       "subtypes": [],
       "keywords": [],
-      "oracle_text": "Cast this spell only before the combat damage step.\nTarget creature gains trample and gets +X/+0 until end of turn, where X is its power. At the beginning of the next end step, destroy that creature if it attacked this turn. [solo_target_trick: the target is a SEARCHED plan variant (viewer: board-click target). trick_double_power: +X/+0 with X = the target's combat power AS THE SPELL RESOLVES (CombatPowerOf: printed + temp + counters + lords + Auras + Equipment), read AFTER any Wild Defiance trigger (which resolves first) and locked there -- pumps resolving later are not doubled. trick_destroy_at_end_if_attacked: a delayed trigger (Permanent::destroy_at_end_if_attacked) swept at the beginning of the end step in both worlds -- DESTROYED (not sacrificed: indestructible survives, no sacrifice watchers) iff the creature was declared as an attacker this turn; a body that already left is not found (CR 603.7c). cast_only_before_combat_damage: never offered in a post-combat main. PARTIAL/PROVISIONAL: 'gains trample' NOT modelled -- inert, the passive opponent never blocks (no blocker path; Keyword::Trample has no reader). Instant speed: resolved in the main phase, EXCEPT the doubler-after-exalted window (MTG_DOUBLER_AFTER_EXALTED, USER 2026-11-13; Morph ledger INT-12): a pre-combat main's TRAILING doublers count as cast in the declare-attackers step after a lone attacker's exalted resolves, so X includes the exalted bonus, when they are payable there (main's floating mana emptied, CR 500.4).]",
+      "oracle_text": "Cast this spell only before the combat damage step.\nTarget creature gains trample and gets +X/+0 until end of turn, where X is its power. At the beginning of the next end step, destroy that creature if it attacked this turn. [solo_target_trick: the target is a SEARCHED plan variant (viewer: board-click target). trick_double_power: +X/+0 with X = the target's combat power AS THE SPELL RESOLVES (CombatPowerOf: printed + temp + counters + lords + Auras + Equipment), read AFTER any Wild Defiance trigger (which resolves first) and locked there -- pumps resolving later are not doubled. trick_destroy_at_end_if_attacked: a delayed trigger (Permanent::destroy_at_end_if_attacked) swept at the beginning of the end step in both worlds -- DESTROYED (not sacrificed: indestructible survives, no sacrifice watchers) iff the creature was declared as an attacker this turn; a body that already left is not found (CR 603.7c). cast_only_before_combat_damage: never offered in a post-combat main. PARTIAL/PROVISIONAL: 'gains trample' NOT modelled -- inert, the passive opponent never blocks (no blocker path; Keyword::Trample has no reader). Instant speed: resolved in the main phase, EXCEPT the doubler-after-exalted window (MTG_DOUBLER_AFTER_EXALTED, USER 2026-11-13; Morph ledger INT-12): a pre-combat main's TRAILING doublers count as cast in the declare-attackers step after a lone attacker's exalted resolves, so X includes the exalted bonus, when they are payable there (main's floating mana emptied, CR 500.4).] [EVASION for control-mode BLOCKING: \"gains trample\" until end of turn (trick_grants_evasion -> Permanent::temp_evasion) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
       "template": "custom",
       "parameters": {
+         "trick_grants_evasion": ["Trample"],
          "solo_target_trick": true,
          "trick_double_power": true,
          "trick_destroy_at_end_if_attacked": true,
@@ -16907,9 +16945,10 @@
       ],
       "subtypes": [],
       "keywords": [],
-      "oracle_text": "Target creature gains double strike until end of turn.\nFerocious — That creature also gains trample until end of turn if you control a creature with power 4 or greater. [solo_target_trick (searched target; viewer board click). grants_temp_double_strike -> Permanent::temp_double_strike, read only by CreatureHasDoubleStrike, so the CR 510.4 two-step split in Combat.cpp (executor and rollout) and the search's attack projection all see it; every pump and the exalted bonus are dealt in both steps. Cleared at cleanup. PARTIAL/PROVISIONAL: the FEROCIOUS trample grant is NOT modelled -- inert, the passive opponent never blocks (no blocker path; Keyword::Trample has no reader), so the condition is not evaluated either. Instant speed collapsed to the main phase: inert for this card (double strike multiplies whatever power exists at damage).]",
+      "oracle_text": "Target creature gains double strike until end of turn.\nFerocious — That creature also gains trample until end of turn if you control a creature with power 4 or greater. [solo_target_trick (searched target; viewer board click). grants_temp_double_strike -> Permanent::temp_double_strike, read only by CreatureHasDoubleStrike, so the CR 510.4 two-step split in Combat.cpp (executor and rollout) and the search's attack projection all see it; every pump and the exalted bonus are dealt in both steps. Cleared at cleanup. PARTIAL/PROVISIONAL: the FEROCIOUS trample grant is NOT modelled -- inert, the passive opponent never blocks (no blocker path; Keyword::Trample has no reader), so the condition is not evaluated either. Instant speed collapsed to the main phase: inert for this card (double strike multiplies whatever power exists at damage).] [EVASION for control-mode BLOCKING: Ferocious trample until end of turn, if we control a power 4+ creature as it resolves (trick_grants_evasion_ferocious -> Permanent::temp_evasion) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
       "template": "custom",
       "parameters": {
+         "trick_grants_evasion_ferocious": ["Trample"],
          "solo_target_trick": true,
          "grants_temp_double_strike": true
       }
@@ -17047,9 +17086,10 @@
       "keywords": [],
       "power": 2,
       "toughness": 1,
-      "oracle_text": "Creatures with power less than this creature's power can't block it.\nMegamorph {1}{G} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its megamorph cost and put a +1/+1 counter on it.)\nWhen this creature is turned face up, return target card from your graveyard to your hand. [MEGAMORPH (CR 702.37b): megamorph_cost -- face-down cast for {3} as Blistering Firecat; turned face up for {1}{G}, putting a +1/+1 counter on it as it turns (PutPlusCounters, doubler-aware). Its flip is offered both BEFORE and AFTER the plan's casts (the graveyard at the flip decides what returns). Also flippable at the OPPONENT'S end step (a searched turn-boundary axis, each regrowth target searched): there it can return a Firecat sacrificed at our end step. turned_face_up_return_gy_to_hand: WHICH card is SEARCHED -- one variant per distinct graveyard name (plus instants/sorceries the same plan casts first), surfaced to a human as the dig chooser at resolution (the Timeless Witness path); an empty graveyard removes the trigger (CR 603.3d). PROVISIONAL deferral (USER sign-off owed): 'Creatures with power less than this creature's power can't block it' is not modelled -- an evasion clause, inert vs the goldfish opponent, which controls no blockers and never blocks.]",
+      "oracle_text": "Creatures with power less than this creature's power can't block it.\nMegamorph {1}{G} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its megamorph cost and put a +1/+1 counter on it.)\nWhen this creature is turned face up, return target card from your graveyard to your hand. [MEGAMORPH (CR 702.37b): megamorph_cost -- face-down cast for {3} as Blistering Firecat; turned face up for {1}{G}, putting a +1/+1 counter on it as it turns (PutPlusCounters, doubler-aware). Its flip is offered both BEFORE and AFTER the plan's casts (the graveyard at the flip decides what returns). Also flippable at the OPPONENT'S end step (a searched turn-boundary axis, each regrowth target searched): there it can return a Firecat sacrificed at our end step. turned_face_up_return_gy_to_hand: WHICH card is SEARCHED -- one variant per distinct graveyard name (plus instants/sorceries the same plan casts first), surfaced to a human as the dig chooser at resolution (the Timeless Witness path); an empty graveyard removes the trigger (CR 603.3d). PROVISIONAL deferral (USER sign-off owed): 'Creatures with power less than this creature's power can't block it' is not modelled -- an evasion clause, inert vs the goldfish opponent, which controls no blockers and never blocks.] [EVASION for control-mode BLOCKING: \"creatures with power less than this creature's power can't block it\" (self_evasion; the face-down 2/2 has no abilities) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
       "template": "vanilla_creature",
       "parameters": {
+         "self_evasion": ["NoBlockLesserPower"],
          "megamorph_cost": "{1}{G}",
          "turned_face_up_return_gy_to_hand": true
       }
@@ -18202,9 +18242,9 @@
    "keywords": [],
    "power": 6,
    "toughness": 6,
-   "oracle_text": "Krakens, Leviathans, Octopuses, and Serpents you control can't be blocked except by Krakens, Leviathans, Octopuses, and Serpents. [A 6/6 ENCHANTMENT CREATURE -- Serpent; both types are carried faithfully (a nonland permanent for Hullbreaker Horror / Brinelin bounce, an enchantment for Sin's counter removal), and as a Serpent it triggers every Spawning Kraken when it connects. [PARTIAL/PROVISIONAL (user sign-off): the evasion static is not modelled; WHY inert: structural -- src/ai/Combat.cpp has no blocker path and the goldfish opponent never blocks, so a restriction on which creatures may block ours changes no game (the Master of the Pearl Trident islandwalk class, USER-approved 2026-11-01). Becomes LIVE only against a blocking opponent.]]",
+   "oracle_text": "Krakens, Leviathans, Octopuses, and Serpents you control can't be blocked except by Krakens, Leviathans, Octopuses, and Serpents. [A 6/6 ENCHANTMENT CREATURE -- Serpent; both types are carried faithfully (a nonland permanent for Hullbreaker Horror / Brinelin bounce, an enchantment for Sin's counter removal), and as a Serpent it triggers every Spawning Kraken when it connects. [PARTIAL/PROVISIONAL (user sign-off): the evasion static is not modelled; WHY inert: structural -- src/ai/Combat.cpp has no blocker path and the goldfish opponent never blocks, so a restriction on which creatures may block ours changes no game (the Master of the Pearl Trident islandwalk class, USER-approved 2026-11-01). Becomes LIVE only against a blocking opponent.]] [EVASION for control-mode BLOCKING: Krakens/Leviathans/Octopuses/Serpents you control can be blocked only by those types (lord_grants_evasion + lord_evasion_types) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "vanilla_creature",
-   "parameters": {}
+   "parameters": {"lord_grants_evasion": ["OnlyBlockedByLordSubtypes"], "lord_evasion_types": ["Kraken", "Leviathan", "Octopus", "Serpent"]}
   },
   {
    "name": "Lorthos, the Tidemaker",
@@ -19637,9 +19677,9 @@
    ],
    "power": 4,
    "toughness": 4,
-   "oracle_text": "Vigilance, deathtouch, haste\nQuesting Beast can't be blocked by creatures with power 2 or less.\nCombat damage that would be dealt by creatures you control can't be prevented.\nWhenever Questing Beast deals combat damage to an opponent, it deals that much damage to target planeswalker that player controls. [HASTE + VIGILANCE: printed keywords, live (it attacks the turn it is cast and stays untapped). LEGENDARY: legend rule via EnforceLegendRule, which copy to keep searched (Action::legend_keep) / the viewer's legend_keep. A second copy is still offered when its CAST or ENTRY pays (Herald of Ilharg's +2 counters cast trigger, Garruk's Packleader's draw) -- DuplicateCastHasUpside / DuplicateEntryOrDeathHasUpside. DEATHTOUCH: honoured by the shared fight resolver (Contested Cliffs; CR 702.2b: any nonzero damage from a deathtouch source is lethal); combat deathtouch is inert (the opponent never blocks). PARTIAL, USER-approved simplifications (2026-11-22): D2 the power-2-or-less block restriction is not modelled -- the opponent never blocks. D3 'combat damage can't be prevented' is not modelled -- no combat-damage prevention exists in the engine and the goldfish opponent never prevents. D4 the planeswalker redirect is not modelled -- the opponent controls no planeswalkers, so the trigger has no legal target (CR 603.3d), in 2HG for either head as well.]",
+   "oracle_text": "Vigilance, deathtouch, haste\nQuesting Beast can't be blocked by creatures with power 2 or less.\nCombat damage that would be dealt by creatures you control can't be prevented.\nWhenever Questing Beast deals combat damage to an opponent, it deals that much damage to target planeswalker that player controls. [HASTE + VIGILANCE: printed keywords, live (it attacks the turn it is cast and stays untapped). LEGENDARY: legend rule via EnforceLegendRule, which copy to keep searched (Action::legend_keep) / the viewer's legend_keep. A second copy is still offered when its CAST or ENTRY pays (Herald of Ilharg's +2 counters cast trigger, Garruk's Packleader's draw) -- DuplicateCastHasUpside / DuplicateEntryOrDeathHasUpside. DEATHTOUCH: honoured by the shared fight resolver (Contested Cliffs; CR 702.2b: any nonzero damage from a deathtouch source is lethal); combat deathtouch is inert (the opponent never blocks). PARTIAL, USER-approved simplifications (2026-11-22): D2 the power-2-or-less block restriction is not modelled -- the opponent never blocks. D3 'combat damage can't be prevented' is not modelled -- no combat-damage prevention exists in the engine and the goldfish opponent never prevents. D4 the planeswalker redirect is not modelled -- the opponent controls no planeswalkers, so the trigger has no legal target (CR 603.3d), in 2HG for either head as well.] [EVASION for control-mode BLOCKING: \"can't be blocked by creatures with power 2 or less\" (self_evasion) -- read only by ai/Blocking.cpp (the goldfish opponent never blocks, so goldfish play never reads it).]",
    "template": "vanilla_creature",
-   "parameters": {}
+   "parameters": {"self_evasion": ["NoBlockPowerLE2"]}
   },
   {
    "name": "Thragtusk",

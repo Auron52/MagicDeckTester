@@ -1200,7 +1200,9 @@ void MerfolkTurnsProvider::TapTargetPumpTargets(const GameState& state, const Pe
     // The passive opponent never blocks, so Passage's unblockable rider is inert.
     // Its source is a land: tapping it cannot trigger Deeproot Pilgrimage.
     // Spending {4} and tapping that land cannot improve this deck's goldfish state.
-    if (!DecisionUnpruned(UnprunedGate::XSpell)
+    // NOT in a control-mode replay (GameState::ctrl_block != 0): there the opponent BLOCKS, so "can't be blocked"
+    // is live (Permanent::temp_evasion, ctrlblock::EvasionOf) and the premise is false.
+    if (!DecisionUnpruned(UnprunedGate::XSpell) && state.ctrl_block == 0
         && source.card.m_name == "Rogue's Passage") { targets.clear(); }
     static const bool control_on = EnvOn("MTG_MERFOLK_CONTROL_ABILITY_PRUNE", true); // DEFAULT ON; =0 restores full choice
     if (!control_on || HumanPlayActive() || DecisionUnpruned() || targets.empty()) { return; }
@@ -1308,17 +1310,21 @@ void MerfolkTurnsProvider::TapTargetPumpTargets(const GameState& state, const Pe
 //     counters): the passive opponent never blocks, so WHICH Merfolk gets "can't be blocked" changes
 //     nothing on the board, and the source itself is always a legal battlefield Merfolk target -- a
 //     same-plan pin is the same board as that pin under a stricter subset. Folded away.
+//   Both "never blocks" premises (Passage, Sovereign) are false in a control-mode replay (GameState::ctrl_block
+//   != 0: the opponent blocks and the grant is live), so neither applies there.
 void MerfolkTurnsProvider::TapTargetPumpSamePlanTargets(const GameState& state, const Permanent& source,
                                                         bool, std::vector<int>& hand_targets) const
 {
     if (hand_targets.empty() || HumanPlayActive()) { return; }
     const std::string& name = source.card.m_name.str();
-    if (!DecisionUnpruned(UnprunedGate::XSpell) && name == "Rogue's Passage") { hand_targets.clear(); return; }
+    if (!DecisionUnpruned(UnprunedGate::XSpell) && state.ctrl_block == 0 && name == "Rogue's Passage")
+    { hand_targets.clear(); return; }
     if (DecisionUnpruned()) { return; }
     static const bool control_on = EnvOn("MTG_MERFOLK_CONTROL_ABILITY_PRUNE", true);
     if (control_on && name == "Silvergill Douser") { hand_targets.clear(); return; }
     const CardDefinition* d = CardDatabase::Instance().LookupCached(source.card);
-    if (d != nullptr && d->params.tap_target_pump_grants_unblockable && d->params.tap_target_pump_power == 0
+    if (d != nullptr && state.ctrl_block == 0 && d->params.tap_target_pump_grants_unblockable
+        && d->params.tap_target_pump_power == 0
         && d->params.tap_target_pump_tough == 0 && d->params.tap_target_pump_power_per_subtype.empty()
         && d->params.tap_target_pump_per_subtype_both.empty()
         && d->params.tap_target_counters_per_subtype.empty()
@@ -7767,6 +7773,9 @@ namespace
 {
 bool WolfRunPowerUnread(const GameState& s, int me)
 {
+    // A control-mode replay BLOCKS (GameState::ctrl_block): which attacker carries +X and trample matters, so the
+    // target fold's premise (b) is false there and neither fold applies.
+    if (s.ctrl_block != 0) { return false; }
     auto reads = [](const CardDefinition* d)
     {
         if (d == nullptr) { return false; }
@@ -48870,7 +48879,7 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
         v.push_back(p.is_token); v.push_back(p.entered_this_turn); v.push_back(p.fresh_hold_exempt);
         v.push_back(p.gained_control_this_turn); v.push_back(p.marked_for_destruction); v.push_back(p.is_animated);
         v.push_back(p.animated_printed_types); v.push_back(p.temp_haste); v.push_back(p.temp_lifelink);
-        v.push_back(p.temp_double_strike); v.push_back(p.temp_vigilance); v.push_back(p.skip_next_untap); v.push_back(p.etb_tap_pending);
+        v.push_back(p.temp_double_strike); v.push_back(p.temp_vigilance); v.push_back(p.temp_evasion); v.push_back(p.skip_next_untap); v.push_back(p.etb_tap_pending);
         v.push_back(p.exile_at_end); v.push_back(p.pay_sac_eaten); v.push_back(p.mana_tap_mark); v.push_back(p.echo_resolved);
         v.push_back(p.storage_hold_this_turn); v.push_back(p.loyalty_activated_this_turn);
         v.push_back(p.colored_cast_lifegain_used_this_turn); v.push_back(p.storied_draw_used_this_turn);

@@ -141,6 +141,7 @@ static bool BpPutLandReaderFromJson(const json& entry, bool& mana_reader)
     {
         const std::string& k = it.key();
         if (kSafe.count(k) != 0) { continue; }
+        if (IsBlockingOnlyParamKey(k)) { continue; }   // control-mode blocking only (reads no land of ours)
         if (k == "equip_cost_generic" && it.value().is_number_integer() && it.value().get<int>() == 0) { continue; }
         // The MANA SINKS outside the cast funding order (property 3): a suspend (the Suspend action runs in the
         // PRE-CAST pass, ahead of the credited cast), a mana-cost equip or a counter-removal activation. They read
@@ -318,6 +319,7 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
             {
                 for (auto it = entry["parameters"].begin(); it != entry["parameters"].end(); ++it)
                 {
+                    if (IsBlockingOnlyParamKey(it.key())) { continue; }   // control-mode blocking only
                     if (!in(kAuditedParams, it.key())) { audited = false; break; }
                     if (in(kDrawbackParams, it.key())) { drawback = true; }
                 }
@@ -386,7 +388,10 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
             if (ok && entry.contains("parameters") && entry["parameters"].is_object())
             {
                 for (auto it = entry["parameters"].begin(); it != entry["parameters"].end(); ++it)
-                { if (!in(kHandAuditedParams, it.key())) { ok = false; break; } }
+                {
+                    if (IsBlockingOnlyParamKey(it.key())) { continue; }   // control-mode blocking only
+                    if (!in(kHandAuditedParams, it.key())) { ok = false; break; }
+                }
             }
             if (ok && entry.contains("keywords") && entry["keywords"].is_array())
             {
@@ -482,6 +487,7 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
             {
                 for (auto it = entry["parameters"].begin(); it != entry["parameters"].end(); ++it)
                 {
+                    if (IsBlockingOnlyParamKey(it.key())) { continue; }   // control-mode blocking only
                     if (!in(kWalkMechanismParams, it.key()) && !in(kWalkInertParams, it.key())) { ok = false; break; }
                     // `produces` is priced only as a LAND's own tap.
                     if (it.key() == "produces" && !def.card.IsLand()) { ok = false; break; }
@@ -566,6 +572,8 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
                 for (auto it = entry["parameters"].begin(); it != entry["parameters"].end(); ++it)
                 {
                     const std::string& k = it.key();
+                    if (IsBlockingOnlyParamKey(k)) { continue; }   // control-mode blocking only (a printed combat
+                                                                   // keyword's treatment: kFodderKeywords)
                     const bool ki = in(kInertParams, k), ko = in(kOutletManaParams, k);
                     const bool kb = ki || ko || in(kBoardParams, k);
                     if (!ki) { inert = false; }
@@ -3098,5 +3106,59 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.transform_min_controlled_subtype = params.value("transform_min_controlled_subtype", std::string{});
     p.transform_min_controlled_count   = params.value("transform_min_controlled_count", 0);
 
+    // EVASION (control-mode blocking only) -- see CardParams::kEv*. Names parsed to bits; an unknown name throws.
+    auto evasion = [&params](const char* key) -> std::uint16_t {
+        std::uint16_t m = 0;
+        if (!params.contains(key)) { return m; }
+        for (const json& j : params[key])
+        {
+            const std::string n = j.get<std::string>();
+            if      (n == "Trample")                  { m |= CardParams::kEvTrample; }
+            else if (n == "Flying")                   { m |= CardParams::kEvFlying; }
+            else if (n == "Menace")                   { m |= CardParams::kEvMenace; }
+            else if (n == "Unblockable")              { m |= CardParams::kEvUnblockable; }
+            else if (n == "Islandwalk")               { m |= CardParams::kEvIslandwalk; }
+            else if (n == "Mountainwalk")             { m |= CardParams::kEvMountainwalk; }
+            else if (n == "ProtectionFromCreatures")  { m |= CardParams::kEvProtCreatures; }
+            else if (n == "MaxOneBlocker")            { m |= CardParams::kEvMaxOneBlocker; }
+            else if (n == "NoBlockPowerLE2")          { m |= CardParams::kEvNoBlockPowerLE2; }
+            else if (n == "NoBlockLesserPower")       { m |= CardParams::kEvNoBlockLesserPower; }
+            else if (n == "OnlyBlockedByLordSubtypes") { m |= CardParams::kEvOnlyLordSubtypes; }
+            else { throw std::runtime_error(std::string("cards.json: unknown evasion name \"") + n + "\" in " + key); }
+        }
+        return m;
+    };
+    p.aura_grants_evasion               = evasion("aura_grants_evasion");
+    p.equip_grants_evasion              = evasion("equip_grants_evasion");
+    p.lord_grants_evasion               = evasion("lord_grants_evasion");
+    for (const std::string& s : params.value("lord_evasion_types", json::array())) { p.lord_evasion_types.push_back(s); }
+    p.lord_evasion_excludes_self        = params.value("lord_evasion_excludes_self", false);
+    p.self_evasion                      = evasion("self_evasion");
+    p.self_evasion_min_plus_counters    = params.value("self_evasion_min_plus_counters", 0);
+    p.life_threshold_pump_evasion       = evasion("life_threshold_pump_evasion");
+    p.trick_grants_evasion              = evasion("trick_grants_evasion");
+    p.trick_grants_evasion_ferocious    = evasion("trick_grants_evasion_ferocious");
+    p.team_pump_grants_evasion          = evasion("team_pump_grants_evasion");
+    p.etb_other_creatures_grant_evasion = evasion("etb_other_creatures_grant_evasion");
+    p.etb_team_pump_grants_evasion      = evasion("etb_team_pump_grants_evasion");
+    p.attack_team_pump_grants_evasion   = evasion("attack_team_pump_grants_evasion");
+    p.attack_with_n_team_pump_evasion   = evasion("attack_with_n_team_pump_evasion");
+    p.saga_ch3_grants_evasion           = evasion("saga_ch3_grants_evasion");
+
     return p;
+}
+
+// The BLOCKING-ONLY param keys (CardParams::kEv* block): read by nothing but control-mode blocking, so a fold or
+// prune premise that whitelists raw keys skips them -- as it treats a printed combat keyword (Flying, Trample) --
+// rather than failing toward "reader" and turning a goldfish fold off.
+bool IsBlockingOnlyParamKey(const std::string& k)
+{
+    static const char* const kKeys[] = {
+        "aura_grants_evasion", "equip_grants_evasion", "lord_grants_evasion", "lord_evasion_types",
+        "lord_evasion_excludes_self", "self_evasion", "self_evasion_min_plus_counters", "life_threshold_pump_evasion",
+        "trick_grants_evasion", "trick_grants_evasion_ferocious", "team_pump_grants_evasion",
+        "etb_other_creatures_grant_evasion", "etb_team_pump_grants_evasion", "attack_team_pump_grants_evasion",
+        "attack_with_n_team_pump_evasion", "saga_ch3_grants_evasion" };
+    for (const char* a : kKeys) { if (k == a) { return true; } }
+    return false;
 }

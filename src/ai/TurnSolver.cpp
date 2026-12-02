@@ -708,6 +708,8 @@ inline uint64_t FungibilityKey(const Permanent& p)
     // Fresh-hold exemption (MTG_ETB_TREASURE_SPEND): an exempt fresh Treasure pays this turn, a
     // held one does not, so they are not fungible. Mixed only when set -> every other key unchanged.
     if (p.fresh_hold_exempt) { Mix(h, 0xF4E5F4E5ull); }
+    // Control-mode until-EOT evasion (Permanent::temp_evasion; 0 in goldfish). Mixed only when set.
+    if (p.temp_evasion != 0) { Mix(h, 0xE7A5E7A500ull | p.temp_evasion); }
     // Soulstoke's delayed sacrifice (Permanent::sac_at_end_step): a body that dies at this turn's end
     // step is not the same body as one that stays. Mixed only when set -> every other key unchanged.
     if (p.sac_at_end_step) { Mix(h, 0x5AC0E5D5ull); }
@@ -3762,6 +3764,7 @@ static std::string BoardSignature(const GameState& s)
         if (p.temp_lifelink){ e += "/ll"; }   // Heliod until-EOT lifelink grant
         if (p.temp_double_strike) { e += "/ds"; }   // Valiant Knight until-EOT team grant
         if (p.temp_vigilance) { e += "/vg"; }   // End-Raze Forerunners until-EOT grant
+        if (p.temp_evasion != 0) { e += "/ev" + std::to_string(p.temp_evasion); }   // ctrl_block evasion grant
         if (p.paired_with != 0) { e += "/sb" + std::to_string(p.paired_with); }   // soulbond pair
         if (p.exile_at_end) { e += "/x"; }    // Twinflame token, exiled at end step
         if (p.sac_at_end_step) { e += "/xs"; } // Soulstoke put, sacrificed at end step
@@ -22467,8 +22470,8 @@ static bool PermIsPlainForFoldImpl(const GameState& state, const Permanent& p, i
                                     || p.fade_counters != 0 || p.time_counters != 0 || p.oil_counters != 0))
     { return false; }
     why = foldcensus::kTempHasteEtc;
-    if (p.temp_haste || p.temp_lifelink || p.temp_double_strike || p.temp_vigilance || p.exile_at_end
-        || p.sac_at_end_step || p.destroy_at_end_if_attacked || p.return_at_end_step || p.unearthed
+    if (p.temp_haste || p.temp_lifelink || p.temp_double_strike || p.temp_vigilance || p.temp_evasion != 0
+        || p.exile_at_end || p.sac_at_end_step || p.destroy_at_end_if_attacked || p.return_at_end_step || p.unearthed
         || p.temp_base_set) { return false; }
     why = foldcensus::kChosenSubtype;
     if (p.chosen_subtype_id != 0) { return false; }
@@ -44628,7 +44631,7 @@ static bool LegendKeepOldDominates(const GameState& state, int me, const CardDef
         || q.marked_for_destruction || q.temp_power_bonus != 0 || q.temp_tough_bonus != 0
         || q.charge_counters != 0 || q.verse_counters != 0 || q.storage_counters != 0 || q.loyalty != 0
         || q.loyalty_activated_this_turn || q.temp_haste || q.temp_lifelink || q.temp_double_strike
-        || q.temp_vigilance || q.temp_indestructible || q.exile_at_end || q.sac_at_end_step
+        || q.temp_vigilance || q.temp_evasion != 0 || q.temp_indestructible || q.exile_at_end || q.sac_at_end_step
         || q.destroy_at_end_if_attacked || q.return_at_end_step || q.AttacksThisTurn() != 0 || q.is_animated
         || !static_cast<const std::string&>(q.copy_printed_name).empty() || q.chosen_color != -1
         || q.chosen_subtype_id != 0 || q.chosen_keyword_mask != 0 || q.linked_exile_number != 0
@@ -48056,6 +48059,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                           + (p.temp_haste ? "h" : "") + (p.temp_lifelink ? "L" : "")
                           + (p.temp_double_strike ? "D" : "")
                           + (p.temp_vigilance ? "V" : "")
+                          + (p.temp_evasion != 0 ? "E" + std::to_string(p.temp_evasion) : std::string())
                           + (p.destroy_at_end_if_attacked ? "B" : "")   // Berserked: dies if it attacks
                           + (p.return_at_end_step ? "R" : "")           // Ilharg put body: back to hand tonight
                           + (p.unearthed ? "U" : "")                    // unearthed: exiled at end step
@@ -75263,7 +75267,7 @@ static bool HumanTwinPermanents(const GameState* state, int x, int y)
         && a.marked_for_destruction == b.marked_for_destruction && a.is_animated == b.is_animated
         && a.animated_printed_types == b.animated_printed_types && a.temp_haste == b.temp_haste
         && a.temp_lifelink == b.temp_lifelink && a.temp_double_strike == b.temp_double_strike
-        && a.temp_vigilance == b.temp_vigilance
+        && a.temp_vigilance == b.temp_vigilance && a.temp_evasion == b.temp_evasion
         && a.skip_next_untap == b.skip_next_untap && a.etb_tap_pending == b.etb_tap_pending
         && a.exile_at_end == b.exile_at_end && a.pay_sac_eaten == b.pay_sac_eaten
         && a.mana_tap_mark == b.mana_tap_mark && a.echo_resolved == b.echo_resolved
@@ -80119,7 +80123,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         if (def.params.cast_trigger_team_pump_power > 0 || def.params.cast_trigger_team_pump_tough > 0)
         {
             ResolveCastTriggerTeamPump(state, state.active_player_index, def.params.cast_trigger_team_pump_power,
-                                       def.params.cast_trigger_team_pump_tough, def.card.m_name.str());
+                                       def.params.cast_trigger_team_pump_tough, def.card.m_name.str(),
+                                       def.params.cast_trigger_team_pump_trample ? CardParams::kEvTrample : 0);
         }
         if (def.params.cast_trigger_exile_target_permanents > 0
             || def.params.cast_trigger_destroy_target_permanents > 0)
@@ -86907,6 +86912,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
         p.temp_lifelink         = false;   // Heliod's until-EOT lifelink grant expires (same lockstep)
         p.temp_double_strike    = false;   // Valiant Knight's until-EOT team grant expires (CR 514.2)
         p.temp_vigilance        = false;   // End-Raze Forerunners' until-EOT grant (lockstep w/ CleanupStep)
+        p.temp_evasion          = 0;       // ctrl_block until-EOT evasion (lockstep w/ CleanupStep)
         p.temp_indestructible   = false;
         if (p.islandize_target == p.card.m_number) { p.islandize_target = 0; }
         p.is_animated           = false;
@@ -112606,6 +112612,7 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
             | (static_cast<std::uint64_t>(pm.return_at_end_step) << 42) // Ilharg put body (0 elsewhere)
             | (static_cast<std::uint64_t>(pm.unearthed) << 48)          // Unearth (0 elsewhere)
             | (static_cast<std::uint64_t>(pm.temp_base_set) << 49));    // Allosaurus Shepherd (0 elsewhere)
+        if (pm.temp_evasion != 0) { mix(0xE7A5E7A500ull | pm.temp_evasion); }   // ctrl_block evasion (0 in goldfish)
         mix(static_cast<std::uint64_t>(static_cast<std::uint8_t>(pm.chosen_color)) | (static_cast<std::uint64_t>(pm.garth_chosen_mask) << 8)
             | (static_cast<std::uint64_t>(pm.chosen_keyword_mask) << 16) | (static_cast<std::uint64_t>(pm.chosen_subtype_id) << 24));
         if (pm.chosen_player >= 0) { mix(0xD011ull ^ (static_cast<std::uint64_t>(pm.chosen_player) << 20)); }   // Stuffy Doll
@@ -114996,6 +115003,7 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         if (perm.temp_lifelink){ Fold(tk, 0x11FE11); }   // Heliod's until-EOT lifelink grant
         if (perm.temp_double_strike) { Fold(tk, 0x2D5D5); }   // Valiant Knight's until-EOT grant
         if (perm.temp_vigilance) { Fold(tk, 0x7161A); }   // End-Raze Forerunners' until-EOT grant
+        if (perm.temp_evasion != 0) { Fold(tk, 0xE7A50000ull | perm.temp_evasion); }   // ctrl_block evasion grant
         if (perm.temp_indestructible) { Fold(tk, 0x1D357); }  // Boros Charm until-EOT grant
         // Soulbond pair (Silverblade Paladin). NONZERO-gated, so every deck without soulbond keeps
         // its exact prior key. Future-determining: which creature is paired decides which body

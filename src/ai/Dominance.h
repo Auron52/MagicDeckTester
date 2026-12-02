@@ -924,6 +924,7 @@ inline bool AtCleanBoundary(const GameState& s)
         if (p.temp_lifelink)                                        { return false; }   // Heliod until-EOT grant
         if (p.temp_double_strike)                                   { return false; }   // Valiant Knight until-EOT grant
         if (p.temp_vigilance)                                       { return false; }   // End-Raze Forerunners until-EOT grant
+        if (p.temp_evasion != 0)                                    { return false; }   // ctrl_block until-EOT evasion
         if (p.temp_indestructible)                                  { return false; }   // Boros Charm until-EOT grant
         if (p.etb_tap_pending)                                      { return false; }   // Colossification deferral (mid-turn only)
         if (p.marked_for_destruction)                               { return false; }

@@ -48,8 +48,15 @@ struct Plan
     bool Any() const;
 };
 
-// Combat keyword readers: the printed keyword (the Card copy, which the engine mutates for the keyword changes it
-// models: Voice of the Blessed, Figure of Destiny, token keywords) plus every grant the card data represents.
+// The creature's combat EVASION as CardParams::kEv* bits: the printed keyword (the Card copy, which the engine mutates
+// for the keyword changes it models: Voice of the Blessed, Figure of Destiny, token keywords), the until-end-of-turn
+// grants (Permanent::temp_evasion: Merfolk Sovereign, Decimator, Berserk, Harbin, ...), its own static evasion
+// (self_evasion: Hunted Phantasm, Questing Beast; life_threshold_pump_evasion: Serra Ascendant), and every static grant
+// the card data represents -- an attached Aura / Equipment (aura_grants_evasion / equip_grants_evasion, Steel of the
+// Godhead's blue clause), a lord (lord_grants_evasion: Nylea, Galerider Sliver, Lord of Atlantis, Serpent of Yawning
+// Depths), Jetmir's six-creature tier. Every reader below goes through it.
+std::uint16_t EvasionOf(const GameState& s, const Permanent& p);
+// Combat keyword readers (EvasionOf; reach is printed only -- no card in the pool grants it).
 bool HasFlying(const Permanent& p, const GameState& s);
 bool HasReach(const Permanent& p, const GameState& s);
 bool HasMenace(const Permanent& p, const GameState& s);
@@ -63,6 +70,8 @@ bool IsGoldfishSpawn(const Permanent& p);
 bool IsPotentialBlocker(const Permanent& p, int defender);
 // May `blocker` block `attacker` (per-pair evasion; menace is a whole-declaration rule, see LegalDeclaration)?
 bool CanBlock(const GameState& s, const Permanent& blocker, const Permanent& attacker);
+// "Can't be blocked by more than one creature" (Alpha Authority): a whole-declaration restriction like menace.
+bool MaxOneBlocker(const GameState& s, const Permanent& attacker);
 // Is the whole declaration legal: every blocker a potential blocker of the defender that may block its attacker,
 // no blocker used twice, every menace attacker blocked by none or by two or more.
 bool LegalDeclaration(const GameState& s, const std::vector<int>& atk_idx, const Plan& plan);

@@ -1518,7 +1518,8 @@ bool EffectHandler::ResolveTriggered(GameState& state, const StackEntry& entry,
             ResolveCastTriggerExtraTurn(state, entry.source.m_name.str()); return true;
         case StackEntry::TriggerKind::CastTeamPump:
             ResolveCastTriggerTeamPump(state, entry.controller_index, def.params.cast_trigger_team_pump_power,
-                                       def.params.cast_trigger_team_pump_tough, entry.source.m_name.str());
+                                       def.params.cast_trigger_team_pump_tough, entry.source.m_name.str(),
+                                       def.params.cast_trigger_team_pump_trample ? CardParams::kEvTrample : 0);
             return true;
         case StackEntry::TriggerKind::CastExileTargets:
         case StackEntry::TriggerKind::CastDestroyTarget:

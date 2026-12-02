@@ -28,13 +28,36 @@ bool DefenderHasLandType(const GameState& s, int defender, const char* type, boo
     return false;
 }
 
-// Unblockable outright, whatever the blocker (landwalk, protection from everything).
-bool Unblockable(const GameState& s, const Permanent& attacker)
+bool HasType(const Permanent& p, const std::vector<std::string>& types)
 {
+    if (types.empty() || p.AnimatedAllTypes()) { return true; }
+    for (const std::string& want : types)
+    {
+        for (const std::string& cs : p.card.m_subtypes) { if (cs == want) { return true; } }
+    }
+    return false;
+}
+
+// Does the static lord `a` (lord_grants_evasion) reach creature `p`? Its controller's creatures only; the "other"
+// clause by per-instance card number (the CreatureHasLifelink lord rule).
+bool LordReaches(const Permanent& a, const CardDefinition& d, const Permanent& p)
+{
+    if (d.params.lord_grants_evasion == 0 || a.controller_index != p.controller_index) { return false; }
+    if (d.params.lord_evasion_excludes_self && a.card.m_number == p.card.m_number) { return false; }
+    return HasType(p, d.params.lord_evasion_types);
+}
+
+// Unblockable outright, whatever the blocker: "can't be blocked", protection from creatures (every blocker is a
+// creature, CR 702.16b), landwalk vs a defender's land of that type (CR 702.14c), protection from everything.
+bool UnblockableEv(const GameState& s, const Permanent& attacker, std::uint16_t ev)
+{
+    if ((ev & (CardParams::kEvUnblockable | CardParams::kEvProtCreatures)) != 0) { return true; }
     const int defender = 1 - attacker.controller_index;
-    if (attacker.card.HasKeyword(Keyword::Islandwalk) && DefenderHasLandType(s, defender, "Island", true))
-    { return true; }
+    if (((ev & CardParams::kEvIslandwalk) != 0 || attacker.card.HasKeyword(Keyword::Islandwalk))
+        && DefenderHasLandType(s, defender, "Island", true)) { return true; }
     if (attacker.card.HasKeyword(Keyword::Swampwalk) && DefenderHasLandType(s, defender, "Swamp", false))
+    { return true; }
+    if ((ev & CardParams::kEvMountainwalk) != 0 && DefenderHasLandType(s, defender, "Mountain", false))
     { return true; }
     if (!attacker.def_absent)
     {
@@ -44,6 +67,22 @@ bool Unblockable(const GameState& s, const Permanent& attacker)
         }
     }
     return false;
+}
+bool Unblockable(const GameState& s, const Permanent& attacker) { return UnblockableEv(s, attacker, EvasionOf(s, attacker)); }
+
+// Serpent of Yawning Depths: "can't be blocked except by Krakens, Leviathans, Octopuses, and Serpents" -- the
+// blocker must carry one of EACH such granting lord's types (CR 509.1b: every restriction holds).
+bool PassesLordTypeRestriction(const GameState& s, const Permanent& blocker, const Permanent& attacker)
+{
+    for (const Permanent& a : s.battlefield)
+    {
+        if (a.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(a.card);
+        if (d == nullptr || (d->params.lord_grants_evasion & CardParams::kEvOnlyLordSubtypes) == 0
+            || !LordReaches(a, *d, attacker)) { continue; }
+        if (d->params.lord_evasion_types.empty() || !HasType(blocker, d->params.lord_evasion_types)) { return false; }
+    }
+    return true;
 }
 
 int FindByNumber(const GameState& s, int num)
@@ -67,10 +106,54 @@ int Split::Total() const
     return t;
 }
 
-bool HasFlying(const Permanent& p, const GameState& s) { (void)s; return p.card.HasKeyword(Keyword::Flying); }
+std::uint16_t EvasionOf(const GameState& s, const Permanent& p)
+{
+    std::uint16_t ev = p.temp_evasion;   // until-end-of-turn grants (GrantTempEvasion, ctrl_block only)
+    if (p.card.HasKeyword(Keyword::Flying))  { ev |= CardParams::kEvFlying; }
+    if (p.card.HasKeyword(Keyword::Menace))  { ev |= CardParams::kEvMenace; }
+    if (p.card.HasKeyword(Keyword::Trample)) { ev |= CardParams::kEvTrample; }
+    // The creature's own static evasion.
+    if (!p.def_absent)
+    {
+        if (const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card))
+        {
+            if (d->params.self_evasion != 0)
+            {
+                int plus = 0;
+                for (const Counter& c : p.counters) { if (c.type == Counter::Type::PlusOnePlusOne) { plus += c.count; } }
+                if (plus >= d->params.self_evasion_min_plus_counters) { ev |= d->params.self_evasion; }
+            }
+            if (d->params.life_threshold_pump_evasion != 0 && d->params.life_threshold_pump_life > 0
+                && s.players[p.controller_index].life >= d->params.life_threshold_pump_life)
+            { ev |= d->params.life_threshold_pump_evasion; }   // Serra Ascendant (the P/T half's own threshold)
+        }
+    }
+    // Grants from other permanents: Auras and Equipment attached to it, static lords.
+    for (const Permanent& a : s.battlefield)
+    {
+        if (a.def_absent || a.controller_index != p.controller_index) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(a.card);
+        if (d == nullptr) { continue; }
+        if (a.aura_attached_to == p.card.m_number && d->params.is_aura)
+        {
+            ev |= d->params.aura_grants_evasion;
+            // Steel of the Godhead: "as long as enchanted creature is blue, ... can't be blocked".
+            for (const CardParams::AuraColorBonus& cb : d->params.aura_color_bonuses)
+            { if (cb.unblockable && p.card.HasColor(cb.color)) { ev |= CardParams::kEvUnblockable; } }
+        }
+        if (a.equipped_to == p.card.m_number && d->params.is_equipment) { ev |= d->params.equip_grants_evasion; }
+        if (LordReaches(a, *d, p)) { ev |= d->params.lord_grants_evasion; }
+    }
+    // Jetmir's six-creature tier ("... have trample as long as you control six or more creatures").
+    if ((ev & CardParams::kEvTrample) == 0 && CountAnthemGrantsKeyword(s, p.controller_index, "Trample", nullptr))
+    { ev |= CardParams::kEvTrample; }
+    return ev;
+}
+
+bool HasFlying(const Permanent& p, const GameState& s) { return (EvasionOf(s, p) & CardParams::kEvFlying) != 0; }
 bool HasReach(const Permanent& p, const GameState& s) { (void)s; return p.card.HasKeyword(Keyword::Reach); }
-bool HasMenace(const Permanent& p, const GameState& s) { (void)s; return p.card.HasKeyword(Keyword::Menace); }
-bool HasTrample(const Permanent& p, const GameState& s) { (void)s; return p.card.HasKeyword(Keyword::Trample); }
+bool HasMenace(const Permanent& p, const GameState& s) { return (EvasionOf(s, p) & CardParams::kEvMenace) != 0; }
+bool HasTrample(const Permanent& p, const GameState& s) { return (EvasionOf(s, p) & CardParams::kEvTrample) != 0; }
 
 bool IsGoldfishSpawn(const Permanent& p)
 {
@@ -90,9 +173,21 @@ bool IsPotentialBlocker(const Permanent& p, int defender)
 bool CanBlock(const GameState& s, const Permanent& blocker, const Permanent& attacker)
 {
     if (!IsPotentialBlocker(blocker, 1 - attacker.controller_index)) { return false; }
-    if (Unblockable(s, attacker)) { return false; }
-    if (HasFlying(attacker, s) && !HasFlying(blocker, s) && !HasReach(blocker, s)) { return false; }
+    const std::uint16_t ev = EvasionOf(s, attacker);
+    if (UnblockableEv(s, attacker, ev)) { return false; }
+    if ((ev & CardParams::kEvFlying) != 0 && !HasFlying(blocker, s) && !HasReach(blocker, s)) { return false; }
+    // "can't be blocked by creatures with power 2 or less" (Questing Beast, Brushfire Elemental).
+    if ((ev & CardParams::kEvNoBlockPowerLE2) != 0 && CombatPowerOf(blocker, s) <= 2) { return false; }
+    // "Creatures with power less than this creature's power can't block it" (Den Protector).
+    if ((ev & CardParams::kEvNoBlockLesserPower) != 0 && CombatPowerOf(blocker, s) < CombatPowerOf(attacker, s))
+    { return false; }
+    if ((ev & CardParams::kEvOnlyLordSubtypes) != 0 && !PassesLordTypeRestriction(s, blocker, attacker)) { return false; }
     return true;
+}
+
+bool MaxOneBlocker(const GameState& s, const Permanent& attacker)
+{
+    return (EvasionOf(s, attacker) & CardParams::kEvMaxOneBlocker) != 0;
 }
 
 bool LegalDeclaration(const GameState& s, const std::vector<int>& atk_idx, const Plan& plan)
@@ -105,6 +200,7 @@ bool LegalDeclaration(const GameState& s, const std::vector<int>& atk_idx, const
         if (bl.empty()) { continue; }
         const Permanent& a = s.battlefield[static_cast<std::size_t>(atk_idx[k])];
         if (HasMenace(a, s) && bl.size() < 2) { return false; }   // CR 702.111b
+        if (MaxOneBlocker(s, a) && bl.size() > 1) { return false; }   // Alpha Authority (a restriction, CR 509.1b)
         for (int num : bl)
         {
             if (std::find(used.begin(), used.end(), num) != used.end()) { return false; }   // CR 509.1a
@@ -247,7 +343,7 @@ Plan RulePlan(const GameState& s, const std::vector<int>& atk_idx)
         aval[k] = ValueOf(s, a);
         dmg[k] = UnblockedDamage(s, a);
         menace[k] = HasMenace(a, s) ? 1 : 0;
-        blockable[k] = Unblockable(s, a) ? 0 : 1;
+        blockable[k] = (Unblockable(s, a) || (menace[k] && MaxOneBlocker(s, a))) ? 0 : 1;
     }
     std::vector<std::size_t> by_value(na);
     for (std::size_t k = 0; k < na; ++k) { by_value[k] = k; }
@@ -375,6 +471,26 @@ std::vector<Plan> EnumerateDeclarations(const GameState& s, const std::vector<in
         }
         bl.push_back(std::move(b));
     }
+    // Per-attacker declaration restrictions, once: every (blocker, attacker) pair in `opts` already passed CanBlock
+    // and the odometer never uses a blocker twice, so a candidate is legal iff each attacker's blocker COUNT obeys
+    // menace (none or two or more, CR 702.111b) and "can't be blocked by more than one creature" -- exactly
+    // LegalDeclaration, without re-deriving the per-pair evasion for every candidate.
+    std::vector<char> atk_menace(atk_idx.size()), atk_maxone(atk_idx.size());
+    for (std::size_t k = 0; k < atk_idx.size(); ++k)
+    {
+        const Permanent& a = s.battlefield[static_cast<std::size_t>(atk_idx[k])];
+        atk_menace[k] = HasMenace(a, s) ? 1 : 0;
+        atk_maxone[k] = MaxOneBlocker(s, a) ? 1 : 0;
+    }
+    auto count_legal = [&](const Plan& p) {
+        for (std::size_t k = 0; k < p.by_atk.size(); ++k)
+        {
+            const std::size_t n = p.by_atk[k].size();
+            if (n == 0) { continue; }
+            if ((atk_menace[k] && n < 2) || (atk_maxone[k] && n > 1)) { return false; }
+        }
+        return true;
+    };
     struct Cand { int nblk; Plan plan; };
     std::vector<Cand> all;
     std::vector<std::size_t> pos(bl.size(), 0);
@@ -396,7 +512,7 @@ std::vector<Plan> EnumerateDeclarations(const GameState& s, const std::vector<in
                 const int k = bl[j].opts[pos[j]];
                 if (k >= 0) { p.by_atk[static_cast<std::size_t>(k)].push_back(bl[j].num); ++nb; }
             }
-            if (LegalDeclaration(s, atk_idx, p))
+            if (count_legal(p))
             {
                 ++counted;
                 if (all.size() < kStoreLimit) { all.push_back({ nb, std::move(p) }); }   // past it: counted only
