@@ -13,7 +13,9 @@ deck, a baseline game gi, an injected schedule that holds `body` effects) it pla
   clair     the CLAIRVOYANT attack choice: starting from `new`, round by round, the alternatives of that round's first
             real-game attack declaration (an `attack:R:M` pin: M = the candidates held) are played and the one with
             the EARLIEST gauntlet kill is kept (a tie keeps the rule's). Alternatives: the rule's mask, attack-all,
-            hold every threatened candidate, and per-attacker hold subsets of the threatened ones, up to --max-alts.
+            hold every threatened candidate, and per-attacker hold subsets of the threatened ones, up to --max-alts,
+            plus "attack with everything from this round on" (pins mask 0 on every later round too: a one-round
+            change that the rule undoes next round cannot show a gain that needs two attacking rounds).
             Waves are rounds (a genuine data dependency); each wave pools every cell into ONE batch.
 
     python3 scripts/control_attack_sweep.py cells.json OUTDIR [--bin build/Release/mtg] [--old-bin PATH]
@@ -168,7 +170,9 @@ def main(argv=None):
     p.add_argument("--bin", default=os.path.join(ROOT, "build/Release/mtg"))
     p.add_argument("--old-bin", default=None, help="the pre-audit binary for the `oldbin` arm (omit to skip it)")
     p.add_argument("--max-alts", type=int, default=12)
-    p.add_argument("--max-waves", type=int, default=15)
+    p.add_argument("--max-waves", type=int, default=40)
+    p.add_argument("--wave0-only-new", action="store_true",
+                   help="play only the `new` arm, no clairvoyant waves (a variant run of the hold-back rule)")
     a = p.parse_args(argv)
     with open(a.cells) as f:
         cells = json.load(f)
@@ -178,6 +182,14 @@ def main(argv=None):
     for i, c in enumerate(cells):
         c["id"] = "%s__g%d__c%d" % (c["deck"], c["gi"], i)
     # wave 0: the fixed arms (one pooled batch per binary)
+    if a.wave0_only_new:
+        jobs = [job(c, tables[c["deck"]], entries, "%s__new" % c["id"], "rule", "hold", c["spec"]) for c in cells]
+        res = run_batch(jobs, os.path.join(a.outdir, "w0"), a.bin, a.threads)
+        with open(os.path.join(a.outdir, "new_only.json"), "w") as f:
+            json.dump({c["id"]: {"k": res["%s__new" % c["id"]]["k"], "cpu": res["%s__new" % c["id"]]["cpu"],
+                                 "grind": grind_run(res["%s__new" % c["id"]]["attacks"],
+                                                    res["%s__new" % c["id"]]["k"])} for c in cells}, f, indent=1)
+        return
     jobs = []
     for c in cells:
         t = tables[c["deck"]]
@@ -210,26 +222,29 @@ def main(argv=None):
         jobs, todo = [], {}
         for c in cells:
             st = state[c["id"]]
+            if st.get("frozen"):
+                continue
             per = first_attack_per_round(st["attacks"])
             nxt = []
             for rd in sorted(per):
                 if rd in st["swept"] or rd > st["k"]:
                     continue
-                if len(alternatives(per[rd], a.max_alts)) >= 2:
+                if len(alternatives(per[rd], a.max_alts)) >= 2 or (per[rd]["cands"] and per[rd]["rule_mask"]):
                     nxt.append(rd)
             if not nxt:
                 continue
             rd = nxt[0]
-            alts = alternatives(per[rd], a.max_alts)
+            alts = [";attack:%d:%d" % (rd, m) for m in alternatives(per[rd], a.max_alts)]
+            alts.append("".join(";attack:%d:0" % r for r in range(rd, cr.MAP_H + 1)))   # attack-all from here on
             todo[c["id"]] = (rd, alts)
             st["alts"][rd] = alts
             t = tables[c["deck"]]
-            pins = "".join(";attack:%d:%d" % (pr, pm) for pr, pm in st["pins"])
+            pins = "".join(st["pins"])
             for i, m in enumerate(alts):
                 if i == 0:
                     continue   # the rule's own mask: the current line
                 jobs.append(job(c, t, entries, "%s__w%d__i%d" % (c["id"], wave, i), "rule", "hold",
-                                c["spec"] + pins + ";attack:%d:%d" % (rd, m)))
+                                c["spec"] + pins + m))
         if not jobs:
             break
         res = run_batch(jobs, os.path.join(a.outdir, "w%d" % wave), a.bin, a.threads)
@@ -245,9 +260,11 @@ def main(argv=None):
                 if r is not None and r["k"] < best_k:
                     best_i, best_k, best_att = i, r["k"], r["attacks"]
             if best_i is not None:
-                st["pins"].append((rd, alts[best_i]))
+                st["pins"].append(alts[best_i])
                 st["k"] = best_k
                 st["attacks"] = best_att
+                if best_i == len(alts) - 1:
+                    st["frozen"] = True   # every later round is pinned to attack-all: nothing left to sweep
                 st["swept"] = {x for x in st["swept"] if x <= rd}
         print("wave %d: %d jobs, %d cells swept" % (wave, len(jobs), len(todo)), flush=True)
     for c in cells:
@@ -265,39 +282,46 @@ def main(argv=None):
 
 
 def summarize(cells, arms):
+    # `best`: the earliest kill any arm found -- the round-by-round clairvoyant sweep is greedy, so an arm can beat it.
+    for c in cells:
+        c["k"]["best"] = min(c["k"][a] for a in arms if a != "none")
+    arms = list(arms) + ["best"]
     out = []
     n = len(cells)
     if not n:
         return "no cells\n"
-    show = [x for x in ("oldbin", "old", "new", "all", "clair") if x in arms]
+    show = [x for x in ("oldbin", "old", "new", "all", "clair", "best") if x in arms]
     out.append("%d cells; kill round of the gauntlet deck (16 = no kill by 15). Lower = the attacker did better." % n)
     out.append("shift vs `none` (bodies never block) and vs `clair` (the attacker's clairvoyant declaration):")
     for arm in show:
         dn = [c["k"][arm] - c["k"]["none"] for c in cells]
         dc = [c["k"][arm] - c["k"]["clair"] for c in cells]
-        out.append("  %-7s vs none %+.3f   vs clair %+.3f   (later than clair in %d cells, by >1 round in %d)" % (
-            arm, sum(dn) / n, sum(dc) / n, sum(1 for x in dc if x > 0), sum(1 for x in dc if x > 1)))
+        db = [c["k"][arm] - c["k"]["best"] for c in cells]
+        out.append("  %-7s vs none %+.3f   vs clair %+.3f   vs best %+.3f   (later than best in %d cells, by >1 round "
+                   "in %d)" % (arm, sum(dn) / n, sum(dc) / n, sum(db) / n, sum(1 for x in db if x > 0),
+                               sum(1 for x in db if x > 1)))
 
     def share(lst, arm):
         ka = sum(c["k"]["all"] for c in lst)
-        kc = sum(c["k"]["clair"] for c in lst)
+        kc = sum(c["k"]["best"] for c in lst)
         kx = sum(c["k"][arm] for c in lst)
         return None if ka == kc else (ka - kx) / (ka - kc)
 
     def fmt(x):
         return "  n/a" if x is None else "%5.2f" % x
-    out.append("share of the clairvoyant gain recovered, relative to attack-all ((all - X) / (all - clair)):")
-    out.append("  overall: " + "  ".join("%s %s" % (arm, fmt(share(cells, arm))) for arm in show if arm != "all"))
+    out.append("share of the clairvoyant gain recovered, relative to attack-all ((all - X) / (all - best)); best = the "
+               "earliest kill any arm found (clair is a greedy round-by-round sweep):")
+    out.append("  overall: " + "  ".join("%s %s" % (arm, fmt(share(cells, arm))) for arm in show if arm not in ("all", "best")))
     by = defaultdict(list)
     for c in cells:
         by[c["deck"]].append(c)
     out.append("per gauntlet deck: cells; mean kill round none | " + " | ".join(show)
-               + "; share recovered " + " / ".join(x for x in show if x not in ("all", "clair")))
+               + "; share recovered " + " / ".join(x for x in show if x not in ("all", "clair", "best")))
     for dk, lst in sorted(by.items()):
         m = lambda arm: sum(c["k"][arm] for c in lst) / len(lst)  # noqa: E731
         out.append("  %-14s %2d  %5.2f | %s ; %s" % (
             dk, len(lst), m("none"), " | ".join("%5.2f" % m(arm) for arm in show),
-            " / ".join(fmt(share(lst, arm)) for arm in show if arm not in ("all", "clair"))))
+            " / ".join(fmt(share(lst, arm)) for arm in show if arm not in ("all", "clair", "best"))))
     out.append("grind: games whose attacker sent a threatened creature on 3+ consecutive rounds:")
     for arm in ("old", "new", "all", "clair"):
         if arm in arms:
@@ -313,7 +337,7 @@ def summarize(cells, arms):
         p1 = sum(c["pump"]["pumped"] for c in lst)
         if p1:
             out.append("    %-14s pumped %d, differs %d" % (dk, p1, sum(c["pump"]["differs"] for c in lst)))
-    cpu = {arm: sum((c["cpu"].get(arm) or 0) for c in cells) for arm in arms if arm != "clair"}
+    cpu = {arm: sum((c["cpu"].get(arm) or 0) for c in cells) for arm in arms if arm not in ("clair", "best")}
     out.append("cpu ms per arm (wave 0): " + ", ".join("%s %d" % (k, v) for k, v in cpu.items()))
     return "\n".join(out) + "\n"
 

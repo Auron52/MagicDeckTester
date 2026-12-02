@@ -1,5 +1,6 @@
 // Blocking for control-mode replays -- see Blocking.h and docs/design/control-scoring-mode.md 5.6 / 5.6.1.
 #include "Blocking.h"
+#include "../core/EnvFlags.h"
 #include "../cards/CardDatabase.h"
 #include "../core/ControlInject.h"  // the block:R:i pin and the [ctrl-inject] block line (real game only)
 #include "../core/SpellEffects.h"   // LethalToughness, CombatPowerOf, keyword helpers, SbaKillDeadCreatures, dmgrx
@@ -998,9 +999,11 @@ std::vector<int> IndicesOf(const GameState& g, const std::vector<int>& nums)
 // One projected combat on `g` (the attackers' self-pumps already applied): the defender's rule, single blocks by
 // OneOnOne, multiple blocks by AssignAttackerDamage; deaths removed. Returns the damage through; `life` drops by it and
 // rises by the defender's lifelink; `lost` = attackers that died.
-int ProjectCombat(GameState& g, const std::vector<int>& atk_idx, int& life, int& lost)
+int ProjectCombat(GameState& g, const std::vector<int>& atk_idx, int& lost)
 {
     lost = 0;
+    int& life = g.players[static_cast<std::size_t>(atk_idx.empty() ? 0
+        : 1 - g.battlefield[static_cast<std::size_t>(atk_idx[0])].controller_index)].life;
     if (atk_idx.empty()) { return 0; }
     const Plan plan = RulePlan(g, atk_idx);
     int through = 0;
@@ -1058,23 +1061,46 @@ int ProjectCombat(GameState& g, const std::vector<int>& atk_idx, int& life, int&
     return through;
 }
 
-// The attackers' attack-trigger self-pumps (Goblin Piledriver, Muxus, flat self-pumps), as the declare-attackers step
-// applies them: the shared ApplyAttackSelfPumps on the projection copy.
-void ApplySelfPumps(GameState& g, int me, const std::vector<int>& atk_idx)
+// The declare-attackers triggers that change the combat, as the executor and the rollout apply them (the same shared
+// helpers, in their order): quest / hone counters, attack-trigger damage, tokens put onto the battlefield attacking
+// (appended to `atk_idx`; `eoc` collects the ones exiled at end of combat), the double-team counters, the self-pumps
+// (Goblin Piledriver, Muxus), battle cry, and the lifegain / threshold team pumps. Draws, land searches and puts from
+// hand are left out (their payload is not a combat fact).
+void ApplyAttackTriggers(GameState& g, int me, std::vector<int>& atk_idx, std::vector<int>* eoc)
 {
-    if (!atk_idx.empty()) { ApplyAttackSelfPumps(g, me, atk_idx); }
+    if (atk_idx.empty()) { return; }
+    const int declared_n = static_cast<int>(atk_idx.size());
+    ApplyAttackQuestCounters(g, me, atk_idx);
+    ApplyAttackHoneCounters(g, me, atk_idx);
+    ApplyAttackTriggerDamage(g, me, atk_idx);
+    const int tok_start = FireAttackCreateTokens(g, me, &atk_idx, declared_n, eoc);
+    for (int i = tok_start; i < static_cast<int>(g.battlefield.size()); ++i) { atk_idx.push_back(i); }
+    ApplyAttackDoubleTeamCounters(g, me, atk_idx, declared_n);
+    ApplyAttackSelfPumps(g, me, atk_idx, declared_n);
+    ApplyBattleCry(g, me, atk_idx, declared_n);
+    ApplyAttackLifegainTeamPump(g, me, atk_idx, declared_n);
+    ApplyAttackThresholdTeamPump(g, me, atk_idx, declared_n);
 }
 
-ClockProjection ProjectFrom(GameState& g, int me, std::vector<int> atk_nums, bool pumped)
+std::vector<int> NumbersOf(const GameState& g, const std::vector<int>& idx)
+{
+    std::vector<int> n;
+    for (int i : idx) { n.push_back(g.battlefield[static_cast<std::size_t>(i)].card.m_number); }
+    return n;
+}
+
+// `triggered`: the first combat's declare-attackers triggers are already on `g` (TeamHeld applied them to judge the
+// threat); `eoc0` = the tokens of those triggers that leave at end of combat.
+ClockProjection ProjectFrom(GameState& g, int me, std::vector<int> atk_nums, bool triggered,
+                            std::vector<int> eoc0 = {})
 {
     ClockProjection out;
     const int defender = 1 - me;
-    int life = g.players[static_cast<std::size_t>(defender)].life;
     // This turn's summoning-sick creatures join from the next combat on.
     std::vector<int> later;
     for (const Permanent& p : g.battlefield)
     {
-        if (p.controller_index == me && IsCreatureNow(p) && p.entered_this_turn
+        if (p.controller_index == me && IsCreatureNow(p) && p.entered_this_turn && !p.is_token
             && std::find(atk_nums.begin(), atk_nums.end(), p.card.m_number) == atk_nums.end()
             && !p.card.HasKeyword(Keyword::Defender) && CombatPowerOf(p, g) > 0)
         { later.push_back(p.card.m_number); }
@@ -1088,10 +1114,19 @@ ClockProjection ProjectFrom(GameState& g, int me, std::vector<int> atk_nums, boo
             atk_nums = ApplyNextTurnEvasion(g, me, atk_nums);
         }
         std::vector<int> idx = IndicesOf(g, atk_nums);
-        if (t > 0 || !pumped) { ApplySelfPumps(g, me, idx); }
+        std::vector<int> eoc;
+        if (t > 0 || !triggered)
+        {
+            ApplyAttackTriggers(g, me, idx, &eoc);
+            atk_nums = NumbersOf(g, idx);
+        }
+        else { eoc = eoc0; }
         int lost = 0;
         const int sent = static_cast<int>(idx.size());
-        const int thr = ProjectCombat(g, idx, life, lost);
+        const int life0 = g.players[static_cast<std::size_t>(defender)].life;
+        const int thr = ProjectCombat(g, idx, lost);
+        const int life = g.players[static_cast<std::size_t>(defender)].life;
+        (void)life0;
         out.through.push_back(thr);
         out.life.push_back(life);
         out.sent.push_back(sent);
@@ -1099,6 +1134,12 @@ ClockProjection ProjectFrom(GameState& g, int me, std::vector<int> atk_nums, boo
         if (life <= 0) { out.kill = t; break; }
         if (lost * 3 > sent) { out.light = false; }
         if (sent == 0 || (thr == 0 && t > 0)) { break; }   // the attack has stalled
+        if (!eoc.empty())
+        {
+            g.battlefield.erase(std::remove_if(g.battlefield.begin(), g.battlefield.end(), [&](const Permanent& p) {
+                return std::find(eoc.begin(), eoc.end(), p.card.m_number) != eoc.end();
+            }), g.battlefield.end());
+        }
         std::vector<int> alive;
         for (int num : atk_nums) { if (FindByNumber(g, num) >= 0) { alive.push_back(num); } }
         atk_nums.swap(alive);
@@ -1163,7 +1204,7 @@ bool Threatened(const GameState& s, const Permanent& attacker) { return IsThreat
 ClockProjection ProjectAttack(const GameState& s, int me, const std::vector<int>& attackers)
 {
     GameState g = s;
-    return ProjectFrom(g, me, attackers, /*pumped=*/false);
+    return ProjectFrom(g, me, attackers, /*triggered=*/false);
 }
 
 std::vector<int> TeamHeld(const GameState& s, int me, const AttackOracle& oracle)
@@ -1188,7 +1229,10 @@ std::vector<int> TeamHeld(const GameState& s, int me, const AttackOracle& oracle
     if (!cand_idx.empty())
     {
         GameState g = s;
-        ApplySelfPumps(g, me, cand_idx);   // as the declare-attackers step would, every candidate attacking
+        // The declare-attackers triggers as if every candidate attacks (battle cry, Piledriver, tokens joining).
+        std::vector<int> atk_idx = cand_idx;
+        std::vector<int> eoc;
+        ApplyAttackTriggers(g, me, atk_idx, &eoc);
         std::vector<int> threatened;
         for (int i : cand_idx)
         {
@@ -1198,9 +1242,62 @@ std::vector<int> TeamHeld(const GameState& s, int me, const AttackOracle& oracle
         }
         if (!threatened.empty())
         {
-            const ClockProjection pr = ProjectFrom(g, me, cand_nums, /*pumped=*/true);
-            const bool pays = pr.kill >= 0 && (pr.kill <= 1 || pr.light);
-            if (!pays) { held = threatened; }
+            GameState g0 = g;
+            const ClockProjection pr = ProjectFrom(g, me, NumbersOf(g, atk_idx), /*triggered=*/true, eoc);
+            // MTG_CTRL_CLOCK_SWINGS (measurement lever for the validation sweep, default 2 = the USER's "2 turns"):
+            // how many attacking turns may the kill take regardless of attrition.
+            static const int s_swings = EnvInt("MTG_CTRL_CLOCK_SWINGS", 2);
+            const bool pays = pr.kill >= 0 && (pr.kill <= s_swings - 1 || pr.light);
+            if (!pays)
+            {
+                held = threatened;
+                // Holding some attackers removes their part of the attack triggers (Dire Fleet Captain's +1/+1 per
+                // other attacking Pirate, battle cry): a candidate that was safe in the full attack may be threatened
+                // in the smaller one, so it stays home too (to a fixpoint). Pirates gi 22: the Captain, 5/5 beside
+                // two Pirates, swung alone as a 2/2 into a 5/5 and died.
+                for (std::size_t round = 0; round < cand_idx.size(); ++round)
+                {
+                    std::vector<int> rest;
+                    for (int i : cand_idx)
+                    {
+                        const int num = s.battlefield[static_cast<std::size_t>(i)].card.m_number;
+                        if (std::find(held.begin(), held.end(), num) == held.end()) { rest.push_back(i); }
+                    }
+                    if (rest.empty()) { break; }
+                    GameState g2 = s;
+                    std::vector<int> ridx = rest;
+                    ApplyAttackTriggers(g2, me, ridx, nullptr);
+                    bool grew = false;
+                    for (int i : rest)
+                    {
+                        const Permanent& p = g2.battlefield[static_cast<std::size_t>(i)];
+                        if (std::find(forced.begin(), forced.end(), p.card.m_number) != forced.end()) { continue; }
+                        if (IsThreatenedOn(g2, p)) { held.push_back(p.card.m_number); grew = true; }
+                    }
+                    if (!grew) { break; }
+                }
+            }
+            // MTG_CTRL_HOLD_TRACE (diagnostic only, real game only): the decision and its projection.
+            static const bool s_trace = EnvOn("MTG_CTRL_HOLD_TRACE");
+            if (s_trace && ctrlinject::IsRealGame(s))
+            {
+                std::string line = "[ctrl-hold] T" + std::to_string(s.turn_number) + " life "
+                    + std::to_string(s.players[static_cast<std::size_t>(1 - me)].life) + " cands";
+                for (int i : cand_idx)
+                {
+                    const Permanent& p = g0.battlefield[static_cast<std::size_t>(i)];
+                    line += " " + p.card.m_name.str() + "(" + std::to_string(CombatPowerOf(p, g0)) + "/"
+                          + std::to_string(LethalToughness(p, g0)) + ")";
+                }
+                line += " | threatened " + std::to_string(threatened.size()) + " | proj";
+                for (std::size_t t2 = 0; t2 < pr.through.size(); ++t2)
+                {
+                    line += " [" + std::to_string(pr.sent[t2]) + " sent, " + std::to_string(pr.lost[t2]) + " lost, "
+                          + std::to_string(pr.through[t2]) + " thr, life " + std::to_string(pr.life[t2]) + "]";
+                }
+                line += " kill " + std::to_string(pr.kill) + (pr.light ? " light" : " heavy") + (pays ? " ATTACK" : " HOLD");
+                std::fprintf(stderr, "%s\n", line.c_str());
+            }
         }
     }
     t_team.valid = true;

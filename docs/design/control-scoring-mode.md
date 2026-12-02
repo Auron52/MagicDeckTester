@@ -1096,15 +1096,17 @@ goldfish play is byte-identical).** It is a TEAM decision, computed once per boa
    rule suppressed). Attack-trigger value creatures (`AttackHasNonPowerValue`) always attack and are never held.
 2. *Threatened*: a candidate that some LEGAL blocker of the defender kills one-on-one while surviving
    (`OneOnOne`: first / double strike ordering, deathtouch on either side, trample, indestructible, damage already
-   marked, pumps on the board, and the attack-trigger self-pumps -- Goblin Piledriver, Muxus -- applied as if every
-   candidate attacks). Legality is `CanBlock`: untapped, flying / reach, unblockable, protection from creatures /
+   marked, pumps on the board, and the declare-attackers triggers applied as if every candidate attacks -- the
+   executor's own shared helpers: quest / hone counters, attack-trigger damage, tokens entering attacking, the
+   double-team counters, self-pumps (Goblin Piledriver, Muxus), battle cry, the lifegain / threshold team pumps). Legality is `CanBlock`: untapped, flying / reach, unblockable, protection from creatures /
    everything, landwalk, the power restrictions, Serpent's type restriction. A menace attacker is never threatened by
    one killer (it needs two blockers, and the defender's rule double-blocks a menace attacker only to stop lethal).
    No threatened candidate: nothing is held.
 3. *The clock projection*: plan A = every candidate attacks now, and every survivor (plus this turn's summoning-sick
    creatures) attacks on each following turn, up to 4 projected combats. Each combat uses the DEFENDER'S OWN RULE
    (`RulePlan`: free kills, even-or-better trades, walls soak, chumps only while the damage coming is lethal), resolved
-   by `OneOnOne` (single blocks) and `AssignAttackerDamage` (double blocks); deaths are removed, the defender's
+   by `OneOnOne` (single blocks) and `AssignAttackerDamage` (double blocks), after the same declare-attackers
+   triggers each turn (end-of-combat tokens leave after it); deaths are removed, the defender's
    lifelink blockers gain it life, damage and until-end-of-turn pumps wear off and everything untaps between turns. From
    the second projected combat on, the attacker's on-board evasion that it can AFFORD from its lands is applied:
    `tap_target_pump_grants_unblockable` (Rogue's Passage, Merfolk Sovereign, The Black Gate) makes its best blockable
@@ -1126,7 +1128,10 @@ goldfish play is byte-identical).** It is a TEAM decision, computed once per boa
 indestructible, and every pass checks `CanBlock`, so legality was right; menace attackers are skipped by passes 1-3
 and double-blocked only by the lethal chump pass. Two defects fixed: (a) the OLD hold-back counted a single killer as
 a threat to a MENACE attacker (illegal alone); (b) the hold-back read the attacker at its pre-attack power, missing the
-attack-trigger self-pumps (Piledriver +2/+0 per other attacking Goblin). The trade value is now keyword-adjusted
+attack-trigger self-pumps (Piledriver +2/+0 per other attacking Goblin); (c) found by the first attack sweep: the
+clock's first build projected without BATTLE CRY and the other team attack triggers, so White Knights gi 28 (Accorder
+Paladin, defender at 10) read "5 then 2, no kill" where the real attack was 7 then 3, lethal -- it held for the rest of
+the game and went from a turn-5 kill to unwon. The projection now runs the executor's own trigger helpers. The trade value is now keyword-adjusted
 (cheap): power (doubled for double strike) + remaining toughness, +1 each for first strike, deathtouch, flying,
 trample, lifelink and menace, +2 for indestructible. Not handled, and why: protection from a COLOUR and "can't block"
 exist in the pool only as oracle text (Goblin Piledriver, Auriok Champion; Gravecrawler, Bloodghast, Carrion Feeder)

@@ -649,10 +649,10 @@ TEST_CASE("ctrl_block attack: hold back an attacker that would die to a block fo
 }
 
 namespace {
-int CbGoblin(GameState& s, const std::string& name, int pw, int tg, int number)
+int CbGoblin(GameState& s, const std::string& name, int pw, int tg, int number, const char* sub = "Goblin")
 {
     const int i = CbCreature(s, name, pw, tg, number, 0);
-    s.battlefield[static_cast<std::size_t>(i)].card.m_subtypes.push_back("Goblin");
+    s.battlefield[static_cast<std::size_t>(i)].card.m_subtypes.push_back(sub);
     return i;
 }
 }  // namespace
@@ -842,6 +842,38 @@ TEST_CASE("ctrl_block attack clock: attack-trigger self-pumps are applied (Gobli
     CHECK(ctrlblock::Threatened(s, s.battlefield[static_cast<std::size_t>(pd)]));
     CHECK_FALSE(CbHold(s, pd));
     CHECK(CbHold(s, g1));
+}
+
+TEST_CASE("ctrl_block attack clock: battle cry is in the projection (the White Knights gi 28 defect)")
+{
+    // Accorder Paladin's battle cry gives each other attacker +1/+0. Two 2/1s and the Paladin into one 5/5 at 9: with
+    // battle cry 6 gets through now and 3 next turn -- lethal by next turn's combat. Read without it (the first build
+    // of the clock), it was 4-5 then 2-3 and the attack was held for the rest of the game (White Knights gi 28 went
+    // from a turn-5 kill to unwon).
+    GameState s = CbFresh(kCbRule);
+    const int a = CbCreature(s, "2/1 a", 2, 1, 101, 0);
+    CbCreature(s, "2/1 b", 2, 1, 102, 0);
+    CbReal(s, "Accorder Paladin", 103, 0);
+    CbCreature(s, "5/5", 5, 5, 201, 1);
+    s.players[1].life = 9;
+    const ctrlblock::ClockProjection pr = ctrlblock::ProjectAttack(s, 0, { 101, 102, 103 });
+    CHECK(pr.kill == 1);
+    CHECK_FALSE(CbHold(s, a));
+}
+
+TEST_CASE("ctrl_block attack clock: a creature safe only beside the held ones stays home too (Pirates gi 22)")
+{
+    // Dire Fleet Captain gets +1/+1 per other attacking Pirate: 5/5 beside three 2/2 Pirates, so a 5/5 body only trades
+    // with it. The three Pirates are threatened and the clock does not pay (20 life), so they stay home -- and then the
+    // Captain would swing alone as a 2/2 into the 5/5. It is held too.
+    GameState s = CbFresh(kCbRule);
+    const int cap = CbReal(s, "Dire Fleet Captain", 101, 0);
+    const int p1 = CbGoblin(s, "2/2 pirate a", 2, 2, 102, "Pirate");
+    CbGoblin(s, "2/2 pirate b", 2, 2, 103, "Pirate");
+    CbGoblin(s, "2/2 pirate c", 2, 2, 104, "Pirate");
+    CbCreature(s, "5/5", 5, 5, 201, 1);
+    CHECK(CbHold(s, p1));
+    CHECK(CbHold(s, cap));
 }
 
 TEST_CASE("ctrl_block attack pin: attack:R:M holds candidate bits at round R's first REAL declaration only")
