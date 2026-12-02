@@ -85,3 +85,29 @@ The same idea as the play viewer's references, but for a control deck against a 
 * Whether 3.1 is worth building before stage 4, or whether stage 4 goes first because it also delivers section 4.
 * The viewer's gauntlet-board display and what of the opponent's hidden zones the user may see (the replay's
   non-clairvoyant rules see none).
+
+## 6. Volume vs fidelity: 1v1 validates, it does not generate (discussion 2026-12-02)
+
+USER, verbatim: "I suppose it could be possible to have a thing where we have a set number of control spells instead
+and cast them when its convenient, but that is tricky because non-control spells are absent and we don't need to hold
+mana for them. We could choose the optimal against each gauntlet deck, but that would be close to just playing 1v1
+except that the opponent doesn't control us or block. I can't see a huge advantage to that approach. I mean maybe we
+are moving toward the point where we just will need to implement 1v1, but I feel we need some other options,
+particularly when it comes to screening costs and mulligan profile generation. Generating those from a huge set of
+1v1 games does not seem practical at all."
+
+Proposed structure (not ruled): three tiers, each calibrated by the one above it.
+* **Volume (scored mulligan tables, screens): a surrogate E.** The stage-3 mapping (parent §7.5; stage-3 doc
+  "level 2", a per-game feature model) used as the SCORER of rollouts and screen games, not only as the search's
+  evaluator: E from our own game's record without replaying the gauntlet, at about goldfish cost. Fitted to and
+  validated against the stage-2 replay on held-out games. A cheaper stepping stone: score each rollout against a
+  random k of the 65 gauntlet decks (unbiased for the equal-weight mean; k = 4-6 is 10-15x cheaper; the noise
+  averages out over a mulligan bucket's games). Castable windows (3.1) can feed the surrogate cheaply, since the
+  window comes from our own game.
+* **Report and calibration: the stage-2 replay** (exact for the open-loop schedule).
+* **Validation, low volume: co-simulation / 1v1 / user references** (sections 3.3 and 4): measures what the open
+  loop misses and flags where the lower tiers would rank two choices differently.
+* **Why the open-loop gap hurts paired decisions less than the headline E:** a bias shared by both arms of a screen
+  or both hands of a keep comparison mostly cancels. The exception is a choice whose value IS the flexibility
+  (instant-speed removal, counters, a Wave held for the right turn); those are under-credited, and a swap or keep
+  decision that turns on one needs the validation tier's sanity check.
