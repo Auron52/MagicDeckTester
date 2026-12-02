@@ -5,8 +5,10 @@
 payment-rule results and remaining traces. The Mystical Tutor blue-reserve
 candidate is committed on `wip/wf-mystical-blue`; its guarded same-binary
 5,000-game A/B removes three APPLY-DROP flags with no added flags or changed
-play digests. The exact-source combined gate is running in
-`build/scratch/wf-mystical-guard-final-gate.out`. The candidate has not
+play digests. The exact-source combined gate passed in
+`build/scratch/wf-mystical-guard-final-gate.out`: 4,446 unit cases,
+267 smoke rows, 428 regression rows, 681 scenarios and 1,012 strict viewer
+references, with no per-game changes. The candidate has not
 joined the push queue or landed yet. The next fresh Worldfire block is
 game indices 86,000–90,999 after landing.
 
