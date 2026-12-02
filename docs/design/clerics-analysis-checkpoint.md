@@ -38,7 +38,11 @@ Handoffs: `logs/clerics/integrator*-handoff.md`. Box: 12-thread / 10 GB — ever
 ## Update ~08:00 UTC
 - Group C replayed onto primary (`b4ec29281`, `6cb5ecebb`), ledger `4b6d27069`; Release build + smoke: 263/263
   byte-identical (Vampires / Colossus Hammer / Martyr Lifegain included). No GT change.
-- Group E agent rebased clerics-E onto primary; testing.
+- Group E: second agent (E2, from `logs/clerics/integratorE-handoff.md`) running in `.claude/worktrees/clerics-E`,
+  rebased onto primary (`git rebase --onto phase-1-2-deck-analyzer 2ea422b95`); building mtg-test / testing. If it
+  hands off: `logs/clerics/integratorE3-handoff.md`. When it reports: cherry-pick its commits onto primary, build,
+  smoke, ledger rows, then launch group D (Well, `research/D.md`) the same way (new worktree on primary HEAD).
+- Status cron (every 2 h at :07, session-only) is active; delete when the analysis is done.
 
 ## USER request (2026-12-02 ~06:40 UTC)
 "let me know when we have it running in the viewer" -- tell the user as soon as decks/Clerics loads and plays in the
