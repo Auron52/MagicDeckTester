@@ -26768,6 +26768,257 @@ int WallsProvider::ActivationOrderRank(const GameState&, const CardDefinition& d
     return def.params.defender_attack_grant_cost.has_value() ? 1000 : 0;
 }
 
+// ---- WallsProvider: tap order (claude-play sweep 2026-12-01, findings g4 T5 / g15 T8) ---------------------------
+// THE DEFECT. On a pre-combat payment the generic creature band taps a SCALED dork first ("one big body pays what N
+// flat bodies would" -- GenericProvider::ManaSourceRank's attack branch, F=64 vs F+1=65 for a flat dork). Its
+// premise is that the scaler's body is worth no more than a flat body's. In this deck it is the reverse: under
+// Assault Formation an Overgrown Battlement (0/4) is a 4-damage attacker -- already granted, or grantable for {G} --
+// and Birds of Paradise (0/1) a 1-damage one. Repros: s950004 gi4 T5, the third grant's {G} tapped Battlement (GGG,
+// two floated) with an untapped Birds up -> 9 combat damage against 12 life (paying with Birds, Battlement takes
+// the grant: 12, lethal); s950015 gi15 T8, the fifth grant's {G} tapped an already-GRANTED Battlement with three
+// Birds untapped -> 19 against 20. The autonomous K-block payment (PayRepeatActivation -> TapForCostDirect) reads
+// the same rank, so a grant block that reaches the creature band spent the Battlement there too.
+//
+// THE RULE (a payment ORDER, never a refusal: a cost that needs the Battlement still taps it, and the complete
+// backtracker stays the fallback -- the ManaSourceRank contract; the mana-payment greedy is a standing exemption).
+//   * Rank: every mana creature of the band shares one rank (F+1), so the hold value below orders them; a plan
+//     that casts the scaler's food keeps the scaler at F+2 (tap it last, its yield grows -- unchanged).
+//   * Hold value, pre-combat (traits: !main2; no traits: Phase::PreCombatMain): the combat damage the tap gives
+//     up, LOSS = the damage the body deals if it can attack now (granted, Arcades, or no defender), or would deal
+//     once granted while an own Formation is on the battlefield (DefenderGrantUsefulTarget), else 0. The sources
+//     the payment should spend are the cheapest-LOSS subset of the untapped band whose yields cover what the
+//     line still owes (this payment's remaining pips + LineDemandAfterPayment), net of the untapped mana lands and the zero-loss
+//     sources (both pay first): a
+//     member of that subset taps before a non-member, so "one Battlement pays three pips" still wins when it
+//     loses less than the three Birds it saves (the §5b body-count lesson at payment scope), and a lone {G}
+//     takes a Birds. Zero-loss bodies tap first, a scaled one before a flat one (the old attack-turn order).
+//   * Post-combat (main 2) the hold is 0 for every source and both sources sit at F+1: the old tie.
+// Walls-only (WallsProvider), so every other deck is byte-identical.
+static int LineDemandAfterPayment();   // defined with MazesEndProvider's rank below
+
+static int WallsAttackLoss(const GameState& s, const Permanent& p, int controller, bool grant_live)
+{
+    if (!p.card.IsCreature() && !p.is_animated) { return 0; }
+    if (CanAttackFull(p, s.battlefield, controller)) { return std::max(0, CombatDamageOf(p, s)); }
+    if (grant_live && DefenderGrantUsefulTarget(s, p, controller))
+    {
+        Permanent t = p;
+        t.temp_attack_despite_defender = true;
+        return std::max(0, CombatDamageOf(t, s));
+    }
+    return 0;
+}
+
+static bool WallsPreCombatPayment(const GameState& s)
+{
+    if (!s.deck_has_toughness_damage) { return false; }
+    if (const PlanTraits* pt = CurrentPlanTraits()) { return !pt->main2; }
+    return s.phase == Phase::PreCombatMain;
+}
+
+int WallsProvider::ManaSourceRank(const GameState& s, const CardDefinition& def) const
+{
+    const int r = DeckProvider::ManaSourceRank(s, def);
+    // GREEN IS THE DEMAND COLOUR (sweep g15 T8: Formation's generic took a Forest over a Plains, and the fifth {G}
+    // grant then had no green land left). Every repeatable sink here is green -- the {G} grant, the {2}{G} pump --
+    // and so are GSZ, Birds, Blossoms, Battlement, Tree and Jaddi; white and blue are one-off pips (Arcades, Omens,
+    // Denial, Captain). So inside one tier of the plain-land ladder a land that cannot make {G} pays first: a mono
+    // Plains (9) before a Forest (10), Hallowed Fountain (19) before Temple Garden / Breeding Pool (20). Order only,
+    // and only between equal tiers: a coloured pip still picks from the sources that make it.
+    if (def.card.IsLand() && !def.card.IsCreature() && r > 5 && r < 60)
+    {
+        bool g = false;
+        for (Color c : EffectiveProduces(s, s.active_player_index, def)) { if (c == Color::Green) { g = true; break; } }
+        if (!g && !def.params.produces.empty()) { return r - 1; }
+        return r;
+    }
+    if (def.tmpl != CardTemplate::ManaDork || def.params.gy_land_exile_mana) { return r; }
+    if (r != kManaCreatureTapRank && r != kManaCreatureTapRank + 1) { return r; }   // the band only (F+2 = food kept)
+    return kManaCreatureTapRank + 1;
+}
+
+int WallsProvider::ManaSourceHoldValue(const GameState& s, const Permanent& p, const CardDefinition& def) const
+{
+    if (!WallsPreCombatPayment(s) || def.tmpl != CardTemplate::ManaDork) { return 0; }
+    const int me = p.controller_index;
+    bool grant_live = false;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me || q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d != nullptr && d->params.defender_attack_grant_cost.has_value()) { grant_live = true; break; }
+    }
+    const int loss_p = WallsAttackLoss(s, p, me, grant_live);
+    if (loss_p <= 0) { return IsScaledManaDork(def) ? 0 : 1; }
+    // The untapped band: yields and losses of every live own mana creature.
+    struct Src { int yield; int loss; bool self; };
+    std::vector<Src> band;
+    int zero_supply = 0;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me || q.tapped || q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d == nullptr) { continue; }
+        // An untapped mana LAND pays before the band (lower rank): its mana is not the band's to supply.
+        if (q.card.IsLand() && !q.card.IsCreature() && !d->params.produces.empty())
+        { zero_supply += ManaProducedPerTap(*d); continue; }
+        if (d->tmpl != CardTemplate::ManaDork || !CanTapNow(q, s.battlefield)) { continue; }
+        const int y = IsScaledManaDork(*d) ? ScaledDorkCount(s, me, *d) : ManaProducedPerTap(*d);
+        if (y <= 0) { continue; }
+        const int l = WallsAttackLoss(s, q, me, grant_live);
+        if (l <= 0) { zero_supply += y; continue; }
+        band.push_back({ y, l, q.card.m_number == p.card.m_number });
+    }
+    int need = (g_pay_need_live ? std::max(1, g_pay_remaining_mv) : 1) + LineDemandAfterPayment();
+    need -= zero_supply;
+    const int base = 2 + loss_p;   // above the zero-loss sources (0 / 1)
+    if (need <= 0 || band.size() > 12) { return base; }
+    // Cheapest-loss covering subset (ties: fewer sources). Nothing covers -> every member is needed.
+    const int n = static_cast<int>(band.size());
+    int best_mask = (1 << n) - 1, best_loss = std::numeric_limits<int>::max(), best_cnt = n + 1;
+    for (int m = 1; m < (1 << n); ++m)
+    {
+        int y = 0, l = 0;
+        for (int i = 0; i < n; ++i) { if (m & (1 << i)) { y += band[static_cast<std::size_t>(i)].yield; l += band[static_cast<std::size_t>(i)].loss; } }
+        if (y < need) { continue; }
+        const int c = std::popcount(static_cast<unsigned>(m));
+        if (l < best_loss || (l == best_loss && c < best_cnt)) { best_loss = l; best_mask = m; best_cnt = c; }
+    }
+    for (int i = 0; i < n; ++i)
+    {
+        if (band[static_cast<std::size_t>(i)].self) { return (best_mask & (1 << i)) ? base : 1000 + base; }
+    }
+    return base;
+}
+
+// ---- WallsProvider: attack vs. mana for a mana creature (claude-play sweep g1 T4/T5, g4 T2) ----------------------
+// The attack declaration is a standing greedy exemption; this is its Walls heuristic for an attack-capable MANA
+// creature (Birds of Paradise, a granted Overgrown Battlement). Two holds, everything else attacks:
+//   (1) a swing that deals no damage (CombatDamageOf <= 0: a 0/1 Birds with no Formation) and carries no non-power
+//       value stays home -- it only taps the body (g4 T2: Birds sat tapped in main 2 after a 0-damage attack);
+//   (2) the TEAM PUMP trade. Assault Formation's "{2}{G}: creatures you control get +0/+1" is spent in combat from
+//       the leftover mana (ApplyFirebreathing), +team_pump_tough per toughness-dealing attacker per activation. An
+//       attacking dork's mana is not leftover. With L = the untapped non-attacking mana (lands, and mana creatures
+//       that cannot attack), D = the attack-capable mana creatures (loss l_i = their swing, yield y_i; ordered
+//       cheapest-loss first, then battlefield order), A0 = the other toughness-dealing attackers, c = the pump's
+//       mana value: holding the first h of D deals  -sum(l_i, i<h) + floor((L + sum(y_i, i<h)) / c) x tough x
+//       (A0 + |D| - h)  more than the swing-everything baseline's pump term. The h maximising it (ties: the smaller
+//       h, i.e. attack) is held. g1 T4: Forest + Razorverge untapped (L=2), Birds (1/1), Blossoms + Battlement
+//       granted: h=0 -> 9, h=1 -> 4+4+1x2 = 10. Read by the declaration and every projection alike (AttackWith).
+static int WallsTeamPumpCost(const GameState& s, int me, int& tough)
+{
+    int best = 0;
+    tough = 0;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me || q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d == nullptr || !d->params.team_pump_cost.has_value() || d->params.team_pump_tough <= 0
+            || d->params.team_pump_taps_source || !d->params.team_pump_subtypes.empty()) { continue; }
+        const int c = EffectiveActivationCost(s, me, q.card, *d->params.team_pump_cost).ManaValue();
+        if (c <= 0) { continue; }
+        if (best == 0 || c < best) { best = c; tough = d->params.team_pump_tough; }
+    }
+    return best;
+}
+
+bool WallsProvider::ShouldAttackWith(const GameState& s, const Permanent& p) const
+{
+    if (!s.deck_has_toughness_damage) { return DeckProvider::ShouldAttackWith(s, p); }
+    const CardDefinition* pd = CardDatabase::Instance().LookupCached(p.card);
+    if (pd == nullptr || pd->tmpl != CardTemplate::ManaDork || p.card.HasKeyword(Keyword::Vigilance))
+    { return DeckProvider::ShouldAttackWith(s, p); }
+    const int me = p.controller_index;
+    const int loss_p = std::max(0, CombatDamageOf(p, s));
+    if (loss_p <= 0) { return AttackHasNonPowerValue(s, p) ? DeckProvider::ShouldAttackWith(s, p) : false; }
+    int tough = 0;
+    const int c = WallsTeamPumpCost(s, me, tough);
+    if (c <= 0 || !CanTapNow(p, s.battlefield)) { return DeckProvider::ShouldAttackWith(s, p); }
+    struct Dork { int loss; int yield; int bf; };
+    std::vector<Dork> dorks;
+    int L = 0, a0 = 0;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
+        if (q.controller_index != me || q.tapped || q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d == nullptr) { continue; }
+        if (q.card.IsLand() && !q.card.IsCreature())
+        { if (!d->params.produces.empty()) { L += ManaProducedPerTap(*d); } continue; }
+        if (!q.card.IsCreature() && !q.is_animated) { continue; }
+        const bool can_atk = CanAttackFull(q, s.battlefield, me);
+        const bool dork = d->tmpl == CardTemplate::ManaDork && CanTapNow(q, s.battlefield)
+                          && !q.card.HasKeyword(Keyword::Vigilance);
+        const int y = dork ? (IsScaledManaDork(*d) ? ScaledDorkCount(s, me, *d) : ManaProducedPerTap(*d)) : 0;
+        const int l = can_atk ? std::max(0, CombatDamageOf(q, s)) : 0;
+        if (dork && l > 0 && y > 0) { dorks.push_back({ l, y, i }); continue; }
+        if (dork && !can_atk) { L += y; continue; }
+        if (can_atk && l > 0 && AssignsCombatDamageByToughness(q, s)) { ++a0; }
+    }
+    std::stable_sort(dorks.begin(), dorks.end(), [](const Dork& a, const Dork& b) { return a.loss < b.loss; });
+    const int n = static_cast<int>(dorks.size());
+    int best_h = 0, best_v = std::numeric_limits<int>::min();
+    int held_loss = 0, held_yield = 0;
+    for (int h = 0; h <= n; ++h)
+    {
+        if (h > 0) { held_loss += dorks[static_cast<std::size_t>(h - 1)].loss; held_yield += dorks[static_cast<std::size_t>(h - 1)].yield; }
+        const int v = -held_loss + ((L + held_yield) / c) * tough * (a0 + n - h);
+        if (v > best_v) { best_v = v; best_h = h; }
+    }
+    const int self = static_cast<int>(&p - s.battlefield.data());
+    for (int k = 0; k < best_h; ++k) { if (dorks[static_cast<std::size_t>(k)].bf == self) { return false; } }
+    return DeckProvider::ShouldAttackWith(s, p);
+}
+
+// ---- WallsProvider: a second Assault Formation is dominated (claude-play sweep g11 T4) -------------------------------
+// Formation's three clauses are all redundant on a second copy: the toughness rule is a single static (two copies
+// assign the same damage), the {G} grant and the {2}{G} pump carry no {T} and are repeatable from the first copy (the
+// grant is already folded onto the oldest copy, DefenderGrantCanonicalSource). Nothing in the list counts
+// enchantments or casts, and the goldfish never removes a permanent, so a plan that casts a Formation while one is
+// ours -- or two in one plan -- reaches a state weakly worse than the same plan without that cast ({1}{G} and a card
+// spent for nothing; "do nothing more" stays offered). SOUND DOMINANCE FOLD (collapse unconditionally): the plan
+// minus the cast is in the same list (the enumeration offers every subset of payable casts). One guard: a hand that
+// could exceed seven at cleanup keeps the cast (a cast copy is a card the cleanup discard did not have to choose),
+// so the fold is live only with at most six cards in hand. g11 (d5 b200): T4 cast both Formations.
+static bool IsAssaultFormation(const CardDefinition* d)
+{ return d != nullptr && d->params.own_creatures_toughness_damage && d->params.defender_attack_grant_cost.has_value(); }
+
+bool WallsProvider::PlanListFilterLive(const GameState& s) const
+{
+    const int me = s.active_player_index;
+    const std::vector<Card>& hand = s.players[static_cast<std::size_t>(me)].hand;
+    if (hand.size() > 6) { return false; }
+    int in_hand = 0;
+    for (const Card& c : hand) { if (IsAssaultFormation(CardDatabase::Instance().LookupCached(c))) { ++in_hand; } }
+    if (in_hand == 0) { return false; }
+    if (in_hand >= 2) { return true; }
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index == me && IsAssaultFormation(CardDatabase::Instance().LookupCached(q.card))) { return true; }
+    }
+    return false;
+}
+
+void WallsProvider::PlanListAdmit(const GameState& s, const std::vector<PlanView>& plans, std::vector<char>& admit) const
+{
+    const int me = s.active_player_index;
+    int ours = 0;
+    for (const Permanent& q : s.battlefield)
+    { if (q.controller_index == me && IsAssaultFormation(CardDatabase::Instance().LookupCached(q.card))) { ++ours; } }
+    for (std::size_t i = 0; i < plans.size(); ++i)
+    {
+        if (!admit[i] || plans[i].actions == nullptr) { continue; }
+        int cast = 0;
+        for (const Action& a : *plans[i].actions)
+        {
+            if (a.kind != Action::Kind::CastFromHand) { continue; }
+            const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+            if (IsAssaultFormation(d)) { ++cast; }
+        }
+        if (cast > 0 && ours + cast >= 2) { admit[i] = 0; }
+    }
+}
+
 void WallsProvider::OrderDefenderAttackGrantTargets(const GameState& s, int controller, std::vector<int>& idx) const
 {
     DecisionProvider::OrderDefenderAttackGrantTargets(s, controller, idx);   // most damage, no own {T}, m_number
@@ -26795,10 +27046,10 @@ bool WallsProvider::ComboCardValue(const GameState& s, const CardDefinition& def
     const bool defender     = def.card.HasKeyword(Keyword::Defender);
     if (!def.card.IsCreature() && !is_formation) { return false; }
     // Sources available now or from hand.
-    bool formation = false, arcades = false, arcades_bf = false;
+    bool formation = false, arcades = false, arcades_bf = false, formation_bf = false;
     auto note = [&](const CardDefinition* d, bool bf) {
         if (d == nullptr) { return; }
-        if (d->params.own_creatures_toughness_damage) { formation = true; }
+        if (d->params.own_creatures_toughness_damage) { formation = true; if (bf) { formation_bf = true; } }
         if (d->params.own_defenders_toughness_damage || d->params.defenders_can_attack)
         { arcades = true; if (bf) { arcades_bf = true; } }
     };
@@ -26809,6 +27060,9 @@ bool WallsProvider::ComboCardValue(const GameState& s, const CardDefinition& def
     const int attacks_all = std::max(1, std::min(6 - s.turn_number + 1, 5));   // TurnSolver's ExpectedAttacks
     if (is_formation && !def.card.IsCreature())
     {
+        // A second copy adds nothing (the toughness rule is one static; the grant and pump repeat off the first):
+        // claude-play sweep g11, the plan value summed two full Formation gains and cast both on T4.
+        if (formation_bf) { out = 0; return true; }
         int gain = 0;
         for (const Permanent& p : s.battlefield)
         {

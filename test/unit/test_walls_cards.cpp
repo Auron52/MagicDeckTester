@@ -198,3 +198,139 @@ TEST_CASE("Walls: a grant with no useful target is a clean no-op, not a paid one
     CHECK(DefenderGrantLegalTarget(s, WNum(s, 1)));   // still a legal target ...
     CHECK_FALSE(PermAbilitySourceLive(s, 0, 9, PermAbilityMode::GrantAttackDespiteDefender, nullptr));   // ... not a useful one
 }
+
+// ---- claude-play sweep 2026-12-01 findings ---------------------------------------------------------------------
+namespace
+{
+GameState WSweepBoard()
+{
+    GameState s = WBase();
+    s.deck_has_toughness_damage = true;
+    WPut(s, "Assault Formation", 9);
+    WPut(s, "Wall of Blossoms", 1);
+    WPut(s, "Wall of Omens", 2);
+    WPut(s, "Overgrown Battlement", 3);   // taps for 3 (Blossoms, Omens, itself)
+    WPut(s, "Birds of Paradise", 4);
+    return s;
+}
+}  // namespace
+
+TEST_CASE("Walls sweep g4/g15: a {G} grant is paid by Birds, not by a grantable or granted Overgrown Battlement")
+{
+    // s950004 gi4 T5: the third grant's {G} tapped Battlement (GGG, two floated) with Birds untapped -> 9 vs 12 life.
+    ManaCost g;
+    g.green = 1;
+    SUBCASE("Battlement not yet granted (grantable: Formation on the battlefield)")
+    {
+        GameState s = WSweepBoard();
+        REQUIRE(TapForCostDirect(s, g, /*for_creature=*/false));
+        CHECK(WNum(s, 4).tapped);
+        CHECK_FALSE(WNum(s, 3).tapped);
+    }
+    SUBCASE("Battlement already granted (s950015 gi15 T8)")
+    {
+        GameState s = WSweepBoard();
+        for (Permanent& p : s.battlefield) { if (p.card.m_number == 3) { p.temp_attack_despite_defender = true; } }
+        REQUIRE(TapForCostDirect(s, g, /*for_creature=*/false));
+        CHECK(WNum(s, 4).tapped);
+        CHECK_FALSE(WNum(s, 3).tapped);
+    }
+    SUBCASE("one big body still pays when the flat bodies cannot cover the bill: {G}{G}{G} taps Battlement only")
+    {
+        GameState s = WSweepBoard();
+        ManaCost ggg;
+        ggg.green = 3;
+        REQUIRE(TapForCostDirect(s, ggg, /*for_creature=*/false));
+        CHECK(WNum(s, 3).tapped);
+        CHECK_FALSE(WNum(s, 4).tapped);
+    }
+    SUBCASE("no Formation: Battlement cannot attack, so it pays first (the old attack-turn order)")
+    {
+        GameState s = WSweepBoard();
+        s.battlefield.erase(s.battlefield.begin());   // the Formation
+        REQUIRE(TapForCostDirect(s, g, /*for_creature=*/false));
+        CHECK(WNum(s, 3).tapped);
+        CHECK_FALSE(WNum(s, 4).tapped);
+    }
+}
+
+TEST_CASE("Walls sweep g1/g4: an attack-capable Birds stays home to fund Formation's pump, or when it deals 0")
+{
+    SUBCASE("g1 T4: two lands up, two granted walls -> Birds funds the {2}{G} +0/+1 (+2) instead of swinging for 1")
+    {
+        GameState s = WSweepBoard();
+        WPut(s, "Forest", 20);
+        WPut(s, "Razorverge Thicket", 21);
+        for (Permanent& p : s.battlefield)
+        { if (p.card.m_number == 1 || p.card.m_number == 3) { p.temp_attack_despite_defender = true; } }
+        CHECK_FALSE(WProvider().AttackWith(s, WNum(s, 4)));
+        CHECK(WProvider().AttackWith(s, WNum(s, 1)));
+    }
+    SUBCASE("three lands up: the pump is funded without Birds, so Birds attacks")
+    {
+        GameState s = WSweepBoard();
+        WPut(s, "Forest", 20);
+        WPut(s, "Forest", 21);
+        WPut(s, "Forest", 22);
+        for (Permanent& p : s.battlefield)
+        { if (p.card.m_number == 1 || p.card.m_number == 3) { p.temp_attack_despite_defender = true; } }
+        CHECK(WProvider().AttackWith(s, WNum(s, 4)));
+    }
+    SUBCASE("g4 T2: no Formation -- a 0/1 Birds would deal 0, so it stays home (and keeps its mana)")
+    {
+        GameState s = WBase();
+        s.deck_has_toughness_damage = true;
+        WPut(s, "Birds of Paradise", 4);
+        WPut(s, "Wall of Blossoms", 1, /*sick=*/true);
+        CHECK(CanAttackFull(WNum(s, 4), s.battlefield, 0));
+        CHECK_FALSE(WProvider().AttackWith(s, WNum(s, 4)));
+    }
+}
+
+TEST_CASE("Walls sweep g11: a second Assault Formation is worth nothing and is folded out of the plan list")
+{
+    GameState s = WBase();
+    s.deck_has_toughness_damage = true;
+    WPut(s, "Wall of Omens", 1);
+    const CardDefinition& af = WDef("Assault Formation");
+    int v1 = 0;
+    REQUIRE(WProvider().ComboCardValue(s, af, 100, v1));
+    CHECK(v1 > 0);
+    WPut(s, "Assault Formation", 9);
+    int v2 = -1;
+    REQUIRE(WProvider().ComboCardValue(s, af, 100, v2));
+    CHECK(v2 == 0);
+
+    Card hc = af.card;
+    hc.m_number = 8;
+    s.players[0].hand.push_back(hc);
+    CHECK(WProvider().PlanListFilterLive(s));
+    Action cast;
+    cast.kind = Action::Kind::CastFromHand;
+    cast.def  = &af;
+    cast.card_name = af.card.m_name;
+    std::vector<Action> with{ cast }, without{};
+    const std::string land;
+    std::vector<DecisionProvider::PlanView> views{ { &with, &land }, { &without, &land } };
+    std::vector<char> admit{ 1, 1 };
+    WProvider().PlanListAdmit(s, views, admit);
+    CHECK(admit[0] == 0);
+    CHECK(admit[1] == 1);
+}
+
+TEST_CASE("Walls sweep g15: a generic pip takes the land that cannot make {G} (Plains before Forest)")
+{
+    // s950015 gi15 T8: Assault Formation's {1}{G} tapped two Forests and left the Plains; the fifth {G} grant then had
+    // no green source but a granted Battlement.
+    GameState s = WBase();
+    s.deck_has_toughness_damage = true;
+    WPut(s, "Forest", 1);
+    WPut(s, "Forest", 2);
+    WPut(s, "Plains", 3);
+    ManaCost c;
+    c.generic = 1;
+    c.green   = 1;
+    REQUIRE(TapForCostDirect(s, c, /*for_creature=*/false));
+    CHECK(WNum(s, 3).tapped);
+    CHECK(WNum(s, 1).tapped != WNum(s, 2).tapped);   // exactly one Forest spent
+}

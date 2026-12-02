@@ -5348,6 +5348,20 @@ public:
     int  ActivationOrderRank(const GameState& s, const CardDefinition& def) const override;
     void OrderDefenderAttackGrantTargets(const GameState& s, int controller, std::vector<int>& idx) const override;
     bool ComboCardValue(const GameState& s, const CardDefinition& def, int dmg_unit, int& out) const override;
+    // The pre-combat creature-band tap order (claude-play sweep 2026-12-01, g4 T5 / g15 T8): mana creatures are
+    // ordered by the combat damage their tap gives up -- a granted or grantable Overgrown Battlement is a
+    // 4-damage attacker under Assault Formation, Birds of Paradise a 1-damage one -- not by the generic
+    // "one big scaled body pays" rank. Definitions in DecisionProviders.cpp ("WallsProvider: tap order").
+    int  ManaSourceRank(const GameState& s, const CardDefinition& def) const override;
+    int  ManaSourceHoldValue(const GameState& s, const Permanent& p, const CardDefinition& def) const override;
+    // Attack vs. mana for an attack-capable mana creature (claude-play sweep g1 / g4): stay home when the attack
+    // deals no damage, or when its mana funds an extra Assault Formation +0/+1 team pump worth more than its own
+    // swing. The attack declaration's standing exemption; definitions in DecisionProviders.cpp.
+    bool ShouldAttackWith(const GameState& s, const Permanent& p) const override;
+    // Assault Formation is not cumulative: a plan casting a second copy (one already ours, or two in one plan) is
+    // dominated by the same plan without it (sound fold; never in human play).
+    bool PlanListFilterLive(const GameState& s) const override;
+    void PlanListAdmit(const GameState& s, const std::vector<PlanView>& plans, std::vector<char>& admit) const override;
 };
 
 class EnchantedEveningProvider : public DeckProvider

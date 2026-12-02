@@ -1,0 +1,26 @@
+{
+  "_comment": "Walls claude-play sweep 2026-12-01 (g1 T4): ONE Assault Formation, four untapped Forests, an untapped Birds of Paradise (0/1) and two non-sick walls (Wall of Blossoms 0/4, Wall of Omens 0/4) vs 10 life. Two {G} grants (two Forests) let both walls attack for 8. The two Forests left cannot pay the {2}{G} +0/+1 team pump alone: with Birds attacking (1) the total is 9; with Birds staying home and tapping for the pump's third mana it is 8 + 2 = 10, lethal. FAILED before WallsProvider::ShouldAttackWith (Birds always swung; the payer spends the Forests on the grants, so no line reached 10).",
+  "deck": "decks/Walls/Walls.cod",
+  "turn": 4,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 10,
+  "battlefield": [
+    { "name": "Forest" },
+    { "name": "Forest" },
+    { "name": "Forest" },
+    { "name": "Forest" },
+    { "name": "Assault Formation" },
+    { "name": "Birds of Paradise" },
+    { "name": "Wall of Blossoms" },
+    { "name": "Wall of Omens" }
+  ],
+  "hand": [],
+  "library_filler": "Swords to Plowshares",
+  "library_size": 40,
+  "depth": 3,
+  "budget_ms": 20,
+  "max_turns": 4,
+  "expect_win_turn": 4,
+  "opponent_list": "White Knights"
+}
