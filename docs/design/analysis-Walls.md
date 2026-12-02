@@ -247,6 +247,40 @@ attacks free and draws) and the sweep's fastest kills used both; (b) Wall of Den
 (=0 -> the generic ranking), rule-vs-searched labels (zero regret), then the smoke / regression / overnight accept flow
 (non-inferiority).
 
+## Mulligan generation prep (2026-12-02) -- bucket proposal AWAITING USER
+
+Nothing installed: no `Walls.buckets.json`, no `expected_buckets`, no `mull_gen_*` written (all USER-gated or
+written by `mullgen.sh run` itself). Scratch: `logs/walls-mull/`.
+
+* **Discovery** (play settings d5 b20, 400 probes, threshold 0.01, equiv_seed 20260701): 22 names -> **K=21**; only
+  the fetch class (Windswept Heath + Flooded Strand) merges. Nearest-neighbour distances: Temple Garden ~
+  Razorverge Thicket 0.0275; Forest ~ Temple Garden 0.030; Breeding Pool ~ Temple Garden 0.035; Plains ~ Hallowed
+  Fountain 0.035; Wall of Omens ~ Wall of Blossoms 0.040; Boseiju ~ Forest 0.0475; Formation ~ Arcades 0.1125;
+  Jaddi ~ Captain 0.115.
+* **Generation setting** (`mullgen_finalize.py --skip-k`, measure only): PICK **d1 b1** -- rho 0.989, fidelity
+  1.000 vs the d5 b20 reference, 9,873 units/rollout = 0.27x play. Timed: 4,608 d1 b1 rollouts in 86 s wall /
+  2,032 core-s (0.44 core-s per rollout, ~60 rollouts/s on 32 cores).
+* **Size per tier** (cells = compositions of 1..7 cards, both play/draw; hours = rough: floor ~3.7 rollouts per
+  cell, fast ~5.5x floor, the ratio the scout projections of past decks show; the run's own floor-pass
+  `GEN-TIME PROJECTION` is authoritative):
+
+| tier | merges | K | cells | fast (rough) |
+|---|---|---|---|---|
+| 0 | none (discovered) | 21 | 1,643,992 | ~155 h (6.5 d) |
+| 1 | {Temple Garden, Razorverge Thicket}, {Forest, Boseiju} | 19 | 895,840 | ~84 h (3.5 d) |
+| 2 | tier 1 + {Wall of Omens, Wall of Blossoms} | 18 | 630,812 | ~59 h (2.5 d) |
+| 3 | tier 2 + {Hallowed Fountain, Breeding Pool} | 17 | 512,416 | ~48 h (2.0 d) |
+
+  Why each merge, and what it costs: (1) Temple Garden and Razorverge are both untapped G/W on turns 1-3 (shock 2
+  life vs fastland after 3 lands -- goldfish life is near-free); Forest and Boseiju are both untapped {G}
+  (Boseiju's channel is a deferred no-target; a second Boseiju dies to the legend rule, a 2-copy edge).
+  (2) Omens and Blossoms are the same 0/4 cantrip defender for {1}{W} vs {1}{G}; the real differences are the
+  colour and that GSZ (X=2) can fetch only Blossoms. (3) Fountain and Pool are the two 1-of blue shocks (W/U vs G/U)
+  -- blue is scarce (Fountain, Pool, Spara's HQ, Strand, Birds) and both Arcades and Wall of Denial need it, so
+  they are grouped by the blue they carry, not merged into Plains/Temple Garden as nearest-neighbour suggests.
+  Not proposed: Plains+Fountain (merging would hide Fountain's blue), Jaddi+Captain (0.115, far),
+  Formation/Arcades (0.11, enablers).
+
 ## Claude-play sweep findings (2026-12-01/02, fix agent)
 
 Sweep: 16 games, `logs/walls/sweep-results.jsonl` (seed 950000+gi, profile attached, AI benchmark d5 b200). Fix commit
