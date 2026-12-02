@@ -53,8 +53,17 @@ struct CombatDamageResult
 // only when exactly one creature attacks).
 // `declared_n` = the DECLARED prefix of atk_idx (CR 508.4): only those are SOURCES of the "whenever a creature attacks"
 // hooks fired here (Leeching Sliver's life loss, Utvara's tokens); -1 = all (Boars I5b).
+// INDEX CONTRACT: `atk_idx` is NOT valid after the call when the combat removed a permanent -- a BLOCKED combat
+// (GameState::ctrl_block, control-mode replays) kills attackers and blockers inside it, and a combat-damage hook's
+// enter cascade can remove one too. A caller that reuses the attackers afterwards must snapshot their card numbers
+// before the call and re-find them (RefindAttackersAfterCombat). The executor and the rollout do not reuse them;
+// the firebreathing hold's projection (FbProbeCombat -> FbNextTurnLethal) does.
 CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>& atk_idx,
                                        int exalted_bonus, bool collect_descs, int declared_n = -1);
+// Re-find attackers by card number (`ids`, aligned with `idx`, taken before the combat) after ResolveCombatDamage:
+// a position whose permanent is still the same is kept, a moved one is re-found, one that left is dropped (order
+// kept).
+void RefindAttackersAfterCombat(const GameState& state, std::vector<int>& idx, const std::vector<int>& ids);
 
 // ---- MTG_FB_HOLD_BANKED: the combat pump keeps BANKED mana unless the pump is lethal ----------------
 //

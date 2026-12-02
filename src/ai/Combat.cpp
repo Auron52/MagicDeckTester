@@ -941,8 +941,30 @@ std::uint64_t FbBankedSourceMask(const GameState& state)
     return m;
 }
 
+void RefindAttackersAfterCombat(const GameState& state, std::vector<int>& idx, const std::vector<int>& ids)
+{
+    const int n = static_cast<int>(state.battlefield.size());
+    std::size_t w = 0;
+    for (std::size_t k = 0; k < idx.size() && k < ids.size(); ++k)
+    {
+        int at = idx[k];
+        if (at < 0 || at >= n || state.battlefield[static_cast<std::size_t>(at)].card.m_number != ids[k])
+        {
+            at = -1;
+            for (int bi = 0; bi < n; ++bi)
+            { if (state.battlefield[static_cast<std::size_t>(bi)].card.m_number == ids[k]) { at = bi; break; } }
+        }
+        if (at >= 0) { idx[w++] = at; }
+    }
+    idx.resize(w);
+}
+
 // One combat on `probe` (a copy): the pump -- with the banked sources held when `hold` -- then the shared
-// damage resolution. `idx` is repaired in place if a payment erased a battlefield entry. True = lethal.
+// damage resolution. `idx` is repaired in place if a payment erased a battlefield entry, and again after the
+// damage: a BLOCKED combat (control-mode replays, GameState::ctrl_block) kills creatures inside
+// ResolveCombatDamage, which shifts every later battlefield index and removes a dead attacker -- and
+// FbNextTurnLethal swings `idx` again. (Unrepaired, the stale indices read past the battlefield: the v2 angels
+// gi 6 segfault, 2026-12-02.) True = lethal.
 static bool FbProbeCombat(GameState& probe, std::vector<int>& idx, FbPayer payer, bool hold)
 {
     FbBankedHoldScope _hold(hold);
@@ -951,7 +973,11 @@ static bool FbProbeCombat(GameState& probe, std::vector<int>& idx, FbPayer payer
     int exalted = (static_cast<int>(idx.size()) == 1) ? CountExalted(probe.battlefield, active) : 0;
     if (exalted > 0)   // the trailing doublers cast after exalted (MTG_DOUBLER_AFTER_EXALTED), as the combat sites
     { exalted += DoublerDeferExaltedExtra(probe, probe.battlefield[static_cast<std::size_t>(idx[0])], exalted); }
+    std::vector<int> ids;
+    ids.reserve(idx.size());
+    for (int i : idx) { ids.push_back(probe.battlefield[static_cast<std::size_t>(i)].card.m_number); }
     ResolveCombatDamage(probe, idx, exalted, /*collect_descs=*/false);
+    RefindAttackersAfterCombat(probe, idx, ids);
     return probe.Opponent().life <= 0 || dmgev::OpponentLostRaw(probe);
 }
 
@@ -962,6 +988,7 @@ static bool FbProbeCombat(GameState& probe, std::vector<int>& idx, FbPayer payer
 // what matters.
 static bool FbNextTurnLethal(GameState& probe, std::vector<int>& idx, FbPayer payer)
 {
+    if (idx.empty()) { return false; }   // every attacker died in this turn's (blocked) combat
     const int active = probe.active_player_index;
     // A Needle whose LAST counter the pump spent is sacrificed (the SBA the executor runs after every event
     // and the rollout runs after combat, MTG_FB_SBA) -- without it the emptied land untaps and pays again,

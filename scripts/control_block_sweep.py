@@ -45,6 +45,9 @@ def base_job(cell, table, entries, name, block, attack, spec):
          "budget_ms": table["stamp"]["budget_ms"], "max_turns": cr.MAP_H, "ctrl_inject": spec, "ctrl_block": block}
     if block != "none":
         j["ctrl_attack"] = attack
+    # The candidate list (count / total / chosen on every [ctrl-inject] block line) is built only on request: a
+    # replay that is not a sweep never enumerates (pure: the game played is the same either way).
+    j["ctrl_block_enum"] = True
     return j
 
 
@@ -107,8 +110,8 @@ def main(argv=None):
         r = res["%s__rule" % c["id"]]
         state[c["id"]] = {"pins": [], "k": r["k"], "blocks": r["blocks"], "swept": set(), "cands": {}}
         c["k"] = {arm: res["%s__%s" % (c["id"], arm)]["k"] for arm in ("none", "rule", "rule_all")}
-        c["rule_blocks"] = [{"round": b["round"], "count": b["count"], "total": b["total"], "plan": b["plan"]}
-                            for b in r["blocks"]]
+        c["rule_blocks"] = [{"round": b["round"], "count": b["count"], "total": b["total"],
+                             "capped": b.get("capped", 0), "plan": b["plan"]} for b in r["blocks"]]
     # clairvoyant waves
     for wave in range(1, a.max_waves + 1):
         jobs, todo = [], {}
@@ -121,7 +124,10 @@ def main(argv=None):
             rd = nxt[0]
             b = per[rd]
             todo[c["id"]] = (rd, b)
-            st["cands"][rd] = {"count": b["count"], "total": b["total"]}
+            st["cands"][rd] = {"count": b["count"], "total": b["total"], "capped": b.get("capped", 0)}
+            if b.get("capped"):
+                print("  [cap] %s round %d: the enumeration limit bound (%d+ declarations; the %d with the fewest "
+                      "blockers are swept)" % (c["id"], rd, b["total"], b["count"]))
             t = tables[c["deck"]]
             pins = "".join(";block:%d:%d" % (pr, pi) for pr, pi in st["pins"])
             for i in range(b["count"]):

@@ -11,6 +11,8 @@
 #include "core/SpellEffects.h"
 #include "runner/GoldFishRunner.h"
 
+#include <algorithm>
+#include <climits>
 #include <initializer_list>
 #include <string>
 #include <vector>
@@ -666,4 +668,367 @@ TEST_CASE("ctrl_block: the goldfish opponent's scheduled spawns never block (rem
     REQUIRE(CbBody(s) != nullptr);
     CHECK_FALSE(ctrlblock::IsGoldfishSpawn(*CbBody(s)));
     CHECK(ctrlblock::IsPotentialBlocker(*CbBody(s), 1));
+}
+
+// ---- 2026-12-02 launch blockers: stale attacker indices after a blocked combat; the enumeration blow-up ----------
+
+TEST_CASE("ctrl_block: attackers are re-found by identity after a blocked combat (RefindAttackersAfterCombat)")
+{
+    GameState s = CbFresh(kCbRule);
+    CbCreature(s, "1/1 blk", 1, 1, 201, 1);              // [0] dies blocking A
+    const int a = CbCreature(s, "3/3 A", 3, 3, 101, 0);  // [1] survives
+    const int b = CbCreature(s, "2/2 B", 2, 2, 102, 0);  // [2]
+    CbCreature(s, "2/2 blk2", 2, 2, 202, 1);             // [3] trades with B
+    std::vector<int> idx{ a, b };
+    const std::vector<int> ids{ 101, 102 };
+    (void)CbCombat(s, idx, { { 201 }, { 202 } });
+    REQUIRE(s.battlefield.size() == 1);                   // the 1/1, B and the 2/2 died; A shifted to 0
+    RefindAttackersAfterCombat(s, idx, ids);
+    CHECK(idx == std::vector<int>{ 0 });
+    CHECK(s.battlefield[0].card.m_number == 101);
+}
+
+TEST_CASE("ctrl_block: the firebreathing hold's next-turn projection after a blocked combat (angels gi 6 segfault)")
+{
+    // v2 screen 2026-12-02: FbHoldBankedThisCombat projects this combat on a copy (FbProbeCombat ->
+    // ResolveCombatDamage), then swings the SAME attackers next turn (FbNextTurnLethal). With blocks the first combat
+    // killed the attacker and erased battlefield entries, and the projection read the stale index past the end of
+    // the battlefield. Here the only attacker trades with the only blocker: the next-turn swing has no attacker.
+    GameState s = CbFresh(kCbRule);
+    CbReal(s, "Remote Farm", 301, 0);                     // a depletion land: the banked source that arms the hold
+    s.battlefield.back().counters.Add(Counter::Type::Depletion, 2);
+    CbCreature(s, "2/2 blk", 2, 2, 201, 1);
+    const int a = CbCreature(s, "2/2 A", 2, 2, 101, 0);   // last on the battlefield: its stale index is past the end
+    REQUIRE(FbBankedSourceMask(s) != 0);
+    const FbPayer payer = +[](GameState&, const ManaCost&) -> bool { return false; };
+    // The spend world's combat is not lethal (contested); its next turn has no attacker left, so it is not lethal
+    // either and the bank is held.
+    CHECK(FbHoldBankedThisCombat(s, { a }, payer, -1));
+    // ... and nothing was touched on the real state.
+    CHECK(CbFind(s, 101) != nullptr);
+    CHECK(CbFind(s, 201) != nullptr);
+}
+
+namespace {
+// Every assignment of blockers to attackers (brute force), legal ones only.
+std::vector<ctrlblock::Plan> CbBrute(const GameState& s, const std::vector<int>& atk)
+{
+    std::vector<int> bl;
+    for (const Permanent& p : s.battlefield) { if (ctrlblock::IsPotentialBlocker(p, 1)) { bl.push_back(p.card.m_number); } }
+    std::vector<ctrlblock::Plan> out;
+    std::vector<int> pos(bl.size(), 0);   // 0 = none, k+1 = attacker k
+    for (;;)
+    {
+        ctrlblock::Plan p;
+        p.by_atk.resize(atk.size());
+        for (std::size_t j = 0; j < bl.size(); ++j) { if (pos[j] > 0) { p.by_atk[static_cast<std::size_t>(pos[j] - 1)].push_back(bl[j]); } }
+        if (ctrlblock::LegalDeclaration(s, atk, p)) { out.push_back(p); }
+        std::size_t j = 0;
+        while (j < bl.size() && ++pos[j] == static_cast<int>(atk.size()) + 1) { pos[j] = 0; ++j; }
+        if (j == bl.size()) { break; }
+    }
+    return out;
+}
+}  // namespace
+
+TEST_CASE("ctrl_block enumerate: the folds are exact -- every legal declaration is covered by exactly one candidate")
+{
+    // Small boards with interchangeable and distinct attackers and blockers, menace, flying / reach, Alpha-style
+    // restrictions absent: brute force against the folded list.
+    unsigned rng = 12345;
+    auto next = [&rng](unsigned m) { rng = rng * 1103515245u + 12345u; return (rng >> 16) % m; };
+    for (int trial = 0; trial < 60; ++trial)
+    {
+        GameState s = CbFresh(kCbRule);
+        std::vector<int> atk;
+        const int na = 1 + static_cast<int>(next(4));
+        for (int k = 0; k < na; ++k)
+        {
+            const unsigned kind = next(4);   // 0,1: a plain 2/2 (interchangeable), 2: a flier, 3: menace
+            if (kind <= 1) { atk.push_back(CbCreature(s, "atk 2/2", 2, 2, 100 + k, 0)); }
+            else if (kind == 2) { atk.push_back(CbCreature(s, "atk flier", 2, 2, 100 + k, 0, { Keyword::Flying })); }
+            else { atk.push_back(CbCreature(s, "atk menace", 3, 3, 100 + k, 0, { Keyword::Menace })); }
+        }
+        const int nb = static_cast<int>(next(6));
+        for (int j = 0; j < nb; ++j)
+        {
+            const unsigned kind = next(4);   // 0,1: an interchangeable 1/1 token, 2: a reach 2/4, 3: a distinct 3/3
+            if (kind <= 1) { CbCreature(s, "blk 1/1", 1, 1, 200 + j, 1); }
+            else if (kind == 2) { CbCreature(s, "blk reach", 2, 4, 200 + j, 1, { Keyword::Reach }); }
+            else { CbCreature(s, "blk 3/3 #" + std::to_string(j), 3, 3, 200 + j, 1); }
+        }
+        int total = 0;
+        bool capped = true;
+        const std::vector<ctrlblock::Plan> c = ctrlblock::EnumerateDeclarations(s, atk, 100000, &total, &capped);
+        CHECK_FALSE(capped);
+        CHECK(total == static_cast<int>(c.size()));
+        REQUIRE_FALSE(c.empty());
+        CHECK_FALSE(c[0].Any());
+        std::size_t prev = 0;
+        for (std::size_t i = 0; i < c.size(); ++i)
+        {
+            CHECK(ctrlblock::LegalDeclaration(s, atk, c[i]));
+            CHECK(ctrlblock::MatchDeclaration(s, atk, c, c[i]) == static_cast<int>(i));   // distinct
+            std::size_t n = 0;
+            for (const std::vector<int>& v : c[i].by_atk) { n += v.size(); }
+            CHECK(n >= prev);                                                           // fewest blockers first
+            prev = n;
+        }
+        for (const ctrlblock::Plan& p : CbBrute(s, atk)) { CHECK(ctrlblock::MatchDeclaration(s, atk, c, p) >= 0); }
+        // and the rule's declaration is always one of the candidates
+        CHECK(ctrlblock::MatchDeclaration(s, atk, c, ctrlblock::RulePlan(s, atk)) >= 0);
+    }
+}
+
+TEST_CASE("ctrl_block enumerate: interchangeable attackers fold; the rule's choice is matched through the folds")
+{
+    GameState s = CbFresh(kCbRule);
+    const int a0 = CbCreature(s, "1/1", 1, 1, 101, 0);
+    const int a1 = CbCreature(s, "1/1", 1, 1, 102, 0);
+    CbCreature(s, "2/2", 2, 2, 201, 1);
+    CbCreature(s, "2/2", 2, 2, 202, 1);
+    int total = 0;
+    const std::vector<ctrlblock::Plan> c = ctrlblock::EnumerateDeclarations(s, { a0, a1 }, 64, &total);
+    // per attacker 0, 1 or 2 blockers, unordered across the two identical attackers: {0,0} {1,0} {2,0} {1,1}
+    CHECK(total == 4);
+    // the rule: two free kills (201 on a0, 202 on a1) -- the {1,1} candidate
+    const ctrlblock::Plan rule = ctrlblock::RulePlan(s, { a0, a1 });
+    CHECK(rule.by_atk[0] == std::vector<int>{ 201 });
+    CHECK(rule.by_atk[1] == std::vector<int>{ 202 });
+    const int m = ctrlblock::MatchDeclaration(s, { a0, a1 }, c, rule);
+    REQUIRE(m >= 0);
+    CHECK(c[static_cast<std::size_t>(m)].by_atk[0].size() == 1);
+    CHECK(c[static_cast<std::size_t>(m)].by_atk[1].size() == 1);
+}
+
+TEST_CASE("ctrl_block enumerate: a wide token board stays small; a wide distinct board reports its cap")
+{
+    {
+        // 20 identical 1/1 spirits (gifted tokens) against 6 identical 2/2 attackers: the distinct declarations are
+        // the ways to split up to 20 blockers over 6 unordered attackers.
+        GameState s = CbFresh(kCbRule);
+        std::vector<int> atk;
+        for (int k = 0; k < 6; ++k) { atk.push_back(CbCreature(s, "2/2", 2, 2, 100 + k, 0)); }
+        for (int j = 0; j < 20; ++j) { CbCreature(s, "1/1 Spirit", 1, 1, 200 + j, 1); }
+        int total = 0;
+        bool capped = true;
+        const std::vector<ctrlblock::Plan> c = ctrlblock::EnumerateDeclarations(s, atk, 64, &total, &capped);
+        CHECK_FALSE(capped);
+        CHECK(c.size() == 64);
+        CHECK(total > 64);
+        CHECK(total < 20000);
+    }
+    {
+        // 14 distinct blockers against 8 distinct attackers: 9^14 assignments; the limits bind and say so, and the
+        // list returned is still the fewest-blocker declarations, all legal.
+        GameState s = CbFresh(kCbRule);
+        std::vector<int> atk;
+        for (int k = 0; k < 8; ++k) { atk.push_back(CbCreature(s, "atk " + std::to_string(k), 2 + k, 2 + k, 100 + k, 0)); }
+        for (int j = 0; j < 14; ++j) { CbCreature(s, "blk " + std::to_string(j), 1 + j, 1 + j, 200 + j, 1); }
+        int total = 0;
+        bool capped = false;
+        const std::vector<ctrlblock::Plan> c = ctrlblock::EnumerateDeclarations(s, atk, 64, &total, &capped);
+        CHECK(capped);
+        CHECK(total > 64);                                // a lower bound when capped
+        REQUIRE(c.size() == 64);
+        CHECK_FALSE(c[0].Any());
+        for (std::size_t i = 1; i < c.size(); ++i)
+        {
+            std::size_t n = 0;
+            for (const std::vector<int>& v : c[i].by_atk) { n += v.size(); }
+            CHECK(n == 1);                                // 1 + 14 * 8 single blocks > 64: all single blocks
+            CHECK(ctrlblock::LegalDeclaration(s, atk, c[i]));
+        }
+    }
+}
+
+namespace {
+// The rule exactly as it was before the 2026-12-02 memoisation (ctrl_block launch blockers), kept verbatim as the
+// reference: the memoised RulePlan must declare the same blocks on every board. (Unblockable() is internal to
+// Blocking.cpp; the boards below hold no unblockable attacker, where it is false.)
+namespace refold
+{
+int NeedToKill(const GameState& s, const Permanent& victim, bool source_deathtouch)
+{
+    if (victim.HasKeyword(Keyword::Indestructible)) { return INT_MAX; }
+    if (source_deathtouch) { return 1; }
+    return std::max(1, LethalToughness(victim, s) - victim.damage);
+}
+int ValueOf(const GameState& s, const Permanent& p)
+{
+    return std::max(0, CombatPowerOf(p, s)) + std::max(0, LethalToughness(p, s) - p.damage);
+}
+int FindByNumber(const GameState& s, int num)
+{
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    { if (s.battlefield[static_cast<std::size_t>(i)].card.m_number == num) { return i; } }
+    return -1;
+}
+struct BlkInfo { int num; int value; };
+ctrlblock::Plan RulePlan(const GameState& s, const std::vector<int>& atk_idx)
+{
+    using namespace ctrlblock;
+    Plan plan;
+    plan.by_atk.resize(atk_idx.size());
+    if (atk_idx.empty()) { return plan; }
+    const int defender = 1 - s.battlefield[static_cast<std::size_t>(atk_idx[0])].controller_index;
+    std::vector<BlkInfo> blk;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (IsPotentialBlocker(p, defender)) { blk.push_back({ p.card.m_number, ValueOf(s, p) }); }
+    }
+    if (blk.empty()) { return plan; }
+    std::stable_sort(blk.begin(), blk.end(), [](const BlkInfo& x, const BlkInfo& y) { return x.value < y.value; });
+    const std::size_t na = atk_idx.size();
+    std::vector<int> aval(na), dmg(na);
+    std::vector<char> menace(na), blockable(na);
+    for (std::size_t k = 0; k < na; ++k)
+    {
+        const Permanent& a = s.battlefield[static_cast<std::size_t>(atk_idx[k])];
+        aval[k] = ValueOf(s, a);
+        dmg[k] = UnblockedDamage(s, a);
+        menace[k] = HasMenace(a, s) ? 1 : 0;
+        blockable[k] = (false || (menace[k] && MaxOneBlocker(s, a))) ? 0 : 1;
+    }
+    std::vector<std::size_t> by_value(na);
+    for (std::size_t k = 0; k < na; ++k) { by_value[k] = k; }
+    std::stable_sort(by_value.begin(), by_value.end(), [&](std::size_t x, std::size_t y) { return aval[x] > aval[y]; });
+    std::vector<char> used(blk.size(), 0);
+    auto bperm = [&](std::size_t j) -> const Permanent& { return s.battlefield[static_cast<std::size_t>(FindByNumber(s, blk[j].num))]; };
+    auto aperm = [&](std::size_t k) -> const Permanent& { return s.battlefield[static_cast<std::size_t>(atk_idx[k])]; };
+    auto open = [&](std::size_t k) { return blockable[k] && plan.by_atk[k].empty(); };
+    for (int pass = 0; pass < 2; ++pass)
+    {
+        for (std::size_t k : by_value)
+        {
+            if (!open(k) || menace[k]) { continue; }
+            for (std::size_t j = 0; j < blk.size(); ++j)
+            {
+                if (used[j] || !CanBlock(s, bperm(j), aperm(k))) { continue; }
+                const Duel d = OneOnOne(s, bperm(j), aperm(k));
+                if (!d.a_dies) { continue; }
+                if (pass == 0 && d.b_dies) { continue; }
+                if (pass == 1 && (!d.b_dies || blk[j].value > aval[k])) { continue; }
+                if (IsReflector(s, aperm(k)) && d.b_dealt > d.stopped) { continue; }
+                plan.by_atk[k].push_back(blk[j].num);
+                used[j] = 1;
+                break;
+            }
+        }
+    }
+    for (std::size_t j = 0; j < blk.size(); ++j)
+    {
+        if (used[j]) { continue; }
+        int best = -1, best_stop = 0;
+        for (std::size_t k = 0; k < na; ++k)
+        {
+            if (!open(k) || menace[k] || !CanBlock(s, bperm(j), aperm(k))) { continue; }
+            const Duel d = OneOnOne(s, bperm(j), aperm(k));
+            if (d.b_dies) { continue; }
+            const int net = d.stopped - (IsReflector(s, aperm(k)) ? d.b_dealt : 0);
+            if (net > best_stop) { best_stop = net; best = static_cast<int>(k); }
+        }
+        if (best >= 0) { plan.by_atk[static_cast<std::size_t>(best)].push_back(blk[j].num); used[j] = 1; }
+    }
+    const int life = s.players[defender].life;
+    auto incoming = [&]() {
+        int t = 0;
+        for (std::size_t k = 0; k < na; ++k)
+        {
+            if (plan.by_atk[k].empty()) { t += dmg[k]; continue; }
+            if (plan.by_atk[k].size() == 1)
+            { t += OneOnOne(s, s.battlefield[static_cast<std::size_t>(FindByNumber(s, plan.by_atk[k][0]))], aperm(k)).to_player; }
+            else if (HasTrample(aperm(k), s))
+            {
+                int need = 0;
+                for (int num : plan.by_atk[k])
+                { need += NeedToKill(s, s.battlefield[static_cast<std::size_t>(FindByNumber(s, num))], CreatureHasDeathtouch(aperm(k), s)); }
+                t += std::max(0, dmg[k] - need);
+            }
+        }
+        return t;
+    };
+    while (incoming() >= life)
+    {
+        int best_k = -1, best_stop = 0;
+        std::vector<std::size_t> best_js;
+        for (std::size_t k = 0; k < na; ++k)
+        {
+            if (!open(k)) { continue; }
+            std::vector<std::size_t> js;
+            for (std::size_t j = 0; j < blk.size(); ++j)
+            { if (!used[j] && CanBlock(s, bperm(j), aperm(k))) { js.push_back(j); } }
+            if (js.empty() || (menace[k] && js.size() < 2)) { continue; }
+            int stop = 0;
+            std::vector<std::size_t> pick;
+            if (!menace[k])
+            {
+                for (std::size_t j : js)
+                {
+                    const int st = OneOnOne(s, bperm(j), aperm(k)).stopped;
+                    if (st > stop) { stop = st; pick = { j }; }
+                }
+            }
+            else
+            {
+                pick = { js[0], js[1] };
+                int need = 0;
+                for (std::size_t j : pick) { need += NeedToKill(s, bperm(j), CreatureHasDeathtouch(aperm(k), s)); }
+                stop = HasTrample(aperm(k), s) ? std::min(dmg[k], need) : dmg[k];
+            }
+            if (stop > best_stop) { best_stop = stop; best_k = static_cast<int>(k); best_js = pick; }
+        }
+        if (best_k < 0) { break; }
+        for (std::size_t j : best_js) { plan.by_atk[static_cast<std::size_t>(best_k)].push_back(blk[j].num); used[j] = 1; }
+    }
+    return plan;
+}
+}  // namespace refold
+}  // namespace
+
+TEST_CASE("ctrl_block rule: the memoised RulePlan declares exactly what the unmemoised rule did (random boards)")
+{
+    unsigned rng = 777;
+    auto next = [&rng](unsigned m) { rng = rng * 1103515245u + 12345u; return (rng >> 16) % m; };
+    const Keyword akw[] = { Keyword::Flying, Keyword::Trample, Keyword::Deathtouch, Keyword::FirstStrike,
+                            Keyword::DoubleStrike, Keyword::Menace, Keyword::Indestructible, Keyword::Lifelink };
+    const Keyword bkw[] = { Keyword::Flying, Keyword::Reach, Keyword::Deathtouch, Keyword::FirstStrike,
+                            Keyword::DoubleStrike, Keyword::Indestructible, Keyword::Lifelink };
+    int with_blocks = 0;
+    for (int trial = 0; trial < 3000; ++trial)
+    {
+        GameState s = CbFresh(kCbRule);
+        s.players[1].life = 1 + static_cast<int>(next(20));
+        std::vector<int> atk;
+        const int na = 1 + static_cast<int>(next(5));
+        const int nb = static_cast<int>(next(7));
+        // interleave attackers and blockers on the battlefield
+        int ka = 0, kb = 0;
+        while (ka < na || kb < nb)
+        {
+            const bool put_a = kb >= nb || (ka < na && next(2) == 0);
+            const int pw = static_cast<int>(next(7)), tg = 1 + static_cast<int>(next(6));
+            if (put_a)
+            {
+                const int i = CbCreature(s, "a" + std::to_string(next(3)), pw, tg, 100 + ka, 0);
+                if (next(3) == 0) { s.battlefield[static_cast<std::size_t>(i)].card.AddKeyword(akw[next(8)]); }
+                if (next(6) == 0) { s.battlefield[static_cast<std::size_t>(i)].card.AddKeyword(akw[next(8)]); }
+                atk.push_back(i);
+                ++ka;
+            }
+            else
+            {
+                const int i = CbCreature(s, "b" + std::to_string(next(3)), pw, tg, 200 + kb, 1);
+                if (next(3) == 0) { s.battlefield[static_cast<std::size_t>(i)].card.AddKeyword(bkw[next(7)]); }
+                if (next(5) == 0) { s.battlefield[static_cast<std::size_t>(i)].damage = static_cast<int>(next(static_cast<unsigned>(tg))); }
+                if (next(8) == 0) { s.battlefield[static_cast<std::size_t>(i)].tapped = true; }
+                ++kb;
+            }
+        }
+        const ctrlblock::Plan now = ctrlblock::RulePlan(s, atk);
+        const ctrlblock::Plan ref = refold::RulePlan(s, atk);
+        CHECK(now.by_atk == ref.by_atk);
+        if (now.Any()) { ++with_blocks; }
+    }
+    CHECK(with_blocks > 1000);   // the boards exercise the rule, not just empty declarations
 }

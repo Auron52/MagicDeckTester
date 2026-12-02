@@ -79,7 +79,9 @@ bool LegalDeclaration(const GameState& s, const std::vector<int>& atk_idx, const
 // The defender's declaration for this combat: a forced plan (unit tests); else, in the installed REAL game only, a
 // `block:R:i` pin of the control harness (candidate i of EnumerateDeclarations at round R's first combat: the
 // driver's clairvoyant sweep); else the policy in GameState::ctrl_block. The real game logs every declaration
-// (`[ctrl-inject]` phase "block": the candidate count the driver sweeps). An illegal forced plan aborts.
+// (`[ctrl-inject]` phase "block"). It ENUMERATES the candidates (the count the driver sweeps) only when the round
+// carries a pin or the job asked for the list (`ctrl_block_enum`, the sweep's jobs); otherwise the line carries
+// count = total = -1 and the declaration is the policy's alone, O(attackers x blockers). An illegal forced plan aborts.
 Plan DeclareBlocks(const GameState& s, const std::vector<int>& atk_idx);
 
 // One blocker against one attacker, on static board facts (power, lethal toughness less marked damage, first /
@@ -115,12 +117,26 @@ bool IsReflector(const GameState& s, const Permanent& attacker);
 // blocks to kill a large attacker, and instant-speed tricks. The clairvoyant scored choice sees all of them.
 Plan RulePlan(const GameState& s, const std::vector<int>& atk_idx);
 
-// Every legal declaration for this combat in canonical order: no block first, then by the number of blocking
-// creatures, each blocker's choice in battlefield order (none, then attackers in atk_idx order). Identical untapped
-// blockers (same name, P/T, damage, keywords) are a symmetry: their choices are kept non-decreasing (a sound fold).
-// At most `cap` are returned; `total` (if set) receives the full count (counted up to 1,000,000).
-std::vector<Plan> EnumerateDeclarations(const GameState& s, const std::vector<int>& atk_idx, int cap, int* total);
+// Every DISTINCT legal declaration for this combat, for the driver's clairvoyant sweep (a `block:R:i` pin); the rule
+// (RulePlan) never enumerates. Two symmetries are folded, each a sound identity: INTERCHANGEABLE BLOCKERS (same name,
+// P/T, damage, counters, keywords, evasion, combat power and toughness, first / double strike, deathtouch, lifelink,
+// token-ness, nothing attached, and the same attackers they can block) are a class and only their COUNT per attacker
+// matters; INTERCHANGEABLE ATTACKERS (the same facts, plus the same blockers able to block them, and not a reflector
+// unless both are) are a class too, and a declaration that only swaps their blockers is the same declaration.
+// Order: no block first, then by the number of blocking creatures (ascending), each blocker class's members given
+// out in battlefield order (none first, then attackers in atk_idx order). At most `cap` are returned. `total` (if set)
+// receives the number of distinct declarations, counted up to kEnumerateCountLimit and within kEnumerateNodeLimit
+// recursion nodes; `capped` (if set) is true when either limit bound (then `total` is a lower bound and the returned
+// list is still the fewest-blocker declarations found).
+std::vector<Plan> EnumerateDeclarations(const GameState& s, const std::vector<int>& atk_idx, int cap, int* total,
+                                        bool* capped = nullptr);
 constexpr int kEnumerateCap = 64;
+constexpr int kEnumerateCountLimit = 1000000;
+constexpr long long kEnumerateNodeLimit = 4000000;
+// The index in `cands` (an EnumerateDeclarations list for the same combat) of the declaration equivalent to `plan`
+// under the folds above, or -1.
+int MatchDeclaration(const GameState& s, const std::vector<int>& atk_idx, const std::vector<Plan>& cands,
+                     const Plan& plan);
 // "blocker>attacker" pairs by name, for the log.
 std::vector<std::string> DescribePlan(const GameState& s, const std::vector<int>& atk_idx, const Plan& plan);
 

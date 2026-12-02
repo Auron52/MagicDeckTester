@@ -1004,6 +1004,29 @@ the cell key; blockers interact, so their effects are joint terms (7.5 levels 2-
 * **Disclosed simplifications added by steps 2-4:** bodies the stage-2 log did not list (Presence, Exploration) are
   missing from the existing EE schedule; the candidate list is capped at 64 (the clairvoyant sweep never sees a
   declaration past it); the hold-back rule reads printed evasion only, like `CanBlock` (see the evasion census).
+* **Two launch blockers fixed (2026-12-02, branch `wip/ctrl-block-fix`; found by the v2 body screens,
+  `logs/control-mode/v2-screen.md`).**
+  1. *Segfault with blocking on* (angels, seed 8100007 / gi 6, round 12; also on the post-evasion tip). The
+     firebreathing hold's projection (`FbHoldBankedThisCombat` -> `FbProbeCombat` -> `FbNextTurnLethal`) runs this
+     combat on a copy and then swings the SAME attacker indices next turn. With blocks, `ResolveCombatDamage` kills
+     attackers and blockers, which erases battlefield entries; the projection then read the stale indices past the
+     end of the battlefield. Fix: `FbProbeCombat` snapshots the attackers' card numbers and re-finds them after the
+     damage (`RefindAttackersAfterCombat`; a dead attacker drops out, an empty list is not lethal next turn).
+     Audit of every other index held across a blocked combat: the executor (`GameEngine::CombatPhase`) and the rollout
+     (`SimulateOneCombatAfterTitan`) never reuse `atk_idx` after `ResolveCombatDamage`; inside it, every positional
+     hook after the block step re-finds by identity (connectors, `atk_live`, the two-step `atk`), and the `attackers`
+     pointers are consumed before the block step. The contract is now written on `ResolveCombatDamage` (Combat.h).
+  2. *Enumeration blow-up* (creature_giving gi 4: `"total":1000000`, a game >18 min). The real game enumerated every
+     declaration at every combat (an odometer that walked every non-canonical assignment too, so a board of gifted
+     identical tokens took minutes per combat), although only the clairvoyant sweep uses the list. Now: the real game
+     enumerates ONLY for a round with a `block:R:i` pin or a job with `"ctrl_block_enum": true` (set by
+     `control_block_sweep.py`); otherwise the declaration is the rule's alone and the block line carries
+     `count = total = -1`. The rule (`RulePlan`) is unchanged in what it declares (a verbatim copy of the old one is the
+     unit-test reference on 3,000 random boards) and memoises its per-pair board reads. The enumeration itself now
+     generates canonical declarations directly with two exact folds (interchangeable blockers by count, and
+     interchangeable attackers), fewest blockers first, under a count limit (1,000,000) and a node limit (4,000,000);
+     the block line reports `"capped": 1` when a limit binds and the sweep prints it. Pin indices therefore refer to
+     the folded list (a sweep made with the old binary does not carry over).
 
 ### 5.7 Counters in goldfish decks: Remand (tempo) and Memory Lapse (control) (USER example, 2026-11-27)
 

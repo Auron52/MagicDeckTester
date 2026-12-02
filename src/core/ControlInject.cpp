@@ -68,6 +68,7 @@ struct GameCtx
     std::vector<WaveRt>            waves;             // [effect]: a `wave`'s state
     std::vector<int>               body_num;          // [effect]: a `body`'s card number while it is ours (0 = none)
     std::vector<char>              block_used;        // [effect]: a `block` pin was read
+    bool                           block_enum = false; // ctrl_block_enum: enumerate at every declaration (the sweep)
     std::vector<std::string>       zt_deaths;         // goldfisher permanents the lock killed this turn (logged at its end)
 };
 
@@ -1620,7 +1621,11 @@ int BlockPin(const GameState& state)
     return -1;
 }
 
-void LogBlocks(const GameState& state, int count, int total, int chosen, int pin, const std::vector<std::string>& plan)
+void SetBlockEnumerate(bool on) { t_ctx.block_enum = on; }
+bool BlockEnumerate() { return t_ctx.block_enum; }
+
+void LogBlocks(const GameState& state, int count, int total, int chosen, int pin, const std::vector<std::string>& plan,
+               int capped)
 {
     if (!IsRealGame(state)) { return; }
     ojson j;
@@ -1635,6 +1640,7 @@ void LogBlocks(const GameState& state, int count, int total, int chosen, int pin
     j["total"]   = total;
     j["chosen"]  = chosen;
     j["pin"]     = pin;
+    if (capped >= 0) { j["capped"] = capped; }
     j["applied"] = plan.empty() ? 0 : 1;
     j["plan"]    = plan;
     Emit("ctrl-inject", j);

@@ -7,6 +7,7 @@
 #include <climits>
 #include <cstdio>
 #include <cstdlib>
+#include <functional>
 
 namespace ctrlblock
 {
@@ -228,21 +229,26 @@ Plan DeclareBlocks(const GameState& s, const std::vector<int>& atk_idx)
         return *t_forced;
     }
     if (!BlockingOn(s)) { return plan; }
-    // The installed real game: a clairvoyant pin, and the log line the driver reads (count = candidates to sweep).
+    // The installed real game: a clairvoyant pin, and the log line the driver reads. The candidate list (the count
+    // the sweep pins) is built ONLY for a pinned round or a sweep job: the rule's declaration never needs it, and on a
+    // wide board (gifted tokens, our bodies) the enumeration is the expensive part of a combat.
     if (ctrlinject::IsRealGame(s))
     {
-        int total = 0;
-        const std::vector<Plan> cands = EnumerateDeclarations(s, atk_idx, kEnumerateCap, &total);
         const int pin = ctrlinject::BlockPin(s);
+        if (DefenderPolicy(s) == Policy::Rule) { plan = RulePlan(s, atk_idx); }
+        if (pin < 0 && !ctrlinject::BlockEnumerate())
+        {
+            ctrlinject::LogBlocks(s, -1, -1, -1, pin, DescribePlan(s, atk_idx, plan));
+            return plan;
+        }
+        int total = 0;
+        bool capped = false;
+        const std::vector<Plan> cands = EnumerateDeclarations(s, atk_idx, kEnumerateCap, &total, &capped);
         int chosen = -1;
         if (pin >= 0 && pin < static_cast<int>(cands.size())) { plan = cands[static_cast<std::size_t>(pin)]; chosen = pin; }
-        else if (DefenderPolicy(s) == Policy::Rule) { plan = RulePlan(s, atk_idx); }
-        if (chosen < 0)
-        {
-            for (std::size_t i = 0; i < cands.size(); ++i)
-            { if (cands[i].by_atk == plan.by_atk) { chosen = static_cast<int>(i); break; } }
-        }
-        ctrlinject::LogBlocks(s, static_cast<int>(cands.size()), total, chosen, pin, DescribePlan(s, atk_idx, plan));
+        else { chosen = MatchDeclaration(s, atk_idx, cands, plan); }
+        ctrlinject::LogBlocks(s, static_cast<int>(cands.size()), total, chosen, pin, DescribePlan(s, atk_idx, plan),
+                              capped ? 1 : 0);
         return plan;
     }
     if (DefenderPolicy(s) == Policy::Rule) { plan = RulePlan(s, atk_idx); }
@@ -321,22 +327,29 @@ Duel OneOnOne(const GameState& s, const Permanent& blocker, const Permanent& att
     return out;
 }
 
+// The rule. Every board fact it reads (CanBlock, OneOnOne, NeedToKill, a blocker's battlefield position) is a pure
+// function of the const state, so each is computed at most once per (blocker, attacker) pair and memoised: the
+// declaration is exactly the one the unmemoised passes produce, at O(attackers x blockers) board reads per combat
+// (the search's lookahead runs this at every projected combat).
 Plan RulePlan(const GameState& s, const std::vector<int>& atk_idx)
 {
     Plan plan;
     plan.by_atk.resize(atk_idx.size());
     if (atk_idx.empty()) { return plan; }
     const int defender = 1 - s.battlefield[static_cast<std::size_t>(atk_idx[0])].controller_index;
-    std::vector<BlkInfo> blk;
-    for (const Permanent& p : s.battlefield)
+    struct Blk { int num; int value; int bi; };
+    std::vector<Blk> blk;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
     {
-        if (IsPotentialBlocker(p, defender)) { blk.push_back({ p.card.m_number, ValueOf(s, p) }); }
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+        if (IsPotentialBlocker(p, defender)) { blk.push_back({ p.card.m_number, ValueOf(s, p), i }); }
     }
     if (blk.empty()) { return plan; }
-    std::stable_sort(blk.begin(), blk.end(), [](const BlkInfo& x, const BlkInfo& y) { return x.value < y.value; });
+    std::stable_sort(blk.begin(), blk.end(), [](const Blk& x, const Blk& y) { return x.value < y.value; });
     const std::size_t na = atk_idx.size();
+    const std::size_t nb = blk.size();
     std::vector<int> aval(na), dmg(na);
-    std::vector<char> menace(na), blockable(na);
+    std::vector<char> menace(na), blockable(na), trample(na), deathtouch(na), reflector(na);
     for (std::size_t k = 0; k < na; ++k)
     {
         const Permanent& a = s.battlefield[static_cast<std::size_t>(atk_idx[k])];
@@ -344,48 +357,70 @@ Plan RulePlan(const GameState& s, const std::vector<int>& atk_idx)
         dmg[k] = UnblockedDamage(s, a);
         menace[k] = HasMenace(a, s) ? 1 : 0;
         blockable[k] = (Unblockable(s, a) || (menace[k] && MaxOneBlocker(s, a))) ? 0 : 1;
+        trample[k] = HasTrample(a, s) ? 1 : 0;
+        deathtouch[k] = CreatureHasDeathtouch(a, s) ? 1 : 0;
+        reflector[k] = IsReflector(s, a) ? 1 : 0;
     }
     std::vector<std::size_t> by_value(na);
     for (std::size_t k = 0; k < na; ++k) { by_value[k] = k; }
     std::stable_sort(by_value.begin(), by_value.end(), [&](std::size_t x, std::size_t y) { return aval[x] > aval[y]; });
-    std::vector<char> used(blk.size(), 0);
-    auto bperm = [&](std::size_t j) -> const Permanent& { return s.battlefield[static_cast<std::size_t>(FindByNumber(s, blk[j].num))]; };
+    std::vector<char> used(nb, 0);
+    std::vector<std::vector<std::size_t>> by_atk_j(na);   // plan.by_atk as blk indices
+    auto bperm = [&](std::size_t j) -> const Permanent& { return s.battlefield[static_cast<std::size_t>(blk[j].bi)]; };
     auto aperm = [&](std::size_t k) -> const Permanent& { return s.battlefield[static_cast<std::size_t>(atk_idx[k])]; };
     auto open = [&](std::size_t k) { return blockable[k] && plan.by_atk[k].empty(); };
+    std::vector<signed char> can_memo(nb * na, -1);
+    auto can = [&](std::size_t j, std::size_t k) {
+        signed char& m = can_memo[j * na + k];
+        if (m < 0) { m = CanBlock(s, bperm(j), aperm(k)) ? 1 : 0; }
+        return m != 0;
+    };
+    std::vector<Duel> duel_memo(nb * na);
+    std::vector<char> duel_have(nb * na, 0);
+    auto duel = [&](std::size_t j, std::size_t k) -> const Duel& {
+        const std::size_t x = j * na + k;
+        if (!duel_have[x]) { duel_memo[x] = OneOnOne(s, bperm(j), aperm(k)); duel_have[x] = 1; }
+        return duel_memo[x];
+    };
+    auto need = [&](std::size_t j, std::size_t k) { return NeedToKill(s, bperm(j), deathtouch[k] != 0); };
+    auto assign = [&](std::size_t k, std::size_t j) {
+        plan.by_atk[k].push_back(blk[j].num);
+        by_atk_j[k].push_back(j);
+        used[j] = 1;
+    };
     // 1. free kills; 2. even-or-better trades.
     for (int pass = 0; pass < 2; ++pass)
     {
         for (std::size_t k : by_value)
         {
             if (!open(k) || menace[k]) { continue; }
-            for (std::size_t j = 0; j < blk.size(); ++j)
+            for (std::size_t j = 0; j < nb; ++j)
             {
-                if (used[j] || !CanBlock(s, bperm(j), aperm(k))) { continue; }
-                const Duel d = OneOnOne(s, bperm(j), aperm(k));
+                if (used[j] || !can(j, k)) { continue; }
+                const Duel& d = duel(j, k);
                 if (!d.a_dies) { continue; }
                 if (pass == 0 && d.b_dies) { continue; }
                 if (pass == 1 && (!d.b_dies || blk[j].value > aval[k])) { continue; }
-                if (IsReflector(s, aperm(k)) && d.b_dealt > d.stopped) { continue; }
-                plan.by_atk[k].push_back(blk[j].num);
-                used[j] = 1;
+                if (reflector[k] && d.b_dealt > d.stopped) { continue; }
+                assign(k, j);
                 break;
             }
         }
     }
     // 3. walls soak where they stop the most.
-    for (std::size_t j = 0; j < blk.size(); ++j)
+    for (std::size_t j = 0; j < nb; ++j)
     {
         if (used[j]) { continue; }
         int best = -1, best_stop = 0;
         for (std::size_t k = 0; k < na; ++k)
         {
-            if (!open(k) || menace[k] || !CanBlock(s, bperm(j), aperm(k))) { continue; }
-            const Duel d = OneOnOne(s, bperm(j), aperm(k));
+            if (!open(k) || menace[k] || !can(j, k)) { continue; }
+            const Duel& d = duel(j, k);
             if (d.b_dies) { continue; }
-            const int net = d.stopped - (IsReflector(s, aperm(k)) ? d.b_dealt : 0);
+            const int net = d.stopped - (reflector[k] ? d.b_dealt : 0);
             if (net > best_stop) { best_stop = net; best = static_cast<int>(k); }
         }
-        if (best >= 0) { plan.by_atk[static_cast<std::size_t>(best)].push_back(blk[j].num); used[j] = 1; }
+        if (best >= 0) { assign(static_cast<std::size_t>(best), j); }
     }
     // 4. chump only while the damage still coming is lethal.
     const int life = s.players[defender].life;
@@ -393,15 +428,13 @@ Plan RulePlan(const GameState& s, const std::vector<int>& atk_idx)
         int t = 0;
         for (std::size_t k = 0; k < na; ++k)
         {
-            if (plan.by_atk[k].empty()) { t += dmg[k]; continue; }
-            if (plan.by_atk[k].size() == 1)
-            { t += OneOnOne(s, s.battlefield[static_cast<std::size_t>(FindByNumber(s, plan.by_atk[k][0]))], aperm(k)).to_player; }
-            else if (HasTrample(aperm(k), s))
+            if (by_atk_j[k].empty()) { t += dmg[k]; continue; }
+            if (by_atk_j[k].size() == 1) { t += duel(by_atk_j[k][0], k).to_player; }
+            else if (trample[k])
             {
-                int need = 0;
-                for (int num : plan.by_atk[k])
-                { need += NeedToKill(s, s.battlefield[static_cast<std::size_t>(FindByNumber(s, num))], CreatureHasDeathtouch(aperm(k), s)); }
-                t += std::max(0, dmg[k] - need);
+                int nd = 0;
+                for (std::size_t j : by_atk_j[k]) { nd += need(j, k); }
+                t += std::max(0, dmg[k] - nd);
             }
         }
         return t;
@@ -414,8 +447,8 @@ Plan RulePlan(const GameState& s, const std::vector<int>& atk_idx)
         {
             if (!open(k)) { continue; }
             std::vector<std::size_t> js;
-            for (std::size_t j = 0; j < blk.size(); ++j)
-            { if (!used[j] && CanBlock(s, bperm(j), aperm(k))) { js.push_back(j); } }
+            for (std::size_t j = 0; j < nb; ++j)
+            { if (!used[j] && can(j, k)) { js.push_back(j); } }
             if (js.empty() || (menace[k] && js.size() < 2)) { continue; }
             int stop = 0;
             std::vector<std::size_t> pick;
@@ -424,109 +457,282 @@ Plan RulePlan(const GameState& s, const std::vector<int>& atk_idx)
                 // the cheapest blocker that stops the most of this attacker
                 for (std::size_t j : js)
                 {
-                    const int st = OneOnOne(s, bperm(j), aperm(k)).stopped;
+                    const int st = duel(j, k).stopped;
                     if (st > stop) { stop = st; pick = { j }; }
                 }
             }
             else
             {
                 pick = { js[0], js[1] };   // the two cheapest
-                int need = 0;
-                for (std::size_t j : pick) { need += NeedToKill(s, bperm(j), CreatureHasDeathtouch(aperm(k), s)); }
-                stop = HasTrample(aperm(k), s) ? std::min(dmg[k], need) : dmg[k];
+                int nd = 0;
+                for (std::size_t j : pick) { nd += need(j, k); }
+                stop = trample[k] ? std::min(dmg[k], nd) : dmg[k];
             }
             if (stop > best_stop) { best_stop = stop; best_k = static_cast<int>(k); best_js = pick; }
         }
         if (best_k < 0) { break; }
-        for (std::size_t j : best_js) { plan.by_atk[static_cast<std::size_t>(best_k)].push_back(blk[j].num); used[j] = 1; }
+        for (std::size_t j : best_js) { assign(static_cast<std::size_t>(best_k), j); }
     }
     return plan;
 }
 
-std::vector<Plan> EnumerateDeclarations(const GameState& s, const std::vector<int>& atk_idx, int cap, int* total)
+namespace
+{
+// Anything attached to it (an Aura, an Equipment): such a creature is never folded with another (the attachment may
+// carry a trigger or a rider the combat facts below do not show).
+bool HasAttachment(const GameState& s, const Permanent& p)
+{
+    for (const Permanent& q : s.battlefield)
+    {
+        if ((q.aura_attached_to != 0 && q.aura_attached_to == p.card.m_number)
+            || (q.equipped_to != 0 && q.equipped_to == p.card.m_number)) { return true; }
+    }
+    return false;
+}
+
+// Interchangeable in a combat: every fact the declaration, the damage division and the combat's consequences read.
+bool SameCombatFacts(const GameState& s, const Permanent& a, const Permanent& b)
+{
+    return a.controller_index == b.controller_index && a.card.m_name == b.card.m_name
+        && a.card.m_power == b.card.m_power && a.card.m_toughness == b.card.m_toughness && a.damage == b.damage
+        && a.card.m_keyword_mask == b.card.m_keyword_mask && a.is_token == b.is_token && a.is_animated == b.is_animated
+        && a.counters == b.counters && a.temp_evasion == b.temp_evasion
+        && CombatPowerOf(a, s) == CombatPowerOf(b, s) && LethalToughness(a, s) == LethalToughness(b, s)
+        && EvasionOf(s, a) == EvasionOf(s, b) && HasReach(a, s) == HasReach(b, s)
+        && CreatureHasFirstStrike(a, s) == CreatureHasFirstStrike(b, s)
+        && CreatureHasDoubleStrike(a, s) == CreatureHasDoubleStrike(b, s)
+        && CreatureHasDeathtouch(a, s) == CreatureHasDeathtouch(b, s)
+        && CreatureHasLifelink(a, s) == CreatureHasLifelink(b, s)
+        && a.HasKeyword(Keyword::Indestructible) == b.HasKeyword(Keyword::Indestructible)
+        && IsReflector(s, a) == IsReflector(s, b)
+        && !HasAttachment(s, a) && !HasAttachment(s, b);
+}
+
+// The folds of one combat (EnumerateDeclarations / MatchDeclaration).
+struct Folds
+{
+    struct Blk { int num; std::vector<int> opts; };   // opts: the attackers k it can block (atk_idx order)
+    std::vector<Blk> bl;                             // blockers that can block something, battlefield order
+    std::vector<int> bclass;                         // [blocker] -> its class
+    std::vector<std::vector<std::size_t>> classes;   // [class] -> members (bl indices, battlefield order)
+    std::vector<int> aclass;                         // [attacker k] -> its class (the first member's k)
+    std::vector<char> menace, maxone;                // [attacker k]
+};
+
+Folds BuildFolds(const GameState& s, const std::vector<int>& atk_idx)
+{
+    Folds f;
+    const std::size_t na = atk_idx.size();
+    const int defender = 1 - s.battlefield[static_cast<std::size_t>(atk_idx[0])].controller_index;
+    std::vector<int> bi_of;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+        if (!IsPotentialBlocker(p, defender)) { continue; }
+        Folds::Blk b{ p.card.m_number, {} };
+        for (std::size_t k = 0; k < na; ++k)
+        { if (CanBlock(s, p, s.battlefield[static_cast<std::size_t>(atk_idx[k])])) { b.opts.push_back(static_cast<int>(k)); } }
+        if (b.opts.empty()) { continue; }   // blocks nothing
+        f.bl.push_back(std::move(b));
+        bi_of.push_back(i);
+    }
+    f.bclass.assign(f.bl.size(), -1);
+    for (std::size_t j = 0; j < f.bl.size(); ++j)
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(bi_of[j])];
+        for (std::size_t c = 0; c < f.classes.size(); ++c)
+        {
+            const std::size_t r = f.classes[c][0];
+            if (f.bl[r].opts == f.bl[j].opts && SameCombatFacts(s, s.battlefield[static_cast<std::size_t>(bi_of[r])], p))
+            { f.bclass[j] = static_cast<int>(c); break; }
+        }
+        if (f.bclass[j] < 0) { f.bclass[j] = static_cast<int>(f.classes.size()); f.classes.push_back({}); }
+        f.classes[static_cast<std::size_t>(f.bclass[j])].push_back(j);
+    }
+    f.menace.assign(na, 0);
+    f.maxone.assign(na, 0);
+    f.aclass.assign(na, -1);
+    std::vector<std::vector<char>> canby(na, std::vector<char>(f.bl.size(), 0));
+    for (std::size_t j = 0; j < f.bl.size(); ++j) { for (int k : f.bl[j].opts) { canby[static_cast<std::size_t>(k)][j] = 1; } }
+    for (std::size_t k = 0; k < na; ++k)
+    {
+        const Permanent& a = s.battlefield[static_cast<std::size_t>(atk_idx[k])];
+        f.menace[k] = HasMenace(a, s) ? 1 : 0;
+        f.maxone[k] = MaxOneBlocker(s, a) ? 1 : 0;
+        for (std::size_t r = 0; r < k && f.aclass[k] < 0; ++r)
+        {
+            if (f.aclass[r] != static_cast<int>(r)) { continue; }   // compare with class representatives only
+            if (canby[r] == canby[k] && f.menace[r] == f.menace[k] && f.maxone[r] == f.maxone[k]
+                && SameCombatFacts(s, s.battlefield[static_cast<std::size_t>(atk_idx[r])], a))
+            { f.aclass[k] = static_cast<int>(r); }
+        }
+        if (f.aclass[k] < 0) { f.aclass[k] = static_cast<int>(k); }
+    }
+    return f;
+}
+
+// The fold-invariant key of a declaration: per attacker, its count of blockers from each class; the members of an
+// attacker class are then sorted, so a declaration that only swaps interchangeable attackers' blockers has the same
+// key. Empty when the plan names a blocker outside the folds (it cannot be one of the candidates).
+std::vector<int> PlanKey(const Folds& f, const Plan& plan)
+{
+    const std::size_t na = plan.by_atk.size(), nc = f.classes.size();
+    std::vector<std::vector<int>> per(na, std::vector<int>(nc, 0));
+    for (std::size_t k = 0; k < na; ++k)
+    {
+        for (int num : plan.by_atk[k])
+        {
+            std::size_t j = 0;
+            while (j < f.bl.size() && f.bl[j].num != num) { ++j; }
+            if (j == f.bl.size()) { return {}; }
+            ++per[k][static_cast<std::size_t>(f.bclass[j])];
+        }
+    }
+    std::vector<int> key;
+    for (std::size_t r = 0; r < na; ++r)
+    {
+        if (f.aclass[r] != static_cast<int>(r)) { continue; }
+        std::vector<std::vector<int>> grp;
+        for (std::size_t k = r; k < na; ++k) { if (f.aclass[k] == static_cast<int>(r)) { grp.push_back(per[k]); } }
+        std::sort(grp.begin(), grp.end(), std::greater<>());
+        key.push_back(-1 - static_cast<int>(r));
+        for (const std::vector<int>& v : grp) { key.insert(key.end(), v.begin(), v.end()); }
+    }
+    return key;
+}
+}  // namespace
+
+std::vector<Plan> EnumerateDeclarations(const GameState& s, const std::vector<int>& atk_idx, int cap, int* total,
+                                        bool* capped)
 {
     std::vector<Plan> out;
     if (total != nullptr) { *total = 0; }
+    if (capped != nullptr) { *capped = false; }
     Plan none;
     none.by_atk.resize(atk_idx.size());
-    if (atk_idx.empty()) { if (total != nullptr) { *total = 1; } out.push_back(none); return out; }
-    const int defender = 1 - s.battlefield[static_cast<std::size_t>(atk_idx[0])].controller_index;
-    struct B { int num; std::vector<int> opts; int group; };
-    std::vector<B> bl;
-    for (const Permanent& p : s.battlefield)
+    if (atk_idx.empty() || cap <= 0)
     {
-        if (!IsPotentialBlocker(p, defender)) { continue; }
-        B b{ p.card.m_number, { -1 }, -1 };
-        for (std::size_t k = 0; k < atk_idx.size(); ++k)
-        { if (CanBlock(s, p, s.battlefield[static_cast<std::size_t>(atk_idx[k])])) { b.opts.push_back(static_cast<int>(k)); } }
-        if (b.opts.size() == 1) { continue; }   // blocks nothing
-        // the symmetry group: an earlier identical blocker (same name, P/T, damage, keywords, same options)
-        for (std::size_t q = bl.size(); q-- > 0;)   // the latest identical one: a chain keeps every pair ordered
-        {
-            const Permanent& o = s.battlefield[static_cast<std::size_t>(FindByNumber(s, bl[q].num))];
-            if (o.card.m_name == p.card.m_name && o.card.m_power == p.card.m_power && o.card.m_toughness == p.card.m_toughness
-                && o.damage == p.damage && o.card.m_keyword_mask == p.card.m_keyword_mask && bl[q].opts == b.opts
-                && CombatPowerOf(o, s) == CombatPowerOf(p, s) && LethalToughness(o, s) == LethalToughness(p, s))
-            { b.group = static_cast<int>(q); break; }
-        }
-        bl.push_back(std::move(b));
+        if (total != nullptr) { *total = 1; }
+        if (cap > 0) { out.push_back(none); }
+        return out;
     }
-    // Per-attacker declaration restrictions, once: every (blocker, attacker) pair in `opts` already passed CanBlock
-    // and the odometer never uses a blocker twice, so a candidate is legal iff each attacker's blocker COUNT obeys
-    // menace (none or two or more, CR 702.111b) and "can't be blocked by more than one creature" -- exactly
-    // LegalDeclaration, without re-deriving the per-pair evasion for every candidate.
-    std::vector<char> atk_menace(atk_idx.size()), atk_maxone(atk_idx.size());
-    for (std::size_t k = 0; k < atk_idx.size(); ++k)
+    const Folds f = BuildFolds(s, atk_idx);
+    const std::size_t na = atk_idx.size(), nc = f.classes.size();
+    // Recursion over the blocker classes: class c's members are split into counts per option (none, then each
+    // attacker it can block); its members are handed out in battlefield order (the first ones to "none"). Pruned
+    // by (i) the target number of blocking creatures T (the outer loop, ascending, so the stored list is the
+    // fewest-blocker declarations), (ii) "can't be blocked by more than one creature", and (iii) the attacker fold:
+    // within an attacker class, the members' per-class count vectors must be non-increasing (lexicographic, class
+    // order) -- a prefix that has already broken that order can never become canonical.
+    std::vector<std::size_t> rem(nc + 1, 0);   // blocker members in classes >= c
+    for (std::size_t c = nc; c-- > 0;) { rem[c] = rem[c + 1] + f.classes[c].size(); }
+    std::vector<std::pair<std::size_t, std::size_t>> pairs;   // adjacent members of an attacker class (k1 < k2)
+    for (std::size_t k2 = 0; k2 < na; ++k2)
     {
-        const Permanent& a = s.battlefield[static_cast<std::size_t>(atk_idx[k])];
-        atk_menace[k] = HasMenace(a, s) ? 1 : 0;
-        atk_maxone[k] = MaxOneBlocker(s, a) ? 1 : 0;
+        for (std::size_t k1 = k2; k1-- > 0;)
+        { if (f.aclass[k1] == f.aclass[k2]) { pairs.push_back({ k1, k2 }); break; } }
     }
-    auto count_legal = [&](const Plan& p) {
-        for (std::size_t k = 0; k < p.by_atk.size(); ++k)
-        {
-            const std::size_t n = p.by_atk[k].size();
-            if (n == 0) { continue; }
-            if ((atk_menace[k] && n < 2) || (atk_maxone[k] && n > 1)) { return false; }
-        }
-        return true;
-    };
-    struct Cand { int nblk; Plan plan; };
-    std::vector<Cand> all;
-    std::vector<std::size_t> pos(bl.size(), 0);
-    long long counted = 0;
-    const long long kCountLimit = 1000000;
-    const std::size_t kStoreLimit = 20000;
-    for (;;)
-    {
-        bool canon = true;
-        for (std::size_t j = 0; j < bl.size() && canon; ++j)
-        { if (bl[j].group >= 0 && pos[j] < pos[static_cast<std::size_t>(bl[j].group)]) { canon = false; } }
-        if (canon)
+    std::vector<int> pair_of(na, -1);   // [k2] -> its pair index
+    for (std::size_t i = 0; i < pairs.size(); ++i) { pair_of[pairs[i].second] = static_cast<int>(i); }
+    std::vector<std::vector<int>> cnt(na, std::vector<int>(nc, 0));   // [k][c]
+    std::vector<int> nblk(na, 0);
+    std::vector<std::vector<int>> dist(nc);   // [c]: counts per option (index 0 = none)
+    long long counted = 0, nodes = 0;
+    bool stop = false;
+    std::size_t target = 0;
+    auto emit = [&]() {
+        for (std::size_t k = 0; k < na; ++k) { if (f.menace[k] && nblk[k] == 1) { return; } }   // CR 702.111b
+        ++counted;
+        if (static_cast<int>(out.size()) < cap)
         {
             Plan p;
-            p.by_atk.resize(atk_idx.size());
-            int nb = 0;
-            for (std::size_t j = 0; j < bl.size(); ++j)
+            p.by_atk.resize(na);
+            for (std::size_t c = 0; c < nc; ++c)
             {
-                const int k = bl[j].opts[pos[j]];
-                if (k >= 0) { p.by_atk[static_cast<std::size_t>(k)].push_back(bl[j].num); ++nb; }
+                const std::vector<std::size_t>& mem = f.classes[c];
+                const std::vector<int>& opts = f.bl[mem[0]].opts;
+                std::size_t m = static_cast<std::size_t>(dist[c][0]);   // the first ones block nothing
+                for (std::size_t o = 0; o < opts.size(); ++o)
+                {
+                    for (int x = 0; x < dist[c][o + 1]; ++x, ++m)
+                    { p.by_atk[static_cast<std::size_t>(opts[o])].push_back(f.bl[mem[m]].num); }
+                }
             }
-            if (count_legal(p))
-            {
-                ++counted;
-                if (all.size() < kStoreLimit) { all.push_back({ nb, std::move(p) }); }   // past it: counted only
-            }
-            if (counted >= kCountLimit) { break; }
+            out.push_back(std::move(p));
         }
-        std::size_t j = 0;
-        while (j < bl.size() && ++pos[j] == bl[j].opts.size()) { pos[j] = 0; ++j; }
-        if (j == bl.size()) { break; }
-    }
-    std::stable_sort(all.begin(), all.end(), [](const Cand& x, const Cand& y) { return x.nblk < y.nblk; });
-    for (std::size_t i = 0; i < all.size() && static_cast<int>(out.size()) < cap; ++i) { out.push_back(std::move(all[i].plan)); }
+        if (counted >= kEnumerateCountLimit) { stop = true; }
+    };
+    // pair_state[i]: 0 = the pair's vectors equal so far, 1 = already strictly ordered (k1 > k2).
+    std::function<void(std::size_t, std::size_t, std::vector<char>&)> rec_class;
+    std::function<void(std::size_t, std::size_t, std::size_t, int, std::size_t, std::vector<char>&)> rec_opt;
+    rec_class = [&](std::size_t c, std::size_t assigned, std::vector<char>& pair_state) {
+        if (stop) { return; }
+        if (++nodes > kEnumerateNodeLimit) { stop = true; return; }
+        if (c == nc) { if (assigned == target) { emit(); } return; }
+        if (assigned > target || assigned + rem[c] < target) { return; }
+        const std::size_t n = f.classes[c].size();
+        dist[c].assign(f.bl[f.classes[c][0]].opts.size() + 1, 0);
+        rec_opt(c, 0, n, static_cast<int>(n), assigned, pair_state);
+    };
+    // Option o of class c (o = 0..opts.size()-1 the attackers; "none" takes whatever is left).
+    rec_opt = [&](std::size_t c, std::size_t o, std::size_t n, int left, std::size_t assigned,
+                  std::vector<char>& pair_state) {
+        if (stop) { return; }
+        if (++nodes > kEnumerateNodeLimit) { stop = true; return; }
+        const std::vector<int>& opts = f.bl[f.classes[c][0]].opts;
+        if (o == opts.size())
+        {
+            dist[c][0] = left;
+            const std::size_t now = assigned + (n - static_cast<std::size_t>(left));
+            if (now > target || now + rem[c + 1] < target) { return; }
+            // attacker fold: compare this class's counts for every still-equal adjacent pair
+            std::vector<char> next = pair_state;
+            for (std::size_t i = 0; i < pairs.size(); ++i)
+            {
+                if (next[i] != 0) { continue; }
+                const int x1 = cnt[pairs[i].first][c], x2 = cnt[pairs[i].second][c];
+                if (x1 < x2) { return; }
+                if (x1 > x2) { next[i] = 1; }
+            }
+            rec_class(c + 1, now, next);
+            return;
+        }
+        const std::size_t k = static_cast<std::size_t>(opts[o]);
+        int max_here = f.maxone[k] ? std::min(left, 1 - nblk[k]) : left;
+        // never past the target number of blocking creatures
+        max_here = std::min(max_here, static_cast<int>(target) - static_cast<int>(assigned + (n - static_cast<std::size_t>(left))));
+        // attacker fold, inside the class: a member still equal to its predecessor in the class takes no more of
+        // this blocker class than the predecessor did (the predecessor's count is set: opts ascend in atk order)
+        const int pi = pair_of[k];
+        if (pi >= 0 && pair_state[static_cast<std::size_t>(pi)] == 0)
+        { max_here = std::min(max_here, cnt[pairs[static_cast<std::size_t>(pi)].first][c]); }
+        for (int x = 0; x <= max_here && !stop; ++x)
+        {
+            dist[c][o + 1] = x;
+            cnt[k][c] += x;
+            nblk[k] += x;
+            rec_opt(c, o + 1, n, left - x, assigned, pair_state);
+            cnt[k][c] -= x;
+            nblk[k] -= x;
+        }
+        dist[c][o + 1] = 0;
+    };
+    std::vector<char> ps0(pairs.size(), 0);
+    for (target = 0; target <= rem[0] && !stop; ++target) { rec_class(0, 0, ps0); }
     if (total != nullptr) { *total = static_cast<int>(counted); }
+    if (capped != nullptr) { *capped = stop; }
     return out;
+}
+
+int MatchDeclaration(const GameState& s, const std::vector<int>& atk_idx, const std::vector<Plan>& cands,
+                     const Plan& plan)
+{
+    if (atk_idx.empty()) { return cands.empty() ? -1 : 0; }
+    const Folds f = BuildFolds(s, atk_idx);
+    const std::vector<int> want = PlanKey(f, plan);
+    if (want.empty() && plan.Any()) { return -1; }
+    for (std::size_t i = 0; i < cands.size(); ++i) { if (PlanKey(f, cands[i]) == want) { return static_cast<int>(i); } }
+    return -1;
 }
 
 std::vector<std::string> DescribePlan(const GameState& s, const std::vector<int>& atk_idx, const Plan& plan)

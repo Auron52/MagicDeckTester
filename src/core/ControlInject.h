@@ -153,9 +153,16 @@ bool BenefitPending(const GameState& state);
 // consumed on read (-1 = none). LogBlocks: the real game's `[ctrl-inject]` line for a declaration (phase "block":
 // count = candidates the driver can pin, total = all legal declarations, chosen = the declared one's index or -1,
 // pin = the pin read or -1, plan = "blocker>attacker" pairs).
+// BlockEnumerate: the job asked for the candidate list at every real-game declaration (`"ctrl_block_enum": true`,
+// set by scripts/control_block_sweep.py; SetBlockEnumerate after Install, which resets it to false). Never read by
+// play: enumeration is pure, so a job with and without it plays the same game. `capped`: the enumeration's limit
+// bound (count and total are then lower bounds; -1 = not enumerated).
 bool IsRealGame(const GameState& state);
 int  BlockPin(const GameState& state);
-void LogBlocks(const GameState& state, int count, int total, int chosen, int pin, const std::vector<std::string>& plan);
+void SetBlockEnumerate(bool on);
+bool BlockEnumerate();
+void LogBlocks(const GameState& state, int count, int total, int chosen, int pin, const std::vector<std::string>& plan,
+               int capped = -1);
 // The game is over: finalize unmatched counters and print the per-game record (ctrl_record).
 void FinishGame(const GameState& state, int win_turn);
 }  // namespace ctrlinject

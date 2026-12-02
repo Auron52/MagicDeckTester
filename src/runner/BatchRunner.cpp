@@ -218,6 +218,7 @@ struct Job
     ctrlinject::Spec ctrl_inject;                          // control-effect injection (core/ControlInject.h); none by default
     bool            ctrl_record          = false;          // per-game damage curve + kill kind ([ctrl-game] on stderr)
     std::uint8_t    ctrl_block           = 0;              // blocking in a control replay: GameState::ctrl_block (ai/Blocking.h); 0 = off
+    bool            ctrl_block_enum      = false;          // log the block candidate list at every declaration (the sweep)
     std::vector<std::string> ctrl_log_cards;               // [ctrl-sched] schedule log of these cards (core/ControlSched.h); none by default
     bool            legacy_shared_shuffle_ordinal = false; // reference recorded before the opponent's own shuffle ordinal
     int             depth               = 0;
@@ -883,6 +884,11 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         if (ca == "all") { j.ctrl_block |= ctrlblock::kAttackAll; }
         else if (!ca.empty() && ca != "hold")
         { throw std::runtime_error("manifest job \"" + j.name + "\": ctrl_attack must be \"hold\" or \"all\", not \"" + ca + "\""); }
+        // "ctrl_block_enum": true -- the clairvoyant block sweep's jobs: the real game enumerates the candidate
+        // declarations at every combat and logs their count (pure: the game played is the same without it).
+        j.ctrl_block_enum = jspec.value("ctrl_block_enum", false);
+        if (j.ctrl_block_enum && cb.empty())
+        { throw std::runtime_error("manifest job \"" + j.name + "\": ctrl_block_enum needs ctrl_block"); }
     }
     // CONTROL-SCORING STAGE 2 (docs/design/control-inject-harness.md section 11): {"<card name>": ["<kind>", ...]}.
     // Only the names reach the engine (it does no classification); the kinds are the driver's record.
@@ -2654,6 +2660,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                 const long long pbp0 = TurnSolver::PutBackPriceCharged();
                 state.ctrl_block = job.ctrl_block;   // 0 unless the job set ctrl_block (control replays only)
                 ctrlinject::Install(job.ctrl_inject, job.ctrl_record, job.name.c_str(), global_gi, state);
+                ctrlinject::SetBlockEnumerate(job.ctrl_block_enum);
                 ctrlsched::Install(job.ctrl_log_cards, job.name.c_str(), global_gi,
                                    static_cast<long long>(job.seed) + wi.game, state);   // inert unless ctrl_log_cards
                 int wt = engine->RunGame(state, job.max_turns);
