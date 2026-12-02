@@ -873,6 +873,74 @@ What the design does about it (no new rule, a measurement):
 decks (Selesnya Lifegain, Critter Lifegain, Martyr Lifegain, Lifegain Heliod Combo) are goldfish decks today. If
 the USER ever wants their life gain credited, they are candidates to carry both modes.
 
+### 5.6.1 Implementation plan for blocking (2026-12-02; branch `wip/ctrl-blocking`)
+
+USER direction 2026-12-02, verbatim: *"Right, it makes sense then to prioritize both blocking and re-ranking, because
+Wave is the best control card we have in this mode."* (Wave target re-ranking is a separate change in the harness Wave
+policy; this plan does not touch it.)
+
+**Gating (Q11: goldfish never blocks).** One new `GameState` byte, `ctrl_block` (0 = off), set ONLY by the control
+injection harness when a batch job carries the new field `"ctrl_block": "<policy>"` (`ControlInject::Install`). The
+combat core reads it once per combat: `0` -> the existing code path, untouched, so goldfish, 2HG and the viewer are
+byte-identical (proved by smoke at `MTG_PGO=0`, 0 play changes, plus the unit suite). With it set and no legal block
+declared, the existing path runs too; only a combat with at least one block takes the new branch. The byte is part of
+the copied state, so the gauntlet deck's own search and its rollouts see blocks as well (5.6, "the playout must block").
+
+**Step 1, the declare-blockers step (files and functions).**
+* `src/ai/Blocking.{h,cpp}` (new, namespace `ctrlblock`): `CanBlock(state, blocker, attacker)` (untapped creature of the
+  defending player; flying needs flying or reach; landwalk against a defender land of that type; `cant_be_blocked`;
+  the card-data evasion params added for it), `LegalDeclaration` (each blocker blocks one attacker, CR 509.1a; menace
+  needs two or more, CR 702.111b, checked on the whole declaration, CR 509.1), `EnumerateDeclarations` (canonical
+  order, bounded, "no block" first), `DeclareBlocks` (the policy: a forced plan for unit tests, a pinned candidate
+  index per round in the real game, else the job's policy), and the damage assignment `AssignAttackerDamage`
+  (no damage assignment order, CR 510.1c: the attacker's controller divides freely; the engine's default division
+  kills as many blockers as it can, cheapest lethal first, the rest on the last one; with trample lethal to every
+  blocker first, deathtouch making 1 lethal, CR 702.19b / 702.2c, the rest to the player; a blocked creature whose
+  blockers are all gone deals no damage unless it has trample, CR 509.1h / 702.19e).
+* `src/ai/Combat.cpp` `ResolveCombatDamage` / `ResolveCombatDamageTwoStep`: with a block plan, each attacker's damage
+  splits into a player part (life loss, the combat-damage-to-a-player triggers, the viewer line) and creature parts;
+  lifelink and the Jitte closed form read the total dealt. Blockers deal their `CombatPowerOf` to the attacker they
+  block. A first or double striking BLOCKER also forces the two-step shape (CR 510.4). Creature damage of a step is
+  one simultaneous event, applied after the step's player damage and lifelink, BEFORE the step's combat-damage
+  triggers (SBA precede triggers): through `dmgrx::DealDamageBatch` on a reflector deck (Stuffy Doll, Boros Reckoner,
+  Screaming Nemesis are then dealt damage as the rules say), else marked directly; deathtouch makes it lethal;
+  then the shared `SbaKillDeadCreatures`. Positions are re-found by identity afterwards; an attacker killed in the
+  first-strike step deals no regular damage. A blocker's lifelink gains the defender life (`OpponentGainsLife`).
+* Evasion read for combat through one helper per keyword (printed keyword plus every grant the card data
+  represents). Grants that the data does NOT represent today (survey 2026-12-02: Rancor and the other trample auras,
+  the Sliver flying lords, Serra Ascendant's flying, Merfolk Sovereign / Rogue's Passage "can't be blocked",
+  Hunted Phantasm, "can't be blocked by power 2 or less", protection, menace and landwalk lords, Knight Exemplar's
+  indestructible) are card-data work listed as owed, each a separate change.
+* Tests (`test/unit/test_ctrl_block.cpp`, from the mtg-rules skill): flying / reach, menace (one blocker illegal, two
+  legal), landwalk, one blocker per attacker, multiple blockers, no damage to the player from a blocked attacker,
+  trample with and without deathtouch, a blocked attacker whose blocker is gone, first strike killing before damage,
+  double strike, lifelink on both sides, deathtouch vs indestructible, a reflector dealt damage, a combat-damage-to-a-
+  player trigger NOT firing for a blocked attacker, and `ctrl_block == 0` taking the old path.
+
+**Step 2, our creatures.** A new `body` effect kind in the harness grammar, `body:R[-R2]:P/T[:<keyword>..][:name=X]`:
+a creature of the passive opponent from the start point of round R to that of R2 + 1 (it dies in the replay if
+combat or removal kills it; open loop, 5.6). Synthetic names (`Body: X P/T`), never a real card name, so no card
+definition and no static of the real card leaks into the replay. `scripts/control_replay.py`'s schedule step emits
+the Enchanted Evening bodies from the `[ctrl-sched]` presence intervals: under Opalescence each other non-Aura
+enchantment of ours is an MV/MV creature (Parallax Wave 4/4, Enchanted Evening 5/5, Enchantress's Presence 3/3,
+Sterling Grove 2/2, a second Opalescence 4/4; Sterling Grove gives the others shroud). `zero_toughness` kills only
+the goldfisher's permanents, so a body is never swept by it (unit-tested).
+
+**Step 3, the defender's choice.** Policies: `none`, `rule` (5.6's non-clairvoyant rule: chump only to prevent
+lethal, trade when even or better, soak the biggest non-trampler, killing blockers to the attackers worth killing),
+and the clairvoyant scored choice as a DRIVER sweep, the stage-1 target-index pattern: a `block:R:i` pin makes the
+real game declare candidate `i` of `EnumerateDeclarations` at round R's combat, the `[ctrl-inject]` line logs the
+count, and the driver keeps the declaration that delays the kill most, round by round. Search and rollouts always
+use `rule` (the attacker predicts our blocks with it, Q10). Prunes only where provably no worse, each with a
+counterexample test.
+
+**Step 4, the attacker's choice (Q10).** The USER's answer to Q10 ("some heuristics and some search") is the target;
+the first build is the brief's (b): a provider rule holding back an attacker that would die to a block without
+killing or dealing damage, with attack-all (a) reported beside it as the upper bound.
+
+**Step 5, mapping keys.** The cache stamp gains `ctrl_block` and every `body` effect is part of the spec, so it is in
+the cell key; blockers interact, so their effects are joint terms (7.5 levels 2-3).
+
 ### 5.7 Counters in goldfish decks: Remand (tempo) and Memory Lapse (control) (USER example, 2026-11-27)
 
 USER, verbatim: "For example cards like Remand and Memory Lapse are both very strong, but have been heavily
