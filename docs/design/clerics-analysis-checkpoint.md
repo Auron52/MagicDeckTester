@@ -71,3 +71,9 @@ binary/cards -- restart it from the primary checkout only after checking for unc
   `logs/clerics/integratorD-brief.md`; handoff would be `logs/clerics/integratorD-handoff.md`.
 - New open USER question (E): viewer-audit INERT classification of `tap_token_life_cost`,
   `tap_sac_transform_back_name`, `tap_sac_transform_untap`.
+
+## Update ~09:40 UTC
+- Smoke on E (2e78a8ca6 src): 261/263 byte-identical; Slivers d0/d5 play-changed only (0 slower, averages unchanged;
+  attributed to the tap-token own-mana debit, the only E change Slivers reaches via Sliver Hive -- not proven by an
+  off-switch replay). Accepted filtered (`--deck=slivers`, note) `46f8343d1`; check_gt_logs clean.
+- D2 agent (Well) now has the heavy lock for its first build; handoff would be `logs/clerics/integratorD3-handoff.md`.
