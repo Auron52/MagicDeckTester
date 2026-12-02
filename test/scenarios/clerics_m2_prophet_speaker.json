@@ -1,0 +1,60 @@
+{
+  "deck": "test/scenarios/decks/ClericsCore.txt",
+  "turn": 5,
+  "on_the_play": true,
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "library_filler": "Emrakul, the Aeons Torn",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 200,
+  "active_life": 20,
+  "opponent_life": 15,
+  "max_turns": 8,
+  "battlefield": [
+    {
+      "name": "Speaker of the Heavens",
+      "sick": false
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Ancestor's Prophet",
+      "sick": true
+    },
+    {
+      "name": "Soul Warden",
+      "sick": false,
+      "temp_vigilance": true
+    },
+    {
+      "name": "Soul Warden",
+      "sick": false,
+      "temp_vigilance": true
+    },
+    {
+      "name": "Soul Warden",
+      "sick": false,
+      "temp_vigilance": true
+    },
+    {
+      "name": "Soul Warden",
+      "sick": false,
+      "temp_vigilance": true
+    }
+  ],
+  "hand": [],
+  "_comment": "ClericsProvider's restricted post-combat main (MTG_CLERICS_PROPHET_M2, default ON, PROVISIONAL) + the Speaker classification fix. T5: Speaker (vigilance, lifelink) and the four ready Wardens (vigilant until end of turn, temp_vigilance) attack: 5 (20 -> 21), and all five stay untapped. Main 2 opens because Prophet is live (six untapped Clerics); the Prophet tap-set that SPARES Speaker -- listed first on the battlefield, so the lowest-numbered Cleric, which the steal's classification would have folded with the inert bodies and tapped -- taps Prophet + the four Wardens for +10 (31), and site 9 re-plans onto Speaker's Angel. T6: Angel 4 + Speaker 1 + 4 Wardens + Prophet 1 = 10 -> 15, exact. Main 1 Prophet costs the four Wardens' attack (or Speaker's): at most 1 + 10 = 11 by T6 -> T7. Control: clerics_m2_prophet_speaker_off.json.",
+  "expect_log_sequence": [
+    "T5 MAIN_2 ABILITY Ancestor's Prophet",
+    "T5 MAIN_2 ABILITY Speaker of the Heavens"
+  ],
+  "expect_win_turn": 6
+}

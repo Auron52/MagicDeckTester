@@ -1200,6 +1200,28 @@ public:
     bool UseLethalShortCircuit() const override;
 };
 
+// CLERICS (mono-white Cleric lifegain; Clerics C, 2026-12). Derives from DeckProvider (Generic behaviour):
+// the full list would otherwise ride SoldiersProvider (Glowrider's Thalia tax), whose judgement hooks are
+// that deck's and unmeasured here. Holds the deck's restricted post-combat main (Speaker of the Heavens'
+// shared helper + Ancestor's Prophet, MTG_CLERICS_PROPHET_M2, PROVISIONAL). DecisionProviders.cpp,
+// "ClericsProvider".
+class ClericsProvider : public DeckProvider
+{
+public:
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed, "NOT ASSESSED. Combat is the only route to the opponent's life (no "
+               "burn, no drain), but a winless-this-turn bound must price Voice of the Blessed's counters "
+               "(+1/+1 per life-gain EVENT, flying + vigilance at 4, indestructible at 10) and Heliod's "
+               "per-gain counter on top of every gain this turn can still make before combat (Soul Warden / "
+               "Attendant / Champion triggers on each creature cast, Ancestor's Prophet's +10 per five "
+               "untapped Clerics, Heliod's {1}{W} lifelink grant), plus Westvale Abbey's 9/7 Ormendahl "
+               "(transform untaps it; haste)." }; }
+    const char* Name() const override { return "Clerics"; }
+    bool RestrictedSecondMainLive(const GameState& s) const override;
+    bool MayOpenRestrictedSecondMain() const override { return true; }
+    bool RestrictedSecondMainAdmits(const GameState& s, const Action& a) const override;
+};
+
 // Colossus Hammer (R/W "cheat the equip {8}" voltron: Colossus Hammer onto a double striker via
 // Sigarda's Aid / Magnetic Theft / Forge Anew / Raubahn / Ardenn; onboarded 2026-10-17). Its OWN
 // provider from day one, routed near the TOP of DetectDecisionProvider by the three attach routes no

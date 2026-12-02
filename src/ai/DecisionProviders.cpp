@@ -29249,6 +29249,7 @@ namespace
     const AngelsProvider         g_angels;
     const BrunaProvider          g_bruna;
     const ColossusHammerProvider g_colossus_hammer;
+    const ClericsProvider        g_clerics;
     const BreachingDragonstormProvider g_breaching_dragonstorm;
     const KnightsProvider        g_knights;
     const WhiteKnightsProvider   g_white_knights;
@@ -32045,6 +32046,15 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // cards.json. Deliberately EXCLUDES Martyr of Sands (LifegainHeliodCombo), Serra Ascendant
     // (CritterLifegain, LifegainHeliodCombo) and Speaker of the Heavens (Colossus Hammer).
     bool martyr_lifegain = false;
+    // CLERICS (mono-white Cleric lifegain; onboarded 2026-12). Without its own route the full list lands on
+    // `soldiers` (Glowrider's noncreature_spell_tax -- the Thalia param) and, below that, `critter` (Voice of
+    // the Blessed's lifegain_self_counters, Heliod's lifegain_target_own_counter). OR-ed across THREE
+    // different Cleric cards, each term conjoined with the CLERIC subtype so the shared mechanic alone never
+    // routes another deck here: Ancestor's Prophet's tap-five-Clerics cost, Fiend Hunter's / Leonin
+    // Relic-Warder's optional exile-until-leaves ETB, and Glowrider's tax. None is a colourless staple
+    // (Cavern of Souls' chosen type and Well of Lost Dreams / Westvale Abbey are deliberately NOT terms: any
+    // tribal or lifegain list may run them).
+    bool clerics = false;
     // PREVENT DAMAGE (Manabarbs / Tamanoa / Vito / Dina). MUST return ABOVE EVERYTHING: Living
     // Wish's and Beseech the Queen's tutor_to_hand set `anti` on their own, and Dina, Soul Steeper's
     // sac outlet would set `goblin` -- the archetype-neutral misroute class (ninth occurrence).
@@ -32481,6 +32491,10 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
             angels = true;
         }
 
+        if ((p.tap_subtype_cost_count > 0 && p.tap_subtype_cost_subtype == "Cleric")
+            || (p.etb_exile_until_leaves_optional && CardHasSubtype(def->card, "Cleric"))
+            || (p.noncreature_spell_tax > 0 && CardHasSubtype(def->card, "Cleric")))
+        { clerics = true; }
         if (p.attack_with_n_threshold > 0 || p.noncreature_spell_tax > 0
             || p.etb_each_other_own_creature_counters > 0 || p.activated_dig_cost.has_value()
             || p.lord_min_controlled_matching > 0)
@@ -32903,6 +32917,9 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Walls: FIRST -- its signature is carried by no other deck (see the flag), and it must beat `anti` (fetchlands)
     // and `stompy` (a scaled mana dork).
     if (walls)         { return g_walls; }
+    // Clerics: FIRST -- its signature is carried by no other deck, so the position is free, and it must beat
+    // `soldiers` (Glowrider) and `critter` (Voice of the Blessed / Heliod), which the full list sets.
+    if (clerics) { return g_clerics; }
     if (storage_lands) { return g_storage_lands; }   // its own params only (see StorageLandsProvider)
     if (enchanted_evening) { return g_enchanted_evening; }
     if (worldfire)   { return g_worldfire; }
@@ -67265,7 +67282,10 @@ bool IsLifeGatedTapTokenSource(const CardDefinition* d)
 }
 
 // The phase test and the menu test, shared by every provider that opens Speaker's narrow second main
-// (ColossusHammerProvider, MartyrLifegainProvider): one body, so the two decks cannot drift apart.
+// (ColossusHammerProvider, MartyrLifegainProvider, ClericsProvider): one body, so the decks cannot drift
+// apart. This is the POST-COMBAT window only: a gain INSIDE a main (Martyr's sacrifice, a Soul Warden
+// trigger, Ancestor's Prophet's +10) reaches the Angel in that same main through breakpoint site 9
+// (MTG_BP_SPEAKER_GATE, TurnSolver kActTapTokenLive) -- the gate is not read only at plan start.
 bool SpeakerSecondMainLive(const GameState& s)
 {
     if (!SpeakerM2Enabled()) { return false; }
@@ -67299,6 +67319,84 @@ bool ColossusHammerProvider::RestrictedSecondMainAdmits(const GameState& s, cons
 {
     (void)s;
     return SpeakerSecondMainAdmits(a);
+}
+
+// ---- ClericsProvider ---------------------------------------------------------------------------
+//
+// An own provider (USER 2026-09-18: every deck owns one) deriving from DeckProvider == Generic behaviour,
+// NOT from SoldiersProvider (which the full list would otherwise ride via Glowrider's Thalia tax): Soldiers'
+// cast order and discard buckets are that deck's measured judgements, unmeasured here. The one piece of
+// another deck's code Clerics needs -- Speaker of the Heavens' narrow post-combat main -- is the shared
+// SpeakerSecondMainLive / SpeakerSecondMainAdmits pair above (same lever, MTG_SPEAKER_M2), reused, not
+// inherited. Later Clerics integrators extend THIS section.
+//
+// THE RESTRICTED SECOND MAIN (Clerics C). The deck plays no full second main, so two lines need one:
+//   * Speaker: "attack with the vigilant Speaker, cross starting life + 7 by lifelink, THEN tap it" -- the
+//     Colossus Hammer / Martyr Lifegain gap, the shared helper.
+//   * Ancestor's Prophet (MTG_CLERICS_PROPHET_M2, heurarm CLERICS_PROPHET_M2): tapping five Clerics in main 1
+//     costs the attack of every one of them that could attack; after combat the Clerics that did not attack
+//     and the vigilant ones (Speaker) are still untapped, so "attack, then tap five for +10" is a real line --
+//     and when the +10 lifts Speaker over its gate, the site-9 breakpoint (MTG_BP_SPEAKER_GATE) inside this
+//     same main re-plans onto Speaker's Angel (the menu admits it).
+// The phase opens while either is live after combat and its menu is exactly those activations (the search
+// branches: pass, Speaker, or each Prophet tap-set variant) -- a provider RESTRICTION, never a pick. Main 1
+// keeps both activations (no main-1 prune): main 1 vs main 2 is the USER's call, and the lever lets them make
+// it. EXTENSION POINTS for the later Clerics integrators: Westvale Abbey's token / transform (E.md) and cards
+// Well of Lost Dreams drew in combat (D.md) OR their clauses into ClericsSecondMainLive and the admit below.
+//
+// DEFAULT ON, PROVISIONAL (USER-owned: main 1 vs main 2); =0 closes the Prophet clause only.
+namespace
+{
+bool ClericsProphetM2Enabled()
+{
+    static const bool on = EnvOn("MTG_CLERICS_PROPHET_M2", true);   // DEFAULT ON (PROVISIONAL); =0 closes it
+    return heurarm::Flag(heurarm::CLERICS_PROPHET_M2, on);
+}
+
+// An own Ancestor's Prophet-type source whose activation is payable now: N untapped `sub` permanents we
+// control (sick ones included -- no {T} in the cost). The same count PermAbilitySourceLive's unpinned arm
+// reads, so the phase never opens on an activation the menu cannot hold.
+bool ProphetActivationLive(const GameState& s)
+{
+    const int me = s.active_player_index;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || d->params.tap_subtype_cost_count <= 0 || d->params.tap_subtype_lifegain <= 0) { continue; }
+        int untapped = 0;
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.controller_index == me && !q.tapped && PermCountsAsSubtype(q, d->params.tap_subtype_cost_subtype))
+            { ++untapped; }
+        }
+        if (untapped >= d->params.tap_subtype_cost_count) { return true; }
+    }
+    return false;
+}
+
+bool ClericsSecondMainLive(const GameState& s)
+{
+    return SpeakerSecondMainLive(s) || (ClericsProphetM2Enabled() && ProphetActivationLive(s));
+}
+
+bool ClericsSecondMainAdmits(const Action& a)
+{
+    if (SpeakerSecondMainAdmits(a)) { return true; }
+    return ClericsProphetM2Enabled() && a.kind == Action::Kind::ActivatePermAbility
+        && a.ability_mode == Action::AbilityMode::TapSubtypeLifegain;
+}
+}   // namespace
+
+bool ClericsProvider::RestrictedSecondMainLive(const GameState& s) const
+{
+    return ClericsSecondMainLive(s);
+}
+
+bool ClericsProvider::RestrictedSecondMainAdmits(const GameState& s, const Action& a) const
+{
+    (void)s;
+    return ClericsSecondMainAdmits(a);
 }
 
 // ---- MartyrLifegainProvider: Speaker of the Heavens' narrow second main --------------------------

@@ -614,6 +614,7 @@ add_executable(mtg-test
     test/unit/test_dev_seq_tail_skip.cpp
     test/unit/test_edf_cast_order.cpp
     test/unit/test_speaker_of_the_heavens.cpp
+    test/unit/test_ancestors_prophet.cpp
     test/unit/test_path_to_exile.cpp
     test/unit/test_human_prepay_demand.cpp
     test/unit/test_human_shock_default.cpp

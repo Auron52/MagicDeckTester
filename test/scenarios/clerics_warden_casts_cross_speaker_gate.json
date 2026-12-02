@@ -1,0 +1,44 @@
+{
+  "deck": "test/scenarios/decks/ClericsCore.txt",
+  "turn": 5,
+  "on_the_play": true,
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "library_filler": "Emrakul, the Aeons Torn",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 200,
+  "active_life": 25,
+  "opponent_life": 10,
+  "max_turns": 7,
+  "battlefield": [
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Speaker of the Heavens",
+      "sick": false
+    },
+    {
+      "name": "Soul Warden",
+      "sick": false
+    },
+    {
+      "name": "Soul Warden",
+      "sick": false
+    }
+  ],
+  "hand": [
+    "Soul's Attendant"
+  ],
+  "env": {
+    "MTG_SPEAKER_M2": "0",
+    "MTG_CLERICS_PROPHET_M2": "0"
+  },
+  "_comment": "Clerics C: a creature CAST crosses Speaker's gate inside main 1 (two Soul Warden triggers, EnterLifegainWatcher -> PlanActionMayGainLife). Post-combat mains closed. T5: cast Soul's Attendant (25 -> 27), site 9 re-plans onto Speaker's Angel; the two Wardens attack (2). T6: Angel 4 + Speaker 1 + 2 Wardens + Attendant 1 = 8 -> 10 total, exact. Without the Angel: 3 on T5, 4 on T6 -> T7.",
+  "expect_log_sequence": [
+    "T5 MAIN_1 CAST_SPELL Soul's Attendant",
+    "T5 MAIN_1 ABILITY Speaker of the Heavens"
+  ],
+  "expect_win_turn": 6
+}

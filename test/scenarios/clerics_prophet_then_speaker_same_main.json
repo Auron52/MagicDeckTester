@@ -1,0 +1,60 @@
+{
+  "deck": "test/scenarios/decks/ClericsCore.txt",
+  "turn": 5,
+  "on_the_play": true,
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "library_filler": "Emrakul, the Aeons Torn",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 200,
+  "active_life": 20,
+  "opponent_life": 10,
+  "max_turns": 7,
+  "battlefield": [
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Speaker of the Heavens",
+      "sick": false
+    },
+    {
+      "name": "Ancestor's Prophet",
+      "sick": true
+    },
+    {
+      "name": "Soul Warden",
+      "sick": true
+    },
+    {
+      "name": "Soul Warden",
+      "sick": true
+    },
+    {
+      "name": "Soul Warden",
+      "sick": true
+    },
+    {
+      "name": "Soul Warden",
+      "sick": true
+    }
+  ],
+  "hand": [],
+  "env": {
+    "MTG_SPEAKER_M2": "0",
+    "MTG_CLERICS_PROPHET_M2": "0"
+  },
+  "_comment": "Ancestor's Prophet (Clerics C) + Speaker of the Heavens' gate re-read inside a main (breakpoint site 9, MTG_BP_SPEAKER_GATE; PlanActionMayGainLife counts the Prophet activation). Both post-combat mains closed so the line must be main 1. T5: Prophet taps itself and the four sick Wardens (they cannot attack anyway): 20 -> 30 >= 27, a NEW kActTapTokenLive key, so site 9 re-plans and taps the non-sick Speaker for the 4/4 Angel in the SAME main (the Angel's entry also triggers four Wardens). T6: Angel 4 + Speaker 1 + 4 Wardens + Prophet 1 = 10, exact. Without the Angel: Speaker 1 on T5, 6 on T6 -> T7.",
+  "expect_log_sequence": [
+    "T5 MAIN_1 ABILITY Ancestor's Prophet",
+    "T5 MAIN_1 ABILITY Speaker of the Heavens"
+  ],
+  "expect_win_turn": 6
+}
