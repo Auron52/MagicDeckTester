@@ -7,8 +7,11 @@ results and remaining traces. The Mystical Tutor blue-reserve fix landed as
 without added flags or changed play digests. The full gate passed 4,446 unit
 cases, 267 smoke rows, 428 regression rows, 681 scenarios and 1,012 strict
 viewer references; held validation passed too. Windows CI run `46824847574`
-is being watched. A fresh Worldfire mana-clean block is running for game
-indices 86,000–90,999 (`codex-worldfire-post-mystical-20261202`).
+is being watched. The fresh PGO Worldfire mana-clean block for game indices
+86,000–90,999 (`codex-worldfire-post-mystical-20261202`) recorded 95 issues:
+86 APPLY-DROP and 9 APPLY-DROP-ORDER, with zero gaps or caps and byte-identical
+oracle-on/off play. The report and `test/mana_clean.json` have the exact record;
+seeds 30087626 and 30087980 are the next Song/Feat/Ponder trace targets.
 
 This is the current local handoff in the **primary checkout** `/workspaces/MagicDeckTester`, branch `phase-1-2-deck-analyzer`. Continue the mana-clean queue autonomously until the queue is empty or a real user tradeoff remains. Read root `CLAUDE.md`, `.claude/skills/regression-testing.md`, `.claude/skills/coding-conventions.md`, and `.claude/skills/mtg-ai.md` before modifying the related code. The older queue and history are in `docs/design/handoff-mana-chain-to-codex-2026-11-14.md`; this document supersedes its status paragraphs.
 
