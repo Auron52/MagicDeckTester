@@ -84,6 +84,15 @@
    "total_core_ms": 155379,
    "worst_case": "burn_regression_d3_b10"
   },
+  "clerics": {
+   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
+   "cost_per_game_ms": 6559.156,
+   "jobs": 6,
+   "key": "clerics",
+   "tier": "regression",
+   "total_core_ms": 7415794,
+   "worst_case": "clerics_regression_d5_b20"
+  },
   "colossus": {
    "cost_metric": "searched_depth_budget_pooled_seeds_v2",
    "cost_per_game_ms": 255.8725,

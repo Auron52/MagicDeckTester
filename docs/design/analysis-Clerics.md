@@ -97,6 +97,44 @@ TurnSolver.cpp, cards.json, main.cpp) + `010ede57f` (test fix) + `75ee41079` (Sc
   stateless fallbacks in 2238 steps. Every existing reference predates the `cavern_type` stamp and so replays under
   `--legacy-cavern-type` (the model it was played with).
 
+## Stage 5 (2026-12-02)
+
+### Claude-play sweep (16 Opus agents, seeds 50001-50016, `logs/clerics/sweep/`)
+Frozen binary `build/scratch/clerics-sweep/mtg` (src at 11:04 UTC), `--reveal 6`, search benchmark d5 b200.
+Search avg **5.625**, Claude avg **5.625**: 14 ties, 50015 search faster (T6 vs T7, the agent's bottom), 50014 Claude
+faster (T5 vs T6). Flags:
+- **50014 (Claude T5, search T6 at d5 b200, d5 b0 AND d8 b0) -- REAL, FIXED.** Not clairvoyance (the search knows the
+  draws too). The T5 line needs Auriok Champion cast BEFORE Speaker of the Heavens on T3 so Champion gains on Speaker's
+  entry. `GenericProvider::CastOrderRank` gives every creature tier 10, `CastOrderLessRanked` (ManaPayment.cpp) keeps
+  plan order on a tie and the search does not permute casts, so Champion-before-Speaker was unfindable at any
+  budget. Fix `a68c6f021`: `ClericsProvider::CastOrderRank` puts the enter-lifegain watchers (Soul Warden, Soul's
+  Attendant, Auriok Champion) at 9, ahead of other creatures (10). Lever `MTG_CLERICS_WATCHER_ORDER`, default ON,
+  **PROVISIONAL -- the USER owns the cast order** (same shape as the CritterLifegain / Creature Giving / LHC rulings).
+  Seed 50014: ON T5 at d5 b200 / d5 b0 / d8 b0, OFF T6. Unit `test_clerics_cast_order`.
+- 50007 (low): `--validate-line 'act=Heliod, Sun-Crowned'` answers `accept` while its `search_lines` entry says
+  `payable:false` (only one untapped Plains for the {1}{W} grant). Validator reporting only: the executed plan list
+  does not pay it. Information, no play impact.
+- 50010 / 50012 (cosmetic): Cavern of Souls shown both on the battlefield and in hand in its `creature_type` frame;
+  sacrificed Angel tokens listed in the graveyard (the engine's existing token convention).
+
+### Canon audit site 10 -- ROOT-CAUSED, fix DEFERRED (not a Clerics outcome change)
+Root cause: **Orzhov Basilica** (Karoo). Its ETB bounce returns a land to hand, which arms the site-10 hand-entry
+breakpoint, but `PlanOpensBreakpoint` had no clause for it, so the continuation was the canon front at any budget (it
+casts old hand cards the plan declined; "play the Karoo and hold" unfindable). A variant-fan fix (`4ef022b22`, branch
+`wip/karoo-site10-variants`) takes Clerics to 0 UNCHALLENGEABLE, and the Karoo fix alone moves **no** Clerics game
+(600 held-out games identical). It is net +1 on four other Karoo decks (all slower games recover at d8 b0), so it
+FAILS the per-deck bar and was taken out of this landing. Full write-up, A/B table and the proposed exact fold:
+`docs/design/karoo-site10-canon.md` (USER question: fold design). Disclosed in 6a: 51 UNCHALLENGEABLE site-10 canon
+defaults remain on the shipped Clerics engine (measured outcome-neutral on 600 games).
+
+### Clerics cast order -- held-out A/B
+Seed 7400001, 600 games, play depth: watcher order ON 5.3400 vs OFF 5.3667 -- 17 games faster, 1 slower (gi150 T5->T6,
+recovers to T5 at d8 b0), net **-16 turns**. ON is the shipped default (PROVISIONAL until the USER rules).
+
+### Speaker of the Heavens cards.json note
+The "breakpoint never arms here" / event-count remarks were written for the Colossus Hammer list; scoped to it
+(`27b9a1bea`, text only).
+
 ## Provisional deferrals (awaiting USER sign-off)
 
 - **Master Apothecary** -- "Tap an untapped Cleric you control: prevent the next 2 damage ..." not modelled: the only
@@ -120,8 +158,7 @@ TurnSolver.cpp, cards.json, main.cpp) + `010ede57f` (test fix) + `75ee41079` (Sc
   the Visionary/Mihail pin slot and stands down beside either (no deck runs both); a second combat gets no pin; with
   the site-10 breakpoint OFF later-group payments in one plan are not offered; several Wells on one trigger share one
   human prompt; playout does not cap X at 7 - hand size.
-- **Canon audit, site 10** -- 39 untestable defaults at `apply@129826` on the full deck (pre-dates Well: 75 with Well
-  swapped for Plains; source not yet identified) + 12 from the Well recording apply. Owed: Stage 5 root-cause.
+- **Canon audit, site 10** -- root-caused (Karoo bounce); fix deferred to `docs/design/karoo-site10-canon.md`; see Stage 5.
 
 ## Approved deferrals
 

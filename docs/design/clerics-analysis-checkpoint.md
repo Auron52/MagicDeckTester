@@ -124,3 +124,15 @@ binary/cards -- restart it from the primary checkout only after checking for unc
 - NEXT: smoke movers -> held-out A/B (old vs new binary) on moving Karoo decks + d8 b0 recovery of slower games;
   Clerics watcher-order A/B (lever on/off); then accept smoke GT (all movers), regression (+clerics rows), clerics
   overnight rows; commit rows + GT; Stage 6 report; push_queue join; then mullgen.
+
+## Update ~22:25 UTC
+- Held-out A/B done (`logs/clerics/ab/`): watcher order net -16 (17 faster / 1 slower, recovers at d8 b0) -> kept ON
+  (PROVISIONAL). Karoo site-10 fix net +1 on Elementals / Landfall / Martyr / Martyr 2HG (all recover at d8 b0) ->
+  FAILS the per-deck bar; dropped from the branch (saved `wip/karoo-site10-variants`), write-up
+  `docs/design/karoo-site10-canon.md`. Moves no Clerics game.
+- Suite membership DONE: smoke 263/263 identical + 4 clerics keys, regression 6, overnight 11 -- all accepted
+  (filtered), check_gt_logs clean, refs 1022 replay (0 drift). Committed with the rows + suite_cost.
+- 5b multi-depth OK (d3 = d5 on co-won games; d5 losses are Westvale-only colourless keeps -> mulligan profile).
+- NEXT: rebase onto origin (98 commits, Worldfire src), Release build + full smoke BEFORE joining the queue, re-accept
+  clerics keys if the rebase moves them; verify_deck.py, leaf_tiebreak_check.py, discard evidence (5i) on the rebased
+  binary; push_queue join -> land; then `mullgen.sh run decks/Clerics` alone (new 2-hourly cron + waiter).
