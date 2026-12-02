@@ -22,7 +22,11 @@ suboptimal games, zero changed play, and 1,553 consistent GT logs. Held
 validation passed, and the batch landed as `4e8d51438` at 08:24 UTC. Windows
 CI run `46840974168` is pending. The fresh post-fix PGO block for games
 91,000–95,999 (`codex-worldfire-post-bazaar-20261202`) is running. See the
-dated Bazaar section of the Worldfire design note.
+dated Bazaar section of the Worldfire design note. While that block runs,
+seed 30087401's 11 residual flags were traced to whole-turn prepayment
+tapping Steam Vents for blue before Feat needs its red. Disabling batch
+prepayment for that exact replay clears its flags with identical game output;
+the scoped fix and held-out A/B remain to be done after the fresh run.
 
 This is the current local handoff in the **primary checkout** `/workspaces/MagicDeckTester`, branch `phase-1-2-deck-analyzer`. Continue the mana-clean queue autonomously until the queue is empty or a real user tradeoff remains. Read root `CLAUDE.md`, `.claude/skills/regression-testing.md`, `.claude/skills/coding-conventions.md`, and `.claude/skills/mtg-ai.md` before modifying the related code. The older queue and history are in `docs/design/handoff-mana-chain-to-codex-2026-11-14.md`; this document supersedes its status paragraphs.
 
