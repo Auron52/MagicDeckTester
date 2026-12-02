@@ -5,6 +5,7 @@
 # accepted-with-regressions (regression, 2026-11-30): Stuffy keep-table adoption: all 936 changed regression games attributed to mulligan count, bottom choice, or bottomed-card order; zero unexplained; paired keep and confounded bottoming A/Bs both passed.
 # accepted-with-regressions (regression, 2026-12-01): Treefolk exhaustive keep adoption: 42 searched slower games have changed kept hands; 2 same-hand digest changes reproduce old play with lookahead bottoming; confounded keep and bottoming A/B both improved
 # accepted-with-regressions (overnight, 2026-12-01): Treefolk exhaustive keep adoption: 94 searched slower games arise from changed kept hands; 12 same-hand digest changes reproduce old play with lookahead bottoming; off/on replays reproduce baselines; confounded keep and bottoming A/B improved
+# accepted-with-regressions (smoke, 2026-12-02): Clerics Cavern of Souls chosen creature type (rules fix): Merfolk Turns d0 6 slower (gi290 T8->unwon, gi474/816/852/878/986), d5 gi55 play change same T6; every changed game's first divergence is a Seahunter (Human Mercenary) cast the old any-creature Cavern paid {U} for; --legacy-cavern-type reproduces the old snapshot exactly in all 10 games. Other 261 cases byte-identical.
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
@@ -264,9 +265,9 @@ spirits_smoke_d0_s1001=4.9180/da28ebb600fa8b19
 spirits_smoke_d3_s1001=4.5200/881c4d54cedf1977
 spirits_smoke_d5_s1001=4.5600/495de213f662ac84
 spirits2hg_smoke_d3_s1001=5.1600/f7a770a6e0ac97f4
-merfolkturns_smoke_d0_s1001=5.9040/ab3ee5c581f09509
+merfolkturns_smoke_d0_s1001=5.9140/40fec378b318bdf2
 merfolkturns_smoke_d3_s1001=5.4600/9d159a92759a04cc
-merfolkturns_smoke_d5_s1001=5.5300/ba0fe25beb7fb28b
+merfolkturns_smoke_d5_s1001=5.5300/143ba2226b88c2bb
 merfolkturns2hg_smoke_d3_s1001=5.6000/328239bb41524a66
 treefolk_smoke_d0_s1001=5.8300/c2e52ce591a77eec
 treefolk_smoke_d3_s1001=5.2400/4ecd3c7fa6b8a81b
