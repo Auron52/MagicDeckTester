@@ -20546,6 +20546,78 @@
    "enters_tapped": true,
    "cycling_cost": "{3}"
   }
+ },
+ {
+  "name": "Master Apothecary",
+  "mana_cost": "{W}{W}{W}",
+  "types": [
+   "Creature"
+  ],
+  "subtypes": [
+   "Human",
+   "Cleric"
+  ],
+  "keywords": [],
+  "power": 2,
+  "toughness": 2,
+  "oracle_text": "Tap an untapped Cleric you control: Prevent the next 2 damage that would be dealt to any target this turn. [Activated prevention NOT modelled -- PROVISIONAL goldfish-inert deferral (USER sign-off owed; Mother of Runes / Maze of Ith precedent). Activating is weakly DOMINATED by not activating. The only damage this engine ever deals here is OUR combat damage: the passive opponent never attacks, blocks, casts or deals damage, its scheduled spawns are vanilla P/T bodies, and the list has no self-damage (Westvale Abbey PAYS life, which is not damage). So a shield on us or our creatures does nothing, and a shield on the opponent only prevents our own damage: a slower kill, and with Heliod's lifelink grant or Ormendahl's lifelink it also loses the life gain that feeds Voice of the Blessed / Well of Lost Dreams / Heliod / Speaker of the Heavens. The cost (tap an untapped Cleric; no {T} symbol, so a summoning-sick Cleric qualifies) only removes an attacker or one of the Clerics Ancestor's Prophet's tap-five cost or Speaker's {T} needs, and nothing in the list triggers on or rewards a creature becoming tapped. 'Never activate' loses nothing.]",
+  "template": "vanilla_creature",
+  "parameters": {}
+ },
+ {
+  "name": "Battletide Alchemist",
+  "mana_cost": "{3}{W}{W}",
+  "types": [
+   "Creature"
+  ],
+  "subtypes": [
+   "Kithkin",
+   "Cleric"
+  ],
+  "keywords": [],
+  "power": 3,
+  "toughness": 4,
+  "oracle_text": "If a source would deal damage to a player, you may prevent X of that damage, where X is the number of Clerics you control. [Prevention replacement NOT modelled -- PROVISIONAL goldfish-inert deferral (USER sign-off owed). The 'you may' is our choice. The only damage ever dealt to a player is OUR damage to the opponent (the passive opponent never attacks, casts or deals damage; the list has no self-damage), and preventing it is never better: a slower kill, and lost lifelink gain from Heliod's grant or Ormendahl. Declining every time is exact play; the 3/4 Cleric body is fully modelled.]",
+  "template": "vanilla_creature",
+  "parameters": {}
+ },
+ {
+  "name": "Soltari Visionary",
+  "mana_cost": "{1}{W}{W}",
+  "types": [
+   "Creature"
+  ],
+  "subtypes": [
+   "Soltari",
+   "Cleric"
+  ],
+  "keywords": [
+   "Shadow"
+  ],
+  "power": 2,
+  "toughness": 2,
+  "oracle_text": "Shadow (This creature can block or be blocked by only creatures with shadow.)\nWhenever this creature deals damage to a player, destroy target enchantment that player controls. [Shadow: Keyword::Shadow, an INERT evasion tag (the Fear / Landwalk precedent). It restricts blocking only (CR 702.28b); nothing blocks anywhere in this engine, and Visionary never needs to block because the opponent never attacks. Damage trigger NOT modelled -- PROVISIONAL (USER sign-off owed): it can never have a legal target. The opponent only ever controls lands from the 50-list pool (none is an enchantment; Ancient Den and Tree of Tales are artifact lands) and vanilla scheduled spawn creatures, and nothing in this list gives the opponent an enchantment. The trigger would be removed from the stack for lack of a target (CR 603.3d). A deck that gives the opponent an enchantment (e.g. an Enchanted Evening list, where every permanent is one) would need it modelled.]",
+  "template": "vanilla_creature",
+  "parameters": {}
+ },
+ {
+  "name": "Glowrider",
+  "mana_cost": "{2}{W}",
+  "types": [
+   "Creature"
+  ],
+  "subtypes": [
+   "Human",
+   "Cleric"
+  ],
+  "keywords": [],
+  "power": 2,
+  "toughness": 1,
+  "oracle_text": "Noncreature spells cost {1} more to cast. [noncreature_spell_tax 1 (the Thalia, Guardian of Thraben param). SYMMETRIC: each permanent with it, under ANY controller, adds {1} generic to every noncreature spell, applied to the raw cost in EffectiveSpellCost before reducers (CR 601.2f), in the executor and the rollout alike. It binds OUR noncreature spells; in Clerics that is only Well of Lost Dreams ({4} -> {5} per Glowrider). Heliod, Sun-Crowned is a creature card off the battlefield (the God devotion clause applies only on the battlefield), so its cast is untaxed. Activated abilities (Westvale Abbey, Heliod's lifelink grant), Well's {X} trigger payment and land plays are not casts and are untaxed. The opponent-facing half is inert (the opponent never casts).]",
+  "template": "vanilla_creature",
+  "parameters": {
+   "noncreature_spell_tax": 1
+  }
  }
 ]
 }

@@ -218,6 +218,11 @@ enum class Keyword
     // Shroud (Wall of Denial, 2026-12-01): ENFORCED, not an inert tag -- CreatureHasShroud reads the printed
     // keyword, so Assault Formation's {G} grant ("target creature with defender") cannot target the Wall.
     Shroud,
+    // Shadow (Soltari Visionary): an INERT evasion tag, the Fear / Landwalk precedent. Shadow restricts only
+    // BLOCKING (CR 702.28b: it can block or be blocked by only creatures with shadow); nothing blocks anywhere
+    // in this engine and the passive opponent never attacks, so it cannot change an outcome. No engine code reads
+    // this enumerator; it exists so Scryfall's keywords array can be pasted VERBATIM (see Jump's note).
+    Shadow,
     // Sentinel: MUST stay last. Keyword ordinals are bit indices into Card::m_keyword_mask (uint64_t).
     KeywordCount_
 };

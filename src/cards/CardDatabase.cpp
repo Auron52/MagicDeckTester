@@ -1210,6 +1210,7 @@ static Keyword KeywordFromString(const std::string& s)
     if (s == "Squad")         { return Keyword::Squad; }       // inert tag; param-modelled (squad_cost)
     if (s == "Surge")         { return Keyword::Surge; }       // inert tag; param-modelled (surge_cost)
     if (s == "Shroud")        { return Keyword::Shroud; }      // ENFORCED by CreatureHasShroud (Wall of Denial)
+    if (s == "Shadow")        { return Keyword::Shadow; }      // inert evasion tag; nothing blocks
     throw std::runtime_error("Unknown keyword: " + s);
 }
 
