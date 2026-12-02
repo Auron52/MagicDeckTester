@@ -554,8 +554,8 @@ faster, both ~1.2-1.4 se) -> **left OFF** for the USER to decide on these number
 **Census after (default levers, same seeds):** GSZ plans 22.9% -> **15.0%** of emitted plans (d5), 22.8% -> **13.4%**
 (2HG); d5 census units 31.8M -> 23.5M.
 
-**d8 b0 recovery (69 slower games, each replayed with the ARM's flags; `ab/d8.err`):** 44 recover, **24 do not**
-(21 rules, 3 nojaddi; 1 still running at writing) -- expected of a hard restriction: the faster line used a fetch the
+**d8 b0 recovery (69 slower games, each replayed with the ARM's flags; `ab/d8.err`):** 45 recover, **24 do not**
+(21 rules, 3 nojaddi) -- expected of a hard restriction: the faster line used a fetch the
 arm forbids, so no budget finds it. Root cause, from logged replays of all 24 (`build/scratch/walls/gsz/nrec/`):
 * **13 of 21 rules games: an EARLY Wall of Blossoms (GSZ X=2 on T2/T3, no enabler out yet).** The rule admits Blossoms
   only "once other pieces are in place"; early, the 0/4 + draw is what digs to the enabler and makes the T4 kill.
