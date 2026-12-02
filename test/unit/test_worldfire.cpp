@@ -640,7 +640,8 @@ TEST_CASE("worldfire: red three-mana spell preserves Bloom blue for a visible ca
         s.floating_mana.blue = 2;
         const Card red = WFCard(red_name, 50);
         const Card brainstorm = WFCard("Brainstorm", 51);
-        s.players[0].hand = {red, brainstorm};
+        const Card feat = WFCard("Irencrag Feat", 52);
+        s.players[0].hand = {red, brainstorm, feat};
         {
             const SpellSubtypePayScope paying(&red);
             ManaPool available = AvailableManaPool(s);

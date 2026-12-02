@@ -15461,8 +15461,8 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     const ManaPool float_before = state.floating_mana;
     const bool paid = [&]() -> bool {
     // After a blue cantrip, a red three-mana cast can spend Bloom's blue
-    // on generic mana and strand the next visible cantrip. Two ready Needles
-    // can cover the red cast and leave a red source for the later Feat.
+    // on generic mana and strand the next visible cantrip. With a later Feat
+    // visible, two ready Needles can cover the red cast and leave red for Feat.
     // Try holding one blue, then commit only when the bill is payable.
     // DEFAULT ON; =0 restores the ordinary payment.
     static const bool s_wf_cantrip_blue_reserve = EnvOn("MTG_WF_CANTRIP_BLUE_RESERVE", true);
@@ -15473,16 +15473,19 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
         && (PayingSpellCard()->m_name == "Seething Song" || PayingSpellCard()->m_name == "Rift Bolt")
         && cost_in.generic == 2 && cost_in.red == 1 && state.floating_mana.blue > 0)
     {
-        bool blue_cantrip = false;
+        bool blue_cantrip = false, feat_visible = false;
         for (const Card& c : state.ActivePlayer().hand)
-        { blue_cantrip |= c.m_name == "Ponder" || c.m_name == "Brainstorm" || c.m_name == "Preordain"; }
+        {
+            blue_cantrip |= c.m_name == "Ponder" || c.m_name == "Brainstorm" || c.m_name == "Preordain";
+            feat_visible |= c.m_name == "Irencrag Feat";
+        }
         int ready_needles = 0;
         for (const Permanent& p : state.battlefield)
         {
             if (p.controller_index == state.active_player_index && !p.tapped && !p.def_absent
                 && p.card.m_name == "Sandstone Needle") { ++ready_needles; }
         }
-        if (blue_cantrip && ready_needles >= 2)
+        if (blue_cantrip && feat_visible && ready_needles >= 2)
         {
             RampScratch trial_s(state);
             GameState& trial = trial_s.Board();
