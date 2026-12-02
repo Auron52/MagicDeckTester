@@ -4,7 +4,7 @@ Deck: `decks/Clerics/Clerics.cod` (60, mono-white Cleric lifegain; no sideboard)
 Started 2026-12-01 on branch `phase-1-2-deck-analyzer` (base d4045acb1). Box: 12-thread / ~10 GB
 (the slow box: one heavy build/batch at a time under `flock build/.heavy.lock`).
 
-Status: **Stage 2 (implementation) in progress** -- groups A, B, F implemented and verified (below); C, D, E remain.
+Status: **Stage 2 (implementation) in progress** -- groups A, B, F, C, E implemented (below); D (Well of Lost Dreams) remains.
 
 ## Stage 1 — coverage (2026-12-01)
 
@@ -55,6 +55,9 @@ Integrator #1 (2026-12-02):
 | Ancestor's Prophet | 3 | `PermAbilityMode::TapSubtypeLifegain` on the Captivating Vampire tap-five machinery: searched five-body axis (count vectors over identity classes), sick bodies and itself pay, ONE GainLife(10) event; Prophet-only classification files a below-gate Speaker as live-{T}; second activation via site 9 (`kActTapSubtypeLive`); viewer `tapgain=` + five `target` prompts. test_ancestors_prophet 13/13; Vampires/Speaker/Martyr/Colossus unit suites + 62 scenarios green. |
 | Speaker of the Heavens (gap) | 2 | Gate already re-read mid-main via site 9 (MTG_BP_SPEAKER_GATE); Prophet's activation now counts as a gain (`PlanActionMayGainLife`); stale card note rewritten. Scenarios `clerics_prophet_then_speaker_same_main` T6, `clerics_warden_casts_cross_speaker_gate` T6. |
 | ClericsProvider (Stage 4a) | -- | Own provider (DeckProvider base, not Soldiers), routed FIRST (above soldiers/critter; Glowrider's tax alone would route to soldiers). Restricted M2 = Speaker clause (MTG_SPEAKER_M2) OR live Prophet (`MTG_CLERICS_PROPHET_M2`, default ON, PROVISIONAL -- USER's call). `clerics_m2_prophet_speaker` T6 vs `_off` control T7. Only decks/Clerics + the fixture deck carry the signature cards. |
+
+| Westvale Abbey // Ormendahl | 3 | Token on the tap_token family (+ `tap_token_life_cost`; life is a cost, legal at life >= 1) with the source's own-mana debit (correctness fix for every tap-token source: the Abbey's own {C} no longer counts toward its own {5}). Transform = `PermAbilityMode::TapSacTransform`: {T} before {5}; the five bodies SEARCHED (count vectors over full-identity readiness classes, sound readiness-dominance fold, no width cap; engine only ORDERS variants); simultaneous sacrifice (`SacrificeTogether`); same-object face swap, untap, haste, legend rule (+ legend-keep fan); site 9 key `kActTapSacTransform`; viewer `transform=` + five `sacrifice` prompts. test_westvale_abbey 14/14; full mtg-test 4466/4466. Not built: opponent-end-step window; same-plan arrivals reach the transform through a site-9 re-plan rather than as hypothetical bodies. |
+| ClericsProvider M2 (Westvale) | -- | `MTG_CLERICS_WESTVALE_M2` DEFAULT ON, PROVISIONAL (USER's call): the restricted post-combat main opens for a payable Abbey and admits its token tap + transform variants; main 1 keeps both. `clerics_westvale_attack_then_transform` T5 vs `_off` T6. |
 
 Engine fixes riding Group B (correctness, all decks): an opponent spawn exiled by the O-Ring resolver is a TOKEN and
 ceases to exist (it used to be parked and returned); the resolver now runs the leave refreshes (devotion, type statics,
@@ -107,6 +110,9 @@ TurnSolver.cpp, cards.json, main.cpp) + `010ede57f` (test fix) + `75ee41079` (Sc
 - **Ancestor's Prophet (PARTIAL)** -- no in-combat activation window (tapping vigilant attackers after declaration,
   before damage; Bloodline Keeper combat-window precedent). Prophet sets `deck_has_tap_steal`, which also disables the
   audit-only goal fold for Clerics (perf only).
+
+- **Westvale Abbey (PARTIAL)** -- no opponent-end-step activation window (weakly better than main 2 for the transform:
+  surviving Wardens gain from the opponent's spawns). No lossy "weakest five" body prune (not built).
 
 ## Approved deferrals
 
