@@ -54,9 +54,16 @@
 // game is a control-mode replay (GameState::ctrl_block != 0): the goldfish opponent never blocks, so the bit would
 // have no reader there, and writing it would only split sim keys -- every goldfish / 2HG / viewer game is
 // therefore byte-identical by construction. Read only by ctrlblock::EvasionOf (ai/Blocking.cpp).
+// Does the passive opponent (the control deck in a control-mode replay) BLOCK in this game? GameState::ctrl_block's
+// low nibble is 1 + ctrlblock::Policy (ai/Blocking.h): 0 = blocking off, 1 = Policy::None (bodies on the battlefield,
+// never blocking: the arm-(c) control), 2 = Policy::Rule. Every "the opponent never blocks" premise (an evasion
+// grant is inert, so a prune / fold may drop it) holds unless this is true. (A `block:R:i` pin under Policy::None
+// would still declare in the real game; no driver arm combines the two.)
+inline bool CtrlDefenderBlocks(const GameState& state) { return (state.ctrl_block & 0x0F) > 1; }
+
 inline void GrantTempEvasion(const GameState& state, Permanent& p, std::uint16_t bits)
 {
-    if (state.ctrl_block == 0) { return; }
+    if (!CtrlDefenderBlocks(state)) { return; }
     constexpr std::uint16_t kTempable = CardParams::kEvTrample | CardParams::kEvFlying | CardParams::kEvMenace
                                       | CardParams::kEvUnblockable;
     p.temp_evasion = static_cast<std::uint8_t>(p.temp_evasion | (bits & kTempable));
@@ -35521,8 +35528,8 @@ inline void ApplyTrickPayload(GameState& state, int controller, const CardDefini
     if (pp.grants_temp_double_strike) { tgt.temp_double_strike = true; }
     // Evasion riders for control-mode blocking (Fists of Flame / Ancestral Anger / Berserk: trample; Temur Battle
     // Rage's FEROCIOUS trample, "if you control a creature with power 4 or greater", checked as it resolves).
-    // GrantTempEvasion is a no-op outside a control replay (ctrl_block == 0).
-    if (state.ctrl_block != 0)
+    // GrantTempEvasion is a no-op unless the opponent blocks (CtrlDefenderBlocks).
+    if (CtrlDefenderBlocks(state))
     {
         GrantTempEvasion(state, tgt, pp.trick_grants_evasion);
         if (pp.trick_grants_evasion_ferocious != 0)

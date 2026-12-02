@@ -1200,9 +1200,9 @@ void MerfolkTurnsProvider::TapTargetPumpTargets(const GameState& state, const Pe
     // The passive opponent never blocks, so Passage's unblockable rider is inert.
     // Its source is a land: tapping it cannot trigger Deeproot Pilgrimage.
     // Spending {4} and tapping that land cannot improve this deck's goldfish state.
-    // NOT in a control-mode replay (GameState::ctrl_block != 0): there the opponent BLOCKS, so "can't be blocked"
+    // NOT when the opponent BLOCKS (CtrlDefenderBlocks: a control-mode replay with a blocking policy), where "can't be blocked"
     // is live (Permanent::temp_evasion, ctrlblock::EvasionOf) and the premise is false.
-    if (!DecisionUnpruned(UnprunedGate::XSpell) && state.ctrl_block == 0
+    if (!DecisionUnpruned(UnprunedGate::XSpell) && !CtrlDefenderBlocks(state)
         && source.card.m_name == "Rogue's Passage") { targets.clear(); }
     static const bool control_on = EnvOn("MTG_MERFOLK_CONTROL_ABILITY_PRUNE", true); // DEFAULT ON; =0 restores full choice
     if (!control_on || HumanPlayActive() || DecisionUnpruned() || targets.empty()) { return; }
@@ -1310,20 +1310,21 @@ void MerfolkTurnsProvider::TapTargetPumpTargets(const GameState& state, const Pe
 //     counters): the passive opponent never blocks, so WHICH Merfolk gets "can't be blocked" changes
 //     nothing on the board, and the source itself is always a legal battlefield Merfolk target -- a
 //     same-plan pin is the same board as that pin under a stricter subset. Folded away.
-//   Both "never blocks" premises (Passage, Sovereign) are false in a control-mode replay (GameState::ctrl_block
-//   != 0: the opponent blocks and the grant is live), so neither applies there.
+//   Both "never blocks" premises (Passage, Sovereign) are false when the opponent blocks (CtrlDefenderBlocks: a
+//   control-mode replay with a blocking policy, where the grant is live; under Policy::None they hold), so
+//   neither applies there.
 void MerfolkTurnsProvider::TapTargetPumpSamePlanTargets(const GameState& state, const Permanent& source,
                                                         bool, std::vector<int>& hand_targets) const
 {
     if (hand_targets.empty() || HumanPlayActive()) { return; }
     const std::string& name = source.card.m_name.str();
-    if (!DecisionUnpruned(UnprunedGate::XSpell) && state.ctrl_block == 0 && name == "Rogue's Passage")
+    if (!DecisionUnpruned(UnprunedGate::XSpell) && !CtrlDefenderBlocks(state) && name == "Rogue's Passage")
     { hand_targets.clear(); return; }
     if (DecisionUnpruned()) { return; }
     static const bool control_on = EnvOn("MTG_MERFOLK_CONTROL_ABILITY_PRUNE", true);
     if (control_on && name == "Silvergill Douser") { hand_targets.clear(); return; }
     const CardDefinition* d = CardDatabase::Instance().LookupCached(source.card);
-    if (d != nullptr && state.ctrl_block == 0 && d->params.tap_target_pump_grants_unblockable
+    if (d != nullptr && !CtrlDefenderBlocks(state) && d->params.tap_target_pump_grants_unblockable
         && d->params.tap_target_pump_power == 0
         && d->params.tap_target_pump_tough == 0 && d->params.tap_target_pump_power_per_subtype.empty()
         && d->params.tap_target_pump_per_subtype_both.empty()
@@ -7775,7 +7776,7 @@ bool WolfRunPowerUnread(const GameState& s, int me)
 {
     // A control-mode replay BLOCKS (GameState::ctrl_block): which attacker carries +X and trample matters, so the
     // target fold's premise (b) is false there and neither fold applies.
-    if (s.ctrl_block != 0) { return false; }
+    if (CtrlDefenderBlocks(s)) { return false; }
     auto reads = [](const CardDefinition* d)
     {
         if (d == nullptr) { return false; }

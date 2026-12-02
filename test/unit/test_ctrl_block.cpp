@@ -1032,3 +1032,23 @@ TEST_CASE("ctrl_block rule: the memoised RulePlan declares exactly what the unme
     }
     CHECK(with_blocks > 1000);   // the boards exercise the rule, not just empty declarations
 }
+
+TEST_CASE("ctrl_block: Policy::None keeps every 'the opponent never blocks' premise (CtrlDefenderBlocks)")
+{
+    // Arm (c) of the v2 replay: bodies on the battlefield, never blocking. An evasion grant is inert there, exactly as
+    // in goldfish, so it is not written (no sim-key split) and the never-blocks prunes (Rogue's Passage, Merfolk
+    // Sovereign, the Wolf Run fold) stay on. Only a blocking policy lifts them.
+    GameState s = CbFresh(0);
+    CHECK_FALSE(CtrlDefenderBlocks(s));
+    s.ctrl_block = 1 + static_cast<std::uint8_t>(ctrlblock::Policy::None);
+    CHECK_FALSE(CtrlDefenderBlocks(s));
+    s.ctrl_block = 1 + static_cast<std::uint8_t>(ctrlblock::Policy::None) | ctrlblock::kAttackAll;
+    CHECK_FALSE(CtrlDefenderBlocks(s));
+    const int a = CbCreature(s, "2/2", 2, 2, 101, 0);
+    GrantTempEvasion(s, s.battlefield[static_cast<std::size_t>(a)], CardParams::kEvTrample);
+    CHECK(s.battlefield[static_cast<std::size_t>(a)].temp_evasion == 0);
+    s.ctrl_block = kCbRule;
+    CHECK(CtrlDefenderBlocks(s));
+    GrantTempEvasion(s, s.battlefield[static_cast<std::size_t>(a)], CardParams::kEvTrample);
+    CHECK(s.battlefield[static_cast<std::size_t>(a)].temp_evasion == CardParams::kEvTrample);
+}

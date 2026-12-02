@@ -336,14 +336,21 @@ TEST_CASE("evasion: until-EOT grants are written ONLY in a control replay (Grant
         CHECK(EvAt(s, a).temp_evasion == 0);
         CHECK(EvAt(s, a).temp_power_bonus == 2);
     }
-    GameState s = EvFresh();
+    {
+        // Policy::None (bodies out, never blocking): the grant is inert as in goldfish, so it is not written either.
+        GameState n = EvFresh();
+        const int a = EvBody(n, "a", 2, 2, 101, 0);
+        ResolveCastTriggerTeamPump(n, 0, 2, 2, "Decimator of the Provinces", CardParams::kEvTrample);
+        CHECK(EvAt(n, a).temp_evasion == 0);
+    }
+    GameState s = EvFresh(1 + static_cast<std::uint8_t>(ctrlblock::Policy::Rule));
     const int a = EvBody(s, "a", 2, 2, 101, 0);
     const int b = EvBody(s, "b", 2, 2, 102, 0);
     ResolveCastTriggerTeamPump(s, 0, 2, 2, "Decimator of the Provinces", CardParams::kEvTrample);   // Decimator
     CHECK(Has(s, a, CardParams::kEvTrample));
     CHECK(Has(s, b, CardParams::kEvTrample));
     // Raggadragga's +7/+7 and trample on one target.
-    GameState r = EvFresh();
+    GameState r = EvFresh(1 + static_cast<std::uint8_t>(ctrlblock::Policy::Rule));
     const int t = EvBody(r, "t", 1, 1, 101, 0);
     const int o = EvBody(r, "other", 1, 1, 102, 0);
     ResolveUntapPumpTarget(r, 0, "Raggadragga, Goreguts Boss", 101, 7, 7, CardParams::kEvTrample);
@@ -384,9 +391,10 @@ TEST_CASE("evasion: Hornet Queen's Insect tokens fly and have deathtouch (etb_cr
     CHECK(insects == 4);
 }
 
-TEST_CASE("evasion: Merfolk Turns' 'the opponent never blocks' prunes hold in goldfish only")
+TEST_CASE("evasion: Merfolk Turns' 'the opponent never blocks' prunes hold unless the opponent blocks")
 {
-    for (std::uint8_t cb : { std::uint8_t{ 0 }, std::uint8_t{ 1 } })
+    // 0 = goldfish, 1 = Policy::None (bodies out, never blocking: the premise holds), 2 = Policy::Rule.
+    for (std::uint8_t cb : { std::uint8_t{ 0 }, std::uint8_t{ 1 }, std::uint8_t{ 2 } })
     {
         GameState s = EvFresh(cb);
         const int passage = EvReal(s, "Rogue's Passage", 301, 0);
@@ -394,7 +402,7 @@ TEST_CASE("evasion: Merfolk Turns' 'the opponent never blocks' prunes hold in go
         MerfolkTurnsProvider prov;
         std::vector<int> targets{ m };
         prov.TapTargetPumpTargets(s, EvAt(s, passage), true, targets);
-        if (cb == 0) { CHECK(targets.empty()); }
-        else         { CHECK(targets.size() == 1); }
+        if (cb < 2) { CHECK(targets.empty()); }
+        else        { CHECK(targets.size() == 1); }
     }
 }
