@@ -1,0 +1,41 @@
+# Clerics analysis — orchestration checkpoint
+
+Ledger: `docs/design/analysis-Clerics.md`. Research drafts (gitignored): `logs/clerics/research/{A..F}.md`.
+Handoffs: `logs/clerics/integrator*-handoff.md`. Box: 12-thread / 10 GB — every build
+`MTG_BUILD_JOBS=4 flock build/.heavy.lock ./build.sh ...`; one build/batch at a time (a -j12 build reloaded VSCode
+2026-12-02 ~02:00 UTC).
+
+## Stage status (2026-12-02 ~02:30 UTC)
+- Stage 1 coverage: done (9 missing + Cavern type gap + stale Speaker note).
+- Stage 2 research: done for all groups (A small cards, B Fiend Hunter/Relic-Warder, C Prophet+Speaker,
+  D Well of Lost Dreams, E Westvale Abbey, F Cavern type).
+- Groups A+B+F: committed in primary checkout (`f27953bba`, `207bda680`); agent **1b** verifying (build, unit
+  tests, audits, SMOKE byte-identity, reference replay). Uncommitted EE O-Ring test edits are 1b's.
+  Expected smoke mover: Merfolk Turns (Cavern can't pay Seahunter's {U} — rules fix).
+- Group C + ClericsProvider: worktree `.claude/worktrees/agent-a7e1f6f86d893b739` (branch
+  `worktree-agent-a7e1f6f86d893b739`, checkpoint `7072460b7` on base `207bda680`); agent **2b** building/testing.
+  Provider routed first (above soldiers/critter), derived from base DeckProvider; restricted M2 lever
+  `MTG_CLERICS_PROPHET_M2` default ON (provisional).
+
+## Next steps (orchestrator)
+1. When 1b reports: review smoke movers; accept smoke GT only after every mover is explained (Merfolk Turns).
+2. When 2b reports: rebase the worktree commits onto the primary branch (never merge), rebuild, smoke
+   (Vampires / Colossus Hammer / Martyr Lifegain must be byte-identical).
+3. Integrate group E (Westvale Abbey, `research/E.md`) then group D (Well, `research/D.md`), serially, each by a
+   fresh Opus agent briefed with MTG_BUILD_JOBS=4 + heavy lock + 250K handoff rule.
+4. Then Stage 3 (coverage re-run), Stage 4 (profile via analyze_deck.py, provider_audit), 4-bis/5j suite
+   membership (cost gate vs Hinata, all three tiers), Stage 5 (verify_deck.py, nonconv/fd-diverge, multi-depth,
+   leaf tie-break check, claude-play sweep ~15-20 Opus/Claude agents, viewer audit), Stage 6 report.
+5. Push via `scripts/push_queue.py` (slow box: join at most once per 4 h), one batch.
+
+## Open USER questions (defaults taken, keep repeating in reports)
+- Provisional deferrals: Master Apothecary activation, Battletide Alchemist prevention, Soltari Visionary
+  enchantment trigger, Hunter/Relic-Warder ETB/LTB stack race.
+- Cavern of Souls names Cleric in Clerics (God would let Cavern colour pay Heliod) — provider one-option pick.
+- Prophet in restricted main 2 (`MTG_CLERICS_PROPHET_M2`, default ON); Prophet in-combat activation window not
+  modelled (disclosed gap).
+- Westvale: restricted main 2 (default ON, provisional); opponent end-step window (not built); any "weakest five"
+  prune (lossy, OFF).
+- Well: does the Visionary playout ruling ("if nothing else uses the mana, draw") extend to Well? Default yes in
+  main/combat, decline at upkeep.
+- Spawns exiled by O-Ring/Hunter now cease to exist (follows the engine's token convention; changes O-Ring play).
