@@ -4,7 +4,7 @@ Deck: `decks/Clerics/Clerics.cod` (60, mono-white Cleric lifegain; no sideboard)
 Started 2026-12-01 on branch `phase-1-2-deck-analyzer` (base d4045acb1). Box: 12-thread / ~10 GB
 (the slow box: one heavy build/batch at a time under `flock build/.heavy.lock`).
 
-Status: **Stage 2 (implementation) in progress.**
+Status: **Stage 2 (implementation) in progress** -- groups A, B, F implemented and verified (below); C, D, E remain.
 
 ## Stage 1 — coverage (2026-12-01)
 
@@ -56,6 +56,38 @@ Integrator #1 (2026-12-02):
 Engine fixes riding Group B (correctness, all decks): an opponent spawn exiled by the O-Ring resolver is a TOKEN and
 ceases to exist (it used to be parked and returned); the resolver now runs the leave refreshes (devotion, type statics,
 reconfigure, orphaned Auras, Athreos, permanent-left flag).
+
+### Stage-2 verification of groups A, B, F (integrator #1b, 2026-12-02)
+
+Tree: `f27953bba` (A) + `207bda680` (F + B, one commit; not split -- the two share hunks in SpellEffects.h,
+TurnSolver.cpp, cards.json, main.cpp) + `010ede57f` (test fix) + `75ee41079` (Scryfall snapshot). Unpushed.
+
+- **Build**: full Release build green (mtg, mtg-analyze, mtg-test), no compile errors.
+- **Unit**: the two new files 18/18 (526 assertions); the Cavern / Fiend Hunter / Relic-Warder / O-Ring /
+  Enchanted Evening / Merfolk / Giada filter 72/72 after the fix below; whole `mtg-test` **4439/4439**.
+  Fix: three Enchanted Evening cases (`lock1` Opalescence SBA death, `lock35` Calming Verse sweep-self and Force of
+  Vigor) used an opponent SPAWN as the O-Ring target to test the linked RETURN. A spawn is a token, so under the
+  spawn-token fix it ceases to exist; the cases now exile a nontoken opponent creature (number below
+  `kFirstOppSpawnNumber`) and keep every return assertion (`010ede57f`).
+- **Card audits**: `audit_card_costs.py` rc 0 (761/761 compared, all match). `audit_card_fields.py --update` added the
+  six new cards to `scryfall_reference.json` (HTTP 429 on 245 unrelated cards, entries kept); the offline audit rc 0
+  (968 cards, hard fields match; oracle_text divergences advisory as usual).
+- **Smoke** (Release, `MTG_PGO=0`, 12 threads, makespan 79.6 min): **261/263 byte-identical**, including every other
+  Cavern deck (Beasts, Elves, Goblins, Minotaur, Slivers, Soldiers: identity fold) and Knights (Oblivion Ring). The
+  two movers are both Merfolk Turns, the expected rules fix:
+  - `merfolkturns_smoke_d0_s1001` 5.9040 -> 5.9140: 9 games, 6 slower (gi290 T8 -> loss, gi474 6->8, gi816 5->6,
+    gi852 5->8, gi878 6->8, gi986 6->7) and 3 play-changed at the same turn (gi55, gi330, gi542).
+  - `merfolkturns_smoke_d5_s1001` 5.5300 unchanged, gi55 play-changed (T6 both).
+  - Attribution, every game: the new binary run with `--legacy-cavern-type` reproduces the smoke-baseline snapshot's
+    per-turn line EXACTLY in all 10 games, and the first divergence is always a **Seahunter** cast ({2}{U}{U}, a Human
+    Mercenary) that the old "any creature" Cavern paid with its {U} and Cavern naming Merfolk now cannot (e.g. gi542:
+    Cavern + Sol Ring + Island on T2). Seahunter is cast a turn later; d0's greedy line loses tempo (the slowdowns).
+    A rules-correct change, nothing to fix. GT NOT accepted (the orchestrator's call).
+- **Reference replay** (`viewer_protocol_check.py --strict`, the 143 references of every Cavern / O-Ring deck:
+  Merfolk Turns, Knights, Slivers, Goblins, Elves, Beasts, Minotaur, Soldiers; Enchanted Evening has none): 50 ok,
+  93 repaired (informational), **0 play-drift, 0 board-diverged, 0 enum-gap, 0 shuffle-dead, 0 contract-fail**; 0
+  stateless fallbacks in 2238 steps. Every existing reference predates the `cavern_type` stamp and so replays under
+  `--legacy-cavern-type` (the model it was played with).
 
 ## Provisional deferrals (awaiting USER sign-off)
 
