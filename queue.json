@@ -2,11 +2,10 @@
  "entries": [
   {
    "branch": "wip/wf-mystical-blue",
-   "head_since": "2026-12-02T05:12:54Z",
-   "heartbeat": "2026-12-02T05:15:10Z",
+   "head_since": "2026-12-02T05:15:42Z",
    "host": "839667a3a15d",
    "id": "839667a3a15d:wip/wf-mystical-blue",
-   "joined": "2026-12-02T05:12:54Z",
+   "joined": "2026-12-02T05:15:42Z",
    "note": "Worldfire Mystical blue reserve: integrated full gate and paired 5k A/B passed"
   }
  ]
