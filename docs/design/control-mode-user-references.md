@@ -42,6 +42,24 @@ in-replay decisions (`docs/design/control-searched-decisions.md`), stage 4 co-si
 * Limitation: the rule sees the gauntlet board only at our cast points and does not plan several turns ahead; it
   is a bracket (rule vs clairvoyant), not the answer.
 
+#### 3.1a Branch tree of our own game (USER 2026-12-02: "Unless maybe we have a way to determine multiple different cast timings and consider both approaches against each opponent, but that also seems like it could be tricky to pull off.")
+
+* Branch our own recorded game ONLY at control-card decision points (castable and not yet cast): typically 1-3 per
+  Enchanted Evening game (Wave, Opalescence). Each branch is a real re-run of our game on the same seed with a
+  one-turn PROVIDER pin ("cast X now" / "X not this turn"; a provider restriction, the search stays free
+  elsewhere), so the mana and development the control spell costs are real in every branch.
+* Every branch's schedule replays against each gauntlet deck. Branches share their prefix up to the split, and the
+  chain-E prefix cells are already per prefix, so only post-split cells are new.
+* Choice between branches, both ends of a bracket: CLAIRVOYANT (best branch per gauntlet deck: upper bound) and a
+  RULE that sees only the gauntlet board up to the split round (e.g. cast the Wave now if their next attack is
+  lethal or near it, else hold): legitimate, since at that round the board is visible.
+* Containment: at most two options per point and two or three points per game (about 3-4 schedules per game);
+  estimated 1.5-2.5x the replay after prefix sharing. A report/calibration-tier tool (section 6), and a label source
+  for the surrogate; not a mulligan-generation scorer.
+* Pilot (proposed, after v2): the Wave only, two branches (as recorded vs earliest castable round) on the 115 games
+  where it was castable, both choice rules. Compare with the audit's no-re-run bound (5.992 -> 5.783, stage-2
+  report 14.7): how much survives once our game pays for the Wave, and how much a non-clairvoyant rule recovers.
+
 ### 3.2 Stage 3: our search values control
 
 * The control deck's search optimises E with a model of the delay (parent stage 3). It then holds or casts by the
