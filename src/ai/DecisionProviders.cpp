@@ -27590,9 +27590,11 @@ DecisionProvider::PutPolicy WallsProvider::PutTargetPolicy(const GameState& s, i
     static const bool s_legend = EnvOn("MTG_WALLS_GSZ_LEGEND", true);
     static const bool s_rules  = EnvOn("MTG_WALLS_GSZ_RULES", true);
     static const bool s_nojad  = EnvOn("MTG_WALLS_GSZ_NO_JADDI");
+    static const bool s_amend  = EnvOn("MTG_WALLS_GSZ_AMENDED");
     const bool legend = heurarm::Flag(heurarm::WALLS_GSZ_LEGEND, s_legend);
     const bool rules  = heurarm::Flag(heurarm::WALLS_GSZ_RULES, s_rules);
     const bool nojad  = heurarm::Flag(heurarm::WALLS_GSZ_NO_JADDI, s_nojad);
+    const bool amend  = rules && heurarm::Flag(heurarm::WALLS_GSZ_AMENDED, s_amend);
     if (!legend && !rules && !nojad) { return pol; }
 
     const unsigned kW = WallsColourBit(Color::White), kU = WallsColourBit(Color::Blue), kG = WallsColourBit(Color::Green);
@@ -27616,7 +27618,8 @@ DecisionProvider::PutPolicy WallsProvider::PutTargetPolicy(const GameState& s, i
         const bool sick = p.card.IsCreature() && p.entered_this_turn && !p.card.HasKeyword(Keyword::Haste);
         if (!p.tapped && !sick) { mana_avail += y; }
     }
-    bool arcades_hand = false, land_drop = false;
+    bool arcades_hand = false, land_drop = false, formation_hand = false, land_in_hand = false;
+    int gsz_hand = 0;
     unsigned hand_land_colours = 0;
     for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
     {
@@ -27624,6 +27627,9 @@ DecisionProvider::PutPolicy WallsProvider::PutTargetPolicy(const GameState& s, i
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
         if (d == nullptr) { continue; }
         if (WallsIsArcades(d)) { arcades_hand = true; }
+        if (IsAssaultFormation(d)) { formation_hand = true; }
+        if (d->params.tutor_to_battlefield_single && d->params.tutor_mv_max_is_x) { ++gsz_hand; }
+        if (d->card.IsLand()) { land_in_hand = true; }
         if (d->card.IsLand() && !d->card.IsCreature() && !d->params.produces.empty())
         {
             hand_land_colours |= WallsSourceColours(*d);
@@ -27642,7 +27648,32 @@ DecisionProvider::PutPolicy WallsProvider::PutTargetPolicy(const GameState& s, i
         const unsigned cols = colours | (drop_open ? hand_land_colours : 0u);
         if (arcades_hand && (cols & (kW | kU | kG)) == (kW | kU | kG) && mana_out + (drop_open && land_drop ? 1 : 0) >= 4)
         { skip_rules |= kWgArcades; }
-        if (!enabler) { skip_rules |= kWgTree | kWgBlossoms | kWgJaddi; }
+        if (!enabler)
+        {
+            skip_rules |= kWgTree | kWgBlossoms | kWgJaddi;
+            // THE AMENDED ARM (MTG_WALLS_GSZ_AMENDED, default OFF; analysis-Walls.md "Amended GSZ target rules"),
+            // from the d8 b0 non-recoveries of the rules arm: 13 of 21 were an early GSZ -> Wall of Blossoms (the
+            // 0/4 + draw digs to the enabler), 5 a Tree on T3 with the enabler following on T4. So Blossoms is
+            // admitted before an enabler is out, and Tree when the enabler is "in place by next turn": an Assault
+            // Formation or Arcades in HAND, or a second GSZ in hand (the one being cast is the first) that can
+            // fetch an Arcades from the library next turn (X = 4: five mana by then -- the mana out now plus a land
+            // in hand).
+            if (amend)
+            {
+                skip_rules &= ~kWgBlossoms;
+                bool arcades_lib = false;
+                if (gsz_hand >= 2)
+                {
+                    for (const Card& c : s.players[static_cast<std::size_t>(controller)].library)
+                    {
+                        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                        if (d != nullptr && WallsIsArcades(d)) { arcades_lib = true; break; }
+                    }
+                }
+                const bool gsz_arcades_next = arcades_lib && mana_out + (land_in_hand ? 1 : 0) >= 5;
+                if (formation_hand || arcades_hand || gsz_arcades_next) { skip_rules &= ~kWgTree; }
+            }
+        }
         else
         {
             if (mana_avail >= 3) { skip_rules |= kWgJaddi; }
@@ -27679,6 +27710,40 @@ DecisionProvider::PutPolicy WallsProvider::PutTargetPolicy(const GameState& s, i
 bool WallsProvider::PutTargetOk(const PutPolicy& pol, const CardDefinition& d) const
 {
     return (WallsGszClass(d) & pol.deck_bits) == 0;
+}
+
+// ---- WallsProvider: Assault Formation's +0/+1 off a main-1 FLOAT (analysis-Walls.md, "Float-funded main-1 toughness
+// pump") -------------------------------------------------------------------------------------------------------------
+// The combat converter (ApplyFirebreathing) spends the mana LEFT at combat on the pump; mana FLOATING in main 1
+// (Overgrown Battlement's GGG paying a {G}) empties when the phase ends (CR 500.4), so only a main-1 activation can
+// turn it into toughness -- which is combat damage here. The counts offered: k = 1 .. ceil(float / the pump's mana
+// value), within the affordable maximum. A count past that is paid wholly from untapped mana the converter can still
+// spend at combat, so it buys nothing the converter does not (a restriction of the count axis, never of the choice
+// to activate: the search branches over every offered count AND over not activating). Only while some creature of
+// ours could still deal combat damage this turn (untapped, not summoning sick): otherwise +0/+1 changes nothing.
+std::vector<int> WallsProvider::MainPhaseTeamPumpCounts(const GameState& s, const Permanent& source,
+                                                        int max_affordable) const
+{
+    const int fl = static_cast<int>(s.floating_mana.Total());
+    if (fl <= 0 || max_affordable < 1 || source.def_absent) { return {}; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(source.card);
+    if (d == nullptr || !d->params.team_pump_cost.has_value()) { return {}; }
+    bool attacker = false;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != source.controller_index) { continue; }
+        if (!q.card.IsCreature() && !q.is_animated) { continue; }
+        if (q.tapped) { continue; }
+        if (q.entered_this_turn && !q.card.HasKeyword(Keyword::Haste) && !q.temp_haste) { continue; }
+        attacker = true;
+        break;
+    }
+    if (!attacker) { return {}; }
+    const int per = std::max(1, d->params.team_pump_cost->ManaValue());
+    const int kmax = std::min(max_affordable, (fl + per - 1) / per);
+    std::vector<int> out;
+    for (int k = 1; k <= kmax; ++k) { out.push_back(k); }
+    return out;
 }
 
 bool SpiritsProvider::OfferOwnNonbasicLandDestroy(const GameState& s, int controller) const

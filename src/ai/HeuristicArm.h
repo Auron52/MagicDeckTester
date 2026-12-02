@@ -1177,6 +1177,7 @@ enum Slot : int
     WALLS_GSZ_LEGEND,         // MTG_WALLS_GSZ_LEGEND  Walls GSZ fetch: no Arcades target while an Arcades is ours (legend rule: the second copy is wasted). DEFAULT ON; =0 -> every target
     WALLS_GSZ_RULES,          // MTG_WALLS_GSZ_RULES  Walls GSZ fetch: the USER's situational target rules (2026-12-02; WallsProvider::PutTargetPolicy). DEFAULT ON (pending the USER after the held-out A/B); =0 -> every target
     WALLS_GSZ_NO_JADDI,       // MTG_WALLS_GSZ_NO_JADDI  Walls GSZ fetch: never Jaddi Offshoot (an A/B arm for the USER: "Jaddi may be possible to fully prune"). DEFAULT OFF
+    WALLS_GSZ_AMENDED,        // MTG_WALLS_GSZ_AMENDED  Walls GSZ fetch: the AMENDED target rules (an A/B arm, 2026-12-02; WallsProvider::PutTargetPolicy): with MTG_WALLS_GSZ_RULES on, Wall of Blossoms is admitted before an enabler is out, and Tree of Redemption also when an enabler (Assault Formation / Arcades) is in HAND or a second GSZ in hand can fetch Arcades next turn. DEFAULT OFF
     COUNT
 };
 
@@ -2298,6 +2299,7 @@ inline const char* Name(int slot)
         "MTG_WALLS_GSZ_LEGEND",
         "MTG_WALLS_GSZ_RULES",
         "MTG_WALLS_GSZ_NO_JADDI",
+        "MTG_WALLS_GSZ_AMENDED",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
