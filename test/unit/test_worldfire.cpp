@@ -555,6 +555,99 @@ TEST_CASE("worldfire: two red suspends and a blue cantrip offer a Bloom-red plan
     }
 }
 
+TEST_CASE("worldfire: Bloom-red plan pays three suspends before Ponder")
+{
+    WorldfireProvider prov;
+    GameState s = WFTutorBase(0);
+    s.m_provider = &prov;
+    s.turn_number = 4;
+    s.deck_has_ondemand_sac = true;
+    s.players[0].lands_played_this_turn = 1;
+    WFPut(s, "Steam Vents", 55);
+    WFPut(s, "Steam Vents", 54);
+    WFPut(s, "Lotus Bloom", 16);
+    s.battlefield.back().entered_this_turn = true;
+    for (int i = 0; i < 5; ++i) { WFPut(s, "Mountain", 300 + i, 1); }
+    s.players[0].hand = {WFCard("Seething Song", 0), WFCard("Irencrag Feat", 1),
+                         WFCard("Worldfire", 2), WFCard("Rift Bolt", 3),
+                         WFCard("Keldon Halberdier", 4), WFCard("Keldon Halberdier", 5),
+                         WFCard("Ponder", 6), WFCard("Lotus Bloom", 7),
+                         WFCard("Seething Song", 8)};
+    s.players[0].library = Library{};
+    for (const char* name : {"Island", "Mountain", "Island", "Mountain"})
+    { s.players[0].library.push_back(WFCard(name, static_cast<int>(200 + s.players[0].library.size()))); }
+    const bool saved = g_searched_play;
+    TurnSolver::SetSearchedPlay(true);
+    const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+    TurnSolver::SetSearchedPlay(saved);
+    int banked = 0, paid = 0, dropped = 0;
+    std::vector<std::pair<int, int>> ordinary_ponder, banked_ponder;
+    for (const auto& candidate : plans)
+    {
+        if (candidate.actions.size() != 4) { continue; }
+        int suspends = 0;
+        bool cantrip = false;
+        int ponder_keep = -1;
+        for (const Action& a : candidate.actions)
+        {
+            suspends += a.kind == Action::Kind::Suspend
+                && (a.card_name == "Keldon Halberdier" || a.card_name == "Rift Bolt");
+            cantrip |= a.kind == Action::Kind::CastFromHand && a.card_name == "Ponder";
+            if (a.kind == Action::Kind::CastFromHand && a.card_name == "Ponder")
+            { ponder_keep = a.ponder_keep; }
+        }
+        if (suspends != 3 || !cantrip) { continue; }
+        if (candidate.tapmode_choice == 0)
+        {
+            ordinary_ponder.emplace_back(candidate.ponder_choice, ponder_keep);
+            if (EnvOn("MTG_WF_TRIPLE_SUSPEND_BLUE_BANK", true))
+            {
+                CHECK(candidate.land_decided);
+                TurnSolver::Plan undecided = candidate;
+                undecided.land_decided = false;
+                CHECK_FALSE(WorldfireTripleSuspendBlueBankPlan(s, undecided));
+                GameState trial = s;
+                TurnSolver::ApplyPlan(trial, candidate, true);
+                CHECK(std::none_of(trial.players[0].hand.begin(), trial.players[0].hand.end(),
+                                   [](const Card& c) { return c.m_name == "Ponder"; }));
+            }
+        }
+        if (candidate.tapmode_choice != 5) { continue; }
+        banked_ponder.emplace_back(candidate.ponder_choice, ponder_keep);
+        ++banked;
+        GameState trial = s;
+        TurnSolver::ApplyPlan(trial, candidate, true);
+        const bool ponder_left = std::any_of(trial.players[0].hand.begin(), trial.players[0].hand.end(),
+                                             [](const Card& c) { return c.m_name == "Ponder"; });
+        if (ponder_left) { ++dropped; } else { ++paid; }
+    }
+    INFO("banked=", banked, " paid=", paid, " dropped=", dropped);
+    CHECK(banked > 0);
+    CHECK(dropped == 0);
+    std::sort(ordinary_ponder.begin(), ordinary_ponder.end());
+    ordinary_ponder.erase(std::unique(ordinary_ponder.begin(), ordinary_ponder.end()), ordinary_ponder.end());
+    std::sort(banked_ponder.begin(), banked_ponder.end());
+    banked_ponder.erase(std::unique(banked_ponder.begin(), banked_ponder.end()), banked_ponder.end());
+    CHECK(ordinary_ponder == banked_ponder);
+    TurnSolver::Plan p;
+    p.tapmode_choice = 5;
+    for (int i = 3; i < 6; ++i)
+    {
+        Action a; a.kind = Action::Kind::Suspend;
+        a.card_name = s.players[0].hand[static_cast<std::size_t>(i)].m_name;
+        a.hand_index = i;
+        a.cost = WFDef(a.card_name.str()).params.suspend_cost.value();
+        p.actions.push_back(a);
+    }
+    Action ponder; ponder.kind = Action::Kind::CastFromHand;
+    ponder.card_name = "Ponder"; ponder.hand_index = 6;
+    p.actions.push_back(ponder);
+    TurnSolver::ApplyPlan(s, p, true);
+    CHECK(s.players[0].suspended_cards.size() == 3);
+    CHECK(std::none_of(s.players[0].hand.begin(), s.players[0].hand.end(),
+                       [](const Card& c) { return c.m_name == "Ponder"; }));
+}
+
 TEST_CASE("worldfire: Bloom-blue Ponder line can keep blue through a Halberdier payment")
 {
     if (!EnvOn("MTG_WF_PONDER_BLOOM_BLUE_PAY", true)

@@ -16,6 +16,15 @@
 #include <utility>
 #include <vector>
 
+// Worldfire's three red suspend costs plus a blue cantrip on Bloom and two
+// Steam Vents have one payable colour allocation: Bloom red, Vents blue.
+// DEFAULT ON after the 5,000-game A/B removed five misses without moving play; =0 restores the old payment.
+inline bool WfTripleSuspendBlueBankOn()
+{
+    static const bool on = EnvOn("MTG_WF_TRIPLE_SUSPEND_BLUE_BANK", true);
+    return on;
+}
+
 // MTG_FREE_TURNS (DEFAULT ON since 2026-11-22, the USER's design; =0 turns it off) -- the opponent-lockdown FREE TURN rule
 // (docs/design/opponent-lockdown-free-turns.md, core/FreeTurns.h): a passive-opponent turn that ends
 // LOCKED (every head: no land OR no nonland in hand; and no opposing creature) does not advance the

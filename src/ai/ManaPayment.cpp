@@ -9,6 +9,7 @@
 #include "PayLedger.h"            // MTG_PAY_ROLLBACK_AUDIT: the rollback's count-only instrument
 #include "PayRollback.h"          // MTG_PAY_ROLLBACK: the rollback itself (ledger on the state)
 #include "ManaOracle.h"           // MTG_MANA_ORACLE: the scripted-payment hook (null unless the oracle runs)
+#include "EngineFlags.h"          // shared executor/rollout reader for the triple-suspend trial
 #include "../cards/CardDatabase.h"
 #include "../core/SpellEffects.h"
 #include "../core/GameLogger.h"   // g_real_resolution (TEMP MTG_TAPDBG diagnostic)
@@ -18190,6 +18191,37 @@ bool ApplyWorldfirePonderBazaarBank(GameState& state)
         return ApplyEnginePreTap(state, tap).empty();
     }
     return false;
+}
+
+bool WorldfireTripleSuspendBlueBankPlan(const GameState& state, const TurnSolver::Plan& plan)
+{
+    if (!WfTripleSuspendBlueBankOn() || HumanPlayActive()
+        || !plan.land_decided || !plan.land_to_play.empty()
+        || std::strcmp(ResolveProvider(state).Name(), "Worldfire") != 0)
+    { return false; }
+    // Only ready sources controlled by the paying player matter: opponent permanents
+    // and already-tapped cards cannot provide the missing third red or the cantrip blue.
+    int bloom = 0, vents = 0;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != state.active_player_index || p.tapped || p.def_absent) { continue; }
+        if (p.card.m_name == "Lotus Bloom") { ++bloom; }
+        else if (p.card.m_name == "Steam Vents") { ++vents; }
+        else { return false; }
+    }
+    if (bloom != 1 || vents != 2) { return false; }
+    int red_suspends = 0, blue_cantrips = 0;
+    for (const Action& a : plan.actions)
+    {
+        if (a.kind == Action::Kind::Suspend
+            && (a.card_name == "Keldon Halberdier" || a.card_name == "Rift Bolt"))
+        { ++red_suspends; }
+        else if (a.kind == Action::Kind::CastFromHand
+                 && (a.card_name == "Ponder" || a.card_name == "Preordain" || a.card_name == "Brainstorm"))
+        { ++blue_cantrips; }
+        else if (a.kind != Action::Kind::Suspend || a.card_name != "Lotus Bloom") { return false; }
+    }
+    return red_suspends == 3 && blue_cantrips == 1;
 }
 
 bool ApplyWorldfireBloomRedBank(GameState& state)

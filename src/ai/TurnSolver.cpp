@@ -78756,7 +78756,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
     if (plan.tapmode_choice == 2) { ApplyWorldfireBrainstormBlueBank(state); }
     if (plan.tapmode_choice == 3) { ApplyWorldfirePonderBazaarBank(state); }
     if (plan.tapmode_choice == 4) { state.scripted_early_ondemand_crack = true; }
-    if (plan.tapmode_choice == 5) { ApplyWorldfireBloomRedBank(state); }
+    if (plan.tapmode_choice == 5 || WorldfireTripleSuspendBlueBankPlan(state, plan))
+    { ApplyWorldfireBloomRedBank(state); }
     // What this line still owes for casts it has not paid yet, so a mid-line greedy sink (replicate)
     // cannot spend a later cast's mana and get it dropped. Built from the plan's own action costs --
     // the SAME numbers the subset math afforded the plan with -- and decremented in apply_one as each

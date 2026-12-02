@@ -5559,7 +5559,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     if (plan.tapmode_choice == 2) { ApplyWorldfireBrainstormBlueBank(state); }
     if (plan.tapmode_choice == 3) { ApplyWorldfirePonderBazaarBank(state); }
     if (plan.tapmode_choice == 4) { state.scripted_early_ondemand_crack = true; }
-    if (plan.tapmode_choice == 5) { ApplyWorldfireBloomRedBank(state); }
+    if (plan.tapmode_choice == 5 || WorldfireTripleSuspendBlueBankPlan(state, plan))
+    { ApplyWorldfireBloomRedBank(state); }
     // MTG_REAL_PAY_SCRIPT (ManaOracle.h PlanPaymentScript; real play only): when the search's own apply of this plan
     // drops an action the board can pay for, or pays it on a dominated set of taps, the executor pays with the mana
     // oracle's realisation of the same plan. A SAFE hook: each scripted payment is used only while it fits (its bill
