@@ -77,3 +77,25 @@ binary/cards -- restart it from the primary checkout only after checking for unc
   attributed to the tap-token own-mana debit, the only E change Slivers reaches via Sliver Hive -- not proven by an
   off-switch replay). Accepted filtered (`--deck=slivers`, note) `46f8343d1`; check_gt_logs clean.
 - D2 agent (Well) now has the heavy lock for its first build; handoff would be `logs/clerics/integratorD3-handoff.md`.
+
+## Update ~14:30 UTC (pre-compaction)
+- Group D (Well) landed squashed `2f508a2ef`, ledger `62df45c88` (Stage 2 COMPLETE). Smoke on D: 263/263
+  byte-identical (no GT change). Stage 3 coverage clean (19/19 full). Stage 4 profile `ce3a13f29`
+  (NO_COST_INTERACTIONS, discard STATUS_QUO_OK); provider_audit: Clerics -> ClericsProvider cert=NotAssessed
+  (audit FAILs are pre-existing Landfall/Selesnya).
+- VIEWER: running from primary (started ~11:10 UTC, `logs/play/server.log`, backup dir set). USER TOLD it runs.
+- USER played references seeds 1-10: pushed alone on origin tip `5136aa8f5` (references-only commit), local copy
+  `fdb0dca54`. Protocol replay --strict 10/10 ok; ref_bench human 5.2 / search 5.1, 0 short; s7 search T6 vs
+  human T7 = human passed the offered T5 main-2 Speaker Angel (vigilance+lifelink lifted life to 27) -- not a bug.
+  Bench row committed `6360d0c80` (merged clerics row only: a --json run drops 13 other decks' rows as orphans --
+  deck_registry key drift e.g. critterlifegain vs critter_lifegain; pre-existing, not ours; tell USER).
+- 4-bis: rows added to test/regression_cases.sh (UNCOMMITTED): clerics smoke/regression/overnight (lhc shape) +
+  clerics2hg smoke + backstop rows. RUNNING: `suite_gate.py --cost decks/Clerics` under heavy lock, log
+  `logs/clerics/S4bis-cost.log`, marker `logs/clerics/S4bis-cost.DONE`.
+- NEXT: if <=3x Hinata: run each tier for clerics alone (`regression.sh --<tier> --deck=clerics,clerics2hg`),
+  accept with the SAME filter, check_gt_logs, commit. Then Stage 5: claude-play sweep (brief
+  `logs/clerics/sweep-brief.md`, ~16 Opus agents, seeds 50001.., launch only when no timing run is going; check
+  the --claude-play command once first), verify_deck.py, nonconv/fd-diverge, multi-depth, leaf tie-break 5c2,
+  viewer audit 5h, discard 5i, site-10 canon-audit root cause (75 untestable at apply@129826 without Well).
+  Then Stage 6 report, push batch via push_queue (join once), then USER: "when all of those are finished, start
+  the mulligan profile" (`mullgen.sh run decks/Clerics`, alone on the box, after suite membership).
