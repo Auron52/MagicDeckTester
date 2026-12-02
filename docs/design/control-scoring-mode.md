@@ -1152,6 +1152,40 @@ not seen by the defender's rule.
   reports whether those pumps changed the attackers (`pumped`) and whether the rule's declaration on the snapshot
   differs (`pump_differs`).
 
+**Validation (2026-12-02, 384 cells, `logs/control-mode/holdback/` in the `ctrl-holdback` worktree; scratch
+`build/scratch/control-mode/holdback/sweepC`).** EE game schedules with bodies on (`ee_sched_bodies.json`, the sanity
+read's method: a body out at or before the gauntlet's stage-2 kill, no lock piece, headline arm reserve2 / lands), 20
+random cells for each of Goblins, Kithkin, Elves, Knights, Zombies, Soldiers, Minotaur, Vampires, Boars, Angels, Merfolk
+Turns (gi 0 excluded: its known 6-22 min per-cell tail), Merfolk, Slivers, White Knights, Stompy, Pirates, Spirits,
+Beasts, plus 6 each of Dragons, Giants, Morph, Red Elementals for the pump census. Kill round of the gauntlet deck
+(no kill by 15 = 16; LOWER is better for the attacker). Arms: `oldbin` = the pre-audit binary (old 2:1 rule, old trade
+value), `old` = the 2:1 rule on this binary (keyword audit in), `new` = the clock, `all` = attack with everything,
+`clair` = the clairvoyant attack sweep from `new`'s line (round by round; alternatives incl. "attack-all from here
+on"), `best` = the earliest kill any arm found (the greedy sweep can miss a line an arm finds).
+* Mean kill round: none 5.042, oldbin 6.456, old 6.469, **new 6.318**, all 6.552, clair 6.281, best 6.234.
+* Share of the clairvoyant gain recovered, `(all - X) / (all - best)`: oldbin 0.30, old 0.26, **new 0.74**, clair 0.85.
+* New vs old per cell: better in 31, worse in 4 (none by more than one round). The keyword audit alone (oldbin ->
+  old) moved 3 cells (White Knights / Red Elementals), net +0.013 rounds for the defender.
+* Per deck (mean none | oldbin | old | new | all | clair | best): Zombies 5.05 | 9.50 | 9.50 | 9.30 | 9.55 | 9.30 |
+  9.30; White Knights 4.45 | 7.10 | 7.30 | 6.30 | 7.35 | 6.30 | 6.15; Merfolk Turns 6.15 | 8.80 | 8.80 | 8.70 | 9.00 |
+  8.60 | 8.50; Minotaur 5.30 | 7.30 | 7.30 | 7.30 | 7.15 | 6.95 | 6.95; Kithkin 4.90 | 6.85 | 6.85 | 6.50 | 7.95 |
+  6.50 | 6.50; Vampires 4.55 | 5.85 | 5.85 | 5.35 | 5.80 | 5.30 | 5.30; the full table is the sweep summary.
+* Grind (the attacker sends a threatened creature 3+ rounds in a row): old 7 of 384, **new 3**, all 38, clair 4.
+* Cost: wave-0 cpu new 266 s vs old 284 s vs none 256 s over the 384 games (the projection is cheap; games end sooner).
+* `MTG_CTRL_CLOCK_SWINGS` (kill within N attacking turns regardless of attrition): 2 (default, the USER's number)
+  6.318; 3 or 4: 6.302 (6 cells better, 0 worse); 8: 6.312 (6 better, 3 worse). **USER question, default kept at 2.**
+* Where `new` is still > 1 round behind `best` (4 of 384), root causes: Minotaur gi 35 (a 5-swing clock that keeps a
+  survivor connecting -- held forever, unwon; swings 8 fixes it but costs 3 other cells); Merfolk gi 10 (the win needs
+  Tide Shaper's KICKED ETB turning our land into an Island for Lord of Atlantis's islandwalk: evasion from HAND, which
+  the on-board credit does not see -- disclosed, not built); Merfolk Turns gi 35 (extra turns: several attacks in one
+  round, which a per-turn projection does not model); Minotaur gi 8 (a one-attacker hold mask the clairvoyant found).
+  Two RULE defects the sweep found were fixed before this run: battle cry / team attack triggers missing from the
+  projection (White Knights gi 28), and the hold-set fixpoint (Pirates gi 22).
+* Pump census (the order the USER let slide): 7,338 real-game declare-blockers steps under the rule; an instant-speed
+  pump (or a later attack trigger -- the window also holds Raubahn's / Skyhunter's attach triggers, an over-count)
+  changed an attacker in 29 (Dragons 18, Giants 6, Boars 5); the rule's declaration on the unpumped board differed in
+  **0**. Measured cost of the accepted order on this sample: nil.
+
 ### 5.7 Counters in goldfish decks: Remand (tempo) and Memory Lapse (control) (USER example, 2026-11-27)
 
 USER, verbatim: "For example cards like Remand and Memory Lapse are both very strong, but have been heavily

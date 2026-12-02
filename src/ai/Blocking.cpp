@@ -1092,7 +1092,7 @@ std::vector<int> NumbersOf(const GameState& g, const std::vector<int>& idx)
 // `triggered`: the first combat's declare-attackers triggers are already on `g` (TeamHeld applied them to judge the
 // threat); `eoc0` = the tokens of those triggers that leave at end of combat.
 ClockProjection ProjectFrom(GameState& g, int me, std::vector<int> atk_nums, bool triggered,
-                            std::vector<int> eoc0 = {})
+                            std::vector<int> eoc0 = {}, int horizon = kClockHorizon)
 {
     ClockProjection out;
     const int defender = 1 - me;
@@ -1105,7 +1105,7 @@ ClockProjection ProjectFrom(GameState& g, int me, std::vector<int> atk_nums, boo
             && !p.card.HasKeyword(Keyword::Defender) && CombatPowerOf(p, g) > 0)
         { later.push_back(p.card.m_number); }
     }
-    for (int t = 0; t < kClockHorizon; ++t)
+    for (int t = 0; t < horizon; ++t)
     {
         if (t > 0)
         {
@@ -1243,10 +1243,11 @@ std::vector<int> TeamHeld(const GameState& s, int me, const AttackOracle& oracle
         if (!threatened.empty())
         {
             GameState g0 = g;
-            const ClockProjection pr = ProjectFrom(g, me, NumbersOf(g, atk_idx), /*triggered=*/true, eoc);
             // MTG_CTRL_CLOCK_SWINGS (measurement lever for the validation sweep, default 2 = the USER's "2 turns"):
-            // how many attacking turns may the kill take regardless of attrition.
+            // how many attacking turns may the kill take regardless of attrition (the horizon grows to match).
             static const int s_swings = EnvInt("MTG_CTRL_CLOCK_SWINGS", 2);
+            const ClockProjection pr = ProjectFrom(g, me, NumbersOf(g, atk_idx), /*triggered=*/true, eoc,
+                                                   std::max(kClockHorizon, s_swings));
             const bool pays = pr.kill >= 0 && (pr.kill <= s_swings - 1 || pr.light);
             if (!pays)
             {
