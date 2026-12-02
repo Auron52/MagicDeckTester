@@ -696,6 +696,8 @@ TEST_CASE("Walls GSZ fetch: the legend fold, Arcades castable from hand, the wit
         heurarm::t_arm[heurarm::WALLS_GSZ_NO_JADDI] = -1;
         CHECK(WPos(a, "Jaddi Offshoot") < 0);
     }
+}
+
 // ---- the HUMAN-PLAY main-phase team pump (ActivatePump mode 9; USER 2026-12-02) ---------------------------------
 // "I didn't see the option to use assault formations second ability in the viewer" ... (on keeping Birds home to pay
 // for it) "Okay, then use it before? nothing in here can only be used in combat to my knowledge." The ENUMERATION is
