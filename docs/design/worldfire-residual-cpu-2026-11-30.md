@@ -367,3 +367,27 @@ The queue-held validation (`wf-order-held-gate.out`) passed a 331-worktree refer
 The official fresh PGO block `codex-worldfire-post-blue-order-20261202` completed on games **106,000–110,999** at source tree `3cb6bffc3067`: **51 issues (36 APPLY-DROP, 15 APPLY-DROP-ORDER)**, zero ORACLE-GAP/UNMODELED/CAPPED, and byte-identical oracle-on/off play. Its report is `logs/mana_clean/codex-worldfire-post-blue-order-20261202/report.md`, and `test/mana_clean.json` records it. This is a fresh seed block, not a direct count comparison with the fitted 101,000–105,999 block. Seed **30108029** contributes eight APPLY-DROP-ORDER flags, all on T4 with a Sandstone Needle land drop and Personal Tutor, Brainstorm, Ponder; the oracle witness uses Personal Tutor→Brainstorm→Ponder. The next clusters are 30106451 and 30110490 (four APPLY-DROP each). Reproduce 30108029 at level 3 before adding an order variant; the earlier broad Ponder/Brainstorm reorder slowed wins.
 
 The double-Ponder exact-source full gate (`wf-doubleblue-full-gate.out`) passed the 4,472-case Release unit suite independently and **267/267 smoke** rows. Its full regression stage had **421 pass, 8 fail**, with all seven Worldfire regression rows passing. The failures are the same seven Walls ground-truth rows and ten orphan Clerics viewer references already reproduced with both preceding Worldfire flags disabled. The other 1,022 viewer references showed zero play drift, board divergence or enum gap; both required suboptimal references were beaten. `check_gt_logs.py` found **1,553 consistent logs, zero stale/missing**. The reference safety scan passed across **330** checkouts/worktrees. The Worldfire-scoped gate (`wf-doubleblue-scoped-gate.out`) passed **4/4 smoke, 7/7 regression**, the full scenario stage and **10/10 strict Worldfire viewer references** with zero play drift, board divergence, enum gap or contract failure. This trial is validated for the next queue landing.
+
+### 2026-12-02: preserve Feat red through one Halberdier
+
+Fresh block seed **30107490** T5 has two APPLY-DROPs for a declared Feat in
+Song→Song→Halberdier→Feat lines. The engine spends all seven floating red on
+Halberdier, leaving two red and dropping Feat; the level-3 oracle instead taps
+Saprazzan Skerry for generic and keeps three red plus blue for Feat. The
+`MTG_WF_HALBERDIER_FLOAT_RED` trial makes that exact current payment with three
+red held, commits only if it pays, and requires one Halberdier in hand. The
+single-Halberdier guard is material: the broader trial removed the two oracle
+flags but moved shipped-play game 110063 from turn five to six in a line with
+two Halberdiers. At 4× and 16× search budget that game recovered the baseline
+turn and decision digest; the narrower guard restores it at shipped budget.
+
+On the narrowed source-matched PGO binary (source tree `184b7fe514f5`), the
+paired 5,000-game oracle census for indices **106,000–110,999** moved
+**51→49 actionable misses**, removing exactly the two seed-30107490 Feat
+APPLY-DROPs and adding none. Both arms had zero gaps/caps and byte-identical
+oracle-on/off play. A separate same-binary 5,000-game shipped-play A/B had
+**zero changed win turns or decision digests** (identical `.wins` files);
+both averaged 4.2188 turns and search units moved 118,951,975→118,951,917.
+The focused unit passed 32 assertions, and the Release suite passed
+**4,474/4,474** cases. Full pooled smoke/regression validation is running in
+`build/scratch/wf-red-narrow-both.out`; this candidate is not landed yet.

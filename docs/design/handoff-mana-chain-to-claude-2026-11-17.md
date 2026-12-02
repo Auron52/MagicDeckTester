@@ -1,5 +1,23 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire continuation (2026-12-02 23:00 UTC):** Windows CI for landed
+`341415795` passed. The next narrow payment candidate is locally committed
+as `51755a64f` plus guard refinement `571d4018f` in
+`.claude/worktrees/wf-order-30104968`. It preserves three floated red while
+paying one Keldon Halberdier from a ready Skerry when a visible Feat follows.
+The exact seed 30107490's two Feat drops clear. A broader version made one
+shipped-play game slower; the single-Halberdier guard restores it. On the
+same-source PGO 5,000-game block 106,000–110,999, the narrow candidate moves
+**51→49 issues**, removes only those two signatures, adds none, and maintains
+oracle-on/off play identity. Its direct 5,000-game shipped-play A/B has
+identical per-game win turns and decision digests, 4.2188 average both arms,
+and 118,951,975→118,951,917 search units. Full Release units pass
+4,474/4,474. The pooled smoke/regression gate is running in
+`build/scratch/wf-red-narrow-both.out`; inspect its result, finish held queue
+validation and land the combined batch with `test/mana_clean.json` and these
+records if clean. See the dated Feat-red section in
+`docs/design/worldfire-residual-cpu-2026-11-30.md`.
+
 **Worldfire overnight continuation (2026-12-02 22:00 UTC):** The combined
 double-Ponder blue-bank and Song/Halberdier/Ponder order batch landed as
 `341415795` at 21:11 UTC after held validation (4,473/4,473 unit cases,
