@@ -1,0 +1,19 @@
+{
+ "format": "ctrl-freeze-v1",
+ "version": "v3",
+ "src_tree": "a732552e364138c79ffe54de21b6c0f2cc9f3f3c",
+ "binary": "/workspaces/MagicDeckTester/build/frozen/control-mode/a732552e3641/mtg",
+ "binary_sha256": "d797606ce9b38c7e4cb68d1df5544dd711126caaf4cf44deb50d6f210eedf9c9",
+ "data": {
+  "cards": {
+   "path": "/workspaces/MagicDeckTester/build/frozen/control-mode/a732552e3641/cards.json",
+   "sha256": "001f68b765caef4139008a209e5ce857a99e2718ee4879ae89a243911e141835"
+  },
+  "heuristic_defaults": {
+   "path": "/workspaces/MagicDeckTester/build/frozen/control-mode/a732552e3641/src/ai/data/heuristic_defaults.env",
+   "sha256": "3892412d17225ff0b05eee916c0233e0b92e9682571d69aff7ae3be9020e10bc"
+  }
+ },
+ "note": "v3: v2 + ctrl-block-fix (launch blockers, Policy::None prunes, no-possible-blocker fold; feature/control-mode 20f38eec3); PGO+LTO byte-copy of build/PGO at a732552e364b",
+ "created": "2026-12-02T15:13:24Z"
+}
