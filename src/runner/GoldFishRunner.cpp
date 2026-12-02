@@ -2004,6 +2004,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         // today, so it plays correctly; a future stamp that does must follow transform_back_name.
         bool transform = false, tap_steal = false;
         bool land_ability_loss = false;   // Blood Sun (GameState::deck_has_land_ability_loss)
+        bool gift_creature = false;       // control-mode blocking (GameState::deck_may_gift_creature)
         bool type_statics = false;        // Enchanted Evening / Opalescence (GameState::deck_has_type_statics)
         auto scan = [&](const std::vector<Card>& zone)
         {
@@ -2013,6 +2014,9 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 if (!d) { continue; }
                 if (d->params.garth_copy_ability)             { garth = true; }
                 if (d->params.lands_lose_nonmana_abilities)   { land_ability_loss = true; }
+                if (d->params.taps_spawn_opp_token || d->params.etb_opp_creates_tokens > 0
+                    || d->params.cumulative_upkeep_opp_token || d->params.ltb_exiled_owner_illusion_token
+                    || d->params.pharika_exile_cost.has_value()) { gift_creature = true; }
                 if (d->params.dredge > 0)                    { dredge = true; }
                 if (d->params.keranos_first_draw || d->params.mogis_opponent_upkeep
                     || d->params.klothys_first_main || d->params.ephara_upkeep_draw)
@@ -2193,6 +2197,10 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         // Same reasoning, no lever: a clear bit PROVES no Blood Sun can be on the battlefield, so every
         // LandNonManaAbilitiesSuppressed walk is dead code for that deck (core/LandAbilityLoss.h).
         state.deck_has_land_ability_loss = garth || land_ability_loss;
+        // Same reasoning, no lever: a clear bit PROVES the goldfisher's cards can put no creature on the opponent's
+        // side, which is what lets a control-mode blocking replay drop "can't be blocked" when the defender has
+        // nothing that could block (ctrlblock::BlockerPossibleThisTurn). Read only under a blocking policy.
+        state.deck_may_gift_creature     = garth || gift_creature;
         // THE SELF-GUARD (docs/design/blood-sun-pipeline.md 2.4): a Blood Sun list must not hold a land whose
         // ability Blood Sun removes but no chokepoint gates -- that land would keep playing its ability. Loud, at
         // setup, before any game: the fix is to gate the ability (or drop the land), never to play on.

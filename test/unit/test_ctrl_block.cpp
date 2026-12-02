@@ -1049,6 +1049,7 @@ TEST_CASE("ctrl_block: Policy::None keeps every 'the opponent never blocks' prem
     CHECK(s.battlefield[static_cast<std::size_t>(a)].temp_evasion == 0);
     s.ctrl_block = kCbRule;
     CHECK(CtrlDefenderBlocks(s));
+    CbCreature(s, "blocker", 1, 1, 201, 1);   // a possible blocker (CtrlBlockerPossible), so the grant is live
     GrantTempEvasion(s, s.battlefield[static_cast<std::size_t>(a)], CardParams::kEvTrample);
     CHECK(s.battlefield[static_cast<std::size_t>(a)].temp_evasion == CardParams::kEvTrample);
 }

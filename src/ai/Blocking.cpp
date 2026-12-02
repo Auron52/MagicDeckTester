@@ -171,6 +171,23 @@ bool IsPotentialBlocker(const Permanent& p, int defender)
     return p.controller_index == defender && IsCreatureNow(p) && !p.tapped && !IsGoldfishSpawn(p);
 }
 
+bool BlockerPossibleThisTurn(const GameState& s)
+{
+    if (s.deck_may_gift_creature) { return true; }
+    const int defender = 1 - s.active_player_index;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != defender || IsGoldfishSpawn(p)) { continue; }
+        if (IsCreatureNow(p) || !p.card.IsLand()) { return true; }
+    }
+    for (const Card& c : s.exile)
+    {
+        if (CardIsLinkedExile(c)) { return true; }
+        if (CardIsExileUntilLeaves(c) && ExileUntilLeavesOwner(c) == defender) { return true; }
+    }
+    return false;
+}
+
 bool CanBlock(const GameState& s, const Permanent& blocker, const Permanent& attacker)
 {
     if (!IsPotentialBlocker(blocker, 1 - attacker.controller_index)) { return false; }

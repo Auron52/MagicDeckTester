@@ -1200,9 +1200,10 @@ void MerfolkTurnsProvider::TapTargetPumpTargets(const GameState& state, const Pe
     // The passive opponent never blocks, so Passage's unblockable rider is inert.
     // Its source is a land: tapping it cannot trigger Deeproot Pilgrimage.
     // Spending {4} and tapping that land cannot improve this deck's goldfish state.
-    // NOT when the opponent BLOCKS (CtrlDefenderBlocks: a control-mode replay with a blocking policy), where "can't be blocked"
-    // is live (Permanent::temp_evasion, ctrlblock::EvasionOf) and the premise is false.
-    if (!DecisionUnpruned(UnprunedGate::XSpell) && !CtrlDefenderBlocks(state)
+    // NOT when the opponent may BLOCK (CtrlBlockerPossible: a control-mode replay with a blocking policy whose defender
+    // has, or can still get this turn, a creature), where "can't be blocked" is live (Permanent::temp_evasion,
+    // ctrlblock::EvasionOf) and the premise is false. With no possible blocker the premise holds exactly as here.
+    if (!DecisionUnpruned(UnprunedGate::XSpell) && !CtrlBlockerPossible(state)
         && source.card.m_name == "Rogue's Passage") { targets.clear(); }
     static const bool control_on = EnvOn("MTG_MERFOLK_CONTROL_ABILITY_PRUNE", true); // DEFAULT ON; =0 restores full choice
     if (!control_on || HumanPlayActive() || DecisionUnpruned() || targets.empty()) { return; }
@@ -1310,21 +1311,21 @@ void MerfolkTurnsProvider::TapTargetPumpTargets(const GameState& state, const Pe
 //     counters): the passive opponent never blocks, so WHICH Merfolk gets "can't be blocked" changes
 //     nothing on the board, and the source itself is always a legal battlefield Merfolk target -- a
 //     same-plan pin is the same board as that pin under a stricter subset. Folded away.
-//   Both "never blocks" premises (Passage, Sovereign) are false when the opponent blocks (CtrlDefenderBlocks: a
-//   control-mode replay with a blocking policy, where the grant is live; under Policy::None they hold), so
-//   neither applies there.
+//   Both "never blocks" premises (Passage, Sovereign) are false while a blocker is possible (CtrlBlockerPossible: a
+//   control-mode replay with a blocking policy whose defender has, or can still get this turn, a creature), where the
+//   grant is live; under Policy::None, or with no possible blocker this turn, they hold, so neither applies there.
 void MerfolkTurnsProvider::TapTargetPumpSamePlanTargets(const GameState& state, const Permanent& source,
                                                         bool, std::vector<int>& hand_targets) const
 {
     if (hand_targets.empty() || HumanPlayActive()) { return; }
     const std::string& name = source.card.m_name.str();
-    if (!DecisionUnpruned(UnprunedGate::XSpell) && !CtrlDefenderBlocks(state) && name == "Rogue's Passage")
+    if (!DecisionUnpruned(UnprunedGate::XSpell) && !CtrlBlockerPossible(state) && name == "Rogue's Passage")
     { hand_targets.clear(); return; }
     if (DecisionUnpruned()) { return; }
     static const bool control_on = EnvOn("MTG_MERFOLK_CONTROL_ABILITY_PRUNE", true);
     if (control_on && name == "Silvergill Douser") { hand_targets.clear(); return; }
     const CardDefinition* d = CardDatabase::Instance().LookupCached(source.card);
-    if (d != nullptr && !CtrlDefenderBlocks(state) && d->params.tap_target_pump_grants_unblockable
+    if (d != nullptr && !CtrlBlockerPossible(state) && d->params.tap_target_pump_grants_unblockable
         && d->params.tap_target_pump_power == 0
         && d->params.tap_target_pump_tough == 0 && d->params.tap_target_pump_power_per_subtype.empty()
         && d->params.tap_target_pump_per_subtype_both.empty()
@@ -7774,9 +7775,10 @@ namespace
 {
 bool WolfRunPowerUnread(const GameState& s, int me)
 {
-    // A control-mode replay BLOCKS (GameState::ctrl_block): which attacker carries +X and trample matters, so the
-    // target fold's premise (b) is false there and neither fold applies.
-    if (CtrlDefenderBlocks(s)) { return false; }
+    // A control-mode replay whose defender may BLOCK this turn (CtrlBlockerPossible): which attacker carries +X and
+    // trample matters, so the target fold's premise (b) is false there and neither fold applies. With no possible
+    // blocker this turn the goldfish premises hold unchanged.
+    if (CtrlBlockerPossible(s)) { return false; }
     auto reads = [](const CardDefinition* d)
     {
         if (d == nullptr) { return false; }

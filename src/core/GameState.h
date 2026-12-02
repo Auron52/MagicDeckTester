@@ -1404,6 +1404,15 @@ struct GameState
     // cards, so a DB-wide constant would always be true; this per-game stamp is the real gate. Same
     // discipline: mainboard + sideboard, Garth holds it open, DEFAULT TRUE for an unstamped state.
     bool                     deck_has_chosen_color_pump : 1  = true;  // Gauntlet of Power
+    // CONTROL-MODE BLOCKING (2026-12-02; ai/Blocking.h ctrlblock::BlockerPossibleThisTurn), a BITFIELD in the same
+    // byte: the mainboard or sideboard holds a card that can put a creature onto the OPPONENT's side
+    // (CardParams::taps_spawn_opp_token Forbidden Orchard, etb_opp_creates_tokens Hunted Phantasm,
+    // cumulative_upkeep_opp_token Varchild's War-Riders, ltb_exiled_owner_illusion_token Skyclave Apparition,
+    // pharika_exile_cost Pharika). DECK CONSTANT (StampDeckTraits), never folded; read ONLY under a blocking policy
+    // (CtrlBlockerPossible), so every goldfish game is byte-identical. A clear bit PROVES no defender creature can
+    // arrive mid-turn from the goldfisher's own cards. Garth holds it open. DEFAULT TRUE (an unstamped state keeps
+    // every "the opponent may block" premise live).
+    bool                     deck_may_gift_creature : 1      = true;
     // 2026-11-13 (Spirits), a BITFIELD in the same byte (sizeof(GameState) unchanged): the deck holds a card
     // with each_player_draw_cap_per_turn (Spirit of the Labyrinth). DECK CONSTANT (StampDeckTraits, mainboard
     // + sideboard); arms the per-turn draw cap (core/DrawCap.h: drawcap::CapPerTurn returns 0 at once when it is

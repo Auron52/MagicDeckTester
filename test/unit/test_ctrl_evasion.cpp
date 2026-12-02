@@ -343,9 +343,11 @@ TEST_CASE("evasion: until-EOT grants are written ONLY in a control replay (Grant
         ResolveCastTriggerTeamPump(n, 0, 2, 2, "Decimator of the Provinces", CardParams::kEvTrample);
         CHECK(EvAt(n, a).temp_evasion == 0);
     }
+    // A blocking policy WITH a possible blocker (a defender creature): the grants are written.
     GameState s = EvFresh(1 + static_cast<std::uint8_t>(ctrlblock::Policy::Rule));
     const int a = EvBody(s, "a", 2, 2, 101, 0);
     const int b = EvBody(s, "b", 2, 2, 102, 0);
+    EvBody(s, "blocker", 1, 1, 201, 1);
     ResolveCastTriggerTeamPump(s, 0, 2, 2, "Decimator of the Provinces", CardParams::kEvTrample);   // Decimator
     CHECK(Has(s, a, CardParams::kEvTrample));
     CHECK(Has(s, b, CardParams::kEvTrample));
@@ -353,6 +355,7 @@ TEST_CASE("evasion: until-EOT grants are written ONLY in a control replay (Grant
     GameState r = EvFresh(1 + static_cast<std::uint8_t>(ctrlblock::Policy::Rule));
     const int t = EvBody(r, "t", 1, 1, 101, 0);
     const int o = EvBody(r, "other", 1, 1, 102, 0);
+    EvBody(r, "blocker", 1, 1, 201, 1);
     ResolveUntapPumpTarget(r, 0, "Raggadragga, Goreguts Boss", 101, 7, 7, CardParams::kEvTrample);
     CHECK(Has(r, t, CardParams::kEvTrample));
     CHECK_FALSE(Has(r, o, CardParams::kEvTrample));
@@ -393,16 +396,117 @@ TEST_CASE("evasion: Hornet Queen's Insect tokens fly and have deathtouch (etb_cr
 
 TEST_CASE("evasion: Merfolk Turns' 'the opponent never blocks' prunes hold unless the opponent blocks")
 {
-    // 0 = goldfish, 1 = Policy::None (bodies out, never blocking: the premise holds), 2 = Policy::Rule.
-    for (std::uint8_t cb : { std::uint8_t{ 0 }, std::uint8_t{ 1 }, std::uint8_t{ 2 } })
+    // 0 = goldfish, 1 = Policy::None (bodies out, never blocking: the premise holds), 2 = Policy::Rule with a defender
+    // creature (a possible blocker: the premise is false), 3 = Policy::Rule with NO possible blocker (the premise
+    // holds again: CtrlBlockerPossible).
+    for (int mode : { 0, 1, 2, 3 })
     {
-        GameState s = EvFresh(cb);
+        GameState s = EvFresh(static_cast<std::uint8_t>(mode == 3 ? 2 : mode));
         const int passage = EvReal(s, "Rogue's Passage", 301, 0);
         const int m = EvBody(s, "merfolk", 2, 2, 101, 0, {}, { "Merfolk" });
+        if (mode == 2) { EvBody(s, "blocker", 1, 1, 201, 1); }
         MerfolkTurnsProvider prov;
         std::vector<int> targets{ m };
         prov.TapTargetPumpTargets(s, EvAt(s, passage), true, targets);
-        if (cb < 2) { CHECK(targets.empty()); }
-        else        { CHECK(targets.size() == 1); }
+        if (mode != 2) { CHECK(targets.empty()); }
+        else           { CHECK(targets.size() == 1); }
+    }
+}
+
+TEST_CASE("evasion: no possible blocker this turn keeps the 'never blocks' folds under a blocking policy (BlockerPossibleThisTurn)")
+{
+    const std::uint8_t rule = 1 + static_cast<std::uint8_t>(ctrlblock::Policy::Rule);
+    {
+        // The Forest deck is stamped: it holds no card that can give the opponent a creature.
+        GameState s = EvFresh(rule);
+        CHECK_FALSE(static_cast<bool>(s.deck_may_gift_creature));
+        CHECK_FALSE(ctrlblock::BlockerPossibleThisTurn(s));
+        CHECK_FALSE(CtrlBlockerPossible(s));
+        // The grant is not written: nothing can read it before cleanup.
+        const int a = EvBody(s, "a", 2, 2, 101, 0);
+        GrantTempEvasion(s, s.battlefield[static_cast<std::size_t>(a)], CardParams::kEvUnblockable);
+        CHECK(EvAt(s, a).temp_evasion == 0);
+        // A goldfish spawn never blocks; a land of the defender is no blocker either.
+        Permanent spawn;
+        spawn.card.m_name = "1/1 Creature";
+        spawn.card.RehashName();
+        spawn.card.AddType(CardType::Creature);
+        spawn.card.m_power = 1;
+        spawn.card.m_toughness = 1;
+        spawn.card.m_number = GameState::kFirstOppSpawnNumber;
+        spawn.controller_index = 1;
+        spawn.owner_index = 1;
+        spawn.def_absent = true;
+        s.battlefield.push_back(spawn);
+        EvReal(s, "Forest", 401, 1);
+        CHECK_FALSE(ctrlblock::BlockerPossibleThisTurn(s));
+        // Our own creatures are not the defender's.
+        EvBody(s, "ours", 3, 3, 102, 0);
+        CHECK_FALSE(ctrlblock::BlockerPossibleThisTurn(s));
+    }
+    {
+        // A defender creature, TAPPED: still a possible blocker (something could untap it: Merrow Reejerey).
+        GameState s = EvFresh(rule);
+        const int b = EvBody(s, "tapped body", 1, 1, 201, 1);
+        s.battlefield[static_cast<std::size_t>(b)].tapped = true;
+        CHECK(ctrlblock::BlockerPossibleThisTurn(s));
+        CHECK(CtrlBlockerPossible(s));
+    }
+    {
+        // A non-land, non-creature permanent of the defender: treated as one that could become a creature.
+        GameState s = EvFresh(rule);
+        EvReal(s, "Rogue's Passage", 402, 1);   // a land: no
+        CHECK_FALSE(ctrlblock::BlockerPossibleThisTurn(s));
+        EvReal(s, "Deeproot Pilgrimage", 403, 1);   // an enchantment: yes
+        CHECK(ctrlblock::BlockerPossibleThisTurn(s));
+    }
+    {
+        // A defender card exiled until a source of ours leaves comes back mid-turn the moment it does.
+        GameState s = EvFresh(rule);
+        Card c;
+        c.m_name = "EV exiled body";
+        c.RehashName();
+        c.AddType(CardType::Creature);
+        c.m_power = 2;
+        c.m_toughness = 2;
+        c.m_number = 450;
+        c.m_staged_expiry = kExileUntilLeavesBase - (2 * 101 + 1);   // source 101, owner 1 (the defender)
+        s.exile.push_back(c);
+        CHECK(CardIsExileUntilLeaves(c));
+        CHECK(ExileUntilLeavesOwner(c) == 1);
+        CHECK(ctrlblock::BlockerPossibleThisTurn(s));
+        s.exile.back().m_staged_expiry = kExileUntilLeavesBase - (2 * 101 + 0);   // ours: returns to us
+        CHECK_FALSE(ctrlblock::BlockerPossibleThisTurn(s));
+    }
+    {
+        // An unstamped state (default true) and a deck that CAN give the opponent a creature keep the premise false.
+        GameState s = EvFresh(rule);
+        s.deck_may_gift_creature = true;
+        CHECK(ctrlblock::BlockerPossibleThisTurn(s));
+        for (const char* gifter : { "Forbidden Orchard", "Hunted Phantasm", "Varchild's War-Riders",
+                                    "Skyclave Apparition", "Pharika, God of Affliction" })
+        {
+            Decklist deck;
+            const CardDefinition* forest = CardDatabase::Instance().Lookup("Forest");
+            const CardDefinition* g = CardDatabase::Instance().Lookup(gifter);
+            REQUIRE_MESSAGE(g != nullptr, gifter);
+            for (int i = 0; i < 39; ++i) { deck.mainboard.push_back(forest->card); }
+            deck.sideboard.push_back(g->card);   // a sideboard card counts (a wish reaches it)
+            GameState t = GoldFishRunner::SetupGame(deck, 8, 0);
+            CHECK_MESSAGE(static_cast<bool>(t.deck_may_gift_creature), gifter);
+        }
+    }
+    {
+        // Merfolk Sovereign's same-plan fold: a held Merfolk is folded away only while no blocker is possible.
+        for (bool blocker : { false, true })
+        {
+            GameState s = EvFresh(rule);
+            const int sov = EvReal(s, "Merfolk Sovereign", 301, 0);
+            if (blocker) { EvBody(s, "blocker", 1, 1, 201, 1); }
+            MerfolkTurnsProvider prov;
+            std::vector<int> hand_targets{ 0 };
+            prov.TapTargetPumpSamePlanTargets(s, EvAt(s, sov), true, hand_targets);
+            CHECK(hand_targets.empty() == !blocker);
+        }
     }
 }

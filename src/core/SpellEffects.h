@@ -28,6 +28,7 @@
 #include "GreedyWindow.h"              // greedywindow::InWindow: the madness in-window counter
 #include "ControlSched.h"              // ctrl_log_cards: the [ctrl-sched] log (read-only; inert unless armed)
 #include "ControlInject.h"             // ctrl_inject's zero_toughness lock (GameState::ctrl_zt; inert when 0)
+#include "../ai/Blocking.h"           // ctrlblock::BlockerPossibleThisTurn (CtrlBlockerPossible; blocking replays only)
 #include <algorithm>
 #include <climits>   // INT_MIN -- the refloat need model's argmax seed (demand can go negative)
 #include <array>
@@ -60,10 +61,19 @@
 // grant is inert, so a prune / fold may drop it) holds unless this is true. (A `block:R:i` pin under Policy::None
 // would still declare in the real game; no driver arm combines the two.)
 inline bool CtrlDefenderBlocks(const GameState& state) { return (state.ctrl_block & 0x0F) > 1; }
+// ... and can a blocker exist at a declare-blockers step later in THIS turn (ctrlblock::BlockerPossibleThisTurn)?
+// Every "the opponent never blocks" fold reads THIS: under a blocking policy its premise is false only while the
+// defender has (or can still get) a creature, so the fold drops nothing any line can use when this is false --
+// a sound dominance fold, no lever (CLAUDE.md "collapse wasted search"). Merfolk Turns' Rogue's Passage / Merfolk
+// Sovereign activations were the main cost and memory tail of a blocking pass with the folds lifted wholesale.
+inline bool CtrlBlockerPossible(const GameState& state)
+{ return CtrlDefenderBlocks(state) && ctrlblock::BlockerPossibleThisTurn(state); }
 
+// The grant is written only while a blocker is possible this turn: with none, the bit has no reader before the
+// cleanup that clears it, and writing it would only split sim keys (and refuse dominance, Dominance.h).
 inline void GrantTempEvasion(const GameState& state, Permanent& p, std::uint16_t bits)
 {
-    if (!CtrlDefenderBlocks(state)) { return; }
+    if (!CtrlBlockerPossible(state)) { return; }
     constexpr std::uint16_t kTempable = CardParams::kEvTrample | CardParams::kEvFlying | CardParams::kEvMenace
                                       | CardParams::kEvUnblockable;
     p.temp_evasion = static_cast<std::uint8_t>(p.temp_evasion | (bits & kTempable));

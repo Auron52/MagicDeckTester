@@ -68,6 +68,24 @@ bool HasTrample(const Permanent& p, const GameState& s);
 bool IsGoldfishSpawn(const Permanent& p);
 // A creature of `defender` that could block this combat: untapped, a creature (or animated), not a goldfish spawn.
 bool IsPotentialBlocker(const Permanent& p, int defender);
+// Can the defender (the player NOT active) have a creature able to block at a declare-blockers step later in THIS
+// turn? The premise check of every "the opponent never blocks" dominance fold under a blocking policy (SpellEffects.h
+// CtrlBlockerPossible: Merfolk Turns' Rogue's Passage / Merfolk Sovereign folds, the Kessig Wolf Run fold,
+// GrantTempEvasion). FALSE only when ALL of these hold, each a proof that no blocker can exist before end of turn:
+//   * the defender controls no permanent other than goldfish spawns (which never block) and non-creature lands --
+//     a creature (tapped or not: Merrow Reejerey can untap one) blocks, and any other permanent is treated as one
+//     that could become a creature;
+//   * no card in exile is linked to come back to the defender (an exile-until-leaves card the defender owns returns
+//     the moment its source leaves; a linked exile, which returns at the turn boundary, is counted too);
+//   * the goldfisher's deck holds no card that can put a creature onto the defender's side
+//     (GameState::deck_may_gift_creature: Forbidden Orchard, Hunted Phantasm, Varchild's War-Riders, Skyclave
+//     Apparition, Pharika; DEFAULT TRUE for an unstamped state).
+// The control harness adds defender creatures (`body`) only at the start of a round, before the goldfisher's turn
+// (ctrlinject::OnRoundStart); its mid-turn (`at=combat`) effects only remove the goldfisher's permanents. So the
+// answer at any node holds for the rest of that turn, and a fold that drops "can't be blocked" (or the trample /
+// +X placement of a pump) there drops nothing any line can use.
+bool BlockerPossibleThisTurn(const GameState& s);
+
 // May `blocker` block `attacker` (per-pair evasion; menace is a whole-declaration rule, see LegalDeclaration)?
 bool CanBlock(const GameState& s, const Permanent& blocker, const Permanent& attacker);
 // "Can't be blocked by more than one creature" (Alpha Authority): a whole-declaration restriction like menace.
