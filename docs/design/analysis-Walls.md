@@ -127,7 +127,7 @@ Stage 5 verification agent, 2026-12-02 (binary of `da44b27c9` = HEAD:src `87b4f3
 provider=Walls`), both arms in one pooled batch (PGO binary, byte-identical to Release).
 * Run 1 (12 blocks x 1000, seeds 1000000+): 12,000 paired games, **11 changed (0.092%)**, net **-9 turns** (worse 2,
   better 9); halves -4 / -5. Verdict NO SIGN AT THIS SAMPLE (below the 20-change floor); suggested `--blocks 24`.
-@@TIEBREAK24@@
+* Run 2 (`--blocks 24`, seeds 3400000+, PGO of src `87b4f3ce0`): 24,000 paired games, **20 changed (0.083%)**, net **-7 turns** (worse 7, better 13); halves -1 / -6, same sign. **VERDICT: KEEP THE DEFAULT (ON)** -- the tie-break lowers Walls' average; tiny binding rate, so the stakes are small either way. Nothing for the USER (default-ON lever, measured helpful).
 
 ### 5h — play-viewer decision surface
 
