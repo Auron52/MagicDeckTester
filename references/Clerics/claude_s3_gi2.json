@@ -1,0 +1,388 @@
+{
+  "seed": 3, "game_index": 2, "win_turn": 5, "won": true,
+  "mulligan": { "count": 0, "bottom": [] }, "karoo_float": 1, "fetch_activation": 1, "opponent_land_model": 1, "opponent_land_entry": 1, "free_turns": 1, "opponent_spawn_land": 1, "opponent_bounce_opening": 1, "opponent_shuffle_ordinal": 1, "fetch_on_play": 1, "combat_damage_steps": 1, "pain_defer": 1, "gsz_copy_id": 1, "spell_copy_id": 1, "cavern_type": 1, "magus_upkeep_prompt": 1,
+  "decisions": [
+    { "chosen": 1, "decision": {
+  "decision_index": 0,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 0,
+  "on_the_play": false,
+  "to_bottom": 0,
+  "hand": [{ "num": 24, "name": "Plains" }, { "num": 21, "name": "Orzhov Basilica" }, { "num": 25, "name": "Plains" }, { "num": 50, "name": "Speaker of the Heavens" }, { "num": 42, "name": "Soul Warden" }, { "num": 43, "name": "Soul Warden" }, { "num": 14, "name": "Master Apothecary" }],
+  "ai_choice": 1,
+  "note": "reply 1 to KEEP this hand (then bottom 0 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 0, "cast_order": ["**", "land=Plains", "cast=Speaker of the Heavens"], "decision": {
+  "decision_index": 1,
+  "main_ordinal": 0,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 1, "card": "Soul Warden" }],
+  "mdfc_backs": ["Boulderloft Pathway", "Ormendahl, Profane Prince"],
+  "me": { "life": 20, "battlefield": [], "vial_counters": [], "hand": [{ "num": 14, "name": "Master Apothecary", "cost": "{W}{W}{W}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Orzhov Basilica", "cost": "", "mv": 0, "kind": "land" }, { "num": 24, "name": "Plains", "cost": "", "mv": 0, "kind": "land" }, { "num": 25, "name": "Plains", "cost": "", "mv": 0, "kind": "land" }, { "num": 42, "name": "Soul Warden", "cost": "{W}", "mv": 1, "kind": "permanent", "is_creature": true }, { "num": 43, "name": "Soul Warden", "cost": "{W}", "mv": 1, "kind": "permanent", "is_creature": true }, { "num": 44, "name": "Soul Warden", "cost": "{W}", "mv": 1, "kind": "permanent", "is_creature": true }, { "num": 50, "name": "Speaker of the Heavens", "cost": "{W}", "mv": 1, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 52, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 1, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Plains; cast: Speaker of the Heavens", "declared_order_payability": "not_verified", "land": "Plains", "casts": ["Speaker of the Heavens"], "actions": [{ "card": "Speaker of the Heavens" }] },
+    { "index": 1, "summary": "land=Plains; cast: Soul Warden", "declared_order_payability": "not_verified", "land": "Plains", "casts": ["Soul Warden"], "actions": [{ "card": "Soul Warden" }] },
+    { "index": 2, "summary": "land=Orzhov Basilica; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Orzhov Basilica", "casts": [], "actions": [] },
+    { "index": 3, "summary": "land=Plains; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Plains", "casts": [], "actions": [] },
+    { "index": 4, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 2,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": ["Boulderloft Pathway", "Ormendahl, Profane Prince"],
+  "me": { "life": 20, "battlefield": [{ "name": "Plains", "idx": 2, "num": 24, "tapped": true, "is_land": true }, { "name": "Speaker of the Heavens", "idx": 3, "num": 50, "sick": true, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 14, "name": "Master Apothecary", "cost": "{W}{W}{W}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Orzhov Basilica", "cost": "", "mv": 0, "kind": "land" }, { "num": 25, "name": "Plains", "cost": "", "mv": 0, "kind": "land" }, { "num": 42, "name": "Soul Warden", "cost": "{W}", "mv": 1, "kind": "permanent", "is_creature": true }, { "num": 43, "name": "Soul Warden", "cost": "{W}", "mv": 1, "kind": "permanent", "is_creature": true }, { "num": 44, "name": "Soul Warden", "cost": "{W}", "mv": 1, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 52, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 1, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 3,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": ["Boulderloft Pathway", "Ormendahl, Profane Prince"],
+  "me": { "life": 20, "battlefield": [{ "name": "Plains", "idx": 2, "num": 24, "tapped": true, "is_land": true }, { "name": "Speaker of the Heavens", "idx": 3, "num": 50, "sick": true, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 14, "name": "Master Apothecary", "cost": "{W}{W}{W}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Orzhov Basilica", "cost": "", "mv": 0, "kind": "land" }, { "num": 25, "name": "Plains", "cost": "", "mv": 0, "kind": "land" }, { "num": 42, "name": "Soul Warden", "cost": "{W}", "mv": 1, "kind": "permanent", "is_creature": true }, { "num": 43, "name": "Soul Warden", "cost": "{W}", "mv": 1, "kind": "permanent", "is_creature": true }, { "num": 44, "name": "Soul Warden", "cost": "{W}", "mv": 1, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 52, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 1, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "cast_order": ["**", "land=Plains", "cast=Soul Warden", "cast=Soul Warden"], "decision": {
+  "decision_index": 4,
+  "main_ordinal": 1,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 2, "card": "Westvale Abbey" }],
+  "events": [{ "turn": 1, "kind": "land", "text": "opponent plays Brushland" }],
+  "mdfc_backs": ["Boulderloft Pathway", "Ormendahl, Profane Prince"],
+  "me": { "life": 20, "battlefield": [{ "name": "Plains", "idx": 3, "num": 24, "is_land": true, "taps": "W" }, { "name": "Speaker of the Heavens", "idx": 4, "num": 50, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 14, "name": "Master Apothecary", "cost": "{W}{W}{W}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Orzhov Basilica", "cost": "", "mv": 0, "kind": "land" }, { "num": 25, "name": "Plains", "cost": "", "mv": 0, "kind": "land" }, { "num": 42, "name": "Soul Warden", "cost": "{W}", "mv": 1, "kind": "permanent", "is_creature": true }, { "num": 43, "name": "Soul Warden", "cost": "{W}", "mv": 1, "kind": "permanent", "is_creature": true }, { "num": 44, "name": "Soul Warden", "cost": "{W}", "mv": 1, "kind": "permanent", "is_creature": true }, { "num": 59, "name": "Westvale Abbey", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 51, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 1, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 5, "num": 500002, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 6, "num": 500003, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Brushland", "idx": 2, "num": 100052, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Plains; cast: Soul Warden, Soul Warden", "declared_order_payability": "not_verified", "land": "Plains", "casts": ["Soul Warden", "Soul Warden"], "cast_order_canonical": ["Soul Warden", "Soul Warden"], "actions": [{ "card": "Soul Warden" }, { "card": "Soul Warden" }] },
+    { "index": 1, "summary": "land=Orzhov Basilica; cast: Soul Warden", "declared_order_payability": "not_verified", "land": "Orzhov Basilica", "casts": ["Soul Warden"], "actions": [{ "card": "Soul Warden" }] },
+    { "index": 2, "summary": "land=Orzhov Basilica (before Soul Warden); cast: Soul Warden", "declared_order_payability": "not_verified", "land": "Orzhov Basilica", "karoo_before": 1, "casts": ["Soul Warden"], "actions": [{ "card": "Soul Warden" }] },
+    { "index": 3, "summary": "land=Plains; cast: Soul Warden", "declared_order_payability": "not_verified", "land": "Plains", "casts": ["Soul Warden"], "actions": [{ "card": "Soul Warden" }] },
+    { "index": 4, "summary": "land=Westvale Abbey; cast: Soul Warden", "declared_order_payability": "not_verified", "land": "Westvale Abbey", "casts": ["Soul Warden"], "actions": [{ "card": "Soul Warden" }] },
+    { "index": 5, "summary": "land=none; cast: Soul Warden", "declared_order_payability": "not_verified", "land": null, "casts": ["Soul Warden"], "actions": [{ "card": "Soul Warden" }] },
+    { "index": 6, "summary": "land=Orzhov Basilica; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Orzhov Basilica", "casts": [], "actions": [] },
+    { "index": 7, "summary": "land=Plains; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Plains", "casts": [], "actions": [] },
+    { "index": 8, "summary": "land=Westvale Abbey; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Westvale Abbey", "casts": [], "actions": [] },
+    { "index": 9, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "plans_hidden": 36,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 5,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 2, "kind": "drain", "text": "💚 Soul Warden entered — Soul Warden: you +1 (20→21)" }],
+  "mdfc_backs": ["Boulderloft Pathway", "Ormendahl, Profane Prince"],
+  "me": { "life": 21, "battlefield": [{ "name": "Plains", "idx": 3, "num": 24, "tapped": true, "is_land": true }, { "name": "Plains", "idx": 7, "num": 25, "tapped": true, "is_land": true }, { "name": "Soul Warden", "idx": 8, "num": 42, "sick": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Soul Warden", "idx": 9, "num": 43, "sick": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Speaker of the Heavens", "idx": 4, "num": 50, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 14, "name": "Master Apothecary", "cost": "{W}{W}{W}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Orzhov Basilica", "cost": "", "mv": 0, "kind": "land" }, { "num": 44, "name": "Soul Warden", "cost": "{W}", "mv": 1, "kind": "permanent", "is_creature": true }, { "num": 59, "name": "Westvale Abbey", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 51, "land_drops_left": 0, "life_gained_this_turn": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 1, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 5, "num": 500002, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 6, "num": 500003, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Brushland", "idx": 2, "num": 100052, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 6,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 2, "kind": "combat", "text": "⚔ attacked: Speaker of the Heavens (1) — 1 to opponent (20→19)" }],
+  "mdfc_backs": ["Boulderloft Pathway", "Ormendahl, Profane Prince"],
+  "me": { "life": 22, "battlefield": [{ "name": "Plains", "idx": 3, "num": 24, "tapped": true, "is_land": true }, { "name": "Plains", "idx": 7, "num": 25, "tapped": true, "is_land": true }, { "name": "Soul Warden", "idx": 8, "num": 42, "sick": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Soul Warden", "idx": 9, "num": 43, "sick": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Speaker of the Heavens", "idx": 4, "num": 50, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 14, "name": "Master Apothecary", "cost": "{W}{W}{W}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Orzhov Basilica", "cost": "", "mv": 0, "kind": "land" }, { "num": 44, "name": "Soul Warden", "cost": "{W}", "mv": 1, "kind": "permanent", "is_creature": true }, { "num": 59, "name": "Westvale Abbey", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 51, "land_drops_left": 0, "life_gained_this_turn": 2 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 1, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 5, "num": 500002, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 6, "num": 500003, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Brushland", "idx": 2, "num": 100052, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "cast_order": ["**", "land=Plains", "cast=Master Apothecary"], "decision": {
+  "decision_index": 7,
+  "main_ordinal": 2,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 3, "card": "Plains" }],
+  "events": [{ "turn": 3, "kind": "drain", "text": "💚 1/1 Creature entered under the opponent — Soul Warden ×2: you +2 (22→24)" }, { "turn": 3, "kind": "drain", "text": "💚 1/1 Creature entered under the opponent — Soul Warden ×2: you +2 (24→26)" }],
+  "mdfc_backs": ["Boulderloft Pathway", "Ormendahl, Profane Prince"],
+  "me": { "life": 26, "battlefield": [{ "name": "Plains", "idx": 3, "num": 24, "is_land": true, "taps": "W" }, { "name": "Plains", "idx": 7, "num": 25, "is_land": true, "taps": "W" }, { "name": "Soul Warden", "idx": 8, "num": 42, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Soul Warden", "idx": 9, "num": 43, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Speaker of the Heavens", "idx": 4, "num": 50, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 14, "name": "Master Apothecary", "cost": "{W}{W}{W}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Orzhov Basilica", "cost": "", "mv": 0, "kind": "land" }, { "num": 26, "name": "Plains", "cost": "", "mv": 0, "kind": "land" }, { "num": 44, "name": "Soul Warden", "cost": "{W}", "mv": 1, "kind": "permanent", "is_creature": true }, { "num": 59, "name": "Westvale Abbey", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 50, "land_drops_left": 1, "life_gained_this_turn": 4 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 1, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 5, "num": 500002, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 6, "num": 500003, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 10, "num": 500004, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 11, "num": 500005, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Brushland", "idx": 2, "num": 100052, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": ["Ethereal Armor"] },
+  "plans": [
+    { "index": 0, "summary": "land=Plains; cast: Master Apothecary", "declared_order_payability": "not_verified", "land": "Plains", "casts": ["Master Apothecary"], "actions": [{ "card": "Master Apothecary" }] },
+    { "index": 1, "summary": "land=Orzhov Basilica; cast: Soul Warden", "declared_order_payability": "not_verified", "land": "Orzhov Basilica", "casts": ["Soul Warden"], "actions": [{ "card": "Soul Warden" }] },
+    { "index": 2, "summary": "land=Orzhov Basilica (before Soul Warden); cast: Soul Warden", "declared_order_payability": "not_verified", "land": "Orzhov Basilica", "karoo_before": 1, "casts": ["Soul Warden"], "actions": [{ "card": "Soul Warden" }] },
+    { "index": 3, "summary": "land=Westvale Abbey; cast: Soul Warden", "declared_order_payability": "not_verified", "land": "Westvale Abbey", "casts": ["Soul Warden"], "actions": [{ "card": "Soul Warden" }] },
+    { "index": 4, "summary": "land=Plains; cast: Soul Warden", "declared_order_payability": "not_verified", "land": "Plains", "casts": ["Soul Warden"], "actions": [{ "card": "Soul Warden" }] },
+    { "index": 5, "summary": "land=none; cast: Soul Warden", "declared_order_payability": "not_verified", "land": null, "casts": ["Soul Warden"], "actions": [{ "card": "Soul Warden" }] },
+    { "index": 6, "summary": "land=Orzhov Basilica; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Orzhov Basilica", "casts": [], "actions": [] },
+    { "index": 7, "summary": "land=Westvale Abbey; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Westvale Abbey", "casts": [], "actions": [] },
+    { "index": 8, "summary": "land=Plains; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Plains", "casts": [], "actions": [] },
+    { "index": 9, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "plans_hidden": 36,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 8,
+  "main_ordinal": 3,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 3, "kind": "drain", "text": "💚 Master Apothecary entered — Soul Warden ×2: you +2 (26→28)" }],
+  "mdfc_backs": ["Boulderloft Pathway", "Ormendahl, Profane Prince"],
+  "me": { "life": 28, "battlefield": [{ "name": "Master Apothecary", "idx": 13, "num": 14, "sick": true, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Plains", "idx": 3, "num": 24, "tapped": true, "is_land": true }, { "name": "Plains", "idx": 7, "num": 25, "tapped": true, "is_land": true }, { "name": "Plains", "idx": 12, "num": 26, "tapped": true, "is_land": true }, { "name": "Soul Warden", "idx": 8, "num": 42, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Soul Warden", "idx": 9, "num": 43, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Speaker of the Heavens", "idx": 4, "num": 50, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 21, "name": "Orzhov Basilica", "cost": "", "mv": 0, "kind": "land" }, { "num": 44, "name": "Soul Warden", "cost": "{W}", "mv": 1, "kind": "permanent", "is_creature": true }, { "num": 59, "name": "Westvale Abbey", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 50, "land_drops_left": 0, "life_gained_this_turn": 6 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 1, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 5, "num": 500002, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 6, "num": 500003, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 10, "num": 500004, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 11, "num": 500005, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Brushland", "idx": 2, "num": 100052, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": ["Ethereal Armor"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Speaker of the Heavens: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": [], "activations": ["Speaker of the Heavens"], "actions": [{ "card": "Speaker of the Heavens", "src_num": 50, "activate": true, "verb": "taptoken" }] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 9,
+  "main_ordinal": 4,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 3, "kind": "combat", "text": "⚔ attacked: Speaker of the Heavens (1), Soul Warden (1), Soul Warden (1) — 3 to opponent (19→16)" }],
+  "mdfc_backs": ["Boulderloft Pathway", "Ormendahl, Profane Prince"],
+  "me": { "life": 29, "battlefield": [{ "name": "Master Apothecary", "idx": 13, "num": 14, "sick": true, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Plains", "idx": 3, "num": 24, "tapped": true, "is_land": true }, { "name": "Plains", "idx": 7, "num": 25, "tapped": true, "is_land": true }, { "name": "Plains", "idx": 12, "num": 26, "tapped": true, "is_land": true }, { "name": "Soul Warden", "idx": 8, "num": 42, "tapped": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Soul Warden", "idx": 9, "num": 43, "tapped": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Speaker of the Heavens", "idx": 4, "num": 50, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 21, "name": "Orzhov Basilica", "cost": "", "mv": 0, "kind": "land" }, { "num": 44, "name": "Soul Warden", "cost": "{W}", "mv": 1, "kind": "permanent", "is_creature": true }, { "num": 59, "name": "Westvale Abbey", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 50, "land_drops_left": 0, "life_gained_this_turn": 7 },
+  "opponent": { "life": 16, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 1, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 5, "num": 500002, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 6, "num": 500003, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 10, "num": 500004, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 11, "num": 500005, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Brushland", "idx": 2, "num": 100052, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": ["Ethereal Armor"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Speaker of the Heavens: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": [], "activations": ["Speaker of the Heavens"], "actions": [{ "card": "Speaker of the Heavens", "src_num": 50, "activate": true, "verb": "taptoken" }] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 10,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 3, "kind": "drain", "text": "💚 4/4 Angel Token entered — Soul Warden ×2: you +2 (29→31)" }],
+  "mdfc_backs": ["Boulderloft Pathway", "Ormendahl, Profane Prince"],
+  "me": { "life": 31, "battlefield": [{ "name": "4/4 Angel Token", "idx": 14, "num": 1000, "sick": true, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Master Apothecary", "idx": 13, "num": 14, "sick": true, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Plains", "idx": 3, "num": 24, "tapped": true, "is_land": true }, { "name": "Plains", "idx": 7, "num": 25, "tapped": true, "is_land": true }, { "name": "Plains", "idx": 12, "num": 26, "tapped": true, "is_land": true }, { "name": "Soul Warden", "idx": 8, "num": 42, "tapped": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Soul Warden", "idx": 9, "num": 43, "tapped": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Speaker of the Heavens", "idx": 4, "num": 50, "tapped": true, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 21, "name": "Orzhov Basilica", "cost": "", "mv": 0, "kind": "land" }, { "num": 44, "name": "Soul Warden", "cost": "{W}", "mv": 1, "kind": "permanent", "is_creature": true }, { "num": 59, "name": "Westvale Abbey", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 50, "land_drops_left": 0, "life_gained_this_turn": 9 },
+  "opponent": { "life": 16, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 1, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 5, "num": 500002, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 6, "num": 500003, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 10, "num": 500004, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 11, "num": 500005, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Brushland", "idx": 2, "num": 100052, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": ["Ethereal Armor"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 6, "cast_order": ["**", "land=Orzhov Basilica", "cast=Soul Warden"], "decision": {
+  "decision_index": 11,
+  "main_ordinal": 5,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 4, "card": "Plains" }],
+  "events": [{ "turn": 3, "kind": "land", "text": "opponent plays Razorverge Thicket" }],
+  "mdfc_backs": ["Boulderloft Pathway", "Ormendahl, Profane Prince"],
+  "me": { "life": 31, "battlefield": [{ "name": "4/4 Angel Token", "idx": 15, "num": 1000, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Master Apothecary", "idx": 14, "num": 14, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Plains", "idx": 4, "num": 24, "is_land": true, "taps": "W" }, { "name": "Plains", "idx": 8, "num": 25, "is_land": true, "taps": "W" }, { "name": "Plains", "idx": 13, "num": 26, "is_land": true, "taps": "W" }, { "name": "Soul Warden", "idx": 9, "num": 42, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Soul Warden", "idx": 10, "num": 43, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Speaker of the Heavens", "idx": 5, "num": 50, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 21, "name": "Orzhov Basilica", "cost": "", "mv": 0, "kind": "land" }, { "num": 27, "name": "Plains", "cost": "", "mv": 0, "kind": "land" }, { "num": 44, "name": "Soul Warden", "cost": "{W}", "mv": 1, "kind": "permanent", "is_creature": true }, { "num": 59, "name": "Westvale Abbey", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 49, "land_drops_left": 1 },
+  "opponent": { "life": 16, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 1, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 6, "num": 500002, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 7, "num": 500003, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 11, "num": 500004, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 12, "num": 500005, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Brushland", "idx": 2, "num": 100052, "is_land": true }, { "name": "Razorverge Thicket", "idx": 3, "num": 100050, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": ["Ethereal Armor"] },
+  "plans": [
+    { "index": 0, "summary": "land=Orzhov Basilica; cast: Soul Warden, Speaker of the Heavens: tap for a token", "declared_order_payability": "not_verified", "land": "Orzhov Basilica", "casts": ["Soul Warden"], "activations": ["Speaker of the Heavens"], "actions": [{ "card": "Soul Warden" }, { "card": "Speaker of the Heavens", "src_num": 50, "activate": true, "verb": "taptoken" }] },
+    { "index": 1, "summary": "land=Orzhov Basilica (before Soul Warden); cast: Soul Warden, Speaker of the Heavens: tap for a token", "declared_order_payability": "not_verified", "land": "Orzhov Basilica", "karoo_before": 1, "casts": ["Soul Warden"], "activations": ["Speaker of the Heavens"], "actions": [{ "card": "Soul Warden" }, { "card": "Speaker of the Heavens", "src_num": 50, "activate": true, "verb": "taptoken" }] },
+    { "index": 2, "summary": "land=Westvale Abbey; cast: Soul Warden, Speaker of the Heavens: tap for a token", "declared_order_payability": "not_verified", "land": "Westvale Abbey", "casts": ["Soul Warden"], "activations": ["Speaker of the Heavens"], "actions": [{ "card": "Soul Warden" }, { "card": "Speaker of the Heavens", "src_num": 50, "activate": true, "verb": "taptoken" }] },
+    { "index": 3, "summary": "land=Plains; cast: Soul Warden, Speaker of the Heavens: tap for a token", "declared_order_payability": "not_verified", "land": "Plains", "casts": ["Soul Warden"], "activations": ["Speaker of the Heavens"], "actions": [{ "card": "Soul Warden" }, { "card": "Speaker of the Heavens", "src_num": 50, "activate": true, "verb": "taptoken" }] },
+    { "index": 4, "summary": "land=none; cast: Soul Warden, Speaker of the Heavens: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Soul Warden"], "activations": ["Speaker of the Heavens"], "actions": [{ "card": "Soul Warden" }, { "card": "Speaker of the Heavens", "src_num": 50, "activate": true, "verb": "taptoken" }] },
+    { "index": 5, "summary": "land=Orzhov Basilica; cast: Soul Warden", "declared_order_payability": "not_verified", "land": "Orzhov Basilica", "casts": ["Soul Warden"], "actions": [{ "card": "Soul Warden" }] },
+    { "index": 6, "summary": "land=Orzhov Basilica (before Soul Warden); cast: Soul Warden", "declared_order_payability": "not_verified", "land": "Orzhov Basilica", "karoo_before": 1, "casts": ["Soul Warden"], "actions": [{ "card": "Soul Warden" }] },
+    { "index": 7, "summary": "land=Westvale Abbey; cast: Soul Warden", "declared_order_payability": "not_verified", "land": "Westvale Abbey", "casts": ["Soul Warden"], "actions": [{ "card": "Soul Warden" }] },
+    { "index": 8, "summary": "land=Plains; cast: Soul Warden", "declared_order_payability": "not_verified", "land": "Plains", "casts": ["Soul Warden"], "actions": [{ "card": "Soul Warden" }] },
+    { "index": 9, "summary": "land=none; cast: Soul Warden", "declared_order_payability": "not_verified", "land": null, "casts": ["Soul Warden"], "actions": [{ "card": "Soul Warden" }] },
+    { "index": 10, "summary": "land=Orzhov Basilica; cast: Speaker of the Heavens: tap for a token", "declared_order_payability": "not_verified", "land": "Orzhov Basilica", "casts": [], "activations": ["Speaker of the Heavens"], "actions": [{ "card": "Speaker of the Heavens", "src_num": 50, "activate": true, "verb": "taptoken" }] },
+    { "index": 11, "summary": "land=Westvale Abbey; cast: Speaker of the Heavens: tap for a token", "declared_order_payability": "not_verified", "land": "Westvale Abbey", "casts": [], "activations": ["Speaker of the Heavens"], "actions": [{ "card": "Speaker of the Heavens", "src_num": 50, "activate": true, "verb": "taptoken" }] },
+    { "index": 12, "summary": "land=Plains; cast: Speaker of the Heavens: tap for a token", "declared_order_payability": "not_verified", "land": "Plains", "casts": [], "activations": ["Speaker of the Heavens"], "actions": [{ "card": "Speaker of the Heavens", "src_num": 50, "activate": true, "verb": "taptoken" }] },
+    { "index": 13, "summary": "land=none; cast: Speaker of the Heavens: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": [], "activations": ["Speaker of the Heavens"], "actions": [{ "card": "Speaker of the Heavens", "src_num": 50, "activate": true, "verb": "taptoken" }] },
+    { "index": 14, "summary": "land=Orzhov Basilica; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Orzhov Basilica", "casts": [], "actions": [] },
+    { "index": 15, "summary": "land=Westvale Abbey; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Westvale Abbey", "casts": [], "actions": [] },
+    { "index": 16, "summary": "land=Plains; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Plains", "casts": [], "actions": [] },
+    { "index": 17, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 12,
+  "type": "bounce",
+  "source": "Orzhov Basilica",
+  "turn": 4,
+  "mdfc_backs": ["Boulderloft Pathway", "Ormendahl, Profane Prince"],
+  "me": { "life": 31, "battlefield": [{ "name": "4/4 Angel Token", "idx": 15, "num": 1000, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Master Apothecary", "idx": 14, "num": 14, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Orzhov Basilica", "idx": 16, "num": 21, "tapped": true, "is_land": true }, { "name": "Plains", "idx": 4, "num": 24, "is_land": true, "taps": "W" }, { "name": "Plains", "idx": 8, "num": 25, "is_land": true, "taps": "W" }, { "name": "Plains", "idx": 13, "num": 26, "is_land": true, "taps": "W" }, { "name": "Soul Warden", "idx": 9, "num": 42, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Soul Warden", "idx": 10, "num": 43, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Speaker of the Heavens", "idx": 5, "num": 50, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 27, "name": "Plains", "cost": "", "mv": 0, "kind": "land" }, { "num": 44, "name": "Soul Warden", "cost": "{W}", "mv": 1, "kind": "permanent", "is_creature": true }, { "num": 59, "name": "Westvale Abbey", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 49, "land_drops_left": 0 },
+  "opponent": { "life": 16, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 1, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 6, "num": 500002, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 7, "num": 500003, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 11, "num": 500004, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 12, "num": 500005, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Brushland", "idx": 2, "num": 100052, "is_land": true }, { "name": "Razorverge Thicket", "idx": 3, "num": 100050, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": ["Ethereal Armor"] },
+  "heuristic_default": 0,
+  "allow_decline": false,
+  "options": [{ "index": 0, "perm_index": 4, "tapped": false, "name": "Plains", "label": "Plains" }, { "index": 1, "perm_index": 8, "tapped": false, "name": "Plains", "label": "Plains" }, { "index": 2, "perm_index": 13, "tapped": false, "name": "Plains", "label": "Plains" }, { "index": 3, "perm_index": 16, "tapped": true, "name": "Orzhov Basilica", "label": "Orzhov Basilica" }],
+  "note": "reply an option index -- the land to return to your hand. Default = the AI's pick. An UNTAPPED land you return is first tapped for mana in response (it floats until the phase ends), unless tapping it has a cost or side effect (pain, energy, a depletion counter) or its mana is spend-restricted."
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 13,
+  "main_ordinal": 6,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 4, "kind": "ability", "text": "Plains -- tapped for {W} in response to the bounce (floating until the phase ends)" }, { "turn": 4, "kind": "drain", "text": "💚 Soul Warden entered — Soul Warden ×2: you +2 (31→33)" }],
+  "mdfc_backs": ["Boulderloft Pathway", "Ormendahl, Profane Prince"],
+  "me": { "life": 33, "battlefield": [{ "name": "4/4 Angel Token", "idx": 14, "num": 1000, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Master Apothecary", "idx": 13, "num": 14, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Orzhov Basilica", "idx": 15, "num": 21, "tapped": true, "is_land": true }, { "name": "Plains", "idx": 7, "num": 25, "is_land": true, "taps": "W" }, { "name": "Plains", "idx": 12, "num": 26, "is_land": true, "taps": "W" }, { "name": "Soul Warden", "idx": 8, "num": 42, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Soul Warden", "idx": 9, "num": 43, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Soul Warden", "idx": 16, "num": 44, "sick": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Speaker of the Heavens", "idx": 4, "num": 50, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 27, "name": "Plains", "cost": "", "mv": 0, "kind": "land" }, { "num": 24, "name": "Plains", "cost": "", "mv": 0, "kind": "land" }, { "num": 59, "name": "Westvale Abbey", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 49, "land_drops_left": 0, "life_gained_this_turn": 2 },
+  "opponent": { "life": 16, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 1, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 5, "num": 500002, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 6, "num": 500003, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 10, "num": 500004, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 11, "num": 500005, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Brushland", "idx": 2, "num": 100052, "is_land": true }, { "name": "Razorverge Thicket", "idx": 3, "num": 100050, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": ["Ethereal Armor"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Speaker of the Heavens: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": [], "activations": ["Speaker of the Heavens"], "actions": [{ "card": "Speaker of the Heavens", "src_num": 50, "activate": true, "verb": "taptoken" }] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 14,
+  "main_ordinal": 7,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 4, "kind": "combat", "text": "⚔ attacked: Speaker of the Heavens (1), Soul Warden (1), Soul Warden (1), Master Apothecary (2), 4/4 Angel Token (4) — 9 to opponent (16→7)" }],
+  "mdfc_backs": ["Boulderloft Pathway", "Ormendahl, Profane Prince"],
+  "me": { "life": 34, "battlefield": [{ "name": "4/4 Angel Token", "idx": 14, "num": 1000, "tapped": true, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Master Apothecary", "idx": 13, "num": 14, "tapped": true, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Orzhov Basilica", "idx": 15, "num": 21, "tapped": true, "is_land": true }, { "name": "Plains", "idx": 7, "num": 25, "is_land": true, "taps": "W" }, { "name": "Plains", "idx": 12, "num": 26, "is_land": true, "taps": "W" }, { "name": "Soul Warden", "idx": 8, "num": 42, "tapped": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Soul Warden", "idx": 9, "num": 43, "tapped": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Soul Warden", "idx": 16, "num": 44, "sick": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Speaker of the Heavens", "idx": 4, "num": 50, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 27, "name": "Plains", "cost": "", "mv": 0, "kind": "land" }, { "num": 24, "name": "Plains", "cost": "", "mv": 0, "kind": "land" }, { "num": 59, "name": "Westvale Abbey", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 49, "land_drops_left": 0, "life_gained_this_turn": 3 },
+  "opponent": { "life": 7, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 1, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 5, "num": 500002, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 6, "num": 500003, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 10, "num": 500004, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 11, "num": 500005, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Brushland", "idx": 2, "num": 100052, "is_land": true }, { "name": "Razorverge Thicket", "idx": 3, "num": 100050, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": ["Ethereal Armor"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Speaker of the Heavens: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": [], "activations": ["Speaker of the Heavens"], "actions": [{ "card": "Speaker of the Heavens", "src_num": 50, "activate": true, "verb": "taptoken" }] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 15,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 4, "kind": "drain", "text": "💚 4/4 Angel Token entered — Soul Warden ×3: you +3 (34→37)" }],
+  "mdfc_backs": ["Boulderloft Pathway", "Ormendahl, Profane Prince"],
+  "me": { "life": 37, "battlefield": [{ "name": "4/4 Angel Token", "idx": 14, "num": 1000, "tapped": true, "is_land": false, "power": 4, "toughness": 4 }, { "name": "4/4 Angel Token", "idx": 17, "num": 1001, "sick": true, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Master Apothecary", "idx": 13, "num": 14, "tapped": true, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Orzhov Basilica", "idx": 15, "num": 21, "tapped": true, "is_land": true }, { "name": "Plains", "idx": 7, "num": 25, "is_land": true, "taps": "W" }, { "name": "Plains", "idx": 12, "num": 26, "is_land": true, "taps": "W" }, { "name": "Soul Warden", "idx": 8, "num": 42, "tapped": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Soul Warden", "idx": 9, "num": 43, "tapped": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Soul Warden", "idx": 16, "num": 44, "sick": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Speaker of the Heavens", "idx": 4, "num": 50, "tapped": true, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 27, "name": "Plains", "cost": "", "mv": 0, "kind": "land" }, { "num": 24, "name": "Plains", "cost": "", "mv": 0, "kind": "land" }, { "num": 59, "name": "Westvale Abbey", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 49, "land_drops_left": 0, "life_gained_this_turn": 6 },
+  "opponent": { "life": 7, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 1, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 5, "num": 500002, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 6, "num": 500003, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 10, "num": 500004, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 11, "num": 500005, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Brushland", "idx": 2, "num": 100052, "is_land": true }, { "name": "Razorverge Thicket", "idx": 3, "num": 100050, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": ["Ethereal Armor"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 4, "cast_order": ["**", "cast=Auriok Champion", "land=Plains"], "decision": {
+  "decision_index": 16,
+  "main_ordinal": 8,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 5, "card": "Auriok Champion" }],
+  "mdfc_backs": ["Boulderloft Pathway", "Ormendahl, Profane Prince"],
+  "me": { "life": 37, "battlefield": [{ "name": "4/4 Angel Token", "idx": 14, "num": 1000, "is_land": false, "power": 4, "toughness": 4 }, { "name": "4/4 Angel Token", "idx": 17, "num": 1001, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Master Apothecary", "idx": 13, "num": 14, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Orzhov Basilica", "idx": 15, "num": 21, "is_land": true, "taps": "WB" }, { "name": "Plains", "idx": 7, "num": 25, "is_land": true, "taps": "W" }, { "name": "Plains", "idx": 12, "num": 26, "is_land": true, "taps": "W" }, { "name": "Soul Warden", "idx": 8, "num": 42, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Soul Warden", "idx": 9, "num": 43, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Soul Warden", "idx": 16, "num": 44, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Speaker of the Heavens", "idx": 4, "num": 50, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 2, "name": "Auriok Champion", "cost": "{W}{W}", "mv": 2, "kind": "permanent", "is_creature": true }, { "num": 27, "name": "Plains", "cost": "", "mv": 0, "kind": "land" }, { "num": 24, "name": "Plains", "cost": "", "mv": 0, "kind": "land" }, { "num": 59, "name": "Westvale Abbey", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 48, "land_drops_left": 1 },
+  "opponent": { "life": 7, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 1, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 5, "num": 500002, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 6, "num": 500003, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 10, "num": 500004, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 11, "num": 500005, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Brushland", "idx": 2, "num": 100052, "is_land": true }, { "name": "Razorverge Thicket", "idx": 3, "num": 100050, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": ["Daybreak Coronet", "Ethereal Armor"] },
+  "plans": [
+    { "index": 0, "summary": "land=Westvale Abbey; cast: Auriok Champion, Speaker of the Heavens: tap for a token", "declared_order_payability": "not_verified", "land": "Westvale Abbey", "casts": ["Auriok Champion"], "activations": ["Speaker of the Heavens"], "actions": [{ "card": "Auriok Champion" }, { "card": "Speaker of the Heavens", "src_num": 50, "activate": true, "verb": "taptoken" }] },
+    { "index": 1, "summary": "land=Plains; cast: Auriok Champion, Speaker of the Heavens: tap for a token", "declared_order_payability": "not_verified", "land": "Plains", "casts": ["Auriok Champion"], "activations": ["Speaker of the Heavens"], "actions": [{ "card": "Auriok Champion" }, { "card": "Speaker of the Heavens", "src_num": 50, "activate": true, "verb": "taptoken" }] },
+    { "index": 2, "summary": "land=none; cast: Auriok Champion, Speaker of the Heavens: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Auriok Champion"], "activations": ["Speaker of the Heavens"], "actions": [{ "card": "Auriok Champion" }, { "card": "Speaker of the Heavens", "src_num": 50, "activate": true, "verb": "taptoken" }] },
+    { "index": 3, "summary": "land=Westvale Abbey; cast: Auriok Champion", "declared_order_payability": "not_verified", "land": "Westvale Abbey", "casts": ["Auriok Champion"], "actions": [{ "card": "Auriok Champion" }] },
+    { "index": 4, "summary": "land=Plains; cast: Auriok Champion", "declared_order_payability": "not_verified", "land": "Plains", "casts": ["Auriok Champion"], "actions": [{ "card": "Auriok Champion" }] },
+    { "index": 5, "summary": "land=none; cast: Auriok Champion", "declared_order_payability": "not_verified", "land": null, "casts": ["Auriok Champion"], "actions": [{ "card": "Auriok Champion" }] },
+    { "index": 6, "summary": "land=Westvale Abbey; cast: Speaker of the Heavens: tap for a token", "declared_order_payability": "not_verified", "land": "Westvale Abbey", "casts": [], "activations": ["Speaker of the Heavens"], "actions": [{ "card": "Speaker of the Heavens", "src_num": 50, "activate": true, "verb": "taptoken" }] },
+    { "index": 7, "summary": "land=Plains; cast: Speaker of the Heavens: tap for a token", "declared_order_payability": "not_verified", "land": "Plains", "casts": [], "activations": ["Speaker of the Heavens"], "actions": [{ "card": "Speaker of the Heavens", "src_num": 50, "activate": true, "verb": "taptoken" }] },
+    { "index": 8, "summary": "land=none; cast: Speaker of the Heavens: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": [], "activations": ["Speaker of the Heavens"], "actions": [{ "card": "Speaker of the Heavens", "src_num": 50, "activate": true, "verb": "taptoken" }] },
+    { "index": 9, "summary": "land=Westvale Abbey; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Westvale Abbey", "casts": [], "actions": [] },
+    { "index": 10, "summary": "land=Plains; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Plains", "casts": [], "actions": [] },
+    { "index": 11, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 17,
+  "main_ordinal": 9,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 5, "kind": "drain", "text": "💚 Auriok Champion entered — Soul Warden ×3: you +3 (37→40)" }],
+  "mdfc_backs": ["Boulderloft Pathway", "Ormendahl, Profane Prince"],
+  "me": { "life": 40, "battlefield": [{ "name": "4/4 Angel Token", "idx": 14, "num": 1000, "is_land": false, "power": 4, "toughness": 4 }, { "name": "4/4 Angel Token", "idx": 17, "num": 1001, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Auriok Champion", "idx": 18, "num": 2, "sick": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Master Apothecary", "idx": 13, "num": 14, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Orzhov Basilica", "idx": 15, "num": 21, "is_land": true, "taps": "WB" }, { "name": "Plains", "idx": 7, "num": 25, "tapped": true, "is_land": true }, { "name": "Plains", "idx": 12, "num": 26, "tapped": true, "is_land": true }, { "name": "Plains", "idx": 19, "num": 27, "is_land": true, "taps": "W" }, { "name": "Soul Warden", "idx": 8, "num": 42, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Soul Warden", "idx": 9, "num": 43, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Soul Warden", "idx": 16, "num": 44, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Speaker of the Heavens", "idx": 4, "num": 50, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 24, "name": "Plains", "cost": "", "mv": 0, "kind": "land" }, { "num": 59, "name": "Westvale Abbey", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 48, "land_drops_left": 0, "life_gained_this_turn": 3 },
+  "opponent": { "life": 7, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 1, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 5, "num": 500002, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 6, "num": 500003, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 10, "num": 500004, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 11, "num": 500005, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Brushland", "idx": 2, "num": 100052, "is_land": true }, { "name": "Razorverge Thicket", "idx": 3, "num": 100050, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": ["Daybreak Coronet", "Ethereal Armor"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Speaker of the Heavens: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": [], "activations": ["Speaker of the Heavens"], "actions": [{ "card": "Speaker of the Heavens", "src_num": 50, "activate": true, "verb": "taptoken" }] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+}
+  ],
+  "final_events": [
+    { "turn": 5, "kind": "combat", "text": "⚔ attacked: Speaker of the Heavens (1), Soul Warden (1), Soul Warden (1), Master Apothecary (2), 4/4 Angel Token (4), Soul Warden (1), 4/4 Angel Token (4) — 14 to opponent (7→-7)" }
+  ]
+}
