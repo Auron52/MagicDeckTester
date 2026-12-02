@@ -11744,8 +11744,75 @@ static int XMaxSamePlanExactCredit(const GameState& state, const std::vector<Act
 }
 
 // True = the subset provably cannot be paid (see above); false = not provable, run the walk.
+static bool SpwfProvablySupplyShortTotal(const GameState& state, const std::vector<Action>& cands,
+                                         const std::vector<int>& sel);
+static void AddCostCarryingHybrids(ManaCost& dst, const ManaCost& src);   // fwd (defined below)
+// THE COLOUR HALF (MTG_SPWF_SUPPLY_COLOUR, DEFAULT ON; =0 -> the total bound alone). The walk pays each member's own
+// bill (a.cost, no live discount) from real sources, so the bills' SUM must be payable, colour by colour, by the units
+// the board can make: AvailableManaPool's units (the flat gate's own colour model, each source once) + the floating
+// pools, + every member land Aura's bonus and the devotion land's fed X (DevotionGrowthBound's loose growth over the
+// board's best devotion) as units of ANY colour. Taken only where nothing else can make a colour: no conversion
+// source (a filter turns one unit into two coloured ones), no non-devotion scaled land, at most one devotion land, no
+// untapper (an ETB untap or an untap-land source re-taps a land) -- and never where the total bound's own refusals
+// (a sac, a rock, a Treasure maker...) already stood down. MTG_SPWF_SUPPLY_VERIFY covers it with the total bound.
+static bool SpwfProvablyColourShort(const GameState& state, const std::vector<Action>& cands,
+                                    const std::vector<int>& sel)
+{
+    static const bool s_on = EnvOn("MTG_SPWF_SUPPLY_COLOUR", true);   // DEFAULT ON; =0 disables
+    if (!s_on || sel.size() > 16 || LiveDevotionLands(state) > 1) { return false; }
+    ManaCost bill;
+    int aura_extra = 0;
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        const CardDefinition* def = a.def;
+        if (a.kind == Action::Kind::ActivateVial || a.kind == Action::Kind::SacForMana
+            || a.kind == Action::Kind::ActivateUntap || a.cost.phyrexian_count > 0 || a.cost.twobrid_count > 0
+            || a.rock_mana.Total() > 0 || a.ritual_float > 0 || IsRevealCostCast(a))
+        { return false; }
+        if (def != nullptr)
+        {
+            const CardParams& q = def->params;
+            if (IsBaselineManaSource(*def) || q.etb_untap_lands > 0 || q.untap_x_mana_sources || q.land_tap_bonus > 0
+                || !q.granted_tap_mana_subtypes.empty() || q.etb_creates_treasures > 0 || q.land_search_on_resolve
+                || IsSacManaOutlet(q))
+            { return false; }
+            if (q.is_land_aura && q.land_aura_extra_mana > 0) { aura_extra += q.land_aura_extra_mana; }
+        }
+        AddCostCarryingHybrids(bill, a.cost);
+    }
+    if (LiveSacPayOutlet(state, state.active_player_index).valid()) { return false; }
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != state.active_player_index || p.tapped || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        if (IsManaConversionSource(d->params) || d->params.mana_per_life_gained
+            || (IsScaledManaLand(*d) && !IsDevotionManaLand(*d)) || UntapLandSourceDef(state, p) != nullptr)
+        { return false; }
+    }
+    int dev_x = 0;
+    if (LiveDevotionLands(state) == 1)
+    {
+        int board_dev[5];
+        DevotionAllColors(state, state.active_player_index, board_dev);
+        dev_x = std::max({ board_dev[0], board_dev[1], board_dev[2], board_dev[3], board_dev[4] })
+              + DevotionGrowthBound(state, cands, &sel);
+    }
+    ManaPool ub = AvailableManaPool(state);
+    ub.AddPool(state.floating_mana);
+    ub.AddPool(state.floating_creature_mana);
+    ub.AddPool(state.floating_bigspell_mana);
+    ub.wild += aura_extra + dev_x;
+    return !ub.CanPay(bill);
+}
 static bool SpwfProvablySupplyShort(const GameState& state, const std::vector<Action>& cands,
                                     const std::vector<int>& sel)
+{
+    return SpwfProvablySupplyShortTotal(state, cands, sel) || SpwfProvablyColourShort(state, cands, sel);
+}
+static bool SpwfProvablySupplyShortTotal(const GameState& state, const std::vector<Action>& cands,
+                                         const std::vector<int>& sel)
 {
     int demand = 0, aura_extra = 0, untap_lands = 0;
     for (int j : sel)
@@ -92029,7 +92096,7 @@ static bool EfTotalDefPlain(const CardDefinition& d)
     if (IsBaselineManaSource(d) || q.ritual_floating_mana > 0 || q.etb_creates_treasures > 0 || q.land_search_on_resolve
         || q.land_tap_bonus > 0 || !q.granted_tap_mana_subtypes.empty() || q.untap_x_mana_sources
         || q.etb_untap_lands > 0 || q.other_nontoken_enters_counter_haste > 0 || q.mana_per_life_gained
-        || IsScaledManaLand(d))
+        || IsScaledManaLand(d) || IsSacManaOutlet(q))
     { return false; }
     return true;
 }
@@ -92059,6 +92126,10 @@ static bool EfTotalCeilEligible(const GameState& state, const std::vector<Action
             }
         }
     }
+    // A live sacrifice-for-mana outlet (Skirk Prospector) turns every body a member brings into mana the flat pool never
+    // counted (it counts the bodies on the board now): Goblins smoke, {Aether Vial, Goblin Lackey, Goblin Warchief} paid
+    // 5 off a flat supply of 4 (MTG_EF_TOTAL_CEIL_VERIFY).
+    if (LiveSacPayOutlet(state, state.active_player_index).valid()) { return false; }
     for (const Permanent& p : state.battlefield)
     {
         if (p.controller_index != state.active_player_index || p.def_absent) { continue; }

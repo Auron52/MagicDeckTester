@@ -13493,10 +13493,6 @@ std::atomic<long long> g_refine_seen{0}, g_refine_trig{0}, g_refine_found{0}, g_
 // The MTG_PAY_REFINE_SCALED trigger alone (neither `spent` nor `surplus`): its share of the counts and the time.
 std::atomic<long long> g_refine_trig_sc{0}, g_refine_found_sc{0}, g_refine_us_sc{0};
 std::atomic<long long> g_refine_bs_exact_city{0}, g_refine_bs_exact_city_found{0};
-// MTG_PAY_REFINE_SUBSET_SKIP's census (MTG_PAY_REFINE_STATS): 0 eligible trigger, 1 not surplus-only, 2 haste {C},
-// 3 wild floating before, 4 wild floating after, 5 a non-plain tap, 6 a proper subset could pay, 7 skipped, 8 of 5: a
-// scaled land (Nykthos) among the taps.
-std::atomic<long long> g_skip_why[9]{};
 struct RefineStatsReport
 {
     ~RefineStatsReport()
@@ -13510,10 +13506,6 @@ struct RefineStatsReport
                      g_refine_trig_sc.load(), g_refine_found_sc.load(), g_refine_us_sc.load() / 1000);
         std::fprintf(stderr, "=== PAY REFINE (Blood Sun exact City diagnostic): eligible=%lld refined=%lld ===\n",
                      g_refine_bs_exact_city.load(), g_refine_bs_exact_city_found.load());
-        std::fprintf(stderr, "=== PAY REFINE SUBSET SKIP: considered=%lld not-surplus-only=%lld haste=%lld wild-pre=%lld"
-                     " wild-post=%lld nonplain=%lld scaled-tap=%lld subset-pays=%lld skipped=%lld ===\n",
-                     g_skip_why[0].load(), g_skip_why[1].load(), g_skip_why[2].load(), g_skip_why[3].load(),
-                     g_skip_why[4].load(), g_skip_why[5].load(), g_skip_why[8].load(), g_skip_why[6].load(), g_skip_why[7].load());
     }
 } g_refine_stats_report;
 
@@ -13622,57 +13614,6 @@ void PayRefineAfter(GameState& state, const ManaCost& cost_in, bool for_creature
         }
     }
     if (!spent && !surplus && !scaled) { return; }
-    // NOTHING TO REFINE (MTG_PAY_REFINE_SUBSET_SKIP, DEFAULT ON; =0 -> every surplus payment is refined). The refine keeps
-    // a payment only if it taps a SUBSET of these taps and is no worse, and is strictly better somewhere: a source given
-    // back (a PROPER subset), or more of what was spent / floats. On a surplus-only payment (no life, energy or haste {C}
-    // spent, no scaled land) whose new taps are all PLAIN lands -- one fixed unit count per tap whatever face it makes
-    // (basic-template, no scaled or conversion mode, no storage; a land Aura's bonus rides every tap) -- neither can
-    // happen when
-    //   the float before + (the taps' units) - (the smallest tap's units) < the bill:
-    // no proper subset can even cover the bill (the oracle's candidates tap only these sources, each once), and the same
-    // set makes the same unit total, so its float can cover the engine's key by key only by equalling it (no wild unit
-    // floats, before or after). RefinePayment then returns false without our asking. Beasts' bench: ~half of the refines
-    // that ran found nothing and tapped two lands (Gruul Turf + Forest for {3}, Stomping Ground + Gruul Turf for
-    // {2}{R}{G}). MTG_PAY_REFINE_SUBSET_SKIP_VERIFY=1 runs the refine anyway on every skip and counts a found (must be 0).
-    static const bool s_subset_skip = EnvOn("MTG_PAY_REFINE_SUBSET_SKIP", true);   // DEFAULT ON; =0 disables
-    static const bool s_subset_skip_verify = EnvOn("MTG_PAY_REFINE_SUBSET_SKIP_VERIFY");
-    bool subset_skip = false;
-    static const bool s_skip_stats = EnvOn("MTG_PAY_REFINE_STATS");
-    if (s_skip_stats)   // diagnostic: why a refine was or was not skipped (printed with the refine stats)
-    {
-        int why = 0;
-        if (!(surplus && !spent && !scaled)) { why = 1; }
-        else if (state.floating_haste_c != pre.fhc) { why = 2; }
-        else if (pre.fm.wild + pre.fcm.wild + pre.fbm.wild != 0) { why = 3; }
-        else if (state.floating_mana.wild + state.floating_creature_mana.wild + state.floating_bigspell_mana.wild != 0) { why = 4; }
-        g_skip_why[why].fetch_add(1, std::memory_order_relaxed);
-    }
-    if (s_subset_skip && surplus && !spent && !scaled && state.floating_haste_c == pre.fhc
-        && pre.fm.wild + pre.fcm.wild + pre.fbm.wild == 0
-        && state.floating_mana.wild + state.floating_creature_mana.wild + state.floating_bigspell_mana.wild == 0)
-    {
-        int units = 0, min_units = 1 << 20;
-        bool plain = true;
-        for (std::size_t i = 0; i < state.battlefield.size() && plain; ++i)
-        {
-            const Permanent& p = state.battlefield[i];
-            if (p.controller_index != a || !p.tapped || pre.bf[i].tapped) { continue; }
-            const CardDefinition* d = p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(p.card);
-            if (d == nullptr || !p.card.IsLand() || d->tmpl != CardTemplate::BasicLand || IsScaledManaLand(*d)
-                || IsManaConversionSource(d->params) || d->params.storage_land || LandTypeChangedToIsland(state, p))
-            {
-                plain = false;
-                if (s_skip_stats) { g_skip_why[(d != nullptr && IsScaledManaLand(*d)) ? 8 : 5].fetch_add(1, std::memory_order_relaxed); }
-                break;
-            }
-            const int u = PermanentManaYield(state, p, *d);
-            units += u;
-            min_units = std::min(min_units, u);
-        }
-        subset_skip = plain && float_pre + units - min_units < cost_in.ManaValue();
-        if (s_skip_stats && plain) { g_skip_why[subset_skip ? 7 : 6].fetch_add(1, std::memory_order_relaxed); }
-    }
-    if (subset_skip && !s_subset_skip_verify) { return; }
     static const bool s_bs_exact_diag = EnvOn("MTG_BLOODSUN_PAY_EXACT_CITY_DIAG"); // DEFAULT OFF; full-refiner verification
     static const bool s_bs_exact_skip = EnvOn("MTG_BLOODSUN_PAY_EXACT_CITY", true)
         && !EnvOn("MTG_LEGACY_BLOODSUN_PAY_EXACT_CITY")
@@ -13712,15 +13653,6 @@ void PayRefineAfter(GameState& state, const ManaCost& cost_in, bool for_creature
         const bool found = manaoracle::RefinePayment(before, state, cost_in, for_creature, PayingCreatureAbility(), opt);
         --t_refine_probe;
         t_pay_refining = false;
-        if (subset_skip)
-        {
-            static std::atomic<long long> s_n{0}, s_bad{0};
-            const long long n = ++s_n;
-            if (found) { ++s_bad; std::fprintf(stderr, "[pay-refine-skip] MISMATCH bill %s\n", cost_in.ToString().c_str()); }
-            if (n % 20000 == 0)
-            { std::fprintf(stderr, "[pay-refine-skip] verify skips=%lld mismatches=%lld\n", n, s_bad.load()); }
-            return;   // the skip's verdict stands: verification must not move the game
-        }
         if (!found) { return; }
     }
     if (exact_city && s_bs_exact_diag) { g_refine_bs_exact_city_found.fetch_add(1, std::memory_order_relaxed); }
