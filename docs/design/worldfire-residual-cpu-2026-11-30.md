@@ -389,5 +389,17 @@ oracle-on/off play. A separate same-binary 5,000-game shipped-play A/B had
 **zero changed win turns or decision digests** (identical `.wins` files);
 both averaged 4.2188 turns and search units moved 118,951,975→118,951,917.
 The focused unit passed 32 assertions, and the Release suite passed
-**4,474/4,474** cases. Full pooled smoke/regression validation is running in
-`build/scratch/wf-red-narrow-both.out`; this candidate is not landed yet.
+**4,474/4,474** cases. The exact-source full pooled gate
+(`build/scratch/wf-red-narrow-both.out`) passed **267/267 smoke** rows,
+**683/683 scenarios**, both required suboptimal games, and all **1,022
+replayable viewer references** with zero play drift, board divergence or
+enum gap. Full regression was **421 pass, 8 fail**: the same seven Walls GT
+rows and the same ten orphan Clerics viewer references from the previous
+Worldfire gate (one viewer gate failure). Every Worldfire row passed. A
+reference safety scan passed across 332 worktrees, and `check_gt_logs.py`
+found 1,553 consistent logs, none stale/missing. The Worldfire-scoped game
+gate (`wf-red-narrow-scoped-games.out`) passed **3/3 smoke** and **6/6
+regression** rows with unchanged per-game audits; the separate strict viewer
+sweep (`wf-red-narrow-scoped-vpc.out`) passed **10/10 Worldfire references**
+with zero drift, divergence, gap or contract failure. This candidate is
+ready for held queue validation and landing.

@@ -1,6 +1,6 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
-**Worldfire continuation (2026-12-02 23:00 UTC):** Windows CI for landed
+**Worldfire continuation (2026-12-02 23:35 UTC):** Windows CI for landed
 `341415795` passed. The next narrow payment candidate is locally committed
 as `51755a64f` plus guard refinement `571d4018f` in
 `.claude/worktrees/wf-order-30104968`. It preserves three floated red while
@@ -12,10 +12,19 @@ same-source PGO 5,000-game block 106,000–110,999, the narrow candidate moves
 oracle-on/off play identity. Its direct 5,000-game shipped-play A/B has
 identical per-game win turns and decision digests, 4.2188 average both arms,
 and 118,951,975→118,951,917 search units. Full Release units pass
-4,474/4,474. The pooled smoke/regression gate is running in
-`build/scratch/wf-red-narrow-both.out`; inspect its result, finish held queue
-validation and land the combined batch with `test/mana_clean.json` and these
-records if clean. See the dated Feat-red section in
+4,474/4,474. The pooled full gate passed 267/267 smoke rows, 683/683
+scenarios, both required suboptimal games, and all 1,022 replayable viewer
+references with zero drift/divergence/gaps. Its regression stage had the
+same seven Walls GT mismatches and ten orphan Clerics reference contract
+failures (421 pass, eight fail in total) as the prior Worldfire gate;
+all Worldfire rows passed. Ground-truth logs: 1,553 consistent, none
+stale/missing. Reference safety scan: 332 worktrees safe. The
+Worldfire-scoped game gate passed all 3 smoke and 6 regression rows with
+unchanged per-game audits (`wf-red-narrow-scoped-games.out`); its separate
+viewer sweep passed all 10 Worldfire references with zero drift, gap, or
+contract failure (`wf-red-narrow-scoped-vpc.out`). Finish held queue
+validation and land the combined batch with `test/mana_clean.json` and
+these records. See the dated Feat-red section in
 `docs/design/worldfire-residual-cpu-2026-11-30.md`.
 
 Next exact lead while the gate runs: seed `30107526` T4
