@@ -35,6 +35,11 @@ Handoffs: `logs/clerics/integrator*-handoff.md`. Box: 12-thread / 10 GB — ever
    leaf tie-break check, claude-play sweep ~15-20 Opus/Claude agents, viewer audit), Stage 6 report.
 5. Push via `scripts/push_queue.py` (slow box: join at most once per 4 h), one batch.
 
+## USER request (2026-12-02 ~06:40 UTC)
+"let me know when we have it running in the viewer" -- tell the user as soon as decks/Clerics loads and plays in the
+viewer (needs Well of Lost Dreams + Westvale in the primary checkout, built; check the running viewer serves the new
+binary/cards -- restart it from the primary checkout only after checking for uncommitted references).
+
 ## Open USER questions (defaults taken, keep repeating in reports)
 - Provisional deferrals: Master Apothecary activation, Battletide Alchemist prevention, Soltari Visionary
   enchantment trigger, Hunter/Relic-Warder ETB/LTB stack race.
