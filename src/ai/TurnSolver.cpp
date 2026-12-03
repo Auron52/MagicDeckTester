@@ -40469,6 +40469,11 @@ static bool WfPonderBloomBluePayOn()
     static const bool on = EnvOn("MTG_WF_PONDER_BLOOM_BLUE_PAY", true); // DEFAULT ON; =0 restores the old plan set
     return on;
 }
+static bool WfPonderBloomWhitePayOn()
+{
+    static const bool on = EnvOn("MTG_WF_PONDER_BLOOM_WHITE_PAY", true); // DEFAULT ON; =0 removes the trial sibling
+    return on;
+}
 static bool WfSkerryPonderBlueSkipOn()
 {
     static const bool on = EnvOn("MTG_WF_SKERRY_PONDER_BLUE_SKIP", true); // DEFAULT ON; =0 keeps the Bloom-blue sibling
@@ -79423,7 +79428,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
     WorldfirePonderDoubleBlueBankScope _ponder_double_blue(plan.tapmode_choice == 6);
     WorldfireBazaarSuspendBankScope _bazaar_suspend(WorldfireBazaarSuspendBlueBankPlan(state, plan));
     WorldfireDoubleSongIslandBankScope _double_song_island(WorldfireDoubleSongIslandBankPlan(state, plan));
-    if (plan.tapmode_choice == 4) { state.scripted_early_ondemand_crack = true; }
+    if (plan.tapmode_choice == 4 || plan.tapmode_choice == 7)
+    { state.scripted_early_ondemand_crack = true; }
     if (plan.tapmode_choice == 5 || WorldfireTripleSuspendBlueBankPlan(state, plan))
     { ApplyWorldfireBloomRedBank(state); }
     // What this line still owes for casts it has not paid yet, so a mid-line greedy sink (replicate)
@@ -104391,6 +104397,48 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     || p.actions[0].card_name != "Ponder") { continue; }
                 TurnSolver::Plan v = p;
                 v.tapmode_choice = 4;
+                extra.push_back(std::move(v));
+            }
+            all.insert(all.end(), std::make_move_iterator(extra.begin()),
+                                  std::make_move_iterator(extra.end()));
+        }
+    }
+    // A visible Song/Feat line can use Bloom's white as generic while Mistrise
+    // pays Ponder's blue pip, leaving Needle red for the continuation.
+    if (!cont_axes_only && g_searched_play && WfPonderBloomWhitePayOn() && !HumanPlayActive()
+        && (g_condemn_root_turn < 0 || state.TurnSeq() == g_condemn_root_turn)
+        && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0)
+    {
+        bool bloom = false, mistrise = false, needle = false;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index != state.active_player_index || q.tapped || q.def_absent) { continue; }
+            bloom |= q.card.m_name == "Lotus Bloom";
+            mistrise |= q.card.m_name == "Mistrise Village";
+            needle |= q.card.m_name == "Sandstone Needle";
+        }
+        bool song = false, feat = false, worldfire = false, brainstorm = false, tutor = false;
+        int ponders = 0;
+        for (const Card& c : state.players[state.active_player_index].hand)
+        {
+            song |= c.m_name == "Seething Song";
+            feat |= c.m_name == "Irencrag Feat";
+            worldfire |= c.m_name == "Worldfire";
+            brainstorm |= c.m_name == "Brainstorm";
+            tutor |= c.m_name == "Personal Tutor";
+            ponders += c.m_name == "Ponder";
+        }
+        if (bloom && mistrise && needle && song && feat && worldfire
+            && brainstorm && tutor && ponders >= 2)
+        {
+            std::vector<TurnSolver::Plan> extra;
+            for (const TurnSolver::Plan& p : all)
+            {
+                if (p.tapmode_choice != 0 || !p.land_to_play.empty() || p.actions.size() != 1
+                    || p.actions[0].kind != Action::Kind::CastFromHand
+                    || p.actions[0].card_name != "Ponder") { continue; }
+                TurnSolver::Plan v = p;
+                v.tapmode_choice = 7;
                 extra.push_back(std::move(v));
             }
             all.insert(all.end(), std::make_move_iterator(extra.begin()),

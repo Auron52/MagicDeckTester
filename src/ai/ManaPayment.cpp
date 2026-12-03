@@ -15965,7 +15965,8 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
         for (int c = 0; c < 5; ++c) { if (keep_pips[c] > 0 && have[c] + pool.wild < keep_pips[c]) { return true; } }
         return false;
     };
-    if (state.scripted_early_ondemand_crack && g_scripted_tapmode == 4
+    if (state.scripted_early_ondemand_crack
+        && (g_scripted_tapmode == 4 || g_scripted_tapmode == 7)
         && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0)
     {
         const Card* paying = PayingSpellCard();
@@ -15978,9 +15979,9 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
                 for (const Permanent& q : state.battlefield)
                 {
                     if (q.card.m_number != lump.num || q.card.m_name != "Lotus Bloom") { continue; }
-                    OnDemandCrack blue = lump;
-                    blue.color = "U";
-                    if (OnDemandPayWith(state, {blue}, true, cost_in, for_creature,
+                    OnDemandCrack bank = lump;
+                    bank.color = g_scripted_tapmode == 7 ? "W" : "U";
+                    if (OnDemandPayWith(state, {bank}, true, cost_in, for_creature,
                                         available, honor_legacy_cco))
                     { state.scripted_early_ondemand_crack = false; return true; }
                     break;
@@ -15988,7 +15989,8 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
             }
         }
     }
-    if (state.scripted_early_ondemand_crack && g_scripted_tapmode != 4)
+    if (state.scripted_early_ondemand_crack
+        && g_scripted_tapmode != 4 && g_scripted_tapmode != 7)
     {
         const bool keep_early = keep_colour && LineRestAfter(cost_in, keep_pips) > 0;
         for (const OnDemandCrack& k : lands)
@@ -18407,11 +18409,12 @@ static std::string ApplyPreTapImpl(GameState& state, const TurnSolver::PreTap& t
 bool OracleOptionConsumesEarlyCrackPin(const GameState& state, const std::vector<TurnSolver::PreTap>& taps)
 {
     if (!state.scripted_early_ondemand_crack) { return false; }
-    if (g_scripted_tapmode == 4)
+    if (g_scripted_tapmode == 4 || g_scripted_tapmode == 7)
     {
         for (const TurnSolver::PreTap& t : taps)
         {
-            if (t.color != static_cast<int>(Color::Blue)) { continue; }
+            const Color bank = g_scripted_tapmode == 7 ? Color::White : Color::Blue;
+            if (t.color != static_cast<int>(bank)) { continue; }
             for (const Permanent& p : state.battlefield)
             {
                 if (p.card.m_number == t.num && p.controller_index == state.active_player_index
