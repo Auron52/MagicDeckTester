@@ -1,16 +1,8 @@
 {
  "entries": [
   {
-   "branch": "wip/walls-fix",
-   "head_since": "2026-12-03T06:21:48Z",
-   "heartbeat": "2026-12-03T06:50:33Z",
-   "host": "550a08fdc1f3",
-   "id": "550a08fdc1f3:wip/walls-fix",
-   "joined": "2026-12-03T03:38:53Z",
-   "note": ""
-  },
-  {
    "branch": "wip/wf-skerry-ponder-blue",
+   "head_since": "2026-12-03T06:51:21Z",
    "host": "839667a3a15d",
    "id": "839667a3a15d:wip/wf-skerry-ponder-blue",
    "joined": "2026-12-03T06:24:37Z",
