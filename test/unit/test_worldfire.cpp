@@ -546,6 +546,36 @@ TEST_CASE("worldfire: two blue lands keep Song Halberdier before either cantrip"
     CHECK(preordain);
 }
 
+TEST_CASE("worldfire: Bloom and Needle search Ponder Preordain before Song")
+{
+    if (!EnvOn("MTG_WF_PONDER_PREORDAIN_SONG_ORDER", true)) { return; }
+    WorldfireProvider prov;
+    GameState s = WFTutorBase(0);
+    s.m_provider = &prov;
+    s.turn_number = 5;
+    s.players[0].lands_played_this_turn = 1;
+    WFPut(s, "Sandstone Needle", 38);
+    s.battlefield.back().counters.Add(Counter::Type::Depletion, 2);
+    WFPut(s, "Lotus Bloom", 17);
+    s.players[0].hand = {WFCard("Worldfire", 29), WFCard("Seething Song", 30),
+                         WFCard("Keldon Halberdier", 31), WFCard("Ponder", 32),
+                         WFCard("Preordain", 33)};
+    const bool saved = g_searched_play;
+    TurnSolver::SetSearchedPlay(true);
+    const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+    TurnSolver::SetSearchedPlay(saved);
+    bool three = false;
+    for (const auto& p : plans)
+    {
+        if (!p.searched_order || !p.land_to_play.empty()
+            || (p.actions.size() != 2 && p.actions.size() != 3)
+            || p.actions[0].card_name != "Ponder" || p.actions[1].card_name != "Preordain")
+        { continue; }
+        three |= p.actions.size() == 3 && p.actions[2].card_name == "Seething Song";
+    }
+    CHECK(three);
+}
+
 TEST_CASE("worldfire: searched Brainstorm keeps an optional blue bank on Skerry and Steam Vents")
 {
     if (!EnvOn("MTG_WF_BRAINSTORM_BLUE_BANK")) { return; }
