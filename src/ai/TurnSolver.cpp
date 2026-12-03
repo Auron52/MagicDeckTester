@@ -40494,6 +40494,11 @@ static bool WfBloomRedBankOn()
     static const bool on = EnvOn("MTG_WF_BLOOM_RED_BANK", true); // DEFAULT ON; =0 restores the old plan set
     return on;
 }
+static bool WfPonderOvermasterBloomRedBankOn()
+{
+    static const bool on = EnvOn("MTG_WF_PONDER_OVERMASTER_BLOOM_RED_BANK", true); // DEFAULT ON; =0 removes this sibling
+    return on;
+}
 static bool WfBloomRedDoubleSuspendOn()
 {
     static const bool on = EnvOn("MTG_WF_BLOOM_RED_DOUBLE_SUSPEND", true); // DEFAULT ON; =0 removes this sibling
@@ -104459,18 +104464,28 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         && (g_condemn_root_turn < 0 || state.TurnSeq() == g_condemn_root_turn)
         && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0)
     {
-        bool bloom = false, vents = false;
+        bool bloom = false, vents = false, island = false;
         for (const Permanent& q : state.battlefield)
         {
             if (q.controller_index != state.active_player_index || q.tapped) { continue; }
             bloom |= q.card.m_name == "Lotus Bloom";
             vents |= q.card.m_name == "Steam Vents";
+            island |= q.card.m_name == "Island";
         }
         bool visible_feat = false;
         if (WfBloomRedVisibleFeatOn())
         {
             for (const Card& c : state.players[state.active_player_index].hand)
             { visible_feat |= c.m_name == "Irencrag Feat"; }
+        }
+        bool visible_overmaster = false, visible_brainstorm = false;
+        if (WfPonderOvermasterBloomRedBankOn() && island && vents)
+        {
+            for (const Card& c : state.players[state.active_player_index].hand)
+            {
+                visible_overmaster |= c.m_name == "Overmaster";
+                visible_brainstorm |= c.m_name == "Brainstorm";
+            }
         }
         if (bloom)
         {
@@ -104490,9 +104505,18 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 }
                 // Two red suspends can spend Vents before the blue cantrip even when
                 // Feat remains in hand rather than in this root plan.
-                if (!blue_cantrip || red_suspends == 0
-                    || (!feat && !(WfBloomRedDoubleSuspendOn() && red_suspends >= 2)
-                        && !(visible_feat && red_suspends == 1))) { continue; }
+                const bool ponder_overmaster = visible_overmaster && visible_brainstorm
+                    && (p.land_to_play.empty() || p.land_to_play == "Sandstone Needle")
+                    && (p.actions.size() == 1 || p.actions.size() == 2)
+                    && p.actions[0].kind == Action::Kind::CastFromHand
+                    && p.actions[0].card_name == "Ponder"
+                    && (p.actions.size() == 1
+                        || (p.actions[1].kind == Action::Kind::CastFromHand
+                            && p.actions[1].card_name == "Overmaster"));
+                if (!ponder_overmaster
+                    && (!blue_cantrip || red_suspends == 0
+                        || (!feat && !(WfBloomRedDoubleSuspendOn() && red_suspends >= 2)
+                            && !(visible_feat && red_suspends == 1)))) { continue; }
                 TurnSolver::Plan v = p;
                 v.tapmode_choice = 5;
                 extra.push_back(std::move(v));

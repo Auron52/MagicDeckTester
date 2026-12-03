@@ -848,6 +848,45 @@ TEST_CASE("worldfire: two red suspends and a blue cantrip offer a Bloom-red plan
     }
 }
 
+TEST_CASE("worldfire: Ponder before Overmaster can bank Bloom red for a visible Brainstorm")
+{
+    if (!EnvOn("MTG_WF_BLOOM_RED_BANK", true)
+        || !EnvOn("MTG_WF_PONDER_OVERMASTER_BLOOM_RED_BANK", true)) { return; }
+    WorldfireProvider prov;
+    GameState s = WFTutorBase(0);
+    s.m_provider = &prov;
+    s.deck_has_ondemand_sac = true;
+    s.players[0].lands_played_this_turn = 1;
+    WFPut(s, "Steam Vents", 54);
+    WFPut(s, "Island", 9);
+    WFPut(s, "Lotus Bloom", 16);
+    s.players[0].hand = {WFCard("Ponder", 30), WFCard("Overmaster", 31),
+                         WFCard("Brainstorm", 32)};
+    auto has_banked = [&]()
+    {
+        const bool saved = g_searched_play;
+        TurnSolver::SetSearchedPlay(true);
+        const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+        TurnSolver::SetSearchedPlay(saved);
+        bool ordinary = false, banked = false;
+        for (const auto& p : plans)
+        {
+            if (p.actions.size() != 2
+                || p.actions[0].kind != Action::Kind::CastFromHand
+                || p.actions[0].card_name != "Ponder"
+                || p.actions[1].kind != Action::Kind::CastFromHand
+                || p.actions[1].card_name != "Overmaster") { continue; }
+            ordinary |= p.tapmode_choice == 0;
+            banked |= p.tapmode_choice == 5;
+        }
+        CHECK(ordinary);
+        return banked;
+    };
+    CHECK(has_banked());
+    s.players[0].hand.pop_back();
+    CHECK_FALSE(has_banked());
+}
+
 TEST_CASE("worldfire: visible Feat offers Bloom red for one suspend and Ponder")
 {
     if (!EnvOn("MTG_WF_BLOOM_RED_BANK", true)
