@@ -866,8 +866,14 @@ static bool FbNextTurnLethal(GameState& probe, std::vector<int>& idx, FbPayer pa
         p.temp_tough_bonus = 0;
         p.temp_base_set = false;
     }
-    probe.floating_mana = ManaPool{};
-    probe.floating_haste_c = 0;
+    // A retention permanent (Kruphix / Horizon Stone / Omnath) carries the pool into the next turn
+    // (CrossManaBoundary); every other deck empties it exactly as before (byte-identical).
+    if (ManaRetentionFor(probe, active).Any()) { CrossManaBoundary(probe, active); }
+    else
+    {
+        probe.floating_mana = ManaPool{};
+        probe.floating_haste_c = 0;
+    }
     // Next turn's draw (the search is clairvoyant: the real top card) and land drop -- the first hand land
     // that enters untapped. Without it the projection is a land short: dragonstorm shipped gi 70 T4, where
     // the T5 Mountain makes the full pump exactly lethal.

@@ -2492,6 +2492,10 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     if (params.contains("bronze_put_cost"))
     { p.bronze_put_cost = ManaCostFromString(params["bronze_put_cost"].get<std::string>()); }
     p.kruphix_banks_mana = params.value("kruphix_banks_mana", false);
+    p.retains_unspent_green_mana  = params.value("retains_unspent_green_mana", false);
+    p.pump_per_unspent_green_mana = params.value("pump_per_unspent_green_mana", false);
+    p.end_step_untap_lands        = params.value("end_step_untap_lands", false);
+    p.each_upkeep_untap_all       = params.value("each_upkeep_untap_all", false);
     p.tap_put_grants_haste           = params.value("tap_put_grants_haste", false);
     p.tap_put_sac_at_end_step        = params.value("tap_put_sac_at_end_step", false);
     p.produces_any_combination       = params.value("produces_any_combination", false);

@@ -354,6 +354,10 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         PerformEpharaUpkeep(state);
         state.compressed_opponent_upkeep = false;
         if (state.player_lost_on_draw) { return; }
+        // KEEP MANA: Awakening at the OPPONENT's upkeep -- per copy, the bank fold then untap all creatures and
+        // lands. Lockstep twin in the rollout's opponent_turn; a no-op without an Awakening. Skipped with the whole
+        // lambda on our extra turns (no opponent upkeep happens).
+        PerformUpkeepUntapAll(state, /*opponent_upkeep=*/true, m_logger);
         // Asylum Visitor at THE OPPONENT'S upkeep (Vampires A1), which precedes their notional draw below.
         // A no-op unless the opponent was dealt a hand and holds none. Lockstep twin: the rollout's.
         if (!PerformOpponentUpkeepHellbentDraw(state)) { state.player_lost_on_draw = true; }
@@ -432,6 +436,9 @@ void GameEngine::UntapStep(GameState& state)
     state.ripple_script = RippleScript{};    // the ripple chain script is turn-scoped (lockstep twin: SimulateEndAndStartNextTurn)
     state.noncombat_damage_received_this_turn = {};
     state.pending_incinerator_damage.clear();
+    // KEEP MANA: the bank fold just before our untap step (USER: "Just before any untaps"), ahead of the boundary
+    // that converts / keeps what it banks. Lockstep twin before the rollout's turn-start CrossManaBoundary.
+    PerformPreUntapBank(state, m_logger);
     CrossManaBoundary(state, state.active_player_index);
     state.spells_cast_this_turn = 0;    // STORM counter resets each turn (lockstep w/ SimulateEndAndStartNextTurn); no-op for non-storm decks
     state.mv_cast_this_turn     = 0;    // CFT damage accumulator resets with its pair
@@ -613,6 +620,10 @@ void GameEngine::UntapStep(GameState& state)
 void GameEngine::UpkeepStep(GameState& state)
 {
     state.step = Step::Upkeep;
+    // KEEP MANA: Awakening at OUR upkeep -- per copy, the bank fold (the trigger is on the stack and we hold
+    // priority, so tapping first is a real extra tap) then untap all creatures and lands. Lockstep twin before the
+    // rollout's PerformEpharaUpkeep. A no-op without an Awakening.
+    PerformUpkeepUntapAll(state, /*opponent_upkeep=*/false, m_logger);
     PerformEpharaUpkeep(state);
     if (state.deck_has_turn_gods) { FlushKeranosTriggers(state); }
     if (state.player_lost_on_draw) { return; }
@@ -1042,12 +1053,11 @@ void GameEngine::DrawStep(GameState& state)
     // Miracle can tap a Lens-boosted land during the draw step. Its surplus mana is
     // usable for later draw-step triggers, but cannot cross into main 1 (CR 500.4).
     // Keep this boundary in lockstep with SimulateEndAndStartNextTurn.
-    if (FloatLeftoverManaEnabled())
-    {
-        state.floating_mana = ManaPool{}; state.floating_creature_mana = ManaPool{};
-        state.floating_bigspell_mana = ManaPool{}; state.floating_bigspell_pp = nullptr;
-        state.floating_haste_c = 0;
-    }
+    // It is a step boundary like any other, so it goes through CrossManaBoundary: a Kruphix / Horizon Stone /
+    // Omnath keeps its banked mana into main 1 (before 2026-12-03 this wiped the pool unconditionally, so a
+    // Kruphix bank never reached the turn it was banked for). With no retention permanent CrossManaBoundary
+    // empties exactly the five fields this used to -> byte-identical for every other deck.
+    if (FloatLeftoverManaEnabled()) { CrossManaBoundary(state, state.active_player_index); }
 }
 
 bool GameEngine::AdvanceToFirstMainForTest(GameState& state)
@@ -1206,6 +1216,9 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // Mana empties when leaving the pre-combat main phase (CR 500.4): drop any reserve
     // floated this main phase. Mirrors TurnSolver::SimulateCombat (lockstep). Off
     // (MTG_NO_FLOAT_LEFTOVER) -> no-op; byte-identical for non-floating decks regardless.
+    // KEEP MANA: the pre-combat green bank fold (c) runs BEFORE that boundary, for the regular combat only
+    // (lockstep twin in TurnSolver's CombatPreDeclare). A no-op without an Omnath-pump creature + green retainer.
+    if (!additional) { PerformPreCombatGreenBank(state, m_logger); }
     if (FloatLeftoverManaEnabled()) { CrossManaBoundary(state, state.active_player_index); }
     // ...and a Colossification ETB tap responded to with the host's mana ability lands now, at the
     // end of the phase (Permanent::etb_tap_pending). Lockstep with TurnSolver::SimulateCombat.
@@ -1611,6 +1624,10 @@ void GameEngine::EndStep(GameState& state)
     // twin in TurnSolver::SimulateEndAndStartNextTurn; deck-gated -> inert elsewhere.
     PerformEndStepMorbidDestroy(state, morbid_triggers);
     PerformEndStepDiscardHands(state, state.active_player_index);
+    // KEEP MANA: Wilderness Reclamation -- once per copy, the bank fold then "untap all lands you control"; last
+    // among our beginning-of-end-step triggers (we order them, CR 603.3b). Lockstep twin at the same position in
+    // TurnSolver::SimulateEndAndStartNextTurn. A no-op without a Reclamation.
+    PerformEndStepUntapAndBank(state, m_logger);
     // CR 704.3: the end step's SBA check -- a legend an end-step trigger returned or put (a delayed return,
     // Abiding Grace) is legend-ruled before cleanup, not at the next turn's combat. Lockstep twin in
     // TurnSolver::SimulateEndAndStartNextTurn, same position.

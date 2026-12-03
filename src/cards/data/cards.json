@@ -21108,6 +21108,70 @@
    "parameters": {
     "lifegain_may_pay_draw": true
    }
+  },
+  {
+   "name": "Horizon Stone",
+   "mana_cost": "{5}",
+   "types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "If you would lose unspent mana, that mana becomes colorless instead. [Kruphix's identical replacement (kruphix_banks_mana): CrossManaBoundary turns every unit of the three floating pools colorless at each step/phase boundary in both worlds (draw step included since 2026-12-03), restricted pools staying separate. With it on the battlefield the bank fold (MTG_BANK_FOLD, ManaPayment.cpp BankFoldTapAll; USER 2026-12-03: bank 'just before any untaps') taps every free mana source into the pool just before each Wilderness Reclamation / Awakening untap and just before our untap step -- a sound dominance fold (each source is about to untap with no window in between). The per-source BankManaTap menu is gone under the fold, in the search and the viewer alike (no per-land prompt).]",
+   "template": "custom",
+   "parameters": {
+    "kruphix_banks_mana": true
+   }
+  },
+  {
+   "name": "Omnath, Locus of Mana",
+   "mana_cost": "{2}{G}",
+   "types": [
+    "Creature"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [
+    "Elemental"
+   ],
+   "keywords": [],
+   "power": 1,
+   "toughness": 1,
+   "oracle_text": "You don't lose unspent green mana as steps and phases end.\nOmnath gets +1/+1 for each unspent green mana you have. [retains_unspent_green_mana: CrossManaBoundary keeps every GREEN unit of the three floating pools at each step/phase boundary in both worlds (beside a Kruphix / Horizon Stone the rest becomes colorless, green stays green). A `wild` unit (an uncommitted multi-colour tap) is not counted as green -- disclosed; the bank fold always taps a {G} face. pump_per_unspent_green_mana: +1/+1 per green unit across the pools, in ComputeLordBonus (every combat/eval/SBA/viewer site). With no second main the bank fold also taps the free {G} non-creature sources BEFORE the main-1 -> combat boundary (MTG_BANK_FOLD_PRECOMBAT; sound: nothing can spend them before our next untap, where the fold would bank them anyway), so Omnath attacks with them; with Omnath alone the fold taps only {G} sources (nothing else survives).]",
+   "template": "custom",
+   "parameters": {
+    "retains_unspent_green_mana": true,
+    "pump_per_unspent_green_mana": true
+   }
+  },
+  {
+   "name": "Wilderness Reclamation",
+   "mana_cost": "{3}{G}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "At the beginning of your end step, untap all lands you control. [end_step_untap_lands: fired in both worlds' end step (PerformEndStepUntapAndBank), last among our beginning-of-end-step triggers, once per copy. With a retention permanent (Kruphix / Horizon Stone / Omnath) the bank fold taps every free source just before EACH untap (the trigger waits on the stack while we hold priority, so N copies are N extra taps of the mana base; what the last untap leaves is banked before the next untap event). The instant-speed window it opens for spells is not modelled: the engine has no end-step action window (inert for this pool's sorcery-speed payoffs, disclosed).]",
+   "template": "custom",
+   "parameters": {
+    "end_step_untap_lands": true
+   }
+  },
+  {
+   "name": "Awakening",
+   "mana_cost": "{2}{G}{G}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "At the beginning of each upkeep, untap all creatures and lands. [each_upkeep_untap_all: once per copy at EVERY upkeep -- ours (top of the upkeep, both worlds) and the goldfish opponent's (both opponent-turn lambdas, before their draw), untapping both players' creatures and lands. With a retention permanent the bank fold taps every free source just before EACH copy's untap, at both upkeeps (the trigger waits on the stack while we hold priority) -- so at our own upkeep it is a real extra tap of the mana base, not a no-op. Our extra turns have no opponent upkeep, so no trigger there. The opponent's untapped permanents are inert in a goldfish.]",
+   "template": "custom",
+   "parameters": {
+    "each_upkeep_untap_all": true
+   }
   }
 ]
 }

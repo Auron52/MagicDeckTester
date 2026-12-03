@@ -1369,6 +1369,33 @@ void TapSourceIntoFloat(GameState& state, int active, Permanent& p, const CardDe
                         const std::vector<int>* aura_colors = nullptr);
 bool ApplyKruphixBankTap(GameState& state, int source_id, char face);
 
+// ---- KEEP MANA: the BANK FOLD and the untap triggers it rides (2026-12-03; ManaPayment.cpp) ------------
+// BankFoldTapAll taps every FREE mana source the active player controls into the floating pool, through the
+// payer's own pre-tap route (ApplyEnginePreTap), when a retention permanent (Kruphix / Horizon Stone / Omnath)
+// is ours and MTG_BANK_FOLD is on (EngineFlags.h BankFoldEnabled). USER ruling: bank "just before any untaps".
+// `green_only`: only sources with a {G} face (forced when only Omnath retains: nothing else survives the next
+// boundary). `skip_creatures`: leave creatures and animated permanents untapped (the pre-combat fold must not cost
+// an attacker). Returns the number of sources tapped; 0 (nothing touched) for every deck without a retainer.
+// `log` (executor only) gets one line per bank event with the amount.
+class GameLogger;
+int BankFoldTapAll(GameState& state, bool green_only, bool skip_creatures, GameLogger* log = nullptr,
+                   const char* why = "bank");
+// OUR end step: once per Wilderness Reclamation (`end_step_untap_lands`), bank, then "untap all lands you control".
+void PerformEndStepUntapAndBank(GameState& state, GameLogger* log = nullptr);
+// Awakening (`each_upkeep_untap_all`), "At the beginning of each upkeep, untap all creatures and lands": once per
+// copy (either player's copies trigger at every upkeep), bank then untap. `opponent_upkeep` only labels the log.
+void PerformUpkeepUntapAll(GameState& state, bool opponent_upkeep, GameLogger* log = nullptr);
+// Just before OUR untap step (before its CrossManaBoundary), in both worlds.
+void PerformPreUntapBank(GameState& state, GameLogger* log = nullptr);
+// The main-1 -> combat boundary of a single-main game (no uses_second_main, attack untap or attack dig) in which
+// we control an Omnath-pump creature: bank the free GREEN non-creature sources BEFORE the boundary's
+// CrossManaBoundary, so the green rides into combat as +1/+1 each (MTG_BANK_FOLD_PRECOMBAT, default ON). Call it
+// only for the REGULAR combat.
+void PerformPreCombatGreenBank(GameState& state, GameLogger* log = nullptr);
+// The per-source BankManaTap menu (TurnSolver's Kruphix enumeration): offered only with MTG_BANK_FOLD=0 (USER
+// 2026-12-03: no per-land prompt, not in the search and not in the viewer).
+bool BankManaTapMenuOffered(const GameState& state);
+
 // ---- The viewer's MANUAL TAP/PAY fallback (docs/design/viewer-manual-tap-pay.md) ---------------
 // ONE token format -- `tap=<card name>#<m_number>:<FACE>[+<AURA>...]` -- and ONE parser for it,
 // because the token appears in TWO places (a `--validate-line` spec token and a `--cast-order`
