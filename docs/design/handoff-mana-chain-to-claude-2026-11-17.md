@@ -1,5 +1,29 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire visible-Feat trial (2026-12-03 02:35 UTC):** Branch
+`wip/wf-one-suspend-bloom-red` in `.claude/worktrees/wf-order-30104968`
+has source/test commit `695a89bbb` and post-Tarn fresh-block record
+`45bb7ab64`. When Feat is visible in hand, a one-red-suspend plus blue
+cantrip root now offers Bloom's red bank; it omits the conflicting Bloom-blue
+Ponder sibling only when the red-bank sibling is available. Flag
+`MTG_WF_BLOOM_RED_VISIBLE_FEAT=0` restores the previous menu. Focused unit
+passed 31 assertions. Exact seed `30112391` T4 moved **4→0** APPLY-DROPs,
+zero gaps/caps, with identical game output.
+
+The source-matched Worldfire PGO binary has src tree `69e909f57aae`. On the
+fitted 111,000–115,999 block, same-binary off/on oracle runs moved **57→51**
+misses, removing only four seed-30112391 and two seed-30111945 APPLY-DROPs,
+adding none. Both arms had zero gaps/caps and oracle-on/off play identity.
+The direct 5,000-game shipped-play pair had byte-identical per-game `.wins`,
+average 4.2206 and digest `867bf0c820254559` in both arms, and identical
+120,210,986 search units. On the independent 116,000–120,999 block,
+same-binary off/on stayed **45→45** with exactly identical actionable
+signatures, zero gaps/caps and play identity. Full Release units and pooled
+smoke/regression gate are running in `build/scratch/wf-visible-feat-full-{units,gate}.out`.
+If clean, run the Worldfire-scoped gate and prepare the next queue landing.
+Windows CI `47012545236` for landed `53bd597b3` was still running at this
+check. The candidate is not landed.
+
 **Worldfire continuation (2026-12-03 01:45 UTC):** The Scalding Tarn Ponder
 Bloom-blue sibling landed as `53bd597b3` after held validation passed a
 332-worktree reference scan, 4,474/4,474 Release units, 267/267 smoke rows,

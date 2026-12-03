@@ -456,3 +456,27 @@ record is in `test/mana_clean.json` locally. This block is independent of
 the preceding 57-issue block. The next exact seed is **30112391**, a
 single-suspend Bloom-red bank exclusion when Feat is visible only in hand;
 see the top of the handoff for the active trial worktree.
+
+### 2026-12-03: visible Feat enables one-suspend Bloom red bank
+
+Seed **30112391** T4 contributes four APPLY-DROPs on a root Ponder plus
+Keldon Halberdier suspend. Feat is visible in hand but absent from the root
+plan, so the existing Bloom-red bank sibling excluded it. The engine spends
+Steam Vents red on Halberdier and Bloom blue on Ponder; the oracle uses Bloom
+red and Vents blue, then a drawn Mountain red for Song. Adding the red-bank
+sibling cleared two reports. The remaining two came from the existing
+Bloom-blue Ponder sibling, which pays the same root with the conflicting
+colour. Omitting that sibling only when the red-bank sibling is available
+cleared all four reports. A focused unit passed **31** assertions; exact
+off/on replay had **4→0** misses, zero gaps/caps, and identical game output.
+
+The source-matched PGO binary (src tree `69e909f57aae`) gave a same-binary
+oracle pair on indices **111,000–115,999** of **57→51** misses: four
+seed-30112391 and two seed-30111945 APPLY-DROPs removed, zero added. Both
+arms had zero gaps/caps and oracle-on/off play identity. A separate direct
+5,000-game shipped-play pair had identical per-game win turns and decision
+digests, average 4.2206, aggregate `867bf0c820254559`, and **120,210,986**
+search units in both arms. On independent indices **116,000–120,999**,
+same-binary off/on stayed **45→45** with exactly identical actionable
+signatures, zero gaps/caps and play identity. The full gate is running; this
+trial has not landed.
