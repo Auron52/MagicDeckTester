@@ -1661,3 +1661,76 @@ TEST_CASE("Exec-feas total ceiling: Apex's ten-mana float is supply -- {Ruby Med
     }
     CHECK(found);
 }
+
+TEST_CASE("Exec-feas pips ceiling (ef-scalar): the first Apex's float is supply -- {Ruby Medallion, Apex x2} pays Apex-first")
+{
+    // The ef-total defect (above), one check earlier: ef-scalar refuses a subset whose coloured pips exceed the flat
+    // supply, and it never counted the float a member's resolution adds. Board: five Mountains and five Ruby Medallions
+    // (pool 5). Subset pips: two Apex of Power, {R}{R}{R} each = 6 > 5, so ef-scalar refused it -- but the first Apex
+    // costs {2}{R}{R}{R} = the five Mountains and floats ten red, and the hand Medallion ({2}) and the second Apex
+    // (now {1}{R}{R}{R}) are paid out of the ten. Legal (CR 601.2), and the odometer admits it (the two-copy
+    // ApexPairGateCredit), so the line must be enumerated. EfScalarMemberSupply. (A single Apex with a non-Apex member
+    // paid from its float never reaches this check: the selection gates credit only the pair.)
+    GameState s = BoardFu({ "Mountain", "Mountain", "Mountain", "Mountain", "Mountain" },
+                          { "Ruby Medallion", "Apex of Power", "Apex of Power" }, 6);
+    for (int k = 0; k < 5; ++k) { PutFu(s, "Ruby Medallion", 330 + k); }
+    REQUIRE(AvailableManaPool(s).Total() == 5);
+    bool found = false;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        int ruby = 0, apex = 0;
+        for (const Action& a : p.actions)
+        {
+            if (a.kind != Action::Kind::CastFromHand) { continue; }
+            ruby += a.card_name.str() == "Ruby Medallion";
+            apex += a.card_name.str() == "Apex of Power";
+        }
+        if (ruby == 1 && apex == 2) { found = true; break; }
+    }
+    CHECK(found);
+}
+
+TEST_CASE("Exec-feas Aura ceiling (ef-aura-scalar): the first Apex's float is supply -- {Wild Growth, Apex x2}")
+{
+    // ef-aura-scalar prices an Aura-only-interaction subset at pool + the Aura's bonus; it never counted the float a
+    // member's resolution adds. Board: Forest + ten Mountains (pool 11). {Wild Growth, Apex, Apex} costs 21 against
+    // 11 + 1, so it was refused -- but Wild Growth ({G}, the Forest) enchants a Mountain, the ten Mountains (one now
+    // {R}{G}) pay the first Apex, and its ten red pay the second Apex cast from hand (the ApexVisibleLineMana pair).
+    GameState s = BoardFu({ "Forest", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain",
+                            "Mountain", "Mountain", "Mountain", "Mountain" },
+                          { "Wild Growth", "Apex of Power", "Apex of Power" }, 6);
+    s.deck_has_land_aura = true;
+    REQUIRE(AvailableManaPool(s).Total() == 11);
+    bool found = false;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        int growth = 0, apex = 0;
+        for (const Action& a : p.actions)
+        {
+            if (a.kind != Action::Kind::CastFromHand) { continue; }
+            growth += a.card_name.str() == "Wild Growth";
+            apex += a.card_name.str() == "Apex of Power";
+        }
+        if (growth == 1 && apex == 2) { found = true; break; }
+    }
+    CHECK(found);
+}
+
+TEST_CASE("Exec-feas admission (ef-no-interact): a hand-cast Apex's float is an interaction -- the bare {Apex x2} pair")
+{
+    // The two-Apex pair the odometer admits for its float (ApexPairGateCredit) was refused by the rescue's admission
+    // test: Apex is no ritual, rock, reducer, untapper or Aura, so the subset read as non-interacting and was never
+    // walked. Ten Mountains pay the first Apex; its ten red pay the second (cast from hand, CR 601.2).
+    GameState s = BoardFu({ "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain",
+                            "Mountain", "Mountain", "Mountain" },
+                          { "Apex of Power", "Apex of Power" }, 6);
+    REQUIRE(AvailableManaPool(s).Total() == 10);
+    bool found = false;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        int apex = 0;
+        for (const Action& a : p.actions) { apex += a.kind == Action::Kind::CastFromHand && a.card_name.str() == "Apex of Power"; }
+        if (apex == 2) { found = true; break; }
+    }
+    CHECK(found);
+}
