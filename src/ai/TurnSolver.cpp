@@ -91985,11 +91985,12 @@ void TurnSolver::SoundFoldCounters(long long out[5])
 //     surge, splice, an {X} cost, an alternative or free cost, a reveal-or-pay cost, a coloured-pip subtype reducer, a
 //     reduces_spell_subtype_also reducer (the credit counts it as 1), a graveyard-cast reducer. Non-cast members refuse.
 //   SUPPLY <= the flat supply (eff when credited, else pool; + the floating pools) + every member land Aura's bonus once
-//     per tap its host can make (1 + the untap-land sources on the board) + the devotion land's growth paid for out of
-//     that supply (EfDevotionTotalTerm). Refused where the walk can make other mana: a member that is a mana source of
-//     any kind (dork, rock, ritual, Treasure maker, land put, grant, land-tap bonus, untapper, enter-haste watcher) or
-//     whose ETB put can bring one, a scaled land (Three Tree City) or a per-life-gained source on the board, the
-//     ETB-untap refund lever.
+//     per tap its host can make (1 + the untap-land sources on the board) + every member's resolution float (Apex of
+//     Power's ten, EfTotalMemberFloat) + the devotion land's growth paid for out of that supply (EfDevotionTotalTerm).
+//     Refused where the walk can make other mana: a member that is a mana source of any kind (dork, rock, ritual,
+//     Treasure maker, land put, grant, land-tap bonus, Extraplanar Lens, untapper, enter-haste watcher) or whose ETB
+//     put can bring one, a scaled land (Three Tree City) or a per-life-gained source on the board, a live sacrifice-
+//     for-mana outlet, the ETB-untap refund lever.
 // Pure: it decides only whether the walk runs, never what the walk would say. MTG_EF_TOTAL_CEIL_VERIFY=1 walks every
 // refused subset anyway and counts any the walk PAYS (must be 0; the first few printed, the summary at exit).
 static bool EfTotalCeilOn()
@@ -92029,9 +92030,26 @@ static bool EfTotalDefPlain(const CardDefinition& d)
     if (IsBaselineManaSource(d) || q.ritual_floating_mana > 0 || q.etb_creates_treasures > 0 || q.land_search_on_resolve
         || q.land_tap_bonus > 0 || !q.granted_tap_mana_subtypes.empty() || q.untap_x_mana_sources
         || q.etb_untap_lands > 0 || q.other_nontoken_enters_counter_haste > 0 || q.mana_per_life_gained
-        || IsScaledManaLand(d) || IsSacManaOutlet(q))
+        || IsScaledManaLand(d) || IsSacManaOutlet(q) || q.lens_imprint_land)
     { return false; }
     return true;
+}
+// The mana a member's RESOLUTION floats that the ceiling prices into SUPPLY rather than refusing: Apex of Power's
+// "add ten mana of any one color" (impulse_float_amount; the walk's AddChosenColorFloat, only for a hand cast -- this
+// counts it for every copy, an upper bound). The walk may cast Apex FIRST off the board and pay the rest out of its
+// float, so without this term the ceiling under-counts by the float: Dragonstorm smoke, {Ruby Medallion x2, Apex} on
+// Mercadian Bazaar + Sandstone Needle + Mountain + Lotus Bloom (supply 10) -- `combined` prices Apex at {5}{R}{R}{R}
+// after both Medallions (demand 12), but the walk pays Apex's full {7}{R}{R}{R} off the board and both Medallions
+// off its ten red (MTG_EF_TOTAL_CEIL_VERIFY MISMATCH, 2026-12-03).
+static int EfTotalMemberFloat(const std::vector<Action>& cands, const std::vector<int>& sel)
+{
+    int f = 0;
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.def != nullptr) { f += std::max(0, a.def->params.impulse_float_amount); }
+    }
+    return f;
 }
 // Is the total ceiling exact for this subset? `reducer_credit` = the subset's same-turn reducer credit was applied
 // to `combined` (any_reducer && reducer_attach_safe && CostTricksEnabled).
@@ -92042,7 +92060,7 @@ static bool EfTotalCeilEligible(const GameState& state, const std::vector<Action
     {
         const Action& a = cands[static_cast<std::size_t>(j)];
         if (a.kind != Action::Kind::CastFromHand || a.def == nullptr || a.alt_cost || a.free_cast || a.evoke
-            || a.awaken || a.splice_count != 0 || a.phyrexian_life != 0 || a.twobrid_colored != 0
+            || a.awaken || a.emerge || a.splice_count != 0 || a.phyrexian_life != 0 || a.twobrid_colored != 0
             || a.convoke_green != 0 || a.convoke_other != 0 || a.ritual_float > 0 || a.rock_mana.Total() > 0
             || a.cost.phyrexian_count != 0 || a.cost.twobrid_count != 0 || IsRevealCostCast(a))
         { return false; }
@@ -94726,7 +94744,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 const int flat = static_cast<int>((credited ? eff : pool).Total())
                                + static_cast<int>(state.floating_mana.Total() + state.floating_creature_mana.Total()
                                                   + state.floating_bigspell_mana.Total())
-                               + aura_bonus * (1 + untap_land_srcs);
+                               + aura_bonus * (1 + untap_land_srcs)
+                               + EfTotalMemberFloat(cands, sel);
                 int dev_x = 0;
                 int spend[16];
                 if (sel.size() <= 16)
