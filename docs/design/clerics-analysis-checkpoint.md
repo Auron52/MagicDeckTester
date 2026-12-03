@@ -155,3 +155,12 @@ binary/cards -- restart it from the primary checkout only after checking for unc
   references 1032 (423 ok, 608 repaired, 1 beaten, 0 drift), REQUIRE-BEAT 2/2. No GT accept needed.
 - Next: push_queue join; Stage 5 remainder (verify_deck --write-ledger, leaf_tiebreak_check, 5i discard
   evidence); land; then `mullgen.sh run decks/Clerics` alone.
+
+### Update 2026-12-03 01:50 UTC -- landing
+- verify_deck.py --write-ledger: GATE PASS (ledger committed). claude_sweep was SKIP only because the sweep record sat
+  under a `###` heading; a `## Claude-play sweep` record (commit/seeds/games/flags: 0 unresolved) is now added --
+  re-run verify_deck --write-ledger after landing to refresh the table.
+- Push queue: at HEAD 01:35 UTC; rebased onto origin (14 Worldfire commits, ManaPayment/TurnSolver), validating under
+  `push_queue.py hold` (`logs/clerics/land/chain.log`: build, unit, smoke, check_gt_logs), then `land`.
+- leaf_tiebreak_check + discard evidence were stopped to free the box; re-run them on the landed binary
+  (`logs/clerics/s5final/`), then `mullgen.sh run decks/Clerics` alone.

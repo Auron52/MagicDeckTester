@@ -97,6 +97,13 @@ TurnSolver.cpp, cards.json, main.cpp) + `010ede57f` (test fix) + `75ee41079` (Sc
   stateless fallbacks in 2238 steps. Every existing reference predates the `cavern_type` stamp and so replays under
   `--legacy-cavern-type` (the model it was played with).
 
+## Claude-play sweep
+driver: Claude-play sweep (16 Opus agents, one game each)
+commit: `62df45c88` (pre-rebase src of the frozen binary `build/scratch/clerics-sweep/mtg`)
+seeds: 50001-50016
+games: 16
+flags: 0 unresolved (50014 REAL and FIXED by the watcher cast order, now `df2ec761c`; 50007 validator-reporting information; 50010/50012 cosmetic). Details under Stage 5 below.
+
 ## Stage 5 (2026-12-02)
 
 ### Claude-play sweep (16 Opus agents, seeds 50001-50016, `logs/clerics/sweep/`)
@@ -107,7 +114,7 @@ faster (T5 vs T6). Flags:
   draws too). The T5 line needs Auriok Champion cast BEFORE Speaker of the Heavens on T3 so Champion gains on Speaker's
   entry. `GenericProvider::CastOrderRank` gives every creature tier 10, `CastOrderLessRanked` (ManaPayment.cpp) keeps
   plan order on a tie and the search does not permute casts, so Champion-before-Speaker was unfindable at any
-  budget. Fix `a68c6f021`: `ClericsProvider::CastOrderRank` puts the enter-lifegain watchers (Soul Warden, Soul's
+  budget. Fix `df2ec761c` (was `a68c6f021` before the rebase): `ClericsProvider::CastOrderRank` puts the enter-lifegain watchers (Soul Warden, Soul's
   Attendant, Auriok Champion) at 9, ahead of other creatures (10). Lever `MTG_CLERICS_WATCHER_ORDER`, default ON,
   **PROVISIONAL -- the USER owns the cast order** (same shape as the CritterLifegain / Creature Giving / LHC rulings).
   Seed 50014: ON T5 at d5 b200 / d5 b0 / d8 b0, OFF T6. Unit `test_clerics_cast_order`.
