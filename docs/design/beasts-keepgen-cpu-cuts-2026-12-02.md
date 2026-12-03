@@ -63,10 +63,17 @@ a member-made mana the eligibility list did not know. Supply now adds every memb
 refused: Extraplanar Lens (`lens_imprint_land`: the walk joins it and every imprinted-name land then taps for more)
 and an emerge cast (its cost is re-priced off the walk's own victim). Unit: test_dragonstorm_followups.cpp "Exec-feas
 total ceiling: Apex's ten-mana float is supply" (fails on 203ae31e5 with the identical MISMATCH line; passes with the
-ceiling off and with the fix). Beasts holds none of the three, so its bench is unchanged by construction.
+ceiling off and with the fix). Beasts holds none of the three, so its bench is unchanged by construction; measured
+(`runs/f12_s600`, d50842a36): 722.4G instructions, identical to f11 (788.8G -> 722.4G, -8.4%), play and bench digests
+and every rollout's win turn and units identical. (Its CPU ms/rollout, 142.8, is not comparable with f11's 410.6: the
+box load differed; instructions are the measure.)
 
 Cross-deck: unit tests 4475/4475 (at 653819514); smoke at aa3ce538e 267/267 PASS (no play change anywhere); a
-verify-flag smoke (`MTG_EF_TOTAL_CEIL_VERIFY=1 MTG_SPWF_SUPPLY_VERIFY=1`) -- VERIFY_SMOKE_RESULT.
+verify-flag smoke (`MTG_EF_TOTAL_CEIL_VERIFY=1 MTG_SPWF_SUPPLY_VERIFY=1`) at 203ae31e5 (heavy3): 267/267 PASS, 2
+ef-total MISMATCHes (Dragonstorm, fixed above). At d50842a36 (`build/scratch/beasts-cost/heavy4/`): unit tests
+4476/4476; smoke 267/267 PASS (no GT moved); verify smoke 267/267 PASS with ef-total 2,001,028 eligible / 126,578
+refused / **0 mismatch**, SPWF 36,266,318 calls / 22,329,024 proved short / 0 mismatch, and every other verify
+diagnostic at MISMATCH=0.
 
 ## Retention (USER 2026-12-02)
 
