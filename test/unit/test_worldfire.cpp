@@ -801,6 +801,42 @@ TEST_CASE("worldfire: visible Feat offers Bloom red for one suspend and Ponder")
     CHECK_FALSE(blue_banked);
 }
 
+TEST_CASE("worldfire: two Skerries keep Bloom red for Ponder into Song and Feat")
+{
+    if (!EnvOn("MTG_WF_PONDER_BLOOM_BLUE_PAY", true)
+        || !EnvOn("MTG_WF_SKERRY_PONDER_BLUE_SKIP", true)) { return; }
+    WorldfireProvider prov;
+    GameState s = WFTutorBase(0);
+    s.m_provider = &prov;
+    s.deck_has_ondemand_sac = true;
+    s.players[0].lands_played_this_turn = 1;
+    WFPut(s, "Steam Vents", 54);
+    for (int id : {42, 43})
+    {
+        WFPut(s, "Saprazzan Skerry", id);
+        s.battlefield.back().counters.Add(Counter::Type::Depletion, 2);
+    }
+    WFPut(s, "Lotus Bloom", 16);
+    s.players[0].hand = {WFCard("Ponder", 30), WFCard("Brainstorm", 31),
+                         WFCard("Seething Song", 32), WFCard("Irencrag Feat", 33),
+                         WFCard("Worldfire", 34)};
+    const bool saved = g_searched_play;
+    TurnSolver::SetSearchedPlay(true);
+    const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+    TurnSolver::SetSearchedPlay(saved);
+    bool ordinary = false, bloom_blue = false;
+    for (const auto& p : plans)
+    {
+        if (!p.land_to_play.empty() || p.actions.size() != 1
+            || p.actions[0].kind != Action::Kind::CastFromHand
+            || p.actions[0].card_name != "Ponder") { continue; }
+        ordinary |= p.tapmode_choice == 0;
+        bloom_blue |= p.tapmode_choice == 4;
+    }
+    CHECK(ordinary);
+    CHECK_FALSE(bloom_blue);
+}
+
 TEST_CASE("worldfire: Bloom-red plan pays three suspends before Ponder")
 {
     WorldfireProvider prov;

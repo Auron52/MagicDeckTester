@@ -40469,6 +40469,11 @@ static bool WfPonderBloomBluePayOn()
     static const bool on = EnvOn("MTG_WF_PONDER_BLOOM_BLUE_PAY", true); // DEFAULT ON; =0 restores the old plan set
     return on;
 }
+static bool WfSkerryPonderBlueSkipOn()
+{
+    static const bool on = EnvOn("MTG_WF_SKERRY_PONDER_BLUE_SKIP", true); // DEFAULT ON; =0 keeps the Bloom-blue sibling
+    return on;
+}
 static bool WfTarnPonderBloomBluePayOn()
 {
     static const bool on = EnvOn("MTG_WF_TARN_PONDER_BLOOM_BLUE_PAY", true); // DEFAULT ON; =0 removes the Tarn sibling
@@ -104305,20 +104310,35 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0)
     {
         bool bloom = false, vents = false;
+        int skerries = 0;
         for (const Permanent& q : state.battlefield)
         {
             if (q.controller_index == state.active_player_index && !q.tapped
                 && q.card.m_name == "Lotus Bloom") { bloom = true; }
             if (q.controller_index == state.active_player_index && !q.tapped
                 && q.card.m_name == "Steam Vents") { vents = true; }
+            if (q.controller_index == state.active_player_index && !q.tapped
+                && !q.def_absent && q.card.m_name == "Saprazzan Skerry")
+            {
+                for (const Counter& c : q.counters)
+                {
+                    if (c.type == Counter::Type::Depletion && c.count > 0)
+                    {
+                        ++skerries;
+                        break;
+                    }
+                }
+            }
         }
         int blue_spells = 0;
-        bool visible_feat = false;
+        bool visible_feat = false, visible_song = false, visible_worldfire = false;
         for (const Card& c : state.players[state.active_player_index].hand)
         {
             const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
             if (d != nullptr && !d->card.IsLand() && d->card.m_mana_cost.blue > 0) { ++blue_spells; }
             visible_feat |= c.m_name == "Irencrag Feat";
+            visible_song |= c.m_name == "Seething Song";
+            visible_worldfire |= c.m_name == "Worldfire";
         }
         if (bloom && blue_spells >= 2)
         {
@@ -104337,6 +104357,14 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 if (WfBloomRedVisibleFeatOn() && visible_feat && vents
                     && trailing_halberdier
                     && p.actions[1].kind == Action::Kind::Suspend) { continue; }
+                // Two Skerries pay Ponder and a later blue spell. On this
+                // visible red continuation, Bloom's red is needed for Song;
+                // cracking Bloom blue here forces Vents red and drops it.
+                if (WfSkerryPonderBlueSkipOn() && skerries >= 2 && vents
+                    && visible_song && visible_feat && visible_worldfire
+                    && p.land_to_play.empty() && p.actions.size() == 1
+                    && p.actions[0].kind == Action::Kind::CastFromHand
+                    && p.actions[0].card_name == "Ponder") { continue; }
                 const bool tarn_ponder = WfTarnPonderBloomBluePayOn()
                     && p.land_to_play == "Scalding Tarn" && p.actions.size() == 1;
                 if (p.tapmode_choice != 0
