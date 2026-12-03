@@ -1,0 +1,19 @@
+{
+ "format": "ctrl-freeze-v1",
+ "version": "v4",
+ "src_tree": "1097c7d98be3dfcc6babde60f78e77e7ee62ad42",
+ "binary": "/workspaces/MagicDeckTester/build/frozen/control-mode/1097c7d98be3/mtg",
+ "binary_sha256": "58b63760f39d53f2ea8557fc56de30af4ccdcfa748bd7e42946f5ac8c7c2a116",
+ "data": {
+  "cards": {
+   "path": "/workspaces/MagicDeckTester/build/frozen/control-mode/1097c7d98be3/cards.json",
+   "sha256": "001f68b765caef4139008a209e5ce857a99e2718ee4879ae89a243911e141835"
+  },
+  "heuristic_defaults": {
+   "path": "/workspaces/MagicDeckTester/build/frozen/control-mode/1097c7d98be3/src/ai/data/heuristic_defaults.env",
+   "sha256": "3892412d17225ff0b05eee916c0233e0b92e9682571d69aff7ae3be9020e10bc"
+  }
+ },
+ "note": "v4: v3 + hold-back CLOCK rule (2 swings), keyword audit, attack pin + pump census (feature/control-mode a1915d1c4); PGO+LTO frozen at 1097c7d98be3",
+ "created": "2026-12-02T23:50:12Z"
+}
