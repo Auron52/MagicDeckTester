@@ -196,3 +196,36 @@ plays T6 at b160 and at unlimited d3 (and T5 at unlimited d5/d8, cache on or off
 full-budget answer sooner. As a sound re-pricing (no held-out A/B needed; that is for lossy changes) it went
 default ON with smoke + regression accepted. Memory: entries are full
 lines; the run above never filled the cap (`full_refusals=0`), but RSS is unmeasured at suite scale.
+
+## Re-measured on the whole regression tier (2026-11-10, src `de17f5f35`)
+
+One pooled regression-tier manifest (291 jobs, 83,837 games), Release binary, 24 workers, idle box, run three
+times serially: cache ON through the harness, cache OFF (`MTG_GAME_LINE_CACHE=0`), cache ON again standalone
+(ON2). ON2 reproduces ON's play on 290/291 jobs (the odd one is Extra Turns gi66, below). Logs and the per-deck
+table: `logs/gamelc-ab/` (`on2_vs_off.txt`).
+
+| rows | thread-s OFF | thread-s ON2 | units | avg win turn OFF -> ON2 |
+|---|---|---|---|---|
+| budgeted (160 jobs) | 15,187 | 16,049 (**+5.7%**) | -3.6% | 4.4149 -> 4.4135 (-0.0014) |
+| unbudgeted backstop (84) | 1,137 | 1,093 (-3.9%) | -5.7% | 4.3750 -> 4.3750 |
+| all 291 | 16,587 | 17,416 (+5.0%) | -3.7% | 4.9883 -> 4.9877 |
+
+Makespan: OFF 727 s, ON2 763 s, ON (harness) 779 s.
+
+**Reading.** At the shipped budgets the cache does not buy wall: it frees units, the start gate spends them on
+deeper passes, and the deeper passes do more UNCHARGED work per unit (ms per charged unit +10%). The cost
+concentrates on the decks whose units ROSE: Landfall +29% units / +55% thread time, Snow +11% / +32%, Colossus
++17% / +23%, Dragons, Mirrorwing. Decks where it changes nothing in play are the clean overhead-free wins: Kitty v3
+-17%, Giants -17%, Merfolk -15%, Vampires -11% thread time. The play gain is small (-0.0014 turns budgeted).
+
+**At unlimited budget** it is still a sound saving (-5.7% units, -3.9% thread time). Two backstop rows change
+digest (Landfall d5 s30311 gi3/gi7, Melira d5 s30001 gi1), every game at the SAME win turn: an earlier decision's
+equal-turn win line answers the query, a tie-break inside the cache's contract, not a soundness hole.
+
+**It is missing from `cache-unit-neutrality-audit.md`.** Like #14 (FSLineCache) it DRIFTS by design (a hit skips a
+whole completed subtree's charges); cap is F (`MTG_GAME_LINE_CACHE_MB`, per worker, stops storing when full).
+
+**Not the cache: Extra Turns gi66 (seed 2068) is pool-nondeterministic.** Isolated (`--batch` of that one game,
+6 reps x cache on/off) it always plays `9eb685ab` (= GT); in the pooled tier it played `1eef57ad` in one of two
+cache-ON runs. Its play depends on what shared the process: a G-class cache (shared pool) from the audit, not
+the per-game game line cache.
