@@ -15,8 +15,34 @@ play identity. Direct shipped play matched in all 5,000 games: average
 in both arms. On independent games 126,000–130,999, both arms remained
 **68→68** with identical actionable signatures and the same two baseline
 oracle-gap reports at seed `30126394`; both had oracle-on/off play identity.
-The full pooled regression/viewer gate is running. Landing remains pending.
+The full pooled regression/viewer gate completed as recorded below. Landing remains pending.
 The older trial record below describes the same candidate before the rebase.
+
+**Halberdier rebased gate (2026-12-03 08:36 UTC):** On the exact rebased
+source, the full pooled Release gate passed **692/692 scenarios**, **271/271
+smoke rows**, both required suboptimal games, and the strict viewer sweep of
+**1,032/1,032 references** with zero play drift, board divergence, enumeration
+gaps, or contract failures. The regression tier had **412 pass, 22 fail, 0
+new**; every failed row belongs to a deck other than Worldfire. The branch's
+only engine change is guarded by the Worldfire provider and Keldon Halberdier
+payment, so these other-deck discrepancies are outside this candidate's path.
+The scoped Worldfire gate passed **3/3 smoke** and **6/6 regression**, with
+zero changed games. Strict Worldfire viewer replay passed **10/10** with zero
+drift/gap/contract failure. Ground-truth logs were **1,574 consistent, zero
+stale/missing**. The branch is still waiting in the push queue; after its
+head turn, rebase once and perform the held reference/build/unit/smoke/GT
+gate before landing.
+
+Next independent-block lead: seed `30126273` T5 has **6 actionable misses**
+(5 APPLY-DROP, 1 APPLY-DROP-ORDER) on ready Needle+Bloom+Mistrise with Song,
+Feat, Worldfire, Personal Tutor, Brainstorm, and two Ponders visible. The
+oracle can pay Ponder with Bloom white plus Mistrise blue, then Needle red;
+the engine drops Ponder and Personal Tutor in several siblings. Disabling
+`MTG_WF_PONDER_BLOOM_BLUE_PAY` globally changes this exact replay to **4**
+misses (3 APPLY-DROP, 1 APPLY-DROP-ORDER), identical play, so it is only a
+diagnostic and not a proposed fix. See
+`build/scratch/wf-halberdier-next-rebased-30126273{,-no-blue}.{out,err}`.
+Seed `30126394` remains a separate baseline oracle-gap investigation.
 
 **Worldfire Halberdier double-blue trial (2026-12-03 05:58 UTC):** Separate
 branch `wip/wf-halberdier-double-blue` in
