@@ -1,5 +1,20 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire Halberdier double-blue trial (2026-12-03 05:19 UTC):** Separate
+branch `wip/wf-halberdier-double-blue` in
+`.claude/worktrees/wf-halberdier-blue-bank` has source/test commit
+`821f3f333`, based on the validated but unlanded Skerry/Ponder branch. Flag
+`MTG_WF_HALBERDIER_DOUBLE_BLUE_BANK` defaults on. When the Bloom-blue Ponder
+sibling has two blue floating, Needle+Skerry+Vents ready, and Song and
+Brainstorm visible, it tries to pay Halberdier from the lands while holding
+both blue. The first one-blue hold trial was ineffective; a diagnostic probe
+proved the full payment succeeds with both blue held. Exact seed `30121208`
+T4 moved **4→0 APPLY-DROPs** on the same Release binary off/on, with
+identical game output. Focused payment unit passed **34 assertions**. A
+source-matched PGO build is running; pooled oracle and shipped-play A/B,
+full units, gates and landing remain pending. Do not confuse this with the
+already validated Skerry/Ponder candidate. The visible-Feat predecessor is
+still waiting at queue position one behind the analyzer session.
 **Skerry/Ponder queue-head validation (2026-12-03 07:20 UTC):** Branch
 `wip/wf-skerry-ponder-blue` is at the queue head, rebased onto Walls landing
 `9da7d2970`. On the final Release source, exact seed `30116391` T4 still
