@@ -25,20 +25,29 @@ working tree / commit below: final numbers, deleted colour check, second-pass ca
 * ef-total MISMATCH print enriched (pool / float colours, costs, enchant targets, battlefield with attachments) --
   diagnostic only, in the working tree.
 
+## Done since (commit bcda32d8c, pushed on wip/beasts-cost)
+* ef-total's COLOUR half deleted too (the enriched print: board pool `{C} + 1 any`, {C} floating, member Sprawl bonus
+  as wild -> 2 green units vs `combined` {G}{G}{G}; the walk pays). Total bound kept. Beasts smoke-job verify batch on
+  this build (`build/scratch/beasts-cost/vsm/f11.err`): ef-total 615,285 eligible / 43,186 refused / 0 mismatch; spwf
+  8.77M / 6.82M proved short / 0 mismatch.
+* Bench f11 (`runs/f11_s600`): 788.8G -> 722.4G instructions (-8.4%), CPU ms/rollout 461 -> 411, both digests and every
+  rollout's win turn + units identical. Projection x0.916: ~42.6 h FAST without the probe carry, ~37.3 h with it.
+
 ## Running
-* `build/scratch/beasts-cost/vsm/run.sh build/scratch/beasts-cost/bin/mtg-dbgcol dbgcol` (lane, 2 threads): a binary
-  with the colour check TEMPORARILY restored + the enriched print, so the ef-total mismatch board prints in full.
-  Output `build/scratch/beasts-cost/vsm/dbgcol.err` (grep "ef-total\] MISMATCH t"). The source was restored to the
-  f10 state (deletion + enriched print) right after that build; `git diff` should show TurnSolver.cpp +29/-...
+* NOTHING. heavy3 (`build/scratch/beasts-cost/heavy3/chain.sh`: build -> smoke -> verify smoke) was queued on
+  `build/heavy.lock` behind another agent and was STOPPED at handoff (it was a child of this session); never ran.
 
 ## Remaining, in order
-1. Read the dbgcol ef-total MISMATCH line; find why ef-total's colour test calls a payable subset short; fix the
-   model (or delete ef-total's colour half if no sound fix; its total half is the main cut). Verify-batch Beasts
-   (`vsm/run.sh`) must show 0 for both gates.
-2. Full smoke + verify smoke under `flock build/heavy.lock` (heavy2/chain.sh pattern): 267/267 and 0 mismatches.
-3. Bench (`ibench.sh`, 600) -> doc table; fill VERIFY_SMOKE_RESULT in the doc; commit; push wip/beasts-cost.
-4. Report. Projected FAST: ~42.4 h without the probe carry, ~37.1 h with it (median; p90 ~52 / ~46 h), using
-   x0.912 (719.2/788.8) -- recompute if the ef-total fix changes the bench.
+1. Relaunch heavy3, harness-tracked: `flock /workspaces/MagicDeckTester/build/heavy.lock bash
+   /workspaces/MagicDeckTester/build/scratch/beasts-cost/heavy3/chain.sh` (run_in_background; status in heavy3/status).
+   Need smoke 267/267 PASS and verify smoke 267/267 with heavy3/verify_mismatches.txt holding only the benign
+   "...MISMATCH=0" summary lines of other diagnostics (pb-xbase, pb-lazy-cands, pb-fold-x, pb-exact-width).
+2. Fill `VERIFY_SMOKE_RESULT` in the doc with that result; commit; push wip/beasts-cost.
+3. OWED (not a cut): a single-game `MTG_DBG_SEQ` repro of the walk on the mismatch board -- on the visible board
+   {Utopia Sprawl -> Stomping Ground, Harbinger {G}{G}} looks unpayable (Sprawl's {G} can only come off Stomping Ground,
+   whose Sprawl bonus then never arrives), so the walk's "payable" may itself be lenient (an engine payer question).
+   The game is in the Beasts smoke jobs (`vsm/manifest.json`; d3/d5/2hg, T4); `mtg-dbgcol` in bin/ reproduces the
+   print if the SPWF colour check is wanted to route the subset there.
 
 ## Second-pass findings (no further cut built): see the doc's "Second pass" table. No candidate is both sound and
 >= ~2%; the large play-changing ones (skip refine in walks ~3%) break walk/executor agreement.
