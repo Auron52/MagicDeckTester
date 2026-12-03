@@ -147,7 +147,13 @@ play-identical) on smoke after the fix: refused 17.45M, mismatches 48,483 (ef-sc
 printed ef-scalar ones are all the Cloud of Faeries / Peregrine Drake ETB-untap refund (EDF) -- the separate
 `MTG_EF_SCALAR_REFUND` lever, default OFF pending the USER. The ef-aura-scalar ones are all Worn Powerstone: the WALK
 joins a mana rock untapped (SeqWalkFixedOrder's joins_for_mana Permanent ignores `enters_tapped`), so it pays with
-{C}{C} the rock cannot make this turn -- a walk over-credit, not a ceiling gap; not fixed here.
+{C}{C} the rock cannot make this turn -- a walk over-credit, not a ceiling gap; FIXED in 305c52f3c (the join
+now enters tapped, as both apply worlds do; also the walk's two mana-unlock piece joins). Verify smoke after it: refused
+17.45M, mismatches 41,170 (ef-aura-scalar **0**, ef-scalar 41,170 -- the refund lever, unchanged). Plain smoke vs the
+pre-fix run: 5 keys move at the same score -- sea/dragons/giants d5, snow d3/d5, exactly the smoke decks holding an
+enters-tapped rock (9 games). Dragons gi172: old T3 Fire Diamond alone (4 mana, 2 unused), new T3 Dragonspeaker Shaman
+and T4 Diamond + Incubator, attacking a turn sooner (opp 2 lower at the T7 win); Sea gi54: new T2 also fits Overgrowth
+(cast before the Powerstone). SelGateExactRefuses' comment corrected (single Apex + float exception).
 
 Play: smoke 266/267, one play change at the same score -- bruna2hg_smoke_d5_s1001 gi3 (seed 1004), win T4 both: old
 T3 {Wild Growth, Birds, Lightning Greaves} + T4 Glittering Wish; new T3 adds Glittering Wish (the fresh Birds hasted by
