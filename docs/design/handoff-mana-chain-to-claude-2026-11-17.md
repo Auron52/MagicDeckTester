@@ -39,7 +39,8 @@ CAPPED flags and byte-identical oracle-on/off play. The largest new cluster
 is seed `30151658` T5 with nine flags; seed `30155761` and `30155899` T4
 have four each. Report:
 `logs/mana_clean/codex-worldfire-post-fetched-vents-20261203/report.md`;
-ledger: `test/mana_clean.json`. Next: land the ledger-only commit through the
+ledger: `test/mana_clean.json`. The ledger-only pre-push reference scan passed
+all **339** checkouts/worktrees. Next: land the ledger-only commit through the
 queue, inspect the nine-flag cluster, and measure a scoped fix. The next
 fresh block after a fix is **156000–160999**.
 
