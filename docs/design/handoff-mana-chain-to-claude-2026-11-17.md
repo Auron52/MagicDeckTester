@@ -1,5 +1,32 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Brainstorm-root Bloom-white candidate (2026-12-03 11:43 UTC):** Branch
+`wip/wf-brainstorm-bloom-white` at `cc00899a5` contains source/test commit
+`bfc39d5e9` plus the official post-Ponder mana-clean ledger record. The
+default-on `MTG_WF_BRAINSTORM_BLOOM_WHITE_PAY` adds a Brainstorm root-plan
+payment sibling only for the visible Song/Feat/Worldfire/Personal Tutor/
+Brainstorm/two-Ponder line with ready Needle, Bloom, and Mistrise. It
+cracks Bloom for white while Mistrise pays Brainstorm's `{U}`, preserving
+Needle red. Exact seed `30126273` T5 moved **2→1** actionable misses,
+removing the Brainstorm APPLY-DROP and leaving only the separate cast-order
+miss; the game output was byte-identical. The new focused test passed
+**45/45** assertions, and the full Release unit suite passed **4,552/4,552**
+cases and **3,772,147/3,772,147** assertions. Source-matched Worldfire PGO
+is stamped `ec2ae72fa8c19104405f724bec90e337eb59fdab`. Same-binary
+PGO A/B on games 126,000–130,999 moved **64→63** actionable misses: exactly
+the one seed-30126273 Brainstorm signature removed, zero added signatures,
+the same two preexisting oracle gaps, and oracle-on/off play identity in
+both arms. Shipped play was byte-identical in all 5,000 games: average
+**4.2212**, digest `39a035d5c2ff64bb`, and **122,801,360** search units.
+Independent games 131,000–135,999 stayed **104→104** with exactly identical
+actionable signatures, zero oracle gaps, and identity in both arms; play
+average **4.2292**, digest `6bf2df965a9f7292`, and **116,581,600** units
+matched. Reports are under `logs/mana_oracle/` with the
+`codex-wf-brainstorm-white-` prefix. The full pooled regression/viewer gate and queue landing are
+next; the queue was empty at 11:33 UTC. The remaining seed-30126273
+cast-order miss and fresh seed-30139378 Ponder/Overmaster cluster are
+separate leads after this landing.
+
 **Worldfire post-Ponder sweep (2026-12-03 11:03 UTC):** The Bloom-white
 Ponder change landed on the shared branch as `2b29d8339`. On that exact
 source (`src` tree `66ed95414136`), the official source-matched PGO
