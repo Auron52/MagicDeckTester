@@ -1,16 +1,8 @@
 {
  "entries": [
   {
-   "branch": "wip/walls-fix",
-   "head_since": "2026-12-03T02:34:29Z",
-   "heartbeat": "2026-12-03T03:05:55Z",
-   "host": "550a08fdc1f3",
-   "id": "550a08fdc1f3:wip/walls-fix",
-   "joined": "2026-12-03T01:49:25Z",
-   "note": ""
-  },
-  {
    "branch": "phase-1-2-deck-analyzer",
+   "head_since": "2026-12-03T03:07:30Z",
    "host": "a7c2d36c718e",
    "id": "a7c2d36c718e:phase-1-2-deck-analyzer",
    "joined": "2026-12-03T02:34:29Z",
