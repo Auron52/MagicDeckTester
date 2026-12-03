@@ -1,6 +1,6 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
-**Worldfire visible-Feat trial (2026-12-03 02:35 UTC):** Branch
+**Worldfire visible-Feat trial (2026-12-03 02:21 UTC):** Branch
 `wip/wf-one-suspend-bloom-red` in `.claude/worktrees/wf-order-30104968`
 has source/test commit `695a89bbb` and post-Tarn fresh-block record
 `45bb7ab64`. When Feat is visible in hand, a one-red-suspend plus blue
@@ -18,11 +18,30 @@ The direct 5,000-game shipped-play pair had byte-identical per-game `.wins`,
 average 4.2206 and digest `867bf0c820254559` in both arms, and identical
 120,210,986 search units. On the independent 116,000–120,999 block,
 same-binary off/on stayed **45→45** with exactly identical actionable
-signatures, zero gaps/caps and play identity. Full Release units and pooled
-smoke/regression gate are running in `build/scratch/wf-visible-feat-full-{units,gate}.out`.
-If clean, run the Worldfire-scoped gate and prepare the next queue landing.
+signatures, zero gaps/caps and play identity. The full Release suite passed
+**4,475/4,475** cases. The exact-source pooled gate passed **267/267 smoke**,
+**683/683 scenarios**, both required suboptimal games, and all 1,022
+replayable viewer references with zero drift/divergence/gaps. Full regression
+was **421 pass, 8 fail**, the same seven Walls GT rows and ten orphan Clerics
+viewer contracts as on the predecessor source; all Worldfire rows passed.
+Ground-truth logs: **1,553 consistent, zero stale/missing**. The scoped gate
+passed **3/3 Worldfire smoke**, **6/6 Worldfire regression**, and **10/10
+strict Worldfire viewer references** with zero drift/gap/contract failure.
+The candidate is ready for the next queue held validation and landing.
 Windows CI `47012545236` for landed `53bd597b3` was still running at this
 check. The candidate is not landed.
+
+Next fresh-block lead: seed `30116391` T4 contributes three APPLY-DROPs on
+the `no land + cast:Ponder` root. Exact traces
+`build/scratch/wf-next-30116391{,-tap}.err` show the engine's Bloom-blue
+Ponder sibling floats two blue, then taps Steam Vents red for Song and drops
+later Song/Feat. The oracle pays Ponder with Skerry#43 blue, cracks Bloom red
+for Song, and retains Vents plus the other Skerry. Turning off the existing
+`MTG_WF_PONDER_BLOOM_BLUE_PAY` for this exact replay moves **3→0** misses,
+zero gaps/caps and identical game output (`wf-next-30116391-no-blue.err`).
+A scoped exclusion for the board with two ready Skerries, Vents, visible
+Song/Feat, and Bloom is an untested lead for the next separate trial. Do not
+disable the global sibling: it fixes other seeds.
 
 **Worldfire continuation (2026-12-03 01:45 UTC):** The Scalding Tarn Ponder
 Bloom-blue sibling landed as `53bd597b3` after held validation passed a

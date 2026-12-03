@@ -478,5 +478,14 @@ arms had zero gaps/caps and oracle-on/off play identity. A separate direct
 digests, average 4.2206, aggregate `867bf0c820254559`, and **120,210,986**
 search units in both arms. On independent indices **116,000–120,999**,
 same-binary off/on stayed **45→45** with exactly identical actionable
-signatures, zero gaps/caps and play identity. The full gate is running; this
-trial has not landed.
+signatures, zero gaps/caps and play identity. The exact-source full Release
+suite passed **4,475/4,475** cases. The pooled gate passed **267/267 smoke**,
+**683/683 scenarios**, both required suboptimal games, and all **1,022
+replayable viewer references** with zero drift/divergence/gaps. Full
+regression was **421 pass, 8 fail**, the same seven Walls GT mismatches and
+ten orphan Clerics viewer contracts as on the predecessor source; all
+Worldfire rows passed. Ground-truth logs: **1,553 consistent, zero
+stale/missing**. The scoped gate passed **3/3 Worldfire smoke**, **6/6
+Worldfire regression**, and **10/10 strict Worldfire viewer references** with
+zero drift/gap/contract failure. The trial is validated for the next queue
+landing turn and has not landed yet.
