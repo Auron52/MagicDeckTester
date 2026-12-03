@@ -768,12 +768,36 @@ applied BEFORE the withdraw, so an added payable target suppresses it and remove
   arm's own skips. The amended set therefore CONTAINS the rules arm's at every root; it can only add targets.
 * **Narrowed never-Jaddi (`MTG_WALLS_GSZ_NO_JADDI`):** Jaddi is pruned only where a 0/4 defender dominates it -- A >= 3
   (GSZ can pay X = 2), a Wall of Blossoms or Overgrown Battlement in the library, and the one mana Jaddi saves buys
-  nothing (A - 2 is not a sum of the other hand spells' costs; a second GSZ counts at X = 1 / 2 / 4). Kept: A <= 2 (J1),
-  the spare mana spent (J2: Birds + Jaddi at 3, Arcades + Jaddi at 6, two GSZs), no 0/4 left (J3).
+  nothing: no sum s of the other hand spells' costs (a second GSZ counts at X = 1 / 2 / 4) with A - W - 2 <= s <= A - 2,
+  W = the untapped walls' mana (Overgrown Battlement's, which costs an attacker to spend). Kept: A <= 2 (J1), the
+  spare mana spent (J2: Birds + Jaddi at 3, Arcades + Jaddi at 6, two GSZs, Arcades + Jaddi with the Battlement left
+  to attack), no 0/4 left (J3).
 * Unit tests (`test/unit/test_walls_cards.cpp`): "Walls GSZ fetch, narrowed never-Jaddi: ..." (A = 3 empty hand pruned;
-  Birds in hand kept; A = 2 kept; Arcades at 6 kept, at 7 pruned; two GSZs kept, one pruned; no 0/4 in the library
-  kept) and in the amended case: the colour-stuck Birds and the early Blossoms no longer suppress the withdraw, and
+  Birds in hand kept; A = 2 kept; Arcades at 6 kept, at 7 pruned; Arcades at 8 with a Battlement's 2 kept, from lands
+  alone pruned; two GSZs kept, one pruned; no 0/4 in the library kept; default ON) and in the amended case: the colour-stuck Birds and the early Blossoms no longer suppress the withdraw, and
   the amended set contains the rules set on five boards.
+
+**Measured (2026-12-03; `build/scratch/walls-jaddi/ab/`: the same 480-job seed layout as the first A/B, one binary
+per arm pair -- `bin/mtg.jaddi-6d2715e1a`; cur and amended jobs are digest-identical to `mtg.jaddi-d6da1bc14`, checked on
+four jobs, so the cur/amended games of the first, superseded run are reused; d5 b20 held-out, avg win turn):**
+
+| comparison | d5 (n) | 2HG (n) | slower / faster | d8 b0 recovery | units |
+|---|---|---|---|---|---|
+| narrowed never-Jaddi vs cur | -0.0002, se 0.0002 (6000) | 0.0000 (2000) | d5 0 / 1, 2HG 0 / 0 | no slower game | -0.12% / -0.13% |
+| amended (adds only) vs cur | **-0.0037, se 0.0023** (3000) | **-0.0020, se 0.0032** (1000) | d5 19 / 30, 2HG 4 / 6 | **23 of 23** | +6.8% / +5.4% |
+| amended + narrowed never-Jaddi vs amended | 0.0000 (3000) | 0.0000 (1000) | 0 / 0 | -- | -0.16% / -0.08% |
+
+* The 19 non-recoveries of the first A/B (13 never-Jaddi, 6 amended), replayed at d8 b0 with the new rules
+  (`build/scratch/walls-jaddi/pre_d8.*`): **19 of 19 recover**.
+* One intermediate version (J2 as an EXACT sum, `d6da1bc14`) lost d5 s8302001 gi18 (cur 5 -> 6): T4 Arcades from hand +
+  GSZ X=1 -> Jaddi with 8 mana, Overgrown Battlement left untapped to attack for 4. Blossoms beside Arcades would have
+  tapped the Battlement. Hence W (the untapped walls' mana) in J2. That run was stopped and the never-Jaddi arms re-run.
+* **Never-Jaddi (narrowed) is ON by default** (`EnvOn("MTG_WALLS_GSZ_NO_JADDI", true)`): it meets the bar (net <= 0 in
+  both formats, no slower game) and removes a little search (USER: *"If it doesn't cause problems then we should use it
+  because it is a prune."*). It moves play only where Jaddi was offered and pruned, so the suite's Walls keys may move: a
+  play change, accepted through the normal flow at landing.
+* **The amended arm now meets the adoption bar** (net better in both formats, every slower game recovers at d8 b0), at
+  +5-7% search units. It stays default OFF: adopting it is the USER's call.
 
 ## Claude-play sweep
 - commit: `3b90de64b`+wip/walls at `43d9eb0b8` (sweep played on the binary with the Formation K / twin-fold fixes; the
@@ -819,7 +843,7 @@ Battlement's keyword-scaled mana), above `anti` (fetchlands) and `stompy` (scale
 | Overgrown Battlement | {G} x live defender count (tapped / sick included); tap-for-mana vs attack mutually exclusive | fully modelled |
 | Tree of Redemption | exchange SEARCHED (single emission, not while sick); base toughness written at layer 7b; only the pure identity no-op is folded | fully modelled |
 | Jaddi Offshoot | `landfall_lifegain 1`, a fetch + its fetched land are two events | fully modelled |
-| Green Sun's Zenith | Chord branch: one variant per (distinct green library creature, X = its MV); X > MV folded (dominated); self-shuffle modelled; fail-to-find offered autonomously only when a provider says the cast is a payoff (never here), to a human at every X | the bracket's "In this list: Dina / Tamanoa" sentence describes ANOTHER deck (stale cross-reference, harmless). Walls targets: Birds / Jaddi X=1, Blossoms / Battlement X=2, Tree / Arcades X=4. **Fetch narrowed by `WallsProvider::PutTargetPolicy` (2026-12-02, see "GSZ fetch"):** no 2nd Arcades (`MTG_WALLS_GSZ_LEGEND`), the USER's situational target rules (`MTG_WALLS_GSZ_RULES`), optional never-Jaddi (`MTG_WALLS_GSZ_NO_JADDI`, default OFF); search only, a hard restriction at every budget. |
+| Green Sun's Zenith | Chord branch: one variant per (distinct green library creature, X = its MV); X > MV folded (dominated); self-shuffle modelled; fail-to-find offered autonomously only when a provider says the cast is a payoff (never here), to a human at every X | the bracket's "In this list: Dina / Tamanoa" sentence describes ANOTHER deck (stale cross-reference, harmless). Walls targets: Birds / Jaddi X=1, Blossoms / Battlement X=2, Tree / Arcades X=4. **Fetch narrowed by `WallsProvider::PutTargetPolicy` (2026-12-02, see "GSZ fetch"):** no 2nd Arcades (`MTG_WALLS_GSZ_LEGEND`), the USER's situational target rules (`MTG_WALLS_GSZ_RULES`), the NARROWED never-Jaddi (`MTG_WALLS_GSZ_NO_JADDI`, default ON since 2026-12-03: Jaddi only where it is the cheapest defender that fits, see "Jaddi: the cheapest defender"); search only, a hard restriction at every budget. |
 | Boseiju, Who Endures | channel NOT modelled -- no legal target (opponent has no artifact/enchantment/nonbasic land); USER-approved deferral 2026-10-05 | inert (Arcades would discount it; still no target) |
 | Windswept Heath / Flooded Strand | real battlefield fetchlands; instant-speed crack collapsed to our main-phase slots; Strand's bracket mentions the Spirits list | see 3 (hold declined) |
 | Spara's Headquarters | triome shape (enters tapped, cycling {3}) | fully modelled |
@@ -839,7 +863,7 @@ Battlement's keyword-scaled mana), above `anti` (fetchlands) and `stompy` (scale
 | inherited: `ConsiderFetchHold` = false (root default, USER 2026-11-14) | Heath / Strand CRACK ON PLAY autonomously (hold only at life <= 3) | PRUNE (USER-ruled default) | the hold lines (see fetch_hold_review); human play and `MTG_UNPRUNE=fetch` keep the hold |
 | inherited: `OnPlayFetchWidth` = 1 | the land-drop crack searches ONE target (top of the `FETCH_RANK_PIPS` order) | PRUNE (measured, agent default pending the USER's ruling since 2026-11-14) | a second target (e.g. Breeding Pool vs Temple Garden for a U pip next turn); the search is clairvoyant, so the alternatives are mostly clairvoyance |
 | `CleanupDiscardCandidates` / `CleanupDiscardShedOrder` (`MTG_WALLS_BUCKET_DISCARD`, default ON) | the cleanup shed: the 5i bucket policy as ruled by the USER 2026-12-02 (protected Sphere + first GSZ, enablers, 3-defender floor, colour coverage, mana to 4, threats by castability next turn then value, surplus mana / duplicates / dead Formation first) | PRUNE to three distinct names; under `MTG_DISCARD_NODE` + width 1 index 0 decides (a heuristic pick, as for every deck) | a wrong first shed; fires ~1 real cleanup in 400 games (5i bound ~0.003 turns/game) |
-| `PutTargetPolicy` / `PutTargetOk` (`MTG_WALLS_GSZ_LEGEND` ON, `MTG_WALLS_GSZ_RULES` ON pending the USER, `MTG_WALLS_GSZ_NO_JADDI` OFF pending its re-test, `MTG_WALLS_GSZ_AMENDED` OFF, an A/B arm) | Green Sun's Zenith's fetch: which library creature the put axis offers (USER 2026-12-02 rules; thresholds in "GSZ fetch") | RESTRICT (a gate at every budget; human play and `MTG_UNPRUNED`'s Tutor gate un-narrow) | a fetch the rules exclude is unfindable by the search (lossy by construction -- the A/B and d8 b0 recovery are the evidence) |
+| `PutTargetPolicy` / `PutTargetOk` (`MTG_WALLS_GSZ_LEGEND` ON, `MTG_WALLS_GSZ_RULES` ON pending the USER, `MTG_WALLS_GSZ_NO_JADDI` ON, narrowed (2026-12-03), `MTG_WALLS_GSZ_AMENDED` OFF, an A/B arm) | Green Sun's Zenith's fetch: which library creature the put axis offers (USER 2026-12-02 rules; thresholds in "GSZ fetch") | RESTRICT (a gate at every budget; human play and `MTG_UNPRUNED`'s Tutor gate un-narrow) | a fetch the rules exclude is unfindable by the search (lossy by construction -- the A/B and d8 b0 recovery are the evidence) |
 | `MainPhaseTeamPumpCounts` (2026-12-02, wip/walls-fix) | the counts of Formation's {2}{G} +0/+1 offered in main 1 off a FLOAT: 1 .. min(affordable, ceil(float / 3)), only with an attacker | RESTRICT counts (a count past ceil(float/3) is paid from untapped mana the combat converter still spends: the same line) | nothing beyond the dominance argument; the idle pass stays offered |
 | inherited: combat converter `ApplyFirebreathing` | spends leftover mana on Formation's {2}{G} pump in combat | attack/payment exemption | pump amount is asked in human play (`firebreathe`) |
 

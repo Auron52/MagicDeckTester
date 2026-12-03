@@ -711,6 +711,11 @@ struct WNoJaddiOn
     WNoJaddiOn() { heurarm::t_arm[heurarm::WALLS_GSZ_NO_JADDI] = 1; }
     ~WNoJaddiOn() { heurarm::t_arm[heurarm::WALLS_GSZ_NO_JADDI] = -1; }
 };
+struct WNoJaddiOff
+{
+    WNoJaddiOff() { heurarm::t_arm[heurarm::WALLS_GSZ_NO_JADDI] = 0; }
+    ~WNoJaddiOff() { heurarm::t_arm[heurarm::WALLS_GSZ_NO_JADDI] = -1; }
+};
 // M = 5 (five lands), two tapped: A = 3. No enabler: the rules skip everything GSZ can pay for (Birds M >= 4,
 // Battlement M >= 5, Tree / Blossoms / Jaddi no enabler; Arcades needs 5) -> they withdraw.
 GameState WJaddiA3()
@@ -724,8 +729,11 @@ GameState WJaddiA3()
 
 TEST_CASE("Walls GSZ fetch, narrowed never-Jaddi: pruned only where a 0/4 defender is payable and the spare mana idles")
 {
-    SUBCASE("arm off: the withdraw at A = 3 offers all six")
+    SUBCASE("default ON (2026-12-03); arm off: the withdraw at A = 3 offers all six")
     {
+        GameState d = WJaddiA3();
+        CHECK(WPos(WGszAdmitted(d), "Jaddi Offshoot") < 0);
+        WNoJaddiOff off;
         GameState s = WJaddiA3();
         CHECK(WGszAdmitted(s).size() == 6);
     }
@@ -761,8 +769,11 @@ TEST_CASE("Walls GSZ fetch, narrowed never-Jaddi: pruned only where a 0/4 defend
         WHandOf(s, { "Arcades, the Strategist" });
         GameState seven = s;
         WPut(seven, "Forest", 7);
-        GameState off = seven;
-        CHECK(WPos(WGszAdmitted(off), "Jaddi Offshoot") >= 0);   // arm off: withdrawn, Jaddi offered
+        {
+            WNoJaddiOff off;
+            GameState o = seven;
+            CHECK(WPos(WGszAdmitted(o), "Jaddi Offshoot") >= 0);   // arm off: withdrawn, Jaddi offered
+        }
         WNoJaddiOn on;
         CHECK(WPos(WGszAdmitted(s), "Jaddi Offshoot") >= 0);
         CHECK(WPos(WGszAdmitted(seven), "Jaddi Offshoot") < 0);
@@ -1064,7 +1075,9 @@ TEST_CASE("Walls GSZ fetch, amended arm: Blossoms before an enabler; Tree with t
         WPut(s, "Forest", 1); WPut(s, "Hallowed Fountain", 2); WPut(s, "Temple Garden", 3); WPut(s, "Forest", 4);
         WPut(s, "Plains", 5);
         WHandOf(s, { "Arcades, the Strategist" });
-        CHECK(WGszAdmitted(s).size() == 6);
+        const std::vector<std::string> a = WGszAdmitted(s);
+        CHECK(WPos(a, "Arcades, the Strategist") >= 0);
+        CHECK(a.size() == 5);   // all but Jaddi: the narrowed never-Jaddi (default ON) prunes it at A = 5
     }
     SUBCASE("the amended set contains the rules arm's on every board here")
     {
