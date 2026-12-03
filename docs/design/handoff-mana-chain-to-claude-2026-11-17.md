@@ -1,5 +1,12 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Ponder/Overmaster queue head (2026-12-03 14:34 UTC):** Branch
+`wip/wf-ponder-overmaster-bloom-red` is at the push-queue head. The fetched
+shared tip is still `7f56f5a71`, its direct ancestor, so the source-matched
+PGO A/B, independent block, full gate, full Release units, ground-truth
+check, and **336**-worktree reference scan below remain current. Land with
+`python3 scripts/push_queue.py land` next.
+
 **Ponder/Overmaster full gate (2026-12-03 14:20 UTC):** On the committed
 candidate source, the combined source-matched PGO tier completed **705/705**
 pooled game jobs, **271/271** smoke rows, both required suboptimal games, and
