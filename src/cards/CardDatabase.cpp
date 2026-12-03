@@ -1007,6 +1007,19 @@ void CardDatabase::RebuildInternedIndex()
         tp->tutor_types  = def.params.sac_tutor_top_types;
         def.activated_tutor = std::move(tp);
     }
+    // Eye of Ugin's derived to-hand search spec (CardDefinition::tap_tutor_hand_spec).
+    for (auto& kv : m_cards)
+    {
+        CardDefinition& def = kv.second;
+        def.tap_tutor_hand_spec.reset();
+        if (!def.params.tap_tutor_put_cost.has_value() || !def.params.tap_tutor_put_to_hand) { continue; }
+        auto tp = std::make_shared<CardParams>();
+        tp->tutor_to_hand          = true;
+        tp->tutor_types            = def.params.tutor_types;
+        tp->tutor_color            = def.params.tutor_color;
+        tp->tutor_required_subtype = def.params.tutor_required_subtype;
+        def.tap_tutor_hand_spec = std::move(tp);
+    }
 
     // Largest hand_size_anthem_max over every loaded definition; -1 when no card has one.
     // ComputeLordBonus's conditional-anthem scan can only ever fire for a controller whose hand
@@ -2437,6 +2450,8 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.reduces_spell_subtype_amount = params.value("reduces_spell_subtype_amount", 1);
     p.reduces_spell_subtype_creature_only =
         params.value("reduces_spell_subtype_creature_only", false);
+    p.reduces_spell_subtype_colorless_only =
+        params.value("reduces_spell_subtype_colorless_only", false);   // Eye of Ugin
     p.reduces_graveyard_cast_generic =
         params.value("reduces_graveyard_cast_generic", 0);   // Patrician Geist
     p.chooses_creature_type     = params.value("chooses_creature_type", false);
@@ -2945,6 +2960,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     // phase 2 wired cast_trigger_extra_turns; phase 3 wires the replacement + the watcher.
     p.cycle_draw_exile_shared_type_freecast = params.value("cycle_draw_exile_shared_type_freecast", false);
     p.cast_trigger_extra_turns              = params.value("cast_trigger_extra_turns", 0);
+    p.cast_trigger_draw                     = params.value("cast_trigger_draw", 0);   // Kozilek, Butcher of Truth
     p.extra_turns_on_resolve                 = params.value("extra_turns_on_resolve", 0);
     p.champion_merfolk = params.value("champion_merfolk", false);
     p.combat_damage_sac_merfolk_extra_turn =
@@ -3114,6 +3130,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     if (params.contains("tap_tutor_put_cost"))
         p.tap_tutor_put_cost = ManaCostFromString(params["tap_tutor_put_cost"].get<std::string>());
     p.tap_tutor_put_return_self      = params.value("tap_tutor_put_return_self", false);
+    p.tap_tutor_put_to_hand          = params.value("tap_tutor_put_to_hand", false);   // Eye of Ugin
     p.alt_win_distinct_named_subtype = params.value("alt_win_distinct_named_subtype", std::string{});
     p.alt_win_distinct_named_count   = params.value("alt_win_distinct_named_count", 0);
     p.all_nonbasic_land_types        = params.value("all_nonbasic_land_types", false);

@@ -1,0 +1,101 @@
+{
+ "_comment": [
+  "Keep Mana phase B: THE EMRAKUL LOOP on the USER's minimal board (2026-12-03: \"It can be Awakening and 10 mana or",
+  "Awakening + Wilderness Reclamation and 7 mana\"). Round 5 main 1: one Emrakul ours and ready, Eye of Ugin, Awakening,",
+  "Kruphix and 10 Forests, 10 colorless banked by the earlier untaps; one more Emrakul in the library.",
+  "The opponent is at 45 = three Emrakul attacks: Eye tutors Emrakul ({7},{T}), it is cast for {13}, the cast trigger owes an",
+  "extra turn, the legend rule kills the new copy (the old one attacks) and its trigger shuffles it back; the bank fold rebuilds",
+  "20 before the next untaps. Two chained extra turns: the kill lands in ROUND 5."
+ ],
+ "deck": "decks/Keep Mana/Keep Mana.cod",
+ "turn": 5,
+ "on_the_play": true,
+ "resume_at": "main1",
+ "lands_played_this_turn": 1,
+ "active_life": 20,
+ "opponent_life": 45,
+ "battlefield": [
+  {
+   "name": "Emrakul, the Aeons Torn",
+   "controller": 0,
+   "tapped": false,
+   "sick": false
+  },
+  {
+   "name": "Eye of Ugin",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Awakening",
+   "controller": 0
+  },
+  {
+   "name": "Kruphix, God of Horizons",
+   "controller": 0
+  },
+  {
+   "name": "Forest",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Forest",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Forest",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Forest",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Forest",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Forest",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Forest",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Forest",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Forest",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Forest",
+   "controller": 0,
+   "tapped": false
+  }
+ ],
+ "hand": [],
+ "floating_mana": {
+  "C": 10
+ },
+ "library_top": [
+  "Emrakul, the Aeons Torn"
+ ],
+ "library_filler": "Forest",
+ "library_size": 30,
+ "depth": 1,
+ "budget_ms": 0,
+ "max_turns": 8,
+ "expect_win_turn": 5
+}

@@ -36,6 +36,7 @@
 #include <type_traits>
 #include <atomic>
 #include <chrono>    // ShedStats::CostScope -- pricing the shed path, not just counting it
+#include <cctype>    // std::tolower -- Eye of Ugin's ability label
 #include <charconv>  // fixed-burn pins are decoded in the plan-subset hot path
 #include <cstdio>
 #include <cstdlib>
@@ -4750,6 +4751,9 @@ inline bool CardHasColorNamed(const Card& c, const std::string& col)
         case 'B': return c.HasColor(Color::Black);
         case 'R': return c.HasColor(Color::Red);
         case 'G': return c.HasColor(Color::Green);
+        // "a COLORLESS creature card" (Eye of Ugin): no colour at all (CR 105.2c). No card passed "C"
+        // before Eye, so every other filter is byte-identical.
+        case 'C': return c.ColorCount() == 0;
         default:  return true;
     }
 }
@@ -24326,6 +24330,33 @@ inline void ResolveCastTriggerExtraTurn(GameState& state, const std::string& src
     }
 }
 
+// "When you cast this spell, draw N cards" (Kozilek, Butcher of Truth -- CardParams::cast_trigger_draw):
+// resolving the trigger, ABOVE the spell (before it resolves). ONE body for both worlds: the executor's
+// TriggerKind::CastDraw and the rollout's inline cast-trigger block. A draw from an empty library is the
+// draw-step loss (CR 704.5b, player_lost_on_draw); every card drawn is a HandEntryReason::Draw entry, so the
+// mid-turn hand gain opens its continuation (site 10) like any other draw.
+inline void ResolveCastTriggerDraw(GameState& state, int controller, int n, const std::string& src_name)
+{
+    if (n <= 0) { return; }
+    Player& pl = state.players[static_cast<std::size_t>(controller)];
+    std::vector<std::pair<int, InternedName>> actual_draws;
+    const DrawBatchResult draws = DrawIntoHandDetailed(state, controller, n, HandEntryReason::Draw,
+                                                       g_play_draw_sink ? &actual_draws : nullptr);
+    pl.cards_drawn_this_turn += draws.drawn;
+    if (draws.satisfied < n) { state.player_lost_on_draw = true; }
+    if (g_play_draw_sink)
+    {
+        for (const auto& draw : actual_draws)
+        { g_play_draw_sink->push_back({ state.turn_number, draw.second.str() }); }
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "trigger",
+                      src_name + ": cast trigger -- draw " + std::to_string(n) + " (drew "
+                      + std::to_string(draws.drawn) + ")");
+    }
+}
+
 // Goldfish council policy: the passive opponent votes MONEY, which denies the
 // caster an extra turn. The caster's vote and the opponent-owned permanent are
 // searched cast variants (and visible as separate human-play plans). "Choose"
@@ -42701,6 +42732,8 @@ inline bool TapTutorPutLibraryCandidate(const CardParams& pp, const Card& card)
     { return false; }
     // Elvish Clancaller's name filter (wish_requires_name), as PerformTutorToBattlefield applies it.
     if (!pp.wish_requires_name.empty() && card.m_name.str() != pp.wish_requires_name) { return false; }
+    // Eye of Ugin's "colorless" (tutor_color "C"); empty for every put source -> byte-identical.
+    if (!CardHasColorNamed(card, pp.tutor_color)) { return false; }
     for (const std::string& t : pp.tutor_types)
     {
         if (t == "Planeswalker") { if (card.HasType(CardType::Planeswalker)) { return true; } continue; }
@@ -45647,6 +45680,19 @@ inline std::string PermAbilityLabelFor(PermAbilityMode mode, const CardDefinitio
              + (d->params.tutor_required_subtype.empty() ? std::string("") : d->params.tutor_required_subtype + " ")
              + "card and put it onto the battlefield";
     }
+    // Eye of Ugin: the to-hand search (only a to-hand TapTutorPut carries the param, so every put label is unchanged).
+    if (mode == PermAbilityMode::TapTutorPut && d != nullptr && d->params.tap_tutor_put_to_hand)
+    {
+        const bool colorless = d->params.tutor_color == "C";
+        return std::string("search for a ") + (colorless ? "colorless " : "")
+             + (d->params.tutor_required_subtype.empty() ? std::string("") : d->params.tutor_required_subtype + " ")
+             + (d->params.tutor_types.size() == 1
+                    ? [&] { std::string t = d->params.tutor_types.front();
+                            for (char& ch : t) { ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch))); }
+                            return t + " "; }()
+                    : std::string(""))
+             + "card and put it into your hand";
+    }
     // Elvish Clancaller: the find is a card NAMED something (wish_requires_name), not a Merfolk -- the mode's bare
     // label is Seahunter's. Only a named TapTutorPut carries the param, so Seahunter's label is unchanged.
     if (mode == PermAbilityMode::TapTutorPut && d != nullptr && !d->params.wish_requires_name.empty())
@@ -46944,6 +46990,17 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             // was paid by the caller (PermAbilityTaps), before the {3}.
             if (d->params.tap_tutor_put_return_self)
             { ReturnPermanentToOwnersHand(state, idx, src_name); }
+            // Eye of Ugin: "...reveal it, put it into your HAND, then shuffle." The shared to-hand tutor on the
+            // derived spec (the candidate list, the shuffle, the reveal log, HandEntryReason::Tutor -- which arms
+            // the site-10 hand-gain breakpoint). The searched pick is the pin; kTutorDeclineTarget = fail to find,
+            // which still shuffles (CR 701.19b). Lockstep: both worlds reach this one case.
+            if (d->params.tap_tutor_put_to_hand && d->tap_tutor_hand_spec != nullptr)
+            {
+                const std::string pick = preferred.empty() ? std::string{} : preferred.front();
+                if (pick == kTutorDeclineTarget) { ShuffleAfterSearch(state, controller); }
+                else { PerformTutor(state, controller, *d->tap_tutor_hand_spec, pick, src_name); }
+                break;
+            }
             PerformTutorToBattlefield(state, controller, d->params, 1, preferred, src_name);
             // "If you control ten or more Gates with different names, you win the game." Part of the
             // same resolution, checked AFTER the put -- and on a fail-to-find too (the ability still
