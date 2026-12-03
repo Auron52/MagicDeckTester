@@ -14,7 +14,11 @@ unit executable exited successfully. Source-matched Worldfire PGO completed;
 `build/PGO/SRC_TREE` equals the committed source tree. Same-binary PGO
 games 141000–145999 with the new flag OFF exactly reproduced the ledger's
 **52** misses (44 payment, eight order), zero gaps, and oracle-on/off play
-identity; the ON arm is running. After paired fitted and independent blocks,
+identity. The ON arm moved **52→49**, removing exactly the three seed-30141589
+APPLY-DROP-ORDER signatures, adding zero actionable signatures, and preserving
+zero gaps and play identity. Shipped play stayed average **4.2208**, digest
+`4f2a63a7d96ba559`; search units were **118,094,490** off and **118,095,764**
+on. Independent games 136000–140999 are running. After that block,
 run the full pooled regression/viewer gate, ground-truth check, all-worktree
 reference scan, and land through the push queue if the evidence holds.
 
