@@ -478,6 +478,7 @@ TEST_CASE("Profane fetch: the executor's resolution node decides an UNCOVERED se
     // A ripple free copy can take the pinned rank and leave the arrival's own search uncovered (Shadowborn seed
     // 940184 T5). The real upkeep's tutor branch then asks the node, for the REAL state only.
     ArmScope a(heurarm::PROFANE_RESOLVE_FAN, true);
+    EnsureCardsLp();
     const CardParams& pp = CardDatabase::Instance().Lookup("Profane Tutor")->params;
     for (int mode = 0; mode < 3; ++mode)   // 0 = uncovered real state, 1 = covered, 2 = another state (a copy)
     {
