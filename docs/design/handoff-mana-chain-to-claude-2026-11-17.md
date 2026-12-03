@@ -19,8 +19,12 @@ oracle play identity. Same-binary PGO on/off moved **77→75**, removing
 exactly the two seed-30157922 T4 APPLY-DROP-ORDER signatures and adding
 zero. Oracle-on/off play was identical in both arms. Shipped average stayed
 **4.2050**, digest `61a3acbeaee906d2`; search units were **114,713,634**
-off and **114,713,931** on. Next: measure independent 151000–155999, full pooled
-gate, reference scan, and queue landing if the evidence holds.
+off and **114,713,931** on. Independent games 151000–155999 were unchanged:
+**44→44** exact actionable signatures, zero gaps, zero added or removed,
+and oracle play identity in both arms. Shipped play stayed at average
+**4.2290**, digest `2c11da93074b71dd`; search units were **121,285,512**
+off and **121,285,848** on. Next: finish the full pooled gate, reference
+scan, and queue landing if the evidence holds.
 
 **Rejected fresh-ledger trials (2026-12-03 22:10 UTC):**
 Seed `30156815` T3 reproduced eight APPLY-DROPs on the landed source.
