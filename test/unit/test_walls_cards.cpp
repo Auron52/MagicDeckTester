@@ -624,12 +624,20 @@ std::vector<std::string> WGszAdmitted(GameState& s)
     for (const char* n : six) { if (!pol.narrow || WProvider().PutTargetOk(pol, WDef(n))) { out.push_back(n); } }
     return out;
 }
+// The rules arm ALONE (MTG_WALLS_GSZ_AMENDED pinned off; it defaults ON since 2026-12-03).
+struct WAmendedOff
+{
+    WAmendedOff() { heurarm::t_arm[heurarm::WALLS_GSZ_AMENDED] = 0; }
+    ~WAmendedOff() { heurarm::t_arm[heurarm::WALLS_GSZ_AMENDED] = -1; }
+};
 }  // namespace
 
 TEST_CASE("Walls GSZ fetch: early (2 mana, no enabler) -> Birds, Battlement, Arcades; not Tree / Blossoms / Jaddi")
 {
     // M = 2 (< good mana 4): Birds and Battlement admitted; no enabler ours: Tree, Blossoms, Jaddi skipped; Arcades
     // not in hand: admitted. A = 2 + nothing: only X <= 1 is payable (Birds) -> a kept payable target exists.
+    // (The rules arm alone: the amended arm, default ON, also admits Blossoms here -- its own test below.)
+    WAmendedOff off;
     GameState s = WBase();
     WPut(s, "Forest", 1); WPut(s, "Plains", 2);
     CHECK(WGszAdmitted(s) == std::vector<std::string>{ "Birds of Paradise", "Overgrown Battlement",
@@ -989,15 +997,20 @@ TEST_CASE("Walls GSZ fetch, amended arm: Blossoms before an enabler; Tree with t
         ArmOn() { heurarm::t_arm[heurarm::WALLS_GSZ_AMENDED] = 1; }
         ~ArmOn() { heurarm::t_arm[heurarm::WALLS_GSZ_AMENDED] = -1; }
     };
-    SUBCASE("default OFF: the early board is the rules arm's exactly")
+    SUBCASE("arm off (=0): the early board is the rules arm's exactly")
     {
+        WAmendedOff off;
         GameState s = WBase();
         WPut(s, "Forest", 1); WPut(s, "Plains", 2);
         CHECK(WGszAdmitted(s) == std::vector<std::string>{ "Birds of Paradise", "Overgrown Battlement",
                                                            "Arcades, the Strategist" });
     }
-    SUBCASE("early, no enabler anywhere: Blossoms admitted, Tree still not")
+    SUBCASE("early, no enabler anywhere: Blossoms admitted, Tree still not (also the DEFAULT, ON since 2026-12-03)")
     {
+        GameState d = WBase();
+        WPut(d, "Forest", 1); WPut(d, "Plains", 2);
+        CHECK(WGszAdmitted(d) == std::vector<std::string>{ "Birds of Paradise", "Wall of Blossoms",
+                                                           "Overgrown Battlement", "Arcades, the Strategist" });
         ArmOn on;
         GameState s = WBase();
         WPut(s, "Forest", 1); WPut(s, "Plains", 2);
@@ -1036,7 +1049,10 @@ TEST_CASE("Walls GSZ fetch, amended arm: Blossoms before an enabler; Tree with t
         WPut(s, "Forest", 1); WPut(s, "Forest", 2); WPut(s, "Forest", 3); WPut(s, "Forest", 4);
         WHandOf(s, { "Wall of Denial" });
         GameState r = s;
-        CHECK(WPos(WGszAdmitted(r), "Birds of Paradise") < 0);              // arm off: the rules' M >= 4 skip
+        {
+            WAmendedOff off;
+            CHECK(WPos(WGszAdmitted(r), "Birds of Paradise") < 0);          // arm off: the rules' M >= 4 skip
+        }
         {
             ArmOn on;
             GameState a = s;
