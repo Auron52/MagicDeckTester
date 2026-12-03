@@ -1,5 +1,21 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Skerry/Ponder queue-head validation (2026-12-03 07:20 UTC):** Branch
+`wip/wf-skerry-ponder-blue` is at the queue head, rebased onto Walls landing
+`9da7d2970`. On the final Release source, exact seed `30116391` T4 still
+moved **3→0 APPLY-DROPs**, zero oracle gaps, with identical game output.
+The head-held gate passed **4,549/4,549** units and **271/271** smoke rows,
+with zero searched or d0 play changes, plus **1,574** consistent ground-truth
+logs (zero stale/missing). The reference scan passed **333** worktrees.
+Upstream doctest prints some durations as `04 s:` or `.166549 s:`; commits
+`169f19edf` and `49fdd299e` make `scripts/unit_par.sh` count both. All
+shards exited zero before and after that accounting fix. The source-matched
+PGO validation below was repeated after the visible-Feat landing, with the
+same **45→42** fitted oracle result, zero added signatures and gaps, and
+identical 5,000-game shipped play. Walls then changed shared TurnSolver code;
+that PGO binary is not source-matched to the final head. The final-source
+exact replay and held gate above passed. Land through the queue next.
+
 **Visible-Feat predecessor landed (2026-12-03 06:21 UTC):** The
 one-suspend Bloom-red candidate landed as `74d7e6699` after rebasing onto
 the Clerics updates. The held gate passed a 333-worktree reference scan,
