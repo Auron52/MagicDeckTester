@@ -7,6 +7,13 @@
    "id": "550a08fdc1f3:wip/walls-fix",
    "joined": "2026-12-03T03:38:53Z",
    "note": ""
+  },
+  {
+   "branch": "wip/wf-skerry-ponder-blue",
+   "host": "839667a3a15d",
+   "id": "839667a3a15d:wip/wf-skerry-ponder-blue",
+   "joined": "2026-12-03T06:24:37Z",
+   "note": "Worldfire Skerry Ponder Bloom-blue sibling guard and validation"
   }
  ]
 }
