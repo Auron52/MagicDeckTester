@@ -40476,6 +40476,11 @@ static bool WfBloomRedDoubleSuspendOn()
     static const bool on = EnvOn("MTG_WF_BLOOM_RED_DOUBLE_SUSPEND", true); // DEFAULT ON; =0 removes this sibling
     return on;
 }
+static bool WfBloomRedVisibleFeatOn()
+{
+    static const bool on = EnvOn("MTG_WF_BLOOM_RED_VISIBLE_FEAT", true); // DEFAULT ON; =0 removes this sibling
+    return on;
+}
 static void AppendWfPonderOvermasterSignature(std::string& sig, const std::vector<Action>& acts)
 {
     if (acts.size() != 2) { return; }
@@ -104127,17 +104132,21 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         && (g_condemn_root_turn < 0 || state.TurnSeq() == g_condemn_root_turn)
         && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0)
     {
-        bool bloom = false;
+        bool bloom = false, vents = false;
         for (const Permanent& q : state.battlefield)
         {
             if (q.controller_index == state.active_player_index && !q.tapped
-                && q.card.m_name == "Lotus Bloom") { bloom = true; break; }
+                && q.card.m_name == "Lotus Bloom") { bloom = true; }
+            if (q.controller_index == state.active_player_index && !q.tapped
+                && q.card.m_name == "Steam Vents") { vents = true; }
         }
         int blue_spells = 0;
+        bool visible_feat = false;
         for (const Card& c : state.players[state.active_player_index].hand)
         {
             const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
             if (d != nullptr && !d->card.IsLand() && d->card.m_mana_cost.blue > 0) { ++blue_spells; }
+            visible_feat |= c.m_name == "Irencrag Feat";
         }
         if (bloom && blue_spells >= 2)
         {
@@ -104150,6 +104159,12 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                         || (s_wf_halberdier_blue_reserve
                             && p.actions[1].kind == Action::Kind::CastFromHand))
                     && p.actions[1].card_name == "Keldon Halberdier";
+                // With Feat visible, Bloom red plus Vents blue pays this
+                // suspend/Ponder line and its red continuation. The Bloom-blue
+                // sibling spends the only red source and drops that line.
+                if (WfBloomRedVisibleFeatOn() && visible_feat && vents
+                    && trailing_halberdier
+                    && p.actions[1].kind == Action::Kind::Suspend) { continue; }
                 const bool tarn_ponder = WfTarnPonderBloomBluePayOn()
                     && p.land_to_play == "Scalding Tarn" && p.actions.size() == 1;
                 if (p.tapmode_choice != 0
@@ -104179,6 +104194,12 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             bloom |= q.card.m_name == "Lotus Bloom";
             vents |= q.card.m_name == "Steam Vents";
         }
+        bool visible_feat = false;
+        if (WfBloomRedVisibleFeatOn())
+        {
+            for (const Card& c : state.players[state.active_player_index].hand)
+            { visible_feat |= c.m_name == "Irencrag Feat"; }
+        }
         if (bloom)
         {
             std::vector<TurnSolver::Plan> extra;
@@ -104198,7 +104219,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 // Two red suspends can spend Vents before the blue cantrip even when
                 // Feat remains in hand rather than in this root plan.
                 if (!blue_cantrip || red_suspends == 0
-                    || (!feat && !(WfBloomRedDoubleSuspendOn() && red_suspends >= 2))) { continue; }
+                    || (!feat && !(WfBloomRedDoubleSuspendOn() && red_suspends >= 2)
+                        && !(visible_feat && red_suspends == 1))) { continue; }
                 TurnSolver::Plan v = p;
                 v.tapmode_choice = 5;
                 extra.push_back(std::move(v));

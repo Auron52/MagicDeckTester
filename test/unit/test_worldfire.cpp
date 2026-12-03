@@ -764,6 +764,43 @@ TEST_CASE("worldfire: two red suspends and a blue cantrip offer a Bloom-red plan
     }
 }
 
+TEST_CASE("worldfire: visible Feat offers Bloom red for one suspend and Ponder")
+{
+    if (!EnvOn("MTG_WF_BLOOM_RED_BANK", true)
+        || !EnvOn("MTG_WF_BLOOM_RED_VISIBLE_FEAT", true)) { return; }
+    WorldfireProvider prov;
+    GameState s = WFTutorBase(0);
+    s.m_provider = &prov;
+    s.deck_has_ondemand_sac = true;
+    s.players[0].lands_played_this_turn = 1;
+    WFPut(s, "Steam Vents", 54);
+    WFPut(s, "Lotus Bloom", 14);
+    s.players[0].hand = {WFCard("Ponder", 30), WFCard("Keldon Halberdier", 31),
+                         WFCard("Irencrag Feat", 32), WFCard("Brainstorm", 33)};
+    const bool saved = g_searched_play;
+    TurnSolver::SetSearchedPlay(true);
+    const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+    TurnSolver::SetSearchedPlay(saved);
+    bool ordinary = false, banked = false, blue_banked = false;
+    for (const auto& p : plans)
+    {
+        if (p.actions.size() != 2) { continue; }
+        bool ponder = false, suspend = false;
+        for (const Action& a : p.actions)
+        {
+            ponder |= a.kind == Action::Kind::CastFromHand && a.card_name == "Ponder";
+            suspend |= a.kind == Action::Kind::Suspend && a.card_name == "Keldon Halberdier";
+        }
+        if (!ponder || !suspend) { continue; }
+        ordinary |= p.tapmode_choice == 0;
+        banked |= p.tapmode_choice == 5;
+        blue_banked |= p.tapmode_choice == 4;
+    }
+    CHECK(ordinary);
+    CHECK(banked);
+    CHECK_FALSE(blue_banked);
+}
+
 TEST_CASE("worldfire: Bloom-red plan pays three suspends before Ponder")
 {
     WorldfireProvider prov;
