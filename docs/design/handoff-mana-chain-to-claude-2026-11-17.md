@@ -1,5 +1,21 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Ponder/Overmaster full gate (2026-12-03 14:20 UTC):** On the committed
+candidate source, the combined source-matched PGO tier completed **705/705**
+pooled game jobs, **271/271** smoke rows, both required suboptimal games, and
+**1,032/1,032** strict viewer references with zero play drift, board
+divergence, enumeration gap, mulligan drift, or contract failure. Full
+regression was **412 pass, 22 fail, 0 new**; every Worldfire row passed.
+The 22 FAIL keys are identical to the prior Brainstorm full gate. Of the
+FAIL lines, 21 matched byte-for-byte; the Merfolk Turns d3 s2002 line had
+the same average and the previously reproduced isolated digest
+`bfbec81de533b50e` rather than that prior pooled PGO run's
+`245b8d7795f43520`; prior isolated replays suggest timing under load as
+the cause. Ground-truth logs: **1,574 consistent**, zero stale
+or missing. The all-worktree reference safety scan and queue landing remain
+next. The source has not changed after the exact replay, full units, PGO
+A/B, independent block, and full gate.
+
 **Ponder/Overmaster Bloom-red trial (2026-12-03 13:14 UTC):** The
 Brainstorm-root payment fix landed on the shared branch as `7f56f5a71`.
 Branch `wip/wf-ponder-overmaster-bloom-red` in
