@@ -30,6 +30,10 @@ Needle red, Skerry blue and Vents blue while keeping two blue floating.
 Exact default replay is in `build/scratch/wf-next-30121208.err` (four drops).
 Globally disabling `MTG_WF_PONDER_BLOOM_BLUE_PAY` leaves two drops in
 `wf-next-30121208-no-blue.err`, so that is only a diagnostic and not a fix.
+Disabling `MTG_WF_HALBERDIER_BLUE_RESERVE` also leaves two drops
+(`wf-next-30121208-no-reserve.err`), with identical game output. The existing
+reserve path contributes two of four siblings, but the underlying payment
+miss persists on the ordinary siblings.
 Investigate the Halberdier payment/continuation without broad sibling
 removal after landing the currently queued branches.
 
