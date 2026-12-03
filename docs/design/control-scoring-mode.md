@@ -955,8 +955,9 @@ the cell key; blockers interact, so their effects are joint terms (7.5 levels 2-
 * **Step 3 built.** `Policy::Rule` (`ctrlblock::RulePlan`): free kills, then even-or-better trades (value = power +
   toughness), then walls soaking where they stop the most (a reflector only when the stop beats the reflected
   damage), then chumps only while the damage still coming is lethal (a menace attacker takes two). NOT priced yet:
-  the per-gauntlet-deck body value, the Q8 trouble value, Screaming Nemesis's lockout, double blocks to kill, and
-  instant-speed tricks; the clairvoyant choice sees all of them. `EnumerateDeclarations` (no block first, then by the
+  the per-gauntlet-deck body value, the Q8 trouble value, Screaming Nemesis's lockout, double blocks to kill (gangs
+  of 2-4 built 2026-12-03, see "Gang blocks" below), and instant-speed tricks; the clairvoyant choice sees all of
+  them. `EnumerateDeclarations` (no block first, then by the
   number of blockers; identical blockers folded; capped at 64, the full count logged). `block:R:i` pin (the real
   game's first combat of round R) and a `[ctrl-inject]` `phase: "block"` line per real-game declaration. The
   clairvoyant sweep is `scripts/control_block_sweep.py` (round by round; ties keep the rule's choice).
@@ -1185,6 +1186,47 @@ on"), `best` = the earliest kill any arm found (the greedy sweep can miss a line
   pump (or a later attack trigger -- the window also holds Raubahn's / Skyhunter's attach triggers, an over-count)
   changed an attacker in 29 (Dragons 18, Giants 6, Boars 5); the rule's declaration on the unpumped board differed in
   **0**. Measured cost of the accepted order on this sample: nil.
+
+**Gang blocks: k blockers on one attacker (2026-12-03, branch `wip/ctrl-doubleblock`; a measurement candidate, NOT
+adopted -- the USER may amend the rule).** The USER asked *"Are you taking multi-blocks into account?"* The answer was
+"partly": the clairvoyant enumeration and the combat core always handled several blockers on one attacker, but the
+rule (`RulePlan`) only double-blocked a menace attacker to stop lethal, and the hold-back's threat test counted single
+killers only. USER, verbatim: *"Because sometimes multi-blocking to kill something is the best move. Particularly if
+you have smaller creatures than the opponent."* and *"For a deck like enchanted evening this is unlikely to matter
+much, except potentially in terms of the spirits we get given and such. But this is important for other decks."* So it
+is built as a GENERAL capability of control-mode blocking (future control decks with real creatures), validated mainly
+by unit tests; the census below is on the gifted-creature matchups (Hinata's Forbidden Orchard spirits, Creature
+Giving, Stuffy Doll) and no EE arm is re-run for it.
+* **The rule (step 2b of `RulePlan`, between trades and walls).** Each attacker still unblocked, most valuable first,
+  takes the SMALLEST k in 2..4 for which some set of k remaining untapped legal blockers (`CanBlock`: flying / reach,
+  menace, the unblockable family, landwalk, the power restrictions, protection) KILLS it while the value of the
+  defender's creatures that die is <= the attacker's value (the even-or-better trade yardstick of step 2, keyword-
+  adjusted value); among those sets, the least value lost, then the smallest total value. Vs a reflector, the
+  blockers' damage must not exceed what the block stops (step 1-2's test). A menace attacker is gang-blocked here as
+  well; "can't be blocked by more than one creature" never is.
+* **How a gang is resolved (`ResolveBlock`), the combat core's own ordering:** a first-strike step when the attacker or
+  any blocker has first / double strike; the attacker divides its damage exactly as `AssignAttackerDamage` does (kills
+  as many as it can, cheapest lethal first, counting first-step damage; deathtouch 1; the rest on the first blocker it
+  could not finish, else the last; trample excess to the player); live blockers in the step deal their power; deaths
+  between steps (indestructible never; deathtouch destroys). A unit test plays 2,000 random gangs through
+  `ResolveCombatDamage` and checks every death and the defender's life against `ResolveBlock`.
+* **Cost bound.** Blockers with identical combat facts (power, remaining toughness, value, first / double strike,
+  deathtouch, lifelink, indestructible) are one class and only their count matters (a sound identity fold); k is tried
+  upward and the search stops at the first k with a qualifying set; an upper bound (the k strongest blockers' damage,
+  deathtouch aside) skips a k that cannot kill; at most **4 blockers per gang** (`kGangMaxBlockers`) and at most
+  **1,024 resolved sets per attacker per call** (`kGangNodeLimit`; past it, the best set found so far). Gangs of 5+
+  are left to the clairvoyant pin.
+* **The hold-back.** `Threatened()` is true for a single killer that survives (as before) OR a qualifying gang (the
+  same test as step 2b), so a menace attacker can now be threatened. NOTE the asymmetry this inherits from the brief:
+  a single even trade does not threaten (it is not "dying for nothing"), but a qualifying gang does even when one of
+  its blockers dies -- the attacker dies to the declared block either way. `HoldBackAttacker`'s pre-pump shortcut asks
+  the gang half UNGATED ("can any gang of <= 4 kill it at all"), because the value gate is not monotone in an attack
+  pump (+1 power raises the attacker's value without killing another blocker), while killability is. The team
+  fixpoint still only grows the held set, so it terminates; the clock projection resolves every multi-block with
+  `ResolveBlock` (it used `AssignAttackerDamage` on the summed damage, ignoring first-strike order), so the "light
+  attrition" count loses an attacker exactly when the rule's gang kills it.
+* Gated exactly like the rest of the rule (`ctrl_block != 0`). The real game's `[ctrl-inject]` block line gains
+  `multi` (attackers blocked by two or more).
 
 ### 5.7 Counters in goldfish decks: Remand (tempo) and Memory Lapse (control) (USER example, 2026-11-27)
 

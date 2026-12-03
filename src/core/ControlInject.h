@@ -154,7 +154,7 @@ bool BenefitPending(const GameState& state);
 // never a tap speculation). BlockPin: the `block:R:i` candidate index for this round's FIRST combat of the real game,
 // consumed on read (-1 = none). LogBlocks: the real game's `[ctrl-inject]` line for a declaration (phase "block":
 // count = candidates the driver can pin, total = all legal declarations, chosen = the declared one's index or -1,
-// pin = the pin read or -1, plan = "blocker>attacker" pairs).
+// pin = the pin read or -1, plan = "blocker>attacker" pairs, multi = attackers blocked by two or more, -1 = not given).
 // BlockEnumerate: the job asked for the candidate list at every real-game declaration (`"ctrl_block_enum": true`,
 // set by scripts/control_block_sweep.py; SetBlockEnumerate after Install, which resets it to false). Never read by
 // play: enumeration is pure, so a job with and without it plays the same game. `capped`: the enumeration's limit
@@ -164,7 +164,7 @@ int  BlockPin(const GameState& state);
 void SetBlockEnumerate(bool on);
 bool BlockEnumerate();
 void LogBlocks(const GameState& state, int count, int total, int chosen, int pin, const std::vector<std::string>& plan,
-               int capped = -1, int pumped = -1, int pump_differs = -1);
+               int capped = -1, int pumped = -1, int pump_differs = -1, int multi = -1);
 // ATTACK (design 5.6.1, Step 4 revised). AttackPin: the `attack:R:M` hold mask for this round's FIRST real-game
 // declaration, consumed on read (-1 = none). LogAttack: the real game's `[ctrl-inject]` phase "attack" line
 // (cands = "number|name|threatened" per candidate in battlefield order; masks as bit i = candidate i held).

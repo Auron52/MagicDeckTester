@@ -126,18 +126,61 @@ int UnblockedDamage(const GameState& s, const Permanent& attacker);
 // Screaming Nemesis, Mogg Maniac). Blocking it costs the blocker's damage.
 bool IsReflector(const GameState& s, const Permanent& attacker);
 
+// ---- GANG blocks: k >= 2 blockers on one attacker (design 5.6.1, "Gang blocks"; USER 2026-12-03) ----------------
+// The outcome of `attacker` blocked by `blockers` (card numbers, in declaration order), resolved as the combat core
+// resolves it (Combat.cpp): a first-strike step when the attacker or any blocker has first / double strike (CR 510.4);
+// in each step the attacker divides its damage as AssignAttackerDamage does (kills as many as it can, cheapest lethal
+// first counting the damage already dealt, deathtouch 1; the rest on the first blocker it could not finish, else the
+// last; with trample the rest to the player) and every live blocker in that step deals its power to the attacker;
+// simultaneous; deaths between steps (indestructible never dies; deathtouch damage destroys). An attacker that dies in
+// the first step deals and takes nothing more; a blocked attacker whose blockers are all gone deals nothing unless it
+// tramples (all to the player).
+struct GangOutcome
+{
+    bool a_dies = false;
+    std::vector<char> b_dies;   // per blocker, declaration order
+    int to_player = 0;          // trample damage through
+    int dealt_to_a = 0;         // the blockers' damage to the attacker (what a reflector passes on)
+    int lifelink = 0;           // the defender's life gained from lifelink blockers
+};
+GangOutcome ResolveBlock(const GameState& s, const Permanent& attacker, const std::vector<int>& blockers);
+// The defender's best gang on one attacker: among `cands` (card numbers of untapped legal blockers of it, in the rule's
+// value order), the SMALLEST k in 2..kGangMaxBlockers for which a set kills the attacker with the value of the
+// defender's creatures that die <= the attacker's value (the trade yardstick; vs a reflector, the blockers' damage must
+// not exceed what the block stops); among those sets, the least value lost, then the smallest total value. Blockers with
+// identical combat facts are folded (only their count matters, a sound identity), and at most kGangNodeLimit sets are
+// resolved per call (then the best found so far, if any). `gated` = false drops the value gate and the reflector test
+// and returns the first killing set: "can the defender kill it at all with a gang" (a monotone upper bound, see
+// HoldBackAttacker). found = false when no set qualifies, the attacker is indestructible, or it can't be blocked by more
+// than one creature.
+struct Gang
+{
+    bool found = false;
+    std::vector<int> nums;   // the blockers, declaration order
+    int lost = 0;            // value of the defender's creatures that die
+    int total = 0;           // total value of the gang
+    int to_player = 0;
+};
+constexpr int kGangMaxBlockers = 4;
+constexpr int kGangNodeLimit = 1024;
+Gang BestGang(const GameState& s, const Permanent& attacker, const std::vector<int>& cands, bool gated = true);
+
 // The non-clairvoyant rule (design 5.6; Policy::Rule), on combat facts only, in this order:
 //   1. a blocker that kills an attacker and survives blocks the most valuable such attacker (value = power +
 //      toughness), the smallest such blocker first;
 //   2. a trade (both die) when it is even or better (attacker's value >= blocker's), the smallest blocker first;
+//   2b. a GANG block (BestGang): each attacker still unblocked, most valuable first, takes the smallest set of 2 to
+//      kGangMaxBlockers remaining blockers that kills it while losing no more value than it is worth (USER
+//      2026-12-03: "sometimes multi-blocking to kill something is the best move. Particularly if you have smaller
+//      creatures than the opponent."); a menace attacker is gang-blocked here too;
 //   3. a blocker that survives the block (a wall) soaks the attacker it stops the most damage of -- a non-trampler
 //      loses all of it, a trampler only the blocker's toughness; vs a reflector only when it stops more than the
 //      blocker reflects (USER 2026-11-27: "you would rather take 1 than 3");
 //   4. only when the damage still coming is lethal: chump blocks, each where it stops the most, until it is not
 //      (a menace attacker takes two of the remaining blockers).
 // Not priced yet (each is disclosed in design 5.6.1): the per-gauntlet-deck body value (a liability vs Hinata /
-// Stuffy / Creature Giving), the Q8 trouble value of an attacker, Screaming Nemesis's life-gain lockout, double
-// blocks to kill a large attacker, and instant-speed tricks. The clairvoyant scored choice sees all of them.
+// Stuffy / Creature Giving), the Q8 trouble value of an attacker, Screaming Nemesis's life-gain lockout, gangs of more
+// than kGangMaxBlockers, and instant-speed tricks. The clairvoyant scored choice sees all of them.
 Plan RulePlan(const GameState& s, const std::vector<int>& atk_idx);
 
 // Every DISTINCT legal declaration for this combat, for the driver's clairvoyant sweep (a `block:R:i` pin); the rule
@@ -183,9 +226,10 @@ struct HoldSuppress
 bool HoldSuppressed();
 
 // THREATENED: a LEGAL blocker of the defender kills `attacker` one-on-one and survives (OneOnOne: first / double
-// strike ordering, deathtouch either side, trample, indestructible, marked damage, the board's pumps). A menace
-// attacker is never threatened by a single killer (it needs two blockers; the defender's rule double-blocks one only
-// to stop lethal). Reads the board as it is (no attack-trigger pumps; the team decision applies those first).
+// strike ordering, deathtouch either side, trample, indestructible, marked damage, the board's pumps), OR the
+// defender's rule would gang-block it (BestGang, gated: a set of 2..kGangMaxBlockers legal blockers that kills it
+// losing no more value than it is worth). A menace attacker is never threatened by a single killer (illegal alone),
+// only by a gang. Reads the board as it is (no attack-trigger pumps; the team decision applies those first).
 bool Threatened(const GameState& s, const Permanent& attacker);
 
 // The clock projection of "every candidate attacks now, every survivor keeps attacking" (design 5.6.1, Step 4

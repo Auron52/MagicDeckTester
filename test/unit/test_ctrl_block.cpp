@@ -1193,6 +1193,21 @@ ctrlblock::Plan RulePlan(const GameState& s, const std::vector<int>& atk_idx)
             }
         }
     }
+    // 2b (2026-12-03): gang blocks, unmemoised, through the public BestGang.
+    for (std::size_t k : by_value)
+    {
+        if (!open(k)) { continue; }
+        std::vector<int> cands;
+        for (std::size_t j = 0; j < blk.size(); ++j)
+        { if (!used[j] && CanBlock(s, bperm(j), aperm(k))) { cands.push_back(blk[j].num); } }
+        const Gang g = BestGang(s, aperm(k), cands);
+        if (!g.found) { continue; }
+        for (int num : g.nums)
+        {
+            plan.by_atk[k].push_back(num);
+            for (std::size_t j = 0; j < blk.size(); ++j) { if (blk[j].num == num) { used[j] = 1; } }
+        }
+    }
     for (std::size_t j = 0; j < blk.size(); ++j)
     {
         if (used[j]) { continue; }
@@ -1329,4 +1344,226 @@ TEST_CASE("ctrl_block: Policy::None keeps every 'the opponent never blocks' prem
     CbCreature(s, "blocker", 1, 1, 201, 1);   // a possible blocker (CtrlBlockerPossible), so the grant is live
     GrantTempEvasion(s, s.battlefield[static_cast<std::size_t>(a)], CardParams::kEvTrample);
     CHECK(s.battlefield[static_cast<std::size_t>(a)].temp_evasion == CardParams::kEvTrample);
+}
+
+// ============================================================================================================
+// GANG blocks (design 5.6.1, "Gang blocks"; USER 2026-12-03: "sometimes multi-blocking to kill something is the best
+// move. Particularly if you have smaller creatures than the opponent."): the rule's step 2b and the threat test.
+// ============================================================================================================
+namespace {
+std::vector<int> CbSorted(std::vector<int> v) { std::sort(v.begin(), v.end()); return v; }
+}  // namespace
+
+TEST_CASE("ctrl_block gang: two blockers kill with combined damage; the real combat agrees")
+{
+    // A 4/4 (value 8) into two 2/3s (value 5 each): neither kills alone; together 4 damage. The 4/4 kills one of them
+    // (3 lethal) and puts 1 on the other: 5 lost <= 8.
+    GameState s = CbFresh(kCbRule);
+    const int a = CbCreature(s, "4/4", 4, 4, 101, 0);
+    CbCreature(s, "2/3 x", 2, 3, 201, 1);
+    CbCreature(s, "2/3 y", 2, 3, 202, 1);
+    const ctrlblock::Plan p = ctrlblock::RulePlan(s, { a });
+    CHECK(CbSorted(p.by_atk[0]) == std::vector<int>{ 201, 202 });
+    CHECK(ctrlblock::LegalDeclaration(s, { a }, p));
+    const ctrlblock::GangOutcome o = ctrlblock::ResolveBlock(s, s.battlefield[static_cast<std::size_t>(a)], { 201, 202 });
+    CHECK(o.a_dies);
+    CHECK(static_cast<int>(o.b_dies[0]) + static_cast<int>(o.b_dies[1]) == 1);
+    CHECK(ctrlblock::Threatened(s, s.battlefield[static_cast<std::size_t>(a)]));
+    const int life = s.players[1].life;
+    CbCombat(s, { a }, p.by_atk);
+    CHECK(CbFind(s, 101) == nullptr);
+    CHECK(static_cast<int>(CbFind(s, 201) != nullptr) + static_cast<int>(CbFind(s, 202) != nullptr) == 1);
+    CHECK(s.players[1].life == life);
+}
+
+TEST_CASE("ctrl_block gang: three 1/1s kill a 3/3 (USER: smaller creatures than the opponent)")
+{
+    // Two 1/1s deal 2 < 3; three deal 3. The 3/3 (value 6) kills all three 1/1s (value 2 each): 6 lost <= 6, even.
+    GameState s = CbFresh(kCbRule);
+    const int a = CbCreature(s, "3/3", 3, 3, 101, 0);
+    CbCreature(s, "1/1 a", 1, 1, 201, 1);
+    CbCreature(s, "1/1 b", 1, 1, 202, 1);
+    CHECK_FALSE(ctrlblock::RulePlan(s, { a }).Any());
+    CHECK_FALSE(ctrlblock::Threatened(s, s.battlefield[static_cast<std::size_t>(a)]));
+    CbCreature(s, "1/1 c", 1, 1, 203, 1);
+    const ctrlblock::Plan p = ctrlblock::RulePlan(s, { a });
+    CHECK(CbSorted(p.by_atk[0]) == std::vector<int>{ 201, 202, 203 });
+    CHECK(ctrlblock::Threatened(s, s.battlefield[static_cast<std::size_t>(a)]));
+    CHECK(CbHold(s, a));                         // alone into three 1/1s it dies and nothing gets through
+    CbCombat(s, { a }, p.by_atk);
+    CHECK(CbFind(s, 101) == nullptr);
+}
+
+TEST_CASE("ctrl_block gang: the loss gate refuses a gang that loses more than the attacker is worth")
+{
+    // A 4/3 (value 7) into two 2/2s (value 4 each): they kill it, but it kills both (2 + 2): 8 lost > 7.
+    GameState s = CbFresh(kCbRule);
+    const int a = CbCreature(s, "4/3", 4, 3, 101, 0);
+    CbCreature(s, "2/2 x", 2, 2, 201, 1);
+    CbCreature(s, "2/2 y", 2, 2, 202, 1);
+    CHECK_FALSE(ctrlblock::RulePlan(s, { a }).Any());
+    CHECK_FALSE(ctrlblock::Threatened(s, s.battlefield[static_cast<std::size_t>(a)]));
+    CHECK_FALSE(CbHold(s, a));
+    const ctrlblock::Gang ung = ctrlblock::BestGang(s, s.battlefield[static_cast<std::size_t>(a)], { 201, 202 }, false);
+    CHECK(ung.found);                            // a gang CAN kill it (the ungated upper bound)
+    SUBCASE("four 1/1s would kill it too, but the smallest killing k is what counts: three 1/1s lose 6 <= 7")
+    {
+        GameState t = CbFresh(kCbRule);
+        const int b = CbCreature(t, "4/3", 4, 3, 101, 0);
+        for (int i = 0; i < 4; ++i) { CbCreature(t, "1/1 " + std::to_string(i), 1, 1, 201 + i, 1); }
+        const ctrlblock::Plan p = ctrlblock::RulePlan(t, { b });
+        CHECK(p.by_atk[0].size() == 3);
+    }
+}
+
+TEST_CASE("ctrl_block gang: among killing sets of the smallest k, the least value lost wins over the smaller total")
+{
+    // A 4/4 (value 8) vs 2/2 A, 2/2 B (value 4 each), 2/5 C (value 7). {A, B} kills it but loses both (8, total 8);
+    // {A, C} kills it and loses only A (4, total 11).
+    GameState s = CbFresh(kCbRule);
+    const int a = CbCreature(s, "4/4", 4, 4, 101, 0);
+    CbCreature(s, "2/2 A", 2, 2, 201, 1);
+    CbCreature(s, "2/2 B", 2, 2, 202, 1);
+    CbCreature(s, "2/5 C", 2, 5, 203, 1);
+    const ctrlblock::Plan p = ctrlblock::RulePlan(s, { a });
+    CHECK(CbSorted(p.by_atk[0]) == std::vector<int>{ 201, 203 });
+}
+
+TEST_CASE("ctrl_block gang: a first striker kills one of the pair before it deals damage")
+{
+    // A 3/3 first strike (value 7) into two 2/2s: it kills one in the first-strike step, the other deals 2 < 3. Not a
+    // kill, so no gang; a third 2/2 makes it one (two survive the first step and deal 4).
+    GameState s = CbFresh(kCbRule);
+    const int a = CbCreature(s, "3/3 fs", 3, 3, 101, 0, { Keyword::FirstStrike });
+    CbCreature(s, "2/2 x", 2, 2, 201, 1);
+    CbCreature(s, "2/2 y", 2, 2, 202, 1);
+    const ctrlblock::GangOutcome o = ctrlblock::ResolveBlock(s, s.battlefield[static_cast<std::size_t>(a)], { 201, 202 });
+    CHECK_FALSE(o.a_dies);
+    CHECK(static_cast<int>(o.b_dies[0]) + static_cast<int>(o.b_dies[1]) == 1);
+    CHECK(o.dealt_to_a == 2);
+    CHECK_FALSE(ctrlblock::RulePlan(s, { a }).Any());
+    CHECK_FALSE(ctrlblock::Threatened(s, s.battlefield[static_cast<std::size_t>(a)]));
+    CbCreature(s, "2/2 z", 2, 2, 203, 1);
+    const ctrlblock::Plan p = ctrlblock::RulePlan(s, { a });
+    CHECK(p.by_atk[0].size() == 3);
+    GameState t = s;
+    CbCombat(t, { a }, p.by_atk);
+    CHECK(CbFind(t, 101) == nullptr);
+    int alive = 0;
+    for (int n : { 201, 202, 203 }) { if (CbFind(t, n) != nullptr) { ++alive; } }
+    CHECK(alive == 2);
+}
+
+TEST_CASE("ctrl_block gang: a deathtouch attacker splits 1 + 1 and kills both blockers")
+{
+    // A 3/3 deathtouch (value 7): two 2/2s (8) kill it but both die -> refused; a 2/2 and a 1/1 (6) -> taken.
+    GameState s = CbFresh(kCbRule);
+    const int a = CbCreature(s, "3/3 dt", 3, 3, 101, 0, { Keyword::Deathtouch });
+    CbCreature(s, "2/2 x", 2, 2, 201, 1);
+    CbCreature(s, "2/2 y", 2, 2, 202, 1);
+    const ctrlblock::GangOutcome o = ctrlblock::ResolveBlock(s, s.battlefield[static_cast<std::size_t>(a)], { 201, 202 });
+    CHECK(o.a_dies);
+    CHECK(o.b_dies[0]);
+    CHECK(o.b_dies[1]);
+    CHECK_FALSE(ctrlblock::RulePlan(s, { a }).Any());
+    GameState t = CbFresh(kCbRule);
+    const int b = CbCreature(t, "3/3 dt", 3, 3, 101, 0, { Keyword::Deathtouch });
+    CbCreature(t, "2/2", 2, 2, 201, 1);
+    CbCreature(t, "1/1", 1, 1, 202, 1);
+    const ctrlblock::Plan p = ctrlblock::RulePlan(t, { b });
+    CHECK(CbSorted(p.by_atk[0]) == std::vector<int>{ 201, 202 });
+    CbCombat(t, { b }, p.by_atk);
+    CHECK(CbFind(t, 101) == nullptr);
+    CHECK(CbFind(t, 201) == nullptr);
+    CHECK(CbFind(t, 202) == nullptr);
+}
+
+TEST_CASE("ctrl_block gang: a trampler assigns lethal to each blocker and the rest to the player")
+{
+    // A 5/4 trample (value 10) into two 2/2s: 4 kills it; it puts 2 + 2 and tramples 1 over. 8 lost <= 10.
+    GameState s = CbFresh(kCbRule);
+    const int a = CbCreature(s, "5/4 trample", 5, 4, 101, 0, { Keyword::Trample });
+    CbCreature(s, "2/2 x", 2, 2, 201, 1);
+    CbCreature(s, "2/2 y", 2, 2, 202, 1);
+    const ctrlblock::Plan p = ctrlblock::RulePlan(s, { a });
+    CHECK(p.by_atk[0].size() == 2);
+    const ctrlblock::GangOutcome o = ctrlblock::ResolveBlock(s, s.battlefield[static_cast<std::size_t>(a)], p.by_atk[0]);
+    CHECK(o.to_player == 1);
+    const int life = s.players[1].life;
+    CbCombat(s, { a }, p.by_atk);
+    CHECK(s.players[1].life == life - 1);
+    CHECK(CbFind(s, 101) == nullptr);
+}
+
+TEST_CASE("ctrl_block gang: menace is gang-blocked to kill; a flier with one reach blocker is not")
+{
+    GameState s = CbFresh(kCbRule);
+    const int a = CbCreature(s, "3/3 menace", 3, 3, 101, 0, { Keyword::Menace });
+    CbCreature(s, "2/2 x", 2, 2, 201, 1);
+    CbCreature(s, "2/2 y", 2, 2, 202, 1);
+    const ctrlblock::Plan p = ctrlblock::RulePlan(s, { a });
+    CHECK(p.by_atk[0].size() == 2);
+    CHECK(ctrlblock::LegalDeclaration(s, { a }, p));
+    CHECK(ctrlblock::Threatened(s, s.battlefield[static_cast<std::size_t>(a)]));
+    GameState t = CbFresh(kCbRule);
+    const int f = CbCreature(t, "3/3 flier", 3, 3, 101, 0, { Keyword::Flying });
+    CbCreature(t, "2/2 reach", 2, 2, 201, 1, { Keyword::Reach });
+    CbCreature(t, "2/2 ground", 2, 2, 202, 1);
+    CbCreature(t, "2/2 ground b", 2, 2, 203, 1);
+    CHECK_FALSE(ctrlblock::RulePlan(t, { f }).Any());
+    CHECK_FALSE(ctrlblock::Threatened(t, t.battlefield[static_cast<std::size_t>(f)]));
+    CbCreature(t, "2/2 reach b", 2, 2, 204, 1, { Keyword::Reach });
+    CHECK(CbSorted(ctrlblock::RulePlan(t, { f }).by_atk[0]) == std::vector<int>{ 201, 204 });
+}
+
+TEST_CASE("ctrl_block gang: the projection resolves a gang with the combat's ordering (light-attrition count)")
+{
+    // One 3/3 into three 1/1s: the projected combat loses the attacker (lost 1 of 1 sent) and gets nothing through.
+    GameState s = CbFresh(kCbRule);
+    CbCreature(s, "3/3", 3, 3, 101, 0);
+    for (int i = 0; i < 3; ++i) { CbCreature(s, "1/1 " + std::to_string(i), 1, 1, 201 + i, 1); }
+    const ctrlblock::ClockProjection pr = ctrlblock::ProjectAttack(s, 0, { 101 });
+    REQUIRE(!pr.lost.empty());
+    CHECK(pr.lost[0] == 1);
+    CHECK(pr.through[0] == 0);
+    CHECK(pr.kill == -1);
+}
+
+TEST_CASE("ctrl_block gang: ResolveBlock matches the combat core on random gangs")
+{
+    unsigned rng = 4242;
+    auto next = [&rng](unsigned m) { rng = rng * 1103515245u + 12345u; return (rng >> 16) % m; };
+    const Keyword akw[] = { Keyword::Trample, Keyword::Deathtouch, Keyword::FirstStrike, Keyword::DoubleStrike,
+                            Keyword::Indestructible, Keyword::Lifelink };
+    const Keyword bkw[] = { Keyword::Deathtouch, Keyword::FirstStrike, Keyword::DoubleStrike, Keyword::Indestructible,
+                            Keyword::Lifelink };
+    int a_died = 0, some_b_died = 0;
+    for (int trial = 0; trial < 2000; ++trial)
+    {
+        GameState s = CbFresh(kCbRule);
+        const int a = CbCreature(s, "a", static_cast<int>(next(8)), 1 + static_cast<int>(next(7)), 101, 0);
+        if (next(2) == 0) { s.battlefield[static_cast<std::size_t>(a)].card.AddKeyword(akw[next(6)]); }
+        if (next(4) == 0) { s.battlefield[static_cast<std::size_t>(a)].card.AddKeyword(akw[next(6)]); }
+        const int nb = 2 + static_cast<int>(next(3));
+        std::vector<int> bl;
+        for (int j = 0; j < nb; ++j)
+        {
+            const int tg = 1 + static_cast<int>(next(5));
+            const int i = CbCreature(s, "b" + std::to_string(j), static_cast<int>(next(5)), tg, 201 + j, 1);
+            if (next(3) == 0) { s.battlefield[static_cast<std::size_t>(i)].card.AddKeyword(bkw[next(5)]); }
+            if (next(5) == 0) { s.battlefield[static_cast<std::size_t>(i)].damage = static_cast<int>(next(static_cast<unsigned>(tg))); }
+            bl.push_back(201 + j);
+        }
+        const ctrlblock::GangOutcome o = ctrlblock::ResolveBlock(s, s.battlefield[static_cast<std::size_t>(a)], bl);
+        const int life = s.players[1].life;
+        GameState t = s;
+        CbCombat(t, { a }, { bl });
+        CHECK(o.a_dies == (CbFind(t, 101) == nullptr));
+        for (std::size_t j = 0; j < bl.size(); ++j) { CHECK(static_cast<bool>(o.b_dies[j]) == (CbFind(t, bl[j]) == nullptr)); }
+        CHECK(t.players[1].life == life - o.to_player + o.lifelink);
+        if (o.a_dies) { ++a_died; }
+        for (char d : o.b_dies) { if (d) { ++some_b_died; break; } }
+    }
+    CHECK(a_died > 300);
+    CHECK(some_b_died > 300);
 }
