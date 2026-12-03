@@ -11,10 +11,9 @@ ready Bloom and Needle plus visible Halberdier make cast order matter. The
 ordinary plan remains. Landed-source exact seed `30151658` T5 reproduced
 **nine APPLY-DROP-ORDER** flags. Same-binary Release off/on moved **9→0**
 with zero gaps, unmodeled choices, or caps; credited turn stayed **5**. The
-focused plan-enumeration test passed **31/31** assertions. The earlier full
-Release suite passed all **4,556** preexisting cases; its only failure was
-an over-specific assertion in the new test, which was corrected and passed
-in the focused rerun. Source-matched Worldfire PGO is stamped
+focused plan-enumeration test passed **31/31** assertions; the corrected
+full Release suite passed **4,557/4,557** cases and
+**3,772,322/3,772,322** assertions. Source-matched Worldfire PGO is stamped
 `bc4f21919672c3ed06e181dea94286f01e348e09`, and ground-truth logs are
 **1,574 consistent, zero stale/missing**. The fitted off arm on games
 151000–155999 reproduced the official **53** misses with zero gaps and
@@ -27,8 +26,12 @@ shipped average **4.2290**, digest `2c11da93074b71dd`; search units were
 preexisting ORACLE-GAP in both arms, zero added or removed signatures,
 oracle-on/off identity, and shipped average **4.2224**, digest
 `86ba244bb4e5cd52` (search units **120,769,775** off,
-**120,771,898** on). Next: full pooled gate, reference scan, and queue
-landing if evidence holds.
+**120,771,898** on). The full `--both` gate ran all **705** pooled jobs:
+smoke **271 passed, zero failed/new**, viewer **1,032** references with zero
+drift, divergence, or contract failures, and both required games strictly
+beaten. Regression was **412 passed, 22 failed, zero new**; all 22 FAIL
+lines were byte-identical to the prior fetched-Vents gate, with Worldfire
+passing. Next: all-worktree reference scan and queue landing.
 
 **Fetched-Vents first-Ponder landing (2026-12-03 19:47 UTC):**
 The fresh 146000–150999 ledger record landed as `b757f6ad7`. Branch
