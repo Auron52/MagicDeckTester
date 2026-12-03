@@ -18743,6 +18743,178 @@ bool ApplyKruphixBankTap(GameState& state, int source_id, char face)
     return false;
 }
 
+// ---- KEEP MANA: THE BANK FOLD (2026-12-03; USER ruling the same day) -----------------------------------------
+// USER: "We don't need to search this. I don't think the viewer should be obnoxious about it either. Asking me about
+// individual lands certainly would be. It should just bank it when it would be wasted otherwise. i.e. Just before any
+// untaps." So with a retention permanent ours (Kruphix / Horizon Stone: unspent mana becomes colorless; Omnath:
+// unspent green stays), every free mana source we control is tapped into the pool JUST BEFORE EACH UNTAP EVENT that
+// would untap it: before each Wilderness Reclamation trigger resolves, before each Awakening trigger resolves (the
+// opponent's upkeep AND ours: the trigger is on the stack, we hold priority, tap for mana, then it untaps them), and
+// just before our untap step. Automatic in every world, human play included (no per-land prompt).
+// WHY IT IS A SOUND DOMINANCE FOLD, NOT A GREEDY PICK: at each of those instants the source is about to untap with
+// no window in between, so its untapped state is worth nothing and tapping it only ADDS retained mana -- leaving it
+// untapped is never better. The deck-level gate refuses the only engine windows that spend untapped sources off our
+// main phases (the opponent-end-step morph flips / Soulstoke puts, Maze's End's crossing activations, Heap Gate), so
+// the fold never competes with one. FACE: retained green pays everything retained colorless pays, so {G} dominates
+// when a green retainer is ours; under convert-only every face becomes {C} at the next boundary and {G} is taken
+// where offered for one uniform rule; with Omnath alone only green survives, so only {G} sources are tapped.
+// (c) Pre-combat (PerformPreCombatGreenBank, its own default-ON flag MTG_BANK_FOLD_PRECOMBAT): with no second main
+// nothing spends a land between combat and our next untap, where the fold banks it anyway, so banking its {G}
+// before combat only adds Omnath power.
+// EXCLUDED, because the tap has a cost or side effect beyond the mana: pain / life-payment taps, storage and
+// depletion and mining counters, a charge-counter land's counter-spending faces, energy, a graveyard exile, an
+// opponent lifegain drip, a tap ping, every sacrifice and conversion (fed) route, restricted mana (the offer
+// refuses it), summoning-sick creatures (likewise), and definition-less tokens (a granted Saproling) -- disclosed.
+static char BankFoldFace(const GameState& state, const Permanent& p, bool green_only, bool skip_creatures)
+{
+    if (p.controller_index != state.active_player_index || p.tapped || p.def_absent) { return 0; }
+    if (skip_creatures && (p.card.IsCreature() || p.is_animated)) { return 0; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+    if (d == nullptr) { return 0; }
+    const CardParams& q = d->params;
+    if (EffectiveTapSelfDamage(state, *d) > 0 || q.tap_is_life_payment || q.storage_land
+        || q.enters_tapped_with_depletion > 0 || DepletionCountersOn(p) > 0 || q.mana_counters_are_mining
+        || q.sacrifice_when_mana_counters_empty || q.energy_per_colored_tap > 0 || q.gy_land_exile_mana
+        || q.tap_opponent_lifegain > 0 || q.tap_mana_damage_each_opponent > 0)
+    { return 0; }
+    const HumanPreTapOffer offer = HumanPreTapOfferFor(state, p);
+    if (offer.route != HumanPreTapOffer::Route::Plain || offer.sacrifice || offer.free_faces.empty()) { return 0; }
+    std::string faces = offer.free_faces;
+    // A charge-counter land (Tendo Ice Bridge, a Vivid land): only produces.front() leaves the counter alone.
+    if (q.enters_with_mana_counters > 0 && p.charge_counters > 0)
+    {
+        if (q.produces.empty()) { return 0; }
+        const char plain = kPreTapColorLetters[static_cast<int>(q.produces.front())];
+        if (faces.find(plain) == std::string::npos) { return 0; }
+        faces.assign(1, plain);
+    }
+    if (faces.find('G') != std::string::npos) { return 'G'; }
+    return green_only ? 0 : faces[0];
+}
+
+int BankFoldTapAll(GameState& state, bool green_only, bool skip_creatures, GameLogger* log, const char* why)
+{
+    if (!BankFoldEnabled()) { return 0; }
+    const ManaRetention r = ManaRetentionFor(state, state.active_player_index);
+    if (!r.Any()) { return 0; }
+    if (state.deck_has_morph || state.deck_has_eot_tap_put || state.deck_has_crossing_land_put) { return 0; }
+    if (!r.convert) { green_only = true; }   // Omnath alone: only green survives the next boundary
+    // Sources by card number (a tap never moves the battlefield: every sacrifice route is excluded), lands and
+    // other non-creatures first, so a creature source whose mana reads the board taps last.
+    std::vector<int> order;
+    for (int pass = 0; pass < 2; ++pass)
+    {
+        for (const Permanent& p : state.battlefield)
+        {
+            const bool creature = p.card.IsCreature() || p.is_animated;
+            if (creature != (pass == 1)) { continue; }
+            if (BankFoldFace(state, p, green_only, skip_creatures) != 0) { order.push_back(p.card.m_number); }
+        }
+    }
+    int tapped = 0;
+    const int before = state.floating_mana.Total();
+    for (int num : order)
+    {
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.card.m_number != num || p.controller_index != state.active_player_index) { continue; }
+            const char face = BankFoldFace(state, p, green_only, skip_creatures);   // re-read: the board moved
+            if (face == 0) { break; }
+            TurnSolver::PreTap t;
+            t.name  = p.card.m_name.str();
+            t.num   = num;
+            t.color = static_cast<int>(std::string("WUBRGC").find(face));
+            if (ApplyEnginePreTap(state, t).empty()) { ++tapped; }
+            break;
+        }
+    }
+    if (log != nullptr && tapped > 0)
+    {
+        const ManaPool& f = state.floating_mana;
+        log->LogAbility(0, "Bank mana", std::string(why) + ": tapped " + std::to_string(tapped)
+                        + " mana source(s), +" + std::to_string(f.Total() - before) + " mana (pool: "
+                        + std::to_string(f.green) + " G, " + std::to_string(f.colorless) + " C, "
+                        + std::to_string(f.Total()) + " total)", /*fold_digest=*/false);
+    }
+    return tapped;
+}
+
+static int CountOwnWithParam(const GameState& state, int controller, bool CardParams::*param)
+{
+    int n = 0;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.*param) { ++n; }
+    }
+    return n;
+}
+
+void PerformEndStepUntapAndBank(GameState& state, GameLogger* log)
+{
+    const int me = state.active_player_index;
+    const int reclamations = CountOwnWithParam(state, me, &CardParams::end_step_untap_lands);
+    // Our own beginning-of-end-step triggers are ordered by us (CR 603.3b); while each Reclamation trigger waits on
+    // the stack we hold priority and tap for mana, so N Reclamations are N bank-then-untap passes.
+    for (int k = 0; k < reclamations; ++k)
+    {
+        BankFoldTapAll(state, false, false, log, "before Wilderness Reclamation's untap");
+        for (Permanent& p : state.battlefield)
+        { if (p.controller_index == me && p.card.IsLand()) { p.tapped = false; } }
+        if (log != nullptr)
+        { log->LogAbility(0, "Wilderness Reclamation", "untap all lands you control", /*fold_digest=*/false); }
+    }
+}
+
+void PerformUpkeepUntapAll(GameState& state, bool opponent_upkeep, GameLogger* log)
+{
+    int copies = 0;
+    for (const Permanent& p : state.battlefield)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.each_upkeep_untap_all) { ++copies; }
+    }
+    for (int k = 0; k < copies; ++k)
+    {
+        BankFoldTapAll(state, false, false, log, opponent_upkeep ? "before Awakening's untap (opponent's upkeep)"
+                                                                 : "before Awakening's untap (our upkeep)");
+        for (Permanent& p : state.battlefield)
+        { if (p.card.IsLand() || p.card.IsCreature() || p.is_animated) { p.tapped = false; } }
+        if (log != nullptr)
+        { log->LogAbility(0, "Awakening", "untap all creatures and lands", /*fold_digest=*/false); }
+    }
+}
+
+void PerformPreUntapBank(GameState& state, GameLogger* log)
+{
+    BankFoldTapAll(state, false, false, log, "before our untap step");
+}
+
+static bool OwnsGreenPumpCreature(const GameState& state)
+{
+    return CountOwnWithParam(state, state.active_player_index, &CardParams::pump_per_unspent_green_mana) > 0;
+}
+
+void PerformPreCombatGreenBank(GameState& state, GameLogger* log)
+{
+    if (!BankFoldEnabled() || !BankFoldPreCombatEnabled()) { return; }
+    // Its soundness needs a single-main turn: no second main, no attack untap, no attack dig.
+    if (state.uses_second_main || state.deck_has_attack_untap || state.deck_has_attack_dig_hand) { return; }
+    if (!OwnsGreenPumpCreature(state) || !ManaRetentionFor(state, state.active_player_index).keep_green) { return; }
+    BankFoldTapAll(state, /*green_only=*/true, /*skip_creatures=*/true, log, "before combat (Omnath)");
+}
+
+// USER 2026-12-03: "We don't need to search this ... Asking me about individual lands certainly would be [obnoxious]."
+// Under the fold the per-source menu is gone EVERYWHERE -- the autonomous search, human play and claude-play alike.
+// MTG_BANK_FOLD=0 restores it. (Known case the menu could still beat the fold, recorded rather than kept: bank a
+// land and then bounce it with a Karoo / untap it with an untapper in the same main phase.)
+bool BankManaTapMenuOffered(const GameState& state)
+{
+    (void)state;
+    return !BankFoldEnabled();
+}
+
 // ManaCostDigest (ManaPayment.h): every field of the cost, in declaration order.
 std::uint64_t ManaCostDigest(const ManaCost& c)
 {

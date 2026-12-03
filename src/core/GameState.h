@@ -920,8 +920,10 @@ struct GameState
     // Feat) that has not yet been spent. Payment (TapForCost / TapForCostDirect) drains this
     // BEFORE tapping any permanent, so a ritual cast earlier in a turn funds a bigger X-spell
     // later the same turn (the Hinata combo). Empty for every non-ritual deck and reset at the
-    // start of each turn's planning/execution -> byte-identical when nothing fills it. NEVER
-    // folded into BuildSimKey (it is empty at every cross-turn decision point).
+    // start of each turn's planning/execution -> byte-identical when nothing fills it. Folded into
+    // BuildSimKeyBase when non-empty (with the two restricted pools below): it is empty at every cross-turn
+    // decision point EXCEPT under a retention permanent (Kruphix / Horizon Stone / Omnath, CrossManaBoundary),
+    // which carries it across every boundary -- so the fold is load-bearing for those decks.
     ManaPool                 floating_mana;
     // CREATURE-ONLY reserve: unspent mana produced by a creature_mana_only source ("Spend this mana
     // only to cast creature spells" -- Somberwald Sage's three-of-one-colour tap, Ancient Ziggurat).
@@ -931,7 +933,7 @@ struct GameState
     // payment drains this FIRST (ManaPayment's TapForCostSharedOnce); a noncreature payment never
     // sees it; it is credited only to creature-side pools (AvailableManaPool, the creature colour
     // test), never to BuildNonCreaturePool. Reset at exactly the floating_mana reset sites (lockstep);
-    // like floating_mana, never folded into BuildSimKey (empty at every cross-phase boundary).
+    // like floating_mana, folded into BuildSimKeyBase when non-empty (a retention permanent carries it).
     ManaPool                 floating_creature_mana;
     // BIG-SPELL-ONLY reserve: unspent mana produced by a big-spell-only source (Troyan, Gutsy
     // Explorer: "Spend this mana only to cast spells with mana value 5 or greater or spells with {X}
@@ -942,8 +944,8 @@ struct GameState
     // enumerator's flat pools and subtracted again by BigOnlySubsetPayable for the non-qualifying
     // part of a subset, exactly like the source itself. floating_bigspell_pp is the restriction it
     // carries (the source's CardParams -- one shape exists, Troyan's). Reset at exactly the
-    // floating_mana / floating_creature_mana reset sites (lockstep); like them, never folded into
-    // BuildSimKey (empty at every cross-phase boundary -- asserted in Dominance's AtCleanBoundary).
+    // floating_mana / floating_creature_mana reset sites (lockstep); like them, folded into BuildSimKeyBase
+    // when non-empty (Dominance's AtCleanBoundary refuses any state carrying float).
     ManaPool                 floating_bigspell_mana;
     // HASTE-TAGGED colourless float (Generator Servant: "Add {C}{C}. If any of that mana is spent on
     // a creature spell, it gains haste until end of turn"). A SUBSET COUNT of floating_mana.colorless

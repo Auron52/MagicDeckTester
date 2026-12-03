@@ -9125,6 +9125,12 @@ inline bool IsLordPermanent(const CardDefinition& def)
 // (a hand-card projection): the definition alone answers.
 inline bool CreatureHasManaAbility(const GameState& state, const Permanent* self, const Card& c);
 
+// Unspent GREEN across the three floating pools (Omnath's pump, the bank fold's report). `wild` is not green.
+inline int UnspentGreenMana(const GameState& state)
+{
+    return state.floating_mana.green + state.floating_creature_mana.green + state.floating_bigspell_mana.green;
+}
+
 // TAKES THE WHOLE GameState, not just the battlefield (changed 2026-08-23 for Neheb, the Worthy).
 // A CONDITIONAL anthem -- "as long as you have one or fewer cards in hand, Minotaurs you control
 // get +2/+0" (CardParams::hand_size_anthem_max) -- depends on a player's HAND, which the battlefield
@@ -9168,6 +9174,15 @@ inline std::pair<int,int> ComputeLordBonus(
             }
             const int n = have[0] + have[1] + have[2] + have[3] + have[4];
             pb += n; tb += n;
+        }
+        // Omnath, Locus of Mana: "Omnath gets +1/+1 for each unspent green mana you have" -- the same
+        // characteristic-style self-buff, read off the floating pools. Those pools are the ACTIVE player's
+        // (the only pools the engine keeps), so a creature of the other player reads nothing. Param-gated ->
+        // byte-identical for every other card.
+        if (sdef && sdef->params.pump_per_unspent_green_mana && controller_index == state.active_player_index)
+        {
+            const int g = UnspentGreenMana(state);
+            pb += g; tb += g;
         }
         // Serra Ascendant: "As long as you have 30 or more life, this creature gets +5/+5" -- a
         // conditional STATIC self-buff (CR 611.3) keyed on the controller's life total, which is
@@ -33540,19 +33555,39 @@ inline int ApplyPhenaxGodsMassMill(GameState& state, int controller)
     return activated;
 }
 
-// At every step/phase boundary Kruphix replaces mana loss with a conversion
-// to colorless. Restricted pools remain separate; their spending restrictions
-// and the big-spell scope pointer survive the conversion.
-inline void CrossManaBoundary(GameState& state, int controller)
+// MANA RETENTION (Kruphix / Horizon Stone `kruphix_banks_mana`; Omnath `retains_unspent_green_mana`), the one
+// scan every reader shares: CrossManaBoundary below, the bank fold (ManaPayment.cpp BankFoldTapAll) and the
+// BankManaTap menu. Both bits false for every deck without such a permanent.
+struct ManaRetention
 {
-    bool kruphix = false;
+    bool convert = false;      // "If you would lose unspent mana, that mana becomes colorless instead."
+    bool keep_green = false;   // "You don't lose unspent green mana as steps and phases end."
+    bool Any() const { return convert || keep_green; }
+};
+inline ManaRetention ManaRetentionFor(const GameState& state, int controller)
+{
+    ManaRetention r;
     for (const Permanent& p : state.battlefield)
     {
         if (p.controller_index != controller) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d && d->params.kruphix_banks_mana) { kruphix = true; break; }
+        if (d == nullptr) { continue; }
+        if (d->params.kruphix_banks_mana) { r.convert = true; }
+        if (d->params.retains_unspent_green_mana) { r.keep_green = true; }
+        if (r.convert && r.keep_green) { break; }
     }
-    if (!kruphix)
+    return r;
+}
+
+// At every step/phase boundary Kruphix replaces mana loss with a conversion
+// to colorless. Restricted pools remain separate; their spending restrictions
+// and the big-spell scope pointer survive the conversion. Omnath (keep_green) keeps every GREEN unit as it
+// is -- in the clear path (the rest empties) and in the convert path (the rest becomes colorless). Every deck
+// with neither permanent takes the clear path verbatim.
+inline void CrossManaBoundary(GameState& state, int controller)
+{
+    const ManaRetention r = ManaRetentionFor(state, controller);
+    if (!r.Any())
     {
         state.floating_mana.Clear();
         state.floating_creature_mana.Clear();
@@ -33561,17 +33596,20 @@ inline void CrossManaBoundary(GameState& state, int controller)
         state.floating_haste_c = 0;
         return;
     }
-    auto convert = [](ManaPool& pool)
+    auto convert = [&r](ManaPool& pool)
     {
+        const int green = r.keep_green ? pool.green : 0;
         const int amount = pool.Total();
-        const int snow = std::min(pool.snow_units, amount);
+        const int snow = std::min(pool.snow_units, r.convert ? amount : green);
         pool.Clear();
-        pool.colorless = amount;
+        pool.green = green;
+        pool.colorless = r.convert ? amount - green : 0;
         pool.snow_units = snow;
     };
     convert(state.floating_mana);
     convert(state.floating_creature_mana);
     convert(state.floating_bigspell_mana);
+    if (!r.convert) { state.floating_haste_c = 0; }   // the haste-tagged {C} is not green: it empties
     if (state.floating_bigspell_mana.Total() == 0) { state.floating_bigspell_pp = nullptr; }
 }
 

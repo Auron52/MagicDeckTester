@@ -42,6 +42,20 @@ struct CardParams
     std::optional<ManaCost> pharika_exile_cost;
     std::optional<ManaCost> bronze_put_cost;
     bool kruphix_banks_mana = false;
+    // KEEP MANA (2026-12-03). Omnath, Locus of Mana: "You don't lose unspent green mana as steps and phases
+    // end" -- CrossManaBoundary keeps every GREEN unit of the three floating pools (green stays green even
+    // beside a Kruphix / Horizon Stone, which turns only the REST colorless). `wild` (an uncommitted
+    // multi-colour unit) is NOT counted as green: disclosed, the fold below always taps a green FACE.
+    bool retains_unspent_green_mana = false;
+    // Omnath's "gets +1/+1 for each unspent green mana you have": ComputeLordBonus, +1/+1 per green unit
+    // across the three floating pools (the controller's, i.e. the active player's -- the only pools).
+    bool pump_per_unspent_green_mana = false;
+    // Wilderness Reclamation: "At the beginning of your end step, untap all lands you control." Fired in
+    // both worlds' end step (PerformEndStepUntapAndBank), once per copy, each preceded by the bank fold.
+    bool end_step_untap_lands = false;
+    // Awakening: "At the beginning of each upkeep, untap all creatures and lands." Our upkeep and the
+    // opponent's (both lambdas), once per copy, each preceded by the bank fold (USER: "just before any untaps").
+    bool each_upkeep_untap_all = false;
     bool cost_less_per_opponent_noncombat_damage = false;
     bool incinerator_damage_trigger = false; // transient chooser filter and Incinerator trigger marker
 

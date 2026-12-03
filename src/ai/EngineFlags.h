@@ -3118,6 +3118,28 @@ inline bool UpkeepFloatClearEnabled()
     return v;
 }
 
+// MTG_BANK_FOLD -- DEFAULT ON; =0 restores the pre-2026-12-03 behaviour (no automatic bank, the per-source
+// BankManaTap menu in every Kruphix main phase, search and viewer). THE BANK FOLD (Keep Mana; USER ruling
+// 2026-12-03, "It should just bank it when it would be wasted otherwise. i.e. Just before any untaps."): with a
+// retention permanent (Kruphix / Horizon Stone / Omnath) every free mana source is tapped into the pool just
+// before each Wilderness Reclamation untap, each Awakening untap (either upkeep) and our untap step. A SOUND
+// dominance fold, argued at ManaPayment.cpp BankFoldTapAll. Shared reader: the executor (GameEngine) and the
+// rollout (TurnSolver) both reach the fold, and TurnSolver's BankManaTap menu reads it too.
+inline bool BankFoldEnabled()
+{
+    static const bool v = EnvOn("MTG_BANK_FOLD", true);   // DEFAULT ON; =0 disables
+    return v;
+}
+// MTG_BANK_FOLD_PRECOMBAT -- DEFAULT ON; =0 disables only the pre-combat Omnath bank (ManaPayment.cpp
+// PerformPreCombatGreenBank): in a single-main game with an Omnath-pump creature ours, the free {G} non-creature
+// sources are banked before the main-1 -> combat boundary, so Omnath attacks bigger. Its own lever because it is
+// a separate rule from the USER's "just before any untaps" (surfaced to the USER separately).
+inline bool BankFoldPreCombatEnabled()
+{
+    static const bool v = EnvOn("MTG_BANK_FOLD_PRECOMBAT", true);   // DEFAULT ON; =0 disables
+    return v;
+}
+
 // MTG_ACT_TAP_RESERVE=1 -- measurement lever (DEFAULT OFF; it changes which source pays, so it moves
 // ground truth): a planned `{cost}, {T}` activation's SOURCE is held back from mana payment for the
 // whole plan, so no earlier cost in the same plan can spend it and strand the activation.

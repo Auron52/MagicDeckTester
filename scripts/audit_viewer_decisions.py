@@ -1246,6 +1246,12 @@ def _cost_mv(card, cost_from):
 # one dangerous error; under-listing just yields a longer, safe review list.
 # ---------------------------------------------------------------------------
 INERT_PARAMS = {
+    # Keep Mana (2026-12-03) -- mana retention statics and automatic untap triggers. The bank fold that rides them
+    # is a SOUND dominance fold (ManaPayment.cpp BankFoldTapAll), not a choice; the human still hand-taps via `tap=`.
+    "retains_unspent_green_mana": "Omnath, Locus of Mana's 'you don't lose unspent green mana' -- a static replacement of the boundary emptying, no choice",
+    "pump_per_unspent_green_mana": "Omnath's +1/+1 per unspent green mana -- a characteristic-style static read off the pools, no choice",
+    "end_step_untap_lands": "Wilderness Reclamation's 'untap all lands you control' at our end step -- mandatory, untargeted; the bank fold after it is a sound dominance fold",
+    "each_upkeep_untap_all": "Awakening's 'untap all creatures and lands' at each upkeep -- mandatory, untargeted; the bank fold after it (opponent's upkeep) is a sound dominance fold",
     # Walls (2026-12-01) -- statics and filters, no choice.
     "own_creatures_toughness_damage": "Assault Formation's 'each creature you control assigns combat damage equal to its toughness' -- a static rule, no choice",
     "own_defenders_toughness_damage": "Arcades, the Strategist's toughness-damage static for defenders -- a static rule, no choice",

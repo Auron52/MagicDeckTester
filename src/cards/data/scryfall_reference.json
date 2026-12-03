@@ -569,6 +569,15 @@
     "toughness": "5",
     "type_line": "Creature — Elemental"
   },
+  "Awakening": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{2}{G}{G}",
+    "oracle_text": "At the beginning of each upkeep, untap all creatures and lands.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment"
+  },
   "Azorius Chancery": {
     "cmc": 0.0,
     "keywords": [],
@@ -4019,6 +4028,15 @@
     "toughness": null,
     "type_line": "Land"
   },
+  "Horizon Stone": {
+    "cmc": 5.0,
+    "keywords": [],
+    "mana_cost": "{5}",
+    "oracle_text": "If you would lose unspent mana, that mana becomes colorless instead.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact"
+  },
   "Horn of Greed": {
     "cmc": 3.0,
     "keywords": [],
@@ -5976,6 +5994,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Legendary Planeswalker — Oko"
+  },
+  "Omnath, Locus of Mana": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{G}",
+    "oracle_text": "You don't lose unspent green mana as steps and phases end.\nOmnath gets +1/+1 for each unspent green mana you have.",
+    "power": "1",
+    "toughness": "1",
+    "type_line": "Legendary Creature — Elemental"
   },
   "Omnath, Locus of Rage": {
     "cmc": 7.0,
@@ -9585,6 +9612,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Enchantment — Aura"
+  },
+  "Wilderness Reclamation": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{3}{G}",
+    "oracle_text": "At the beginning of your end step, untap all lands you control.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment"
   },
   "Windswept Heath": {
     "cmc": 0.0,

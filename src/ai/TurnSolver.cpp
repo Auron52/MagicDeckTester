@@ -37015,7 +37015,7 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
             if (q.controller_index != ctrl) { continue; }
             const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
             if (qd && qd->params.kruphix_banks_mana
-                && !HumanPreTapOfferFor(state, p).free_faces.empty())
+                && !HumanPreTapOfferFor(state, p).free_faces.empty() && BankManaTapMenuOffered(state))
             { out.push_back(ActKey(num, kActKruphixBank)); break; }
         }
     }
@@ -51661,7 +51661,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
             if (qd && qd->params.kruphix_banks_mana) { has_kruphix = true; break; }
         }
-        if (has_kruphix)
+        // KEEP MANA (MTG_BANK_FOLD, USER 2026-12-03 "We don't need to search this"): under the bank fold this
+        // per-source menu is gone everywhere (search, human play, claude-play) -- the fold banks every free source
+        // just before each untap. BankManaTapMenuOffered is true only with MTG_BANK_FOLD=0.
+        if (has_kruphix && BankManaTapMenuOffered(state))
         {
             for (const Permanent& p : state.battlefield)
             {
@@ -88752,6 +88755,7 @@ static void CombatPreDeclare(GameState& state, bool additional)
     // floated this main phase so it cannot fund combat or the post-combat main. Mirrors
     // GameEngine::CombatPhase. Off (MTG_NO_FLOAT_LEFTOVER) -> no-op (pool only ever held
     // ritual float, which was already spent this main phase -> byte-identical regardless).
+    if (!additional) { PerformPreCombatGreenBank(state); }   // KEEP MANA fold (c) (twin of GameEngine::CombatPhase)
     if (FloatLeftoverManaEnabled()) { CrossManaBoundary(state, state.active_player_index); }
     ApplyPendingEtbTaps(state);   // Colossification's responded-to ETB tap (lockstep w/ GameEngine::CombatPhase)
     int active  = state.active_player_index;
@@ -89243,6 +89247,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     // Reaper's morbid destroy + Sire's discard (lockstep twin of GameEngine::EndStep, same position/order).
     PerformEndStepMorbidDestroy(state, morbid_triggers);
     PerformEndStepDiscardHands(state, state.active_player_index);
+    PerformEndStepUntapAndBank(state);   // KEEP MANA: per Reclamation, bank then untap (twin of GameEngine::EndStep)
     LegendRuleSbaCheckpoint(state);   // the end step's legend-rule SBA (lockstep twin of GameEngine::EndStep)
 
     // End step to cleanup is a separate mana boundary in both executor and rollout.
@@ -89411,6 +89416,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
         PerformEpharaUpkeep(state);
         state.compressed_opponent_upkeep = false;
         if (state.player_lost_on_draw) { return false; }
+        PerformUpkeepUntapAll(state, /*opponent_upkeep=*/true);   // KEEP MANA: per Awakening, bank then untap (executor twin)
         if (!PerformOpponentUpkeepHellbentDraw(state)) { return false; }
         opponentdeck::EndOfTurnDraw(state);
         if (!state.opponent_decked) { DrawHowlingMineCards(state, 1 - state.active_player_index); }
@@ -89484,6 +89490,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     state.ripple_script = RippleScript{};    // the ripple chain script is turn-scoped (lockstep w/ GameEngine::UntapStep)
     state.noncombat_damage_received_this_turn = {};
     state.pending_incinerator_damage.clear();
+    PerformPreUntapBank(state);   // KEEP MANA: bank just before our untap step (twin of GameEngine::UntapStep)
     CrossManaBoundary(state, state.active_player_index);
     state.spells_cast_this_turn   = 0;             // STORM counter resets each turn (lockstep w/ GameEngine::UntapStep)
     state.mv_cast_this_turn       = 0;             // CFT damage accumulator resets with its pair
@@ -89664,6 +89671,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     // No-op for every deck without a suspended card -> byte-identical.
     // Asylum Visitor (Vampires A1) FIRST -- lockstep twin of the top of GameEngine::UpkeepStep. An
     // empty-library draw is the draw step's loss (the caller's `return false` convention).
+    PerformUpkeepUntapAll(state, /*opponent_upkeep=*/false);   // KEEP MANA: per Awakening, bank then untap (executor twin)
     PerformEpharaUpkeep(state);
     if (state.deck_has_turn_gods) { FlushKeranosTriggers(state); }
     if (state.player_lost_on_draw) { return false; }
@@ -89903,13 +89911,9 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
     // would otherwise see a different hand in the two worlds.
     AdvanceSagas(state);
     // Match GameEngine::DrawStep: a miracle's over-produced mana expires when
-    // the draw step ends, before the pre-combat main can spend it (CR 500.4).
-    if (FloatLeftoverManaEnabled())
-    {
-        state.floating_mana = ManaPool{}; state.floating_creature_mana = ManaPool{};
-        state.floating_bigspell_mana = ManaPool{}; state.floating_bigspell_pp = nullptr;
-        state.floating_haste_c = 0;
-    }
+    // the draw step ends, before the pre-combat main can spend it (CR 500.4) -- unless a retention
+    // permanent keeps it (CrossManaBoundary; lockstep with the executor's identical call).
+    if (FloatLeftoverManaEnabled()) { CrossManaBoundary(state, state.active_player_index); }
     // Next simulated turn opens on its pre-combat main (partner of the PostCombatMain write at the
     // end of SimulateCombat; see the note there). Write-only for every other deck.
     state.phase = Phase::PreCombatMain;
