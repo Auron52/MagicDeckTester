@@ -15,8 +15,9 @@ only those three seed-30116391 drops, adding none. Both arms had zero
 oracle gaps and oracle-on/off play identity. A direct 5,000-game shipped-play
 pair had all 5,000 per-game outcomes identical, average **4.2240**, digest
 `011aee90a30b9280`, and **116,319,140** search units in both arms.
-The final incremental Release build, full units and independent fresh-block
-check remain pending; this trial is not landed. The visible-Feat predecessor
+The final incremental Release build and full **4,476/4,476** unit suite
+passed. The independent fresh-block check remains pending; this trial is not
+landed. The visible-Feat predecessor
 is still queued for held validation and landing. Windows CI `47012545236`
 for landed Tarn predecessor `53bd597b3` passed.
 
