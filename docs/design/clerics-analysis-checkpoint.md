@@ -237,3 +237,10 @@ binary/cards -- restart it from the primary checkout only after checking for unc
 - mullgen: settings screen PICK d1 b1 (rho 0.9954, fidelity 1.000, 0.10x play cost), K=16, both recorded
   in Clerics.profile.json; GEN (fast, R=30) started 11:33 on PGO src 350ca4d6, gen.log
   logs/Clerics_mullgen/gen.log, phase=floor ~40 roll7/s, idle 0%. Multi-day.
+- decks/Clerics/Clerics.profile.json is MODIFIED (uncommitted) by the settings screen -- leave it; commit
+  with the mullgen adoption. Waiter: until MULLGEN.DONE or /proc/3451 gone. Cron d8b721fc (2-hourly).
+- After MULLGEN.DONE: read the A/B gates in mullgen.log, report adoption; then rejoin the push queue
+  (rebase dropping 0b11ab6e8, which e77f1430f superseded), build Release + mtg-test, run unit +
+  check_gt_logs, land the batch (8a8dbf688 build_pgo.sh + docs + profile/keep table per mullgen).
+- Open USER questions: see the summary list (deferrals, Cavern, PROPHET/WESTVALE/WELL_M2, watcher order,
+  Karoo site-10 fold, discard BUCKET proposal in analysis-Clerics.md, slow-box lease length).
