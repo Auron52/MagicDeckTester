@@ -18,8 +18,16 @@ pair had all 5,000 per-game outcomes identical, average **4.2240**, digest
 The final incremental Release build and full **4,476/4,476** unit suite
 passed. On the independent 121,000–125,999 block, same-binary off/on stayed
 **64→64** with exactly identical actionable signatures, zero oracle gaps,
-and oracle-on/off play identity. The pooled smoke/regression/viewer gate and
-landing remain pending; this trial is not landed. The visible-Feat predecessor
+and oracle-on/off play identity. The exact-source pooled gate passed
+**267/267 smoke**, **683/683 scenarios**, both required suboptimal games,
+and all **1,022** replayable viewer refs with zero drift/divergence/gaps.
+Full regression was **421 pass, 8 fail, 0 new**: the same seven Walls GT rows
+and ten orphan Clerics reference contracts as on the predecessor source;
+all Worldfire rows passed. Ground-truth logs: **1,553 consistent, zero
+stale/missing**. The scoped gate passed **3/3 Worldfire smoke**, **6/6
+Worldfire regression**, and **10/10 strict Worldfire viewer refs** with zero
+drift/gap/contract failure. Landing remains pending; this trial is not landed.
+The visible-Feat predecessor
 is still queued for held validation and landing. Windows CI `47012545236`
 for landed Tarn predecessor `53bd597b3` passed.
 
