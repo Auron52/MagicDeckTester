@@ -4,6 +4,16 @@ Worktree `.claude/worktrees/control-mode`, branch `feature/control-mode` (ours: 
 if origin moved, never merge; NEVER push phase-1-2-deck-analyzer). Live run log / checkpoint:
 `logs/control-mode/ee-v2-abc-status.md` (read it first; it has every number below in more detail).
 
+## UPDATE 2026-12-03 23:10 UTC (successor agent)
+* Pass 3 ABORTED at 22:58 (RSS cap, third time). Root cause found: ONE runaway game, arm (a) merfolkturns key
+  5e0e63298d gi 16 (alone: 24 GB in 40 s; an 8.24M-entry lazy put-back fan materialised by SolveWithLookahead's
+  IdlePassMissing branch inside the rollout's pre-combat solve). It is QUARANTINED (`$R/QUARANTINE.json`; pool.py
+  skip_games; chain accepts INCOMPLETE by exactly the quarantined count and ends at `$R/QUARANTINE_ONLY` instead of
+  ALL_DONE if only quarantined cells remain). Details: status file "Pass 3 abort".
+* Running now: chain **pid 598565** (pass 4, launched 23:04, batch pid 599162); a3 waiter **pid 597557**.
+* The "same_seed_inflight / fewer workers" fallbacks above are superseded: on another abort, replay the in-flight
+  games alone (`memtest/mk.py` + `memtest/runaway.sh`), quarantine the culprit, `recover.sh N rsscap`, relaunch.
+
 ## Done (commits on feature/control-mode, all pushed)
 * `3ecd4fb5d` v4 freeze + launch checkpoint; `88c2aa996` pass 1 abort + interleave fix + re-plan; `85bdae594` pass 2
   abort + `same_seed_inflight` fix + `ee-v2-abc-compare.py`.

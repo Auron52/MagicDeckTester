@@ -1,0 +1,23 @@
+#0  0x000055555589f8e6 in Action::Action(Action const&) [clone .lto_priv.0] ()
+#1  0x0000555555aaa067 in TurnSolver::Plan::operator=(TurnSolver::Plan const&) [clone .isra.0] ()
+#2  0x0000555555f4326a in PbLazyLayout::Synth(unsigned long, unsigned long&, TurnSolver::Plan&) const [clone .constprop.0] ()
+#3  0x0000555555c275e2 in PbLazyMaterialize(std::vector<TurnSolver::Plan, std::allocator<TurnSolver::Plan> >&, PbLazyLayout&, int) [clone .lto_priv.0] ()
+#4  0x0000555555b95c2b in TurnSolver::SolveWithLookahead(GameState const&, bool, int, int, SearchBudget*, bool, bool, TranspositionTable*, int*, int*) ()
+#5  0x0000555555b940b5 in RolloutPreCombatSolve(GameState const&, int, int, SearchBudget*, bool, TranspositionTable*) [clone .lto_priv.0] ()
+#6  0x0000555555b8fba5 in SimulateToEndImplBody(GameState&, int, int, SearchBudget*, int, bool, TranspositionTable*, std::vector<EtChainStep, std::allocator<EtChainStep> >*, bool) ()
+#7  0x0000555555b89e24 in SimulateToEnd(GameState&&, int, int, SearchBudget*, int, bool, TranspositionTable*) [clone .lto_priv.0] ()
+#8  0x000055555573eb48 in FSLineWin(GameState const&, int, int, int, bool, TranspositionTable*, FSLineCache*, SearchBudget*) [clone .lto_priv.0] ()
+#9  0x0000555555a4d653 in FSLineTail(GameState const&, int, int, int, bool, TranspositionTable*, FSLineCache*, SearchBudget*, std::vector<dominance::DomSnap, std::allocator<dominance::DomSnap> >*, EotStateSet*) [clone .lto_priv.0] ()
+#10 0x0000555555743d87 in FSLineWin(GameState const&, int, int, int, bool, TranspositionTable*, FSLineCache*, SearchBudget*) [clone .lto_priv.0] ()
+#11 0x0000555555e02c6a in TurnSolver::FullSearchLine(GameState const&, int, int, bool, TranspositionTable*, SearchBudget*, int*) ()
+#12 0x0000555555e01f32 in TurnSolver::FullSearchLine(GameState const&, int, int, bool, TranspositionTable*, SearchBudget*, int*) ()
+#13 0x0000555555df89db in TurnSolver::FullSearchLineHybrid(GameState const&, int, int, bool, TranspositionTable*, SearchBudget*, int*, int, int, bool, std::vector<int, std::allocator<int> > const&, int, int, int, double, bool) ()
+#14 0x0000555555de8f3f in AIEngine::TakeTurn(GameState&, bool, std::function<void (GameState&)> const&) [clone .constprop.0] ()
+#15 0x0000555555de3d54 in GameEngine::MainPhase(GameState&, bool) ()
+#16 0x0000555555ddac54 in GameEngine::RunTurnFrom(GameState&, GameEngine::ResumeAt) ()
+#17 0x0000555555dda323 in GameEngine::PlayOutFrom(GameState&, int, GameEngine::ResumeAt) ()
+#18 0x0000555555dd275d in GameEngine::RunGame(GameState&, int) ()
+#19 0x0000555555dbc3ad in BatchRunner::RunManifest(std::filesystem::__cxx11::path const&, int, std::function<void (BatchJobResult const&)> const&, std::filesystem::__cxx11::path const&, BatchPersistOptions const&)::{lambda()#1}::operator()() const ()
+#20 0x00007ffff7b1edb4 in ?? () from /lib/x86_64-linux-gnu/libstdc++.so.6
+#21 0x00007ffff77a3aa4 in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:447
+#22 0x00007ffff7830c3c in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78

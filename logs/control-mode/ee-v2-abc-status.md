@@ -51,7 +51,39 @@ failed pass / ingest. `touch $R/HOLD` pauses it between passes.
 |---|---|---|---|---|---|---|
 | pass1 | 256,545 / 52,520 / 52,520 = 361,585 | 432,130 / 40,055 / 40,055 | 00:02 UTC | **13:36 UTC, DONE=137: ABORTED by the 36 GB RSS cap** (24/24 heartbeat until then) | 291.7 (finished jobs) | 13 h 34 min |
 | pass2 | 232,479 / 43,407 / 43,273 = 319,159 (incl. pass 1's unrun cells) | | 13:40 UTC | **21:15 UTC, DONE=137: ABORTED by the RSS cap again** (24/24 until then) | ~182 delivered (finished jobs: see ingest) | 7 h 35 min |
-| pass3 | 217,914 / 42,145 / 42,024 = 302,083 (incl. pass 2's unrun cells) | | 21:18 UTC, pid 577286, heartbeat 24/24 | | | |
+| pass3 | 217,914 / 42,145 / 42,024 = 302,083 (incl. pass 2's unrun cells) | | 21:18 UTC, pid 577286, heartbeat 24/24 | **22:58 UTC, DONE=137: ABORTED by the RSS cap a third time** (7.2 GB at 22:55 -> 36.0 GB at 22:58) | ~40 box core-h; 6,577 cells ingested (a 5,686 / b 463 / c 428) | 1 h 40 min |
+| pass4 | 213,951 / 41,718 / 41,632 = 297,301 (1 quarantined cell held out of (a)) | a 369,383 / b 34,500 / c 34,495 | 23:04 UTC, pid 599162 (chain pid 598565) | | | |
+
+**Pass 3 abort (22:58 UTC) -- ROOT CAUSE FOUND: ONE RUNAWAY GAME, not the heavy decks' normal games.** The batch RSS
+was 6-7 GB all pass (`rss_watch.log`), then went 7.2 -> 27.5 GB in ~2 min and 27.5 -> 36.0 GB in 50 s. Re-playing every
+game in flight at the abort ALONE (1 thread each, `memtest/`, frozen binary) gives peak RSS: snow gi 2 / 6 / 8 / 10
+0.05-0.33 GB, merfolkturns gi 10 0.08 GB, gi 14 (b8fabbf959, 196 s) 0.17 GB, gi 0 (8aeecf6808, 6.5 min, stopped at
+round 8) <= 0.66 GB -- and **merfolkturns 5e0e63298d gi 16 (arm a): 0.2 GB at 20 s -> 23.9 GB at 40 s, ~1.3 GB/s,
+alone.** That game was in flight at ALL THREE aborts (pass 1 at 141 s, pass 2 at 160 s, pass 3 at 164 s; slower in the
+pool than alone), so no scheduling fix could ever have saved those passes: the 4-per-seed cap and the interleave were
+treating a symptom. (The earlier "~2 GB per merfolkturns gi 0 game" estimate was this one game's memory spread over
+the in-flight list.)
+* **Mechanism** (gdb backtrace + `MTG_PB_LAZY_MAT_TRACE=1`, print-only): `TurnSolver::SolveWithLookahead`'s
+  IdlePassMissing branch (TurnSolver.cpp ~134613, "the pass is appended and SCORED like any candidate") calls
+  `PbLazyMaterialize(candidates, pb_lazy)` to append the idle pass after every plan, and that materialises a lazy
+  put-back / look-top / Ponder fan of **8,239,796 entries** (real 552) as full `Plan` objects -- called from
+  `RolloutPreCombatSolve` in the horizon rollout (`FSLineWin -> SimulateToEnd`). An ENGINE defect on the v4 freeze; a
+  fix (append the pass without materialising the lazy fan) needs a new binary, so it is NOT applied to this run.
+* **Fix for this run (scheduling only, cannot recur for this game):** `$R/QUARANTINE.json` lists the cell
+  (arm a, merfolkturns, key 5e0e63298d, gi 16); `pool.py` adds it to that job's `skip_games` (never enqueued), so the
+  job's other 9 cells now finish and ingest; `chain.sh` accepts an ingest that is INCOMPLETE by exactly the arm's
+  quarantined count (`passN/quarantined.json`), and when only quarantined cells remain it writes `$R/QUARANTINE_ONLY`
+  (NOT ALL_DONE, so the a3 waiter does not fire) and exits. That cell cannot be played on this box at this freeze
+  (alone it passes 24 GB in 40 s): at assembly it is reported as unplayed (1 of (a)'s 688,675 cells).
+* Any FURTHER runaway game would abort a pass the same way; the recovery is now mechanical: replay the in-flight list
+  alone with `memtest/runaway.sh <tag> <cap>` (single-game manifests from `memtest/mk.py`), add the culprit to
+  QUARANTINE.json, `recover.sh <N> rsscap`, relaunch the chain.
+* Kept: `same_seed_inflight 4` and the cost interleave (harmless). Built but OFF (`POOL_HEAVY_DRIP=0`): a deck-wide
+  heavy cap through the condemnation drip (one shared "cell", `condemn` max_game_sec 1e9 so nothing can ever be
+  condemned, never_condemn_depth -1); verified byte-identical .wins against a plain manifest (`memtest/plain` vs
+  `memtest/cell`, 4 jobs incl. a snow one). Not needed now that the cause is known.
+* Recovery at 22:59: `recover.sh 3 rsscap` (split + partial ingest, STOPPED -> STOPPED.pass3-rsscap), a3 waiter
+  re-armed (pid 597557), chain relaunched at pass 4 23:03 (box idle 6 min).
 
 **Pass 2 abort (21:15 UTC).** `rss=36.10G EXCEEDS the cap`: 16 merfolkturns games in flight (13 of them gi 0, running
 45-919 s) + 8 snow. The cost-spaced interleave (pass 2's fix) evens the ARRIVAL of merfolkturns jobs but cannot bound
