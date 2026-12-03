@@ -136,3 +136,22 @@ binary/cards -- restart it from the primary checkout only after checking for unc
 - NEXT: rebase onto origin (98 commits, Worldfire src), Release build + full smoke BEFORE joining the queue, re-accept
   clerics keys if the rebase moves them; verify_deck.py, leaf_tiebreak_check.py, discard evidence (5i) on the rebased
   binary; push_queue join -> land; then `mullgen.sh run decks/Clerics` alone (new 2-hourly cron + waiter).
+
+## Update ~23:05 UTC (post-rebase)
+- Rebased the 33 local commits onto origin (98 upstream commits, Worldfire/Walls/Treefolk). Conflicts were all unions:
+  cards.json appends (resolver `logs/clerics/union_cards.py`), enum appends (Keyword Shadow; PermAbilityMode
+  TapSubtypeLifegain/TapSacTransform after GrantAttackDespiteDefender/ExchangeLifeToughness, name table to match),
+  HeuristicArm (Walls + Clerics arms), provider routing (walls then clerics), main.cpp fixture fields, GT note lines
+  (`union_gt.py`; numbers merged cleanly), suite_cost (upstream's hinata row 7006 ms/game; clerics 6559 = 0.94x OK).
+  `sizeof(GameState)` set to 1800 PROVISIONALLY (upstream 1792 + Well +8) -- confirm at build.
+- RUNNING: `logs/clerics/gt2-chain.sh` (heavy lock): Release build, mtg-test build + run, full smoke, clerics regression
+  -> `logs/clerics/gt2/`, marker `logs/clerics/gt2/DONE`. Accept smoke/regression movers (clerics rows may move under
+  upstream's engine), then re-run the clerics overnight rows if regression moved.
+- Status cron 7233e38a (2-hourly :07, session-only).
+
+### Update 2026-12-03 01:20 UTC -- post-rebase validation PASSED
+- `logs/clerics/gt2/chain.log`: build/unit-build/unit rc=0 (`sizeof(GameState)==1800` confirmed), smoke ALL PASS
+  byte-identical to GT (every key incl. clerics/merfolk/slivers), clerics regression 6/6 byte-identical,
+  references 1032 (423 ok, 608 repaired, 1 beaten, 0 drift), REQUIRE-BEAT 2/2. No GT accept needed.
+- Next: push_queue join; Stage 5 remainder (verify_deck --write-ledger, leaf_tiebreak_check, 5i discard
+  evidence); land; then `mullgen.sh run decks/Clerics` alone.
