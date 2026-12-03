@@ -94706,15 +94706,13 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         hasted_untapper_yield += static_cast<int>(haste_unlock[j].Total());
                     }
                 }
-                // ...plus what the members' resolutions add (EfScalarMemberSupply: Apex's float, a joining land-tap bonus,
-                // Three Tree City growth) and any credit `eff` holds -- asked only when the ceiling would refuse.
+                // ...plus what the members' resolutions add (MTG_EF_SCALAR_MEMBER_SUPPLY, EfScalarMemberSupply: Apex's float,
+                // a joining land-tap bonus, Three Tree City growth) -- asked only when the ceiling would refuse. (Not the
+                // `eff` credits: the hasted untapper's yield there is MTG_AURA_CEIL_HASTE_UNTAPPER's term above.)
                 int aura_supply = static_cast<int>(pool.Total()) + hasted_untapper_yield
                                 + aura_bonus * (1 + ready_aura_untappers + hasted_untappers);
                 if (fresh_aura_untappers == 0 && aura_supply < combined.ManaValue() && EfScalarMemberSupplyOn())
-                {
-                    aura_supply += EfScalarMemberSupply(state, cands, sel)
-                                 + (credited ? std::max(0, static_cast<int>(eff.Total()) - static_cast<int>(pool.Total())) : 0);
-                }
+                { aura_supply += EfScalarMemberSupply(state, cands, sel); }
                 if (fresh_aura_untappers == 0 && aura_supply < combined.ManaValue())
                 {
                     if (EfScalarVerifyOn()) { EfScalarVerifyRefusal(state, cands, sel, "ef-aura-scalar", combined.ManaValue(), aura_supply); }
