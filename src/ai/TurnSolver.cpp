@@ -40474,6 +40474,11 @@ static bool WfPonderDoubleBlueBankOn()
     static const bool on = EnvOn("MTG_WF_PONDER_DOUBLE_BLUE_BANK", true); // DEFAULT ON; =0 restores the old plan set
     return on;
 }
+static bool WfPonderFetchedVentsBlueOn()
+{
+    static const bool on = EnvOn("MTG_WF_PONDER_FETCHED_VENTS_BLUE", true); // DEFAULT ON; =0 removes this sibling
+    return on;
+}
 static bool WfPonderBloomBluePayOn()
 {
     static const bool on = EnvOn("MTG_WF_PONDER_BLOOM_BLUE_PAY", true); // DEFAULT ON; =0 restores the old plan set
@@ -79447,6 +79452,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
     if (plan.tapmode_choice == 2) { ApplyWorldfireBrainstormBlueBank(state); }
     if (plan.tapmode_choice == 3) { ApplyWorldfirePonderBazaarBank(state); }
     WorldfirePonderDoubleBlueBankScope _ponder_double_blue(plan.tapmode_choice == 6);
+    WorldfirePonderFetchedVentsBlueScope _ponder_fetched_vents(plan.tapmode_choice == 8);
     WorldfireBazaarSuspendBankScope _bazaar_suspend(WorldfireBazaarSuspendBlueBankPlan(state, plan));
     WorldfireDoubleSongIslandBankScope _double_song_island(WorldfireDoubleSongIslandBankPlan(state, plan));
     if (plan.tapmode_choice == 4 || plan.tapmode_choice == 7)
@@ -104439,6 +104445,40 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     || p.actions[0].card_name != "Ponder") { continue; }
                 TurnSolver::Plan v = p;
                 v.tapmode_choice = 6;
+                extra.push_back(std::move(v));
+            }
+            all.insert(all.end(), std::make_move_iterator(extra.begin()),
+                                  std::make_move_iterator(extra.end()));
+        }
+    }
+    // Two visible Ponders on Skerry/Mistrise can use a fetched Vents for the
+    // first blue pip. The ordinary payment may spend Skerry and then Mistrise
+    // on a drawn ritual, leaving the second Ponder unpaid. Keep both routes.
+    if (!cont_axes_only && g_searched_play && WfPonderFetchedVentsBlueOn() && !HumanPlayActive()
+        && (g_condemn_root_turn < 0 || state.TurnSeq() == g_condemn_root_turn)
+        && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0)
+    {
+        bool skerry = false, mistrise = false;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index != state.active_player_index || q.tapped || q.def_absent) { continue; }
+            skerry |= q.card.m_name == "Saprazzan Skerry";
+            mistrise |= q.card.m_name == "Mistrise Village";
+        }
+        int ponders = 0;
+        for (const Card& c : state.players[state.active_player_index].hand)
+        { ponders += c.m_name == "Ponder"; }
+        if (skerry && mistrise && ponders >= 2)
+        {
+            std::vector<TurnSolver::Plan> extra;
+            for (const TurnSolver::Plan& p : all)
+            {
+                if (p.tapmode_choice != 0 || !p.land_decided
+                    || (p.land_to_play != "Scalding Tarn" && p.land_to_play != "Flooded Strand")
+                    || p.actions.size() != 1 || p.actions[0].kind != Action::Kind::CastFromHand
+                    || p.actions[0].card_name != "Ponder") { continue; }
+                TurnSolver::Plan v = p;
+                v.tapmode_choice = 8;
                 extra.push_back(std::move(v));
             }
             all.insert(all.end(), std::make_move_iterator(extra.begin()),

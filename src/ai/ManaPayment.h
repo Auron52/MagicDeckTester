@@ -1410,6 +1410,17 @@ struct WorldfirePonderDoubleBlueBankScope
     WorldfirePonderDoubleBlueBankScope& operator=(const WorldfirePonderDoubleBlueBankScope&) = delete;
     bool saved;
 };
+// Searched mode 8: pay the first Ponder with a fetched Steam Vents so a second
+// visible Ponder can still use Mistrise Village or Saprazzan Skerry.
+struct WorldfirePonderFetchedVentsBlueScope
+{
+    explicit WorldfirePonderFetchedVentsBlueScope(bool enabled);
+    ~WorldfirePonderFetchedVentsBlueScope();
+    WorldfirePonderFetchedVentsBlueScope(const WorldfirePonderFetchedVentsBlueScope&) = delete;
+    WorldfirePonderFetchedVentsBlueScope& operator=(const WorldfirePonderFetchedVentsBlueScope&) = delete;
+private:
+    bool saved;
+};
 bool ApplyWorldfireBloomRedBank(GameState& state);
 bool WorldfireTripleSuspendBlueBankPlan(const GameState& state, const TurnSolver::Plan& plan);
 bool WorldfireBazaarSuspendBlueBankPlan(const GameState& state, const TurnSolver::Plan& plan);

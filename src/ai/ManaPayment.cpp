@@ -635,6 +635,7 @@ thread_local int g_tapdbg_oracle_apply = 0;   // TEMP DIAG (claude1115): oracle 
 static thread_local bool t_wf_bazaar_suspend_bank = false;
 static thread_local bool t_wf_double_song_island_bank = false;
 static thread_local bool t_wf_ponder_double_blue_bank = false;
+static thread_local bool t_wf_ponder_fetched_vents_blue = false;
 static bool TapDbgReal() { return (g_real_resolution && t_refine_probe == 0) || g_tapdbg_oracle_apply > 0; }
 
 // Tap one non-filter source, producing `amt` of colour `col`, applying depletion
@@ -15528,6 +15529,44 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
             { return bank_and_pay(state, available); }
         }
     }
+    // This searched Ponder payment uses the Vents fetched by the plan's land
+    // drop. Choose it inside the payment so the mana oracle sees the same
+    // frontier option; a plan-entry tap would be invisible to that audit.
+    if (t_wf_ponder_fetched_vents_blue && t_pay_nest == 0 && !t_pay_refining
+        && !manaoracle::t_float_only
+        && !(manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target)
+        && !HumanPlayActive() && PayingSpellCard() != nullptr
+        && PayingSpellCard()->m_name == "Ponder"
+        && cost_in.ManaValue() == 1 && cost_in.blue == 1
+        && state.floating_mana.blue == 0)
+    {
+        t_wf_ponder_fetched_vents_blue = false; // only the first Ponder in this plan
+        TurnSolver::PreTap vents;
+        bool have_vents = false;
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != state.active_player_index || p.tapped || p.def_absent
+                || p.card.m_name != "Steam Vents") { continue; }
+            vents.name = "Steam Vents";
+            vents.num = p.card.m_number;
+            vents.color = static_cast<int>(Color::Blue);
+            have_vents = true;
+            break;
+        }
+        if (have_vents)
+        {
+            const auto bank_and_pay = [&](GameState& board, ManaPool* avail) -> bool {
+                return ApplyEnginePreTap(board, vents).empty()
+                    && TapForCostSharedCore(board, cost_in, for_creature, avail, honor_legacy_cco);
+            };
+            RampScratch trial_s(state);
+            ManaPool trial_avail;
+            ManaPool* trial_avail_p = nullptr;
+            if (available != nullptr) { trial_avail = *available; trial_avail_p = &trial_avail; }
+            if (bank_and_pay(trial_s.Board(), trial_avail_p))
+            { return bank_and_pay(state, available); }
+        }
+    }
     // In the two-Song Worldfire line, Skerry and Needle can fund the first
     // Song while the fetched Island remains available for the later Ponder.
     // Try each Song with Island held; if it cannot be paid, use the ordinary
@@ -18484,6 +18523,13 @@ WorldfirePonderDoubleBlueBankScope::WorldfirePonderDoubleBlueBankScope(bool enab
 
 WorldfirePonderDoubleBlueBankScope::~WorldfirePonderDoubleBlueBankScope()
 { t_wf_ponder_double_blue_bank = saved; }
+
+WorldfirePonderFetchedVentsBlueScope::WorldfirePonderFetchedVentsBlueScope(bool enabled)
+    : saved(t_wf_ponder_fetched_vents_blue)
+{ t_wf_ponder_fetched_vents_blue = enabled; }
+
+WorldfirePonderFetchedVentsBlueScope::~WorldfirePonderFetchedVentsBlueScope()
+{ t_wf_ponder_fetched_vents_blue = saved; }
 
 bool WorldfireTripleSuspendBlueBankPlan(const GameState& state, const TurnSolver::Plan& plan)
 {

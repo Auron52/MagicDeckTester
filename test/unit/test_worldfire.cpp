@@ -676,6 +676,55 @@ TEST_CASE("worldfire: second Ponder can search a Vents and Skerry blue bank")
     CHECK(s.floating_mana.blue == 2);
 }
 
+TEST_CASE("worldfire: fetched Vents pays the first of two visible Ponders")
+{
+    if (!EnvOn("MTG_WF_PONDER_FETCHED_VENTS_BLUE", true)) { return; }
+    WorldfireProvider prov;
+    GameState s = WFTutorBase(0);
+    s.m_provider = &prov;
+    s.turn_number = 3;
+    WFPut(s, "Saprazzan Skerry", 42);
+    s.battlefield.back().counters.Add(Counter::Type::Depletion, 2);
+    WFPut(s, "Mistrise Village", 23);
+    s.players[0].hand = {WFCard("Ponder", 29), WFCard("Ponder", 30),
+                         WFCard("Scalding Tarn", 60), WFCard("Flooded Strand", 61)};
+    const bool saved = g_searched_play;
+    TurnSolver::SetSearchedPlay(true);
+    const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+    TurnSolver::SetSearchedPlay(saved);
+    bool tarn_ordinary = false, tarn_vents = false;
+    bool strand_ordinary = false, strand_vents = false;
+    for (const auto& p : plans)
+    {
+        if (p.actions.size() != 1 || p.actions[0].card_name != "Ponder") { continue; }
+        if (p.land_to_play == "Scalding Tarn")
+        {
+            tarn_ordinary |= p.tapmode_choice == 0;
+            tarn_vents |= p.tapmode_choice == 8;
+        }
+        if (p.land_to_play == "Flooded Strand")
+        {
+            strand_ordinary |= p.tapmode_choice == 0;
+            strand_vents |= p.tapmode_choice == 8;
+        }
+    }
+    CHECK(tarn_ordinary);
+    CHECK(tarn_vents);
+    CHECK(strand_ordinary);
+    CHECK(strand_vents);
+    WFPut(s, "Steam Vents", 54);
+    const Card ponder = s.players[0].hand[0];
+    {
+        WorldfirePonderFetchedVentsBlueScope bank(true);
+        const SpellSubtypePayScope paying(&ponder);
+        ManaPool available = AvailableManaPool(s);
+        REQUIRE(TapForCostShared(s, ponder.m_mana_cost, false, &available, false));
+    }
+    CHECK_FALSE(s.battlefield[0].tapped);
+    CHECK_FALSE(s.battlefield[1].tapped);
+    CHECK(s.battlefield[2].tapped);
+}
+
 TEST_CASE("worldfire: Bazaar pays a red suspend while Vents stays blue for Ponder")
 {
     if (!EnvOn("MTG_WF_BAZAAR_SUSPEND_BLUE_BANK", true)) { return; }

@@ -5560,6 +5560,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     if (plan.tapmode_choice == 2) { ApplyWorldfireBrainstormBlueBank(state); }
     if (plan.tapmode_choice == 3) { ApplyWorldfirePonderBazaarBank(state); }
     WorldfirePonderDoubleBlueBankScope _ponder_double_blue(plan.tapmode_choice == 6);
+    WorldfirePonderFetchedVentsBlueScope _ponder_fetched_vents(plan.tapmode_choice == 8);
     WorldfireBazaarSuspendBankScope _bazaar_suspend(WorldfireBazaarSuspendBlueBankPlan(state, plan));
     WorldfireDoubleSongIslandBankScope _double_song_island(WorldfireDoubleSongIslandBankPlan(state, plan));
     if (plan.tapmode_choice == 4 || plan.tapmode_choice == 7)
