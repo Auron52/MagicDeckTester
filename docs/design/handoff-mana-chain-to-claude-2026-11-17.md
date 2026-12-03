@@ -1,5 +1,20 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh Worldfire mana-clean after two-blue order landing (2026-12-03 18:13 UTC):**
+The Song/Halberdier two-blue order candidate landed as `c8cc94b0d` on
+`phase-1-2-deck-analyzer`. Official fresh games **146000–150999** on its
+source-matched PGO build reported **37** issues: 29 APPLY-DROP, seven
+APPLY-DROP-ORDER, and one ORACLE-GAP. There were zero UNMODELED or CAPPED
+flags and oracle-on/off play was byte-identical. The largest payment cluster
+is seed `30150571` T3 (six flags, two visible Ponders with a fetch land);
+seed `30150923` T4 has five. Seed `30148266` T3 is the ORACLE-GAP on
+Brainstorm > Worldfire: the nearest oracle outcome has a different library
+order. Investigate the gap and the first payment cluster on the landed
+source before choosing the next fix. The report is
+`logs/mana_clean/codex-worldfire-post-two-blue-order-20261203/report.md`;
+the ledger entry is `test/mana_clean.json`. The next fresh block is
+**151000–155999** after another measured fix.
+
 **Song/Halberdier two-blue full gate (2026-12-03 17:54 UTC):**
 On committed source-matched PGO, the combined gate completed **705/705**
 pooled jobs, **696/696** scenarios, **271/271** smoke rows, both required
