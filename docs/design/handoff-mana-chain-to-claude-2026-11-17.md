@@ -13,7 +13,9 @@ exactly four seed-30126273 Ponder drops removed, zero added signatures, the
 same two baseline oracle gaps in both arms, and oracle-on/off play identity.
 Direct shipped play was byte-identical in all 5,000 games: average **4.2212**,
 digest `39a035d5c2ff64bb`, and **122,801,360** search units in both arms.
-Independent games 131,000–135,999 are running. The full pooled/scoped gates
+Independent games 131,000–135,999 stayed **104→104** actionable misses,
+with exactly identical actionable signatures, zero oracle gaps, and
+oracle-on/off play identity in both arms. The full pooled/scoped gates
 and landing remain pending. The two remaining seed-30126273 misses are a
 Brainstorm-root payment and a cast-order line; investigate them separately
 after this scoped Ponder trial.
