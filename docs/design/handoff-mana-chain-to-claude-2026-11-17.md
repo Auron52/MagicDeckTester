@@ -1,5 +1,19 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Reverse Overmaster/Ponder trial (2026-12-03 14:56 UTC):** The Ponder-first
+Bloom-red fix landed on the shared branch as `da4ff74a8`. The two remaining
+seed-`30139378` T7 APPLY-DROPs are the reverse Overmaster-then-Ponder order.
+Three scoped Bloom-blue attempts on the exact Release seed failed the bar:
+offering the ordinary early Bloom-blue mode stayed **2→2**; explicitly
+pre-tapping Vents red stayed **2→2** and added six UNMODELED flags because the
+oracle cannot drive that plan-entry tap; delaying the early-crack pin during
+Overmaster stayed **2→2** and added three ORACLE-GAP flags. All source and test
+changes from these attempts were reverted. Reports under `logs/mana_oracle/`
+have the `codex-wf-op-blue-` prefix. The reverse order needs a different
+modeled payment mechanism. Next independent lead: seed `30126273` T5's
+remaining APPLY-DROP-ORDER, already isolated from the Bloom-white Ponder and
+Brainstorm-root payment fixes.
+
 **Ponder/Overmaster queue head (2026-12-03 14:34 UTC):** Branch
 `wip/wf-ponder-overmaster-bloom-red` is at the push-queue head. The fetched
 shared tip is still `7f56f5a71`, its direct ancestor, so the source-matched
