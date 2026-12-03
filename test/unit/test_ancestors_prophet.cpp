@@ -227,7 +227,8 @@ TEST_CASE("Ancestor's Prophet: sick Clerics and the Prophet itself pay; four unt
         for (int k = 0; k < 4; ++k) { PutAp(s, kWarden, 10 + k, /*sick=*/true); }
         const std::vector<Action> gains = GainActions(TurnSolver::EnumerateMainPlans(s, true));
         REQUIRE_FALSE(gains.empty());
-        const TurnSolver::Plan* line = SoleGain(TurnSolver::EnumerateMainPlans(s, true));
+        const std::vector<TurnSolver::Plan> line_plans = TurnSolver::EnumerateMainPlans(s, true);   // owned: the result points into it
+        const TurnSolver::Plan* line = SoleGain(line_plans);
         REQUIRE(line != nullptr);
         GameState r = s;
         ApplyNoCont(r, *line, true);
@@ -385,7 +386,8 @@ TEST_CASE("Ancestor's Prophet: ten Clerics -- the plan opens site 9 and the cont
     ApplyNoCont(r, *line, true);
     REQUIRE(r.players[0].life == 30);
     // What the continuation sees: five untapped Clerics, the activation again.
-    const TurnSolver::Plan* again = SoleGain(TurnSolver::EnumerateMainPlans(r, true));
+    const std::vector<TurnSolver::Plan> again_plans = TurnSolver::EnumerateMainPlans(r, true);   // owned: the result points into it
+    const TurnSolver::Plan* again = SoleGain(again_plans);
     REQUIRE(again != nullptr);
     GameState r2 = r;
     ApplyNoCont(r2, *again, true);
@@ -395,7 +397,8 @@ TEST_CASE("Ancestor's Prophet: ten Clerics -- the plan opens site 9 and the cont
     GameState n = FreshAp();
     PutAp(n, kProphet, 1, true);
     for (int k = 0; k < 8; ++k) { PutAp(n, kWarden, 10 + k, true); }
-    const TurnSolver::Plan* l9 = SoleGain(TurnSolver::EnumerateMainPlans(n, true));
+    const std::vector<TurnSolver::Plan> l9_plans = TurnSolver::EnumerateMainPlans(n, true);   // owned: the result points into it
+    const TurnSolver::Plan* l9 = SoleGain(l9_plans);
     REQUIRE(l9 != nullptr);
     CHECK((TurnSolver::PlanOpensBreakpointForTest(n, *l9) & (1 << 9)) == 0);
 }

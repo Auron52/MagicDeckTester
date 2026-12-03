@@ -291,7 +291,8 @@ TEST_CASE("Westvale Abbey: token -- a Soul Warden gains 1 back; at life 0 the li
         PutWv(s, kAbbey, 1);
         PutWv(s, kWarden, 2);
         Plains(s, 5);
-        const TurnSolver::Plan* tok = Sole(TurnSolver::EnumerateMainPlans(s, true), IsAbbeyToken);
+        const std::vector<TurnSolver::Plan> tok_plans = TurnSolver::EnumerateMainPlans(s, true);   // owned: the result points into it
+        const TurnSolver::Plan* tok = Sole(tok_plans, IsAbbeyToken);
         REQUIRE(tok != nullptr);
         GameState r = s;
         ApplyNoCont(r, *tok, true);
@@ -367,7 +368,8 @@ TEST_CASE("Westvale Abbey: four creatures offer no transform; a stale spec pays 
     PutWv(s, kAbbey, 1);
     Plains(s, 5);
     for (int k = 0; k < 5; ++k) { PutWv(s, kWarden, 10 + k); }
-    const TurnSolver::Plan* line = Sole(TurnSolver::EnumerateMainPlans(s, true), IsXform);
+    const std::vector<TurnSolver::Plan> line_plans = TurnSolver::EnumerateMainPlans(s, true);   // owned: the result points into it
+    const TurnSolver::Plan* line = Sole(line_plans, IsXform);
     REQUIRE(line != nullptr);
     // Make the spec stale: one Warden leaves before the activation.
     GameState st = s;
@@ -478,7 +480,8 @@ TEST_CASE("Westvale Abbey: Fiend Hunter in the five returns its card after all f
     ResolveEtbExileNonlandUntilLeaves(s, 0, 20, "Fiend Hunter", ExileUntilLeavesPin(30));
     REQUIRE(FindWv(s, 30) == nullptr);
     for (int k = 0; k < 4; ++k) { PutWv(s, kWarden, 10 + k); }
-    const TurnSolver::Plan* line = Sole(TurnSolver::EnumerateMainPlans(s, true), IsXform);
+    const std::vector<TurnSolver::Plan> line_plans = TurnSolver::EnumerateMainPlans(s, true);   // owned: the result points into it
+    const TurnSolver::Plan* line = Sole(line_plans, IsXform);
     REQUIRE(line != nullptr);
     GameState roll, exec;
     BothWorlds(s, *line, true, roll, exec);
