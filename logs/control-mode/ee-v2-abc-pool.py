@@ -29,6 +29,35 @@ def pool(R, N, arms):
                 jobs.append(j)
     out = os.path.join(R, "pass%d" % N)
     os.makedirs(out, exist_ok=True)
+    # MEMORY INTERLEAVE (2026-12-03, after pass 1 aborted at the 36 GB RSS cap with all 24 workers on arm (a)
+    # Merfolk Turns cells, ~1.5 GB a game): the batch takes jobs strictly in weight order and a heavy deck's jobs
+    # share a few model weights, so they arrive as one block. Spread the jobs of the memory-heavy decks evenly
+    # through the order (every other job keeps its relative LPT order), then re-number the weights by position.
+    # Order cannot change a result (each game is seeded by its job). Original weights -> weights_orig.json.
+    heavy = [d for d in os.environ.get("POOL_HEAVY", "merfolkturns,extraturns").split(",") if d]
+    if heavy:
+        orig = {j["name"]: j.get("weight", 0) for j in jobs}
+        srt = sorted(jobs, key=lambda j: -j.get("weight", 0))      # stable: manifest order breaks ties
+        isheavy = lambda j: j["name"].split("__")[1] in heavy
+        H = [j for j in srt if isheavy(j)]
+        L = [j for j in srt if not isheavy(j)]
+        # Spaced by the CUMULATIVE model cost of the other jobs (a proxy for time), not by job count: the LPT queue
+        # ends in thousands of cheap jobs that go by in minutes, so count spacing would start the heavy jobs placed
+        # there in a burst.
+        tot = float(sum(max(1, j.get("weight", 0)) for j in L)) or 1.0
+        order, hi, cum = [], 0, 0.0
+        for j in L:
+            while hi < len(H) and (hi + 0.5) * tot / len(H) <= cum:
+                order.append(H[hi]); hi += 1
+            order.append(j)
+            cum += max(1, j.get("weight", 0))
+        order.extend(H[hi:])
+        for pos, j in enumerate(order):
+            j["weight"] = len(order) - pos
+        jobs = order
+        with open(os.path.join(out, "weights_orig.json"), "w") as f:
+            json.dump(orig, f)
+        print("interleaved %d jobs of %s among %d others" % (len(H), ",".join(heavy), len(L)))
     with open(os.path.join(out, "manifest.json"), "w") as f:
         json.dump({"jobs": jobs}, f, indent=1)
     with open(os.path.join(out, "arms.json"), "w") as f:
@@ -84,8 +113,10 @@ def split(R, N, arms):
                 os.symlink(os.path.join(src, fn), link)
                 n[a] += 1
     for a in arms:
-        with open(os.path.join(src, "DONE")) as f, open(os.path.join(dst[a], "DONE"), "w") as g:
-            g.write(f.read())
+        for fn in ("DONE", "launch.txt", "batch.pid"):
+            if os.path.exists(os.path.join(src, fn)):
+                with open(os.path.join(src, fn)) as f, open(os.path.join(dst[a], fn), "w") as g:
+                    g.write(f.read())
     print("pass%d split: %s" % (N, ", ".join("%s %d wins" % (a, n[a]) for a in arms)))
 
 

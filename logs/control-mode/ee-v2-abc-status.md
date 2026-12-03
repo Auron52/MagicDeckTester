@@ -49,4 +49,27 @@ failed pass / ingest. `touch $R/HOLD` pauses it between passes.
 
 | pass | cells (a / b / c) | deferred (a / b / c) | launched | DONE | cpu core-h | wall |
 |---|---|---|---|---|---|---|
-| pass1 | 256,545 / 52,520 / 52,520 = 361,585 | 432,130 / 40,055 / 40,055 | 00:02 UTC | | | |
+| pass1 | 256,545 / 52,520 / 52,520 = 361,585 | 432,130 / 40,055 / 40,055 | 00:02 UTC | **13:36 UTC, DONE=137: ABORTED by the 36 GB RSS cap** (24/24 heartbeat until then) | 291.7 (finished jobs) | 13 h 34 min |
+| pass2 | 232,479 / 43,407 / 43,273 = 319,159 (incl. pass 1's unrun cells) | | 13:40 UTC | | | |
+
+**Pass 1 abort (2026-12-03 13:36 UTC).** `[rss-cap] mtg: rss=36.14G EXCEEDS the cap 36.00G`, after 50 warning lines
+(first at 27.2 GB): all 24 workers were on arm (a) Merfolk Turns cells (gi 0 games 1-11 min, ~1.5 GB each). Cause:
+the batch takes jobs strictly in weight order, and arm (a)'s 1,140 merfolkturns jobs share three v1-model weights
+(the model underrates them ~3.8x), so they reached the workers as one contiguous block. Not the OOM killer: the
+engine's own guard, as designed. 10,599 / 75,294 jobs had finished; `.wins` are written per finished job, so the
+finished cells are intact and were ingested (a 60,501 / b 12,465 / c 12,465 cells, `INGESTED_PARTIAL` in each arm
+dir); the unfinished jobs' cells come back automatically in pass 2's `make --defer` (no cell dropped).
+**Fix, concurrency kept at 24:** `pool.py` now spreads the jobs of the memory-heavy decks (merfolkturns, extraturns:
+`POOL_HEAVY`) evenly through the queue by the CUMULATIVE model cost of the other jobs (a time proxy; spacing by job
+count would bunch them in the cheap LPT tail), then renumbers the weights by position (order cannot change a
+result; original weights in `passN/weights_orig.json`). If a pass aborts on memory again, the next fallback is fewer
+workers for that pass, recorded here. `pool.py split` also now copies `launch.txt` / `batch.pid` into each arm dir
+(ingest refuses a run without them; the chain would have stopped there).
+
+**Re-plan after pass 1** (`v4prep/plans/*_p1.txt`, `--cost-from` each arm's partial pass-1 dir, which measures only
+the 15-16 decks that ran): remainder (a) cap none 413.2 vs chain 348.8 (1.18x), (b) 34.2 vs 30.1, (c) 32.5 vs 28.9:
+**cap none kept** for every arm. Better projection, per-deck actual / v1-model on pass 1's finished jobs: overall
+**1.42x** (hinata 4.25, merfolkturns 3.79, extraturns 2.08, beasts 1.72, melira 1.51, snow 1.43, fivecolour 1.20,
+cyclone 1.17, stuffy 1.11, pd 1.09, landfall 1.08, shadowborn 0.83, mazesend 0.64, edf 0.57, worldfire 0.44, gods
+0.40). Pass 2 projects to 285-309 core-hours (11.9-12.9 h at 24; its v1 model is 190.3). **Package total projected
+~639 x 1.42 = ~910 core-hours (~38 h at 24)**, inside the planned range ~639 .. ~1,377.
