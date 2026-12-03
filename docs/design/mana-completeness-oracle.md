@@ -1362,9 +1362,31 @@ Wild Growth, Kitchen; Cloud of Faeries, Eldrazi Displacer, Peregrine Drake, a la
 the blink loop draws the library -- and stalls after the Displacer with it spent (no finisher is in that rebuilt hand,
 so neither wins by T4; the go-off is the difference). Unit suite 2,244 / 2,244; scenarios 350 / 350.
 
+**gi552 chased (2026-12-03, `wip/edf-gi552`): already fixed by `MTG_BP_DEV_SEQ` (91e48766d).** Every number in
+this section, the gi552 bisection included, was measured on the pre-rebase `wip/edf-pay-rescue` tree (base 85f4546d3),
+which did NOT contain 91e48766d ("breakpoint deviation SEQUENCES through site-9 re-opens", default ON). The rebase that
+landed de8b4d53d brought it in, so the shipped tree never had the defect in this game. Evidence, `--seed 1640553
+--game-index 552 --depth 8 --budget-ms 0 --ignore-play-profile`, refund ON / OFF:
+* de8b4d53d (a rebuild of its tree, and the archived `build/wt/cyclone-upstream2c76` binary, same engine fingerprint):
+  T3 / T3. The same binary with `MTG_BP_DEV_SEQ=0`: **T4 / T3** -- the reported result, reproduced exactly.
+* HEAD (e77f1430f): T3 / T3. `MTG_BP_DEV_SEQ=0`: T4 / T3 (and T4 at d3 b0 too).
+* Mechanism (HEAD, `MTG_FD_TRACE=1`, `MTG_DEV_SEQ_STATS=1`). OFF commits T3 Displacer + Cloud of Faeries with
+  `bp_choice=0@0` -- one deviation, the front continuation at the later site-9 occurrence happens to be the kill --
+  and the two-pass search's first pass already finds it (`pass2_better=0`). ON, the same T3 line needs
+  `bp_choice=13@1 pre=[0]`: rank 0 at occurrence 0 THEN rank 13 at occurrence 1, the re-open (the refund admits more
+  continuations there, so the kill is no longer the front one). One deviation per apply cannot express it, so the
+  first pass misses it (`pass2_better=1`: only the compound pass finds T3), and without the lever the T2 root commits
+  {Shivan Gorge, Fertile Ground, Cloud of Faeries} for a T4. This is the Goblins gi144 shape 91e48766d was written
+  for. It also explains the "nested vs root" puzzle above: a T3 ROOT search wins because real play re-solves at each
+  breakpoint, rooted there, so the one-deviation limit never binds; nested under the T2 root the T3 line must be one
+  plan.
+* Residual, not this game: `MTG_BP_DEV_SEQ` opens compound slots at LATENT occurrences only; the full cross product
+  (`MTG_BP_DEV_SEQ_ALL`, complete at an unlimited budget) stays DEFAULT OFF on its measured cost.
+
 **Open.**
-* `MTG_EF_SCALAR_REFUND` (DEFAULT OFF): the USER's call, and the gi552 in-tree defect it exposes (above) is worth
-  chasing on its own -- a larger exact menu should never lose a line at an unlimited budget.
+* `MTG_EF_SCALAR_REFUND` (DEFAULT OFF): the USER's call. The gi552 objection is answered above; its held-out A/B
+  (seeds 1640001 / 1650001) predates `MTG_BP_DEV_SEQ` and should be re-measured on the current engine before the USER
+  decides.
 * Proposal X as the general backstop: not needed for any flag on this census; the next census that shows a walk
   failure no payer rule explains is where it would start.
 

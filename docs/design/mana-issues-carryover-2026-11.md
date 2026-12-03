@@ -92,9 +92,11 @@ deck (`docs/design/mana-clean-gate.md`, `scripts/mana_clean.py`, `test/mana_clea
 
 ## 3. Smaller open items
 
-- **EDF gi552 (s1640001, T3->T4) under `MTG_EF_SCALAR_REFUND`.** It does not recover at d8 b0, which suggests a
-  search defect. Its `MTG_NC_SEARCH=1` check did not finish. Also still owed: the refund gates and the site-1
-  retry.
+- **EDF gi552 (s1640001, T3->T4) under `MTG_EF_SCALAR_REFUND`: CHASED 2026-12-03, already fixed.** The defect was
+  the one-deviation-per-apply breakpoint limit, fixed by `MTG_BP_DEV_SEQ` (91e48766d), which the measuring branch
+  lacked; the shipped tree is T3 with the refund on at d8 b0 (HEAD and de8b4d53d), T4 only with `MTG_BP_DEV_SEQ=0`.
+  Details: `mana-completeness-oracle.md`, "gi552 chased". Still owed: the refund gates and the site-1 retry, and a
+  re-measure of the refund's held-out A/B on the current engine.
 - **Lotus / Garth crack colour at spend time** (USER ruling: no per-colour branch; commit the colour when the
   mana is spent). This follows the floatseq work. The h1370 floatseq d8 b0 run was
   `build/scratch/floatseq/h1370/out.txt`.
