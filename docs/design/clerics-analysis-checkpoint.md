@@ -230,3 +230,10 @@ binary/cards -- restart it from the primary checkout only after checking for unc
 - NEXT: watch mullgen (heartbeat, settings screen, gen, A/B gates); report adoption. Do NOT rebase or
   build while it runs (it must be alone on the box). Rejoin the push queue after it finishes; drop
   0b11ab6e8 in that rebase (superseded by e77f1430f).
+
+## Update 13:15 UTC 2026-12-03
+- Windows CI GREEN again: run 47092749555 on 7b63174a0 (the other session's second dangling fix: the two
+  range-for `&p` escapes in test_westvale_abbey). A scan of every origin unit test found no other such loop.
+- mullgen: settings screen PICK d1 b1 (rho 0.9954, fidelity 1.000, 0.10x play cost), K=16, both recorded
+  in Clerics.profile.json; GEN (fast, R=30) started 11:33 on PGO src 350ca4d6, gen.log
+  logs/Clerics_mullgen/gen.log, phase=floor ~40 roll7/s, idle 0%. Multi-day.
