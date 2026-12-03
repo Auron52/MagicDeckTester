@@ -1,5 +1,17 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh Worldfire mana-clean after Song/Halberdier order landing (2026-12-03 23:50 UTC):**
+Official games **161000–165999** on source-matched PGO reported **71** issues:
+62 APPLY-DROP and 9 APPLY-DROP-ORDER, with zero ORACLE-GAP, UNMODELED,
+or CAPPED flags and byte-identical oracle-on/off play. The largest visible
+clusters include seed `30163403` T4 (two three-flag Song/Song/Ponder
+cantrip plans plus a Brainstorm/Ponder order flag) and seed `30164051`
+T4 (Ponder into Mystical Tutor across land variants). Report:
+`logs/mana_clean/codex-worldfire-post-song-halb-vents-20261204/report.md`;
+ledger: `test/mana_clean.json`. Next fresh block after a landed fix is
+games **166000–170999**. Next: land this ledger-only update, reproduce
+`30163403` T4 on the landed source, and test a scoped fix.
+
 **Song/Halberdier before blue cantrip candidate (2026-12-03 22:34 UTC):**
 The fresh 156000–160999 ledger landed as `7915d2af0`. Branch
 `wip/wf-song-halberdier-brainstorm-order` in
@@ -30,8 +42,10 @@ required games strictly beaten. Regression was **412 passed, 22 failed,
 zero new**; all 22 FAIL lines were byte-identical to the previous gate,
 with Worldfire passing. The full Release suite passed **4,558/4,558**
 cases and **3,772,356/3,772,356** assertions. The pre-push reference
-safety scan passed all **343** checkouts/worktrees. Next: queue landing,
-then fresh Worldfire games **161000–165999**.
+safety scan passed all **343** checkouts/worktrees. Queue landing
+succeeded as `6022b2bf7` on shared `phase-1-2-deck-analyzer`. Official
+fresh Worldfire games **161000–165999** are running as
+`codex-worldfire-post-song-halb-vents-20261204`.
 
 **Rejected fresh-ledger trials (2026-12-03 22:10 UTC):**
 Seed `30156815` T3 reproduced eight APPLY-DROPs on the landed source.

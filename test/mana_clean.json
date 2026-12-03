@@ -20602,6 +20602,48 @@
      "seed": 30156000,
      "src": "bc4f21919672c3ed06e181dea94286f01e348e09",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 62,
+      "APPLY-DROP-ORDER": 9,
+      "CONTINUATION-DIFFERS": 3444,
+      "DOMINATED-LAND": 9738,
+      "DROP-COVERED": 8281,
+      "HIDDEN-INFO": 1,
+      "PHANTOM": 150821
+     },
+     "commit": "6022b2bf7e270e713d670ae16b36f9c775cc5bf4",
+     "date": "2026-12-03T23:50:10Z",
+     "decisions": 56877,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 161000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 71,
+     "life_breakpoints": [],
+     "ms_off": 4029627,
+     "ms_on": 5579342,
+     "report": "logs/mana_clean/codex-worldfire-post-song-halb-vents-20261204/report.md",
+     "run": "codex-worldfire-post-song-halb-vents-20261204",
+     "seed": 30161000,
+     "src": "902b1c9d88af5018ec626ac30326d15a098e5801",
+     "verdict": "issues"
     }
    ]
   },
