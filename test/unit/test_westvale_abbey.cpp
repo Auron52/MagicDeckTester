@@ -506,7 +506,8 @@ TEST_CASE("Ormendahl: a second one meets the legend rule; sacrificed it is a Wes
     // The variant that sacrifices the old Ormendahl and four Wardens.
     const TurnSolver::Plan* eats = nullptr;
     const TurnSolver::Plan* keeps = nullptr;
-    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);   // owned: eats/keeps point into it
+    for (const TurnSolver::Plan& p : plans)
     {
         if (p.actions.size() != 1 || !IsXform(p.actions[0])) { continue; }
         const std::vector<int> b = ResolveTapSacBodies(s, 0, *stealspec::Get(p.actions[0].steal_spec));
@@ -553,7 +554,8 @@ TEST_CASE("Westvale Abbey: a cast that brings five creatures opens site 9, and t
     HandWv(s, kWarden, 30);
     CHECK(XformActions(TurnSolver::EnumerateMainPlans(s, true)).empty());
     const TurnSolver::Plan* cast = nullptr;
-    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);   // owned: cast points into it
+    for (const TurnSolver::Plan& p : plans)
     {
         if (p.actions.size() == 1 && p.actions[0].kind == Action::Kind::CastFromHand && p.land_to_play.empty())
         { cast = &p; }
