@@ -659,9 +659,9 @@ void GoldFishRunner::DealWishPool(GameState& state, const Decklist& deck)
     }
 }
 
-bool GoldFishRunner::DeckTouchesOpponentZones(const Decklist& deck)
+bool GoldFishRunner::DeckTouchesOpponentZones(const Decklist& deck, bool library_exile_attack)
 {
-    auto scan = [](const std::vector<Card>& board) {
+    auto scan = [library_exile_attack](const std::vector<Card>& board) {
         for (const Card& c : board)
         {
             const CardDefinition* def = CardDatabase::Instance().LookupCached(c);
@@ -673,7 +673,7 @@ bool GoldFishRunner::DeckTouchesOpponentZones(const Decklist& deck)
             if (def->params.threshold_loot_cost.has_value()) { return true; }
             if (def->params.grants_tap_mill_toughness) { return true; }
             if (def->params.attack_defending_player_reveal_land_to_hand) { return true; }
-            if (def->params.attack_exile_defender_top > 0) { return true; }
+            if (library_exile_attack && def->params.attack_exile_defender_top > 0) { return true; }
             // Dimir Machinations may target the opponent: its look reads and exiles the opponent library's top
             // cards card by card (Blood Sun step 5).
             if (def->params.look_top_target_player_exile_reorder > 0) { return true; }
@@ -748,19 +748,35 @@ bool GoldFishRunner::DeckMayLockOpponent(const Decklist& deck)
 // certificate reads the opponent's HAND at a search node and trusts that the rest of our turn leaves it alone (only
 // its own draws append to it). That holds unless the deck holds a card that reaches the opponent's hand or library:
 //   Worldfire (exile_all_permanents_hands_graveyards: exiles the hand), Sire of Insanity (endstep_each_player_discards_hand,
-//   in the trait or not -- it discards at every end step), annihilator (a mass lock card; never certified), and every
-//   DeckTouchesOpponentZones card (mill, forced draw, the opponent-target loot that discards from its hand). Main deck,
-//   plus the sideboard a main-deck wish can fetch. MTG_FREE_TURN_REACH_AUDIT checks both halves in play.
+//   in the trait or not -- it discards at every end step), and every DeckTouchesOpponentZones card (mill, forced draw,
+//   the opponent-target loot that discards from its hand). Main deck, plus the sideboard a main-deck wish can fetch.
+//   MTG_FREE_TURN_REACH_AUDIT checks both halves in play.
+//
+// TWO MASS-LOCK CARDS ARE CERTIFIED (Keep Mana cost work, 2026-12-03; they used to be excluded as "never certified").
+// Neither reaches the opponent's HAND, which is all the certificate reads, and neither acts during the opponent's turn:
+//   * annihilator (Emrakul 6, Kozilek 4, Ulamog the Infinite Gyre 4): the opponent sacrifices PERMANENTS when OUR
+//     creature attacks (ApplyAnnihilator), i.e. on one of our turns -- extra turns included -- and never touches its
+//     hand. The certificate's argument ("our removals act on the battlefield, which its land drop refills") covers a
+//     mass removal exactly as it covers a single-target one: however many lands it strips on our turn, the sure land
+//     in hand is dropped on the opponent's coming turn and is still there when that turn ends (no annihilator trigger
+//     can happen inside the opponent's turn), so the head ends it controlling a land and holding a nonland.
+//   * attack_exile_defender_top (Ulamog, the Ceaseless Hunger): exiles from the opponent's LIBRARY only. The
+//     certificate does not read the library (the hand changes only by its own draws, appended at the right, its land
+//     drop and its cleanup -- the library decides WHICH card is appended, never whether the sure land and the nonland
+//     already held stay put). An emptied library is a same-turn deck-out win, and opponent_decked makes
+//     FreeTurnMayFollow false for good -- both "no free turn".
+// So these two widen the set of decks the certificate serves without changing what it claims. Sire of Insanity
+// (discards the hand at an end step, possibly the opponent's) and Worldfire (exiles the hand) stay out.
 bool GoldFishRunner::DeckLockNeedsLandStrip(const Decklist& deck)
 {
-    if (DeckTouchesOpponentZones(deck)) { return false; }
+    if (DeckTouchesOpponentZones(deck, /*library_exile_attack=*/false)) { return false; }
     auto touches = [](const std::vector<Card>& zone) {
         for (const Card& c : zone)
         {
             const CardDefinition* def = CardDatabase::Instance().LookupCached(c);
             if (def == nullptr) { return true; }   // unknown card: no claim
             const CardParams& p = def->params;
-            if (p.exile_all_permanents_hands_graveyards || p.endstep_each_player_discards_hand || p.annihilator > 0)
+            if (p.exile_all_permanents_hands_graveyards || p.endstep_each_player_discards_hand)
             { return true; }
         }
         return false;
