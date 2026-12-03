@@ -1,17 +1,8 @@
 {
  "entries": [
   {
-   "branch": "wip/ci-dangling",
-   "head_since": "2026-12-03T08:35:45Z",
-   "heartbeat": "2026-12-03T08:47:50Z",
-   "host": "550a08fdc1f3",
-   "id": "550a08fdc1f3:wip/ci-dangling",
-   "joined": "2026-12-03T08:07:21Z",
-   "note": "",
-   "urgent": true
-  },
-  {
    "branch": "phase-1-2-deck-analyzer",
+   "head_since": "2026-12-03T08:48:09Z",
    "host": "a7c2d36c718e",
    "id": "a7c2d36c718e:phase-1-2-deck-analyzer",
    "joined": "2026-12-03T07:22:36Z",
