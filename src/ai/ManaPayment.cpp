@@ -18763,17 +18763,22 @@ bool ApplyKruphixBankTap(GameState& state, int source_id, char face)
 // where offered for one uniform rule; with Omnath alone only green survives, so only {G} sources are tapped.
 // (c) Pre-combat (PerformPreCombatGreenBank, its own default-ON flag MTG_BANK_FOLD_PRECOMBAT): with no second main
 // nothing spends a land between combat and our next untap, where the fold banks it anyway, so banking its {G}
-// before combat only adds Omnath power.
+// before combat only adds Omnath power. With a main 2 coming (uses_second_main, human / claude-play) only the
+// pure-{G} lands with no other ability are banked: their retained {G} pays in main 2 whatever they would have.
 // EXCLUDED, because the tap has a cost or side effect beyond the mana: pain / life-payment taps, storage and
 // depletion and mining counters, a charge-counter land's counter-spending faces, energy, a graveyard exile, an
 // opponent lifegain drip, a tap ping, every sacrifice and conversion (fed) route, restricted mana (the offer
 // refuses it), summoning-sick creatures (likewise), and definition-less tokens (a granted Saproling) -- disclosed.
-static char BankFoldFace(const GameState& state, const Permanent& p, bool green_only, bool skip_creatures)
+static char BankFoldFace(const GameState& state, const Permanent& p, bool green_only, bool skip_creatures,
+                         bool pure_green_lands = false)
 {
     if (p.controller_index != state.active_player_index || p.tapped || p.def_absent) { return 0; }
     if (skip_creatures && (p.card.IsCreature() || p.is_animated)) { return 0; }
     const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
     if (d == nullptr) { return 0; }
+    // PerformPreCombatGreenBank with a main 2 coming: only a LAND that taps for {G} alone and has no other ability
+    // the Blood Sun inventory calls non-mana (land_ungated_ability: fetches, {T} tutors, manlands, statics...).
+    if (pure_green_lands && (!p.card.IsLand() || !d->land_ungated_ability.empty())) { return 0; }
     const CardParams& q = d->params;
     if (EffectiveTapSelfDamage(state, *d) > 0 || q.tap_is_life_payment || q.storage_land
         || q.enters_tapped_with_depletion > 0 || DepletionCountersOn(p) > 0 || q.mana_counters_are_mining
@@ -18791,11 +18796,13 @@ static char BankFoldFace(const GameState& state, const Permanent& p, bool green_
         if (faces.find(plain) == std::string::npos) { return 0; }
         faces.assign(1, plain);
     }
+    if (pure_green_lands && faces.find_first_not_of('G') != std::string::npos) { return 0; }   // Breeding Pool's {U}
     if (faces.find('G') != std::string::npos) { return 'G'; }
     return green_only ? 0 : faces[0];
 }
 
-int BankFoldTapAll(GameState& state, bool green_only, bool skip_creatures, GameLogger* log, const char* why)
+int BankFoldTapAll(GameState& state, bool green_only, bool skip_creatures, GameLogger* log, const char* why,
+                   bool pure_green_lands)
 {
     if (!BankFoldEnabled()) { return 0; }
     const ManaRetention r = ManaRetentionFor(state, state.active_player_index);
@@ -18811,7 +18818,8 @@ int BankFoldTapAll(GameState& state, bool green_only, bool skip_creatures, GameL
         {
             const bool creature = p.card.IsCreature() || p.is_animated;
             if (creature != (pass == 1)) { continue; }
-            if (BankFoldFace(state, p, green_only, skip_creatures) != 0) { order.push_back(p.card.m_number); }
+            if (BankFoldFace(state, p, green_only, skip_creatures, pure_green_lands) != 0)
+            { order.push_back(p.card.m_number); }
         }
     }
     int tapped = 0;
@@ -18821,7 +18829,7 @@ int BankFoldTapAll(GameState& state, bool green_only, bool skip_creatures, GameL
         for (const Permanent& p : state.battlefield)
         {
             if (p.card.m_number != num || p.controller_index != state.active_player_index) { continue; }
-            const char face = BankFoldFace(state, p, green_only, skip_creatures);   // re-read: the board moved
+            const char face = BankFoldFace(state, p, green_only, skip_creatures, pure_green_lands);   // re-read
             if (face == 0) { break; }
             TurnSolver::PreTap t;
             t.name  = p.card.m_name.str();
@@ -18902,10 +18910,21 @@ static bool OwnsGreenPumpCreature(const GameState& state)
 void PerformPreCombatGreenBank(GameState& state, GameLogger* log)
 {
     if (!BankFoldEnabled() || !BankFoldPreCombatEnabled()) { return; }
-    // Its soundness needs a single-main turn: no second main, no attack untap, no attack dig.
-    if (state.uses_second_main || state.deck_has_attack_untap || state.deck_has_attack_dig_hand) { return; }
+    // No attack untap, no attack dig: nothing between here and main 2 / the next untap can use an untapped source.
+    if (state.deck_has_attack_untap || state.deck_has_attack_dig_hand) { return; }
     if (!OwnsGreenPumpCreature(state) || !ManaRetentionFor(state, state.active_player_index).keep_green) { return; }
-    BankFoldTapAll(state, /*green_only=*/true, /*skip_creatures=*/true, log, "before combat (Omnath)");
+    // WILL A MAIN 2 BE OFFERED? Autonomous play has one only under uses_second_main; human play (the viewer) and
+    // claude-play offer a post-combat main every turn (AIEngine's external-chooser loop). HumanPlayActive() is false
+    // inside rollouts (HumanPlaySuppress) and after a --choices-then-auto hand-back, exactly where no human main 2
+    // follows. With a main 2 coming, an untapped Breeding Pool / Simic Growth Chamber still has its {U} (Kruphix) or
+    // its other faces there, and banking it as {G} would lose them (Keep Mana claude-play sweep, seed 77015 T5:
+    // Kruphix fell off the main-2 menu). So bank only the lands whose every face is {G} and that have no other
+    // ability: Omnath keeps that {G} through combat into main 2, where it pays everything the untapped land would
+    // have paid (a Karoo may still bounce the tapped land), so the bank stays a sound dominance. Single-main
+    // autonomous play (no main 2) banks every free {G} non-creature source exactly as before.
+    const bool main2_coming = state.uses_second_main || HumanPlayActive();
+    BankFoldTapAll(state, /*green_only=*/true, /*skip_creatures=*/true, log, "before combat (Omnath)",
+                   /*pure_green_lands=*/main2_coming);
 }
 
 // USER 2026-12-03: "We don't need to search this ... Asking me about individual lands certainly would be [obnoxious]."
