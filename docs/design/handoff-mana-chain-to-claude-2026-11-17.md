@@ -12,7 +12,9 @@ Brainstorm > Worldfire: the nearest oracle outcome has a different library
 order. Investigate the gap and the first payment cluster on the landed
 source before choosing the next fix. The report is
 `logs/mana_clean/codex-worldfire-post-two-blue-order-20261203/report.md`;
-the ledger entry is `test/mana_clean.json`. The next fresh block is
+the ledger entry is `test/mana_clean.json`. The ledger-only queue push's
+reference safety scan passed all **338** checkouts/worktrees, and fetched
+shared tip `c8cc94b0d` is its direct ancestor. The next fresh block is
 **151000–155999** after another measured fix.
 
 **Song/Halberdier two-blue full gate (2026-12-03 17:54 UTC):**
