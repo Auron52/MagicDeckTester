@@ -1,5 +1,16 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh Worldfire mana-clean after order landing (2026-12-03 16:31 UTC):**
+The Ponder/Brainstorm/Personal Tutor order candidate landed as `ebb1427a0`
+on `phase-1-2-deck-analyzer`. Official fresh games **141000–145999** on its
+source-matched PGO build reported **52** actionable issues (44 APPLY-DROP,
+8 APPLY-DROP-ORDER), zero ORACLE-GAP, UNMODELED, or CAPPED, and byte-identical
+oracle-on/off play. The largest new cluster is seed `30145241` T5 with eight
+APPLY-DROPs; investigate it next on a separate candidate branch. The run is
+`logs/mana_clean/codex-worldfire-post-pbt-order-20261203/report.md` and the
+ledger entry is `test/mana_clean.json`; the next fresh block is
+**146000–150999** after a measured fix.
+
 **Ponder/Brainstorm/Personal Tutor full gate (2026-12-03 16:12 UTC):**
 On the committed source-matched PGO candidate, the combined gate completed
 **705/705** pooled jobs, **271/271** smoke rows, both required suboptimal
