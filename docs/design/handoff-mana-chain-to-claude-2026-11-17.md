@@ -29,8 +29,9 @@ references with zero drift, divergence, or contract failures, and both
 required games strictly beaten. Regression was **412 passed, 22 failed,
 zero new**; all 22 FAIL lines were byte-identical to the previous gate,
 with Worldfire passing. The full Release suite passed **4,558/4,558**
-cases and **3,772,356/3,772,356** assertions. Next: reference scan
-and queue landing, then fresh Worldfire games **161000–165999**.
+cases and **3,772,356/3,772,356** assertions. The pre-push reference
+safety scan passed all **343** checkouts/worktrees. Next: queue landing,
+then fresh Worldfire games **161000–165999**.
 
 **Rejected fresh-ledger trials (2026-12-03 22:10 UTC):**
 Seed `30156815` T3 reproduced eight APPLY-DROPs on the landed source.
