@@ -17,9 +17,12 @@ misses: exactly the seed-30126273 APPLY-DROP-ORDER signature removed, zero
 added signatures, the same two preexisting oracle gaps, and oracle-on/off
 identity in both arms. Shipped play stayed at average **4.2212**, digest
 `39a035d5c2ff64bb`; search units were **122,801,360** off and **122,801,760**
-on. Reports under `logs/mana_oracle/` have the `codex-wf-pbt-order-` prefix.
-The independent block, full gate, reference scan, and queue landing remain
-next.
+on. Independent games 131,000–135,999 stayed **104→104** with exactly
+identical actionable signatures, zero oracle gaps, and oracle-on/off identity
+in both arms. Shipped play stayed at average **4.2292**, digest
+`6bf2df965a9f7292`, and **116,581,600** search units. Reports under
+`logs/mana_oracle/` have the `codex-wf-pbt-order-` prefix. The full gate,
+reference scan, and queue landing remain next.
 
 **Reverse Overmaster/Ponder trial (2026-12-03 14:56 UTC):** The Ponder-first
 Bloom-red fix landed on the shared branch as `da4ff74a8`. The two remaining
