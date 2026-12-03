@@ -1567,3 +1567,26 @@ TEST_CASE("ctrl_block gang: ResolveBlock matches the combat core on random gangs
     CHECK(a_died > 300);
     CHECK(some_b_died > 300);
 }
+
+TEST_CASE("ctrl_block gang: no threat where the rule would trade one-on-one (a trade is not dying for nothing)")
+{
+    // A 1/1 into two 1/1s: a gang of both kills it losing one (2 <= 2), but the rule's step 2 trades one 1/1 for it
+    // first, and a single trade never threatens. (Census 2026-12-03: Stuffy Doll's Nomads en-Kor was held from round 2.)
+    GameState s = CbFresh(kCbRule);
+    const int a = CbCreature(s, "1/1", 1, 1, 101, 0);
+    CbCreature(s, "1/1 x", 1, 1, 201, 1);
+    CbCreature(s, "1/1 y", 1, 1, 202, 1);
+    CHECK(ctrlblock::RulePlan(s, { a }).by_atk[0].size() == 1);
+    CHECK_FALSE(ctrlblock::Threatened(s, s.battlefield[static_cast<std::size_t>(a)]));
+    CHECK_FALSE(CbHold(s, a));
+    // a worse single trade (the blocker worth more) is not taken by the rule, so the gang threat stands
+    GameState t = CbFresh(kCbRule);
+    const int b = CbCreature(t, "3/2", 3, 2, 101, 0);           // value 5
+    CbCreature(t, "3/3 flier", 3, 3, 201, 1, { Keyword::Flying }); // value 7: kills it, dies, worse trade
+    CbCreature(t, "1/1 a", 1, 1, 202, 1);
+    CbCreature(t, "1/1 b", 1, 1, 203, 1);
+    const ctrlblock::Plan p = ctrlblock::RulePlan(t, { b });
+    // {1/1, 3/3 flier} kills it and loses only the 1/1 (2), beating {1/1, 1/1} (it kills both: 4)
+    CHECK(CbSorted(p.by_atk[0]) == std::vector<int>{ 201, 202 });
+    CHECK(ctrlblock::Threatened(t, t.battlefield[static_cast<std::size_t>(b)]));
+}
