@@ -1,5 +1,31 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Song/Halberdier before blue cantrip candidate (2026-12-03 22:34 UTC):**
+The fresh 156000–160999 ledger landed as `7915d2af0`. Branch
+`wip/wf-song-halberdier-brainstorm-order` in
+`.claude/worktrees/wf-song-halberdier-brainstorm-order` has source/test
+commit `18d0d6f75` (source tree
+`902b1c9d88af5018ec626ac30326d15a098e5801`). Default-on
+`MTG_WF_SONG_HALBERDIER_VENTS_ORDER` searches Song > Halberdier >
+Brainstorm or Preordain on a ready Bloom, two Steam Vents, and Needle;
+the ordinary order remains. Landed-source exact seed `30157922` T4
+reproduced two APPLY-DROP-ORDER flags. Same-binary Release off/on moved
+**2→0**, with zero gaps, unmodeled choices, or caps. The focused unit passed
+**34/34** assertions. Source-matched Worldfire PGO is building. Next:
+measure fitted games 156000–160999, independent 151000–155999, full pooled
+gate, reference scan, and queue landing if the evidence holds.
+
+**Rejected fresh-ledger trials (2026-12-03 22:10 UTC):**
+Seed `30156815` T3 reproduced eight APPLY-DROPs on the landed source.
+A Skerry-blue/Needle-red first-Ponder payment sibling emitted extra plans
+but moved **8→8** when attached to one-action Ponder plans and **8→16**
+when attached to Ponder > Brainstorm plans. Allowing the payment branch
+through the oracle hook left 16 APPLY-DROPs and introduced 12 UNMODELED
+flags. The trial was fully reverted; do not land it as-is. Seed `30157353`
+T5 reproduced two APPLY-DROP-ORDER flags. A searched Halberdier > Ponder
+variant moved **2→4** flags; that trial was also fully reverted. These
+cases need more than the naive sibling order/payment tested here.
+
 **Ponder/Preordain before Song landing (2026-12-03 21:33 UTC):**
 The fresh ledger landed as `fc59ac604`. Branch
 `wip/wf-ponder-preordain-song-order` in
