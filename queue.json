@@ -1,13 +1,3 @@
 {
- "entries": [
-  {
-   "branch": "wip/ci-dangling2",
-   "head_since": "2026-12-03T10:55:56Z",
-   "heartbeat": "2026-12-03T11:06:19Z",
-   "host": "550a08fdc1f3",
-   "id": "550a08fdc1f3:wip/ci-dangling2",
-   "joined": "2026-12-03T10:55:56Z",
-   "note": ""
-  }
- ]
+ "entries": []
 }
