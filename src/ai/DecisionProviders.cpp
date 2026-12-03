@@ -27591,7 +27591,7 @@ DecisionProvider::PutPolicy WallsProvider::PutTargetPolicy(const GameState& s, i
     PutPolicy pol;
     static const bool s_legend = EnvOn("MTG_WALLS_GSZ_LEGEND", true);
     static const bool s_rules  = EnvOn("MTG_WALLS_GSZ_RULES", true);
-    static const bool s_nojad  = EnvOn("MTG_WALLS_GSZ_NO_JADDI");
+    static const bool s_nojad  = EnvOn("MTG_WALLS_GSZ_NO_JADDI", true);   // narrowed; ON 2026-12-03 (A/B net <= 0, 0 slower)
     static const bool s_amend  = EnvOn("MTG_WALLS_GSZ_AMENDED");
     const bool legend = heurarm::Flag(heurarm::WALLS_GSZ_LEGEND, s_legend);
     const bool rules  = heurarm::Flag(heurarm::WALLS_GSZ_RULES, s_rules);
