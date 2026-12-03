@@ -12,8 +12,10 @@ the same average and the previously reproduced isolated digest
 `bfbec81de533b50e` rather than that prior pooled PGO run's
 `245b8d7795f43520`; prior isolated replays suggest timing under load as
 the cause. Ground-truth logs: **1,574 consistent**, zero stale
-or missing. The all-worktree reference safety scan and queue landing remain
-next. The source has not changed after the exact replay, full units, PGO
+or missing. The all-worktree reference safety scan passed **336**
+checkouts/worktrees, with every untracked or modified reference protected.
+Queue landing remains next. The source has not changed after the exact
+replay, full units, PGO
 A/B, independent block, and full gate.
 
 **Ponder/Overmaster Bloom-red trial (2026-12-03 13:14 UTC):** The
