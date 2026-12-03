@@ -27601,7 +27601,7 @@ DecisionProvider::PutPolicy WallsProvider::PutTargetPolicy(const GameState& s, i
 
     const unsigned kW = WallsColourBit(Color::White), kU = WallsColourBit(Color::Blue), kG = WallsColourBit(Color::Green);
     bool formation_bf = false, arcades_bf = false;
-    int mana_out = 0, mana_avail = 0;
+    int mana_out = 0, mana_avail = 0, wall_mana = 0;
     unsigned colours = 0;
     for (const Permanent& p : s.battlefield)
     {
@@ -27618,7 +27618,12 @@ DecisionProvider::PutPolicy WallsProvider::PutTargetPolicy(const GameState& s, i
         mana_out += y;
         colours |= WallsSourceColours(*d);
         const bool sick = p.card.IsCreature() && p.entered_this_turn && !p.card.HasKeyword(Keyword::Haste);
-        if (!p.tapped && !sick) { mana_avail += y; }
+        if (!p.tapped && !sick)
+        {
+            mana_avail += y;
+            // A DEFENDER's mana (Overgrown Battlement): tapping it costs an attacker under Arcades / Formation.
+            if (p.card.IsCreature() && p.card.HasKeyword(Keyword::Defender)) { wall_mana += y; }
+        }
     }
     bool arcades_hand = false, land_drop = false, formation_hand = false, land_in_hand = false;
     int gsz_hand = 0;
@@ -27647,9 +27652,11 @@ DecisionProvider::PutPolicy WallsProvider::PutTargetPolicy(const GameState& s, i
     // turn's LAST two mana on GSZ X=1 -> Jaddi, the only DEFENDER at mana value <= 1 (Birds, the other X=1 target, is no
     // defender), so it attacked for 3 next turn under the Arcades / Formation arriving then (and, with Arcades out, drew
     // a card). So Jaddi stays wherever it is the cheapest defender that fits: (J1) A <= 2 -- GSZ cannot reach a 0/4
-    // defender (X = 2 needs 3); (J2) the one mana Jaddi saves over a 0/4 is spent: A - 2 is exactly a sum of other hand
-    // spells' costs (Arcades + Jaddi at 6, Birds + Jaddi at 3, a second GSZ at X = 1 / 2 / 4); (J3) no Wall of Blossoms /
-    // Overgrown Battlement is left in the library. Pruned only where a 0/4 defender (Blossoms: + a card; Battlement: +
+    // defender (X = 2 needs 3); (J2) the one mana Jaddi saves over a 0/4 is spent: some sum s of other hand spells' costs
+    // (Arcades + Jaddi at 6, Birds + Jaddi at 3, a second GSZ at X = 1 / 2 / 4) fits beside Jaddi (s + 2 <= A) but not
+    // beside a 0/4 without tapping a wall that would attack (s + 3 > A - W, W = the untapped defenders' mana: Overgrown
+    // Battlement's; d5 s8302001 gi18 T4: Arcades + GSZ -> Jaddi with Battlement left to attack for 4); (J3) no Wall of
+    // Blossoms / Overgrown Battlement is left in the library. Pruned only where a 0/4 defender (Blossoms: + a card; Battlement: +
     // mana) is payable and the spare mana buys nothing. A RESTRICTION (the search branches over everything else).
     bool jaddi_pruned = false;
     if (nojad && mana_avail >= 3)
@@ -27681,8 +27688,12 @@ DecisionProvider::PutPolicy WallsProvider::PutTargetPolicy(const GameState& s, i
                 const int mv = d->card.m_mana_cost.ManaValue();
                 if (mv > 0 && mv < 64) { reach |= reach << mv; }
             }
-            const int spare = mana_avail - 2;
-            const bool spent = spare < 64 && ((reach >> spare) & 1ull) != 0;
+            // s in (A - W - 3, A - 2]: Jaddi + s fits; a 0/4 + s would need a wall's mana (or more than we have).
+            bool spent = false;
+            for (int sum = std::max(0, mana_avail - wall_mana - 2); sum <= mana_avail - 2 && sum < 64; ++sum)
+            {
+                if (((reach >> sum) & 1ull) != 0) { spent = true; break; }
+            }
             jaddi_pruned = !spent;
         }
     }
