@@ -1,5 +1,23 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Halberdier landed; Bloom-white Ponder trial (2026-12-03 09:53 UTC):**
+Halberdier double-blue bank landed through the push queue as `8d7d06275`.
+The separate `wip/wf-ponder-bloom-white` branch rebased onto that landing;
+its source/test commit is `ac3a897c6`. Source-matched PGO `SRC_TREE` is
+`66ed954141363711c0a199ba3299daf1f8f5f8a5`. On the final Release
+source, exact seed `30126273` T5 moved **6→2** actionable misses with zero
+oracle gaps and identical game output, and the focused test passed **45**
+assertions. The full Release unit suite passed **4,551/4,551**. Same-binary
+PGO oracle A/B on games 126,000–130,999 moved **68→64** actionable misses:
+exactly four seed-30126273 Ponder drops removed, zero added signatures, the
+same two baseline oracle gaps in both arms, and oracle-on/off play identity.
+Direct shipped play was byte-identical in all 5,000 games: average **4.2212**,
+digest `39a035d5c2ff64bb`, and **122,801,360** search units in both arms.
+Independent games 131,000–135,999 are running. The full pooled/scoped gates
+and landing remain pending. The two remaining seed-30126273 misses are a
+Brainstorm-root payment and a cast-order line; investigate them separately
+after this scoped Ponder trial.
+
 **Halberdier queue head ready to land (2026-12-03 09:12 UTC):** Branch
 `wip/wf-halberdier-double-blue` rebased cleanly onto shared tip
 `e77f1430f`; source/test commit is now `f603d44ae`. The final Release
