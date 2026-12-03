@@ -31,7 +31,9 @@ smoke **271 passed, zero failed/new**, viewer **1,032** references with zero
 drift, divergence, or contract failures, and both required games strictly
 beaten. Regression was **412 passed, 22 failed, zero new**; all 22 FAIL
 lines were byte-identical to the prior fetched-Vents gate, with Worldfire
-passing. Next: all-worktree reference scan and queue landing.
+passing. The pre-push reference safety scan passed all **340**
+checkouts/worktrees. Next: queue landing and an official fresh Worldfire
+ledger on games **156000–160999**.
 
 **Fetched-Vents first-Ponder landing (2026-12-03 19:47 UTC):**
 The fresh 146000–150999 ledger record landed as `b757f6ad7`. Branch
