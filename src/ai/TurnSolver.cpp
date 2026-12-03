@@ -40454,6 +40454,11 @@ static bool WfSongHalberdierCantripOrderOn()
     static const bool on = EnvOn("MTG_WF_SONG_HALBERDIER_PONDER_ORDER", true); // DEFAULT ON; =0 removes the sibling
     return on;
 }
+static bool WfSongHalberdierTwoBlueOrderOn()
+{
+    static const bool on = EnvOn("MTG_WF_SONG_HALBERDIER_TWO_BLUE_ORDER", true); // DEFAULT ON; =0 removes this sibling
+    return on;
+}
 static bool WfBrainstormBlueBankOn()
 {
     static const bool on = EnvOn("MTG_WF_BRAINSTORM_BLUE_BANK", true); // DEFAULT ON; =0 restores the old plan set
@@ -40529,12 +40534,13 @@ static void AppendWfSongHalberdierCantripOrderSignature(std::string& sig, const 
     {
         if (a.kind == Action::Kind::CastFromHand && a.card_name == "Seething Song") { order += 'S'; }
         else if (a.kind == Action::Kind::CastFromHand && a.card_name == "Ponder") { order += 'P'; }
+        else if (a.kind == Action::Kind::CastFromHand && a.card_name == "Preordain") { order += 'D'; }
         else if (a.kind == Action::Kind::CastFromHand && a.card_name == "Brainstorm") { order += 'B'; }
         else if (a.kind == Action::Kind::CastFromHand && a.card_name == "Keldon Halberdier") { order += 'H'; }
         else if (a.kind == Action::Kind::Suspend && a.card_name == "Lotus Bloom") { order += 'L'; }
         else { return; }
     }
-    if (order == "SHP" || order == "SHPL")
+    if (order == "SHP" || order == "SHPL" || (WfSongHalberdierTwoBlueOrderOn() && order == "SHD"))
     { sig += "|wf-song-halb:" + order; }
 }
 
@@ -91649,7 +91655,8 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
     }
     if (TopTutorDrawOrderOn()) { AppendTopTutorDrawOrderSignature(sig, p.actions); }
     if (WfPonderOvermasterOrderOn()) { AppendWfPonderOvermasterSignature(sig, p.actions); }
-    if (WfSongHalberdierCantripOrderOn()) { AppendWfSongHalberdierCantripOrderSignature(sig, p); }
+    if (WfSongHalberdierCantripOrderOn() || WfSongHalberdierTwoBlueOrderOn())
+    { AppendWfSongHalberdierCantripOrderSignature(sig, p); }
     return sig;
 }
 
@@ -96178,6 +96185,45 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 }
             }
         }
+        std::optional<TurnSolver::Plan> wf_song_halberdier_two_blue_variant;
+        if (WfSongHalberdierTwoBlueOrderOn() && g_searched_play && !HumanPlayActive()
+            && !plan.searched_order && plan.land_to_play.empty() && plan.actions.size() == 3
+            && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0)
+        {
+            bool bloom = false, mistrise = false, vents = false;
+            for (const Permanent& p : state.battlefield)
+            {
+                if (p.controller_index != state.active_player_index || p.tapped || p.def_absent) { continue; }
+                bloom |= p.card.m_name == "Lotus Bloom";
+                mistrise |= p.card.m_name == "Mistrise Village";
+                vents |= p.card.m_name == "Steam Vents";
+            }
+            if (bloom && mistrise && vents)
+            {
+                int song = -1, halberdier = -1, cantrip = -1;
+                bool other = false;
+                for (int i = 0; i < 3; ++i)
+                {
+                    const Action& a = plan.actions[static_cast<std::size_t>(i)];
+                    if (a.kind != Action::Kind::CastFromHand) { other = true; break; }
+                    if (a.card_name == "Seething Song" && song < 0) { song = i; }
+                    else if (a.card_name == "Keldon Halberdier" && halberdier < 0) { halberdier = i; }
+                    else if ((a.card_name == "Ponder" || a.card_name == "Preordain") && cantrip < 0)
+                    { cantrip = i; }
+                    else { other = true; break; }
+                }
+                if (!other && song >= 0 && halberdier >= 0 && cantrip >= 0
+                    && !(song == 0 && halberdier == 1 && cantrip == 2))
+                {
+                    wf_song_halberdier_two_blue_variant = plan;
+                    wf_song_halberdier_two_blue_variant->actions = {
+                        plan.actions[static_cast<std::size_t>(song)],
+                        plan.actions[static_cast<std::size_t>(halberdier)],
+                        plan.actions[static_cast<std::size_t>(cantrip)]};
+                    wf_song_halberdier_two_blue_variant->searched_order = true;
+                }
+            }
+        }
         plans.push_back(std::move(plan));
         if (tutor_variant)
         {
@@ -96203,6 +96249,13 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         if (wf_song_halberdier_variant)
         {
             plans.push_back(std::move(*wf_song_halberdier_variant));
+            workctr::Inc(workctr::kPlanEmit);
+            if (gefcensus::On()) { gefcensus::g_emitted.fetch_add(1, std::memory_order_relaxed); }
+            if (ds_on_push) { ds_on_push(); }
+        }
+        if (wf_song_halberdier_two_blue_variant)
+        {
+            plans.push_back(std::move(*wf_song_halberdier_two_blue_variant));
             workctr::Inc(workctr::kPlanEmit);
             if (gefcensus::On()) { gefcensus::g_emitted.fetch_add(1, std::memory_order_relaxed); }
             if (ds_on_push) { ds_on_push(); }
@@ -98231,7 +98284,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         }
         if (TopTutorDrawOrderOn()) { AppendTopTutorDrawOrderSignature(sig, p.actions); }
         if (WfPonderOvermasterOrderOn()) { AppendWfPonderOvermasterSignature(sig, p.actions); }
-        if (WfSongHalberdierCantripOrderOn()) { AppendWfSongHalberdierCantripOrderSignature(sig, p); }
+        if (WfSongHalberdierCantripOrderOn() || WfSongHalberdierTwoBlueOrderOn())
+        { AppendWfSongHalberdierCantripOrderSignature(sig, p); }
         return sig;
     };
     // The autonomous signature goes through the arena builder (identical string, see PlanSigFastOn);
