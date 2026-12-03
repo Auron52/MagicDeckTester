@@ -14,9 +14,10 @@ Release, candidate PGO, and the already-landed source's PGO each produced
 the prior Release digest `bfbec81de533b50e` and 785,987 work units,
 so the pooled difference is consistent with timing of the row's 10 ms
 budget under concurrent load. Ground-truth logs: **1,574 consistent**, zero
-stale or missing. The source has not changed after the exact replay,
-unit suite, PGO A/B, and full gate. Reference scan and queue landing are
-next.
+stale or missing. The reference safety scan passed **335** checkouts and
+worktrees, with every untracked or modified reference protected. The
+source has not changed after the exact replay, unit suite, PGO A/B, and
+full gate. Queue-head validation and landing are next.
 
 **Brainstorm-root Bloom-white candidate (2026-12-03 11:43 UTC):** Branch
 `wip/wf-brainstorm-bloom-white` at `cc00899a5` contains source/test commit
