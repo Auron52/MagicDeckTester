@@ -9,8 +9,10 @@ failure. Full regression was **412 pass, 22 fail, 0 new**; every Worldfire
 row passed. All 22 FAIL keys and complete FAIL lines match the prior
 Ponder/Brainstorm/Tutor gate exactly. Ground-truth logs were **1,574
 consistent**, zero stale or missing. Branch
-`wip/wf-song-halberdier-two-blue-order` is at the push queue head; the
-all-worktree reference scan and landing remain.
+`wip/wf-song-halberdier-two-blue-order` is at the push queue head. The
+reference safety scan passed **338** checkouts/worktrees, with every
+untracked or modified reference protected. The fetched shared tip remains
+`d2fe8a41f`, a direct ancestor; queue landing remains.
 
 **Song/Halberdier two-blue order candidate (2026-12-03 17:14 UTC):**
 The official fresh 141000–145999 ledger record landed as `d2fe8a41f`.
