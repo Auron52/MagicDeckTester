@@ -1,5 +1,21 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Bloom-white Ponder queue-head validation (2026-12-03 10:36 UTC):** The
+branch is at the push-queue head, and the fetched shared tip is still the
+Halberdier landing `8d7d06275`, its direct ancestor. The full pooled
+Release gate on this source passed **696/696 scenarios**, **271/271 smoke**,
+both required suboptimal games, and **1,032/1,032** strict viewer references
+with zero play drift, board divergence, enumeration gaps, or contract failures.
+Full regression was **412 pass, 22 fail, 0 new**; all 22 non-Worldfire FAIL
+lines were byte-identical to the predecessor's full-gate FAIL lines, and all
+Worldfire rows passed. The scoped gate passed **3/3 Worldfire smoke**,
+**6/6 Worldfire regression**, and **10/10 strict Worldfire references** with
+zero drift/gap/contract failure. The reference safety scan passed **334**
+checkouts/worktrees; ground-truth logs were **1,574 consistent, zero
+stale/missing**. Full **4,551/4,551** Release units and the paired oracle
+evidence are recorded below. Land through `python3 scripts/push_queue.py land`
+next. No source changed after these gates.
+
 **Halberdier landed; Bloom-white Ponder trial (2026-12-03 09:53 UTC):**
 Halberdier double-blue bank landed through the push queue as `8d7d06275`.
 The separate `wip/wf-ponder-bloom-white` branch rebased onto that landing;
