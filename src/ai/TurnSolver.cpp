@@ -9591,6 +9591,9 @@ struct SameTurnReducerCounts
     // printed subtype -- its type is decided at ETB and predicted here off the same shared helper.
     std::unordered_map<uint16_t, int> sub;
     std::unordered_map<uint16_t, int> sub_creature;
+    // Eye of Ugin (reduces_spell_subtype_colorless_only): discounts only COLORLESS spells of the subtype.
+    // A land, so it never sits in a cast subset today; priced exactly should one ever do.
+    std::unordered_map<uint16_t, int> sub_colorless;
     std::vector<std::pair<uint16_t, uint16_t>> sub_either;
     // Patrician Geist (reduces_graveyard_cast_generic) entering this plan, summed: discounts each
     // GRAVEYARD cast in the subset that resolves after it. A graveyard cast that TRAILS (the trailing pass
@@ -9600,7 +9603,8 @@ struct SameTurnReducerCounts
     int gy_cast = 0;
     std::vector<std::pair<int, int>> gy_cast_keys;
     bool Any() const
-    { return (red + white + blue + black + green) > 0 || !sub.empty() || !sub_creature.empty() || !sub_either.empty() || gy_cast > 0; }
+    { return (red + white + blue + black + green) > 0 || !sub.empty() || !sub_creature.empty() || !sub_colorless.empty()
+          || !sub_either.empty() || gy_cast > 0; }
 };
 
 // The per-copy "{N} less from your graveyard" a plan action puts onto the battlefield: a Patrician Geist
@@ -9654,6 +9658,7 @@ static SameTurnReducerCounts CountSameTurnReducers(const GameState& state,
                 if (!d->params.reduces_spell_subtype_also.empty())
                 { rc.sub_either.emplace_back(id, SubtypeRegistry::Instance().Id(d->params.reduces_spell_subtype_also)); }
                 else if (d->params.reduces_spell_subtype_creature_only) { rc.sub_creature[id] += amt; }
+                else if (d->params.reduces_spell_subtype_colorless_only) { rc.sub_colorless[id] += amt; }
                 else                                                    { rc.sub[id] += amt; }
             }
         }
@@ -9735,6 +9740,17 @@ static int SameTurnReducerDiscountFor(const GameState& state, const SameTurnRedu
             if (dj_printed == cs && !dj->params.reduces_spell_subtype_creature_only)
             { n -= std::max(1, dj->params.reduces_spell_subtype_amount); }
             reducers += n;
+        }
+        if (dj->card.ColorCount() == 0)           // Eye of Ugin: colorless spells only
+        {
+            auto ic = rc.sub_colorless.find(cs);
+            if (ic != rc.sub_colorless.end())
+            {
+                int m = ic->second;
+                if (dj_printed == cs && dj->params.reduces_spell_subtype_colorless_only)
+                { m -= std::max(1, dj->params.reduces_spell_subtype_amount); }
+                reducers += m;
+            }
         }
         if (!dj_is_creature) { continue; }        // Incubator: creature spells only
         auto ic = rc.sub_creature.find(cs);
@@ -78603,7 +78619,12 @@ bool UnpayCollect(const GameState& state, const std::vector<Action>& acts, std::
                 for (int r = 0; r < reps; ++r) { AddManaCost(st.cost, oc); }
                 if (taps && std::find(tap_src.begin(), tap_src.end(), a.sac_source_id) == tap_src.end())
                 { tap_src.push_back(a.sac_source_id); }
-                if (a.ability_mode == Action::AbilityMode::TapTutorPut || TurnSolver::IsLandSearchActivation(a))
+                // Eye of Ugin's to-hand search puts no land: it adds nothing to the supply and, as a tutor,
+                // opens a mid-line continuation (the found card re-decides the rest of the turn).
+                if (a.ability_mode == Action::AbilityMode::TapTutorPut && a.def != nullptr
+                    && a.def->params.tap_tutor_put_to_hand)
+                { st.bp = true; }
+                else if (a.ability_mode == Action::AbilityMode::TapTutorPut || TurnSolver::IsLandSearchActivation(a))
                 { st.supply = land_credit; st.bp = summit; }   // the fetched land (drawing under a watcher)
                 else if (a.ability_mode == Action::AbilityMode::TapTreasure) { st.supply = 1; }
                 break;
@@ -82524,6 +82545,11 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // and every free cast (cascade_free recursion) reaches this block. 0 for every other card.
         for (int xt = 0; xt < def.params.cast_trigger_extra_turns; ++xt)
         { ResolveCastTriggerExtraTurn(state, def.card.m_name.str()); }
+        // Kozilek, Butcher of Truth's cast-trigger draw (executor twin: TriggerKind::CastDraw), before the spell.
+        if (def.params.cast_trigger_draw > 0)
+        {
+            ResolveCastTriggerDraw(state, state.active_player_index, def.params.cast_trigger_draw, def.card.m_name.str());
+        }
         // Decimator of the Provinces' team pump (executor twin: TriggerKind::CastTeamPump). The spell is not on
         // the battlefield yet and an emerge victim is already gone -- both by construction, as there.
         if (def.params.cast_trigger_team_pump_power > 0 || def.params.cast_trigger_team_pump_tough > 0)
@@ -91305,7 +91331,8 @@ static bool TapTutorPutTargetTagged(const Action& act)
     if (act.kind != Action::Kind::ActivatePermAbility || act.ability_mode != Action::AbilityMode::TapTutorPut)
     { return false; }
     const CardDefinition* d = act.def ? act.def : CardDatabase::Instance().LookupInterned(act.card_name);
-    return d != nullptr && d->params.tap_tutor_put_return_self;
+    // Eye of Ugin (tap_tutor_put_to_hand): WHICH colorless creature comes to hand is the searched axis too.
+    return d != nullptr && (d->params.tap_tutor_put_return_self || d->params.tap_tutor_put_to_hand);
 }
 
 // EVERY {X} CAST KEYS ITS X IN THE SIGNATURE (#XV, both builders; 2026-11-26). The signature used to key an X only
@@ -100646,6 +100673,20 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
             // as a play change.
             else if (td && BpPutInHandEnabled() && BpHandEntryEnabled())
             { mask |= 1 << 10; }
+        }
+        // Eye of Ugin's "{7},{T}: search for a colorless creature card, put it into your HAND" (TapTutorPut +
+        // tap_tutor_put_to_hand; Keep Mana 2026-12-03). The find is a mid-phase hand entry that arms site 10
+        // through MTG_BP_HAND_ENTRY's section route, and the found Eldrazi is castable the same phase -- the
+        // Emrakul loop IS "tutor, then cast it" (USER: "once the deck can produce 20 mana with Eye of Ugin out we
+        // have an Emrakul loop"). Unmarked, the continuation had no host inside the search window, so a searched
+        // rollout applied the tutor and stopped: the Emrakul sat in hand and the loop slipped a round (rollout
+        // round 6 vs executor round 5 on the USER's minimal boards). The fail-to-find puts nothing in hand. Every
+        // put-route TapTutorPut (Seahunter, Maze's End, Clancaller) lacks the param, so their plans are unchanged.
+        if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::TapTutorPut
+            && a.tutor_target.str() != kTutorDeclineTarget && BpPutInHandEnabled() && BpHandEntryEnabled())
+        {
+            const CardDefinition* td = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+            if (td && td->params.tap_tutor_put_to_hand) { mask |= 1 << 10; }
         }
         // Site 3, the acquisition family's NON-CAST route: Garth's conjure-and-cast reaches
         // Braingeyser (draw X) and Regrowth (graveyard -> hand), and its arming (ApplyPlanDirect,
@@ -147087,8 +147128,10 @@ static std::string LineSummaryOfPlan(const TurnSolver::Plan& p, const GameState*
         {
             cast_names.push_back(a.tutor_target.str() == kTutorDeclineTarget
                 ? a.card_name + ": search library, fail to find, shuffle"
-                : a.card_name + ": put " + a.tutor_target.str()
-                    + " from library onto battlefield");
+                : (a.def != nullptr && a.def->params.tap_tutor_put_to_hand)   // Eye of Ugin
+                    ? a.card_name + ": search for " + a.tutor_target.str() + ", put it into hand"
+                    : a.card_name + ": put " + a.tutor_target.str()
+                        + " from library onto battlefield");
         }
         else if (a.kind == Action::Kind::ActivatePermAbility
                  && a.ability_mode == Action::AbilityMode::TapFight)
@@ -149320,7 +149363,8 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
             else if (a.kind == Action::Kind::ActivatePermAbility
                      && a.ability_mode == Action::AbilityMode::TapTutorPut)
             {
-                addSub(a.card_name + " puts " + a.tutor_target.str(),
+                addSub(a.card_name + ((a.def != nullptr && a.def->params.tap_tutor_put_to_hand)
+                                          ? " finds " : " puts ") + a.tutor_target.str(),
                        a.card_name + " searches", a.tutor_target.str(),
                        a.tutor_target.str(), "tutor");
             }

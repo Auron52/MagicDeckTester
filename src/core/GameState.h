@@ -275,9 +275,11 @@ struct StackEntry
         Ripple,            // RIPPLE N (CR 702.60; Thrumming Stone grants 4): one per instance, pushed ABOVE
                            // the spell by PushCastTriggers; N rides `enchant_target`. Resolved by
                            // EffectHandler::ResolveRippleTrigger (SpellEffects.h "RIPPLE" decides).
-        CastTeamPump       // Decimator of the Provinces' "creatures you control get +P/+T [and trample] until
+        CastTeamPump,      // Decimator of the Provinces' "creatures you control get +P/+T [and trample] until
                            // end of turn" cast trigger (cast_trigger_team_pump_*), re-read off the source's
                            // definition at resolution; ResolveCastTriggerTeamPump (both worlds).
+        CastDraw           // Kozilek, Butcher of Truth's "when you cast this spell, draw four cards"
+                           // (cast_trigger_draw, re-read off the source's definition); ResolveCastTriggerDraw.
     };
     TriggerKind         trigger_kind = TriggerKind::None;  // meaningful on EntryType::Triggered
     bool                is_copy     = false;  // demonstrate copy: resolves its payload but was

@@ -2620,6 +2620,15 @@
     "toughness": null,
     "type_line": "Artifact"
   },
+  "Eye of Ugin": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "Colorless Eldrazi spells you cast cost {2} less to cast.\n{7}, {T}: Search your library for a colorless creature card, reveal it, put it into your hand, then shuffle.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Land"
+  },
   "Ezuri, Renegade Leader": {
     "cmc": 3.0,
     "keywords": [
@@ -4704,6 +4713,17 @@
     "power": "0",
     "toughness": "2",
     "type_line": "Creature — Kor Wizard"
+  },
+  "Kozilek, Butcher of Truth": {
+    "cmc": 10.0,
+    "keywords": [
+      "Annihilator"
+    ],
+    "mana_cost": "{10}",
+    "oracle_text": "When you cast this spell, draw four cards.\nAnnihilator 4 (Whenever this creature attacks, defending player sacrifices four permanents of their choice.)\nWhen Kozilek is put into a graveyard from anywhere, its owner shuffles their graveyard into their library.",
+    "power": "12",
+    "toughness": "12",
+    "type_line": "Legendary Creature — Eldrazi"
   },
   "Kragma Warcaller": {
     "cmc": 5.0,

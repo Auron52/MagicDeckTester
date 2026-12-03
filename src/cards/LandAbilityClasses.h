@@ -67,6 +67,7 @@ inline constexpr std::string_view kSelfGuardKeys[] = {
     "tap_sac_transform_cost", "tap_sac_transform_count", "tap_sac_transform_back_name",
     "tap_sac_transform_untap",                  // Westvale Abbey's transform into Ormendahl (Clerics E)
     "tap_tutor_put_cost", "tap_tutor_put_return_self", "tutor_required_subtype", "tutor_shuffle_after", "tutor_types",
+    "tap_tutor_put_to_hand", "tutor_color",     // Eye of Ugin's {7},{T} colorless-creature search to hand (Keep Mana)
     "alt_win_distinct_named_count", "alt_win_distinct_named_subtype",
     "tap_treasure_cost", "tap_treasure_tap_other_subtype", "tap_damage_cost", "tap_damage_each_opponent",
     "tap_fight_cost", "tap_fight_requires_subtype",  // Contested Cliffs: a non-mana fight activation
@@ -80,6 +81,9 @@ inline constexpr std::string_view kSelfGuardKeys[] = {
     "upkeep_gy_reanimate", "upkeep_gy_reanimate_land_subtype", "upkeep_gy_reanimate_land_threshold",
     "upkeep_gy_reanimate_may", "storage_land", "own_creature_enters_lifegain", "enters_watch_subtypes",
     "no_max_hand_size", "all_nonbasic_land_types",
+    // Eye of Ugin's static "colorless Eldrazi spells you cast cost {2} less" (EffectiveSpellCostImpl clause 2 reads it
+    // off every permanent with no Blood Sun gate; Keep Mana 2026-12-03)
+    "reduces_spell_subtype", "reduces_spell_subtype_amount", "reduces_spell_subtype_colorless_only",
     // "as enters" choices / counters a MANA ability then depends on: dropping the entry leaves a mana ability the
     // engine would still model as working (no chosen colour / type, no counter to remove), so not gated here
     "etb_choose_color", "etb_choose_color_fixed", "chosen_color_adds_basic_land_type", "choose_type_on_enter",

@@ -650,6 +650,9 @@ MANIFEST = {
     # TapTutorPut plan variants as Seahunter -- one per distinct Gate name + fail-to-find (human play gets
     # every name, never the provider's win fold); the return-to-hand is a fixed cost, not a choice.
     "tap_tutor_put_return_self":      ("main_phase",  truthy),
+    # Eye of Ugin (Keep Mana, 2026-12-03): the same TapTutorPut plan variants, the find put into HAND -- one variant per
+    # distinct legal colorless creature name + fail-to-find (human play gets every name).
+    "tap_tutor_put_to_hand":          ("main_phase",  truthy),
     # Guild Summit's ETB "you may tap any number of untapped Gates ... draw a card for each": HOW MANY is
     # the `x_value` prompt (x_kind etb_tap_draw), WHICH Gates the `target` board picks that follow
     # (g_play_loyalty_chooser), both at FireOwnEtbTriggersBody (shared executor + rollout/viewer apply).
@@ -1366,6 +1369,9 @@ INERT_PARAMS = {
     "attack_trigger_reanimate_toughness_lt_self": "Thunderkin Awakener's target filter (printed toughness < its live toughness) -- narrows the gy_return_one candidates, adds no choice",
     "attack_trigger_reanimate_sac_end_step": "Thunderkin Awakener's mandatory delayed sacrifice of the returned object at the next end step -- untargeted, no 'may', no choice",
     "tap_is_life_payment": "Fiery Islet's printed life payment is a mandatory mana-ability cost, not preventable damage; the mana activation is the existing tap action",
+    # ---- Keep Mana phase B (2026-12-03): Kozilek, Eye of Ugin ----
+    "cast_trigger_draw": "Kozilek, Butcher of Truth's 'when you cast this spell, draw four cards' -- MANDATORY cast trigger, no choice (the drawn cards show through the draw sink)",
+    "reduces_spell_subtype_colorless_only": "Eye of Ugin's 'COLORLESS Eldrazi spells' scope of the static cost reduction, no choice",
     # ---- Unpredictable Cyclone phase 2 (2026-10-27) -- PROVISIONAL, pending the user's OK ----
     "cast_trigger_extra_turns": "Emrakul's 'take an extra turn after this one' -- MANDATORY cast trigger, no choice (display only: the turn bar's 'Turn N (extra k)', an event line, extra_turn/turn_seq in the decision JSON)",
     "annihilator": "Annihilator N -- the DEFENDING player's sacrifice (the passive opponent sacrifices oldest first, a fixed rule); not our choice, nothing to surface (event line only)",

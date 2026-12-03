@@ -2366,6 +2366,9 @@ static bool DuplicateCastHasUpside(const GameState& s, int controller,
     // this prune assumes. Card data only -> any deck holding such a legend (Unpredictable Cyclone hard-casting a second
     // Emrakul; the Blood Sun loop). Below the d0 gate like every other upside here.
     if (def.params.cast_trigger_extra_turns > 0) { return true; }
+    // Kozilek, Butcher of Truth's "When you cast this spell, draw four cards": the same shape -- four cards for the
+    // duplicate's cast, kept whatever the legend rule does afterwards.
+    if (def.params.cast_trigger_draw > 0) { return true; }
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != controller) { continue; }
@@ -29304,6 +29307,7 @@ namespace
     const StorageLandsProvider   g_storage_lands;
     const EnchantedEveningProvider g_enchanted_evening;
     const WallsProvider          g_walls;
+    const KeepManaProvider       g_keep_mana;
 }
 
 // Our own damage is useful whenever a gain engine is on the board (see the class comment). Rules
@@ -32206,6 +32210,14 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // the walls' etb_self_draw (Ice-Fang Coatl / Silvergill Adept carry it), Jaddi's landfall_lifegain (Courser),
     // Spara's Headquarters (a triome), the fetch / shock / fast lands.
     bool walls = false;
+    // KEEP MANA (onboarding 2026-12-03). MUST return ABOVE `anti` (Misty Rainforest's fetch_land_types, Nature's Lore's
+    // land search) and `goblin` (Eye of Ugin's reduces_spell_subtype -- a LAND carrier is excluded from that term now,
+    // but the deck must not depend on it). Signature = OR of params carried by no other card, from FOUR different
+    // cards, so a deckbuilding swap cannot lose it: Omnath's retains_unspent_green_mana, Wilderness Reclamation's
+    // end_step_untap_lands, Awakening's each_upkeep_untap_all, Eye of Ugin's reduces_spell_subtype_colorless_only.
+    // EXCLUDED, with reasons: kruphix_banks_mana (Kruphix is in Gods / Landfall), the Eldrazi titans (Cyclone /
+    // Storage Lands / Blood Sun), the fetch / shock / Karoo lands, Search for Tomorrow, Nature's Lore, Exploration.
+    bool keep_mana = false;
     // SPIRITS (W/U(/b) Spirit tribal on Aether Vial; onboarding 2026-11-13). MUST return ABOVE `anti`
     // (Flooded Strand's fetch_land_types), `goblin` (a Spirit dies-watcher such as Millicent's) and
     // `vial && slivers` (Millicent's affinity_for_subtype) -- the archetype-neutral misroute class
@@ -32266,6 +32278,9 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
         { enchanted_evening = true; }
         if (p.defender_attack_grant_cost.has_value() || p.defenders_can_attack || p.mana_per_creature_keyword >= 0)
         { walls = true; }
+        if (p.retains_unspent_green_mana || p.end_step_untap_lands || p.each_upkeep_untap_all
+            || p.reduces_spell_subtype_colorless_only)
+        { keep_mana = true; }
         if (p.spell_exile_opponent_until_mv > 0 || p.landfall_mill_opponent > 0
             || p.landfall_mill_target_player || p.cycling_mill_opponent > 0
             || p.spell_mill_opponent > 0)
@@ -32735,9 +32750,11 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
             fungus = true;
         }
 
+        // reduces_spell_subtype on a LAND (Eye of Ugin, Keep Mana 2026-12-03) is not a tribal reducer: no land
+        // carried the param before, so excluding land carriers moves no existing deck.
         if (p.sac_creature_outlet
             || !p.tap_creates_tokens_per_controlled_subtype.empty()
-            || !p.reduces_spell_subtype.empty()
+            || (!p.reduces_spell_subtype.empty() && !def->card.IsLand())
             || !p.dies_watch_subtype.empty()
             || !p.combat_damage_puts_subtype_from_hand.empty()
             || p.etb_self_creates_tokens > 0)
@@ -32916,6 +32933,9 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Enchanted Evening: FIRST -- its signature is carried by no other deck, so the position is free.
     // Walls: FIRST -- its signature is carried by no other deck (see the flag), and it must beat `anti` (fetchlands)
     // and `stompy` (a scaled mana dork).
+    // Keep Mana: FIRST -- its signature is carried by no other deck (see the flag), and it must beat `anti`
+    // (Misty Rainforest / Nature's Lore) and `goblin` (Eye of Ugin).
+    if (keep_mana)     { return g_keep_mana; }
     if (walls)         { return g_walls; }
     // Clerics: FIRST -- its signature is carried by no other deck, so the position is free, and it must beat
     // `soldiers` (Glowrider) and `critter` (Voice of the Blessed / Heliod), which the full list sets.

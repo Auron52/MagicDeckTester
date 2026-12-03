@@ -15529,6 +15529,55 @@
    }
   },
   {
+   "name": "Eye of Ugin",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Colorless Eldrazi spells you cast cost {2} less to cast.\n{7}, {T}: Search your library for a colorless creature card, reveal it, put it into your hand, then shuffle. [A LAND WITH NO MANA ABILITY: template custom, no `produces` (the Evolving Wilds / Maze of Ith shape), so no mana-source site counts it and the bank fold never taps it; it counts as a land for land drops. Legendary: the legend rule applies (EnforceLegendRule; a second Eye played resolves it). STATIC: reduces_spell_subtype 'Eldrazi' + reduces_spell_subtype_amount 2 + reduces_spell_subtype_colorless_only -- the Goblin Warchief reducer, scaled to {2} and restricted to spells whose DEFINITION is colorless (Card::ColorCount() == 0), in EffectiveSpellCostImpl clause 2 and the same-turn reducer credit (lockstep, both worlds); GENERIC only, floored at 0, stacking per copy (CR 601.2f): Emrakul {15} -> {13}, Ulamog / Kozilek {10} -> {8}; a coloured Eldrazi is not discounted, and neither is any activation (CR 601.2f covers spells only). ACTIVATED: the TapTutorPut route (tap_tutor_put_cost {7}, a {T} mode: once per untap, legal the turn it is played -- lands are never summoning-sick) with tap_tutor_put_to_hand -- the find goes to HAND through the shared PerformTutor (reveal log, the shuffle, HandEntryReason::Tutor, so the mid-turn hand gain opens its continuation and the found Eldrazi can be cast the same main phase). The filter is tutor_types [Creature] + tutor_color 'C' (CardHasColorNamed's 'C' = colorless). WHICH card is SEARCHED: one Action per legal library name (TapTutorPutLibraryCandidate), the target in the plan signature, the provider's TapTutorPutCandidates may only restrict/order it; human play offers every legal name plus fail-to-find (which still shuffles, CR 701.19b). 'Reveal' is information only against the passive opponent.]",
+   "template": "custom",
+   "parameters": {
+    "reduces_spell_subtype": "Eldrazi",
+    "reduces_spell_subtype_amount": 2,
+    "reduces_spell_subtype_colorless_only": true,
+    "tap_tutor_put_cost": "{7}",
+    "tap_tutor_put_to_hand": true,
+    "tutor_types": [
+     "Creature"
+    ],
+    "tutor_color": "C",
+    "tutor_shuffle_after": true
+   }
+  },
+  {
+   "name": "Kozilek, Butcher of Truth",
+   "mana_cost": "{10}",
+   "types": [
+    "Creature"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [
+    "Eldrazi"
+   ],
+   "keywords": [],
+   "power": 12,
+   "toughness": 12,
+   "oracle_text": "When you cast this spell, draw four cards.\nAnnihilator 4 (Whenever this creature attacks, defending player sacrifices four permanents of their choice.)\nWhen Kozilek is put into a graveyard from anywhere, its owner shuffles their graveyard into their library. [Cast trigger: cast_trigger_draw 4 -- a CAST trigger (not Magma Opus's on-resolution cast_draw, not an ETB): pushed above the spell at EVERY cast (EffectHandler::PushCastTriggers, hand casts and PushFreeCast's free casts; TriggerKind::CastDraw) and resolved by the shared ResolveCastTriggerDraw, whose rollout twin is apply_one's inline cast-trigger block -- so the four cards are in hand BEFORE Kozilek resolves, whatever the legend rule does to it afterwards (DuplicateCastHasUpside counts it). A draw from an empty library is the draw loss. The drawn cards are a mid-turn hand gain, so the rest of the turn is re-decided (site 10). Annihilator 4: the annihilator param (Emrakul's) -- at declare attackers the defending player sacrifices four permanents. Graveyard trigger: put_into_graveyard_shuffles_graveyard (Emrakul's) -- the whole graveyard, Kozilek included, is shuffled into the library after the event that moved it (legend rule, discard). Legend rule modelled (keep the oldest).]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "cast_trigger_draw": 4,
+    "annihilator": 4,
+    "put_into_graveyard_shuffles_graveyard": true
+   }
+  },
+  {
    "name": "Ulamog, the Ceaseless Hunger",
    "mana_cost": "{10}",
    "types": [

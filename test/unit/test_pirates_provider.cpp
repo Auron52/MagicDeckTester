@@ -386,6 +386,10 @@ TEST_CASE("Pirates routing: every deck in decks/ resolves exactly as before, Pir
         // Walls (2026-12-01): WallsProvider, routed above stompy/anti on defender_attack_grant_cost /
         // defenders_can_attack / mana_per_creature_keyword (Assault Formation, Arcades, Overgrown Battlement).
         {"Walls", "Walls"},
+        // Keep Mana (2026-12-03): KeepManaProvider, routed above anti/goblin on retains_unspent_green_mana /
+        // end_step_untap_lands / each_upkeep_untap_all / reduces_spell_subtype_colorless_only (Omnath, Wilderness
+        // Reclamation, Awakening, Eye of Ugin). Before its own routing it rode AntiLifegain (Misty Rainforest).
+        {"Keep Mana", "KeepMana"},
     };
 
     namespace fs = std::filesystem;

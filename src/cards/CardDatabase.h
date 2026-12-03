@@ -3354,6 +3354,13 @@ struct CardParams
     //
     bool reduces_spell_subtype_creature_only = false;
 
+    // Eye of Ugin: "COLORLESS Eldrazi spells you cast cost {2} less to cast." The reduction applies only
+    // when the spell's DEFINITION card is colorless (Card::ColorCount() == 0, read off the CardDefinition,
+    // never a zone placeholder whose colour mask is empty). Read by every reducer walk that reads
+    // reduces_spell_subtype (EffectiveSpellCostImpl clause 2, the same-turn reducer credit). Inert (false)
+    // for every other reducer.
+    bool reduces_spell_subtype_colorless_only = false;
+
     // Patrician Geist: "Spells you cast from your graveyard cost {N} less to cast." Per permanent you
     // control carrying it (stacks per copy), GENERIC only, floored at 0 (CR 601.2f), applied to EVERY
     // graveyard cast -- flashback, retrace, a Lurrus-style permission cast -- inside the shared
@@ -5224,6 +5231,11 @@ struct CardParams
     // next turn transition consumes (GameState::AdvanceTurnCounter). Extra turns do NOT advance
     // turn_number (USER 2026-10-26: they do not count toward the turn count). 0 = none.
     int cast_trigger_extra_turns = 0;
+    // Kozilek, Butcher of Truth: "When you cast this spell, draw four cards." A CAST trigger (resolves above
+    // the spell, before it), NOT an on-resolution rider (cast_draw, Magma Opus) and NOT an ETB (etb_self_draw).
+    // Executor: EffectHandler::PushCastTriggers pushes TriggerKind::CastDraw; rollout: apply_one's inline
+    // cast-trigger block. Both resolve through the shared ResolveCastTriggerDraw. 0 = none.
+    int cast_trigger_draw = 0;
     // Extra turns granted when an instant or sorcery RESOLVES, rather than by a cast trigger.
     // The target-player variant also needs a player target carried through the stack.
     int extra_turns_on_resolve = 0;
@@ -5743,6 +5755,12 @@ struct CardParams
     // card, put it onto the battlefield, then shuffle." The return is part of the COST of the
     // TapTutorPut activation (paid at resolution here -- nothing can respond in a goldfish).
     bool                     tap_tutor_put_return_self = false;
+    // Eye of Ugin: "{7}, {T}: Search your library for a colorless creature card, reveal it, put it into your
+    // HAND, then shuffle." The TapTutorPut activation (same emission, liveness, pin and cost rows; the find
+    // is TapTutorPutLibraryCandidate, which honours tutor_color "C" = colorless) whose RESOLUTION puts the
+    // find into hand through the shared PerformTutor (CardDefinition::tap_tutor_hand_spec) instead of onto
+    // the battlefield. false = the put route (Seahunter, Maze's End, Elvish Clancaller).
+    bool                     tap_tutor_put_to_hand = false;
     // "If you control ten or more Gates with different names, you win the game." Checked after the
     // activation's put (and on a fail-to-find). Sets GameState::won_by_effect. Empty / 0 = none.
     std::string              alt_win_distinct_named_subtype;
@@ -6224,6 +6242,10 @@ struct CardDefinition
     // null for every card without the ability. Kept off `params` because tutor_to_top on the SOURCE
     // would make the Grove's own entry search (FireOwnEtbTriggers' tutor ETB).
     std::shared_ptr<const CardParams> activated_tutor;
+    // Eye of Ugin's derived to-hand search spec (tap_tutor_put_to_hand): tutor_to_hand + the source's
+    // tutor_types / tutor_color / tutor_required_subtype. Resolved by PerformTutor (ApplyPermAbility's
+    // TapTutorPut case). Kept apart from activated_tutor, which also opens Sterling Grove's upkeep window.
+    std::shared_ptr<const CardParams> tap_tutor_hand_spec;
     CardParams params;
 };
 

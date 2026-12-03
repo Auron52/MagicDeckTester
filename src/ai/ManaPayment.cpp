@@ -5097,8 +5097,11 @@ static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameStat
             //
             // Urza's Incubator discounts only CREATURE spells of the chosen type; Goblin Warchief
             // and Dragonspeaker Shaman discount any spell carrying the subtype.
+            // Eye of Ugin discounts only COLORLESS Eldrazi spells: `def` is the spell's DEFINITION, so its
+            // colour mask is the printed one (a zone placeholder's would be empty).
             if (subtyped && (!pp.reduces_spell_subtype.empty() || pp.chooses_creature_type)
-                && !(pp.reduces_spell_subtype_creature_only && !def.card.IsCreature()))
+                && !(pp.reduces_spell_subtype_creature_only && !def.card.IsCreature())
+                && !(pp.reduces_spell_subtype_colorless_only && def.card.ColorCount() > 0))
             {
                 // The chosen type (Incubator) or the printed one (Warchief/Dragonspeaker).
                 const uint16_t rs = ReducerSubtypeId(*pd, p);

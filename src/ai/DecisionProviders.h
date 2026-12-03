@@ -5414,6 +5414,26 @@ public:
                                              int max_affordable) const override;
 };
 
+// KEEP MANA (mono-G / Simic-splash mana-retention ramp; onboarding 2026-12-03, docs/design/analysis-Keep Mana.md).
+// An EMPTY derivation of DeckProvider: every judgement hook is Generic's, byte-for-byte. Before its own routing the
+// list rode AntiLifegainProvider by accident (Misty Rainforest's fetch_land_types / Nature's Lore's land search set
+// `anti` alone), which would have imported that deck's one-target fetch prune and lifegain-enabler tutor ranking;
+// that list had no measurement, so the deck starts on Generic behaviour. Routed FIRST: its signature is carried by
+// no other card (SelectDecisionProvider's `keep_mana`), and it must beat `anti` (the fetches) and `goblin` (Eye of
+// Ugin's reduces_spell_subtype, which a LAND carrier no longer sets).
+class KeepManaProvider : public DeckProvider
+{
+public:
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED. A winless-turn bound must price the retained pool (Kruphix / Horizon Stone / Omnath "
+               "keep unspent mana across every step, phase and TURN), every banked untap before the next turn "
+               "(Wilderness Reclamation's end step, Awakening at both upkeeps, the bank fold), Omnath's +1/+1 per "
+               "unspent green, Eye of Ugin's {2} Eldrazi discount and its {7},{T} tutor-to-hand, Kozilek's cast-trigger "
+               "draw four, and Emrakul's extra turns (a kill inside the same round) before claiming no line wins." }; }
+    const char* Name() const override { return "KeepMana"; }
+};
+
 class EnchantedEveningProvider : public DeckProvider
 {
 public:
