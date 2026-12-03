@@ -11,8 +11,15 @@ Brainstorm or Preordain on a ready Bloom, two Steam Vents, and Needle;
 the ordinary order remains. Landed-source exact seed `30157922` T4
 reproduced two APPLY-DROP-ORDER flags. Same-binary Release off/on moved
 **2→0**, with zero gaps, unmodeled choices, or caps. The focused unit passed
-**34/34** assertions. Source-matched Worldfire PGO is building. Next:
-measure fitted games 156000–160999, independent 151000–155999, full pooled
+**34/34** assertions. Source-matched Worldfire PGO is stamped
+`902b1c9d88af5018ec626ac30326d15a098e5801`, and ground-truth logs
+are **1,574 consistent, zero stale/missing**. The fitted off arm on games
+156000–160999 reproduced the official **77** misses with zero gaps and
+oracle play identity. Same-binary PGO on/off moved **77→75**, removing
+exactly the two seed-30157922 T4 APPLY-DROP-ORDER signatures and adding
+zero. Oracle-on/off play was identical in both arms. Shipped average stayed
+**4.2050**, digest `61a3acbeaee906d2`; search units were **114,713,634**
+off and **114,713,931** on. Next: measure independent 151000–155999, full pooled
 gate, reference scan, and queue landing if the evidence holds.
 
 **Rejected fresh-ledger trials (2026-12-03 22:10 UTC):**
