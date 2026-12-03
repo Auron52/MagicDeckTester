@@ -20,9 +20,11 @@ the six seed-30150571 APPLY-DROPs (three Tarn, three Strand), adding zero
 actionable signatures, and retaining the same one preexisting ORACLE-GAP.
 Oracle-on/off play was identical in both arms. Shipped play stayed average
 **4.2224**, digest `86ba244bb4e5cd52`; search units were **120,769,669**
-off and **120,769,775** on. Independent games 141000–145999 are running.
-Next: complete that block, pooled
-regression/viewer gate, ground-truth check, all-worktree reference scan,
+off and **120,769,775** on. Independent games 141000–145999 reported
+**49→49** actionable misses with **zero added or removed signatures**, zero
+ORACLE-GAP, and oracle-on/off play identity in both arms. Ground truth passed
+**1,574 consistent, zero stale/missing**. Next: complete the pooled
+regression/viewer gate and all-worktree reference scan,
 and queue landing if the evidence holds.
 
 **Fresh Worldfire mana-clean after two-blue order landing (2026-12-03 18:13 UTC):**
