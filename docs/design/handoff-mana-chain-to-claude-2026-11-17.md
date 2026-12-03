@@ -1,5 +1,23 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Ponder/Overmaster Bloom-red trial (2026-12-03 13:14 UTC):** The
+Brainstorm-root payment fix landed on the shared branch as `7f56f5a71`.
+Branch `wip/wf-ponder-overmaster-bloom-red` in
+`.claude/worktrees/wf-ponder-overmaster-bloom-red` has committed source/test
+`d1bd08d21` (source tree `148c6d54c518353a82ecb809e60feb738fd43f4e`).
+The default-on `MTG_WF_PONDER_OVERMASTER_BLOOM_RED_BANK` offers the existing
+Bloom-red bank mode for a Ponder-first root plan on ready Island, Steam
+Vents, and Lotus Bloom with Overmaster and Brainstorm visible. The focused
+test passed **32/32** assertions and the full Release unit suite passed
+**4,553/4,553** cases and **3,772,179/3,772,179** assertions. On the final
+Release binary, exact seed `30139378` T7 moved **10→2** actionable misses,
+with zero oracle gaps and oracle-on/off play identity in both arms. The two
+remaining misses are the reverse Overmaster-then-Ponder order, which needs a
+different payment choice; extending this Bloom-red sibling to that order
+added plans but did not reduce them, so it was removed. A source-matched PGO
+build is running; the paired 5,000-game block, independent block, full gate,
+and landing remain next.
+
 **Brainstorm-root queue-head validation (2026-12-03 12:51 UTC):** Branch
 `wip/wf-brainstorm-bloom-white` rebased cleanly onto the shared tip
 `7b63174a0`, which added a Westvale test fix only. The rebased source tree
