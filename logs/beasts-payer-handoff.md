@@ -67,3 +67,19 @@ bash scripts/box_lane.sh --slots 1 --cap-gb 4 -- env MTG_RSS_CAP_GB=4 MTG_TMP_AU
 (MTG_DBG_SEQ=1 adds the walk trace -- huge; filter with awk as in build/scratch/beasts-payer/rep2.sh.)
 The original verify binary is build/scratch/beasts-cost/bin/mtg-dbgcol (+ MTG_EF_TOTAL_CEIL_VERIFY=1
 MTG_SPWF_SUPPLY_VERIFY=1 gives the 15 MISMATCH lines on this game).
+
+## RESOLUTION (agent 2, 2026-12-03): NOT a payer bug -- the hypothesis is refuted
+
+Instrumented the record on re-entry (rep7, `build/scratch/beasts-payer/rep7/err.txt`): on the flagged board
+`prepay_wild_true` is LIVE, not stale -- stamp=21 == PrepayCStampNow (T4 main 1), gheld[G]=2, gtot=1 == float total.
+Its writers in the same lineage: Krosan Warchief {2}{G} drained a float of {G}x5 {C} (Forest under two green Sprawls
++ Contested Cliffs under two Wild Growths) with its generic taking {G}{G} (the {C} held back), leaving {G}{G}{C}
+(gheld G=2, gtot=3); then Kaheera (Cat Beast, Warchief-reduced to {G}{G}) took {G}{G} -> float {C}, gtot=1.
+The credit retry's give-back (SpendFloatingTowardCost step 2b, MTG_PREPAY_WILD_DEFER, default ON) re-assigns the
+Warchief's generic to the {C} that was in that float all along and hands the freed {G} to the new pip. That is a legal
+alternative payment (CR 601.2g-h, 106.1b), so the board IS payable: Warchief {C}{G}+{G}, Kaheera {G}{G}, Sprawl {G}
+from the float onto Stomping Ground (a Forest, green chosen), Stomping tap -> {G}+{G} (CR 605.1b) -> Harbinger {G}{G}.
+8 mana of 8, 6 green pips of 7 green. The earlier "one green source" analysis missed the reassignable generic.
+=> The deleted colour pre-checks (SPWF colour half, ef-total colour half) were UNSOUND: they ignore DEFER credits.
+No engine change; diagnostics stripped (src identical to 203ae31e5); the two board tests were rewritten to pin the
+credit semantics (credit live -> payable; no credit / gtot changed / stale stamp -> not).

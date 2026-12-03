@@ -14243,35 +14243,7 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
             if (_dbg && def.params.is_land_aura)
             { std::fprintf(stderr, "[dbgseq]     aura target=%d reserved=%d\n", a.enchant_target, reserved_host); }
             SpellSubtypePayScope _ssps(&def.card);   // Giada: see the note at the enumeration site
-            // TEMP DIAG (beasts-payer): dump everything around a reserved-host land-Aura payment.
-            static const bool s_tmpdiag = EnvOn("MTG_TMP_AURAPAY_DIAG");
-            GameState _diag_pre;
-            if (s_tmpdiag && reserved_host > 0) { _diag_pre = cp; }
             bool paid_ok = TapForCostDirect(cp, ec, def.card.IsCreature());
-            if (s_tmpdiag && reserved_host > 0)
-            {
-                auto pp = [](const char* tag, const ManaPool& m)
-                { std::fprintf(stderr, " %s{w%d u%d b%d r%d g%d c%d *%d}", tag, m.white, m.blue, m.black, m.red, m.green, m.colorless, m.wild); };
-                std::fprintf(stderr, "[auradiag] %s ok=%d cost g%d W%d U%d B%d R%d G%d C%d hyb%d twob%d xp%d snow%d | line g%d W%d U%d B%d R%d G%d C%d |",
-                             def.card.m_name.str().c_str(), paid_ok ? 1 : 0, ec.generic, ec.white, ec.blue, ec.black, ec.red, ec.green,
-                             ec.colorless, ec.hybrid_count, ec.twobrid_count, ec.x_pips, ec.snow_pips,
-                             g_line_unpaid_cost.generic, g_line_unpaid_cost.white, g_line_unpaid_cost.blue, g_line_unpaid_cost.black,
-                             g_line_unpaid_cost.red, g_line_unpaid_cost.green, g_line_unpaid_cost.colorless);
-                pp("fpre", _diag_pre.floating_mana); pp("fpost", cp.floating_mana);
-                pp("cpre", _diag_pre.floating_creature_mana); pp("cpost", cp.floating_creature_mana);
-                pp("bpre", _diag_pre.floating_bigspell_mana); pp("bpost", cp.floating_bigspell_mana);
-                std::fprintf(stderr, " haste %d->%d prepay_c %d->%d (stamp %d) cco %d | bf:", _diag_pre.floating_haste_c, cp.floating_haste_c,
-                             _diag_pre.floating_prepay_c, cp.floating_prepay_c, _diag_pre.floating_prepay_c_stamp, _diag_pre.floating_cco_wild);
-                for (std::size_t i = 0; i < cp.battlefield.size(); ++i)
-                {
-                    const Permanent& q = cp.battlefield[i];
-                    const bool was = i < _diag_pre.battlefield.size() ? _diag_pre.battlefield[i].tapped : false;
-                    std::fprintf(stderr, " %s#%d c%d%s%s%s cc%d", q.card.m_name.str().c_str(), q.card.m_number, q.controller_index,
-                                 was ? "(T)" : "", q.tapped ? "->T" : "", q.aura_attached_to ? ("@" + std::to_string(q.aura_attached_to)).c_str() : "",
-                                 q.chosen_color);
-                }
-                std::fprintf(stderr, " | life %d->%d\n", _diag_pre.players[cp.active_player_index].life, cp.players[cp.active_player_index].life);
-            }
             if (reserved_host > 0)
             {
                 SetPermTapped(cp, cp.active_player_index, reserved_host, false);
@@ -71127,40 +71099,7 @@ bool TapForCostDirect(GameState& state, const ManaCost& cost_in, bool for_creatu
                      cost_in.generic, cost_in.white, cost_in.blue, cost_in.black, cost_in.red, cost_in.green,
                      cost_in.colorless, f.white, f.blue, f.black, f.red, f.green, f.colorless, f.wild);
     }
-    // TEMP DIAG (beasts-payer): a {C} spent on a bill with no generic and no {C} pip is a colour violation.
-    static const bool s_cdiag = EnvOn("MTG_TMP_AURAPAY_DIAG");
-    const ManaPool _cd_f0 = state.floating_mana;
-    const bool _cd_arm = s_cdiag && cost_in.generic == 0 && cost_in.colorless == 0 && _cd_f0.colorless > 0;
-    std::vector<Permanent> _cd_bf;
-    std::unique_ptr<GameState> _cd_pre;
-    if (_cd_arm) { _cd_bf = state.battlefield; _cd_pre = std::make_unique<GameState>(state); }
     const bool ok = TapForCostShared(state, cost_in, for_creature, nullptr, /*honor_legacy_cco=*/true);
-    if (_cd_arm && ok && state.floating_mana.colorless < _cd_f0.colorless)
-    {
-        std::fprintf(stderr, "[cdiag] {C} paid %s: f{w%d u%d b%d r%d g%d c%d *%d}->{w%d u%d b%d r%d g%d c%d *%d} line=%s cre=%d nest_flags | bf:",
-                     cost_in.ToString().c_str(), _cd_f0.white, _cd_f0.blue, _cd_f0.black, _cd_f0.red, _cd_f0.green, _cd_f0.colorless, _cd_f0.wild,
-                     state.floating_mana.white, state.floating_mana.blue, state.floating_mana.black, state.floating_mana.red,
-                     state.floating_mana.green, state.floating_mana.colorless, state.floating_mana.wild,
-                     g_line_unpaid_cost.ToString().c_str(), for_creature ? 1 : 0);
-        for (std::size_t i = 0; i < state.battlefield.size(); ++i)
-        {
-            const Permanent& q = state.battlefield[i];
-            if (q.controller_index != state.active_player_index) { continue; }
-            const bool was = i < _cd_bf.size() && _cd_bf[i].card.m_number == q.card.m_number ? _cd_bf[i].tapped : false;
-            std::fprintf(stderr, " %s#%d%s%s", q.card.m_name.str().c_str(), q.card.m_number, was ? "(T)" : "", q.tapped && !was ? "->T" : "");
-        }
-        std::fprintf(stderr, "\n");
-        static int s_cd_replays = 0;
-        if (s_cd_replays++ < 3)
-        {
-            extern thread_local bool g_cdiag_trace;
-            g_cdiag_trace = true;
-            GameState again = *_cd_pre;
-            const bool ok2 = TapForCostShared(again, cost_in, for_creature, nullptr, true);
-            g_cdiag_trace = false;
-            std::fprintf(stderr, "[cdtrace] replay ok=%d\n", ok2 ? 1 : 0);
-        }
-    }
     if (g_tapdbg_oracle_apply > 0 && std::getenv("MTG_TAPDBG"))
     {
         std::fprintf(stderr, "[tapdbg] TFCD -> %d tapped:", ok ? 1 : 0);
