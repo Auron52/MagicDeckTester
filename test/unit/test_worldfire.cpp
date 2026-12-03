@@ -546,6 +546,38 @@ TEST_CASE("worldfire: two blue lands keep Song Halberdier before either cantrip"
     CHECK(preordain);
 }
 
+TEST_CASE("worldfire: two Vents search Song Halberdier before Brainstorm or Preordain")
+{
+    if (!EnvOn("MTG_WF_SONG_HALBERDIER_VENTS_ORDER", true)) { return; }
+    WorldfireProvider prov;
+    GameState s = WFTutorBase(0);
+    s.m_provider = &prov;
+    s.turn_number = 4;
+    s.players[0].lands_played_this_turn = 1;
+    WFPut(s, "Steam Vents", 54);
+    WFPut(s, "Steam Vents", 55);
+    WFPut(s, "Sandstone Needle", 41);
+    s.battlefield.back().counters.Add(Counter::Type::Depletion, 2);
+    WFPut(s, "Lotus Bloom", 14);
+    s.players[0].hand = {WFCard("Seething Song", 30), WFCard("Keldon Halberdier", 31),
+                         WFCard("Brainstorm", 32), WFCard("Preordain", 33)};
+    const bool saved = g_searched_play;
+    TurnSolver::SetSearchedPlay(true);
+    const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+    TurnSolver::SetSearchedPlay(saved);
+    bool brainstorm = false, preordain = false;
+    for (const auto& p : plans)
+    {
+        if (!p.searched_order || !p.land_to_play.empty() || p.actions.size() != 3
+            || p.actions[0].card_name != "Seething Song"
+            || p.actions[1].card_name != "Keldon Halberdier") { continue; }
+        brainstorm |= p.actions[2].card_name == "Brainstorm";
+        preordain |= p.actions[2].card_name == "Preordain";
+    }
+    CHECK(brainstorm);
+    CHECK(preordain);
+}
+
 TEST_CASE("worldfire: Bloom and Needle search Ponder Preordain before Song")
 {
     if (!EnvOn("MTG_WF_PONDER_PREORDAIN_SONG_ORDER", true)) { return; }
