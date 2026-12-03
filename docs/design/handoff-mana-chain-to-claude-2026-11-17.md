@@ -1,6 +1,6 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
-**Ponder/Preordain before Song candidate (2026-12-03 20:20 UTC):**
+**Ponder/Preordain before Song landing (2026-12-03 21:33 UTC):**
 The fresh ledger landed as `fc59ac604`. Branch
 `wip/wf-ponder-preordain-song-order` in
 `.claude/worktrees/wf-ponder-preordain-song-order` has source/test commit
@@ -32,8 +32,21 @@ drift, divergence, or contract failures, and both required games strictly
 beaten. Regression was **412 passed, 22 failed, zero new**; all 22 FAIL
 lines were byte-identical to the prior fetched-Vents gate, with Worldfire
 passing. The pre-push reference safety scan passed all **340**
-checkouts/worktrees. Next: queue landing and an official fresh Worldfire
-ledger on games **156000–160999**.
+checkouts/worktrees. Queue landing succeeded as `fe3e49a9d` on shared
+`phase-1-2-deck-analyzer`. Official fresh Worldfire games **156000–160999**
+ran as `codex-worldfire-post-pond-preord-song-20261203`.
+
+**Fresh Worldfire mana-clean after Ponder/Preordain order landing (2026-12-03 21:39 UTC):**
+Official games **156000–160999** on source-matched PGO reported **77** issues:
+62 APPLY-DROP and 15 APPLY-DROP-ORDER, with zero ORACLE-GAP, UNMODELED, or
+CAPPED flags and byte-identical oracle-on/off play. The largest fresh
+cluster is seed `30160050` T5 with 13 flags (Song/Ponder/Brainstorm plus
+fetched Island and Bloom payment); seeds `30156815` and `30160565` T3 have
+eight each. Report:
+`logs/mana_clean/codex-worldfire-post-pond-preord-song-20261203/report.md`;
+ledger: `test/mana_clean.json`. Next: land this ledger-only commit, inspect
+the top clusters, and measure one scoped fix. The next fresh block after a
+fix is **161000–165999**.
 
 **Fetched-Vents first-Ponder landing (2026-12-03 19:47 UTC):**
 The fresh 146000–150999 ledger record landed as `b757f6ad7`. Branch

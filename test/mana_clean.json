@@ -20561,6 +20561,47 @@
      "seed": 30151000,
      "src": "aafa6d986d5aab1a873064127caaf8e22b41b44d",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 62,
+      "APPLY-DROP-ORDER": 15,
+      "CONTINUATION-DIFFERS": 3431,
+      "DOMINATED-LAND": 9542,
+      "DROP-COVERED": 8392,
+      "PHANTOM": 145361
+     },
+     "commit": "fe3e49a9d66a20d015fdddc1eeefeb5894afcf53",
+     "date": "2026-12-03T21:38:19Z",
+     "decisions": 56739,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 156000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 77,
+     "life_breakpoints": [],
+     "ms_off": 4028226,
+     "ms_on": 5577442,
+     "report": "logs/mana_clean/codex-worldfire-post-pond-preord-song-20261203/report.md",
+     "run": "codex-worldfire-post-pond-preord-song-20261203",
+     "seed": 30156000,
+     "src": "bc4f21919672c3ed06e181dea94286f01e348e09",
+     "verdict": "issues"
     }
    ]
   },
