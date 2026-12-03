@@ -1378,8 +1378,10 @@ bool ApplyKruphixBankTap(GameState& state, int source_id, char face);
 // an attacker). Returns the number of sources tapped; 0 (nothing touched) for every deck without a retainer.
 // `log` (executor only) gets one line per bank event with the amount.
 class GameLogger;
+// `pure_green_lands` (the pre-combat bank with a main 2 coming): only lands whose every face is {G} and that carry
+// no non-mana ability (CardDefinition::land_ungated_ability empty).
 int BankFoldTapAll(GameState& state, bool green_only, bool skip_creatures, GameLogger* log = nullptr,
-                   const char* why = "bank");
+                   const char* why = "bank", bool pure_green_lands = false);
 // OUR end step: once per Wilderness Reclamation (`end_step_untap_lands`), bank, then "untap all lands you control".
 void PerformEndStepUntapAndBank(GameState& state, GameLogger* log = nullptr);
 // Awakening (`each_upkeep_untap_all`), "At the beginning of each upkeep, untap all creatures and lands": once per
@@ -1387,10 +1389,11 @@ void PerformEndStepUntapAndBank(GameState& state, GameLogger* log = nullptr);
 void PerformUpkeepUntapAll(GameState& state, bool opponent_upkeep, GameLogger* log = nullptr);
 // Just before OUR untap step (before its CrossManaBoundary), in both worlds.
 void PerformPreUntapBank(GameState& state, GameLogger* log = nullptr);
-// The main-1 -> combat boundary of a single-main game (no uses_second_main, attack untap or attack dig) in which
-// we control an Omnath-pump creature: bank the free GREEN non-creature sources BEFORE the boundary's
-// CrossManaBoundary, so the green rides into combat as +1/+1 each (MTG_BANK_FOLD_PRECOMBAT, default ON). Call it
-// only for the REGULAR combat.
+// The main-1 -> combat boundary (no attack untap or attack dig) in which we control an Omnath-pump creature: bank
+// the free GREEN non-creature sources BEFORE the boundary's CrossManaBoundary, so the green rides into combat as
+// +1/+1 each (MTG_BANK_FOLD_PRECOMBAT, default ON). When a main 2 will be offered (uses_second_main, or human /
+// claude-play) only the pure-{G} lands with no other ability are banked, so a dual keeps its other face for main 2.
+// Call it only for the REGULAR combat.
 void PerformPreCombatGreenBank(GameState& state, GameLogger* log = nullptr);
 // The per-source BankManaTap menu (TurnSolver's Kruphix enumeration): offered only with MTG_BANK_FOLD=0 (USER
 // 2026-12-03: no per-land prompt, not in the search and not in the viewer).

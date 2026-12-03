@@ -208,16 +208,29 @@ TEST_CASE("Keep Mana: with Omnath alone the fold taps only green sources, choosi
     CHECK(s.floating_mana.green == 2);
 }
 
-TEST_CASE("Keep Mana: the pre-combat green fold feeds Omnath in a single-main game only, never tapping creatures")
+TEST_CASE("Keep Mana: the pre-combat green fold feeds Omnath, never tapping creatures; a main 2 keeps duals untapped")
 {
     GameState s = Base();
     s.battlefield.push_back(OnBoard("Omnath, Locus of Mana", 80));
     s.battlefield.push_back(OnBoard("Forest", 81));
     s.battlefield.push_back(OnBoard("Simic Growth Chamber", 82));   // {G}{U} bundle: G kept, U lost at the boundary
+    // A main 2 is coming (uses_second_main here; human / claude-play take the same branch through HumanPlayActive):
+    // only the pure-{G} land is banked -- the Chamber keeps its {U} for main 2 (claude-play sweep, seed 77015).
     s.uses_second_main = true;
     GameState two = s;
+    two.battlefield.push_back(OnBoard("Breeding Pool", 83));          // {G}/{U}: kept untapped too
+    two.battlefield.push_back(OnBoard("Boseiju, Who Endures", 84));   // {G} only, no other ability: banked
     PerformPreCombatGreenBank(two);
-    CHECK(two.floating_mana.Total() == 0);
+    CHECK(two.floating_mana.green == 2);
+    CHECK(two.floating_mana.Total() == 2);
+    CHECK(Find(two, 81)->tapped);
+    CHECK(Find(two, 84)->tapped);
+    CHECK_FALSE(Find(two, 82)->tapped);
+    CHECK_FALSE(Find(two, 83)->tapped);
+    CHECK_FALSE(Find(two, 80)->tapped);
+    CrossManaBoundary(two, 0);   // main 1 -> combat -> main 2: the green rides through
+    CrossManaBoundary(two, 0);
+    CHECK(two.floating_mana.green == 2);
     s.uses_second_main = false;
     PerformPreCombatGreenBank(s);
     CHECK(s.floating_mana.green == 2);

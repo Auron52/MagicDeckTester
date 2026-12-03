@@ -3131,8 +3131,8 @@ inline bool BankFoldEnabled()
     return v;
 }
 // MTG_BANK_FOLD_PRECOMBAT -- DEFAULT ON; =0 disables only the pre-combat Omnath bank (ManaPayment.cpp
-// PerformPreCombatGreenBank): in a single-main game with an Omnath-pump creature ours, the free {G} non-creature
-// sources are banked before the main-1 -> combat boundary, so Omnath attacks bigger. Its own lever because it is
+// PerformPreCombatGreenBank): with an Omnath-pump creature ours, the free {G} non-creature sources are banked before
+// the main-1 -> combat boundary, so Omnath attacks bigger (only the pure-{G} lands when a main 2 will be offered). Its own lever because it is
 // a separate rule from the USER's "just before any untaps" (surfaced to the USER separately).
 inline bool BankFoldPreCombatEnabled()
 {
