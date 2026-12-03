@@ -253,3 +253,20 @@ binary/cards -- restart it from the primary checkout only after checking for unc
   static: 5.057/5.415, 5.068/5.388, 5.029/5.403 (about -0.35 t each).
 * Next steps unchanged (see the 13:15 update): on MULLGEN.DONE read both gates, report the adoption,
   commit profile + keep table, rejoin the queue, rebase dropping 0b11ab6e8, build + unit + check_gt_logs, land.
+
+## Update 2026-12-03 22:50 UTC -- USER: after the table is accepted, move on to the value leaf
+* Keep A/B PASSED (early stop, 4 seeds: -0.3605 t, se 0.0150, 4/4). Confounded bottoming A/B running
+  (6/16 seeds in: about -0.023 t, exh better 6/6).
+* Overnight row floor: Clerics already exceeds Hinata in every tier (overnight d5 4x500 vs 4x425, regression
+  1000 vs 300, smoke 175 vs 100), so NO resize before adoption.
+* Plan after MULLGEN.DONE (in order):
+  1. Read both gates + mullgen's regression (visibility) section.
+  2. GT: for smoke, regression, overnight run `test/regression.sh <mode> --deck=clerics,clerics2hg`,
+     then `python3 test/keep_adoption_attribution.py <mode> clerics` (0 UNEXPLAINED, or explain singly
+     with MTG_EXHAUSTIVE_BOTTOM=0), then `--accept`; `test/check_gt_logs.py`.
+  3. Commit profile.json + keepmodel profile/raw .gz + GT + analysis-doc note ("Adopt Clerics exhaustive
+     mulligan profile").
+  4. push_queue join; at turn: rebase (drop 0b11ab6e8), Release build + unit, smoke (MTG_PGO=0),
+     check_gt_logs, check_references_safe, land; CI watch --interval 60 in background.
+  5. THEN `bash scripts/valueleaf.sh run decks/Clerics` alone on the box (it freezes HEAD:src + play
+     digest; never rebase/build while it runs). Waiter on its PID + 2-hourly session-only cron.
