@@ -22,7 +22,24 @@ good", counting what can be retained across engine versions.
 | `MTG_EF_TOTAL_CEIL`: exec-feas rescue compares TOTAL demand (`combined`, reducer-credited) with total supply (flat + Aura bonus + devotion growth paid out of that supply) and the colours of `combined` against the flat units + Aura bonus + fed X as wild, where every live-cost / supply mechanism is one it prices (`EfTotalCeilEligible`) | TurnSolver.cpp | -6.2% (with the next row's weights); 142,015 of 396,782 eligible refused; verify 0 |
 | ...growth weights = each cast's cost less its reducer credit (was: pips) | TurnSolver.cpp | -1.3% more |
 | **total (f6, incl. the refine skip below)** | | **788.8G -> 715.7G instructions (-9.3%)**; play digest 62a70ac8a37b7186, bench digest, every rollout's win turn and units identical |
-| `MTG_SPWF_SUPPLY_COLOUR` (built after f6, measurement pending): the SPWF gate also checks the bills' colours against AvailableManaPool's units + Aura bonus + fed X as wild | TurnSolver.cpp | pending |
+
+**Final (f11: f6 minus the refine skip, the SPWF colour check and ef-total's colour half, plus the Skirk Prospector
+eligibility fix): 788.8G -> 722.4G instructions (-8.4%)**, CPU ms/rollout 461 -> 411 on the same pinned cores; play digest, bench digest, every rollout's win turn and
+units identical. Verify bench (300 rollouts, both `_VERIFY` flags): ef-total 142,015 of 396,782 refused, SPWF gate
+7.47M of 8.19M proved short, 0 mismatches.
+
+DELETED (2026-12-03): the ef-total ceiling's COLOUR half (flat units + floating pools + Aura bonus and fed X as wild
+against `combined`'s colours). The verify smoke at aa3ce538e found 34 refusals the walk pays, all one Beasts T4 board:
+Forest (Utopia Sprawl x2) and Contested Cliffs (Wild Growth x2) tapped, Stomping Ground untapped, {C} floating; subset
+{Utopia Sprawl -> Stomping Ground, Garruk's Harbinger}, `combined` {G}{G}{G}, flat pool `{C} + 1 any`. The model allows
+two green units; the walk pays. (Masked on the shipped path by SPWF, which rescues that subset first; it surfaced only
+when the colour check below wrongly refused it there. On the visible board the walk's "payable" itself looks lenient --
+a single-game `MTG_DBG_SEQ` repro of that walk is OWED; see the handoff.) Only the total bound remains; the colour half was worth 0.45% (719.2G -> 722.4G on the bench).
+
+DELETED: `MTG_SPWF_SUPPLY_COLOUR` (the SPWF gate's colour half: the bills' colours against AvailableManaPool's units +
+Aura bonus + fed X as wild). Unsound: the verify smoke found 3,686 refusals the walk pays (the same board as above). It also proved only ~28K more of 8.19M calls short and its own board
+scan cost more than the walks it saved: +0.24% instructions on the 600-rollout bench (720.9G with it, 719.2G
+without), identical play. Removed rather than levered.
 
 DROPPED: `MTG_PAY_REFINE_SUBSET_SKIP` (skip RefinePayment on a surplus-only payment over plain lands whose proper
 subsets cannot cover the bill). Worth only -0.5% on Beasts, and the cross-deck verify smoke found 33 refines it
@@ -34,7 +51,8 @@ FIXED after the first verify smoke: the ef-total ceiling refused 14 Goblins subs
 Goblin Lackey, Goblin Warchief}: Skirk Prospector sacrifices the joining Goblins for mana). Eligibility now refuses a
 live sacrifice-for-mana outlet and any member that is one; same for the SPWF colour check.
 
-Cross-deck: unit tests 4475/4475; smoke and a verify-flag smoke -- see the commit/report for the result.
+Cross-deck: unit tests 4475/4475 (at 653819514); smoke at aa3ce538e 267/267 PASS (no play change anywhere); a
+verify-flag smoke (`MTG_EF_TOTAL_CEIL_VERIFY=1 MTG_SPWF_SUPPLY_VERIFY=1`) -- VERIFY_SMOKE_RESULT.
 
 ## Retention (USER 2026-12-02)
 
@@ -48,8 +66,8 @@ change moves the digest, also pass `MTG_KEEP_BUCKETS_FROM=<the probe>` (the disc
 ## Projection (fast recipe, 32 threads)
 
 F2 model from `logs/beasts-cost/handoff.md` (rollouts x per-rollout cost; median 45.6 h at r_batch 8 on the scout's
-PGO binary, 39.9 h with the probe carry; origin ~1.02x per rollout) x 0.907 (the bench's instruction cut, assumed to
-hold for sub-table rollouts too, which the bench does not sample): **~42 h without the carry, ~37 h with it**
+PGO binary, 39.9 h with the probe carry; origin ~1.02x per rollout) x 0.916 (the bench's final instruction cut, assumed to
+hold for sub-table rollouts too, which the bench does not sample): **~42.6 h without the carry, ~37.3 h with it**
 (p90 ~52 h / ~46 h).
 
 ## What is left in the profile (f6, rollout window)
@@ -65,3 +83,23 @@ Candidates not built:
 * Narrowing `DevotionOrderDomain` when no growth cast can resolve before a fed tap: NOT sound as a pure collapse --
   the order search also admits subsets payable only in a non-rank order for colour reasons, which would then be lost.
   A completeness question, so not shipped.
+
+## Second pass: the bigger wins (2026-12-03)
+
+Engine counters on the f6 binary (100 rollouts, `MTG_PAY_CENSUS` / `MTG_PAY_REFINE_STATS` / `MTG_UO_STATS` ...):
+the enumerator's consider() sees 10.97M subsets per 100 rollouts, 5.45M fail the flat mana test, 3.89M go to the SPWF
+rescue (3.72M false, almost all refused by the supply gate); SPS walks 264K (258K false); the pay refine triggers on
+245K of 3.19M payments, its memo hits 66% (160,844 / 84,326). Allocation is already jemalloc. The profile is flat;
+every candidate below was costed against the f3 perf profile (instructions share).
+
+| candidate | est. cut | kind | verdict |
+|---|---|---|---|
+| Refine memo keyed on the board without hand/library (Blood Sun's compact key, generalised) | ~1-3% | would be sound only if the refine never read the hand | NOT SOUND: the refine's Verify pays through the engine payer, whose colour holds read the hand (ManaPayment.cpp, ~a dozen hand scans). A library-only drop helps only cross-rollout repeats (<0.5%). |
+| Skip the pay refine inside feasibility walks (SeqWalkFixedOrder / SPWF) | ~3% | play-changing | REJECTED: the walks are the executor's twin; a walk without the refine can call a subset unpayable that the executor pays (a completeness loss at every budget) or payable where the executor strands. A "lazy" form (refine only on failure) doubles the cost of the mostly-false walks. |
+| SubsetPayableAsExecuted's declined prepay (93.5% decline on Beasts) | <1% | sound | small: the whole probe is 1.9% of instructions (the census's rdtsc figure overstates it) |
+| SPWF memo (0 hits on Beasts) key cost; UsefulColorMask's whole-library scan per refine; EtbPutTargetDefs memo; UMUB reuse in the SPWF gate | ~0.3-1% each | sound | below the ~2% bar for a cross-deck validation each |
+| Narrow DevotionOrderDomain (UnlockOrderSearch, 4.2%) | ~2-3% | completeness | REJECTED (first pass): admits subsets payable only in a non-rank order for colour reasons |
+
+What is left is game content (SolveWithLookahead / SimulateToEnd / combat / ApplyPlanDirect's resolution, ~50%) and
+payability work that is already gated (SPWF/SPS/OPS) and spread over many ~1% items. No remaining candidate is both
+sound and >= ~2%; the play-changing ones that are large enough break the walk/executor agreement. Stopped here.
