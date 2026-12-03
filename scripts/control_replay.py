@@ -1179,12 +1179,21 @@ def cell_cap(k_base, info, cap=DEFAULT_CAP):
 # They are part of every cell's stamp (so a blocking cell never stands for an unblocked one) and of every job.
 # Empty when off, so every stamp id cached before blocking existed is unchanged.
 BLOCK = {}
+# ENV LEVERS of the binary that change replay play (stamp only, never a job field: the binary reads them from its
+# process environment, once). MTG_CTRL_CLOCK_SWINGS (design 5.6.1; default 2, the USER's number) is the hold-back
+# clock's swing count. A run at a non-default value must never share cells with the default, so --ctrl-clock-swings N
+# (N != 2) adds "ctrl_clock_swings": N to every cell stamp; the default adds nothing, so every stamp cached before this
+# existed is unchanged. The launcher must export the same value: make records it in meta.json "env", and a launcher
+# checks that against its environment before it runs anything (build/scratch/control-mode/ee_replay_a3/).
+STAMP_EXTRA = {}
+ENV_LEVERS = {}
 
 
 def cell_stamp(table):
     st = table.get("stamp") or {}
     out = {k: st.get(k) for k in CELL_STAMP_KEYS}
     out.update(BLOCK)
+    out.update(STAMP_EXTRA)
     return out
 
 
@@ -1930,7 +1939,7 @@ def cmd_make(a):
                    "src_dirty": dirty if fz is None else False, "settings": a.settings,
                    "baseline_dir": os.path.abspath(a.baseline_dir), "cap": a.cap,
                    "mapping_dir": os.path.abspath(a.mapping_dir), "freeze": fz,
-                   "consumers": sorted({s_["deck"] for s_ in schedules}), "games_subset": gsub,
+                   "consumers": sorted({s_["deck"] for s_ in schedules}), "games_subset": gsub, "env": dict(ENV_LEVERS),
                    "gauntlet_seeds": a.gauntlet_seeds, "body_screen": dict(BODY_SCREEN), "jobs": meta_jobs}, f)
     n = sum(len(v["gis"]) for v in meta_jobs.values())
     nd = sum(c.get("deferred", 0) for c in counts.values())
@@ -2741,6 +2750,9 @@ def main(argv=None):
                             "part of the cell stamp")
         x.add_argument("--ctrl-attack", choices=("hold", "all"), default="hold",
                        help="with --ctrl-block: the gauntlet's attack policy (Q10 (b) hold, default; (a) all)")
+        x.add_argument("--ctrl-clock-swings", type=int, default=None,
+                       help="with --ctrl-block rule --ctrl-attack hold: the run's MTG_CTRL_CLOCK_SWINGS (an ENV lever: "
+                            "the launcher must export it). A value other than 2 (the default) is part of the cell stamp")
         x.add_argument("--games-subset", default="",
                        help="a FIXED subset of the control games: a JSON file (list of gis or {\"gis\": [...]}, e.g. "
                             "logs/control-mode/subsets/ee50.json) or a comma list. Equal-weight means stay unbiased")
@@ -2836,6 +2848,17 @@ def main(argv=None):
     BLOCK.clear()
     if getattr(a, "ctrl_block", None):
         BLOCK.update({"ctrl_block": a.ctrl_block, "ctrl_attack": a.ctrl_attack})
+    STAMP_EXTRA.clear()
+    ENV_LEVERS.clear()
+    sw = getattr(a, "ctrl_clock_swings", None)
+    if sw is not None:
+        if not (getattr(a, "ctrl_block", None) == "rule" and a.ctrl_attack == "hold"):
+            raise SystemExit("--ctrl-clock-swings needs --ctrl-block rule --ctrl-attack hold (the clock is the hold rule)")
+        if sw < 1:
+            raise SystemExit("--ctrl-clock-swings must be >= 1")
+        ENV_LEVERS["MTG_CTRL_CLOCK_SWINGS"] = str(sw)
+        if sw != 2:
+            STAMP_EXTRA["ctrl_clock_swings"] = sw
     if getattr(a, "mapping_dir", "unset") is None:
         a.mapping_dir = default_mapping_dir()
     if a.cmd in ("plan", "make", "assemble", "cache-stats"):
