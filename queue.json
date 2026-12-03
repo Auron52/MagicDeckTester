@@ -1,3 +1,12 @@
 {
- "entries": []
+ "entries": [
+  {
+   "branch": "wip/wf-ponder-brainstorm-tutor-order",
+   "head_since": "2026-12-03T16:12:53Z",
+   "host": "839667a3a15d",
+   "id": "839667a3a15d:wip/wf-ponder-brainstorm-tutor-order",
+   "joined": "2026-12-03T16:12:53Z",
+   "note": "Worldfire tutor order measured and full-gated; reference scan running"
+  }
+ ]
 }
