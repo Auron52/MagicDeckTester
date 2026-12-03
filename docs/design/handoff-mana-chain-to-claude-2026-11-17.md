@@ -28,8 +28,9 @@ ORACLE-GAP, and oracle-on/off play identity in both arms. Ground truth passed
 references with zero drift, divergence, or contract failures, and both
 required games strictly beaten. Regression was **412 passed, 22 failed,
 zero new**; all 22 FAIL lines were byte-identical to the previous
-Song/Halberdier gate, with Worldfire passing. Next: complete the all-worktree
-reference scan and queue landing, then run a fresh official Worldfire ledger.
+Song/Halberdier gate, with Worldfire passing. The pre-push reference scan
+passed all **339** checkouts/worktrees. Next: queue landing, then run a fresh
+official Worldfire ledger.
 
 **Fresh Worldfire mana-clean after two-blue order landing (2026-12-03 18:13 UTC):**
 The Song/Halberdier two-blue order candidate landed as `c8cc94b0d` on
