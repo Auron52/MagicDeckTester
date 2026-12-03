@@ -167,7 +167,9 @@ public:
     // Can this deck mill / exile-from-library / discard the OPPONENT? Gates whether they are dealt
     // a library and opening hand at all (see core/OpponentDeck.h). Scans BOTH boards -- this deck's
     // only library-toucher is a SIDEBOARD card reachable off Living Wish.
-    static bool DeckTouchesOpponentZones(const Decklist& deck);
+    // `library_exile_attack` = false leaves out attack_exile_defender_top (Ulamog, the Ceaseless Hunger), which exiles
+    // from the opponent's LIBRARY only -- for DeckLockNeedsLandStrip, whose certificate reads the opponent's HAND.
+    static bool DeckTouchesOpponentZones(const Decklist& deck, bool library_exile_attack = true);
     // Tasha's Hideous Laughter reads mana values from a real opposing deck.
     static bool DeckMayLockOpponent(const Decklist& deck);
     // The reachable-lock certificate's precondition (freeturn::FreeTurnMayFollow, MTG_FREE_TURN_REACH): no card of the

@@ -228,3 +228,59 @@ protocol 0 drift).
   Eldrazi from the same retained green in main 2" because the deck is single-main (2c-bis gap; main-1-vs-main-2 is
   USER-owned; measurable with MTG_FORCE_USES_M2). (c) Hand view shows Emrakul at printed {15} with Eye out
   (cosmetic). (d) Ulamog has no graveyard shuffle-back (the brief was wrong; the engine is right).
+
+## Cost work (2026-12-03, perf agent) -- getting under the 3x suite gate
+Brief: remove WASTED search only (sound folds / per-node savings), no lossy narrowing, at most 4 threads.
+
+**Where the units go.** Census (`MTG_TURN_CENSUS`, 20 games d5 b20, seeds 3003..3022, single-threaded processes,
+`build/scratch/kmperf/census_d5`): **89.8% of units and 89.5% of wall are mulligan-bottoming TRIAL games** (census
+`probe=1`), 10.2% is the real game (39K units/game; Hinata's whole game is ~69K). The deck mulligans a lot under the
+baseline static keep rule (`curve_check two_drop`, only 8 nonland cards at MV <= 2): over 500 games (d0, s2002; the
+keep decision is a static rule, depth-independent) 67% of games mulligan at least once, 43.4% twice, 1.2% three
+times. With no keep table each mulligan plays every legal bottom as a full d5 b20 game. Game s3003 gi0 (992K units)
+traced with `MTG_BOTTOM_TRIAL_TRACE`: mull to 5, 21 masks, 5 name-deduped, 16 trials; the key-best first trial wins
+T6, the other 15 run turns 1-5 under the strict stop and all fail -- 88% of the game's units confirm a pick the first
+trial already made. The bottoming machinery is already tight (name dedupe, turn cut, preference order + strict stop,
+shared TT); no sound cut beyond it was found (a lower bound on a trial's win turn would be needed).
+Two counterfactual probes on the gate's own rows (measurements for the USER, nothing adopted):
+| probe (keepmana rows, 4 threads) | d3 b10 s/game | d5 s2002 | d5 s3003 | 2HG d5 | avg wt d5 s2002/s3003/2HG/d3 |
+|---|---|---|---|---|---|
+| baseline gate run (6 thr, contended) | 13.7 | 22.3 | 33.0 | 41.0 | 6.117 / 6.033 / 6.533 / 6.067 |
+| `MTG_BOTTOM_ROLLOUTS=0` (heuristic bottom = ~cost once a keep table exists) | 1.61 | 2.26 | 3.21 | 3.54 | 6.350 / 6.217 / 6.867 / 6.467 |
+| profile `curve_check none` (scratch copy; mulligan rate 67% -> 4.8%) | 1.04 | 2.34 | 4.77 | 3.15 | 6.233 / 6.317 / 6.567 / 6.200 |
+Either takes the worst shape to ~3.5 s/game, ~0.35x Hinata. (`MTG_BOTTOM_ROLLOUTS=0` loses the clairvoyant bottom,
+so its averages are not a quality claim; the `none` averages are 60/30/15-game samples, se ~0.1.)
+
+**Inside a decision** (same census): units rollout_step 32.5%, greedy_fallback 31.0%, la_cand 24.3%, la_bp_wave
+5.9%; median decision 5.1K units (budget 18K), max 80K; 15% of decisions over budget, none over 5x; ladder warm-up
+8.8% re-work. Breadth (`MTG_BF_CENSUS`, game s3003): mean candidate width 33, max 395; 64% of candidate mass is
+breakpoint variants; scored-candidate duplicates 2.0%, exact repeats 0.5%; Myriad Landscape's partial-count axis is
+11.7% of mass (NOT foldable: fetching fewer leaves Forests in a library that is then shuffled and drawn from). Mana:
+1.09x collapse available on the mana side. Dominance: 59% of EOT snapshots unusable (floating mana), but of the rest
+only 2% identical and 0.02% dominated -- no prize there. Perf (flat profile, game s3003): top symbol CollectActions
+4.1%, BuildSimKeyBase 2.5%, ApplyPlanDirect 2.3%; no per-node hotspot worth a targeted fix.
+Instrument note: `MTG_DOM_CENSUS` is NOT inert (DomActive() switches off the FS strict cut, dead-fan fold and DVS
+tail skip so every child is recorded): game s3003 992K -> 1.29M units with it armed. By design, but its numbers
+describe a different search. `MTG_DEDUP_CENSUS` / `MTG_BF_CENSUS` are inert (992,108 units each).
+
+**Change 1 (SOUND, default ON): the free-turn reach certificate now serves annihilator / library-exile decks.**
+`MTG_ROLLOUT_STATS` showed the rollout kill-only identity (`MTG_LEAF_KILL_ONLY`, `_EXTRA`) OFF on every slack-0
+turn of the deck (15.6% of units in s3003; 45% in s3004). The blocker was the free-turn stand-down: Keep Mana has the
+lock trait (annihilator), and `GoldFishRunner::DeckLockNeedsLandStrip` refused the reachable-lock certificate to any
+deck with annihilator ("never certified") or `attack_exile_defender_top` (via DeckTouchesOpponentZones), so
+`FreeTurnMayFollow` was true at every node. Neither card reaches the opponent's HAND, which is all the certificate
+reads: annihilator sacrifices permanents on OUR attack (the sure land in hand is still dropped on the opponent's turn
+and still there at its end), Ulamog exiles from the LIBRARY (it only decides which card a draw appends; an emptied
+library is a deck-out win / opponent_decked). Proof in the code comment; Sire and Worldfire stay out.
+`DeckTouchesOpponentZones(deck, library_exile_attack=false)` is the only new knob (a parameter, not a flag).
+Unit case added to `test_free_turns.cpp`.
+Measured on the keepmana regression rows (same seeds, units deterministic): d5 s2002 15.68M -> 15.33M (-2.2%, 60/60
+digest-identical), d5 s3003 22.52M -> 21.34M (-5.2%, 59/60 identical, 1 game faster, avg 6.033 -> 6.017), 2HG
+13.36M -> 12.71M (-4.9%, identical), d3 2.67M -> 2.56M (-4.0%, identical); total -4.2%, 0 slower games.
+`MTG_FREE_TURN_REACH_AUDIT=1` over the same 165 games: 33.0M checks, 22.4% certified, UNSOUND=0, hand_touched=0.
+Validation: unit `mtg-test` 4569/4569; scenarios 698/698.
+Smoke (`THREADS=4 MTG_PGO=0`, makespan 67 min): 266/271 PASS. The 4 Gods rows are the phase-A bank-fold movers, with
+digests identical to phase A/B. The one new mover is **cyclone d5 s1001, 4.66 -> 4.65: gi65 T6 -> T5** (Cyclone holds
+Emrakul, Ulamog the Infinite Gyre and the Ceaseless Hunger, so the certificate now serves it too). Extra Turns, Storage
+Lands and Blood Sun hold the same cards and stay byte-identical. No slower game anywhere, so no recovery check is
+owed. GT NOT accepted.

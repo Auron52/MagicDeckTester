@@ -942,6 +942,19 @@ TEST_CASE("free turns: the certificate's deck precondition (GoldFishRunner::Deck
     Decklist si = d;
     si.mainboard.push_back(CardDatabase::Instance().Lookup("Sire of Insanity")->card);
     CHECK_FALSE(GoldFishRunner::DeckLockNeedsLandStrip(si));
+    // Annihilator (battlefield, on our attack) and Ulamog's library exile never reach the opponent's HAND, which is all
+    // the certificate reads: certified (Keep Mana cost work, 2026-12-03). The library exile still deals the opponent a
+    // library (DeckTouchesOpponentZones' default form).
+    Decklist an = FtForests();
+    an.mainboard.push_back(CardDatabase::Instance().Lookup("Emrakul, the Aeons Torn")->card);
+    an.mainboard.push_back(CardDatabase::Instance().Lookup("Kozilek, Butcher of Truth")->card);
+    an.mainboard.push_back(CardDatabase::Instance().Lookup("Ulamog, the Ceaseless Hunger")->card);
+    CHECK(GoldFishRunner::DeckMayLockOpponent(an));
+    CHECK(GoldFishRunner::DeckTouchesOpponentZones(an));
+    CHECK(GoldFishRunner::DeckLockNeedsLandStrip(an));
+    Decklist ansi = an;
+    ansi.mainboard.push_back(CardDatabase::Instance().Lookup("Sire of Insanity")->card);
+    CHECK_FALSE(GoldFishRunner::DeckLockNeedsLandStrip(ansi));
 }
 
 TEST_CASE("free turns: the spawn land requirement reads the battlefield only (the T1 lever is deleted)")
