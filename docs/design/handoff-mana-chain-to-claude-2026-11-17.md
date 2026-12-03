@@ -1,5 +1,23 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Brainstorm-root full gate (2026-12-03 12:10 UTC):** On the committed
+candidate source, the combined PGO tier completed **705/705 pooled game
+jobs**, **696/696 scenarios**, **271/271 smoke rows**, both required
+suboptimal games, and **1,032/1,032** strict viewer references with zero
+play drift, board divergence, enumeration gap, or contract failure. Full
+regression was **412 pass, 22 fail, 0 new**; every Worldfire row passed.
+All 22 FAIL keys are the same preexisting non-Worldfire keys as the prior
+Release full gate. One Merfolk Turns d3 row had a different play digest
+in the pooled PGO run, with the same average; the other 21 FAIL lines
+matched byte-for-byte. A direct 50-game replay of that row on candidate
+Release, candidate PGO, and the already-landed source's PGO each produced
+the prior Release digest `bfbec81de533b50e` and 785,987 work units,
+so the pooled difference is consistent with timing of the row's 10 ms
+budget under concurrent load. Ground-truth logs: **1,574 consistent**, zero
+stale or missing. The source has not changed after the exact replay,
+unit suite, PGO A/B, and full gate. Reference scan and queue landing are
+next.
+
 **Brainstorm-root Bloom-white candidate (2026-12-03 11:43 UTC):** Branch
 `wip/wf-brainstorm-bloom-white` at `cc00899a5` contains source/test commit
 `bfc39d5e9` plus the official post-Ponder mana-clean ledger record. The
