@@ -1,5 +1,24 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire Tarn-Ponder trial (2026-12-03 00:35 UTC):** The guarded
+`MTG_WF_TARN_PONDER_BLOOM_BLUE_PAY` candidate is committed as `ff9c38545`
+on `wip/wf-tarn-ponder-blue`; the post-Feat fresh-block record was
+cherry-picked as `78e6860e4`. Its source-matched PGO binary has src tree
+`c60039652983`. On the fitted 106,000–110,999 block, same-binary off/on
+oracle runs moved **49→46 misses**, removing exactly three seed-30107526
+Scalding Tarn plus Ponder APPLY-DROPs, adding zero signatures or gaps, with
+oracle-on/off play identity in both arms. The direct 5,000-game play pair had
+identical per-game `.wins` files, average 4.2188 and digest `b52346934f07b054`
+in both arms; search units were 118,951,917→118,951,965. On the independent
+111,000–115,999 block, same-binary off/on stayed **57→57** with exactly
+identical actionable signatures, zero gaps, and play identity. Focused unit
+passed 35 assertions; full Release units and both-tier gate are running in
+`build/scratch/wf-tarn-blue-full-{units,gate}.out` in the trial worktree.
+Windows CI for landed `70f11e972`, run `46998721035`, was still in progress
+at this check. If gates are clean, finish Worldfire-scoped viewer validation,
+then queue held validation and land in the next landing turn. Do not count
+the unchanged held-out block as a regression or as a repair.
+
 **Worldfire continuation (2026-12-03 00:05 UTC):** The Feat-red-through-one-
 Halberdier payment batch and previous fresh-block record landed on the shared
 branch as `70f11e972` after the held gate passed 4,474/4,474 units, 267/267

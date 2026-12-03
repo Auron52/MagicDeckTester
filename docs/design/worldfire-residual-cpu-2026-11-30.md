@@ -415,3 +415,25 @@ This is an independent seed range, not a count comparison to the preceding
 the Scalding Tarn plus Ponder Bloom-blue payment sibling trial at
 `wip/wf-tarn-ponder-blue` cleared its three drops on exact replay with
 identical output. Its PGO paired census is pending.
+
+### 2026-12-03: Scalding Tarn Ponder Bloom-blue payment sibling
+
+The existing Worldfire searched Ponder sibling cracks Lotus Bloom for blue
+when a second blue spell is visible, but excluded any plan with a land drop.
+Seed **30107526** T4 declares `land=Scalding Tarn + cast:Ponder`; the
+post-Ponder continuation casts Feat and another Ponder. Steam Vents blue on
+the first Ponder leaves the second unpayable. The scoped trial admits the
+Bloom-blue sibling only for a Scalding Tarn plus single-Ponder root. The
+focused unit passed 35 assertions and exact replay moved **3→0** APPLY-DROPs
+with identical game output.
+
+The source-matched Worldfire PGO binary (src tree `c60039652983`) gave a
+same-binary oracle pair on indices **106,000–110,999** of **49→46** misses:
+only those three seed-30107526 signatures disappeared, no signature was
+added, and both arms had zero gaps/caps and oracle-on/off play identity. A
+separate 5,000-game shipped-play pair had identical per-game win turns and
+decision digests, 4.2188 average and aggregate `b52346934f07b054` in both
+arms; search units moved 118,951,917→118,951,965. On the independent
+**111,000–115,999** block, off/on remained **57→57** with exactly identical
+actionable signatures, zero gaps/caps and play identity. The broader gate is
+running; this candidate has not landed.
