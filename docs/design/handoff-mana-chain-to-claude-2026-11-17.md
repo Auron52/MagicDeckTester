@@ -1,5 +1,20 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Visible-Feat predecessor landed (2026-12-03 06:21 UTC):** The
+one-suspend Bloom-red candidate landed as `74d7e6699` after rebasing onto
+the Clerics updates. The held gate passed a 333-worktree reference scan,
+**4,543/4,543** Release units, **271/271** smoke rows with no play changes,
+and **1,574** consistent ground-truth logs. An isolated Profane Tutor unit
+test crashed because it looked up the card before initializing its fixture;
+commit `74d7e6699` includes the one-line fixture fix, and its focused test
+passed 174 assertions. On the rebased Release binary, exact Worldfire seed
+`30112391` still moved **4→0 APPLY-DROPs**, zero oracle gaps, with identical
+game output. The queue lease passed to `wip/walls-fix`. The Skerry/Ponder
+trial below remains validated but unlanded; rebase it onto the new remote
+head, then join the queue in the next landing cycle. A separate Halberdier
+double-blue trial is committed in `.claude/worktrees/wf-halberdier-blue-bank`;
+its branch handoff contains fitted and held-out measurements.
+
 **Worldfire Skerry/Ponder trial (2026-12-03 03:25 UTC):** Separate branch
 `wip/wf-skerry-ponder-blue` in `.claude/worktrees/wf-tutor-brainstorm-ponder`
 has source/test commit `e9289f839`. Flag `MTG_WF_SKERRY_PONDER_BLUE_SKIP`
@@ -27,9 +42,8 @@ all Worldfire rows passed. Ground-truth logs: **1,553 consistent, zero
 stale/missing**. The scoped gate passed **3/3 Worldfire smoke**, **6/6
 Worldfire regression**, and **10/10 strict Worldfire viewer refs** with zero
 drift/gap/contract failure. Landing remains pending; this trial is not landed.
-The visible-Feat predecessor
-is still queued for held validation and landing. Windows CI `47012545236`
-for landed Tarn predecessor `53bd597b3` passed.
+The visible-Feat predecessor has since landed as recorded above. Windows CI
+`47012545236` for landed Tarn predecessor `53bd597b3` passed.
 
 Next independent-block lead: seed `30121208` T4 has four APPLY-DROPs on
 `no land + cast:Ponder + cast:Keldon Halberdier`, with Brainstorm drawn later
