@@ -23,6 +23,16 @@ landing remain pending; this trial is not landed. The visible-Feat predecessor
 is still queued for held validation and landing. Windows CI `47012545236`
 for landed Tarn predecessor `53bd597b3` passed.
 
+Next independent-block lead: seed `30121208` T4 has four APPLY-DROPs on
+`no land + cast:Ponder + cast:Keldon Halberdier`, with Brainstorm drawn later
+and dropped. The oracle pays Ponder with Bloom blue, then Halberdier using
+Needle red, Skerry blue and Vents blue while keeping two blue floating.
+Exact default replay is in `build/scratch/wf-next-30121208.err` (four drops).
+Globally disabling `MTG_WF_PONDER_BLOOM_BLUE_PAY` leaves two drops in
+`wf-next-30121208-no-blue.err`, so that is only a diagnostic and not a fix.
+Investigate the Halberdier payment/continuation without broad sibling
+removal after landing the currently queued branches.
+
 **Worldfire visible-Feat trial (2026-12-03 02:21 UTC):** Branch
 `wip/wf-one-suspend-bloom-red` in `.claude/worktrees/wf-order-30104968`
 has source/test commit `695a89bbb` and post-Tarn fresh-block record
