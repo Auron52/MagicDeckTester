@@ -172,3 +172,29 @@ Wave): cards and providers phase B does not touch.
   are main_phase plan variants + fail-to-find).
 - Keep Mana has no profile yet, so `provider_audit.py` reports it NOT AUDITED; routing is pinned by the unit test and
   the batch probe (`provider=KeepMana`).
+
+## Stage 3 — re-coverage (2026-12-03)
+`analyze_deck.py --coverage-only`: missing [], every card full (phase B).
+
+## Stage 4 — baseline profile (2026-12-03)
+`analyze_deck.py --no-rebuild --analyzer-seed 120301 --discard-ab-threads 6`, pinned with `taskset -c 0-5`
+(USER 6-thread cap). Output `logs/keepmana/stage4/`. Card scores 1000 games d5: 228 games over 30 s, one (gi961)
+301 s -- the deck is heavy at d5 b20. Cost diagnostic: NO_COST_INTERACTIONS. Discard analysis: STATUS_QUO_OK.
+Baseline profile: defaults (min_lands 1, max_lands 5, no hand-score gate), 18 card scores.
+
+## 4a — provider routing
+Before phase B the deck routed to **AntiLifegain** by accident (Misty Rainforest / Nature's Lore trip its signature).
+`KeepManaProvider : DeckProvider` (Generic behaviour, Certificate NotAssessed), routed first on a multi-card
+signature. Deriving from Generic rather than AntiLifegain (what it rode) was NOT A/B'd: AntiLifegain's hooks are
+written around its own cards (Tainted Remedy / Aria tutor narrowing, its cast-order rank, attack rule, main-phase
+condemnation), none of which this deck carries -- disclosed in 6a.
+
+## 4-bis / 5j — regression suite
+Rows drafted for all three tiers (`keepmana`, `keepmana2hg` canary), Worldfire's P5 ENTRY shape; parked as
+`logs/keepmana/rows.patch` (NOT in the suite) because the cost gate FAILED.
+**Cost gate (2026-12-03, regression tier filtered to keepmana+hinata, THREADS=6, host load ~35 from the other
+container): 3.74x Hinata -- over the 3x limit.** Per-game thread-wall: keepmana2hg d5 b20 41.0 s (the worst shape),
+keepmana d5 b20 27.6 s (s2002+s3003 pooled, 2.52x), keepmana d3 b10 13.7 s; Hinata's worst 10.96 s. Averages:
+d0 7.674, d3 6.067, d5 6.117 / 6.033, 2HG d5 6.533. Per CLAUDE.md the deck stays OUT of the suite and getting it
+into range is the first goal, ahead of both generators. All tier side stages passed (scenarios 698/698, viewer
+protocol 0 drift).
