@@ -16,8 +16,10 @@ oracle gaps and oracle-on/off play identity. A direct 5,000-game shipped-play
 pair had all 5,000 per-game outcomes identical, average **4.2240**, digest
 `011aee90a30b9280`, and **116,319,140** search units in both arms.
 The final incremental Release build and full **4,476/4,476** unit suite
-passed. The independent fresh-block check remains pending; this trial is not
-landed. The visible-Feat predecessor
+passed. On the independent 121,000–125,999 block, same-binary off/on stayed
+**64→64** with exactly identical actionable signatures, zero oracle gaps,
+and oracle-on/off play identity. The pooled smoke/regression/viewer gate and
+landing remain pending; this trial is not landed. The visible-Feat predecessor
 is still queued for held validation and landing. Windows CI `47012545236`
 for landed Tarn predecessor `53bd597b3` passed.
 
