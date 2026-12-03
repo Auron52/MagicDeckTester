@@ -14,9 +14,15 @@ Release binary, exact seed `30139378` T7 moved **10→2** actionable misses,
 with zero oracle gaps and oracle-on/off play identity in both arms. The two
 remaining misses are the reverse Overmaster-then-Ponder order, which needs a
 different payment choice; extending this Bloom-red sibling to that order
-added plans but did not reduce them, so it was removed. A source-matched PGO
-build is running; the paired 5,000-game block, independent block, full gate,
-and landing remain next.
+added plans but did not reduce them, so it was removed. The source-matched
+PGO build passed and its `SRC_TREE` matches the committed source. On the
+same binary, paired games 136,000–140,999 moved **50→42** actionable misses:
+exactly eight seed-30139378 APPLY-DROP signatures removed, zero added, zero
+oracle gaps, and oracle-on/off play identity in both arms. Shipped play
+matched across all 5,000 games: average **4.2380**, digest
+`675bf9d8d452c3d0`; search units were 121,236,068 off and 121,236,674
+on. Reports are under `logs/mana_oracle/` with the `codex-wf-po-red-` prefix.
+The independent block, full gate, and landing remain next.
 
 **Brainstorm-root queue-head validation (2026-12-03 12:51 UTC):** Branch
 `wip/wf-brainstorm-bloom-white` rebased cleanly onto the shared tip
