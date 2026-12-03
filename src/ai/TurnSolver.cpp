@@ -92012,6 +92012,100 @@ static int EfTotalMemberFloat(const std::vector<Action>& cands, const std::vecto
     }
     return f;
 }
+// THE SCALAR CEILINGS' MEMBER SUPPLY (ef-scalar and ef-aura-scalar in exec_feas_rescues). Both compare a demand with
+// the flat supply (the pool, or `eff` when a credit applied) plus the land Aura bonus, and refuse the subset without
+// walking it. But SubsetPayableSequential RESOLVES each member before it pays the next, and some members add mana
+// there that neither the flat supply nor the Aura term holds -- so the ceiling refused subsets the walk pays (the
+// MTG_EF_TOTAL_CEIL defect fixed by EfTotalMemberFloat, d50842a36, present in these two older checks as well).
+// Upper bound on that mana, each term what the walk can draw at most:
+//   * every member's resolution float (Apex of Power's ten, EfTotalMemberFloat; counted for every copy);
+//   * a member land-tap bonus source (Vernal Bloom / Nissa / Gauntlet; the walk joins it, SeqWalkFixedOrder's
+//     joins_for_mana): its bonus on every land tapped after it -- the own untapped lands now plus every land a member
+//     can put (SeqWalkProvablyShort's B * (L + P) term);
+//   * an untapped Three Tree City: one more per member creature of its type (the walk joins the creature before the
+//     City taps; the flat supply reads the board's count -- SubsetPayableWithFilters' MTG_SCALED_GROWTH_BOUND term).
+// The ETB-untap refund is NOT here: it is the separate MTG_EF_SCALAR_REFUND lever (default OFF, the USER's call).
+static int EfScalarMemberSupply(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel)
+{
+    int s = EfTotalMemberFloat(cands, sel);
+    int bonus = 0, puts = 0;
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind != Action::Kind::CastFromHand || a.def == nullptr) { continue; }
+        bonus += std::max(0, a.def->params.land_tap_bonus);
+        if (a.def->params.land_search_on_resolve) { puts += std::max(1, a.def->params.land_search_count); }
+    }
+    const int me = state.active_player_index;
+    int lands = 0;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me || p.tapped) { continue; }
+        if (p.card.IsLand()) { ++lands; }
+        if (p.def_absent) { continue; }
+        const CardDefinition* land = CardDatabase::Instance().LookupCached(p.card);
+        if (land == nullptr || !IsScaledManaLand(*land) || land->params.mana_per_creature_subtype.empty()
+            || LandTypeChangedToIsland(state, p)) { continue; }
+        const uint16_t chosen = p.chosen_subtype_id != SubtypeRegistry::kNone
+            ? p.chosen_subtype_id : SubtypeRegistry::Instance().Id(land->params.mana_per_creature_subtype);
+        for (int j : sel)
+        {
+            const Action& a = cands[static_cast<std::size_t>(j)];
+            if (a.kind == Action::Kind::CastFromHand && a.def != nullptr && a.def->card.IsCreature()
+                && a.def->card.m_subtypes.HasId(chosen)) { ++s; }
+        }
+    }
+    return s + bonus * (lands + puts);
+}
+// MTG_EF_SCALAR_VERIFY=1 (diagnostic only): walk every subset ef-scalar / ef-aura-scalar refuses and count any the walk
+// PAYS (must be 0; the first few printed, the summary at exit). Walking changes the work counters a budgeted search is
+// priced by, so a verify run is not play-identical -- use it for the count, never as a play run.
+static bool EfScalarVerifyOn()
+{
+    static const bool v = EnvOn("MTG_EF_SCALAR_VERIFY");   // diagnostic only
+    return v;
+}
+namespace efscalar
+{
+inline std::atomic<long long> g_refused{0}, g_bad{0};
+struct Dump
+{
+    ~Dump()
+    {
+        if (!EfScalarVerifyOn()) { return; }
+        std::fprintf(stderr, "[ef-scalar] refused=%lld verify_mismatch=%lld\n", g_refused.load(), g_bad.load());
+    }
+};
+inline Dump g_dump;
+}   // namespace efscalar
+static bool EfScalarMemberSupplyOn()
+{
+    static const bool v = EnvOn("MTG_EF_SCALAR_MEMBER_SUPPLY", true);   // DEFAULT ON; =0 -> the ceilings as before
+    return v;
+}
+static bool SubsetPayableSequential(const GameState& state, const std::vector<Action>& cands,
+                                    const std::vector<int>& sel);
+static void EfScalarVerifyRefusal(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel,
+                                  const char* which, int demand, int ceiling)
+{
+    efscalar::g_refused.fetch_add(1, std::memory_order_relaxed);
+    if (!SubsetPayableSequential(state, cands, sel)) { return; }
+    if (efscalar::g_bad.fetch_add(1, std::memory_order_relaxed) >= 20) { return; }
+    std::string acts;
+    for (int j : sel)
+    {
+        const Action& c = cands[static_cast<std::size_t>(j)];
+        acts += ' '; acts += c.card_name.str(); acts += '['; acts += c.cost.ToString(); acts += ']';
+    }
+    std::string bf;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != state.active_player_index) { continue; }
+        bf += ' ' + p.card.m_name.str() + (p.tapped ? "(T)" : "");
+    }
+    std::fprintf(stderr, "[ef-scalar] MISMATCH %s t%d demand=%d ceil=%d |%s | bf:%s\n", which, state.turn_number, demand,
+                 ceiling, acts.c_str(), bf.c_str());
+}
 // Is the total ceiling exact for this subset? `reducer_credit` = the subset's same-turn reducer credit was applied
 // to `combined` (any_reducer && reducer_attach_safe && CostTricksEnabled).
 static bool EfTotalCeilEligible(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel,
@@ -94488,6 +94582,15 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 if (ef_on && (c.ritual_float > 0 || c.rock_mana.Total() > 0
                               || (c.def && c.def->params.untap_x_mana_sources)))
                 { interacts = true; other_inter = true; }
+                // A RESOLUTION FLOAT is the same shape (MTG_EF_SCALAR_MEMBER_SUPPLY): a hand-cast Apex of Power floats ten
+                // that the walk spends on the members after it (ApexVisibleLineMana), so a subset beside it is a sequencing
+                // question the flat pool cannot answer. Without this the two-Apex pair the odometer admits for exactly
+                // that reason (ApexPairGateCredit: "the sequential walk checks its timing and chosen colour") was refused
+                // here as non-interacting and never walked. Not `other_inter`: an Aura beside it keeps the tighter
+                // ef-aura-scalar ceiling, which counts the float.
+                if (ef_on && sel.size() >= 2 && c.kind == Action::Kind::CastFromHand && c.def
+                    && c.def->params.impulse_float_amount > 0 && ApexVisibleLineManaOn() && EfScalarMemberSupplyOn())
+                { interacts = true; }
                 // Same-subset COST REDUCER (dragons gi431: Incubator {3} then Atsushi at the
                 // reduced {R}{R} is 5 mana on 5, but the flat gate prices Atsushi at full cost
                 // and rejects the pair at 7). The walk's live cost recompute prices casts AFTER
@@ -94603,11 +94706,20 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         hasted_untapper_yield += static_cast<int>(haste_unlock[j].Total());
                     }
                 }
-                if (fresh_aura_untappers == 0
-                    && static_cast<int>(pool.Total()) + hasted_untapper_yield
-                       + aura_bonus * (1 + ready_aura_untappers + hasted_untappers)
-                           < combined.ManaValue())
-                { _ct.label = "ef-aura-scalar"; return false; }
+                // ...plus what the members' resolutions add (EfScalarMemberSupply: Apex's float, a joining land-tap bonus,
+                // Three Tree City growth) and any credit `eff` holds -- asked only when the ceiling would refuse.
+                int aura_supply = static_cast<int>(pool.Total()) + hasted_untapper_yield
+                                + aura_bonus * (1 + ready_aura_untappers + hasted_untappers);
+                if (fresh_aura_untappers == 0 && aura_supply < combined.ManaValue() && EfScalarMemberSupplyOn())
+                {
+                    aura_supply += EfScalarMemberSupply(state, cands, sel)
+                                 + (credited ? std::max(0, static_cast<int>(eff.Total()) - static_cast<int>(pool.Total())) : 0);
+                }
+                if (fresh_aura_untappers == 0 && aura_supply < combined.ManaValue())
+                {
+                    if (EfScalarVerifyOn()) { EfScalarVerifyRefusal(state, cands, sel, "ef-aura-scalar", combined.ManaValue(), aura_supply); }
+                    _ct.label = "ef-aura-scalar"; return false;
+                }
             }
             // STATIC for the same reason as the walk's own tracer read (see SubsetPayableSequential):
             // this rescue is evaluated per candidate subset, and a live EnvOn() is a getenv walk.
@@ -94636,6 +94748,29 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             // cast (mana-oracle ENUM-GAP). Computed only when the ceiling would reject; still an upper bound.
             int ef_ceiling = static_cast<int>((credited ? eff : pool).Total()) + aura_bonus;
             const int ef_pips = combined.ManaValue() - combined.generic;
+            // ...and what the members' RESOLUTIONS add (MTG_EF_SCALAR_MEMBER_SUPPLY, DEFAULT ON; =0 -> as before): Apex's
+            // ten, a joining land-tap bonus, Three Tree City growth (EfScalarMemberSupply), plus the Aura bonus once more
+            // per extra tap its host can make -- a ready untapper on the board, or a member that can become one (a mana
+            // dork cast, an equip that hastes a host) -- as ef-aura-scalar and ef-total count it. New total mana exactly
+            // like `aura_bonus`, so without it the ceiling refused subsets the walk pays (Apex cast first, the rest paid
+            // from its float). Upper bound; also supply for the devotion growth below.
+            int ef_member = 0;
+            if (ef_ceiling < ef_pips && EfScalarMemberSupplyOn())
+            {
+                ef_member = EfScalarMemberSupply(state, cands, sel);
+                if (aura_bonus > 0)
+                {
+                    int retaps = ready_aura_untappers;
+                    for (int j : sel)
+                    {
+                        const Action& c = cands[static_cast<std::size_t>(j)];
+                        if (c.kind == Action::Kind::CastFromHand && c.def && c.def->tmpl == CardTemplate::ManaDork) { ++retaps; }
+                        if (any_haste_dork && haste_unlock[static_cast<std::size_t>(j)].Total() > 0) { ++retaps; }
+                    }
+                    ef_member += aura_bonus * retaps;
+                }
+                ef_ceiling += ef_member;
+            }
             // ...and the NYKTHOS DEVOTION the subset's own permanents add to an untapped devotion land before it taps
             // (MTG_EF_CEIL_DEVOTION, DEFAULT ON; =0 -> as before): new total mana exactly like `aura_bonus` -- the fed tap
             // yields the devotion when it taps, and the pool reads it at the BOARD's devotion. DevotionGrowthBound is an
@@ -94661,7 +94796,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 }
                 ef_ceiling += (fits && !any_reveal_cost && pip_sum == ef_pips && !EfScalarRefundOn())
                     ? DevotionGrowthBoundPrePaid(state, cands, sel, sel_pips,
-                                                 static_cast<int>(std::max(pool.Total(), eff.Total())) + aura_bonus,
+                                                 static_cast<int>(std::max(pool.Total(), eff.Total())) + aura_bonus + ef_member,
                                                  combined)
                     : DevotionGrowthBound(state, cands, &sel);
             }
@@ -94687,6 +94822,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             if (ef_ceiling < ef_pips)
             { if (s_dbg_seq) { std::fprintf(stderr, "[dbgseq] scalar reject\n"); }
               if (gefcensus::On()) { GefCensusEfScalar(cands, sel, pool, eff, credited, ef_pips, ef_ceiling, aura_bonus); }
+              if (EfScalarVerifyOn()) { EfScalarVerifyRefusal(state, cands, sel, "ef-scalar", ef_pips, ef_ceiling); }
               _ct.label = "ef-scalar"; return false; }
             // THE TOTAL CEILING (EfTotalCeilOn, above): demand and supply in total mana, where both are exact bounds.
             if (EfTotalCeilOn() && !any_hinata_credit && !pending_noncombat_discount && !pending_enter_haste && !any_reveal_cost
