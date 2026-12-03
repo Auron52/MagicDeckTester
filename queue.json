@@ -1,16 +1,8 @@
 {
  "entries": [
   {
-   "branch": "xdialog-push",
-   "head_since": "2026-12-03T07:18:18Z",
-   "heartbeat": "2026-12-03T08:34:56Z",
-   "host": "8854e545ddab",
-   "id": "8854e545ddab:xdialog-push",
-   "joined": "2026-12-03T06:37:53Z",
-   "note": ""
-  },
-  {
    "branch": "wip/ci-dangling",
+   "head_since": "2026-12-03T08:35:45Z",
    "host": "550a08fdc1f3",
    "id": "550a08fdc1f3:wip/ci-dangling",
    "joined": "2026-12-03T08:07:21Z",
