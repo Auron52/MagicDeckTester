@@ -198,3 +198,33 @@ keepmana d5 b20 27.6 s (s2002+s3003 pooled, 2.52x), keepmana d3 b10 13.7 s; Hina
 d0 7.674, d3 6.067, d5 6.117 / 6.033, 2HG d5 6.533. Per CLAUDE.md the deck stays OUT of the suite and getting it
 into range is the first goal, ahead of both generators. All tier side stages passed (scenarios 698/698, viewer
 protocol 0 drift).
+- CAVEAT on the 3.74x measurement: `setsid` forked, so my PID waiter returned early and I launched a second
+  filtered regression run while the gate's own run was still going. Two tier runs overlapped in
+  `test/logs/regression/`, both at THREADS=6. Keep Mana and Hinata were timed under the same extra contention,
+  so the ratio is roughly right but noisy. The cost work re-measures it cleanly.
+
+## Claude-play sweep
+- commit: `12a344795` (frozen binary build/scratch/keepmana/sweep/mtg)
+- seeds: 77001..77016 games: 16 (one Opus player each, --max-turns 10 --reveal 6; AI benchmark d5 b20 same seeds)
+- flags: 1 unresolved
+  - **Pre-combat Omnath bank vs a human/claude-play main 2** (raised in 77003, 77005, 77006, 77007, 77015; reproduced
+    in 77015). `PerformPreCombatGreenBank` is gated on `!state.uses_second_main`, but human play and claude-play offer
+    a post_main every turn. The bank taps Breeding Pool / Simic Growth Chamber for {G}, so their {U} is gone in main 2
+    (e.g. 77015 T5: Kruphix drops off the main-2 menu). Forests lose nothing (retained green pays what they pay).
+    Planned fix: when a main 2 will be offered, pre-combat-bank only sources whose every mana face is {G} and that have
+    no other {T} ability; autonomous single-main play unchanged.
+- Results (Claude / AI win turn): 77001 6/6, 77002 7/5, 77003 6/5, 77004 7/6, 77005 5/6, 77006 8/9, 77007 5/5,
+  77008 5/5, 77009 7/7, 77010 7/5, 77011 6/5, 77012 7/6, 77013 7/6, 77014 6/6, 77015 6/7, 77016 5/5. All 16 won.
+- Verified correct across the sweep: bank-fold amounts at every untap event (incl. 2x Awakening / 2x Reclamation,
+  extra turns with no opponent upkeep), Kruphix/Stone conversion, Omnath retention + P/T, Eye discount (Emrakul 13,
+  Ulamog 8, Kozilek full 10 without Eye), Eye tutor (to hand + shuffle), the Emrakul loop end to end (77009: two
+  chained extra turns; 77012), legend-rule keep pick, Emrakul shuffle-back, Kozilek draw 4, annihilator, Ulamog
+  cast/attack triggers, Kruphix devotion threshold, Karoo bounce, Myriad, Search for Tomorrow, shocks, fetches.
+- AI-misplay candidates (Claude faster): 77005 (same kept 7; Claude T5 via Omnath 7/7 T4 + Eye/Emrakul T5, AI T6),
+  77006 (both mulliganed; 8 vs 9), 77015 (both mulliganed to 6; bottoms differ; 6 vs 7). To root-cause.
+- Observations (not flags): (a) the baseline static keep rule mulligans strong 7s (77003, 77007, 77013, 77010) --
+  USER-owned mulligan policy; the keep table is the fix; possibly a large share of the search cost (no keep table ->
+  every mulligan plays out each bottom). (b) The search cannot express "attack with a banked Omnath, then cast the
+  Eldrazi from the same retained green in main 2" because the deck is single-main (2c-bis gap; main-1-vs-main-2 is
+  USER-owned; measurable with MTG_FORCE_USES_M2). (c) Hand view shows Emrakul at printed {15} with Eye out
+  (cosmetic). (d) Ulamog has no graveyard shuffle-back (the brief was wrong; the engine is right).
