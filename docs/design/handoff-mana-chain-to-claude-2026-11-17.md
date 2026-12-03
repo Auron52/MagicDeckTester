@@ -1,5 +1,26 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire continuation (2026-12-03 00:05 UTC):** The Feat-red-through-one-
+Halberdier payment batch and previous fresh-block record landed on the shared
+branch as `70f11e972` after the held gate passed 4,474/4,474 units, 267/267
+smoke rows, 1,553 consistent GT logs, and 332 protected worktrees. Windows CI
+run `46998721035` is in progress. The next official source-matched PGO block,
+games **111,000–115,999**, completed with **57 issues** (48 APPLY-DROP, 9
+APPLY-DROP-ORDER), zero oracle gaps/caps, and byte-identical oracle-on/off play.
+See `logs/mana_clean/codex-worldfire-post-feat-red-20261202/report.md` and the
+new local `test/mana_clean.json` record. This independent seed block is not a
+before/after comparison with the prior 51.
+
+The next payment trial is in `.claude/worktrees/wf-tutor-brainstorm-ponder`,
+now branch `wip/wf-tarn-ponder-blue` at `ff9c38545`. It admits the existing
+Bloom-blue Ponder payment sibling for a Scalding Tarn plus single-Ponder root
+plan, guarded by `MTG_WF_TARN_PONDER_BLOOM_BLUE_PAY`. The focused unit passed
+35 assertions; exact seed `30107526` T4 moved **3→0 APPLY-DROPs**, zero gaps
+or caps, with identical game output on/off. The source-matched Worldfire PGO
+build is running in `build/scratch/wf-tarn-blue-pgo.out`. Next run same-binary
+5,000-game paired oracle and shipped-play A/B on indices 106,000–110,999;
+reject if it adds signatures or slows wins. The trial is not landed.
+
 **Worldfire continuation (2026-12-02 23:35 UTC):** Windows CI for landed
 `341415795` passed. The next narrow payment candidate is locally committed
 as `51755a64f` plus guard refinement `571d4018f` in

@@ -403,3 +403,15 @@ regression** rows with unchanged per-game audits; the separate strict viewer
 sweep (`wf-red-narrow-scoped-vpc.out`) passed **10/10 Worldfire references**
 with zero drift, divergence, gap or contract failure. This candidate is
 ready for held queue validation and landing.
+
+The held gate passed **4,474/4,474 units**, **267/267 smoke**, **1,553** GT
+logs with none stale/missing, and a **332-worktree** reference scan. The batch
+landed as `70f11e972`. Windows CI `46998721035` is in progress. The next
+official PGO block, games **111,000–115,999**, had **57 issues** (48
+APPLY-DROP, 9 APPLY-DROP-ORDER), zero oracle gaps/caps, and identical
+oracle-on/off play. The new record is in `test/mana_clean.json` locally.
+This is an independent seed range, not a count comparison to the preceding
+51-issue block. The first exact candidate after landing is seed 30107526;
+the Scalding Tarn plus Ponder Bloom-blue payment sibling trial at
+`wip/wf-tarn-ponder-blue` cleared its three drops on exact replay with
+identical output. Its PGO paired census is pending.
