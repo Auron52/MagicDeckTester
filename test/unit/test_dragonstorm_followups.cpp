@@ -1734,3 +1734,31 @@ TEST_CASE("Exec-feas admission (ef-no-interact): a hand-cast Apex's float is an 
     }
     CHECK(found);
 }
+
+TEST_CASE("Sequential payment walk: a fresh Worn Powerstone joins TAPPED (enters_tapped, CR 614.1c)")
+{
+    // The enumeration's sequential walk (SeqWalkFixedOrder, reached through OrderPaysSequentially) joined a cast mana
+    // rock to its scratch board untapped, ignoring "This artifact enters tapped", so a Worn Powerstone cast this turn
+    // paid {C}{C} for a later member: the walk over-admitted subsets the real apply cannot pay (found by
+    // MTG_EF_SCALAR_VERIFY: every ef-aura-scalar "mismatch" on smoke was this). Four Mountains: Powerstone {3} leaves one,
+    // and Ruby Medallion {2} could only be paid by the fresh Powerstone -- refused.
+    const GameState s = BoardFu({ "Mountain", "Mountain", "Mountain", "Mountain" },
+                                { "Worn Powerstone", "Ruby Medallion" });
+    const std::vector<Action> acts = { CastFu(s, "Worn Powerstone"), CastFu(s, "Ruby Medallion") };
+    CHECK_FALSE(TurnSolver::OrderPaysSequentially(s, acts, { 0, 1 }));
+    CHECK_FALSE(TurnSolver::OrderPaysSequentially(s, acts, { 1, 0 }));
+    bool both = false;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    { if (CastsBoth(p, "Worn Powerstone", "Ruby Medallion")) { both = true; } }
+    CHECK_FALSE(both);
+
+    // Control: a Powerstone ALREADY on the battlefield untapped is a source like any other -- the same subset pays,
+    // the old Powerstone's {C}{C} covering the Medallion after three Mountains pay the new one.
+    GameState c = s;
+    PutFu(c, "Worn Powerstone", 340);
+    CHECK(TurnSolver::OrderPaysSequentially(c, acts, { 0, 1 }));
+    bool both_c = false;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(c, true))
+    { if (CastsBoth(p, "Worn Powerstone", "Ruby Medallion")) { both_c = true; } }
+    CHECK(both_c);
+}

@@ -14494,6 +14494,12 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
                 cp, cp.active_player_index, def); }
             if (def.params.land_tap_bonus > 0 && def.params.etb_choose_color)   // Gauntlet's colour
             { perm.chosen_color = static_cast<int8_t>(LandTapCastColor(cp, a)); }
+            // "This artifact enters tapped" (Worn Powerstone, Coldsteel Heart, Fire Diamond; CR 614.1c): the
+            // permanent joins TAPPED, exactly as both apply worlds enter it (EffectHandler's cast-resolve
+            // enters_tapped line, TurnSolver's rollout enter branch), so it cannot fund a later cast of this
+            // walk. Untapped it paid {C}{C} the turn it was cast, over-admitting subsets the real apply cannot
+            // pay (the MTG_EF_SCALAR_VERIFY ef-aura-scalar "mismatches", 2026-12-03).
+            if (def.params.enters_tapped) { perm.tapped = true; }
             cp.battlefield.push_back(perm);
             if (fleshbag_mana_line && def.params.etb_each_player_sacrifice_creature)
             { ResolveEachPlayerSacrificeCreatureEtb(cp, cp.active_player_index, perm.card.m_number, a.chosen_x); }
@@ -14531,6 +14537,7 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
                 perm.controller_index  = cp.active_player_index;
                 perm.owner_index       = cp.active_player_index;
                 perm.entered_this_turn = true;
+                perm.tapped            = a.def->params.enters_tapped;   // CR 614.1c, as the joins_for_mana note
                 cp.battlefield.push_back(perm);
             }
             // A TUTORED untapper host (TutoredUntapperHostId) enters as the tutor resolves.
@@ -14548,6 +14555,7 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
                     perm.controller_index  = cp.active_player_index;
                     perm.owner_index       = cp.active_player_index;
                     perm.entered_this_turn = true;
+                    perm.tapped            = hd->params.enters_tapped;   // CR 614.1c, as the joins_for_mana note
                     cp.battlefield.push_back(perm);
                 }
             }
@@ -63264,8 +63272,11 @@ static bool BuildManaGateIndex(const ManaPool& pool, const std::vector<Action>& 
 // WHY IT IS SOUND: the same standard as the gate itself. The mana side is the gate's own budget (pool +
 // every selected gain + the graveyard ritual term), the bound it already trusts for every selection, with
 // only the cross term restricted to the selection; the cost side is the selection's cost less the bounded
-// discount. A selection whose cost exceeds that budget is one no admission path can pay (flat gate, filter
-// rescue, sequential walk). Any OTHER gate-disabling term (affinity, Hollow One, the noncombat discount, a
+// discount. A selection whose cost exceeds that budget is one the flat gate, filter rescue and sequential walk
+// would refuse too -- with ONE known exception: the budget credits an impulse float (Apex of Power's) only for
+// the two-copy pair (ApexPairGateCredit), so a SINGLE Apex plus a member paid from its float exceeds it although
+// it is payable. This test refuses that selection here; the line is reached instead through the Apex breakpoint
+// continuation (the re-solve after Apex resolves sees the float in the pool). Any OTHER gate-disabling term (affinity, Hollow One, the noncombat discount, a
 // Ragemonger) still passes outright, and the caller arms this only where no other per-subset credit is live
 // (metalcraft, the equip waiver, dork growth, the cost reframe; the gate is not built at all under the
 // Hinata or spectacle credits). A selection with neither shape is exactly the gate proper's test (it
