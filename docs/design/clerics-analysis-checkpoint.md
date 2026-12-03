@@ -164,3 +164,12 @@ binary/cards -- restart it from the primary checkout only after checking for unc
   `push_queue.py hold` (`logs/clerics/land/chain.log`: build, unit, smoke, check_gt_logs), then `land`.
 - leaf_tiebreak_check + discard evidence were stopped to free the box; re-run them on the landed binary
   (`logs/clerics/s5final/`), then `mullgen.sh run decks/Clerics` alone.
+
+### Update 2026-12-03 02:35 UTC -- requeued (lease would exceed 2 h)
+- The 01:35 rebase rewrote every file our 35 commits touch (new mtimes), so build took 50 min and unit-build is
+  recompiling widely; projected lease ~2h40 > the 2 h limit with wip/walls-fix waiting -> `requeue`d.
+- `logs/clerics/land/validate.sh` keeps running as a PRE-validation of our tree on the current origin tip.
+- NEXT TURN, rebase WITHOUT touching our files: rebase in a scratch worktree (`git worktree add
+  .claude/worktrees/clerics-rebase -b clerics-rebase HEAD`, rebase there), then in the primary
+  `git reset --keep clerics-rebase` (only files that differ between the two trees are rewritten), incremental
+  build + unit + smoke under `push_queue.py hold`, land. Remove the scratch worktree with scripts/safe_worktree_remove.sh.
