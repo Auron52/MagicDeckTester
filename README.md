@@ -20,8 +20,10 @@ There are three ways to use it:
 
 ## Quickstart
 
-You need a **C++20 compiler**, **CMake**, **Git**, and **Node.js** (for the browser viewer).
-Full per-OS instructions with install commands are in **[docs/INSTALL.md](docs/INSTALL.md)**.
+You need a **C++20 compiler**, **CMake**, **Git**, **Node.js** (for the browser viewer), and on
+Linux/macOS **Ninja**. Full per-OS instructions with install commands are in
+**[docs/INSTALL.md](docs/INSTALL.md)**, including
+[native Linux without the dev container](docs/INSTALL.md#linux-native-without-the-dev-container).
 
 ### Linux / macOS
 
@@ -61,7 +63,7 @@ build.cmd           # Windows      -> build\Release\mtg.exe
 ```
 Seed          : 1001
 Games played  : 1000
-avg (turns)   : 4.3650    [mean turn-to-win, unwon = max_turns+1; lower is better]
+avg (turns)   : 4.3140    [mean turn-to-win, unwon = max_turns+1; lower is better]
 ```
 
 The deck's tuning profile next to the decklist is picked up automatically. Useful options:

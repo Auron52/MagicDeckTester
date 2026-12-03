@@ -1,0 +1,54 @@
+{
+  "_comment": [
+    "Terastodon's human destroy-K fan (2026-12-02): a COUNT, not an {X}. It rendered as 'Terastodon X? \u2014 / X=1 / X=2 / X=3'",
+    "(K = 0 carried no sub). Every K now carries a 'destroy nothing' / 'destroy K of your noncreature permanents' sub.",
+    "Eight Forests -> cap 3 -> four variants."
+  ],
+  "deck": "decks/Stompy Surprise/Stompy Surprise.cod",
+  "env": {
+    "MTG_HUMAN_PLAY": "1"
+  },
+  "turn": 4,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 20,
+  "resume_at": "main1",
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 0,
+  "budget_ms": 20,
+  "max_turns": 4,
+  "battlefield": [
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    }
+  ],
+  "hand": [
+    "Terastodon"
+  ],
+  "validate_line": "cast=Terastodon",
+  "expect_verdict": "choose",
+  "expect_variants": 4,
+  "expect_variants_all_contain": "Terastodon destroy "
+}

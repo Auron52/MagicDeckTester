@@ -969,10 +969,11 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                 else if (const CardDefinition* ld = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
                          ld && ld->params.etb_treasurify_each_player)
                 {
+                    // kEtbKxHeuristic = the human's ONLY variant (the board pick comes at
+                    // resolution), so it is the plain cast: no tag.
                     if (a.chosen_x > 0)
                     { tag += " \xE2\x86\x92 Treasure: " + AuraHostLabel(s, a.chosen_x); }
-                    else if (a.chosen_x == kEtbKxHeuristic) { tag += " (Treasure: choose on resolution)"; }
-                    else { tag += " (no Treasure)"; }
+                    else if (a.chosen_x != kEtbKxHeuristic) { tag += " (no Treasure)"; }
                 }
                 else if (const CardDefinition* ld = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
                          ld && ld->params.etb_each_player_sacrifice_creature)

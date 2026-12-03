@@ -2834,7 +2834,8 @@ def modeled_tokens(card):
     if p.get("boros_charm_modal"):
         t.update({"modal", "target"})
     # Kitesail Larcenist: "for each player, choose up to one other target artifact or creature" IS
-    # the treasurify choice (own side = chosen_x plan variants, both sides = the treasurify chooser),
+    # the treasurify choice (human play: the treasurify board-pick chooser on BOTH sides; the own side
+    # is a searched chosen_x plan variant only in autonomous play),
     # so both the 'target' and the 'choose up to' (modal) phrases are covered.
     if p.get("etb_treasurify_each_player"):
         t.update({"target", "modal"})

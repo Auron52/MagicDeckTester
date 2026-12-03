@@ -1,0 +1,49 @@
+{
+  "_comment": [
+    "USER 2026-12-02 (Pirates deck owner): Kitesail Larcenist showed 'a weird messed up dialog with random X values for",
+    "your own creatures rather than just a board picker'. Human play enumerated one cast variant per own Treasure target,",
+    "carrying the target's m_number in chosen_x, which the viewer's variant dialog rendered as 'X=37 / X=52'. Human play now",
+    "emits ONE variant (kEtbKxHeuristic); the target is the `treasurify` board pick at resolution. The line must ACCEPT",
+    "(no variant dialog at all)."
+  ],
+  "deck": "decks/Pirates/Pirates.cod",
+  "env": {
+    "MTG_HUMAN_PLAY": "1"
+  },
+  "turn": 4,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 20,
+  "resume_at": "main1",
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 0,
+  "budget_ms": 20,
+  "max_turns": 4,
+  "battlefield": [
+    {
+      "name": "Spirebluff Canal"
+    },
+    {
+      "name": "Spirebluff Canal"
+    },
+    {
+      "name": "Mountain"
+    },
+    {
+      "name": "Aether Vial"
+    },
+    {
+      "name": "Goblin Tomb Raider"
+    },
+    {
+      "name": "Staunch Crewmate"
+    }
+  ],
+  "hand": [
+    "Kitesail Larcenist"
+  ],
+  "validate_line": "cast=Kitesail Larcenist",
+  "expect_verdict": "accept",
+  "expect_matched_summary": "cast: Kitesail Larcenist"
+}

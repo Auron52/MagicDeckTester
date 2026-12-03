@@ -1,0 +1,41 @@
+{
+  "_comment": [
+    "Nissa, Who Shakes the World -8 under human play (2026-12-02): the Forest COUNT rides chosen_x = count + 1, and the",
+    "generic X fallback labelled each variant with an off-by-one 'X=n+1' on top of the `loyalty` sub that already names",
+    "the count. Nissa now carries only the loyalty sub. Three Forests in the library -> the +1 and four -8 counts (0..3)."
+  ],
+  "deck": "decks/Hydras/Hydras.cod",
+  "env": {
+    "MTG_HUMAN_PLAY": "1"
+  },
+  "turn": 6,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 20,
+  "resume_at": "main1",
+  "battlefield": [
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Nissa, Who Shakes the World",
+      "loyalty": 8
+    }
+  ],
+  "hand": [],
+  "library_filler": "Forest",
+  "library_size": 3,
+  "depth": 0,
+  "budget_ms": 20,
+  "max_turns": 6,
+  "validate_line": "act=Nissa, Who Shakes the World",
+  "expect_verdict": "choose",
+  "expect_variants": 5,
+  "expect_variants_all_contain": "Nissa, Who Shakes the World"
+}

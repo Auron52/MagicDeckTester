@@ -50862,6 +50862,16 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         }
         if (def.params.etb_blink_permanent)
         {
+            // HUMAN PLAY: ONE variant, kEtbKxHeuristic -- the flicker target is the `flicker`
+            // board-pick chooser at resolution (FireOwnEtbTriggers: every own permanent + decline),
+            // exactly as on a PUT. The per-target variants carried the target's m_number in
+            // chosen_x, which the viewer's variant dialog rendered as "Felidar Guardian X? X=37"
+            // (the Kitesail Larcenist defect, 2026-12-02). Autonomous play is unchanged.
+            if (HumanPlayActive())
+            {
+                Action v = a; v.chosen_x = kEtbKxHeuristic; actions.push_back(std::move(v));
+                continue;
+            }
             { Action v = a; v.chosen_x = 0; actions.push_back(std::move(v)); }   // decline
             std::vector<std::string> seen_fk;
             for (const Permanent& t : state.battlefield)
@@ -50888,16 +50898,23 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // Targets fold by an equivalence key (lossless): same name + tapped + sick + token-ness +
         // counters + Vial charge are interchangeable -- the charge is in the key because the Vial
         // left UNconverted differs. An existing non-creature Treasure is skipped: converting it is
-        // a no-op, identical to "none". NOT narrowed further -- every other legal own target is
-        // offered (human play sees them all). Human play also gets one "choose on resolution"
-        // variant (kEtbKxHeuristic), which hands the own-side pick to the `treasurify` chooser over
-        // the LIVE board -- the only way to target a permanent an earlier cast of the same plan put
-        // down. Autonomous play never emits it.
+        // a no-op, identical to "none". NOT narrowed further -- every legal own target is offered.
+        // HUMAN PLAY emits ONE variant instead: kEtbKxHeuristic ("choose on resolution"), which hands
+        // the own-side pick to the `treasurify` board-pick chooser over the LIVE board (every legal
+        // target plus "none" -- a strict superset of the pinned variants, and the only way to target
+        // a permanent an earlier cast of the same plan put down). The pinned variants used to be
+        // offered to the human as well, and the viewer's variant dialog rendered their m_number
+        // carriers as "Kitesail Larcenist X? X=37 / X=52" (Pirates deck owner, 2026-12-02): the
+        // target is a board pick at resolution, never a cast-time variant. Autonomous play never
+        // emits the sentinel (rollouts suppress HumanPlayActive), so it is unchanged.
         if (def.params.etb_treasurify_each_player)
         {
-            { Action v = a; v.chosen_x = 0; actions.push_back(std::move(v)); }   // choose none
             if (HumanPlayActive())
-            { Action v = a; v.chosen_x = kEtbKxHeuristic; actions.push_back(std::move(v)); }
+            {
+                Action v = a; v.chosen_x = kEtbKxHeuristic; actions.push_back(std::move(v));
+                continue;
+            }
+            { Action v = a; v.chosen_x = 0; actions.push_back(std::move(v)); }   // choose none
             std::vector<std::string> seen_tk;
             for (const Permanent& t : state.battlefield)
             {
@@ -149378,6 +149395,26 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                 addSub(a.card_name + " \xE2\x86\x92 " + who, a.card_name + " target",
                        who, a.card_name, "modal");
             }
+            // Terastodon's human K fan (chosen_x = how many own noncreature permanents its ETB
+            // destroys, 0..cap): a COUNT, not an {X} -- the generic fallback below read it as
+            // "Terastodon X? — / X=1 / X=2" (K = 0 carried no sub at all, hence the "—"). Name every
+            // K including 0; the victims themselves are board-picked at resolution.
+            else if (a.kind == Action::Kind::CastFromHand && tooth_def
+                     && tooth_def->params.etb_destroy_own_noncreature_max > 0 && a.chosen_x >= 0)
+            {
+                const std::string what = a.chosen_x == 0
+                    ? std::string("destroy nothing")
+                    : "destroy " + std::to_string(a.chosen_x) + " of your noncreature permanent"
+                      + (a.chosen_x == 1 ? "" : "s");
+                addSub(a.card_name + " " + what, a.card_name + " enters", what, a.card_name, "modal");
+            }
+            // Nissa -8's Forest COUNT (chosen_x = count + 1) already rides the `loyalty` sub's
+            // description ("... -- n Forest(s)", below); an extra "X=n+1" was an off-by-one label.
+            else if (a.kind == Action::Kind::ActivateLoyalty && tooth_def
+                     && a.loyalty_ability >= 0
+                     && a.loyalty_ability < static_cast<int>(tooth_def->params.loyalty_abilities.size())
+                     && tooth_def->params.loyalty_abilities[a.loyalty_ability].effect == "fetch_forests_tapped")
+            {}
             else if (a.chosen_x > 0 && !(tooth_def && (tooth_def->params.tooth_and_nail || tooth_def->params.lens_imprint_land)))
             { addSub(a.card_name + " X=" + std::to_string(a.chosen_x), a.card_name + " X", "X=" + std::to_string(a.chosen_x), a.card_name, "x"); }
             // NOTE: a.ponder_keep is deliberately NOT a variant token. The Ponder reorder (keep-top
