@@ -1103,3 +1103,30 @@ TEST_CASE("Jumbo Cactuar unlock-order lever: the apply site realises the paying 
     CHECK(off == given);
 }
 
+
+// MTG_EF_SCALAR_MEMBER_SUPPLY (MTG_EF_SCALAR_VERIFY smoke, a Glittering Wish deck T3: the land-Aura scalar ceiling refused
+// subsets the sequential walk pays). A FRESH Birds of Paradise that a same-subset Lightning Greaves equip hastes is a
+// mana source the ceiling never counted (its hasted-UNTAPPER term covers Arbor Elf / Voyaging Satyr only). Board:
+// Botanical Sanctum + a ready Birds, Greaves unattached; {Wild Growth, Birds, equip Greaves -> Birds, Voice of
+// Resurgence} costs 4 against 2 + Wild Growth's 1 -- but the old Birds pays Wild Growth onto the Sanctum, the Sanctum's
+// {G}{G} pays the new Birds and floats {G}, the hasted Birds adds {W}: Voice's {G}{W}.
+TEST_CASE("Aura ceiling counts a fresh Birds of Paradise hasted by a same-subset Lightning Greaves")
+{
+    LoadJumboCards();
+    JumboCactuarProvider provider;
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number = 3;
+    s.deck_has_land_aura = true;
+    s.m_provider = &provider;
+    PutOnBoard(s, "Botanical Sanctum", 10);
+    PutOnBoard(s, "Birds of Paradise", 1);
+    PutOnBoard(s, "Lightning Greaves", 37);
+    PutOnBoard(s, "Azorius Chancery", 11, /*tapped=*/true);
+    s.players[0].hand.push_back(CopyOf("Wild Growth", 40));
+    s.players[0].hand.push_back(CopyOf("Birds of Paradise", 53));
+    s.players[0].hand.push_back(CopyOf("Voice of Resurgence", 70));
+    s.players[0].library.push_back(CopyOf("Forest", 33));
+    const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+    CHECK(HasPlanWith(plans, { "Wild Growth", "Birds of Paradise", "Voice of Resurgence" }, true));
+}
