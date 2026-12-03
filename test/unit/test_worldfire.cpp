@@ -999,6 +999,40 @@ TEST_CASE("worldfire: three Needles pay Halberdier while two floated blue pay Tu
     CHECK(s.floating_mana.blue == 0);
 }
 
+TEST_CASE("worldfire: Halberdier banks two blue with Needle Skerry and Vents")
+{
+    if (!EnvOn("MTG_WF_HALBERDIER_FLOAT_BLUE", true)
+        || !EnvOn("MTG_WF_HALBERDIER_DOUBLE_BLUE_BANK", true)) { return; }
+    WorldfireProvider prov;
+    GameState s = WFTutorBase(0);
+    s.m_provider = &prov;
+    WFPut(s, "Sandstone Needle", 38);
+    s.battlefield.back().counters.Add(Counter::Type::Depletion, 2);
+    WFPut(s, "Saprazzan Skerry", 42);
+    s.battlefield.back().counters.Add(Counter::Type::Depletion, 2);
+    WFPut(s, "Steam Vents", 54);
+    s.floating_mana.blue = 2;
+    const Card halberdier = WFCard("Keldon Halberdier", 10);
+    const Card brainstorm = WFCard("Brainstorm", 31);
+    const Card song = WFCard("Seething Song", 32);
+    s.players[0].hand = {halberdier, brainstorm, song};
+    const ScriptedTapMode mode(4);
+    {
+        const SpellSubtypePayScope paying(&halberdier);
+        ManaPool available = AvailableManaPool(s);
+        REQUIRE(TapForCostShared(s, halberdier.m_mana_cost, true, &available, false));
+    }
+    CHECK(s.floating_mana.blue == 2);
+    CHECK(s.battlefield[0].tapped);
+    CHECK(s.battlefield[1].tapped);
+    CHECK(s.battlefield[2].tapped);
+    {
+        const SpellSubtypePayScope paying(&brainstorm);
+        ManaPool available = AvailableManaPool(s);
+        CHECK(TapForCostShared(s, brainstorm.m_mana_cost, false, &available, false));
+    }
+}
+
 TEST_CASE("worldfire: Skerry pays Halberdier generic to preserve red for Feat")
 {
     if (!EnvOn("MTG_WF_HALBERDIER_FLOAT_RED", true)) { return; }

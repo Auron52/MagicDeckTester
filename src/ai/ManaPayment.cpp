@@ -15802,6 +15802,7 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     // the full bill with that blue set aside.
     // DEFAULT ON; =0 restores the ordinary Halberdier payment.
     static const bool s_wf_halberdier_float_blue = EnvOn("MTG_WF_HALBERDIER_FLOAT_BLUE", true);
+    static const bool s_wf_halberdier_double_blue_bank = EnvOn("MTG_WF_HALBERDIER_DOUBLE_BLUE_BANK", true);
     if (s_wf_halberdier_float_blue && t_pay_nest == 0 && !t_pay_refining && !manaoracle::t_float_only
         && !(manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target)
         && !HumanPlayActive() && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
@@ -15809,19 +15810,50 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
         && cost_in.generic == 4 && cost_in.red == 1 && state.floating_mana.blue > 0)
     {
         int ready_needles = 0;
+        bool ready_skerry = false, ready_vents = false;
         for (const Permanent& p : state.battlefield)
         {
-            if (p.controller_index == state.active_player_index && !p.tapped && !p.def_absent
-                && p.card.m_name == "Sandstone Needle")
-            { ++ready_needles; }
+            if (p.controller_index != state.active_player_index || p.tapped || p.def_absent)
+            { continue; }
+            if (p.card.m_name == "Sandstone Needle") { ++ready_needles; }
+            ready_skerry |= p.card.m_name == "Saprazzan Skerry";
+            ready_vents |= p.card.m_name == "Steam Vents";
         }
         int blue_later = 0;
+        bool visible_brainstorm = false, visible_song = false;
         for (const Card& c : state.ActivePlayer().hand)
         {
             const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
             if (d != nullptr && !d->card.IsLand()) { blue_later += d->card.m_mana_cost.blue; }
+            visible_brainstorm |= c.m_name == "Brainstorm";
+            visible_song |= c.m_name == "Seething Song";
         }
         const int blue_keep = std::min(blue_later, state.floating_mana.blue);
+        // Ponder's Bloom-blue sibling can float two blue while Needle, Skerry
+        // and Vents pay Halberdier. A later Song may spend one blue generic;
+        // keep both units so the visible Brainstorm still pays afterward.
+        if (s_wf_halberdier_double_blue_bank && g_scripted_tapmode == 4
+            && state.floating_mana.blue >= 2 && ready_needles >= 1
+            && ready_skerry && ready_vents && visible_song && visible_brainstorm)
+        {
+            RampScratch trial_s(state);
+            GameState& trial = trial_s.Board();
+            ManaPool trial_avail;
+            ManaPool* trial_avail_p = nullptr;
+            if (available != nullptr) { trial_avail = *available; trial_avail_p = &trial_avail; }
+            trial.floating_mana.blue -= 2;
+            const bool trial_paid = TapForCostSharedCore(trial, cost_in, for_creature,
+                                                         trial_avail_p, honor_legacy_cco);
+            trial.floating_mana.blue += 2;
+            if (trial_paid && trial.floating_mana.blue >= 2)
+            {
+                state.floating_mana.blue -= 2;
+                const bool committed = TapForCostSharedCore(state, cost_in, for_creature,
+                                                             available, honor_legacy_cco);
+                state.floating_mana.blue += 2;
+                return committed;
+            }
+        }
         if (ready_needles >= 3 && blue_keep > 0)
         {
             RampScratch trial_s(state);
