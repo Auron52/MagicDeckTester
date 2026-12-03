@@ -1,5 +1,23 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Halberdier double-blue after Skerry landing (2026-12-03 08:05 UTC):**
+Branch `wip/wf-halberdier-double-blue` rebased onto landed Skerry/Ponder
+`379177765` and joined the push queue behind xdialog and the analyzer
+session. The source/test change is `699e4a6b4`; the source-matched Worldfire
+PGO tree is `d26e3e0e9d7d9f837f7dfc935941049bc8d95cc8`. Exact seed
+`30121208` T4 still moved **4→0 APPLY-DROPs**, zero gaps, with identical
+game output. The rebased Release unit suite passed **4,550/4,550**.
+On fitted games 121,000–125,999, same-binary off/on oracle runs moved
+**64→60** actionable misses, removing only four seed-30121208 Brainstorm
+drops and adding none; both arms had zero oracle gaps and oracle-on/off
+play identity. Direct shipped play matched in all 5,000 games: average
+**4.2198**, digest `ec435fcbbd0c873d`, and **114,727,118** search units
+in both arms. On independent games 126,000–130,999, both arms remained
+**68→68** with identical actionable signatures and the same two baseline
+oracle-gap reports at seed `30126394`; both had oracle-on/off play identity.
+The full pooled regression/viewer gate is running. Landing remains pending.
+The older trial record below describes the same candidate before the rebase.
+
 **Worldfire Halberdier double-blue trial (2026-12-03 05:58 UTC):** Separate
 branch `wip/wf-halberdier-double-blue` in
 `.claude/worktrees/wf-halberdier-blue-bank` has source/test commit
