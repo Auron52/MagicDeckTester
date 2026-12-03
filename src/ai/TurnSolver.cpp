@@ -40289,6 +40289,11 @@ static bool WfPonderBloomBluePayOn()
     static const bool on = EnvOn("MTG_WF_PONDER_BLOOM_BLUE_PAY", true); // DEFAULT ON; =0 restores the old plan set
     return on;
 }
+static bool WfTarnPonderBloomBluePayOn()
+{
+    static const bool on = EnvOn("MTG_WF_TARN_PONDER_BLOOM_BLUE_PAY", true); // DEFAULT ON; =0 removes the Tarn sibling
+    return on;
+}
 static bool WfBloomRedBankOn()
 {
     static const bool on = EnvOn("MTG_WF_BLOOM_RED_BANK", true); // DEFAULT ON; =0 restores the old plan set
@@ -103288,8 +103293,10 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                         || (s_wf_halberdier_blue_reserve
                             && p.actions[1].kind == Action::Kind::CastFromHand))
                     && p.actions[1].card_name == "Keldon Halberdier";
+                const bool tarn_ponder = WfTarnPonderBloomBluePayOn()
+                    && p.land_to_play == "Scalding Tarn" && p.actions.size() == 1;
                 if (p.tapmode_choice != 0
-                    || !p.land_to_play.empty()
+                    || (!p.land_to_play.empty() && !tarn_ponder)
                     || (p.actions.size() != 1 && !trailing_halberdier)
                     || p.actions[0].kind != Action::Kind::CastFromHand
                     || p.actions[0].card_name != "Ponder") { continue; }

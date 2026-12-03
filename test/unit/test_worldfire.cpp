@@ -668,6 +668,24 @@ TEST_CASE("worldfire: searched Ponder payment can use Bloom blue for a visible s
     CHECK(ordinary);
     CHECK(bloom_blue);
 
+    if (EnvOn("MTG_WF_TARN_PONDER_BLOOM_BLUE_PAY", true))
+    {
+        GameState tarn_state = s;
+        tarn_state.players[0].lands_played_this_turn = 0;
+        tarn_state.players[0].hand.push_back(WFCard("Scalding Tarn", 32));
+        TurnSolver::SetSearchedPlay(true);
+        const auto tarn_plans = TurnSolver::EnumerateMainPlans(tarn_state, true);
+        TurnSolver::SetSearchedPlay(saved);
+        bool tarn_bloom_blue = false;
+        for (const auto& p : tarn_plans)
+        {
+            tarn_bloom_blue |= p.land_to_play == "Scalding Tarn"
+                && p.actions.size() == 1 && p.actions[0].card_name == "Ponder"
+                && p.tapmode_choice == 4;
+        }
+        CHECK(tarn_bloom_blue);
+    }
+
     const Card ponder = s.players[0].hand[0];
     const SpellSubtypePayScope paying(&ponder);
     const ScriptedTapMode mode(4);
