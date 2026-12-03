@@ -7,6 +7,13 @@
    "id": "8854e545ddab:xdialog-push",
    "joined": "2026-12-03T06:37:53Z",
    "note": ""
+  },
+  {
+   "branch": "wip/wf-halberdier-double-blue",
+   "host": "839667a3a15d",
+   "id": "839667a3a15d:wip/wf-halberdier-double-blue",
+   "joined": "2026-12-03T07:21:15Z",
+   "note": "Worldfire Halberdier double-blue payment bank and validation"
   }
  ]
 }
