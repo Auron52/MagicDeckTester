@@ -42,6 +42,11 @@ Disabling `MTG_WF_HALBERDIER_BLUE_RESERVE` also leaves two drops
 (`wf-next-30121208-no-reserve.err`), with identical game output. The existing
 reserve path contributes two of four siblings, but the underlying payment
 miss persists on the ordinary siblings.
+An isolated trial that extended `MTG_WF_HALBERDIER_FLOAT_BLUE` to a ready
+Needle+Skerry+Vents board and withheld one floating blue for Brainstorm had
+**no effect** on the exact replay (four drops remained). The trial source was
+discarded; its worktree and branch were removed. A later fix needs the actual
+payment order/continuation trace, not this simple reserve condition.
 Investigate the Halberdier payment/continuation without broad sibling
 removal after landing the currently queued branches.
 
