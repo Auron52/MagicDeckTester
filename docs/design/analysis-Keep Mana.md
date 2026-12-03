@@ -94,3 +94,81 @@ with `MTG_BANK_FOLD=0` reproduce the GT digests exactly, so the whole movement i
 Kruphix is out). GT NOT accepted (parent's call). Card audits: `audit_card_costs.py` rc 0 (777/777);
 `audit_card_fields.py --update` (snapshot +4 cards) then offline rc 0 (oracle-text divergence for the four new
 cards is the usual bracket-note advisory). No scenario fixture: the deck has no provider until phase B.
+
+## Phase B — Eye of Ugin, Kozilek, the deck's provider (2026-12-03, implementer B)
+USER rulings carried (verbatim): *"once the deck can produce 20 mana with Eye of Ugin out we have an Emrakul loop."*
+*"It doesn't need to be 20 mana's worth of lands. It can be Awakening and 10 mana or Awakening + Wilderness Reclamation
+and 7 mana."* *"We have almost no blue in the deck (only Kruphix which only needs one blue) so there is no real drawback
+to banking like this. The only exception is if we want to use the Simic Growth Chamber blue mana, but that should just
+be used up in main 1 to be safe."* (no change: normal main-1 payment). Viewer: no per-land bank prompts (phase A).
+
+Built (both worlds in lockstep):
+- **Eye of Ugin** (Legendary Land, template custom, no `produces`). Reducer: `reduces_spell_subtype` Eldrazi +
+  amount 2 + NEW `reduces_spell_subtype_colorless_only` -- EffectiveSpellCostImpl clause 2 skips a spell whose
+  DEFINITION has ColorCount() > 0; the same-turn credit (CountSameTurnReducers / SameTurnReducerDiscountFor) gets a
+  `sub_colorless` bucket. Tutor: the existing **TapTutorPut** route (emission, liveness, pins, cost rows, provider
+  hook, viewer board row all shared) + NEW `tap_tutor_put_to_hand`: ApplyPermAbility resolves through PerformTutor on
+  a derived spec (`CardDefinition::tap_tutor_hand_spec`: tutor_to_hand + types/colour/subtype), fail-to-find
+  shuffles. Filter `tutor_types [Creature]` + `tutor_color "C"` (NEW `case 'C'` in CardHasColorNamed = colorless;
+  TapTutorPutLibraryCandidate now honours tutor_color, empty for every put source). The target rides the plan
+  signature (TapTutorPutTargetTagged). UnpayCollect treats the to-hand fetch as a continuation opener, no supply.
+  Labels in both worlds + the viewer sub label.
+- **Kozilek, Butcher of Truth**: NEW `cast_trigger_draw` -- executor TriggerKind::CastDraw (PushCastTriggers, hand +
+  free casts), rollout apply_one's inline cast-trigger block, one body `ResolveCastTriggerDraw` (draw sink,
+  cards_drawn_this_turn, draw loss). DuplicateCastHasUpside counts it. Annihilator 4 + graveyard shuffle generic.
+- **Boseiju**: unchanged -- its channel deferral was USER-approved 2026-10-05 (Bruna); nothing in Keep Mana gives the
+  opponent an artifact, enchantment or nonbasic land, so the "no legal target" argument holds here too.
+- **KeepManaProvider : DeckProvider** (empty derivation, Certificate NotAssessed). Routed FIRST on
+  retains_unspent_green_mana | end_step_untap_lands | each_upkeep_untap_all | reduces_spell_subtype_colorless_only.
+  Before this the list routed to **AntiLifegain** (Misty Rainforest / Nature's Lore set `anti`), an accidental
+  misroute with no measurement behind it; it now gets Generic behaviour. The `goblin` term no longer counts a LAND
+  carrying reduces_spell_subtype (no land carried it before). Routing pinned in test_pirates_provider.cpp.
+- **Blood Sun inventory**: Eye's land keys (`reduces_spell_subtype`, `_amount`, `_colorless_only`, `tap_tutor_put_to_hand`,
+  `tutor_color`) classified SelfGuard in `cards/LandAbilityClasses.h` (a Blood Sun list holding Eye is refused at setup;
+  SelfGuard and unclassified load identically, so nothing moves).
+
+**The rollout-world loop defect (found by the loop unit tests; fixed).** On the USER's minimal boards the executor won
+in round 5 and the rollout (`SimulateToEnd`, d1) in round 6. Trace (`[fs-sim]`): the searched round-5 line was "Eye
+tutors Emrakul" and its apply STOPPED there, Emrakul left in hand, 13 mana unspent, so the next cast came a round later.
+Root cause: the to-hand find is a mid-phase hand entry, which arms site 10 through MTG_BP_HAND_ENTRY's section route,
+but `PlanOpensBreakpoint` did not mark a to-hand TapTutorPut, so inside the search window the continuation had no host
+and nothing re-decided the phase after the find. Fix: `PlanOpensBreakpoint` marks site 10 for a TapTutorPut whose source
+carries `tap_tutor_put_to_hand` (not the fail-to-find), beside the plain tap-draw clause. After it the rollout wins in
+round 5 on both boards, with two chained extra turns, matching the executor. Every put-route TapTutorPut (Seahunter,
+Maze's End, Clancaller) lacks the param, so their plans are unchanged.
+A second, test-only finding: the unit cases' results depended on test ORDER. `g_searched_play` (set by every AIEngine
+constructor) and the per-game rollout caches are thread-local run state, and an earlier case's AIEngine left them set.
+The cases now open a game the way GameEngine does (`ClearPerGameCaches` + the searched bit for their depth). The
+step-by-step case runs at d0, where the found Emrakul is NOT cast by the apply: d0 never offers a second copy of a legend
+we control (the duplicate-legend gate, USER 2026-08-29 / 2026-11-18). Its searched half checks that the same tutor
+plan's apply casts the find for {13} (20 spent, extra turn owed, old copy kept, graveyard shuffled back).
+
+Validation (Release, 6 jobs): unit `mtg-test` 4569/4569 (incl. `test_keep_mana_b.cpp`, 8 cases, order-independent);
+scenarios 698/698 (both `keepmana_emrakul_loop_*` win round 5); `audit_card_costs.py` rc 0 (778/778);
+`audit_card_fields.py --update` (snapshot +Eye, +Kozilek; 5 HTTP 429s on cards already snapshotted in phase A) then
+offline rc 0, only the bracket-note oracle_text advisory. Coverage: no missing cards, every card full.
+`test/check_plan_sig_lockstep.py` rc 1 is PRE-EXISTING on the base (fast-only crackle_targets/splice_count).
+Smoke (`THREADS=6 MTG_PGO=0`, makespan 60 min): all 271 jobs BYTE-IDENTICAL to phase A's run (every digest equal).
+Against GT the result is phase A's: 267/271, the 4 Gods movers that phase A attributed to the bank fold (d0 8.7810 ->
+8.7790; d3/d5/2HG-d5 same averages, one line each). No Keep Mana card is in any other deck, so phase B moves no suite
+deck. GT NOT accepted (parent's call).
+`provider_audit.py --check` (run under `taskset -c 0-5`): Keep Mana NOT AUDITED (no profile yet). The audit's rc 1 is
+the PRE-EXISTING provider-heuristic red flag on Landfall (Genesis Wave) and Selesnya Lifegain (Nykthos Paragon, Genesis
+Wave): cards and providers phase B does not touch.
+
+**Decisions taken (report, not questions):**
+- Provider: deriving from DeckProvider (Generic) is settled; the AntiLifegain routing was an accident and is recorded
+  as a routing fix.
+- Kozilek's Annihilator: handled exactly as Emrakul's -- the structural `annihilator: 4` param (ApplyAnnihilator at
+  declare attackers, both worlds), no keyword tag (`keywords: []`); `audit_card_fields.py` allowlists the Scryfall
+  "Annihilator" keyword for that reason. Against the goldfish it only makes the opponent sacrifice permanents.
+- Eye's tutor reuses PermAbilityMode::TapTutorPut with a to-hand param instead of a new mode (engineering choice).
+
+**Disclosed gaps:**
+- Depth 0 never runs the loop: d0 does not offer a second Emrakul while one is ours (USER-ruled d0 gate above). Searched
+  play (d >= 1) and the rollouts inside it do.
+- Viewer CheckLine (`validate_line`): the real-pays walk counts hand casts from the start-of-line hand, so a human
+  line "Eye tutor -> cast the found Eldrazi" may read as not-in-hand. The decision surface itself is fine (Eye's targets
+  are main_phase plan variants + fail-to-find).
+- Keep Mana has no profile yet, so `provider_audit.py` reports it NOT AUDITED; routing is pinned by the unit test and
+  the batch probe (`provider=KeepMana`).
