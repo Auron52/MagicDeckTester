@@ -15970,7 +15970,9 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
         && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0)
     {
         const Card* paying = PayingSpellCard();
-        if (paying != nullptr && paying->m_name == "Ponder"
+        if (paying != nullptr
+            && (paying->m_name == "Ponder"
+                || (g_scripted_tapmode == 7 && paying->m_name == "Brainstorm"))
             && cost_in.generic == 0 && cost_in.white == 0 && cost_in.blue == 1
             && cost_in.black == 0 && cost_in.red == 0 && cost_in.green == 0)
         {

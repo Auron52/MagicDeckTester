@@ -741,6 +741,48 @@ TEST_CASE("worldfire: Ponder can bank Bloom white while Mistrise pays blue")
     CHECK_FALSE(s.scripted_early_ondemand_crack);
 }
 
+TEST_CASE("worldfire: Brainstorm can bank Bloom white while Mistrise pays blue")
+{
+    if (!EnvOn("MTG_WF_BRAINSTORM_BLOOM_WHITE_PAY", true)) { return; }
+    WorldfireProvider prov;
+    GameState s = WFTutorBase(0);
+    s.m_provider = &prov;
+    s.players[0].lands_played_this_turn = 1;
+    WFPut(s, "Sandstone Needle", 9);
+    s.battlefield.back().counters.Add(Counter::Type::Depletion, 2);
+    WFPut(s, "Lotus Bloom", 14);
+    WFPut(s, "Mistrise Village", 23);
+    s.players[0].hand = {WFCard("Seething Song", 30), WFCard("Irencrag Feat", 31),
+                         WFCard("Worldfire", 32), WFCard("Personal Tutor", 33),
+                         WFCard("Brainstorm", 34), WFCard("Ponder", 35),
+                         WFCard("Ponder", 36)};
+    const bool saved = g_searched_play;
+    TurnSolver::SetSearchedPlay(true);
+    const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+    TurnSolver::SetSearchedPlay(saved);
+    bool white_bank = false;
+    for (const auto& p : plans)
+    {
+        white_bank |= p.land_to_play.empty() && p.actions.size() == 1
+            && p.actions[0].card_name == "Brainstorm" && p.tapmode_choice == 7;
+    }
+    CHECK(white_bank);
+
+    const Card brainstorm = s.players[0].hand[4];
+    const SpellSubtypePayScope paying(&brainstorm);
+    const ScriptedTapMode mode(7);
+    s.scripted_early_ondemand_crack = true;
+    ManaPool available = AvailableManaPool(s);
+    CHECK(TapForCostShared(s, brainstorm.m_mana_cost, false, &available, false));
+    CHECK(s.battlefield.size() == 2);
+    CHECK(s.battlefield[0].card.m_name == "Sandstone Needle");
+    CHECK_FALSE(s.battlefield[0].tapped);
+    CHECK(s.battlefield[1].card.m_name == "Mistrise Village");
+    CHECK(s.battlefield[1].tapped);
+    CHECK(s.floating_mana.white == 3);
+    CHECK_FALSE(s.scripted_early_ondemand_crack);
+}
+
 TEST_CASE("worldfire: Bloom red bank pays suspend without tapping Vents")
 {
     if (!EnvOn("MTG_WF_BLOOM_RED_BANK", true)) { return; }

@@ -40474,6 +40474,11 @@ static bool WfPonderBloomWhitePayOn()
     static const bool on = EnvOn("MTG_WF_PONDER_BLOOM_WHITE_PAY", true); // DEFAULT ON; =0 removes the trial sibling
     return on;
 }
+static bool WfBrainstormBloomWhitePayOn()
+{
+    static const bool on = EnvOn("MTG_WF_BRAINSTORM_BLOOM_WHITE_PAY", true); // DEFAULT ON; =0 removes the sibling
+    return on;
+}
 static bool WfSkerryPonderBlueSkipOn()
 {
     static const bool on = EnvOn("MTG_WF_SKERRY_PONDER_BLUE_SKIP", true); // DEFAULT ON; =0 keeps the Bloom-blue sibling
@@ -104436,7 +104441,9 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             {
                 if (p.tapmode_choice != 0 || !p.land_to_play.empty() || p.actions.size() != 1
                     || p.actions[0].kind != Action::Kind::CastFromHand
-                    || p.actions[0].card_name != "Ponder") { continue; }
+                    || (p.actions[0].card_name != "Ponder"
+                        && !(WfBrainstormBloomWhitePayOn()
+                             && p.actions[0].card_name == "Brainstorm"))) { continue; }
                 TurnSolver::Plan v = p;
                 v.tapmode_choice = 7;
                 extra.push_back(std::move(v));
