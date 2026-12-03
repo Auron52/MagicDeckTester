@@ -3126,3 +3126,97 @@ TEST_CASE("Nykthos: the scaled-land route counts the devotion of the permanent b
     }
     ManaCacheClearPerGame();
 }
+
+namespace
+{
+// The beasts-cost verify-smoke board (Beasts smoke d5 s1028 gi=27, a T4 search world): Forest #12 tapped under two
+// green Utopia Sprawls, Contested Cliffs #5 tapped under two Wild Growths, Stomping Ground #40 untapped, {C} floating.
+// Hand: Utopia Sprawl #47 and Garruk's Harbinger #70 (Warchief: {G}{G}). In that world the two tapped lands made
+// {G}x5 + {C} this main phase; Krosan Warchief ({2}{G}) took {G}{G} for its generic -- the {C} held back -- and
+// Kaheera ({G}{G} after the Warchief) took the rest, so the float is the {C} and the MTG_PREPAY_WILD_DEFER record
+// holds two generic-pip {G} credits (gheld[G] = 2) valid for a float of total 1 (gtot).
+GameState BeSprawlHarbBoard(bool with_credit)
+{
+    GameState s = BeState();
+    s.players[0].lands_played_this_turn = 1;
+    s.deck_has_land_aura = true;
+    s.deck_spends_c_pip = false;   // the runner's value for Beasts (no {C} pip anywhere in the deck)
+    BeAdd(s, "Forest", 12);
+    s.battlefield.back().tapped = true;
+    for (int n : { 46, 48 })
+    {
+        const int sp = BeAdd(s, "Utopia Sprawl", n);
+        s.battlefield[static_cast<std::size_t>(sp)].aura_attached_to = 12;
+        s.battlefield[static_cast<std::size_t>(sp)].chosen_color = 4;   // green
+    }
+    BeAdd(s, "Contested Cliffs", 5);
+    s.battlefield.back().tapped = true;
+    for (int n : { 50, 52 })
+    { const int wg = BeAdd(s, "Wild Growth", n); s.battlefield[static_cast<std::size_t>(wg)].aura_attached_to = 5; }
+    BeAdd(s, "Garruk, Primal Hunter", 21);
+    BeAdd(s, "Krosan Warchief", 30);
+    BeAdd(s, "Kaheera, the Orphanguard", 300000);
+    BeAdd(s, "Stomping Ground", 40);
+    s.floating_mana.colorless = 1;
+    if (with_credit)
+    {
+        s.prepay_wild_true.stamp    = PrepayCStampNow(s);
+        s.prepay_wild_true.gheld[4] = 2;
+        s.prepay_wild_true.gtot     = 1;
+    }
+    BeHand(s, "Utopia Sprawl", 47);
+    BeHand(s, "Garruk's Harbinger", 70);
+    return s;
+}
+}   // namespace
+
+// CR 601.2g-h / 106.1b: the Warchief's {2} could have been paid {C}+{G} out of that same float, which leaves a {G}
+// over. The DEFER credit is that re-assignment: the generic gives back one {G} and takes the {C}, which is still in
+// the float. So the {C} "paying" a {G} pip here is legal, not a colour violation. It must hold ONLY while the credit
+// does: no credit, a float changed since (gtot), or another turn/phase (stamp) -> {C} pays no {G} pip.
+TEST_CASE("Payer: a DEFER generic-pip {G} credit lets the floating {C} retake the generic, so a {G} pip pays")
+{
+    BeastsProvider provider;
+    ManaCacheClearPerGame();
+    for (int variant = 0; variant < 4; ++variant)
+    {
+        CAPTURE(variant);   // 0 = live credit, 1 = no credit, 2 = float changed (gtot), 3 = stale stamp
+        GameState s = BeSprawlHarbBoard(variant != 1);
+        s.m_provider = &provider;
+        if (variant == 2) { s.prepay_wild_true.gtot = 2; }
+        if (variant == 3) { s.prepay_wild_true.stamp = static_cast<std::uint8_t>(PrepayCStampNow(s) ^ 1u); }
+        for (Permanent& p : s.battlefield) { if (p.card.m_number == 40) { p.tapped = true; } }   // the Aura's host
+        GameState t = s;
+        SpellSubtypePayScope ssp(&BeDef("Utopia Sprawl").card);
+        const bool paid = TapForCostDirect(t, BeCost(0, 0, 0, 0, 0, 1), false);
+        CHECK(paid == (variant == 0));
+        CHECK(t.floating_mana.colorless == (variant == 0 ? 0 : 1));
+    }
+    ManaCacheClearPerGame();
+}
+
+TEST_CASE("Payability: {Utopia Sprawl -> Stomping Ground, Garruk's Harbinger} needs the {G} credit the Warchief left")
+{
+    // With the credit: {C} retakes the Warchief's generic, the freed {G} pays Sprawl, Sprawl goes on Stomping Ground
+    // (a Forest), and its tap makes {G}{G} (CR 605.1b) for the Harbinger. Without it the green is Stomping Ground's
+    // one {G} -- the bonus needs Sprawl already on the host -- and {C} pays no coloured pip: not payable.
+    BeastsProvider provider;
+    BeSearchedScope on(true);
+    for (int credit = 0; credit < 2; ++credit)
+    {
+        CAPTURE(credit);
+        ManaCacheClearPerGame();
+        GameState s = BeSprawlHarbBoard(credit == 1);
+        s.m_provider = &provider;
+        bool both = false;
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+        {
+            int n = 0;
+            for (const Action& a : p.actions)
+            { if (a.kind == Action::Kind::CastFromHand && (a.card_name == "Utopia Sprawl" || a.card_name == "Garruk's Harbinger")) { ++n; } }
+            if (n == 2) { both = true; break; }
+        }
+        CHECK(both == (credit == 1));
+    }
+    ManaCacheClearPerGame();
+}
