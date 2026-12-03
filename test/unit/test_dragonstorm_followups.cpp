@@ -1633,3 +1633,31 @@ TEST_CASE("Line float, storage tier: Apex's generic spends a Mercadian Bazaar's 
         CHECK(t_on == t_off);
     }
 }
+
+TEST_CASE("Exec-feas total ceiling: Apex's ten-mana float is supply -- {Ruby Medallion x2, Apex} pays Apex-first (MTG_EF_TOTAL_CEIL)")
+{
+    // Dragonstorm smoke d5 s1001 gi126 (a T6 search node; MTG_EF_TOTAL_CEIL_VERIFY MISMATCH). Board: Mercadian Bazaar
+    // with four storage counters ({R}x4), Sandstone Needle ({R}{R}), Mountain ({R}), Lotus Bloom (three of one colour,
+    // on demand): ten mana. `combined` prices the subset at 2 + 2 + {5}{R}{R}{R} = 12 (both Medallions credited to
+    // Apex), so a ceiling of ten refused it -- but Apex cast FIRST costs exactly the ten and floats ten red, and the
+    // two Medallions are paid out of the float. Legal (CR 601.2: Apex's "add ten mana" resolves before the next cast
+    // is begun), so the line must be enumerated.
+    GameState s = BoardFu({ "Mercadian Bazaar", "Sandstone Needle", "Mountain" },
+                          { "Ruby Medallion", "Ruby Medallion", "Apex of Power" }, 6);
+    s.battlefield[0].storage_counters = 4;
+    PutFu(s, "Lotus Bloom", 320);
+    REQUIRE(AvailableManaPool(s).Total() == 10);
+    bool found = false;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        int ruby = 0, apex = 0;
+        for (const Action& a : p.actions)
+        {
+            if (a.kind != Action::Kind::CastFromHand) { continue; }
+            ruby += a.card_name.str() == "Ruby Medallion";
+            apex += a.card_name.str() == "Apex of Power";
+        }
+        if (ruby == 2 && apex == 1) { found = true; break; }
+    }
+    CHECK(found);
+}

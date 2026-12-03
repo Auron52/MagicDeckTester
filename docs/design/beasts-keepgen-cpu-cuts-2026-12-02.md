@@ -51,6 +51,20 @@ FIXED after the first verify smoke: the ef-total ceiling refused 14 Goblins subs
 Goblin Lackey, Goblin Warchief}: Skirk Prospector sacrifices the joining Goblins for mana). Eligibility now refuses a
 live sacrifice-for-mana outlet and any member that is one; same for the SPWF colour check.
 
+FIXED after the second verify smoke (heavy3, 203ae31e5): the ef-total ceiling refused 2 Dragonstorm subsets the walk
+pays (dragonstorm_smoke_d5_s1001 gi126 = `--seed 1127 --game-index 126`, a T6 search node): {Ruby Medallion x2, Apex
+of Power} on Mercadian Bazaar (4 storage counters) + Sandstone Needle ({R}{R}) + Mountain + Lotus Bloom, supply 10.
+`combined` credits both Medallions to Apex (2 + 2 + {5}{R}{R}{R} = 12), but the walk casts Apex FIRST for its full
+{7}{R}{R}{R} off the ten board units, and Apex ("If this spell was cast from your hand, add ten mana of any one color")
+floats ten red that pays both Medallions (`MTG_DBG_SEQ` trace; legal -- the float stays in the pool for the phase).
+The storage land, depletion land and Lotus Bloom were counted exactly (pool R7 + 3 any); the gap was Apex's float,
+a member-made mana the eligibility list did not know. Supply now adds every member's `impulse_float_amount`
+(`EfTotalMemberFloat`; an upper bound -- the walk credits it only for a hand cast). Same audit, two more members
+refused: Extraplanar Lens (`lens_imprint_land`: the walk joins it and every imprinted-name land then taps for more)
+and an emerge cast (its cost is re-priced off the walk's own victim). Unit: test_dragonstorm_followups.cpp "Exec-feas
+total ceiling: Apex's ten-mana float is supply" (fails on 203ae31e5 with the identical MISMATCH line; passes with the
+ceiling off and with the fix). Beasts holds none of the three, so its bench is unchanged by construction.
+
 Cross-deck: unit tests 4475/4475 (at 653819514); smoke at aa3ce538e 267/267 PASS (no play change anywhere); a
 verify-flag smoke (`MTG_EF_TOTAL_CEIL_VERIFY=1 MTG_SPWF_SUPPLY_VERIFY=1`) -- VERIFY_SMOKE_RESULT.
 
