@@ -14,7 +14,14 @@ T3 moved **6→0** APPLY-DROP with zero gaps, unmodeled choices, or caps and
 byte-identical shipped play. The focused unit passed **38/38** assertions;
 the full Release suite passed **4,556/4,556** cases and
 **3,772,291/3,772,291** assertions. Source-matched Worldfire PGO is
-building. Next: same-binary fitted and independent off/on blocks, pooled
+stamped `aafa6d986d5aab1a873064127caaf8e22b41b44d`. Same-binary
+PGO games 146000–150999 moved **36→30** actionable misses, removing exactly
+the six seed-30150571 APPLY-DROPs (three Tarn, three Strand), adding zero
+actionable signatures, and retaining the same one preexisting ORACLE-GAP.
+Oracle-on/off play was identical in both arms. Shipped play stayed average
+**4.2224**, digest `86ba244bb4e5cd52`; search units were **120,769,669**
+off and **120,769,775** on. Independent games 141000–145999 are running.
+Next: complete that block, pooled
 regression/viewer gate, ground-truth check, all-worktree reference scan,
 and queue landing if the evidence holds.
 
