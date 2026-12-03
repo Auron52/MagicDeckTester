@@ -27592,7 +27592,7 @@ DecisionProvider::PutPolicy WallsProvider::PutTargetPolicy(const GameState& s, i
     static const bool s_legend = EnvOn("MTG_WALLS_GSZ_LEGEND", true);
     static const bool s_rules  = EnvOn("MTG_WALLS_GSZ_RULES", true);
     static const bool s_nojad  = EnvOn("MTG_WALLS_GSZ_NO_JADDI", true);   // narrowed; ON 2026-12-03 (A/B net <= 0, 0 slower)
-    static const bool s_amend  = EnvOn("MTG_WALLS_GSZ_AMENDED");
+    static const bool s_amend  = EnvOn("MTG_WALLS_GSZ_AMENDED", true);   // ON 2026-12-03 (USER: adopt if cost stays below noprune)
     const bool legend = heurarm::Flag(heurarm::WALLS_GSZ_LEGEND, s_legend);
     const bool rules  = heurarm::Flag(heurarm::WALLS_GSZ_RULES, s_rules);
     const bool nojad  = heurarm::Flag(heurarm::WALLS_GSZ_NO_JADDI, s_nojad);
@@ -27704,7 +27704,7 @@ DecisionProvider::PutPolicy WallsProvider::PutTargetPolicy(const GameState& s, i
         if (mana_out >= 4) { skip_rules |= kWgBirds; }
         if (mana_out >= 5) { skip_rules |= kWgBattlement; }
         const unsigned cols = colours | (drop_open ? hand_land_colours : 0u);
-        // THE AMENDED ARM (MTG_WALLS_GSZ_AMENDED, default OFF; analysis-Walls.md "Amended GSZ target rules") only ADDS
+        // THE AMENDED ARM (MTG_WALLS_GSZ_AMENDED, default ON 2026-12-03; analysis-Walls.md "Amended GSZ target rules") only ADDS
         // targets to the rules arm: `unskip` is applied after the withdraw below, which reads the rules arm's own skips.
         // (The first version applied the additions first, so an added payable target -- an early Blossoms, a
         // colour-stuck Birds -- suppressed the withdraw and REMOVED targets the rules arm offers: Jaddi at two mana,

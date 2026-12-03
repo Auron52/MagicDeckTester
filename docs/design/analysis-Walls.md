@@ -763,7 +763,7 @@ applied BEFORE the withdraw, so an added payable target suppresses it and remove
   and recover at d8 b0, i.e. budget allocation at b20 under a wider menu.
 
 **Fixes (`WallsProvider::PutTargetPolicy`):**
-* **Amended arm (`MTG_WALLS_GSZ_AMENDED`, still default OFF -- the USER's decision):** the additions (early Blossoms,
+* **Amended arm (`MTG_WALLS_GSZ_AMENDED`, DEFAULT ON 2026-12-03 -- the USER: *"We can adopt them assuming that the cost is still reduced overall from these prunes."*):** the additions (early Blossoms,
   Tree with the enabler next turn, the Birds colour clause) are applied AFTER the withdraw, which now reads the rules
   arm's own skips. The amended set therefore CONTAINS the rules arm's at every root; it can only add targets.
 * **Narrowed never-Jaddi (`MTG_WALLS_GSZ_NO_JADDI`):** Jaddi is pruned only where a 0/4 defender dominates it -- A >= 3
@@ -863,7 +863,7 @@ Battlement's keyword-scaled mana), above `anti` (fetchlands) and `stompy` (scale
 | inherited: `ConsiderFetchHold` = false (root default, USER 2026-11-14) | Heath / Strand CRACK ON PLAY autonomously (hold only at life <= 3) | PRUNE (USER-ruled default) | the hold lines (see fetch_hold_review); human play and `MTG_UNPRUNE=fetch` keep the hold |
 | inherited: `OnPlayFetchWidth` = 1 | the land-drop crack searches ONE target (top of the `FETCH_RANK_PIPS` order) | PRUNE (measured, agent default pending the USER's ruling since 2026-11-14) | a second target (e.g. Breeding Pool vs Temple Garden for a U pip next turn); the search is clairvoyant, so the alternatives are mostly clairvoyance |
 | `CleanupDiscardCandidates` / `CleanupDiscardShedOrder` (`MTG_WALLS_BUCKET_DISCARD`, default ON) | the cleanup shed: the 5i bucket policy as ruled by the USER 2026-12-02 (protected Sphere + first GSZ, enablers, 3-defender floor, colour coverage, mana to 4, threats by castability next turn then value, surplus mana / duplicates / dead Formation first) | PRUNE to three distinct names; under `MTG_DISCARD_NODE` + width 1 index 0 decides (a heuristic pick, as for every deck) | a wrong first shed; fires ~1 real cleanup in 400 games (5i bound ~0.003 turns/game) |
-| `PutTargetPolicy` / `PutTargetOk` (`MTG_WALLS_GSZ_LEGEND` ON, `MTG_WALLS_GSZ_RULES` ON pending the USER, `MTG_WALLS_GSZ_NO_JADDI` ON, narrowed (2026-12-03), `MTG_WALLS_GSZ_AMENDED` OFF, an A/B arm) | Green Sun's Zenith's fetch: which library creature the put axis offers (USER 2026-12-02 rules; thresholds in "GSZ fetch") | RESTRICT (a gate at every budget; human play and `MTG_UNPRUNED`'s Tutor gate un-narrow) | a fetch the rules exclude is unfindable by the search (lossy by construction -- the A/B and d8 b0 recovery are the evidence) |
+| `PutTargetPolicy` / `PutTargetOk` (`MTG_WALLS_GSZ_LEGEND` ON, `MTG_WALLS_GSZ_RULES` ON pending the USER, `MTG_WALLS_GSZ_NO_JADDI` ON, narrowed (2026-12-03), `MTG_WALLS_GSZ_AMENDED` ON (2026-12-03)) | Green Sun's Zenith's fetch: which library creature the put axis offers (USER 2026-12-02 rules; thresholds in "GSZ fetch") | RESTRICT (a gate at every budget; human play and `MTG_UNPRUNED`'s Tutor gate un-narrow) | a fetch the rules exclude is unfindable by the search (lossy by construction -- the A/B and d8 b0 recovery are the evidence) |
 | `MainPhaseTeamPumpCounts` (2026-12-02, wip/walls-fix) | the counts of Formation's {2}{G} +0/+1 offered in main 1 off a FLOAT: 1 .. min(affordable, ceil(float / 3)), only with an attacker | RESTRICT counts (a count past ceil(float/3) is paid from untapped mana the combat converter still spends: the same line) | nothing beyond the dominance argument; the idle pass stays offered |
 | inherited: combat converter `ApplyFirebreathing` | spends leftover mana on Formation's {2}{G} pump in combat | attack/payment exemption | pump amount is asked in human play (`firebreathe`) |
 
@@ -1755,3 +1755,21 @@ _none_ -- every blocking gate is green or already signed off.
 - claude_sweep recorded at commit 3b90de64b (HEAD 3868fe683a65); re-run if play changed since (play_invariants + smoke digests track play live).
 
 <!-- verify_deck:end -->
+
+## Amended GSZ rules adopted (2026-12-03)
+
+USER (2026-12-03): *"I guess those amended rules seem reasonable. We can adopt them assuming that the cost is still
+reduced overall from these prunes."* Cost check (landed binary 94da8b6ac, one pooled batch, 50-game jobs at b20,
+d5 seeds 8300001+b*1000 b<30, 2HG 8800001+b*1000 b<10 life 30 / 2 heads; `build/scratch/walls-amend-cost/`):
+
+| cell | arm | avg win turn | search units | vs no prune |
+|---|---|---|---|---|
+| d5 (1500 g) | no prune (RULES=0, NO_JADDI=0) | 4.6640 | 130.56M | -- |
+| d5 | default (rules + narrowed never-Jaddi) | 4.6540 | 105.21M | -19.4% |
+| d5 | amended | 4.6520 | 111.49M | -14.6% |
+| 2HG (500 g) | no prune | 5.0960 | 71.44M | -- |
+| 2HG | default | 5.0940 | 55.07M | -22.9% |
+| 2HG | amended | 5.0880 | 58.33M | -18.4% |
+
+The prunes still cut cost in both formats with the amended additions, so `MTG_WALLS_GSZ_AMENDED` is DEFAULT ON
+(`=0` restores the rules arm alone).
