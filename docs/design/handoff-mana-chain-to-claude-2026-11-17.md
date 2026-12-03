@@ -1,5 +1,25 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire Skerry/Ponder trial (2026-12-03 03:25 UTC):** Separate branch
+`wip/wf-skerry-ponder-blue` in `.claude/worktrees/wf-tutor-brainstorm-ponder`
+has source/test commit `e9289f839`. Flag `MTG_WF_SKERRY_PONDER_BLUE_SKIP`
+defaults on and suppresses only the no-land, single-Ponder Bloom-blue sibling
+when two ready Skerries, Steam Vents, and visible Song/Feat/Worldfire make
+Bloom red necessary for the continuation. The original sibling remains for
+other boards; `=0` restores it. The focused unit passed (36 assertions).
+Exact seed `30116391` T4 moved **3→0 APPLY-DROPs** with the flag on; both
+arms had identical game output. Source-matched Worldfire PGO src tree is
+`1f6fd7121c7a9c840cb08af551e0cfe9766651b8`. Same-binary off/on oracle
+runs on games 116,000–120,999 moved **45→42** actionable misses, removing
+only those three seed-30116391 drops, adding none. Both arms had zero
+oracle gaps and oracle-on/off play identity. A direct 5,000-game shipped-play
+pair had all 5,000 per-game outcomes identical, average **4.2240**, digest
+`011aee90a30b9280`, and **116,319,140** search units in both arms.
+The final incremental Release build, full units and independent fresh-block
+check remain pending; this trial is not landed. The visible-Feat predecessor
+is still queued for held validation and landing. Windows CI `47012545236`
+for landed Tarn predecessor `53bd597b3` passed.
+
 **Worldfire visible-Feat trial (2026-12-03 02:21 UTC):** Branch
 `wip/wf-one-suspend-bloom-red` in `.claude/worktrees/wf-order-30104968`
 has source/test commit `695a89bbb` and post-Tarn fresh-block record
