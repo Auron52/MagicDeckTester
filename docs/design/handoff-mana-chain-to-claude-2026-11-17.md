@@ -1,5 +1,27 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Halberdier queue head ready to land (2026-12-03 09:12 UTC):** Branch
+`wip/wf-halberdier-double-blue` rebased cleanly onto shared tip
+`e77f1430f`; source/test commit is now `f603d44ae`. The final Release
+binary replay of seed `30121208` T4 still moved **4→0 APPLY-DROPs** with
+zero gaps and byte-identical game output. The held gate passed **4,550/4,550**
+unit cases, **271/271** smoke rows with zero changed games, and **1,574**
+consistent GT logs. The reference safety scan passed **334** checkouts and
+worktrees. The earlier full pooled and scoped gates are recorded below.
+Land this branch through `python3 scripts/push_queue.py land` next.
+
+Separate next trial: `.claude/worktrees/wf-ponder-bloom-white`, branch
+`wip/wf-ponder-bloom-white`, commit `3d0671f8a`, is based on the pre-head
+Halberdier branch and has not been rebased or landed. It adds a narrowly
+scoped Ponder sibling (`MTG_WF_PONDER_BLOOM_WHITE_PAY`, default on) that
+cracks Bloom for white and pays Ponder's blue pip from Mistrise while
+keeping Needle ready. Exact seed `30126273` T5 moved **6→2** actionable
+misses (four Ponder continuation drops removed), zero oracle gaps, and
+identical game output. Its focused unit passed **45 assertions**. Full
+paired block, independent block, regression, viewer, and landing validation
+are still pending. Rebase this trial onto the Halberdier landing before
+those runs; do not confuse it with the ready Halberdier candidate.
+
 **Halberdier double-blue after Skerry landing (2026-12-03 08:05 UTC):**
 Branch `wip/wf-halberdier-double-blue` rebased onto landed Skerry/Ponder
 `379177765` and joined the push queue behind xdialog and the analyzer
