@@ -1,5 +1,23 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Ponder/Preordain before Song candidate (2026-12-03 20:20 UTC):**
+The fresh ledger landed as `fc59ac604`. Branch
+`wip/wf-ponder-preordain-song-order` in
+`.claude/worktrees/wf-ponder-preordain-song-order` has source/test commit
+`84a57dc55` (source tree `bc4f21919672c3ed06e181dea94286f01e348e09`).
+Default-on `MTG_WF_PONDER_PREORDAIN_SONG_ORDER` searches a Worldfire-only
+Ponder > Preordain > Seething Song sibling (or the two-cantrip order) when
+ready Bloom and Needle plus visible Halberdier make cast order matter. The
+ordinary plan remains. Landed-source exact seed `30151658` T5 reproduced
+**nine APPLY-DROP-ORDER** flags. Same-binary Release off/on moved **9→0**
+with zero gaps, unmodeled choices, or caps; credited turn stayed **5**. The
+focused plan-enumeration test passed **31/31** assertions. The earlier full
+Release suite passed all **4,556** preexisting cases; its only failure was
+an over-specific assertion in the new test, which was corrected and passed
+in the focused rerun. Source-matched Worldfire PGO is building. Next:
+measure fitted games 151000–155999 and independent 146000–150999, then the
+full pooled gate, reference scan, and queue landing if evidence holds.
+
 **Fetched-Vents first-Ponder landing (2026-12-03 19:47 UTC):**
 The fresh 146000–150999 ledger record landed as `b757f6ad7`. Branch
 `wip/wf-ponder-fetched-vents-blue` in
