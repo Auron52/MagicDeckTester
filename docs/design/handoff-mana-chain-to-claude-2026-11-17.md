@@ -1,5 +1,17 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Brainstorm-root queue-head validation (2026-12-03 12:51 UTC):** Branch
+`wip/wf-brainstorm-bloom-white` rebased cleanly onto the shared tip
+`7b63174a0`, which added a Westvale test fix only. The rebased source tree
+still matches the measured PGO stamp `ec2ae72fa8c19104405f724bec90e337eb59fdab`.
+Under the push-queue hold, the Release build and full **4,552/4,552** unit
+suite passed, the Release smoke gate passed **271/271** rows with zero changed
+games, and ground-truth logs were **1,574 consistent**. The final reference
+safety scan passed **335** checkouts/worktrees, with every untracked or
+modified reference protected. The earlier source-matched PGO A/B and full
+pooled regression/viewer gate are below. Land through
+`python3 scripts/push_queue.py land` next.
+
 **Brainstorm-root full gate (2026-12-03 12:10 UTC):** On the committed
 candidate source, the combined PGO tier completed **705/705 pooled game
 jobs**, **696/696 scenarios**, **271/271 smoke rows**, both required
