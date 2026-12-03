@@ -43,8 +43,18 @@ each, against a budget of 27,000 units (10.6x over; the per-decision work ceilin
 default). The board: Hinata has no creature (the loop exiles it), the opponent is at 20, the hand is Crackle with
 Power, Memory Lapse, Reality Spasm x3-4, Soulfire Eruption and a land, with 6-7 lands in play. The census puts the
 work in the X-spell / payment enumeration (`space_odo` 6.3e8, `w_pay` 1.6M, `pay_calls` 1.26M in the turn-12
-decision). A goldfish Hinata game ends by round ~5.5 (baseline 40 games, 3.75 s/game) and never reaches this board;
-the control replay creates it (Hinata stalls with a hand full of X spells and keeps drawing lands). GI13_PLACEHOLDER
+decision). The two turn-15 decisions bill only 94K and 54K units but take 439 s and 280 s (wall, contended): work
+the unit does not charge (~5 ms per unit, against ~0.1-0.25 normally). The same cell at max_turns 9 (v1's typical
+chain cap): **2.4 s cpu, 41K units**, against **610 s cpu, 1,045,768 units** at max_turns 15 (units identical to the
+big run's game, so the repro is faithful); turns 1-9 cost the same in both (41K vs 43K units). That is exactly what
+v1's capped measurement could not see. A goldfish Hinata game ends by round ~5.5 (baseline 40 games, 3.75 s/game) and never reaches this board;
+the control replay creates it (Hinata stalls with a hand full of X spells and keeps drawing lands). Cell `XA__hinata__0ca4073319__c15` gi 13 (kill at
+14): **873 s cpu, 2,350,679 units at max_turns 15 vs 0.5 s, 8,895 units at max_turns 9**. Here the cap changes the
+search itself, not only the rounds played: the SAME turn-5 decision bills 47,845 units at cap 15 and 726 at cap 9 (the
+search plays toward max_turns), and turns 7 and 8 bill 512K and 508K units (489 s and 530 s; 19x the budget) on a
+4-land board with Cascade Bluffs, Crackle with Power, Reality Spasm x2 and Remand in hand (`space_odo` 4.8e9 in turn 7).
+So a capped measurement under-reads both the late rounds AND every round's cost; no rounds-only model fitted on capped
+cells can project cap none.
 
 **Other decks: the same mechanism, smaller.** Share of each deck's (d) cpu in late (round 11+) or unwon games over
 30 s: Snow 52%, Beasts 63%, Accomplished Alchemist 50%, EDF 59%, Hydras 58%, Extra Turns 41% (Hinata 84%). Top-3
@@ -92,8 +102,23 @@ A MEASUREMENT for the USER's open question ("clock swings 2 vs 3"). The USER has
   `ee_replay_a3/HOLD` exists when ALL_DONE is seen it waits, re-checking every 5 min (coordinator: a double-block rerun of
   (a)/(b) may go first). Stop conditions tested with fake dirs (`ctrl-followon-tools/test_waiter.sh`: STOPPED -> note,
   no launch; ALL_DONE + HOLD -> waits, launches when HOLD goes; nothing yet -> waits; ALL_DONE -> launches); the chain +
-  launcher tested end to end on a 2-deck mini scope in the small lane (CHAINTEST_PLACEHOLDER).
+  launcher tested end to end on a 2-deck mini scope in the small lane (`build/scratch/ctrl-followon/chaintest`: Boars + Vampires x 4 EE games, 2 threads, scratch lock and cache: pass1
+299 cells -> pass2 113 -> pass3 32 -> pass4 make 0 cells -> ALL_DONE, every ingest complete, every stored stamp
+carries `ctrl_clock_swings: 3`, `launch.txt` records `MTG_CTRL_CLOCK_SWINGS=3`. The first attempt hit a non-executable
+launcher and the chain STOPPED as designed; fixed by `bash $L`. `assemble --ctrl-clock-swings 3` over that cache
+assembles 4/4 games; the same assemble WITHOUT the flag refuses ("cell not measured"): a swings-3 cell can never stand
+for a swings-2 one).
 * **Readout** (`ee_replay_a3/readout.sh`, after both ALL_DONE): assembles (a3) and (a) on ee50 full-only, reports each,
   then `logs/control-mode/ee-v2-a3-compare.py`: E (chain and prefix forms) paired per control game, per gauntlet deck
   E_d paired with se and the decks over 2 se, cell-level kill-round changes, and cpu of (a3) beside (b) and (c).
   Outputs `logs/control-mode/ee-v2-a3-*` in this worktree.
+
+## 3. State (2026-12-03 ~13:40 UTC)
+
+* Waiter **pid 486025** (`setsid`, started 13:24 UTC with MTG_RSS_CAP_GB / MTG_LANE_SLOTS / MTG_CTRL_CLOCK_SWINGS unset,
+  so the launcher uses 36 GB), `build/scratch/control-mode/ee_replay_a3/{waiter.pid,waiter.log}`. Markers in
+  `ee_replay_a3/`: `WAITER_LAUNCHED` (chain started; `chain.pid`, `chain.log`), `WAITER_EXIT` (v4 STOPPED, nothing
+  launched), `HOLD` (touch to keep (a3) from starting / pause between passes), `ALL_DONE`, `STOPPED`, `LAST_PASS`.
+  A detached waiter wakes no agent: whoever is active checks these markers.
+* After `ee_replay_a3/ALL_DONE` (and v4's): `bash build/scratch/control-mode/ee_replay_a3/readout.sh`.
+* If the v4 chain STOPs and is later resumed to ALL_DONE: restart `waiter.sh` (setsid nohup) or run `chain.sh 1`.
