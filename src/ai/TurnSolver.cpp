@@ -11744,75 +11744,8 @@ static int XMaxSamePlanExactCredit(const GameState& state, const std::vector<Act
 }
 
 // True = the subset provably cannot be paid (see above); false = not provable, run the walk.
-static bool SpwfProvablySupplyShortTotal(const GameState& state, const std::vector<Action>& cands,
-                                         const std::vector<int>& sel);
-static void AddCostCarryingHybrids(ManaCost& dst, const ManaCost& src);   // fwd (defined below)
-// THE COLOUR HALF (MTG_SPWF_SUPPLY_COLOUR, DEFAULT ON; =0 -> the total bound alone). The walk pays each member's own
-// bill (a.cost, no live discount) from real sources, so the bills' SUM must be payable, colour by colour, by the units
-// the board can make: AvailableManaPool's units (the flat gate's own colour model, each source once) + the floating
-// pools, + every member land Aura's bonus and the devotion land's fed X (DevotionGrowthBound's loose growth over the
-// board's best devotion) as units of ANY colour. Taken only where nothing else can make a colour: no conversion
-// source (a filter turns one unit into two coloured ones), no non-devotion scaled land, at most one devotion land, no
-// untapper (an ETB untap or an untap-land source re-taps a land) -- and never where the total bound's own refusals
-// (a sac, a rock, a Treasure maker...) already stood down. MTG_SPWF_SUPPLY_VERIFY covers it with the total bound.
-static bool SpwfProvablyColourShort(const GameState& state, const std::vector<Action>& cands,
-                                    const std::vector<int>& sel)
-{
-    static const bool s_on = EnvOn("MTG_SPWF_SUPPLY_COLOUR", true);   // DEFAULT ON; =0 disables
-    if (!s_on || sel.size() > 16 || LiveDevotionLands(state) > 1) { return false; }
-    ManaCost bill;
-    int aura_extra = 0;
-    for (int j : sel)
-    {
-        const Action& a = cands[static_cast<std::size_t>(j)];
-        const CardDefinition* def = a.def;
-        if (a.kind == Action::Kind::ActivateVial || a.kind == Action::Kind::SacForMana
-            || a.kind == Action::Kind::ActivateUntap || a.cost.phyrexian_count > 0 || a.cost.twobrid_count > 0
-            || a.rock_mana.Total() > 0 || a.ritual_float > 0 || IsRevealCostCast(a))
-        { return false; }
-        if (def != nullptr)
-        {
-            const CardParams& q = def->params;
-            if (IsBaselineManaSource(*def) || q.etb_untap_lands > 0 || q.untap_x_mana_sources || q.land_tap_bonus > 0
-                || !q.granted_tap_mana_subtypes.empty() || q.etb_creates_treasures > 0 || q.land_search_on_resolve
-                || IsSacManaOutlet(q))
-            { return false; }
-            if (q.is_land_aura && q.land_aura_extra_mana > 0) { aura_extra += q.land_aura_extra_mana; }
-        }
-        AddCostCarryingHybrids(bill, a.cost);
-    }
-    if (LiveSacPayOutlet(state, state.active_player_index).valid()) { return false; }
-    for (const Permanent& p : state.battlefield)
-    {
-        if (p.controller_index != state.active_player_index || p.tapped || p.def_absent) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d == nullptr) { continue; }
-        if (IsManaConversionSource(d->params) || d->params.mana_per_life_gained
-            || (IsScaledManaLand(*d) && !IsDevotionManaLand(*d)) || UntapLandSourceDef(state, p) != nullptr)
-        { return false; }
-    }
-    int dev_x = 0;
-    if (LiveDevotionLands(state) == 1)
-    {
-        int board_dev[5];
-        DevotionAllColors(state, state.active_player_index, board_dev);
-        dev_x = std::max({ board_dev[0], board_dev[1], board_dev[2], board_dev[3], board_dev[4] })
-              + DevotionGrowthBound(state, cands, &sel);
-    }
-    ManaPool ub = AvailableManaPool(state);
-    ub.AddPool(state.floating_mana);
-    ub.AddPool(state.floating_creature_mana);
-    ub.AddPool(state.floating_bigspell_mana);
-    ub.wild += aura_extra + dev_x;
-    return !ub.CanPay(bill);
-}
 static bool SpwfProvablySupplyShort(const GameState& state, const std::vector<Action>& cands,
                                     const std::vector<int>& sel)
-{
-    return SpwfProvablySupplyShortTotal(state, cands, sel) || SpwfProvablyColourShort(state, cands, sel);
-}
-static bool SpwfProvablySupplyShortTotal(const GameState& state, const std::vector<Action>& cands,
-                                         const std::vector<int>& sel)
 {
     int demand = 0, aura_extra = 0, untap_lands = 0;
     for (int j : sel)
@@ -94773,20 +94706,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 }
                 const int dev_term = EfDevotionTotalTerm(state, cands, sel, spend, flat, &dev_x);
                 const int total_ceiling = flat + dev_term;
-                // ...and COLOUR: the flat supply's own units (eff / pool, + the floating pools), every Aura bonus and the
-                // fed tap's X as units of ANY colour. The walk's sources can make no colour this multiset cannot (a
-                // karoo's two units, a dual's one, are each in it; the {feeder} only removes units), so a `combined`
-                // it cannot pay, colour by colour, no order of the walk pays either.
-                bool colour_short = false;
-                if (dev_term >= 0)
-                {
-                    ManaPool ub = credited ? eff : pool;
-                    ub.AddPool(state.floating_mana);
-                    ub.AddPool(state.floating_creature_mana);
-                    ub.AddPool(state.floating_bigspell_mana);
-                    ub.wild += aura_bonus * (1 + untap_land_srcs) + dev_x;
-                    colour_short = !ub.CanPay(combined);
-                }
+                // (A COLOUR half -- the flat units + floating pools + Aura bonus and fed X as wild against `combined` -- was
+                // DELETED 2026-12-03: the verify smoke found it refusing subsets the walk pays (Beasts, a T4 board with
+                // land Auras on tapped hosts, {Utopia Sprawl, Garruk's Harbinger}). Only the total bound remains.)
+                const bool colour_short = false;
                 if (EfTotalCeilVerifyOn()) { eftotal::g_tried.fetch_add(1, std::memory_order_relaxed); }
                 if (dev_term >= 0 && (combined.ManaValue() > total_ceiling || colour_short))
                 {
@@ -94798,9 +94721,32 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         {
                             std::string acts;
                             for (int j : sel) { acts += ' '; acts += cands[static_cast<std::size_t>(j)].card_name.str(); }
-                            std::fprintf(stderr, "[ef-total] MISMATCH t%d comb=%d ceil=%d flat=%d aura=%d |%s\n",
-                                         state.turn_number, combined.ManaValue(), total_ceiling, flat, aura_bonus,
-                                         acts.c_str());
+                            auto pw = [](const ManaPool& m)
+                            {
+                                char b[96];
+                                std::snprintf(b, sizeof b, "W%d U%d B%d R%d G%d C%d *%d", m.white, m.blue, m.black,
+                                              m.red, m.green, m.colorless, m.wild);
+                                return std::string(b);
+                            };
+                            std::string bf;
+                            for (const Permanent& p : state.battlefield)
+                            {
+                                if (p.controller_index != state.active_player_index) { continue; }
+                                bf += ' ' + p.card.m_name.str() + '#' + std::to_string(p.card.m_number)
+                                    + (p.tapped ? "(T)" : "")
+                                    + (p.aura_attached_to != 0 ? "->" + std::to_string(p.aura_attached_to) : "");
+                            }
+                            for (int j : sel)
+                            {
+                                const Action& c = cands[static_cast<std::size_t>(j)];
+                                acts += " [" + c.cost.ToString() + " ->" + std::to_string(c.enchant_target) + "]";
+                            }
+                            std::fprintf(stderr, "[ef-total] MISMATCH t%d comb=%d (%s) ceil=%d flat=%d aura=%d |%s"
+                                         " | pool %s | float %s | credited=%d dev_x=%d | bf:%s\n",
+                                         state.turn_number, combined.ManaValue(), combined.ToString().c_str(),
+                                         total_ceiling, flat, aura_bonus, acts.c_str(),
+                                         pw(credited ? eff : pool).c_str(), pw(state.floating_mana).c_str(),
+                                         credited ? 1 : 0, dev_x, bf.c_str());
                         }
                     }
                     _ct.label = "ef-total"; return false;
