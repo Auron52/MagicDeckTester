@@ -11,8 +11,15 @@ The focused test passed **40/40** assertions; the full Release suite passed
 **4,554/4,554** cases and **3,772,219/3,772,219** assertions. Exact seed
 `30126273` T5 moved **1→0** actionable misses, with zero oracle gaps,
 unmodeled choices, or caps, and byte-identical oracle-on/off play in both
-arms. A source-matched PGO build is running; paired and independent 5,000-game
-blocks, the full gate, reference scan, and queue landing remain next.
+arms. Source-matched PGO passed with `SRC_TREE` equal to the committed source.
+On the same binary, paired games 126,000–130,999 moved **63→62** actionable
+misses: exactly the seed-30126273 APPLY-DROP-ORDER signature removed, zero
+added signatures, the same two preexisting oracle gaps, and oracle-on/off
+identity in both arms. Shipped play stayed at average **4.2212**, digest
+`39a035d5c2ff64bb`; search units were **122,801,360** off and **122,801,760**
+on. Reports under `logs/mana_oracle/` have the `codex-wf-pbt-order-` prefix.
+The independent block, full gate, reference scan, and queue landing remain
+next.
 
 **Reverse Overmaster/Ponder trial (2026-12-03 14:56 UTC):** The Ponder-first
 Bloom-red fix landed on the shared branch as `da4ff74a8`. The two remaining
