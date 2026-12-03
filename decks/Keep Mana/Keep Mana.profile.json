@@ -1,0 +1,77 @@
+{
+  "card_scores": {
+    "Awakening": [
+      0.07980555526296396,
+      -0.503786444528588
+    ],
+    "Boseiju, Who Endures": [
+      -0.009029345372460362
+    ],
+    "Breeding Pool": [
+      0.20368909055040518
+    ],
+    "Emrakul, the Aeons Torn": [
+      0.040459006377210116
+    ],
+    "Exploration": [
+      0.15747289014615706
+    ],
+    "Eye of Ugin": [
+      -0.3416503587736459
+    ],
+    "Forest": [
+      0.20580188413155032,
+      0.07675438596491269
+    ],
+    "Horizon Stone": [
+      -0.2885009832737735
+    ],
+    "Kozilek, Butcher of Truth": [
+      -0.060416666666666785
+    ],
+    "Kruphix, God of Horizons": [
+      -0.27209006657967816
+    ],
+    "Misty Rainforest": [
+      0.24666508801010334,
+      0.26182180189148774
+    ],
+    "Myriad Landscape": [
+      -0.13012904636920375
+    ],
+    "Nature's Lore": [
+      0.1451337949315601,
+      -0.0070544475084970415
+    ],
+    "Omnath, Locus of Mana": [
+      0.43778967867575513,
+      -0.24887298747763875
+    ],
+    "Search for Tomorrow": [
+      0.15775512721958052,
+      -0.21986615535002585
+    ],
+    "Simic Growth Chamber": [
+      0.06122611464968131
+    ],
+    "Ulamog, the Ceaseless Hunger": [
+      -0.32660550458715676
+    ],
+    "Wilderness Reclamation": [
+      -0.20526645066453764,
+      -0.07372013651877118
+    ]
+  },
+  "hand_score_threshold": -1e+18,
+  "mulligan": {
+    "bottom_order": "count_first",
+    "curve_check": "two_drop",
+    "max_lands": 5,
+    "min_color_sources": {},
+    "min_lands": 1,
+    "min_playable": 0,
+    "required_pieces": [],
+    "stop_at": 4
+  },
+  "version": 1
+}
