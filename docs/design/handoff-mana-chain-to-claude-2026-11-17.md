@@ -18,7 +18,10 @@ identity. The ON arm moved **52→49**, removing exactly the three seed-30141589
 APPLY-DROP-ORDER signatures, adding zero actionable signatures, and preserving
 zero gaps and play identity. Shipped play stayed average **4.2208**, digest
 `4f2a63a7d96ba559`; search units were **118,094,490** off and **118,095,764**
-on. Independent games 136000–140999 are running. After that block,
+on. Independent games 136000–140999 stayed **42→42** with exactly identical
+actionable signatures, zero gaps, and oracle-on/off identity in both arms.
+Shipped play stayed average **4.2380**, digest `675bf9d8d452c3d0`;
+search units were **121,236,674** off and **121,237,490** on. Next,
 run the full pooled regression/viewer gate, ground-truth check, all-worktree
 reference scan, and land through the push queue if the evidence holds.
 
