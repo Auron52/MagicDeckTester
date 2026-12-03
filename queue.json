@@ -1,16 +1,8 @@
 {
  "entries": [
   {
-   "branch": "wip/wf-one-suspend-bloom-red",
-   "head_since": "2026-12-03T05:45:38Z",
-   "heartbeat": "2026-12-03T06:21:14Z",
-   "host": "839667a3a15d",
-   "id": "839667a3a15d:wip/wf-one-suspend-bloom-red",
-   "joined": "2026-12-03T02:52:58Z",
-   "note": "Worldfire visible-Feat one-suspend Bloom red bank and fresh record"
-  },
-  {
    "branch": "wip/walls-fix",
+   "head_since": "2026-12-03T06:21:48Z",
    "host": "550a08fdc1f3",
    "id": "550a08fdc1f3:wip/walls-fix",
    "joined": "2026-12-03T03:38:53Z",
