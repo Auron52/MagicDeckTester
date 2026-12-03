@@ -1,16 +1,8 @@
 {
  "entries": [
   {
-   "branch": "wip/wf-skerry-ponder-blue",
-   "head_since": "2026-12-03T06:51:21Z",
-   "heartbeat": "2026-12-03T07:17:15Z",
-   "host": "839667a3a15d",
-   "id": "839667a3a15d:wip/wf-skerry-ponder-blue",
-   "joined": "2026-12-03T06:24:37Z",
-   "note": "Worldfire Skerry Ponder Bloom-blue sibling guard and validation"
-  },
-  {
    "branch": "xdialog-push",
+   "head_since": "2026-12-03T07:18:18Z",
    "host": "8854e545ddab",
    "id": "8854e545ddab:xdialog-push",
    "joined": "2026-12-03T06:37:53Z",
