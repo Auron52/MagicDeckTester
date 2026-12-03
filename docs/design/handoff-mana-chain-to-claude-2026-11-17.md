@@ -22,9 +22,13 @@ oracle play identity. The same-binary PGO on arm moved **53→44** actionable
 flags, removing exactly the nine seed-30151658 T5 APPLY-DROP-ORDER
 signatures and adding zero. Both arms retained oracle play identity and
 shipped average **4.2290**, digest `2c11da93074b71dd`; search units were
-**121,283,919** off and **121,285,512** on. Next: measure independent
-146000–150999, then the
-full pooled gate, reference scan, and queue landing if evidence holds.
+**121,283,919** off and **121,285,512** on. Independent games
+146000–150999 were unchanged: **30** actionable misses plus the same one
+preexisting ORACLE-GAP in both arms, zero added or removed signatures,
+oracle-on/off identity, and shipped average **4.2224**, digest
+`86ba244bb4e5cd52` (search units **120,769,775** off,
+**120,771,898** on). Next: full pooled gate, reference scan, and queue
+landing if evidence holds.
 
 **Fetched-Vents first-Ponder landing (2026-12-03 19:47 UTC):**
 The fresh 146000–150999 ledger record landed as `b757f6ad7`. Branch
