@@ -284,3 +284,21 @@ digests identical to phase A/B. The one new mover is **cyclone d5 s1001, 4.66 ->
 Emrakul, Ulamog the Infinite Gyre and the Ceaseless Hunger, so the certificate now serves it too). Extra Turns, Storage
 Lands and Blood Sun hold the same cards and stay byte-identical. No slower game anywhere, so no recovery check is
 owed. GT NOT accepted.
+**Checked and dropped: an extra-turn reach certificate for the turn-edge prunes.** With the free-turn half certified,
+the six `NextTurnMayShareRound` sites (echo edge fold, FSL edge no-reach, winless certificate, last-ply fold, go-off
+decline, edge tail elision) still stand down for Keep Mana because it is an extra-turn deck. An UNSOUND prize probe
+(local build, never committed: treat the next turn as round + 1 whenever no extra turn is pending) moved NOTHING on
+the d3 s2002 / d5 s2002 rows -- same digests, same units (15,326,215 / 2,557,528). Those prunes do not engage in this
+deck's b10/b20 search shape, so a certificate there would buy nothing; not built.
+**Clean gate re-measurement with change 1** (`5e747118c` binary, ONE pooled batch of the keepmana + hinata searched
+regression rows, 4 threads, nothing else of ours on the box; host load ~30 from the other container;
+`build/scratch/kmperf/gate.out`). Per-game thread-wall: keepmana2hg d5 b20 **37.05 s** (worst), keepmana d5 b20
+25.51 s, keepmana d3 b10 12.94 s; Hinata d5 b30 **9.08 s** (worst), Hinata 2HG 6.57, d3 4.86. **Ratio 4.08x -- still
+over 3x.** The earlier 3.74x was flattered: its overlapped runs inflated Hinata (10.96 s then vs 9.08 s now). Units per
+game: keepmana2hg 424K, keepmana d5 306K vs Hinata d5 69K.
+**Bottom line for the USER:** ~90% of Keep Mana's cost is pre-keep-table bottoming trials, driven by the baseline
+static keep rule mulliganing 67% of hands. No sound search change can close a 4x gap made of that. Each of the two
+measured routes takes the worst shape to ~3.5 s/game, about 0.4x Hinata: a keep rule that mulligans less
+(`curve_check none` measured), or a keep table. Both are USER-owned. The keep table also cannot be generated before
+suite entry (`mullgen.sh` refuses), so the gate needs a USER decision (keep-rule change, bottom_eval settings, or
+`MTG_ALLOW_UNTESTED_DECK=1`).
