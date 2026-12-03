@@ -1,5 +1,32 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Song/Halberdier two-blue order candidate (2026-12-03 17:14 UTC):**
+The official fresh 141000–145999 ledger record landed as `d2fe8a41f`.
+Branch `wip/wf-song-halberdier-two-blue-order` in worktree
+`.claude/worktrees/wf-ponder-tutor-red-reserve` has committed source/test
+`aa2254b1a` (source tree `86c4fa56d62ef64af551072a39d8711c48a27c91`).
+The default-on `MTG_WF_SONG_HALBERDIER_TWO_BLUE_ORDER` adds the searched
+Song > Halberdier > Ponder/Preordain order only for exactly those three
+casts on ready Bloom, Mistrise Village, and Steam Vents. Seed `30141589` T4
+moved **3→0** APPLY-DROP-ORDER on the final Release binary, with zero gaps,
+unmodeled choices, or caps and byte-identical shipped play. The full Release
+unit executable exited successfully. Source-matched Worldfire PGO completed;
+`build/PGO/SRC_TREE` equals the committed source tree. Same-binary PGO
+games 141000–145999 with the new flag OFF exactly reproduced the ledger's
+**52** misses (44 payment, eight order), zero gaps, and oracle-on/off play
+identity; the ON arm is running. After paired fitted and independent blocks,
+run the full pooled regression/viewer gate, ground-truth check, all-worktree
+reference scan, and land through the push queue if the evidence holds.
+
+**Seed-30145241 early-Tutor payment trial (2026-12-03 16:42 UTC):**
+The fresh block's largest cluster has eight APPLY-DROPs after Ponder draws
+Irencrag Feat while Personal Tutor is visible. Extending the existing Feat
+blue-reserve window to this narrow board changed its payment but left exact
+oracle misses **8→8**; shipped play was identical. The source change was
+reverted. The reported continuation appears to include Feat, Keldon
+Halberdier, then Tutor, so check its interaction with Feat's one-more-spell
+limit before treating that cluster as another payment fix.
+
 **Fresh Worldfire mana-clean after order landing (2026-12-03 16:31 UTC):**
 The Ponder/Brainstorm/Personal Tutor order candidate landed as `ebb1427a0`
 on `phase-1-2-deck-analyzer`. Official fresh games **141000–145999** on its
