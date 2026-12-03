@@ -19,6 +19,17 @@ at this check. If gates are clean, finish Worldfire-scoped viewer validation,
 then queue held validation and land in the next landing turn. Do not count
 the unchanged held-out block as a regression or as a repair.
 
+Next held-out lead: seed `30112391` T4 (four APPLY-DROPs, exact trace
+`build/scratch/wf-next-30112391.err` in the trial worktree) has a root
+`cast:Ponder + suspend:Keldon Halberdier` plan with visible Feat only in hand.
+The engine pays Halberdier from Vents red, then Ponder from Bloom blue; after
+Ponder draws a Mountain, later Song/Feat/Brainstorm continuation drops. The
+oracle pays Halberdier from Bloom red, Ponder from Vents blue, then uses
+Mountain red for the first Song and floats through the rest. The existing
+Worldfire Bloom-red bank sibling requires Feat in the root plan or at least
+two red suspends; this one-suspend root is excluded. A visible-Feat-in-hand
+guard is an untested next trial, separate from the Tarn-blue batch.
+
 **Worldfire continuation (2026-12-03 00:05 UTC):** The Feat-red-through-one-
 Halberdier payment batch and previous fresh-block record landed on the shared
 branch as `70f11e972` after the held gate passed 4,474/4,474 units, 267/267
