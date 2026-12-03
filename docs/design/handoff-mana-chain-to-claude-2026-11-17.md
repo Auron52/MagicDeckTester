@@ -1,6 +1,6 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
-**Worldfire Halberdier double-blue trial (2026-12-03 05:19 UTC):** Separate
+**Worldfire Halberdier double-blue trial (2026-12-03 05:58 UTC):** Separate
 branch `wip/wf-halberdier-double-blue` in
 `.claude/worktrees/wf-halberdier-blue-bank` has source/test commit
 `821f3f333`, based on the validated but unlanded Skerry/Ponder branch. Flag
@@ -10,11 +10,23 @@ Brainstorm visible, it tries to pay Halberdier from the lands while holding
 both blue. The first one-blue hold trial was ineffective; a diagnostic probe
 proved the full payment succeeds with both blue held. Exact seed `30121208`
 T4 moved **4→0 APPLY-DROPs** on the same Release binary off/on, with
-identical game output. Focused payment unit passed **34 assertions**. A
-source-matched PGO build is running; pooled oracle and shipped-play A/B,
-full units, gates and landing remain pending. Do not confuse this with the
-already validated Skerry/Ponder candidate. The visible-Feat predecessor is
-still waiting at queue position one behind the analyzer session.
+identical game output. Focused payment unit passed **34 assertions**.
+Source-matched Worldfire PGO src tree is
+`ea58a47703f2d2de60c2c98a944b3971d34471c5`. On the fitted
+121,000–125,999 block, same-binary off/on oracle runs moved **64→60**
+actionable misses, removing exactly four seed-30121208 Brainstorm drops
+and adding none. Both arms had zero oracle gaps and oracle-on/off play
+identity. Direct shipped play was identical in all 5,000 games: average
+**4.2198**, digest `ec435fcbbd0c873d`, and **114,727,118** search units
+in both arms. The independent 126,000–130,999 block stayed **68→68**
+with exactly identical actionable signatures. Both arms had the same two
+oracle gaps at seed `30126394` (a Ponder/Rift Bolt continuation) and
+oracle-on/off play identity. The full Release unit suite passed
+**4,477/4,477**. Full and scoped pooled gates and landing remain pending.
+Do not confuse this with the already validated Skerry/Ponder candidate.
+The visible-Feat predecessor is now at the queue head, rebased onto
+`origin/phase-1-2-deck-analyzer`, with its mandatory reference scan running.
+
 **Skerry/Ponder queue-head validation (2026-12-03 07:20 UTC):** Branch
 `wip/wf-skerry-ponder-blue` is at the queue head, rebased onto Walls landing
 `9da7d2970`. On the final Release source, exact seed `30116391` T4 still
