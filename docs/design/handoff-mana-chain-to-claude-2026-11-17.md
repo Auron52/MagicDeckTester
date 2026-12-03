@@ -1,5 +1,23 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fetched-Vents first-Ponder candidate (2026-12-03 18:40 UTC):**
+The fresh 146000–150999 ledger record landed as `b757f6ad7`. Branch
+`wip/wf-ponder-fetched-vents-blue` in
+`.claude/worktrees/wf-ponder-fetched-vents-blue` has committed source/test
+`5ad3c2485` (source tree `aafa6d986d5aab1a873064127caaf8e22b41b44d`).
+Default-on `MTG_WF_PONDER_FETCHED_VENTS_BLUE` offers a searched first-Ponder
+payment sibling for two visible Ponders on ready Skerry/Mistrise with a
+Scalding Tarn or Flooded Strand land plan. It pays that first Ponder with
+fetched Steam Vents blue inside the payment, where the oracle models the
+same frontier option. The ordinary sibling remains. Exact seed `30150571`
+T3 moved **6→0** APPLY-DROP with zero gaps, unmodeled choices, or caps and
+byte-identical shipped play. The focused unit passed **38/38** assertions;
+the full Release suite passed **4,556/4,556** cases and
+**3,772,291/3,772,291** assertions. Source-matched Worldfire PGO is
+building. Next: same-binary fitted and independent off/on blocks, pooled
+regression/viewer gate, ground-truth check, all-worktree reference scan,
+and queue landing if the evidence holds.
+
 **Fresh Worldfire mana-clean after two-blue order landing (2026-12-03 18:13 UTC):**
 The Song/Halberdier two-blue order candidate landed as `c8cc94b0d` on
 `phase-1-2-deck-analyzer`. Official fresh games **146000–150999** on its
