@@ -14,8 +14,16 @@ with zero gaps, unmodeled choices, or caps; credited turn stayed **5**. The
 focused plan-enumeration test passed **31/31** assertions. The earlier full
 Release suite passed all **4,556** preexisting cases; its only failure was
 an over-specific assertion in the new test, which was corrected and passed
-in the focused rerun. Source-matched Worldfire PGO is building. Next:
-measure fitted games 151000–155999 and independent 146000–150999, then the
+in the focused rerun. Source-matched Worldfire PGO is stamped
+`bc4f21919672c3ed06e181dea94286f01e348e09`, and ground-truth logs are
+**1,574 consistent, zero stale/missing**. The fitted off arm on games
+151000–155999 reproduced the official **53** misses with zero gaps and
+oracle play identity. The same-binary PGO on arm moved **53→44** actionable
+flags, removing exactly the nine seed-30151658 T5 APPLY-DROP-ORDER
+signatures and adding zero. Both arms retained oracle play identity and
+shipped average **4.2290**, digest `2c11da93074b71dd`; search units were
+**121,283,919** off and **121,285,512** on. Next: measure independent
+146000–150999, then the
 full pooled gate, reference scan, and queue landing if evidence holds.
 
 **Fetched-Vents first-Ponder landing (2026-12-03 19:47 UTC):**
