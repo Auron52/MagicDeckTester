@@ -185,3 +185,9 @@ binary/cards -- restart it from the primary checkout only after checking for unc
   suite_gate --require -> `mullgen.sh run decks/Clerics` (fast, R=30; builds PGO itself) -> MULLGEN.DONE.
 - Status cron d8b721fc (session-only, 2-hourly :07). Next: write up leaf + discard evidence and the discard bucket
   proposal (USER decision, report only) when DONE lands.
+
+### Update 2026-12-03 07:12 UTC -- chain restarted after VSCode reload
+- The reload (~07:04) killed the chain during the leaf check's PGO rebuild (pgo 1/3, [30/37]). Cause of the memory
+  pressure: scripts/build_pgo.sh read PGO_COMPILE_JOBS (default nproc) and ignored MTG_BUILD_JOBS, so the
+  instrumented compile ran -j12 on the 10 GB box. Fixed in 8a8dbf688 (MTG_BUILD_JOBS honoured; local, rides the next
+  landing). Chain relaunched with MTG_BUILD_JOBS=2 (ninja -j 2 confirmed), pid 3451 (setsid).
