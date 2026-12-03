@@ -244,3 +244,12 @@ binary/cards -- restart it from the primary checkout only after checking for unc
   check_gt_logs, land the batch (8a8dbf688 build_pgo.sh + docs + profile/keep table per mullgen).
 - Open USER questions: see the summary list (deferrals, Cavern, PROPHET/WESTVALE/WELL_M2, watcher order,
   Karoo site-10 fold, discard BUCKET proposal in analysis-Clerics.md, slow-box lease length).
+
+## Update 2026-12-03 20:40 UTC -- keep table generated; validation A/Bs running
+* GEN done 19:23 UTC (~7 h 50 m, fast R=30, K=16, d1 b1, PGO src 350ca4d6): artifact check OK
+  (91,902 entries, bottoming_enabled=True, 99,256 sub-cells). The table is in decks/Clerics/ (uncommitted).
+* FIRST VERSION validation running: keep A/B (logs/keepmodel_exh_keep_Clerics_r1/, 16 seeds x 2 arms x
+  1000 games, 12/12 busy; ~5.8 h CPU-projected), then the confounded bottoming A/B. First 3 seeds, exh vs
+  static: 5.057/5.415, 5.068/5.388, 5.029/5.403 (about -0.35 t each).
+* Next steps unchanged (see the 13:15 update): on MULLGEN.DONE read both gates, report the adoption,
+  commit profile + keep table, rejoin the queue, rebase dropping 0b11ab6e8, build + unit + check_gt_logs, land.
