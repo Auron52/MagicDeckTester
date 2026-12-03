@@ -330,6 +330,49 @@ TEST_CASE("worldfire: searched play keeps both tutor-to-top and cantrip orders")
     }
 }
 
+TEST_CASE("worldfire: Ponder Brainstorm Tutor Ponder searched order remains available")
+{
+    if (!EnvOn("MTG_WF_PONDER_BRAINSTORM_TUTOR_ORDER", true)) { return; }
+    WorldfireProvider prov;
+    GameState s = WFTutorBase(0);
+    s.m_provider = &prov;
+    s.turn_number = 5;
+    s.deck_has_ondemand_sac = true;
+    s.players[0].lands_played_this_turn = 1;
+    WFPut(s, "Sandstone Needle", 39);
+    s.battlefield.back().counters.Add(Counter::Type::Depletion, 2);
+    WFPut(s, "Lotus Bloom", 15);
+    WFPut(s, "Mistrise Village", 23);
+    s.players[0].hand = {WFCard("Seething Song", 30), WFCard("Irencrag Feat", 31),
+                         WFCard("Worldfire", 32), WFCard("Personal Tutor", 33),
+                         WFCard("Worldfire", 34), WFCard("Brainstorm", 35),
+                         WFCard("Ponder", 36), WFCard("Ponder", 37)};
+    const bool saved = g_searched_play;
+    TurnSolver::SetSearchedPlay(true);
+    const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+    TurnSolver::SetSearchedPlay(saved);
+    bool ordinary = false, wanted = false;
+    for (const auto& p : plans)
+    {
+        if (!p.land_to_play.empty() || p.actions.size() != 4) { continue; }
+        int ponder = 0, brainstorm = 0, tutor = 0;
+        for (const Action& a : p.actions)
+        {
+            ponder += a.kind == Action::Kind::CastFromHand && a.card_name == "Ponder";
+            brainstorm += a.kind == Action::Kind::CastFromHand && a.card_name == "Brainstorm";
+            tutor += a.kind == Action::Kind::CastFromHand && a.card_name == "Personal Tutor";
+        }
+        if (ponder != 2 || brainstorm != 1 || tutor != 1) { continue; }
+        ordinary |= !p.searched_order;
+        wanted |= p.searched_order && p.actions[0].card_name == "Ponder"
+            && p.actions[1].card_name == "Brainstorm"
+            && p.actions[2].card_name == "Personal Tutor"
+            && p.actions[3].card_name == "Ponder";
+    }
+    CHECK(ordinary);
+    CHECK(wanted);
+}
+
 TEST_CASE("worldfire: Ponder and Mystical defer prepayment with a visible Feat kill")
 {
     if (!EnvOn("MTG_WF_TUTOR_FEAT_PREPAY_SKIP", true)) { return; }

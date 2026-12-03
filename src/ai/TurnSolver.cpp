@@ -40444,6 +40444,11 @@ static bool WfPonderOvermasterOrderOn()
     static const bool on = EnvOn("MTG_WF_PONDER_OVERMASTER_ORDER", true);   // DEFAULT ON; =0 restores the old plan set
     return on;
 }
+static bool WfPonderBrainstormTutorOrderOn()
+{
+    static const bool on = EnvOn("MTG_WF_PONDER_BRAINSTORM_TUTOR_ORDER", true); // DEFAULT ON; =0 removes this sibling
+    return on;
+}
 static bool WfSongHalberdierCantripOrderOn()
 {
     static const bool on = EnvOn("MTG_WF_SONG_HALBERDIER_PONDER_ORDER", true); // DEFAULT ON; =0 removes the sibling
@@ -96081,6 +96086,50 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             std::swap(ponder_overmaster_variant->actions[0], ponder_overmaster_variant->actions[1]);
             ponder_overmaster_variant->searched_order = true;
         }
+        std::optional<TurnSolver::Plan> ponder_brainstorm_tutor_variant;
+        if (WfPonderBrainstormTutorOrderOn() && g_searched_play && !HumanPlayActive()
+            && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
+            && plan.land_to_play.empty() && plan.actions.size() == 4)
+        {
+            int ponder_first = -1, ponder_second = -1, brainstorm = -1, tutor = -1;
+            bool other = false;
+            for (int i = 0; i < 4; ++i)
+            {
+                const Action& a = plan.actions[static_cast<std::size_t>(i)];
+                if (a.kind != Action::Kind::CastFromHand) { other = true; break; }
+                if (a.card_name == "Ponder")
+                {
+                    if (ponder_first < 0) { ponder_first = i; }
+                    else if (ponder_second < 0) { ponder_second = i; }
+                    else { other = true; break; }
+                }
+                else if (a.card_name == "Brainstorm" && brainstorm < 0) { brainstorm = i; }
+                else if (a.card_name == "Personal Tutor" && tutor < 0) { tutor = i; }
+                else { other = true; break; }
+            }
+            if (!other && ponder_second >= 0 && brainstorm >= 0 && tutor >= 0
+                && !(ponder_first == 0 && brainstorm == 1 && tutor == 2 && ponder_second == 3))
+            {
+                bool needle = false, bloom = false, mistrise = false;
+                for (const Permanent& q : state.battlefield)
+                {
+                    if (q.controller_index != state.active_player_index || q.tapped) { continue; }
+                    needle |= q.card.m_name == "Sandstone Needle";
+                    bloom |= q.card.m_name == "Lotus Bloom";
+                    mistrise |= q.card.m_name == "Mistrise Village";
+                }
+                if (needle && bloom && mistrise)
+                {
+                    ponder_brainstorm_tutor_variant = plan;
+                    ponder_brainstorm_tutor_variant->actions = {
+                        plan.actions[static_cast<std::size_t>(ponder_first)],
+                        plan.actions[static_cast<std::size_t>(brainstorm)],
+                        plan.actions[static_cast<std::size_t>(tutor)],
+                        plan.actions[static_cast<std::size_t>(ponder_second)]};
+                    ponder_brainstorm_tutor_variant->searched_order = true;
+                }
+            }
+        }
         std::optional<TurnSolver::Plan> wf_song_halberdier_variant;
         if (WfSongHalberdierCantripOrderOn() && g_searched_play && !HumanPlayActive()
             && !plan.searched_order && plan.land_to_play.empty()
@@ -96140,6 +96189,13 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         if (ponder_overmaster_variant)
         {
             plans.push_back(std::move(*ponder_overmaster_variant));
+            workctr::Inc(workctr::kPlanEmit);
+            if (gefcensus::On()) { gefcensus::g_emitted.fetch_add(1, std::memory_order_relaxed); }
+            if (ds_on_push) { ds_on_push(); }
+        }
+        if (ponder_brainstorm_tutor_variant)
+        {
+            plans.push_back(std::move(*ponder_brainstorm_tutor_variant));
             workctr::Inc(workctr::kPlanEmit);
             if (gefcensus::On()) { gefcensus::g_emitted.fetch_add(1, std::memory_order_relaxed); }
             if (ds_on_push) { ds_on_push(); }
