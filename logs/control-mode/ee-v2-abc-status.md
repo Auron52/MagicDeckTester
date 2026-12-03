@@ -51,7 +51,7 @@ failed pass / ingest. `touch $R/HOLD` pauses it between passes.
 |---|---|---|---|---|---|---|
 | pass1 | 256,545 / 52,520 / 52,520 = 361,585 | 432,130 / 40,055 / 40,055 | 00:02 UTC | **13:36 UTC, DONE=137: ABORTED by the 36 GB RSS cap** (24/24 heartbeat until then) | 291.7 (finished jobs) | 13 h 34 min |
 | pass2 | 232,479 / 43,407 / 43,273 = 319,159 (incl. pass 1's unrun cells) | | 13:40 UTC | **21:15 UTC, DONE=137: ABORTED by the RSS cap again** (24/24 until then) | ~182 delivered (finished jobs: see ingest) | 7 h 35 min |
-| pass3 | see chain.log (incl. pass 2's unrun cells) | | 21:17 UTC | | | |
+| pass3 | 217,914 / 42,145 / 42,024 = 302,083 (incl. pass 2's unrun cells) | | 21:18 UTC, pid 577286, heartbeat 24/24 | | | |
 
 **Pass 2 abort (21:15 UTC).** `rss=36.10G EXCEEDS the cap`: 16 merfolkturns games in flight (13 of them gi 0, running
 45-919 s) + 8 snow. The cost-spaced interleave (pass 2's fix) evens the ARRIVAL of merfolkturns jobs but cannot bound
