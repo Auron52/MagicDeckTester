@@ -21,8 +21,12 @@ exactly eight seed-30139378 APPLY-DROP signatures removed, zero added, zero
 oracle gaps, and oracle-on/off play identity in both arms. Shipped play
 matched across all 5,000 games: average **4.2380**, digest
 `675bf9d8d452c3d0`; search units were 121,236,068 off and 121,236,674
-on. Reports are under `logs/mana_oracle/` with the `codex-wf-po-red-` prefix.
-The independent block, full gate, and landing remain next.
+on. Independent games 131,000–135,999 stayed **104→104** with exactly
+identical actionable signatures, zero oracle gaps, oracle-on/off identity
+in both arms, and byte-identical shipped play: average **4.2292**, digest
+`6bf2df965a9f7292`, **116,581,600** search units. Reports are under
+`logs/mana_oracle/` with the `codex-wf-po-red-` prefix. The full gate and
+landing remain next.
 
 **Brainstorm-root queue-head validation (2026-12-03 12:51 UTC):** Branch
 `wip/wf-brainstorm-bloom-white` rebased cleanly onto the shared tip
