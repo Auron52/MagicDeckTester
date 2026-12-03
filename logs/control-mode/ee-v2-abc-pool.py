@@ -44,10 +44,22 @@ def pool(R, N, arms):
         # Spaced by the CUMULATIVE model cost of the other jobs (a proxy for time), not by job count: the LPT queue
         # ends in thousands of cheap jobs that go by in minutes, so count spacing would start the heavy jobs placed
         # there in a burst.
+        # PASS 2 (2026-12-03 21:15) aborted at the cap AGAIN with cost spacing alone: 16 merfolkturns games in flight,
+        # 13 of them gi 0 (222 s mean, up to 15 min, ~2 GB each), since their real cost is ~3.8x the model and the long
+        # gi 0 games pile up. So (1) every heavy job carries `same_seed_inflight` (the batch runner's per-(deck, seed)
+        # in-flight cap, built for exactly this: a hard seed holding gigabytes; parked games wait, the other workers
+        # take other work; scheduling only, no result changes), which caps e.g. ALL merfolkturns gi 0 games of every
+        # key and arm at N at once; and (2) the heavy jobs are spread over the first POOL_HEAVY_SPAN of the queue
+        # only, so the capped serial chains start early instead of forming the tail.
+        nseed = int(os.environ.get("POOL_HEAVY_SEED_INFLIGHT", "4"))
+        span = float(os.environ.get("POOL_HEAVY_SPAN", "0.5"))
+        for j in H:
+            if nseed > 0:
+                j["same_seed_inflight"] = nseed
         tot = float(sum(max(1, j.get("weight", 0)) for j in L)) or 1.0
         order, hi, cum = [], 0, 0.0
         for j in L:
-            while hi < len(H) and (hi + 0.5) * tot / len(H) <= cum:
+            while hi < len(H) and (hi + 0.5) * span * tot / len(H) <= cum:
                 order.append(H[hi]); hi += 1
             order.append(j)
             cum += max(1, j.get("weight", 0))

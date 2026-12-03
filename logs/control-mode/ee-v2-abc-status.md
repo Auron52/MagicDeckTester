@@ -50,7 +50,21 @@ failed pass / ingest. `touch $R/HOLD` pauses it between passes.
 | pass | cells (a / b / c) | deferred (a / b / c) | launched | DONE | cpu core-h | wall |
 |---|---|---|---|---|---|---|
 | pass1 | 256,545 / 52,520 / 52,520 = 361,585 | 432,130 / 40,055 / 40,055 | 00:02 UTC | **13:36 UTC, DONE=137: ABORTED by the 36 GB RSS cap** (24/24 heartbeat until then) | 291.7 (finished jobs) | 13 h 34 min |
-| pass2 | 232,479 / 43,407 / 43,273 = 319,159 (incl. pass 1's unrun cells) | | 13:40 UTC | | | |
+| pass2 | 232,479 / 43,407 / 43,273 = 319,159 (incl. pass 1's unrun cells) | | 13:40 UTC | **21:15 UTC, DONE=137: ABORTED by the RSS cap again** (24/24 until then) | ~182 delivered (finished jobs: see ingest) | 7 h 35 min |
+| pass3 | see chain.log (incl. pass 2's unrun cells) | | 21:17 UTC | | | |
+
+**Pass 2 abort (21:15 UTC).** `rss=36.10G EXCEEDS the cap`: 16 merfolkturns games in flight (13 of them gi 0, running
+45-919 s) + 8 snow. The cost-spaced interleave (pass 2's fix) evens the ARRIVAL of merfolkturns jobs but cannot bound
+the pile-up of their long gi 0 games (real cost ~3.8x the model; slow-game mean gi 0 222 s, gi 16 118 s, gi 10 71 s).
+Partial ingest: a 19,205 / b 1,557 / c 1,544 cells (pass 2's front was the expensive hinata / snow keys). Remaining
+heavy games at that point: merfolkturns gi 0 257 (a) + 69 (b) + 69 (c), extraturns gi 10 387 (a) + 37 + 37.
+**Fix, 24 workers kept:** every merfolkturns / extraturns job carries `same_seed_inflight: 4`, the batch runner's
+per-(deck, seed) in-flight cap (BatchRunner.cpp `Job::same_seed_inflight`; built for "a hard seed holding gigabytes":
+a parked game waits while the other workers take other work; scheduling only). All merfolkturns gi 0 games of every
+key and arm share one (deck, seed), so at most 4 of them run at once (~8 GB); the gi 0 chain is ~395 x ~250 s / 4 ~ 7 h.
+The heavy jobs are spread over the first half of the queue (`POOL_HEAVY_SPAN` 0.5), so that chain starts early rather
+than forming the tail. Next fallback if this still aborts: fewer workers for the pass, recorded here. The coordinator's
+a3 waiter exited on the STOPPED marker again and was re-armed per its instructions (pid 576743).
 
 **Pass 1 abort (2026-12-03 13:36 UTC).** `[rss-cap] mtg: rss=36.14G EXCEEDS the cap 36.00G`, after 50 warning lines
 (first at 27.2 GB): all 24 workers were on arm (a) Merfolk Turns cells (gi 0 games 1-11 min, ~1.5 GB each). Cause:
@@ -73,3 +87,12 @@ the 15-16 decks that ran): remainder (a) cap none 413.2 vs chain 348.8 (1.18x), 
 cyclone 1.17, stuffy 1.11, pd 1.09, landfall 1.08, shadowborn 0.83, mazesend 0.64, edf 0.57, worldfire 0.44, gods
 0.40). Pass 2 projects to 285-309 core-hours (11.9-12.9 h at 24; its v1 model is 190.3). **Package total projected
 ~639 x 1.42 = ~910 core-hours (~38 h at 24)**, inside the planned range ~639 .. ~1,377.
+
+## Downstream waiter (coordinator's; carry into any handoff)
+`build/scratch/control-mode/ee_replay_a3/waiter.sh` (pid in its `waiter.pid`) launches a swings=3 arm when
+`ee_replay_v4/ALL_DONE` appears, and EXITS if `ee_replay_v4/STOPPED` appears. Pass 1's RSS-cap STOPPED made it exit at
+13:37; the coordinator re-armed it (pid 504514). **After recovering from any future STOPPED** (rename the marker
+aside, never rm): `mv` `ee_replay_a3/WAITER_EXIT` aside, then `setsid nohup bash
+/workspaces/MagicDeckTester/build/scratch/control-mode/ee_replay_a3/waiter.sh >
+/workspaces/MagicDeckTester/build/scratch/control-mode/ee_replay_a3/waiter.out 2>&1 < /dev/null &`, and write the
+real pid to `waiter.pid`, taken from the `start (pid N)` line of its `waiter.log` (never `pgrep -f`).
