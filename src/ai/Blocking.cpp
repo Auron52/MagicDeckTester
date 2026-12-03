@@ -276,6 +276,17 @@ void PumpCensus(const GameState& s, const std::vector<int>& atk_idx, const Plan&
 }
 }  // namespace
 
+namespace
+{
+// Attackers blocked by two or more creatures (the block line's `multi`: a gang or a menace chump pair).
+int MultiBlocked(const Plan& p)
+{
+    int n = 0;
+    for (const std::vector<int>& b : p.by_atk) { if (b.size() >= 2) { ++n; } }
+    return n;
+}
+}  // namespace
+
 Plan DeclareBlocks(const GameState& s, const std::vector<int>& atk_idx)
 {
     Plan plan;
@@ -301,7 +312,8 @@ Plan DeclareBlocks(const GameState& s, const std::vector<int>& atk_idx)
         {
             int pumped = -1, pump_differs = -1;
             PumpCensus(s, atk_idx, plan, pumped, pump_differs);
-            ctrlinject::LogBlocks(s, -1, -1, -1, pin, DescribePlan(s, atk_idx, plan), -1, pumped, pump_differs);
+            ctrlinject::LogBlocks(s, -1, -1, -1, pin, DescribePlan(s, atk_idx, plan), -1, pumped, pump_differs,
+                                  MultiBlocked(plan));
             return plan;
         }
         int total = 0;
@@ -313,7 +325,7 @@ Plan DeclareBlocks(const GameState& s, const std::vector<int>& atk_idx)
         if (pin >= 0 && pin < static_cast<int>(cands.size())) { plan = cands[static_cast<std::size_t>(pin)]; chosen = pin; }
         else { chosen = MatchDeclaration(s, atk_idx, cands, plan); }
         ctrlinject::LogBlocks(s, static_cast<int>(cands.size()), total, chosen, pin, DescribePlan(s, atk_idx, plan),
-                              capped ? 1 : 0, pumped, pump_differs);
+                              capped ? 1 : 0, pumped, pump_differs, MultiBlocked(plan));
         return plan;
     }
     if (DefenderPolicy(s) == Policy::Rule) { plan = RulePlan(s, atk_idx); }
@@ -405,6 +417,221 @@ Duel OneOnOne(const GameState& s, const Permanent& blocker, const Permanent& att
     return out;
 }
 
+// ---- gang blocks (design 5.6.1, "Gang blocks") ---------------------------------------------------------------------
+namespace
+{
+// One creature's combat facts for the gang resolver. `tough` = lethal toughness less the damage already marked.
+struct CFact
+{
+    int num = 0;
+    int pw = 0;
+    int tough = 0;
+    int value = 0;
+    bool indestr = false, fs = false, ds = false, dt = false, ll = false;
+    bool operator==(const CFact& o) const
+    {
+        return pw == o.pw && tough == o.tough && value == o.value && indestr == o.indestr && fs == o.fs && ds == o.ds
+            && dt == o.dt && ll == o.ll;
+    }
+};
+
+CFact FactOf(const GameState& s, const Permanent& p)
+{
+    CFact f;
+    f.num = p.card.m_number;
+    f.pw = std::max(0, CombatPowerOf(p, s));
+    f.tough = LethalToughness(p, s) - p.damage;
+    f.value = ValueOf(s, p);
+    f.indestr = p.HasKeyword(Keyword::Indestructible);
+    f.ds = CreatureHasDoubleStrike(p, s);
+    f.fs = f.ds || CreatureHasFirstStrike(p, s);
+    f.dt = CreatureHasDeathtouch(p, s);
+    f.ll = CreatureHasLifelink(p, s);
+    return f;
+}
+
+// The resolver on facts (ResolveBlock's documentation). Mirrors Combat.cpp: the attacker's division is
+// AssignAttackerDamage's (the same lethal measure: deathtouch 1, else toughness less the damage marked, indestructible
+// not considered -- CR 702.19b; a stable sort on it in declaration order), the blockers' step membership is
+// FinishBlockStep's.
+GangOutcome ResolveFacts(const CFact& a, bool trample, const std::vector<const CFact*>& bl)
+{
+    GangOutcome out;
+    const std::size_t n = bl.size();
+    out.b_dies.assign(n, 0);
+    std::vector<int> on_b(n, 0);
+    int on_a = 0;
+    bool dt_hit = false;
+    bool two = a.fs;
+    for (const CFact* b : bl) { if (b->fs) { two = true; } }
+    std::vector<int> give(n, 0);
+    std::vector<std::size_t> ord;
+    for (int step = two ? 0 : 1; step < 2 && !out.a_dies; ++step)
+    {
+        const bool first = step == 0;
+        const bool a_in = !two || (first ? a.fs : (!a.fs || a.ds));
+        std::fill(give.begin(), give.end(), 0);
+        int to_p = 0;
+        if (a_in && a.pw > 0)
+        {
+            ord.clear();
+            for (std::size_t j = 0; j < n; ++j) { if (!out.b_dies[j]) { ord.push_back(j); } }
+            if (ord.empty()) { to_p = trample ? a.pw : 0; }   // CR 509.1h / 702.19e
+            else
+            {
+                auto need = [&](std::size_t j) { return a.dt ? 1 : std::max(0, bl[j]->tough - on_b[j]); };
+                std::stable_sort(ord.begin(), ord.end(), [&](std::size_t x, std::size_t y) { return need(x) < need(y); });
+                int left = a.pw;
+                int first_short = -1;
+                for (std::size_t p = 0; p < ord.size(); ++p)
+                {
+                    const int nd = need(ord[p]);
+                    const int g = std::min(left, nd);
+                    give[ord[p]] += g;
+                    if (g < nd && first_short < 0) { first_short = static_cast<int>(p); }
+                    left -= g;
+                }
+                if (left > 0)
+                {
+                    if (trample) { to_p = left; }
+                    else { give[ord[static_cast<std::size_t>(first_short >= 0 ? first_short : static_cast<int>(ord.size()) - 1)]] += left; }
+                }
+            }
+        }
+        int to_a = 0;
+        for (std::size_t j = 0; j < n; ++j)
+        {
+            if (out.b_dies[j]) { continue; }
+            const CFact& b = *bl[j];
+            const bool b_in = !two || (first ? b.fs : (!b.fs || b.ds));
+            if (!b_in || b.pw <= 0) { continue; }
+            to_a += b.pw;
+            if (b.dt) { dt_hit = true; }
+            if (b.ll) { out.lifelink += b.pw; }
+        }
+        for (std::size_t j = 0; j < n; ++j)
+        {
+            if (give[j] <= 0) { continue; }
+            on_b[j] += give[j];
+            if (!bl[j]->indestr && (a.dt || on_b[j] >= std::max(1, bl[j]->tough))) { out.b_dies[j] = 1; }
+        }
+        on_a += to_a;
+        out.dealt_to_a += to_a;
+        out.to_player += to_p;
+        if (!a.indestr && to_a > 0 && (dt_hit || on_a >= std::max(1, a.tough))) { out.a_dies = true; }
+    }
+    return out;
+}
+}  // namespace
+
+GangOutcome ResolveBlock(const GameState& s, const Permanent& attacker, const std::vector<int>& blockers)
+{
+    const CFact a = FactOf(s, attacker);
+    std::vector<CFact> facts;
+    facts.reserve(blockers.size());
+    for (int num : blockers)
+    {
+        const int bi = FindByNumber(s, num);
+        if (bi >= 0) { facts.push_back(FactOf(s, s.battlefield[static_cast<std::size_t>(bi)])); }
+    }
+    std::vector<const CFact*> bl;
+    for (const CFact& f : facts) { bl.push_back(&f); }
+    return ResolveFacts(a, HasTrample(attacker, s), bl);
+}
+
+Gang BestGang(const GameState& s, const Permanent& attacker, const std::vector<int>& cands, bool gated)
+{
+    Gang best;
+    if (cands.size() < 2 || attacker.HasKeyword(Keyword::Indestructible) || MaxOneBlocker(s, attacker)) { return best; }
+    const CFact a = FactOf(s, attacker);
+    const bool trample = HasTrample(attacker, s);
+    const bool reflector = gated && IsReflector(s, attacker);
+    const int unblocked = UnblockedDamage(s, attacker);
+    // Classes of blockers with identical combat facts, in first-appearance (value) order; members in cands order.
+    std::vector<CFact> rep;
+    std::vector<std::vector<int>> members;
+    std::vector<int> pot;   // each candidate's most damage to the attacker
+    bool any_dt = false;
+    for (int num : cands)
+    {
+        const int bi = FindByNumber(s, num);
+        if (bi < 0) { continue; }
+        const CFact f = FactOf(s, s.battlefield[static_cast<std::size_t>(bi)]);
+        pot.push_back(f.pw * (f.ds ? 2 : 1));
+        if (f.dt && f.pw > 0) { any_dt = true; }
+        std::size_t c = 0;
+        while (c < rep.size() && !(rep[c] == f)) { ++c; }
+        if (c == rep.size()) { rep.push_back(f); members.emplace_back(); }
+        members[c].push_back(num);
+    }
+    std::sort(pot.begin(), pot.end(), std::greater<>());
+    const std::size_t nc = rep.size();
+    const int kmax = std::min(kGangMaxBlockers, static_cast<int>(pot.size()));
+    const int a_need = std::max(1, a.tough);
+    int nodes = 0;
+    bool stop = false;
+    std::vector<int> cnt(nc, 0);
+    std::vector<const CFact*> bl;
+    std::vector<int> nums;
+    for (int k = 2; k <= kmax && !stop; ++k)
+    {
+        // The blockers' most damage is an upper bound (the attacker's first strike only lowers it).
+        int top = 0;
+        for (int i = 0; i < k; ++i) { top += pot[static_cast<std::size_t>(i)]; }
+        if (!any_dt && top < a_need) { continue; }
+        // Multisets of size k over the classes, the cheaper classes taking as many as they can first.
+        std::function<void(std::size_t, int)> rec = [&](std::size_t c, int left) {
+            if (stop) { return; }
+            if (left == 0)
+            {
+                if (++nodes > kGangNodeLimit) { stop = true; return; }
+                bl.clear();
+                nums.clear();
+                int total = 0;
+                for (std::size_t x = 0; x < nc; ++x)
+                {
+                    for (int m = 0; m < cnt[x]; ++m)
+                    {
+                        bl.push_back(&rep[x]);
+                        nums.push_back(members[x][static_cast<std::size_t>(m)]);
+                        total += rep[x].value;
+                    }
+                }
+                const GangOutcome o = ResolveFacts(a, trample, bl);
+                if (!o.a_dies) { return; }
+                int lost = 0;
+                for (std::size_t j = 0; j < bl.size(); ++j) { if (o.b_dies[j]) { lost += bl[j]->value; } }
+                if (gated)
+                {
+                    if (lost > a.value) { return; }
+                    if (reflector && o.dealt_to_a > std::max(0, unblocked - o.to_player)) { return; }
+                }
+                if (!best.found || lost < best.lost || (lost == best.lost && total < best.total))
+                {
+                    best.found = true;
+                    best.nums = nums;
+                    best.lost = lost;
+                    best.total = total;
+                    best.to_player = o.to_player;
+                    if (!gated) { stop = true; }
+                }
+                return;
+            }
+            if (c == nc) { return; }
+            const int most = std::min(left, static_cast<int>(members[c].size()));
+            for (int x = most; x >= 0 && !stop; --x)
+            {
+                cnt[c] = x;
+                rec(c + 1, left - x);
+            }
+            cnt[c] = 0;
+        };
+        rec(0, k);
+        if (best.found) { break; }
+    }
+    return best;
+}
+
 // The rule. Every board fact it reads (CanBlock, OneOnOne, NeedToKill, a blocker's battlefield position) is a pure
 // function of the const state, so each is computed at most once per (blocker, attacker) pair and memoised: the
 // declaration is exactly the one the unmemoised passes produce, at O(attackers x blockers) board reads per combat
@@ -482,6 +709,28 @@ Plan RulePlan(const GameState& s, const std::vector<int>& atk_idx)
                 if (reflector[k] && d.b_dealt > d.stopped) { continue; }
                 assign(k, j);
                 break;
+            }
+        }
+    }
+    // 2b. gang blocks: the smallest set of 2..kGangMaxBlockers remaining blockers that kills an attacker still open,
+    // losing no more value than it is worth (BestGang), the most valuable attacker first.
+    {
+        std::vector<int> cands;
+        for (std::size_t k : by_value)
+        {
+            if (!open(k)) { continue; }
+            cands.clear();
+            std::vector<std::size_t> cj;
+            for (std::size_t j = 0; j < nb; ++j)
+            {
+                if (!used[j] && can(j, k)) { cands.push_back(blk[j].num); cj.push_back(j); }
+            }
+            if (cands.size() < 2) { continue; }
+            const Gang g = BestGang(s, aperm(k), cands);
+            if (!g.found) { continue; }
+            for (int num : g.nums)
+            {
+                for (std::size_t x = 0; x < cands.size(); ++x) { if (cands[x] == num) { assign(k, cj[x]); break; } }
             }
         }
     }
@@ -878,17 +1127,29 @@ namespace
 {
 thread_local int t_hold_suppress = 0;
 
-bool IsThreatenedOn(const GameState& s, const Permanent& a)
+// `gated` = false: the gang half asks only "can a gang kill it at all" (no value gate) -- the monotone upper bound
+// HoldBackAttacker's pre-pump shortcut needs (see there).
+bool IsThreatenedOn(const GameState& s, const Permanent& a, bool gated = true)
 {
-    if (Unblockable(s, a) || HasMenace(a, s)) { return false; }
+    if (Unblockable(s, a)) { return false; }
     const int defender = 1 - a.controller_index;
+    const bool menace = HasMenace(a, s);
+    struct C { int num; int value; };
+    std::vector<C> legal;
     for (const Permanent& b : s.battlefield)
     {
         if (!IsPotentialBlocker(b, defender) || !CanBlock(s, b, a)) { continue; }
+        legal.push_back({ b.card.m_number, ValueOf(s, b) });
+        if (menace) { continue; }   // a single blocker is illegal (CR 702.111b)
         const Duel d = OneOnOne(s, b, a);
         if (d.a_dies && !d.b_dies) { return true; }
     }
-    return false;
+    if (legal.size() < 2) { return false; }
+    // The rule's value order (RulePlan: stable by value over battlefield order).
+    std::stable_sort(legal.begin(), legal.end(), [](const C& x, const C& y) { return x.value < y.value; });
+    std::vector<int> cands;
+    for (const C& c : legal) { cands.push_back(c.num); }
+    return BestGang(s, a, cands, gated).found;
 }
 
 int ManaCostValue(const ManaCost& c)
@@ -1025,31 +1286,12 @@ int ProjectCombat(GameState& g, const std::vector<int>& atk_idx, int& lost)
             if (CreatureHasLifelink(b, g)) { life += d.b_dealt; }
             continue;
         }
-        const Split sp = AssignAttackerDamage(g, a, UnblockedDamage(g, a), true, bl);
-        through += sp.to_player;
-        const bool a_dt = CreatureHasDeathtouch(a, g);
-        for (const auto& [num, amt] : sp.to_blockers)
-        {
-            const int bi = FindByNumber(g, num);
-            if (bi < 0) { continue; }
-            const Permanent& b = g.battlefield[static_cast<std::size_t>(bi)];
-            const int need = NeedToKill(g, b, a_dt);
-            if (need != INT_MAX && amt >= need) { dead.push_back(num); }
-        }
-        int on_a = 0;
-        bool dt_hit = false;
-        for (int num : bl)
-        {
-            const int bi = FindByNumber(g, num);
-            if (bi < 0) { continue; }
-            const Permanent& b = g.battlefield[static_cast<std::size_t>(bi)];
-            const int bp = std::max(0, CombatPowerOf(b, g)) * (CreatureHasDoubleStrike(b, g) ? 2 : 1);
-            on_a += bp;
-            if (bp > 0 && CreatureHasDeathtouch(b, g)) { dt_hit = true; }
-            if (CreatureHasLifelink(b, g)) { life += bp; }
-        }
-        const int a_need = NeedToKill(g, a, dt_hit);
-        if (a_need != INT_MAX && on_a >= a_need) { dead.push_back(a.card.m_number); ++lost; }
+        // Several blockers (a gang, or a menace chump pair): the combat core's own ordering (ResolveBlock).
+        const GangOutcome o = ResolveBlock(g, a, bl);
+        through += o.to_player;
+        life += o.lifelink;
+        for (std::size_t j = 0; j < bl.size() && j < o.b_dies.size(); ++j) { if (o.b_dies[j]) { dead.push_back(bl[j]); } }
+        if (o.a_dies) { dead.push_back(a.card.m_number); ++lost; }
     }
     life -= through;
     if (!dead.empty())
@@ -1314,9 +1556,12 @@ bool HoldBackAttacker(const GameState& s, const Permanent& attacker, const Attac
     // Held only if threatened on the board as it is or with the attack's self-pumps; the cheap one-attacker test
     // first (a creature no blocker can kill is never held -- the common case, no projection).
     if (oracle.always_attacks && oracle.always_attacks(attacker)) { return false; }
-    // The attack-trigger self-pumps only add power / toughness, so they can only make an attacker SAFER: one that no
-    // legal blocker kills on the board as it is is never held (the common case, no projection).
-    if (!IsThreatenedOn(s, attacker)) { return false; }
+    // The attack-trigger self-pumps only add power / toughness, so they can only make an attacker HARDER TO KILL: one
+    // that no legal blocker, and no gang of up to kGangMaxBlockers, can kill on the board as it is is never held (the
+    // common case, no projection). The gang half is asked UNGATED here: the value gate is not monotone in a pump (+1
+    // power raises the attacker's value without killing one more blocker), so the gated answer could flip to
+    // threatened after the pumps; "a gang can kill it at all" cannot.
+    if (!IsThreatenedOn(s, attacker, /*gated=*/false)) { return false; }
     const std::vector<int> held = TeamHeld(s, attacker.controller_index, oracle);
     return std::find(held.begin(), held.end(), attacker.card.m_number) != held.end();
 }

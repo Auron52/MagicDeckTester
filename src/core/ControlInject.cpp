@@ -1694,7 +1694,7 @@ bool TakePrePump(const GameState& state, GameState& out)
 }
 
 void LogBlocks(const GameState& state, int count, int total, int chosen, int pin, const std::vector<std::string>& plan,
-               int capped, int pumped, int pump_differs)
+               int capped, int pumped, int pump_differs, int multi)
 {
     if (!IsRealGame(state)) { return; }
     ojson j;
@@ -1711,6 +1711,7 @@ void LogBlocks(const GameState& state, int count, int total, int chosen, int pin
     j["pin"]     = pin;
     if (capped >= 0) { j["capped"] = capped; }
     if (pumped >= 0) { j["pumped"] = pumped; j["pump_differs"] = pump_differs; }
+    if (multi >= 0) { j["multi"] = multi; }
     j["applied"] = plan.empty() ? 0 : 1;
     j["plan"]    = plan;
     Emit("ctrl-inject", j);
