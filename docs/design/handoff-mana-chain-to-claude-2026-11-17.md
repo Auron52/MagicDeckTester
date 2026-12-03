@@ -1,5 +1,15 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Ponder/Brainstorm/Personal Tutor full gate (2026-12-03 16:12 UTC):**
+On the committed source-matched PGO candidate, the combined gate completed
+**705/705** pooled jobs, **271/271** smoke rows, both required suboptimal
+games, and **1,032/1,032** strict viewer references with zero play drift,
+board divergence, enumeration gap, mulligan drift, or contract failure. Full
+regression was **412 pass, 22 fail, 0 new**; every Worldfire row passed. All
+22 FAIL keys and complete FAIL lines matched the prior Ponder/Overmaster
+gate exactly. Ground-truth logs were **1,574 consistent**, zero stale or
+missing. The all-worktree reference safety scan and queue landing remain.
+
 **Ponder/Brainstorm/Personal Tutor order candidate (2026-12-03 15:07 UTC):**
 Branch `wip/wf-ponder-brainstorm-tutor-order` in
 `.claude/worktrees/wf-overmaster-ponder-bloom-blue` has committed source/test
