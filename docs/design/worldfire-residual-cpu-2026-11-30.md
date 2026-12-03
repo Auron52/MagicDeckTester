@@ -406,7 +406,7 @@ ready for held queue validation and landing.
 
 The held gate passed **4,474/4,474 units**, **267/267 smoke**, **1,553** GT
 logs with none stale/missing, and a **332-worktree** reference scan. The batch
-landed as `70f11e972`. Windows CI `46998721035` is in progress. The next
+landed as `70f11e972`. Windows CI `46998721035` passed. The next
 official PGO block, games **111,000–115,999**, had **57 issues** (48
 APPLY-DROP, 9 APPLY-DROP-ORDER), zero oracle gaps/caps, and identical
 oracle-on/off play. The new record is in `test/mana_clean.json` locally.
@@ -435,5 +435,14 @@ separate 5,000-game shipped-play pair had identical per-game win turns and
 decision digests, 4.2188 average and aggregate `b52346934f07b054` in both
 arms; search units moved 118,951,917→118,951,965. On the independent
 **111,000–115,999** block, off/on remained **57→57** with exactly identical
-actionable signatures, zero gaps/caps and play identity. The broader gate is
-running; this candidate has not landed.
+actionable signatures, zero gaps/caps and play identity. The exact-source
+full Release suite passed **4,474/4,474** cases. The pooled gate passed
+**267/267 smoke**, **683/683 scenarios**, both required suboptimal games,
+and all **1,022 replayable viewer references** with zero drift/divergence/gaps.
+Full regression was **421 pass, 8 fail**, the same seven Walls GT mismatches
+and ten orphan Clerics viewer contracts as on the predecessor Worldfire gate;
+all Worldfire rows passed. Ground-truth logs were **1,553 consistent, zero
+stale/missing**. The scoped gate passed **3/3 Worldfire smoke**, **6/6
+Worldfire regression**, and **10/10 strict Worldfire viewer references** with
+zero drift, gap or contract failure. This candidate is validated for the next
+queue landing turn and has not landed yet.

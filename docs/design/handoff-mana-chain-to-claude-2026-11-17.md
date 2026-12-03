@@ -12,12 +12,18 @@ identical per-game `.wins` files, average 4.2188 and digest `b52346934f07b054`
 in both arms; search units were 118,951,917→118,951,965. On the independent
 111,000–115,999 block, same-binary off/on stayed **57→57** with exactly
 identical actionable signatures, zero gaps, and play identity. Focused unit
-passed 35 assertions; full Release units and both-tier gate are running in
-`build/scratch/wf-tarn-blue-full-{units,gate}.out` in the trial worktree.
-Windows CI for landed `70f11e972`, run `46998721035`, was still in progress
-at this check. If gates are clean, finish Worldfire-scoped viewer validation,
-then queue held validation and land in the next landing turn. Do not count
-the unchanged held-out block as a regression or as a repair.
+passed 35 assertions; the full Release suite passed **4,474/4,474** cases.
+The exact-source pooled gate passed **267/267 smoke**, **683/683 scenarios**,
+both required suboptimal games, and all 1,022 replayable viewer references
+with zero drift/divergence/gaps. Full regression was **421 pass, 8 fail**,
+the same seven Walls GT rows and ten orphan Clerics viewer contracts as on
+the predecessor source; all Worldfire rows passed. `check_gt_logs.py` found
+**1,553 consistent, zero stale/missing**. The scoped gate passed **3/3
+Worldfire smoke**, **6/6 Worldfire regression**, and **10/10 strict Worldfire
+viewer references** with zero drift/gap/contract failure. Windows CI for
+landed `70f11e972`, run `46998721035`, passed. The trial is ready for
+reference safety scan, queue held validation and landing in the next landing
+turn. The unchanged held-out block is neither a regression nor a repair.
 
 Next held-out lead: seed `30112391` T4 (four APPLY-DROPs, exact trace
 `build/scratch/wf-next-30112391.err` in the trial worktree) has a root
@@ -34,7 +40,7 @@ guard is an untested next trial, separate from the Tarn-blue batch.
 Halberdier payment batch and previous fresh-block record landed on the shared
 branch as `70f11e972` after the held gate passed 4,474/4,474 units, 267/267
 smoke rows, 1,553 consistent GT logs, and 332 protected worktrees. Windows CI
-run `46998721035` is in progress. The next official source-matched PGO block,
+run `46998721035` passed. The next official source-matched PGO block,
 games **111,000–115,999**, completed with **57 issues** (48 APPLY-DROP, 9
 APPLY-DROP-ORDER), zero oracle gaps/caps, and byte-identical oracle-on/off play.
 See `logs/mana_clean/codex-worldfire-post-feat-red-20261202/report.md` and the
