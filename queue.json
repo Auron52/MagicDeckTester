@@ -1,3 +1,12 @@
 {
- "entries": []
+ "entries": [
+  {
+   "branch": "wip/wf-song-halberdier-two-blue-order",
+   "head_since": "2026-12-03T17:36:37Z",
+   "host": "839667a3a15d",
+   "id": "839667a3a15d:wip/wf-song-halberdier-two-blue-order",
+   "joined": "2026-12-03T17:36:37Z",
+   "note": "Worldfire two-blue Song/Halberdier order; full pooled gate running"
+  }
+ ]
 }
