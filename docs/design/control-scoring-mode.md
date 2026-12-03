@@ -1216,10 +1216,14 @@ Giving, Stuffy Doll) and no EE arm is re-run for it.
   deathtouch aside) skips a k that cannot kill; at most **4 blockers per gang** (`kGangMaxBlockers`) and at most
   **1,024 resolved sets per attacker per call** (`kGangNodeLimit`; past it, the best set found so far). Gangs of 5+
   are left to the clairvoyant pin.
-* **The hold-back.** `Threatened()` is true for a single killer that survives (as before) OR a qualifying gang (the
-  same test as step 2b), so a menace attacker can now be threatened. NOTE the asymmetry this inherits from the brief:
-  a single even trade does not threaten (it is not "dying for nothing"), but a qualifying gang does even when one of
-  its blockers dies -- the attacker dies to the declared block either way. `HoldBackAttacker`'s pre-pump shortcut asks
+* **The hold-back.** `Threatened()` is true for a single killer that survives (as before) OR a gang the rule would
+  actually declare: no single legal blocker takes the attacker in steps 1-2 (a single even-or-better trade comes first,
+  and a trade is not dying "for nothing"), and a qualifying gang (step 2b's test) exists. A menace attacker can now be
+  threatened. The first build used the brief's literal test ("a qualifying gang exists") and the census caught it:
+  two 1/1s "threatened" Stuffy Doll's 1/1 Nomads en-Kor, which the rule would simply trade with one-on-one, so it was
+  held from round 2 (Stuffy: 129 of 220 cells moved, 82 first diverging at a hold-back; Hinata 0 of 541). Note the
+  remaining asymmetry, a USER question: a gang that loses some of its blockers (lost <= the attacker's value) still
+  threatens, while the single trade does not. `HoldBackAttacker`'s pre-pump shortcut asks
   the gang half UNGATED ("can any gang of <= 4 kill it at all"), because the value gate is not monotone in an attack
   pump (+1 power raises the attacker's value without killing another blocker), while killability is. The team
   fixpoint still only grows the held set, so it terminates; the clock projection resolves every multi-block with

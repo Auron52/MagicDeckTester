@@ -227,9 +227,10 @@ bool HoldSuppressed();
 
 // THREATENED: a LEGAL blocker of the defender kills `attacker` one-on-one and survives (OneOnOne: first / double
 // strike ordering, deathtouch either side, trample, indestructible, marked damage, the board's pumps), OR the
-// defender's rule would gang-block it (BestGang, gated: a set of 2..kGangMaxBlockers legal blockers that kills it
-// losing no more value than it is worth). A menace attacker is never threatened by a single killer (illegal alone),
-// only by a gang. Reads the board as it is (no attack-trigger pumps; the team decision applies those first).
+// defender's rule would gang-block it: no single legal blocker would take it in the rule's steps 1-2 (a single even-or-
+// better trade comes first and is not dying "for nothing"), and BestGang (gated) finds a set of 2..kGangMaxBlockers
+// legal blockers that kills it losing no more value than it is worth. A menace attacker is never threatened by a
+// single killer (illegal alone), only by a gang. Reads the board as it is (no attack-trigger pumps; the team decision applies those first).
 bool Threatened(const GameState& s, const Permanent& attacker);
 
 // The clock projection of "every candidate attacks now, every survivor keeps attacking" (design 5.6.1, Step 4

@@ -1134,17 +1134,30 @@ bool IsThreatenedOn(const GameState& s, const Permanent& a, bool gated = true)
     if (Unblockable(s, a)) { return false; }
     const int defender = 1 - a.controller_index;
     const bool menace = HasMenace(a, s);
+    const bool reflector = IsReflector(s, a);
     struct C { int num; int value; };
     std::vector<C> legal;
+    int aval = -1;
+    bool single_takes = false;   // RulePlan step 1 or 2 would block it with ONE creature
     for (const Permanent& b : s.battlefield)
     {
         if (!IsPotentialBlocker(b, defender) || !CanBlock(s, b, a)) { continue; }
-        legal.push_back({ b.card.m_number, ValueOf(s, b) });
+        const int bval = ValueOf(s, b);
+        legal.push_back({ b.card.m_number, bval });
         if (menace) { continue; }   // a single blocker is illegal (CR 702.111b)
         const Duel d = OneOnOne(s, b, a);
         if (d.a_dies && !d.b_dies) { return true; }
+        if (gated && d.a_dies && !(reflector && d.b_dealt > d.stopped))
+        {
+            if (aval < 0) { aval = ValueOf(s, a); }
+            if (bval <= aval) { single_takes = true; }
+        }
     }
-    if (legal.size() < 2) { return false; }
+    // The gang half asks what the RULE would declare against this attacker: a single even-or-better trade comes first
+    // (step 2), and a trade is not dying "for nothing" -- so a gang threatens only where no single blocker would take
+    // the attacker. (Without this, two 1/1s "threatened" a 1/1 the rule would simply trade with one-on-one: census
+    // 2026-12-03, Stuffy Doll's Nomads en-Kor held from round 2.)
+    if (single_takes || legal.size() < 2) { return false; }
     // The rule's value order (RulePlan: stable by value over battlefield order).
     std::stable_sort(legal.begin(), legal.end(), [](const C& x, const C& y) { return x.value < y.value; });
     std::vector<int> cands;
