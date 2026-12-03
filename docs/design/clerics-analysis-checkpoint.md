@@ -210,3 +210,13 @@ binary/cards -- restart it from the primary checkout only after checking for unc
   overnight.pid, arm a waiter on DONE/pid. Chain: leaf_tiebreak (builds PGO, -j2) -> discard -> verify ->
   DONE -> suite_gate -> mullgen.sh run decks/Clerics (fast) -> MULLGEN.DONE.
 - Status cron d8b721fc (session-only, :07 every 2 h). Box memory is TIGHT: instrumented compile ~2 GB/job.
+
+## Update 08:52 UTC 2026-12-03
+- Another session landed the same CI fix as e77f1430f (all 6 dereferencing sites; Westvale:306 is a
+  same-expression nullptr compare, safe). My 0b11ab6e8 is REDUNDANT: drop it (`git rebase` -> skip/drop)
+  at the next rebase. I LEFT the push queue at 08:51 instead of stopping the chain.
+- Still local, unpushed: 8a8dbf688 (build_pgo.sh honours MTG_BUILD_JOBS) + checkpoint docs. Rejoin later
+  (normal, not urgent; slow-box 4 h cadence) -- NOT while the chain's PGO steps run (rebase changes src).
+- Chain (pid 3451): PGO built 08:12 at -j2; leaf_tiebreak batch running (pid 16480). Then discard ->
+  verify -> DONE -> suite_gate -> mullgen.
+- CI watch on e77f1430f run 47069870769 -> logs/clerics/land/ci-e77f.log.
