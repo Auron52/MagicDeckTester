@@ -220,3 +220,13 @@ binary/cards -- restart it from the primary checkout only after checking for unc
 - Chain (pid 3451): PGO built 08:12 at -j2; leaf_tiebreak batch running (pid 16480). Then discard ->
   verify -> DONE -> suite_gate -> mullgen.
 - CI watch on e77f1430f run 47069870769 -> logs/clerics/land/ci-e77f.log.
+
+## Update 10:55 UTC 2026-12-03
+- Chain: leaf rc=0 (0/12000 paired changed -> non-binding, default ON), discard rc=0 (1 shed / 400 games,
+  STATUS_QUO_OK), verify rc=0 GATE PASS (ledger rewritten), DONE touched 10:50; mullgen started 10:50
+  on HEAD:src 350ca4d6 (log logs/clerics/s5final/mullgen.log, MULLGEN.DONE marker).
+- Written up in analysis-Clerics.md: leaf tie-break, discard evidence, discard BUCKET proposal (USER
+  review; not implemented).
+- NEXT: watch mullgen (heartbeat, settings screen, gen, A/B gates); report adoption. Do NOT rebase or
+  build while it runs (it must be alone on the box). Rejoin the push queue after it finishes; drop
+  0b11ab6e8 in that rebase (superseded by e77f1430f).
