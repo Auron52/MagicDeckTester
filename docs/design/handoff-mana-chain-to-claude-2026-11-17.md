@@ -1,5 +1,19 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Ponder/Brainstorm/Personal Tutor order candidate (2026-12-03 15:07 UTC):**
+Branch `wip/wf-ponder-brainstorm-tutor-order` in
+`.claude/worktrees/wf-overmaster-ponder-bloom-blue` has committed source/test
+`fb52ed630` (source tree `3d8708bfcc67e158b4f2e28944a0fae80f2a7746`).
+The default-on `MTG_WF_PONDER_BRAINSTORM_TUTOR_ORDER` adds one searched order,
+Ponder > Brainstorm > Personal Tutor > Ponder, for the exact four-spell set
+on a ready Needle/Bloom/Mistrise board. The ordinary order remains present.
+The focused test passed **40/40** assertions; the full Release suite passed
+**4,554/4,554** cases and **3,772,219/3,772,219** assertions. Exact seed
+`30126273` T5 moved **1→0** actionable misses, with zero oracle gaps,
+unmodeled choices, or caps, and byte-identical oracle-on/off play in both
+arms. A source-matched PGO build is running; paired and independent 5,000-game
+blocks, the full gate, reference scan, and queue landing remain next.
+
 **Reverse Overmaster/Ponder trial (2026-12-03 14:56 UTC):** The Ponder-first
 Bloom-red fix landed on the shared branch as `da4ff74a8`. The two remaining
 seed-`30139378` T7 APPLY-DROPs are the reverse Overmaster-then-Ponder order.
