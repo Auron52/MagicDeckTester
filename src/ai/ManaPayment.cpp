@@ -33,6 +33,30 @@
 #include <unordered_set>   // PoAnyOrderPays' searched (set, walk state) pairs
 #include <vector>
 
+// TEMP DIAG (beasts-payer): a payer call trace, armed by TapForCostDirect's [cdiag] replay only.
+thread_local bool g_cdiag_trace = false;
+struct CdTrace
+{
+    const char* n; const GameState& s; int depth;
+    static int& D() { static thread_local int d = 0; return d; }
+    static int Tapped(const GameState& st)
+    { int k = 0; for (const Permanent& p : st.battlefield) { if (p.tapped && p.controller_index == st.active_player_index) { ++k; } } return k; }
+    CdTrace(const char* name, const GameState& st, const ManaCost& c) : n(name), s(st), depth(D()++)
+    {
+        if (!g_cdiag_trace) { return; }
+        std::fprintf(stderr, "[cdtrace] %*s> %s cost=%s f{g%d c%d *%d} cre{g%d c%d *%d} tapped=%d nest\n", depth * 2, "", n,
+                     c.ToString().c_str(), s.floating_mana.green, s.floating_mana.colorless, s.floating_mana.wild,
+                     s.floating_creature_mana.green, s.floating_creature_mana.colorless, s.floating_creature_mana.wild, Tapped(s));
+    }
+    ~CdTrace()
+    {
+        --D();
+        if (!g_cdiag_trace) { return; }
+        std::fprintf(stderr, "[cdtrace] %*s< %s f{g%d c%d *%d} tapped=%d\n", depth * 2, "", n,
+                     s.floating_mana.green, s.floating_mana.colorless, s.floating_mana.wild, Tapped(s));
+    }
+};
+
 // ---- NEEDS-BASED TAP ORDER (MTG_NEEDS_TAP_ORDER; NeedsTapOrderOn in EngineFlags.h) -------------
 //
 // USER 2026-10-05: *"It should be needs based ... improve our heuristics to reflect need (first hand
@@ -1925,6 +1949,7 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                                      std::uint64_t reserved_mask, ManaPool* available,
                                      bool honor_legacy_cco)
 {
+    CdTrace _cdt("OnceImpl", state, cost_in);
     static thread_local bool credit_retry = false;
     const ManaPool available_pre_credit = available != nullptr ? *available : ManaPool{};
     if (tapstats::Enabled()) { tapstats::g_pay_once.fetch_add(1, std::memory_order_relaxed); }
@@ -2266,6 +2291,7 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
     }
     // Publish this payment's coloured need (net of floating) for the sole-colour-provider rank
     // tier -- see PayNeedScope in SpellEffects.h. RAII: dead again the instant this payment ends.
+    if (g_cdiag_trace) { std::fprintf(stderr, "[cdtrace]   after float drain: remaining %s f{g%d c%d *%d}\n", cost.ToString().c_str(), state.floating_mana.green, state.floating_mana.colorless, state.floating_mana.wild); }
     PayNeedScope _pns(cost.white, cost.blue, cost.black, cost.red, cost.green, cost.ManaValue());
     // What this payment's TAPS pay (after every float drain): the leftover attribution below reads it.
     const ManaCost tap_bill = cost;
@@ -14066,6 +14092,7 @@ void StorageFitAfter(GameState& state, const ManaCost& cost_in, bool for_creatur
 static bool TapForCostSharedCore(GameState& state, const ManaCost& cost_in, bool for_creature,
                                  ManaPool* available, bool honor_legacy_cco)
 {
+    CdTrace _cdt("Core", state, cost_in);
     // Nesting is counted on BOTH branches now (it used to be the armed one only): the rollback
     // audit below wants the OUTERMOST failure, the same depth-1 notion the damage flush uses.
     ++t_pay_nest;
@@ -15438,6 +15465,7 @@ static int VisibleCloserKeepPay(GameState& state, const ManaCost& cost_in, bool 
 bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creature,
                       ManaPool* available, bool honor_legacy_cco)
 {
+    CdTrace _cdt("Shared", state, cost_in);
     if (g_line_opens_unseen && cost_in.generic > 0 && !t_visible_closer_busy && t_pilgrimage_pay_depth == 0
         && t_pay_nest == 0 && !t_pay_refining
         && !manaoracle::t_float_only && !(manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target)
@@ -17209,6 +17237,7 @@ static bool LineFloatTapFirstPlan(const GameState& state, const ManaCost& cost_i
 static bool TapForCostSharedImpl(GameState& state, const ManaCost& cost_in, bool for_creature,
                                  ManaPool* available, bool honor_legacy_cco)
 {
+    CdTrace _cdt("Impl", state, cost_in);
     if (tapstats::Enabled()) { tapstats::g_pay_impl.fetch_add(1, std::memory_order_relaxed); }
     // The fail-fast bound (see the block above). MTG_PAY_BOUND=0 restores the old behaviour, and
     // under MTG_TAP_STATS the OFF arm still records what the bound WOULD have pruned, so the rate is

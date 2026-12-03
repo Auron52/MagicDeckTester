@@ -3126,3 +3126,80 @@ TEST_CASE("Nykthos: the scaled-land route counts the devotion of the permanent b
     }
     ManaCacheClearPerGame();
 }
+
+namespace
+{
+// The beasts-cost verify-smoke board (Beasts smoke d5 s1028 gi=27, a T4 search world): Forest #12 tapped under two
+// green Utopia Sprawls, Contested Cliffs #5 tapped under two Wild Growths, Stomping Ground #40 untapped, {C} floating
+// (the Cliffs' own mana, left over from Garruk). Hand: Utopia Sprawl #47 and Garruk's Harbinger #70 (Warchief: {G}{G}).
+GameState BeSprawlHarbBoard()
+{
+    GameState s = BeState();
+    s.players[0].lands_played_this_turn = 1;
+    s.deck_has_land_aura = true;
+    BeAdd(s, "Forest", 12);
+    s.battlefield.back().tapped = true;
+    for (int n : { 46, 48 })
+    {
+        const int sp = BeAdd(s, "Utopia Sprawl", n);
+        s.battlefield[static_cast<std::size_t>(sp)].aura_attached_to = 12;
+        s.battlefield[static_cast<std::size_t>(sp)].chosen_color = 4;   // green
+    }
+    BeAdd(s, "Contested Cliffs", 5);
+    s.battlefield.back().tapped = true;
+    for (int n : { 50, 52 })
+    { const int wg = BeAdd(s, "Wild Growth", n); s.battlefield[static_cast<std::size_t>(wg)].aura_attached_to = 5; }
+    BeAdd(s, "Garruk, Primal Hunter", 21);
+    BeAdd(s, "Krosan Warchief", 30);
+    BeAdd(s, "Kaheera, the Orphanguard", 300000);
+    BeAdd(s, "Stomping Ground", 40);
+    s.floating_mana.colorless = 1;
+    BeHand(s, "Utopia Sprawl", 47);
+    BeHand(s, "Garruk's Harbinger", 70);
+    return s;
+}
+}   // namespace
+
+TEST_CASE("Payer: a floating {C} never pays Utopia Sprawl's {G} (Stomping Ground held as the Aura's host)")
+{
+    BeastsProvider provider;
+    ManaCacheClearPerGame();
+    GameState s = BeSprawlHarbBoard();
+    s.m_provider = &provider;
+    for (Permanent& p : s.battlefield) { if (p.card.m_number == 40) { p.tapped = true; } }
+    // Bare, then inside the walk's line holds seen on the smoke board: {1}{G}{G}{G} (the subset's printed bills, the
+    // Warchief discount not yet taken) and {1} (after Sprawl), and {G}{G}{G}.
+    const ManaCost lines[] = { ManaCost{}, BeCost(1, 0, 0, 0, 0, 3), BeCost(1, 0, 0, 0, 0, 0), BeCost(0, 0, 0, 0, 0, 3) };
+    for (int line = 0; line < 4; ++line)
+    {
+        CAPTURE(line);
+        GameState t = s;
+        LineUnpaidCostScope luc(lines[line]);
+        SpellSubtypePayScope ssp(&BeDef("Utopia Sprawl").card);
+        CHECK_FALSE(TapForCostDirect(t, BeCost(0, 0, 0, 0, 0, 1), false));
+        CHECK(t.floating_mana.colorless == 1);
+    }
+    ManaCacheClearPerGame();
+}
+
+TEST_CASE("Payability: {Utopia Sprawl -> Stomping Ground, Garruk's Harbinger} is not payable off one land and a {C}")
+{
+    // Green available: Stomping Ground's one {G}. Sprawl on Stomping Ground adds its {G} only on a LATER tap of the
+    // host (CR 605.1b triggered mana ability; the Aura must be on the battlefield when the host is tapped), and the
+    // host is the only green source for Sprawl's own {G}. So {G} + {G}{G} cannot be paid: {C} pays no coloured pip.
+    BeastsProvider provider;
+    BeSearchedScope on(true);
+    ManaCacheClearPerGame();
+    GameState s = BeSprawlHarbBoard();
+    s.m_provider = &provider;
+    bool both = false;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        int n = 0;
+        for (const Action& a : p.actions)
+        { if (a.kind == Action::Kind::CastFromHand && (a.card_name == "Utopia Sprawl" || a.card_name == "Garruk's Harbinger")) { ++n; } }
+        if (n == 2) { both = true; break; }
+    }
+    CHECK_FALSE(both);
+    ManaCacheClearPerGame();
+}
