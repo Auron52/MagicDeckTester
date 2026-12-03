@@ -191,3 +191,22 @@ binary/cards -- restart it from the primary checkout only after checking for unc
   pressure: scripts/build_pgo.sh read PGO_COMPILE_JOBS (default nproc) and ignored MTG_BUILD_JOBS, so the
   instrumented compile ran -j12 on the 10 GB box. Fixed in 8a8dbf688 (MTG_BUILD_JOBS honoured; local, rides the next
   landing). Chain relaunched with MTG_BUILD_JOBS=2 (ninja -j 2 confirmed), pid 3451 (setsid).
+
+### Update 2026-12-03 07:25 UTC -- Windows CI RED on 74d1b181d; urgent fix queued
+- CI run 47044967673 failed: test_ancestors_prophet (life 20 vs 30, 5 asserts) + test_westvale_abbey SIGSEGV.
+  Cause: SoleGain/Sole(EnumerateMainPlans(...)) returned a pointer into a TEMPORARY vector (UB; Linux lucky).
+  Fix 0b11ab6e8 (call sites name the vector; rvalue overloads deleted). 22 cases/3123 asserts pass locally.
+  Scanned all test/unit for the same pattern: only these files dereference (3 others compare to nullptr in-expression).
+- `push_queue.py join --urgent` at 07:22; background `wait` armed. Local unpushed: 8a8dbf688 build_pgo.sh honours
+  MTG_BUILD_JOBS, 0b11ab6e8 CI fix, checkpoint docs. NONE touch src/.
+- AT THE TURN: (1) stop the overnight chain (`kill -- -$(cat logs/clerics/s5final/overnight.pid)` = 3451's group;
+  pkill -x ninja; kill any mtg --batch) -- it compiles PGO from the working tree, so never rebase under it;
+  (2) mtime-preserving rebase (scratch worktree .claude/worktrees/clerics-rebase, rebase there, primary
+  `git reset --keep clerics-rebase`, remove via scripts/safe_worktree_remove.sh); (3) MTG_BUILD_JOBS=4 build
+  Release mtg + mtg-test under push_queue.py hold, run mtg-test, check_gt_logs; (4) land; NO smoke -- src after
+  the rebase == origin tip src (my delta is test/scripts/docs only); tell the USER that judgement; (5) watch CI
+  (`gh run watch <id> --interval 60 --exit-status`, background); (6) restart chain:
+  `setsid nohup logs/clerics/s5final/overnight.sh &`, write the REAL bash pid (pgrep -f overnight.sh) to
+  overnight.pid, arm a waiter on DONE/pid. Chain: leaf_tiebreak (builds PGO, -j2) -> discard -> verify ->
+  DONE -> suite_gate -> mullgen.sh run decks/Clerics (fast) -> MULLGEN.DONE.
+- Status cron d8b721fc (session-only, :07 every 2 h). Box memory is TIGHT: instrumented compile ~2 GB/job.
