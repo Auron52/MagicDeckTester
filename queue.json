@@ -1,3 +1,12 @@
 {
- "entries": []
+ "entries": [
+  {
+   "branch": "wip/wf-song-halberdier-two-blue-order",
+   "head_since": "2026-12-03T18:13:36Z",
+   "host": "839667a3a15d",
+   "id": "839667a3a15d:wip/wf-song-halberdier-two-blue-order",
+   "joined": "2026-12-03T18:13:36Z",
+   "note": "Worldfire fresh 146000-150999 mana-clean ledger; source unchanged"
+  }
+ ]
 }
