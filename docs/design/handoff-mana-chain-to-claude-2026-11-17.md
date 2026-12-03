@@ -44,8 +44,12 @@ cluster is seed `30160050` T5 with 13 flags (Song/Ponder/Brainstorm plus
 fetched Island and Bloom payment); seeds `30156815` and `30160565` T3 have
 eight each. Report:
 `logs/mana_clean/codex-worldfire-post-pond-preord-song-20261203/report.md`;
-ledger: `test/mana_clean.json`. Next: land this ledger-only commit, inspect
-the top clusters, and measure one scoped fix. The next fresh block after a
+ledger: `test/mana_clean.json`. The ledger-only pre-push reference scan passed
+all **340** checkouts/worktrees. Seed `30156815` T3's eight flags share a
+first-Ponder payment of Skerry blue plus Needle red, preserving Steam Vents
+blue for Brainstorm; this is a concrete next payment candidate. Next: land
+this ledger-only commit, reproduce that seed, and measure a scoped fix. The
+next fresh block after a
 fix is **161000–165999**.
 
 **Fetched-Vents first-Ponder landing (2026-12-03 19:47 UTC):**
