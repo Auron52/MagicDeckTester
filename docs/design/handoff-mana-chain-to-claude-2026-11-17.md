@@ -1,6 +1,6 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
-**Fetched-Vents first-Ponder candidate (2026-12-03 18:40 UTC):**
+**Fetched-Vents first-Ponder landing (2026-12-03 19:47 UTC):**
 The fresh 146000–150999 ledger record landed as `b757f6ad7`. Branch
 `wip/wf-ponder-fetched-vents-blue` in
 `.claude/worktrees/wf-ponder-fetched-vents-blue` has committed source/test
@@ -29,8 +29,19 @@ references with zero drift, divergence, or contract failures, and both
 required games strictly beaten. Regression was **412 passed, 22 failed,
 zero new**; all 22 FAIL lines were byte-identical to the previous
 Song/Halberdier gate, with Worldfire passing. The pre-push reference scan
-passed all **339** checkouts/worktrees. Next: queue landing, then run a fresh
-official Worldfire ledger.
+passed all **339** checkouts/worktrees. Queue landing succeeded as
+`038936867` on shared `phase-1-2-deck-analyzer`.
+
+**Fresh Worldfire mana-clean after fetched-Vents landing (2026-12-03 19:54 UTC):**
+Official games **151000–155999** on source-matched PGO reported **53** issues:
+36 APPLY-DROP and 17 APPLY-DROP-ORDER, with zero ORACLE-GAP, UNMODELED, or
+CAPPED flags and byte-identical oracle-on/off play. The largest new cluster
+is seed `30151658` T5 with nine flags; seed `30155761` and `30155899` T4
+have four each. Report:
+`logs/mana_clean/codex-worldfire-post-fetched-vents-20261203/report.md`;
+ledger: `test/mana_clean.json`. Next: land the ledger-only commit through the
+queue, inspect the nine-flag cluster, and measure a scoped fix. The next
+fresh block after a fix is **156000–160999**.
 
 **Fresh Worldfire mana-clean after two-blue order landing (2026-12-03 18:13 UTC):**
 The Song/Halberdier two-blue order candidate landed as `c8cc94b0d` on
