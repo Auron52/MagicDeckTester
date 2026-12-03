@@ -1008,7 +1008,7 @@ merfolk_regression_d5_s3003	4002
 merfolk_smoke_d0_s1001	1
 merfolk_smoke_d3_s1001	3694
 merfolk_smoke_d5_s1001	3463
-merfolkturns2hg_smoke_d3_s1001	81776
+merfolkturns2hg_smoke_d3_s1001	76180
 merfolkturns_overnight_d0_s10010	1
 merfolkturns_overnight_d0_s4004	1
 merfolkturns_overnight_d0_s6006	1
@@ -1027,8 +1027,8 @@ merfolkturns_regression_d5_s2002	25679
 merfolkturns_regression_d5_s3003	24658
 merfolkturns_regression_d5_s30131	4855
 merfolkturns_smoke_d0_s1001	1
-merfolkturns_smoke_d3_s1001	12362
-merfolkturns_smoke_d5_s1001	31330
+merfolkturns_smoke_d3_s1001	12291
+merfolkturns_smoke_d5_s1001	31252
 midrangeburn2hg_overnight_d5_s4004	44865
 midrangeburn2hg_overnight_d5_s5005	40977
 midrangeburn2hg_overnight_d5_s6006	41292
@@ -1651,7 +1651,7 @@ walls2hg_overnight_d5_s5005	132231
 walls2hg_overnight_d5_s6006	104309
 walls2hg_overnight_d5_s7007	132307
 walls2hg_regression_d5_s2002	121149
-walls2hg_smoke_d5_s1001	127369
+walls2hg_smoke_d5_s1001	129872
 walls_overnight_d0_s10010	1
 walls_overnight_d0_s4004	1
 walls_overnight_d0_s6006	1
@@ -1670,8 +1670,8 @@ walls_regression_d5_s2002	67670
 walls_regression_d5_s3003	90984
 walls_regression_d5_s30071	61854
 walls_smoke_d0_s1001	1
-walls_smoke_d3_s1001	51840
-walls_smoke_d5_s1001	80449
+walls_smoke_d3_s1001	52640
+walls_smoke_d5_s1001	82560
 whiteknights2hg_overnight_d5_s4004	1158
 whiteknights2hg_overnight_d5_s5005	1238
 whiteknights2hg_overnight_d5_s6006	1168
@@ -1705,7 +1705,7 @@ whiteknights_smoke_d0_s1001	1
 whiteknights_smoke_d3_s1001	1231
 whiteknights_smoke_d5_s1001	340
 worldfire2hg_regression_d5_s2002	22591
-worldfire2hg_smoke_d5_s1001	21161
+worldfire2hg_smoke_d5_s1001	21166
 worldfire_overnight_d0_s10010	1
 worldfire_overnight_d0_s4004	1
 worldfire_overnight_d0_s6006	1
@@ -1725,7 +1725,7 @@ worldfire_regression_d5_s3003	20809
 worldfire_regression_d5_s30401	3784
 worldfire_smoke_d0_s1001	1
 worldfire_smoke_d3_s1001	17256
-worldfire_smoke_d5_s1001	24054
+worldfire_smoke_d5_s1001	24060
 zombies2hg_overnight_d5_s4004	3464
 zombies2hg_overnight_d5_s5005	3394
 zombies2hg_overnight_d5_s6006	3758
