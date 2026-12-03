@@ -129,6 +129,7 @@ GameState BoardCo(int plains, const std::vector<std::string>& board, const std::
 
 int AbilityIndex(const std::string& effect)
 {
+    EnsureCardsCo();   // may run before any BoardCo (the first case of a unit_par shard)
     const CardDefinition& d = DefCo(kAjani);
     for (int i = 0; i < static_cast<int>(d.params.loyalty_abilities.size()); ++i)
     { if (d.params.loyalty_abilities[static_cast<std::size_t>(i)].effect == effect) { return i; } }
