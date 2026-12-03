@@ -173,3 +173,15 @@ binary/cards -- restart it from the primary checkout only after checking for unc
   .claude/worktrees/clerics-rebase -b clerics-rebase HEAD`, rebase there), then in the primary
   `git reset --keep clerics-rebase` (only files that differ between the two trees are rewritten), incremental
   build + unit + smoke under `push_queue.py hold`, land. Remove the scratch worktree with scripts/safe_worktree_remove.sh.
+
+### Update 2026-12-03 05:50 UTC -- LANDED 74d1b181d; overnight chain running
+- Landing validation (lease 03:07-05:45): build/unit-build/unit rc=0, smoke 271/271 byte-identical, 692 scenarios,
+  check_gt_logs consistent. Rebase resolutions: kActTeamPumpFloat=226 (Walls), kActTapSubtypeLive=227,
+  kActTapSacTransform=228; HeuristicArm union (WALLS_GSZ_AMENDED then CLERICS_*); GT header = upstream + the Clerics
+  Cavern accept line; job_cost.tsv = upstream.
+- CI: run 47044967673 watched in background -> `logs/clerics/land/ci.log`.
+- Chain `logs/clerics/s5final/overnight.sh` (pid file overnight.pid, MTG_BUILD_JOBS=4, heavy lock per step):
+  leaf_tiebreak_check (12x1000 at play settings) -> --discard-analysis -> verify_deck --write-ledger -> DONE ->
+  suite_gate --require -> `mullgen.sh run decks/Clerics` (fast, R=30; builds PGO itself) -> MULLGEN.DONE.
+- Status cron d8b721fc (session-only, 2-hourly :07). Next: write up leaf + discard evidence and the discard bucket
+  proposal (USER decision, report only) when DONE lands.
