@@ -23,9 +23,13 @@ Oracle-on/off play was identical in both arms. Shipped play stayed average
 off and **120,769,775** on. Independent games 141000–145999 reported
 **49→49** actionable misses with **zero added or removed signatures**, zero
 ORACLE-GAP, and oracle-on/off play identity in both arms. Ground truth passed
-**1,574 consistent, zero stale/missing**. Next: complete the pooled
-regression/viewer gate and all-worktree reference scan,
-and queue landing if the evidence holds.
+**1,574 consistent, zero stale/missing**. The full `--both` gate ran all
+**705** pooled jobs: smoke **271 passed, zero failed/new**, viewer **1,032**
+references with zero drift, divergence, or contract failures, and both
+required games strictly beaten. Regression was **412 passed, 22 failed,
+zero new**; all 22 FAIL lines were byte-identical to the previous
+Song/Halberdier gate, with Worldfire passing. Next: complete the all-worktree
+reference scan and queue landing, then run a fresh official Worldfire ledger.
 
 **Fresh Worldfire mana-clean after two-blue order landing (2026-12-03 18:13 UTC):**
 The Song/Halberdier two-blue order candidate landed as `c8cc94b0d` on
