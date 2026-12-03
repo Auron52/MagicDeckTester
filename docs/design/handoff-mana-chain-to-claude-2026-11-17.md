@@ -1,5 +1,25 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire post-Ponder sweep (2026-12-03 11:03 UTC):** The Bloom-white
+Ponder change landed on the shared branch as `2b29d8339`. On that exact
+source (`src` tree `66ed95414136`), the official source-matched PGO
+mana-clean run `codex-worldfire-post-ponder-white-20261203` covered games
+121,000–140,999. Its report is
+`logs/mana_clean/codex-worldfire-post-ponder-white-20261203/report.md`;
+`test/mana_clean.json` now schedules Worldfire 141,000–145,999 next. The
+20,000 games produced 278 actionable misses (208 APPLY-DROP, 70
+APPLY-DROP-ORDER), two preexisting ORACLE-GAP flags at seed `30126394`,
+zero ENUM-GAP, UNMODELED, or capped flags, and byte-identical oracle-on/off
+play. In the genuinely fresh 136,000–140,999 tail, 35 APPLY-DROP and 15
+APPLY-DROP-ORDER flags appeared. The largest cluster is ten related T7
+Ponder/Overmaster Brainstorm drops at seed `30139378` on Island, Steam
+Vents, and Lotus Bloom; the oracle pays Ponder from Island, Overmaster
+from Bloom red, and the later Brainstorm from Vents blue. Investigate that
+payment after the isolated Brainstorm-root Bloom-white candidate in
+`.claude/worktrees/wf-brainstorm-bloom-white` (branch
+`wip/wf-brainstorm-bloom-white`) is measured. The older queue-head text
+below is historical; its Ponder landing is complete.
+
 **Bloom-white Ponder queue-head validation (2026-12-03 10:36 UTC):** The
 branch is at the push-queue head, and the fetched shared tip is still the
 Halberdier landing `8d7d06275`, its direct ancestor. The full pooled
