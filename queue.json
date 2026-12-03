@@ -1,3 +1,12 @@
 {
- "entries": []
+ "entries": [
+  {
+   "branch": "wip/wf-ponder-brainstorm-tutor-order",
+   "head_since": "2026-12-03T16:31:45Z",
+   "host": "839667a3a15d",
+   "id": "839667a3a15d:wip/wf-ponder-brainstorm-tutor-order",
+   "joined": "2026-12-03T16:31:45Z",
+   "note": "Worldfire fresh 141000-145999 mana-clean ledger, source unchanged"
+  }
+ ]
 }
