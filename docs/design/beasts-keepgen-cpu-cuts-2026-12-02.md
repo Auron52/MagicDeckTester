@@ -124,3 +124,31 @@ every candidate below was costed against the f3 perf profile (instructions share
 What is left is game content (SolveWithLookahead / SimulateToEnd / combat / ApplyPlanDirect's resolution, ~50%) and
 payability work that is already gated (SPWF/SPS/OPS) and spread over many ~1% items. No remaining candidate is both
 sound and >= ~2%; the play-changing ones that are large enough break the walk/executor agreement. Stopped here.
+
+## The older scalar checks had the ef-total blind spot too (2026-12-03, wip/beasts-cost f0ba273ab..7cb8a01a8)
+
+d50842a36 made ef-total count members' resolution mana (Apex's float). Audit of every pre-walk reject on the
+exec-feas path for the same gap (mana a member's own resolution adds that SubsetPayableSequential then spends):
+
+| check | verdict |
+|---|---|
+| ef-scalar (pips vs eff + aura) | GAP, fixed: `EfScalarMemberSupply` (impulse float, member land-tap bonus x (untapped lands + member puts), Three Tree City growth) + the Aura bonus per extra host tap (ready untappers, member mana dorks, haste-unlock equips) |
+| ef-aura-scalar (total vs pool + aura) | GAP, fixed: `EfScalarMemberSupply` + the one-tap yield of a NON-untapper mana creature a member haste equip unlocks (fresh Birds + Greaves). Untapper hosts stay `MTG_AURA_CEIL_HASTE_UNTAPPER`'s |
+| ef-no-interact (admission) | GAP, fixed: a hand-cast impulse-float member beside another member admits the walk (the bare {Apex, Apex} pair the odometer admits via ApexPairGateCredit was refused here) |
+| ef-aura-solo | no gap (Aura-only subsets; no other member) |
+| ef-total | fixed in d50842a36; every other producer refused by EfTotalDefPlain |
+| walk pretest (SeqWalkProvablyShort) | no gap: raw-key whitelist (Apex, rituals, Treasure makers are not walk_bound_audited) |
+| resc_tot_short / SPWF supply gate | no gap: the filter walk credits no resolution float; exec-feas still runs after it |
+| colour-exists / ritual-colour / colour-exact | no gap: each defers to exec_feas_rescues |
+| ManaPruneBound / selection gate / SelGateExactRefuses (odometer) | NOT CHANGED, by design: Apex's float is credited only for the two-copy pair (ApexPairGateCredit); a single Apex + a member paid from its float is left to the Apex breakpoint continuation. SelGateExactRefuses' comment ("no admission path can pay") is false for that case. A parent decision |
+
+`MTG_EF_SCALAR_MEMBER_SUPPLY=0` restores the old checks. `MTG_EF_SCALAR_VERIFY=1` (diagnostic; walks every refusal, so not
+play-identical) on smoke after the fix: refused 17.45M, mismatches 48,483 (ef-scalar 41,170, ef-aura-scalar 7,313). The
+printed ef-scalar ones are all the Cloud of Faeries / Peregrine Drake ETB-untap refund (EDF) -- the separate
+`MTG_EF_SCALAR_REFUND` lever, default OFF pending the USER. The ef-aura-scalar ones are all Worn Powerstone: the WALK
+joins a mana rock untapped (SeqWalkFixedOrder's joins_for_mana Permanent ignores `enters_tapped`), so it pays with
+{C}{C} the rock cannot make this turn -- a walk over-credit, not a ceiling gap; not fixed here.
+
+Play: smoke 266/267, one play change at the same score -- bruna2hg_smoke_d5_s1001 gi3 (seed 1004), win T4 both: old
+T3 {Wild Growth, Birds, Lightning Greaves} + T4 Glittering Wish; new T3 adds Glittering Wish (the fresh Birds hasted by
+Greaves pays its {W}; the old Aura ceiling refused that subset). Unit 4480/4480.
