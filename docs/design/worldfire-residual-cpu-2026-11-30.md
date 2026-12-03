@@ -446,3 +446,13 @@ stale/missing**. The scoped gate passed **3/3 Worldfire smoke**, **6/6
 Worldfire regression**, and **10/10 strict Worldfire viewer references** with
 zero drift, gap or contract failure. This candidate is validated for the next
 queue landing turn and has not landed yet.
+
+The held gate passed the 332-worktree reference scan, 4,474/4,474 Release
+unit cases, 267/267 smoke rows, and 1,553 consistent GT logs. The batch
+landed as `53bd597b3`. Windows CI `47012545236` is in progress. The next
+official PGO block, games **116,000–120,999**, had **45 issues** (35
+APPLY-DROP, 10 APPLY-DROP-ORDER), zero gaps/caps and play identity. Its
+record is in `test/mana_clean.json` locally. This block is independent of
+the preceding 57-issue block. The next exact seed is **30112391**, a
+single-suspend Bloom-red bank exclusion when Feat is visible only in hand;
+see the top of the handoff for the active trial worktree.

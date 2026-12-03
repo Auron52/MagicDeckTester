@@ -1,5 +1,26 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire continuation (2026-12-03 01:45 UTC):** The Scalding Tarn Ponder
+Bloom-blue sibling landed as `53bd597b3` after held validation passed a
+332-worktree reference scan, 4,474/4,474 Release units, 267/267 smoke rows,
+and 1,553 consistent GT logs. Windows CI run `47012545236` is in progress.
+The next official source-matched PGO mana-clean block, games
+**116,000–120,999**, found **45 issues** (35 APPLY-DROP, 10
+APPLY-DROP-ORDER), zero oracle gaps/caps, and byte-identical oracle-on/off
+play. See `logs/mana_clean/codex-worldfire-post-tarn-blue-20261203/report.md`
+and the new local `test/mana_clean.json` record. This independent block is
+not a before/after count comparison with the preceding 57.
+
+The next exact trial is on branch `wip/wf-one-suspend-bloom-red` in
+`.claude/worktrees/wf-order-30104968`. It extends the existing Bloom-red
+bank sibling to one red suspend plus a blue cantrip when Feat is visible in
+hand (`MTG_WF_BLOOM_RED_VISIBLE_FEAT`). Source and focused menu test are
+uncommitted while a two-slot Release build runs in
+`build/scratch/wf-visible-feat-build.out`. First test seed `30112391` T4
+off/on; keep only if the exact four drops improve, then measure same-binary
+5,000-game oracle and direct-play pairs before adoption. The trial is not
+landed.
+
 **Worldfire Tarn-Ponder trial (2026-12-03 00:35 UTC):** The guarded
 `MTG_WF_TARN_PONDER_BLOOM_BLUE_PAY` candidate is committed as `ff9c38545`
 on `wip/wf-tarn-ponder-blue`; the post-Feat fresh-block record was
