@@ -767,6 +767,23 @@ TEST_CASE("Walls GSZ fetch, narrowed never-Jaddi: pruned only where a 0/4 defend
         CHECK(WPos(WGszAdmitted(s), "Jaddi Offshoot") >= 0);
         CHECK(WPos(WGszAdmitted(seven), "Jaddi Offshoot") < 0);
     }
+    SUBCASE("Battlement's mana is an attacker's (d5 s8302001 gi18): Arcades + Jaddi at 8 with a wall's 2 -> kept")
+    {
+        // Six lands ({W}{U}{G} out) + Overgrown Battlement beside a Wall of Omens (it taps for 2): A = 8, W = 2. Arcades
+        // in hand is castable: the rules withdraw. Arcades (4) + GSZ -> Jaddi (2) leaves the Battlement to attack;
+        // Arcades + Blossoms (7) would tap it. The same 8 from lands alone (W = 0): Blossoms fits beside Arcades.
+        WNoJaddiOn on;
+        GameState s = WBase();
+        WPut(s, "Forest", 1); WPut(s, "Hallowed Fountain", 2); WPut(s, "Temple Garden", 3); WPut(s, "Forest", 4);
+        WPut(s, "Plains", 5); WPut(s, "Forest", 6);
+        GameState lands = s;
+        WPut(s, "Overgrown Battlement", 7); WPut(s, "Wall of Omens", 8);
+        WHandOf(s, { "Arcades, the Strategist" });
+        CHECK(WPos(WGszAdmitted(s), "Jaddi Offshoot") >= 0);
+        WPut(lands, "Forest", 7); WPut(lands, "Forest", 8);
+        WHandOf(lands, { "Arcades, the Strategist" });
+        CHECK(WPos(WGszAdmitted(lands), "Jaddi Offshoot") < 0);
+    }
     SUBCASE("a second GSZ in hand: GSZ X = 1 twice spends four (J2); the one being cast is not counted")
     {
         WNoJaddiOn on;
