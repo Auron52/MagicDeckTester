@@ -92480,13 +92480,14 @@ static bool EfScalarVerifyOn()
 }
 namespace efscalar
 {
-inline std::atomic<long long> g_refused{0}, g_bad{0};
+inline std::atomic<long long> g_refused{0}, g_bad{0}, g_bad_aura{0};
 struct Dump
 {
     ~Dump()
     {
         if (!EfScalarVerifyOn()) { return; }
-        std::fprintf(stderr, "[ef-scalar] refused=%lld verify_mismatch=%lld\n", g_refused.load(), g_bad.load());
+        std::fprintf(stderr, "[ef-scalar] refused=%lld verify_mismatch=%lld (ef-aura-scalar %lld, ef-scalar %lld)\n",
+                     g_refused.load(), g_bad.load(), g_bad_aura.load(), g_bad.load() - g_bad_aura.load());
     }
 };
 inline Dump g_dump;
@@ -92503,7 +92504,13 @@ static void EfScalarVerifyRefusal(const GameState& state, const std::vector<Acti
 {
     efscalar::g_refused.fetch_add(1, std::memory_order_relaxed);
     if (!SubsetPayableSequential(state, cands, sel)) { return; }
-    if (efscalar::g_bad.fetch_add(1, std::memory_order_relaxed) >= 20) { return; }
+    const bool aura = which[3] == 'a';   // "ef-aura-scalar"
+    if (aura) { efscalar::g_bad_aura.fetch_add(1, std::memory_order_relaxed); }
+    // The first few of EACH check are printed, so a flood from one cannot hide the other.
+    static std::atomic<int> s_printed_aura{0}, s_printed_pips{0};
+    if ((aura ? s_printed_aura : s_printed_pips).fetch_add(1, std::memory_order_relaxed) >= 20)
+    { efscalar::g_bad.fetch_add(1, std::memory_order_relaxed); return; }
+    efscalar::g_bad.fetch_add(1, std::memory_order_relaxed);
     std::string acts;
     for (int j : sel)
     {
@@ -95119,13 +95126,33 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         hasted_untapper_yield += static_cast<int>(haste_unlock[j].Total());
                     }
                 }
-                // ...plus what the members' resolutions add (MTG_EF_SCALAR_MEMBER_SUPPLY, EfScalarMemberSupply: Apex's float,
-                // a joining land-tap bonus, Three Tree City growth) -- asked only when the ceiling would refuse. (Not the
-                // `eff` credits: the hasted untapper's yield there is MTG_AURA_CEIL_HASTE_UNTAPPER's term above.)
+                // ...plus what the members' resolutions add (MTG_EF_SCALAR_MEMBER_SUPPLY) -- asked only when the ceiling
+                // would refuse: EfScalarMemberSupply (Apex's float, a joining land-tap bonus, Three Tree City growth) and the
+                // one-tap yield of every NON-untapper mana creature a member haste equip unlocks (haste_unlock: a fresh Birds
+                // of Paradise under a same-subset Lightning Greaves -- MTG_EF_SCALAR_VERIFY smoke, a Glittering Wish deck T3,
+                // {Glittering Wish, Wild Growth, Birds, Greaves, equip}: the walk pays it, this ceiling read pool + 1). An
+                // UNTAPPER host's yield and re-tap stay MTG_AURA_CEIL_HASTE_UNTAPPER's term above, counted there only.
                 int aura_supply = static_cast<int>(pool.Total()) + hasted_untapper_yield
                                 + aura_bonus * (1 + ready_aura_untappers + hasted_untappers);
                 if (fresh_aura_untappers == 0 && aura_supply < combined.ManaValue() && EfScalarMemberSupplyOn())
-                { aura_supply += EfScalarMemberSupply(state, cands, sel); }
+                {
+                    aura_supply += EfScalarMemberSupply(state, cands, sel);
+                    if (any_haste_dork)
+                    {
+                        int seen[8]; int n_seen = 0;
+                        for (int j : sel)
+                        {
+                            if (haste_unlock[static_cast<std::size_t>(j)].Total() <= 0) { continue; }
+                            const int host = cands[static_cast<std::size_t>(j)].sac_victim_id;
+                            if (UnlockHostUntapperDef(state, host) != nullptr) { continue; }
+                            bool dup = false;
+                            for (int k = 0; k < n_seen; ++k) { if (seen[k] == host) { dup = true; break; } }
+                            if (dup) { continue; }
+                            if (n_seen < 8) { seen[n_seen++] = host; }
+                            aura_supply += static_cast<int>(haste_unlock[static_cast<std::size_t>(j)].Total());
+                        }
+                    }
+                }
                 if (fresh_aura_untappers == 0 && aura_supply < combined.ManaValue())
                 {
                     if (EfScalarVerifyOn()) { EfScalarVerifyRefusal(state, cands, sel, "ef-aura-scalar", combined.ManaValue(), aura_supply); }
