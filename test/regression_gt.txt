@@ -1,12 +1,11 @@
-# Regression ground truth -- commit 7d60fd2cb  date 2026-12-03
+# Regression ground truth -- commit 6903a2e87  date 2026-12-03
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-11-30): Periodic full checkpoint measured ca6d50b85 (2026-11-30, 32 threads: 843 jobs, 809713 games, batch 73 min, 38.8 worker-h; Blood Sun paused in all tiers by 60241b550). Searched pooled -0.0024 t/game, 982 faster/396 slower, 1 win->unwon. All 396 slower replayed at d8 b0: 189 recover (creature_giving 52, landfall 23, zombies 16, cyclone 13, misc); 203 Elves 123/Worldfire 80 reproduce the old turn exactly with MTG_EXHAUSTIVE_PROFILE=none MTG_VALUE_PROFILE=none at the old d5/d3 settings = keep-table+value-leaf adoptions (167448402/87b0da3ad, ed3c31d3c/c0ccc6440; decks net -0.128/-0.154 t/game); Maze's End 2 unrecovered (d5 s7007 g102 4->5, s5005 g255 5->6) + 2 d8 b0 replays still running (s6006 g251, s7007 g303), deck net -0.018 t/game, root cause owed. d0 pooled -0.0036 (Worldfire keep-table churn 914 unwon/992 won). Carried: 11-14 Spirits USER fetch-hold drop (horizon variant pending USER, docs/design/handoff-mana-overnight-2026-11-14.md); 11-26 debt in docs/design/overnight-rebaseline-2026-11-26.md.
 # accepted-with-regressions (regression, 2026-12-01): Worldfire Brainstorm planned-copy put-back: smoke d5 gi22 T3->T4; regression d5 s2002 gi6 T4->T5 and s3003 gi4 T3->T6; all recover at 4x, 16x, and depth8 unlimited. Held-out 2000 standard games net -10 win turns and 500 2HG net -4; non-Worldfire rows unchanged.
 # accepted-with-regressions (regression, 2026-11-30): Stuffy keep-table adoption: all 936 changed regression games attributed to mulligan count, bottom choice, or bottomed-card order; zero unexplained; paired keep and confounded bottoming A/Bs both passed.
 # accepted-with-regressions (regression, 2026-12-01): Treefolk exhaustive keep adoption: 42 searched slower games have changed kept hands; 2 same-hand digest changes reproduce old play with lookahead bottoming; confounded keep and bottoming A/B both improved
 # accepted-with-regressions (overnight, 2026-12-01): Treefolk exhaustive keep adoption: 94 searched slower games arise from changed kept hands; 12 same-hand digest changes reproduce old play with lookahead bottoming; off/on replays reproduce baselines; confounded keep and bottoming A/B improved
-# accepted-with-regressions (smoke, 2026-12-02): Clerics Cavern of Souls chosen creature type (rules fix): Merfolk Turns d0 6 slower (gi290 T8->unwon, gi474/816/852/878/986), d5 gi55 play change same T6; every changed game's first divergence is a Seahunter (Human Mercenary) cast the old any-creature Cavern paid {U} for; --legacy-cavern-type reproduces the old snapshot exactly in all 10 games. Other 261 cases byte-identical.
-# accepted-with-regressions (smoke, 2026-12-02): Clerics E tap-token own-mana debit (Sliver Hive can no longer count its own mana toward its own token cost): Slivers d0+d5 0 slower, averages unchanged, 3 searched + 3 d0 games play-changed at the same turn. Other 261 cases byte-identical.
+# accepted-with-regressions (smoke, 2026-12-03): walls amended GSZ ON (d5 4.63->4.61; d0 greedy +0.009, 2hg/d3 same score); Powerstone walk fix sea/dragons/giants/snow d3/d5 same score; ef-aura-scalar Birds+Greaves bruna2hg gi3 same score
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
@@ -41,7 +40,7 @@ boars_smoke_d5_s1001=4.7600/3c40c3069536e1ee
 boars2hg_smoke_d5_s1001=5.1600/76b21a7a51cab629
 sea_smoke_d0_s1001=6.2460/6fa6bb3f885aa840
 sea_smoke_d3_s1001=5.8600/4f12927ed031bf83
-sea_smoke_d5_s1001=5.8100/a25fe6bd63d91404
+sea_smoke_d5_s1001=5.8100/ba1fd155068f225e
 sea2hg_smoke_d5_s1001=6.5200/878c67a93f45dfa0
 stuffy_smoke_d0_s1001=5.7870/d5c1dd0bd554b4c2
 stuffy_smoke_d3_s1001=4.4600/7e74d951af35e593
@@ -154,7 +153,7 @@ kittyv3_smoke_d3_s1001=3.8400/f0b095dbfcdeef28
 kittyv3_smoke_d5_s1001=3.8080/f3775143b034aab7
 dragons_smoke_d0_s1001=5.8630/c2b82ac0d1fd282f
 dragons_smoke_d3_s1001=5.6400/bdd80c62d1973d2d
-dragons_smoke_d5_s1001=5.6123/339bbd525b366b72
+dragons_smoke_d5_s1001=5.6123/edcce14ba52d1c1f
 breaching_smoke_d0_s1001=4.8460/adb8a49e1e73e355
 breaching_smoke_d3_s1001=3.0800/b97862b3c0d152c4
 breaching_smoke_d5_s1001=3.0971/e8bb48b60d28c408
@@ -209,7 +208,7 @@ fluctuator_smoke_d3_s1001=3.4600/28602c3e3527cc09
 fluctuator_smoke_d5_s1001=3.5257/0d48859b0012f11e
 giants_smoke_d0_s1001=6.0150/b7b5aea4c3b24406
 giants_smoke_d3_s1001=5.8600/a9eb5a36242f2fec
-giants_smoke_d5_s1001=5.7533/10bbf5fd4c3ed313
+giants_smoke_d5_s1001=5.7533/4800e96dd4c9e1c5
 pirates_smoke_d0_s1001=4.7180/9a97461555430560
 pirates_smoke_d3_s1001=4.3200/a75e6ba857c313f9
 pirates_smoke_d5_s1001=4.3486/74778faf52eef53a
@@ -223,7 +222,7 @@ soldiers_smoke_d5_s1001=4.2343/11a95400a8a0908d
 pd_smoke_d0_s1001=7.2540/23ceb1782d0fce01
 pd_smoke_d3_s1001=5.2800/3afbd5c19df3b8fe
 pd_smoke_d5_s1001=5.4900/9e7d12cfb888578b
-bruna2hg_smoke_d5_s1001=5.2800/b1357b45c954fdbd
+bruna2hg_smoke_d5_s1001=5.2800/dc87a22dd4b08791
 bruna_smoke_d0_s1001=5.9260/69745845ae09daa8
 bruna_smoke_d3_s1001=4.7200/094b225e5c442cdf
 bruna_smoke_d5_s1001=4.7067/2e7221c3dae1d06d
@@ -232,8 +231,8 @@ edf_smoke_d0_s1001=5.2970/579dfd4317871fab
 edf_smoke_d3_s1001=4.0000/774b5c69921a3163
 edf_smoke_d5_s1001=4.1100/52be4779c5d5d7f7
 snow_smoke_d0_s1001=6.1240/6bb1b60fa0c1673c
-snow_smoke_d3_s1001=5.7600/f612e962bfe82367
-snow_smoke_d5_s1001=5.7520/a5dd02df9498c11f
+snow_smoke_d3_s1001=5.7600/37f361dcfe573c65
+snow_smoke_d5_s1001=5.7520/7e67ec7a0cd4f7c0
 landfall_smoke_d0_s1001=7.3570/27a5ab70ef842065
 landfall_smoke_d3_s1001=6.0400/a4e7475fea734500
 landfall_smoke_d5_s1001=5.7400/a1f1843a4cf7442b
@@ -278,10 +277,10 @@ treefolk_smoke_d0_s1001=5.8300/c2e52ce591a77eec
 treefolk_smoke_d3_s1001=5.2400/4ecd3c7fa6b8a81b
 treefolk_smoke_d5_s1001=5.2300/18443fc9c6fef9f2
 treefolk2hg_smoke_d3_s1001=5.7000/98b60858266b715f
-walls_smoke_d0_s1001=5.6970/52ed7edb7f7cb55d
-walls_smoke_d3_s1001=4.7200/d5e86d6bb6c85afd
-walls_smoke_d5_s1001=4.6300/ebafc433fdc69f19
-walls2hg_smoke_d5_s1001=5.1600/d5cf5c2b0a6f2702
+walls_smoke_d0_s1001=5.7060/e68b2ef4f35d347f
+walls_smoke_d3_s1001=4.7200/fdda7e984b1b0498
+walls_smoke_d5_s1001=4.6100/d6cc1a871fc153e3
+walls2hg_smoke_d5_s1001=5.1600/9771af3ce53ab4b3
 
 # --- regression ---
 zombies_regression_d3_s30281=4.0000/617916b09aa10b53

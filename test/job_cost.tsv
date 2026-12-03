@@ -195,7 +195,7 @@ breaching_smoke_d0_s1001	1
 breaching_smoke_d3_s1001	84
 breaching_smoke_d5_s1001	55
 bruna2hg_smoke_d3_s1001	87681
-bruna2hg_smoke_d5_s1001	33328
+bruna2hg_smoke_d5_s1001	33338
 bruna_overnight_d0_s10010	1
 bruna_overnight_d0_s4004	1
 bruna_overnight_d0_s6006	1
@@ -218,8 +218,8 @@ bruna_regression_d5_s2002	14878
 bruna_regression_d5_s3003	14649
 bruna_regression_d5_s30221	1836
 bruna_smoke_d0_s1001	1
-bruna_smoke_d3_s1001	13332
-bruna_smoke_d5_s1001	17064
+bruna_smoke_d3_s1001	13337
+bruna_smoke_d5_s1001	17071
 burn2hg_smoke_d3_s1001	11885
 burn2hg_smoke_d5_s1001	21112
 burn_overnight_d0_s10010	1
@@ -400,7 +400,7 @@ cyclone_smoke_d0_s1001	1
 cyclone_smoke_d3_s1001	54071
 cyclone_smoke_d5_s1001	65097
 dragons2hg_smoke_d3_s1001	5994
-dragons2hg_smoke_d5_s1001	5275
+dragons2hg_smoke_d5_s1001	5258
 dragons_overnight_d0_s10010	1
 dragons_overnight_d0_s4004	1
 dragons_overnight_d0_s6006	1
@@ -423,8 +423,8 @@ dragons_regression_d5_s2002	2280
 dragons_regression_d5_s30001	988
 dragons_regression_d5_s3003	1568
 dragons_smoke_d0_s1001	1
-dragons_smoke_d3_s1001	2611
-dragons_smoke_d5_s1001	2243
+dragons_smoke_d3_s1001	2604
+dragons_smoke_d5_s1001	2236
 dragonstorm2hg_smoke_d3_s1001	3933
 dragonstorm2hg_smoke_d5_s1001	4333
 dragonstorm_overnight_d0_s10010	1
@@ -450,7 +450,7 @@ dragonstorm_regression_d5_s3003	1749
 dragonstorm_regression_d5_s30201	545
 dragonstorm_smoke_d0_s1001	1
 dragonstorm_smoke_d3_s1001	2024
-dragonstorm_smoke_d5_s1001	1919
+dragonstorm_smoke_d5_s1001	1920
 edf2hg_smoke_d3_s1001	8309
 edf2hg_smoke_d5_s1001	10912
 edf_overnight_d0_s10010	1
@@ -688,8 +688,8 @@ giants_regression_d5_s2002	3706
 giants_regression_d5_s30001	3556
 giants_regression_d5_s3003	3717
 giants_smoke_d0_s1001	1
-giants_smoke_d3_s1001	4208
-giants_smoke_d5_s1001	4612
+giants_smoke_d3_s1001	4203
+giants_smoke_d5_s1001	4569
 goblins2hg_overnight_d5_s4004	32942
 goblins2hg_overnight_d5_s5005	30786
 goblins2hg_overnight_d5_s6006	30305
@@ -1049,7 +1049,7 @@ merfolkturns_regression_d5_s3003	24658
 merfolkturns_regression_d5_s30131	4855
 merfolkturns_smoke_d0_s1001	1
 merfolkturns_smoke_d3_s1001	12291
-merfolkturns_smoke_d5_s1001	31252
+merfolkturns_smoke_d5_s1001	31275
 midrangeburn2hg_overnight_d5_s4004	44865
 midrangeburn2hg_overnight_d5_s5005	40977
 midrangeburn2hg_overnight_d5_s6006	41292
@@ -1344,7 +1344,7 @@ sea2hg_overnight_d5_s5005	15499
 sea2hg_overnight_d5_s6006	15884
 sea2hg_overnight_d5_s7007	15910
 sea2hg_regression_d5_s2002	16357
-sea2hg_smoke_d5_s1001	17436
+sea2hg_smoke_d5_s1001	17486
 sea_overnight_d0_s10010	1
 sea_overnight_d0_s4004	1
 sea_overnight_d0_s6006	1
@@ -1363,8 +1363,8 @@ sea_regression_d5_s2002	11672
 sea_regression_d5_s30011	4971
 sea_regression_d5_s3003	11753
 sea_smoke_d0_s1001	1
-sea_smoke_d3_s1001	9082
-sea_smoke_d5_s1001	11084
+sea_smoke_d3_s1001	9093
+sea_smoke_d5_s1001	11126
 selesnyav22hg_overnight_d5_s4004	6471
 selesnyav22hg_overnight_d5_s5005	4617
 selesnyav22hg_overnight_d5_s6006	5085
@@ -1464,8 +1464,8 @@ snow_regression_d5_s2002	68024
 snow_regression_d5_s30001	38383
 snow_regression_d5_s3003	49139
 snow_smoke_d0_s1001	1
-snow_smoke_d3_s1001	53432
-snow_smoke_d5_s1001	66560
+snow_smoke_d3_s1001	53419
+snow_smoke_d5_s1001	66460
 soldiers2hg_smoke_d3_s1001	7718
 soldiers2hg_smoke_d5_s1001	6318
 soldiers_overnight_d0_s10010	1
@@ -1672,7 +1672,7 @@ walls2hg_overnight_d5_s5005	132231
 walls2hg_overnight_d5_s6006	104309
 walls2hg_overnight_d5_s7007	132307
 walls2hg_regression_d5_s2002	121149
-walls2hg_smoke_d5_s1001	129872
+walls2hg_smoke_d5_s1001	136843
 walls_overnight_d0_s10010	1
 walls_overnight_d0_s4004	1
 walls_overnight_d0_s6006	1
@@ -1691,8 +1691,8 @@ walls_regression_d5_s2002	67670
 walls_regression_d5_s3003	90984
 walls_regression_d5_s30071	61854
 walls_smoke_d0_s1001	1
-walls_smoke_d3_s1001	52640
-walls_smoke_d5_s1001	82560
+walls_smoke_d3_s1001	58864
+walls_smoke_d5_s1001	89403
 whiteknights2hg_overnight_d5_s4004	1158
 whiteknights2hg_overnight_d5_s5005	1238
 whiteknights2hg_overnight_d5_s6006	1168
