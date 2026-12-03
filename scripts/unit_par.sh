@@ -30,10 +30,11 @@ seq 0 $(( SHARDS - 1 )) | xargs -P "$JOBS" -I{} bash -c '
 fail=0; ran=0
 for rc in "$DIR"/shard_*.rc; do
   i=${rc##*_}; i=${i%.rc}; log="$DIR/shard_$i.log"
-  # Count what this shard RAN from --duration's one "<seconds> s: <name>" line per executed case. NOT the summary
+  # Count what this shard RAN from --duration's one "<seconds> s: <name>" line per executed case.
+  # doctest prints both fractional and whole-second durations (for example "04 s:"). NOT the summary
   # line: doctest computes "passed" as (cases passing the filters) - failed, and the cases --first/--last skip still
   # pass the filters, so every shard's summary reports the WHOLE suite (it read 33360 / 4170 on 8 shards).
-  n=$(grep -cE '^[0-9]+\.[0-9]+ s: ' "$log")
+  n=$(grep -cE '^[0-9]+(\.[0-9]+)? s: ' "$log")
   ran=$(( ran + ${n:-0} ))
   if [ "$(cat "$rc")" != 0 ]; then fail=1; echo "=== shard $i FAILED (rc=$(cat "$rc")) ==="; grep -nE 'ERROR|FATAL|failed' "$log" | head -40; fi
 done
