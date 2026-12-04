@@ -57,7 +57,62 @@ and discarded one at a time. See fix 1.
 |---|---|---|---|
 | 1 | 524f0b7d9 | `MTG_STAGEB_CUT` (default on): Stage B as a DFS from the most significant digit, refusing a block whose fixed high part already fails the row skip when nothing below can add mana, a discount, or negative cost | SOUND identity fold: same lines, same order, same emitted selections; no unit or priced charge moves |
 | - | b8659075c | census columns `dupc_remand/pitch/copies/fireblast` | diagnostic only |
+| 2 | not built (deferred) | emit-side Remand prefilter: skip, at the pair loop, selections that put a Remand variant on a line that also casts its target, replaying each caller's per-entry accounting | SOUND identity fold, but worth at most ~3-5% of a post-fix-1 Hinata game (see 4.3) |
 
 ## 4. Measurements
 
-(filled in below)
+All runs: 1 thread, small lane (`scripts/box_lane.sh --slots 1`), the box shared with a 24-thread duel batch.
+**User-time seconds are not comparable between runs that did not share a time window**: the same v4 census run of
+gi 10 took 354 s user at 11:16 and 562 s at 16:04 (SMT contention). The hardware counters are not available under
+WSL (`perf stat -e instructions:u` reports nothing), so the solid numbers below are perf SAMPLE SHARES within one
+run. A truly census-off v4/fix-1 pair per cell is queued in the lane (`repro/h1{0,3}_{v4c,f1c}`).
+
+**Tool defect found:** `tools/repro_run.sh` tested `NOCENSUS` before exporting its argument list, so every run
+tagged `_nc` (Hinata, EDF, Beasts, Extra Turns, Snow, Alchemist) ran WITH the census. Fixed 2026-12-04. Both arms
+of each Hinata pair ran with it, so the pairs are like-for-like; `MeasureManaSideCollapse` (census-only) is
+subtracted below to estimate production cpu.
+
+### 4.1 Fix 1 on the two Hinata cells
+
+| cell | binary | units | digest | user s | census share | est. production s | Stage B self (`EnumeratePlanPositions`) |
+|---|---|---|---|---|---|---|---|
+| gi 10 | v4 | 1,045,768 | 69ba62b430a84231 | 561.7 | 27.1% | 410 | 29.4% = 165 s (40% of production) |
+| gi 10 | fix 1 | 1,045,768 | 69ba62b430a84231 | 443.7 | 29.0% | 315 | 0.8% = 3.5 s |
+| gi 13 | v4 | 2,350,679 | 5a028d5d937b043e | 791.3 | 25.6% | 589 | 28.3% = 224 s (38% of production) |
+| gi 13 | fix 1 | 2,350,679 | 5a028d5d937b043e | 653.2 | 27.6% | 473 | 0.6% = 4 s |
+
+Digests and units byte-identical. `[stageb-cut] blocks_refused` = 23.6M (gi 10), 30.8M (gi 13). The Stage B walk
+goes from ~40% of production cpu to under 1%; the measured wall drop is 20-23% (contended, see above), the sample
+share says ~38-40%. The paired census-off runs will settle it.
+
+### 4.2 The other slow v4 games: the mechanism per deck
+
+From the census (per-decision units, budget, wall) and the perf profile of each (v4 binary, census on):
+
+| cell | user s | units | units after budget spent | ms/unit | mechanism |
+|---|---|---|---|---|---|
+| Hinata gi 10 | 562 | 1.05M | 83% | 0.76 (round 15: 4.4) | Stage B cross product (fix 1) + budget overrun |
+| Snow 73e8b23bc6 gi 13 | 446 | 2.16M | **92%** | 0.31 | **budget overrun**: rounds 6-9 each bill ~468k units against 18k (26x, at the 25x pass ceiling). Per-unit cost normal (combat keyword checks, lord bonus, greedy walk). Stage B 1.3%. |
+| Alchemist 035c2f3f1f gi 15 | 181 | 1.16M | **88%** | 0.25 | **budget overrun**: round 4 bills 669k units against 18k (37x); per-unit cost normal (mana payment). |
+| Beasts e2c3b1c2df gi 2 | 468 | 449k | 19% | 1.58 (round 13: 9.0) | **uncharged mana payment**: 55.8M pay calls; TapForCost* ~20%, UntappedManaUpperBound 3.5%, LineSpareSourceMask; late decisions near budget in units but 135-169 s wall. Not Stage B. |
+| EDF 5f9c764a24 gi 16 | 118 | 7.5k | 0% | **21.5** (rounds 3-4: 270-690) | **uncharged payable-order search**: rounds 3 and 4 bill 298 / 116 units for 79 / 80 s; 12.35M pay calls; `SeqWalkFixedOrder` 12.5%, `PoAnyOrderSearch::Rec`, `EdfRangeAurasBehindUntappers`, TapForCost* ~14%. The rollouts reach the untapper-combo turn (round-5 hand of 21) and the order search over it bills nothing. |
+| Extra Turns 60d11bd945 gi 10 | 71 | 262k | 7% | 0.38 | not slow; Stage B 8.3% (fix 1 removes it) |
+
+So three distinct mechanisms remain after fix 1:
+1. **Budget overrun by design (Snow, Alchemist, Hinata):** 83-92% of these games' units are spent after the
+   decision's own budget is exhausted, inside the 25x pass ceiling / unbounded nested lookahead / 100x priced
+   ceiling. Any change here is a budget-overrun-policy change: a USER decision, not taken here.
+2. **Uncharged payment work (Beasts, EDF):** the payment and payable-order searches bill no units, so the budget
+   cannot see them (EDF: 21 ms per unit against ~0.3 normally). Charging them correctly is in the brief's
+   "allowed" list, but it moves budgeted play (decisions stop earlier), so it is a play change with a held-out A/B.
+   Not started.
+3. **Stage B (Hinata, some Extra Turns):** removed by fix 1.
+
+### 4.3 Fix 2 (emit-side Remand prefilter): deferred
+
+Census after fix 1 (`dupc_remand`): every duplicate-source rejection is the Remand clause (25.8M in gi 10, 13.1M
+in gi 13; every other clause 0), confirming the mechanism. But the whole emit path now costs little: in the fix-1
+profile of gi 10, `eval_and_push` 1.97% + `SubsetHasDuplicateSacSource` 0.65% + residual Stage B 0.79% = 3.4% of
+cpu (~5% of production); gi 13: 1.3% + 0.3% + 0.6%. Fix 2 must replay two callers' per-entry accounting
+(`EnumeratePlans` site 1 and `SolveUncached` site 0) to stay byte-identical, so the risk is out of proportion to a
+<=5% gain in one deck's games. Deferred; the remaining cost is mechanisms 1 and 2 above.
