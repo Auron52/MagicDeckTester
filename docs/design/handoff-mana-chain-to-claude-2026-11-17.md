@@ -18,6 +18,8 @@ payment rules. Report:
 ledger: `test/mana_clean.json`; next official block **206000–210999**.
 
 **Worldfire early multi-unit oracle cover (2026-12-04):**
+Landed on shared as **`510916b07`** after the queue-head gate below;
+Windows CI run `47445286984` was queued at landing.
 The gap above was a payment-timing miss in the *audit*: the engine's joint
 prepay tapped Mercadian Bazaar and Sandstone Needle before Brainstorm,
 whereas the oracle tapped them for Halberdier afterward. Worldfire's
@@ -49,7 +51,7 @@ rebase over shared `ae6beda4c` was clean; **346** worktrees passed
 reference safety, the target-limited Release build and **123/123** small
 unit cases passed, standalone Release smoke passed **275/275** in
 **9m13s** tier wall (**8m58s** batch), and **1600** ground-truth logs were
-consistent. The batch is ready to land.
+consistent.
 
 **Double-Song Bloom-blue skip (2026-12-04):**
 Landed on shared as **`9721719c4`** after the urgent replay repair. The
