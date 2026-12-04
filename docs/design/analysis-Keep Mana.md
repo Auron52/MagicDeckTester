@@ -47,6 +47,17 @@ there; original left in place).
   brief `logs/keepmana/perf2-brief.md`). Eye exception PROVISIONAL (parent): when the tutored Emrakul cannot be cast
   this turn but Ulamog / Kozilek can, offer both. USER 2026-12-04: *"Let's say always take Kozilek over Ulamog in
   goldfish."* -> fallback / alternative is Kozilek, Ulamog only when no Kozilek is in the library.
+- USER 2026-12-04 rulings on the three open questions (verbatim):
+  1. *"Sure, dropping for just Emrakul and then testing to make sure we don't lose any lines seems good."* -> delete
+     the Eye cast exception (Emrakul, else Kozilek, else Ulamog); check Emrakul-only vs the unpruned tutor per game,
+     every slower game to d8 b0 (+ shuffle salts).
+  2. *"I would implement a simple bucketing anyway, because the search will find lines where it helps. I haven't seen
+     your draft yet, but I think it is clear you want Mana, a threat or threat searcher, untapper(s) and at least one
+     thing that that keeps mana."* -> implement Keep Mana discard buckets (KEEP buckets, never an order).
+  3. *"We could try just putting the Eldrazi and Eldrazi search in main 2 all of the time or exactly when Omnath might
+     need it, but I guess even that has some potential issue with Omnath + Simic Growth Chamber. Still potentially a
+     solid way to handle this without any significant increase in the search cost."* -> build a main-2 deferral of
+     Eldrazi casts + Eye activations (always / only when Omnath can attack), measure quality + cost.
 
 ## Stage 1 — coverage (2026-12-03)
 Missing (6): Horizon Stone, Awakening, Eye of Ugin, Wilderness Reclamation, Omnath Locus of Mana,
