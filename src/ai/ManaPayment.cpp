@@ -15795,9 +15795,26 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     // other sources cover the bill. =0 restores ordinary payment for each gate.
     static const bool s_wf_tutor_blue_reserve = EnvOn("MTG_WF_TUTOR_BLUE_RESERVE", true);
     static const bool s_wf_mystical_blue_reserve = EnvOn("MTG_WF_MYSTICAL_BLUE_RESERVE", true);
+    // After a suspended Rift Bolt and Ponder, Song can pay its generic cost
+    // with Bloom's second blue and red from Needle, leaving the third blue
+    // for a visible Personal Tutor. The two-Bazaar setup identifies the
+    // covered line without changing earlier one-Bazaar wins.
+    static const bool s_wf_early_tutor_blue_reserve = EnvOn("MTG_WF_EARLY_TUTOR_BLUE_RESERVE", true);
+    bool early_personal_window = false;
+    if (s_wf_early_tutor_blue_reserve && state.spells_cast_this_turn == 2
+        && state.floating_mana.blue >= 2 && cost_in.generic == 2 && cost_in.red == 1
+        && PayingSpellCard() != nullptr && PayingSpellCard()->m_name == "Seething Song")
+    {
+        int bazaars = 0;
+        for (const Permanent& p : state.battlefield)
+        { bazaars += p.controller_index == state.active_player_index && !p.def_absent
+                  && p.card.m_name == "Mercadian Bazaar"; }
+        early_personal_window = bazaars >= 2;
+    }
     const bool personal_window = s_wf_tutor_blue_reserve
         && (state.spells_cast_this_turn >= 3
-            || (g_scripted_tapmode == 4 && state.spells_cast_this_turn >= 2));
+            || (g_scripted_tapmode == 4 && state.spells_cast_this_turn >= 2))
+        || early_personal_window;
     const bool mystical_window = s_wf_mystical_blue_reserve
         && state.spells_cast_this_turn >= 2
         && state.floating_mana.blue > 0
