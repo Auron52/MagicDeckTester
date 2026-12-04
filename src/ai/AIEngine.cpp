@@ -2244,9 +2244,29 @@ int AIEngine::RolloutWinTurnFrom(GameState trial, int max_turns,
     std::vector<int> saved_script_atk_pin = std::move(m_script_atk_pin);
     m_script_atk_pin.clear();
     GameEngine engine(*this);
-    engine.SetStopAfterTurn(m_bottom_turn_cap);   // MTG_BOTTOM_TURN_CUT (0 = off); consumed here
+    const int stop_cap = m_bottom_turn_cap;
+    engine.SetStopAfterTurn(stop_cap);   // MTG_BOTTOM_TURN_CUT (0 = off); consumed here
     m_bottom_turn_cap = 0;
-    int win_turn = engine.PlayOutFrom(trial, max_turns, from);
+    // MTG_BOTTOM_TRIAL_HORIZON (EXPERIMENT, default OFF; HeuristicArm per-job lever): a trial the strict
+    // stop caps at round S cannot change the bottom pick by winning after S, so let its SEARCH know: the
+    // trial plays with horizon S instead of max_turns. The game stops at the same place (PlayOutFrom's turn
+    // loop and SetStopAfterTurn agree, both in rounds, extra turns of round S included). The sim key folds
+    // max_turns (BuildSimKeyBase), so a clipped trial's TT entries never answer an unclipped search. At an
+    // unlimited budget the earliest win <= S is found under either horizon (completeness kept); under a
+    // budget it re-prices the trial's search, so it is a PLAY change -- A/B it. m_max_turns is restored.
+    static const bool s_trial_horizon_env = EnvOn("MTG_BOTTOM_TRIAL_HORIZON");
+    const bool clip = stop_cap > 0 && stop_cap < max_turns
+                   && heurarm::Flag(heurarm::BOTTOM_TRIAL_HORIZON, s_trial_horizon_env);
+    // NOTE (measured 2026-12-04): the clip ALONE is a train/serve mismatch. The trial then plays a horizon-S
+    // policy while the real game plays horizon max_turns, so the chosen bottom's predicted win turn is not
+    // realised (held-out: 11 slower, 0 faster in 210 games). BottomCards therefore hands the winning
+    // trial's horizon to the real game (m_real_horizon_cap), which replays the trial's policy through S.
+    const int saved_max_turns = m_max_turns;
+    const bool horizon_lever = heurarm::Flag(heurarm::BOTTOM_TRIAL_HORIZON, s_trial_horizon_env);
+    int win_turn = engine.PlayOutFrom(trial, clip ? stop_cap : max_turns, from);
+    // Lever on: restore the caller's horizon exactly (the real game may be running a capped horizon, see
+    // BottomCards / GameEngine::RunGame). Lever off: the legacy behaviour (the rollout's max_turns stays).
+    if (horizon_lever) { SetMaxTurns(saved_max_turns); }
     if (lands_out)
     {
         int n = 0;
@@ -2499,6 +2519,10 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
     static const bool s_trial_trace = EnvOn("MTG_BOTTOM_TRIAL_TRACE");   // diagnostic (GameEngine.h)
     const bool refine_active = eff_beval_topk > 0 && (eff_beval_depth >= 0 || eff_beval_budget >= 0);
     std::vector<int>  subset_win;    // win turn per removal mask over the initial hand (0 = not a legal mask)
+    std::vector<int>  subset_stop;   // the stop (= trial horizon under MTG_BOTTOM_TRIAL_HORIZON) each mask's trial ran with
+    std::vector<int>  pc_stop_v;     // ...and per candidate on the per-candidate path
+    int pc_pick_stop = 0, pc_pick_win = 0, pc_step_best = 0;
+    m_real_horizon_cap = 0;
     std::vector<int>  nums0;         // initial hand card numbers, in mask-bit order
     std::uint32_t     done_mask = 0; // bottoms committed so far, as initial-hand bits
     bool subset_table = false;
@@ -2511,6 +2535,7 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
         {
             auto popcnt = [](std::uint32_t v) { int n = 0; while (v) { v &= v - 1; ++n; } return n; };
             subset_win.assign(std::size_t{1} << h0, 0);
+            subset_stop.assign(std::size_t{1} << h0, 0);
             nums0.reserve(h0);
             for (const Card& c : ap.hand) { nums0.push_back(c.m_number); }
             auto roll_mask = [&](std::uint32_t m)
@@ -2619,6 +2644,7 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
                         if (subset_win[c] != 0)   // c == m: rolled early as a twin's canonical (key order)
                         {
                             subset_win[m] = subset_win[c];
+                            subset_stop[m] = subset_stop[c];
                             if (BottomCostStatsOn()) { g_bottom_dedup.fetch_add(1, std::memory_order_relaxed); }
                             continue;
                         }
@@ -2643,6 +2669,7 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
                     }
                     subset_win[roll] = win;
                     subset_win[m]    = win;
+                    subset_stop[roll] = subset_stop[m] = stop;
                     pass_best = std::min(pass_best, win);
                 }
             }
@@ -2748,6 +2775,7 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
                 for (int j = 0; j < hand_size; ++j) { pc_order[static_cast<std::size_t>(j)] = j; }
             }
             std::vector<char> pc_rolled(static_cast<std::size_t>(hand_size), 0);
+            pc_stop_v.assign(static_cast<std::size_t>(hand_size), 0);
             for (int jj = 0; jj < hand_size; ++jj)
             {
                 const int j = pc_order[static_cast<std::size_t>(jj)];
@@ -2834,11 +2862,13 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
                         win_turn[twin] = win;
                         win_turn[j]    = win;
                         pc_rolled[static_cast<std::size_t>(twin)] = 1;
+                        pc_stop_v[static_cast<std::size_t>(twin)] = stop;
                     }
                 }
                 if (win_turn[j] < best_win) { best_win = win_turn[j]; }
             }
             }   // closes _beval_pc -- the refine below runs at REAL play settings
+            pc_step_best = best_win;   // MTG_BOTTOM_TRIAL_HORIZON: the pick wins at the step minimum
             // TWO-STAGE REFINE, per-candidate twin of the subset-table refine above
             // (MTG_BOTTOM_EVAL_TOPK=K, default 0 = off; stage-1-cheap gate identical). The
             // subset-table path re-rolled its own entries, so this fires only when the table
@@ -2919,6 +2949,16 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
             }
         }
 
+        if (!subset_table && count == 1 && pc_stop_v.size() == static_cast<std::size_t>(hand_size))
+        {
+            // The trial of the picked card (or its name twin, which carries the stop).
+            int twin = pick;
+            for (int b = 0; b < pick; ++b)
+            { if (ap.hand[b].m_name.str() == ap.hand[pick].m_name.str()) { twin = b; break; } }
+            pc_pick_stop = pc_stop_v[static_cast<std::size_t>(twin)] != 0 ? pc_stop_v[static_cast<std::size_t>(twin)]
+                                                                         : pc_stop_v[static_cast<std::size_t>(pick)];
+            pc_pick_win  = pc_step_best;
+        }
         if (subset_table)
         {
             // Record the pick in initial-hand bits so later steps score only completions of it.
@@ -2939,6 +2979,21 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
     }
 
     m_shared_tt = saved_tt;
+
+    // MTG_BOTTOM_TRIAL_HORIZON, the real-game half: the chosen bottom's trial played a horizon-S policy (S = its
+    // stop) and won by S. Hand S to the real game, which plays the same state, so with the same policy it
+    // replays the trial and realises the win the pick was made on. Only when the trials ran at the real play
+    // settings (no cheap bottom_eval_*, no refine, no blind or forced bottoms) and the trial actually won.
+    static const bool s_trial_horizon_real_env = EnvOn("MTG_BOTTOM_TRIAL_HORIZON");
+    if (heurarm::Flag(heurarm::BOTTOM_TRIAL_HORIZON, s_trial_horizon_real_env)
+        && !m_forced_mull_active && eff_beval_depth < 0 && eff_beval_budget < 0 && eff_beval_units <= 0
+        && !refine_active)
+    {
+        int st = 0, w = 0;
+        if (subset_table && done_mask < subset_win.size()) { st = subset_stop[done_mask]; w = subset_win[done_mask]; }
+        else if (!subset_table && count == 1) { st = pc_pick_stop; w = pc_pick_win; }
+        if (st > 0 && st < max_turns && w > 0 && w <= st) { m_real_horizon_cap = st; }
+    }
 }
 
 // ============================================================
