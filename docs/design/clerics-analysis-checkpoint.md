@@ -291,6 +291,6 @@ binary/cards -- restart it from the primary checkout only after checking for unc
   `logs/clerics/vleaf/run.sh` (pid 248231) -> logs/clerics/vleaf/run.log, marker VLEAF.DONE.
   First step: PGO rebuild (-j4). `bash scripts/valueleaf.sh status decks/Clerics` (queue logs/vlq_clerics).
 * UNLANDED local commits: build_pgo.sh -j cap, Clerics docs/checkpoints, "Adopt Clerics exhaustive
-  mulligan profile". Land AFTER the value leaf: join, rebase, Release build + unit + smoke (MTG_PGO=0),
+  mulligan profile". Land AFTER the value leaf: join, rebase, Release build (mtg + mtg-analyze only; NO mtg-test -- USER 2026-12-04) + smoke (MTG_PGO=0),
   re-run clerics attribution only if the rebase moved clerics GT, land (plus the value-leaf adoption if any).
 * NEVER rebase/build while the value leaf runs.

@@ -686,7 +686,13 @@ the CPU if possible."*), checking memory (`free -g`) first.
        0 at your turn, and 75 after 110 min so you can re-arm it). Commits you make meanwhile ride along.
     3. **At your turn** (you hold the lease): `git fetch` + `git rebase origin/<shared>` (never merge),
        `scripts/check_references_safe.py`, and -- when the rebase replayed someone else's gated changes or
-       your own commits touch gated paths -- rebuild + unit + smoke + `test/check_gt_logs.py`. Run that
+       your own commits touch gated paths -- rebuild (`./build.sh`, i.e. `mtg` + `mtg-analyze` ONLY) + smoke
+       + `test/check_gt_logs.py`. **Never build or run the full `mtg-test` under the lease** (USER
+       2026-12-04: *"we must not need to build every unit test for smoke or full regression. Only overnight
+       should require the majority."*): smoke compiles no unit target, regression builds only the
+       six-source `mtg-regression-test`, and the full unit target is overnight's. 2026-12-04 a landing
+       script that added `--target mtg-test` spent 42 of its 54 build minutes on 384 unit TUs and pushed
+       the lease past 2 h on the slow box. Run that
        validation under `push_queue.py hold -- <command>` (or `keepalive --pid <pid>` for a detached
        run) so the lease stays alive; a head silent for 45 min is reaped by the next waiter.
     4. `python3 scripts/push_queue.py land`: pushes HEAD to the shared branch and hands the lease to the
