@@ -611,6 +611,55 @@ TEST_CASE("Black Drain discard buckets rev 2: Vito is the drain half, the key gr
     CHECK(name_at(o2[0]) == "Dark Ritual");
     CHECK(name_at(o2[1]) == "Sol Ring");
     CHECK(name_at(o2[2]) == "Phyrexian Arena");
+    // MANA LIGHT (USER): one Swamp out, none in hand -> every Dark Ritual and Sol Ring is protected.
+    GameState m = BoardRm();
+    PutRm(m, "Swamp");
+    m.players[0].hand.clear();
+    for (const char* n : { "Dark Ritual", "Dark Ritual", "Sol Ring", "Phyrexian Obliterator", "Gray Merchant of Asphodel",
+                           "Massacre Wurm", "Geralf's Messenger", "Divinity of Pride" })
+    { HandRm(m, n); }
+    const std::vector<int> cm = bd.CleanupDiscardCandidates(m, nullptr);
+    REQUIRE_FALSE(cm.empty());
+    for (int i : cm)
+    {
+        const InternedName& nm = m.players[0].hand[static_cast<std::size_t>(i)].m_name;
+        CHECK(nm != "Dark Ritual"); CHECK(nm != "Sol Ring");
+    }
+    // Squeezed (USER: "3 is the amount you keep when you are squeezed and 4 when you have a little space"): no combo
+    // piece -> the key group is the best FOUR threats. Massacre Wurm (fifth) goes first, then the 4th key card
+    // (Divinity), then the mana-light extra Ritual -- never one of the top three threats before it.
+    const std::vector<int> om = bd.CleanupDiscardShedOrder(m, nullptr);
+    auto nm_at = [&](int i) { return m.players[0].hand[static_cast<std::size_t>(i)].m_name; };
+    CHECK(nm_at(om[0]) == "Massacre Wurm");
+    CHECK(nm_at(om[1]) == "Divinity of Pride");
+    CHECK(nm_at(om[2]) == "Dark Ritual");
+    CHECK(nm_at(om[3]) == "Phyrexian Obliterator");
+    // MANA SPOTS (4 when mana light: lands first, Rituals the rest, at least 2 Rituals).
+    auto hand_of = [](GameState& g, std::initializer_list<const char*> ns)
+    { g.players[0].hand.clear(); for (const char* n : ns) { HandRm(g, n); } };
+    auto nm = [](const GameState& g, int i) { return g.players[0].hand[static_cast<std::size_t>(i)].m_name; };
+    {   // One land in hand (two in total): 3 Rituals protected; the land outranks every Ritual.
+        GameState a = BoardRm(); PutRm(a, "Swamp");
+        hand_of(a, { "Swamp", "Dark Ritual", "Dark Ritual", "Dark Ritual", "Gray Merchant of Asphodel", "Phyrexian Arena" });
+        const std::vector<int> oa = bd.CleanupDiscardShedOrder(a, nullptr);
+        CHECK(nm(a, oa[0]) == "Phyrexian Arena");
+        CHECK(nm(a, oa.back()) == "Swamp");
+        for (int i : bd.CleanupDiscardCandidates(a, nullptr)) { CHECK(nm(a, i) != "Dark Ritual"); }
+    }
+    {   // Two lands in hand: 2 lands + 2 Rituals fill the spots; the third Ritual is surplus (no threat: early).
+        GameState b = BoardRm();
+        hand_of(b, { "Swamp", "Swamp", "Dark Ritual", "Dark Ritual", "Dark Ritual", "Phyrexian Arena" });
+        const std::vector<int> ob = bd.CleanupDiscardShedOrder(b, nullptr);
+        CHECK(nm(b, ob[0]) == "Dark Ritual");
+        CHECK(nm(b, ob[1]) == "Phyrexian Arena");
+    }
+    {   // No land at all: the Rituals fill every spot -- all four protected.
+        GameState c = BoardRm();
+        hand_of(c, { "Dark Ritual", "Dark Ritual", "Dark Ritual", "Dark Ritual", "Phyrexian Arena" });
+        const std::vector<int> cc = bd.CleanupDiscardCandidates(c, nullptr);
+        REQUIRE_FALSE(cc.empty());
+        for (int i : cc) { CHECK(nm(c, i) != "Dark Ritual"); }
+    }
 }
 
 TEST_CASE("Black Drain provider: edict set-up -- kill the opponent's small creature so Consuming Vapors takes the big one")

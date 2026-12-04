@@ -29555,11 +29555,17 @@ bool BlackDrainProvider::OffersPumpShrinkTarget(const GameState& s, const Perman
 //     drain half sheds ahead of them.
 //   6 SURPLUS MANA while a threat is in hand: a Dark Ritual beyond the first (or any once five lands are out), then
 //     Sol Ring once five lands are out.
-//   8 KEY GROUP (protected), kBdKeyCards = 4: the combo pieces (the first Exquisite Blood; one drain half, Vito first,
-//     else Sanguine Bond -- ranked above the threats, higher still when the other half is on the battlefield), then
-//     the best threats to fill it (2 beside both pieces, 3 beside one or none).
+//   8 KEY GROUP's 4th card (protected; the "little space" slot, first protected card to go when squeezed); then the
+//     further Dark Rituals when MANA LIGHT (fewer than 3 lands on the battlefield and in hand): 4 mana spots, lands
+//     first, Rituals the rest -- at least 2 Rituals, all 4 with no land in hand (USER: "I would keep all dark
+//     rituals" / "not ... more than 2 ... when we have to squeeze our lands" / "with no lands the rituals fill the
+//     spots"); ranked below the top 3 key cards so they never crowd the threats out. Lands always outrank Rituals.
+//   9 KEY GROUP's top 3 (protected): the combo pieces (the first Exquisite Blood; one drain half, Vito first, else
+//     Sanguine Bond; higher when the other half is on the battlefield), then the best threats. The group is 4 cards
+//     with a little space, 3 when squeezed (USER: "3 is the amount you keep when you are squeezed and 4 when you
+//     have a little space"): 2 threats beside both pieces, 3 beside one, 4 with none.
 //  10 NEEDED MANA (protected): lands up to the five-land target, the first Dark Ritual and Sol Ring while fewer than
-//     five lands are out.
+//     five lands are out (so Sol Ring is always kept when mana light).
 // A PRUNE like Walls': the candidate set is the first three distinct names of the unprotected order (index 0
 // decides under MTG_DISCARD_NODE + search width 1); CleanupDiscardShedOrder is the full order. Not prefix-stable (the
 // land target and the halves read the hand), so a multi-card shed re-asks per card.
@@ -29576,8 +29582,11 @@ namespace
 constexpr int kBdLandTarget     = 5;
 constexpr int kBdDiscardWidth   = 3;
 constexpr int kBdProtectedTier  = 8;   // the KEY group and needed mana
-constexpr int kBdKeyCards       = 4;   // USER 2026-12-04: combo pieces + threats held together, "3-4"
-constexpr int kBdKeyThreatsMax  = 3;   // with no combo piece held
+constexpr int kBdKeyCards       = 4;   // USER 2026-12-04: combo + threats one group; 4 with a little space,
+constexpr int kBdKeySqueezed    = 3;   // 3 when squeezed ("3 is the amount you keep when you are squeezed")
+constexpr int kBdManaLightLands = 3;   // battlefield + hand lands below this = mana light
+constexpr int kBdManaLightSpots = 4;   // mana light: lands fill these spots first, Rituals the rest...
+constexpr int kBdManaLightRituals = 2; // ...at least 2 Rituals; with no land in hand they fill all 4
 
 struct BdShedPlan
 {
@@ -29653,9 +29662,10 @@ BdShedPlan BdBuildShedPlan(const GameState& s)
         }
     }
     const int combo_held = (blood_i >= 0 ? 1 : 0) + (half_i >= 0 ? 1 : 0);
-    // The KEY group holds kBdKeyCards cards: the combo pieces, then the best threats -- 2 threats beside both
-    // pieces, 3 beside one, 3 with none (never more than kBdKeyThreatsMax).
-    const int key_threats = std::min(kBdKeyThreatsMax, kBdKeyCards - combo_held);
+    // The KEY group holds kBdKeyCards cards: the combo pieces, then the best threats (2 beside both pieces, 3 beside
+    // one, 4 with none). Its top kBdKeySqueezed members outrank every other protected card except core mana; the
+    // 4th is the "little space" slot, the first protected card to go when squeezed.
+    const int key_threats = kBdKeyCards - combo_held;
     // Threats = creatures that are not the held drain half, best first (BdThreatRank, then name).
     std::vector<int> threats;
     for (int i = 0; i < n; ++i)
@@ -29669,13 +29679,23 @@ BdShedPlan BdBuildShedPlan(const GameState& s)
         if (ra != rb) { return ra > rb; }
         return hand[static_cast<std::size_t>(a)].m_name.str() < hand[static_cast<std::size_t>(b)].m_name.str();
     });
-    std::vector<char> key_threat(static_cast<std::size_t>(n), 0);
+    std::vector<char> key_threat(static_cast<std::size_t>(n), 0);   // 1 = top-3 member, 2 = the 4th (space) slot
     for (int j = 0; j < static_cast<int>(threats.size()) && j < key_threats; ++j)
-    { key_threat[static_cast<std::size_t>(threats[static_cast<std::size_t>(j)])] = 1; }
+    { key_threat[static_cast<std::size_t>(threats[static_cast<std::size_t>(j)])] = (combo_held + j < kBdKeySqueezed) ? 1 : 2; }
     const bool threat_in_hand = !threats.empty();
 
     std::vector<int> key(static_cast<std::size_t>(n), 5 * 100 + 3);
     int lands_kept = 0, rituals_kept = 0;
+    // MANA LIGHT (USER 2026-12-04: "If we were mana light (for example had no swamps) I would keep all dark rituals."
+    // "And Sol Ring."): fewer than kBdManaLightLands lands on the battlefield and in hand together -> every Dark
+    // Ritual and Sol Ring is needed mana.
+    int hand_lands = 0;
+    for (int i = 0; i < n; ++i)
+    { if (def[static_cast<std::size_t>(i)] != nullptr && def[static_cast<std::size_t>(i)]->card.IsLand()) { ++hand_lands; } }
+    const bool mana_light = board_lands + hand_lands < kBdManaLightLands;
+    // USER: "I would not keep more than 2 dark ritual when we have to squeeze our lands too much. We should have at
+    // least 2 lands in hand if we have 3 or less total" / "with no lands the rituals fill the spots."
+    const int light_rituals = mana_light ? std::max(kBdManaLightRituals, kBdManaLightSpots - hand_lands) : 0;
     // Surplus Ritual / Sol Ring: behind the extra threats while a threat is in hand (they cast it), else early.
     const int surplus_mana_tier = threat_in_hand ? 6 : 1;
     for (int i = 0; i < n; ++i)
@@ -29684,20 +29704,21 @@ BdShedPlan BdBuildShedPlan(const GameState& s)
         int& k = key[static_cast<std::size_t>(i)];
         if (d == nullptr) { continue; }
         const CardParams& p = d->params;
-        if (i == blood_i)                                         { k = 8 * 100 + (drain_half_bf ? 60 : 50); }
-        else if (i == half_i)                                     { k = 8 * 100 + (blood_bf ? 60 : 50); }
+        if (i == blood_i)                                         { k = 9 * 100 + (drain_half_bf ? 60 : 50); }
+        else if (i == half_i)                                     { k = 9 * 100 + (blood_bf ? 60 : 50); }
         else if (d->card.IsLand())
         {
-            if (board_lands + lands_kept < kBdLandTarget) { ++lands_kept; k = 10 * 100; }
+            if (board_lands + lands_kept < kBdLandTarget) { ++lands_kept; k = 10 * 100 + 10; }   // above the 1st Ritual
             else                                          { k = 1 * 100; }
         }
         else if (p.ritual_floating_mana > 0)
         {
             if (board_lands < kBdLandTarget && rituals_kept == 0) { ++rituals_kept; k = 10 * 100; }
+            else if (rituals_kept < light_rituals) { ++rituals_kept; k = 8 * 100 + 90; }   // after the 4th key card, before the top 3
             else                                                  { k = surplus_mana_tier * 100 + 1; }
         }
         else if (p.mana_rock)
-        { k = board_lands < kBdLandTarget ? 10 * 100 : surplus_mana_tier * 100 + 2; }
+        { k = board_lands < kBdLandTarget ? 10 * 100 : surplus_mana_tier * 100 + 2; }   // mana light => < 5 lands
         else if (IsTargetedDestroy(p))                            { k = (wurm || redrain || edict) ? 2 * 100 : 0; }
         else if (p.cast_target_player_sacrifices_creature)        { k = (payoff || redrain) ? 2 * 100 : 0; }
         else if (p.discard_target_player_random > 0 || p.discard_target_player_chosen_nonland > 0)
@@ -29709,7 +29730,10 @@ BdShedPlan BdBuildShedPlan(const GameState& s)
                  || (p.lifegain_target_opp_loses_that_much && !d->card.IsCreature()))
                                                                   { k = 5 * 100; }   // a second Blood / half
         else if (d->card.IsCreature())
-        { k = (key_threat[static_cast<std::size_t>(i)] ? 8 : 5) * 100 + BdThreatRank(*d); }
+        {
+            const char kt = key_threat[static_cast<std::size_t>(i)];
+            k = (kt == 1 ? 9 : kt == 2 ? 8 : 5) * 100 + BdThreatRank(*d);
+        }
     }
     BdShedPlan plan;
     plan.order.resize(static_cast<std::size_t>(n));

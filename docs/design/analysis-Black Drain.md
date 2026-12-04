@@ -428,6 +428,26 @@ pieces + the best threats (2 threats beside both pieces, 3 beside one or none); 
 out) shed behind the EXTRA threats while a threat is in hand, early when none is; surplus lands still early; Arena
 and Liliana unchanged. Agent choices inside the USER's ranges: key group = 4, 3 threats with no combo piece.
 
+USER follow-up (verbatim): *"If we were mana light (for example had no swamps) I would keep all dark rituals."* and
+*"And Sol Ring."* -> MANA LIGHT = fewer than 3 lands on the battlefield and in hand together (agent's threshold):
+every Dark Ritual and Sol Ring is needed mana (protected).
+
+USER (verbatim): *"The only thing that is important, though is that we don't crowd out the threat bucket to less than
+2-3."* *"Preferably 3 or 4."* *"But lets be clear here. The reason I keep saying 3 or 4 is that 3 is the amount you
+keep when you are squeezed and 4 when you have a little space."* -> the KEY group (combo pieces first, then the best
+threats) is 4 cards; its top 3 outrank every protected card but core mana, and the 4th is the first protected card to
+go. Mana-light extra Rituals sit between the 4th and the top 3 (Sol Ring is already core mana under 5 lands). OPEN
+(surfaced): with BOTH combo pieces, squeezed keeps combo + 1 threat (3 total) -- or should it keep 2 threats?
+
+USER (verbatim): *"I'll admit that I would not keep more than 2 dark ritual when we have to squeeze our lands too much.
+We should have at least 2 lands in hand if we have 3 or less total,"* *"But at the same time, with no lands the
+rituals fill the spots."* -> MANA SPOTS when mana light: 4 spots, lands first (lands always outrank Rituals), Rituals
+the rest with at least 2 protected (2 lands in hand -> 2 Rituals, 1 -> 3, none -> all 4); a further Ritual is surplus.
+
+USER on the two surfaced points (verbatim): *"1. I guess Combo + 1 is okay. This doesn't come up often in real games
+since we play the land. 2. That sounds fine."* -> squeezed with both combo pieces keeps combo + 1 threat; mana light =
+fewer than 3 lands on the battlefield and in hand. Both CLOSED.
+
 ## USER: agent defaults approved (2026-12-04)
 
 Asked: Doom Blade / Thoughtseize / Hymn to Tourach / Tourach modelled faithfully; a rebound Consuming Vapors
