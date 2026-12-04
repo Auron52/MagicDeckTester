@@ -48,3 +48,17 @@ fixes, the assumptions and the owed list: `logs/control-mode/ctrl-keyword-audit.
 * Census: "a small paired census of arm (a) cells ... v4 vs yours, 2 slots, a few hours at most; report E deltas per
   deck with the per-game-pair se (the sibling found cells share games: count each distinct game pair once)."
 * Never block on a question; take a default, state it.
+
+## Status at handoff (2026-12-04 ~01:40 UTC)
+
+* The build had NOT finished: the lane was full (the ctrl-doubleblock agent's build held 2 slots), so the -j2 build was
+  at 7/413 objects. Nothing has been compiled or tested yet: expect to fix compile errors first (likely spots: the new
+  "COMBAT TEXT" block in Blocking.cpp, `HasType(p, { subtype })`, `d->params.subtypes_affected` / `lord_excludes_self`
+  as CardParams members, the global `DestroyRemoveTogether` / `DestroyFireTogether` called from namespace ctrlblock).
+  After a fix: commit, rerun `build/scratch/ctrl-keyword-audit/build.sh` detached (setsid nohup; it clears build.DONE /
+  unit.DONE), and check that census/chain.sh is still waiting on unit.DONE (it is, unless it STOPPED on a failed build:
+  then relaunch it).
+* The v4 census halves were queued in the lane behind the builds (census/chain.log).
+* Perf note for review: `SurvivesCombatDeath` (called by NeedToKill / FactOf for every blocker-attacker pair) scans the
+  battlefield a few times with card lookups; fine for the census, worth a cheap per-RulePlan memo if the replay's
+  combat cost moves.
