@@ -1189,6 +1189,7 @@ enum Slot : int
     KEEPMANA_DISCARD_BUCKETS, // MTG_KEEPMANA_DISCARD_BUCKETS  Keep Mana (USER 2026-12-04: "I would implement a simple bucketing anyway, because the search will find lines where it helps ... you want Mana, a threat or threat searcher, untapper(s) and at least one thing that that keeps mana."): the cleanup-discard KEEP buckets (KeepManaProvider::CleanupDiscardCandidates). Default ON (USER-approved); =0 -> the generic highest-MV shed
     KEEPMANA_M2_DEFER,        // MTG_KEEPMANA_M2_DEFER  Keep Mana (USER 2026-12-04: "We could try just putting the Eldrazi and Eldrazi search in main 2 all of the time or exactly when Omnath might need it"): variant A -- on every turn main 1 offers no Eldrazi cast and no Eye of Ugin activation; the post-combat main opens when one is payable (KeepManaProvider). Default OFF (the USER's main-1/main-2 policy, measured for the USER)
     KEEPMANA_M2_DEFER_OMNATH, // MTG_KEEPMANA_M2_DEFER_OMNATH  ...variant B: the same deferral, only on turns an Omnath of ours can attack. Default OFF
+    CURVE_EARLY_PLAY,         // MTG_CURVE_EARLY_PLAY  static keep rule's curve_check counts a nonland at its CHEAPEST early start (printed MV or suspend cost), not printed MV alone. MEASUREMENT ARM (Keep Mana, 2026-12-04), the keep rule is USER-owned. Default OFF
     COUNT
 };
 
@@ -2322,6 +2323,7 @@ inline const char* Name(int slot)
         "MTG_KEEPMANA_DISCARD_BUCKETS",
         "MTG_KEEPMANA_M2_DEFER",
         "MTG_KEEPMANA_M2_DEFER_OMNATH",
+        "MTG_CURVE_EARLY_PLAY",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
