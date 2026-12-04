@@ -496,15 +496,15 @@ These catch the search lying to itself or to the executor. **A single flagged li
 
 - **Non-convergence** (`MTG_FLAG_NONCONV`): a sound search's proven win turn can only get *earlier* as a game progresses. If a later turn "verifies" a WORSE win than one already proved, the search is inconsistent. Emits to stderr:
   `[nonconv] seed=… turn=… verified_win_now=W EXCEEDS earlier verified_win=W' proven_at_turn=… | hand=…`
-- **Commit-the-line fidelity oracle** (`MTG_FD_ORACLE`, requires `MTG_FULL_DEPTH`): the committed line predicted a win by turn P but the REAL game realized it later. Emits:
+- **Commit-the-line fidelity oracle** (`MTG_FD_ORACLE`; full depth is the default search -- `MTG_FULL_DEPTH` no longer exists): the committed line predicted a win by turn P but the REAL game realized it later. Emits:
   `[fd-diverge] seed=… realized_win=R predicted_win=P proven_at_turn=T` — a rollout-vs-real-execution divergence, usually a card whose effect the rollout models differently than the executor.
 
 Run the deck across the suite's seeds at the suite depths, capturing stderr:
 ```
 MTG_FLAG_NONCONV=1 ./build/Release/mtg <deck> --games N --seed S --depth 3 \
-  --budget-ms B --lookahead-bottoming --threads 1 2>&1 | grep '\[nonconv\]'
-MTG_FULL_DEPTH=1 MTG_FD_ORACLE=1 ./build/Release/mtg <deck> --games N --seed S --depth 5 \
-  --budget-ms B --lookahead-bottoming --threads 1 2>&1 | grep '\[fd-diverge\]'
+  --budget-ms B --threads 1 2>&1 | grep '\[nonconv\]'
+MTG_FD_ORACLE=1 ./build/Release/mtg <deck> --games N --seed S --depth 5 \
+  --budget-ms B --threads 1 2>&1 | grep '\[fd-diverge\]'
 ```
 For each flagged seed, reproduce the single game (`--seed <S+gi> --games 1 --game-index <gi> --log-dir <dir>`) and read the log to classify: if the rollout and the executor disagree about a card's effect → **card-implementation bug** (fix the card); if it is pure search inconsistency with the card modelled correctly → **AI/search issue**. Either way it forces the convergence loop.
 
