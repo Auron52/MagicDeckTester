@@ -31614,6 +31614,120 @@ inline bool PayFireblastAlternative(GameState& state, int controller, const std:
     return true;
 }
 
+// ==== CONSUMING VAPORS (Black Drain, 2026-12-04): "Target player sacrifices a creature of their choice. You gain
+// life equal to that creature's toughness." + REBOUND ===========================================================
+// ONE resolution for every world: the executor (EffectHandler's custom branch), the rollout (apply_one) and the
+// rebound cast off exile (CastOffSuspend). The TARGET PLAYER is the cast's searched pin (Action::player_target);
+// the victim is chosen by that player at resolution (CR 701.21a "of their choice"):
+//   * US: our choice IS a searched decision -- the cast's pin `victim` (a creature's m_number; Action::enchant_target,
+//     one variant per identity class) -- and in human play the `sacrifice` board click (g_play_sacrifice_chooser,
+//     null in every hypothetical). An unpinned / stale pin takes our first creature (the playout front).
+//   * THE OPPONENT: adversarial -- the creature of LOWEST toughness (it minimises what we gain); first in
+//     battlefield order on a tie. Inert in a goldfish whose opponent has no creatures.
+// The toughness is read with every layer (CombatToughnessOf) BEFORE the sacrifice (last known information,
+// CR 608.2h); the sacrifice goes through SacrificePermanentAt (sacrifice watchers + the shared death cascade, so an
+// undying Geralf's Messenger returns); the life goes through the shared GainLife (Sanguine Bond / Vito drain;
+// Exquisite Blood loops). Returns the life gained.
+inline std::string RemovalSelfTargetFoldKey(const GameState& s, const Permanent& p);   // (below)
+inline int ResolveTargetPlayerSacrificeCreature(GameState& state, int caster, int target_player, int victim,
+                                                const CardDefinition& def)
+{
+    if (target_player < 0 || target_player > 1) { return 0; }
+    std::vector<int> legal;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        if (q.controller_index == target_player && (q.card.IsCreature() || q.is_animated)) { legal.push_back(i); }
+    }
+    if (legal.empty()) { return 0; }
+    int choice = legal.front();
+    if (target_player == caster)
+    {
+        for (int i : legal)
+        { if (victim > 0 && state.battlefield[static_cast<std::size_t>(i)].card.m_number == victim) { choice = i; break; } }
+        if (g_play_sacrifice_chooser && !g_tap_speculating && legal.size() > 1)
+        {
+            int dflt = 0;
+            for (int j = 0; j < static_cast<int>(legal.size()); ++j)
+            { if (legal[static_cast<std::size_t>(j)] == choice) { dflt = j; break; } }
+            const int sel = (*g_play_sacrifice_chooser)(state, target_player, def.card.m_name.str(), legal, dflt);
+            if (sel >= 0 && sel < static_cast<int>(legal.size())) { choice = legal[static_cast<std::size_t>(sel)]; }
+        }
+    }
+    else
+    {
+        int best = -1;
+        for (int i : legal)
+        {
+            const int t = CombatToughnessOf(state.battlefield[static_cast<std::size_t>(i)], state);
+            if (best < 0 || t < best) { best = t; choice = i; }
+        }
+    }
+    const int tough = std::max(0, CombatToughnessOf(state.battlefield[static_cast<std::size_t>(choice)], state));
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "trigger",
+                      def.card.m_name.str() + ": " + (target_player == caster ? "you sacrifice " : "the opponent sacrifices ")
+                      + state.battlefield[static_cast<std::size_t>(choice)].card.m_name.str()
+                      + " (toughness " + std::to_string(tough) + ")");
+    }
+    SacrificePermanentAt(state, target_player, choice);
+    if (def.params.gain_life_sacrificed_toughness && tough > 0) { GainLife(state, caster, tough); return tough; }
+    return 0;
+}
+
+// The edict's searched options at a cast, in branch order: (player_target, victim). Our own creatures fold by
+// identity class (RemovalSelfTargetFoldKey -- an exact fold: identical victims are interchangeable), one option
+// each, representative = the first in battlefield order; then the opponent target (0). When NEITHER player has a
+// creature every target does nothing, so the options are one (an exact fold); with no own creature the self target
+// is kept as its own option only when the opponent has one (it differs). The provider may only RESTRICT
+// (OffersSacrificeEdictTarget, default true; never in human play) and never to nothing: a fully refused menu keeps
+// the opponent target. Read by the hand cast's fan (CollectActions) AND the rebound cast's upkeep menu.
+inline std::vector<std::pair<int, int>> SacrificeEdictOptions(const GameState& state, int controller,
+                                                              const CardDefinition& def)
+{
+    std::vector<std::pair<int, int>> out;
+    std::vector<std::string> seen;
+    bool opp_has = false, own_has = false;
+    const bool human = HumanPlayActive();
+    const DecisionProvider& prov = ResolveProvider(state);
+    for (const Permanent& q : state.battlefield)
+    {
+        if (!(q.card.IsCreature() || q.is_animated)) { continue; }
+        if (q.controller_index != controller) { opp_has = true; continue; }
+        own_has = true;
+        std::string k = RemovalSelfTargetFoldKey(state, q);
+        if (std::find(seen.begin(), seen.end(), k) != seen.end()) { continue; }
+        seen.push_back(std::move(k));
+        if (!human && !prov.OffersSacrificeEdictTarget(state, def, &q)) { continue; }
+        out.emplace_back(0, q.card.m_number);
+    }
+    if (!own_has && !opp_has) { return { { 0, 0 } }; }
+    if (!own_has && (human || prov.OffersSacrificeEdictTarget(state, def, nullptr))) { out.emplace_back(0, 0); }
+    if (human || prov.OffersSacrificeEdictTarget(state, def, nullptr) || out.empty()) { out.emplace_back(1, 0); }
+    // The opponent target first: the conservative front (rank 0) a beyond-horizon playout takes.
+    std::stable_partition(out.begin(), out.end(), [](const std::pair<int, int>& o) { return o.first == 1; });
+    return out;
+}
+
+// REBOUND (CR 702.88a): "If you cast this spell from your hand, exile it as it resolves. At the beginning of your
+// next upkeep, you may cast this card from exile without paying its mana cost." The exile is the shared
+// Player::suspended_cards zone with arrive_turn = the next turn (ProcessSuspendArrivals runs at that upkeep in both
+// worlds), so the card is recognisably a rebound arrival by its own `rebound` param. Called from both worlds'
+// instant/sorcery tails (EffectHandler::MoveToGraveyard, apply_one) for a cast FROM HAND only.
+inline void ExileForRebound(GameState& state, int controller, const Card& card)
+{
+    SuspendedCard sc;
+    sc.card        = card;
+    sc.arrive_turn = state.TurnSeq() + 1;
+    state.players[static_cast<std::size_t>(controller)].suspended_cards.push_back(std::move(sc));
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "suspend",
+                      card.m_name.str() + " -- rebound: exiled, cast again at your next upkeep");
+    }
+}
+
 inline void ResolveSuspendRipple(GameState& state, int controller, const CardDefinition& def);   // RIPPLE (below)
 inline void CastOffSuspend(GameState& state, int controller, const Card& card,
                            bool from_suspend = true, int kinship_tutor_rank = -1)
@@ -31626,6 +31740,58 @@ inline void CastOffSuspend(GameState& state, int controller, const Card& card,
         state.players[controller].suspended_cards.push_back(std::move(declined));
     };
     if (state.casts_remaining_this_turn == 0) { strand(); return; }
+    // REBOUND ARRIVAL (Consuming Vapors; CR 702.88a): cast from exile without paying its mana cost, then it goes to
+    // the graveyard (a spell cast this way was not cast from hand, so it never rebounds again). "You MAY cast" is
+    // folded to CAST in the search -- the edict always has a target whose outcome is never worse than declining
+    // (the opponent target removes only an opponent creature) -- and asked in human play (the free-cast chooser;
+    // declined, the card stays in exile). The cast's choice -- the target player and our own victim -- is ONE
+    // ordinal of the upkeep pin stream (ConsumeUpkeepLandPin: the Search for Tomorrow / Profane Tutor route),
+    // decided where the search CROSSES into this upkeep (TurnSolver's BoundaryFan, UpkeepLandUncoveredPending)
+    // and in the real game at the crossing node (AIEngine::DecideCrossingFetch -> ChooseRealCrossingLand); -1 =
+    // unpinned = the menu's front, reached only beyond the horizon (the permitted playout). Human play: the
+    // `target` board click picks the player, the `sacrifice` click the victim.
+    if (from_suspend && def->params.rebound && !def->card.IsPermanentCard())
+    {
+        if (g_play_free_cast_chooser)
+        {
+            const std::vector<Card> offered = {card};
+            const std::vector<std::string> walked;
+            if ((*g_play_free_cast_chooser)(state, controller, card.m_name.str() + " (rebound)", offered, 0, walked) < 0)
+            { strand(); return; }
+        }
+        if (state.casts_remaining_this_turn > 0) { --state.casts_remaining_this_turn; }
+        if (def->params.max_casts_after >= 0)
+        {
+            state.casts_remaining_this_turn = state.casts_remaining_this_turn < 0
+                ? def->params.max_casts_after
+                : std::min(state.casts_remaining_this_turn, def->params.max_casts_after);
+        }
+        ++state.spells_cast_this_turn;
+        state.mv_cast_this_turn += PrintedSpellManaValue(*def);
+        if (g_play_event_sink)
+        { EmitPlayEvent(state.turn_number, "suspend", card.m_name.str() + " -- cast from exile (rebound)"); }
+        FireOnCastTriggers(state, *def, /*mana_spent=*/0);
+        FireProwess(state, *def);
+        if (state.deck_has_ripple) { ResolveSuspendRipple(state, controller, *def); }
+        FlushNoncombatTriggersAtPriorityBoundary(state);
+        if (def->params.cast_target_player_sacrifices_creature && state.players[controller].life > 0)
+        {
+            const std::vector<std::pair<int, int>> menu = SacrificeEdictOptions(state, controller, *def);
+            int rank = ConsumeUpkeepLandPin(state, static_cast<int>(menu.size()));
+            if (rank < 0 || rank >= static_cast<int>(menu.size())) { rank = 0; }
+            int who = menu[static_cast<std::size_t>(rank)].first != 0 ? 1 - controller : controller;
+            if (g_play_target_chooser != nullptr)
+            {
+                const std::vector<ChosenTarget> picked = (*g_play_target_chooser)(
+                    state, *def, controller, 1, 0, { ChosenTarget{ 0, who, 0 } });
+                if (!picked.empty() && picked[0].kind == 0 && (picked[0].index == 0 || picked[0].index == 1))
+                { who = picked[0].index; }
+            }
+            ResolveTargetPlayerSacrificeCreature(state, controller, who, menu[static_cast<std::size_t>(rank)].second, *def);
+        }
+        state.players[static_cast<std::size_t>(controller)].graveyard.push_back(card);
+        return;
+    }
     FixedBurnPin suspended_burn_pin;
     if (def->tmpl == CardTemplate::DirectDamage)
     {
@@ -64682,16 +64848,35 @@ inline bool SpellCanTargetPermanent(const GameState& s, int controller, const Pe
     return true;
 }
 
+// THE TARGETED-DESTROY PREDICATE: does this spell "destroy target creature" through the shared
+// MillRemovalTargetLegal / ResolveCreatureRemovalAt path? Fatal Push (mana-value cap), Drown in the Loch's destroy
+// mode (cap = the creature controller's graveyard), and the uncapped destroy_target family (Go for the Throat,
+// Doom Blade, a kicked Bloodchief's Thirst). Every site that used to open-code the first two tests reads this one,
+// so the enumeration, both applies, the executor's target arm and the viewer's board click cannot disagree.
+inline bool IsTargetedDestroy(const CardParams& pp)
+{
+    return pp.destroy_target_creature_max_mv > 0 || pp.modal_counter_or_destroy_by_controller_graveyard
+        || pp.destroy_target;
+}
+
 // Fatal Push and Drown in the Loch: the target restriction is checked when choosing a target
 // and again at resolution. A token's printed mana value is zero. Revolt reads the turn flag;
 // Drown reads the graveyard of the creature's controller, not always the opponent's.
+// The destroy_target family (Black Drain) adds its printed filters: "nonartifact" (Go for the Throat),
+// "nonblack" (Doom Blade -- HasColor, so a hybrid {W/B} card such as Divinity of Pride IS black), and
+// "creature OR PLANESWALKER" (Bloodchief's Thirst); an uncapped destroy_target has no mana-value test.
 inline bool MillRemovalTargetLegal(const GameState& s, int caster, const CardDefinition& spell,
                                    const Permanent& target)
 {
     const CardParams& pp = spell.params;
-    if (pp.destroy_target_creature_max_mv <= 0
-        && !pp.modal_counter_or_destroy_by_controller_graveyard) { return false; }
-    if (!target.card.IsCreature() || !SpellCanTargetPermanent(s, caster, target)) { return false; }
+    if (!IsTargetedDestroy(pp)) { return false; }
+    const bool creature = target.card.IsCreature();
+    const bool walker   = pp.destroy_target_also_planeswalker && target.card.HasType(CardType::Planeswalker);
+    if ((!creature && !walker) || !SpellCanTargetPermanent(s, caster, target)) { return false; }
+    if (pp.destroy_target_nonartifact && target.card.HasType(CardType::Artifact)) { return false; }
+    if (pp.destroy_target_nonblack && target.card.HasColor(Color::Black)) { return false; }
+    if (pp.destroy_target && pp.destroy_target_creature_max_mv <= 0
+        && !pp.modal_counter_or_destroy_by_controller_graveyard) { return true; }   // uncapped
     const CardDefinition* td = CardDatabase::Instance().LookupCached(target.card);
     const int mv = td != nullptr ? td->card.m_mana_cost.ManaValue()
                                  : target.card.m_mana_cost.ManaValue();
@@ -65760,9 +65945,22 @@ inline void ResolveCreatureRemovalAt(GameState& state, int bi, const CardDefinit
 {
     if (bi < 0 || bi >= static_cast<int>(state.battlefield.size())) { return; }
     Permanent& target = state.battlefield[static_cast<std::size_t>(bi)];
-    if ((def.params.destroy_target_creature_max_mv > 0
-         || def.params.modal_counter_or_destroy_by_controller_graveyard)
-        && !MillRemovalTargetLegal(state, caster, def, target)) { return; }
+    if (IsTargetedDestroy(def.params) && !MillRemovalTargetLegal(state, caster, def, target)) { return; }
+    // A TARGETED DESTROY (Fatal Push, Drown in the Loch, Go for the Throat, Doom Blade, Bloodchief's Thirst) runs the
+    // SHARED destroy cascade, the one Calming Verse / Force of Vigor / the ETB destroys use: an indestructible target
+    // stays (CR 702.12b), an unearthed one is exiled instead (CR 702.84a), a TOKEN ceases to exist (CR 111.7), a card
+    // goes to its owner's graveyard, attachments fall off -- and then the creature DIES (OnCreatureDies: undying,
+    // persist, dies / leaves watchers, FireOppCreatureDies for an opponent's) or a planeswalker LEAVES. Until
+    // 2026-12-04 this branch erased the creature by hand and fired none of that (no undying for a destroyed own
+    // Geralf's Messenger; an opponent spawn token filed as a card) -- a correctness fix that moves Mill's play.
+    if (IsTargetedDestroy(def.params) && def.params.damage <= 0)
+    {
+        std::vector<DestroyedTogether> gone;
+        std::vector<Permanent> unearth_left;
+        DestroyRemoveTogether(state, { target.card.m_number }, def.card.m_name.str(), gone, unearth_left);
+        DestroyFireTogether(state, caster, gone, unearth_left);
+        return;
+    }
     const Permanent leaving = target;
     if (leaving.controller_index == state.active_player_index)
     { state.permanent_left_under_control_this_turn = true; }

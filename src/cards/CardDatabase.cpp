@@ -775,6 +775,15 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
             }
             kicked.params.kicked_power_bonus = 0;
             kicked.params.kicked_tough_bonus = 0;
+            // Bloodchief's Thirst: "If this spell was kicked, INSTEAD destroy target creature or planeswalker" --
+            // the kicked face is the uncapped targeted destroy (same filters, no mana-value cap).
+            if (def.params.kicked_destroy_target_uncapped)
+            {
+                kicked.params.destroy_target                 = true;
+                kicked.params.destroy_target_creature_max_mv = 0;
+                kicked.params.revolt_destroy_max_mv          = 0;
+            }
+            kicked.params.kicked_destroy_target_uncapped = false;
             // 0 is the documented "no behavioural identity, fall back to the NAME" value. The
             // kicked face must never fold with its own unkicked entry: they come from one cards.json
             // entry, so they would digest identically, yet they differ in cost and in token count.
@@ -1472,6 +1481,14 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.modal_counter_or_destroy_by_controller_graveyard =
         params.value("modal_counter_or_destroy_by_controller_graveyard", false);
     p.destroy_target_creature_max_mv = params.value("destroy_target_creature_max_mv", 0);
+    p.destroy_target                   = params.value("destroy_target", false);
+    p.destroy_target_nonartifact       = params.value("destroy_target_nonartifact", false);
+    p.destroy_target_nonblack          = params.value("destroy_target_nonblack", false);
+    p.destroy_target_also_planeswalker = params.value("destroy_target_also_planeswalker", false);
+    p.kicked_destroy_target_uncapped   = params.value("kicked_destroy_target_uncapped", false);
+    p.cast_target_player_sacrifices_creature = params.value("cast_target_player_sacrifices_creature", false);
+    p.gain_life_sacrificed_toughness         = params.value("gain_life_sacrificed_toughness", false);
+    p.rebound                                = params.value("rebound", false);
     p.revolt_destroy_max_mv = params.value("revolt_destroy_max_mv", 0);
     p.dredge      = params.value("dredge", 0);
     p.power_bonus = params.value("power_bonus", 0);

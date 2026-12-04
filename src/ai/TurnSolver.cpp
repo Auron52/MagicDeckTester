@@ -46497,6 +46497,46 @@ static void EmitSacForManaActions(const GameState& state, std::vector<Action>& a
     }
 }
 
+// TARGETED DESTROY -- the kicked face of a card whose kicker lifts the mana-value cap (Bloodchief's Thirst:
+// "If this spell was kicked, instead destroy target creature or planeswalker"), else null. The face is the DB's
+// "(Kicked)" entry (CardDatabase's kicker synthesis), so the same MillRemovalTargetLegal reads its own filters.
+static const CardDefinition* KickedTargetedDestroyFace(const CardDefinition& def)
+{
+    if (!def.params.kicked_destroy_target_uncapped || !def.params.kicker_cost.has_value()) { return nullptr; }
+    const CardDefinition* k = CardDatabase::Instance().Lookup(def.card.m_name.str() + " (Kicked)");
+    return k != nullptr && IsTargetedDestroy(k->params) ? k : nullptr;
+}
+// THE TARGETED-DESTROY FAN: one cast per legal target on EITHER side (CR 115.1: "target creature"), the target a
+// searched pin (Action::enchant_target = its m_number; the plan signatures key it as #MR). ONE exact identity fold:
+// permanents whose controller + RemovalSelfTargetFoldKey (every per-permanent field, attachments, references) agree
+// are interchangeable as the victim, so a class emits once (the Path to Exile / Sin's Harvest precedent; default
+// ON, sound). The provider may only RESTRICT own victims (OffersDestroyOwnTarget, default true); human play emits
+// the target-less cast instead and picks on the board (main.cpp's mill_removal click).
+static void EmitTargetedDestroyVariants(const GameState& state, const CardDefinition& face, const Action& a,
+                                        std::vector<Action>& actions)
+{
+    const int me = state.active_player_index;
+    if (HumanPlayActive())
+    {
+        if (MillRemovalTargetIndex(state, me, face, 0) >= 0)
+        { Action v = a; v.enchant_target = 0; actions.push_back(std::move(v)); }
+        return;
+    }
+    const DecisionProvider& prov = ResolveProvider(state);
+    std::vector<std::string> seen;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (!MillRemovalTargetLegal(state, me, face, p)) { continue; }
+        std::string key = std::to_string(p.controller_index) + "#" + RemovalSelfTargetFoldKey(state, p);
+        if (std::find(seen.begin(), seen.end(), key) != seen.end()) { continue; }
+        seen.push_back(std::move(key));
+        if (p.controller_index == me && !prov.OffersDestroyOwnTarget(state, face, p)) { continue; }
+        Action v = a;
+        v.enchant_target = p.card.m_number;
+        actions.push_back(std::move(v));
+    }
+}
+
 static std::vector<Action> CollectActions(const GameState& state, bool is_pre_combat)
 {
     CollectMemoScope collect_memo_scope(state);   // per-call memo for the emission helpers (CollectMemo)
@@ -47101,10 +47141,13 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // class, the provider-gated opponent target, or the human's single cast -- and emits none
             // when no legal target exists. The burn / prowess gates below do not apply to it.
         }
-        else if (def.params.destroy_target_creature_max_mv > 0
-                 || def.params.modal_counter_or_destroy_by_controller_graveyard)
+        else if (IsTargetedDestroy(def.params))
         {
-            if (MillRemovalTargetIndex(state, state.active_player_index, def, 0) < 0)
+            // CR 601.2c: no legal target, no cast -- for EITHER face. A Bloodchief's Thirst with no mana-value-2
+            // target still has its kicked cast when the kicked face has one (the kicker block below emits it).
+            const CardDefinition* kface = KickedTargetedDestroyFace(def);
+            if (MillRemovalTargetIndex(state, state.active_player_index, def, 0) < 0
+                && (kface == nullptr || MillRemovalTargetIndex(state, state.active_player_index, *kface, 0) < 0))
             { continue; }
         }
         else if (t == Targeting::Creature && def.params.target_own_creature)
@@ -49168,6 +49211,14 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         actions.push_back(std::move(v));
                     }
                 }
+                // A kicked TARGETED DESTROY (Bloodchief's Thirst): the kicked face's own target fan -- a target-less
+                // kicked action would resolve onto the first legal permanent, a pick the search never made.
+                else if (IsTargetedDestroy(kdef->params))
+                {
+                    a.eval          = 0;
+                    a.direct_damage = 0;
+                    EmitTargetedDestroyVariants(state, *kdef, a, actions);
+                }
                 else { actions.push_back(std::move(a)); }
             }
         }
@@ -50851,28 +50902,11 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             }
             continue;
         }
-        if (def.params.destroy_target_creature_max_mv > 0
-            || def.params.modal_counter_or_destroy_by_controller_graveyard)
+        if (IsTargetedDestroy(def.params))
         {
-            const int me = state.active_player_index;
             a.eval = 0;
             a.direct_damage = 0;
-            if (HumanPlayActive())
-            {
-                Action v = a;
-                v.enchant_target = 0; // viewer chooses from all legal targets
-                actions.push_back(std::move(v));
-            }
-            else
-            {
-                for (const Permanent& p : state.battlefield)
-                {
-                    if (!MillRemovalTargetLegal(state, me, def, p)) { continue; }
-                    Action v = a;
-                    v.enchant_target = p.card.m_number;
-                    actions.push_back(std::move(v));
-                }
-            }
+            EmitTargetedDestroyVariants(state, def, a, actions);   // human play: one cast, the viewer picks
             continue;
         }
         if (def.tmpl == CardTemplate::Removal && RemovalSearchesForController(def))
@@ -60201,6 +60235,32 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         }
         for (auto it = drop.rbegin(); it != drop.rend(); ++it)
         { actions.erase(actions.begin() + static_cast<std::ptrdiff_t>(*it)); }
+    }
+
+    // CONSUMING VAPORS (cast_target_player_sacrifices_creature; Black Drain): "Target player sacrifices a creature of
+    // their choice." The target player AND -- when it is us -- WHICH of our creatures goes are searched axes: one
+    // variant per SacrificeEdictOptions entry (our own victim classes by identity, then the opponent target; the
+    // exact folds and the provider's restriction live there). Action::player_target carries the player (#PT),
+    // Action::enchant_target our victim (#CV). Human play keeps the one cast and asks both at resolution (apply_one).
+    {
+        const std::size_t cv_n = actions.size();
+        for (std::size_t i = 0; i < cv_n && !HumanPlayActive(); ++i)
+        {
+            if (actions[i].kind != Action::Kind::CastFromHand || actions[i].def == nullptr
+                || !actions[i].def->params.cast_target_player_sacrifices_creature
+                || actions[i].player_target != 0 || actions[i].enchant_target != 0) { continue; }
+            const std::vector<std::pair<int, int>> opts =
+                SacrificeEdictOptions(state, state.active_player_index, *actions[i].def);
+            const Action base = actions[i];
+            for (std::size_t k = 0; k < opts.size(); ++k)
+            {
+                Action v = base;
+                v.player_target  = opts[k].first;
+                v.enchant_target = opts[k].second;
+                if (k == 0) { actions[i] = std::move(v); }
+                else        { actions.push_back(std::move(v)); }
+            }
+        }
     }
 
     // REMAND post-pass (CardParams::counters_target_spell_to_hand; Remand -- Hinata2, Unpredictable
@@ -81649,8 +81709,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             && !RemovalControllerCastLegal(state, state.active_player_index, enchant_target,
                                            HumanPlayActive() || g_play_target_chooser != nullptr))
         { return; }
-        if ((def.params.destroy_target_creature_max_mv > 0
-             || def.params.modal_counter_or_destroy_by_controller_graveyard)
+        if (IsTargetedDestroy(def.params)
             && MillRemovalTargetIndex(state, state.active_player_index, def, enchant_target) < 0)
         { return; }
         // Magnetic Theft with no legal (Equipment, creature) pair cannot be cast either (CR 601.2c) -- the
@@ -83871,8 +83930,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         }
         else if (def.tmpl == CardTemplate::Removal)
         {
-            if (def.params.destroy_target_creature_max_mv > 0
-                || def.params.modal_counter_or_destroy_by_controller_graveyard)
+            if (IsTargetedDestroy(def.params))
             {
                 int ci = MillRemovalTargetIndex(state, state.active_player_index, def, enchant_target);
                 if (ci >= 0 && g_play_target_chooser)
@@ -84599,6 +84657,22 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             const int who = HumanDiscardTargetPlayer(state, def, me_idx, cast_player_target != 0 ? 1 - me_idx : me_idx);
             ResolveDiscardTargetPlayerSpell(state, me_idx, def, who, tutor_target);
         }
+        // CONSUMING VAPORS (Black Drain): the edict on the TARGET player with our searched victim, through the shared
+        // ResolveTargetPlayerSacrificeCreature (lockstep with EffectHandler's custom branch). Human play asks the
+        // target player here (the players-only board click) and the victim inside the helper (`sacrifice`).
+        if (!remand_countered && def.params.cast_target_player_sacrifices_creature)
+        {
+            const int me_idx = state.active_player_index;
+            int who = cast_player_target != 0 ? 1 - me_idx : me_idx;
+            if (g_play_target_chooser != nullptr)
+            {
+                const std::vector<ChosenTarget> picked = (*g_play_target_chooser)(
+                    state, def, me_idx, 1, 0, { ChosenTarget{ 0, who, 0 } });
+                if (!picked.empty() && picked[0].kind == 0 && (picked[0].index == 0 || picked[0].index == 1))
+                { who = picked[0].index; }
+            }
+            ResolveTargetPlayerSacrificeCreature(state, me_idx, who, enchant_target, def);
+        }
         if (!remand_countered && (def.params.spell_mill_opponent > 0
                                   || def.params.spell_exile_opponent_until_mv > 0))
         {
@@ -84691,6 +84765,14 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 state.exile.push_back(std::move(self));
             }
             else if (StageAdventureParent(state, state.active_player_index, def, cast_number)) { }
+            // REBOUND (Consuming Vapors; CR 702.88a): cast from HAND, it is exiled as it resolves and arrives at the
+            // next upkeep (ExileForRebound). LOCKSTEP with EffectHandler::MoveToGraveyard.
+            else if (def.params.rebound && cast_from_hand && !from_graveyard)
+            {
+                Card self = def.card;
+                self.m_number = cast_number;
+                ExileForRebound(state, state.active_player_index, self);
+            }
             // The CAST COPY (its m_number), not the template: SpellCopyIdOn (GameLogger.h, Cyclone ledger Q53).
             else if (IsWalkBuyback(def, tutor_target))
             {
@@ -91570,6 +91652,8 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                     w.Put('/'); w.Int(act.soulfire_own_targets); w.Put('/'); w.Int(act.chosen_x);
                 }
                 if (d && RemovalSearchesForController(*d)) { w.Put("#PX"); w.Int(act.enchant_target); }
+                if (d && IsTargetedDestroy(d->params) && act.enchant_target != 0) { w.Put("#MR"); w.Int(act.enchant_target); }   // the destroy's target
+                if (d && d->params.cast_target_player_sacrifices_creature && act.enchant_target != 0) { w.Put("#CV"); w.Int(act.enchant_target); }   // Vapors' own victim
                 if (d && d->params.loyalty_start > 0 && act.loyalty_ability >= 0) { w.Put("#L"); w.Int(act.loyalty_ability); }
                 if (act.phyrexian_life > 0) { w.Put("#P"); w.Int(act.phyrexian_life); }
                 if (act.twobrid_colored > 0) { w.Put("#W"); w.Int(act.twobrid_colored); }
@@ -98188,6 +98272,14 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         // ONE target per subset, the first emitted, i.e. a greedy pick of which
                         // creature to exile. Gated on the param, so no other deck's signature moves.
                         if (cd && RemovalSearchesForController(*cd)) { k += "#PX"; k += std::to_string(act.enchant_target); }
+                        // A TARGETED DESTROY's searched target (Fatal Push, Drown in the Loch, Go for the Throat, Doom
+                        // Blade, Bloodchief's Thirst; IsTargetedDestroy): one variant per legal target class -- DISTINCT
+                        // plans. Without it the name-keyed dedup kept the FIRST target in battlefield order, a greedy
+                        // pick of which creature dies (a real defect for Mill's Push / Drown, fixed 2026-12-04). Human play's
+                        // target-less cast (enchant_target 0) writes nothing, so the viewer's plan menu is unchanged.
+                        if (cd && IsTargetedDestroy(cd->params) && act.enchant_target != 0) { k += "#MR"; k += std::to_string(act.enchant_target); }
+                        // Consuming Vapors' own victim (the target player rides #PT).
+                        if (cd && cd->params.cast_target_player_sacrifices_creature && act.enchant_target != 0) { k += "#CV"; k += std::to_string(act.enchant_target); }
                         // Planeswalker cast + same-turn loyalty activation (CritterLifegain's Ajani):
                         // the plain cast and each "cast + activate #k" variant are DISTINCT plans
                         // (core invariant; the name-only dedup would keep the first and hide the
@@ -125545,6 +125637,9 @@ static bool UpkeepLandUncoveredPending(const GameState& state)
         if (state.deck_has_ripple || (!d->card.IsPermanentCard()
             && (d->params.land_search_on_resolve || (d->params.tutor_to_hand && !ProfaneResolveFanOn()))))
         { return true; }
+        // A REBOUND arrival (Consuming Vapors): its edict's target / victim is one ordinal of this pin stream
+        // (CastOffSuspend's rebound branch). A one-option menu reads width 1, so the fan records nothing.
+        if (!d->card.IsPermanentCard() && d->params.rebound) { return true; }
     }
     return false;
 }

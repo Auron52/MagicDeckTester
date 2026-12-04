@@ -8287,8 +8287,7 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
             // exile makes the opponent gain life = the creature's power (a Tainted Remedy flips that to
             // a loss -- the whole point of the deck), so surface the target as a human choice.
             const bool exile_removal = (def.tmpl == CardTemplate::Removal);
-            const bool mill_removal = def.params.destroy_target_creature_max_mv > 0
-                || def.params.modal_counter_or_destroy_by_controller_graveyard;
+            const bool mill_removal = IsTargetedDestroy(def.params);
             // Tuck removal (Unexpectedly Absent) neither exiles nor gains life -- the Swords wording
             // here was actively misleading in a lifegain-trigger deck (5d sweep, gi=9).
             // With allow_self_target the wording must not say "you" for a target whose controller may be
@@ -8304,6 +8303,9 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
                               "-- pick the (no target) option to decline")
                 : def.params.bounce_opponent_nonland_permanent
                 ? std::string("returned to its owner's hand (tokens cease to exist)")
+                : mill_removal && def.params.destroy_target && def.params.destroy_target_creature_max_mv <= 0
+                    && !def.params.modal_counter_or_destroy_by_controller_graveyard
+                ? std::string("destroyed (a token ceases to exist; its dies triggers -- undying -- apply)")
                 : mill_removal ? std::string("destroyed if it still meets the mana-value limit at resolution")
                 : !exile_removal ? std::string()
                 : def.params.tuck_to_library
