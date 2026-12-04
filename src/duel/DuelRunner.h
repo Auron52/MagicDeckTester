@@ -40,6 +40,12 @@ struct SideConfig
     // RACE-AWARE LOOKAHEAD (plan 6.1; DuelChannel.h LookaheadOpponentCombat): the projected opponent attacks inside this
     // side's lookahead. Default off (an opponent model: measured before adoption).
     bool race = false;
+    // LAND LIFE (USER 2026-12-04 ruling 2d; core/DuelHooks.h t_land_life): fetch targets and shock pay are searched.
+    // Default ON (it only adds options); "land_life": "rule" restores the goldfish's top-1 fetch and always-pay.
+    bool land_life = true;
+    // VEXING DEVIL (USER 2026-12-04 ruling 2c; t_vexing_defender): the Devil's ETB choice is the OTHER side's, by the
+    // defender default (SpellEffects.h DuelDefenderLetsDevilThrough). Default ON; "vexing": "rule" = the passive rule.
+    bool vexing_defender = true;
 };
 
 struct DuelConfig

@@ -27250,6 +27250,9 @@ void NarrowOnPlayFetch(const GameState& state, int controller, const CardDefinit
     // The battlefield list already carries LandSearchFetchPickWidth; the legacy one its FetchSearchCandidates.
     if (!BattlefieldModelFetch(land.params) || LegacyImmediateOutsideMill(state, land))
     { cands = prov.FetchSearchCandidates(state, controller, land.params, cands); }
+    // DUEL (duelhook::t_land_life, USER 2026-12-04 ruling 2d): the land drop fans every target, so a basic is
+    // searched against the shock; the provider's top-1 width read the goldfish's free life.
+    if (duelhook::t_land_life) { return; }
     // Then the land drop's own width (OnPlayFetchWidth, default the top pick -- see its declaration).
     const int w = prov.OnPlayFetchWidth(state, land);
     if (w > 0 && static_cast<int>(cands.size()) > w) { cands.resize(static_cast<std::size_t>(w)); }

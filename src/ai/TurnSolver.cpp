@@ -111332,7 +111332,20 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
                 static const int s_fetch_fan_cap = EnvInt("MTG_FETCH_FAN_CAP", 0);
                 if (s_fetch_fan_cap > 0 && static_cast<int>(cands.size()) > s_fetch_fan_cap)
                 { cands.resize(static_cast<std::size_t>(s_fetch_fan_cap)); }
-                for (const std::string& c : cands) { add_for_land(ln, c); }
+                for (const std::string& c : cands)
+                {
+                    // DUEL (duelhook::t_land_life, USER 2026-12-04 ruling 2d): a fetched shock's pay vs tapped is two
+                    // land options, PAY first (the engine rule's answer), then TAPPED (FetchedShockPayPinned).
+                    const CardDefinition* td = duelhook::t_land_life && !HumanPlayActive()
+                                             ? CardDatabase::Instance().Lookup(c) : nullptr;
+                    if (td != nullptr && FetchedShockPayPinned(state, *ld, *td))
+                    {
+                        add_for_land(ln, c, "", false, false, 1);
+                        add_for_land(ln, c, "", false, false, 0);
+                        continue;
+                    }
+                    add_for_land(ln, c);
+                }
                 continue;
             }
         }

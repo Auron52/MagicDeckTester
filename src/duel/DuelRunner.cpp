@@ -407,6 +407,9 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 t_lookahead.blocks = c.blocks;
                 duelhook::t_opp_combat = &LookaheadOpponentCombat;
             }
+            // After the mulligan (its bottoming playouts are goldfish games): the duel's own switches.
+            duelhook::t_land_life = c.land_life;
+            duelhook::t_vexing_defender = c.vexing_defender;
             x.setup_cpu_us = ThisThreadCpuUs() + computed_cpu;
             x.mull_cpu_us = computed_cpu;
         });
@@ -428,6 +431,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
             x.la_calls = t_lookahead.calls;
             x.la_cands = t_lookahead.cands;
             duelhook::t_opp_combat = nullptr;
+            duelhook::t_land_life = false;
+            duelhook::t_vexing_defender = false;
             t_lookahead = LookaheadCfg{};
             x.cpu_us = ThisThreadCpuUs() + x.mull_cpu_us;   // the side thread lives for this duel only: its whole CPU is the side's
         });
