@@ -1,6 +1,12 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
 **Double-Song Bloom-blue skip (2026-12-04):**
+Landed on shared as **`9721719c4`** after the urgent replay repair. The
+queue-head rebase was clean; reference safety passed **346** worktrees,
+the target-limited Release build and **123/123** small unit cases passed,
+standalone Release smoke passed **275/275** in **8m45s** tier wall
+(**8m30s** batch), and **1600** ground-truth logs were consistent. Windows
+CI run `47430198751` was queued at landing.
 Source commit **`4406680be`**, `src` tree
 `8a233dc7f9ca481cba9defdf1210fba2e182aa33`. Default-on
 `MTG_WF_PONDER_BLOOM_BLUE_DOUBLE_SONG_SKIP` removes only the Bloom-blue
@@ -27,8 +33,7 @@ the pooled Release gate then passed smoke **275/275**, scenarios
 while the regression matrix retained only its **22 known FAIL** lines.
 The urgent queue-head gate passed the all-worktree reference scan,
 targeted Release build, standalone smoke **275/275** (tier wall **9m13s**),
-and **1600** consistent ground-truth logs. Worldfire still needs a rebase
-and queue-head gate on top of those fixes. Gate logs:
+and **1600** consistent ground-truth logs. Gate logs:
 `build/scratch/wf-double-song-regression.out` and
 `build/scratch/wf-shared-viewer-urgent-regression.out`.
 

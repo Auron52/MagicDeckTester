@@ -42,6 +42,13 @@ end to end; its Release build step ran from 18:26:06 to 19:47:40 UTC,
 about **81m34s**. That Windows result is a separate machine and workflow,
 not part of the local landing smoke budget.
 
+The next queue-head landing, after rebasing the shared replay repair,
+passed the **346**-worktree reference scan and the same target-limited
+Release build and **123/123** small unit cases. Standalone Release smoke
+passed **275/275** in **8m45s** tier wall (**8m30s** batch). The ground-truth
+check again found **1600** consistent logs. This is a third standalone
+smoke measurement on the same box.
+
 The previous source-matched PGO pooled gate on this box completed 705 jobs
 and 197,982 games in **20m48s of batch wall**. Its small regression unit
 build/run took **11s**; scenario sanity took 3m14s, strict reference replay
