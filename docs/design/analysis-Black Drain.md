@@ -41,7 +41,14 @@ Worktree: `.claude/worktrees/black-drain` (`wip/black-drain`), started 2026-12-0
     summaries identical. Verified live: GftT / kicked Thirst / Vapors on own Messenger -> undying re-drain;
     Vapors rebound + own sac + Vito drain; Exquisite Blood gains; Tourach counters from Hymn, Thoughtseize and
     the opponent's own cleanup discard; Doom Blade targets only opponent nonblack spawns.
-  * REMAINING (in order): finish sweep -> record `## Claude-play sweep` section; fix the cosmetic labels;
+  * Sweep round 2 COMPLETE (16/16): all ties except 72009 (keep quality). OPEN flag to root-cause (low):
+    seed 72007 gi 7 T3 -- payer spends floating Dark Ritual {B} on Doom Blade's generic {1} leaving Sol Ring
+    {C} unused, so declared order "Ritual, Doom Blade, Obliterator" is marked as dropping Obliterator (reverse
+    order offered; validate-line said payable:false for a payable plan). Repro choices 1,11,-1,-1,11,0.
+    ORDER finding (USER-owned, add to the cast-order question): seed 72015 -- a plan casting Tourach +
+    Thoughtseize/Hymn orders the discard spell FIRST, so Tourach misses the counter; the watcher-first order is
+    only reachable mid-phase.
+  * REMAINING (in order): root-cause the 72007 payer flag; record sweep -> record `## Claude-play sweep` section; fix the cosmetic labels;
     5a nonconv / fd-diverge; 5b multi-depth (d0 6.6, d3 5.66-6.14, d5 5.68-6.04 so far); 5c2
     `scripts/leaf_tiebreak_check.py`; 5h `scripts/audit_viewer_decisions.py` with sweep; 5i discard buckets
     (author BlackDrainProvider policy; report to USER); `scripts/verify_deck.py --write-ledger`; push queue
@@ -137,8 +144,10 @@ Agent defaults taken (surfaced to the USER; PROVISIONAL until answered):
 
 Open USER questions:
 - Cast order: creatures (incl. Gray Merchant / Messenger) rank before Sanguine Bond / Exquisite Blood,
-  so a same-turn Merchant + Bond resolves Merchant first and Bond misses the gain. Cast order is
-  user-owned; no change made.
+  so a same-turn Merchant + Bond resolves Merchant first and Bond misses the gain; and a plan casting
+  Tourach + Thoughtseize / Hymn puts the discard spell first, so Tourach misses its counters (sweep seed
+  72015). Proposed: watcher/engine permanents (Bond, Blood, Tourach) before the cards that feed them.
+  Cast order is user-owned; no change made.
 - Deck routes today to PreventDamageProvider (Vito/Bond set prevent_damage); it gets its own
   BlackDrainProvider derived from that (Stage 4a).
 
