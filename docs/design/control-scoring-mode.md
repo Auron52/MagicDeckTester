@@ -1222,8 +1222,8 @@ Giving, Stuffy Doll) and no EE arm is re-run for it.
   threatened. The first build used the brief's literal test ("a qualifying gang exists") and the census caught it:
   two 1/1s "threatened" Stuffy Doll's 1/1 Nomads en-Kor, which the rule would simply trade with one-on-one, so it was
   held from round 2 (Stuffy: 129 of 220 cells moved, 82 first diverging at a hold-back; Hinata 0 of 541). Note the
-  remaining asymmetry, a USER question: a gang that loses some of its blockers (lost <= the attacker's value) still
-  threatens, while the single trade does not. `HoldBackAttacker`'s pre-pump shortcut asks
+  remaining asymmetry (a gang that loses some of its blockers still threatens, while the single trade does not) was a
+  USER question, settled by the 2026-12-04 defaults (see "Root cause and settlement" below). `HoldBackAttacker`'s pre-pump shortcut asks
   the gang half UNGATED ("can any gang of <= 4 kill it at all"), because the value gate is not monotone in an attack
   pump (+1 power raises the attacker's value without killing another blocker), while killability is. The team
   fixpoint still only grows the held set, so it terminates; the clock projection resolves every multi-block with
@@ -1237,10 +1237,47 @@ Giving, Stuffy Doll) and no EE arm is re-run for it.
   40,003** real-game combats (0.28%); **Hinata: none** in 6,892 combats (0 of 692 cells move). Per deck (cells moved;
   gangs; hold-back declarations v4 -> new; kill-round dK new - v4 with se; EE's dE_d chain form with se, + = worse for
   EE): Creature Giving 414 / 1,045; 37; 206 -> 704; +0.047 (0.014); **-0.040 (0.010)**. Stuffy Doll 434 / 923; 32;
-  748 -> 1,024; -0.077 (0.043); **+0.060 (0.021)** (the gauntlet kills faster; not root-caused). Controls: Stompy 93 /
+  748 -> 1,024; -0.077 (0.043); **+0.060 (0.021)** (the gauntlet kills faster; root-caused below). Controls: Stompy 93 /
   737, 42 gangs, dK 0.000; Burn 9 / 936; Anti-Lifegain 0. Full-gauntlet E moves **+0.0003 (se 0.0004)** from these six
   if the other 59 do not move: effectively nil for Enchanted Evening, as the USER expected. Raw:
   `logs/control-mode/ctrl-doubleblock.md` (branch `wip/ctrl-doubleblock`).
+* **Root cause and settlement (2026-12-04, commits `ad3a3cdb3`, `83231f9f2` on `wip/ctrl-doubleblock`).** Detail and
+  traces: `logs/control-mode/ctrl-doubleblock.md`, sections "Root cause of the census movements" and "Measurement";
+  table `logs/control-mode/gang-rootcause/measure.txt`.
+  * **The cell se overstated Stuffy.** 60 EE schedules share a gauntlet game until their first different injection,
+    so 923 cells are 303 distinct game pairs. Stuffy dK -0.077 has a **cluster-robust se of 0.086** (naive 0.043):
+    not significant. Most of it is gi 4 (-82 of the dK sum, v4 unwon -> new round 13), a search butterfly at the
+    gauntlet's own round-7 main 2 on a creatureless board: its rollouts play the block rule and hold-back (5.6, "the
+    playout must block"), so a changed rule moves leaf values. It is past the E horizon.
+  * **Stuffy E +0.060 is one decision**, gauntlet gi 1 round 4 (gi 1 alone +0.053): three 1/1 Forbidden Orchard spirits
+    are a qualifying gang on Screaming Nemesis (all three die, lost 6 <= value 6; reflect 3 <= stopped 3), so Nemesis
+    is held, and with it home the searched Guilty-Conscience hold keeps Nomads en-Kor (the Blasphemous Act piece) out
+    of the spirit trade v4 made; Blasphemous Act then kills round 5. A lossy gang defined the threat.
+  * **Creature Giving was a modelling defect: rampage was inert.** Every extra hold (Varchild's War-Riders 107 -> 673)
+    and all 37 gangs were on War-Riders, whose rampage 1 (CR 702.23) means no gang of 1/1 Survivors can kill it; the
+    engine kept `Keyword::Rampage` as a tag "inert vs a passive opponent that never blocks", a premise ctrl_block
+    breaks. **Fixed:** `ctrlblock::RampageOf`; the combat core pumps a rampager as blockers are declared
+    (`ApplyRampage`); `ResolveBlock` / `BestGang` and RulePlan's lethal-incoming count use the pump; 2 unit cases
+    (units ctrl_block 53/53, full 4,427/4,427). **Fix vs v4: 5 of 1,045 cells move, holds 209 vs 206, dK +0.000,
+    E 0.000** -- the whole census movement (dK +0.047, E -0.040) was the defect.
+  * **Lossless-gang threat measured** (lever `MTG_CTRL_GANG_LOSSLESS`, default OFF: a gang threatens only if none of
+    its blockers dies; data only, see the settlement). vs v4 / vs the census binary, E chain form, + = worse for EE:
+    Stuffy holds 693 (v4 748, cur 1,024), dK -0.004 (cluster se 0.092) / +0.073 (0.094), **E -0.007 (0.045) / -0.067
+    (0.032)**: back to v4. Creature Giving (with the fix) E -0.003 (0.003) / +0.037 (0.010). Stompy E -0.007 (0.008) /
+    -0.003 (0.003).
+  * **Settled by the USER defaults of 2026-12-04** (`logs/control-mode/defaults-2026-12-04.md` in the `feature/control-mode` worktree, Q2 / Q3): Q3,
+    *"Hold back only what the rule's actual first combat would kill"* -- threatened = the attackers the defender's
+    RulePlan declaration, against the projected attack, would kill; Q2 (lossless gang) is superseded by it: *"a gang
+    counts iff the rule's own block plan would declare it"* (its value gate decides lossy gangs). This replaces both the
+    lossless question and the shared-blocker over-count: `Threatened()` asks each attacker against ALL legal blockers
+    while the rule spends each blocker once, so a pool of k tokens threatens every attacker of toughness <= k (Stuffy
+    35 of 73 threatened-but-attacking attackers then went unblocked, v4 7 of 8; Stompy 106 of 322, v4 47 of 211).
+    Owed: implement the Q3 threat test (one RulePlan declaration per projected attack) on the control-mode branch;
+    the lossless lever is then dead and is deleted with it.
+  * **Owed, same premise as rampage** (pre-existing; single blocks already reach them): Umbra armor (Accomplished
+    Alchemist Crab Umbra; Auras Hyena / Lion / Spider Umbra; Bruna Indrik Umbra), Regenerate (Ezuri, Krosan Warchief,
+    Golgari Grave-Troll, Deathbellow Raider, Dimir House Guard) and Fear (Dimir House Guard, Shriekmaw: block
+    legality) are modelled as inert because the opponent never blocks, which ctrl_block makes false.
 
 ### 5.7 Counters in goldfish decks: Remand (tempo) and Memory Lapse (control) (USER example, 2026-11-27)
 
