@@ -83,11 +83,11 @@ targeted destroy (Go for the Throat, Doom Blade, Bloodchief's Thirst) + Consumin
 | card | tier | model |
 |---|---|---|
 | Sanguine Bond | 1 | Vito's `lifegain_target_opp_loses_that_much` |
-| Exquisite Blood | 3 | `opp_loses_life_gain_that_much`; `FireOppLifeLossWatchers` + drain queue (loop resolves iteratively to opponent <= 0); hook wired at every loss site this list reaches, unwired sites (other decks only) listed in its bracket note -- PROVISIONAL |
+| Exquisite Blood | 3 | `opp_loses_life_gain_that_much`; `FireOppLifeLossWatchers` + drain queue (loop resolves iteratively to opponent <= 0); USER 2026-12-04: *"Exquisite Blood must be modelled because it can combo with Sanguine Bond or Vito."* -> wiring at EVERY opponent loss site (branch `wip/bd-blood`, in progress) |
 | Geralf's Messenger | 3 | `undying` (OnCreatureDies, +1/+1 placed before ETB), `etb_target_opp_loses_life` 2, enters tapped every entry |
 | Divinity of Pride | 1 | Serra Ascendant `life_threshold_pump_*` 25/+4/+4 (absolute; 2HG team life 30 -> 8/8 from cast) |
 | Vampire Nighthawk | 1 | lifelink modelled; flying / deathtouch inert |
-| Phyrexian Obliterator | 1 | damage-dealt trigger PROVISIONAL deferral (nothing in the list damages it); trample inert |
+| Phyrexian Obliterator | 1 | damage-dealt trigger: APPROVED deferral (USER 2026-12-04; `docs/design/phyrexian-obliterator-damage-trigger.md`); trample inert |
 | Phyrexian Arena | 2 | `upkeep_draw` / `upkeep_life_loss`, per copy, both upkeep sites |
 | Tourach, Dread Cantor | 2 | `opponent_discard_plus_counters` (fires on the opponent's own cleanup discard), kicker variant, kicked ETB random discard 2 |
 | Thoughtseize / Hymn to Tourach | 2 | shared `OpponentDiscards`; target player searched both ways; Thoughtseize self-target searches our nonland pick |
@@ -134,8 +134,6 @@ goldfish); Tourach's 2HG "target opponent" fixed to players[1].
 Agent defaults taken (surfaced to the USER; PROVISIONAL until answered):
 - Thoughtseize / Hymn / Tourach modelled faithfully (opponent has a hand), not goldfish_inert.
 - Doom Blade modelled faithfully (nonblack filter -> no legal target in this list), not goldfish_inert.
-- Phyrexian Obliterator's damage-dealt trigger: PROVISIONAL deferral (nothing in this list ever
-  damages it).
 - Removal may target our own creatures (undying Messenger re-drain; Vapors own-sac lifegain); new
   provider hooks default to no pruning.
 - Pre-existing engine defects found by research, fixed as correctness changes: targeted-destroy plan
@@ -152,4 +150,10 @@ Open USER questions:
   BlackDrainProvider derived from that (Stage 4a).
 
 ## Approved deferrals
+
+- Phyrexian Obliterator's damage-dealt trigger. USER 2026-12-04, verbatim: *"Obliterator is less of an
+  issue to skip the trigger for now, though we will want it in other modes."* Build route:
+  `docs/design/phyrexian-obliterator-damage-trigger.md`.
+- Exquisite Blood's partial wiring: REJECTED by the USER 2026-12-04, verbatim: *"Exquisite Blood must be
+  modelled because it can combo with Sanguine Bond or Vito."* Being wired at every loss site.
 
