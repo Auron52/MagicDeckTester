@@ -62,3 +62,5 @@ fixes, the assumptions and the owed list: `logs/control-mode/ctrl-keyword-audit.
 * Perf note for review: `SurvivesCombatDeath` (called by NeedToKill / FactOf for every blocker-attacker pair) scans the
   battlefield a few times with card lookups; fine for the census, worth a cheap per-RulePlan memo if the replay's
   combat cost moves.
+
+* UPDATE: the build FINISHED clean (build.DONE rc=0, no compile errors). The unit tests then started (build.sh -> unit.DONE); census/chain.sh waits on unit.DONE. Step 1 of "Remaining" applies only if unit.DONE shows a non-zero rc.
