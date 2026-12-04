@@ -26,6 +26,10 @@ divergence, enum gap, or contract failure; **696** scenarios passed.
 `build/scratch/wf-ponder-bloom-feat-regression.out`. Next: batch this
 source with subsequent Worldfire fixes, then queue-head rebase, reference
 scan, target-limited Release build and standalone smoke before landing.
+An exploratory first-Song bank for seed `30193361` T4 (Vents red,
+Bazaar red, Bloom blue inside the payment) was discarded: exact off/on
+stayed **4→4** APPLY-DROPs. Its source has been removed; the next fix
+needs a different payment path or a different plan scope.
 
 **Fresh post-Brainstorm/Ponder/Bloom Worldfire mana block (2026-12-04):**
 Official games **191000–195999** on source tree `cd7b34b474ea`
