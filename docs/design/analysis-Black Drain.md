@@ -144,6 +144,15 @@ Worktree: `.claude/worktrees/black-drain` (`wip/black-drain`), started 2026-12-0
   * OPEN USER QUESTIONS: 5i discard draft approval (as built, with group 4 tightened) + Liliana above or below the
     threats. ANSWERED: agent defaults approved ("2. Yes, that sounds fine to me.").
 
+- 2026-12-04 ~15:40 UTC CHECKPOINT (supersedes the ~18:00-labelled one above; resume here):
+  * LANDED 03695b4d3 on phase-1-2-deck-analyzer (39 commits: deck, rows, GT, Exquisite Blood wiring, removal prune
+    + 3 amendments, discard buckets, cast order rev 4, Toxic Deluge, verify_deck GATE PASS). Lease smoke 275/275
+    byte-identical; check_gt_logs consistent. Windows CI watch running.
+  * OPEN USER QUESTIONS: (1) Thoughtseize before Hymn (cast order rev 4 has Hymn first; it is the one GT persist);
+    (2) the three prune amendments (Divinity Vapors, Deluge undying, edict set-up), default ON pending; (3) discard
+    buckets as built + Liliana above/below the threats; (4) Consuming Vapors as a state-gated viewer type.
+  * NEXT: Stage 6 report; on USER answers, adjust levers / order, A/B if needed, re-accept Black Drain GT.
+
 ## Deck
 
 60 cards, mono-black: 23 Swamp, 4 Dark Ritual, 1 Sol Ring; 3 Geralf's Messenger, 4 Gray Merchant of
