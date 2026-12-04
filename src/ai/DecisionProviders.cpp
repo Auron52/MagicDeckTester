@@ -29441,9 +29441,16 @@ static bool BlackDrainLifegainPayoffAvailable(const GameState& s, int me)
 bool BlackDrainProvider::OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const
 {
     if (!BlackDrainPruneLive()) { return true; }
-    // Toxic Deluge: only Wurm out AND an opponent creature (USER 2026-12-04; see the class comment).
+    // Toxic Deluge: Wurm out AND an opponent creature (USER 2026-12-04; see the class comment) -- or, under
+    // MTG_BLACKDRAIN_DELUGE_UNDYING (default ON), an own counterless undying creature: the USER's undying exception
+    // for the kill spells ("True, killing Geralfs may be a real play to consider.") applied to the sweep, which kills
+    // every counterless Messenger at once (each returns and drains 2). The held-out A/B found it: with the strict rule
+    // the prune lost 28 games to 10 on std (7400001+), and every one of 6 replayed losses was a Deluge X=2 re-drain.
     if (def.params.pay_x_life_all_creatures_minus_x)
     {
+        static const bool s_undying = EnvOn("MTG_BLACKDRAIN_DELUGE_UNDYING", true);
+        if (heurarm::Flag(heurarm::BLACKDRAIN_DELUGE_UNDYING, s_undying) && BlackDrainOwnUndyingRedrain(s, controller))
+        { return true; }
         if (!BlackDrainWurmOut(s, controller)) { return false; }
         for (const Permanent& p : s.battlefield)
         {
@@ -29601,7 +29608,7 @@ BdShedPlan BdBuildShedPlan(const GameState& s)
         else if (p.cast_target_player_sacrifices_creature)        { k = (payoff || redrain) ? 2 * 100 : 0; }
         else if (p.discard_target_player_random > 0 || p.discard_target_player_chosen_nonland > 0)
                                                                   { k = (watcher || watcher_hand) ? 2 * 100 : 0; }
-        else if (p.goldfish_inert)                                { k = (wurm && opp_creature) ? 2 * 100 : 0; }
+        else if (p.goldfish_inert)                                { k = ((wurm && opp_creature) || redrain) ? 2 * 100 : 0; }
         else if (p.upkeep_draw > 0)                               { k = 3 * 100; }
         else if (d->card.HasType(CardType::Planeswalker))       { k = 4 * 100; }
         else if (p.opp_loses_life_gain_that_much)

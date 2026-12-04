@@ -256,6 +256,10 @@ TEST_CASE("Toxic Deluge provider gate: BlackDrainProvider offers it only with Wu
     s.m_provider = &bd;
     TdHand(s, "Toxic Deluge");
     TdPut(s, "Geralf's Messenger");            // 3/2
+    // Default (MTG_BLACKDRAIN_DELUGE_UNDYING on): a counterless undying Messenger is the USER's re-drain exception,
+    // so the sweep is offered without Wurm (X = 2 kills it; it returns and drains 2).
+    CHECK(DelugeXs(s) == std::vector<int>{0, 2});
+    heurarm::t_arm[heurarm::BLACKDRAIN_DELUGE_UNDYING] = 0;    // the strict rule: Wurm + an opponent creature only
     CHECK(DelugeXs(s).empty());                // no Wurm, no opponent creature
     TdPut(s, "Flinthoof Boar", 1);
     CHECK(DelugeXs(s).empty());                // an opponent creature, no Wurm
@@ -277,6 +281,7 @@ TEST_CASE("Toxic Deluge provider gate: BlackDrainProvider offers it only with Wu
     CHECK(DelugeXs(t).empty());
     CHECK(bd.CastsModelledInertCard(TdDef("Toxic Deluge")));
     CHECK_FALSE(bd.CastsModelledInertCard(TdDef("Memory Lapse")));
+    heurarm::t_arm[heurarm::BLACKDRAIN_DELUGE_UNDYING] = -1;
 }
 
 TEST_CASE("Toxic Deluge: the Cyclone provider and the default provider never cast it")

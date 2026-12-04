@@ -383,6 +383,30 @@ Built: `MTG_BLACKDRAIN_REMOVAL_PRUNE` (heurarm slot, DEFAULT ON per the ruling; 
 Asked: Doom Blade / Thoughtseize / Hymn to Tourach / Tourach modelled faithfully; a rebound Consuming Vapors
 beyond the search horizon targets the opponent. USER, verbatim: *"2. Yes, that sounds fine to me."*
 
+## Held-out A/B of the integrated Black Drain heuristics (2026-12-04, tree 8781bee39)
+
+One pooled batch, four arms innermost (rotated per chunk), d5 b20, FRESH held-out seeds 7400001+ (std, 40 x 100) /
+7900001+ (2HG, 15 x 100; the first prune A/B's seeds were not reused because the amendments were designed from
+them). Unwon scored 9. `build/scratch/bd-ab/all/`. Delta = arm - all-ON (positive = the feature HELPS).
+
+| arm vs all-ON | std n=4000 | 2HG n=1500 |
+|---|---|---|
+| removal prune =0 | -0.0045 (se 0.0015); ON faster 10 / slower **28** | -0.0027 (se 0.0034); 11 / 15 |
+| discard buckets =0 | +0.0020 (se 0.0007); 8 / **0** | +0.0033 (se 0.0018); 4 / 0 |
+| cast order =0 | +0.0003 (se 0.0003); 1 / **0** | +0.0013 (se 0.0009); 2 / 0 |
+
+all-ON means: std 5.8608, 2HG 6.2240.
+
+* **Discard buckets and cast order: clean gains** (never slower on 5,500 games each).
+* **The prune REVERSED** (it was +0.0047 faster before Toxic Deluge was modelled). Six replayed prune-slower games
+  (`build/scratch/bd-ab/prune-rc2/`): in EVERY one the prune-off arm casts **Toxic Deluge at X=2 in main 2, killing
+  our own counterless Geralf's Messengers**; each returns through undying and drains 2 (7410051: two Messengers,
+  opponent 4 -> 0, T4 instead of T5). The Deluge gate had only the USER's Wurm case; the USER's undying exception
+  for kill spells (*"True, killing Geralfs may be a real play to consider."*) was not applied to the sweep, which was
+  implemented after it. AMENDED: `MTG_BLACKDRAIN_DELUGE_UNDYING` (default ON, pending the USER) offers Deluge with
+  an own counterless undying creature. Re-measure on fresh seeds 7500001+ / 8000001+ (arms on / strict / noprune):
+  `build/scratch/bd-ab/deluge/`.
+
 ## Approved deferrals
 
 - Phyrexian Obliterator's damage-dealt trigger. USER 2026-12-04, verbatim: *"Obliterator is less of an
