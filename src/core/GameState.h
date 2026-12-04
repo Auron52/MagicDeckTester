@@ -719,6 +719,21 @@ struct GameState
     //     from the job's "ctrl_block" field and constant for the whole game (search and rollouts included, so the
     //     goldfisher's lookahead sees blocks): nothing to fold. Read once per combat by ResolveCombatDamage.
     std::uint8_t             ctrl_block                   = 0;
+    //   ctrl_perms / ctrl_val_* / ctrl_zt_src -- OUR PERMANENTS AS OBJECTS (control-mode v5 Q5; harness doc section 13).
+    //     ctrl_perms: 1 once the harness has put a `perm` or `body` of ours onto the battlefield (0 in every goldfish
+    //     game, so every target pick that reads the tiers is byte-identical there). ctrl_val_num[i] / ctrl_val_tier[i]
+    //     (i < ctrl_val_n): the harness's value tier of one of our permanents for the goldfisher's removal
+    //     (ctrlperm::Value: 3 = a piece of a live lock / loop, 2 = a live Wave or "until it leaves" exile source,
+    //     1 = the Sterling Grove shielding others or the Opalescence animating a body; an unlisted permanent is 0). ctrl_zt_src: card numbers of the
+    //     `zero_toughness` lock's source permanents (0 = none); the lock holds only while each is on the battlefield
+    //     (ctrlperm::ZtSourcesPresent), so destroying Enchanted Evening or Opalescence ends it AT ONCE, in the search
+    //     too. Written only by the real game's injection hook points, like ctrl_zt; the derived liveness reads the
+    //     battlefield, which every state key already folds.
+    std::uint8_t             ctrl_perms                   = 0;
+    std::uint8_t             ctrl_val_n                   = 0;
+    std::uint8_t             ctrl_val_tier[6]             = {};
+    std::int32_t             ctrl_val_num[6]              = {};
+    std::int32_t             ctrl_zt_src[2]               = {};
     // Extra turns are taken in reverse creation order (CR 500.7). Zero names our player;
     // one names the passive opponent. Keep the old own-turn count for the existing search
     // gates and for scenario states that install pending_extra_turns directly.

@@ -56,6 +56,9 @@ enum class Kind : std::uint8_t
                     // first combat: the driver's clairvoyant block sweep (design 5.6.1 step 3). Needs ctrl_block.
     Attack,         // attack:R:M -- the gauntlet attacks with its candidate list minus hold-mask M at round R's first
                     // real-game declaration: the driver's clairvoyant ATTACK sweep (design 5.6.1, Step 4 revised).
+    Perm,           // perm:R-R2:MV[:hexproof][:grove]:id=N:name=X -- a NON-creature enchantment of OURS (the passive
+                    // opponent's) from round R to R2: a target for the goldfisher's artifact / enchantment removal
+                    // (control-mode v5 Q5; harness doc section 13). Removing it cuts every effect whose `src=` needs it.
 };
 
 // How a `wave` spends its fade counters at an application point (USER 11-28: "the decision to exile or not is not
@@ -106,6 +109,17 @@ struct Effect
     int         body_power = 0;          // body: power / toughness
     int         body_tough = 0;
     std::vector<int> body_kws;           // body: Keyword values (core/Card.h) it has
+    // OUR PERMANENTS AS OBJECTS (control-mode v5 Q5; harness doc section 13).
+    int         id        = 0;   // perm / body: the control game's card number of the permanent it stands for (0 = none)
+    int         perm_mv   = 0;   // perm: its mana value
+    bool        hexproof  = false;   // perm / body: shroud from a Sterling Grove of ours -- in force only while a `grove`
+                                     // permanent of ours is on the battlefield (re-synced at every hook point)
+    bool        grove     = false;   // perm / body: this permanent IS the Sterling Grove (grants that shroud)
+    // src=a,b|c: the permanents this effect needs. '|' separates REQUIRED groups, ',' alternatives within a group (two
+    // Opalescences: either keeps the loop). A group none of whose ids the goldfisher has removed always holds (so a
+    // schedule whose `perm`/`body` parts were dropped behaves as before); a group with a removed id holds only while
+    // another of its ids is on the battlefield.
+    std::vector<std::vector<int>> src;
     std::string text;            // the effect as written, echoed in every log line
 };
 
