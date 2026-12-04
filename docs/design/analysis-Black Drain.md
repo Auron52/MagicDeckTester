@@ -80,8 +80,9 @@ Worktree: `.claude/worktrees/black-drain` (`wip/black-drain`), started 2026-12-0
     Drain.cod" --write-ledger`; (6) land: `push_queue.py join` -> wait -> rebase origin -> rebuild -> unit +
     smoke (`MTG_PGO=0`) -> check_gt_logs -> `land`; GT moves only if the Blood wiring moves Black Drain play
     (accept smoke/regression for blackdrain if so); (7) watch Windows CI; (8) Stage 6 report.
-  * OPEN USER QUESTIONS (repeat in the final message): cast order (Bond / Blood / Tourach before their feeders;
-    seeds 72015 + Merchant-before-Bond); 5i discard bucket DRAFT (section above) for approval; agent defaults
+  * OPEN USER QUESTIONS (repeat in the final message): cast order -- USER 2026-12-04 VERBATIM: "We should write up a
+    full cast order. I agree with the orderings you mentioned, but I want to review an entire order with one item on
+    each line." Full draft: `docs/design/blackdrain-cast-order-2026-12-04.md` (awaiting review; build + A/B after); 5i discard bucket DRAFT (section above) for approval; agent defaults
     (Doom Blade / Thoughtseize / Hymn / Tourach faithful; Thirst may target our Liliana; rebound Vapors beyond
     the horizon targets the opponent; own-destroy prune default = none).
 
