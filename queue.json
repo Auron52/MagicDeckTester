@@ -1,13 +1,3 @@
 {
- "entries": [
-  {
-   "branch": "wip/black-drain",
-   "head_since": "2026-12-04T15:16:04Z",
-   "heartbeat": "2026-12-04T15:38:09Z",
-   "host": "550a08fdc1f3",
-   "id": "550a08fdc1f3:wip/black-drain",
-   "joined": "2026-12-04T14:44:34Z",
-   "note": ""
-  }
- ]
+ "entries": []
 }
