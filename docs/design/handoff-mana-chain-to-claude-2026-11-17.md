@@ -1,5 +1,28 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Second-Song floating-blue trial (2026-12-04 04:10 UTC, in progress):**
+Branch `wip/wf-order-plus-double-song-blue` in
+`.claude/worktrees/wf-song-halberdier-brainstorm-order` adds commits
+`d9ff02898` and `faf7d7d4f` atop the fully validated, queued
+Brainstorm-before-Ponder branch `a647107b8`. The default-on
+`MTG_WF_DOUBLE_SONG_FLOAT_BLUE` payment trial protects one floating blue
+when a second Worldfire Seething Song can use red mana for its generic cost,
+an Island is ready, Needle is tapped, and two blue cantrips are visible.
+Focused payment test passed **31/31** assertions; the combined ordering and
+payment source passed its focused ordering test **64/64** assertions. Exact
+Release same-binary payment off/on with ordering on moves seed `30163403`
+T4 **6→0** and seed `30160050` T5 **13→7**, with no gaps, unmodeled
+choices, or caps. The combined source tree is
+`4f037a9f4ab900133f6b551541495c64a7f9e9c7`; its Worldfire PGO build
+and fitted/independent comparisons are underway. Its parent ordering fix
+is still behind an active push-queue head. Do not land this payment trial
+until both pooled oracle comparisons and the full regression/viewer/unit
+gates pass on the combined source. An earlier standalone payment prototype
+removed exactly six fitted and six independent flags with zero added, but
+its pooled gate showed one extra Treefolk digest failure; a single-job
+rerun matched the expected digest both with payment off and on. Recheck
+that row in the combined full gate.
+
 **Brainstorm-before-Ponder two-cantrip candidate (2026-12-04 01:26 UTC):**
 The fresh 161000–165999 ledger landed as `de23aa599`. Branch
 `wip/wf-double-song-blue-bank` in `.claude/worktrees/wf-double-song-blue-bank`
