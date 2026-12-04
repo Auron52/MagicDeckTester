@@ -217,6 +217,52 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
     return changed;
 }
 
+namespace
+{
+struct RaceAtk { int pow; bool fly; };
+struct RaceBlk { int tough; bool reach; };
+
+// Turns for `atks` to take `life` to 0 when the defender, every turn, puts one of `blks` in front of the biggest
+// attacker it can legally block (a flier only by a flier / reach). A blocker that survives that attacker (toughness >
+// power) stays for the next turn; one that does not is used up (a chump). Untapping is assumed on both sides. This is
+// a LEAF estimate only: it prices a creature kept on the board as a future chump, which a plain power race does not.
+int ChumpAwareTurns(long long life, std::vector<RaceAtk> atks, std::vector<RaceBlk> blks)
+{
+    constexpr int kInf = 1000;
+    if (life <= 0) { return 0; }
+    long long total = 0;
+    for (const RaceAtk& a : atks) { total += a.pow; }
+    if (total <= 0) { return kInf; }
+    std::sort(atks.begin(), atks.end(), [](const RaceAtk& x, const RaceAtk& y) { return x.pow > y.pow; });
+    for (int t = 1; t <= 60; ++t)
+    {
+        long long dmg = total;
+        for (const RaceAtk& a : atks)
+        {
+            // The smallest blocker that survives it, else the smallest one that can block it at all (used up).
+            int pick = -1;
+            bool survives = false;
+            for (int b = 0; b < static_cast<int>(blks.size()); ++b)
+            {
+                const RaceBlk& k = blks[static_cast<std::size_t>(b)];
+                if (a.fly && !k.reach) { continue; }
+                const bool sv = k.tough > a.pow;
+                if (pick < 0 || (sv && !survives)
+                    || (sv == survives && k.tough < blks[static_cast<std::size_t>(pick)].tough))
+                { pick = b; survives = sv; }
+            }
+            if (pick < 0) { continue; }
+            dmg -= a.pow;
+            if (!survives) { blks.erase(blks.begin() + pick); }
+            break;   // one block per turn
+        }
+        life -= dmg;
+        if (life <= 0) { return t; }
+    }
+    return kInf;
+}
+}  // namespace
+
 LeafScore DefenderLeaf(const GameState& s)
 {
     const int att = s.active_player_index;
@@ -225,24 +271,30 @@ LeafScore DefenderLeaf(const GameState& s)
     const Player& me  = s.players[static_cast<std::size_t>(def)];
     const Player& opp = s.players[static_cast<std::size_t>(att)];
     if (me.HasLost()) { return r; }
-    long long my_pow = 0, opp_pow = 0, my_mat = 0, opp_mat = 0;
+    long long my_mat = 0, opp_mat = 0;
+    std::vector<RaceAtk> my_atk, opp_atk;
+    std::vector<RaceBlk> my_blk, opp_blk;
     for (const Permanent& p : s.battlefield)
     {
         if (!CreatureNow(p)) { continue; }
         const int pw = std::max(0, CombatPowerOf(p, s));
         const int tg = std::max(0, LethalToughness(p, s) - p.damage);
-        if (p.controller_index == def) { my_pow += pw; my_mat += pw + tg; }
-        else                           { opp_pow += pw; opp_mat += pw + tg; }
+        if (tg <= 0) { continue; }   // lethally damaged: gone at the next state-based check
+        const bool fly = ctrlblock::HasFlying(p, s);
+        const RaceAtk a{ pw, fly };
+        const RaceBlk b{ tg, fly || ctrlblock::HasReach(p, s) };
+        if (p.controller_index == def) { my_mat += pw + tg; if (pw > 0) { my_atk.push_back(a); } my_blk.push_back(b); }
+        else                           { opp_mat += pw + tg; if (pw > 0) { opp_atk.push_back(a); } opp_blk.push_back(b); }
     }
     constexpr int kInf = 1000;
-    const auto turns = [](long long life, long long pow) -> int
-    { return life <= 0 ? 0 : pow > 0 ? static_cast<int>((life + pow - 1) / pow) : kInf; };
-    const int t_me  = turns(opp.life, my_pow);    // I attack next
-    const int t_opp = turns(me.life, opp_pow);
+    const int t_me  = ChumpAwareTurns(opp.life, my_atk, opp_blk);   // I attack next
+    const int t_opp = ChumpAwareTurns(me.life, opp_atk, my_blk);
     const bool win = t_me < kInf && t_me <= t_opp;
     r.tier     = win ? 2 : 1;
     r.clock    = win ? -t_me : t_opp;
-    r.material = (static_cast<long long>(me.life) - opp.life) + my_mat - opp_mat;
+    r.clock2   = win ? t_opp : -t_me;
+    r.board    = my_mat - opp_mat;
+    r.life     = static_cast<long long>(me.life) - opp.life;
     return r;
 }
 
