@@ -128,6 +128,87 @@ Keep-table asymmetry on every row: the opponent has a keep table, EE has none.
   cost nothing measurable and move little at S1's fidelity; that is consistent with the USER's ruling (search them,
   prune the obvious cases) and is no argument against it.
 
+## 3b. Why EE loses: root cause of 40 sampled B losses
+
+Method (2026-12-04, sixth agent). 40 of exp2's 925 B-arm EE losses, sampled per opponent with a fixed seed
+(`build/scratch/duel/lossrc/pick.py`, seed 20261204): stompy 7, burn 6, merfolk 6, critter 6, elementals 6, spirits 3,
+dragons 3, antilife 3. Each was re-played with a FULL per-side trace (a new diagnostic: `mtg --batch --game-trace-dir D`
+now makes each duel side keep a full GameLogger and write `<job>_gi<g>_{A,B}.{json,txt}`; the mulligan is then computed
+on the side thread, which the sharing identity gate showed changes nothing). All 40 re-played duels have EXACTLY
+exp2's digests, winners and rounds. Renderer: `build/scratch/duel/lossrc/summ.py <job>...` (per turn: actions, hand,
+own board, the opponent's projected board, life); self-damage tally: `lossrc/selfdmg.py`.
+
+Categories (one primary per game):
+* **(i) passive-opponent lookahead -- an answer was there and went unused** (what the R arm addresses). EE held a
+  castable Parallax Wave / Oblivion Ring / the Enchanted Evening + Calming Verse wipe, or had a Wave on the
+  battlefield with fade counters, and instead spent its mana on goldfish development (Wild Growth, Utopia Sprawl,
+  Enchantress's Presence, Exploration, Idyllic Tutor), cast the goldfish combo half (EE, Opalescence), ATTACKED with
+  its only blockers, or exiled one attacker of several -- while the opponent's visible board was its death.
+* **(ii) the opponent developed a kill the public board did not show**: Natural Order / Craterhoof / World War Hulk
+  into Worldspine Wurm the turn it attacks; burn spells. No public-board lookahead sees these.
+* **(N) no answer castable in time**: the threat was visible but EE's hand and mana held nothing that stops it.
+* **(iii) keep / mana**: stuck on 2-3 lands, or a mulligan to 5.
+* **(E) the opponent's enchantment removal** (Reverent Silence, Fiery Justice): the weakness the USER names.
+
+| opponent | n | (i) clear | (i) weak | (ii) | (N) | (iii) | (E) | survive the kill without own land damage |
+|---|---|---|---|---|---|---|---|---|
+| stompy | 7 | 2 | 0 | 5 | 0 | 0 | 0 | 4 |
+| burn | 6 | 0 | 0 | 6 | 0 | 0 | 0 | 6 |
+| merfolk | 6 | 2 | 2 | 0 | 1 | 1 | 0 | 1 |
+| critter | 6 | 2 | 1 | 0 | 2 | 1 | 0 | 2 |
+| elementals | 6 | 5 | 0 | 0 | 1 | 0 | 0 | 5 |
+| spirits | 3 | 2 | 1 | 0 | 0 | 0 | 0 | 1 |
+| dragons | 3 | 1 | 1 | 0 | 0 | 1 | 0 | 2 |
+| antilife | 3 | 0 | 0 | 0 | 1 | 0 | 2 | 0 |
+| **all** | **40** | **14** | **5** | **11** | **5** | **3** | **2** | **21** |
+
+Example games (job names in exp2; replay any with the manifest in `lossrc/`):
+* (i) `B__elementals__e123_g04`: T4 EE casts Wave and exiles ONE Flamekin Harbinger, leaving Brushfire Elemental and
+  Mossborn Hydra with four fade counters unused; dies next turn at -1 to 15. `e154_g13`: holds Wave from T1, T3 has 4
+  mana and casts Enchantress's Presence at 7 life facing four elementals; dies at 0. `e164_g15`: T3 casts Enchanted
+  Evening (the goldfish line, Verse next turn) instead of Wave; dies at -2 before the Verse. `e147_g14`: T4 casts
+  Opalescence and attacks with both Presences (its only blockers) holding Wave; dies at -1.
+* (i) `B__merfolk__e176_g13`: holds Oblivion Ring T2-T3 and casts Sterling Grove / Presence at 8 life facing Lord of
+  Atlantis; dies at -1. `e096_g17`: casts Wave on T2, never activates it, dies at -11 with five counters.
+* (i) `B__critter__e120_g07`: Wave in hand from T1, cast T4 and never activated against Serra Ascendant; ORing held;
+  dies at -4. `e172_g07`: at 1 life attacks with every Opalescence creature holding ORing and Verse.
+* (i) `B__spirits__e085_g18`: EE is on the battlefield and Verse in hand (the one-sided wipe), 7 mana; casts Wave +
+  Idyllic Tutor, does not activate Wave, dies at -9. `B__stompy__e001_g04`: Wave on the battlefield with counters,
+  casts Calming Verse instead of exiling Worldspine Wurm; dies at exactly 0.
+* (ii) `B__stompy__e017_g08`, `e041_g08`: two Natural Orders on round 3 into Craterhoof + Ghalta, 23 damage from a
+  board of three mana elves. Burn: all six die on round 3-4 mostly to spells (Bolt, Shard Volley, Skullcrack).
+* (N) `B__critter__e199_g18`: two Enchanted Evenings and no Verse. (iii) `B__critter__e004_g09`: two lands.
+  (E) `B__antilife__e025_g18`: Reverent Silence destroys EE's whole board.
+
+Findings that cut across the categories:
+* **Own land damage decides about half of the losses.** EE pays 3.6 life on average to its own fetches and shock lands
+  by round 3-4 (always Temple Garden untapped: 1 for the fetch + 2 for the shock, typically 3 on turn 1). In 21 of 40
+  losses EE would have survived the killing attack without it (all six burn losses died at 0 to -5). In goldfish life
+  is free, and EE's provider does not offer the tapped shock (USER ruling 2d; plan 6 item 9). It does not turn many of
+  these into wins by itself (EE's kill turn is 6-7), but it buys the turn a lock piece needs.
+* **CHANNEL DEFECT (fixed in the worktree, not in the frozen exp3 binary): a Parallax Wave exile or a bounce of a
+  projection crossed as DESTROY.** Projections are numbered from 700000, above the spawn base 500000, and every engine
+  "is this a token" test of the form `is_token || number >= kFirstOppSpawnNumber` read a projection as a spawn, so
+  `FadeExilePermanent` / `ReturnPermanentToOwnersHand` made it cease to exist and `Diff` reported "gone without a
+  trace". In the owner's state the creature then died: dies triggers fired (Worldspine Wurm's three 5/5 tramplers,
+  `B__stompy__e132_g03`), the card went to the graveyard, and a Wave exile never came back when the Wave left (which
+  mostly FAVOURS EE). Fix: `GameState::IsSpawnNumber` (500000 <= n < 700000) at the 11 token tests; unit test "the
+  engine's own exile and bounce of a projection cross as exile and bounce". Oblivion Ring's exile was unaffected.
+* **Held fetchlands (missed land drops).** In 3 of 40 EE skipped a land drop while holding a fetchland
+  (`critter__e004` T2, `elementals__e123` T2, `critter__e199` T3); in `e123` that delayed Wave by a turn. Likely the
+  accepted clairvoyance (EE sees its library order; a fetch shuffles it), so it is an engine-model artifact that
+  matters more in a duel. Not yet root-caused.
+* **The keep-table asymmetry is not what decides these games**: EE's kept-hand size barely moves its duel win share
+  (all 1,300 B duels: 7 cards 29%, 6 cards 30%, 5 cards 26%), and only 3 of 40 losses are keep / mana losses. Its
+  size is measured by the Bnk arm in exp3.
+
+Reading: about half of the losses (19 of 40; 14 clear) are the passive-opponent lookahead, which R tests. About a
+quarter (11) are kills no public-board model can see (Stompy's Natural Order, Burn's spells); these need an opponent
+that DEVELOPS in the lookahead (spec 2.4: the sidecar clock on a seeded guess of its hand) and, for Wave, an
+instant-speed response window (plan 6 item 7). Note that R's opponent model attacks with the CURRENT board only, so
+it misses (i) games whose lethal needed one more creature or a landfall pump (`elementals__e154`: Akoum Hellhound's
+landfall) -- exp3 measures how many it catches.
+
 ## 4. (c) Predictability from EE's solo game, and the cheap score
 
 Target: arm B's EE win (by 12) per pair; models fitted offline and scored HELD OUT by EE game (10 folds).
@@ -157,7 +238,31 @@ Target: arm B's EE win (by 12) per pair; models fitted offline and scored HELD O
 
 ## 5. The RSS growth
 
-INVESTIGATION IN PROGRESS (2026-12-04 ~20:45 UTC; state and next steps in `logs/duel/duel-s1-handoff.md`).
+STATE (2026-12-04 ~21:30 UTC, sixth agent): the growth is caused by the THREAD CHURN; a per-worker side-thread pool
+removes it with identical play; the exact owner is not yet named.
+
+* **Thread churn, not the allocator, not the duel's own data.** One-thread probe (`build/scratch/duel/poolprobe/`,
+  `duelleak` Merfolk vs Goblins d3, 20 duels, live heap after each duel): fresh threads per duel (the shipped route)
+  grow +1.2 MB per duel, 18.9 -> 42.6 MB under jemalloc (`stats.allocated`) and 18.2 -> 45.9 MB under glibc malloc
+  (`mallinfo2().uordblks`, `duelleak_glibc`). So it is NOT jemalloc accounting. With the pool
+  (`MTG_DUEL_THREAD_POOL`, below) the heap moves with what the live threads' caches hold (27-65 MB) and shows no trend
+  (39.7 MB after 20 duels). All 20 duels have the same winner and round with and without the pool, and every exit-time
+  cache counter (`[rollout-game-cache]`, `[solve-memo]`, `[game-line-cache]`, `[inwin-cache]`, ...) is identical.
+  (exp2/exp3 sides run EE at d5 b20, whose per-thread caches are far larger: ~16 MB per duel in the 24-thread heap diff.)
+* **Re-reading the valgrind run** (`tlsprobe/vg.txt`, 2 duels d2): "0 still reachable" was not "released at exit":
+  4.35 MB in 57K blocks are "possibly lost" (in use at exit, only interior pointers left), from the side threads'
+  search code (manaoracle PayOption copies, CollectActions, plan enumeration, FSLineWin, SolveWithLookahead,
+  PayRefineSnap, McTier1Insert). Many different caches, one common fate: they outlive their thread and are never
+  freed. The lead is thread_local storage whose destructors did not run (its interior pointers survive in the cached
+  thread stack). Not proven.
+* **The fix built (worktree, not in the frozen exp3 binary): `MTG_DUEL_THREAD_POOL`, DEFAULT ON** (`=0` restores a
+  fresh thread per side). Each calling batch worker keeps its finished side threads (at most 3: two sides plus a
+  computed mulligan) and hands them to its next duel, which is exactly what a goldfish worker does game after game: every
+  per-game cache is cleared at the start of the side's game (HandleMulligan, or the shared mulligan's explicit
+  `TurnSolver::ClearPerGameCaches`). Owed before trusting it at scale: the duel identity gate on the new binary
+  (sharing manifest, `scripts/duel_ident.py`) and the 24-thread RSS probe (`rss_probe.sh`, after exp3 frees the box).
+* NEXT to name the owner (not needed for the fix): valgrind with `-g` on 5 duels pool off vs on, compare the
+  possibly-lost stacks; break on `__call_tls_dtors` in a side thread to see whether the caches' destructors run.
 * The allocator is **jemalloc** (linked by CMake), so glibc arena retention is ruled out. jemalloc's own stats on a
   24-thread duel batch (`build/scratch/duel/rss1/noshare`) at 7 min: allocated 9.2 GB, resident 10.2 GB: the growth
   is LIVE allocations, not fragmentation.

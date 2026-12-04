@@ -49,6 +49,10 @@ struct DuelConfig
     int max_turns = 15;        // rounds; unresolved after this many = not won
     long long abandon_units = 0;   // per-side work ceiling (0 = none)
     bool log = false;          // print [duel-msg] / [duel-block] / [duel-turn] lines
+    // DIAGNOSTIC (mtg --batch --game-trace-dir D): each side keeps a FULL GameLogger and writes
+    // <D>/<job>_gi<gi>_<side>.json + .txt (its ActionLines) at the end. The digest is folded identically in a full
+    // logger, so play is unchanged; the mulligan is not shared in this mode (a shared entry carries a digest-only log).
+    std::string trace_dir;
     const char* job = "";
 };
 

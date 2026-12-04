@@ -317,7 +317,7 @@ void SeaCreaturesProvider::RestrictExileLibraryLandsMenu(const GameState& s, int
 static bool SagaStealVanilla(const Permanent& p)
 {
     if (!(p.card.IsCreature() || p.is_animated) || p.is_animated) { return false; }
-    const bool spawn = p.card.m_number >= GameState::kFirstOppSpawnNumber;
+    const bool spawn = GameState::IsSpawnNumber(p.card.m_number);
     const bool plain_token = p.is_token && p.def_absent && p.card.m_keyword_mask == 0;
     if (!spawn && !plain_token) { return false; }
     return TotalCountersOn(p) == 0 && p.damage == 0 && p.temp_power_bonus == 0 && p.temp_tough_bonus == 0;

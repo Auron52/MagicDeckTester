@@ -776,7 +776,7 @@ void ApplyBoard(GameState& s, int k, const Effect& e, bool& changed, const char*
     {
         const int bi = FindBf(s, num);
         was_token.push_back(bi >= 0 && (s.battlefield[static_cast<std::size_t>(bi)].is_token
-                                        || num >= GameState::kFirstOppSpawnNumber));
+                                        || GameState::IsSpawnNumber(num)));
     }
     if (!nums.empty())
     {
@@ -1179,7 +1179,7 @@ void ApplyWave(GameState& s, int k, const Effect& e, const char* point, bool& ch
         const WaveCand& c = rank.front();
         const int bi = FindBf(s, c.num);
         const bool token = bi >= 0 && (s.battlefield[static_cast<std::size_t>(bi)].is_token
-                                       || c.num >= GameState::kFirstOppSpawnNumber);
+                                       || GameState::IsSpawnNumber(c.num));
         ResolveCastTriggerTargets(s, 1 - me, "Control effect", { c.num }, /*destroy=*/false);
         const bool left = FindBf(s, c.num) < 0;
         nums.push_back(c.num);

@@ -423,6 +423,14 @@ struct GameState
     // all as "#0". A base of their own so the token ids above are untouched; both spawn sites draw
     // from it in the same order (lockstep). Orchard Spirits are real tokens and use the counter above.
     static constexpr int     kFirstOppSpawnNumber  = 500000;   // a spawn is a TOKEN (is_token is not set on it)
+    // DUEL PROJECTIONS (src/duel/DuelChannel.h kProjBase) are numbered from here: the other side's permanents, mirrored.
+    // A projection is a token exactly when its owner's permanent is one (Permanent::is_token is copied), so it must NOT
+    // read as a spawn: before 2026-12-04 the ">= kFirstOppSpawnNumber" token tests made every projection "cease to
+    // exist" when exiled or bounced, and the duel channel then crossed a Parallax Wave exile / a bounce as a DESTROY
+    // (dies triggers in the owner's state: Worldspine Wurm's three 5/5s). Goldfish and control states hold no number
+    // this high (spawns stay far below it), so the narrowing is inert there.
+    static constexpr int     kDuelProjectionBase   = 700000;
+    static constexpr bool    IsSpawnNumber(int n) { return n >= kFirstOppSpawnNumber && n < kDuelProjectionBase; }
     int                      next_opp_spawn_number = kFirstOppSpawnNumber;
     int                      consecutive_passes           = 0;
     int                      turn_number                  = 0;

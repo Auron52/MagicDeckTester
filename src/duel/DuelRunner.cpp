@@ -9,10 +9,13 @@
 #include "../core/GameSetup.h"
 #include "../core/DuelHooks.h"
 #include "../core/SpellEffects.h"
+#include "../core/EnvFlags.h"
 #include "../runner/GoldFishRunner.h"
 #include <condition_variable>
 #include <cstdio>
 #include <exception>
+#include <filesystem>
+#include <fstream>
 #include <functional>
 #include <mutex>
 #include <optional>
@@ -84,6 +87,32 @@ private:
     std::thread m_th;   // last: started after every member above exists
 };
 
+// SIDE-THREAD POOL (MTG_DUEL_THREAD_POOL, DEFAULT ON; =0 restores a fresh thread per side; 2026-12-04). A fresh
+// SideThread per duel side (and per computed mulligan) churns 2-3 threads per duel, and every discarded thread leaves
+// its search-cache memory behind: measured on one thread (Merfolk vs Goblins d3, 20 duels) the live heap grows
+// +1.2 MB per duel under jemalloc AND under glibc malloc (so it is not allocator accounting), while with the pool it
+// stays flat with byte-identical play (every duel's winner, round and every cache counter equal). The owner is not
+// named yet (valgrind: the bytes are never freed, only interior pointers remain: thread_local storage whose
+// destructors did not run is the lead). A goldfish batch never shows it because its workers live for the run. With the pool on, each calling (batch worker)
+// thread keeps its finished side threads and hands them to its next duel, exactly like a goldfish worker that plays
+// game after game: every per-game cache is cleared at the start of the side's game (HandleMulligan, or the shared
+// mulligan's explicit TurnSolver::ClearPerGameCaches), the same contract a reused goldfish worker relies on.
+bool ThreadPoolOn() { static const bool v = EnvOn("MTG_DUEL_THREAD_POOL", true); return v; }
+thread_local std::vector<std::unique_ptr<SideThread>> t_side_pool;
+struct PooledThread
+{
+    std::unique_ptr<SideThread> p;
+    PooledThread()
+    {
+        if (ThreadPoolOn() && !t_side_pool.empty()) { p = std::move(t_side_pool.back()); t_side_pool.pop_back(); }
+        else { p = std::make_unique<SideThread>(); }
+    }
+    ~PooledThread() { if (ThreadPoolOn() && p) { t_side_pool.push_back(std::move(p)); } }
+    PooledThread(const PooledThread&) = delete;
+    PooledThread& operator=(const PooledThread&) = delete;
+    void Run(const std::function<void()>& f) { p->Run(f); }
+};
+
 struct BlockCtx
 {
     bool unlimited = false;
@@ -133,7 +162,7 @@ ctrlblock::Plan BlockHook(const GameState& s, const std::vector<int>& atk_idx, i
 struct Side
 {
     const SideConfig* cfg = nullptr;
-    SideThread thread;
+    PooledThread thread;
     std::optional<AIEngine> ai;
     std::optional<GameEngine> engine;
     GameLogger log{ /*digest_only=*/true };
@@ -244,7 +273,7 @@ std::shared_ptr<const MullEntry> ComputeMulligan(const SideConfig& c, int gi, in
                                                  long long abandon_units)
 {
     auto e = std::make_shared<MullEntry>();
-    SideThread m;   // fresh: nothing the mulligan leaves in its thread-locals can reach a duel
+    PooledThread m;   // fresh (pool off) or reused with its per-game caches cleared by HandleMulligan (pool on)
     m.Run([&]
     {
         const long long c0 = ThisThreadCpuUs();
@@ -312,6 +341,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             x.ai.emplace(*c.profile, c.depth, c.budget_ms);
             x.ai->SetSearchPostCombat(c.second_main);
             x.engine.emplace(*x.ai);
+            if (!cfg.trace_dir.empty()) { x.log = GameLogger(/*digest_only=*/false); }
             x.log.StartGame(std::string(), sgi, std::string(cfg.job) + ":" + c.name, c.seed, {});
             x.engine->SetLogger(&x.log);
             gamework::Begin(cfg.abandon_units);
@@ -327,7 +357,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
         const SideConfig& c = *x.cfg;
         std::shared_ptr<const MullEntry> e;
         long long computed_cpu = 0;
-        if (!c.share_key.empty())
+        if (!c.share_key.empty() && cfg.trace_dir.empty())
         {
             const std::string key = c.share_key + "|play=" + std::to_string(force_play);
             {
@@ -498,6 +528,20 @@ DuelResult RunDuel(const DuelConfig& cfg)
     res.b_life = ViewLife(B);
     res.a_digest = A.log.Digest();
     res.b_digest = B.log.Digest();
+    if (!cfg.trace_dir.empty())
+    {
+        for (Side* xp : { &A, &B })
+        {
+            Side& x = *xp;
+            const bool won = (xp == &A && res.winner == 1) || (xp == &B && res.winner == 2);
+            x.log.EndGame(won ? res.round : -1);
+            const std::string stem = std::string(cfg.job) + "_gi" + std::to_string(gi) + "_" + x.cfg->name;
+            const std::filesystem::path dir(cfg.trace_dir);
+            x.log.WriteToFile(dir / (stem + ".json"));
+            std::ofstream o(dir / (stem + ".txt"));
+            for (const std::string& l : x.log.ActionLines()) { o << l << "\n"; }
+        }
+    }
     res.units = A.units + B.units;
     res.a_cpu_us = A.cpu_us;
     res.b_cpu_us = B.cpu_us;
