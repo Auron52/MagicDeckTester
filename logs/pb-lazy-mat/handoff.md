@@ -1,0 +1,60 @@
+# pb-lazy-mat handoff (2026-12-04 ~04:30 UTC)
+
+Stopped early (context ~90K, NOT the 250K rule) because every remaining step is a box-lane job and the lane is
+FIFO-blocked for many hours: at 04:15 the two ctrl-keyword-audit census batches (manifest_A/B, ~460 jobs each, ~1
+job/min) held all 4 slots, with true-1v1 (2 slots) and the duel worktree build (2 slots, ~2.5 h at 2 jobs) queued
+ahead of every job below. Polling that queue from an 90K-context agent for 8-12 h is the "idling agent" cost the
+250K rule warns about, so the whole validation runs unattended and writes its own markers.
+
+## Done
+* Root cause found and fixed; commit `491fcf32f` on `wip/pb-lazy-mat-fix` (pushed). Doc
+  `docs/design/pb-lazy-materialize-memory.md` (sections 1-4 written; 5 "Measurements" and 6 "Open items" to fill).
+* Root cause: `3edb7af0e` (2026-11-23, USER rule "do nothing more is always an option") made SolveWithLookahead's
+  idle-pass append unconditional on IdlePassMissing AND made its `PbLazyMaterialize` unconditional (before: only
+  `fu_hold`); FSLineWin got `PbLazyMaterializeOrdered` the same way. The pass needs no materialisation: a real entry
+  pushed onto L follows every lazy block. Fix = append onto the real list (`AppendSwlIdlePass`; FSLineWin extends the
+  CandOrder perm via `PbLazyOrderAppendReal`). Identity by construction. Unit tests: 3 cases "Idle pass on a lazy
+  list: ..." in test/unit/test_bloodsun_perf.cpp (hook `TurnSolver::IdlePassAppendViewForTest`). NOT YET COMPILED.
+* Goldfish code path: identical on the shared branch (SWL line 134603, FSLineWin 126022 at 1c5ab04be); the control
+  freeze a1915d1c4 has merge-base = 1c5ab04be and differs by 19/7 lines in TurnSolver.cpp. So goldfish hits the same
+  materialisation at every mid-turn root / every main with no land in hand whenever the list holds a lazy fan;
+  whether goldfish fans get LARGE is what the scans below measure.
+* Fans in the trace are Wanderwine Prophets champion fans: (width+1)^entries - 1 per plan (kFanProphetsChampion).
+
+## Running (all unattended; scratch S = build/scratch/pb-lazy-mat)
+* `S/chain_shared.sh` pid 678506, log `S/chain_shared.log`: lane builds of `.claude/worktrees/pb-lazy-mat-base`
+  (detached 1c5ab04be, unpatched) and `.claude/worktrees/pb-lazy-mat` (fix) in parallel -> `S/base`, `S/fix`; then
+  full unit suite on fix (`S/unit_fix.log`), the pooled goldfish manifest `S/ident.json` (729 games: Merfolk Turns
+  repro seed 8100017 gi 16 + 400 MT, 100 Niv, 40 Extra Turns, 40 Cyclone, 60 Landfall Elementals, 8 Hinata b30, 40
+  Stompy, 40 Burn b30; trace on) on both -> `S/ident_compare.txt`. Markers `S/SHARED_DONE` / `S/SHARED_STOPPED`.
+* `S/chain_ctrl.sh` pid 678507, log `S/chain_ctrl.log`: waits for `S/build_ctrl.DONE` (lane build of
+  `.claude/worktrees/pb-lazy-mat-ctrl` = control freeze a1915d1c4 + the same patch, queued 03:31, script
+  `S/build_ctrl.sh`), then the two quarantined games on the patched binary (`S/ctrl_after`, rss.txt per second,
+  batch.err trace) and the goldfish manifest on it (`S/identc_ctrlfix`), compared with the frozen binary's run
+  (`S/identc_frozen`, queued separately, `S/identc_frozen.lane`) -> `S/identc_compare.txt`. Markers `S/CTRL_DONE` /
+  `S/CTRL_STOPPED`.
+* `S/repro_frozen.sh` (Q1, queued 03:24, 1 slot cap 4 GB): 5e0e63298d alone on the FROZEN binary, trace on, RSS per
+  second -> `S/repro_frozen/{rss.txt,batch.err,DONE}`. Expected: abort at the 4 GB cap within ~20 s with
+  `[pb-lazy-mat] line 134615 lazy=8239796 real=552` (the control-mode agent's run of the same: 8.22 GB at 25 s under a
+  6 GB cap; alone uncapped-ish 0.2 -> 23.9 GB in 20 s; 7ed2e34225 4.5 -> 8.4 GB at ~305 s).
+
+## Remaining, in order
+1. When SHARED_DONE and CTRL_DONE (and repro_frozen/DONE) exist: `python3 S/compare.py` outputs are already written.
+   Check: unit suite green (`S/unit_fix.log`); ident_compare `differ=0 unpaired=0`; fix arm shows no materialise
+   calls from the two idle-append lines (base: SWL line 134603; FSLineWin's ordered materialise is not traced, read
+   the `[pb-lazy-cands] ... materialised_on_demand=` totals instead); ctrl_after peak RSS and whether both games
+   finish (and their wall time: an 8.2M-entry list is now walked lazily; the nested-bail ceiling should stop it under
+   b20, but check). identc_compare `differ=0`.
+2. If a build fails: fix the compile error in `.claude/worktrees/pb-lazy-mat` (and the same edit in pb-lazy-mat-ctrl),
+   rerun the failed stage (scripts are re-runnable; move the *.DONE / STOPPED marker aside first).
+3. Fill doc sections 5/6, commit, push `wip/pb-lazy-mat-fix` ONLY (never phase-1-2-deck-analyzer), report to parent.
+4. Cleanup later: worktrees `.claude/worktrees/pb-lazy-mat-base` (detached, nothing to keep) and
+   `pb-lazy-mat-ctrl` (branch wip/pb-lazy-mat-ctrl, uncommitted patch copy) via scripts/safe_worktree_remove.sh.
+
+## Rulings in the brief (verbatim essentials)
+* "Push `wip/pb-lazy-mat-fix` only. The parent session will take it through the push queue to the shared branch; you
+  never push `phase-1-2-deck-analyzer`."
+* "Every build/run goes through `scripts/box_lane.sh --slots 2 --cap-gb 4 -- <cmd>` (at most 2 slots), pooled in ONE
+  `mtg --batch` manifest per measurement"; "A 24-thread replay runs under BOX.lock and must not be disturbed".
+* "If the fix changes which plans a finite budget reaches, that is a play change and needs to be validated as one;
+  ideally it is a pure memory fix with byte-identical play."
