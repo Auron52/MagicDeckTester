@@ -1,16 +1,8 @@
 {
  "entries": [
   {
-   "branch": "phase-1-2-deck-analyzer",
-   "head_since": "2026-12-04T02:07:07Z",
-   "heartbeat": "2026-12-04T04:27:40Z",
-   "host": "a7c2d36c718e",
-   "id": "a7c2d36c718e:phase-1-2-deck-analyzer",
-   "joined": "2026-12-04T02:07:07Z",
-   "note": ""
-  },
-  {
    "branch": "wip/wf-double-song-blue-bank",
+   "head_since": "2026-12-04T04:31:18Z",
    "host": "839667a3a15d",
    "id": "839667a3a15d:wip/wf-double-song-blue-bank",
    "joined": "2026-12-04T02:34:15Z",
