@@ -110,7 +110,12 @@ Worktree: `.claude/worktrees/black-drain` (`wip/black-drain`), started 2026-12-0
     Drain GT is re-accepted once at the end because the prune moves Black Drain play too. Own-only life-loss sites
     deliberately NOT routed (only an opponent-controlled Blood could see them). Update the ledger's Exquisite Blood
     row (done) and the Toxic Deluge plan below.
-  * NEXT, in order: (1) finish build/tests, commit the prune + rev 2; (2) cherry-pick 59ca9ff8c, rebuild, unit;
+  * UPDATE ~15:10 UTC: cast order is at REVISION 4 (c6ee5c01d), USER-reviewed: "Everything else in the order looks
+    good to me" + "The +1 position was fine, because getting the card opens a breakpoint." -> BUILD IT (provider
+    CastOrderRank/ArrangeCastOrder, Angels precedent; kill spells / Liliana -X / Vapors in MAIN 2 with Vapors' main-1
+    exception; ability positions) behind a heurarm lever, then measure + report. The prune test fix (CounterList
+    .Add) was rebuilding (`build/scratch/bd5a/t5.txt` holds the test result when done).
+  * NEXT, in order: (1) finish build/tests, commit the prune; (2) cherry-pick 59ca9ff8c, rebuild, unit;
     (3) IMPLEMENT Toxic Deluge (USER: "Toxic Deluge could be worth it with Wurm and opponent creatures, but that is
     the only case I can think of."): pay X life, all creatures -X/-X; X searched with a sound fold to the distinct
     toughness thresholds; provider offers it only with Wurm out and an opponent creature; (4) held-out A/B of the
