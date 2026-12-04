@@ -15741,6 +15741,52 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
             }
         }
     }
+    // After a suspended Rift Bolt and the first Song, the second Song can
+    // spend Bloom's last floating blue on its generic cost even though the
+    // red float already pays the whole bill. Keep that blue for two visible
+    // cantrips on the fetched-Island/Needle line. Trial before committing so
+    // a different red continuation can still use the ordinary payment.
+    static const bool s_wf_double_song_float_blue = EnvOn("MTG_WF_DOUBLE_SONG_FLOAT_BLUE", true);
+    if (s_wf_double_song_float_blue && t_pay_nest == 0 && !t_pay_refining
+        && !manaoracle::t_float_only
+        && !(manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target)
+        && !HumanPlayActive() && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
+        && PayingSpellCard() != nullptr && PayingSpellCard()->m_name == "Seething Song"
+        && cost_in.generic == 2 && cost_in.red == 1
+        && state.spells_cast_this_turn >= 1 && state.floating_mana.blue > 0
+        && state.floating_mana.red >= 3)
+    {
+        bool tapped_needle = false, ready_island = false;
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != state.active_player_index || p.def_absent) { continue; }
+            tapped_needle |= p.card.m_name == "Sandstone Needle" && p.tapped;
+            ready_island |= p.card.m_name == "Island" && !p.tapped;
+        }
+        int blue_cantrips = 0;
+        for (const Card& c : state.ActivePlayer().hand)
+        { blue_cantrips += c.m_name == "Ponder" || c.m_name == "Brainstorm" || c.m_name == "Preordain"; }
+        if (tapped_needle && ready_island && blue_cantrips >= 2)
+        {
+            RampScratch trial_s(state);
+            GameState& trial = trial_s.Board();
+            ManaPool trial_avail;
+            ManaPool* trial_avail_p = nullptr;
+            if (available != nullptr) { trial_avail = *available; trial_avail_p = &trial_avail; }
+            --trial.floating_mana.blue;
+            const bool trial_paid = TapForCostSharedCore(trial, cost_in, for_creature,
+                                                         trial_avail_p, honor_legacy_cco);
+            ++trial.floating_mana.blue;
+            if (trial_paid && trial.floating_mana.blue > 0)
+            {
+                --state.floating_mana.blue;
+                const bool committed = TapForCostSharedCore(state, cost_in, for_creature,
+                                                             available, honor_legacy_cco);
+                ++state.floating_mana.blue;
+                return committed;
+            }
+        }
+    }
     // A visible Personal Tutor can need the last blue after a red ritual in a
     // developed cantrip line (three spells already cast), or after the searched
     // Bloom-blue Ponder payment has established that blue one spell earlier.
