@@ -148,7 +148,17 @@ struct Player
     // and before emblem_team_pump's 4-byte alignment, so sizeof(Player) stays 200 (Dominance.h's
     // tripwire). Folded into BuildSimKey only for the vanished case and only while a hand card reads
     // it, so every existing deck keeps its exact prior key.
-    bool land_entered_this_turn    = false;
+    bool land_entered_this_turn    : 1 = false;
+    // EMBLEM "Swamps you control have '{T}: Add {B}{B}{B}{B}.'" (CR 114; Liliana of the Dark Realms -6). A
+    // player-held emblem like emblem_team_pump below: gained once, never reset at untap, never lost. A BOOL,
+    // not a count: a second emblem grants an identical second mana ability and a Swamp taps only once.
+    // Read only through the global land-tap bonus (ForEachLandTapBonus / AnyLandTapBonusLive: each own
+    // Swamp adds an additional {B}{B}{B}), so every payer and the rollout see it with no per-site edit.
+    // DECLARED AS A BITFIELD BESIDE land_entered_this_turn FOR LAYOUT (measured): the four bools above
+    // filled their 4-byte slot exactly, so a fifth plain bool grew sizeof(Player) 224 -> 232; as two
+    // 1-bit fields sharing one byte the size stays 224 (Dominance.h's tripwire). Folded into the state
+    // keys only when true -> byte-identical for every deck with no such emblem.
+    bool swamp_bbbb_emblem         : 1 = false;
     // EMBLEMS granting "Creatures you control get +1/+1" (CR 114; Gideon, Ally of Zendikar -4).
     // Held as a COUNT of stacked emblems rather than a bool: two Gideons each ultimating give
     // +2/+2, and CR 114.3 makes an emblem a permanent-for-the-rest-of-the-game object with no

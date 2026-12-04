@@ -291,6 +291,10 @@ static_assert(std::is_trivially_copyable_v<Permanent>,
 // 216 -> 224 (2026-11-29, Dragonstorm CPU): Library gained `m_seal` (MTG_LIB_SEAL), a CONTENT IDENTITY, not game
 // state: equal nonzero seals imply equal libraries, so it only short-cuts Library::operator== to the same verdict.
 // Nothing reads it as a value and two boards differing only in it are the same board. Nothing to fold.
+// 224 -> 224 (2026-12-04, Liliana of the Dark Realms): Player gained `swamp_bbbb_emblem` (the -6 emblem, a 1-bit
+// field) and THE SIZE DID NOT MOVE -- it and land_entered_this_turn are now 1-bit fields sharing the last byte of
+// the four-bool slot (a plain fifth bool measured 232). Logged for the emblem_team_pump blind spot above.
+// Classification: an EXACT-MATCH field, folded in Build() when true, verbatim emblem_team_pump's reasoning.
 static_assert(sizeof(Player) == 224,
               "Player changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -1434,6 +1438,9 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         { fold(0xC4AD2ull); fold(static_cast<std::uint64_t>(p.emblem_spell_cast_damage)); }
         if (p.emblem_team_pump > 0)
         { fold(0xE3B1Eull); fold(static_cast<std::uint64_t>(p.emblem_team_pump)); }
+        // Liliana of the Dark Realms' emblem (each own Swamp taps for {B}{B}{B}{B}): same classification as
+        // emblem_team_pump -- a monotone, future-determining designation; folded only when held.
+        if (p.swamp_bbbb_emblem) { fold(0x5BBB4ull); }
         fold(static_cast<std::uint64_t>(p.poison_counters));
         // Hollow One cycle/discard-count. NOT folded unconditionally like the counters above: every
         // dig deck (treasure_hunt / auras / dragons) drives this counter nonzero, so an

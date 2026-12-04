@@ -15136,6 +15136,40 @@
    }
   },
   {
+   "name": "Liliana of the Dark Realms",
+   "mana_cost": "{2}{B}{B}",
+   "types": [
+    "Planeswalker"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [
+    "Liliana"
+   ],
+   "keywords": [],
+   "oracle_text": "+1: Search your library for a Swamp card, reveal it, put it into your hand, then shuffle.\n−3: Target creature gets +X/+X or -X/-X until end of turn, where X is the number of Swamps you control.\n−6: You get an emblem with \"Swamps you control have '{T}: Add {B}{B}{B}{B}.'\" [Enters with loyalty 3; one loyalty ability per turn (loyalty_activated_this_turn), usable the turn she lands (breakpoint site 9). Vs the passive opponent she is never attacked, so loyalty only moves by her own abilities: the -3 from exactly 3 bins her; the -6 is reachable after three +1s. +1 = search_swamp_to_hand: the shared PerformLandSearch (one card with the Swamp SUBTYPE, basic or not, to HAND via EnterHand(Tutor) -- which arms the put-in-hand breakpoint so the fetched Swamp can be played the same main -- then shuffle; legal with no Swamp in the library: it searches, finds nothing and still shuffles). The pick is SEARCHED (one action per distinct pick, chosen_x); human play asks it through the tutor_etb prompt. Reveal: inert (the passive opponent reads nothing). -3 = swamps_pump_or_shrink_target: any creature on either side is a legal target (searched, enchant_target; human: the target board click at resolution over the full legal set). X = the Swamps we control counted AT RESOLUTION. The mode (+X/+X or -X/-X) is a searched variant fixed when the plan activates the ability -- by the rules it is chosen on resolution, which is equivalent here because nothing can happen between activation and resolution in a goldfish. Until end of turn via temp_power_bonus / temp_tough_bonus (cleared at cleanup); a -X that takes toughness to 0 dies at once through the shared zero-toughness SBA sweep and OnCreatureDies (death triggers, undying). With no creature on the battlefield the ability is not activatable. -6 = emblem_swamps_tap_bbbb: a per-player emblem (Player::swamp_bbbb_emblem, held for the rest of the game). Each Swamp we control then taps for {B}{B}{B}{B}, modelled as its own {B} plus an additional {B}{B}{B} through the global land-tap bonus (ForEachLandTapBonus) that every payer, the rollout mana accounting and the viewer read. A Swamp that also makes another colour would be over-credited (its other colour + {B}{B}{B}); inert here, the deck's Swamps are basics. A searched same-main continuation (site 9, kActSwampEmblemMana) lets the rest of the turn spend the emblem mana. No clause deferred.]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 3,
+    "loyalty_abilities": [
+     {
+      "delta": 1,
+      "effect": "search_swamp_to_hand"
+     },
+     {
+      "delta": -3,
+      "effect": "swamps_pump_or_shrink_target"
+     },
+     {
+      "delta": -6,
+      "effect": "emblem_swamps_tap_bbbb",
+      "amount": 4
+     }
+    ]
+   }
+  },
+  {
    "name": "Primordial Hydra",
    "mana_cost": "{X}{G}{G}",
    "types": [

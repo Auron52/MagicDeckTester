@@ -10012,6 +10012,8 @@ std::vector<std::int32_t> SeedPaySplits(const GameState& state, int me, const Ma
         if (d != nullptr && (d->params.is_land_aura || !d->params.granted_tap_mana_subtypes.empty()
                             || d->params.equip_grants_tap_mana_any || d->params.land_tap_bonus > 0)) { return out; }
     }
+    // ...and Liliana of the Dark Realms' emblem, the same land-yield change held by a PLAYER (no permanent shows it).
+    if (state.players[static_cast<std::size_t>(me)].swamp_bbbb_emblem) { return out; }
     // Source key, available count, colour menu. Special sources have distinct stable identities.
     struct Class { int key, count, colors; };
     std::vector<Class> cls;
