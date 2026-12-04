@@ -270,3 +270,15 @@ binary/cards -- restart it from the primary checkout only after checking for unc
      check_gt_logs, check_references_safe, land; CI watch --interval 60 in background.
   5. THEN `bash scripts/valueleaf.sh run decks/Clerics` alone on the box (it freezes HEAD:src + play
      digest; never rebase/build while it runs). Waiter on its PID + 2-hourly session-only cron.
+
+## Update 2026-12-04 02:25 UTC -- keep table ADOPTED; landing
+* MULLGEN.DONE 01:28: keep -0.3605 t (4/4), confounded bottoming -0.0244 t (16/16) -> VALIDATION PASSED.
+* GT accepted for clerics/clerics2hg in smoke, regression, overnight; every changed game attributed
+  (logs/clerics/adopt/attr_*.log; one regression residue replayed singly, logs/clerics/adopt/unexpl/).
+* Commit "Adopt Clerics exhaustive mulligan profile" (profile.json K16/d1b1 + keepmodel .gz + GT + doc).
+* Rebased onto origin (92 commits; Worldfire search work in TurnSolver/ManaPayment, no clerics GT moved);
+  0b11ab6e8 dropped; GT conflict = header notes only, resolved to origin + clerics keys/notes.
+* Holding the queue lease: logs/clerics/adopt/land_validate.sh (Release build -j4, mtg-test, full smoke
+  MTG_PGO=0, check_gt_logs, check_references_safe) -> log logs/clerics/adopt/land_validate.log.
+* Next: `push_queue.py land`, CI watch (--interval 60, background), then `bash scripts/valueleaf.sh run
+  decks/Clerics` alone on the box (log logs/clerics/vleaf/run.log), PID waiter + cron 3ff849b1.
