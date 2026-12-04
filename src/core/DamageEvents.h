@@ -1008,10 +1008,11 @@ struct GainChain
     int       dina   = 0;      // lifegain_each_opp_loses x opponent heads (per gain event)
     int       nbarb  = 0;      // land_tap_damage_each_player instances (Manabarbs; ANY controller)
     int       barb[8] = {};
+    int       blood  = 0;      // opp_loses_life_gain_that_much watchers (Exquisite Blood: the loop's other half)
     bool operator==(const GainChain& o) const
     {
         if (tam != o.tam || purity != o.purity || plus != o.plus || mult != o.mult || vito != o.vito
-            || dina != o.dina || nbarb != o.nbarb) { return false; }
+            || dina != o.dina || nbarb != o.nbarb || blood != o.blood) { return false; }
         for (int i = 0; i < nbarb; ++i) { if (barb[i] != o.barb[i]) { return false; } }
         return true;
     }
@@ -1029,6 +1030,7 @@ inline void ChainAdd(GainChain& c, const CardParams& p, bool ours)
         if (p.lifegain_target_opp_loses_that_much) { ++c.vito; }
         if (p.lifegain_each_opp_loses > 0)
         { c.dina += p.lifegain_each_opp_loses * std::max(1, gamesetup::OpponentHeads()); }
+        if (p.opp_loses_life_gain_that_much) { ++c.blood; }
     }
     if (p.land_tap_damage_each_player > 0 && c.nbarb < 8) { c.barb[c.nbarb++] = p.land_tap_damage_each_player; }
 }
@@ -1057,9 +1059,16 @@ inline ChainV DamageEventValue(const GainChain& c, int a)
     ChainV v;
     if (a <= 0) { return v; }
     const long long g = std::min<long long>((a + c.plus) * c.mult, 1 << 24);   // one gain event, replaced
-    if (c.purity) { v.life = g; v.opp = c.vito * g + c.dina; return v; }      // prevented, gained once
-    v.life = c.tam * g - a;
-    v.opp  = c.tam * (c.vito * g + c.dina);
+    if (c.purity) { v.life = g; v.opp = c.vito * g + c.dina; }               // prevented, gained once
+    else
+    {
+        v.life = c.tam * g - a;
+        v.opp  = c.tam * (c.vito * g + c.dina);
+    }
+    // Exquisite Blood: any opponent loss feeds a gain, which (vito / dina being what made v.opp > 0) feeds
+    // another loss -- the mandatory loop FireOppLifeLossWatchers / DrainOppLossGains resolve until the
+    // opponent is at 0 or less. Projected as lethal, the closed form of that iteration.
+    if (c.blood > 0 && v.opp > 0) { v.opp = 1 << 24; v.life += 1 << 24; }
     return v;
 }
 // One mana tap: its own pain event, plus one Manabarbs event per instance when it is a LAND.

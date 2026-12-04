@@ -223,6 +223,10 @@ enum class Keyword
     // in this engine and the passive opponent never attacks, so it cannot change an outcome. No engine code reads
     // this enumerator; it exists so Scryfall's keywords array can be pasted VERBATIM (see Jump's note).
     Shadow,
+    // Undying (Geralf's Messenger): an INERT keyword-ability tag, the Persist idiom -- the mechanic is
+    // modelled structurally via CardParams::undying (OnCreatureDies returns the card with a +1/+1
+    // counter). Appended to preserve existing keyword-mask ordinals; no engine code reads it.
+    Undying,
     // Sentinel: MUST stay last. Keyword ordinals are bit indices into Card::m_keyword_mask (uint64_t).
     KeywordCount_
 };

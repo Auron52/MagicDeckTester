@@ -713,6 +713,9 @@ static_assert(sizeof(Player) == 224,
 // +8 bytes (2026-12-02, Clerics D, Well of Lost Dreams): scripted_well_combat_pay / well_combat_paid /
 // lifegain_draw_carry / cards_drawn_in_combat (4 bytes after scripted_militia_pride_pay; the hole was not wide
 // enough) -- FOLDED in Build() value-gated through GameState::WellStateWord().
+// +0 bytes (2026-12-04, Black Drain / Exquisite Blood): `deck_has_opp_loss_lifegain` (a bool after
+// scripted_early_ondemand_crack, in existing padding) -- a DECK CONSTANT stamped once in StampDeckTraits that
+// only skips FireOppLifeLossWatchers' provably-empty walk -- nothing to fold.
 static_assert(sizeof(GameState) == 1800,   // + Well of Lost Dreams' four bytes (+8 with alignment)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
