@@ -34,9 +34,15 @@ games 156000–160999 moved **75→73** actionable flags: exactly two
 seed-30156815 T3 APPLY-DROP signatures removed, zero added, zero gaps,
 and oracle play identity in both arms. Shipped average stayed **4.2050**;
 digest changed from `61a3acbeaee906d2` off to `ac5dfcdb3903b617` on;
-search units were **114,713,931** off and **114,731,122** on. Next:
-full pooled gate, full units, reference scan, and queue landing if the
-evidence holds. The six remaining `30163403` T4 APPLY-DROPs need a
+search units were **114,713,931** off and **114,731,122** on. The full
+`--both` gate ran all **705** pooled jobs and **696** scenarios: smoke
+**271 passed, zero failed/new**, viewer **1,032** references with zero
+drift, divergence, or contract failures, and both required games strictly
+beaten. Regression was **412 passed, 22 failed, zero new**; all 22 FAIL
+lines were byte-identical to the previous Song/Halberdier gate, with
+Worldfire passing. The full Release suite passed **4,559/4,559** cases
+and **3,772,420/3,772,420** assertions. Next: reference scan and queue
+landing if the evidence holds. The six remaining `30163403` T4 APPLY-DROPs need a
 later blue payment after two Songs; this candidate does not address that
 payment branch.
 
