@@ -76,17 +76,23 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
 bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>* log = nullptr);
 
 // The defender's race leaf on a combat result (docs/design/duel-s1-plan.md 3.6). `s` is the ATTACKER's state after
-// combat; the defender is player 1 there. Larger is better for the defender.
+// combat; the defender is player 1 there. Larger is better for the defender. Both clocks are CHUMP-AWARE: each
+// turn the defending side of a race puts one creature in front of the biggest attacker it can block, so a creature
+// kept back is priced as a future chump (a plain power race made every chump look free).
 struct LeafScore
 {
     int tier = 0;            // 0 dead, 1 losing the race, 2 winning it
     int clock = 0;           // winning: -(my turns to kill); losing: their turns to kill me
-    long long material = 0;  // life difference + (power + toughness) difference
+    int clock2 = 0;          // winning: their turns to kill me; losing: -(my turns to kill)
+    long long board = 0;     // (power + toughness) of my creatures - theirs
+    long long life = 0;      // my life - theirs (the clocks already price life; a tied race keeps the board first)
     bool operator<(const LeafScore& o) const
     {
         if (tier != o.tier) { return tier < o.tier; }
         if (clock != o.clock) { return clock < o.clock; }
-        return material < o.material;
+        if (clock2 != o.clock2) { return clock2 < o.clock2; }
+        if (board != o.board) { return board < o.board; }
+        return life < o.life;
     }
 };
 LeafScore DefenderLeaf(const GameState& s);
