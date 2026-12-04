@@ -440,6 +440,32 @@ e1ede5085 (USER selection order, StorageSelectKey). First compile since 0a02001f
   into a loss -- the refund correctly keeps one Mercadian Bazaar counter, and the depth-0 playout then casts Crackle
   X=1 on T6 (opp 7 -> 2) instead of X=2 on T7; the d0 row's aggregate still improves (8.4850 -> 8.4840).
 
+- **FIXED b525d1e66: Fall of the Titans' target sets.** The collapse was the plan SIGNATURE (both builders: the
+  `kSigM` writer and the per-card string key), which named the cast without its target set, so the autonomous dedup
+  kept the first-enumerated set per X. `#XB<pin>` now keys every XBurnPinnable cast. The face + opponent-creature test
+  passes; two {X}-burn tests that assumed every Fall plan hits the face now expect `face hits x X`.
+- **b525d1e66 also folded the partial-burst record into the sim / dedup / plan-cache keys -- SUPERSEDED: the refund
+  is being deleted (USER D1 re-ruling below), and the record and those folds go with it.**
+
+### USER D1 RE-RULING 2026-12-04 (verbatim) -- the boundary refund is OUT
+
+> "Unspent storage mana: that is kind of weird and not how it works in real games. You need to choose the amount and
+> that should just be based on what you need to cast. In this deck that is easy to do as part of one plan."
+
+> "In Dragonstorm you would just bring out all of it assuming that you either win or need a lot of mana."
+
+> "I'm particularly thinking about apex of power for dragonstorm. I guess we could hold it if we are just casting
+> dragonstorm itself, though in that case I would probably just hold back a ritual instead. Actually I guess you
+> wouldn't for the storm, so that is a consideration, but just using all of the storage mana is fine for dragonstorm.
+> The spell almost always wins and apex always uses a lot of extra mana."
+
+Coordinator's brief from these: delete the refund path completely (no default-off lever); a storage activation removes
+EXACTLY the counters the plan's casts need (the plan's payment knows the phase's total); the selection order (required
+colours > fewest storage lands > most counters kept) still picks WHICH lands. The amount is a per-deck PROVIDER hook
+with an explicit default: Storage Lands = exact amount; Dragonstorm = burst all. Worldfire (3 Mercadian Bazaar + 4
+Saprazzan Skerry): burst-all if its combo behaves like Dragonstorm's, else burst-all as default flagged for the USER.
+STATUS: not started -- handed off (logs/storage-lands/burst-handoff2.md in the worktree).
+
 <!-- verify_deck:begin (generated -- do not edit inside) -->
 ## Last verification (2026-11-29)
 
