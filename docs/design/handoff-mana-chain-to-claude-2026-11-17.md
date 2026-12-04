@@ -1,5 +1,16 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh post-Brainstorm/Ponder/Bloom Worldfire mana block (2026-12-04):**
+Official games **191000–195999** on source tree `cd7b34b474ea`
+found **53** issues: 40 APPLY-DROP and 13 APPLY-DROP-ORDER, zero
+oracle gaps or reported caps, with byte-identical oracle-on/off shipped
+play. This is a new seed block, not a same-seed reduction from 69 or 67.
+Report: `logs/mana_clean/codex-worldfire-post-bp-bloom-20261204/report.md`;
+ledger: `test/mana_clean.json`. One largest residual is seed `30195961`
+T4: a Ponder/Feat line has a Mistrise, Vents, Skerry, and Bloom payment
+conflict. Next investigate a narrow payment sibling on
+this new block after the queued source lands.
+
 **Brainstorm-before-Ponder Bloom suspend trial (2026-12-04):**
 Branch `wip/wf-brainstorm-ponder-bloom-order`, source commit
 **`e86e81a4a`**, source tree `cd7b34b474ead15df2b88863e9d6ea6e7a3982d9`.
@@ -29,8 +40,7 @@ reference scan passed **345** checkouts/worktrees, and
 unit target took **12s**, pooled game batch **21m08s**, and full tier wall
 **22m19s** while the reference scan also ran. Log:
 `build/scratch/wf-bp-bloom-regression.out`. Next: queue-head rebase,
-target-limited Release build and standalone smoke, then land and run
-fresh Worldfire games 191000–195999.
+target-limited Release build and standalone smoke, then land.
 
 **Fresh post-Tarn/Bloom Worldfire mana block (2026-12-04):**
 Official games **186000–190999** on landed source `c25e5d7e9`
