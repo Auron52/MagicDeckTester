@@ -8,8 +8,9 @@ clusters include seed `30163403` T4 (two three-flag Song/Song/Ponder
 cantrip plans plus a Brainstorm/Ponder order flag) and seed `30164051`
 T4 (Ponder into Mystical Tutor across land variants). Report:
 `logs/mana_clean/codex-worldfire-post-song-halb-vents-20261204/report.md`;
-ledger: `test/mana_clean.json`. Next fresh block after a landed fix is
-games **166000–170999**. Next: land this ledger-only update, reproduce
+ledger: `test/mana_clean.json`. The ledger pre-push reference scan
+passed all **343** checkouts/worktrees. Next fresh block after a landed
+fix is games **166000–170999**. Next: land this ledger-only update, reproduce
 `30163403` T4 on the landed source, and test a scoped fix.
 
 **Song/Halberdier before blue cantrip candidate (2026-12-03 22:34 UTC):**
