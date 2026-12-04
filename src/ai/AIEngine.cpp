@@ -1473,6 +1473,16 @@ bool AIEngine::KeepHand(const std::vector<Card>& hand, int mulligan_count, bool 
 
     if (m_profile.curve_check != CurveCheck::None && mulligan_count < 2)
     {
+        // MTG_CURVE_EARLY_PLAY (heurarm CURVE_EARLY_PLAY), DEFAULT OFF -- a MEASUREMENT ARM; the static keep rule is
+        // USER-owned policy (Keep Mana keep-rule work, 2026-12-04, docs/design/keepmana-keeprule.md). ON: a nonland
+        // counts at its CHEAPEST way to be STARTED early, i.e. min(printed MV, suspend cost MV) for a card with
+        // suspend (CR 702.62a: suspend is a special action from hand, any time the card could be cast, for the
+        // suspend cost -- a T1 play for Search for Tomorrow's {G}, Rift Bolt's {R}, Keldon Halberdier's {R}).
+        // Printed-MV counting scored Search for Tomorrow as a 3-drop, and the rule mulliganed 2- and 3-land 7s
+        // whose T1 suspend makes the third land by T3 (phase C, games 77015 / 77006). Nothing else is counted:
+        // lands are already land_count, and the deck's other ramp (Nature's Lore, Exploration) is printed MV <= 2.
+        static const bool s_early_env = EnvOn("MTG_CURVE_EARLY_PLAY");   // DEFAULT OFF
+        const bool early_play = heurarm::Flag(heurarm::CURVE_EARLY_PLAY, s_early_env);
         int count_mv1 = 0;  // spells with MV <= 1
         int count_mv2 = 0;  // spells with MV <= 2 (includes MV <= 1)
         for (const Card& c : hand)
@@ -1481,6 +1491,11 @@ bool AIEngine::KeepHand(const std::vector<Card>& hand, int mulligan_count, bool 
             bool is_land = def ? def->card.IsLand() : c.IsLand();
             if (is_land) { continue; }
             int mv = def ? def->card.m_mana_cost.ManaValue() : c.m_mana_cost.ManaValue();
+            if (early_play && def && def->params.suspend_time_counters > 0)
+            {
+                const int suspend_mv = def->params.suspend_cost ? def->params.suspend_cost->ManaValue() : 0;
+                mv = std::min(mv, suspend_mv);
+            }
             if (mv <= 1) { ++count_mv1; }
             if (mv <= 2) { ++count_mv2; }
         }
