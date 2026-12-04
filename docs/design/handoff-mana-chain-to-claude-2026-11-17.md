@@ -1,5 +1,21 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Post-landing fresh-issue probes (2026-12-04 05:43 UTC):**
+The combined payment fix and 166000–170999 ledger landed as `5c76cf122`.
+On isolated worktree `.claude/worktrees/wf-tutor-feat-worldfire`, fresh
+seed `30168493` T6 has **22** exact APPLY-DROPs. A narrow second-blue
+Skerry pre-tap changed ten flag details one-for-one but left **22→22**
+misses; adding source holds or a float-only payment also left **22→22**.
+The trial successfully tapped Skerry but still stranded Feat/Worldfire.
+A separate scoped Bazaar-red pre-tap at Feat left all 22 signatures
+byte-identical. These source trials were discarded; the worktree branch
+was renamed `wip/wf-fetched-vents-cantrip-order` at landed baseline.
+Next probe: seed `30169111` T3 has two APPLY-DROP-ORDER flags requiring
+Ponder before Brainstorm after Steam Vents enters as a third ready source.
+The existing searched order handles only exactly two ready sources; test
+a narrow third-source extension, then fitted 166000–170999 and independent
+161000–165999 comparisons before landing.
+
 **Fresh Worldfire mana-clean on validated combined source (2026-12-04 05:08 UTC):**
 Official games **166000–170999** on source-matched PGO
 `4f037a9f4ab900133f6b551541495c64a7f9e9c7` reported **63** issues:
