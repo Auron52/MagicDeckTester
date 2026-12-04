@@ -41,8 +41,9 @@ drift, divergence, or contract failures, and both required games strictly
 beaten. Regression was **412 passed, 22 failed, zero new**; all 22 FAIL
 lines were byte-identical to the previous Song/Halberdier gate, with
 Worldfire passing. The full Release suite passed **4,559/4,559** cases
-and **3,772,420/3,772,420** assertions. Next: reference scan and queue
-landing if the evidence holds. The six remaining `30163403` T4 APPLY-DROPs need a
+and **3,772,420/3,772,420** assertions. The pre-push reference
+safety scan passed all **344** checkouts/worktrees. Next: queue landing,
+then fresh Worldfire games **166000–170999**. The six remaining `30163403` T4 APPLY-DROPs need a
 later blue payment after two Songs; this candidate does not address that
 payment branch.
 
