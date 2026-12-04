@@ -63,9 +63,10 @@ enum class Keyword
     // destroyed, instead destroy this Aura." Provably inert vs the passive goldfish opponent (no removal /
     // combat damage ever destroys our creatures). Kept only so the Scryfall keywords field stays faithful.
     UmbraArmor,
-    // Rampage (Varchild's War-Riders): an INERT keyword-ability tag -- "+1/+1 per blocker beyond the
-    // first." Provably inert vs the passive goldfish opponent (it never blocks). Kept only so the
-    // Scryfall keywords field stays faithful; no engine code reads it.
+    // Rampage (Varchild's War-Riders): "+1/+1 per blocker beyond the first" (CR 702.23). Inert vs the
+    // passive goldfish opponent (it never blocks); READ by control-mode blocking (ctrl_block, design
+    // 5.6.1), where the defender can gang-block: ctrlblock::RampageOf, the combat core's pump at the
+    // declaration, and the gang resolver (2026-12-04).
     Rampage,
     // Cumulative upkeep (Varchild's War-Riders): an INERT keyword-ability tag -- the mechanic is
     // modelled structurally via CardParams::cumulative_upkeep_opp_token + Permanent::age_counters

@@ -375,6 +375,8 @@ bool IsReflector(const GameState& s, const Permanent& attacker)
     return d != nullptr && d->params.reflect_dealt_damage != decltype(d->params.reflect_dealt_damage)::None;
 }
 
+int RampageOf(const Permanent& attacker) { return attacker.HasKeyword(Keyword::Rampage) ? 1 : 0; }
+
 Duel OneOnOne(const GameState& s, const Permanent& blocker, const Permanent& attacker)
 {
     Duel out;
@@ -453,11 +455,19 @@ CFact FactOf(const GameState& s, const Permanent& p)
 // The resolver on facts (ResolveBlock's documentation). Mirrors Combat.cpp: the attacker's division is
 // AssignAttackerDamage's (the same lethal measure: deathtouch 1, else toughness less the damage marked, indestructible
 // not considered -- CR 702.19b; a stable sort on it in declaration order), the blockers' step membership is
-// FinishBlockStep's.
-GangOutcome ResolveFacts(const CFact& a, bool trample, const std::vector<const CFact*>& bl)
+// FinishBlockStep's. `rampage` = the attacker's rampage N: +N/+N per blocker beyond the first (CR 702.23), applied as
+// the combat core applies it when blockers are declared.
+GangOutcome ResolveFacts(const CFact& a0, bool trample, const std::vector<const CFact*>& bl, int rampage)
 {
     GangOutcome out;
     const std::size_t n = bl.size();
+    CFact a = a0;
+    if (rampage > 0 && n >= 2)
+    {
+        const int grow = rampage * static_cast<int>(n - 1);
+        a.pw += grow;
+        a.tough += grow;
+    }
     out.b_dies.assign(n, 0);
     std::vector<int> on_b(n, 0);
     int on_a = 0;
@@ -536,7 +546,7 @@ GangOutcome ResolveBlock(const GameState& s, const Permanent& attacker, const st
     }
     std::vector<const CFact*> bl;
     for (const CFact& f : facts) { bl.push_back(&f); }
-    return ResolveFacts(a, HasTrample(attacker, s), bl);
+    return ResolveFacts(a, HasTrample(attacker, s), bl, RampageOf(attacker));
 }
 
 Gang BestGang(const GameState& s, const Permanent& attacker, const std::vector<int>& cands, bool gated)
@@ -547,6 +557,7 @@ Gang BestGang(const GameState& s, const Permanent& attacker, const std::vector<i
     const bool trample = HasTrample(attacker, s);
     const bool reflector = gated && IsReflector(s, attacker);
     const int unblocked = UnblockedDamage(s, attacker);
+    const int rampage = RampageOf(attacker);
     // Classes of blockers with identical combat facts, in first-appearance (value) order; members in cands order.
     std::vector<CFact> rep;
     std::vector<std::vector<int>> members;
@@ -578,7 +589,7 @@ Gang BestGang(const GameState& s, const Permanent& attacker, const std::vector<i
         // The blockers' most damage is an upper bound (the attacker's first strike only lowers it).
         int top = 0;
         for (int i = 0; i < k; ++i) { top += pot[static_cast<std::size_t>(i)]; }
-        if (!any_dt && top < a_need) { continue; }
+        if (!any_dt && top < a_need + rampage * (k - 1)) { continue; }
         // Multisets of size k over the classes, the cheaper classes taking as many as they can first.
         std::function<void(std::size_t, int)> rec = [&](std::size_t c, int left) {
             if (stop) { return; }
@@ -597,7 +608,7 @@ Gang BestGang(const GameState& s, const Permanent& attacker, const std::vector<i
                         total += rep[x].value;
                     }
                 }
-                const GangOutcome o = ResolveFacts(a, trample, bl);
+                const GangOutcome o = ResolveFacts(a, trample, bl, rampage);
                 if (!o.a_dies) { return; }
                 int lost = 0;
                 for (std::size_t j = 0; j < bl.size(); ++j) { if (o.b_dies[j]) { lost += bl[j]->value; } }
@@ -761,7 +772,8 @@ Plan RulePlan(const GameState& s, const std::vector<int>& atk_idx)
             {
                 int nd = 0;
                 for (std::size_t j : by_atk_j[k]) { nd += need(j, k); }
-                t += std::max(0, dmg[k] - nd);
+                const int grow = RampageOf(aperm(k)) * static_cast<int>(by_atk_j[k].size() - 1);   // CR 702.23
+                t += std::max(0, dmg[k] + grow - nd);
             }
         }
         return t;
@@ -1162,7 +1174,14 @@ bool IsThreatenedOn(const GameState& s, const Permanent& a, bool gated = true)
     std::stable_sort(legal.begin(), legal.end(), [](const C& x, const C& y) { return x.value < y.value; });
     std::vector<int> cands;
     for (const C& c : legal) { cands.push_back(c.num); }
-    return BestGang(s, a, cands, gated).found;
+    const Gang g = BestGang(s, a, cands, gated);
+    // MTG_CTRL_GANG_LOSSLESS (MEASUREMENT lever, DEFAULT OFF = as built; the USER's open question 2026-12-04: "Should
+    // a gang only count as a threat when none of its blockers die?"): =1 counts the rule's gang as a threat only when
+    // it loses none of its blockers -- the gang analogue of the single killer that survives. The ungated pre-pump
+    // shortcut (gated = false) stays the upper bound either way.
+    static const bool s_lossless = EnvOn("MTG_CTRL_GANG_LOSSLESS");
+    if (gated && s_lossless) { return g.found && g.lost == 0; }
+    return g.found;
 }
 
 int ManaCostValue(const ManaCost& c)

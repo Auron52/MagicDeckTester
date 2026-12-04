@@ -75,3 +75,67 @@ E (prefix form, H 12), per gauntlet deck, paired by EE game:
 ## Open USER question
 A gang that loses some of its blockers (lost <= attacker's value) still threatens, while a single even trade does
 not. Should a gang threaten only when none of its blockers die? Default kept: as built.
+
+## Root cause of the census movements (2026-12-04, ctrl-gang-rootcause)
+
+Tools and traces: `build/scratch/ctrl-gang-rootcause/` (`cells.py <deck>` per-cell paired detail + clustering,
+`show.py <job> <gi>` the [ctrl-inject] lines side by side, `edecomp.py` E by gauntlet seed, `consist.py` threat vs
+actual block, `holds.py` holds / threats / gangs by card, `t1/` full game traces of two Stuffy cells on both binaries,
+`MTG_CTRL_HOLD_TRACE=1`).
+
+**The cell-level se overstated the Stuffy effect.** 60 EE schedules share a gauntlet game until their first different
+injection, so one divergence is copied into many cells. Stuffy's 923 cells are 303 distinct game pairs (164 moved).
+dK -0.077: naive se 0.043, **cluster-robust se 0.086** (one cluster per distinct game pair, itself still optimistic:
+gi 4's three clusters are one divergence). By gauntlet seed, dK sums: gi 4 **-82** (28 cells, v4 unwon -> new kill
+on round 13), gi 0 -24, gi 1 +24, gi 9 +9, the rest ~0. Creature Giving: 183 game pairs, dK +0.047, cluster se 0.018.
+
+**Stuffy dK (gi 4, gi 0): a search butterfly, not a combat decision.** The first differing decision in the gi 4 game
+(`t1/`, stuffy__04bcaf4bc2__c15 gi 4) is the gauntlet's OWN main 2 on round 7 (v4: Loran's Escape + Chain Reaction;
+new: Chain Reaction alone), on a board with NO creature on either side. The gauntlet's search plays the defender's
+block rule and the hold-back inside its rollouts (by design, 5.6: "the playout must block"), so a changed rule changes
+the leaf values of any line whose future holds a combat, and a different line follows. 147 of the 434 moved Stuffy
+cells part this way (no differing attack/block line before the outcome differs); they carry dK -112 of the -71 total,
+and none of it reaches E (both outcomes are past the E horizon: gi 4 contributes -0.003 of the +0.060).
+
+**Stuffy E (+0.060, worse for EE): gauntlet game gi 1, round 4.** `edecomp.py`: gi 1 alone is +0.053 (chain), gi 9
++0.010. Board (cells f26a291ee8 / 9302b2feaf, gi 1): Screaming Nemesis (3/3 haste reflector) and Nomads en-Kor
+enchanted with Guilty Conscience (the Blasphemous Act combo piece) against three 1/1 Forbidden Orchard spirits.
+* v4: nothing threatens Nemesis (no single spirit kills it); the gauntlet's search sends Nomads with Nemesis, the rule
+  trades a spirit for Nomads (step 2), and the combo piece is gone.
+* new: the three spirits are a qualifying gang on Nemesis (it kills all three: lost 6 <= its value 6; it reflects 3,
+  equal to the 3 the block stops), so Nemesis is threatened, the clock does not pay (`[ctrl-hold] T4 ... cands
+  Screaming Nemesis(3/3) | threatened 1 | proj [1 sent, 1 lost, 0 thr] ... HOLD`), and with Nemesis home the search's
+  Guilty-Conscience hold (step 9c, a searched branch) keeps Nomads home too: attacking alone it would only trade.
+  Round 5: Blasphemous Act through Guilty Conscience kills from 18 (opp -9) where EE does not interfere (f26a:
+  v4 never kills, new kills round 5); where EE answers it the game drags (9302: v4 9, new unwon).
+So the gauntlet got faster because a gang threat that loses ALL its blockers (three spirits for a reflector, the
+asymmetry of the USER's open question) kept its combo creature out of a trade it had been making. The hold is
+consistent with the rule (the rule really would gang-block Nemesis); it is the definition of a threat that moves.
+
+**Creature Giving: a modelling defect, rampage was inert.** All of the hold increase is one card: Varchild's
+War-Riders (3/4 trample, rampage 1, cumulative upkeep gives the opponent 1/1 Survivors) held 107 -> 673; Essence
+Warden / Suture Priest / Soul Warden moved by <= 10 each; all 37 gang blocks were on War-Riders. Rampage 1 gives it
++1/+1 per blocker beyond the first (CR 702.23), so k 1/1 Survivors deal k to a (3+k-1)/(4+k-1): **no gang of tokens
+can ever kill it**. The engine kept `Keyword::Rampage` as an inert tag ("provably inert vs the passive opponent: it
+never blocks"), a premise ctrl_block breaks: the gang rule killed War-Riders in 37 real combats and the threat test
+held it 566 extra times. So the hold-backs were NOT justified by blocks that would really happen; Creature Giving's
+"gauntlet slower" (+0.047) and E -0.040 are the defect. E by seed: gi 4 -0.023, gi 7 -0.010, gi 6 -0.007; gi 7's 115
+cells part at a BLOCK on round 2 (a search butterfly: the rollouts' wrong War-Riders gangs).
+**Fixed** (this branch): `ctrlblock::RampageOf`; the combat core pumps a rampager as blockers are declared
+(`ApplyRampage`, Combat.cpp; until end of turn); `ResolveBlock` / `BestGang` resolve a gang with the pump (and the
+k-bound accounts for it); RulePlan's lethal-incoming count adds it for a gang-blocked trampler. Two unit cases
+(War-Riders vs four 1/1s: survives as 6/7, kills four, tramples 2, never threatened; 600 random rampage gangs
+cross-checked against the combat core).
+
+**Other "inert because the opponent never blocks" premises ctrl_block breaks** (pre-existing, single blocks already
+reach them; NOT fixed here, owed): Umbra armor (Accomplished Alchemist Crab Umbra; Auras Hyena / Lion / Spider Umbra;
+Bruna Indrik Umbra), Regenerate (Ezuri, Krosan Warchief, Golgari Grave-Troll, Deathbellow Raider, Dimir House Guard),
+Fear (Dimir House Guard, Shriekmaw: blocking legality). Rampage was the only one that reads the NUMBER of blockers.
+
+**Threat test vs the rule's team plan (a design question, not changed).** `Threatened()` asks each attacker against
+ALL legal blockers; the rule then spends blockers once, most valuable attacker first. Gangs widen this over-count: a
+pool of k tokens threatens every attacker of toughness <= k. Real-game evidence (`consist.py`, threatened attackers
+that attacked anyway because the clock paid): Stuffy new 35 of 73 were then not blocked at all (v4 7 of 8), e.g. gi 9
+round 5: two spirits threaten both Shaman en-Kor and Spiteful Sliver; the rule gangs the Sliver and Shaman walks in;
+Stompy 106 of 322 unblocked (v4 47 of 211). When the clock does NOT pay, both are held though only one could be
+gang-blocked.

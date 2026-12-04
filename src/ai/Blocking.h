@@ -126,6 +126,13 @@ int UnblockedDamage(const GameState& s, const Permanent& attacker);
 // Screaming Nemesis, Mogg Maniac). Blocking it costs the blocker's damage.
 bool IsReflector(const GameState& s, const Permanent& attacker);
 
+// RAMPAGE N (CR 702.23; Varchild's War-Riders, rampage 1): "whenever this creature becomes blocked, it gets +N/+N until
+// end of turn for each creature blocking it beyond the first". Returns N (0 = no rampage). The keyword carries no N in
+// the card data; every rampage card in the pool is rampage 1. The combat core applies the pump as blockers are
+// declared (Combat.cpp), and ResolveBlock / BestGang resolve a gang with it -- so a gang of 1/1 tokens never kills a
+// 3/4 rampager (4 blockers make it 6/7). Inert in every game without blocks (ctrl_block 0: nothing ever blocks).
+int RampageOf(const Permanent& attacker);
+
 // ---- GANG blocks: k >= 2 blockers on one attacker (design 5.6.1, "Gang blocks"; USER 2026-12-03) ----------------
 // The outcome of `attacker` blocked by `blockers` (card numbers, in declaration order), resolved as the combat core
 // resolves it (Combat.cpp): a first-strike step when the attacker or any blocker has first / double strike (CR 510.4);
@@ -134,7 +141,7 @@ bool IsReflector(const GameState& s, const Permanent& attacker);
 // last; with trample the rest to the player) and every live blocker in that step deals its power to the attacker;
 // simultaneous; deaths between steps (indestructible never dies; deathtouch damage destroys). An attacker that dies in
 // the first step deals and takes nothing more; a blocked attacker whose blockers are all gone deals nothing unless it
-// tramples (all to the player).
+// tramples (all to the player). A rampage attacker (RampageOf) resolves with its +N/+N per blocker beyond the first.
 struct GangOutcome
 {
     bool a_dies = false;
@@ -231,6 +238,9 @@ bool HoldSuppressed();
 // better trade comes first and is not dying "for nothing"), and BestGang (gated) finds a set of 2..kGangMaxBlockers
 // legal blockers that kills it losing no more value than it is worth. A menace attacker is never threatened by a
 // single killer (illegal alone), only by a gang. Reads the board as it is (no attack-trigger pumps; the team decision applies those first).
+// MTG_CTRL_GANG_LOSSLESS=1 (MEASUREMENT lever for the USER's open question, default OFF = as built): a gang threatens
+// only when the rule's gang loses none of its blockers (Gang::lost == 0), the gang analogue of "a single killer that
+// survives". The rule's step 2b still declares the lossy gang if the attacker comes in.
 bool Threatened(const GameState& s, const Permanent& attacker);
 
 // The clock projection of "every candidate attacks now, every survivor keeps attacking" (design 5.6.1, Step 4

@@ -276,6 +276,26 @@ static void InitBlocks(const GameState& s, const std::vector<int>& atk_idx, Bloc
     }
 }
 
+// RAMPAGE N (CR 702.23): "whenever this creature becomes blocked, it gets +N/+N until end of turn for each creature
+// blocking it beyond the first". The trigger resolves in the declare-blockers step, before any combat damage, so the
+// pump lands on the attacker right after the declaration (until end of turn: the temp bonus cleanup resets). Reached
+// only with blocks declared (ctrl_block), so it is inert in every goldfish game. Before 2026-12-04 rampage was an
+// inert keyword tag ("provably inert vs the passive opponent"), which stopped being true once the opponent could block
+// with several creatures: the gang rule killed Varchild's War-Riders with 1/1 Survivor tokens it cannot kill.
+static void ApplyRampage(GameState& s, const std::vector<int>& atk_idx, const BlockCtx& bc)
+{
+    for (std::size_t k = 0; k < bc.plan.by_atk.size() && k < atk_idx.size(); ++k)
+    {
+        const int extra = static_cast<int>(bc.plan.by_atk[k].size()) - 1;
+        if (extra <= 0) { continue; }
+        Permanent& a = s.battlefield[static_cast<std::size_t>(atk_idx[k])];
+        const int r = ctrlblock::RampageOf(a);
+        if (r <= 0) { continue; }
+        a.temp_power_bonus += r * extra;
+        a.temp_tough_bonus += r * extra;
+    }
+}
+
 // Attacker k (battlefield index idx) deals `power` this step: returns its damage to the player and queues its
 // damage to its blockers; `dealt_total` = everything it dealt (lifelink).
 static int SplitAttackerDamage(const GameState& s, BlockCtx& bc, std::size_t k, int idx, int power, int& dealt_total)
@@ -669,7 +689,11 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
     // BLOCKING (control-mode replays only, GameState::ctrl_block; see BlockCtx): the defender's declaration. With no
     // block (every goldfish game: ctrl_block is 0) `bc.on` is false and nothing below changes.
     BlockCtx bc;
-    if (state.ctrl_block != 0) { InitBlocks(state, atk_idx, bc); }
+    if (state.ctrl_block != 0)
+    {
+        InitBlocks(state, atk_idx, bc);
+        if (bc.on) { ApplyRampage(state, atk_idx, bc); }
+    }
     // MTG_COMBAT_STABLE_SOURCES: each connector's card number, aligned with damaging_idx, so the hooks after the Lackey
     // put re-find their sources by identity (RefindCombatSources) -- a put's enter cascade can remove a permanent.
     // Forced on for a combat with blocks, whose deaths remove permanents.
