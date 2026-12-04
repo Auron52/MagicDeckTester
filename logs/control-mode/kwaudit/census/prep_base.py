@@ -24,7 +24,8 @@ for j in jobs:
     if not mv:
         continue
     k = dict(j)
-    k["skip_games"] = [g for g in range(j["games"]) if g not in mv]
+    gi0 = j.get("game_index", 0)
+    k["skip_games"] = [g for g in range(gi0, gi0 + j["games"]) if g not in mv]
     out.append(k)
     n += len(mv)
 out.sort(key=lambda j: -j.get("weight", 0) * (j["games"] - len(j["skip_games"])) / j["games"])

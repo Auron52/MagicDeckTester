@@ -74,3 +74,6 @@ fixes, the assumptions and the owed list: `logs/control-mode/ctrl-keyword-audit.
   (`census/run_base.sh`, wrapper PID 863305, marker `census/run_base/DONE`); it was still queued in the lane at 16:45.
   Owed when it lands: `python3 census/attrib.py` and `python3 census/ebase.py` (in build/scratch/ctrl-keyword-audit/),
   then replace the "QUEUED" subsection of the Census section with their tables.
+* 19:45 UTC: the attribution arm finished (first launch failed on a manifest bug: skip_games must be absolute game
+  indices from game_index; fixed in prep_base.py, run_base_fail1/ kept). Results in the "Attribution arm" subsection.
+  Nothing remains on this work item.
