@@ -1,5 +1,19 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh landed-source Worldfire ledger (2026-12-04 08:43 UTC):**
+The early Tutor reserve source and handoff landed as **`2d28548c7`**.
+Official mana-clean games **171000–175999** on its source-matched PGO
+reported **40** issues: 30 APPLY-DROP and 10 APPLY-DROP-ORDER, zero
+ENUM-GAP, ORACLE-GAP, UNMODELED, or CAPPED. Oracle-on/off shipped play
+was byte-identical. Report:
+`logs/mana_clean/codex-worldfire-post-early-tutor-20261204/report.md`;
+record: `test/mana_clean.json`. The 40 vs prior block's 63 is a new seed
+block, not a same-seed improvement estimate. Leading residuals include
+seed `30171146` T5 (four Song/Halberdier/Feat drops; oracle taps Skerry
+blue at payment 4) and seed `30175307` T3 (two Ponder/Brainstorm drops;
+oracle pre-taps Skerry and Steam Vents for blue). Investigate exact
+replays, test a narrow fix, then paired fitted and held-out comparisons.
+
 **Early Tutor trial narrowed (2026-12-04 07:29 UTC):** The broad
 `spells_cast_this_turn==2` reserve, commit `573d79033`, passed fitted
 63→61 and independent 62→62 with no added oracle flags, but the full
