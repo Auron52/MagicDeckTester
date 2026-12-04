@@ -11,17 +11,19 @@ Branch `keepmana-perf` (local). The parent folds this into `analysis-Keep Mana.m
 - *"Let's say always take Kozilek over Ulamog in goldfish."*
 - *"That makes sense. I'm not sure if the Kozilek or Ulamog being castable this turn is going to be better, but we'll
   try it out. Emrakul next turn could still be better."*
+- *"Sure, dropping for just Emrakul and then testing to make sure we don't lose any lines seems good."* (2026-12-04,
+  on the Eye cast exception: its two-option menu never applied to any of the 21 executed activations.)
 
 ## What was built
 
 The code lives in `KeepManaProvider` (provider hooks only: they restrict or order options, and the search still
-branches over what is left). There are three HeuristicArm levers, all default ON and usable as per-job manifest flags:
+branches over what is left). There are two HeuristicArm levers (a third, the Eye cast exception, was deleted), both default ON and usable as per-job manifest flags:
 
 | lever | effect |
 |---|---|
 | `MTG_KEEPMANA_LAND_PRUNE` | Every land search keeps one pick. A search that can find Breeding Pool (Nature's Lore, Misty Rainforest) takes the Pool, else a Forest. Every other search takes a Forest. Myriad Landscape takes its full count of two. |
 | `MTG_KEEPMANA_EYE_PRUNE` | Eye of Ugin fetches Emrakul. With no Emrakul in the library it fetches Kozilek, then Ulamog. The fail-to-find is withheld, because it is dominated by not activating. |
-| `MTG_KEEPMANA_EYE_CAST_EXCEPTION` | When the mana left after the {7} cannot cast Emrakul this turn but can cast Kozilek (else Ulamog), the menu is {Emrakul, that one}. |
+| ~~`MTG_KEEPMANA_EYE_CAST_EXCEPTION`~~ | DELETED 2026-12-04 (code and flag; "delete, don't lever"). It kept Kozilek (else Ulamog) beside Emrakul when only the former was castable after the {7}. USER: *"Sure, dropping for just Emrakul and then testing to make sure we don't lose any lines seems good."* The lines check is below. |
 
 - Human play (viewer, claude-play) is unchanged. `MTG_UNPRUNE=landpick` / `fetch` / `tutor` reopen the full menus.
 - Myriad's count axis: the USER asked for "1 option each". Fetching fewer lands only costs mana in a list with no
@@ -138,6 +140,48 @@ Measured from `[eyetrace]` (real games only) and the on vs noexc arms:
 - For comparison, the unpruned base search fetched Emrakul in 17 of 18 executed activations and Ulamog once. It never
   fetched Kozilek and never took the fail-to-find.
 
+## Emrakul-only: do we lose any lines? (USER: *"... testing to make sure we don't lose any lines"*)
+
+After deleting the cast exception (the tree is the Eye prune = one option: Emrakul, else Kozilek, else Ulamog), one
+pooled batch on fresh held-out seeds (`emr/emr.json`, binary `bin/mtg.emr`, 4 threads, `MTG_EYE_TUTOR_TRACE=1`):
+Emrakul-only (shipped) vs the unpruned tutor (per-job `MTG_KEEPMANA_EYE_PRUNE=0`, everything else as shipped). The
+per-job flag routes to the same base menu as `MTG_UNPRUNE=tutor` (the deck's only tutor is the Eye); checked on the
+two moved games: `MTG_UNPRUNE=tutor` and the flag give identical output.
+
+| shape | avg unpruned -> Emrakul-only | units | play moved | slower | faster |
+|---|---|---|---|---|---|
+| d5 s7007 (120) | 6.1667 -> 6.1667 | 0.955 | 3 | 0 | 0 |
+| 2HG d5 s7007 (60) | 6.4000 -> 6.4167 | 0.979 | 3 | 1 (gi50 6->7) | 0 |
+| d3 b10 s8008 (30) | 6.1000 -> 6.0667 | 0.873 | 3 | 0 | 1 (gi17 8->7) |
+
+- **Net 0 over 210 games** (1 slower, 1 faster).
+- **The slower game recovers at d8 b0:** 2HG gi50 (seed 7057) is 6 in both arms at d8 b0. At d5 b20 the arms diverge
+  from turn 2 (a Forest vs Breeding Pool land drop) and see different draws. In the unpruned game Emrakul is cast from
+  hand on T6, and in its extra turn the Eye fetches Ulamog with 9 mana left after the {7} (Emrakul would need 13), so
+  Ulamog joins the attack. That is exactly the deleted exception's case (it would have offered Kozilek, the USER's
+  choice, beside Emrakul). At d8 b0 the Emrakul-only game reaches the Eye with 21 mana, fetches Emrakul, casts it and
+  wins on T6 too. No salt test was needed.
+- **Executed Eye activations where the unpruned search did NOT take Emrakul (`[eyetrace]`):** 5 of 34; every one took
+  Ulamog, never Kozilek, never the fail-to-find.
+
+  | game | turn | mana before the {7} | after | Emrakul castable? | win turn unpruned / Emrakul-only |
+  |---|---|---|---|---|---|
+  | 2HG gi50 (7057) | 6 | 16 | 9 | no (13), Ulamog yes (8) | 6 / 7 (recovers at d8 b0) |
+  | 2HG gi51 (7058) | 7 | 8 | 1 | no; neither this turn (Ulamog is the cheaper cast next turn) | 8 / 8 |
+  | d5 gi51 (7058) | 8 | 18 | 11 | no (13), Ulamog yes (8) | 8 / 8 |
+  | d3 gi7 (8015) | 7 | 15 | 8 | no (13), Ulamog yes (8) | 7 / 7 |
+  | d3 gi12 (8020) | 6 | 41 | 34 | yes, both (the winning turn: a tie) | 6 / 6 |
+
+  The reason in every case but the last is the one the exception was built for: Emrakul is not castable after the
+  {7} while Ulamog is (or is the cheaper one next turn). The unpruned search took Ulamog over Kozilek all five times,
+  and not by menu position (Kozilek was listed first in d3 gi7). Both cost 8 with the Eye and neither has haste.
+  Kozilek's cast trigger draws four; Ulamog's exiles two target permanents. Why the search prefers Ulamog was not
+  investigated, because no win turn depends on it here: in gi50 Kozilek is castable too, so the deleted exception
+  (Emrakul or Kozilek) would have reached the same T6 kill. The prune follows the USER's order (Kozilek, then Ulamog)
+  when Emrakul is gone. Only one of the five activations changed a win turn, and that game recovers at d8 b0.
+- **Verdict: no line lost.** Emrakul-only keeps the deleted code's quality (net 0) and does slightly less work
+  (units -2% to -13%).
+
 ## Smoke
 
 `THREADS=5 MTG_PGO=0`, Release `92494f04b`, makespan 72m51s. Scenarios 698/698 pass. Rows: 266 pass, 5 fail. The 5
@@ -210,6 +254,23 @@ at d8 b0.)
   search should be very slightly optimistic on average. The salted rows bound the size: net 0 over 90 games, and
   0 of 54 targeted pairs moved. See the blind-search A/B below for the non-clairvoyant check.
 - No corrected rule is proposed: nothing in the prune loses a line a non-clairvoyant player could choose.
+
+### Blind-search A/B: does the land prune cost anything when the search cannot see the shuffle?
+
+`blind/blind.json`, binary `92494f04b`, `blind_salt=1` (the search cannot see through a shuffle), base (both prunes
+off) vs on, d5 s3003 60 games + 2HG s2002 30 games, one pooled batch.
+
+| shape | avg base -> on | units on/base | play moved | faster | slower |
+|---|---|---|---|---|---|
+| d5 s3003 | 6.9667 -> 6.9667 | 0.856 | 23/60 | 4 | 4 |
+| 2HG s2002 | 7.2667 -> 7.2333 | 0.896 | 14/30 | 3 | 2 |
+
+- d5: faster gi2 7->6, gi20 7->6, gi10 no-win->7, gi21 no-win->8; slower gi26 6->7, gi28 6->7, gi47 5->6, gi54 7->no-win
+  (no-wins: base 2, on 1).
+- 2HG: faster gi13 8->7, gi24 7->6, gi27 8->7; slower gi9 7->8, gi22 6->7.
+- **Verdict: no loss.** Without clairvoyance the moves are symmetric (7 faster, 6 slower over 90 games, d5 avg
+  identical, 2HG 0.033 turns faster), the same lottery the salted luck rows showed. The prune keeps its unit cut
+  (-14% / -10%).
 - **Blind-search A/B (the non-clairvoyant check, `blind/blind.json`, `blind_salt=1`):** the search sees an honest
   re-randomised library (known positions kept), in the game and in the bottom trials. d5 s3003 (60 g): base 6.9667,
   on 6.9667, **4 faster, 4 slower, net 0**; 2HG (30 g): 7.2667 -> 7.2333, **3 faster, 2 slower, net -1**. Units on/base
@@ -247,4 +308,25 @@ Release default path is byte-identical (d3 on-arm digest and units match ab1).
 - **v2 (built, A/B pending):** BottomCards records each trial's stop; when the chosen bottom's trial won inside its
   horizon S, the real game plays with horizon S through round S (`AIEngine::m_real_horizon_cap`,
   `GameEngine::RunGame` / `PlayOutFrom`), then max_turns. Still complete at unlimited budget. Same lever, default OFF.
-  Its held-out A/B is in `logs/keepmana/perf2-handoff-3.md`.
+
+**v2 A/B (`hz/hz2.json`, binary `d37765765`, one pooled batch, 4 threads; on arm = `ho.out` / `ab1.out`).** The
+`ho_on_d3_s6006` row reproduced byte-identically in the same batch (digest 5b33dabae54dbc03, units 3105020), so the
+default path is unchanged.
+
+| shape | avg on -> hz2 | units hz2/on | slower | faster |
+|---|---|---|---|---|
+| held-out d5 s5005 (120) | 5.9917 -> 5.9667 | 0.765 | 0 | 3 (gi3, gi59, gi87: 7->6) |
+| held-out 2HG s5005 (60) | 6.2000 -> 6.1667 | 0.699 | 0 | 2 (gi10, gi24: 7->6) |
+| held-out d3 s6006 (30) | 6.1333 -> 6.1333 | 0.775 | 0 | 0 (same digest) |
+| regression d5 s2002 (60) | 6.1000 -> 6.0833 | 0.734 | 0 | 1 (gi21 7->6) |
+| regression d5 s3003 (60) | 6.0500 -> 6.0333 | 0.691 | 0 | 1 (gi28 6->5) |
+| regression 2HG s2002 (30) | 6.5667 -> 6.5333 | 0.645 | 0 | 1 (gi12 8->7) |
+
+- **0 slower, 8 faster over 360 games** (held-out: 0 / 5 over 210, net -5 turns), with units -23% to -36%. No slower
+  game, so the d8 b0 recovery check has nothing to check. v1's three slower regression games (s2002 gi12, gi21, s3003
+  gi18) are all equal or faster under v2.
+- The predictions now come true: of 258 games with a winning chosen-bottom trial, the real game won on the trial's
+  predicted turn in 257 (best trial res vs the game's win turn, from `[btrial]`). The one miss, 2HG s2002 gi7 (7 predicted,
+  8 played), is 8 in the on arm too.
+- **Verdict: passes the adoption bar on Keep Mana.** It stays default OFF. It is engine-generic (every deck with bottom
+  trials), so turning it on needs the USER, a smoke run and a held-out A/B across the decks with bottom trials.
