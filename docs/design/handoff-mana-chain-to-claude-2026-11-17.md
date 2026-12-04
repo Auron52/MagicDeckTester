@@ -1,22 +1,44 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
-**Brainstorm-before-Ponder two-cantrip candidate (2026-12-04 00:25 UTC):**
+**Brainstorm-before-Ponder two-cantrip candidate (2026-12-04 01:26 UTC):**
 The fresh 161000–165999 ledger landed as `de23aa599`. Branch
 `wip/wf-double-song-blue-bank` in `.claude/worktrees/wf-double-song-blue-bank`
-has source/test commit `1137e3bf9` (source tree
-`1851c13f4a7bbc4c4730a8e4fba0e9b2ce21bec4`). Default-on
+has source/test commits `1137e3bf9`, `4042446e1`, and `940999be6` (current
+source tree `0d49924da3bf560da5beec5dc3455e7dfca61519`). Default-on
 `MTG_WF_BRAINSTORM_PONDER_ORDER` searches Brainstorm > Ponder as a sibling
-of Ponder > Brainstorm on a ready Sandstone Needle plus Lotus Bloom or
-Saprazzan Skerry. Only the new searched order gets a dedup tag. Landed-source
-exact seed `30163403` T4 had seven flags, including one APPLY-DROP-ORDER;
-`30163969` T3 had two APPLY-DROP-ORDER flags. Same-binary Release off/on
-moved **7→6** and **2→0** respectively, with zero gaps, unmodeled choices,
-or caps. The focused plan test passed **52/52** assertions. Source-matched
-Worldfire PGO is building. Next: fitted 161000–165999 and independent
-156000–160999 exact-signature comparisons, full pooled gate, full units,
-reference scan, and queue landing if the evidence holds. The six remaining
-`30163403` T4 APPLY-DROPs all need a later blue payment after two Songs;
-this candidate does not yet address that payment branch.
+of Ponder > Brainstorm when the only two ready Worldfire sources are
+Sandstone Needle plus Lotus Bloom or Saprazzan Skerry and no top-deck tutor
+is visible in hand. Only the new searched order gets a dedup tag. Exact
+Release same-binary off/on: seed `30163403` T4 **7→6**, `30163969` T3
+**2→0**, `30156815` T3 **8→6**, and tutor-hand seed `30158665` T4
+**0→0**. All had zero oracle gaps, unmodeled choices, or caps. The focused
+plan test passed **64/64** assertions, including suppression with a third
+ready source and with Personal Tutor in hand. Ground-truth logs were
+**1,574 consistent, zero stale/missing** before this final narrowing.
+The broad initial variant on source `1851c13f4a7bbc4c4730a8e4fba0e9b2ce21bec4`
+moved fitted **71→69** but added three signatures. Exact-two-source source
+`447cbd3650a8f0dc881d2b4341b5a492617129b8` moved fitted **71→68**
+with zero added and improved shipped average **4.2066→4.2064** (one turn
+over 5,000 games), but held-out 156000–160999 replaced two flags with two
+new APPLY-DROP-ORDER flags on a visible-Personal-Tutor board. The current
+tutor-gated source keeps all three exact-seed gains and suppresses that
+added board; source-matched Worldfire PGO is stamped
+`0d49924da3bf560da5beec5dc3455e7dfca61519`. Fitted games
+161000–165999 moved **71→68** actionable flags: exactly the three
+seed-30163403 T4 and seed-30163969 T3 APPLY-DROP-ORDER signatures
+removed, zero added, zero gaps, and oracle play identity in both arms.
+Shipped average improved **4.2066→4.2064** (one turn over 5,000 games),
+with digest `613acd7445afaf83` off and `f9222bda75271c19` on; search
+units were **115,673,715** off and **115,624,359** on. Independent
+games 156000–160999 moved **75→73** actionable flags: exactly two
+seed-30156815 T3 APPLY-DROP signatures removed, zero added, zero gaps,
+and oracle play identity in both arms. Shipped average stayed **4.2050**;
+digest changed from `61a3acbeaee906d2` off to `ac5dfcdb3903b617` on;
+search units were **114,713,931** off and **114,731,122** on. Next:
+full pooled gate, full units, reference scan, and queue landing if the
+evidence holds. The six remaining `30163403` T4 APPLY-DROPs need a
+later blue payment after two Songs; this candidate does not address that
+payment branch.
 
 **Fresh Worldfire mana-clean after Song/Halberdier order landing (2026-12-03 23:50 UTC):**
 Official games **161000–165999** on source-matched PGO reported **71** issues:
