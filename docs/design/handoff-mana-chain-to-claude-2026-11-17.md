@@ -8,8 +8,12 @@ play. This is a new seed block, not a same-seed reduction from 69 or 67.
 Report: `logs/mana_clean/codex-worldfire-post-bp-bloom-20261204/report.md`;
 ledger: `test/mana_clean.json`. One largest residual is seed `30195961`
 T4: a Ponder/Feat line has a Mistrise, Vents, Skerry, and Bloom payment
-conflict. Next investigate a narrow payment sibling on
-this new block after the queued source lands.
+conflict. The source batch landed on shared as **`bbeb4458f`**;
+investigate a narrow payment sibling on this block.
+An exact three-source Brainstorm→Ponder reverse-order trial for seed
+`30194976` T5 was discarded: flag off/on stayed **3→3** actionable
+order flags despite plans **147→150**. Neither variant generated the
+paying Ponder→Brainstorm root in the oracle trace. No trial source remains.
 
 **Brainstorm-before-Ponder Bloom suspend trial (2026-12-04):**
 Branch `wip/wf-brainstorm-ponder-bloom-order`, source commit
@@ -39,8 +43,12 @@ reference scan passed **345** checkouts/worktrees, and
 `test/check_gt_logs.py` found 1574 consistent entries. The regression
 unit target took **12s**, pooled game batch **21m08s**, and full tier wall
 **22m19s** while the reference scan also ran. Log:
-`build/scratch/wf-bp-bloom-regression.out`. Next: queue-head rebase,
-target-limited Release build and standalone smoke, then land.
+`build/scratch/wf-bp-bloom-regression.out`. The queue-head rebase replayed
+cleanly over new Clerics changes; the target-limited Release build passed,
+`mtg-regression-test` passed **123/123** cases, the reference scan passed
+**345** worktrees, and standalone Release smoke passed **271/271** with a
+**9m36s** game batch while the scan overlapped. Landed on shared as
+**`bbeb4458f`**. Windows CI run `47362951707` is pending.
 
 **Fresh post-Tarn/Bloom Worldfire mana block (2026-12-04):**
 Official games **186000–190999** on landed source `c25e5d7e9`
