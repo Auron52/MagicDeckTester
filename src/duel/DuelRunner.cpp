@@ -148,6 +148,7 @@ struct Side
     struct Bucket { int n = 0; long long units = 0; long long cpu_us = 0; };
     Bucket fresh, live, skippable;
     long long setup_cpu_us = 0;
+    std::string hand;
     std::string last_foreign_sig;   // this side's view of the other at the end of its last turn
     bool msgs_since_turn = false;
     bool last_block_deviated = false;
@@ -219,9 +220,12 @@ DuelResult RunDuel(const DuelConfig& cfg)
             const SideConfig& c = *x.cfg;
             InstallThreadSettings(c);
             const int sgi = c.game_index >= 0 ? c.game_index : gi;
+            // The GOLDFISH setup, exactly as the side's solo game (and its control-mode cell) has it: the mulligan
+            // below then plays its bottoming playouts against the same passive opponent, so each side keeps the same
+            // hand and library order as in its cached game (the spec's pairing contract, 2.6). The duel state is
+            // prepared only after the mulligan.
             x.st = GoldFishRunner::SetupGame(*c.deck, c.seed, sgi);
-            PrepareDuelState(x.st);
-            x.start_life = x.st.players[0].life;
+            GoldFishRunner::PopulateOpponentSpawns(x.st, sgi);
             if (force_play >= 0) { x.st.on_the_play = force_play != 0; }
             x.ai.emplace(*c.profile, c.depth, c.budget_ms);
             x.ai->SetSearchPostCombat(c.second_main);
@@ -237,7 +241,16 @@ DuelResult RunDuel(const DuelConfig& cfg)
     setup(B, res.a_on_play ? 0 : 1);
 
     auto begin = [&](Side& x)
-    { x.thread.Run([&] { x.engine->BeginDuelGame(x.st, cfg.max_turns); x.setup_cpu_us = ThisThreadCpuUs(); }); };
+    {
+        x.thread.Run([&]
+        {
+            x.engine->BeginDuelGame(x.st, cfg.max_turns);   // the mulligan, on the goldfish state
+            for (const Card& h : x.st.players[0].hand) { x.hand += (x.hand.empty() ? "" : ",") + std::to_string(h.m_number); }
+            PrepareDuelState(x.st);
+            x.start_life = x.st.players[0].life;
+            x.setup_cpu_us = ThisThreadCpuUs();
+        });
+    };
     begin(A);
     begin(B);
 
@@ -363,6 +376,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
         c.live_n = x.live.n; c.live_units = x.live.units; c.live_cpu_us = x.live.cpu_us;
         c.skip_n = x.skippable.n; c.skip_units = x.skippable.units; c.skip_cpu_us = x.skippable.cpu_us;
         c.setup_cpu_us = x.setup_cpu_us;
+        c.hand = x.hand;
         c.blk_calls = x.block.calls; c.blk_cands = x.block.cands; c.blk_cpu_us = x.block.cpu_us;   // as DEFENDER
     }
     res.abandoned = res.abandoned || A.abandoned || B.abandoned;

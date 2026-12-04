@@ -31,7 +31,7 @@ DUEL_RE = re.compile(r"^\[duel\] job=(\S+) gi=(\d+) a_seed=(\d+) b_seed=(\d+) a_
                      r"round=(\d+) a_life=(-?\d+) b_life=(-?\d+) .*?msgs=(\d+) blocks=(\d+) units=(\d+)"
                      r"(?: a_cpu_ms=(\d+) b_cpu_ms=(\d+))?")
 COST_RE = re.compile(r"^\[duel-cost\] job=(\S+) gi=\d+ side=([AB]) setup_cpu_ms=(\d+) fresh=(\d+)/(\d+)/(\d+) "
-                     r"live=(\d+)/(\d+)/(\d+) skippable=(\d+)/(\d+)/(\d+) blk=(\d+)/(\d+)/(\d+)")
+                     r"live=(\d+)/(\d+)/(\d+) skippable=(\d+)/(\d+)/(\d+) blk=(\d+)/(\d+)/(\d+)(?: hand=(\S*))?")
 JOB_RE = re.compile(r"^(\S+): played=(\d+) avg=\S+ digest=(\S+) ms=(\d+) units=(\d+) cpu=(\d+)")
 
 
@@ -63,9 +63,10 @@ def read_duels(outdir, costs):
             m = DUEL_RE.match(line)
             c = COST_RE.match(line)
             if c:
-                v = [int(x) for x in c.groups()[2:]]
+                v = [int(x) for x in c.groups()[2:15]]
                 costs[(c.group(1), c.group(2))] = {
-                    "setup_cpu": v[0], "fresh": v[1:4], "live": v[4:7], "skip": v[7:10], "blk": v[10:13]}
+                    "setup_cpu": v[0], "fresh": v[1:4], "live": v[4:7], "skip": v[7:10], "blk": v[10:13],
+                    "hand": c.group(16)}
                 continue
             if not m:
                 continue
@@ -344,6 +345,31 @@ def report(a):
         row["fe"] = ee_features(g, ee_tr[p["ee_game"]])
         row["fg"] = gauntlet_features(g_tr[key] or {}, cards, rec.get("k"))
         rows.append(row)
+
+    # ---- pairing: each side's kept hand in the duel equals its solo (cached) game's opening hand
+    def trace_hand(path):
+        if not os.path.exists(path):
+            return None
+        t = json.load(open(path))
+        return ",".join(str(c["card"]) for c in (t.get("openingHand") or []))
+    th = {}
+    same = Counter()
+    for j in duels:
+        m = re.match(r"^(\w+?)__(\w+?)__e(\d+)_g(\d+)$", j)
+        if not m:
+            continue
+        for side, key, path in (("A", ("ee", int(m.group(3))),
+                                 os.path.join(a.s0_traces, "%s_gi%d.json" % (s0.EE_JOB, int(m.group(3))))),
+                                ("B", (m.group(2), int(m.group(4))),
+                                 os.path.join(a.s0_traces, "%s__base_gi%d.json" % (m.group(2), int(m.group(4)))))):
+            if key not in th:
+                th[key] = trace_hand(path)
+            h = (costs.get((j, side)) or {}).get("hand")
+            if h is None or th[key] is None:
+                same[side + " unknown"] += 1
+            else:
+                same[side + (" same" if h == th[key] else " DIFFERS")] += 1
+    L.append("* kept hand in the duel vs the solo game's opening hand (S0 trace): %s" % dict(sorted(same.items())))
 
     # ---- (a) cost
     L.append("")

@@ -54,12 +54,17 @@ evaluation), each marked lossy / lossless. Nothing lossy adopted without the USE
   identical 20/20 (determinism across worker threads).
 * Mini pipeline run (`build/scratch/duel/exp_mini`, 54 duels): report works end to end.
 
-## RUNNING (started ~12:25 UTC)
-* Full experiment `build/scratch/duel/exp1`: 5,850 duels (13 decks x 100 pairs; arms A, B, Bnb, Bnr all 1,300,
+## RUNNING (started 11:58 UTC)
+* Full experiment `build/scratch/duel/exp2`: 5,850 duels (13 decks x 100 pairs; arms A, B, Bnb, Bnr all 1,300,
   Brule 650) + 458 solo games, ONE pooled batch on 24 threads under BOX.lock.
-  mtg PID **786540**; DONE marker `build/scratch/duel/exp1/DONE` (batch.out ends `EXIT <rc>`).
-  Then: `python3 scripts/duel_compare.py report build/scratch/duel/exp1 --json build/scratch/duel/exp1/rep.json`
-  (writes `exp1/report.md`); copy the report to `logs/duel/` and force-add.
+  mtg PID **798623**; DONE marker `build/scratch/duel/exp2/DONE` (batch.out ends `EXIT <rc>`).
+  Then: `python3 scripts/duel_compare.py report build/scratch/duel/exp2 --json build/scratch/duel/exp2/rep.json`
+  (writes `exp2/report.md`; its first section checks every kept hand against the S0 traces); copy the report to
+  `logs/duel/exp2-report.md` and force-add.
+* exp1 (11:22-11:57) was KILLED by me (my own run): the duel took its mulligan on the duel state (no passive
+  opponent), so a kept hand could differ from the cached game's. Fixed: the mulligan runs on the goldfish state,
+  the duel state is prepared after it; `[duel-cost]` prints `hand=` for the check. exp1's partial numbers (444
+  duels, stompy): 29.3 s CPU per duel, of which 23.1 s is EE's mulligan; EE solo 56.6 s per game.
 
 ## Found so far (mini run, 12 pairs; see the results doc when written)
 * A duel costs about the SOLO games, not more (0.7x on the mini): duels end early, and the dominant term of an EE game
