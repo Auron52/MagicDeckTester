@@ -1190,6 +1190,7 @@ static Keyword KeywordFromString(const std::string& s)
     if (s == "Devoid")        { return Keyword::Devoid; }     // inert tag; no colour reader exists
     if (s == "Investigate")   { return Keyword::Investigate; } // inert tag; mechanic is param-modelled
     if (s == "Persist")       { return Keyword::Persist; }    // inert tag; mechanic is param-modelled
+    if (s == "Undying")       { return Keyword::Undying; }    // inert tag; mechanic is param-modelled
     if (s == "Evoke")         { return Keyword::Evoke; }      // inert tag; mechanic is param-modelled
     if (s == "Convoke")       { return Keyword::Convoke; }    // inert tag; mechanic is param-modelled
     if (s == "Ward")          { return Keyword::Ward; }       // inert tag; provably inert vs passive opp
@@ -2234,6 +2235,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.lifegain_plus                       = params.value("lifegain_plus", 0);
     p.lifegain_target_opp_loses_that_much = params.value("lifegain_target_opp_loses_that_much", false);
     p.lifegain_each_opp_loses             = params.value("lifegain_each_opp_loses", 0);
+    p.opp_loses_life_gain_that_much       = params.value("opp_loses_life_gain_that_much", false);
     // Prevent Damage phase I2 spells (see CardParams).
     if (params.contains("ping_all_cost"))
         p.ping_all_cost = ManaCostFromString(params["ping_all_cost"].get<std::string>());
@@ -2442,6 +2444,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.etb_tap_target_permanent  = params.value("etb_tap_target_permanent", false);
     p.etb_damage_equals_power   = params.value("etb_damage_equals_power", false);
     p.persist                   = params.value("persist", false);
+    p.undying                   = params.value("undying", false);
     p.prevents_minus_counters   = params.value("prevents_minus_counters", false);
     p.reduces_minus_counters_by_one = params.value("reduces_minus_counters_by_one", false);
     p.etb_self_lifegain         = params.value("etb_self_lifegain", 0);
@@ -2835,6 +2838,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     // ---- Minotaur tribal (see CardParams' block comment for each field's semantics) ----
     p.etb_damage_devotion_color       = params.value("etb_damage_devotion_color", std::string{});
     p.etb_drain_devotion_color        = params.value("etb_drain_devotion_color", std::string{});
+    p.etb_target_opp_loses_life       = params.value("etb_target_opp_loses_life", 0);
     p.empty_hand_draw_two_lose_one   = params.value("empty_hand_draw_two_lose_one", false);
     p.reduces_subtype_colored_subtype = params.value("reduces_subtype_colored_subtype", std::string{});
     if (params.contains("reduces_subtype_colored_cost"))

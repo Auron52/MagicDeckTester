@@ -2600,6 +2600,15 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Exquisite Blood": {
+    "cmc": 5.0,
+    "keywords": [],
+    "mana_cost": "{4}{B}",
+    "oracle_text": "Whenever an opponent loses life, you gain that much life.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment"
+  },
   "Extraplanar Lens": {
     "cmc": 3.0,
     "keywords": [
@@ -3309,6 +3318,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Sorcery"
+  },
+  "Geralf's Messenger": {
+    "cmc": 3.0,
+    "keywords": [
+      "Undying"
+    ],
+    "mana_cost": "{B}{B}{B}",
+    "oracle_text": "This creature enters tapped.\nWhen this creature enters, target opponent loses 2 life.\nUndying (When this creature dies, if it had no +1/+1 counters on it, return it to the battlefield under its owner's control with a +1/+1 counter on it.)",
+    "power": "3",
+    "toughness": "2",
+    "type_line": "Creature — Zombie"
   },
   "Ghalta, Stampede Tyrant": {
     "cmc": 8.0,
@@ -7026,6 +7046,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Land"
+  },
+  "Sanguine Bond": {
+    "cmc": 5.0,
+    "keywords": [],
+    "mana_cost": "{3}{B}{B}",
+    "oracle_text": "Whenever you gain life, target opponent loses that much life.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment"
   },
   "Saprazzan Skerry": {
     "cmc": 0.0,

@@ -638,6 +638,7 @@ def CheckExistingCoverage(card_names: list[str], cards_json: Path,
         if ("creature dies" in oracle or "that creature dies" in oracle) \
                 and not params.get("death_trigger_damage") \
                 and not params.get("persist") \
+                and not params.get("undying") \
                 and not params.get("dies_trigger_creates_tokens") \
                 and not params.get("dies_trigger_damage") \
                 and not params.get("dies_watch_includes_self") \
@@ -685,6 +686,8 @@ def CheckExistingCoverage(card_names: list[str], cards_json: Path,
             r"^death_|^spore_|^combat_damage_|^landfall_|^sacrifice_watch_|^cast_trigger)")
         TRIGGER_PARAMS_LEGACY = {
             "persist",                        # "when this creature dies, return it"
+            "undying",                        # "when this creature dies, return it" (+1/+1)
+            "opp_loses_life_gain_that_much",  # Exquisite Blood: "whenever an opponent loses life"
             "battle_cry_power",               # "whenever this creature attacks" (CR 702.92)
             "quest_counter_per_attacker",     # "whenever you attack"
             "any_creature_enters_self_counters_power",

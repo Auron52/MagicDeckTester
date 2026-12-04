@@ -11505,6 +11505,56 @@
    }
   },
   {
+   "name": "Sanguine Bond",
+   "mana_cost": "{3}{B}{B}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Whenever you gain life, target opponent loses that much life. [lifegain_target_opp_loses_that_much (Vito's param): fired from FireLifegainWatchers once per life-gain EVENT for the (replaced) amount gained. LIFE LOSS, not damage (so it never triggers Tamanoa). 'target opponent' = the one opponent (in 2HG, one head's worth off the shared pool) -- a forced non-choice. The loss is an opponent life-loss event (FireOppLifeLossWatchers), so with Exquisite Blood the mandatory loop runs until the opponent is at 0 or less (DrainOppLossGains).]",
+   "template": "custom",
+   "parameters": {
+    "lifegain_target_opp_loses_that_much": true
+   }
+  },
+  {
+   "name": "Exquisite Blood",
+   "mana_cost": "{4}{B}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Whenever an opponent loses life, you gain that much life. [opp_loses_life_gain_that_much: FireOppLifeLossWatchers queues one gain per Exquisite Blood per opponent life-loss EVENT (damage included -- each connecting attacker per combat damage step; 'each opponent' effects once per head in 2HG), resolved through the shared GainLife (replacements and every lifegain watcher fire). With a lifegain -> opponent-loss watcher (Sanguine Bond / Vito / Dina) the mandatory loop is resolved ITERATIVELY until the opponent is at 0 or less (SBA, CR 704.5a; Sanguine Bond ruling 2021-03-19); 'can't gain life' breaks it. No target, no 'may'. WIRED loss sites: combat damage (both step shapes, plus attack-trigger life loss), Vito / Sanguine Bond / Dina drains, Gray Merchant's devotion drain, Massacre Wurm's opponent-creature-dies loss, Geralf's Messenger's ETB. PARTIAL, PROVISIONAL (USER sign-off owed): NOT wired at loss sites no deck holding this card reaches -- burn / ETB-damage-to-face sites (EffectHandler, TurnSolver's burn twins, the ETB face_dmg block), Land's Edge (TurnSolver / AIEngine), Tainted Remedy's flip, the Forerunner / Purphoros enter watchers, the damage-event model (DamageEvents.h) and the other open-coded opponent life subtractions. A deck pairing this card with one of those must route that site through FireOppLifeLossWatchers.]",
+   "template": "custom",
+   "parameters": {
+    "opp_loses_life_gain_that_much": true
+   }
+  },
+  {
+   "name": "Geralf's Messenger",
+   "mana_cost": "{B}{B}{B}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Zombie"
+   ],
+   "keywords": [
+    "Undying"
+   ],
+   "power": 3,
+   "toughness": 2,
+   "oracle_text": "This creature enters tapped.\nWhen this creature enters, target opponent loses 2 life.\nUndying (When this creature dies, if it had no +1/+1 counters on it, return it to the battlefield under its owner's control with a +1/+1 counter on it.) [enters_tapped applies on EVERY entry, including the undying return (PutCardOntoBattlefield reads it). ETB via etb_target_opp_loses_life: LIFE LOSS, not damage; 'target opponent' = the one opponent (x1 in 2HG: one head's worth off the shared pool, the Vito precedent), a forced non-choice; it is an opponent life-loss event (FireOppLifeLossWatchers: Exquisite Blood). Undying via the undying param: OnCreatureDies returns the card (not a token, CR 111.7) with a +1/+1 counter placed BEFORE its ETB fires (PutCardOntoBattlefield plus_counters, through PutPlusCounters / Doubling Season); the return is a new object, so it enters tapped and drains again. The intervening if reads the dying body's counters as (total - -1/-1): exact unless an undying body carries a counter kind other than +1/+1 / -1/-1, which no card in any deck holding this card can put there. Keyword::Undying is an inert tag (the Persist idiom).]",
+   "template": "custom",
+   "parameters": {
+    "enters_tapped": true,
+    "etb_target_opp_loses_life": 2,
+    "undying": true
+   }
+  },
+  {
    "name": "Dina, Soul Steeper",
    "mana_cost": "{B}{G}",
    "types": [

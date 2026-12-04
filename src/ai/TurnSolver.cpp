@@ -25371,7 +25371,7 @@ static bool SubsetOversubscribesSacFodder(const GameState& state,
         {
             if (p.controller_index != me) { continue; }
             const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-            if (d != nullptr && d->params.persist) { return false; }
+            if (d != nullptr && (d->params.persist || d->params.undying)) { return false; }
         }
     }
     // Lazily computed, at most ONCE per call, and only when a fade activation is actually selected
@@ -26820,7 +26820,7 @@ static bool SubsetOverclaimsSacCostVictims(const GameState& state,
             || pp.tutor_to_battlefield || pp.tutor_to_battlefield_single || pp.reanimate_creature_max_mv > 0
             || pp.return_target_from_graveyard || pp.etb_put_creature_cards_from_hand
             || pp.look_top_put_creature_count > 0 || !pp.etb_reveal_put_subtypes.empty() || pp.reveal_x_put_permanents
-            || pp.ltb_return_creatures > 0 || pp.can_animate || pp.persist || pp.etb_blink_permanent
+            || pp.ltb_return_creatures > 0 || pp.can_animate || pp.persist || pp.undying || pp.etb_blink_permanent
             || pp.tap_put_from_hand_cost.has_value() || pp.ripple > 0
             || pp.ltb_self_creates_tokens > 0;   // Thragtusk: a sacrificed body leaves a 3/3 behind
     };
@@ -28975,7 +28975,7 @@ static SubsetFilterPre BuildSubsetFilterPre(const GameState& state, const std::v
             if (perm.controller_index != state.active_player_index) { continue; }
             const CardDefinition* pd = CardDatabase::Instance().LookupCached(perm.card);
             if (pd == nullptr) { continue; }
-            if (pd->params.persist) { p.board_persist = true; }
+            if (pd->params.persist || pd->params.undying) { p.board_persist = true; }   // a returning body
             // SubsetWastesCreatureSacMana's final test, hoisted into this same walk (see the struct).
             if (pd->params.dies_trigger_damage > 0 || pd->params.dies_trigger_creates_tokens > 0
                 || (pd->params.dies_trigger_tokens_per_counter && TotalCountersOn(perm) > 0)

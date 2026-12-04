@@ -1481,6 +1481,8 @@ INERT_PARAMS = {
     "prevents_minus_counters": "static replacement (Melira) -- automatic",
     "reduces_minus_counters_by_one": "static replacement (Vizier) -- automatic",
     "persist": "triggered return, mandatory, no choice (the -1/-1 counter routes through the statics)",
+    "undying": "Geralf's Messenger: triggered return with a +1/+1 counter, mandatory, no choice",
+    "etb_target_opp_loses_life": "Geralf's Messenger: 'target opponent loses 2 life' -- the only legal target is the one opponent (2HG: one head's worth off the shared pool), so the target is a forced non-choice",
     # ---- Fungus (2026-09-17) ----
     "spore_upkeep_self": "mandatory untargeted upkeep trigger (put a spore counter on this creature) -- nothing to choose",
     "spore_upkeep_each_fungus": "mandatory untargeted upkeep sweep (a spore counter on EACH Fungus you control) -- not a target, exhaustive; trigger ORDER among the several spore triggers is a CR 603.3b choice but provably inert (every one only ADDS counters and none reads a count, so every ordering gives an identical board)",
@@ -2262,6 +2264,7 @@ INERT_PARAMS = {
     "lifegain_plus": "Bilbo, Birthday Celebrant: lifegain REPLACEMENT (+1), no choice (ordering vs Faithmender: see lifegain_multiplier)",
     "lifegain_target_opp_loses_that_much": "Vito: 'target opponent loses that much life' -- the only legal target is the one opponent (2HG: one head's worth off the shared pool), so the target is a forced non-choice",
     "lifegain_each_opp_loses": "Dina: automatic 'each opponent loses 1 life' lifegain trigger -- no target, no may",
+    "opp_loses_life_gain_that_much": "Exquisite Blood: automatic 'whenever an opponent loses life, you gain that much life' trigger -- no target, no may; the Blood + Sanguine Bond / Vito loop is mandatory",
     # ---- Prevent Damage (2026-09-27, phase I2) -- the deck's spells ----
     "on_cast_trigger_any_mv": "Spellshock: widens the Eidolon cast trigger to every mana value -- a trigger THRESHOLD, no choice (the damage is automatic, to the caster)",
     "ping_all_amount": "Pyrohemia: damage per activation (1) -- a printed constant; the activation itself (and its count) rides ping_all_cost -> main_phase",

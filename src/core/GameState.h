@@ -651,6 +651,13 @@ struct GameState
     // outermost payment may crack a Lake of the Dead before paying its own bill. The payer
     // consumes the pin only after a successful crack; it survives a draw breakpoint.
     bool                     scripted_early_ondemand_crack = false;
+    // EXQUISITE BLOOD (Black Drain, 2026-12-04): the deck_has_* presence-gate family. The deck (main +
+    // sideboard) carries a CardParams::opp_loses_life_gain_that_much card, so FireOppLifeLossWatchers
+    // (SpellEffects.h) must walk the battlefield at every opponent life-loss event (one per connecting
+    // attacker per combat step). A CLEAR bit PROVES the walk finds nothing. DEFAULT TRUE == walk (an
+    // unstamped GameState -- the scenario harness -- keeps every trigger), the only-err-true rule. A
+    // deck constant: never folded into any key.
+    bool                     deck_has_opp_loss_lifegain = true;
     // EXTRA TURNS (Emrakul, the Aeons Torn -- CardParams::cast_trigger_extra_turns; Unpredictable Cyclone
     // phase 2, 2026-10-27). USER RULING 2026-10-26: *"Importantly, extra turns do not count toward the
     // turn count."* So `turn_number` stays the ROUND (how many turns the opponent has been given; every
