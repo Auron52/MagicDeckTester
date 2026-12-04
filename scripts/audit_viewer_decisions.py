@@ -2611,6 +2611,13 @@ STATE_GATED_TYPES = {
         "Forge Anew asks only with TWO OR MORE Equipment in the graveyard (one is a forced pick, none has no "
         "target), and Equipment almost never reaches this list's graveyard; the multi-card prompt is pinned by "
         "test/unit/test_forge_anew.cpp 'Forge Anew (human): the dig chooser shows the graveyard ...'",
+    ("cast_target_player_sacrifices_creature", "sacrifice"):
+        "Consuming Vapors asks for OUR victim only when it targets US with two or more creatures of ours on the "
+        "battlefield (one is a forced pick; aimed at the opponent, the opponent chooses -- its lowest toughness). "
+        "The forward sweep's games aim it at the opponent. Pinned by test/unit/test_black_drain_removal.cpp "
+        "'Consuming Vapors on ourselves in human play: the sacrifice choice is surfaced with every creature' and "
+        "the --verify-card protocol run (seed 75000 gi 11: free_cast + sacrifice) in docs/design/analysis-Black "
+        "Drain.md 5h. USER sign-off requested 2026-12-04.",
 }
 
 
