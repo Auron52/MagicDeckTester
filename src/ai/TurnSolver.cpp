@@ -91545,6 +91545,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (d && d->params.enters_with_x_plus_counters) { w.Put("#BX"); w.Int(act.chosen_x); }   // Walking Ballista's X
                 if (d && d->params.etb_modal_fight_opp_creature) { w.Put("#VM"); w.Put(act.tutor_target); }   // Voracious mode
                 if (d && d->params.modal_exile_target_artifact_enchantment) { w.Put("#AX"); w.Put(act.tutor_target); }   // Archdruid's Charm mode
+                if (d && XBurnPinnable(*d) && !act.tutor_target.empty()) { w.Put("#XB"); w.Put(act.tutor_target); }   // Fall of the Titans' target set (XBurnTargetSets)
                 if (d && (d->params.destroy_opp_enchantments_then_own_if_untapped_land || d->params.destroy_up_to_artifacts_enchantments > 0)) { w.Put("#DV"); w.Put(act.tutor_target); }   // Calming Verse KEEP/SWEEP, Force of Vigor target set
                 if (d && d->params.evoke_cost.has_value()) { w.Put(act.evoke ? "#E1" : "#E0"); }
                 if (d && d->params.emerge_cost.has_value()) { w.Put(act.emerge ? "#EM1" : "#EM0"); }   // Decimator (I4)
@@ -98174,6 +98175,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         if (cd && cd->params.etb_modal_fight_opp_creature) { k += "#VM"; k += act.tutor_target.str(); }
                         // Archdruid's Charm: mode 1 vs exile <target> are DISTINCT plans (the #VM precedent).
                         if (cd && cd->params.modal_exile_target_artifact_enchantment) { k += "#AX"; k += act.tutor_target.str(); }
+                        // Fall of the Titans' target set (XBurnTargetSets; USER ruling D4): every set the provider keeps is
+                        // a DISTINCT plan. Without this the name-only dedup kept the first-enumerated set per X, so the
+                        // face + opponent-creature line was unfindable at any budget.
+                        if (cd && XBurnPinnable(*cd) && !act.tutor_target.empty()) { k += "#XB"; k += act.tutor_target.str(); }
                         if (cd && (cd->params.destroy_opp_enchantments_then_own_if_untapped_land || cd->params.destroy_up_to_artifacts_enchantments > 0)) { k += "#DV"; k += act.tutor_target.str(); }   // Calming Verse KEEP/SWEEP, Force of Vigor target set
                         // Evoke (Reveillark): the evoke cast and the hard cast are two different
                         // spells sharing a name (different cost, the body self-sacs) -- the
@@ -116880,6 +116885,7 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
         for (int v : extra) { mix(static_cast<std::uint64_t>(static_cast<std::uint32_t>(v))); }
         if (pm.time_counters != 0) { mix(0x7133Eull); mix(static_cast<std::uint64_t>(pm.time_counters)); }   // vanishing (gated)
         if (pm.oil_counters != 0) { mix(0x011C0ull + static_cast<std::uint64_t>(pm.oil_counters)); }   // Migloz (gated)
+        if (StorageKeyBurst(pm) > 0) { mix(0x570BA5ull + (static_cast<std::uint64_t>(StorageKeyBurst(pm)) << 24)); }   // partial burst (gated)
         if (!pm.copy_printed_name.empty()) { mix(std::hash<std::string>{}(pm.copy_printed_name.str())); }
         if (!pm.lens_imprinted_land.empty()) { mix(std::hash<std::string>{}(pm.lens_imprinted_land.str())); }
     }
@@ -118475,6 +118481,12 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
     // so two identical-zone states can differ in it. User-suspected 2026-08-14; folded when nonzero.
     if (state.spells_cast_this_turn > 0)
     { Fold(k, 0x5709A); Fold(k, static_cast<uint64_t>(state.spells_cast_this_turn)); }
+    // The partial-burst refund's library gate (GameState::storage_base_lib, USER ruling D1): no refund once the
+    // library moved this phase. Folded only while some storage land had counters at the boundary (the only case
+    // the refund can fire), so every other state keeps the EXACT prior key.
+    if (std::any_of(state.battlefield.begin(), state.battlefield.end(),
+                    [](const Permanent& p) { return StorageKeyBurst(p) > 0; }))
+    { Fold(k, 0x570BA6); Fold(k, static_cast<uint64_t>(state.storage_base_lib)); }
     // The MAIN-2 STAGER marker (GameState::m2_stage_turn): it decides which casts a restricting
     // provider's main 2 offers (burn's main-2 rule), so two same-zone states with and without a main-2
     // Light Up behind them enumerate differently. Value-gated: folded only while live THIS turn, and only
@@ -119232,6 +119244,12 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
             Fold(tk, static_cast<uint64_t>(perm.storage_counters));
             Fold(tk, perm.storage_hold_this_turn ? 1u : 0u);
         }
+        // PARTIAL STORAGE BURST (USER ruling D1, 2026-12-04): the boundary refund (StorageRefundWastedFloat) reads
+        // what a TAPPED land burst this phase (storage_phase_base - storage_counters, when positive), so two states
+        // with equal counters and float but a different burst refund differently at the next boundary. That burst
+        // is everything the refund reads off the record (a non-positive one, or an untapped land, is skipped), so
+        // it is exactly what is folded -- and only when live, so every other board keeps the EXACT prior key.
+        if (const int sb = StorageKeyBurst(perm); sb > 0) { Fold(tk, 0x570BA5); Fold(tk, static_cast<uint64_t>(sb)); }
         // Attachment wiring (see the board scan above): stable ids + links, only on wired boards.
         // g_simkey_m2coarse drops it -- the FIRST of the three convicted interior-m2 noise folds
         // (which creature carries which Equipment is combat state the m2 answer cannot read).

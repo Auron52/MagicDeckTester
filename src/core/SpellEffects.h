@@ -33737,6 +33737,14 @@ inline void StorageRebase(GameState& state)
     { p.storage_phase_base = static_cast<std::int16_t>(std::min(p.storage_counters, 32767)); }
 }
 // The refund (before the pool empties). Returns the counters put back (0 = none).
+// The part of a permanent's phase-start record the refund below can read: what a TAPPED land burst this phase
+// (0 otherwise). The search keys (BuildSimKeyBase, the plan cache's FoldPhysicalCards) fold exactly this, plus
+// GameState::storage_base_lib while any is positive -- two states equal in everything else and in this refund
+// identically, so the fold is exact (test_storage_lands.cpp "partial burst: phase record is in the search keys").
+inline int StorageKeyBurst(const Permanent& p)
+{
+    return (p.tapped && p.storage_phase_base > p.storage_counters) ? p.storage_phase_base - p.storage_counters : 0;
+}
 inline int StorageRefundWastedFloat(GameState& state, int controller)
 {
     if (!StoragePartialBurstOn() || state.floating_mana.Total() <= 0 || controller != state.active_player_index)

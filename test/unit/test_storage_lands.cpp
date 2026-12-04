@@ -361,7 +361,11 @@ TEST_CASE("Fall of the Titans: after Seething Song the surge-priced cast is find
         best_x = std::max(best_x, fall->chosen_x);
         GameState roll = s;
         TurnSolver::ApplyPlan(roll, pl, true);
-        CHECK(roll.players[1].life == 20 - fall->chosen_x);   // every offered X is really paid and dealt
+        // Every offered X is really paid and dealt to the opponent's face as often as the target set names it (every
+        // set the provider keeps is now its own plan, so a set without the face is offered too).
+        FixedBurnPin pin;
+        const int hits = DecodeFixedBurnPin(fall->tutor_target.str(), pin) ? XBurnPinFaceHits(pin) : 1;
+        CHECK(roll.players[1].life == 20 - hits * fall->chosen_x);
         CHECK(SLInZone(roll.players[0].graveyard, "Fall of the Titans"));
     }
     CHECK(found);
@@ -436,7 +440,12 @@ int SLBestX(const GameState& s, const char* spell, bool with_song, int life0, in
         if (x == nullptr || song != with_song) { continue; }
         GameState roll = s;
         TurnSolver::ApplyPlan(roll, pl, true);
-        CHECK(roll.players[1].life == life0 - per_x * x->chosen_x);   // the offered X is paid and dealt
+        // The offered X is paid and dealt (Fall of the Titans: once per time its target set names the face -- every
+        // kept set is its own plan, the face-less ones too).
+        FixedBurnPin pin;
+        const int hits = (x->def != nullptr && XBurnPinnable(*x->def) && DecodeFixedBurnPin(x->tutor_target.str(), pin))
+                       ? XBurnPinFaceHits(pin) : 1;
+        CHECK(roll.players[1].life == life0 - hits * per_x * x->chosen_x);
         best = std::max(best, x->chosen_x);
     }
     return best;
@@ -986,6 +995,41 @@ TEST_CASE("storage partial burst: only ONE storage land takes counters back")
     CHECK(StorageRefundWastedFloat(s, 0) == 3);
     CHECK(s.battlefield[0].storage_counters == 3);   // the land that takes back the most
     CHECK(s.battlefield[1].storage_counters == 0);
+}
+
+// The phase-start record (storage_phase_base, GameState::storage_base_lib) decides the next boundary's refund, so the
+// search keys must see it: two states equal in every other field but differing in a live burst refund differently and
+// must NOT share a dedup / transposition key. A record the refund cannot read (an untapped land, no burst, a
+// non-storage permanent's -1 vs 0) keys identically, so boards without a live burst keep their prior key.
+TEST_CASE("partial burst: phase record is in the search keys")
+{
+    auto mk = [](int base, bool tapped) {
+        GameState s; s.active_player_index = 0; s.turn_number = 5; s.players[1].life = 20;
+        for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+        SLPut(s, "Dwarven Hold", 10, 0, tapped).storage_counters = 0;
+        SLPut(s, "Stomping Ground", 11);
+        StorageRebase(s);
+        s.battlefield[0].storage_phase_base = static_cast<std::int16_t>(base);
+        s.floating_mana.red = 2;
+        return s;
+    };
+    const GameState a = mk(3, true), b = mk(1, true);
+    {
+        GameState ra = a, rb = b;   // the two really do differ at the boundary
+        CHECK(StorageRefundWastedFloat(ra, 0) == 2);
+        CHECK(StorageRefundWastedFloat(rb, 0) == 1);
+    }
+    CHECK(TurnSolver::DedupKeyOf(a) != TurnSolver::DedupKeyOf(b));
+    GameState lib = a;               // the library gate is keyed while a burst is live
+    lib.storage_base_lib = static_cast<std::uint8_t>(lib.storage_base_lib + 1);
+    CHECK(TurnSolver::DedupKeyOf(a) != TurnSolver::DedupKeyOf(lib));
+    // No live burst: the record is unreadable by the refund, and the key ignores it.
+    const GameState u = mk(3, false), v = mk(1, false);
+    CHECK(TurnSolver::DedupKeyOf(u) == TurnSolver::DedupKeyOf(v));
+    GameState w = mk(0, true), x = mk(0, true);
+    x.battlefield[1].storage_phase_base = -1;    // a permanent that entered after the boundary
+    x.storage_base_lib = static_cast<std::uint8_t>(x.storage_base_lib + 7);
+    CHECK(TurnSolver::DedupKeyOf(w) == TurnSolver::DedupKeyOf(x));
 }
 
 // The ruling's first example: "If we have one with 1 counter and don't need just that counter, we should charge that
