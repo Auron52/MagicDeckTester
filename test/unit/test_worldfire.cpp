@@ -1558,6 +1558,42 @@ TEST_CASE("worldfire: Song keeps Bloom blue for Mystical Tutor after a cantrip s
     }
 }
 
+TEST_CASE("worldfire: second Song keeps floated blue for two cantrips")
+{
+    if (!EnvOn("MTG_WF_DOUBLE_SONG_FLOAT_BLUE", true)) { return; }
+    WorldfireProvider prov;
+    GameState s = WFTutorBase(0);
+    s.m_provider = &prov;
+    WFPut(s, "Sandstone Needle", 38);
+    s.battlefield.back().counters.Add(Counter::Type::Depletion, 2);
+    s.battlefield.back().tapped = true;
+    WFPut(s, "Island", 9);
+    s.floating_mana.red = 3;
+    s.floating_mana.blue = 1;
+    s.spells_cast_this_turn = 1;
+    const Card song = WFCard("Seething Song", 50);
+    const Card ponder = WFCard("Ponder", 51);
+    const Card brainstorm = WFCard("Brainstorm", 52);
+    s.players[0].hand = {song, ponder, brainstorm};
+    {
+        const SpellSubtypePayScope paying(&song);
+        ManaPool available = AvailableManaPool(s);
+        REQUIRE(TapForCostShared(s, song.m_mana_cost, false, &available, false));
+    }
+    CHECK(s.floating_mana.blue == 1);
+    CHECK_FALSE(s.battlefield.back().tapped);
+    {
+        const SpellSubtypePayScope paying(&ponder);
+        ManaPool available = AvailableManaPool(s);
+        REQUIRE(TapForCostShared(s, ponder.m_mana_cost, false, &available, false));
+    }
+    {
+        const SpellSubtypePayScope paying(&brainstorm);
+        ManaPool available = AvailableManaPool(s);
+        CHECK(TapForCostShared(s, brainstorm.m_mana_cost, false, &available, false));
+    }
+}
+
 TEST_CASE("worldfire: charged Bazaar pays red while Steam Vents stays blue")
 {
     if (!EnvOn("MTG_WF_BAZAAR_VENTS_BLUE_PAY", true)) { return; }
