@@ -40564,6 +40564,11 @@ static bool WfPonderBloomBlueFeatSkipOn()
     static const bool on = EnvOn("MTG_WF_PONDER_BLOOM_BLUE_FEAT_SKIP", true); // DEFAULT ON; =0 keeps the Bloom-blue sibling
     return on;
 }
+static bool WfPonderBloomBlueDoubleSongSkipOn()
+{
+    static const bool on = EnvOn("MTG_WF_PONDER_BLOOM_BLUE_DOUBLE_SONG_SKIP", true); // DEFAULT ON; =0 keeps the Bloom-blue sibling
+    return on;
+}
 static bool WfPonderBloomWhitePayOn()
 {
     static const bool on = EnvOn("MTG_WF_PONDER_BLOOM_WHITE_PAY", true); // DEFAULT ON; =0 removes the trial sibling
@@ -105121,7 +105126,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         && (g_condemn_root_turn < 0 || state.TurnSeq() == g_condemn_root_turn)
         && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0)
     {
-        bool bloom = false, vents = false, mistrise = false, needle = false;
+        bool bloom = false, vents = false, island = false, mistrise = false, needle = false;
         int skerries = 0;
         int ready_sources = 0;
         for (const Permanent& q : state.battlefield)
@@ -105131,6 +105136,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 ++ready_sources;
                 mistrise |= q.card.m_name == "Mistrise Village";
                 needle |= q.card.m_name == "Sandstone Needle";
+                island |= q.card.m_name == "Island";
             }
             if (q.controller_index == state.active_player_index && !q.tapped
                 && q.card.m_name == "Lotus Bloom") { bloom = true; }
@@ -105151,13 +105157,17 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         }
         int blue_spells = 0;
         bool visible_feat = false, visible_song = false, visible_worldfire = false;
+        bool visible_halberdier = false;
+        int songs = 0;
         for (const Card& c : state.players[state.active_player_index].hand)
         {
             const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
             if (d != nullptr && !d->card.IsLand() && d->card.m_mana_cost.blue > 0) { ++blue_spells; }
             visible_feat |= c.m_name == "Irencrag Feat";
             visible_song |= c.m_name == "Seething Song";
+            songs += c.m_name == "Seething Song";
             visible_worldfire |= c.m_name == "Worldfire";
+            visible_halberdier |= c.m_name == "Keldon Halberdier";
         }
         if (bloom && blue_spells >= 2)
         {
@@ -105178,6 +105188,16 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     && p.actions.size() == 1 && p.actions[0].kind == Action::Kind::CastFromHand
                     && p.actions[0].card_name == "Ponder"
                     && (p.land_to_play.empty() || p.land_to_play == "Scalding Tarn"))
+                { continue; }
+                // Island pays the first Ponder while Bloom red funds the
+                // two Songs and Feat it draws through. Bloom blue spends
+                // that red and drops the same visible continuation.
+                if (WfPonderBloomBlueDoubleSongSkipOn() && ready_sources == 3
+                    && bloom && vents && island && songs >= 2 && visible_feat
+                    && visible_halberdier && visible_worldfire
+                    && p.land_to_play.empty() && p.actions.size() == 1
+                    && p.actions[0].kind == Action::Kind::CastFromHand
+                    && p.actions[0].card_name == "Ponder")
                 { continue; }
                 // With Feat visible, Bloom red plus Vents blue pays this
                 // suspend/Ponder line and its red continuation. The Bloom-blue
