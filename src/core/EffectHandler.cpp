@@ -809,6 +809,7 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                     {
                         state.players[1 - entry.controller_index].life -= dmg;
                         state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - entry.controller_index, dmg);
+                        FireOppLifeLossWatchers(state, 1 - entry.controller_index, dmg);   // Exquisite Blood
                     }
                     // The opponent's share of the draw picks (clamped like the rollout's twin).
                     const int opp_picks = std::clamp(entry.modal_opp_draw_picks, 0,
@@ -1036,6 +1037,8 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
             {
                 state.opponent_lost_life_this_turn = true;
             }
+            // Exquisite Blood: the hit player lost life (a self-target only ever triggers an opponent's Blood).
+            FireOppLifeLossWatchers(state, t.player_index, damage);
         }
         else if (t.type == Target::Type::Permanent)
         {
@@ -1070,6 +1073,7 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
         RecordNoncombatDamageToPlayer(state, entry.controller_index,
                                       1 - entry.controller_index, total);
         state.opponent_lost_life_this_turn = true;
+        FireOppLifeLossWatchersEachHead(state, 1 - entry.controller_index, damage);   // Exquisite Blood
     }
 
     // The life-gain rider resolves only when the target remains legal.

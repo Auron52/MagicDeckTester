@@ -233,3 +233,131 @@ TEST_CASE("Geralf's Messenger: with Exquisite Blood + Sanguine Bond the ETB kill
     CHECK(ex.players[0].life == ro.players[0].life);
     CHECK(g_opp_loss_gains.empty());
 }
+
+// ---- Exquisite Blood at EVERY opponent-loss site (USER 2026-12-04: "Exquisite Blood must be modelled
+// because it can combo with Sanguine Bond or Vito") -- burn, Land's Edge, and our own payments. ----------
+
+namespace
+{
+StackEntry BoltAt(GameState& s, int player)
+{
+    StackEntry e;
+    e.type = StackEntry::EntryType::Spell;
+    e.source = DefBd("Lightning Bolt").card;
+    e.source.m_number = g_nbd++;
+    e.controller_index = 0;
+    Target t; t.type = Target::Type::Player; t.player_index = player;
+    e.targets.push_back(t);
+    (void)s;
+    return e;
+}
+// The rollout's Bolt: the first enumerated plan that casts it (face is the only target on this board).
+GameState RolloutBolt(const GameState& s)
+{
+    GameState ro = s;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        bool casts = false;
+        for (const Action& a : p.actions)
+        { if (a.kind == Action::Kind::CastFromHand && a.card_name.str() == "Lightning Bolt") { casts = true; } }
+        if (!casts) { continue; }
+        TurnSolver::ApplyPlan(ro, p, true);
+        return ro;
+    }
+    FAIL("no plan casts Lightning Bolt");
+    return ro;
+}
+}   // namespace
+
+TEST_CASE("Exquisite Blood: Lightning Bolt to the opponent's face gains that much (executor and rollout)")
+{
+    GameState s = BoardBd();
+    PutBd(s, "Exquisite Blood");
+    PutBd(s, "Mountain");
+    HandBd(s, "Lightning Bolt");
+
+    // Executor: EffectHandler's player-target loop.
+    GameState ex = s;
+    ex.players[0].hand.pop_back();
+    StackEntry e = BoltAt(ex, 1);
+    REQUIRE(EffectHandler::Resolve(ex, e, DefBd("Lightning Bolt")));
+    CHECK(ex.players[1].life == 17);
+    CHECK(ex.players[0].life == 23);
+    CHECK(g_opp_loss_gains.empty());
+
+    // Rollout: TurnSolver's apply_one burn twin.
+    const GameState ro = RolloutBolt(s);
+    CHECK(ro.players[1].life == 17);
+    CHECK(ro.players[0].life == 23);
+    CHECK(g_opp_loss_gains.empty());
+
+    // Control: no Blood, no gain.
+    GameState c = BoardBd();
+    StackEntry ce = BoltAt(c, 1);
+    REQUIRE(EffectHandler::Resolve(c, ce, DefBd("Lightning Bolt")));
+    CHECK(c.players[1].life == 17);
+    CHECK(c.players[0].life == 20);
+}
+
+TEST_CASE("Exquisite Blood + Sanguine Bond: a Lightning Bolt to the face starts the loop to 0 (both worlds)")
+{
+    GameState s = BoardBd();
+    PutBd(s, "Exquisite Blood");
+    PutBd(s, "Sanguine Bond");
+    PutBd(s, "Mountain");
+    HandBd(s, "Lightning Bolt");
+
+    GameState ex = s;
+    ex.players[0].hand.pop_back();
+    StackEntry e = BoltAt(ex, 1);
+    REQUIRE(EffectHandler::Resolve(ex, e, DefBd("Lightning Bolt")));
+    // 20 -> 17 (Bolt), then 3 per Blood -> Bond pass: 14, 11, 8, 5, 2, -1.
+    CHECK(ex.players[1].life == -1);
+    CHECK(g_opp_loss_gains.empty());
+
+    const GameState ro = RolloutBolt(s);
+    CHECK(ro.players[1].life == ex.players[1].life);
+    CHECK(ro.players[0].life == ex.players[0].life);
+    CHECK(g_opp_loss_gains.empty());
+}
+
+TEST_CASE("Exquisite Blood: Land's Edge discards (TurnSolver) gain once per activation")
+{
+    GameState s = BoardBd();
+    PutBd(s, "Exquisite Blood");
+    PutBd(s, "Land's Edge");
+    HandBd(s, "Mountain");
+    HandBd(s, "Mountain");
+    Action le;
+    le.kind = Action::Kind::DiscardToLandsEdge;
+    le.card_name = "Land's Edge";
+    le.discard_lands = 2;
+    TurnSolver::Plan p;
+    p.actions.push_back(le);
+    TurnSolver::ApplyPlan(s, p, true);
+    CHECK(s.players[1].life == 16);   // 2 x 2 damage
+    CHECK(s.players[0].life == 24);   // 2 Blood triggers of 2
+    CHECK(s.players[0].hand.empty());
+    CHECK(g_opp_loss_gains.empty());
+}
+
+TEST_CASE("Exquisite Blood: OUR OWN life loss does not trigger our Blood")
+{
+    GameState s = BoardBd();
+    PutBd(s, "Exquisite Blood");
+    PutBd(s, "Sanguine Bond");
+    // A Bolt at our own face: the routed site passes us as the loser; Blood watches OUR opponents only.
+    StackEntry e = BoltAt(s, 0);
+    REQUIRE(EffectHandler::Resolve(s, e, DefBd("Lightning Bolt")));
+    CHECK(s.players[0].life == 17);
+    CHECK(s.players[1].life == 20);
+    // A life PAYMENT (the fetch's 1 life): no gain either.
+    PerformFetch(s, 0, DefBd("Bloodstained Mire").params);
+    CHECK(s.players[0].life == 16);
+    CHECK(s.players[1].life == 20);
+    // The hook itself, called with us as the loser, finds no opponent-controlled Blood.
+    FireOppLifeLossWatchers(s, 0, 5);
+    CHECK(s.players[0].life == 16);
+    CHECK(s.players[1].life == 20);
+    CHECK(g_opp_loss_gains.empty());
+}

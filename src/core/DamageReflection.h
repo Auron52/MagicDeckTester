@@ -249,6 +249,7 @@ inline int ApplyDamageToPlayer(GameState& s, const SourceRef& src, int player, i
     s.players[player].life -= n;
     if (player != s.active_player_index) { s.opponent_lost_life_this_turn = true; }
     if (!combat) { RecordNoncombatDamageToPlayer(s, src.controller, player, n); }
+    FireOppLifeLossWatchers(s, player, n);   // Exquisite Blood (damage is life loss, CR 120.3a)
     return n;
 }
 

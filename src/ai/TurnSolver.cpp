@@ -83022,6 +83022,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 state.players[opp_idx].life -= total;
                 RecordNoncombatDamageToPlayer(state, state.active_player_index, opp_idx, total);
                 if (total > 0) { state.opponent_lost_life_this_turn = true; }
+                FireOppLifeLossWatchersEachHead(state, opp_idx, dmg);   // Exquisite Blood (twin: EffectHandler)
             }
             else if (t == Targeting::Any || t == Targeting::Player)
             {
@@ -83093,6 +83094,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                             // "face -= dmg; CrackleHitExtraTargets(count)" path (same order, same SBA).
                             state.players[opp_idx].life -= dmg;              // face = 5X (the win)
                             state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp_idx, dmg);
+                            FireOppLifeLossWatchers(state, opp_idx, dmg);   // Exquisite Blood
                             CrackleHitExtraTargets(state, ci, dmg, crackle_targets, def);
                         }
                     }
@@ -83125,6 +83127,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                             state.players[c.index].life -= amt;
                             RecordNoncombatDamageToPlayer(state, state.active_player_index, c.index, amt);
                             if (c.index == opp_idx) { state.opponent_lost_life_this_turn = true; }
+                            FireOppLifeLossWatchers(state, c.index, amt);   // Exquisite Blood
                         }
                         else if (c.index >= 0 && c.index < static_cast<int>(state.battlefield.size()))
                         {
@@ -83164,6 +83167,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     state.players[opp_idx].life -= face;
                     RecordNoncombatDamageToPlayer(state, state.active_player_index, opp_idx, face);
                     if (face > 0) { state.opponent_lost_life_this_turn = true; }
+                    FireOppLifeLossWatchers(state, opp_idx, face);   // Exquisite Blood (twin: EffectHandler)
                 }
             }
             else if (t == Targeting::Creature || t == Targeting::Multi)
@@ -83234,6 +83238,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                         state.players[tgt_ctrl].life -= dmg;
                         RecordNoncombatDamageToPlayer(state, state.active_player_index, tgt_ctrl, dmg);
                         if (dmg > 0 && tgt_ctrl == opp_idx) { state.opponent_lost_life_this_turn = true; }
+                        FireOppLifeLossWatchers(state, tgt_ctrl, dmg);   // Exquisite Blood
                     }
                     Permanent& tgt = state.battlefield[ci];
                     const int before = tgt.damage;
@@ -84113,6 +84118,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             {
                 state.players[opp_idx].life -= dmg;
                 state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp_idx, dmg);
+                FireOppLifeLossWatchers(state, opp_idx, dmg);   // Exquisite Blood (twin: EffectHandler)
             }
             // The opponent's share of the draw picks (Action::draw_target via the cast rider; 0 = all
             // ours), clamped to the split's picks. Lockstep twin: EffectHandler's modal_opp_draw_picks.
@@ -85617,6 +85623,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp_idx, le_rate);
                 ++fired;
             }
+            // Exquisite Blood: one loss event per activation, fired AFTER the walk -- it holds hand indices
+            // (bi - fired) and a gain's watchers can draw (Well of Lost Dreams). Twin: AIEngine::FireLandsEdge.
+            for (int k = 0; k < fired; ++k) { FireOppLifeLossWatchers(state, opp_idx, le_rate); }
             ResolvePendingMadness(state, le_mq, MadnessWindowNow(state), MadnessPin{}, "Land's Edge");
             // Play-viewer history: one "burn" event for this Land's Edge activation (fired `fired`
             // lands x le_rate). Nulled by RevealLogPause during search/rollout -> byte-identical.
@@ -88982,6 +88991,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 else { keep.push_back(std::move(c)); }
             }
             ap.hand = std::move(keep);
+            // Exquisite Blood: one loss event per activation, after the hand walk (see the main site's note).
+            for (int k = 0; k < fired; ++k) { FireOppLifeLossWatchers(state, opp_idx, rate); }
         }
     }
 
