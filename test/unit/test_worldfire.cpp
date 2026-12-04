@@ -578,6 +578,39 @@ TEST_CASE("worldfire: two Vents search Song Halberdier before Brainstorm or Preo
     CHECK(preordain);
 }
 
+TEST_CASE("worldfire: Needle with Bloom or Skerry searches Brainstorm before Ponder")
+{
+    if (!EnvOn("MTG_WF_BRAINSTORM_PONDER_ORDER", true)) { return; }
+    WorldfireProvider prov;
+    for (bool bloom : {false, true})
+    {
+        GameState s = WFTutorBase(0);
+        s.m_provider = &prov;
+        s.turn_number = 4;
+        s.players[0].lands_played_this_turn = 1;
+        WFPut(s, "Sandstone Needle", 38);
+        s.battlefield.back().counters.Add(Counter::Type::Depletion, 2);
+        WFPut(s, bloom ? "Lotus Bloom" : "Saprazzan Skerry", bloom ? 14 : 42);
+        if (!bloom) { s.battlefield.back().counters.Add(Counter::Type::Depletion, 2); }
+        s.players[0].hand = {WFCard("Ponder", 30), WFCard("Brainstorm", 31)};
+        const bool saved = g_searched_play;
+        TurnSolver::SetSearchedPlay(true);
+        const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+        TurnSolver::SetSearchedPlay(saved);
+        bool ponder_first = false, brainstorm_first = false;
+        for (const auto& p : plans)
+        {
+            if (!p.land_to_play.empty() || p.actions.size() != 2) { continue; }
+            ponder_first |= p.actions[0].card_name == "Ponder"
+                && p.actions[1].card_name == "Brainstorm";
+            brainstorm_first |= p.searched_order && p.actions[0].card_name == "Brainstorm"
+                && p.actions[1].card_name == "Ponder";
+        }
+        CHECK(ponder_first);
+        CHECK(brainstorm_first);
+    }
+}
+
 TEST_CASE("worldfire: Bloom and Needle search Ponder Preordain before Song")
 {
     if (!EnvOn("MTG_WF_PONDER_PREORDAIN_SONG_ORDER", true)) { return; }
