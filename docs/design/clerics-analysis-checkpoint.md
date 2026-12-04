@@ -373,3 +373,10 @@ binary/cards -- restart it from the primary checkout only after checking for unc
 * Then: integrate the three onto the landed branch, pooled smoke + regression, classify (d8 b0 per slower searched
   game), accept, land as one batch (join the queue; slow box = at most once per 4 h), then `mullgen.sh run
   "decks/Storage Lands"` (alone on the box, 2-hourly timer + PID waiter), then the value leaf.
+
+## 2026-12-04 14:55 UTC -- LANDED
+Lease validation (logs/clerics/land4): Release build 14 min, full smoke 271/271 ALL PASS (98 min makespan),
+gt_logs 1574 consistent, references safe. `push_queue.py land` pushed 93cb4ca3d. No CI run: nothing in the batch
+touches CI's watched paths. The Clerics value leaf (USER's d6b30) is shipped.
+Next: deck_scope_audit.py on the full smoke manifest (queued on the heavy lock, logs/deck_scope_audit/);
+Storage Lands three-agent resume (sl-resume budget, sl-burst2 burst+selection, sl-policy Drop/discard) -> integrate.
