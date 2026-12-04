@@ -40,6 +40,13 @@ there; original left in place).
 - Agents: no `cd` in compound commands, no `rm -rf`, no `timeout`; build with `./build.sh` only;
   subagents do NOT push the shared branch; hand off at ~250K context.
 
+- USER 2026-12-04 (verbatim): *"We should optimize for performance to get down the cost of Keep Mana rather than just
+  accepting it."* *"We should prune land searches to 1 option each and Eye of Ugin searches to 1 option (Emrakul) in
+  most cases."* *"For lands you get Breeding Pool with anything that can get it (Nature's Lore, Misty Rainforest) and
+  Forest with everything else, unless we are out of the desired target."* Perf round 2 (branch keepmana-perf,
+  brief `logs/keepmana/perf2-brief.md`). Eye exception PROVISIONAL (parent): when the tutored Emrakul cannot be cast
+  this turn but Ulamog / Kozilek can, offer both.
+
 ## Stage 1 — coverage (2026-12-03)
 Missing (6): Horizon Stone, Awakening, Eye of Ugin, Wilderness Reclamation, Omnath Locus of Mana,
 Kozilek Butcher of Truth. Present, full coverage: Emrakul, Ulamog (both from the Cyclone analysis),
