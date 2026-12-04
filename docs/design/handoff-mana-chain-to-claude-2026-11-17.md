@@ -1,5 +1,32 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Bloom-blue Ponder skip on the visible Feat board (2026-12-04):**
+Branch `wip/wf-ponder-mistrise-feat-payment`, source commit
+**`9e0a75175`**, `src` tree `0f7cb756015ed8b4ebbbf842b31f485707e009ef`.
+Default-on `MTG_WF_PONDER_BLOOM_BLUE_FEAT_SKIP` suppresses the existing
+Bloom-blue Ponder payment sibling on the exact ready Bloom + Mistrise +
+Needle + one Skerry board with visible Feat and a lone Ponder plan. The
+ordinary payment line remains. Seed `30195961` T4 goes **5→0**
+APPLY-DROPs and **132→126** plans with no gap/cap. Source-matched PGO is
+stamped to the `src` tree above. Same-binary fitted games
+191000–195999 moved **53→48**: exactly the five seed `30195961` T4
+flags removed, zero added, with oracle-on/off and between-arm shipped
+play byte-identical at average **4.2158**, digest `0ee8e8ef7670fee9`,
+and **117589921** search units in both arms. Independent games
+186000–190999 stayed **67→67** with byte-identical actionable
+signatures, zero gaps/caps, and identical shipped play at average
+**4.2358**, digest `89c3200830fb365e`, **118674198** units in both arms.
+Reports: `logs/mana_oracle/codex-wf-ponder-bloom-feat-{fit,holdout}-{off,on}-20261204/report.md`.
+The pooled `--both` gate completed **705 jobs** in **20m19s**: smoke
+**271 passed, zero failed**, regression **412 passed, 22 known failed,
+zero new**. All 22 FAIL lines match the prior validated gate
+byte-for-byte. Strict replay of **1032** references had zero drift,
+divergence, enum gap, or contract failure; **696** scenarios passed.
+`test/check_gt_logs.py` found 1574 consistent entries. Log:
+`build/scratch/wf-ponder-bloom-feat-regression.out`. Next: batch this
+source with subsequent Worldfire fixes, then queue-head rebase, reference
+scan, target-limited Release build and standalone smoke before landing.
+
 **Fresh post-Brainstorm/Ponder/Bloom Worldfire mana block (2026-12-04):**
 Official games **191000–195999** on source tree `cd7b34b474ea`
 found **53** issues: 40 APPLY-DROP and 13 APPLY-DROP-ORDER, zero
@@ -48,7 +75,7 @@ cleanly over new Clerics changes; the target-limited Release build passed,
 `mtg-regression-test` passed **123/123** cases, the reference scan passed
 **345** worktrees, and standalone Release smoke passed **271/271** with a
 **9m36s** game batch while the scan overlapped. Landed on shared as
-**`bbeb4458f`**. Windows CI run `47362951707` is pending.
+**`bbeb4458f`**. Windows CI run `47362951707` passed.
 
 **Fresh post-Tarn/Bloom Worldfire mana block (2026-12-04):**
 Official games **186000–190999** on landed source `c25e5d7e9`
