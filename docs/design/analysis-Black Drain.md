@@ -329,7 +329,21 @@ Built: `MTG_BLACKDRAIN_REMOVAL_PRUNE` (heurarm slot, DEFAULT ON per the ruling; 
   Repro: `--seed <s> --game-index <gi> --games 1` (2HG adds life 30 / 2 heads).
   7332065 gi64 at d8 b0 (`build/scratch/bd-ab/prune-rc/on8`, `off8`): OFF goes Liliana +1 on T2, T3 and T4, Doom
   Blades the opponent's 1/1 in T4 main 2, then T5 -6 (emblem) + Sanguine Bond + two Gray Merchants = T5. ON
-  declines the T3 +1 and wins T6. Root cause under investigation (agent; `logs/bd-prune-rc/findings.md`).
+  declines the T3 +1 and wins T6.
+  **Root cause of the 4 persists (agent, 2026-12-04; forced-line hand-offs via `--claude-play --choices ...
+  --choices-then-auto`, outputs `build/scratch/bd-ab/prune-rc/`):**
+  - **(c) 7332065 gi64, 2HG 7812010 gi9 -- the inherited cleanup discard, not the prune.** Black Drain inherits
+    `PreventDamageProvider::CleanupDiscardCandidates` (DecisionProviders.cpp ~30612; its roles fit Prevent Damage, so
+    nearly every Black Drain card is "other"), and the discard is not searched (`CleanupDiscardSearchWidth()` = 1). OFF
+    casts Doom Blade at the opponent's 1/1 only to get under 8 cards; ON keeps it and the ladder sheds a Gray Merchant
+    (gi64, T4) or Dark Ritual (gi9, T5) instead. Forcing the T3 +1 under ON still gives T7 (Merchant shed); shedding
+    Swamp / Doom Blade / Hymn instead wins T5. Whole-game check with a testing-only shed order putting the
+    prune-dead cards first (`MTG_PD_BUCKET_DISCARD=0 MTG_DISCARD_ORDER="Doom Blade;Go for the Throat;Bloodchief's
+    Thirst;Hymn to Tourach;Thoughtseize"`): ON = OFF on both (T5/T5, T8/T8).
+  - **(a) 7326086 gi85, 7333039 gi38 -- Divinity of Pride is a lifegain payoff the Vapors gate did not cover.** OFF
+    casts Consuming Vapors at the opponent to cross Divinity's 25-life threshold (gi85: 24 -> 26, Divinity 8/8, T6;
+    gi38: +1 then the rebound +6 -> 27, T6). ON has no pre-combat life gain (gi85) or sends Vapors at its own
+    Messenger (gi38, +2 -> 23). Forced under ON, Vapors at the opponent wins T6 in both.
 
 ## USER: agent defaults approved (2026-12-04)
 
