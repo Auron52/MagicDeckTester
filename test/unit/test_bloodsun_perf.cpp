@@ -13,6 +13,7 @@
 #include "core/SpellEffects.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -542,6 +543,70 @@ TEST_CASE("Blood Sun lazy cast-trigger fan: another deck's provider keeps the ea
     const std::vector<TurnSolver::Plan> lazy = TurnSolver::LazySubdecisionAxesViewForTest(s, true, UlamogPlansPf(), lazy_n);
     CHECK(lazy_n == 0);
     CheckSameListPf(eager, lazy);
+}
+
+// ---- The idle pass goes on a LAZY list as it is (2026-12-04, docs/design/pb-lazy-materialize-memory.md) --------------
+// SolveWithLookahead appends the pass wherever it is missing. It used to materialise the lazy clone blocks first (a
+// Merfolk Turns rollout built 8.2M Prophets clones that way); now the pass goes onto the real list, after every block.
+// The claim is an identity: the lazy view after the append is the eager list after the append, index for index, and
+// the layout is still lazy afterwards (nothing was built).
+namespace
+{
+std::vector<TurnSolver::Plan> UlamogPlansNoPassPf()
+{
+    std::vector<TurnSolver::Plan> plans = UlamogPlansPf();
+    plans.erase(plans.begin() + 1);   // drop the pass: IdlePassMissing holds, so the append runs
+    return plans;
+}
+}   // namespace
+
+TEST_CASE("Idle pass on a lazy list: appended without materialising, the view is the eager list (pre-combat)")
+{
+    const GameState s = UlamogBoardPf();
+    std::size_t eager_n = 0, lazy_n = 0;
+    const std::vector<TurnSolver::Plan> eager =
+        TurnSolver::IdlePassAppendViewForTest(s, true, UlamogPlansNoPassPf(), /*lazy=*/false, eager_n);
+    const std::vector<TurnSolver::Plan> lazy =
+        TurnSolver::IdlePassAppendViewForTest(s, true, UlamogPlansNoPassPf(), /*lazy=*/true, lazy_n);
+    CHECK(eager_n == 0);
+    std::size_t clones = 0, pass_at = SIZE_MAX, last_clone = 0;
+    for (std::size_t i = 0; i < eager.size(); ++i)
+    {
+        if (eager[i].cast_trigger_target_choice >= 0) { ++clones; last_clone = i; }
+        if (eager[i].actions.empty() && pass_at == SIZE_MAX) { pass_at = i; }
+    }
+    REQUIRE(clones > 2);
+    REQUIRE(pass_at != SIZE_MAX);          // the pass was appended ("do nothing more")...
+    CHECK(eager[pass_at].land_decided);    // ...as the pass, never a land play
+    CHECK(pass_at > last_clone);           // ...after every plan, the clones included
+    // The layout survived the append: every clone is still held lazily (with the lazy fan on, its default).
+    CHECK(lazy_n == (BloodSunProvider().LazyCastTriggerTargetFan() ? clones : 0));
+    CheckSameListPf(eager, lazy);
+}
+
+TEST_CASE("Idle pass on a lazy list: the post-combat append is the eager one too")
+{
+    const GameState s = UlamogBoardPf();
+    std::size_t eager_n = 0, lazy_n = 0;
+    const std::vector<TurnSolver::Plan> eager =
+        TurnSolver::IdlePassAppendViewForTest(s, false, UlamogPlansNoPassPf(), /*lazy=*/false, eager_n);
+    const std::vector<TurnSolver::Plan> lazy =
+        TurnSolver::IdlePassAppendViewForTest(s, false, UlamogPlansNoPassPf(), /*lazy=*/true, lazy_n);
+    REQUIRE(!eager.empty());
+    CHECK(std::any_of(eager.begin(), eager.end(), [](const TurnSolver::Plan& p) { return p.actions.empty(); }));
+    CheckSameListPf(eager, lazy);
+}
+
+TEST_CASE("Idle pass on a lazy list: a list that already holds the pass is left as it is")
+{
+    const GameState s = UlamogBoardPf();
+    std::size_t lazy_n = 0;
+    const std::vector<TurnSolver::Plan> lazy =
+        TurnSolver::IdlePassAppendViewForTest(s, true, UlamogPlansPf(), /*lazy=*/true, lazy_n);
+    std::size_t lazy_ref = 0;
+    const std::vector<TurnSolver::Plan> axes = TurnSolver::LazySubdecisionAxesViewForTest(s, true, UlamogPlansPf(), lazy_ref);
+    CHECK(lazy_n == lazy_ref);
+    CheckSameListPf(axes, lazy);
 }
 
 // ---- Blood Sun perf part 6: the Grim prune's three AMENDMENT ARMS (DEFAULT OFF; the USER's call). Fixtures are the

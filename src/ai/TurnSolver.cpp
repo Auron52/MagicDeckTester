@@ -108873,6 +108873,48 @@ static void AppendIdlePassAxes(const GameState& state, std::vector<TurnSolver::P
     }
 }
 
+// ---- THE IDLE PASS GOES ON A LAZY LIST AS IT IS (2026-12-04; docs/design/pb-lazy-materialize-memory.md) ---------
+// SolveWithLookahead and FSLineWin append the pass wherever it is missing (IdlePassMissing, the USER hard rule "DO
+// NOTHING MORE IS ALWAYS AN OPTION"), after every plan. Both used to MATERIALISE the list's lazy clone blocks
+// (MTG_PB_LAZY_CANDS) first, only to put the pass at the end. That was never needed: block b sits right BEFORE
+// L[blk_at[b]] and every blk_at is <= L.size(), so a REAL entry pushed onto L lands after every block, i.e. after
+// every plan of the full list -- exactly where the materialised list puts it. Nothing the append runs reads the other
+// entries (the pass is list.back(); AppendIdlePassAxes fans it on a one-plan list; AppendIdleDigSiblings reads
+// list.back(); AppendIdleEchoVariants reads [idle_at, end) of L, which is the pass and its clones either way), and
+// IdlePassMissing scans real entries only (a synthesised clone is never apply-empty). So the lazy list after the
+// append IS the materialised list after the append, index for index: play is byte-identical, and the
+// materialisation was pure memory. What it cost: on a Merfolk Turns board (control-mode replay, 2026-12-04) the
+// Wanderwine Prophets champion fans ((w+1)^entries - 1 entries per plan) of a horizon rollout's pre-combat solve held
+// 8,239,796 lazy entries, built as whole Plans for the append (0.2 -> 23.9 GB RSS in 20 s, one thread).
+// `idle_at > 0` reads the REAL count: a fan needs a real base plan, so it is 0 exactly when the full list is empty.
+static void AppendSwlIdlePass(const GameState& state, bool is_pre_combat, std::vector<TurnSolver::Plan>& candidates)
+{
+    const std::size_t idle_at = candidates.size();
+    candidates.push_back(TurnSolver::Plan{});
+    // Appended beside other plans it is the PASS, never a greedy land play (a drop still open here means the
+    // provider folded the no-land family away -- NoLandPlanDominated -- and the pass outranks that prune).
+    // The lone-pass case keeps its historical Plan{}.
+    if (idle_at > 0) { candidates.back().land_decided = true; }
+    // A pre-combat pass gets every sub-decision axis an enumerated plan would (the no-dig twin and
+    // every pin it carries into this turn's combat and beyond -- AppendIdlePassAxes); a post-combat
+    // one only its no-dig twin (its combat is over).
+    if (is_pre_combat) { AppendIdlePassAxes(state, candidates, 1); }
+    else
+    {
+        AppendIdleDigSiblings(state, candidates);
+        AppendIdleEchoVariants(state, candidates, idle_at);   // an echo obligation since main 1 (MTG_ECHO_AXIS)
+    }
+}
+// ...and on an ORDERED lazy list (FSLineWin's CandOrder): the real entries pushed onto L from `from` on sit at
+// full-list indices FullOf(li) = li + P (after every block); they go after every position the order holds, as the
+// materialised list appends them. An empty perm is the identity, which already shows them.
+static void PbLazyOrderAppendReal(const std::vector<TurnSolver::Plan>& L, const PbLazyLayout& lz, CandOrder& ord,
+                                  std::size_t from)
+{
+    if (!lz.active || ord.perm.empty()) { return; }
+    for (std::size_t li = from; li < L.size(); ++li) { ord.perm.push_back(static_cast<std::uint32_t>(lz.FullOf(li))); }
+}
+
 // SEARCHED SOULBOND DECLINE (Plan::soulbond_decline; USER 2026-10-06). For every base plan that
 // casts a soulbond creature while the board's only legal partners are below 2 power (a lone 1/1
 // token), append a twin that declines the pairing, so the search scores pair-now (+double strike
@@ -109872,6 +109914,18 @@ std::vector<TurnSolver::Plan> TurnSolver::LazySubdecisionAxesViewForTest(const G
     PbLazyLayout lz;
     AppendSubdecisionAxes(state, is_pre_combat, plans, /*idle_pass=*/false, &lz);
     lazy_entries = lz.active ? lz.P : 0;
+    return CandSeq(plans, &lz).Materialised();
+}
+
+// Test hook (2026-12-04): see TurnSolver.h.
+std::vector<TurnSolver::Plan> TurnSolver::IdlePassAppendViewForTest(const GameState& state, bool is_pre_combat,
+                                                                    std::vector<Plan> plans, bool lazy,
+                                                                    std::size_t& lazy_entries)
+{
+    PbLazyLayout lz;
+    AppendSubdecisionAxes(state, is_pre_combat, plans, /*idle_pass=*/false, lazy ? &lz : nullptr);
+    if (IdlePassMissing(plans)) { AppendSwlIdlePass(state, is_pre_combat, plans); }
+    lazy_entries = lz.active ? lz.P : 0;   // still lazy after the append: nothing materialised it
     return CandSeq(plans, &lz).Materialised();
 }
 
@@ -126205,7 +126259,10 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         // and whose DEFER branch already carries the pass). Unconditional: no lever.
         if (IdlePassMissing(pre))
         {
-            PbLazyMaterializeOrdered(pre, pre_lazy, pre_ord);   // the pass and its clones go after every plan
+            // The pass and its clones go after every plan: appended to the REAL list (after every lazy block) and
+            // to the end of the order, so a lazy list stays lazy (PbLazyOrderAppendReal;
+            // docs/design/pb-lazy-materialize-memory.md).
+            const std::size_t idle_at = pre.size();
             TurnSolver::Plan idle;
             idle.land_decided = true;   // no drop to take -> "(defer)": never a greedy land play
             pre.push_back(std::move(idle));
@@ -126213,6 +126270,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             // of the empty-of-gas dig (MTG_DIG_SEARCHED_CHOICE) and every pin it carries into this
             // turn's combat and beyond (see AppendIdlePassAxes; this is a pre-combat node).
             AppendIdlePassAxes(state, pre, 0);
+            PbLazyOrderAppendReal(pre, pre_lazy, pre_ord, idle_at);
         }
         if (winlesscert::StatsOn())
         {
@@ -134786,24 +134844,11 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
     // castable -- so the pass is appended and SCORED like any candidate. Unconditional: no lever.
     if (IdlePassMissing(candidates))
     {
-        PbLazyMaterialize(candidates, pb_lazy);   // the pass and its clones go after every plan
-        const std::size_t idle_at = candidates.size();
-        candidates.push_back(Plan{});
-        // Appended beside other plans it is the PASS, never a greedy land play (a drop still open here means the
-        // provider folded the no-land family away -- NoLandPlanDominated -- and the pass outranks that prune).
-        // The lone-pass case keeps its historical Plan{}.
-        if (idle_at > 0) { candidates.back().land_decided = true; }
-        // A pre-combat pass gets every sub-decision axis an enumerated plan would (the no-dig twin and
-        // every pin it carries into this turn's combat and beyond -- AppendIdlePassAxes); a post-combat
-        // one only its no-dig twin (its combat is over).
-        if (is_pre_combat) { AppendIdlePassAxes(state, candidates, 1); }
-        else
-        {
-            AppendIdleDigSiblings(state, candidates);
-            AppendIdleEchoVariants(state, candidates, idle_at);   // an echo obligation since main 1 (MTG_ECHO_AXIS)
-        }
+        // The pass and its clones go after every plan: appended to the REAL list, which puts them after every lazy
+        // block, so the list stays lazy (AppendSwlIdlePass; docs/design/pb-lazy-materialize-memory.md).
+        AppendSwlIdlePass(state, is_pre_combat, candidates);
         // (A lone pass is returned unscored -- unless Soulstoke's end-step HOLD makes passing two lines, below.)
-        if (candidates.size() == 1 && !(is_pre_combat && EotHoldTwinGate(state)))
+        if (cands.size() == 1 && !(is_pre_combat && EotHoldTwinGate(state)))
         { report(max_turns + 1, 0); return Plan{}; }
     }
     // KIND 4 IN THIS HOST (AppendEotHoldTwins): every pre-combat candidate gets its Soulstoke-HOLD twin right after
