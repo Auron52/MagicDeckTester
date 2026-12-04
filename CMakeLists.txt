@@ -652,6 +652,7 @@ add_executable(mtg-test
     test/unit/test_gods_targeted.cpp
     test/unit/test_keep_mana.cpp
     test/unit/test_keep_mana_b.cpp
+    test/unit/test_keep_mana_provider.cpp
     test/unit/test_niv_brainstorm_rule.cpp
     test/unit/test_depletion_sba.cpp
     test/unit/test_rfx_pipeline.cpp
