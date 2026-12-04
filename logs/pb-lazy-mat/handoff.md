@@ -33,10 +33,9 @@ ahead of every job below. Polling that queue from an 90K-context agent for 8-12 
   batch.err trace) and the goldfish manifest on it (`S/identc_ctrlfix`), compared with the frozen binary's run
   (`S/identc_frozen`, queued separately, `S/identc_frozen.lane`) -> `S/identc_compare.txt`. Markers `S/CTRL_DONE` /
   `S/CTRL_STOPPED`.
-* `S/repro_frozen.sh` (Q1, queued 03:24, 1 slot cap 4 GB): 5e0e63298d alone on the FROZEN binary, trace on, RSS per
-  second -> `S/repro_frozen/{rss.txt,batch.err,DONE}`. Expected: abort at the 4 GB cap within ~20 s with
-  `[pb-lazy-mat] line 134615 lazy=8239796 real=552` (the control-mode agent's run of the same: 8.22 GB at 25 s under a
-  6 GB cap; alone uncapped-ish 0.2 -> 23.9 GB in 20 s; 7ed2e34225 4.5 -> 8.4 GB at ~305 s).
+* Q1 DONE (`S/repro_frozen`, frozen binary, 1 thread, cap 4 GB): RSS flat at ~0.1 GB for 58 s, then 0.09 -> 0.80
+  -> 1.72 -> 3.23 -> 4.79 GB in 4 s; abort rc 137 at 63 s (`rss=5.70G EXCEEDS the cap 4.00G`), the last trace line
+  `[pb-lazy-mat] line 134615 lazy=8239796 real=552` (preceded by fans of 78,872 and 114,188). Reproduced.
 
 ## Remaining, in order
 1. When SHARED_DONE and CTRL_DONE (and repro_frozen/DONE) exist: `python3 S/compare.py` outputs are already written.
