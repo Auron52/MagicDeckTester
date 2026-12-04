@@ -23,7 +23,15 @@ The USER, 2026-12-04, verbatim (the full set is in `logs/duel/duel-s1-handoff.md
 
 ## 0. Summary
 
-SUMMARY_PENDING
+exp3 (5,250 of 5,259 jobs landed at 22:12 UTC; segments iter1+iter2; finish the last 9, merge, re-run
+`logs/duel/lossrc/exp3_summary.py`): EE duel win share, equal weight over the 13 exp2 decks, B 28.8% (identical to
+exp2's B, pair for pair), R 30.3%, Ra 30.3%; over the 11 decks without a channel gap B 19.9%, R 21.5%. Against the
+USER's >50% / ~60% anchor this is still a LARGE MISS. R per deck (paired vs B): merfolk +8.0 (se 3.7), spirits +5.0
+(3.3), dragons +4.0 (2.8), critter +3.0 (3.3), giants -4.0 (2.8), others within +-2. Bnk (gauntlet keep table off;
+stompy, giants, merfolk, critter): +3.5 pp on average (giants +7.0, merfolk +4.0, critter +3.0, stompy 0): the keep-table
+asymmetry is real but small. New decks: Cyclone B 51.0%, R 60.6% (+10.1, se 3.4); Burn 5% -> 6%, One-Drop Burn 1%,
+Modern RW Burn 1% (all arms). Why EE loses (section 3b): half the losses are the passive lookahead (R's target), a
+quarter are opponent development no public-board model sees, and own land damage decides half of them.
 
 ## 1. What ran (exp2)
 
@@ -314,4 +322,12 @@ compile fixes needed).
 
 ## 7. Next
 
-NEXT_PENDING
+In order (recommendation; the USER-owned items stay the USER's):
+1. Land the worktree fixes after their gates (units, goldfish identity, duel identity, 24-thread RSS probe): the
+   Wave-exile / bounce channel fix (it cost `R__stompy__e001` outright) and the side-thread pool (RSS).
+2. Searched shock / fetch in the duel (USER ruling 2d; plan 6 item 9): own land damage decides 21 of 40 sampled losses.
+3. An opponent that DEVELOPS in the lookahead (spec 2.4, the sidecar clock on a seeded guess of its hand): R moves the
+   deck only +1.5 pp because much of what kills EE is not on the board when EE decides (Natural Order, landfall,
+   lifegain growth, burn spells).
+4. The instant-speed response window for Wave / Force of Vigor (plan 6 item 7).
+5. Then re-run the pooled duel set; refit the cheap score (section 4) only after the duel model moves toward the anchor.
