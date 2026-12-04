@@ -101,8 +101,14 @@ LeafScore DefenderLeaf(const GameState& s);
 // first kEnumerateCap; the rule's declaration is always included), each resolved on a copy of `s` by the real combat
 // code with the plan forced, scored by DefenderLeaf; the best (ties: the earlier candidate) is returned. `s` is the
 // attacker's real state at the combat damage step. `info` (optional) receives a log line.
+struct BlockSearchStats
+{
+    int cands = 0;     // declarations resolved and scored
+    int chosen = -1;   // the index chosen
+    int rule_at = -1;  // the index of RulePlan's declaration (what the attacker's lookahead predicted)
+};
 ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
-                             bool unlimited, std::string* info = nullptr);
+                             bool unlimited, std::string* info = nullptr, BlockSearchStats* stats = nullptr);
 
 // Prepare a freshly set-up goldfish state for a duel (3.3): the pool opponent's library and hand removed, its land
 // turn and spawns off, our own death live, blocking armed (the attacker's lookahead models the defender with RulePlan).

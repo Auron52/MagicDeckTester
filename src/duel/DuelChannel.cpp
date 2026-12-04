@@ -299,7 +299,7 @@ LeafScore DefenderLeaf(const GameState& s)
 }
 
 ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
-                             bool unlimited, std::string* info)
+                             bool unlimited, std::string* info, BlockSearchStats* stats)
 {
     int total = 0;
     bool capped = false;
@@ -323,6 +323,7 @@ ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx
             if (best < 0 || best_score < sc) { best = i; best_score = sc; }
         }
     }
+    if (stats) { stats->cands = static_cast<int>(cands.size()); stats->chosen = best; stats->rule_at = rule_at; }
     if (info)
     {
         std::string plan;

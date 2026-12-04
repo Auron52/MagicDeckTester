@@ -99,11 +99,15 @@ logged (`[duel-msg]`).
 ### 3.6 The race leaf (the defender's score of a combat result)
 Lexicographic, from the defender's side, on the state after combat (the defender moves next):
 1. dead now: worst;
-2. RACE: my clock `tMe = ceil(oppLife / myPower)` against theirs `tOpp = ceil(myLife / oppPower)` (power = the sum of
-   each side's creatures' combat power, every creature counted since all untap; INF with no power). I win the race
-   iff `tMe <= tOpp` (I attack first). A won race beats a lost one;
-3. within a won race, a faster `tMe`; within a lost race, a slower `tOpp`;
-4. then material: (my life - their life) + sum(power + toughness) of mine - theirs.
+2. RACE: my clock `tMe` against theirs `tOpp`, both CHUMP-AWARE (fixed 2026-12-04, third agent): each turn the
+   defending side of a race puts one creature in front of the biggest attacker it can legally block (fliers only by
+   flying / reach); a blocker that survives that attacker stays, one that does not is used up. All creatures count
+   as attackers (all untap). I win the race iff `tMe <= tOpp` (I attack first). A won race beats a lost one;
+3. within a won race, a faster `tMe`, then a slower `tOpp`; within a lost race, a slower `tOpp`, then a faster `tMe`;
+4. then the BOARD ((power + toughness) of mine - theirs), then life (mine - theirs).
+   The first slice used a plain power race (`ceil(life / power)`) and `life + board` as one material number. It made
+   a chump look free: at 20 life a 1/1 in front of a 5/5 "slowed their clock" from 3 turns to 4, while keeping the
+   1/1 to chump later is worth exactly the same turn. The unit test "no chump at 20" caught it.
 This is a LEAF evaluator, not a pick: every declaration is enumerated and resolved, and the leaf only scores
 results (the no-greedy rule allows heuristics beyond the horizon). S1 follow-up (6): the leaf becomes the spec's
 "opponent clock from its value sidecar on one seeded determinisation", and the declaration score a depth-1 search of
@@ -125,6 +129,16 @@ A duel is an ordinary job (side A = the job's own `deck` / `profile` / `depth` /
 * `blocks`: `searched` (default), `rule` (the defender declares `RulePlan`: an A/B arm only, it is a greedy site),
   `none` (no blocks: the spec's arm A, "one-way").
 * `channel`: `full` (default) or `damage` (only life crosses: the spec's projection-identity gate and arm A).
+  `a_blocks` / `b_blocks` / `a_channel` / `b_channel` set one side (the side that DEFENDS with those blocks / whose
+  effects cross with that channel).
+* `a_life` / `b_life`: `real` (default) or `taken`: ONE-WAY LIFE. The other side sees this side's life as its
+  starting life minus the damage it was dealt across the channel, and this side loses only to that (or to drawing
+  from an empty library). Its own lifegain and life payments never reach the race: control mode's passive opponent.
+* When a side's blocks are `none`, the attacker's state runs with `ctrl_block = 0`: its lookahead no longer predicts
+  blockers (RulePlan) that will never come, exactly as in its goldfish game.
+* `game_index` (B, optional): B's own game index for `SetupGame` (default: A's). `depth` / `budget_ms` (B): resolved
+  from B's OWN profile like A's (omitted -> B's value_play), and `ignore_play_profile` is honoured.
+* Each `[duel]` line also carries `a_cpu_ms` / `b_cpu_ms` (each side thread's CPU); the job's `cpu=` includes them.
 * `profile` (optional in both): the deck's shipped profile, so each deck uses its own keep table (default 6).
 * Result: `win_turns[i]` = A's winning ROUND, or -1 (B won, or unresolved at `max_turns`). Per game one stderr line
   `[duel] job= gi= a_seed= b_seed= a_play= winner=A|B|none round= a_life= b_life= a_digest= b_digest= msgs=` carries

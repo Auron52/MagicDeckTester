@@ -24,9 +24,14 @@ struct SideConfig
     std::uint64_t seed = 0;                            // this side's shuffle seed (seed + i for game i)
     Blocks blocks = Blocks::Searched;                  // how this side declares blocks when it DEFENDS
     Channel channel = Channel::Full;                   // what this side's effects may do to the other
+    // ONE-WAY LIFE (the spec's arm A): the other side sees this side's life as its starting life minus the damage it
+    // was dealt across the channel, and this side loses only to that (or to drawing from an empty library). Its own
+    // life gain and life payments then never reach the race: control mode's passive opponent, made explicit.
+    bool life_taken_only = false;
     valuearm::Arm arm;                                 // the per-job thread-local arms, set on the side's thread
     heurarm::Arm flags = heurarm::Unset();
     int starting_life = -1;
+    int game_index = -1;                               // this side's game index for SetupGame (-1 = the duel's)
 };
 
 struct DuelConfig
@@ -52,6 +57,21 @@ struct DuelResult
     int blocks_searched = 0;   // searched declarations made
     long long units = 0;       // both sides' search work units
     bool abandoned = false;    // a side hit the work ceiling
+    long long a_cpu_us = 0, b_cpu_us = 0;   // each side's helper-thread CPU time for the whole duel
+    // Where the cost goes (the [duel-cost] line). Turns: FRESH (no plan queued: a goldfish game searches it too),
+    // LIVE (a queued line dropped because the other side acted: the duel's extra re-solve), SKIPPABLE (LIVE, and
+    // provably nothing the line assumed changed). setup = mulligan + opening hand. blk_* = this side's searched
+    // block declarations as DEFENDER (CPU spent on the attacker's thread, excluded from the attacker's turn CPU).
+    struct SideCost
+    {
+        int fresh_n = 0, live_n = 0, skip_n = 0;
+        long long fresh_units = 0, live_units = 0, skip_units = 0;
+        long long fresh_cpu_us = 0, live_cpu_us = 0, skip_cpu_us = 0;
+        long long setup_cpu_us = 0;
+        int blk_calls = 0;
+        long long blk_cands = 0, blk_cpu_us = 0;
+    };
+    SideCost a_cost, b_cost;
 };
 
 DuelResult RunDuel(const DuelConfig& cfg);

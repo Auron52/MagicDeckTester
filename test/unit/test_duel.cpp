@@ -262,3 +262,35 @@ TEST_CASE("Duel runner: two creature decks play to a result, deterministically")
     if (r1.winner == 1) { CHECK(r1.b_life <= 0); }
     if (r1.winner == 2) { CHECK(r1.a_life <= 0); }
 }
+
+TEST_CASE("Duel runner: arm A (one-way) -- no blocks, damage-only channel, life taken only")
+{
+    EnsureCardsLoaded();
+    const Decklist da = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Stompy Surprise/Stompy Surprise.cod"));
+    const Decklist db = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Goblins/Goblins.cod"));
+    auto prof = std::make_shared<const MulliganProfile>(MulliganProfile::DefaultProfile());
+    auto run = [&]
+    {
+        duel::DuelConfig c;
+        c.a.name = "A"; c.a.deck = &da; c.a.profile = prof; c.a.depth = 1; c.a.budget_ms = 5; c.a.seed = 100;
+        c.b.name = "B"; c.b.deck = &db; c.b.profile = prof; c.b.depth = 1; c.b.budget_ms = 5; c.b.seed = 201;
+        c.a.blocks = duel::Blocks::None;
+        c.b.blocks = duel::Blocks::None;
+        c.b.channel = duel::Channel::Damage;
+        c.b.life_taken_only = true;
+        c.game_index = 0;
+        c.max_turns = 15;
+        c.job = "unit-oneway";
+        return duel::RunDuel(c);
+    };
+    const duel::DuelResult r1 = run();
+    const duel::DuelResult r2 = run();
+    CHECK(r1.winner == r2.winner);
+    CHECK(r1.round == r2.round);
+    CHECK(r1.a_digest == r2.a_digest);
+    CHECK(r1.b_digest == r2.b_digest);
+    CHECK(r1.blocks_searched == 0);   // nobody blocks in arm A
+    CHECK(r1.winner != 0);
+    if (r1.winner == 1) { CHECK(r1.b_life <= 0); }   // B's life as A saw it: 20 - the damage A dealt
+    if (r1.winner == 2) { CHECK(r1.a_life <= 0); }
+}
