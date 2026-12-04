@@ -427,6 +427,19 @@ e1ede5085 (USER selection order, StorageSelectKey). First compile since 0a02001f
   so a later candidate/plan fold drops the other sets; not located yet. Test "fall of the titans: face + an opponent
   creature, rollout and executor agree" FAILS on it (left failing on purpose).
 
+- **Unit (full suite, rebuilt at 1062f1362's tree).** 4574 / 4575 pass; the one failure is the Fall face+creature test
+  above.
+- **Census 2026-12-04 (d5 b20 + d3 + d0 rows of storagelands / dragonstorm / worldfire, one pooled batch per arm, 2
+  threads each, base = origin 86685e82e, new = 70d0f3321; scratch build/scratch/sl-burst/).** Searched rows:
+  storagelands smoke d5 6.2250 -> 6.2250 (1 faster, 1 slower), regression d5 s2002 6.6333 -> 6.6333, s3003 6.5500 ->
+  6.5333, 2HG smoke 5.6000 -> 5.6000, 2HG regression 5.9333 -> 5.9000, smoke d3 5.7000 -> 5.8000 (gi 1 6 -> 7),
+  regression d3 6.5333 -> 6.5333; s30061 rows unchanged. Dragonstorm and Worldfire (both run storage lands) move
+  per-game digests on several rows with EVERY searched average unchanged; d0 rows +-0.001. Slower searched games, both
+  at --depth 8 --budget-ms 0: seed 1002 gi 1 (smoke d5 AND d3) base 6 / new 6; seed 3008 gi 5 (regression d5 s3003)
+  base 5 / new 5 -- both recover. d0 (greedy playout, not searched): storagelands regression d0 gi 850 turns a T7 win
+  into a loss -- the refund correctly keeps one Mercadian Bazaar counter, and the depth-0 playout then casts Crackle
+  X=1 on T6 (opp 7 -> 2) instead of X=2 on T7; the d0 row's aggregate still improves (8.4850 -> 8.4840).
+
 <!-- verify_deck:begin (generated -- do not edit inside) -->
 ## Last verification (2026-11-29)
 
