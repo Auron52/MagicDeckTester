@@ -78627,3 +78627,147 @@ std::vector<int> ZombiesProvider::CleanupDiscardCandidates(
     if (ranked.size() > 1) { ranked.resize(1); }
     return ranked;
 }
+
+// ---- KeepManaProvider: the USER's search prunes (2026-12-04) --------------------------------------------------------
+// The USER, verbatim: "We should optimize for performance to get down the cost of Keep Mana rather than just accepting
+// it." / "We should prune land searches to 1 option each and Eye of Ugin searches to 1 option (Emrakul) in most
+// cases." / "For lands you get Breeding Pool with anything that can get it (Nature's Lore, Misty Rainforest) and Forest
+// with everything else, unless we are out of the desired target." / "Let's say always take Kozilek over Ulamog in
+// goldfish."
+// Provider prunes (CLAUDE.md NO GREEDY: RESTRICT / ORDER only; the search still branches over everything kept, and the
+// activation / cast itself stays optional). Autonomous play only: human play and the unpruned gates see every option.
+namespace keepmanaprune
+{
+bool LandOn()
+{
+    static const bool env = EnvOn("MTG_KEEPMANA_LAND_PRUNE", true);   // DEFAULT ON (USER-requested); =0 unrestricted
+    return heurarm::Flag(heurarm::KEEPMANA_LAND_PRUNE, env);
+}
+bool EyeOn()
+{
+    static const bool env = EnvOn("MTG_KEEPMANA_EYE_PRUNE", true);    // DEFAULT ON (USER-requested); =0 unrestricted
+    return heurarm::Flag(heurarm::KEEPMANA_EYE_PRUNE, env);
+}
+bool EyeCastException()
+{
+    // DEFAULT ON: the coordinator's provisional exception, surfaced to the USER (not confirmed); =0 -> Emrakul alone.
+    static const bool env = EnvOn("MTG_KEEPMANA_EYE_CAST_EXCEPTION", true);
+    return heurarm::Flag(heurarm::KEEPMANA_EYE_CAST_EXCEPTION, env);
+}
+// The USER's preference as a total ORDER over the picks (the width hooks then keep the front). (1) More lands first:
+// "1 option each" is the full count (Myriad Landscape's two Forests; its partial picks -- fewer lands -- are the
+// count axis the USER folded into the one option: a land fewer only costs mana in a list with no landfall or
+// graveyard payoff, and the library holds enough cards that thinning it never decides a game by turn 8). (2) More
+// Breeding Pools (the search that can find one gets it). (3) More Forests (every other search). The fall-backs follow:
+// a Forest-card search with no Pool left gets the Forest, a Pool search with no Forest... is still the Pool.
+void OrderPicks(std::vector<std::vector<std::string>>& picks)
+{
+    if (picks.size() < 2) { return; }
+    auto count = [](const std::vector<std::string>& p, const char* nm)
+    { return static_cast<int>(std::count(p.begin(), p.end(), std::string(nm))); };
+    std::stable_sort(picks.begin(), picks.end(),
+                     [&](const std::vector<std::string>& a, const std::vector<std::string>& b)
+    {
+        if (a.size() != b.size()) { return a.size() > b.size(); }
+        const int pa = count(a, "Breeding Pool"), pb = count(b, "Breeding Pool");
+        if (pa != pb) { return pa > pb; }
+        return count(a, "Forest") > count(b, "Forest");
+    });
+}
+}   // namespace keepmanaprune
+
+void KeepManaProvider::LandSearchPickOrder(const GameState& s, int controller, int count, int to_hand,
+                                           bool basic_only, bool share_land_type, std::uint16_t subtype,
+                                           std::vector<std::vector<std::string>>& picks) const
+{
+    DeckProvider::LandSearchPickOrder(s, controller, count, to_hand, basic_only, share_land_type, subtype, picks);
+    if (keepmanaprune::LandOn()) { keepmanaprune::OrderPicks(picks); }
+}
+void KeepManaProvider::LandSearchFetchPickOrder(const GameState& s, int controller, int count, int to_hand,
+                                                bool basic_only, bool share_land_type, std::uint16_t subtype,
+                                                std::uint16_t subtype_alt,
+                                                std::vector<std::vector<std::string>>& picks) const
+{
+    DeckProvider::LandSearchFetchPickOrder(s, controller, count, to_hand, basic_only, share_land_type, subtype,
+                                           subtype_alt, picks);
+    if (keepmanaprune::LandOn()) { keepmanaprune::OrderPicks(picks); }
+}
+// Consulted only while LandSearchPickPruned (autonomous play, MTG_UNPRUNE=landpick closed).
+int KeepManaProvider::LandSearchPickWidth(const GameState&, int, int, int, bool, bool, std::uint16_t,
+                                          const std::vector<std::vector<std::string>>& picks) const
+{
+    if (keepmanaprune::LandOn() && !picks.empty()) { return 1; }
+    return static_cast<int>(picks.size());
+}
+// A held Misty Rainforest's activation (the viewer's route; autonomous play cracks on play): the same one pick, opened
+// by MTG_UNPRUNE=fetch as well as landpick (the process-wide mask, so the memo never mixes the two answers).
+int KeepManaProvider::LandSearchFetchPickWidth(const GameState&, int, int, int, bool, bool, std::uint16_t,
+                                               std::uint16_t, const std::vector<std::vector<std::string>>& picks) const
+{
+    if (keepmanaprune::LandOn() && !picks.empty() && !DecisionUnpruned(UnprunedGate::Fetch)) { return 1; }
+    return static_cast<int>(picks.size());
+}
+// The order reads the base's inputs plus the pick list itself; the lever is a per-job arm sharing this thread's memo,
+// so it is keyed (bit 5, an overriding provider's own range).
+bool KeepManaProvider::LandSearchPickOrderKey(const GameState& s, int controller, std::uint64_t& key) const
+{
+    if (!DeckProvider::LandSearchPickOrderKey(s, controller, key)) { return false; }
+    if (keepmanaprune::LandOn()) { key |= std::uint64_t{ 1 } << 5; }
+    return true;
+}
+// Misty Rainforest's crack at the land drop (fetch_hold_human_only: the legacy immediate route, NarrowOnPlayFetch --
+// not consulted in human play or under MTG_UNPRUNE=fetch). `ranked` is GenericProvider::FetchCandidates, ordered by
+// LandSearchFetchPickOrder above (Breeding Pool, else Forest, first). The land drop's OnPlayFetchWidth is 1 already;
+// this makes the one pick the USER's.
+std::vector<std::string> KeepManaProvider::FetchSearchCandidates(const GameState& s, int controller,
+                                                                 const CardParams& fetch_pp,
+                                                                 const std::vector<std::string>& ranked) const
+{
+    if (keepmanaprune::LandOn()) { return FetchTopPickOnly(ranked); }
+    return DeckProvider::FetchSearchCandidates(s, controller, fetch_pp, ranked);
+}
+// Eye of Ugin's "{7}, {T}: search for a colorless creature card, put it into your hand". The menu: Emrakul; with none
+// in the library Kozilek, then Ulamog (USER: "always take Kozilek over Ulamog in goldfish"). The PROVISIONAL exception
+// (MTG_KEEPMANA_EYE_CAST_EXCEPTION): when the mana left after the {7} cannot cast the tutored Emrakul this turn but can
+// cast Kozilek (else Ulamog), both are kept -- the search decides between the extra turn later and the body now.
+// "Mana left" is the board's available pool (lands, floating / retained mana) at the enumeration state minus the
+// activation, against each card's effective cost (Eye's {2} Eldrazi discount included) -- an estimate that ignores the
+// plan's other casts, so the exception can only fire less often than an exact test would, never offer a worse menu.
+// The FAIL-TO-FIND is withheld (narrowed = true): it pays {7} and taps the Eye for a shuffle, which in this list is
+// dominated by not activating (always offered): nothing here rewards spending mana, and Omnath / Kruphix reward
+// KEEPING it; the shuffle's only value is clairvoyant. Called only outside human play and the global MTG_UNPRUNED
+// (TurnSolver's TapTutorPut site); MTG_UNPRUNE=tutor opens it here.
+bool KeepManaProvider::TapTutorPutCandidates(const GameState& s, const CardDefinition& source,
+                                             std::vector<std::string>& names) const
+{
+    if (!keepmanaprune::EyeOn() || HumanPlayActive() || DecisionUnpruned(UnprunedGate::Tutor)
+        || !source.params.tap_tutor_put_to_hand || !source.params.tap_tutor_put_cost.has_value())
+    { return DeckProvider::TapTutorPutCandidates(s, source, names); }
+    static const std::string kEmrakul = "Emrakul, the Aeons Torn";
+    static const std::string kKozilek = "Kozilek, Butcher of Truth";
+    static const std::string kUlamog  = "Ulamog, the Ceaseless Hunger";
+    auto has = [&](const std::string& n) { return std::find(names.begin(), names.end(), n) != names.end(); };
+    const std::string* alt = has(kKozilek) ? &kKozilek : has(kUlamog) ? &kUlamog : nullptr;
+    if (!has(kEmrakul))
+    {
+        if (alt == nullptr) { return DeckProvider::TapTutorPutCandidates(s, source, names); }
+        names = { *alt };
+        return true;
+    }
+    std::vector<std::string> out{ kEmrakul };
+    if (alt != nullptr && keepmanaprune::EyeCastException())
+    {
+        const CardDefinition* ed = CardDatabase::Instance().Lookup(kEmrakul);
+        const CardDefinition* ad = CardDatabase::Instance().Lookup(*alt);
+        if (ed != nullptr && ad != nullptr)
+        {
+            const int after = AvailableManaPool(s).Total()
+                            - static_cast<int>(source.params.tap_tutor_put_cost->ManaValue());
+            const int emr = static_cast<int>(EffectiveSpellCost(*ed, s).ManaValue());
+            const int alc = static_cast<int>(EffectiveSpellCost(*ad, s).ManaValue());
+            if (after < emr && after >= alc) { out.push_back(*alt); }
+        }
+    }
+    names = std::move(out);
+    return true;
+}
