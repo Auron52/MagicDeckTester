@@ -23,15 +23,46 @@ The USER, 2026-12-04, verbatim (the full set is in `logs/duel/duel-s1-handoff.md
 
 ## 0. Summary
 
-exp3 (5,250 of 5,259 jobs landed at 22:12 UTC; segments iter1+iter2; finish the last 9, merge, re-run
-`logs/duel/lossrc/exp3_summary.py`): EE duel win share, equal weight over the 13 exp2 decks, B 28.8% (identical to
-exp2's B, pair for pair), R 30.3%, Ra 30.3%; over the 11 decks without a channel gap B 19.9%, R 21.5%. Against the
-USER's >50% / ~60% anchor this is still a LARGE MISS. R per deck (paired vs B): merfolk +8.0 (se 3.7), spirits +5.0
-(3.3), dragons +4.0 (2.8), critter +3.0 (3.3), giants -4.0 (2.8), others within +-2. Bnk (gauntlet keep table off;
-stompy, giants, merfolk, critter): +3.5 pp on average (giants +7.0, merfolk +4.0, critter +3.0, stompy 0): the keep-table
-asymmetry is real but small. New decks: Cyclone B 51.0%, R 60.6% (+10.1, se 3.4); Burn 5% -> 6%, One-Drop Burn 1%,
-Modern RW Burn 1% (all arms). Why EE loses (section 3b): half the losses are the passive lookahead (R's target), a
-quarter are opponent development no public-board model sees, and own land damage decides half of them.
+exp3 FINAL (2026-12-04 22:12 UTC; all 5,259 jobs, segments iter1+iter2 merged, 5,200 duels; frozen binary
+`build/frozen/duel/46072c4bd2af/mtg`, i.e. WITHOUT the channel fix and the thread pool of dddef8a13): EE duel win
+share, equal weight over the 13 exp2 decks, **B 28.8%** (identical to exp2's B, pair for pair), **R 30.3%**, **Ra 30.2%**;
+over all 16 decks B 26.8%, R 28.6%, Ra 28.5%. Against the USER's >50% / ~60% anchor this is still a LARGE MISS.
+**Keep-table asymmetry (USER 2e), next to every anchor number: all 16 opponents ship a keep table, EE has none.** The Bnk
+arm (the opponent's keep table OFF; stompy, giants, merfolk, critter) measures it: B 21.0% -> Bnk 24.5% on those four
+(+3.5 pp: giants +7.0, merfolk +4.0, critter +3.0, stompy 0), real but small next to the 20-30 pp gap to the anchor.
+R per deck (paired vs B, se): merfolk +8.0 (3.7), spirits +5.0 (3.3), dragons +4.0 (2.8), critter +3.0 (3.3),
+giants -4.0 (2.8), others within +-2. New decks: Cyclone B 51.0%, R 61.0% (+10.0, se 3.3), Ra 62.0%; Burn 5% -> 6%,
+One-Drop Burn 1%, Modern RW Burn 1% (all arms). CPU per duel: R/Ra are 2-9x cheaper than B in the table below only
+because B's jobs ran first and so COMPUTED each shared EE mulligan (the shared route books the mulligan on the job that
+computes it); the side-turn CPU of R is within a few % of B. Why EE loses (section 3b): half the losses are the passive
+lookahead (R's target), a quarter are opponent development no public-board model sees, and own land damage decides
+half of them.
+
+exp3 per deck (`build/scratch/duel/exp3/summary_final.txt`, `logs/duel/lossrc/exp3_summary.py`):
+
+| deck | B win% (n) | R win% (n) | Ra win% (n) | Bnk win% (n) | R-B pp (se) | Ra-B pp (se) | Bnk-B pp (se) | CPU s/duel B / R / Ra |
+|---|---|---|---|---|---|---|---|---|
+| antilife | 18.0 (100) | 16.0 (100) | 16.0 (100) | - | -2.0 (2.5) | -2.0 (2.5) | - | 10.7 / 4.6 / 4.6 |
+| breaching | 0.0 (100) | 0.0 (100) | 0.0 (100) | - | +0.0 (0.0) | +0.0 (0.0) | - | 2.6 / 2.5 / 2.6 |
+| burn | 5.0 (100) | 6.0 (100) | 7.0 (100) | - | +1.0 (1.0) | +2.0 (1.4) | - | 31.7 / 4.2 / 4.1 |
+| creature_giving | 56.0 (100) | 57.0 (100) | 55.0 (100) | - | +1.0 (4.1) | -1.0 (3.9) | - | 19.6 / 13.9 / 12.7 |
+| critter | 11.0 (100) | 14.0 (100) | 13.0 (100) | 14.0 (100) | +3.0 (3.3) | +2.0 (3.2) | +3.0 (1.7) | 27.3 / 7.5 / 7.1 |
+| cyclone | 51.0 (100) | 61.0 (100) | 62.0 (100) | - | +10.0 (3.3) | +11.0 (3.5) | - | 16.0 / 14.5 / 14.3 |
+| dragons | 29.0 (100) | 33.0 (100) | 33.0 (100) | - | +4.0 (2.8) | +4.0 (2.8) | - | 18.5 / 6.8 / 6.8 |
+| elementals | 13.0 (100) | 14.0 (100) | 14.0 (100) | - | +1.0 (1.7) | +1.0 (1.7) | - | 11.7 / 7.0 / 7.1 |
+| giants | 53.0 (100) | 49.0 (100) | 47.0 (100) | 60.0 (100) | -4.0 (2.8) | -6.0 (2.8) | +7.0 (4.6) | 18.3 / 6.6 / 6.8 |
+| merfolk | 9.0 (100) | 17.0 (100) | 17.0 (100) | 13.0 (100) | +8.0 (3.7) | +8.0 (3.4) | +4.0 (2.4) | 20.3 / 4.7 / 4.8 |
+| mill | 100.0 (100) | 100.0 (100) | 100.0 (100) | - | +0.0 (0.0) | +0.0 (0.0) | - | 57.1 / 24.3 / 24.0 |
+| modernrwburn | 1.0 (100) | 1.0 (100) | 1.0 (100) | - | +0.0 (0.0) | +0.0 (0.0) | - | 3.5 / 3.3 / 3.3 |
+| onedropburn | 1.0 (100) | 1.0 (100) | 1.0 (100) | - | +0.0 (0.0) | +0.0 (0.0) | - | 3.2 / 3.0 / 3.0 |
+| pd | 51.0 (100) | 52.0 (100) | 54.0 (100) | - | +1.0 (3.3) | +3.0 (3.0) | - | 18.2 / 10.5 / 10.6 |
+| spirits | 19.0 (100) | 24.0 (100) | 24.0 (100) | - | +5.0 (3.3) | +5.0 (3.3) | - | 10.7 / 4.4 / 4.4 |
+| stompy | 11.0 (100) | 12.0 (100) | 12.0 (100) | 11.0 (100) | +1.0 (2.7) | +1.0 (2.7) | +0.0 (3.2) | 43.9 / 4.8 / 4.9 |
+
+B: equal-weight mean over 16 decks = 26.8%
+R: equal-weight mean over 16 decks = 28.6%
+Ra: equal-weight mean over 16 decks = 28.5%
+Bnk: equal-weight mean over 4 decks = 24.5%
 
 ## 1. What ran (exp2)
 
