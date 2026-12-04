@@ -29438,6 +29438,42 @@ static bool BlackDrainLifegainPayoffAvailable(const GameState& s, int me)
     return false;
 }
 
+// An EDICT SET-UP (MTG_BLACKDRAIN_EDICT_SETUP, default ON pending the USER): Consuming Vapors makes the opponent
+// sacrifice its LOWEST-toughness creature (SpellEffects.h ResolveTargetPlayerSacrificeCreature, "of their choice"), so
+// killing a small opponent creature first moves the edict onto a bigger one -- with a life-gain payoff that is more
+// gain and (Vito / Bond) more drain. The USER's ruling prunes killing the opponent's creatures "unless there is an
+// actual benefit"; this is one. Live while a Vapors is pending (in hand, or exiled for its rebound), its gain pays
+// off (BlackDrainLifegainPayoffAvailable), and the opponent has two or more creatures of differing toughness. Found
+// by the prune's held-out A/B: 7511039 gi38 (Thirst the 1/1 so Vapors takes the 6/6: T5 instead of T6, d8 b0 too).
+static bool BlackDrainEdictSetup(const GameState& s, int me)
+{
+    static const bool env = EnvOn("MTG_BLACKDRAIN_EDICT_SETUP", true);
+    if (!heurarm::Flag(heurarm::BLACKDRAIN_EDICT_SETUP, env)) { return false; }
+    auto is_vapors = [](const CardDefinition* d)
+    { return d != nullptr && d->params.cast_target_player_sacrifices_creature && d->params.gain_life_sacrificed_toughness; };
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    bool pending = false;
+    for (const Card& c : pl.hand) { if (is_vapors(CardDatabase::Instance().LookupCached(c))) { pending = true; break; } }
+    if (!pending)
+    {
+        for (const SuspendedCard& sc : pl.suspended_cards)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(sc.card);
+            if (d != nullptr && d->params.rebound && is_vapors(d)) { pending = true; break; }
+        }
+    }
+    if (!pending || !BlackDrainLifegainPayoffAvailable(s, me)) { return false; }
+    int lo = 0, hi = 0, n = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index == me || !(p.card.IsCreature() || p.is_animated)) { continue; }
+        const int tough = p.EffectiveToughness();
+        if (n == 0) { lo = hi = tough; } else { lo = std::min(lo, tough); hi = std::max(hi, tough); }
+        ++n;
+    }
+    return n >= 2 && hi > lo;
+}
+
 bool BlackDrainProvider::OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const
 {
     if (!BlackDrainPruneLive()) { return true; }
@@ -29451,6 +29487,7 @@ bool BlackDrainProvider::OffersCastNow(const GameState& s, int controller, const
         static const bool s_undying = EnvOn("MTG_BLACKDRAIN_DELUGE_UNDYING", true);
         if (heurarm::Flag(heurarm::BLACKDRAIN_DELUGE_UNDYING, s_undying) && BlackDrainOwnUndyingRedrain(s, controller))
         { return true; }
+        if (BlackDrainEdictSetup(s, controller)) { return true; }
         if (!BlackDrainWurmOut(s, controller)) { return false; }
         for (const Permanent& p : s.battlefield)
         {
@@ -29459,7 +29496,10 @@ bool BlackDrainProvider::OffersCastNow(const GameState& s, int controller, const
         return false;
     }
     if (IsTargetedDestroy(def.params))
-    { return BlackDrainWurmOut(s, controller) || BlackDrainOwnUndyingRedrain(s, controller); }
+    {
+        return BlackDrainWurmOut(s, controller) || BlackDrainOwnUndyingRedrain(s, controller)
+            || BlackDrainEdictSetup(s, controller);
+    }
     if (def.params.cast_target_player_sacrifices_creature && def.params.gain_life_sacrificed_toughness)
     { return BlackDrainLifegainPayoffAvailable(s, controller) || BlackDrainOwnUndyingRedrain(s, controller); }
     return true;
@@ -29488,7 +29528,8 @@ bool BlackDrainProvider::OffersPumpShrinkTarget(const GameState& s, const Perman
     if (!BlackDrainPruneLive()) { return true; }
     if (victim.controller_index == s.active_player_index)                       // +X ours; -X only an undying re-drain
     { return !shrink || BlackDrainUndyingRedrain(victim); }
-    return shrink && BlackDrainWurmOut(s, s.active_player_index);               // -X theirs only with Wurm
+    return shrink && (BlackDrainWurmOut(s, s.active_player_index)               // -X theirs only with Wurm,
+                      || BlackDrainEdictSetup(s, s.active_player_index));       // ...or an edict set-up
 }
 
 // ---- BlackDrainProvider: the cleanup-discard BUCKET policy (analysis-Black Drain.md 5i) -------------------------
@@ -29572,6 +29613,7 @@ BdShedPlan BdBuildShedPlan(const GameState& s)
     const bool wurm      = BlackDrainWurmOut(s, me);
     const bool redrain   = BlackDrainOwnUndyingRedrain(s, me);
     const bool payoff    = BlackDrainLifegainPayoffAvailable(s, me);
+    const bool edict     = BlackDrainEdictSetup(s, me);
     const bool watcher   = OpponentDiscardWatcherCount(s, me) > 0;
     bool watcher_hand = false, bond_hand = false;
     for (int i = 0; i < n; ++i)
@@ -29604,11 +29646,11 @@ BdShedPlan BdBuildShedPlan(const GameState& s)
             else                                                  { k = 1 * 100 + 1; }
         }
         else if (p.mana_rock)                                     { k = 10 * 100; }
-        else if (IsTargetedDestroy(p))                            { k = (wurm || redrain) ? 2 * 100 : 0; }
+        else if (IsTargetedDestroy(p))                            { k = (wurm || redrain || edict) ? 2 * 100 : 0; }
         else if (p.cast_target_player_sacrifices_creature)        { k = (payoff || redrain) ? 2 * 100 : 0; }
         else if (p.discard_target_player_random > 0 || p.discard_target_player_chosen_nonland > 0)
                                                                   { k = (watcher || watcher_hand) ? 2 * 100 : 0; }
-        else if (p.goldfish_inert)                                { k = ((wurm && opp_creature) || redrain) ? 2 * 100 : 0; }
+        else if (p.goldfish_inert)                                { k = ((wurm && opp_creature) || redrain || edict) ? 2 * 100 : 0; }
         else if (p.upkeep_draw > 0)                               { k = 3 * 100; }
         else if (d->card.HasType(CardType::Planeswalker))       { k = 4 * 100; }
         else if (p.opp_loses_life_gain_that_much)

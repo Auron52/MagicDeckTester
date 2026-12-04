@@ -1187,6 +1187,7 @@ enum Slot : int
     BLACKDRAIN_CAST_ORDER,    // MTG_BLACKDRAIN_CAST_ORDER  Black Drain: the USER's total cast order (approved 2026-12-04, docs/design/blackdrain-cast-order-2026-12-04.md rev 4; BlackDrainProvider): one rank per card keyed on params (name the final tie-break), the land drop first, Liliana -6 / +1 / -3 and Vito's lifelink activation ranked in the trailing pass, and the MAIN-2 placement -- kill spells, Liliana -3 -X/-X, Toxic Deluge and Consuming Vapors are refused in main 1 (Vapors keeps the USER's two exceptions: it lifts us to Divinity of Pride's threshold before combat, or a Dark Ritual's float would be wasted). DEFAULT ON (USER approved); =0 -> the PreventDamage tiers and both mains, byte-identical to before
     TOXIC_DELUGE_X_FOLD,      // MTG_TOXIC_DELUGE_X_FOLD  Toxic Deluge X (pay_x_life_all_creatures_minus_x; AllCreaturesMinusXCandidates): the SOUND dominance fold -- one X per distinct death set, the smallest (less life paid, every survivor larger), unless a later same-turn shrink of a survivor is reachable (MinusXSurvivorShrinkMatters). An X above the one that kills every creature is never offered either way (it only pays more life). Default ON (a sound fold); =0 -> every X 0..the top threshold
     BLACKDRAIN_DELUGE_UNDYING, // MTG_BLACKDRAIN_DELUGE_UNDYING  Black Drain removal prune: Toxic Deluge also offered with an own counterless undying creature (the USER's Geralf's Messenger exception applied to the sweep; held-out A/B 2026-12-04). DEFAULT ON pending the USER; =0 -> Deluge only with Wurm out and an opponent creature
+    BLACKDRAIN_EDICT_SETUP,   // MTG_BLACKDRAIN_EDICT_SETUP  Black Drain removal prune: opponent-creature removal (kill spells, Toxic Deluge, Liliana -X) also offered while a Consuming Vapors is pending (hand or rebound exile) with a life-gain payoff and the opponent has creatures of differing toughness -- killing the small one moves the edict onto the big one (held-out A/B 2026-12-04, 7511039 gi38). DEFAULT ON pending the USER; =0 -> not offered for this reason
     COUNT
 };
 
@@ -2318,6 +2319,7 @@ inline const char* Name(int slot)
         "MTG_BLACKDRAIN_CAST_ORDER",
         "MTG_TOXIC_DELUGE_X_FOLD",
         "MTG_BLACKDRAIN_DELUGE_UNDYING",
+        "MTG_BLACKDRAIN_EDICT_SETUP",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

@@ -573,3 +573,34 @@ TEST_CASE("Black Drain discard buckets: prune-dead cards shed first, Merchant an
     CHECK_FALSE(bd.CleanupDiscardCandidates(s, nullptr).empty());
     heurarm::t_arm[heurarm::BLACKDRAIN_BUCKET_DISCARD] = -1;
 }
+
+TEST_CASE("Black Drain provider: edict set-up -- kill the opponent's small creature so Consuming Vapors takes the big one")
+{
+    // 7511039 gi38: Thirst the 1/1 so the Vapors edict (lowest toughness) takes the 6/6, drained through Vito.
+    const BlackDrainProvider bd;
+    const CardDefinition& gftt = DefRm("Go for the Throat");
+    GameState s = BoardRm();
+    PutRm(s, "Vito, Thorn of the Dusk Rose");
+    PutRm(s, "Flinthoof Boar", 1);                       // 2/2
+    CHECK_FALSE(bd.OffersCastNow(s, 0, gftt));           // no Vapors pending
+    HandRm(s, "Consuming Vapors");
+    CHECK_FALSE(bd.OffersCastNow(s, 0, gftt));           // one opponent creature: nothing to move the edict onto
+    PutRm(s, "Massacre Wurm", 1);                        // a bigger opponent creature (theirs, so no Wurm drain)
+    CHECK(bd.OffersCastNow(s, 0, gftt));
+    // Liliana -X on theirs is offered for the same reason; +X on theirs never.
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != 1 || !p.card.IsCreature()) { continue; }
+        CHECK(bd.OffersPumpShrinkTarget(s, p, true));
+        CHECK_FALSE(bd.OffersPumpShrinkTarget(s, p, false));
+    }
+    heurarm::t_arm[heurarm::BLACKDRAIN_EDICT_SETUP] = 0;
+    CHECK_FALSE(bd.OffersCastNow(s, 0, gftt));
+    heurarm::t_arm[heurarm::BLACKDRAIN_EDICT_SETUP] = -1;
+    // No payoff (Vito gone): no set-up.
+    GameState t = BoardRm();
+    PutRm(t, "Flinthoof Boar", 1);
+    PutRm(t, "Massacre Wurm", 1);
+    HandRm(t, "Consuming Vapors");
+    CHECK_FALSE(bd.OffersCastNow(t, 0, gftt));
+}
