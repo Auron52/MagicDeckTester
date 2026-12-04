@@ -1393,6 +1393,8 @@ INERT_PARAMS = {
     "hellbent_upkeep_draw": "Asylum Visitor's upkeep trigger -- MANDATORY (draw a card and lose 1 life), an intervening-if on the hand being empty; no choice",
     "hellbent_upkeep_life_loss": "Asylum Visitor's life-loss magnitude -- a printed constant",
     "hellbent_upkeep_each_player": "Asylum Visitor also watches the opponent's upkeep -- a printed scope, no choice",
+    "upkeep_draw": "Phyrexian Arena's upkeep trigger -- MANDATORY and unconditional (draw a card and lose 1 life, once per Arena); no choice",
+    "upkeep_life_loss": "Phyrexian Arena's life-loss magnitude -- a printed constant",
     # ---- AccomplishedAlchemist (2026-10-18) ----
     "self_untap_cost": "Staff of Domination's '{1}: Untap this artifact' -- paid AUTOMATICALLY ahead of a repeat of one of its {T} abilities while it is tapped (never an action of its own: untapping an untapped Staff does nothing), so never a choice",
     "untap_pump_power": "Seedcradle Witch's +3/+3 payload (rides untap_pump_cost -> verb:untapact)",

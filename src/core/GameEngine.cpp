@@ -619,6 +619,10 @@ void GameEngine::UpkeepStep(GameState& state)
     // Here at the top of UpkeepStep, so a ResumeAt::UpkeepTail resume never re-runs it. An empty-library
     // draw loses exactly as the draw step's. Lockstep twin: SimulateEndAndStartNextTurn.
     if (!PerformUpkeepHellbentDraw(state)) { state.player_lost_on_draw = true; }
+    // Phyrexian Arena (Black Drain): each upkeep_draw permanent draws and loses life, right after the Visitor --
+    // still above the resume point, so a ResumeAt::UpkeepTail resume never re-runs it. Lockstep twin:
+    // SimulateEndAndStartNextTurn. A no-op for every deck without the param.
+    if (!state.player_lost_on_draw && !PerformUpkeepDrawLoseLife(state)) { state.player_lost_on_draw = true; }
     if (state.deck_has_turn_gods) { FlushKeranosTriggers(state); }
 
     // Suspend (Lotus Bloom): at the controller's upkeep, remove one time counter from each suspended

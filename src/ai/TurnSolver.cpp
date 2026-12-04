@@ -89730,6 +89730,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     if (state.deck_has_turn_gods) { FlushKeranosTriggers(state); }
     if (state.player_lost_on_draw) { return false; }
     if (!PerformUpkeepHellbentDraw(state)) { return false; }
+    if (!PerformUpkeepDrawLoseLife(state)) { return false; }   // Phyrexian Arena (executor twin: UpkeepStep)
     if (state.deck_has_turn_gods) { FlushKeranosTriggers(state); }
     ProcessSuspendArrivals(state, state.active_player_index);
     return SimulateUpkeepAfterArrivals(state);
