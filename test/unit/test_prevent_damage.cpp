@@ -1163,6 +1163,7 @@ TEST_CASE("Prevent Damage batch timing: a Manabarbs under a Tamanoa no longer ke
 
 TEST_CASE("Prevent Damage pain deferral: {C} is generic while no {C} pip is live (s61013 T4, lone Vito)")
 {
+    EnsureCardsPd();   // order-independent: it failed when a shard boundary made it the first case run
     const CardDefinition* vito = CardDatabase::Instance().Lookup("Vito, Thorn of the Dusk Rose");
     REQUIRE(vito != nullptr);
     auto pay = [&](bool c_generic) -> GameState

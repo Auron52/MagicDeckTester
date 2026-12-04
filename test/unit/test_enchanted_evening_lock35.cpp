@@ -205,7 +205,7 @@ TEST_CASE("Calming Verse alone: KEEP and SWEEP-SELF are both searched variants; 
     L5Put(s, kExpl, 40);
     L5Put(s, kPres, 41);
     L5Put(s, "Plains", 100001, 1);
-    L5Spawn(s, 2, 700001);
+    L5Spawn(s, 2, 600001);
     s.players[0].hand.push_back(L5Card(kVerse, 30));
     const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
     const std::set<std::string> pins = L5Pins(plans, kVerse);
@@ -220,7 +220,7 @@ TEST_CASE("Calming Verse alone: KEEP and SWEEP-SELF are both searched variants; 
         CHECK(L5Find(g, 40) != nullptr);                     // ours survive: no untapped land at clause 2
         CHECK(L5Find(g, 41) != nullptr);
         CHECK(L5Find(g, 100001) != nullptr);                 // the opponent has no enchantment without EE
-        CHECK(L5Find(g, 700001) != nullptr);
+        CHECK(L5Find(g, 600001) != nullptr);
         CHECK(L5InGy(g, 0, 30));                             // the Verse resolved
         CHECK(g.floating_mana.green == 1);                   // the fifth Forest floated {G}
         for (const Permanent& p : g.battlefield) { if (p.card.IsLand() && p.controller_index == 0) { CHECK(p.tapped); } }
@@ -236,7 +236,7 @@ TEST_CASE("Calming Verse alone: KEEP and SWEEP-SELF are both searched variants; 
         for (const Permanent& p : g.battlefield) { if (p.card.IsLand() && p.controller_index == 0) { ++forests; } }
         CHECK(forests == 5);                                 // lands are not enchantments without EE
         CHECK(g.floating_mana.Total() == 0);
-        CHECK(L5Find(g, 700001) != nullptr);
+        CHECK(L5Find(g, 600001) != nullptr);
     });
 }
 
@@ -248,7 +248,7 @@ TEST_CASE("Calming Verse under Enchanted Evening destroys every opposing permane
     L5Put(s, kExpl, 40);
     L5Put(s, "Plains", 100001, 1);
     L5Put(s, "Plains", 100002, 1, /*tapped=*/true);
-    L5Spawn(s, 3, 700001);
+    L5Spawn(s, 3, 600001);
     RefreshTypeStatics(s);
     for (const Permanent& p : s.battlefield) { CHECK(p.card.IsEnchantment()); }
     s.players[0].hand.push_back(L5Card(kVerse, 30));
@@ -263,7 +263,7 @@ TEST_CASE("Calming Verse under Enchanted Evening destroys every opposing permane
         CHECK(L5Count(g, 1) == 0);                           // every opposing permanent is gone
         CHECK(L5InGy(g, 1, 100001));                         // its lands to ITS graveyard
         CHECK(L5InGy(g, 1, 100002));
-        CHECK_FALSE(L5InGy(g, 1, 700001));                   // the spawn is a token: it ceases to exist
+        CHECK_FALSE(L5InGy(g, 1, 600001));                   // the spawn is a token: it ceases to exist
         CHECK(L5Find(g, 51) != nullptr);                     // ours survive
         CHECK(L5Find(g, 40) != nullptr);
         CHECK(L5Count(g, 0) == 7);
@@ -342,15 +342,15 @@ TEST_CASE("Calming Verse's own-land clause: no untapped land at resolution -> ou
 TEST_CASE("Calming Verse SWEEP-SELF destroys our Oblivion Ring through the leave chokepoint: its card returns")
 {
     GameState s = L5Board();
-    L5Spawn(s, 2, 700001);
+    L5Spawn(s, 2, 600001);
     L5Put(s, "Plains", 105);
     L5Put(s, kORing, 30);
-    ResolveEtbExileNonlandUntilLeaves(s, 0, 30, kORing, ExileUntilLeavesPin(700001));
-    REQUIRE(L5Find(s, 700001) == nullptr);
+    ResolveEtbExileNonlandUntilLeaves(s, 0, 30, kORing, ExileUntilLeavesPin(600001));
+    REQUIRE(L5Find(s, 600001) == nullptr);
     ResolveCalmingVerse(s, 0, L5Def(kVerse), "VS");
     CHECK(L5Find(s, 30) == nullptr);
     CHECK(L5InGy(s, 0, 30));
-    const Permanent* back = L5Find(s, 700001);
+    const Permanent* back = L5Find(s, 600001);
     REQUIRE(back != nullptr);                                 // returned under its owner
     CHECK(back->controller_index == 1);
 }
@@ -362,14 +362,14 @@ TEST_CASE("Force of Vigor hard cast: 0, 1 and 2 target sets are each a searched 
     for (int k = 0; k < 4; ++k) { L5Put(s, "Forest", 101 + k); }
     L5Put(s, "Plains", 100001, 1);
     L5Put(s, "Mountain", 100002, 1);
-    L5Spawn(s, 2, 700001);
+    L5Spawn(s, 2, 600001);
     RefreshTypeStatics(s);
     s.players[0].hand.push_back(L5Card(kFoV, 30));
     const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
     const std::set<std::string> pins = L5Pins(plans, kFoV);
     CHECK(pins.count("FV") == 1);                             // "up to": no target is a legal option
     CHECK(pins.count(DestroyUpToArtEnchPin({ 100001 })) == 1);
-    CHECK(pins.count(DestroyUpToArtEnchPin({ 700001 })) == 1);
+    CHECK(pins.count(DestroyUpToArtEnchPin({ 600001 })) == 1);
     CHECK(pins.count(DestroyUpToArtEnchPin({ 51 })) == 1);   // our own EE is a legal target too
     bool pair = false;
     for (const std::string& p : pins)
@@ -398,17 +398,17 @@ TEST_CASE("Force of Vigor hard cast: 0, 1 and 2 target sets are each a searched 
         CHECK(L5Find(g, 100001) == nullptr);
         CHECK(L5Find(g, 100002) == nullptr);
         CHECK(L5InGy(g, 1, 100001));
-        CHECK(L5Find(g, 700001) != nullptr);
+        CHECK(L5Find(g, 600001) != nullptr);
         CHECK(L5Find(g, 51) != nullptr);
         CHECK(L5InGy(g, 0, 30));
     });
-    const std::optional<TurnSolver::Plan> one = L5Plan(plans, kFoV, DestroyUpToArtEnchPin({ 700001 }));
+    const std::optional<TurnSolver::Plan> one = L5Plan(plans, kFoV, DestroyUpToArtEnchPin({ 600001 }));
     REQUIRE(one.has_value());
     L5Worlds w1;
     w1.Run(s, *one);
     w1.Check([](const GameState& g) {
-        CHECK(L5Find(g, 700001) == nullptr);
-        CHECK_FALSE(L5InGy(g, 1, 700001));                    // a token ceases to exist
+        CHECK(L5Find(g, 600001) == nullptr);
+        CHECK_FALSE(L5InGy(g, 1, 600001));                    // a token ceases to exist
         CHECK(L5Find(g, 100001) != nullptr);
         CHECK(L5Find(g, 100002) != nullptr);
     });
@@ -466,10 +466,10 @@ TEST_CASE("Force of Vigor destroying an Oblivion Ring returns the exiled card (b
 {
     GameState s = L5Board();
     for (int k = 0; k < 4; ++k) { L5Put(s, "Forest", 101 + k); }
-    L5Spawn(s, 2, 700001);
+    L5Spawn(s, 2, 600001);
     L5Put(s, kORing, 35);
-    ResolveEtbExileNonlandUntilLeaves(s, 0, 35, kORing, ExileUntilLeavesPin(700001));
-    REQUIRE(L5Find(s, 700001) == nullptr);
+    ResolveEtbExileNonlandUntilLeaves(s, 0, 35, kORing, ExileUntilLeavesPin(600001));
+    REQUIRE(L5Find(s, 600001) == nullptr);
     s.players[0].hand.push_back(L5Card(kFoV, 30));
     const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
     const std::optional<TurnSolver::Plan> p = L5Plan(plans, kFoV, DestroyUpToArtEnchPin({ 35 }));
@@ -479,7 +479,7 @@ TEST_CASE("Force of Vigor destroying an Oblivion Ring returns the exiled card (b
     w.Check([](const GameState& g) {
         CHECK(L5Find(g, 35) == nullptr);
         CHECK(L5InGy(g, 0, 35));
-        const Permanent* back = L5Find(g, 700001);
+        const Permanent* back = L5Find(g, 600001);
         REQUIRE(back != nullptr);
         CHECK(back->controller_index == 1);
     });
@@ -567,7 +567,7 @@ TEST_CASE("EnchantedEveningProvider: Force of Vigor never targets our own perman
     const int wg = L5Put(f, "Wild Growth", 52);
     f.battlefield[static_cast<std::size_t>(wg)].aura_attached_to = 101;
     L5Put(f, "Forest", 100001, 1);
-    L5Spawn(f, 2, 700001);
+    L5Spawn(f, 2, 600001);
     RefreshTypeStatics(f);
     f.players[0].hand.push_back(L5Card(kFoV, 30));
     const std::set<int> ours{ 51, 52, 101, 102, 103, 104 };
@@ -575,7 +575,7 @@ TEST_CASE("EnchantedEveningProvider: Force of Vigor never targets our own perman
     const std::set<std::string> fp = L5Pins(plans, kFoV);
     CHECK_FALSE(own_in(fp, ours));                                      // no own-only and no mixed set
     CHECK(fp.count(DestroyUpToArtEnchPin({ 100001 })) == 1);            // opponent targets are offered
-    CHECK(fp.count(DestroyUpToArtEnchPin({ 700001 })) == 1);
+    CHECK(fp.count(DestroyUpToArtEnchPin({ 600001 })) == 1);
     CHECK(fp.size() == 3);                                              // + the opponent pair
     CHECK(fp.count("FV") == 0);
     CHECK(has_idle(f));                                             // not casting is offered

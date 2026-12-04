@@ -368,7 +368,12 @@ Binary `build/frozen/duel/ff2713ec727e/mtg` (HEAD:src of dddef8a13), full-core R
   ALL in `units` only (every digest, winner, round and life identical): the channel fix changes search work inside the
   lookahead (a projection the search exiles no longer "ceases to exist"), and this set has no real Wave exile / bounce
   message, so no play moved.
-* **24-thread RSS probe:** see section 5 (added when it lands).
+* **24-thread RSS probe** (`build/scratch/duel/s6/rss`, the rss1 no-share manifest, 1,208 duels, 24 threads, 32 min):
+  RSS 4.1 GB at 2 min, 5.0 GB at 10 min, a peak of 8.0 GB at 18 min, then 5.0-5.5 GB to the end (no trend). The
+  same manifest on the pre-pool binary (`rss1/noshare`) was at 9.8 GB after 7.3 min and still climbing (exp2's run2
+  reached 35 GB at 1 h 41 min). The pool BOUNDS the growth; the remaining swing is the 24 live duels' search memory
+  and the capped process-wide caches (plan cache 1.5 of 2.4 GB at 10 min). exp4 keeps the RSS cap + resume loop as a
+  safety net only.
 
 ## 8. Model fixes after exp3 (seventh agent, 2026-12-04; commits 953b4d69d, 6c86d86eb)
 
