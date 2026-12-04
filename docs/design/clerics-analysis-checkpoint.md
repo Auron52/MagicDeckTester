@@ -345,3 +345,31 @@ binary/cards -- restart it from the primary checkout only after checking for unc
 * Next: join; at turn rebase, ./build.sh, full smoke MTG_PGO=0, check_gt_logs, check_references_safe, land;
   CI watch. Then deck_scope_audit full run; then the next generation (Maze's End value leaf by default --
   inventory sent to the USER for a suggestion).
+
+## Update 2026-12-04 13:10 UTC -- LEASE HELD, validating; Storage Lands resumed (USER)
+* Lease taken 12:56. Rebased onto origin c25e5d7e9 (3 Worldfire commits, TurnSolver.cpp). HEAD caea78f06.
+  Validation: `push_queue.py hold -- bash logs/clerics/land4/validate.sh` -> logs/clerics/land4/run.log,
+  build.log, smoke.log; marker logs/clerics/land4/DONE (hold rc appended to run.log). landing_scope = FULL
+  (scripts/build_pgo.sh in the batch). On VALIDATION OK: `python3 scripts/push_queue.py land`, then
+  `gh run watch <id> --interval 60` in the background. On smoke FAIL: classify; requeue if it cannot be fixed fast.
+* After landing: test/deck_scope_audit.py on the full smoke manifest (test/logs/smoke/manifest.json), then
+  CLAUDE.md push-queue step 3 + regression-testing skill: lease smoke = `--deck=<landing_scope list>` when SCOPE deck.
+* USER 2026-12-04: no Maze's End and no Blood Sun generation. NEXT GENERATION = Storage Lands, "provided it has its
+  references and meets those", after finishing its PAUSED work ("pick these up and try to get it ready for
+  generation"): partial burst + storage-land selection, discard buckets + Drop of Honey prune, search-budget misses.
+* Storage Lands ref_bench (10 USER refs, 2026-11-30): human 6.1 = search 6.1; ONE shortfall claude_s6_gi5 (T5 vs
+  T6). Diagnosis (logs/storage-lands/s6-budget-miss.md): T1 land tie (passes 1-2 all T7) broken by the greedy land
+  ranker (untapped Gemstone Mine over Hollow Trees); pass 3 refused by the start gate. Fix A (USER-owned, asked,
+  default OFF until answered): StorageLandsProvider::PreferIdleTappedFirstOpeningLand (env MTG_LAND_IDLE_TAPPED_FIRST=1
+  gives T5; 10 refs 6.1 -> 6.0, 0 short). Fix B = sampled_gate mode 3 at the value-leaf shape screen.
+* Agents (Opus), each told to start NO build until logs/clerics/land4/DONE exists:
+  - budget: worktree .claude/worktrees/sl-resume, branch wip/storage-lands-resume (cherry-picked be133eb3d ->
+    5ab4d0f7a, 753420fd9 -> b62522adb); soundness review (no-land fold vs Burgeoning; spend-nothing vs Irencrag),
+    build+unit, re-measure, implement + A/B fix A. Handoff if >250K: logs/storage-lands/budget-resume-handoff.md (worktree).
+  - burst: worktree .claude/worktrees/sl-burst2, branch wip/storage-lands-burst-resume (0a02001fe -> 9144d435a;
+    892e93188 conflicted in the ledger doc, agent resolves; then f675214b5). Handoff: burst-resume-handoff.md.
+  - policy (wip/storage-lands-policy 08dbe7ea9: Drop of Honey prune + discard buckets, UNBUILT): NOT started yet --
+    launch after the budget agent's build, in its own worktree or after budget in sl-resume.
+* Then: integrate the three onto the landed branch, pooled smoke + regression, classify (d8 b0 per slower searched
+  game), accept, land as one batch (join the queue; slow box = at most once per 4 h), then `mullgen.sh run
+  "decks/Storage Lands"` (alone on the box, 2-hourly timer + PID waiter), then the value leaf.
