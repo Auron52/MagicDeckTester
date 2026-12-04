@@ -210,6 +210,10 @@ at d8 b0.)
   search should be very slightly optimistic on average. The salted rows bound the size: net 0 over 90 games, and
   0 of 54 targeted pairs moved. See the blind-search A/B below for the non-clairvoyant check.
 - No corrected rule is proposed: nothing in the prune loses a line a non-clairvoyant player could choose.
+- **Blind-search A/B (the non-clairvoyant check, `blind/blind.json`, `blind_salt=1`):** the search sees an honest
+  re-randomised library (known positions kept), in the game and in the bottom trials. d5 s3003 (60 g): base 6.9667,
+  on 6.9667, **4 faster, 4 slower, net 0**; 2HG (30 g): 7.2667 -> 7.2333, **3 faster, 2 slower, net -1**. Units on/base
+  0.856 / 0.896. With clairvoyance removed, the prune costs nothing and is symmetric.
 
 
 ## Step 2: where the bottom-trial units go, and the trial horizon clip (EXPERIMENT, default OFF)

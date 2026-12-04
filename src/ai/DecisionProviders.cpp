@@ -78648,12 +78648,6 @@ bool EyeOn()
     static const bool env = EnvOn("MTG_KEEPMANA_EYE_PRUNE", true);    // DEFAULT ON (USER-requested); =0 unrestricted
     return heurarm::Flag(heurarm::KEEPMANA_EYE_PRUNE, env);
 }
-bool EyeCastException()
-{
-    // DEFAULT ON: the coordinator's provisional exception, surfaced to the USER (not confirmed); =0 -> Emrakul alone.
-    static const bool env = EnvOn("MTG_KEEPMANA_EYE_CAST_EXCEPTION", true);
-    return heurarm::Flag(heurarm::KEEPMANA_EYE_CAST_EXCEPTION, env);
-}
 // The USER's preference as a total ORDER over the picks (the width hooks then keep the front). (1) More lands first:
 // "1 option each" is the full count (Myriad Landscape's two Forests; its partial picks -- fewer lands -- are the
 // count axis the USER folded into the one option: a land fewer only costs mana in a list with no landfall or
@@ -78727,12 +78721,10 @@ std::vector<std::string> KeepManaProvider::FetchSearchCandidates(const GameState
     return DeckProvider::FetchSearchCandidates(s, controller, fetch_pp, ranked);
 }
 // Eye of Ugin's "{7}, {T}: search for a colorless creature card, put it into your hand". The menu: Emrakul; with none
-// in the library Kozilek, then Ulamog (USER: "always take Kozilek over Ulamog in goldfish"). The PROVISIONAL exception
-// (MTG_KEEPMANA_EYE_CAST_EXCEPTION): when the mana left after the {7} cannot cast the tutored Emrakul this turn but can
-// cast Kozilek (else Ulamog), both are kept -- the search decides between the extra turn later and the body now.
-// "Mana left" is the board's available pool (lands, floating / retained mana) at the enumeration state minus the
-// activation, against each card's effective cost (Eye's {2} Eldrazi discount included) -- an estimate that ignores the
-// plan's other casts, so the exception can only fire less often than an exact test would, never offer a worse menu.
+// in the library Kozilek, then Ulamog (USER: "always take Kozilek over Ulamog in goldfish"). ONE option, always: the
+// provisional cast exception (Emrakul + Kozilek when only Kozilek was castable after the {7}) was deleted 2026-12-04
+// (USER: "Sure, dropping for just Emrakul and then testing to make sure we don't lose any lines seems good."; its
+// two-option menu never applied to any of 21 executed activations).
 // The FAIL-TO-FIND is withheld (narrowed = true): it pays {7} and taps the Eye for a shuffle, which in this list is
 // dominated by not activating (always offered): nothing here rewards spending mana, and Omnath / Kruphix reward
 // KEEPING it; the shuffle's only value is clairvoyant. Called only outside human play and the global MTG_UNPRUNED
@@ -78747,27 +78739,8 @@ bool KeepManaProvider::TapTutorPutCandidates(const GameState& s, const CardDefin
     static const std::string kKozilek = "Kozilek, Butcher of Truth";
     static const std::string kUlamog  = "Ulamog, the Ceaseless Hunger";
     auto has = [&](const std::string& n) { return std::find(names.begin(), names.end(), n) != names.end(); };
-    const std::string* alt = has(kKozilek) ? &kKozilek : has(kUlamog) ? &kUlamog : nullptr;
-    if (!has(kEmrakul))
-    {
-        if (alt == nullptr) { return DeckProvider::TapTutorPutCandidates(s, source, names); }
-        names = { *alt };
-        return true;
-    }
-    std::vector<std::string> out{ kEmrakul };
-    if (alt != nullptr && keepmanaprune::EyeCastException())
-    {
-        const CardDefinition* ed = CardDatabase::Instance().Lookup(kEmrakul);
-        const CardDefinition* ad = CardDatabase::Instance().Lookup(*alt);
-        if (ed != nullptr && ad != nullptr)
-        {
-            const int after = AvailableManaPool(s).Total()
-                            - static_cast<int>(source.params.tap_tutor_put_cost->ManaValue());
-            const int emr = static_cast<int>(EffectiveSpellCost(*ed, s).ManaValue());
-            const int alc = static_cast<int>(EffectiveSpellCost(*ad, s).ManaValue());
-            if (after < emr && after >= alc) { out.push_back(*alt); }
-        }
-    }
-    names = std::move(out);
+    const std::string* pick = has(kEmrakul) ? &kEmrakul : has(kKozilek) ? &kKozilek : has(kUlamog) ? &kUlamog : nullptr;
+    if (pick == nullptr) { return DeckProvider::TapTutorPutCandidates(s, source, names); }
+    names = { *pick };
     return true;
 }

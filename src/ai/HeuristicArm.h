@@ -1183,8 +1183,7 @@ enum Slot : int
     CLERICS_WELL_M2,          // MTG_CLERICS_WELL_M2  Clerics: the restricted post-combat main (ClericsProvider) also opens when Well of Lost Dreams drew a card in this turn's combat (GameState::cards_drawn_in_combat) and then admits every action -- the combat-drawn cards are new resources, the Sea Creatures Leviathan precedent. Default ON, PROVISIONAL -- main-1 vs main-2 is the USER's call; =0 closes the Well clause (combat-drawn cards wait for next turn)
     CLERICS_WATCHER_ORDER,    // MTG_CLERICS_WATCHER_ORDER  Clerics cast order: an enter-lifegain WATCHER (Soul Warden / Soul's Attendant / Auriok Champion: any_ or own_creature_enters_lifegain) casts BEFORE the other creatures (ClericsProvider::CastOrderRank, rank 9 < the generic creature tier 10) instead of tying with them and falling to plan order -- the collapsed canonical order otherwise casts Speaker of the Heavens before Auriok Champion and forfeits Champion's trigger on it (seed 50014: life 23 instead of 24, so the T4 post-combat Angel and the T5 kill are unfindable at any depth/budget). Default ON, PROVISIONAL -- the cast order is the USER's call; =0 -> the generic order (byte-identical to before)
     KEEPMANA_LAND_PRUNE,      // MTG_KEEPMANA_LAND_PRUNE  Keep Mana (USER 2026-12-04: "We should prune land searches to 1 option each" / "For lands you get Breeding Pool with anything that can get it (Nature's Lore, Misty Rainforest) and Forest with everything else, unless we are out of the desired target."): every land search keeps one pick (KeepManaProvider). Default ON (USER-requested prune); =0 -> the unrestricted search
-    KEEPMANA_EYE_PRUNE,       // MTG_KEEPMANA_EYE_PRUNE  Keep Mana (USER 2026-12-04: "Eye of Ugin searches to 1 option (Emrakul) in most cases"; "Let's say always take Kozilek over Ulamog in goldfish."): Eye of Ugin's tutor fetches Emrakul, else Kozilek, else Ulamog; no fail-to-find. Default ON; =0 -> every legal name + the fail-to-find
-    KEEPMANA_EYE_CAST_EXCEPTION, // MTG_KEEPMANA_EYE_CAST_EXCEPTION  ...the provisional exception (pending the USER): a tutored Emrakul that cannot be cast this turn while Kozilek (else Ulamog) could -> keep both. Default ON; =0 -> Emrakul alone; inert while the Eye prune is off
+    KEEPMANA_EYE_PRUNE,       // MTG_KEEPMANA_EYE_PRUNE  Keep Mana (USER 2026-12-04: "Eye of Ugin searches to 1 option (Emrakul) in most cases"; "Let's say always take Kozilek over Ulamog in goldfish."): Eye of Ugin's tutor fetches Emrakul, else Kozilek, else Ulamog -- one option, no exception (USER 2026-12-04: "Sure, dropping for just Emrakul and then testing to make sure we don't lose any lines seems good."); no fail-to-find. Default ON; =0 -> every legal name + the fail-to-find
     BOTTOM_TRIAL_HORIZON,     // MTG_BOTTOM_TRIAL_HORIZON  EXPERIMENT (Keep Mana perf round 2, 2026-12-04): a bottom trial capped at turn S by the strict stop (MTG_BOTTOM_TURN_CUT) plays with its search horizon = S instead of max_turns, so its search stops pricing lines that can only win after the cap (a win after S cannot change the pick). Complete at unlimited budget (the earliest win <= S is found either way); a play change under a budget. Default OFF until A/B'd
     COUNT
 };
@@ -2314,7 +2313,6 @@ inline const char* Name(int slot)
         "MTG_CLERICS_WATCHER_ORDER",
         "MTG_KEEPMANA_LAND_PRUNE",
         "MTG_KEEPMANA_EYE_PRUNE",
-        "MTG_KEEPMANA_EYE_CAST_EXCEPTION",
         "MTG_BOTTOM_TRIAL_HORIZON",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
