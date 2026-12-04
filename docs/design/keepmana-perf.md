@@ -41,6 +41,9 @@ branches over what is left). There are two HeuristicArm levers (a third, the Eye
   with the prune on (Emrakul alone). After that fix, all 24 `Keep Mana*` cases pass (881 assertions), including the 6
   new ones in `test_keep_mana_search_prunes.cpp`.
 - Smoke: see "Smoke" below.
+- After the Eye exception deletion (src of `5b77c8159`): `mtg-test` 4575/4575 pass (3,773,001 assertions), scenarios
+  698/698. Smoke was not re-run: the change since `d37765765` is KeepManaProvider only (plus the removed heurarm slot),
+  and Keep Mana is not in the suite. The horizon lever stays OFF, so no other deck's play moves.
 
 ## Cost and quality: one pooled batch
 
@@ -330,3 +333,27 @@ default path is unchanged.
   8 played), is 8 in the on arm too.
 - **Verdict: passes the adoption bar on Keep Mana.** It stays default OFF. It is engine-generic (every deck with bottom
   trials), so turning it on needs the USER, a smoke run and a held-out A/B across the decks with bottom trials.
+
+## Clean gate re-measure (prunes only, Emrakul-only Eye), with a v2 arm
+
+`gate2.json`, binary `5b77c8159` src (`bin/mtg.gate`), one pooled batch, 4 threads (cores 1-3,5), `MTG_PGO=0`. It holds
+Keep Mana as shipped, Keep Mana with `MTG_BOTTOM_TRIAL_HORIZON` (v2), and Hinata's rows (weighted first), all in the
+same run. It is the "prunes only" reading. The sibling's discard buckets and main-2 deferral are not in this tree.
+
+| ms/game (pooled per depth/format) | std d3 | std d5 | 2HG d5 | worst | / Hinata worst |
+|---|---|---|---|---|---|
+| Hinata | 4,680 | 9,808 | 9,248 | 9,808 | 1.00x |
+| Keep Mana (shipped) | 9,725 | 13,226 | 29,650 | 29,650 (2HG) | **3.02x** |
+| Keep Mana + v2 horizon | 6,306 | 7,034 | 18,318 | 18,318 (2HG) | **1.87x** |
+
+- CPU-time ratios agree (3.03x / 1.87x).
+- **The shipped arm's ratio is noisy across runs.** ab1 measured 2.59x for the same prunes. Units per game match ab1
+  (d5 s2002 even has the identical digest e42282d5e788f50d), so the play is the same and the move is wall noise. The
+  host load average was 27-32 on 24 cores through the run (other sessions), and the identical-digest d5 s2002 row ran
+  in 0.54x of its ab1 wall while d5 s3003 ran in 1.14x. Read the shipped prunes as **~2.6-3.0x Hinata**, at the line
+  either way.
+- **v2 against shipped in the same run** (the fair comparison): worst shape 0.62x wall, and 0.64-0.74x units on every
+  row. Paired win turns over 165 games: 2 faster (d5 s3003 6.0500 -> 6.0333, d5 s2002 6.1000 -> 6.0833), none slower.
+  The 2HG avg is the same.
+- Only v2 brings Keep Mana clearly under 3x (1.87x). It is engine-generic and default OFF. Adopting it is the USER's
+  call, and it needs a smoke run plus a held-out A/B on the other decks with bottom trials first.
