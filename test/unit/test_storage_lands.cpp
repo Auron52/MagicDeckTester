@@ -1154,102 +1154,163 @@ TEST_CASE("storage lands: the turn-1 land order -- untapped by default, tapped-f
     CHECK(pick(2, 1, 1) == "Gemstone Mine");   // turn 1 only
 }
 
-// ---- 2026-11-29 USER ruling D1: partial storage burst ("just for wasted mana and only 1 storage land") -----------------
-// A storage tap still floats every counter; at the mana boundary the unspent float of its colour, up to what it burst
-// this phase, goes back onto ONE storage land (StorageRefundWastedFloat), unless the library moved meanwhile.
-TEST_CASE("storage partial burst: the unspent float goes back onto the land at the mana boundary")
+// ---- 2026-12-04 USER ruling D1 (re-ruled): the storage activation removes the AMOUNT the plan needs ---------------------
+// "Unspent storage mana: that is kind of weird and not how it works in real games. You need to choose the amount and that
+// should just be based on what you need to cast. In this deck that is easy to do as part of one plan." -- and for
+// Dragonstorm, "just using all of the storage mana is fine". DecisionProvider::StorageActivationAmount: Storage Lands
+// answers PlanExact (StorageTrimToBill settles the amount at the activating payment, from the line's bill), Dragonstorm
+// All. The selection order (required colours, fewest storage lands, most counters kept) applies under both.
+namespace {
+const StorageLandsProvider& SLProv() { static const StorageLandsProvider p; return p; }
+const DragonstormProvider&  DSProv() { static const DragonstormProvider p; return p; }
+int SLStored(const GameState& g)
+{
+    int n = 0;
+    for (const Permanent& p : g.battlefield) { n += p.storage_counters; }
+    return n;
+}
+// Every main plan of `s` casting exactly `casts` spells (and nothing else), applied in BOTH worlds; `check` runs on each.
+template <class F> bool SLBothWorlds(const GameState& s, int casts, F check)
+{
+    for (const TurnSolver::Plan& pl : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        if (SLCasts(pl) != casts || static_cast<int>(pl.actions.size()) != casts) { continue; }
+        GameState ro = s;
+        TurnSolver::ApplyPlan(ro, pl, true);
+        AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+        MtgTestSeam::CommitPhasePlan(eng, pl, true);
+        GameState ex = s;
+        eng.TakeTurn(ex, true, SLResolveStack);
+        check(ro);
+        check(ex);
+        return true;
+    }
+    return false;
+}
+}   // namespace
+
+TEST_CASE("storage amount: the provider answers -- Storage Lands exact, Dragonstorm and the default all")
+{
+    GameState s;
+    CHECK(SLProv().StorageActivationAmount(s) == StorageAmount::PlanExact);
+    CHECK(DSProv().StorageActivationAmount(s) == StorageAmount::All);
+    static const GenericProvider generic;
+    CHECK(generic.StorageActivationAmount(s) == StorageAmount::All);
+    s.m_provider = &SLProv();
+    CHECK(StorageAmountExact(s));
+    s.m_provider = &DSProv();
+    CHECK_FALSE(StorageAmountExact(s));
+}
+
+// A plan needing fewer counters than the land holds leaves the rest on it, nothing floating.
+TEST_CASE("storage amount: exact -- a 3-mana bill from Dwarven Hold 4 removes 3 and leaves 1 on the land")
 {
     GameState s; s.active_player_index = 0; s.turn_number = 5; s.players[1].life = 20;
-    for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+    s.m_provider = &SLProv();
     SLPut(s, "Dwarven Hold", 10).storage_counters = 4;
-    StorageRebase(s);
     ManaCost c3; c3.generic = 2; c3.red = 1;
     ManaPool avail = AvailableManaPool(s, nullptr);
     AIEngine ai;
     REQUIRE(MtgTestSeam::TapForCost(ai, s, c3, avail, false));
     CHECK(s.battlefield[0].tapped);
-    CHECK(s.battlefield[0].storage_counters == 0);   // the tap credits and floats every counter...
-    CHECK(s.floating_mana.red == 1);
-    CrossManaBoundary(s, 0);
-    CHECK(s.floating_mana.Total() == 0);
-    CHECK(s.battlefield[0].storage_counters == 1);   // ...and the phase removed only the 3 it spent
-    CHECK(s.battlefield[0].storage_phase_base == 1);  // rebased: a later boundary refunds nothing more
-    s.floating_mana.red = 2;                          // mana from elsewhere, a later phase
-    CrossManaBoundary(s, 0);
     CHECK(s.battlefield[0].storage_counters == 1);
+    CHECK(s.floating_mana.Total() == 0);
 }
 
-TEST_CASE("storage partial burst: no refund once the library moved this phase (no clairvoyance)")
+TEST_CASE("storage amount: Dragonstorm removes every counter (the surplus floats)")
 {
     GameState s; s.active_player_index = 0; s.turn_number = 5; s.players[1].life = 20;
-    for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+    s.m_provider = &DSProv();
     SLPut(s, "Dwarven Hold", 10).storage_counters = 4;
-    StorageRebase(s);
     ManaCost c3; c3.generic = 2; c3.red = 1;
     ManaPool avail = AvailableManaPool(s, nullptr);
     AIEngine ai;
     REQUIRE(MtgTestSeam::TapForCost(ai, s, c3, avail, false));
-    s.players[0].hand.push_back(s.players[0].library.DrawTop());   // a draw after the burst
-    CrossManaBoundary(s, 0);
+    CHECK(s.battlefield[0].tapped);
     CHECK(s.battlefield[0].storage_counters == 0);
+    CHECK(s.floating_mana.red == 1);
 }
 
-TEST_CASE("storage partial burst: only ONE storage land takes counters back")
+// The float the rest of the applying line owes is kept: the line hold says two more {G} are coming.
+TEST_CASE("storage amount: exact -- the payment keeps what the rest of the line owes, the rest stays on the land")
 {
     GameState s; s.active_player_index = 0; s.turn_number = 5; s.players[1].life = 20;
-    SLPut(s, "Dwarven Hold", 10, 0, true).storage_counters = 0;
-    SLPut(s, "Mercadian Bazaar", 11, 0, true).storage_counters = 0;
-    s.battlefield[0].storage_phase_base = 3;   // each burst 3 this phase
-    s.battlefield[1].storage_phase_base = 2;
-    s.floating_mana.red = 4;
-    CHECK(StorageRefundWastedFloat(s, 0) == 3);
-    CHECK(s.battlefield[0].storage_counters == 3);   // the land that takes back the most
-    CHECK(s.battlefield[1].storage_counters == 0);
+    s.m_provider = &SLProv();
+    SLPut(s, "Rushwood Grove", 10).storage_counters = 5;
+    ManaCost line; line.green = 3;
+    LineUnpaidCostScope _luc(line);
+    ManaCost g1; g1.green = 1;
+    ManaPool avail = AvailableManaPool(s, nullptr);
+    AIEngine ai;
+    REQUIRE(MtgTestSeam::TapForCost(ai, s, g1, avail, false));
+    CHECK(s.battlefield[0].tapped);
+    CHECK(s.floating_mana.green == 2);                 // the line's next two {G}
+    CHECK(s.battlefield[0].storage_counters == 2);     // 5 - 3: the plan's whole need, one activation
 }
 
-// The phase-start record (storage_phase_base, GameState::storage_base_lib) decides the next boundary's refund, so the
-// search keys must see it: two states equal in every other field but differing in a live burst refund differently and
-// must NOT share a dedup / transposition key. A record the refund cannot read (an untapped land, no burst, a
-// non-storage permanent's -1 vs 0) keys identically, so boards without a live burst keep their prior key.
-TEST_CASE("partial burst: phase record is in the search keys")
+// Two (here three) spells of one plan draw on ONE activation, which removes exactly their total: Drop of Honey,
+// Burgeoning and Exploration ({G} each) off Rushwood Grove 5 -> 3 removed, 2 kept, nothing floating, both worlds.
+TEST_CASE("storage amount: exact -- several casts of one plan share one activation and remove exactly their total")
 {
-    auto mk = [](int base, bool tapped) {
-        GameState s; s.active_player_index = 0; s.turn_number = 5; s.players[1].life = 20;
-        for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
-        SLPut(s, "Dwarven Hold", 10, 0, tapped).storage_counters = 0;
-        SLPut(s, "Stomping Ground", 11);
-        StorageRebase(s);
-        s.battlefield[0].storage_phase_base = static_cast<std::int16_t>(base);
-        s.floating_mana.red = 2;
-        return s;
-    };
-    const GameState a = mk(3, true), b = mk(1, true);
+    GameState s; s.active_player_index = 0; s.turn_number = 5; s.players[1].life = 20;
+    s.m_provider = &SLProv();
+    SLPut(s, "Rushwood Grove", 10).storage_counters = 5;
+    s.players[0].hand = { SLCard("Drop of Honey", 20), SLCard("Burgeoning", 21), SLCard("Exploration", 22) };
+    for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+    const bool found = SLBothWorlds(s, 3, [](const GameState& g)
     {
-        GameState ra = a, rb = b;   // the two really do differ at the boundary
-        CHECK(StorageRefundWastedFloat(ra, 0) == 2);
-        CHECK(StorageRefundWastedFloat(rb, 0) == 1);
-    }
-    CHECK(TurnSolver::DedupKeyOf(a) != TurnSolver::DedupKeyOf(b));
-    GameState lib = a;               // the library gate is keyed while a burst is live
-    lib.storage_base_lib = static_cast<std::uint8_t>(lib.storage_base_lib + 1);
-    CHECK(TurnSolver::DedupKeyOf(a) != TurnSolver::DedupKeyOf(lib));
-    // No live burst: the record is unreadable by the refund, and the key ignores it.
-    const GameState u = mk(3, false), v = mk(1, false);
-    CHECK(TurnSolver::DedupKeyOf(u) == TurnSolver::DedupKeyOf(v));
-    GameState w = mk(0, true), x = mk(0, true);
-    x.battlefield[1].storage_phase_base = -1;    // a permanent that entered after the boundary
-    x.storage_base_lib = static_cast<std::uint8_t>(x.storage_base_lib + 7);
-    CHECK(TurnSolver::DedupKeyOf(w) == TurnSolver::DedupKeyOf(x));
+        CHECK(g.battlefield[0].card.m_name.str() == "Rushwood Grove");
+        CHECK(g.battlefield[0].tapped);
+        CHECK(g.battlefield[0].storage_counters == 2);
+        CHECK(g.floating_mana.Total() == 0);
+    });
+    CHECK(found);
+}
+
+// ...and under All the same plan burns the whole battery (two {G} float away).
+TEST_CASE("storage amount: all -- the same plan removes every counter")
+{
+    GameState s; s.active_player_index = 0; s.turn_number = 5; s.players[1].life = 20;
+    s.m_provider = &DSProv();
+    SLPut(s, "Rushwood Grove", 10).storage_counters = 5;
+    s.players[0].hand = { SLCard("Drop of Honey", 20), SLCard("Burgeoning", 21), SLCard("Exploration", 22) };
+    for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+    const bool found = SLBothWorlds(s, 3, [](const GameState& g)
+    {
+        CHECK(g.battlefield[0].tapped);
+        CHECK(g.battlefield[0].storage_counters == 0);
+    });
+    CHECK(found);
+}
+
+// Multi-land: no single land covers Emrakul's {15} beyond the float, so two are activated, and the one surplus counter
+// stays on the larger activation (concentrated). Bazaar 3 + Hold 4 over eight floating {R}: 7 needed, 7 removed.
+TEST_CASE("storage amount: exact -- two lands activated for one bill remove exactly the bill, the surplus on the larger")
+{
+    GameState s; s.active_player_index = 0; s.turn_number = 5; s.players[1].life = 20;
+    s.m_provider = &SLProv();
+    SLPut(s, "Mercadian Bazaar", 10).storage_counters = 3;
+    SLPut(s, "Dwarven Hold", 11).storage_counters = 5;
+    s.floating_mana.red = 8;
+    ManaCost c15; c15.generic = 15;
+    ManaPool avail = AvailableManaPool(s, nullptr);
+    AIEngine ai;
+    REQUIRE(MtgTestSeam::TapForCost(ai, s, c15, avail, false));
+    CHECK(s.battlefield[0].tapped);
+    CHECK(s.battlefield[1].tapped);
+    CHECK(s.floating_mana.Total() == 0);
+    CHECK(s.battlefield[0].storage_counters == 0);
+    CHECK(s.battlefield[1].storage_counters == 1);
 }
 
 // The ruling's first example: "If we have one with 1 counter and don't need just that counter, we should charge that
-// one." A 3-mana bill over Hold 4 + Bazaar 1: the Hold alone pays (its spare counter comes back), the Bazaar charges.
-TEST_CASE("storage partial burst: a 1-counter land whose counter is not needed is held to charge")
+// one." A 3-mana bill over Hold 4 + Bazaar 1: the Hold alone pays (exact: 3 of its 4), the Bazaar charges.
+TEST_CASE("storage amount: a 1-counter land whose counter is not needed is held to charge")
 {
     GameState s; s.active_player_index = 0; s.turn_number = 5; s.players[1].life = 20;
+    s.m_provider = &SLProv();
     SLPut(s, "Mercadian Bazaar", 10).storage_counters = 1;
     SLPut(s, "Dwarven Hold", 11).storage_counters = 4;
-    StorageRebase(s);
     ManaCost c3; c3.generic = 2; c3.red = 1;
     ManaPool avail = AvailableManaPool(s, nullptr);
     AIEngine ai;
@@ -1257,18 +1318,18 @@ TEST_CASE("storage partial burst: a 1-counter land whose counter is not needed i
     CHECK_FALSE(s.battlefield[0].tapped);
     CHECK(s.battlefield[0].storage_counters == 1);
     CHECK(s.battlefield[1].tapped);
-    CrossManaBoundary(s, 0);
     CHECK(s.battlefield[1].storage_counters == 1);
+    CHECK(s.floating_mana.Total() == 0);
 }
 
 // The ruling's flip side: "if we don't need 4 mana then we should try to hold the one with 4 counters." A 2-mana bill
 // over Hold 4 + Bazaar 2: the Bazaar pays exactly and the Hold is held.
-TEST_CASE("storage partial burst: the 4-counter land is held when 4 mana is not needed")
+TEST_CASE("storage amount: the 4-counter land is held when 4 mana is not needed")
 {
     GameState s; s.active_player_index = 0; s.turn_number = 5; s.players[1].life = 20;
+    s.m_provider = &SLProv();
     SLPut(s, "Dwarven Hold", 10).storage_counters = 4;
     SLPut(s, "Mercadian Bazaar", 11).storage_counters = 2;
-    StorageRebase(s);
     ManaCost c2; c2.generic = 1; c2.red = 1;
     ManaPool avail = AvailableManaPool(s, nullptr);
     AIEngine ai;
@@ -1282,19 +1343,17 @@ TEST_CASE("storage partial burst: the 4-counter land is held when 4 mana is not 
 // THE USER's SELECTION ORDER (2026-11-29 ~08:00 UTC; StorageSelectKey in SpellEffects.h, the one scorer both payers
 // use): required colours, then the FEWEST storage lands tapped, then the most counters retained, then the more
 // concentrated next-turn counts. Both of the USER's examples:
-//   {4,2,1} need 3 -> tap the 4 alone (1 refunded; next turn 1,3,2) -- NOT the exact 2 + 1 (next turn 5,0,0).
+//   {4,2,1} need 3 -> tap the 4 alone (1 kept; next turn 1,3,2) -- NOT the exact 2 + 1 (next turn 5,0,0).
 //   {4,3,2,1} need 3 -> tap the 3 (next turn 5,0,3,2) -- NOT the 4 partially (next turn 1,4,3,2).
-// (Before this ruling the fork was open: the literal "hold the one with 4 counters" read would tap the 2 + 1. The USER
-// settled it for fewer lands: "tapping fewer storage lands is preferable".)
-TEST_CASE("storage partial burst: StorageSelectKey orders the USER's two examples")
+TEST_CASE("storage amount: StorageSelectKey orders the USER's two examples")
 {
-    {   // {4,2,1} need 3. The 4 alone: 1 land, 4 removed, 1 refunded -> 1, 2+1, 1+1. The 2+1: 2 lands -> 4+1, 0, 0.
+    {   // {4,2,1} need 3. The 4 alone: 1 land, 3 removed -> 1, 2+1, 1+1. The 2+1: 2 lands -> 4+1, 0, 0.
         int n4[3] = { 1, 3, 2 }, n21[3] = { 5, 0, 0 };
-        CHECK(MakeStorageSelectKey(1, 3, n4, 3, 4) < MakeStorageSelectKey(2, 3, n21, 3, 3));
+        CHECK(MakeStorageSelectKey(1, 3, n4, 3, 3) < MakeStorageSelectKey(2, 3, n21, 3, 3));
     }
-    {   // {4,3,2,1} need 3. The 3: 1 land -> 5,0,3,2. The 4 partially: 1 land, 1 refunded -> 1,4,3,2. Same loss (3).
+    {   // {4,3,2,1} need 3. The 3: 1 land -> 5,0,3,2. The 4 partially: 1 land -> 1,4,3,2. Same loss (3).
         int n3[4] = { 5, 0, 3, 2 }, n4[4] = { 1, 4, 3, 2 };
-        CHECK(MakeStorageSelectKey(1, 3, n3, 4, 3) < MakeStorageSelectKey(1, 3, n4, 4, 4));
+        CHECK(MakeStorageSelectKey(1, 3, n3, 4, 3) < MakeStorageSelectKey(1, 3, n4, 4, 3));
     }
     {   // Fewer lands outranks counters kept: one land losing 4 beats two lands losing 3.
         int a1[2] = { 0, 3 }, a2[2] = { 0, 0 };
@@ -1304,14 +1363,14 @@ TEST_CASE("storage partial burst: StorageSelectKey orders the USER's two example
 
 // The USER's second example through the per-cast payer: a 3-mana bill over Hold 4, Bazaar 3, Bazaar 2, Bazaar 1 taps
 // the 3-counter Bazaar exactly; every other storage land stays untapped (and charges at end of turn).
-TEST_CASE("storage partial burst: {4,3,2,1} for 3 taps the 3")
+TEST_CASE("storage amount: {4,3,2,1} for 3 taps the 3 (per-cast payer)")
 {
     GameState s; s.active_player_index = 0; s.turn_number = 5; s.players[1].life = 20;
+    s.m_provider = &SLProv();
     SLPut(s, "Dwarven Hold", 10).storage_counters = 4;
     SLPut(s, "Mercadian Bazaar", 11).storage_counters = 3;
     SLPut(s, "Mercadian Bazaar", 12).storage_counters = 2;
     SLPut(s, "Mercadian Bazaar", 13).storage_counters = 1;
-    StorageRebase(s);
     ManaCost c3; c3.generic = 2; c3.red = 1;
     ManaPool avail = AvailableManaPool(s, nullptr);
     AIEngine ai;
@@ -1321,20 +1380,19 @@ TEST_CASE("storage partial burst: {4,3,2,1} for 3 taps the 3")
     CHECK_FALSE(s.battlefield[2].tapped);
     CHECK_FALSE(s.battlefield[3].tapped);
     CHECK(s.floating_mana.Total() == 0);
-    CrossManaBoundary(s, 0);
     CHECK(s.battlefield[0].storage_counters == 4);
     CHECK(s.battlefield[1].storage_counters == 0);
 }
 
-// The USER's first example: a 3-mana bill over Hold 4, Bazaar 2, Bazaar 1 taps the Hold alone (one land, its spare
-// counter refunded: 4 -> 1; the 2 and the 1 charge -> next turn 1,3,2), not the exact 2 + 1 (next turn 5,0,0).
-TEST_CASE("storage partial burst: one bigger land beats two exact ones")
+// The USER's first example: a 3-mana bill over Hold 4, Bazaar 2, Bazaar 1 taps the Hold alone (one land, 3 of its 4:
+// next turn 1,3,2), not the exact 2 + 1 (next turn 5,0,0).
+TEST_CASE("storage amount: {4,2,1} for 3 taps the 4 alone (per-cast payer)")
 {
     GameState s; s.active_player_index = 0; s.turn_number = 5; s.players[1].life = 20;
+    s.m_provider = &SLProv();
     SLPut(s, "Mercadian Bazaar", 10).storage_counters = 2;
     SLPut(s, "Mercadian Bazaar", 11).storage_counters = 1;
     SLPut(s, "Dwarven Hold", 12).storage_counters = 4;
-    StorageRebase(s);
     ManaCost c3; c3.generic = 2; c3.red = 1;
     ManaPool avail = AvailableManaPool(s, nullptr);
     AIEngine ai;
@@ -1342,85 +1400,118 @@ TEST_CASE("storage partial burst: one bigger land beats two exact ones")
     CHECK_FALSE(s.battlefield[0].tapped);
     CHECK_FALSE(s.battlefield[1].tapped);
     CHECK(s.battlefield[2].tapped);
-    CrossManaBoundary(s, 0);
-    int left = 0;
-    for (const Permanent& p : s.battlefield) { left += p.storage_counters; }
-    CHECK(left == 7 - 3);
+    CHECK(s.battlefield[2].storage_counters == 1);
+    CHECK(s.floating_mana.Total() == 0);
+    CHECK(SLStored(s) == 7 - 3);
 }
 
-// Both apply worlds, through the whole-turn prepay: Reclamation Sage ({2}{G}) over Hollow Trees 4, Rushwood Grove 2,
-// Rushwood Grove 1. The rollout and the executor tap the same land and bank the same counters at the boundary.
-// The USER's {4,2,1} example: Hollow Trees alone (4 -> 1 after the refund), not the two Groves.
-TEST_CASE("storage partial burst: rollout and executor agree (whole-turn prepay, boundary refund)")
+// Both apply worlds, through the whole-turn prepay: Reclamation Sage ({2}{G}) over Rushwood Grove 2, Rushwood Grove 1,
+// Hollow Trees 4. The USER's {4,2,1} example: Hollow Trees alone, 3 of its 4 (exact), not the two Groves.
+TEST_CASE("storage amount: {4,2,1} for 3 taps the 4 alone, rollout and executor alike")
 {
     GameState s; s.active_player_index = 0; s.turn_number = 5; s.players[1].life = 20;
+    s.m_provider = &SLProv();
     SLPut(s, "Rushwood Grove", 10).storage_counters = 2;
     SLPut(s, "Rushwood Grove", 11).storage_counters = 1;
     SLPut(s, "Hollow Trees", 12).storage_counters = 4;
     s.players[0].hand = { SLCard("Reclamation Sage", 20) };
     for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
-    StorageRebase(s);
-    bool found = false;
-    for (const TurnSolver::Plan& pl : TurnSolver::EnumerateMainPlans(s, true))
+    const bool found = SLBothWorlds(s, 1, [](const GameState& g)
     {
-        if (SLCasts(pl) != 1) { continue; }
-        found = true;
-        GameState ro = s;
-        TurnSolver::ApplyPlan(ro, pl, true);
-        CrossManaBoundary(ro, 0);
-        AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
-        MtgTestSeam::CommitPhasePlan(eng, pl, true);
-        GameState ex = s;
-        eng.TakeTurn(ex, true, SLResolveStack);
-        CrossManaBoundary(ex, 0);
-        for (const GameState* g : { &ro, &ex })
-        {
-            CHECK(SLCount(*g, "Reclamation Sage") == 1);
-            CHECK(g->battlefield[2].card.m_name.str() == "Hollow Trees");
-            CHECK(g->battlefield[2].tapped);
-            CHECK_FALSE(g->battlefield[0].tapped);
-            CHECK_FALSE(g->battlefield[1].tapped);
-            CHECK(g->battlefield[2].storage_counters == 1);  // 4 burst, 3 spent, 1 back
-        }
-        break;
-    }
+        CHECK(SLCount(g, "Reclamation Sage") == 1);
+        CHECK(g.battlefield[2].card.m_name.str() == "Hollow Trees");
+        CHECK(g.battlefield[2].tapped);
+        CHECK_FALSE(g.battlefield[0].tapped);
+        CHECK_FALSE(g.battlefield[1].tapped);
+        CHECK(g.battlefield[2].storage_counters == 1);
+        CHECK(g.floating_mana.Total() == 0);
+    });
     CHECK(found);
 }
 
-// The USER's {4,3,2,1} example through the whole-turn prepay, both worlds: Reclamation Sage ({2}{G}) over Hollow Trees
-// 4, Rushwood Grove 3, Rushwood Grove 2, Rushwood Grove 1 -- the 3-counter Grove pays; nothing is refunded.
-TEST_CASE("storage partial burst: {4,3,2,1} for 3 taps the 3 in the prepay, rollout and executor alike")
+// The USER's {4,3,2,1} example, both worlds: Reclamation Sage ({2}{G}) over Hollow Trees 4, Rushwood Grove 3, 2, 1 --
+// the 3-counter Grove pays.
+TEST_CASE("storage amount: {4,3,2,1} for 3 taps the 3, rollout and executor alike")
 {
     GameState s; s.active_player_index = 0; s.turn_number = 5; s.players[1].life = 20;
+    s.m_provider = &SLProv();
     SLPut(s, "Hollow Trees", 10).storage_counters = 4;
     SLPut(s, "Rushwood Grove", 11).storage_counters = 3;
     SLPut(s, "Rushwood Grove", 12).storage_counters = 2;
     SLPut(s, "Rushwood Grove", 13).storage_counters = 1;
     s.players[0].hand = { SLCard("Reclamation Sage", 20) };
     for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
-    StorageRebase(s);
+    const bool found = SLBothWorlds(s, 1, [](const GameState& g)
+    {
+        CHECK(SLCount(g, "Reclamation Sage") == 1);
+        CHECK_FALSE(g.battlefield[0].tapped);
+        CHECK(g.battlefield[1].tapped);
+        CHECK_FALSE(g.battlefield[2].tapped);
+        CHECK_FALSE(g.battlefield[3].tapped);
+        CHECK(g.battlefield[0].storage_counters == 4);
+        CHECK(g.battlefield[1].storage_counters == 0);
+    });
+    CHECK(found);
+}
+
+// Multi-land through the whole-turn prepay, both worlds: Drop of Honey + Emrakul ({G} + {15} = 16) over Bazaar 6,
+// Bazaar 5, Grove 4, Hollow Trees 3, Hold 2 and three renewable lands. 13 must come from storage; no two lands reach it,
+// so three are activated and exactly 13 counters leave the board (20 -> 7), whichever three.
+TEST_CASE("storage amount: exact -- the whole-turn prepay removes exactly the storage share of the bill (both worlds)")
+{
+    GameState s; s.active_player_index = 0; s.turn_number = 8; s.players[1].life = 20;
+    s.m_provider = &SLProv();
+    SLPut(s, "Mercadian Bazaar", 10).storage_counters = 6;
+    SLPut(s, "Mercadian Bazaar", 11).storage_counters = 5;
+    SLPut(s, "Rushwood Grove", 12).storage_counters = 4;
+    SLPut(s, "Hollow Trees", 13).storage_counters = 3;
+    SLPut(s, "Dwarven Hold", 14).storage_counters = 2;
+    SLPut(s, "Forest", 15);
+    SLPut(s, "Stomping Ground", 16);
+    SLPut(s, "Tinder Farm", 17);
+    s.players[0].hand = { SLCard("Drop of Honey", 20), SLCard("Emrakul, the Aeons Torn", 21) };
+    for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
+    const bool found = SLBothWorlds(s, 2, [](const GameState& g)
+    {
+        CHECK(SLCount(g, "Emrakul, the Aeons Torn") == 1);
+        CHECK(SLStored(g) == 20 - 13);
+        CHECK(g.floating_mana.Total() == 0);
+    });
+    CHECK(found);
+}
+
+// 2HG: Fall of the Titans X=2 at both heads off Dwarven Hold 6 and one Mountain ({X}{X}{R} = 5): the Hold removes the
+// four the Mountain does not pay and keeps 2, both worlds, the team pool down 2X = 4.
+TEST_CASE("storage amount: exact in 2HG -- Fall at both heads removes only its cost from the Hold (both worlds)")
+{
+    ScopedHeadsSL heads(2);
+    GameState s; s.active_player_index = 0; s.turn_number = 5; s.players[1].life = 30;
+    s.m_provider = &SLProv();
+    SLPut(s, "Dwarven Hold", 10).storage_counters = 6;
+    SLPut(s, "Mountain", 11);
+    s.players[0].hand = { SLCard("Fall of the Titans", 21) };
+    for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
     bool found = false;
     for (const TurnSolver::Plan& pl : TurnSolver::EnumerateMainPlans(s, true))
     {
-        if (SLCasts(pl) != 1) { continue; }
+        if (SLCasts(pl) != 1 || pl.actions.size() != 1 || pl.actions[0].chosen_x != 2) { continue; }
+        FixedBurnPin pin;
+        if (!DecodeFixedBurnPin(pl.actions[0].tutor_target.str(), pin) || pin.first != 0 || pin.second != kXBurnHead2)
+        { continue; }
         found = true;
         GameState ro = s;
         TurnSolver::ApplyPlan(ro, pl, true);
-        CrossManaBoundary(ro, 0);
         AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
         MtgTestSeam::CommitPhasePlan(eng, pl, true);
         GameState ex = s;
         eng.TakeTurn(ex, true, SLResolveStack);
-        CrossManaBoundary(ex, 0);
         for (const GameState* g : { &ro, &ex })
         {
-            CHECK(SLCount(*g, "Reclamation Sage") == 1);
-            CHECK_FALSE(g->battlefield[0].tapped);
-            CHECK(g->battlefield[1].tapped);
-            CHECK_FALSE(g->battlefield[2].tapped);
-            CHECK_FALSE(g->battlefield[3].tapped);
-            CHECK(g->battlefield[0].storage_counters == 4);
-            CHECK(g->battlefield[1].storage_counters == 0);
+            CHECK(g->players[1].life == 26);
+            CHECK(g->battlefield[0].card.m_name.str() == "Dwarven Hold");
+            CHECK(g->battlefield[0].tapped);
+            CHECK(g->battlefield[0].storage_counters == 2);
+            CHECK(g->floating_mana.Total() == 0);
         }
         break;
     }
@@ -1480,12 +1571,19 @@ TEST_CASE("fall of the titans: the Storage Lands provider keeps face first, plus
 }
 
 // Both worlds resolve a pinned set identically: Fall X=3 at the opponent and its 3/3 creature.
+// With the Storage Lands provider's prune ON (its kept sets) and OFF (a provider that prunes nothing: the engine's
+// complete set), the face + creature set is offered and both worlds resolve it.
 TEST_CASE("fall of the titans: face + an opponent creature, rollout and executor agree")
 {
     ScopedHeadsSL heads(1);
     static const StorageLandsProvider sl;
+    static const GenericProvider unpruned;
+    const DecisionProvider* provs[2] = { &sl, &unpruned };
+    for (const DecisionProvider* prov : provs)
+    {
+    CAPTURE(prov->Name());
     GameState s; s.active_player_index = 0; s.turn_number = 5; s.players[1].life = 20;
-    s.m_provider = &sl;
+    s.m_provider = prov;
     for (int i = 0; i < 7; ++i) { SLPut(s, "Stomping Ground", 10 + i); }
     SLSpawn(s, 3);
     const int spawn = s.battlefield.back().card.m_number;
@@ -1513,4 +1611,5 @@ TEST_CASE("fall of the titans: face + an opponent creature, rollout and executor
         break;
     }
     CHECK(found);
+    }
 }

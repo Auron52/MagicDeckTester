@@ -782,7 +782,9 @@ void TapSourceIntoFloat(GameState& state, int active, Permanent& p, const CardDe
     // promised -- silently dropping a legal cast on a tight multi-spell plan when an earlier spell
     // under-burst and stranded a counter (burst amount shifted with irrelevant cast order). See
     // docs/design/dragonstorm-plan-execution-fidelity-bug.md. Bank-the-rest is via the RESERVE (an
-    // unneeded storage land is held untapped), not a partial burst. ManaSourceRank taps storage
+    // unneeded storage land is held untapped), not a per-spell partial burst; a deck whose activation
+    // amount is PlanExact (DecisionProvider::StorageActivationAmount) settles the amount once the
+    // outermost payment has paid, from the whole line's bill (StorageTrimToBill). ManaSourceRank taps storage
     // LAST. Non-storage sources keep amt == consumed == the static per-tap yield -> byte-identical
     // for every non-storage deck.
     int amt, consumed;
@@ -13942,6 +13944,102 @@ void ScaledFedRecolourAfterForTest(GameState& state, const ManaCost& cost, const
     ScaledFedRecolourAfter(state, cost, pre);
 }
 
+// ---- STORAGE ACTIVATION AMOUNT (DecisionProvider::StorageActivationAmount, USER 2026-12-04) -------------------------
+// "{T}, Remove any number of storage counters from this land: Add {R} for each storage counter removed this way." The
+// USER, VERBATIM: "Unspent storage mana: that is kind of weird and not how it works in real games. You need to choose
+// the amount and that should just be based on what you need to cast. In this deck that is easy to do as part of one
+// plan." A deck whose provider answers StorageAmount::PlanExact (Storage Lands) removes exactly that: the payment that
+// activates a storage land knows its own bill and the rest of the applying line's (the line hold, g_line_unpaid_cost,
+// bound by both apply worlds and every payability walk from the plan's own casts), so once it has paid, the counters
+// whose mana nothing left in the line can spend stay on the land -- the activation removed only what the plan needs.
+// Several casts of one plan share one activation (the float the line still owes is kept). Settled at the activating
+// payment, never later: a mid-line draw re-solves, and a storage land it taps settles its own amount then. The tap
+// itself still floats every counter for the duration of the payment (TapSourceIntoFloat, the backtracker), so what the
+// payment can pay is unchanged; only mana the payment AND the line leave unspent is never taken off the land.
+// Conservative by construction (it never takes a unit the rest of the line could use): the float keeps at least the
+// rest's mana value in total and, per colour, every pip of the rest that colour can pay (its own pips, hybrid /
+// phyrexian / twobrid sides, the prepay's literal generic funding). StorageAmount::All (the default; Dragonstorm,
+// Worldfire) never calls it: every counter bursts.
+bool StorageAmountExact(const GameState& s)
+{
+    return ResolveProvider(s).StorageActivationAmount(s) == StorageAmount::PlanExact;
+}
+
+std::vector<std::pair<int, int>> StorageChargedBefore(const std::vector<Permanent>& bf, int active)
+{
+    std::vector<std::pair<int, int>> out;
+    for (const Permanent& p : bf)
+    {
+        if (p.controller_index != active || p.tapped || p.storage_counters <= 0 || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.storage_land) { out.push_back({ p.card.m_number, p.storage_counters }); }
+    }
+    return out;
+}
+
+ManaCost StorageLineRestAfter(const ManaCost& paid)
+{
+    const ManaCost& lu = g_line_unpaid_cost;
+    const bool holds = lu.ManaValue() >= paid.ManaValue() && lu.white >= paid.white && lu.blue >= paid.blue
+                    && lu.black >= paid.black && lu.red >= paid.red && lu.green >= paid.green;   // LineRestAfter's test
+    ManaCost rest = lu;
+    if (holds) { SubManaCost(rest, paid); }
+    return rest;
+}
+
+int StorageTrimToBill(GameState& s, const std::vector<std::pair<int, int>>& before, const ManaCost& keep)
+{
+    if (before.empty()) { return 0; }
+    ManaPool& f = s.floating_mana;
+    int excess = f.Total() - keep.ManaValue();
+    if (excess <= 0) { return 0; }
+    // Per colour, the units the rest may still need in that colour (conservatively every side of a split pip).
+    int demand[5] = { keep.white, keep.blue, keep.black, keep.red, keep.green };
+    auto side = [&demand](int c) { if (c >= 0 && c < 5) { ++demand[c]; } };
+    for (int i = 0; i < keep.hybrid_count && i < 6; ++i) { side(keep.hybrid_pair[i] >> 4); side(keep.hybrid_pair[i] & 0xF); }
+    for (int i = 0; i < keep.phyrexian_count && i < 2; ++i) { side(keep.phyrexian_color[i]); }
+    for (int i = 0; i < keep.twobrid_count && i < 3; ++i) { side(keep.twobrid_color[i]); }
+    // The prepay's literal booking funds the batch's generic from coloured units (PrepayWildTrue::gfund): owed, never spare.
+    for (int c = 0; c < 5; ++c) { demand[c] += s.prepay_wild_true.gfund[c]; }
+    struct Land { int idx; int ci; int removed; int had; };
+    std::vector<Land> lands;
+    const int a = s.active_player_index;
+    for (const auto& [num, had] : before)
+    {
+        for (std::size_t i = 0; i < s.battlefield.size(); ++i)
+        {
+            const Permanent& p = s.battlefield[i];
+            if (p.card.m_number != num) { continue; }
+            if (p.controller_index != a || !p.tapped || p.def_absent || p.storage_counters >= had) { break; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d == nullptr || !d->params.storage_land || d->params.produces.size() != 1) { break; }
+            const int ci = static_cast<int>(d->params.produces[0]);
+            if (ci < 0 || ci >= 5) { break; }
+            lands.push_back({ static_cast<int>(i), ci, had - p.storage_counters, had });
+            break;
+        }
+    }
+    if (lands.empty()) { return 0; }
+    // Largest activation first (the counters stay concentrated: "having a 5-mana producing land would be preferable"),
+    // then board order.
+    std::stable_sort(lands.begin(), lands.end(), [](const Land& x, const Land& y) { return x.had > y.had; });
+    int* col[5] = { &f.white, &f.blue, &f.black, &f.red, &f.green };
+    int total = 0;
+    for (int c = 0; c < 5 && excess > 0; ++c)
+    {
+        int room = std::min(excess, *col[c] - std::max(0, f.snow_units) - demand[c]);
+        for (const Land& l : lands)
+        {
+            if (room <= 0) { break; }
+            if (l.ci != c) { continue; }
+            const int back = std::min(room, l.removed);
+            s.battlefield[static_cast<std::size_t>(l.idx)].storage_counters += back;
+            *col[c] -= back; room -= back; excess -= back; total += back;
+        }
+    }
+    return total;
+}
+
 // ---- STORAGE FIT (MTG_PAY_STORAGE_FIT, DEFAULT ON; =0 disables) --------------------------------------------------
 // A storage land (Dwarven Hold, Mercadian Bazaar, Hollow Trees, Rushwood Grove) BURSTS every counter on one tap and the
 // surplus floats, so WHICH banked sources pay a bill decides how much of the bank is lost. The greedy takes them in rank
@@ -14028,65 +14126,60 @@ void StorageFitAfter(GameState& state, const ManaCost& cost_in, bool for_creatur
         if (store) { burst = true; ++n_store; }
         if (store || pre.bf[i].depletion > 0 || pre.charge[i] > p.charge_counters) { cand.push_back(p.card.m_number); }
     }
-    // MTG_STORAGE_PARTIAL_BURST: a payment that burst TWO OR MORE storage lands is re-tried even with nothing
-    // floating -- fewer storage lands tapped comes first (StorageSelectKey), so one bigger land, its surplus refunded
-    // at the boundary, may beat two exact ones.
-    const bool partial = StoragePartialBurstOn();
-    if (!burst || cand.size() > 6 || (FloatTotal(state) <= 0 && !(partial && n_store >= 2))) { return; }
-    // The score: banked mana spent, net of the float the rest of the applying line can still take (a unit floated
-    // into the line's next cast is not lost -- Storage Lands seed 50602 gi 1: Hollow Trees' {G} over Seething Song's
-    // {2}{R} pays Irencrag Feat's {1} -- while one floated past the line's end is).
-    // MTG_STORAGE_PARTIAL_BURST (DEFAULT ON): the USER's selection order (2026-11-29, StorageSelectKey in SpellEffects.h,
-    // the ONE scorer shared with the prepay STORAGE_FIT rungs): the fewest storage lands tapped, then the most counters
-    // retained (the float past the line's end that StorageRefundWastedFloat puts back on ONE storage land this payment
-    // burst is not lost), then the more concentrated next-turn counts (+1 for each storage land left untapped, the
-    // engine's end-of-turn charge rule, both charge modes), then the fewer counters removed at the tap. Required
-    // colours need no term: every candidate below is a colour-exact payment of the same bill.
-    // =0 -> the score is the banked spend net of float alone, as before.
+    // A payment that burst TWO OR MORE storage lands is re-tried even with nothing floating: fewer storage lands tapped
+    // comes first (StorageSelectKey), so one bigger land may beat two exact ones.
+    if (!burst || cand.size() > 6 || (FloatTotal(state) <= 0 && n_store < 2)) { return; }
+    // The score: the USER's selection order (2026-11-29, StorageSelectKey in SpellEffects.h, the ONE scorer shared with
+    // the prepay STORAGE_FIT rungs): the fewest storage lands tapped, then the most counters retained -- the banked mana
+    // spent net of the float the rest of the applying line can still take (a unit floated into the line's next cast is
+    // not lost -- Storage Lands seed 50602 gi 1: Hollow Trees' {G} over Seething Song's {2}{R} pays Irencrag Feat's {1} --
+    // while one floated past the line's end is) -- then the more concentrated next-turn counts (+1 for each storage land
+    // left untapped, the engine's end-of-turn charge rule, both charge modes), then the fewer counters removed. Required
+    // colours need no term: every candidate below is a colour-exact payment of the same bill. Under the deck's
+    // StorageAmount::PlanExact each board is scored AS ITS ACTIVATIONS SETTLE (StorageTrimToBill on a scratch copy): the
+    // counters the line cannot spend stay on the land.
     const ManaCost later = RampLaterBill(cost_in);
     const int rest_mv = later.ManaValue();
+    const bool exact = StorageAmountExact(state);
+    const ManaCost keep = exact ? StorageLineRestAfter(cost_in) : ManaCost{};
+    std::vector<std::pair<int, int>> st_before;   // the storage lands this payment could activate, as it found them
+    if (exact)
+    {
+        for (std::size_t i = 0; i < state.battlefield.size() && i < pre.bf.size(); ++i)
+        {
+            const Permanent& p = state.battlefield[i];
+            if (p.controller_index != a || pre.bf[i].tapped || pre.bf[i].storage <= 0 || p.def_absent) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d != nullptr && d->params.storage_land) { st_before.push_back({ p.card.m_number, pre.bf[i].storage }); }
+        }
+    }
     auto score = [&](const GameState& g) -> StorageSelectKey
     {
         const int spent = StorageFitBankedSpent(g, pre);
-        const int fl = FloatTotal(g);
-        const int base = spent - std::min(fl, std::max(0, rest_mv));
-        if (!partial) { StorageSelectKey k; k.loss = base; return k; }
-        const int waste = std::max(0, fl - std::max(0, rest_mv));
-        const ManaPool& f = g.floating_mana;
-        const int by_col[5] = { f.white, f.blue, f.black, f.red, f.green };
-        // The refund land, as StorageRefundWastedFloat picks it: takes back the most, ties the bigger burst, then
-        // board order.
-        int refund = 0, refund_burst = 0, refund_i = -1, taps = 0;
-        for (std::size_t i = 0; i < g.battlefield.size() && i < pre.bf.size(); ++i)
-        {
-            const Permanent& p = g.battlefield[i];
-            if (p.controller_index != a || !p.tapped || pre.bf[i].tapped || pre.bf[i].storage <= 0 || p.def_absent)
-            { continue; }
-            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-            if (d == nullptr || !d->params.storage_land) { continue; }
-            ++taps;
-            if (d->params.produces.size() != 1) { continue; }
-            const int ci = static_cast<int>(d->params.produces[0]);
-            if (ci < 0 || ci >= 5) { continue; }
-            const int bu = pre.bf[i].storage - p.storage_counters;
-            const int amt = std::min(std::min(bu, std::max(0, by_col[ci])), waste);
-            if (amt > refund || (amt == refund && amt > 0 && bu > refund_burst))
-            { refund = amt; refund_burst = bu; refund_i = static_cast<int>(i); }
-        }
-        // Next turn's storage counts: after the refund, +1 for each storage land left untapped (it charges).
+        const int base = spent - std::min(FloatTotal(g), std::max(0, rest_mv));
+        int taps = 0;
         int next[64];
         int n = 0;
-        for (std::size_t i = 0; i < g.battlefield.size() && n < 64; ++i)
+        for (std::size_t i = 0; i < g.battlefield.size() && i < pre.bf.size(); ++i)
         {
             const Permanent& p = g.battlefield[i];
             if (p.controller_index != a || p.def_absent) { continue; }
             const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
             if (d == nullptr || !d->params.storage_land) { continue; }
-            next[n++] = p.storage_counters + (static_cast<int>(i) == refund_i ? refund : 0) + (p.tapped ? 0 : 1);
+            if (p.tapped && !pre.bf[i].tapped && pre.bf[i].storage > 0) { ++taps; }
+            if (n < 64) { next[n++] = p.storage_counters + (p.tapped ? 0 : 1); }
         }
-        return MakeStorageSelectKey(taps, base - refund, next, n, spent);
+        return MakeStorageSelectKey(taps, base, next, n, spent);
     };
-    const StorageSelectKey score0 = score(state);
+    // A board scored as its activations settle (PlanExact), on a scratch copy; the board itself is left as paid.
+    auto settled_score = [&](const GameState& g) -> StorageSelectKey
+    {
+        if (!exact) { return score(g); }
+        RampScratch t(g);
+        StorageTrimToBill(t.Board(), st_before, keep);
+        return score(t.Board());
+    };
+    const StorageSelectKey score0 = settled_score(state);
     const int avail0  = AvailableManaPool(state).Total();
     const int life0 = state.players[a].life, energy0 = state.players[a].energy_counters;
     const bool line_check = rest_mv > 0 && LineBillPayable(state, later, for_creature);
@@ -14113,7 +14206,7 @@ void StorageFitAfter(GameState& state, const ManaCost& cost_in, bool for_creatur
             if (b.battlefield.size() != pre.bf.size() || b.players[a].graveyard.size() != pre.gy
                 || b.players[1 - a].life != pre.opp_life) { continue; }
             if (b.players[a].life < life0 || b.players[a].energy_counters < energy0) { continue; }
-            const StorageSelectKey sc_b = score(b);
+            const StorageSelectKey sc_b = settled_score(b);
             if (!(sc_b < best_score)) { continue; }
             if (AvailableManaPool(b).Total() < avail0) { continue; }
             if (line_check && !LineBillPayable(b, later, for_creature)) { continue; }
@@ -14147,6 +14240,11 @@ static bool TapForCostSharedCore(GameState& state, const ManaCost& cost_in, bool
     // takes the path below untouched.
     if (manaoracle::t_hook != nullptr && t_pay_nest == 1 && &state == manaoracle::t_hook->target)
     { return manaoracle::ScriptedPay(state, cost_in, for_creature, available, honor_legacy_cco); }
+    // STORAGE ACTIVATION AMOUNT (StorageTrimToBill, above): the storage lands this outermost payment may activate, as
+    // it found them. PlanExact decks only (Storage Lands); every other deck pays a provider call and moves on.
+    std::vector<std::pair<int, int>> st_before;
+    if (t_pay_nest == 1 && !manaoracle::t_float_only && StorageAmountExact(state))
+    { st_before = StorageChargedBefore(state.battlefield, state.active_player_index); }
     // MTG_RAMP_FEED_ROUTE (see RampFeedRouteRepay): the outermost payment of an applying line, decided
     // before it is made. Off, outside a line, or with no ramp filter up: a board scan and out.
     std::optional<RampRouteScope> _ramp_route;
@@ -14296,6 +14394,9 @@ static bool TapForCostSharedCore(GameState& state, const ManaCost& cost_in, bool
         if (exact_float) { ExactLineFloatAfter(state, cost_in, *refine_pre); }
         if (scaled_fed) { ScaledFedRecolourAfter(state, cost_in, *refine_pre); ScaledFedFloatAfter(state, cost_in, *refine_pre); }
     }
+    // ...and the activations settle (PlanExact): what neither this payment nor the rest of the line spends stays on the
+    // land. Last, once every refinement above has chosen the payment.
+    if (ok && !st_before.empty()) { StorageTrimToBill(state, st_before, StorageLineRestAfter(cost_in)); }
     return ok;
 }
 

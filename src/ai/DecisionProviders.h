@@ -2305,6 +2305,13 @@ public:
     // See docs/design/horizon-honest-leaf.md.
 
     const char* Name() const override { return "Dragonstorm"; }
+    // Storage activation amount: ALL counters (USER 2026-12-04, VERBATIM): "In Dragonstorm you would just bring out all
+    // of it assuming that you either win or need a lot of mana." and "I'm particularly thinking about apex of power for
+    // dragonstorm. I guess we could hold it if we are just casting dragonstorm itself, though in that case I would
+    // probably just hold back a ritual instead. Actually I guess you wouldn't for the storm, so that is a consideration,
+    // but just using all of the storage mana is fine for dragonstorm. The spell almost always wins and apex always uses
+    // a lot of extra mana."
+    StorageAmount StorageActivationAmount(const GameState&) const override { return StorageAmount::All; }
     // "A provider heuristic is EXPECTED" (ProviderHeuristicRequired.h): its Lathliss-first / Scourge-second put order (TutorToBattlefieldPutOrder) is this deck's policy.
     bool ImplementsRequiredHeuristic(RequiredHeuristic h) const override
     { return h == RequiredHeuristic::TutorToBattlefieldPut; }
@@ -5602,6 +5609,12 @@ public:
     CertStance Certificate() const override
     { return { CertState::NotAssessed, "NOT ASSESSED. Check the Worldfire reach (nine mana from rituals, Lotus Bloom, storage and depletion lands) and next-upkeep suspend arrivals (Rift Bolt, Halberdier) before proving a winless turn." }; }
     const char* Name() const override { return "Worldfire"; }
+    // Storage activation amount: ALL counters (agent default 2026-12-04, raised with the USER). Three Mercadian Bazaars
+    // are the deck's only storage lands. The turn that taps one is normally the Worldfire turn: nine mana, dug for
+    // mid-turn (Brainstorm / Ponder / Preordain / the tutors reveal what the float may still pay for), and Worldfire
+    // then exiles every permanent, so a counter left on a Bazaar is worth nothing afterwards -- Dragonstorm's shape.
+    // Unclear for a setup turn that taps a Bazaar for a cantrip, where an exact amount would keep the rest banked.
+    StorageAmount StorageActivationAmount(const GameState&) const override { return StorageAmount::All; }
     // Mystical / Personal Tutor fetch ONLY a missing combo piece (USER 2026-11-21, below).
     std::vector<std::string> TutorCandidates(const GameState& s, int controller, const CardParams& pp) const override;
     // An empty prune means nothing is missing: the tutor is not cast at all.
@@ -5713,6 +5726,10 @@ public:
     // (the face alone is then dominated: the head is free damage to the shared team life), or, in a one-head game,
     // nothing or one opponent creature. A heuristic prune of the engine's complete set (DecisionProviders.cpp).
     void PruneXBurnTargetSets(const GameState& s, int caster, std::vector<std::pair<int, int>>& sets) const override;
+    // Storage activation amount (USER 2026-12-04, VERBATIM): "Unspent storage mana: that is kind of weird and not how it
+    // works in real games. You need to choose the amount and that should just be based on what you need to cast. In
+    // this deck that is easy to do as part of one plan." So each activation removes exactly what the plan's casts need.
+    StorageAmount StorageActivationAmount(const GameState&) const override { return StorageAmount::PlanExact; }
 };
 
 // The Worldfire keep order's result for one pool (the hand, plus the looked-at cards of a dig spell).

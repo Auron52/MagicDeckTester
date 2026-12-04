@@ -5650,12 +5650,10 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
             // Storage-counter land: one tap releases all its counters. The unused mana remains
             // floating for later casts, exactly as in the greedy payer. Every other source uses
             // its static per-tap yield. `storage_burn` tells activate how many counters to remove.
-            static const bool s_storage_full_burst = EnvOn("MTG_STORAGE_BACKTRACK_FULL_BURST", true);
-            const int storage_burn = def->params.storage_land
-                ? (s_storage_full_burst ? state.battlefield[i].storage_counters
-                                        : std::min(state.battlefield[i].storage_counters,
-                                                   std::max(1, cost.ManaValue() - floating.Total())))
-                : 0;
+            // (A deck whose activation amount is PlanExact settles it once the outermost payment
+            // has paid -- StorageTrimToBill, ManaPayment.cpp -- not per spell here: a per-spell cut
+            // floats less than the planner credited and drops legal casts.)
+            const int storage_burn = def->params.storage_land ? state.battlefield[i].storage_counters : 0;
             // Domain source (Faeburrow / Bloom Tender): one tap yields one mana of EACH colour
             // among controlled permanents -- handled as its own branch (the single-colour loop
             // below would misprice it as amt-of-one-colour). MUST use the DYNAMIC domain
