@@ -1,6 +1,6 @@
 # Why the EE control replay is expensive, and what removes the waste (2026-12-04)
 
-Status: IN PROGRESS (branch `wip/ctrl-perf`). Write-up and raw numbers: `logs/ctrl-perf/` on that branch.
+Status: fix 1 MEASURED, ready to land (branch `wip/ctrl-perf`); mechanisms 1-2 of 4.2 are open USER questions. Write-up and raw numbers: `logs/ctrl-perf/` on that branch.
 
 ## The USER's brief (2026-12-04, verbatim)
 
@@ -81,9 +81,19 @@ subtracted below to estimate production cpu.
 | gi 13 | v4 | 2,350,679 | 5a028d5d937b043e | 791.3 | 25.6% | 589 | 28.3% = 224 s (38% of production) |
 | gi 13 | fix 1 | 2,350,679 | 5a028d5d937b043e | 653.2 | 27.6% | 473 | 0.6% = 4 s |
 
-Digests and units byte-identical. `[stageb-cut] blocks_refused` = 23.6M (gi 10), 30.8M (gi 13). The Stage B walk
-goes from ~40% of production cpu to under 1%; the measured wall drop is 20-23% (contended, see above), the sample
-share says ~38-40%. The paired census-off runs will settle it.
+Digests and units byte-identical. `[stageb-cut] blocks_refused` = 23.6M (gi 10), 30.8M (gi 13).
+
+**Census truly off, both arms run concurrently** (`repro/h1{0,3}_{v4c,f1c}`):
+
+| cell | v4 user s | fix 1 user s | change | Stage B share in v4 | digest |
+|---|---|---|---|---|---|
+| gi 10 | 398.4 | 280.3 | -30% | 41.0% | 69ba62b430a84231 both |
+| gi 13 | 490.5 | 350.9 | -28% | 46.5% | 5a028d5d937b043e both |
+
+**Compiler confound, which understates the fix:** the frozen v4 binary is a PGO+LTO build (`.lto_priv` clones), the
+fix-1 binary a plain Release build (`build.sh release`). PGO is ~1.3x and more on these games (the goldfish sample
+below ran 1.72x slower on the Release binary with identical digests). So the like-for-like A/B is the fix-1 binary
+with `MTG_STAGEB_CUT=0` against itself (4.4).
 
 ### 4.2 The other slow v4 games: the mechanism per deck
 
@@ -116,3 +126,34 @@ profile of gi 10, `eval_and_push` 1.97% + `SubsetHasDuplicateSacSource` 0.65% + 
 cpu (~5% of production); gi 13: 1.3% + 0.3% + 0.6%. Fix 2 must replay two callers' per-entry accounting
 (`EnumeratePlans` site 1 and `SolveUncached` site 0) to stay byte-identical, so the risk is out of proportion to a
 <=5% gain in one deck's games. Deferred; the remaining cost is mechanisms 1 and 2 above.
+
+
+### 4.4 Byte identity and the projection (195-game stratified sample, 3 per deck x 65 decks)
+
+`sample_k3.json` (`tools/sample_make.py`, seed 20261204) draws 3 of each deck's pass-7 remaining games.
+`tools/sample_compare.py` compares per-job digests and projects: games left per deck x the sample's mean cpu s/game.
+
+**Identity: 195/195 EE games byte-identical** in every pairing (v4 vs fix 1, v4 vs fix 1 with `MTG_STAGEB_CUT=0`, cut
+off vs on), units identical (10,786,008).
+
+**Cost, same binary (fix-1 Release build), `MTG_STAGEB_CUT=0` vs default on** (`sample_f0` vs `sample_f1b`, 2 threads
+each, overlapping in time):
+
+| | cut off | cut on |
+|---|---|---|
+| sample cpu s | 1,101 | 598 (0.54x) |
+| cpu s per EE game (projected over pass 7's 271,946 remaining games) | 2.60 | 1.83 |
+| projected pass-7 remainder | 196 core-h (8.2 h at 24 threads) | 138 core-h (5.8 h at 24 threads) |
+| Hinata s/game (994 left) | 232 | 89 |
+
+Movers besides Hinata: Cyclone 18.0 -> 10.3, Shadowborn 5.8 -> 4.1, Merfolk Turns 5.9 -> 2.4, PD 4.4 -> 2.0,
+Five Colour 3.2 -> 2.4, Extra Turns 10.4 -> 8.6 s/game; most other decks are unchanged within noise. These are
+Release-build numbers; the PGO build that generation actually uses is ~1.3x faster on both arms. The sample is 3
+games per deck, so the per-deck figures are noisy (Hinata's 3 include two 300+ s games); the totals are the
+quantity to read. After fix 1 the largest remaining blocks are Hinata (25 core-h), Hydras (17), Alchemist (15),
+Melira (11) -- the budget-overrun and uncharged-payment mechanisms of 4.2, not Stage B.
+
+### 4.5 Goldfish identity
+
+The same 195 games with the control injection stripped (`goldfish_k3.json`): **195/195 byte-identical** (v4 vs fix 1,
+and cut off vs on); cpu 152 -> 142 s (-6%). No goldfish deck moves; smoke should confirm GT unchanged when fix 1 lands on the shared branch.
