@@ -305,3 +305,28 @@ binary/cards -- restart it from the primary checkout only after checking for unc
 * Next: attribute clerics/clerics2hg smoke + clerics regression (keep_adoption_attribution.py or per-game diff),
   accept per tier, check_gt_logs, commit value.json + GT, join queue; at turn land if origin moved no gated
   path since 86685e82e, else re-validate.
+
+## Update 2026-12-04 12:20 UTC -- leaf switched to staged_d6b30 (USER); scoped-lease work in progress
+* USER chose `staged_d6b30` (+0.00000 t, 0.88x) over the script's staged_d5b20. decks/Clerics/Clerics.value.json
+  now has value_play target_depth 6 / budget_ms 30 (== logs/vlq_clerics/playset/variants/clerics/staged_d6b30;
+  the d5b20 install is backed up as logs/vlq_clerics/playset/Clerics.value.staged_d5b20.installed.json). Untracked
+  until its GT is accepted. analysis-Clerics.md still names d5b20 as shipped -- UPDATE it.
+* Clerics GT runs for the d6b30 leaf (Release, rebased src 13dd3884): logs/clerics/land2/gt.sh (pid 331865),
+  gt_smoke.log (done, rc=1 = expected leaf changes), gt_regression.log (running), marker GT.DONE.
+  Next: attribute (per-game diff / keep_adoption_attribution.py), `--accept --deck=clerics,clerics2hg` smoke
+  and `--accept --deck=clerics` regression (with --accept-with-regressions note if any slower), check_gt_logs,
+  commit value.json + GT.
+* USER 2026-12-04 on the lease: NO pre-validation before the lease (it brings back the churn the lease
+  prevents); hold it longer if needed but FIX the slowness; agents without the lease do other work.
+  Smoke alone is ~85-90 min here (12-thread i5-1235U, ~9x the 32-core box's 6.5-11 min).
+  USER approved scoping smoke to the changed decks "but we need to be really sure they are only for that
+  deck"; PGO-profile reuse: "we usually cannot reuse it" (dropped).
+* Built (uncommitted): scripts/landing_scope.py -> `SCOPE deck <list>` | `SCOPE full <reason>` | `SCOPE none`.
+  Strict rule (deck-dir files + those decks' GT keys only; anything else FULL). Tested: adoption commit alone
+  -> clerics,clerics2hg; whole batch -> FULL (scripts/build_pgo.sh).
+* STILL TO DO for the scope: test/deck_scope_audit.py -- for each smoke job run a 2-game mini manifest under
+  `strace -f -e trace=%file` and assert every decks/ path touched is inside the job's deck/profile dirs
+  (directory listings of decks/ count as violations); run it once on the free box (heavy lock); then
+  CLAUDE.md push-queue step 3 + regression-testing skill: lease smoke = `--deck=<landing_scope list>` when
+  SCOPE deck. Decide whether build_pgo.sh rides along (forces FULL) or lands separately.
+* Then: join queue; at turn rebase, build, smoke per landing_scope, check_gt_logs, land; CI watch.
