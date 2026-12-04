@@ -28,12 +28,16 @@ signatures, no gaps/caps and oracle play identity; shipped average
 119932154 on. Full Release units passed **4562/4562** cases and
 **3772514/3772514** assertions. The synthetic focused unit fixture
 did not enumerate the base two-cantrip plan and was discarded; the
-real-seed oracle replay verifies the searched sibling. Pooled `--both`
-gate is running under the box lock; log:
-`build/scratch/wf-pond-preord-feat-regression.out`. All-worktree
-reference safety scan is running. Next: compare full gate to the prior
-known 22 regression FAIL lines and strict viewer results, land through
-the push queue if clean, then run fresh mana-clean games 181000–185999.
+real-seed oracle replay verifies the searched sibling. The pooled
+`--both` gate completed **705** jobs and **696** scenarios: smoke
+**271 passed, zero failed**, regression **412 passed, 22 known failed,
+zero new**; all 22 FAIL lines are byte-identical to the prior validated
+Worldfire gate. Strict viewer replay of **1032** references had zero
+drift, divergence, enum gap, or contract failure; both require-beat
+references were beaten. Log:
+`build/scratch/wf-pond-preord-feat-regression.out`. The all-worktree
+reference safety scan passed **345** checkouts/worktrees. Next:
+queue-land this branch, then run fresh mana-clean games 181000–185999.
 
 **Two-Halberdier Feat red-bank trial (2026-12-04 08:56 UTC):**
 Branch `wip/wf-skerry-feat-bank`, source/test commit **`45a1cf896`**,
