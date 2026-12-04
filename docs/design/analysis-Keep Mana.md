@@ -562,3 +562,9 @@ Verdict: nothing to encode; KeepManaProvider stays Generic.
    full-size 5c2. (b) Discard buckets: evidence says inert -- recommend not implementing. (c) Optional main-2 A/B
    (`MTG_FORCE_USES_M2`). (d) Skill nit: analyze-deck 5a sample commands pass dead flags (`MTG_FULL_DEPTH`,
    `--lookahead-bottoming`).
+
+## Main-1 vs main-2 measurement (2026-12-04, parent; Release 25d043b6e; USER-owned -- measurement only)
+`MTG_FORCE_USES_M2=1` vs default (single main), d3 b10, seed 95001, 150 paired games (`build/scratch/keepmana/fetchab/
+m2*`): **6.180 vs 6.133 (+0.047; 10 slower, 3 faster)**, units 147.2M vs 32.0M (**4.6x**), CPU 15,891 s vs 2,265 s
+(7.0x). The second main does not pay at the shipped budget: the extra frames dilute b10 and every mulligan bottom
+trial pays them too. Slower games not individually recovered (measurement for the USER, nothing proposed).
