@@ -1,5 +1,40 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire Ponder-before-Preordain Feat trial (2026-12-04):**
+The prior two-Halberdier payment and fresh ledger landed on shared as
+`e22b9161e`. Official fresh mana-clean games **176000–180999** on that
+source-matched PGO found **29** issues: 20 APPLY-DROP and 9
+APPLY-DROP-ORDER, zero gaps/caps/unmodeled, and byte-identical oracle
+play. Report: `logs/mana_clean/codex-worldfire-post-two-halberdier-20261204/report.md`;
+ledger: `test/mana_clean.json` (modified in this worktree). A narrow
+Feat payment hold for seed `30177406` T6 was tried and discarded: its
+trial successfully pays Feat from one Bazaar with Island untapped, but
+the flagged plan remains **3→3**; it is not the plan's effective payment
+path. No source from that probe remains.
+
+Branch `wip/wf-ponder-preordain-no-bloom-order`, source commit
+`7e71ab364`, source tree `13dd3884fb65338bcd01c43971b15c7840b25c09`.
+Default-on `MTG_WF_PONDER_PREORDAIN_FEAT_ORDER` retains a searched
+Ponder→Preordain sibling on the exact ready Steam Vents + Sandstone
+Needle + Island board with visible Song and Feat. Exact seed `30177119`
+T4 goes **2→0** APPLY-DROP-ORDER, with plans 197→200 and no oracle gaps.
+Source-matched PGO is stamped to the tree above. Fitted paired games
+176000–180999 go **29→27**, exactly those two flags removed and zero
+added; oracle-on/off play identity, shipped average **4.2062** and digest
+`e06b21813a8271e0` identical; units 116488437 off / 116488953 on.
+Independent 171000–175999 go **36→36** with byte-identical actionable
+signatures, no gaps/caps and oracle play identity; shipped average
+**4.2102**, digest `247a36e80b53fed0` identical; units 119930974 off /
+119932154 on. Full Release units passed **4562/4562** cases and
+**3772514/3772514** assertions. The synthetic focused unit fixture
+did not enumerate the base two-cantrip plan and was discarded; the
+real-seed oracle replay verifies the searched sibling. Pooled `--both`
+gate is running under the box lock; log:
+`build/scratch/wf-pond-preord-feat-regression.out`. All-worktree
+reference safety scan is running. Next: compare full gate to the prior
+known 22 regression FAIL lines and strict viewer results, land through
+the push queue if clean, then run fresh mana-clean games 181000–185999.
+
 **Two-Halberdier Feat red-bank trial (2026-12-04 08:56 UTC):**
 Branch `wip/wf-skerry-feat-bank`, source/test commit **`45a1cf896`**,
 source tree `0b766f079d99d274101b829ad2d4786d29a36f65`.
