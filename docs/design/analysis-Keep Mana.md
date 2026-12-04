@@ -357,6 +357,10 @@ to the SHIPPED search (d5 b20) at chosen frames; every bottom set of the AI's ow
 - Skill nit: analyze-deck 5a's sample commands still pass `MTG_FULL_DEPTH=1` and `--lookahead-bottoming`; both are
   ignored by the current binary (it warns).
 - Small samples, because the mulligan trials make each game cost ~10-30 s; widen after the keep decision.
+- WIDENED 2026-12-04 (Release 25d043b6e, seed 3003, `build/scratch/keepmana/s5a2/`): `MTG_FLAG_NONCONV=1` d3 b10 60
+  games **0 `[nonconv]`** (avg 6.067); `MTG_FD_ORACLE=1` d5 b20 40 games **0 `[fd-diverge]`** (avg 6.050). Totals: 120
+  nonconv games, 70 fd-oracle games, 0 flags. (Per-job `flags` in a batch manifest accept only HeuristicArm levers;
+  these two are process env.)
 - Unwon s2031 gi29 (both d3 and d5): kept 7 = Eye, Forest, Exploration, Horizon Stone, Awakening, Kruphix,
   Reclamation (2 lands; Exploration satisfies `two_drop`). Missed the T4 land drop; still unwon at **b1000**
   (not starvation). Myriad Landscape (T5) is never activated and Kruphix is never cast by T8. With the horizon past
@@ -421,6 +425,8 @@ at shipped settings is budget, not leaves.
   greedy skips the Eldrazi late (79 of 111 unwon d0 games end with an Eldrazi in hand, 87 with >= 6 lands). The
   duplicate-legend gate (USER-owned) does NOT matter: d0 with it off 7.673 vs 7.700, and searched-play rollouts already
   offer the second Emrakul (`g_searched_play`).
+- Also covered by this evaluation: 5c budget starvation -- the shipped-setting losses are budget (8 of 11 d3 b10
+  slower games, 6 of 7 d5 b20), recovering at b0; no suite-sizing action (play budgets are the USER's).
 - Information-adding probe (KeepManaProvider `MTG_KM_XTURN_LETHAL` + `MTG_KM_XTURN_VALUE`, uncommitted in worktree
   `keepmana-d0eval`, default off, byte-identical off): d0 -0.25 (23 faster, 0 slower), d3 b10 -0.01 (2 faster, 1
   slower), d5 b20 0.00 (1 faster, 1 slower). The slower game (seed 3007 gi4, 6 -> 7 at both depths) is draw churn: the
