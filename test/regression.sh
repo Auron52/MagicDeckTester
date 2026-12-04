@@ -331,6 +331,46 @@ stage_line() {   # <name> <seconds> [note]
 }
 RUN_T0=$(date +%s)
 
+# FULL CARD-COST AUDIT beside the overnight tier (USER 2026-12-04: "We probably should run it just on the one deck
+# some of the time ... we do want find issues on the full set at some point. Maybe it could run in parallel along
+# with the overnight regression test or something like that? (since it doesn't use much CPU)"). verify_deck.py audits
+# only its own deck's cards; this is the once-a-day sweep of every costed card in cards.json against Scryfall. It is
+# network-bound (0.5 s throttle per card, ~10 min) and nearly CPU-free, so it runs concurrently from the start of an
+# UNFILTERED overnight run (a --deck run is a development run, not the periodic one) and is reported at the end.
+# ADVISORY: a card-data finding never changes the tier's verdict (the tier judges play against GT) -- it is printed
+# as its own block for the agent to fix in cards.json. CARD_COST_AUDIT=0 skips it; =1 forces it on any run.
+CARD_AUDIT_PID=""
+if { [ "${CARD_COST_AUDIT:-}" = 1 ] || { [ "${CARD_COST_AUDIT:-}" != 0 ] && [ -z "$DECK_ONLY" ] \
+       && [[ " ${MODES[*]} " == *" overnight "* ]]; }; } && command -v python3 >/dev/null 2>&1; then
+  CARD_AUDIT_DIR="build/scratch/card-cost-audit"
+  mkdir -p "$CARD_AUDIT_DIR"
+  (
+    date +%s > "$CARD_AUDIT_DIR/t0"
+    python3 "$HERE/../scripts/audit_card_costs.py" > "$CARD_AUDIT_DIR/out.txt" 2>&1
+    echo $? > "$CARD_AUDIT_DIR/rc"; date +%s > "$CARD_AUDIT_DIR/t1"
+  ) &
+  CARD_AUDIT_PID=$!
+fi
+report_card_audit() {
+  [ -n "$CARD_AUDIT_PID" ] || return 0
+  wait "$CARD_AUDIT_PID"
+  local rc; rc=$(cat "$CARD_AUDIT_DIR/rc" 2>/dev/null || echo "?")
+  local verdict
+  case "$rc" in
+    0) verdict="PASS: every costed card matches Scryfall" ;;
+    1) verdict="MISMATCHES: fix these cards.json entries (advisory -- does not change the tier verdict)" ;;
+    2) verdict="INCOMPLETE: some costs not compared (Scryfall rate-limited/unreachable) -- a did-not-run" ;;
+    *) verdict="TOOL ERROR (rc=$rc)" ;;
+  esac
+  local wall=$(( $(cat "$CARD_AUDIT_DIR/t1" 2>/dev/null || date +%s) - $(cat "$CARD_AUDIT_DIR/t0" 2>/dev/null || date +%s) ))
+  {
+    echo ""
+    echo "--- full card-cost audit vs Scryfall (concurrent with the tier; ${wall}s; $CARD_AUDIT_DIR/out.txt) ---"
+    echo "$verdict"
+    [ "$rc" = 0 ] || grep -vE '^\s*$' "$CARD_AUDIT_DIR/out.txt" | tail -40
+  } | tee -a test/regression_result_overnight.txt
+}
+
 # Build only the unit coverage this tier needs. Smoke stays a quick engine fingerprint gate;
 # regression exercises shared engine seams, while the occasional overnight run pays for all
 # unit sources. Building here prevents a previous mtg-test binary from silently testing old code.
@@ -880,5 +920,6 @@ for _mode in "${MODES[@]}"; do
   select_mode "$_mode"
   report_mode || RC=1
 done
+report_card_audit
 [ ${#MODES[@]} -gt 1 ] && echo "" && echo "Combined (${MODES[*]}): $([ $RC = 0 ] && echo ALL PASS || echo REGRESSION DETECTED)   (tier wall $(( $(date +%s) - RUN_T0 ))s)"
 exit $RC

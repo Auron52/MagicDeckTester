@@ -15,7 +15,8 @@ a silent skip reads as "covered" when it isn't.
 
 Gates (blocking unless noted):
   coverage      -- scripts/analyze_deck.py --coverage-only, HARD on missing OR partial gaps
-  card_costs    -- scripts/audit_card_costs.py (Scryfall); skipped with --no-network
+  card_costs    -- scripts/audit_card_costs.py --deck <deck> (Scryfall, this deck's cards only; the full
+                   sweep of every card runs beside the unfiltered overnight tier); skipped with --no-network
   card_fields   -- workstream 2: offline diff of cards.json vs committed Scryfall snapshot
                    (mana_cost/P-T/types/keywords HARD; oracle_text advisory). Systematic
                    divergences stripped in-code; intentional per-card ones allowlisted
@@ -141,7 +142,7 @@ def gate_coverage(deck_path):
                 disclose=disclose)
 
 
-def gate_card_costs(no_network):
+def gate_card_costs(deck_path, no_network):
     if no_network:
         return Gate("card_costs", SKIP, True, "skipped (--no-network)",
                     disclose=["card_costs SKIPPED (--no-network) -- Scryfall cost/cmc reality-diff not run"])
@@ -149,7 +150,9 @@ def gate_card_costs(no_network):
     # 429s costs a further 1+2+4s of backoff, so a rate-limited run legitimately needs ~10 min.
     # A 300s cap once timed out on a HEALTHY audit; the cap is now gone entirely (see run()),
     # and each HTTP request carries its own socket timeout, which is what actually bounds this.
-    rc, out, err = run([sys.executable, str(ROOT / "scripts/audit_card_costs.py")])
+    # DECK-SCOPED (USER 2026-12-04): only this deck's cards (seconds); the full every-card sweep runs beside
+    # the unfiltered overnight tier (test/regression.sh), so the whole of cards.json is still audited daily.
+    rc, out, err = run([sys.executable, str(ROOT / "scripts/audit_card_costs.py"), "--deck", str(deck_path)])
     if rc == 127 or "Traceback" in err:
         return Gate("card_costs", ERROR, True, f"tool error (rc={rc}): {err.strip()[:200]}")
     # DID-NOT-RUN IS NOT A FINDING. audit_card_costs exits 1 ONLY on a real mismatch (an
@@ -786,7 +789,7 @@ def main():
 
     gates = [
         gate_coverage(deck),
-        gate_card_costs(args.no_network),
+        gate_card_costs(deck, args.no_network),
         gate_card_fields(),
         gate_clause_ledger(),
         gate_regression_tiers(deck),

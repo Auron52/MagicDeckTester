@@ -8,7 +8,14 @@ mana_cost / cmc and reports any divergence, so miscosts are caught mechanically
 instead of by chance during play analysis.
 
 Usage:
-    python scripts/audit_card_costs.py [--cards src/cards/data/cards.json]
+    python scripts/audit_card_costs.py [--cards src/cards/data/cards.json] [--deck decks/<D>/<D>.cod ...]
+
+--deck restricts the audit to the cards a decklist names (main + sideboard; repeatable). That is the
+per-deck check scripts/verify_deck.py runs (seconds, not the ~10 min a full sweep of every costed card
+takes at the 0.5 s throttle). The FULL sweep runs beside the unfiltered OVERNIGHT tier
+(test/regression.sh), so every card is still checked about once a day (USER 2026-12-04: "We probably
+should run it just on the one deck some of the time ... we do want find issues on the full set at some
+point. Maybe it could run in parallel along with the overnight regression test").
 
 Exit codes (so it can gate CI / the analyze-deck flow):
     0  every card that resolved matched, and every card resolved
@@ -63,17 +70,39 @@ def norm_cost(cost):
     return (cost or "").replace(" ", "").upper()
 
 
+def deck_card_names(decks):
+    """Every card name the decklists hold (main + sideboard), each '//' face name too -- through
+    analyze_deck's parser, which reads both .cod XML and text lists."""
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from analyze_deck import LoadDeckCounts
+    names = set()
+    for d in decks:
+        for board in ("main", "side"):
+            for n in LoadDeckCounts(Path(d), board=board):
+                names.add(n)
+                names.update(part.strip() for part in n.split("//"))
+    return names
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cards", default="src/cards/data/cards.json")
     ap.add_argument("--throttle", type=float, default=0.5,
                     help="seconds between API calls (0.1 drew HTTP 429 on 114-115 of 436 cards on "
                          "2026-10-17/18; 0.5 compared all 436)")
+    ap.add_argument("--deck", action="append", default=[],
+                    help="audit only the cards this decklist names (main + sideboard); repeatable")
     args = ap.parse_args()
 
     with open(args.cards, encoding="utf-8") as fh:
         data = json.load(fh)
     cards = data["cards"] if isinstance(data, dict) else data
+    if args.deck:
+        wanted = deck_card_names(args.deck)
+        cards = [c for c in cards
+                 if c.get("name", "") in wanted or c.get("scryfall_name", "") in wanted]
+        print(f"Deck-scoped audit: {len(cards)} cards.json entr(ies) for {len(wanted)} decklist name(s)")
 
     # Two DIFFERENT kinds of "no answer", and conflating them is what let a rate-limited run
     # report a clean bill of health over zero comparisons (see below):
@@ -186,6 +215,8 @@ def main():
     # a did-not-run whatever the reason, so it must not report success even if every card was a
     # benign 404. (A card file of nothing but custom cards legitimately verifies nothing, and
     # saying so is accurate, not a false alarm.)
+    if args.deck and checked == 0 and not unreachable:
+        return 0   # a deck with no costed card in cards.json (all lands): nothing to compare is not a did-not-run
     return 2 if (unreachable or not compared) else 0
 
 
