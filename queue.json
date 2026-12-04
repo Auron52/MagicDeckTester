@@ -8,6 +8,13 @@
    "id": "839667a3a15d:wip/wf-shared-viewer-urgent",
    "joined": "2026-12-04T20:49:19Z",
    "note": "Fix inherited strict viewer drifts: kicked-plan replay compatibility and Black Drain-only human float tap"
+  },
+  {
+   "branch": "wip/land-1204",
+   "host": "67d5329561c0",
+   "id": "67d5329561c0:wip/land-1204",
+   "joined": "2026-12-04T21:02:25Z",
+   "note": ""
   }
  ]
 }
