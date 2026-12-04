@@ -403,6 +403,10 @@ private:
     // inside that game (a searched cleanup discard, a Vial charge) is never capped.
     int                      m_bottom_turn_cap     = 0;
     int                      m_real_horizon_cap    = 0;   // MTG_BOTTOM_TRIAL_HORIZON (see TakeRealHorizonCap)
+    // True only while RolloutWinTurnFrom plays a horizon-CLIPPED bottom trial (MTG_BOTTOM_TRIAL_HORIZON: the trial's
+    // m_max_turns is its strict stop S). Read by TakeTurn's budgeted no-win refutation (MTG_BOTTOM_TRIAL_REFUTE) and its
+    // trace. A trial NESTED inside (a searched cleanup discard) runs unclipped and clears it for its own duration.
+    bool                     m_trial_clip_active   = false;
 
     // Game-persistent LEAF cache (MTG_LEAF_CACHE, opt-in; default off => byte-identical).
     // Shares SimulateToEnd rollout results across a game's decisions (not just per-call).

@@ -159,7 +159,8 @@ int GameEngine::PlayOutFrom(GameState& state, int max_turns, ResumeAt from)
     struct TrialTrace
     {
         long long id; const GameState& st; int stop; std::vector<long long> u; int res = 0;
-        TrialTrace(long long i, const GameState& s, int sa) : id(i), st(s), stop(sa) {}
+        TrialTrace(long long i, const GameState& s, int sa) : id(i), st(s), stop(sa)
+        { if (id != 0) { t_bottom_trial_refute[0] = 0; t_bottom_trial_refute[1] = 0; } }
         ~TrialTrace()
         {
             if (id == 0) { return; }
@@ -167,6 +168,7 @@ int GameEngine::PlayOutFrom(GameState& state, int max_turns, ResumeAt from)
                           + " stop=" + std::to_string(stop) + " res=" + std::to_string(res)
                           + " turn=" + std::to_string(st.turn_number)
                           + " job=" + (escstats::t_job ? escstats::t_job : "-") + " gi=" + std::to_string(escstats::t_gi)
+                          + " refute=" + std::to_string(t_bottom_trial_refute[0]) + "," + std::to_string(t_bottom_trial_refute[1])
                           + " u=";
             for (std::size_t k = 0; k < u.size(); ++k) { o += (k ? "," : "") + std::to_string(u[k]); }
             std::fprintf(stderr, "%s\n", o.c_str());

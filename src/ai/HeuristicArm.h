@@ -1206,6 +1206,7 @@ enum Slot : int
     KEEPMANA_LAND_PRUNE,      // MTG_KEEPMANA_LAND_PRUNE  Keep Mana (USER 2026-12-04: "We should prune land searches to 1 option each" / "For lands you get Breeding Pool with anything that can get it (Nature's Lore, Misty Rainforest) and Forest with everything else, unless we are out of the desired target."): every land search keeps one pick (KeepManaProvider). Default ON (USER-requested prune); =0 -> the unrestricted search
     KEEPMANA_EYE_PRUNE,       // MTG_KEEPMANA_EYE_PRUNE  Keep Mana (USER 2026-12-04: "Eye of Ugin searches to 1 option (Emrakul) in most cases"; "Let's say always take Kozilek over Ulamog in goldfish."): Eye of Ugin's tutor fetches Emrakul, else Kozilek, else Ulamog -- one option, no exception (USER 2026-12-04: "Sure, dropping for just Emrakul and then testing to make sure we don't lose any lines seems good."); no fail-to-find. Default ON; =0 -> every legal name + the fail-to-find
     BOTTOM_TRIAL_HORIZON,     // MTG_BOTTOM_TRIAL_HORIZON  EXPERIMENT (Keep Mana perf round 2, 2026-12-04): a bottom trial capped at turn S by the strict stop (MTG_BOTTOM_TURN_CUT) plays with its search horizon = S instead of max_turns, so its search stops pricing lines that can only win after the cap (a win after S cannot change the pick). Complete at unlimited budget (the earliest win <= S is found either way); a play change under a budget. Default OFF until A/B'd
+    BOTTOM_TRIAL_REFUTE,      // MTG_BOTTOM_TRIAL_REFUTE  EXPERIMENT (2026-12-04, with MTG_BOTTOM_TRIAL_HORIZON only): a horizon-clipped bottom trial ENDS (GameState::proven_no_win) at the first decision whose BUDGETED full-line search completed the max-turns-clamped rung through S with no win, no truncation event and no budget bind -- the budgeted twin of the unlimited proven-no-win finish. Saves the fresh-budget FALLBACK lookahead every later clipped decision pays (horizon S hides the leaf estimates that let a horizon-8 search return a line). Inert at an unlimited budget (the existing finish already ends it there). LOSSY IN PRINCIPLE under a budget: the Remaining()/Limit()-shaped prunes that bump no counter (docs/design/proven-no-win-finish.md) can hide a win. Default OFF (USER decision)
     COUNT
 };
 
@@ -2356,6 +2357,7 @@ inline const char* Name(int slot)
         "MTG_KEEPMANA_LAND_PRUNE",
         "MTG_KEEPMANA_EYE_PRUNE",
         "MTG_BOTTOM_TRIAL_HORIZON",
+        "MTG_BOTTOM_TRIAL_REFUTE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

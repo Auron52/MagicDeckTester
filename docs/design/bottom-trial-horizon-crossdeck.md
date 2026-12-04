@@ -133,3 +133,131 @@ lookahead bottoming and the turn cut on), and it is provably inert on the other 
      plus a unit case, following the `bottom_eval_*` per-deck precedent. Only the opted-in decks would move.
   4. **Make v2 cost-neutral first** (a generic fix): find why horizon-S searches of losing trials cost more on
      their early turns (no win-turn cutoff inside the clip), then re-measure Walls and Storage Lands. Untried.
+
+## 6. Option 4: root cause of the extra cost, and `MTG_BOTTOM_TRIAL_REFUTE` (2026-12-04, hzx2)
+
+### Root cause: the fallback lookahead, not a missing win-turn cutoff
+
+The hypothesis in section 5 item 4 is **refuted as stated**. The clipped **line search is cheaper** at horizon S:
+on Walls d5 clipped losing trials it falls from 4.32M to 3.09M units (-29%). The extra cost is the **fallback**
+in `AIEngine::TakeTurn` ("No committed play for this phase", `SolveWithLookahead` on a FRESH budget).
+`FullSearchLine` ranks only by win turn, and at horizon S it refuses every leaf estimate past S. So a losing
+trial's line search returns **no line at all** at every decision, and every decision pays a second search. At
+horizon 8 the same search usually returns a leaf-estimated line (e.g. "win=5") and needs no fallback.
+
+Single-game repros (`MTG_FD_TRACE=1 MTG_DECISION_PROGRESS=1 MTG_BOTTOM_TRIAL_TRACE=1`, lever 0/1, unchanged src),
+clipped losing trials only:
+
+| shape | arm | decisions | fallbacks | line units | fallback units | total |
+|---|---|---|---|---|---|---|
+| Walls d5 s20020 (31 games) | horizon 8 | 829 | 119 | 4,321,026 | 383,791 | 4,704,817 |
+| | horizon S | 829 | **829** | 3,086,512 | **2,269,149** | 5,355,661 (+13.8%) |
+| Walls 2HG s22022 (11 games) | horizon 8 | 374 | **0** | 2,905,945 | 0 | 2,905,945 |
+| | horizon S | 365 | **365** | 2,281,362 | 1,324,223 | 3,605,585 (+24%) |
+| Storage Lands d5 s20020 (25 games) | horizon 8 | 1,146 | 70 | 5,968,681 | 399,685 | 6,368,366 |
+| | horizon S | 1,150 | **1,150** | 3,894,809 | 3,133,901 | 7,028,710 (+10.4%) |
+
+Worked example, Walls d5 gi15 (`--seed 20035 --game-index 15 --budget-ms 20`), trial stop 4, T1. Horizon 8: one
+line search, depth 2, 5,127 units, line "win=5". Horizon 4: line search depth 3, 26,612 units, no line, then the
+fallback (9,003 units), 35,615 in all.
+
+The second waste: from T2 on, the clipped line search often **completes** the max-turns-clamped rung through S
+with no win. At an unlimited budget the existing proven-no-win finish ends the trial there. Under a budget the
+trial plays on, and every later decision searches the same subtree again and pays a fallback.
+
+### The fix built: `MTG_BOTTOM_TRIAL_REFUTE` (HeuristicArm slot, default OFF)
+
+This is the budgeted twin of the unlimited proven-no-win finish, for a horizon-clipped bottom trial only
+(`AIEngine::m_trial_clip_active`, set in `RolloutWinTurnFrom` around the clipped `PlayOutFrom`). A clipped trial
+ends (`state.proven_no_win`) at the first decision where all of these hold:
+- the budgeted line search's clamped rung reached S (`turn + searched_depth - 1 >= m_max_turns`);
+- it found no win;
+- `!line.truncated`;
+- no new `TurnSolver::TruncEvents()`;
+- no new `budgetbind::t_binds`.
+
+Properties:
+- **Inert at unlimited budget.** The unlimited branch fires first, under the same test minus the cut signals.
+- **Applies at every budget.**
+- **No greedy pick.** It ends a trial; it chooses no play.
+- **The real game never stops on it.** The chosen bottom's trial won, so it never met the test.
+- **Dry-run record.** `[btrial] ... refute=<strict>,<loose>` records the first turn each test held, whether the
+  lever is on or off.
+
+Touched: `src/ai/AIEngine.cpp` (RolloutWinTurnFrom clip flag; the TakeTurn proven-no-win block), `src/ai/AIEngine.h`
+(`m_trial_clip_active`), `src/ai/HeuristicArm.h` (slot + name), `src/core/GameEngine.cpp/.h` (trace field, thread_local
+`t_bottom_trial_refute`), `test/unit/test_bottom_trial_refute.cpp` (+ CMakeLists).
+
+**Why it is still a lever and not a sound fold.** The list of "prunes that bump no counter" in
+`proven-no-win-finish.md` is **stale**. Twin reuse now books `g_fs_trunc_events`. The tranche bound books a bind.
+The m2-fix skip and the greedy walk exit through `Exhausted()`/`Overrun()`, which book binds (or through game
+abandonment, which voids the game anyway). Two kinds of read are still unaudited, so "no bind" is not yet a proof:
+- the quiet spent-budget reads: `BudgetSpentQuiet` behind the provisional no-win, and the `Spent()` memo
+  (~119255);
+- the ~39 `Remaining()`-scaled pass and escalation gates.
+
+Most of those gates only limit how deep the search gets, and the test already demands the rung through S. An
+audit of those sites, ending in a unit case showing that a budget-starved decision never sets the flag, would
+turn the lever into a collapse-freely fold.
+
+### Pooled held-out A/B (one batch, cores 3+5, binary = WIP 7a5c9cf91)
+
+Units per shape. The off arms for Walls, Clerics and Storage Lands come from b1 (section 3). Byte identity holds:
+this batch's `walls_off_d5_s20020` reproduces b1's digest `9b8d8bf1f482c53b` and units 9,672,084, and every
+v2-old row reproduces b1's v2 units.
+
+| deck | shape | off | v2-old | v2-fixed | old/off | fixed/off | avg win turn off / old / fixed |
+|---|---|---|---|---|---|---|---|
+| Walls | d5 s20020 (150) | 9,672,084 | 10,307,819 | 8,934,368 | +6.6% | **-7.6%** | 4.6733 / 4.6733 / 4.6733 |
+| Walls | 2HG s22022 (60) | 5,756,313 | 6,566,327 | 6,090,853 | +14.1% | **+5.8%** | 5.1000 / 5.0833 / 5.0833 |
+| Walls | d3 s21021 (60) | 2,275,121 | 2,187,266 | 2,051,671 | -3.9% | -9.8% | 4.6667 / 4.6333 / 4.6333 |
+| Storage Lands | d5 s20020 (150) | 14,778,910 | 15,447,346 | 14,403,220 | +4.5% | **-2.5%** | 6.5067 (all) |
+| Storage Lands | 2HG s22022 (80) | 8,937,456 | 7,945,329 | 6,901,238 | -11.1% | -22.8% | 5.9750 (all) |
+| Storage Lands | d3 s21021 (100) | 7,761,697 | 6,640,773 | 6,457,664 | -14.4% | -16.8% | 6.5600 / 6.5500 / 6.5500 |
+| Clerics | d5 s20020 (200) | 5,667,250 | 5,448,397 | 4,360,437 | -3.9% | -23.1% | 5.2800 (all) |
+| Clerics | 2HG s22022 (100) | 6,630,537 | 6,157,941 | 5,467,857 | -7.1% | -17.5% | 6.1200 (all) |
+| Clerics | d3 s21021 (100) | 2,198,316 | 1,790,389 | 1,686,606 | -18.6% | -23.3% | 5.4100 (all) |
+| Keep Mana | d5 s5005 (120) | 24,669,419 | 18,587,564 | 13,280,563 | -24.7% | **-46.2%** | 5.9833 / 5.9583 / 5.9583 |
+| Keep Mana | 2HG s5005 (60) | 19,943,821 | 14,127,586 | 10,842,704 | -29.2% | **-45.6%** | 6.2000 / 6.1667 / 6.1667 |
+| Keep Mana | d3 s6006 (30) | 3,113,021 | 2,432,828 | 2,295,043 | -21.8% | -26.3% | 6.1667 (all) |
+
+- **Slower games: none.** That holds for v2-fixed vs off, v2-fixed vs v2-old, and v2-old vs off. v2-fixed and v2-old
+  differ in **0** games on every shape, so the refutation never changed a bottom pick here. The games where v2
+  differs from off (1-3 per shape) are all faster. No d8 b0 recovery was needed.
+- **Lossiness on this sample: none observed.** Of 2,958 clipped trials in the v2-old arm (lever off, dry-run record),
+  2,870 met the strict test and 2,872 the loose test. **0** of either then won. All 86 clipped wins are among the
+  trials the test never met.
+- **The goal is met on 11 of 12 shapes.** The miss is **Walls 2HG, still +5.8%** against off (down from +14.1%).
+  The cause is the per-turn split of its clipped losing trials (units): off T1 0.82M, T2 0.79M; v2-fixed T1 1.17M,
+  T2 1.31M; T3+ is cheaper. Walls 2HG trials refute mostly at T3/T4 (66 of 85). Their T1/T2 line searches bind,
+  so no refutation is possible there, and each of those decisions still pays the fallback.
+
+### Is there a sound way to skip the fallback at a decision whose line search bound?
+
+**No, not with zero loss at every budget.** The reasons:
+- In a clipped trial the fallback's job is to choose the trial's play when the budgeted line search found no win
+  inside S. Its rollouts, capped at S, can find a win that a bound line search missed, and the trial then follows
+  it.
+- So skipping it is sound only where no line from the current state wins by S. Only a COMPLETE search proves that,
+  and a decision whose budget bound is by definition not complete.
+- **Giving the fallback the line search's leftover budget** (rejected earlier) is a greedy pick in the window. With
+  the budget spent, pass 0 of `SolveWithLookahead` aborts after its first candidate and plays it.
+- **Letting `FullSearchLine` return a non-winning line** would be a new ranking policy. At unlimited budget it would
+  change which line is played, so it is not a no-loss change.
+- **Sharing the line search's work through a cache** can only cut wall time. Units must be re-charged (caches must
+  not change units), so the budgeted decision cannot change.
+- **An admissible damage upper bound** ("even the most optimistic line cannot deal lethal by S") would be a sound,
+  budget-independent refutation. But it needs a deck-generic bound that holds for combos and other unbounded
+  engines, and no such bound exists in the engine today.
+
+The sound skip that does exist is the one built: end the trial where the budgeted search did complete the rung
+through S. Finishing the audit above would make it sound outright. The T1/T2 fallbacks at bound decisions are the
+residual cost, and only a USER-sanctioned lossy rule (or a settings change) can remove them.
+
+### USER decisions (data in)
+
+1. **`MTG_BOTTOM_TRIAL_REFUTE` (default OFF).** It is lossy in principle until the quiet-read audit is done; 0
+   observed losses in 2,870 strict refutations; 0 slower games; units -2.5..-46% vs off on 11 of 12 shapes. It only
+   acts together with v2.
+2. **v2 itself (section 5).** With REFUTE, option 1 (default ON for all decks) costs more than off on one shape only:
+   Walls 2HG, +5.8%.

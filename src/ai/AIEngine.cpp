@@ -2263,7 +2263,12 @@ int AIEngine::RolloutWinTurnFrom(GameState trial, int max_turns,
     // trial's horizon to the real game (m_real_horizon_cap), which replays the trial's policy through S.
     const int saved_max_turns = m_max_turns;
     const bool horizon_lever = heurarm::Flag(heurarm::BOTTOM_TRIAL_HORIZON, s_trial_horizon_env);
+    // m_trial_clip_active marks THIS trial's decisions as clipped (TakeTurn's budgeted refutation, MTG_BOTTOM_TRIAL_REFUTE).
+    // Saved and restored: a trial nested in this one (clip false) clears it for its own duration only.
+    const bool saved_clip_active = m_trial_clip_active;
+    m_trial_clip_active = clip;
     int win_turn = engine.PlayOutFrom(trial, clip ? stop_cap : max_turns, from);
+    m_trial_clip_active = saved_clip_active;
     // Lever on: restore the caller's horizon exactly (the real game may be running a capped horizon, see
     // BottomCards / GameEngine::RunGame). Lever off: the legacy behaviour (the rollout's max_turns stays).
     if (horizon_lever) { SetMaxTurns(saved_max_turns); }
@@ -4965,6 +4970,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     // this decision so a pooled batch's next deck on this thread starts clean.
                     DeckShapeScope _shape(m_profile);   // the deck's search shape for this decision (file scope, above TakeTurn)
                     const unsigned long long proof_trunc0 = TurnSolver::TruncEvents();
+                    const unsigned long long proof_binds0 = budgetbind::t_binds;   // MTG_BOTTOM_TRIAL_REFUTE (below)
                     std::optional<GameState> _bsv;   // the blind search's view (blindsearch; off => `state`)
                     TurnSolver::SearchLine line = TurnSolver::FullSearchLineHybrid(
                         blindsearch::View(state, _bsv, is_pre_combat_main ? 0x46531ull : 0x46532ull),
@@ -5059,7 +5065,41 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                            state.turn_number, m_max_turns, line.truncated ? 1 : 0,
                                            TurnSolver::TruncEvents() - proof_trunc0); }
                         }
-                        else if (s_fd_trace && line.win_turn > m_max_turns)
+                        // THE BUDGETED TWIN, for a horizon-CLIPPED bottom trial only (MTG_BOTTOM_TRIAL_REFUTE,
+                        // EXPERIMENT, default OFF). Root cause it answers (2026-12-04, docs/design/
+                        // bottom-trial-horizon-crossdeck.md section 6): under MTG_BOTTOM_TRIAL_HORIZON a clipped losing
+                        // trial's line search finds no win <= S at EVERY decision (horizon S hides the leaf estimates a
+                        // horizon-8 search returns a line on), so every decision also pays the fresh-budget FALLBACK
+                        // lookahead below -- Walls d5 s20020: 829 of 829 clipped-losing decisions fell back vs 119 of 829
+                        // at horizon 8. Once the clamped rung through S has COMPLETED with no win, no truncation event and
+                        // no budget bind (budgetbind::t_binds: every Exhausted()/Overrun() that came back binding,
+                        // anywhere beneath), the budgeted search walked the tree the unlimited finish above would have
+                        // walked, so the trial ends here instead of re-searching the same subtree turn after turn.
+                        // Inert at an unlimited budget (the branch above already finishes). NOT YET A PROOF: the prunes
+                        // docs/design/proven-no-win-finish.md lists now report (twin reuse books a truncation, the
+                        // tranche bound and the Exhausted()/Overrun() exits book a bind), but the quiet spent-budget
+                        // reads (BudgetSpentQuiet: the provisional no-win) and the Remaining()-scaled pass gates are
+                        // unaudited -- hence a lever, OFF, for the USER (crossdeck doc section 6). Trial-only: the
+                        // real game never stops on it (a chosen bottom's trial WON, so it never met this test).
+                        // The first turn meeting it (and the looser test, rung complete only) is recorded for
+                        // MTG_BOTTOM_TRIAL_TRACE whether or not the lever is on.
+                        else if (m_trial_clip_active && !m_external_chooser && line.win_turn > m_max_turns
+                                 && state.turn_number + searched_depth - 1 >= m_max_turns)
+                        {
+                            const bool strict = !line.truncated && TurnSolver::TruncEvents() == proof_trunc0
+                                             && budgetbind::t_binds == proof_binds0;
+                            if (t_bottom_trial_refute[1] == 0) { t_bottom_trial_refute[1] = state.turn_number; }
+                            if (strict && t_bottom_trial_refute[0] == 0) { t_bottom_trial_refute[0] = state.turn_number; }
+                            static const bool s_trial_refute_env = EnvOn("MTG_BOTTOM_TRIAL_REFUTE");
+                            if (strict && heurarm::Flag(heurarm::BOTTOM_TRIAL_REFUTE, s_trial_refute_env))
+                            {
+                                state.proven_no_win = true;
+                                if (s_fd_trace)
+                                { std::fprintf(stderr, "[fd] T%d CLIPPED TRIAL REFUTED through T%d (budgeted) -- finishing\n",
+                                               state.turn_number, m_max_turns); }
+                            }
+                        }
+                        if (s_fd_trace && line.win_turn > m_max_turns && !state.proven_no_win)
                         {
                             std::fprintf(stderr, "[fd] T%d no-win NOT proven: unlimited=%d chooser=%d "
                                          "truncated=%d trunc_events=%llu reach=T%d (searched_depth=%d)\n",
