@@ -1,2 +1,16 @@
-[{"arm": "a", "deck": "merfolkturns", "key10": "5e0e63298d", "gi": 16,
-  "why": "runaway memory: alone at 1 thread 0.2 -> 23.9 GB between 20 s and 40 s (~1.3 GB/s, after round 6's attack/block); in flight at the RSS-cap abort of passes 1, 2 and 3 (141 s, 160 s, 164 s)"}]
+[
+ {
+  "arm": "a",
+  "deck": "merfolkturns",
+  "key10": "5e0e63298d",
+  "gi": 16,
+  "why": "runaway memory: alone at 1 thread 0.2 -> 23.9 GB between 20 s and 40 s (~1.3 GB/s, after round 6's attack/block); in flight at the RSS-cap abort of passes 1, 2 and 3 (141 s, 160 s, 164 s)"
+ },
+ {
+  "arm": "a",
+  "deck": "merfolkturns",
+  "key10": "7ed2e34225",
+  "gi": 16,
+  "why": "pass 4 RSS-cap abort 02:48 UTC: batch 9.7 GB at 02:42 -> 36.1 GB; in flight 977 s (the only long game besides 4 merfolkturns gi0 ~0.7 GB and ~19 fivecolour games, 0.04-0.15 GB each alone); alone at 1 thread it swings 1.5-4.5 GB in its first 200 s (the 5e0e63298d gi16 pattern: same deck, same gi)"
+ }
+]

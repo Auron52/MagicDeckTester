@@ -4,15 +4,42 @@ Worktree `.claude/worktrees/control-mode`, branch `feature/control-mode` (ours: 
 if origin moved, never merge; NEVER push phase-1-2-deck-analyzer). Live run log / checkpoint:
 `logs/control-mode/ee-v2-abc-status.md` (read it first; it has every number below in more detail).
 
-## UPDATE 2026-12-03 23:10 UTC (successor agent)
-* Pass 3 ABORTED at 22:58 (RSS cap, third time). Root cause found: ONE runaway game, arm (a) merfolkturns key
-  5e0e63298d gi 16 (alone: 24 GB in 40 s; an 8.24M-entry lazy put-back fan materialised by SolveWithLookahead's
-  IdlePassMissing branch inside the rollout's pre-combat solve). It is QUARANTINED (`$R/QUARANTINE.json`; pool.py
-  skip_games; chain accepts INCOMPLETE by exactly the quarantined count and ends at `$R/QUARANTINE_ONLY` instead of
-  ALL_DONE if only quarantined cells remain). Details: status file "Pass 3 abort".
-* Running now: chain **pid 598565** (pass 4, launched 23:04, batch pid 599162); a3 waiter **pid 597557**.
-* The "same_seed_inflight / fewer workers" fallbacks above are superseded: on another abort, replay the in-flight
-  games alone (`memtest/mk.py` + `memtest/runaway.sh`), quarantine the culprit, `recover.sh N rsscap`, relaunch.
+## UPDATE 2026-12-04 ~02:55 UTC (successor agent #1, handing off at ~250K; READ THIS FIRST)
+* **Root cause of every RSS-cap abort: runaway single games, not the heavy decks' normal load.** Arm (a) merfolkturns
+  gi 16, keys 5e0e63298d (alone: 0.2 -> 23.9 GB in 20 s; in flight at the aborts of passes 1, 2, 3) and 7ed2e34225 (in
+  flight at pass 4's abort, 977 s; alone 1.5-4.5 GB for 300 s, then 4.5 -> 8.4 GB in 5 s: runaway CONFIRMED; every other in-flight
+  game replayed alone peaks <= 0.7 GB). Engine mechanism (5e0e63298d, gdb + MTG_PB_LAZY_MAT_TRACE=1):
+  `TurnSolver::SolveWithLookahead`'s IdlePassMissing branch (TurnSolver.cpp ~134613) calls `PbLazyMaterialize` to append
+  the idle pass and materialises an **8,239,796-entry** lazy put-back/look-top/Ponder fan, inside
+  `RolloutPreCombatSolve` (horizon rollout). Needs an engine fix + new freeze; NOT applied to this run. Report to USER.
+* **The fix for this run:** `$R/QUARANTINE.json` (2 cells, both arm a merfolkturns gi 16); `pool.py` puts them in
+  `skip_games`; `chain.sh` accepts an ingest INCOMPLETE by exactly the arm's quarantined count
+  (`passN/quarantined.json`) and, when only quarantined cells remain, writes **`$R/QUARANTINE_ONLY`** (not ALL_DONE) and
+  exits. At that point: nothing more to run for them on this freeze (they cannot be played under the cap); either
+  report them as unplayed cells at assembly, or decide with the parent/USER (e.g. a run with a raised cap alone on the
+  box if one of them turns out to fit; 5e0e63298d does not: > 24 GB in 40 s). Then the chain must still produce
+  ALL_DONE for the a3 waiter: simplest is `echo <N> > $R/ALL_DONE` by hand once QUARANTINE_ONLY is reached (state in
+  the status file that the quarantined cells are excluded), or launch (a3) by hand per its waiter.
+* Scripts committed under `logs/control-mode/ee_replay_v4_scripts/` (+ `ee-v2-abc-pool.py` / `ee-v2-abc-chain.sh` =
+  the live pool.py / chain.sh). Built but OFF: `POOL_HEAVY_DRIP` (deck-wide in-flight cap via the condemnation drip,
+  verified byte-identical .wins).
+* **On another abort:** `python3 $R/memtest/probe_abort.py <N> 4 8 [deck ..]` (replays every in-flight game alone, 8 at
+  a time, cap 4 GB each, prints peaks) -> add the culprit to QUARANTINE.json -> `bash $R/recover.sh <N> rsscap` (split
+  + partial ingest + STOPPED aside) -> `setsid nohup bash $R/chain.sh <N+1> > $R/chain<N+1>.out 2>&1 < /dev/null &`, real
+  pid from the `chain start at pass` line of `$R/chain.log` into `$R/chain.pid` -> check the a3 waiter: if
+  `ee_replay_a3/WAITER_EXIT` exists, move it aside and re-arm it (procedure below); if the old waiter is still alive
+  (recover.sh can rename STOPPED inside its 60 s poll), do NOT start a second one.
+* **Running now:** chain **pid 653590** (pass 5, launched 02:52:36 UTC Dec 4, batch pid 654317: 63,912 jobs; a 204,488 / b 40,646 / c 40,546 cells); a3
+  waiter **pid 597557**. `$R/wait_any.sh 110 <markers..>` is a waiter that also logs batch RSS every 5 min to
+  `$R/rss_watch.log`.
+* **Costs:** pass 3 ~40 box core-h (6,577 cells), pass 4 ~89 box core-h (20,555 cells; 22% of its model cost in 3.7 h).
+  Total spent ~633 box core-h, ~135k of ~874k cells in the cache. **Projection (rough):** pass 5 ~13-16 h (ends ~Dec 4
+  16:00-19:00 UTC), then the deferred passes (a ~369k, b/c ~34.5k each) ~15-25 h: ALL_DONE ~Dec 5 midday to Dec 6;
+  total ~1,400-2,200 box core-h (2.2-3.4x the 639 plan); the coordinator's earlier 3.5-4x / Dec 6-7 is the outer bound.
+  Refine from pass 5's heartbeat-era progress (model-cost fraction of finished jobs in `passN/weights_orig.json`).
+* The open USER question (keep / trim (a) to ee50 / cap chain) is unchanged; default KEEP.
+* Probes finished: 7ed2e34225 gi 16 alone CONFIRMED runaway (8.4 GB at ~305 s, cap hit); all 37 pass-4 in-flight
+  fivecolour games <= 0.23 GB alone (`memtest/probe_pass4/summary.txt`).
 
 ## Done (commits on feature/control-mode, all pushed)
 * `3ecd4fb5d` v4 freeze + launch checkpoint; `88c2aa996` pass 1 abort + interleave fix + re-plan; `85bdae594` pass 2

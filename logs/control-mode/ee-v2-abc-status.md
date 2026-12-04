@@ -52,7 +52,24 @@ failed pass / ingest. `touch $R/HOLD` pauses it between passes.
 | pass1 | 256,545 / 52,520 / 52,520 = 361,585 | 432,130 / 40,055 / 40,055 | 00:02 UTC | **13:36 UTC, DONE=137: ABORTED by the 36 GB RSS cap** (24/24 heartbeat until then) | 291.7 (finished jobs) | 13 h 34 min |
 | pass2 | 232,479 / 43,407 / 43,273 = 319,159 (incl. pass 1's unrun cells) | | 13:40 UTC | **21:15 UTC, DONE=137: ABORTED by the RSS cap again** (24/24 until then) | ~182 delivered (finished jobs: see ingest) | 7 h 35 min |
 | pass3 | 217,914 / 42,145 / 42,024 = 302,083 (incl. pass 2's unrun cells) | | 21:18 UTC, pid 577286, heartbeat 24/24 | **22:58 UTC, DONE=137: ABORTED by the RSS cap a third time** (7.2 GB at 22:55 -> 36.0 GB at 22:58) | ~40 box core-h; 6,577 cells ingested (a 5,686 / b 463 / c 428) | 1 h 40 min |
-| pass4 | 213,951 / 41,718 / 41,632 = 297,301 (1 quarantined cell held out of (a)) | a 369,383 / b 34,500 / c 34,495 | 23:04 UTC, pid 599162 (chain pid 598565) | | | |
+| pass4 | 213,951 / 41,718 / 41,632 = 297,301 (1 quarantined cell held out of (a)) | a 369,383 / b 34,500 / c 34,495 | 23:04 UTC, pid 599162 (chain pid 598565), 24/24 on all 21 heartbeats, RSS 4.6-11.8 GB | **Dec 4 02:48 UTC, DONE=137: RSS-cap abort #4** (9.7 GB at 02:42 -> 36.1 GB) | ~89 box core-h; 20,555 cells ingested (a 17,708 / b 1,428 / c 1,419), 22% of the pass's model cost done | 3 h 44 min |
+| pass5 | (see chain.log; 2 quarantined cells held out of (a)) | | Dec 4 ~02:52 UTC, chain pid 653590 | | | |
+
+**Pass 4 abort (Dec 4 02:48 UTC) -- a SECOND runaway game, same deck and gi.** RSS stayed 4.6-11.8 GB for 3.7 h,
+then 9.7 GB (02:42) -> 27 GB -> 36.1 GB (02:48). In flight: merfolkturns **7ed2e34225 gi 16 at 913 -> 977 s** (the only
+long game), 4 merfolkturns gi 0 (~0.7 GB each alone) and ~19 fivecolour games (1-42 s; all 37 in-flight fivecolour games of both snapshots replayed alone: <= 0.23 GB
+each, `memtest/probe_pass4/summary.txt`). 7ed2e34225 gi 16 alone (cap 8 GB): swings 1.5 -> 4.5 GB in its first 200 s,
+then at ~300 s jumps 4.5 -> 8.4 GB in 5 s and hits the 8 GB cap (`memtest/r_merfolkturns_7ed2e3_gi16_cap8/`): **runaway CONFIRMED**, the
+5e0e63298d gi 16 pattern. Quarantined (`QUARANTINE.json` now 2 cells, both arm (a) merfolkturns gi 16).
+`recover.sh 4 rsscap` at 02:48, chain relaunched at pass 5 at 02:51 (box idle ~3 min).
+* The a3 waiter (pid 597557) did NOT exit this time: recover.sh renamed STOPPED 34 s after it appeared, inside the
+  waiter's 60 s poll. A duplicate I started (653665) was killed; 597557 is the live waiter.
+* **Risk going forward:** merfolkturns gi 16 is where both runaways live (same seed 8100017; the engine defect is the
+  lazy-fan materialisation in SolveWithLookahead's IdlePassMissing branch, see below). Other keys' gi 16 games have
+  finished normally (40-90 s), so the quarantine stays per cell. If another pass aborts with a merfolkturns gi 16 game
+  in flight, quarantine it the same way: `python3 memtest/probe_abort.py <N> 4 8 [deck..]` replays every in-flight
+  game alone and prints each one's peak (fast for short games), and `memtest/runaway.sh <tag> <cap>` traces one game's
+  RSS.
 
 **Pass 3 abort (22:58 UTC) -- ROOT CAUSE FOUND: ONE RUNAWAY GAME, not the heavy decks' normal games.** The batch RSS
 was 6-7 GB all pass (`rss_watch.log`), then went 7.2 -> 27.5 GB in ~2 min and 27.5 -> 36.0 GB in 50 s. Re-playing every
