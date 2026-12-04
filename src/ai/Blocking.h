@@ -333,6 +333,25 @@ std::vector<int> RealGameAttackDeclaration(const GameState& s, const std::vector
 // Unit tests: force the declaration of every following combat on this thread (nullptr = back to the policy).
 void ForcePlanForTest(const Plan* p);
 
+// DUEL (docs/design/duel-s1-plan.md 3.5): the defender's SEARCHED declaration in a duel's REAL state. The duel driver
+// registers `real` (the attacking side's authoritative state, on that side's thread) and a hook; GameEngine's real
+// combat opens a DuelForceScope just before ResolveCombatDamage, which asks the hook for the declaration and forces it
+// for that one call. Inert (one thread-local pointer compare) unless a duel registered this exact state object: a
+// search or rollout copy, a mulligan trial and every goldfish / control game never match.
+using DuelBlockHook = Plan (*)(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
+                               void* ctx);
+void SetDuelBlockHook(const GameState* real, DuelBlockHook hook, void* ctx);
+struct DuelForceScope
+{
+    DuelForceScope(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n);
+    ~DuelForceScope();
+    DuelForceScope(const DuelForceScope&) = delete;
+    DuelForceScope& operator=(const DuelForceScope&) = delete;
+    Plan plan;
+    bool on = false;
+    const Plan* prev = nullptr;
+};
+
 // One attacker's damage in one damage step: how much goes to the player and how much to each live blocker.
 // `blocked` = the attacker was blocked (it stays blocked when its blockers are gone); `blockers` = the card numbers
 // of its blockers still on the battlefield. The division (the attacker's controller's choice, CR 510.1c) kills as

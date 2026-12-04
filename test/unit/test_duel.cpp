@@ -1,0 +1,264 @@
+// DUEL S1 (docs/design/duel-s1-plan.md): the channel between two mirrored states, combat between them with the
+// defender's searched blocks, and a whole duel's determinism.
+#include <doctest/doctest.h>
+
+#include "ai/Blocking.h"
+#include "ai/Combat.h"
+#include "cards/CardDatabase.h"
+#include "core/GameState.h"
+#include "core/HeuristicDefaults.h"
+#include "core/SpellEffects.h"
+#include "deck/DeckLoader.h"
+#include "duel/DuelChannel.h"
+#include "duel/DuelRunner.h"
+
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace
+{
+void EnsureCardsLoaded()
+{
+    static const bool loaded = []
+    {
+        CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+        return true;
+    }();
+    REQUIRE(loaded);
+}
+
+// A vanilla creature (no card definition), owned and controlled by player 0 of its own state.
+Permanent& Body(GameState& s, const std::string& name, int number, int power, int toughness,
+                std::initializer_list<Keyword> kws = {})
+{
+    Permanent p;
+    p.card.m_name = name;
+    p.card.RehashName();
+    p.card.AddType(CardType::Creature);
+    p.card.m_power = power;
+    p.card.m_toughness = toughness;
+    p.card.m_number = number;
+    for (Keyword k : kws) { p.card.AddKeyword(k); }
+    p.def_absent = true;
+    p.controller_index = 0;
+    p.owner_index = 0;
+    p.entered_this_turn = false;
+    s.battlefield.push_back(p);
+    return s.battlefield.back();
+}
+
+GameState Fresh()
+{
+    GameState s;
+    s.players[0].life = 20;
+    s.players[1].life = 20;
+    s.turn_number = 3;
+    duel::PrepareDuelState(s);
+    return s;
+}
+
+int Find(const GameState& s, int number)
+{
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    { if (s.battlefield[static_cast<std::size_t>(i)].card.m_number == number) { return i; } }
+    return -1;
+}
+
+int Count(const std::vector<duel::Msg>& m, duel::MsgKind k)
+{
+    int n = 0;
+    for (const duel::Msg& x : m) { if (x.kind == k) { ++n; } }
+    return n;
+}
+}  // namespace
+
+TEST_CASE("Duel channel: a projection carries the owner's public characteristics and maps back")
+{
+    EnsureCardsLoaded();
+    GameState a = Fresh(), b = Fresh();
+    Body(b, "Test Flier", 7, 2, 3, { Keyword::Flying });
+    b.battlefield.back().tapped = true;
+    b.players[0].life = 13;
+    const duel::Given g = duel::Project(a, duel::Snapshot(b));
+    REQUIRE(g.perms.size() == 1);
+    const int pi = Find(a, duel::kProjBase + 7);
+    REQUIRE(pi >= 0);
+    const Permanent& p = a.battlefield[static_cast<std::size_t>(pi)];
+    CHECK(p.controller_index == 1);
+    CHECK(p.card.m_name.str() == "Test Flier (opp)");
+    CHECK(p.card.m_power.value_or(-1) == 2);
+    CHECK(p.card.m_toughness.value_or(-1) == 3);
+    CHECK(p.card.HasKeyword(Keyword::Flying));
+    CHECK(p.tapped);
+    CHECK(p.def_absent);
+    CHECK(a.players[1].life == 13);
+    CHECK(duel::OwnerNumber(p.card.m_number) == 7);
+    // Re-projecting replaces the view instead of adding to it.
+    duel::Project(a, duel::Snapshot(b));
+    int n = 0;
+    for (const Permanent& q : a.battlefield) { if (q.controller_index == 1) { ++n; } }
+    CHECK(n == 1);
+}
+
+TEST_CASE("Duel channel: destroy, bounce, exile, tap and life cross to the owner")
+{
+    EnsureCardsLoaded();
+    GameState a = Fresh(), b = Fresh();
+    Body(b, "Bear One", 1, 2, 2);
+    Body(b, "Bear Two", 2, 2, 2);
+    Body(b, "Bear Three", 3, 2, 2);
+    Body(b, "Bear Four", 4, 2, 2);
+    const duel::Given g = duel::Project(a, duel::Snapshot(b));
+    // A's turn: it kills #1, bounces #2, exiles #3, taps #4 and deals 5 damage.
+    auto take = [&](int num) {
+        const int i = Find(a, duel::kProjBase + num);
+        Card c = a.battlefield[static_cast<std::size_t>(i)].card;
+        a.battlefield.erase(a.battlefield.begin() + i);
+        return c;
+    };
+    a.players[1].graveyard.push_back(take(1));
+    a.players[1].hand.push_back(take(2));
+    a.exile.push_back(take(3));
+    a.battlefield[static_cast<std::size_t>(Find(a, duel::kProjBase + 4))].tapped = true;
+    a.players[1].life -= 5;
+    std::vector<std::string> notes;
+    const std::vector<duel::Msg> m = duel::Diff(a, g, duel::Channel::Full, &notes);
+    CHECK(notes.empty());
+    CHECK(Count(m, duel::MsgKind::Life) == 1);
+    CHECK(Count(m, duel::MsgKind::Destroy) == 1);
+    CHECK(Count(m, duel::MsgKind::Bounce) == 1);
+    CHECK(Count(m, duel::MsgKind::Exile) == 1);
+    CHECK(Count(m, duel::MsgKind::Tap) == 1);
+    CHECK(duel::Apply(b, m));
+    CHECK(b.players[0].life == 15);
+    CHECK(Find(b, 1) < 0);
+    CHECK(Find(b, 2) < 0);
+    CHECK(Find(b, 3) < 0);
+    REQUIRE(Find(b, 4) >= 0);
+    CHECK(b.battlefield[static_cast<std::size_t>(Find(b, 4))].tapped);
+    bool in_gy = false, in_hand = false;
+    for (const Card& c : b.players[0].graveyard) { if (c.m_number == 1) { in_gy = true; } }
+    for (const Card& c : b.players[0].hand) { if (c.m_number == 2) { in_hand = true; } }
+    CHECK(in_gy);
+    CHECK(in_hand);
+}
+
+TEST_CASE("Duel channel: the damage-only channel carries life loss and nothing else")
+{
+    EnsureCardsLoaded();
+    GameState a = Fresh(), b = Fresh();
+    Body(b, "Bear", 1, 2, 2);
+    const duel::Given g = duel::Project(a, duel::Snapshot(b));
+    const int i = Find(a, duel::kProjBase + 1);
+    a.players[1].graveyard.push_back(a.battlefield[static_cast<std::size_t>(i)].card);
+    a.battlefield.erase(a.battlefield.begin() + i);
+    a.players[1].life -= 4;
+    const std::vector<duel::Msg> m = duel::Diff(a, g, duel::Channel::Damage);
+    REQUIRE(m.size() == 1);
+    CHECK(m[0].kind == duel::MsgKind::Life);
+    CHECK(m[0].amount == -4);
+    // A life GAIN given to the other side is not damage.
+    GameState a2 = Fresh();
+    const duel::Given g2 = duel::Project(a2, duel::Snapshot(b));
+    a2.players[1].life += 3;
+    CHECK(duel::Diff(a2, g2, duel::Channel::Damage).empty());
+}
+
+TEST_CASE("Duel combat: the defender's searched blocks kill an attacker with a surviving blocker")
+{
+    EnsureCardsLoaded();
+    GameState a = Fresh(), b = Fresh();
+    Body(a, "Attacker", 1, 3, 3);
+    Body(b, "Small", 1, 2, 2);
+    Body(b, "Wall", 2, 4, 4);
+    duel::Project(a, duel::Snapshot(b));
+    const std::vector<int> atk{ Find(a, 1) };
+    const ctrlblock::Plan p = duel::SearchBlocks(a, atk, 0, -1, /*unlimited=*/true);
+    REQUIRE(p.by_atk.size() == 1);
+    REQUIRE(p.by_atk[0].size() >= 1);
+    // The 4/4 kills the 3/3 and survives; whatever else joins, the 4/4 must be in the block.
+    bool wall = false;
+    for (int num : p.by_atk[0]) { if (num == duel::kProjBase + 2) { wall = true; } }
+    CHECK(wall);
+    // Resolve the real combat in A's state with that declaration and carry the result across.
+    const duel::Given g = duel::Project(a, duel::Snapshot(b));
+    const std::vector<int> atk2{ Find(a, 1) };
+    const ctrlblock::Plan p2 = duel::SearchBlocks(a, atk2, 0, -1, true);
+    ctrlblock::ForcePlanForTest(&p2);
+    ResolveCombatDamage(a, atk2, 0, false);
+    ctrlblock::ForcePlanForTest(nullptr);
+    CHECK(Find(a, 1) < 0);                        // A's attacker died in A's own state
+    CHECK(a.players[1].life == 20);               // nothing got through
+    const std::vector<duel::Msg> m = duel::Diff(a, g, duel::Channel::Full);
+    CHECK(Count(m, duel::MsgKind::Destroy) == (Find(a, duel::kProjBase + 1) < 0 ? 1 : 0));
+    CHECK(Count(m, duel::MsgKind::Life) == 0);
+}
+
+TEST_CASE("Duel combat: facing lethal, the defender chumps; otherwise it does not throw a creature away")
+{
+    EnsureCardsLoaded();
+    GameState a = Fresh(), b = Fresh();
+    Body(a, "Big", 1, 5, 5);
+    Body(b, "Chump", 1, 1, 1);
+    b.players[0].life = 5;
+    duel::Project(a, duel::Snapshot(b));
+    const std::vector<int> atk{ Find(a, 1) };
+    ctrlblock::Plan p = duel::SearchBlocks(a, atk, 0, -1, true);
+    REQUIRE(p.by_atk.size() == 1);
+    CHECK(p.by_atk[0].size() == 1);   // chump: the alternative is death
+
+    GameState a2 = Fresh(), b2 = Fresh();
+    Body(a2, "Big", 1, 5, 5);
+    Body(b2, "Chump", 1, 1, 1);
+    b2.players[0].life = 20;
+    duel::Project(a2, duel::Snapshot(b2));
+    const std::vector<int> atk2{ Find(a2, 1) };
+    p = duel::SearchBlocks(a2, atk2, 0, -1, true);
+    CHECK(p.by_atk[0].empty());       // at 20 life the 1/1 is worth more on the board
+}
+
+TEST_CASE("Duel combat: a flier cannot be blocked by a ground projection")
+{
+    EnsureCardsLoaded();
+    GameState a = Fresh(), b = Fresh();
+    Body(a, "Bird", 1, 2, 2, { Keyword::Flying });
+    Body(b, "Ground", 1, 5, 5);
+    duel::Project(a, duel::Snapshot(b));
+    const std::vector<int> atk{ Find(a, 1) };
+    const ctrlblock::Plan p = duel::SearchBlocks(a, atk, 0, -1, true);
+    CHECK(p.by_atk[0].empty());
+}
+
+TEST_CASE("Duel runner: two creature decks play to a result, deterministically")
+{
+    EnsureCardsLoaded();
+    const Decklist da = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Stompy Surprise/Stompy Surprise.cod"));
+    const Decklist db = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Goblins/Goblins.cod"));
+    auto prof = std::make_shared<const MulliganProfile>(MulliganProfile::DefaultProfile());
+    auto run = [&](std::uint64_t sa, std::uint64_t sb)
+    {
+        duel::DuelConfig c;
+        c.a.name = "A"; c.a.deck = &da; c.a.profile = prof; c.a.depth = 1; c.a.budget_ms = 5; c.a.seed = sa;
+        c.b.name = "B"; c.b.deck = &db; c.b.profile = prof; c.b.depth = 1; c.b.budget_ms = 5; c.b.seed = sb;
+        c.game_index = 0;
+        c.max_turns = 15;
+        c.job = "unit";
+        return duel::RunDuel(c);
+    };
+    const duel::DuelResult r1 = run(100, 201);
+    const duel::DuelResult r2 = run(100, 201);
+    CHECK(r1.winner == r2.winner);
+    CHECK(r1.round == r2.round);
+    CHECK(r1.a_life == r2.a_life);
+    CHECK(r1.b_life == r2.b_life);
+    CHECK(r1.a_digest == r2.a_digest);
+    CHECK(r1.b_digest == r2.b_digest);
+    CHECK(r1.a_on_play);              // seed 100 is even: A on the play
+    CHECK(!r1.parity_forced);
+    CHECK(r1.round >= 1);
+    // Creature decks at 20 life resolve well inside 15 rounds, and the loser is at or below 0.
+    CHECK(r1.winner != 0);
+    if (r1.winner == 1) { CHECK(r1.b_life <= 0); }
+    if (r1.winner == 2) { CHECK(r1.a_life <= 0); }
+}

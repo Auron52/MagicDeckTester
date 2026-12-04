@@ -11,6 +11,7 @@
 #include "../core/SpellEffects.h"   // MTG_PREPAY_WILD_AUDIT per-game counts (t_pwt_game_*)
 #include "../core/ControlInject.h"  // ctrl_inject / ctrl_record job fields (default off)
 #include "../ai/Blocking.h"        // ctrl_block job field (default off)
+#include "../duel/DuelRunner.h"    // the "duel" job block (docs/design/duel-s1-plan.md; absent = no duel)
 #include "../core/ControlSched.h"   // ctrl_log_cards job field: the [ctrl-sched] schedule log (default off)
 #include "../core/EnvFlags.h"
 #include "../core/GameSetup.h"
@@ -220,6 +221,21 @@ struct Job
     std::uint8_t    ctrl_block           = 0;              // blocking in a control replay: GameState::ctrl_block (ai/Blocking.h); 0 = off
     bool            ctrl_block_enum      = false;          // log the block candidate list at every declaration (the sweep)
     std::vector<std::string> ctrl_log_cards;               // [ctrl-sched] schedule log of these cards (core/ControlSched.h); none by default
+    // DUEL (docs/design/duel-s1-plan.md 3.7): a "duel" block makes every game of this job a mirrored duel against side B
+    // (this job's own deck / profile / depth / budget / seed are side A). Absent for every other job.
+    struct DuelSpec
+    {
+        Decklist         deck;
+        std::string      profile_path;
+        int              depth       = 0;
+        int              budget_ms   = 0;
+        uint64_t         seed        = 0;
+        bool             second_main = false;
+        duel::Blocks     a_blocks = duel::Blocks::Searched, b_blocks = duel::Blocks::Searched;
+        duel::Channel    a_channel = duel::Channel::Full, b_channel = duel::Channel::Full;
+        bool             log = false;
+    };
+    std::optional<DuelSpec> duel;
     bool            legacy_shared_shuffle_ordinal = false; // reference recorded before the opponent's own shuffle ordinal
     int             depth               = 0;
     int             budget_ms           = 0;
@@ -1113,6 +1129,46 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         heurarm::t_arm = j.flags;
         j.second_main = GoldFishRunner::DeckUsesSecondMain(j.deck);
         heurarm::t_arm = saved;
+    }
+    // DUEL block (side B). Its depth / budget default to side A's resolved ones.
+    if (jspec.contains("duel"))
+    {
+        const json& dj = jspec["duel"];
+        if (!dj.is_object() || !dj.contains("deck") || !dj.contains("seed"))
+        { throw std::runtime_error("manifest job \"" + j.name + "\": duel needs an object with \"deck\" and \"seed\""); }
+        Job::DuelSpec ds;
+        const std::filesystem::path bdeck = dj["deck"].get<std::string>();
+        ds.deck = DeckLoader::LoadFromFile(bdeck);
+        std::filesystem::path bprof = dj.value("profile", std::string());
+        if (bprof.empty()) { bprof = bdeck.parent_path() / (bdeck.stem().string() + ".profile.json"); }
+        ds.profile_path = bprof.string();
+        (void)cache.get(ds.profile_path);   // load (and validate) at parse, like side A's
+        ds.depth     = dj.value("depth", j.depth);
+        ds.budget_ms = dj.value("budget_ms", j.budget_ms);
+        ds.seed      = dj["seed"].get<uint64_t>();
+        ds.second_main = GoldFishRunner::DeckUsesSecondMain(ds.deck);
+        auto blocks = [&](const std::string& v)
+        {
+            if (v == "searched") { return duel::Blocks::Searched; }
+            if (v == "rule")     { return duel::Blocks::Rule; }
+            if (v == "none")     { return duel::Blocks::None; }
+            throw std::runtime_error("manifest job \"" + j.name + "\": duel blocks must be searched / rule / none, not \"" + v + "\"");
+        };
+        auto channel = [&](const std::string& v)
+        {
+            if (v == "full")   { return duel::Channel::Full; }
+            if (v == "damage") { return duel::Channel::Damage; }
+            throw std::runtime_error("manifest job \"" + j.name + "\": duel channel must be full / damage, not \"" + v + "\"");
+        };
+        const std::string bl = dj.value("blocks", std::string("searched"));
+        const std::string ch = dj.value("channel", std::string("full"));
+        ds.a_blocks  = blocks(dj.value("a_blocks", bl));
+        ds.b_blocks  = blocks(dj.value("b_blocks", bl));
+        ds.a_channel = channel(dj.value("a_channel", ch));
+        ds.b_channel = channel(dj.value("b_channel", ch));
+        ds.log = dj.value("log", false);
+        if (j.max_turns == 8 && !jspec.contains("max_turns")) { j.max_turns = 15; }   // the duel's horizon (plan 3.7)
+        j.duel = std::move(ds);
     }
     {
         // Keys that do not change how any single game plays: the chunk geometry (a record carries
@@ -2665,7 +2721,56 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                 ctrlinject::SetBlockEnumerate(job.ctrl_block_enum);
                 ctrlsched::Install(job.ctrl_log_cards, job.name.c_str(), global_gi,
                                    static_cast<long long>(job.seed) + wi.game, state);   // inert unless ctrl_log_cards
-                int wt = engine->RunGame(state, job.max_turns);
+                int wt = 0;
+                std::uint64_t duel_digest = 0;
+                if (job.duel)
+                {
+                    // DUEL (docs/design/duel-s1-plan.md): the game is a mirrored duel; `state` and this worker's engine
+                    // are not used. win turn = A's winning round, else -1 (B won, a draw, or unresolved).
+                    const Job::DuelSpec& ds = *job.duel;
+                    duel::DuelConfig dc;
+                    dc.a.name = "A";
+                    dc.a.deck = &job.deck;
+                    dc.a.profile = profile_cache.get(job.profile_path, job.arm.value_profile, job.exh_profile, job.exh_bottom);
+                    dc.a.depth = job.depth;
+                    dc.a.budget_ms = job.budget_ms;
+                    dc.a.second_main = job.second_main;
+                    dc.a.seed = job.seed + static_cast<uint64_t>(wi.game);
+                    dc.a.blocks = ds.a_blocks;
+                    dc.a.channel = ds.a_channel;
+                    dc.a.arm = job.arm;
+                    dc.a.flags = job.flags;
+                    dc.a.starting_life = job.starting_life;
+                    dc.b.name = "B";
+                    dc.b.deck = &ds.deck;
+                    dc.b.profile = profile_cache.get(ds.profile_path);
+                    dc.b.depth = ds.depth;
+                    dc.b.budget_ms = ds.budget_ms;
+                    dc.b.second_main = ds.second_main;
+                    dc.b.seed = ds.seed + static_cast<uint64_t>(wi.game);
+                    dc.b.blocks = ds.b_blocks;
+                    dc.b.channel = ds.b_channel;
+                    dc.b.starting_life = job.starting_life;
+                    dc.game_index = global_gi;
+                    dc.max_turns = job.max_turns;
+                    dc.abandon_units = job.abandon_units;
+                    dc.log = ds.log;
+                    dc.job = job.name.c_str();
+                    const duel::DuelResult dr = duel::RunDuel(dc);
+                    wt = dr.abandoned ? GameEngine::kAbandoned : dr.winner == 1 ? dr.round : -1;
+                    duel_digest = dr.a_digest * 1099511628211ull ^ dr.b_digest;
+                    std::fprintf(stderr,
+                                 "[duel] job=%s gi=%d a_seed=%llu b_seed=%llu a_play=%d parity=%s winner=%s round=%d "
+                                 "a_life=%d b_life=%d a_digest=%016llx b_digest=%016llx msgs=%d blocks=%d units=%lld\n",
+                                 job.name.c_str(), global_gi, static_cast<unsigned long long>(dc.a.seed),
+                                 static_cast<unsigned long long>(dc.b.seed), dr.a_on_play ? 1 : 0,
+                                 dr.parity_forced ? "forced" : "ok",
+                                 dr.abandoned ? "abandoned" : dr.draw ? "draw" : dr.winner == 1 ? "A" : dr.winner == 2 ? "B" : "none",
+                                 dr.round, dr.a_life, dr.b_life, static_cast<unsigned long long>(dr.a_digest),
+                                 static_cast<unsigned long long>(dr.b_digest), dr.msgs, dr.blocks_searched, dr.units);
+                    std::fflush(stderr);
+                }
+                else { wt = engine->RunGame(state, job.max_turns); }
                 escstats::t_job = nullptr; escstats::t_gi = -1;
                 ctrlinject::FinishGame(state, wt);   // no-op unless the job set ctrl_inject / ctrl_record
                 ctrlinject::Clear();
@@ -3082,7 +3187,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     if (k > 0) { std::fwrite(buf, 1, static_cast<std::size_t>(k), stderr); }
                 }
                 engine->SetLogger(nullptr);
-                digests[wi.job][wi.game] = dlog.Digest();
+                digests[wi.job][wi.game] = job.duel ? duel_digest : dlog.Digest();
                 // PERSIST THE FINISHED GAME before anything counts it as finished (runner/
                 // BatchPartial.h): from here on a kill, crash or abandoned process cannot cost it. A
                 // calibration game is not recorded -- a resume always replays a relative cell's sample.

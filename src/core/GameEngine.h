@@ -58,6 +58,13 @@ public:
 
     void SetLogger(GameLogger* logger);
 
+    // DUEL (docs/design/duel-s1-plan.md): the duel driver plays a game one TURN at a time, because the other side's
+    // turn and the channel run between two of ours. BeginDuelGame = RunGame's prologue (mulligan, opening-hand log,
+    // the AI's horizon); RunDuelTurn = one RunTurn (our turn plus the passive opponent's notional, inert in a duel).
+    // Neither is reached by a goldfish or control game.
+    void BeginDuelGame(GameState& state, int max_turns);
+    void RunDuelTurn(GameState& state);
+
     // Index 0 holds the tutor. Later entries are payable (hand card number, library target)
     // choices at the current upkeep, ordered by the deck provider.
     static std::vector<std::pair<int, std::string>> UpkeepTutorOptions(const GameState& state);

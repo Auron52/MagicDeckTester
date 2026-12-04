@@ -153,6 +153,8 @@ add_library(mtg-core STATIC
     src/runner/GoldFishRunner.cpp
     src/runner/BatchRunner.cpp
     src/runner/BatchPartial.cpp
+    src/duel/DuelChannel.cpp
+    src/duel/DuelRunner.cpp
     src/cards/CardDatabase.cpp
     src/core/NameRegistry.cpp
     src/core/PoolAllocator.cpp
@@ -332,6 +334,7 @@ add_executable(mtg-test
     test/unit/test_bloodsun_perf.cpp
     test/unit/test_counter_list.cpp
     test/unit/test_batch_partial.cpp
+    test/unit/test_duel.cpp
     test/unit/test_dup_action_fold.cpp
     test/unit/test_kitty_discard.cpp
     test/unit/test_bucket_policy.cpp

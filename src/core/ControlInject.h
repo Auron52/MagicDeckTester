@@ -193,4 +193,11 @@ void SnapshotPrePump(const GameState& state);
 bool TakePrePump(const GameState& state, GameState& out);
 // The game is over: finalize unmatched counters and print the per-game record (ctrl_record).
 void FinishGame(const GameState& state, int win_turn);
+
+// DUEL CHANNEL (docs/design/duel-s1-plan.md 3.4): one of the board appliers above, applied to the ACTIVE player's own
+// permanents (by card number) as the other player's effect -- the owner-side half of a two-way duel channel. Not tied
+// to an installed spec: callable on any state, and reached only by the duel driver. Returns how many of `numbers`
+// the operation moved or changed (a destroyed indestructible permanent, or one already gone, does not count).
+enum class OwnerOp : std::uint8_t { Destroy, Exile, Bounce, Tap };
+int ApplyOwnerOp(GameState& state, OwnerOp op, const std::vector<int>& numbers);
 }  // namespace ctrlinject

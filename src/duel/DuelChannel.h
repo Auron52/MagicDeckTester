@@ -1,0 +1,104 @@
+#pragma once
+// DUEL CHANNEL (docs/design/duel-s1-plan.md sections 3.2-3.6): the mirrored duel's two-way link between two
+// authoritative GameStates. Each side is player 0 in its own state; the other side appears there as controller-1
+// PROJECTIONS (its public permanents) and player 1's life. After a side's turn, what it did to that foreign part is
+// read back as MESSAGES and applied in the owner's state. Every function here is a pure function of the states it is
+// handed: the duel driver calls each one on the thread that owns the state it mutates.
+//
+// Reached only by the duel driver (a batch job with a "duel" block) and the unit tests: goldfish and control games
+// never call in here.
+#include "../ai/Blocking.h"
+#include "../core/GameState.h"
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace duel
+{
+// A projection's card number = kProjBase + the owner's card number. Deck cards are 1..~75, tokens 1000+, pool
+// opponent cards 100000+, scheduled spawns 500000+, legacy opponent lands 600000+: no collision, exact inverse.
+constexpr int kProjBase = 700000;
+inline bool IsProjection(int number) { return number >= kProjBase; }
+inline int OwnerNumber(int proj_number) { return proj_number - kProjBase; }
+
+// One public permanent of a side, already baked into the Card it projects as (see Snapshot).
+struct PubPerm
+{
+    Permanent perm;   // controller / owner 1, projection number, baked characteristics
+};
+// A side's public state as the OTHER side sees it.
+struct PublicView
+{
+    int life = 20;
+    int poison = 0;
+    std::vector<PubPerm> perms;
+};
+
+// What a side was given in its last projection (the baseline Diff compares against).
+struct Given
+{
+    int life = 20;
+    int poison = 0;
+    std::vector<std::pair<int, bool>> perms;   // (projection number, tapped)
+};
+
+// What a side's effects may do to the other across the channel (spec arm A = Damage: life only).
+enum class Channel : std::uint8_t { Full, Damage };
+// How a side declares blocks when it DEFENDS.
+enum class Blocks : std::uint8_t { Searched, Rule, None };
+
+enum class MsgKind : std::uint8_t { Life, Poison, Destroy, Exile, Bounce, Tap };
+struct Msg
+{
+    MsgKind kind = MsgKind::Life;
+    int number = 0;   // the OWNER's card number (Destroy / Exile / Bounce / Tap)
+    int amount = 0;   // Life: signed delta; Poison: counters added
+    std::string name; // for the log
+};
+const char* MsgKindName(MsgKind k);
+
+// The owner's public state, from its own state `s` (player 0 = the owner). Nonland permanents are baked into
+// vanilla objects (name "<name> (opp)", no definition, so no abilities: those run in the owner's state) with the
+// owner's effective P/T, types, colours, mana value and combat keywords. Lands keep their real card (landwalk, land
+// targets), as the passive opponent's lands always have.
+PublicView Snapshot(const GameState& s);
+
+// Write `v` into `s` as the foreign side (player 1): every controller-1 permanent and every projection card left in
+// player 1's zones or in exile is removed first, then `v`'s permanents are added (no enter triggers: they were
+// already there) and player 1's life and poison are set. Returns the baseline for Diff.
+Given Project(GameState& s, const PublicView& v);
+
+// What the active side (player 0 of `s`) did to the foreign part of its state since `g`, as messages for the owner.
+// `notes` receives one line per change the channel cannot carry yet (control change, a gifted permanent).
+std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vector<std::string>* notes = nullptr);
+
+// Apply the other side's messages in the owner's state `s` (player 0 = the owner). Returns true if anything changed.
+bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>* log = nullptr);
+
+// The defender's race leaf on a combat result (docs/design/duel-s1-plan.md 3.6). `s` is the ATTACKER's state after
+// combat; the defender is player 1 there. Larger is better for the defender.
+struct LeafScore
+{
+    int tier = 0;            // 0 dead, 1 losing the race, 2 winning it
+    int clock = 0;           // winning: -(my turns to kill); losing: their turns to kill me
+    long long material = 0;  // life difference + (power + toughness) difference
+    bool operator<(const LeafScore& o) const
+    {
+        if (tier != o.tier) { return tier < o.tier; }
+        if (clock != o.clock) { return clock < o.clock; }
+        return material < o.material;
+    }
+};
+LeafScore DefenderLeaf(const GameState& s);
+
+// The defender's SEARCHED declaration (3.5): every distinct legal declaration (complete when `unlimited`, else the
+// first kEnumerateCap; the rule's declaration is always included), each resolved on a copy of `s` by the real combat
+// code with the plan forced, scored by DefenderLeaf; the best (ties: the earlier candidate) is returned. `s` is the
+// attacker's real state at the combat damage step. `info` (optional) receives a log line.
+ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
+                             bool unlimited, std::string* info = nullptr);
+
+// Prepare a freshly set-up goldfish state for a duel (3.3): the pool opponent's library and hand removed, its land
+// turn and spawns off, our own death live, blocking armed (the attacker's lookahead models the defender with RulePlan).
+void PrepareDuelState(GameState& s);
+}  // namespace duel
