@@ -129,7 +129,7 @@ Code for the shared mulligan (L1) and the race-aware lookahead (plan 6.1) is WRI
 the last BEFORE the small `exh_profile` edit; GameEngine.cpp / TurnSolver.cpp got a one-line hook each and were not
 checked), committed on `wip/duel-s1` as WIP. NOT BUILT: exp2 holds all 24 cores until
 ~19:30 UTC and the small lane (`scripts/box_lane.sh`) had ~20 jobs queued ahead (a 2-slot `./build.sh` queued at 12:45,
-box_lane PID 812414, log `build/scratch/duel/s4/build1.log`, may or may not have run by the time you read this). The
+box_lane PID 812414; CANCELLED at 13:15 while still queued, so no build can collide with yours). The
 design of both is in `docs/design/duel-s1-plan.md` section 7 (7.1 sharing, 7.2 race lookahead, 7.4 block prune
 sketch) and items 7-8 of section 6 (FoV response window, Vexing Devil). What changed:
 * `src/duel/DuelRunner.{h,cpp}`: `SideConfig::share_key` + `race`; a process-wide mulligan cache (`MullEntry`,
@@ -158,7 +158,7 @@ sketch) and items 7-8 of section 6 (FoV response window, Vexing Devil). What cha
   inode it holds open). DONE marker `build/scratch/duel/exp2/DONE` (batch.out ends `EXIT <rc>`). Heartbeat 24/24 at
   12:54. NOTE: its `--resume` reused **0** games ("REUSED 0 finished game(s)": run1 wrote no partial records), so it
   replays all 6,308 jobs; its batch.err alone holds every [duel] line (no need to concatenate run1's).
-* box_lane PID 812414 (my `./build.sh` in the duel worktree, queued). Harmless if it runs: it builds the current tree.
+* Nothing of mine is running (the queued lane build was cancelled before it started).
 
 ## Measurements so far (exp2 run1, 373 duels at 12:37 UTC, all stompy)
 * CPU per duel 32.0 s, of which EE's MULLIGAN (setup, on the goldfish state) 27.3 s = 85%. EE solo game 56.6 s (exp1,
