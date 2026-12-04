@@ -2097,7 +2097,7 @@ struct PayEnum
     std::size_t                     node_cap  = static_cast<std::size_t>(-1);
     bool                            capped = false;
     bool                            whole_float = false;   // MinimalPayments' fast form: no leftover split either
-    int                             line_surplus_taps = 0; // audit-only: one-unit taps saved for a later plan payment
+    int                             line_surplus_taps = 0; // audit-only: taps saved for a later plan payment
     // LAZY STOP (USER 2026-11-06, lever (c) of docs/design/mana-oracle-memory-time.md): the caller can use at most
     // `want` options (Realize's apply room, plus one to learn whether the layer is cut), so the DFS stops once `out`
     // holds that many. It reuses `capped` to unwind, and `lazy` keeps the "payment enumeration capped" note off:
@@ -2679,6 +2679,18 @@ struct PayEnum
     void ExtendLineSurplus()
     {
         if (line_surplus_taps == 0 || HasMultiUnit(cur)) { return; }
+        // Worldfire's Brainstorm put-back ranking reads which red sources remain untapped.
+        // A joint engine prepay can tap Bazaar and Needle before Brainstorm, though their
+        // mana pays the later Halberdier. Keep those early timing outcomes in the audit.
+        // DEFAULT ON; =0 restores the one-unit-only line-surplus table.
+        static const bool s_wf_early_multi = EnvOn("MTG_ORACLE_WF_EARLY_MULTI", true);
+        const bool wf_early_red = s_wf_early_multi
+            && cost.ManaValue() == 1 && cost.blue == 1 && line_surplus_taps >= 2
+            && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
+            && std::any_of(state.ActivePlayer().hand.begin(), state.ActivePlayer().hand.end(),
+                           [](const Card& c) { return c.m_name == "Brainstorm"; })
+            && std::any_of(state.ActivePlayer().hand.begin(), state.ActivePlayer().hand.end(),
+                           [](const Card& c) { return c.m_name == "Keldon Halberdier"; });
         const std::size_t mark = cur.size();
         std::function<void(std::size_t, int)> rec = [&](std::size_t from, int left)
         {
@@ -2690,7 +2702,8 @@ struct PayEnum
                 for (std::size_t fi = 0; fi < sc.faces.size() && !capped; ++fi)
                 {
                     const Face& f = sc.faces[fi];
-                    if (f.fed || f.net != 1) { continue; }
+                    if (f.fed || (f.net != 1 && !(wf_early_red && f.net > 1
+                        && (sc.name == "Mercadian Bazaar" || sc.name == "Sandstone Needle")))) { continue; }
                     cur.push_back({ static_cast<int>(c), static_cast<int>(fi) });
                     t_trc_site = 2; Verify(cur); t_trc_site = 0;
                     rec(c, left - 1);
