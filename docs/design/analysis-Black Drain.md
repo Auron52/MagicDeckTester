@@ -55,6 +55,36 @@ Worktree: `.claude/worktrees/black-drain` (`wip/black-drain`), started 2026-12-0
     landing (join -> wait -> rebase -> smoke -> land); watch CI (lane branches' Windows runs were in
     progress at 10:00 UTC).
 
+- 2026-12-04 ~12:40 UTC CHECKPOINT (supersedes the REMAINING list above; resume here):
+  * Committed on `wip/black-drain` (NOT pushed; shared branch not landed): ccd9ae3dc deck + profile + rows +
+    smoke/regression/overnight GT (overnight 15 new keys, ALL PASS, check_gt_logs consistent); ae54d7457 USER
+    rulings (Obliterator deferral APPROVED + `docs/design/phyrexian-obliterator-damage-trigger.md`; Exquisite
+    Blood partial wiring REJECTED); ceb626a6c 72007 payer fix (MTG_LINE_FLOAT_TAP_FIRST in human play) +
+    cosmetic labels + 5i DRAFT; 244f988d3 suite_cost (Black Drain 0.31x Hinata, PASS); e557cfc0b 5h Vapors
+    unit test + Stage 5 verdicts. Unit 4602/4602 PASS at ceb626a6c (+1 Vapors test since, 5/5 Vapors pass).
+  * USER rulings 2026-12-04 VERBATIM: "2. Exquisite Blood must be modelled because it can combo with Sanguine
+    Bond or Vito." / "Obliterator is less of an issue to skip the trigger for now, though we will want it in
+    other modes."
+  * RUNNING: agent wiring Exquisite Blood at EVERY opponent life-loss site in worktree
+    `.claude/worktrees/black-drain/.claude/worktrees/bd-blood` (nested by accident; branch `wip/bd-blood`, from
+    ccd9ae3dc); it was on its final step (smoke, `MTG_PGO=0 bash test/regression.sh --smoke` in that tree) at
+    ~251K context. It commits + pushes `wip/bd-blood` and reports sites/tests/smoke. If it did not finish, read
+    `logs/bd-blood-handoff.md` in that tree. Then: cherry-pick its commit onto `wip/black-drain`, rebuild,
+    unit tests, and update the ledger's Exquisite Blood row + bracket note status.
+  * Push queue: joined, reached HEAD at once, LEFT (batch not ready). Rejoin when the batch is complete.
+  * REMAINING (in order): (1) integrate bd-blood; (2) 5c2 re-run `python3 scripts/leaf_tiebreak_check.py
+    "decks/Black Drain/Black Drain.cod" --blocks 24` once the box is free (first run: 19 changed / 12,000,
+    net -11, NO SIGN); (3) record `## Claude-play sweep` section (seeds 72000-72015, 16 games + round 1 12
+    games, flags: 0 unresolved -- 72007 fixed, cosmetics fixed); (4) 5b multi-depth read-out (d0 6.56-6.61, d3
+    5.66-6.14, d5 5.68-6.04; read outliers); (5) `python3 scripts/verify_deck.py "decks/Black Drain/Black
+    Drain.cod" --write-ledger`; (6) land: `push_queue.py join` -> wait -> rebase origin -> rebuild -> unit +
+    smoke (`MTG_PGO=0`) -> check_gt_logs -> `land`; GT moves only if the Blood wiring moves Black Drain play
+    (accept smoke/regression for blackdrain if so); (7) watch Windows CI; (8) Stage 6 report.
+  * OPEN USER QUESTIONS (repeat in the final message): cast order (Bond / Blood / Tourach before their feeders;
+    seeds 72015 + Merchant-before-Bond); 5i discard bucket DRAFT (section above) for approval; agent defaults
+    (Doom Blade / Thoughtseize / Hymn / Tourach faithful; Thirst may target our Liliana; rebound Vapors beyond
+    the horizon targets the opponent; own-destroy prune default = none).
+
 ## Deck
 
 60 cards, mono-black: 23 Swamp, 4 Dark Ritual, 1 Sol Ring; 3 Geralf's Messenger, 4 Gray Merchant of
