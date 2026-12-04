@@ -1,6 +1,7 @@
 import json, sys, glob, os, re, collections
-T='/workspaces/MagicDeckTester/build/scratch/duel/lossrc/trace'
-ERR='/workspaces/MagicDeckTester/build/scratch/duel/lossrc/batch.err'
+import os
+T=os.environ.get('TR','/workspaces/MagicDeckTester/build/scratch/duel/lossrc/trace')
+ERR=os.environ.get('ER','/workspaces/MagicDeckTester/build/scratch/duel/lossrc/batch.err')
 duel={}; turns=collections.defaultdict(list)
 for l in open(ERR):
     if l.startswith('[duel] '):
