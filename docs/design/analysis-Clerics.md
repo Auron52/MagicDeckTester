@@ -197,6 +197,29 @@ Validation once approved: rule-vs-searched labels at the evidence config (zero v
 then the suite tiers on the accept flow (non-inferiority). Given 0.0025 sheds/game, expect byte-identity
 on nearly every row.
 
+### Mulligan profile -- exhaustive keep table ADOPTED (2026-12-04, `logs/clerics/s5final/mullgen.log`)
+`mullgen.sh run decks/Clerics` (recipe `fast`, R=30) on PGO src tree 350ca4d6. The settings screen picked
+generation at **d1 b1** (rho 0.9954, fidelity 1.000 >= 0.990, 0.10x the play cost) and recorded **K = 16**
+in `Clerics.profile.json`. Generation took 7 h 50 m (11:33-19:23 UTC): 91,902 entries, 99,256 sub-cells,
+bottoming_enabled = true.
+
+| gate | arms | delta | seeds better | t |
+|---|---|---|---|---|
+| keep | static 5.3922 -> exh 5.0317 | **-0.3605 t** | 4/4 (early stop) | -24.0 |
+| confounded bottoming | lookahead 5.1318 -> exh 5.1074 | **-0.0244 t** | 16/16 | -8.6 |
+
+**VALIDATION PASSED.** The ground truth was rebaselined in all three tiers. Every changed game was attributed
+with `test/keep_adoption_attribution.py`; both replays reproduced their baselines.
+* Smoke: 815 changed games (770 different mulligan count, 43 different bottom, 2 order-only). Zero unexplained.
+* Regression: 1,293 changed games (1,216 count, 74 bottom, 2 order-only), plus one unexplained game, d3
+  s2002 gi11 (win turn 5 on both sides, digest moved). Replayed singly with `MTG_EXHAUSTIVE_BOTTOM=0`, it
+  reproduces the table-OFF digest, so it is the bottoming method's residue on later play, not a leak.
+* Overnight: 6,339 changed games (5,905 count, 407 bottom, 27 order-only). Zero unexplained. The play rows are
+  about 0.3 t faster, for example d5 s4004 5.424 -> 5.132.
+
+Row sizing: Clerics already meets the Hinata floor in every tier (overnight d5 4x500 vs 4x425), so no resize.
+Next: the value leaf (`valueleaf.sh run decks/Clerics`), after this lands.
+
 ## Provisional deferrals (awaiting USER sign-off)
 
 - **Master Apothecary** -- "Tap an untapped Cleric you control: prevent the next 2 damage ..." not modelled: the only
