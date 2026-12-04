@@ -6,6 +6,15 @@ job/min) held all 4 slots, with true-1v1 (2 slots) and the duel worktree build (
 ahead of every job below. Polling that queue from an 90K-context agent for 8-12 h is the "idling agent" cost the
 250K rule warns about, so the whole validation runs unattended and writes its own markers.
 
+## UPDATE 07:45 UTC (read first)
+* The lane moved faster than feared: ctrl build DONE rc 0 at 06:37 (so the patch COMPILES; mtg target only, the unit
+  test file is not built yet); `identc_frozen` DONE (goldfish scan on the frozen binary, written into doc section 5.2:
+  13,990 idle-append materialisations in 729 goldfish games, largest fan 9,014, 93% of all on-demand
+  materialisations, peak RSS 0.35 GB -> goldfish IS on the defective path, fans small).
+* Running: base build at [75/406] (~2.3 steps/min, so ~2.5 h); fix build is the lane HEAD waiting for the duel build;
+  ctrl_after + identc_ctrlfix queued right behind it. Doc section 5.1/5.2 written (uncommitted edits are committed
+  with this update); 5.3 (repro after), 5.4 (identity), 6 (open items) remain.
+
 ## Done
 * Root cause found and fixed; commit `491fcf32f` on `wip/pb-lazy-mat-fix` (pushed). Doc
   `docs/design/pb-lazy-materialize-memory.md` (sections 1-4 written; 5 "Measurements" and 6 "Open items" to fill).

@@ -86,6 +86,33 @@ section 6.
 
 ## 5. Measurements
 
-(filled in below)
+Scratch: `build/scratch/pb-lazy-mat/` (scripts `repro_frozen.sh`, `run_ctrl.sh`, `run_ident.sh`, `run_ident_ctrl.sh`,
+`compare.py`, manifests `ident.json`, `ctrl_after.json`). Every run went through `scripts/box_lane.sh` beside the
+control-mode replay; RSS sampled from `/proc/<pid>/status` (1-2 s).
+
+### 5.1 The repro, before (frozen control-mode binary, `5e0e63298d` alone, 1 thread, cap 4 GB)
+
+RSS flat at ~0.1 GB for 58 s, then 0.09 -> 0.80 -> 1.72 -> 3.23 -> 4.79 GB in 4 s; the watchdog aborted at 63 s
+(`rss=5.70G EXCEEDS the cap 4.00G`). The trace's last lines: fans of 78,872 and 114,188 entries materialised at the
+idle append, then `lazy=8239796 real=552`. (The control-mode agent's earlier runs: 8.22 GB at 25 s under a 6 GB cap,
+0.2 -> 23.9 GB in 20 s under a 24 GB cap; `7ed2e34225` 4.5 -> 8.4 GB at ~305 s.)
+
+### 5.2 Goldfish: the same path, small fans
+
+`ident.json`, 729 goldfish games pooled in one batch (Merfolk Turns: the repro's seed 8100017 gi 16 as goldfish plus
+400 games; NivMizzetCombo 100; Extra Turns 40; Unpredictable Cyclone 40; Landfall Elementals 60; Hinata 8 at b30;
+Stompy Surprise 40; Burn 40 at b30; d5 play settings, b20 unless noted), frozen control-mode binary (no injection =
+goldfish), `MTG_PB_LAZY_MAT_TRACE=1`, 2 threads:
+
+| caller | materialisations | largest lazy fan | lazy entries built in total |
+|---|---|---|---|
+| SolveWithLookahead idle append (line 134615 in that tree) | 13,990 | 9,014 | 339,050 |
+| SolveWithLookahead, the ETB-counter fold (line 135321) | 176 | 784 | 19,464 |
+
+Process totals: `materialised_on_demand=15011` (the ordered FSLineWin materialisations are counted there but not
+traced), so the idle append is 93% of every on-demand materialisation in goldfish play. Peak RSS of the 2-thread batch
+0.35 GB. So goldfish runs through the same defect thousands of times per few hundred games, but in this sample the
+fans stay below ~10K entries (tens of MB at most); the multi-million fans need control mode's never-attacking,
+fifteen-turn Merfolk boards.
 
 ## 6. Open items
