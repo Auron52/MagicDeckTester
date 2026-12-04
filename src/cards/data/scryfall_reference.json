@@ -5007,6 +5007,15 @@
     "toughness": "1",
     "type_line": "Creature — Angel Wizard"
   },
+  "Liliana of the Dark Realms": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{2}{B}{B}",
+    "oracle_text": "+1: Search your library for a Swamp card, reveal it, put it into your hand, then shuffle.\n−3: Target creature gets +X/+X or -X/-X until end of turn, where X is the number of Swamps you control.\n−6: You get an emblem with \"Swamps you control have '{T}: Add {B}{B}{B}{B}.'\"",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Planeswalker — Liliana"
+  },
   "Lingering Souls": {
     "cmc": 3.0,
     "keywords": [

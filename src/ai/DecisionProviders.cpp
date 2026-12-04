@@ -49908,7 +49908,7 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
         v.push_back(p.bonus_land_drops_this_turn); v.push_back(p.cards_drawn_this_turn); v.push_back(p.life_gained_this_turn);
         v.push_back(p.emblem_spell_cast_damage); v.push_back(p.cards_cycled_or_discarded_this_turn); v.push_back(p.has_city_blessing); v.push_back(p.has_enduring_story);
         v.push_back(p.equip_activated_this_turn); v.push_back(p.emblem_team_pump); v.push_back(p.poison_counters);
-        v.push_back(p.rad_counters); v.push_back(p.energy_counters);
+        v.push_back(p.rad_counters); v.push_back(p.energy_counters); v.push_back(p.swamp_bbbb_emblem);
         // Player::land_entered_this_turn, as the ONE part of it no other element here carries (the
         // vanished-land residual -- lands_played_this_turn and each permanent's entered_this_turn are
         // already in the signature). The residual and not the raw bit, so the element is 0 in every
