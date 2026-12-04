@@ -389,6 +389,11 @@ struct GameState
     // lethal projection, attack pricing), so a clear bit PROVES the walk finds no source and every such site reads
     // power exactly as before. A DECK CONSTANT stamped once in StampDeckTraits -- nothing to fold. DEFAULT TRUE.
     bool deck_has_toughness_damage = true;
+    // Tourach, Dread Cantor (CardParams::opponent_discard_plus_counters; Black Drain 2026-12-04), the last byte of the
+    // same hole: gates FireOpponentDiscardWatchers' battlefield walk at every opponent discard site (the shared
+    // DiscardCardFromHand, both worlds' opponent cleanup). A DECK CONSTANT stamped once in StampDeckTraits -- nothing
+    // to fold. DEFAULT TRUE (unstamped = walk; a walk that finds no watcher changes nothing).
+    bool deck_has_opp_discard_watcher = true;
     std::array<int, 2> noncombat_damage_received_this_turn{};
     std::vector<IncineratorDamageTrigger> pending_incinerator_damage;
     int noncombat_trigger_depth = 0;

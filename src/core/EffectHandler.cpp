@@ -218,6 +218,15 @@ void EffectHandler::EnterBattlefield(GameState& state, const StackEntry& entry,
             break;
         }
     }
+    // TOURACH, DREAD CANTOR: "When Tourach enters, if it was kicked, target opponent discards two cards at random."
+    // Read on the "(Kicked)" face only (kicked_base_name set), after the entrant's own ETB triggers -- it is on the
+    // battlefield, so its own discard watcher counts both cards. "Target opponent" = players[1], the head every
+    // opponent-zone effect addresses (forced with one head). Lockstep twin: TurnSolver's apply_one.
+    if (!def.params.kicked_base_name.empty() && def.params.kicked_etb_opponent_discards_random > 0)
+    {
+        OpponentDiscards(state, 1, def.params.kicked_etb_opponent_discards_random, ForcedDiscardMode::Random,
+                         def.params.kicked_base_name);
+    }
     // Devoured creatures' death triggers, per CR: the sacrifices happen as part of the enter, but
     // their triggers wait and resolve once the devouring creature is on the battlefield -- so
     // Tukatongue Thallid's replacement Saproling arrives too late to be devoured itself. No-op for
@@ -568,6 +577,16 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                     { if (t.type == Target::Type::Player) { who = t.player_index; break; } }
                     LookTopExileReorder(state, who, def.params.look_top_target_player_exile_reorder,
                                         def.card.m_name.str());
+                }
+                // Hymn to Tourach / Thoughtseize (Black Drain): the discard on the TARGET player (lockstep with
+                // apply_one). The target is the cast's (AIEngine::CastSpellFromHand: the searched player_target or the
+                // human's click); our own nonland pick is the searched tutor_target pin.
+                if (IsDiscardTargetPlayerSpell(def.params))
+                {
+                    int who = entry.player_target != 0 ? 1 - entry.controller_index : entry.controller_index;
+                    for (const Target& t : entry.targets)
+                    { if (t.type == Target::Type::Player) { who = t.player_index; break; } }
+                    ResolveDiscardTargetPlayerSpell(state, entry.controller_index, def, who, entry.tutor_target);
                 }
                 if (def.params.spell_mill_opponent > 0 || def.params.spell_exile_opponent_until_mv > 0)
                 {

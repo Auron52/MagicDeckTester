@@ -5579,6 +5579,16 @@ public:
     // inert); false RESTRICTS it to the self target (Blood Sun step 6e, USER B5). Default true -> byte-identical. Never
     // consulted in human play (the target is the person's board click).
     virtual bool OffersOpponentLookTarget(const GameState&, const CardDefinition&) const { return true; }
+    // OffersDiscardSpellTarget -- may autonomous play cast a "target player" discard spell (Hymn to Tourach,
+    // Thoughtseize: CardParams::discard_target_player_*) at the given player (`at_opponent` = the opponent, else
+    // ourselves)? The ENGINE offers both targets (the Dimir Machinations shape); false RESTRICTS that target away.
+    // Default true -> NO pruning. Never consulted in human play (the target is the person's board click) nor under
+    // MTG_UNPRUNED. NOTE for the deck provider (Black Drain, not wired here): the proposed SOUND FOLD is "never at
+    // ourselves" (nothing in that list rewards our own discard or life loss) and "at the opponent only while one of
+    // our opponent_discard_plus_counters permanents (Tourach) is on the battlefield" (without a watcher the cast only
+    // spends a card, mana and life and shrinks the opponent's hand -- fewer later cleanup-discard counters).
+    virtual bool OffersDiscardSpellTarget(const GameState&, const CardDefinition&, bool /*at_opponent*/) const
+    { return true; }
     // SearchesShockLandPay -- does the autonomous land DROP search a shock land's "As this land enters, you may pay N
     // life. If you don't, it enters tapped." (etb_pay_life_to_untap) as two land options, pay / tapped (the land-entry
     // pin, LandShockPayPinned in SpellEffects.h), instead of the engine rule "pay whenever life stays above 0"?

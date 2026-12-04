@@ -2111,6 +2111,18 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Divinity of Pride": {
+    "cmc": 5.0,
+    "keywords": [
+      "Flying",
+      "Lifelink"
+    ],
+    "mana_cost": "{W/B}{W/B}{W/B}{W/B}{W/B}",
+    "oracle_text": "Flying, lifelink\nThis creature gets +4/+4 as long as you have 25 or more life.",
+    "power": "4",
+    "toughness": "4",
+    "type_line": "Creature — Spirit Avatar"
+  },
   "Doubling Season": {
     "cmc": 5.0,
     "keywords": [],
@@ -4100,6 +4112,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Enchantment — Aura"
+  },
+  "Hymn to Tourach": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{B}{B}",
+    "oracle_text": "Target player discards two cards at random.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
   },
   "Hystrodon": {
     "cmc": 5.0,
@@ -6272,6 +6293,26 @@
     "power": "5",
     "toughness": "5",
     "type_line": "Legendary Creature — Elemental"
+  },
+  "Phyrexian Arena": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{1}{B}{B}",
+    "oracle_text": "At the beginning of your upkeep, you draw a card and lose 1 life.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment"
+  },
+  "Phyrexian Obliterator": {
+    "cmc": 4.0,
+    "keywords": [
+      "Trample"
+    ],
+    "mana_cost": "{B}{B}{B}{B}",
+    "oracle_text": "Trample\nWhenever a source deals damage to this creature, that source's controller sacrifices that many permanents of their choice.",
+    "power": "5",
+    "toughness": "5",
+    "type_line": "Creature — Phyrexian Horror"
   },
   "Plague Drone": {
     "cmc": 4.0,
@@ -8708,6 +8749,15 @@
     "toughness": "*",
     "type_line": "Legendary Creature — Elder Fungus"
   },
+  "Thoughtseize": {
+    "cmc": 1.0,
+    "keywords": [],
+    "mana_cost": "{B}",
+    "oracle_text": "Target player reveals their hand. You choose a nonland card from it. That player discards that card. You lose 2 life.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
   "Thraben Inspector": {
     "cmc": 1.0,
     "keywords": [
@@ -8877,6 +8927,18 @@
     "power": null,
     "toughness": null,
     "type_line": "Sorcery"
+  },
+  "Tourach, Dread Cantor": {
+    "cmc": 2.0,
+    "keywords": [
+      "Kicker",
+      "Protection"
+    ],
+    "mana_cost": "{1}{B}",
+    "oracle_text": "Kicker {B}{B} (You may pay an additional {B}{B} as you cast this spell.)\nProtection from white\nWhenever an opponent discards a card, put a +1/+1 counter on Tourach.\nWhen Tourach enters, if it was kicked, target opponent discards two cards at random.",
+    "power": "2",
+    "toughness": "1",
+    "type_line": "Legendary Creature — Human Cleric"
   },
   "Tournament Grounds": {
     "cmc": 0.0,
@@ -9208,6 +9270,19 @@
     "power": "3",
     "toughness": "4",
     "type_line": "Creature — Human Knight"
+  },
+  "Vampire Nighthawk": {
+    "cmc": 3.0,
+    "keywords": [
+      "Deathtouch",
+      "Flying",
+      "Lifelink"
+    ],
+    "mana_cost": "{1}{B}{B}",
+    "oracle_text": "Flying\nDeathtouch (Any amount of damage this deals to a creature is enough to destroy it.)\nLifelink (Damage dealt by this creature also causes you to gain that much life.)",
+    "power": "2",
+    "toughness": "3",
+    "type_line": "Creature — Vampire Shaman"
   },
   "Vampire Socialite": {
     "cmc": 2.0,

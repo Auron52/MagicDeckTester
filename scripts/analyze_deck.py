@@ -698,6 +698,7 @@ def CheckExistingCoverage(card_names: list[str], cards_json: Path,
             "athreos_passage",              # Athreos's another-owned-creature death trigger
             "athreos_shroud",               # Athreos's coin end-step and death/exile triggers
             "xenagos_combat_pump",           # Xenagos's beginning-of-combat target trigger
+            "opponent_discard_plus_counters",  # Tourach's whenever-an-opponent-discards counter
         }
         trigger_implemented = any(
             v and (TRIGGER_PARAM_RE.search(k) or k in TRIGGER_PARAMS_LEGACY)

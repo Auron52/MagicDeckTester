@@ -18929,6 +18929,18 @@ static int EvalCard(const CardDefinition& def, const GameState& state, int chose
             dyn += def.params.kicked_enters_with_plus_counters
                    << DoublerShift(state, state.active_player_index, /*for_tokens=*/false);
         }
+        // Tourach's KICKED face: "target opponent discards two cards at random", and its own discard watcher is on the
+        // battlefield by then -- price the counters its own ETB will put (one per card the opponent can discard),
+        // doubler-aware, or the dearer cast scores as the same 2/1. 0 for every other creature and the unkicked face.
+        if (def.params.kicked_etb_opponent_discards_random > 0 && !def.params.kicked_base_name.empty()
+            && def.params.opponent_discard_plus_counters > 0)
+        {
+            const int k = std::min(def.params.kicked_etb_opponent_discards_random,
+                                   static_cast<int>(state.players[static_cast<std::size_t>(
+                                       1 - state.active_player_index)].hand.size()));
+            dyn += (k * def.params.opponent_discard_plus_counters)
+                   << DoublerShift(state, state.active_player_index, /*for_tokens=*/false);
+        }
         // Sin, Unending Cataclysm: enters with N x the counters its UNPINNED harvest would remove (the provider
         // default on the board as it stands) -- the body it is likely to be, doubler-aware. An ordering / greedy-
         // leaf score only; the searched subset and a Saga's replayed chapters are the search's to value.
@@ -60134,6 +60146,63 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         }
     }
 
+    // HYMN TO TOURACH / THOUGHTSEIZE (CardParams::discard_target_player_*; Black Drain 2026-12-04): "target player" --
+    // both players are legal and the ENGINE offers both (the Dimir Machinations shape): the base cast (player_target
+    // 0) is OURSELVES, the appended copy (player_target 1) the opponent. A self-targeted Thoughtseize also makes US
+    // choose a nonland card of our own: that choice is SEARCHED, one variant per distinct non-staged nonland name in
+    // hand (Action::tutor_target pins it; every copy of one name is the same card -- the identity fold), excluding the
+    // copy being cast. The provider may only RESTRICT (DecisionProvider::OffersDiscardSpellTarget; default: no pruning;
+    // MTG_UNPRUNED re-opens both). Scores (evaluations, not picks -- every variant is still emitted): the self casts buy
+    // nothing for any current list (kNoGainCastEval); the opponent cast keeps the card's value only while one of our
+    // opponent-discard watchers (Tourach) is out and the opponent holds a card. HUMAN PLAY: no variants -- the person is
+    // asked the target player at resolution (HumanDiscardTargetPlayer) and, at themselves, the nonland card (`discard`).
+    {
+        const std::size_t pt_n = actions.size();
+        std::vector<std::size_t> drop;
+        const int me_pt = state.active_player_index;
+        for (std::size_t i = 0; i < pt_n && !HumanPlayActive(); ++i)
+        {
+            if (actions[i].kind != Action::Kind::CastFromHand || actions[i].def == nullptr
+                || !IsDiscardTargetPlayerSpell(actions[i].def->params)
+                || actions[i].player_target != 0 || !actions[i].tutor_target.empty()) { continue; }
+            const CardDefinition& dd = *actions[i].def;
+            const bool unpruned = DecisionUnpruned();
+            const bool offer_opp  = unpruned || ResolveProvider(state).OffersDiscardSpellTarget(state, dd, true);
+            const bool offer_self = unpruned || ResolveProvider(state).OffersDiscardSpellTarget(state, dd, false);
+            if (offer_opp)
+            {
+                Action v = actions[i];               // copy BEFORE push_back (reallocation)
+                v.player_target = 1;
+                const bool pays = OpponentDiscardWatcherCount(state, me_pt) > 0
+                               && !state.players[static_cast<std::size_t>(1 - me_pt)].hand.empty();
+                if (!pays) { v.eval = kNoGainCastEval; }
+                actions.push_back(std::move(v));
+            }
+            if (!offer_self) { drop.push_back(i); continue; }
+            actions[i].eval = kNoGainCastEval;
+            if (dd.params.discard_target_player_chosen_nonland > 0)
+            {
+                const Player& pl = state.players[static_cast<std::size_t>(me_pt)];
+                std::vector<std::string> names;
+                for (int hi : OwnNonlandHandIndices(state, me_pt))
+                {
+                    if (hi == actions[i].hand_index) { continue; }   // the copy being cast is on the stack
+                    const std::string& nm = pl.hand[static_cast<std::size_t>(hi)].m_name.str();
+                    if (std::find(names.begin(), names.end(), nm) == names.end()) { names.push_back(nm); }
+                }
+                for (std::size_t k = 1; k < names.size(); ++k)
+                {
+                    Action v = actions[i];
+                    v.tutor_target = names[k];
+                    actions.push_back(std::move(v));
+                }
+                if (!names.empty()) { actions[i].tutor_target = names.front(); }
+            }
+        }
+        for (auto it = drop.rbegin(); it != drop.rend(); ++it)
+        { actions.erase(actions.begin() + static_cast<std::ptrdiff_t>(*it)); }
+    }
+
     // REMAND post-pass (CardParams::counters_target_spell_to_hand; Remand -- Hinata2, Unpredictable
     // Cyclone, NivMizzetCombo). Remand's only legal target is one of OUR OWN spells on the stack (the
     // passive opponent never casts; CR 115.1), so it has no cast of its own (the hand loop skips it,
@@ -83246,6 +83315,12 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     break;
                 }
             }
+            // Tourach's kicked ETB discard (lockstep twin of EffectHandler::EnterBattlefield). Kicked face only.
+            if (!def.params.kicked_base_name.empty() && def.params.kicked_etb_opponent_discards_random > 0)
+            {
+                OpponentDiscards(state, 1, def.params.kicked_etb_opponent_discards_random, ForcedDiscardMode::Random,
+                                 def.params.kicked_base_name);
+            }
 
             // Devoured creatures' death triggers fire only now, with the devouring creature already
             // on the battlefield (CR) -- so Tukatongue Thallid's replacement Saproling arrives too
@@ -84515,6 +84590,14 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             const int me_idx = state.active_player_index;
             const int who = HumanLookTargetPlayer(state, def, me_idx, cast_player_target != 0 ? 1 - me_idx : me_idx);
             LookTopExileReorder(state, who, def.params.look_top_target_player_exile_reorder, def.card.m_name.str());
+        }
+        // Hymn to Tourach / Thoughtseize (Black Drain): the discard on the TARGET player (lockstep with EffectHandler).
+        // Human play asks the target player here (HumanDiscardTargetPlayer: the viewer's plan carries only the base cast).
+        if (!remand_countered && IsDiscardTargetPlayerSpell(def.params))
+        {
+            const int me_idx = state.active_player_index;
+            const int who = HumanDiscardTargetPlayer(state, def, me_idx, cast_player_target != 0 ? 1 - me_idx : me_idx);
+            ResolveDiscardTargetPlayerSpell(state, me_idx, def, who, tutor_target);
         }
         if (!remand_countered && (def.params.spell_mill_opponent > 0
                                   || def.params.spell_exile_opponent_until_mv > 0))
@@ -89502,7 +89585,8 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
         PerformEndStepSelfSacrifices(state);   // morph at the opponent's end step (twin of RunTurnFrom's)
         if (state.deck_has_eot_tap_put) { PerformEndStepDelayedSacrifices(state); }   // Soulstoke (twin)
         PerformOpponentEndStepFaceUp(state);   // ...the window: flips, then Soulstoke puts
-        opponentdeck::EndOfTurnCleanup(state);
+        // Tourach's watcher counts the opponent's cleanup discard (executor twin: RunTurnFrom's opponent_turn).
+        FireOpponentDiscardWatchers(state, 1, opponentdeck::EndOfTurnCleanup(state));
         DayNightTurnBoundary(state);
         return true;
     };
