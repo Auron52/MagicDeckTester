@@ -3426,6 +3426,12 @@ public:
     // and sets `lazy_entries` to how many of its entries were held lazily (never built as Plans by the axes).
     static std::vector<Plan> LazySubdecisionAxesViewForTest(const GameState& state, bool is_pre_combat,
                                                             std::vector<Plan> plans, std::size_t& lazy_entries);
+    // Test hook (2026-12-04, docs/design/pb-lazy-materialize-memory.md): the same axes (eagerly, or with the lazy layout
+    // when `lazy`), then SolveWithLookahead's idle-pass append wherever the pass is missing (IdlePassMissing), on the
+    // list as it is. Returns the list as the scorer indexes it and sets `lazy_entries` to how many entries are STILL
+    // held lazily after the append (0 = the layout was materialised, or there was none).
+    static std::vector<Plan> IdlePassAppendViewForTest(const GameState& state, bool is_pre_combat,
+                                                       std::vector<Plan> plans, bool lazy, std::size_t& lazy_entries);
     // Test hook (searched echo, MTG_ECHO_AXIS): the rollout's turn boundary itself (end step, cleanup,
     // untap, upkeep -- echo included -- and the draw), exactly as every search host runs it. False = the
     // game ended on the boundary (an empty-library draw).
