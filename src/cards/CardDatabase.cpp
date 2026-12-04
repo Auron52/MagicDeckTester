@@ -1183,7 +1183,7 @@ static Keyword KeywordFromString(const std::string& s)
     if (s == "Enchant")       { return Keyword::Enchant; }   // inert tag; aura attach is param-modelled
     if (s == "Equip")         { return Keyword::Equip; }     // inert tag; equip is param-modelled
     if (s == "Umbra armor")   { return Keyword::UmbraArmor; } // inert tag; provably inert vs passive opp
-    if (s == "Rampage")       { return Keyword::Rampage; }    // inert tag; provably inert vs passive opp
+    if (s == "Rampage")       { return Keyword::Rampage; }    // read only by control-mode blocking (Card.h)
     if (s == "Cumulative upkeep") { return Keyword::CumulativeUpkeep; } // inert tag; param-modelled
     if (s == "Strive")        { return Keyword::Strive; }    // inert tag; mechanic is param-modelled
     if (s == "Treasure")      { return Keyword::Treasure; }  // inert tag; mechanic is param-modelled

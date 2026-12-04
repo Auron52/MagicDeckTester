@@ -1235,7 +1235,7 @@ ctrlblock::Plan RulePlan(const GameState& s, const std::vector<int>& atk_idx)
                 int need = 0;
                 for (int num : plan.by_atk[k])
                 { need += NeedToKill(s, s.battlefield[static_cast<std::size_t>(FindByNumber(s, num))], CreatureHasDeathtouch(aperm(k), s)); }
-                t += std::max(0, dmg[k] - need);
+                t += std::max(0, dmg[k] + ctrlblock::RampageOf(aperm(k)) * static_cast<int>(plan.by_atk[k].size() - 1) - need);
             }
         }
         return t;
@@ -1589,4 +1589,88 @@ TEST_CASE("ctrl_block gang: no threat where the rule would trade one-on-one (a t
     // {1/1, 3/3 flier} kills it and loses only the 1/1 (2), beating {1/1, 1/1} (it kills both: 4)
     CHECK(CbSorted(p.by_atk[0]) == std::vector<int>{ 201, 202 });
     CHECK(ctrlblock::Threatened(t, t.battlefield[static_cast<std::size_t>(b)]));
+}
+
+TEST_CASE("ctrl_block gang: rampage pumps the attacker per blocker beyond the first (CR 702.23, Varchild's War-Riders)")
+{
+    // Census 2026-12-04 (Creature Giving): rampage was an inert tag, so four 1/1 Survivors "killed" the 3/4 War-Riders
+    // (4 damage); with rampage 1 four blockers make it 6/7 and it kills all four, trampling 2 over.
+    CbLoadDb();
+    {
+        GameState r = CbFresh(kCbRule);
+        const int w = CbReal(r, "Varchild's War-Riders", 101, 0);
+        CHECK(ctrlblock::RampageOf(r.battlefield[static_cast<std::size_t>(w)]) == 1);
+    }
+    GameState s = CbFresh(kCbRule);
+    const int a = CbCreature(s, "3/4 rampager", 3, 4, 101, 0, { Keyword::Trample, Keyword::Rampage });
+    for (int i = 0; i < 4; ++i) { CbCreature(s, "1/1 " + std::to_string(i), 1, 1, 201 + i, 1); }
+    const Permanent& ap = s.battlefield[static_cast<std::size_t>(a)];
+    const ctrlblock::GangOutcome o = ctrlblock::ResolveBlock(s, ap, { 201, 202, 203, 204 });
+    CHECK_FALSE(o.a_dies);
+    CHECK(std::count(o.b_dies.begin(), o.b_dies.end(), 1) == 4);
+    CHECK(o.to_player == 2);
+    CHECK_FALSE(ctrlblock::BestGang(s, ap, { 201, 202, 203, 204 }, /*gated=*/false).found);   // no gang can kill it
+    CHECK_FALSE(ctrlblock::RulePlan(s, { a }).Any());
+    CHECK_FALSE(ctrlblock::Threatened(s, ap));
+    CHECK_FALSE(CbHold(s, a));
+    // the real combat agrees: forced four-blocker declaration, the rampager survives as a 6/7 for the turn
+    const int life = s.players[1].life;
+    GameState t = s;
+    CbCombat(t, { a }, { { 201, 202, 203, 204 } });
+    REQUIRE(CbFind(t, 101) != nullptr);
+    CHECK(CbFind(t, 101)->temp_power_bonus == 3);
+    CHECK(CbFind(t, 101)->temp_tough_bonus == 3);
+    for (int i = 0; i < 4; ++i) { CHECK(CbFind(t, 201 + i) == nullptr); }
+    CHECK(t.players[1].life == life - 2);
+    // one blocker: no rampage bonus (nothing beyond the first)
+    GameState u = s;
+    CbCombat(u, { a }, { { 201 } });
+    REQUIRE(CbFind(u, 101) != nullptr);
+    CHECK(CbFind(u, 101)->temp_power_bonus == 0);
+    // without rampage the same two 2/2s kill a 3/4 (4 damage); with it, 4 < 5 and it survives
+    GameState v = CbFresh(kCbRule);
+    const int b = CbCreature(v, "3/4 rampager", 3, 4, 101, 0, { Keyword::Rampage });
+    CbCreature(v, "2/2 x", 2, 2, 201, 1);
+    CbCreature(v, "2/2 y", 2, 2, 202, 1);
+    CHECK_FALSE(ctrlblock::ResolveBlock(v, v.battlefield[static_cast<std::size_t>(b)], { 201, 202 }).a_dies);
+    CHECK_FALSE(ctrlblock::Threatened(v, v.battlefield[static_cast<std::size_t>(b)]));
+    GameState x = CbFresh(kCbRule);
+    const int c = CbCreature(x, "3/4 plain", 3, 4, 101, 0);
+    CbCreature(x, "2/2 x", 2, 2, 201, 1);
+    CbCreature(x, "2/2 y", 2, 2, 202, 1);
+    CHECK(ctrlblock::ResolveBlock(x, x.battlefield[static_cast<std::size_t>(c)], { 201, 202 }).a_dies);
+}
+
+TEST_CASE("ctrl_block gang: ResolveBlock matches the combat core on random gangs against a rampager")
+{
+    unsigned rng = 977;
+    auto next = [&rng](unsigned m) { rng = rng * 1103515245u + 12345u; return (rng >> 16) % m; };
+    const Keyword akw[] = { Keyword::Trample, Keyword::Deathtouch, Keyword::FirstStrike, Keyword::DoubleStrike,
+                            Keyword::Lifelink };
+    const Keyword bkw[] = { Keyword::Deathtouch, Keyword::FirstStrike, Keyword::DoubleStrike, Keyword::Lifelink };
+    int a_died = 0, a_lived = 0;
+    for (int trial = 0; trial < 600; ++trial)
+    {
+        GameState s = CbFresh(kCbRule);
+        const int a = CbCreature(s, "a", static_cast<int>(next(6)), 1 + static_cast<int>(next(5)), 101, 0, { Keyword::Rampage });
+        if (next(2) == 0) { s.battlefield[static_cast<std::size_t>(a)].card.AddKeyword(akw[next(5)]); }
+        const int nb = 2 + static_cast<int>(next(3));
+        std::vector<int> bl;
+        for (int j = 0; j < nb; ++j)
+        {
+            const int i = CbCreature(s, "b" + std::to_string(j), static_cast<int>(next(5)), 1 + static_cast<int>(next(4)), 201 + j, 1);
+            if (next(3) == 0) { s.battlefield[static_cast<std::size_t>(i)].card.AddKeyword(bkw[next(4)]); }
+            bl.push_back(201 + j);
+        }
+        const ctrlblock::GangOutcome o = ctrlblock::ResolveBlock(s, s.battlefield[static_cast<std::size_t>(a)], bl);
+        const int life = s.players[1].life;
+        GameState t = s;
+        CbCombat(t, { a }, { bl });
+        CHECK(o.a_dies == (CbFind(t, 101) == nullptr));
+        for (std::size_t j = 0; j < bl.size(); ++j) { CHECK(static_cast<bool>(o.b_dies[j]) == (CbFind(t, bl[j]) == nullptr)); }
+        CHECK(t.players[1].life == life - o.to_player + o.lifelink);
+        if (o.a_dies) { ++a_died; } else { ++a_lived; }
+    }
+    CHECK(a_died > 50);
+    CHECK(a_lived > 50);
 }
