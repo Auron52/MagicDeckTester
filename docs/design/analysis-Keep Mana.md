@@ -442,10 +442,14 @@ human play and `MTG_UNPRUNED=fetch` still offer the battlefield hold and every t
   free), an uncracked fetch makes no mana so Awakening / Wilderness Reclamation / Omnath gain nothing from it, and
   Exploration / Simic Growth Chamber treat a fetched Forest the same as a held fetch. The only life cost is the
   fetch's 1 (+2 for an untapped Breeding Pool), irrelevant in goldfish.
-- Measured: d3 b10, seed 95001, 150 paired games, default vs `MTG_UNPRUNED=fetch` (hold + all targets):
-  6.133 vs 6.140 (+0.007; 2 slower, 1 faster), units 32.0M vs 41.9M (unpruned 1.31x).
+- Measured: d3 b10, seed 95001, 150 paired games. CORRECTION: the arm was launched as `MTG_UNPRUNED=fetch`, but
+  `MTG_UNPRUNED` is an EnvOn boolean (any value but "0" = on) that opens EVERY gate; the per-gate selector is
+  `MTG_UNPRUNE=<names>`. So this arm is the ALL-GATES unpruned audit (5e/5f), the hold included: default 6.133 vs
+  all-unpruned 6.140 (+0.007; 2 slower, 1 faster), units 32.0M vs 41.9M (unpruned 1.31x; the shipped narrowing
+  is 1.31x cheaper at equal quality).
   - Faster in unpruned, gi51 (T7 -> T6): a different KEPT HAND (the bottom trial runs under the wider search), not a
     held fetch -- mulligan churn.
-  - Slower in unpruned, gi7 and gi12 (T5 -> T6): same kept hand; the wider fetch menu changes a T2/T3 land/fetch
-    choice at b10 -- budget dilution in the unpruned arm.
+  - Slower in unpruned, gi7 and gi12 (T5 -> T6): same kept hand; the wider menus change a T2/T3 land/fetch choice
+    at b10 -- budget dilution in the unpruned arm.
+  A fetch-only arm (`MTG_UNPRUNE=fetch`) is running to isolate the hold (`build/scratch/keepmana/fetchab/fo.*`).
   No line that needs the hold appeared. Verdict: crack-on-play stays (reviewed answer for this list).
