@@ -251,6 +251,12 @@ goldfish); Tourach's 2HG "target opponent" fixed to players[1].
 
 - **5a** (2026-12-04, commit ceb626a6c tree): `MTG_FLAG_NONCONV` d3 b50 200 games seed 2002 -> 0 `[nonconv]`;
   `MTG_FD_ORACLE` d5 b20 200 games seed 3003 (full-depth commit-the-line is always on) -> 0 `[fd-diverge]`. Clean.
+- **5b multi-depth read-out** (the accepted GT at 3cbae0570, every row pooled by game count): **d0 6.428** (10,000
+  games), **d3 5.876** (225), **d5 5.811** (1,600), **2HG d5 6.248** (400). Search buys ~0.6 turn over the greedy d0;
+  d3 and d5 are within noise of each other at these sizes (overnight d3 5.864 vs d5 5.74-5.87 on 125 / 300-game rows),
+  so the d5 play setting is not starved. Spread across d5 rows (5.68-6.04) is seed-block noise: the high smoke rows
+  (d3 6.12, d5 6.04) share seed 1001, and the regression rows on 2002 are the low pair (5.66 / 5.68). No outlier row to
+  chase.
 - **5c2** `leaf_tiebreak_check.py`: 12,000 paired games, 19 changed (0.158%), net -11 (half A -9, half B -2;
   both halves say the tie-break HELPS) -> NO SIGN AT THIS SAMPLE; the larger `--blocks 24` re-run:
   **`--blocks 24` (2026-12-04, at f61a98b9f = prune + Blood wiring + Vapors/Divinity amendment; Release binary,
