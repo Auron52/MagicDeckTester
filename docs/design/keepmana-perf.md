@@ -140,7 +140,9 @@ Measured from `[eyetrace]` (real games only) and the on vs noexc arms:
 
 ## Smoke
 
-(pending)
+`THREADS=5 MTG_PGO=0`, Release `92494f04b`, makespan 72m51s. Scenarios 698/698 pass. Rows: 266 pass, 5 fail. The 5
+failures are exactly the expected pre-existing movers: the 4 Gods rows (gods d0/d3/d5, gods2hg d5) and Cyclone d5
+s1001. Keep Mana is not in the suite, and every other row is byte-identical. No GT was accepted.
 
 ## d8 b0 recovery
 
