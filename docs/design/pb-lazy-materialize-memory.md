@@ -64,6 +64,17 @@ append in `SolveWithLookahead` already consumes the view (`CandSeq cands`) or ma
 consumers that index the whole list: the EDF combo shortcut, the Soulstoke HOLD twins, the combat-pin share, the
 put-bounce / ETB-counter / Summit folds); that is the same path the list took before whenever the pass was present.
 
+### 3.1 The second site: the put-bounce fold materialised for nothing
+
+With only the idle append fixed, the repro still blew up (section 5.3): the same 8,239,796-entry list was now
+materialised one step later, by `SolveWithLookahead`'s put-bounce fold (`PutBounceFold::Build`, attack mode). The host
+materialised whenever `pin_fold_here` (some candidate carries a combat pin) was set -- and Merfolk Turns' Prophets
+SACRIFICE variants (`prophets_sac_choice`) are combat pins. But `Build` reads the list only beside the combat-pin
+share's map `cp_base_of` (one entry per candidate) and returns at once when that map's size differs from the list's;
+the map is filled only by the share (land-search decks with a pinned variant), which materialises the list itself
+before it fills the map. So without the map the materialisation bought nothing, and with it the materialisation was a
+no-op. FSLineWin's twin (`BuildMasked`) is gated on `state.deck_has_land_search` already.
+
 ## 4. The fix
 
 * `AppendSwlIdlePass(state, is_pre_combat, candidates)`: `SolveWithLookahead`'s append, unchanged, without the
@@ -71,6 +82,8 @@ put-bounce / ETB-counter / Summit folds); that is the same path the list took be
 * `FSLineWin`: the same append onto the real list, then `PbLazyOrderAppendReal` extends the list's `CandOrder` with
   the appended entries' full-list indices (`FullOf(li) = li + P`), so they follow every ordered position, as the
   materialised list appends them. An empty perm is the identity and needs nothing.
+* The put-bounce fold materialises only when `cp_base_of` is non-empty (section 3.1), i.e. never in practice: Build's
+  inputs and result are unchanged.
 * Test hook `TurnSolver::IdlePassAppendViewForTest` and three unit tests on the Ulamog cast-trigger fan fixture: the
   lazy view after the append equals the eager list after the append index for index (pre- and post-combat), the pass
   is present, `land_decided`, after every clone, and the layout is still lazy afterwards; a list that already holds
@@ -114,5 +127,19 @@ traced), so the idle append is 93% of every on-demand materialisation in goldfis
 0.35 GB. So goldfish runs through the same defect thousands of times per few hundred games, but in this sample the
 fans stay below ~10K entries (tens of MB at most); the multi-million fans need control mode's never-attacking,
 fifteen-turn Merfolk boards.
+
+### 5.3 The repro after fix part 1 (idle append only): the blow-up moved to the put-bounce fold
+
+Control-mode freeze tree + part 1 (`.claude/worktrees/pb-lazy-mat-ctrl`, Release), both quarantined games in one
+batch, 2 threads, cap 8 GB: RSS <= 0.2 GB for 40 s, then 0.5 -> 2.0 -> 3.0 -> 3.9 -> 4.8 -> 5.9 -> 7.2 -> 8.4 -> 9.7 GB
+in 8 s, abort at ~50 s. Trace: 63 materialisations, ALL from the put-bounce fold line, the last `lazy=8239796
+real=554` (the 554 real entries = the 552 plus the pass and its twin). Hence part 2 (section 3.1).
+
+### 5.4 Goldfish identity, control-mode tree, part 1
+
+`ident.json` on the frozen binary vs the control-mode tree + part 1: **9 of 9 jobs, 729 of 729 games byte-identical**
+(`.wins`: game index, win turn, play digest). On-demand materialisations 15,011 -> 1,128 (idle append 13,990 -> 0;
+the put-bounce fold line took 968 of the rest, largest 1,272 -- part 2 removes those). Peak RSS 0.35 -> 0.37 GB
+(sampling noise; 2 threads).
 
 ## 6. Open items

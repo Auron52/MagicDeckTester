@@ -6,6 +6,28 @@ job/min) held all 4 slots, with true-1v1 (2 slots) and the duel worktree build (
 ahead of every job below. Polling that queue from an 90K-context agent for 8-12 h is the "idling agent" cost the
 250K rule warns about, so the whole validation runs unattended and writes its own markers.
 
+## UPDATE 11:05 UTC (read first; supersedes the 07:45 note below)
+* **Fix part 1 alone did NOT stop the repro.** ctrl_after (control tree + part 1): RSS <= 0.2 GB for 40 s, then 0.5 ->
+  9.7 GB in 8 s, abort ~50 s. All 63 materialisations came from SolveWithLookahead's PUT-BOUNCE FOLD line
+  (`if (pin_fold_here && ... PutBounceFoldOn()) PbLazyMaterialize(...)`): Prophets sacrifice pins arm pin_fold_here,
+  but `PutBounceFold::Build` returns at once unless `cp_base_of` (the combat-pin share's map, land-search decks only)
+  matches the list, and the share materialises before filling it. **Part 2** guards that materialisation with
+  `&& !cp_base_of.empty()` (`build/scratch/pb-lazy-mat/patch/apply2.py`). Doc section 3.1 / 4 / 5.3 / 5.4 written.
+* Part 2 is COMMITTED on the branch (written via a temporary index, because the fix worktree's build was running);
+  the fix worktree's FILE gets it from `chain_shared2.sh` once `build_fix.DONE` exists. After that, `git -C
+  .claude/worktrees/pb-lazy-mat status` must be clean (if it shows the index differing, `git -C ... reset -q`, a mixed
+  reset that touches no file).
+* Patch-1 goldfish identity (control tree): 729/729 games byte-identical; materialisations 15,011 -> 1,128.
+* Running (lane congested again: 5 ctrl-perf jobs + 2 duel jobs ahead):
+  - `chain_shared.sh` (fix build [~300/406] since 08:16; then unit + ident base + ident fix (part 1) -> ident_compare.txt, SHARED_DONE)
+  - `chain_shared2.sh` (waits build_fix.DONE; applies part 2 to the fix worktree file; incremental build -> S/fix2;
+    unit_fix2.log; ident_fix2; compare vs ident_base -> ident2_compare.txt; SHARED2_DONE / SHARED2_STOPPED)
+  - `chain_ctrl2.sh` (control tree, part 1+2 already applied: incremental build -> S/ctrlfix2; ctrl_after2 (THE repro
+    after the full fix: peak RSS, finishes?), identc_ctrlfix2 vs identc_frozen -> identc2_compare.txt; CTRL2_DONE)
+* Remaining: read ctrl_after2 (does each game finish, peak RSS, wall; if ANOTHER line materialises the 8.2M list, fix
+  that site the same way: find the consumer, show the list is not needed or read it through the view), ident2_compare
+  (expect 0 differ), identc2_compare, unit_fix2.log ("Idle pass on a lazy list" cases pass); fill doc 5.5+ and 6; push.
+
 ## UPDATE 07:45 UTC (read first)
 * The lane moved faster than feared: ctrl build DONE rc 0 at 06:37 (so the patch COMPILES; mtg target only, the unit
   test file is not built yet); `identc_frozen` DONE (goldfish scan on the frozen binary, written into doc section 5.2:
