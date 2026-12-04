@@ -5715,7 +5715,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         if (!w) { return {}; }
         return { w->card.m_number, w->card.m_name.str(), w->loyalty_activated_this_turn };
     };
-    auto log_loyalty_if_fired = [&](const WalkerBefore& b, int ability_index)
+    auto log_loyalty_if_fired = [&](const WalkerBefore& b, int ability_index, int chosen_x = 0)
     {
         if (!m_logger || b.number == 0 || b.was_active) { return; }
         const Permanent* after = find_walker(b.number, "");
@@ -5724,7 +5724,13 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         std::string text = "loyalty";
         if (d && ability_index >= 0
             && ability_index < static_cast<int>(d->params.loyalty_abilities.size()))
-        { text = "loyalty " + LoyaltyAbilityText(d->params.loyalty_abilities[ability_index]); }
+        {
+            text = "loyalty " + LoyaltyAbilityText(d->params.loyalty_abilities[ability_index]);
+            // Liliana of the Dark Realms' searched -3 mode / +1 pick (empty for every other ability).
+            const auto& lab = d->params.loyalty_abilities[ability_index];
+            if (lab.effect == "swamps_pump_or_shrink_target" || lab.effect == "search_swamp_to_hand")
+            { text += LoyaltyChoiceSuffix(lab, chosen_x); }
+        }
         text += after ? " (loyalty now " + std::to_string(after->loyalty) + ")"
                       : " (loyalty 0 -> graveyard)";
         m_logger->LogAbility(b.number, b.name, text);
@@ -8705,7 +8711,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             const PaidExileCastScope chandra_host(&chandra_cast);
             ApplyLoyaltyAbility(state, state.active_player_index, a.sac_source_id, a.loyalty_ability,
                                 a.enchant_target, a.tutor_target, a.ponder_keep == 1, a.chosen_x - 1);
-            log_loyalty_if_fired(b, a.loyalty_ability);
+            log_loyalty_if_fired(b, a.loyalty_ability, a.chosen_x);
         }
         else if (a.kind == Action::Kind::GarthActivate)
         {

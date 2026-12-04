@@ -14825,6 +14825,9 @@ static bool SeqWalkProvablyShort(const GameState& state, const std::vector<Actio
         board_bonus += std::max(0, d->params.land_tap_bonus);
         if (p.controller_index == me && !p.tapped && p.card.IsLand()) { ++untapped_lands; }
     }
+    // Liliana of the Dark Realms' emblem: a player-held land-tap bonus no permanent carries ({B}{B}{B} more per
+    // own Swamp). A put land may be a Swamp, so it is priced at the full bonus (an upper bound, never under).
+    if (state.players[static_cast<std::size_t>(me)].swamp_bbbb_emblem) { board_bonus += 3; }
     // A fetched land must be audited too (it is then a 1-mana basic-template land).
     if (puts > 0)
     {
@@ -36920,10 +36923,27 @@ enum : uint64_t {
     kActTapSubtypeLive = 227,
     // Westvale Abbey (Clerics E): an untapped FRONT-face Abbey whose {5} is affordable -- floor(own creatures / N)
     // in bits 40+, so "cast the fifth creature, then transform" and a second Abbey's transform re-arm site 9.
-    kActTapSacTransform = 228
+    kActTapSacTransform = 228,
+    // Liliana of the Dark Realms (-6): the player now holds the "Swamps tap for {B}{B}{B}{B}" emblem and has an
+    // untapped Swamp -- board-level (no permanent carries it, and the -6 usually bins her), so the emblem's first
+    // appearance opens site 9 and the rest of the main can spend the new mana (SwampEmblemManaKey).
+    kActSwampEmblemMana = 229
 };
 inline uint64_t ActKey(int m_number, uint64_t ability)
 { return (static_cast<uint64_t>(static_cast<uint32_t>(m_number)) << 8) | ability; }
+
+// kActSwampEmblemMana: present while `controller` holds Liliana of the Dark Realms' emblem AND controls an
+// untapped Swamp (the emblem has mana to give this phase). Absent for every player without the emblem.
+static std::optional<uint64_t> SwampEmblemManaKey(const GameState& state, int controller)
+{
+    if (!state.players[static_cast<std::size_t>(controller)].swamp_bbbb_emblem) { return std::nullopt; }
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index == controller && !q.tapped && q.card.IsLand() && LandHasSubtypeNow(state, q, "Swamp"))
+        { return ActKey(0, kActSwampEmblemMana); }
+    }
+    return std::nullopt;
+}
 
 static std::optional<uint64_t> SelfGyCastKey(const GameState& state, int controller)
 {
@@ -37585,6 +37605,7 @@ std::vector<uint64_t> TurnSolver::SnapshotActivatableAbilities(const GameState& 
         CollectActivationKeys(state, ctrl, p, total_cache, out);
     }
     if (const auto key = SelfGyCastKey(state, ctrl)) { out.push_back(*key); }
+    if (const auto key = SwampEmblemManaKey(state, ctrl)) { out.push_back(*key); }
     // A companion moved from outside the game into hand is a new same-main
     // option. The selected copy keeps its number there; an ordinary main-deck
     // Kaheera or an unselected wish copy never carries this key.
@@ -37706,6 +37727,8 @@ bool TurnSolver::PostEntryActivationPending(const GameState& state,
         }
     }
     if (const auto key = SelfGyCastKey(state, ctrl))
+    { if (!std::binary_search(pre_plan_keys.begin(), pre_plan_keys.end(), *key)) { return true; } }
+    if (const auto key = SwampEmblemManaKey(state, ctrl))
     { if (!std::binary_search(pre_plan_keys.begin(), pre_plan_keys.end(), *key)) { return true; } }
     for (const Card& c : state.players[ctrl].hand)
     {
@@ -42253,7 +42276,12 @@ static int OptimisticTurnMana(const GameState& state)
         if (d && !p.loyalty_activated_this_turn && p.loyalty > 0)
         {
             for (const auto& ab : d->params.loyalty_abilities)
-            { if (ab.effect == "untap_land_animate") { return kNoManaCeiling; } }
+            {
+                if (ab.effect == "untap_land_animate") { return kNoManaCeiling; }
+                // LILIANA OF THE DARK REALMS (-6: Swamps tap for {B}{B}{B}{B}): the same precedent -- an
+                // unactivated walker that can pay the -6 can make every untapped Swamp worth three more this phase.
+                if (ab.effect == "emblem_swamps_tap_bbbb" && p.loyalty >= -ab.delta) { return kNoManaCeiling; }
+            }
         }
         // SAC-FOR-MANA (Treasure token / Lotus Bloom / Black Lotus). AvailableManaPool deliberately
         // does NOT count these -- they are modelled as an ACTION (Kind::SacForMana), not a source --
@@ -53700,6 +53728,59 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     { if (q.controller_index == state.active_player_index && q.card.IsLand()) { ++lands; } }
                     ev = lands * ab.amount * DMG * std::max(0, ExpectedAttacks(state) - 1);
                     if (ev <= 0) { ev = 1; }
+                }
+                else if (ab.effect == "search_swamp_to_hand")
+                {
+                    // Liliana of the Dark Realms +1 (SpellEffects.h, PerformLandSearch to hand). The PICK is searched:
+                    // one action per distinct legal pick (LandSearchPicks -- interchangeable basics are one pick),
+                    // chosen_x = pick + 1. Legal with no Swamp in the library (it searches, fails, shuffles), so the
+                    // fail-to-find action is always offered (chosen_x 0, the front -- of an empty list). HUMAN
+                    // PLAY: one action; the pick is the tutor_etb prompt at resolution. Ordering score only.
+                    const int n_picks = HumanPlayActive() ? 0 : static_cast<int>(
+                        LandSearchPicksMemo(state, state.active_player_index, SwampToHandSearchSpec()).size());
+                    for (int k = 0; k < std::max(1, n_picks); ++k)
+                    {
+                        Action a;
+                        a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
+                        a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number;
+                        a.loyalty_ability = li; a.chosen_x = n_picks > 0 ? k + 1 : 0;
+                        a.eval = n_picks > 0 ? DMG / 3 : 1; a.is_noncreature = true;
+                        actions.push_back(std::move(a));
+                    }
+                    continue;
+                }
+                else if (ab.effect == "swamps_pump_or_shrink_target")
+                {
+                    // Liliana of the Dark Realms -3: TARGET (any creature, either side; enchant_target) x MODE
+                    // (chosen_x 1 = +X/+X, 2 = -X/-X), every combination enumerated -- no value gate on either axis
+                    // (a -X on our own creature can feed a death trigger or undying). X = own Swamps at resolution.
+                    // HUMAN PLAY: one representative target per mode; the full legal set is asked at resolution.
+                    // Ordering score only: +X on a body that can attack is X damage, everything else 1.
+                    const int x = CountControlledSwamps(state, state.active_player_index);
+                    for (const Permanent& q : state.battlefield)
+                    {
+                        if (!q.card.IsCreature() && !q.is_animated) { continue; }
+                        for (int mode = 1; mode <= 2; ++mode)
+                        {
+                            Action a;
+                            a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
+                            a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number;
+                            a.loyalty_ability = li; a.enchant_target = q.card.m_number; a.chosen_x = mode;
+                            a.eval = (mode == 1 && q.controller_index == state.active_player_index
+                                      && CanAttackFull(q, state.battlefield, state.active_player_index))
+                                   ? std::max(1, x * DMG) : 1;
+                            a.is_noncreature = true;
+                            actions.push_back(std::move(a));
+                        }
+                        if (HumanPlayActive()) { break; }
+                    }
+                    continue;
+                }
+                else if (ab.effect == "emblem_swamps_tap_bbbb")
+                {
+                    // Liliana of the Dark Realms -6: every own Swamp taps for three more from now on. Ordering score
+                    // only (the rollout prices the mana and the walker's death).
+                    ev = std::max(1, 3 * DMG * CountControlledSwamps(state, state.active_player_index));
                 }
                 else if (ab.effect == "add_red_mana") { ev = ab.amount * DMG; }
                 else if (ab.effect == "emblem_spell_cast_damage") { ev = ab.amount * 3 * DMG; }
@@ -101077,6 +101158,8 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
                 // tokens under a haste Equipment (kActLoyaltyTokenContinuation): the continuation that
                 // spends them is SEARCHED (bp_choice variants), never an unchallengeable front pick.
                 if (eff == "untap_land_animate") { mask |= 1 << 9; }
+                // Liliana of the Dark Realms -6: the emblem's {B}{B}{B}{B} Swamps (kActSwampEmblemMana).
+                if (eff == "emblem_swamps_tap_bbbb") { mask |= 1 << 9; }
                 if ((eff == "beast_token_33" || eff == "wurm_tokens_per_land")
                     && OwnHasteEquipmentOnBattlefield(state, state.active_player_index)) { mask |= 1 << 9; }
                 // Garruk -3's draws arm the hand-entry breakpoint (site 10) at section level; marked so
@@ -101084,7 +101167,9 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
                 // tap-draw clause below; the auras gi428 lesson).
                 // Jared Carthalion's -6 (regrow_multicolored: a multicolored card back to hand, plus a draw
                 // when it was all five colours) is the same class: a trailing activation that puts cards in hand.
-                if ((eff == "draw_greatest_power" || eff == "regrow_multicolored")
+                // Liliana of the Dark Realms +1 is the same class: the fetched Swamp enters the hand (EnterHand(Tutor)),
+                // so the land drop it makes possible is reached by a searched continuation.
+                if ((eff == "draw_greatest_power" || eff == "regrow_multicolored" || eff == "search_swamp_to_hand")
                     && BpPutInHandEnabled() && BpHandEntryEnabled()) { mask |= 1 << 10; }
             }
         }
@@ -118795,6 +118880,9 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         { Fold(k, 0xC4AD2); Fold(k, static_cast<uint64_t>(p.emblem_spell_cast_damage)); }
         if (p.emblem_team_pump > 0)
         { Fold(k, 0xE3B1E); Fold(k, static_cast<uint64_t>(p.emblem_team_pump)); }
+        // Liliana of the Dark Realms' emblem: every own Swamp taps for {B}{B}{B}{B} from now on. Folded only
+        // when held -> byte-identical for every deck with no such emblem.
+        if (p.swamp_bbbb_emblem) { Fold(k, 0x5BBB4); }
         // Hollow One cycle/discard-count: identical shape and reasoning again -- future-determining
         // only for a SAME-TURN cast that reads it, gated on the hand actually holding a
         // cost_less_per_cycle_or_discard card AND the count being nonzero, so every deck without
@@ -147536,8 +147624,12 @@ static std::string LineSummaryOfPlan(const TurnSolver::Plan& p, const GameState*
         // not listed in the history").
         else if (a.kind == Action::Kind::ActivateLoyalty)
         {
+            const CardDefinition* ld = CardDatabase::Instance().Lookup(a.card_name.str());
+            const bool lin = ld != nullptr && a.loyalty_ability >= 0
+                          && a.loyalty_ability < static_cast<int>(ld->params.loyalty_abilities.size());
             cast_names.push_back(LoyaltyActionLabel(a.card_name.str(), a.loyalty_ability)
-                                 + (a.chosen_x > 0 ? " (" + std::to_string(a.chosen_x - 1) + ")" : std::string()));
+                                 + (lin ? LoyaltySummaryChoiceSuffix(ld->params.loyalty_abilities[a.loyalty_ability], a.chosen_x)
+                                        : (a.chosen_x > 0 ? " (" + std::to_string(a.chosen_x - 1) + ")" : std::string())));
         }
         else if (a.kind == Action::Kind::AttachAllEquipment)
         { cast_names.push_back(a.card_name + ": attach all Equipment"); }
@@ -150188,7 +150280,7 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                     // rides the description or the dedup would fold every count onto the first.
                     const std::string desc =
                         LoyaltyAbilityText(adef->params.loyalty_abilities[a.loyalty_ability])
-                        + (a.chosen_x > 0 ? " -- " + std::to_string(a.chosen_x - 1) + " Forest(s)" : std::string());
+                        + LoyaltyChoiceSuffix(adef->params.loyalty_abilities[a.loyalty_ability], a.chosen_x);
                     addSub(a.card_name + " " + desc, a.card_name + " ability", desc,
                            a.card_name, "loyalty");
                 }

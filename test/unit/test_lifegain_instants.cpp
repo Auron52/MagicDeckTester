@@ -264,8 +264,8 @@ TEST_CASE("ApplyCastLifegain: Rest for the Weary reads the landfall condition AS
         GameState s = BoardWithSpell("Rest for the Weary");
         PutLi(s, "Forest", 70, /*controller=*/1).entered_this_turn = true;
         OnLandEntered(s, 1, 70, nullptr);
-        CHECK(s.players[1].land_entered_this_turn);
-        CHECK_FALSE(s.players[0].land_entered_this_turn);
+        CHECK(static_cast<bool>(s.players[1].land_entered_this_turn));
+        CHECK_FALSE(static_cast<bool>(s.players[0].land_entered_this_turn));
         ApplyCastLifegain(s, 0, rw);
         CHECK(s.players[0].life_gained_this_turn == 4);
     }
@@ -306,7 +306,7 @@ TEST_CASE("Rest for the Weary: a land that entered and LEFT still counts (ruling
     for (const Card& c : s.players[0].hand) { if (c.m_number == 101) { sanctuary_in_hand = true; } }
     REQUIRE(sanctuary_in_hand);
     REQUIRE(s.players[0].lands_played_this_turn == 0);
-    CHECK(s.players[0].land_entered_this_turn);
+    CHECK(static_cast<bool>(s.players[0].land_entered_this_turn));
     CHECK(LandEnteredAndGoneThisTurn(s, 0));
     CHECK(LandEnteredUnderControlThisTurn(s, 0));
 

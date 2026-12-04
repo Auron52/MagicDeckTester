@@ -19019,11 +19019,34 @@ inline std::string LoyaltyAbilityText(const CardParams::LoyaltyAbilityParam& ab)
         ab.effect == "beast_token_33"          ? "create a 3/3 green Beast" :
         ab.effect == "draw_greatest_power"     ? "draw cards equal to the greatest power among your creatures" :
         ab.effect == "wurm_tokens_per_land"    ? "create a 6/6 green Wurm for each land you control" :
+        ab.effect == "search_swamp_to_hand"    ? "search your library for a Swamp card, put it into your hand" :
+        ab.effect == "swamps_pump_or_shrink_target"
+                                               ? "target creature gets +X/+X or -X/-X (X = Swamps you control)" :
+        ab.effect == "emblem_swamps_tap_bbbb"  ? "emblem: Swamps you control tap for {B}{B}{B}{B}" :
         ab.effect == "exile_all_opponent_artifacts_creatures"
                                                ? ("at " + std::to_string(ab.amount)
                                                   + "+ life over starting: exile Ajani and your opponents' artifacts and creatures") :
                                                  ab.effect;
     return (ab.delta >= 0 ? "+" : "") + std::to_string(ab.delta) + ": " + what;
+}
+
+// The searched SUB-CHOICE an ActivateLoyalty action pins in Action::chosen_x (0 = none), as a human reads it:
+// Nissa -8's Forest count, Liliana of the Dark Realms -3's mode, her +1's pick. Part of the viewer's decision
+// description (so the dedup cannot fold two choices onto one) and of the plan summary.
+inline std::string LoyaltyChoiceSuffix(const CardParams::LoyaltyAbilityParam& ab, int chosen_x)
+{
+    if (chosen_x <= 0) { return std::string(); }
+    if (ab.effect == "swamps_pump_or_shrink_target") { return chosen_x == 2 ? " -- -X/-X" : " -- +X/+X"; }
+    if (ab.effect == "search_swamp_to_hand") { return " -- pick " + std::to_string(chosen_x - 1); }
+    return " -- " + std::to_string(chosen_x - 1) + " Forest(s)";   // Nissa -8 (the only other pinned count)
+}
+// The plan-summary form: Liliana's choices read as above; every other pinned count keeps its historic " (n)".
+inline std::string LoyaltySummaryChoiceSuffix(const CardParams::LoyaltyAbilityParam& ab, int chosen_x)
+{
+    if (chosen_x <= 0) { return std::string(); }
+    if (ab.effect == "swamps_pump_or_shrink_target" || ab.effect == "search_swamp_to_hand")
+    { return LoyaltyChoiceSuffix(ab, chosen_x); }
+    return " (" + std::to_string(chosen_x - 1) + ")";
 }
 
 // "<walker>: <printed ability>", or the bare walker name when the index is out of range (a
@@ -19043,6 +19066,26 @@ inline bool NissaAnimateTargetLegal(const GameState& s, int controller, const Pe
 inline void ResolveUntapLandAnimate(GameState& s, int controller, int target_number, int counters);
 inline int  ResolveFetchForestsTapped(GameState& s, int controller, int count);
 inline int  GreatestPowerAmongOwnCreatures(const GameState& s, int controller);
+inline int  SweepZeroToughnessSba(GameState& state, const char* why);   // defined below (default arg there)
+// Liliana of the Dark Realms: "the number of Swamps you control" (the Swamp SUBTYPE, read now -- an islandized
+// Swamp is no Swamp) and the +1's search spec ("a Swamp card" to hand, then shuffle).
+inline int CountControlledSwamps(const GameState& s, int controller)
+{
+    int n = 0;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index == controller && q.card.IsLand() && LandHasSubtypeNow(s, q, "Swamp")) { ++n; }
+    }
+    return n;
+}
+inline LandSearchSpec SwampToHandSearchSpec()
+{
+    LandSearchSpec spec;
+    spec.count   = 1;
+    spec.to_hand = 1;
+    spec.subtype = SubtypeRegistry::Instance().Id("Swamp");
+    return spec;
+}
 
 // `count` (default -1 = every legal card): the searched COUNT of an "any number" ability (Nissa's -8:
 // Forests to put). Both callers pass Action::chosen_x - 1, so an action with no pinned count (chosen_x 0)
@@ -19070,7 +19113,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         || ability_index >= static_cast<int>(d->params.loyalty_abilities.size())) { return; }
     const CardParams::LoyaltyAbilityParam& ab = d->params.loyalty_abilities[ability_index];
     Permanent& w = state.battlefield[wi];
-    if (ab.effect == "damage_target_creature")
+    if (ab.effect == "damage_target_creature" || ab.effect == "swamps_pump_or_shrink_target")
     {
         bool legal = false;
         for (const Permanent& p : state.battlefield)
@@ -19454,6 +19497,62 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         for (const Permanent& q : state.battlefield)
         { if (q.controller_index == controller && q.card.IsLand()) { ++lands; } }
         CreateTokens(state, controller, lands, ab.amount, ab.amount, {"Wurm"}, "G");
+    }
+    else if (ab.effect == "search_swamp_to_hand")
+    {
+        // Liliana of the Dark Realms +1: "Search your library for a Swamp card, reveal it, put it into your hand,
+        // then shuffle." The shared land search (to HAND through EnterHand(Tutor), which arms the put-in-hand
+        // breakpoint; the shuffle runs on a fail-to-find too, CR 701.19b). `count` is the SEARCHED pick
+        // (Action::chosen_x - 1; -1 = the provider's front); human play asks it through the tutor_etb prompt.
+        // "Reveal" is inert vs the passive opponent.
+        PerformLandSearch(state, controller, SwampToHandSearchSpec(), d->card.m_name.str(), count, " +1");
+    }
+    else if (ab.effect == "swamps_pump_or_shrink_target")
+    {
+        // Liliana of the Dark Realms -3: "Target creature gets +X/+X or -X/-X until end of turn, where X is the
+        // number of Swamps you control." Any creature on either side (searched elk_target; human: the board
+        // click over the full legal set). The MODE is the searched `count` (chosen_x - 1: 0 = +X, 1 = -X; an
+        // unpinned -1 reads +X) -- by the rules chosen on resolution, which is the same thing in a goldfish
+        // (nothing happens between activation and resolution). X is counted AT RESOLUTION. A target that is gone
+        // is not affected (the cost is paid). A -X that takes toughness to 0 dies at once through the shared
+        // zero-toughness SBA sweep, which routes each death through OnCreatureDies (undying, death triggers).
+        int pick = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            const Permanent& q = state.battlefield[i];
+            if (q.card.m_number == elk_target && (q.card.IsCreature() || q.is_animated)) { pick = i; break; }
+        }
+        const bool shrink = count == 1;
+        pick = human_target(ab_sign, shrink ? "given -X/-X until end of turn (X = Swamps you control)"
+                                            : "given +X/+X until end of turn (X = Swamps you control)",
+                            [](const Permanent& q) { return q.card.IsCreature() || q.is_animated; }, pick);
+        if (pick >= 0)
+        {
+            const int x = CountControlledSwamps(state, controller);
+            Permanent& q = state.battlefield[pick];
+            q.temp_power_bonus += shrink ? -x : x;
+            q.temp_tough_bonus += shrink ? -x : x;
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "ability",
+                              d->card.m_name.str() + " -3: " + q.card.m_name.str() + " gets "
+                              + (shrink ? "-" : "+") + std::to_string(x) + "/" + (shrink ? "-" : "+")
+                              + std::to_string(x) + " until end of turn");
+            }
+            if (shrink && x > 0) { SweepZeroToughnessSba(state, "Liliana of the Dark Realms -3"); }
+        }
+    }
+    else if (ab.effect == "emblem_swamps_tap_bbbb")
+    {
+        // Liliana of the Dark Realms -6: "You get an emblem with 'Swamps you control have {T}: Add {B}{B}{B}{B}.'"
+        // Player::swamp_bbbb_emblem, read by the global land-tap bonus (ForEachLandTapBonus: each own Swamp adds an
+        // additional {B}{B}{B} to its own {B}). The -6 from exactly 6 bins her (the loyalty-death check below).
+        state.players[controller].swamp_bbbb_emblem = true;
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "ability",
+                          d->card.m_name.str() + " -6: emblem -- Swamps you control tap for {B}{B}{B}{B}");
+        }
     }
     else if (ab.effect == "kavu_token")
     {
@@ -22181,7 +22280,14 @@ inline int SweepZeroToughnessSba(GameState& state, const char* why = "a lord lef
     }
     FireUnearthedLeaves(state, unearth_left);
     for (const Dead& d : died)
-    { OnCreatureDies(state, d.controller, d.card, d.was_token, d.minus, nullptr, d.total, d.owner); }
+    {
+        OnCreatureDies(state, d.controller, d.card, d.was_token, d.minus, nullptr, d.total, d.owner);
+        // Massacre Wurm ("whenever a creature an opponent controls dies, that player loses 2"): every other
+        // death site fires it beside OnCreatureDies, and this sweep did not (a Liliana of the Dark Realms -X
+        // kill, a lord leaving). FireOppCreatureDies counts only watchers the dead creature's controller does
+        // not control; param-gated, so a game with no such watcher is unchanged.
+        FireOppCreatureDies(state, d.controller);
+    }
     return static_cast<int>(died.size() + unearth_left.size());
 }
 
@@ -37715,6 +37821,20 @@ inline void ForEachLandTapBonus(const GameState& state, int land_ctrl, const Car
         if (!LandTapBonusQualifies(state, sd->params, cols[0], a.controller_index, land_ctrl, ld, land)) { continue; }
         f(cols[0], sd->params.land_tap_bonus);
     }
+    // LILIANA OF THE DARK REALMS' EMBLEM (Player::swamp_bbbb_emblem): "Swamps you control have '{T}: Add
+    // {B}{B}{B}{B}.'" -- a granted mana ability, not a trigger, but tapping the Swamp for it always dominates
+    // tapping it for its own {B} (same tap, strictly more mana), so it is modelled as the Swamp's own {B} plus an
+    // ADDITIONAL {B}{B}{B} on every tap: identical output for a basic Swamp. (A Swamp that also makes another
+    // colour would be over-credited by its other colour + {B}{B}{B}; no such land is in a deck with the emblem.)
+    // Held by a PLAYER, not a permanent, so the board walk above never sees it.
+    if (land_ctrl >= 0 && land_ctrl < static_cast<int>(state.players.size())
+        && state.players[static_cast<std::size_t>(land_ctrl)].swamp_bbbb_emblem)
+    {
+        bool swamp = false;
+        if (land != nullptr) { swamp = LandHasSubtypeNow(state, *land, "Swamp"); }
+        else { for (const std::string& st : ld.card.m_subtypes) { if (st == "Swamp") { swamp = true; break; } } }
+        if (swamp) { f(Color::Black, 3); }
+    }
 }
 
 inline int LandTapBonusOfLand(const GameState& state, const Permanent& land)
@@ -37767,7 +37887,9 @@ inline bool AnyLandTapBonusLive(const GameState& state, int controller)
         if (sd->params.land_tap_bonus_you_only && a.controller_index != controller) { continue; }
         if (LandTapBonusColorsFor(*sd, a).size() == 1) { return true; }
     }
-    return false;
+    // Liliana of the Dark Realms' emblem (ForEachLandTapBonus): held by the player, not on the battlefield.
+    return controller >= 0 && controller < static_cast<int>(state.players.size())
+        && state.players[static_cast<std::size_t>(controller)].swamp_bbbb_emblem;
 }
 
 inline int LandAuraBonusOfLandUncached(const GameState& state, const Permanent& land)

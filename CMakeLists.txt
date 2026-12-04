@@ -704,6 +704,7 @@ add_executable(mtg-test
     test/unit/test_heuristic_defaults_path.cpp
     test/unit/test_black_drain_bodies.cpp
     test/unit/test_black_drain_discard.cpp
+    test/unit/test_black_drain_liliana.cpp
 )
 target_link_libraries(mtg-test PRIVATE mtg-core doctest::doctest)
 # The test target has a large PCH and each concurrent GCC frontend consumed
