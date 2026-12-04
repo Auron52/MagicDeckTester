@@ -17,12 +17,29 @@ Lotus Bloom and a charged Mercadian Bazaar are ready and the plan has a
 red suspend, Feat, and Ponder/Preordain/Personal Tutor. Seed `30183632`
 T4 moves **4→0** APPLY-DROPs, with no oracle gaps/unmodeled/caps; the
 oracle sees 336→350 plans. The three Ponder misses and one Personal Tutor
-miss all clear. Source-matched PGO build is running under the box lock:
-`build/scratch/wf-tarn-bloom-pgo-build.out`. Next: same-binary fitted
-games 181000–185999 off/on, independent 176000–180999 off/on, full
-units and pooled `--both` regression gate; check references and queue-land
-only if no new misses or play regressions, then run fresh games
-186000–190999.
+miss all clear. Source-matched PGO is stamped to source tree
+`9a6da0d51ae806052e6d49adfc5bec0e0d7cb465`. Same-binary fitted
+games 181000–185999 moved **58→54**: exactly four seed `30183632`
+T4 flags removed, zero added. Shipped play was byte-identical at average
+**4.2110**, digest `2b7efe85179dfa88`, and 121586540 search units
+in both arms. Independent games 176000–180999 stayed **27→27** with
+byte-identical actionable signatures, zero gaps/caps, and identical
+shipped play at average **4.2062**, digest `e06b21813a8271e0`,
+116488953 units. The all-worktree reference scan passed **345**
+checkouts/worktrees. The pooled `--both` gate completed **705 jobs** and
+**696 scenarios**: smoke **271 passed, zero failed**, regression **412
+passed, 22 known failed, zero new**. All 22 FAIL lines match the prior
+validated Worldfire gate byte-for-byte. Strict replay of **1032**
+references had zero drift, divergence, enum gap, or contract failure;
+both require-beat references were beaten. The regression unit target
+build/run took **12s**, pooled game batch **20m11s**, full tier wall
+**21m15s**, external wall **21m16s**. Log:
+`build/scratch/wf-tarn-bloom-regression.out`. Per the 2026-12-04 user
+direction, the gate builds only the six-source `mtg-regression-test`
+target; smoke builds no C++ unit target. Next: queue-land after
+target-limited Release build and smoke, then run fresh games
+186000–190999. A separate timing reference records the cost of rebase,
+target-limited Release build, smoke, and full regression.
 
 **Worldfire Ponder-before-Preordain Feat trial (2026-12-04):**
 The prior two-Halberdier payment and fresh ledger landed on shared as
