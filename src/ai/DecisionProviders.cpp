@@ -29299,6 +29299,7 @@ namespace
     const SpiritsProvider        g_spirits;
     const ShadowbornProvider     g_shadowborn;
     const PreventDamageProvider  g_prevent_damage;
+    const BlackDrainProvider     g_black_drain;
     const MazesEndProvider       g_mazes_end;
     const WorldfireProvider      g_worldfire;
     const StorageLandsProvider   g_storage_lands;
@@ -29344,6 +29345,23 @@ std::vector<ManaCost> PreventDamageProvider::PaymentHoldUp(const GameState& s, i
         }
     }
     return {};
+}
+
+bool BlackDrainProvider::OffersDiscardSpellTarget(const GameState& s, const CardDefinition& spell,
+                                                  bool at_opponent) const
+{
+    (void)spell;
+    if (!at_opponent) { return false; }   // our own discard / life loss pays nothing in this list
+    const int me = s.active_player_index;
+    if (OpponentDiscardWatcherCount(s, me) > 0) { return true; }
+    // A watcher still in HAND keeps the cast: a multi-cast plan built from this state may resolve Tourach
+    // first and the discard spell after it in the same main phase (the conservative side of the fold).
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && d->params.opponent_discard_plus_counters > 0) { return true; }
+    }
+    return false;
 }
 
 bool PreventDamageProvider::NoWinLeafPricesOwnLife() const
@@ -32065,6 +32083,11 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // lifegain doubler is exactly what a CritterLifegain / Angels list would plausibly add, which
     // is the class of term this block must not key on.
     bool prevent_damage = false;
+    // BLACK DRAIN (Stage 4a, 2026-12-04): returned just ABOVE `prevent_damage`, which it rode through Vito /
+    // Sanguine Bond. Signature = three params OR'd across THREE different cards, all new in the 2026-12-04
+    // onboarding and carried by no other card: Exquisite Blood (opp_loses_life_gain_that_much), Geralf's
+    // Messenger (etb_target_opp_loses_life), Tourach, Dread Cantor (opponent_discard_plus_counters).
+    bool black_drain = false;
     // SELESNYA LIFEGAIN (GW gain-into-counters ramp). MUST return ABOVE BOTH `stompy` and `critter`
     // -- see SelesnyaLifegainProvider's declaration for the two signatures it had to clear and why
     // the terms below deliberately exclude the Elf-ramp and Craterhoof params this deck also carries.
@@ -32414,6 +32437,9 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
         if (p.noncreature_damage_lifegain || p.land_tap_damage_each_player > 0
             || p.lifegain_target_opp_loses_that_much || p.lifegain_each_opp_loses > 0)
         { prevent_damage = true; }
+        if (p.opp_loses_life_gain_that_much || p.etb_target_opp_loses_life > 0
+            || p.opponent_discard_plus_counters > 0)
+        { black_drain = true; }
 
         // SelesnyaLifegain -- NINE params across EIGHT different cards (Ageless Entity, Nykthos
         // Paragon x2, Accomplished Alchemist, Feed the Clan, Blighted Steppe, Wellwisher, Blossoming
@@ -32961,6 +32987,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Colossus Hammer: above `equipment` and `anti` (see the flag). Its signature is carried by no
     // other deck, so the position is free.
     if (colossus)    { return g_colossus_hammer; }
+    if (black_drain)    { return g_black_drain; }
     if (prevent_damage) { return g_prevent_damage; }
     // SelesnyaLifegain ABOVE BOTH `stompy` and `critter`, and that position is load-bearing twice
     // over -- below EITHER one this deck would silently ride another deck's judgement hooks. It was

@@ -239,6 +239,9 @@ TEST_CASE("Pirates routing: every deck in decks/ resolves exactly as before, Pir
         {"Snow", "Snow"},                     {"Stompy Surprise", "Stompy"},
         {"Burn", "Burn"},                     {"Slivers", "Vial"},
         {"Zombies", "Zombies"},
+        // Black Drain (Stage 4a, 2026-12-04): BlackDrainProvider (derives from PreventDamageProvider, which it rode
+        // through Vito / Sanguine Bond), routed by its own signature just above prevent_damage.
+        {"Black Drain", "BlackDrain"},
         {"Treasure Hunt", "TreasureHunt"},
         // WhiteKnights (adopted 2026-09-26 on the other machine; met this table at the 2026-09-27
         // rebase): the second shipping Knight list, routed by its own signature ABOVE Knights --
