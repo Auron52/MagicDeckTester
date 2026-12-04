@@ -17,6 +17,36 @@ Worktree: `.claude/worktrees/black-drain` (`wip/black-drain`), started 2026-12-0
   lane2 `wip/bd-lane2` (cores 16-31): Exquisite Blood + Sanguine Bond + Geralf's Messenger, then
   removal (GftT / Doom Blade / Bloodchief's Thirst) + Consuming Vapors (rebound).
   Next: second agent per lane, then rebase lane1 onto lane2 here, build, coverage, Stage 4.
+- 2026-12-04 ~11:00 UTC CHECKPOINT (resume here):
+  * Integrated on `wip/black-drain` (this worktree): lane commits cherry-picked (752e1ae97, 2597c37f5,
+    74e4f7cba, removal+Vapors, Liliana) + `7e3c2e424` BlackDrainProvider. Full mtg-test 4601/4601 PASS
+    (before the provider commit; Black Drain + routing tests 22/22 after). Coverage: all cards `full`.
+    Cost audit 788/788 match. Full smoke on the integrated tree: 271/271 byte-identical, play-changed=0
+    (Mill / Creature Giving did not move in smoke).
+  * Stage 4: profile written (`decks/Black Drain/Black Drain.profile.json`, UNCOMMITTED); provider=BlackDrain;
+    cost diag d5 b20 avg 5.93 (200 games), COST_NEUTRAL; discard analysis STATUS_QUO_OK.
+  * 4-bis: rows added to all three tiers in `test/regression_cases.sh` (UNCOMMITTED): smoke/regression/
+    overnight ENTRY shape (Walls copy) + backstops 30091 (regression) / 30081 (overnight), screened from
+    30001..30291 step 10 (59/60 blocks clean; d5 s30101 gi4 = seed 30105 abandoned at 2e6 units, repro 46 s
+    wall / 168 MB / T7 win -- unbudgeted tail, not a hang). Smoke + regression GT ACCEPTED (11 new keys,
+    diff verified). Overnight rows RUNNING (`build/scratch-bd-on.log` on the build volume) -> then
+    `bash test/regression.sh --overnight --accept --deck=blackdrain,blackdrain2hg`, `test/check_gt_logs.py`,
+    commit deck + profile + rows + GT together.
+  * 5d sweep: results in `logs/black-drain/sweep-results.jsonl` (gitignored). Round 1 (seed 71000, one deal --
+    brief bug: single-game `--seed` IS the shuffle seed) 12 games all T5 ties. Round 2 (seeds 72000+gi, gi 0..15):
+    14 of 16 in, all clean (ties except 72009 Claude T5 vs AI T6 = keep-quality weak signal); 72007 / 72015
+    pending. Only flags: COSMETIC -- self-Thoughtseize discard frame labelled discard_context "cost"
+    (ResolveDiscardTargetPlayerSpell never sets NonCleanupDiscardIsEffect); player-target prompt says
+    "takes 0 damage" (Thoughtseize / Hymn / Vapors); rebound shown as kind "suspend"; kicked/unkicked Tourach
+    summaries identical. Verified live: GftT / kicked Thirst / Vapors on own Messenger -> undying re-drain;
+    Vapors rebound + own sac + Vito drain; Exquisite Blood gains; Tourach counters from Hymn, Thoughtseize and
+    the opponent's own cleanup discard; Doom Blade targets only opponent nonblack spawns.
+  * REMAINING (in order): finish sweep -> record `## Claude-play sweep` section; fix the cosmetic labels;
+    5a nonconv / fd-diverge; 5b multi-depth (d0 6.6, d3 5.66-6.14, d5 5.68-6.04 so far); 5c2
+    `scripts/leaf_tiebreak_check.py`; 5h `scripts/audit_viewer_decisions.py` with sweep; 5i discard buckets
+    (author BlackDrainProvider policy; report to USER); `scripts/verify_deck.py --write-ledger`; push queue
+    landing (join -> wait -> rebase -> smoke -> land); watch CI (lane branches' Windows runs were in
+    progress at 10:00 UTC).
 
 ## Deck
 
@@ -37,7 +67,34 @@ USER ruling 2026-10-27 recorded on the entry), Gray Merchant, Vito.
 
 ## Stage 2 -- cards
 
-(filled in as drafts are integrated)
+Integrated on `wip/black-drain` (cherry-picked from the lane branches, conflicts all "keep both"):
+lane2 `8bc326301` Exquisite Blood / Sanguine Bond / Geralf's Messenger; lane1 `6a680e6fd` Divinity /
+Nighthawk / Obliterator / Arena; lane1 `6471db798` Tourach / Thoughtseize / Hymn; lane2 `822433ef2`
+targeted destroy (Go for the Throat, Doom Blade, Bloodchief's Thirst) + Consuming Vapors; lane1
+`a1e574827` Liliana of the Dark Realms. Full mtg-test on the integrated tree: 4601/4601 pass.
+
+| card | tier | model |
+|---|---|---|
+| Sanguine Bond | 1 | Vito's `lifegain_target_opp_loses_that_much` |
+| Exquisite Blood | 3 | `opp_loses_life_gain_that_much`; `FireOppLifeLossWatchers` + drain queue (loop resolves iteratively to opponent <= 0); hook wired at every loss site this list reaches, unwired sites (other decks only) listed in its bracket note -- PROVISIONAL |
+| Geralf's Messenger | 3 | `undying` (OnCreatureDies, +1/+1 placed before ETB), `etb_target_opp_loses_life` 2, enters tapped every entry |
+| Divinity of Pride | 1 | Serra Ascendant `life_threshold_pump_*` 25/+4/+4 (absolute; 2HG team life 30 -> 8/8 from cast) |
+| Vampire Nighthawk | 1 | lifelink modelled; flying / deathtouch inert |
+| Phyrexian Obliterator | 1 | damage-dealt trigger PROVISIONAL deferral (nothing in the list damages it); trample inert |
+| Phyrexian Arena | 2 | `upkeep_draw` / `upkeep_life_loss`, per copy, both upkeep sites |
+| Tourach, Dread Cantor | 2 | `opponent_discard_plus_counters` (fires on the opponent's own cleanup discard), kicker variant, kicked ETB random discard 2 |
+| Thoughtseize / Hymn to Tourach | 2 | shared `OpponentDiscards`; target player searched both ways; Thoughtseize self-target searches our nonland pick |
+| Go for the Throat / Doom Blade | 2 | shared targeted destroy (`destroy_target` + nonartifact / nonblack), death cascade, own targets offered |
+| Bloodchief's Thirst | 2 | MV<=2 unkicked; kicked face uncapped incl. planeswalkers; per-target fan |
+| Consuming Vapors | 3 | target-player edict (our victim searched), gain toughness (LKI), REBOUND (free cast next upkeep) |
+| Liliana of the Dark Realms | 3 | +1 Swamp tutor; -3 +/-X searched mode x every creature; -6 emblem via the land-tap bonus (`Player::swamp_bbbb_emblem`) + site-9 key |
+
+Shared correctness fixes made on the way (move other decks):
+- Targeted-destroy plan signature now keys the target (`#MR`) and destroy runs the shared death cascade
+  -> Mill (Fatal Push, Drown in the Loch).
+- `SweepZeroToughnessSba` now fires `FireOppCreatureDies` (Massacre Wurm drain on an SBA death) ->
+  Creature Giving, only when an opponent creature dies to the sweep.
+- 2c-bis: `DeckUsesSecondMain` now detects "own-targetable destroy/edict + an undying creature".
 
 ### Research finding: the passive opponent HAS a hand (2026-12-04)
 
@@ -55,6 +112,13 @@ only spends a card, mana and life). Thoughtseize's which-nonland pick is auto-re
 passive opponent; disclosed in 6a).
 
 ## Viewer classifications (2c-ter)
+
+All bucket A (reused decision types): discard target player (`target` players-only) + Thoughtseize
+self pick (`discard`); destroy targets (`target` board click, both sides); Vapors player / victim /
+rebound (`target`, `sacrifice`, `free_cast`); Liliana +1 (`tutor_etb`), -3 target (`target`) + mode
+(plan variant). Auto-resolved, disclosed: Thoughtseize's opponent nonland pick (identity fold; inert
+to a passive opponent); Liliana -3 mode chosen at activation rather than resolution (equivalent in a
+goldfish); Tourach's 2HG "target opponent" fixed to players[1].
 
 ## Verification verdicts (Stage 5)
 
