@@ -495,6 +495,18 @@ measured). Output `logs/keepmana/tiebreak_nobr.txt`, per-game `logs/leaf_tiebrea
   this sample. If you still want it, it is a no-cost modelling choice and I would build it behind
   `MTG_KEEPMANA_BUCKET_DISCARD` with a larger bound first.
 
+## 5g -- earliest-win rule miner (2026-12-04, parent; Release 25d043b6e)
+`MTG_DUMP_EWINS=1 MTG_SEARCH_ORDER=1`, d5 b200, `MTG_BOTTOM_ROLLOUTS=0` (mulligan cost off; kept hands differ from
+shipped play), seeds 2002 (688 decisions) and 3003 (672 decisions), each stopped early in a long single-game tail
+(my run; dumps `logs/keepmana/ewins_s2002_partial.jsonl`, `ewins_s3003_partial.jsonl`). Both seeds agree:
+- ORDER rules: none with enough support.
+- INCLUSION: Emrakul -0.52 / -0.49 (cast it; already cast), Nature's Lore / Omnath / Awakening slightly negative;
+  Wilderness Reclamation, Kruphix, Horizon Stone, Kozilek, Ulamog, Search for Tomorrow positive (slower to cast THIS
+  turn) with a small help count -- retention / setup cards whose value is cross-turn; leave to the search (no gate
+  without a confirmed misplay).
+- LAND: Forest first by a wide margin; fetch target Forest over Breeding Pool ~4:1.
+Verdict: nothing to encode; KeepManaProvider stays Generic.
+
 ## Stage 6 -- report (2026-12-04, parent; DRAFT until 5g seed 3003 lands; local branch keepmana-analysis, not pushed)
 1. **Cards implemented:** Horizon Stone, Awakening, Wilderness Reclamation, Omnath, Kruphix's retention re-used (phase
    A: cross-boundary retention + the bank fold, USER-ruled "bank just before any untaps"); Eye of Ugin (Eldrazi {2}
@@ -510,8 +522,8 @@ measured). Output `logs/keepmana/tiebreak_nobr.txt`, per-game `logs/leaf_tiebrea
 4. **Verification:** 5a 0 nonconv (120 g) / 0 fd-diverge (70 g); 5b monotone; 5c the shipped-setting losses are
    budget (leaf eval); 5c2 keep the tie-break default (reduced sample, net -8/1200, gate 2 13/13 recover); 5d 16-game
    Claude-play sweep, all won, 1 flag FIXED, Claude faster in 3 (two root-caused to the static keep rule, one
-   budget); 5e/5f all-gates unpruned audit +0.007 at 1.31x units (shipped narrowing earns its keep); 5g mining (see
-   above; nothing to encode so far); 5h viewer PASS; 5i discard: 3 real labels, 30,686 rollout sheds / 40 g, shed-WORST
+   budget); 5e/5f all-gates unpruned audit +0.007 at 1.31x units (shipped narrowing earns its keep); 5g mining
+   (2 seeds: nothing to encode); 5h viewer PASS; 5i discard: 3 real labels, 30,686 rollout sheds / 40 g, shed-WORST
    bound 0 games changed (no ranking can pay); fetch_hold_review: crack on play (fetch-only unpruned +0.007, churn);
    d0 / leaf evaluation: leaves not low quality.
 5. **6a disclosure:**
