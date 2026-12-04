@@ -351,6 +351,57 @@ compile fixes needed).
   4,787 opponent combats, 5,792 block declarations scored) and was CHEAPER than B here (EE side 1.2 s vs 1.5 s, 36k
   vs 46k units): lines that die are cut early. No need to drop the lookahead's blocks to RulePlan.
 
+## 6b. Gates on dddef8a13 (channel fix + side-thread pool; seventh agent, 2026-12-04)
+
+Binary `build/frozen/duel/ff2713ec727e/mtg` (HEAD:src of dddef8a13), full-core Release build, no compile fixes needed.
+* **Units:** 4425 cases; 2 real failures, both fixed by test renumbering (5442930d4): the Parallax Wave tests in
+  `test_enchanted_evening_lock4.cpp` numbered their spawn bodies 700001+, which `IsSpawnNumber` now reads as duel
+  projections (real spawns count up from 500000). TRAP: the other failures (8 `evasion:*` cases) came from running the
+  FROZEN copy of `mtg-test`: `ResolveHeuristicDefaultsPath` resolves `src/cards/data/cards.json` by walking up from the
+  EXECUTABLE, so a binary under `build/frozen/` reads the PRIMARY checkout's cards.json. Run units from the worktree's
+  own `build/Release/mtg-test` (it passes them). The batch binaries are unaffected (`--cards-json` is explicit and
+  `heuristic_defaults.env` is identical in both trees), but keep it in mind for any frozen-binary run.
+* **Goldfish identity** vs frozen v4 (`build/scratch/duel/identity/new_s6`): 12 / 12 jobs identical (digest, avg,
+  units).
+* **Duel identity** (sharing-gate manifest, 54 duels + 13 solo, `scripts/duel_ident.py`): pool ON vs pool OFF
+  (`MTG_DUEL_THREAD_POOL=0`) **0 differences** (not even units); new vs the exp3 binary 46072c4bd2af: 22 lines differ,
+  ALL in `units` only (every digest, winner, round and life identical): the channel fix changes search work inside the
+  lookahead (a projection the search exiles no longer "ceases to exist"), and this set has no real Wave exile / bounce
+  message, so no play moved.
+* **24-thread RSS probe:** see section 5 (added when it lands).
+
+## 8. Model fixes after exp3 (seventh agent, 2026-12-04; commits 953b4d69d, 6c86d86eb)
+
+Each is a duel-only switch (a thread-local set on a duel side thread after its mulligan; false on every goldfish,
+control and mulligan thread, so goldfish play is unchanged by construction), with a manifest key per side.
+* **(a) Searched land life** (USER ruling 2d; `land_life`: `searched` DEFAULT | `rule`). In a duel the fetchland's
+  land drop fans EVERY target (the provider's `OnPlayFetchWidth` top-1 is skipped), so EE can fetch a basic Forest /
+  Plains instead of Temple Garden; a hand Temple Garden's pay vs tapped is two land options (Blood Sun's
+  `LandShockPayPinned` route); and a FETCHED Temple Garden carries the same pin (`FetchedShockPayPinned`, pin carried
+  to `EnterLand` through `FetchedShockPinScope`; checked on the post-fetch life). It only ADDS options (completeness;
+  "do nothing" untouched). Without the race lookahead (arm B) nothing prices EE's life, so ties keep the old order
+  (pay first); under R the opponent's attacks price it. Known gaps: holding the fetch (saving the 1 life) is not
+  offered at life > 3 (`ConsiderFetchHold`), and a top-of-library (Courser) fetch gets the width but not the pin.
+* **(d) Vexing Devil's choice is the defender's** (USER ruling 2c; `vexing`: `defender` DEFAULT | `rule`; set on the
+  Devil CASTER's side). `DuelDefenderLetsDevilThrough`: the defender declines the 4 damage (the Devil stays a 4/3)
+  when its public board has a Parallax Wave or a creature with power >= 3 or toughness >= 5, OR the round is >= 4, OR
+  taking 4 would leave it at <= 8 life; otherwise the passive rule. The thresholds are the agent's default (open USER
+  question). An opponent model (the other player's choice), not a pick among the searching side's options.
+* **(e) Block prune for obvious cases** (USER ruling 1b; `block_prune`: `on` | `off` DEFAULT, set on the DEFENDING
+  side). LOSSY, so off until the USER decides on the measurement. A side's possible combat tricks are read from its
+  decklist (instant / flash nonland cards with a combat effect: damage, pump, creature removal / bounce / tuck, Boros
+  Charm, flash creatures; Force of Vigor is not one) and judged possible from its untapped lands (alternative costs
+  always payable). With none possible on either side, every declaration that leaves an attacker with a safe single
+  block (the blocker survives: toughness > its combat damage, no deathtouch, not a reflector) unblocked is removed; the
+  finite-budget cap (64) then applies after the prune. Real blocks and the race lookahead's. `[duel-cost] ... prn=<real
+  removed>/<lookahead removed>`.
+* Not built this session: (b) an opponent that DEVELOPS in the lookahead (spec 2.4: the opponent deck's value
+  sidecar / horizon rollout on ONE seeded determinisation of its hidden zones) and (c) the instant-speed response
+  window (plan 6 item 7). Both are larger designs; see the handoff.
+* Unit tests (`test_duel.cpp`): fetch fan + fetched-shock pins with their life outcomes, the hand shock pin, the
+  post-fetch life threshold, flag-off inertness; the Devil's defender rule per clause; the prune's safe / unsafe /
+  trick-possible cases and the trick classifier (Lightning Bolt yes, Force of Vigor no).
+
 ## 7. Next
 
 In order (recommendation; the USER-owned items stay the USER's):
