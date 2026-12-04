@@ -543,3 +543,60 @@ TEST_CASE("Duel Vexing Devil: the defender lets it through mid-to-late, takes th
         CHECK(VexingDevilOpponentTakesDamage(g, 0, 1, 4));
     }
 }
+
+TEST_CASE("Duel block prune: a safe block drops 'no block' only when no trick is possible")
+{
+    EnsureCardsLoaded();
+    GameState a = Fresh(), b = Fresh();
+    Body(a, "Attacker", 1, 3, 3);
+    Body(b, "Wall", 2, 1, 4);     // survives the 3/3 (toughness 4 > 3), does not kill it
+    duel::Project(a, duel::Snapshot(b));
+    const std::vector<int> atk{ Find(a, 1) };
+    const duel::TrickList none;
+    const duel::TrickList pump{ duel::TrickCard{ 1, false } };
+    duel::BlockSearchStats st;
+    {   // off: both declarations (no block first) are resolved
+        duel::SearchBlocks(a, atk, 0, -1, true, nullptr, &st);
+        CHECK(st.cands == 2);
+        CHECK(st.pruned == 0);
+    }
+    {   // on, no tricks on either side: "no block" is removed, the wall blocks
+        const duel::BlockPrune bp{ &none, &none };
+        const ctrlblock::Plan p = duel::SearchBlocks(a, atk, 0, -1, true, nullptr, &st, &bp);
+        CHECK(st.pruned == 1);
+        CHECK(st.cands == 1);
+        REQUIRE(p.by_atk.size() == 1);
+        CHECK(p.by_atk[0].size() == 1);
+    }
+    {   // the attacker's deck has a 1-mana trick but no untapped land: still not possible
+        const duel::BlockPrune bp{ &pump, &none };
+        duel::SearchBlocks(a, atk, 0, -1, true, nullptr, &st, &bp);
+        CHECK(st.pruned == 1);
+        GameState a2 = a;   // one untapped land: the trick is possible, "no block" stays
+        Permanent land;
+        land.card = CardDatabase::Instance().Lookup("Forest")->card;
+        land.card.m_number = 40;
+        land.controller_index = 0;
+        land.owner_index = 0;
+        a2.battlefield.push_back(land);
+        duel::SearchBlocks(a2, atk, 0, -1, true, nullptr, &st, &bp);
+        CHECK(st.pruned == 0);
+        CHECK(st.cands == 2);
+    }
+    {   // an unsafe block (the 3/3 kills a 2/2): nothing is pruned
+        GameState c = Fresh(), d = Fresh();
+        Body(c, "Attacker", 1, 3, 3);
+        Body(d, "Small", 2, 2, 2);
+        duel::Project(c, duel::Snapshot(d));
+        const duel::BlockPrune bp{ &none, &none };
+        duel::SearchBlocks(c, { Find(c, 1) }, 0, -1, true, nullptr, &st, &bp);
+        CHECK(st.pruned == 0);
+    }
+    // the classifier: Lightning Bolt is a trick, Force of Vigor is not
+    Decklist dl;
+    for (const char* n : { "Lightning Bolt", "Force of Vigor", "Forest" })
+    { dl.mainboard.push_back(CardDatabase::Instance().Lookup(n)->card); }
+    const duel::TrickList tl = duel::TricksOf(dl.mainboard);
+    REQUIRE(tl.size() == 1);
+    CHECK(tl[0].mv == 1);
+}

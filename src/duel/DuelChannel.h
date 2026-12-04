@@ -102,14 +102,37 @@ LeafScore DefenderLeaf(const GameState& s);
 // first kEnumerateCap; the rule's declaration is always included), each resolved on a copy of `s` by the real combat
 // code with the plan forced, scored by DefenderLeaf; the best (ties: the earlier candidate) is returned. `s` is the
 // attacker's real state at the combat damage step. `info` (optional) receives a log line.
+// BLOCK PRUNE for obvious cases (USER 2026-12-04, ruling 1b: "There are some cases where blocking is obvious and we
+// should prune the no block case as well. That doesn't always need to be available. Cases that make it trickier are
+// when you have pumps and such. In those cases no block should always be available, but if the opponent has none of
+// those and the block is safe we should do it."). LOSSY (a heuristic restriction of the defender's declarations), so
+// DEFAULT OFF (manifest "block_prune": "on" on the DEFENDING side) and measured against the unpruned search.
+// A side's possible COMBAT TRICKS are read from its DECKLIST (open lists: public information) at duel start: every
+// nonland instant or flash card with a combat-relevant effect (damage, a pump, creature removal / bounce / tuck, Boros
+// Charm, a flash creature). Whether one is possible NOW is judged from public facts only: its mana value against the
+// side's untapped lands in the state the declaration is made in, an alternative cost (Fireblast, Invigorate) always
+// payable. When neither side can have one, for every attacker that has a SAFE single block (a blocker that survives
+// it: toughness > its combat damage, no deathtouch, not a reflector), every declaration that leaves that attacker
+// unblocked is removed. It removes declarations only; the rest are still resolved and scored (the search decides).
+struct TrickCard { int mv = 0; bool alt = false; };
+using TrickList = std::vector<TrickCard>;
+TrickList TricksOf(const std::vector<Card>& mainboard);
+bool TrickPossible(const TrickList& tricks, int untapped_lands);
+struct BlockPrune
+{
+    const TrickList* atk = nullptr;   // the ATTACKING side's tricks (player 0 of the declaration's state)
+    const TrickList* def = nullptr;   // the DEFENDING side's (player 1)
+};
 struct BlockSearchStats
 {
     int cands = 0;     // declarations resolved and scored
     int chosen = -1;   // the index chosen
     int rule_at = -1;  // the index of RulePlan's declaration (what the attacker's lookahead predicted)
+    int pruned = 0;    // declarations the block prune removed (0 when it is off or did not apply)
 };
 ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
-                             bool unlimited, std::string* info = nullptr, BlockSearchStats* stats = nullptr);
+                             bool unlimited, std::string* info = nullptr, BlockSearchStats* stats = nullptr,
+                             const BlockPrune* prune = nullptr);
 
 // RACE-AWARE LOOKAHEAD (plan 6.1; the duel's "race" option, default off). A side's own search keeps its objective (the
 // earliest win, own death = no win), but inside its LOOKAHEAD the projected opponent now attacks at each of its
@@ -128,6 +151,8 @@ struct LookaheadCfg
 {
     bool unlimited = false;            // our budget is unlimited: the block enumeration is complete
     Blocks blocks = Blocks::Searched;  // how we declare blocks (the side's own `blocks` setting)
+    BlockPrune prune;                  // our block prune (atk = the opponent's tricks, def = ours); atk null = off
+    long long pruned = 0;              // instrumentation: declarations the prune removed in the lookahead
     long long calls = 0;               // instrumentation: combats resolved / block declarations scored
     long long cands = 0;
 };

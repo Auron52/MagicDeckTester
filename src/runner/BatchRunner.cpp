@@ -242,6 +242,7 @@ struct Job
         bool             share_mulligan = true;   // "share_mulligan": false = the mulligan on each duel's own side thread
         bool             a_land_life = true, b_land_life = true;   // "land_life" / "a_" / "b_": "searched" | "rule"
         bool             a_vexing = true, b_vexing = true;         // "vexing" / "a_" / "b_": "defender" | "rule"
+        bool             a_block_prune = false, b_block_prune = false;   // "block_prune" / "a_" / "b_": "on" | "off"
     };
     std::optional<DuelSpec> duel;
     // SHARED MULLIGAN key of side A (duel jobs only): this job's canonical spec minus every key that cannot change
@@ -1224,6 +1225,7 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         };
         two("land_life", "searched", "rule", "searched", ds.a_land_life, ds.b_land_life);
         two("vexing", "defender", "rule", "defender", ds.a_vexing, ds.b_vexing);
+        two("block_prune", "on", "off", "off", ds.a_block_prune, ds.b_block_prune);
         if (j.max_turns == 8 && !jspec.contains("max_turns")) { j.max_turns = 15; }   // the duel's horizon (plan 3.7)
         j.duel = std::move(ds);
     }
@@ -2807,6 +2809,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.a.race = ds.a_race;
                     dc.a.land_life = ds.a_land_life;
                     dc.a.vexing_defender = ds.a_vexing;
+                    dc.a.block_prune = ds.a_block_prune;
                     dc.a.arm = job.arm;
                     dc.a.flags = job.flags;
                     dc.a.starting_life = job.starting_life;
@@ -2830,6 +2833,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.b.race = ds.b_race;
                     dc.b.land_life = ds.b_land_life;
                     dc.b.vexing_defender = ds.b_vexing;
+                    dc.b.block_prune = ds.b_block_prune;
                     dc.b.starting_life = job.starting_life;
                     if (ds.share_mulligan)
                     {
@@ -2867,12 +2871,13 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                         const duel::DuelResult::SideCost& c = sd == 0 ? dr.a_cost : dr.b_cost;
                         std::fprintf(stderr,
                                      "[duel-cost] job=%s gi=%d side=%s setup_cpu_ms=%lld fresh=%d/%lld/%lld "
-                                     "live=%d/%lld/%lld skippable=%d/%lld/%lld blk=%d/%lld/%lld hand=%s mull=%s la=%lld/%lld\n",
+                                     "live=%d/%lld/%lld skippable=%d/%lld/%lld blk=%d/%lld/%lld hand=%s mull=%s la=%lld/%lld prn=%lld/%lld\n",
                                      job.name.c_str(), global_gi, sd == 0 ? "A" : "B", c.setup_cpu_us / 1000,
                                      c.fresh_n, c.fresh_units, c.fresh_cpu_us / 1000, c.live_n, c.live_units,
                                      c.live_cpu_us / 1000, c.skip_n, c.skip_units, c.skip_cpu_us / 1000,
                                      c.blk_calls, c.blk_cands, c.blk_cpu_us / 1000, c.hand.c_str(),
-                                     c.mull == 2 ? "shared" : c.mull == 1 ? "computed" : "own", c.la_calls, c.la_cands);
+                                     c.mull == 2 ? "shared" : c.mull == 1 ? "computed" : "own", c.la_calls, c.la_cands,
+                                     c.blk_pruned, c.la_pruned);
                     }
                     std::fflush(stderr);
                 }
