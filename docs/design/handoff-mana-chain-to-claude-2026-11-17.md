@@ -1,5 +1,23 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Brainstorm-before-Ponder two-cantrip candidate (2026-12-04 00:25 UTC):**
+The fresh 161000–165999 ledger landed as `de23aa599`. Branch
+`wip/wf-double-song-blue-bank` in `.claude/worktrees/wf-double-song-blue-bank`
+has source/test commit `1137e3bf9` (source tree
+`1851c13f4a7bbc4c4730a8e4fba0e9b2ce21bec4`). Default-on
+`MTG_WF_BRAINSTORM_PONDER_ORDER` searches Brainstorm > Ponder as a sibling
+of Ponder > Brainstorm on a ready Sandstone Needle plus Lotus Bloom or
+Saprazzan Skerry. Only the new searched order gets a dedup tag. Landed-source
+exact seed `30163403` T4 had seven flags, including one APPLY-DROP-ORDER;
+`30163969` T3 had two APPLY-DROP-ORDER flags. Same-binary Release off/on
+moved **7→6** and **2→0** respectively, with zero gaps, unmodeled choices,
+or caps. The focused plan test passed **52/52** assertions. Source-matched
+Worldfire PGO is building. Next: fitted 161000–165999 and independent
+156000–160999 exact-signature comparisons, full pooled gate, full units,
+reference scan, and queue landing if the evidence holds. The six remaining
+`30163403` T4 APPLY-DROPs all need a later blue payment after two Songs;
+this candidate does not yet address that payment branch.
+
 **Fresh Worldfire mana-clean after Song/Halberdier order landing (2026-12-03 23:50 UTC):**
 Official games **161000–165999** on source-matched PGO reported **71** issues:
 62 APPLY-DROP and 9 APPLY-DROP-ORDER, with zero ORACLE-GAP, UNMODELED,
