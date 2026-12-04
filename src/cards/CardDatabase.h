@@ -5872,6 +5872,29 @@ struct CardParams
     // per trigger. PerformUpkeepDrawLoseLife, lockstep in both worlds right after PerformUpkeepHellbentDraw.
     int                      upkeep_draw                 = 0;
     int                      upkeep_life_loss            = 0;
+    // TOURACH, DREAD CANTOR / THOUGHTSEIZE / HYMN TO TOURACH (Black Drain, 2026-12-04). The passive opponent holds a
+    // dealt hand (core/OpponentDeck.h) and discards at its own cleanup, so "target opponent discards" is live.
+    //   opponent_discard_plus_counters      -- "Whenever an opponent discards a card, put N +1/+1 counter(s) on this":
+    //                                          ONE trigger per discarded card (FireOpponentDiscardWatchers), fired by
+    //                                          every opponent discard: DiscardCardFromHand on the opponent, the
+    //                                          opponent's own cleanup discard (both heads), the second head's random
+    //                                          discards. Arms GameState::deck_has_opp_discard_watcher.
+    //   kicked_etb_opponent_discards_random -- "When this enters, if it was kicked, target opponent discards N cards at
+    //                                          random": read ONLY on the DB-synthesized "(Kicked)" face, after the
+    //                                          entry's own ETB triggers (the creature is on the battlefield, so its own
+    //                                          watcher sees the discards). Through OpponentDiscards (seeded random).
+    //   discard_target_player_random        -- "Target player discards N cards at random" (Hymn to Tourach).
+    //   discard_target_player_chosen_nonland-- "Target player reveals their hand. You choose a nonland card from it.
+    //                                          That player discards that card." x N (Thoughtseize; its "You lose 2
+    //                                          life" is lose_life_on_resolve). The target player is Action::
+    //                                          player_target (0 = us, 1 = the opponent; both searched, the Dimir
+    //                                          Machinations precedent); our own nonland pick is the searched
+    //                                          Action::tutor_target name pin. ResolveDiscardTargetPlayerSpell, both
+    //                                          worlds.
+    int                      opponent_discard_plus_counters       = 0;
+    int                      kicked_etb_opponent_discards_random  = 0;
+    int                      discard_target_player_random         = 0;
+    int                      discard_target_player_chosen_nonland = 0;
     bool                     keranos_first_draw = false;
     bool                     mogis_opponent_upkeep = false;
     bool                     klothys_first_main = false;

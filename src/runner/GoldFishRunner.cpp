@@ -2008,6 +2008,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         bool transform = false, tap_steal = false;
         bool land_ability_loss = false;   // Blood Sun (GameState::deck_has_land_ability_loss)
         bool type_statics = false;        // Enchanted Evening / Opalescence (GameState::deck_has_type_statics)
+        bool opp_discard_watcher = false; // Tourach (GameState::deck_has_opp_discard_watcher)
         auto scan = [&](const std::vector<Card>& zone)
         {
             for (const Card& c : zone)
@@ -2016,6 +2017,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 if (!d) { continue; }
                 if (d->params.garth_copy_ability)             { garth = true; }
                 if (d->params.lands_lose_nonmana_abilities)   { land_ability_loss = true; }
+                if (d->params.opponent_discard_plus_counters > 0) { opp_discard_watcher = true; }
                 if (d->params.dredge > 0)                    { dredge = true; }
                 if (d->params.keranos_first_draw || d->params.mogis_opponent_upkeep
                     || d->params.klothys_first_main || d->params.ephara_upkeep_draw)
@@ -2304,6 +2306,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         state.deck_has_count_anthem        = garth || count_anthem;
         state.deck_has_demon_triggers      = garth || demon_triggers;
         state.deck_has_least_power_destroy = garth || least_power_destroy;   // Drop of Honey
+        state.deck_has_opp_discard_watcher = garth || opp_discard_watcher;   // Tourach, Dread Cantor
         state.deck_has_sac_named           = garth || sac_named;
         // Same reasoning, no lever: a clear bit proves no spell can have ripple (no granter, no innate
         // instance), so every ripple scan (RippleInstances, the pin pass, the upkeep fan) is dead code.

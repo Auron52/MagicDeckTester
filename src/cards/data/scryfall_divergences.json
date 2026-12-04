@@ -12,6 +12,9 @@
  "Haytham Kenway": {
   "keywords": "'Protection from Assassins' is a real keyword but inert in goldfishing (no Assassins in play); the protection-to-other-Knights is an anthem grant, not an innate keyword Scryfall would list on this card's other Knights."
  },
+ "Tourach, Dread Cantor": {
+  "keywords": "'Protection from white' is a real keyword but inert in goldfishing on all four DEBT axes (the passive opponent never casts, attacks or blocks; Black Drain runs no white targeting, Auras or Equipment). Kicker is modelled structurally (kicker_cost) and stripped in-code. See the card's oracle bracket-note; mirrors the Goblin Piledriver / Auriok Champion protection precedent."
+ },
  "Goblin Piledriver": {
   "keywords": "'Protection from blue' is a real keyword but inert in goldfishing (the passive opponent has no blue sources or blockers to target); the attack-trigger +2/+0 per other attacking Goblin is modeled via attack_pump_power_per_other_matching. See the card's oracle bracket-note."
  },

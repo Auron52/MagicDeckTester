@@ -3137,6 +3137,10 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.hellbent_upkeep_each_player = params.value("hellbent_upkeep_each_player", false);
     p.upkeep_draw                 = params.value("upkeep_draw", 0);
     p.upkeep_life_loss            = params.value("upkeep_life_loss", 0);
+    p.opponent_discard_plus_counters       = params.value("opponent_discard_plus_counters", 0);
+    p.kicked_etb_opponent_discards_random  = params.value("kicked_etb_opponent_discards_random", 0);
+    p.discard_target_player_random         = params.value("discard_target_player_random", 0);
+    p.discard_target_player_chosen_nonland = params.value("discard_target_player_chosen_nonland", 0);
     p.keranos_first_draw       = params.value("keranos_first_draw", false);
     p.mogis_opponent_upkeep    = params.value("mogis_opponent_upkeep", false);
     p.klothys_first_main      = params.value("klothys_first_main", false);

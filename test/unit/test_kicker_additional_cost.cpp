@@ -193,18 +193,22 @@ TEST_CASE("kicker: inert for every card without a kicker")
     // machinery. Keep the census explicit so a new use prompts a review of LineSpec::kickeds
     // comparisons. Cragplate Baloth (Beasts A2, 2026-11-21) is the fifth: a kicked CREATURE whose kicked face
     // differs only in kicked_enters_with_plus_counters -- no target, so a `kicked=` naming the mode is complete.
+    // Tourach, Dread Cantor (Black Drain, 2026-12-04) is the sixth: a kicked CREATURE whose kicked face adds only
+    // kicked_etb_opponent_discards_random -- a RANDOM discard whose "target opponent" is forced to the addressed
+    // head, so again no target rides the cast and a `kicked=` naming the mode is complete.
     int with_kicker = 0;
     for (const auto& name : CardDatabase::Instance().AllNames())
     {
         const CardDefinition* d = CardDatabase::Instance().Lookup(name);
         if (d != nullptr && d->params.kicker_cost.has_value()) { ++with_kicker; }
     }
-    CHECK(with_kicker == 5);
+    CHECK(with_kicker == 6);
     CHECK(Def("Cragplate Baloth").params.kicker_cost.has_value());
     CHECK(Def("Vines of Vastwood").params.kicker_cost.has_value());
     CHECK(Def("Saproling Migration").params.kicker_cost.has_value());
     CHECK(Def("Tide Shaper").params.kicker_cost.has_value());
     CHECK(Def("Silvergill Adept").params.kicker_cost.has_value());
+    CHECK(Def("Tourach, Dread Cantor").params.kicker_cost.has_value());
 }
 
 TEST_CASE("kicker: ManaCost::PlusAdditionalCost adds, and refuses a cost it cannot add")

@@ -72,6 +72,10 @@ MANIFEST = {
     "archive_trap_free_if_opponent_searched": ("main_phase", truthy),
     "landfall_mill_target_player": ("main_phase", truthy),
     "spell_mill_target_player": ("main_phase", truthy),
+    # Black Drain (2026-12-04): "target player" discard spells -- the player is the `target` board click at resolution
+    # (HumanDiscardTargetPlayer); a self-targeted Thoughtseize's own nonland card is the `discard` pick.
+    "discard_target_player_random": ("target", positive),
+    "discard_target_player_chosen_nonland": ("target", positive),
     "modal_counter_or_destroy_by_controller_graveyard": ("main_phase", truthy),
     "counters_target_spell_to_graveyard": ("main_phase", truthy),
     "self_bounce_cost": ("main_phase", present),
@@ -1395,6 +1399,8 @@ INERT_PARAMS = {
     "hellbent_upkeep_each_player": "Asylum Visitor also watches the opponent's upkeep -- a printed scope, no choice",
     "upkeep_draw": "Phyrexian Arena's upkeep trigger -- MANDATORY and unconditional (draw a card and lose 1 life, once per Arena); no choice",
     "upkeep_life_loss": "Phyrexian Arena's life-loss magnitude -- a printed constant",
+    "opponent_discard_plus_counters": "Tourach, Dread Cantor's watcher -- a MANDATORY +1/+1 counter per card an opponent discards; no choice",
+    "kicked_etb_opponent_discards_random": "Tourach's kicked ETB -- the opponent discards two cards AT RANDOM (seeded; no choice), 'target opponent' forced to the addressed head; WHETHER to kick is kicker_cost's main_phase variant",
     # ---- AccomplishedAlchemist (2026-10-18) ----
     "self_untap_cost": "Staff of Domination's '{1}: Untap this artifact' -- paid AUTOMATICALLY ahead of a repeat of one of its {T} abilities while it is tapped (never an action of its own: untapping an untapped Staff does nothing), so never a choice",
     "untap_pump_power": "Seedcradle Witch's +3/+3 payload (rides untap_pump_cost -> verb:untapact)",
