@@ -1,4 +1,4 @@
-# Duel S1 handoff (2026-12-04; third agent's checkpoint, ~12:30 UTC)
+# Duel S1 handoff (2026-12-04 12:40 UTC; THIRD agent stopping at ~240K context -- next agent continues here)
 
 Worktree `/workspaces/MagicDeckTester/.claude/worktrees/duel`, branch `wip/duel-s1`. Spec:
 `git show wip/true-1v1-scoping:docs/design/true-1v1-scoping.md`. Plan: `docs/design/duel-s1-plan.md` (READ FIRST).
@@ -80,13 +80,43 @@ evaluation), each marked lossy / lossless. Nothing lossy adopted without the USE
 * EE's own life payments speed the gauntlet's kill in a real duel (burn pairs); arm A now uses one-way life on both
   sides so A isolates the closed loop.
 
+## Measurements so far (exp2, 373 of 5,850 duels at 12:37 UTC, all stompy)
+* CPU per duel 32.0 s, of which EE's MULLIGAN (setup, on the goldfish state) 27.3 s = 85%. EE solo game 56.6 s
+  (exp1, 197 games). Kept hands: 16/16 checked duel sides equal the S0 trace's opening hand (pairing holds).
+* Throughput ~14 duels / min on 24/24 workers: the tail is EE seeds whose mulligan takes 10-20 min wall (solo EE games
+  of 0.2-0.3 h). Projection: exp2 finishes ~19:00 UTC (6-7 h). It is MY OWN experiment: the next agent may kill it,
+  but it is correct as is; letting it finish is the safe default.
+
 ## Remaining, in order
-1. Read exp1's report; write `docs/design/duel-s1-results.md` ((a) cost incl. the [duel-cost] breakdown, (b) per deck,
-   (c) predictability + the cheap-score proposal, blocks searched vs rule, the lossless cost cuts and model options).
-2. Commit + push `wip/duel-s1` only.
-3. Next engineering step (plan 6.1): a race-aware objective for each side's own search (the opponent's clock from
-   its projected board as a leaf constraint), then re-run exp1's manifest (reproducible: `duel_compare.py make`
-   with the same sample seed).
+1. Wait for exp2 (PID 798623, marker `build/scratch/duel/exp2/DONE`): a `run_in_background` waiter on
+   `kill -0 798623`, never `pgrep -f`. Check the heartbeat stays 24/24 (it has so far).
+2. `python3 scripts/duel_compare.py report build/scratch/duel/exp2 --json build/scratch/duel/exp2/rep.json`; copy
+   `exp2/report.md` to `logs/duel/exp2-report.md` (force-add). Check its first section: every kept hand "same".
+3. Fill `docs/design/duel-s1-results.md` (skeleton committed; placeholders RESULTS_SUMMARY / RESULTS_BODY): section 2 =
+   (a) cost tables + the [duel-cost] breakdown, section 3 = (b) per-deck table, A vs cm (the closed loop), B vs cm,
+   the ablations, searched vs rule blocks (cost + quality), section 4 = the cost anatomy and cuts (draft in
+   `logs/duel/results-cost-section-draft.md`: fill MULL_SHARE / LIVE_SHARE / L1_SAVING / SKIP_SAVING from the
+   report's cost table), section 5 = (c) predictability + the cheap score proposal (below), section 6 = next steps.
+4. Commit; push `wip/duel-s1` ONLY (never phase-1-2-deck-analyzer / feature/control-mode).
+5. Engineering next (each its own change): (i) L1 mulligan sharing across duels of the same seed -- must leave every
+   `[duel]` line byte-identical (test: the mini manifest `build/scratch/duel/exp_mini/manifest.json` with the cache on
+   and off; watch per-game caches the mulligan leaves warm, since warmth can move a budgeted search); (ii) the
+   race-aware objective (plan 6.1); then re-run the same pairs (`duel_compare.py make` is deterministic: same
+   sample seed, same pairs).
+
+## The cheap score for mulligan generation (what (c) is meant to produce)
+Per candidate EE hand / game g, with NO duel: S_g = mean over the gauntlet decks d of mean over d's cached games of
+p(pair), where p is a logistic model on features of EE's SOLO game (its kill round W, which control effects landed and
+when, attack power by round, the lock round) and of the cached gauntlet game (K, its board by turn), optionally the
+S0 open-loop block replay (W') and control mode's own race_win / K - E margin. Fitted offline on duel outcomes, held
+out by EE game. The report prints held-out log loss / Brier / AUC / per-deck bias for each model, and per EE game the
+model error net of duel noise with the number of duels per hand a duel estimate would need for the same precision.
+
+## Debug job (small lane, optional)
+* `build/scratch/duel/dbg1/manifest.json`: EE game 72 vs stompy gi 3 with `log: true`, arm A and B (the closed-loop
+  case: control mode credits a round-3 Wave, E = 3; the duel loses on round 4). Was QUEUED in the small lane at
+  12:37 (box_lane PID 786813, output `build/scratch/duel/dbg1/batch.{out,err}`); note this ran with the exp1-era
+  binary semantics only if it started before the rebuild at ~11:55 -- re-run it if the log looks off.
 
 ## Open question for the USER (nothing waits on it)
 * Scoping doc Q1 (blocks: searched vs RulePlan as a standing greedy exemption); exp1's Brule arm gives the numbers.
