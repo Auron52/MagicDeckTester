@@ -22,12 +22,12 @@ ahead of every job below. Polling that queue from an 90K-context agent for 8-12 
 * Fans in the trace are Wanderwine Prophets champion fans: (width+1)^entries - 1 per plan (kFanProphetsChampion).
 
 ## Running (all unattended; scratch S = build/scratch/pb-lazy-mat)
-* `S/chain_shared.sh` pid 678506, log `S/chain_shared.log`: lane builds of `.claude/worktrees/pb-lazy-mat-base`
+* `S/chain_shared.sh` pid 678508, log `S/chain_shared.log`: lane builds of `.claude/worktrees/pb-lazy-mat-base`
   (detached 1c5ab04be, unpatched) and `.claude/worktrees/pb-lazy-mat` (fix) in parallel -> `S/base`, `S/fix`; then
   full unit suite on fix (`S/unit_fix.log`), the pooled goldfish manifest `S/ident.json` (729 games: Merfolk Turns
   repro seed 8100017 gi 16 + 400 MT, 100 Niv, 40 Extra Turns, 40 Cyclone, 60 Landfall Elementals, 8 Hinata b30, 40
   Stompy, 40 Burn b30; trace on) on both -> `S/ident_compare.txt`. Markers `S/SHARED_DONE` / `S/SHARED_STOPPED`.
-* `S/chain_ctrl.sh` pid 678507, log `S/chain_ctrl.log`: waits for `S/build_ctrl.DONE` (lane build of
+* `S/chain_ctrl.sh` pid 678509, log `S/chain_ctrl.log`: waits for `S/build_ctrl.DONE` (lane build of
   `.claude/worktrees/pb-lazy-mat-ctrl` = control freeze a1915d1c4 + the same patch, queued 03:31, script
   `S/build_ctrl.sh`), then the two quarantined games on the patched binary (`S/ctrl_after`, rss.txt per second,
   batch.err trace) and the goldfish manifest on it (`S/identc_ctrlfix`), compared with the frozen binary's run
