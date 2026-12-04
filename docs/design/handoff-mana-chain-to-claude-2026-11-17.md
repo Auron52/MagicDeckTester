@@ -1,5 +1,29 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Tarn/Bloom red-bank trial and next fresh block (2026-12-04):**
+The Ponder-before-Preordain Feat source, ledger, and full-gate handoff
+landed on shared as **`86685e82e`**. Official fresh Worldfire mana-clean
+games **181000–185999** on its source-matched PGO found **58** issues:
+41 APPLY-DROP and 17 APPLY-DROP-ORDER, zero oracle gaps/caps, and
+byte-identical oracle-on/off play. This is a new seed block, not a
+same-seed regression against the preceding 29. Report:
+`logs/mana_clean/codex-worldfire-post-pond-preord-feat-20261204/report.md`;
+ledger: `test/mana_clean.json` (modified in this worktree).
+
+Branch `wip/wf-tarn-bloom-red-bank`, source commit **`7f3b9446d`**.
+Default-on `MTG_WF_TARN_BLOOM_RED_BANK` adds the existing searched
+Bloom-red bank as a sibling for a Scalding Tarn land plan when exactly
+Lotus Bloom and a charged Mercadian Bazaar are ready and the plan has a
+red suspend, Feat, and Ponder/Preordain/Personal Tutor. Seed `30183632`
+T4 moves **4→0** APPLY-DROPs, with no oracle gaps/unmodeled/caps; the
+oracle sees 336→350 plans. The three Ponder misses and one Personal Tutor
+miss all clear. Source-matched PGO build is running under the box lock:
+`build/scratch/wf-tarn-bloom-pgo-build.out`. Next: same-binary fitted
+games 181000–185999 off/on, independent 176000–180999 off/on, full
+units and pooled `--both` regression gate; check references and queue-land
+only if no new misses or play regressions, then run fresh games
+186000–190999.
+
 **Worldfire Ponder-before-Preordain Feat trial (2026-12-04):**
 The prior two-Halberdier payment and fresh ledger landed on shared as
 `e22b9161e`. Official fresh mana-clean games **176000–180999** on that

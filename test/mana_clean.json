@@ -20769,6 +20769,47 @@
      "seed": 30176000,
      "src": "0b766f079d99d274101b829ad2d4786d29a36f65",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 41,
+      "APPLY-DROP-ORDER": 17,
+      "CONTINUATION-DIFFERS": 3958,
+      "DOMINATED-LAND": 10062,
+      "DROP-COVERED": 8162,
+      "PHANTOM": 145801
+     },
+     "commit": "86685e82ee70380f9583a97b55ca93f62e76fa04",
+     "date": "2026-12-04T11:17:01Z",
+     "decisions": 57008,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 181000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 58,
+     "life_breakpoints": [],
+     "ms_off": 4831353,
+     "ms_on": 6474630,
+     "report": "logs/mana_clean/codex-worldfire-post-pond-preord-feat-20261204/report.md",
+     "run": "codex-worldfire-post-pond-preord-feat-20261204",
+     "seed": 30181000,
+     "src": "13dd3884fb65338bcd01c43971b15c7840b25c09",
+     "verdict": "issues"
     }
    ]
   },
