@@ -181,6 +181,11 @@ MODELED_ELSEWHERE_KEYWORDS = {
     # keyword tag; grants no evasion and changes no combat legality, so stripping it cannot mask a
     # missing combat keyword.
     "emerge",
+    # Rebound (CR 702.88, Consuming Vapors): modeled structurally via the `rebound` param -- a spell cast from
+    # hand is exiled as it resolves (Player::suspended_cards, arriving at the next upkeep) and cast from there
+    # for free by CastOffSuspend's rebound branch. KeywordFromString THROWS on an unmapped tag; rebound grants no
+    # evasion and changes no combat legality, so stripping it cannot mask a missing combat keyword.
+    "rebound",
 }
 # Supertypes the engine does NOT model because they are inert in goldfishing: the World rule
 # never fires (one permanent). Legendary (legend rule), Snow (snow mana) and -- since 2026-10-15 --

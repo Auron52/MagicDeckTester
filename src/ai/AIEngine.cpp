@@ -6035,6 +6035,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         entry.source.m_number  = number;
         entry.controller_index = state.active_player_index;
         entry.cast_with_flashback = flashback;
+        if (def->params.rebound) { entry.cast_from_hand = false; }   // a graveyard cast never rebounds (CR 702.88a)
         // Retrace cards in this set (Throes of Chaos) target nothing; if a future
         // retrace card needs targets, mirror CastSpellFromHand's targeting switch here.
 
@@ -11258,6 +11259,13 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
                 t.player_index = riders.player_target != 0 ? opp_index : state.active_player_index;
                 entry.player_target = riders.player_target;
             }
+            // Consuming Vapors (Black Drain): the searched target player; our victim rides entry.enchant_target.
+            // Human play is asked at the shared apply_one resolution (the viewer executes plans through ApplyPlan).
+            else if (def->params.cast_target_player_sacrifices_creature)
+            {
+                t.player_index = riders.player_target != 0 ? opp_index : state.active_player_index;
+                entry.player_target = riders.player_target;
+            }
             else if (def->params.look_top_target_player_exile_reorder > 0)
             {
                 // Dimir Machinations (Blood Sun step 5): the searched target player (Action::player_target), or the
@@ -11281,8 +11289,7 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         }
         case Targeting::Creature:
         {
-            if (def->params.destroy_target_creature_max_mv > 0
-                || def->params.modal_counter_or_destroy_by_controller_graveyard)
+            if (IsTargetedDestroy(def->params))
             {
                 int pidx = MillRemovalTargetIndex(state, state.active_player_index,
                                                   *def, enchant_target);

@@ -193,13 +193,18 @@ TEST_CASE("kicker: inert for every card without a kicker")
     // machinery. Keep the census explicit so a new use prompts a review of LineSpec::kickeds
     // comparisons. Cragplate Baloth (Beasts A2, 2026-11-21) is the fifth: a kicked CREATURE whose kicked face
     // differs only in kicked_enters_with_plus_counters -- no target, so a `kicked=` naming the mode is complete.
+    // Bloodchief's Thirst (Black Drain, 2026-12-04) is the sixth: its kicked face is the uncapped targeted destroy,
+    // fanned PER TARGET like the unkicked face (the target rides Action::enchant_target, plan signature #MR). A
+    // `kicked=` names the mode only; the target is not a LineSpec verb for any targeted destroy (Fatal Push's own
+    // target has never been one either), so a saved line naming a kicked Thirst matches its first target variant.
     int with_kicker = 0;
     for (const auto& name : CardDatabase::Instance().AllNames())
     {
         const CardDefinition* d = CardDatabase::Instance().Lookup(name);
         if (d != nullptr && d->params.kicker_cost.has_value()) { ++with_kicker; }
     }
-    CHECK(with_kicker == 5);
+    CHECK(with_kicker == 6);
+    CHECK(Def("Bloodchief's Thirst").params.kicker_cost.has_value());
     CHECK(Def("Cragplate Baloth").params.kicker_cost.has_value());
     CHECK(Def("Vines of Vastwood").params.kicker_cost.has_value());
     CHECK(Def("Saproling Migration").params.kicker_cost.has_value());

@@ -17987,6 +17987,76 @@
    }
   },
   {
+   "name": "Go for the Throat",
+   "mana_cost": "{1}{B}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Destroy target nonartifact creature. [FULLY MODELLED. Targeted destroy (destroy_target + destroy_target_nonartifact) through the shared MillRemovalTargetLegal / ResolveCreatureRemovalAt path, so the search, both applies and the viewer's board click agree; the destroy runs the shared death cascade (DestroyRemoveTogether + DestroyFireTogether -> OnCreatureDies), so indestructible, undying, persist and dies / leaves watchers all apply and a token ceases to exist. Legal targets are on BOTH sides: one searched cast per legal target class (identical permanents fold, an exact identity fold). The passive opponent usually has no creatures, so the live target is our own creature, e.g. a Geralf's Messenger with no +1/+1 counter, which returns through undying and drains 2 again; any narrowing of own victims belongs to a provider (OffersDestroyOwnTarget, default no pruning). Instant timing is collapsed to a main phase (engine-wide); the 'attack with it, then kill it' line uses the post-combat main (DeckUsesSecondMain: own-targetable destroy + an undying creature).]",
+   "template": "removal",
+   "parameters": {
+    "targeting": "creature",
+    "allow_self_target": true,
+    "destroy_target": true,
+    "destroy_target_nonartifact": true
+   }
+  },
+  {
+   "name": "Doom Blade",
+   "mana_cost": "{1}{B}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Destroy target nonblack creature. [FULLY MODELLED (destroy_target + destroy_target_nonblack, the shared targeted-destroy path and death cascade). The nonblack test reads the permanent's colours (HasColor), so a hybrid {W/B} card such as Divinity of Pride IS black. Deck-dependent dead card: in Black Drain every creature is black and the passive opponent has no creatures, so there is NO legal target and it is never cast (CR 601.2c); it stays a real card in hand that can be bottomed or discarded. In a list with nonblack creatures (or against an opponent creature) it targets them, one searched cast per legal target class.]",
+   "template": "removal",
+   "parameters": {
+    "targeting": "creature",
+    "allow_self_target": true,
+    "destroy_target": true,
+    "destroy_target_nonblack": true
+   }
+  },
+  {
+   "name": "Bloodchief's Thirst",
+   "mana_cost": "{B}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Kicker {2}{B} (You may pay an additional {2}{B} as you cast this spell.)\nDestroy target creature or planeswalker with mana value 2 or less. If this spell was kicked, instead destroy target creature or planeswalker. [FULLY MODELLED. Unkicked: destroy_target_creature_max_mv 2 at {B}. Kicked: the DB-built \"Bloodchief's Thirst (Kicked)\" face at {2}{B}{B} (the kicker is ADDED to the cost, CR 601.2b) with no mana-value cap (kicked_destroy_target_uncapped). Both are cast variants of one hand card, each fanned per legal target class on BOTH sides (the kicked face is offered even when no mana-value-2 target exists). Planeswalkers are legal targets (destroy_target_also_planeswalker); a destroyed planeswalker LEAVES through the shared cascade. Shared targeted-destroy path and death cascade (undying, dies watchers, indestructible). In Black Drain: unkicked it can reach Tourach, Dread Cantor (MV 2); kicked it reaches Geralf's Messenger (an undying re-drain) or our own Liliana; any narrowing of own victims belongs to a provider (OffersDestroyOwnTarget, default no pruning).]",
+   "template": "removal",
+   "parameters": {
+    "targeting": "creature",
+    "allow_self_target": true,
+    "destroy_target_creature_max_mv": 2,
+    "destroy_target_also_planeswalker": true,
+    "kicker_cost": "{2}{B}",
+    "kicked_destroy_target_uncapped": true
+   }
+  },
+  {
+   "name": "Consuming Vapors",
+   "mana_cost": "{3}{B}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Target player sacrifices a creature of their choice. You gain life equal to that creature's toughness.\nRebound (If you cast this spell from your hand, exile it as it resolves. At the beginning of your next upkeep, you may cast this card from exile without paying its mana cost.) [MODELLED. TARGET PLAYER: both players are offered (Action::player_target, keyed #PT). Target us: we choose the victim, a SEARCHED axis -- one cast per identity class of our creatures (Action::enchant_target, keyed #CV; identical creatures fold, an exact fold). Target the opponent: it chooses adversarially, its lowest-toughness creature; inert here, the passive opponent has no creatures. When neither player has a creature every target does nothing and the options fold to one. The provider may only restrict (OffersSacrificeEdictTarget, default no pruning). The sacrifice goes through SacrificePermanentAt (sacrifice watchers + the shared death cascade), so a Geralf's Messenger with no +1/+1 counter returns through undying. The toughness is read with every layer BEFORE the sacrifice (last known information) and gained through the shared GainLife, so Sanguine Bond / Vito drain it and Exquisite Blood loops. Undying and the lifegain triggers are all ours, so their order is ours (CR 603.3b); the engine resolves undying first, which never changes a total. REBOUND (CR 702.88a): cast from HAND, it is exiled as it resolves and arrives at our next upkeep, where it is cast from exile without paying its mana cost (a real cast: storm count, cast triggers, prowess) and then goes to the graveyard (it does not rebound again). That cast's target player and victim are searched where the search crosses into the upkeep (the upkeep pin stream, TurnSolver BoundaryFan; the real game's crossing node). 'You MAY cast' is folded to cast in the search (the opponent target is never worse than declining) and asked in human play. Human play: target-player board click, the sacrifice click, and the free-cast prompt for the rebound. Instant/sorcery timing: sorcery, main phase.]",
+   "template": "custom",
+   "parameters": {
+    "targeting": "player",
+    "cast_target_player_sacrifices_creature": true,
+    "gain_life_sacrificed_toughness": true,
+    "rebound": true
+   }
+  },
+  {
    "name": "Zhur-Taa Druid",
    "mana_cost": "{R}{G}",
    "types": [

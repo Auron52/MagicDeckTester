@@ -296,6 +296,13 @@ void EffectHandler::MoveToGraveyard(GameState& state, const StackEntry& entry)
     { ShuffleSelfIntoLibrary(state, entry.controller_index, entry.source); return; }
     if (MaybeReplaceGraveyardWithLibraryShuffle(state, entry.controller_index, entry.source))
     { return; }
+    // REBOUND (Consuming Vapors; CR 702.88a): cast from HAND, it is exiled as it resolves and cast again at the next
+    // upkeep (ExileForRebound). LOCKSTEP with the rollout's instant/sorcery line in TurnSolver's apply_one.
+    if (d != nullptr && d->params.rebound && entry.cast_from_hand && !entry.cast_with_flashback)
+    {
+        ExileForRebound(state, entry.controller_index, entry.source);
+        return;
+    }
     // KICKER (CR 702.33): entry.source is the "(Kicked)" face the cast swapped in, but the card that
     // goes to the graveyard is the printed spell card (CR 608.2m). LOCKSTEP with the rollout's
     // instant/sorcery line in TurnSolver's apply_one. Identity for every non-kicked resolution.
@@ -568,6 +575,15 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                     { if (t.type == Target::Type::Player) { who = t.player_index; break; } }
                     LookTopExileReorder(state, who, def.params.look_top_target_player_exile_reorder,
                                         def.card.m_name.str());
+                }
+                // Consuming Vapors (Black Drain): the edict on the TARGET player with the cast's own victim pin
+                // (entry.enchant_target), through the shared resolver (lockstep with apply_one).
+                if (def.params.cast_target_player_sacrifices_creature)
+                {
+                    int who = entry.player_target != 0 ? 1 - entry.controller_index : entry.controller_index;
+                    for (const Target& t : entry.targets)
+                    { if (t.type == Target::Type::Player) { who = t.player_index; break; } }
+                    ResolveTargetPlayerSacrificeCreature(state, entry.controller_index, who, entry.enchant_target, def);
                 }
                 if (def.params.spell_mill_opponent > 0 || def.params.spell_exile_opponent_until_mv > 0)
                 {
@@ -1477,6 +1493,9 @@ bool EffectHandler::PushFreeCast(GameState& state, const Card& card, int control
     e.source           = def->card;
     e.source.m_number  = card.m_number;   // preserve per-copy ID
     e.controller_index = controller;
+    // A free cast (cascade / ripple / readiness) is not a cast FROM HAND: a rebound spell cast this way is not
+    // exiled for rebound (CR 702.88a). Gated on the param so every other free cast keeps its old entry exactly.
+    if (def->params.rebound) { e.cast_from_hand = false; }
     // Free targeted burn needs the same cast-time target selection as a hand cast.
     // Otherwise its empty stack-entry targets resolve no damage while the rollout's
     // recursive apply_one chooses a real target. Prepare before counting/firing CAST.

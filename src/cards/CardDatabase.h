@@ -76,6 +76,29 @@ struct CardParams
     bool surgical_extraction = false;
     bool archive_trap_free_if_opponent_searched = false;
     bool modal_counter_or_destroy_by_controller_graveyard = false;
+    // TARGETED DESTROY (Black Drain: Go for the Throat, Doom Blade, Bloodchief's Thirst kicked). The uncapped
+    // sibling of destroy_target_creature_max_mv: "Destroy target [filtered] creature" with no mana-value cap,
+    // through the SAME MillRemovalTargetLegal / ResolveCreatureRemovalAt path (IsTargetedDestroy, SpellEffects.h).
+    // A NEW name rather than Terror's parsed-but-unread destroy_target_creature, so Terror stays exactly as it is.
+    //   destroy_target_nonartifact       -- "nonartifact creature" (Go for the Throat)
+    //   destroy_target_nonblack          -- "nonblack creature" (Doom Blade; HasColor, so a hybrid W/B card is black)
+    //   destroy_target_also_planeswalker -- "creature or planeswalker" (Bloodchief's Thirst)
+    //   kicked_destroy_target_uncapped   -- the "(Kicked)" face drops the mana-value cap (CardDatabase synthesis)
+    bool destroy_target = false;
+    bool destroy_target_nonartifact = false;
+    bool destroy_target_nonblack = false;
+    bool destroy_target_also_planeswalker = false;
+    bool kicked_destroy_target_uncapped = false;
+    // CONSUMING VAPORS (Black Drain): "Target player sacrifices a creature of their choice. You gain life equal to
+    // that creature's toughness." + REBOUND. ResolveTargetPlayerSacrificeCreature (SpellEffects.h) in both worlds;
+    // the target player is Action::player_target (0 = us, 1 = the opponent), our own victim Action::enchant_target.
+    //   cast_target_player_sacrifices_creature -- the edict on the TARGET player (we pick our own victim: searched)
+    //   gain_life_sacrificed_toughness         -- the caster gains life = its toughness (last known information)
+    //   rebound -- CR 702.88: cast from HAND, it is exiled as it resolves (Player::suspended_cards, arriving at the
+    //              next upkeep) and cast from there without paying its mana cost, then it goes to the graveyard.
+    bool cast_target_player_sacrifices_creature = false;
+    bool gain_life_sacrificed_toughness = false;
+    bool rebound = false;
     int destroy_target_creature_max_mv = 0;
     int revolt_destroy_max_mv = 0;
     int dredge       = 0; // optional replacement of one draw by milling this many cards
