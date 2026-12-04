@@ -1,5 +1,29 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Double-Song Bloom-blue skip (2026-12-04):**
+Source commit **`4406680be`**, `src` tree
+`8a233dc7f9ca481cba9defdf1210fba2e182aa33`. Default-on
+`MTG_WF_PONDER_BLOOM_BLUE_DOUBLE_SONG_SKIP` removes only the Bloom-blue
+Ponder sibling on the exact ready Vents + Island + Bloom board with two
+visible Songs, Feat, Halberdier, and Worldfire. Seed `30197455` T4
+goes **2→0** APPLY-DROPs and **143→140** plans, with shipped output
+identical. Source-matched PGO fitted games 196000–200999 moved **45→43**:
+exactly those two flags removed, zero added, no oracle gaps, and
+byte-identical play across feature and oracle arms (average **4.2296**,
+digest `8710695f71109499`, **118038471** units). Independent holdout
+191000–195999 stayed **46→46**, with byte-identical full flag sets and
+play (average **4.2158**, digest `0ee8e8ef7670fee9`, **117589921**
+units). Reports: `logs/mana_oracle/codex-wf-double-song-{fit,holdout}-
+{off,on}-20261204/report.md`. The pooled `--both` gate passed smoke
+**275/275**, regression **419 passed, 23 known failed, zero new**,
+scenarios **698/698**, and built only `mtg-regression-test` (23s), but
+strict replay found **two inherited non-Worldfire play drifts**
+(Morph, Unpredictable Cyclone), so it exited nonzero. Both drifts reproduce
+with this Worldfire flag OFF. The intervening shared kicked-plan label
+change caused Morph; `MTG_LINE_FLOAT_TAP_FIRST` in human play caused
+Cyclone. A separate urgent compatibility fix is needed before landing this
+Worldfire batch. Gate log: `build/scratch/wf-double-song-regression.out`.
+
 **Fresh post-Feat/Overmaster Worldfire block (2026-12-04):**
 The two-fix batch landed on shared as **`255222ba8`** after a clean
 queue-head rebase, reference scan of **345** worktrees, target-limited
@@ -15,8 +39,13 @@ same-seed comparison with the prior 53. Report:
 ledger: `test/mana_clean.json`. The largest repeated residual is seed
 `30196856` T5 (three Ponder/Worldfire drops on a two-Skerry, Vents,
 Island, Bloom board); investigate a narrow payment sibling on this
-block. Windows CI run `47397342697` was still in progress when this
-entry was written.
+block. Windows CI run `47397342697` passed all build, unit, and viewer
+checks in **1h27m12s**.
+An exact-board Ponder sibling for seed `30196856` was probed twice:
+Bloom-red bank alone, then Island-blue plus Bloom-red pre-taps. Both
+raised T5 plan count **16→19** but left the three APPLY-DROP flags
+**3→3**. All trial source was removed; this residual needs a different
+payment or continuation path.
 
 **Overmaster-before-Ponder order on the visible Song/Feat board (2026-12-04):**
 Source commit **`164d5fe87`**, `src` tree

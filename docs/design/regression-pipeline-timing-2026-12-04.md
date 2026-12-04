@@ -30,6 +30,18 @@ separately; PGO training is not needed for the landing smoke gate.
 | Optional PGO+LTO build | **17m04.26s** | `./build.sh pgo` after the next Worldfire source change, including instrumented compile, 340-job training batch, and optimized link. Needed for long oracle runs, not for a queue-head Release smoke. |
 | Reference safety scan | **about 12m35s** | Checked 345 worktrees before landing. Duration is the scan log's creation-to-last-write interval; filesystem and checkout count matter. This is outside the regression harness. |
 
+A second queue-head landing on this box replayed six commits without a
+conflict, rebuilt only `mtg`, `mtg-analyze`, and `mtg-regression-test`, and
+passed **123/123** targeted unit cases. Its standalone Release smoke took
+**9m11s** tier wall (**8m56s** batch) for **275/275** cases. The case count
+grew after other shared changes landed, so this is a second measurement,
+not an exact repeat of the 271-case row above. The all-worktree reference
+scan again passed **345** worktrees, and the ground-truth check found **1600**
+consistent logs. The same landed commit's Windows CI took **1h27m12s**
+end to end; its Release build step ran from 18:26:06 to 19:47:40 UTC,
+about **81m34s**. That Windows result is a separate machine and workflow,
+not part of the local landing smoke budget.
+
 The previous source-matched PGO pooled gate on this box completed 705 jobs
 and 197,982 games in **20m48s of batch wall**. Its small regression unit
 build/run took **11s**; scenario sanity took 3m14s, strict reference replay
