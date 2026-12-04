@@ -686,6 +686,7 @@ add_executable(mtg-test
     test/unit/test_free_turns.cpp
     test/unit/test_control_inject.cpp
     test/unit/test_ctrl_block.cpp
+    test/unit/test_ctrl_perms.cpp
     test/unit/test_ctrl_evasion.cpp
     test/unit/test_control_sched.cpp
 )

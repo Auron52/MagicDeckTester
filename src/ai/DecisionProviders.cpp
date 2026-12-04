@@ -9741,11 +9741,28 @@ std::vector<int> RestrictCounterDestroyTargetsFor(const GameState& s, int contro
     return out;
 }
 
+// CONTROL MODE (v5 Q5): ORDER only (every target stays a searched option): the opponent's permanents first, the one we
+// value removing most first (ctrlperm::Value). Inert at ctrl_perms == 0. Shared by the base hook and the Hydras /
+// Beasts overrides (after their own restriction).
+static std::vector<int> CtrlOrderOppTargets(const GameState& s, int controller, const std::vector<int>& legal)
+{
+    if (!ctrlperm::Active(s)) { return legal; }
+    std::vector<int> out = legal;
+    auto key = [&](int i) -> long long
+    {
+        if (i < 0 || i >= static_cast<int>(s.battlefield.size())) { return -1; }
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
+        return q.controller_index == controller ? -1 : ctrlperm::Value(s, q);
+    };
+    std::stable_sort(out.begin(), out.end(), [&](int a, int b) { return key(a) > key(b); });
+    return out;
+}
+
 std::vector<int> DecisionProvider::CounterDestroyArtEnchTargets(const GameState& s, int controller, const Permanent& src,
                                                                 const std::vector<int>& legal) const
 {
-    (void)s; (void)controller; (void)src;
-    return legal;
+    (void)src;
+    return CtrlOrderOppTargets(s, controller, legal);
 }
 
 bool DecisionProvider::OffersOilVigilanceMenace(const GameState& s, const CardDefinition& src) const
@@ -9819,8 +9836,8 @@ bool BeastsProvider::OffersOilVigilanceMenace(const GameState& s, const CardDefi
 
 std::vector<int> BeastsProvider::CounterDestroyArtEnchTargets(const GameState& s, int controller,
     const Permanent& src, const std::vector<int>& legal) const
-{ return RestrictCounterDestroyTargetsFor(s, controller, src, legal,
-                                          DecisionUnpruned(UnprunedGate::CounterDestroy)); }
+{ return CtrlOrderOppTargets(s, controller, RestrictCounterDestroyTargetsFor(s, controller, src, legal,
+                                          DecisionUnpruned(UnprunedGate::CounterDestroy))); }
 
 long long BeastsProvider::NoWinLeafProgress(const GameState& s) const
 { return 2000000LL * std::min(9, s.Opponent().poison_counters); }
@@ -28612,6 +28629,13 @@ int PreventDamageProvider::EtbDestroyTargetPick(const GameState& s, int controll
             || p.lifegain_each_opp_loses > 0 || p.land_tap_damage_each_player > 0
             || p.on_cast_trigger_damage > 0 || p.ping_all_cost.has_value();
     };
+    // CONTROL MODE (v5 Q5): an opponent target is the one we value removing most (the base's rule; this override
+    // only refines the OWN-side order). Inert at ctrl_perms == 0.
+    if (ctrlperm::Active(s))
+    {
+        const int k = ctrlperm::BestOpponentTarget(s, controller, legal);
+        if (k >= 0) { return k; }
+    }
     int best = -1; long long best_key = 0;
     for (int k = 0; k < static_cast<int>(legal.size()); ++k)
     {
@@ -57289,9 +57313,9 @@ std::vector<int> HydrasProvider::CounterDestroyArtEnchTargets(const GameState& s
         if (q.controller_index != controller) { out.push_back(i); continue; }
         bool covered = false;
         for (const char* n : kCovered) { if (q.card.m_name.str() == n) { covered = true; break; } }
-        if (!covered) { return legal; }   // an own permanent the proof does not cover: the list changed
+        if (!covered) { return CtrlOrderOppTargets(s, controller, legal); }   // the list changed: every target
     }
-    return out;
+    return CtrlOrderOppTargets(s, controller, out);
 }
 
 // ---- HydrasProvider: the cast order (MTG_HYDRAS_CAST_ORDER) ----------------------------------------------
@@ -66605,6 +66629,10 @@ bool MartyrPruneFarmAt30On()
 bool MartyrFarmPrunedNow(const GameState& s)
 {
     if (!MartyrPruneFarmOn()) { return false; }
+    // CONTROL MODE (v5 Q5): the USER's prune assumed the sacrifice's destroy has nothing to hit (the goldfish opponent
+    // controls no artifact or enchantment). While the opponent DOES control a targetable one, the activation is a real
+    // removal spell and is offered. Never true in a goldfish game, so goldfish play is unchanged.
+    if (ctrlperm::OppHasArtEnchTarget(s, s.active_player_index)) { return false; }
     return !MartyrPruneFarmAt30On()
         || s.players[static_cast<std::size_t>(s.active_player_index)].life >= kMartyrFarmPruneLife;
 }
@@ -72221,11 +72249,14 @@ bool MazesEndProvider::NeverCast(const CardDefinition& def) const
 
 bool MazesEndProvider::OffersModalExileArtEnch(const GameState& s, const CardDefinition& def) const
 {
-    (void)s; (void)def;
+    (void)def;
     // Archdruid's Charm mode 3: the passive opponent controls no artifact or enchantment, so every legal
     // target is one of OUR permanents (Amulet, Exploration, Burgeoning, Manabond, Guild Summit) -- exiling
     // one is dominated by not casting (deck-scoped dominance). Human play keeps the mode.
-    return HumanPlayActive() || DecisionUnpruned();
+    // CONTROL MODE (v5 Q5): the premise fails once the opponent controls a targetable artifact or enchantment (a
+    // control replay's Enchanted Evening pieces), so the mode is offered then -- the dominance holds only while it
+    // does not. Never true in a goldfish game (no opponent artifact or enchantment).
+    return HumanPlayActive() || DecisionUnpruned() || ctrlperm::OppHasArtEnchTarget(s, s.active_player_index);
 }
 
 // I2 -- the land-entry colour menu (the CLB Gates, Thran Portal). RESTRICT to the colours some card in

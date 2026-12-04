@@ -720,3 +720,97 @@ beasts, bruna with Lightning Greaves).
   effect of its own.
 * Known gaps: the loop acts at two points only (stage-2 report 14.7, the TIMING class), and Spirit Mantle / ward as
   above.
+
+## 13. Our permanents as objects: `perm`, `id=`, `src=` (control-mode v5 Q5, 2026-12-04)
+
+USER default 2026-12-04 (Q5 of `logs/control-mode/defaults-2026-12-04.md`): *"Artifact/enchantment removal never
+targets EE's enchantments -> **Model it** (a gap, not deliberate). Target choice: the permanent the removal's owner
+would value most (EE's highest-value enchantment; ties by mana value)."* Before this, Enchanted Evening's permanents
+existed in a gauntlet game only as `body` creatures (no Enchantment type, mana value 0) or not at all (`wave`,
+`zero_toughness`, `exile_until` had no permanent), so Foundation Breaker, Acidic Slime, Curious Farm Animals,
+Steelbane Hydra, Migloz, Archdruid's Charm and Reverent Silence never saw one.
+
+**Grammar.**
+
+    perm:R[-R2]:MV[:hexproof][:grove]:id=N[:name=X]    a NON-creature enchantment of ours, rounds R..R2
+    body:...[:grove][:id=N][:src=G]...[:name=X]          (section 5.6.1 body, plus these fields)
+    src=G      on wave / exile (loop) / exile_until / zero_toughness / tax / body
+    G := group { '|' group }     group := id { ',' id }  -- every group required; any id of a group will do
+
+* `perm` enters at the start point of round R under the passive opponent as `Ench: X` (synthetic name, so no card
+  definition or static of the real card reaches the replay), type Enchantment, mana cost {MV}; it leaves at the start
+  point of R2 + 1. A `body` WITH an `id=` is an **Enchantment** creature with mana cost {P} (Opalescence: P/T = mana
+  value); a body without one (a pre-Q5 / `--no-ee-perms` schedule) stays the vanilla creature it was, and only `id=`
+  permanents set `ctrl_perms`, so such a schedule replays exactly the pre-Q5 game.
+* `id=N` is the control game's card number of the permanent (`[ctrl-sched]` `num`). A `perm` and a `body` with the
+  same id are the same permanent in rounds where it is and is not animated.
+* `hexproof` is Sterling Grove's shroud. It is in force while no Grove of ours (`grove`) has been removed or another
+  Grove is on the battlefield; re-synced at every hook point.
+* `src=` names the permanents an effect needs: `wave:4:src=30` (its Parallax Wave), the loop
+  `src=<Waves>|<Opalescences>`, the land lock `src=<Enchanted Evenings>|<Opalescences>`, `exile_until:...:src=<O-Ring>`,
+  a body `src=<the other Opalescences>`. A group holds unless the goldfisher removed one of its ids and none of the
+  others is on the battlefield, so dropping every `perm`/`body` part (a "without permanent" row, a pre-Q5 spec) leaves
+  the effects exactly as before.
+
+**What a removal ends** (the harness notices at its next hook point: the start of a goldfisher turn and its beginning
+of combat; `SyncOurPermanents`). A permanent with an `id=` that left the battlefield other than by the harness's own
+leave was removed by the goldfisher (destroy, exile, bounce, Reverent Silence, combat damage to a body): its id is dead
+for the rest of the replay, logged `phase: "removed"`, and a later `perm`/`body` of that id never enters (logged
+`applied: 0`). Then, as the real cards would:
+* **Parallax Wave**: the `wave` leaves (`phase: "leave"`, `why: "source removed"`); every card it exiled returns as a new
+  object (its leave trigger). The loop through it stops.
+* **Opalescence**: the loop and the land lock stop; every body whose `src=` it was stops being a creature (a plain
+  enchantment, still a target; `phase: "deanimate"`) and is animated again if another Opalescence of its group enters.
+* **Enchanted Evening**: the land lock stops. **The lock is the one effect that ends AT ONCE**, inside the turn and in the
+  search: `GameState::ctrl_zt_src` holds the lock's source numbers and the engine's lock SBA (`CtrlZtMatchesCard`)
+  requires them on the battlefield (`ctrlperm::ZtSourcesPresent`), so destroying EE in main 1 lets the land drop that
+  follows stay. Everything else waits for the next hook point (a Wave destroyed in main 1 returns its cards at the
+  beginning of combat; they are summoning sick either way).
+* **Oblivion Ring** (an `exile_until` with `src=`): its card returns now.
+* **Sterling Grove**: the others lose `hexproof`.
+* A `tax` with `src=` ends (no tax piece in Enchanted Evening today).
+
+**Target choice** (DecisionProvider, ORDER only; `ctrlperm::Value`). The harness writes a value tier per permanent of
+ours into `GameState::ctrl_val_*` at each hook point: **3** a piece of a live lock or loop (Enchanted Evening,
+Opalescence, the looping Wave), **2** the Wave of a live `wave`, an "until it leaves" source holding a card, a live tax
+piece, **1** the Grove shielding another permanent, or the Opalescence animating a body; else **0**. Value = tier, then
+mana value (a bigger Opalescence body is a bigger blocker); equal values keep the legal-set order. Readers, all inert at
+`ctrl_perms == 0` (every goldfish game):
+* `EtbOptionalDestroyTargetPick` (Foundation Breaker, Curious Farm Animals) and `EtbDestroyTargetPick` (Acidic Slime,
+  Shriekmaw, and every `EtbExileNonlandTargetPick` default): the opponent permanent of highest value (was the first /
+  the cheapest). These are resolution picks, as before this change.
+* `CounterDestroyArtEnchTargets` (Steelbane Hydra, Migloz; base and the Hydras / Beasts overrides): a SEARCHED target
+  axis, so it is only ORDERED (highest value first), never collapsed.
+* Archdruid's Charm mode 3: `MazesEndProvider::OffersModalExileArtEnch` offers the mode while the opponent controls a
+  targetable artifact or enchantment (its dominance premise, "every target is ours", fails then); every legal target
+  stays a searched cast variant.
+* Curious Farm Animals: `MartyrFarmPrunedNow` (the USER's sacrifice prune at 30+ life) does not prune while the
+  opponent controls a targetable artifact or enchantment -- the prune assumed nothing to hit.
+* Legality: an opponent's `hexproof` (Grove shroud) permanent is not a legal target of these removals
+  (`CtrlOppUntargetable`, only consulted while `ctrl_perms != 0`).
+
+**The schedule** (`scripts/control_replay.py`, default ON; `schedule --no-ee-perms` restores the pre-Q5 schedule for an
+A/B; the schedule records `ee_perms`). `perm_card`: a non-Aura enchantment of mana value >= 1 that makes an effect (a
+role: Wave, Opalescence, Enchanted Evening, Grove; an "until it leaves" exiler; a tax piece). It is a `perm` over its
+presence intervals minus the rounds it is a `body`, split where the Grove's shroud changes (`perm_effects`); bodies get
+`id=`, `grove` and `src=` (`body_effects(..., with_ids)`); each perm part joins the first other effect of its credited
+round (`perm_merge`) and is a prefix level of its own only in a round with nothing else (kind `permanent`, source
+`deck:ee_perm`).
+
+**Simplifications (state them in any report).**
+* ONE-WAY: the control game never sees the loss. Enchanted Evening's own game keeps its Wave, lock and bodies, so the
+  replay does not re-cast, re-tutor or rebuild what was destroyed beyond what that game already did (a later copy of
+  the same card is a different id and does enter).
+* Inert enchantments (Exploration, Enchantress's Presence) and Auras (Utopia Sprawl, Wild Growth) are not materialised
+  unless animated (a body), and Enchanted Evening's own lands, which are enchantments under it, are not objects at all:
+  a removal that would have been spent on one is not modelled.
+* Between hook points only the land lock reacts; a Grove destroyed in main 1 lifts its shroud at the beginning of combat.
+* A perm entering does NOT trigger a re-search (a body still does), so a deck with no reader plays the perm-free
+  key's game; this is the precondition of a PERM COPY screen (like section 5.6.1's body copy) that is NOT built yet.
+* The search sees the land lock end and a destroyed blocker, but not a destroyed Wave's returns or a stopped loop (the
+  goldfisher's search is never told the schedule): it values an activated removal (Steelbane, Migloz) on those only
+  through the permanent itself.
+* Unmodelled removal halves stay unmodelled (they have no parameters): Boseiju's channel, Unite the Coalition's destroy
+  mode, Forsake the Worldly, Deconstruction Hammer, Reclamation Sage, Cathar Commando. Generic "target permanent"
+  removal (Oblivion Ring, Skyclave Apparition, Detention Sphere, Ulamog, bounce) sees the perms through the shared
+  `EtbDestroyTargetPick` order only where it already reads opponent permanents.

@@ -58404,6 +58404,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             for (const Permanent& q : state.battlefield)
             {
                 if (q.card.m_number == 0 || !ModalExileArtEnchLegal(q)) { continue; }
+                if (CtrlOppUntargetable(state, q, state.active_player_index)) { continue; }   // control mode (v5 Q5)
                 Action v = actions[i];               // copy BEFORE push_back (reallocation)
                 v.tutor_target = ModalExileArtEnchPin(q.card.m_number);
                 actions.push_back(std::move(v));

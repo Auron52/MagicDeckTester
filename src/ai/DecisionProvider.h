@@ -61,6 +61,7 @@
 
 #include "../core/EnvFlags.h"   // EnvOn: SearchesWalkerCastActivation's lever
 #include "../core/GameState.h"
+#include "../core/CtrlPerms.h"   // control-mode v5 Q5: the opponent-target value order (inert at ctrl_perms == 0)
 #include "../core/ManaPool.h"
 #include "../cards/CardDatabase.h"
 #include "../core/LandAbilityLoss.h"   // Blood Sun: LandNonManaAbilitiesSuppressed
@@ -4992,6 +4993,14 @@ public:
     virtual int EtbDestroyTargetPick(const GameState& s, int controller,
                                      const std::vector<int>& legal) const
     {
+        // CONTROL MODE (v5 Q5, USER default 2026-12-04): the opponent's permanents are real (a control replay's
+        // enchantments and blockers), so among them take the one we value removing most (ctrlperm::Value: lock
+        // pieces first, then mana value). Inert at ctrl_perms == 0 (every goldfish game).
+        if (ctrlperm::Active(s))
+        {
+            const int k = ctrlperm::BestOpponentTarget(s, controller, legal);
+            if (k >= 0) { return k; }
+        }
         int best = -1; long long best_key = 0;
         for (int k = 0; k < static_cast<int>(legal.size()); ++k)
         {
@@ -5029,6 +5038,9 @@ public:
     virtual int EtbOptionalDestroyTargetPick(const GameState& s, int controller,
                                              const std::vector<int>& legal) const
     {
+        // CONTROL MODE (v5 Q5): the opponent permanent we value removing most, not the first one. The fold is the
+        // same (an opponent's target dominates declining); only WHICH one changes. Inert at ctrl_perms == 0.
+        if (ctrlperm::Active(s)) { return ctrlperm::BestOpponentTarget(s, controller, legal); }
         for (int k = 0; k < static_cast<int>(legal.size()); ++k)
         {
             if (s.battlefield[static_cast<std::size_t>(legal[k])].controller_index != controller)

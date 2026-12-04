@@ -28,6 +28,7 @@
 #include "GreedyWindow.h"              // greedywindow::InWindow: the madness in-window counter
 #include "ControlSched.h"              // ctrl_log_cards: the [ctrl-sched] log (read-only; inert unless armed)
 #include "ControlInject.h"             // ctrl_inject's zero_toughness lock (GameState::ctrl_zt; inert when 0)
+#include "CtrlPerms.h"                 // control-mode v5 Q5: our permanents as objects (inert at ctrl_perms == 0)
 #include "../ai/Blocking.h"           // ctrlblock::BlockerPossibleThisTurn (CtrlBlockerPossible; blocking replays only)
 #include <algorithm>
 #include <climits>   // INT_MIN -- the refloat need model's argmax seed (demand can go negative)
@@ -7363,6 +7364,16 @@ inline bool PermanentHasShroud(const Permanent& p, const GameState& state)
     if (p.card.IsLand() && LandHasShroud(p, state)) { return true; }
     if ((p.card.IsCreature() || p.is_animated) && CreatureHasShroud(p, state)) { return true; }
     return EnchantmentShroudFromGrant(p, state);
+}
+
+// CONTROL MODE (v5 Q5): an OPPONENT's permanent our spell or ability cannot target -- hexproof (CR 702.11b) or shroud
+// (CR 702.18a; a control replay writes Sterling Grove's shroud as hexproof, the same thing against us). Only consulted
+// while the harness has put the opponent's permanents into the game (ctrlperm::Active), so every goldfish game's legal
+// sets are unchanged.
+inline bool CtrlOppUntargetable(const GameState& state, const Permanent& q, int controller)
+{
+    if (!ctrlperm::Active(state) || q.controller_index == controller) { return false; }
+    return q.HasKeyword(Keyword::Hexproof) || q.card.HasKeyword(Keyword::Hexproof) || PermanentHasShroud(q, state);
 }
 
 // Can an Aura SPELL cast by `controller` TARGET this creature? (CR 303.4a: an Aura spell targets the
@@ -21655,6 +21666,9 @@ inline int SweepOrphanedAuras(GameState& state);   // defined below
 inline bool CtrlZtMatchesCard(const GameState& state, const Card& c, bool aura, bool animated, int controller)
 {
     if (state.ctrl_zt == 0 || controller != (state.ctrl_zt >> 4) || aura) { return false; }
+    // Control-mode v5 Q5: the lock ends the moment the goldfisher removes Enchanted Evening or Opalescence (its listed
+    // source permanents, GameState::ctrl_zt_src), in the search as in the real game.
+    if (!ctrlperm::ZtSourcesPresent(state)) { return false; }
     if (state.ctrl_zt_mv != 0 && c.m_mana_cost.ManaValue() > static_cast<int>(state.ctrl_zt_mv) - 1) { return false; }
     switch (static_cast<ctrlinject::Class>((state.ctrl_zt & 0x0F) - 1))
     {
@@ -22676,7 +22690,9 @@ inline void ResolveEtbDestroyMandatory(GameState& state, int controller, int sou
     std::vector<int> legal;
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
     {
-        if (EtbDestroyTargetLegal(state.battlefield[static_cast<std::size_t>(i)], p)) { legal.push_back(i); }
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        if (CtrlOppUntargetable(state, q, controller)) { continue; }   // control mode: Grove's shroud
+        if (EtbDestroyTargetLegal(q, p)) { legal.push_back(i); }
     }
     const std::string src_name = def.card.m_name.str();
     if (legal.empty())
@@ -23518,6 +23534,7 @@ inline void ResolveOptionalDestroyArtifactEnchantment(GameState& state, int cont
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
     {
         const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        if (CtrlOppUntargetable(state, q, controller)) { continue; }   // control mode: Grove's shroud
         if (q.card.HasType(CardType::Artifact) || q.card.IsEnchantment()) { legal.push_back(i); }
     }
     if (legal.empty()) { return; }   // no legal target: the trigger is removed / "up to one" takes none
@@ -41770,8 +41787,8 @@ struct CounterPingTargetPinScope
 // the breakpoint availability bits.
 inline bool CounterDestroyTargetLegal(const GameState& state, const Permanent& q, int controller)
 {
-    (void)state;
     if (q.card.m_number == 0) { return false; }
+    if (CtrlOppUntargetable(state, q, controller)) { return false; }   // control mode (v5 Q5): Grove's shroud
     if (!(q.card.HasType(CardType::Artifact) || q.card.IsEnchantment())) { return false; }
     if (q.controller_index != controller
         && q.card.HasKeyword(Keyword::Hexproof)) { return false; }
@@ -61118,6 +61135,7 @@ inline void PerformLandTutorToBattlefield(GameState& state, int controller_index
             {
                 const Permanent gone = state.battlefield[static_cast<std::size_t>(bi)];
                 if (gone.card.m_number != tn || !ModalExileArtEnchLegal(gone)) { continue; }
+                if (CtrlOppUntargetable(state, gone, controller_index)) { continue; }   // CR 608.2b
                 for (Permanent& e : state.battlefield)
                 {
                     if (e.aura_attached_to == tn) { e.aura_attached_to = 0; }

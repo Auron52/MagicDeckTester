@@ -534,7 +534,7 @@ def loop_wave_is_older(ivs, info, a):
     return older and not fresh
 
 
-def body_effects(ivs, info, last_round, otp, add):
+def body_effects(ivs, info, last_round, otp, add, with_ids=False):
     """Design 5.6.1 step 2: under an Opalescence of ours each OTHER non-Aura enchantment of ours is an MV/MV creature,
     a blocker in the gauntlet's replay: one `body` effect per (permanent, contiguous run of rounds) in which it and
     another Opalescence are on our battlefield at the end of our turn (the role_rounds convention). Sterling Grove
@@ -543,6 +543,7 @@ def body_effects(ivs, info, last_round, otp, add):
     list (a card without a logged role) are missed: the games-make job logs them since `log_cards` adds `blocker`."""
     present = defaultdict(set)                          # round -> {num}
     card_of = {}
+    body_rounds = defaultdict(set)                      # num -> rounds it is a body (v5 Q5: no `perm` then)
     for num, lst in ivs.items():
         for a, b, card in lst:
             end = (b - 1) if b is not None else last_round
@@ -574,8 +575,112 @@ def body_effects(ivs, info, last_round, otp, add):
                 lo = inject_turn(x, otp)
                 if lo > MAP_H:
                     continue
-                spec = "body:%d-%d:%d/%d%s:name=%s" % (lo, max(hi, lo), mv, mv, ":hexproof" if state[x] else "", card)
+                body_rounds[num].update(range(x, y))
+                extra = ""
+                if with_ids:
+                    # v5 Q5: the permanent it stands for (id=), the Grove it is (grove), and the Opalescence(s) that
+                    # animate it (src=): with every one of them removed it is a plain enchantment again.
+                    opals = sorted({n for t in range(x, y) for n in present[t]
+                                    if n != num and "opal" in roles_of(info.get(card_of[n], {}))}, key=str)
+                    extra = ("%s:id=%s" % (":grove" if "grove" in roles_of(ic) else "", num)) + src_field(opals)
+                spec = "body:%d-%d:%d/%d%s%s:name=%s" % (lo, max(hi, lo), mv, mv, ":hexproof" if state[x] else "",
+                                                         extra, card)
                 add(x, "blocker", card, spec, "deck:opal_body")
+    return body_rounds
+
+
+# -------------------------------------------------------------------------------------------------------------------
+# OUR PERMANENTS AS OBJECTS (control-mode v5 Q5, USER default 2026-12-04: "Artifact/enchantment removal never targets
+# EE's enchantments -> Model it"; harness doc section 13). Each of our enchantments that MAKES a harness effect (the
+# Parallax Wave, Opalescence, Enchanted Evening, an "until it leaves" exiler such as Oblivion Ring, a tax piece) and
+# the Sterling Grove that shields them is a `perm` (a non-creature enchantment) in the rounds it is not an Opalescence
+# `body`, with id=<its control-game card number>; the effects it makes carry src=<those numbers>, so the goldfisher's
+# artifact / enchantment removal can hit it and end what it does. Inert enchantments (Exploration, Enchantress's
+# Presence) and Auras are NOT materialised unless animated (a body): they make no effect, so a removal hitting one
+# changes nothing the replay models beyond the removal being spent (disclosed). Each perm part joins the first other
+# effect of its credited round (perm_merge), so it adds a prefix level only in a round with nothing else.
+# -------------------------------------------------------------------------------------------------------------------
+PERM_SOURCE = "deck:ee_perm"
+PERM_KIND = "permanent"
+DEFAULT_EE_PERMS = True
+
+
+# A permanent of ours the schedule materialises as a `perm`: a non-Aura enchantment of mana value >= 1 that makes an
+# effect (a role, an "until it leaves" exile, a tax) or is the Grove.
+def perm_card(ic):
+    p = ic.get("params") or {}
+    if not body_card(ic) or ic.get("mv", 0) < 1:
+        return False
+    return bool(roles_of(ic)) or any(p.get(k) for k in EXILE_UNTIL_ENTER) or any(p.get(k) for k in TAX_PARAMS)
+
+
+def perm_effects(ivs, info, last_round, otp, add, body_rounds):
+    present = defaultdict(set)
+    card_of = {}
+    for num, lst in ivs.items():
+        for a, b, card in lst:
+            end = (b - 1) if b is not None else last_round
+            for t in range(a, end + 1):
+                present[t].add(num)
+            card_of[num] = card
+    for num, card in sorted(card_of.items(), key=lambda kv: (str(kv[0]), kv[1])):
+        ic = info.get(card, {})
+        if not perm_card(ic):
+            continue
+        grove = "grove" in roles_of(ic)
+        rounds = {t: any(n != num and "grove" in roles_of(info.get(card_of[n], {})) for n in present[t])
+                  for t in range(1, last_round + 1) if num in present[t] and t not in body_rounds.get(num, ())}
+        for a, b in runs(list(rounds)):
+            seg = [a] + [t for t in range(a + 1, b + 1) if rounds[t] != rounds[t - 1]] + [b + 1]
+            for x, y in zip(seg, seg[1:]):
+                hi = MAP_H if y - 1 >= last_round else inject_turn(y - 1, otp)
+                lo = inject_turn(x, otp)
+                if lo > MAP_H:
+                    continue
+                spec = "perm:%d-%d:%d%s%s:id=%s:name=%s" % (lo, max(hi, lo), ic["mv"], ":hexproof" if rounds[x] else "",
+                                                           ":grove" if grove else "", num, card)
+                add(x, PERM_KIND, card, spec, PERM_SOURCE)
+
+
+# Our permanents with `role` present at the end of some round in a..b (role_rounds' convention).
+def role_nums(ivs, info, role, a, b, last_round):
+    out = []
+    for num, lst in ivs.items():
+        for s_, e_, card in lst:
+            end = (e_ - 1) if e_ is not None else last_round
+            if role in roles_of(info.get(card, {})) and s_ <= b and end >= a and num not in out:
+                out.append(num)
+    return sorted(out, key=str)
+
+
+def src_field(*groups):
+    groups = [g for g in groups if g]
+    return (":src=" + "|".join(",".join(str(n) for n in g) for g in groups)) if groups else ""
+
+
+# Every perm-only effect joins the FIRST other effect of its credited round (its parts after that effect's own); a
+# round with nothing else keeps its perms as one effect. Applied after merge_bodies.
+def perm_merge(effects):
+    out, i = [], 0
+    while i < len(effects):
+        t = effects[i]["round"]
+        j = i
+        while j < len(effects) and effects[j]["round"] == t:
+            j += 1
+        rnd = effects[i:j]
+        only = [all(p.get("source") == PERM_SOURCE for p in effect_parts(e)) for e in rnd]
+        perms = [e for e, o in zip(rnd, only) if o]
+        rest = [e for e, o in zip(rnd, only) if not o]
+        if perms and rest:
+            host = rest[0]
+            m = combine_parts(t, host["inject"], effect_parts(host) + [p for e in perms for p in effect_parts(e)])
+            out.extend([m] + rest[1:])
+        elif len(perms) >= 2:
+            out.append(combine_parts(t, perms[0]["inject"], [p for e in perms for p in effect_parts(e)]))
+        else:
+            out.extend(rnd)
+        i = j
+    return out
 
 
 # -------------------------------------------------------------------------------------------------------------------
@@ -857,7 +962,8 @@ def schedule_kinds(effects):
     return sorted({k for e in effects for k in effect_kinds(e)})
 
 
-def build_effects(events, otp, w, info, with_incidental=False, with_bodies=False, body_merge=DEFAULT_BODY_MERGE):
+def build_effects(events, otp, w, info, with_incidental=False, with_bodies=False, body_merge=DEFAULT_BODY_MERGE,
+                  with_perms=DEFAULT_EE_PERMS):
     """One control game's events -> (effects, census). An effect is {"round": T credited, "inject": injection turn,
     "kind", "card", "spec", "source"}. Effects with T >= W are dropped (W unwon = 16); census counts the rest.
     With bodies, same-round body effects are merged by `body_merge` (merge_bodies; a no-op without bodies); a merged
@@ -891,7 +997,9 @@ def build_effects(events, otp, w, info, with_incidental=False, with_bodies=False
         # policy left it alive with a counter (harness doc section 12; the stage-2 S9 caveat).
         add(a, "lock_piece", "Parallax Wave + Opalescence",
             LOOP_SPEC % (inject_turn(a, otp), max(hi, inject_turn(a, otp)))
-            + (":via=wave" if loop_wave_is_older(ivs, info, a) else ""),
+            + (":via=wave" if loop_wave_is_older(ivs, info, a) else "")
+            + (src_field(role_nums(ivs, info, "wave", a, b, last_round), role_nums(ivs, info, "opal", a, b, last_round))
+               if with_perms else ""),
             "deck:wave_loop")
         loop_starts.add(a)
     land_rounds = [t for t in range(1, last_round + 1)
@@ -901,9 +1009,15 @@ def build_effects(events, otp, w, info, with_incidental=False, with_bodies=False
         # S11 (USER 11-28: "S11 Yes, the lands should not be able to tap."): a land is a 0/0 creature and dies to the
         # toughness SBA as it enters (not destroy: indestructible does not save it; landfall still triggers).
         add(a, "land_destruction", "Enchanted Evening + Opalescence",
-            "zero_toughness:%d-%d:land" % (inject_turn(a, otp), max(hi, inject_turn(a, otp))), "deck:ee_opal_lands")
+            "zero_toughness:%d-%d:land" % (inject_turn(a, otp), max(hi, inject_turn(a, otp)))
+            + (src_field(role_nums(ivs, info, "ee", a, b, last_round), role_nums(ivs, info, "opal", a, b, last_round))
+               if with_perms else ""),
+            "deck:ee_opal_lands")
+    body_rounds = {}
     if with_bodies:
-        body_effects(ivs, info, last_round, otp, add)
+        body_rounds = body_effects(ivs, info, last_round, otp, add, with_ids=with_perms)
+    if with_perms:
+        perm_effects(ivs, info, last_round, otp, add, body_rounds)
 
     # --- per-event effects
     ee_now = 0
@@ -946,22 +1060,26 @@ def build_effects(events, otp, w, info, with_incidental=False, with_bodies=False
                     continue                            # the loop exiles for good from this round: it subsumes it
                 # its own fade counters decide when it leaves; the real game's Wave leaving first ends it (ret=)
                 ret = inject_turn(iv_end, otp) if iv_end is not None else None
+                own = src_field([ev.get("num")]) if with_perms and perm_card(ic) else ""
                 if ret is None:
-                    add(t, "removal", card, "wave:%d" % tin, "enter:wave")
+                    add(t, "removal", card, "wave:%d%s" % (tin, own), "enter:wave")
                 elif ret > tin:
-                    add(t, "removal", card, "wave:%d:ret=%d" % (tin, ret), "enter:wave")
+                    add(t, "removal", card, "wave:%d:ret=%d%s" % (tin, ret, own), "enter:wave")
                 continue
             xu = [c for k, c in EXILE_UNTIL_ENTER.items() if p.get(k)]
             if xu:
                 ret = inject_turn(iv_end, otp) if iv_end is not None else NEVER
                 if ret > tin:
-                    add(t, "removal", card, "exile_until:%d:%s:big:ret=%d" % (tin, xu[0], ret), "enter:exile_until")
+                    own = src_field([ev.get("num")]) if with_perms and perm_card(ic) else ""
+                    add(t, "removal", card, "exile_until:%d:%s:big:ret=%d%s" % (tin, xu[0], ret, own),
+                        "enter:exile_until")
                 continue
             tx = [(k, c) for k, c in TAX_PARAMS.items() if p.get(k)]
             if tx:
                 hi = MAP_H if iv_end is None else inject_turn(iv_end, otp) - 1
                 if hi >= tin:
-                    add(t, "tax", card, "tax:%d-%d:%d:%s" % (tin, hi, _int_param(p, tx[0][0], 1), tx[0][1]),
+                    own = src_field([ev.get("num")]) if with_perms and perm_card(ic) else ""
+                    add(t, "tax", card, "tax:%d-%d:%d:%s%s" % (tin, hi, _int_param(p, tx[0][0], 1), tx[0][1], own),
                         "enter:tax")
                 continue
             if not set(ic.get("types") or []) & {"Instant", "Sorcery"}:
@@ -997,6 +1115,8 @@ def build_effects(events, otp, w, info, with_incidental=False, with_bodies=False
     census["unmapped"] = dict(census["unmapped"])
     if with_bodies:
         kept = merge_bodies(kept, body_merge)
+    if with_perms:
+        kept = perm_merge(kept)
     return kept, census
 
 
@@ -1452,7 +1572,7 @@ def cmd_games_make(a):
 # -------------------------------------------------------------------------------------------------------------------
 
 def build_schedule(deck_path, name, events_by_game, wins, seed_base, with_incidental, cards, job=None, source="",
-                   with_bodies=False, body_merge=DEFAULT_BODY_MERGE):
+                   with_bodies=False, body_merge=DEFAULT_BODY_MERGE, with_perms=DEFAULT_EE_PERMS):
     """-> the ctrl-schedule-v1 document. `wins` = {gi: (wt, digest)} of the control job (None: W unknown)."""
     info = deck_card_info(deck_path, cards)
     gis = sorted(set(wins or {}) | {gi for (j, gi) in events_by_game if job is None or j == job})
@@ -1471,7 +1591,7 @@ def build_schedule(deck_path, name, events_by_game, wins, seed_base, with_incide
             otp = line_otp.pop() if len(line_otp) == 1 else otp
         wt = (wins or {}).get(gi, (None, ""))[0]
         w = cg.kill_round(wt) if wt is not None else None
-        eff, cen = build_effects(evs, otp, w, info, with_incidental, with_bodies, body_merge)
+        eff, cen = build_effects(evs, otp, w, info, with_incidental, with_bodies, body_merge, with_perms)
         for k in ("events", "self_ignored", "activate", "dropped_at_or_after_w", "opp_permanent", "game_end"):
             tot[k] += cen[k]
         for k, v in cen["unmapped"].items():
@@ -1482,7 +1602,7 @@ def build_schedule(deck_path, name, events_by_game, wins, seed_base, with_incide
         games.append(g)
     return {"format": SCHED_FORMAT, "deck": name, "deck_file": os.path.relpath(str(deck_path), ROOT),
             "source": source, "seed_base": seed_base, "with_incidental": with_incidental, "with_bodies": with_bodies,
-            "body_merge": body_merge if with_bodies else None,
+            "body_merge": body_merge if with_bodies else None, "ee_perms": with_perms,
             "wave_policies": list(WAVE_POLICIES),
             "fov_ee_arms": list(FOV_EE_ARMS),
             "w_known": wins is not None, "otp_mismatch": mism, "census": dict(tot), "games": games}
@@ -1509,7 +1629,7 @@ def cmd_schedule(a):
               % W_UNWON)
     sch = build_schedule(str(deck_path), name, events, wins, seed_base, a.with_incidental, cards, job,
                          os.path.relpath(log, ROOT) if os.path.isabs(log) else log, getattr(a, "bodies", False),
-                         getattr(a, "body_merge", DEFAULT_BODY_MERGE))
+                         getattr(a, "body_merge", DEFAULT_BODY_MERGE), not getattr(a, "no_ee_perms", False))
     out = a.out or os.path.join(ROOT, "logs/control-mode/schedule", name.replace(" ", "_") + ".json")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w") as f:
@@ -2722,6 +2842,9 @@ def main(argv=None):
     s.add_argument("--seed-base", type=int, default=CTRL_SEED_BASE)
     s.add_argument("--out", default="")
     s.add_argument("--with-incidental", action="store_true")
+    s.add_argument("--no-ee-perms", action="store_true",
+                   help="v5 Q5 off: do not materialise our enchantments as `perm` objects (no src= / id= fields); "
+                        "the pre-Q5 schedule, for an A/B")
     s.add_argument("--bodies", action="store_true",
                    help="emit `body` effects (our Opalescence-animated enchantments; design 5.6.1 step 2). Only "
                         "meaningful with a blocking replay (--ctrl-block); the key changes, so it is opt-in")

@@ -703,7 +703,11 @@ static_assert(sizeof(Player) == 216,
 // +8 bytes (2026-11-28, control-scoring stage 2): GameState::ctrl_zt / ctrl_zt_mv, ctrl_inject's zero_toughness
 // lock. Written only between turns by the real game's injection hook (like ctrl_tax_*), so constant inside every
 // search tree: nothing to fold. 0 for every game without ctrl_inject.
-static_assert(sizeof(GameState) == 1760,   // control-injection lock bytes (Zombies marker and deck constants before)
+// +40 bytes (2026-12-04, control-mode v5 Q5): GameState::ctrl_perms / ctrl_val_n / ctrl_val_tier / ctrl_val_num /
+// ctrl_zt_src, our permanents as objects in a control replay. Written only by the real game's injection hook points
+// (constant inside every search tree); the one derived reading (the lock's sources still on the battlefield) is a
+// function of the battlefield, which Build() already folds. All 0 without ctrl_inject: nothing to fold.
+static_assert(sizeof(GameState) == 1800,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");

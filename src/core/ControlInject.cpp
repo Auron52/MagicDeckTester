@@ -67,7 +67,10 @@ struct GameCtx
     // exiles itself and comes back with fresh counters, so it neither fades nor spends by its policy meanwhile.
     struct WaveRt { bool alive = false; int counters = 0; bool looping = false; int loop_to = 0; };
     std::vector<WaveRt>            waves;             // [effect]: a `wave`'s state
-    std::vector<int>               body_num;          // [effect]: a `body`'s card number while it is ours (0 = none)
+    std::vector<int>               body_num;          // [effect]: a `body`'s / `perm`'s card number while it is ours (0 = none)
+    std::vector<char>              deanimated;        // [effect]: a `body` whose `src=` (Opalescence) the goldfisher removed
+    std::vector<int>               dead_ids;          // `id=`s of our permanents the GOLDFISHER removed (v5 Q5)
+    bool                           has_src = false;   // some effect carries src= (a Q5 schedule)
     std::vector<char>              block_used;        // [effect]: a `block` pin was read
     std::vector<char>              attack_used;       // [effect]: an `attack` pin was read
     bool                           prepump_have = false;   // the pump census snapshot (SnapshotPrePump)
@@ -182,6 +185,7 @@ Effect ParseOne(const std::string& text)
     else if (k == "zero_toughness")  { e.kind = Kind::ZeroToughness; e.cls = Class::Land; e.sel = Sel::All; }
     else if (k == "wave")            { e.kind = Kind::Wave;          e.cls = Class::Creature; }
     else if (k == "body")            { e.kind = Kind::Body;          e.cls = Class::Creature; }
+    else if (k == "perm")            { e.kind = Kind::Perm;          e.cls = Class::Enchantment; }
     else if (k == "block")           { e.kind = Kind::Block; }
     else if (k == "attack")          { e.kind = Kind::Attack; }
     else { Bad(text, "unknown kind \"" + k + "\""); }
@@ -200,6 +204,53 @@ Effect ParseOne(const std::string& text)
     {
         const std::string& t = tok[i];
         int v = 0;
+        // OUR PERMANENTS AS OBJECTS (v5 Q5; harness doc section 13): src= on the effects a permanent of ours makes,
+        // id= / grove / hexproof on the permanents themselves.
+        if (t.rfind("src=", 0) == 0 && (e.kind == Kind::Wave || e.kind == Kind::Exile || e.kind == Kind::ExileUntil
+                                        || e.kind == Kind::ZeroToughness || e.kind == Kind::Tax || e.kind == Kind::Body))
+        {
+            const std::string body = t.substr(4);
+            std::size_t a = 0;
+            while (a <= body.size())
+            {
+                const std::size_t bar = body.find('|', a);
+                const std::string grp = body.substr(a, bar == std::string::npos ? std::string::npos : bar - a);
+                std::vector<int> ids;
+                std::size_t b = 0;
+                while (b <= grp.size())
+                {
+                    const std::size_t comma = grp.find(',', b);
+                    const std::string one = grp.substr(b, comma == std::string::npos ? std::string::npos : comma - b);
+                    int id = 0;
+                    if (!ParseInt(one, id) || id <= 0) { Bad(text, "src= takes card numbers > 0: src=a,b|c"); }
+                    ids.push_back(id);
+                    if (comma == std::string::npos) { break; }
+                    b = comma + 1;
+                }
+                e.src.push_back(std::move(ids));
+                if (bar == std::string::npos) { break; }
+                a = bar + 1;
+            }
+            continue;
+        }
+        if (e.kind == Kind::Body || e.kind == Kind::Perm)
+        {
+            if (t.rfind("id=", 0) == 0)
+            {
+                if (!ParseInt(t.substr(3), v) || v <= 0) { Bad(text, "id= takes a card number > 0"); }
+                e.id = v;
+                continue;
+            }
+            if (t == "grove")    { e.grove = true; continue; }
+            if (t == "hexproof") { e.hexproof = true; continue; }
+        }
+        if (e.kind == Kind::Perm)
+        {
+            // perm:R[-R2]:MV[:hexproof][:grove][:id=N][:name=X]
+            if (!have_amount && ParseInt(t, v) && v >= 0 && v <= 99) { e.perm_mv = v; have_amount = true; continue; }
+            if (t.rfind("name=", 0) == 0) { e.name = t.substr(5); continue; }
+            Bad(text, "perm takes its mana value, hexproof, grove, id=N and name=X only");
+        }
         if (e.kind == Kind::Tax || e.kind == Kind::Life)
         {
             if (ParseInt(t, v) && !have_amount) { e.amount = v; have_amount = true; continue; }
@@ -239,12 +290,12 @@ Effect ParseOne(const std::string& text)
                 { "double_strike", Keyword::DoubleStrike }, { "deathtouch", Keyword::Deathtouch },
                 { "lifelink", Keyword::Lifelink }, { "vigilance", Keyword::Vigilance }, { "trample", Keyword::Trample },
                 { "menace", Keyword::Menace }, { "indestructible", Keyword::Indestructible },
-                { "defender", Keyword::Defender }, { "hexproof", Keyword::Hexproof } };
+                { "defender", Keyword::Defender } };
             bool kw = false;
             for (const auto& [nm, kv] : kKw) { if (t == nm) { e.body_kws.push_back(static_cast<int>(kv)); kw = true; } }
             if (kw) { continue; }
             Bad(text, "body takes P/T, keywords (flying, reach, first_strike, double_strike, deathtouch, lifelink, "
-                      "vigilance, trample, menace, indestructible, defender, hexproof) and name=X only");
+                      "vigilance, trample, menace, indestructible, defender, hexproof), grove, id=N, src=.. and name=X only");
         }
         if (t.rfind("ret=", 0) == 0 && (e.kind == Kind::ExileUntil || e.kind == Kind::Wave) && ParseInt(t.substr(4), v))
         { e.ret = v; continue; }
@@ -298,6 +349,7 @@ Effect ParseOne(const std::string& text)
     }
     if (e.kind == Kind::Life && (!have_amount || e.amount < 1)) { Bad(text, "life needs an amount >= 1"); }
     if (e.kind == Kind::Body && !have_amount) { Bad(text, "body needs its P/T"); }
+    if (e.kind == Kind::Perm && !have_amount) { Bad(text, "perm needs its mana value"); }
     if (e.kind == Kind::Block && !have_amount) { Bad(text, "block needs its candidate index (block:R:i)"); }
     if (e.kind == Kind::Block && e.to != e.from) { Bad(text, "block takes one round"); }
     if (e.kind == Kind::Attack && !have_amount) { Bad(text, "attack needs its hold mask (attack:R:M)"); }
@@ -493,6 +545,57 @@ int FindBf(const GameState& s, int number)
     return -1;
 }
 
+// ---- OUR PERMANENTS AS OBJECTS (control-mode v5 Q5; harness doc section 13) -------------------------------------
+// A `perm` / `body` with id=N stands for the control game's permanent N. When the GOLDFISHER removes it (destroy,
+// exile, bounce: whatever took it off the battlefield other than the harness's own leave), N is dead for the rest of
+// the replay: a later `perm` / `body` of N does not enter, and every effect whose `src=` needs N stops as the real
+// card would (SrcHolds). The mapping is one-way: the control game itself never sees the loss.
+bool IdDead(int id)
+{
+    return id > 0 && std::find(t_ctx.dead_ids.begin(), t_ctx.dead_ids.end(), id) != t_ctx.dead_ids.end();
+}
+
+// The battlefield number of our permanent `id` while it is on the battlefield, else 0.
+int IdNumber(const GameState& s, int id)
+{
+    for (std::size_t k = 0; k < t_ctx.spec.size(); ++k)
+    {
+        const Effect& e = t_ctx.spec[k];
+        if ((e.kind != Kind::Perm && e.kind != Kind::Body) || e.id != id || t_ctx.body_num[k] == 0) { continue; }
+        if (FindBf(s, t_ctx.body_num[k]) >= 0) { return t_ctx.body_num[k]; }
+    }
+    return 0;
+}
+
+// Does every `src=` group of e hold? A group holds unless the goldfisher removed one of its permanents and none of
+// the others is on the battlefield now -- so a group whose permanents the schedule never materialised (a "without
+// permanent" row, a pre-Q5 spec) always holds, exactly as before.
+bool SrcHolds(const GameState& s, const Effect& e)
+{
+    for (const std::vector<int>& g : e.src)
+    {
+        bool dead = false, alive = false;
+        for (int id : g) { if (IdDead(id)) { dead = true; } else if (IdNumber(s, id) != 0) { alive = true; } }
+        if (dead && !alive) { return false; }
+    }
+    return true;
+}
+
+// Sterling Grove's shroud ("Other enchantments you control have shroud"), on the permanents written `hexproof`: it
+// holds unless the goldfisher removed a Grove and no other Grove of ours is on the battlefield.
+bool GroveShroudHolds(const GameState& s)
+{
+    bool dead = false, alive = false;
+    for (std::size_t k = 0; k < t_ctx.spec.size(); ++k)
+    {
+        const Effect& e = t_ctx.spec[k];
+        if (!e.grove || (e.kind != Kind::Perm && e.kind != Kind::Body)) { continue; }
+        if (IdDead(e.id)) { dead = true; }
+        if (t_ctx.body_num[k] != 0 && FindBf(s, t_ctx.body_num[k]) >= 0) { alive = true; }
+    }
+    return !dead || alive;
+}
+
 // Can the control player's Parallax Wave TARGET this permanent ("Exile target creature")? The engine's own Wave
 // predicate (FadeExileTargetLegal: a creature, no shroud, no hexproof against an opponent; CR 702.18a / 702.11b) plus
 // protection from everything (CR 702.16b; Progenitus), the one protection the engine carries. Not modelled: other
@@ -642,6 +745,15 @@ void ApplyBoard(GameState& s, int k, const Effect& e, bool& changed, const char*
     ojson j = Head(s, k, e);
     if (point != nullptr) { j["point"] = point; }
     j["features"] = Features(s);
+    if (!SrcHolds(s, e))
+    {
+        j["count"] = 0;
+        j["candidates"] = ojson::array();
+        j["applied"] = 0;
+        j["why"] = "source removed: the goldfisher removed the permanent this effect needs";
+        Emit("ctrl-inject", j);
+        return;
+    }
     if (e.loop && !LoopLive(s, k, e, changed))
     {
         j["count"] = 0;
@@ -779,7 +891,7 @@ void RecomputeTax(GameState& s, bool& changed)
     {
         const Effect& e = t_ctx.spec[k];
         if (e.kind != Kind::Tax) { continue; }
-        const bool on = InRounds(e, s.turn_number);
+        const bool on = InRounds(e, s.turn_number) && SrcHolds(s, e);   // v5 Q5: its source removed -> off
         if (on)
         {
             if (e.tax_class == TaxClass::All) { all += e.amount; }
@@ -820,15 +932,20 @@ void RecomputeZt(GameState& s, bool& changed)
 {
     const int me = s.active_player_index;
     std::uint8_t zt = 0, mv = 0;
+    std::int32_t src[2] = { 0, 0 };
     for (std::size_t k = 0; k < t_ctx.spec.size(); ++k)
     {
         const Effect& e = t_ctx.spec[k];
         if (e.kind != Kind::ZeroToughness) { continue; }
-        const bool on = InRounds(e, s.turn_number);
+        const bool on = InRounds(e, s.turn_number) && SrcHolds(s, e);   // v5 Q5: EE or Opalescence removed -> off
         if (on && zt == 0)
         {
             zt = static_cast<std::uint8_t>((static_cast<int>(e.cls) + 1) | (me << 4));
             mv = static_cast<std::uint8_t>(e.mv_max + 1);
+            // The engine ends the lock AT ONCE when one of these leaves (ctrlperm::ZtSourcesPresent): per src group,
+            // one of its permanents on the battlefield now (0 = none materialised: that group never ends it).
+            for (std::size_t g = 0; g < e.src.size() && g < 2; ++g)
+            { for (int id : e.src[g]) { if (const int n = IdNumber(s, id)) { src[g] = n; break; } } }
         }
         if (on != (t_ctx.zt_on[k] != 0))
         {
@@ -840,6 +957,12 @@ void RecomputeZt(GameState& s, bool& changed)
             j["features"] = Features(s);
             Emit("ctrl-inject", j);
         }
+    }
+    if (src[0] != s.ctrl_zt_src[0] || src[1] != s.ctrl_zt_src[1])
+    {
+        s.ctrl_zt_src[0] = src[0];
+        s.ctrl_zt_src[1] = src[1];
+        changed = true;
     }
     if (zt != s.ctrl_zt || mv != s.ctrl_zt_mv)
     {
@@ -1139,6 +1262,152 @@ void ProcessReturns(GameState& s, bool& changed)
     }
 }
 
+// ---- OUR PERMANENTS: the goldfisher's removal and what it ends (v5 Q5; harness doc section 13) ----------------------
+// The value table the goldfisher's removal reads (GameState::ctrl_val_*; ctrlperm::Value): per permanent of ours on
+// the battlefield, the worst thing it is doing to the goldfisher right now. 3 = a piece of a live `zero_toughness`
+// lock or Wave + Opalescence loop; 2 = the Parallax Wave of a live `wave`, the source of an "until it leaves" exile
+// still holding a card, or a live tax's source; 1 = the Sterling Grove while it shields another permanent of ours, or
+// the Opalescence animating a body (removing it takes every blocker it animates).
+static bool GroupsName(const Effect& e, int id)
+{
+    for (const std::vector<int>& g : e.src) { if (std::find(g.begin(), g.end(), id) != g.end()) { return true; } }
+    return false;
+}
+
+static void WriteValues(GameState& s)
+{
+    const int r = s.turn_number;
+    s.ctrl_val_n = 0;
+    bool shielding = false;
+    for (std::size_t k = 0; k < t_ctx.spec.size(); ++k)
+    {
+        const Effect& e = t_ctx.spec[k];
+        if ((e.kind == Kind::Perm || e.kind == Kind::Body) && e.hexproof && t_ctx.body_num[k] != 0) { shielding = true; }
+    }
+    for (std::size_t k = 0; k < t_ctx.spec.size(); ++k)
+    {
+        const Effect& o = t_ctx.spec[k];
+        if ((o.kind != Kind::Perm && o.kind != Kind::Body) || t_ctx.body_num[k] == 0 || FindBf(s, t_ctx.body_num[k]) < 0)
+        { continue; }
+        int tier = (o.grove && shielding) ? 1 : 0;
+        for (std::size_t j = 0; o.id > 0 && j < t_ctx.spec.size(); ++j)
+        {
+            const Effect& e = t_ctx.spec[j];
+            if (!GroupsName(e, o.id) || !SrcHolds(s, e)) { continue; }
+            if ((e.kind == Kind::ZeroToughness || (e.kind == Kind::Exile && e.loop)) && InRounds(e, r)) { tier = std::max(tier, 3); }
+            else if (e.kind == Kind::Wave && t_ctx.waves[j].alive) { tier = std::max(tier, 2); }
+            else if (e.kind == Kind::Tax && InRounds(e, r)) { tier = std::max(tier, 2); }
+            else if (e.kind == Kind::Body && t_ctx.body_num[j] != 0 && t_ctx.deanimated[j] == 0)
+            { tier = std::max(tier, 1); }   // the Opalescence animating a blocker: removing it un-animates them all
+            else if (e.kind == Kind::ExileUntil)
+            {
+                for (const PendingReturn& pr : t_ctx.returns)
+                { if (pr.effect == static_cast<int>(j)) { tier = std::max(tier, 2); break; } }
+            }
+        }
+        if (tier > 0 && s.ctrl_val_n < 6)
+        {
+            s.ctrl_val_num[s.ctrl_val_n] = t_ctx.body_num[k];
+            s.ctrl_val_tier[s.ctrl_val_n] = static_cast<std::uint8_t>(tier);
+            ++s.ctrl_val_n;
+        }
+    }
+}
+
+// Run at every hook point of the real game (the start of a goldfisher turn, its beginning of combat): notice which of
+// our permanents the goldfisher removed since the last one, then end what each removal ends -- the Wave leaves (every
+// card it exiled returns, CR 610.3c-style through its leave trigger), an "until it leaves" exile returns its card, a
+// lock / loop / tax whose source is gone stops (RecomputeZt / RecomputeTax / ApplyBoard read SrcHolds), an
+// Opalescence-animated body stops being a creature, Sterling Grove's shroud lifts; then rewrite the value table.
+// Simplification (disclosed): between hook points only the land lock reacts at once (GameState::ctrl_zt_src, read by
+// the engine's lock SBA); everything else takes effect at the next hook point.
+void SyncOurPermanents(GameState& s, bool& changed)
+{
+    const int r = s.turn_number;
+    for (std::size_t k = 0; k < t_ctx.spec.size(); ++k)
+    {
+        const Effect& e = t_ctx.spec[k];
+        // Only a permanent with an id= (a pre-Q5 body keeps its old bookkeeping: BodyLeave logs it "already gone").
+        // Noticing a removal changes nothing by itself (no re-search); what it ENDS does, below.
+        if ((e.kind != Kind::Perm && e.kind != Kind::Body) || e.id <= 0 || t_ctx.body_num[k] == 0) { continue; }
+        if (FindBf(s, t_ctx.body_num[k]) >= 0) { continue; }
+        t_ctx.body_num[k] = 0;
+        if (!IdDead(e.id)) { t_ctx.dead_ids.push_back(e.id); }
+        ojson j = Head(s, static_cast<int>(k), e);
+        j["phase"] = "removed";
+        j["count"] = 1;
+        j["applied"] = 1;
+        j["id"] = e.id;
+        j["features"] = Features(s);
+        Emit("ctrl-inject", j);
+        PlayEvent(s, "control: the goldfisher removed our " + (e.name.empty() ? std::string("permanent") : e.name));
+    }
+    bool due = false;
+    for (std::size_t k = 0; k < t_ctx.spec.size(); ++k)
+    {
+        const Effect& e = t_ctx.spec[k];
+        if (e.src.empty() || SrcHolds(s, e)) { continue; }
+        if (e.kind == Kind::Wave && t_ctx.waves[k].alive)
+        {
+            GameCtx::WaveRt& w = t_ctx.waves[k];
+            w.alive = false;
+            w.looping = false;
+            int pending = 0;
+            for (PendingReturn& pr : t_ctx.returns) { if (pr.effect == static_cast<int>(k)) { pr.ret = r; ++pending; } }
+            due = due || pending > 0;
+            changed = true;
+            ojson j = Head(s, static_cast<int>(k), e);
+            j["phase"] = "leave";
+            j["why"] = "source removed";
+            j["count"] = pending;
+            j["applied"] = 1;
+            Emit("ctrl-inject", j);
+            PlayEvent(s, "control effect " + e.text + ": the Wave leaves (the goldfisher removed it)");
+        }
+        else if (e.kind == Kind::ExileUntil)
+        {
+            for (PendingReturn& pr : t_ctx.returns)
+            { if (pr.effect == static_cast<int>(k) && pr.ret > r) { pr.ret = r; due = true; } }
+        }
+        else if (e.kind == Kind::Exile && e.loop)
+        {
+            // The loop's Opalescence or Wave is gone: a Wave still looping through it stops at this round (WaveUpkeep
+            // then gives it fresh counters, as after the loop's last round).
+            for (std::size_t w = 0; w < t_ctx.waves.size(); ++w)
+            { if (t_ctx.waves[w].looping) { t_ctx.waves[w].loop_to = std::min(t_ctx.waves[w].loop_to, r - 1); } }
+        }
+    }
+    if (due) { ProcessReturns(s, changed); }
+    const bool shroud = GroveShroudHolds(s);
+    for (std::size_t k = 0; k < t_ctx.spec.size(); ++k)
+    {
+        const Effect& e = t_ctx.spec[k];
+        if ((e.kind != Kind::Perm && e.kind != Kind::Body) || t_ctx.body_num[k] == 0) { continue; }
+        const int bi = FindBf(s, t_ctx.body_num[k]);
+        if (bi < 0) { continue; }
+        Card& c = s.battlefield[static_cast<std::size_t>(bi)].card;
+        if (e.hexproof && shroud != c.HasKeyword(Keyword::Hexproof))
+        {
+            if (shroud) { c.AddKeyword(Keyword::Hexproof); } else { c.RemoveKeyword(Keyword::Hexproof); }
+            changed = true;
+        }
+        if (e.kind == Kind::Body)
+        {
+            const bool animated = SrcHolds(s, e);
+            if (animated == (t_ctx.deanimated[k] == 0)) { continue; }
+            t_ctx.deanimated[k] = animated ? 0 : 1;
+            if (animated) { c.AddType(CardType::Creature); } else { c.RemoveType(CardType::Creature); }
+            changed = true;
+            ojson j = Head(s, static_cast<int>(k), e);
+            j["phase"] = animated ? "animate" : "deanimate";
+            j["count"] = 1;
+            j["applied"] = 1;
+            Emit("ctrl-inject", j);
+        }
+    }
+    WriteValues(s);
+}
+
 // Counters for rounds before `upto` (inclusive) that never found a spell: logged applied=0, with that round's
 // spells as the candidate list.
 void FinalizeCounters(const GameState& s, int upto)
@@ -1224,6 +1493,7 @@ const char* KindName(Kind k)
     case Kind::Body:          return "body";
     case Kind::Block:         return "block";
     case Kind::Attack:        return "attack";
+    case Kind::Perm:          return "perm";
     }
     return "?";
 }
@@ -1260,6 +1530,8 @@ void Install(const Spec& spec, bool record, const char* job, int gi, const GameS
     t_ctx.zt_on.assign(spec.size(), 0);
     t_ctx.waves.assign(spec.size(), {});
     t_ctx.body_num.assign(spec.size(), 0);
+    t_ctx.deanimated.assign(spec.size(), 0);
+    for (const Effect& e : spec) { if (!e.src.empty()) { t_ctx.has_src = true; } }
     t_ctx.block_used.assign(spec.size(), 0);
     t_ctx.attack_used.assign(spec.size(), 0);
     t_ctx.prepump_have = false;
@@ -1281,8 +1553,25 @@ bool Armed() { return t_armed; }
 // passive opponent, untapped (summoning sickness never matters to a blocker), with a SYNTHETIC name so no card
 // definition or static of the real card reaches the replay. It leaves at the start point of round `to` + 1 (our
 // permanent left our game), unless the replay already killed it (it stays dead: the open loop of design 5.6).
+// v5 Q5: a body is an ENCHANTMENT creature (every body is an Opalescence-animated enchantment) with its mana value as
+// its cost, so the goldfisher's artifact / enchantment removal can target it; `hexproof` (Sterling Grove's shroud)
+// holds while a Grove of ours does (GroveShroudHolds); with its `src=` (Opalescence) removed it enters un-animated.
+// A body or perm whose id= the goldfisher already removed never enters (the same permanent cannot come back).
+static bool DeadOnEntry(GameState& s, int k, const Effect& e)
+{
+    if (!IdDead(e.id)) { return false; }
+    ojson j = Head(s, k, e);
+    j["phase"] = "enter";
+    j["count"] = 1;
+    j["applied"] = 0;
+    j["why"] = "the goldfisher removed this permanent earlier";
+    Emit("ctrl-inject", j);
+    return true;
+}
+
 static void BodyEnter(GameState& s, int k, const Effect& e, bool& changed)
 {
+    if (DeadOnEntry(s, k, e)) { return; }
     const int opp = 1 - s.active_player_index;
     Card c;
     c.m_name = "Body: " + (e.name.empty() ? std::string("creature") : e.name) + " " + std::to_string(e.body_power)
@@ -1292,6 +1581,17 @@ static void BodyEnter(GameState& s, int k, const Effect& e, bool& changed)
     c.m_power     = e.body_power;
     c.m_toughness = e.body_tough;
     for (int kw : e.body_kws) { c.AddKeyword(static_cast<Keyword>(kw)); }
+    if (e.hexproof && GroveShroudHolds(s)) { c.AddKeyword(Keyword::Hexproof); }
+    if (e.id > 0)
+    {
+        // A Q5 body (it carries the permanent it stands for): an enchantment with a mana value, and it arms the
+        // value-ordered removal picks. A pre-Q5 body (no id=) stays the plain vanilla creature it was, so a
+        // `--no-ee-perms` schedule replays exactly the pre-Q5 game.
+        c.AddType(CardType::Enchantment);
+        c.m_mana_cost.generic = e.body_power;   // Opalescence: P/T = mana value
+        s.ctrl_perms = 1;
+    }
+    if (!SrcHolds(s, e)) { c.RemoveType(CardType::Creature); t_ctx.deanimated[static_cast<std::size_t>(k)] = 1; }
     c.m_number = s.next_opp_spawn_number++;
     Permanent p;
     p.card             = c;
@@ -1301,6 +1601,39 @@ static void BodyEnter(GameState& s, int k, const Effect& e, bool& changed)
     FireCreatureEnterWatchers(s, opp, static_cast<int>(s.battlefield.size()) - 1);   // as a scheduled spawn
     t_ctx.body_num[static_cast<std::size_t>(k)] = c.m_number;
     changed = true;
+    ojson j = Head(s, k, e);
+    j["phase"] = "enter";
+    j["what"] = ojson::array({ c.m_name.str() });
+    j["count"] = 1;
+    j["applied"] = 1;
+    Emit("ctrl-inject", j);
+}
+
+// perm (v5 Q5): a NON-creature enchantment of ours, synthetic name "Ench: X" (no card definition or static of the
+// real card reaches the replay -- its effects are the schedule's), mana value as its cost. Enters and leaves at the
+// same points as a body.
+static void PermEnter(GameState& s, int k, const Effect& e, bool& changed)
+{
+    if (DeadOnEntry(s, k, e)) { return; }
+    const int opp = 1 - s.active_player_index;
+    Card c;
+    c.m_name = "Ench: " + (e.name.empty() ? std::string("enchantment") : e.name);
+    c.RehashName();
+    c.AddType(CardType::Enchantment);
+    c.m_mana_cost.generic = e.perm_mv;
+    if (e.hexproof && GroveShroudHolds(s)) { c.AddKeyword(Keyword::Hexproof); }
+    c.m_number = s.next_opp_spawn_number++;
+    s.ctrl_perms = 1;
+    Permanent p;
+    p.card             = c;
+    p.controller_index = opp;
+    p.owner_index      = opp;
+    s.battlefield.push_back(p);
+    t_ctx.body_num[static_cast<std::size_t>(k)] = c.m_number;
+    // NOT a re-search trigger: a perm is read only by the goldfisher's artifact / enchantment removal (and the
+    // generic "target permanent" removal), so a deck with no such reader plays exactly the game of the perm-free key
+    // (the precondition of a future PERM COPY screen, harness doc section 13); the turn's own search sees it anyway.
+    (void)changed;
     ojson j = Head(s, k, e);
     j["phase"] = "enter";
     j["what"] = ojson::array({ c.m_name.str() });
@@ -1339,6 +1672,7 @@ RoundStart OnRoundStart(GameState& state)
     if (!t_armed) { return rs; }
     const int r = state.turn_number;
     FinalizeCounters(state, r - 1);
+    SyncOurPermanents(state, rs.changed);   // v5 Q5: what the goldfisher removed since the last hook point
     WaveUpkeep(state);
     ProcessReturns(state, rs.changed);
     RecomputeTax(state, rs.changed);
@@ -1346,7 +1680,7 @@ RoundStart OnRoundStart(GameState& state)
     for (std::size_t k = 0; k < t_ctx.spec.size(); ++k)
     {
         const Effect& e = t_ctx.spec[k];
-        if (e.kind == Kind::Body && t_ctx.body_num[k] != 0 && r > e.to)
+        if ((e.kind == Kind::Body || e.kind == Kind::Perm) && t_ctx.body_num[k] != 0 && r > e.to)
         { BodyLeave(state, static_cast<int>(k), e, rs.changed); }
     }
     for (std::size_t k = 0; k < t_ctx.spec.size(); ++k)
@@ -1373,7 +1707,7 @@ RoundStart OnRoundStart(GameState& state)
             // It enters on the control player's turn r (before the goldfisher's): N fade counters. Then the start
             // point, which every later round's turn start repeats below.
             GameCtx::WaveRt& w = t_ctx.waves[k];
-            if (r == e.from && !w.alive)
+            if (r == e.from && !w.alive && SrcHolds(state, e))
             {
                 w.alive = true;
                 w.counters = e.counters;
@@ -1392,6 +1726,9 @@ RoundStart OnRoundStart(GameState& state)
         case Kind::Body:
             if (r == e.from && t_ctx.body_num[k] == 0) { BodyEnter(state, static_cast<int>(k), e, rs.changed); }
             break;
+        case Kind::Perm:
+            if (r == e.from && t_ctx.body_num[k] == 0) { PermEnter(state, static_cast<int>(k), e, rs.changed); }
+            break;
         case Kind::Life:
             ApplyLife(state, static_cast<int>(k), e, rs.changed);
             break;
@@ -1404,6 +1741,8 @@ RoundStart OnRoundStart(GameState& state)
         if (t_ctx.spec[k].kind == Kind::Wave && t_ctx.waves[k].alive)
         { ApplyWave(state, static_cast<int>(k), t_ctx.spec[k], "start", rs.changed); }
     }
+    SyncOurPermanents(state, rs.changed);   // v5 Q5: the value table / shroud over this round's permanents
+    if (t_ctx.has_src) { RecomputeZt(state, rs.changed); }   // v5 Q5: the lock's sources, now this round's perms are in
     if (rs.skip)
     {
         // A tap in a skipped round meets no untap step: nothing to do, logged as a no-op.
@@ -1467,6 +1806,8 @@ bool OnBeginCombat(GameState& state)
     if (!t_armed) { return false; }
     bool changed = false;
     const int r = state.turn_number;
+    SyncOurPermanents(state, changed);   // v5 Q5: our permanents the goldfisher removed in its first main phase
+    if (t_ctx.has_src) { RecomputeZt(state, changed); }   // a lock whose Enchanted Evening / Opalescence is gone ends
     for (std::size_t k = 0; k < t_ctx.spec.size(); ++k)
     {
         const Effect& e = t_ctx.spec[k];
