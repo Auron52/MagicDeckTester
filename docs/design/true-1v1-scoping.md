@@ -1,7 +1,7 @@
 # True 1v1 play: scoping (gauntlet-side undermodelling, what the engine needs, the deciding experiment)
 
-Status: SCOPING (2026-12-04). Design and measurement plan only. Nothing here is built, and no engine run was made for
-it. Branch `wip/true-1v1-scoping` (off `feature/control-mode` at `fecb8030f`). The two read-only scripts that produced
+Status: SCOPING (2026-12-04). Design and measurement plan, plus the S0 bracket (section 3.0a, one traced re-run of
+the frozen control-mode games; no engine change). Nothing of the duel is built. Branch `wip/true-1v1-scoping` (off `feature/control-mode` at `fecb8030f`). The two read-only scripts that produced
 the numbers are committed beside this doc: `scripts/true1v1_inventory.py` (the gauntlet card inventory) and
 `scripts/true1v1_bounds.py` (sensitivity bounds re-scored from a stage-2 results file).
 
@@ -43,6 +43,10 @@ replay is really cheaper than 1v1: *"It might be necessary to build that at some
   own objects and holds the other side's public permanents as controller-1 projections. A narrow two-way channel
   carries life, removal, discard and combat. Each side searches its own turns exactly as it does today, with the
   opponent passive inside its lookahead, and reality interrupts. That avoids the shared-state refactor entirely.
+* **S0 result (section 3.0a): blocks alone cost EE +0.80 to +2.26 rounds of W, E +0.70 +- 0.06 (LOWER) to
+  +2.12 +- 0.14 (UPPER), race-win share -4.0 to -5.3 pp (31.4% -> 27.3% / 26.1%).** Even the lower bracket is 3.5x the
+  0.2 trigger and erases ~90% of EE's measured control credit, so S1 is justified on blocks alone. The largest movers
+  are the slow creature decks (beasts, hydras, sea, creature_giving, landfall); burn and combo barely move.
 * **Staged plan (section 2.7):** S0 cheap bracket (1 agent-day, ~3 core-h) -> S1 sorcery-speed mirrored duel with
   searched blocks and a race-aware leaf (8-15 agent-days, ~5-10 core-s per game) -> S2 instant-speed response windows
   (5-10 agent-days, x1.3-2 per game) -> S3 hidden-information opponent models and adaptation (15-30+ agent-days, x5-50
@@ -150,7 +154,7 @@ of the plausible size of the W shift or answer rate. The ranges are wide on purp
 
 | rank | gap | where | decks | estimate (rounds of E) | patchable in control mode? |
 |---|---|---|---|---|---|
-| 1 | **The gauntlet's creatures block EE's animated attackers** | W | 52 | **+0.15 to +0.6** (W + 0.25..1 in non-locked creature pairs, x 0.6). Partly offset in real play: creatures held back to block do not attack, so the gauntlet's own K slows | **No (structural).** It needs per-pair W and the gauntlet's attack-or-hold choice. A post-hoc bracket is possible (S0) |
+| 1 | **The gauntlet's creatures block EE's animated attackers** | W | 52 | ~~+0.15 to +0.6~~ **measured by S0: +0.70 to +2.12** (section 3.0a; race-win share -4.0 to -5.3 pp). Partly offset in real play: creatures held back to block do not attack, so the gauntlet's own K slows | **No (structural).** It needs per-pair W and the gauntlet's attack-or-hold choice. A post-hoc bracket is possible (S0) |
 | 2 | **Gauntlet removal and sweepers hit EE's animated board, including the Wave** | W + D | 31 spot, 6 sweepers | **+0.05 to +0.2.** Burn decks mostly go face; Grove's shroud blanks targeted removal; Swords, Path, Pyroclasm, Blasphemous Act and Whelming Wave are the real threats | D-side yes: let the gauntlet's removal target a projected, animated Wave, and on its death return the exiles and stop the loop. W-side no |
 | 3 | **Gauntlet lifegain** | W | 18 (12 with >= 4) | **+0.05 to +0.14** | **Approximately, post hoc:** log EE's damage per round and the gauntlet's life gained per round in each cell, then take W' = the first round EE's cumulative damage reaches 20 + gained. This is open loop (EE does not re-plan). Cheap |
 | 4 | **Counterspells on EE's key spells** (Opalescence, the Wave, Enchanted Evening, Calming Verse via Wanderer) | D + W | 8 | **<= +0.05** | **No (structural):** holding mana and choosing which spell are opponent choices made in EE's game. Only the post-hoc truncation approximation is available |
@@ -165,6 +169,8 @@ of the plausible size of the W shift or answer rate. The ranges are wide on purp
 control credit (-0.79). Gaps 4-9 together are probably under +0.15. The answer to "are the gauntlet's control cards
 under-modelled?" is yes, but **the gauntlet's creatures and life total, acting on EE's offence, matter several times
 more than its control cards**, and that part cannot be fixed inside the open-loop replay.
+*S0 update (section 3.0a):* gap 1 alone measures +0.70 (LOWER) to +2.12 (UPPER), so the W-side total is larger
+than this estimate, and blocks by themselves are as large as EE's whole control credit.
 
 ### 1.5 What can be patched inside control mode, and what cannot
 
@@ -388,6 +394,102 @@ blocks plausibly cost, as a bracket:
 
 Cost: 1 agent-day and ~3 core-hours. It does not replace the duel. It tells us how urgently the duel is needed.
 
+### 3.0a S0 result (2026-12-04): blocks alone erase most of EE's control credit
+
+**Verdict.** Even the LOWER bracket moves E by **+0.70 +- 0.06**, 3.5 times the 0.2 trigger. The gauntlet's creatures
+blocking EE's Opalescence-animated attackers delay EE's kill by **+0.80 to +2.26 rounds**. That puts the corrected E at
+**6.52 to 7.95**, against the headline 5.822 and EE's raw W of 6.610. So control mode's -0.79 control credit (E - W)
+shrinks to about -0.09 at the lower bracket and turns into a +1.3 penalty at the upper. Measured as EE's race-win share,
+the outcome-relevant number, blocks cost **4.0 to 5.3 pp** (31.4% -> 27.3% / 26.1%). That is already past section
+3.1's 3 pp threshold. **S1 (the two-way duel) is justified on this alone.** It also means the section 1.4 estimate
+for gap 1 (+0.15 to +0.6) was too low: the measured LOWER bracket sits above its top.
+
+**Method (no engine change).**
+* EE's 200 control games and the gauntlet's baseline games (65 decks x gi 0-19, 1,300 games) were re-run with
+  `--game-trace-dir` on the frozen control-mode binary (`build/frozen/control-mode/1097c7d98be3`, src tree
+  `1097c7d98be3`). Every one of the 1,500 games is digest-identical to the v4 baseline and EE runs. Every traced EE W
+  equals the schedule's W. Every gauntlet K equals the v2 arm (d) results' K (130,000 / 130,000 pairs).
+* EE's attackers per round come from its trace: the nonland permanents untapped before COMBAT and tapped after it.
+  Their P/T is the mana value under Opalescence (and every permanent under Enchanted Evening). In all 200 games the
+  attackers' summed power equals the logged ATTACK damage, with no mismatched round.
+* The gauntlet board EE attacks into is the gauntlet's board at the END of its previous turn (EE on the play faces
+  the end of turn r-1, on the draw turn r): names, tapped flags and counters. P/T is base plus +1/+1 counters,
+  re-based under EE's statics at that combat: Opalescence animates the gauntlet's non-Aura enchantments as MV/MV, and
+  with Enchanted Evening every gauntlet permanent is MV/MV (tokens and lands die).
+* Per pair, `scripts/true1v1_s0.py` replays EE's attacks round by round against that board (open loop). Each blocker
+  takes one attacker, the biggest attackers first. The best blocker for each attacker is survive-and-kill, then
+  survive, then trade, then the cheapest chump; deathtouch, first strike and indestructible are honoured. Dead
+  attackers and blockers stay dead. After its real kill round EE keeps attacking with its last attack force. EE's
+  own schedule effects act on the gauntlet's board. The Wave + Opalescence loop leaves no blocker from its round. The
+  Wave alone exiles up to 3 creatures (5 counters, the reserve2 headline). Oblivion Ring takes the biggest nonland
+  permanent, and Calming Verse takes everything. W' is the first round EE's cumulative damage reaches the passive
+  opponent's life. The pair is re-scored with `control_score.pair_terms` (chain form) on the v2 arm (d) results
+  (`ee-v2-d-results.json`, the headline), so locked pairs (D = inf) are untouched by construction.
+* se: a crossed bootstrap (200 reps). It resamples the EE games within parity and, independently, each deck's
+  gauntlet seeds within parity. Each distinct (EE game, gauntlet game) pair is counted once: 200 x 65 x 10 = 130,000
+  pairs over 1,300 distinct gauntlet games. The same convention as the report's `se_crossed`, and conservative.
+
+**Policies.** The headline bracket is [LOWER, UPPER]. The other rows move one axis each.
+
+| policy | gauntlet blocks with | its board after its own kill round | W delay (rounds) | E | dE | race win | baseline race wins lost |
+|---|---|---|---|---|---|---|---|
+| baseline (v2 arm (d), chain) | -- | -- | -- | 5.822 | -- | 31.4% | -- |
+| **LOWER**: plays its goldfish line, untapped leftovers block | creatures untapped at the end of its turn | none | **+0.80 +- 0.06** | **6.52 +- 0.11** | **+0.70 +- 0.06** | **27.3% (-4.0 +- 0.5 pp)** | 12.9% |
+| LOWER + EE spends idle Wave counters on blockers | as LOWER | none | +0.78 +- 0.06 | 6.51 +- 0.11 | +0.68 +- 0.05 | 27.4% (-4.0 +- 0.5) | 12.6% |
+| LOWER, board carried past its kill | as LOWER | last board, frozen | +1.36 +- 0.09 | 7.07 +- 0.14 | +1.25 +- 0.08 | 27.2% (-4.2 +- 0.5) | 13.4% |
+| UPPER, nothing past its kill | every creature (held back) | none | +1.20 +- 0.09 | 6.89 +- 0.13 | +1.07 +- 0.08 | 26.3% (-5.0 +- 0.5) | 16.0% |
+| **UPPER**: holds every creature back, all block | every creature | last board, frozen | **+2.26 +- 0.14** | **7.95 +- 0.18** | **+2.12 +- 0.14** | **26.1% (-5.3 +- 0.6 pp)** | 16.9% |
+
+How to read it:
+* **The E bracket is wide, but the race bracket is narrow (-4.0 to -5.3 pp).** About half of the E gap between the
+  brackets comes from the gauntlet's board after its own kill round. Those pairs EE has already lost, so in a real
+  game their W does not matter, but E still averages it. In the pairs EE wins at baseline, the delay is +0.74 to +1.20
+  rounds, and 13-17% of those wins are lost.
+* **EE's idle Wave barely helps** (-0.02). At EE's combat the Wave either is not on the board, has spent its
+  counters, or is already the Opalescence loop, whose locked pairs do not read W.
+* **UPPER's race share is pessimistic for EE.** A gauntlet that holds every creature back also kills later, and
+  `race_win` reads the UNDISRUPTED K. The true race cost is likely nearer LOWER's -4.0 pp.
+
+**Per deck (full table: `logs/control-mode/true-1v1/s0/s0-bracket.txt` in this worktree).** The five decks that move
+most by the LOWER bracket (dE lower / upper; race-win change at LOWER):
+
+| deck | E0 | dW lower / upper | dE lower | dE upper | race win at baseline -> LOWER |
+|---|---|---|---|---|---|
+| beasts | 5.474 | +2.07 / +3.20 | +2.00 +- 0.24 | +3.12 +- 0.27 | 46.0% -> 37.1% |
+| hydras | 5.529 | +1.97 / +3.43 | +1.88 +- 0.24 | +3.31 +- 0.24 | 50.2% -> 38.6% |
+| sea | 5.381 | +2.11 / +3.46 | +1.85 +- 0.17 | +3.13 +- 0.25 | 60.9% -> 46.5% |
+| creature_giving | 6.240 | +1.70 / +3.39 | +1.67 +- 0.22 | +3.34 +- 0.24 | 16.2% -> 9.8% |
+| landfall | 5.399 | +2.03 / +3.54 | +1.63 +- 0.23 | +3.03 +- 0.23 | 62.7% -> 48.0% |
+
+* By race-win change the largest losses are landfall -14.8, snow -14.5, sea -14.3, hydras -11.6 and merfolkturns
+  -11.5 pp (LOWER; each about +- 2-3 pp). These are the slower creature matchups, where control mode credits EE most.
+* The burn and combo decks barely move: worldfire +0.02, modernrwburn +0.05, onedropburn +0.08, auras +0.13,
+  midrangeburn +0.13 and burn +0.17 at LOWER.
+* Breaching shows +3.67 at UPPER only because its turn-3 kill leaves a board that is carried forward. Its LOWER is
+  +0.51, and its race share does not move (2.1%).
+* All 65 decks have a positive LOWER dE. 63 are past 2.5 se, and 58 are above 0.2.
+
+**What S0 does not include (it is a bracket on BLOCKS, open loop):**
+* The gauntlet's lifegain, removal of EE's animated board, and its tricks and pumps. All of these add delay
+  (gaps 2-3).
+* Anthems and lords on its blockers (base P/T only), and gang blocks. Both add delay.
+* EE re-planning: holding back blockers of its own, using the Wave proactively on blockers before Opalescence, or
+  a Calming Verse to clear the board. These subtract.
+* The gauntlet's slower clock when it holds back, which helps EE's race share at UPPER.
+* The gauntlet's board in the DISRUPTED control-mode cell, which can differ from its baseline board beyond what
+  EE's schedule effects remove.
+
+The first two push the truth above LOWER. EE's re-planning is the main mechanism that could pull it back down, and
+only a duel measures it.
+
+**Cost.** One pooled `mtg --batch` of 1,500 traced games in the small-job lane (2 slots, `--cap-gb 3`): **2.10
+core-hours** (EE's 200 games 1.72, the gauntlet's 1,300 games 0.38). Wall time was **1 h 23 min** on 2 threads, after
+2.5 h queued behind the lane's builds. The analysis is ~5 single-core minutes per pass. Reproduce:
+`python3 scripts/true1v1_s0.py --traces build/scratch/true-1v1-s0/run1/traces --results
+<control-mode>/logs/control-mode/ee-v2-d-results.json --cards build/frozen/control-mode/1097c7d98be3/cards.json`. The
+manifest and launcher are copied to `logs/control-mode/true-1v1/s0/trace-{manifest.json,launch.sh}`. The traces are
+regenerable scratch on the build volume.
+
 ### 3.1 The deciding experiment (needs S1)
 
 **Matchups:** 13 gauntlet decks, chosen to cover every gap class while staying cheap (goldfish ms per game in
@@ -457,7 +559,8 @@ counters in the answer, S2 runs on the same pairs (arm C) at x1.3-2 the cost of 
 ## 4. Recommendation and defaults
 
 **Recommendation.** Build S1, the two-way mirrored duel at sorcery speed, as the next control-mode milestone after the
-v4 run lands, and run section 3.1's experiment on it. Optionally run S0 first (one day) to put a number on the urgency.
+v4 run lands, and run section 3.1's experiment on it. S0 has now put a number on the urgency (section 3.0a): blocks alone move E by +0.70 to +2.12 and the race-win share
+by 4-5 pp, so the duel is needed, not optional.
 Meanwhile, put only the CHEAP D-side patches into control mode v5: the animated Wave as a removal target (with
 defaults #5), ward and protection, and the post-hoc lifegain W'. They cost 1-3 agent-days, and they keep the replay
 honest where it can be. Do not invest in the structural gaps inside the replay. The analysis says the largest gap,
@@ -499,6 +602,8 @@ instrument that can reach it, and it reuses `ctrlinject`, `ctrlblock` and the st
   `logs/control-mode/true-1v1/inventory.{txt,json}` in the `true-1v1` worktree (gitignored).
 * Bounds: `scripts/true1v1_bounds.py` on `logs/control-mode/ee-v2-d-results.json` (the control-mode worktree's v2
   arm (d) results, 2026-12-02). Output: `logs/control-mode/true-1v1/bounds.txt`.
+* S0 bracket: `scripts/true1v1_s0.py` on traces of the frozen `1097c7d98be3` games (section 3.0a). Output:
+  `logs/control-mode/true-1v1/s0/s0-bracket.{txt,json}` in the `true-1v1` worktree (gitignored).
 * Engine survey: a read-only exploration of `feature/control-mode` at `fecb8030f` (line numbers as of that commit).
 * Sources: `docs/design/control-scoring-mode.md` (sections 3, 5.3, 6.3, 7), `docs/design/control-mode-stage2-report.md`
   (sections 14.1-14.10), `docs/design/control-mode-user-references.md` (section 6), the keyword audit
