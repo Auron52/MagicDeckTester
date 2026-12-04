@@ -48,6 +48,15 @@
    "total_core_ms": 3855720,
    "worst_case": "beasts2hg_regression_d5_b20"
   },
+  "blackdrain": {
+   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
+   "cost_per_game_ms": 1958.4133,
+   "jobs": 7,
+   "key": "blackdrain",
+   "tier": "regression",
+   "total_core_ms": 502113,
+   "worst_case": "blackdrain2hg_regression_d5_b20"
+  },
   "boars": {
    "cost_metric": "searched_depth_budget_pooled_seeds_v2",
    "cost_per_game_ms": 769.08,
@@ -258,11 +267,11 @@
   },
   "hinata": {
    "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 7006.6133,
+   "cost_per_game_ms": 6251.12,
    "jobs": 7,
    "key": "hinata",
    "tier": "regression",
-   "total_core_ms": 3053173,
+   "total_core_ms": 2763066,
    "worst_case": "hinata2hg_regression_d5_b30"
   },
   "hydras": {
