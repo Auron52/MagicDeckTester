@@ -814,3 +814,29 @@ round (`perm_merge`) and is a prefix level of its own only in a round with nothi
   mode, Forsake the Worldly, Deconstruction Hammer, Reclamation Sage, Cathar Commando. Generic "target permanent"
   removal (Oblivion Ring, Skyclave Apparition, Detention Sphere, Ulamog, bounce) sees the perms through the shared
   `EtbDestroyTargetPick` order only where it already reads opponent permanents.
+
+**Validation (2026-12-04, binary of 7dccce6f5, one pooled lane batch at 2 threads).**
+* Goldfish identity: `build/scratch/ctrl-perf/goldfish_k3.json` (195 single-game jobs, no `ctrl_inject`) is
+  digest-identical to the v4 baseline `gf_v4`: **195 / 195**.
+* Old vs new schedule on FULL-schedule cells (`build/scratch/ctrl-v5-q5/meas2`: the EE schedule rebuilt from
+  `build/scratch/control-mode/ee_games` with `--bodies` and with / without `--no-ee-perms`; per affected gauntlet deck
+  15 EE games x 2 gauntlet seeds of the paired parity, headline Wave arm, ctrl_block rule / ctrl_attack hold; kill round,
+  16 = no kill by 15):
+
+  | deck | cells | kill old | kill new | delta | digests moved | cells with one of our permanents removed | cpu s old / new |
+  |---|---|---|---|---|---|---|---|
+  | antilife | 30 | 5.400 | 5.400 | 0 | 2 | 7 | 3 / 3 |
+  | beasts | 30 | 11.000 | 10.933 | -0.067 | 7 | 11 | 431 / 949 |
+  | elementals | 30 | 7.100 | 6.767 | -0.333 | 7 | 7 | 150 / 82 |
+  | hydras | 30 | 9.133 | 9.133 | 0 | 4 | 9 | 195 / 209 |
+  | martyr | 30 | 9.367 | 9.367 | 0 | 1 | 2 | 172 / 110 |
+  | mazesend | 30 | 6.900 | 6.900 | 0 | 1 | 0 | 239 / 276 |
+  | pd | 30 | 9.967 | 9.967 | 0 | 2 | 2 | 162 / 92 |
+  | **all** | 210 | 8.410 | 8.352 | **-0.057** | 24 | 38 | |
+
+  Removed (any cause, new arm): Sterling Grove 19, Opalescence 11, Oblivion Ring 7, Parallax Wave 7, Enchanted Evening 3;
+  by object, 8 non-creature `perm`s (only a removal spell can take one: antilife 5, elementals 2, martyr 1) and 39
+  bodies (a removal OR combat: beasts 14, hydras 13, elementals 5, antilife 3, pd 3, martyr 1). The Grove leads
+  because under it every other permanent of ours is shrouded. Beasts' cpu doubled: Migloz's activation now has a
+  target the search branches on. Schedule size: 400 -> 635 prefix levels over the 200 EE games (+59% cells) before
+  any PERM COPY screen.
