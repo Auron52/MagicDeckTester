@@ -282,3 +282,15 @@ binary/cards -- restart it from the primary checkout only after checking for unc
   MTG_PGO=0, check_gt_logs, check_references_safe) -> log logs/clerics/adopt/land_validate.log.
 * Next: `push_queue.py land`, CI watch (--interval 60, background), then `bash scripts/valueleaf.sh run
   decks/Clerics` alone on the box (log logs/clerics/vleaf/run.log), PID waiter + cron 3ff849b1.
+
+## Update 2026-12-04 04:35 UTC -- landing DEFERRED; value leaf RUNNING
+* Landing validation overran the lease: Release build 54 min (rebase replayed TurnSolver changes), unit
+  4558/4558 passed, smoke at 175/271 jobs after 83 min, lease 2 h 21 m with the Worldfire session waiting
+  since 02:34. Per the 1-2 h lease rule I stopped the validation and LEFT the queue (04:31).
+* Value leaf launched 04:32 on HEAD 9aedf1c04 (src 902b1c9d, includes the keep table):
+  `logs/clerics/vleaf/run.sh` (pid 248231) -> logs/clerics/vleaf/run.log, marker VLEAF.DONE.
+  First step: PGO rebuild (-j4). `bash scripts/valueleaf.sh status decks/Clerics` (queue logs/vlq_clerics).
+* UNLANDED local commits: build_pgo.sh -j cap, Clerics docs/checkpoints, "Adopt Clerics exhaustive
+  mulligan profile". Land AFTER the value leaf: join, rebase, Release build + unit + smoke (MTG_PGO=0),
+  re-run clerics attribution only if the rebase moved clerics GT, land (plus the value-leaf adoption if any).
+* NEVER rebase/build while the value leaf runs.
