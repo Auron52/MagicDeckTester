@@ -470,3 +470,14 @@ measured). Output `logs/keepmana/tiebreak_nobr.txt`, per-game `logs/leaf_tiebrea
   unwon), re-run with the tie-break ON at `--depth 5 --budget-ms 0` (`build/scratch/keepmana/tb_b0/`): **all 13
   recover** to the tie-break-OFF turn or better (gi50 T8; s1000000 gi225 and s1100000 gi183 reach T6, one turn
   better than the OFF arm at b20). PASS -- the tie-break deletes no line.
+
+## 5i discard -- evidence (2026-12-04, parent; Release 25d043b6e)
+- `analyze_deck.py --discard-analysis` (400 games d3 b10, single thread, `logs/keepmana/discard_analysis.json`):
+  **3 labelled real sheds** in 400 games, all hand 8, all multi-optimal (ties); verdict STATUS_QUO_OK -- on 3
+  decisions that verdict says nothing.
+- Shed census (`MTG_SHED_STATS`, 40 games d3 b10, `build/scratch/keepmana/shed/census.err`): **real 2, rollout
+  30,686** (22,466 with under 4 lands out), 1.03 sheds/cleanup; hand size at entry 8: 29,288, 9: 584, 10: 64. The
+  rollouts that pick the plans shed constantly with no search above them (index 0 of the ranking), so the bucket
+  policy can matter through the leaves even though real play almost never sheds.
+- Bounding A/B (`MTG_SHED_WORST` vs default, 150 paired games d3 b10, seed 96001, `build/scratch/keepmana/shed/
+  bound.json`) -- RUNNING; a zero delta means no shed ranking can pay here.
