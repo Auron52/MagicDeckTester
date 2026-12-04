@@ -140754,7 +140754,13 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         std::unordered_set<TranspositionTable::Key, TranspositionTable::KeyHash> pin_fold_seen;
         // The put-bounce fold (see PutBounceFold): rides the combat-pin share and the fold above.
         PutBounceFold put_fold;
-        if (pin_fold_here && !HumanPlayActive() && PutBounceFoldOn()) { PbLazyMaterialize(candidates, pb_lazy); }
+        // Build reads the list only beside the combat-pin share's map (cp_base_of, one entry per candidate); without
+        // it (no land search, or no pinned variant) Build returns at once, so materialising for it was pure memory: a
+        // Merfolk Turns list armed pin_fold_here through its Prophets sacrifice pins and built 8.2M Prophets champion
+        // clones here (docs/design/pb-lazy-materialize-memory.md). The share materialises before it fills the map, so
+        // this materialisation is a no-op whenever the map exists; it stays as the guard of Build's indexing.
+        if (pin_fold_here && !HumanPlayActive() && PutBounceFoldOn() && !cp_base_of.empty())
+        { PbLazyMaterialize(candidates, pb_lazy); }
         put_fold.Build(candidates, cp_base_of, pin_fold_here && !HumanPlayActive() && PutBounceFoldOn());
         const bool put_fold_verify = put_fold.on && PutBounceFoldVerifyOn();
         // EXACT-REPEAT census: the same plan, nothing erased -- full BpCandFingerprint plus the two
