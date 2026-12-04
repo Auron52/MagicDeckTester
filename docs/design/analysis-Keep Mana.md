@@ -494,3 +494,51 @@ measured). Output `logs/keepmana/tiebreak_nobr.txt`, per-game `logs/leaf_tiebrea
 - Recommendation for the USER (discard policy is USER-owned): do NOT implement the bucket draft now; it is inert at
   this sample. If you still want it, it is a no-cost modelling choice and I would build it behind
   `MTG_KEEPMANA_BUCKET_DISCARD` with a larger bound first.
+
+## Stage 6 -- report (2026-12-04, parent; DRAFT until 5g seed 3003 lands; local branch keepmana-analysis, not pushed)
+1. **Cards implemented:** Horizon Stone, Awakening, Wilderness Reclamation, Omnath, Kruphix's retention re-used (phase
+   A: cross-boundary retention + the bank fold, USER-ruled "bank just before any untaps"); Eye of Ugin (Eldrazi {2}
+   reducer + {7},{T} tutor to hand), Kozilek (cast-trigger draw 4, annihilator 4), KeepManaProvider (Generic
+   behaviour) (phase B); pre-combat green bank keeps duals untapped when a main 2 is coming (`25d043b6e`, phase C).
+   Re-coverage: missing [], every card full.
+2. **Mulligan profile:** baseline defaults (min_lands 1, max_lands 5, no hand-score gate), static keep rule
+   `curve_check two_drop`, 18 card scores. No keep table (blocked by the suite cost gate -- see 7).
+3. **Avg win turn:** NOT from a suite run -- the deck is not in the suite (cost gate FAILED, 4.08x Hinata vs 3x).
+   Standalone batches (seed 2002): d3 b10 6.167 (60 g), d5 b20 6.133 (30 g), d0 7.700 (300 g, 111 unwon by T8);
+   held-out seeds: d3 b10 6.067 (s3003, 60 g), d5 b20 6.050 (s3003, 40 g), 6.133 (s95001, 150 g). Cost-gate run:
+   d3 6.067, d5 6.117 / 6.033, 2HG d5 6.533.
+4. **Verification:** 5a 0 nonconv (120 g) / 0 fd-diverge (70 g); 5b monotone; 5c the shipped-setting losses are
+   budget (leaf eval); 5c2 keep the tie-break default (reduced sample, net -8/1200, gate 2 13/13 recover); 5d 16-game
+   Claude-play sweep, all won, 1 flag FIXED, Claude faster in 3 (two root-caused to the static keep rule, one
+   budget); 5e/5f all-gates unpruned audit +0.007 at 1.31x units (shipped narrowing earns its keep); 5g mining (see
+   above; nothing to encode so far); 5h viewer PASS; 5i discard: 3 real labels, 30,686 rollout sheds / 40 g, shed-WORST
+   bound 0 games changed (no ranking can pay); fetch_hold_review: crack on play (fetch-only unpruned +0.007, churn);
+   d0 / leaf evaluation: leaves not low quality.
+5. **6a disclosure:**
+   | assumption / heuristic | source | class | cost / why safe |
+   |---|---|---|---|
+   | passive goldfish opponent, clairvoyant search, max_turns 8, extra turns do not count (rounds) | engine / USER 2026-10-26 | global | standard |
+   | first-main only (no `uses_second_main`); "attack with banked Omnath then cast Eldrazi in main 2" not expressible | engine | global, USER-owned | measurable with `MTG_FORCE_USES_M2` (not run) |
+   | bank fold: tap every free source just before each untap (Reclamation, Awakening, our untap) | phase A, USER ruling | sound dominance fold | nothing can spend the mana in between |
+   | pre-combat green bank (Omnath) taps {G} sources before combat; with a main 2 coming only all-{G} lands | phase A/C | sound | {U} kept for main 2 |
+   | Omnath counts a `wild` (uncommitted multi-colour) unit as not green | phase A | modelling gap | bank fold always taps a {G} face; rare |
+   | Karoo: one tap = {G}+{U} bundle; bounce prefers a tapped non-Karoo land | cards.json | engine rule | tempo cost real |
+   | Reclamation's instant-speed window not modelled | cards.json | inert | pool's payoffs are sorcery-speed |
+   | Boseiju channel (targets an opponent's permanent) | cards.json, USER 2026-10-05 | deferral, inert | advisory target text only |
+   | Search for Tomorrow "may cast" collapsed to cast; Nature's Lore "may fail to find" not offered | cards.json | PROVISIONAL dominance | shuffle-only difference |
+   | Misty: autonomous play cracks on play; human/unpruned keep the hold | root default, USER 2026-11-14 | prune | reviewed: hold never faster (fetch-only +0.007) |
+   | d0 duplicate-legend gate (no 2nd Emrakul at d0) | USER 2026-08-29 / 11-18 | d0 policy | measured irrelevant (-0.027 at d0; rollouts offer it) |
+   | generic EvalCard: non-haste creature worth 0 from T6, no extra-turn credit | TurnSolver (generic) | d0 / leaf greedy | d0 -0.25 if fixed, searched ~0 |
+   | no-win tie-break = opponent life (prices stored mana at 0) | DecisionProvider default ON | leaf grade | 5c2: helps this deck |
+   | provider: KeepManaProvider = Generic (no overrides); the AntiLifegain -> Generic move was not A/B'd | phase B | routing | AntiLifegain's hooks target its own cards |
+   | static keep rule `curve_check two_drop` (counts printed MV; Eye counted as a land) | baseline profile, USER-owned | mulligan | mulligans strong 7s; A/B: `none` is +0.18 worse |
+   | viewer CheckLine counts hand casts from the start-of-line hand ("Eye tutor -> cast" may read not-in-hand) | phase B | viewer gap | decision surface itself is fine |
+   | hand view shows Emrakul at printed {15} with Eye out | sweep | cosmetic | payment is right (13) |
+   Viewer: every card choice surfaced (5h); no auto-resolved decisions beyond Boseiju's inert target text.
+6. **Accepted deferrals:** Boseiju channel (USER 2026-10-05).
+7. **Next steps / USER decisions:** (a) the COST GATE route (recommended: generate the keep table first via your
+   `MTG_ALLOW_UNTESTED_DECK=1`; alternatives: an amended keep rule counting Search's suspend / 2-land ramp starts,
+   or cheaper bottom trials); after it: apply `rows.patch`, screen backstops, run tiers, accept GT, `check_gt_logs`,
+   full-size 5c2. (b) Discard buckets: evidence says inert -- recommend not implementing. (c) Optional main-2 A/B
+   (`MTG_FORCE_USES_M2`). (d) Skill nit: analyze-deck 5a sample commands pass dead flags (`MTG_FULL_DEPTH`,
+   `--lookahead-bottoming`).
