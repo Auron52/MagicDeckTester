@@ -1,3 +1,12 @@
 {
- "entries": []
+ "entries": [
+  {
+   "branch": "wip/wf-early-tutor-blue-reserve",
+   "head_since": "2026-12-04T08:34:29Z",
+   "host": "839667a3a15d",
+   "id": "839667a3a15d:wip/wf-early-tutor-blue-reserve",
+   "joined": "2026-12-04T08:34:29Z",
+   "note": "Worldfire early Tutor blue reserve, full gates passed; reference scan running"
+  }
+ ]
 }
