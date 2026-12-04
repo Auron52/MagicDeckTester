@@ -201,6 +201,9 @@ DuelResult RunDuel(const DuelConfig& cfg)
             X.thread.Run([&]
             {
                 X.given = Project(X.st, pv);
+                // Reality interrupts (plan 3.4): the other side acted since our line was committed (its board, its
+                // life), so every queued plan is stale and this turn is searched afresh.
+                X.ai->DropCommittedLineForCtrlInject();
                 ctrlblock::SetDuelBlockHook(&X.st, &BlockHook, &Y.block);
                 X.engine->RunDuelTurn(X.st);
                 ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);
