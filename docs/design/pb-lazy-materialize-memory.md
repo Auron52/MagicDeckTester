@@ -99,7 +99,34 @@ section 6.
 
 ## 5. Measurements
 
-(filled in below)
+Scratch: `build/scratch/pb-lazy-mat/` (scripts `repro_frozen.sh`, `run_ctrl.sh`, `run_ident.sh`, `run_ident_ctrl.sh`,
+`compare.py`, manifests `ident.json`, `ctrl_after.json`). Every run went through `scripts/box_lane.sh` beside the
+control-mode replay; RSS sampled from `/proc/<pid>/status` (1-2 s).
+
+### 5.1 The repro, before (frozen control-mode binary, `5e0e63298d` alone, 1 thread, cap 4 GB)
+
+RSS flat at ~0.1 GB for 58 s, then 0.09 -> 0.80 -> 1.72 -> 3.23 -> 4.79 GB in 4 s; the watchdog aborted at 63 s
+(`rss=5.70G EXCEEDS the cap 4.00G`). The trace's last lines: fans of 78,872 and 114,188 entries materialised at the
+idle append, then `lazy=8239796 real=552`. (The control-mode agent's earlier runs: 8.22 GB at 25 s under a 6 GB cap,
+0.2 -> 23.9 GB in 20 s under a 24 GB cap; `7ed2e34225` 4.5 -> 8.4 GB at ~305 s.)
+
+### 5.2 Goldfish: the same path, small fans
+
+`ident.json`, 729 goldfish games pooled in one batch (Merfolk Turns: the repro's seed 8100017 gi 16 as goldfish plus
+400 games; NivMizzetCombo 100; Extra Turns 40; Unpredictable Cyclone 40; Landfall Elementals 60; Hinata 8 at b30;
+Stompy Surprise 40; Burn 40 at b30; d5 play settings, b20 unless noted), frozen control-mode binary (no injection =
+goldfish), `MTG_PB_LAZY_MAT_TRACE=1`, 2 threads:
+
+| caller | materialisations | largest lazy fan | lazy entries built in total |
+|---|---|---|---|
+| SolveWithLookahead idle append (line 134615 in that tree) | 13,990 | 9,014 | 339,050 |
+| SolveWithLookahead, the put-bounce fold (line 135321; section 3.1) | 176 | 784 | 19,464 |
+
+Process totals: `materialised_on_demand=15011` (the ordered FSLineWin materialisations are counted there but not
+traced), so the idle append is 93% of every on-demand materialisation in goldfish play. Peak RSS of the 2-thread batch
+0.35 GB. So goldfish runs through the same defect thousands of times per few hundred games, but in this sample the
+fans stay below ~10K entries (tens of MB at most); the multi-million fans need control mode's never-attacking,
+fifteen-turn Merfolk boards.
 
 ### 5.3 The repro after fix part 1 (idle append only): the blow-up moved to the put-bounce fold
 
@@ -115,4 +142,54 @@ real=554` (the 554 real entries = the 552 plus the pass and its twin). Hence par
 the put-bounce fold line took 968 of the rest, largest 1,272 -- part 2 removes those). Peak RSS 0.35 -> 0.37 GB
 (sampling noise; 2 threads).
 
+### 5.5 The repro after the full fix (parts 1 + 2)
+
+Control-mode freeze tree + parts 1 and 2 (`ctrlfix2`), both quarantined games in one batch (`ctrl_after.json`, the
+control-mode injections, `ctrl_attack hold`, d5 b20, max 15 turns), 2 threads, cap 4 GB, `MTG_PB_LAZY_MAT_TRACE=1`
+(`build/scratch/pb-lazy-mat/ctrl_after2/`):
+
+| game | before (frozen / part 1) | after (parts 1 + 2) |
+|---|---|---|
+| `5e0e63298d` | abort at 63 s, 5.70 GB (cap 4 GB, alone) | finishes, win turn 8, 64 s wall, 0.80M units |
+| `7ed2e34225` | abort at ~50 s, 9.7 GB (part 1, both games) | finishes, turn 9 (`wt=9`), **13,757 s (3.82 h) wall**, 62.9M units |
+
+* **Zero materialisations** traced in either game (no `[pb-lazy-mat]` line at all): the 8,239,796-entry list is never
+  built, and no third site materialises it.
+* Peak RSS of the batch **1.05 GB** (at 717 s, both games running); 0.32 GB from 1,200 s to the end while
+  `7ed2e34225` ran alone. Before: 5.7-23.9 GB and an abort every time.
+* The wall time is the open item in section 6: the fan is still 8.2M candidates, walked one synthesised entry at a time.
+
+### 5.6 Goldfish identity, shared-branch tree (unpatched `1c5ab04be` vs parts 1 + 2)
+
+`ident.json` (section 5.2) on the base and on the fix: **9 of 9 jobs, 729 of 729 games byte-identical** (`differ=0
+unpaired=0`). On-demand materialisations **15,011 -> 160**: no traced site fires any more (idle append 13,990 -> 0,
+put-bounce fold 176 -> 0); the 160 left are FSLineWin's ordered materialisations (beam / order oracle / fold, counted
+but not traced), on small fans. Peak RSS 0.38 -> 0.37 GB.
+
+### 5.7 Goldfish identity, control-mode tree, parts 1 + 2
+
+`ident.json` on the frozen control-mode binary vs the control-mode tree + parts 1 and 2: **729 of 729 games
+byte-identical**; materialisations 15,011 -> 160 (same split as 5.6); peak RSS 0.35 -> 0.38 GB (2-thread sampling).
+
+### 5.8 Unit tests
+
+Full suite on the fix (parts 1 + 2): **4,336 of 4,336 test cases, 3,687,186 assertions pass**. The three "Idle pass on
+a lazy list: ..." cases run by name: 3 of 3 pass, 153 assertions.
+
 ## 6. Open items
+
+1. **The fan's size (wall time, not memory).** `7ed2e34225` now finishes, but takes 3.82 h and 62.9M units at b20.
+   For scale, the control-mode replay's Merfolk Turns jobs (10 games each) had a median of 63 s and a maximum of
+   2,187 s per job. The game was not profiled; the likely cost is the Wanderwine Prophets champion axis
+   (`kFanProphetsChampion`, `(width + 1)^entries - 1` clones per plan, section 2), which the scorer still walks
+   entry by entry. Clamped ranks dedup only AFTER apply, so wherever the width bound exceeds the real victim count,
+   many clones clamp to the same assignment (how many in this game is unmeasured). The follow-on is a sound identity
+   fold on that axis: lay out only distinct effective assignments (clamp before the fan is built, not after apply), so
+   the list holds what the dedup would keep anyway. That is a
+   collapse of wasted search, default ON once shown sound, and is not part of this memory fix. Profile the game
+   first to confirm where the 3.8 h goes.
+2. **The two quarantined control-mode games** (`build/scratch/control-mode/ee_replay_v4/QUARANTINE.json`) can be
+   replayed once this fix reaches `feature/control-mode`; their wall time (item 1) is the cost to plan for.
+3. **Cleanup:** worktrees `.claude/worktrees/pb-lazy-mat-base` (detached `1c5ab04be`, nothing to keep) and
+   `.claude/worktrees/pb-lazy-mat-ctrl` (branch `wip/pb-lazy-mat-ctrl`, an uncommitted copy of the patch on the
+   control freeze) via `scripts/safe_worktree_remove.sh`.
