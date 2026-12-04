@@ -1,0 +1,42 @@
+PAIRED CELLS (arm (a) settings; census cells; dK = kill round A - B, unwon 16, + = slower gauntlet)
+deck             A vs B        cells  moved   holdsA   holdsB   gangsA   gangsB       dK mean (se)   clust se
+creature_giving  cur vs v4      1045    414      704      206       37        2   +0.047 (0.014)      0.018
+creature_giving  fix vs v4      1045      5      209      206        1        2   +0.000 (0.000)      0.000
+creature_giving  fix vs cur     1045    412      209      704        1       37   -0.047 (0.014)      0.018
+creature_giving  lossl vs v4    1045      5      207      206        6        2   +0.001 (0.001)      0.001
+creature_giving  lossl vs cur   1045    413      207      704        6       37   -0.046 (0.014)      0.018
+creature_giving  lossl vs fix   1045      2      207      209        6        1   +0.001 (0.001)      0.001
+stuffy           cur vs v4       923    434     1024      748       32       15   -0.077 (0.043)      0.086
+stuffy           lossl vs v4     923    505      693      748      184       15   -0.004 (0.061)      0.092
+stuffy           lossl vs cur    923    503      693     1024      184       32   +0.073 (0.049)      0.094
+stompy           cur vs v4       737     93       52       45       42       44   +0.000 (0.003)      0.003
+stompy           lossl vs v4     737    124       50       45       56       44   +0.004 (0.004)      0.004
+stompy           lossl vs cur    737     65       50       52       56       42   +0.004 (0.003)      0.003
+
+E (chain form, H 12): dE_d = E_d(A) - E_d(B) paired by EE game (+ = worse for EE)
+  E_creature_giving  cur vs v4    B 6.0467  dE_d -0.0400 (se 0.0104)  EE games 60, moved 12
+  E_creature_giving  fix vs v4    B 6.0467  dE_d +0.0000 (se 0.0000)  EE games 60, moved 0
+  E_creature_giving  fix vs cur   B 6.0067  dE_d +0.0400 (se 0.0104)  EE games 60, moved 12
+  E_creature_giving  lossl vs v4  B 6.0467  dE_d -0.0033 (se 0.0033)  EE games 60, moved 1
+  E_creature_giving  lossl vs cur B 6.0067  dE_d +0.0367 (se 0.0101)  EE games 60, moved 11
+  E_creature_giving  lossl vs fix B 6.0467  dE_d -0.0033 (se 0.0033)  EE games 60, moved 1
+  E_stuffy           cur vs v4    B 5.4367  dE_d +0.0600 (se 0.0214)  EE games 60, moved 15
+  E_stuffy           lossl vs v4  B 5.4367  dE_d -0.0067 (se 0.0448)  EE games 60, moved 21
+  E_stuffy           lossl vs cur B 5.4967  dE_d -0.0667 (se 0.0321)  EE games 60, moved 18
+  E_stompy           cur vs v4    B 5.8700  dE_d -0.0033 (se 0.0075)  EE games 60, moved 5
+  E_stompy           lossl vs v4  B 5.8700  dE_d -0.0067 (se 0.0082)  EE games 60, moved 6
+  E_stompy           lossl vs cur B 5.8667  dE_d -0.0033 (se 0.0033)  EE games 60, moved 1
+
+E (prefix form, H 12): dE_d = E_d(A) - E_d(B) paired by EE game (+ = worse for EE)
+  E_creature_giving  cur vs v4    B 6.1200  dE_d -0.0367 (se 0.0101)  EE games 60, moved 11
+  E_creature_giving  fix vs v4    B 6.1200  dE_d +0.0000 (se 0.0000)  EE games 60, moved 0
+  E_creature_giving  fix vs cur   B 6.0833  dE_d +0.0367 (se 0.0101)  EE games 60, moved 11
+  E_creature_giving  lossl vs v4  B 6.1200  dE_d -0.0033 (se 0.0033)  EE games 60, moved 1
+  E_creature_giving  lossl vs cur B 6.0833  dE_d +0.0333 (se 0.0097)  EE games 60, moved 10
+  E_creature_giving  lossl vs fix B 6.1200  dE_d -0.0033 (se 0.0033)  EE games 60, moved 1
+  E_stuffy           cur vs v4    B 5.6800  dE_d +0.0500 (se 0.0169)  EE games 60, moved 14
+  E_stuffy           lossl vs v4  B 5.6800  dE_d -0.0433 (se 0.0340)  EE games 60, moved 32
+  E_stuffy           lossl vs cur B 5.7300  dE_d -0.0933 (se 0.0235)  EE games 60, moved 25
+  E_stompy           cur vs v4    B 6.0100  dE_d +0.0033 (se 0.0033)  EE games 60, moved 1
+  E_stompy           lossl vs v4  B 6.0100  dE_d +0.0033 (se 0.0033)  EE games 60, moved 1
+  E_stompy           lossl vs cur B 6.0133  dE_d +0.0000 (se 0.0000)  EE games 60, moved 0

@@ -1,0 +1,270 @@
+{
+ "cells": {
+  "creature_giving|cur|v4": {
+   "cells": 1045,
+   "moved": 414,
+   "holdsA": 704,
+   "holdsB": 206,
+   "gangsA": 37,
+   "gangsB": 2,
+   "dK": 0.04688995215311005,
+   "se": 0.01389716899639007,
+   "clust_se": 0.018267285131248763,
+   "clusters": 183
+  },
+  "creature_giving|fix|v4": {
+   "cells": 1045,
+   "moved": 5,
+   "holdsA": 209,
+   "holdsB": 206,
+   "gangsA": 1,
+   "gangsB": 2,
+   "dK": 0.0,
+   "se": 0.0,
+   "clust_se": 0.0,
+   "clusters": 171
+  },
+  "creature_giving|fix|cur": {
+   "cells": 1045,
+   "moved": 412,
+   "holdsA": 209,
+   "holdsB": 704,
+   "gangsA": 1,
+   "gangsB": 37,
+   "dK": -0.04688995215311005,
+   "se": 0.01389716899639007,
+   "clust_se": 0.018189901930570924,
+   "clusters": 184
+  },
+  "creature_giving|lossl|v4": {
+   "cells": 1045,
+   "moved": 5,
+   "holdsA": 207,
+   "holdsB": 206,
+   "gangsA": 6,
+   "gangsB": 2,
+   "dK": 0.0009569377990430622,
+   "se": 0.0009569377990430622,
+   "clust_se": 0.0009800321756472722,
+   "clusters": 171
+  },
+  "creature_giving|lossl|cur": {
+   "cells": 1045,
+   "moved": 413,
+   "holdsA": 207,
+   "holdsB": 704,
+   "gangsA": 6,
+   "gangsB": 37,
+   "dK": -0.045933014354066985,
+   "se": 0.01386721966422885,
+   "clust_se": 0.018060475588525762,
+   "clusters": 184
+  },
+  "creature_giving|lossl|fix": {
+   "cells": 1045,
+   "moved": 2,
+   "holdsA": 207,
+   "holdsB": 209,
+   "gangsA": 6,
+   "gangsB": 1,
+   "dK": 0.0009569377990430622,
+   "se": 0.0009569377990430622,
+   "clust_se": 0.0009801928054266901,
+   "clusters": 169
+  },
+  "stuffy|cur|v4": {
+   "cells": 923,
+   "moved": 434,
+   "holdsA": 1024,
+   "holdsB": 748,
+   "gangsA": 32,
+   "gangsB": 15,
+   "dK": -0.07692307692307693,
+   "se": 0.04321845221279396,
+   "clust_se": 0.0857157559397419,
+   "clusters": 303
+  },
+  "stuffy|lossl|v4": {
+   "cells": 923,
+   "moved": 505,
+   "holdsA": 693,
+   "holdsB": 748,
+   "gangsA": 184,
+   "gangsB": 15,
+   "dK": -0.004333694474539545,
+   "se": 0.060510564635383776,
+   "clust_se": 0.09181997181971563,
+   "clusters": 338
+  },
+  "stuffy|lossl|cur": {
+   "cells": 923,
+   "moved": 503,
+   "holdsA": 693,
+   "holdsB": 1024,
+   "gangsA": 184,
+   "gangsB": 32,
+   "dK": 0.07258938244853738,
+   "se": 0.04915409013023956,
+   "clust_se": 0.09446233607464243,
+   "clusters": 300
+  },
+  "stompy|cur|v4": {
+   "cells": 737,
+   "moved": 93,
+   "holdsA": 52,
+   "holdsB": 45,
+   "gangsA": 42,
+   "gangsB": 44,
+   "dK": 0.0,
+   "se": 0.0027155471295142023,
+   "clust_se": 0.0027176803317530687,
+   "clusters": 342
+  },
+  "stompy|lossl|v4": {
+   "cells": 737,
+   "moved": 124,
+   "holdsA": 50,
+   "holdsB": 45,
+   "gangsA": 56,
+   "gangsB": 44,
+   "dK": 0.004070556309362279,
+   "se": 0.00407055630936228,
+   "clust_se": 0.004080175132606952,
+   "clusters": 343
+  },
+  "stompy|lossl|cur": {
+   "cells": 737,
+   "moved": 65,
+   "holdsA": 50,
+   "holdsB": 52,
+   "gangsA": 56,
+   "gangsB": 42,
+   "dK": 0.004070556309362279,
+   "se": 0.00303236416927061,
+   "clust_se": 0.0030433708076663163,
+   "clusters": 343
+  }
+ },
+ "E": {
+  "chain|creature_giving|cur|v4": {
+   "dE": -0.039999999999999994,
+   "se": 0.010415112878465908,
+   "n": 60
+  },
+  "chain|creature_giving|fix|v4": {
+   "dE": 0.0,
+   "se": 0.0,
+   "n": 60
+  },
+  "chain|creature_giving|fix|cur": {
+   "dE": 0.039999999999999994,
+   "se": 0.010415112878465908,
+   "n": 60
+  },
+  "chain|creature_giving|lossl|v4": {
+   "dE": -0.003333333333333336,
+   "se": 0.0033333333333333366,
+   "n": 60
+  },
+  "chain|creature_giving|lossl|cur": {
+   "dE": 0.03666666666666665,
+   "se": 0.010075047957062029,
+   "n": 60
+  },
+  "chain|creature_giving|lossl|fix": {
+   "dE": -0.003333333333333336,
+   "se": 0.0033333333333333366,
+   "n": 60
+  },
+  "chain|stuffy|cur|v4": {
+   "dE": 0.05999999999999998,
+   "se": 0.021418614851266456,
+   "n": 60
+  },
+  "chain|stuffy|lossl|v4": {
+   "dE": -0.006666666666666636,
+   "se": 0.04483911394485508,
+   "n": 60
+  },
+  "chain|stuffy|lossl|cur": {
+   "dE": -0.06666666666666661,
+   "se": 0.0321249912982614,
+   "n": 60
+  },
+  "chain|stompy|cur|v4": {
+   "dE": -0.0033333333333333067,
+   "se": 0.007503922389264508,
+   "n": 60
+  },
+  "chain|stompy|lossl|v4": {
+   "dE": -0.006666666666666643,
+   "se": 0.008187998198640576,
+   "n": 60
+  },
+  "chain|stompy|lossl|cur": {
+   "dE": -0.003333333333333336,
+   "se": 0.0033333333333333366,
+   "n": 60
+  },
+  "prefix|creature_giving|cur|v4": {
+   "dE": -0.03666666666666667,
+   "se": 0.01007504795706203,
+   "n": 60
+  },
+  "prefix|creature_giving|fix|v4": {
+   "dE": 0.0,
+   "se": 0.0,
+   "n": 60
+  },
+  "prefix|creature_giving|fix|cur": {
+   "dE": 0.03666666666666667,
+   "se": 0.01007504795706203,
+   "n": 60
+  },
+  "prefix|creature_giving|lossl|v4": {
+   "dE": -0.003333333333333336,
+   "se": 0.0033333333333333366,
+   "n": 60
+  },
+  "prefix|creature_giving|lossl|cur": {
+   "dE": 0.03333333333333333,
+   "se": 0.009703708495659701,
+   "n": 60
+  },
+  "prefix|creature_giving|lossl|fix": {
+   "dE": -0.003333333333333336,
+   "se": 0.0033333333333333366,
+   "n": 60
+  },
+  "prefix|stuffy|cur|v4": {
+   "dE": 0.04999999999999994,
+   "se": 0.01689114366948775,
+   "n": 60
+  },
+  "prefix|stuffy|lossl|v4": {
+   "dE": -0.04333333333333336,
+   "se": 0.03397961059179265,
+   "n": 60
+  },
+  "prefix|stuffy|lossl|cur": {
+   "dE": -0.0933333333333333,
+   "se": 0.023514230174845843,
+   "n": 60
+  },
+  "prefix|stompy|cur|v4": {
+   "dE": 0.003333333333333336,
+   "se": 0.0033333333333333366,
+   "n": 60
+  },
+  "prefix|stompy|lossl|v4": {
+   "dE": 0.003333333333333336,
+   "se": 0.0033333333333333366,
+   "n": 60
+  },
+  "prefix|stompy|lossl|cur": {
+   "dE": 0.0,
+   "se": 0.0,
+   "n": 60
+  }
+ }
+}

@@ -70,3 +70,9 @@ question, fix any defect. Findings so far are written up in `logs/control-mode/c
 ## Compute rules (from the brief)
 Small lane only (`scripts/box_lane.sh --slots 2`), at most 2 slots per job and 2 jobs at once; the big ee_replay_v4
 run owns BOX.lock -- never touch it. No timeout, no `cd X &&`, no rm on variable paths; waiters on pids/markers.
+
+## UPDATE 2026-12-04 ~11:15 UTC: chain DONE, measured
+Units ctrl_block 53/53, full 4,427/4,427; both arms rc=0; `measure.py` run -- numbers in the findings file section
+"Measurement" and `logs/control-mode/gang-rootcause/measure.txt`. Remaining: step 4 (design-doc addendum in 5.6.1:
+root cause summary, rampage fix, lossless numbers, owed umbra/regenerate/fear, shared-blocker over-count question),
+then report.
