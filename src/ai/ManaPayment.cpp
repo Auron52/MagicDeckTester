@@ -17238,9 +17238,17 @@ static bool LineFloatTapFirstPlan(const GameState& state, const ManaCost& cost_i
         const int rc[5] = { rf.white, rf.blue, rf.black, rf.red, rf.green };
         for (int ci = 0; ci < 5; ++ci) { later_spare[ci] = std::max(0, later[ci] - rc[ci]); }
     }
+    // A ready depletion Needle can supply Song's generic mana, preserving a floated blue pip for a later
+    // Brainstorm in the Worldfire line. Treat it like a banked source for this one payment.
+    static const bool s_wf_song_needle = EnvOn("MTG_WF_SONG_NEEDLE_BLUE_HOLD", true);
+    const bool wf_song_needle = s_wf_song_needle && !HumanPlayActive()
+        && cost_in.generic == 2 && cost_in.red == 1 && later[1] > 0
+        && f.blue > 0 && PayingSpellCard() != nullptr
+        && PayingSpellCard()->m_name == "Seething Song"
+        && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0;
     int spare = 0;
     const int n = static_cast<int>(state.battlefield.size());
-    // STORAGE TIER candidates (MTG_LINE_SPARE_STORAGE): battlefield index and live yield (= its counters).
+    // Banked-source tier candidates (MTG_LINE_SPARE_STORAGE): battlefield index and live yield.
     struct StoreCand { int idx; int y; };
     constexpr int kMaxStore = 8;
     StoreCand store[kMaxStore];
@@ -17280,8 +17288,9 @@ static bool LineFloatTapFirstPlan(const GameState& state, const ManaCost& cost_i
         else if (i < 64)
         {
             hold_mask |= (1ull << i);
-            // A charged storage land, for the STORAGE TIER below (held here like every banked source).
-            if (d->params.storage_land && n_store < kMaxStore && StorageSourceLive(p, *d))
+            // A charged storage land, or the targeted depletion Needle, for the banked-source tier below.
+            if ((d->params.storage_land || (wf_song_needle && p.card.m_name == "Sandstone Needle"))
+                && n_store < kMaxStore && StorageSourceLive(p, *d))
             {
                 const int y = PermanentManaYield(state, p, *d);
                 if (y > 0)
