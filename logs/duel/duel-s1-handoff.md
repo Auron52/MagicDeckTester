@@ -23,6 +23,19 @@
   +1.2 MB/duel under jemalloc AND glibc, flat with the pool, identical play).
   Build: `build/scratch/duel/fix_build.sh` (lane, 2 jobs, mtg + mtg-test; full rebuild because GameState.h changed),
   log `fix_build.log`, marker `fix_build.DONE`.
+## Sixth agent STOPPING (~22:15 UTC, ~250K context). Supersedes the "state"/"NEXT" blocks above where they differ.
+* exp3: 5,250 / 5,259 jobs landed by 22:12 in iter2 (tail: B__stompy__e092_g01 running 0.5 h); loop PID 1003975 still
+  owns it; DONE marker `build/scratch/duel/exp3/DONE`. Near-final numbers are in results doc section 0 (B 28.8%, R 30.3%,
+  Bnk +3.5 pp, Cyclone R +10.1). TODO: when DONE, merge (`scripts/duel_merge_segments.py build/scratch/duel/exp3 iter1
+  iter2 [iter3]`), re-run `logs/duel/lossrc/exp3_summary.py <merged batch.err>` (pass a FILE, not a process
+  substitution: the script reads it twice), fix the CPU column, finalise section 0.
+* The lane build of the fixes (`build/scratch/duel/fix_build.sh`, mtg + mtg-test) crawls at 2 jobs beside exp3
+  (3/399 in 45 min): kill it when exp3 is DONE and build full-core under BOX.lock (`flock .../BOX.lock env -C <wt>
+  ./build.sh`), then units (`scripts/unit_par.sh`), goldfish identity vs frozen v4, duel identity pool on/off
+  (`MTG_DUEL_THREAD_POOL=0`), and the 24-thread RSS probe with the new binary. Commits: dddef8a13 (code), 8ca66a23e,
+  155153cd4 (docs); all on wip/duel-s1.
+* No USER question added beyond the three listed below.
+
 ## Sixth agent: NEXT, in order
 1. When fix_build.DONE: `scripts/unit_par.sh` in the lane (2 slots) or after exp3; goldfish identity vs frozen v4
    (`build/scratch/duel/identity/` manifest, as the fifth agent did) -- (b) must be goldfish-inert (no number >= 700000
