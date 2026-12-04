@@ -2433,6 +2433,7 @@ inline void OpponentGainsLife(GameState& state, int controller_index, int amount
     {
         state.players[opp].life -= amount;
         state.opponent_lost_life_this_turn = true;
+        FireOppLifeLossWatchers(state, opp, amount);   // Exquisite Blood: the flipped gain is a life LOSS
     }
     else
     {
@@ -2472,6 +2473,7 @@ inline int ApplyTapManaPing(GameState& state, int active, const CardDefinition& 
     const int before = state.players[opp].life;
     state.players[opp].life -= dmg;
     state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, dmg);
+    FireOppLifeLossWatchersEachHead(state, opp, per);   // Exquisite Blood: one event per head
     if (g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "damage", def.card.m_name.str() + ": tapped for mana, "
@@ -3752,6 +3754,7 @@ inline LandPlayResult PlayLeftmostLandFromLegacy(GameState& state, std::vector<C
     }
     // Fetch activation: tap and sacrifice this just-played land as costs.
     opp.life -= life_cost;
+    FireOppLifeLossWatchers(state, 1, life_cost);   // Exquisite Blood: paying life is losing it (CR 119.4)
     if (graveyard != nullptr) { graveyard->push_back(card); }
     result.searched = true;
     auto pick = std::find_if(library.begin(), library.end(), [&](const Card& candidate) {
@@ -3816,6 +3819,7 @@ inline LandPlayResult PlayLeftmostLandFrom(GameState& state, std::vector<Card>& 
     }
     // Fetch activation: tap and sacrifice this just-played land as costs.
     opp.life -= life_cost;
+    FireOppLifeLossWatchers(state, 1, life_cost);   // Exquisite Blood: paying life is losing it (CR 119.4)
     if (graveyard != nullptr) { graveyard->push_back(card); }
     result.searched = true;
     auto pick = std::find_if(library.begin(), library.end(), [&](const Card& candidate) {
@@ -6553,7 +6557,9 @@ inline void ApplyBurnToCreature(GameState& state, Permanent& target, int damage_
         state.players[ctrl].life -= target.pending_death_trigger;
         if (ctrl != caster_index) { state.opponent_lost_life_this_turn = true; }
         state.MarkPlayerDealtDamage(ctrl, target.pending_death_trigger);   // Needle Drop's damaged-this-turn: ANY damaged player
-        target.pending_death_trigger = 0;   // fired -- the transition gate also prevents a re-fire
+        const int blood_loss = target.pending_death_trigger;
+        target.pending_death_trigger = 0;   // cleared before the hook: its drain must never re-read it
+        FireOppLifeLossWatchers(state, ctrl, blood_loss);   // Exquisite Blood   // fired -- the transition gate also prevents a re-fire
     }
 }
 
@@ -8694,6 +8700,7 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
             state.players[1 - active].life -= dmg;
             RecordNoncombatDamageToPlayer(state, p.controller_index, 1 - active, dmg);
             state.opponent_lost_life_this_turn = true;
+            FireOppLifeLossWatchers(state, 1 - active, dmg);   // Exquisite Blood
             if (g_play_event_sink)
             {
                 EmitPlayEvent(state.turn_number, "damage",
@@ -8729,6 +8736,7 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
             state.players[1 - active].life -= dmg;
             RecordNoncombatDamageToPlayer(state, p.controller_index, 1 - active, dmg);
             state.opponent_lost_life_this_turn = true;
+            FireOppLifeLossWatchers(state, 1 - active, dmg);   // Exquisite Blood
             // Play-viewer history: Aria's verse damage as a "damage" event (nulled by RevealLogPause
             // during search -> byte-identical). Reports the counter count driving the damage.
             if (g_play_event_sink)
@@ -11039,6 +11047,9 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
             state.players[opp].life -= wp.own_creature_enters_opp_life_loss * gamesetup::OpponentHeads();
             if (opp != state.active_player_index) { state.opponent_lost_life_this_turn = true; }
             if (log) { note(opp, w.card.m_name.str()); }
+            // Exquisite Blood: one loss event per head. Safe inside this walk: a gain never adds or
+            // removes a permanent (FireLifegainWatchers' contract), so `w` and `n` stay valid.
+            FireOppLifeLossWatchersEachHead(state, opp, wp.own_creature_enters_opp_life_loss);
         }
         // Purphoros, God of the Forge: damage, not life loss. The loop's own-index
         // skip enforces "another" even when Purphoros is a creature itself.
@@ -11051,6 +11062,7 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
             state.players[opp].life -= damage;
             RecordNoncombatDamageToPlayer(state, w.controller_index, opp, damage);
             if (opp != state.active_player_index) { state.opponent_lost_life_this_turn = true; }
+            FireOppLifeLossWatchersEachHead(state, opp, wp.own_creature_enters_opp_damage);   // Exquisite Blood
             if (log)
             {
                 EmitPlayEvent(state.turn_number, "damage", w.card.m_name.str() + ": "
@@ -11080,6 +11092,7 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
             if (entered_controller != state.active_player_index)
             { state.opponent_lost_life_this_turn = true; }
             if (log) { note(entered_controller, w.card.m_name.str()); }
+            FireOppLifeLossWatchers(state, entered_controller, wp.opp_creature_enters_life_loss);   // Exquisite Blood
         }
     }
     for (int i = 0; i < scurry_evolve_tokens; ++i)
@@ -11266,9 +11279,33 @@ inline void FireOppCreatureDies(GameState& state, int dead_controller)
 // walk. Inside the walk (g_lifegain_watch_depth > 0) this hook only QUEUES; GainLife drains after the walk.
 // Shared by the executor and the rollout (every caller is shared code), so both worlds run the same loop.
 // Gated by GameState::deck_has_opp_loss_lifegain (deck stamp) -> one bool test for every other deck.
-// NOT WIRED (no deck holding Exquisite Blood reaches them -- see the card's bracket note): burn / ETB-damage
-// face sites, Land's Edge, Tainted Remedy's flip, the Forerunner / Purphoros watchers and the other
-// open-coded opponent life subtractions.
+// WIRED at EVERY site where a player other than the acting one can lose life (USER 2026-12-04: "Exquisite
+// Blood must be modelled because it can combo with Sanguine Bond or Vito"): combat damage (both step shapes
+// + attack-trigger loss, Combat.cpp); the lifegain drains (Vito / Sanguine Bond / Dina) and Gray Merchant;
+// Massacre Wurm's death loss; the ETB loss (Geralf's Messenger) and ETB face damage (fixed, "each opponent",
+// devotion); burn -- EffectHandler's player targets, damage_each_opponent and modal damage, with TurnSolver's
+// apply_one twins (face, damage_each_opponent, chooser targets, Searing Blaze's controller hit, Crackle's
+// face, modal damage) and Crackle's extra / second-head faces; Land's Edge (AIEngine::FireLandsEdge and
+// both TurnSolver fires, each AFTER its hand walk); Tainted Remedy's flip (OpponentGainsLife); the tap-for-
+// mana ping; the Forerunner / Purphoros / Suture Priest enter watchers and the dragon-enter ping; the
+// damage-event model (dmgev::DealDamageEvent's to_opp, after its SBA checkpoints) and DamageReflection's
+// unarmed ApplyDamageToPlayer; permanent-ability damage (DealPermanentAbilityDamage, Ballista, Bolas -9,
+// Shivan Gorge / TapDamage, the Drain mode), Deathrite's drain, sac-outlet and fling damage, the channel
+// discard burn, attack-trigger damage, firebreathing's threshold hit, Price of Progress, Searing Blood's
+// death trigger, Mana Cannons, Aria of Flame, dies-trigger damage, the draw-ping stack, cycle-trigger
+// damage, the each-creature-and-player sweep, Athreos's 3-life payment and the passive opponent's fetch
+// payment. Granularity: one call per loss EVENT, "each opponent" once per head
+// (FireOppLifeLossWatchersEachHead).
+// DELIBERATELY NOT CALLED: our OWN life payments and self-damage at sites whose loser is always the acting
+// player (Phyrexian mana, pain lands / Ancient Tomb, fetch and cycling life, Fastbond, Westvale Abbey,
+// lose_life_on_resolve, Asylum Visitor, rad counters, Scrivener, the life exchange). Those could only
+// trigger an OPPONENT-controlled Blood, which the goldfish opponent never controls; a site whose loser
+// varies (a player target, "each player") passes that player and the hook's `gainer = 1 - loser` walk
+// finds no Blood for a self-hit. Worldfire's "life total becomes" exiles every permanent first.
+// DISCLOSED LIMIT: a tap-time loss (the mana ping, Remedy's drip flip) inside a mana payment that is then
+// rolled back has its gain's life restored with the payment but not its side effects
+// (life_gained_this_turn, lifegain-counter watchers) -- the RecordNoncombatDamageToPlayer precedent; no
+// deck pairs Exquisite Blood with either.
 inline thread_local int  g_lifegain_watch_depth = 0;   // FireLifegainWatchers' re-entrancy depth (was a local static)
 struct OppLossGain { int gainer; int amount; };
 inline thread_local std::vector<OppLossGain> g_opp_loss_gains;
@@ -14961,6 +14998,7 @@ inline void FireEtbWatchers(GameState& state, int controller, int entered_index,
         const int before = state.players[opp].life;
         state.players[opp].life -= dragon_count;
         state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, dragon_count);
+        FireOppLifeLossWatchers(state, opp, dragon_count);   // Exquisite Blood
         if (g_play_event_sink)   // nulled by RevealLogPause during search/rollout -> byte-identical
         {
             EmitPlayEvent(state.turn_number, "damage",
@@ -16847,6 +16885,9 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                           + std::to_string(before) + "\xE2\x86\x92"
                           + std::to_string(before - face_dmg) + ")");
         }
+        // Exquisite Blood: the single-target hit is one loss event, each "each opponent" hit one per head.
+        FireOppLifeLossWatchers(state, opp, any_dmg);
+        FireOppLifeLossWatchersEachHead(state, opp, p.etb_damage_each_opponent + devotion_dmg);
     }
     // (2c) SUNSPINE LYNX: "it deals damage to each player equal to the number of nonbasic lands that
     //      player controls" -- Price of Progress's shared resolver, so it hits US for our own nonbasics
@@ -18235,7 +18276,11 @@ inline void ResolveAthreosDeath(GameState& state, const Card& dead_card, bool de
         const CardDefinition* d = CardDatabase::Instance().LookupCached(source.card);
         if (!d || !d->params.athreos_passage) { continue; }
         const int opponent = 1 - owner;
-        if (state.players[opponent].life > 3) { state.players[opponent].life -= 3; }
+        if (state.players[opponent].life > 3)
+        {
+            state.players[opponent].life -= 3;
+            FireOppLifeLossWatchers(state, opponent, 3);   // Exquisite Blood: paying life is losing it
+        }
         else
         {
             Card back = state.players[owner].graveyard[static_cast<std::size_t>(gy_idx)];
@@ -18718,6 +18763,9 @@ inline void OnCreatureDies(GameState& state, int dead_controller, const Card& de
             const int before = state.players[opp].life;
             state.players[opp].life -= dmg;                      // "1 damage to any target" -> face
             state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, dmg);
+            // Exquisite Blood: "each opponent" is one event per head, "any target" one event.
+            if (heads > 1) { FireOppLifeLossWatchersEachHead(state, opp, wp.dies_trigger_damage); }
+            else           { FireOppLifeLossWatchers(state, opp, dmg); }
             // The history panel had NO entry for this damage. Near-invisible while the only card
             // here was Pashalik Mons (it fires rarely); with Slimefoot it fires on EVERY Saproling
             // sacrifice, so a human would watch the opponent's life fall all game with nothing
@@ -19743,6 +19791,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         // inert vs a hand-less opponent whose only permanents are spawn tokens; user-approved).
         state.players[1 - controller].life -= ab.amount;
         state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, ab.amount);
+        FireOppLifeLossWatchers(state, 1 - controller, ab.amount);   // Exquisite Blood
     }
     else if (ab.effect == "food_token")
     {
@@ -20857,6 +20906,7 @@ inline bool DealPermanentAbilityDamage(GameState& s, int controller, const CardD
             s.players[self ? controller : 1 - controller].life -= amount;
             if (!self) { s.opponent_lost_life_this_turn = true; }
             s.MarkPlayerDealtDamage(self ? controller : 1 - controller, amount);   // Needle Drop's damaged-this-turn: ANY damaged player
+            FireOppLifeLossWatchers(s, self ? controller : 1 - controller, amount);   // Exquisite Blood
         }
         RecordNoncombatDamageToPlayer(s, controller, self ? controller : 1 - controller, actual_dealt);
         return true;
@@ -21400,6 +21450,7 @@ inline void ApplyGraveyardExileAbility(GameState& state, int controller, int sou
             state.players[1 - controller].life -=
                 d->params.gy_exile_instant_sorcery_drain * gamesetup::OpponentHeads();
             state.opponent_lost_life_this_turn = true;
+            FireOppLifeLossWatchersEachHead(state, 1 - controller, d->params.gy_exile_instant_sorcery_drain);   // Exquisite Blood
         }
         else
         {
@@ -25307,6 +25358,7 @@ inline void PerformDamageEachCreatureAndPlayer(GameState& state, int controller,
     state.players[controller].life     -= amt;
     state.players[1 - controller].life -= opp_hit;
     state.opponent_lost_life_this_turn  = true; state.MarkPlayerDealtDamage(1 - controller, opp_hit); state.MarkPlayerDealtDamage(controller, amt);
+    FireOppLifeLossWatchersEachHead(state, 1 - controller, amt);   // Exquisite Blood: one event per head
 }
 
 // ---- Surtland Flinger: attack-trigger fling -----------------------------------------------------
@@ -25485,6 +25537,7 @@ inline void FireAttackSacFlingImpl(GameState& state, int controller,
         {
             state.players[1 - controller].life -= dmg;
             state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, dmg);
+            FireOppLifeLossWatchers(state, 1 - controller, dmg);   // Exquisite Blood
         }
         if (g_play_event_sink)   // nulled by RevealLogPause -> autonomous byte-identity
         {
@@ -27731,6 +27784,7 @@ inline void ApplySacCreatureOutlet(GameState& state, int controller, int source_
     else if (mana_any && !any_color_float.empty())
     { AddChosenColorFloat(state, any_color_float, std::max(1, mana_amt)); }
     if (dmg > 0) { state.players[1 - controller].life -= dmg; state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, dmg); }
+    FireOppLifeLossWatchers(state, 1 - controller, dmg);   // Exquisite Blood (no-op at dmg 0)
     // LIFE payload (Brindle Boar): ONE gain event through the shared hook -> life_gained_this_turn
     // (Accomplished Alchemist's X) and the lifegain watchers, identically in both worlds.
     if (sac_gain > 0) { GainLife(state, controller, sac_gain); }
@@ -29203,6 +29257,7 @@ inline void ApplyChannel(GameState& state, int controller, int hand_index,
     ResolvePendingMadness(state, mq, MadnessWindowNow(state), TakeMadnessPin(), card_name);
     state.players[1 - controller].life -= damage;
     state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, damage);
+    FireOppLifeLossWatchers(state, 1 - controller, damage);   // Exquisite Blood
 }
 
 // TRANSMUTE (Dimir House Guard, CR 702.53): "{1}{B}{B}, Discard this card: Search your library for a
@@ -30146,6 +30201,7 @@ inline void ApplyAttackTriggerDamage(GameState& state, int controller,
         const int dmg = d->params.attack_trigger_damage_any;
         state.players[opp].life -= dmg;
         state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, dmg);
+        FireOppLifeLossWatchers(state, opp, dmg);   // Exquisite Blood
         if (g_play_event_sink)   // nulled by RevealLogPause -> autonomous byte-identity
         {
             EmitPlayEvent(state.turn_number, "damage",
@@ -30364,6 +30420,7 @@ inline void ApplyAttackModalTriggersImpl(GameState& state, int controller,
             const int heads = gamesetup::OpponentHeads();
             state.players[1 - controller].life -= dmg * heads;
             state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, dmg);
+            FireOppLifeLossWatchersEachHead(state, 1 - controller, dmg);   // Exquisite Blood
             if (g_play_event_sink)
             {
                 EmitPlayEvent(state.turn_number, "damage",
@@ -31453,6 +31510,7 @@ inline int ApplyFirebreathing(GameState& state, int controller,
                 const int before = state.players[opp].life;
                 state.players[opp].life -= d->params.firebreathing_threshold_damage;
                 state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, d->params.firebreathing_threshold_damage);
+                FireOppLifeLossWatchers(state, opp, d->params.firebreathing_threshold_damage);   // Exquisite Blood
                 if (g_play_event_sink && !g_tap_speculating)
                 {
                     EmitPlayEvent(state.turn_number, "damage",
@@ -31563,6 +31621,7 @@ inline void ResolveNonbasicLandDamage(GameState& state, int controller, int mult
         state.players[who].life -= amount;
         RecordNoncombatDamageToPlayer(state, controller, who, amount);
         if (who != controller && amount > 0) { state.opponent_lost_life_this_turn = true; }
+        FireOppLifeLossWatchers(state, who, amount);   // Exquisite Blood
     }
 }
 
@@ -36149,6 +36208,9 @@ inline void RunDrawPingStack(GameState& state, std::vector<DrawPingItem>& st, co
             const CardDefinition* d = CardDatabase::Instance().LookupCached(state.battlefield[static_cast<std::size_t>(idx)].card);
             state.players[opp].life -= d->params.draw_trigger_damage;   // "any target" -> face (fold)
             state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, d->params.draw_trigger_damage);
+            // Exquisite Blood. Inline is safe: the stack holds battlefield slots (t.idx), and a gain never
+            // adds or removes a permanent.
+            FireOppLifeLossWatchers(state, opp, d->params.draw_trigger_damage);
             ++pings;
             if (OpponentHasLost(state)) { return; }
             // Damage dealt TO AN OPPONENT by this creature: its Curiosity / Lookout draws trigger, mandatory
@@ -40118,6 +40180,7 @@ inline int SpendSurplusOnDamageSinks(GameState& state, int controller, const Man
         const int dmg = d->params.tap_damage_each_opponent * gamesetup::OpponentHeads();
         state.players[1 - controller].life -= dmg;
         state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, dmg);
+        FireOppLifeLossWatchersEachHead(state, 1 - controller, d->params.tap_damage_each_opponent);   // Exquisite Blood
         dealt += dmg;
         if (g_play_event_sink)
         {
@@ -43401,6 +43464,7 @@ inline bool ResolveCounterPing(GameState& state, int controller, int source_id, 
             state.players[t_player].life -= dmg;
             if (!to_me) { state.opponent_lost_life_this_turn = true; }
             state.MarkPlayerDealtDamage(t_player, dmg);   // Needle Drop's damaged-this-turn: ANY damaged player
+            FireOppLifeLossWatchers(state, t_player, dmg);   // Exquisite Blood
         }
         dealt = true;
         what  = to_me ? std::string("you") : std::string("the opponent");
@@ -45128,6 +45192,7 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             const int dmg = d->params.tap_damage_each_opponent * gamesetup::OpponentHeads();
             state.players[1 - controller].life -= dmg;
             state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, dmg);
+            FireOppLifeLossWatchersEachHead(state, 1 - controller, d->params.tap_damage_each_opponent);   // Exquisite Blood
             if (g_play_event_sink)
             {
                 EmitPlayEvent(state.turn_number, "damage",
@@ -45275,6 +45340,10 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             state.opponent_lost_life_this_turn = true;
             if (DrainGainPerActivation(d->params) > 0)
             { GainLife(state, controller, DrainGainPerActivation(d->params)); }
+            // Exquisite Blood: one loss event per head for "each opponent", else one; its trigger resolves
+            // after this ability, i.e. after the gain above (the Gray Merchant precedent).
+            if (d->params.drain_each_opponent) { FireOppLifeLossWatchersEachHead(state, 1 - controller, d->params.drain_amount); }
+            else                               { FireOppLifeLossWatchers(state, 1 - controller, amt); }
             if (g_play_event_sink)
             {
                 EmitPlayEvent(state.turn_number, "damage",
@@ -50475,6 +50544,7 @@ inline void CrackleHitExtraTargets(GameState& state, int controller, int per_tar
         {
             state.players[1 - controller].life -= per_target_dmg;
             state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, per_target_dmg);
+            FireOppLifeLossWatchers(state, 1 - controller, per_target_dmg);   // Exquisite Blood (head 2)
             continue;
         }
         if (bi < 0) { state.players[controller].life -= per_target_dmg; continue; }   // self
@@ -50525,7 +50595,10 @@ inline bool CrackleApplyTargets(GameState& state, int controller, int per_target
     for (int t : targets)
     {
         if (t == CRACKLE_OPP_FACE || t == CRACKLE_OPP_FACE2)   // either head -> the shared team pool
-        { state.players[1 - controller].life -= per_target_dmg; hit_opp = true; }
+        {
+            state.players[1 - controller].life -= per_target_dmg; hit_opp = true;
+            FireOppLifeLossWatchers(state, 1 - controller, per_target_dmg);   // Exquisite Blood: one per head targeted
+        }
         else if (t == CRACKLE_SELF_FACE) { state.players[controller].life -= per_target_dmg; }
         else if (t >= 0 && t < static_cast<int>(state.battlefield.size()))
         {
@@ -56546,6 +56619,7 @@ inline void FireCycleWatchers(GameState& state, int controller)
         const int before = state.players[opp].life;
         state.players[opp].life -= dmg;
         state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, dmg);
+        FireOppLifeLossWatchersEachHead(state, opp, wd->params.cycle_trigger_damage_each_opponent);   // Exquisite Blood
         if (g_play_event_sink && !g_tap_speculating)
         {
             EmitPlayEvent(state.turn_number, "damage",

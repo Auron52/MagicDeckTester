@@ -12458,5 +12458,8 @@ void AIEngine::DoActivateLandsEdge(GameState& state, int count, int rate, bool l
         if (log && m_logger) { m_logger->LogAttack(rate, opp.life); }
         ++fired;
     }
+    // Exquisite Blood: one loss event per activation, AFTER the walk (it holds hand indices, and a gain's
+    // watchers can draw). Lockstep twin: TurnSolver's end-of-main Land's Edge fire.
+    for (int k = 0; k < fired; ++k) { FireOppLifeLossWatchers(state, 1 - state.active_player_index, rate); }
     ResolvePendingMadness(state, mq, MadnessWindowNow(state), MadnessPin{}, "Land's Edge");
 }

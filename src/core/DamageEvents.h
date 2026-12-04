@@ -70,6 +70,20 @@
 // INCLUDED ONLY FROM SpellEffects.h, after g_tap_speculating / TapSpeculatingNow() are defined and
 // before the first pain site. GainLife is defined further down SpellEffects.h (identical declaration).
 inline void GainLife(GameState& state, int player, int amount);
+// Exquisite Blood's life-loss hook (defined beside GainLife in SpellEffects.h; see its comment there).
+// Declared here, the earliest point every life-loss site can see, so the sites above SpellEffects.h's
+// own forward declarations (the damage-event model below, Tainted Remedy's flip, the passive opponent's
+// fetch payment) call the same function.
+inline void FireOppLifeLossWatchers(GameState& state, int loser, int amount);
+// "Each opponent" loses / is dealt `per_head` (2HG: once per opposing head into the shared pool): one
+// life-loss EVENT per head, i.e. one Exquisite Blood trigger per head, as the wired Dina / Gray Merchant
+// sites do. The deck-stamp test first, so every deck without the card pays one bool test.
+inline void FireOppLifeLossWatchersEachHead(GameState& state, int loser, int per_head)
+{
+    if (!state.deck_has_opp_loss_lifegain || per_head <= 0) { return; }
+    const int heads = gamesetup::OpponentHeads();
+    for (int h = 0; h < heads; ++h) { FireOppLifeLossWatchers(state, loser, per_head); }
+}
 
 namespace dmgev
 {
@@ -315,6 +329,11 @@ inline int DealDamageEvent(GameState& s, int src_ctrl, bool src_is_creature, boo
         }
     }
     ResolveQueued(s, src_ctrl, gains, {});
+    // Exquisite Blood: the opponent was dealt damage, i.e. lost life (CR 120.3a). Its trigger resolves
+    // after the SBA check that follows the event (we may have died to the event's own `to_self` share),
+    // so it waits for ResolveQueued's checkpoints; an over game (either side) resolves nothing.
+    if (to_opp > 0 && s.deck_has_opp_loss_lifegain && !SbaCheckpoint(s))
+    { FireOppLifeLossWatchers(s, opp, to_opp); }
     return dealt;
 }
 
