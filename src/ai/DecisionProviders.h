@@ -5646,7 +5646,48 @@ public:
                "unspent green, Eye of Ugin's {2} Eldrazi discount and its {7},{T} tutor-to-hand, Kozilek's cast-trigger "
                "draw four, and Emrakul's extra turns (a kill inside the same round) before claiming no line wins." }; }
     const char* Name() const override { return "KeepMana"; }
+
+    // ---- THE USER's SEARCH PRUNES (2026-12-04; definitions in DecisionProviders.cpp, "KeepManaProvider: the USER's
+    // search prunes"). RESTRICT / ORDER only, autonomous play only: human play and the unpruned gates see every legal
+    // option (the land-search width is LandSearchPickPruned's, MTG_UNPRUNE=landpick; Misty's on-play fan
+    // MTG_UNPRUNE=fetch; the Eye's menu MTG_UNPRUNE=tutor).
+    //   (L) MTG_KEEPMANA_LAND_PRUNE (heurarm KEEPMANA_LAND_PRUNE, DEFAULT ON): every land search keeps ONE pick --
+    //       Breeding Pool for a search that can find it (Nature's Lore, Misty Rainforest), Forest for every other
+    //       (Search for Tomorrow, Myriad Landscape: the full count), the other one when the wanted land is gone.
+    //   (E) MTG_KEEPMANA_EYE_PRUNE (heurarm KEEPMANA_EYE_PRUNE, DEFAULT ON): Eye of Ugin's tutor fetches Emrakul;
+    //       with none in the library Kozilek, then Ulamog. The fail-to-find is withheld (dominated: see the .cpp).
+    //       MTG_KEEPMANA_EYE_CAST_EXCEPTION (heurarm KEEPMANA_EYE_CAST_EXCEPTION, DEFAULT ON, the coordinator's
+    //       provisional exception pending the USER): when the tutored Emrakul could not be cast this turn but
+    //       Kozilek (else Ulamog) could, both are kept.
+    void LandSearchPickOrder(const GameState& s, int controller, int count, int to_hand,
+                             bool basic_only, bool share_land_type, std::uint16_t subtype,
+                             std::vector<std::vector<std::string>>& picks) const override;
+    int  LandSearchPickWidth(const GameState& s, int controller, int count, int to_hand,
+                             bool basic_only, bool share_land_type, std::uint16_t subtype,
+                             const std::vector<std::vector<std::string>>& picks) const override;
+    void LandSearchFetchPickOrder(const GameState& s, int controller, int count, int to_hand, bool basic_only,
+                                  bool share_land_type, std::uint16_t subtype, std::uint16_t subtype_alt,
+                                  std::vector<std::vector<std::string>>& picks) const override;
+    int  LandSearchFetchPickWidth(const GameState& s, int controller, int count, int to_hand, bool basic_only,
+                                  bool share_land_type, std::uint16_t subtype, std::uint16_t subtype_alt,
+                                  const std::vector<std::vector<std::string>>& picks) const override;
+    bool LandSearchPickOrderKey(const GameState& s, int controller, std::uint64_t& key) const override;
+    std::vector<std::string> FetchSearchCandidates(const GameState& s, int controller, const CardParams& fetch_pp,
+                                                   const std::vector<std::string>& ranked) const override;
+    bool TapTutorPutCandidates(const GameState& s, const CardDefinition& source,
+                               std::vector<std::string>& names) const override;
 };
+
+// Keep Mana's search prunes (KeepManaProvider above), exposed for the unit tests.
+namespace keepmanaprune
+{
+bool LandOn();            // MTG_KEEPMANA_LAND_PRUNE, DEFAULT ON
+bool EyeOn();             // MTG_KEEPMANA_EYE_PRUNE, DEFAULT ON
+bool EyeCastException();  // MTG_KEEPMANA_EYE_CAST_EXCEPTION, DEFAULT ON
+// The USER's land preference: picks holding more lands first (the full count), then more Breeding Pools, then more
+// Forests; stable otherwise. Applied to every land-search list of this deck while LandOn().
+void OrderPicks(std::vector<std::vector<std::string>>& picks);
+}
 
 class EnchantedEveningProvider : public DeckProvider
 {
