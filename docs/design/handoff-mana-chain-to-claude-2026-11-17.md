@@ -38,7 +38,14 @@ misses unchanged, and shipped play byte-identical in both arms. Holdout
 play. The fitted oracle applies grew **34429147→34452812** (+0.069%);
 holdout grew **38013738→38040037** (+0.069%). Reports:
 `logs/mana_oracle/codex-wf-early-multi-{fit,holdout}-{off,on}-20261204/report.md`.
-This one-fix batch still needs the pooled gate and queue-head landing.
+The source-matched PGO pooled `--both` gate finished in **21m29s** tier
+wall: smoke **275/275**, scenarios **698/698**, strict replay **1032**
+references with zero drift/gap/failure, and the regression matrix **419
+passed, 22 known FAIL, zero new**. The 22 FAIL lines are byte-identical
+to the prior shared replay repair gate; the suite exits 1 for those known
+baselines. Only `mtg-regression-test` was built (11s), not `mtg-test`.
+Gate log: `build/scratch/wf-early-multi-regression.out`. This one-fix
+batch still needs queue-head landing.
 
 **Double-Song Bloom-blue skip (2026-12-04):**
 Landed on shared as **`9721719c4`** after the urgent replay repair. The
