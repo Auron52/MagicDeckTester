@@ -840,11 +840,6 @@ struct Permanent
     // chosen_keyword_mask, so sizeof(Permanent) does not move. Exact-match per-object state: folded
     // into the sim / dominance keys only when >= 0.
     int8_t    chosen_player        = -1;
-    // STORAGE PARTIAL BURST (USER 2026-11-29, StorageRefundWastedFloat in SpellEffects.h): the active player's LIBRARY
-    // SIZE (mod 256) when storage_phase_base below was taken. The refund is made only if it is unchanged at the
-    // boundary, i.e. no card was drawn, revealed or tutored after the burst could have been decided (no clairvoyance
-    // about this phase's later cards). Sits in the pad byte after chosen_player: sizeof(Permanent) does not move.
-    uint8_t   storage_base_lib      = 0;
     // "As this permanent enters, choose a creature type" (Urza's Incubator). The chosen type is
     // carried here as an INTERNED SUBTYPE ID (SubtypeRegistry), fixed at ETB and never changed, so
     // the card is generic -- the type is a property of the DECK it is played in, not baked into
