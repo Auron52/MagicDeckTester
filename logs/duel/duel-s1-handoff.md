@@ -1,3 +1,73 @@
+# Duel S1 handoff -- SEVENTH agent (2026-12-04 ~23:55 UTC, stopping at ~250K context). Read this block first; the
+# sixth and fifth agents' blocks follow unchanged (USER rulings VERBATIM are in the fifth block, still in force).
+
+## Branch rules (USER 2026-12-04, given to the seventh agent)
+"you don't need to wait for the push queue if you are using your own branch" / "we shouldn't be using the shared branch
+for this work". Push `wip/duel-s1` directly to origin when a consistent step is done; never push or land on
+`phase-1-2-deck-analyzer`; never use push_queue.py; no merge commits. A separate agent is integrating control v5 onto
+`feature/control-mode`; it had NOT pushed by 23:50 UTC (origin tip still f3c55aa62, v4 arms). When it has: rebase
+wip/duel-s1 onto it at a clean point (never while a build in this tree runs or is queued), rebuild, re-gate (units from
+the worktree's build/Release/mtg-test, goldfish identity, duel identity).
+
+## DONE this session (all pushed to origin/wip/duel-s1, tip 25b17d00a + this handoff commit)
+* 36ef5b7ea exp3 FINAL (all 5,259 jobs, iter1+iter2 merged): results doc section 0 + table
+  (`logs/duel/exp3-summary.txt`). 13 exp2 decks: B 28.8%, R 30.3%, Ra 30.2%; 16 decks: B 26.8 / R 28.6 / Ra 28.5;
+  Bnk +3.5 pp on its 4 decks (21.0 -> 24.5); Cyclone B 51 -> R 61 (+10.0, se 3.3); burn decks 1-7%.
+* GATES of dddef8a13 (results doc 6b): goldfish identity 12/12; duel identity pool on vs off 0 diffs; new vs exp3 binary
+  22 lines differ in `units` only (no digest/winner/life); shared vs unshared mulligan 0 diffs; 24-thread RSS probe
+  plateaus at 5-5.5 GB (peak 8.0) over 32 min vs the old binary's 9.8 GB at 7 min and climbing.
+  Units: 5442930d4 + 25b17d00a fixed test fallout: lock4 / lock35 spawn bodies numbered 700001+ (now projections under
+  IsSpawnNumber) renumbered to 600001+; the Prevent Damage "lone Vito" test was order-dependent (no card-DB load; failed
+  when a shard boundary moved) -> EnsureCardsPd(). Final: 4428/4428.
+  TRAP: run units from the WORKTREE's build/Release/mtg-test, never a frozen copy: ResolveHeuristicDefaultsPath walks up
+  from the EXECUTABLE, so a binary under build/frozen/ reads the PRIMARY checkout's cards.json (8 bogus evasion fails).
+* MODEL FIXES (results doc section 8): 953b4d69d (a) searched land life (`land_life`: searched DEFAULT | rule: fetch
+  fans every target in a duel, hand + FETCHED shock pay/tapped pins) and (d) Vexing Devil defender default (`vexing`:
+  defender DEFAULT | rule); 6c86d86eb (e) block prune (`block_prune`: on | off DEFAULT, lossy, per defending side,
+  `[duel-cost] ... prn=real/lookahead`). Unit tests in test_duel.cpp. Binary frozen at
+  `build/frozen/duel/d30c65016996/` (HEAD:src of 25b17d00a). Goldfish identity on it: 12/12 identical. Smoke duel batch
+  (`build/scratch/duel/s7/smoke`, 14 jobs) ran clean; the prune fired in the lookahead (prn=0/534).
+
+## RUNNING: exp4 (the ONE pooled re-run after the fixes)
+* Loop `build/scratch/duel/exp4_loop.sh` (copy of exp3's; MTG_RSS_CAP_GB=34, --resume, up to 12 iterations), loop PID
+  1079168 (`exp4/loop.pid`), started 23:53 UTC under BOX.lock; log `exp4/loop.log`; markers `exp4/DONE` /
+  `exp4/STOPPED`; per-iteration `exp4/batch.{out,err}.iter<i>`. Manifest `exp4/manifest.json` (made by
+  `exp4/make_manifest.py` from exp3's): 8,600 duels = B, R, Ra (1,600 each, 16 decks x 100 exp3 pairs), Bnk (400),
+  RL0 = R with land_life rule (1,600), RP = R with block_prune on (1,600), RV0 = R with vexing rule (200: the two
+  Devil decks, onedropburn + modernrwburn). Expect ~2.5-3 h (exp3: 5,259 jobs in 1.6 h).
+* When DONE: if more than one iteration ran, merge (`python3 scripts/duel_merge_segments.py build/scratch/duel/exp4
+  iter1 iter2 ...`), then `python3 logs/duel/lossrc/exp4_summary.py build/scratch/duel/exp4/batch.err
+  build/scratch/duel/exp3/batch.err` (per deck: every arm; R/Ra/Bnk vs B; RL0/RP/RV0 vs R; B and R vs exp3's same arm
+  = the channel fix + land life + Devil together). Read the prune's share of removed declarations from `prn=`.
+  Report EE vs the USER anchor (>50%, ~60% vs current creature lists; weak vs Breaching, burn, Cyclone-like) with the
+  keep-table asymmetry (USER 2e) next to every anchor number; fill results doc sections 0 / 8.
+* Not in the CronCreate window (23:53 UTC start); the parent owns any timer.
+
+## REMAINING, in order
+1. exp4 report (above). For the lossy prune (RP vs R): per-deck win share, cost per duel, flipped pairs (look at each
+   flip) -> a USER decision; default stays OFF.
+2. (b) An opponent that DEVELOPS in the lookahead (spec 2.4, `git show origin/wip/true-1v1-scoping:docs/design/
+   true-1v1-scoping.md` section 2.4): the opponent's kill round at a leaf from the OPPONENT deck's value sidecar (or its
+   horizon rollout) on ONE seeded determinisation of its unseen cards. The exp3 loss analysis ranks it first with (a):
+   14+5 of 40 losses passive lookahead (R catches part), 11 development no public board shows.
+3. (c) Instant-speed response window (plan section 6 item 7): Force of Vigor vs Cyclone's cycle trigger, Parallax Wave in
+   the opponent's combat.
+4. Known gaps of (a): no fetch HOLD at life > 3 (ConsiderFetchHold), no pin for a top-of-library (Courser) fetch.
+5. RSS: the pool bounds it; the owner of the per-thread leak is still unnamed (section 5 NEXT) -- low priority.
+6. Housekeeping: `.claude/worktrees/duel-dev` (branch wip/duel-s1-dev, edit-only, its two commits are cherry-picked
+   into wip/duel-s1 as 953b4d69d / 6c86d86eb) -- removed at the end of this session if the reference check passed
+   (see the final report).
+
+## Open USER questions (nothing waits on them)
+* Vexing Devil "mid-to-late" (now BUILT, default on): the defender lets the Devil through when its public board has a
+  Parallax Wave or a creature with power >= 3 / toughness >= 5, OR round >= 4, OR life after taking 4 <= 8. Numbers:
+  RV0 vs R in exp4.
+* Block prune (BUILT, default OFF, lossy): definition above; adopt or not on the exp4 RP numbers.
+* Race lookahead (R) default: R vs B is +1.8 pp over 16 decks in exp3 (+10 on Cyclone, -4 on Giants); default still
+  OFF pending the USER.
+* Searched land life is ON by default in the duel (it only adds options, USER ruling 2d) -- information, not a question;
+  RL0 measures what it moves.
+
 # Duel S1 handoff -- SIXTH agent update (2026-12-04 ~21:20 UTC). Read this block first; the fifth agent's handoff
 # follows unchanged below it (USER rulings VERBATIM are there and still in force).
 
