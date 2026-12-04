@@ -78744,3 +78744,338 @@ bool KeepManaProvider::TapTutorPutCandidates(const GameState& s, const CardDefin
     names = { *pick };
     return true;
 }
+
+// ---- KeepManaProvider: discard KEEP buckets (2026-12-04) ------------------------------------------------------------
+// The USER, verbatim: "I would implement a simple bucketing anyway, because the search will find lines where it helps.
+// I haven't seen your draft yet, but I think it is clear you want Mana, a threat or threat searcher, untapper(s) and at
+// least one thing that that keeps mana." Discard policy is KEEP BUCKETS (quotas of what to keep), never a shed order.
+// MTG_KEEPMANA_DISCARD_BUCKETS (heurarm KEEPMANA_DISCARD_BUCKETS), DEFAULT ON; =0 -> the generic highest-MV shed (which
+// sheds a lone Emrakul, MV 15, first).
+//
+// THE BUCKETS (classified by params, quotas counted NET of our battlefield):
+//   MANA     lands: the next two turns' land drops = 2 + 1 per Exploration (static_extra_land_drops) in play. Kept
+//            best first: a BLUE source (produces {U}, or a fetch that finds an Island) first while a live Kruphix is in
+//            hand and no blue source is ours; then an untapped green basic-type land, Breeding Pool, a fetch, Simic
+//            Growth Chamber (enters tapped), Myriad Landscape (enters tapped, colourless).
+//            ramp spells (Search for Tomorrow, Nature's Lore: land_search_on_resolve; Exploration): all of them while
+//            we have fewer than 7 lands in play, none after.
+//   THREAT   ONE of {Emrakul, Kozilek, Ulamog, Eye of Ugin (a live one: none of ours in play)}, Emrakul preferred, then
+//            Kozilek, then Ulamog, then the Eye (the USER's list order).
+//   UNTAPPER Awakening, Wilderness Reclamation: all of them (each copy is another full untap).
+//   KEEPER   Kruphix, Horizon Stone, Omnath: 1 when none of ours is in play, else 0. Omnath first (cheapest, and every
+//            land here makes {G}), then Kruphix, then Horizon Stone.
+// DEAD (shed first): a second copy of a non-Eldrazi LEGEND -- Eye / Kruphix / Omnath / Boseiju with one of ours in play
+// or an earlier copy in hand. A second Emrakul / Kozilek is NOT dead: recasting one is the deck's extra-turn loop.
+// THE SHED ORDER (first to go): DEAD > anything unclassified > extra Emrakul copies (its graveyard trigger shuffles it
+// back, and the Eye can find it again) > lands beyond the quota (worst first) > ramp beyond the quota > extra keepers >
+// an unkept Ulamog > an unkept live Eye > an unkept Kozilek > then the quota cards: ramp > lands beyond the first > the
+// keeper > the threat > the first land > untappers last. (Placing the unkept Eye between Ulamog and Kozilek, and the
+// order inside the quota cards, are the coordinator's readings; the USER may amend.) Ties: the later hand copy first.
+//
+// HOW THE SEARCH STILL DECIDES: the return is the FULL ranking through CleanupDiscardRankingWithOrder (the staged-card
+// and required-piece protections stay engine-enforced). The executor's real cleanup and the rollouts take index 0 (the
+// house mechanism since MTG_DISCARD_NODE: the shed is a provider rule, CleanupDiscardSearchWidth stays 1, as for every
+// bucket precedent), so the buckets decide WHICH cards survive and the search plays the lines those cards make (the
+// USER's "the search will find lines where it helps"). Re-asked after every shed (CleanupDiscardShedStable false): a
+// shed Kruphix moves the blue-source rule. Human play is unchanged (the human chooses).
+namespace keepmanaprune
+{
+bool DiscardBucketsOn()
+{
+    static const bool env = EnvOn("MTG_KEEPMANA_DISCARD_BUCKETS", true);   // DEFAULT ON (USER-approved); =0 generic
+    return heurarm::Flag(heurarm::KEEPMANA_DISCARD_BUCKETS, env);
+}
+}   // namespace keepmanaprune
+
+bool KeepManaProvider::CleanupDiscardShedStable() const
+{
+    return keepmanaprune::DiscardBucketsOn() ? false : DeckProvider::CleanupDiscardShedStable();
+}
+
+std::vector<int> KeepManaProvider::CleanupDiscardCandidates(
+    const GameState& s, const std::vector<std::string>* required_pieces) const
+{
+    if (!keepmanaprune::DiscardBucketsOn()) { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
+    const int me = s.active_player_index;
+    const Player& ap = s.players[static_cast<std::size_t>(me)];
+    const int n = static_cast<int>(ap.hand.size());
+    if (n <= 0 || n > 64) { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
+    auto at = [](int i) { return static_cast<std::size_t>(i); };
+    auto def_of = [](const Card& c) { return CardDatabase::Instance().LookupCached(c); };
+    auto is_eldrazi = [](const CardDefinition& d) { return d.card.IsCreature() && CardHasSubtype(d.card, "Eldrazi"); };
+    auto is_keeper  = [](const CardDefinition& d)
+    { return d.params.kruphix_banks_mana || d.params.retains_unspent_green_mana; };
+    auto is_untap   = [](const CardDefinition& d)
+    { return d.params.end_step_untap_lands || d.params.each_upkeep_untap_all; };
+    auto is_eye     = [](const CardDefinition& d) { return d.params.tap_tutor_put_to_hand; };
+    auto is_ramp    = [](const CardDefinition& d)
+    { return !d.card.IsLand() && (d.params.land_search_on_resolve || d.params.static_extra_land_drops > 0); };
+    auto makes = [](const CardDefinition& d, Color c)
+    { return std::find(d.params.produces.begin(), d.params.produces.end(), c) != d.params.produces.end(); };
+    auto blue_source = [&](const CardDefinition& d)
+    {
+        if (!d.card.IsLand()) { return false; }
+        if (!d.params.fetch_land_types.empty())
+        {
+            return std::find(d.params.fetch_land_types.begin(), d.params.fetch_land_types.end(), std::string("Island"))
+                   != d.params.fetch_land_types.end();
+        }
+        return makes(d, Color::Blue);
+    };
+
+    // ---- 1. the board -------------------------------------------------------------------------------------------
+    int lands_in_play = 0, explorations = 0;
+    bool blue_in_play = false, keeper_in_play = false;
+    std::vector<std::string> legends;   // names of our legendary permanents
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = def_of(p.card);
+        if (d == nullptr) { continue; }
+        if (p.card.IsLand()) { ++lands_in_play; if (makes(*d, Color::Blue)) { blue_in_play = true; } }
+        if (d->params.static_extra_land_drops > 0) { explorations += d->params.static_extra_land_drops; }
+        if (is_keeper(*d)) { keeper_in_play = true; }
+        if (d->card.HasSupertype(Supertype::Legendary)) { legends.push_back(p.card.m_name.str()); }
+    }
+
+    // ---- 2. classify the hand -----------------------------------------------------------------------------------
+    enum : signed char { C_SKIP, C_DEAD, C_OTHER, C_LAND, C_RAMP, C_THREAT, C_UNTAP, C_KEEPER };
+    std::vector<signed char> cls(at(n), C_SKIP);
+    std::vector<int> rank(at(n), 0);
+    std::vector<std::string> seen_legends = legends;
+    bool kruphix_in_hand = false;
+    for (int i = 0; i < n; ++i)
+    {
+        const Card& hc = ap.hand[at(i)];
+        if (hc.m_is_staged) { continue; }
+        const CardDefinition* d = def_of(hc);
+        if (d == nullptr) { cls[at(i)] = C_OTHER; continue; }
+        if (d->card.HasSupertype(Supertype::Legendary) && !is_eldrazi(*d))
+        {
+            const std::string nm = hc.m_name.str();
+            if (std::find(seen_legends.begin(), seen_legends.end(), nm) != seen_legends.end())
+            { cls[at(i)] = C_DEAD; continue; }
+            seen_legends.push_back(nm);
+        }
+        if (is_eye(*d))           { cls[at(i)] = C_THREAT; rank[at(i)] = 1; continue; }
+        if (is_eldrazi(*d))
+        {
+            cls[at(i)] = C_THREAT;
+            rank[at(i)] = d->params.cast_trigger_extra_turns > 0 ? 4 : d->params.cast_trigger_draw > 0 ? 3 : 2;
+            continue;
+        }
+        if (d->card.IsLand())
+        {
+            cls[at(i)] = C_LAND;
+            const CardParams& q = d->params;
+            rank[at(i)] = !q.fetch_land_types.empty() ? 3
+                        : q.enters_tapped ? (q.produces_amount >= 2 ? 2 : 1)
+                        : (makes(*d, Color::Green) && !makes(*d, Color::Blue)) ? 5 : 4;
+            continue;
+        }
+        if (is_untap(*d))  { cls[at(i)] = C_UNTAP; continue; }
+        if (is_keeper(*d))
+        {
+            cls[at(i)] = C_KEEPER;
+            rank[at(i)] = d->params.retains_unspent_green_mana ? 3 : d->card.IsCreature() ? 2 : 1;
+            if (d->params.kruphix_banks_mana && d->card.IsCreature()) { kruphix_in_hand = true; }
+            continue;
+        }
+        if (is_ramp(*d))   { cls[at(i)] = C_RAMP; continue; }
+        cls[at(i)] = C_OTHER;
+    }
+    const bool want_blue = kruphix_in_hand && !blue_in_play;
+    if (want_blue)
+    {
+        for (int i = 0; i < n; ++i)
+        {
+            if (cls[at(i)] != C_LAND) { continue; }
+            const CardDefinition* d = def_of(ap.hand[at(i)]);
+            if (d != nullptr && blue_source(*d)) { rank[at(i)] += 10; }
+        }
+    }
+
+    // ---- 3. the bucket lists, BEST first (ties: the earlier hand card is kept longer) -------------------------------
+    auto collect = [&](signed char c)
+    {
+        std::vector<int> v;
+        for (int i = 0; i < n; ++i) { if (cls[at(i)] == c) { v.push_back(i); } }
+        std::stable_sort(v.begin(), v.end(), [&](int a, int b) { return rank[at(a)] > rank[at(b)]; });
+        return v;
+    };
+    const std::vector<int> lands = collect(C_LAND), ramp = collect(C_RAMP), threats = collect(C_THREAT),
+                           untaps = collect(C_UNTAP), keepers = collect(C_KEEPER);
+    const std::size_t land_q   = std::min<std::size_t>(lands.size(), static_cast<std::size_t>(2 + explorations));
+    const std::size_t ramp_q   = lands_in_play < 7 ? ramp.size() : 0;
+    const std::size_t threat_q = std::min<std::size_t>(threats.size(), 1);
+    const std::size_t keeper_q = keeper_in_play ? 0 : std::min<std::size_t>(keepers.size(), 1);
+
+    // ---- 4. the shed order ------------------------------------------------------------------------------------------
+    std::vector<int> shed;
+    shed.reserve(at(n));
+    auto push_rev = [&](const std::vector<int>& v, std::size_t from, std::size_t to)   // worst (back) first
+    { for (std::size_t k = to; k > from; --k) { shed.push_back(v[k - 1]); } };
+    for (int i = 0; i < n; ++i) { if (cls[at(i)] == C_DEAD) { shed.push_back(i); } }
+    for (int i = 0; i < n; ++i) { if (cls[at(i)] == C_OTHER) { shed.push_back(i); } }
+    // The unkept threats by kind: extra Emrakul copies first, then (after the other overflow) Ulamog, Eye, Kozilek.
+    auto unkept_threats = [&](int r)
+    {
+        for (std::size_t k = threats.size(); k > threat_q; --k)
+        { if (rank[at(threats[k - 1])] == r) { shed.push_back(threats[k - 1]); } }
+    };
+    unkept_threats(4);
+    push_rev(lands, land_q, lands.size());
+    push_rev(ramp, ramp_q, ramp.size());
+    push_rev(keepers, keeper_q, keepers.size());
+    unkept_threats(2);
+    unkept_threats(1);
+    unkept_threats(3);
+    // The quota cards: ramp > lands beyond the first > the keeper > the threat > the first land > untappers.
+    push_rev(ramp, 0, ramp_q);
+    push_rev(lands, std::min<std::size_t>(1, land_q), land_q);
+    push_rev(keepers, 0, keeper_q);
+    push_rev(threats, 0, threat_q);
+    push_rev(lands, 0, std::min<std::size_t>(1, land_q));
+    push_rev(untaps, 0, untaps.size());
+    return CleanupDiscardRankingCounted(s, required_pieces, shed);
+}
+
+// ---- KeepManaProvider: the main-2 Eldrazi deferral (2026-12-04) -----------------------------------------------------
+// The USER, verbatim: "We could try just putting the Eldrazi and Eldrazi search in main 2 all of the time or exactly
+// when Omnath might need it, but I guess even that has some potential issue with Omnath + Simic Growth Chamber. Still
+// potentially a solid way to handle this without any significant increase in the search cost."
+// Two variants, both DEFAULT OFF (main 1 vs main 2 is the USER's policy; this is the measurement):
+//   A  MTG_KEEPMANA_M2_DEFER (heurarm KEEPMANA_M2_DEFER): every turn.
+//   B  MTG_KEEPMANA_M2_DEFER_OMNATH (heurarm KEEPMANA_M2_DEFER_OMNATH): only while an Omnath of ours can attack this
+//      turn (not summoning sick, or hasted) -- the turn on which green spent before combat shrinks Omnath's attack.
+//      B wins when both are set.
+// THE SHAPE (a provider RESTRICTION of the options in each main, never a pick; the search branches over what is left):
+//   * MAIN 1 (CollectedActionAllowed, pre-combat): on a deferral turn no Eldrazi hand cast and no Eye of Ugin {7},{T}
+//     tutor is offered. Nothing else is touched.
+//   * THE POST-COMBAT MAIN (RestrictedSecondMainLive, a pure function of the post-combat state, so the executor and
+//     the rollout agree by construction) opens on a deferral turn whenever a deferred action is PAYABLE there: an
+//     Eldrazi in hand whose effective cost (Eye's {2} included) the untapped sources plus the floating / retained pool
+//     can pay, or an untapped Eye of ours with {7} available. An over-estimate only opens a phase that offers nothing
+//     new (cost, never a loss).
+//   * ITS MENU (RestrictedSecondMainAdmits): the deferred actions (and the idle pass, which every root offers); and,
+//     once a Kozilek of ours has entered this turn (its cast trigger drew four), EVERYTHING -- a drawn land, Kruphix,
+//     ramp, and any old hand card the new mana makes castable.
+// WHY NOTHING IS LOST IN A GOLDFISH (the argument the measurement checks), line by line against single-main play:
+//   * The only things in this list that read combat are Omnath's power (green mana in our pool) and the attackers.
+//     The Eldrazi have no haste (cast in main 1 they cannot attack either); their cast triggers are timing-neutral
+//     within the turn: Emrakul's extra turn comes after this turn from either main, Ulamog exiles opponent permanents
+//     the goldfish never uses, Kozilek's four cards are castable in the post-combat main (the menu opens fully), the
+//     Eye's find lands in hand and is cast there (a deferred action, admitted).
+//   * A main-1 line L = [prefix, deferred actions, suffix] maps to main 1 = [prefix + the suffix that does not depend
+//     on the deferred actions], main 2 = [deferred actions + the dependent suffix]. Nothing in the deck creates
+//     mana or cards off an Eldrazi cast except Kozilek's draw, and the menu opens fully behind it. The idle pass and
+//     every main-1 line without a deferred action are unchanged.
+//   * Mana: the Eldrazi are all-generic ({15}, {10}, {10}; the Eye's {7}), so any retained mana pays them, and the
+//     pre-combat Omnath bank is UNCHANGED (the restricted phase does not set uses_second_main, so
+//     PerformPreCombatGreenBank still banks every free {G} source, Breeding Pool and Simic Growth Chamber included):
+//     Omnath attacks with every green the deferred cast would have spent, and retained green pays the cast after.
+// WHAT CAN BE LOST (the mana that empties between phases; reported with the measurement):
+//   (1) Simic Growth Chamber banked before combat makes {G}{U}: Omnath keeps the {G}; the {U} empties unless Kruphix /
+//       Horizon Stone converts it -- one mana the main-1 cast could have used (the USER's named risk).
+//   (2) Breeding Pool banked as {G} before combat: a Kruphix that a main-2 Kozilek draws can lack its {U}.
+//   (3) Main-1 leftovers: a two-mana tap (Chamber) paying a one-mana main-1 spell floats one that empties at the end
+//       of main 1 instead of going toward the Eldrazi.
+//   (4) Under variant A with no Omnath, nothing reads combat at all, so A only moves the cast (no gain, the costs above).
+// GOLDFISH-ONLY: an opponent who interacts makes main-1 vs main-2 a real choice. Human play keeps the full menu in both
+// mains (the engine checks HumanPlayActive at both filters).
+namespace keepmanaprune
+{
+bool M2DeferOmnathOnly()
+{
+    static const bool env = EnvOn("MTG_KEEPMANA_M2_DEFER_OMNATH");   // DEFAULT OFF (USER policy, A/B only)
+    return heurarm::Flag(heurarm::KEEPMANA_M2_DEFER_OMNATH, env);
+}
+bool M2DeferOn()
+{
+    static const bool env = EnvOn("MTG_KEEPMANA_M2_DEFER");          // DEFAULT OFF (USER policy, A/B only)
+    return heurarm::Flag(heurarm::KEEPMANA_M2_DEFER, env) || M2DeferOmnathOnly();
+}
+bool M2DeferTurn(const GameState& s)
+{
+    if (!M2DeferOn()) { return false; }
+    if (!M2DeferOmnathOnly()) { return true; }
+    const int me = s.active_player_index;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || !d->params.pump_per_unspent_green_mana || (!p.card.IsCreature() && !p.is_animated)) { continue; }
+        // Summoning sickness only (never `tapped`): Omnath taps by attacking, and the answer must read the same in main
+        // 1 and after combat.
+        if ((!p.entered_this_turn && !p.gained_control_this_turn) || p.card.HasKeyword(Keyword::Haste) || p.temp_haste)
+        { return true; }
+    }
+    return false;
+}
+bool IsDeferredAction(const Action& a)
+{
+    if (a.kind == Action::Kind::CastFromHand)
+    {
+        const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
+        return d != nullptr && d->card.IsCreature() && CardHasSubtype(d->card, "Eldrazi");
+    }
+    if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::TapTutorPut)
+    {
+        const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
+        return d != nullptr && d->params.tap_tutor_put_to_hand;
+    }
+    return false;
+}
+}   // namespace keepmanaprune
+
+bool KeepManaProvider::RestrictsCollectedActions() const { return keepmanaprune::M2DeferOn(); }
+bool KeepManaProvider::MayOpenRestrictedSecondMain() const { return keepmanaprune::M2DeferOn(); }
+
+bool KeepManaProvider::CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const
+{
+    if (!is_pre_combat || !keepmanaprune::IsDeferredAction(a)) { return true; }
+    return !keepmanaprune::M2DeferTurn(s);
+}
+
+bool KeepManaProvider::RestrictedSecondMainLive(const GameState& s) const
+{
+    if (!keepmanaprune::M2DeferTurn(s)) { return false; }
+    const int me = s.active_player_index;
+    bool built = false;
+    ManaPool pool;
+    auto have = [&]() -> const ManaPool&
+    {
+        if (!built) { pool = AvailableManaPool(s); pool.AddPool(s.floating_mana); built = true; }
+        return pool;
+    };
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || !d->card.IsCreature() || !CardHasSubtype(d->card, "Eldrazi")) { continue; }
+        if (have().CanPay(EffectiveSpellCost(*d, s))) { return true; }
+    }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.tapped || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || !d->params.tap_tutor_put_to_hand || !d->params.tap_tutor_put_cost.has_value()) { continue; }
+        if (!CanTapNow(p, s.battlefield)) { continue; }
+        if (have().CanPay(EffectiveActivationCost(s, me, p.card, *d->params.tap_tutor_put_cost))) { return true; }
+    }
+    return false;
+}
+
+bool KeepManaProvider::RestrictedSecondMainAdmits(const GameState& s, const Action& a) const
+{
+    if (keepmanaprune::IsDeferredAction(a)) { return true; }
+    // Behind a Kozilek that entered this turn (on a deferral turn main 1 cast none, so it was cast here): its four
+    // cards and whatever they make castable -- the dependent suffix of the main-1 line this phase stands in for.
+    const int me = s.active_player_index;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || !p.entered_this_turn || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.cast_trigger_draw > 0) { return true; }
+    }
+    return false;
+}

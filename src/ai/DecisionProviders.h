@@ -5460,6 +5460,27 @@ public:
                                                    const std::vector<std::string>& ranked) const override;
     bool TapTutorPutCandidates(const GameState& s, const CardDefinition& source,
                                std::vector<std::string>& names) const override;
+
+    // ---- THE USER's DISCARD KEEP BUCKETS (2026-12-04; DecisionProviders.cpp "KeepManaProvider: discard KEEP
+    // buckets"). MTG_KEEPMANA_DISCARD_BUCKETS (heurarm KEEPMANA_DISCARD_BUCKETS, DEFAULT ON, USER-approved): Mana /
+    // a threat or threat searcher / untappers / one mana keeper, quotas net of the board; only the overflow is shed
+    // first. =0 -> the generic highest-MV shed.
+    std::vector<int> CleanupDiscardCandidates(
+        const GameState& s, const std::vector<std::string>* required_pieces) const override;
+    bool CleanupDiscardShedStable() const override;
+
+    // ---- THE MAIN-2 ELDRAZI DEFERRAL (2026-12-04; DecisionProviders.cpp "KeepManaProvider: the main-2 Eldrazi
+    // deferral", with the soundness argument). MTG_KEEPMANA_M2_DEFER (variant A, every turn) /
+    // MTG_KEEPMANA_M2_DEFER_OMNATH (variant B, only while an Omnath of ours can attack this turn); heurarm slots of
+    // the same names, BOTH DEFAULT OFF (main 1 vs main 2 is the USER's policy). On a deferral turn main 1 offers no
+    // Eldrazi cast and no Eye of Ugin activation (CollectedActionAllowed); the post-combat main opens whenever one is
+    // payable there (RestrictedSecondMainLive) and offers those, and everything else once a Kozilek has drawn
+    // (RestrictedSecondMainAdmits).
+    bool RestrictsCollectedActions() const override;
+    bool CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const override;
+    bool RestrictedSecondMainLive(const GameState& s) const override;
+    bool MayOpenRestrictedSecondMain() const override;
+    bool RestrictedSecondMainAdmits(const GameState& s, const Action& a) const override;
 };
 
 // Keep Mana's search prunes (KeepManaProvider above), exposed for the unit tests.
@@ -5470,6 +5491,14 @@ bool EyeOn();             // MTG_KEEPMANA_EYE_PRUNE, DEFAULT ON
 // The USER's land preference: picks holding more lands first (the full count), then more Breeding Pools, then more
 // Forests; stable otherwise. Applied to every land-search list of this deck while LandOn().
 void OrderPicks(std::vector<std::vector<std::string>>& picks);
+bool DiscardBucketsOn();  // MTG_KEEPMANA_DISCARD_BUCKETS, DEFAULT ON
+bool M2DeferOn();         // MTG_KEEPMANA_M2_DEFER or MTG_KEEPMANA_M2_DEFER_OMNATH, DEFAULT OFF
+bool M2DeferOmnathOnly(); // MTG_KEEPMANA_M2_DEFER_OMNATH, DEFAULT OFF (variant B)
+// Is this turn a deferral turn (the lever on; under variant B an Omnath of ours that can attack this turn)? Stable
+// from main 1 through the post-combat main: it reads only the lever and Omnath's summoning sickness.
+bool M2DeferTurn(const GameState& s);
+// Is `a` a deferred action: a hand cast of an Eldrazi creature, or Eye of Ugin's {7},{T} tutor to hand?
+bool IsDeferredAction(const Action& a);
 }
 
 class EnchantedEveningProvider : public DeckProvider
