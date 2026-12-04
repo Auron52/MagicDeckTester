@@ -81,6 +81,73 @@ Foundation Breaker, Acidic Slime, Curious Farm Animals, Steelbane Hydra, Migloz'
 enchantment" never weighs EE's permanents, which are ALL enchantments (the Opalescence blockers among them). Not blocking
 text, so outside this audit's code, but a real control-mode gap.
 
+## Census (2026-12-04): v4 vs the audit binary, arm (a) cells
+
+Tools, inputs and outputs: `build/scratch/ctrl-keyword-audit/census/` (scripts and `census.txt` / `census.json` also in
+`logs/control-mode/kwaudit/census/`). One pooled manifest of 869 arm (a) cell jobs (2,304 games: 14 EE games x 6 gauntlet
+seeds, 13 decks, `--ctrl-block rule --ctrl-attack hold`, cap none, bodies schedule), run by the frozen v4 binary + v4
+cards.json and by the audit binary (`e96d6708d`) + its cards.json, 2 lane slots per half.
+
+**The comparison is v4 vs (gang blocks + rampage fix + this audit), not the audit alone.** This branch sits on
+`ad3a3cdb3` (ctrl-doubleblock), so the "new" arm also carries the sibling's gang blocks and the rampage fix. The
+sibling's census covered other decks (hinata, creature_giving, stuffy, ...); these 13 decks are first measured here.
+A third arm separates the two (below).
+
+**Goldfish identity (ctrl_block 0): 119 / 119 games identical** (win turn + digest): 39 baseline40-v4 games (GF__) and
+80 arm (a) cells with ctrl_block / ctrl_attack removed (GI__). The audit's new cards.json keys are inert without blocking.
+
+### Per deck (dK = gauntlet kill round, new - v4, unwon = 16; se clustered on distinct game pairs (gi, v4 digest, new digest))
+
+| deck | cells | moved | distinct pairs (moved) | 1st diff: attack / block / none | dK (cluster se) | dE_d chain (se) | dE_d prefix (se) |
+|---|---|---|---|---|---|---|---|
+| alchemist | 194 | 4 | 87 (3) | 0 / 0 / 4 | 0.000 | 0 | 0 |
+| auras | 137 | 1 | 28 (1) | 1 / 0 / 0 | 0.000 | 0 | 0 |
+| beasts | 214 | 59 | 103 (29) | 20 / 0 / 39 | **+0.215 (0.139)** | -0.071 (0.038) | 0 |
+| bruna | 214 | 0 | 73 (0) | - | 0 | 0 | 0 |
+| colossus | 83 | 4 | 29 (1) | 0 / 0 / 4 | 0.000 | 0 | 0 |
+| elves | 180 | 52 | 129 (35) | 21 / 7 / 24 | **-0.056 (0.019)** | **+0.119 (0.044)** | +0.095 (0.042) |
+| gods | 220 | 0 | 16 (0) | - | 0 | 0 | 0 |
+| kittyv3 | 64 | 1 | 32 (1) | 1 / 0 / 0 | 0.000 | 0 | 0 |
+| knights | 193 | 31 | 131 (26) | 7 / 5 / 19 | +0.021 (0.016) | 0 | 0 |
+| minotaur | 210 | 49 | 135 (24) | 14 / 0 / 35 | -0.019 (0.016) | +0.024 (0.024) | 0 |
+| pd | 215 | 2 | 87 (1) | 2 / 0 / 0 | 0.000 | 0 | 0 |
+| snow | 215 | 13 | 127 (9) | 9 / 0 / 4 | +0.014 (0.008) | -0.071 (0.052) | -0.071 (0.052) |
+| whiteknights | 165 | 23 | 109 (16) | 9 / 0 / 14 | -0.006 (0.006) | +0.024 (0.024) | 0 |
+
+E (lower = better for EE) is paired by EE game, 14 games; that se is optimistic (EE games share gauntlet games).
+**Full-gauntlet E from these 13 decks, if the other 52 do not move: +0.0004 (se 0.0013) in both forms.** Effectively
+zero for EE. "none" = no differing attack/block line before the outcome differs (a search butterfly: the gauntlet's
+rollouts play the defender's rule, so a changed rule changes leaf values; same mechanism as the sibling's Stuffy gi 4).
+
+### What moves, by mechanism (from the first differing [ctrl-inject] line, `cells.py <deck>`)
+
+* **Beasts dK +0.215** is one cluster plus a few: gi 1 (4 cells, each v4 kill r9 -> new unwon, +28 of the +46) and gi 5
+  (+15). The first difference is the hold-back on **Cragplate Baloth** (7/7) and **Elder Gargaroth** (6/6): newly
+  threatened by a GANG of EE's 3/3 + 4/4 + 4/4 bodies (no single body kills them), so held. That is the BASE (gang
+  threat), not the audit. Krosan Warchief regeneration (audit) is named in 5 first lines.
+* **Elves dK -0.056, dE_d +0.119 (worse for EE)**: two mechanisms. (1) **Taunting Elf lure (audit)**: 12 first
+  differences name it; e.g. r6 blocks become `Oblivion Ring 3/3, Enchantress's Presence 3/3, Parallax Wave 4/4 >
+  Taunting Elf` (every able blocker must block it, CR 509.1c) and the other elves walk in: gauntlet one round faster
+  (dK -1) in 3 of the 6 game pairs whose first difference is such a lure block (the other 3: dK 0). (2) Lords-pumped elves (Joraga Warcaller, Archdruid, Galadhrim Brigade) newly
+  threatened by gangs of bodies (base) and held. Ezuri's regeneration (audit) cuts the other way (fewer threats).
+* **Minotaur**: **Deathbellow Raider regeneration (audit)**: 10 first lines; with {2}{B} open it is no longer
+  threatened (threat bit 1 -> 0) and attacks. dK -0.019 (se 0.016).
+* **White Knights / Knights**: **Knight Exemplar's indestructible grant (audit)**: Worthy Knight, Dauntless Bodyguard,
+  Venerable Knight unthreatened (e.g. whiteknights r4 rule mask 255 -> 0, the whole team attacks; dK -1). Knights
+  +0.021 is mixed (a hold flips both ways), within 1.3 se.
+* **Snow +0.014**: Abominable Treefolk newly threatened by a gang (base). Ice-Fang Coatl named once.
+* **Auras, Bruna, Alchemist, Gods, PD, Kitty, Colossus: ~0.** Umbra armor, Indrik's lure, Iroas, Stinkweed Imp, fear and
+  jump/Hammer barely reach a combat in these cells (bodies rarely block what they carry, or they never attack into one).
+
+### Attribution arm (base binary alone) -- QUEUED, not finished
+
+`run_base.sh` replays the 239 moved cells with the BASE binary (`build/scratch/ctrl-gang-rootcause/mtg.fix`, ad3a3cdb3
+src, gang blocks + rampage, no audit) + v4 cards.json (`manifest_base.json`, 143 jobs, 2 lane slots). It was launched
+2026-12-04 16:07 UTC and was still queued behind ~15 lane jobs at 16:40. When `census/run_base/DONE` shows rc=0:
+`python3 attrib.py` (per deck: moved cells due to the audit (base == v4) / the base (base == new) / both, and the dK split
+with cluster se) and `python3 ebase.py` (dE_d audit = new - base, base part = base - v4). The mechanism attribution
+above is from the first differing lines only; the arm makes it a measurement.
+
 ## Table
 
 | class | card | decks (suite keys) | reason |

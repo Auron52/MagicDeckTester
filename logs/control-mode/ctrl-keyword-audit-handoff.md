@@ -64,3 +64,13 @@ fixes, the assumptions and the owed list: `logs/control-mode/ctrl-keyword-audit.
   combat cost moves.
 
 * UPDATE: the build FINISHED clean (build.DONE rc=0, no compile errors). The unit tests then started (build.sh -> unit.DONE); census/chain.sh waits on unit.DONE. Step 1 of "Remaining" applies only if unit.DONE shows a non-zero rc.
+
+## UPDATE 2026-12-04 16:45 UTC (successor)
+
+* Steps 1-3 DONE: units passed; census finished; goldfish identity 119/119; per-deck dK / dE_d written to the
+  "Census" section of `ctrl-keyword-audit.md` (scripts + census.txt/json in `logs/control-mode/kwaudit/census/`).
+* The census compares v4 vs (gang blocks + rampage + audit). A third ATTRIBUTION arm (base binary
+  `build/scratch/ctrl-gang-rootcause/mtg.fix` + v4 cards.json on the 239 moved cells) was launched detached at 16:07
+  (`census/run_base.sh`, wrapper PID 863305, marker `census/run_base/DONE`); it was still queued in the lane at 16:45.
+  Owed when it lands: `python3 census/attrib.py` and `python3 census/ebase.py` (in build/scratch/ctrl-keyword-audit/),
+  then replace the "QUEUED" subsection of the Census section with their tables.
