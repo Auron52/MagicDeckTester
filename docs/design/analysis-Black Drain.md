@@ -331,6 +331,11 @@ Built: `MTG_BLACKDRAIN_REMOVAL_PRUNE` (heurarm slot, DEFAULT ON per the ruling; 
   Blades the opponent's 1/1 in T4 main 2, then T5 -6 (emblem) + Sanguine Bond + two Gray Merchants = T5. ON
   declines the T3 +1 and wins T6. Root cause under investigation (agent; `logs/bd-prune-rc/findings.md`).
 
+## USER: agent defaults approved (2026-12-04)
+
+Asked: Doom Blade / Thoughtseize / Hymn to Tourach / Tourach modelled faithfully; a rebound Consuming Vapors
+beyond the search horizon targets the opponent. USER, verbatim: *"2. Yes, that sounds fine to me."*
+
 ## Approved deferrals
 
 - Phyrexian Obliterator's damage-dealt trigger. USER 2026-12-04, verbatim: *"Obliterator is less of an
