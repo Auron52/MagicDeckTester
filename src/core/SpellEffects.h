@@ -1316,7 +1316,8 @@ inline void FireLandfallTriggers(GameState& state, int controller, int land_numb
 inline int PutCardOntoBattlefield(GameState& state, int controller, const Card& card,
                                   const std::string& source_name, int minus_counters = 0,
                                   bool as_noncreature_enchantment = false, int owner = -1,
-                                  bool unearthed = false, bool tapped = false, bool sac_at_end_step = false);
+                                  bool unearthed = false, bool tapped = false, bool sac_at_end_step = false,
+                                  int plus_counters = 0);
 // Sunspine Lynx's ETB (etb_damage_each_player_per_nonbasic_land) reaches Price of Progress's shared
 // resolver, defined far below.
 inline void ResolveNonbasicLandDamage(GameState& state, int controller, int multiplier);
@@ -4874,6 +4875,9 @@ inline void AnnihilateCounters(Permanent& p)
 // early sites (Ancient Cornucopia's cast lifegain, the enter-watchers) can call them.
 inline void GainLife(GameState& state, int player, int amount);
 inline void FireLifegainWatchers(GameState& state, int player, int amount = 0);
+// Exquisite Blood's "whenever an opponent loses life" hook (defined beside GainLife). `loser` is the
+// player who lost `amount` life; the watchers are the OTHER player's.
+inline void FireOppLifeLossWatchers(GameState& state, int loser, int amount);
 inline void FireCreatureDiesWatchers(GameState& state, int dead_controller,
                                      const std::vector<int>* prefiltered = nullptr);
 inline void RefreshDevotionCreatures(GameState& state);
@@ -11216,12 +11220,14 @@ inline void FireOppCreatureDies(GameState& state, int dead_controller)
     const bool log = (g_play_event_sink != nullptr) && !g_tap_speculating;
     const int life_before = state.players[dead_controller].life;
     std::vector<std::pair<std::string, int>> on_dead;   // watcher name -> trigger count
+    std::vector<int> losses;   // Exquisite Blood: one loss event per watcher, fired after the walk
     for (const Permanent& w : state.battlefield)
     {
         if (w.controller_index == dead_controller) { continue; }
         const CardDefinition* wd = CardDatabase::Instance().LookupCached(w.card);
         if (!wd || wd->params.opp_dies_life_loss <= 0) { continue; }
         state.players[dead_controller].life -= wd->params.opp_dies_life_loss;
+        if (state.deck_has_opp_loss_lifegain) { losses.push_back(wd->params.opp_dies_life_loss); }
         if (dead_controller != state.active_player_index)
         { state.opponent_lost_life_this_turn = true; }
         if (log)
@@ -11239,6 +11245,78 @@ inline void FireOppCreatureDies(GameState& state, int dead_controller)
                       DescribeLifeWatchers(state, dead_controller, -1, on_dead, {},
                                            life_before, state.players[1 - dead_controller].life));
     }
+    // After the walk (a drain's gain must never run inside it): the dead creature's controller lost life.
+    for (int l : losses) { FireOppLifeLossWatchers(state, dead_controller, l); }
+}
+
+// ---- EXQUISITE BLOOD (Black Drain, 2026-12-04): "Whenever an opponent loses life, you gain that much life." ----
+// FireOppLifeLossWatchers is THE opponent-life-loss hook: call it right after an opponent's life is reduced,
+// with the amount lost (life loss OR damage -- damage to a player is life loss, CR 120.3a), once per loss
+// EVENT. It queues one gain per Exquisite Blood the other player controls, and the queue is resolved by
+// DrainOppLossGains through the shared GainLife, so replacements (Faithmender / Bilbo) and every lifegain
+// watcher fire -- including the lifegain -> opponent-loss watchers (Sanguine Bond / Vito: "that much";
+// Dina: 1 per head), which call this hook again. That is the Blood + Bond MANDATORY LOOP ("will loop until
+// either you win the game or a player takes an action to break the loop", Sanguine Bond ruling 2021-03-19).
+// The engine resolves it ITERATIVELY: one queue, drained in FIFO order by the outermost DrainOppLossGains
+// (a nested call returns and lets the outer loop pick up the new items), stopping the moment the opponent
+// is at 0 or less -- state-based actions end the game there (CR 704.5a) and the remaining triggers never
+// resolve. Every pass removes at least 1 opponent life, so it ends within the opponent's life total in steps.
+// "Can't gain life" breaks it correctly: GainLife returns before any watcher fires.
+// Re-entrancy: FireLifegainWatchers walks the battlefield by index and must never run GainLife inside its
+// walk. Inside the walk (g_lifegain_watch_depth > 0) this hook only QUEUES; GainLife drains after the walk.
+// Shared by the executor and the rollout (every caller is shared code), so both worlds run the same loop.
+// Gated by GameState::deck_has_opp_loss_lifegain (deck stamp) -> one bool test for every other deck.
+// NOT WIRED (no deck holding Exquisite Blood reaches them -- see the card's bracket note): burn / ETB-damage
+// face sites, Land's Edge, Tainted Remedy's flip, the Forerunner / Purphoros watchers and the other
+// open-coded opponent life subtractions.
+inline thread_local int  g_lifegain_watch_depth = 0;   // FireLifegainWatchers' re-entrancy depth (was a local static)
+struct OppLossGain { int gainer; int amount; };
+inline thread_local std::vector<OppLossGain> g_opp_loss_gains;
+inline thread_local bool g_opp_loss_draining = false;
+inline void DrainOppLossGains(GameState& state)
+{
+    if (g_opp_loss_draining || g_opp_loss_gains.empty()) { return; }   // the outer loop picks up new items
+    // RAII so an unwinding exception can never leave the thread's queue armed for the next game.
+    struct DrainScope
+    {
+        DrainScope() { g_opp_loss_draining = true; }
+        ~DrainScope() { g_opp_loss_gains.clear(); g_opp_loss_draining = false; }
+    } scope;
+    const bool log = (g_play_event_sink != nullptr) && !g_tap_speculating;
+    long long gained = 0;
+    int       events = 0;
+    const int gainer0 = g_opp_loss_gains.front().gainer;
+    const int life0   = state.players[1 - gainer0].life;
+    for (std::size_t k = 0; k < g_opp_loss_gains.size(); ++k)
+    {
+        const OppLossGain e = g_opp_loss_gains[k];   // a copy: GainLife below can grow the vector
+        if (state.players[1 - e.gainer].life <= 0) { break; }   // SBA: the opponent has lost (CR 704.5a)
+        const int before = state.players[e.gainer].life;
+        GainLife(state, e.gainer, e.amount);
+        gained += state.players[e.gainer].life - before;
+        ++events;
+    }
+    if (log && events > 0)
+    {
+        EmitPlayEvent(state.turn_number, "drain",
+                      "\xE2\x9D\xA4\xEF\xB8\x8F Exquisite Blood: " + std::to_string(events) + " trigger"
+                      + (events == 1 ? "" : "s") + ", you gain " + std::to_string(gained) + " life; opponent life "
+                      + std::to_string(life0) + " -> " + std::to_string(state.players[1 - gainer0].life));
+    }
+}
+inline void FireOppLifeLossWatchers(GameState& state, int loser, int amount)
+{
+    if (amount <= 0 || !state.deck_has_opp_loss_lifegain || g_tap_speculating) { return; }
+    const int gainer = 1 - loser;
+    bool queued = false;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index != gainer || q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d && d->params.opp_loses_life_gain_that_much)
+        { g_opp_loss_gains.push_back(OppLossGain{ gainer, amount }); queued = true; }
+    }
+    if (queued && g_lifegain_watch_depth == 0) { DrainOppLossGains(state); }
 }
 
 // ---- GainLife: THE controller-side lifegain primitive (see the forward declaration's note) ----
@@ -11260,6 +11338,10 @@ inline void GainLife(GameState& state, int player, int amount)
     pl.life                  += amount;
     pl.life_gained_this_turn += amount;
     FireLifegainWatchers(state, player, amount);
+    // Exquisite Blood: a lifegain watcher above (Sanguine Bond / Vito / Dina) made the opponent lose life
+    // INSIDE the walk, where FireOppLifeLossWatchers only queues; resolve those triggers now that the walk
+    // is over (a no-op unless something was queued, so every other deck pays one empty() test).
+    if (!g_opp_loss_gains.empty() && g_lifegain_watch_depth == 0) { DrainOppLossGains(state); }
 }
 
 // ---- WALKING BALLISTA: the pieces the lifegain-counter target needs (defined with the Ballista block
@@ -11873,9 +11955,10 @@ inline void FireLifegainWatchers(GameState& state, int player, int amount)
     if (!any) { return; }
     // Re-entrancy guard: no watcher gains life today (they only add counters), so recursion cannot
     // happen; the guard is insurance against a future counter-triggered lifegain looping forever.
-    static thread_local int depth = 0;
-    if (depth > 0) { return; }
-    struct DepthScope { int& d; explicit DepthScope(int& x) : d(x) { ++d; } ~DepthScope() { --d; } } scope(depth);
+    // Hoisted to g_lifegain_watch_depth (Exquisite Blood): FireOppLifeLossWatchers reads it to QUEUE, never
+    // gain, while this walk is live; GainLife drains the queue once the walk is over.
+    if (g_lifegain_watch_depth > 0) { return; }
+    struct DepthScope { int& d; explicit DepthScope(int& x) : d(x) { ++d; } ~DepthScope() { --d; } } scope(g_lifegain_watch_depth);
 
     const bool log = (g_play_event_sink != nullptr);
     std::string ev;
@@ -12052,20 +12135,25 @@ inline void FireLifegainWatchers(GameState& state, int player, int amount)
         // Dina, Soul Steeper: "Whenever you gain life, each opponent loses 1 life." Once per EVENT
         // whatever the amount, x each opposing head. Both mark opponent_lost_life_this_turn.
         // Guarded by the early-out above (param presence), so every other deck skips both.
+        // Exquisite Blood: each loss is an opponent life-loss event (queued -- we are inside the walk).
         if (wp.lifegain_target_opp_loses_that_much && amount > 0)
         {
             state.players[1 - player].life -= amount;
             if (player == state.active_player_index) { state.opponent_lost_life_this_turn = true; }
             if (log) { ev += (ev.empty() ? "" : ", ") + state.battlefield[i].card.m_name.str()
                            + ": opponent loses " + std::to_string(amount); }
+            FireOppLifeLossWatchers(state, 1 - player, amount);
         }
         if (wp.lifegain_each_opp_loses > 0)
         {
-            const int loss = wp.lifegain_each_opp_loses * gamesetup::OpponentHeads();
+            const int heads = gamesetup::OpponentHeads();
+            const int loss = wp.lifegain_each_opp_loses * heads;
             state.players[1 - player].life -= loss;
             if (player == state.active_player_index) { state.opponent_lost_life_this_turn = true; }
             if (log) { ev += (ev.empty() ? "" : ", ") + state.battlefield[i].card.m_name.str()
                            + ": each opponent loses " + std::to_string(wp.lifegain_each_opp_loses); }
+            // "each opponent": one loss event per head (2HG: two Exquisite Blood triggers).
+            for (int h = 0; h < heads; ++h) { FireOppLifeLossWatchers(state, 1 - player, wp.lifegain_each_opp_loses); }
         }
     }
     if (log && !ev.empty())
@@ -16695,6 +16783,9 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
         {
             state.opponent_lost_life_this_turn = true;
             GainLife(state, controller, lost);
+            // Exquisite Blood: each opponent's loss is its own event (2HG: one per head). Its trigger goes
+            // on the stack after this ability has finished resolving, i.e. after the gain above.
+            for (int h = 0; h < heads; ++h) { FireOppLifeLossWatchers(state, opp, devotion); }
         }
         if (g_play_event_sink)
         {
@@ -16704,6 +16795,25 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                           + "): opponents lose " + std::to_string(lost)
                           + " life; you gain " + std::to_string(lost));
         }
+    }
+    // Geralf's Messenger: "When this creature enters, target opponent loses 2 life." LIFE LOSS, not damage
+    // (no MarkPlayerDealtDamage / noncombat-damage record, so no Tamanoa-style reader sees it). ONE target
+    // opponent: one head's worth even in 2HG (the Vito precedent -- the shared pool loses it once), so the
+    // target is a forced non-choice. Fires on EVERY entry (cast, undying return: a new object, CR 400.7).
+    // Exquisite Blood sees it through FireOppLifeLossWatchers.
+    if (p.etb_target_opp_loses_life > 0)
+    {
+        const int before = state.players[opp].life;
+        state.players[opp].life -= p.etb_target_opp_loses_life;
+        if (controller == state.active_player_index) { state.opponent_lost_life_this_turn = true; }
+        if (g_play_event_sink)
+        {
+            EmitPlayEvent(state.turn_number, "lifeloss",
+                          def->card.m_name.str() + ": target opponent loses "
+                          + std::to_string(p.etb_target_opp_loses_life) + " life ("
+                          + std::to_string(before) + " -> " + std::to_string(state.players[opp].life) + ")");
+        }
+        FireOppLifeLossWatchers(state, opp, p.etb_target_opp_loses_life);
     }
     // Murderous Redcap ("damage equal to its power"): substitute the entering permanent's LIVE
     // EffectivePower() for the printed etb_damage_any value -- a persisted 1/1 Redcap deals 1,
@@ -17551,7 +17661,7 @@ inline bool GyEnterCleanerActive(const GameState& state, int controller, int vic
 inline int PutCardOntoBattlefield(GameState& state, int controller, const Card& card,
                                   const std::string& source_name, int minus_counters,
                                   bool as_noncreature_enchantment, int owner, bool unearthed,
-                                  bool tapped, bool sac_at_end_step)
+                                  bool tapped, bool sac_at_end_step, int plus_counters)
 {
     const CardDefinition* d = CardDatabase::Instance().LookupCached(card);
     Permanent perm;
@@ -17572,6 +17682,15 @@ inline int PutCardOntoBattlefield(GameState& state, int controller, const Card& 
     if (minus_counters > 0)
     {
         perm.counters.Add(Counter{Counter::Type::MinusOneMinusOne, minus_counters});
+    }
+    // UNDYING (Geralf's Messenger): the return's +1/+1 counter is on the body BEFORE its ETB fires (the
+    // persist reasoning above). A PUT, so it routes through PutPlusCounters (Doubling Season; the
+    // controller is already set); +1/+1 and -1/-1 annihilate as a state-based action (CR 704.5q).
+    // 0 for every other caller.
+    if (plus_counters > 0)
+    {
+        PutPlusCounters(state, perm, plus_counters);
+        if (minus_counters > 0) { AnnihilateCounters(perm); }
     }
     // UNEARTH (ApplyUnearth): the object is under its unearth ability from the moment it enters -- set
     // BEFORE the enter cascade, so an ETB that removes it already meets the exile replacement -- and
@@ -17904,6 +18023,7 @@ inline bool SelfSacHasDeathPayoff(const GameState& state, int controller, int so
     if (!src) { return false; }
     const CardDefinition* sd = CardDatabase::Instance().LookupCached(src->card);
     if (sd && sd->params.persist && MinusCountersOn(*src) == 0) { return true; }
+    if (sd && sd->params.undying && PlusCountersOn(*src) == 0) { return true; }   // Geralf's Messenger
     if (sd && sd->params.ltb_self_creates_tokens > 0) { return true; }   // Thragtusk: its own leave makes a token
     for (const Permanent& w : state.battlefield)
     {
@@ -18515,6 +18635,40 @@ inline void OnCreatureDies(GameState& state, int dead_controller, const Card& de
                     PutCardOntoBattlefield(state, gy_owner, back, "Persist", n);
                     break;
                 }
+            }
+        }
+    }
+    // Undying (Geralf's Messenger), the persist mirror: "When this creature dies, if it had no +1/+1 counters
+    // on it, return it to the battlefield under its owner's control with a +1/+1 counter on it." The +1/+1
+    // counter goes on BEFORE the ETB fires (PutCardOntoBattlefield's plus_counters) and IS the "already
+    // returned" tracking; the return is a new object (CR 400.7), so its ETB and enters-tapped apply again.
+    // The intervening if reads the dying permanent's counters: +1/+1 and -1/-1 annihilate (CR 704.5q,
+    // AnnihilateCounters at every put), so (total - minus) = the +1/+1 count PLUS any other counter kind.
+    // The test therefore never returns a body that had a +1/+1 counter; it would wrongly refuse a return only
+    // for an undying body carrying some OTHER counter kind (stun, shield, oil...), and no card in any deck
+    // holding an undying creature can put one there. A token ceases to exist (CR 111.7). Pull THIS card back
+    // (m_number first, name as a fallback -- the Enduring Innocence shape). Outside the `reactions` early-out.
+    if (!dead_was_token && dead_total_counters - dead_minus_counters == 0)
+    {
+        const CardDefinition* dd = CardDatabase::Instance().LookupCached(dead_card);
+        if (dd && dd->params.undying)
+        {
+            std::vector<Card>& gy = state.players[gy_owner].graveyard;
+            std::size_t hit = gy.size();
+            for (std::size_t g = gy.size(); g-- > 0; )
+            { if (gy[g].m_number == dead_card.m_number) { hit = g; break; } }
+            if (hit == gy.size())
+            {
+                for (std::size_t g = gy.size(); g-- > 0; )
+                { if (gy[g].m_name == dead_card.m_name) { hit = g; break; } }
+            }
+            if (hit < gy.size())
+            {
+                Card back = gy[hit];
+                gy.erase(gy.begin() + static_cast<std::ptrdiff_t>(hit));
+                GraveyardEnterScope from_gy;   // Celes's graveyard-enter watcher reads this
+                PutCardOntoBattlefield(state, gy_owner, back, "Undying", 0, false, -1, false, false, false,
+                                       /*plus_counters=*/1);
             }
         }
     }
@@ -26878,7 +27032,7 @@ inline bool SacOutletEatHasValue(const GameState& state, int controller, const C
         if (hp.own_creature_dies_lifegain > 0 || hp.sacrifice_watch_pump_power > 0) { return true; }
         if (!hd->card.IsCreature()) { continue; }
         if (!need_sub.empty() && !CardHasSubtype(hd->card, need_sub)) { continue; }
-        if (hp.persist || hp.ltb_return_creatures > 0 || hp.ltb_self_creates_tokens > 0) { return true; }
+        if (hp.persist || hp.undying || hp.ltb_return_creatures > 0 || hp.ltb_self_creates_tokens > 0) { return true; }
         const bool pays = hp.dies_trigger_damage > 0 || hp.dies_trigger_creates_tokens > 0
                        || hp.dies_trigger_tokens_per_counter
                        || hp.dies_trigger_self_gain > 0 || hp.dies_trigger_impulse_exile;
@@ -26898,6 +27052,7 @@ inline bool SacOutletEatHasValue(const GameState& state, int controller, const C
         if (vd == nullptr) { continue; }
         const CardParams& vp = vd->params;
         if (vp.persist && MinusCountersOn(v) == 0) { return true; }
+        if (vp.undying && PlusCountersOn(v) == 0) { return true; }   // Geralf's Messenger
         // Its OWN death pays (Mogg War Marshal's token, Tukatongue's refund): DeathOfWouldPay's
         // self-only branch, on the body's own params.
         const bool pays = vp.dies_trigger_damage > 0 || vp.dies_trigger_creates_tokens > 0

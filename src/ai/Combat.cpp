@@ -442,6 +442,11 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
             LifegainCombatScope _wc;   // Well of Lost Dreams: a combat gain reads the combat pin
             for (int amt : step_lifelink) { GainLife(state, active, amt); }
         }
+        // Exquisite Blood: one opponent life-loss event per connector of THIS step, after its lifelink (the
+        // triggers resolve between the steps, so a first step's Blood gain is read by the regular step).
+        // Deck-gated: one bool test for every deck without the watcher.
+        if (state.deck_has_opp_loss_lifegain)
+        { for (int amt : step_pw) { FireOppLifeLossWatchers(state, opp_idx, amt); } }
         if (!first_step)
         {
             // The attack-trigger hooks the single-step path fires after its damage loop -- once, after
@@ -457,6 +462,7 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
                 state.players[opp_idx].life -= out.trigger_life_loss;
                 out.total_damage += out.trigger_life_loss;
                 state.opponent_lost_life_this_turn = true;
+                FireOppLifeLossWatchers(state, opp_idx, out.trigger_life_loss);   // Exquisite Blood
             }
             FireUtvaraAttackTokens(state, active, attackers);
         }
@@ -700,6 +706,10 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
         LifegainCombatScope _wc;   // Well of Lost Dreams: a combat gain reads the combat pin
         for (int amt : pending_lifelink) { GainLife(state, active, amt); }
     }
+    // Exquisite Blood: one opponent life-loss event per connecting attacker, after the lifelink gains (it adds
+    // and removes no permanent either, so the `attackers` pointers stay valid). Deck-gated: one bool test.
+    if (state.deck_has_opp_loss_lifegain)
+    { for (int amt : damaging_pw) { FireOppLifeLossWatchers(state, opp_idx, amt); } }
     // The combat's Well of Lost Dreams pin is spent once its last damage step's gains have resolved: clearing it here
     // lets every pin at or above what the combat could pay reach ONE state (and key), so the dedup collapses them.
     if (state.scripted_well_combat_pay >= 0) { state.scripted_well_combat_pay = -1; state.well_combat_paid = 0; }
@@ -718,6 +728,7 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
         state.players[opp_idx].life -= out.trigger_life_loss;
         out.total_damage += out.trigger_life_loss;
         state.opponent_lost_life_this_turn = true;
+        FireOppLifeLossWatchers(state, opp_idx, out.trigger_life_loss);   // Exquisite Blood
     }
 
     // Utvara Hellkite: per attacking Dragon, create a 6/6 Dragon token (untapped, summoning-sick;

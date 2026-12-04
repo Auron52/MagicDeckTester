@@ -2765,6 +2765,14 @@ struct CardParams
     int  lifegain_plus                       = 0;
     bool lifegain_target_opp_loses_that_much = false;
     int  lifegain_each_opp_loses             = 0;
+    //   opp_loses_life_gain_that_much      -- Exquisite Blood: "Whenever an opponent loses life, you
+    //                                         gain that much life." Fired by FireOppLifeLossWatchers
+    //                                         (SpellEffects.h) once per opponent life-loss EVENT,
+    //                                         through the shared GainLife; with a lifegain->loss
+    //                                         watcher above (Sanguine Bond / Vito / Dina) the
+    //                                         mandatory loop is drained iteratively until the
+    //                                         opponent is at 0 or less (DrainOppLossGains).
+    bool opp_loses_life_gain_that_much       = false;
     // ---- Prevent Damage phase I2 (2026-09-27): the deck's spells ------------------------------
     //   on_cast_trigger_any_mv             -- Spellshock: "Whenever a player casts a spell, this
     //                                         enchantment deals 2 damage to that player." The
@@ -3615,6 +3623,12 @@ struct CardParams
     // the "already persisted" tracking -- no extra flag. Counter::Type::MinusOneMinusOne already
     // exists (Permanent.h) and EffectivePower/Toughness subtract it.
     bool                     persist = false;
+    // Undying (CR 702.93, Geralf's Messenger): "When this creature dies, if it had no +1/+1 counters
+    // on it, return it to the battlefield under its owner's control with a +1/+1 counter on it."
+    // The persist mirror in OnCreatureDies: the +1/+1 counter is put on the body BEFORE its ETB
+    // fires (PutCardOntoBattlefield's plus_counters, routed through PutPlusCounters / Doubling
+    // Season), and that counter IS the "already returned" tracking.
+    bool                     undying = false;
     // Melira, Sylvok Outcast: "Creatures you control can't have -1/-1 counters put on them"
     // (a CR 614 replacement read by MinusCounterReplacement at the single site that puts -1/-1
     // counters -- the persist return). With it in play a persist creature returns clean and the
@@ -4721,6 +4735,10 @@ struct CardParams
     // Gray Merchant of Asphodel: life loss (not damage) for each opponent, then
     // one life-gain event equal to the total life actually lost this way.
     std::string etb_drain_devotion_color;
+    // Geralf's Messenger: "When this creature enters, target opponent loses N life." LIFE LOSS (not
+    // damage), one head's worth in 2HG (the Vito precedent: one target opponent). Routed through
+    // FireOppLifeLossWatchers (Exquisite Blood). 0 = none.
+    int etb_target_opp_loses_life = 0;
     bool empty_hand_draw_two_lose_one = false; // Blood Scrivener replacement
 
     // Ragemonger: "Minotaur spells you cast cost {B}{R} less to cast. This effect reduces only the

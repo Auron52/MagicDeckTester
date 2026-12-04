@@ -1998,6 +1998,8 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         bool turn_gods = false;
         // Bloodghast's opponent-life conditional haste (GameState::deck_has_cond_haste).
         bool cond_haste = false;
+        // Exquisite Blood's opponent-life-loss watcher (GameState::deck_has_opp_loss_lifegain).
+        bool opp_loss_lifegain = false;
         // Madness (GameState::deck_has_madness): an own madness cost or Falkenrath Gorger's grant.
         bool madness = false;
         // Vampires B: an activated transform (GameState::deck_has_transform) and a tap-N steal
@@ -2058,6 +2060,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 // searched land-after-the-activations position exists (design_A2 §4.2).
                 if (d->params.landfall_return_self_from_gy) { landfall = true; }
                 if (d->params.haste_if_opp_life_at_most > 0) { cond_haste = true; }
+                if (d->params.opp_loses_life_gain_that_much) { opp_loss_lifegain = true; }
                 if (d->params.madness_cost.has_value()
                     || !d->params.grants_madness_creature_subtype.empty()) { madness = true; }
                 if (!d->params.transform_back_name.empty()
@@ -2317,6 +2320,9 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         state.deck_has_turn_gods            = garth || turn_gods;
         state.deck_has_dredge              = garth || dredge;
         state.deck_has_cond_haste          = garth || cond_haste;
+        // Same reasoning, no lever: a clear bit proves no permanent can watch the opponent's life loss,
+        // so FireOppLifeLossWatchers' battlefield walk is dead code.
+        state.deck_has_opp_loss_lifegain   = garth || opp_loss_lifegain;
         // Same reasoning, no lever: a clear bit proves no discard can be a madness discard (the stamp
         // tests the very params MadnessCostsFor reads), so the per-discard lookup is dead code.
         state.deck_has_madness             = garth || madness;
