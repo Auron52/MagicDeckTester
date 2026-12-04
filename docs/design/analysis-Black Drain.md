@@ -190,6 +190,37 @@ kicker modelled. The provider folds Thoughtseize/Hymn-at-opponent away while no
 only spends a card, mana and life). Thoughtseize's which-nonland pick is auto-resolved (inert to a
 passive opponent; disclosed in 6a).
 
+## Claude-play sweep
+
+Driver: Claude (Opus agents; the parent is a Claude session). Results: `logs/black-drain/sweep-results.jsonl`
+(gitignored). Played on the integrated tree before the removal prune, the Exquisite Blood full wiring and the cast
+order (all three change AI play, not the human-play surface the sweep checks; the prune is inert in human play).
+
+* **Round 1** (seed 71000, 12 games): a brief bug gave every game the same shuffle (single-game `--seed` IS the
+  shuffle seed), so it is ONE deal with 12 opponent spawn patterns. All 12 tied the search (T5).
+* **Round 2** (seeds 72000-72015, `--game-index` = seed - 72000, 16 distinct deals): 15 ties
+  (T4 x1, T5 x8, T6 x4, T7 x2); **72009** Claude T5 vs search T6. That is a mulligan-quality weak signal: the search
+  mulliganed a 1-land seven (Ritual, Tourach, Thoughtseize, 2 Hymn, Merchant) twice down to five, and Claude kept it.
+  Black Drain has no keep table yet; mulligan generation is out of this analysis's scope.
+* **Decision types exercised:** mulligan, bottom, main_phase, target, discard, sacrifice, free_cast (rebound).
+* **Mechanics verified live:** Go for the Throat / kicked Bloodchief's Thirst / Consuming Vapors on our own Geralf's
+  Messenger -> undying re-drain; Vapors' target player, own-victim choice, rebound exile and free cast; Vito's drain;
+  Exquisite Blood gains on combat damage; Tourach counters from Hymn, Thoughtseize and the opponent's own cleanup
+  discard; Doom Blade offered only the opponent's nonblack spawns; Divinity's hybrid paid by Swamps.
+* **Flags (all resolved):**
+  - 72007 gi 7 (payer): plan "Ritual, Doom Blade, Obliterator" spent the floating Ritual {B} on Doom Blade's
+    generic and stranded Sol Ring's {C}. Root cause: human play skipped the `MTG_LINE_FLOAT_TAP_FIRST` rung.
+    FIXED in ceb626a6c.
+  - Cosmetic: the self-Thoughtseize discard frame was labelled discard_context "cost"; player-target prompts said
+    "takes 0 damage"; rebound was shown as kind "suspend"; kicked and unkicked Tourach plan summaries were
+    identical. All FIXED in ceb626a6c.
+  - 72015 (order): a plan casting Tourach plus a discard spell put the discard spell first, so Tourach missed the
+    counter. This is an ORDER question for the USER, answered by cast order rev 4 (Tourach before Hymn /
+    Thoughtseize).
+  - 71000 gi 14: opponent spawns differed between the benchmark and claude-play. UNVERIFIED and not
+    re-checked; round 1's single-deal brief bug confounds it. Low: it affects only the opponent's inert spawns.
+* **Unresolved flags: 0.**
+
 ## Viewer classifications (2c-ter)
 
 All bucket A (reused decision types): discard target player (`target` players-only) + Thoughtseize
@@ -276,8 +307,29 @@ Built: `MTG_BLACKDRAIN_REMOVAL_PRUNE` (heurarm slot, DEFAULT ON per the ruling; 
 - **Discard spells:** the existing fold already matches (at the opponent only with Tourach on the battlefield or in
   hand; never at ourselves).
 - **Toxic Deluge:** goldfish_inert today; to be IMPLEMENTED and offered only with Wurm out and an opponent creature.
-- Disclosed loss: a counterless Geralf's Messenger's undying re-drain off our own kill spell / Liliana -X is no
-  longer offered.
+- **Undying exception** (USER 2026-12-04, verbatim: *"True, killing Geralfs may be a real play to consider."* and
+  *"I guess that could come up."*): our own counterless Geralf's Messenger stays a target of the kill spells,
+  Liliana -X and Consuming Vapors (undying re-drain), with or without Wurm / Bond / Vito.
+- Committed 879b7ef9b (with OffersPumpShrinkTarget, a new DecisionProvider hook wired into the Liliana -3 fan);
+  unit test "Black Drain provider: removal prune ...". Exquisite Blood wiring cherry-picked as ec9a26a29.
+- **Held-out A/B (2026-12-04, at ec9a26a29 = prune + full Exquisite Blood wiring).** One pooled batch, arms
+  innermost (rotated per chunk), 10-game chunks, d5 b20 (the play rows' setting), held-out seeds 7300001+ (std,
+  40 blocks x 100) / 7800001+ (2HG: life 30, 2 heads; 15 x 100). Unwon scored 9 (max_turns 8). Scratch:
+  `build/scratch/bd-ab/prune/` (manifest, `wins/`, `batch.log`); report `build/scratch/bd-ab/pair_report.py`.
+
+  | cell | n | prune ON | prune OFF | OFF - ON (se) | ON faster / ON slower | unwon ON / OFF |
+  |---|---|---|---|---|---|---|
+  | blackdrain d5 b20 | 4000 | **5.7962** | 5.8010 | +0.0047 (0.0014) | 21 / 4 | 154 / 154 |
+  | blackdrain2hg d5 b20 | 1500 | **6.1507** | 6.1553 | +0.0047 (0.0022) | 9 / 2 | 111 / 111 |
+
+  ON-slower games and their d8 b0 recovery (ON arm, `--depth 8 --budget-ms 0 --ignore-play-profile`;
+  `build/scratch/bd-ab/prune-d8/`): **2 of 6 recover** -- std 7338086 gi85 (T8 -> T7 = OFF), 2HG 7801001 gi0
+  (T7 -> T6 = OFF). **4 PERSIST**: std 7326086 gi85 (T7, OFF T6), 7332065 gi64 (T6, OFF T5), 7333039 gi38 (T7,
+  OFF T6); 2HG 7812010 gi9 (unwon, OFF T8). So the prune FAILS the adoption bar as built, though it is net faster.
+  Repro: `--seed <s> --game-index <gi> --games 1` (2HG adds life 30 / 2 heads).
+  7332065 gi64 at d8 b0 (`build/scratch/bd-ab/prune-rc/on8`, `off8`): OFF goes Liliana +1 on T2, T3 and T4, Doom
+  Blades the opponent's 1/1 in T4 main 2, then T5 -6 (emblem) + Sanguine Bond + two Gray Merchants = T5. ON
+  declines the T3 +1 and wins T6. Root cause under investigation (agent; `logs/bd-prune-rc/findings.md`).
 
 ## Approved deferrals
 
