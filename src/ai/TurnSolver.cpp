@@ -10553,7 +10553,7 @@ static bool FodderPruneAudited(const GameState& state, const std::vector<Action>
         if (d == nullptr)
         {
             // A token (or an opponent spawn) has no definition: a vanilla body unless it carries a keyword.
-            if (!(p.is_token || p.card.m_number >= GameState::kFirstOppSpawnNumber)) { return false; }
+            if (!(p.is_token || GameState::IsSpawnNumber(p.card.m_number))) { return false; }
             continue;
         }
         if (!d->fodder_board_audited) { return false; }

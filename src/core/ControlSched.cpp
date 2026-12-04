@@ -148,7 +148,7 @@ void SyncImpl(const GameState& s)
     {
         if (t_ctx.cards.count(p.card.m_name.str()) == 0) { continue; }
         now.push_back(Tracked{ p.card.m_number, p.controller_index,
-                               p.is_token || p.card.m_number >= GameState::kFirstOppSpawnNumber, p.card.m_name.str() });
+                               p.is_token || GameState::IsSpawnNumber(p.card.m_number), p.card.m_name.str() });
     }
     // Leaves first (sorted by number), then enters in battlefield order.
     std::vector<Tracked> gone;
@@ -285,7 +285,7 @@ void OnFadeExile(const GameState& s, int controller, int source_number, int targ
     if (src == nullptr || hit == nullptr || t_ctx.cards.count(src->card.m_name.str()) == 0) { return; }
     SyncImpl(s);
     const bool self = hit->controller_index == t_ctx.me;
-    const bool token = hit->is_token || hit->card.m_number >= GameState::kFirstOppSpawnNumber;
+    const bool token = hit->is_token || GameState::IsSpawnNumber(hit->card.m_number);
     const std::string detail = std::string("ability:fade_exile,hit:") + std::to_string(target_number)
                              + ",hit_card:" + Field(hit->card.m_name.str())
                              + ",hit_ctrl:" + Side(hit->controller_index)

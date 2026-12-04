@@ -19,6 +19,7 @@ namespace duel
 // opponent cards 100000+, scheduled spawns 500000+, legacy opponent lands 600000+: no collision, exact inverse.
 constexpr int kProjBase = 700000;
 inline bool IsProjection(int number) { return number >= kProjBase; }
+static_assert(kProjBase == GameState::kDuelProjectionBase, "the duel projection base lives in GameState.h too");
 inline int OwnerNumber(int proj_number) { return proj_number - kProjBase; }
 
 // One public permanent of a side, already baked into the Card it projects as (see Snapshot).

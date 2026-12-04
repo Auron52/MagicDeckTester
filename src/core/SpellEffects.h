@@ -6765,7 +6765,7 @@ inline void ResolveExileAllAndSetLife(GameState& state, const CardParams& pp)
         auto token_number = [](int n)
         {
             return (n >= GameState::kFirstTokenNumber && n < opponentdeck::kNumberBase)
-                || n >= GameState::kFirstOppSpawnNumber;
+                || GameState::IsSpawnNumber(n);
         };
         auto printed = [](const Card& c)
         {
@@ -23082,7 +23082,7 @@ inline void ResolveCastTriggerTargets(GameState& state, int controller, const st
         const int  dead_owner = q.owner_index;
         const bool was_creature = q.card.IsCreature();
         // A scheduled opponent spawn is a token too (its Permanent does not carry is_token).
-        const bool was_token = q.is_token || q.card.m_number >= GameState::kFirstOppSpawnNumber;
+        const bool was_token = q.is_token || GameState::IsSpawnNumber(q.card.m_number);
         const int  m1 = MinusCountersOn(q);
         const int  total_counters = DyingCountersTotal(q);
         if (destroy && q.HasKeyword(Keyword::Indestructible))
@@ -23176,7 +23176,7 @@ inline int DestroyRemoveTogether(GameState& state, const std::vector<int>& numbe
         }
         if (UnearthExileDeferred(state, static_cast<std::size_t>(bi), "destroyed", unearth_left)) { ++n; continue; }
         DestroyedTogether g{ q.card, q.controller_index, q.owner_index, q.card.IsCreature() || q.is_animated,
-                             q.is_token || q.card.m_number >= GameState::kFirstOppSpawnNumber,
+                             q.is_token || GameState::IsSpawnNumber(q.card.m_number),
                              MinusCountersOn(q), DyingCountersTotal(q) };
         if (!g.token) { state.players[static_cast<std::size_t>(g.owner)].graveyard.push_back(RevealedCard(g.card)); }
         state.battlefield.erase(state.battlefield.begin() + bi);
@@ -23981,7 +23981,7 @@ inline bool FadeExilePermanent(GameState& state, int controller, int source_numb
     if (ctrlsched::On(state)) { ctrlsched::OnFadeExile(state, controller, source_number, target_number, linked); }
     const Permanent leaving = state.battlefield[static_cast<std::size_t>(bi)];
     const Card dead = leaving.card;
-    const bool token = leaving.is_token || dead.m_number >= GameState::kFirstOppSpawnNumber;
+    const bool token = leaving.is_token || GameState::IsSpawnNumber(dead.m_number);
     if (g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "ability",
@@ -63064,7 +63064,7 @@ inline bool ReturnPermanentToOwnersHand(GameState& state, int bf_index, const st
     if (bf_index < 0 || bf_index >= static_cast<int>(state.battlefield.size())) { return false; }
     const Permanent p = state.battlefield[static_cast<std::size_t>(bf_index)];
     const int num = p.card.m_number;
-    const bool ceases = p.is_token || num >= GameState::kFirstOppSpawnNumber;
+    const bool ceases = p.is_token || GameState::IsSpawnNumber(num);
     if (!src_name.empty() && g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "trigger",

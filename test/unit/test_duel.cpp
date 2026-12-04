@@ -144,6 +144,30 @@ TEST_CASE("Duel channel: destroy, bounce, exile, tap and life cross to the owner
     CHECK(in_hand);
 }
 
+TEST_CASE("Duel channel: the engine's own exile and bounce of a projection cross as exile and bounce, not destroy")
+{
+    // 2026-12-04: projections are numbered from 700000, above the passive opponent's spawn base (500000), and the
+    // engine's ">= kFirstOppSpawnNumber" token tests made a projection "cease to exist" when Parallax Wave exiled it
+    // (FadeExilePermanent) or a bounce returned it (ReturnPermanentToOwnersHand): the channel then saw it vanish and
+    // sent DESTROY (dies triggers in the owner's state). A non-token projection must land in exile / its hand.
+    EnsureCardsLoaded();
+    GameState a = Fresh(), b = Fresh();
+    Body(b, "Bear One", 1, 2, 2);
+    Body(b, "Bear Two", 2, 2, 2);
+    Permanent& tok = Body(b, "Bear Token", 1001, 2, 2);
+    tok.is_token = true;
+    const duel::Given g = duel::Project(a, duel::Snapshot(b));
+    CHECK_FALSE(GameState::IsSpawnNumber(duel::kProjBase + 1));
+    CHECK(GameState::IsSpawnNumber(GameState::kFirstOppSpawnNumber));
+    CHECK(FadeExilePermanent(a, 0, 0, "Parallax Wave", duel::kProjBase + 1, /*linked=*/false));
+    CHECK(ReturnPermanentToOwnersHand(a, Find(a, duel::kProjBase + 2), std::string()));
+    CHECK(FadeExilePermanent(a, 0, 0, "Parallax Wave", duel::kProjBase + 1001, /*linked=*/false));
+    const std::vector<duel::Msg> m = duel::Diff(a, g, duel::Channel::Full);
+    CHECK(Count(m, duel::MsgKind::Exile) == 1);
+    CHECK(Count(m, duel::MsgKind::Bounce) == 1);
+    CHECK(Count(m, duel::MsgKind::Destroy) == 1);   // the token ceases to exist: a destroy is how it crosses
+}
+
 TEST_CASE("Duel channel: the damage-only channel carries life loss and nothing else")
 {
     EnsureCardsLoaded();
