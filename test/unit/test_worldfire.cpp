@@ -608,6 +608,19 @@ TEST_CASE("worldfire: Needle with Bloom or Skerry searches Brainstorm before Pon
         }
         CHECK(ponder_first);
         CHECK(brainstorm_first);
+        s.players[0].hand.push_back(WFCard("Personal Tutor", 32));
+        TurnSolver::SetSearchedPlay(true);
+        const auto tutor_board = TurnSolver::EnumerateMainPlans(s, true);
+        TurnSolver::SetSearchedPlay(saved);
+        bool tutor_order = false;
+        for (const auto& p : tutor_board)
+        {
+            tutor_order |= p.searched_order && p.land_to_play.empty() && p.actions.size() == 2
+                && p.actions[0].card_name == "Brainstorm"
+                && p.actions[1].card_name == "Ponder";
+        }
+        CHECK_FALSE(tutor_order);
+        s.players[0].hand.pop_back();
         WFPut(s, "Steam Vents", 54);
         TurnSolver::SetSearchedPlay(true);
         const auto larger_board = TurnSolver::EnumerateMainPlans(s, true);

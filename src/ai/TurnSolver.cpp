@@ -96155,9 +96155,16 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 needle |= q.card.m_name == "Sandstone Needle";
                 blue_source |= q.card.m_name == "Lotus Bloom" || q.card.m_name == "Saprazzan Skerry";
             }
-            // A third ready source changes later tutor/cantrip payments; the
-            // fitted scan added misses on those larger boards.
-            if (ready_sources == 2 && needle && blue_source)
+            bool top_tutor = false;
+            for (const Card& c : state.players[state.active_player_index].hand)
+            {
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                top_tutor |= d != nullptr && d->params.tutor_to_top;
+            }
+            // A third ready source or visible top tutor changes the later
+            // payment/order continuation; the fitted and held-out scans
+            // added misses on those boards.
+            if (ready_sources == 2 && needle && blue_source && !top_tutor)
             {
                 wf_brainstorm_ponder_variant = plan;
                 std::swap(wf_brainstorm_ponder_variant->actions[0], wf_brainstorm_ponder_variant->actions[1]);
