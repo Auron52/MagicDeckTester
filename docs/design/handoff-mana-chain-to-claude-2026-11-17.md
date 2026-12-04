@@ -1,6 +1,29 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh post-Tarn/Bloom Worldfire mana block (2026-12-04):**
+Official games **186000–190999** on landed source `c25e5d7e9`
+(source tree `9a6da0d51ae8`) found **69** issues: 47 APPLY-DROP,
+22 APPLY-DROP-ORDER, zero oracle gaps, caps, or unmodeled flags, and
+byte-identical oracle-on/off shipped play. This is a new seed block,
+not a same-seed increase from the preceding 58. Report:
+`logs/mana_clean/codex-worldfire-post-tarn-bloom-20261204/report.md`;
+ledger: `test/mana_clean.json`. Largest residual clusters include
+seed `30187139` T4 (two Feat/Worldfire payment drops after Tutor and
+Ponder) and seed `30188602` T5 (Ponder payment after double Song and
+Feat). Investigate a narrow fix, compare fitted and independent games
+on the same binary, then run the full pooled gate before landing.
+
 **Tarn/Bloom red-bank trial and next fresh block (2026-12-04):**
+The trial landed on shared as **`c25e5d7e9`**. Queue-head fetch took
+38.22s, the no-op rebase 2.32s, the target-limited no-recompile Release
+build 6.37s, and standalone Release smoke **8m45.71s** (271/271 pass).
+The separate Release full regression took **21m34.01s** (412 pass,
+22 unchanged known failures, zero new); strict viewer replay was clean
+for all 1032 references. The reference safety scan passed 345 worktrees
+and `test/check_gt_logs.py` found 1574 consistent entries. Timing detail:
+`docs/design/regression-pipeline-timing-2026-12-04.md`. Next: official
+fresh mana-clean games **186000–190999** on the landed source.
+
 The Ponder-before-Preordain Feat source, ledger, and full-gate handoff
 landed on shared as **`86685e82e`**. Official fresh Worldfire mana-clean
 games **181000–185999** on its source-matched PGO found **58** issues:

@@ -1,0 +1,64 @@
+# Rebase, build, and regression timing reference (2026-12-04)
+
+This reference measures the Worldfire landing workflow on the 32-logical-thread
+dev box (AMD Ryzen 9 9955HX, 16 cores with SMT, 47 GiB RAM). The worktree's
+`build/` is on the ext4 build volume. Use wall time for scheduling; `units`
+compare engine work across machines, while `ms` in batch logs includes host
+contention.
+
+## Required build scope
+
+For a rebase that changes engine code, build Release `mtg` with
+`./build.sh release -- --target mtg`. Smoke uses that engine and compiles no
+C++ unit target. The full regression builds and runs only the six-source
+`mtg-regression-test` target automatically. The much larger `mtg-test` target
+belongs to the overnight tier and is excluded from this workflow. The mana
+analyzer's long oracle runs can use a source-matched PGO+LTO `mtg` built
+separately; PGO training is not needed for the landing smoke gate.
+
+## Measured reference
+
+| Stage | Wall time | What was measured |
+| --- | ---: | --- |
+| Fetch | **38.22s** | `git fetch origin`; fetched several other branches. |
+| Rebase | **2.32s** | `git rebase origin/phase-1-2-deck-analyzer`; already up to date, no commits replayed. Conflict resolution and a real replay are not represented. |
+| Release build | **6.37s** | `./build.sh release -- --target mtg` after the no-op rebase; fingerprint and flag registry only, no C++ object recompiled. |
+| Smoke | **8m45.71s** | Standalone `MTG_PGO=0 test/regression.sh --smoke` on Release: 271/271 pass, 84,662 games, game batch 8m32s, scenario stage 1m22s concurrent, per-game audit 4s. |
+| Full regression | **21m34.01s** | Standalone `MTG_PGO=0 test/regression.sh` on Release: 434 jobs, 113,320 games, 412 pass, 22 unchanged known failures, zero new; 20m54s game batch, 10s `mtg-regression-test` build/run, 12s audit. |
+| Pooled smoke + regression | **21m16.24s** | Source-matched PGO `test/regression.sh --both`: one shared 20m11s game batch, 705 jobs, 197,982 games. Smoke 271/271 pass; regression 412 pass, 22 unchanged known failures, zero new. |
+| Reference safety scan | **about 13m** | Checked 345 worktrees before landing; filesystem and checkout count matter. This is outside the regression harness. |
+
+The previous source-matched PGO pooled gate on this box completed 705 jobs
+and 197,982 games in **20m48s of batch wall**. Its small regression unit
+build/run took **11s**; scenario sanity took 3m14s, strict reference replay
+2m45s, and the two require-beat checks 2s. These side stages ran beside
+the game batch on shared tokens. The per-game smoke and regression audits
+then took 4s and 13s. Source: local
+`build/scratch/wf-pond-preord-feat-regression.out`.
+
+The measured **fetch + no-op rebase + no-op Release build + standalone
+smoke + standalone full regression** sequence totals **41m07s**, excluding
+queue wait, reference safety scan, and CI. The two standalone tiers repeat
+some setup and scenario work; a pooled `--both` run is faster when both
+tiers are needed together. This sequence does **not** measure a real
+source-recompiling build or a rebase with replay/conflicts, so it is a
+lower bound for those stages. The test stage walls themselves are real
+measurements on this source.
+
+The repository's stated tier budgets are smoke **under 15 minutes** and
+regression **under 45 minutes**. Standalone Release smoke has **6m14s** of
+headroom; standalone Release regression has **23m26s**. Neither tier is near
+its limit on this box, so this measurement does not justify pruning. The
+current matrix already warns
+that seven play rows are below its Hinata sample floor. A slow machine may
+cross these limits and needs its own stage times before changing the case
+counts.
+
+## Historical slow-machine comparison
+
+`CLAUDE.md` records a 2026-11-20 lease on the 12-thread, roughly 11 GiB
+machine: **19m rebase, 87m Release build while swapping, 61m PGO build,
+49m smoke**. That was an overbuilt path. The repository now directs queue
+holders on that machine to build Release only and smoke with `MTG_PGO=0`;
+the target-limited build above also avoids the full unit executable. Those
+historical times are context, not a controlled A/B against this box.

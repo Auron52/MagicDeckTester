@@ -20810,6 +20810,48 @@
      "seed": 30181000,
      "src": "13dd3884fb65338bcd01c43971b15c7840b25c09",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 47,
+      "APPLY-DROP-ORDER": 22,
+      "CONTINUATION-DIFFERS": 3229,
+      "DOMINATED-LAND": 10238,
+      "DROP-COVERED": 8172,
+      "HIDDEN-INFO": 4,
+      "PHANTOM": 144334
+     },
+     "commit": "c25e5d7e954afcb01078fbf3cafe58a47df426af",
+     "date": "2026-12-04T13:24:34Z",
+     "decisions": 57188,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 186000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 69,
+     "life_breakpoints": [],
+     "ms_off": 4630687,
+     "ms_on": 6357347,
+     "report": "logs/mana_clean/codex-worldfire-post-tarn-bloom-20261204/report.md",
+     "run": "codex-worldfire-post-tarn-bloom-20261204",
+     "seed": 30186000,
+     "src": "9a6da0d51ae806052e6d49adfc5bec0e0d7cb465",
+     "verdict": "issues"
     }
    ]
   },
