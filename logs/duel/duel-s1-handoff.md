@@ -1,228 +1,106 @@
-# Duel S1 handoff (2026-12-04 ~13:40 UTC; FOURTH agent stopping -- code written, nothing buildable until exp2 frees the box)
+# Duel S1 handoff (2026-12-04 ~20:50 UTC; FIFTH agent stopping at ~270K context)
 
-Worktree `/workspaces/MagicDeckTester/.claude/worktrees/duel`, branch `wip/duel-s1`. Spec:
-`git show wip/true-1v1-scoping:docs/design/true-1v1-scoping.md`. Plan: `docs/design/duel-s1-plan.md` (READ FIRST).
-Results doc (when written): `docs/design/duel-s1-results.md`.
+Worktree `/workspaces/MagicDeckTester/.claude/worktrees/duel`, branch `wip/duel-s1` (push THIS branch only; never
+phase-1-2-deck-analyzer or feature/control-mode). Plan: `docs/design/duel-s1-plan.md` (sections 6 items 7-9, 7).
+Results doc (partly filled): `docs/design/duel-s1-results.md`. Spec: `git show wip/true-1v1-scoping:docs/design/true-1v1-scoping.md`.
+Rules: no `timeout`, no `cd X &&` (use `git -C` / `env -C`), no `rm` on variable paths, no `pgrep -f` waits, never edit a
+running script, one big job at a time under `flock /workspaces/MagicDeckTester/build/scratch/control-mode/BOX.lock`,
+long runs detached (`setsid nohup`, DONE marker), past ~250K context hand off.
 
-## USER words (verbatim, 2026-12-04)
-> "Please try your best to come up with good defaults. I'm not so set on any particular idea at this time. I'm
-> treating this more as a prototype with the goal being to model the advantage in real play. Unfortunately you are
-> absolutely right that control cards on the gauntlet decks side are undermodeled and this itself might be an issue.
-> Possible true 1v1 will be the only real option and we may need to build it sooner rather than later even just to
-> determine that."
+## USER rulings, VERBATIM (2026-12-04)
+(1) "We should probably search blocks to an extent, but heuristically prune obvious cases."
+(1b) "There are some cases where blocking is obvious and we should prune the no block case as well. That doesn't always
+need to be available. Cases that make it trickier are when you have pumps and such. In those cases no block should always
+be available, but if the opponent has none of those and the block is safe we should do it." Parent default: prune
+no-block only if the block is safe AND no trick is possible on either side, judged from PUBLIC info (the attacker's open
+mana vs the instant-speed pumps/flash in its decklist). Lossy, so measure it vs unpruned SearchBlocks.
+(2) "it should beat most creature decks, except insane ones like Breaching Dragonstorm. I would expect an over 50% winrate
+at least against the decklists we currently have. Probably higher like 60% or so. Its weakness is decks that don't need a
+board beyond lands to win, have significant removal for enchantments or counterspells."
+(2b) "EE might lose to Cyclone, particularly if it can land Emrakul off the first cycle. However, Force of Vigor seems
+quite good in that matchup as you can respond to the cycle."
+(2c) "Burn might be tough because there is no way to gain life. Those matchups are likely some of the worse ones, but
+should sometimes be winnable by locking down whatever creatures are out. As a side note this is a case where we need to
+let Vexing Devil through as a creature in the mid to late game."
+(2d) "Burn is a case where the 'always get shockland' heuristic is often wrong. In that situation you often fetch basics
+or have the land enter tapped if you don't need it this turn."
+(2e) "One thing I should note, though, is that without a mulligan profile it is somewhat expected that the other decks
+would win out more often. So EE will be punished by its lack of a profile."
+Earlier USER words (prototype, "all options on the table", 1v1 is a necessity): see git history of this file
+(`git show ceba1cfdf:logs/duel/duel-s1-handoff.md`, lines 7-38) -- still in force.
 
-> On the gauntlet replay's cost: "it sounds unreasonable. We need an approach that is less costly so you can do what
-> needs to be done, but just cutting accuracy is not good enough. We need an actual solution."
+## DONE this session (commit d3e38a781 + this handoff commit)
+* BUILD of the second slice (shared mulligan L1, race lookahead, Bnk): clean first time. Frozen binary
+  `build/frozen/duel/46072c4bd2af/mtg` (HEAD:src of ceba1cfdf / d3e38a781; src unchanged since).
+* UNITS 4424/4424 (`scripts/unit_par.sh`, 24 cores), Duel* 10/10.
+* GOLDFISH IDENTITY vs frozen v4: 12/12 jobs, 62 games identical (`build/scratch/duel/identity/new_s5`).
+* SHARING IDENTITY (`build/scratch/duel/s4/ident/{old,noshare,new}`): old vs noshare 0 diffs (54 duels, 67 jobs);
+  noshare vs SHARED 0 diffs (even the cold-cache change moved nothing). Routes 23 computed / 85 shared; CPU 0.41x on
+  this 2.3-duels-per-seed set (exp2-sized runs: projected ~84% saving).
+* RACE DEBUG game 72 (`build/scratch/duel/s4/race72/run`): R does not change it (EE digest identical B vs R; EE dies
+  round 4 from 14 to -13 in one attack: Stompy Surprise's Natural Order / Craterhoof out of a board that dealt 0 damage
+  rounds 1-3). Opponent-model gap (never develops), not a defect. Lookahead ran (la=4787/5792) and was CHEAPER than B
+  (1.2 s vs 1.5 s). Keep SearchBlocks in the lookahead.
+* EXP2 merged across segments: `scripts/duel_merge_segments.py build/scratch/duel/exp2 run2 iter1 iter2 iter3 iter4`
+  (already run; originals kept as batch.{err,out}.final). 5,850 [duel] lines, no game printed twice. FINDING: a
+  `--resume` run prints cpu=0 for every REUSED job (partial records carry no CPU); the merge restores CPU from the
+  segment that played it (ms/units/digest equal on all 6,308). Worth fixing in BatchPartial (add cpu to the record).
+* EXP2 REPORT: `build/scratch/duel/exp2/report.md` = `logs/duel/exp2-report.md`; results doc sections 1, 2 (a), 3 (b),
+  4 (c), 6 (gates) written. Headlines: CPU/duel 59.8 s (B), 86.6% = EE's mulligan, LIVE re-solves 0.5%, block search
+  <0.1%, skippable 0%. EE duel win share B 28.8% (19.9% without mill / creature_giving, which are CHANNEL GAPS: mill
+  never reaches EE, gifted creatures never cross) vs USER anchor >50% / ~60% => LARGE MISS (model defect; likeliest
+  cause: passive opponent in each side's lookahead = plan 6.1, which R tests). Per deck B: stompy 11, burn 5, dragons 29,
+  critter 11, creature_giving 56, antilife 18, mill 100, spirits 19, merfolk 9, giants 53, elementals 13, pd 51,
+  breaching 0. ALL 13 opponents ship a keep table, EE none (state next to every comparison). Brule vs B on 650 pairs:
+  +0.3 pp (se 0.8), 30 pairs differ, CPU x1.01. (c): cheap score (logit all + deck) AUC 0.917 held out, per-EE-game corr
+  0.75 vs control mode 0.41; control mode raw is worse than a constant on log loss.
 
-> "maybe we just need 1v1 rather than this gauntlet approach. In theory we could potentially play 1v1 games instead to
-> create the card scores for the control mode."
+## RSS INVESTIGATION (step 5) -- IN PROGRESS, the blocker for every big duel batch
+State is in results doc section 5. Facts: allocator is jemalloc; growth is LIVE allocated bytes (9.2 GB at 7 min on 24
+threads); heap diff = side-thread search caches (mana cache McTier1Insert, manaoracle pay structs, TT, plan enum);
+single-thread repro `build/scratch/duel/tlsprobe/duelleak` (source duelleak.cpp; run `env -C <worktree>
+.../duelleak <n_duels> <depth>`; prints jemalloc stats.allocated per duel; dumps prof at duel 2 and n-1 when run with
+MALLOC_CONF=prof:true,...): ~1.5-6 MB per duel, not changed by MTG_TIER2_OVERFLOW=0, legacy mana-across-games, or
+tcache:false. Valgrind (jemalloc intercepted, `tlsprobe/vg.txt`): nothing reachable at exit, so not a classic leak.
+A second detached valgrind copy may still be running (`tlsprobe/vg2.txt`, DONE marker `tlsprobe/vg2.DONE`, launcher pid
+in `tlsprobe/vg2.pid`); it duplicates vg.txt, kill it if it is in the way.
+NEXT, in order:
+1. Discriminate "owner freed at thread exit" from "jemalloc accounting": in duelleak.cpp print stats.allocated
+   ALSO inside a side thread just before it exits, or simpler: build the probe against glibc malloc (drop -ljemalloc;
+   read mallinfo2().uordblks) and see if the per-duel growth persists. If it vanishes under glibc => jemalloc + thread
+   churn (fix: reuse side threads from a per-worker pool, or `mallctl("thread.tcache.flush")` / `arena.<i>.purge`;
+   or MALLOC_CONF tuning); if it persists => find the owner (heap-diff stacks: `jeprof --text --cum --base=...`;
+   suspects are per-game caches NOT cleared at duel end: try calling `TurnSolver::ClearPerGameCaches()` and
+   `ManaCacheClearPerGame()` on each side thread at the end of RunDuel (the teardown lambda) and re-measure).
+2. Fix, rebuild, re-measure on the 24-thread probe (`build/scratch/duel/rss_probe.sh <bin> <manifest> <outdir>
+   [ENV=..]`, manifest `build/scratch/duel/rss1/manifest_noshare.json`, ~21 min of work; RSS in `<outdir>/rss.tsv`).
+   NOTE the shared-mulligan cache `g_mull_cache` (DuelRunner.cpp) is a NEW unbounded process-wide cache (one post-mulligan
+   state + AIEngine copy per key, kept forever): measure its size per entry; evict an entry once all duels naming it are
+   done if it is large.
+3. Re-run identity (goldfish + sharing, `build/scratch/duel/gates_s5.sh`-style) if the fix touches play code.
 
-> "Or potentially the control mode is not workable at all, but it would be nice to have a mode that can work for
-> control decks that doesn't require expensive 1v1 games in the mulligan profile."
-
-> "I do think now that we need 1v1, though, even if it is used to tune the other mode it seems to be a necessity."
-
-> "All of this work is experimental and for now I give you clearance to stop whatever you wish until we have
-> something good working."
-
-> "For 1v1 we need to be careful about adding lossy heuristics but at the same time try to find ways to get a fully
-> accurate result without it being extremely slow. That makes it a bit tricky, but all options are on the table to get
-> this working. My original idea a few months back was to train a model to play each deck and then train then against
-> each other, but given that haven't even been able to make a goldfish-playing model this might be difficult to
-> manage. The problem I have is that the only route we have now is non-clairvoyant play that needs to re-search after
-> each opponent interaction, but I'm expecting this to have major performance issues. We'll need to find an option
-> that is performant enough (though it won't be fast) while being relatively accurate. This is definitely a tricky
-> task."
-
-> "Sure, either way all of the options that are promising should be tried and evaluated. We'll take whatever produces
-> the best results and keep looking if none are good enough."
-
-(2026-12-04 ~12:55 UTC, on duel blocks)
-> "We should probably search blocks to an extent, but heuristically prune obvious cases."
-=> SearchBlocks stays the default; RulePlan is NOT a standing exemption; later, a provider-side block-option prune for
-obvious cases (restrict / order only), measured against unpruned SearchBlocks (cost + per-game identity on the exp2
-pairs); sound => default on, lossy => numbers to the USER.
-
-(2026-12-04 ~13:00 UTC, AMENDMENT to the ruling above; replaces "no block always stays an option")
-> "There are some cases where blocking is obvious and we should prune the no block case as well. That doesn't always
-> need to be available. Cases that make it trickier are when you have pumps and such. In those cases no block should
-> always be available, but if the opponent has none of those and the block is safe we should do it."
-Design default (the coordinator's, to be flagged to the USER): "no block" is pruned only when (a) the block is SAFE
-(the blocker survives and nothing of the defender's is lost) and (b) no pump / combat trick can change it: the
-defender holds none, and the attacker cannot have one -- judged on PUBLIC information only (the attacker's open mana
-against every instant-speed pump / trick / flash in its decklist). Whenever a trick is possible, "no block" stays. A
-heuristic (lossy) prune: measured against unpruned SearchBlocks on the exp2 pairs, numbers to the USER.
-
-(2026-12-04 ~12:55 UTC, EE real-play anchor)
-> "it should beat most creature decks, except insane ones like Breaching Dragonstorm. I would expect an over 50% winrate
-> at least against the decklists we currently have. Probably higher like 60% or so. Its weakness is decks that don't
-> need a board beyond lands to win, have significant removal for enchantments or counterspells."
-=> compare EE's duel win rate per opponent with it (overall > 50%, ~60% expected; loses to Breaching Dragonstorm and
-to boardless / enchantment-removal / counterspell decks). A large miss is a model defect to root-cause, starting with
-plan 6.1.
-
-(2026-12-04 ~13:05 UTC, addition to the EE anchor)
-> "EE might lose to Cyclone, particularly if it can land Emrakul off the first cycle. However, Force of Vigor seems quite
-> good in that matchup as you can respond to the cycle."
-=> (a) add Unpredictable Cyclone (cache key `cyclone`) to the follow-up pooled re-run (check its per-game cost first);
-(b) S1 cannot cast Force of Vigor in response to the cycle trigger (no mid-turn window): written as plan 6 item 7.
-
-(2026-12-04 ~13:10 UTC, anchor addition + a duel modelling item)
-> "Burn might be tough because there is no way to gain life. Those matchups are likely some of the worse ones, but
-> should sometimes be winnable by locking down whatever creatures are out. As a side note this is a case where we need
-> to let Vexing Devil through as a creature in the mid to late game."
-=> (a) anchor: EE vs burn among its worst matchups, sometimes winnable by locking down the creatures; (b) in the DUEL the
-Vexing Devil choice belongs to the defender (EE), not the passive model (`VexingDevilOpponentTakesDamage`,
-SpellEffects.h, USER-ruled 2026-11-17 for goldfish: take the 4 unless life is low -- leave goldfish unchanged); default
-per the USER: early take the 4, mid-to-late let it through as a creature; pick + document a concrete "mid-to-late"
-(e.g. EE has a lock piece or an answer to a 4/3 on board, or round >= N) and flag it to the USER; (c) add 1 Drop Burn
-and Modern RW Burn (cache keys `onedropburn`, `modernrwburn`) to the follow-up re-run with Cyclone, after a per-game
-cost check. (exp2's `burn` = decks/Burn has no Vexing Devil.)
-
-(2026-12-04 ~13:15 UTC, a duel modelling item)
-> "Burn is a case where the 'always get shockland' heuristic is often wrong. In that situation you often fetch basics or
-> have the land enter tapped if you don't need it this turn."
-=> (a) whenever own_death_live is true (the duel), shock pay vs tapped must be a SEARCHED option: prefer a generic
-DeckProvider default keyed on own_death_live (`SearchesShockLandPay()`, DecisionProvider.h:5548; Blood Sun opts in,
-EnchantedEveningProvider does not, so EE always pays the 2) over an EE-only override; if that changes any goldfish
-digest (own_death_live is also armed in goldfish for some decks: fetch/shock decks at life 1, Prevent Damage), scope it
-to the duel and say why; (b) in the duel the fetch target must offer a basic as well as Temple Garden
-(`FetchLandSearchPickWidth` / `LandSearchFetchPickOrder`, DecisionProvider.h ~4503-4531), and the fetch's own 1 life
-must be priced; (c) both only matter when the objective prices EE's life against the opponent's clock: the race
-lookahead (plan 7.2) does (burn's attackers hit EE in the lookahead; burn SPELLS do not -- the opponent model never
-casts, so vs a creature-light burn hand the life is still under-priced: a known gap). Acceptance test: vs burn, EE at
-low life with no need for the second colour this turn fetches a basic or plays Temple Garden tapped. EE runs 4 Temple
-Garden, 4 Windswept Heath, 4 Wooded Foothills.
-
-(2026-12-04 ~13:20 UTC, caveat on the EE anchor)
-> "One thing I should note, though, is that without a mulligan profile it is somewhat expected that the other decks
-> would win out more often. So EE will be punished by its lack of a profile."
-=> state the asymmetry (EE has no keep table, most opponents do) next to every anchor comparison; size it with a small
-symmetric arm in the re-run: `Bnk` (B with the OPPONENT's keep table detached, `"exh_profile": "none"` in the duel
-block, built in BatchRunner, unbuilt) on a few opponents (`--nk-decks`), enough pairs to read a difference above se;
-skip it if it more than doubles the re-run's cost (an opponent without its table mulligans with bottoming playouts, like
-EE: cheap for the cheap decks) and say so.
-
-Coordinator's asks with that last quote: instrument where the duel's cost goes (re-solves by cause, units / cpu by
-cause, duel vs the two goldfish games, caches warm or cold across re-solves); write down LOSSLESS cuts costed from
-that data, then model-based options (a two-sided value leaf fitted on duel outcomes as the search's horizon
-evaluation), each marked lossy / lossless. Nothing lossy adopted without the USER.
-
-## Done (commits on wip/duel-s1)
-* c2a6ce8dc race leaf chump-aware (the failing `no chump at 20` test): both clocks let the defender put one creature
-  in front of the biggest blockable attacker each turn; board before life in the tie-break. Duel* 7/7, full unit
-  suite 4421/4421 (`scripts/unit_par.sh`, 24 cores).
-* c26a4f9ed B resolves its OWN play settings (it inherited A's), B game_index, one-way life (`a_life`/`b_life`:
-  `taken`), blocks-off => attacker's lookahead ctrl_block 0, per-side CPU in `[duel]`, `[duel-cost]` line (FRESH /
-  LIVE / SKIPPABLE turns, block search), `scripts/duel_compare.py make|report` + `scripts/duel_report.py` +
-  `scripts/true1v1_s0.py` (copied from the scoping branch), arm-A unit test (Duel* 8/8).
-* Goldfish identity vs the frozen v4 binary (`build/frozen/control-mode/1097c7d98be3/mtg`): 12/12 jobs, 62 games,
-  identical digest / avg / units (`build/scratch/duel/identity/{base,new}`).
-* Fixtures (`build/scratch/duel/fixture2/run1`): Stompy vs Goblins 10/10, EE vs Stompy 2/18; every game resolves,
-  every loser at <= 0 life, blocks searched (95 / 42), destroy + exile messages, two copies of each job in one batch
-  identical 20/20 (determinism across worker threads).
-* Mini pipeline run (`build/scratch/duel/exp_mini`, 54 duels): report works end to end.
-
-## FOURTH agent (2026-12-04 12:45-13:40 UTC): done, UNBUILT (the reason is below)
-Code for the shared mulligan (L1) and the race-aware lookahead (plan 6.1) is WRITTEN and syntax-checked file by file
-(`-fsyntax-only` with the Release compile flags: DuelRunner.cpp, DuelChannel.cpp, test_duel.cpp, BatchRunner.cpp --
-the last BEFORE the small `exh_profile` edit; GameEngine.cpp / TurnSolver.cpp got a one-line hook each and were not
-checked), committed on `wip/duel-s1` as WIP. NOT BUILT: exp2 holds all 24 cores until
-~19:30 UTC and the small lane (`scripts/box_lane.sh`) had ~20 jobs queued ahead (a 2-slot `./build.sh` queued at 12:45,
-box_lane PID 812414; CANCELLED at 13:15 while still queued, so no build can collide with yours). The
-design of both is in `docs/design/duel-s1-plan.md` section 7 (7.1 sharing, 7.2 race lookahead, 7.4 block prune
-sketch) and items 7-8 of section 6 (FoV response window, Vexing Devil). What changed:
-* `src/duel/DuelRunner.{h,cpp}`: `SideConfig::share_key` + `race`; a process-wide mulligan cache (`MullEntry`,
-  `ComputeMulligan` on a FRESH `SideThread`; the side thread always runs the goldfish setup, then takes state + a copy
-  of the AIEngine + the digest logger + gamework counters, re-stamps the profile pointers (`AttachProfile`, a copy of
-  HandleMulligan's first lines -- keep in lockstep) and clears per-game caches). `[duel-cost] ... mull=computed|shared|own
-  la=<calls>/<cands>`. Race: after the mulligan, the side thread installs `duelhook::t_opp_combat =
-  &duel::LookaheadOpponentCombat` and `duel::t_lookahead` (unlimited = budget 0; blocks = the side's own mode).
-* `src/duel/DuelChannel.{h,cpp}`: `LookaheadOpponentCombat` (untap theirs, attack with everything, our blocks by
-  SearchBlocks on a MIRRORED scratch state, map life / deaths (ApplyOwnerOp Destroy) / taps / lifelink back).
-* `src/core/DuelHooks.h` (new): the thread-local hook pointer. Called in `GameEngine::RunTurnFrom`'s opponent_turn
-  (ONLY when `m_ai.InRolloutForCtrlInject()`, never the real game) and `TurnSolver.cpp` SimulateEndAndStartNextTurn's
-  opponent_turn (returns false = we died). Null outside a duel side thread: goldfish must stay byte-identical.
-* `src/runner/BatchRunner.cpp`: duel keys `share_mulligan` (default true), `race` / `a_race` / `b_race` (default
-  off); `Job::duel_mull_key_a` (canonical spec minus non-play keys, "duel", "ctrl_log_cards"); B's key from its
-  resolved deck / profile / setting; `DuelSpec::deck_path`.
-* `test/unit/test_duel.cpp`: 2 new cases (lookahead combat on hand-built boards; shared vs computed vs own-thread
-  mulligan identity + race smoke). `scripts/duel_compare.py`: arms `R` (race both) and `Ra` (race EE only),
-  `--no-solo`, `--no-share` (else duel jobs get `same_seed_inflight: 1`), `load()` reads only the requested decks.
-  `scripts/duel_ident.py <runA> <runB>`: per-line identity ([duel] minus cpu, job digests) + CPU saving.
-* Removed the force-added `scripts/__pycache__/*.pyc` from the index.
-
-## RUNNING
-* exp2 (`build/scratch/duel/exp2`), relaunched 12:39 UTC by the PARENT session, detached: run_pooled.sh PID 810414,
-  mtg PID **810418** (binary md5 795b09ea... = `build/frozen/duel/2343bbe4705e/mtg` = the old `build/wt/duel/Release/mtg`
-  inode it holds open). DONE marker `build/scratch/duel/exp2/DONE` (batch.out ends `EXIT <rc>`). Heartbeat 24/24 at
-  12:54. NOTE: its `--resume` reused **0** games ("REUSED 0 finished game(s)": run1 wrote no partial records), so it
-  replays all 6,308 jobs; its batch.err alone holds every [duel] line (no need to concatenate run1's).
-* Nothing of mine is running (the queued lane build was cancelled before it started).
-
-## Measurements so far (exp2 run1, 373 duels at 12:37 UTC, all stompy)
-* CPU per duel 32.0 s, of which EE's MULLIGAN (setup, on the goldfish state) 27.3 s = 85%. EE solo game 56.6 s (exp1,
-  197 games). Kept hands 16/16 equal to the S0 trace's. Gauntlet per-game cost (control-mode baseline cpu_ms / 40):
-  stompy 0.12 s, cyclone 2.9 s, onedropburn 0.09 s, modernrwburn 0.27 s, pd 1.7 s, mill 1.0 s.
-
-## Remaining, in order (each its own step; build only with `./build.sh` in the worktree)
-1. Wait for exp2 DONE (`run_in_background` waiter: `while kill -0 810418 2>/dev/null; do sleep 60; done`; never pgrep -f).
-   Then the full box is yours under `flock /workspaces/MagicDeckTester/build/scratch/control-mode/BOX.lock`.
-2. Build: `env -C .claude/worktrees/duel ./build.sh` (under BOX.lock, full cores). Fix compile errors (only
-   `-fsyntax-only` has run). Then `scripts/unit_par.sh` (or the mtg-test binary) incl. `Duel*` (10 cases now).
-3. GOLDFISH identity (the hooks touch GameEngine / TurnSolver): the pooled identity batch as before
-   (`build/scratch/duel/identity/{base,new}`, frozen v4 binary `build/frozen/control-mode/1097c7d98be3/mtg`): must be
-   identical.
-4. SHARED-MULLIGAN identity: manifest `build/scratch/duel/s4/ident/manifest.json` (54 mini duels with
-   same_seed_inflight 1 + 13 solo jobs). Run it with the OLD binary (`build/frozen/duel/2343bbe4705e/mtg`) into
-   `s4/ident/old`, the new binary into `s4/ident/new`, and the new binary with every duel's `"share_mulligan": false`
-   into `s4/ident/noshare`; then `python3 scripts/duel_ident.py s4/ident/old s4/ident/noshare` (must be IDENTICAL: the
-   unshared route is the old code) and `... s4/ident/noshare s4/ident/new` (identical by construction unless the
-   per-game-cache warmth the bottoming playouts left behind moved a budgeted search: if lines differ, count them and
-   report it as the one semantic change; the new route is the cleaner definition, cold caches at turn 1). Report the
-   CPU saving (setup cpu, duel side cpu). Run the three in ONE batch? No: different binaries; run them back to back.
-5. Race debug: `build/scratch/duel/s4/race72/manifest.json` (EE game 72 vs stompy gi 3, arms B and R, `log: true`): does
-   R spend the Wave on the attackers and survive round 4? Read the `[duel-turn]` / `[duel-msg]` lines and the
-   `la=` cost; if the lookahead's SearchBlocks in rollouts is too costly, switch rollouts (GameEngine twin, the
-   `InRolloutForCtrlInject` branch) to RulePlan on the mirrored state (greedy is allowed beyond the horizon) and say so.
-6. exp2 report: `python3 scripts/duel_compare.py report build/scratch/duel/exp2 --json build/scratch/duel/exp2/rep.json`;
-   copy `exp2/report.md` to `logs/duel/exp2-report.md` (force-add); fill `docs/design/duel-s1-results.md` (sections:
-   (a) cost by side and cause vs solo, (b) control mode's per-pair prediction error per deck, (c) predictability +
-   the cheap duel-fitted score, blocks searched vs rule (Brule), cost anatomy (fill MULL_SHARE / LIVE_SHARE / L1_SAVING
-   / SKIP_SAVING in `logs/duel/results-cost-section-draft.md`)). ADD: EE's duel win rate per opponent against the USER's
-   anchor (overall > 50%, ~60% expected; Breaching Dragonstorm a loss; burn among the worst but sometimes winnable;
-   boardless / enchantment-removal / counterspell decks are EE's weakness). A large miss = model defect, root-cause it
-   (start with 6.1).
-7. Re-run (one pooled batch, full box, under BOX.lock, DETACHED with setsid nohup + PID file; check the heartbeat is
-   ~24/24 within 10 min): `python3 scripts/duel_compare.py make build/scratch/duel/exp3 --arms B,R,Ra --no-solo
-   --decks stompy,burn,dragons,critter,creature_giving,antilife,mill,spirits,merfolk,giants,elementals,pd,breaching,cyclone,onedropburn,modernrwburn`
-   (same sample seed => the same pairs as exp2 for the 13; B on the new binary is the control for R / Ra and for the
-   exp2 comparison). Add `--arms B,R,Ra,Bnk --nk-decks stompy,giants,merfolk,critter` (cheap creature decks; check the
-   Bnk cost on a few duels first). Then the report, and R vs B vs exp2's B per deck (win share, cost per duel).
-8. Then (USER-ruled queue): the shock / fetch choice in the duel (plan 6 item 9), the block-option prune (plan 7.4; measure vs unpruned SearchBlocks on the exp2 pairs, report
-   numbers), the Vexing Devil defender-side choice (plan 6 item 8; SpellEffects.h is a global header: one full rebuild),
-   the FoV response window (plan 6 item 7; S2-sized), the "die later" tie-break among dying lines (plan 7.2 gap).
-9. Commit; push `wip/duel-s1` ONLY.
-
-## The cheap score for mulligan generation (what (c) is meant to produce)
-Per candidate EE hand / game g, with NO duel: S_g = mean over the gauntlet decks d of mean over d's cached games of
-p(pair), where p is a logistic model on features of EE's SOLO game (its kill round W, which control effects landed and
-when, attack power by round, the lock round) and of the cached gauntlet game (K, its board by turn), optionally the
-S0 open-loop block replay (W') and control mode's own race_win / K - E margin. Fitted offline on duel outcomes, held
-out by EE game. The report prints held-out log loss / Brier / AUC / per-deck bias for each model, and per EE game the
-model error net of duel noise with the number of duels per hand a duel estimate would need for the same precision.
-
-## Debug job (superseded by Remaining step 5)
-* `build/scratch/duel/dbg1/manifest.json`: EE game 72 vs stompy gi 3 with `log: true`, arm A and B (the closed-loop
-  case: control mode credits a round-3 Wave, E = 3; the duel loses on round 4). Was QUEUED in the small lane at
-  12:37 (box_lane PID 786813, output `build/scratch/duel/dbg1/batch.{out,err}`); note this ran with the exp1-era
-  binary semantics only if it started before the rebuild at ~11:55 -- re-run it if the log looks off.
+## Remaining queue after RSS (in order)
+6. (done) race debug game 72.
+7/8. Results doc: fill section 0 (summary), 5 (RSS: root cause + fix), 7 (next); mention the cpu=0-on-resume finding.
+9. THE POOLED RERUN, ONE batch: manifest ALREADY MADE at `build/scratch/duel/exp3/manifest.json` (5,259 jobs: arms B, R,
+   Ra on 16 decks x 100 pairs = stompy,burn,dragons,critter,creature_giving,antilife,mill,spirits,merfolk,giants,
+   elementals,pd,breaching + cyclone,onedropburn,modernrwburn; Bnk on stompy,giants,merfolk,critter; plus 59 solo games
+   for the 3 new decks; sharing ON, same_seed_inflight 1; the 13 old decks' 1,300 pairs are exactly exp2's). EE solo
+   games for the report come from exp2 (merge exp2's `solo__ee__*` job lines + `.wins` into exp3 before `report`, or
+   teach duel_report.py a `--solo-from` dir). New-deck solo cost is small (cyclone 2.9 s, onedropburn 0.09 s, modernrwburn
+   0.27 s per game). Bnk cost not checked: watch the first Bnk duels' B-side setup_cpu_ms. Launch DETACHED under BOX.lock:
+   `setsid nohup flock .../BOX.lock env -C <worktree> MTG_RSS_CAP_GB=34 <frozen bin> --batch exp3/manifest.json
+   --threads $(nproc) --cards-json <worktree>/src/cards/data/cards.json --game-log-dir exp3 --resume > exp3/batch.out
+   2> exp3/batch.err; echo EXIT $? >> exp3/batch.out; touch exp3/DONE` (with the RSS cap + a resume loop like
+   `build/scratch/duel/exp2_loop.sh` if the leak is not fixed). Check the heartbeat ~24/24 within 10 min. Report R vs B vs
+   exp2 B per deck (win share, cost) and EE vs the USER anchor with the keep-table asymmetry, and Bnk vs B.
+10. Then the USER-ruled queue: shock/fetch choice in the duel (plan 6 item 9), block-option prune (plan 7.4; numbers vs
+    unpruned SearchBlocks), Vexing Devil defender-side choice (plan 6 item 8), FoV response window (plan 6 item 7), the
+    "die later" tie-break (plan 7.2 gap). Opponent-model gap seen in game 72 (the lookahead opponent never develops:
+    haste / pump / Natural Order kills are invisible) belongs on this list.
 
 ## Open questions for the USER (nothing waits on them)
-* Scoping Q1 (blocks) is ANSWERED (search, prune obvious cases; see the 12:55 / 13:00 rulings).
-* Vexing Devil in a duel: the concrete "mid-to-late" definition proposed in plan 6 item 8 (defender lets it through when
-  it has a lock piece or an answer to a 4/3 on board, OR round >= 4, OR taking 4 puts it at <= 8 life). Default taken
-  until the USER answers; not built yet.
-* Block prune: the coordinator's "safe block + no possible trick (public info: attacker's open mana vs instant-speed
-  pumps / flash in its decklist)" definition (plan 7.4). Not built yet.
-* Race lookahead opponent model: "attacks with everything, never develops" (plan 7.2). Default OFF until R is measured.
+* Vexing Devil "mid-to-late" definition (plan 6 item 8): defender lets it through when it has a lock piece or an answer
+  to a 4/3 on board, OR round >= 4, OR taking 4 puts it at <= 8 life. Default taken; not built.
+* Block prune definition (plan 7.4, the parent default under ruling 1b). Not built.
+* Race lookahead opponent model "attacks with everything, never develops" (plan 7.2): default OFF until R is measured.
