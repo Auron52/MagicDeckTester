@@ -15,6 +15,16 @@ same-seed repro of `30208342` and inspect whether a cast order or early
 Bloom-blue/red bank exposes the oracle's payable line. Report:
 `logs/mana_clean/codex-worldfire-post-early-multi-20261204/report.md`;
 ledger: `test/mana_clean.json`; next official block **211000–215999**.
+The exact seed `30208342` reproduces **15** misses across its turn; the
+target four share Ponder's first blue payment on Bloom plus Bazaar red
+banked before the cantrips, with a later Steam Vents blue payment. Reusing
+the Ponder/Bazaar pre-tap mode for a Bloom-blue first Ponder added
+**12** plans (**614→626**) but left **15→15** total misses and the four
+target flags **4→4**. The trial source was removed. The missing action
+is in the post-draw continuation, so a single-Ponder root sibling is
+insufficient; inspect the continuation's cast order/payment before
+another source change. Trial logs:
+`build/scratch/wf-bazaar-bloom-{off,on}-seed.out`.
 
 **Fresh post-landing Worldfire block (2026-12-04):**
 Source-matched PGO built from landed `src` tree
