@@ -65,6 +65,8 @@ int L4Put(GameState& s, const std::string& name, int number, int controller = 0)
     return static_cast<int>(s.battlefield.size()) - 1;
 }
 
+// Spawn numbers are 600001+: real spawns count up from GameState::kFirstOppSpawnNumber (500000) and stay below the duel
+// projection base (700000, GameState::IsSpawnNumber), which these tests used before 2026-12-04.
 int L4Spawn(GameState& s, int pw, int number, bool hexproof = false)
 {
     Card c;
@@ -209,7 +211,7 @@ GameState L4SweepBoard(int groves, int spawns)
     L4Put(s, kWave, 60);
     L4Put(s, kOpal, 54);
     for (int g = 0; g < groves; ++g) { L4Put(s, kGrove, 70 + g); }
-    for (int k = 0; k < spawns; ++k) { L4Spawn(s, 3, 700001 + k); }
+    for (int k = 0; k < spawns; ++k) { L4Spawn(s, 3, 600001 + k); }
     RefreshTypeStatics(s);
     return s;
 }
@@ -291,26 +293,26 @@ TEST_CASE("Parallax Wave activation: one searched plan per target class; a token
     // fold into one class; a 3/3 is its own.
     GameState s = L4Board();
     L4Put(s, kWave, 60);
-    L4Spawn(s, 2, 700001);
-    L4Spawn(s, 2, 700002);
-    L4Spawn(s, 3, 700003);
+    L4Spawn(s, 2, 600001);
+    L4Spawn(s, 2, 600002);
+    L4Spawn(s, 3, 600003);
     const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
     const std::vector<int> targets = L4WaveTargets(plans, 60);
     CHECK(targets.size() == 2);
-    CHECK(std::find(targets.begin(), targets.end(), 700003) != targets.end());
+    CHECK(std::find(targets.begin(), targets.end(), 600003) != targets.end());
     // "Do nothing more" stays offered: the enumeration holds only the activations (the drop is spent, no hand), and
     // every search host appends the pass when the list has none (IdlePassMissing -> AppendIdlePassAxes); element 0
     // of that pass is apply-empty.
     const std::vector<TurnSolver::Plan> pass = TurnSolver::IdlePassWithAxes(s);
     REQUIRE_FALSE(pass.empty());
     CHECK(pass.front().actions.empty());
-    const std::optional<TurnSolver::Plan> hit = L4WavePlan(plans, 60, 700003);
+    const std::optional<TurnSolver::Plan> hit = L4WavePlan(plans, 60, 600003);
     REQUIRE(hit.has_value());
     L4Worlds w;
     w.Run(s, *hit);
     w.Check([](const GameState& g) {
-        CHECK(L4Find(g, 700003) == nullptr);
-        CHECK(L4InExile(g, 700003) == nullptr);   // a token: it ceases to exist
+        CHECK(L4Find(g, 600003) == nullptr);
+        CHECK(L4InExile(g, 600003) == nullptr);   // a token: it ceases to exist
         REQUIRE(L4Find(g, 60) != nullptr);
         CHECK(L4Find(g, 60)->fade_counters == 4);
         CHECK(L4Find(g, 60)->linked_exile_number == 0);   // nothing linked
@@ -351,7 +353,7 @@ TEST_CASE("Parallax Wave self-exile under Opalescence: it returns as a new objec
     L4Put(s, kWave, 60);
     L4Put(s, kOpal, 54);
     L4Put(s, kExpl, 40);
-    L4Spawn(s, 3, 700001);
+    L4Spawn(s, 3, 600001);
     RefreshTypeStatics(s);
     L4Find(s, 60)->fade_counters = 3;
     // The self target is in the searched menu (the Wave is a creature and unshrouded).
@@ -464,7 +466,7 @@ TEST_CASE("Wave sweep, no loop possible (2 Groves, or too few counters): nothing
     GameState s = L4SweepBoard(2, 0);
     L4Put(s, kPres, 100041, 1);   // two opponent CARD creatures first in battlefield order, then four tokens
     L4Put(s, kExpl, 100042, 1);
-    for (int k = 0; k < 4; ++k) { L4Spawn(s, 3, 700001 + k); }
+    for (int k = 0; k < 4; ++k) { L4Spawn(s, 3, 600001 + k); }
     RefreshTypeStatics(s);
     REQUIRE(L4Count(s, 1) == 6);
     {
@@ -514,18 +516,18 @@ TEST_CASE("Wave sweep: opponent CARDS are exiled for good (never linked), a hexp
 {
     GameState s = L4SweepBoard(0, 2);
     L4Put(s, kPres, 100041, 1);          // an opponent card creature under Opalescence (3/3)
-    L4Spawn(s, 3, 700050, /*hexproof=*/true);
+    L4Spawn(s, 3, 600050, /*hexproof=*/true);
     RefreshTypeStatics(s);
     L4Worlds w;
     w.EndTurn(s);
     w.Check([](const GameState& g) {
-        CHECK(L4Find(g, 700001) == nullptr);
-        CHECK(L4Find(g, 700002) == nullptr);
+        CHECK(L4Find(g, 600001) == nullptr);
+        CHECK(L4Find(g, 600002) == nullptr);
         CHECK(L4Find(g, 100041) == nullptr);
         const Card* c = L4InExile(g, 100041);
         REQUIRE(c != nullptr);
         CHECK_FALSE(CardIsExileUntilLeaves(*c));   // permanent: its activation resolved after the old Wave left
-        CHECK(L4Find(g, 700050) != nullptr);       // hexproof: the Wave cannot target it
+        CHECK(L4Find(g, 600050) != nullptr);       // hexproof: the Wave cannot target it
         REQUIRE(L4Find(g, 60) != nullptr);
         CHECK(L4Find(g, 60)->linked_exile_number == 0);
     });
@@ -585,9 +587,9 @@ TEST_CASE("Wave sweep: no opponent creature -> a Wave below five is topped up; n
     {
         GameState t = s;
         t.deck_has_wave_opal_sweep = false;
-        L4Spawn(t, 3, 700001);
+        L4Spawn(t, 3, 600001);
         PerformWaveOpalSweep(t);
-        CHECK(L4Find(t, 700001) != nullptr);
+        CHECK(L4Find(t, 600001) != nullptr);
         CHECK(L4Find(t, 60)->fade_counters == 2);
     }
 }
