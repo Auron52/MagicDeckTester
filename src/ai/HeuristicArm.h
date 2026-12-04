@@ -1185,6 +1185,7 @@ enum Slot : int
     KEEPMANA_LAND_PRUNE,      // MTG_KEEPMANA_LAND_PRUNE  Keep Mana (USER 2026-12-04: "We should prune land searches to 1 option each" / "For lands you get Breeding Pool with anything that can get it (Nature's Lore, Misty Rainforest) and Forest with everything else, unless we are out of the desired target."): every land search keeps one pick (KeepManaProvider). Default ON (USER-requested prune); =0 -> the unrestricted search
     KEEPMANA_EYE_PRUNE,       // MTG_KEEPMANA_EYE_PRUNE  Keep Mana (USER 2026-12-04: "Eye of Ugin searches to 1 option (Emrakul) in most cases"; "Let's say always take Kozilek over Ulamog in goldfish."): Eye of Ugin's tutor fetches Emrakul, else Kozilek, else Ulamog; no fail-to-find. Default ON; =0 -> every legal name + the fail-to-find
     KEEPMANA_EYE_CAST_EXCEPTION, // MTG_KEEPMANA_EYE_CAST_EXCEPTION  ...the provisional exception (pending the USER): a tutored Emrakul that cannot be cast this turn while Kozilek (else Ulamog) could -> keep both. Default ON; =0 -> Emrakul alone; inert while the Eye prune is off
+    BOTTOM_TRIAL_HORIZON,     // MTG_BOTTOM_TRIAL_HORIZON  EXPERIMENT (Keep Mana perf round 2, 2026-12-04): a bottom trial capped at turn S by the strict stop (MTG_BOTTOM_TURN_CUT) plays with its search horizon = S instead of max_turns, so its search stops pricing lines that can only win after the cap (a win after S cannot change the pick). Complete at unlimited budget (the earliest win <= S is found either way); a play change under a budget. Default OFF until A/B'd
     COUNT
 };
 
@@ -2314,6 +2315,7 @@ inline const char* Name(int slot)
         "MTG_KEEPMANA_LAND_PRUNE",
         "MTG_KEEPMANA_EYE_PRUNE",
         "MTG_KEEPMANA_EYE_CAST_EXCEPTION",
+        "MTG_BOTTOM_TRIAL_HORIZON",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

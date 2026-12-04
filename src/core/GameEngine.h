@@ -73,6 +73,7 @@ private:
     AIEngine&    m_ai;
     GameLogger*  m_logger = nullptr;
     int          m_stop_after_turn = 0;   // SetStopAfterTurn
+    int          m_horizon_cap     = 0;   // MTG_BOTTOM_TRIAL_HORIZON: the AI's horizon through round m_horizon_cap
 
     void RunTurn(GameState& state);
     void RunTurnFrom(GameState& state, ResumeAt from);

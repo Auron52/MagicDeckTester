@@ -119,7 +119,11 @@ int GameEngine::RunGame(GameState& state, int max_turns)
         ~RevealScope() { g_reveal_logger = prev; }
     } reveal_scope(m_logger);
 
+    m_ai.ClearRealHorizonCap();
     m_ai.HandleMulligan(state, max_turns);
+    // MTG_BOTTOM_TRIAL_HORIZON (0 unless that lever is on): play through the chosen bottom trial's horizon
+    // with that horizon, i.e. the policy the trial was played with (AIEngine::BottomCards).
+    m_horizon_cap = m_ai.TakeRealHorizonCap();
 
     if (m_logger)
     {
@@ -135,6 +139,7 @@ int GameEngine::RunGame(GameState& state, int max_turns)
     }
 
     int win_turn = PlayOut(state, max_turns);
+    if (m_horizon_cap > 0) { m_horizon_cap = 0; m_ai.SetMaxTurns(max_turns); }
     // A voided game has no result to report or to learn from, so OnGameEnd is skipped too -- it
     // drives the fidelity oracle, which would otherwise be taught from a truncated game.
     if (gamework::Abandoned()) { return kAbandoned; }
@@ -206,6 +211,14 @@ int GameEngine::PlayOutFrom(GameState& state, int max_turns, ResumeAt from)
         // running turns on rolled-back lines -- cheap per turn, yet unbounded in count, and every one
         // of them is work spent on a result that will be discarded.
         if (gamework::Abandoned()) { return GameEngine::kAbandoned; }
+        if (m_horizon_cap > 0)
+        {
+            // The next turn is in round <= m_horizon_cap (an extra / free turn keeps the round number).
+            const bool capped = state.turn_number < m_horizon_cap
+                             || (state.turn_number == m_horizon_cap
+                                 && (state.pending_extra_turns > 0 || state.pending_free_turn));
+            m_ai.SetMaxTurns(capped ? m_horizon_cap : max_turns);
+        }
         RunTurn(state);
         if (ttrace.id) { ttrace.u.push_back(gamework::t_used); }
         // Check opponent loss first: if we dealt lethal and also triggered ourselves to

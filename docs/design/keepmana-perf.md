@@ -144,6 +144,103 @@ Measured from `[eyetrace]` (real games only) and the on vs noexc arms:
 failures are exactly the expected pre-existing movers: the 4 Gods rows (gods d0/d3/d5, gods2hg d5) and Cyclone d5
 s1001. Keep Mana is not in the suite, and every other row is byte-identical. No GT was accepted.
 
-## d8 b0 recovery
+## Shuffle luck: the slower (and faster) games move with the post-fetch shuffle, not with a lost option
 
-(pending)
+Base's Misty Rainforest crack was ALREADY a single forced pick (the on-play fetch width was 1 before the prune, at the
+base order's top pick, Forest). On Misty the prune swaps one fixed pick for another (Forest -> Breeding Pool); it does
+not remove a searched option. Nature's Lore ({Pool, Forest} -> Pool) and Myriad's count ({2, 1, 0} -> 2) are the
+real narrowings.
+
+**The draws after the fetch.** A fetch shuffles. With the same RNG and a library of the same size, the shuffle puts
+every card in the same place except the one that was swapped (base leaves a Pool where on leaves a Forest). gi20:
+identical draws T1-T5, the swapped card is not drawn, but the boards differ by a Pool vs a Forest and the T4 search
+then chooses differently (base casts Omnath; on casts Search for Tomorrow, whose own shuffle changes T6 onwards: base
+draws Pool, on draws Omnath then Kruphix). gi12: identical T1-T3 draws, T4 is the swapped card (base Pool, on
+Forest). The next shuffle (Myriad's) removes different physical Forests, and from there the draws diverge wholesale.
+Each fetch outcome is a different future. The games are deterministic but chaotic in the fetched card.
+
+**The test (`build/scratch/kmperf2/luck/`, one pooled batch, 3 threads, Release `92494f04b`).** A luck effect is
+symmetric and a lost option is one-sided, so the same base/on pairs were replayed under different real-shuffle salts
+(`shuffle_salt`; the opening hand and mulligans stay fixed, every mid-game shuffle changes, in the real game and in
+every bottom trial):
+
+| game (A/B result at salt 0) | salt 0 base/on | salts 1-6 base/on |
+|---|---|---|
+| d5 s3003 gi12 (slower) | 6/7 | 8/8 7/7 7/7 8/8 7/7 7/7 |
+| d5 s3003 gi20 (slower) | 6/7 | 6/6 6/6 7/7 7/7 7/7 7/7 |
+| d5 s3003 gi40 (slower) | 7/8 | 7/7 8/8 6/6 8/8 6/6 8/8 |
+| 2HG gi7 (slower) | 7/8 | 6/6 5/5 6/6 6/6 6/6 6/6 |
+| 2HG gi12 (slower, Eye) | 7/8 | 6/6 6/6 7/7 7/7 6/6 7/7 |
+| d5 s3003 gi22 (faster) | 6/5 | 5/5 6/6 5/5 6/6 6/6 5/5 |
+| 2HG gi28 (faster) | 8/7 | 8/8 8/8 7/7 7/7 6/6 7/7 |
+| d5 s2002 gi19 (faster) | 6/5 | 6/6 6/6 6/6 6/6 6/6 6/6 |
+| d3 s2002 gi6 (faster) | 7/6 | 5/5 5/5 6/6 6/6 6/6 6/6 |
+
+- Salt 0 reproduces all 9 moved games of the A/B (as single-game batch jobs).
+- **Salts 1-6: 54 pairs, 54 ties.** The 5 slowdowns and the 4 speedups all vanish under any other shuffle.
+- Whole rows at salt 1: d5 s3003 (60 games) **3 faster, 3 slower, net 0** (avg 6.0667 both); 2HG s2002 (30 games)
+  **1 faster, 1 slower, net 0** (6.2333 both). Units on/base at salt 1: d5 s3003 0.659, 2HG 0.746.
+
+**Verdict: shuffle luck.** The moved games are specific to one shuffle realisation and are symmetric in sign.
+
+### Why gi12 and gi40 do not recover at d8 b0, and why that is still luck
+
+| game | base d5 b20 | on d5 b20 | base d8 b0 | on d8 b0 | landonly d8 b0 | eyeonly d8 b0 |
+|---|---|---|---|---|---|---|
+| d5 s3003 gi20 | 6 | 7 | 6 | **6** | -- | -- |
+| 2HG gi7 | 7 | 8 | 7 | **7** | -- | -- |
+| 2HG gi12 | 7 | 8 | 7 | **7** | -- | -- |
+| d5 s3003 gi12 | 6 | 7 | 6 | 7 | 7 | 6 |
+| d5 s3003 gi40 | 7 | 8 | 7 | 8 | 8 | 7 |
+
+(Single-game runs, `rep/run2.sh <arm> <shape> <gi> 8 0`. Each took seconds to a few minutes, including the bottom trials
+at d8 b0.)
+
+- gi20, 2HG gi7 (the same kept hand in both arms) and 2HG gi12 **recover**: the on arm reaches base's win turn at
+  d8 b0. At d5 b20 base found the faster line through shuffle luck (above), not because the prune removed it.
+- gi12 and gi40 do **not** recover. The LAND prune causes both (landonly == on, eyeonly == base, at d8 b0 too). At
+  d8 b0 the bottom trials and the game are exhaustive and **clairvoyant**: the search sees the real library order
+  through every shuffle. Choosing a fetch target therefore chooses which future follows, and base's Forest pick on
+  these two seeds happens to lead to a faster future (gi12: base keeps Eye and wins T6 off the Eye discount; under
+  the prune the Eye hand's trials lose a turn after the Pool fetch, so on bottoms the Eye). The salt table shows the
+  same two games tie under six other shuffles. The "option" lost is the choice of shuffle outcome, which only a
+  clairvoyant goldfish can exercise.
+- One-sided by construction: base keeps MORE land-search options (Nature's Lore's second target, Myriad's partial
+  counts), and in a clairvoyant search every extra option is an extra draw at the shuffle lottery. So the unpruned
+  search should be very slightly optimistic on average. The salted rows bound the size: net 0 over 90 games, and
+  0 of 54 targeted pairs moved. See the blind-search A/B below for the non-clairvoyant check.
+- No corrected rule is proposed: nothing in the prune loses a line a non-clairvoyant player could choose.
+
+
+## Step 2: where the bottom-trial units go, and the trial horizon clip (EXPERIMENT, default OFF)
+
+**Trial cost by turn** (`MTG_BOTTOM_TRIAL_TRACE`, salt-1 rows of the luck batch, `luck/btrial.py`). Losing trials are
+86-92% of trial units, and their units are front-loaded: turn 1 ~23-34%, turn 2 ~18-22%, turn 3 ~12-19%, while the
+trial's final turn (the strict stop S) is only 5-9%. A won trial's late turns cost ~0 (its line is committed).
+
+**Winless certificate: not worth building.** It could end a losing trial only near S, where the units are not. The
+upper bound on its prize was the final-turn share (5-9%). Under the horizon clip below the last two turns of losing
+trials are 4-5%, so the bound is lower still. A sound bound for Omnath's retained-mana power was never going to be
+cheap.
+
+**Why 2HG costs more.** On the same seeds (s2002, salt 1, on arm) 2HG and standard d5 run the SAME trials: 234, with
+the same 29 won / 205 lost split. 2HG costs 1.52x the units (8.00M vs 5.25M). The 30 life pushes the incumbents later
+(more trials capped at 6-7 vs 4-5, avg trial 5.64 vs 5.25 turns), and every turn costs more (losing-trial T3 7K vs
+4K units, T5 5K vs 1K), because fewer lines win inside the horizon, so fewer searches finish early.
+
+**The clip (v1): `MTG_BOTTOM_TRIAL_HORIZON` (HeuristicArm, default OFF).** A trial capped at S plays with search
+horizon S (`AIEngine::RolloutWinTurnFrom`). This is complete at unlimited budget and a play change under a budget.
+Release default path is byte-identical (d3 on-arm digest and units match ab1).
+- Regression rows, units hz/on: 2HG 0.652, d5 s3003 0.688, d5 s2002 0.741, d3 0.679. Paired: 3 slower
+  (s2002 gi12 7->8, gi21 7->8, s3003 gi18 6->7), 0 faster.
+- Held-out (s5005 d5 120 g, 2HG s5005 60 g, d3 s6006 30 g; `hz/ho.json`): units 0.772 / 0.709 / 0.780; **11 slower,
+  0 faster, net +11 turns over 210 games** (d5 +6, 2HG +5, d3 0). FAILS the adoption bar.
+- The three regression slowdowns recover at d8 b0 (hz == on at d8 b0: 7, 6, 6).
+- **Root cause: train/serve mismatch, not a lost line.** Every slower game kept a different hand. The clipped trial of
+  the chosen bottom DID win where it predicted (T7, T6, T6), often earlier than on's trial (gi21: T6 vs T7). But the
+  real game plays horizon 8, not the trial's horizon S, so it does not replay the trial and lands at 8, 8, 7. In the
+  unclipped arm the trial and the real game run the same policy, so the prediction comes true.
+- **v2 (built, A/B pending):** BottomCards records each trial's stop; when the chosen bottom's trial won inside its
+  horizon S, the real game plays with horizon S through round S (`AIEngine::m_real_horizon_cap`,
+  `GameEngine::RunGame` / `PlayOutFrom`), then max_turns. Still complete at unlimited budget. Same lever, default OFF.
+  Its held-out A/B is in `logs/keepmana/perf2-handoff-3.md`.
