@@ -54,6 +54,23 @@ def L(r, card, num, ev, tgt="none", side="own", otp=0, gi=1, job="ee__ctrl", det
             % (job, gi, 8200001 + gi, otp, r, side, card, num, ev, tgt, detail))
 
 
+# v5 Q5 (2026-12-04): the tests below were written against the pre-Q5 schedule, so every legacy call builds it
+# (with_perms=False, exactly the old schedule); test_ee_perms exercises the Q5 emission through Q5_BUILD.
+Q5_BUILD = cr.build_effects
+
+
+def _legacy_build(*a, **k):
+    a = list(a)
+    if len(a) >= 8:
+        a[7] = False
+    else:
+        k["with_perms"] = False
+    return Q5_BUILD(*a, **k)
+
+
+cr.build_effects = _legacy_build
+
+
 def effects(lines, otp, w, info=INFO, inc=False):
     evs = cr.parse_sched(lines)
     lst = evs[next(iter(evs))] if evs else []
@@ -1197,7 +1214,37 @@ def test_body_screens():
     check(e_fo >= e_un, "fold: prefix-form E never falls (%.2f >= %.2f)" % (e_fo, e_un))
 
 
+def test_ee_perms():
+    # v5 Q5: our enchantments as objects. Wave alone at r3, Opalescence at r4 (the loop), Enchanted Evening at r5.
+    lines = [L(3, "Parallax Wave", 10, "enter"), L(4, "Opalescence", 20, "enter"), L(5, "Enchanted Evening", 40, "enter")]
+    evs = cr.parse_sched(lines)
+    lst = evs[next(iter(evs))]
+    eff, _ = Q5_BUILD(lst, 0, 12, INFO, False, True)
+    allspec = ";".join(e["spec"] for e in eff)
+    check("wave:4:src=10" in allspec, "the Wave's own effect names its permanent", allspec)
+    check("perm:4-4:4:id=10:name=Parallax Wave" in allspec, "the Wave is a perm while not animated", allspec)
+    check(":src=10|20" in allspec and "loop" in allspec, "the loop needs the Wave and the Opalescence", allspec)
+    check("zero_toughness:6-15:land:src=40|20" in allspec, "the land lock needs Enchanted Evening and Opalescence",
+          allspec)
+    check("body:5-15:4/4:id=10:src=20:name=Parallax Wave" in allspec, "an animated Wave is a body with its id", allspec)
+    check(not any(all(p.get("source") == cr.PERM_SOURCE for p in cr.effect_parts(e)) for e in eff
+                  if any(x["round"] == e["round"] for x in eff if x is not e)),
+          "a perm-only effect never shares a round with another effect (perm_merge)", [e["spec"] for e in eff])
+    old, _ = Q5_BUILD(lst, 0, 12, INFO, False, True, cr.DEFAULT_BODY_MERGE, False)
+    oldspec = ";".join(e["spec"] for e in old)
+    check("perm:" not in oldspec and "src=" not in oldspec and "id=" not in oldspec,
+          "with_perms=False is the pre-Q5 schedule", oldspec)
+    check([e["spec"] for e in cr.drop_kind(eff, cr.PERM_KIND)] != [], "the permanents are a droppable kind")
+    # every emitted spec parses in the harness grammar's shape (src groups of numbers)
+    for e in eff:
+        for part in e["spec"].split(";"):
+            for f in part.split(":"):
+                if f.startswith("src="):
+                    check(all(x.isdigit() for g in f[4:].split("|") for x in g.split(",")), "src= holds numbers", f)
+
+
 def main():
+    test_ee_perms()
     test_parser()
     test_real_lines()
     test_timing()
