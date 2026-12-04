@@ -394,3 +394,43 @@ buckets (quota first, everything counted net of the board; only overflow is shed
 Overflow shed order (first to go): dead legend duplicates (2nd Eye / Kruphix / Omnath with one in play) > extra
 Emrakul copies (discarding Emrakul shuffles it and the graveyard back into the library, and Eye can re-find it, so
 it is nearly free) > lands beyond quota > ramp spells beyond quota > extra retention > Ulamog > Kozilek > untappers.
+
+## d0 / rollout evaluation (2026-12-04, evaluation agent 1 + parent; FINAL)
+USER: *"We might want to evaluate whether the depth 0 problems are breaking anything for rollouts. If they are we might
+need to do a bit of work there."* / *"Essentially I'm not worried about depth 0 much in particular, but I am concerned
+about having really low quality leaves."* Raw numbers, paths and tools: `logs/keepmana/d0eval-handoff.md`.
+
+**Verdict: no -- the leaves are not low quality for Keep Mana, and no rollout work is warranted.** The searched-play loss
+at shipped settings is budget, not leaves.
+- Setup: frozen 8638e11df, `MTG_BOTTOM_ROLLOUTS=0` on every arm (same kept hands at every depth; not comparable with
+  5b), 100 paired games (s2002 x60 + s3003 x40). Reference d8 b0: 6.230; no arm beat it in any game, and every slower
+  game is slower by exactly one turn.
+- Ladder (pooled avg): d0 7.84, d1 b0 6.42, d3 b10 6.34, d3 b0 6.26, d5 b20 6.30, d5 b0 6.24, d8 b0 6.23. One searched
+  ply over the d0 leaf recovers 1.42 of d0's 1.61-turn gap.
+- Leaf fidelity (`MTG_FD_TRACE`, each real decision's committed value vs the game's realised win turn): of the
+  leaf-valued decisions with a win, ~85% exact, ~10% one turn late, NEVER optimistic, 2+ late only twice (both d1);
+  the "no win where a win exists" leaves sit in T8-edge games.
+- Per-game attribution of the shipped-setting losses (single-game reruns reproduce the batch exactly):
+  - d3 b10, 11 slower games: **8 budget** (d3 b0 = d8: s2002 gi11, 28, 37, 59; s3003 gi13, 19, 22, 36) and **3
+    horizon/leaf** (s2002 gi6, 12, 30: early ramp decisions whose d0 leaf reads one turn late).
+  - d5 b20, 7 slower games: **6 budget** (gi11/19/22/36 recover at d3 b0; s2002 gi6 and gi30 recover at d5 b0, T7 and
+    T6) and **1 horizon/leaf** (s2002 gi12: d5 b0 still T8, d8 T7).
+  So leaves cost ~0.03 turns at d3 and ~0.01 at d5; budget ~0.08 at d3 b10 and ~0.06 at d5 b20.
+- d0's blind spot (`MTG_SOLVE_PROJ_TRACE`): generic EvalCard prices a non-haste creature at 0 from turn 6 on
+  (`ExpectedAttacks` clamp(6 - turn + 1, 1, 5) minus one without haste) and never credits Emrakul's extra turn, so
+  greedy skips the Eldrazi late (79 of 111 unwon d0 games end with an Eldrazi in hand, 87 with >= 6 lands). The
+  duplicate-legend gate (USER-owned) does NOT matter: d0 with it off 7.673 vs 7.700, and searched-play rollouts already
+  offer the second Emrakul (`g_searched_play`).
+- Information-adding probe (KeepManaProvider `MTG_KM_XTURN_LETHAL` + `MTG_KM_XTURN_VALUE`, uncommitted in worktree
+  `keepmana-d0eval`, default off, byte-identical off): d0 -0.25 (23 faster, 0 slower), d3 b10 -0.01 (2 faster, 1
+  slower), d5 b20 0.00 (1 faster, 1 slower). The slower game (seed 3007 gi4, 6 -> 7 at both depths) is draw churn: the
+  probe's T1 line also suspends Search for Tomorrow, whose shuffle changes the draws (base draws Omnath T3 and wins
+  T6 on Omnath beats off banked green; the probe draws Reclamation and wins T7 with Emrakul + Ulamog). The four d1 b0
+  movers were not individually diffed.
+- Fixes, ranked (none adopted, none proposed for adoption now):
+  1. Budget is where the searched loss is. Play settings are the USER's; not proposed.
+  2. The extra-turn credit (information-adding): real for d0, ~0 for searched play. Not worth shipping on this
+     evidence; it could matter if Keep Mana ever runs a shallower cell or a value leaf trained on d0 rollouts.
+  3. Generic late-turn creature value (`ExpectedAttacks` fixed at turn 6, ignores max_turns): a cross-deck generic
+     issue; out of scope here, noted for the disclosure.
+  Nothing touches the duplicate-legend gate.
