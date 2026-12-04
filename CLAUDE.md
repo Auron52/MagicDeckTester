@@ -692,7 +692,13 @@ the CPU if possible."*), checking memory (`free -g`) first.
        should require the majority."*): smoke compiles no unit target, regression builds only the
        six-source `mtg-regression-test`, and the full unit target is overnight's. 2026-12-04 a landing
        script that added `--target mtg-test` spent 42 of its 54 build minutes on 384 unit TUs and pushed
-       the lease past 2 h on the slow box. Run that
+       the lease past 2 h on the slow box. **Scope the smoke with `python3 scripts/landing_scope.py`**
+       (USER 2026-12-04): `SCOPE deck <list>` (the batch changes only those decks' own files and GT) means
+       `regression.sh --smoke --deck=<list>`; `SCOPE full` means the full smoke; `SCOPE none` means no
+       smoke. That is sound because `test/deck_scope_audit.py` traced every smoke job and proved each reads
+       only its own deck's directory (2026-12-04, 271/271; the hourly keep-table cache sweep's stats of
+       other decks' sidecars are recognised as outcome-neutral). Re-run the audit after any change to how
+       the engine or the harness finds files. Run that
        validation under `push_queue.py hold -- <command>` (or `keepalive --pid <pid>` for a detached
        run) so the lease stays alive; a head silent for 45 min is reaped by the next waiter.
     4. `python3 scripts/push_queue.py land`: pushes HEAD to the shared branch and hands the lease to the

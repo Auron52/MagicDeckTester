@@ -72,6 +72,16 @@ Release first: `./build.sh` (never raw `cmake` — see CLAUDE.md; a bare `cmake`
 | regression | *(default)* | < 45 min | `--both` (smoke + regression pooled): ~19 min PGO, 22-25 min Release (2026-11-19, 32 cores) | before committing | 2002, 3003 |
 | overnight | `--overnight` | full sweep | 73 min game batch on 32 threads (2026-11-30, 843 jobs, 38.8 worker-h; +7 min Release, ~18 min PGO); 10 h 52 m on the 12-thread laptop (2026-11-26, 793 jobs, ~3.3x slower per worker); ~30 min PGO on 29 threads with 578 jobs (2026-11-10) | any time — see below | 4004, 5005, 6006, 7007 |
 
+> **Deck-scoped smoke under the push-queue lease (USER 2026-12-04).** `python3 scripts/landing_scope.py`
+> prints `SCOPE deck <list>` when the batch changes nothing but those decks' own files and their GT; the
+> lease then runs `bash test/regression.sh --smoke --deck=<list>` instead of the full smoke (the rest of
+> origin's tip was validated by the previous holder, and games are deterministic). `SCOPE full` = full
+> smoke; `SCOPE none` = no smoke. The deck-local claim is checked by `python3 test/deck_scope_audit.py`
+> (strace of every smoke job; exit 0 = every job reads only its own deck/profile directory). It passed
+> 271/271 on 2026-12-04; run it again (under `build/.heavy.lock`, about 1.5 h on the 12-thread box) after
+> any change to how the engine or the harness locates files. `--reparse` re-classifies an earlier run's
+> traces without re-running.
+
 > **The old < 8 h sizing rule was measured on a faster host and a smaller matrix; it is not a ceiling for the current full tier.**
 > Measured 2026-09-26 on a
 > 32-core box: the full overnight tier is **12 minutes 52 seconds** of batch makespan. Read that
