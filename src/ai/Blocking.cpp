@@ -4,6 +4,7 @@
 #include "../cards/CardDatabase.h"
 #include "../core/ControlInject.h"  // the block:R:i pin and the [ctrl-inject] block line (real game only)
 #include "../core/SpellEffects.h"   // LethalToughness, CombatPowerOf, keyword helpers, SbaKillDeadCreatures, dmgrx
+#include "ManaPayment.h"            // AvailableManaPool, TapForCostShared (a regeneration shield's cost)
 #include <algorithm>
 #include <climits>
 #include <cstdio>
@@ -130,6 +131,9 @@ std::uint16_t EvasionOf(const GameState& s, const Permanent& p)
             { ev |= d->params.life_threshold_pump_evasion; }   // Serra Ascendant (the P/T half's own threshold)
         }
     }
+    // JUMP (Cid, Freeflier Pilot): "During your turn, Cid has flying."
+    if (p.card.HasKeyword(Keyword::Jump) && p.controller_index == s.active_player_index) { ev |= CardParams::kEvFlying; }
+    bool loses_flying = false;
     // Grants from other permanents: Auras and Equipment attached to it, static lords.
     for (const Permanent& a : s.battlefield)
     {
@@ -143,12 +147,19 @@ std::uint16_t EvasionOf(const GameState& s, const Permanent& p)
             for (const CardParams::AuraColorBonus& cb : d->params.aura_color_bonuses)
             { if (cb.unblockable && p.card.HasColor(cb.color)) { ev |= CardParams::kEvUnblockable; } }
         }
-        if (a.equipped_to == p.card.m_number && d->params.is_equipment) { ev |= d->params.equip_grants_evasion; }
+        if (a.equipped_to == p.card.m_number && d->params.is_equipment)
+        {
+            ev |= d->params.equip_grants_evasion;
+            if (d->params.equip_removes_flying) { loses_flying = true; }   // Colossus Hammer
+        }
         if (LordReaches(a, *d, p)) { ev |= d->params.lord_grants_evasion; }
     }
     // Jetmir's six-creature tier ("... have trample as long as you control six or more creatures").
     if ((ev & CardParams::kEvTrample) == 0 && CountAnthemGrantsKeyword(s, p.controller_index, "Trample", nullptr))
     { ev |= CardParams::kEvTrample; }
+    // "Equipped creature ... loses flying" (Colossus Hammer), applied after every grant (a disclosed simplification of
+    // the layer-6 timestamp order: no card in the pool grants flying after the Hammer attaches in a way that matters).
+    if (loses_flying) { ev &= static_cast<std::uint16_t>(~CardParams::kEvFlying); }
     return ev;
 }
 
@@ -195,6 +206,10 @@ bool CanBlock(const GameState& s, const Permanent& blocker, const Permanent& att
     const std::uint16_t ev = EvasionOf(s, attacker);
     if (UnblockableEv(s, attacker, ev)) { return false; }
     if ((ev & CardParams::kEvFlying) != 0 && !HasFlying(blocker, s) && !HasReach(blocker, s)) { return false; }
+    // FEAR (Dimir House Guard, Shriekmaw; CR 702.36b): "can't be blocked except by artifact creatures and/or black
+    // creatures" (the keyword audit, 2026-12-04: it was an inert tag; a colourless control-harness body cannot block it).
+    if (attacker.card.HasKeyword(Keyword::Fear) && !blocker.card.HasType(CardType::Artifact)
+        && !blocker.card.HasColor(Color::Black)) { return false; }
     // "can't be blocked by creatures with power 2 or less" (Questing Beast, Brushfire Elemental).
     if ((ev & CardParams::kEvNoBlockPowerLE2) != 0 && CombatPowerOf(blocker, s) <= 2) { return false; }
     // "Creatures with power less than this creature's power can't block it" (Den Protector).
@@ -228,7 +243,7 @@ bool LegalDeclaration(const GameState& s, const std::vector<int>& atk_idx, const
             if (bi < 0 || !CanBlock(s, s.battlefield[static_cast<std::size_t>(bi)], a)) { return false; }
         }
     }
-    return true;
+    return LureObeyed(s, atk_idx, plan);   // CR 509.1c (Taunting Elf, Indrik Umbra)
 }
 
 void ForcePlanForTest(const Plan* p) { t_forced = p; }
@@ -337,7 +352,7 @@ namespace
 {
 int NeedToKill(const GameState& s, const Permanent& victim, bool source_deathtouch)
 {
-    if (victim.HasKeyword(Keyword::Indestructible)) { return INT_MAX; }
+    if (SurvivesCombatDeath(s, victim)) { return INT_MAX; }   // indestructible, Iroas, umbra armor, regeneration
     if (source_deathtouch) { return 1; }
     return std::max(1, LethalToughness(victim, s) - victim.damage);
 }
@@ -377,6 +392,219 @@ bool IsReflector(const GameState& s, const Permanent& attacker)
 
 int RampageOf(const Permanent& attacker) { return attacker.HasKeyword(Keyword::Rampage) ? 1 : 0; }
 
+// ---- combat text (the keyword audit, 2026-12-04; Blocking.h) ----------------------------------------------------
+namespace
+{
+const CardDefinition* DefOf(const Permanent& p)
+{
+    return p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(p.card);
+}
+}  // namespace
+
+bool KillsByDamage(const GameState& s, const Permanent& p)
+{
+    if (CreatureHasDeathtouch(p, s)) { return true; }
+    const CardDefinition* d = DefOf(p);
+    if (d == nullptr) { return false; }
+    if (d->params.combat_damage_destroys_creature) { return true; }   // Stinkweed Imp
+    if (d->params.deathtouch_min_other_snow > 0)                      // Ice-Fang Coatl
+    {
+        int snow = 0;
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.controller_index == p.controller_index && q.card.m_number != p.card.m_number
+                && q.card.HasSupertype(Supertype::Snow)) { ++snow; }
+        }
+        if (snow >= d->params.deathtouch_min_other_snow) { return true; }
+    }
+    return false;
+}
+
+bool IsIndestructible(const GameState& s, const Permanent& p)
+{
+    if (p.HasKeyword(Keyword::Indestructible)) { return true; }
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != p.controller_index) { continue; }
+        const CardDefinition* d = DefOf(q);
+        if (d == nullptr || !d->params.lord_grants_indestructible) { continue; }
+        if (d->params.lord_excludes_self && q.card.m_number == p.card.m_number) { continue; }
+        if (HasType(p, d->params.subtypes_affected)) { return true; }   // Knight Exemplar: other Knights
+    }
+    return false;
+}
+
+bool CombatDamageToItPrevented(const GameState& s, const Permanent& p)
+{
+    if (p.controller_index != s.active_player_index) { return false; }
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != p.controller_index) { continue; }
+        const CardDefinition* d = DefOf(q);
+        if (d != nullptr && d->params.iroas_combat_guard) { return true; }   // static, also while Iroas is not a creature
+    }
+    return false;
+}
+
+Regeneration RegenerationFor(const GameState& s, const Permanent& p)
+{
+    Regeneration r;
+    if (p.controller_index != s.active_player_index) { return r; }   // the attacker's mana (AvailableManaPool)
+    if (const CardDefinition* d = DefOf(p); d != nullptr && d->params.regenerate_self_cost.has_value())
+    {
+        int plus = 0;
+        for (const Counter& c : p.counters) { if (c.type == Counter::Type::PlusOnePlusOne) { plus += c.count; } }
+        if (!d->params.regenerate_remove_counter || plus > 0)
+        {
+            r.found = true;
+            r.source = p.card.m_number;
+            r.cost = *d->params.regenerate_self_cost;
+            r.remove_counter = d->params.regenerate_remove_counter;
+            return r;
+        }
+    }
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != p.controller_index) { continue; }
+        const CardDefinition* d = DefOf(q);
+        if (d == nullptr || !d->params.regenerate_other_cost.has_value()) { continue; }
+        if (d->params.regenerate_other_excludes_self && q.card.m_number == p.card.m_number) { continue; }
+        if (!d->params.regenerate_other_subtype.empty() && !HasType(p, { d->params.regenerate_other_subtype })) { continue; }
+        r.found = true;
+        r.source = q.card.m_number;
+        r.cost = *d->params.regenerate_other_cost;
+        return r;
+    }
+    return r;
+}
+
+int UmbraArmorOn(const GameState& s, const Permanent& p)
+{
+    for (const Permanent& a : s.battlefield)
+    {
+        if (a.aura_attached_to == 0 || a.aura_attached_to != p.card.m_number || a.card.m_number == p.card.m_number)
+        { continue; }
+        if (a.card.HasKeyword(Keyword::UmbraArmor)) { return a.card.m_number; }
+        const CardDefinition* d = DefOf(a);
+        if (d != nullptr && d->card.HasKeyword(Keyword::UmbraArmor)) { return a.card.m_number; }
+    }
+    return 0;
+}
+
+bool SurvivesCombatDeath(const GameState& s, const Permanent& p)
+{
+    if (IsIndestructible(s, p) || CombatDamageToItPrevented(s, p) || UmbraArmorOn(s, p) != 0) { return true; }
+    const Regeneration r = RegenerationFor(s, p);
+    return r.found && AvailableManaPool(s).CanPay(r.cost);
+}
+
+bool HasLure(const GameState& s, const Permanent& p)
+{
+    if (const CardDefinition* d = DefOf(p); d != nullptr && d->params.lure) { return true; }
+    for (const Permanent& a : s.battlefield)
+    {
+        if (a.aura_attached_to == 0 || a.aura_attached_to != p.card.m_number || a.card.m_number == p.card.m_number)
+        { continue; }
+        const CardDefinition* d = DefOf(a);
+        if (d != nullptr && d->params.is_aura && d->params.aura_grants_lure) { return true; }
+    }
+    return false;
+}
+
+bool LureObeyed(const GameState& s, const std::vector<int>& atk_idx, const Plan& plan)
+{
+    std::vector<std::size_t> lure;
+    for (std::size_t k = 0; k < atk_idx.size(); ++k)
+    { if (HasLure(s, s.battlefield[static_cast<std::size_t>(atk_idx[k])])) { lure.push_back(k); } }
+    if (lure.empty() || atk_idx.empty()) { return true; }
+    const int defender = 1 - s.battlefield[static_cast<std::size_t>(atk_idx[0])].controller_index;
+    auto blocks_lure = [&](int num) {
+        for (std::size_t k : lure)
+        { for (int b : plan.by_atk[k]) { if (b == num) { return true; } } }
+        return false;
+    };
+    for (const Permanent& b : s.battlefield)
+    {
+        if (!IsPotentialBlocker(b, defender) || blocks_lure(b.card.m_number)) { continue; }
+        for (std::size_t k : lure)
+        {
+            const Permanent& a = s.battlefield[static_cast<std::size_t>(atk_idx[k])];
+            if (!CanBlock(s, b, a)) { continue; }
+            if (MaxOneBlocker(s, a) && !plan.by_atk[k].empty()) { continue; }   // only one may block it: obeyed
+            if (HasMenace(a, s))
+            {
+                int able = 0;
+                for (const Permanent& c : s.battlefield) { if (IsPotentialBlocker(c, defender) && CanBlock(s, c, a)) { ++able; } }
+                if (able < 2) { continue; }   // alone it cannot block it (CR 702.111b): no requirement
+            }
+            return false;
+        }
+    }
+    return true;
+}
+
+std::vector<std::pair<int, int>> SaveFromCombatDeath(GameState& s)
+{
+    std::vector<std::pair<int, int>> held;
+    std::vector<int> umbra_go;
+    std::vector<int> nums;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (!q.card.IsCreature()) { continue; }
+        const int t = LethalToughness(q, s);
+        if (t <= 0 || q.damage <= 0 || q.damage < t || q.HasKeyword(Keyword::Indestructible)) { continue; }
+        nums.push_back(q.card.m_number);
+    }
+    for (int num : nums)
+    {
+        int i = FindByNumber(s, num);
+        if (i < 0) { continue; }
+        if (IsIndestructible(s, s.battlefield[static_cast<std::size_t>(i)]))
+        {
+            held.push_back({ num, s.battlefield[static_cast<std::size_t>(i)].damage });
+            s.battlefield[static_cast<std::size_t>(i)].damage = 0;
+            continue;
+        }
+        const Regeneration r = RegenerationFor(s, s.battlefield[static_cast<std::size_t>(i)]);
+        if (r.found)
+        {
+            ManaPool avail = AvailableManaPool(s);
+            if (avail.CanPay(r.cost) && TapForCostShared(s, r.cost, false, &avail, false))
+            {
+                i = FindByNumber(s, num);
+                if (i < 0) { continue; }
+                Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
+                q.damage = 0;   // CR 701.19a: remove all damage, tap it (removed from combat: not modelled, see audit)
+                q.tapped = true;
+                if (r.remove_counter)
+                {
+                    for (Counter& c : q.counters)
+                    { if (c.type == Counter::Type::PlusOnePlusOne && c.count > 0) { --c.count; break; } }
+                    q.counters.erase(std::remove_if(q.counters.begin(), q.counters.end(),
+                                                    [](const Counter& c) { return c.count <= 0; }), q.counters.end());
+                }
+                if (g_play_event_sink && !g_tap_speculating)
+                { EmitPlayEvent(s.turn_number, "ability", q.card.m_name.str() + " regenerates"); }
+                continue;
+            }
+        }
+        const int umbra = UmbraArmorOn(s, s.battlefield[static_cast<std::size_t>(i)]);
+        if (umbra != 0)
+        {
+            s.battlefield[static_cast<std::size_t>(i)].damage = 0;   // CR 702.89a
+            umbra_go.push_back(umbra);
+        }
+    }
+    if (!umbra_go.empty())
+    {
+        std::vector<DestroyedTogether> gone;
+        std::vector<Permanent> unearth_left;
+        DestroyRemoveTogether(s, umbra_go, "Umbra armor", gone, unearth_left);
+        DestroyFireTogether(s, s.active_player_index, gone, unearth_left);
+    }
+    return held;
+}
+
 Duel OneOnOne(const GameState& s, const Permanent& blocker, const Permanent& attacker)
 {
     Duel out;
@@ -385,8 +613,8 @@ Duel OneOnOne(const GameState& s, const Permanent& blocker, const Permanent& att
     const bool a_ds = CreatureHasDoubleStrike(attacker, s), b_ds = CreatureHasDoubleStrike(blocker, s);
     const bool a_fs = a_ds || CreatureHasFirstStrike(attacker, s), b_fs = b_ds || CreatureHasFirstStrike(blocker, s);
     const bool trample = HasTrample(attacker, s);
-    const int b_need = NeedToKill(s, blocker, CreatureHasDeathtouch(attacker, s));
-    const int a_need = NeedToKill(s, attacker, CreatureHasDeathtouch(blocker, s));
+    const int b_need = NeedToKill(s, blocker, KillsByDamage(s, attacker));
+    const int a_need = NeedToKill(s, attacker, KillsByDamage(s, blocker));
     int on_b = 0, on_a = 0, total = 0;
     for (int step = 0; step < 2; ++step)
     {
@@ -444,10 +672,10 @@ CFact FactOf(const GameState& s, const Permanent& p)
     f.pw = std::max(0, CombatPowerOf(p, s));
     f.tough = LethalToughness(p, s) - p.damage;
     f.value = ValueOf(s, p);
-    f.indestr = p.HasKeyword(Keyword::Indestructible);
+    f.indestr = SurvivesCombatDeath(s, p);   // indestructible, Iroas, umbra armor, an affordable regeneration
     f.ds = CreatureHasDoubleStrike(p, s);
     f.fs = f.ds || CreatureHasFirstStrike(p, s);
-    f.dt = CreatureHasDeathtouch(p, s);
+    f.dt = KillsByDamage(s, p);
     f.ll = CreatureHasLifelink(p, s);
     return f;
 }
@@ -552,7 +780,7 @@ GangOutcome ResolveBlock(const GameState& s, const Permanent& attacker, const st
 Gang BestGang(const GameState& s, const Permanent& attacker, const std::vector<int>& cands, bool gated)
 {
     Gang best;
-    if (cands.size() < 2 || attacker.HasKeyword(Keyword::Indestructible) || MaxOneBlocker(s, attacker)) { return best; }
+    if (cands.size() < 2 || SurvivesCombatDeath(s, attacker) || MaxOneBlocker(s, attacker)) { return best; }
     const CFact a = FactOf(s, attacker);
     const bool trample = HasTrample(attacker, s);
     const bool reflector = gated && IsReflector(s, attacker);
@@ -674,7 +902,7 @@ Plan RulePlan(const GameState& s, const std::vector<int>& atk_idx)
         menace[k] = HasMenace(a, s) ? 1 : 0;
         blockable[k] = (Unblockable(s, a) || (menace[k] && MaxOneBlocker(s, a))) ? 0 : 1;
         trample[k] = HasTrample(a, s) ? 1 : 0;
-        deathtouch[k] = CreatureHasDeathtouch(a, s) ? 1 : 0;
+        deathtouch[k] = KillsByDamage(s, a) ? 1 : 0;
         reflector[k] = IsReflector(s, a) ? 1 : 0;
     }
     std::vector<std::size_t> by_value(na);
@@ -704,6 +932,37 @@ Plan RulePlan(const GameState& s, const std::vector<int>& atk_idx)
         by_atk_j[k].push_back(j);
         used[j] = 1;
     };
+    // 0. LURE (CR 509.1c; Taunting Elf, Indrik Umbra): every blocker able to block a lure attacker blocks one -- the most
+    // valuable one it can -- unless no legal declaration can obey it (LureObeyed): a menace lure attacker fewer than two
+    // can block, a "can't be blocked by more than one" lure attacker already blocked.
+    {
+        std::vector<char> lure(na, 0);
+        bool any_lure = false;
+        for (std::size_t k = 0; k < na; ++k)
+        {
+            if (!blockable[k] || !HasLure(s, aperm(k))) { continue; }
+            if (menace[k])
+            {
+                int able = 0;
+                for (std::size_t j = 0; j < nb; ++j) { if (can(j, k)) { ++able; } }
+                if (able < 2) { continue; }
+            }
+            lure[k] = 1;
+            any_lure = true;
+        }
+        if (any_lure)
+        {
+            for (std::size_t j = 0; j < nb; ++j)
+            {
+                for (std::size_t k : by_value)
+                {
+                    if (!lure[k] || !can(j, k) || (MaxOneBlocker(s, aperm(k)) && !plan.by_atk[k].empty())) { continue; }
+                    assign(k, j);
+                    break;
+                }
+            }
+        }
+    }
     // 1. free kills; 2. even-or-better trades.
     for (int pass = 0; pass < 2; ++pass)
     {
@@ -979,10 +1238,11 @@ std::vector<Plan> EnumerateDeclarations(const GameState& s, const std::vector<in
     long long counted = 0, nodes = 0;
     bool stop = false;
     std::size_t target = 0;
+    bool any_lure = false;   // a lure attacker: a declaration must also obey its requirement (LureObeyed)
+    for (int i : atk_idx) { if (HasLure(s, s.battlefield[static_cast<std::size_t>(i)])) { any_lure = true; } }
     auto emit = [&]() {
         for (std::size_t k = 0; k < na; ++k) { if (f.menace[k] && nblk[k] == 1) { return; } }   // CR 702.111b
-        ++counted;
-        if (static_cast<int>(out.size()) < cap)
+        if (any_lure || static_cast<int>(out.size()) < cap)
         {
             Plan p;
             p.by_atk.resize(na);
@@ -997,8 +1257,11 @@ std::vector<Plan> EnumerateDeclarations(const GameState& s, const std::vector<in
                     { p.by_atk[static_cast<std::size_t>(opts[o])].push_back(f.bl[mem[m]].num); }
                 }
             }
-            out.push_back(std::move(p));
+            if (any_lure && !LureObeyed(s, atk_idx, p)) { return; }   // CR 509.1c
+            ++counted;
+            if (static_cast<int>(out.size()) < cap) { out.push_back(std::move(p)); }
         }
+        else { ++counted; }
         if (counted >= kEnumerateCountLimit) { stop = true; }
     };
     // pair_state[i]: 0 = the pair's vectors equal so far, 1 = already strictly ordered (k1 > k2).
@@ -1146,6 +1409,16 @@ bool IsThreatenedOn(const GameState& s, const Permanent& a, bool gated = true)
     if (Unblockable(s, a)) { return false; }
     const int defender = 1 - a.controller_index;
     const bool menace = HasMenace(a, s);
+    // LURE (CR 509.1c): every creature able to block it does -- the rule's step 0 -- so it is threatened exactly when
+    // that whole gang kills it (no value gate: the defender has no choice).
+    if (HasLure(s, a) && !MaxOneBlocker(s, a))
+    {
+        std::vector<int> all;
+        for (const Permanent& b : s.battlefield)
+        { if (IsPotentialBlocker(b, defender) && CanBlock(s, b, a)) { all.push_back(b.card.m_number); } }
+        if (all.empty() || (menace && all.size() < 2)) { return false; }
+        return ResolveBlock(s, a, all).a_dies;
+    }
     const bool reflector = IsReflector(s, a);
     struct C { int num; int value; };
     std::vector<C> legal;
@@ -1649,7 +1922,7 @@ Split AssignAttackerDamage(const GameState& s, const Permanent& attacker, int po
         if (trample) { out.to_player = power; }   // CR 702.19e
         return out;                               // CR 509.1h: no damage
     }
-    const bool deathtouch = CreatureHasDeathtouch(attacker, s);
+    const bool deathtouch = KillsByDamage(s, attacker);   // deathtouch, Stinkweed Imp, Ice-Fang Coatl
     struct Need { int num; int need; std::size_t order; };
     std::vector<Need> needs;
     for (std::size_t j = 0; j < blockers.size(); ++j)
@@ -1689,6 +1962,21 @@ int ApplyCombatCreatureDamage(GameState& s, const std::vector<CreatureHit>& hits
 {
     if (hits.empty()) { return 0; }
     int deaths = 0;
+    // A creature a replacement may save (a lord's indestructible, a regeneration shield, umbra armor) is held
+    // indestructible while the damage lands: the reflector path's damage event runs its own state-based actions, and the
+    // replacements are applied below, before this step's SBA (SaveFromCombatDeath). The keyword audit, 2026-12-04.
+    std::vector<int> shielded;
+    for (const CreatureHit& h : hits)
+    {
+        if (h.amount <= 0 || std::find(shielded.begin(), shielded.end(), h.to_number) != shielded.end()) { continue; }
+        const int i = FindByNumber(s, h.to_number);
+        if (i < 0) { continue; }
+        Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
+        if (q.HasKeyword(Keyword::Indestructible)) { continue; }
+        if (!IsIndestructible(s, q) && UmbraArmorOn(s, q) == 0 && !RegenerationFor(s, q).found) { continue; }
+        q.temp_indestructible = true;
+        shielded.push_back(h.to_number);
+    }
     if (s.reflect_armed)
     {
         // A reflector deck (Stuffy Doll, Boros Reckoner, Screaming Nemesis, Mogg Maniac, Spiteful Sliver): ONE damage
@@ -1722,7 +2010,20 @@ int ApplyCombatCreatureDamage(GameState& s, const std::vector<CreatureHit>& hits
         Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
         q.damage = std::max(q.damage, std::max(1, LethalToughness(q, s)));
     }
+    for (int num : shielded)
+    {
+        const int i = FindByNumber(s, num);
+        if (i >= 0) { s.battlefield[static_cast<std::size_t>(i)].temp_indestructible = false; }
+    }
+    // The replacements that keep a creature alive (lord indestructible, regeneration, umbra armor; SaveFromCombatDeath),
+    // then the SBA; a lord-indestructible creature keeps its damage marked.
+    const std::vector<std::pair<int, int>> held = SaveFromCombatDeath(s);
     deaths += SbaKillDeadCreatures(s, "combat damage");
+    for (const auto& [num, dmg] : held)
+    {
+        const int i = FindByNumber(s, num);
+        if (i >= 0) { s.battlefield[static_cast<std::size_t>(i)].damage = dmg; }
+    }
     return deaths;
 }
 }  // namespace ctrlblock

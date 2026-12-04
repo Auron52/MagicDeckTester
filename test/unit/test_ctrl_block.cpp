@@ -1674,3 +1674,209 @@ TEST_CASE("ctrl_block gang: ResolveBlock matches the combat core on random gangs
     CHECK(a_died > 50);
     CHECK(a_lived > 50);
 }
+
+// ---- the keyword audit (2026-12-04; logs/control-mode/ctrl-keyword-audit.md): combat text the goldfish never needed ----
+namespace {
+int CbLand(GameState& s, const std::string& name, int number, int controller = 0)
+{
+    const int i = CbReal(s, name, number, controller);
+    s.battlefield[static_cast<std::size_t>(i)].entered_this_turn = false;
+    return i;
+}
+int CbAttach(GameState& s, const std::string& aura, int number, int host, bool equipment = false)
+{
+    const int i = CbReal(s, aura, number, 0);
+    if (equipment) { s.battlefield[static_cast<std::size_t>(i)].equipped_to = host; }
+    else { s.battlefield[static_cast<std::size_t>(i)].aura_attached_to = host; }
+    return i;
+}
+}  // namespace
+
+TEST_CASE("ctrl_block audit: fear -- only artifact and/or black creatures block it (Shriekmaw, Dimir House Guard)")
+{
+    GameState s = CbFresh(kCbRule);
+    const int a = CbCreature(s, "fear 2/2", 2, 2, 101, 0, { Keyword::Fear });
+    const int body = CbCreature(s, "colourless 3/3", 3, 3, 201, 1);
+    const int blk = CbCreature(s, "black 3/3", 3, 3, 202, 1);
+    s.battlefield[static_cast<std::size_t>(blk)].card.AddColor(Color::Black);
+    const int art = CbCreature(s, "artifact 3/3", 3, 3, 203, 1);
+    s.battlefield[static_cast<std::size_t>(art)].card.AddType(CardType::Artifact);
+    const Permanent& ap = s.battlefield[static_cast<std::size_t>(a)];
+    CHECK_FALSE(ctrlblock::CanBlock(s, s.battlefield[static_cast<std::size_t>(body)], ap));
+    CHECK(ctrlblock::CanBlock(s, s.battlefield[static_cast<std::size_t>(blk)], ap));
+    CHECK(ctrlblock::CanBlock(s, s.battlefield[static_cast<std::size_t>(art)], ap));
+    GameState t = CbFresh(kCbRule);
+    const int a2 = CbReal(t, "Shriekmaw", 101, 0);
+    CbCreature(t, "colourless 3/3", 3, 3, 201, 1);
+    CHECK_FALSE(ctrlblock::RulePlan(t, { a2 }).Any());
+    CHECK_FALSE(ctrlblock::Threatened(t, t.battlefield[static_cast<std::size_t>(a2)]));
+}
+
+TEST_CASE("ctrl_block audit: Jump (Cid) flies on its controller's turn; Colossus Hammer removes flying")
+{
+    GameState s = CbFresh(kCbRule);
+    const int cid = CbReal(s, "Cid, Freeflier Pilot", 101, 0);
+    const int ground = CbCreature(s, "ground 3/3", 3, 3, 201, 1);
+    CHECK(ctrlblock::HasFlying(s.battlefield[static_cast<std::size_t>(cid)], s));
+    CHECK_FALSE(ctrlblock::CanBlock(s, s.battlefield[static_cast<std::size_t>(ground)], s.battlefield[static_cast<std::size_t>(cid)]));
+    GameState o = s;
+    o.active_player_index = 1;
+    CHECK_FALSE(ctrlblock::HasFlying(o.battlefield[static_cast<std::size_t>(cid)], o));
+    GameState h = CbFresh(kCbRule);
+    const int fl = CbCreature(h, "flyer 1/1", 1, 1, 101, 0, { Keyword::Flying });
+    const int g2 = CbCreature(h, "ground 3/3", 3, 3, 201, 1);
+    CHECK_FALSE(ctrlblock::CanBlock(h, h.battlefield[static_cast<std::size_t>(g2)], h.battlefield[static_cast<std::size_t>(fl)]));
+    CbAttach(h, "Colossus Hammer", 301, 101, /*equipment=*/true);
+    CHECK_FALSE(ctrlblock::HasFlying(h.battlefield[static_cast<std::size_t>(fl)], h));
+    CHECK(ctrlblock::CanBlock(h, h.battlefield[static_cast<std::size_t>(g2)], h.battlefield[static_cast<std::size_t>(fl)]));
+}
+
+TEST_CASE("ctrl_block audit: umbra armor -- the Aura is destroyed instead, the projection agrees (Hyena Umbra)")
+{
+    GameState s = CbFresh(kCbRule);
+    const int a = CbCreature(s, "2/2", 2, 2, 101, 0);
+    CbAttach(s, "Hyena Umbra", 301, 101);   // +1/+1 and first strike: a 3/3 first striker
+    CbCreature(s, "5/5", 5, 5, 201, 1);
+    const Permanent& ap = s.battlefield[static_cast<std::size_t>(a)];
+    CHECK(ctrlblock::UmbraArmorOn(s, ap) == 301);
+    CHECK(ctrlblock::SurvivesCombatDeath(s, ap));
+    CHECK_FALSE(ctrlblock::ResolveBlock(s, ap, { 201 }).a_dies);
+    CHECK_FALSE(ctrlblock::OneOnOne(s, *CbFind(s, 201), ap).a_dies);
+    CHECK_FALSE(ctrlblock::Threatened(s, ap));
+    GameState t = s;
+    CbCombat(t, { a }, { { 201 } });
+    REQUIRE(CbFind(t, 101) != nullptr);          // survived
+    CHECK(CbFind(t, 101)->damage == 0);           // damage removed
+    CHECK(CbFind(t, 301) == nullptr);             // the Umbra went instead
+    CHECK(CbFind(t, 201) != nullptr);
+    // a deathtouch blocker: still saved by the umbra
+    GameState u = CbFresh(kCbRule);
+    const int b = CbCreature(u, "2/2", 2, 2, 101, 0);
+    CbAttach(u, "Spider Umbra", 301, 101);
+    CbCreature(u, "1/1 deathtouch", 1, 1, 201, 1, { Keyword::Deathtouch });
+    CbCombat(u, { b }, { { 201 } });
+    REQUIRE(CbFind(u, 101) != nullptr);
+    CHECK(CbFind(u, 301) == nullptr);
+    CHECK(CbFind(u, 201) == nullptr);
+}
+
+TEST_CASE("ctrl_block audit: regeneration is bought when the mana is there (Deathbellow Raider, Ezuri, Krosan Warchief)")
+{
+    GameState s = CbFresh(kCbRule);
+    const int a = CbReal(s, "Deathbellow Raider", 101, 0);   // 2/3
+    s.battlefield[static_cast<std::size_t>(a)].entered_this_turn = false;
+    CbCreature(s, "4/4", 4, 4, 201, 1);
+    // no mana: it dies, and the projection says so
+    {
+        GameState t = s;
+        CHECK_FALSE(ctrlblock::SurvivesCombatDeath(t, t.battlefield[static_cast<std::size_t>(a)]));
+        CHECK(ctrlblock::ResolveBlock(t, t.battlefield[static_cast<std::size_t>(a)], { 201 }).a_dies);
+        CbCombat(t, { a }, { { 201 } });
+        CHECK(CbFind(t, 101) == nullptr);
+    }
+    // {2}{B} available: it regenerates (tapped, damage removed, the mana spent)
+    CbLand(s, "Swamp", 401);
+    CbLand(s, "Swamp", 402);
+    CbLand(s, "Swamp", 403);
+    {
+        GameState t = s;
+        const Permanent& ap = t.battlefield[static_cast<std::size_t>(a)];
+        CHECK(ctrlblock::RegenerationFor(t, ap).found);
+        CHECK(ctrlblock::SurvivesCombatDeath(t, ap));
+        CHECK_FALSE(ctrlblock::ResolveBlock(t, ap, { 201 }).a_dies);
+        CHECK_FALSE(ctrlblock::Threatened(t, ap));
+        CbCombat(t, { a }, { { 201 } });
+        REQUIRE(CbFind(t, 101) != nullptr);
+        CHECK(CbFind(t, 101)->damage == 0);
+        CHECK(CbFind(t, 101)->tapped);
+        int tapped = 0;
+        for (int n : { 401, 402, 403 }) { if (CbFind(t, n)->tapped) { ++tapped; } }
+        CHECK(tapped == 3);
+    }
+    // another permanent's shield: Krosan Warchief regenerates a Beast (itself included), Ezuri only ANOTHER Elf
+    GameState w = CbFresh(kCbRule);
+    const int kw = CbReal(w, "Krosan Warchief", 101, 0);
+    CbLand(w, "Forest", 401);
+    CbLand(w, "Forest", 402);
+    CHECK(ctrlblock::RegenerationFor(w, w.battlefield[static_cast<std::size_t>(kw)]).found);
+    GameState e = CbFresh(kCbRule);
+    const int ez = CbReal(e, "Ezuri, Renegade Leader", 101, 0);
+    const int elf = CbReal(e, "Llanowar Elves", 102, 0);
+    CbLand(e, "Forest", 401);
+    CHECK_FALSE(ctrlblock::RegenerationFor(e, e.battlefield[static_cast<std::size_t>(ez)]).found);
+    CHECK(ctrlblock::RegenerationFor(e, e.battlefield[static_cast<std::size_t>(elf)]).source == 101);
+}
+
+TEST_CASE("ctrl_block audit: lure -- every creature able to block it does (Taunting Elf)")
+{
+    GameState s = CbFresh(kCbRule);
+    const int elf = CbReal(s, "Taunting Elf", 101, 0);   // 0/1
+    const int big = CbCreature(s, "5/5", 5, 5, 102, 0);
+    CbCreature(s, "1/1 a", 1, 1, 201, 1);
+    CbCreature(s, "1/1 b", 1, 1, 202, 1);
+    CbCreature(s, "6/6 wall", 6, 6, 203, 1);
+    const ctrlblock::Plan p = ctrlblock::RulePlan(s, { elf, big });
+    CHECK(CbSorted(p.by_atk[0]) == std::vector<int>{ 201, 202, 203 });
+    CHECK(p.by_atk[1].empty());
+    CHECK(ctrlblock::LureObeyed(s, { elf, big }, p));
+    ctrlblock::Plan bad;
+    bad.by_atk = { { 201, 202 }, { 203 } };
+    CHECK_FALSE(ctrlblock::LureObeyed(s, { elf, big }, bad));
+    CHECK_FALSE(ctrlblock::LegalDeclaration(s, { elf, big }, bad));
+    int total = 0;
+    const std::vector<ctrlblock::Plan> all = ctrlblock::EnumerateDeclarations(s, { elf, big }, 64, &total);
+    REQUIRE(!all.empty());
+    for (const ctrlblock::Plan& q : all) { CHECK(ctrlblock::LureObeyed(s, { elf, big }, q)); }
+    CHECK(total == static_cast<int>(all.size()));
+    CHECK(ctrlblock::Threatened(s, s.battlefield[static_cast<std::size_t>(elf)]));
+    // Indrik Umbra grants lure, and its umbra armor keeps the host alive against the whole gang
+    GameState u = CbFresh(kCbRule);
+    const int h = CbCreature(u, "2/2", 2, 2, 101, 0);
+    CbAttach(u, "Indrik Umbra", 301, 101);
+    CbCreature(u, "3/3 a", 3, 3, 201, 1);
+    CbCreature(u, "3/3 b", 3, 3, 202, 1);
+    CHECK(ctrlblock::HasLure(u, u.battlefield[static_cast<std::size_t>(h)]));
+    CHECK(CbSorted(ctrlblock::RulePlan(u, { h }).by_atk[0]) == std::vector<int>{ 201, 202 });
+    CHECK_FALSE(ctrlblock::Threatened(u, u.battlefield[static_cast<std::size_t>(h)]));
+}
+
+TEST_CASE("ctrl_block audit: Knight Exemplar's indestructible, Iroas's prevention, Stinkweed Imp's destroy")
+{
+    GameState s = CbFresh(kCbRule);
+    CbReal(s, "Knight Exemplar", 100, 0);
+    const int kn = CbReal(s, "Venerable Knight", 101, 0);   // a Knight, 2/1 (+1/+1)
+    s.battlefield[static_cast<std::size_t>(kn)].entered_this_turn = false;
+    CbCreature(s, "5/5", 5, 5, 201, 1);
+    CHECK(ctrlblock::IsIndestructible(s, s.battlefield[static_cast<std::size_t>(kn)]));
+    CHECK_FALSE(ctrlblock::ResolveBlock(s, s.battlefield[static_cast<std::size_t>(kn)], { 201 }).a_dies);
+    GameState t = s;
+    CbCombat(t, { kn }, { { 201 } });
+    REQUIRE(CbFind(t, 101) != nullptr);
+    CHECK(CbFind(t, 101)->damage == 5);   // indestructible: the damage stays marked
+    CHECK_FALSE(ctrlblock::IsIndestructible(s, *CbFind(s, 100)));   // "other" Knights only
+    // Iroas: damage to our attackers is prevented
+    GameState i = CbFresh(kCbRule);
+    CbReal(i, "Iroas, God of Victory", 100, 0);
+    const int a = CbCreature(i, "2/2", 2, 2, 101, 0);
+    CbCreature(i, "4/4 a", 4, 4, 201, 1);
+    CbCreature(i, "4/4 b", 4, 4, 202, 1);
+    CHECK(ctrlblock::CombatDamageToItPrevented(i, i.battlefield[static_cast<std::size_t>(a)]));
+    CHECK_FALSE(ctrlblock::ResolveBlock(i, i.battlefield[static_cast<std::size_t>(a)], { 201, 202 }).a_dies);
+    GameState j = i;
+    CbCombat(j, { a }, { { 201, 202 } });
+    REQUIRE(CbFind(j, 101) != nullptr);
+    CHECK(CbFind(j, 101)->damage == 0);
+    // Stinkweed Imp destroys the creature it damages
+    GameState k = CbFresh(kCbRule);
+    const int imp = CbReal(k, "Stinkweed Imp", 101, 0);   // 1/2 flier
+    k.battlefield[static_cast<std::size_t>(imp)].entered_this_turn = false;
+    CbCreature(k, "5/5 reach", 5, 5, 201, 1, { Keyword::Reach });
+    CHECK(ctrlblock::KillsByDamage(k, k.battlefield[static_cast<std::size_t>(imp)]));
+    const ctrlblock::GangOutcome o = ctrlblock::ResolveBlock(k, k.battlefield[static_cast<std::size_t>(imp)], { 201 });
+    CHECK(o.a_dies);
+    CHECK(o.b_dies[0] == 1);
+    GameState m = k;
+    CbCombat(m, { imp }, { { 201 } });
+    CHECK(CbFind(m, 201) == nullptr);
+    CHECK(CbFind(m, 101) == nullptr);
+}

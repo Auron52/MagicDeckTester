@@ -3144,6 +3144,20 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.attack_team_pump_grants_evasion   = evasion("attack_team_pump_grants_evasion");
     p.attack_with_n_team_pump_evasion   = evasion("attack_with_n_team_pump_evasion");
     p.saga_ch3_grants_evasion           = evasion("saga_ch3_grants_evasion");
+    // Combat text read only by control-mode blocking (CardParams, "COMBAT TEXT" block).
+    p.lure                              = params.value("lure", false);
+    p.aura_grants_lure                  = params.value("aura_grants_lure", false);
+    p.equip_removes_flying              = params.value("equip_removes_flying", false);
+    p.lord_grants_indestructible        = params.value("lord_grants_indestructible", false);
+    p.combat_damage_destroys_creature   = params.value("combat_damage_destroys_creature", false);
+    if (params.contains("regenerate_self_cost"))
+        p.regenerate_self_cost = ManaCostFromString(params["regenerate_self_cost"].get<std::string>());
+    p.regenerate_remove_counter         = params.value("regenerate_remove_counter", false);
+    if (params.contains("regenerate_other_cost"))
+        p.regenerate_other_cost = ManaCostFromString(params["regenerate_other_cost"].get<std::string>());
+    p.regenerate_other_subtype          = params.value("regenerate_other_subtype", std::string{});
+    p.regenerate_other_excludes_self    = params.value("regenerate_other_excludes_self", false);
+    p.deathtouch_min_other_snow         = params.value("deathtouch_min_other_snow", 0);
 
     return p;
 }
@@ -3158,7 +3172,11 @@ bool IsBlockingOnlyParamKey(const std::string& k)
         "lord_evasion_excludes_self", "self_evasion", "self_evasion_min_plus_counters", "life_threshold_pump_evasion",
         "trick_grants_evasion", "trick_grants_evasion_ferocious", "team_pump_grants_evasion",
         "etb_other_creatures_grant_evasion", "etb_team_pump_grants_evasion", "attack_team_pump_grants_evasion",
-        "attack_with_n_team_pump_evasion", "saga_ch3_grants_evasion" };
+        "attack_with_n_team_pump_evasion", "saga_ch3_grants_evasion",
+        // combat text (the keyword audit, 2026-12-04): read only by ctrlblock
+        "lure", "aura_grants_lure", "equip_removes_flying", "lord_grants_indestructible",
+        "combat_damage_destroys_creature", "regenerate_self_cost", "regenerate_remove_counter", "regenerate_other_cost",
+        "regenerate_other_subtype", "regenerate_other_excludes_self", "deathtouch_min_other_snow" };
     for (const char* a : kKeys) { if (k == a) { return true; } }
     return false;
 }
