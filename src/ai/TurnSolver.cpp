@@ -147280,7 +147280,11 @@ static long long MtgTurnCensusFlag(int f)   // nodekind's non-exclusive plan fla
     X(prf_seen,           PayRefineDiagCount(0))                                                  \
     X(prf_trig,           PayRefineDiagCount(1))                                                  \
     X(prf_found,          PayRefineDiagCount(2))                                                  \
-    X(prf_us,             PayRefineDiagCount(3))
+    X(prf_us,             PayRefineDiagCount(3))                                                  \
+    X(dupc_remand,        MTG_TURN_CENSUS_CV(dupclause::g_hits[dupclause::kRemand]))              \
+    X(dupc_pitch,         MTG_TURN_CENSUS_CV(dupclause::g_hits[dupclause::kPitch]))               \
+    X(dupc_copies,        MTG_TURN_CENSUS_CV(dupclause::g_hits[dupclause::kCopies]))              \
+    X(dupc_fireblast,     MTG_TURN_CENSUS_CV(dupclause::g_hits[dupclause::kFireblastPin]))
 
 const std::vector<const char*>& turncensus::FieldNames()
 {
