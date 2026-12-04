@@ -1,6 +1,6 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
-**Second-Song floating-blue trial (2026-12-04 04:10 UTC, in progress):**
+**Second-Song floating-blue trial (2026-12-04 04:38 UTC, gates running):**
 Branch `wip/wf-order-plus-double-song-blue` in
 `.claude/worktrees/wf-song-halberdier-brainstorm-order` adds commits
 `d9ff02898` and `faf7d7d4f` atop the fully validated, queued
@@ -14,10 +14,19 @@ Release same-binary payment off/on with ordering on moves seed `30163403`
 T4 **6→0** and seed `30160050` T5 **13→7**, with no gaps, unmodeled
 choices, or caps. The combined source tree is
 `4f037a9f4ab900133f6b551541495c64a7f9e9c7`; its Worldfire PGO build
-and fitted/independent comparisons are underway. Its parent ordering fix
-is still behind an active push-queue head. Do not land this payment trial
-until both pooled oracle comparisons and the full regression/viewer/unit
-gates pass on the combined source. An earlier standalone payment prototype
+is stamped to that tree. Same-binary PGO fitted games 161000–165999 moved
+**68→62** actionable flags: exactly six seed-30163403 T4 APPLY-DROPs
+removed, zero added, zero gaps, and oracle play identity in both arms.
+Shipped average **4.2064** and digest `f9222bda75271c19` were unchanged;
+search units were **115,624,359→115,624,370**. Independent games
+156000–160999 moved **73→67** actionable flags: exactly six
+seed-30160050 T5 APPLY-DROPs removed, zero added, zero gaps, and oracle
+play identity in both arms. Shipped average **4.2050** and digest
+`ac5dfcdb3903b617` were unchanged; search units were
+**114,731,122→114,731,176**. The parent ordering fix is at the push-queue
+head and running its final reference scan. The combined full
+regression/viewer and unit gates are underway; wait for these before
+landing this payment trial. An earlier standalone payment prototype
 removed exactly six fitted and six independent flags with zero added, but
 its pooled gate showed one extra Treefolk digest failure; a single-job
 rerun matched the expected digest both with payment off and on. Recheck
