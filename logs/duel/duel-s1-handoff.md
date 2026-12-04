@@ -90,6 +90,11 @@ evaluation), each marked lossy / lossless. Nothing lossy adopted without the USE
 ## Remaining, in order
 1. Wait for exp2 (PID 798623, marker `build/scratch/duel/exp2/DONE`): a `run_in_background` waiter on
    `kill -0 798623`, never `pgrep -f`. Check the heartbeat stays 24/24 (it has so far).
+   exp2 was launched from the third agent's session (a child of its shell): if PID 798623 is gone and there is no
+   DONE, relaunch with RESUME (finished games are persisted under `--game-log-dir`):
+   `S=/workspaces/MagicDeckTester/build/scratch/duel; $S/run_pooled.sh $S/exp2 /workspaces/MagicDeckTester/build/wt/duel/Release/mtg /workspaces/MagicDeckTester/.claude/worktrees/duel/src/cards/data/cards.json $S/exp2/manifest.json "" --game-log-dir $S/exp2 --resume`
+   (keep a copy of the partial `exp2/batch.err` first: the relaunch overwrites it, and the report reads `[duel]` /
+   `[duel-cost]` lines from it -- concatenate the old and new stderr for the report).
 2. `python3 scripts/duel_compare.py report build/scratch/duel/exp2 --json build/scratch/duel/exp2/rep.json`; copy
    `exp2/report.md` to `logs/duel/exp2-report.md` (force-add). Check its first section: every kept hand "same".
 3. Fill `docs/design/duel-s1-results.md` (skeleton committed; placeholders RESULTS_SUMMARY / RESULTS_BODY): section 2 =
