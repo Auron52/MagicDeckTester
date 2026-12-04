@@ -32530,11 +32530,14 @@ inline bool HandHasNonStaged(const Player& p)
     for (const Card& c : p.hand) { if (!c.m_is_staged) { return true; } }
     return false;
 }
-inline void HellbentUpkeepResolve(GameState& state, int me, const CardParams& vp, const std::string& src)
+// The shared "draw N, lose L life" resolution of an upkeep trigger (Asylum Visitor, Phyrexian Arena). `what` is the
+// play-event narration's middle ("no cards in hand -- drew" for the Visitor, "drew" for the Arena).
+inline void UpkeepDrawLoseLifeResolve(GameState& state, int me, int draws, int loss, const std::string& src,
+                                      const char* what)
 {
     Player& ap = state.players[static_cast<std::size_t>(me)];
     std::string drawn_names;
-    for (int k = 0; k < vp.hellbent_upkeep_draw; ++k)
+    for (int k = 0; k < draws; ++k)
     {
         const DrawAttemptResult draw = AttemptDrawIntoHand(state, me, HandEntryReason::Draw);
         if (!draw.satisfied) { state.player_lost_on_draw = true; break; }
@@ -32548,13 +32551,18 @@ inline void HellbentUpkeepResolve(GameState& state, int me, const CardParams& vp
             drawn_names += name.str();
         });
     }
-    ap.life -= vp.hellbent_upkeep_life_loss;
+    ap.life -= loss;
     if (g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "draw",
-                      src + ": no cards in hand -- drew " + (drawn_names.empty() ? std::string("nothing") : drawn_names)
-                      + ", lost " + std::to_string(vp.hellbent_upkeep_life_loss) + " life");
+                      src + ": " + what + " " + (drawn_names.empty() ? std::string("nothing") : drawn_names)
+                      + ", lost " + std::to_string(loss) + " life");
     }
+}
+inline void HellbentUpkeepResolve(GameState& state, int me, const CardParams& vp, const std::string& src)
+{
+    UpkeepDrawLoseLifeResolve(state, me, vp.hellbent_upkeep_draw, vp.hellbent_upkeep_life_loss, src,
+                              "no cards in hand -- drew");
 }
 inline bool PerformUpkeepHellbentDraw(GameState& state)
 {
@@ -32607,6 +32615,34 @@ inline bool PerformOpponentUpkeepHellbentDraw(GameState& state)
         { state.players[static_cast<std::size_t>(me)].cards_drawn_this_turn = drawn_before; }
     }
     return ok;
+}
+
+// PHYREXIAN ARENA (Black Drain, 2026-12-04; CardParams::upkeep_draw / upkeep_life_loss): "At the beginning of your
+// upkeep, you draw a card and lose 1 life." UNCONDITIONAL -- no intervening-if -- so EVERY such permanent we control
+// as the upkeep begins triggers once (CR 603.2: two Arenas draw two and lose 2), resolved in battlefield order (our
+// simultaneous triggers are ours to order; nothing in any pool makes the order matter). Snapshotted by m_number
+// first (CR 113.7a: a trigger resolves even if its source left; nothing here removes one, but the walk must not
+// depend on it). Called right AFTER PerformUpkeepHellbentDraw in BOTH worlds (GameEngine::UpkeepStep's top, the
+// rollout's SimulateEndAndStartNextTurn) -- lockstep, ahead of every resume point. A real CR 121 draw; an empty
+// library loses exactly as the draw step does (returns false). LIFE LOSS, not damage. A no-op (one walk, no
+// lookup hit) for every deck without the param.
+inline bool PerformUpkeepDrawLoseLife(GameState& state)
+{
+    const int me = state.active_player_index;
+    std::vector<std::pair<const CardParams*, std::string>> fired;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || (d->params.upkeep_draw <= 0 && d->params.upkeep_life_loss <= 0)) { continue; }
+        fired.emplace_back(&d->params, p.card.m_name.str());
+    }
+    for (const auto& f : fired)
+    {
+        UpkeepDrawLoseLifeResolve(state, me, f.first->upkeep_draw, f.first->upkeep_life_loss, f.second, "drew");
+        if (state.player_lost_on_draw) { return false; }
+    }
+    return true;
 }
 
 inline void PerformMogisOpponentUpkeep(GameState& state)

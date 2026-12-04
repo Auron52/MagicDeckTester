@@ -5884,6 +5884,12 @@ struct CardParams
     int                      hellbent_upkeep_draw        = 0;
     int                      hellbent_upkeep_life_loss   = 0;
     bool                     hellbent_upkeep_each_player = false;
+    // Phyrexian Arena (Black Drain, 2026-12-04): "At the beginning of your upkeep, you draw a card and lose
+    // 1 life." UNCONDITIONAL (no intervening-if, unlike hellbent_upkeep_draw), ONE trigger per permanent
+    // (CR 603.2). upkeep_draw = cards drawn per trigger (0 = off), upkeep_life_loss = life LOST (not damage)
+    // per trigger. PerformUpkeepDrawLoseLife, lockstep in both worlds right after PerformUpkeepHellbentDraw.
+    int                      upkeep_draw                 = 0;
+    int                      upkeep_life_loss            = 0;
     bool                     keranos_first_draw = false;
     bool                     mogis_opponent_upkeep = false;
     bool                     klothys_first_main = false;
