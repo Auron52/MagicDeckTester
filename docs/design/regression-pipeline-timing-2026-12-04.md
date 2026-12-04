@@ -23,10 +23,12 @@ separately; PGO training is not needed for the landing smoke gate.
 | Fetch | **38.22s** | `git fetch origin`; fetched several other branches. |
 | Rebase | **2.32s** | `git rebase origin/phase-1-2-deck-analyzer`; already up to date, no commits replayed. Conflict resolution and a real replay are not represented. |
 | Release build | **6.37s** | `./build.sh release -- --target mtg` after the no-op rebase; fingerprint and flag registry only, no C++ object recompiled. |
+| Release source rebuild | **3m28.10s** | Same target-limited command after editing `src/ai/TurnSolver.cpp`; compiled that file and the generated flag registry, then linked `mtg`. No full unit executable. |
 | Smoke | **8m45.71s** | Standalone `MTG_PGO=0 test/regression.sh --smoke` on Release: 271/271 pass, 84,662 games, game batch 8m32s, scenario stage 1m22s concurrent, per-game audit 4s. |
 | Full regression | **21m34.01s** | Standalone `MTG_PGO=0 test/regression.sh` on Release: 434 jobs, 113,320 games, 412 pass, 22 unchanged known failures, zero new; 20m54s game batch, 10s `mtg-regression-test` build/run, 12s audit. |
 | Pooled smoke + regression | **21m16.24s** | Source-matched PGO `test/regression.sh --both`: one shared 20m11s game batch, 705 jobs, 197,982 games. Smoke 271/271 pass; regression 412 pass, 22 unchanged known failures, zero new. |
-| Reference safety scan | **about 13m** | Checked 345 worktrees before landing; filesystem and checkout count matter. This is outside the regression harness. |
+| Optional PGO+LTO build | **17m04.26s** | `./build.sh pgo` after the next Worldfire source change, including instrumented compile, 340-job training batch, and optimized link. Needed for long oracle runs, not for a queue-head Release smoke. |
+| Reference safety scan | **about 12m35s** | Checked 345 worktrees before landing. Duration is the scan log's creation-to-last-write interval; filesystem and checkout count matter. This is outside the regression harness. |
 
 The previous source-matched PGO pooled gate on this box completed 705 jobs
 and 197,982 games in **20m48s of batch wall**. Its small regression unit
@@ -40,17 +42,20 @@ The measured **fetch + no-op rebase + no-op Release build + standalone
 smoke + standalone full regression** sequence totals **41m07s**, excluding
 queue wait, reference safety scan, and CI. The two standalone tiers repeat
 some setup and scenario work; a pooled `--both` run is faster when both
-tiers are needed together. This sequence does **not** measure a real
-source-recompiling build or a rebase with replay/conflicts, so it is a
-lower bound for those stages. The test stage walls themselves are real
-measurements on this source.
+tiers are needed together. The rebase had no replay or conflicts, and
+the first build did not recompile C++, so those two rows are lower bounds.
+A one-file engine rebuild on the next Worldfire change was **3m28s**;
+substituting it for the no-op build makes the sequence **44m29s** before
+queue wait and reference scan, or **about 57m04s** including the measured
+all-worktree scan. A full clean build may cost more. The test stage walls are real
+measurements on the landed Tarn/Bloom source.
 
 The repository's stated tier budgets are smoke **under 15 minutes** and
 regression **under 45 minutes**. Standalone Release smoke has **6m14s** of
 headroom; standalone Release regression has **23m26s**. Neither tier is near
 its limit on this box, so this measurement does not justify pruning. The
-current matrix already warns
-that seven play rows are below its Hinata sample floor. A slow machine may
+current matrix already warns that seven play rows are below its Hinata
+sample floor. A slow machine may
 cross these limits and needs its own stage times before changing the case
 counts.
 

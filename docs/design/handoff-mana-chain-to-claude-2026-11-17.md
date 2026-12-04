@@ -1,5 +1,37 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Brainstorm-before-Ponder Bloom suspend trial (2026-12-04):**
+Branch `wip/wf-brainstorm-ponder-bloom-order`, source commit
+**`e86e81a4a`**, source tree `cd7b34b474ead15df2b88863e9d6ea6e7a3982d9`.
+Default-on `MTG_WF_BRAINSTORM_PONDER_BLOOM_ORDER` extends the existing
+searched Brainstorm→Ponder sibling to a trailing Lotus Bloom suspend on
+an exact two-source Needle + Skerry board with two visible Songs and no
+top tutor. Seed `30186796` T3 goes **2→0** APPLY-DROP-ORDER with plans
+82→85 and no oracle gap; shipped play remains T4 at digest
+`008e78425f595546`. A target-limited Release source rebuild took
+**3m28.10s**, recorded in the timing reference. Source-matched PGO is
+stamped to this source tree; its full build took **17m04.26s**. Log:
+`build/scratch/wf-bp-bloom-pgo-build.out`. Same-binary fitted games
+186000–190999 moved **69→67**: exactly the two seed `30186796` T3
+order flags removed, zero added. Oracle-on/off shipped play is
+byte-identical at average **4.2358**, digest `89c3200830fb365e`;
+search units were 118673866 off / 118674198 on. Independent
+181000–185999 games stayed **54→54** with byte-identical actionable
+signatures, zero gaps/caps, and identical shipped play at average
+**4.2110**, digest `2b7efe85179dfa88`; units were 121586540 off /
+121586561 on. The pooled `--both` gate completed **705 jobs** and
+**696 scenarios**: smoke **271 passed, zero failed**, regression **412
+passed, 22 known failed, zero new**. All 22 FAIL lines match the prior
+validated gate byte-for-byte. Strict replay of **1032** references had
+zero drift, divergence, enum gap, or contract failure. The all-worktree
+reference scan passed **345** checkouts/worktrees, and
+`test/check_gt_logs.py` found 1574 consistent entries. The regression
+unit target took **12s**, pooled game batch **21m08s**, and full tier wall
+**22m19s** while the reference scan also ran. Log:
+`build/scratch/wf-bp-bloom-regression.out`. Next: queue-head rebase,
+target-limited Release build and standalone smoke, then land and run
+fresh Worldfire games 191000–195999.
+
 **Fresh post-Tarn/Bloom Worldfire mana block (2026-12-04):**
 Official games **186000–190999** on landed source `c25e5d7e9`
 (source tree `9a6da0d51ae8`) found **69** issues: 47 APPLY-DROP,
