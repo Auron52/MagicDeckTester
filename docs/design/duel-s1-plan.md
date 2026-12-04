@@ -13,6 +13,31 @@ The USER, 2026-12-04, verbatim:
 > Possible true 1v1 will be the only real option and we may need to build it sooner rather than later even just to
 > determine that."
 
+USER rulings, 2026-12-04 ~12:55 UTC, verbatim:
+
+On duel blocks (scoping Q1):
+> "We should probably search blocks to an extent, but heuristically prune obvious cases."
+
+So `SearchBlocks` stays the default and `RulePlan` is NOT a standing exemption. A provider-side block-option PRUNE for
+obvious cases comes later (after the shared mulligan and the race-aware lookahead): it may restrict and order the
+declarations, never collapse them to one unbranched option. It is measured against unpruned `SearchBlocks` (cost, and per-game
+identity on the exp2 pairs): sound => default on; lossy => numbers to the USER. AMENDED by the USER, ~13:00 UTC,
+verbatim (this replaces an earlier "no block always stays an option"):
+> "There are some cases where blocking is obvious and we should prune the no block case as well. That doesn't always
+> need to be available. Cases that make it trickier are when you have pumps and such. In those cases no block should
+> always be available, but if the opponent has none of those and the block is safe we should do it."
+
+Design default (the coordinator's, to be flagged to the USER): "no block" is pruned only when (a) the block is SAFE
+(the blocker survives and nothing of the defender's is lost) and (b) no pump / combat trick can change it: the
+defender holds none, and the attacker cannot have one -- judged on PUBLIC information only (the attacker's open mana
+against every instant-speed pump / trick / flash in its decklist). Whenever a trick is possible, "no block" stays. A
+heuristic (lossy) prune: measured against unpruned SearchBlocks on the exp2 pairs, numbers to the USER.
+
+On what EE should do in real play (the anchor the duel's win rates are checked against):
+> "it should beat most creature decks, except insane ones like Breaching Dragonstorm. I would expect an over 50% winrate
+> at least against the decklists we currently have. Probably higher like 60% or so. Its weakness is decks that don't
+> need a board beyond lands to win, have significant removal for enchantments or counterspells."
+
 ## 1. Shape (what S1 is)
 
 Two decks, A and B. Each keeps its OWN `GameState` in which it is player 0, played by its own `AIEngine` +
@@ -177,3 +202,106 @@ A duel is an ordinary job (side A = the job's own `deck` / `profile` / `depth` /
    the provider "opponent creatures never block / worth 0" premises): audit + a projection-identity test.
 5. The projection-identity gate: with `channel: damage`, a duel reproduces each side's control-mode game.
 6. A driver + scorer (`scripts/duel_compare.py`): pairs from the control-mode cache, win share per deck, paired test.
+
+7. **INSTANT-SPEED RESPONSE WINDOW for the non-active side (named gap, 2026-12-04).** The USER, verbatim (~13:05 UTC):
+> "EE might lose to Cyclone, particularly if it can land Emrakul off the first cycle. However, Force of Vigor seems quite
+> good in that matchup as you can respond to the cycle."
+   S1 cannot model this: the channel applies between turns only and there is no mid-turn re-solve, so EE can never cast
+   Force of Vigor (pitch: exile a green card, instant) in RESPONSE to Cyclone's cycle trigger on Cyclone's own turn.
+   Design sketch (S2's response window, scoping 2.4): (a) the ACTIVE side's engine raises a WINDOW at named points --
+   a spell cast, a triggered ability put on the stack (Cyclone's cycle trigger), declare attackers, its end step --
+   via a hook like `DuelForceScope` (null outside a duel), passing the public description of the stack object and the
+   active state; (b) the driver hands the window to the OTHER side's thread, which projects the active side's public
+   state (plus the stack object as a target), enumerates {pass} + every legal instant-speed response it can pay for
+   (Force of Vigor's alternative cost included), resolves each on a copy and scores it with its race leaf (a searched
+   1-ply decision; "pass" always offered); (c) the chosen response crosses back as owner-side messages applied in the
+   active state BEFORE the stack object resolves (destroy the artifact / enchantment the trigger needs; a counter
+   removes the object), and the active side's committed line is dropped (a mid-turn re-solve; L4 in the results
+   doc). Cost: one enumeration per window per duel, cheap when the non-active side holds no instant (skip the window).
+   Needs: a stack-object descriptor in the hook, the pitch cost in the response enumerator, and the Cyclone cycle
+   trigger as a window point. Until then EE's Cyclone pairs are scored WITHOUT the response (disclosed).
+
+8. **Vexing Devil's choice belongs to the defender in a duel (named item, 2026-12-04).** The USER, verbatim (~13:10 UTC):
+> "Burn might be tough because there is no way to gain life. Those matchups are likely some of the worse ones, but
+> should sometimes be winnable by locking down whatever creatures are out. As a side note this is a case where we need
+> to let Vexing Devil through as a creature in the mid to late game."
+   Today the Devil's controller's state decides with the passive model (`VexingDevilOpponentTakesDamage`, SpellEffects.h;
+   USER-ruled 2026-11-17 for goldfish: take the 4 unless life is low). In a duel the choice is the OTHER side's: route it
+   through a duel hook (null outside a duel, goldfish unchanged) to the defender's policy, read from public facts in the
+   attacker's state (the defender's projections and life). Default per the USER: early take the 4; mid-to-late let it
+   through. Proposed concrete "mid-to-late" (to flag to the USER): the defender lets it through when it has a lock piece
+   or an answer to a 4/3 on its board (EE: Parallax Wave with a counter, Opalescence + a blocker of toughness >= 4 or
+   power >= 3; the hook runs in the Devil's controller's state, which holds only EE's public board, so an answer in
+   EE's hand is not seen unless the driver passes it across), OR round >= 4, OR taking 4 would put it at <= 8 life.
+   A real searched agent would search the choice (no-greedy rule): this is a provider-style default until the
+   response window (item 7) can search it.
+
+9. **Shock lands and fetch targets in a duel (named item, 2026-12-04).** The USER, verbatim (~13:15 UTC):
+   > "Burn is a case where the 'always get shockland' heuristic is often wrong. In that situation you often fetch basics or
+   > have the land enter tapped if you don't need it this turn."
+   (a) whenever own_death_live is true (the duel), shock pay vs tapped must be a SEARCHED option: prefer a generic
+   DeckProvider default keyed on own_death_live (`SearchesShockLandPay()`, DecisionProvider.h:5548; Blood Sun opts in,
+   EnchantedEveningProvider does not, so EE always pays the 2) over an EE-only override; if that changes any goldfish
+   digest (own_death_live is also armed in goldfish for some decks: fetch/shock decks at life 1, Prevent Damage), scope it
+   to the duel and say why; (b) in the duel the fetch target must offer a basic as well as Temple Garden
+   (`FetchLandSearchPickWidth` / `LandSearchFetchPickOrder`, DecisionProvider.h ~4503-4531), and the fetch's own 1 life
+   must be priced; (c) both only matter when the objective prices EE's life against the opponent's clock: the race
+   lookahead (plan 7.2) does (burn's attackers hit EE in the lookahead; burn SPELLS do not -- the opponent model never
+   casts, so vs a creature-light burn hand the life is still under-priced: a known gap). Acceptance test: vs burn, EE at
+   low life with no need for the second colour this turn fetches a basic or plays Temple Garden tapped. EE runs 4 Temple
+   Garden, 4 Windswept Heath, 4 Wooded Foothills.
+
+## 7. Second slice (2026-12-04, fourth agent): shared mulligan, race-aware lookahead
+
+### 7.1 Shared mulligan (L1; lossless)
+A side's mulligan (keep decisions + bottoming playouts) is a pure function of (deck, profile + variants, depth,
+budget, second main, arms / flags, starting life, seed, game index, forced play/draw, max_turns, work ceiling). The
+batch builds that key per side (`Job::duel_mull_key_a`: the job's canonical spec minus every non-play key and the
+duel block; side B: its resolved deck / profile / setting) and `RunDuel` computes the mulligan ONCE per key on a
+FRESH helper thread, stores the post-mulligan state, a copy of the engine that took it, the digest logger and the
+work meter, and copies them into every duel that names the same key. The side thread that plays the duel runs the
+goldfish setup (cheap) but never the mulligan, hit or miss, and clears its per-game caches before the first turn, so
+a duel that copies the mulligan is byte-identical to one that computed it, BY CONSTRUCTION. Against the first slice
+(mulligan on the side's own thread) the one difference is that the duel's turns no longer inherit the bottoming
+playouts' warm per-game caches (measured: section 7.3). Duel jobs carry `same_seed_inflight: 1`, so the scheduler
+parks the other duels of an EE seed while its first one computes the mulligan (it never waits: it runs other work).
+`"share_mulligan": false` restores the first slice's route. `[duel-cost] ... mull=computed|shared|own`.
+
+### 7.2 Race-aware lookahead (plan 6.1; `"race": "on"`, default OFF)
+Each side's search keeps its objective (earliest win; own death = no win, `own_death_live`). What changes is the
+LOOKAHEAD: at every notional opponent turn inside it (GameEngine's rollout opponent turn and TurnSolver's
+SimulateEndAndStartNextTurn, lockstep twins; never the real game, whose opponent attacks in its own state), a
+thread-local hook (`core/DuelHooks.h`, null outside a duel side thread) runs `duel::LookaheadOpponentCombat`:
+* the opponent's untap step (its projections untap);
+* OPPONENT MODEL: every untapped projected creature with power > 0 and no defender attacks (S0's "attacks with
+  everything"); its board does not grow (its hidden hand is not modelled; public information only);
+* OUR blocks: the same procedure the side really uses as a defender (`SearchBlocks`: every legal declaration resolved
+  by the real combat code and scored by the race leaf, complete when the side's budget is unlimited; or the rule /
+  none per the side's `blocks`), so the lookahead predicts our own future declaration with our own policy, not a
+  greedy guess;
+* the combat runs on a MIRRORED scratch state (the opponent's projections as player 0's attackers, our public board
+  baked as player 1's blockers) and is mapped back: our life, our creatures that died (destroyed in our state through
+  `ctrlinject::ApplyOwnerOp`, so dies triggers fire), the opponent's dead attackers (removed), its lifelink, and its
+  attackers TAPPED (they cannot block on our next turn: the race's real tempo).
+A line that lets the projected board kill us before our kill round therefore scores as no win, and removal (the
+Wave), blockers (Opalescence) and life gain against the opponent's attackers get their value. Soundness: no option is
+removed and no decision is collapsed (completeness at unlimited budget holds; "do nothing" is untouched); what changes
+is the OBJECTIVE's opponent model, so it is an approximation of the opponent, measured before adoption (default OFF).
+Known gaps: the opponent never develops in our lookahead (new creatures, burn, pump); all lines that die are equal
+(no "die later" tie-break); instant-speed Wave use in the opponent's combat is S2.
+`[duel-cost] ... la=<opponent combats resolved>/<our declarations scored>`.
+
+### 7.4 Block-option prune for obvious cases (NEXT; USER ruling 2026-12-04, section 1 above; not built yet)
+Where: a provider-side filter over `ctrlblock::EnumerateDeclarations`' list inside `duel::SearchBlocks` (and so in the
+race lookahead's own blocks), never a pick: it removes declarations, at least two stay unless only one is legal.
+What it removes (the coordinator's default, to be flagged to the USER): for an attacker A and a blocker B of the
+defender, the block "B blocks A" is SAFE when B survives A's damage (toughness > A's power, no deathtouch on A, A not a
+reflector / no damage trigger) and kills or at least stops A, and nothing else of the defender's is lost by it. When a
+SAFE block exists for A and NO TRICK IS POSSIBLE, every declaration leaving A unblocked is dropped. "No trick
+possible" is PUBLIC information only: the attacker's decklist (open lists) holds no instant-speed pump / trick / flash
+creature it could still have (cards not yet seen in public zones), OR its untapped mana cannot pay for any of them
+(pitch costs count as payable), AND the defender holds none of its own that would make not blocking better. Whenever a
+trick is possible, "no block" stays. A second, sound part: the cap at finite budget (kEnumerateCap = 64, fewest
+blockers first) should be applied AFTER the prune, so the freed room goes to multi-blocks a big Opalescence board
+needs. Gate: pooled re-run of the exp2 pairs with the prune on vs off (same binary): cost per duel, the share of
+declarations removed, and per-game identity (a lossy prune changes games: count them, look at each that flips).

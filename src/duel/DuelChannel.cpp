@@ -337,6 +337,85 @@ ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx
     return cands[static_cast<std::size_t>(best)];
 }
 
+bool LookaheadOpponentCombat(GameState& s)
+{
+    // Its untap step.
+    bool any_attacker = false;
+    for (Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != 1) { continue; }
+        p.tapped = false;
+        if (CreatureNow(p) && !p.card.HasKeyword(Keyword::Defender) && CombatPowerOf(p, s) > 0) { any_attacker = true; }
+    }
+    if (!any_attacker) { return true; }
+    // The mirrored scratch state: the opponent's projections as player 0, our public board baked as player 1. Our
+    // projections get a second offset so their numbers cannot collide with the opponent's (both are kProjBase + n).
+    constexpr int kMirror = 100000;
+    GameState t;
+    t.active_player_index = 0;
+    t.turn_number = s.turn_number;
+    t.ctrl_block = static_cast<std::uint8_t>(1 + static_cast<int>(ctrlblock::Policy::Rule));
+    t.players[0].life = s.players[1].life;
+    t.players[0].poison_counters = s.players[1].poison_counters;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != 1) { continue; }
+        Permanent q = p;
+        q.controller_index = 0;
+        q.owner_index = 0;
+        q.damage = 0;
+        t.battlefield.push_back(std::move(q));
+    }
+    PublicView mine = Snapshot(s);
+    std::vector<int> my_creatures;   // our card numbers of every creature we put in
+    for (PubPerm& pp : mine.perms)
+    {
+        if (CreatureNow(pp.perm)) { my_creatures.push_back(OwnerNumber(pp.perm.card.m_number)); }
+        pp.perm.card.m_number += kMirror;
+    }
+    Project(t, mine);
+    std::vector<int> atk;
+    for (int i = 0; i < static_cast<int>(t.battlefield.size()); ++i)
+    {
+        const Permanent& p = t.battlefield[static_cast<std::size_t>(i)];
+        if (p.controller_index == 0 && !p.tapped && CreatureNow(p) && !p.card.HasKeyword(Keyword::Defender)
+            && CombatPowerOf(p, t) > 0)
+        { atk.push_back(i); }
+    }
+    LookaheadCfg& cfg = t_lookahead;
+    ++cfg.calls;
+    ctrlblock::Plan plan{ std::vector<std::vector<int>>(atk.size()) };
+    if (cfg.blocks == Blocks::Rule) { plan = ctrlblock::RulePlan(t, atk); }
+    else if (cfg.blocks == Blocks::Searched)
+    {
+        BlockSearchStats bs;
+        plan = SearchBlocks(t, atk, /*exalted_bonus=*/0, static_cast<int>(atk.size()), cfg.unlimited, nullptr, &bs);
+        cfg.cands += bs.cands;
+    }
+    {
+        RevealLogPause pause;
+        ctrlblock::ForcePlanForTest(&plan);
+        ResolveCombatDamage(t, atk, /*exalted_bonus=*/0, /*collect_descs=*/false, static_cast<int>(atk.size()));
+        ctrlblock::ForcePlanForTest(nullptr);
+    }
+    // Map the result back into our state.
+    s.players[0].life = t.players[1].life;
+    s.players[0].poison_counters = t.players[1].poison_counters;
+    s.players[1].life = t.players[0].life;
+    for (int i = static_cast<int>(s.battlefield.size()) - 1; i >= 0; --i)
+    {
+        Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+        if (p.controller_index != 1) { continue; }
+        const int ti = FindBf(t, p.card.m_number);
+        if (ti < 0) { s.battlefield.erase(s.battlefield.begin() + i); continue; }   // it died attacking
+        p.tapped = t.battlefield[static_cast<std::size_t>(ti)].tapped;
+    }
+    std::vector<int> died;
+    for (int n : my_creatures) { if (FindBf(t, kProjBase + kMirror + n) < 0) { died.push_back(n); } }
+    if (!died.empty()) { ctrlinject::ApplyOwnerOp(s, ctrlinject::OwnerOp::Destroy, died); }
+    return !s.players[0].HasLost();
+}
+
 void PrepareDuelState(GameState& s)
 {
     Player& opp = s.players[1];

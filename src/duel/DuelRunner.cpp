@@ -2,9 +2,12 @@
 #include "DuelRunner.h"
 #include "../ai/AIEngine.h"
 #include "../ai/GameWorkMeter.h"
+#include "../ai/TurnSolver.h"
+#include "../ai/Dominance.h"
 #include "../core/GameEngine.h"
 #include "../core/GameLogger.h"
 #include "../core/GameSetup.h"
+#include "../core/DuelHooks.h"
 #include "../core/SpellEffects.h"
 #include "../runner/GoldFishRunner.h"
 #include <condition_variable>
@@ -15,6 +18,8 @@
 #include <optional>
 #include <thread>
 #include <algorithm>
+#include <memory>
+#include <unordered_map>
 #if !defined(_WIN32)
 #include <time.h>
 #endif
@@ -149,6 +154,9 @@ struct Side
     Bucket fresh, live, skippable;
     long long setup_cpu_us = 0;
     std::string hand;
+    int mull = 0;
+    long long mull_cpu_us = 0;
+    long long la_calls = 0, la_cands = 0;   // CPU of a shared mulligan this duel computed on the helper thread
     std::string last_foreign_sig;   // this side's view of the other at the end of its last turn
     bool msgs_since_turn = false;
     bool last_block_deviated = false;
@@ -196,6 +204,80 @@ std::string ForeignSig(const GameState& s)
     return out;
 }
 
+// SHARED MULLIGAN (L1). One entry per share key: the post-mulligan state, the engine that took it (copied, so every
+// member the mulligan set -- kept hand, bottomed cards, mulligan count, pins, the leaf cache -- comes along), the
+// digest logger, and the work meter. Computed on a FRESH helper thread whether or not anybody shares it, so the side
+// thread that plays the duel is in the same state on a hit as on a miss: it ran the goldfish setup (cheap: its
+// thread-local side effects are kept) and never the mulligan, and its per-game caches are cleared before the first
+// turn. That makes a shared duel byte-identical to an unshared one BY CONSTRUCTION; against the first slice (the
+// mulligan on the side's own thread) the only difference is that the duel's turns no longer inherit the bottoming
+// playouts' warm per-game caches. Entries live for the process (a few hundred per experiment, each one game state +
+// one engine). A second duel that finds its key still being computed computes its own copy rather than wait (the
+// batch's same_seed_inflight keeps that rare); the two results are identical, the first one published wins.
+struct MullEntry
+{
+    GameState st;                        // after the mulligan, before PrepareDuelState
+    std::optional<AIEngine> ai;          // the engine that took the mulligan (logger detached)
+    GameLogger log{ /*digest_only=*/true };
+    long long used = 0;                  // gamework units spent by the mulligan
+    bool abandoned = false;
+    gamework::Cause cause = gamework::Cause::kNone;
+    long long cpu_us = 0;                // what computing it cost
+};
+std::mutex g_mull_mx;
+std::unordered_map<std::string, std::shared_ptr<const MullEntry>> g_mull_cache;
+
+// The profile pointers AIEngine::HandleMulligan stamps first (keep in lockstep with it): a state copied out of the
+// shared entry is re-pointed at this duel's profile object, whose content is the mulligan engine's own (the engine is
+// built from *c.profile and holds a copy of it).
+void AttachProfile(GameState& st, const MulliganProfile& p)
+{
+    st.m_required_pieces = &p.required_pieces;
+    st.m_discard_protect = p.discard_protect;
+    st.m_card_scores     = p.card_scores.empty() ? nullptr : &p.card_scores;
+    st.m_evaluator       = p.eval_model.empty() ? nullptr : &p.eval_model;
+    st.m_value_model     = p.value_model.empty() ? nullptr : &p.value_model;
+    st.m_model_feat_mask = dominance::ModelFeatureMask(st.m_evaluator) | dominance::ModelFeatureMask(st.m_value_model);
+}
+
+std::shared_ptr<const MullEntry> ComputeMulligan(const SideConfig& c, int gi, int force_play, int max_turns,
+                                                 long long abandon_units)
+{
+    auto e = std::make_shared<MullEntry>();
+    SideThread m;   // fresh: nothing the mulligan leaves in its thread-locals can reach a duel
+    m.Run([&]
+    {
+        const long long c0 = ThisThreadCpuUs();
+        InstallThreadSettings(c);
+        const int sgi = c.game_index >= 0 ? c.game_index : gi;
+        GameState st = GoldFishRunner::SetupGame(*c.deck, c.seed, sgi);
+        GoldFishRunner::PopulateOpponentSpawns(st, sgi);
+        if (force_play >= 0) { st.on_the_play = force_play != 0; }
+        {
+            AIEngine ai(*c.profile, c.depth, c.budget_ms);
+            ai.SetSearchPostCombat(c.second_main);
+            GameEngine eng(ai);
+            GameLogger lg{ /*digest_only=*/true };
+            lg.StartGame(std::string(), sgi, std::string(), c.seed, {});
+            eng.SetLogger(&lg);
+            gamework::Begin(abandon_units);
+            eng.BeginDuelGame(st, max_turns);
+            e->used = gamework::Used();
+            e->abandoned = gamework::Abandoned();
+            e->cause = gamework::t_cause;
+            gamework::End();
+            eng.SetLogger(nullptr);
+            e->ai.emplace(ai);
+            e->ai->SetLogger(nullptr);
+            e->log = lg;
+        }
+        AttachProfile(st, *c.profile);   // the stored state points at the profile object, not the dead engine
+        e->st = std::move(st);
+        e->cpu_us = ThisThreadCpuUs() - c0;
+    });
+    return e;
+}
+
 int ViewLife(const Side& x)
 {
     return x.cfg->life_taken_only ? static_cast<int>(x.start_life - x.dmg_in) : x.st.players[0].life;
@@ -240,19 +322,67 @@ DuelResult RunDuel(const DuelConfig& cfg)
     res.parity_forced = (cfg.a.seed % 2) == (cfg.b.seed % 2);
     setup(B, res.a_on_play ? 0 : 1);
 
-    auto begin = [&](Side& x)
+    auto begin = [&](Side& x, int force_play)
     {
+        const SideConfig& c = *x.cfg;
+        std::shared_ptr<const MullEntry> e;
+        long long computed_cpu = 0;
+        if (!c.share_key.empty())
+        {
+            const std::string key = c.share_key + "|play=" + std::to_string(force_play);
+            {
+                std::lock_guard<std::mutex> lk(g_mull_mx);
+                auto it = g_mull_cache.find(key);
+                if (it != g_mull_cache.end()) { e = it->second; x.mull = 2; }
+            }
+            if (!e)
+            {
+                e = ComputeMulligan(c, gi, force_play, cfg.max_turns, cfg.abandon_units);
+                computed_cpu = e->cpu_us;
+                x.mull = 1;
+                std::lock_guard<std::mutex> lk(g_mull_mx);
+                g_mull_cache.emplace(key, e);   // a concurrent identical entry may already be there: keep it
+            }
+        }
         x.thread.Run([&]
         {
-            x.engine->BeginDuelGame(x.st, cfg.max_turns);   // the mulligan, on the goldfish state
+            if (e)
+            {
+                // The side thread ran the goldfish setup (setup() above) but not the mulligan: take the shared result.
+                x.engine.reset();
+                x.st = e->st;
+                x.ai.emplace(*e->ai);
+                AttachProfile(x.st, *c.profile);
+                x.engine.emplace(*x.ai);
+                x.log = e->log;
+                x.engine->SetLogger(&x.log);
+                gamework::t_used = e->used;
+                gamework::t_abandoned = e->abandoned;
+                gamework::t_cause = e->cause;
+                TurnSolver::ClearPerGameCaches();   // the duel starts from cold per-game caches, hit or miss
+            }
+            else
+            {
+                x.engine->BeginDuelGame(x.st, cfg.max_turns);   // the mulligan, on the goldfish state
+            }
             for (const Card& h : x.st.players[0].hand) { x.hand += (x.hand.empty() ? "" : ",") + std::to_string(h.m_number); }
             PrepareDuelState(x.st);
             x.start_life = x.st.players[0].life;
-            x.setup_cpu_us = ThisThreadCpuUs();
+            if (c.race)
+            {
+                // After the mulligan (its bottoming playouts are goldfish games): from here on, this thread's
+                // lookahead lets the projected opponent attack.
+                t_lookahead = LookaheadCfg{};
+                t_lookahead.unlimited = c.budget_ms == 0;
+                t_lookahead.blocks = c.blocks;
+                duelhook::t_opp_combat = &LookaheadOpponentCombat;
+            }
+            x.setup_cpu_us = ThisThreadCpuUs() + computed_cpu;
+            x.mull_cpu_us = computed_cpu;
         });
     };
-    begin(A);
-    begin(B);
+    begin(A, -1);
+    begin(B, res.a_on_play ? 0 : 1);
 
     Side& first  = res.a_on_play ? A : B;
     Side& second = res.a_on_play ? B : A;
@@ -265,7 +395,11 @@ DuelResult RunDuel(const DuelConfig& cfg)
             x.abandoned = x.abandoned || gamework::Abandoned();
             gamework::End();
             x.engine->SetLogger(nullptr);
-            x.cpu_us = ThisThreadCpuUs();   // the side thread lives for this duel only: its whole CPU is the side's
+            x.la_calls = t_lookahead.calls;
+            x.la_cands = t_lookahead.cands;
+            duelhook::t_opp_combat = nullptr;
+            t_lookahead = LookaheadCfg{};
+            x.cpu_us = ThisThreadCpuUs() + x.mull_cpu_us;   // the side thread lives for this duel only: its whole CPU is the side's
         });
     };
     int round = 0;
@@ -377,6 +511,9 @@ DuelResult RunDuel(const DuelConfig& cfg)
         c.skip_n = x.skippable.n; c.skip_units = x.skippable.units; c.skip_cpu_us = x.skippable.cpu_us;
         c.setup_cpu_us = x.setup_cpu_us;
         c.hand = x.hand;
+        c.mull = x.mull;
+        c.la_calls = x.la_calls;
+        c.la_cands = x.la_cands;
         c.blk_calls = x.block.calls; c.blk_cands = x.block.cands; c.blk_cpu_us = x.block.cpu_us;   // as DEFENDER
     }
     res.abandoned = res.abandoned || A.abandoned || B.abandoned;

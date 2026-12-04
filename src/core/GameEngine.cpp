@@ -8,6 +8,7 @@
 #include "../ai/AIEngine.h"
 #include "../ai/Combat.h"
 #include "../ai/Blocking.h"   // DuelForceScope (duel mode only; inert elsewhere)
+#include "DuelHooks.h"         // the duel's race-aware lookahead (null outside a duel side thread)
 #include "../ai/EngineFlags.h"   // M2FixpointEnabled (the second-main fixpoint re-entry loop)
 #include "../ai/DecisionProviders.h"   // M2FixModeFor -- the per-deck fixpoint resolver
 #include "../ai/ManaPayment.h"  // upkeep instant tutor affordability
@@ -360,6 +361,11 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         opponentdeck::EndOfTurnDraw(state);
         if (!state.opponent_decked) { DrawHowlingMineCards(state, 1 - state.active_player_index); }
         if (!state.opponent_decked) { ResolvePassiveOpponentLandTurn(state); }
+        // DUEL (docs/design/duel-s1-plan.md 6.1): inside a duel side's LOOKAHEAD (a rollout on this engine; never the
+        // real game, whose opponent attacks in its own state), the projected opponent attacks. Null everywhere else.
+        // Lockstep twin: SimulateEndAndStartNextTurn's opponent_turn.
+        if (duelhook::t_opp_combat != nullptr && m_ai.InRolloutForCtrlInject() && !duelhook::t_opp_combat(state))
+        { return; }
         // ...and Maze's End's off-main WIN after a Burgeoning put on their turn (F1 defect 4; rollout twin).
         TryOffMainAltWinActivation(state);
         // Parallax Wave + Opalescence at the OPPONENT's end step (USER ruling 7, the deck default; lock cluster step 4):

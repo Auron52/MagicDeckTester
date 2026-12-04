@@ -110,6 +110,30 @@ struct BlockSearchStats
 ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
                              bool unlimited, std::string* info = nullptr, BlockSearchStats* stats = nullptr);
 
+// RACE-AWARE LOOKAHEAD (plan 6.1; the duel's "race" option, default off). A side's own search keeps its objective (the
+// earliest win, own death = no win), but inside its LOOKAHEAD the projected opponent now attacks at each of its
+// notional turns, so a line that lets the opponent's board kill us before our kill round scores as no win, and
+// removal, blockers and life gain on the opponent's attackers get their value. The OPPONENT MODEL (inside our
+// lookahead only, public information only): at its untap step every one of its permanents untaps; every untapped
+// creature with power > 0 and no defender attacks (the S0 "attacks with everything" policy); its board does not grow
+// (its hidden hand is not modelled). OUR blocks there are declared by the same procedure the side really uses as a
+// defender (`blocks`: SearchBlocks -- every legal declaration resolved and scored by the race leaf, complete when
+// `unlimited` -- or the rule, or none), so the lookahead predicts our own future declaration with our own policy.
+// The combat is resolved by the real combat code on a MIRRORED scratch state (the opponent's projections as player
+// 0's attackers, our public board baked as player 1's blockers); its result is mapped back: our life, our creatures
+// that died (destroyed in our state, so their dies triggers fire), the opponent's attackers that died (removed), its
+// lifelink, and its attackers tapped (they cannot block on our next turn).
+struct LookaheadCfg
+{
+    bool unlimited = false;            // our budget is unlimited: the block enumeration is complete
+    Blocks blocks = Blocks::Searched;  // how we declare blocks (the side's own `blocks` setting)
+    long long calls = 0;               // instrumentation: combats resolved / block declarations scored
+    long long cands = 0;
+};
+inline thread_local LookaheadCfg t_lookahead;
+// The hook (core/DuelHooks.h): false iff player 0 lost in the combat.
+bool LookaheadOpponentCombat(GameState& s);
+
 // Prepare a freshly set-up goldfish state for a duel (3.3): the pool opponent's library and hand removed, its land
 // turn and spawns off, our own death live, blocking armed (the attacker's lookahead models the defender with RulePlan).
 void PrepareDuelState(GameState& s);

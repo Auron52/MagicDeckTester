@@ -20,6 +20,16 @@ Arms (side A = Enchanted Evening, side B = the gauntlet deck; plan section 3.7 m
   Bnr   B without the gauntlet's removal / bounce / tap on EE (its channel carries damage only; blocks stay).
   Brule B with RulePlan blocks on both sides instead of searched ones (the USER's open question, scoping Q1). Only
         on the first `--rule-pairs` pairs of each deck.
+  R     B with the RACE-AWARE lookahead on both sides (plan 6.1): inside each side's search the projected opponent
+        attacks at its notional turns (DuelChannel.h LookaheadOpponentCombat).
+  Ra    B with the race-aware lookahead on EE's side only.
+  Bnk   B with the GAUNTLET deck's keep table detached (exh_profile "none": it mulligans like EE, which has none);
+        only on the decks named by --nk-decks. B vs Bnk sizes what a keep table is worth in a duel (USER 2026-12-04:
+        EE "will be punished by its lack of a profile").
+
+Duel jobs carry "same_seed_inflight": 1 (one duel per EE seed in flight) so the shared mulligan (L1) is computed once
+per seed and copied into the others; `--no-share` turns the sharing off ("share_mulligan": false) and `--no-solo`
+leaves the solo goldfish games out (a re-run that compares against an earlier run's solo games).
 
 A duel pair is a race WIN for EE iff side A wins by round H (the control horizon, 12), the same event control mode's
 race_win scores. "win15" (by the duel's max_turns, 15) is reported beside it.
@@ -53,6 +63,9 @@ ARMS = {
     "Bnb": {"b_blocks": "none"},
     "Bnr": {"b_channel": "damage"},
     "Brule": {"blocks": "rule"},
+    "R": {"race": "on"},
+    "Ra": {"a_race": "on"},
+    "Bnk": {"exh_profile": "none"},
 }
 CENSUS = "destroy:1-15:land:999;destroy:1-15:creature:999;discard:1-15:card:999;tap:1-15:land:999;tap:1-15:creature:999"
 EE_LOG_CARDS = {
@@ -66,10 +79,10 @@ EE_LOG_CARDS = {
     "Sterling Grove": ["lock_piece", "blocker"]}
 
 
-def load(cm):
+def load(cm, decks=DECKS):
     res = json.load(open(os.path.join(cm, "logs/control-mode/ee-v2-d-results.json")))
     base = {}
-    for d in DECKS:
+    for d in decks:
         base[d] = json.load(open(os.path.join(cm, "logs/control-mode/baseline40-v4", d + ".json")))
     return res, base
 
@@ -98,18 +111,18 @@ def sample_pairs(res, decks, n, seed):
 
 
 def cmd_make(a):
-    res, base = load(a.control_mode)
     decks = a.decks.split(",") if a.decks else DECKS
+    res, base = load(a.control_mode, decks)
     arms = a.arms.split(",")
     pairs = sample_pairs(res, decks, a.pairs, a.sample_seed)
     jobs = []
     # The solo games first (LPT: the EE games are the long ones). ONE JOB PER GAME, so the batch's per-job cpu line
     # is the per-game cost the duel on the same seeds is compared with.
-    for eg in sorted({p["ee_game"] for p in pairs}):
+    for eg in ([] if a.no_solo else sorted({p["ee_game"] for p in pairs})):
         jobs.append({"name": "solo__ee__e%03d" % eg, "deck": EE_DECK, "profile": EE_PROFILE, "games": 1,
                      "seed": EE_SEED + eg, "game_index": eg, "max_turns": MAX_TURNS, "ctrl_log_cards": EE_LOG_CARDS,
                      "weight": 9000000})
-    for d in decks:
+    for d in ([] if a.no_solo else decks):
         b = base[d]
         for gi in sorted({p["g_gi"] for p in pairs if p["deck"] == d}):
             jobs.append({"name": "solo__%s__g%02d" % (d, gi), "deck": b["deck_file"], "profile": b["profile"],
@@ -125,12 +138,19 @@ def cmd_make(a):
         for arm in arms:
             if arm == "Brule" and i >= a.rule_pairs:
                 continue
+            if arm == "Bnk" and d not in (a.nk_decks.split(",") if a.nk_decks else []):
+                continue
             duel = {"deck": b["deck_file"], "profile": b["profile"], "seed": p["g_seed"], "game_index": p["g_gi"],
                     "budget_ms": b["stamp"]["budget_ms"]}
             duel.update(ARMS[arm])
-            jobs.append({"name": "%s__%s__e%03d_g%02d" % (arm, d, p["ee_game"], p["g_gi"]), "deck": EE_DECK,
-                         "profile": EE_PROFILE, "games": 1, "seed": p["ee_seed"], "game_index": p["ee_game"],
-                         "max_turns": MAX_TURNS, "duel": duel, "weight": 40000})
+            if a.no_share:
+                duel["share_mulligan"] = False
+            job = {"name": "%s__%s__e%03d_g%02d" % (arm, d, p["ee_game"], p["g_gi"]), "deck": EE_DECK,
+                   "profile": EE_PROFILE, "games": 1, "seed": p["ee_seed"], "game_index": p["ee_game"],
+                   "max_turns": MAX_TURNS, "duel": duel, "weight": 40000}
+            if not a.no_share:
+                job["same_seed_inflight"] = 1
+            jobs.append(job)
     os.makedirs(a.outdir, exist_ok=True)
     json.dump({"jobs": jobs}, open(os.path.join(a.outdir, "manifest.json"), "w"), indent=0)
     json.dump({"pairs": pairs, "arms": arms, "rule_pairs": a.rule_pairs, "sample_seed": a.sample_seed,
@@ -152,6 +172,9 @@ def main():
     m.add_argument("--arms", default="A,B,Bnb,Bnr,Brule")
     m.add_argument("--rule-pairs", type=int, default=50)
     m.add_argument("--sample-seed", type=int, default=20261204)
+    m.add_argument("--no-solo", action="store_true")
+    m.add_argument("--no-share", action="store_true")
+    m.add_argument("--nk-decks", default="", help="decks that also get the Bnk arm (keep table detached)")
     r = sub.add_parser("report")
     r.add_argument("outdir")
     r.add_argument("--json", default="")

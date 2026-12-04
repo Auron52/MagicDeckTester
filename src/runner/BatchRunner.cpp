@@ -226,7 +226,9 @@ struct Job
     struct DuelSpec
     {
         Decklist         deck;
+        std::string      deck_path;
         std::string      profile_path;
+        std::string      exh_profile;   // "exh_profile" for side B: "" shipped keep table, "none" = no keep table, else a path
         int              depth       = 0;
         int              budget_ms   = 0;
         uint64_t         seed        = 0;
@@ -236,8 +238,13 @@ struct Job
         duel::Channel    a_channel = duel::Channel::Full, b_channel = duel::Channel::Full;
         bool             a_life_taken = false, b_life_taken = false;   // "a_life" / "b_life": "real" | "taken"
         bool             log = false;
+        bool             a_race = false, b_race = false;   // "race" / "a_race" / "b_race": "on" | "off" (default off)
+        bool             share_mulligan = true;   // "share_mulligan": false = the mulligan on each duel's own side thread
     };
     std::optional<DuelSpec> duel;
+    // SHARED MULLIGAN key of side A (duel jobs only): this job's canonical spec minus every key that cannot change
+    // how side A plays (the play-identity dump below, plus "duel" and "ctrl_log_cards"). Empty = never shared.
+    std::string     duel_mull_key_a;
     bool            legacy_shared_shuffle_ordinal = false; // reference recorded before the opponent's own shuffle ordinal
     int             depth               = 0;
     int             budget_ms           = 0;
@@ -1143,11 +1150,13 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         Job::DuelSpec ds;
         const std::filesystem::path bdeck = dj["deck"].get<std::string>();
         ds.deck = DeckLoader::LoadFromFile(bdeck);
+        ds.deck_path = bdeck.lexically_normal().string();
         std::filesystem::path bprof = dj.value("profile", std::string());
         if (bprof.empty()) { bprof = bdeck.parent_path() / (bdeck.stem().string() + ".profile.json"); }
         ds.profile_path = bprof.string();
+        ds.exh_profile = dj.value("exh_profile", std::string());
         {
-            const std::shared_ptr<const MulliganProfile> bp = cache.get(ds.profile_path);   // load + validate at parse
+            const std::shared_ptr<const MulliganProfile> bp = cache.get(ds.profile_path, std::string(), ds.exh_profile);   // load + validate at parse
             const PlaySettings bps = ResolvePlaySettings(*bp, dj.contains("depth") ? dj["depth"].get<int>() : -1,
                                                          dj.contains("budget_ms") ? dj["budget_ms"].get<int>() : -1,
                                                          dj.value("ignore_play_profile",
@@ -1188,6 +1197,16 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         ds.a_life_taken = life(dj.value("a_life", std::string("real")));
         ds.b_life_taken = life(dj.value("b_life", std::string("real")));
         ds.log = dj.value("log", false);
+        ds.share_mulligan = dj.value("share_mulligan", true);
+        auto race = [&](const std::string& v)
+        {
+            if (v == "on")  { return true; }
+            if (v == "off") { return false; }
+            throw std::runtime_error("manifest job \"" + j.name + "\": duel race must be on / off, not \"" + v + "\"");
+        };
+        const std::string rc = dj.value("race", std::string("off"));
+        ds.a_race = race(dj.value("a_race", rc));
+        ds.b_race = race(dj.value("b_race", rc));
         if (j.max_turns == 8 && !jspec.contains("max_turns")) { j.max_turns = 15; }   // the duel's horizon (plan 3.7)
         j.duel = std::move(ds);
     }
@@ -1202,6 +1221,13 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         json spec = jspec;
         if (spec.is_object()) { for (const char* k : kNonPlay) { spec.erase(k); } }
         uint64_t h = batchpartial::Fnv1a(spec.dump());
+        if (j.duel && j.duel->share_mulligan && spec.is_object())
+        {
+            json a = spec;
+            a.erase("duel");
+            a.erase("ctrl_log_cards");
+            j.duel_mull_key_a = "A|" + a.dump();
+        }
         // Every FILE the entry names (deck, profile, value_profile, ...) by size + mtime as well as by
         // path, so a model regenerated in place between a kill and its resume cannot lend the old
         // games to the new one. Conservative by design: a touched file only costs a replay.
@@ -2761,12 +2787,19 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.a.blocks = ds.a_blocks;
                     dc.a.channel = ds.a_channel;
                     dc.a.life_taken_only = ds.a_life_taken;
+                    dc.a.race = ds.a_race;
                     dc.a.arm = job.arm;
                     dc.a.flags = job.flags;
                     dc.a.starting_life = job.starting_life;
+                    if (!job.duel_mull_key_a.empty())
+                    {
+                        dc.a.share_key = job.duel_mull_key_a + "|seed=" + std::to_string(dc.a.seed) + "|gi="
+                                       + std::to_string(global_gi) + "|mt=" + std::to_string(job.max_turns)
+                                       + "|ab=" + std::to_string(job.abandon_units);
+                    }
                     dc.b.name = "B";
                     dc.b.deck = &ds.deck;
-                    dc.b.profile = profile_cache.get(ds.profile_path);
+                    dc.b.profile = profile_cache.get(ds.profile_path, std::string(), ds.exh_profile);
                     dc.b.depth = ds.depth;
                     dc.b.budget_ms = ds.budget_ms;
                     dc.b.second_main = ds.second_main;
@@ -2775,7 +2808,18 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.b.blocks = ds.b_blocks;
                     dc.b.channel = ds.b_channel;
                     dc.b.life_taken_only = ds.b_life_taken;
+                    dc.b.race = ds.b_race;
                     dc.b.starting_life = job.starting_life;
+                    if (ds.share_mulligan)
+                    {
+                        // Side B plays with the default arms (no flags block), so its mulligan is a function of these.
+                        dc.b.share_key = "B|" + ds.deck_path + "|" + ds.profile_path + "|exh=" + ds.exh_profile
+                                       + "|d=" + std::to_string(ds.depth)
+                                       + "|b=" + std::to_string(ds.budget_ms) + "|sm=" + std::to_string(ds.second_main)
+                                       + "|sl=" + std::to_string(job.starting_life) + "|seed=" + std::to_string(dc.b.seed)
+                                       + "|gi=" + std::to_string(dc.b.game_index >= 0 ? dc.b.game_index : global_gi)
+                                       + "|mt=" + std::to_string(job.max_turns) + "|ab=" + std::to_string(job.abandon_units);
+                    }
                     dc.game_index = global_gi;
                     dc.max_turns = job.max_turns;
                     dc.abandon_units = job.abandon_units;
@@ -2801,11 +2845,12 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                         const duel::DuelResult::SideCost& c = sd == 0 ? dr.a_cost : dr.b_cost;
                         std::fprintf(stderr,
                                      "[duel-cost] job=%s gi=%d side=%s setup_cpu_ms=%lld fresh=%d/%lld/%lld "
-                                     "live=%d/%lld/%lld skippable=%d/%lld/%lld blk=%d/%lld/%lld hand=%s\n",
+                                     "live=%d/%lld/%lld skippable=%d/%lld/%lld blk=%d/%lld/%lld hand=%s mull=%s la=%lld/%lld\n",
                                      job.name.c_str(), global_gi, sd == 0 ? "A" : "B", c.setup_cpu_us / 1000,
                                      c.fresh_n, c.fresh_units, c.fresh_cpu_us / 1000, c.live_n, c.live_units,
                                      c.live_cpu_us / 1000, c.skip_n, c.skip_units, c.skip_cpu_us / 1000,
-                                     c.blk_calls, c.blk_cands, c.blk_cpu_us / 1000, c.hand.c_str());
+                                     c.blk_calls, c.blk_cands, c.blk_cpu_us / 1000, c.hand.c_str(),
+                                     c.mull == 2 ? "shared" : c.mull == 1 ? "computed" : "own", c.la_calls, c.la_cands);
                     }
                     std::fflush(stderr);
                 }

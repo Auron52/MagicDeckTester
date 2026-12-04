@@ -32,6 +32,14 @@ struct SideConfig
     heurarm::Arm flags = heurarm::Unset();
     int starting_life = -1;
     int game_index = -1;                               // this side's game index for SetupGame (-1 = the duel's)
+    // SHARED MULLIGAN (L1, docs/design/duel-s1-results.md 4.2). Non-empty = this side's mulligan is a pure function of
+    // this key (deck, profile, settings, arms, seed, game index, max_turns, work ceiling; RunDuel appends the forced
+    // play/draw) and is computed ONCE per process, on a fresh helper thread, then copied into every duel that names
+    // the same key. Empty = the mulligan runs on the side's own thread (the first slice's route).
+    std::string share_key;
+    // RACE-AWARE LOOKAHEAD (plan 6.1; DuelChannel.h LookaheadOpponentCombat): the projected opponent attacks inside this
+    // side's lookahead. Default off (an opponent model: measured before adoption).
+    bool race = false;
 };
 
 struct DuelConfig
@@ -71,6 +79,8 @@ struct DuelResult
         int blk_calls = 0;
         long long blk_cands = 0, blk_cpu_us = 0;
         std::string hand;   // the kept opening hand's card numbers (the pairing check against the solo game)
+        long long la_calls = 0, la_cands = 0;   // race lookahead: opponent combats resolved / our declarations scored
+        int mull = 0;       // 0 own thread (no share key), 1 computed here and published, 2 copied from the shared cache
     };
     SideCost a_cost, b_cost;
 };
