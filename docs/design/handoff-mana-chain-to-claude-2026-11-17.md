@@ -1,5 +1,21 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh post-oracle-cover Worldfire block (2026-12-04):**
+The queue-head source `src` tree is
+`89e1b68b55f8dcebfbca2bf1e2eb13ef7f13bc81`; source-matched PGO
+completed. Official games **206000–210999** found **61** issues:
+**45 APPLY-DROP**, **16 APPLY-DROP-ORDER**, **zero ORACLE-GAP**, zero
+caps, and zero unmodeled issues. Oracle-on/off shipped play is
+byte-identical. This is a fresh seed block, not a count comparison with
+the prior 38. The largest signatures are seed `30208342` T4 (four
+Seething Song drops behind Song + Ponder + Brainstorm + Halberdier +
+Bloom suspend on Bazaar + Bloom) and seed `30210792` T4 (four Brainstorm
+drops behind Ponder on triple Needle + Bloom). Start with a narrow
+same-seed repro of `30208342` and inspect whether a cast order or early
+Bloom-blue/red bank exposes the oracle's payable line. Report:
+`logs/mana_clean/codex-worldfire-post-early-multi-20261204/report.md`;
+ledger: `test/mana_clean.json`; next official block **211000–215999**.
+
 **Fresh post-landing Worldfire block (2026-12-04):**
 Source-matched PGO built from landed `src` tree
 `428e3b43265989523314fc734b21aade031cdd30`. Official games
