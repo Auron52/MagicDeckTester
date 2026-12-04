@@ -1231,6 +1231,16 @@ Giving, Stuffy Doll) and no EE arm is re-run for it.
   attrition" count loses an attacker exactly when the rule's gang kills it.
 * Gated exactly like the rest of the rule (`ctrl_block != 0`). The real game's `[ctrl-inject]` block line gains
   `multi` (attackers blocked by two or more).
+* **Census (2026-12-04; arm (a): rule + hold, cap none, bodies; v4 frozen binary vs `90b03b00b`).** 60 EE games x 10
+  gauntlet seeds (Hinata 20 EE games: the Release gang binary costs ~2x per game); 5,061 paired cells. Units: ctrl_block
+  51/51, full suite 4,425/4,425. Goldfish (ctrl_block 0): 275 / 275 games identical. Gang blocks fire in **111 of
+  40,003** real-game combats (0.28%); **Hinata: none** in 6,892 combats (0 of 692 cells move). Per deck (cells moved;
+  gangs; hold-back declarations v4 -> new; kill-round dK new - v4 with se; EE's dE_d chain form with se, + = worse for
+  EE): Creature Giving 414 / 1,045; 37; 206 -> 704; +0.047 (0.014); **-0.040 (0.010)**. Stuffy Doll 434 / 923; 32;
+  748 -> 1,024; -0.077 (0.043); **+0.060 (0.021)** (the gauntlet kills faster; not root-caused). Controls: Stompy 93 /
+  737, 42 gangs, dK 0.000; Burn 9 / 936; Anti-Lifegain 0. Full-gauntlet E moves **+0.0003 (se 0.0004)** from these six
+  if the other 59 do not move: effectively nil for Enchanted Evening, as the USER expected. Raw:
+  `logs/control-mode/ctrl-doubleblock.md` (branch `wip/ctrl-doubleblock`).
 
 ### 5.7 Counters in goldfish decks: Remand (tempo) and Memory Lapse (control) (USER example, 2026-11-27)
 
