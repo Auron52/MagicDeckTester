@@ -34,7 +34,10 @@ Worktree `/workspaces/MagicDeckTester/.claude/worktrees/duel`, branch `wip/duel-
 * 423e7dc5e drop the committed line before every duel turn (reality interrupts); `scripts/duel_summary.py`
   (summarises `[duel]` lines: A/B/none/draw shares, mean round, A win share on play / draw).
 
-## Running job (the successor must check it)
+## Build UPDATE (08:16 UTC): FINISHED, EXIT 0 -- `build/wt/duel/Release/{mtg,mtg-test}` exist (mtg 08:14, mtg-test 08:16).
+Still do one incremental rebuild before testing (it may predate 423e7dc5e's DuelRunner.cpp edit). Step 1 below starts at the tests.
+
+## Running job (as it was when the first agent stopped)
 * Build: `bash scripts/box_lane.sh --slots 2 -- env -C .claude/worktrees/duel ./build.sh release -- --target mtg mtg-test`
   - box_lane PID **644280** (parent shell 644279). It was QUEUED in the lane behind two other 2-slot builds
     (ctrl-doubleblock, ctrl-keyword-audit) when I stopped; it is a child of my session's shell, so it may die with
