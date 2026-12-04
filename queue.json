@@ -1,13 +1,3 @@
 {
- "entries": [
-  {
-   "branch": "wip/wf-ponder-mistrise-feat-payment",
-   "head_since": "2026-12-04T18:04:28Z",
-   "heartbeat": "2026-12-04T18:23:14Z",
-   "host": "839667a3a15d",
-   "id": "839667a3a15d:wip/wf-ponder-mistrise-feat-payment",
-   "joined": "2026-12-04T18:04:28Z",
-   "note": "Worldfire Feat Bloom-blue skip and Overmaster-before-Ponder order: fitted 53 to 46, holdout identity, combined pooled smoke/regression clean"
-  }
- ]
+ "entries": []
 }
