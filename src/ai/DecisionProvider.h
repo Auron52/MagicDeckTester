@@ -159,6 +159,17 @@ struct ScaledCastVariant
 // and anything unenumerated fails closed.
 enum class DomDir : std::uint8_t { EqualRequired, MoreDominates, FewerDominates };
 
+// HOW MANY COUNTERS ONE STORAGE-LAND ACTIVATION REMOVES (DecisionProvider::StorageActivationAmount; USER 2026-12-04).
+// "{T}, Remove any number of storage counters from this land: Add {R} for each storage counter removed this way."
+//   All       -- every counter (the explicit DEFAULT; Dragonstorm: "In Dragonstorm you would just bring out all of it
+//                assuming that you either win or need a lot of mana").
+//   PlanExact -- what the payment and the rest of the applying line need, nothing left floating (Storage Lands: "You
+//                need to choose the amount and that should just be based on what you need to cast. In this deck that
+//                is easy to do as part of one plan."). The amount is settled by the payment that taps the land
+//                (StorageTrimToBill, ManaPayment.cpp), from the line's own bill; a mid-line draw re-solves, and any
+//                later activation settles its own amount.
+enum class StorageAmount : std::uint8_t { All, PlanExact };
+
 // The per-permanent resource axes that carry a direction. Everything NOT listed here (name,
 // controller, owner, token-ness, attachment wiring, once-per-turn flags) is an exact-match field.
 enum class DomAxis : std::uint8_t
@@ -321,6 +332,9 @@ public:
     // one (an unpruned enumeration skips this hook). Default: every set (complete). Emptying the list keeps them all.
     virtual void PruneXBurnTargetSets(const GameState& /*s*/, int /*caster*/,
                                       std::vector<std::pair<int, int>>& /*sets*/) const {}
+    // How many counters a storage land's activation removes (StorageAmount above). A per-deck AMOUNT RULE, applied
+    // identically by every payer in both apply worlds and human play. Default: All (every counter).
+    virtual StorageAmount StorageActivationAmount(const GameState& /*s*/) const { return StorageAmount::All; }
 
     // Cost-choice candidates. The generic provider preserves every legal pair; an archetype may
     // return a smaller set when its lands/fuel are interchangeable. The caller opens the full set

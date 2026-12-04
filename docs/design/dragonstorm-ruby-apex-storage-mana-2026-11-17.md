@@ -49,7 +49,8 @@ backtracker used by its fallback and cache. An ordinary Dwarven Hold or
 Mercadian Bazaar tap releases all live counters into float; the backtracker
 released only the current payment's shortfall. The backtracker and cached
 replay now release the same full burst, including surplus for later casts.
-`MTG_STORAGE_BACKTRACK_FULL_BURST=0` restores its old behavior. Both exact
+(The `MTG_STORAGE_BACKTRACK_FULL_BURST=0` restore was deleted 2026-12-04 with the
+storage activation-amount hook, `DecisionProvider::StorageActivationAmount`.) Both exact
 oracle gaps clear. A focused test covers both lands with three counters,
 a two-mana bill, one red floating afterward, and cache replay.
 

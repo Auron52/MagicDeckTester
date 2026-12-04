@@ -1192,6 +1192,22 @@ int LinePayKeepSet(const GameState& s, const ManaCost& bill, const std::vector<i
 // judge with no candidates. Used by the beyond-horizon pay-draw policy (PayDrawPlayoutSpare, SpellEffects.h).
 bool LineBillPayableFor(const GameState& s, const ManaCost& bill, bool for_creature);
 
+// ---- STORAGE ACTIVATION AMOUNT (DecisionProvider::StorageActivationAmount; definitions in ManaPayment.cpp) ----------
+// True when the deck's provider says a storage activation removes only what the plan needs (StorageAmount::PlanExact).
+bool StorageAmountExact(const GameState& s);
+// (card number, storage counters) of every UNTAPPED charged storage land `active` controls in `bf`: the board a payment
+// starts from, so StorageTrimToBill can tell which lands that payment activated and how many counters each removed.
+std::vector<std::pair<int, int>> StorageChargedBefore(const std::vector<Permanent>& bf, int active);
+// What the applying line still owes once `paid` is paid: the line hold (g_line_unpaid_cost) net of `paid` when the hold
+// evidently carries it (a hand cast of the line), else the whole hold (an activation, a payment outside a line).
+ManaCost StorageLineRestAfter(const ManaCost& paid);
+// PlanExact's amount, settled by the payment that activated the land(s): every storage land of `before` that this
+// payment tapped puts back the counters whose mana neither `keep` (the bill the float must still meet) nor anything
+// else can use -- the floating units of its colour beyond `keep`'s demand for that colour, never more than the float in
+// excess of `keep`'s whole mana value, never more than the land removed. Largest activation first, so the counters
+// stay concentrated. Returns the counters put back. Touches only floating_mana's W/U/B/R/G and the lands' counters.
+int StorageTrimToBill(GameState& s, const std::vector<std::pair<int, int>>& before, const ManaCost& keep);
+
 // Does this line cast a breakpoint opener (see g_line_opens_unseen)? Defined in TurnSolver.cpp beside
 // LineCastCostTotal. Returns false without looking unless MTG_LINE_FLOAT_UNSEEN_GUARD's rung is live
 // (LineFloatUnseenGuardOn), so a flag-off binary never pays for the scan.

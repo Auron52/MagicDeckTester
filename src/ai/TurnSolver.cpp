@@ -75123,7 +75123,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
             // Bazaar 6 + Bazaar 5 + Grove 4 + Hollow Trees 3 = 18 -- {R}{G} floated away, Forest / Stomping Ground /
             // Tinder Farm stood untapped -- where the three renewable lands plus 13 counters (Bazaar 6 + Grove 4 + Hollow
             // Trees 3, or Bazaar 6 + Bazaar 5 + Dwarven Hold 2) pay exactly 16. So the storage lands are released a SUBSET at a time, the fewest counters first (then
-            // the fewest lands, then board order; with MTG_STORAGE_PARTIAL_BURST on, StorageSelectKey's order below), each subset over the ladder's rungs exactly as the full hold is:
+            // StorageSelectKey's order below), each subset over the ladder's rungs exactly as the full hold is:
             // the counters stay the hardest-held resource, and the first subset that pays spends the least of them.
             // Subsets whose counters cannot cover what the non-storage supply provably cannot
             // (UntappedManaUpperBound, an over-count) are never tried. Lossless: every rung only holds, and the
@@ -75141,6 +75141,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
                 }
                 if (ns >= 2 && ns <= 10)
                 {
+                    const bool st_exact = StorageAmountExact(state);
                     const int need_lb = combined.ManaValue() - static_cast<int>(bt_start.Total())
                                       - UntappedManaUpperBound(state, all_creatures, reserved_store);
                     std::vector<std::pair<StorageSelectKey, std::uint32_t>> subs;   // (sort key, released-subset bits)
@@ -75150,32 +75151,30 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
                         int sum = 0, cnt = 0;
                         for (int k = 0; k < ns; ++k) { if (m & (1u << k)) { sum += st_cnt[k]; ++cnt; } }
                         if (sum < need_lb) { continue; }
-                        // MTG_STORAGE_PARTIAL_BURST: the USER's selection order, StorageSelectKey (SpellEffects.h, the
-                        // ONE scorer, shared with the per-cast StorageFitAfter): the FEWEST storage lands first, then
-                        // the most counters kept, then the more concentrated next-turn counts. A subset's surplus over
-                        // the bill (sum - need_lb) comes back at the phase's mana boundary onto the land that takes
-                        // back the most (StorageRefundWastedFloat: ties the bigger burst, then board order); every
-                        // storage land left out charges +1. So {4,2,1} for 3 releases the 4 alone (next turn 1,3,2)
-                        // and {4,3,2,1} for 3 releases the 3 (next turn 5,0,3,2, not the 4 -> 1,4,3,2). Required
-                        // colours: a subset that cannot pay the bill's colours fails its solve and the next is tried.
-                        // =0 -> the old fewest-counters-first order (then the fewest lands).
-                        StorageSelectKey key;
-                        if (StoragePartialBurstOn())
+                        // The USER's selection order, StorageSelectKey (SpellEffects.h, the ONE scorer, shared with the
+                        // per-cast StorageFitAfter): the FEWEST storage lands first, then the most counters kept, then the
+                        // more concentrated next-turn counts (every storage land left out charges +1). What a released
+                        // land keeps depends on the deck's activation amount (DecisionProvider::StorageActivationAmount):
+                        // StorageAmount::All bursts every counter; PlanExact leaves the subset's surplus over the bill
+                        // (sum - need_lb) on its lands, the largest activation first (StorageTrimToBill's order). So under
+                        // PlanExact {4,2,1} for 3 releases the 4 alone (next turn 1,3,2) and {4,3,2,1} for 3 releases the
+                        // 3 (next turn 5,0,3,2, not the 4 -> 1,4,3,2). Required colours: a subset that cannot pay the
+                        // bill's colours fails its solve and the next is tried.
+                        int surplus = st_exact ? std::max(0, sum - std::max(0, need_lb)) : 0;
+                        const int kept = surplus;
+                        int ord[10];
+                        for (int k = 0; k < ns; ++k) { ord[k] = k; }
+                        std::stable_sort(ord, ord + ns, [&](int x, int y) { return st_cnt[x] > st_cnt[y]; });
+                        int next[10];
+                        for (int k = 0; k < ns; ++k) { next[k] = (m & (1u << k)) ? 0 : st_cnt[k] + 1; }
+                        for (int q = 0; q < ns && surplus > 0; ++q)
                         {
-                            const int surplus = std::max(0, sum - std::max(0, need_lb));
-                            int ref = 0, ref_c = 0, ref_k = -1;
-                            for (int k = 0; k < ns; ++k)
-                            {
-                                if (!(m & (1u << k))) { continue; }
-                                const int amt = std::min(st_cnt[k], surplus);
-                                if (amt > ref || (amt == ref && amt > 0 && st_cnt[k] > ref_c)) { ref = amt; ref_c = st_cnt[k]; ref_k = k; }
-                            }
-                            int next[10];
-                            for (int k = 0; k < ns; ++k)
-                            { next[k] = (m & (1u << k)) ? (k == ref_k ? ref : 0) : st_cnt[k] + 1; }
-                            key = MakeStorageSelectKey(cnt, sum - ref, next, ns, sum);
+                            const int k = ord[q];
+                            if (!(m & (1u << k))) { continue; }
+                            const int back = std::min(surplus, st_cnt[k]);
+                            next[k] = back; surplus -= back;
                         }
-                        else { key.loss = sum; key.raw = cnt; }
+                        const StorageSelectKey key = MakeStorageSelectKey(cnt, sum - kept, next, ns, sum);
                         subs.push_back({ key, m });
                     }
                     std::sort(subs.begin(), subs.end());
@@ -76864,6 +76863,19 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
             }
             const int unrecorded = std::max(0, state.floating_mana.wild - recorded);
             SetCcoFloatWild(state, std::min(unrecorded, CcoFloatWild(state) + cco_new));
+        }
+    }
+    // STORAGE ACTIVATION AMOUNT (PlanExact decks; StorageTrimToBill, ManaPayment.cpp): the batch's storage activations
+    // settle here, once the pre-load is final. The float keeps the batch's own bill plus what the rest of the line owes
+    // beyond it; whatever neither can spend stays on the land. Executor and rollout both prepay through this function.
+    if (StorageAmountExact(state))
+    {
+        const std::vector<std::pair<int, int>> st_before = StorageChargedBefore(bf_snap, active);
+        if (!st_before.empty())
+        {
+            ManaCost st_keep = combined;
+            AddManaCost(st_keep, StorageLineRestAfter(combined));
+            StorageTrimToBill(state, st_before, st_keep);
         }
     }
     // PREVENT DAMAGE (armed only): the batch prepay is a payment that bypasses TapForCostShared, so
@@ -90039,7 +90051,6 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
         state.floating_mana = ManaPool{}; state.floating_creature_mana = ManaPool{};
         state.floating_bigspell_mana = ManaPool{}; state.floating_bigspell_pp = nullptr;
         state.floating_haste_c = 0;
-        StorageRebase(state);   // MTG_STORAGE_PARTIAL_BURST: main 1's phase-start record (lockstep w/ GameEngine::DrawStep)
     }
     // Next simulated turn opens on its pre-combat main (partner of the PostCombatMain write at the
     // end of SimulateCombat; see the note there). Write-only for every other deck.
@@ -116885,7 +116896,6 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
         for (int v : extra) { mix(static_cast<std::uint64_t>(static_cast<std::uint32_t>(v))); }
         if (pm.time_counters != 0) { mix(0x7133Eull); mix(static_cast<std::uint64_t>(pm.time_counters)); }   // vanishing (gated)
         if (pm.oil_counters != 0) { mix(0x011C0ull + static_cast<std::uint64_t>(pm.oil_counters)); }   // Migloz (gated)
-        if (StorageKeyBurst(pm) > 0) { mix(0x570BA5ull + (static_cast<std::uint64_t>(StorageKeyBurst(pm)) << 24)); }   // partial burst (gated)
         if (!pm.copy_printed_name.empty()) { mix(std::hash<std::string>{}(pm.copy_printed_name.str())); }
         if (!pm.lens_imprinted_land.empty()) { mix(std::hash<std::string>{}(pm.lens_imprinted_land.str())); }
     }
@@ -118481,12 +118491,6 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
     // so two identical-zone states can differ in it. User-suspected 2026-08-14; folded when nonzero.
     if (state.spells_cast_this_turn > 0)
     { Fold(k, 0x5709A); Fold(k, static_cast<uint64_t>(state.spells_cast_this_turn)); }
-    // The partial-burst refund's library gate (GameState::storage_base_lib, USER ruling D1): no refund once the
-    // library moved this phase. Folded only while some storage land had counters at the boundary (the only case
-    // the refund can fire), so every other state keeps the EXACT prior key.
-    if (std::any_of(state.battlefield.begin(), state.battlefield.end(),
-                    [](const Permanent& p) { return StorageKeyBurst(p) > 0; }))
-    { Fold(k, 0x570BA6); Fold(k, static_cast<uint64_t>(state.storage_base_lib)); }
     // The MAIN-2 STAGER marker (GameState::m2_stage_turn): it decides which casts a restricting
     // provider's main 2 offers (burn's main-2 rule), so two same-zone states with and without a main-2
     // Light Up behind them enumerate differently. Value-gated: folded only while live THIS turn, and only
@@ -119244,12 +119248,6 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
             Fold(tk, static_cast<uint64_t>(perm.storage_counters));
             Fold(tk, perm.storage_hold_this_turn ? 1u : 0u);
         }
-        // PARTIAL STORAGE BURST (USER ruling D1, 2026-12-04): the boundary refund (StorageRefundWastedFloat) reads
-        // what a TAPPED land burst this phase (storage_phase_base - storage_counters, when positive), so two states
-        // with equal counters and float but a different burst refund differently at the next boundary. That burst
-        // is everything the refund reads off the record (a non-positive one, or an untapped land, is skipped), so
-        // it is exactly what is folded -- and only when live, so every other board keeps the EXACT prior key.
-        if (const int sb = StorageKeyBurst(perm); sb > 0) { Fold(tk, 0x570BA5); Fold(tk, static_cast<uint64_t>(sb)); }
         // Attachment wiring (see the board scan above): stable ids + links, only on wired boards.
         // g_simkey_m2coarse drops it -- the FIRST of the three convicted interior-m2 noise folds
         // (which creature carries which Equipment is combat state the m2 answer cannot read).

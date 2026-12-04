@@ -464,7 +464,40 @@ EXACTLY the counters the plan's casts need (the plan's payment knows the phase's
 colours > fewest storage lands > most counters kept) still picks WHICH lands. The amount is a per-deck PROVIDER hook
 with an explicit default: Storage Lands = exact amount; Dragonstorm = burst all. Worldfire (3 Mercadian Bazaar + 4
 Saprazzan Skerry): burst-all if its combo behaves like Dragonstorm's, else burst-all as default flagged for the USER.
-STATUS: not started -- handed off (logs/storage-lands/burst-handoff2.md in the worktree).
+STATUS (2026-12-04, third agent): BUILT -- see "D1 exact amount" below.
+
+### D1 exact amount (2026-12-04) -- the refund deleted, the amount is a per-deck provider rule
+
+- **Deleted, no lever left:** `MTG_STORAGE_PARTIAL_BURST` / `StoragePartialBurstOn`, `StorageRefundWastedFloat`,
+  `StorageRebase` (CrossManaBoundary, GameEngine::DrawStep, the rollout's draw-step empty), `StorageKeyBurst`,
+  `Permanent::storage_phase_base`, `GameState::storage_base_lib`, their sim / dedup / plan-cache key folds
+  (BuildSimKeyBase x2, FoldPhysicalCards), the Dominance.h size notes, the refund unit tests. Also the backtracker's
+  `MTG_STORAGE_BACKTRACK_FULL_BURST=0` per-spell partial (the defect class the full burst fixed; the amount is now the
+  provider rule below).
+- **The hook:** `DecisionProvider::StorageActivationAmount(state)` -> `StorageAmount::{All, PlanExact}`; explicit default
+  `All` (every counter, the engine's behaviour before). StorageLandsProvider -> `PlanExact`; DragonstormProvider ->
+  `All` (USER quotes in the code); WorldfireProvider -> `All` (agent default, USER question below).
+- **PlanExact's amount (StorageTrimToBill, ManaPayment.cpp):** the payment that activates a storage land settles the
+  amount once it has paid -- the floating units of the land's colour that neither this payment nor the rest of the
+  applying line (the line hold, g_line_unpaid_cost, bound from the plan's own casts by both apply worlds and every
+  payability walk) can spend stay on the land. Several casts of one plan share one activation; nothing is left
+  floating. Conservative: the float keeps the rest's whole mana value and every pip of the rest the colour can pay.
+  Called at the end of the outermost per-cast payment (TapForCostSharedCore) and at the end of the whole-turn prepay
+  (BatchPrepayMainCasts; keep = the batch + the rest beyond it) -- the two payers both worlds share. Largest
+  activation first, so the counters kept stay concentrated.
+- **Selection (both payers, both amounts):** StorageSelectKey unchanged (fewest storage lands, most counters retained,
+  concentrated next turn, fewer removed); StorageFitAfter scores each candidate as its activations settle (a scratch
+  trim under PlanExact) and retries a two-storage-land payment even with nothing floating; the prepay's STORAGE_FIT
+  subset order keeps the surplus on the released lands under PlanExact, none under All. NOTE: the order now applies
+  under All too (it was gated on the deleted flag), so Dragonstorm's / Worldfire's choice of WHICH storage land pays
+  moves (fewest lands first) -- see the census.
+- **Completeness note (the USER's ruling, stated so it is visible):** under PlanExact a land the line taps keeps the
+  counters the line does not spend, and being tapped it cannot make them this turn -- so "burst more now in case a
+  mid-line draw needs it" is not a line any budget finds. The USER's ruling: the re-solve after a draw picks its own
+  amount at its own activation. Storage Lands has no mid-turn draw spell, so this binds nowhere in practice.
+- **Known limit:** the line hold carries the line's casts (and suspends / Lake / blink pips) but not every battlefield
+  activation's mana; a PlanExact deck whose line pays a mana-costed activation from storage float would strand it.
+  Storage Lands' activations cost no mana (Maze of Ith, Lotus Bloom, Tinder Farm, Gemstone Mine).
 
 <!-- verify_deck:begin (generated -- do not edit inside) -->
 ## Last verification (2026-11-29)

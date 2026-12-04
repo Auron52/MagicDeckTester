@@ -230,11 +230,6 @@
 // BoardSignature, FungibilityKey, FoldPhysicalCards, the legend interchangeability check and RouteSig.
 // Beasts E perf moved oil_counters into padding as an int16 and packed two activation flags. With
 // Creature Burn's time_counters also present, Permanent is 336 bytes; both counters are folded below.
-// 336 -> 336 (2026-12-04, Storage Lands partial burst, USER ruling D1): `storage_phase_base` (int16, the 2-byte hole
-// after oil_counters) -- the land's storage_counters at the last MANA BOUNDARY, written ONLY there (StorageRebase), so
-// every state one phase's search compares shares it. Classification: PHASE-ROOT RECORD, not folded (the counters it
-// is compared against are). The phase's library-size record went to GameState::storage_base_lib (no Permanent hole
-// was left for a second byte).
 static_assert(sizeof(Permanent) == 336,
               "Permanent changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -718,9 +713,6 @@ static_assert(sizeof(Player) == 224,
 // +8 bytes (2026-12-02, Clerics D, Well of Lost Dreams): scripted_well_combat_pay / well_combat_paid /
 // lifegain_draw_carry / cards_drawn_in_combat (4 bytes after scripted_militia_pride_pay; the hole was not wide
 // enough) -- FOLDED in Build() value-gated through GameState::WellStateWord().
-// +0 bytes (2026-12-04, Storage Lands partial burst): `storage_base_lib` (a uint8 in the hole after
-// deck_spell_major_color) -- the active player's library size at the last mana boundary, a PHASE-ROOT RECORD written
-// only at boundaries (StorageRebase), nothing to fold.
 static_assert(sizeof(GameState) == 1800,   // + Well of Lost Dreams' four bytes (+8 with alignment)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
