@@ -1,16 +1,8 @@
 {
  "entries": [
   {
-   "branch": "wip/wf-tarn-bloom-red-bank",
-   "head_since": "2026-12-04T12:31:18Z",
-   "heartbeat": "2026-12-04T12:54:48Z",
-   "host": "839667a3a15d",
-   "id": "839667a3a15d:wip/wf-tarn-bloom-red-bank",
-   "joined": "2026-12-04T12:31:18Z",
-   "note": "Worldfire Tarn/Bloom red-bank searched plan; paired oracle and full gate clean"
-  },
-  {
    "branch": "phase-1-2-deck-analyzer",
+   "head_since": "2026-12-04T12:55:03Z",
    "host": "a7c2d36c718e",
    "id": "a7c2d36c718e:phase-1-2-deck-analyzer",
    "joined": "2026-12-04T12:40:04Z",
