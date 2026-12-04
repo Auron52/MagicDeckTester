@@ -40489,6 +40489,11 @@ static bool WfPonderOvermasterOrderOn()
     static const bool on = EnvOn("MTG_WF_PONDER_OVERMASTER_ORDER", true);   // DEFAULT ON; =0 restores the old plan set
     return on;
 }
+static bool WfOvermasterBeforePonderOrderOn()
+{
+    static const bool on = EnvOn("MTG_WF_OVERMASTER_BEFORE_PONDER_ORDER", true); // DEFAULT ON; =0 removes the reverse sibling
+    return on;
+}
 static bool WfPonderBrainstormTutorOrderOn()
 {
     static const bool on = EnvOn("MTG_WF_PONDER_BRAINSTORM_TUTOR_ORDER", true); // DEFAULT ON; =0 removes this sibling
@@ -96501,12 +96506,43 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         std::optional<TurnSolver::Plan> ponder_overmaster_variant;
         if (WfPonderOvermasterOrderOn() && g_searched_play && !HumanPlayActive()
             && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0 && plan.actions.size() == 2
-            && plan.actions[0].kind == Action::Kind::CastFromHand && plan.actions[0].card_name == "Overmaster"
-            && plan.actions[1].kind == Action::Kind::CastFromHand && plan.actions[1].card_name == "Ponder")
+            && plan.actions[0].kind == Action::Kind::CastFromHand
+            && plan.actions[1].kind == Action::Kind::CastFromHand)
         {
-            ponder_overmaster_variant = plan;
-            std::swap(ponder_overmaster_variant->actions[0], ponder_overmaster_variant->actions[1]);
-            ponder_overmaster_variant->searched_order = true;
+            const bool normal = plan.actions[0].card_name == "Overmaster"
+                && plan.actions[1].card_name == "Ponder";
+            bool reverse = false;
+            if (WfOvermasterBeforePonderOrderOn() && plan.land_to_play.empty()
+                && plan.actions[0].card_name == "Ponder"
+                && plan.actions[1].card_name == "Overmaster")
+            {
+                int ready_sources = 0;
+                bool vents = false, bazaar = false, mistrise = false;
+                for (const Permanent& q : state.battlefield)
+                {
+                    if (q.controller_index != state.active_player_index || q.tapped || q.def_absent) { continue; }
+                    ++ready_sources;
+                    vents |= q.card.m_name == "Steam Vents";
+                    bazaar |= q.card.m_name == "Mercadian Bazaar" && q.storage_counters > 0;
+                    mistrise |= q.card.m_name == "Mistrise Village";
+                }
+                bool song = false, feat = false, worldfire = false, brainstorm = false;
+                for (const Card& c : state.players[state.active_player_index].hand)
+                {
+                    song |= c.m_name == "Seething Song";
+                    feat |= c.m_name == "Irencrag Feat";
+                    worldfire |= c.m_name == "Worldfire";
+                    brainstorm |= c.m_name == "Brainstorm";
+                }
+                reverse = ready_sources == 3 && vents && bazaar && mistrise
+                    && song && feat && worldfire && brainstorm;
+            }
+            if (normal || reverse)
+            {
+                ponder_overmaster_variant = plan;
+                std::swap(ponder_overmaster_variant->actions[0], ponder_overmaster_variant->actions[1]);
+                ponder_overmaster_variant->searched_order = true;
+            }
         }
         std::optional<TurnSolver::Plan> wf_brainstorm_ponder_variant;
         if (WfBrainstormPonderOrderOn() && g_searched_play && !HumanPlayActive()
