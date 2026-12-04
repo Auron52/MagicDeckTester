@@ -1436,6 +1436,14 @@ public:
     // it." Default false -> every deck without a provider rule is byte-identical.
     virtual bool NeverCast(const CardDefinition& /*def*/) const { return false; }
 
+    // CastsModelledInertCard -- does this deck CAST a goldfish_inert card whose effect IS modelled (today only
+    // CardParams::pay_x_life_all_creatures_minus_x, Toxic Deluge)? goldfish_inert stays the default for every
+    // provider (Unpredictable Cyclone's USER ruling 2026-10-27: "I wouldn't cast Toxic Deluge, personally"), so a
+    // provider opts in here and then restricts the cast with OffersCastNow. Read ONLY by TurnSolver's
+    // castable-on-its-own predicate for such a card (every other goldfish_inert reader is unchanged). A CAPABILITY,
+    // not a prune: it holds in human play too. Default false -> byte-identical for every other deck.
+    virtual bool CastsModelledInertCard(const CardDefinition& /*def*/) const { return false; }
+
     // OffersCastNow / OffersSuspend -- STATE-aware siblings of NeverCast, asked at the same CollectActions
     // choke point (search, breakpoint continuations, rollouts and d0 re-solves inherit them): may `def` be
     // CAST from hand / SUSPENDED from hand in this state? A provider prune (restrict, never pick). Default

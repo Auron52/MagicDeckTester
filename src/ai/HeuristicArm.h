@@ -1185,6 +1185,7 @@ enum Slot : int
     BLACKDRAIN_REMOVAL_PRUNE, // MTG_BLACKDRAIN_REMOVAL_PRUNE  Black Drain removal prunes (USER 2026-12-04; BlackDrainProvider): kill spells only with Massacre Wurm out and never at our own permanents; Consuming Vapors only with Sanguine Bond / Vito on the battlefield or in hand; Liliana -3 never -X our own / +X theirs, -X theirs only with Wurm out. DEFAULT ON (USER ruling); =0 restores every target
     BLACKDRAIN_BUCKET_DISCARD, // MTG_BLACKDRAIN_BUCKET_DISCARD  Black Drain cleanup-discard BUCKET policy (analysis-Black Drain.md 5i DRAFT, group 4 tightened to the USER removal prune): cards the prune makes uncastable now shed first, surplus mana next, live removal / discard, Arena, Liliana, threats (Merchant > Messenger > Obliterator > Tourach > Nighthawk / Vito > Divinity > Wurm), combo pieces and needed mana protected. DEFAULT ON pending the USER's approval; =0 -> PreventDamageProvider's ladder (the inherited one)
     BLACKDRAIN_CAST_ORDER,    // MTG_BLACKDRAIN_CAST_ORDER  Black Drain: the USER's total cast order (approved 2026-12-04, docs/design/blackdrain-cast-order-2026-12-04.md rev 4; BlackDrainProvider): one rank per card keyed on params (name the final tie-break), the land drop first, Liliana -6 / +1 / -3 and Vito's lifelink activation ranked in the trailing pass, and the MAIN-2 placement -- kill spells, Liliana -3 -X/-X, Toxic Deluge and Consuming Vapors are refused in main 1 (Vapors keeps the USER's two exceptions: it lifts us to Divinity of Pride's threshold before combat, or a Dark Ritual's float would be wasted). DEFAULT ON (USER approved); =0 -> the PreventDamage tiers and both mains, byte-identical to before
+    TOXIC_DELUGE_X_FOLD,      // MTG_TOXIC_DELUGE_X_FOLD  Toxic Deluge X (pay_x_life_all_creatures_minus_x; AllCreaturesMinusXCandidates): the SOUND dominance fold -- one X per distinct death set, the smallest (less life paid, every survivor larger), unless a later same-turn shrink of a survivor is reachable (MinusXSurvivorShrinkMatters). An X above the one that kills every creature is never offered either way (it only pays more life). Default ON (a sound fold); =0 -> every X 0..the top threshold
     COUNT
 };
 
@@ -2314,6 +2315,7 @@ inline const char* Name(int slot)
         "MTG_BLACKDRAIN_REMOVAL_PRUNE",
         "MTG_BLACKDRAIN_BUCKET_DISCARD",
         "MTG_BLACKDRAIN_CAST_ORDER",
+        "MTG_TOXIC_DELUGE_X_FOLD",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

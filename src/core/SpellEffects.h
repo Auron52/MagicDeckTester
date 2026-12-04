@@ -11225,7 +11225,12 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
 // controls dies, that player loses 2"). Call AFTER the dead creature has been removed from the
 // battlefield, at every site that kills an OPPONENT creature (the -2/-2 sweep below, the
 // etb_damage_each_opponent ping prune). Gated on the param -> byte-identical elsewhere.
-inline void FireOppCreatureDies(GameState& state, int dead_controller)
+// `simultaneous_left` (optional): permanents that left the battlefield IN THE SAME EVENT as the dead creature (card,
+// controller). A watcher among them still sees the death -- CR 603.10a: a leaves-the-battlefield trigger, which
+// "whenever a creature an opponent controls dies" is, looks back in time, so a Massacre Wurm that dies in the same
+// Toxic Deluge as the opponent's creatures drains for each of them. nullptr (every other caller) = byte-identical.
+inline void FireOppCreatureDies(GameState& state, int dead_controller,
+                                const std::vector<std::pair<Card, int>>* simultaneous_left = nullptr)
 {
     // Same silent-life-change class as FireCreatureEnterWatchers above (viewer issue #11): log ONE
     // aggregated event, only when a human-play sink is attached (nulled by RevealLogPause in every
@@ -11234,22 +11239,27 @@ inline void FireOppCreatureDies(GameState& state, int dead_controller)
     const int life_before = state.players[dead_controller].life;
     std::vector<std::pair<std::string, int>> on_dead;   // watcher name -> trigger count
     std::vector<int> losses;   // Exquisite Blood: one loss event per watcher, fired after the walk
-    for (const Permanent& w : state.battlefield)
+    auto fire = [&](const Card& wcard, int wcontroller)
     {
-        if (w.controller_index == dead_controller) { continue; }
-        const CardDefinition* wd = CardDatabase::Instance().LookupCached(w.card);
-        if (!wd || wd->params.opp_dies_life_loss <= 0) { continue; }
+        if (wcontroller == dead_controller) { return; }
+        const CardDefinition* wd = CardDatabase::Instance().LookupCached(wcard);
+        if (!wd || wd->params.opp_dies_life_loss <= 0) { return; }
         state.players[dead_controller].life -= wd->params.opp_dies_life_loss;
         if (state.deck_has_opp_loss_lifegain) { losses.push_back(wd->params.opp_dies_life_loss); }
         if (dead_controller != state.active_player_index)
         { state.opponent_lost_life_this_turn = true; }
         if (log)
         {
-            const std::string nm = w.card.m_name.str();
+            const std::string nm = wcard.m_name.str();
             bool seen = false;
             for (auto& e : on_dead) { if (e.first == nm) { ++e.second; seen = true; break; } }
             if (!seen) { on_dead.emplace_back(nm, 1); }
         }
+    };
+    for (const Permanent& w : state.battlefield) { fire(w.card, w.controller_index); }
+    if (simultaneous_left != nullptr)
+    {
+        for (const auto& [lc, lctl] : *simultaneous_left) { fire(lc, lctl); }
     }
     if (log && !on_dead.empty())
     {
@@ -42517,6 +42527,243 @@ inline void DrainPendingZeroToughness(GameState& state)
             break;
         }
     }
+}
+
+// ==== TOXIC DELUGE (CardParams::pay_x_life_all_creatures_minus_x; Black Drain, 2026-12-04) ==========================
+// "As an additional cost to cast this spell, pay X life. All creatures get -X/-X until end of turn."
+// THE COST (CR 601.2b / 601.2h): X is chosen as the spell is cast (Action::chosen_x; StackEntry::chosen_x) and the
+// life is paid with the mana, by the CASTER, in both worlds (AIEngine::CastSpellFromHand / TurnSolver's apply_one,
+// beside the Phyrexian-life payment). Paying life is life LOSS (CR 119.4), nothing in the engine triggers on our own
+// life payment (the Phyrexian / cycling-life precedent). CR 119.4 lets a player pay life up to their total, but
+// paying to 0 loses at the next SBA check -- before the sweep can resolve -- so, exactly like Phyrexian mana and
+// cycling_life_cost, a payment must leave the caster ALIVE (X <= life - 1), in human play too.
+// THE EFFECT (CR 611.2c): -X/-X until end of turn on every creature on the battlefield AS IT RESOLVES (a creature
+// that enters later is unaffected), as temp_power_bonus / temp_tough_bonus (cleanup clears them, the Liliana -3
+// precedent). Then the SBA creature-death pass at once (CR 704.5f, 0 toughness kills through indestructible), the
+// SbaKillDeadCreatures shape: simultaneous removal, owner's graveyard (tokens too), Equipment detached, unearth's
+// replacement, OnCreatureDies per death (undying / persist / death triggers) -- PLUS Massacre Wurm's
+// FireOppCreatureDies with the CR 603.10a look-back (a Wurm that dies in the same sweep still sees the others die).
+// Shared by both worlds (EffectHandler::Resolve and apply_one), so the executor's later SBA finds nothing to do.
+inline int AllCreaturesMinusXLifeCost(const CardDefinition& def, int x)
+{
+    return def.params.pay_x_life_all_creatures_minus_x ? std::max(0, x) : 0;
+}
+inline bool AllCreaturesMinusXLifePayable(const GameState& state, int controller, const CardDefinition& def, int x)
+{
+    const int n = AllCreaturesMinusXLifeCost(def, x);
+    return n <= 0 || state.players[static_cast<std::size_t>(controller)].life > n;
+}
+inline void PayAllCreaturesMinusXLife(GameState& state, int controller, const CardDefinition& def, int x)
+{
+    const int n = AllCreaturesMinusXLifeCost(def, x);
+    if (n <= 0) { return; }
+    Player& pl = state.players[static_cast<std::size_t>(controller)];
+    const int before = pl.life;
+    pl.life -= n;
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "life",
+                      def.card.m_name.str() + " (additional cost): pay " + std::to_string(n) + " life ("
+                      + std::to_string(before) + "\xE2\x86\x92" + std::to_string(pl.life) + ")");
+    }
+}
+
+// Resolve the sweep for `x` (the cost was paid at the cast). Returns the number of creatures that LEFT (died, or
+// were exiled by unearth's replacement), across the whole SBA cascade. X <= 0 is a no-op (nothing to shrink;
+// the X = 0 cast, e.g. a never-resolving Remand-only Deluge, moves nothing).
+inline int ResolveAllCreaturesMinusX(GameState& state, int controller, const CardDefinition& def, int x)
+{
+    (void)controller;
+    if (x <= 0) { return 0; }
+    int affected = 0;
+    for (Permanent& q : state.battlefield)
+    {
+        if (!(q.card.IsCreature() || q.is_animated)) { continue; }
+        q.temp_power_bonus -= x;
+        q.temp_tough_bonus -= x;
+        ++affected;
+    }
+    if (g_play_event_sink && !g_tap_speculating && affected > 0)
+    {
+        EmitPlayEvent(state.turn_number, "ability",
+                      def.card.m_name.str() + ": all creatures get -" + std::to_string(x) + "/-"
+                      + std::to_string(x) + " until end of turn");
+    }
+    const std::string why = def.card.m_name.str() + " -" + std::to_string(x) + "/-" + std::to_string(x);
+    struct Dead { Card card; int controller; bool was_token; int minus_counters; int total_counters; int owner; };
+    int total = 0;
+    for (;;)
+    {
+        std::vector<Dead> died;
+        std::vector<Permanent> unearth_left;
+        for (std::size_t i = 0; i < state.battlefield.size(); )
+        {
+            const Permanent& q = state.battlefield[i];
+            if (!CounterPingSbaDead(q, state)) { ++i; continue; }
+            if (UnearthExileDeferred(state, i, why.c_str(), unearth_left)) { continue; }
+            died.push_back({ q.card, q.controller_index, q.is_token, MinusCountersOn(q), DyingCountersTotal(q),
+                             q.owner_index });
+            state.players[q.owner_index].graveyard.push_back(RevealedCard(q.card));   // OWNER's (CR 400.3)
+            state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
+        }
+        FireUnearthedLeaves(state, unearth_left);
+        total += static_cast<int>(unearth_left.size());
+        if (died.empty() && unearth_left.empty()) { break; }
+        for (const Dead& d : died)
+        {
+            for (Permanent& e : state.battlefield)
+            {
+                if (e.equipped_to == d.card.m_number) { e.equipped_to = 0; }
+            }
+        }
+        // Everything that left in THIS pass, for the look-back (CR 603.10a): an opp_dies_life_loss watcher among
+        // them still triggers on the others.
+        std::vector<std::pair<Card, int>> left;
+        left.reserve(died.size() + unearth_left.size());
+        for (const Dead& d : died) { left.emplace_back(d.card, d.controller); }
+        for (const Permanent& u : unearth_left) { left.emplace_back(u.card, u.controller_index); }
+        // Massacre Wurm's drains FIRST, for every death of the pass: they all trigger on this one event, before any
+        // death trigger below can return a creature as a NEW object (an undying return must not watch deaths that
+        // happened before it entered). The look-back list holds the others that left with it.
+        for (std::size_t k = 0; k < died.size(); ++k)
+        {
+            const Dead& d = died[k];
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "death",
+                              "\xE2\x98\xA0 " + d.card.m_name.str() + " dies (" + why + ")");
+            }
+            std::vector<std::pair<Card, int>> others;
+            others.reserve(left.size());
+            for (std::size_t j = 0; j < left.size(); ++j) { if (j != k) { others.push_back(left[j]); } }
+            FireOppCreatureDies(state, d.controller, others.empty() ? nullptr : &others);
+        }
+        for (const Dead& d : died)
+        {
+            OnCreatureDies(state, d.controller, d.card, d.was_token, d.minus_counters, nullptr, d.total_counters,
+                           d.owner);
+        }
+        total += static_cast<int>(died.size());
+    }
+    return total;
+}
+
+// MTG_TOXIC_DELUGE_X_FOLD (heurarm TOXIC_DELUGE_X_FOLD), DEFAULT ON -- a SOUND fold; =0 offers every X 0..X_top.
+inline bool ToxicDelugeXFoldOn()
+{
+    static const bool env = EnvOn("MTG_TOXIC_DELUGE_X_FOLD", true);
+    return heurarm::Flag(heurarm::TOXIC_DELUGE_X_FOLD, env);
+}
+
+// THE X MENU of a pay-X-life -X/-X sweep cast by `controller` from `s` (CollectActions; the search branches over
+// every X returned -- nothing here picks one). Legal X is 0..life-1 (see AllCreaturesMinusXLifePayable).
+// For each X the DEATH SET (the creatures the SBA pass kills, by card number) is predicted on one scratch copy:
+// the board as it is now, the caster's life already reduced by X (toughness can read life: Divinity of Pride's
+// +4/+4 at 25 or more life, a life-above-start anthem -- LethalToughness reads them), -X/-X applied, and the
+// CounterPingSbaDead deaths erased until none is left (a lord dying shrinks its tribe). Triggers are not run: a
+// death trigger's results (an undying return, a token) are NEW objects the -X/-X never touches, the same for
+// every X with the same death set.
+//   * X_top = the first X that kills every creature. Every X above it kills nothing more and only pays more life,
+//     so it is never offered (fold or not): with every creature dead the sweep's whole effect is fixed, and the
+//     extra life is pure loss (nothing in any pool rewards a lower own life total). Disclosed dominance.
+//   * fold = true: ONE X per distinct death set, the SMALLEST (the first X of each run; X = 0 included).
+//     THE DOMINANCE ARGUMENT: two X with the same death set produce the same deaths and the same triggers; the
+//     smaller X pays less life and leaves every SURVIVOR with more power and toughness until end of turn. Less
+//     own life never helps (no card rewards it; Divinity of Pride and the life-threshold anthems want MORE), and a
+//     larger survivor never hurts us EXCEPT when a later effect this turn would kill a survivor because it is
+//     smaller (another -N/-N, damage to a creature) -- MinusXSurvivorShrinkMatters, which the caller tests and
+//     which unfolds the menu. Our own survivors attack for more; an opponent survivor's size is read by nothing we
+//     do in a goldfish but such a kill (the passive opponent never blocks), and Consuming Vapors' gain reads the
+//     sacrificed creature's toughness, which a larger survivor only raises. If the death set is not monotone in X
+//     (a creature that GROWS as life falls -- none in any pool) each run still keeps its first X, so the fold only
+//     ever drops an X whose consecutive smaller neighbour has the identical death set.
+//   * fold = false: every X from 0 to X_top.
+inline std::vector<int> AllCreaturesMinusXCandidates(const GameState& s, int controller, bool fold)
+{
+    std::vector<int> out{ 0 };
+    const int life = s.players[static_cast<std::size_t>(controller)].life;
+    const int xmax = std::max(0, life - 1);
+    bool any_creature = false;
+    for (const Permanent& q : s.battlefield) { if (q.card.IsCreature()) { any_creature = true; break; } }
+    if (!any_creature || xmax <= 0) { return out; }
+    GameState scratch = s;
+    std::vector<int> prev;   // the X = 0 death set: what is ALREADY dead (normally nothing)
+    {
+        for (const Permanent& q : s.battlefield) { if (CounterPingSbaDead(q, s)) { prev.push_back(q.card.m_number); } }
+        std::sort(prev.begin(), prev.end());
+    }
+    std::vector<int> dead;
+    for (int x = 1; x <= xmax; ++x)
+    {
+        scratch.battlefield = s.battlefield;
+        scratch.players[static_cast<std::size_t>(controller)].life = life - x;
+        for (Permanent& q : scratch.battlefield)
+        {
+            if (!(q.card.IsCreature() || q.is_animated)) { continue; }
+            q.temp_power_bonus -= x;
+            q.temp_tough_bonus -= x;
+        }
+        dead.clear();
+        for (bool changed = true; changed; )
+        {
+            changed = false;
+            for (std::size_t i = 0; i < scratch.battlefield.size(); )
+            {
+                if (!CounterPingSbaDead(scratch.battlefield[i], scratch)) { ++i; continue; }
+                dead.push_back(scratch.battlefield[i].card.m_number);
+                scratch.battlefield.erase(scratch.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
+                changed = true;
+            }
+        }
+        std::sort(dead.begin(), dead.end());
+        bool all_dead = true;
+        for (const Permanent& q : scratch.battlefield) { if (q.card.IsCreature()) { all_dead = false; break; } }
+        if (!fold || dead != prev) { out.push_back(x); }
+        prev.swap(dead);
+        if (all_dead) { break; }   // X_top: every larger X only pays more life
+    }
+    return out;
+}
+
+// Can a LATER effect this turn exploit a survivor's lower toughness -- i.e. kill it because the sweep left it
+// smaller? Then a larger X with the same death set is NOT dominated and the fold must stay off. Read off the
+// caster's hand (a card cast after the sweep) and its battlefield (an ability still to activate this turn): a second
+// -X/-X sweep (one copy in hand is the cast itself), Massacre Wurm's ETB -N/-N, a damage sweep (Pyroclasm, Rolling
+// Earthquake, Gates Ablaze, Call Forth the Tempest), targeted damage (DirectDamage, an ETB ping), a walker's
+// -X/-X or creature-damage loyalty ability (a walker in hand, or one in play that has not activated), Pyrohemia's
+// ping. LIMIT: a card drawn later the same turn is not seen (Black Drain draws nothing mid-main), and a shrink /
+// damage source outside this list is not recognised -- extend it when a pool adds one.
+inline bool MinusXSurvivorShrinkMatters(const GameState& s, int controller)
+{
+    auto loyalty_shrinks = [](const CardDefinition& d)
+    {
+        for (const auto& ab : d.params.loyalty_abilities)
+        {
+            if (ab.effect == "swamps_pump_or_shrink_target" || ab.effect == "damage_target_creature") { return true; }
+        }
+        return false;
+    };
+    int sweeps_in_hand = 0;
+    for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || d->card.IsLand()) { continue; }
+        const CardParams& p = d->params;
+        if (p.pay_x_life_all_creatures_minus_x && ++sweeps_in_hand >= 2) { return true; }
+        if (p.etb_opp_creatures_debuff > 0 || p.x_damage_each_creature_and_player || p.damage_all_creatures > 0
+            || p.damage_all_creatures_count_creatures || !p.damage_all_creatures_x_per_subtype.empty()
+            || p.damage_opp_creatures_mv_cast || p.etb_damage_any > 0 || d->tmpl == CardTemplate::DirectDamage
+            || loyalty_shrinks(*d)) { return true; }
+    }
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != controller || q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d == nullptr) { continue; }
+        if (d->params.ping_all_cost.has_value()) { return true; }
+        if (!q.loyalty_activated_this_turn && loyalty_shrinks(*d)) { return true; }
+    }
+    return false;
 }
 
 // ---- FIGHT (CR 701.14) -- the shared resolver: Voracious Hydra's fight arithmetic, plus deathtouch and an

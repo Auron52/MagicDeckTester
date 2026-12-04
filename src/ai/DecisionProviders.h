@@ -1126,8 +1126,16 @@ public:
     //     Bond, Vito) ours on the battlefield or in hand, every target; otherwise only our undying re-drain victim
     //     (or the opponent target with Wurm out);
     //   * Liliana -3: +X/+X on ours; -X/-X on ours only the undying re-drain; -X/-X on theirs only with Wurm out;
-    //     never +X/+X on theirs.
+    //     never +X/+X on theirs;
+    //   * Toxic Deluge (pay X life, all creatures -X/-X): cast only with Massacre Wurm on OUR battlefield AND an
+    //     opponent creature on the battlefield. USER 2026-12-04: "Toxic Deluge could be worth it with Wurm and
+    //     opponent creatures, but that is the only case I can think of." X itself is searched (the sound fold in
+    //     AllCreaturesMinusXCandidates); with the prune off (=0, human play, MTG_UNPRUNED) it is freely castable.
     bool OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const override;
+    // Toxic Deluge is goldfish_inert for every other deck (Unpredictable Cyclone's USER ruling); this deck CASTS it
+    // (its sweep is modelled: CardParams::pay_x_life_all_creatures_minus_x). A capability, not a prune.
+    bool CastsModelledInertCard(const CardDefinition& def) const override
+    { return def.params.pay_x_life_all_creatures_minus_x; }
     bool OffersDestroyOwnTarget(const GameState& s, const CardDefinition& spell, const Permanent& victim) const override;
     bool OffersSacrificeEdictTarget(const GameState& s, const CardDefinition& spell,
                                     const Permanent* victim) const override;

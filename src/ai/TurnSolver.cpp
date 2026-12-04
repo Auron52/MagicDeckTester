@@ -18677,12 +18677,22 @@ static ManaCost EffectiveCost(const CardDefinition& def, const GameState& state,
     return EffectiveSpellCost(def, state, copies);
 }
 
+// CastableOnItsOwn, plus the one provider opt-in: a goldfish_inert card whose effect IS modelled (Toxic Deluge,
+// pay_x_life_all_creatures_minus_x) is castable for a provider that casts it (CastsModelledInertCard: Black Drain)
+// and stays inert for every other (Unpredictable Cyclone). Every TurnSolver reader of "can it be cast on its own"
+// goes through this, so the hand loop, the dig / land-drop castability probes and the Mihail top agree.
+static bool CastableOnItsOwnHere(const GameState& state, const CardDefinition& d)
+{
+    return CastableOnItsOwn(d)
+        || (d.params.pay_x_life_all_creatures_minus_x && ResolveProvider(state).CastsModelledInertCard(d));
+}
+
 // The per-card half of AnyHandCastableNow: is this hand nonland LEGAL to cast (mana aside)?
 // Shared with DropOpenLandEnablesCast so the two can never disagree about what "castable" means.
 static bool HandCardLegalToCast(const GameState& state, const CardDefinition* d)
 {
     if (!d || d->card.IsLand())   { return false; }   // a land drop is not what the re-solve is for
-    if (!CastableOnItsOwn(*d)) { return false; }   // can never be cast at all (inert / Remand: a rider only)
+    if (!CastableOnItsOwnHere(state, *d)) { return false; }   // can never be cast at all (inert / Remand: a rider only)
     // A saturated cost-reducer is castable but changes NOTHING, and this probe feeds
     // DigResolveOnlyWhenCastable -- so counting it as "castable" is what drags the dig loop
     // into a re-solve whose only move is to spend a card and its mana for no effect. Skipping
@@ -18756,7 +18766,7 @@ static bool DigManaWantedInHand(const GameState& state, const ManaCost& act_cost
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
         if (!d)                       { continue; }
         if (d->card.IsLand())         { continue; }   // the drop is free; it never rivals the mana
-        if (!CastableOnItsOwn(*d)) { continue; }   // can never be cast at all (inert / Remand: a rider only)
+        if (!CastableOnItsOwnHere(state, *d)) { continue; }   // can never be cast at all (inert / Remand: a rider only)
         const bool draws = d->params.etb_self_draw > 0 || d->params.cast_draw > 0;
         const bool perm  = !(d->card.IsInstant() || d->card.IsSorcery());
         if (!perm && !draws)          { continue; }   // Skred: spends mana, leaves nothing behind
@@ -46739,7 +46749,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // its only legal target is one of our own spells on the stack, so it has no cast of its own
         // (CR 601.2c) and instead rides another spell's cast -- the REMAND post-pass near the end of
         // this function emits those combined variants (Action::remand_by).
-        if (!CastableOnItsOwn(def)) { continue; }
+        if (!CastableOnItsOwnHere(state, def)) { continue; }
         // Same shape one step further: a cost-reducer whose reduction a copy already in play has
         // SATURATED is castable and legal, but resolves to no change at all -- it spends the card
         // and its mana for nothing. Never offered as an action, so it stays in hand as fodder (and
@@ -47292,6 +47302,55 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // games, because it was never cast). Send it to the trick block below, which emits one
         // variant per candidate X. No shipped card is both {X} and a trick, so this is
         // byte-identical for every existing deck.
+        // TOXIC DELUGE ("As an additional cost to cast this spell, pay X life. All creatures get -X/-X until end of
+        // turn."; CardParams::pay_x_life_all_creatures_minus_x). Reached only for a provider that casts it
+        // (CastableOnItsOwnHere) and admits it now (OffersCastNow above: Black Drain's Wurm + opponent-creature gate).
+        // X is LIFE, not mana, so the cost is the printed {2}{B} for every X; one CastFromHand per X (shared
+        // hand_index -> mutually exclusive; the #TD signature key keeps them distinct plans). THE SEARCH CHOOSES X:
+        //   * autonomous: AllCreaturesMinusXCandidates -- every X up to the one that kills every creature, folded to
+        //     the smallest X per distinct death set (the SOUND dominance fold, argued at the helper; DEFAULT ON,
+        //     MTG_TOXIC_DELUGE_X_FOLD=0 -> unfolded) unless a later same-turn shrink makes a survivor's lower
+        //     toughness matter (MinusXSurvivorShrinkMatters -> unfolded);
+        //   * human play: EVERY legal X, 0..life-1 (never narrow the viewer; the sub-label names X and the life).
+        // a.eval is ORDERING only (opponent creatures the X kills x Massacre Wurm's drain), never a pick.
+        if (def.params.pay_x_life_all_creatures_minus_x)
+        {
+            const int me = state.active_player_index;
+            std::vector<int> xs;
+            if (HumanPlayActive())
+            {
+                const int xmax = std::max(0, state.players[static_cast<std::size_t>(me)].life - 1);
+                for (int x = 0; x <= xmax; ++x) { xs.push_back(x); }
+            }
+            else
+            {
+                const bool fold = ToxicDelugeXFoldOn() && !MinusXSurvivorShrinkMatters(state, me);
+                xs = AllCreaturesMinusXCandidates(state, me, fold);
+            }
+            const ManaCost base = EffectiveCost(def, state);
+            for (int x : xs)
+            {
+                if (!AllCreaturesMinusXLifePayable(state, me, def, x)) { continue; }
+                int opp_kills = 0;
+                for (const Permanent& q : state.battlefield)
+                {
+                    if (q.controller_index != me && q.card.IsCreature() && LethalToughness(q, state) <= x)
+                    { ++opp_kills; }
+                }
+                Action a;
+                a.kind           = Action::Kind::CastFromHand;
+                a.card_name      = ap.hand[i].m_name;
+                a.hand_index     = i;
+                a.cost           = base;
+                a.chosen_x       = x;
+                a.eval           = opp_kills * 2 - x;   // ordering only
+                a.direct_damage  = 0;
+                a.is_noncreature = true;
+                a.card_mv        = def.card.m_mana_cost.ManaValue();
+                actions.push_back(std::move(a));
+            }
+            continue;
+        }
         if (def.card.m_mana_cost.has_x && !def.params.solo_target_trick)
         {
             // WALKING BALLISTA ({X}{X}, "enters with X +1/+1 counters"): an {X} CREATURE. Without this
@@ -51492,7 +51551,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     {
         const Card& top = ap.library.front();
         const CardDefinition* td = CardDatabase::Instance().LookupCached(top);
-        if (td && CastableOnItsOwn(*td)
+        if (td && CastableOnItsOwnHere(state, *td)
             && (td->card.IsInstant() || td->card.HasKeyword(Keyword::Flash) || state.stack.empty())
             && CanRevealAdditionalCost(state, state.active_player_index,
                                        top_num, td->params.reveal_subtype_or_pay))
@@ -71861,7 +71920,7 @@ bool TurnSolver::DropOpenLandEnablesCast(const GameState& state, const std::stri
     for (const Card& c : ap.hand)
     {
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-        if (d && !d->card.IsLand() && CastableOnItsOwn(*d)) { any_nonland = true; break; }
+        if (d && !d->card.IsLand() && CastableOnItsOwnHere(state, *d)) { any_nonland = true; break; }
     }
     if (!any_nonland) { return false; }
     std::vector<std::string> tried;
@@ -82100,6 +82159,21 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 { SlotPrefixProbeNoteDrop(land_after_deferred && deferred_land_slot > 0, deferred_watchers_seen); }
                 return;
             }
+            // Toxic Deluge's "pay X life" additional cost: the same gate (the payment must leave us alive; life can have
+            // moved since the X was enumerated). Executor twin: CastSpellFromHand's identical gate.
+            if (!AllCreaturesMinusXLifePayable(state, state.active_player_index, def, chosen_x))
+            {
+                if (sink_stack.empty() && g_play_dropped_cast_sink)
+                {
+                    PlayReportDrop(name, PlayDropReasonWanted()
+                        ? name + " needs " + std::to_string(AllCreaturesMinusXLifeCost(def, chosen_x))
+                          + " life for X; you have " + std::to_string(state.players[state.active_player_index].life)
+                        : std::string());
+                }
+                if (sink_stack.empty())   // see SlotPrefixProbe
+                { SlotPrefixProbeNoteDrop(land_after_deferred && deferred_land_slot > 0, deferred_watchers_seen); }
+                return;
+            }
             // "Sacrifice a creature" with NO creature left (the generic route: Diabolic Intent,
             // Culling the Weak): the spell cannot be cast (CR 601.2h), so drop it before any mana
             // moves -- a plan whose same-plan victim never arrived must not cast it for free.
@@ -82223,6 +82297,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // unobservable -- nothing in this engine triggers on life PAYMENT).
             if (phyrexian_life > 0)
             { state.players[state.active_player_index].life -= phyrexian_life; }
+            // ...and Toxic Deluge's X life (an additional cost, paid with the mana; executor twin in CastSpellFromHand).
+            PayAllCreaturesMinusXLife(state, state.active_player_index, def, chosen_x);
             // This cast is paid, so the line no longer owes it: a mid-line greedy sink (replicate)
             // downstream may now spend it. Clamped at zero per field (see SubManaCost) -- the hold is
             // an upper bound built from the plan's costs, and an alt-cost / free cast owes less.
@@ -83881,6 +83957,12 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             const int x = CountControlledLandsWithSubtype(state, state.active_player_index,
                                                           def.params.damage_all_creatures_x_per_subtype);
             if (x > 0) { PerformDamageAllCreatures(state, state.active_player_index, def, x); }
+        }
+        else if (def.params.pay_x_life_all_creatures_minus_x)
+        {
+            // Toxic Deluge: all creatures -X/-X, the SBA deaths at once (shared helper -- executor twin in
+            // EffectHandler's Custom-spell resolution, lockstep). The X life was paid at the cast.
+            ResolveAllCreaturesMinusX(state, state.active_player_index, def, chosen_x);
         }
         else if (def.params.x_damage_each_creature_and_player)
         {
@@ -91755,6 +91837,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (act.browbeat_flip != 0) { w.Put("#BB"); w.Int(act.browbeat_flip); }   // Browbeat pre-ping (set-gated)
                 if (d && d->params.x_damage_each_creature_and_player) { w.Put("#Q"); w.Int(act.chosen_x); }
                 if (CastKeysX(d)) { w.Put("#XV"); w.Int(act.chosen_x); }   // every {X} cast (see CastKeysX)
+                if (d && d->params.pay_x_life_all_creatures_minus_x && act.chosen_x != 0) { w.Put("#TD"); w.Int(act.chosen_x); }   // Toxic Deluge X (X=0 writes nothing: the Cyclone Remand-only cast keys as before)
                 if (d && d->params.enters_with_x_plus_counters) { w.Put("#BX"); w.Int(act.chosen_x); }   // Walking Ballista's X
                 if (d && d->params.etb_modal_fight_opp_creature) { w.Put("#VM"); w.Put(act.tutor_target); }   // Voracious mode
                 if (d && d->params.modal_exile_target_artifact_enchantment) { w.Put("#AX"); w.Put(act.tutor_target); }   // Archdruid's Charm mode
@@ -98397,6 +98480,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         if (cd && cd->params.x_damage_each_creature_and_player) { k += "#Q"; k += std::to_string(act.chosen_x); }
                         // Every {X} cast keys its X (lockstep with PlanSignatureFast; see CastKeysX).
                         if (CastKeysX(cd)) { k += "#XV"; k += std::to_string(act.chosen_x); }
+                        // Toxic Deluge: X (the life paid, the -X/-X) decides which creatures die -- distinct X are
+                        // DISTINCT plans. Not CastKeysX (no printed {X}): keyed only when X != 0, so the X = 0
+                        // cast (Unpredictable Cyclone's Remand-only Deluge) keys exactly as before.
+                        if (cd && cd->params.pay_x_life_all_creatures_minus_x && act.chosen_x != 0) { k += "#TD"; k += std::to_string(act.chosen_x); }
                         // Walking Ballista: X is its body AND its reach -- distinct X are DISTINCT plans.
                         if (cd && cd->params.enters_with_x_plus_counters) { k += "#BX"; k += std::to_string(act.chosen_x); }
                         // Voracious Hydra: double vs fight <target> are DISTINCT plans (the #G precedent).
@@ -150163,6 +150250,16 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                      && a.loyalty_ability < static_cast<int>(tooth_def->params.loyalty_abilities.size())
                      && tooth_def->params.loyalty_abilities[a.loyalty_ability].effect == "fetch_forests_tapped")
             {}
+            // Toxic Deluge's X is LIFE, not mana: name every X (0 included -- the generic branch below skips it, so a
+            // menu holding X = 0 fell back to the flat dialog) with what it costs and does. Only the provider that
+            // casts it on its own reaches here with no Remand rider (Cyclone's Remand-only cast keeps its labels).
+            else if (a.kind == Action::Kind::CastFromHand && tooth_def
+                     && tooth_def->params.pay_x_life_all_creatures_minus_x && a.remand_by.empty() && a.chosen_x >= 0)
+            {
+                const std::string xs = std::to_string(a.chosen_x);
+                const std::string xt = "X=" + xs + " (pay " + xs + " life; all creatures -" + xs + "/-" + xs + ")";
+                addSub(a.card_name + " " + xt, a.card_name + " X", xt, a.card_name.str(), "x");
+            }
             else if (a.chosen_x > 0 && !(tooth_def && (tooth_def->params.tooth_and_nail || tooth_def->params.lens_imprint_land)))
             { addSub(a.card_name + " X=" + std::to_string(a.chosen_x), a.card_name + " X", "X=" + std::to_string(a.chosen_x), a.card_name, "x"); }
             // NOTE: a.ponder_keep is deliberately NOT a variant token. The Ponder reorder (keep-top

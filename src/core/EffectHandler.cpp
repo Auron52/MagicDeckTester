@@ -872,6 +872,12 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                                                                   def.params.damage_all_creatures_x_per_subtype);
                     if (x > 0) { PerformDamageAllCreatures(state, entry.controller_index, def, x); }
                 }
+                // Toxic Deluge: all creatures -X/-X, the SBA deaths at once (shared helper; rollout twin in
+                // apply_one's sorcery dispatch, lockstep). The X life was paid at the cast (CastSpellFromHand).
+                if (def.params.pay_x_life_all_creatures_minus_x)
+                {
+                    ResolveAllCreaturesMinusX(state, entry.controller_index, def, entry.chosen_x.value_or(0));
+                }
                 // Rolling Earthquake: X to each creature AND each player -- one damage event
                 // (shared helper; rollout twin in apply_one's sorcery dispatch, lockstep).
                 if (def.params.x_damage_each_creature_and_player)

@@ -11682,6 +11682,8 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         {
             return;
         }
+        // Toxic Deluge's "pay X life" additional cost: the same must-leave-us-alive gate (rollout twin in apply_one).
+        if (!AllCreaturesMinusXLifePayable(state, state.active_player_index, *def, chosen_x)) { return; }
         // "Sacrifice a creature" with NO creature left (the generic route): the spell cannot be cast
         // (CR 601.2h) -- drop it before any mana moves. Twin of the rollout apply's identical gate.
         if ((SacCreatureCostFoldsByReadiness(def->params)
@@ -11811,6 +11813,8 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         // (CR 601.2h; lockstep twin of the rollout apply's deduction).
         if (phyrexian_life > 0)
         { state.players[state.active_player_index].life -= phyrexian_life; }
+        // ...and Toxic Deluge's X life (an additional cost; rollout twin in apply_one).
+        PayAllCreaturesMinusXLife(state, state.active_player_index, *def, chosen_x);
         // Paid, so the line no longer owes it -- the executor half of ApplyPlanDirect's identical
         // decrement, keeping the mid-line replicate gate below in lockstep with the rollout's.
         SubManaCost(g_line_unpaid_cost, effective);

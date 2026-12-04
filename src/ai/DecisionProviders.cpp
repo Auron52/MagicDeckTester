@@ -29441,6 +29441,16 @@ static bool BlackDrainLifegainPayoffAvailable(const GameState& s, int me)
 bool BlackDrainProvider::OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const
 {
     if (!BlackDrainPruneLive()) { return true; }
+    // Toxic Deluge: only Wurm out AND an opponent creature (USER 2026-12-04; see the class comment).
+    if (def.params.pay_x_life_all_creatures_minus_x)
+    {
+        if (!BlackDrainWurmOut(s, controller)) { return false; }
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.controller_index != controller && (p.card.IsCreature() || p.is_animated)) { return true; }
+        }
+        return false;
+    }
     if (IsTargetedDestroy(def.params))
     { return BlackDrainWurmOut(s, controller) || BlackDrainOwnUndyingRedrain(s, controller); }
     if (def.params.cast_target_player_sacrifices_creature && def.params.gain_life_sacrificed_toughness)

@@ -2470,6 +2470,14 @@ struct CardParams
     // opponent collapses to a do-nothing card). Default false; gated so other decks unaffected.
     bool goldfish_inert = false;
 
+    // TOXIC DELUGE (Black Drain, 2026-12-04): "As an additional cost to cast this spell, pay X life. All creatures
+    // get -X/-X until end of turn." The MODEL of the card, kept apart from goldfish_inert: the card stays inert
+    // (never cast) for every provider that does not opt in (DecisionProvider::CastsModelledInertCard; Unpredictable
+    // Cyclone's USER ruling 2026-10-27 is unchanged), and an opting-in provider (BlackDrainProvider) casts it with
+    // X searched (Action::chosen_x; AllCreaturesMinusXCandidates). The life is a COST paid at the cast in both
+    // worlds; the sweep resolves through ResolveAllCreaturesMinusX (SpellEffects.h).
+    bool pay_x_life_all_creatures_minus_x = false;
+
     // REMAND (CR 701.5 + its own replacement): "Counter target spell. If that spell is countered this
     // way, put it into its owner's hand instead of into that player's graveyard. Draw a card." The
     // passive opponent never casts, so the ONLY legal target is a spell of OUR OWN on the stack

@@ -2434,6 +2434,10 @@ MAINPHASE_PARAMS = {
     # Rolling Earthquake: X is a main_phase PLAN VARIANT (chosen_x), every X from 0..max offered
     # unpruned in human play -- the {X} catalogue row, no new decision type.
     "x_damage_each_creature_and_player": "Rolling Earthquake -- X = a main_phase plan variant (chosen_x, full 0..max range); an untargeted symmetric sweep, so nothing else to choose",
+    # Toxic Deluge (Black Drain, 2026-12-04): X is LIFE, not mana -- a main_phase PLAN VARIANT (chosen_x, the
+    # CheckLine "x" sub names X and the life), every legal X 0..life-1 offered in human play (the autonomous search
+    # folds it soundly). Cast only by a provider that opts in (CastsModelledInertCard); untargeted, nothing else.
+    "pay_x_life_all_creatures_minus_x": "Toxic Deluge -- X (life paid) = a main_phase plan variant (chosen_x, every X 0..life-1 in human play, CheckLine `x` sub); an untargeted symmetric -X/-X sweep, so nothing else to choose",
     "sacrifice_draw_cost": "Fiery Islet sac-to-draw activation (main_phase play)",
     "stages_cards":        "Light Up the Stage: staged cards become castable (main_phase plays)",
     "tap_token_cost":      "Sliver Hive activated token ability (main_phase play)",

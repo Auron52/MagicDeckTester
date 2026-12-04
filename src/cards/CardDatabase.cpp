@@ -2195,6 +2195,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.x_damage_max_targets      = params.value("x_damage_max_targets", 0);
     p.damage_divided            = params.value("damage_divided", false);
     p.goldfish_inert            = params.value("goldfish_inert", false);
+    p.pay_x_life_all_creatures_minus_x = params.value("pay_x_life_all_creatures_minus_x", false);   // Toxic Deluge
     p.counters_target_spell_to_hand = params.value("counters_target_spell_to_hand", false);   // Remand
     p.counters_target_spell_to_graveyard = params.value("counters_target_spell_to_graveyard", false);
     p.cant_be_countered         = params.value("cant_be_countered", false);
