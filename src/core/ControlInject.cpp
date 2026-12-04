@@ -2131,4 +2131,48 @@ void FinishGame(const GameState& state, int win_turn)
     j["rounds"] = rounds;
     Emit("ctrl-game", j);
 }
+
+int ApplyOwnerOp(GameState& state, OwnerOp op, const std::vector<int>& numbers)
+{
+    const int me = state.active_player_index;
+    std::vector<int> mine;
+    for (int num : numbers)
+    {
+        const int bi = FindBf(state, num);
+        if (bi >= 0 && state.battlefield[static_cast<std::size_t>(bi)].controller_index == me) { mine.push_back(num); }
+    }
+    if (mine.empty()) { return 0; }
+    int applied = 0;
+    switch (op)
+    {
+    case OwnerOp::Destroy:
+    {
+        std::vector<std::string> outcome;
+        DoDestroy(state, mine, outcome);
+        for (const std::string& o : outcome) { if (o == "destroyed" || o.rfind("umbra armor", 0) == 0) { ++applied; } }
+        break;
+    }
+    case OwnerOp::Exile:
+        ResolveCastTriggerTargets(state, 1 - me, "Duel effect", mine, /*destroy=*/false);
+        for (int num : mine) { if (FindBf(state, num) < 0) { ++applied; } }
+        break;
+    case OwnerOp::Bounce:
+        for (int num : mine)
+        {
+            const int bi = FindBf(state, num);
+            if (bi >= 0) { ReturnPermanentToOwnersHand(state, bi, "Duel effect"); ++applied; }
+        }
+        SweepOrphanedAuras(state);
+        break;
+    case OwnerOp::Tap:
+        for (int num : mine)
+        {
+            Permanent& p = state.battlefield[static_cast<std::size_t>(FindBf(state, num))];
+            if (!p.tapped) { p.tapped = true; ++applied; }
+        }
+        break;
+    }
+    return applied;
+}
+
 }  // namespace ctrlinject

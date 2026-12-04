@@ -7,6 +7,7 @@
 #include "FreeTurns.h"         // MTG_FREE_TURNS: the end-of-opponent-turn lock check (lockstep twin in TurnSolver)
 #include "../ai/AIEngine.h"
 #include "../ai/Combat.h"
+#include "../ai/Blocking.h"   // DuelForceScope (duel mode only; inert elsewhere)
 #include "../ai/EngineFlags.h"   // M2FixpointEnabled (the second-main fixpoint re-entry loop)
 #include "../ai/DecisionProviders.h"   // M2FixModeFor -- the per-deck fixpoint resolver
 #include "../ai/ManaPayment.h"  // upkeep instant tutor affordability
@@ -142,6 +143,36 @@ int GameEngine::RunGame(GameState& state, int max_turns)
     if (gamework::Abandoned()) { return kAbandoned; }
     m_ai.OnGameEnd(state, win_turn);
     return win_turn;
+}
+
+void GameEngine::BeginDuelGame(GameState& state, int max_turns)
+{
+    struct RevealScope {
+        GameLogger* prev;
+        explicit RevealScope(GameLogger* l) : prev(g_reveal_logger) { g_reveal_logger = l; }
+        ~RevealScope() { g_reveal_logger = prev; }
+    } reveal_scope(m_logger);
+    m_ai.HandleMulligan(state, max_turns);
+    if (m_logger)
+    {
+        const Player& ap = state.ActivePlayer();
+        std::vector<int> nums;
+        std::vector<std::string> names;
+        for (const Card& c : ap.hand) { nums.push_back(c.m_number); names.push_back(c.m_name); }
+        m_logger->LogOpeningHand(nums, names);
+    }
+    m_ai.SetMaxTurns(max_turns);
+}
+
+void GameEngine::RunDuelTurn(GameState& state)
+{
+    // The reveal logger, as RunGame scopes it for the whole game: this real turn's reveals are logged.
+    struct RevealScope {
+        GameLogger* prev;
+        explicit RevealScope(GameLogger* l) : prev(g_reveal_logger) { g_reveal_logger = l; }
+        ~RevealScope() { g_reveal_logger = prev; }
+    } reveal_scope(m_logger);
+    RunTurn(state);
 }
 
 int GameEngine::PlayOut(GameState& state, int max_turns)
@@ -1540,6 +1571,9 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // Damage, attack triggers, Utvara tokens and the Goblin Lackey cheat are shared with the
     // rollout (ResolveCombatDamage, Combat.cpp) so the two can never disagree on what an attack
     // does. Only the real game collects the per-attacker descriptions for the play viewer.
+    // DUEL (docs/design/duel-s1-plan.md 3.5): in a duel's real state the defender's searched declaration is forced for
+    // this one combat. Inert (one thread-local compare) in every other game.
+    ctrlblock::DuelForceScope duel_blocks(state, atk_idx, exalted_bonus, declared_n);
     const CombatDamageResult combat =
         ResolveCombatDamage(state, atk_idx, exalted_bonus, /*collect_descs=*/g_play_event_sink != nullptr, declared_n);
     // Walking Ballista's post-combat-damage lethal finish (shared; rollout twin: SimulateOneCombat). Runs

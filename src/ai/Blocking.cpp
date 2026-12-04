@@ -250,6 +250,34 @@ void ForcePlanForTest(const Plan* p) { t_forced = p; }
 
 namespace
 {
+thread_local const GameState* t_duel_real = nullptr;
+thread_local DuelBlockHook    t_duel_hook = nullptr;
+thread_local void*            t_duel_ctx  = nullptr;
+}  // namespace
+
+void SetDuelBlockHook(const GameState* real, DuelBlockHook hook, void* ctx)
+{
+    t_duel_real = real;
+    t_duel_hook = hook;
+    t_duel_ctx  = ctx;
+}
+
+DuelForceScope::DuelForceScope(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n)
+{
+    if (t_duel_real != &s || t_duel_hook == nullptr || atk_idx.empty() || g_tap_speculating) { return; }
+    plan = t_duel_hook(s, atk_idx, exalted_bonus, declared_n, t_duel_ctx);
+    on   = true;
+    prev = t_forced;
+    t_forced = &plan;
+}
+
+DuelForceScope::~DuelForceScope()
+{
+    if (on) { t_forced = prev; }
+}
+
+namespace
+{
 // The pump census (design 5.6.1 default (2), USER-accepted order): did the instant-speed pumps between the declare-
 // attackers triggers and this declaration change the attackers (`pumped`), and would the rule have declared
 // differently on the unpumped board (`differs`, compared as blocker>attacker card-number pairs)? -1 when there is no
