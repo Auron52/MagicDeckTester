@@ -10463,6 +10463,27 @@ static inline int PlainWalkCutDigit(int bound, const std::vector<std::vector<int
 // sees the same selections in the same order -- byte-identical by construction. Only for the plain
 // scalar walk: any per-position predicate (equip copy / piece dependency / fold prefix / metalcraft
 // bound / a verify or diagnostic mode) keeps the carry walk. `emit` returns true to stop (a spent walk).
+// MTG_STAGEB_CUT (DEFAULT ON; =0 disables): the two-stage walk's payoff-side radix cut -- see Stage B in
+// EnumeratePlanPositions. A sound identity fold (same lines, same order); the hatch is the byte-identity A/B arm.
+static bool StageBCutOn()
+{
+    static const bool v = EnvOn("MTG_STAGEB_CUT", true);
+    return v;
+}
+// Diagnostic tally of payoff blocks the cut refused (printed at exit under MTG_STAGEB_CUT_STATS=1). Counting only.
+namespace stagebcut
+{
+inline std::atomic<long long> g_blocks{0};
+struct Dump
+{
+    ~Dump()
+    {
+        if (!EnvOn("MTG_STAGEB_CUT_STATS")) { return; }
+        std::fprintf(stderr, "[stageb-cut] blocks_refused=%lld\n", g_blocks.load());
+    }
+};
+inline Dump g_dump;
+}
 static bool WalkDfsOn()
 {
     static const bool v = EnvOn("MTG_WALK_DFS", true);   // DEFAULT ON; =0 -> the carry walk
@@ -65927,6 +65948,159 @@ static void EnumeratePlanPositions(const std::vector<Action>& cands,
     }
 
     // ---- Stage B: the payoff side --------------------------------------------------------------
+    // STAGE-B RADIX CUT (MTG_STAGEB_CUT, DEFAULT ON; =0 restores the plain odometer below). The plain walk
+    // builds EVERY payoff line and only then drops the ones no mana line can fund (the whole-row skip). On a
+    // wide hand that is nearly all of them: the EE control replay's Hinata games reach a final turn holding
+    // 20-30 Soulfire-staged cards (one per opposing Spirit token), where the payoff odometer averaged 59k
+    // positions per call over 111k calls (6.6e9 positions in one game), 99.6% of them unaffordable under
+    // every mana line -- a third of the game's cpu spent building lines that are thrown away.
+    // The cut walks the same odometer as a DFS from the most significant digit (digit 0 still varies
+    // fastest, the independents' mask innermost, so the surviving lines come out in the SAME order) and
+    // refuses a whole block when its fixed high part already fails the row skip and nothing below it can
+    // rescue it: every lower option and every payoff independent adds no mana (gain = gy = 0), carries no
+    // per-subset discount (block = 0) and costs >= 0, so every completion is a row the plain walk would
+    // have skipped. A SOUND IDENTITY FOLD: the kept lines, their digits and their order are unchanged, so
+    // the pairs, the emitted selections and their order are byte-identical. What moves is only how often
+    // `stop()` (a strided void-game / oracle-cap backstop) is polled -- once per VISITED position, as before.
+    if (StageBCutOn())
+    {
+        const int ng = static_cast<int>(pg.size()), ni = static_cast<int>(pi.size());
+        bool cut_armed = false;
+        long long cut_limit = 0;
+        if (gate_on)
+        {
+            if (!any_block)
+            { cut_armed = true; cut_limit = static_cast<long long>(gate->pool_total) + best_head; }
+        }
+        else if (min_mcost != std::numeric_limits<int>::max())
+        { cut_armed = true; cut_limit = static_cast<long long>(mana_bound) - min_mcost; }
+        auto plain = [](const Agg& a) { return a.gain == 0 && a.gy == 0 && a.block == 0; };
+        auto add = [](const Agg& a, const Agg& b)
+        { Agg r; r.cost = a.cost + b.cost; r.gain = a.gain + b.gain; r.gy = a.gy + b.gy; r.block = a.block + b.block; return r; };
+        // Per-option aggregates (digit t, option c >= 1 at [t][c - 1]) and the suffix test: below_ok[t] =
+        // every option of digits 0..t-1 and every payoff independent is plain with cost >= 0.
+        std::vector<std::vector<Agg>> optagg(static_cast<std::size_t>(ng));
+        std::vector<char> below_ok(static_cast<std::size_t>(ng) + 1, 0);
+        bool ok = true;
+        for (int b = 0; b < ni; ++b)
+        {
+            Agg a; fold(a, independent[pi[b]]);
+            if (!plain(a) || a.cost < 0) { ok = false; }
+        }
+        for (int t = 0; t < ng; ++t)
+        {
+            below_ok[static_cast<std::size_t>(t)] = ok ? 1 : 0;
+            const std::vector<int>& gr = groups[pg[t]];
+            optagg[static_cast<std::size_t>(t)].resize(gr.size());
+            for (std::size_t c = 0; c < gr.size(); ++c)
+            {
+                Agg a; fold(a, gr[c]);
+                optagg[static_cast<std::size_t>(t)][c] = a;
+                if (!plain(a) || a.cost < 0) { ok = false; }
+            }
+        }
+        below_ok[static_cast<std::size_t>(ng)] = ok ? 1 : 0;
+        std::vector<int> choice(static_cast<std::size_t>(ng), 0);
+        std::vector<Agg> part(static_cast<std::size_t>(ng) + 1);   // part[t] = digits >= t
+        auto dead = [&](int t) -> bool
+        {
+            const Agg& p = part[static_cast<std::size_t>(t)];
+            return cut_armed && below_ok[static_cast<std::size_t>(t)] != 0 && plain(p) && p.cost > cut_limit;
+        };
+        long long cut_blocks = 0;
+        bool polled = false, stopped = false;
+        // One odometer position: the plain walk's per-position body, verbatim.
+        auto leaf = [&]()
+        {
+            for (int imask = 0; imask < (1 << ni); ++imask)
+            {
+                Line L;
+                L.digits = static_cast<int>(pdig.size());
+                for (int t = 0; t < ng; ++t)
+                {
+                    pdig.push_back(choice[t]);
+                    if (choice[t] > 0)
+                    {
+                        L.pos += static_cast<std::uint64_t>(choice[t]) * stride[pg[t]];
+                        fold_option(L, pg[t], choice[t]);
+                        fold(L.agg, groups[pg[t]][choice[t] - 1]);
+                    }
+                }
+                for (int b = 0; b < ni; ++b)
+                {
+                    if (!(imask & (1 << b))) { continue; }
+                    L.imask |= 1u << pi[b];
+                    fold(L.agg, independent[pi[b]]);
+                }
+                if (!fold_verify && fold_payoff_only != 0
+                    && FoldPrefixBitsViolatedSelected(L.fold_bits, fold_payoff_only))
+                { pdig.resize(static_cast<std::size_t>(L.digits)); ++fold_line_skipped; continue; }
+                if (L.agg.block == 0 && L.agg.gain == 0 && L.agg.gy == 0)
+                {
+                    if (gate_on)
+                    {
+                        if (!any_block && L.agg.cost > gate->pool_total + best_head)
+                        { pdig.resize(static_cast<std::size_t>(L.digits)); continue; }
+                    }
+                    else if (min_mcost != std::numeric_limits<int>::max()
+                             && L.agg.cost > mana_bound - min_mcost)
+                    {
+                        if (SeqChainTraceLevel() >= 3)
+                        { std::fprintf(stderr, "[chain-prow] SKIP cost=%d bound=%d minm=%d\n",
+                                       L.agg.cost, mana_bound, min_mcost); }
+                        pdig.resize(static_cast<std::size_t>(L.digits));
+                        continue;
+                    }
+                }
+                plines.push_back(L);
+            }
+        };
+        if (ng == 0)
+        {
+            polled = true;
+            if (!stop()) { leaf(); }
+        }
+        else
+        {
+            int g = ng - 1;
+            for (;;)
+            {
+                if (!dead(g))
+                {
+                    if (g > 0)
+                    {
+                        --g;
+                        choice[static_cast<std::size_t>(g)] = 0;
+                        part[static_cast<std::size_t>(g)] = part[static_cast<std::size_t>(g) + 1];
+                        continue;
+                    }
+                    polled = true;
+                    if (stop()) { stopped = true; break; }
+                    leaf();
+                }
+                else { ++cut_blocks; }
+                bool done = false;
+                for (;;)   // advance digit g, carrying upward
+                {
+                    const std::size_t gi = static_cast<std::size_t>(g);
+                    if (choice[gi] < static_cast<int>(groups[pg[g]].size()))
+                    {
+                        ++choice[gi];
+                        part[gi] = add(part[gi + 1], optagg[gi][static_cast<std::size_t>(choice[gi] - 1)]);
+                        break;
+                    }
+                    choice[gi] = 0;
+                    ++g;
+                    if (g == ng) { done = true; break; }
+                }
+                if (done) { break; }
+            }
+        }
+        // The plain walk polls once before its first position whatever follows; keep that first read.
+        if (!polled && !stopped) { (void)stop(); }
+        if (cut_blocks > 0) { stagebcut::g_blocks.fetch_add(cut_blocks, std::memory_order_relaxed); }
+    }
+    else
     {
         const int ng = static_cast<int>(pg.size()), ni = static_cast<int>(pi.size());
         std::vector<int> choice(ng, 0);
