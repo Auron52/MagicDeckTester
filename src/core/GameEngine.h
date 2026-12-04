@@ -11,6 +11,11 @@ class AIEngine;
 // this to the trial's id right before a bottom trial's playout; PlayOutFrom takes it (resetting it
 // to 0, so a rollout NESTED in the trial is not traced) and prints the trial's per-turn work units.
 inline thread_local long long t_bottom_trial_trace = 0;
+// ...and, for that traced trial, the first turn whose decision met the budgeted no-win refutation (AIEngine::TakeTurn,
+// MTG_BOTTOM_TRIAL_REFUTE): [0] the strict test (the lever's), [1] the loose one (the clamped rung completed with no
+// win, truncations and budget binds ignored). 0 = never. Recorded whether or not the lever is on, so a lever-off run
+// measures what the lever would cut and whether any such trial went on to win. Diagnostic only.
+inline thread_local int t_bottom_trial_refute[2] = {0, 0};
 
 class GameEngine
 {

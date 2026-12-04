@@ -395,6 +395,7 @@ add_executable(mtg-test
     test/unit/test_lifegain_instants.cpp
     test/unit/test_accomplished_alchemist.cpp
     test/unit/test_bottom_pref_order.cpp
+    test/unit/test_bottom_trial_refute.cpp
     test/unit/test_karoo_tap_in_response.cpp
     test/unit/test_cont_unseen_pending.cpp
     test/unit/test_karoo_bounce_search.cpp
