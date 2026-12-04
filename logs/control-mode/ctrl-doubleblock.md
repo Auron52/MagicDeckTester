@@ -139,3 +139,17 @@ that attacked anyway because the clock paid): Stuffy new 35 of 73 were then not 
 round 5: two spirits threaten both Shaman en-Kor and Spiteful Sliver; the rule gangs the Sliver and Shaman walks in;
 Stompy 106 of 322 unblocked (v4 47 of 211). When the clock does NOT pay, both are held though only one could be
 gang-blocked.
+
+## Measurement (2026-12-04; rampage fix `ad3a3cdb3` built, units ctrl_block 53/53, full 4,427/4,427)
+Arms on the census cells: `fix` = rampage fix, default threat (Creature Giving only: no other deck holds rampage);
+`lossl` = rampage fix + `MTG_CTRL_GANG_LOSSLESS=1` (Creature Giving, Stuffy, Stompy). `cur` = census gang binary
+(90b03b00b). Full table: `logs/control-mode/gang-rootcause/measure.txt` (+ `.json`); dK se naive / cluster-robust.
+* **Creature Giving, rampage fix vs v4: 5 of 1,045 cells move, holds 209 vs 206, gangs 1, dK +0.000, E 0.000.** The
+  whole census movement (+0.047 dK, -0.040 E) was the rampage defect; fix vs cur: dK -0.047 (0.014), E +0.040 (0.010).
+* **Lossless gang threat** (vs v4 / vs cur; E chain form, + worse for EE):
+  * Creature Giving (with the fix): holds 207; dK +0.001 / -0.046; E -0.003 (0.003) / +0.037 (0.010).
+  * Stuffy: holds 693 (v4 748, cur 1,024); gang blocks 184 (cur 32: fewer holds -> lossy gangs now happen in combat);
+    dK -0.004 (cluster se 0.092) / +0.073 (0.094); E chain -0.007 (0.045) / -0.067 (0.032); prefix -0.043 (0.034) /
+    -0.093 (0.024). Lossless takes Stuffy's E back to v4 (and better than cur).
+  * Stompy: holds 50 (v4 45, cur 52); dK +0.004 (0.004) / +0.004 (0.003); E -0.007 (0.008) / -0.003 (0.003).
+* Not adopted: the default stays as built; the USER decides (open question above).
