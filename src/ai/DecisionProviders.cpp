@@ -29669,6 +29669,305 @@ bool BlackDrainProvider::CleanupDiscardShedStable() const
     return false;
 }
 
+// ---- Black Drain cast order -------------------------------------------------------------------------------------
+// THE USER'S ORDER (approved 2026-12-04; docs/design/blackdrain-cast-order-2026-12-04.md, revision 4, where every
+// line's reasoning and the USER's words are recorded). MTG_BLACKDRAIN_CAST_ORDER (heurarm BLACKDRAIN_CAST_ORDER),
+// DEFAULT ON; =0 returns every hook to the PreventDamage answer (byte-identical to before). Rank = the spec's item
+// number x 10, keyed on params, never on a name (Toxic Deluge excepted, below):
+//   [land]  1 the land drop                        LandDropCastOrderRank 0: nothing in the list draws, holds a
+//                                                  land for value or forces the defer branch
+//   [act]   2 Liliana -6 (emblem)                  trailing pass, first activation (see the gap note below)
+//    30     3 Dark Ritual                          ritual_floating_mana -- Ritual -> Sol Ring -> a 4-drop
+//    40     4 Sol Ring                             mana_rock
+//    50     5 Sanguine Bond                        lifegain_target_opp_loses_that_much, noncreature
+//    60     6 Vito, Thorn of the Dusk Rose         lifegain_target_opp_loses_that_much, creature
+//    70     7 Exquisite Blood                      opp_loses_life_gain_that_much
+//    80     8 Tourach, Dread Cantor (kicked too)   opponent_discard_plus_counters
+//    90     9 Hymn to Tourach                      discard_target_player_random
+//   100    10 Thoughtseize                         discard_target_player_chosen_nonland
+//   110    11 Phyrexian Arena                      upkeep_draw
+//   120    12 Liliana of the Dark Realms (cast)    loyalty_abilities
+//   [act] 13 Liliana +1, 14 Liliana -3 +X          trailing pass
+//   150    15 Vampire Nighthawk                    creature with deathtouch (no params)
+//   160    16 Divinity of Pride                    life_threshold_pump_life
+//   170    17 Phyrexian Obliterator                creature with trample (no params)
+//   175       (any other creature)                 order-free body, before the drains
+//   180    18 Geralf's Messenger                   undying
+//   190    19 Massacre Wurm                        opp_dies_life_loss
+//   195       (any other noncreature permanent)    before Gray Merchant counts devotion
+//   200    20 Gray Merchant of Asphodel            etb_drain_devotion_color
+//   [act] 22 Vito's lifelink activation            trailing pass, after every main-1 ability
+//   230    23 Go for the Throat                    targeted destroy, nonartifact            MAIN 2
+//   240    24 Doom Blade                           targeted destroy, nonblack               MAIN 2
+//   250    25 Bloodchief's Thirst (kicked too)     targeted destroy, the rest               MAIN 2
+//   [act] 26 Liliana -3 -X                         trailing pass                            MAIN 2
+//   270    21/27 Consuming Vapors                  cast_target_player_sacrifices_creature   MAIN 2 (+ exceptions)
+//   280    28 Toxic Deluge                         NAME (its params are being written in parallel)  MAIN 2
+//   290       (any other instant / sorcery)        last
+// Vapors keeps ONE rank: in main 1 (its exception) 270 is after every main-1 cast, i.e. item 21 (after Gray
+// Merchant; the activations trail every cast, so it is also before Vito's, item 22); in main 2 it is after the kill
+// spells, item 27.
+//
+// WHAT THE HOOKS CANNOT SAY. A board activation is never interleaved with a plan's casts: ApplyPlanDirect and the
+// executor run every cast first and then the trailing pass (IsTrailingActivation; ActivationOrderRank orders only
+// inside that pass). So item 2 (-6 before every cast), item 13/14 (+1 / -3 +X before Nighthawk ... Merchant) and
+// item 26 (-3 -X before Vapors / Deluge) are realised as "first among the trailing activations", not as positions
+// between casts. The -6-first and +1-first LINES stay reachable: each opens a site-9 breakpoint (the emblem mana,
+// kActSwampEmblemMana; the fetched Swamp, the hand-entry site), so the plan holding the ability alone is followed by
+// a searched continuation that casts the rest.
+namespace
+{
+bool BlackDrainCastOrderOn()
+{
+    static const bool env = EnvOn("MTG_BLACKDRAIN_CAST_ORDER", true);   // DEFAULT ON (USER 2026-12-04); =0 off
+    return heurarm::Flag(heurarm::BLACKDRAIN_CAST_ORDER, env);
+}
+// The main-2 placement is a RESTRICTION, so it stands down in human play and under MTG_UNPRUNE (the removal prune's
+// rule), and on a list that does not play a second main (every refused cast must have its main-2 twin).
+bool BlackDrainMain2Live(const GameState& s)
+{
+    return BlackDrainCastOrderOn() && s.uses_second_main && !HumanPlayActive() && !DecisionUnpruned();
+}
+
+const CardDefinition* BlackDrainActionDef(const Action& a)
+{ return a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name); }
+
+bool BlackDrainIsDeluge(const CardDefinition& d)
+{
+    static const InternedName k_deluge("Toxic Deluge");
+    return d.card.m_name == k_deluge;
+}
+bool BlackDrainIsVapors(const CardDefinition& d)
+{
+    return d.params.cast_target_player_sacrifices_creature && d.params.gain_life_sacrificed_toughness;
+}
+
+// Item numbers x 10 (see the table above).
+int BlackDrainOrderRank(const CardDefinition& def)
+{
+    const CardParams& p = def.params;
+    const bool creature = def.card.IsCreature();
+    if (BlackDrainIsDeluge(def))                                 { return 280; }
+    if (p.ritual_floating_mana > 0)                              { return 30; }
+    if (p.mana_rock && !creature)                                { return 40; }
+    if (p.lifegain_target_opp_loses_that_much)                   { return creature ? 60 : 50; }
+    if (p.opp_loses_life_gain_that_much)                         { return 70; }
+    if (p.opponent_discard_plus_counters > 0)                    { return 80; }
+    if (p.discard_target_player_random > 0)                      { return 90; }
+    if (p.discard_target_player_chosen_nonland > 0)              { return 100; }
+    if (p.upkeep_draw > 0)                                       { return 110; }
+    if (!p.loyalty_abilities.empty())                            { return 120; }
+    if (p.life_threshold_pump_life > 0)                          { return 160; }
+    if (p.undying)                                               { return 180; }
+    if (p.opp_dies_life_loss > 0)                                { return 190; }
+    if (!p.etb_drain_devotion_color.empty())                     { return 200; }
+    if (IsTargetedDestroy(p))
+    {
+        if (p.destroy_target_nonartifact)                        { return 230; }
+        if (p.destroy_target_nonblack)                           { return 240; }
+        return 250;
+    }
+    if (BlackDrainIsVapors(def))                                 { return 270; }
+    if (creature)
+    {
+        if (def.card.HasKeyword(Keyword::Deathtouch))            { return 150; }
+        if (def.card.HasKeyword(Keyword::Trample))               { return 170; }
+        return 175;
+    }
+    if (!(def.card.IsInstant() || def.card.IsSorcery()))         { return 195; }
+    return 290;
+}
+
+// Exception (a): an own Divinity of Pride that can attack this turn, our life below its threshold, and a Vapors
+// victim whose toughness lifts us to it. The victim is chosen at the cast's fan (after this filter), so the gain is
+// bounded from above over every legal victim: the opponent sacrifices its LEAST-toughness creature
+// (ResolveTargetPlayerSacrificeCreature), and our own victim is any creature but the Divinity (sacrificing her is
+// the one victim that cannot help her attack). An upper bound keeps the restriction on the admitting side.
+bool BlackDrainVaporsLiftsDivinity(const GameState& s, int me)
+{
+    int threshold = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || d->params.life_threshold_pump_life <= 0) { continue; }
+        if (!CanAttackFull(p, s.battlefield, me)) { continue; }
+        threshold = std::max(threshold, d->params.life_threshold_pump_life);
+    }
+    const int life = s.players[static_cast<std::size_t>(me)].life;
+    if (threshold <= 0 || life >= threshold) { return false; }
+    int own_max = -1, opp_min = -1;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (!(q.card.IsCreature() || q.is_animated)) { continue; }
+        const int t = std::max(0, CombatToughnessOf(q, s));
+        if (q.controller_index == me)
+        {
+            const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+            if (d != nullptr && d->params.life_threshold_pump_life > 0) { continue; }
+            own_max = std::max(own_max, t);
+        }
+        else { opp_min = opp_min < 0 ? t : std::min(opp_min, t); }
+    }
+    return life + std::max(own_max, opp_min) >= threshold;
+}
+
+bool BlackDrainHandHasRitual(const GameState& s, int me)
+{
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && d->params.ritual_floating_mana > 0) { return true; }
+    }
+    return false;
+}
+
+// Exception (b), as far as one collected action can tell: mana already floating (a continuation after the Ritual
+// resolved), or a Ritual in hand that a plan may cast before Vapors. The second admits a main-1 Vapors plan WITHOUT
+// the Ritual too; the root fold (Main1PlanAdmitted) drops those, a breakpoint continuation keeps them.
+bool BlackDrainVaporsMain1Ok(const GameState& s, int me)
+{
+    return BlackDrainVaporsLiftsDivinity(s, me) || s.floating_mana.Total() > 0 || BlackDrainHandHasRitual(s, me);
+}
+}   // namespace
+
+int BlackDrainProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (!BlackDrainCastOrderOn()) { return PreventDamageProvider::CastOrderRank(s, def); }
+    return BlackDrainOrderRank(def);
+}
+
+const char* BlackDrainProvider::CastOrderTierName(int rank) const
+{
+    if (!BlackDrainCastOrderOn()) { return PreventDamageProvider::CastOrderTierName(rank); }
+    switch (rank)
+    {
+        case 30:  return "3 DARK RITUAL: {B}{B}{B} floats -- Ritual -> Sol Ring -> a 4-drop off one Swamp (after the land drop, 1, and Liliana -6, 2: an activation, trailing pass)";
+        case 40:  return "4 SOL RING: its {C}{C} pays generic costs later in the turn";
+        case 50:  return "5 SANGUINE BOND: watcher -- every later life gain drains the opponent";
+        case 60:  return "6 VITO: the same watcher on a body";
+        case 70:  return "7 EXQUISITE BLOOD: watcher -- every later opponent loss gains us life (the loop with Bond / Vito)";
+        case 80:  return "8 TOURACH (kicked when affordable): watcher -- every later opponent discard adds a counter";
+        case 90:  return "9 HYMN TO TOURACH: feeds Tourach";
+        case 100: return "10 THOUGHTSEIZE: feeds Tourach";
+        case 110: return "11 PHYREXIAN ARENA: order-free; {B}{B} devotion before Gray Merchant";
+        case 120: return "12 LILIANA (cast): {B}{B} devotion before Gray Merchant (+1 / -3 +X, 13-14: activations, trailing pass)";
+        case 150: return "15 VAMPIRE NIGHTHAWK: order-free body; devotion";
+        case 160: return "16 DIVINITY OF PRIDE: order-free body; hybrid pips count toward devotion";
+        case 170: return "17 PHYREXIAN OBLITERATOR: order-free body; {B}{B}{B}{B} devotion";
+        case 175: return "(any other creature: an order-free body, before the drains)";
+        case 180: return "18 GERALF'S MESSENGER: after the watchers -- its loss sets off Exquisite Blood";
+        case 190: return "19 MASSACRE WURM: after the watchers -- each opponent creature it kills is 2 more loss";
+        case 195: return "(any other noncreature permanent: before Gray Merchant counts devotion)";
+        case 200: return "20 GRAY MERCHANT: after every other permanent and every watcher (Vito's lifelink, 22: an activation, last in main 1)";
+        case 230: return "23 GO FOR THE THROAT: MAIN 2 -- after combat, never costs an attacker";
+        case 240: return "24 DOOM BLADE: MAIN 2";
+        case 250: return "25 BLOODCHIEF'S THIRST (kicked when affordable): MAIN 2 (Liliana -3 -X, 26: an activation, trailing pass, MAIN 2)";
+        case 270: return "27 CONSUMING VAPORS: MAIN 2 -- main 1 (21) only to reach Divinity of Pride's threshold or to spend a Ritual's float";
+        case 280: return "28 TOXIC DELUGE: MAIN 2, last";
+        case 290: return "(any other instant / sorcery: last)";
+        default:  return nullptr;
+    }
+}
+
+bool BlackDrainProvider::CastOrderTotalByName() const
+{ return BlackDrainCastOrderOn() || PreventDamageProvider::CastOrderTotalByName(); }
+
+bool BlackDrainProvider::OrderOpaqueCastsByRank() const
+{ return BlackDrainCastOrderOn() || PreventDamageProvider::OrderOpaqueCastsByRank(); }
+
+// The land drop FIRST (item 1). DecisionProvider::LandDropCastOrderRank's two conditions hold: holding the drop
+// never pays (the list's lands are basic Swamps; Liliana's -3 X and -6 emblem only grow with Swamps already out, and
+// a +1-fetched Swamp is a new card the drawn-card exemption keeps playable), and nothing in the list forces the
+// defer branch (no flood gate, no OffersLandDeferral override).
+int BlackDrainProvider::LandDropCastOrderRank() const
+{ return BlackDrainCastOrderOn() ? 0 : PreventDamageProvider::LandDropCastOrderRank(); }
+
+// The trailing pass (every board activation runs after the plan's casts): Liliana -6 (2) < +1 (13) < -3 +X (14) <
+// Vito's lifelink (22) < -3 -X (26). Every rank is nonzero, so OrderTrailingActivations sorts both worlds' passes.
+int BlackDrainProvider::ActivationOrderRankForAction(const GameState& s, const CardDefinition& d, const Action& a) const
+{
+    if (!BlackDrainCastOrderOn()) { return PreventDamageProvider::ActivationOrderRankForAction(s, d, a); }
+    if (a.kind == Action::Kind::ActivateLoyalty && a.loyalty_ability >= 0
+        && a.loyalty_ability < static_cast<int>(d.params.loyalty_abilities.size()))
+    {
+        const std::string& eff = d.params.loyalty_abilities[static_cast<std::size_t>(a.loyalty_ability)].effect;
+        if (eff == "emblem_swamps_tap_bbbb")       { return 20; }
+        if (eff == "search_swamp_to_hand")         { return 130; }
+        if (eff == "swamps_pump_or_shrink_target") { return a.chosen_x == 2 ? 260 : 140; }
+    }
+    if (a.kind == Action::Kind::ActivatePump && d.params.team_pump_grants_lifelink) { return 220; }
+    return 900;   // no other board activation in the list; any future one runs after the ranked ones
+}
+
+bool BlackDrainProvider::RestrictsCollectedActions() const
+{ return BlackDrainCastOrderOn() || PreventDamageProvider::RestrictsCollectedActions(); }
+
+bool BlackDrainProvider::CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const
+{
+    if (!PreventDamageProvider::CollectedActionAllowed(s, a, is_pre_combat)) { return false; }
+    if (!is_pre_combat || !BlackDrainMain2Live(s)) { return true; }
+    const CardDefinition* d = BlackDrainActionDef(a);
+    if (d == nullptr) { return true; }
+    if (a.kind == Action::Kind::CastFromHand)
+    {
+        if (IsTargetedDestroy(d->params) || BlackDrainIsDeluge(*d)) { return false; }    // items 23-25, 28
+        if (BlackDrainIsVapors(*d)) { return BlackDrainVaporsMain1Ok(s, s.active_player_index); }   // 27 / 21
+        return true;
+    }
+    if (a.kind == Action::Kind::ActivateLoyalty && a.chosen_x == 2 && a.loyalty_ability >= 0
+        && a.loyalty_ability < static_cast<int>(d->params.loyalty_abilities.size())
+        && d->params.loyalty_abilities[static_cast<std::size_t>(a.loyalty_ability)].effect
+               == "swamps_pump_or_shrink_target")
+    { return false; }                                                                  // item 26: -3 -X/-X
+    return true;
+}
+
+std::optional<DecisionProvider::MainPhase>
+BlackDrainProvider::MainPhaseOverride(const GameState& s, const CardDefinition& def) const
+{
+    if (auto o = PreventDamageProvider::MainPhaseOverride(s, def)) { return o; }   // MTG_PD_ALL_M2 (measurement)
+    if (!BlackDrainCastOrderOn()) { return std::nullopt; }
+    if (IsTargetedDestroy(def.params) || BlackDrainIsDeluge(def)) { return MainPhase::Main2; }
+    if (BlackDrainIsVapors(def))                                  { return MainPhase::Both; }
+    return std::nullopt;
+}
+
+// Exception (b) at the ROOT main-1 enumeration: with no float, no Divinity threshold to reach, and a Ritual in hand
+// (the only reason CollectedActionAllowed admitted Vapors), a plan that casts Vapors must also cast the Ritual whose
+// {B} it spends; its twin -- the same plan without Vapors, Vapors in main 2 -- covers the rest.
+bool BlackDrainProvider::Main1PlanFoldLive(const GameState& s) const
+{
+    if (PreventDamageProvider::Main1PlanFoldLive(s)) { return true; }
+    if (!BlackDrainMain2Live(s)) { return false; }
+    const int me = s.active_player_index;
+    bool vapors = false;
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && BlackDrainIsVapors(*d)) { vapors = true; break; }
+    }
+    return vapors && s.floating_mana.Total() == 0 && BlackDrainHandHasRitual(s, me)
+        && !BlackDrainVaporsLiftsDivinity(s, me);
+}
+
+bool BlackDrainProvider::Main1PlanAdmitted(const GameState& s, const std::vector<Action>& actions,
+                                           const std::string& land_to_play) const
+{
+    if (!PreventDamageProvider::Main1PlanAdmitted(s, actions, land_to_play)) { return false; }
+    if (!BlackDrainMain2Live(s)) { return true; }
+    bool vapors = false, ritual = false;
+    for (const Action& a : actions)
+    {
+        if (a.kind != Action::Kind::CastFromHand) { continue; }
+        const CardDefinition* d = BlackDrainActionDef(a);
+        if (d == nullptr) { continue; }
+        if (BlackDrainIsVapors(*d))             { vapors = true; }
+        if (d->params.ritual_floating_mana > 0) { ritual = true; }
+    }
+    return !vapors || ritual;
+}
+
 bool PreventDamageProvider::NoWinLeafPricesOwnLife() const
 {
     static const bool s_on = EnvOn("MTG_PD_LEAF_OWN_LIFE");

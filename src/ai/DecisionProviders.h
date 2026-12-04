@@ -1141,6 +1141,37 @@ public:
     std::vector<int> CleanupDiscardShedOrder(
         const GameState& s, const std::vector<std::string>* required_pieces) const override;
     bool CleanupDiscardShedStable() const override;
+    // THE USER'S CAST ORDER (approved 2026-12-04, docs/design/blackdrain-cast-order-2026-12-04.md rev 4;
+    // MTG_BLACKDRAIN_CAST_ORDER, heurarm BLACKDRAIN_CAST_ORDER, DEFAULT ON; =0 -> every hook below gives the
+    // PreventDamage answer, byte-identical). A TOTAL order: one rank per card, keyed on params (the spec's item
+    // number x 10), the card NAME the final tie-break (CastOrderTotalByName) -- never hand order (caveat C). The
+    // land drop first (LandDropCastOrderRank 0). The loyalty abilities and Vito's lifelink activation are board
+    // activations, so they run in the TRAILING pass after every cast of the plan; ActivationOrderRankForAction
+    // orders them there (-6, +1, -3 +X, Vito, -3 -X). DecisionProviders.cpp, "Black Drain cast order".
+    int         CastOrderRank(const GameState&, const CardDefinition&) const override;
+    const char* CastOrderTierName(int rank) const override;
+    bool        CastOrderTotalByName() const override;
+    bool        OrderOpaqueCastsByRank() const override;
+    int         LandDropCastOrderRank() const override;
+    int         ActivationOrderRankForAction(const GameState& s, const CardDefinition& d, const Action& a) const override;
+    // MAIN 2 (the same lever; USER 2026-12-04: "I think that our kill spells could at the end and arguably second
+    // main? That way if there is any benefit to killing or shrinking our own creatures it doesn't affect combat. I
+    // guess the only exception would be a Consuming Vapors to gain life which could put Divinity of Pride above its
+    // threshold or to avoid losing floating mana."). A RESTRICTION of main 1's collected options (the deck plays a
+    // full searched second main -- GoldFishRunner::DeckUsesSecondMain's own-kill + undying clause -- so every refused
+    // cast is re-offered there): kill spells, Liliana -3 -X/-X, Toxic Deluge, and Consuming Vapors outside its two
+    // exceptions. Main1PlanFoldLive / Main1PlanAdmitted narrow exception (b) at the root main-1 enumeration to plans
+    // that also cast the ritual whose float Vapors spends. Human play and MTG_UNPRUNE keep both mains.
+    bool RestrictsCollectedActions() const override;
+    bool CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const override;
+    // The same placement as the classifier's per-card answer (kill spells and Toxic Deluge Main2, Consuming Vapors
+    // Both), so --cast-order-report's main column reads what play does. Inert in play on this deck: the classifier
+    // filter is opt-in (ClassifiesMainPhases stays PreventDamage's MTG_PD_ALL_M2), and its other readers
+    // (SecondMainNeedsDeferredCast, CondemnsPassedMainPhase, MTG_ORDER_M1_FIRST's tie key) are off here.
+    std::optional<MainPhase> MainPhaseOverride(const GameState& s, const CardDefinition& def) const override;
+    bool Main1PlanFoldLive(const GameState& s) const override;
+    bool Main1PlanAdmitted(const GameState& s, const std::vector<Action>& actions,
+                           const std::string& land_to_play) const override;
 };
 
 // Angels (Giada / Lyra / Righteous Valkyrie lifegain-angels). Rode GenericProvider until its first

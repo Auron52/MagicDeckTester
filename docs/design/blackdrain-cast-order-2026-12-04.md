@@ -76,3 +76,32 @@ Today every card may be cast in either main phase: the deck searches both (`uses
 can target our own undying creatures). Revision 2 places kill spells, Liliana -X/-X and Consuming Vapors in MAIN 2
 (Vapors keeps its main-1 exception); everything else stays as searched today. That placement is a main-phase
 restriction to be built with the order, once the USER signs it off.
+
+## Implementation (2026-12-04, branch wip/bd-castorder)
+
+Behind ONE lever, `MTG_BLACKDRAIN_CAST_ORDER` (heurarm `BLACKDRAIN_CAST_ORDER`), DEFAULT ON; `=0` gives every hook
+the PreventDamage answer (byte-identical to before). All in `BlackDrainProvider` (DecisionProviders.cpp, "Black
+Drain cast order"); tests in `test/unit/test_black_drain_cast_order.cpp`.
+
+- **Casts**: `CastOrderRank` = item number x 10, keyed on params (Toxic Deluge on its name, its params being
+  written in parallel); `CastOrderTotalByName` (name the final tie-break, caveat C); `OrderOpaqueCastsByRank`;
+  `CastOrderTierName` labels every slot for `--cast-order-report`. Consuming Vapors has ONE rank (270): in main 1
+  that is after every main-1 cast (item 21), in main 2 after the kill spells (item 27).
+- **Land drop**: `LandDropCastOrderRank` 0 (item 1).
+- **Abilities**: `ActivationOrderRankForAction` orders the trailing pass: -6 (20) < +1 (130) < -3 +X (140) <
+  Vito's lifelink (220) < -3 -X (260).
+- **Main 2**: `CollectedActionAllowed` refuses in main 1 the kill spells (IsTargetedDestroy, both Thirst faces),
+  Toxic Deluge, Liliana -3 -X/-X, and Consuming Vapors unless (a) an attack-ready Divinity of Pride is ours, our life
+  is below her threshold and the best Vapors victim's toughness (opponent: its least; ours: any but the Divinity)
+  reaches it, or (b) mana is floating or a Dark Ritual is in hand. `Main1PlanFoldLive` / `Main1PlanAdmitted` then
+  keep, at the ROOT main-1 enumeration, only the Vapors plans that also cast the Ritual. `MainPhaseOverride`
+  mirrors the placement for the report's main column (inert in play here). Human play and `MTG_UNPRUNE` keep both
+  mains; a list without a second main keeps every main-1 cast.
+
+**What the hooks cannot say (gaps):** a board activation is never interleaved with a plan's casts -- every cast
+runs first, then the trailing pass. So item 2 (-6 before every cast), items 13-14 (+1, -3 +X before Nighthawk ...
+Merchant) and item 26 (-3 -X before Vapors / Deluge) are "first among the activations", not positions between
+casts. The -6-first and +1-first LINES remain reachable through their site-9 breakpoints (the plan holding the
+ability alone, then a searched continuation). Exception (b) is approximate inside a breakpoint continuation (a
+Ritual in hand admits Vapors there without requiring the Ritual in the same plan; the root fold does not run
+inside continuations).
