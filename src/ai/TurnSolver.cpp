@@ -34,6 +34,7 @@
 #include "../core/Companion.h"
 #include "../core/RevelationPackages.h"   // Blood Sun step 6: the Diabolic Revelation package axis
 #include "../core/Trace.h"
+#include "../core/DuelHooks.h"   // the duel's race-aware lookahead (null outside a duel side thread)
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -87140,6 +87141,9 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
         opponentdeck::EndOfTurnDraw(state);
         if (!state.opponent_decked) { DrawHowlingMineCards(state, 1 - state.active_player_index); }
         if (!state.opponent_decked) { ResolvePassiveOpponentLandTurn(state); }
+        // DUEL (docs/design/duel-s1-plan.md 6.1): the projected opponent attacks in a duel side's lookahead; false =
+        // we died there. Null outside a duel side thread. Executor twin: RunTurnFrom's opponent_turn (rollouts only).
+        if (duelhook::t_opp_combat != nullptr && !duelhook::t_opp_combat(state)) { return false; }
         TryOffMainAltWinActivation(state);   // ...after a Burgeoning put (F1 defect 4; executor twin)
         PerformWaveOpalSweep(state);   // Parallax Wave + Opalescence, USER ruling 7 (executor twin: RunTurnFrom)
         freeturn::NoteSireBeforeDiscard(state);   // MTG_FREE_TURN_SIRE_FAIR (executor twin: RunTurnFrom)

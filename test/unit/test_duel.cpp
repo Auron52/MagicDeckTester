@@ -294,3 +294,89 @@ TEST_CASE("Duel runner: arm A (one-way) -- no blocks, damage-only channel, life 
     if (r1.winner == 1) { CHECK(r1.b_life <= 0); }   // B's life as A saw it: 20 - the damage A dealt
     if (r1.winner == 2) { CHECK(r1.a_life <= 0); }
 }
+
+TEST_CASE("Duel race lookahead: the projected opponent attacks, we block with the searched declaration")
+{
+    EnsureCardsLoaded();
+    // Our state: a 4/4 wall and a 1/1; theirs: a 3/3 and a 2/2 (projected, tapped from their last attack).
+    GameState a = Fresh(), b = Fresh();
+    Body(a, "Wall", 1, 4, 4);
+    Body(a, "Small", 2, 1, 1);
+    Body(b, "Bear", 1, 3, 3).tapped = true;
+    Body(b, "Cub", 2, 2, 2);
+    duel::Project(a, duel::Snapshot(b));
+    duel::t_lookahead = duel::LookaheadCfg{};
+    duel::t_lookahead.unlimited = true;
+    duel::t_lookahead.blocks = duel::Blocks::Searched;
+    CHECK(duel::LookaheadOpponentCombat(a));
+    CHECK(duel::t_lookahead.calls == 1);
+    // Both attacked (their untap step untapped the 3/3). The 4/4 blocks one of them and kills it without dying.
+    CHECK(Find(a, 1) >= 0);                                   // the wall survived
+    int theirs = 0;
+    for (const Permanent& p : a.battlefield)
+    {
+        if (p.controller_index != 1) { continue; }
+        ++theirs;
+        CHECK(p.tapped);                                      // it attacked: tapped through our next turn
+    }
+    CHECK(theirs <= 1);                                       // at least one died attacking into the wall
+    CHECK(a.players[0].life >= 17);
+
+    // No blocks: 5 damage.
+    GameState c = Fresh(), d = Fresh();
+    Body(c, "Wall", 1, 4, 4);
+    Body(d, "Bear", 1, 3, 3);
+    Body(d, "Cub", 2, 2, 2);
+    duel::Project(c, duel::Snapshot(d));
+    duel::t_lookahead.blocks = duel::Blocks::None;
+    CHECK(duel::LookaheadOpponentCombat(c));
+    CHECK(c.players[0].life == 15);
+    CHECK(Find(c, duel::kProjBase + 1) >= 0);
+
+    // Lethal: we are dead (false).
+    GameState e = Fresh(), f = Fresh();
+    e.players[0].life = 3;
+    Body(f, "Bear", 1, 3, 3);
+    duel::Project(e, duel::Snapshot(f));
+    CHECK(!duel::LookaheadOpponentCombat(e));
+    duel::t_lookahead = duel::LookaheadCfg{};
+}
+
+TEST_CASE("Duel runner: the shared mulligan gives the same duel as computing it here, and race lookahead runs")
+{
+    EnsureCardsLoaded();
+    const Decklist da = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Stompy Surprise/Stompy Surprise.cod"));
+    const Decklist db = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Goblins/Goblins.cod"));
+    auto prof = std::make_shared<const MulliganProfile>(MulliganProfile::DefaultProfile());
+    auto run = [&](const std::string& key, bool race)
+    {
+        duel::DuelConfig c;
+        c.a.name = "A"; c.a.deck = &da; c.a.profile = prof; c.a.depth = 1; c.a.budget_ms = 5; c.a.seed = 102;
+        c.b.name = "B"; c.b.deck = &db; c.b.profile = prof; c.b.depth = 1; c.b.budget_ms = 5; c.b.seed = 203;
+        c.a.share_key = key.empty() ? "" : "A" + key;
+        c.b.share_key = key.empty() ? "" : "B" + key;
+        c.a.race = race;
+        c.b.race = race;
+        c.game_index = 0;
+        c.max_turns = 15;
+        c.job = "unit-share";
+        return duel::RunDuel(c);
+    };
+    const duel::DuelResult first = run("|unit-share-1", false);    // computes and publishes
+    const duel::DuelResult second = run("|unit-share-1", false);   // copies
+    CHECK(first.a_cost.mull == 1);
+    CHECK(second.a_cost.mull == 2);
+    CHECK(second.b_cost.mull == 2);
+    CHECK(first.winner == second.winner);
+    CHECK(first.round == second.round);
+    CHECK(first.a_digest == second.a_digest);
+    CHECK(first.b_digest == second.b_digest);
+    CHECK(first.units == second.units);
+    CHECK(first.a_cost.hand == second.a_cost.hand);
+    const duel::DuelResult own = run("", false);                    // the mulligan on the side's own thread
+    CHECK(own.a_cost.mull == 0);
+    CHECK(own.a_cost.hand == first.a_cost.hand);                     // same keep either way
+    const duel::DuelResult raced = run("|unit-share-1", true);
+    CHECK(raced.a_cost.la_calls + raced.b_cost.la_calls > 0);       // the opponent attacked inside the lookahead
+    CHECK(raced.winner != 0);
+}
