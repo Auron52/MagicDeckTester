@@ -183,6 +183,8 @@ public:
     // one), and a disruption makes every queued plan stale, so the committed line and its pins are dropped and
     // the disrupted turn is searched afresh.
     bool InRolloutForCtrlInject() const { return m_in_rollout; }
+    // DUEL cost instrumentation (src/duel/DuelRunner.cpp): plans still queued from an earlier search.
+    std::size_t CommittedLineSize() const { return m_committed_line.size(); }
     void DropCommittedLineForCtrlInject()
     {
         m_committed_line.clear();

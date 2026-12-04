@@ -230,9 +230,11 @@ struct Job
         int              depth       = 0;
         int              budget_ms   = 0;
         uint64_t         seed        = 0;
+        int              game_index  = -1;      // side B's own game index (SetupGame); -1 = side A's
         bool             second_main = false;
         duel::Blocks     a_blocks = duel::Blocks::Searched, b_blocks = duel::Blocks::Searched;
         duel::Channel    a_channel = duel::Channel::Full, b_channel = duel::Channel::Full;
+        bool             a_life_taken = false, b_life_taken = false;   // "a_life" / "b_life": "real" | "taken"
         bool             log = false;
     };
     std::optional<DuelSpec> duel;
@@ -1130,7 +1132,9 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         j.second_main = GoldFishRunner::DeckUsesSecondMain(j.deck);
         heurarm::t_arm = saved;
     }
-    // DUEL block (side B). Its depth / budget default to side A's resolved ones.
+    // DUEL block (side B). Its depth / budget resolve from SIDE B's OWN profile exactly as side A's do (an omitted
+    // depth / budget_ms falls to B's value_play), so B plays at its shipped setting, the one its control-mode baseline
+    // game was played at.
     if (jspec.contains("duel"))
     {
         const json& dj = jspec["duel"];
@@ -1142,10 +1146,19 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         std::filesystem::path bprof = dj.value("profile", std::string());
         if (bprof.empty()) { bprof = bdeck.parent_path() / (bdeck.stem().string() + ".profile.json"); }
         ds.profile_path = bprof.string();
-        (void)cache.get(ds.profile_path);   // load (and validate) at parse, like side A's
-        ds.depth     = dj.value("depth", j.depth);
-        ds.budget_ms = dj.value("budget_ms", j.budget_ms);
+        {
+            const std::shared_ptr<const MulliganProfile> bp = cache.get(ds.profile_path);   // load + validate at parse
+            const PlaySettings bps = ResolvePlaySettings(*bp, dj.contains("depth") ? dj["depth"].get<int>() : -1,
+                                                         dj.contains("budget_ms") ? dj["budget_ms"].get<int>() : -1,
+                                                         dj.value("ignore_play_profile",
+                                                                  jspec.value("ignore_play_profile", false)));
+            ds.depth     = bps.depth;
+            ds.budget_ms = bps.budget_ms;
+            std::cerr << "[play] " << j.name << ":B depth=" << bps.depth << " budget=" << bps.budget_ms
+                      << "ms source=" << bps.source << " provider=" << SelectDecisionProvider(ds.deck).Name() << "\n";
+        }
         ds.seed      = dj["seed"].get<uint64_t>();
+        ds.game_index = dj.value("game_index", -1);
         ds.second_main = GoldFishRunner::DeckUsesSecondMain(ds.deck);
         auto blocks = [&](const std::string& v)
         {
@@ -1166,6 +1179,14 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         ds.b_blocks  = blocks(dj.value("b_blocks", bl));
         ds.a_channel = channel(dj.value("a_channel", ch));
         ds.b_channel = channel(dj.value("b_channel", ch));
+        auto life = [&](const std::string& v)
+        {
+            if (v == "real")  { return false; }
+            if (v == "taken") { return true; }
+            throw std::runtime_error("manifest job \"" + j.name + "\": duel life must be real / taken, not \"" + v + "\"");
+        };
+        ds.a_life_taken = life(dj.value("a_life", std::string("real")));
+        ds.b_life_taken = life(dj.value("b_life", std::string("real")));
         ds.log = dj.value("log", false);
         if (j.max_turns == 8 && !jspec.contains("max_turns")) { j.max_turns = 15; }   // the duel's horizon (plan 3.7)
         j.duel = std::move(ds);
@@ -2723,6 +2744,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                                    static_cast<long long>(job.seed) + wi.game, state);   // inert unless ctrl_log_cards
                 int wt = 0;
                 std::uint64_t duel_digest = 0;
+                long long duel_cpu_us = 0;   // a duel's work runs on its two side threads, not this one
                 if (job.duel)
                 {
                     // DUEL (docs/design/duel-s1-plan.md): the game is a mirrored duel; `state` and this worker's engine
@@ -2738,6 +2760,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.a.seed = job.seed + static_cast<uint64_t>(wi.game);
                     dc.a.blocks = ds.a_blocks;
                     dc.a.channel = ds.a_channel;
+                    dc.a.life_taken_only = ds.a_life_taken;
                     dc.a.arm = job.arm;
                     dc.a.flags = job.flags;
                     dc.a.starting_life = job.starting_life;
@@ -2748,8 +2771,10 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.b.budget_ms = ds.budget_ms;
                     dc.b.second_main = ds.second_main;
                     dc.b.seed = ds.seed + static_cast<uint64_t>(wi.game);
+                    dc.b.game_index = ds.game_index >= 0 ? ds.game_index + wi.game : -1;
                     dc.b.blocks = ds.b_blocks;
                     dc.b.channel = ds.b_channel;
+                    dc.b.life_taken_only = ds.b_life_taken;
                     dc.b.starting_life = job.starting_life;
                     dc.game_index = global_gi;
                     dc.max_turns = job.max_turns;
@@ -2759,15 +2784,29 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     const duel::DuelResult dr = duel::RunDuel(dc);
                     wt = dr.abandoned ? GameEngine::kAbandoned : dr.winner == 1 ? dr.round : -1;
                     duel_digest = dr.a_digest * 1099511628211ull ^ dr.b_digest;
+                    duel_cpu_us = dr.a_cpu_us + dr.b_cpu_us;
                     std::fprintf(stderr,
                                  "[duel] job=%s gi=%d a_seed=%llu b_seed=%llu a_play=%d parity=%s winner=%s round=%d "
-                                 "a_life=%d b_life=%d a_digest=%016llx b_digest=%016llx msgs=%d blocks=%d units=%lld\n",
+                                 "a_life=%d b_life=%d a_digest=%016llx b_digest=%016llx msgs=%d blocks=%d units=%lld "
+                                 "a_cpu_ms=%lld b_cpu_ms=%lld\n",
                                  job.name.c_str(), global_gi, static_cast<unsigned long long>(dc.a.seed),
                                  static_cast<unsigned long long>(dc.b.seed), dr.a_on_play ? 1 : 0,
                                  dr.parity_forced ? "forced" : "ok",
                                  dr.abandoned ? "abandoned" : dr.draw ? "draw" : dr.winner == 1 ? "A" : dr.winner == 2 ? "B" : "none",
                                  dr.round, dr.a_life, dr.b_life, static_cast<unsigned long long>(dr.a_digest),
-                                 static_cast<unsigned long long>(dr.b_digest), dr.msgs, dr.blocks_searched, dr.units);
+                                 static_cast<unsigned long long>(dr.b_digest), dr.msgs, dr.blocks_searched, dr.units,
+                                 dr.a_cpu_us / 1000, dr.b_cpu_us / 1000);
+                    for (int sd = 0; sd < 2; ++sd)
+                    {
+                        const duel::DuelResult::SideCost& c = sd == 0 ? dr.a_cost : dr.b_cost;
+                        std::fprintf(stderr,
+                                     "[duel-cost] job=%s gi=%d side=%s setup_cpu_ms=%lld fresh=%d/%lld/%lld "
+                                     "live=%d/%lld/%lld skippable=%d/%lld/%lld blk=%d/%lld/%lld\n",
+                                     job.name.c_str(), global_gi, sd == 0 ? "A" : "B", c.setup_cpu_us / 1000,
+                                     c.fresh_n, c.fresh_units, c.fresh_cpu_us / 1000, c.live_n, c.live_units,
+                                     c.live_cpu_us / 1000, c.skip_n, c.skip_units, c.skip_cpu_us / 1000,
+                                     c.blk_calls, c.blk_cands, c.blk_cpu_us / 1000);
+                    }
                     std::fflush(stderr);
                 }
                 else { wt = engine->RunGame(state, job.max_turns); }
@@ -3009,7 +3048,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                 const long long g_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
                     std::chrono::steady_clock::now() - g_t0).count();
                 job_ms[wi.job].fetch_add(g_ms, std::memory_order_relaxed);
-                job_cpu_us[wi.job].fetch_add(ThreadCpuUs() - g_cpu0, std::memory_order_relaxed);
+                job_cpu_us[wi.job].fetch_add(ThreadCpuUs() - g_cpu0 + duel_cpu_us, std::memory_order_relaxed);
                 hb.Finished(job.name, global_gi, g_ms);
                 hb.ClearRunning(slot);
 
