@@ -477,6 +477,24 @@ bool GoldFishRunner::DeckUsesSecondMain(const Decklist& deck)
                 if (d2 && d2->params.etb_untap_lands > 0) { return true; }
             }
         }
+        //   * KILL YOUR OWN UNDYING CREATURE AFTER IT ATTACKS (Black Drain, 2026-12-04, pairwise like the
+        //     flicker combo above). A targeted destroy that may hit our own creature (IsTargetedDestroy +
+        //     allow_self_target: Go for the Throat, Bloodchief's Thirst) or an edict we may aim at ourselves
+        //     (Consuming Vapors) turns an undying creature with no +1/+1 counter into a re-drain (Geralf's
+        //     Messenger: it returns and its ETB fires again). Killed pre-combat it loses its attack -- it comes
+        //     back as a NEW, tapped object -- so the line "attack with it, then kill it" exists only in a
+        //     post-combat main (2c-bis: the creature's attack is the resource combat spends first). Each pair
+        //     needs both halves in the list, so no other deck's main phases move.
+        const bool own_kill = (IsTargetedDestroy(def->params) && def->params.allow_self_target)
+            || def->params.cast_target_player_sacrifices_creature;
+        if (own_kill)
+        {
+            for (const Card& c2 : deck.mainboard)
+            {
+                const CardDefinition* d2 = CardDatabase::Instance().LookupCached(c2);
+                if (d2 && d2->params.undying) { return true; }
+            }
+        }
     }
     return false;
 }

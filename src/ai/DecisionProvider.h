@@ -2847,6 +2847,24 @@ public:
         return true;
     }
 
+    // OffersDestroyOwnTarget -- whether the AUTONOMOUS search offers a targeted destroy (Fatal Push, Go for the
+    // Throat, Doom Blade, Bloodchief's Thirst; IsTargetedDestroy) on one of OUR OWN creatures / planeswalkers.
+    // `victim` is the representative of one identity class (identical permanents are already folded, an exact
+    // fold). A RESTRICTION hook, consulted only for own victims; human play never asks it. Default: every own
+    // victim is offered (no pruning). A Black Drain provider may restrict it (an undying Messenger with no +1/+1
+    // counter re-drains; killing a Gray Merchant never helps) -- that prune's default is the USER's call.
+    virtual bool OffersDestroyOwnTarget(const GameState& s, const CardDefinition& spell, const Permanent& victim) const
+    { (void)s; (void)spell; (void)victim; return true; }
+
+    // OffersSacrificeEdictTarget -- Consuming Vapors' "target player sacrifices a creature" (CardParams::
+    // cast_target_player_sacrifices_creature): whether the AUTONOMOUS search offers the variant targeting the
+    // OPPONENT (`victim` null) or US with `victim` as the sacrificed creature (one identity class's
+    // representative). Read by the hand cast's fan AND the rebound cast's upkeep menu. A RESTRICTION hook;
+    // human play never asks it. Default: every option is offered (no pruning).
+    virtual bool OffersSacrificeEdictTarget(const GameState& s, const CardDefinition& spell,
+                                            const Permanent* victim) const
+    { (void)s; (void)spell; (void)victim; return true; }
+
     // Search target for a spell-return effect (Sink into Stupor). Generic search is lossless;
     // a deck provider may omit this branch. Human play always sees every legal stack spell.
     virtual bool OffersSpellBounceTarget(const GameState& s, const CardDefinition& def) const

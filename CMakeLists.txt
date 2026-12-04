@@ -514,6 +514,7 @@ add_executable(mtg-test
     test/unit/test_prevent_damage_discard.cpp
     test/unit/test_prevent_damage_wish.cpp
     test/unit/test_black_drain_blood_bond.cpp
+    test/unit/test_black_drain_removal.cpp
     test/unit/test_soldiers_cathar.cpp
     test/unit/test_soldiers_vial_order.cpp
     test/unit/test_soldiers_breach_cast_order.cpp

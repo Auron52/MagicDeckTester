@@ -77,6 +77,14 @@ MANIFEST = {
     "discard_target_player_random": ("target", positive),
     "discard_target_player_chosen_nonland": ("target", positive),
     "modal_counter_or_destroy_by_controller_graveyard": ("main_phase", truthy),
+    # Black Drain (2026-12-04): a TARGETED DESTROY's creature/planeswalker target is the board-click `target`
+    # decision (main.cpp's mill_removal click lists every MillRemovalTargetLegal permanent on both sides); the
+    # kicked Bloodchief's Thirst is a main_phase plan variant (kicker_cost). Consuming Vapors: the target player is
+    # the players-only `target` click and our victim the `sacrifice` click (ResolveTargetPlayerSacrificeCreature);
+    # its rebound recast at the next upkeep is the `free_cast` prompt "(rebound)" (CastOffSuspend).
+    "destroy_target": ("target", truthy),
+    "cast_target_player_sacrifices_creature": ("sacrifice", truthy),
+    "rebound": ("free_cast", truthy),
     "counters_target_spell_to_graveyard": ("main_phase", truthy),
     "self_bounce_cost": ("main_phase", present),
     "surgical_extraction": ("main_phase", truthy),
@@ -1320,6 +1328,11 @@ INERT_PARAMS = {
     # are classified above; resolving these riders is mandatory.
     "cycling_mill_opponent": "mandatory mill count on cycling Fractured Sanity; cycling timing is the existing main_phase action",
     "destroy_target_creature_max_mv": "Fatal Push's base target-legality threshold; creature target is the existing target decision",
+    "destroy_target_nonartifact": "Go for the Throat's target-legality filter (nonartifact); the creature target is the existing target decision",
+    "destroy_target_nonblack": "Doom Blade's target-legality filter (nonblack); the creature target is the existing target decision",
+    "destroy_target_also_planeswalker": "Bloodchief's Thirst's target-legality widening (creature or planeswalker); the target is the existing target decision",
+    "kicked_destroy_target_uncapped": "Bloodchief's Thirst's kicked-face PAYLOAD (no mana-value cap) -- automatic; the kicked/unkicked choice rides kicker_cost",
+    "gain_life_sacrificed_toughness": "Consuming Vapors -- you gain life equal to the sacrificed creature's toughness, automatic; the victim rides cast_target_player_sacrifices_creature -> sacrifice",
     "draw_if_any_graveyard_at_least": "Visions of Beyond's mandatory graveyard threshold, with no player choice",
     "draw_instead_if_threshold": "Visions of Beyond's mandatory replacement draw count, with no player choice",
     "landfall_mill_opponent": "printed mill count of an automatic landfall trigger; Hedron's target choice is classified separately",
