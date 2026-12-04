@@ -20935,6 +20935,49 @@
      "seed": 30196000,
      "src": "8d65b329bce2df71eddc39d86fd9656c6416bc94",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 28,
+      "APPLY-DROP-ORDER": 9,
+      "CONTINUATION-DIFFERS": 3466,
+      "DOMINATED-LAND": 10107,
+      "DROP-COVERED": 7943,
+      "HIDDEN-INFO": 3,
+      "ORACLE-GAP": 1,
+      "PHANTOM": 143107
+     },
+     "commit": "4e43e9284ee4c31959613e7c6910690ebde393ad",
+     "date": "2026-12-04T21:50:47Z",
+     "decisions": 57033,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 201000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 38,
+     "life_breakpoints": [],
+     "ms_off": 3844933,
+     "ms_on": 5607510,
+     "report": "logs/mana_clean/codex-worldfire-post-double-song-20261204/report.md",
+     "run": "codex-worldfire-post-double-song-20261204",
+     "seed": 30201000,
+     "src": "428e3b43265989523314fc734b21aade031cdd30",
+     "verdict": "issues"
     }
    ]
   },

@@ -1,5 +1,22 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh post-landing Worldfire block (2026-12-04):**
+Source-matched PGO built from landed `src` tree
+`428e3b43265989523314fc734b21aade031cdd30`. Official games
+**201000–205999** found **38** issues: **28 APPLY-DROP**, **9
+APPLY-DROP-ORDER**, and **1 ORACLE-GAP**. Oracle-on/off shipped play is
+byte-identical; no capped or unmodeled issue. The new gap is seed
+`30203977` T6, plan `{land=Scalding Tarn + cast:Brainstorm + cast:Keldon
+Halberdier + suspend:Lotus Bloom}`. Both oracle outcomes match the
+engine's mana taps and board, but differ in hand cards and library order
+after Brainstorm; the nearest script is pay1[Vents:U], pay2[Bazaar:R,
+Needle:R, Mountain:R]. Exact seed reproduced with `MTG_MANA_ORACLE=3`
+in `build/scratch/wf-oracle-gap-30203977.out`; investigate whether the
+Brainstorm put-back choice depends on plan or apply order before changing
+payment rules. Report:
+`logs/mana_clean/codex-worldfire-post-double-song-20261204/report.md`;
+ledger: `test/mana_clean.json`; next official block **206000–210999**.
+
 **Double-Song Bloom-blue skip (2026-12-04):**
 Landed on shared as **`9721719c4`** after the urgent replay repair. The
 queue-head rebase was clean; reference safety passed **346** worktrees,
