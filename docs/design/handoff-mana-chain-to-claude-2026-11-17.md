@@ -1,5 +1,23 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh post-Feat/Overmaster Worldfire block (2026-12-04):**
+The two-fix batch landed on shared as **`255222ba8`** after a clean
+queue-head rebase, reference scan of **345** worktrees, target-limited
+Release build, **123/123** regression unit cases, standalone smoke
+**275/275** (tier wall **9m11s**, batch **8m56s**), and **1600** consistent
+ground-truth logs. Source-matched PGO is stamped to `src` tree
+`8d65b329bce2df71eddc39d86fd9656c6416bc94`. Official fresh games
+**196000–200999** found **45** issues: **35 APPLY-DROP** and **10
+APPLY-DROP-ORDER**, with zero oracle gaps, caps, or unmodeled failures;
+oracle-on/off shipped play is byte-identical. This fresh block is not a
+same-seed comparison with the prior 53. Report:
+`logs/mana_clean/codex-worldfire-post-feat-op-20261204/report.md`;
+ledger: `test/mana_clean.json`. The largest repeated residual is seed
+`30196856` T5 (three Ponder/Worldfire drops on a two-Skerry, Vents,
+Island, Bloom board); investigate a narrow payment sibling on this
+block. Windows CI run `47397342697` was still in progress when this
+entry was written.
+
 **Overmaster-before-Ponder order on the visible Song/Feat board (2026-12-04):**
 Source commit **`164d5fe87`**, `src` tree
 `b1b810b781ab905305198792a0f74f3fefbea4f8`, on branch
