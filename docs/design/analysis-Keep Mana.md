@@ -579,3 +579,28 @@ Verdict: nothing to encode; KeepManaProvider stays Generic.
 m2*`): **6.180 vs 6.133 (+0.047; 10 slower, 3 faster)**, units 147.2M vs 32.0M (**4.6x**), CPU 15,891 s vs 2,265 s
 (7.0x). The second main does not pay at the shipped budget: the extra frames dilute b10 and every mulligan bottom
 trial pays them too. Slower games not individually recovered (measurement for the USER, nothing proposed).
+
+## Perf round 2 + provider changes -- combined (2026-12-04, parent)
+Branches (LOCAL): `keepmana-perf` (USER land / Eye prunes, Eye cast exception DELETED per the USER, horizon lever
+experiment; write-up `docs/design/keepmana-perf.md`, cross-deck `docs/design/bottom-trial-horizon-crossdeck.md`) and
+`keepmana-prov` rebased onto it at b6652e5c1 (discard KEEP buckets default ON; main-2 deferral levers default OFF;
+write-up `docs/design/keepmana-provider.md`). Both get folded here at merge.
+- **Validation of b6652e5c1:** mtg-test 4582/4583 (the one failure, `tier2 overflow: concurrent per-thread stores`,
+  is a concurrency-timing test unrelated to Keep Mana; passes on rerun at 1 and 2 cores); scenarios 698/698; smoke
+  (`MTG_PGO=0`, 3 threads) moved ONLY the known pre-existing movers (4 Gods rows + Cyclone d5 s1001 gi65); 266/271
+  byte-identical.
+- **Gate (gate3, one pooled batch, same rows and Hinata rows as perf's gate2, 4 threads, host load ~35):**
+
+| ms/game | std d3 | std d5 | 2HG d5 | worst / Hinata worst (9,871) |
+|---|---|---|---|---|
+| Keep Mana combined (buckets ON) | 9,703 | 16,069 | 29,952 | **3.03x** (gate2 prunes-only 3.02x) |
+| + `MTG_BOTTOM_TRIAL_HORIZON` v2 | 6,649 | 10,627 | 18,033 | **1.83x** (gate2 1.87x) |
+
+  Units vs gate2: d3 1.00, d5 0.97-0.98, 2HG 1.04-1.05 (30-game rows; the provider's held-out A/B had 2HG 0.966).
+  Win turns: one d5 s3003 game faster (6.05 -> 6.0333) and v2 2HG 6.5333 -> 6.5; none slower. Without v2 the deck
+  stays AT the 3x line; v2 is the only measured route clearly under it. v2 cross-deck: 0 slower anywhere, but units
+  UP on Walls (d5 +6.6%, 2HG +14.1%) and Storage Lands d5 (+4.5%) -- root cause: a clipped losing trial's line search
+  returns no line, so every decision runs the fallback `SolveWithLookahead`; a fix is being measured (agent hzx3).
+- **USER decisions open:** v2 adoption scope; main-2 deferral variant (recommend neither); bucket readings (unkept Eye
+  between Ulamog and Kozilek, in-quota order, Omnath preferred keeper); pre-combat Omnath bank counts Breeding Pool /
+  Growth Chamber as green.
