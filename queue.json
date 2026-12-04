@@ -7,6 +7,13 @@
    "id": "839667a3a15d:wip/wf-tarn-bloom-red-bank",
    "joined": "2026-12-04T12:31:18Z",
    "note": "Worldfire Tarn/Bloom red-bank searched plan; paired oracle and full gate clean"
+  },
+  {
+   "branch": "phase-1-2-deck-analyzer",
+   "host": "a7c2d36c718e",
+   "id": "a7c2d36c718e:phase-1-2-deck-analyzer",
+   "joined": "2026-12-04T12:40:04Z",
+   "note": ""
   }
  ]
 }
