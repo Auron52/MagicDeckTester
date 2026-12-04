@@ -34466,7 +34466,7 @@ inline int ApplyPhenaxGodsMassMill(GameState& state, int controller)
 // removed only what the phase spent. ONE land per boundary (the one that takes back the most; ties: the bigger
 // burst, then board order). Equivalent to the player choosing that smaller number at activation -- the same mana
 // is spent this phase, colour for colour -- PROVIDED the phase revealed nothing after the burst: the refund is made
-// only when the active player's library is the size it was at the phase's start (storage_base_lib), so a draw /
+// only when the active player's library is the size it was at the phase's start (GameState::storage_base_lib), so a draw /
 // reveal / tutor mid-phase (whose card the float might have paid for) keeps the full burst, as an honest player who
 // had to decide first would. KNOWN LIMIT: the gate is the library's SIZE, so a pure look that moves no card (a
 // scry or surveil without a draw, Magma Jet, a scry land) is not seen; no deck holding a storage land has one today
@@ -34520,18 +34520,16 @@ inline void StorageRebase(GameState& state)
 {
     const int a = state.active_player_index;
     const std::uint8_t lib = (a >= 0 && a < 2) ? static_cast<std::uint8_t>(state.players[a].library.size() & 0xFF) : 0;
+    state.storage_base_lib = lib;
     for (Permanent& p : state.battlefield)
-    {
-        p.storage_phase_base = static_cast<std::int16_t>(std::min(p.storage_counters, 32767));
-        p.storage_base_lib = lib;
-    }
+    { p.storage_phase_base = static_cast<std::int16_t>(std::min(p.storage_counters, 32767)); }
 }
 // The refund (before the pool empties). Returns the counters put back (0 = none).
 inline int StorageRefundWastedFloat(GameState& state, int controller)
 {
     if (!StoragePartialBurstOn() || state.floating_mana.Total() <= 0 || controller != state.active_player_index)
     { return 0; }
-    const std::uint8_t lib = static_cast<std::uint8_t>(state.players[controller].library.size() & 0xFF);
+    if (static_cast<std::uint8_t>(state.players[controller].library.size() & 0xFF) != state.storage_base_lib) { return 0; }
     // Floating units of each colour (W U B R G), net of snow units (a snow unit is not a storage land's).
     const ManaPool& f = state.floating_mana;
     const int by_col[5] = { f.white, f.blue, f.black, f.red, f.green };
@@ -34540,7 +34538,7 @@ inline int StorageRefundWastedFloat(GameState& state, int controller)
     {
         const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
         if (p.controller_index != controller || !p.tapped || p.storage_phase_base <= p.storage_counters
-            || p.storage_base_lib != lib || p.def_absent) { continue; }
+            || p.def_absent) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d == nullptr || !d->params.storage_land || d->params.produces.size() != 1) { continue; }
         const int ci = static_cast<int>(d->params.produces[0]);

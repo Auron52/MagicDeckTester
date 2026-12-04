@@ -1457,6 +1457,13 @@ struct GameState
     // built through it. Read ONLY by MazesEndProvider::ManaSourceRank (MTG_MAZE_RANK_SPENDABLE): within one rung of
     // the spend ladder a source that makes this colour pays LAST. In the hole after deck_spell_pip_colors.
     std::uint8_t             deck_spell_major_color = 0xFF;
+    // STORAGE PARTIAL BURST (USER 2026-11-29, StorageRefundWastedFloat / StorageRebase in SpellEffects.h): the active
+    // player's LIBRARY SIZE (mod 256) at the last MANA BOUNDARY. The boundary refund of a storage land's unspent burst is
+    // made only if it is unchanged, i.e. no card was drawn, revealed or tutored after the burst could have been decided
+    // (no clairvoyance about the phase's later cards). A PHASE-ROOT CONSTANT for the search (written only at boundaries,
+    // so every state one phase's search compares shares it): folded into no key. In the hole after
+    // deck_spell_major_color: sizeof(GameState) does not move.
+    std::uint8_t             storage_base_lib = 0;
     // "You can cast only one more spell this turn" (Irencrag Feat, CardParams::max_casts_after) enforced
     // at EXECUTION time: -1 = no restrictor active (unlimited); otherwise the number of ADDITIONAL spells
     // still castable this turn. Installed when a max_casts_after spell is cast, decremented at every later
