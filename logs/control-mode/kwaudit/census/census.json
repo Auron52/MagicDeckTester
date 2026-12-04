@@ -1,0 +1,670 @@
+{
+ "goldfish": {
+  "n": 119,
+  "same": 119,
+  "diff": []
+ },
+ "per_deck": {
+  "alchemist": {
+   "cells": 194,
+   "moved": 4,
+   "pairs": 87,
+   "moved_pairs": 3,
+   "dK": 0.0,
+   "dK_cluster_se": 0.0,
+   "dK_naive_se": 0.0,
+   "first": {
+    "other": 4
+   },
+   "dK_by_first": {
+    "other": 0
+   },
+   "gang_first": 0,
+   "fixed_first": 0,
+   "combats_new": 1826,
+   "gang_blocked_attackers_new": 0,
+   "top_names": []
+  },
+  "auras": {
+   "cells": 137,
+   "moved": 1,
+   "pairs": 28,
+   "moved_pairs": 1,
+   "dK": 0.0,
+   "dK_cluster_se": 0.0,
+   "dK_naive_se": 0.0,
+   "first": {
+    "attack": 1
+   },
+   "dK_by_first": {
+    "attack": 0
+   },
+   "gang_first": 0,
+   "fixed_first": 0,
+   "combats_new": 839,
+   "gang_blocked_attackers_new": 0,
+   "top_names": [
+    [
+     "Gladecover Scout",
+     1
+    ],
+    [
+     "Light-Paws, Emperor's Voice",
+     1
+    ]
+   ]
+  },
+  "beasts": {
+   "cells": 214,
+   "moved": 59,
+   "pairs": 103,
+   "moved_pairs": 29,
+   "dK": 0.21495327102803738,
+   "dK_cluster_se": 0.13906554318845268,
+   "dK_naive_se": 0.07437041402423222,
+   "first": {
+    "attack": 20,
+    "other": 39
+   },
+   "dK_by_first": {
+    "attack": 46,
+    "other": 0
+   },
+   "gang_first": 0,
+   "fixed_first": 5,
+   "combats_new": 2349,
+   "gang_blocked_attackers_new": 5,
+   "top_names": [
+    [
+     "Cragplate Baloth",
+     8
+    ],
+    [
+     "Elder Gargaroth",
+     6
+    ],
+    [
+     "Krosan Warchief",
+     5
+    ],
+    [
+     "Kaheera, the Orphanguard",
+     3
+    ],
+    [
+     "Migloz, Maze Crusher",
+     3
+    ],
+    [
+     "Craterhoof Behemoth",
+     2
+    ],
+    [
+     "3/3 Beast Token",
+     2
+    ],
+    [
+     "Bloated Contaminator",
+     2
+    ]
+   ]
+  },
+  "bruna": {
+   "cells": 214,
+   "moved": 0,
+   "pairs": 73,
+   "moved_pairs": 0,
+   "dK": 0.0,
+   "dK_cluster_se": 0.0,
+   "dK_naive_se": 0.0,
+   "first": {},
+   "dK_by_first": {},
+   "gang_first": 0,
+   "fixed_first": 0,
+   "combats_new": 2246,
+   "gang_blocked_attackers_new": 0,
+   "top_names": []
+  },
+  "colossus": {
+   "cells": 83,
+   "moved": 4,
+   "pairs": 29,
+   "moved_pairs": 1,
+   "dK": 0.0,
+   "dK_cluster_se": 0.0,
+   "dK_naive_se": 0.0,
+   "first": {
+    "other": 4
+   },
+   "dK_by_first": {
+    "other": 0
+   },
+   "gang_first": 0,
+   "fixed_first": 0,
+   "combats_new": 874,
+   "gang_blocked_attackers_new": 0,
+   "top_names": []
+  },
+  "elves": {
+   "cells": 180,
+   "moved": 52,
+   "pairs": 129,
+   "moved_pairs": 35,
+   "dK": -0.05555555555555555,
+   "dK_cluster_se": 0.01913027909633344,
+   "dK_naive_se": 0.017120854642830915,
+   "first": {
+    "attack": 21,
+    "block": 7,
+    "other": 24
+   },
+   "dK_by_first": {
+    "attack": -6,
+    "block": -4,
+    "other": 0
+   },
+   "gang_first": 5,
+   "fixed_first": 12,
+   "combats_new": 1729,
+   "gang_blocked_attackers_new": 27,
+   "top_names": [
+    [
+     "Leaf-Crowned Visionary",
+     16
+    ],
+    [
+     "Joraga Warcaller",
+     13
+    ],
+    [
+     "Taunting Elf",
+     12
+    ],
+    [
+     "Galadhrim Brigade",
+     11
+    ],
+    [
+     "Llanowar Elves",
+     10
+    ],
+    [
+     "Elvish Archdruid",
+     10
+    ],
+    [
+     "Allosaurus Shepherd",
+     8
+    ],
+    [
+     "Elvish Clancaller",
+     4
+    ]
+   ]
+  },
+  "gods": {
+   "cells": 220,
+   "moved": 0,
+   "pairs": 16,
+   "moved_pairs": 0,
+   "dK": 0.0,
+   "dK_cluster_se": 0.0,
+   "dK_naive_se": 0.0,
+   "first": {},
+   "dK_by_first": {},
+   "gang_first": 0,
+   "fixed_first": 0,
+   "combats_new": 1251,
+   "gang_blocked_attackers_new": 0,
+   "top_names": []
+  },
+  "kittyv3": {
+   "cells": 64,
+   "moved": 1,
+   "pairs": 32,
+   "moved_pairs": 1,
+   "dK": 0.0,
+   "dK_cluster_se": 0.0,
+   "dK_naive_se": 0.0,
+   "first": {
+    "attack": 1
+   },
+   "dK_by_first": {
+    "attack": 0
+   },
+   "gang_first": 0,
+   "fixed_first": 0,
+   "combats_new": 641,
+   "gang_blocked_attackers_new": 0,
+   "top_names": [
+    [
+     "Sram, Senior Edificer",
+     1
+    ],
+    [
+     "Puresteel Paladin",
+     1
+    ]
+   ]
+  },
+  "knights": {
+   "cells": 193,
+   "moved": 31,
+   "pairs": 131,
+   "moved_pairs": 26,
+   "dK": 0.02072538860103627,
+   "dK_cluster_se": 0.016465056448990087,
+   "dK_naive_se": 0.01635923696932006,
+   "first": {
+    "attack": 7,
+    "block": 5,
+    "other": 19
+   },
+   "dK_by_first": {
+    "attack": 4,
+    "block": 0,
+    "other": 0
+   },
+   "gang_first": 0,
+   "fixed_first": 0,
+   "combats_new": 1863,
+   "gang_blocked_attackers_new": 1,
+   "top_names": [
+    [
+     "Worthy Knight",
+     7
+    ],
+    [
+     "Venerable Knight",
+     7
+    ],
+    [
+     "Dauntless Bodyguard",
+     7
+    ],
+    [
+     "Inspiring Veteran",
+     5
+    ],
+    [
+     "1/1 Human Token",
+     5
+    ],
+    [
+     "Acclaimed Contender",
+     4
+    ],
+    [
+     "Benalish Marshal",
+     4
+    ],
+    [
+     "Haytham Kenway",
+     1
+    ]
+   ]
+  },
+  "minotaur": {
+   "cells": 210,
+   "moved": 49,
+   "pairs": 135,
+   "moved_pairs": 24,
+   "dK": -0.01904761904761905,
+   "dK_cluster_se": 0.016410334213634175,
+   "dK_naive_se": 0.011617635657814759,
+   "first": {
+    "attack": 14,
+    "other": 35
+   },
+   "dK_by_first": {
+    "attack": -4,
+    "other": 0
+   },
+   "gang_first": 0,
+   "fixed_first": 10,
+   "combats_new": 2064,
+   "gang_blocked_attackers_new": 19,
+   "top_names": [
+    [
+     "Deathbellow Raider",
+     10
+    ],
+    [
+     "Gnarled Scarhide",
+     8
+    ],
+    [
+     "Ragemonger",
+     6
+    ],
+    [
+     "Slaughter-Priest of Mogis",
+     5
+    ],
+    [
+     "Rageblood Shaman",
+     4
+    ],
+    [
+     "Burning-Fist Minotaur",
+     4
+    ],
+    [
+     "Sethron, Hurloon General",
+     1
+    ],
+    [
+     "2/3 Minotaur Token",
+     1
+    ]
+   ]
+  },
+  "pd": {
+   "cells": 215,
+   "moved": 2,
+   "pairs": 87,
+   "moved_pairs": 1,
+   "dK": 0.0,
+   "dK_cluster_se": 0.0,
+   "dK_naive_se": 0.0,
+   "first": {
+    "attack": 2
+   },
+   "dK_by_first": {
+    "attack": 0
+   },
+   "gang_first": 0,
+   "fixed_first": 0,
+   "combats_new": 2264,
+   "gang_blocked_attackers_new": 0,
+   "top_names": [
+    [
+     "Tamanoa",
+     2
+    ],
+    [
+     "Dina, Soul Steeper",
+     2
+    ],
+    [
+     "Rhox Faithmender",
+     2
+    ]
+   ]
+  },
+  "snow": {
+   "cells": 215,
+   "moved": 13,
+   "pairs": 127,
+   "moved_pairs": 9,
+   "dK": 0.013953488372093023,
+   "dK_cluster_se": 0.008123832160892016,
+   "dK_naive_se": 0.008018316803799178,
+   "first": {
+    "attack": 9,
+    "other": 4
+   },
+   "dK_by_first": {
+    "attack": 3,
+    "other": 0
+   },
+   "gang_first": 0,
+   "fixed_first": 1,
+   "combats_new": 2345,
+   "gang_blocked_attackers_new": 2,
+   "top_names": [
+    [
+     "Abominable Treefolk",
+     8
+    ],
+    [
+     "Jorn, God of Winter",
+     3
+    ],
+    [
+     "Boreal Druid",
+     3
+    ],
+    [
+     "Ice-Fang Coatl",
+     1
+    ]
+   ]
+  },
+  "whiteknights": {
+   "cells": 165,
+   "moved": 23,
+   "pairs": 109,
+   "moved_pairs": 16,
+   "dK": -0.006060606060606061,
+   "dK_cluster_se": 0.006104122964436833,
+   "dK_naive_se": 0.006060606060606061,
+   "first": {
+    "attack": 9,
+    "other": 14
+   },
+   "dK_by_first": {
+    "attack": -1,
+    "other": 0
+   },
+   "gang_first": 0,
+   "fixed_first": 6,
+   "combats_new": 1465,
+   "gang_blocked_attackers_new": 0,
+   "top_names": [
+    [
+     "Worthy Knight",
+     9
+    ],
+    [
+     "1/1 Human Token",
+     9
+    ],
+    [
+     "Dauntless Bodyguard",
+     9
+    ],
+    [
+     "Knight Exemplar",
+     6
+    ],
+    [
+     "Adeline, Resplendent Cathar",
+     4
+    ],
+    [
+     "Venerable Knight",
+     2
+    ]
+   ]
+  }
+ },
+ "E": {
+  "chain": {
+   "auras": {
+    "E_v4": 5.761904761904762,
+    "dE": 0.0,
+    "se": 0.0,
+    "games": 14,
+    "moved": 0
+   },
+   "bruna": {
+    "E_v4": 4.8809523809523805,
+    "dE": 0.0,
+    "se": 0.0,
+    "games": 14,
+    "moved": 0
+   },
+   "alchemist": {
+    "E_v4": 5.309523809523809,
+    "dE": 0.0,
+    "se": 0.0,
+    "games": 14,
+    "moved": 0
+   },
+   "elves": {
+    "E_v4": 4.976190476190476,
+    "dE": 0.11904761904761897,
+    "se": 0.04429811949614585,
+    "games": 14,
+    "moved": 5
+   },
+   "minotaur": {
+    "E_v4": 4.738095238095238,
+    "dE": 0.023809523809523787,
+    "se": 0.02380952380952379,
+    "games": 14,
+    "moved": 1
+   },
+   "gods": {
+    "E_v4": 6.071428571428571,
+    "dE": 0.0,
+    "se": 0.0,
+    "games": 14,
+    "moved": 0
+   },
+   "beasts": {
+    "E_v4": 4.666666666666666,
+    "dE": -0.0714285714285714,
+    "se": 0.03793464318169958,
+    "games": 14,
+    "moved": 3
+   },
+   "pd": {
+    "E_v4": 4.976190476190476,
+    "dE": 0.0,
+    "se": 0.0,
+    "games": 14,
+    "moved": 0
+   },
+   "kittyv3": {
+    "E_v4": 5.738095238095238,
+    "dE": 0.0,
+    "se": 0.0,
+    "games": 14,
+    "moved": 0
+   },
+   "colossus": {
+    "E_v4": 5.523809523809524,
+    "dE": 0.0,
+    "se": 0.0,
+    "games": 14,
+    "moved": 0
+   },
+   "knights": {
+    "E_v4": 4.690476190476191,
+    "dE": 0.0,
+    "se": 0.0,
+    "games": 14,
+    "moved": 0
+   },
+   "whiteknights": {
+    "E_v4": 5.238095238095238,
+    "dE": 0.023809523809523787,
+    "se": 0.02380952380952379,
+    "games": 14,
+    "moved": 1
+   },
+   "snow": {
+    "E_v4": 4.857142857142857,
+    "dE": -0.0714285714285715,
+    "se": 0.051575559854684004,
+    "games": 14,
+    "moved": 2
+   }
+  },
+  "prefix": {
+   "auras": {
+    "E_v4": 5.833333333333334,
+    "dE": 0.0,
+    "se": 0.0,
+    "games": 14,
+    "moved": 0
+   },
+   "bruna": {
+    "E_v4": 5.214285714285714,
+    "dE": 0.0,
+    "se": 0.0,
+    "games": 14,
+    "moved": 0
+   },
+   "alchemist": {
+    "E_v4": 5.547619047619048,
+    "dE": 0.0,
+    "se": 0.0,
+    "games": 14,
+    "moved": 0
+   },
+   "elves": {
+    "E_v4": 5.333333333333334,
+    "dE": 0.09523809523809515,
+    "se": 0.04176466758604897,
+    "games": 14,
+    "moved": 4
+   },
+   "minotaur": {
+    "E_v4": 5.190476190476191,
+    "dE": 0.0,
+    "se": 0.0,
+    "games": 14,
+    "moved": 0
+   },
+   "gods": {
+    "E_v4": 6.095238095238095,
+    "dE": 0.0,
+    "se": 0.0,
+    "games": 14,
+    "moved": 0
+   },
+   "beasts": {
+    "E_v4": 5.047619047619048,
+    "dE": 0.0,
+    "se": 0.0,
+    "games": 14,
+    "moved": 0
+   },
+   "pd": {
+    "E_v4": 5.142857142857143,
+    "dE": 0.0,
+    "se": 0.0,
+    "games": 14,
+    "moved": 0
+   },
+   "kittyv3": {
+    "E_v4": 5.928571428571429,
+    "dE": 0.0,
+    "se": 0.0,
+    "games": 14,
+    "moved": 0
+   },
+   "colossus": {
+    "E_v4": 5.690476190476191,
+    "dE": 0.0,
+    "se": 0.0,
+    "games": 14,
+    "moved": 0
+   },
+   "knights": {
+    "E_v4": 5.142857142857143,
+    "dE": 0.0,
+    "se": 0.0,
+    "games": 14,
+    "moved": 0
+   },
+   "whiteknights": {
+    "E_v4": 5.523809523809524,
+    "dE": 0.0,
+    "se": 0.0,
+    "games": 14,
+    "moved": 0
+   },
+   "snow": {
+    "E_v4": 5.214285714285714,
+    "dE": -0.0714285714285715,
+    "se": 0.051575559854684004,
+    "games": 14,
+    "moved": 2
+   }
+  }
+ }
+}
