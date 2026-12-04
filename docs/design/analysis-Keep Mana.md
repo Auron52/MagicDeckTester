@@ -45,7 +45,8 @@ there; original left in place).
   most cases."* *"For lands you get Breeding Pool with anything that can get it (Nature's Lore, Misty Rainforest) and
   Forest with everything else, unless we are out of the desired target."* Perf round 2 (branch keepmana-perf,
   brief `logs/keepmana/perf2-brief.md`). Eye exception PROVISIONAL (parent): when the tutored Emrakul cannot be cast
-  this turn but Ulamog / Kozilek can, offer both.
+  this turn but Ulamog / Kozilek can, offer both. USER 2026-12-04: *"Let's say always take Kozilek over Ulamog in
+  goldfish."* -> fallback / alternative is Kozilek, Ulamog only when no Kozilek is in the library.
 
 ## Stage 1 — coverage (2026-12-03)
 Missing (6): Horizon Stone, Awakening, Eye of Ugin, Wilderness Reclamation, Omnath Locus of Mana,
