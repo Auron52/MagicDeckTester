@@ -2801,11 +2801,11 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                         const duel::DuelResult::SideCost& c = sd == 0 ? dr.a_cost : dr.b_cost;
                         std::fprintf(stderr,
                                      "[duel-cost] job=%s gi=%d side=%s setup_cpu_ms=%lld fresh=%d/%lld/%lld "
-                                     "live=%d/%lld/%lld skippable=%d/%lld/%lld blk=%d/%lld/%lld\n",
+                                     "live=%d/%lld/%lld skippable=%d/%lld/%lld blk=%d/%lld/%lld hand=%s\n",
                                      job.name.c_str(), global_gi, sd == 0 ? "A" : "B", c.setup_cpu_us / 1000,
                                      c.fresh_n, c.fresh_units, c.fresh_cpu_us / 1000, c.live_n, c.live_units,
                                      c.live_cpu_us / 1000, c.skip_n, c.skip_units, c.skip_cpu_us / 1000,
-                                     c.blk_calls, c.blk_cands, c.blk_cpu_us / 1000);
+                                     c.blk_calls, c.blk_cands, c.blk_cpu_us / 1000, c.hand.c_str());
                     }
                     std::fflush(stderr);
                 }

@@ -70,6 +70,7 @@ struct DuelResult
         long long setup_cpu_us = 0;
         int blk_calls = 0;
         long long blk_cands = 0, blk_cpu_us = 0;
+        std::string hand;   // the kept opening hand's card numbers (the pairing check against the solo game)
     };
     SideCost a_cost, b_cost;
 };
