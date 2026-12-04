@@ -1,6 +1,6 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
-**Second-Song floating-blue trial (2026-12-04 04:38 UTC, gates running):**
+**Second-Song floating-blue trial (2026-12-04 05:02 UTC, validated):**
 Branch `wip/wf-order-plus-double-song-blue` in
 `.claude/worktrees/wf-song-halberdier-brainstorm-order` adds commits
 `d9ff02898` and `faf7d7d4f` atop the fully validated, queued
@@ -23,10 +23,18 @@ search units were **115,624,359→115,624,370**. Independent games
 seed-30160050 T5 APPLY-DROPs removed, zero added, zero gaps, and oracle
 play identity in both arms. Shipped average **4.2050** and digest
 `ac5dfcdb3903b617` were unchanged; search units were
-**114,731,122→114,731,176**. The parent ordering fix is at the push-queue
-head and running its final reference scan. The combined full
-regression/viewer and unit gates are underway; wait for these before
-landing this payment trial. An earlier standalone payment prototype
+**114,731,122→114,731,176**. The parent ordering fix landed as
+`a647107b8` on the shared branch. The combined `test/regression.sh --both`
+gate ran all **705** pooled jobs and **696** scenarios: smoke **271 passed,
+zero failed/new**, viewer **1,032** references with zero drift,
+divergence, or contract failures, and both required games strictly beaten.
+Regression was **412 passed, 22 failed, zero new**; all 22 FAIL lines were
+byte-identical to the previous Song/Halberdier gate, including the
+previously timing-sensitive Treefolk row's expected digest
+`d75b20a090fc5cc0` and units **1,967,925**. Full Release units passed
+**4,560/4,560** cases and **3,772,451/3,772,451** assertions. Next:
+run the pre-push reference scan, queue-land this branch, then generate
+fresh Worldfire games **166000–170999**. An earlier standalone payment prototype
 removed exactly six fitted and six independent flags with zero added, but
 its pooled gate showed one extra Treefolk digest failure; a single-job
 rerun matched the expected digest both with payment off and on. Recheck
