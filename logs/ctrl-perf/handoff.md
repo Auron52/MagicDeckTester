@@ -45,6 +45,11 @@ branch; push `wip/ctrl-perf` only.
   pair loop (remand-slot vs cast-slot bitmasks per line), and to stay byte-identical keep the skipped entries'
   `++enum_charge.visits` (priced kOdoVisit is added at EnumChargeScope exit, so t_priced within the walk is
   unchanged). Not implemented. Verify the clause first with the new dupc_remand census column (fix1 binary).
+  CAUTION for Fix 2: EnumeratePlanPositions has TWO callers -- EnumeratePlans' eval_and_push (site 1: PricedExceeded
+  poll + ++enum_charge.visits per entry) and SolveUncached's `consider` (site 0: greedy-walk visit accounting,
+  kGreedyVisit priced + MTG_SOLVE_CHARGE units per entry). A prefilter that skips entries must replay each caller's
+  per-entry accounting (e.g. a `skipped(n)` callback per caller) or play moves. Remand variants exist =>
+  pre.dup_source and kDupRemand are live (SubsetFilterPre, ~TurnSolver.cpp:27746).
 
 ## Measurements so far (cpu = user s, 1 thread, small lane, box contended by a 24-thread duel run)
 
@@ -69,7 +74,11 @@ batch.err incl. /usr/bin/time, trace/), `<tag>.perf.data`, `<tag>.census.tsv` (c
   stratified from pass7's remaining games (`tools/sample_make.py`, seed 20261204). Use for the projection +
   byte-identity rate (compare per-job digests / .wins).
 - `gf_v4/`, `gf_f1/`: the same 195 games with ctrl_* stripped = goldfish identity check (which goldfish decks move).
-- Lane queue was ~8 foreign jobs deep at 12:30 UTC (unit tests, a pb-lazy-mat build), so expect hours.
+- Lane queue was ~8 foreign jobs deep at 12:40 UTC (two ctrl-doubleblock unit-test jobs running 1h40m, then more
+  unit tests and a pb-lazy-mat build), and a 24-thread duel batch is the box's big process. Expect my jobs to start
+  ~2-3 h later. Agent 1 stopped at ~215K context rather than poll that long. Queue order of mine: h10_nc, h13_nc,
+  h10_f1, h13_f1, edf/beasts/et/snow/alch _nc, sample_v4, sample_f1, gf_v4, gf_f1.
+- Wait with ONE background waiter, e.g. `until [ -e .../repro/h13_f1.DONE ]; do sleep 60; done` (run_in_background).
 
 ## Remaining, in order
 
