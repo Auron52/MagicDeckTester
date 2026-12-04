@@ -369,3 +369,28 @@ to the SHIPPED search (d5 b20) at chosen frames; every bottom set of the AI's ow
 - d3 b10: 60 games, avg **6.167**, 2 unwon. d5 b20: 30 games, avg **6.133**, 1 unwon (the 5a runs).
 - Monotone. The large d0 gap is expected: the Eye/Emrakul loop and the retention-bank lines need search (the known
   d0 loop gap, 6a). Small d3/d5 samples (mulligan-trial cost); widen after the keep decision.
+
+## 5h -- viewer decision surface (2026-12-04, parent; Release 25d043b6e)
+- `scripts/audit_viewer_decisions.py` (40 games from seed 9001): **PASS**. Expected {bounce, land_entry, legend_keep,
+  target, tutor_etb}; observed those plus `discard`. No HARD MISS, no SELF-GUARD or DRIVER failure.
+- Oracle advisory: Boseiju's "destroy target artifact, enchantment, or nonbasic land" -- goldfish-inert (carries the
+  inert note); disclose in 6a. Eye of Ugin's tutor targets surface as main_phase plan variants + fail-to-find (phase B).
+- Log: `logs/keepmana/viewer_audit.log`.
+
+## 5i discard buckets -- DRAFT for the USER (2026-12-04, parent; not implemented, not measured)
+Sheds only happen at cleanup with 8+ cards in hand and NO Kruphix in play (Kruphix: no maximum hand size); the 5h audit
+saw `discard` decisions, so the site is live. Evidence pass running (`logs/keepmana/discard_analysis.*`). Proposed
+buckets (quota first, everything counted net of the board; only overflow is shed):
+1. **Lands** -- quota: land drops for the next 2 turns = 2 + 1 per Exploration in play. Colour first: keep one blue
+   source (Breeding Pool / Simic Growth Chamber) if Kruphix is in hand and no blue source is in play. A second Eye of
+   Ugin with one in play is dead (legend) and is never inside the quota.
+2. **Ramp spells** (Search for Tomorrow, Nature's Lore, Exploration) -- quota: all, while lands in play < 7; beyond
+   that they are overflow.
+3. **Untappers** (Awakening, Wilderness Reclamation) -- quota: all. Copies stack (each copy is another full untap), and
+   the kill is "Awakening + 10 mana, or Awakening + Reclamation + 7".
+4. **Retention** (Kruphix, Horizon Stone, Omnath) -- quota: 1 if none is in play, else 0. A second copy of a legend in
+   play (Kruphix, Omnath) is dead.
+5. **Payoffs** (Emrakul, Ulamog, Kozilek) -- quota: 1 Eldrazi, Emrakul preferred.
+Overflow shed order (first to go): dead legend duplicates (2nd Eye / Kruphix / Omnath with one in play) > extra
+Emrakul copies (discarding Emrakul shuffles it and the graveyard back into the library, and Eye can re-find it, so
+it is nearly free) > lands beyond quota > ramp spells beyond quota > extra retention > Ulamog > Kozilek > untappers.
