@@ -1175,6 +1175,7 @@ def fetch_intent(recorded, kept, ri):
 
 # Only a TARGET label ("→ Name #N") -- never a legacy "blink #0" spawn reference, which has its own tier.
 _COPY_LABEL = re.compile(r"(→ [^→;#]*?) #\d+(?=,|;|$)")
+_KICK_LABEL = re.compile(r" \(kicked(?: x\d+)?\)")
 
 
 def _strip_copy_labels(summary):
@@ -1182,6 +1183,18 @@ def _strip_copy_labels(summary):
     if not isinstance(summary, str):
         return None
     return _COPY_LABEL.sub(r"\1", summary)
+
+
+def _strip_new_plan_labels(summary):
+    """Old viewer summaries predate the cast's kicked annotation."""
+    if not isinstance(summary, str):
+        return None
+    return _strip_copy_labels(_KICK_LABEL.sub("", summary))
+
+
+def _kicked_casts(plan):
+    return tuple(sorted((a.get("card"), bool(a.get("kicked")))
+                        for a in (plan.get("actions") or []) if "kicked" in a))
 
 
 def find_plan(recorded, plans, recorded_index=None, prefer=None, mdfc_face=None):
@@ -1214,6 +1227,20 @@ def find_plan(recorded, plans, recorded_index=None, prefer=None, mdfc_face=None)
     if recorded is None:
         return None
     hits = [i for i, p in enumerate(plans) if p.get("summary") == recorded.get("summary")]
+    # The old summary for a KICKED cast can now match the current UNKICKED
+    # plan exactly, hiding the kicked variant before the action tie-breaker.
+    # Widen by just the new annotation when the reference recorded the cast's
+    # kicked bit, then recover that explicit choice. Morph s3_gi2 T4 records
+    # kicked Vines before Berserk; the unkicked twin loses instead of killing.
+    rec_kicked = _kicked_casts(recorded)
+    if rec_kicked:
+        want_s = _strip_new_plan_labels(recorded.get("summary"))
+        same = [i for i, p in enumerate(plans)
+                if _strip_new_plan_labels(p.get("summary")) == want_s]
+        if len(same) > 1 and len({_kicked_casts(plans[i]) for i in same}) > 1:
+            by_kick = [i for i in same if _kicked_casts(plans[i]) == rec_kicked]
+            if by_kick:
+                hits = by_kick
     # MDFC FACE TIER (see mdfc_face_intent). Runs BEFORE everything else, and it has to: the
     # back-face annotation makes a legacy recording match the FRONT plan uniquely, so by the time
     # any tiebreaker runs there is nothing left to break. Widen to both faces by comparing summaries
@@ -1241,6 +1268,14 @@ def find_plan(recorded, plans, recorded_index=None, prefer=None, mdfc_face=None)
         want_s = _strip_copy_labels(recorded.get("summary"))
         if want_s:
             hits = [i for i, p in enumerate(plans) if _strip_copy_labels(p.get("summary")) == want_s]
+    if not hits:
+        # A kicked cast's summary gained a lowercase annotation. Keep the
+        # recorded cast ORDER before falling through to the cast-multiset tier;
+        # Morph s3_gi2 needs kicked Vines before Berserk on its lethal turn.
+        want_s = _strip_new_plan_labels(recorded.get("summary"))
+        if want_s:
+            hits = [i for i, p in enumerate(plans)
+                    if _strip_new_plan_labels(p.get("summary")) == want_s]
     if not hits:
         want = plan_key(recorded)
         hits = [i for i, p in enumerate(plans) if plan_key(p) == want]
