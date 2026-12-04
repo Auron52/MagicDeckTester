@@ -20644,6 +20644,48 @@
      "seed": 30161000,
      "src": "902b1c9d88af5018ec626ac30326d15a098e5801",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 57,
+      "APPLY-DROP-ORDER": 6,
+      "CONTINUATION-DIFFERS": 3514,
+      "DOMINATED-LAND": 9912,
+      "DROP-COVERED": 8557,
+      "HIDDEN-INFO": 1,
+      "PHANTOM": 146278
+     },
+     "commit": "06fdf9d7f2134788ec34964e3190783c93d8cc1b",
+     "date": "2026-12-04T05:07:46Z",
+     "decisions": 57235,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 166000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 63,
+     "life_breakpoints": [],
+     "ms_off": 4642413,
+     "ms_on": 6341528,
+     "report": "logs/mana_clean/codex-worldfire-post-order-song-blue-20261204/report.md",
+     "run": "codex-worldfire-post-order-song-blue-20261204",
+     "seed": 30166000,
+     "src": "4f037a9f4ab900133f6b551541495c64a7f9e9c7",
+     "verdict": "issues"
     }
    ]
   },

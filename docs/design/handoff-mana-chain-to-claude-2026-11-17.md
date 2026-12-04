@@ -1,5 +1,21 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh Worldfire mana-clean on validated combined source (2026-12-04 05:08 UTC):**
+Official games **166000–170999** on source-matched PGO
+`4f037a9f4ab900133f6b551541495c64a7f9e9c7` reported **63** issues:
+57 APPLY-DROP and 6 APPLY-DROP-ORDER, with zero ORACLE-GAP, UNMODELED,
+or CAPPED flags and byte-identical oracle-on/off play. Rollback census was
+depth1=14, depth2=17, depth3+=26, reorder=6. The largest visible group
+is seed `30168493` T6: Ponder/Personal Tutor into Irencrag Feat and
+Worldfire across six land/suspend variants (18 flags). Another group is
+seed `30166192` T4: Brainstorm/Ponder into Personal Tutor across payment
+variants. Report:
+`logs/mana_clean/codex-worldfire-post-order-song-blue-20261204/report.md`;
+ledger: `test/mana_clean.json`. The combined payment branch is at the
+push-queue head; its all-worktree reference scan is running. Next: land
+this branch, reproduce a fresh issue on the landed source, and test a
+scoped fix. The next fresh block after that fix is **171000–175999**.
+
 **Second-Song floating-blue trial (2026-12-04 05:02 UTC, validated):**
 Branch `wip/wf-order-plus-double-song-blue` in
 `.claude/worktrees/wf-song-halberdier-brainstorm-order` adds commits
