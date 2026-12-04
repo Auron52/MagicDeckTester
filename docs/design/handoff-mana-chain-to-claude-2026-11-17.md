@@ -44,8 +44,12 @@ references with zero drift/gap/failure, and the regression matrix **419
 passed, 22 known FAIL, zero new**. The 22 FAIL lines are byte-identical
 to the prior shared replay repair gate; the suite exits 1 for those known
 baselines. Only `mtg-regression-test` was built (11s), not `mtg-test`.
-Gate log: `build/scratch/wf-early-multi-regression.out`. This one-fix
-batch still needs queue-head landing.
+Gate log: `build/scratch/wf-early-multi-regression.out`. The queue-head
+rebase over shared `ae6beda4c` was clean; **346** worktrees passed
+reference safety, the target-limited Release build and **123/123** small
+unit cases passed, standalone Release smoke passed **275/275** in
+**9m13s** tier wall (**8m58s** batch), and **1600** ground-truth logs were
+consistent. The batch is ready to land.
 
 **Double-Song Bloom-blue skip (2026-12-04):**
 Landed on shared as **`9721719c4`** after the urgent replay repair. The
