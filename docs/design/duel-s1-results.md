@@ -157,7 +157,20 @@ Target: arm B's EE win (by 12) per pair; models fitted offline and scored HELD O
 
 ## 5. The RSS growth
 
-RSS_PENDING
+INVESTIGATION IN PROGRESS (2026-12-04 ~20:45 UTC; state and next steps in `logs/duel/duel-s1-handoff.md`).
+* The allocator is **jemalloc** (linked by CMake), so glibc arena retention is ruled out. jemalloc's own stats on a
+  24-thread duel batch (`build/scratch/duel/rss1/noshare`) at 7 min: allocated 9.2 GB, resident 10.2 GB: the growth
+  is LIVE allocations, not fragmentation.
+* jemalloc heap-profile diff t=150 s -> t=600 s (`build/scratch/duel/rss1/heap`, +295 duels, +4.8 GB): all on the
+  duel SIDE threads' search path: the payable-mana cache (`McTier1Insert` 2.4 GB), manaoracle pay structures
+  (`SnapPayFields`, `PayOption`, `BuildSources`, a map) ~1.5 GB, plan enumeration, TT stores.
+* Reproduced on ONE thread by a standalone probe (`build/scratch/duel/tlsprobe/duelleak.cpp`, links libmtg-core.a):
+  Merfolk vs Goblins d3 b20, jemalloc stats.allocated 18.9 -> 149.8 MB over 20 duels. Unchanged with
+  `MTG_TIER2_OVERFLOW=0`, `MTG_LEGACY_MANA_CACHE_ACROSS_GAMES=0`, `MALLOC_CONF=tcache:false`.
+* Valgrind memcheck (jemalloc intercepted, 2 duels d2, `tlsprobe/vg.txt`): NO leak at exit beyond the card DB load
+  (0 still reachable, 29 KB definitely lost). So the memory is released by process exit, while jemalloc reports it
+  live mid-run: the owner is freed at thread exit or static destruction, or jemalloc mis-accounts frees made by C++
+  TLS destructors after its own per-thread state was torn down. Not resolved yet.
 
 ## 6. Gates on the second slice (shared mulligan, race lookahead)
 
