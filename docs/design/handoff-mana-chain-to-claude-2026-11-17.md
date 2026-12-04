@@ -17,6 +17,29 @@ payment rules. Report:
 `logs/mana_clean/codex-worldfire-post-double-song-20261204/report.md`;
 ledger: `test/mana_clean.json`; next official block **206000–210999**.
 
+**Worldfire early multi-unit oracle cover (2026-12-04):**
+The gap above was a payment-timing miss in the *audit*: the engine's joint
+prepay tapped Mercadian Bazaar and Sandstone Needle before Brainstorm,
+whereas the oracle tapped them for Halberdier afterward. Worldfire's
+Brainstorm put-back ranking reads which red sources remain untapped, so
+the same final mana taps yielded a different hand and library. A temporary
+`MTG_TAPDBG` trace in `build/scratch/wf-oracle-gap-trace.out` confirmed the
+engine rank was Bloom, Halberdier, Island, Song, Needle while the oracle
+rank was Bloom, Needle, Halberdier, Song, Island; the trace source was
+removed. Commit **`3eabce8e5`** extends the oracle's early line-surplus
+enumeration to Bazaar/Needle multi-unit taps only for Worldfire's
+Brainstorm + Halberdier board (`MTG_ORACLE_WF_EARLY_MULTI`, default on;
+`=0` restores the prior audit). Exact seed `30203977` T6 moves
+**1→0 ORACLE-GAP**, oracle applies **2351→2372**, and engine plans stay
+**171**. Source-matched PGO fitted games **201000–205999** move **38→37**
+issues: exactly the gap removed, zero added issue lines, the 37 payment
+misses unchanged, and shipped play byte-identical in both arms. Holdout
+**196000–200999** remains **43→43** with byte-identical issue lines and
+play. The fitted oracle applies grew **34429147→34452812** (+0.069%);
+holdout grew **38013738→38040037** (+0.069%). Reports:
+`logs/mana_oracle/codex-wf-early-multi-{fit,holdout}-{off,on}-20261204/report.md`.
+This one-fix batch still needs the pooled gate and queue-head landing.
+
 **Double-Song Bloom-blue skip (2026-12-04):**
 Landed on shared as **`9721719c4`** after the urgent replay repair. The
 queue-head rebase was clean; reference safety passed **346** worktrees,
