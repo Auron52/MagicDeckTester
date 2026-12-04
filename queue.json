@@ -1,12 +1,3 @@
 {
- "entries": [
-  {
-   "branch": "wip/wf-skerry-feat-bank",
-   "head_since": "2026-12-04T09:44:07Z",
-   "host": "839667a3a15d",
-   "id": "839667a3a15d:wip/wf-skerry-feat-bank",
-   "joined": "2026-12-04T09:44:07Z",
-   "note": "Worldfire two-Halberdier Feat bank and fresh ledger, full gates passed; reference scan finishing"
-  }
- ]
+ "entries": []
 }
