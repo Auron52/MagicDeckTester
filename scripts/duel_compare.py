@@ -12,7 +12,8 @@
          (c) how well EE's solo-game features (and the S0 open-loop block replay) predict the duel outcome.
 
 Arms (side A = Enchanted Evening, side B = the gauntlet deck; plan section 3.7 manifest keys):
-  A     one-way duel = control mode made explicit: nobody blocks, the gauntlet's effects reach EE as damage only, and
+  A     one-way duel = control mode made explicit: nobody blocks, the gauntlet's effects reach EE as damage only, both
+        sides lose only to the OTHER side's damage (own life payments never count), and
         EE sees the gauntlet's life as 20 minus EE's damage (its lifegain never reaches the race).
   B     the two-way S1 duel: searched blocks both ways, the full channel both ways.
   Bnb   B without the gauntlet's blocks (EE's attacks are never blocked).
@@ -47,7 +48,7 @@ H = 12
 MAX_TURNS = 15
 FORM = "chain"
 ARMS = {
-    "A": {"a_blocks": "none", "b_blocks": "none", "b_channel": "damage", "b_life": "taken"},
+    "A": {"a_blocks": "none", "b_blocks": "none", "b_channel": "damage", "b_life": "taken", "a_life": "taken"},
     "B": {},
     "Bnb": {"b_blocks": "none"},
     "Bnr": {"b_channel": "damage"},
