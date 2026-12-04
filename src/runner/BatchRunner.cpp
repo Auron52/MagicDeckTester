@@ -240,6 +240,8 @@ struct Job
         bool             log = false;
         bool             a_race = false, b_race = false;   // "race" / "a_race" / "b_race": "on" | "off" (default off)
         bool             share_mulligan = true;   // "share_mulligan": false = the mulligan on each duel's own side thread
+        bool             a_land_life = true, b_land_life = true;   // "land_life" / "a_" / "b_": "searched" | "rule"
+        bool             a_vexing = true, b_vexing = true;         // "vexing" / "a_" / "b_": "defender" | "rule"
     };
     std::optional<DuelSpec> duel;
     // SHARED MULLIGAN key of side A (duel jobs only): this job's canonical spec minus every key that cannot change
@@ -1207,6 +1209,21 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         const std::string rc = dj.value("race", std::string("off"));
         ds.a_race = race(dj.value("a_race", rc));
         ds.b_race = race(dj.value("b_race", rc));
+        auto two = [&](const char* key, const char* on, const char* off, const char* def, bool& a, bool& b)
+        {
+            auto parse = [&](const std::string& v)
+            {
+                if (v == on)  { return true; }
+                if (v == off) { return false; }
+                throw std::runtime_error("manifest job \"" + j.name + "\": duel " + key + " must be " + on + " / " + off
+                                         + ", not \"" + v + "\"");
+            };
+            const std::string all = dj.value(key, std::string(def));
+            a = parse(dj.value(std::string("a_") + key, all));
+            b = parse(dj.value(std::string("b_") + key, all));
+        };
+        two("land_life", "searched", "rule", "searched", ds.a_land_life, ds.b_land_life);
+        two("vexing", "defender", "rule", "defender", ds.a_vexing, ds.b_vexing);
         if (j.max_turns == 8 && !jspec.contains("max_turns")) { j.max_turns = 15; }   // the duel's horizon (plan 3.7)
         j.duel = std::move(ds);
     }
@@ -2788,6 +2805,8 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.a.channel = ds.a_channel;
                     dc.a.life_taken_only = ds.a_life_taken;
                     dc.a.race = ds.a_race;
+                    dc.a.land_life = ds.a_land_life;
+                    dc.a.vexing_defender = ds.a_vexing;
                     dc.a.arm = job.arm;
                     dc.a.flags = job.flags;
                     dc.a.starting_life = job.starting_life;
@@ -2809,6 +2828,8 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.b.channel = ds.b_channel;
                     dc.b.life_taken_only = ds.b_life_taken;
                     dc.b.race = ds.b_race;
+                    dc.b.land_life = ds.b_land_life;
+                    dc.b.vexing_defender = ds.b_vexing;
                     dc.b.starting_life = job.starting_life;
                     if (ds.share_mulligan)
                     {

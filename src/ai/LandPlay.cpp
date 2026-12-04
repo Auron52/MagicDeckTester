@@ -71,6 +71,8 @@ static bool PlayLandCore(GameState& state, const Card& card, const CardDefinitio
         // the fetch because that is the order the two entries happen in. Gated per game inside, so
         // every deck without a landfall card is byte-identical.
         OnLandEntered(state, state.active_player_index, fetchland.m_number);
+        // A fetched shock's searched pay (duel only, duelhook::t_land_life): the drop's pin rides into EnterLand.
+        FetchedShockPinScope shock_pin(duelhook::t_land_life ? opts.rad_mode : -1);
         PerformFetch(state, state.active_player_index, def.params, opts.fetch_target);
         DrawForPlayedLand(state, state.active_player_index, opts.logger);
         return true;

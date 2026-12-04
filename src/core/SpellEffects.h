@@ -29,6 +29,7 @@
 #include "ControlSched.h"              // ctrl_log_cards: the [ctrl-sched] log (read-only; inert unless armed)
 #include "ControlInject.h"             // ctrl_inject's zero_toughness lock (GameState::ctrl_zt; inert when 0)
 #include "CtrlPerms.h"                 // control-mode v5 Q5: our permanents as objects (inert at ctrl_perms == 0)
+#include "DuelHooks.h"                 // duel-side switches (t_land_life, t_vexing_defender); false outside a duel
 #include "../ai/Blocking.h"           // ctrlblock::BlockerPossibleThisTurn (CtrlBlockerPossible; blocking replays only)
 #include <algorithm>
 #include <climits>   // INT_MIN -- the refloat need model's argmax seed (demand can go negative)
@@ -16916,9 +16917,30 @@ inline int HeldCardCount(const GameState& s, int who);   // defined below (Browb
 // ANTICIPATION (USER 2026-11-22, "Vexing Devil should act the same way"): the life compared is the opponent's life
 // LESS the damage it can see coming this turn (OpponentAnticipatedLife, shared with Browbeat), the Devil itself
 // excluded (`devil_number`: whether it attacks is what the choice decides; -1 = not on the battlefield yet).
+// DUEL: the choice belongs to the DEFENDER, the duel's other side (USER 2026-12-04, ruling 2c: "we need to let
+// Vexing Devil through as a creature in the mid to late game"). It runs in the Devil controller's state, which holds
+// only the defender's PUBLIC board (its projections, controller `opponent`) and life. The agent's concrete reading of
+// "mid to late" (an open USER question; plan 6 item 8): the defender lets the Devil through when it has a lock piece
+// or an answer to a 4/3 on its board (a Parallax Wave; a creature with power >= 3, which kills it in a block, or
+// toughness >= 5, which survives it), OR the round is >= 4, OR taking the damage would leave it at <= 8 life. It is
+// the OTHER player's choice (an opponent model, like the passive rule below), never one of the searching side's own
+// options. Only on a duel side thread with "vexing": "defender" (duelhook::t_vexing_defender); goldfish unchanged.
+inline bool DuelDefenderLetsDevilThrough(const GameState& s, int opponent, int amount)
+{
+    if (s.turn_number >= 4) { return true; }
+    if (s.players[static_cast<std::size_t>(opponent)].life - amount <= 8) { return true; }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != opponent || p.card.IsLand()) { continue; }
+        if (p.card.m_name.str().rfind("Parallax Wave", 0) == 0) { return true; }
+        if (p.card.IsCreature() && (CombatPowerOf(p, s) >= 3 || LethalToughness(p, s) >= 5)) { return true; }
+    }
+    return false;
+}
 inline bool VexingDevilOpponentTakesDamage(const GameState& s, int controller, int opponent, int amount,
                                            int devil_number = -1)
 {
+    if (duelhook::t_vexing_defender && DuelDefenderLetsDevilThrough(s, opponent, amount)) { return false; }
     const bool holding = HeldCardCount(s, controller) > 0;   // staged cards count (USER 2026-11-22)
     const int  decline_at_or_below = amount + (holding ? 3 : 0);
     return OpponentAnticipatedLife(s, opponent, devil_number) > decline_at_or_below;
@@ -54238,7 +54260,7 @@ inline bool ShockPayDominatedOffTurn(const GameState& state, int ctrl)
     // Off our turn: another seat is active, or the passive opponent's turn is being resolved (the goldfish keeps OUR seat
     // active through it -- t_passive_opponent_turn; Blood Sun 5h found the active-seat test alone never true in a game).
     if (ctrl == state.active_player_index && t_passive_opponent_turn == 0) { return false; }
-    if (!state.own_death_live || !ResolveProvider(state).SearchesShockLandPay()) { return false; }
+    if (!state.own_death_live || !(duelhook::t_land_life || ResolveProvider(state).SearchesShockLandPay())) { return false; }
     auto offturn_cost = [](const std::string& key)
     { return key != "flashback_cost" && key != "unearth_cost" && key != "eternalize_cost" && key != "transmute_cost"; };
     const Player& pl = state.players[static_cast<std::size_t>(ctrl)];
@@ -58173,12 +58195,36 @@ inline bool LandHasEntryPinChoice(const CardDefinition& def)
 inline bool LandShockPayPinned(const GameState& state, const CardDefinition& def)
 {
     if (def.params.etb_pay_life_to_untap <= 0 || !def.card.IsLand()) { return false; }
-    if (!state.own_death_live || !ResolveProvider(state).SearchesShockLandPay()) { return false; }
+    if (!state.own_death_live || !(duelhook::t_land_life || ResolveProvider(state).SearchesShockLandPay())) { return false; }
     if (LandNonManaAbilitiesSuppressed(state)) { return false; }
     const int ctrl = state.active_player_index;
     if (GateEntersUntappedByGond(state, def, ctrl)) { return false; }
     return state.players[static_cast<std::size_t>(ctrl)].life > def.params.etb_pay_life_to_untap;
 }
+// A FETCHED shock land's searched pay (duel only, duelhook::t_land_life; USER 2026-12-04 ruling 2d). The land drop of a
+// fetchland that cracks on play names its target (fetch_target) and, for a shock target, a pin: 1 = pay, enter
+// untapped (the engine rule's answer, enumerated first), 0 = enter tapped. True iff, AFTER the fetch's own life cost,
+// the shock pay is still a choice (LandShockPayPinned on the post-fetch life). The drop carries the pin through
+// FetchedShockPinScope (PlayLandCore's fetch branch) to EnterLand, which re-checks LandShockPayPinned on the real
+// post-fetch state, so the enumeration and the drop read the same answer.
+inline bool FetchedShockPayPinned(const GameState& state, const CardDefinition& fetch, const CardDefinition& target)
+{
+    if (!duelhook::t_land_life || target.params.etb_pay_life_to_untap <= 0 || !target.card.IsLand()) { return false; }
+    if (!state.own_death_live || LandNonManaAbilitiesSuppressed(state)) { return false; }
+    const int ctrl = state.active_player_index;
+    if (GateEntersUntappedByGond(state, target, ctrl)) { return false; }
+    return state.players[static_cast<std::size_t>(ctrl)].life - fetch.params.land_search_activation_life_cost
+         > target.params.etb_pay_life_to_untap;
+}
+// The pin of the land the current fetch puts onto the battlefield (-1 = none: the engine rule). Set only around
+// PerformFetch by a land drop that carries one; EnterLand takes it (and clears it) for the first shock that enters.
+inline thread_local int g_fetched_shock_pin = -1;
+struct FetchedShockPinScope
+{
+    int prev;
+    explicit FetchedShockPinScope(int pin) : prev(g_fetched_shock_pin) { g_fetched_shock_pin = pin; }
+    ~FetchedShockPinScope() { g_fetched_shock_pin = prev; }
+};
 inline int TakeLandEntryPin(const CardDefinition& def)
 {
     if (!LandHasEntryPinChoice(def)) { return -1; }
@@ -58622,7 +58668,17 @@ inline void EnterLand(GameState& state, const CardDefinition& def_in, int card_n
         if (untapped) { ApplyLandUntapPayment(state, def, ctrl); }
         tapped = !untapped;
     }
-    else { tapped = LandEntersTapped(state, def, true, ctrl); }
+    else
+    {
+        // A fetched shock's searched pay (duel only: FetchedShockPayPinned / g_fetched_shock_pin, -1 everywhere else).
+        bool allow_pay = true;
+        if (g_fetched_shock_pin >= 0 && def.params.etb_pay_life_to_untap > 0)
+        {
+            if (LandShockPayPinned(state, def)) { allow_pay = g_fetched_shock_pin != 0; }
+            g_fetched_shock_pin = -1;
+        }
+        tapped = LandEntersTapped(state, def, allow_pay, ctrl);
+    }
     // The land-entry pin (colour / pay) for THIS entry, taken before anything below can enter another land.
     const int entry_pin = TakeLandEntryPin(def_in);
     // LOTUS VALE / SCORCHED RUINS (etb_replace_sacrifice_untapped_lands): "If this land would enter, sacrifice two

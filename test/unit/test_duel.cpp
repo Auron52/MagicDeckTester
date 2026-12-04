@@ -4,6 +4,10 @@
 
 #include "ai/Blocking.h"
 #include "ai/Combat.h"
+#include "ai/DecisionProviders.h"
+#include "ai/LandPlay.h"
+#include "ai/TurnSolver.h"
+#include "core/DuelHooks.h"
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
@@ -13,6 +17,7 @@
 #include "duel/DuelRunner.h"
 
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -403,4 +408,138 @@ TEST_CASE("Duel runner: the shared mulligan gives the same duel as computing it 
     const duel::DuelResult raced = run("|unit-share-1", true);
     CHECK(raced.a_cost.la_calls + raced.b_cost.la_calls > 0);       // the opponent attacked inside the lookahead
     CHECK(raced.winner != 0);
+}
+
+// ---- Duel model fixes (seventh agent, 2026-12-04): searched land life, Vexing Devil's defender choice ----
+namespace
+{
+struct DuelFlagScope
+{
+    bool& f; bool saved;
+    DuelFlagScope(bool& flag, bool on) : f(flag), saved(flag) { f = on; }
+    ~DuelFlagScope() { f = saved; }
+};
+const CardDefinition& DefD(const std::string& name)
+{
+    const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+    REQUIRE_MESSAGE(d != nullptr, "card not in cards.json: ", name);
+    return *d;
+}
+Card CardD(const std::string& name, int number)
+{
+    Card c = DefD(name).card;
+    c.m_number = number;
+    return c;
+}
+GameState LandLifeBase(int life)
+{
+    EnsureCardsLoaded();
+    static const GenericProvider gp;
+    GameState s;
+    s.m_provider          = &gp;
+    s.active_player_index = 0;
+    s.turn_number         = 2;
+    s.phase               = Phase::PreCombatMain;
+    s.players[0].life     = life;
+    s.players[1].life     = 20;
+    s.own_death_live      = true;
+    s.players[0].library.push_back(CardD("Forest", 900));
+    s.players[0].library.push_back(CardD("Plains", 901));
+    s.players[0].library.push_back(CardD("Temple Garden", 902));
+    for (int k = 0; k < 6; ++k) { s.players[0].library.push_back(CardD("Calming Verse", 910 + k)); }
+    s.players[0].hand.push_back(CardD("Windswept Heath", 70));
+    return s;
+}
+// (fetch target, pin) of every enumerated plan that plays Windswept Heath.
+std::set<std::pair<std::string, int>> HeathOptions(const GameState& s)
+{
+    std::set<std::pair<std::string, int>> out;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true))
+    { if (p.land_to_play == "Windswept Heath") { out.insert({ p.fetch_target, p.rad_mode }); } }
+    return out;
+}
+}   // namespace
+
+TEST_CASE("Duel land life: a fetch fans a basic beside Temple Garden, and the fetched shock's pay is searched")
+{
+    {   // goldfish (flag off): the provider's top-1 fetch width, no pin
+        GameState s = LandLifeBase(20);
+        const auto opts = HeathOptions(s);
+        REQUIRE(opts.size() == 1);
+        CHECK(opts.begin()->second == -1);
+    }
+    {   // duel (flag on): every target; Temple Garden twice (pay, tapped)
+        DuelFlagScope f(duelhook::t_land_life, true);
+        GameState s = LandLifeBase(20);
+        const auto opts = HeathOptions(s);
+        CHECK(opts.count({ "Forest", -1 }) == 1);
+        CHECK(opts.count({ "Plains", -1 }) == 1);
+        CHECK(opts.count({ "Temple Garden", 1 }) == 1);
+        CHECK(opts.count({ "Temple Garden", 0 }) == 1);
+        CHECK(opts.count({ "Temple Garden", -1 }) == 0);
+        for (int pin : { 0, 1 })
+        {
+            GameState g = s;
+            LandPlayOptions o;
+            o.fetch_target = "Temple Garden";
+            o.rad_mode = pin;
+            REQUIRE(PlayLandFromHand(g, 0, DefD("Windswept Heath"), o));
+            REQUIRE_FALSE(g.battlefield.empty());
+            CHECK(g.battlefield.back().card.m_name.str() == "Temple Garden");
+            CHECK(g.battlefield.back().tapped == (pin == 0));
+            CHECK(g.players[0].life == (pin == 0 ? 19 : 17));
+        }
+        GameState g = s;   // unpinned (d0, rollouts): the engine rule pays
+        LandPlayOptions o;
+        o.fetch_target = "Temple Garden";
+        REQUIRE(PlayLandFromHand(g, 0, DefD("Windswept Heath"), o));
+        CHECK_FALSE(g.battlefield.back().tapped);
+        CHECK(g.players[0].life == 17);
+        // a hand Temple Garden: pay / tapped are two land options (LandShockPayPinned, Blood Sun's route)
+        CHECK(LandShockPayPinned(s, DefD("Temple Garden")));
+    }
+    {   // life 4: after the fetch's 1 life the shock can no longer pay (3 > 2 still can; 4 - 1 = 3 -> pinned)
+        DuelFlagScope f(duelhook::t_land_life, true);
+        CHECK(FetchedShockPayPinned(LandLifeBase(4), DefD("Windswept Heath"), DefD("Temple Garden")));
+        CHECK_FALSE(FetchedShockPayPinned(LandLifeBase(3), DefD("Windswept Heath"), DefD("Temple Garden")));
+    }
+    {   // the flag off: never pinned, for a hand shock or a fetched one
+        GameState s = LandLifeBase(20);
+        CHECK_FALSE(LandShockPayPinned(s, DefD("Temple Garden")));
+        CHECK_FALSE(FetchedShockPayPinned(s, DefD("Windswept Heath"), DefD("Temple Garden")));
+    }
+}
+
+TEST_CASE("Duel Vexing Devil: the defender lets it through mid-to-late, takes the 4 early")
+{
+    EnsureCardsLoaded();
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number = 2;
+    s.players[0].life = 20;
+    s.players[1].life = 20;
+    // flag off: the passive rule (takes at 20)
+    CHECK(VexingDevilOpponentTakesDamage(s, 0, 1, 4));
+    DuelFlagScope f(duelhook::t_vexing_defender, true);
+    CHECK(VexingDevilOpponentTakesDamage(s, 0, 1, 4));          // early, high life, empty board: take the 4
+    { GameState g = s; g.turn_number = 4; CHECK_FALSE(VexingDevilOpponentTakesDamage(g, 0, 1, 4)); }   // round 4
+    { GameState g = s; g.players[1].life = 12; CHECK_FALSE(VexingDevilOpponentTakesDamage(g, 0, 1, 4)); }   // 12-4 <= 8
+    { GameState g = s; g.players[1].life = 13; CHECK(VexingDevilOpponentTakesDamage(g, 0, 1, 4)); }
+    {   // an answer to a 4/3 on the defender's board (a 3-power creature projection)
+        GameState g = s;
+        Permanent p;
+        p.card.m_name = "Opalescent Bear (opp)";
+        p.card.RehashName();
+        p.card.AddType(CardType::Creature);
+        p.card.m_power = 3;
+        p.card.m_toughness = 3;
+        p.card.m_number = 700001;
+        p.controller_index = 1;
+        p.owner_index = 1;
+        p.def_absent = true;
+        g.battlefield.push_back(p);
+        CHECK_FALSE(VexingDevilOpponentTakesDamage(g, 0, 1, 4));
+        g.battlefield.back().card.m_power = 2;
+        CHECK(VexingDevilOpponentTakesDamage(g, 0, 1, 4));
+    }
 }
