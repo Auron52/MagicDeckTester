@@ -1,3 +1,38 @@
+# Duel S1 handoff -- SIXTH agent update (2026-12-04 ~21:20 UTC). Read this block first; the fifth agent's handoff
+# follows unchanged below it (USER rulings VERBATIM are there and still in force).
+
+## Sixth agent: state
+* EXP3 IS RUNNING (launched 20:38 UTC, started 21:00 after a landing smoke released BOX.lock): loop script
+  `build/scratch/duel/exp3_loop.sh` (copy of exp2_loop.sh: frozen `build/frozen/duel/46072c4bd2af/mtg`,
+  MTG_RSS_CAP_GB=34, --resume, up to 12 iterations), loop PID 1003975 (`build/scratch/duel/exp3/loop.pid`), log
+  `exp3/loop.log`, markers `exp3/DONE` / `exp3/STOPPED`, per-iteration `exp3/batch.{out,err}.iter<i>`. First heartbeat
+  21:09: 24/24 busy, rss 11.4G at 10 min (the cap cuts a segment at ~30-40 min; the loop resumes).
+  When DONE: merge segments `python3 scripts/duel_merge_segments.py build/scratch/duel/exp3 iter1 iter2 ...` (only the
+  iters that exist; reused jobs print cpu=0), then `python3 logs/duel/lossrc/exp3_summary.py <merged batch.err>`
+  (per deck B / R / Ra / Bnk win share, paired R-B / Ra-B / Bnk-B, CPU per duel). Interim (iter1, 5 decks): B 24.4%,
+  R 28.0%, Ra 28.3%; R-B +1..+4 pp per deck. No CronCreate tool in a subagent: the PARENT should own the 2-hourly
+  status timer (the run touches the 13:30-21:00 UTC window).
+* LOSS ROOT CAUSE DONE: results doc section 3b. 40 traced exp2 B losses (`build/scratch/duel/lossrc/`, scripts copied
+  to `logs/duel/lossrc/`): (i) passive lookahead 14 clear + 5 weak; (ii) invisible development 11 (stompy NO/Craterhoof,
+  burn spells); (N) no answer 5; (iii) keep/mana 3; (E) enchantment removal 2. Own fetch/shock damage: 21 of 40 would
+  survive the killing attack without it.
+* CODE (commit dddef8a13, WIP, being built): (a) `--game-trace-dir` full per-side duel traces (diagnostic);
+  (b) CHANNEL FIX `GameState::IsSpawnNumber` -- projections (>= 700000) were read as spawns by the token tests, so a
+  Wave exile / bounce of a projection crossed as DESTROY (dies triggers, e.g. Worldspine Wurm's 3 5/5s) + unit test;
+  (c) `MTG_DUEL_THREAD_POOL` default ON -- the RSS growth is thread churn (results doc section 5; one-thread probe
+  +1.2 MB/duel under jemalloc AND glibc, flat with the pool, identical play).
+  Build: `build/scratch/duel/fix_build.sh` (lane, 2 jobs, mtg + mtg-test; full rebuild because GameState.h changed),
+  log `fix_build.log`, marker `fix_build.DONE`.
+## Sixth agent: NEXT, in order
+1. When fix_build.DONE: `scripts/unit_par.sh` in the lane (2 slots) or after exp3; goldfish identity vs frozen v4
+   (`build/scratch/duel/identity/` manifest, as the fifth agent did) -- (b) must be goldfish-inert (no number >= 700000
+   outside a duel); duel identity (`scripts/duel_ident.py`, s4/ident manifest) pool on vs off: expect 0 diffs, and
+   B vs the frozen binary: expect diffs ONLY in duels where a projection was Wave-exiled / bounced.
+2. After exp3: 24-thread RSS probe with the pool (`build/scratch/duel/rss_probe.sh <newbin>
+   build/scratch/duel/rss1/manifest_noshare.json <out>`), expect flat RSS.
+3. Report exp3 (B vs R vs Ra vs Bnk per deck, anchor, Cyclone + the two burn decks) into results doc sections 0 / 3 / 7.
+4. Recommended next model fixes: searched shock/fetch (USER 2d) + an opponent model that develops (spec 2.4).
+
 # Duel S1 handoff (2026-12-04 ~20:50 UTC; FIFTH agent stopping at ~270K context)
 
 Worktree `/workspaces/MagicDeckTester/.claude/worktrees/duel`, branch `wip/duel-s1` (push THIS branch only; never
