@@ -738,6 +738,20 @@ the CPU if possible."*), checking memory (`free -g`) first.
     refused. Never bypass it; a clone of the repo needs the hook installed before its first push.
   * **Subagents do not push the shared branch;** the parent session does. Put this in every brief.
   * **Other branches are exempt:** `wip/*`, `backup/*` and personal branches may be pushed whenever needed.
+  * **THE QUEUE COVERS ONLY `phase-1-2-deck-analyzer`, AND WORK ON YOUR OWN BRANCH STAYS THERE (USER
+    2026-12-04).** The user's words: *"you don't need to wait for the push queue if you are using your own
+    branch"*, *"if anything it makes it worse for others for no reason to do this"*, and *"we shouldn't be
+    using the shared branch for this work."* Experimental or in-progress work streams (for example the
+    control-mode / 1v1 duel work on `feature/control-mode` and `wip/*`, and fixes made for them) live on
+    their own branch: push it directly, with no queue, and carry fixes between your own branches by
+    cherry-pick/rebase. Do NOT land such work on the shared branch just to share a fix with yourself: every
+    gated landing costs every other session a rebase, rebuild and re-smoke, and buys them nothing. 2026-12-04
+    an agent queued a memory fix and a sound search cut onto the shared branch only so its own control
+    branches could use them. Land on the shared branch only an integrated result meant for everyone.
+    **One queue per shared branch:** if another branch ever becomes shared, it gets its OWN queue branch
+    (`MDT_SHARED_BRANCH` and `MDT_PUSH_QUEUE_BRANCH` in `scripts/push_queue.py` are set together, e.g.
+    `push-queue-<branch>`). Never point two shared branches at one `push-queue`: a session landing on one
+    branch would hold up sessions landing on the other.
   * **A fix for an issue that is CAUSING TROUBLE FOR OTHER AGENTS goes right behind the current head**
     (USER 2026-11-18: *"Any issue that is causing trouble for other agents is an exception and CI failures
     are an obvious one."*): `push_queue.py join --urgent`. Examples: red CI on the shared branch, a broken
