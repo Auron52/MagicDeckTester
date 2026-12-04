@@ -15858,14 +15858,15 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     // the generic mana and leave one blue floating for Feat's generic pip.
     // Trial with three red held, and commit only when the whole bill pays.
     static const bool s_wf_halberdier_float_red = EnvOn("MTG_WF_HALBERDIER_FLOAT_RED", true);
+    static const bool s_wf_two_halberdiers_feat_bank = EnvOn("MTG_WF_TWO_HALBERDIERS_FEAT_BANK", true);
     if (s_wf_halberdier_float_red && t_pay_nest == 0 && !t_pay_refining && !manaoracle::t_float_only
         && !(manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target)
         && !HumanPlayActive() && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
         && PayingSpellCard() != nullptr && PayingSpellCard()->m_name == "Keldon Halberdier"
         && cost_in.generic == 4 && cost_in.red == 1 && state.floating_mana.red >= 7)
     {
-        bool feat_visible = false, ready_skerry = false;
-        int halberdiers_in_hand = 0;
+        bool feat_visible = false;
+        int halberdiers_in_hand = 0, ready_skerries = 0, ready_sources = 0;
         for (const Card& c : state.ActivePlayer().hand)
         {
             feat_visible |= c.m_name == "Irencrag Feat";
@@ -15873,12 +15874,18 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
         }
         for (const Permanent& p : state.battlefield)
         {
-            ready_skerry |= p.controller_index == state.active_player_index && !p.tapped
-                && !p.def_absent && p.card.m_name == "Saprazzan Skerry";
+            if (p.controller_index != state.active_player_index || p.tapped || p.def_absent) { continue; }
+            ++ready_sources;
+            ready_skerries += p.card.m_name == "Saprazzan Skerry";
         }
         // With another Halberdier pending, the Skerry also funds that cast;
-        // holding Feat red is not a dominance claim for the whole line.
-        if (feat_visible && ready_skerry && halberdiers_in_hand == 1)
+        // holding Feat red is safe when the only ready source is Skerry and
+        // Feat's seven red then funds that second cast.
+        const bool two_halb_feat_line = s_wf_two_halberdiers_feat_bank
+            && halberdiers_in_hand == 2 && state.floating_mana.red == 7
+            && state.floating_mana.blue == 0 && ready_sources == 1;
+        if (feat_visible && ready_skerries >= 1
+            && (halberdiers_in_hand == 1 || two_halb_feat_line))
         {
             RampScratch trial_s(state);
             GameState& trial = trial_s.Board();

@@ -1412,9 +1412,6 @@ TEST_CASE("worldfire: Skerry pays Halberdier generic to preserve red for Feat")
     const Card halberdier = WFCard("Keldon Halberdier", 10);
     const Card feat = WFCard("Irencrag Feat", 57);
     s.players[0].hand = {halberdier, feat};
-    GameState two_halberdiers = s;
-    two_halberdiers.players[0].hand.insert(two_halberdiers.players[0].hand.begin() + 1,
-                                          WFCard("Keldon Halberdier", 11));
     {
         const SpellSubtypePayScope paying(&halberdier);
         ManaPool available = AvailableManaPool(s);
@@ -1428,13 +1425,44 @@ TEST_CASE("worldfire: Skerry pays Halberdier generic to preserve red for Feat")
         ManaPool available = AvailableManaPool(s);
         CHECK(TapForCostShared(s, feat.m_mana_cost, false, &available, false));
     }
+}
+
+TEST_CASE("worldfire: Skerry preserves Feat red between two Halberdiers")
+{
+    if (!EnvOn("MTG_WF_HALBERDIER_FLOAT_RED", true)
+        || !EnvOn("MTG_WF_TWO_HALBERDIERS_FEAT_BANK", true)) { return; }
+    WorldfireProvider prov;
+    GameState s = WFTutorBase(0);
+    s.m_provider = &prov;
+    WFPut(s, "Saprazzan Skerry", 42);
+    s.battlefield.back().counters.Add(Counter::Type::Depletion, 2);
+    WFPut(s, "Island", 9, 0, true);
+    s.floating_mana.red = 7;
+    const Card first = WFCard("Keldon Halberdier", 10);
+    const Card second = WFCard("Keldon Halberdier", 11);
+    const Card feat = WFCard("Irencrag Feat", 57);
+    s.players[0].hand = {first, second, feat, WFCard("Worldfire", 60)};
     {
-        const SpellSubtypePayScope paying(&halberdier);
-        ManaPool available = AvailableManaPool(two_halberdiers);
-        REQUIRE(TapForCostShared(two_halberdiers, halberdier.m_mana_cost, true, &available, false));
+        const SpellSubtypePayScope paying(&first);
+        ManaPool available = AvailableManaPool(s);
+        REQUIRE(TapForCostShared(s, first.m_mana_cost, true, &available, false));
     }
-    CHECK_FALSE(two_halberdiers.battlefield[0].tapped);
-    CHECK(two_halberdiers.floating_mana.red == 2);
+    CHECK(s.battlefield[0].tapped);
+    CHECK(s.floating_mana.red >= 3);
+    CHECK(s.floating_mana.blue >= 1);
+    s.players[0].hand = {second, feat, WFCard("Worldfire", 60)};
+    {
+        const SpellSubtypePayScope paying(&feat);
+        ManaPool available = AvailableManaPool(s);
+        REQUIRE(TapForCostShared(s, feat.m_mana_cost, false, &available, false));
+    }
+    s.floating_mana.red += 7; // Resolve Irencrag Feat's ritual mana.
+    s.players[0].hand = {second, WFCard("Worldfire", 60)};
+    {
+        const SpellSubtypePayScope paying(&second);
+        ManaPool available = AvailableManaPool(s);
+        CHECK(TapForCostShared(s, second.m_mana_cost, true, &available, false));
+    }
 }
 
 TEST_CASE("worldfire: red three-mana spell preserves Bloom blue for a visible cantrip")
