@@ -202,6 +202,17 @@ Findings that cut across the categories:
   (all 1,300 B duels: 7 cards 29%, 6 cards 30%, 5 cards 26%), and only 3 of 40 losses are keep / mana losses. Its
   size is measured by the Bnk arm in exp3.
 
+**The same pairs under R (exp3, traced R replays in `build/scratch/duel/lossrc/r1/`).** Of the (ii) games none moves
+(as expected). Two (i) games now WIN (`dragons__e162`, `dragons__e007`). `R__stompy__e001_g04` is the channel defect
+in action: under R the lookahead DOES see Worldspine Wurm's attack and EE exiles it with Wave on its round-4 turn,
+but the exile crosses as a destroy, Stompy gets three 5/5 Wurm tokens and EE dies at exactly 0 (a correct exile
+leaves EE at 15). `R__critter__e172_g07` stays a loss: at EE's round-4 turn the visible board does not threaten
+lethal (Serra Ascendant is still a 1/1 below 30 life; Ajani's Pridemate grows with each life gain), so R's
+"attack with the current board" opponent sees no danger -- the development gap again. `R__critter__e120_g07` shows R
+doing what it should: Wave exiles Pridemate and Serra Ascendant on round 4, then Ocelot Pride, Soul Warden and a Cat
+token with Oblivion Ring on round 5, and EE lives two rounds longer -- and still dies at -1 on round 7, having paid
+about 6 life to its own fetches and Temple Gardens. R plus a searched shock / fetch (USER ruling 2d) is the pair.
+
 Reading: about half of the losses (19 of 40; 14 clear) are the passive-opponent lookahead, which R tests. About a
 quarter (11) are kills no public-board model can see (Stompy's Natural Order, Burn's spells); these need an opponent
 that DEVELOPS in the lookahead (spec 2.4: the sidecar clock on a seeded guess of its hand) and, for Wave, an
