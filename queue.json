@@ -1,16 +1,8 @@
 {
  "entries": [
   {
-   "branch": "wip/wf-brainstorm-ponder-bloom-order",
-   "head_since": "2026-12-04T14:55:05Z",
-   "heartbeat": "2026-12-04T15:15:16Z",
-   "host": "839667a3a15d",
-   "id": "839667a3a15d:wip/wf-brainstorm-ponder-bloom-order",
-   "joined": "2026-12-04T14:36:51Z",
-   "note": "Worldfire Brainstorm-Ponder Bloom order: fitted 69 to 67, holdout identity, pooled smoke/regression and reference scan clean; includes regression timing reference"
-  },
-  {
    "branch": "wip/black-drain",
+   "head_since": "2026-12-04T15:16:04Z",
    "host": "550a08fdc1f3",
    "id": "550a08fdc1f3:wip/black-drain",
    "joined": "2026-12-04T14:44:34Z",
