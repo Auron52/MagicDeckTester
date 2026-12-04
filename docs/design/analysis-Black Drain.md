@@ -129,6 +129,25 @@ goldfish); Tourach's 2HG "target opponent" fixed to players[1].
 
 ## Verification verdicts (Stage 5)
 
+### 5i. Cleanup-discard bucket policy (DRAFT -- reported to the USER; implement on approval)
+
+Evidence (`analyze_deck.py --discard-analysis`, 400 games d3 b10, `logs/discard_analysis/Black Drain/`):
+10 cleanup sheds = 0.025 per game; 8 of 10 are all-tie; verdict STATUS_QUO_OK. The two non-tie decisions
+(seeds 930241 T3, 930336 T5) both punish shedding a drain body: discarding Gray Merchant (+1 turn, both) or
+Geralf's Messenger (+1) is worse, every other card ties. Stakes are tiny; the value is rollout fidelity.
+
+Draft buckets (quota-first, board netted, shed = lowest priority overflow):
+1. **Mana**: lands until board + hand = 6 (Gray Merchant {3}{B}{B} plus Nykthos' activation); one Dark Ritual
+   kept as acceleration while board lands < 5; Sol Ring kept (no land quota counts it).
+2. **Combo pieces** (one bucket each, 1 card): Exquisite Blood; one lifegain->drain half (Sanguine Bond, else
+   Vito). Promoted to the front when the OTHER half is on the battlefield (the loop wins on resolution).
+3. **Threats** (the catch-all, ranked): Gray Merchant > Geralf's Messenger > Phyrexian Obliterator > Tourach >
+   Vampire Nighthawk > Divinity of Pride > Massacre Wurm. Gray Merchant rank rises with devotion on board.
+4. **Enablers / disruption (shed first)**: Thoughtseize / Hymn (goldfish value only with Tourach on board);
+   removal (Doom Blade, Go for the Throat, Bloodchief's Thirst, Consuming Vapors, Toxic Deluge) shed first
+   unless the opponent has a creature AND a Geralf's Messenger re-drain is not the reason to keep it;
+   Phyrexian Arena and Liliana between enablers and threats.
+
 ## Decisions and follow-ups
 
 Agent defaults taken (surfaced to the USER; PROVISIONAL until answered):

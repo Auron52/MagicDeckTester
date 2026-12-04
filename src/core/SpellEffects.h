@@ -26389,9 +26389,12 @@ inline void ResolveDiscardTargetPlayerSpell(GameState& state, int controller, co
                 }
                 if (g_play_discard_chooser != nullptr)
                 {
+                    // An EFFECT discard (Thoughtseize aimed at yourself), not a cost: the viewer frame says so.
                     NonCleanupDiscardContext() = src;
+                    NonCleanupDiscardIsEffect() = true;
                     const int chosen = (*g_play_discard_chooser)(state, controller, cands, at);
                     NonCleanupDiscardContext().clear();
+                    NonCleanupDiscardIsEffect() = false;
                     if (std::find(cands.begin(), cands.end(), chosen) != cands.end()) { at = chosen; }
                 }
                 if (g_play_event_sink && !g_tap_speculating)
@@ -31875,7 +31878,7 @@ inline void CastOffSuspend(GameState& state, int controller, const Card& card,
         ++state.spells_cast_this_turn;
         state.mv_cast_this_turn += PrintedSpellManaValue(*def);
         if (g_play_event_sink)
-        { EmitPlayEvent(state.turn_number, "suspend", card.m_name.str() + " -- cast from exile (rebound)"); }
+        { EmitPlayEvent(state.turn_number, "rebound", card.m_name.str() + " -- cast from exile (rebound)"); }
         FireOnCastTriggers(state, *def, /*mana_spent=*/0);
         FireProwess(state, *def);
         if (state.deck_has_ripple) { ResolveSuspendRipple(state, controller, *def); }

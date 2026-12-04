@@ -1566,6 +1566,9 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
         if (a.browbeat_flip != 0) { tag += " (pre-ping: flip the opponent's take/decline)"; }
         // Evoke variant (Reveillark): same lesson -- the evoke and hard casts share a name.
         if (a.evoke) { tag += " (evoke)"; }
+        // Kicked and unkicked casts of one card read identically otherwise (Tourach, Black Drain sweep).
+        if (a.kicked)
+        { tag += a.kick_count > 1 ? " (kicked x" + std::to_string(a.kick_count) + ")" : std::string(" (kicked)"); }
         // EMERGE (Decimator): one variant per victim, each a different bill -- name the victim.
         if (a.emerge) { tag += " (emerge, sacrificing " + EnchantTargetName(s, a.soulfire_own_targets) + ")"; }
         // MORPH (CR 702.37): the face-down cast ({3}, a nameless 2/2) shares the hard cast's name.
@@ -4732,6 +4735,11 @@ static void WriteTargetDecisionJson(std::ostream& os, const GameState& s, const 
     { d.Note(kReplyOpt + ". " + source + ", target 2 of 2: the creature, dealt " + std::to_string(per_target)
              + " damage; only creatures controlled by the player chosen first (or that planeswalker's "
              "controller) are listed. Default = the one with the most toughness left."); }
+    // A non-damage target (Thoughtseize / Hymn / Consuming Vapors' player, a destroy spell's creature): no
+    // damage line -- "takes 0 damage" misdescribed them (Black Drain sweep).
+    else if (per_target <= 0)
+    { d.Note(kReplyOpt + ". Choose the target(s) for " + source + " (up to " + std::to_string(max_targets)
+             + "). Default = the AI's pick."); }
     else
     { d.Note(kReplyOpt + ". Each chosen target takes " + std::to_string(per_target)
              + " damage (up to " + std::to_string(max_targets) + " target(s)). Default = the AI's pick (face)."); }
