@@ -74,10 +74,100 @@ unchanged.
 2. **Breeding Pool** banked as {G}: a Kruphix that a main-2 Kozilek draws can lack its {U}.
 3. **Main-1 leftovers**: a two-mana tap paying a one-mana main-1 spell floats one that empties at the end of main 1.
 4. Variant A on a turn with no attacking Omnath gains nothing (nothing reads combat) and pays the costs above.
+5. **Kozilek's draw no longer feeds the attack** (added in review; NOT a mana-emptying loss, and the "line by line"
+   argument above misses it): in single-main play a main-1 Kozilek's four cards can add {G} before combat -- a drawn
+   land played with the drop still open, or a Search for Tomorrow / Nature's Lore putting an untapped Forest in --
+   and the pre-combat bank turns that {G} into Omnath power. Deferred, those cards arrive after combat. So on a
+   variant-A/B turn with an attacking Omnath, a Kozilek line loses up to the {G} its draws would have made. The same
+   holds for an Eye -> Kozilek line. (Kozilek is a 1-of, so the exposure is small; the measurement below is the test.)
 
 The alternative bank (only pure-{G} lands before combat when the restricted main is coming, as for a real second main)
 trades (1)-(2) for Omnath missing +1 per Pool / Chamber on every deferral turn, so it was not taken.
 
 ## 3. Measurement
 
-(see below)
+**Run.** One pooled `mtg --batch` (`build/scratch/kmprov/ab/ab.json`, built by `kmprov/mkab.py`; binary = commit
+`16786c497`, Release, cores 0,4, 2 threads), 720 games: 6 arms x {standard d3 b10, 60 games, seed 81001,
+`ignore_play_profile`; standard d5 b20, 40 games, seed 82001; 2HG d5 b20 (30 life, 2 heads), 20 games, seed 83001}.
+Held-out seeds (none of 2002/3003/95001/96001/91001). All three levers are set explicitly per job. base = branch tip
+with every new lever off. Horizon `max_turns` 8; a game not won by T8 scores 9, as in the batch's own avg.
+
+### Quality (avg win turn, paired per game against base)
+
+| arm | d3 b10 (60) | d5 b20 (40) | 2HG d5 b20 (20) | games moved, turn (faster / slower) |
+|---|---|---|---|---|
+| base | 6.2000 | 6.1750 | 6.4500 | -- |
+| +disc buckets | 6.2000 | 6.1750 | 6.4500 | 0 / 0 (play moved in 1 game per shape, same win turn) |
+| +m2 A (always) | **6.1833** | **6.1500** | **6.4000** | 4 / 1 |
+| +m2 B (Omnath) | 6.2000 | 6.1750 | 6.4500 | 0 / 0 (play moved 9/60, 10/40, 8/20) |
+| +disc +m2 A | 6.1833 | 6.1500 | 6.4000 | 4 / 1 (the same games as m2 A) |
+| +disc +m2 B | 6.2000 | 6.1750 | 6.4500 | 0 / 0 |
+
+The games that moved (A, and A with disc, identical): d3 gi24 7->6, d3 gi42 9 (no win by T8)->8, **d3 gi43 7->8
+(slower)**, d5 gi15 7->6, 2HG gi3 8->7. Net per shape: -1 game-turn in each (d3 -0.0167, d5 -0.025, 2HG -0.05).
+Non-wins common to every arm (pre-existing): d3 gi17, gi35; d5 gi19; 2HG gi14.
+
+### Cost (the gate metric is units; thread-wall ms is shown but is NOT usable here)
+
+| arm | d3 units/g | d5 units/g | 2HG units/g |
+|---|---|---|---|
+| base | 135,554 | 282,851 | 234,526 |
+| +disc | 133,345 (0.984x) | 250,858 (**0.887x**) | 226,563 (0.966x) |
+| +m2 A | 135,406 (0.999x) | 295,231 (1.044x) | 274,840 (**1.172x**) |
+| +m2 B | 141,806 (1.046x) | 296,802 (1.049x) | 262,968 (1.121x) |
+| +disc +m2 A | 133,797 (0.987x) | 264,720 (0.936x) | 266,826 (1.138x) |
+| +disc +m2 B | 139,903 (1.032x) | 265,849 (0.940x) | 254,526 (1.085x) |
+
+Thread-wall ms/game (d3 / d5 / 2HG): base 11,585 / 24,149 / 22,903; disc 11,352 / 13,002 / 21,856; m2a 7,291 / 15,126 /
+25,126; m2b 7,653 / 20,742 / 25,154; discm2a 10,672 / 21,377 / 25,418; discm2b 12,479 / 21,139 / 24,790. These swing up
+to 1.9x between arms whose play is identical (base vs disc at d5: 1 game moved, 0.887x units, 0.54x wall). The host's
+load average was ~38 throughout (other sessions), so the wall column measures contention, not the change. Units are
+the comparison.
+
+### Slower and faster games at `--depth 8 --budget-ms 0`
+
+| game | base A/B | m2 A A/B | base d8 b0 | m2 A d8 b0 | m2 B d8 b0 |
+|---|---|---|---|---|---|
+| d3 gi43 (the one slower game) | 7 | 8 | 7 | **7 (recovers)** | -- |
+| d3 gi24 (faster) | 7 | 6 | 6 | 6 | 6 |
+| d5 gi15 (faster) | 7 | 6 | 6 | 6 | 6 |
+| 2HG gi3 (faster) | 8 | 7 | 7 | 7 | 7 |
+| d3 gi42 (faster) | 9 | 8 | unfinished (>30 min, killed) | -- | -- |
+
+Single-game repros through `mtg --batch` with `seed = base + gi`, `game_index = gi` (`build/scratch/kmprov/rep/`).
+The pairing was checked by replaying d3 gi43 at d3 b10: base 7, m2 A 8, as in the A/B. **The one slower game
+recovers**, so no shuffle salts were needed. **Every faster game ties base at d8 b0.** So m2 A's gain at the
+shipped budgets is a finite-budget effect, not a line base cannot find. d3 gi42 at d5 b20: base 9, m2 A 8, m2 B 9.
+Its logged d3 b10 games (`rep/g42_*`) diverge at T3, before any Eldrazi is in hand (base plays a land only; m2 A
+casts Wilderness Reclamation), so the difference comes from the deferral inside the rollouts changing the values,
+not from a deferred cast.
+
+### Reading
+
+- **Discard buckets (DEFAULT ON, USER-approved):** play-neutral on win turns in all three shapes (one game per shape
+  discards differently, same win turn), and **cheaper**: 0.984x / 0.887x / 0.966x units. The units fall beyond the one
+  moved game because the rollouts and bottom trials discard too.
+- **m2 B (Omnath only):** no game moved its win turn in any shape. It costs 1.046x / 1.049x / 1.121x units. Nothing is
+  gained.
+- **m2 A (always):** -1 game-turn per shape (4 faster, 1 slower, and the slower one recovers at d8 b0). It costs
+  0.999x / 1.044x / 1.172x units, 0.987x / 0.936x / 1.138x with the buckets. The faster games all tie at d8 b0, so this
+  is the deferral spending a finite budget better (or luckily), not a new line. The samples are small (120 games per
+  arm), so the -1 per shape is not a result yet.
+- **Lossy?** Both m2 variants restrict main 1. The section 2 losses (Chamber's {U}, Pool's {U}, main-1 leftovers,
+  Kozilek's draws not feeding Omnath) are real at unlimited budget. None of them cost a game at d8 b0 in this sample.
+  By the completeness invariant the m2 levers are therefore LOSSY narrowings, not sound folds. They stay default OFF,
+  and adopting one is the USER's main-1/main-2 call.
+
+
+### Validation
+
+- Unit: `mtg-test` (Release, this branch) **4583 / 4583 test cases pass**, including the 7 new
+  `test_keep_mana_provider.cpp` cases. Commit `16786c497`'s test file did not compile; the fixes are in the test only
+  (`m_required_pieces` is already a pointer, `Library` has no initializer-list insert or `clear`, and
+  `EffectiveSpellCost` has no default argument through `SpellEffects.h`). One assertion was wrong, not the code: behind a
+  main-2 Kozilek, ApplyPlan's draw continuation already casts the old-hand Search for Tomorrow and plays a drawn Forest,
+  so the test now accepts "cast or offered" and checks that the drop was used.
+- Scenarios: `test/scenarios.sh` on the A/B binary, **698 passed, 0 failed**.
+- Smoke: not run here (the parent runs it once on the combined branch).
+- The A/B binary was built from `16786c497`. The later commit changes only the test file, this doc, and a comment in
+  `DecisionProviders.cpp` (loss (5)), so the measured binary is the current play.

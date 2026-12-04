@@ -92,7 +92,7 @@ struct Arm
 std::vector<std::string> ShedNames(const GameState& s)
 {
     std::vector<std::string> out;
-    for (int i : ResolveProvider(s).CleanupDiscardCandidates(s, &s.m_required_pieces))
+    for (int i : ResolveProvider(s).CleanupDiscardCandidates(s, s.m_required_pieces))
     { out.push_back(s.players[0].hand[static_cast<std::size_t>(i)].m_name.str()); }
     return out;
 }
@@ -155,7 +155,7 @@ TEST_CASE("Keep Mana buckets: a second Emrakul and the lands beyond two drops go
     Arm arm;
     arm.set(heurarm::KEEPMANA_DISCARD_BUCKETS, 0);
     CHECK(ShedNames(s).front() == kEmrakul);
-    CHECK(ResolveProvider(s).CleanupDiscardCandidates(s, &s.m_required_pieces).front() == 0);
+    CHECK(ResolveProvider(s).CleanupDiscardCandidates(s, s.m_required_pieces).front() == 0);
 }
 
 TEST_CASE("Keep Mana buckets: dead legends first; keepers net of the board; one threat, Emrakul > Kozilek > Ulamog")
@@ -256,8 +256,10 @@ TEST_CASE("Keep Mana main-2 deferral: behind a main-2 Kozilek the drawn cards (a
     GameState s = PBase(5, Phase::PostCombatMain);
     PPut(s, kPool, 19);
     for (int i = 0; i < 14; ++i) { PPut(s, kForest, 20 + i); }
-    s.players[0].library.insert(s.players[0].library.begin(),
-                                { PCard(kKruphix, 890), PCard(kForest, 891), PCard(kForest, 892), PCard(kForest, 893) });
+    {
+        const Card top[] = { PCard(kKruphix, 890), PCard(kForest, 891), PCard(kForest, 892), PCard(kForest, 893) };
+        for (int i = 3; i >= 0; --i) { s.players[0].library.insert(s.players[0].library.begin(), top[i]); }
+    }
     s.players[0].lands_played_this_turn = 0;
     Hand(s, { kKozilek, "Search for Tomorrow" });
     REQUIRE(ProviderSecondMainLive(s));
@@ -271,7 +273,7 @@ TEST_CASE("Keep Mana main-2 deferral: behind a main-2 Kozilek the drawn cards (a
     a.kind = Action::Kind::CastFromHand;
     a.card_name = kKozilek;
     a.def = &PDef(kKozilek);
-    a.cost = EffectiveSpellCost(PDef(kKozilek), s);
+    a.cost = EffectiveSpellCost(PDef(kKozilek), s, 1);
     a.hand_index = 0;
     plan.actions.push_back(a);
     TurnSolver::ApplyPlan(s, plan, /*is_pre_combat=*/false);
@@ -280,7 +282,13 @@ TEST_CASE("Keep Mana main-2 deferral: behind a main-2 Kozilek the drawn cards (a
     CHECK(ResolveProvider(s).RestrictedSecondMainAdmits(s, probe));
     m2 = TurnSolver::CollectActionsForTest(s, false);
     CHECK(OffersCast(m2, kKruphix));                  // {3}{G}{U}: the Pool's {U} + four Forests
-    CHECK(OffersCast(m2, "Search for Tomorrow"));
+    // Search for Tomorrow (in hand since main 1) is admitted behind Kozilek too: ApplyPlan's draw continuation already
+    // resolved it (cast, plus a drawn Forest played with the open drop), so it is either cast or still on the menu.
+    const auto& hand = s.players[0].hand;
+    const bool search_in_hand = std::any_of(hand.begin(), hand.end(),
+                                            [](const Card& c) { return c.m_name.str() == "Search for Tomorrow"; });
+    CHECK((!search_in_hand || OffersCast(m2, "Search for Tomorrow")));
+    CHECK(s.players[0].lands_played_this_turn == 1);  // the drawn Forest went down in the restricted main
 }
 
 TEST_CASE("Keep Mana main-2 deferral B: only while an Omnath of ours can attack this turn (summoning sickness only)")
@@ -321,7 +329,7 @@ TEST_CASE("Keep Mana main-2 deferral A: the Emrakul loop still wins in round 5, 
         ~GameStart() { TurnSolver::ClearPerGameCaches(); TurnSolver::SetSearchedPlay(saved); }
     } game;
     GameState s = PBase(5);
-    s.players[0].library.clear();
+    s.players[0].library = Library{};
     s.players[1].life = 45;
     PPut(s, kEmrakul, 10);
     PPut(s, kEye, 11);
