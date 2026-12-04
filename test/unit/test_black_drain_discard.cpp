@@ -8,6 +8,7 @@
 #include <doctest/doctest.h>
 
 #include "ai/AIEngine.h"
+#include "ai/DecisionProviders.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/EffectHandler.h"
@@ -367,4 +368,27 @@ TEST_CASE("Hymn to Tourach at ourselves discards two of our cards; an empty oppo
     ResolveDiscardTargetPlayerSpell(opp, 0, DdDef("Hymn to Tourach"), 1, std::string());
     CHECK(opp.players[0].hand.size() == 3u);
     CHECK(opp.players[1].graveyard.empty());
+}
+
+TEST_CASE("Black Drain provider: discard-spell fold -- never at ourselves; at the opponent only with Tourach in reach")
+{
+    const BlackDrainProvider bd;
+    const CardDefinition& hymn = DdDef("Hymn to Tourach");
+    const CardDefinition& seize = DdDef("Thoughtseize");
+    GameState s = DdBase(3);
+    // No watcher anywhere: both targets folded away (holding the card weakly dominates casting it).
+    CHECK_FALSE(bd.OffersDiscardSpellTarget(s, hymn, false));
+    CHECK_FALSE(bd.OffersDiscardSpellTarget(s, hymn, true));
+    CHECK_FALSE(bd.OffersDiscardSpellTarget(s, seize, true));
+    // Tourach in hand: a same-main plan may land it first, so the opponent target stays.
+    s.players[0].hand.push_back(DdCard("Tourach, Dread Cantor", 50));
+    CHECK(bd.OffersDiscardSpellTarget(s, hymn, true));
+    CHECK_FALSE(bd.OffersDiscardSpellTarget(s, seize, false));
+    // Tourach on the battlefield: the opponent target pays a counter per card.
+    s.players[0].hand.clear();
+    DdPut(s, "Tourach, Dread Cantor", 51);
+    CHECK(bd.OffersDiscardSpellTarget(s, seize, true));
+    CHECK_FALSE(bd.OffersDiscardSpellTarget(s, seize, false));
+    // The base provider prunes nothing.
+    CHECK(GenericProvider().OffersDiscardSpellTarget(s, hymn, false));
 }

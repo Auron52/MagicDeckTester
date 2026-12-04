@@ -1086,6 +1086,33 @@ public:
         const GameState& s, const std::vector<std::string>* required_pieces) const override;
 };
 
+// BLACK DRAIN (Stage 4a, 2026-12-04). Mono-black drain: Gray Merchant / Geralf's Messenger life loss,
+// Exquisite Blood + Sanguine Bond / Vito loop, Tourach's opponent-discard counters. Before this class the
+// list rode PreventDamageProvider through Vito / Sanguine Bond's lifegain_target_opp_loses_that_much, so it
+// DERIVES from that provider (the analyze-deck 4a rule: derive from what the deck actually routes to) and
+// inherits every hook byte-for-byte. Its own judgement hooks (discard buckets, 5i) are still to author.
+// The one override is a SOUND FOLD, not a judgement:
+//   * OffersDiscardSpellTarget -- Hymn to Tourach / Thoughtseize. At OURSELVES: never (nothing in this
+//     list rewards our own discard or life loss; Divinity of Pride and Phyrexian Arena make the life loss
+//     worse). At the OPPONENT: only while one of our opponent_discard_plus_counters permanents (Tourach,
+//     Dread Cantor) is on the battlefield -- without a watcher the cast spends a card, mana and (Thoughtseize)
+//     2 life and shrinks the opponent's hand, which only removes later cleanup-discard counters, so holding
+//     the card weakly dominates casting it. MTG_UNPRUNED re-opens both; human play never asks the hook.
+class BlackDrainProvider : public PreventDamageProvider
+{
+public:
+    const char* Name() const override { return "BlackDrain"; }
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED. Test: is combat the ONLY route to the opponent's life? It is NOT -- Gray "
+               "Merchant and Geralf's Messenger (also re-entering through undying, off Go for the Throat / "
+               "Bloodchief's Thirst / Consuming Vapors / Liliana -X) drain outside combat, Sanguine Bond / Vito "
+               "turn every lifegain event into loss, and Exquisite Blood with either is an unbounded loop. "
+               "A winless-this-turn proof must bound devotion x Merchants in reach, undying re-entries, and "
+               "the lifegain events available before it can be sound." }; }
+    bool OffersDiscardSpellTarget(const GameState& s, const CardDefinition& spell, bool at_opponent) const override;
+};
+
 // Angels (Giada / Lyra / Righteous Valkyrie lifegain-angels). Rode GenericProvider until its first
 // judgement hook, the USER's cleanup-discard buckets below; every other heuristic is still Generic.
 class AngelsProvider : public DeckProvider
