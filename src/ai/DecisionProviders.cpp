@@ -21494,6 +21494,7 @@ bool StorageLandsProvider::DropPlanFits(const GameState& s, int controller, cons
                                         const std::string* land)
 {
     int drops = 0;
+    bool other_paid = false;
     const CardDefinition* land_def = (land != nullptr && !land->empty()) ? CardDatabase::Instance().Lookup(*land) : nullptr;
     for (const Action& a : actions)
     {
@@ -21503,10 +21504,12 @@ bool StorageLandsProvider::DropPlanFits(const GameState& s, int controller, cons
         const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
         if (SlIsDrop(d)) { ++drops; continue; }
         const ManaCost& mc = d != nullptr ? d->card.m_mana_cost : a.cost;
-        if (mc.ManaValue() > 0 || mc.has_x) { return false; }   // (4): the mana goes to another spell
+        if (mc.ManaValue() > 0 || mc.has_x) { other_paid = true; }   // (4): the mana goes to another spell
     }
+    // A plan WITHOUT a Drop of Honey cast is never touched (2026-12-04 fix: the first draft returned false on any paid
+    // spell before it knew whether the plan held a Drop, so with a Drop in hand every casting plan was refused).
     if (drops == 0) { return true; }
-    if (drops > 1) { return false; }   // a second Drop is the other spell
+    if (other_paid || drops > 1) { return false; }   // the mana goes to another spell (a second Drop is one)
     if (DropThresholds().any_source) { return true; }
     for (const Permanent& p : s.battlefield)
     {
