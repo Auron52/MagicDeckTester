@@ -448,6 +448,25 @@ USER on the two surfaced points (verbatim): *"1. I guess Combo + 1 is okay. This
 since we play the land. 2. That sounds fine."* -> squeezed with both combo pieces keeps combo + 1 threat; mana light =
 fewer than 3 lands on the battlefield and in hand. Both CLOSED.
 
+## Held-out A/B: discard buckets rev 2b (2026-12-04, tree 7fa51c473)
+
+Fresh seeds std 9100001 x 40 blocks (4000 games), 2HG 9600001 x 15 blocks (1500), d5 b20, arms innermost; rev 1 from
+the fdd64f2ab binary on the same seeds.
+
+| arms | std delta (se) | std faster/slower | 2HG delta (se) | 2HG faster/slower |
+|---|---|---|---|---|
+| rev 2b vs rev 1 | 0.0000 | 0 / 0 (4000 identical) | -0.0007 (0.0007) | 0 / 1 |
+| rev 2b vs off | +0.0018 (0.0007) | 7 / 0 | +0.0073 (0.0032) | 8 / 1 |
+
+The one slower game (2HG s0 9602001 gi35, repro --seed 9602036 --game-index 35: T8 vs T7) RECOVERS at d8 b0
+--ignore-play-profile (T7 under both rev 2b and rev 1). Adoption bar met.
+
+## GT re-accept: cast order rev 5 + discard buckets rev 2b (2026-12-04, tree 7fa51c473)
+
+Deck-scoped smoke / regression / overnight (blackdrain, blackdrain2hg). Searched: smoke 0 / 0, regression 0 faster /
+0 slower (7 same-score play changes), overnight 3 faster / 0 slower (40 same-score). d0: 0 slower (1 faster). The rev 4
+persist (blackdrain2hg_overnight_d5_s7007 gi23) is T5 again (Thoughtseize before Hymn). check_gt_logs consistent.
+
 ## USER: agent defaults approved (2026-12-04)
 
 Asked: Doom Blade / Thoughtseize / Hymn to Tourach / Tourach modelled faithfully; a rebound Consuming Vapors

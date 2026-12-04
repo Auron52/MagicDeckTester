@@ -1,4 +1,4 @@
-# Regression ground truth -- commit c23fe9949  date 2026-12-04
+# Regression ground truth -- commit 7fa51c473  date 2026-12-04
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-11-30): Periodic full checkpoint measured ca6d50b85 (2026-11-30, 32 threads: 843 jobs, 809713 games, batch 73 min, 38.8 worker-h; Blood Sun paused in all tiers by 60241b550). Searched pooled -0.0024 t/game, 982 faster/396 slower, 1 win->unwon. All 396 slower replayed at d8 b0: 189 recover (creature_giving 52, landfall 23, zombies 16, cyclone 13, misc); 203 Elves 123/Worldfire 80 reproduce the old turn exactly with MTG_EXHAUSTIVE_PROFILE=none MTG_VALUE_PROFILE=none at the old d5/d3 settings = keep-table+value-leaf adoptions (167448402/87b0da3ad, ed3c31d3c/c0ccc6440; decks net -0.128/-0.154 t/game); Maze's End 2 unrecovered (d5 s7007 g102 4->5, s5005 g255 5->6) + 2 d8 b0 replays still running (s6006 g251, s7007 g303), deck net -0.018 t/game, root cause owed. d0 pooled -0.0036 (Worldfire keep-table churn 914 unwon/992 won). Carried: 11-14 Spirits USER fetch-hold drop (horizon variant pending USER, docs/design/handoff-mana-overnight-2026-11-14.md); 11-26 debt in docs/design/overnight-rebaseline-2026-11-26.md.
 # accepted-with-regressions (regression, 2026-12-01): Worldfire Brainstorm planned-copy put-back: smoke d5 gi22 T3->T4; regression d5 s2002 gi6 T4->T5 and s3003 gi4 T3->T6; all recover at 4x, 16x, and depth8 unlimited. Held-out 2000 standard games net -10 win turns and 500 2HG net -4; non-Worldfire rows unchanged.
@@ -288,7 +288,7 @@ walls_smoke_d0_s1001=5.7060/e68b2ef4f35d347f
 walls_smoke_d3_s1001=4.7200/fdda7e984b1b0498
 walls_smoke_d5_s1001=4.6100/d6cc1a871fc153e3
 walls2hg_smoke_d5_s1001=5.1600/9771af3ce53ab4b3
-blackdrain_smoke_d0_s1001=6.4750/e57e4b3ab38a401a
+blackdrain_smoke_d0_s1001=6.4750/293a39dade70b78d
 blackdrain_smoke_d3_s1001=6.1200/3d240fa1db4b0d39
 blackdrain_smoke_d5_s1001=6.0400/8efbfff8ed618c55
 blackdrain2hg_smoke_d5_s1001=6.5200/ce2e2a8efa37aeb5
@@ -726,11 +726,11 @@ walls_regression_d3_s2002=4.8200/28aba5b847de4a8f
 walls_regression_d5_s2002=4.6867/c9d406adaf77d4cb
 walls_regression_d5_s3003=4.6267/7ea13bc124f3e014
 walls2hg_regression_d5_s2002=5.1067/1f33b8a1b6f2ad5f
-blackdrain_regression_d0_s2002=6.4540/c859e6ecaf0b50ea
-blackdrain_regression_d3_s2002=5.6600/11efa8c6b8aef2d3
-blackdrain_regression_d5_s2002=5.6800/f54778cddbb45626
-blackdrain_regression_d5_s3003=5.7533/bdef94297dec5973
-blackdrain2hg_regression_d5_s2002=6.0000/a2ec468a9a981226
+blackdrain_regression_d0_s2002=6.4540/9dc2bbc6bc796547
+blackdrain_regression_d3_s2002=5.6600/3f2efb49ac540119
+blackdrain_regression_d5_s2002=5.6800/8d0647aae48b567b
+blackdrain_regression_d5_s3003=5.7533/aec1072f9e69043c
+blackdrain2hg_regression_d5_s2002=6.0000/d06ec883e6fd0d92
 walls_regression_d3_s30071=4.0000/5646d6f2a1cc3b4a
 walls_regression_d5_s30071=4.0000/5646d6f2a1cc3b4a
 blackdrain_regression_d3_s30091=5.8000/31b5e75c057dbba9
@@ -1604,19 +1604,19 @@ walls2hg_overnight_d5_s4004=5.0533/48cd90ca5a3327bc
 walls2hg_overnight_d5_s5005=5.0667/1f1d92da7ca41e53
 walls2hg_overnight_d5_s6006=5.2133/ba095a3597db484e
 walls2hg_overnight_d5_s7007=5.0933/1c071002a5528118
-blackdrain_overnight_d0_s4004=6.3700/153d590bbabaabbc
-blackdrain_overnight_d0_s6006=6.4165/e5422ed09b2f2109
-blackdrain_overnight_d0_s8008=6.4525/3007e9ff1380eeec
-blackdrain_overnight_d0_s10010=6.4365/81668557f43fd132
-blackdrain_overnight_d3_s4004=5.8640/232329765616ffec
-blackdrain_overnight_d5_s4004=5.8200/276128c6997c120d
-blackdrain_overnight_d5_s5005=5.8367/f99f068597d709a9
-blackdrain_overnight_d5_s6006=5.8667/aa2acf0a412326b1
-blackdrain_overnight_d5_s7007=5.7400/fa006fbec6c4c9fd
-blackdrain2hg_overnight_d5_s4004=6.2800/f014ceff3d58b6d0
-blackdrain2hg_overnight_d5_s5005=6.3067/ece1458694b702f0
-blackdrain2hg_overnight_d5_s6006=6.2133/0579a0173ef79888
-blackdrain2hg_overnight_d5_s7007=6.3467/99a0132de2de005d
+blackdrain_overnight_d0_s4004=6.3695/93cbfe9fd5067881
+blackdrain_overnight_d0_s6006=6.4165/31fe7115eabb8bdc
+blackdrain_overnight_d0_s8008=6.4525/6ec5c0141fe31c3b
+blackdrain_overnight_d0_s10010=6.4365/7bb61a1ad0611fea
+blackdrain_overnight_d3_s4004=5.8560/1a96624d250fe733
+blackdrain_overnight_d5_s4004=5.8167/8ac795ef9289d891
+blackdrain_overnight_d5_s5005=5.8367/6240f6e0f0a2045e
+blackdrain_overnight_d5_s6006=5.8667/f5f6d6f4b8e2dd12
+blackdrain_overnight_d5_s7007=5.7400/4788577127030098
+blackdrain2hg_overnight_d5_s4004=6.2800/1643b41e850d1618
+blackdrain2hg_overnight_d5_s5005=6.3067/9f41f8f49d074788
+blackdrain2hg_overnight_d5_s6006=6.2133/ee71dacd1e44cbab
+blackdrain2hg_overnight_d5_s7007=6.3333/27c1d39a4c52b957
 walls_overnight_d3_s30151=4.4000/c56e551f1118deb4
 walls_overnight_d5_s30151=4.4000/c56e551f1118deb4
 blackdrain_overnight_d3_s30081=6.2000/9a00dfa6190d984d
