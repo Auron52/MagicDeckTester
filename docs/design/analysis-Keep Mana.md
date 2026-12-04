@@ -451,7 +451,10 @@ human play and `MTG_UNPRUNED=fetch` still offer the battlefield hold and every t
     held fetch -- mulligan churn.
   - Slower in unpruned, gi7 and gi12 (T5 -> T6): same kept hand; the wider menus change a T2/T3 land/fetch choice
     at b10 -- budget dilution in the unpruned arm.
-  A fetch-only arm (`MTG_UNPRUNE=fetch`) is running to isolate the hold (`build/scratch/keepmana/fetchab/fo.*`).
+- Fetch-only arm (`MTG_UNPRUNE=fetch`: hold + every fetch target, other gates shipped), same 150 games: 6.140
+  (+0.007; 2 slower, 1 faster), units 34.4M (1.08x). Faster gi51 (T7 -> T6) and slower gi18 (T6 -> T7) are
+  different KEPT HANDS (the bottom trial runs under the wider fetch menu; gi18 keeps Misty instead of a Forest);
+  slower gi12 (T5 -> T6) is the same hand with a different T2 land/fetch choice at b10 (budget dilution).
   No line that needs the hold appeared. Verdict: crack-on-play stays (reviewed answer for this list).
 
 ## 5c2 -- horizon-honest tie-break (2026-12-04, parent; Release 25d043b6e; REDUCED sample)
@@ -464,4 +467,6 @@ measured). Output `logs/keepmana/tiebreak_nobr.txt`, per-game `logs/leaf_tiebrea
   steers hopeless rollouts toward damage that finishes on the last turn. The known failure mode (stored mana priced
   at zero) does not dominate here.
 - Gate 2 (per game, unlimited budget at d5): the 13 worse games, incl. the one win -> unwon (s1000000 gi50, T8 ->
-  unwon), re-run with the tie-break ON at `--depth 5 --budget-ms 0` (`build/scratch/keepmana/tb_b0/`) -- PENDING.
+  unwon), re-run with the tie-break ON at `--depth 5 --budget-ms 0` (`build/scratch/keepmana/tb_b0/`): **all 13
+  recover** to the tie-break-OFF turn or better (gi50 T8; s1000000 gi225 and s1100000 gi183 reach T6, one turn
+  better than the OFF arm at b20). PASS -- the tie-break deletes no line.
