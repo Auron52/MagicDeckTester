@@ -294,3 +294,14 @@ binary/cards -- restart it from the primary checkout only after checking for unc
   mulligan profile". Land AFTER the value leaf: join, rebase, Release build (mtg + mtg-analyze only; NO mtg-test -- USER 2026-12-04) + smoke (MTG_PGO=0),
   re-run clerics attribution only if the rebase moved clerics GT, land (plus the value-leaf adoption if any).
 * NEVER rebase/build while the value leaf runs.
+
+## Update 2026-12-04 12:00 UTC -- value leaf DONE (adopted); off-lease pre-validation RUNNING
+* valueleaf.sh rc=0 at 11:45. Adopted `staged_d5b20` (staged shape, trust d5, d5/20 ms): +0.00113 t (t +2.05),
+  0.80x units -> `decks/Clerics/Clerics.value.json` (untracked until GT accept). Details in analysis-Clerics.md.
+* Rebased onto origin 86685e82e (23 commits, Worldfire TurnSolver/ManaPayment); clean; check_gt_logs 1574/0.
+* Pre-validation OFF the lease (USER 2026-12-04: lease >2 h is a problem; mtg-test never built for a landing):
+  `logs/clerics/land2/run.sh` (pid 326469) -> run.log, marker DONE: Release build (mtg + mtg-analyze),
+  full smoke MTG_PGO=0, regression --deck=clerics.
+* Next: attribute clerics/clerics2hg smoke + clerics regression (keep_adoption_attribution.py or per-game diff),
+  accept per tier, check_gt_logs, commit value.json + GT, join queue; at turn land if origin moved no gated
+  path since 86685e82e, else re-validate.
