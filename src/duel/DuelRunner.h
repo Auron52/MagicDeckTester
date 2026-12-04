@@ -46,6 +46,10 @@ struct SideConfig
     // VEXING DEVIL (USER 2026-12-04 ruling 2c; t_vexing_defender): the Devil's ETB choice is the OTHER side's, by the
     // defender default (SpellEffects.h DuelDefenderLetsDevilThrough). Default ON; "vexing": "rule" = the passive rule.
     bool vexing_defender = true;
+    // BLOCK PRUNE (USER 2026-12-04 ruling 1b; DuelChannel.h BlockPrune): this side, as the DEFENDER (its real blocks and
+    // its own lookahead's), drops "no block" for an attacker with a safe block when no trick is possible. LOSSY:
+    // default OFF; manifest "block_prune": "on".
+    bool block_prune = false;
 };
 
 struct DuelConfig
@@ -90,6 +94,7 @@ struct DuelResult
         long long blk_cands = 0, blk_cpu_us = 0;
         std::string hand;   // the kept opening hand's card numbers (the pairing check against the solo game)
         long long la_calls = 0, la_cands = 0;   // race lookahead: opponent combats resolved / our declarations scored
+        long long blk_pruned = 0, la_pruned = 0;   // block prune: declarations removed (real / lookahead)
         int mull = 0;       // 0 own thread (no share key), 1 computed here and published, 2 copied from the shared cache
     };
     SideCost a_cost, b_cost;

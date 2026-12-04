@@ -298,16 +298,103 @@ LeafScore DefenderLeaf(const GameState& s)
     return r;
 }
 
+TrickList TricksOf(const std::vector<Card>& mainboard)
+{
+    TrickList out;
+    for (const Card& c : mainboard)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || d->card.IsLand()) { continue; }
+        const bool instant = d->card.IsInstant(), flash = d->card.HasKeyword(Keyword::Flash);
+        if (!instant && !flash) { continue; }
+        const CardParams& p = d->params;
+        const bool combat = (flash && d->card.IsCreature()) || p.damage > 0 || p.power_bonus != 0 || p.tough_bonus != 0
+                         || p.destroy_target_creature_max_mv > 0 || p.bounce_opponent_nonland_permanent
+                         || p.tuck_to_library || p.boros_charm_modal || p.modal_counter_or_destroy_by_controller_graveyard;
+        if (!combat) { continue; }
+        out.push_back(TrickCard{ d->card.ManaValue(),
+                                 p.sacrifice_mountains_alternative || !p.alt_cost_requires_subtype.empty() });
+    }
+    return out;
+}
+
+bool TrickPossible(const TrickList& tricks, int untapped_lands)
+{
+    for (const TrickCard& t : tricks) { if (t.alt || t.mv <= untapped_lands) { return true; } }
+    return false;
+}
+
+namespace
+{
+int UntappedLands(const GameState& s, int who)
+{
+    int n = 0;
+    for (const Permanent& p : s.battlefield) { if (p.controller_index == who && p.card.IsLand() && !p.tapped) { ++n; } }
+    return n;
+}
+// Remove every declaration that leaves an attacker with a SAFE single block unblocked (BlockPrune above). Returns the
+// number removed. Never empties the list.
+int PruneObviousNoBlocks(const GameState& s, const std::vector<int>& atk_idx, const BlockPrune& bp,
+                         std::vector<ctrlblock::Plan>& cands)
+{
+    if (bp.atk == nullptr || bp.def == nullptr) { return 0; }
+    if (TrickPossible(*bp.atk, UntappedLands(s, 0)) || TrickPossible(*bp.def, UntappedLands(s, 1))) { return 0; }
+    std::vector<char> safe(atk_idx.size(), 0);
+    bool any = false;
+    for (const ctrlblock::Plan& c : cands)
+    {
+        for (std::size_t k = 0; k < atk_idx.size() && k < c.by_atk.size(); ++k)
+        {
+            if (safe[k] || c.by_atk[k].size() != 1) { continue; }
+            const Permanent& a = s.battlefield[static_cast<std::size_t>(atk_idx[k])];
+            const Permanent* bp_ = nullptr;   // by_atk holds the blockers' CARD NUMBERS
+            for (const Permanent& q : s.battlefield) { if (q.card.m_number == c.by_atk[k][0]) { bp_ = &q; break; } }
+            if (bp_ == nullptr) { continue; }
+            const Permanent& b = *bp_;
+            const int dmg = std::max(0, CombatPowerOf(a, s)) * (CreatureHasDoubleStrike(a, s) ? 2 : 1);
+            if (LethalToughness(b, s) > dmg && !CreatureHasDeathtouch(a, s) && !ctrlblock::IsReflector(s, a))
+            { safe[k] = 1; any = true; }
+        }
+    }
+    if (!any) { return 0; }
+    std::vector<ctrlblock::Plan> kept;
+    for (ctrlblock::Plan& c : cands)
+    {
+        bool drop = false;
+        for (std::size_t k = 0; k < atk_idx.size() && !drop; ++k)
+        { if (safe[k] && (k >= c.by_atk.size() || c.by_atk[k].empty())) { drop = true; } }
+        if (!drop) { kept.push_back(std::move(c)); }
+    }
+    const int removed = static_cast<int>(cands.size() - kept.size());
+    if (kept.empty()) { return 0; }   // cannot happen (a safe block is a declaration), but never empty the list
+    cands = std::move(kept);
+    return removed;
+}
+}   // namespace
+
 ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
-                             bool unlimited, std::string* info, BlockSearchStats* stats)
+                             bool unlimited, std::string* info, BlockSearchStats* stats, const BlockPrune* prune)
 {
     int total = 0;
     bool capped = false;
-    std::vector<ctrlblock::Plan> cands = ctrlblock::EnumerateDeclarations(
-        s, atk_idx, unlimited ? ctrlblock::kEnumerateCountLimit : ctrlblock::kEnumerateCap, &total, &capped);
+    const bool pruning = prune != nullptr && prune->atk != nullptr;
+    // With the prune on, the finite-budget cap applies AFTER it, so the room it frees goes to the multi-blocks
+    // (plan 7.4's sound part): enumerate up to 4x the cap, prune, then cap.
+    const int cap = unlimited ? ctrlblock::kEnumerateCountLimit
+                              : (pruning ? 4 * ctrlblock::kEnumerateCap : ctrlblock::kEnumerateCap);
+    std::vector<ctrlblock::Plan> cands = ctrlblock::EnumerateDeclarations(s, atk_idx, cap, &total, &capped);
+    int pruned = 0;
+    if (pruning)
+    {
+        pruned = PruneObviousNoBlocks(s, atk_idx, *prune, cands);
+        if (!unlimited && static_cast<int>(cands.size()) > ctrlblock::kEnumerateCap)
+        { cands.resize(static_cast<std::size_t>(ctrlblock::kEnumerateCap)); }
+    }
     const ctrlblock::Plan rule = ctrlblock::RulePlan(s, atk_idx);
     int rule_at = ctrlblock::MatchDeclaration(s, atk_idx, cands, rule);
-    if (rule_at < 0) { cands.push_back(rule); rule_at = static_cast<int>(cands.size()) - 1; }
+    // The rule's declaration is always included -- unless the prune removed it (it left a safely blocked attacker
+    // unblocked): then rule_at stays -1 and the declaration counts as deviating from the attacker's prediction.
+    if (rule_at < 0 && pruned == 0) { cands.push_back(rule); rule_at = static_cast<int>(cands.size()) - 1; }
     if (cands.empty()) { return ctrlblock::Plan{ std::vector<std::vector<int>>(atk_idx.size()) }; }
     int best = -1;
     LeafScore best_score;
@@ -323,7 +410,11 @@ ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx
             if (best < 0 || best_score < sc) { best = i; best_score = sc; }
         }
     }
-    if (stats) { stats->cands = static_cast<int>(cands.size()); stats->chosen = best; stats->rule_at = rule_at; }
+    if (stats)
+    {
+        stats->cands = static_cast<int>(cands.size()); stats->chosen = best; stats->rule_at = rule_at;
+        stats->pruned = pruned;
+    }
     if (info)
     {
         std::string plan;
@@ -389,8 +480,10 @@ bool LookaheadOpponentCombat(GameState& s)
     else if (cfg.blocks == Blocks::Searched)
     {
         BlockSearchStats bs;
-        plan = SearchBlocks(t, atk, /*exalted_bonus=*/0, static_cast<int>(atk.size()), cfg.unlimited, nullptr, &bs);
+        plan = SearchBlocks(t, atk, /*exalted_bonus=*/0, static_cast<int>(atk.size()), cfg.unlimited, nullptr, &bs,
+                            &cfg.prune);
         cfg.cands += bs.cands;
+        cfg.pruned += bs.pruned;
     }
     {
         RevealLogPause pause;

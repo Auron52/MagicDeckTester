@@ -126,6 +126,8 @@ struct BlockCtx
     int calls = 0;              // declarations made through the hook (any mode)
     long long cands = 0;        // declarations resolved by the searched mode
     long long cpu_us = 0;       // CPU inside the hook (on the attacker's thread)
+    BlockPrune prune;           // the defender's block prune (atk null = off)
+    long long pruned = 0;       // declarations it removed
     bool deviated = false;      // this turn's declaration differed from RulePlan (the attacker's lookahead model)
 };
 
@@ -146,7 +148,9 @@ ctrlblock::Plan BlockHook(const GameState& s, const std::vector<int>& atk_idx, i
     const long long c0 = ThisThreadCpuUs();
     std::string info;
     BlockSearchStats bs;
-    ctrlblock::Plan p = SearchBlocks(s, atk_idx, exalted_bonus, declared_n, c.unlimited, c.log ? &info : nullptr, &bs);
+    ctrlblock::Plan p = SearchBlocks(s, atk_idx, exalted_bonus, declared_n, c.unlimited, c.log ? &info : nullptr, &bs,
+                                     &c.prune);
+    c.pruned += bs.pruned;
     c.cpu_us += ThisThreadCpuUs() - c0;
     c.cands += bs.cands;
     if (bs.chosen != bs.rule_at) { c.deviated = true; }
@@ -169,6 +173,7 @@ struct Side
     GameState st;
     Given given;
     BlockCtx block;   // used when the OTHER side attacks into this one -- registered on the attacker's thread
+    TrickList tricks;   // this deck's possible combat tricks (its decklist; the block prune's public information)
     long long units = 0;
     long long cpu_us = 0;
     int start_life = 20;
@@ -186,6 +191,7 @@ struct Side
     int mull = 0;
     long long mull_cpu_us = 0;
     long long la_calls = 0, la_cands = 0;   // CPU of a shared mulligan this duel computed on the helper thread
+    long long la_pruned = 0;
     std::string last_foreign_sig;   // this side's view of the other at the end of its last turn
     bool msgs_since_turn = false;
     bool last_block_deviated = false;
@@ -341,6 +347,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             x.ai.emplace(*c.profile, c.depth, c.budget_ms);
             x.ai->SetSearchPostCombat(c.second_main);
             x.engine.emplace(*x.ai);
+            x.tricks = TricksOf(c.deck->mainboard);
             if (!cfg.trace_dir.empty()) { x.log = GameLogger(/*digest_only=*/false); }
             x.log.StartGame(std::string(), sgi, std::string(cfg.job) + ":" + c.name, c.seed, {});
             x.engine->SetLogger(&x.log);
@@ -355,6 +362,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
     auto begin = [&](Side& x, int force_play)
     {
         const SideConfig& c = *x.cfg;
+        const TrickList& other_tricks = (&x == &A) ? B.tricks : A.tricks;
         std::shared_ptr<const MullEntry> e;
         long long computed_cpu = 0;
         if (!c.share_key.empty() && cfg.trace_dir.empty())
@@ -405,6 +413,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 t_lookahead = LookaheadCfg{};
                 t_lookahead.unlimited = c.budget_ms == 0;
                 t_lookahead.blocks = c.blocks;
+                if (c.block_prune) { t_lookahead.prune = BlockPrune{ &other_tricks, &x.tricks }; }
                 duelhook::t_opp_combat = &LookaheadOpponentCombat;
             }
             // After the mulligan (its bottoming playouts are goldfish games): the duel's own switches.
@@ -430,6 +439,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             x.engine->SetLogger(nullptr);
             x.la_calls = t_lookahead.calls;
             x.la_cands = t_lookahead.cands;
+            x.la_pruned = t_lookahead.pruned;
             duelhook::t_opp_combat = nullptr;
             duelhook::t_land_life = false;
             duelhook::t_vexing_defender = false;
@@ -457,6 +467,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             Y.block.job = cfg.job;
             Y.block.gi = gi;
             Y.block.attacker = name(X);
+            Y.block.prune = Y.cfg->block_prune ? BlockPrune{ &X.tricks, &Y.tricks } : BlockPrune{};
             std::vector<Msg> msgs;
             std::vector<std::string> notes;
             bool x_lost = false, x_won = false;
@@ -564,6 +575,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
         c.la_calls = x.la_calls;
         c.la_cands = x.la_cands;
         c.blk_calls = x.block.calls; c.blk_cands = x.block.cands; c.blk_cpu_us = x.block.cpu_us;   // as DEFENDER
+        c.blk_pruned = x.block.pruned; c.la_pruned = x.la_pruned;
     }
     res.abandoned = res.abandoned || A.abandoned || B.abandoned;
     // The engines and states are torn down on their own threads (thread-affine caches in their destructors).
