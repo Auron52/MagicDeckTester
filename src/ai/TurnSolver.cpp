@@ -40554,6 +40554,11 @@ static bool WfPonderBloomBluePayOn()
     static const bool on = EnvOn("MTG_WF_PONDER_BLOOM_BLUE_PAY", true); // DEFAULT ON; =0 restores the old plan set
     return on;
 }
+static bool WfPonderBloomBlueFeatSkipOn()
+{
+    static const bool on = EnvOn("MTG_WF_PONDER_BLOOM_BLUE_FEAT_SKIP", true); // DEFAULT ON; =0 keeps the Bloom-blue sibling
+    return on;
+}
 static bool WfPonderBloomWhitePayOn()
 {
     static const bool on = EnvOn("MTG_WF_PONDER_BLOOM_WHITE_PAY", true); // DEFAULT ON; =0 removes the trial sibling
@@ -105080,10 +105085,17 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         && (g_condemn_root_turn < 0 || state.TurnSeq() == g_condemn_root_turn)
         && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0)
     {
-        bool bloom = false, vents = false;
+        bool bloom = false, vents = false, mistrise = false, needle = false;
         int skerries = 0;
+        int ready_sources = 0;
         for (const Permanent& q : state.battlefield)
         {
+            if (q.controller_index == state.active_player_index && !q.tapped && !q.def_absent)
+            {
+                ++ready_sources;
+                mistrise |= q.card.m_name == "Mistrise Village";
+                needle |= q.card.m_name == "Sandstone Needle";
+            }
             if (q.controller_index == state.active_player_index && !q.tapped
                 && q.card.m_name == "Lotus Bloom") { bloom = true; }
             if (q.controller_index == state.active_player_index && !q.tapped
@@ -105122,6 +105134,15 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                         || (s_wf_halberdier_blue_reserve
                             && p.actions[1].kind == Action::Kind::CastFromHand))
                     && p.actions[1].card_name == "Keldon Halberdier";
+                // On this exact four-source Feat board, Bloom's red pays the
+                // later red bill. Cracking it blue for a lone Ponder creates
+                // a searched sibling whose continuation drops Feat.
+                if (WfPonderBloomBlueFeatSkipOn() && ready_sources == 4 && bloom
+                    && mistrise && needle && skerries == 1 && !vents && visible_feat
+                    && p.actions.size() == 1 && p.actions[0].kind == Action::Kind::CastFromHand
+                    && p.actions[0].card_name == "Ponder"
+                    && (p.land_to_play.empty() || p.land_to_play == "Scalding Tarn"))
+                { continue; }
                 // With Feat visible, Bloom red plus Vents blue pays this
                 // suspend/Ponder line and its red continuation. The Bloom-blue
                 // sibling spends the only red source and drops that line.
