@@ -29474,6 +29474,201 @@ bool BlackDrainProvider::OffersPumpShrinkTarget(const GameState& s, const Perman
     return shrink && BlackDrainWurmOut(s, s.active_player_index);               // -X theirs only with Wurm
 }
 
+// ---- BlackDrainProvider: the cleanup-discard BUCKET policy (analysis-Black Drain.md 5i) -------------------------
+// The DRAFT buckets, group 4 tightened to the USER's removal rulings (2026-12-04; the prune above). WHY it exists:
+// the list inherited PreventDamageProvider's ladder, whose roles fit Prevent Damage, so nearly every Black Drain card
+// was "other" and shed in an arbitrary order -- 2 of the removal prune's 4 d8 b0 persists (7332065 gi64, 2HG 7812010
+// gi9) were that ladder shedding Gray Merchant / Dark Ritual while a card the prune makes uncastable sat in hand.
+// THE ORDER (most expendable first; tier, then sub-rank, then name):
+//   0 DEAD NOW: a kill spell with no Massacre Wurm out and no own counterless undying creature; Hymn / Thoughtseize
+//     with no Tourach (battlefield or hand); Consuming Vapors with no life-gain payoff (Bond / Vito, Divinity below
+//     its threshold) and no undying re-drain; a goldfish_inert card (Toxic Deluge) unless Wurm is out and the
+//     opponent controls a creature.
+//   1 SURPLUS MANA: lands beyond board + hand = 5 (Gray Merchant's {3}{B}{B}); a second Dark Ritual, or any Ritual
+//     once five lands are out.
+//   2 LIVE removal / discard (the case above does not apply).
+//   3 Phyrexian Arena.   4 Liliana (USER review owed: above or below the threats).
+//   5 THREATS, ranked: Gray Merchant > Geralf's Messenger > Phyrexian Obliterator > Tourach > Vampire Nighthawk /
+//     Vito > Divinity of Pride > Massacre Wurm (and any other creature at the Nighthawk rank).
+//   9 COMBO (protected): the first Exquisite Blood; one life-gain -> drain half (Sanguine Bond, else Vito). 11 when
+//     the OTHER half is already on the battlefield (the loop wins on resolution).
+//  10 NEEDED MANA (protected): lands up to the five-land target, one Dark Ritual while fewer than five lands are out,
+//     Sol Ring.
+// A PRUNE like Walls': the candidate set is the first three distinct names of the unprotected order (index 0
+// decides under MTG_DISCARD_NODE + search width 1); CleanupDiscardShedOrder is the full order. Not prefix-stable (the
+// land target and the halves read the hand), so a multi-card shed re-asks per card.
+// MTG_BLACKDRAIN_BUCKET_DISCARD (heurarm BLACKDRAIN_BUCKET_DISCARD), DEFAULT ON pending the USER's approval of the
+// draft; =0 -> PreventDamageProvider's ladder byte-for-byte.
+static bool BlackDrainBucketDiscardOn()
+{
+    static const bool env = EnvOn("MTG_BLACKDRAIN_BUCKET_DISCARD", true);
+    return heurarm::Flag(heurarm::BLACKDRAIN_BUCKET_DISCARD, env);
+}
+
+namespace
+{
+constexpr int kBdLandTarget     = 5;
+constexpr int kBdDiscardWidth   = 3;
+constexpr int kBdProtectedTier  = 9;
+
+struct BdShedPlan
+{
+    std::vector<int>  order;   // every hand index, most expendable first
+    std::vector<char> prot;    // per hand index: protected (a candidate only when every card is)
+};
+
+int BdThreatRank(const CardDefinition& d)   // higher = kept longer
+{
+    const CardParams& p = d.params;
+    if (!p.etb_drain_devotion_color.empty())    { return 7; }   // Gray Merchant
+    if (p.undying)                              { return 6; }   // Geralf's Messenger
+    if (d.card.m_name == "Phyrexian Obliterator") { return 5; }
+    if (p.opponent_discard_plus_counters > 0)   { return 4; }   // Tourach
+    if (p.life_threshold_pump_life > 0)         { return 2; }   // Divinity of Pride
+    if (p.opp_dies_life_loss > 0)               { return 1; }   // Massacre Wurm
+    return 3;                                                   // Vampire Nighthawk, Vito, any other creature
+}
+
+BdShedPlan BdBuildShedPlan(const GameState& s)
+{
+    const int me = s.active_player_index;
+    const std::vector<Card>& hand = s.players[static_cast<std::size_t>(me)].hand;
+    const int n = static_cast<int>(hand.size());
+    std::vector<const CardDefinition*> def(static_cast<std::size_t>(n), nullptr);
+    for (int i = 0; i < n; ++i) { def[static_cast<std::size_t>(i)] = CardDatabase::Instance().LookupCached(hand[static_cast<std::size_t>(i)]); }
+
+    int board_lands = 0;
+    bool blood_bf = false, drain_half_bf = false, opp_creature = false;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me)
+        {
+            if (p.card.IsCreature() || p.is_animated) { opp_creature = true; }
+            continue;
+        }
+        if (p.card.IsLand()) { ++board_lands; }
+        const CardDefinition* d = p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        if (d->params.opp_loses_life_gain_that_much) { blood_bf = true; }
+        if (d->params.lifegain_target_opp_loses_that_much) { drain_half_bf = true; }
+    }
+    const bool wurm      = BlackDrainWurmOut(s, me);
+    const bool redrain   = BlackDrainOwnUndyingRedrain(s, me);
+    const bool payoff    = BlackDrainLifegainPayoffAvailable(s, me);
+    const bool watcher   = OpponentDiscardWatcherCount(s, me) > 0;
+    bool watcher_hand = false, bond_hand = false;
+    for (int i = 0; i < n; ++i)
+    {
+        const CardDefinition* d = def[static_cast<std::size_t>(i)];
+        if (d == nullptr) { continue; }
+        if (d->params.opponent_discard_plus_counters > 0) { watcher_hand = true; }
+        if (d->params.lifegain_target_opp_loses_that_much && !d->card.IsCreature()) { bond_hand = true; }
+    }
+
+    // tier * 100 + sub-rank; lower sheds first.
+    std::vector<int> key(static_cast<std::size_t>(n), 5 * 100 + 3);
+    int lands_kept = 0, rituals_kept = 0;
+    bool blood_kept = false, half_kept = false;
+    // Lands and Rituals in hand order: the first ones fill the targets (copies of one name are interchangeable).
+    for (int i = 0; i < n; ++i)
+    {
+        const CardDefinition* d = def[static_cast<std::size_t>(i)];
+        int& k = key[static_cast<std::size_t>(i)];
+        if (d == nullptr) { continue; }
+        const CardParams& p = d->params;
+        if (d->card.IsLand())
+        {
+            if (board_lands + lands_kept < kBdLandTarget) { ++lands_kept; k = 10 * 100; }
+            else                                          { k = 1 * 100; }
+        }
+        else if (p.ritual_floating_mana > 0)
+        {
+            if (board_lands < kBdLandTarget && rituals_kept == 0) { ++rituals_kept; k = 10 * 100; }
+            else                                                  { k = 1 * 100 + 1; }
+        }
+        else if (p.mana_rock)                                     { k = 10 * 100; }
+        else if (IsTargetedDestroy(p))                            { k = (wurm || redrain) ? 2 * 100 : 0; }
+        else if (p.cast_target_player_sacrifices_creature)        { k = (payoff || redrain) ? 2 * 100 : 0; }
+        else if (p.discard_target_player_random > 0 || p.discard_target_player_chosen_nonland > 0)
+                                                                  { k = (watcher || watcher_hand) ? 2 * 100 : 0; }
+        else if (p.goldfish_inert)                                { k = (wurm && opp_creature) ? 2 * 100 : 0; }
+        else if (p.upkeep_draw > 0)                               { k = 3 * 100; }
+        else if (d->card.HasType(CardType::Planeswalker))       { k = 4 * 100; }
+        else if (p.opp_loses_life_gain_that_much)
+        {
+            if (!blood_kept) { blood_kept = true; k = (drain_half_bf ? 11 : 9) * 100; }
+            else             { k = 5 * 100; }                    // a second Blood: below every threat
+        }
+        else if (p.lifegain_target_opp_loses_that_much && !d->card.IsCreature())
+        {
+            if (!half_kept) { half_kept = true; k = (blood_bf ? 11 : 9) * 100; }
+            else            { k = 5 * 100; }
+        }
+        else if (d->card.IsCreature())                            { k = 5 * 100 + BdThreatRank(*d); }
+    }
+    // Vito is the drain half only when no Sanguine Bond is held (a second pass: Bond in hand wins the slot).
+    if (!bond_hand && !half_kept)
+    {
+        for (int i = 0; i < n; ++i)
+        {
+            const CardDefinition* d = def[static_cast<std::size_t>(i)];
+            if (d != nullptr && d->params.lifegain_target_opp_loses_that_much && d->card.IsCreature())
+            { key[static_cast<std::size_t>(i)] = (blood_bf ? 11 : 9) * 100; break; }
+        }
+    }
+    BdShedPlan plan;
+    plan.order.resize(static_cast<std::size_t>(n));
+    for (int i = 0; i < n; ++i) { plan.order[static_cast<std::size_t>(i)] = i; }
+    std::stable_sort(plan.order.begin(), plan.order.end(), [&](int a, int b)
+    {
+        const int ka = key[static_cast<std::size_t>(a)], kb = key[static_cast<std::size_t>(b)];
+        if (ka != kb) { return ka < kb; }
+        return hand[static_cast<std::size_t>(a)].m_name.str() < hand[static_cast<std::size_t>(b)].m_name.str();
+    });
+    plan.prot.assign(static_cast<std::size_t>(n), 0);
+    for (int i = 0; i < n; ++i)
+    { if (key[static_cast<std::size_t>(i)] >= kBdProtectedTier * 100) { plan.prot[static_cast<std::size_t>(i)] = 1; } }
+    return plan;
+}
+}   // namespace
+
+std::vector<int> BlackDrainProvider::CleanupDiscardCandidates(
+    const GameState& s, const std::vector<std::string>* required_pieces) const
+{
+    if (!BlackDrainBucketDiscardOn() || s.players[static_cast<std::size_t>(s.active_player_index)].hand.empty())
+    { return PreventDamageProvider::CleanupDiscardCandidates(s, required_pieces); }
+    const std::vector<Card>& hand = s.players[static_cast<std::size_t>(s.active_player_index)].hand;
+    const BdShedPlan plan = BdBuildShedPlan(s);
+    const std::vector<int> ranked = CleanupDiscardRankingCounted(s, required_pieces, plan.order);
+    std::vector<int> out;
+    for (int pass = 0; pass < 2 && out.empty(); ++pass)
+    {
+        for (int i : ranked)
+        {
+            if (static_cast<int>(out.size()) >= kBdDiscardWidth) { break; }
+            if (pass == 0 && plan.prot[static_cast<std::size_t>(i)]) { continue; }
+            bool dup = false;
+            for (int j : out) { if (hand[static_cast<std::size_t>(j)].m_name == hand[static_cast<std::size_t>(i)].m_name) { dup = true; break; } }
+            if (!dup) { out.push_back(i); }
+        }
+    }
+    return out;
+}
+
+std::vector<int> BlackDrainProvider::CleanupDiscardShedOrder(
+    const GameState& s, const std::vector<std::string>* required_pieces) const
+{
+    if (!BlackDrainBucketDiscardOn() || s.players[static_cast<std::size_t>(s.active_player_index)].hand.empty())
+    { return PreventDamageProvider::CleanupDiscardShedOrder(s, required_pieces); }
+    return CleanupDiscardRankingCounted(s, required_pieces, BdBuildShedPlan(s).order);
+}
+
+bool BlackDrainProvider::CleanupDiscardShedStable() const
+{
+    if (!BlackDrainBucketDiscardOn()) { return PreventDamageProvider::CleanupDiscardShedStable(); }
+    return false;
+}
+
 bool PreventDamageProvider::NoWinLeafPricesOwnLife() const
 {
     static const bool s_on = EnvOn("MTG_PD_LEAF_OWN_LIFE");

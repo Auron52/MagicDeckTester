@@ -534,3 +534,42 @@ TEST_CASE("Black Drain provider: Consuming Vapors is offered while Divinity of P
     b.players[0].life = 20;
     CHECK(bd.OffersCastNow(b, 0, vapors));                               // on the battlefield too
 }
+
+TEST_CASE("Black Drain discard buckets: prune-dead cards shed first, Merchant and the first Ritual kept")
+{
+    // The prune A/B's 2 discard persists (7332065 gi64, 2HG 7812010 gi9): the inherited ladder shed Gray Merchant /
+    // Dark Ritual while a card the prune makes uncastable sat in hand.
+    const BlackDrainProvider bd;
+    GameState s = BoardRm();
+    for (int i = 0; i < 3; ++i) { PutRm(s, "Swamp"); }
+    PutRm(s, "Flinthoof Boar", 1);
+    s.players[0].hand.clear();
+    for (const char* n : { "Gray Merchant of Asphodel", "Gray Merchant of Asphodel", "Dark Ritual", "Doom Blade",
+                           "Thoughtseize", "Swamp", "Phyrexian Obliterator", "Sanguine Bond" })
+    { HandRm(s, n); }
+    auto name_at = [&](int i) { return s.players[0].hand[static_cast<std::size_t>(i)].m_name; };
+    const std::vector<int> order = bd.CleanupDiscardShedOrder(s, nullptr);
+    REQUIRE(order.size() == 8);
+    // Dead now: Doom Blade (no Wurm, no own undying) and Thoughtseize (no Tourach), by name.
+    CHECK(name_at(order[0]) == "Doom Blade");
+    CHECK(name_at(order[1]) == "Thoughtseize");
+    // Then the threats (Obliterator below Merchant); the needed Swamp, the first Ritual and Bond are protected last.
+    CHECK(name_at(order[2]) == "Phyrexian Obliterator");
+    const std::vector<int> cand = bd.CleanupDiscardCandidates(s, nullptr);
+    REQUIRE_FALSE(cand.empty());
+    CHECK(name_at(cand[0]) == "Doom Blade");
+    for (int i : cand) { CHECK(name_at(i) != "Dark Ritual"); CHECK(name_at(i) != "Sanguine Bond"); }
+    // Five lands out: the hand Swamp and Dark Ritual are surplus (after the dead cards). Tourach in hand makes
+    // Thoughtseize live, so it moves behind the surplus mana; Doom Blade stays dead (no Wurm).
+    PutRm(s, "Swamp"); PutRm(s, "Swamp");
+    HandRm(s, "Tourach, Dread Cantor");
+    const std::vector<int> o2 = bd.CleanupDiscardShedOrder(s, nullptr);
+    CHECK(name_at(o2[0]) == "Doom Blade");
+    CHECK(name_at(o2[1]) == "Swamp");
+    CHECK(name_at(o2[2]) == "Dark Ritual");
+    CHECK(name_at(o2[3]) == "Thoughtseize");
+    // =0: the inherited ladder (just a well-formed answer).
+    heurarm::t_arm[heurarm::BLACKDRAIN_BUCKET_DISCARD] = 0;
+    CHECK_FALSE(bd.CleanupDiscardCandidates(s, nullptr).empty());
+    heurarm::t_arm[heurarm::BLACKDRAIN_BUCKET_DISCARD] = -1;
+}

@@ -235,7 +235,12 @@ goldfish); Tourach's 2HG "target opponent" fixed to players[1].
 - **5a** (2026-12-04, commit ceb626a6c tree): `MTG_FLAG_NONCONV` d3 b50 200 games seed 2002 -> 0 `[nonconv]`;
   `MTG_FD_ORACLE` d5 b20 200 games seed 3003 (full-depth commit-the-line is always on) -> 0 `[fd-diverge]`. Clean.
 - **5c2** `leaf_tiebreak_check.py`: 12,000 paired games, 19 changed (0.158%), net -11 (half A -9, half B -2;
-  both halves say the tie-break HELPS) -> NO SIGN AT THIS SAMPLE; the larger `--blocks 24` re-run is queued.
+  both halves say the tie-break HELPS) -> NO SIGN AT THIS SAMPLE; the larger `--blocks 24` re-run:
+  **`--blocks 24` (2026-12-04, at f61a98b9f = prune + Blood wiring + Vapors/Divinity amendment; Release binary,
+  the PGO build aborted on a coverage mismatch from a source edit mid-build -- games are byte-identical either way):
+  24,000 paired games, 12 changed (0.050%), net -8 (half A -2 [1 worse / 3 better], half B -6 [1 / 7]).** Both
+  halves again say the tie-break HELPS; still NO SIGN (12 < 20 changed). The binding rate is ~1 game in 2,000, so a
+  decisive sample needs ~48 blocks. Verdict: the default (ON) stays; a lever this rarely bound costs the deck nothing.
 - **5h** `audit_viewer_decisions.py` (24 games from 74000, sideboard included): oracle-text cross-check clean;
   surfaced `free_cast`, `target`, `tutor_etb`. Consuming Vapors HARD_MISS (`sacrifice`) = the sweep only cast
   it at the opponent or with one creature of ours (no choice exists then); `--verify-card` VERIFIED it through
@@ -267,6 +272,17 @@ Draft buckets (quota-first, board netted, shed = lowest priority overflow):
    removal (Doom Blade, Go for the Throat, Bloodchief's Thirst, Consuming Vapors, Toxic Deluge) shed first
    unless the opponent has a creature AND a Geralf's Messenger re-drain is not the reason to keep it;
    Phyrexian Arena and Liliana between enablers and threats.
+
+**BUILT 2026-12-04 (`MTG_BLACKDRAIN_BUCKET_DISCARD`, heurarm slot, DEFAULT ON pending the USER's approval of the
+draft -- the inherited PreventDamage ladder it replaces was never chosen for this deck and is the root cause of 2 of
+the removal prune's 4 d8 b0 persists).** Group 4 tightened to the USER's removal rulings: a card the prune makes
+uncastable right now sheds FIRST (kill spell with no Wurm and no own counterless undying creature; Hymn / Thoughtseize
+with no Tourach on the battlefield or in hand; Vapors with no Bond / Vito / Divinity-below-25 payoff and no re-drain;
+Toxic Deluge unless Wurm is out and the opponent has a creature); surplus mana next; LIVE removal / discard; Arena;
+Liliana (USER asked: above or below the threats?); threats Merchant > Messenger > Obliterator > Tourach > Nighthawk /
+Vito > Divinity > Wurm; combo pieces (first Blood, one of Bond / Vito) and needed mana (lands to 5, one Ritual while
+< 5 lands, Sol Ring) protected. USER 2026-12-04 asked "What is the discard bucket draft?" -- explained in chat with
+the tightening; approval and the Liliana placement OPEN.
 
 ## Decisions and follow-ups
 

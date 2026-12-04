@@ -1132,6 +1132,15 @@ public:
     bool OffersSacrificeEdictTarget(const GameState& s, const CardDefinition& spell,
                                     const Permanent* victim) const override;
     bool OffersPumpShrinkTarget(const GameState& s, const Permanent& victim, bool shrink) const override;
+    // The cleanup-discard BUCKET policy (analysis-Black Drain.md 5i DRAFT, group 4 tightened to the removal prune):
+    // prune-dead cards first, surplus mana, live removal / discard, Arena, Liliana, ranked threats; combo pieces and
+    // needed mana protected. A PRUNE (top-3 distinct names) + the full shed order. MTG_BLACKDRAIN_BUCKET_DISCARD
+    // (DEFAULT ON pending the USER's approval; =0 -> PreventDamageProvider's ladder). Definitions in DecisionProviders.cpp.
+    std::vector<int> CleanupDiscardCandidates(
+        const GameState& s, const std::vector<std::string>* required_pieces) const override;
+    std::vector<int> CleanupDiscardShedOrder(
+        const GameState& s, const std::vector<std::string>* required_pieces) const override;
+    bool CleanupDiscardShedStable() const override;
 };
 
 // Angels (Giada / Lyra / Righteous Valkyrie lifegain-angels). Rode GenericProvider until its first
