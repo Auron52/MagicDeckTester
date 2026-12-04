@@ -5835,6 +5835,33 @@ struct CardParams
     std::uint16_t attack_team_pump_grants_evasion = 0;  // Blossoming Bogbeast's attack trigger
     std::uint16_t attack_with_n_team_pump_evasion = 0;  // Harbin's five-Soldier attack trigger
     std::uint16_t saga_ch3_grants_evasion = 0;          // World War Hulk chapter III's target
+    // ---- COMBAT TEXT read ONLY by control-mode BLOCKING (the keyword audit, 2026-12-04; ctrlblock, Blocking.cpp) ----
+    // Inert in every goldfish game (nothing blocks, so no creature of ours is ever dealt combat damage by a blocker),
+    // and BLOCKING-ONLY keys (IsBlockingOnlyParamKey) like the evasion lists above.
+    //   lure / aura_grants_lure: "All creatures able to block this creature do so" (Taunting Elf) / the enchanted
+    //     creature's (Indrik Umbra) -- a blocking REQUIREMENT on the defender's declaration (CR 509.1c).
+    //   equip_removes_flying: "Equipped creature ... loses flying" (Colossus Hammer).
+    //   lord_grants_indestructible: "Other <subtypes_affected> creatures you control ... have indestructible"
+    //     (Knight Exemplar; lord_excludes_self).
+    //   combat_damage_destroys_creature: "Whenever this creature deals combat damage to a creature, destroy that
+    //     creature" (Stinkweed Imp) -- a destroy, so indestructible / regeneration / umbra armor still apply.
+    //   regenerate_self_cost (+ regenerate_remove_counter: the cost also removes a +1/+1 counter): "{cost}:
+    //     Regenerate this creature" (Deathbellow Raider, Golgari Grave-Troll).
+    //   regenerate_other_cost + regenerate_other_subtype (+ regenerate_other_excludes_self): "{cost}: Regenerate
+    //     [another] target <subtype>" (Ezuri, Renegade Leader: another Elf; Krosan Warchief: a Beast).
+    //   deathtouch_min_other_snow: "has deathtouch as long as you control at least N other snow permanents"
+    //     (Ice-Fang Coatl).
+    bool lure = false;
+    bool aura_grants_lure = false;
+    bool equip_removes_flying = false;
+    bool lord_grants_indestructible = false;
+    bool combat_damage_destroys_creature = false;
+    std::optional<ManaCost> regenerate_self_cost;
+    bool regenerate_remove_counter = false;
+    std::optional<ManaCost> regenerate_other_cost;
+    std::string regenerate_other_subtype;
+    bool regenerate_other_excludes_self = false;
+    int deathtouch_min_other_snow = 0;
 };
 
 // A BLOCKING-ONLY param key (CardParams::kEv* block; defined in CardDatabase.cpp).

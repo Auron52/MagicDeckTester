@@ -133,6 +133,54 @@ bool IsReflector(const GameState& s, const Permanent& attacker);
 // 3/4 rampager (4 blockers make it 6/7). Inert in every game without blocks (ctrl_block 0: nothing ever blocks).
 int RampageOf(const Permanent& attacker);
 
+// ---- COMBAT TEXT the goldfish never needed (the keyword audit, 2026-12-04; logs/control-mode/ctrl-keyword-audit.md) --
+// Each reader below is reached only through blocking (ctrl_block != 0), so every goldfish game is byte-identical.
+// The projection (OneOnOne / ResolveBlock / BestGang / RulePlan / Threatened) and the real combat (Combat.cpp,
+// ApplyCombatCreatureDamage) read the same predicates, so the rule never plans a kill the combat core refuses.
+//
+// Does damage from `p` destroy the creature it hits? Deathtouch (CreatureHasDeathtouch), Stinkweed Imp's "whenever this
+// creature deals combat damage to a creature, destroy that creature" (combat_damage_destroys_creature), Ice-Fang
+// Coatl's deathtouch with three other snow permanents (deathtouch_min_other_snow). All three are a destroy, so
+// indestructible, regeneration and umbra armor still save the creature.
+bool KillsByDamage(const GameState& s, const Permanent& p);
+// Indestructible: the keyword (printed or until end of turn) or a lord's grant (Knight Exemplar,
+// lord_grants_indestructible).
+bool IsIndestructible(const GameState& s, const Permanent& p);
+// Iroas, God of Victory (iroas_combat_guard): "Prevent all damage that would be dealt to attacking creatures you
+// control". Applied to the ACTIVE player's creatures (the attackers of every combat ctrlblock resolves).
+bool CombatDamageToItPrevented(const GameState& s, const Permanent& p);
+// Will `p` survive a destruction this combat: indestructible, its damage prevented (Iroas), an umbra armor Aura on it
+// (CR 702.89a: the Aura is destroyed instead), or a regeneration shield its controller can pay for now (CR 701.19;
+// RegenerationFor). The projection treats such a creature as one no block can kill.
+bool SurvivesCombatDeath(const GameState& s, const Permanent& p);
+// The regeneration shield the active player can buy for `p` (CR 701.19): its own "{cost}: Regenerate this creature"
+// (Deathbellow Raider; Golgari Grave-Troll, which also removes a +1/+1 counter) first, else another permanent's
+// "{cost}: Regenerate [another] target <subtype>" (Ezuri: another Elf; Krosan Warchief: a Beast). ASSUMPTION (the
+// attacker's decision, taken for it): the shield is bought whenever the creature would otherwise die and the mana is
+// there; Dimir House Guard's "Sacrifice a creature: Regenerate" is never used (it costs a creature).
+struct Regeneration
+{
+    bool found = false;
+    int source = 0;          // card number of the permanent with the ability
+    ManaCost cost;
+    bool remove_counter = false;
+};
+Regeneration RegenerationFor(const GameState& s, const Permanent& p);
+// The Aura with umbra armor attached to `p` (its card number), or 0.
+int UmbraArmorOn(const GameState& s, const Permanent& p);
+// LURE (CR 509.1c): "All creatures able to block this creature do so" -- printed (Taunting Elf, `lure`) or granted by
+// an attached Aura (Indrik Umbra, `aura_grants_lure`).
+bool HasLure(const GameState& s, const Permanent& p);
+// Does the declaration obey every lure requirement: each potential blocker able to block a lure attacker blocks one
+// of them, except where no legal declaration can obey it (a menace lure attacker fewer than two creatures can block;
+// a "can't be blocked by more than one creature" lure attacker that is already blocked).
+bool LureObeyed(const GameState& s, const std::vector<int>& atk_idx, const Plan& plan);
+// Before the state-based actions of a block step: the replacements that keep a creature dealt lethal (or destroying)
+// damage alive -- a lord's indestructible (its damage stays marked), a regeneration shield (paid; the creature is
+// tapped and its damage removed), umbra armor (the Aura is destroyed, the damage removed). Returns the card numbers
+// whose damage must be restored after the SBA (the lord-indestructible ones), as (number, damage).
+std::vector<std::pair<int, int>> SaveFromCombatDeath(GameState& s);
+
 // ---- GANG blocks: k >= 2 blockers on one attacker (design 5.6.1, "Gang blocks"; USER 2026-12-03) ----------------
 // The outcome of `attacker` blocked by `blockers` (card numbers, in declaration order), resolved as the combat core
 // resolves it (Combat.cpp): a first-strike step when the attacker or any blocker has first / double strike (CR 510.4);

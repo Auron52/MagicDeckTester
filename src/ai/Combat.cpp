@@ -304,7 +304,7 @@ static int SplitAttackerDamage(const GameState& s, BlockCtx& bc, std::size_t k, 
     std::vector<int> live;
     for (int num : bc.plan.by_atk[k]) { if (FindPermNumber(s, num) >= 0) { live.push_back(num); } }
     const ctrlblock::Split sp = ctrlblock::AssignAttackerDamage(s, a, power, !bc.plan.by_atk[k].empty(), live);
-    const bool dt = !sp.to_blockers.empty() && CreatureHasDeathtouch(a, s);
+    const bool dt = !sp.to_blockers.empty() && ctrlblock::KillsByDamage(s, a);   // deathtouch, Stinkweed Imp, Coatl
     for (const auto& [num, amt] : sp.to_blockers)
     { bc.hits.push_back(ctrlblock::CreatureHit{ a.card, a.controller_index, num, amt, dt }); }
     dealt_total = sp.Total();
@@ -332,8 +332,13 @@ static void FinishBlockStep(GameState& s, BlockCtx& bc, bool two_step, bool firs
             const Permanent& b = s.battlefield[static_cast<std::size_t>(bi)];
             const int pw = std::max(0, CombatPowerOf(b, s));
             if (pw <= 0) { continue; }
+            // Iroas, God of Victory: "Prevent all damage that would be dealt to attacking creatures you control" (the
+            // keyword audit, 2026-12-04: iroas_combat_guard had no reader). Prevented: no damage, no deathtouch, no
+            // lifelink for the blocker.
+            if (ctrlblock::CombatDamageToItPrevented(s, s.battlefield[static_cast<std::size_t>(FindPermNumber(s, target))]))
+            { continue; }
             bc.hits.push_back(ctrlblock::CreatureHit{ b.card, b.controller_index, target, pw,
-                                                      CreatureHasDeathtouch(b, s) });
+                                                      ctrlblock::KillsByDamage(s, b) });
             if (CreatureHasLifelink(b, s)) { lifelink.push_back(pw); }
         }
     }
