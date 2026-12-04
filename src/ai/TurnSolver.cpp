@@ -40544,6 +40544,11 @@ static bool WfBloomRedVisibleFeatOn()
     static const bool on = EnvOn("MTG_WF_BLOOM_RED_VISIBLE_FEAT", true); // DEFAULT ON; =0 removes this sibling
     return on;
 }
+static bool WfTarnBloomRedBankOn()
+{
+    static const bool on = EnvOn("MTG_WF_TARN_BLOOM_RED_BANK", true); // DEFAULT ON; =0 removes this sibling
+    return on;
+}
 static void AppendWfPonderOvermasterSignature(std::string& sig, const std::vector<Action>& acts)
 {
     if (acts.size() != 2) { return; }
@@ -104818,13 +104823,16 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         && (g_condemn_root_turn < 0 || state.TurnSeq() == g_condemn_root_turn)
         && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0)
     {
-        bool bloom = false, vents = false, island = false;
+        bool bloom = false, vents = false, island = false, bazaar = false;
+        int ready_sources = 0;
         for (const Permanent& q : state.battlefield)
         {
             if (q.controller_index != state.active_player_index || q.tapped) { continue; }
+            ++ready_sources;
             bloom |= q.card.m_name == "Lotus Bloom";
             vents |= q.card.m_name == "Steam Vents";
             island |= q.card.m_name == "Island";
+            bazaar |= q.card.m_name == "Mercadian Bazaar" && q.storage_counters > 0;
         }
         bool visible_feat = false;
         if (WfBloomRedVisibleFeatOn())
@@ -104846,14 +104854,19 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             std::vector<TurnSolver::Plan> extra;
             for (const TurnSolver::Plan& p : all)
             {
-                if (p.tapmode_choice != 0 || (!vents && p.land_to_play != "Steam Vents")) { continue; }
+                const bool tarn_bazaar_line = WfTarnBloomRedBankOn() && ready_sources == 2
+                    && bazaar && bloom && !vents && p.land_to_play == "Scalding Tarn"
+                    && p.actions.size() == 3;
+                if (p.tapmode_choice != 0
+                    || (!vents && p.land_to_play != "Steam Vents" && !tarn_bazaar_line)) { continue; }
                 bool feat = false, blue_cantrip = false;
                 int red_suspends = 0;
                 for (const Action& a : p.actions)
                 {
                     feat |= a.kind == Action::Kind::CastFromHand && a.card_name == "Irencrag Feat";
                     blue_cantrip |= a.kind == Action::Kind::CastFromHand
-                        && (a.card_name == "Ponder" || a.card_name == "Preordain");
+                        && (a.card_name == "Ponder" || a.card_name == "Preordain"
+                            || (tarn_bazaar_line && a.card_name == "Personal Tutor"));
                     red_suspends += a.kind == Action::Kind::Suspend
                         && (a.card_name == "Keldon Halberdier" || a.card_name == "Rift Bolt");
                 }
