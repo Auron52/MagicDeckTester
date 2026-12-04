@@ -10,11 +10,16 @@ The trial successfully tapped Skerry but still stranded Feat/Worldfire.
 A separate scoped Bazaar-red pre-tap at Feat left all 22 signatures
 byte-identical. These source trials were discarded; the worktree branch
 was renamed `wip/wf-fetched-vents-cantrip-order` at landed baseline.
-Next probe: seed `30169111` T3 has two APPLY-DROP-ORDER flags requiring
-Ponder before Brainstorm after Steam Vents enters as a third ready source.
-The existing searched order handles only exactly two ready sources; test
-a narrow third-source extension, then fitted 166000–170999 and independent
-161000–165999 comparisons before landing.
+Seed `30169111` T3 has two APPLY-DROP-ORDER flags requiring Ponder before
+Brainstorm after Steam Vents enters. A searched sibling added after land
+expansion passed its focused plan-surface test but merely replaced the two
+order flags with two APPLY-DROPs on the new plan (**2→2**); its source/test
+trial was discarded. The branch is now `wip/wf-early-tutor-blue-reserve`.
+Next probe: seed `30169735` T4 has two depth-1 APPLY-DROPs. Ponder uses
+Bloom blue, then Song's generic cost spends the last blue and strands a
+visible Personal Tutor; the oracle keeps one Bloom blue by paying Song
+with Needle red. Test a narrow early Song blue reserve, then fitted
+166000–170999 and independent 161000–165999 comparisons before landing.
 
 **Fresh Worldfire mana-clean on validated combined source (2026-12-04 05:08 UTC):**
 Official games **166000–170999** on source-matched PGO
