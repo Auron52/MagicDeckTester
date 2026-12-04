@@ -1,0 +1,54 @@
+{
+  "_comment": "Toxic Deluge (pay X life, all creatures -X/-X) with Massacre Wurm, executor end to end. Opp at 10 with three 2/2 tokens; our Wurm can attack. X=2 kills all three (Wurm drains 3x2=6) and leaves the Wurm a 4/3 that attacks for 4 = exactly 10 (we end at 18 life). X=3 kills the same three but shrinks the Wurm to 3/2 (9, not lethal) -- the X fold must keep the SMALLEST X of the death set; no Deluge = 6. PASS = win T5. Before the Deluge was modelled (goldfish_inert, never cast) this ended at opp 4.",
+  "deck": "decks/Black Drain/Black Drain.cod",
+  "profile": "decks/Black Drain/Black Drain.profile.json",
+  "turn": 5,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 10,
+  "battlefield": [
+    {
+      "name": "Swamp",
+      "controller": 0
+    },
+    {
+      "name": "Swamp",
+      "controller": 0
+    },
+    {
+      "name": "Swamp",
+      "controller": 0
+    },
+    {
+      "name": "Massacre Wurm",
+      "controller": 0
+    },
+    {
+      "token": true,
+      "power": 2,
+      "toughness": 2,
+      "controller": 1
+    },
+    {
+      "token": true,
+      "power": 2,
+      "toughness": 2,
+      "controller": 1
+    },
+    {
+      "token": true,
+      "power": 2,
+      "toughness": 2,
+      "controller": 1
+    }
+  ],
+  "hand": [
+    "Toxic Deluge"
+  ],
+  "library_filler": "Swamp",
+  "library_size": 40,
+  "depth": 5,
+  "budget_ms": 100,
+  "max_turns": 5,
+  "expect_win_turn": 5
+}

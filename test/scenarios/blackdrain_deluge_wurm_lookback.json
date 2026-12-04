@@ -1,0 +1,55 @@
+{
+  "_comment": "Toxic Deluge kills Massacre Wurm IN THE SAME SWEEP as the opponent's creatures and the Wurm still drains for each (CR 603.10a: a leaves-the-battlefield trigger looks back). Summoning-sick Wurm (no attack), three 5/5 opp tokens, opp at 6: only X=5 kills them, and it also kills our 6/5 Wurm; 3x2=6 drain is exactly lethal (we end at 15). PASS = win T5.",
+  "deck": "decks/Black Drain/Black Drain.cod",
+  "profile": "decks/Black Drain/Black Drain.profile.json",
+  "turn": 5,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 6,
+  "battlefield": [
+    {
+      "name": "Swamp",
+      "controller": 0
+    },
+    {
+      "name": "Swamp",
+      "controller": 0
+    },
+    {
+      "name": "Swamp",
+      "controller": 0
+    },
+    {
+      "name": "Massacre Wurm",
+      "controller": 0,
+      "sick": true
+    },
+    {
+      "token": true,
+      "power": 5,
+      "toughness": 5,
+      "controller": 1
+    },
+    {
+      "token": true,
+      "power": 5,
+      "toughness": 5,
+      "controller": 1
+    },
+    {
+      "token": true,
+      "power": 5,
+      "toughness": 5,
+      "controller": 1
+    }
+  ],
+  "hand": [
+    "Toxic Deluge"
+  ],
+  "library_filler": "Swamp",
+  "library_size": 40,
+  "depth": 5,
+  "budget_ms": 100,
+  "max_turns": 5,
+  "expect_win_turn": 5
+}

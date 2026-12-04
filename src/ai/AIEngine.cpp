@@ -11853,7 +11853,11 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         // field flowed at all, because absence was ambiguous. GameLogger's digest deliberately
         // keeps folding the OLD expression, so this changes what the log SAYS, never what the
         // engine DID -- every existing fingerprint is preserved byte for byte.
-        int logged_x = def->card.m_mana_cost.has_x ? chosen_x : -1;
+        // Toxic Deluge's X is LIFE (no {X} in its cost) but it is the whole difference between its casts, so it is
+        // logged too -- only when X > 0, so the X = 0 cast (Unpredictable Cyclone's Remand-only Deluge) logs exactly
+        // as before. The digest folds X > 0 here, i.e. two Deluge casts at different X are different play.
+        int logged_x = (def->card.m_mana_cost.has_x
+                        || (def->params.pay_x_life_all_creatures_minus_x && chosen_x > 0)) ? chosen_x : -1;
         // Resolve the spell's targets to stable descriptors (card identity + controller),
         // so the viewer can show e.g. Crackle -> opponent, removal -> a specific creature.
         std::vector<GameLogger::TargetDesc> tgts;
