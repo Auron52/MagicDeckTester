@@ -6,6 +6,12 @@ job/min) held all 4 slots, with true-1v1 (2 slots) and the duel worktree build (
 ahead of every job below. Polling that queue from an 90K-context agent for 8-12 h is the "idling agent" cost the
 250K rule warns about, so the whole validation runs unattended and writes its own markers.
 
+## UPDATE 20:30 UTC: DONE (read first)
+* Every chain finished. Repro after parts 1+2: both games finish, 0 materialisations, peak RSS 1.05 GB (was 5.7-23.9 GB
+  + abort); `7ed2e34225` takes 3.82 h / 62.9M units (fan size, doc section 6 item 1, follow-on). Goldfish identity
+  729/729 on both trees, materialisations 15,011 -> 160. Units 4336/4336; the 3 idle-pass cases pass. Doc 5.5-5.8 and 6
+  filled. Branch ready to land; owed: Prophets champion identity fold (doc 6.1), worktree cleanup (doc 6.3).
+
 ## UPDATE 11:05 UTC (read first; supersedes the 07:45 note below)
 * **Fix part 1 alone did NOT stop the repro.** ctrl_after (control tree + part 1): RSS <= 0.2 GB for 40 s, then 0.5 ->
   9.7 GB in 8 s, abort ~50 s. All 63 materialisations came from SolveWithLookahead's PUT-BOUNCE FOLD line
