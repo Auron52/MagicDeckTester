@@ -9472,6 +9472,85 @@
    }
   },
   {
+   "name": "Divinity of Pride",
+   "mana_cost": "{W/B}{W/B}{W/B}{W/B}{W/B}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Spirit",
+    "Avatar"
+   ],
+   "keywords": [
+    "Flying",
+    "Lifelink"
+   ],
+   "power": 4,
+   "toughness": 4,
+   "oracle_text": "Flying, lifelink\nThis creature gets +4/+4 as long as you have 25 or more life. [The 25-life clause is the Serra Ascendant conditional static self-buff (CR 611.3): life_threshold_pump_life 25 / _power 4 / _tough 4, evaluated inside ComputeLordBonus, so combat, the toughness SBA, board evaluation and the attack projection all read it, and it switches off the moment life drops below 25 (Phyrexian Arena's upkeep loss, Thoughtseize's 2 life). ABSOLUTE threshold, not relative to starting life: in 2HG 'you' is the team's shared life (CR 810.9), which starts at 30, so it is an 8/8 from the cast until team life falls below 25. LIFELINK modelled (CreatureHasLifelink; one GainLife event per lifelinking attacker after combat damage, CR 510.2 / 119.10), so Vito / Sanguine Bond drain per hit. The five {W/B} pips are real hybrid pips (ManaCost hybrid pairs): payable with B in a mono-black list; the card is white AND black, and DevotionTo counts all five toward devotion to black (Gray Merchant, Nykthos). PARTIAL: Flying is inert -- the passive opponent never blocks and no combat site reads Keyword::Flying.]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "life_threshold_pump_life": 25,
+    "life_threshold_pump_power": 4,
+    "life_threshold_pump_tough": 4
+   }
+  },
+  {
+   "name": "Vampire Nighthawk",
+   "mana_cost": "{1}{B}{B}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Vampire",
+    "Shaman"
+   ],
+   "keywords": [
+    "Deathtouch",
+    "Flying",
+    "Lifelink"
+   ],
+   "power": 2,
+   "toughness": 3,
+   "oracle_text": "Flying\nDeathtouch (Any amount of damage this deals to a creature is enough to destroy it.)\nLifelink (Damage dealt by this creature also causes you to gain that much life.) [LIFELINK modelled: CreatureHasLifelink, one GainLife event per lifelinking attacker after combat damage (CR 510.2, 119.10), so Vito / Sanguine Bond drain per hit and Divinity of Pride's 25-life threshold is fed. PARTIAL: Flying and Deathtouch are parsed but INERT -- the passive opponent never blocks or attacks, nothing in this list makes it deal damage to a creature (no fight / ping), and no engine site reads Keyword::Deathtouch.]",
+   "template": "vanilla_creature",
+   "parameters": {}
+  },
+  {
+   "name": "Phyrexian Obliterator",
+   "mana_cost": "{B}{B}{B}{B}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Phyrexian",
+    "Horror"
+   ],
+   "keywords": [
+    "Trample"
+   ],
+   "power": 5,
+   "toughness": 5,
+   "oracle_text": "Trample\nWhenever a source deals damage to this creature, that source's controller sacrifices that many permanents of their choice. [PARTIAL, PROVISIONAL (pending USER sign-off): the damage-dealt trigger is NOT modelled -- provably inert in Black Drain. It fires only when a source deals damage to this creature: the passive opponent never blocks, attacks or casts (its spawned bodies never act), and nothing in that list damages a creature -- Massacre Wurm is -2/-2 to opponents' creatures, Liliana of the Dark Realms' -X/-X is a toughness change, not damage, Toxic Deluge is a life-payment -X/-X, and the removal spells destroy. A deck that pairs it with a damage sweeper (Blasphemous Act) or a fight must build it as a new reflect_dealt_damage kind ('source controller sacrifices N') on core/DamageReflection.h. PARTIAL: TRAMPLE is parsed but structurally inert -- Combat.cpp has no blocker path and no engine site reads Keyword::Trample. The four {B} pips count 4 toward devotion to black.]",
+   "template": "vanilla_creature",
+   "parameters": {}
+  },
+  {
+   "name": "Phyrexian Arena",
+   "mana_cost": "{1}{B}{B}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "At the beginning of your upkeep, you draw a card and lose 1 life. [upkeep_draw 1 + upkeep_life_loss 1: an UNCONDITIONAL upkeep trigger (no intervening-if, unlike Asylum Visitor's hellbent_upkeep_draw), ONE trigger per Arena (CR 603.2: two Arenas draw two and lose 2). Resolved by PerformUpkeepDrawLoseLife, called right after PerformUpkeepHellbentDraw in BOTH GameEngine::UpkeepStep (executor) and the rollout's SimulateEndAndStartNextTurn -- lockstep, ahead of every resume point and the Aether Vial charge. A real CR 121 draw (cards_drawn_this_turn, draw sink, reveal log); an empty library loses exactly as the draw step does. LIFE LOSS, not damage (no damage watchers fire); it arms own death (CR 704.5a: a long game can lose to it); in 2HG it is off the team life, and it can take Divinity of Pride below its 25-life threshold. Mandatory and untargeted: no viewer decision. Ordering among simultaneous own upkeep triggers is not surfaced (Visitor first, then Arenas in battlefield order -- nothing in the pool makes the order matter).]",
+   "template": "custom",
+   "parameters": {
+    "upkeep_draw": 1,
+    "upkeep_life_loss": 1
+   }
+  },
+  {
    "name": "Ajani's Pridemate",
    "mana_cost": "{1}{W}",
    "types": [

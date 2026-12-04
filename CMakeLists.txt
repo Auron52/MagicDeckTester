@@ -700,6 +700,7 @@ add_executable(mtg-test
     test/unit/test_greedy_tie_scoring.cpp
     test/unit/test_free_turns.cpp
     test/unit/test_heuristic_defaults_path.cpp
+    test/unit/test_black_drain_bodies.cpp
 )
 target_link_libraries(mtg-test PRIVATE mtg-core doctest::doctest)
 # The test target has a large PCH and each concurrent GCC frontend consumed
