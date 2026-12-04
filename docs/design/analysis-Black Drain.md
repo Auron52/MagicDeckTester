@@ -86,6 +86,42 @@ Worktree: `.claude/worktrees/black-drain` (`wip/black-drain`), started 2026-12-0
     (Doom Blade / Thoughtseize / Hymn / Tourach faithful; Thirst may target our Liliana; rebound Vapors beyond
     the horizon targets the opponent; own-destroy prune default = none).
 
+- 2026-12-04 ~14:30 UTC CHECKPOINT (supersedes the ~12:40 one; resume here):
+  * COMMITTED since 12:40: 5717aa0ef cast-order draft rev 1.
+  * UNCOMMITTED in this worktree (build + Black Drain/Vapors/Liliana tests were RUNNING at compaction -- re-run:
+    `taskset -c 0-23 ./build.sh && ./build.sh release -- --target mtg-test`, then
+    `build/Release/mtg-test --test-case="*Black Drain*,*Consuming Vapors*,*Liliana*"`; the version WITHOUT the undying
+    exception passed 16/16):
+    - THE REMOVAL PRUNE `MTG_BLACKDRAIN_REMOVAL_PRUNE` (heurarm slot BLACKDRAIN_REMOVAL_PRUNE, DEFAULT ON, USER
+      ruling): `src/ai/HeuristicArm.h` (slot + name), `src/ai/DecisionProvider.h` (new hook OffersPumpShrinkTarget),
+      `src/ai/TurnSolver.cpp` (Liliana -3 fan asks it), `src/ai/DecisionProviders.{h,cpp}` (BlackDrainProvider
+      OffersCastNow / OffersDestroyOwnTarget / OffersSacrificeEdictTarget / OffersPumpShrinkTarget + helpers),
+      `test/unit/test_black_drain_removal.cpp` (prune test). Rules incl. the UNDYING EXCEPTION (USER: "True, killing
+      Geralfs may be a real play to consider." / "I guess that could come up."): an own counterless undying creature
+      is a legal kill / -X / Vapors-sacrifice target and by itself lets kill spells and Vapors be cast.
+    - `docs/design/blackdrain-cast-order-2026-12-04.md` REVISION 2 (USER feedback verbatim inside: Dark Ritual
+      before Sol Ring; kill spells + Liliana -X + Vapors in MAIN 2, Vapors main-1 exception for Divinity's 25 life /
+      floating mana; abilities placed: Liliana -6/+1/-3, Nykthos activation, Vito's lifelink activation). Present it
+      to the USER for review (29 lines).
+    - Ledger: USER removal/discard rulings section (verbatim).
+  * bd-blood agent DONE: `wip/bd-blood` 59ca9ff8c (Exquisite Blood wired at every opponent loss site; unit 4606/4606;
+    smoke 274/275, the one move = blackdrain_smoke_d0_s1001 g596 T7->T6, opponent fetch life payment feeding the
+    Blood+Bond loop -- correct) + 0e864b5cb (its smoke GT accept). Integrate ONLY 59ca9ff8c (cherry-pick); Black
+    Drain GT is re-accepted once at the end because the prune moves Black Drain play too. Own-only life-loss sites
+    deliberately NOT routed (only an opponent-controlled Blood could see them). Update the ledger's Exquisite Blood
+    row (done) and the Toxic Deluge plan below.
+  * NEXT, in order: (1) finish build/tests, commit the prune + rev 2; (2) cherry-pick 59ca9ff8c, rebuild, unit;
+    (3) IMPLEMENT Toxic Deluge (USER: "Toxic Deluge could be worth it with Wurm and opponent creatures, but that is
+    the only case I can think of."): pay X life, all creatures -X/-X; X searched with a sound fold to the distinct
+    toughness thresholds; provider offers it only with Wurm out and an opponent creature; (4) held-out A/B of the
+    prune (=0 vs default) on blackdrain + blackdrain2hg, d8 b0 recovery of slower games -- REPORT to the USER;
+    (5) 5c2 re-run `leaf_tiebreak_check.py --blocks 24`; (6) sweep section + 5b read-out; (7) re-accept Black Drain
+    smoke/regression/overnight GT for the prune + Blood wiring (deck-scoped accept); (8) verify_deck.py
+    --write-ledger; (9) push queue landing + Windows CI; (10) Stage 6 report.
+  * OPEN USER QUESTIONS: cast order rev 2 review; 5i discard bucket DRAFT approval; agent defaults (Doom Blade /
+    Thoughtseize / Hymn / Tourach faithful; Thirst at our Liliana now pruned by the removal prune; rebound Vapors
+    beyond the horizon targets the opponent).
+
 ## Deck
 
 60 cards, mono-black: 23 Swamp, 4 Dark Ritual, 1 Sol Ring; 3 Geralf's Messenger, 4 Gray Merchant of
@@ -215,6 +251,28 @@ Open USER questions:
   Cast order is user-owned; no change made.
 - Deck routes today to PreventDamageProvider (Vito/Bond set prevent_damage); it gets its own
   BlackDrainProvider derived from that (Stage 4a).
+
+## USER rulings 2026-12-04: removal / discard prunes (verbatim)
+
+- *"\"There is no pruning of our own creatures as removal targets.\" I think we should heuristically prune this.
+  Realistically we should prune killing the opponents creatures as well unless there is an actual benefit. I don't
+  think there is in Goldfishing. The discard spells should be saved until there is a benefit like Tourach out."*
+- *"Sorry, the spells that gain life like Consuming Vapors should be allowed when we have or are casting something
+  that takes advantage like Sanguine Bond or Vito."*
+- *"Yeah, I guess with Wurm out we could allow kill spells as well. I imagine this would be very rare."*
+- *"Toxic Deluge could be worth it with Wurm and opponent creatures, but that is the only case I can think of."*
+
+Built: `MTG_BLACKDRAIN_REMOVAL_PRUNE` (heurarm slot, DEFAULT ON per the ruling; BlackDrainProvider):
+- **Kill spells** (Go for the Throat, Doom Blade, Bloodchief's Thirst): cast only while Massacre Wurm is on our
+  battlefield, and never at our own permanents.
+- **Consuming Vapors:** cast only while Sanguine Bond or Vito is ours on the battlefield or in hand; then every
+  target stays.
+- **Liliana -3:** +X/+X on ours only; -X/-X on theirs only with Wurm out.
+- **Discard spells:** the existing fold already matches (at the opponent only with Tourach on the battlefield or in
+  hand; never at ourselves).
+- **Toxic Deluge:** goldfish_inert today; to be IMPLEMENTED and offered only with Wurm out and an opponent creature.
+- Disclosed loss: a counterless Geralf's Messenger's undying re-drain off our own kill spell / Liliana -X is no
+  longer offered.
 
 ## Approved deferrals
 
