@@ -312,7 +312,7 @@ TrickList TricksOf(const std::vector<Card>& mainboard)
                          || p.destroy_target_creature_max_mv > 0 || p.bounce_opponent_nonland_permanent
                          || p.tuck_to_library || p.boros_charm_modal || p.modal_counter_or_destroy_by_controller_graveyard;
         if (!combat) { continue; }
-        out.push_back(TrickCard{ d->card.ManaValue(),
+        out.push_back(TrickCard{ d->card.m_mana_cost.ManaValue(),
                                  p.sacrifice_mountains_alternative || !p.alt_cost_requires_subtype.empty() });
     }
     return out;
