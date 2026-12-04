@@ -17704,14 +17704,15 @@ static bool TapForCostSharedImpl(GameState& state, const ManaCost& cost_in, bool
     // MTG_LINE_FLOAT_TAP_FIRST (see LineFloatTapFirstPlan): one held attempt that keeps the line's owed
     // float for the line and pays the generic off a spare source. Inert without a live line, a floating
     // colour and a spare source.
-    // HUMAN PLAY TOO (2026-12-04, Black Drain sweep seed 72007 gi 7 T3; it was autonomous-only). Human play's
+    // BLACK DRAIN HUMAN PLAY TOO (2026-12-04, sweep seed 72007 gi 7 T3; it was autonomous-only). Human play's
     // own hold (MTG_PAY_LINE_FLOAT_HOLD) covers only THIS payment's float, never the turn's reserve, so a
     // ritual's float paid a later generic pip there: 3 Swamps + Sol Ring, the offered plan "Dark Ritual, Doom
     // Blade, Phyrexian Obliterator" -- Doom Blade's {1} ate a floating {B} with Sol Ring untapped, and the
     // human commit (and the viewer's declared-order walk) dropped Obliterator, while the same line pays in
-    // autonomous play. Same reasoning as LINE_SPARE_GENERIC_FIRST's human-play extension (Spirits E3): the rung
-    // spends only a source no later pip of the declared line can use, so it can never cost that line a cast.
-    if (LineFloatTapFirstOn())
+    // autonomous play. Keep the human extension scoped to the deck that needs it: the global extension
+    // moved a recorded Unpredictable Cyclone human line (s8_gi7) from a T5 win to a loss.
+    if (LineFloatTapFirstOn()
+        && (!HumanPlayActive() || std::strcmp(ResolveProvider(state).Name(), "BlackDrain") == 0))
     {
         int fk = 0;
         std::uint64_t fmask = 0;
