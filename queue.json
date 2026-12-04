@@ -8,6 +8,13 @@
    "id": "a7c2d36c718e:phase-1-2-deck-analyzer",
    "joined": "2026-12-04T12:40:04Z",
    "note": ""
+  },
+  {
+   "branch": "wip/wf-brainstorm-ponder-bloom-order",
+   "host": "839667a3a15d",
+   "id": "839667a3a15d:wip/wf-brainstorm-ponder-bloom-order",
+   "joined": "2026-12-04T14:36:51Z",
+   "note": "Worldfire Brainstorm-Ponder Bloom order: fitted 69 to 67, holdout identity, pooled smoke/regression and reference scan clean; includes regression timing reference"
   }
  ]
 }
