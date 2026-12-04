@@ -4,7 +4,8 @@
 //       (Nature's Lore, Misty Rainforest), Forest for every other (Search for Tomorrow; Myriad Landscape at the full
 //       count), the other land when the wanted one is gone.
 //   (E) MTG_KEEPMANA_EYE_PRUNE: Eye of Ugin's tutor -> Emrakul; else Kozilek; else Ulamog; no fail-to-find.
-//       MTG_KEEPMANA_EYE_CAST_EXCEPTION: Emrakul + Kozilek (else Ulamog) when only the latter is castable after the {7}.
+//       One option always: the cast exception (Emrakul + Kozilek when only Kozilek was castable) was deleted (USER
+//       2026-12-04: "Sure, dropping for just Emrakul and then testing to make sure we don't lose any lines seems good.").
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
@@ -108,16 +109,15 @@ std::vector<std::string> EyeMenu(const GameState& s, const std::vector<std::stri
 }
 }   // namespace
 
-TEST_CASE("Keep Mana prunes: routed to the deck's provider; three heurarm slots, default ON")
+TEST_CASE("Keep Mana prunes: routed to the deck's provider; two heurarm slots, default ON")
 {
     GameState s = KmBoard({ kForest });
     CHECK(std::string(ResolveProvider(s).Name()) == "KeepMana");
     CHECK(heurarm::SlotOf("MTG_KEEPMANA_LAND_PRUNE") == heurarm::KEEPMANA_LAND_PRUNE);
     CHECK(heurarm::SlotOf("MTG_KEEPMANA_EYE_PRUNE") == heurarm::KEEPMANA_EYE_PRUNE);
-    CHECK(heurarm::SlotOf("MTG_KEEPMANA_EYE_CAST_EXCEPTION") == heurarm::KEEPMANA_EYE_CAST_EXCEPTION);
+    CHECK(heurarm::SlotOf("MTG_KEEPMANA_EYE_CAST_EXCEPTION") == heurarm::COUNT);   // deleted, not a lever
     CHECK(keepmanaprune::LandOn());
     CHECK(keepmanaprune::EyeOn());
-    CHECK(keepmanaprune::EyeCastException());
 }
 
 TEST_CASE("Keep Mana land prune: Nature's Lore gets Breeding Pool, else Forest; one pick")
@@ -180,21 +180,16 @@ TEST_CASE("Keep Mana Eye prune: Emrakul; else Kozilek; else Ulamog; the fail-to-
     CHECK_FALSE(narrowed);
 }
 
-TEST_CASE("Keep Mana Eye prune exception: Emrakul uncastable after the {7}, Kozilek castable -> both kept")
+TEST_CASE("Keep Mana Eye prune: Emrakul alone whatever the mana left after the {7} (no cast exception)")
 {
-    // 16 untapped Forests: 9 left after the {7}. Emrakul costs 13 with the Eye out, Kozilek / Ulamog 8.
+    // 16 untapped Forests: 9 left after the {7}. Emrakul costs 13 with the Eye out, Kozilek / Ulamog 8 -- the deleted
+    // exception kept Kozilek (else Ulamog) beside Emrakul here; the menu is now Emrakul alone.
     GameState s = KmBoard({ kForest });
     KmPut(s, kEye, 10);
     for (int k = 0; k < 16; ++k) { KmPut(s, kForest, 20 + k); }
-    CHECK(EyeMenu(s, { kUlamog, kEmrakul, kKozilek }) == std::vector<std::string>{ kEmrakul, kKozilek });
-    CHECK(EyeMenu(s, { kUlamog, kEmrakul }) == std::vector<std::string>{ kEmrakul, kUlamog });
-    {
-        ArmScope off(heurarm::KEEPMANA_EYE_CAST_EXCEPTION, 0);
-        CHECK(EyeMenu(s, { kUlamog, kEmrakul, kKozilek }) == std::vector<std::string>{ kEmrakul });
-    }
-    // 20 Forests: 13 left -> Emrakul castable -> Emrakul alone.
-    for (int k = 0; k < 4; ++k) { KmPut(s, kForest, 40 + k); }
     CHECK(EyeMenu(s, { kUlamog, kEmrakul, kKozilek }) == std::vector<std::string>{ kEmrakul });
+    CHECK(EyeMenu(s, { kUlamog, kEmrakul }) == std::vector<std::string>{ kEmrakul });
+    CHECK(EyeMenu(s, { kUlamog, kKozilek }) == std::vector<std::string>{ kKozilek });
     // 12 Forests: 5 left -> neither castable -> Emrakul alone.
     GameState t = KmBoard({ kForest });
     KmPut(t, kEye, 10);
