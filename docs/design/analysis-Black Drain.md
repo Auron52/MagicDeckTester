@@ -221,7 +221,7 @@ Evidence (`analyze_deck.py --discard-analysis`, 400 games d3 b10, `logs/discard_
 Geralf's Messenger (+1) is worse, every other card ties. Stakes are tiny; the value is rollout fidelity.
 
 Draft buckets (quota-first, board netted, shed = lowest priority overflow):
-1. **Mana**: lands until board + hand = 6 (Gray Merchant {3}{B}{B} plus Nykthos' activation); one Dark Ritual
+1. **Mana**: lands until board + hand = 5 (Gray Merchant {3}{B}{B}; Nykthos is sideboard only); one Dark Ritual
    kept as acceleration while board lands < 5; Sol Ring kept (no land quota counts it).
 2. **Combo pieces** (one bucket each, 1 card): Exquisite Blood; one lifegain->drain half (Sanguine Bond, else
    Vito). Promoted to the front when the OTHER half is on the battlefield (the loop wins on resolution).

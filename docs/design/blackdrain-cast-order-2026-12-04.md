@@ -1,6 +1,6 @@
 # Black Drain: the drafted cast order (2026-12-04) -- AWAITING THE USER
 
-**Status: DRAFT, not implemented, not measured.** Cast order is a USER-owned decision. The USER asked for
+**Status: REVISION 3, USER-reviewed ("Everything else in the order looks good to me"); to be built and measured.** Cast order is a USER-owned decision. The USER asked for
 it on 2026-12-04: *"We should write up a full cast order. I agree with the orderings you mentioned, but I
 want to review an entire order with one item on each line."* The orderings agreed: Sanguine Bond, Exquisite
 Blood and Tourach go before the cards that feed them.
@@ -23,28 +23,34 @@ Sol Ring -> 4 drop is a workable line, but it doesn't work the other way around.
 
 ### Main 1
 
-1. The land drop -- nothing in the deck draws, so nothing wants to come before it (caveat A).
-2. Dark Ritual -- {B}{B}{B} floats; one {B} can then pay Sol Ring's {1}. Ritual -> Sol Ring -> a 4-drop works off one Swamp; the reverse order does not.
-3. Sol Ring -- its {C}{C} pays generic costs later in the turn.
-4. Sanguine Bond -- watcher: every life gain after it drains the opponent.
-5. Vito, Thorn of the Dusk Rose -- the same watcher on a body.
-6. Exquisite Blood -- watcher: every opponent life loss after it gains us life. With Bond or Vito out, that is the loop.
-7. Tourach, Dread Cantor (kicked when affordable) -- watcher: every opponent discard after it adds a counter; a kicked Tourach's own ETB discard counts.
-8. Hymn to Tourach -- feeds Tourach.
-9. Thoughtseize -- feeds Tourach.
-10. Phyrexian Arena -- order-free (an upkeep trigger); {B}{B} devotion before Gray Merchant.
-11. Liliana of the Dark Realms (cast) -- {B}{B} devotion before Gray Merchant.
-12. Liliana -6 (emblem: Swamps tap for {B}{B}{B}{B}) -- as early as it can be activated: every Swamp still untapped then pays four times over for the rest of the turn.
-13. Liliana +1 (Swamp to hand) -- order-free once the land drop is spent (caveat A covers the case where it is not).
-14. Liliana -3 +X/+X on one of our attackers -- main 1, before combat (it pumps the attack).
-15. Vampire Nighthawk -- order-free body; devotion.
-16. Divinity of Pride -- order-free body: its +4/+4 applies only while we have 25 or more life, checked continuously whenever it was cast; its hybrid pips count toward devotion.
-17. Phyrexian Obliterator -- order-free body; {B}{B}{B}{B} devotion.
-18. Geralf's Messenger -- after the watchers: its "loses 2" sets off Exquisite Blood, which sets off Bond or Vito.
-19. Massacre Wurm -- after the watchers: each opponent creature it kills is 2 more life loss for Exquisite Blood.
-20. Nykthos, Shrine to Nyx activation ({2},{T}: {B} x devotion) -- the last mana source tapped in main 1, after every permanent above has raised devotion; it pays for Gray Merchant.
+USER on revision 2 (2026-12-04, verbatim): *"Shouldn't Liliana -6 emblem not go just after the land drop? Is
+nykthos actually in the list or just the sideboard? Everything else in the order looks good to me."* -> revision 3:
+Liliana's activations of a Liliana ALREADY on the battlefield move to the front, and Nykthos is dropped (it is
+sideboard only: main 60 holds no Nykthos). A Liliana activates once per turn, so items 1, 3, 14, 15 and 27 are
+alternatives for one Liliana.
+
+1. Liliana +1 (Swamp to hand), a Liliana already in play -- only when we hold no land and the land drop is unused: it finds the Swamp we then play.
+2. The land drop -- nothing in the deck draws, so nothing else wants to come before it.
+3. Liliana -6 (emblem: Swamps tap for {B}{B}{B}{B}), a Liliana already in play with 6+ loyalty -- before anything is tapped, so every Swamp (the new one included) pays four times over this turn.
+4. Dark Ritual -- {B}{B}{B} floats; one {B} can then pay Sol Ring's {1}. Ritual -> Sol Ring -> a 4-drop works off one Swamp; the reverse does not.
+5. Sol Ring -- its {C}{C} pays generic costs later in the turn.
+6. Sanguine Bond -- watcher: every life gain after it drains the opponent.
+7. Vito, Thorn of the Dusk Rose -- the same watcher on a body.
+8. Exquisite Blood -- watcher: every opponent life loss after it gains us life. With Bond or Vito out, that is the loop.
+9. Tourach, Dread Cantor (kicked when affordable) -- watcher: every opponent discard after it adds a counter; a kicked Tourach's own ETB discard counts.
+10. Hymn to Tourach -- feeds Tourach.
+11. Thoughtseize -- feeds Tourach.
+12. Phyrexian Arena -- order-free (an upkeep trigger); {B}{B} devotion before Gray Merchant.
+13. Liliana of the Dark Realms (cast) -- {B}{B} devotion before Gray Merchant.
+14. Liliana +1 -- a Liliana that has not activated this turn (e.g. the one just cast).
+15. Liliana -3 +X/+X on one of our attackers -- main 1, before combat (it pumps the attack).
+16. Vampire Nighthawk -- order-free body; devotion.
+17. Divinity of Pride -- order-free body: its +4/+4 applies only while we have 25 or more life, checked continuously whenever it was cast; its hybrid pips count toward devotion.
+18. Phyrexian Obliterator -- order-free body; {B}{B}{B}{B} devotion.
+19. Geralf's Messenger -- after the watchers: its "loses 2" sets off Exquisite Blood, which sets off Bond or Vito.
+20. Massacre Wurm -- after the watchers: each opponent creature it kills is 2 more life loss for Exquisite Blood.
 21. Gray Merchant of Asphodel -- after every other permanent (its drain = devotion, itself included) and after the watchers (its gain drains through Bond or Vito).
-22. Consuming Vapors, main-1 EXCEPTION only -- when its life gain lifts us to 25 or more before combat (Divinity of Pride attacks as an 8/8), or when it would otherwise waste floating mana (a Dark Ritual's {B} left at the end of main 1). Otherwise it waits for main 2 (item 27).
+22. Consuming Vapors, main-1 EXCEPTION only -- when its life gain lifts us to 25 or more before combat (Divinity of Pride attacks as an 8/8), or when it would otherwise waste floating mana (a Dark Ritual's {B} left at the end of main 1). Otherwise it waits for main 2 (item 28).
 23. Vito's activation ({3}{B}{B}: creatures gain lifelink until end of turn) -- last in main 1, just before combat: it uses whatever mana is left, and only attackers benefit.
 
 ### Combat
@@ -60,10 +66,9 @@ Sol Ring -> 4 drop is a workable line, but it doesn't work the other way around.
 
 ## Caveats (set-level; the table cannot show them)
 
-- **A. Liliana before the land drop** when we hold no land and have a land drop left: her +1 finds the
-  Swamp we then play. In that case items 11 and 13 move ahead of item 1.
-- **B. Mana abilities other than Nykthos** (Swamps, Sol Ring) are not ordered: they are tapped as costs are paid.
-  Nykthos is listed because WHEN it is tapped changes how much it makes.
+- **A. A Liliana CAST this turn** whose +1 would find the land drop's Swamp: she is cast before the land drop
+  (items 13-14 ahead of item 2) when we hold no land and can pay for her without it.
+- **B. Mana abilities** (Swamps, Sol Ring) are not ordered: they are tapped as costs are paid.
 - **C. Removal aimed at the opponent's creatures** is nearly inert (the opponent never blocks). It is offered only
   with Massacre Wurm out (the removal prune).
 - **D. Ties**: none. Every card or ability has its own line, so hand order never decides.
