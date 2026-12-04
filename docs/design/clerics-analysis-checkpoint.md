@@ -380,3 +380,17 @@ gt_logs 1574 consistent, references safe. `push_queue.py land` pushed 93cb4ca3d.
 touches CI's watched paths. The Clerics value leaf (USER's d6b30) is shipped.
 Next: deck_scope_audit.py on the full smoke manifest (queued on the heavy lock, logs/deck_scope_audit/);
 Storage Lands three-agent resume (sl-resume budget, sl-burst2 burst+selection, sl-policy Drop/discard) -> integrate.
+
+## 2026-12-05 ~00:30 UTC -- Storage Lands integration state
+- Budget misses DONE (wip/storage-lands-resume 0ae545bac; handoff .claude/worktrees/sl-resume/logs/storage-lands/budget-handoff.md):
+  three sound folds ON; ref_bench search 6.000 vs human 6.100, 0/10 short (s6 T5); census -24..-29% units, all 17
+  slower games recover at d8 b0. Fix A (MTG_SL_T1_TAPPED_FIRST/_STORAGE_FIRST) not needed -- recommend delete; USER asked.
+- Policy DONE (wip/storage-lands-policy-resume baee2c50f; logs/storage-lands/policy-resume-notes.md): Drop prune +
+  bucket discard ON per ledger; DropPlanFits bug fixed. USER questions: _LOOSE thresholds (recommended), idle-{G}
+  source rule, ladder readings, delete _LAST (rule: delete).
+- Burst: Fall target-set signature fix b525d1e66; USER 2026-12-04 replaced the refund with exact-amount activation
+  (Storage Lands) / burst-all (Dragonstorm; Worldfire TBD). Fresh agent working from
+  .claude/worktrees/sl-burst2/logs/storage-lands/burst-handoff2.md.
+- Integration worktree .claude/worktrees/sl-integrate (wip/storage-lands-integrate) = local HEAD b1a88037a + budget
+  + policy cherry-picks (HeuristicArm.h conflict resolved: both slot lists). NOT BUILT: waiting for the burst redesign,
+  then cherry-pick it, apply USER answers, build, unit, smoke+regression pooled, accept Storage Lands GT, ref_bench, land.
