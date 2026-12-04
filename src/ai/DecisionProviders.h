@@ -5573,6 +5573,10 @@ public:
     // HOLDING THE LAND DROP NEVER PAYS HERE (MTG_SL_NO_LAND_FOLD, DEFAULT ON) -- sound dominance fold; the idle pass
     // is still appended and scored (IdlePassMissing). See the definition.
     bool NoLandPlanDominated(const GameState& s) const override;
+    // THE TURN-1 LAND ORDER (MTG_SL_T1_TAPPED_FIRST / MTG_SL_T1_STORAGE_FIRST, both DEFAULT OFF pending the USER) --
+    // ORDER only (the ranker's tie order); every land is still enumerated. See the definitions.
+    bool PreferIdleTappedFirstOpeningLand(const GameState& s) const override;
+    bool PreferOpeningTappedLand(const GameState& s, const CardDefinition& land) const override;
 };
 
 // The Worldfire keep order's result for one pool (the hand, plus the looked-at cards of a dig spell).

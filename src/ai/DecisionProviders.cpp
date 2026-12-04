@@ -71604,13 +71604,18 @@ bool ShadowbornProvider::PrunesRitualWithoutSpend() const
 // casting the ritual in that main instead (same count, more mana); the deck has no storm, prowess or cast trigger;
 // (b) Irencrag Feat's cast cap -- a Feat cast for nothing only removes casts; (c) the sacrificed Tinder Farm -- no
 // card here cares about a land or permanent going to the graveyard (Emrakul's shuffle reads Emrakul only), and
-// keeping the land keeps both its tap and its crack for later. So the dropped subset is never better: a sound
+// keeping the land keeps both its tap and its crack for later. (d) A LATER spend this turn (review 2026-12-04): a
+// breakpoint continuation (Exploration's extra drop, site 10) or main 2 could spend the float or ride the count (a
+// surge Fall). Either way the spend can be MOVED into the ritual's own segment (sorcery-speed casts are legal in any
+// main; nothing untaps or draws between the segments in this list, so the spend's other mana is still there): "ritual
+// + spend" is then one subset the walk holds, and it has the float as well -- so "ritual now, spend later" is
+// dominated, never the only route to a line. Feat's cap reads the same in both orders. So the dropped subset is never better: a sound
 // identity/dominance fold at EVERY budget (nothing becomes unfindable; USER 2026-10-01: collapse wasted search
 // unconditionally). The viewer (human play) and the MTG_UNPRUNED audit arm keep the full menu.
 bool StorageLandsProvider::PrunesRitualWithoutSpend() const
 {
     static const bool on = EnvOn("MTG_SL_RITUAL_SPEND_PRUNE", true);   // DEFAULT ON; =0 disables
-    return on && !DecisionUnpruned() && !HumanPlayActive();
+    return heurarm::Flag(heurarm::SL_RITUAL_SPEND_PRUNE, on) && !DecisionUnpruned() && !HumanPlayActive();
 }
 // THE PHANTOM RITUAL (TurnSolver SubsetRitualUnfundable). 2026-11-29 census, seed 50603 gi2: in the 1-ply leaf's turn-2
 // candidate lists (board: one Stomping Ground + the drop) 20 of 30 candidates were "Seething Song + Fall of the Titans"
@@ -71622,7 +71627,7 @@ bool StorageLandsProvider::PrunesRitualWithoutSpend() const
 bool StorageLandsProvider::PrunesUnfundableRitual() const
 {
     static const bool on = EnvOn("MTG_SL_RITUAL_PHANTOM_PRUNE", true);   // DEFAULT ON; =0 disables
-    return on && !DecisionUnpruned() && !HumanPlayActive();
+    return heurarm::Flag(heurarm::SL_RITUAL_PHANTOM_PRUNE, on) && !DecisionUnpruned() && !HumanPlayActive();
 }
 // THE NO-LAND FAMILY (DecisionProvider::NoLandPlanDominated, first user Shadowborn). With the turn's drop unspent and a
 // land in hand, "play no land" (alone and with casts) is dominated by the same plan with a land played, for every land
@@ -71633,10 +71638,23 @@ bool StorageLandsProvider::PrunesUnfundableRitual() const
 // choice (2 life or tapped) is its own plan axis on the land plan. Only the FIRST drop (lands_played_this_turn == 0),
 // as Shadowborn: an extra drop keeps the no-land family. The idle pass ("do nothing more") is appended and scored by
 // IdlePassMissing regardless (USER hard rule 2026-11-22), so this folds only the no-land plans that DO something.
+// SOUNDNESS REVIEW (2026-12-04). The coupling: from "land L played now" mimic any line of "L held" -- wherever the
+// held line plays L (a later drop, an Exploration drop, a Burgeoning put), the played line declines that drop or that
+// put (both optional), and the two states then coincide; until then they differ only by L on the battlefield (one more
+// untapped mana source a turn sooner, a battery banking sooner) against L in hand. Hand-held land readers checked
+// against cards.json: BURGEONING ("whenever an opponent plays a land, you MAY put a land card from your hand") fires on
+// the opponent's turn and only ever puts a land onto the battlefield later than playing it now would -- holding L for
+// it just wastes this turn's drop; EXPLORATION is an extra drop (same argument); EMRAKUL's extra turn brings its own
+// drop. Nothing reads hand size except the cleanup discard (a held land can only cost a discard). Nothing in the main
+// deck draws mid-turn, so the defer family's other job (play a land DRAWN later in the phase) has no input here, and
+// no card has landfall (LandOrderMatters false), so the "land after the casts" clones that copy the defer family are
+// never built for this deck. Life is not a resource here (the goldfish never attacks), so Stomping Ground's shock is
+// free. Sideboard cards (Villainous Wealth, Worldfire, Comet Storm, Sand Silos, Bottomless Vault, Saprazzan Cove,
+// Subterranean Hangar) do not change this: none reads a land in hand.
 bool StorageLandsProvider::NoLandPlanDominated(const GameState& s) const
 {
     static const bool on = EnvOn("MTG_SL_NO_LAND_FOLD", true);   // DEFAULT ON; =0 disables
-    if (!on || DecisionUnpruned() || HumanPlayActive()) { return false; }
+    if (!heurarm::Flag(heurarm::SL_NO_LAND_FOLD, on) || DecisionUnpruned() || HumanPlayActive()) { return false; }
     const Player& ap = s.players[static_cast<std::size_t>(s.active_player_index)];
     if (ap.lands_played_this_turn > 0) { return false; }
     for (const Card& c : ap.hand)
@@ -71647,6 +71665,26 @@ bool StorageLandsProvider::NoLandPlanDominated(const GameState& s) const
             && d->params.etb_replace_sacrifice_land_subtype.empty()) { return true; }
     }
     return false;
+}
+// THE TURN-1 LAND ORDER (reference s6 gi5, logs/storage-lands/s6-budget-miss.md). With nothing castable on turn 1, the
+// d5 b20 ladder's passes 1-2 score every land plan the same blind T7 (the greedy playout cannot find the storage kill),
+// and the tie goes to the greedy ranker's plan order: untapped first, so Gemstone Mine over Hollow Trees, which then
+// banks one counter fewer by T5 and the T5 kill is gone. MTG_SL_T1_TAPPED_FIRST opts the deck into the shared
+// idle-mana rule (LandPlay.cpp FirstDropManaWouldSitIdle; ExtraTurnsProvider's opt-in) on turn 1 only, and
+// MTG_SL_T1_STORAGE_FIRST then puts a storage battery first among the tapped lands (a depletion land or Tinder Farm
+// gains nothing from going down a turn early; a battery banks one more counter). Both are tie ORDERS: the search still
+// enumerates every land, so nothing is unfindable at any budget. They move play (a USER-owned heuristic default), so
+// both ship OFF until the USER rules on the held-out A/B.
+bool StorageLandsProvider::PreferIdleTappedFirstOpeningLand(const GameState& s) const
+{
+    static const bool on = EnvOn("MTG_SL_T1_TAPPED_FIRST", false);   // DEFAULT OFF pending the USER; =1 arms it
+    return heurarm::Flag(heurarm::SL_T1_TAPPED_FIRST, on) && s.turn_number == 1;
+}
+bool StorageLandsProvider::PreferOpeningTappedLand(const GameState& s, const CardDefinition& land) const
+{
+    (void)s;
+    static const bool on = EnvOn("MTG_SL_T1_STORAGE_FIRST", false);  // DEFAULT OFF pending the USER; =1 arms it
+    return heurarm::Flag(heurarm::SL_T1_STORAGE_FIRST, on) && land.params.storage_land;
 }
 static bool SbRitualAfterStoneOn()
 {

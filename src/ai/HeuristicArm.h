@@ -1182,6 +1182,11 @@ enum Slot : int
     CLERICS_WESTVALE_M2,      // MTG_CLERICS_WESTVALE_M2  Clerics: the restricted post-combat main (ClericsProvider) also opens while a Westvale Abbey activation is payable (untapped front face, {5} from other sources, and life >= 1 for the token or five creatures for the transform) and admits the Abbey's token tap and every transform variant -- "attack with everything, then sacrifice five that attacked". Main 1 keeps both activations (no prune). Default ON, PROVISIONAL -- main-1 vs main-2 is the USER's call; =0 closes the Westvale clause
     CLERICS_WELL_M2,          // MTG_CLERICS_WELL_M2  Clerics: the restricted post-combat main (ClericsProvider) also opens when Well of Lost Dreams drew a card in this turn's combat (GameState::cards_drawn_in_combat) and then admits every action -- the combat-drawn cards are new resources, the Sea Creatures Leviathan precedent. Default ON, PROVISIONAL -- main-1 vs main-2 is the USER's call; =0 closes the Well clause (combat-drawn cards wait for next turn)
     CLERICS_WATCHER_ORDER,    // MTG_CLERICS_WATCHER_ORDER  Clerics cast order: an enter-lifegain WATCHER (Soul Warden / Soul's Attendant / Auriok Champion: any_ or own_creature_enters_lifegain) casts BEFORE the other creatures (ClericsProvider::CastOrderRank, rank 9 < the generic creature tier 10) instead of tying with them and falling to plan order -- the collapsed canonical order otherwise casts Speaker of the Heavens before Auriok Champion and forfeits Champion's trigger on it (seed 50014: life 23 instead of 24, so the T4 post-combat Angel and the T5 kill are unfindable at any depth/budget). Default ON, PROVISIONAL -- the cast order is the USER's call; =0 -> the generic order (byte-identical to before)
+    SL_T1_TAPPED_FIRST,       // MTG_SL_T1_TAPPED_FIRST  Storage Lands: the turn-1 land drop prefers a TAPPED land while an untapped one's mana would sit idle (StorageLandsProvider::PreferIdleTappedFirstOpeningLand, the ExtraTurns opt-in). An ORDER only (the greedy ranker's tie order, which the search's equal-score root plans fall back to; every land is still enumerated, so nothing is unfindable at any budget). Reference s6 gi5: d5 b20 played T1 Gemstone Mine (a blind T7 tie at passes 1-2) and won T6; with Hollow Trees first, T5. Default OFF pending the USER (a play-heuristic default); =1 arms it
+    SL_T1_STORAGE_FIRST,      // MTG_SL_T1_STORAGE_FIRST  Storage Lands: under MTG_SL_T1_TAPPED_FIRST, a STORAGE land (storage_land) is ranked first among the tapped opening lands (StorageLandsProvider::PreferOpeningTappedLand): each turn a storage battery spends on the battlefield banks one more counter, while a depletion land / Tinder Farm gains nothing from going down early. ORDER only. Default OFF pending the USER; =1 arms it
+    SL_RITUAL_SPEND_PRUNE,    // MTG_SL_RITUAL_SPEND_PRUNE  Storage Lands: a ritual / Tinder Farm crack whose mana nothing in the subset spends is folded (StorageLandsProvider::PrunesRitualWithoutSpend). SOUND dominance fold; default ON; =0 is the before arm of its census
+    SL_RITUAL_PHANTOM_PRUNE,  // MTG_SL_RITUAL_PHANTOM_PRUNE  Storage Lands: a subset holding a ritual no order can cast is folded (StorageLandsProvider::PrunesUnfundableRitual). SOUND identity fold; default ON; =0 is the before arm
+    SL_NO_LAND_FOLD,          // MTG_SL_NO_LAND_FOLD  Storage Lands: the pre-main no-land plan family is folded while a land drop is open and a land is in hand (StorageLandsProvider::NoLandPlanDominated). SOUND dominance fold; default ON; =0 is the before arm
     COUNT
 };
 
@@ -2308,6 +2313,11 @@ inline const char* Name(int slot)
         "MTG_CLERICS_WESTVALE_M2",
         "MTG_CLERICS_WELL_M2",
         "MTG_CLERICS_WATCHER_ORDER",
+        "MTG_SL_T1_TAPPED_FIRST",
+        "MTG_SL_T1_STORAGE_FIRST",
+        "MTG_SL_RITUAL_SPEND_PRUNE",
+        "MTG_SL_RITUAL_PHANTOM_PRUNE",
+        "MTG_SL_NO_LAND_FOLD",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

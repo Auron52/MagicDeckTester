@@ -634,6 +634,13 @@ static GreedyLandPick GreedyLandRank(const GameState& state, const Card* top, bo
         // every deck without a play-from-top permanent, which leaves the walk exactly as it was.
         const int first = (top != nullptr && top_first) ? -1 : 0;
         const int last  = (top != nullptr && !top_first) ? n : n - 1;
+        // PROVIDER-PREFERRED TAPPED OPENING LAND (DecisionProvider::PreferOpeningTappedLand; Storage Lands): inside a
+        // TAPPED pass of the tapped-first order only, a first scan takes just the lands the provider prefers, then the
+        // ordinary scan. An order inside the pass (the multi-colour preference is untouched); absent the tapped-first
+        // order, or with the hook false for every candidate, the walk returns exactly what it did before.
+        const bool pref_scan = idle_first_drop && !want_untapped;
+        for (int pref = pref_scan ? 0 : 1; pref < 2; ++pref)
+        {
         for (int k = first; k <= last; ++k)
         {
             const bool is_top = (k < 0 || k >= n);
@@ -673,7 +680,9 @@ static GreedyLandPick GreedyLandRank(const GameState& state, const Card* top, bo
             if (want_untapped && is_tapped)   { continue; }
             if (!want_untapped && !is_tapped) { continue; }
             if (want_multi && !is_multi)      { continue; }
+            if (pref == 0 && !ResolveProvider(state).PreferOpeningTappedLand(state, *def)) { continue; }
             return GreedyLandPick{ i, is_top };
+        }
         }
         }
     }

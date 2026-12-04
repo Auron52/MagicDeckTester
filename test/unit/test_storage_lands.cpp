@@ -5,6 +5,8 @@
 #include <doctest/doctest.h>
 #include "ai/AIEngine.h"
 #include "ai/DecisionProviders.h"
+#include "ai/HeuristicArm.h"
+#include "ai/LandPlay.h"
 #include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
@@ -961,6 +963,13 @@ TEST_CASE("storage lands: a ritual or Tinder Farm crack that nothing spends is f
 {
     SearchedSL sp;
     static const StorageLandsProvider prov;
+    // Isolate the SPEND fold: Hollow Trees is in hand with the drop open, so the no-land family fold would also act.
+    struct NoLandOff
+    {
+        std::int8_t v = heurarm::t_arm[heurarm::SL_NO_LAND_FOLD];
+        NoLandOff() { heurarm::t_arm[heurarm::SL_NO_LAND_FOLD] = 0; }
+        ~NoLandOff() { heurarm::t_arm[heurarm::SL_NO_LAND_FOLD] = v; }
+    } nolandoff;
     auto census = [](bool provider)
     {
         GameState s; s.active_player_index = 0; s.turn_number = 2; s.players[1].life = 20;
@@ -1063,7 +1072,12 @@ TEST_CASE("storage lands: with a land in hand the no-land cast plans are folded;
         s.players[0].hand = { SLCard("Hollow Trees", 20), SLCard("Drop of Honey", 21), SLCard("Exploration", 22) };
         for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
         int noland_casts = 0, land_drop = 0, land_expl = 0;
-        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+        const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+        // "Do nothing" (no land, no cast) survives the fold: either it is still enumerated or the hosts append it.
+        bool pass = TurnSolver::HoldPassAppendedForTest(s, plans);
+        for (const TurnSolver::Plan& p : plans) { if (p.land_to_play.empty() && p.actions.empty()) { pass = true; } }
+        CHECK(pass);
+        for (const TurnSolver::Plan& p : plans)
         {
             if (p.land_to_play.empty() && !p.actions.empty()) { ++noland_casts; }
             if (!p.land_to_play.empty() && SLCasts(p, "Drop of Honey")) { ++land_drop; }
@@ -1078,4 +1092,35 @@ TEST_CASE("storage lands: with a land in hand the no-land cast plans are folded;
     CHECK(sl[2] == generic[2]);
     CHECK(sl[1] > 0);
     CHECK(sl[2] > 0);
+}
+
+// THE TURN-1 LAND ORDER (MTG_SL_T1_TAPPED_FIRST / MTG_SL_T1_STORAGE_FIRST; reference s6 gi5, 2026-12-04). Nothing castable
+// on turn 1: the ranker's untapped-first order plays Gemstone Mine; the tapped-first opt-in plays the first tapped land
+// in hand (Tinder Farm here); with storage-first on top, the storage battery (Hollow Trees). Both default OFF.
+TEST_CASE("storage lands: the turn-1 land order -- untapped by default, tapped-first, then the storage battery first")
+{
+    static const StorageLandsProvider prov;
+    struct ArmGuard
+    {
+        std::int8_t a, b;
+        ArmGuard() : a(heurarm::t_arm[heurarm::SL_T1_TAPPED_FIRST]), b(heurarm::t_arm[heurarm::SL_T1_STORAGE_FIRST]) {}
+        ~ArmGuard() { heurarm::t_arm[heurarm::SL_T1_TAPPED_FIRST] = a; heurarm::t_arm[heurarm::SL_T1_STORAGE_FIRST] = b; }
+    } guard;
+    auto pick = [](int turn, int tapped_first, int storage_first)
+    {
+        heurarm::t_arm[heurarm::SL_T1_TAPPED_FIRST]  = static_cast<std::int8_t>(tapped_first);
+        heurarm::t_arm[heurarm::SL_T1_STORAGE_FIRST] = static_cast<std::int8_t>(storage_first);
+        GameState s; s.active_player_index = 0; s.turn_number = turn; s.players[1].life = 20;
+        s.m_provider = &prov;
+        s.players[0].hand = { SLCard("Gemstone Mine", 20), SLCard("Tinder Farm", 21), SLCard("Hollow Trees", 22),
+                              SLCard("Seething Song", 23) };
+        const int i = GreedyLandChoiceIndex(s);
+        REQUIRE(i >= 0);
+        return std::string(s.players[0].hand[static_cast<std::size_t>(i)].m_name.c_str());
+    };
+    CHECK(pick(1, 0, 0) == "Gemstone Mine");
+    CHECK(pick(1, 0, 1) == "Gemstone Mine");   // storage-first only orders WITHIN the tapped-first order
+    CHECK(pick(1, 1, 0) == "Tinder Farm");
+    CHECK(pick(1, 1, 1) == "Hollow Trees");
+    CHECK(pick(2, 1, 1) == "Gemstone Mine");   // turn 1 only
 }
