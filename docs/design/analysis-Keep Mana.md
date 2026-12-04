@@ -453,3 +453,15 @@ human play and `MTG_UNPRUNED=fetch` still offer the battlefield hold and every t
     at b10 -- budget dilution in the unpruned arm.
   A fetch-only arm (`MTG_UNPRUNE=fetch`) is running to isolate the hold (`build/scratch/keepmana/fetchab/fo.*`).
   No line that needs the hold appeared. Verdict: crack-on-play stays (reviewed answer for this list).
+
+## 5c2 -- horizon-honest tie-break (2026-12-04, parent; Release 25d043b6e; REDUCED sample)
+`MTG_PGO=0 MTG_BOTTOM_ROLLOUTS=0 scripts/leaf_tiebreak_check.py --blocks 4 --games 300 --threads 3` (play settings
+resolve to d5 b20, provider KeepMana). REDUCED from the default 12 x 1000 (~50 h on 2-3 cores with bottom-trial
+games), and bottom trials off on BOTH arms (same kept hands; the tie-break's effect on the bottom choice is not
+measured). Output `logs/keepmana/tiebreak_nobr.txt`, per-game `logs/leaf_tiebreak/keepmana_nobr.out`.
+- Gate 1 (aggregate): **KEEP THE DEFAULT (ON)** -- net -8 turns over 1200 paired (13 worse, 20 better), both halves
+  -4; binding 2.75% of games. 11 of the 20 better games are unwon -> T8 (or T7) rescues: the opponent-life grade
+  steers hopeless rollouts toward damage that finishes on the last turn. The known failure mode (stored mana priced
+  at zero) does not dominate here.
+- Gate 2 (per game, unlimited budget at d5): the 13 worse games, incl. the one win -> unwon (s1000000 gi50, T8 ->
+  unwon), re-run with the tie-break ON at `--depth 5 --budget-ms 0` (`build/scratch/keepmana/tb_b0/`) -- PENDING.
