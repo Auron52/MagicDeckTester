@@ -1,5 +1,33 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Overmaster-before-Ponder order on the visible Song/Feat board (2026-12-04):**
+Source commit **`164d5fe87`**, `src` tree
+`b1b810b781ab905305198792a0f74f3fefbea4f8`, on branch
+`wip/wf-ponder-mistrise-feat-payment` after the Feat skip below.
+Default-on `MTG_WF_OVERMASTER_BEFORE_PONDER_ORDER` adds the missing
+Overmaster→Ponder sibling only on the exact ready Vents + charged Bazaar
++ Mistrise board with visible Song, Feat, Worldfire, and Brainstorm.
+Seed `30195741` T5 goes **2→0** APPLY-DROP-ORDER with plans **173→176**
+and no gap/cap. Source-matched PGO is stamped to the tree above.
+Same-binary fitted games 191000–195999 moved **48→46**: exactly the two
+seed `30195741` T5 flags removed, zero added, with identical shipped
+play at average **4.2158**, digest `0ee8e8ef7670fee9`, **117589921**
+search units in both arms. Independent 186000–190999 games stayed
+**67→67** with byte-identical actionable signatures, zero gaps/caps,
+and identical shipped play at average **4.2358**, digest
+`89c3200830fb365e`, **118674198** units in both arms. Oracle-on/off
+shipped play was byte-identical in all four arms. Reports:
+`logs/mana_oracle/codex-wf-op-order-{fit,holdout}-{off,on}-20261204/report.md`.
+The combined-source pooled `--both` gate completed **705 jobs** in
+**20m29s**: smoke **271 passed, zero failed**, regression **412 passed,
+22 known failed, zero new**. All 22 FAIL lines match the prior
+validated gate byte-for-byte. Strict replay of **1032** references had
+zero drift, divergence, enum gap, or contract failure; **696** scenarios
+passed. `test/check_gt_logs.py` found 1574 consistent entries. Log:
+`build/scratch/wf-feat-op-combined-regression.out`. The combined batch
+is ready for the next queue-head rebase, reference scan, target-limited
+Release build, and standalone smoke before landing.
+
 **Bloom-blue Ponder skip on the visible Feat board (2026-12-04):**
 Branch `wip/wf-ponder-mistrise-feat-payment`, source commit
 **`9e0a75175`**, `src` tree `0f7cb756015ed8b4ebbbf842b31f485707e009ef`.
