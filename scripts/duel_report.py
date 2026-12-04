@@ -583,9 +583,18 @@ def report(a):
     resid = [y[i] - pb[i] for i in range(len(y))]
     L.append("* per-pair residual sd of the cheap score %.3f (a Bernoulli duel outcome: %.3f); held-out pairs %d"
              % (sd(resid), math.sqrt(base_rate * (1 - base_rate)), len(y)))
-    L.append("* the cheap score per EE game is an EXPECTATION over the whole gauntlet (no per-game duel noise): its "
-             "se over n EE games is sd(score)/sqrt(n) = %.3f/sqrt(n); the duel needs ~%d duels (13 decks x ~%d) per EE game "
-             "to reach the same per-game precision as the score's model error" % (sd(sc), 13, 1))
+    # Model error per EE game, net of the duel's own Bernoulli noise: E[(S_g - D_g)^2] = model_var + E[p(1-p)/n_g].
+    noise = mean(du[i] * (1 - du[i]) / max(1, len(by_g[gs[i]]) - 1) for i in range(len(gs)))
+    for label, pred in (("cheap score", sc), ("control mode", cm)):
+        mse = mean((x - z) ** 2 for x, z in zip(pred, du))
+        mvar = max(0.0, mse - noise)
+        n_eq = base_rate * (1 - base_rate) / mvar if mvar > 0 else float("inf")
+        L.append("* %s per EE game: MSE vs the duel share %.4f, of which duel sampling noise ~%.4f -> model error sd "
+                 "%.3f; a duel estimate matches that precision with ~%.0f duels per EE game"
+                 % (label, mse, noise, math.sqrt(mvar), n_eq))
+    L.append("* a mulligan generator scores each candidate hand by S_g (no duel): its se over n hands is the score's "
+             "own spread, sd(S_g) = %.3f over EE games, / sqrt(n); the duel route needs ~n_eq duels per hand for the "
+             "same per-hand precision." % sd(sc))
     if a.json:
         json.dump({"rows": [{k: v for k, v in r.items() if not k.endswith("_d")} for r in rows],
                    "per_deck": {d: {k: v for k, v in c.items()} for d, c in per_deck.items()},
