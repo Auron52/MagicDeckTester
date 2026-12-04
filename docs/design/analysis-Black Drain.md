@@ -127,6 +127,23 @@ Worktree: `.claude/worktrees/black-drain` (`wip/black-drain`), started 2026-12-0
     Thoughtseize / Hymn / Tourach faithful; Thirst at our Liliana now pruned by the removal prune; rebound Vapors
     beyond the horizon targets the opponent).
 
+- 2026-12-04 ~18:00 UTC CHECKPOINT (supersedes earlier ones; resume here):
+  * On `wip/black-drain` (unpushed): 879b7ef9b removal prune; ec9a26a29 Exquisite Blood full wiring (from wip/bd-blood
+    59ca9ff8c); f61a98b9f Vapors also admitted with Divinity of Pride ours below 25 (root cause of 2 prune persists);
+    bbdfc4516 discard BUCKET policy (`MTG_BLACKDRAIN_BUCKET_DISCARD`, default ON pending USER approval; root cause of
+    the other 2 persists); cherry-picked cast order rev 4 from wip/bd-castorder 1ec2c8b06 (`MTG_BLACKDRAIN_CAST_ORDER`,
+    default ON, USER-approved order; gaps in `docs/design/blackdrain-cast-order-2026-12-04.md` "Implementation":
+    abilities cannot interleave with casts inside a plan, so they order among the trailing activations).
+  * Toxic Deluge: wip/bd-deluge a3262ee03 (+ a158944cc handoff); verification agent running in that worktree
+    (Cyclone byte-identical in games and equivalence discovery so far). Cherry-pick its src commits when done.
+  * NEXT: (1) full unit after the cast-order cherry-pick; (2) integrate Deluge; (3) ONE pooled held-out A/B, arms
+    innermost: all-ON vs prune=0 vs discard=0 vs cast-order=0, std 7300001+ / 2HG 7800001+ (manifest builder
+    `build/scratch/bd-ab/mk_manifest.py`, report `pair_report.py WINS ARM_A ARM_B 8`), then d8 b0 recovery of every
+    slower game; REPORT to the USER; (4) 5b read-out; (5) re-accept Black Drain smoke/regression/overnight GT
+    (deck-scoped); (6) verify_deck.py --write-ledger; (7) push queue landing + Windows CI; (8) Stage 6 report.
+  * OPEN USER QUESTIONS: 5i discard draft approval (as built, with group 4 tightened) + Liliana above or below the
+    threats. ANSWERED: agent defaults approved ("2. Yes, that sounds fine to me.").
+
 ## Deck
 
 60 cards, mono-black: 23 Swamp, 4 Dark Ritual, 1 Sol Ring; 3 Geralf's Messenger, 4 Gray Merchant of
