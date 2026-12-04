@@ -96147,13 +96147,17 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             && plan.actions[1].card_name == "Brainstorm")
         {
             bool needle = false, blue_source = false;
+            int ready_sources = 0;
             for (const Permanent& q : state.battlefield)
             {
                 if (q.controller_index != state.active_player_index || q.tapped || q.def_absent) { continue; }
+                ++ready_sources;
                 needle |= q.card.m_name == "Sandstone Needle";
                 blue_source |= q.card.m_name == "Lotus Bloom" || q.card.m_name == "Saprazzan Skerry";
             }
-            if (needle && blue_source)
+            // A third ready source changes later tutor/cantrip payments; the
+            // fitted scan added misses on those larger boards.
+            if (ready_sources == 2 && needle && blue_source)
             {
                 wf_brainstorm_ponder_variant = plan;
                 std::swap(wf_brainstorm_ponder_variant->actions[0], wf_brainstorm_ponder_variant->actions[1]);
