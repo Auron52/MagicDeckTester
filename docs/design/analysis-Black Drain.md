@@ -405,7 +405,16 @@ all-ON means: std 5.8608, 2HG 6.2240.
   for kill spells (*"True, killing Geralfs may be a real play to consider."*) was not applied to the sweep, which was
   implemented after it. AMENDED: `MTG_BLACKDRAIN_DELUGE_UNDYING` (default ON, pending the USER) offers Deluge with
   an own counterless undying creature. Re-measure on fresh seeds 7500001+ / 8000001+ (arms on / strict / noprune):
-  `build/scratch/bd-ab/deluge/`.
+  `build/scratch/bd-ab/deluge/`. **Result (tree dffadd36e, fresh seeds 7500001+ / 8000001+, 5,500 games per arm):**
+
+  | arm vs amended prune (on) | std n=4000 | 2HG n=1500 |
+  |---|---|---|
+  | strict Deluge rule (`MTG_BLACKDRAIN_DELUGE_UNDYING=0`) | +0.0097 (se 0.0016); on faster 39 / slower **0** | +0.0060 (se 0.0020); 9 / 0 |
+  | prune off (`MTG_BLACKDRAIN_REMOVAL_PRUNE=0`) | +0.0013 (se 0.0007); on faster 6 / slower **1** | +0.0027 (se 0.0013); 4 / 0 |
+
+  on means: std 5.8030, 2HG 6.2280. The amended prune is now FASTER than no prune in both formats. The one slower
+  game (7511039 gi38, T6 vs T5) PERSISTS at d8 b0 (T6). ON casts Ritual + Vito on T2; OFF holds, casts Vito T3 and
+  Bloodchief's Thirst at the opponent's 1/1 in T4 main 2, and wins T5. Root cause: agent running.
 
 ## Approved deferrals
 
