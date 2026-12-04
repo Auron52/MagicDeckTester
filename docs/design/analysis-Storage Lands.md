@@ -398,6 +398,35 @@ Open USER questions (surfaced, not blocking): D1 storage all-or-nothing burst (p
 moves Dragonstorm/Worldfire); D2-D5 sign-off; stale Bazaar/Hold bracket notes claiming a partial burst; 5i discard
 bucket policy approval (draft above).
 
+## RESUME 2026-12-04 -- partial burst + selection + Fall targets (branch wip/storage-lands-burst-resume)
+
+Cherry-picked onto origin 86685e82e: 9144d435a (partial burst + least-waste selection, D1), 0f35bd7f1 (Fall of the
+Titans target sets, D4; ledger conflict resolved keeping origin's USER-ruling block and the branch's resolved D1),
+e1ede5085 (USER selection order, StorageSelectKey). First compile since 0a02001fe.
+
+- **Build fix (70d0f3321).** On this base `sizeof(Permanent)` grew 336 -> 344 (oil_counters / time_counters had taken
+  the pad bytes the paused branch used). `storage_phase_base` (int16) stays in the hole after oil_counters; the
+  phase's library-size record moved to `GameState::storage_base_lib` (one byte in the hole after
+  deck_spell_major_color; it was identical on every permanent anyway). Sizes unchanged (336 / 1800).
+- **Unit.** All partial-burst tests pass, including BOTH USER selection examples in both payers: {4,2,1} need 3 ->
+  the 4 alone (next turn 1,3,2), and {4,3,2,1} need 3 -> the 3 (per-cast payer AND whole-turn prepay, rollout ==
+  executor). The pre-D4 2HG Fall test expected the declared-count model (`crackle_targets == 1`); updated to the pin
+  model (face + second head, 2X).
+- **SEARCHED vs HEURISTIC verdict.** (1) The burst AMOUNT is not a choice the engine makes: a storage tap still floats
+  every counter, and at the mana boundary the unspent float of that colour goes back on ONE storage land (USER: "only
+  1 storage land"), gated on the library not having moved. That is a sound dominance fold (the same mana is spent this
+  phase; counters that would be lost are kept), identical in both worlds -- no in-window greedy. (2) WHICH storage lands
+  pay is decided by the MANA PAYER (StorageFitAfter per cast, BatchPrepayMainCasts' subset rungs), ordered by the
+  USER's StorageSelectKey -- the standing mana-payment exemption, not a search-window pick; the search still branches on
+  whether a storage land is spent at all (plan choice; the payer holds storage whenever the bill is payable without).
+  (3) Fall's target set: engine enumerates, StorageLandsProvider prunes (provider ORDER/PRUNE) -- but see the defect.
+- **DEFECT (open): Fall of the Titans' target sets do not reach the plan list.** `EnumerateMainPlans` /
+  `EnumerateMainPlansExhaustive` return ONE target set per X (the first / most damaging: face in one head, face +
+  second head in 2HG), even with MTG_UNPRUNED=1 and with the Generic provider -- so the USER's "face + an opponent
+  creature" line (D4) is not findable. CollectActions' expansion runs (the surviving pin carries crackle_targets -1),
+  so a later candidate/plan fold drops the other sets; not located yet. Test "fall of the titans: face + an opponent
+  creature, rollout and executor agree" FAILS on it (left failing on purpose).
+
 <!-- verify_deck:begin (generated -- do not edit inside) -->
 ## Last verification (2026-11-29)
 

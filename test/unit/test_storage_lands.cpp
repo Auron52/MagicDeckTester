@@ -400,8 +400,12 @@ TEST_CASE("Fall of the Titans: in 2HG the second target is the second head (2X i
         {
             if (a.kind != Action::Kind::CastFromHand || a.card_name.str() != "Fall of the Titans") { continue; }
             if (a.chosen_x != 3) { continue; }
+            // D4 (USER 2026-11-29): the target SET rides tutor_target as a fixed-burn pin (XBurnTargetSets); the
+            // declared count is unused (-1). The face + second-head set deals 2X into the team pool.
+            FixedBurnPin pin;
+            if (!DecodeFixedBurnPin(a.tutor_target.str(), pin) || pin.first != 0 || pin.second != kXBurnHead2) { continue; }
             found = true;
-            CHECK(a.crackle_targets == 1);     // the declared extra target: head 2
+            CHECK(a.crackle_targets == -1);
             CHECK(a.direct_damage == 6);
             GameState roll = s;
             TurnSolver::ApplyPlan(roll, pl, true);
