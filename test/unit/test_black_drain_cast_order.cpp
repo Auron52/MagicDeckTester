@@ -109,7 +109,7 @@ TEST_CASE("Black Drain cast order: one rank per card, in the USER's order, name 
     // Spec items 3..28 (main 1 then main 2); each strictly after the one before.
     const std::vector<std::string> order = {
         "Dark Ritual", "Sol Ring", "Sanguine Bond", "Vito, Thorn of the Dusk Rose", "Exquisite Blood",
-        "Tourach, Dread Cantor", "Hymn to Tourach", "Thoughtseize", "Phyrexian Arena", "Liliana of the Dark Realms",
+        "Tourach, Dread Cantor", "Thoughtseize", "Hymn to Tourach", "Phyrexian Arena", "Liliana of the Dark Realms",
         "Vampire Nighthawk", "Divinity of Pride", "Phyrexian Obliterator", "Geralf's Messenger", "Massacre Wurm",
         "Gray Merchant of Asphodel", "Go for the Throat", "Doom Blade", "Bloodchief's Thirst", "Consuming Vapors",
         "Toxic Deluge" };

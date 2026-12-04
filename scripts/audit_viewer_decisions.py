@@ -2617,7 +2617,8 @@ STATE_GATED_TYPES = {
         "The forward sweep's games aim it at the opponent. Pinned by test/unit/test_black_drain_removal.cpp "
         "'Consuming Vapors on ourselves in human play: the sacrifice choice is surfaced with every creature' and "
         "the --verify-card protocol run (seed 75000 gi 11: free_cast + sacrifice) in docs/design/analysis-Black "
-        "Drain.md 5h. USER sign-off requested 2026-12-04.",
+        "Drain.md 5h. USER confirmed 2026-12-04: 'There is no choice after we have targeted ourselves unless we "
+        "have mulitple creatures.'",
 }
 
 

@@ -29438,7 +29438,7 @@ static bool BlackDrainLifegainPayoffAvailable(const GameState& s, int me)
     return false;
 }
 
-// An EDICT SET-UP (MTG_BLACKDRAIN_EDICT_SETUP, default ON pending the USER): Consuming Vapors makes the opponent
+// An EDICT SET-UP (MTG_BLACKDRAIN_EDICT_SETUP, default ON, USER approved 2026-12-04): Consuming Vapors makes the opponent
 // sacrifice its LOWEST-toughness creature (SpellEffects.h ResolveTargetPlayerSacrificeCreature, "of their choice"), so
 // killing a small opponent creature first moves the edict onto a bigger one -- with a life-gain payoff that is more
 // gain and (Vito / Bond) more drain. The USER's ruling prunes killing the opponent's creatures "unless there is an
@@ -29742,8 +29742,8 @@ bool BlackDrainProvider::CleanupDiscardShedStable() const
 //    60     6 Vito, Thorn of the Dusk Rose         lifegain_target_opp_loses_that_much, creature
 //    70     7 Exquisite Blood                      opp_loses_life_gain_that_much
 //    80     8 Tourach, Dread Cantor (kicked too)   opponent_discard_plus_counters
-//    90     9 Hymn to Tourach                      discard_target_player_random
-//   100    10 Thoughtseize                         discard_target_player_chosen_nonland
+//    90     9 Thoughtseize                         discard_target_player_chosen_nonland   (revision 5, USER
+//   100    10 Hymn to Tourach                      discard_target_player_random            2026-12-04: before Hymn)
 //   110    11 Phyrexian Arena                      upkeep_draw
 //   120    12 Liliana of the Dark Realms (cast)    loyalty_abilities
 //   [act] 13 Liliana +1, 14 Liliana -3 +X          trailing pass
@@ -29812,8 +29812,8 @@ int BlackDrainOrderRank(const CardDefinition& def)
     if (p.lifegain_target_opp_loses_that_much)                   { return creature ? 60 : 50; }
     if (p.opp_loses_life_gain_that_much)                         { return 70; }
     if (p.opponent_discard_plus_counters > 0)                    { return 80; }
-    if (p.discard_target_player_random > 0)                      { return 90; }
-    if (p.discard_target_player_chosen_nonland > 0)              { return 100; }
+    if (p.discard_target_player_chosen_nonland > 0)              { return 90; }    // Thoughtseize before Hymn (rev 5):
+    if (p.discard_target_player_random > 0)                      { return 100; }   // Hymn first can strand it on lands
     if (p.upkeep_draw > 0)                                       { return 110; }
     if (!p.loyalty_abilities.empty())                            { return 120; }
     if (p.life_threshold_pump_life > 0)                          { return 160; }
@@ -29907,8 +29907,8 @@ const char* BlackDrainProvider::CastOrderTierName(int rank) const
         case 60:  return "6 VITO: the same watcher on a body";
         case 70:  return "7 EXQUISITE BLOOD: watcher -- every later opponent loss gains us life (the loop with Bond / Vito)";
         case 80:  return "8 TOURACH (kicked when affordable): watcher -- every later opponent discard adds a counter";
-        case 90:  return "9 HYMN TO TOURACH: feeds Tourach";
-        case 100: return "10 THOUGHTSEIZE: feeds Tourach";
+        case 90:  return "9 THOUGHTSEIZE: feeds Tourach";
+        case 100: return "10 HYMN TO TOURACH: feeds Tourach";
         case 110: return "11 PHYREXIAN ARENA: order-free; {B}{B} devotion before Gray Merchant";
         case 120: return "12 LILIANA (cast): {B}{B} devotion before Gray Merchant (+1 / -3 +X, 13-14: activations, trailing pass)";
         case 150: return "15 VAMPIRE NIGHTHAWK: order-free body; devotion";

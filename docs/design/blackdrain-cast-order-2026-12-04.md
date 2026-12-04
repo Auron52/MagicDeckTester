@@ -37,8 +37,13 @@ alternatives for one Liliana.
 6. Vito, Thorn of the Dusk Rose -- the same watcher on a body.
 7. Exquisite Blood -- watcher: every opponent life loss after it gains us life. With Bond or Vito out, that is the loop.
 8. Tourach, Dread Cantor (kicked when affordable) -- watcher: every opponent discard after it adds a counter; a kicked Tourach's own ETB discard counts.
-9. Hymn to Tourach -- feeds Tourach.
-10. Thoughtseize -- feeds Tourach.
+9. Thoughtseize -- feeds Tourach. (Revision 5: before Hymn.)
+10. Hymn to Tourach -- feeds Tourach.
+
+USER on revision 4 (2026-12-04, verbatim): *"Thoughtseize should be ahead of Hymn."* -> revision 5. Why: Hymn's two
+random discards can leave the opponent holding only lands, and Thoughtseize (nonland) then takes nothing, so Tourach
+gets one counter fewer; Thoughtseize first never discards fewer cards. Found as the one GT persist of rev 4 (2HG
+overnight s7007 gi23, T5 -> T6, persists at d8 b0, recovers with the order off).
 11. Phyrexian Arena -- order-free (an upkeep trigger); {B}{B} devotion before Gray Merchant.
 12. Liliana of the Dark Realms (cast) -- {B}{B} devotion before Gray Merchant.
 13. Liliana +1 (Swamp to hand) -- any Liliana that has not activated this turn. Its position is fine even when the land drop is unused: putting the Swamp in hand opens a BREAKPOINT, so the search re-solves with it and can still play it (USER 2026-12-04: "The +1 position was fine, because getting the card opens a breakpoint.").

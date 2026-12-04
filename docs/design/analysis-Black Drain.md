@@ -152,6 +152,9 @@ Worktree: `.claude/worktrees/black-drain` (`wip/black-drain`), started 2026-12-0
     (2) the three prune amendments (Divinity Vapors, Deluge undying, edict set-up), default ON pending; (3) discard
     buckets as built + Liliana above/below the threats; (4) Consuming Vapors as a state-gated viewer type.
   * NEXT: Stage 6 report; on USER answers, adjust levers / order, A/B if needed, re-accept Black Drain GT.
+  * USER answered (see "USER rulings on the four open questions"): cast order rev 5 (Thoughtseize first),
+    amendments approved, viewer entry confirmed; discard buckets + Liliana placement still OPEN. NEXT: rebuild, unit,
+    re-accept Black Drain GT (smoke/regression/overnight, deck-scoped), land, restart the viewer on the primary.
 
 ## Deck
 
@@ -392,6 +395,22 @@ Built: `MTG_BLACKDRAIN_REMOVAL_PRUNE` (heurarm slot, DEFAULT ON per the ruling; 
     casts Consuming Vapors at the opponent to cross Divinity's 25-life threshold (gi85: 24 -> 26, Divinity 8/8, T6;
     gi38: +1 then the rebound +6 -> 27, T6). ON has no pre-combat life gain (gi85) or sends Vapors at its own
     Messenger (gi38, +2 -> 23). Forced under ON, Vapors at the opponent wins T6 in both.
+
+## USER rulings on the four open questions (2026-12-04, verbatim)
+
+*"1.  Thoughtseize should be ahead of Hymn. 2 Yes, those are all fine. 3. I need to see the discard buckets. 4. There
+is no choice after we have targeted ourselves unless we have mulitple creatures."* Then: *"We need to get everything
+landed and running in the viewer."* and *"Though I would also like to see the discard buckets briefly."*
+
+1. Cast order -> revision 5: Thoughtseize (rank 90) before Hymn to Tourach (rank 100). Fixes the rev-4 GT persist
+   (2HG overnight s7007 gi23). Re-accept of the Black Drain GT follows.
+2. The three prune amendments (Divinity Vapors, MTG_BLACKDRAIN_DELUGE_UNDYING, MTG_BLACKDRAIN_EDICT_SETUP) APPROVED;
+   default ON stands.
+3. Discard buckets shown to the USER (tier table, 5i); approval and the Liliana placement still OPEN; default ON
+   stands until answered.
+4. Consuming Vapors' `sacrifice` as a STATE-GATED viewer type: the USER's statement is exactly the gate the entry
+   encodes (a choice only when it targets us with two or more of our creatures) -> recorded as confirmed in
+   scripts/audit_viewer_decisions.py.
 
 ## USER: agent defaults approved (2026-12-04)
 
