@@ -8024,6 +8024,34 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             // every other mode (never read). Lockstep twin in the other world.
             const bool sac_named = a.ability_mode == Action::AbilityMode::SacNamedTutorPut;
             const bool tap_tutor = a.ability_mode == Action::AbilityMode::TapTutorPut;
+            // MTG_EYE_TUTOR_TRACE (diagnostic only, play-neutral: it reads, never writes): one line per EXECUTED
+            // tutor-put activation of the real game (g_real_resolution) -- the job, seed, turn, the target the search
+            // took, and the provider's menu recomputed on the live state (Keep Mana's Eye exception: menu of 2).
+            if (tap_tutor && g_real_resolution && a.def != nullptr)
+            {
+                static const bool s_eye_trace = EnvOn("MTG_EYE_TUTOR_TRACE");
+                if (s_eye_trace)
+                {
+                    std::vector<std::string> menu;
+                    std::set<std::string> seen_n;
+                    for (const Card& lc : state.players[state.active_player_index].library)
+                    {
+                        const CardDefinition* ld = CardDatabase::Instance().LookupCached(lc);
+                        if (TapTutorPutLibraryCandidate(a.def->params, ld ? ld->card : lc)
+                            && seen_n.insert(lc.m_name.str()).second)
+                        { menu.push_back(lc.m_name.str()); }
+                    }
+                    const bool narrowed = ResolveProvider(state).TapTutorPutCandidates(state, *a.def, menu);
+                    std::string ms;
+                    for (const std::string& n : menu) { ms += (ms.empty() ? "" : "|") + n; }
+                    std::fprintf(stderr, "[eyetrace] job=%s seed=%llu T=%d probe=%d pool=%d target=%s narrowed=%d"
+                                         " menu_n=%zu menu=%s\n",
+                                 heurarm::t_job_name ? heurarm::t_job_name : "-",
+                                 static_cast<unsigned long long>(state.game_seed), state.turn_number,
+                                 turncensus::t_probe, AvailableManaPool(state).Total(), a.tutor_target.str().c_str(),
+                                 narrowed ? 1 : 0, menu.size(), ms.c_str());
+                }
+            }
             // Sterling Grove's searched tutor candidate (SacTutorTop) rides the same target slot. Twin in the other world.
             const bool sac_tutor_top = a.ability_mode == Action::AbilityMode::SacTutorTop;
             const SacNamedPinScope _sac_named_pin(sac_named ? a.sac_victim_id : 0,

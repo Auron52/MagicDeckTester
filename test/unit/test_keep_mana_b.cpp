@@ -7,6 +7,7 @@
 
 #include "ai/AIEngine.h"
 #include "ai/DecisionProviders.h"
+#include "ai/HeuristicArm.h"
 #include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
@@ -166,6 +167,14 @@ TEST_CASE("Keep Mana B: Eye of Ugin -- colorless Eldrazi spells cost {2} less (g
 
 TEST_CASE("Keep Mana B: Eye of Ugin's tutor -- every colorless creature name + fail-to-find; to HAND; shuffles")
 {
+    // The ENGINE's full menu: the USER's Eye prune (KeepManaProvider, MTG_KEEPMANA_EYE_PRUNE, default ON) is pinned
+    // off for this case; its own cases are in test_keep_mana_search_prunes.cpp. One check below runs it ON.
+    struct EyePruneOff
+    {
+        heurarm::Arm saved = heurarm::t_arm;
+        EyePruneOff() { heurarm::t_arm[heurarm::KEEPMANA_EYE_PRUNE] = 0; }
+        ~EyePruneOff() { heurarm::t_arm = saved; }
+    } eye_prune_off;
     GameState s = KBase(5);
     const int eye = 10;
     KPut(s, kEye, eye);
@@ -183,6 +192,11 @@ TEST_CASE("Keep Mana B: Eye of Ugin's tutor -- every colorless creature name + f
         return w;
     }();
     CHECK(EyeTargets(s) == want);
+    {   // The prune ON: Emrakul alone (no mana left after the {7}, so the cast exception cannot fire).
+        heurarm::t_arm[heurarm::KEEPMANA_EYE_PRUNE] = 1;
+        CHECK(EyeTargets(s) == std::vector<std::string>{ kEmrakul });
+        heurarm::t_arm[heurarm::KEEPMANA_EYE_PRUNE] = 0;
+    }
     // Not enough mana ({7}): no activation.
     {
         GameState poor = s;
