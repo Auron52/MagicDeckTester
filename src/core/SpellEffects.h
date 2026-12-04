@@ -26047,6 +26047,42 @@ inline std::vector<ManaCost> MadnessCostsFor(const GameState& state, int owner, 
 
 inline DiscardDest DiscardCardFromHandImpl(GameState& state, int controller, int hand_idx,
                                            std::vector<MadnessPending>* mq, const std::string& cause);
+// TOURACH, DREAD CANTOR (CardParams::opponent_discard_plus_counters; Black Drain 2026-12-04): "Whenever an opponent
+// discards a card, put a +1/+1 counter on Tourach." `discarder` discarded `k` cards; every permanent controlled by
+// ANOTHER player whose def carries the param triggers once PER CARD (CR 603.2c), each trigger a separate put through
+// PutPlusCounters (doubler-aware, and a per-event replacement sees k events). Snapshotted by m_number first so the
+// walk cannot depend on battlefield order changing under it. Fired by every opponent discard site: the shared
+// DiscardCardFromHand (the opponent's discards through it: Sire of Insanity, a threshold loot, OpponentDiscards on
+// players[1]), OpponentDiscards on the second 2HG head, and both worlds' opponent cleanup. Deck-gated
+// (deck_has_opp_discard_watcher): one bool test for every deck without the card.
+inline void FireOpponentDiscardWatchers(GameState& state, int discarder, int k)
+{
+    if (k <= 0 || !state.deck_has_opp_discard_watcher) { return; }
+    std::vector<std::pair<int, int>> watchers;   // (m_number, counters per trigger)
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index == discarder || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || d->params.opponent_discard_plus_counters <= 0) { continue; }
+        watchers.emplace_back(p.card.m_number, d->params.opponent_discard_plus_counters);
+    }
+    for (const auto& w : watchers)
+    {
+        for (Permanent& p : state.battlefield)
+        {
+            if (p.card.m_number != w.first || p.controller_index == discarder) { continue; }
+            for (int j = 0; j < k; ++j) { PutPlusCounters(state, p, w.second); }
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "trigger",
+                              p.card.m_name.str() + ": the opponent discarded " + std::to_string(k)
+                              + (k == 1 ? " card" : " cards") + " -- +" + std::to_string(k * w.second)
+                              + "/+" + std::to_string(k * w.second) + " in counters");
+            }
+            break;
+        }
+    }
+}
 inline DiscardDest DiscardCardFromHand(GameState& state, int controller, int hand_idx,
                                        std::vector<MadnessPending>* mq, const std::string& cause)
 {
@@ -26057,6 +26093,8 @@ inline DiscardDest DiscardCardFromHand(GameState& state, int controller, int han
     const int scry_n = g_cycle_discard_scope == 0 ? DiscardScryTriggers(state, controller) : 0;
     const DiscardDest dest = DiscardCardFromHandImpl(state, controller, hand_idx, mq, cause);
     if (scry_n > 0) { ResolveDiscardScryTriggers(state, controller, scry_n, -1); }
+    // Tourach: a discard by a player is an OPPONENT's discard to every other player's watchers (deck-gated).
+    if (state.deck_has_opp_discard_watcher) { FireOpponentDiscardWatchers(state, controller, 1); }
     return dest;
 }
 inline DiscardDest DiscardCardFromHandImpl(GameState& state, int controller, int hand_idx,
@@ -26090,6 +26128,206 @@ inline DiscardDest DiscardCardFromHandImpl(GameState& state, int controller, int
     pl.graveyard.push_back(c);
     FireGraveyardEntryTriggers(state, controller, c);   // Emrakul's graveyard shuffle (deck-gated)
     return DiscardDest::Graveyard;
+}
+
+// ---- FORCED DISCARD (Black Drain, 2026-12-04: Hymn to Tourach, Thoughtseize, Tourach's kicked ETB) ---------------
+// The seeded "at random" pick (CR 701.8b-ish: a random choice the game makes). The Gamble mix (SpellEffects.cpp) on
+// the game seed, the turn, the search count and the hand size, salted per pick `j` and per `salt` (the head / who),
+// and through the shuffle-variance salt exactly as Gamble's discard: the executor and the rollout copy at the same
+// state draw the SAME victims (lockstep), and a sampling search re-draws them.
+inline int SeededRandomDiscardIndex(const GameState& state, std::size_t hand_size, int j, std::uint64_t salt)
+{
+    if (hand_size == 0) { return -1; }
+    uint64_t mix = state.game_seed * 0x9E3779B97F4A7C15ull
+                 + (static_cast<uint64_t>(state.TurnSeq()) + 1) * 0xD1B54A32D192ED03ull
+                 + (state.search_count + 1) * 0xCA5A826395121157ull
+                 + hand_size + (static_cast<uint64_t>(j) + 1) * 0x8CB92BA72F3D8DD7ull
+                 + (salt + 1) * 0x2545F4914F6CDD1Dull;
+    mix ^= mix >> 30; mix *= 0xBF58476D1CE4E5B9ull;
+    mix ^= mix >> 27; mix *= 0x94D049BB133111EBull;
+    mix ^= mix >> 31;
+    mix = SaltSeed(mix, g_shuffle_eval ? state.shuffle_salt_search : state.shuffle_salt);
+    return static_cast<int>(mix % hand_size);
+}
+
+enum class ForcedDiscardMode : std::uint8_t { Random, ChosenNonland };
+
+// The opponent's nonland card WE choose (Thoughtseize at the opponent). The passive opponent never casts, so every
+// nonland card in its hand is interchangeable to every reader EXCEPT a spell//land MDFC (its back face is a possible
+// land drop, CleanupShedIndex / the leftmost-land play): the pick is an EXACT IDENTITY FOLD over the plain nonland
+// cards (the first in hand order stands for all of them), and an MDFC is taken only when no plain nonland is left.
+// Disclosed (Thoughtseize's bracket note): the plain-vs-MDFC choice is not branched -- inert in every current list
+// (no list that casts a discard spell reads the opponent's land count). -1 = no nonland card.
+inline int OpponentChosenNonlandIndex(const std::vector<Card>& hand)
+{
+    int mdfc_at = -1;
+    for (int i = 0; i < static_cast<int>(hand.size()); ++i)
+    {
+        const Card& c = hand[static_cast<std::size_t>(i)];
+        if (opponentdeck::HandCardIsLandFront(c)) { continue; }
+        if (opponentdeck::IsSpellLandMdfc(CardDatabase::Instance().LookupCached(c)))
+        { if (mdfc_at < 0) { mdfc_at = i; } continue; }
+        return i;
+    }
+    return mdfc_at;
+}
+
+// "Target opponent discards N cards [at random / that you choose: a nonland card]" on the opponent head `head`
+// (1 = players[1], the head every opponent-zone effect addresses; 2 = the 2HG second head's opponent2_hand, which has
+// no modelled graveyard). Returns the number discarded. players[1] discards through the shared DiscardCardFromHand
+// (graveyard, Emrakul shuffle, and the opponent-discard watchers); the second head erases and fires the watchers.
+// No-op when the head holds no hand (an undealt opponent: its hand is empty).
+inline int OpponentDiscards(GameState& state, int head, int n, ForcedDiscardMode mode, const std::string& src)
+{
+    if (n <= 0) { return 0; }
+    std::vector<Card>& hand = head == 2 ? state.opponent2_hand : state.players[1].hand;
+    int shed = 0;
+    std::string names;
+    for (int j = 0; j < n && !hand.empty(); ++j)
+    {
+        const int at = mode == ForcedDiscardMode::Random
+            ? SeededRandomDiscardIndex(state, hand.size(), j, static_cast<std::uint64_t>(head) * 0x51ull)
+            : OpponentChosenNonlandIndex(hand);
+        if (at < 0) { break; }
+        if (!names.empty()) { names += ", "; }
+        names += hand[static_cast<std::size_t>(at)].m_name.str();
+        if (head == 2)
+        {
+            hand.erase(hand.begin() + at);
+            FireOpponentDiscardWatchers(state, 1, 1);
+        }
+        else { DiscardCardFromHand(state, 1, at, nullptr, src); }
+        ++shed;
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "discard",
+                      src + ": the opponent discards " + (shed == 0 ? std::string("nothing") : names));
+    }
+    return shed;
+}
+
+inline bool IsDiscardTargetPlayerSpell(const CardParams& p)
+{
+    return p.discard_target_player_random > 0 || p.discard_target_player_chosen_nonland > 0;
+}
+
+// The nonland cards of OUR hand a self-targeted Thoughtseize may take (non-staged: a staged card is in exile).
+inline std::vector<int> OwnNonlandHandIndices(const GameState& state, int controller)
+{
+    std::vector<int> out;
+    const Player& pl = state.players[static_cast<std::size_t>(controller)];
+    for (int i = 0; i < static_cast<int>(pl.hand.size()); ++i)
+    {
+        const Card& c = pl.hand[static_cast<std::size_t>(i)];
+        if (c.m_is_staged) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr ? d->card.IsLand() : c.IsLand()) { continue; }
+        out.push_back(i);
+    }
+    return out;
+}
+
+// HYMN TO TOURACH / THOUGHTSEIZE resolution (both worlds: EffectHandler's custom-spell resolution and TurnSolver's
+// apply_one, lockstep). `target_player` is the INDEX of the targeted player (the searched Action::player_target, or
+// the human's board click). At the opponent: OpponentDiscards on the addressed head. At ourselves (a legal, searched
+// target; the provider may restrict it): Hymn discards N of our non-staged cards at random (seeded); Thoughtseize
+// discards the nonland card named by `pin` (Action::tutor_target -- one searched variant per distinct nonland name),
+// the human's `discard` pick over our nonland cards when a chooser is installed, else (a pin whose card left the hand
+// earlier in the same plan) the first nonland card in hand order. Then "You lose N life" (lose_life_on_resolve),
+// whether or not anything was discarded (Thoughtseize ruling: the life loss is not conditional).
+inline void ResolveDiscardTargetPlayerSpell(GameState& state, int controller, const CardDefinition& def,
+                                            int target_player, const std::string& pin)
+{
+    const std::string src = def.card.m_name.str();
+    const bool at_opp = target_player != controller;
+    if (def.params.discard_target_player_random > 0)
+    {
+        if (at_opp) { OpponentDiscards(state, 1, def.params.discard_target_player_random, ForcedDiscardMode::Random, src); }
+        else
+        {
+            Player& pl = state.players[static_cast<std::size_t>(controller)];
+            for (int j = 0; j < def.params.discard_target_player_random; ++j)
+            {
+                std::vector<int> live;
+                for (int i = 0; i < static_cast<int>(pl.hand.size()); ++i)
+                { if (!pl.hand[static_cast<std::size_t>(i)].m_is_staged) { live.push_back(i); } }
+                if (live.empty()) { break; }
+                const int r = SeededRandomDiscardIndex(state, live.size(), j, 0x5E1Full);
+                const int at = live[static_cast<std::size_t>(r)];
+                if (g_play_event_sink && !g_tap_speculating)
+                {
+                    EmitPlayEvent(state.turn_number, "discard",
+                                  src + ": you discard " + pl.hand[static_cast<std::size_t>(at)].m_name.str() + " at random");
+                }
+                DiscardCardFromHand(state, controller, at, nullptr, src);
+            }
+        }
+    }
+    if (def.params.discard_target_player_chosen_nonland > 0)
+    {
+        if (at_opp)
+        { OpponentDiscards(state, 1, def.params.discard_target_player_chosen_nonland, ForcedDiscardMode::ChosenNonland, src); }
+        else
+        {
+            for (int j = 0; j < def.params.discard_target_player_chosen_nonland; ++j)
+            {
+                const std::vector<int> cands = OwnNonlandHandIndices(state, controller);
+                if (cands.empty()) { break; }
+                const Player& pl = state.players[static_cast<std::size_t>(controller)];
+                int at = cands.front();
+                if (!pin.empty())
+                {
+                    for (int i : cands)
+                    { if (pl.hand[static_cast<std::size_t>(i)].m_name.str() == pin) { at = i; break; } }
+                }
+                if (g_play_discard_chooser != nullptr)
+                {
+                    NonCleanupDiscardContext() = src;
+                    const int chosen = (*g_play_discard_chooser)(state, controller, cands, at);
+                    NonCleanupDiscardContext().clear();
+                    if (std::find(cands.begin(), cands.end(), chosen) != cands.end()) { at = chosen; }
+                }
+                if (g_play_event_sink && !g_tap_speculating)
+                {
+                    EmitPlayEvent(state.turn_number, "discard",
+                                  src + ": you discard " + pl.hand[static_cast<std::size_t>(at)].m_name.str());
+                }
+                DiscardCardFromHand(state, controller, at, nullptr, src);
+            }
+        }
+    }
+    ApplyLoseLifeOnResolve(state, controller, def);
+}
+
+// The "target player" of a discard spell in HUMAN PLAY: the board click over both players (players-only, the
+// Dimir Machinations shape, HumanLookTargetPlayer), asked at apply_one's resolution because a viewer plan carries
+// only the base cast (player_target 0). The offered DEFAULT is the opponent -- the target a discard spell is printed
+// for -- never a silent pick: the person sees both players. g_play_target_chooser is null in every search / rollout
+// scope, where the plan's target is returned unchanged.
+inline int HumanDiscardTargetPlayer(GameState& state, const CardDefinition& def, int controller, int planned_player)
+{
+    if (g_play_target_chooser == nullptr) { return planned_player; }
+    const int opp = 1 - controller;
+    const std::vector<ChosenTarget> picked = (*g_play_target_chooser)(
+        state, def, controller, 1, 0, { ChosenTarget{ 0, opp, 0 } });
+    if (!picked.empty() && picked[0].kind == 0 && (picked[0].index == controller || picked[0].index == opp))
+    { return picked[0].index; }
+    return opp;
+}
+
+// Our permanents that watch opponent discards (Tourach) -- the opponent-target variant's greedy score reads it.
+inline int OpponentDiscardWatcherCount(const GameState& state, int me)
+{
+    if (!state.deck_has_opp_discard_watcher) { return 0; }
+    int n = 0;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.opponent_discard_plus_counters > 0) { ++n; }
+    }
+    return n;
 }
 
 

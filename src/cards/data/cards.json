@@ -9551,6 +9551,61 @@
    }
   },
   {
+   "name": "Tourach, Dread Cantor",
+   "mana_cost": "{1}{B}",
+   "types": [
+    "Creature"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [
+    "Human",
+    "Cleric"
+   ],
+   "keywords": [],
+   "power": 2,
+   "toughness": 1,
+   "oracle_text": "Kicker {B}{B} (You may pay an additional {B}{B} as you cast this spell.)\nProtection from white\nWhenever an opponent discards a card, put a +1/+1 counter on Tourach.\nWhen Tourach enters, if it was kicked, target opponent discards two cards at random. [opponent_discard_plus_counters 1: ONE trigger per card any opponent discards (CR 603.2c), through the shared FireOpponentDiscardWatchers in both worlds -- INCLUDING the passive opponent's own cleanup discard to 7 (core/OpponentDeck.h deals it a hand; it never casts, so once it holds no land it ends its turn at 8 and discards), Hymn to Tourach / Thoughtseize at the opponent, and its own kicked ETB. KICKER {B}{B}: kicker_cost -> the DB-synthesized '(Kicked)' face ({1}{B}{B}{B}, CR 601.2b), a SEARCHED cast variant (no 'kick when spare' gate); kicked_etb_opponent_discards_random 2 resolves after the entrant's own ETB triggers through OpponentDiscards (seeded random, executor and rollout draw the same victims), with Tourach already on the battlefield so its own watcher counts both cards: a kicked Tourach facing a hand of 2+ is a 4/3. 'Target opponent' is the head every opponent-zone effect addresses (players[1]; forced with one head; in 2HG the second head is not offered -- disclosed, not branched). The permanent is the printed card (devotion to black 1: kicker pips never count). PROTECTION FROM WHITE is inert on all four DEBT axes: the opponent never casts, attacks or blocks, and the list has no white targeting, Auras or Equipment (Divinity of Pride is white-black but targets nothing). Legend rule: one copy.]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "kicker_cost": "{B}{B}",
+    "kicked_etb_opponent_discards_random": 2,
+    "opponent_discard_plus_counters": 1
+   }
+  },
+  {
+   "name": "Thoughtseize",
+   "mana_cost": "{B}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Target player reveals their hand. You choose a nonland card from it. That player discards that card. You lose 2 life. [FULLY MODELLED, both worlds (ResolveDiscardTargetPlayerSpell). TARGET PLAYER: both players are offered as searched cast variants (Action::player_target, the Dimir Machinations shape; the provider may only restrict -- DecisionProvider::OffersDiscardSpellTarget, default no pruning); the human picks the player at resolution (players-only board click). AT OURSELVES we choose which nonland card of our own to discard: one searched variant per distinct nonland name in hand (Action::tutor_target), the human's `discard` pick over our nonland cards. AT THE OPPONENT (its dealt hand, core/OpponentDeck.h) the discard fires Tourach, Dread Cantor's watcher. WHICH opponent nonland card we take is an EXACT IDENTITY FOLD over its plain nonland cards (the passive opponent never casts, so they are interchangeable to every reader); a spell//land MDFC is taken only when no plain nonland is left -- that one sub-choice is not branched (disclosed: inert here, nothing in this list reads the opponent's land count). The reveal is information only (clairvoyant engine). 'You lose 2 life' is lose_life_on_resolve 2 -- LIFE LOSS, unconditional (even with no nonland to take), arms own death, and can take Divinity of Pride below 25.]",
+   "template": "custom",
+   "parameters": {
+    "targeting": "player",
+    "discard_target_player_chosen_nonland": 1,
+    "lose_life_on_resolve": 2
+   }
+  },
+  {
+   "name": "Hymn to Tourach",
+   "mana_cost": "{B}{B}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Target player discards two cards at random. [FULLY MODELLED, both worlds (ResolveDiscardTargetPlayerSpell): discard_target_player_random 2. TARGET PLAYER: both players are offered as searched cast variants (Action::player_target, the Dimir Machinations shape; the provider may only restrict -- DecisionProvider::OffersDiscardSpellTarget, default no pruning); the human picks the player at resolution (players-only board click). 'At random' is a SEEDED draw (game seed, turn, search count, hand size; the shuffle-variance salt), so the executor and the rollout discard the same cards. At the opponent (its dealt hand, core/OpponentDeck.h) each discard fires Tourach, Dread Cantor's watcher (+2 counters); at ourselves it takes two of our non-staged hand cards.]",
+   "template": "custom",
+   "parameters": {
+    "targeting": "player",
+    "discard_target_player_random": 2
+   }
+  },
+  {
    "name": "Ajani's Pridemate",
    "mana_cost": "{1}{W}",
    "types": [

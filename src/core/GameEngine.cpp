@@ -384,7 +384,9 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         // The window below (flips, then Soulstoke puts) runs after it, so ITS puts meet our end step. Deck-gated.
         if (state.deck_has_eot_tap_put) { PerformEndStepDelayedSacrifices(state); }
         PerformOpponentEndStepFaceUp(state);
-        opponentdeck::EndOfTurnCleanup(state);
+        // The opponent's cleanup discard is a DISCARD: Tourach's watcher counts it (a no-op without the watcher).
+        // Lockstep twin: the rollout's opponent_turn.
+        FireOpponentDiscardWatchers(state, 1, opponentdeck::EndOfTurnCleanup(state));
         DayNightTurnBoundary(state);
     };
     while (state.NextExtraTurnIsOpponent() && !state.opponent_decked)

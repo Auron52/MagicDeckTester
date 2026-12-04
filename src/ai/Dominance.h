@@ -710,6 +710,8 @@ static_assert(sizeof(Player) == 224,
 // +16 bytes (2026-11-29, Treefolk): wider upkeep reveal pin for Leaf-Crowned Elder's nested tutor choices.
 // +0 bytes (2026-12-01, Walls): `deck_has_toughness_damage` (a bool in the hole after deck_has_least_power_destroy)
 // -- a DECK CONSTANT stamped once in StampDeckTraits, nothing to fold.
+// +0 bytes (2026-12-04, Black Drain): `deck_has_opp_discard_watcher` (the hole's last byte, after
+// deck_has_toughness_damage) -- a DECK CONSTANT stamped once in StampDeckTraits, nothing to fold.
 // +8 bytes (2026-12-02, Clerics D, Well of Lost Dreams): scripted_well_combat_pay / well_combat_paid /
 // lifegain_draw_carry / cards_drawn_in_combat (4 bytes after scripted_militia_pride_pay; the hole was not wide
 // enough) -- FOLDED in Build() value-gated through GameState::WellStateWord().
