@@ -1,0 +1,82 @@
+{
+  "card_scores": {
+    "Bloodchief's Thirst": [
+      -0.14965596330275233
+    ],
+    "Consuming Vapors": [
+      -0.734948165869219
+    ],
+    "Dark Ritual": [
+      0.5597170432112311,
+      0.15304891423557798
+    ],
+    "Divinity of Pride": [
+      -0.027551540586359557
+    ],
+    "Doom Blade": [
+      -0.26294370127281663
+    ],
+    "Exquisite Blood": [
+      -0.013354125022239316
+    ],
+    "Geralf's Messenger": [
+      0.5055467601492705
+    ],
+    "Go for the Throat": [
+      -0.3782284526932367
+    ],
+    "Gray Merchant of Asphodel": [
+      0.05225253723474399,
+      -0.35553296051516714
+    ],
+    "Hymn to Tourach": [
+      -0.3215916471491269,
+      -0.21936445363203738
+    ],
+    "Liliana of the Dark Realms": [
+      0.23023812878681138
+    ],
+    "Massacre Wurm": [
+      0.1621792841305041
+    ],
+    "Phyrexian Arena": [
+      0.21011291114383912
+    ],
+    "Phyrexian Obliterator": [
+      0.38085895756725474
+    ],
+    "Sanguine Bond": [
+      -0.3741620379237691
+    ],
+    "Sol Ring": [
+      0.08565145573019617
+    ],
+    "Thoughtseize": [
+      -0.3819342169857638
+    ],
+    "Tourach, Dread Cantor": [
+      0.7177142857142851
+    ],
+    "Toxic Deluge": [
+      -0.37213869004806455
+    ],
+    "Vampire Nighthawk": [
+      0.22727537074730986
+    ],
+    "Vito, Thorn of the Dusk Rose": [
+      0.4236985100788777
+    ]
+  },
+  "hand_score_threshold": -1e+18,
+  "mulligan": {
+    "bottom_order": "count_first",
+    "curve_check": "two_drop",
+    "max_lands": 5,
+    "min_color_sources": {},
+    "min_lands": 1,
+    "min_playable": 0,
+    "required_pieces": [],
+    "stop_at": 4
+  },
+  "version": 1
+}

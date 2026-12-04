@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cockatrice_deck version="1">
+    <lastLoadedTimestamp>Fri Dec 4 00:40:23 2026</lastLoadedTimestamp>
+    <deckname></deckname>
+    <format></format>
+    <bannerCard providerId=""></bannerCard>
+    <comments></comments>
+    <tags/>
+    <zone name="main">
+        <card number="3" name="Geralf's Messenger"/>
+        <card number="1" name="Sanguine Bond"/>
+        <card number="1" name="Exquisite Blood"/>
+        <card number="3" name="Thoughtseize" setShortName="OTP" collectorNumber="20" uuid="5e85d5db-ced3-406d-90d2-e506a9332468"/>
+        <card number="1" name="Divinity of Pride"/>
+        <card number="23" name="Swamp"/>
+        <card number="1" name="Vampire Nighthawk" setShortName="DCI" collectorNumber="33" uuid="600c7386-dad1-43d0-9862-5e6750a5bb92"/>
+        <card number="1" name="Sol Ring"/>
+        <card number="4" name="Dark Ritual"/>
+        <card number="1" name="Massacre Wurm"/>
+        <card number="1" name="Toxic Deluge"/>
+        <card number="4" name="Hymn to Tourach"/>
+        <card number="1" name="Liliana of the Dark Realms"/>
+        <card number="1" name="Doom Blade"/>
+        <card number="1" name="Phyrexian Arena"/>
+        <card number="4" name="Gray Merchant of Asphodel"/>
+        <card number="3" name="Phyrexian Obliterator"/>
+        <card number="1" name="Bloodchief's Thirst"/>
+        <card number="1" name="Go for the Throat"/>
+        <card number="1" name="Tourach, Dread Cantor"/>
+        <card number="2" name="Vito, Thorn of the Dusk Rose"/>
+        <card number="1" name="Consuming Vapors"/>
+    </zone>
+    <zone name="side">
+        <card number="2" name="Nykthos, Shrine to Nyx" setShortName="EA2" collectorNumber="24" uuid="920bbc28-1a57-4dc3-86e9-6a491a4afa1e"/>
+    </zone>
+</cockatrice_deck>
