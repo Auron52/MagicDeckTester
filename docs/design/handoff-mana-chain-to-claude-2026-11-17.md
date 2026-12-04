@@ -1,5 +1,63 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Early Tutor trial narrowed (2026-12-04 07:29 UTC):** The broad
+`spells_cast_this_turn==2` reserve, commit `573d79033`, passed fitted
+63→61 and independent 62→62 with no added oracle flags, but the full
+`--both` gate had one new Worldfire digest failure: game 51 at
+`worldfire_regression_d5_s2002` cast Worldfire on T4 instead of T5 while
+still winning T5. Same-binary flag off/on reproduced the digest split
+`ea8936741473a27b` / `2195bb313510ec65`. The one-Bazaar game was
+outside the targeted two-Bazaar oracle board. Current amended source/test
+commit **`6da085c6d`**, source tree
+`8c24c3fbb90b3bbe7297fdf1bfbbe1a679be9e13`, requires at least two
+own Bazaars for this early reserve. Focused unit passes 30/30; exact
+seed `30169735` T4 is still **2→0**; same-binary Release replay of the
+Worldfire regression row is now byte-identical on/off at expected digest
+`ea8936741473a27b`. The source-matched PGO build is complete and
+stamped to the tree above. Narrowed fitted games 166000–170999 moved
+**63→61**, exactly the two seed `30169735` T4 APPLY-DROPs removed,
+zero added, zero gaps/caps and oracle play identity. Shipped average
+**4.2252** and digest `d199c2ff214d9d43` were byte-identical; search
+units were 119043409 off / 119043429 on. Narrowed independent games
+161000–165999 were **62→62**, byte-identical actionable signatures,
+zero gaps/caps, oracle play identity, and the same shipped average
+**4.2064**, digest `f9222bda75271c19` and 115624370 search units.
+Full Release units passed **4561/4561** cases and
+**3772481/3772481** assertions. The narrowed `--both` gate completed
+all **705** jobs and **696** scenarios: smoke **271 passed, zero failed**;
+regression **412 passed, 22 known failed, zero new**, with all 22 FAIL
+lines byte-identical to the prior validated Worldfire gate. The
+Worldfire row returned to expected digest `ea8936741473a27b`;
+Merfolk Turns also returned to its prior digest. Strict viewer replay
+of **1032** references had zero play drift, divergence, enum gap, or
+contract failure; the two require-beat references were beaten. Gate
+output: `build/scratch/wf-early-tutor-narrow-regression.out`. The
+all-worktree pre-push reference scan is running. Next: queue-land and
+run fresh Worldfire games 171000–175999. The previous broad gate is
+not the adoption gate.
+
+**Early Personal Tutor payment trial (2026-12-04 07:05 UTC, regression running):**
+Isolated branch `wip/wf-early-tutor-blue-reserve`, source/test commit
+`573d79033`, source tree `e478b1ca5f8e3afdf1f88b26d492c28af8e0ccad`.
+Default-on `MTG_WF_EARLY_TUTOR_BLUE_RESERVE` preserves one Bloom blue
+when Seething Song follows a suspended Rift Bolt and Ponder and Personal
+Tutor is visible; a trial payment must still cover the whole Song cost.
+The exact seed `30169735` T4 moves **2→0** APPLY-DROPs with no gaps and
+oracle play identity. The focused payment test passes 26/26 assertions.
+Source-matched Worldfire PGO is stamped to the tree above. In fitted games
+166000–170999, the flag moves **63→61** actionable flags: exactly those
+two seed `30169735` signatures removed, zero added, zero gaps/caps, and
+byte-identical shipped average **4.2252** and digest `d199c2ff214d9d43`.
+Search units were 119043409 off and 119043706 on. Independent paired
+games 161000–165999 were **62→62**, byte-identical actionable signatures,
+zero gaps/caps, oracle play identity, and the same shipped average **4.2064**
+and digest `f9222bda75271c19`. Full Release units passed **4561/4561**
+cases and **3772477/3772477** assertions. The pooled
+`bash test/regression.sh --both` gate is running under the box lock; its
+output is `build/scratch/wf-early-tutor-regression.out`. Next: compare
+full gate to the known baseline (22 expected regression FAIL lines), run
+pre-push reference scan, queue-land, then fresh games 171000–175999.
+
 **Post-landing fresh-issue probes (2026-12-04 05:43 UTC):**
 The combined payment fix and 166000–170999 ledger landed as `5c76cf122`.
 On isolated worktree `.claude/worktrees/wf-tutor-feat-worldfire`, fresh
