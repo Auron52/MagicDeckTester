@@ -129,6 +129,23 @@ goldfish); Tourach's 2HG "target opponent" fixed to players[1].
 
 ## Verification verdicts (Stage 5)
 
+- **5a** (2026-12-04, commit ceb626a6c tree): `MTG_FLAG_NONCONV` d3 b50 200 games seed 2002 -> 0 `[nonconv]`;
+  `MTG_FD_ORACLE` d5 b20 200 games seed 3003 (full-depth commit-the-line is always on) -> 0 `[fd-diverge]`. Clean.
+- **5c2** `leaf_tiebreak_check.py`: 12,000 paired games, 19 changed (0.158%), net -11 (half A -9, half B -2;
+  both halves say the tie-break HELPS) -> NO SIGN AT THIS SAMPLE; the larger `--blocks 24` re-run is queued.
+- **5h** `audit_viewer_decisions.py` (24 games from 74000, sideboard included): oracle-text cross-check clean;
+  surfaced `free_cast`, `target`, `tutor_etb`. Consuming Vapors HARD_MISS (`sacrifice`) = the sweep only cast
+  it at the opponent or with one creature of ours (no choice exists then); `--verify-card` VERIFIED it through
+  the protocol (seed 75000 gi 11: `free_cast` + `sacrifice`), plus unit test "Consuming Vapors on ourselves in
+  human play" (chooser gets every creature, searched pin is the default, the pick wins). Vito / Nykthos
+  `legend_keep` NOT_FORCED (a second copy never landed beside the first): the legend-keep chooser is the
+  generic one shared by every legendary; disclosed.
+- **Sweep flag 72007 (payer)**: ROOT-CAUSED and FIXED (ceb626a6c): MTG_LINE_FLOAT_TAP_FIRST was autonomous-only;
+  now human play too. Re-checked on the repro (plan 2 payable, Obliterator resolves);
+  human_plan_realised_check Black Drain 72000-72015 + Spirits 1-12: 0 mismatches.
+- **Cosmetic flags**: fixed (ceb626a6c): self-Thoughtseize = effect discard; non-damage target prompts; rebound
+  event kind; "(kicked)" in plan summaries. `kicked_cost_mv` field name left as is (viewer protocol field).
+
 ### 5i. Cleanup-discard bucket policy (DRAFT -- reported to the USER; implement on approval)
 
 Evidence (`analyze_deck.py --discard-analysis`, 400 games d3 b10, `logs/discard_analysis/Black Drain/`):

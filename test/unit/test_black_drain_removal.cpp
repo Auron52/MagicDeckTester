@@ -413,3 +413,44 @@ TEST_CASE("Consuming Vapors aimed at the opponent: it sacrifices its LOWEST-toug
         CHECK(ex.players[0].life == 20 + std::min(st, bt));
     }
 }
+
+// 5h (viewer audit, 2026-12-04): the auditor's sweep cast Vapors only at the opponent or with one creature of
+// ours, so no `sacrifice` frame surfaced. The human choice exists exactly when WE are the target player and
+// control two or more creatures: the shared resolver asks g_play_sacrifice_chooser with every one of them, the
+// searched pin as the default, and the human's pick is the creature sacrificed.
+TEST_CASE("Consuming Vapors on ourselves in human play: the sacrifice choice is surfaced with every creature")
+{
+    EnsureCardsRm();
+    GameState s = BoardRm();
+    const int boar = PutRm(s, "Flinthoof Boar");        // 2/2
+    const int mess = PutRm(s, "Geralf's Messenger");    // 3/2
+    HandRm(s, "Consuming Vapors");
+    std::vector<std::vector<int>> asked;
+    std::vector<int> dflts;
+    BounceChooser fn = [&](const GameState& st, int, const std::string& src, const std::vector<int>& legal,
+                           int dflt) -> int
+    {
+        CHECK(src == "Consuming Vapors");
+        std::vector<int> nums;
+        for (int i : legal) { nums.push_back(st.battlefield[static_cast<std::size_t>(i)].card.m_number); }
+        asked.push_back(nums);
+        dflts.push_back(nums[static_cast<std::size_t>(dflt)]);
+        for (std::size_t j = 0; j < nums.size(); ++j) { if (nums[j] == mess) { return static_cast<int>(j); } }
+        return 0;
+    };
+    BounceChooser* const saved = g_play_sacrifice_chooser;
+    g_play_sacrifice_chooser = &fn;
+    GameState ex = s;
+    StackEntry e = VaporsEntry(ex, /*player_target=*/0, /*searched pin=*/boar);
+    EffectHandler::Resolve(ex, e, DefRm("Consuming Vapors"));
+    g_play_sacrifice_chooser = saved;
+    REQUIRE(asked.size() == 1);
+    CHECK(asked[0].size() == 2);
+    CHECK(std::find(asked[0].begin(), asked[0].end(), boar) != asked[0].end());
+    CHECK(std::find(asked[0].begin(), asked[0].end(), mess) != asked[0].end());
+    CHECK(dflts[0] == boar);                     // the searched pin is the offered default
+    CHECK(IdxRm(ex, boar) >= 0);                 // the human's pick wins: the Boar survives...
+    const Permanent* back = FindRm(ex, "Geralf's Messenger");
+    REQUIRE(back != nullptr);                    // ...and the Messenger died and returned with undying
+    CHECK(PlusCountersOn(*back) == 1);
+}
