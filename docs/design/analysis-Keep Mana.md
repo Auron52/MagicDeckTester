@@ -206,13 +206,23 @@ protocol 0 drift).
 ## Claude-play sweep
 - commit: `12a344795` (frozen binary build/scratch/keepmana/sweep/mtg)
 - seeds: 77001..77016 games: 16 (one Opus player each, --max-turns 10 --reveal 6; AI benchmark d5 b20 same seeds)
-- flags: 1 unresolved
+- flags: 0 unresolved (1 raised, FIXED in `25d043b6e`)
   - **Pre-combat Omnath bank vs a human/claude-play main 2** (raised in 77003, 77005, 77006, 77007, 77015; reproduced
-    in 77015). `PerformPreCombatGreenBank` is gated on `!state.uses_second_main`, but human play and claude-play offer
-    a post_main every turn. The bank taps Breeding Pool / Simic Growth Chamber for {G}, so their {U} is gone in main 2
-    (e.g. 77015 T5: Kruphix drops off the main-2 menu). Forests lose nothing (retained green pays what they pay).
-    Planned fix: when a main 2 will be offered, pre-combat-bank only sources whose every mana face is {G} and that have
-    no other {T} ability; autonomous single-main play unchanged.
+    in 77015). `PerformPreCombatGreenBank` was gated on `!state.uses_second_main`, but human play and claude-play offer
+    a post_main every turn. The bank tapped Breeding Pool / Simic Growth Chamber for {G}, so their {U} was gone in main 2
+    (77015 T5: Kruphix dropped off the main-2 menu). Forests lose nothing (retained green pays what they pay).
+    **Fix (`25d043b6e`, phase C):** when a main 2 will be offered (`uses_second_main || HumanPlayActive()`; the latter is
+    false inside rollouts and after a `--choices-then-auto` hand-back), the pre-combat bank taps only LANDS whose every
+    face is {G} and that carry no non-mana ability (`land_ungated_ability` empty, the Blood Sun inventory); creatures were
+    already skipped. Single-main autonomous play is byte-identical (only Keep Mana holds Omnath). Re-check: replaying
+    77015's CSV to the flagged frame (T5 post_main), Breeding Pool is now untapped, the pool is 6 G (was 7), and
+    "cast: Kruphix, God of Horizons" is plan 0 of the main-2 menu. The viewer drives the same `--claude-play` engine
+    path, and no per-land bank item appears on any menu (the BankManaTap menu stays off under the fold).
+    Unit: the pre-combat case in `test_keep_mana.cpp` now checks the main-2 branch (Forest + Boseiju banked, Simic
+    Growth Chamber + Breeding Pool left untapped, green survives two boundaries). Validation: unit 4569/4569, scenarios
+    698/698, smoke (`THREADS=4 MTG_PGO=0`, makespan 97 min on a
+    loaded host) 266/271, all 271 digests IDENTICAL to the cost-work smoke (`5e747118c`); the 5 failures are the known
+    movers (4 Gods rows from phase A's bank fold, Cyclone d5 s1001 gi65 from the free-turn certificate). GT NOT accepted.
 - Results (Claude / AI win turn): 77001 6/6, 77002 7/5, 77003 6/5, 77004 7/6, 77005 5/6, 77006 8/9, 77007 5/5,
   77008 5/5, 77009 7/7, 77010 7/5, 77011 6/5, 77012 7/6, 77013 7/6, 77014 6/6, 77015 6/7, 77016 5/5. All 16 won.
 - Verified correct across the sweep: bank-fold amounts at every untap event (incl. 2x Awakening / 2x Reclamation,
@@ -220,8 +230,9 @@ protocol 0 drift).
   Ulamog 8, Kozilek full 10 without Eye), Eye tutor (to hand + shuffle), the Emrakul loop end to end (77009: two
   chained extra turns; 77012), legend-rule keep pick, Emrakul shuffle-back, Kozilek draw 4, annihilator, Ulamog
   cast/attack triggers, Kruphix devotion threshold, Karoo bounce, Myriad, Search for Tomorrow, shocks, fetches.
-- AI-misplay candidates (Claude faster): 77005 (same kept 7; Claude T5 via Omnath 7/7 T4 + Eye/Emrakul T5, AI T6),
-  77006 (both mulliganed; 8 vs 9), 77015 (both mulliganed to 6; bottoms differ; 6 vs 7). To root-cause.
+- AI-misplay candidates (Claude faster): 77005 (same kept 7; Claude T5 via Omnath 7/7 T4 + Eye/Emrakul T5, AI T6;
+  budget-limited, not root-caused), 77006 (8 vs AI unwon by T8), 77015 (6 vs 7). Root-caused in phase C below: both
+  are the STATIC KEEP RULE (USER-owned), not a search defect.
 - Observations (not flags): (a) the baseline static keep rule mulligans strong 7s (77003, 77007, 77013, 77010) --
   USER-owned mulligan policy; the keep table is the fix; possibly a large share of the search cost (no keep table ->
   every mulligan plays out each bottom). (b) The search cannot express "attack with a banked Omnath, then cast the
@@ -302,3 +313,59 @@ measured routes takes the worst shape to ~3.5 s/game, about 0.4x Hinata: a keep 
 (`curve_check none` measured), or a keep table. Both are USER-owned. The keep table also cannot be generated before
 suite entry (`mullgen.sh` refuses), so the gate needs a USER decision (keep-rule change, bottom_eval settings, or
 `MTG_ALLOW_UNTESTED_DECK=1`).
+
+## Phase C -- AI-slower sweep games root-caused (2026-12-03, implementer C)
+Method: replay Claude's CSV frame by frame (sweep binary `12a344795`), then `--choices-then-auto` hands Claude's board
+to the SHIPPED search (d5 b20) at chosen frames; every bottom set of the AI's own kept hand is handed off the same way
+(`logs/keepmana/tools/{bisect,bottoms,frame}.py`). The sweep's AI benchmark ran with the default max turns 8, so 77006's
+"AI 9" is "not won by T8".
+- **77015 (Claude T6, AI T7).** First divergence: the 2nd mulligan decision. Claude KEPT the 7 (Forest, Forest,
+  Wilderness Reclamation, Kruphix, Search for Tomorrow, Horizon Stone x2) going to 6; the AI MULLIGANED it (static
+  `curve_check two_drop`: no nonland card at printed MV <= 2 -- Reclamation 4, Search 3, Kruphix 5, Stone 5) and kept 5.
+  The search handed Claude's kept 6 at T1 wins **T6** (with Claude's bottom, Horizon Stone, and with the AI-hint bottom,
+  Kruphix, alike). The AI's 5-card bottom (Emrakul + Horizon Stone) is optimal: all 16 distinct bottom pairs handed to
+  the search give T7 at best (5 of them T9). Its T2 held fetch (no land drop) is not a loss: playing and cracking Misty
+  on T2 hands-off to T8 (the crack's shuffle changes the clairvoyant draws).
+- **77006 (Claude T8, AI unwon by T8).** First divergence: the 2nd mulligan decision again. Claude kept Misty, Forest x2,
+  Reclamation, Ulamog, Kruphix, Search (to 6, bottom Ulamog); the static rule mulliganed it (same reason: nothing at
+  printed MV <= 2) and kept a 2-land 5 (Awakening x2, Eye, Exploration, Forest, Kruphix x2 -> bottom Kruphix x2). The
+  search handed Claude's kept 6 wins **T6** (Claude itself T8; T7 with the AI-hint bottom, Forest). The AI's bottom is
+  again the best available: of 12 distinct bottom pairs only its pick (Kruphix x2) wins by T10 (T10); the other 11 are
+  unwon at T10.
+- **Mechanism (both): the baseline static keep rule, a USER-owned policy.** `curve_check two_drop` counts printed mana
+  value, so Search for Tomorrow (suspend {G}, a T1 play) and the 2-land ramp hands it starts do not count; the rule
+  then mulligans 7s that the search turns into T6 wins into 5-card hands. No search defect, missing option, provider
+  prune or card-modelling error was found; the bottom-trial machinery chose the best bottom in both games. Nothing
+  changed; the keep rule and the keep table are the USER's (see Cost work: the same rule mulligans 67% of games).
+
+
+## Keep-rule A/B for the cost gate (2026-12-03, parent) -- measurement only, USER decision
+- Binary: commit 8638e11df (snapshot `build/scratch/keepmana/mullab/mtg`). One pooled batch, 2 threads (cores 4-5),
+  held-out seeds 91001.., 150 games per arm, d5 b20, standard format. Logs: `build/scratch/keepmana/mullab/`.
+- `curve_check two_drop` (baseline): avg 6.080, 3 unwon by the horizon, 16.4 s/game (57.1M units).
+- `curve_check none`: avg 6.360, 9 unwon, 3.2 s/game (8.0M units, 7.1x fewer).
+- Paired over the 139 games both arms won: none - two_drop = **+0.180 turns (se 0.079)**; 83 equal, 22 faster, 34 slower.
+- Verdict: dropping the curve check clears the gate but plays measurably worse. The two-drop rule is doing real work
+  despite the false mulligans phase C found (printed-MV counting misses Search for Tomorrow's suspend and 2-land
+  ramp starts). Nothing adopted; the keep rule is the USER's.
+
+## 5a -- mismatch harnesses (2026-12-03, parent)
+- Binary 8638e11df (snapshot `build/scratch/keepmana/mullab/mtg`); logs `build/scratch/keepmana/s5a/`. 1 thread each.
+- `MTG_FLAG_NONCONV=1`, d3 b10, seed 2002, 60 games: **0 `[nonconv]`** (avg 6.167; unwon gi29 s2031, gi50 s2052).
+- `MTG_FD_ORACLE=1` (full depth is the default; `MTG_FULL_DEPTH` no longer exists), d5 b20, seed 2002, 30 games:
+  **0 `[fd-diverge]`** (avg 6.133; unwon gi29 s2031).
+- Skill nit: analyze-deck 5a's sample commands still pass `MTG_FULL_DEPTH=1` and `--lookahead-bottoming`; both are
+  ignored by the current binary (it warns).
+- Small samples, because the mulligan trials make each game cost ~10-30 s; widen after the keep decision.
+- Unwon s2031 gi29 (both d3 and d5): kept 7 = Eye, Forest, Exploration, Horizon Stone, Awakening, Kruphix,
+  Reclamation (2 lands; Exploration satisfies `two_drop`). Missed the T4 land drop; still unwon at **b1000**
+  (not starvation). Myriad Landscape (T5) is never activated and Kruphix is never cast by T8. With the horizon past
+  max_turns no line wins, so the choice falls to the no-win tie-break (opponent life), which prices stored mana and
+  ramp at zero -- the 5c2 failure mode for ramp decks. 5c2 is mandatory and deferred until the keep decision (each
+  game currently costs ~10-30 s of mulligan trials; the default 24K-game check is ~50 h on 2 cores).
+
+## 5b -- multi-depth (2026-12-03, parent; binary 8638e11df, seed 2002)
+- d0: 300 games, avg **7.700**, **111 unwon** by T8 (wins: T5 11, T6 45, T7 78, T8 55) (`build/scratch/keepmana/s5b/`).
+- d3 b10: 60 games, avg **6.167**, 2 unwon. d5 b20: 30 games, avg **6.133**, 1 unwon (the 5a runs).
+- Monotone. The large d0 gap is expected: the Eye/Emrakul loop and the retention-bank lines need search (the known
+  d0 loop gap, 6a). Small d3/d5 samples (mulligan-trial cost); widen after the keep decision.
