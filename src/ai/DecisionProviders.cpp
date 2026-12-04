@@ -29364,6 +29364,99 @@ bool BlackDrainProvider::OffersDiscardSpellTarget(const GameState& s, const Card
     return false;
 }
 
+// MTG_BLACKDRAIN_REMOVAL_PRUNE (heurarm BLACKDRAIN_REMOVAL_PRUNE), DEFAULT ON (USER ruling 2026-12-04); =0 restores
+// every removal option. See BlackDrainProvider in DecisionProviders.h for the rules and the USER's words.
+static bool BlackDrainRemovalPruneOn()
+{
+    static const bool env = EnvOn("MTG_BLACKDRAIN_REMOVAL_PRUNE", true);
+    return heurarm::Flag(heurarm::BLACKDRAIN_REMOVAL_PRUNE, env);
+}
+static bool BlackDrainPruneLive()
+{
+    return BlackDrainRemovalPruneOn() && !HumanPlayActive() && !DecisionUnpruned();
+}
+// Massacre Wurm (opp_dies_life_loss) on OUR battlefield: an opponent creature dying is life loss.
+static bool BlackDrainWurmOut(const GameState& s, int me)
+{
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.opp_dies_life_loss > 0) { return true; }
+    }
+    return false;
+}
+// One of OUR creatures that dies into an undying return (Geralf's Messenger with no +1/+1 counter): killing it is a
+// real play -- it comes back and its ETB drains again (USER 2026-12-04: "killing Geralfs may be a real play to
+// consider").
+static bool BlackDrainUndyingRedrain(const Permanent& p)
+{
+    if (p.def_absent) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+    return d != nullptr && d->params.undying && PlusCountersOn(p) == 0;
+}
+static bool BlackDrainOwnUndyingRedrain(const GameState& s, int me)
+{
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || !(p.card.IsCreature() || p.is_animated)) { continue; }
+        if (BlackDrainUndyingRedrain(p)) { return true; }
+    }
+    return false;
+}
+// A lifegain -> opponent-loss watcher (Sanguine Bond, Vito) ours on the battlefield or in hand.
+static bool BlackDrainLifegainDrainAvailable(const GameState& s, int me)
+{
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.lifegain_target_opp_loses_that_much) { return true; }
+    }
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && d->params.lifegain_target_opp_loses_that_much) { return true; }
+    }
+    return false;
+}
+
+bool BlackDrainProvider::OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const
+{
+    if (!BlackDrainPruneLive()) { return true; }
+    if (IsTargetedDestroy(def.params))
+    { return BlackDrainWurmOut(s, controller) || BlackDrainOwnUndyingRedrain(s, controller); }
+    if (def.params.cast_target_player_sacrifices_creature && def.params.gain_life_sacrificed_toughness)
+    { return BlackDrainLifegainDrainAvailable(s, controller) || BlackDrainOwnUndyingRedrain(s, controller); }
+    return true;
+}
+
+bool BlackDrainProvider::OffersSacrificeEdictTarget(const GameState& s, const CardDefinition& spell,
+                                                    const Permanent* victim) const
+{
+    (void)spell;
+    if (!BlackDrainPruneLive()) { return true; }
+    const int me = s.active_player_index;
+    if (BlackDrainLifegainDrainAvailable(s, me)) { return true; }      // every gain drains: every target stays
+    if (victim == nullptr) { return BlackDrainWurmOut(s, me); }         // their creature dying is loss only with Wurm
+    return BlackDrainUndyingRedrain(*victim);                          // ours: only the undying re-drain
+}
+
+bool BlackDrainProvider::OffersDestroyOwnTarget(const GameState& s, const CardDefinition& spell,
+                                                const Permanent& victim) const
+{
+    (void)s; (void)spell;
+    return !BlackDrainPruneLive() || BlackDrainUndyingRedrain(victim);
+}
+
+bool BlackDrainProvider::OffersPumpShrinkTarget(const GameState& s, const Permanent& victim, bool shrink) const
+{
+    if (!BlackDrainPruneLive()) { return true; }
+    if (victim.controller_index == s.active_player_index)                       // +X ours; -X only an undying re-drain
+    { return !shrink || BlackDrainUndyingRedrain(victim); }
+    return shrink && BlackDrainWurmOut(s, s.active_player_index);               // -X theirs only with Wurm
+}
+
 bool PreventDamageProvider::NoWinLeafPricesOwnLife() const
 {
     static const bool s_on = EnvOn("MTG_PD_LEAF_OWN_LIFE");

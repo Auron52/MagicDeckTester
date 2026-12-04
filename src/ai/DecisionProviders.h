@@ -1111,6 +1111,27 @@ public:
                "A winless-this-turn proof must bound devotion x Merchants in reach, undying re-entries, and "
                "the lifegain events available before it can be sound." }; }
     bool OffersDiscardSpellTarget(const GameState& s, const CardDefinition& spell, bool at_opponent) const override;
+    // THE REMOVAL PRUNE (USER 2026-12-04; MTG_BLACKDRAIN_REMOVAL_PRUNE, DEFAULT ON). The USER's words: "I think we
+    // should heuristically prune this. Realistically we should prune killing the opponents creatures as well
+    // unless there is an actual benefit. I don't think there is in Goldfishing."; "the spells that gain life like
+    // Consuming Vapors should be allowed when we have or are casting something that takes advantage like Sanguine
+    // Bond or Vito."; "with Wurm out we could allow kill spells as well." A HEURISTIC prune (lossy by design:
+    // "killing Geralfs may be a real play to consider." A HEURISTIC prune (lossy by design). THE EXCEPTION
+    // everywhere: an own creature that dies into an undying return (a counterless Geralf's Messenger) is a real
+    // target -- it returns and drains again.
+    //   * kill spells (IsTargetedDestroy: Go for the Throat, Doom Blade, Bloodchief's Thirst) are cast only while
+    //     an opp_dies_life_loss permanent of ours (Massacre Wurm) is on the battlefield or an undying re-drain
+    //     target is ours; at our own permanents only that re-drain target;
+    //   * Consuming Vapors (a sacrifice edict that gains life): with a lifegain -> opponent-loss watcher (Sanguine
+    //     Bond, Vito) ours on the battlefield or in hand, every target; otherwise only our undying re-drain victim
+    //     (or the opponent target with Wurm out);
+    //   * Liliana -3: +X/+X on ours; -X/-X on ours only the undying re-drain; -X/-X on theirs only with Wurm out;
+    //     never +X/+X on theirs.
+    bool OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const override;
+    bool OffersDestroyOwnTarget(const GameState& s, const CardDefinition& spell, const Permanent& victim) const override;
+    bool OffersSacrificeEdictTarget(const GameState& s, const CardDefinition& spell,
+                                    const Permanent* victim) const override;
+    bool OffersPumpShrinkTarget(const GameState& s, const Permanent& victim, bool shrink) const override;
 };
 
 // Angels (Giada / Lyra / Righteous Valkyrie lifegain-angels). Rode GenericProvider until its first

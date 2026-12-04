@@ -53780,6 +53780,9 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         if (!q.card.IsCreature() && !q.is_animated) { continue; }
                         for (int mode = 1; mode <= 2; ++mode)
                         {
+                            // A provider RESTRICTION (OffersPumpShrinkTarget; Black Drain's removal prune).
+                            if (!HumanPlayActive() && !DecisionUnpruned()
+                                && !ResolveProvider(state).OffersPumpShrinkTarget(state, q, mode == 2)) { continue; }
                             Action a;
                             a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
                             a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number;

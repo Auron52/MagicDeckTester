@@ -1182,6 +1182,7 @@ enum Slot : int
     CLERICS_WESTVALE_M2,      // MTG_CLERICS_WESTVALE_M2  Clerics: the restricted post-combat main (ClericsProvider) also opens while a Westvale Abbey activation is payable (untapped front face, {5} from other sources, and life >= 1 for the token or five creatures for the transform) and admits the Abbey's token tap and every transform variant -- "attack with everything, then sacrifice five that attacked". Main 1 keeps both activations (no prune). Default ON, PROVISIONAL -- main-1 vs main-2 is the USER's call; =0 closes the Westvale clause
     CLERICS_WELL_M2,          // MTG_CLERICS_WELL_M2  Clerics: the restricted post-combat main (ClericsProvider) also opens when Well of Lost Dreams drew a card in this turn's combat (GameState::cards_drawn_in_combat) and then admits every action -- the combat-drawn cards are new resources, the Sea Creatures Leviathan precedent. Default ON, PROVISIONAL -- main-1 vs main-2 is the USER's call; =0 closes the Well clause (combat-drawn cards wait for next turn)
     CLERICS_WATCHER_ORDER,    // MTG_CLERICS_WATCHER_ORDER  Clerics cast order: an enter-lifegain WATCHER (Soul Warden / Soul's Attendant / Auriok Champion: any_ or own_creature_enters_lifegain) casts BEFORE the other creatures (ClericsProvider::CastOrderRank, rank 9 < the generic creature tier 10) instead of tying with them and falling to plan order -- the collapsed canonical order otherwise casts Speaker of the Heavens before Auriok Champion and forfeits Champion's trigger on it (seed 50014: life 23 instead of 24, so the T4 post-combat Angel and the T5 kill are unfindable at any depth/budget). Default ON, PROVISIONAL -- the cast order is the USER's call; =0 -> the generic order (byte-identical to before)
+    BLACKDRAIN_REMOVAL_PRUNE, // MTG_BLACKDRAIN_REMOVAL_PRUNE  Black Drain removal prunes (USER 2026-12-04; BlackDrainProvider): kill spells only with Massacre Wurm out and never at our own permanents; Consuming Vapors only with Sanguine Bond / Vito on the battlefield or in hand; Liliana -3 never -X our own / +X theirs, -X theirs only with Wurm out. DEFAULT ON (USER ruling); =0 restores every target
     COUNT
 };
 
@@ -2308,6 +2309,7 @@ inline const char* Name(int slot)
         "MTG_CLERICS_WESTVALE_M2",
         "MTG_CLERICS_WELL_M2",
         "MTG_CLERICS_WATCHER_ORDER",
+        "MTG_BLACKDRAIN_REMOVAL_PRUNE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

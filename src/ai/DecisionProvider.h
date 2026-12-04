@@ -2865,6 +2865,13 @@ public:
                                             const Permanent* victim) const
     { (void)s; (void)spell; (void)victim; return true; }
 
+    // OffersPumpShrinkTarget -- a loyalty "+X/+X or -X/-X on target creature" ability (Liliana of the Dark Realms
+    // -3, swamps_pump_or_shrink_target): whether the AUTONOMOUS search offers `victim` in that mode (`shrink` =
+    // -X/-X). A RESTRICTION hook (target x mode is otherwise enumerated in full); human play and MTG_UNPRUNED
+    // never ask it. Default: every target in both modes.
+    virtual bool OffersPumpShrinkTarget(const GameState& s, const Permanent& victim, bool shrink) const
+    { (void)s; (void)victim; (void)shrink; return true; }
+
     // Search target for a spell-return effect (Sink into Stupor). Generic search is lossless;
     // a deck provider may omit this branch. Human play always sees every legal stack spell.
     virtual bool OffersSpellBounceTarget(const GameState& s, const CardDefinition& def) const

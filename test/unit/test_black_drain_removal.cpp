@@ -8,6 +8,8 @@
 //   * Geralf's Messenger ({1}{B}{B}, 3/2): enters tapped; ETB "target opponent loses 2 life"; undying.
 #include <doctest/doctest.h>
 
+#include "ai/DecisionProviders.h"
+#include "ai/HeuristicArm.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/EffectHandler.h"
@@ -34,6 +36,7 @@ void EnsureCardsRm()
 
 const CardDefinition& DefRm(const std::string& name)
 {
+    EnsureCardsRm();
     const CardDefinition* d = CardDatabase::Instance().Lookup(name);
     REQUIRE_MESSAGE(d != nullptr, "card not in cards.json: ", name);
     return *d;
@@ -453,4 +456,58 @@ TEST_CASE("Consuming Vapors on ourselves in human play: the sacrifice choice is 
     const Permanent* back = FindRm(ex, "Geralf's Messenger");
     REQUIRE(back != nullptr);                    // ...and the Messenger died and returned with undying
     CHECK(PlusCountersOn(*back) == 1);
+}
+
+// THE REMOVAL PRUNE (USER 2026-12-04; MTG_BLACKDRAIN_REMOVAL_PRUNE, default ON): kill spells only with Massacre
+// Wurm out and never at our own permanents; Consuming Vapors only with Sanguine Bond / Vito on the battlefield or
+// in hand; Liliana -3 never -X ours / +X theirs, -X theirs only with Wurm out.
+TEST_CASE("Black Drain provider: removal prune -- kill spells need Wurm, Vapors needs Bond/Vito, Liliana -3 filtered")
+{
+    const BlackDrainProvider bd;
+    const CardDefinition& gftt   = DefRm("Go for the Throat");
+    const CardDefinition& vapors = DefRm("Consuming Vapors");
+    GameState s = BoardRm();
+    const int mine   = PutRm(s, "Geralf's Messenger");
+    const int theirs = PutRm(s, "Flinthoof Boar", 1);
+    const Permanent& my_p    = s.battlefield[static_cast<std::size_t>(IdxRm(s, mine))];
+    const Permanent& their_p = s.battlefield[static_cast<std::size_t>(IdxRm(s, theirs))];
+    // A counterless Geralf's Messenger is OURS: killing it is a real play (undying re-drain), so kill spells are
+    // cast at it, Liliana may -X it, and Vapors may sacrifice it even without Bond / Vito.
+    CHECK(bd.OffersCastNow(s, 0, gftt));
+    CHECK(bd.OffersDestroyOwnTarget(s, gftt, my_p));
+    CHECK(bd.OffersPumpShrinkTarget(s, my_p, /*shrink=*/false));
+    CHECK(bd.OffersPumpShrinkTarget(s, my_p, true));
+    CHECK(bd.OffersCastNow(s, 0, vapors));
+    CHECK(bd.OffersSacrificeEdictTarget(s, vapors, &my_p));
+    CHECK_FALSE(bd.OffersSacrificeEdictTarget(s, vapors, nullptr));   // the opponent target: no Wurm, no Bond
+    // With a +1/+1 counter it would not return: no own target, no kill-spell cast, no Vapors.
+    s.battlefield[static_cast<std::size_t>(IdxRm(s, mine))].counters.Add(Counter::Type::PlusOnePlusOne, 1);
+    const Permanent& my_c = s.battlefield[static_cast<std::size_t>(IdxRm(s, mine))];
+    REQUIRE(PlusCountersOn(my_c) == 1);
+    CHECK_FALSE(bd.OffersCastNow(s, 0, gftt));
+    CHECK_FALSE(bd.OffersDestroyOwnTarget(s, gftt, my_c));
+    CHECK_FALSE(bd.OffersPumpShrinkTarget(s, my_c, true));
+    CHECK(bd.OffersPumpShrinkTarget(s, my_c, false));
+    CHECK_FALSE(bd.OffersPumpShrinkTarget(s, their_p, false));
+    CHECK_FALSE(bd.OffersPumpShrinkTarget(s, their_p, true));
+    // No Bond / Vito: Vapors is not cast. Bond in HAND (castable first): it is.
+    CHECK_FALSE(bd.OffersCastNow(s, 0, vapors));
+    HandRm(s, "Sanguine Bond");
+    CHECK(bd.OffersCastNow(s, 0, vapors));
+    // Wurm on our battlefield: kill spells are cast (at the opponent's creatures only), -X theirs is offered.
+    PutRm(s, "Massacre Wurm");
+    CHECK(bd.OffersCastNow(s, 0, gftt));
+    CHECK_FALSE(bd.OffersDestroyOwnTarget(s, gftt, s.battlefield[static_cast<std::size_t>(IdxRm(s, mine))]));
+    CHECK(bd.OffersSacrificeEdictTarget(s, vapors, nullptr));          // Bond in hand: every target
+    CHECK(bd.OffersPumpShrinkTarget(s, s.battlefield[static_cast<std::size_t>(IdxRm(s, theirs))], true));
+    // =0 restores every option.
+    {
+        heurarm::t_arm[heurarm::BLACKDRAIN_REMOVAL_PRUNE] = 0;   // the per-job arm, as a pooled A/B sets it
+        GameState t = BoardRm();
+        const int m2 = PutRm(t, "Geralf's Messenger");
+        CHECK(bd.OffersCastNow(t, 0, gftt));
+        CHECK(bd.OffersCastNow(t, 0, vapors));
+        CHECK(bd.OffersDestroyOwnTarget(t, gftt, t.battlefield[static_cast<std::size_t>(IdxRm(t, m2))]));
+        heurarm::t_arm[heurarm::BLACKDRAIN_REMOVAL_PRUNE] = -1;
+    }
 }
