@@ -29537,21 +29537,29 @@ bool BlackDrainProvider::OffersPumpShrinkTarget(const GameState& s, const Perman
 // the list inherited PreventDamageProvider's ladder, whose roles fit Prevent Damage, so nearly every Black Drain card
 // was "other" and shed in an arbitrary order -- 2 of the removal prune's 4 d8 b0 persists (7332065 gi64, 2HG 7812010
 // gi9) were that ladder shedding Gray Merchant / Dark Ritual while a card the prune makes uncastable sat in hand.
+// REVISION 2 (USER 2026-12-04, verbatim in analysis-Black Drain.md "USER review of the discard buckets"): Vito is the
+// preferred drain half; surplus Ritual / Sol Ring never shed ahead of a threat we need; the combo pieces and the best
+// threats are ONE protected KEY group of 4 ("2 threats is correct if we hold the combo ... together in the same group
+// and then it could be 3-4").
 // THE ORDER (most expendable first; tier, then sub-rank, then name):
-//   0 DEAD NOW: a kill spell with no Massacre Wurm out and no own counterless undying creature; Hymn / Thoughtseize
-//     with no Tourach (battlefield or hand); Consuming Vapors with no life-gain payoff (Bond / Vito, Divinity below
-//     its threshold) and no undying re-drain; a goldfish_inert card (Toxic Deluge) unless Wurm is out and the
-//     opponent controls a creature.
-//   1 SURPLUS MANA: lands beyond board + hand = 5 (Gray Merchant's {3}{B}{B}); a second Dark Ritual, or any Ritual
-//     once five lands are out.
+//   0 DEAD NOW: a kill spell with no Massacre Wurm out, no own counterless undying creature and no edict set-up;
+//     Hymn / Thoughtseize with no Tourach (battlefield or hand); Consuming Vapors with no life-gain payoff (Bond /
+//     Vito, Divinity below its threshold) and no undying re-drain; a goldfish_inert card (Toxic Deluge) unless Wurm is
+//     out and the opponent controls a creature, an undying re-drain or an edict set-up.
+//   1 SURPLUS LANDS: lands beyond board + hand = 5 (Gray Merchant's {3}{B}{B}). Also surplus Rituals / Sol Ring when
+//     NO threat is in hand.
 //   2 LIVE removal / discard (the case above does not apply).
-//   3 Phyrexian Arena.   4 Liliana (USER review owed: above or below the threats).
-//   5 THREATS, ranked: Gray Merchant > Geralf's Messenger > Phyrexian Obliterator > Tourach > Vampire Nighthawk /
-//     Vito > Divinity of Pride > Massacre Wurm (and any other creature at the Nighthawk rank).
-//   9 COMBO (protected): the first Exquisite Blood; one life-gain -> drain half (Sanguine Bond, else Vito). 11 when
-//     the OTHER half is already on the battlefield (the loop wins on resolution).
-//  10 NEEDED MANA (protected): lands up to the five-land target, one Dark Ritual while fewer than five lands are out,
-//     Sol Ring.
+//   3 Phyrexian Arena.   4 Liliana of the Dark Realms.
+//   5 EXTRA THREATS (outside the key group), ranked: Massacre Wurm first, then Divinity of Pride, Nighthawk / Vito /
+//     other creatures, Tourach, Obliterator, Geralf's Messenger, Gray Merchant last; a second Exquisite Blood or
+//     drain half sheds ahead of them.
+//   6 SURPLUS MANA while a threat is in hand: a Dark Ritual beyond the first (or any once five lands are out), then
+//     Sol Ring once five lands are out.
+//   8 KEY GROUP (protected), kBdKeyCards = 4: the combo pieces (the first Exquisite Blood; one drain half, Vito first,
+//     else Sanguine Bond -- ranked above the threats, higher still when the other half is on the battlefield), then
+//     the best threats to fill it (2 beside both pieces, 3 beside one or none).
+//  10 NEEDED MANA (protected): lands up to the five-land target, the first Dark Ritual and Sol Ring while fewer than
+//     five lands are out.
 // A PRUNE like Walls': the candidate set is the first three distinct names of the unprotected order (index 0
 // decides under MTG_DISCARD_NODE + search width 1); CleanupDiscardShedOrder is the full order. Not prefix-stable (the
 // land target and the halves read the hand), so a multi-card shed re-asks per card.
@@ -29567,7 +29575,9 @@ namespace
 {
 constexpr int kBdLandTarget     = 5;
 constexpr int kBdDiscardWidth   = 3;
-constexpr int kBdProtectedTier  = 9;
+constexpr int kBdProtectedTier  = 8;   // the KEY group and needed mana
+constexpr int kBdKeyCards       = 4;   // USER 2026-12-04: combo pieces + threats held together, "3-4"
+constexpr int kBdKeyThreatsMax  = 3;   // with no combo piece held
 
 struct BdShedPlan
 {
@@ -29615,27 +29625,68 @@ BdShedPlan BdBuildShedPlan(const GameState& s)
     const bool payoff    = BlackDrainLifegainPayoffAvailable(s, me);
     const bool edict     = BlackDrainEdictSetup(s, me);
     const bool watcher   = OpponentDiscardWatcherCount(s, me) > 0;
-    bool watcher_hand = false, bond_hand = false;
+    bool watcher_hand = false;
     for (int i = 0; i < n; ++i)
     {
         const CardDefinition* d = def[static_cast<std::size_t>(i)];
         if (d == nullptr) { continue; }
         if (d->params.opponent_discard_plus_counters > 0) { watcher_hand = true; }
-        if (d->params.lifegain_target_opp_loses_that_much && !d->card.IsCreature()) { bond_hand = true; }
     }
 
-    // tier * 100 + sub-rank; lower sheds first.
+    // tier * 100 + sub-rank; lower sheds first. Revision 2 (USER 2026-12-04, see the header).
+    // Pass 1 picks the KEY group's combo pieces: the first Exquisite Blood and ONE life-gain -> drain half, Vito
+    // first ("Vito is better than Sanguine Bond"), else Sanguine Bond.
+    int blood_i = -1, half_i = -1;
+    for (int i = 0; i < n; ++i)
+    {
+        const CardDefinition* d = def[static_cast<std::size_t>(i)];
+        if (d == nullptr) { continue; }
+        if (d->params.opp_loses_life_gain_that_much && blood_i < 0) { blood_i = i; }
+        if (d->params.lifegain_target_opp_loses_that_much && d->card.IsCreature() && half_i < 0) { half_i = i; }
+    }
+    if (half_i < 0)
+    {
+        for (int i = 0; i < n; ++i)
+        {
+            const CardDefinition* d = def[static_cast<std::size_t>(i)];
+            if (d != nullptr && d->params.lifegain_target_opp_loses_that_much) { half_i = i; break; }
+        }
+    }
+    const int combo_held = (blood_i >= 0 ? 1 : 0) + (half_i >= 0 ? 1 : 0);
+    // The KEY group holds kBdKeyCards cards: the combo pieces, then the best threats -- 2 threats beside both
+    // pieces, 3 beside one, 3 with none (never more than kBdKeyThreatsMax).
+    const int key_threats = std::min(kBdKeyThreatsMax, kBdKeyCards - combo_held);
+    // Threats = creatures that are not the held drain half, best first (BdThreatRank, then name).
+    std::vector<int> threats;
+    for (int i = 0; i < n; ++i)
+    {
+        const CardDefinition* d = def[static_cast<std::size_t>(i)];
+        if (d != nullptr && d->card.IsCreature() && i != half_i) { threats.push_back(i); }
+    }
+    std::stable_sort(threats.begin(), threats.end(), [&](int a, int b)
+    {
+        const int ra = BdThreatRank(*def[static_cast<std::size_t>(a)]), rb = BdThreatRank(*def[static_cast<std::size_t>(b)]);
+        if (ra != rb) { return ra > rb; }
+        return hand[static_cast<std::size_t>(a)].m_name.str() < hand[static_cast<std::size_t>(b)].m_name.str();
+    });
+    std::vector<char> key_threat(static_cast<std::size_t>(n), 0);
+    for (int j = 0; j < static_cast<int>(threats.size()) && j < key_threats; ++j)
+    { key_threat[static_cast<std::size_t>(threats[static_cast<std::size_t>(j)])] = 1; }
+    const bool threat_in_hand = !threats.empty();
+
     std::vector<int> key(static_cast<std::size_t>(n), 5 * 100 + 3);
     int lands_kept = 0, rituals_kept = 0;
-    bool blood_kept = false, half_kept = false;
-    // Lands and Rituals in hand order: the first ones fill the targets (copies of one name are interchangeable).
+    // Surplus Ritual / Sol Ring: behind the extra threats while a threat is in hand (they cast it), else early.
+    const int surplus_mana_tier = threat_in_hand ? 6 : 1;
     for (int i = 0; i < n; ++i)
     {
         const CardDefinition* d = def[static_cast<std::size_t>(i)];
         int& k = key[static_cast<std::size_t>(i)];
         if (d == nullptr) { continue; }
         const CardParams& p = d->params;
-        if (d->card.IsLand())
+        if (i == blood_i)                                         { k = 8 * 100 + (drain_half_bf ? 60 : 50); }
+        else if (i == half_i)                                     { k = 8 * 100 + (blood_bf ? 60 : 50); }
+        else if (d->card.IsLand())
         {
             if (board_lands + lands_kept < kBdLandTarget) { ++lands_kept; k = 10 * 100; }
             else                                          { k = 1 * 100; }
@@ -29643,9 +29694,10 @@ BdShedPlan BdBuildShedPlan(const GameState& s)
         else if (p.ritual_floating_mana > 0)
         {
             if (board_lands < kBdLandTarget && rituals_kept == 0) { ++rituals_kept; k = 10 * 100; }
-            else                                                  { k = 1 * 100 + 1; }
+            else                                                  { k = surplus_mana_tier * 100 + 1; }
         }
-        else if (p.mana_rock)                                     { k = 10 * 100; }
+        else if (p.mana_rock)
+        { k = board_lands < kBdLandTarget ? 10 * 100 : surplus_mana_tier * 100 + 2; }
         else if (IsTargetedDestroy(p))                            { k = (wurm || redrain || edict) ? 2 * 100 : 0; }
         else if (p.cast_target_player_sacrifices_creature)        { k = (payoff || redrain) ? 2 * 100 : 0; }
         else if (p.discard_target_player_random > 0 || p.discard_target_player_chosen_nonland > 0)
@@ -29653,27 +29705,11 @@ BdShedPlan BdBuildShedPlan(const GameState& s)
         else if (p.goldfish_inert)                                { k = ((wurm && opp_creature) || redrain || edict) ? 2 * 100 : 0; }
         else if (p.upkeep_draw > 0)                               { k = 3 * 100; }
         else if (d->card.HasType(CardType::Planeswalker))       { k = 4 * 100; }
-        else if (p.opp_loses_life_gain_that_much)
-        {
-            if (!blood_kept) { blood_kept = true; k = (drain_half_bf ? 11 : 9) * 100; }
-            else             { k = 5 * 100; }                    // a second Blood: below every threat
-        }
-        else if (p.lifegain_target_opp_loses_that_much && !d->card.IsCreature())
-        {
-            if (!half_kept) { half_kept = true; k = (blood_bf ? 11 : 9) * 100; }
-            else            { k = 5 * 100; }
-        }
-        else if (d->card.IsCreature())                            { k = 5 * 100 + BdThreatRank(*d); }
-    }
-    // Vito is the drain half only when no Sanguine Bond is held (a second pass: Bond in hand wins the slot).
-    if (!bond_hand && !half_kept)
-    {
-        for (int i = 0; i < n; ++i)
-        {
-            const CardDefinition* d = def[static_cast<std::size_t>(i)];
-            if (d != nullptr && d->params.lifegain_target_opp_loses_that_much && d->card.IsCreature())
-            { key[static_cast<std::size_t>(i)] = (blood_bf ? 11 : 9) * 100; break; }
-        }
+        else if (p.opp_loses_life_gain_that_much
+                 || (p.lifegain_target_opp_loses_that_much && !d->card.IsCreature()))
+                                                                  { k = 5 * 100; }   // a second Blood / half
+        else if (d->card.IsCreature())
+        { k = (key_threat[static_cast<std::size_t>(i)] ? 8 : 5) * 100 + BdThreatRank(*d); }
     }
     BdShedPlan plan;
     plan.order.resize(static_cast<std::size_t>(n));

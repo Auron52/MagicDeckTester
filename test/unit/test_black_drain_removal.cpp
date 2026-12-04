@@ -564,14 +564,53 @@ TEST_CASE("Black Drain discard buckets: prune-dead cards shed first, Merchant an
     PutRm(s, "Swamp"); PutRm(s, "Swamp");
     HandRm(s, "Tourach, Dread Cantor");
     const std::vector<int> o2 = bd.CleanupDiscardShedOrder(s, nullptr);
+    // Revision 2: the surplus Ritual waits behind the EXTRA threat (Tourach: the key group holds Bond + the best
+    // three threats, Merchant x2 and Obliterator).
     CHECK(name_at(o2[0]) == "Doom Blade");
     CHECK(name_at(o2[1]) == "Swamp");
-    CHECK(name_at(o2[2]) == "Dark Ritual");
-    CHECK(name_at(o2[3]) == "Thoughtseize");
+    CHECK(name_at(o2[2]) == "Thoughtseize");
+    CHECK(name_at(o2[3]) == "Tourach, Dread Cantor");
+    CHECK(name_at(o2[4]) == "Dark Ritual");
     // =0: the inherited ladder (just a well-formed answer).
     heurarm::t_arm[heurarm::BLACKDRAIN_BUCKET_DISCARD] = 0;
     CHECK_FALSE(bd.CleanupDiscardCandidates(s, nullptr).empty());
     heurarm::t_arm[heurarm::BLACKDRAIN_BUCKET_DISCARD] = -1;
+}
+
+TEST_CASE("Black Drain discard buckets rev 2: Vito is the drain half, the key group holds 4, surplus mana before it")
+{
+    // USER 2026-12-04: "Vito is better than Sanguine Bond"; "I don't want us to discard threats when we have 5 lands
+    // sol ring, dark ritual"; "2 threats is correct if we hold the combo ... it could be 3-4".
+    const BlackDrainProvider bd;
+    GameState s = BoardRm();
+    for (int i = 0; i < 5; ++i) { PutRm(s, "Swamp"); }
+    s.players[0].hand.clear();
+    for (const char* n : { "Exquisite Blood", "Vito, Thorn of the Dusk Rose", "Sanguine Bond", "Gray Merchant of Asphodel",
+                           "Geralf's Messenger", "Phyrexian Obliterator", "Sol Ring", "Dark Ritual" })
+    { HandRm(s, n); }
+    auto name_at = [&](int i) { return s.players[0].hand[static_cast<std::size_t>(i)].m_name; };
+    const std::vector<int> order = bd.CleanupDiscardShedOrder(s, nullptr);
+    REQUIRE(order.size() == 8);
+    CHECK(name_at(order[0]) == "Sanguine Bond");            // the second drain half: Vito holds the slot
+    CHECK(name_at(order[1]) == "Phyrexian Obliterator");    // the third threat: both combo pieces leave room for 2
+    CHECK(name_at(order[2]) == "Dark Ritual");              // surplus mana (five lands out), behind the extra threat
+    CHECK(name_at(order[3]) == "Sol Ring");
+    CHECK(name_at(order[4]) == "Geralf's Messenger");       // the key group: the two best threats, then the combo
+    CHECK(name_at(order[5]) == "Gray Merchant of Asphodel");
+    const std::vector<int> cand = bd.CleanupDiscardCandidates(s, nullptr);
+    REQUIRE(cand.size() == 3);
+    for (int i : cand)
+    {
+        CHECK(name_at(i) != "Vito, Thorn of the Dusk Rose"); CHECK(name_at(i) != "Exquisite Blood");
+        CHECK(name_at(i) != "Gray Merchant of Asphodel");    CHECK(name_at(i) != "Geralf's Messenger");
+    }
+    // No threat in hand: surplus mana sheds ahead of live spells again.
+    s.players[0].hand.clear();
+    for (const char* n : { "Phyrexian Arena", "Sol Ring", "Dark Ritual" }) { HandRm(s, n); }
+    const std::vector<int> o2 = bd.CleanupDiscardShedOrder(s, nullptr);
+    CHECK(name_at(o2[0]) == "Dark Ritual");
+    CHECK(name_at(o2[1]) == "Sol Ring");
+    CHECK(name_at(o2[2]) == "Phyrexian Arena");
 }
 
 TEST_CASE("Black Drain provider: edict set-up -- kill the opponent's small creature so Consuming Vapors takes the big one")

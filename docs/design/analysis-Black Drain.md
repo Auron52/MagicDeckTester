@@ -412,6 +412,22 @@ landed and running in the viewer."* and *"Though I would also like to see the di
    encodes (a choice only when it targets us with two or more of our creatures) -> recorded as confirmed in
    scripts/audit_viewer_decisions.py.
 
+## USER review of the discard buckets (2026-12-04, verbatim) -> revision 2
+
+*"Vito is better than Sanguine Bond. Phyrexian Arena is quite good, but I can see why you might cut it here. Liliana
+is probably okay where you put her except perhaps. She is much better as card advantage and removal when playing
+against an opponent. I'm not sure I would cut excess rituals at any time while we have threats in hand though I guess
+if we have a hand like that we'll find a route that uses them. The rest seems good except that I don't want us to
+discard threats when we have 5 lands sol ring, dark ritual or something of that nature. We should always hold at
+least 2-3 threats, so if we need to split the mana bucket you can do so. I would split the combo out into a different
+bucket if possible."* Then: *"I think that 2 threats is correct if we hold the combo. Arguably those should just be
+together in the same group and then it could be 3-4."*
+
+Built as revision 2 (BdBuildShedPlan header): Vito is the preferred drain half; a protected KEY group of 4 = combo
+pieces + the best threats (2 threats beside both pieces, 3 beside one or none); surplus Ritual / Sol Ring (five lands
+out) shed behind the EXTRA threats while a threat is in hand, early when none is; surplus lands still early; Arena
+and Liliana unchanged. Agent choices inside the USER's ranges: key group = 4, 3 threats with no combo piece.
+
 ## USER: agent defaults approved (2026-12-04)
 
 Asked: Doom Blade / Thoughtseize / Hymn to Tourach / Tourach modelled faithfully; a rebound Consuming Vapors
