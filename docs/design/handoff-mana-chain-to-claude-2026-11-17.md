@@ -1,5 +1,36 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Two-Halberdier Feat red-bank trial (2026-12-04 08:56 UTC):**
+Branch `wip/wf-skerry-feat-bank`, source/test commit **`45a1cf896`**,
+source tree `0b766f079d99d274101b829ad2d4786d29a36f65`.
+Default-on `MTG_WF_TWO_HALBERDIERS_FEAT_BANK` permits the existing
+Halberdier red-hold trial when two Halberdiers and Feat are visible,
+exactly seven red float, no blue floats, and the only ready permanent
+is Saprazzan Skerry. Exact fresh seed `30171146` T5 moves **4→0**
+APPLY-DROPs with zero gaps and oracle play identity; the old single-
+Halberdier payment test passes 27/27 assertions, and a new full line
+through Feat and second Halberdier passes 38/38. Source-matched PGO is
+stamped to the tree above. Fitted paired games 171000–175999 moved
+**40→36**, exactly those four seed `30171146` T5 drops removed, zero
+added, zero gaps/caps and oracle play identity. Shipped average
+**4.2102** and digest `247a36e80b53fed0` were byte-identical; search
+units were 119930980 off / 119930974 on. Independent games
+166000–170999 were **61→61**, byte-identical actionable signatures,
+zero gaps/caps, oracle play identity, and the same shipped average
+**4.2252**, digest `d199c2ff214d9d43` and 119043429 search units.
+Full Release units passed **4562/4562** cases and
+**3772514/3772514** assertions. The pooled `--both` gate completed all
+**705** jobs and **696** scenarios: smoke **271 passed, zero failed**;
+regression **412 passed, 22 known failed, zero new**, with all 22 FAIL
+lines byte-identical to the prior validated Worldfire gate. Worldfire
+regression passed at expected digest `ea8936741473a27b`. Strict viewer
+replay of **1032** references had zero drift, divergence, enum gap, or
+contract failure; both require-beat references were beaten. Gate output:
+`build/scratch/wf-two-halb-feat-regression.out`. The all-worktree
+pre-push reference scan is running. Next: queue landing. The fresh
+40-issue ledger is committed locally in `cb60d1b01` and accompanies
+this source commit.
+
 **Fresh landed-source Worldfire ledger (2026-12-04 08:43 UTC):**
 The early Tutor reserve source and handoff landed as **`2d28548c7`**.
 Official mana-clean games **171000–175999** on its source-matched PGO
