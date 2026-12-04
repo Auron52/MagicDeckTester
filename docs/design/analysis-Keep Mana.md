@@ -479,5 +479,12 @@ measured). Output `logs/keepmana/tiebreak_nobr.txt`, per-game `logs/leaf_tiebrea
   30,686** (22,466 with under 4 lands out), 1.03 sheds/cleanup; hand size at entry 8: 29,288, 9: 584, 10: 64. The
   rollouts that pick the plans shed constantly with no search above them (index 0 of the ranking), so the bucket
   policy can matter through the leaves even though real play almost never sheds.
-- Bounding A/B (`MTG_SHED_WORST` vs default, 150 paired games d3 b10, seed 96001, `build/scratch/keepmana/shed/
-  bound.json`) -- RUNNING; a zero delta means no shed ranking can pay here.
+- Bounding A/B (`MTG_SHED_WORST` vs default, 150 paired games d3 b10, seed 96001, ONE pooled batch,
+  `build/scratch/keepmana/shed/bound.json`): **6.0733 vs 6.0733, 0 games changed** (digests differ, so the play
+  moved, but no win turn did). Shedding the WORST-ranked card every time costs nothing measurable, so no shed ranking
+  -- the bucket draft included -- can pay on this deck at this sample. Why, plausibly: the deck wins T5-T7 off mana
+  that is banked, and the sheds happen with 8 cards (one card) mostly in low-land rollouts where the shed card is
+  rarely the one the line needs.
+- Recommendation for the USER (discard policy is USER-owned): do NOT implement the bucket draft now; it is inert at
+  this sample. If you still want it, it is a no-cost modelling choice and I would build it behind
+  `MTG_KEEPMANA_BUCKET_DISCARD` with a larger bound first.
