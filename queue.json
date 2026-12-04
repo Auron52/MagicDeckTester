@@ -1,3 +1,12 @@
 {
- "entries": []
+ "entries": [
+  {
+   "branch": "wip/wf-shared-viewer-urgent",
+   "head_since": "2026-12-04T20:49:19Z",
+   "host": "839667a3a15d",
+   "id": "839667a3a15d:wip/wf-shared-viewer-urgent",
+   "joined": "2026-12-04T20:49:19Z",
+   "note": "Fix inherited strict viewer drifts: kicked-plan replay compatibility and Black Drain-only human float tap"
+  }
+ ]
 }
