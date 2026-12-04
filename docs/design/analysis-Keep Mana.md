@@ -434,3 +434,18 @@ at shipped settings is budget, not leaves.
   3. Generic late-turn creature value (`ExpectedAttacks` fixed at turn 6, ignores max_turns): a cross-deck generic
      issue; out of scope here, noted for the disclosure.
   Nothing touches the duplicate-legend gate.
+
+## fetch_hold_review -- Misty Rainforest x4 (2026-12-04, parent; Release 25d043b6e)
+Policy: KeepManaProvider keeps the root default `ConsiderFetchHold` = false (crack on play, USER 2026-11-14 default);
+human play and `MTG_UNPRUNED=fetch` still offer the battlefield hold and every target.
+- Why no state earns the hold in this list (cards.json): no landfall, no library-top knowledge (shuffle timing is
+  free), an uncracked fetch makes no mana so Awakening / Wilderness Reclamation / Omnath gain nothing from it, and
+  Exploration / Simic Growth Chamber treat a fetched Forest the same as a held fetch. The only life cost is the
+  fetch's 1 (+2 for an untapped Breeding Pool), irrelevant in goldfish.
+- Measured: d3 b10, seed 95001, 150 paired games, default vs `MTG_UNPRUNED=fetch` (hold + all targets):
+  6.133 vs 6.140 (+0.007; 2 slower, 1 faster), units 32.0M vs 41.9M (unpruned 1.31x).
+  - Faster in unpruned, gi51 (T7 -> T6): a different KEPT HAND (the bottom trial runs under the wider search), not a
+    held fetch -- mulligan churn.
+  - Slower in unpruned, gi7 and gi12 (T5 -> T6): same kept hand; the wider fetch menu changes a T2/T3 land/fetch
+    choice at b10 -- budget dilution in the unpruned arm.
+  No line that needs the hold appeared. Verdict: crack-on-play stays (reviewed answer for this list).
