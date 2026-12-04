@@ -29404,8 +29404,8 @@ static bool BlackDrainOwnUndyingRedrain(const GameState& s, int me)
     }
     return false;
 }
-// A lifegain -> opponent-loss watcher (Sanguine Bond, Vito) ours on the battlefield or in hand.
-static bool BlackDrainLifegainDrainAvailable(const GameState& s, int me)
+// A life-gain payoff: a lifegain -> opponent-loss watcher (Sanguine Bond, Vito) ours on the battlefield or in hand,
+static bool BlackDrainLifegainPayoffAvailable(const GameState& s, int me)
 {
     for (const Permanent& p : s.battlefield)
     {
@@ -29418,6 +29418,23 @@ static bool BlackDrainLifegainDrainAvailable(const GameState& s, int me)
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
         if (d != nullptr && d->params.lifegain_target_opp_loses_that_much) { return true; }
     }
+    // ...or a LIFE-THRESHOLD payoff we control or hold (Divinity of Pride: +4/+4 at 25+ life) while our life is
+    // below its threshold: the gain can lift us over it. USER 2026-12-04 named this case for Consuming Vapors
+    // ("a Consuming Vapors to gain life which could put Divinity of Pride above its threshold"), and the prune's
+    // held-out A/B found it: 2 of its 4 d8 b0 persists (std 7326086 gi85, 7333039 gi38) are Vapors at the
+    // opponent crossing Divinity's 25 before combat (docs/design/analysis-Black Drain.md).
+    const int life = s.players[static_cast<std::size_t>(me)].life;
+    auto below_threshold = [life](const CardDefinition* d)
+    { return d != nullptr && d->params.life_threshold_pump_life > 0 && life < d->params.life_threshold_pump_life; };
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        if (below_threshold(CardDatabase::Instance().LookupCached(p.card))) { return true; }
+    }
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
+    {
+        if (below_threshold(CardDatabase::Instance().LookupCached(c))) { return true; }
+    }
     return false;
 }
 
@@ -29427,7 +29444,7 @@ bool BlackDrainProvider::OffersCastNow(const GameState& s, int controller, const
     if (IsTargetedDestroy(def.params))
     { return BlackDrainWurmOut(s, controller) || BlackDrainOwnUndyingRedrain(s, controller); }
     if (def.params.cast_target_player_sacrifices_creature && def.params.gain_life_sacrificed_toughness)
-    { return BlackDrainLifegainDrainAvailable(s, controller) || BlackDrainOwnUndyingRedrain(s, controller); }
+    { return BlackDrainLifegainPayoffAvailable(s, controller) || BlackDrainOwnUndyingRedrain(s, controller); }
     return true;
 }
 
@@ -29437,7 +29454,7 @@ bool BlackDrainProvider::OffersSacrificeEdictTarget(const GameState& s, const Ca
     (void)spell;
     if (!BlackDrainPruneLive()) { return true; }
     const int me = s.active_player_index;
-    if (BlackDrainLifegainDrainAvailable(s, me)) { return true; }      // every gain drains: every target stays
+    if (BlackDrainLifegainPayoffAvailable(s, me)) { return true; }      // the gain pays off: every target stays
     if (victim == nullptr) { return BlackDrainWurmOut(s, me); }         // their creature dying is loss only with Wurm
     return BlackDrainUndyingRedrain(*victim);                          // ours: only the undying re-drain
 }

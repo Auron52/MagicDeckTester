@@ -511,3 +511,26 @@ TEST_CASE("Black Drain provider: removal prune -- kill spells need Wurm, Vapors 
         heurarm::t_arm[heurarm::BLACKDRAIN_REMOVAL_PRUNE] = -1;
     }
 }
+
+TEST_CASE("Black Drain provider: Consuming Vapors is offered while Divinity of Pride is below its 25-life threshold")
+{
+    // The prune A/B's 2 Vapors persists (std 7326086 gi85, 7333039 gi38): Vapors at the opponent lifts us over
+    // Divinity of Pride's 25 (an 8/8 lifelink flier). Divinity ours (battlefield or hand) + life < 25 admits it.
+    const BlackDrainProvider bd;
+    const CardDefinition& vapors = DefRm("Consuming Vapors");
+    const CardDefinition& gftt   = DefRm("Go for the Throat");
+    GameState s = BoardRm();
+    PutRm(s, "Flinthoof Boar", 1);
+    s.players[0].life = 24;
+    CHECK_FALSE(bd.OffersCastNow(s, 0, vapors));                         // no payoff yet
+    HandRm(s, "Divinity of Pride");
+    CHECK(bd.OffersCastNow(s, 0, vapors));                               // Divinity in hand, life 24 < 25
+    CHECK(bd.OffersSacrificeEdictTarget(s, vapors, nullptr));            // ...at the opponent
+    CHECK_FALSE(bd.OffersCastNow(s, 0, gftt));                           // kill spells gain no life: still pruned
+    s.players[0].life = 25;
+    CHECK_FALSE(bd.OffersCastNow(s, 0, vapors));                         // already over the threshold
+    GameState b = BoardRm();
+    PutRm(b, "Divinity of Pride");
+    b.players[0].life = 20;
+    CHECK(bd.OffersCastNow(b, 0, vapors));                               // on the battlefield too
+}
