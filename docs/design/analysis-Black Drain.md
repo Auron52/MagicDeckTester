@@ -414,7 +414,23 @@ all-ON means: std 5.8608, 2HG 6.2240.
 
   on means: std 5.8030, 2HG 6.2280. The amended prune is now FASTER than no prune in both formats. The one slower
   game (7511039 gi38, T6 vs T5) PERSISTS at d8 b0 (T6). ON casts Ritual + Vito on T2; OFF holds, casts Vito T3 and
-  Bloodchief's Thirst at the opponent's 1/1 in T4 main 2, and wins T5. Root cause: agent running.
+  Bloodchief's Thirst at the opponent's 1/1 in T4 main 2, and wins T5. **Root cause (agent, forced hand-offs under
+  `build/scratch/bd-ab/deluge-d8/rc/`): category (a), a real benefit.** Consuming Vapors' edict takes the opponent's
+  LOWEST-toughness creature (SpellEffects.h ResolveTargetPlayerSacrificeCreature), so OFF's Thirst on the 1/1 moves
+  T5's Vapors onto the 6/6: +6 gain, Vito drains 6. With OFF's T4 forced (Thirst included), ON finds T5 at d5 and d8.
+  **AMENDED (9bfa33f52): `MTG_BLACKDRAIN_EDICT_SETUP`** (default ON, pending the USER): opponent-creature removal
+  (kill spells, Deluge, Liliana -X) is offered while a Vapors is pending (hand or rebound exile) with a payoff and the
+  opponent has 2+ creatures of differing toughness. 7511039 gi38 now wins T5 at d5 b20 and at d8 b0.
+
+  **Final measurement of the amended prune (tree 9bfa33f52, fresh seeds 7600001+ / 8100001+, `build/scratch/bd-ab/edict/`):**
+
+  | arm vs final (on) | std n=4000 | 2HG n=1500 |
+  |---|---|---|
+  | edict set-up =0 | 0.0000 (byte-identical: never fired) | 0.0000 |
+  | prune off | **+0.0025** (se 0.0008); on faster 10 / slower **0** | +0.0020 (se 0.0015); 4 / 1 |
+
+  on means: std 5.8495, 2HG 6.1720. The one slower game (2HG 8113027 gi26, T7 vs T6) RECOVERS at d8 b0 (T6).
+  **The amended prune meets the adoption bar: net faster on both formats, every slower game recovers.**
 
 ## Approved deferrals
 
