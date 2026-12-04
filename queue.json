@@ -1,3 +1,12 @@
 {
- "entries": []
+ "entries": [
+  {
+   "branch": "wip/wf-tarn-bloom-red-bank",
+   "head_since": "2026-12-04T12:31:18Z",
+   "host": "839667a3a15d",
+   "id": "839667a3a15d:wip/wf-tarn-bloom-red-bank",
+   "joined": "2026-12-04T12:31:18Z",
+   "note": "Worldfire Tarn/Bloom red-bank searched plan; paired oracle and full gate clean"
+  }
+ ]
 }
