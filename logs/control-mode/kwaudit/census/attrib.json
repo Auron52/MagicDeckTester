@@ -1,0 +1,164 @@
+{
+ "alchemist": {
+  "cells": 194,
+  "moved": 4,
+  "cls": {
+   "base": 2,
+   "audit": 2
+  },
+  "missing": 0,
+  "dK_audit": 0.0,
+  "se_audit": 0.0,
+  "dK_base": 0.0,
+  "se_base": 0.0
+ },
+ "auras": {
+  "cells": 137,
+  "moved": 1,
+  "cls": {
+   "audit": 1
+  },
+  "missing": 0,
+  "dK_audit": 0.0,
+  "se_audit": 0.0,
+  "dK_base": 0.0,
+  "se_base": 0.0
+ },
+ "beasts": {
+  "cells": 214,
+  "moved": 59,
+  "cls": {
+   "both": 23,
+   "base": 35,
+   "audit": 1
+  },
+  "missing": 0,
+  "dK_audit": -0.014018691588785047,
+  "se_audit": 0.008230197302595457,
+  "dK_base": 0.22897196261682243,
+  "se_base": 0.13941535112932515
+ },
+ "bruna": {
+  "cells": 214,
+  "moved": 0,
+  "cls": {},
+  "missing": 0,
+  "dK_audit": 0.0,
+  "se_audit": 0.0,
+  "dK_base": 0.0,
+  "se_base": 0.0
+ },
+ "colossus": {
+  "cells": 83,
+  "moved": 4,
+  "cls": {
+   "audit": 4
+  },
+  "missing": 0,
+  "dK_audit": 0.0,
+  "se_audit": 0.0,
+  "dK_base": 0.0,
+  "se_base": 0.0
+ },
+ "elves": {
+  "cells": 180,
+  "moved": 52,
+  "cls": {
+   "base": 36,
+   "both": 5,
+   "audit": 11
+  },
+  "missing": 0,
+  "dK_audit": -0.027777777777777776,
+  "se_audit": 0.014635064650097333,
+  "dK_base": -0.027777777777777776,
+  "se_base": 0.012467181569373327
+ },
+ "gods": {
+  "cells": 220,
+  "moved": 0,
+  "cls": {},
+  "missing": 0,
+  "dK_audit": 0.0,
+  "se_audit": 0.0,
+  "dK_base": 0.0,
+  "se_base": 0.0
+ },
+ "kittyv3": {
+  "cells": 64,
+  "moved": 1,
+  "cls": {
+   "base": 1
+  },
+  "missing": 0,
+  "dK_audit": 0.0,
+  "se_audit": 0.0,
+  "dK_base": 0.0,
+  "se_base": 0.0
+ },
+ "knights": {
+  "cells": 193,
+  "moved": 31,
+  "cls": {
+   "audit": 20,
+   "both": 2,
+   "base": 9
+  },
+  "missing": 0,
+  "dK_audit": 0.015544041450777202,
+  "se_audit": 0.015613971441408936,
+  "dK_base": 0.0051813471502590676,
+  "se_base": 0.0052046571471363115
+ },
+ "minotaur": {
+  "cells": 210,
+  "moved": 49,
+  "cls": {
+   "both": 7,
+   "base": 40,
+   "audit": 2
+  },
+  "missing": 0,
+  "dK_audit": -0.004761904761904762,
+  "se_audit": 0.004782132169637528,
+  "dK_base": -0.014285714285714285,
+  "se_base": 0.01573507965928686
+ },
+ "pd": {
+  "cells": 215,
+  "moved": 2,
+  "cls": {
+   "base": 2
+  },
+  "missing": 0,
+  "dK_audit": 0.0,
+  "se_audit": 0.0,
+  "dK_base": 0.0,
+  "se_base": 0.0
+ },
+ "snow": {
+  "cells": 215,
+  "moved": 13,
+  "cls": {
+   "base": 13
+  },
+  "missing": 0,
+  "dK_audit": 0.0,
+  "se_audit": 0.0,
+  "dK_base": 0.013953488372093023,
+  "se_base": 0.008123832160892016
+ },
+ "whiteknights": {
+  "cells": 165,
+  "moved": 23,
+  "cls": {
+   "audit": 19,
+   "both": 4
+  },
+  "missing": 0,
+  "dK_audit": -0.006060606060606061,
+  "se_audit": 0.006104122964436833,
+  "dK_base": 0.0,
+  "se_base": 0.0
+ }
+}

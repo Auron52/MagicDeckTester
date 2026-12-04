@@ -121,6 +121,9 @@ rollouts play the defender's rule, so a changed rule changes leaf values; same m
 
 ### What moves, by mechanism (from the first differing [ctrl-inject] line, `cells.py <deck>`)
 
+(Read with the attribution table below, which measures the split: Elves' E and most of Minotaur's movement are the
+GANG change, not the audit.)
+
 * **Beasts dK +0.215** is one cluster plus a few: gi 1 (4 cells, each v4 kill r9 -> new unwon, +28 of the +46) and gi 5
   (+15). The first difference is the hold-back on **Cragplate Baloth** (7/7) and **Elder Gargaroth** (6/6): newly
   threatened by a GANG of EE's 3/3 + 4/4 + 4/4 bodies (no single body kills them), so held. That is the BASE (gang
@@ -139,14 +142,33 @@ rollouts play the defender's rule, so a changed rule changes leaf values; same m
 * **Auras, Bruna, Alchemist, Gods, PD, Kitty, Colossus: ~0.** Umbra armor, Indrik's lure, Iroas, Stinkweed Imp, fear and
   jump/Hammer barely reach a combat in these cells (bodies rarely block what they carry, or they never attack into one).
 
-### Attribution arm (base binary alone) -- QUEUED, not finished
+### Attribution arm: the audit alone vs gang blocks + rampage (measured)
 
-`run_base.sh` replays the 239 moved cells with the BASE binary (`build/scratch/ctrl-gang-rootcause/mtg.fix`, ad3a3cdb3
-src, gang blocks + rampage, no audit) + v4 cards.json (`manifest_base.json`, 143 jobs, 2 lane slots). It was launched
-2026-12-04 16:07 UTC and was still queued behind ~15 lane jobs at 16:40. When `census/run_base/DONE` shows rc=0:
-`python3 attrib.py` (per deck: moved cells due to the audit (base == v4) / the base (base == new) / both, and the dK split
-with cluster se) and `python3 ebase.py` (dE_d audit = new - base, base part = base - v4). The mechanism attribution
-above is from the first differing lines only; the arm makes it a measurement.
+`run_base.sh` replayed the 239 moved cells with the BASE binary (`build/scratch/ctrl-gang-rootcause/mtg.fix`,
+ad3a3cdb3 src: gang blocks + rampage fix, NO audit) + v4 cards.json (`manifest_base.json`, 143 jobs, 2 lane slots,
+rc=0, 2026-12-04 18:11-19:37 UTC). A moved cell is the AUDIT's when base == v4, the BASE's when base == new, both
+otherwise. dK audit = new - base, dK base = base - v4 (cluster se); E via `ebase.py` (map_base = map_v4 with the 239
+cells replaced; unmoved cells are taken as base == v4 == new, not re-played).
+
+| deck | moved | audit / base / both | dK audit (se) | dK base (se) | dE_d chain audit (se) | dE_d chain base (se) |
+|---|---|---|---|---|---|---|
+| beasts | 59 | 1 / 35 / 23 | -0.014 (0.008) | +0.229 (0.139) | 0 | -0.071 (0.038) |
+| elves | 52 | 11 / 36 / 5 | -0.028 (0.015) | -0.028 (0.012) | +0.024 (0.024) | **+0.095 (0.042)** |
+| knights | 31 | 20 / 9 / 2 | +0.016 (0.016) | +0.005 (0.005) | 0 | 0 |
+| minotaur | 49 | 2 / 40 / 7 | -0.005 (0.005) | -0.014 (0.016) | +0.024 (0.024) | 0 |
+| snow | 13 | 0 / 13 / 0 | 0 | +0.014 (0.008) | 0 | -0.071 (0.052) |
+| whiteknights | 23 | 19 / 0 / 4 | -0.006 (0.006) | 0 | +0.024 (0.024) | 0 |
+| alchemist / auras / colossus / kittyv3 / pd | 4 / 1 / 4 / 1 / 2 | 7 / 5 / 0 in total | 0 | 0 | 0 | 0 |
+
+Prefix form: elves base +0.095 (0.042), snow base -0.071 (0.052), every audit term 0.
+
+**Reading.** The audit ALONE moves no deck's kill round or E beyond its se: its largest effects are Elves dK -0.028
+(se 0.015; Taunting Elf's lure pulling every blocker) and Knights +0.016 (se 0.016; Knight Exemplar), and one EE game
+in each of Elves / Minotaur / White Knights (+0.024 each, se 0.024). Most of the movement in this census, including
+Elves' E +0.095 (worse for EE) and Beasts' dK +0.229, comes from the sibling's GANG blocks on decks its census did not
+cover (lord-pumped elves, Cragplate Baloth, Elder Gargaroth, Abominable Treefolk held back against a gang of EE's
+bodies). Minotaur's Deathbellow Raider lines above are mostly base too (40 of 49 moved cells): the gang threat, not
+the regeneration shield, flips most of its holds. The mechanism notes above are corrected by this table.
 
 ## Table
 
