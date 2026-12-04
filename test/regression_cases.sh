@@ -109,6 +109,7 @@ declare -A DECK_FILE=(
   [zombies]=decks/Zombies/Zombies.cod
   [treefolk]=decks/Treefolk/Treefolk.cod
   [walls]=decks/Walls/Walls.cod
+  [blackdrain]="decks/Black Drain/Black Drain.cod"
 )
 declare -A DECK_PROF=(
   [fungusv3]=decks/Fungus/Fungus.profile.json
@@ -180,6 +181,7 @@ declare -A DECK_PROF=(
   [zombies]=decks/Zombies/Zombies.profile.json
   [treefolk]=decks/Treefolk/Treefolk.profile.json
   [walls]=decks/Walls/Walls.profile.json
+  [blackdrain]="decks/Black Drain/Black Drain.profile.json"
 )
 
 # PLAY-SETTING SHAPE (USER 2026-10-27: "I would cut d3 b10 games to run more at play settings. d3 b10 is a nice
@@ -893,6 +895,15 @@ SMOKE_CASES=(
   "walls      3  1001   50 10"
   "walls      5  1001  100 20"
   "walls2hg   5  1001   25 20"
+  # blackdrain (Black Drain): ADDED 2026-12-04 by the analysis (docs/design/analysis-Black Drain.md), all three tiers
+  # at once, at the Walls / Zombies pre-keep-table ENTRY shape. BlackDrainProvider, no value_play block -> play rows
+  # are d5 b20. No keep table and no value leaf yet, so GT WILL move when they land. blackdrain2hg: Gray Merchant
+  # drains EACH opponent (x heads), Divinity of Pride's 25-life threshold is absolute (30 team life), and the
+  # Exquisite Blood loop runs off the shared team pool.
+  "blackdrain    0  1001 1000  0"
+  "blackdrain    3  1001   50 10"
+  "blackdrain    5  1001  100 20"
+  "blackdrain2hg 5  1001   25 20"
 )
 
 # regression: ~8-9 min pre-commit sweep -- two seeds at d3/d5, d0 single seed.
@@ -1513,12 +1524,24 @@ REGRESSION_CASES=(
   "walls      5  2002  150 20"
   "walls      5  3003  150 20"
   "walls2hg   5  2002   75 20"
+  # blackdrain: ENTRY set, two d5/b20 play blocks + one d3/b10 sanity row (see the SMOKE block).
+  "blackdrain    0  2002 1000  0"
+  "blackdrain    3  2002   50 10"
+  "blackdrain    5  2002  150 20"
+  "blackdrain    5  3003  150 20"
+  "blackdrain2hg 5  2002   75 20"
   # Walls unlimited backstop (2026-12-01): 16 5-game blocks screened at d3 and d5 (budget 0, abandon_units 2e6,
   # MTG_SLOW_GAME_MS=5000, 30001..30151 step 10, all 32 threads busy). The deck's budget-0 tail is heavy: 24 of 160
   # games hit the cap and blocks ran up to ~290 s. 30071 was the cheapest clean block (d3 17.5 s / 398K units, d5
   # 11.8 s / 309K units for 5 games, slowest game 8.4 s); keep it fixed. Disjoint from the overnight block (30151).
   "walls            3 30071   5 0"
   "walls            5 30071   5 0"
+  # Black Drain unlimited backstop (2026-12-04): 30 5-game blocks screened at d3 and d5 (budget 0, abandon_units 2e6,
+  # 30001..30291 step 10, 32 threads). 59 of 60 blocks finished every game; d5 s30101 abandoned gi=4 (investigated
+  # in the analysis ledger). 30091 is the cheapest clean block (d3 0.57 s / 14K units, d5 0.40 s / 11K units for
+  # 5 games); keep it fixed. Disjoint from the overnight block (30081).
+  "blackdrain       3 30091   5 0"
+  "blackdrain       5 30091   5 0"
 )
 
 # overnight: wide multi-seed sweep -- 4 seeds, large game counts for tight statistics.
@@ -2698,8 +2721,27 @@ OVERNIGHT_CASES=(
   "walls2hg   5  5005   75 20"
   "walls2hg   5  6006   75 20"
   "walls2hg   5  7007   75 20"
+  # blackdrain: overnight ENTRY set before its keep table (2026-12-04; d0 4x2000, one d3 b10 sanity row, d5 4x300
+  # b20 play rows, blackdrain2hg d5 4x75 b20). Expand to the FULL set just before the keep table is adopted.
+  "blackdrain    0  4004 2000  0"
+  "blackdrain    0  6006 2000  0"
+  "blackdrain    0  8008 2000  0"
+  "blackdrain    0 10010 2000  0"
+  "blackdrain    3  4004  125 10"
+  "blackdrain    5  4004  300 20"
+  "blackdrain    5  5005  300 20"
+  "blackdrain    5  6006  300 20"
+  "blackdrain    5  7007  300 20"
+  "blackdrain2hg 5  4004   75 20"
+  "blackdrain2hg 5  5005   75 20"
+  "blackdrain2hg 5  6006   75 20"
+  "blackdrain2hg 5  7007   75 20"
   # Walls unlimited backstop (2026-12-01): block 30151 from the same screen (d3 17.3 s / 335K units, d5 15.5 s /
   # 314K units for 5 games, slowest game 9.3 s). Disjoint from the regression block (30071).
   "walls            3 30151   5 0"
   "walls            5 30151   5 0"
+  # Black Drain unlimited backstop (2026-12-04): block 30081 from the same screen (d3 0.56 s / 16K units, d5
+  # 0.82 s / 25K units for 5 games). Disjoint from the regression block (30091).
+  "blackdrain       3 30081   5 0"
+  "blackdrain       5 30081   5 0"
 )

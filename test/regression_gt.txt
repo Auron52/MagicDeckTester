@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 6903a2e87  date 2026-12-03
+# Regression ground truth -- commit c12aa4c16  date 2026-12-04
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-11-30): Periodic full checkpoint measured ca6d50b85 (2026-11-30, 32 threads: 843 jobs, 809713 games, batch 73 min, 38.8 worker-h; Blood Sun paused in all tiers by 60241b550). Searched pooled -0.0024 t/game, 982 faster/396 slower, 1 win->unwon. All 396 slower replayed at d8 b0: 189 recover (creature_giving 52, landfall 23, zombies 16, cyclone 13, misc); 203 Elves 123/Worldfire 80 reproduce the old turn exactly with MTG_EXHAUSTIVE_PROFILE=none MTG_VALUE_PROFILE=none at the old d5/d3 settings = keep-table+value-leaf adoptions (167448402/87b0da3ad, ed3c31d3c/c0ccc6440; decks net -0.128/-0.154 t/game); Maze's End 2 unrecovered (d5 s7007 g102 4->5, s5005 g255 5->6) + 2 d8 b0 replays still running (s6006 g251, s7007 g303), deck net -0.018 t/game, root cause owed. d0 pooled -0.0036 (Worldfire keep-table churn 914 unwon/992 won). Carried: 11-14 Spirits USER fetch-hold drop (horizon variant pending USER, docs/design/handoff-mana-overnight-2026-11-14.md); 11-26 debt in docs/design/overnight-rebaseline-2026-11-26.md.
 # accepted-with-regressions (regression, 2026-12-01): Worldfire Brainstorm planned-copy put-back: smoke d5 gi22 T3->T4; regression d5 s2002 gi6 T4->T5 and s3003 gi4 T3->T6; all recover at 4x, 16x, and depth8 unlimited. Held-out 2000 standard games net -10 win turns and 500 2HG net -4; non-Worldfire rows unchanged.
@@ -281,6 +281,10 @@ walls_smoke_d0_s1001=5.7060/e68b2ef4f35d347f
 walls_smoke_d3_s1001=4.7200/fdda7e984b1b0498
 walls_smoke_d5_s1001=4.6100/d6cc1a871fc153e3
 walls2hg_smoke_d5_s1001=5.1600/9771af3ce53ab4b3
+blackdrain_smoke_d0_s1001=6.6070/53d893b79f6456a8
+blackdrain_smoke_d3_s1001=6.1400/182dd4903186459d
+blackdrain_smoke_d5_s1001=6.0400/d3e654e60e8ba9f7
+blackdrain2hg_smoke_d5_s1001=6.5200/28db376e6e352a84
 
 # --- regression ---
 zombies_regression_d3_s30281=4.0000/617916b09aa10b53
@@ -715,8 +719,15 @@ walls_regression_d3_s2002=4.8200/28aba5b847de4a8f
 walls_regression_d5_s2002=4.6867/c9d406adaf77d4cb
 walls_regression_d5_s3003=4.6267/7ea13bc124f3e014
 walls2hg_regression_d5_s2002=5.1067/1f33b8a1b6f2ad5f
+blackdrain_regression_d0_s2002=6.5600/48420a7930736d98
+blackdrain_regression_d3_s2002=5.6600/740eb50cd0ec902a
+blackdrain_regression_d5_s2002=5.6800/8d0fb070405da5ed
+blackdrain_regression_d5_s3003=5.7733/47af64d0ac45a9c5
+blackdrain2hg_regression_d5_s2002=6.0000/389a26ed75b2c397
 walls_regression_d3_s30071=4.0000/5646d6f2a1cc3b4a
 walls_regression_d5_s30071=4.0000/5646d6f2a1cc3b4a
+blackdrain_regression_d3_s30091=5.8000/aeb5a591a00831e1
+blackdrain_regression_d5_s30091=5.8000/aeb5a591a00831e1
 
 # --- overnight ---
 zombies_overnight_d3_s30381=4.0000/22263bc570ec2c81
@@ -1586,5 +1597,20 @@ walls2hg_overnight_d5_s4004=5.0533/48cd90ca5a3327bc
 walls2hg_overnight_d5_s5005=5.0667/1f1d92da7ca41e53
 walls2hg_overnight_d5_s6006=5.2133/ba095a3597db484e
 walls2hg_overnight_d5_s7007=5.0933/1c071002a5528118
+blackdrain_overnight_d0_s4004=6.5105/d031b8bd57564dfd
+blackdrain_overnight_d0_s6006=6.5405/9e98a9087a07bb6f
+blackdrain_overnight_d0_s8008=6.5835/e420dfb59d82a5f1
+blackdrain_overnight_d0_s10010=6.5830/2a5d84ee7312d90c
+blackdrain_overnight_d3_s4004=5.8800/5033d9af44cc4f0c
+blackdrain_overnight_d5_s4004=5.8267/5fba4405aa2659b0
+blackdrain_overnight_d5_s5005=5.8433/7bd2600e93ba1cb7
+blackdrain_overnight_d5_s6006=5.9000/9723d751d7305501
+blackdrain_overnight_d5_s7007=5.7567/220b761842ee23a2
+blackdrain2hg_overnight_d5_s4004=6.2933/baa1dd2beb53f91f
+blackdrain2hg_overnight_d5_s5005=6.3067/1a8b4236cf701e5e
+blackdrain2hg_overnight_d5_s6006=6.2667/55b60b1b141575c8
+blackdrain2hg_overnight_d5_s7007=6.3467/905bec427ae5e6e7
 walls_overnight_d3_s30151=4.4000/c56e551f1118deb4
 walls_overnight_d5_s30151=4.4000/c56e551f1118deb4
+blackdrain_overnight_d3_s30081=6.2000/5475371440fc0517
+blackdrain_overnight_d5_s30081=6.2000/70d3bc172a4d88b0
