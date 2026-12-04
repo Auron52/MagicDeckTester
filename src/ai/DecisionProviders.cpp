@@ -78981,6 +78981,12 @@ std::vector<int> KeepManaProvider::CleanupDiscardCandidates(
 //   (3) Main-1 leftovers: a two-mana tap (Chamber) paying a one-mana main-1 spell floats one that empties at the end
 //       of main 1 instead of going toward the Eldrazi.
 //   (4) Under variant A with no Omnath, nothing reads combat at all, so A only moves the cast (no gain, the costs above).
+//   (5) Kozilek's draw no longer feeds the attack: in main 1 its four cards can add {G} before combat (a drawn land
+//       played with the drop open, a Search for Tomorrow / Nature's Lore putting an untapped Forest in) that the
+//       pre-combat bank turns into Omnath power; deferred, they arrive after combat. (The "nothing in the deck creates
+//       mana off an Eldrazi cast except Kozilek's draw" line above holds for the post-combat menu, not for combat.)
+// So both variants are LOSSY narrowings at unlimited budget (each loss above survives --budget-ms 0), not sound folds:
+// default OFF, the USER's call. Measured in docs/design/keepmana-provider.md section 3.
 // GOLDFISH-ONLY: an opponent who interacts makes main-1 vs main-2 a real choice. Human play keeps the full menu in both
 // mains (the engine checks HumanPlayActive at both filters).
 namespace keepmanaprune
