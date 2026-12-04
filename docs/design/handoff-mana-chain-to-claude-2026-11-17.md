@@ -21,8 +21,16 @@ strict replay found **two inherited non-Worldfire play drifts**
 (Morph, Unpredictable Cyclone), so it exited nonzero. Both drifts reproduce
 with this Worldfire flag OFF. The intervening shared kicked-plan label
 change caused Morph; `MTG_LINE_FLOAT_TAP_FIRST` in human play caused
-Cyclone. A separate urgent compatibility fix is needed before landing this
-Worldfire batch. Gate log: `build/scratch/wf-double-song-regression.out`.
+Cyclone. The urgent compatibility fixes landed on shared as `bf61917dd`:
+the pooled Release gate then passed smoke **275/275**, scenarios
+**698/698**, and strict replay of **1032** references with zero drift,
+while the regression matrix retained only its **22 known FAIL** lines.
+The urgent queue-head gate passed the all-worktree reference scan,
+targeted Release build, standalone smoke **275/275** (tier wall **9m13s**),
+and **1600** consistent ground-truth logs. Worldfire still needs a rebase
+and queue-head gate on top of those fixes. Gate logs:
+`build/scratch/wf-double-song-regression.out` and
+`build/scratch/wf-shared-viewer-urgent-regression.out`.
 
 **Fresh post-Feat/Overmaster Worldfire block (2026-12-04):**
 The two-fix batch landed on shared as **`255222ba8`** after a clean
