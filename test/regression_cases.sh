@@ -567,9 +567,11 @@ SMOKE_CASES=(
   # clerics: Clerics -- ADDED 2026-12-02 (analysis-Clerics.md). Mono-white Cleric lifegain (Soul Warden shell,
   # Ancestor's Prophet, Westvale Abbey, Well of Lost Dreams, Heliod). Own provider (ClericsProvider, DeckProvider
   # base). No keep table / value leaf yet: lhc's ENTRY shape. Play rows = d5 b20 (no value_play).
+  # Play rows re-tuned b20 -> b30 on 2026-12-04 with the USER's d6/b30 play setting (Clerics.value.json,
+  # "staged_d6b30 sounds better"); every clerics/clerics2hg d5 row in every tier follows it.
   "clerics 0 1001 1000 0"
   "clerics    3  1001    50 10"
-  "clerics    5  1001   175 20"
+  "clerics    5  1001   175 30"
   # melira: RESTORED 2026-09-08 (user: "performance should be close to other decks"). Dropped
   # 2026-09-06 at smoke d3 31 s/game, d5 26 s/game (72% of the tier's core-time from one deck).
   # The wall was the 1-ply search LEAF re-running the greedy subset walk at every rollout turn
@@ -653,7 +655,7 @@ SMOKE_CASES=(
   "breaching2hg 5  1001    50 20"
   "critter2hg 5  1001    50 80"
   "lhc2hg     5  1001    50 20"
-  "clerics2hg 5  1001    50 20"
+  "clerics2hg 5  1001    50 30"
   "melira2hg  5  1001    25 120"
   "pirates2hg 5  1001    50 20"
   "soldiers2hg 5  1001    50 30"
@@ -1332,8 +1334,8 @@ REGRESSION_CASES=(
   # clerics: lhc's two-seed shape.
   "clerics 0 2002 1000 0"
   "clerics    3  2002   100 10"
-  "clerics    5  2002   500 20"
-  "clerics    5  3003   500 20"
+  "clerics    5  2002   500 30"
+  "clerics    5  3003   500 30"
   # melira: restored 2026-09-08 (see the SMOKE block).
   "melira 0 2002 1000 0"
   "melira     3  2002    25 10"
@@ -2216,10 +2218,10 @@ OVERNIGHT_CASES=(
   "clerics 0  8008 2000 0"
   "clerics 0 10010 2000 0"
   "clerics    3  4004   125 10"
-  "clerics    5  4004   500 20"
-  "clerics    5  5005   500 20"
-  "clerics    5  6006   500 20"
-  "clerics    5  7007   500 20"
+  "clerics    5  4004   500 30"
+  "clerics    5  5005   500 30"
+  "clerics    5  6006   500 30"
+  "clerics    5  7007   500 30"
   # melira: restored 2026-09-08 (see the SMOKE block). The four-seed d3/d5 sweep that was
   # ~7.5 CPU-hours from one deck now projects to ~25 core-minutes.
   "melira 0 4004 2000 0"

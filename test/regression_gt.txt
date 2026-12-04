@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 6903a2e87  date 2026-12-03
+# Regression ground truth -- commit c23fe9949  date 2026-12-04
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-11-30): Periodic full checkpoint measured ca6d50b85 (2026-11-30, 32 threads: 843 jobs, 809713 games, batch 73 min, 38.8 worker-h; Blood Sun paused in all tiers by 60241b550). Searched pooled -0.0024 t/game, 982 faster/396 slower, 1 win->unwon. All 396 slower replayed at d8 b0: 189 recover (creature_giving 52, landfall 23, zombies 16, cyclone 13, misc); 203 Elves 123/Worldfire 80 reproduce the old turn exactly with MTG_EXHAUSTIVE_PROFILE=none MTG_VALUE_PROFILE=none at the old d5/d3 settings = keep-table+value-leaf adoptions (167448402/87b0da3ad, ed3c31d3c/c0ccc6440; decks net -0.128/-0.154 t/game); Maze's End 2 unrecovered (d5 s7007 g102 4->5, s5005 g255 5->6) + 2 d8 b0 replays still running (s6006 g251, s7007 g303), deck net -0.018 t/game, root cause owed. d0 pooled -0.0036 (Worldfire keep-table churn 914 unwon/992 won). Carried: 11-14 Spirits USER fetch-hold drop (horizon variant pending USER, docs/design/handoff-mana-overnight-2026-11-14.md); 11-26 debt in docs/design/overnight-rebaseline-2026-11-26.md.
 # accepted-with-regressions (regression, 2026-12-01): Worldfire Brainstorm planned-copy put-back: smoke d5 gi22 T3->T4; regression d5 s2002 gi6 T4->T5 and s3003 gi4 T3->T6; all recover at 4x, 16x, and depth8 unlimited. Held-out 2000 standard games net -10 win turns and 500 2HG net -4; non-Worldfire rows unchanged.
@@ -9,6 +9,7 @@
 # accepted-with-regressions (regression, 2026-12-04): Clerics keep-table adoption: 2138 games attributed (1216 mull count, 74 bottom, 2 order-only, 1 bottoming-method residue verified singly with MTG_EXHAUSTIVE_BOTTOM=0)
 # accepted-with-regressions (smoke, 2026-12-04): Clerics keep-table adoption: smoke 1275 games attributed, 0 unexplained (clerics 736 mull count/41 bottom/2 order-only; clerics2hg 34/2)
 # accepted-with-regressions (overnight, 2026-12-04): Clerics keep-table adoption: overnight 10165 games attributed, 0 unexplained (5905 mull count, 407 bottom, 27 order-only); play rows ~0.3t faster
+# accepted-with-regressions (regression, 2026-12-04): clerics d6b30 value leaf (USER pick 2026-12-04): s3003 gi263 7->8 is a T1 Speaker-before-Soul-Warden line from the d6 leaf horizon (identical hand+draws; budget-inert 30..1000ms; recovers T7 at d7 b0 and d8 b0); E.7 8x1000-game held-out grid +0.00000
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
@@ -167,8 +168,8 @@ lhc_smoke_d0_s1001=4.9970/c9045c37fc5b6c3e
 lhc_smoke_d3_s1001=4.6000/4fc3a4e39963437c
 lhc_smoke_d5_s1001=4.6229/e351deed59fe7dd8
 clerics_smoke_d0_s1001=5.2820/91461611f1e5d639
-clerics_smoke_d3_s1001=4.9400/af77abba88d6529a
-clerics_smoke_d5_s1001=5.0971/783a881278f64ea5
+clerics_smoke_d3_s1001=4.9400/98e04af898755498
+clerics_smoke_d5_s1001=5.0971/6c8822f79d2ca157
 melira_smoke_d0_s1001=6.2440/0e33a6f971c93039
 melira_smoke_d3_s1001=4.7600/205aa7f7a170c398
 melira_smoke_d5_s1001=4.6300/a288573b78e81ea8
@@ -198,7 +199,7 @@ dragons2hg_smoke_d5_s1001=6.1800/7c437fe230d7407f
 breaching2hg_smoke_d5_s1001=3.0800/906bf36e0d298f8c
 critter2hg_smoke_d5_s1001=4.6200/45f4ff86597348b9
 lhc2hg_smoke_d5_s1001=4.9600/b568f633f597d402
-clerics2hg_smoke_d5_s1001=5.5200/de9b6c4a39be1b92
+clerics2hg_smoke_d5_s1001=5.5200/35c7c0f4f38a2af1
 melira2hg_smoke_d5_s1001=4.8000/fa78be2056fc59c7
 pirates2hg_smoke_d5_s1001=4.8800/110e1bc30b1da511
 soldiers2hg_smoke_d5_s1001=4.9800/28f9222979b3bb0a
@@ -578,9 +579,9 @@ lhc_regression_d3_s2002=4.5300/c026b079d7dd3437
 lhc_regression_d5_s2002=4.6100/09c23cb78a77a911
 lhc_regression_d5_s3003=4.5800/f52eb07b0fafd6bc
 clerics_regression_d0_s2002=5.2300/e2acc6650ff3c017
-clerics_regression_d3_s2002=5.0000/ef51c87540d1158e
-clerics_regression_d5_s2002=5.0020/23637779ef5c62ea
-clerics_regression_d5_s3003=5.0840/d7dbc5c269ff3832
+clerics_regression_d3_s2002=5.0000/81858e1cd46faf63
+clerics_regression_d5_s2002=5.0020/89947481c6fa60d5
+clerics_regression_d5_s3003=5.0860/3b81888dbcd86d8b
 melira_regression_d0_s2002=6.2180/6d173609f01ad6d5
 melira_regression_d3_s2002=4.8800/de14e3afec9fa03c
 melira_regression_d5_s2002=4.6467/b5cb68f18d36707e

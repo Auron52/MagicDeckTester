@@ -228,15 +228,18 @@ Pipeline per `.claude/skills/value-leaf.md`; every decision is in `logs/vlq_cler
   nlfit +0.00012 (0.60x), emul +0.00037 (0.90x). E.5 installed nlfit (cheapest).
 * **Trust d5 (held-out):** ON-OFF +0.00038 turns (one-sided 95% bound +0.00099 <= tol 0.0020), 0.73x
   cost -> ACCEPTED, promoted into the staged sidecar's `value_trust_depth`.
-* **Phase E.7 play-setting grid (208 jobs x 1,000 games; live = d5 b20):** PICK `staged_d5b20` -- the staged
-  shape (learned leaf, trust d5) at the existing d5 / 20 ms, **+0.00113 turns (t +2.05, seeds 1/5/2
-  better/worse/tied), 0.80x units**; it replaced nlfit as the live sidecar. Runner-up with no quality
-  cost: `staged_d6b30` +0.00000 at 0.88x. Byte-identical / refused: d5b20 (= live), beam (not engaging).
-  Trades the rule leaves to the USER (quality better, cost more; all t ~ -0.8, i.e. inside noise):
-  d5b30 / d5b40 -0.00025 at 1.12x / 1.21x; nlesc d5b30..d6b40 -0.00025 at 1.08-1.49x; emul -0.00025..-0.00038
-  at 1.8-2.0x. Recommendation: none of the trades.
+* **Phase E.7 play-setting grid (208 jobs x 1,000 games; live = d5 b20):** the script picked `staged_d5b20` --
+  the staged shape (learned leaf, trust d5) at the existing d5 / 20 ms, +0.00113 turns (t +2.05, seeds 1/5/2
+  better/worse/tied), 0.80x units. **The USER chose `staged_d6b30` instead** (2026-12-04, *"staged_d6b30 sounds
+  better of those options"*): the same staged shape played at **d6 / 30 ms, +0.00000 turns at 0.88x units** -- no
+  quality cost at all, against the pick's small (t +2.05) loss. Byte-identical / refused: d5b20 (= live), beam
+  (not engaging). Trades the rule leaves to the USER (quality better, cost more; all t ~ -0.8, i.e. inside
+  noise): d5b30 / d5b40 -0.00025 at 1.12x / 1.21x; nlesc d5b30..d6b40 -0.00025 at 1.08-1.49x; emul
+  -0.00025..-0.00038 at 1.8-2.0x. Recommendation: none of the trades.
 * E.6 escalation-skip allowance: none (headroom 0.0% < 4%). E.8: skipped (learned shape).
-* Shipped as `decks/Clerics/Clerics.value.json`; previous (none) kept as `logs/vlq_clerics/playset/Clerics.value.PREV.json`.
+* Shipped as `decks/Clerics/Clerics.value.json` = the E.7 variant `staged_d6b30` (value_play d6 / 30 ms; the
+  script's d5b20 install is kept as `logs/vlq_clerics/playset/Clerics.value.staged_d5b20.installed.json`).
+  Every clerics / clerics2hg d5 suite row (all three tiers) re-tuned b20 -> b30 so the play rows test what ships.
   It changes play: smoke + regression GT re-accepted for clerics / clerics2hg on the rebased tree.
 
 ## Provisional deferrals (awaiting USER sign-off)

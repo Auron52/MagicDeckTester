@@ -330,3 +330,18 @@ binary/cards -- restart it from the primary checkout only after checking for unc
   CLAUDE.md push-queue step 3 + regression-testing skill: lease smoke = `--deck=<landing_scope list>` when
   SCOPE deck. Decide whether build_pgo.sh rides along (forces FULL) or lands separately.
 * Then: join queue; at turn rebase, build, smoke per landing_scope, check_gt_logs, land; CI watch.
+
+## Update 2026-12-04 12:55 UTC -- d6b30 GT ACCEPTED; joining the queue
+* Suite play rows re-tuned b20 -> b30 (every clerics/clerics2hg d5 row, all tiers) so they test what ships
+  (play_rows_check warned "row b20, ships b30"). Re-ran: logs/clerics/land3/ (gt_smoke.log, gt_regression.log).
+* Smoke: aggregates unchanged, 34 play-changed games, 0 slower. Regression: 1 slower game, s3003 gi263
+  (seed 3266) 7->8 -- identical hand+draws; the leaf line casts Speaker T1 / Soul Warden T2 (no-leaf: Warden
+  first), so Speaker's angel ability comes online a turn later. Budget-inert (4063 units at 30..1000 ms);
+  d6 b0 still T8; d7 b0 and d8 b0 recover T7 (scratch: build/scratch/clerics_gi263/). Accepted with a
+  --accept-with-regressions note. check_gt_logs 1574 consistent, 0 stale. Backup: logs/clerics/land3/gt_backup/.
+* test/deck_scope_audit.py written and checked on one job (clerics d0: only decks/Clerics, its keep-table
+  cache, and src/ shared inputs). Run it in full on the FULL smoke manifest the lease writes (after the lease).
+* Batch goes FULL smoke anyway (scripts/build_pgo.sh, test/regression_cases.sh, test/deck_scope_audit.py).
+* Next: join; at turn rebase, ./build.sh, full smoke MTG_PGO=0, check_gt_logs, check_references_safe, land;
+  CI watch. Then deck_scope_audit full run; then the next generation (Maze's End value leaf by default --
+  inventory sent to the USER for a suggestion).
