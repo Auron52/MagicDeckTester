@@ -1188,6 +1188,11 @@ enum Slot : int
     TOXIC_DELUGE_X_FOLD,      // MTG_TOXIC_DELUGE_X_FOLD  Toxic Deluge X (pay_x_life_all_creatures_minus_x; AllCreaturesMinusXCandidates): the SOUND dominance fold -- one X per distinct death set, the smallest (less life paid, every survivor larger), unless a later same-turn shrink of a survivor is reachable (MinusXSurvivorShrinkMatters). An X above the one that kills every creature is never offered either way (it only pays more life). Default ON (a sound fold); =0 -> every X 0..the top threshold
     BLACKDRAIN_DELUGE_UNDYING, // MTG_BLACKDRAIN_DELUGE_UNDYING  Black Drain removal prune: Toxic Deluge also offered with an own counterless undying creature (the USER's Geralf's Messenger exception applied to the sweep; held-out A/B 2026-12-04). DEFAULT ON (USER approved 2026-12-04); =0 -> Deluge only with Wurm out and an opponent creature
     BLACKDRAIN_EDICT_SETUP,   // MTG_BLACKDRAIN_EDICT_SETUP  Black Drain removal prune: opponent-creature removal (kill spells, Toxic Deluge, Liliana -X) also offered while a Consuming Vapors is pending (hand or rebound exile) with a life-gain payoff and the opponent has creatures of differing toughness -- killing the small one moves the edict onto the big one (held-out A/B 2026-12-04, 7511039 gi38). DEFAULT ON (USER approved 2026-12-04); =0 -> not offered for this reason
+    SL_T1_TAPPED_FIRST,       // MTG_SL_T1_TAPPED_FIRST  Storage Lands: the turn-1 land drop prefers a TAPPED land while an untapped one's mana would sit idle (StorageLandsProvider::PreferIdleTappedFirstOpeningLand, the ExtraTurns opt-in). An ORDER only (the greedy ranker's tie order, which the search's equal-score root plans fall back to; every land is still enumerated, so nothing is unfindable at any budget). Reference s6 gi5: d5 b20 played T1 Gemstone Mine (a blind T7 tie at passes 1-2) and won T6; with Hollow Trees first, T5. Default OFF pending the USER (a play-heuristic default); =1 arms it
+    SL_T1_STORAGE_FIRST,      // MTG_SL_T1_STORAGE_FIRST  Storage Lands: under MTG_SL_T1_TAPPED_FIRST, a STORAGE land (storage_land) is ranked first among the tapped opening lands (StorageLandsProvider::PreferOpeningTappedLand): each turn a storage battery spends on the battlefield banks one more counter, while a depletion land / Tinder Farm gains nothing from going down early. ORDER only. Default OFF pending the USER; =1 arms it
+    SL_RITUAL_SPEND_PRUNE,    // MTG_SL_RITUAL_SPEND_PRUNE  Storage Lands: a ritual / Tinder Farm crack whose mana nothing in the subset spends is folded (StorageLandsProvider::PrunesRitualWithoutSpend). SOUND dominance fold; default ON; =0 is the before arm of its census
+    SL_RITUAL_PHANTOM_PRUNE,  // MTG_SL_RITUAL_PHANTOM_PRUNE  Storage Lands: a subset holding a ritual no order can cast is folded (StorageLandsProvider::PrunesUnfundableRitual). SOUND identity fold; default ON; =0 is the before arm
+    SL_NO_LAND_FOLD,          // MTG_SL_NO_LAND_FOLD  Storage Lands: the pre-main no-land plan family is folded while a land drop is open and a land is in hand (StorageLandsProvider::NoLandPlanDominated). SOUND dominance fold; default ON; =0 is the before arm
     COUNT
 };
 
@@ -2320,6 +2325,11 @@ inline const char* Name(int slot)
         "MTG_TOXIC_DELUGE_X_FOLD",
         "MTG_BLACKDRAIN_DELUGE_UNDYING",
         "MTG_BLACKDRAIN_EDICT_SETUP",
+        "MTG_SL_T1_TAPPED_FIRST",
+        "MTG_SL_T1_STORAGE_FIRST",
+        "MTG_SL_RITUAL_SPEND_PRUNE",
+        "MTG_SL_RITUAL_PHANTOM_PRUNE",
+        "MTG_SL_NO_LAND_FOLD",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

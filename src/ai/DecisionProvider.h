@@ -3095,6 +3095,12 @@ public:
     // be developed now. The search still sees every legal land choice.
     virtual bool PreferIdleTappedFirstOpeningLand(const GameState& s) const
     { (void)s; return false; }
+    // ...and, only while that tapped-first order is in force, a land this deck wants FIRST among the tapped
+    // opening lands (Storage Lands: a storage battery banks one more counter per turn on the battlefield). An
+    // ORDER inside the ranker's tapped passes only (the multi-colour preference is kept); the search still sees
+    // every legal land. DEFAULT false -> the ranker's walk is unchanged for every deck.
+    virtual bool PreferOpeningTappedLand(const GameState& s, const CardDefinition& land) const
+    { (void)s; (void)land; return false; }
 
     // HoldDeferredDropForLethal -- after a deferred Treasure Hunt (DrawUntilNonland) resolves, HOLD the
     // still-open land drop entirely rather than developing it, because the lands now in hand are the marginal
