@@ -40474,6 +40474,11 @@ static bool WfPonderPreordainSongOrderOn()
     static const bool on = EnvOn("MTG_WF_PONDER_PREORDAIN_SONG_ORDER", true); // DEFAULT ON; =0 removes this sibling
     return on;
 }
+static bool WfPonderPreordainFeatOrderOn()
+{
+    static const bool on = EnvOn("MTG_WF_PONDER_PREORDAIN_FEAT_ORDER", true); // DEFAULT ON; =0 removes this sibling
+    return on;
+}
 static bool WfBrainstormBlueBankOn()
 {
     static const bool on = EnvOn("MTG_WF_BRAINSTORM_BLUE_BANK", true); // DEFAULT ON; =0 restores the old plan set
@@ -91700,7 +91705,8 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
     if (WfSongHalberdierCantripOrderOn() || WfSongHalberdierTwoBlueOrderOn()
         || WfSongHalberdierVentsOrderOn())
     { AppendWfSongHalberdierCantripOrderSignature(sig, p); }
-    if (WfPonderPreordainSongOrderOn()) { AppendWfPonderPreordainSongOrderSignature(sig, p); }
+    if (WfPonderPreordainSongOrderOn() || WfPonderPreordainFeatOrderOn())
+    { AppendWfPonderPreordainSongOrderSignature(sig, p); }
     return sig;
 }
 
@@ -96343,21 +96349,40 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             }
         }
         std::optional<TurnSolver::Plan> wf_ponder_preordain_song_variant;
-        if (WfPonderPreordainSongOrderOn() && g_searched_play && !HumanPlayActive()
+        if ((WfPonderPreordainSongOrderOn() || WfPonderPreordainFeatOrderOn())
+            && g_searched_play && !HumanPlayActive()
             && !plan.searched_order && (plan.actions.size() == 2 || plan.actions.size() == 3)
             && (plan.land_to_play.empty() || plan.land_to_play == "Sandstone Needle")
             && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0)
         {
             bool bloom = false, needle = false, halberdier = false;
+            bool vents = false, island = false, feat = false, song_in_hand = false;
+            int ready_sources = 0;
             for (const Permanent& p : state.battlefield)
             {
                 if (p.controller_index != state.active_player_index || p.tapped || p.def_absent) { continue; }
+                ++ready_sources;
                 bloom |= p.card.m_name == "Lotus Bloom";
                 needle |= p.card.m_name == "Sandstone Needle";
+                vents |= p.card.m_name == "Steam Vents";
+                island |= p.card.m_name == "Island";
             }
             for (const Card& c : state.players[state.active_player_index].hand)
-            { halberdier |= c.m_name == "Keldon Halberdier"; }
-            if (bloom && needle && halberdier)
+            {
+                halberdier |= c.m_name == "Keldon Halberdier";
+                feat |= c.m_name == "Irencrag Feat";
+                song_in_hand |= c.m_name == "Seething Song";
+            }
+            const bool old_shape = WfPonderPreordainSongOrderOn()
+                && bloom && needle && halberdier;
+            // Worldfire 30177119 T4 needs Ponder before Preordain to keep
+            // the later Song/Feat payment line; no Bloom or Halberdier is
+            // present. Search that order on this three-land board as well.
+            const bool feat_shape = WfPonderPreordainFeatOrderOn()
+                && plan.actions.size() == 2 && plan.land_to_play.empty()
+                && !bloom && ready_sources == 3 && needle && vents && island
+                && feat && song_in_hand;
+            if (old_shape || feat_shape)
             {
                 int ponder = -1, preordain = -1, song = -1;
                 bool other = false;
@@ -98469,7 +98494,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         if (WfSongHalberdierCantripOrderOn() || WfSongHalberdierTwoBlueOrderOn()
             || WfSongHalberdierVentsOrderOn())
         { AppendWfSongHalberdierCantripOrderSignature(sig, p); }
-        if (WfPonderPreordainSongOrderOn()) { AppendWfPonderPreordainSongOrderSignature(sig, p); }
+        if (WfPonderPreordainSongOrderOn() || WfPonderPreordainFeatOrderOn())
+        { AppendWfPonderPreordainSongOrderSignature(sig, p); }
         return sig;
     };
     // The autonomous signature goes through the arena builder (identical string, see PlanSigFastOn);
