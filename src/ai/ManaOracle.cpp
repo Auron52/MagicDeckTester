@@ -2683,16 +2683,19 @@ struct PayEnum
         // red sources remain untapped. A joint engine prepay can tap Bazaar or
         // Needle before that blue spell, though their mana pays the later
         // Halberdier or Rift Bolt. Keep those timing outcomes in the audit.
-        // DEFAULT ON; =0 restores the one-unit-only line-surplus table.
-        static const bool s_wf_early_multi = EnvOn("MTG_ORACLE_WF_EARLY_MULTI", true);
-        const bool wf_early_red = s_wf_early_multi
-            && cost.ManaValue() == 1 && cost.blue == 1 && line_surplus_taps >= 2
+        // Each audit extension has its own =0 lever, so A/B on one shape
+        // keeps the previously covered shape in the table.
+        static const bool s_wf_early_multi = EnvOn("MTG_ORACLE_WF_EARLY_MULTI", true); // DEFAULT ON; =0 removes Brainstorm shape
+        static const bool s_wf_ponder_rift = EnvOn("MTG_ORACLE_WF_PONDER_RIFT_EARLY", true); // DEFAULT ON; =0 removes this shape
+        const bool wf_early_red = cost.ManaValue() == 1 && cost.blue == 1 && line_surplus_taps >= 2
             && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
-            && ((std::any_of(state.ActivePlayer().hand.begin(), state.ActivePlayer().hand.end(),
+            && ((s_wf_early_multi
+                 && std::any_of(state.ActivePlayer().hand.begin(), state.ActivePlayer().hand.end(),
                              [](const Card& c) { return c.m_name == "Brainstorm"; })
                  && std::any_of(state.ActivePlayer().hand.begin(), state.ActivePlayer().hand.end(),
                                 [](const Card& c) { return c.m_name == "Keldon Halberdier"; }))
-                || (std::any_of(state.ActivePlayer().hand.begin(), state.ActivePlayer().hand.end(),
+                || (s_wf_ponder_rift
+                    && std::any_of(state.ActivePlayer().hand.begin(), state.ActivePlayer().hand.end(),
                                 [](const Card& c) { return c.m_name == "Ponder"; })
                     && std::any_of(state.ActivePlayer().hand.begin(), state.ActivePlayer().hand.end(),
                                    [](const Card& c) { return c.m_name == "Rift Bolt"; })));
