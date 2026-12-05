@@ -119,11 +119,7 @@ int GameEngine::RunGame(GameState& state, int max_turns)
         ~RevealScope() { g_reveal_logger = prev; }
     } reveal_scope(m_logger);
 
-    m_ai.ClearRealHorizonCap();
     m_ai.HandleMulligan(state, max_turns);
-    // MTG_BOTTOM_TRIAL_HORIZON (0 unless that lever is on): play through the chosen bottom trial's horizon
-    // with that horizon, i.e. the policy the trial was played with (AIEngine::BottomCards).
-    m_horizon_cap = m_ai.TakeRealHorizonCap();
 
     if (m_logger)
     {
@@ -139,7 +135,6 @@ int GameEngine::RunGame(GameState& state, int max_turns)
     }
 
     int win_turn = PlayOut(state, max_turns);
-    if (m_horizon_cap > 0) { m_horizon_cap = 0; m_ai.SetMaxTurns(max_turns); }
     // A voided game has no result to report or to learn from, so OnGameEnd is skipped too -- it
     // drives the fidelity oracle, which would otherwise be taught from a truncated game.
     if (gamework::Abandoned()) { return kAbandoned; }
@@ -159,8 +154,7 @@ int GameEngine::PlayOutFrom(GameState& state, int max_turns, ResumeAt from)
     struct TrialTrace
     {
         long long id; const GameState& st; int stop; std::vector<long long> u; int res = 0;
-        TrialTrace(long long i, const GameState& s, int sa) : id(i), st(s), stop(sa)
-        { if (id != 0) { t_bottom_trial_refute[0] = 0; t_bottom_trial_refute[1] = 0; t_bottom_trial_refute[2] = 0; } }
+        TrialTrace(long long i, const GameState& s, int sa) : id(i), st(s), stop(sa) {}
         ~TrialTrace()
         {
             if (id == 0) { return; }
@@ -168,8 +162,6 @@ int GameEngine::PlayOutFrom(GameState& state, int max_turns, ResumeAt from)
                           + " stop=" + std::to_string(stop) + " res=" + std::to_string(res)
                           + " turn=" + std::to_string(st.turn_number)
                           + " job=" + (escstats::t_job ? escstats::t_job : "-") + " gi=" + std::to_string(escstats::t_gi)
-                          + " refute=" + std::to_string(t_bottom_trial_refute[0]) + "," + std::to_string(t_bottom_trial_refute[1])
-                          + "," + std::to_string(t_bottom_trial_refute[2])
                           + " u=";
             for (std::size_t k = 0; k < u.size(); ++k) { o += (k ? "," : "") + std::to_string(u[k]); }
             std::fprintf(stderr, "%s\n", o.c_str());
@@ -214,14 +206,6 @@ int GameEngine::PlayOutFrom(GameState& state, int max_turns, ResumeAt from)
         // running turns on rolled-back lines -- cheap per turn, yet unbounded in count, and every one
         // of them is work spent on a result that will be discarded.
         if (gamework::Abandoned()) { return GameEngine::kAbandoned; }
-        if (m_horizon_cap > 0)
-        {
-            // The next turn is in round <= m_horizon_cap (an extra / free turn keeps the round number).
-            const bool capped = state.turn_number < m_horizon_cap
-                             || (state.turn_number == m_horizon_cap
-                                 && (state.pending_extra_turns > 0 || state.pending_free_turn));
-            m_ai.SetMaxTurns(capped ? m_horizon_cap : max_turns);
-        }
         RunTurn(state);
         if (ttrace.id) { ttrace.u.push_back(gamework::t_used); }
         // Check opponent loss first: if we dealt lethal and also triggered ourselves to

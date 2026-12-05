@@ -1,5 +1,11 @@
 # Bottom-trial horizon v2 (`MTG_BOTTOM_TRIAL_HORIZON`): cross-deck evidence (2026-12-04)
 
+> **DELETED 2026-12-05 per USER.** The code for `MTG_BOTTOM_TRIAL_HORIZON` (v2, incl. the real-game horizon hand-off)
+> and `MTG_BOTTOM_TRIAL_REFUTE` (+ the `budgetbind::t_silent` silent-cut counter) has been removed from the engine.
+> USER: *"Essentially those changes do not help mulligan profile generation or the search after, so they are
+> completely useless."* / *"All they do is make it look like the deck is faster than it actually is."* This document
+> is kept as the record of what was measured.
+
 This is evidence for a USER decision. Nothing was adopted: the lever stays default OFF and no GT was accepted.
 For v1/v2, the Keep Mana A/B and the root cause of v1's train/serve mismatch, see `keepmana-perf.md`, "Step 2".
 

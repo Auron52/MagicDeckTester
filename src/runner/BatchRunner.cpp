@@ -2901,15 +2901,6 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                 units[wi.job][wi.game] = g_units;
                 free_n[wi.job][wi.game]  = state.free_turns_taken;
                 extra_n[wi.job][wi.game] = state.extra_turns_taken;
-                // MTG_BATCH_MULL_STATS (DIAGNOSTIC ONLY, default off; never read by play): one stderr line per game
-                // with the real game's mulligan count, so a keep-rule A/B reads its mulligan rate off the same pooled
-                // batch that measures it (Keep Mana keep-rule work, 2026-12-04).
-                static const bool s_mull_stats = EnvOn("MTG_BATCH_MULL_STATS");
-                if (s_mull_stats)
-                {
-                    std::fprintf(stderr, "[mull] job=%s gi=%d count=%d\n", job.name.c_str(), global_gi,
-                                 ai->LastMulliganCount());
-                }
                 const long long g_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
                     std::chrono::steady_clock::now() - g_t0).count();
                 job_ms[wi.job].fetch_add(g_ms, std::memory_order_relaxed);
