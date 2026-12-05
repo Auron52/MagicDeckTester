@@ -165,3 +165,32 @@ question waiting on the USER**.
    (weakly dominant, fixed order). Investigate whether reverse order has a live benefit.
 3. Second main and the cast order: produce the Stage 4 measurements and batch J draft before
    asking the USER to choose.
+
+## Artifact landing (Claude, Black Drain session 52408bcb, 2026-12-05)
+
+USER 2026-12-05: *"Yes, we should land all of beasts before going on to anything else."*
+
+* **Keep table DONE** 2026-12-05 10:35 UTC (`mullgen.sh run decks/Beasts fast`, worktree
+  `.claude/worktrees/beasts-gen`, branch `wip/beasts-gen`, src `cd178d5df`). A/B: keep -0.077t (4/4
+  seeds), confounded bottoming -0.025t (7/7). `VALIDATION PASSED`; the table is live in the worktree,
+  uncommitted. Log: `build/scratch/beasts-gen/mullgen.log`, `logs/Beasts_mullgen/` in the worktree.
+* **Value leaf RUNNING** (`valueleaf.sh run decks/Beasts`, queue `logs/vlq_beasts`, log
+  `build/scratch/beasts-gen/valueleaf.log`, status `build/scratch/beasts-gen/status`).
+* **Then, in order** (one heavy process at a time):
+  1. Read `logs/vlq_beasts/DECISIONS.txt` (adopted or staged). Copy every Beasts artifact aside.
+  2. Commit the artifacts on `wip/beasts-gen`, rebase onto `origin/phase-1-2-deck-analyzer`, build.
+  3. Overnight FULL set ("Sizing a deck's overnight rows"): play rows to Hinata's floor, `beasts 5
+     {4004..7007} 425 20` and `beasts2hg 5 {4004..7007} 100 20` (were 300 / 50); d3/d0 rows unchanged.
+     Run `regression.sh --overnight --deck=beasts,beasts2hg` with keep table AND value sidecar moved
+     aside, accept with the same `--deck=`.
+  4. Restore the artifacts; run smoke, regression and overnight `--deck=beasts,beasts2hg`; read each
+     audit; accept each with the same `--deck=`; `git diff test/regression_gt.txt` +
+     `test/check_gt_logs.py`.
+  5. `push_queue.py join`; at the lease: rebase, `./build.sh`, `MTG_PGO=0` smoke, check_gt_logs, `land`.
+
+**After Beasts lands** (USER 2026-12-05: *"After Beasts you can start on Walls, followed by Black Drain, though
+I'll probably interrupt you in the morning for other work."*): fresh Walls `mullgen.sh run decks/Walls` (it screens
+its own setting; `Walls.buckets.json` with the merges + Omens/Blossoms conditional merge is landed), then
+`valueleaf.sh run decks/Walls`; then the same two for Black Drain. Strictly serial, on the landed shared HEAD.
+Per the never-idle rule, Walls may start while the Beasts landing waits in the queue (pause it at the lease,
+journal copied aside first; Beasts' artifacts do not move Walls play).
