@@ -744,7 +744,9 @@ def side_before(side, turn, ordinal):
     out, i = [], 0
     while i < len(side):
         a = side[i]
-        if a.startswith(LEGACY_PREFIX):
+        # --magus-upkeep-prompt is a value-less recording rule like --legacy-* (viewer_protocol_check
+        # adds it for any reference that recorded a Magus upkeep decision; every Black Drain one does).
+        if a.startswith(LEGACY_PREFIX) or a == "--magus-upkeep-prompt":
             out.append(a)
             i += 1
             continue
