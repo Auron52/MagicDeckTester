@@ -61,6 +61,15 @@ struct SideConfig
     // and this side's lookahead adds what it developed. An opponent model: DEFAULT OFF; manifest "develop": "on".
     bool develop = false;
     int develop_turns = 3;
+    // COUNTERFACTUAL FORECASTS (DuelChannel.h ForecastAlt): with `develop`, also forecast the other side without each
+    // of its noncreature nonland permanents, so removing an engine piece changes the lookahead's burn and development.
+    // A FIX to the forecast model (it was blind to our removal of engines), so it goes with `develop`: DEFAULT ON;
+    // manifest "develop_alt": "off" restores the exp5 forecast.
+    bool develop_alt = true;
+    // FORCE OF VIGOR PITCH, RESOURCES KEY (SearchPitch): among candidates tied on alive / won / DefenderLeaf, prefer the
+    // continuation with more nonland mana value on Y's battlefield plus cards in Y's hand. An order over the searched
+    // candidates, never a removal. DEFAULT OFF until measured; manifest "pitch_res": "on".
+    bool pitch_res = false;
 };
 
 struct DuelConfig
@@ -113,7 +122,8 @@ struct DuelResult
         int rsp_wave = 0, rsp_fov = 0;
         long long la_wave = 0;
         int dev_n = 0;
-        long long dev_cpu_us = 0, dev_added = 0;
+        long long dev_cpu_us = 0, dev_added = 0, dev_alt_used = 0;
+        int pitch_n = 0, pitch_ties = 0;
     };
     SideCost a_cost, b_cost;
 };

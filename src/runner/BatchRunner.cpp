@@ -246,6 +246,8 @@ struct Job
         bool             a_respond = true, b_respond = true;     // "respond" / "a_" / "b_": "on" | "off" (default on)
         bool             a_develop = false, b_develop = false;   // "develop" / "a_" / "b_": "on" | "off" (default off)
         int              develop_turns = 3;                      // "develop_turns"
+        bool             a_develop_alt = true, b_develop_alt = true;   // "develop_alt" / "a_" / "b_" (default on)
+        bool             a_pitch_res = false, b_pitch_res = false;     // "pitch_res" / "a_" / "b_" (default off)
     };
     std::optional<DuelSpec> duel;
     // SHARED MULLIGAN key of side A (duel jobs only): this job's canonical spec minus every key that cannot change
@@ -1231,6 +1233,8 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         two("block_prune", "on", "off", "off", ds.a_block_prune, ds.b_block_prune);
         two("respond", "on", "off", "on", ds.a_respond, ds.b_respond);
         two("develop", "on", "off", "off", ds.a_develop, ds.b_develop);
+        two("develop_alt", "on", "off", "on", ds.a_develop_alt, ds.b_develop_alt);
+        two("pitch_res", "on", "off", "off", ds.a_pitch_res, ds.b_pitch_res);
         ds.develop_turns = dj.value("develop_turns", 3);
         if (ds.develop_turns < 1 || ds.develop_turns > 10)
         { throw std::runtime_error("manifest job \"" + j.name + "\": duel develop_turns must be 1..10"); }
@@ -2821,6 +2825,8 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.a.respond = ds.a_respond;
                     dc.a.develop = ds.a_develop;
                     dc.a.develop_turns = ds.develop_turns;
+                    dc.a.develop_alt = ds.a_develop_alt;
+                    dc.a.pitch_res = ds.a_pitch_res;
                     dc.a.arm = job.arm;
                     dc.a.flags = job.flags;
                     dc.a.starting_life = job.starting_life;
@@ -2848,6 +2854,8 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.b.respond = ds.b_respond;
                     dc.b.develop = ds.b_develop;
                     dc.b.develop_turns = ds.develop_turns;
+                    dc.b.develop_alt = ds.b_develop_alt;
+                    dc.b.pitch_res = ds.b_pitch_res;
                     dc.b.starting_life = job.starting_life;
                     if (ds.share_mulligan)
                     {
@@ -2886,14 +2894,14 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                         std::fprintf(stderr,
                                      "[duel-cost] job=%s gi=%d side=%s setup_cpu_ms=%lld fresh=%d/%lld/%lld "
                                      "live=%d/%lld/%lld skippable=%d/%lld/%lld blk=%d/%lld/%lld hand=%s mull=%s la=%lld/%lld prn=%lld/%lld "
-                                     "rsp=%d/%d/%lld dev=%d/%lld/%lld\n",
+                                     "rsp=%d/%d/%lld dev=%d/%lld/%lld dalt=%lld pitch=%d/%d\n",
                                      job.name.c_str(), global_gi, sd == 0 ? "A" : "B", c.setup_cpu_us / 1000,
                                      c.fresh_n, c.fresh_units, c.fresh_cpu_us / 1000, c.live_n, c.live_units,
                                      c.live_cpu_us / 1000, c.skip_n, c.skip_units, c.skip_cpu_us / 1000,
                                      c.blk_calls, c.blk_cands, c.blk_cpu_us / 1000, c.hand.c_str(),
                                      c.mull == 2 ? "shared" : c.mull == 1 ? "computed" : "own", c.la_calls, c.la_cands,
                                      c.blk_pruned, c.la_pruned, c.rsp_wave, c.rsp_fov, c.la_wave, c.dev_n,
-                                     c.dev_cpu_us / 1000, c.dev_added);
+                                     c.dev_cpu_us / 1000, c.dev_added, c.dev_alt_used, c.pitch_n, c.pitch_ties);
                     }
                     std::fflush(stderr);
                 }
