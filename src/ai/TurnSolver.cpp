@@ -40509,6 +40509,11 @@ static bool WfBrainstormPonderBloomOrderOn()
     static const bool on = EnvOn("MTG_WF_BRAINSTORM_PONDER_BLOOM_ORDER", true); // DEFAULT ON; =0 removes this sibling
     return on;
 }
+static bool WfPreordainBrainstormOrderOn()
+{
+    static const bool on = EnvOn("MTG_WF_PREORDAIN_BRAINSTORM_ORDER", true); // DEFAULT ON; =0 removes this sibling
+    return on;
+}
 static bool WfSongHalberdierCantripOrderOn()
 {
     static const bool on = EnvOn("MTG_WF_SONG_HALBERDIER_PONDER_ORDER", true); // DEFAULT ON; =0 removes the sibling
@@ -40636,6 +40641,10 @@ static void AppendWfBrainstormPonderSignature(std::string& sig, const TurnSolver
     if (acts[0].kind == Action::Kind::CastFromHand && acts[0].card_name == "Brainstorm"
         && acts[1].kind == Action::Kind::CastFromHand && acts[1].card_name == "Ponder")
     { sig += "|wf-bp:BP"; }
+    if (p.actions.size() == 2 && acts[0].kind == Action::Kind::CastFromHand
+        && acts[0].card_name == "Preordain" && acts[1].kind == Action::Kind::CastFromHand
+        && acts[1].card_name == "Brainstorm" && WfPreordainBrainstormOrderOn())
+    { sig += "|wf-prebrain:DB"; }
 }
 static void AppendWfSongHalberdierCantripOrderSignature(std::string& sig, const TurnSolver::Plan& p)
 {
@@ -92081,7 +92090,10 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
     }
     if (TopTutorDrawOrderOn()) { AppendTopTutorDrawOrderSignature(sig, p.actions); }
     if (WfPonderOvermasterOrderOn()) { AppendWfPonderOvermasterSignature(sig, p.actions); }
-    if (WfBrainstormPonderOrderOn()) { AppendWfBrainstormPonderSignature(sig, p); }
+    if (WfBrainstormPonderOrderOn()
+        || (p.searched_order && p.actions.size() == 2
+            && p.actions[0].card_name == "Preordain" && WfPreordainBrainstormOrderOn()))
+    { AppendWfBrainstormPonderSignature(sig, p); }
     if (WfSongHalberdierCantripOrderOn() || WfSongHalberdierTwoBlueOrderOn()
         || WfSongHalberdierVentsOrderOn())
     { AppendWfSongHalberdierCantripOrderSignature(sig, p); }
@@ -96596,6 +96608,33 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 wf_brainstorm_ponder_variant->searched_order = true;
             }
         }
+        std::optional<TurnSolver::Plan> wf_preordain_brainstorm_variant;
+        if (g_searched_play && !HumanPlayActive() && !plan.searched_order
+            && plan.land_to_play.empty() && plan.actions.size() == 2
+            && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
+            && WfPreordainBrainstormOrderOn()
+            && plan.actions[0].kind == Action::Kind::CastFromHand
+            && plan.actions[0].card_name == "Brainstorm"
+            && plan.actions[1].kind == Action::Kind::CastFromHand
+            && plan.actions[1].card_name == "Preordain")
+        {
+            bool bazaar = false, bloom = false;
+            int ready_sources = 0;
+            for (const Permanent& q : state.battlefield)
+            {
+                if (q.controller_index != state.active_player_index || q.tapped || q.def_absent) { continue; }
+                ++ready_sources;
+                bazaar |= q.card.m_name == "Mercadian Bazaar" && q.storage_counters > 0;
+                bloom |= q.card.m_name == "Lotus Bloom";
+            }
+            if (ready_sources == 2 && bazaar && bloom)
+            {
+                wf_preordain_brainstorm_variant = plan;
+                std::swap(wf_preordain_brainstorm_variant->actions[0],
+                          wf_preordain_brainstorm_variant->actions[1]);
+                wf_preordain_brainstorm_variant->searched_order = true;
+            }
+        }
         std::optional<TurnSolver::Plan> ponder_brainstorm_tutor_variant;
         if (WfPonderBrainstormTutorOrderOn() && g_searched_play && !HumanPlayActive()
             && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
@@ -96883,6 +96922,13 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         if (wf_brainstorm_ponder_variant)
         {
             plans.push_back(std::move(*wf_brainstorm_ponder_variant));
+            workctr::Inc(workctr::kPlanEmit);
+            if (gefcensus::On()) { gefcensus::g_emitted.fetch_add(1, std::memory_order_relaxed); }
+            if (ds_on_push) { ds_on_push(); }
+        }
+        if (wf_preordain_brainstorm_variant)
+        {
+            plans.push_back(std::move(*wf_preordain_brainstorm_variant));
             workctr::Inc(workctr::kPlanEmit);
             if (gefcensus::On()) { gefcensus::g_emitted.fetch_add(1, std::memory_order_relaxed); }
             if (ds_on_push) { ds_on_push(); }
@@ -98965,7 +99011,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         }
         if (TopTutorDrawOrderOn()) { AppendTopTutorDrawOrderSignature(sig, p.actions); }
         if (WfPonderOvermasterOrderOn()) { AppendWfPonderOvermasterSignature(sig, p.actions); }
-        if (WfBrainstormPonderOrderOn()) { AppendWfBrainstormPonderSignature(sig, p); }
+        if (WfBrainstormPonderOrderOn()
+            || (p.searched_order && p.actions.size() == 2
+                && p.actions[0].card_name == "Preordain" && WfPreordainBrainstormOrderOn()))
+        { AppendWfBrainstormPonderSignature(sig, p); }
         if (WfSongHalberdierCantripOrderOn() || WfSongHalberdierTwoBlueOrderOn()
             || WfSongHalberdierVentsOrderOn())
         { AppendWfSongHalberdierCantripOrderSignature(sig, p); }
