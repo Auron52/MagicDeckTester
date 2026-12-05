@@ -208,29 +208,46 @@ TEST_CASE("Keep Mana: with Omnath alone the fold taps only green sources, choosi
     CHECK(s.floating_mana.green == 2);
 }
 
-TEST_CASE("Keep Mana: the pre-combat green fold feeds Omnath, never tapping creatures; a main 2 keeps duals untapped")
+TEST_CASE("Keep Mana: the pre-combat green fold feeds Omnath, never tapping creatures; a main 2 holds only a needed split-tap land")
 {
     GameState s = Base();
     s.battlefield.push_back(OnBoard("Omnath, Locus of Mana", 80));
     s.battlefield.push_back(OnBoard("Forest", 81));
     s.battlefield.push_back(OnBoard("Simic Growth Chamber", 82));   // {G}{U} bundle: G kept, U lost at the boundary
-    // A main 2 is coming (uses_second_main here; human / claude-play take the same branch through HumanPlayActive):
-    // only the pure-{G} land is banked -- the Chamber keeps its {U} for main 2 (claude-play sweep, seed 77015).
+    // A main 2 is coming (uses_second_main here; human / claude-play take the same branch through HumanPlayActive).
+    // USER 2026-12-05: every {G} source banks as {G} -- Breeding Pool included -- and the split-tap Chamber is held
+    // only when the attack is not lethal AND main 2 would pay something with it held and not with it banked.
     s.uses_second_main = true;
     GameState two = s;
-    two.battlefield.push_back(OnBoard("Breeding Pool", 83));          // {G}/{U}: kept untapped too
+    two.battlefield.push_back(OnBoard("Breeding Pool", 83));          // {G}/{U}: banks as {G} (USER ruling)
     two.battlefield.push_back(OnBoard("Boseiju, Who Endures", 84));   // {G} only, no other ability: banked
-    PerformPreCombatGreenBank(two);
-    CHECK(two.floating_mana.green == 2);
-    CHECK(two.floating_mana.Total() == 2);
-    CHECK(Find(two, 81)->tapped);
-    CHECK(Find(two, 84)->tapped);
-    CHECK_FALSE(Find(two, 82)->tapped);
-    CHECK_FALSE(Find(two, 83)->tapped);
-    CHECK_FALSE(Find(two, 80)->tapped);
-    CrossManaBoundary(two, 0);   // main 1 -> combat -> main 2: the green rides through
-    CrossManaBoundary(two, 0);
-    CHECK(two.floating_mana.green == 2);
+    {
+        // Nothing in hand for main 2: the Chamber banks too (its {U} empties).
+        GameState g = two;
+        PerformPreCombatGreenBank(g);
+        CHECK(g.floating_mana.green == 4);
+        CHECK(g.floating_mana.blue == 1);
+        CHECK(Find(g, 81)->tapped);
+        CHECK(Find(g, 82)->tapped);
+        CHECK(Find(g, 83)->tapped);
+        CHECK(Find(g, 84)->tapped);
+        CHECK_FALSE(Find(g, 80)->tapped);
+        CrossManaBoundary(g, 0);   // main 1 -> combat -> main 2: only the green rides through
+        CrossManaBoundary(g, 0);
+        CHECK(g.floating_mana.green == 4);
+        CHECK(g.floating_mana.Total() == 4);
+    }
+    {
+        // Kruphix {3}{G}{U} in hand: held, main 2 has 3 {G} retained + the Chamber's {G}{U} = payable; banked, 4 {G}
+        // and no {U} = not. Not lethal (Omnath 1 + 4 < 20). So the Chamber is held; the Pool still banks.
+        GameState g = two;
+        g.players[0].hand.push_back(Physical("Kruphix, God of Horizons", 85));
+        PerformPreCombatGreenBank(g);
+        CHECK(g.floating_mana.green == 3);
+        CHECK(g.floating_mana.Total() == 3);
+        CHECK(Find(g, 83)->tapped);
+        CHECK_FALSE(Find(g, 82)->tapped);
+    }
     s.uses_second_main = false;
     PerformPreCombatGreenBank(s);
     CHECK(s.floating_mana.green == 2);
