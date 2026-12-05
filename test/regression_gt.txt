@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 9f35f35d7  date 2026-12-05
+# Regression ground truth -- commit 20ce3355d  date 2026-12-05
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # 2026-12-05: seven seed-1001 smoke rows were partitioned into smoke prefixes and regression tails;
 # each fingerprint below was recomputed from the unchanged per-game baseline records, with no game rebaseline.
@@ -11,6 +11,9 @@
 # accepted-with-regressions (regression, 2026-12-04): clerics d6b30 value leaf (USER pick 2026-12-04): s3003 gi263 7->8 is a T1 Speaker-before-Soul-Warden line from the d6 leaf horizon (identical hand+draws; budget-inert 30..1000ms; recovers T7 at d7 b0 and d8 b0); E.7 8x1000-game held-out grid +0.00000
 # accepted-with-regressions (smoke, 2026-12-04): Black Drain prune+amendments, discard buckets, cast order rev 4, Exquisite Blood wiring, Toxic Deluge: searched 31 faster / 1 slower; the slower (blackdrain2hg_overnight_d5_s7007 gi23 T5->T6) persists at d8 b0 and is the USER cast order's Hymn-before-Thoughtseize (Thoughtseize whiffs on an all-land hand; swap proposed to the USER)
 # accepted-with-regressions (regression, 2026-12-04): Black Drain prune+amendments, discard buckets, cast order rev 4, Exquisite Blood wiring, Toxic Deluge: searched 31 faster / 1 slower; the slower (blackdrain2hg_overnight_d5_s7007 gi23 T5->T6) persists at d8 b0 and is the USER cast order's Hymn-before-Thoughtseize (Thoughtseize whiffs on an all-land hand; swap proposed to the USER)
+# accepted-with-regressions (smoke, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
+# accepted-with-regressions (regression, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
+# accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
@@ -115,9 +118,9 @@ antilife_smoke_d5_s1001=4.2092/07a43f98ff4b18f2
 hinata_smoke_d0_s1001=6.7380/6b186ccf0619e7e4
 hinata_smoke_d3_s1001=5.4800/a977f7ac428f8d10
 hinata_smoke_d5_s1001=5.4000/e5cd2b732653a1ee
-beasts_smoke_d0_s1001=5.6280/515827e0128705c4
-beasts_smoke_d3_s1001=4.9000/a0a29b4cc540cde1
-beasts_smoke_d5_s1001=4.9000/a0a29b4cc540cde1
+beasts_smoke_d0_s1001=5.5320/a3844e5838a14a95
+beasts_smoke_d3_s1001=4.9667/1e5c6cc10dd5e2a3
+beasts_smoke_d5_s1001=4.9000/e0d03edc3fc0b843
 cyclone_smoke_d0_s1001=8.2680/f4dd2c93740d4646
 cyclone_smoke_d3_s1001=4.7800/a72d156a087d294f
 cyclone_smoke_d5_s1001=4.6600/b218c4739a8e99aa
@@ -178,7 +181,7 @@ angels_smoke_d0_s1001=5.2510/d745ab1ec5f6a7d9
 angels_smoke_d3_s1001=4.5200/a575e53e018b55db
 angels_smoke_d5_s1001=4.6092/a8e06a07767d779d
 hinata2hg_smoke_d5_s1001=5.2800/90956b96267b1015
-beasts2hg_smoke_d5_s1001=5.0000/839c39b36ef2f231
+beasts2hg_smoke_d5_s1001=5.0000/1e8618a71cbc183e
 antilife2hg_smoke_d5_s1001=3.9500/7b286896453874ab
 minotaur2hg_smoke_d5_s1001=5.3000/35d347aa75d70cb5
 goblins2hg_smoke_d5_s1001=3.9867/b5e656009b5b81f3
@@ -514,12 +517,12 @@ hinata_regression_d0_s2002=6.7870/0511aeb3cac7d372
 hinata_regression_d3_s2002=5.6000/d98f5aae686c1bc8
 hinata_regression_d5_s2002=5.3933/f0d447bb91b71c5e
 hinata_regression_d5_s3003=5.6733/95c68a4eae68d6cb
-beasts_regression_d0_s2002=5.7110/227cc0d74859bafa
-beasts_regression_d3_s2002=5.0800/43c19743b9be344c
-beasts_regression_d5_s2002=5.0600/20e7647f6d59ff44
-beasts_regression_d5_s3003=4.8400/d38891080de83eff
-beasts2hg_regression_d5_s2002=5.2000/3b4dbe4c7c774db0
-beasts2hg_regression_d5_s3003=5.3200/8d227ec89c57c40a
+beasts_regression_d0_s2002=5.5680/9e6770331c57aeea
+beasts_regression_d3_s2002=5.0000/d89c9d7f8b7590d3
+beasts_regression_d5_s2002=5.0000/d89c9d7f8b7590d3
+beasts_regression_d5_s3003=5.0000/11848a38bf6b29e4
+beasts2hg_regression_d5_s2002=5.2800/3ab467f7d58eaed0
+beasts2hg_regression_d5_s3003=5.5200/a64b816b45ce6070
 gods_regression_d0_s2002=8.7520/f67a02d99da9e61d
 gods_regression_d3_s2002=5.6800/ef5456f08ab2ebf8
 gods_regression_d5_s2002=5.7600/97ba3012e1a3d1cd
@@ -1071,18 +1074,18 @@ hinata_overnight_d5_s4004=5.4988/a9fd840f9e07b18d
 hinata_overnight_d5_s5005=5.4259/2af6c3e8a81df951
 hinata_overnight_d5_s6006=5.5529/aec612fb6dc3be08
 hinata_overnight_d5_s7007=5.4918/32718446d84c9421
-beasts_overnight_d0_s4004=5.6495/c7aa23929216f787
-beasts_overnight_d0_s6006=5.6545/f8bc9dddc23fbfd5
-beasts_overnight_d0_s8008=5.6745/c6dfdd39245ee10b
-beasts_overnight_d0_s10010=5.6540/4e1f394adc760cd2
-beasts_overnight_d3_s4004=4.9675/5dff47afe298f240
-beasts_overnight_d3_s5005=5.0400/3db33072984f1fd2
-beasts_overnight_d3_s6006=4.9675/f7e2824d1ffe7341
-beasts_overnight_d3_s7007=5.0075/081e05bc0ec4d80e
-beasts_overnight_d5_s4004=4.9529/579f49e562975b25
-beasts_overnight_d5_s5005=5.0376/271902b88a84e7f2
-beasts_overnight_d5_s6006=4.9624/50bf3a0c6ccb8562
-beasts_overnight_d5_s7007=4.9953/a7be1119c4d50beb
+beasts_overnight_d0_s4004=5.5665/e108000e6cb0bc6d
+beasts_overnight_d0_s6006=5.5760/ec1e91de78c5a119
+beasts_overnight_d0_s8008=5.5805/e7459b569a4c590a
+beasts_overnight_d0_s10010=5.5575/2e8019e00aba9459
+beasts_overnight_d3_s4004=4.9550/a8e988d4f27d24ee
+beasts_overnight_d3_s5005=5.0175/b2024c90f7608584
+beasts_overnight_d3_s6006=4.9700/a77d84a0ab0c05a2
+beasts_overnight_d3_s7007=4.9700/6647e49d1e31225b
+beasts_overnight_d5_s4004=4.9412/dfd1ee0161075677
+beasts_overnight_d5_s5005=5.0071/203ae6926b5506ec
+beasts_overnight_d5_s6006=4.9647/9719317ce928f116
+beasts_overnight_d5_s7007=4.9624/8414d7772b1c9e6a
 cyclone_overnight_d0_s4004=8.3405/d38155115104d674
 cyclone_overnight_d0_s6006=8.3210/75ee94e8506c48f8
 cyclone_overnight_d0_s8008=8.3210/232c14636ef1287d
@@ -1331,10 +1334,10 @@ hinata2hg_overnight_d5_s4004=5.3400/ab4bce8e8e7e2296
 hinata2hg_overnight_d5_s5005=5.3300/22bf81dad1ec9af0
 hinata2hg_overnight_d5_s6006=5.4200/7e650a4bfc4c39d2
 hinata2hg_overnight_d5_s7007=5.4300/258107b4bb7301b7
-beasts2hg_overnight_d5_s4004=5.4100/798e677bccf9e687
-beasts2hg_overnight_d5_s5005=5.3300/3b318fc5db83beca
-beasts2hg_overnight_d5_s6006=5.3300/bc02fca2dcd493ef
-beasts2hg_overnight_d5_s7007=5.2300/21185ffc0a47d42f
+beasts2hg_overnight_d5_s4004=5.3900/6519c262216a8bdd
+beasts2hg_overnight_d5_s5005=5.3800/9a064a513deaa8b8
+beasts2hg_overnight_d5_s6006=5.3400/f18b18e4ea86cc7d
+beasts2hg_overnight_d5_s7007=5.2600/0fdc57495d5e46d3
 antilife2hg_overnight_d5_s4004=4.1133/cc32e2e541c6e01c
 antilife2hg_overnight_d5_s5005=4.1900/01e517b832f49e63
 antilife2hg_overnight_d5_s6006=4.0900/208b54f944ce15a8
