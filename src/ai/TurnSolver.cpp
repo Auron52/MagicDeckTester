@@ -40514,6 +40514,11 @@ static bool WfSongHalberdierCantripOrderOn()
     static const bool on = EnvOn("MTG_WF_SONG_HALBERDIER_PONDER_ORDER", true); // DEFAULT ON; =0 removes the sibling
     return on;
 }
+static bool WfSongHalberdierBrainstormOrderOn()
+{
+    static const bool on = EnvOn("MTG_WF_SONG_HALBERDIER_BRAINSTORM_ORDER", true); // DEFAULT ON; =0 removes this sibling
+    return on;
+}
 static bool WfSongHalberdierTwoBlueOrderOn()
 {
     static const bool on = EnvOn("MTG_WF_SONG_HALBERDIER_TWO_BLUE_ORDER", true); // DEFAULT ON; =0 removes this sibling
@@ -96684,6 +96689,44 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             }
         }
         std::optional<TurnSolver::Plan> wf_song_halberdier_two_blue_variant;
+        std::optional<TurnSolver::Plan> wf_song_halberdier_brainstorm_variant;
+        if (WfSongHalberdierBrainstormOrderOn() && g_searched_play && !HumanPlayActive()
+            && !plan.searched_order && plan.land_to_play.empty() && plan.actions.size() == 3
+            && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0)
+        {
+            bool bazaar = false, vents = false, skerry = false, other_source = false;
+            for (const Permanent& p : state.battlefield)
+            {
+                if (p.controller_index != state.active_player_index || p.tapped || p.def_absent) { continue; }
+                if (p.card.m_name == "Mercadian Bazaar" && p.storage_counters > 0) { bazaar = true; }
+                else if (p.card.m_name == "Steam Vents") { vents = true; }
+                else if (p.card.m_name == "Saprazzan Skerry") { skerry = true; }
+                else { other_source = true; }
+            }
+            if (bazaar && vents && skerry && !other_source)
+            {
+                int song = -1, halberdier = -1, brainstorm = -1;
+                for (int i = 0; i < 3; ++i)
+                {
+                    const Action& a = plan.actions[static_cast<std::size_t>(i)];
+                    if (a.kind != Action::Kind::CastFromHand) { break; }
+                    if (a.card_name == "Seething Song" && song < 0) { song = i; }
+                    else if (a.card_name == "Keldon Halberdier" && halberdier < 0) { halberdier = i; }
+                    else if (a.card_name == "Brainstorm" && brainstorm < 0) { brainstorm = i; }
+                    else { break; }
+                }
+                if (song >= 0 && halberdier >= 0 && brainstorm >= 0
+                    && !(song == 0 && halberdier == 1 && brainstorm == 2))
+                {
+                    wf_song_halberdier_brainstorm_variant = plan;
+                    wf_song_halberdier_brainstorm_variant->actions = {
+                        plan.actions[static_cast<std::size_t>(song)],
+                        plan.actions[static_cast<std::size_t>(halberdier)],
+                        plan.actions[static_cast<std::size_t>(brainstorm)]};
+                    wf_song_halberdier_brainstorm_variant->searched_order = true;
+                }
+            }
+        }
         if (WfSongHalberdierTwoBlueOrderOn() && g_searched_play && !HumanPlayActive()
             && !plan.searched_order && plan.land_to_play.empty() && plan.actions.size() == 3
             && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0)
@@ -96855,6 +96898,13 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         if (wf_song_halberdier_variant)
         {
             plans.push_back(std::move(*wf_song_halberdier_variant));
+            workctr::Inc(workctr::kPlanEmit);
+            if (gefcensus::On()) { gefcensus::g_emitted.fetch_add(1, std::memory_order_relaxed); }
+            if (ds_on_push) { ds_on_push(); }
+        }
+        if (wf_song_halberdier_brainstorm_variant)
+        {
+            plans.push_back(std::move(*wf_song_halberdier_brainstorm_variant));
             workctr::Inc(workctr::kPlanEmit);
             if (gefcensus::On()) { gefcensus::g_emitted.fetch_add(1, std::memory_order_relaxed); }
             if (ds_on_push) { ds_on_push(); }
