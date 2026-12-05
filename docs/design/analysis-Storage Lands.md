@@ -148,6 +148,17 @@ routing table.
   and the hand holds no land beyond next turn's drops it could only be the final-turn drop, and it falls after the last
   mana land. Burgeoning is kept before Exploration (Exploration shed first, kept or idle). Readings (a)-(c) accepted;
   the USER notes "late is partially determined by board state" (open: which board signals).
+- Fix A and "late" (2026-12-05): "Sure, let's delete Fix A. Late from board state should primarily imply total mana
+  availability vs required to cast our Crackle/Emrakul. If we have a number of turns to go it might be worth keeping
+  things that take more time to develop." -> Fix A deleted (flags, ranker hook, test). "Late" is now TurnsToPayoff: the
+  turns after next until the projected mana (board bursts, battery growth, land drops from hand, ritual nets, arriving
+  Blooms) reaches the cheapest payoff kill (Emrakul 15; Crackle 3X+2 at the killing X). Per card: a Lotus Bloom is kept
+  while >= 3 turns to go, a storage land keeps its early rank while >= 3, Tinder Farm drops only when the payoff is
+  castable next turn. The turn-number predicate and its _LATE5 arm are deleted.
+- Worldfire storage amount (2026-12-05): "For Worldfire I would be tempted to just prune that, but keeping extra counters
+  is better than using all of them on a turn where we cannot go off." -> WorldfireProvider::StorageActivationAmount:
+  All when this turn's mana ceiling (the Rift Bolt suspend gate's over-count) reaches Worldfire's nine, PlanExact
+  otherwise.
 
 - **D1 -- storage "remove ANY NUMBER": RESOLVED by the USER 2026-11-29** (*"allow partial bursting just for wasted
   mana and only 1 storage land ... tap the ones that waste the least charging"*). Built on wip/storage-lands-burst

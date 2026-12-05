@@ -5689,9 +5689,10 @@ public:
     static bool DropPruneOn();
     static bool DropLastOn();
     static bool BucketDiscardOn();
-    // The ONE shared "late / nearing the win" predicate (late Lotus Bloom; storage lands below the other lands): a card
-    // kept at this cleanup comes into use next turn, so it is late when turn_number + 1 >= 4 (_LATE5: >= 5).
-    static bool LateNearWin(const GameState& s);
+    // "Late" from the board (USER 2026-12-05): how many turns AFTER next turn until the projected mana reaches the
+    // payoff's cost (0 = castable next turn; capped at kSlTurnsFar). The discard's late rules read it per card
+    // (DecisionProviders.cpp, TurnsToPayoff).
+    static int TurnsToPayoff(const GameState& s);
     bool OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const override;
     bool PlanListFilterLive(const GameState& s) const override;
     void PlanListAdmit(const GameState& s, const std::vector<PlanView>& plans, std::vector<char>& admit) const override;
@@ -5714,10 +5715,6 @@ public:
     // HOLDING THE LAND DROP NEVER PAYS HERE (MTG_SL_NO_LAND_FOLD, DEFAULT ON) -- sound dominance fold; the idle pass
     // is still appended and scored (IdlePassMissing). See the definition.
     bool NoLandPlanDominated(const GameState& s) const override;
-    // THE TURN-1 LAND ORDER (MTG_SL_T1_TAPPED_FIRST / MTG_SL_T1_STORAGE_FIRST, both DEFAULT OFF pending the USER) --
-    // ORDER only (the ranker's tie order); every land is still enumerated. See the definitions.
-    bool PreferIdleTappedFirstOpeningLand(const GameState& s) const override;
-    bool PreferOpeningTappedLand(const GameState& s, const CardDefinition& land) const override;
     // Fall of the Titans' target sets (USER 2026-11-29: "Realistically we always go face with it and can hit either
     // the other player (in 2HG) or an opponent creature otherwise."): the opponent first, plus the second head in 2HG
     // (the face alone is then dominated: the head is free damage to the shared team life), or, in a one-head game,

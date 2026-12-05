@@ -133,3 +133,9 @@ b20 -> b100 recovers 50507 g6 and 50603 g2; 50601 g0 needs b1000. MTG_LAZY_LEAF_
 1. The USER's call on MTG_SL_T1_TAPPED_FIRST / _STORAGE_FIRST (numbers above).
 2. Land the folds: pooled smoke + regression (storagelands GT moves), accept.
 3. Ladder shape for this deck at its value-leaf run (rollout_from / sampled_gate screen), not a shared-gate change.
+
+## 2026-12-05: Fix A deleted (USER)
+
+The turn-1 land order (MTG_SL_T1_TAPPED_FIRST / MTG_SL_T1_STORAGE_FIRST, and the DecisionProvider::PreferOpeningTappedLand
+hook it added to the land ranker) is DELETED on the USER's ruling ("Sure, let's delete Fix A."). The budget folds already
+reach s6 gi5's T5 without it, and its held-out effect was within noise. The measurements above are kept as history.

@@ -1131,37 +1131,6 @@ TEST_CASE("storage lands: with a land in hand the no-land cast plans are folded;
     CHECK(sl[2] > 0);
 }
 
-// THE TURN-1 LAND ORDER (MTG_SL_T1_TAPPED_FIRST / MTG_SL_T1_STORAGE_FIRST; reference s6 gi5, 2026-12-04). Nothing castable
-// on turn 1: the ranker's untapped-first order plays Gemstone Mine; the tapped-first opt-in plays the first tapped land
-// in hand (Tinder Farm here); with storage-first on top, the storage battery (Hollow Trees). Both default OFF.
-TEST_CASE("storage lands: the turn-1 land order -- untapped by default, tapped-first, then the storage battery first")
-{
-    static const StorageLandsProvider prov;
-    struct ArmGuard
-    {
-        std::int8_t a, b;
-        ArmGuard() : a(heurarm::t_arm[heurarm::SL_T1_TAPPED_FIRST]), b(heurarm::t_arm[heurarm::SL_T1_STORAGE_FIRST]) {}
-        ~ArmGuard() { heurarm::t_arm[heurarm::SL_T1_TAPPED_FIRST] = a; heurarm::t_arm[heurarm::SL_T1_STORAGE_FIRST] = b; }
-    } guard;
-    auto pick = [](int turn, int tapped_first, int storage_first)
-    {
-        heurarm::t_arm[heurarm::SL_T1_TAPPED_FIRST]  = static_cast<std::int8_t>(tapped_first);
-        heurarm::t_arm[heurarm::SL_T1_STORAGE_FIRST] = static_cast<std::int8_t>(storage_first);
-        GameState s; s.active_player_index = 0; s.turn_number = turn; s.players[1].life = 20;
-        s.m_provider = &prov;
-        s.players[0].hand = { SLCard("Gemstone Mine", 20), SLCard("Tinder Farm", 21), SLCard("Hollow Trees", 22),
-                              SLCard("Seething Song", 23) };
-        const int i = GreedyLandChoiceIndex(s);
-        REQUIRE(i >= 0);
-        return std::string(s.players[0].hand[static_cast<std::size_t>(i)].m_name.c_str());
-    };
-    CHECK(pick(1, 0, 0) == "Gemstone Mine");
-    CHECK(pick(1, 0, 1) == "Gemstone Mine");   // storage-first only orders WITHIN the tapped-first order
-    CHECK(pick(1, 1, 0) == "Tinder Farm");
-    CHECK(pick(1, 1, 1) == "Hollow Trees");
-    CHECK(pick(2, 1, 1) == "Gemstone Mine");   // turn 1 only
-}
-
 // ---- 2026-12-04 USER ruling D1 (re-ruled): the storage activation removes the AMOUNT the plan needs ---------------------
 // "Unspent storage mana: that is kind of weird and not how it works in real games. You need to choose the amount and that
 // should just be based on what you need to cast. In this deck that is easy to do as part of one plan." -- and for

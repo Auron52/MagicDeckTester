@@ -43,10 +43,16 @@ void SpSpawn(GameState& s, int pt)   // a scheduled opponent spawn, as GameEngin
     t.AddType(CardType::Creature); t.m_power = pt; t.m_toughness = pt; t.m_number = s.next_opp_spawn_number++;
     Permanent p; p.card = t; p.controller_index = 1; p.owner_index = 1; s.battlefield.push_back(p);
 }
+// A charged storage battery: "late" is read from the board's mana (StorageLandsProvider::TurnsToPayoff).
+void SpBattery(GameState& s, const std::string& name, int id, int counters)
+{
+    SpPut(s, name, id);
+    s.battlefield.back().storage_counters = counters;
+}
 const StorageLandsProvider& SpProv() { static const StorageLandsProvider p; return p; }
 GameState SpState(int turn, const std::vector<std::string>& hand = {})
 {
-    GameState s; s.active_player_index = 0; s.turn_number = turn; s.m_provider = &SpProv();
+    GameState s; s.active_player_index = 0; s.turn_number = turn; s.m_provider = &SpProv(); s.players[1].life = 20;
     int id = 1;
     for (const std::string& n : hand) { s.players[0].hand.push_back(SpCard(n, id++)); }
     return s;
@@ -192,8 +198,11 @@ TEST_CASE("Storage Lands discard: drop Lotus Bloom if it is later (kept early)")
     CHECK(SpNames(e, StorageLandsProvider::BucketShedOrder(e)) == std::vector<std::string>{
         "Exploration", "Forest", "Forest", "Gemstone Mine", "Lotus Bloom", "Seething Song", "Hollow Trees",
         "Crackle with Power" });
-    // LATE (turn 5): the Bloom is overflow and goes first; Hollow Trees now ranks below the other lands.
-    GameState l = e; l.turn_number = 5;
+    // LATE: a Dwarven Hold at 8 counters puts Crackle's 14 within reach next turn (3 Forests + 9 + Song 2 + a drop =
+    // 15), so a Bloom suspended now would arrive too late: it is overflow and goes first.
+    GameState l = e; SpBattery(l, "Dwarven Hold", 40, 8);
+    CHECK(StorageLandsProvider::TurnsToPayoff(e) == 5);   // the early board: Crackle out of reach within the window
+    CHECK(StorageLandsProvider::TurnsToPayoff(l) == 0);
     const std::vector<int> c = SpProv().CleanupDiscardCandidates(l, nullptr);
     REQUIRE(c.size() == 1);
     CHECK(l.players[0].hand[static_cast<std::size_t>(c[0])].m_name.str() == "Lotus Bloom");
@@ -231,26 +240,38 @@ TEST_CASE("Storage Lands discard: late and nearing the win, storage lands go bef
 {
     const std::vector<std::string> hand = { "Crackle with Power", "Dwarven Hold", "Forest", "Stomping Ground",
                                             "Hickory Woodlot", "Seething Song", "Irencrag Feat", "Gemstone Mine" };
-    auto first = [&](int turn)
+    // "Late" is read from the board (USER 2026-12-05: "total mana availability vs required to cast our Crackle/Emrakul"):
+    // the turns until the projected mana reaches Crackle's 14 (X = 4 at 20 life). With a Mercadian Bazaar at c counters
+    // the projection is 9 + c + 2k on turn next + k (board 2 Forests + c + 1, rituals Song 2 + Feat 3, one more counter
+    // and one more land drop per turn), so c = 5 -> 0 turns to go, c = 3 -> 1, c = 1 -> 2; with no Bazaar it is 8 + k:
+    // out of reach.
+    auto at = [&](int counters)
     {
-        GameState s = SpState(turn, hand);
+        GameState s = SpState(2, hand);
         SpPut(s, "Forest", 31); SpPut(s, "Forest", 32);
+        if (counters >= 0) { SpBattery(s, "Mercadian Bazaar", 33, counters); }
+        return s;
+    };
+    auto first = [&](const GameState& s)
+    {
         const std::vector<int> c = SpProv().CleanupDiscardCandidates(s, nullptr);
         REQUIRE(c.size() == 1);
         return s.players[0].hand[static_cast<std::size_t>(c[0])].m_name.str();
     };
-    // EARLY: K2 keeps Dwarven Hold (the storage battery ranks first); the worst surplus land, Forest, goes.
-    CHECK(first(1) == "Forest");
-    // LATE (turn 3: the kept card comes into use on turn 4): K2 keeps Gemstone Mine; Dwarven Hold is the worst land.
-    CHECK(first(3) == "Dwarven Hold");
-    {
-        SpArm late5(heurarm::STORAGELANDS_LATE5, 1);             // the variant: late from use-turn 5
-        CHECK(first(3) == "Forest");
-        CHECK(first(4) == "Dwarven Hold");
-    }
-    // Maze of Ith still goes before a late storage land.
+    CHECK(StorageLandsProvider::TurnsToPayoff(at(5)) == 0);
+    CHECK(StorageLandsProvider::TurnsToPayoff(at(3)) == 1);
+    CHECK(StorageLandsProvider::TurnsToPayoff(at(1)) == 2);
+    CHECK(StorageLandsProvider::TurnsToPayoff(at(-1)) == 5);
+    // EARLY (out of reach): K2 keeps Dwarven Hold (the storage battery ranks first); the worst surplus land, Forest, goes.
+    CHECK(first(at(-1)) == "Forest");
+    // LATE (fewer than three turns to go: a battery played next turn would not out-produce a 1-mana land in time): K2
+    // keeps Gemstone Mine; Dwarven Hold is the worst land.
+    CHECK(first(at(1)) == "Dwarven Hold");
+    CHECK(first(at(5)) == "Dwarven Hold");
+    // Maze of Ith still goes before a late storage land (a Bazaar at 4: two turns to go).
     GameState m = SpState(5, { "Crackle with Power", "Dwarven Hold", "Forest", "Maze of Ith", "Seething Song",
                                "Irencrag Feat", "Gemstone Mine", "Stomping Ground" });
+    SpBattery(m, "Mercadian Bazaar", 40, 4);
     const std::vector<int> order = StorageLandsProvider::BucketShedOrder(m);
     CHECK(SpNames(m, order)[0] == "Maze of Ith");
     CHECK(SpNames(m, order)[1] == "Dwarven Hold");
@@ -310,10 +331,12 @@ TEST_CASE("Storage Lands discard: Tinder Farm over the 1-mana lands, unless it c
     CHECK(SpNames(s, StorageLandsProvider::BucketShedOrder(s)) == std::vector<std::string>{
         "Maze of Ith", "Lotus Bloom", "Fall of the Titans", "Seething Song", "Irencrag Feat", "Gemstone Mine",
         "Tinder Farm", "Crackle with Power" });
-    // LATE (turn 4) with no land beyond next turn's drops: the Farm would enter tapped on what may be the final turn,
-    // so it falls below Gemstone Mine (and the late Bloom is overflow).
+    // The payoff castable NEXT turn (a Mercadian Bazaar at 6: 7 + rituals 5 + two drops = 14, Crackle's cost): the Farm
+    // would enter tapped on the final turn, so it falls below Gemstone Mine (and the Bloom is overflow).
     GameState l = SpState(4, hand);
     SpPut(l, "Exploration", 30);
+    SpBattery(l, "Mercadian Bazaar", 31, 6);
+    REQUIRE(StorageLandsProvider::TurnsToPayoff(l) == 0);
     CHECK(SpNames(l, StorageLandsProvider::BucketShedOrder(l)) == std::vector<std::string>{
         "Maze of Ith", "Lotus Bloom", "Fall of the Titans", "Seething Song", "Irencrag Feat", "Tinder Farm",
         "Gemstone Mine", "Crackle with Power" });

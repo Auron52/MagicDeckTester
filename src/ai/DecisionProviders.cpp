@@ -21584,21 +21584,14 @@ bool StorageLandsProvider::PlanMoveOrderBack(const GameState& s, const std::vect
 // whose situation cannot hold next turn (DropStateFits at turn + 1), the extra / unreachable Emrakul, idle engines,
 // unrecognised cards, a live Drop of Honey, accelerants past the quota, payoffs past the second, then K6 .. K1 reversed.
 // AGENT READINGS (stated in the ledger): the draft's "surplus basics" overflow entry is subsumed by K5 (the amendment
-// keeps more lands as space allows, so a Forest is simply the last-ranked mana land); "late" is the ONE shared
-// predicate LateNearWin.
+// keeps more lands as space allows, so a Forest is simply the last-ranked mana land); "late" is read from the board
+// (TurnsToPayoff, USER 2026-12-05: turns until the projected mana reaches the payoff's cost).
 // ONE index per consultation through CleanupDiscardRankingWithOrder (5i rule 5). Not prefix-stable (Emrakul's reach,
 // the engines' land count and K2 read the hand), so the engine re-ranks after every shed.
 bool StorageLandsProvider::BucketDiscardOn()
 {
     static const bool on = EnvOn("MTG_STORAGELANDS_BUCKET_DISCARD", true);   // DEFAULT ON (USER-approved); =0 -> generic
     return heurarm::Flag(heurarm::STORAGELANDS_BUCKET_DISCARD, on);
-}
-
-bool StorageLandsProvider::LateNearWin(const GameState& s)
-{
-    static const bool late5_env = EnvOn("MTG_STORAGELANDS_LATE5");   // DEFAULT OFF (threshold arm)
-    const int first_late = heurarm::Flag(heurarm::STORAGELANDS_LATE5, late5_env) ? 5 : 4;
-    return s.turn_number + 1 >= first_late;
 }
 
 bool StorageLandsProvider::CleanupDiscardShedStable() const { return !BucketDiscardOn(); }
@@ -21608,9 +21601,9 @@ namespace {
 // TINDER FARM (USER 2026-12-05): "Tinder Farm should be prioritized over 1-mana lands unless we don't have enough land
 // drops by the penultimate turn. The reason is because it produces more mana in a burst." Its sacrifice makes two, so
 // it ranks right after Sandstone Needle, above every 1-mana land (Gemstone Mine, Stomping Ground, Forest). AGENT
-// READING of the exception: Tinder Farm enters tapped, so it bursts only if it is down BEFORE the final turn; when it
-// is late (next turn may be the last) and the hand holds no land beyond next turn's drops, the Farm could only be the
-// final-turn drop and add nothing, so `farm_short` puts it after the last mana land instead.
+// READING of the exception: Tinder Farm enters tapped, so it bursts only if it is down BEFORE the final turn; when the
+// payoff is castable next turn (TurnsToPayoff == 0) the Farm could only be the final-turn drop and add nothing, so
+// `farm_short` puts it after the last mana land instead.
 int SlLandRank(const CardDefinition* d, bool late, bool farm_short = false)
 {
     if (d == nullptr) { return 20; }
@@ -21641,12 +21634,12 @@ int SlLandYield(const Permanent& p, const CardDefinition* d)
 }
 }   // namespace
 
-// Can the board plus the hand make Emrakul's 15 within two turns? Board: every land's burst (a storage battery its
-// counters + 1, a depletion land 2, a Tinder Farm its crack) plus a Lotus Bloom out or arriving within two turns (3);
-// growth: one more counter per storage battery and the next two turns' land drops from hand; the hand's rituals at
-// their net (Seething Song +2, Irencrag Feat +3). An upper-leaning estimate: it only decides whether Emrakul may be
-// the kept payoff.
-static bool SlEmrakulReach(const GameState& s, int me, int drops_per_turn)
+// The mana this player can make on turn (next + k), k >= 0, projected from the board and the hand. Board: every land's
+// burst (a storage battery its counters + 1, a depletion land 2, a Tinder Farm its crack) plus each sacrifice-for-mana
+// permanent and each suspended Lotus Bloom that has arrived by then (3); growth: one more counter per storage battery
+// per turn and the land drops from hand through that turn (one per drop); the hand's rituals at their net (Seething
+// Song +2, Irencrag Feat +3). An upper-leaning estimate (no draws counted, but no colour or sequencing cost either).
+static int SlManaAt(const GameState& s, int me, int drops_per_turn, int k)
 {
     int mana = 0, batteries = 0;
     for (const Permanent& p : s.battlefield)
@@ -21660,7 +21653,8 @@ static bool SlEmrakulReach(const GameState& s, int me, int drops_per_turn)
     for (const SuspendedCard& sc : pl.suspended_cards)
     {
         const CardDefinition* d = CardDatabase::Instance().LookupCached(sc.card);
-        if (d != nullptr && d->params.sac_for_mana_amount > 0 && sc.arrive_turn >= 0 && sc.arrive_turn <= s.turn_number + 2)
+        if (d != nullptr && d->params.sac_for_mana_amount > 0 && sc.arrive_turn >= 0
+            && sc.arrive_turn <= s.turn_number + 1 + k)
         { mana += d->params.sac_for_mana_amount; }
     }
     int hand_lands = 0;
@@ -21673,19 +21667,21 @@ static bool SlEmrakulReach(const GameState& s, int me, int drops_per_turn)
         if (d->params.ritual_floating_mana > 0)
         { mana += std::max(0, d->params.ritual_floating_mana - d->card.m_mana_cost.ManaValue()); }
     }
-    mana += batteries + std::min(hand_lands, 2 * drops_per_turn);
-    return mana >= 15;
+    mana += batteries * k + std::min(hand_lands, (k + 1) * drops_per_turn);
+    return mana;
 }
 
-std::vector<int> StorageLandsProvider::BucketShedOrder(const GameState& s)
+// Can the board plus the hand make Emrakul's 15 within two turns (by next turn + 1)? It only decides whether Emrakul
+// may be the kept payoff.
+static bool SlEmrakulReach(const GameState& s, int me, int drops_per_turn)
 {
-    const int me = s.active_player_index;
-    const Player& ap = s.players[static_cast<std::size_t>(me)];
-    const int n = static_cast<int>(ap.hand.size());
-    const bool late = LateNearWin(s);
-    auto def_at = [&](int i) { return CardDatabase::Instance().LookupCached(ap.hand[static_cast<std::size_t>(i)]); };
+    return SlManaAt(s, me, drops_per_turn, 1) >= 15;
+}
 
-    int drops = 1;   // next turn's land drops
+// Next turn's land drops: 1 + one per Exploration (static_extra_land_drops) + one per Burgeoning on the battlefield.
+static int SlDropsNextTurn(const GameState& s, int me)
+{
+    int drops = 1;
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != me || p.def_absent) { continue; }
@@ -21694,15 +21690,67 @@ std::vector<int> StorageLandsProvider::BucketShedOrder(const GameState& s)
         drops += std::max(0, d->params.static_extra_land_drops);
         if (d->params.opponent_land_play_put_land_from_hand) { ++drops; }
     }
+    return drops;
+}
 
-    // The Tinder Farm exception (SlLandRank): late, and no land in hand beyond next turn's drops.
-    int hand_mana_lands = 0;
-    for (int i = 0; i < n; ++i)
+// The cheapest payoff kill: Emrakul's 15, or Crackle with Power's {X}{X}{X}{R}{R} at the X whose 5X to each of up to X
+// targets kills (one head: 5X >= life; 2HG: the second head doubles it once X >= 2). A payoff in hand prices the kill;
+// with neither in hand, the cheaper of the two (one has to be drawn either way).
+static int SlPayoffMana(const GameState& s, int me)
+{
+    const int opp = me == 0 ? 1 : 0;
+    const int life = std::max(1, s.players[static_cast<std::size_t>(opp)].life);
+    const int heads = std::max(1, gamesetup::OpponentHeads());
+    int x = 1;
+    while (5 * x * std::min(x, heads) < life) { ++x; }
+    const int crackle = 3 * x + 2, emrakul = 15;
+    bool have_crackle = false, have_emrakul = false;
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
     {
-        const CardDefinition* d = ap.hand[static_cast<std::size_t>(i)].m_is_staged ? nullptr : def_at(i);
-        if (d != nullptr && d->card.IsLand() && SlLandRank(d, late) >= 0) { ++hand_mana_lands; }
+        const CardDefinition* d = c.m_is_staged ? nullptr : CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        if (d->params.x_damage_multiplier >= 2) { have_crackle = true; }
+        else if (d->params.cast_trigger_extra_turns > 0 && d->card.IsCreature()) { have_emrakul = true; }
     }
-    const bool farm_short = late && hand_mana_lands <= drops;
+    if (have_crackle && have_emrakul) { return std::min(crackle, emrakul); }
+    if (have_crackle) { return crackle; }
+    if (have_emrakul) { return emrakul; }
+    return std::min(crackle, emrakul);
+}
+
+// "LATE" FROM THE BOARD (USER 2026-12-05, VERBATIM): "Late from board state should primarily imply total mana
+// availability vs required to cast our Crackle/Emrakul. If we have a number of turns to go it might be worth keeping
+// things that take more time to develop." So the discard asks HOW MANY TURNS TO GO: the smallest k >= 0 with
+// SlManaAt(k) >= SlPayoffMana (0 = the payoff is castable next turn), capped at kSlTurnsFar. Each slow card then asks
+// whether it develops in time (BucketShedOrder):
+//   Lotus Bloom   suspended next turn it arrives three turns later: kept only while k >= 3;
+//   storage land  played next turn it first bursts two turns later, and beats a 1-mana land only from its second counter:
+//                 ranked as early only while k >= 3, else below every other mana land;
+//   Tinder Farm   enters tapped: when the payoff is castable next turn (k == 0) it could only be the final-turn drop and
+//                 adds nothing, so it falls after the last mana land (the USER's "unless we don't have enough land drops
+//                 by the penultimate turn").
+// (Replaces the turn-number predicate "next turn is turn 4 or later" and its _LATE5 arm.)
+static constexpr int kSlTurnsFar = 5;
+int StorageLandsProvider::TurnsToPayoff(const GameState& s)
+{
+    const int me = s.active_player_index;
+    const int drops = SlDropsNextTurn(s, me), need = SlPayoffMana(s, me);
+    for (int k = 0; k < kSlTurnsFar; ++k) { if (SlManaAt(s, me, drops, k) >= need) { return k; } }
+    return kSlTurnsFar;
+}
+
+std::vector<int> StorageLandsProvider::BucketShedOrder(const GameState& s)
+{
+    const int me = s.active_player_index;
+    const Player& ap = s.players[static_cast<std::size_t>(me)];
+    const int n = static_cast<int>(ap.hand.size());
+    auto def_at = [&](int i) { return CardDatabase::Instance().LookupCached(ap.hand[static_cast<std::size_t>(i)]); };
+    const int drops = SlDropsNextTurn(s, me);   // next turn's land drops
+    const int to_go = TurnsToPayoff(s);
+    const bool late = to_go < 3;                // a Bloom / a storage land would not develop in time (TurnsToPayoff)
+
+    // The Tinder Farm exception (SlLandRank): the payoff is castable next turn, so the Farm could only be the final drop.
+    const bool farm_short = to_go == 0;
 
     enum Role { R_PAYOFF, R_EMRAKUL, R_ACCEL, R_BLOOM, R_ENGINE, R_DROP, R_LAND, R_NOMANA, R_OTHER };
     std::vector<int> role(static_cast<std::size_t>(n), R_OTHER), rank(static_cast<std::size_t>(n), 0);
@@ -72850,26 +72898,6 @@ bool StorageLandsProvider::NoLandPlanDominated(const GameState& s) const
             && d->params.etb_replace_sacrifice_land_subtype.empty()) { return true; }
     }
     return false;
-}
-// THE TURN-1 LAND ORDER (reference s6 gi5, logs/storage-lands/s6-budget-miss.md). With nothing castable on turn 1, the
-// d5 b20 ladder's passes 1-2 score every land plan the same blind T7 (the greedy playout cannot find the storage kill),
-// and the tie goes to the greedy ranker's plan order: untapped first, so Gemstone Mine over Hollow Trees, which then
-// banks one counter fewer by T5 and the T5 kill is gone. MTG_SL_T1_TAPPED_FIRST opts the deck into the shared
-// idle-mana rule (LandPlay.cpp FirstDropManaWouldSitIdle; ExtraTurnsProvider's opt-in) on turn 1 only, and
-// MTG_SL_T1_STORAGE_FIRST then puts a storage battery first among the tapped lands (a depletion land or Tinder Farm
-// gains nothing from going down a turn early; a battery banks one more counter). Both are tie ORDERS: the search still
-// enumerates every land, so nothing is unfindable at any budget. They move play (a USER-owned heuristic default), so
-// both ship OFF until the USER rules on the held-out A/B.
-bool StorageLandsProvider::PreferIdleTappedFirstOpeningLand(const GameState& s) const
-{
-    static const bool on = EnvOn("MTG_SL_T1_TAPPED_FIRST", false);   // DEFAULT OFF pending the USER; =1 arms it
-    return heurarm::Flag(heurarm::SL_T1_TAPPED_FIRST, on) && s.turn_number == 1;
-}
-bool StorageLandsProvider::PreferOpeningTappedLand(const GameState& s, const CardDefinition& land) const
-{
-    (void)s;
-    static const bool on = EnvOn("MTG_SL_T1_STORAGE_FIRST", false);  // DEFAULT OFF pending the USER; =1 arms it
-    return heurarm::Flag(heurarm::SL_T1_STORAGE_FIRST, on) && land.params.storage_land;
 }
 static bool SbRitualAfterStoneOn()
 {
