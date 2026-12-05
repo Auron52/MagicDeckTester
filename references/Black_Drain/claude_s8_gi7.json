@@ -1,0 +1,351 @@
+{
+  "seed": 8, "game_index": 7, "win_turn": 6, "won": true,
+  "mulligan": { "count": 0, "bottom": [] }, "karoo_float": 1, "fetch_activation": 1, "opponent_land_model": 1, "opponent_land_entry": 1, "free_turns": 1, "opponent_spawn_land": 1, "opponent_bounce_opening": 1, "opponent_shuffle_ordinal": 1, "fetch_on_play": 1, "combat_damage_steps": 1, "pain_defer": 1, "gsz_copy_id": 1, "spell_copy_id": 1, "cavern_type": 1, "magus_upkeep_prompt": 1,
+  "decisions": [
+    { "chosen": 1, "decision": {
+  "decision_index": 0,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 0,
+  "on_the_play": true,
+  "to_bottom": 0,
+  "hand": [{ "num": 18, "name": "Hymn to Tourach" }, { "num": 30, "name": "Swamp" }, { "num": 31, "name": "Swamp" }, { "num": 32, "name": "Swamp" }, { "num": 25, "name": "Phyrexian Obliterator" }, { "num": 26, "name": "Phyrexian Obliterator" }, { "num": 33, "name": "Swamp" }],
+  "ai_choice": 1,
+  "note": "reply 1 to KEEP this hand (then bottom 0 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 1,
+  "main_ordinal": 0,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [], "vial_counters": [], "hand": [{ "num": 18, "name": "Hymn to Tourach", "cost": "{B}{B}", "mv": 2, "kind": "nonpermanent" }, { "num": 25, "name": "Phyrexian Obliterator", "cost": "{B}{B}{B}{B}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 26, "name": "Phyrexian Obliterator", "cost": "{B}{B}{B}{B}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 30, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 31, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 32, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 33, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 53, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Swamp; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Swamp", "casts": [], "actions": [] },
+    { "index": 1, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 2,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Swamp", "idx": 0, "num": 30, "is_land": true, "taps": "B" }], "vial_counters": [], "hand": [{ "num": 18, "name": "Hymn to Tourach", "cost": "{B}{B}", "mv": 2, "kind": "nonpermanent" }, { "num": 25, "name": "Phyrexian Obliterator", "cost": "{B}{B}{B}{B}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 26, "name": "Phyrexian Obliterator", "cost": "{B}{B}{B}{B}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 31, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 32, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 33, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 53, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 3,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Swamp", "idx": 0, "num": 30, "is_land": true, "taps": "B" }], "vial_counters": [], "hand": [{ "num": 18, "name": "Hymn to Tourach", "cost": "{B}{B}", "mv": 2, "kind": "nonpermanent" }, { "num": 25, "name": "Phyrexian Obliterator", "cost": "{B}{B}{B}{B}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 26, "name": "Phyrexian Obliterator", "cost": "{B}{B}{B}{B}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 31, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 32, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 33, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 53, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 3, "cast_order": ["**", "land=Swamp", "cast=Sol Ring"], "decision": {
+  "decision_index": 4,
+  "main_ordinal": 1,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 2, "card": "Sol Ring" }],
+  "events": [{ "turn": 1, "kind": "land", "text": "opponent plays Plains" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Swamp", "idx": 1, "num": 30, "is_land": true, "taps": "B" }], "vial_counters": [], "hand": [{ "num": 18, "name": "Hymn to Tourach", "cost": "{B}{B}", "mv": 2, "kind": "nonpermanent" }, { "num": 25, "name": "Phyrexian Obliterator", "cost": "{B}{B}{B}{B}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 26, "name": "Phyrexian Obliterator", "cost": "{B}{B}{B}{B}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 29, "name": "Sol Ring", "cost": "{1}", "mv": 1, "kind": "permanent" }, { "num": 31, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 32, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 33, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 52, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "Plains", "idx": 0, "num": 100026, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Swamp; cast: Hymn to Tourach, Sol Ring", "declared_order_payability": "known_drops", "land": "Swamp", "drops": ["Sol Ring"], "casts": ["Hymn to Tourach", "Sol Ring"], "cast_order_canonical": ["Hymn to Tourach", "Sol Ring"], "actions": [{ "card": "Hymn to Tourach" }, { "card": "Sol Ring" }] },
+    { "index": 1, "summary": "land=Swamp; cast: Sol Ring, Hymn to Tourach", "declared_order_payability": "known_drops", "land": "Swamp", "drops": ["Hymn to Tourach"], "casts": ["Sol Ring", "Hymn to Tourach"], "cast_order_canonical": ["Sol Ring", "Hymn to Tourach"], "actions": [{ "card": "Sol Ring" }, { "card": "Hymn to Tourach" }] },
+    { "index": 2, "summary": "land=Swamp; cast: Hymn to Tourach", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Hymn to Tourach"], "actions": [{ "card": "Hymn to Tourach" }] },
+    { "index": 3, "summary": "land=Swamp; cast: Sol Ring", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Sol Ring"], "actions": [{ "card": "Sol Ring" }] },
+    { "index": 4, "summary": "land=none; cast: Sol Ring", "declared_order_payability": "not_verified", "land": null, "casts": ["Sol Ring"], "actions": [{ "card": "Sol Ring" }] },
+    { "index": 5, "summary": "land=Swamp; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Swamp", "casts": [], "actions": [] },
+    { "index": 6, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 5,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Sol Ring", "idx": 3, "num": 29, "is_land": false, "taps": "C" }, { "name": "Swamp", "idx": 1, "num": 30, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 2, "num": 31, "is_land": true, "taps": "B" }], "vial_counters": [], "hand": [{ "num": 18, "name": "Hymn to Tourach", "cost": "{B}{B}", "mv": 2, "kind": "nonpermanent" }, { "num": 25, "name": "Phyrexian Obliterator", "cost": "{B}{B}{B}{B}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 26, "name": "Phyrexian Obliterator", "cost": "{B}{B}{B}{B}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 32, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 33, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 52, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "Plains", "idx": 0, "num": 100026, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 6,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Sol Ring", "idx": 3, "num": 29, "is_land": false, "taps": "C" }, { "name": "Swamp", "idx": 1, "num": 30, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 2, "num": 31, "is_land": true, "taps": "B" }], "vial_counters": [], "hand": [{ "num": 18, "name": "Hymn to Tourach", "cost": "{B}{B}", "mv": 2, "kind": "nonpermanent" }, { "num": 25, "name": "Phyrexian Obliterator", "cost": "{B}{B}{B}{B}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 26, "name": "Phyrexian Obliterator", "cost": "{B}{B}{B}{B}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 32, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 33, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 52, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "Plains", "idx": 0, "num": 100026, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "cast_order": ["**", "land=Swamp", "cast=Geralf's Messenger"], "decision": {
+  "decision_index": 7,
+  "main_ordinal": 2,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 3, "card": "Geralf's Messenger" }],
+  "events": [{ "turn": 2, "kind": "land", "text": "opponent plays Plains" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Sol Ring", "idx": 4, "num": 29, "is_land": false, "taps": "C" }, { "name": "Swamp", "idx": 2, "num": 30, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 3, "num": 31, "is_land": true, "taps": "B" }], "vial_counters": [], "hand": [{ "num": 10, "name": "Geralf's Messenger", "cost": "{B}{B}{B}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 18, "name": "Hymn to Tourach", "cost": "{B}{B}", "mv": 2, "kind": "nonpermanent" }, { "num": 25, "name": "Phyrexian Obliterator", "cost": "{B}{B}{B}{B}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 26, "name": "Phyrexian Obliterator", "cost": "{B}{B}{B}{B}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 32, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 33, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 51, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "4/4 Creature", "idx": 5, "num": 500000, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Plains", "idx": 0, "num": 100026, "is_land": true }, { "name": "Plains", "idx": 1, "num": 100043, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Swamp; cast: Geralf's Messenger", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Geralf's Messenger"], "actions": [{ "card": "Geralf's Messenger" }] },
+    { "index": 1, "summary": "land=Swamp; cast: Hymn to Tourach", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Hymn to Tourach"], "actions": [{ "card": "Hymn to Tourach" }] },
+    { "index": 2, "summary": "land=none; cast: Hymn to Tourach", "declared_order_payability": "not_verified", "land": null, "casts": ["Hymn to Tourach"], "actions": [{ "card": "Hymn to Tourach" }] },
+    { "index": 3, "summary": "land=Swamp; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Swamp", "casts": [], "actions": [] },
+    { "index": 4, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 8,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 3, "kind": "lifeloss", "text": "Geralf's Messenger: target opponent loses 2 life (20 -> 18)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Geralf's Messenger", "idx": 7, "num": 10, "tapped": true, "sick": true, "is_land": false, "power": 3, "toughness": 2 }, { "name": "Sol Ring", "idx": 4, "num": 29, "is_land": false, "taps": "C" }, { "name": "Swamp", "idx": 2, "num": 30, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 3, "num": 31, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 6, "num": 32, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 18, "name": "Hymn to Tourach", "cost": "{B}{B}", "mv": 2, "kind": "nonpermanent" }, { "num": 25, "name": "Phyrexian Obliterator", "cost": "{B}{B}{B}{B}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 26, "name": "Phyrexian Obliterator", "cost": "{B}{B}{B}{B}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 33, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 51, "land_drops_left": 0 },
+  "opponent": { "life": 18, "battlefield": [{ "name": "4/4 Creature", "idx": 5, "num": 500000, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Plains", "idx": 0, "num": 100026, "is_land": true }, { "name": "Plains", "idx": 1, "num": 100043, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 9,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Geralf's Messenger", "idx": 7, "num": 10, "tapped": true, "sick": true, "is_land": false, "power": 3, "toughness": 2 }, { "name": "Sol Ring", "idx": 4, "num": 29, "is_land": false, "taps": "C" }, { "name": "Swamp", "idx": 2, "num": 30, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 3, "num": 31, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 6, "num": 32, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 18, "name": "Hymn to Tourach", "cost": "{B}{B}", "mv": 2, "kind": "nonpermanent" }, { "num": 25, "name": "Phyrexian Obliterator", "cost": "{B}{B}{B}{B}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 26, "name": "Phyrexian Obliterator", "cost": "{B}{B}{B}{B}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 33, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 51, "land_drops_left": 0 },
+  "opponent": { "life": 18, "battlefield": [{ "name": "4/4 Creature", "idx": 5, "num": 500000, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Plains", "idx": 0, "num": 100026, "is_land": true }, { "name": "Plains", "idx": 1, "num": 100043, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "cast_order": ["**", "land=Swamp", "cast=Phyrexian Obliterator"], "decision": {
+  "decision_index": 10,
+  "main_ordinal": 3,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 4, "card": "Swamp" }],
+  "events": [{ "turn": 3, "kind": "land", "text": "opponent plays Plains" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Geralf's Messenger", "idx": 8, "num": 10, "is_land": false, "power": 3, "toughness": 2 }, { "name": "Sol Ring", "idx": 5, "num": 29, "is_land": false, "taps": "C" }, { "name": "Swamp", "idx": 3, "num": 30, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 4, "num": 31, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 7, "num": 32, "is_land": true, "taps": "B" }], "vial_counters": [], "hand": [{ "num": 18, "name": "Hymn to Tourach", "cost": "{B}{B}", "mv": 2, "kind": "nonpermanent" }, { "num": 25, "name": "Phyrexian Obliterator", "cost": "{B}{B}{B}{B}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 26, "name": "Phyrexian Obliterator", "cost": "{B}{B}{B}{B}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 33, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 34, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 50, "land_drops_left": 1 },
+  "opponent": { "life": 18, "battlefield": [{ "name": "4/4 Creature", "idx": 6, "num": 500000, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Plains", "idx": 0, "num": 100026, "is_land": true }, { "name": "Plains", "idx": 1, "num": 100043, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100035, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Swamp; cast: Phyrexian Obliterator", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Phyrexian Obliterator"], "actions": [{ "card": "Phyrexian Obliterator" }] },
+    { "index": 1, "summary": "land=Swamp; cast: Hymn to Tourach", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Hymn to Tourach"], "actions": [{ "card": "Hymn to Tourach" }] },
+    { "index": 2, "summary": "land=none; cast: Hymn to Tourach", "declared_order_payability": "not_verified", "land": null, "casts": ["Hymn to Tourach"], "actions": [{ "card": "Hymn to Tourach" }] },
+    { "index": 3, "summary": "land=Swamp; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Swamp", "casts": [], "actions": [] },
+    { "index": 4, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 11,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Geralf's Messenger", "idx": 8, "num": 10, "is_land": false, "power": 3, "toughness": 2 }, { "name": "Phyrexian Obliterator", "idx": 10, "num": 25, "sick": true, "is_land": false, "power": 5, "toughness": 5 }, { "name": "Sol Ring", "idx": 5, "num": 29, "is_land": false, "taps": "C" }, { "name": "Swamp", "idx": 3, "num": 30, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 4, "num": 31, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 7, "num": 32, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 9, "num": 33, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 18, "name": "Hymn to Tourach", "cost": "{B}{B}", "mv": 2, "kind": "nonpermanent" }, { "num": 26, "name": "Phyrexian Obliterator", "cost": "{B}{B}{B}{B}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 34, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 50, "land_drops_left": 0 },
+  "opponent": { "life": 18, "battlefield": [{ "name": "4/4 Creature", "idx": 6, "num": 500000, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Plains", "idx": 0, "num": 100026, "is_land": true }, { "name": "Plains", "idx": 1, "num": 100043, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100035, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 12,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 4, "kind": "combat", "text": "⚔ attacked: Geralf's Messenger (3) — 3 to opponent (18→15)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Geralf's Messenger", "idx": 8, "num": 10, "tapped": true, "is_land": false, "power": 3, "toughness": 2 }, { "name": "Phyrexian Obliterator", "idx": 10, "num": 25, "sick": true, "is_land": false, "power": 5, "toughness": 5 }, { "name": "Sol Ring", "idx": 5, "num": 29, "is_land": false, "taps": "C" }, { "name": "Swamp", "idx": 3, "num": 30, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 4, "num": 31, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 7, "num": 32, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 9, "num": 33, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 18, "name": "Hymn to Tourach", "cost": "{B}{B}", "mv": 2, "kind": "nonpermanent" }, { "num": 26, "name": "Phyrexian Obliterator", "cost": "{B}{B}{B}{B}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 34, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 50, "land_drops_left": 0 },
+  "opponent": { "life": 15, "battlefield": [{ "name": "4/4 Creature", "idx": 6, "num": 500000, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Plains", "idx": 0, "num": 100026, "is_land": true }, { "name": "Plains", "idx": 1, "num": 100043, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100035, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 1, "cast_order": ["**", "land=Swamp", "cast=Phyrexian Obliterator"], "decision": {
+  "decision_index": 13,
+  "main_ordinal": 4,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 5, "card": "Thoughtseize" }],
+  "events": [{ "turn": 4, "kind": "land", "text": "opponent plays Plains" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Geralf's Messenger", "idx": 9, "num": 10, "is_land": false, "power": 3, "toughness": 2 }, { "name": "Phyrexian Obliterator", "idx": 11, "num": 25, "is_land": false, "power": 5, "toughness": 5 }, { "name": "Sol Ring", "idx": 6, "num": 29, "is_land": false, "taps": "C" }, { "name": "Swamp", "idx": 4, "num": 30, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 5, "num": 31, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 8, "num": 32, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 10, "num": 33, "is_land": true, "taps": "B" }], "vial_counters": [], "hand": [{ "num": 18, "name": "Hymn to Tourach", "cost": "{B}{B}", "mv": 2, "kind": "nonpermanent" }, { "num": 26, "name": "Phyrexian Obliterator", "cost": "{B}{B}{B}{B}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 34, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 53, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": [], "library_size": 49, "land_drops_left": 1 },
+  "opponent": { "life": 15, "battlefield": [{ "name": "4/4 Creature", "idx": 7, "num": 500000, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Plains", "idx": 0, "num": 100026, "is_land": true }, { "name": "Plains", "idx": 1, "num": 100043, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100035, "is_land": true }, { "name": "Plains", "idx": 3, "num": 100039, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Swamp; cast: Phyrexian Obliterator, Thoughtseize", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Phyrexian Obliterator", "Thoughtseize"], "cast_order_canonical": ["Phyrexian Obliterator", "Thoughtseize"], "actions": [{ "card": "Phyrexian Obliterator" }, { "card": "Thoughtseize" }] },
+    { "index": 1, "summary": "land=Swamp; cast: Phyrexian Obliterator", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Phyrexian Obliterator"], "actions": [{ "card": "Phyrexian Obliterator" }] },
+    { "index": 2, "summary": "land=none; cast: Phyrexian Obliterator", "declared_order_payability": "not_verified", "land": null, "casts": ["Phyrexian Obliterator"], "actions": [{ "card": "Phyrexian Obliterator" }] },
+    { "index": 3, "summary": "land=Swamp; cast: Hymn to Tourach, Thoughtseize", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Hymn to Tourach", "Thoughtseize"], "cast_order_canonical": ["Hymn to Tourach", "Thoughtseize"], "actions": [{ "card": "Hymn to Tourach" }, { "card": "Thoughtseize" }] },
+    { "index": 4, "summary": "land=Swamp; cast: Thoughtseize, Hymn to Tourach", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Thoughtseize", "Hymn to Tourach"], "cast_order_canonical": ["Thoughtseize", "Hymn to Tourach"], "actions": [{ "card": "Thoughtseize" }, { "card": "Hymn to Tourach" }] },
+    { "index": 5, "summary": "land=none; cast: Hymn to Tourach, Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Hymn to Tourach", "Thoughtseize"], "cast_order_canonical": ["Hymn to Tourach", "Thoughtseize"], "actions": [{ "card": "Hymn to Tourach" }, { "card": "Thoughtseize" }] },
+    { "index": 6, "summary": "land=none; cast: Thoughtseize, Hymn to Tourach", "declared_order_payability": "not_verified", "land": null, "casts": ["Thoughtseize", "Hymn to Tourach"], "cast_order_canonical": ["Thoughtseize", "Hymn to Tourach"], "actions": [{ "card": "Thoughtseize" }, { "card": "Hymn to Tourach" }] },
+    { "index": 7, "summary": "land=Swamp; cast: Hymn to Tourach", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Hymn to Tourach"], "actions": [{ "card": "Hymn to Tourach" }] },
+    { "index": 8, "summary": "land=Swamp; cast: Thoughtseize", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Thoughtseize"], "actions": [{ "card": "Thoughtseize" }] },
+    { "index": 9, "summary": "land=none; cast: Hymn to Tourach", "declared_order_payability": "not_verified", "land": null, "casts": ["Hymn to Tourach"], "actions": [{ "card": "Hymn to Tourach" }] },
+    { "index": 10, "summary": "land=none; cast: Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Thoughtseize"], "actions": [{ "card": "Thoughtseize" }] },
+    { "index": 11, "summary": "land=Swamp; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Swamp", "casts": [], "actions": [] },
+    { "index": 12, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 14,
+  "main_ordinal": 5,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Geralf's Messenger", "idx": 9, "num": 10, "is_land": false, "power": 3, "toughness": 2 }, { "name": "Phyrexian Obliterator", "idx": 11, "num": 25, "is_land": false, "power": 5, "toughness": 5 }, { "name": "Phyrexian Obliterator", "idx": 13, "num": 26, "sick": true, "is_land": false, "power": 5, "toughness": 5 }, { "name": "Sol Ring", "idx": 6, "num": 29, "is_land": false, "taps": "C" }, { "name": "Swamp", "idx": 4, "num": 30, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 5, "num": 31, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 8, "num": 32, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 10, "num": 33, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 12, "num": 34, "is_land": true, "taps": "B" }], "vial_counters": [], "hand": [{ "num": 18, "name": "Hymn to Tourach", "cost": "{B}{B}", "mv": 2, "kind": "nonpermanent" }, { "num": 53, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": [], "library_size": 49, "land_drops_left": 0 },
+  "opponent": { "life": 15, "battlefield": [{ "name": "4/4 Creature", "idx": 7, "num": 500000, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Plains", "idx": 0, "num": 100026, "is_land": true }, { "name": "Plains", "idx": 1, "num": 100043, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100035, "is_land": true }, { "name": "Plains", "idx": 3, "num": 100039, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Thoughtseize"], "actions": [{ "card": "Thoughtseize" }] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 15,
+  "main_ordinal": 6,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 5, "kind": "combat", "text": "⚔ attacked: Geralf's Messenger (3), Phyrexian Obliterator (5) — 8 to opponent (15→7)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Geralf's Messenger", "idx": 9, "num": 10, "tapped": true, "is_land": false, "power": 3, "toughness": 2 }, { "name": "Phyrexian Obliterator", "idx": 11, "num": 25, "tapped": true, "is_land": false, "power": 5, "toughness": 5 }, { "name": "Phyrexian Obliterator", "idx": 13, "num": 26, "sick": true, "is_land": false, "power": 5, "toughness": 5 }, { "name": "Sol Ring", "idx": 6, "num": 29, "is_land": false, "taps": "C" }, { "name": "Swamp", "idx": 4, "num": 30, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 5, "num": 31, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 8, "num": 32, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 10, "num": 33, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 12, "num": 34, "is_land": true, "taps": "B" }], "vial_counters": [], "hand": [{ "num": 18, "name": "Hymn to Tourach", "cost": "{B}{B}", "mv": 2, "kind": "nonpermanent" }, { "num": 53, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": [], "library_size": 49, "land_drops_left": 0 },
+  "opponent": { "life": 7, "battlefield": [{ "name": "4/4 Creature", "idx": 7, "num": 500000, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Plains", "idx": 0, "num": 100026, "is_land": true }, { "name": "Plains", "idx": 1, "num": 100043, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100035, "is_land": true }, { "name": "Plains", "idx": 3, "num": 100039, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Thoughtseize"], "actions": [{ "card": "Thoughtseize" }] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 16,
+  "main_ordinal": 7,
+  "type": "main_phase",
+  "turn": 6,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 6, "card": "Go for the Throat" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Geralf's Messenger", "idx": 9, "num": 10, "is_land": false, "power": 3, "toughness": 2 }, { "name": "Phyrexian Obliterator", "idx": 11, "num": 25, "is_land": false, "power": 5, "toughness": 5 }, { "name": "Phyrexian Obliterator", "idx": 13, "num": 26, "is_land": false, "power": 5, "toughness": 5 }, { "name": "Sol Ring", "idx": 6, "num": 29, "is_land": false, "taps": "C" }, { "name": "Swamp", "idx": 4, "num": 30, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 5, "num": 31, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 8, "num": 32, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 10, "num": 33, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 12, "num": 34, "is_land": true, "taps": "B" }], "vial_counters": [], "hand": [{ "num": 13, "name": "Go for the Throat", "cost": "{1}{B}", "mv": 2, "kind": "nonpermanent" }, { "num": 18, "name": "Hymn to Tourach", "cost": "{B}{B}", "mv": 2, "kind": "nonpermanent" }, { "num": 53, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": [], "library_size": 48, "land_drops_left": 1 },
+  "opponent": { "life": 7, "battlefield": [{ "name": "4/4 Creature", "idx": 7, "num": 500000, "is_land": false, "power": 4, "toughness": 4 }, { "name": "Plains", "idx": 0, "num": 100026, "is_land": true }, { "name": "Plains", "idx": 1, "num": 100043, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100035, "is_land": true }, { "name": "Plains", "idx": 3, "num": 100039, "is_land": true }], "library_size": 48, "hand_size": 7, "graveyard": ["Archangel of Thune"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Hymn to Tourach, Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Hymn to Tourach", "Thoughtseize"], "cast_order_canonical": ["Hymn to Tourach", "Thoughtseize"], "actions": [{ "card": "Hymn to Tourach" }, { "card": "Thoughtseize" }] },
+    { "index": 1, "summary": "land=none; cast: Thoughtseize, Hymn to Tourach", "declared_order_payability": "not_verified", "land": null, "casts": ["Thoughtseize", "Hymn to Tourach"], "cast_order_canonical": ["Thoughtseize", "Hymn to Tourach"], "actions": [{ "card": "Thoughtseize" }, { "card": "Hymn to Tourach" }] },
+    { "index": 2, "summary": "land=none; cast: Go for the Throat, Hymn to Tourach, Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Go for the Throat", "Hymn to Tourach", "Thoughtseize"], "cast_order_canonical": ["Go for the Throat", "Hymn to Tourach", "Thoughtseize"], "actions": [{ "card": "Go for the Throat" }, { "card": "Hymn to Tourach" }, { "card": "Thoughtseize" }] },
+    { "index": 3, "summary": "land=none; cast: Go for the Throat, Thoughtseize, Hymn to Tourach", "declared_order_payability": "not_verified", "land": null, "casts": ["Go for the Throat", "Thoughtseize", "Hymn to Tourach"], "cast_order_canonical": ["Go for the Throat", "Thoughtseize", "Hymn to Tourach"], "actions": [{ "card": "Go for the Throat" }, { "card": "Thoughtseize" }, { "card": "Hymn to Tourach" }] },
+    { "index": 4, "summary": "land=none; cast: Hymn to Tourach", "declared_order_payability": "not_verified", "land": null, "casts": ["Hymn to Tourach"], "actions": [{ "card": "Hymn to Tourach" }] },
+    { "index": 5, "summary": "land=none; cast: Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Thoughtseize"], "actions": [{ "card": "Thoughtseize" }] },
+    { "index": 6, "summary": "land=none; cast: Go for the Throat, Hymn to Tourach", "declared_order_payability": "not_verified", "land": null, "casts": ["Go for the Throat", "Hymn to Tourach"], "cast_order_canonical": ["Go for the Throat", "Hymn to Tourach"], "actions": [{ "card": "Go for the Throat" }, { "card": "Hymn to Tourach" }] },
+    { "index": 7, "summary": "land=none; cast: Go for the Throat, Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Go for the Throat", "Thoughtseize"], "cast_order_canonical": ["Go for the Throat", "Thoughtseize"], "actions": [{ "card": "Go for the Throat" }, { "card": "Thoughtseize" }] },
+    { "index": 8, "summary": "land=none; cast: Go for the Throat", "declared_order_payability": "not_verified", "land": null, "casts": ["Go for the Throat"], "actions": [{ "card": "Go for the Throat" }] },
+    { "index": 9, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+}
+  ],
+  "final_events": [
+    { "turn": 6, "kind": "combat", "text": "⚔ attacked: Geralf's Messenger (3), Phyrexian Obliterator (5), Phyrexian Obliterator (5) — 13 to opponent (7→-6)" }
+  ]
+}
