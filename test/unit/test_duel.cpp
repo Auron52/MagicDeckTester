@@ -1699,7 +1699,7 @@ TEST_CASE("Duel FoV windows: pass is candidate 0, a cast must strictly beat it, 
     CHECK(f.scored == 1 + 6 + 6);
     // A stand-in forward play: while the "engine" (13) is on the battlefield the active side gets a 3/3 next turn.
     // Destroying it is the only thing that changes the score, so every chosen set holds it.
-    auto engine = [](GameState& probe, int) -> duel::FovScore
+    auto engine = [](GameState& probe, int, bool) -> duel::FovScore
     {
         if (Find(probe, 13) >= 0) { Body(probe, "Spawned", 99, 3, 3); }
         return duel::FovScoreOf(probe);
