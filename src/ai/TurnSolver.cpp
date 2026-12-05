@@ -111340,8 +111340,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
                                              ? CardDatabase::Instance().Lookup(c) : nullptr;
                     if (td != nullptr && FetchedShockPayPinned(state, *ld, *td))
                     {
-                        add_for_land(ln, c, "", false, false, 1);
-                        add_for_land(ln, c, "", false, false, 0);
+                        // Both pins, in the provider's order (ShockPayPinOrder: an order, never a prune).
+                        for (int pin : ShockPayPinEnumOrder(state)) { add_for_land(ln, c, "", false, false, pin); }
                         continue;
                     }
                     add_for_land(ln, c);
@@ -111384,8 +111384,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
         // first) and TAPPED (pin 0), each enumerating its casts on the board that answer makes.
         if (ld != nullptr && !HumanPlayActive() && LandShockPayPinned(state, *ld))
         {
-            add_for_land(ln, "", "", false, false, 1);
-            add_for_land(ln, "", "", false, false, 0);
+            // Both pins, in the provider's order (ShockPayPinOrder: an order, never a prune; PAY first by default).
+            for (int pin : ShockPayPinEnumOrder(state)) { add_for_land(ln, "", "", false, false, pin); }
             continue;
         }
         add_for_land(ln, "");   // ordinary land, a fetch with nothing to find, or the held modern fetch

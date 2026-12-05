@@ -248,6 +248,7 @@ struct Job
         int              develop_turns = 3;                      // "develop_turns"
         bool             a_develop_alt = true, b_develop_alt = true;   // "develop_alt" / "a_" / "b_" (default on)
         bool             a_pitch_res = false, b_pitch_res = false;     // "pitch_res" / "a_" / "b_" (default off)
+        bool             a_land_free_first = false, b_land_free_first = false;   // "land_free_first" (default off)
     };
     std::optional<DuelSpec> duel;
     // SHARED MULLIGAN key of side A (duel jobs only): this job's canonical spec minus every key that cannot change
@@ -1235,6 +1236,7 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         two("develop", "on", "off", "off", ds.a_develop, ds.b_develop);
         two("develop_alt", "on", "off", "on", ds.a_develop_alt, ds.b_develop_alt);
         two("pitch_res", "on", "off", "off", ds.a_pitch_res, ds.b_pitch_res);
+        two("land_free_first", "on", "off", "off", ds.a_land_free_first, ds.b_land_free_first);
         ds.develop_turns = dj.value("develop_turns", 3);
         if (ds.develop_turns < 1 || ds.develop_turns > 10)
         { throw std::runtime_error("manifest job \"" + j.name + "\": duel develop_turns must be 1..10"); }
@@ -2827,6 +2829,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.a.develop_turns = ds.develop_turns;
                     dc.a.develop_alt = ds.a_develop_alt;
                     dc.a.pitch_res = ds.a_pitch_res;
+                    dc.a.land_free_first = ds.a_land_free_first;
                     dc.a.arm = job.arm;
                     dc.a.flags = job.flags;
                     dc.a.starting_life = job.starting_life;
@@ -2856,6 +2859,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.b.develop_turns = ds.develop_turns;
                     dc.b.develop_alt = ds.b_develop_alt;
                     dc.b.pitch_res = ds.b_pitch_res;
+                    dc.b.land_free_first = ds.b_land_free_first;
                     dc.b.starting_life = job.starting_life;
                     if (ds.share_mulligan)
                     {

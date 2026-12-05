@@ -58201,6 +58201,14 @@ inline bool LandShockPayPinned(const GameState& state, const CardDefinition& def
     if (GateEntersUntappedByGond(state, def, ctrl)) { return false; }
     return state.players[static_cast<std::size_t>(ctrl)].life > def.params.etb_pay_life_to_untap;
 }
+// The enumeration order of a searched shock pay's two options: the provider's ShockPayPinOrder (an ORDER only); anything
+// but a permutation of {1, 0} falls back to the engine order, PAY first. Both options are enumerated either way.
+inline std::array<int, 2> ShockPayPinEnumOrder(const GameState& state)
+{
+    const std::array<int, 2> o = ResolveProvider(state).ShockPayPinOrder(state, state.active_player_index);
+    if ((o[0] == 0 && o[1] == 1) || (o[0] == 1 && o[1] == 0)) { return o; }
+    return std::array<int, 2>{ 1, 0 };
+}
 // A FETCHED shock land's searched pay (duel only, duelhook::t_land_life; USER 2026-12-04 ruling 2d). The land drop of a
 // fetchland that cracks on play names its target (fetch_target) and, for a shock target, a pin: 1 = pay, enter
 // untapped (the engine rule's answer, enumerated first), 0 = enter tapped. True iff, AFTER the fetch's own life cost,

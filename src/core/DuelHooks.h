@@ -25,4 +25,8 @@ inline thread_local bool t_land_life = false;
 // the default). While set, VexingDevilOpponentTakesDamage asks DuelDefenderLetsDevilThrough (SpellEffects.h) first:
 // the opponent (the duel's other side, seen through its projections and life) declines the damage mid-to-late.
 inline thread_local bool t_vexing_defender = false;
+// LAND TIE ORDER (manifest "land_free_first", duel agents 10/11 2026-12-05; DEFAULT OFF pending the USER). Read ONLY by
+// DecisionProvider::ShockPayPinOrder (a provider ORDER over the two searched shock-pay options): TAPPED before PAY, so a
+// line whose value ties keeps the 2 life. Set on a duel side's own thread with t_land_life; false everywhere else.
+inline thread_local bool t_land_free_first = false;
 }  // namespace duelhook

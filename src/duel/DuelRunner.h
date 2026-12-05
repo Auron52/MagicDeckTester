@@ -70,6 +70,10 @@ struct SideConfig
     // continuation with more nonland mana value on Y's battlefield plus cards in Y's hand. An order over the searched
     // candidates, never a removal. DEFAULT OFF until measured; manifest "pitch_res": "on".
     bool pitch_res = false;
+    // LAND TIE ORDER (core/DuelHooks.h t_land_free_first, read by DecisionProvider::ShockPayPinOrder): with land_life,
+    // the searched shock pay enumerates enter-tapped first. An order over searched options. DEFAULT OFF pending the
+    // USER; manifest "land_free_first": "on".
+    bool land_free_first = false;
 };
 
 struct DuelConfig
