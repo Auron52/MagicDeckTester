@@ -1,3 +1,5 @@
+# Per-job work UNITS per game, from the last accepted run of each key (test/lib/job_cost.py).
+# Scheduling only (regression.sh turns it into the job's LPT weight) -- never a result.
 alchemist2hg_regression_d5_s1026	21637
 alchemist2hg_smoke_d3_s1001	26439
 alchemist2hg_smoke_d5_s1001	21637
@@ -115,10 +117,10 @@ auras_regression_d5_s3003	2418
 auras_smoke_d0_s1001	1
 auras_smoke_d3_s1001	2374
 auras_smoke_d5_s1001	2315
-beasts2hg_overnight_d5_s4004	141277
-beasts2hg_overnight_d5_s5005	89808
-beasts2hg_overnight_d5_s6006	102390
-beasts2hg_overnight_d5_s7007	82323
+beasts2hg_overnight_d5_s4004	130593
+beasts2hg_overnight_d5_s5005	93785
+beasts2hg_overnight_d5_s6006	113932
+beasts2hg_overnight_d5_s7007	103816
 beasts2hg_regression_d5_s2002	152002
 beasts2hg_regression_d5_s3003	149082
 beasts2hg_smoke_d5_s1001	139352
@@ -130,10 +132,10 @@ beasts_overnight_d3_s4004	52384
 beasts_overnight_d3_s5005	52266
 beasts_overnight_d3_s6006	46607
 beasts_overnight_d3_s7007	56052
-beasts_overnight_d5_s4004	58501
-beasts_overnight_d5_s5005	63942
-beasts_overnight_d5_s6006	63494
-beasts_overnight_d5_s7007	78987
+beasts_overnight_d5_s4004	62801
+beasts_overnight_d5_s5005	73346
+beasts_overnight_d5_s6006	59584
+beasts_overnight_d5_s7007	77688
 beasts_regression_d0_s2002	1
 beasts_regression_d3_s2002	62646
 beasts_regression_d5_s2002	85932

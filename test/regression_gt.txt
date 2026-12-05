@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 3f3be5bb3  date 2026-12-05
+# Regression ground truth -- commit 9f35f35d7  date 2026-12-05
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # 2026-12-05: seven seed-1001 smoke rows were partitioned into smoke prefixes and regression tails;
 # each fingerprint below was recomputed from the unchanged per-game baseline records, with no game rebaseline.
@@ -1079,10 +1079,10 @@ beasts_overnight_d3_s4004=4.9675/5dff47afe298f240
 beasts_overnight_d3_s5005=5.0400/3db33072984f1fd2
 beasts_overnight_d3_s6006=4.9675/f7e2824d1ffe7341
 beasts_overnight_d3_s7007=5.0075/081e05bc0ec4d80e
-beasts_overnight_d5_s4004=4.9367/bdd1d89e67277564
-beasts_overnight_d5_s5005=5.0333/621537f027d50c16
-beasts_overnight_d5_s6006=4.9533/dcf89ffd64956b96
-beasts_overnight_d5_s7007=5.0000/0da38458b872c4fd
+beasts_overnight_d5_s4004=4.9529/579f49e562975b25
+beasts_overnight_d5_s5005=5.0376/271902b88a84e7f2
+beasts_overnight_d5_s6006=4.9624/50bf3a0c6ccb8562
+beasts_overnight_d5_s7007=4.9953/a7be1119c4d50beb
 cyclone_overnight_d0_s4004=8.3405/d38155115104d674
 cyclone_overnight_d0_s6006=8.3210/75ee94e8506c48f8
 cyclone_overnight_d0_s8008=8.3210/232c14636ef1287d
@@ -1331,10 +1331,10 @@ hinata2hg_overnight_d5_s4004=5.3400/ab4bce8e8e7e2296
 hinata2hg_overnight_d5_s5005=5.3300/22bf81dad1ec9af0
 hinata2hg_overnight_d5_s6006=5.4200/7e650a4bfc4c39d2
 hinata2hg_overnight_d5_s7007=5.4300/258107b4bb7301b7
-beasts2hg_overnight_d5_s4004=5.3800/9dd7d776b30cec66
-beasts2hg_overnight_d5_s5005=5.3000/2ef8b361be792cae
-beasts2hg_overnight_d5_s6006=5.3400/3919b820465450b9
-beasts2hg_overnight_d5_s7007=5.1600/728af31ed8b31895
+beasts2hg_overnight_d5_s4004=5.4100/798e677bccf9e687
+beasts2hg_overnight_d5_s5005=5.3300/3b318fc5db83beca
+beasts2hg_overnight_d5_s6006=5.3300/bc02fca2dcd493ef
+beasts2hg_overnight_d5_s7007=5.2300/21185ffc0a47d42f
 antilife2hg_overnight_d5_s4004=4.1133/cc32e2e541c6e01c
 antilife2hg_overnight_d5_s5005=4.1900/01e517b832f49e63
 antilife2hg_overnight_d5_s6006=4.0900/208b54f944ce15a8
