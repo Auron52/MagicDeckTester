@@ -18,6 +18,34 @@ board; test a narrow Bloom/Vents shape with same-seed A/B, fitted and
 holdout scans, pooled gate, and queue-head landing.
 Windows CI run `47505741211` for the earlier Skerry landing was still
 building Release; `47513124106` for `c369bc79e` was pending.
+Exact Release replay is `build/scratch/wf-next-30237893.out`.
+Commit `0b2ee55d1` adds the narrow ready Bloom + Steam Vents sibling
+with two Songs and two Feats in hand, behind default-on
+`MTG_WF_OVERMASTER_BEFORE_PONDER_BLOOM_ORDER`. Same-binary Release seed
+`30237893` T4 moves **2→0 APPLY-DROP-ORDER**; setting the flag to `0`
+restores both. Logs: `build/scratch/wf-overmaster-bloom-{off,on}.out`.
+Source-matched PGO fit and holdout scans follow.
+Source-matched PGO `6c5d9c80a96b3362daa050fb831accf657452b52`
+built. Fitted games **236000–240999** moved **35→33** counted
+misses: exactly the two `30237893` APPLY-DROP-ORDER records removed,
+zero added signatures or gaps, and byte-identical shipped play in
+both arms. Reports:
+`logs/mana_oracle/codex-wf-overmaster-bloom-fit-{off,on}-20261205/report.md`.
+Independent holdout games **231000–235999** stayed **36→36** counted
+misses (25 APPLY-DROP, 11 APPLY-DROP-ORDER), with no added or removed
+signatures, gaps, caps or counted unmodeled flags. Oracle-on/off shipped
+play was byte-identical. Reports:
+`logs/mana_oracle/codex-wf-overmaster-bloom-holdout-{off,on}-20261205/report.md`.
+Source-matched PGO pooled `--both` gate completed **723 jobs / 200592
+games** in **20m25s** batch wall: smoke **275/275**, scenarios **700/700**,
+strict reference replay **1042** with zero play drift, enum gap, board
+divergence or contract failure, regression **426 pass / 22 known FAIL /
+0 new**. All 22 known FAIL lines are byte-identical to the prior
+Preordain/Halberdier gate; GT logs **1607 consistent**. Log:
+`build/scratch/wf-overmaster-bloom-both.out`. Queue-head Release smoke
+and all-worktree reference checks remain before landing. Smoke retains
+all **275** jobs and all **700** scenarios; seven expensive rows use
+short smoke prefixes and their remaining games stay in full regression.
 
 **Fresh post-Skerry-order Worldfire block (2026-12-05):**
 The scoped Skerry Ponder > Brainstorm order change landed on shared as
