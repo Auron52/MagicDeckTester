@@ -40583,6 +40583,11 @@ static bool WfBrainstormPonderVentsBloomOrderOn()
     static const bool on = EnvOn("MTG_WF_BRAINSTORM_PONDER_VENTS_BLOOM_ORDER", true); // DEFAULT ON; =0 removes this sibling
     return on;
 }
+static bool WfPonderBeforeBrainstormHalberdierOrderOn()
+{
+    static const bool on = EnvOn("MTG_WF_PONDER_BEFORE_BRAINSTORM_HALBERDIER_ORDER", true); // DEFAULT ON; =0 removes this sibling
+    return on;
+}
 static bool WfPreordainBrainstormOrderOn()
 {
     static const bool on = EnvOn("MTG_WF_PREORDAIN_BRAINSTORM_ORDER", true); // DEFAULT ON; =0 removes this sibling
@@ -40723,14 +40728,18 @@ static void AppendWfBrainstormPonderSignature(std::string& sig, const TurnSolver
         || WfBrainstormPonderVentsBloomOrderOn()) && p.actions.size() == 3
         && p.actions[2].kind == Action::Kind::Suspend
         && p.actions[2].card_name == "Lotus Bloom";
-    if (!p.searched_order || (p.actions.size() != 2 && !bloom_suspend)) { return; }
+    const bool halberdier_suspend = WfPonderBeforeBrainstormHalberdierOrderOn()
+        && p.actions.size() == 3 && p.actions[2].kind == Action::Kind::Suspend
+        && p.actions[2].card_name == "Keldon Halberdier";
+    if (!p.searched_order || (p.actions.size() != 2 && !bloom_suspend && !halberdier_suspend)) { return; }
     const auto& acts = p.actions;
     if (acts[0].kind == Action::Kind::CastFromHand && acts[0].card_name == "Brainstorm"
         && acts[1].kind == Action::Kind::CastFromHand && acts[1].card_name == "Ponder")
     { sig += "|wf-bp:BP"; }
     if (p.wf_skerry_ponder_before_brainstorm
         && (WfPonderBeforeBrainstormSkerryOrderOn()
-            || WfPonderBeforeBrainstormTwoSourceOrderOn())
+            || WfPonderBeforeBrainstormTwoSourceOrderOn()
+            || WfPonderBeforeBrainstormHalberdierOrderOn())
         && acts[0].kind == Action::Kind::CastFromHand && acts[0].card_name == "Ponder"
         && acts[1].kind == Action::Kind::CastFromHand && acts[1].card_name == "Brainstorm")
     { sig += "|wf-bp:PB"; }
@@ -96761,7 +96770,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         std::optional<TurnSolver::Plan> wf_brainstorm_ponder_variant;
         if ((WfBrainstormPonderOrderOn() || WfPonderBeforeBrainstormSkerryOrderOn()
              || WfPonderBeforeBrainstormTwoSourceOrderOn()
-             || WfBrainstormPonderVentsBloomOrderOn())
+             || WfBrainstormPonderVentsBloomOrderOn()
+             || WfPonderBeforeBrainstormHalberdierOrderOn())
             && g_searched_play && !HumanPlayActive()
             && !plan.searched_order && plan.land_to_play.empty()
             && (plan.actions.size() == 2
@@ -96770,7 +96780,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                     || WfPonderBeforeBrainstormTwoSourceOrderOn()
                     || WfBrainstormPonderVentsBloomOrderOn()) && plan.actions.size() == 3
                     && plan.actions[2].kind == Action::Kind::Suspend
-                    && plan.actions[2].card_name == "Lotus Bloom"))
+                    && plan.actions[2].card_name == "Lotus Bloom")
+                || (WfPonderBeforeBrainstormHalberdierOrderOn() && plan.actions.size() == 3
+                    && plan.actions[2].kind == Action::Kind::Suspend
+                    && plan.actions[2].card_name == "Keldon Halberdier"))
             && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
             && plan.actions[0].kind == Action::Kind::CastFromHand
             && plan.actions[1].kind == Action::Kind::CastFromHand
@@ -96822,6 +96835,14 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 && plan.actions[0].card_name == "Brainstorm"
                 && ready_sources == 2 && needle && skerry
                 && songs >= 1 && !top_tutor;
+            // Worldfire 30257835 T4: a ready Bloom and Needle can pay the
+            // later Songs when Ponder is cast before Brainstorm and a
+            // Halberdier suspension follows.
+            const bool halberdier_shape = WfPonderBeforeBrainstormHalberdierOrderOn()
+                && plan.actions[0].card_name == "Brainstorm"
+                && plan.actions.size() == 3
+                && ready_sources == 2 && needle && blue_source && !skerry
+                && songs >= 2 && !top_tutor;
             // Worldfire 30260743 T3: Brainstorm first preserves the blue
             // payment for Ponder on the Needle/Skerry board. A Vents drop is
             // already on the enumeration board when these actions are built.
@@ -96831,13 +96852,13 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 && songs >= 1 && ponders >= 2 && !top_tutor
                 && ((ready_sources == 3 && steam_vents)
                     || (ready_sources == 2 && plan.actions.size() == 3));
-            if (old_shape || skerry_shape || two_source_shape || vents_bloom_shape)
+            if (old_shape || skerry_shape || two_source_shape || vents_bloom_shape || halberdier_shape)
             {
                 wf_brainstorm_ponder_variant = plan;
                 std::swap(wf_brainstorm_ponder_variant->actions[0], wf_brainstorm_ponder_variant->actions[1]);
                 wf_brainstorm_ponder_variant->searched_order = true;
                 wf_brainstorm_ponder_variant->wf_skerry_ponder_before_brainstorm =
-                    skerry_shape || two_source_shape;
+                    skerry_shape || two_source_shape || halberdier_shape;
             }
         }
         std::optional<TurnSolver::Plan> wf_preordain_brainstorm_variant;
