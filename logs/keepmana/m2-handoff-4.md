@@ -111,3 +111,12 @@ Brief: `logs/keepmana/m2-4-brief.md` (tasks 1-6); background: `m2-handoff-3.md`.
   additional taps. The Myriad Landscape adjustment seems okay unless we are lacking in untappers. In that case I would
   keep it as-is to fetch more mana."* (encoding: Awakening > Reclamation, quota 2 net of play; Myriad early-first
   while in play + in hand untappers < 2, last only at 5+ lands with the quota filled)
+
+## UPDATE after writing (chain3 stopped early)
+build9 rc=0 (`bin/mtg-def` exists). chain3 STOPPED at the Keep Mana unit step: `CHAIN3_DONE` = "unit rc=1". 37/38
+pass; the one failure is `Keep Mana main-2 deferral: the Emrakul loop still wins in round 5` (test line 613):
+`CHECK(e.extra_turns_taken >= 2)` got 1. Both `== 5` win checks PASS. Cause: the Omnath I added to that test (so the turn
+is a deferral turn under B) adds attack damage, so the opponent (45 life) dies after one extra turn. A test
+assumption, not a play defect. Fix: raise `s.players[1].life` (e.g. 45 -> 60, check the round-5 win still holds) or
+drop to `>= 1`, rebuild `--target mtg-test`, then rerun chain3 from the full mtg-test step (edit chain3.sh to wait
+on the new build marker; the A/B binary `bin/mtg-def` is unaffected by a test-only change).
