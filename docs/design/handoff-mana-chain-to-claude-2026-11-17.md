@@ -1,5 +1,24 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire Song/Needle blue hold (2026-12-05, validation in progress):**
+Source commit `5789d7623`, source-matched PGO `src` tree
+`7bc2bae1470de1a89e88e06ed32d3d8bd3451503`. On seed `30210792`
+T4, Song's generic payment spent Bloom blue while a ready Sandstone
+Needle could pay it, dropping the later Brainstorm. The payer already
+knew the later blue demand, but excluded depletion lands from both its
+ordinary spare-source count and the storage tier. The targeted,
+default-on `MTG_WF_SONG_NEEDLE_BLUE_HOLD` admits a ready Needle to the
+banked-source tier only for Worldfire paying Seething Song while blue is
+floating and owed later. Exact seed moves **4→0 APPLY-DROP**. Same-binary
+PGO fit **206000–210999** moves **61→57** issues: precisely those four
+flags removed, zero added, zero oracle gaps, and byte-identical shipped
+play in both arms. Holdout **201000–205999** stays **37→37**, with the
+same issue signatures and byte-identical shipped play; two duplicate
+rollback diagnostics on seed `30202121` report `{U}{U}` instead of `{U}`
+but remain the same pre-existing miss. Reports:
+`logs/mana_oracle/wf-needle-{fit,holdout}-{off,on}-202612{04,05}/report.md`.
+Pooled regression is running in `build/scratch/wf-needle-regression.out`.
+
 **Fresh post-oracle-cover Worldfire block (2026-12-04):**
 The queue-head source `src` tree is
 `89e1b68b55f8dcebfbca2bf1e2eb13ef7f13bc81`; source-matched PGO
