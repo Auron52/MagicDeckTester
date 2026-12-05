@@ -606,6 +606,14 @@ struct Permanent
     // payer never did. Cleared by the untap step. Folded into every sim key / dominance fold beside
     // skip_next_untap (gated on set -> byte-identical for every deck without the param).
     bool      etb_tap_pending      = false;
+    // DUEL SHOCK PAY, DECIDED BY THE LINE (USER 2026-12-05, Q2: "we should not search that choice. Instead we should
+    // leave it untapped if we can afford to within the context of the current line"). Set only on a duel side
+    // (duelhook::t_land_life) for a shock land that entered UNTAPPED on its controller's own turn with its life PAID
+    // (MarkShockRefundPending, SpellEffects.h). At the end step of that turn (PerformEndStepShockRefunds, both
+    // worlds in lockstep) a shock still UNTAPPED is turned into the land that entered tapped: tapped, the life given
+    // back; a tapped one keeps the payment. So the line that taps it for mana paid for it, and every other line got
+    // the tapped entry. Cleared at that end step; folded beside etb_tap_pending in the sim keys (gated on set).
+    bool      shock_refund_pending = false;
     bool      exile_at_end         = false; // Twinflame token: "exile those tokens at the beginning
                                             // of the next end step." Swept (battlefield -> exile) at
                                             // BOTH end-of-turn sites in lockstep; folded into the

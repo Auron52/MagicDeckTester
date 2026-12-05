@@ -52,6 +52,8 @@ void WidenHumanFetchTargets(const GameState& state, int controller, const CardPa
 // (WidenHumanFetchTargets). OnPlayFetchCandidates is the full ordered list; NarrowOnPlayFetch applies the
 // search's width to it (FetchSearchCandidates for the legacy model; the battlefield list is already narrowed).
 std::vector<std::string> OnPlayFetchCandidates(const GameState& state, int controller, const CardDefinition& land);
+// Duel "basic" fetch arm (duelhook::t_fetch_mode == 2): see its definition. Lossy; an arm only.
+void DuelBasicFetchPrune(const GameState& state, int controller, std::vector<std::string>& cands);
 void NarrowOnPlayFetch(const GameState& state, int controller, const CardDefinition& land,
                        std::vector<std::string>& cands);
 

@@ -597,6 +597,7 @@ static void VerifyPaySnapRestore(const std::vector<Permanent>& now,
         // and the other not is a whole attack of difference next turn.
         if (a.skip_next_untap != b.skip_next_untap)   { fail(i, "skip_next_untap"); }
         if (a.etb_tap_pending != b.etb_tap_pending)   { fail(i, "etb_tap_pending"); }
+        if (a.shock_refund_pending != b.shock_refund_pending) { fail(i, "shock_refund_pending"); }
     }
 }
 
@@ -3240,6 +3241,9 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                         && !any && needed != Color::Colorless) { pain = 1; }
                     if (pay_narrow_first && def->params.colored_creature_only
                         && def->params.colored_creature_ability_ok) { broad = 1; }
+                    // A duel shock whose pay the line decides (Permanent::shock_refund_pending): tapping it keeps the
+                    // 2 life paid, leaving it untapped gets them back at the end step -- so it pays last, like pain.
+                    if (p.shock_refund_pending) { pain = 1; }
                 }
                 // CCO LINE RESERVE (MTG_PAY_CCO_LINE_RESERVE, default ON). A colored_creature_only land (Secluded
                 // Courtyard, Unclaimed Territory) is the ONLY source of a colour whenever the unrestricted untapped

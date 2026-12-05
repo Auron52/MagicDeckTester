@@ -625,6 +625,57 @@ log `exp6/loop.log`. First heartbeat 24 / 24 workers busy. Summary when done:
 Anchor for the comparison: exp5 RDW 43.1% over 16 decks, 47.0% over the 12 creature decks, against the USER's >50% /
 ~60% vs the current creature lists. **Keep-table asymmetry (USER 2e): every opponent ships a keep table, EE has none.**
 
+## 11. Non-clairvoyant forecast check, the shock pay off the search, fetch arms (twelfth agent, 2026-12-05)
+
+**exp6b DONE (parent's read, 2026-12-05): C 42.6%, A 44.0%** (16 decks; merged log `build/scratch/duel/exp6b/merged.err`;
+the per-deck paired table is the next agent's to write). Against the anchor (USER: >50%, ~60% vs the creature lists;
+exp5 RDW 43.1% / 16 decks) -- with the **keep-table asymmetry: every opponent ships a keep table, EE has none (USER 2e)**.
+
+**exp6 trimmed to exp6b (parent, 12:20 UTC).** USER 2026-12-05 Q2 rejected searching the shock pay, so arm AF and the
+new-pairs set were dropped. exp6b = arms C (RDW, develop_alt off) and A (develop_alt on) on exp5's 1,600 pairs, same frozen
+binary (`build/frozen/duel/606a03097dc9/mtg`), dir `build/scratch/duel/exp6b`. The resume REUSED all 1,846 games exp6
+had finished (`[batch-partial] resume: REUSED 1846`), heartbeat 24 / 24. Summary when DONE (exp6's reused games print
+their [duel] lines only in exp6's log, so feed both; the summary keys by pair, last line wins):
+`cat build/scratch/duel/exp6/batch.err.iter1 build/scratch/duel/exp6b/batch.err.iter* > build/scratch/duel/s12/exp6b_all.err;
+python3 build/scratch/duel/s12/summary6b.py build/scratch/duel/s12/exp6b_all.err build/scratch/duel/exp5/batch.err`.
+Anchor: exp5 RDW 43.1% / 16 decks, 47.0% / 12 creature decks, vs the USER's >50% / ~60%. **Keep-table asymmetry (USER 2e):
+every opponent ships a keep table, EE has none.**
+
+**The develop forecast is NOT clairvoyant (USER Q1: "If this is clairvoyant the answer is no. If it is non-clairvoyant
+then perhaps.").** Checked in code: `MakeForecast` (DuelRunner.cpp) plays a COPY of the forecast side's own state, after
+`Determinise(st, 0, seed)` (DuelChannel.cpp) pools that side's hand into its library, reshuffles with a seed derived from
+the game seed and the round, and redraws a hand of the same size; the forecaster's own board enters only through
+`PublicView` (life, poison, permanents: no hand, no library). The response hooks (Force of Vigor, Wave) fire only on the
+REAL state (`&s != r->real` returns), so the acting side's search never sees them; `SearchPitch` and `ReadResources` read
+the RESPONDING side's own hand. So nothing reads the other side's real hidden zones. It is ONE determinisation per round
+(noisy); a K > 1 average is not built (optional per the brief; default off).
+
+**Shock pay off the search (USER Q2a).** `land_free_first` is DELETED (DuelHooks, the DecisionProvider hook
+`ShockPayPinOrder`, `ShockPayPinEnumOrder`, manifest keys), and the duel no longer enumerates pay vs tapped for a hand
+shock or a fetched shock (`FetchedShockPayPinned`, `g_fetched_shock_pin` deleted; Blood Sun's opted-in goldfish pin is
+unchanged). Implemented in its place (committed as WIP on wip/duel-s1; it never linked -- see the handoff): an END-STEP
+REFUND model -- the shock enters paid and untapped on its controller's turn, marked `Permanent::shock_refund_pending`; at
+that turn's end step an untapped marked shock is tapped and its 2 life returned; the payer taps a marked shock last.
+**SUPERSEDED -- NOT for exp7.** Its known deviations (USER: "Okay, we should fix those cases, then."): EE is 2 life lower
+during its own turn, and an unused shock cannot give mana on the opponent's turn. More fundamentally it decides the ETB
+choice with information from later in the turn, which the USER ruled out: "The only issue is that you cannot make
+clairvoyant decisions like that. Better would be to play the land or crack the fetch at the earliest legal time prior to
+when we need it." (A lazy pay -- pay at the first tap -- is out for the same reason.) The replacement is a TIMING model
+(next agent): hold the shock drop / the fetch and play or crack it at the earliest legal time before its mana is needed;
+needed now -> untapped, 2 life paid then; not needed this turn -> enters tapped as late as legal (a hand shock in EE's
+last main phase, a fetch at the end of the opponent's turn).
+
+**Fetch arms (USER Q2b, the default is the USER's).** Manifest duel key `fetch` / `a_fetch` / `b_fetch` =
+`searched` (every target fanned; the default so far) | `top1` (the goldfish provider width: the shock) | `basic` (lossy
+provider prune `DuelBasicFetchPrune`: the basics that cover every colour the hand lacks -- a hybrid pip is met by either
+colour -- the full fan when none does). New diagnostic on the `[duel-cost]` line: `lands=<turn>:<codes>` (b basic, s shock,
+o other, f = a fetch cracked that turn) and `shk=<kept>/<refunded>`. Not yet measured (exp7 was not launched: the shock
+model it would have run on is superseded).
+
+**Budget knob (USER Q3).** Both sides' in-duel budgets exist (`a_turn_budget_ms`, `b_turn_budget_ms`; B's mulligan key
+keeps `budget_ms`, so the hands stay paired). `build/scratch/duel/s12/make_exp7.py` builds the arms B20 / B50 / B100
+(/ B200) / FT1 / FBS on P pairs per deck from exp6b's set 1.
+
 ## 7. Next
 
 In order (recommendation; the USER-owned items stay the USER's):

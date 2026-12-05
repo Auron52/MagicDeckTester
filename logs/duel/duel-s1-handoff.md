@@ -1,3 +1,84 @@
+# Duel S1 handoff -- TWELFTH agent (2026-12-05 ~16:35 UTC, stopping at ~250K at the parent's request). Read this block
+# first, then the "## USER rulings, VERBATIM (2026-12-04)" block below. Scratch: /workspaces/MagicDeckTester/build/scratch/duel/s12
+
+## DONE
+* wip/duel-s1 = f64d28c0f (fast-forward onto wip/duel-perf, pushed by the parent): EE Sprawl colour fold, lazy alt
+  forecasts, `a_turn_budget_ms` / `b_turn_budget_ms`. f64d28c0f itself = my perf-doc commit (final b100 sample: EE wins
+  23 -> 25 / 48, 31 / 48 identical, 4 flips (3 to EE), CPU / EE turn 3.3x; e071 after the fold: T1 root = 4 plans).
+* exp6b resume verified (REUSED 1,846). exp6b DONE (parent): C 42.6%, A 44.0%, merged log build/scratch/duel/exp6b/merged.err.
+  The per-deck paired write-up in results section 11 is still OWED (s12/summary6b.py = exp6/summary.py with arms C/A, set 1).
+* Q1 verified in code: the develop forecast is NOT clairvoyant (results section 11 has the argument).
+* Results section 11 written (docs/design/duel-s1-results.md), incl. the refund model marked SUPERSEDED.
+* WIP commit (this block's commit) of the uncommitted src/test diff -- see below. It has NOT linked: the lane build's
+  `mtg` link failed (s12/build_mtg.rc = 1, `undefined reference to g_duel_shock_kept / g_duel_real_state`) because
+  GameEngine.cpp.o was compiled BEFORE I added those definitions to GameEngine.cpp (an edit during the build; the source
+  is correct -- a plain rebuild should link). The mtg-test build was stopped by me mid-way (16:33). Nothing of mine runs.
+
+## WIP DIFF, file by file (keep / delete)
+* KEEP -- land_free_first DELETED (USER Q2: "No, we should not search that choice."): DecisionProvider.h (ShockPayPinOrder
+  hook + DuelHooks include), DuelHooks.h (t_land_free_first), DuelRunner.h/.cpp, BatchRunner.cpp (manifest keys),
+  SpellEffects.h (ShockPayPinEnumOrder, FetchedShockPayPinned, g_fetched_shock_pin, FetchedShockPinScope), LandPlay.cpp
+  (the fetch pin scope), TurnSolver.cpp (fetched-shock pin fan removed; Blood Sun hand pin back to literal 1,0).
+  LandShockPayPinned no longer reads t_land_life (Blood Sun's SearchesShockLandPay only). Goldfish byte-identical by
+  construction (unverified: identity never ran).
+* DELETE (SUPERSEDED, clairvoyant) -- the END-STEP REFUND model: Permanent.h `shock_refund_pending`;
+  SpellEffects.h MarkShockRefundPending + PerformEndStepShockRefunds + the `shock_paid_natural` lines in EnterLand;
+  LandPlay.cpp `shock_paid_natural`/`pinned` marking; GameEngine.cpp + TurnSolver.cpp end-step calls; key folds in
+  TurnSolver.cpp (bit 1<<40, mix 0x5C0C4, Fold 0x5C0C4, equality), Dominance.h (boundary + mfold), SpellEffects.h
+  (LandfallTargetFoldKey, RemovalSelfTargetFoldKey "|srp"), DecisionProviders.cpp (state vector), ManaPayment.cpp
+  (lockstep check + `pain = 1` band); GameEngine.cpp g_duel_* counters. test_duel.cpp's refund assertions go with it
+  (keep its "each fetch target once, no pin" checks).
+* KEEP (arms, lossy ones default off) -- fetch modes: DuelHooks.h `t_fetch_mode`, DuelRunner.h `fetch_mode`,
+  BatchRunner.cpp `fetch`/`a_fetch`/`b_fetch` = searched|top1|basic, DecisionProviders.cpp/.h DuelBasicFetchPrune +
+  NarrowOnPlayFetch dispatch; test_duel.cpp "Duel fetch modes" case + DuelIntScope.
+* KEEP (diagnostic; drop shk= when the refund goes) -- `[duel-cost] ... lands=<turn>:<b|s|o..>[f] shk=<kept>/<ref>`
+  (DuelRunner.cpp Side::lands, DuelRunner.h SideCost, BatchRunner.cpp printf).
+
+## s12 scripts (build/scratch/duel/s12)
+make_exp7.py <exp6b manifest> <out> <P> [arms] (arms B20/B50/B100/B200/FT1/FBS on P pairs/deck from exp6b set 1;
+B's mulligan key keeps budget_ms so hands stay paired); smoke_manifest.json (48 duels: B20/B100/FBS x 1 pair/deck);
+gates.sh (lane: goldfish identity gf.json vs duel-perf bin2, then the smoke; binary expected at s12/bin/mtg -- never
+created); summary6b.py; build_chain.sh (spent).
+
+## NEXT, in order
+1. Implement the TIMING shock model (USER, verbatim below) on wip/duel-s1, replacing the refund model; delete the
+   refund code listed above. Check against .claude/skills/mtg-rules.md; keep "do nothing" available; no greedy pick, no
+   new search branch for pay-vs-tapped; covers the fetch-hold gap (ConsiderFetchHold not offered at life > 3).
+2. Vexing Devil defender rule per Q5 (+ amendment) below; an RV0-style arm vs the old rule on the two Devil decks.
+3. Build (lane, ./build.sh), units (s11/units.sh pattern, worktree data), goldfish identity, a small duel smoke.
+4. exp6b per-deck paired write-up (summary6b.py on merged.err vs exp5), results section 11.
+5. exp7 (one pooled batch, BOX.lock, cap/resume loop, setsid nohup, record the REAL loop pid): baseline (A + timing
+   model) at the duel budget the parent's bud1/bud2 result supports, fetch arms FT1/FBS, Devil arm. The parent hands
+   the bud1 (b20/b50/b100, done) and bud2 (running) results to you.
+6. Commit + push wip/duel-s1 only (never phase-1-2-deck-analyzer, no push queue).
+
+## USER rulings 2026-12-05, VERBATIM
+* Q1: "If this is clairvoyant the answer is no. If it is non-clairvoyant then perhaps." (verified non-clairvoyant)
+* Q2: "No, we should not search that choice. Instead we should leave it untapped if we can afford to within the context
+  of the current line. The bigger question is whether we should get a basic instead when we use a fetchland."
+* Q2 follow-ups: "Okay, we should fix those cases, then." and, SUPERSEDING both the refund and a lazy pay: "The only
+  issue is that you cannot make clairvoyant decisions like that. Better would be to play the land or crack the fetch at
+  the earliest legal time prior to when we need it." Parent's task reading: hold the shock drop (or the fetch, crackable
+  at instant speed incl. the opponent's turn); mana needed now -> untapped, 2 life paid then (life >= 2); not needed this
+  turn -> enters tapped as late as legal (a hand shock in EE's last main phase, a fetch at the end of the opponent's
+  turn), mapped onto the solver's land-drop / fetch actions without a greedy pick or a new search branch.
+* Q3: "Duels should probably have a higher budget than Goldfishing. I'll leave testing this out to you."
+* Q4: "Yes, I think they might need to forecast non-clairvoyantly to a degree. We'll have to see whether the cost is
+  untenable."
+* Q5 Vexing Devil: "The general rule is if you have a blocker that can kill it or removal you can spare or will go off
+  soon. In those cases the Devil should resolve. That is pretty close to what you have, but perhaps not exactly."
+  Amendment: "Well, to be fair, a 5-toughness creature that we can spare to block is decent against devil. If anything it
+  just buys a little time for us to go off, so it isn't useless." -> RESOLVES iff (a) a blocker that can kill a 4/3, OR
+  (a2) a toughness>=5 blocker we can spare, OR (b) removal we can spare, OR (c) we will go off soon; else take the 4.
+  Define "spare" and "soon" precisely, write them down, report them as defaults.
+* Q6 respond: "Yes, it should stay on."
+* Q7 block prune: the USER asked why it is lossy (the parent answers; it stays OFF).
+* Q8 pitch_res: "Okay, we can leave this off, it is weird the cast is that rare, though. There are some good targets. A
+  solid example would be fluctuator, though the deck can cycle in advance and Cyclone is a very strong case." (a separate
+  parent-launched agent analyses the rare Force of Vigor casts; not yours.)
+* Branch: own-branch work stays on wip/duel-s1 / wip/*, push directly, no push queue, never phase-1-2-deck-analyzer.
+* Handoff rule: hand off at ~250K context (never above 400K).
+
 # Duel S1 handoff -- ELEVENTH agent (2026-12-05 ~08:00 UTC). Read this block first. USER rulings VERBATIM: the fifth
 # block ("## USER rulings, VERBATIM (2026-12-04)") and the seventh block's branch rules -- all still in force. Scratch:
 # /workspaces/MagicDeckTester/build/scratch/duel/s11 (copies of the scripts in logs/duel/s11/).

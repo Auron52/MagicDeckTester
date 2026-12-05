@@ -12902,7 +12902,8 @@ inline bool LandfallTargetFoldKey(const GameState& state, const Permanent& p, st
     if (p.aura_attached_to != 0 || p.equipped_to != 0 || p.paired_with != 0)      { return false; }
     if (p.temp_power_bonus != 0 || p.temp_tough_bonus != 0)                       { return false; }
     if (p.temp_lifelink || p.temp_double_strike || p.temp_vigilance || p.temp_evasion != 0 || p.return_at_end_step
-        || p.skip_next_untap || p.etb_tap_pending || p.temp_base_set)             { return false; }
+        || p.skip_next_untap || p.etb_tap_pending || p.temp_base_set
+        || p.shock_refund_pending)                                                { return false; }
     if (!mix_doom && (p.temp_haste || p.exile_at_end || p.sac_at_end_step
                       || p.destroy_at_end_if_attacked || p.unearthed))           { return false; }
     if (p.is_animated || p.echo_resolved)                                         { return false; }
@@ -58195,44 +58196,53 @@ inline bool LandHasEntryPinChoice(const CardDefinition& def)
 inline bool LandShockPayPinned(const GameState& state, const CardDefinition& def)
 {
     if (def.params.etb_pay_life_to_untap <= 0 || !def.card.IsLand()) { return false; }
-    if (!state.own_death_live || !(duelhook::t_land_life || ResolveProvider(state).SearchesShockLandPay())) { return false; }
+    if (!state.own_death_live || !ResolveProvider(state).SearchesShockLandPay()) { return false; }
     if (LandNonManaAbilitiesSuppressed(state)) { return false; }
     const int ctrl = state.active_player_index;
     if (GateEntersUntappedByGond(state, def, ctrl)) { return false; }
     return state.players[static_cast<std::size_t>(ctrl)].life > def.params.etb_pay_life_to_untap;
 }
-// The enumeration order of a searched shock pay's two options: the provider's ShockPayPinOrder (an ORDER only); anything
-// but a permutation of {1, 0} falls back to the engine order, PAY first. Both options are enumerated either way.
-inline std::array<int, 2> ShockPayPinEnumOrder(const GameState& state)
+// DUEL SHOCK PAY, DECIDED BY THE LINE (duelhook::t_land_life; USER 2026-12-05, Q2: "No, we should not search that
+// choice. Instead we should leave it untapped if we can afford to within the context of the current line."). The
+// pay-vs-tapped choice is NOT a land option in a duel (neither on the hand drop nor on a fetched shock). The shock
+// enters by the engine rule (paid and untapped while the life covers it, LandWouldEnterTapped), and this marks it
+// (Permanent::shock_refund_pending) when that happened on its controller's OWN turn. At that turn's end step
+// (PerformEndStepShockRefunds) a marked shock still untapped becomes the land that entered tapped -- tapped, the life
+// given back -- and a tapped one keeps its payment. So: the line used its mana this turn => it paid; otherwise it
+// entered tapped.
+// WHY THIS IS THE ETB CHOICE (CR 614.12 / 305.7: the real choice is made as it enters; this is a modelling
+// equivalence). Every line ends its turn in a state some real ETB answer produces: a line that tapped the shock is
+// the PAY answer exactly; a line that left it untapped ends tapped with the life kept, which is the TAPPED answer
+// (the land is untapped by its controller's next untap step either way, and the opponent only sees the end-of-turn
+// board). Inside the turn the line sees 2 less life and one more untapped land than the tapped answer would give it,
+// i.e. it is never offered anything the PAY answer could not do (life is only lower; a sacrifice or a land count of
+// "untapped lands" reads the paid board, and a shock that leaves the battlefield keeps its payment). The one shape
+// that differs: a shock tapped for mana and later untapped by an effect (Arbor Elf) is refunded; the real line
+// "enter tapped, untap it, tap it" yields the same mana and the same end state. The mana payer taps a marked shock
+// after the plain sources (ManaPayment's pain band), so a line spends it only when it needs its mana.
+// OFF-TURN entries keep the existing rule (ShockPayDominatedOffTurn): the pay there is decided at entry.
+inline void MarkShockRefundPending(const GameState& state, Permanent& perm, const CardDefinition& def, int ctrl)
 {
-    const std::array<int, 2> o = ResolveProvider(state).ShockPayPinOrder(state, state.active_player_index);
-    if ((o[0] == 0 && o[1] == 1) || (o[0] == 1 && o[1] == 0)) { return o; }
-    return std::array<int, 2>{ 1, 0 };
+    if (!duelhook::t_land_life || perm.tapped || def.params.etb_pay_life_to_untap <= 0 || !def.card.IsLand()) { return; }
+    if (ctrl != state.active_player_index || t_passive_opponent_turn != 0) { return; }
+    if (LandNonManaAbilitiesSuppressed(state) || GateEntersUntappedByGond(state, def, ctrl)) { return; }   // nothing paid
+    perm.shock_refund_pending = true;
 }
-// A FETCHED shock land's searched pay (duel only, duelhook::t_land_life; USER 2026-12-04 ruling 2d). The land drop of a
-// fetchland that cracks on play names its target (fetch_target) and, for a shock target, a pin: 1 = pay, enter
-// untapped (the engine rule's answer, enumerated first), 0 = enter tapped. True iff, AFTER the fetch's own life cost,
-// the shock pay is still a choice (LandShockPayPinned on the post-fetch life). The drop carries the pin through
-// FetchedShockPinScope (PlayLandCore's fetch branch) to EnterLand, which re-checks LandShockPayPinned on the real
-// post-fetch state, so the enumeration and the drop read the same answer.
-inline bool FetchedShockPayPinned(const GameState& state, const CardDefinition& fetch, const CardDefinition& target)
+// The end-step half of MarkShockRefundPending (lockstep: GameEngine::EndStep and TurnSolver::SimulateEndAndStartNextTurn,
+// at the top of the end-step sweeps). No-op unless a flag is set (never outside a duel).
+inline void PerformEndStepShockRefunds(GameState& state)
 {
-    if (!duelhook::t_land_life || target.params.etb_pay_life_to_untap <= 0 || !target.card.IsLand()) { return false; }
-    if (!state.own_death_live || LandNonManaAbilitiesSuppressed(state)) { return false; }
-    const int ctrl = state.active_player_index;
-    if (GateEntersUntappedByGond(state, target, ctrl)) { return false; }
-    return state.players[static_cast<std::size_t>(ctrl)].life - fetch.params.land_search_activation_life_cost
-         > target.params.etb_pay_life_to_untap;
+    for (Permanent& p : state.battlefield)
+    {
+        if (!p.shock_refund_pending) { continue; }
+        p.shock_refund_pending = false;
+        if (p.tapped) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        p.tapped = true;
+        state.players[static_cast<std::size_t>(p.controller_index)].life += d->params.etb_pay_life_to_untap;
+    }
 }
-// The pin of the land the current fetch puts onto the battlefield (-1 = none: the engine rule). Set only around
-// PerformFetch by a land drop that carries one; EnterLand takes it (and clears it) for the first shock that enters.
-inline thread_local int g_fetched_shock_pin = -1;
-struct FetchedShockPinScope
-{
-    int prev;
-    explicit FetchedShockPinScope(int pin) : prev(g_fetched_shock_pin) { g_fetched_shock_pin = pin; }
-    ~FetchedShockPinScope() { g_fetched_shock_pin = prev; }
-};
 inline int TakeLandEntryPin(const CardDefinition& def)
 {
     if (!LandHasEntryPinChoice(def)) { return -1; }
@@ -58650,6 +58660,7 @@ inline void EnterLand(GameState& state, const CardDefinition& def_in, int card_n
     // the permanent is created under it. < 0 = the active player -- every caller before I3's Burgeoning.
     const int ctrl = LandEntryController(state, controller);
     bool tapped;
+    bool shock_paid_natural = false;
     if (entry_tap == LandEntryTap::ForcedTapped && GateEntersUntappedByGond(state, def, ctrl))
     {
         // GOND GATE vs "put it onto the battlefield TAPPED" (Archdruid's Charm): both are replacement
@@ -58678,14 +58689,8 @@ inline void EnterLand(GameState& state, const CardDefinition& def_in, int card_n
     }
     else
     {
-        // A fetched shock's searched pay (duel only: FetchedShockPayPinned / g_fetched_shock_pin, -1 everywhere else).
-        bool allow_pay = true;
-        if (g_fetched_shock_pin >= 0 && def.params.etb_pay_life_to_untap > 0)
-        {
-            if (LandShockPayPinned(state, def)) { allow_pay = g_fetched_shock_pin != 0; }
-            g_fetched_shock_pin = -1;
-        }
-        tapped = LandEntersTapped(state, def, allow_pay, ctrl);
+        tapped = LandEntersTapped(state, def, true, ctrl);
+        shock_paid_natural = true;   // a duel shock paid here is refunded at the end step if unused (MarkShockRefundPending)
     }
     // The land-entry pin (colour / pay) for THIS entry, taken before anything below can enter another land.
     const int entry_pin = TakeLandEntryPin(def_in);
@@ -58717,6 +58722,7 @@ inline void EnterLand(GameState& state, const CardDefinition& def_in, int card_n
     perm.owner_index       = ctrl;
     perm.entered_this_turn = true;
     perm.tapped            = tapped;
+    if (shock_paid_natural) { MarkShockRefundPending(state, perm, def, ctrl); }
     if (def.params.enters_tapped_with_depletion > 0)
     {
         Counter dep;
@@ -63823,6 +63829,7 @@ inline std::string RemovalSelfTargetFoldKey(const GameState& s, const Permanent&
         | (p.temp_base_set ? 268435456 : 0));               // Allosaurus Shepherd's until-EOT base set
     if (p.AttacksThisTurn() != 0) { k += "|atk"; add(p.AttacksThisTurn()); }   // Moraug's attack count (gated)
     if (p.return_at_end_step) { k += "|ret"; }   // Ilharg put body: returns to hand at end step (gated)
+    if (p.shock_refund_pending) { k += "|srp"; }   // a duel's line-decided shock pay (gated; never outside a duel)
     if (p.enduring_noncreature) { k += "|encr"; }   // Enduring Innocence's noncreature return (gated)
     if (p.chosen_player >= 0) { k += "|cp"; add(p.chosen_player); }   // Stuffy Doll's chosen player (gated)
     if (p.temp_vigilance) { k += "|vig"; }   // End-Raze Forerunners' until-EOT vigilance (gated)
