@@ -452,3 +452,19 @@ params from multiple cards, so removing Herald or a single signature card retain
 * Garruk's Packleader "may": always draws (USER 2026-11-22).
 * Woodland Bellower: deliberate fail-to-find while a match remains not offered; decline still offered (USER 2026-11-22).
 * Migloz menace: unmodelled, oil grant gives vigilance only (USER 2026-11-22).
+
+## Artifacts (2026-12-05)
+
+* **Keep table:** `mullgen.sh run decks/Beasts fast` (K=23, gen setting d1 b3, src `cd178d5df`). Paired keep A/B
+  -0.077t (4/4 seeds), confounded bottoming A/B -0.025t (7/7); VALIDATION PASSED. Overnight rows were expanded to the
+  FULL set first (d5 425, 2HG 100) and accepted with the table absent. Adoption attribution
+  (`test/keep_adoption_attribution.py`): every changed game explained by mulligan count / bottom choice / bottom order
+  except 19 same-hand games, all of which reproduce their old play digest under lookahead bottoming
+  (`MTG_EXHAUSTIVE_BOTTOM=0`), i.e. bottoming-method residue. GT accepted in all three tiers.
+* **Value leaf:** `valueleaf.sh run decks/Beasts` (queue `logs/vlq_beasts` in the gen worktree). No learned leaf adopted:
+  staged +0.00262 (t +2.42) at 1.717x units; NLESC +0.00588 at 1.705x; NLFIT +0.00875 at 1.693x; EMUL -0.00450
+  (t -4.21) at 1.340x -- a cost-for-quality TRADE, the USER's call. The staged model is kept as
+  `Beasts.value.DISABLED.json` (Treefolk precedent). Phase E.8 ADOPTED the sparse heuristic ladder
+  (`Beasts.value.json` = `{"value_play": {"ladder": "sparse"}}`): 8 seeds x 500 paired games, net +0 turns, 0 earlier /
+  0 later, units 0.997x, 3996/4000 digest-identical. Smoke + regression unchanged (0 play changes); overnight GT stays
+  for the periodic pooled run.
