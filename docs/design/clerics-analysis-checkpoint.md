@@ -482,3 +482,20 @@ Storage Lands three-agent resume (sl-resume budget, sl-burst2 burst+selection, s
   generates, then validates (keep + confounded bottom gates) and runs the regression step.
 - NEXT: on its verdict, commit the profile + GT per mulligan-profile.md (or report the quarantine), land through
   the queue, then `bash scripts/valueleaf.sh run "decks/Storage Lands"` alone on the box.
+
+## 2026-12-05 ~22:50 UTC -- Storage Lands mulligan generation running (relaunched after an OOM)
+
+- CI for the landing ac2e9369e: Windows GREEN (run 47566287204).
+- The first `mullgen.sh run` (pid 868599) OOMed the 10 GB box in its PGO stage (harness_pgo_ensure builds at -j<nproc>
+  unless MTG_BUILD_JOBS is exported; VS Code window reloaded). No journal existed; nothing lost.
+- RELAUNCHED detached: logs/storage-lands/mullgen_chain.sh, pid in logs/storage-lands/mullgen.pid (2750), status
+  logs/storage-lands/mullgen.status (pgo ok / mullgen rc= / DONE), log logs/storage-lands/mullgen.log. It pre-builds
+  PGO (MTG_BUILD_JOBS=4, PGO_COMPILE_JOBS=4, heavy lock; src tree 40fe49206) then runs
+  `mullgen.sh run "decks/Storage Lands" fast` with MTG_BUILD_JOBS=4 exported.
+- Settings screen done: PICK d2 b1 (rho 0.9536, fidelity 0.9967 >= 0.990; 0.23x play cost), written to
+  decks/Storage Lands/Storage Lands.profile.json (uncommitted; commit with the profile).
+- Session timer cron dd71bba3 (2-hourly, owner session 77537465) + PID waiter.
+- NEXT: on the run's verdict (VALIDATION PASSED/FAILED): commit profile + profile.json + any GT per
+  mulligan-profile.md, push_queue join/land (CI watch --interval 60), then
+  `MTG_BUILD_JOBS=4 bash scripts/valueleaf.sh run "decks/Storage Lands"` alone on the box, detached, with a waiter.
+- Open USER questions: none.
