@@ -700,3 +700,9 @@ only conflict was the HeuristicArm slot list (both slot sets kept). Old tips: `b
 - **Main-2 variant.** *"2. Either are fine, but I think we should include the untappers and eldrazi there whenever we do main 2."*
   - The untapper deferral (`MTG_KEEPMANA_M2_DEFER_UNTAP`) goes with the Eldrazi deferral.
   - A+U vs B+U is chosen on the m2 A/B data (units, then avg win turn).
+- **Go-off seeds (former open question 4): not a Keep Mana item.**
+  - The constructed cast seeds fire only on a card in hand with `blink_cost` or `etb_untap_lands`: Cloud of Faeries, Eldrazi Displacer, Emiel the Blessed, Peregrine Drake. The Replenish seed fires only under the Gods provider.
+  - Keep Mana holds none of these. Only the decks Eldrazi Displacer Flicker and Gods do.
+  - The NULL seed (apply nothing, then combat) duplicates the idle pass that the plan loop always offers.
+  - So `seed_scope` being unlimited-only cannot move Keep Mana's play.
+  - It stays a fleet item that the NO UNBUDGETED-ONLY rule says is owed (`proven-no-win-finish.md` item 3). It is not a USER question.
