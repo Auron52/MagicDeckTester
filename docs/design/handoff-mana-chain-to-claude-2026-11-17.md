@@ -1,5 +1,22 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh post-Overmaster/Bloom Worldfire block (2026-12-05):**
+Shared `1ee6b5e0a` source tree
+`6c5d9c80a96b3362daa050fb831accf657452b52` ran official PGO games
+**241000–245999**: **39** issues, **35 APPLY-DROP** and **4
+APPLY-DROP-ORDER**, zero ORACLE-GAP, caps or counted unmodeled.
+Oracle-on/off shipped play was byte-identical. This is a fresh seed
+block, not a count comparison with the previous 35. Report:
+`logs/mana_clean/codex-worldfire-post-overmaster-bloom-20261205/report.md`;
+ledger: `test/mana_clean.json`; next official block **246000–250999**.
+The first new order candidate is seed `30241042` T4: Brainstorm >
+Preordain on ready Steam Vents, Island and Sandstone Needle with two
+Seething Songs in hand. The oracle pays Preordain > Brainstorm and
+retains both later Song casts. The existing searched Preordain-first
+sibling only covers a ready Bazaar + Bloom board. Test a narrow
+three-source shape with same-seed A/B, fitted and holdout scans, pooled
+gate, and queue-head Release landing.
+
 **Fresh post-Preordain/Halberdier Worldfire block (2026-12-05):**
 The audit-only early red-tap fix landed on shared as `c369bc79e` at
 11:10 UTC. Source-matched PGO tree
@@ -48,7 +65,12 @@ passed; standalone Release smoke passed **275/275** jobs, scenarios
 consistent**. The all-worktree reference safety scan checked **346**
 worktrees and passed. Logs:
 `build/scratch/wf-overmaster-bloom-queue-{release-build,smoke,gtcheck,reference-scan}.out`.
-Landing is next. Smoke retains
+Landed on shared as **`1ee6b5e0a`** at 12:41 UTC 2026-12-05.
+Windows CI run `47521021884` is in progress; the preceding
+`47513124106` run passed. The next official mana-clean block,
+games **241000–245999**, is running under
+`codex-worldfire-post-overmaster-bloom-20261205` on the matching PGO
+source tree. Smoke retains
 all **275** jobs and all **700** scenarios; seven expensive rows use
 short smoke prefixes and their remaining games stay in full regression.
 
