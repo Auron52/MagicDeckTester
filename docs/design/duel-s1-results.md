@@ -504,10 +504,46 @@ binary `build/frozen/duel/a534f84dcead/mtg`).
   s/duel since EE's turns are the expensive ones). Kept on both sides for exp5.
 * Gates: units 4434/4434; goldfish identity 12/12 vs frozen v4; duel identity with respond off = exp4's R on 64/64
   duels (exp5's R0 arm re-checks all 1,600).
-* **exp5** (running from 01:54 UTC; `build/scratch/duel/exp5/`, loop `exp5_loop.sh`, markers DONE / STOPPED): 8,000
-  jobs over exp4's R pairs: R0 (respond off), RW (respond on), RD (develop on), RDW (both), RL0D (develop on + the OLD
-  land rule: if the forecast prices life, searched land life should start to pay, RD vs RL0D). Summary:
-  `python3 logs/duel/lossrc/exp5_summary.py build/scratch/duel/exp5/batch.err build/scratch/duel/exp4/batch.err`.
+* **exp5 DONE** (01:54-05:46 UTC, one iteration, rc 0; 8,000 jobs over exp4's R pairs; frozen
+  `build/frozen/duel/a534f84dcead/mtg`; table `logs/duel/exp5-summary.md`, from
+  `python3 logs/duel/lossrc/exp5_summary.py build/scratch/duel/exp5/batch.err build/scratch/duel/exp4/batch.err`).
+  Arms: R0 (respond off), RW (respond on), RD (develop on), RDW (both), RL0D (develop on + the OLD land rule).
+  **Identity: R0 = exp4 R on 1,600 / 1,600 duels.**
+
+  **EE duel win share, equal weight over 16 decks: R0 29.2%, RW 37.4%, RD 31.8%, RDW 43.1%, RL0D 30.1%.** Over the 12
+  creature decks (without mill, a channel gap at 100%, and the three burn decks): RDW 47.0%. Against the USER anchor
+  (>50%, ~60% vs the current creature lists) RDW is the first arm near it, still short. **Keep-table asymmetry (USER
+  2e): all 16 opponents ship a keep table, EE has none** (exp4 Bnk: +3.8 pp on four decks when the opponent's is off).
+
+  | deck | R0 | RW | RD | RDW | RL0D | RW-R0 (se) | RD-R0 (se) | RDW-R0 (se) | RD-RL0D (se) |
+  |---|---|---|---|---|---|---|---|---|---|
+  | merfolk | 14 | 35 | 22 | 54 | 16 | +21 (4.6) | +8 (3.7) | +40 (5.3) | +6 (2.8) |
+  | elementals | 14 | 28 | 31 | 48 | 27 | +14 (3.5) | +17 (4.3) | +34 (5.2) | +4 (2.8) |
+  | spirits | 20 | 36 | 28 | 53 | 22 | +16 (3.9) | +8 (3.7) | +33 (4.7) | +6 (2.4) |
+  | critter | 14 | 29 | 20 | 43 | 20 | +15 (3.6) | +6 (3.7) | +29 (4.8) | 0 (2.0) |
+  | dragons | 31 | 47 | 43 | 57 | 40 | +16 (3.7) | +12 (5.2) | +26 (5.4) | +3 (3.6) |
+  | giants | 49 | 60 | 58 | 68 | 52 | +11 (3.1) | +9 (4.9) | +19 (5.1) | +6 (3.4) |
+  | stompy | 18 | 25 | 18 | 36 | 15 | +7 (2.6) | 0 (2.8) | +18 (4.6) | +3 (2.2) |
+  | burn | 7 | 16 | 7 | 20 | 8 | +9 (3.2) | 0 (2.5) | +13 (3.7) | -1 (1.0) |
+  | cyclone | 65 | 75 | 63 | 74 | 58 | +10 (3.6) | -2 (4.3) | +9 (4.7) | +5 (3.3) |
+  | pd | 55 | 62 | 51 | 61 | 54 | +7 (2.6) | -4 (5.3) | +6 (5.8) | -3 (3.6) |
+  | creature_giving | 59 | 59 | 55 | 56 | 54 | 0 (3.2) | -4 (4.9) | -3 (4.8) | +1 (3.3) |
+  | antilife | 16 | 20 | 8 | 14 | 11 | +4 (2.4) | -8 (3.1) | -2 (3.5) | -3 (2.2) |
+  | onedropburn / modernrwburn | 4 / 1 | 5 / 1 | 3 / 1 | 3 / 2 | 3 / 1 | ~0 | ~0 | ~0 | 0 |
+  | breaching / mill | 0 / 100 | 0 / 100 | 0 / 100 | 0 / 100 | 0 / 100 | 0 | 0 | 0 | 0 |
+
+  Readings:
+  * **The response window is the largest single fix: RW +8.2 pp, 144 pairs won vs 13 lost**, side CPU unchanged
+    (709 Wave exiles, 25 Forces in 1,600 duels). Default ON stands.
+  * **Development forecast alone: RD +2.6 pp (126 / 85 pairs), mixed** (antilife -8, se 3.1; creature giving / pd -4).
+    **Together with responses it compounds: RDW +13.9 pp (284 / 62 pairs)**, above RW + RD: the forecast is what tells
+    EE to hold Wave counters for what the opponent is about to deploy.
+  * **Searched land life pays once the forecast prices life: RD vs RL0D +1.7 pp (62 / 35 pairs)**, against -0.1 pp
+    without the forecast (exp4 R vs RL0). Consistent with the exp4 root cause (life was unpriced).
+  * **Forecast CPU:** EE forecasting the opponent 5.9 s / duel, the opponent forecasting EE 22-25 s / duel (EE's turns
+    are the expensive ones), i.e. +2-8% of duel CPU (stompy 83 -> 87 s, creature giving 772 -> 865 s per duel).
+  * Weak spots, as the USER expected: Breaching 0%, all three burn decks 2-20%, antilife 14%; Cyclone 74% (Force of
+    Vigor works: +9 with responses).
 
 ## 7. Next
 
