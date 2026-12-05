@@ -140,6 +140,13 @@ This is a pooled timing point; standalone Release smoke and the
 queue-head reference scan are measured separately. Log:
 `build/scratch/wf-vents-bloom-both.out`.
 
+After rebasing the storage-lands shared landing, target-limited Release
+`mtg` and `mtg-analyze` built successfully. Standalone Release smoke
+passed **275/275** jobs and **700/700** scenarios in **7m26s** of game
+batch wall and **7m40s** of tier wall, with zero new failures or searched
+play changes. This is the same broad smoke matrix, run by itself, on the
+rebased source. Log: `build/scratch/wf-vents-bloom-queue-smoke.out`.
+
 ## Historical slow-machine comparison
 
 `CLAUDE.md` records a 2026-11-20 lease on the 12-thread, roughly 11 GiB

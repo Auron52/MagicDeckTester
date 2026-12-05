@@ -2,10 +2,15 @@
 
 **Active queue and next Worldfire candidate (2026-12-05):**
 The validated Vents/Bloom branch `wip/wf-ponder-mistrise-feat-payment`
-is queued behind `wip/storage-lands-integrate`; its `push_queue.py wait`
-is armed. At head, fetch/rebase shared `phase-1-2-deck-analyzer`, run
-`check_references_safe.py`, target-limited Release build and standalone
-Release smoke, check GT logs, then land with `push_queue.py land`.
+became queue head at 20:35 UTC. It rebased cleanly over the storage-lands
+landing; the combined source tree is
+`f6824b99635377637029a04d0147e9076fb91c8d`. Target-limited Release
+`mtg` and `mtg-analyze` built; standalone Release smoke passed
+**275/275** jobs, **700/700** scenarios and no searched play changes in
+**7m26s** batch wall (**7m40s** tier wall). GT logs are **1607
+consistent**. The all-worktree `check_references_safe.py` scan is
+running under the queue lease; after it passes, land with
+`python3 scripts/push_queue.py land`.
 The separate worktree/branch `wip/wf-halberdier-order` at `8b474d0e0`
 contains a next exploratory sibling for seed `30257835` T4:
 Ponder > Brainstorm > suspend Keldon Halberdier on ready Needle/Bloom
@@ -42,7 +47,7 @@ with zero play drift, enum gap, board divergence or contract failure,
 regression **426 pass / 22 known FAIL / 0 new**. All 22 known FAIL
 lines are byte-identical to the prior two-source gate; GT logs are
 **1607 consistent**. Log: `build/scratch/wf-vents-bloom-both.out`.
-Queue-head Release validation is next. The previous
+The pre-rebase PGO gate and post-rebase Release smoke both passed. The previous
 shared Windows CI run `47551587947` passed.
 
 **Fresh post-two-source Skerry Brainstorm/Ponder Worldfire block (2026-12-05):**
