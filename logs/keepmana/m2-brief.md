@@ -79,3 +79,13 @@ and stop with a short report naming it. 400K is the never-exceed limit.
 ## Report (short)
 The Chamber rule as built (exact predicate); tests; the A/B table (base / A / B) with slower-game attribution; smoke
 movers; the USER decision (A vs B, with or without the untappers) stated plainly.
+
+## Addendum (parent, 2026-12-05) -- USER: *"We just need to find a way to avoid heavy cost there, and in theory that
+should be possible if we are smart about it."*
+Root-cause the variants' +5-17% units first (a second searched root / rollout frame re-solving the rest of the turn?).
+Target shape: no extra searched frame -- ONE main-phase plan (the same plan space as single-main play) whose deferred
+actions are tagged to execute after combat; its evaluation (executor and rollout alike) runs main-1 actions -> bank
+-> combat with Omnath pumped by the unspent green -> the deferred tail from the retained pool + untapped sources. Same
+branching as base, so ~base cost. Kozilek's draws still open the full menu behind it; no greedy pick (the tail is part
+of the searched plan); "do nothing more" stays offered. If infeasible, say why and take the cheapest correct
+alternative. Goal: units at or below base.
