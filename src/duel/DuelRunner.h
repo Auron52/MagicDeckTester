@@ -20,6 +20,12 @@ struct SideConfig
     std::shared_ptr<const MulliganProfile> profile;    // the deck's shipped profile (keep table, sidecars)
     int depth = 3;
     int budget_ms = 10;
+    // TURN BUDGET (diagnostic, manifest duel "a_turn_budget_ms" / "b_turn_budget_ms"; -1 = budget_ms): this side's
+    // search budget from the end of its mulligan on (its own turns and its response searches). The mulligan and the
+    // OTHER side's forecast of this side keep budget_ms, so two jobs that differ only here keep the same hand (the duel
+    // block is outside the shared-mulligan key) and the pair isolates what this side's own in-duel budget changes.
+    int turn_budget_ms = -1;
+    int PlayBudgetMs() const { return turn_budget_ms >= 0 ? turn_budget_ms : budget_ms; }
     bool second_main = false;
     std::uint64_t seed = 0;                            // this side's shuffle seed (seed + i for game i)
     Blocks blocks = Blocks::Searched;                  // how this side declares blocks when it DEFENDS

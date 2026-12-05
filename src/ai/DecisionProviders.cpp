@@ -39524,6 +39524,57 @@ bool SecondOpalExtension(const GameState& s, int controller)
 //   beyond-horizon default (DecisionProvider::CalmingVerseKeepDefault), so the playout already follows the rule.
 //   Human play keeps SWEEP-SELF's menu (the human owns it). MTG_UNPRUNE=counterdestroy restores the narrower,
 //   board-read version: SWEEP-SELF withdrawn (a) with no enchantment on either side (no-op) and (b) with one of ours.
+// ---- EnchantedEveningProvider::EtbChoiceCandidates: Utopia Sprawl's colour fan, {W, G} -------------------------
+// A SOUND DOMINANCE FOLD (duel perf agent, 2026-12-05), the JumboCactuar / Hydras / Sea Creatures precedent. As it
+// enters, Utopia Sprawl locks one colour; afterwards the host's tap adds one extra mana of THAT colour, and nothing
+// else in this list reads the colour. Every coloured pip in the list is {W} or {G} (Enchanted Evening's hybrids are
+// {W/G}), and nothing reads the colour of the mana spent (no converge / sunburst / "spend only" / "if X was spent"):
+// so a U, B or R Sprawl's extra mana can pay only generic costs, and a W or G one pays every one of those too. Each of
+// U / B / R is therefore dominated by W (and by G) on every line: whatever a U-Sprawl line casts, the same line with
+// a W-Sprawl casts. Nothing is unfindable at any budget. The three are also IDENTICAL to each other, so they were
+// pure duplicate work: measured on the RDW duel elementals e071 T1 (one depth-1 pass, 12,782 units), the U / B / R
+// root plans and their rollout tails were 1,496 of 4,728 simulated turn-steps (32%); the same five-way copy recurs
+// at every Sprawl cast inside the searched window and the depth-1 rollout policy.
+// The proof is LIST-SPECIFIC, so it is re-checked over the controller's cards (hand, library, graveyard, battlefield):
+// a non-land card that is blue, black or red, or a colourless non-land card (an artifact's activation could carry a coloured pip the card's
+// colour does not show), means the list changed (a screening arm) and the full fan is returned. Human play never
+// consults this hook (the viewer asks at resolution with every colour); MTG_UNPRUNE=etbcolor opens the full fan.
+std::vector<int> EnchantedEveningProvider::EtbChoiceCandidates(const GameState& s, int controller,
+                                                               const CardDefinition& def) const
+{
+    std::vector<int> out = DeckProvider::EtbChoiceCandidates(s, controller, def);
+    if (!(def.params.is_land_aura && def.params.etb_choose_color)) { return out; }
+    if (DecisionUnpruned(UnprunedGate::EtbColor)) { return out; }
+    auto breaks_proof = [](const CardDefinition* d)
+    {
+        if (d == nullptr || d->card.IsLand()) { return false; }
+        if (d->card.HasColor(Color::Blue) || d->card.HasColor(Color::Black) || d->card.HasColor(Color::Red))
+        { return true; }
+        return !d->card.HasColor(Color::White) && !d->card.HasColor(Color::Green);   // colourless non-land
+    };
+    // Exile is not scanned: this list has no cast-from-exile route (so nothing there can ever want mana), and in a
+    // duel the shared exile holds the OPPONENT's projections a Parallax Wave or Oblivion Ring removed, whose colours
+    // say nothing about what our Sprawl can pay for.
+    const Player& me = s.players[static_cast<std::size_t>(controller)];
+    for (const std::vector<Card>* zone : { &me.hand, &me.graveyard })
+    {
+        for (const Card& c : *zone)
+        { if (breaks_proof(CardDatabase::Instance().LookupCached(c))) { return out; } }
+    }
+    for (std::size_t i = 0; i < me.library.size(); ++i)   // RawAt: a composition scan, not a library read
+    { if (breaks_proof(CardDatabase::Instance().LookupCached(me.library.RawAt(i)))) { return out; } }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != controller || p.def_absent) { continue; }
+        if (breaks_proof(CardDatabase::Instance().LookupCached(p.card))) { return out; }
+    }
+    const int white = static_cast<int>(Color::White) + 1;
+    const int green = static_cast<int>(Color::Green) + 1;
+    std::vector<int> kept;
+    for (int c : out) { if (c == white || c == green) { kept.push_back(c); } }   // menu order kept
+    return kept.empty() ? out : kept;
+}
+
 void EnchantedEveningProvider::CalmingVerseVariants(const GameState& s, int controller, bool& keep, bool& sweep) const
 {
     bool opposing = false, ours = false;

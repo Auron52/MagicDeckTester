@@ -10,6 +10,7 @@
 #include "../ai/Blocking.h"
 #include "../core/GameState.h"
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -200,10 +201,26 @@ struct ForecastTurn
 // reads its alternative from then on. Creatures get alternatives only when the forecast burns us (a creature can be
 // the burn engine: Suture Priest); otherwise their own attacks already leave with them (DevelopTo) and there are many
 // of them (cost). Tokens never. Several removed in one line: the first in board order (a known approximation).
+// LAZY (duel perf agent, 2026-12-05; MTG_DUEL_ALT_LAZY, DEFAULT ON, =0 computes every alternative up front): an
+// alternative is played the FIRST time a lookahead line reads it (its permanent gone from that line), never before.
+// It is a pure function of the forecast's inputs (Y's state and engine as of the forecast, the shared seed, the
+// removed permanent), played on a fresh scratch thread exactly as the eager loop played it, so when it is computed
+// cannot change what it returns -- and one never read is never computed. Measured: a side whose deck cannot remove
+// the other side's engines (most creature decks against Enchanted Evening) read none of them, yet paid for one
+// three-turn game of the forecast side per noncreature permanent per round.
 struct ForecastAlt
 {
     int num = 0;                    // the projection number of the removed permanent
-    std::vector<ForecastTurn> turns;
+    // Turns(): the forecast without `num` (computed by `make` on the first call when not yet `ready`).
+    const std::vector<ForecastTurn>& Turns() const
+    {
+        if (!ready) { turns = make(); ready = true; make = nullptr; }
+        return turns;
+    }
+    bool Ready() const { return ready; }
+    mutable std::vector<ForecastTurn> turns;
+    mutable bool ready = true;
+    mutable std::function<std::vector<ForecastTurn>()> make;
 };
 struct Forecast
 {
