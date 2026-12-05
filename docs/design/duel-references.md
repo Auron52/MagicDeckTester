@@ -493,26 +493,41 @@ real hidden cards. Every future is a determinisation from the deciding seat's kn
 stays out of the inputs at every rung.
 
 **The effort ladder.** Each rung multiplies the effort, re-estimates every option, and is SHOWN, so the user sees the
-estimates converge (or not) as effort grows.
+estimates converge (or not) as effort grows. Rungs 0-2 are the STANDARD climb. Rungs 3-4 are OPTIONAL: the USER
+(2026-12-05, verbatim): *"That seems good except we may find the last couple of items in the effort ladder
+impractical."*
 
-| rung | K (futures per option) | search inside each future | forecast turns |
-|---|---|---|---|
-| 0 | what play used (the play-time view) | play budget and depth | play's (3) |
-| 1 | 4x the review's base K (6.3) | play budget | 3 |
-| 2 | 16x | 4x budget | 5 |
-| 3 | 64x | depth 8 | 5 |
-| 4 | 64x | depth 8, budget 0 | to the end of the game |
+| rung | K (futures per option) | search inside each future | forecast turns | |
+|---|---|---|---|---|
+| 0 | what play used (the play-time view) | play budget and depth | play's (3) | standard |
+| 1 | 4x the review's base K (6.3) | play budget | 3 | standard |
+| 2 | 16x | 4x budget | 5 | standard |
+| 3 | 64x | depth 8 | 5 | OPTIONAL |
+| 4 | 64x | depth 8, budget 0 | to the end of the game | OPTIONAL |
 
-The ladder stops at the first rung where the ranking is STABLE: the leading option's lead exceeds about two combined
-standard errors, and the ranking is unchanged from the previous rung. It also stops at the top rung. Not every
-contested option climbs the whole ladder: once an option is clearly behind, it drops out of the next rung.
+**Stopping.** The climb stops at the first rung where the ranking is STABLE: the leading option's lead exceeds about
+two combined standard errors, and the ranking is unchanged from the previous rung. Not every contested option climbs
+the whole ladder: once an option is clearly behind, it drops out of the next rung. Rungs 3-4 run only when rung 2 is
+still too close to call AND their projected cost (below) is acceptable. When the ranking is still unresolved at the
+highest PRACTICAL rung, that is outcome (c) of the luck check, and the review records the rung it stopped at.
 
-**Cost scaling.** One rung costs about o * K_r * c_r duel-equivalents, where c_r is the search cost multiplier of
-that rung's continuations. K quadruples per rung. Search cost per future grows faster than linearly with depth
-(unbudgeted d8 can be orders of magnitude above b100 on heavy boards), so rungs 3-4 are only for the one or two
-decisions that are still undecided. A full climb on one decision with 3 options can cost thousands of duels, which is
-hours. This is why the deep rollout is **offline and on demand**: one mismatch at a time, pooled as one batch,
-sharing the box under the "one big run" rule, and never in the bench.
+**Cost scaling, projected before each climb.** One rung costs about o * K_r * c_r duel-equivalents, where c_r is the
+search cost multiplier of that rung's continuations. K quadruples per rung. Search cost per future grows faster than
+linearly with depth: unbudgeted d8 can be orders of magnitude above b100 on heavy boards. That is why rungs 3-4 may
+be impractical.
+
+* Before climbing, the review PROJECTS the next rung's cost from the MEASURED cost of the rung below: that rung's CPU
+  per future, times the K ratio, times the expected search-cost ratio. The projection is shown next to the
+  estimates, so a climb is a visible, priced decision.
+* The rung costs above are not known yet. The first real reviews will measure actual per-rung costs, and the upper
+  rungs will be re-shaped from those numbers.
+* Cheaper alternatives to try in the re-shape:
+  * more futures at the play budget instead of more depth (K x64 or more at rung 1's search);
+  * deepening only the branch the futures say the decision hinges on (6.3 item 3), e.g. only the "opponent has a
+    sweeper" futures, instead of every future.
+
+Either way the deep rollout is **offline and on demand**: one mismatch at a time, pooled as one batch, sharing the
+box under the "one big run" rule, and never in the bench.
 
 **THE LUCK CHECK.** The named outcome of a deep rollout compares the play-time estimate (rung 0: what the engine saw
 with its budget) with the deep estimate (the stopping rung):
@@ -523,11 +538,12 @@ with its budget) with the deep estimate (the stopping rung):
   under-searched. This is a SAMPLING or BUDGET finding, not a modelling bug. Record it as such, with the rung that
   flipped it and the effort that took (K, budget, depth, forecast turns). It is input to the duel's budget, K and
   forecast settings, which are settings questions measured like any other.
-* **(c) UNRESOLVED.** At the top rung the estimate is still close or noisy. The options are near-equal and the result
-  is not actionable. Record it and close the review.
+* **(c) UNRESOLVED.** At the highest practical rung (rung 2, or an optional rung if it was run) the estimate is
+  still close or noisy. The options are near-equal and the result is not actionable. Record it, with the rung it
+  stopped at, and close the review.
 
-A (b) at a rung that play could afford is a strong signal for a settings change. A (b) only at rung 4 is information
-about what unlimited effort would buy.
+A (b) at a rung that play could afford is a strong signal for a settings change. A (b) only at an optional rung is
+information about what much larger effort would buy.
 
 ### 6.4 Explain the mismatch in terms the user can check
 
