@@ -24,3 +24,15 @@ Rank (first = targeted first):
 - A/B the restriction (Keep Mana only moves): units and avg win turn, with every slower game at d8 b0.
 - Unit cases.
 - It is a USER-approved lossy provider prune, so it is default ON once validated. Report the ranking used, so the USER can amend it.
+
+## USER, on the ranking above (verbatim)
+*"That order is probably okay. Realistically we won't need to exile most of those essentially ever, especially as we should never cast the second Ulamog."*
+
+So:
+- The ranking above is approved as drafted.
+- **New USER prune: never cast a second Ulamog while we control one.** The legend rule keeps one anyway, and its cast trigger can only cost us.
+  - Build it as a provider restriction on Keep Mana's cast menu.
+  - Keep it generic in its predicate where possible: a legendary permanent spell with the same name as one we control, whose only cast-time effect is removal (exile/destroy targets).
+  - It must NOT catch Emrakul. A second Emrakul cast still takes an extra turn, which is the deck's loop.
+  - Unit case: Ulamog in play + Ulamog in hand with enough mana -> not offered. Emrakul in the same spot -> still offered.
+  - A/B it together with the target prune.
