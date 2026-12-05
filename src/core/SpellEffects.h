@@ -26476,16 +26476,31 @@ inline void ResolveDiscardTargetPlayerSpell(GameState& state, int controller, co
 // Dimir Machinations shape, HumanLookTargetPlayer), asked at apply_one's resolution because a viewer plan carries
 // only the base cast (player_target 0). The offered DEFAULT is the opponent -- the target a discard spell is printed
 // for -- never a silent pick: the person sees both players. g_play_target_chooser is null in every search / rollout
-// scope, where the plan's target is returned unchanged.
-inline int HumanDiscardTargetPlayer(GameState& state, const CardDefinition& def, int controller, int planned_player)
+// scope, where the plan's target is returned unchanged -- EXCEPT in human play (below).
+// HUMAN PLAY WITH NO CHOOSER (viewer bug 2026-12-05, Black Drain seed 1 gi0 T6). The viewer's validation and its
+// commit preview (AIEngine PrepareHumanCommit's trial applies) run under RevealLogPause, which nulls the chooser. Human
+// play's plan carries only the base cast, and its player_target 0 is NOT a target anyone chose (TurnSolver's target
+// variants are skipped in human play), so returning it resolved a queued Hymn / Thoughtseize at OURSELVES: the
+// preview discarded our own cards, and the queued "Hymn, then Geralf's Messenger" -- the menu's own plan -- was
+// rejected as "Messenger is not in hand at that point". With no chooser, human play now resolves at the default
+// the person is offered at resolution: the opponent. The line format carries no target (it is the resolution-time
+// `target` decision, like Dimir Machinations and the "target player gains N life" spells), so the real answer stays
+// the person's, asked by the chooser at the commit. Outside human play the searched variant's target is returned
+// unchanged, so autonomous play is untouched. `human` is HumanPlayActive(), passed in so a unit test can pin it.
+inline int HumanDiscardTargetPlayerFor(GameState& state, const CardDefinition& def, int controller, int planned_player,
+                                       bool human)
 {
-    if (g_play_target_chooser == nullptr) { return planned_player; }
     const int opp = 1 - controller;
+    if (g_play_target_chooser == nullptr) { return human ? opp : planned_player; }
     const std::vector<ChosenTarget> picked = (*g_play_target_chooser)(
         state, def, controller, 1, 0, { ChosenTarget{ 0, opp, 0 } });
     if (!picked.empty() && picked[0].kind == 0 && (picked[0].index == controller || picked[0].index == opp))
     { return picked[0].index; }
     return opp;
+}
+inline int HumanDiscardTargetPlayer(GameState& state, const CardDefinition& def, int controller, int planned_player)
+{
+    return HumanDiscardTargetPlayerFor(state, def, controller, planned_player, HumanPlayActive());
 }
 
 // Our permanents that watch opponent discards (Tourach) -- the opponent-target variant's greedy score reads it.

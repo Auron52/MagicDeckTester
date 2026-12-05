@@ -392,3 +392,51 @@ TEST_CASE("Black Drain provider: discard-spell fold -- never at ourselves; at th
     // The base provider prunes nothing.
     CHECK(GenericProvider().OffersDiscardSpellTarget(s, hymn, false));
 }
+
+// HUMAN PLAY's "target player" for Hymn / Thoughtseize (viewer bug 2026-12-05, Black Drain seed 1 gi0 T6: the queued
+// `land=Swamp; cast Hymn to Tourach; cast Geralf's Messenger` -- the menu's own plan -- was rejected with "Geralf's
+// Messenger is not in hand at that point"). Human play enumerates only the BASE cast (player_target 0) and asks the
+// target player at resolution, default the opponent. The viewer's validation and commit previews (PrepareHumanCommit's
+// trial applies) run with the target chooser nulled, and the no-chooser path returned the plan's raw player_target --
+// OURSELVES -- so the preview Hymn discarded our own Messenger. HumanDiscardTargetPlayerFor pins every branch with the
+// process-static HumanPlayActive() read passed in.
+TEST_CASE("Hymn / Thoughtseize target player: human play's no-chooser preview resolves at the opponent; a pick is honoured")
+{
+    GameState s = DdBase(2);
+    for (const char* name : { "Hymn to Tourach", "Thoughtseize" })
+    {
+        CAPTURE(name);
+        const CardDefinition& def = DdDef(name);
+        TargetChooser* const saved = g_play_target_chooser;
+        g_play_target_chooser = nullptr;
+        // Autonomous (and every search scope outside human play): the searched variant's target, unchanged.
+        CHECK(HumanDiscardTargetPlayerFor(s, def, 0, 0, /*human=*/false) == 0);
+        CHECK(HumanDiscardTargetPlayerFor(s, def, 0, 1, /*human=*/false) == 1);
+        // Human play, no chooser (the validation / commit trial applies): the base cast is not a target choice, so it
+        // resolves at the default the person is offered -- the opponent.
+        CHECK(HumanDiscardTargetPlayerFor(s, def, 0, 0, /*human=*/true) == 1);
+        CHECK(HumanDiscardTargetPlayerFor(s, def, 0, 1, /*human=*/true) == 1);
+        // The real resolution asks: players only, the opponent offered as the default, and the pick is honoured --
+        // ourselves stays a reachable, distinguishable answer.
+        for (const int pick : { 0, 1 })
+        {
+            int asked = 0;
+            std::vector<ChosenTarget> offered;
+            TargetChooser choose = [&](const GameState&, const CardDefinition&, int ctrl, int max_t, int,
+                                       const std::vector<ChosenTarget>& dflt) {
+                ++asked;
+                CHECK(ctrl == 0);
+                CHECK(max_t == 1);
+                offered = dflt;
+                return std::vector<ChosenTarget>{ { 0, pick, 0 } };
+            };
+            g_play_target_chooser = &choose;
+            CHECK(HumanDiscardTargetPlayerFor(s, def, 0, 0, /*human=*/true) == pick);
+            CHECK(asked == 1);
+            REQUIRE(offered.size() == 1u);
+            CHECK(offered[0].kind == 0);
+            CHECK(offered[0].index == 1);
+        }
+        g_play_target_chooser = saved;
+    }
+}

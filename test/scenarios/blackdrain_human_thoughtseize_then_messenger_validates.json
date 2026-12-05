@@ -1,0 +1,27 @@
+{
+  "_comment": [
+    "Human play (viewer --validate-line), the Thoughtseize twin of blackdrain_human_hymn_then_messenger_validates:",
+    "same resolution (ResolveDiscardTargetPlayerSpell via HumanDiscardTargetPlayer). With the target chooser nulled in",
+    "the validation's trial apply, the base cast (player_target 0) resolved at OURSELVES with no pin, discarding our",
+    "first nonland card in hand -- the Messenger queued after it -- so the line read 'not in hand at that point'. The",
+    "preview now resolves at the default the commit offers (the opponent). PASS = accept."
+  ],
+  "deck": "decks/Black Drain/Black Drain.cod",
+  "profile": "decks/Black Drain/Black Drain.profile.json",
+  "env": { "MTG_HUMAN_PLAY": "1" },
+  "turn": 5,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 20,
+  "battlefield": [
+    { "name": "Swamp" }, { "name": "Swamp" }, { "name": "Swamp" }, { "name": "Swamp" }
+  ],
+  "hand": [ "Geralf's Messenger", "Thoughtseize" ],
+  "library_filler": "Swamp",
+  "library_size": 30,
+  "depth": 0,
+  "budget_ms": 20,
+  "max_turns": 5,
+  "validate_line": "cast=Thoughtseize;cast=Geralf's Messenger;seq=cast=Thoughtseize|cast=Geralf's Messenger",
+  "expect_verdict": "accept"
+}

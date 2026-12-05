@@ -1,0 +1,29 @@
+{
+  "_comment": [
+    "Human play (viewer --validate-line): Black Drain seed 1 gi0 T6. The queued line `land=Swamp; cast Hymn to Tourach;",
+    "cast Geralf's Messenger` -- exactly the menu's plan 'land=Swamp; cast: Hymn to Tourach, Geralf's Messenger' -- was",
+    "rejected: 'Geralf's Messenger is not in hand at that point'. Human play enumerates only Hymn's BASE cast",
+    "(Action::player_target 0, the target player is asked at resolution, default the OPPONENT), but the validation's",
+    "trial apply runs with the target chooser nulled (RevealLogPause), so HumanDiscardTargetPlayer returned the plan's",
+    "raw player_target -- OURSELVES -- and the preview Hymn discarded our own Messenger at random. The preview now",
+    "resolves the base cast at the default the commit offers (the opponent). PASS = accept."
+  ],
+  "deck": "decks/Black Drain/Black Drain.cod",
+  "profile": "decks/Black Drain/Black Drain.profile.json",
+  "env": { "MTG_HUMAN_PLAY": "1" },
+  "turn": 6,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 7,
+  "battlefield": [
+    { "name": "Swamp" }, { "name": "Swamp" }, { "name": "Swamp" }, { "name": "Swamp" }, { "name": "Swamp" }
+  ],
+  "hand": [ "Geralf's Messenger", "Hymn to Tourach", "Swamp" ],
+  "library_filler": "Swamp",
+  "library_size": 30,
+  "depth": 0,
+  "budget_ms": 20,
+  "max_turns": 6,
+  "validate_line": "land=Swamp;cast=Hymn to Tourach;cast=Geralf's Messenger;seq=land=Swamp|cast=Hymn to Tourach|cast=Geralf's Messenger",
+  "expect_verdict": "accept"
+}
