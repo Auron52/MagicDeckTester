@@ -742,3 +742,6 @@ Parent's draft of the encoding (shown to the USER; defaults taken; queued for th
   - Untapper keep order: Awakening > Reclamation.
   - Myriad Landscape keeps its early rank at 5+ lands while the untapper quota of 2 is unfilled. "Lacking" = fewer than 2 untappers in play plus kept in hand; the parent's default.
 - USER, on the forced own-side Ulamog target: *"2. Fixed seems fine as well, but we should work on a good heuristic for this. We might need to be careful of exiling too many lands as that greatly decreases our ability to store mana. Preferably we would target useless effects like extra store mana cards first."* Draft ranking: `logs/keepmana/searchcost-3-addendum.md`.
+- USER: *"That order is probably okay. Realistically we won't need to exile most of those essentially ever, especially as we should never cast the second Ulamog."*
+  - The forced-target ranking is approved.
+  - New prune: no second Ulamog cast while one is ours. It is queued for search-cost #3; it must not catch Emrakul, whose cast trigger is the extra turn.
