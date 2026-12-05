@@ -12,7 +12,8 @@ USER rulings (2026-12-04/05), verbatim, binding:
   consider cheating the gate."*
 
 - *"Essentially those changes do not help mulligan profile generation or the search after, so they are completely
-  useless."* (of the v2 horizon / refute levers and the keep-rule arm)
+  useless."* / *"All they do is make it look like the deck is faster than it actually is."* (of the v2 horizon /
+  refute levers and the keep-rule arm)
 
 So: OUT = anything touching keep/mulligan/bottom-trial logic, anything that makes play weaker (lossy narrowing to buy
 cost). IN = sound collapses of wasted branching and per-node cost in the play search, generic (every deck benefits).
