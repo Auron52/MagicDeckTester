@@ -1,6 +1,21 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
-**Worldfire Song/Needle blue hold (2026-12-05, validation in progress):**
+**Fresh post-Needle Worldfire block (2026-12-05):**
+The source-matched PGO `src` tree is
+`7bc2bae1470de1a89e88e06ed32d3d8bd3451503`. Official games
+**211000–215999** found **35** issues: **24 APPLY-DROP**, **11
+APPLY-DROP-ORDER**, zero oracle gaps, caps, or counted unmodeled issues.
+Oracle-on/off shipped play is byte-identical. This is a fresh seed block,
+not a count comparison with the prior 61. Report:
+`logs/mana_clean/codex-worldfire-post-needle-20261205/report.md`;
+ledger: `test/mana_clean.json`; next official block **216000–220999**.
+The largest repeated cluster is seed `30211651` T4, where Ponder and
+Personal Tutor payments on Skerry, Steam Vents and Sandstone Needle lead
+to five flags across related menu plans. Reproduce that seed first.
+
+**Worldfire Song/Needle blue hold (2026-12-05):**
+Landed on shared as **`b9eb875a9`**; Windows CI run `47461975323`
+was queued at landing.
 Source commit `5789d7623`, source-matched PGO `src` tree
 `7bc2bae1470de1a89e88e06ed32d3d8bd3451503`. On seed `30210792`
 T4, Song's generic payment spent Bloom blue while a ready Sandstone
