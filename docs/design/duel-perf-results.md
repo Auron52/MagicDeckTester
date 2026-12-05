@@ -59,23 +59,54 @@ in-duel-only budget knob.)
 
 ### 2a. Utopia Sprawl's colour fan -> {W, G} (EnchantedEveningProvider::EtbChoiceCandidates, default ON)
 
-Every root and in-window Sprawl cast was fanned over five colours. Every coloured pip in EE's list is W or G (EE's
-hybrids are {W/G}) and nothing in it reads the colour of mana spent, so a U / B / R Sprawl's extra mana pays only
-generic costs, which W or G mana also pays: U, B and R are each dominated by W (and G) on every line, and identical
-to each other. A dominance fold (the JumboCactuar / Hydras / Sea Creatures precedent), nothing unfindable at any
+Every root and in-window Sprawl cast was fanned over five colours. Every coloured pip in EE's list is W or G except
+Enchanted Evening's two {W/U} hybrids, and nothing in it reads the colour of mana spent, so a U / B / R Sprawl's extra
+mana pays only generic costs and {W/U} pips, all of which W mana also pays: U, B and R are each dominated by W on
+every line. (The first build's proof check treated Enchanted Evening as blue and silently disabled the fold; fixed
+in a5133ea6d -- the proof now reads the pips, hybrids included.) A dominance fold (the JumboCactuar / Hydras / Sea Creatures precedent), nothing unfindable at any
 budget; proof re-checked at runtime over EE's hand, library, graveyard and battlefield (any U / B / R or colourless
 nonland card -> the full fan). `MTG_UNPRUNE=etbcolor` opens the full fan.
 
 Measured on e071 T1 (`e071/c4`, steps per root plan): the U / B / R root plans and their tails were 1,496 of 4,728
 simulated turn-steps (32%); the same copies appear at every Sprawl cast inside the d1 rollout policy.
 
+**Measured (48-duel RDW sample, section 4; `samp/fold_b20` vs `samp/frozen_b20`, same manifest, b20).** First 14
+duels: 13 / 14 byte-identical (both digests), EE fresh-turn units on the first 8 702,034 -> 409,734 (-42%; antilife
+e138 503k -> 258k, breaching e070 25.4k -> 10.0k). The one differing duel (creature giving e002) flips loss -> EE win:
+the cheaper passes let the ladder go deeper there (a budget re-pricing, as the fold intends). Full-sample numbers:
+see the handoff / final report if this section was not updated.
+
 ### 2b. Lazy counterfactual forecasts (ForecastAlt::Turns, MTG_DUEL_ALT_LAZY, default ON)
 
-(see section 3)
+`develop_alt` plays, for every noncreature nonland permanent of the forecast side, a second 3-turn game of that side
+without it -- every round, up front. For B forecasting EE that is one extra 3-turn EE game per EE enchantment per
+round, read only by a B lookahead line in which that enchantment is gone. Now each alternative is a frozen closure
+(Y's engine copy, the alt state, the seed) played on a fresh scratch thread the first time a line reads it (the
+lowest-burn choice reads every absent one, as before). Pure function of its inputs, so byte-identical by
+construction; `=0` restores the eager loop. CPU only: forecasts charge no search unit.
+
+Measured: `samp/new_lazy` b20 arm vs `samp/frozen_b20`: **46 / 46 duels byte-identical**; the other side's forecast
+CPU over those 46 duels **4,169 s -> 1,745 s (-58%)**. (`samp/new_eager`, the same binary with `=0`: 12 / 12
+identical to frozen before it was stopped.)
 
 ## 3. CPU, not units: the other side's forecast of EE
 
+Frozen sample, 48 RDW duels at b20 (`samp/frozen_b20`): EE's own fresh turns 230 x 2.24 s = 516 s CPU at 16.3k units
+per turn; EE's forecasts of the opponents 351 s; **the opponents' forecasts of EE 4,333 s** -- 8x EE's own turns and
+most of a duel's CPU (one 3-turn EE game per forecast, plus one per EE enchantment with develop_alt). Lazy alts cut
+it 58% (2b). What is left is the main forecast: 3 EE turns at EE's full b20 search per round. A cheaper model of EE
+for the OPPONENT's forecast (e.g. EE's forecast turns at a smaller budget) would be a modelling change -- USER call.
+
 ## 4. How many RDW duels the binding budget affects
+
+Clean knob: manifest duel key `a_turn_budget_ms` (SideConfig::turn_budget_ms) sets EE's search budget AFTER its
+mulligan (its own turns and response searches; the opponent's forecast of EE keeps budget_ms), and the duel block is
+outside the shared-mulligan key, so both arms keep the SAME hand. Sample: 48 exp5 RDW pairs (3 per deck, 16 decks,
+`samp/m_new.json`), arms b20 and b100 pooled in one batch (`samp/new_lazy`, binary bin1 = lazy alts, fold inert).
+Frozen b20 baseline: EE wins 23 / 48.
+
+RESULT: running at handoff (see `logs/duel/duel-perf-handoff.md`); compare with
+`python3 logs/duel/perf/cmp.py frozen=<samp>/frozen_b20/batch.err b20=<samp>/new_lazy/batch.err:b20 b100=<samp>/new_lazy/batch.err:b100`.
 
 ## 5. Budget ordering verdict and proposal
 
@@ -107,3 +138,14 @@ its result only through the existing anytime rule (a strictly better PROVEN win 
   budget. Both USER calls (section 6).
 
 ## 6. Open USER questions
+
+1. **EE's in-duel budget / horizon leaf under RDW.** At b20 one turn-complete pass costs 70-100%+ of the budget, so
+   EE commits depth 1 on most turns, and once admitted a pass runs to 25x the budget anyway (16.3k units per fresh
+   turn on average, single turns 168k). Options: (a) raise EE's duel budget, (b) a cheaper duel horizon leaf (LOSSY,
+   needs an A/B), (c) the leftover-wave (section 5; findable at unlimited, adds work only where the gate refuses).
+   Default taken: none changed. The b20-vs-b100 sample (section 4) gives the size of the stake.
+2. **The opponents' forecast of EE** is still ~1,750 s per 46 duels after lazy alts (3 full-budget EE turns per
+   round). A cheaper EE model for the opponent's forecast is a modelling change. Default: unchanged.
+3. **Sprawl colour fold is a dominance fold, default ON** (sound; MTG_UNPRUNE=etbcolor opens it). Stated as
+   information, not a question, per the standing rules; it changes budgeted play only through re-pricing (1 of 14
+   duels moved, toward an EE win).
