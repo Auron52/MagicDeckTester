@@ -12,8 +12,35 @@ ledger: `test/mana_clean.json`; next official block **251000–255999**.
 The first new order seed is `30246272` T5 on ready Sandstone Needle,
 Mercadian Bazaar and a new Lotus Bloom, with Preordain and two Ponders
 in hand. Two order flags require Ponder before Preordain, and the
-oracle later pays Mystical Tutor. Exact Release replay and a narrow
-candidate are next. Windows CI `47531743567` is in progress.
+oracle later pays Mystical Tutor. An initial three-cantrip sibling
+removed the two-action order flag but exposed a new APPLY-DROP on the
+ordered Ponder > Ponder > Preordain plan, leaving **10→10** exact-seed
+misses; it was removed. Commit `b7c5d65e5` retains only the narrow
+two-action Bazaar/Bloom sibling behind default-on
+`MTG_WF_PONDER_PREORDAIN_BAZAAR_ORDER`: same-binary Release replay moves
+**10→9** counted misses, removing just the two-action order flag with
+zero gaps or caps. The three-cantrip order miss remains. Logs:
+`build/scratch/wf-pondpreord-bazaar-{off,on}.out` and
+`build/scratch/wf-pondpreord-bazaar-narrow-{off,on}.out`. Source tree
+`587bf206195c7b8d6e9373b1d33ac2d37d7c0e78`; source-matched PGO
+build passed. Fitted games **246000–250999** moved **47→46** counted
+misses, removing only the `30246272` T5 two-action APPLY-DROP-ORDER
+record, with no added signatures or oracle gaps and byte-identical
+shipped play in both arms. Reports:
+`logs/mana_oracle/codex-wf-pondpreord-bazaar-fit-{off,on}-20261205/report.md`.
+Independent holdout games **241000–245999** stayed **38→38** counted
+misses (35 APPLY-DROP, 3 APPLY-DROP-ORDER), with no added or removed
+records, gaps, caps or counted unmodeled flags. Oracle-on/off shipped
+play was byte-identical in both arms. Reports:
+`logs/mana_oracle/codex-wf-pondpreord-bazaar-holdout-{off,on}-20261205/report.md`.
+Source-matched PGO pooled `--both` gate completed **723 jobs / 200592
+games** in **19m15s** batch wall: smoke **275/275**, scenarios
+**700/700**, strict reference replay **1042** with zero play drift,
+enum gap, board divergence or contract failure, regression **426 pass /
+22 known FAIL / 0 new**. All 22 known FAIL lines are byte-identical
+to the prior Skerry gate; GT logs are **1607 consistent**. Log:
+`build/scratch/wf-pondpreord-bazaar-both.out`. Queue-head Release
+validation and landing follow. Windows CI `47531743567` is in progress.
 
 **Fresh post-Overmaster/Bloom Worldfire block (2026-12-05):**
 Shared `1ee6b5e0a` source tree
