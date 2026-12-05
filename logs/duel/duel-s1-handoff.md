@@ -1,3 +1,50 @@
+# Duel S1 handoff -- THIRTEENTH agent (2026-12-05 ~18:00 UTC). Read this block first, then the twelfth block's USER
+# rulings and the "## USER rulings, VERBATIM (2026-12-04)" block. Scratch: /workspaces/MagicDeckTester/build/scratch/duel/s13
+
+## DONE (wip/duel-s1, pushed)
+* 020ec3faa: end-step refund model DELETED; TIMING model (TurnSolver.cpp DuelLandTimingFold + provider hook
+  DecisionProvider::LandTimingRuleLive; DuelShockHeldToMain2; duel fetch hold at every life (FetchResolvesOnPlay /
+  FetchCrackOnPlayOffered); DuelRunner.cpp EndOfTurnFetchCracks + SearchFetchCrack (held fetches crack at the end of the
+  opponent's turn into a TAPPED land, target searched on copies with a shuffled library); [duel-cost] xc=; lands= x codes);
+  the USER's Vexing Devil rule (SpellEffects.h DuelDefenderLetsDevilThrough + DuelHooks t_devil + DuelRunner
+  DevilDefenderReasons); unit tests rewritten (test_duel.cpp); exp6b per-deck write-up in results section 11; section 12.
+* 4a91dc8d3: cherry-pick of 53655a951 (wip/duel-fov: FoV targets under EE, projections keep shroud), clean.
+* 5c286dbc1: results section 12 -- bud verdict (b100), gates, smoke, exp7 launch.
+* Gates: units 4472/4472 (s13/ut); goldfish/control identity 12/12 (s13/ident); smoke 60/60 rc 0 (s13/smoke): TS 13/30,
+  TT1 6/15, TBS 6/15 = exp6b A on the same pairs. Frozen binary build/frozen/duel/1d0cbc749c9f/mtg (= HEAD:src).
+* CI (Windows) for 5c286dbc1: run 47550241342 (watch started by me; check `gh run view 47550241342`).
+
+## RUNNING
+* exp7: loop PID 1325450 (build/scratch/duel/exp7_loop.sh, setsid, BOX.lock per iteration, RSS cap 34, --resume, 12
+  iterations), log exp7/batch.err.iter<N>, exp7/loop.log, markers exp7/DONE / exp7/STOPPED. 6,750 duels = TS / TT1 / TBS
+  at b100 x 15 decks x (100 set-1 + 50 'n' pairs). Started 17:50 UTC, expected ~6-8 h.
+
+## NEXT
+1. When exp7/DONE (merge segments if >1 iteration: scripts/duel_merge_segments.py, as exp5): `python3
+   build/scratch/duel/s13/summary7.py build/scratch/duel/exp7/batch.err build/scratch/duel/bud1/batch.err
+   build/scratch/duel/bud2/batch.err` -> results section 12 (per deck TS/TT1/TBS, TT1-TS, TBS-TS, TS vs old b100 on set
+   1, crack counters), anchor comparison WITH the keep-table asymmetry. Commit + push wip/duel-s1.
+2. If STOPPED: read loop.log; rerun the loop script (it resumes from .partial).
+
+## OPEN USER QUESTIONS
+* Fetch default (searched / top1 / basic): exp7 gives the numbers.
+* Devil "spare" / "soon" definitions (results section 12) are agent defaults for review.
+* Tax-counterspell exception: OWED -- Vodalian Hexcatcher (Merfolk) and Mausoleum Wanderer (Spirits) counter abilities
+  are PARTIAL in cards.json and not modelled in the duel; model Hexcatcher first?
+* Carried: develop_alt (exp6b A +1.4 pp, 47/24 pairs) default ON; pitch_res OFF; block prune OFF.
+
+## USER rulings received by this agent (VERBATIM, 2026-12-05)
+* "Because, for example, you might draw cards that decide how you want it to enter or your opponent might do something.
+  Except for with the fetch, we cannot react on this decision at instant speed."
+* "One of the tricky parts is that sometimes you want to play it before because your opponent has a counterspell with a
+  mana cost to avoid it. That would be one of the exceptions where you may have it enter untapped even without having a
+  use for the mana.."
+* "The only issue is that you cannot make clairvoyant decisions like that. Better would be to play the land or crack the
+  fetch at the earliest legal time prior to when we need it."
+* Devil: "The general rule is if you have a blocker that can kill it or removal you can spare or will go off soon. In
+  those cases the Devil should resolve." and "Well, to be fair, a 5-toughness creature that we can spare to block is
+  decent against devil. If anything it just buys a little time for us to go off, so it isn't useless."
+
 # Duel S1 handoff -- TWELFTH agent (2026-12-05 ~16:35 UTC, stopping at ~250K at the parent's request). Read this block
 # first, then the "## USER rulings, VERBATIM (2026-12-04)" block below. Scratch: /workspaces/MagicDeckTester/build/scratch/duel/s12
 
