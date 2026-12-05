@@ -1,5 +1,36 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire Brainstorm/Ponder Vents/Bloom candidate (2026-12-05):**
+Seed `30260743` T3 exact Release replay showed five APPLY-DROP-ORDER
+records on Needle/Skerry, four with a Steam Vents drop and one no-land
+Bloom suspension. Commit `a25ee8277` adds the separate default-on
+`MTG_WF_BRAINSTORM_PONDER_VENTS_BLOOM_ORDER` sibling for those board
+shapes. Same-binary Release flag-off/on replay moves **5→0** order
+records, with zero oracle gaps or caps. The land-first action list is
+generated after Vents enters; the sibling therefore matches three ready
+sources including Vents, or two ready sources for no-land Bloom.
+Source tree `0d1a07e4c65072d6665d07578e8fe1be8ad74da7`; source-matched
+PGO build passed. Fitted games **256000–260999** moved **59→54** counted
+misses, removing only the five `30260743` T3 APPLY-DROP-ORDER records
+(two plain Vents, two Vents/Bloom and one no-land/Bloom); the exact
+record diff added none. Both arms had zero oracle gaps, caps or counted
+unmodeled flags, and shipped play was byte-identical with the oracle
+off. Reports:
+`logs/mana_oracle/codex-wf-vents-bloom-fit-{off,on}-20261205/report.md`.
+Independent holdout games **251000–255999** stayed **50→50** with exact
+counted records identical, zero gaps/caps/countable unmodeled flags,
+and byte-identical shipped play in both arms. Reports:
+`logs/mana_oracle/codex-wf-vents-bloom-holdout-{off,on}-20261205/report.md`.
+Source-matched PGO pooled `--both` gate completed **723 jobs / 200592
+games** in **18m34s** batch wall and **20m08s** tier wall: smoke
+**275/275**, scenarios **700/700**, strict reference replay **1042**
+with zero play drift, enum gap, board divergence or contract failure,
+regression **426 pass / 22 known FAIL / 0 new**. All 22 known FAIL
+lines are byte-identical to the prior two-source gate; GT logs are
+**1607 consistent**. Log: `build/scratch/wf-vents-bloom-both.out`.
+Queue-head Release validation is next. The previous
+shared Windows CI run `47551587947` is still in progress.
+
 **Fresh post-two-source Skerry Brainstorm/Ponder Worldfire block (2026-12-05):**
 Shared `416eda4a7` source tree
 `ff0f54f921d9da6763284a61510ac5a3eea336ba` ran official PGO
