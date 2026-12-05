@@ -169,7 +169,6 @@ static bool PlayLandCore(GameState& state, const Card& card, const CardDefinitio
     // Resolve "as this land enters" choices (shock life payment, reveal-untap) while the card is
     // still in hand; this also tells us whether it enters tapped.
     bool tapped;
-    bool shock_paid_natural = false;   // the autonomous rule decided (MarkShockRefundPending: a duel's line-decided pay)
     if (opts.honor_entry_chooser && g_play_land_entry_chooser && LandEntryHasChoice(state, fdef))
     {
         bool heur_untapped = !LandWouldEnterTapped(state, fdef, opts.allow_shock_pay);
@@ -185,10 +184,8 @@ static bool PlayLandCore(GameState& state, const Card& card, const CardDefinitio
         // The searched shock pay (Blood Sun step 7, LandShockPayPinned): pin 1 = pay, 0 = enter tapped. Unpinned (-1),
         // or no longer a choice on this board, the drop keeps the engine rule exactly.
         bool allow_pay = opts.allow_shock_pay;
-        const bool pinned = opts.rad_mode >= 0 && LandShockPayPinned(state, fdef);
-        if (pinned) { allow_pay = opts.rad_mode != 0; }
+        if (opts.rad_mode >= 0 && LandShockPayPinned(state, fdef)) { allow_pay = opts.rad_mode != 0; }
         tapped = LandEntersTapped(state, fdef, allow_pay);
-        shock_paid_natural = !pinned;
     }
 
     // "You may have this land enter tapped. If you do, you get N rad counters." Resolved here, after
@@ -224,7 +221,6 @@ static bool PlayLandCore(GameState& state, const Card& card, const CardDefinitio
     perm.owner_index       = state.active_player_index;
     perm.entered_this_turn = true;
     perm.tapped            = tapped;
-    if (shock_paid_natural) { MarkShockRefundPending(state, perm, fdef, state.active_player_index); }
     // Routed through the shared chokepoint so Doubling Season applies (CR 121.6 / 614.1c -- the
     // same rule that doubles devour's enters-with counters). Stamping the Counter here directly is
     // what made depletion the one counter kind a doubler could not see; see PutDepletionCounters.

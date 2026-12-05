@@ -15,11 +15,13 @@ inline thread_local OppCombatFn t_opp_combat = nullptr;
 // LAND LIFE (USER 2026-12-04, ruling 2d: "Burn is a case where the 'always get shockland' heuristic is often wrong. In
 // that situation you often fetch basics or have the land enter tapped if you don't need it this turn."; USER 2026-12-05,
 // Q2: "No, we should not search that choice. Instead we should leave it untapped if we can afford to within the context
-// of the current line."). Set on a duel side thread after its mulligan (DuelRunner; manifest "land_life": "searched",
-// the default). While set: a fetchland's land drop takes its targets by t_fetch_mode (below), and a shock land's pay is
-// DECIDED BY THE LINE, not searched: it enters paid and untapped, and is refunded and tapped at its turn's end step if
-// the line never tapped it (MarkShockRefundPending / PerformEndStepShockRefunds, SpellEffects.h). False on every
-// goldfish, control and mulligan thread: goldfish play is unchanged by construction.
+// of the current line."; the TIMING ruling: "The only issue is that you cannot make clairvoyant decisions like that.
+// Better would be to play the land or crack the fetch at the earliest legal time prior to when we need it."). Set on a
+// duel side thread after its mulligan (DuelRunner; manifest "land_life": "searched", the default). While set, the
+// TIMING MODEL (DuelLandTimingFold, TurnSolver.cpp; the end-of-opponent's-turn crack, DuelRunner.cpp): a shock enters
+// untapped (2 life) only for a line whose actions need it now, else tapped, as late as legal (the last main); a fetch is
+// played and HELD, cracked in the line only where its land is needed now, else at the end of the opponent's turn
+// (into a tapped land); its targets follow t_fetch_mode. False on every goldfish, control and mulligan thread.
 inline thread_local bool t_land_life = false;
 // FETCH TARGETS ON A DUEL SIDE (USER 2026-12-05, Q2: "The bigger question is whether we should get a basic instead when we
 // use a fetchland."; the default is the USER's call). Read by NarrowOnPlayFetch only while t_land_life is set:
@@ -32,4 +34,11 @@ inline thread_local int t_fetch_mode = 0;
 // the default). While set, VexingDevilOpponentTakesDamage asks DuelDefenderLetsDevilThrough (SpellEffects.h) first:
 // the opponent (the duel's other side, seen through its projections and life) declines the damage mid-to-late.
 inline thread_local bool t_vexing_defender = false;
+// THE DEFENDER'S OWN DEVIL REASONS (USER 2026-12-05; SpellEffects.h DuelDefenderLetsDevilThrough). Set on the Devil
+// controller's thread for its REAL turn by DuelRunner, from the defender's state read on the defender's thread before
+// that turn: `real` = the Devil controller's real state (copies -- its lookahead, its forecasts -- never match it, so
+// they see the public part of the rule only), `removal` = Parallax Wave fade counters + castable exile-removal in hand,
+// `soon` = the lock pieces are in place or castable next turn.
+struct DevilDefender { const GameState* real = nullptr; int removal = 0; bool soon = false; };
+inline thread_local DevilDefender t_devil{};
 }  // namespace duelhook

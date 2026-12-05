@@ -695,7 +695,6 @@ inline uint64_t FungibilityKey(const Permanent& p)
          | (p.animated_printed_types ? 32768ull : 0ull)   // typed animation, NOT all creature types
          | (p.lifegain_counters_used_this_turn ? 65536ull : 0ull)   // Nykthos Paragon once-each-turn
          | (p.etb_tap_pending ? 131072ull : 0ull)                   // Colossification's deferred ETB tap
-         | (p.shock_refund_pending ? (1ull << 40) : 0ull)           // a duel's line-decided shock pay
          // NOTE (rebase 2026-10-08): this flag and etb_tap_pending were BOTH authored against bit
          // 131072 on the two sides of the rebase. Sharing a bit would alias two distinct states into
          // one sim key -- a silent search-correctness bug, not a cosmetic clash -- so Kili's flag
@@ -3452,11 +3451,20 @@ static bool GyLandfallHeldLandExempt(const GameState& s)
 // same land in main 1 queues one BEFORE the regular combat, which then does not untap -- one attack fewer. So
 // the held land is a real main-2 line, and the main-2 drop is live, exactly while such a source is ours.
 static bool ExtraCombatMain2Exempt(const GameState& s) { return ExtraCombatSecondMainLive(s); }
+// THE DUEL TIMING MODEL'S "AS LATE AS LEGAL" (USER 2026-12-05; DuelLandTimingFold): a hand shock whose line does not
+// need it in main 1 is played in the last main, so main 2 offers a shock held since main 1. Duel sides only.
+static bool DuelShockHeldToMain2(const GameState& s, const Card& c)
+{
+    if (!ResolveProvider(s).LandTimingRuleLive(s) || !s.uses_second_main) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+    return d != nullptr && d->card.IsLand() && d->params.etb_pay_life_to_untap > 0;
+}
 static bool HeldLandBarredFromMain2(const GameState& s, const Card& c)
 {
     return !HumanPlayActive() && s.HeldSinceMain1(c) && !GyLandfallHeldLandExempt(s)
         && !ExtraCombatMain2Exempt(s)
-        && !ResolveProvider(s).Main1LandDropFolded(s);   // the provider moved the main-1 drop to main 2
+        && !ResolveProvider(s).Main1LandDropFolded(s)   // the provider moved the main-1 drop to main 2
+        && !DuelShockHeldToMain2(s, c);                  // the duel timing model: a hand shock enters in the last main
 }
 static bool M2DropLive(const GameState& s)
 {
@@ -75446,7 +75454,6 @@ static bool HumanTwinPermanents(const GameState* state, int x, int y)
         && a.temp_lifelink == b.temp_lifelink && a.temp_double_strike == b.temp_double_strike
         && a.temp_vigilance == b.temp_vigilance && a.temp_evasion == b.temp_evasion
         && a.skip_next_untap == b.skip_next_untap && a.etb_tap_pending == b.etb_tap_pending
-        && a.shock_refund_pending == b.shock_refund_pending
         && a.exile_at_end == b.exile_at_end && a.pay_sac_eaten == b.pay_sac_eaten
         && a.mana_tap_mark == b.mana_tap_mark && a.echo_resolved == b.echo_resolved
         && a.storage_hold_this_turn == b.storage_hold_this_turn
@@ -86924,8 +86931,6 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     // opponent_decked precedent below). No-op without a ping dork.
     if (PingDorkEndSweep(state, state.active_player_index) > 0 && OpponentHasLost(state)) { return true; }
     PerformAthreosCoinEndStep(state, state.active_player_index);
-    // A duel's line-decided shock pay (Permanent::shock_refund_pending) -- lockstep twin of GameEngine::EndStep's.
-    PerformEndStepShockRefunds(state);
 
     // "Exile those tokens at the beginning of the next end step" (Twinflame token copies,
     // Permanent::exile_at_end): swept FIRST, before the cleanup discard below, mirroring
@@ -109377,6 +109382,101 @@ static void PreferMillFetchHold(const GameState& state, std::vector<TurnSolver::
     }), plans.end());
 }
 
+// THE DUEL LAND TIMING MODEL (DecisionProvider::LandTimingRuleLive; USER 2026-12-05, verbatim: "No, we should not
+// search that choice. Instead we should leave it untapped if we can afford to within the context of the current line."
+// and "The only issue is that you cannot make clairvoyant decisions like that. Better would be to play the land or crack
+// the fetch at the earliest legal time prior to when we need it." and "Because, for example, you might draw cards that
+// decide how you want it to enter or your opponent might do something. Except for with the fetch, we cannot react on
+// this decision at instant speed."). A RESTRICTION of the enumerated list: the land drop (which land, or none) and every
+// cast stay searched; how a shock enters and when a fetch is cracked follow from the line itself, using only what is
+// known when the line is chosen. A plan is dropped when a TWIN that spends less makes the same actions:
+//  * a hand shock entering UNTAPPED (pin 1, 2 life) when the TAPPED entry (pin 0) of the same land makes the same
+//    actions -- "needed now" -> untapped and paid, otherwise tapped;
+//  * a hand shock entering TAPPED in a ROOT main 1 of a deck that plays a second main, when the no-land plan makes the
+//    same actions -- "as late as legal": the shock is held for the last main (DuelShockHeldToMain2 lets main 2 offer it,
+//    where the same two rules decide its entry);
+//  * a fetch cracked ON PLAY when the held fetch (the same land drop, no target) makes the same actions, and a plan that
+//    cracks a fetch already on the battlefield when the same plan without the crack exists (the pass counts as the
+//    empty twin) -- an unneeded crack waits for the end of the opponent's turn (DuelRunner.cpp, the real game's crack
+//    into a TAPPED land; the lookahead cracks a held fetch when a later line needs it: AppendHeldFetchCrackFirstPlans).
+// Actions are compared as Mill's timing rule compares them (PreferMillFetchHold): the plan's signature, casts of cards
+// drawn inside the plan removed -- so a fetch's shuffle or a mid-plan draw is never the evidence that the land was
+// needed. Known model limits (results doc section 13): a fetched shock still pays when the crack is needed for a
+// non-mana reason (a land aura's target, a land count); the tax-counterspell exception (enter untapped to keep mana up)
+// is not modelled -- no duel opponent casts a tax counterspell.
+static void DuelLandTimingFold(const GameState& state, bool is_pre_combat, std::vector<TurnSolver::Plan>& plans)
+{
+    if (plans.empty() || HumanPlayActive() || !ResolveProvider(state).LandTimingRuleLive(state)) { return; }
+    std::unordered_map<std::string, int> initial_hand;
+    for (const Card& c : state.ActivePlayer().hand) { ++initial_hand[c.m_name.str()]; }
+    auto is_fetch_act = [](const Action& a)
+    { return TurnSolver::IsLandSearchActivation(a) && a.def != nullptr && !a.def->params.fetch_land_types.empty(); };
+    auto key_of = [&](const TurnSolver::Plan& p, bool with_land)
+    {
+        TurnSolver::Plan plain;
+        plain.actions.reserve(p.actions.size());
+        std::unordered_map<std::string, int> left = initial_hand;
+        for (const Action& a : p.actions)
+        {
+            if (is_fetch_act(a)) { continue; }
+            if (a.kind == Action::Kind::CastFromHand)
+            {
+                int& n = left[a.card_name.str()];
+                if (n == 0) { continue; }
+                --n;
+            }
+            plain.actions.push_back(a);
+        }
+        std::string k = with_land ? p.land_to_play + '\x1f' + p.land_face + '\x1f' + (p.land_from_top ? "top" : "hand")
+                                    + '\x1f' + std::to_string(p.land_slot) : std::string();
+        return k + '\x1f' + PlanSignatureFast(plain, false, false, false, false);
+    };
+    enum Cls : std::uint8_t { kOther, kShockPay, kShockTapped, kCrack, kHold };
+    std::vector<Cls> cls(plans.size(), kOther);
+    std::vector<char> acts(plans.size(), 0);
+    for (std::size_t i = 0; i < plans.size(); ++i)
+    {
+        const TurnSolver::Plan& p = plans[i];
+        for (const Action& a : p.actions) { if (is_fetch_act(a)) { acts[i] = 1; break; } }
+        if (p.land_to_play.empty()) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().Lookup(p.land_to_play);
+        if (d == nullptr || !d->card.IsLand()) { continue; }
+        if (!d->params.fetch_land_types.empty()) { cls[i] = p.fetch_target.empty() ? kHold : kCrack; }
+        else if (d->params.etb_pay_life_to_untap > 0 && p.rad_mode == 1) { cls[i] = kShockPay; }
+        else if (d->params.etb_pay_life_to_untap > 0 && p.rad_mode == 0) { cls[i] = kShockTapped; }
+    }
+    std::unordered_set<std::string> tapped, held, plain_land, plain_noland;
+    plain_noland.insert(key_of(TurnSolver::Plan{}, false));   // the pass: "do nothing" is always a twin
+    for (std::size_t i = 0; i < plans.size(); ++i)
+    {
+        if (acts[i]) { continue; }
+        if (cls[i] == kShockTapped) { tapped.insert(key_of(plans[i], true)); }
+        if (cls[i] == kHold) { held.insert(key_of(plans[i], true)); }
+        if (cls[i] != kCrack) { plain_land.insert(key_of(plans[i], true)); }
+        if (plans[i].land_to_play.empty()) { plain_noland.insert(key_of(plans[i], false)); }
+    }
+    const bool defer_shock = is_pre_combat && state.uses_second_main && SearchedPlayActive() && g_bp_enum_depth == 0
+                          && !TurnSolver::InBpContinuation();
+    std::vector<char> drop(plans.size(), 0);
+    std::size_t n_drop = 0;
+    for (std::size_t i = 0; i < plans.size(); ++i)
+    {
+        const TurnSolver::Plan& p = plans[i];
+        bool d = false;
+        if (cls[i] == kShockPay) { d = tapped.count(key_of(p, true)) != 0; }
+        else if (cls[i] == kCrack) { d = held.count(key_of(p, true)) != 0; }
+        else if (cls[i] == kShockTapped && defer_shock && !acts[i]) { d = plain_noland.count(key_of(p, false)) != 0; }
+        if (!d && acts[i] && cls[i] != kCrack)
+        { d = (p.land_to_play.empty() ? plain_noland.count(key_of(p, false)) : plain_land.count(key_of(p, true))) != 0; }
+        if (d) { drop[i] = 1; ++n_drop; }
+    }
+    if (n_drop == 0) { return; }
+    std::size_t w = 0;
+    for (std::size_t i = 0; i < plans.size(); ++i)
+    { if (!drop[i]) { if (w != i) { plans[w] = std::move(plans[i]); } ++w; } }
+    plans.resize(w);
+}
+
 // A PROVIDER'S PLAN-LIST RESTRICTION (DecisionProvider::PlanListFilterLive / PlanListAdmit; Maze's End P5: Heap
 // Gate's Treasure only where its mana would otherwise go unused, and under MTG_MAZE_HEAP_STRICT never a searched
 // branch). The contract (DecisionProvider.h) is EVERY plan enumeration, root and continuation, main 1 and main 2:
@@ -109424,6 +109524,7 @@ static std::vector<TurnSolver::Plan> EnumerateM2PlansBody(const GameState& state
     // is its own pre-drop state). See AppendHeldFetchCrackFirstPlans.
     AppendHeldFetchCrackFirstPlans(state, state, /*is_pre_combat=*/false, plans);
     PreferMillFetchHold(state, plans);
+    DuelLandTimingFold(state, /*is_pre_combat=*/false, plans);
     // Wave-0 bp_choice variants BEFORE the axes, mirroring the m1 host's order
     // (AppendBreakpointVariants first, axes second -- the axes' base-plan filters skip
     // bp_choice >= 0, which is what keeps the two additive rather than a cross product).
@@ -111346,9 +111447,15 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
         // candidate -- the pin is what makes PlayLandCore crack). See FetchCrackOnPlayOffered.
         if (ld && FetchCrackOnPlayOffered(state, *ld))
         {
-            std::vector<std::string> cands =
-                ResolveProvider(state).FetchCandidates(state, state.active_player_index, ld->params);
-            if (cands.size() > 1 && !DecisionUnpruned(UnprunedGate::Fetch))
+            std::vector<std::string> cands;
+            if (duelhook::t_land_life)
+            {
+                // A duel's crack-on-play targets: the same list (and t_fetch_mode arm) the immediate route used.
+                cands = OnPlayFetchCandidates(state, state.active_player_index, *ld);
+                NarrowOnPlayFetch(state, state.active_player_index, *ld, cands);
+            }
+            else { cands = ResolveProvider(state).FetchCandidates(state, state.active_player_index, ld->params); }
+            if (!duelhook::t_land_life && cands.size() > 1 && !DecisionUnpruned(UnprunedGate::Fetch))
             {
                 cands = ResolveProvider(state).FetchSearchCandidates(
                     state, state.active_player_index, ld->params, cands);
@@ -112165,6 +112272,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
     // the breakpoint fan below caps its base plans IN LIST ORDER (MTG_BP_MAXBASE) -- so restore "older plans
     // first" here, or the seeds take the fan an older plan always had (EldraziDisplacerFlicker claude_s16_gi15 T4).
     PreferMillFetchHold(state, all);
+    DuelLandTimingFold(state, is_pre_combat, all);
     OrderHumanCycleSeedPlans(state, all);
     AppendBreakpointVariants(state, all);
     if (EnvOn("MTG_AXES_MEM_TRACE") && all.size() >= 10000)
@@ -112851,7 +112959,6 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
             | (static_cast<std::uint64_t>(pm.unearthed) << 48)          // Unearth (0 elsewhere)
             | (static_cast<std::uint64_t>(pm.temp_base_set) << 49));    // Allosaurus Shepherd (0 elsewhere)
         if (pm.temp_evasion != 0) { mix(0xE7A5E7A500ull | pm.temp_evasion); }   // ctrl_block evasion (0 in goldfish)
-        if (pm.shock_refund_pending) { mix(0x5C0C4ull); }   // a duel's line-decided shock pay (0 in goldfish)
         mix(static_cast<std::uint64_t>(static_cast<std::uint8_t>(pm.chosen_color)) | (static_cast<std::uint64_t>(pm.garth_chosen_mask) << 8)
             | (static_cast<std::uint64_t>(pm.chosen_keyword_mask) << 16) | (static_cast<std::uint64_t>(pm.chosen_subtype_id) << 24));
         if (pm.chosen_player >= 0) { mix(0xD011ull ^ (static_cast<std::uint64_t>(pm.chosen_player) << 20)); }   // Stuffy Doll
@@ -115160,7 +115267,6 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         if (perm.skip_next_untap) { Fold(tk, 0xE7E27); }
         // Colossification's deferred ETB tap: tapped at phase end, cannot attack -> not fungible.
         if (perm.etb_tap_pending) { Fold(tk, 0xC0105); }
-        if (perm.shock_refund_pending) { Fold(tk, 0x5C0C4); }
         // Lizard Blades (reconfigure): an ATTACHED piece is not a creature. That is derived from
         // equipped_to, which the attachment wiring below folds -- but g_simkey_m2coarse drops that
         // wiring, and a piece is a creature-or-not independently of WHICH host it is on (it decides

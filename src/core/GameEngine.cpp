@@ -23,12 +23,6 @@
 
 GameEngine::GameEngine(AIEngine& ai) : m_ai(ai) {}
 
-// DUEL DIAGNOSTIC (DuelRunner sets g_duel_real_state around a side's REAL turn; rollouts copy the state, so they never
-// match): how many line-decided shock pays were kept (the land was tapped for mana) / refunded at the end step.
-thread_local const GameState* g_duel_real_state = nullptr;
-thread_local int g_duel_shock_kept = 0;
-thread_local int g_duel_shock_refunded = 0;
-
 void GameEngine::SetLogger(GameLogger* logger)
 {
     m_logger = logger;
@@ -1666,14 +1660,6 @@ void GameEngine::EndStep(GameState& state)
     // Our coin trigger can resolve before our delayed sacrifice/exile triggers.
     // That order preserves a marked Bronze-Blooded put through Athreos's return.
     PerformAthreosCoinEndStep(state, state.active_player_index);
-    // A duel's line-decided shock pay (Permanent::shock_refund_pending): an unused shock becomes the tapped entry.
-    // Lockstep twin at the same position in TurnSolver::SimulateEndAndStartNextTurn; no-op without the flag.
-    if (&state == g_duel_real_state)   // the duel's REAL game only (DuelRunner): kept / refunded counts, diagnostic
-    {
-        for (const Permanent& p : state.battlefield)
-        { if (p.shock_refund_pending) { ++(p.tapped ? g_duel_shock_kept : g_duel_shock_refunded); } }
-    }
-    PerformEndStepShockRefunds(state);
     // "Exile those tokens at the beginning of the next end step" (Twinflame token copies,
     // Permanent::exile_at_end). Swept battlefield -> exile here, BEFORE cleanup (CR 512/514
     // order). Lockstep with the top of TurnSolver::SimulateEndAndStartNextTurn; no-op for every

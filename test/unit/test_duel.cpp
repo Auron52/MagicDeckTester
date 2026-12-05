@@ -466,105 +466,87 @@ std::set<std::pair<std::string, int>> HeathOptions(const GameState& s)
 }
 }   // namespace
 
-TEST_CASE("Duel land life: a fetch fans a basic beside Temple Garden; the shock pay is decided by the line, not searched")
+// The crack targets ("" = the held fetch) of every Windswept Heath plan, and the pins of every Temple Garden plan.
+std::set<std::string> HeathTargets(const GameState& s)
 {
-    {   // goldfish (flag off): the provider's top-1 fetch width, no pin
+    std::set<std::string> out;
+    for (const auto& o : HeathOptions(s)) { out.insert(o.first); }
+    return out;
+}
+std::set<int> GardenPins(const GameState& s)
+{
+    std::set<int> out;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true))
+    { if (p.land_to_play == "Temple Garden") { out.insert(p.rad_mode); } }
+    return out;
+}
+
+TEST_CASE("Duel land timing: a fetch is held unless the line needs its land now; a shock pays only when its mana is needed")
+{
+    {   // goldfish (flag off): the provider's top-1 fetch width, cracked on play, no pin
         GameState s = LandLifeBase(20);
         const auto opts = HeathOptions(s);
         REQUIRE(opts.size() == 1);
         CHECK(opts.begin()->second == -1);
+        CHECK_FALSE(opts.begin()->first.empty());
     }
-    {   // duel (flag on, fetch "searched"): every target, each ONCE -- the fetched shock's pay is no longer a land option
-        DuelFlagScope f(duelhook::t_land_life, true);
+    DuelFlagScope f(duelhook::t_land_life, true);
+    {   // duel, nothing to cast: no crack is needed now -- only the HELD fetch is offered (it cracks at the end of the
+        // opponent's turn), at life 20 too (the old hold existed only at life <= 3)
+        const auto t = HeathTargets(LandLifeBase(20));
+        CHECK(t == std::set<std::string>{ "" });
+    }
+    {   // duel, Utopia Sprawl in hand: the crack is needed for a Forest (Forest or Temple Garden), never for Plains
         GameState s = LandLifeBase(20);
-        const auto opts = HeathOptions(s);
-        CHECK(opts.size() == 3);
-        CHECK(opts.count({ "Forest", -1 }) == 1);
-        CHECK(opts.count({ "Plains", -1 }) == 1);
-        CHECK(opts.count({ "Temple Garden", -1 }) == 1);
-        // a hand Temple Garden: no pin either (LandShockPayPinned is Blood Sun's opted-in provider only)
-        CHECK_FALSE(LandShockPayPinned(s, DefD("Temple Garden")));
-        // the fetched shock enters paid and untapped, MARKED; the end step keeps the pay iff the line tapped it
-        for (bool used : { false, true })
-        {
-            GameState g = s;
-            LandPlayOptions o;
-            o.fetch_target = "Temple Garden";
-            REQUIRE(PlayLandFromHand(g, 0, DefD("Windswept Heath"), o));
-            REQUIRE_FALSE(g.battlefield.empty());
-            Permanent& tg = g.battlefield.back();
-            CHECK(tg.card.m_name.str() == "Temple Garden");
-            CHECK_FALSE(tg.tapped);
-            CHECK(tg.shock_refund_pending);
-            CHECK(g.players[0].life == 17);
-            if (used) { tg.tapped = true; }
-            PerformEndStepShockRefunds(g);
-            CHECK_FALSE(g.battlefield.back().shock_refund_pending);
-            CHECK(g.battlefield.back().tapped);                      // used: tapped for mana; unused: the tapped entry
-            CHECK(g.players[0].life == (used ? 17 : 19));            // unused: the 2 life come back
-        }
+        s.players[0].hand.push_back(CardD("Utopia Sprawl", 73));
+        const auto t = HeathTargets(s);
+        CHECK(t.count("") == 1);
+        CHECK(t.count("Forest") == 1);
+        CHECK(t.count("Plains") == 0);
     }
-    {   // life 3: after the fetch's 1 life the shock cannot pay -- forced tapped, nothing marked
-        DuelFlagScope f(duelhook::t_land_life, true);
-        GameState g = LandLifeBase(3);
-        LandPlayOptions o;
-        o.fetch_target = "Temple Garden";
-        REQUIRE(PlayLandFromHand(g, 0, DefD("Windswept Heath"), o));
-        CHECK(g.battlefield.back().tapped);
-        CHECK_FALSE(g.battlefield.back().shock_refund_pending);
-        CHECK(g.players[0].life == 2);
+    {   // a hand Temple Garden, nothing to cast: it enters TAPPED (pin 0) -- the pay is not a searched option
+        GameState s = LandLifeBase(20);
+        s.players[0].hand.clear();
+        s.players[0].hand.push_back(CardD("Temple Garden", 71));
+        CHECK(GardenPins(s) == std::set<int>{ 0 });
+        // ...and with Utopia Sprawl in hand the line that casts it needs the Garden's mana now: PAY rides beside it
+        s.players[0].hand.push_back(CardD("Utopia Sprawl", 74));
+        CHECK(GardenPins(s) == std::set<int>{ 0, 1 });
     }
-    {   // the flag off (goldfish): the engine rule pays and nothing is marked or refunded
+    {   // the end-of-opponent's-turn crack: the fetched shock enters TAPPED, only the fetch's 1 life is paid
         GameState g = LandLifeBase(20);
-        LandPlayOptions o;
-        o.fetch_target = "Temple Garden";
-        REQUIRE(PlayLandFromHand(g, 0, DefD("Windswept Heath"), o));
-        CHECK_FALSE(g.battlefield.back().tapped);
-        CHECK_FALSE(g.battlefield.back().shock_refund_pending);
-        PerformEndStepShockRefunds(g);
-        CHECK_FALSE(g.battlefield.back().tapped);
-        CHECK(g.players[0].life == 17);
-    }
-    {   // a hand-dropped shock on a duel side: marked the same way
-        DuelFlagScope f(duelhook::t_land_life, true);
-        GameState g = LandLifeBase(20);
-        g.players[0].hand.clear();
-        g.players[0].hand.push_back(CardD("Temple Garden", 71));
-        REQUIRE(PlayLandFromHand(g, 0, DefD("Temple Garden"), LandPlayOptions{}));
-        CHECK_FALSE(g.battlefield.back().tapped);
-        CHECK(g.battlefield.back().shock_refund_pending);
-        CHECK(g.players[0].life == 18);
-        PerformEndStepShockRefunds(g);
+        PerformFetch(g, 0, DefD("Windswept Heath").params, "Temple Garden", LandEntryTap::ForcedTapped);
+        REQUIRE_FALSE(g.battlefield.empty());
+        CHECK(g.battlefield.back().card.m_name.str() == "Temple Garden");
         CHECK(g.battlefield.back().tapped);
-        CHECK(g.players[0].life == 20);
+        CHECK(g.players[0].life == 19);
     }
 }
 
 TEST_CASE("Duel fetch modes: top1 = the goldfish width, basic = the basics that cover the hand's missing colours")
 {
     DuelFlagScope f(duelhook::t_land_life, true);
-    {   // TOP1
+    GameState s = LandLifeBase(20);
+    s.players[0].hand.push_back(CardD("Utopia Sprawl", 73));
+    {   // TOP1: at most one crack target beside the hold
         DuelIntScope m(duelhook::t_fetch_mode, 1);
-        CHECK(HeathOptions(LandLifeBase(20)).size() == 1);
+        CHECK(HeathTargets(s).size() <= 2);
     }
-    {   // BASIC, nothing missing (no spell in hand): every basic, no shock
+    {   // BASIC, green missing: the crack (needed for Sprawl) fetches the Forest only
         DuelIntScope m(duelhook::t_fetch_mode, 2);
-        const auto opts = HeathOptions(LandLifeBase(20));
-        CHECK(opts.size() == 2);
-        CHECK(opts.count({ "Forest", -1 }) == 1);
-        CHECK(opts.count({ "Plains", -1 }) == 1);
+        CHECK(HeathTargets(s) == std::set<std::string>{ "", "Forest" });
     }
     {   // BASIC, Enchanted Evening ({W/U}{W/U}) in hand and no land: only Plains covers the hybrid requirement
         std::vector<std::string> c{ "Forest", "Plains", "Temple Garden" };
-        GameState s = LandLifeBase(20);
-        s.players[0].hand.push_back(CardD("Enchanted Evening", 72));
-        DuelBasicFetchPrune(s, 0, c);
+        GameState g = LandLifeBase(20);
+        g.players[0].hand.push_back(CardD("Enchanted Evening", 72));
+        DuelBasicFetchPrune(g, 0, c);
         REQUIRE(c.size() == 1);
         CHECK(c[0] == "Plains");
     }
 }
 
-TEST_CASE("Duel Vexing Devil: the defender lets it through mid-to-late, takes the 4 early")
+TEST_CASE("Duel Vexing Devil: the defender's rule -- kill blocker, spare wall, spare removal, going off soon")
 {
     EnsureCardsLoaded();
     GameState s;
@@ -575,26 +557,46 @@ TEST_CASE("Duel Vexing Devil: the defender lets it through mid-to-late, takes th
     // flag off: the passive rule (takes at 20)
     CHECK(VexingDevilOpponentTakesDamage(s, 0, 1, 4));
     DuelFlagScope f(duelhook::t_vexing_defender, true);
-    CHECK(VexingDevilOpponentTakesDamage(s, 0, 1, 4));          // early, high life, empty board: take the 4
-    { GameState g = s; g.turn_number = 4; CHECK_FALSE(VexingDevilOpponentTakesDamage(g, 0, 1, 4)); }   // round 4
-    { GameState g = s; g.players[1].life = 12; CHECK_FALSE(VexingDevilOpponentTakesDamage(g, 0, 1, 4)); }   // 12-4 <= 8
-    { GameState g = s; g.players[1].life = 13; CHECK(VexingDevilOpponentTakesDamage(g, 0, 1, 4)); }
-    {   // an answer to a 4/3 on the defender's board (a 3-power creature projection)
-        GameState g = s;
+    CHECK(VexingDevilOpponentTakesDamage(s, 0, 1, 4));          // empty board, nothing held: take the 4
+    { GameState g = s; g.turn_number = 6; CHECK(VexingDevilOpponentTakesDamage(g, 0, 1, 4)); }   // late alone: take
+    { GameState g = s; g.players[1].life = 4; CHECK_FALSE(VexingDevilOpponentTakesDamage(g, 0, 1, 4)); }   // lethal
+    auto creature = [](int num, int ctrl, int pw, int tg)
+    {
         Permanent p;
         p.card.m_name = "Opalescent Bear (opp)";
         p.card.RehashName();
         p.card.AddType(CardType::Creature);
-        p.card.m_power = 3;
-        p.card.m_toughness = 3;
-        p.card.m_number = 700001;
-        p.controller_index = 1;
-        p.owner_index = 1;
+        p.card.m_power = pw;
+        p.card.m_toughness = tg;
+        p.card.m_number = num;
+        p.controller_index = ctrl;
+        p.owner_index = ctrl;
         p.def_absent = true;
-        g.battlefield.push_back(p);
+        return p;
+    };
+    {   // (a) a blocker that kills the 4/3
+        GameState g = s;
+        g.battlefield.push_back(creature(700001, 1, 3, 3));
         CHECK_FALSE(VexingDevilOpponentTakesDamage(g, 0, 1, 4));
         g.battlefield.back().card.m_power = 2;
         CHECK(VexingDevilOpponentTakesDamage(g, 0, 1, 4));
+    }
+    {   // (a2) a 5-toughness wall we can spare -- not when the attacker has another 3-power creature it must hold off
+        GameState g = s;
+        g.battlefield.push_back(creature(700002, 1, 2, 5));
+        CHECK_FALSE(VexingDevilOpponentTakesDamage(g, 0, 1, 4));
+        g.battlefield.push_back(creature(700003, 0, 3, 3));
+        CHECK(VexingDevilOpponentTakesDamage(g, 0, 1, 4));
+    }
+    {   // (b) / (c): the defender's own reasons count only at the REAL resolution, never in a copy
+        GameState g = s;
+        duelhook::t_devil = duelhook::DevilDefender{ &g, 1, false };
+        CHECK_FALSE(VexingDevilOpponentTakesDamage(g, 0, 1, 4));    // removal to spare
+        GameState copy = g;
+        CHECK(VexingDevilOpponentTakesDamage(copy, 0, 1, 4));      // the Devil's controller cannot see the hand
+        duelhook::t_devil = duelhook::DevilDefender{ &g, 0, true };
+        CHECK_FALSE(VexingDevilOpponentTakesDamage(g, 0, 1, 4));    // going off soon
+        duelhook::t_devil = duelhook::DevilDefender{};
     }
 }
 

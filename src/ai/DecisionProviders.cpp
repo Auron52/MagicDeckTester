@@ -27334,6 +27334,10 @@ bool FetchResolvesOnPlay(const GameState& state, const CardDefinition& land)
     // Human play: on play unless the land drop's plan names kFetchHoldTarget (PlayLandCore). The <=3-life
     // safety is an AUTONOMOUS policy: the human sees the same targets + hold dialog at every life total.
     if (HumanFetchChoiceOn()) { return true; }
+    // DUEL (duelhook::t_land_life, the USER's timing model 2026-12-05): the fetch is played and HELD at every life total
+    // (this closes the hold gap: it used to be offered only at life <= 3); the crack-on-play variants ride beside the
+    // hold (FetchCrackOnPlayOffered) and DuelLandTimingFold keeps one only where the fetched land is needed now.
+    if (duelhook::t_land_life) { return false; }
     if (state.players[state.active_player_index].life <= 3) { return false; }
     if (DecisionUnpruned(UnprunedGate::Fetch)) { return false; }
     // A replay under --legacy-human-fetch-hold: the pre-2026-11-14 human rule, always held.
@@ -27360,7 +27364,8 @@ bool FetchCrackOnPlayOffered(const GameState& state, const CardDefinition& land)
     const CardParams& p = land.params;
     if (LegacyImmediateOutsideMill(state, land)) { return false; }
     if (LegacyFetchImmediateOn() || !ModernFetchCollapsible(state, p) || HumanPlayActive()) { return false; }
-    return DecisionUnpruned(UnprunedGate::Fetch) || ResolveProvider(state).ConsiderFetchHold(state, land);
+    return DecisionUnpruned(UnprunedGate::Fetch) || duelhook::t_land_life   // a duel: the timing model (above)
+        || ResolveProvider(state).ConsiderFetchHold(state, land);
 }
 
 // The apply's half: a modern fetch played WITH a pinned target is the crack-on-play variant above.
@@ -49031,7 +49036,7 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
         v.push_back(p.is_token); v.push_back(p.entered_this_turn); v.push_back(p.fresh_hold_exempt);
         v.push_back(p.gained_control_this_turn); v.push_back(p.marked_for_destruction); v.push_back(p.is_animated);
         v.push_back(p.animated_printed_types); v.push_back(p.temp_haste); v.push_back(p.temp_lifelink);
-        v.push_back(p.temp_double_strike); v.push_back(p.temp_vigilance); v.push_back(p.temp_evasion); v.push_back(p.skip_next_untap); v.push_back(p.etb_tap_pending); if (p.shock_refund_pending) { v.push_back(0x5C0C4); }
+        v.push_back(p.temp_double_strike); v.push_back(p.temp_vigilance); v.push_back(p.temp_evasion); v.push_back(p.skip_next_untap); v.push_back(p.etb_tap_pending);
         v.push_back(p.exile_at_end); v.push_back(p.pay_sac_eaten); v.push_back(p.mana_tap_mark); v.push_back(p.echo_resolved);
         v.push_back(p.storage_hold_this_turn); v.push_back(p.loyalty_activated_this_turn);
         v.push_back(p.colored_cast_lifegain_used_this_turn); v.push_back(p.storied_draw_used_this_turn);

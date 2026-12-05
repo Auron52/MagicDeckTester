@@ -12902,8 +12902,7 @@ inline bool LandfallTargetFoldKey(const GameState& state, const Permanent& p, st
     if (p.aura_attached_to != 0 || p.equipped_to != 0 || p.paired_with != 0)      { return false; }
     if (p.temp_power_bonus != 0 || p.temp_tough_bonus != 0)                       { return false; }
     if (p.temp_lifelink || p.temp_double_strike || p.temp_vigilance || p.temp_evasion != 0 || p.return_at_end_step
-        || p.skip_next_untap || p.etb_tap_pending || p.temp_base_set
-        || p.shock_refund_pending)                                                { return false; }
+        || p.skip_next_untap || p.etb_tap_pending || p.temp_base_set)             { return false; }
     if (!mix_doom && (p.temp_haste || p.exile_at_end || p.sac_at_end_step
                       || p.destroy_at_end_if_attacked || p.unearthed))           { return false; }
     if (p.is_animated || p.echo_resolved)                                         { return false; }
@@ -16918,30 +16917,65 @@ inline int HeldCardCount(const GameState& s, int who);   // defined below (Browb
 // ANTICIPATION (USER 2026-11-22, "Vexing Devil should act the same way"): the life compared is the opponent's life
 // LESS the damage it can see coming this turn (OpponentAnticipatedLife, shared with Browbeat), the Devil itself
 // excluded (`devil_number`: whether it attacks is what the choice decides; -1 = not on the battlefield yet).
-// DUEL: the choice belongs to the DEFENDER, the duel's other side (USER 2026-12-04, ruling 2c: "we need to let
-// Vexing Devil through as a creature in the mid to late game"). It runs in the Devil controller's state, which holds
-// only the defender's PUBLIC board (its projections, controller `opponent`) and life. The agent's concrete reading of
-// "mid to late" (an open USER question; plan 6 item 8): the defender lets the Devil through when it has a lock piece
-// or an answer to a 4/3 on its board (a Parallax Wave; a creature with power >= 3, which kills it in a block, or
-// toughness >= 5, which survives it), OR the round is >= 4, OR taking the damage would leave it at <= 8 life. It is
-// the OTHER player's choice (an opponent model, like the passive rule below), never one of the searching side's own
-// options. Only on a duel side thread with "vexing": "defender" (duelhook::t_vexing_defender); goldfish unchanged.
-inline bool DuelDefenderLetsDevilThrough(const GameState& s, int opponent, int amount)
+// DUEL: the choice belongs to the DEFENDER, the duel's other side (USER 2026-12-04, ruling 2c: "we need to let Vexing
+// Devil through as a creature in the mid to late game"). THE DEFENDER'S RULE (USER 2026-12-05, verbatim: "The general
+// rule is if you have a blocker that can kill it or removal you can spare or will go off soon. In those cases the Devil
+// should resolve." and "Well, to be fair, a 5-toughness creature that we can spare to block is decent against devil. If
+// anything it just buys a little time for us to go off, so it isn't useless."). The defender (`opponent`, seen in the
+// Devil controller's state through its projections and life) lets the Devil RESOLVE -- declines the damage -- iff:
+//  (a)  KILL BLOCKER: it controls a creature whose power >= the Devil's toughness (a block kills the Devil);
+//  (a2) SPARE WALL: it controls a creature whose toughness > the Devil's power (>= 5 against the 4/3: it blocks and
+//       lives) AND it has more creatures than the Devil's controller has OTHER creatures with power >= 3 -- "spare":
+//       one creature is left over once each of those has a blocker;
+//  (b)  SPARE REMOVAL: its creature removal outnumbers the Devil controller's OTHER creatures with power >= 3 (one is
+//       left over for the Devil). Removal = Parallax Wave fade counters on its board, plus -- its own decision only --
+//       the exile-a-nonland-permanent cards in its hand (Oblivion Ring) castable with next turn's mana;
+//  (c)  GOES OFF SOON (its own decision only): its two lock pieces (an "all permanents are enchantments" static and an
+//       "enchantments are creatures" static -- Enchanted Evening + Opalescence) are each on its battlefield or in its
+//       hand, and the ones in hand fit next turn's mana (DuelRunner.cpp DevilDefenderReasons);
+//  (L)  and, not in the USER's list but forced: taking the damage would leave it at <= 0 life.
+// Otherwise it TAKES the damage. "Next turn's mana" = its lands + its land auras' extra mana + 1 if it holds a land.
+// The REAL resolution (the state DuelRunner names in duelhook::t_devil.real) uses the defender's own reasons, read on
+// its thread before the Devil controller's turn (duelhook::t_devil: removal incl. hand, soon); every copy -- the Devil
+// controller's lookahead and forecasts -- sees the public part only (a, a2, Wave counters on projections, L): the
+// Devil's controller cannot see the defender's hand. An opponent model (the other player's choice), never one of the
+// searching side's own options. Only on a duel side thread with "vexing": "defender" (duelhook::t_vexing_defender).
+inline bool DuelDefenderLetsDevilThrough(const GameState& s, int opponent, int amount, int devil_number = -1)
 {
-    if (s.turn_number >= 4) { return true; }
-    if (s.players[static_cast<std::size_t>(opponent)].life - amount <= 8) { return true; }
+    const int devil_ctrl = 1 - opponent;
+    if (s.players[static_cast<std::size_t>(opponent)].life - amount <= 0) { return true; }   // (L)
+    int dev_pow = amount, dev_tough = 3;   // the printed 4/3 when the Devil is not on the battlefield yet
     for (const Permanent& p : s.battlefield)
     {
-        if (p.controller_index != opponent || p.card.IsLand()) { continue; }
-        if (p.card.m_name.str().rfind("Parallax Wave", 0) == 0) { return true; }
-        if (p.card.IsCreature() && (CombatPowerOf(p, s) >= 3 || LethalToughness(p, s) >= 5)) { return true; }
+        if (p.card.m_number == devil_number && p.controller_index == devil_ctrl)
+        { dev_pow = CombatPowerOf(p, s); dev_tough = LethalToughness(p, s); break; }
     }
-    return false;
+    int threats = 0, mine = 0, wave = 0;
+    bool kill = false, wall = false;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index == devil_ctrl)
+        {
+            if (p.card.m_number != devil_number && p.card.IsCreature() && CombatPowerOf(p, s) >= 3) { ++threats; }
+            continue;
+        }
+        if (p.controller_index != opponent) { continue; }
+        if (p.fade_counters > 0 && p.card.m_name.str().rfind("Parallax Wave", 0) == 0) { wave += p.fade_counters; }
+        if (!p.card.IsCreature()) { continue; }
+        ++mine;
+        if (CombatPowerOf(p, s) >= dev_tough) { kill = true; }
+        if (LethalToughness(p, s) > dev_pow) { wall = true; }
+    }
+    if (kill) { return true; }                       // (a)
+    if (wall && mine > threats) { return true; }     // (a2)
+    const bool real = duelhook::t_devil.real == &s;
+    if ((real ? duelhook::t_devil.removal : wave) > threats) { return true; }   // (b)
+    return real && duelhook::t_devil.soon;           // (c)
 }
 inline bool VexingDevilOpponentTakesDamage(const GameState& s, int controller, int opponent, int amount,
                                            int devil_number = -1)
 {
-    if (duelhook::t_vexing_defender && DuelDefenderLetsDevilThrough(s, opponent, amount)) { return false; }
+    if (duelhook::t_vexing_defender) { return !DuelDefenderLetsDevilThrough(s, opponent, amount, devil_number); }
     const bool holding = HeldCardCount(s, controller) > 0;   // staged cards count (USER 2026-11-22)
     const int  decline_at_or_below = amount + (holding ? 3 : 0);
     return OpponentAnticipatedLife(s, opponent, devil_number) > decline_at_or_below;
@@ -58196,52 +58230,13 @@ inline bool LandHasEntryPinChoice(const CardDefinition& def)
 inline bool LandShockPayPinned(const GameState& state, const CardDefinition& def)
 {
     if (def.params.etb_pay_life_to_untap <= 0 || !def.card.IsLand()) { return false; }
-    if (!state.own_death_live || !ResolveProvider(state).SearchesShockLandPay()) { return false; }
+    // DUEL (duelhook::t_land_life): both pins are enumerated, and DuelLandTimingFold (TurnSolver.cpp) keeps PAY only
+    // for a line whose actions the TAPPED entry cannot make -- the USER's timing model (2026-12-05), not a search.
+    if (!state.own_death_live || !(duelhook::t_land_life || ResolveProvider(state).SearchesShockLandPay())) { return false; }
     if (LandNonManaAbilitiesSuppressed(state)) { return false; }
     const int ctrl = state.active_player_index;
     if (GateEntersUntappedByGond(state, def, ctrl)) { return false; }
     return state.players[static_cast<std::size_t>(ctrl)].life > def.params.etb_pay_life_to_untap;
-}
-// DUEL SHOCK PAY, DECIDED BY THE LINE (duelhook::t_land_life; USER 2026-12-05, Q2: "No, we should not search that
-// choice. Instead we should leave it untapped if we can afford to within the context of the current line."). The
-// pay-vs-tapped choice is NOT a land option in a duel (neither on the hand drop nor on a fetched shock). The shock
-// enters by the engine rule (paid and untapped while the life covers it, LandWouldEnterTapped), and this marks it
-// (Permanent::shock_refund_pending) when that happened on its controller's OWN turn. At that turn's end step
-// (PerformEndStepShockRefunds) a marked shock still untapped becomes the land that entered tapped -- tapped, the life
-// given back -- and a tapped one keeps its payment. So: the line used its mana this turn => it paid; otherwise it
-// entered tapped.
-// WHY THIS IS THE ETB CHOICE (CR 614.12 / 305.7: the real choice is made as it enters; this is a modelling
-// equivalence). Every line ends its turn in a state some real ETB answer produces: a line that tapped the shock is
-// the PAY answer exactly; a line that left it untapped ends tapped with the life kept, which is the TAPPED answer
-// (the land is untapped by its controller's next untap step either way, and the opponent only sees the end-of-turn
-// board). Inside the turn the line sees 2 less life and one more untapped land than the tapped answer would give it,
-// i.e. it is never offered anything the PAY answer could not do (life is only lower; a sacrifice or a land count of
-// "untapped lands" reads the paid board, and a shock that leaves the battlefield keeps its payment). The one shape
-// that differs: a shock tapped for mana and later untapped by an effect (Arbor Elf) is refunded; the real line
-// "enter tapped, untap it, tap it" yields the same mana and the same end state. The mana payer taps a marked shock
-// after the plain sources (ManaPayment's pain band), so a line spends it only when it needs its mana.
-// OFF-TURN entries keep the existing rule (ShockPayDominatedOffTurn): the pay there is decided at entry.
-inline void MarkShockRefundPending(const GameState& state, Permanent& perm, const CardDefinition& def, int ctrl)
-{
-    if (!duelhook::t_land_life || perm.tapped || def.params.etb_pay_life_to_untap <= 0 || !def.card.IsLand()) { return; }
-    if (ctrl != state.active_player_index || t_passive_opponent_turn != 0) { return; }
-    if (LandNonManaAbilitiesSuppressed(state) || GateEntersUntappedByGond(state, def, ctrl)) { return; }   // nothing paid
-    perm.shock_refund_pending = true;
-}
-// The end-step half of MarkShockRefundPending (lockstep: GameEngine::EndStep and TurnSolver::SimulateEndAndStartNextTurn,
-// at the top of the end-step sweeps). No-op unless a flag is set (never outside a duel).
-inline void PerformEndStepShockRefunds(GameState& state)
-{
-    for (Permanent& p : state.battlefield)
-    {
-        if (!p.shock_refund_pending) { continue; }
-        p.shock_refund_pending = false;
-        if (p.tapped) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d == nullptr) { continue; }
-        p.tapped = true;
-        state.players[static_cast<std::size_t>(p.controller_index)].life += d->params.etb_pay_life_to_untap;
-    }
 }
 inline int TakeLandEntryPin(const CardDefinition& def)
 {
@@ -58660,7 +58655,6 @@ inline void EnterLand(GameState& state, const CardDefinition& def_in, int card_n
     // the permanent is created under it. < 0 = the active player -- every caller before I3's Burgeoning.
     const int ctrl = LandEntryController(state, controller);
     bool tapped;
-    bool shock_paid_natural = false;
     if (entry_tap == LandEntryTap::ForcedTapped && GateEntersUntappedByGond(state, def, ctrl))
     {
         // GOND GATE vs "put it onto the battlefield TAPPED" (Archdruid's Charm): both are replacement
@@ -58690,7 +58684,6 @@ inline void EnterLand(GameState& state, const CardDefinition& def_in, int card_n
     else
     {
         tapped = LandEntersTapped(state, def, true, ctrl);
-        shock_paid_natural = true;   // a duel shock paid here is refunded at the end step if unused (MarkShockRefundPending)
     }
     // The land-entry pin (colour / pay) for THIS entry, taken before anything below can enter another land.
     const int entry_pin = TakeLandEntryPin(def_in);
@@ -58722,7 +58715,6 @@ inline void EnterLand(GameState& state, const CardDefinition& def_in, int card_n
     perm.owner_index       = ctrl;
     perm.entered_this_turn = true;
     perm.tapped            = tapped;
-    if (shock_paid_natural) { MarkShockRefundPending(state, perm, def, ctrl); }
     if (def.params.enters_tapped_with_depletion > 0)
     {
         Counter dep;
@@ -59768,7 +59760,8 @@ inline void FireScryWatchers(GameState& state)
 // Shared by the real engine (AIEngine) and the rollout (TurnSolver/ApplyPlanDirect) so both fetch
 // alike.
 inline void PerformFetch(GameState& state, int controller_index,
-                         const CardParams& fetch_pp, const std::string& target_name = "")
+                         const CardParams& fetch_pp, const std::string& target_name = "",
+                         LandEntryTap fetched_entry = LandEntryTap::Natural)
 {
     // CR 603.3: a put permanent's draw triggers wait for this search's "then shuffle" (SearchPutTriggerScope).
     SearchPutTriggerScope trigger_scope(state);
@@ -59812,7 +59805,7 @@ inline void PerformFetch(GameState& state, int controller_index,
     ap.library.erase(ap.library.begin() + idx);
     const CardDefinition* def = CardDatabase::Instance().LookupCached(lc);
     DeferredLandLooks looks;   // a fetched look-land surveils AFTER the shuffle (F1, see DeferredLandLooks)
-    if (def) { EnterLand(state, *def, lc.m_number, false, true, LandEntryTap::Natural, -1, &looks); }
+    if (def) { EnterLand(state, *def, lc.m_number, false, true, fetched_entry, -1, &looks); }
     else
     {
         // Unknown card: still put it onto the battlefield as a plain untapped land.
@@ -63829,7 +63822,6 @@ inline std::string RemovalSelfTargetFoldKey(const GameState& s, const Permanent&
         | (p.temp_base_set ? 268435456 : 0));               // Allosaurus Shepherd's until-EOT base set
     if (p.AttacksThisTurn() != 0) { k += "|atk"; add(p.AttacksThisTurn()); }   // Moraug's attack count (gated)
     if (p.return_at_end_step) { k += "|ret"; }   // Ilharg put body: returns to hand at end step (gated)
-    if (p.shock_refund_pending) { k += "|srp"; }   // a duel's line-decided shock pay (gated; never outside a duel)
     if (p.enduring_noncreature) { k += "|encr"; }   // Enduring Innocence's noncreature return (gated)
     if (p.chosen_player >= 0) { k += "|cp"; add(p.chosen_player); }   // Stuffy Doll's chosen player (gated)
     if (p.temp_vigilance) { k += "|vig"; }   // End-Raze Forerunners' until-EOT vigilance (gated)
