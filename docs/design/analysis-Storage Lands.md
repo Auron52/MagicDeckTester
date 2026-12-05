@@ -135,6 +135,12 @@ routing table.
   behind a flag for the A/B. USER answer (2026-11-29): "I would probably hard prune it if it doesn't match the
   situation I outlined. In goldfishing the opponent's creatures don't do much, so they only matter if they can be wiped
   out quickly before Emrakul lands." -> the HARD PRUNE ships as the default (USER-sanctioned lossy provider prune).
+- Drop of Honey thresholds (2026-12-05), on "switch to _LOOSE (3 opposing creatures / cleared by turn 6)?": "Alright
+  that seems fine if it measures well." -> held-out A/B (seeds 85001/86001, build/scratch/sl_loose_ho) decides; the
+  default flips to LOOSE if it is net <= 0 there.
+- Drop of Honey payer (2026-12-05), on "only an idle renewable {G} source, or any source (_ANYSRC)?": "I would not
+  waste storage land mana on it in most cases. But yes, a land that we can afford to tap." -> the shipped idle
+  renewable {G} rule CONFIRMED; _ANYSRC deleted.
 
 - **D1 -- storage "remove ANY NUMBER": RESOLVED by the USER 2026-11-29** (*"allow partial bursting just for wasted
   mana and only 1 storage land ... tap the ones that waste the least charging"*). Built on wip/storage-lands-burst

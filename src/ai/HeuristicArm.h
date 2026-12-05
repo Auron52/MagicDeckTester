@@ -1027,7 +1027,6 @@ enum Slot : int
     STORAGELANDS_DROP_LAST,   // MTG_STORAGELANDS_DROP_LAST   ...the budget-staged form: a Drop plan outside the situation is MOVE-ORDERED LAST (PlanMoveOrderBack), nothing refused. DEFAULT OFF, A/B arm (only read with the prune off)
     STORAGELANDS_DROP_LOOSE,  // MTG_STORAGELANDS_DROP_LOOSE  ...threshold variant: up to 3 opposing creatures, cleared by turn 6 (default 2 / turn 5). DEFAULT OFF, A/B arm
     STORAGELANDS_DROP_STRICT, // MTG_STORAGELANDS_DROP_STRICT ...threshold variant: 1 opposing creature, cleared by turn 4. DEFAULT OFF, A/B arm
-    STORAGELANDS_DROP_ANYSRC, // MTG_STORAGELANDS_DROP_ANYSRC ...threshold variant: "the mana is not wanted elsewhere" without the idle-renewable-source half (any {G} source). DEFAULT OFF, A/B arm
     STORAGELANDS_BUCKET_DISCARD,// MTG_STORAGELANDS_BUCKET_DISCARD  Storage Lands Task 2: the USER-approved (amended 2026-11-29) cleanup-discard buckets (StorageLandsProvider::CleanupDiscardCandidates). DEFAULT ON; =0 -> the generic max-MV ranking
     STORAGELANDS_LATE5,       // MTG_STORAGELANDS_LATE5       ...variant of the shared "late / nearing the win" predicate: the kept card comes into use on turn >= 5 (default >= 4). DEFAULT OFF, A/B arm
     ONEDROPBURN_ORDER,        // MTG_ONEDROPBURN_ORDER  1 Drop Burn: the USER's cast order (approved 2026-11-18; one card per rank, OneDropBurnProvider::CastOrderRank) + the USER's main-2 rule (Needle Drop / Skewer after combat-only damage, then only the card Needle Drop drew) + Lavamancer / Canyon main-1 rules. The default lives at the reader (OneDropBurnOrderEnabled, DecisionProviders.cpp); =0 / =1 force it
@@ -2171,7 +2170,6 @@ inline const char* Name(int slot)
         "MTG_STORAGELANDS_DROP_LAST",
         "MTG_STORAGELANDS_DROP_LOOSE",
         "MTG_STORAGELANDS_DROP_STRICT",
-        "MTG_STORAGELANDS_DROP_ANYSRC",
         "MTG_STORAGELANDS_BUCKET_DISCARD",
         "MTG_STORAGELANDS_LATE5",
         "MTG_ONEDROPBURN_ORDER",

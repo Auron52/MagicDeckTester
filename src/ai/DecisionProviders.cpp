@@ -21431,10 +21431,12 @@ std::vector<int> BreachingDragonstormProvider::CleanupDiscardCandidates(
 //   (4) "we aren't spend[ing] the mana for anything else": the plan casts no other spell with a mana cost, and Drop's {G}
 //       can come from an IDLE RENEWABLE source -- an untapped land of ours making {G} that is not a storage battery
 //       (tapping it forgoes a counter: in this deck that IS the other use of the mana), not a depletion land and not a
-//       mining land (both spend a counter) -- or from the plan's own untapped land drop.
+//       mining land (both spend a counter) -- or from the plan's own untapped land drop. USER 2026-12-05,
+//       confirming this half: "I would not waste storage land mana on it in most cases. But yes, a land that we can
+//       afford to tap." (The any-{G}-source arm _ANYSRC was deleted on that ruling.)
 //   (1)-(3) are the STATE half, read at CollectActions (OffersCastNow: search, rollouts, d0 and re-solves alike); (4) is
 //   the PLAN half, read on every plan enumeration (PlanListAdmit). Variants (heurarm, DEFAULT OFF): _LOOSE 3 creatures /
-//   turn 6, _STRICT 1 / turn 4, _ANYSRC drops (4)'s source half. _LAST (with the prune OFF) is the budget-staged ORDER:
+//   turn 6, _STRICT 1 / turn 4. _LAST (with the prune OFF) is the budget-staged ORDER:
 //   the same plans move-ordered last, nothing refused.
 static bool SlIsDrop(const CardDefinition* d) { return d != nullptr && d->params.upkeep_destroy_least_power_creature; }
 
@@ -21460,11 +21462,9 @@ StorageLandsProvider::DropSituation StorageLandsProvider::DropThresholds()
 {
     static const bool loose_env  = EnvOn("MTG_STORAGELANDS_DROP_LOOSE");    // DEFAULT OFF (threshold arm)
     static const bool strict_env = EnvOn("MTG_STORAGELANDS_DROP_STRICT");   // DEFAULT OFF (threshold arm)
-    static const bool anysrc_env = EnvOn("MTG_STORAGELANDS_DROP_ANYSRC");   // DEFAULT OFF (threshold arm)
     DropSituation t;
     if (heurarm::Flag(heurarm::STORAGELANDS_DROP_LOOSE, loose_env))        { t.max_opp = 3; t.clear_by = 6; }
     else if (heurarm::Flag(heurarm::STORAGELANDS_DROP_STRICT, strict_env)) { t.max_opp = 1; t.clear_by = 4; }
-    t.any_source = heurarm::Flag(heurarm::STORAGELANDS_DROP_ANYSRC, anysrc_env);
     return t;
 }
 
@@ -21510,7 +21510,6 @@ bool StorageLandsProvider::DropPlanFits(const GameState& s, int controller, cons
     // spell before it knew whether the plan held a Drop, so with a Drop in hand every casting plan was refused).
     if (drops == 0) { return true; }
     if (other_paid || drops > 1) { return false; }   // the mana goes to another spell (a second Drop is one)
-    if (DropThresholds().any_source) { return true; }
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != controller || p.tapped || p.def_absent || !p.card.IsLand()) { continue; }

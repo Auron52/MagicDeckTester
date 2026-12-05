@@ -5678,11 +5678,11 @@ public:
     //     creatures, and they can all die to Drop's one-per-upkeep before Emrakul can land); PlanListAdmit the PLAN half
     //     ("the mana is not wanted elsewhere": no other paid spell in the plan, and an idle renewable {G} source).
     //     MTG_STORAGELANDS_DROP_LAST (DEFAULT OFF, read only with the prune off): the budget-staged form -- such plans are
-    //     move-ordered LAST (PlanMoveOrderBack), nothing refused. Threshold arms _LOOSE / _STRICT / _ANYSRC.
+    //     move-ordered LAST (PlanMoveOrderBack), nothing refused. Threshold arms _LOOSE / _STRICT.
     //   TASK 2, cleanup discard -- MTG_STORAGELANDS_BUCKET_DISCARD (heurarm, DEFAULT ON): the amended 5i buckets, ONE index
     //     per consultation through CleanupDiscardRankingWithOrder; re-ranked per shed (not prefix-stable).
     // Human play and the unpruned audit see every option.
-    struct DropSituation { int max_opp = 2; int clear_by = 5; bool any_source = false; };
+    struct DropSituation { int max_opp = 2; int clear_by = 5; };
     static DropSituation DropThresholds();
     // The STATE half for a Drop cast on `turn` (the current turn; the discard rule asks it for next turn).
     static bool DropStateFits(const GameState& s, int controller, int turn);

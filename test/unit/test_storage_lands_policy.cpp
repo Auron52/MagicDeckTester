@@ -145,8 +145,6 @@ TEST_CASE("Drop of Honey: the plan half -- no other paid spell, and an idle rene
     SpSpawn(g, 1);
     SpPut(g, "Hickory Woodlot", 22);                              // a depletion land spends a counter
     CHECK_FALSE(StorageLandsProvider::DropPlanFits(g, 0, drop_only, nullptr));
-    SpArm any(heurarm::STORAGELANDS_DROP_ANYSRC, 1);
-    CHECK(StorageLandsProvider::DropPlanFits(g, 0, drop_only, nullptr));
 }
 
 TEST_CASE("Drop of Honey: PlanListAdmit drops exactly the Drop plans outside the situation")
