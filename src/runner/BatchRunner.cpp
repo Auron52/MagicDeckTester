@@ -248,8 +248,10 @@ struct Job
         bool             a_respond = true, b_respond = true;     // "respond" / "a_" / "b_": "on" | "off" (default on)
         bool             a_develop = true, b_develop = true;   // "develop" / "a_" / "b_": "on" | "off" (default on)
         int              develop_turns = 3;                      // "develop_turns"
+        int              fov_window_turns = duel::kFovTurnsDefault;   // "fov_window_turns" (the FoV window forecast)
         bool             a_develop_alt = true, b_develop_alt = true;   // "develop_alt" / "a_" / "b_" (default on)
         bool             a_pitch_res = false, b_pitch_res = false;     // "pitch_res" / "a_" / "b_" (default off)
+        bool             a_fov_race = false, b_fov_race = false;       // "fov_ties" race / full / "a_" / "b_"
         int              a_fetch = 3, b_fetch = 3;   // "ruled" | "searched" | "top1" | "basic"
         int              a_ee_tutor = 0, b_ee_tutor = 0;   // "off" | "after" | "ahead" (WP14a)
         bool             a_ee_cast = false, b_ee_cast = false;   // "generic" | "draft" (WP14a)
@@ -1246,6 +1248,7 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         two("develop", "on", "off", "on", ds.a_develop, ds.b_develop);
         two("develop_alt", "on", "off", "on", ds.a_develop_alt, ds.b_develop_alt);
         two("pitch_res", "on", "off", "off", ds.a_pitch_res, ds.b_pitch_res);
+        two("fov_ties", "race", "full", "full", ds.a_fov_race, ds.b_fov_race);
         {
             // DUEL PROVIDER (duel-provider.md B.1 / B.3; WP11): each side's duel class, constructed with the OPPONENT
             // PROFILE derived from the other side's decklist. Side A's goldfish provider honours MTG_PROVIDER_DECK (the
@@ -1296,6 +1299,9 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         ds.develop_turns = dj.value("develop_turns", 3);
         if (ds.develop_turns < 1 || ds.develop_turns > 10)
         { throw std::runtime_error("manifest job \"" + j.name + "\": duel develop_turns must be 1..10"); }
+        ds.fov_window_turns = dj.value("fov_window_turns", duel::kFovTurnsDefault);
+        if (ds.fov_window_turns < 1 || ds.fov_window_turns > 10)
+        { throw std::runtime_error("manifest job \"" + j.name + "\": duel fov_window_turns must be 1..10"); }
         if (j.max_turns == 8 && !jspec.contains("max_turns")) { j.max_turns = 15; }   // the duel's horizon (plan 3.7)
         j.duel = std::move(ds);
     }
@@ -2889,8 +2895,10 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.a.respond = ds.a_respond;
                     dc.a.develop = ds.a_develop;
                     dc.a.develop_turns = ds.develop_turns;
+                    dc.a.fov_turns = ds.fov_window_turns;
                     dc.a.develop_alt = ds.a_develop_alt;
                     dc.a.pitch_res = ds.a_pitch_res;
+                    dc.a.fov_race_ties = ds.a_fov_race;
                     dc.a.turn_budget_ms = ds.a_turn_budget_ms;
                     dc.a.arm = job.arm;
                     dc.a.flags = job.flags;
@@ -2924,8 +2932,10 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.b.respond = ds.b_respond;
                     dc.b.develop = ds.b_develop;
                     dc.b.develop_turns = ds.develop_turns;
+                    dc.b.fov_turns = ds.fov_window_turns;
                     dc.b.develop_alt = ds.b_develop_alt;
                     dc.b.pitch_res = ds.b_pitch_res;
+                    dc.b.fov_race_ties = ds.b_fov_race;
                     dc.b.turn_budget_ms = ds.b_turn_budget_ms;
                     dc.b.starting_life = job.starting_life;
                     dc.b.provider = ds.b_prov;

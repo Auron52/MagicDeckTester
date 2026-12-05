@@ -1114,7 +1114,7 @@ int FovCandidateBound(const std::vector<std::vector<int>>& classes, int max_targ
 FovSearchResult SearchFovTargets(const GameState& s, const std::vector<std::vector<int>>& classes, int max_targets,
                                  bool unlimited, std::uint64_t seed,
                                  const std::function<int(GameState& probe, std::size_t cand)>& cont,
-                                 const FovScorer& score)
+                                 const FovScorer& score, bool race_ties)
 {
     FovSearchResult out;
     const int me = s.active_player_index;
@@ -1201,13 +1201,21 @@ FovSearchResult SearchFovTargets(const GameState& s, const std::vector<std::vect
     {
         if (done[i] && sc[static_cast<std::size_t>(out.best)] < sc[i]) { out.best = static_cast<int>(i); }
     }
+    // RACE TIES: the best cast is the full order's best, so it also has the best race keys of every cast; when those
+    // equal pass's, no cast improves the race and the tie keeps pass.
+    if (race_ties && out.best != 0 && !sc[0].RaceLess(sc[static_cast<std::size_t>(out.best)]))
+    {
+        out.demoted = out.best;
+        out.best = 0;
+    }
     out.best_score = sc[static_cast<std::size_t>(out.best)];
     out.pass_score = sc[0];
     return out;
 }
 
 FovSearchResult SearchFovCycle(const GameState& s, const CardDefinition& cycled, std::uint64_t seed, int max_targets,
-                               bool every_permanent_enchantment, bool unlimited, const FovScorer& score)
+                               bool every_permanent_enchantment, bool unlimited, const FovScorer& score,
+                               bool race_ties)
 {
     const int me = s.active_player_index;
     const std::vector<std::vector<int>> classes = FovTargetClasses(s, every_permanent_enchantment, {});
@@ -1240,7 +1248,7 @@ FovSearchResult SearchFovCycle(const GameState& s, const CardDefinition& cycled,
         return resume;
     };
     RevealLogPause pause;
-    return SearchFovTargets(s, classes, max_targets, unlimited, seed ^ 0xF0F0C1C1Eull, cont, score);
+    return SearchFovTargets(s, classes, max_targets, unlimited, seed ^ 0xF0F0C1C1Eull, cont, score, race_ties);
 }
 
 std::vector<int> SearchFov(const GameState& s, const CardDefinition& cycled, std::uint64_t seed, int max_targets,
@@ -1253,7 +1261,8 @@ std::vector<int> SearchFov(const GameState& s, const CardDefinition& cycled, std
 
 FovSearchResult SearchFovCombat(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
                                 int wave_left, Blocks mode, bool unlimited, const BlockPrune* prune,
-                                bool every_permanent_enchantment, std::uint64_t seed, const FovScorer& score)
+                                bool every_permanent_enchantment, std::uint64_t seed, const FovScorer& score,
+                                bool race_ties)
 {
     std::vector<int> nums;
     for (int i : atk_idx) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
@@ -1294,7 +1303,7 @@ FovSearchResult SearchFovCombat(const GameState& s, const std::vector<int>& atk_
         }
         return static_cast<int>(GameEngine::ResumeAt::Main2);
     };
-    return SearchFovTargets(s, classes, 2, unlimited, seed, cont, score);
+    return SearchFovTargets(s, classes, 2, unlimited, seed, cont, score, race_ties);
 }
 
 SacChoice SearchAnnihilator(const GameState& s, const std::vector<int>& atk_idx, int declared_n, int n,

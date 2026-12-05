@@ -223,7 +223,7 @@ std::vector<LeafWave> RespLeafWaves(const GameState& s, const RespCtx& r)
 }
 
 // FovForecast (defined below, after the forecast's capture hook): the window scorer -- X's state `probe` played forward
-// by a copy of X's engine (the rest of its current turn from `resume`, then kFovTurns turns), scored from Y's side.
+// by a copy of X's engine (the rest of its current turn from `resume`, then fov_turns turns), scored from Y's side.
 FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast);
 // The searched pitch (SearchPitch) for Y's state `st` and candidates, memoised per turn in r.pitch_memo.
 int FovPitch(RespCtx& r, const GameState& st, const std::vector<int>& cands);
@@ -287,15 +287,18 @@ std::uint64_t FovSeed(const RespCtx& r, const GameState& s, int window, std::uin
 // FORECAST PRICING (duel-fov-audit.md section 7.3; a budget RE-PRICING, inert at unlimited budget). A window is ONE
 // decision of Y, so it is priced at Y's own decision budget B (SideConfig::PlayBudgetMs, 100 in the duel): B is split
 // evenly over the searched plies the window's forecasts play -- at most `fc_n` candidates (FovCandidateBound) times
-// 2 * kFovTurns plies -- and each forecast engine searches every decision of its ply with that share, never more than
+// 2 * fov_turns plies -- and each forecast engine searches every decision of its ply with that share, never more than
 // its side's model budget (budget_ms, what every other forecast uses) and never less than 1 virtual ms. Every candidate
 // is still scored; a larger B buys each forecast more search, up to the model budget; at an unlimited B (budget_ms 0)
 // the forecasts run at the model budget, exactly the scorer without the price.
 int FovForecastMs(const RespCtx& r, int model_ms)
 {
+    // DIAGNOSTIC (MTG_FOV_FC_MS=<ms>, root-cause probes only): every forecast decision at this many virtual ms.
+    static const int s_fc_ms = [] { const char* v = std::getenv("MTG_FOV_FC_MS"); return v != nullptr ? std::atoi(v) : 0; }();
+    if (s_fc_ms > 0) { return s_fc_ms; }
     const int b = r.y_cfg->PlayBudgetMs();
     if (r.unlimited || b <= 0 || r.fc_n <= 0) { return model_ms; }
-    const int share = std::max(1, b / (r.fc_n * 2 * kFovTurns));
+    const int share = std::max(1, b / (r.fc_n * 2 * r.y_cfg->fov_turns));
     return model_ms > 0 ? std::min(model_ms, share) : share;
 }
 
@@ -304,6 +307,16 @@ FovScorer ScorerFor(RespCtx& r)
     if (r.x_cfg == nullptr || !r.x_ai || r.y_cfg == nullptr || !r.y_ai || !r.y_st || r.x_given == nullptr)
     { return &FovLeafScore; }
     return [&r](GameState& probe, int resume, bool cast) { return FovForecast(r, probe, resume, cast); };
+}
+
+// The window's tie rule (SideConfig::fov_race_ties; SearchFovTargets' RACE TIES).
+bool RaceTies(const RespCtx& r) { return r.y_cfg != nullptr && r.y_cfg->fov_race_ties; }
+
+std::string KeysOf(const FovScore& f)
+{
+    return std::to_string(f.outcome) + "/" + std::to_string(f.won) + "/" + std::to_string(f.leaf.tier) + "/"
+         + std::to_string(f.leaf.clock) + "/" + std::to_string(f.leaf.clock2) + "/" + std::to_string(f.leaf.board) + "/"
+         + std::to_string(f.leaf.life);
 }
 
 // Y casts the Force: X's targets destroyed in X's real state (dies triggers fire), Y's resources updated.
@@ -326,7 +339,7 @@ void CastFov(GameState& s, RespCtx& r, const FovSearchResult& fr, bool pitched, 
                           + " scored=" + std::to_string(fr.scored) + " leaf " + std::to_string(fr.pass_score.leaf.tier)
                           + "/" + std::to_string(fr.pass_score.leaf.clock) + "->"
                           + std::to_string(fr.best_score.leaf.tier) + "/" + std::to_string(fr.best_score.leaf.clock)
-                          + "]");
+                          + " keys " + KeysOf(fr.pass_score) + "->" + KeysOf(fr.best_score) + "]");
     }
 }
 
@@ -353,6 +366,13 @@ void NoteFovWindow(RespCtx& r, const FovSearchResult& fr, int window, const FovC
     {
         r.lines.push_back(std::string("force of vigor window at ") + kFovWindowName[window] + ": pass [cands="
                           + std::to_string(fr.cands.size()) + " scored=" + std::to_string(fr.scored) + "]");
+    }
+    if (r.log && fr.demoted != 0)
+    {
+        // RACE TIES kept pass: the full order's best cast was equal to pass on the race keys.
+        r.lines.push_back(std::string("force of vigor race tie at ") + kFovWindowName[window] + ": pass kept over "
+                          + std::to_string(fr.cands[static_cast<std::size_t>(fr.demoted)].size()) + "-target cast [keys "
+                          + KeysOf(fr.pass_score) + " vs cast below the race keys]");
     }
 }
 
@@ -385,7 +405,7 @@ bool CombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, 
             r->win_seed = FovSeed(*r, s, 1, 0);
             r->fc_n = FovCandidateBound(FovTargetClasses(s, ee, nums), 2, b.unlimited);
             const FovSearchResult fr = SearchFovCombat(s, atk_idx, exalted_bonus, declared_n, wave_left, b.mode,
-                                                       b.unlimited, &b.prune, ee, r->win_seed, ScorerFor(*r));
+                                                       b.unlimited, &b.prune, ee, r->win_seed, ScorerFor(*r), RaceTies(*r));
             NoteFovWindow(*r, fr, 1, m);
             if (fr.best != 0)
             {
@@ -602,7 +622,7 @@ bool CycleResponse(GameState& s, const CardDefinition& cycled)
     const FovCpuMark m(*r);
     r->win_seed = seed;
     r->fc_n = FovCandidateBound(classes, 2, r->unlimited);
-    const FovSearchResult fr = SearchFovCycle(s, cycled, seed, 2, ee, r->unlimited, ScorerFor(*r));
+    const FovSearchResult fr = SearchFovCycle(s, cycled, seed, 2, ee, r->unlimited, ScorerFor(*r), RaceTies(*r));
     NoteFovWindow(*r, fr, 0, m);
     if (fr.best == 0) { return false; }
     CastFov(s, *r, fr, pitched, 0);
@@ -624,7 +644,8 @@ bool EndStepResponse(GameState& s)
     r->win_seed = FovSeed(*r, s, 2, 0);
     r->fc_n = FovCandidateBound(classes, 2, r->unlimited);
     const FovSearchResult fr = SearchFovTargets(s, classes, 2, r->unlimited, r->win_seed,
-                                                [resume](GameState&, std::size_t) { return resume; }, ScorerFor(*r));
+                                                [resume](GameState&, std::size_t) { return resume; }, ScorerFor(*r),
+                                                RaceTies(*r));
     NoteFovWindow(*r, fr, 2, m);
     if (fr.best == 0) { return false; }
     CastFov(s, *r, fr, pitched, 2);
@@ -1167,13 +1188,28 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
 //   2. Y pays for the candidate on a copy of Y's state as of X's turn start (r.y_st), by the real ApplyResponses: the
 //      Wave counters and the Forces of this turn so far, plus this Force when `cast` (its mana, or the pitch -- chosen
 //      by the same searched pitch as the real one, FovPitch), then X's turn's effects are applied (Diff / Apply);
-//   3. Y's next kFovTurns turns by Y's engine copy (r.y_ai), with X's turn between them; Y's library is shuffled with
+//   3. Y's next fov_turns turns by Y's engine copy (r.y_ai), with X's turn between them; Y's library is shuffled with
 //      the window's seed (common random numbers; Y's hand is its own and stays known);
 //   4. read from Y's state as SearchPitch reads it: alive, won (earlier better), DefenderLeaf from Y's side, resources.
 // Combats inside the forecast block by the rule (CaptureHook); no response windows run inside it (as every forecast).
+// DIAGNOSTIC (MTG_FOV_DUMP=1, log only; play unchanged): one line per forecast ply -- the side's battlefield, hand,
+// graveyard / exile sizes and both life totals -- so a window's scores can be traced to what each forecast played.
+void FovDump(const RespCtx& r, const char* tag, const GameState& s, int me)
+{
+    std::string bf, hand;
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index == me) { bf += (bf.empty() ? "" : ",") + p.card.m_name.str() + (p.tapped ? "(T)" : ""); } }
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand) { hand += (hand.empty() ? "" : ",") + c.m_name.str(); }
+    const Player& m = s.players[static_cast<std::size_t>(me)];
+    const Player& o = s.players[static_cast<std::size_t>(1 - me)];
+    std::fprintf(stderr, "[fov-dump] job=%s gi=%d %s turn=%d life=%d/%d gy=%zu lib=%zu bf=[%s] hand=[%s]\n", r.job, r.gi, tag,
+                 s.turn_number, m.life, o.life, m.graveyard.size(), m.library.size(), bf.c_str(), hand.c_str());
+}
+
 FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast)
 {
     FovScore out;
+    static const bool s_dump = EnvOn("MTG_FOV_DUMP");
     const SideConfig& xc = *r.x_cfg;
     const SideConfig& yc = *r.y_cfg;
     const int gi = r.gi;
@@ -1188,7 +1224,8 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast)
     }
     // Each side's forecast engine searches at the window's price (FovForecastMs) of its model budget (budget_ms).
     const int x_ms = FovForecastMs(r, xc.budget_ms), y_ms = FovForecastMs(r, yc.budget_ms);
-    constexpr int kPlies = 2 * kFovTurns;   // the rest of X's turn, then Y, X, ..., Y
+    const int kTurns = std::max(1, yc.fov_turns);   // Y's turns in the forecast (manifest "fov_window_turns")
+    const int kPlies = 2 * kTurns;   // the rest of X's turn, then Y, X, ..., Y
     GameState xs = probe;
     Given xg = *r.x_given;
     std::optional<GameState> ys;
@@ -1234,6 +1271,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast)
         msgs = Diff(xs, xg, xc.channel);
         xv = Snapshot(xs);
         x_after(0);
+        if (s_dump) { FovDump(r, cast ? "cast x0" : "pass x0", xs, 0); }
         xcpu += ThisThreadCpuUs() - c0;
     });
     fy.Run([&]
@@ -1257,7 +1295,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast)
         ctrlblock::SetDuelBlockHook(&*ys, &CaptureHook, &ycap);
         ycpu += ThisThreadCpuUs() - c0;
     });
-    for (int k = 0; k < kFovTurns && !stop; ++k)
+    for (int k = 0; k < kTurns && !stop; ++k)
     {
         fy.Run([&]
         {
@@ -1270,10 +1308,11 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast)
             yv = Snapshot(*ys);
             if (SideLost(*ys)) { y_lost = 1; }
             else if (OpponentHasLost(*ys)) { won = kPlies - (2 * k + 1); }
+            if (s_dump) { FovDump(r, k == 0 ? "y1" : k == 1 ? "y2" : "y3+", *ys, 0); }
             stop = stop || y_lost != 0 || won != 0 || gamework::Abandoned();
             ycpu += ThisThreadCpuUs() - c0;
         });
-        if (stop || k + 1 == kFovTurns) { break; }
+        if (stop || k + 1 == kTurns) { break; }
         fx.Run([&]
         {
             const long long c0 = ThisThreadCpuUs();
@@ -1285,6 +1324,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast)
             msgs = Diff(xs, xg, xc.channel);
             xv = Snapshot(xs);
             x_after(2 * k + 2);
+            if (s_dump) { FovDump(r, k == 0 ? "x1" : k == 1 ? "x2" : "x3+", xs, 0); }
             xcpu += ThisThreadCpuUs() - c0;
         });
         if (stop) { break; }
@@ -1319,6 +1359,10 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast)
     });
     out.outcome = y_lost != 0 ? 0 : (won != 0 ? 2 : 1);
     out.won = won;
+    if (s_dump)
+    {
+        std::fprintf(stderr, "[fov-dump] job=%s gi=%d keys=%s x_ms=%d y_ms=%d\n", r.job, r.gi, KeysOf(out).c_str(), x_ms, y_ms);
+    }
     r.fov_cpu_us += xcpu + ycpu;
     r.fov_cpu_x_us += xcpu;
     r.fov_cpu_y_us += ycpu;
@@ -1333,7 +1377,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast)
 // a loss lowest, a win highest (earlier better), else DefenderLeaf from Y's side. Ties go to the earlier candidate
 // (cheapest first). Complete over the candidates at every budget; each continuation's search runs at Y's own budget.
 constexpr int kPitchTurns = 2;
-static_assert(kPitchTurns == kFovTurns, "the window scorer and the pitch search read the same horizon");
+static_assert(kPitchTurns == kFovTurnsDefault, "the window scorer's default horizon is the pitch search's");
 // SearchPitch's resources key (pitch_res): the mana value of Y's nonland permanents plus the cards in Y's hand.
 long long PitchRes(const GameState& g)
 {
