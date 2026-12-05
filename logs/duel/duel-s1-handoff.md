@@ -18,19 +18,20 @@
 * Smoke `build/scratch/duel/s9/smoke` (36 duels): FoV cycle hook fires on the real state (6 casts / 15 Cyclone RW
   duels), pitch search ran (1-3 names); forecast cost 4.2 s/duel (EE side) and 6.5 s/duel (opponent side).
 
-## RUNNING
-* exp5: loop PID 1115287 (`build/scratch/duel/exp5_loop.sh`, holds BOX.lock), markers `build/scratch/duel/exp5/DONE` /
-  `STOPPED`, log `exp5/loop.log`, 8,000 jobs (R0 / RW / RD / RDW / RL0D x 16 decks x 100). Started 01:54 UTC.
+## exp5 DONE 05:46 UTC (b52b1543f): R0 29.2 / RW 37.4 / RD 31.8 / RDW 43.1 / RL0D 30.1 (16 decks); RDW 47.0 over
+## 12 creature decks; R0 = exp4 R 1600/1600; results section 9, table logs/duel/exp5-summary.md. Nothing running.
 
 ## NEXT, in order
-1. When exp5 is DONE: merge segments if >1 iteration (`scripts/duel_merge_segments.py build/scratch/duel/exp5 iter1
+1. (DONE b52b1543f) When exp5 is DONE: merge segments if >1 iteration (`scripts/duel_merge_segments.py build/scratch/duel/exp5 iter1
    ...`), then `python3 logs/duel/lossrc/exp5_summary.py build/scratch/duel/exp5/batch.err
    build/scratch/duel/exp4/batch.err`; R0 must equal exp4 R on all 1,600 (identity). Write the numbers into results
    section 9 + section 0 (EE vs the anchor, keep-table asymmetry next to every anchor number); push.
 2. USER questions (with numbers): develop default (opponent model, OFF), respond default (taken ON), block prune
    (exp4: -0.3 pp, no CPU gain -> recommend OFF), Devil thresholds (agent's), land-life tie order (life-free first?
    lossless ordering; spirits shows a basic can cost a colour, so not obviously better -- the leaf is the real fix).
-3. Rebase onto origin/feature/control-mode when the control v5 integration is pushed (still f3c55aa62 at 01:55 UTC),
+3. Rebase onto origin/feature/control-mode when the control v5 integration is pushed (at 05:50 UTC it is ab878b71f:
+   control-scoring 5.6.1 + ctrl_block keyword audit / rampage fix, which changes blocking -- NOT rebased, not clearly
+   the v5 integration; ask the parent),
    at a clean point (no build in this tree), then re-gate.
 
 # Duel S1 handoff -- EIGHTH agent (2026-12-05 ~00:30 UTC, stopping at the parent's request, ~280K context). Read this
