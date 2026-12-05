@@ -58,11 +58,17 @@ Corrected holdout **221000–225999** stayed **63→63** with identical
 counted signatures, zero gaps, and byte-identical shipped play.
 Reports:
 `logs/mana_oracle/codex-wf-skerry-marker-holdout-{off,on}-20261205/report.md`.
-The corrected pooled gate is running at
-`build/scratch/wf-skerry-marker-both.out`; after it passes, do the
-queue-head rebase, Release build, standalone smoke, GT and reference
-checks, then land. Windows CI run `47492702574` for the previously
-landed Worldfire commit passed. First pooled log:
+The corrected source-matched PGO pooled gate finished **723 jobs /
+200592 games** in **20m22s** of batch wall: smoke **275/275**,
+scenarios **700/700**, strict replay **1042** references with zero
+drift/gap/contract failure, and regression **426 passed, 22 known
+FAIL, zero new**. All 22 FAIL lines are byte-identical to the
+pre-change `wf-prebrain-order-both.out` gate. `test/check_gt_logs.py`
+found **1607** consistent logs, none stale or missing. Log:
+`build/scratch/wf-skerry-marker-both.out`. Next: queue-head rebase,
+target-limited Release build, standalone smoke, GT and all-worktree
+reference checks, then land. Windows CI run `47492702574` for the
+previously landed Worldfire commit passed. First pooled log:
 `build/scratch/wf-skerry-order-both.out`.
 
 **Fresh post-Ponder/Rift Worldfire block (2026-12-05):**
