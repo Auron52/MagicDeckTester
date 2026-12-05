@@ -469,6 +469,66 @@ classifies outcomes (stage 3), and the review tool spends this compute on the re
 chosen per review so that the gap being judged is larger than its uncertainty. Start with K = 50 and raise it only
 where two options overlap.
 
+### 6.3b Deeper-than-play rollout and the luck check
+
+The USER (2026-12-05, verbatim):
+
+> "One thing we could also do for such mismatches is to actually roll out a more detailed future set of
+> possibilties than the engine did. In this situation we have the ability to sink more effort into determining which
+> lines are good, so we might find we just were unlucky with the futures we tested."
+
+**The DEEP ROLLOUT.** For a mismatch, the review re-evaluates the contested decisions with far more effort than play
+spent on them. It uses three levers:
+
+* many more non-clairvoyant futures (a larger K);
+* a larger search budget or depth inside each continuation (up to the repo's `--depth 8 --budget-ms 0` recovery
+  standard);
+* longer forecasts (`develop_turns` beyond play's 3).
+
+It ESCALATES until each option's estimate is tight enough to rank the options. It is applied to every contested
+choice: the user's move, the search's move, and the frozen opponent's choice that verdict 3 rests on.
+
+**Still non-clairvoyant.** More effort means more sampled futures and more search per future. It never means the
+real hidden cards. Every future is a determinisation from the deciding seat's knowledge (6.3), and the real deal
+stays out of the inputs at every rung.
+
+**The effort ladder.** Each rung multiplies the effort, re-estimates every option, and is SHOWN, so the user sees the
+estimates converge (or not) as effort grows.
+
+| rung | K (futures per option) | search inside each future | forecast turns |
+|---|---|---|---|
+| 0 | what play used (the play-time view) | play budget and depth | play's (3) |
+| 1 | 4x the review's base K (6.3) | play budget | 3 |
+| 2 | 16x | 4x budget | 5 |
+| 3 | 64x | depth 8 | 5 |
+| 4 | 64x | depth 8, budget 0 | to the end of the game |
+
+The ladder stops at the first rung where the ranking is STABLE: the leading option's lead exceeds about two combined
+standard errors, and the ranking is unchanged from the previous rung. It also stops at the top rung. Not every
+contested option climbs the whole ladder: once an option is clearly behind, it drops out of the next rung.
+
+**Cost scaling.** One rung costs about o * K_r * c_r duel-equivalents, where c_r is the search cost multiplier of
+that rung's continuations. K quadruples per rung. Search cost per future grows faster than linearly with depth
+(unbudgeted d8 can be orders of magnitude above b100 on heavy boards), so rungs 3-4 are only for the one or two
+decisions that are still undecided. A full climb on one decision with 3 options can cost thousands of duels, which is
+hours. This is why the deep rollout is **offline and on demand**: one mismatch at a time, pooled as one batch,
+sharing the box under the "one big run" rule, and never in the bench.
+
+**THE LUCK CHECK.** The named outcome of a deep rollout compares the play-time estimate (rung 0: what the engine saw
+with its budget) with the deep estimate (the stopping rung):
+
+* **(a) AGREES.** The deep estimate agrees with the engine's choice. The engine's line was right in expectation, and
+  the mismatch was variance in how the real game fell. No defect. This is the normal basis for an ACCEPTED verdict.
+* **(b) REVERSED.** The deep estimate reverses the ranking. The engine was unlucky with the futures it sampled, or
+  under-searched. This is a SAMPLING or BUDGET finding, not a modelling bug. Record it as such, with the rung that
+  flipped it and the effort that took (K, budget, depth, forecast turns). It is input to the duel's budget, K and
+  forecast settings, which are settings questions measured like any other.
+* **(c) UNRESOLVED.** At the top rung the estimate is still close or noisy. The options are near-equal and the result
+  is not actionable. Record it and close the review.
+
+A (b) at a rung that play could afford is a strong signal for a settings change. A (b) only at rung 4 is information
+about what unlimited effort would buy.
+
 ### 6.4 Explain the mismatch in terms the user can check
 
 Each review states its explanation in board terms the user can verify, with the numbers above. Typical forms:
@@ -493,8 +553,11 @@ Each review states its explanation in board terms the user can verify, with the 
 4. **The opponent model.** Compare the predicted opponent play with the actual (6.2): a lookahead that does not see
    its development, a channel limitation (a `Diff` note: an effect the channel cannot carry), a projection that drops
    an ability.
-5. **Variance.** RESAMPLE (6.3) puts the engine's move clearly above the user's, and the futures show the deal
-   landed in a branch the engine's line loses. Present it for acceptance.
+5. **Variance or sampling.** Climb the deep rollout (6.3b) and read the LUCK CHECK:
+   * (a) the engine's line is right in expectation, and the deal landed in a branch it loses: present it for
+     acceptance;
+   * (b) more effort flips the ranking: a sampling or budget finding;
+   * (c) near-equal: not actionable.
 6. **The user's line needed unknowable draws.** It won only because of cards nobody could know were coming (the
    alignment report plus RESAMPLE: the user's line wins only on this deal). By the standing rule, a line that needs
    known draws is not a regression and gets no fix.
@@ -563,8 +626,9 @@ The USER (2026-12-05, verbatim, the ruling and then its clarification):
     opponent quantification of 6.3 item 1. The newest engine sits in the opponent's seat, with the opponent's
     information only and non-clairvoyant forecasts. It scores the frozen opponent's choice against its own best
     option: "took X: est. win 31% ±4; best Y: 58% ±4". The verdict needs a SIGNIFICANTLY bad gap, well outside both
-    uncertainties, together with the futures that explain it. "The new engine would do something else" is never
-    enough. Where the mechanism can be named (a mis-modelled card, a search defect in the frozen version, a defect
+    uncertainties, together with the futures that explain it. The gap must SURVIVE the deep rollout (6.3b): it must
+    still be significantly bad at the stopping rung, not just at the review's base K. "The new engine would do
+    something else" is never enough. Where the mechanism can be named (a mis-modelled card, a search defect in the frozen version, a defect
     fixed since), name it.
   * **Only one line triggered it.** Show that the bug's conditions arise on one line and not on the other.
   * **The result follows from it.** Replay the triggering line against the newer engine in the opponent's seat from
@@ -679,7 +743,8 @@ other.
   turn delta as information, and "draws aligned until".
 * Writes `test/duel_ref_bench.json` beside `test/ref_bench.json`. One pooled batch, the box's one big run.
 
-**Stage 4. The review tool** (about 6-9 agent-days, most of it the RESAMPLE estimator and the futures grouping).
+**Stage 4. The review tool** (about 7-10 agent-days, most of it the RESAMPLE estimator, the futures grouping and
+the deep-rollout ladder).
 
 * `scripts/duel_ref_review.py build|status|mark`:
   * divergence finding by intent;
@@ -689,6 +754,7 @@ other.
   * RESAMPLE (6.3): win-probability estimates with uncertainty for the opponent's choices (the newest engine in its
     seat) and for both EE lines, the futures grouped into weighted branches with sample games, pooled as one batch per
     review, on demand, never in the bench;
+  * the deep rollout's effort ladder with its convergence display and the LUCK CHECK outcome (6.3b);
   * the `MTG_NC_SEARCH` hint for ENGINE-WINS;
 * The review page: an extension of `tools/replay/review.html`. It shows the two lines side by side, the forecast
   beside reality, each choice's estimate with its futures as weighted branches, and a field for the user's verdict and
