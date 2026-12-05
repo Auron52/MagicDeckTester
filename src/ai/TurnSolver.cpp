@@ -46638,6 +46638,20 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // then the cast was never the tie this prune is named after.
         if (!ResolveProvider(state).OfferDuplicateLegendCast(state, state.active_player_index, def))
         { continue; }
+        // ...and its SAME-TURN half (the REDUNDANT-LEGEND FOLD, DuplicateLegendCastDominated, DecisionProviders.cpp):
+        // with two copies of such a legend in hand, only the FIRST hand copy is offered a cast, so no plan casts both
+        // (the second would resolve while we control the first -- the dominated cast above). The copies are the same
+        // card, so the first copy's casts are every cast the second offered. Autonomous play only.
+        if (def.dup_legend_inert && !ap.hand[i].m_is_staged)   // a staged copy expires: not the same card
+        {
+            bool earlier = false;
+            for (int j = 0; j < i && !earlier; ++j)
+            {
+                const Card& hj = ap.hand[static_cast<std::size_t>(j)];
+                earlier = !hj.m_is_staged && hj.m_name == def.card.m_name;
+            }
+            if (earlier && DuplicateLegendCastDominated(state, state.active_player_index, def)) { continue; }
+        }
         // Suspend-only cards (Lotus Bloom, mana_cost "") have NO normal cost -- they can ONLY be
         // suspended, never hard-cast from hand. Skip the cast enumeration; the {0} Suspend action is
         // emitted in its own block below. Gated on suspend_time_counters -> other decks byte-identical.
