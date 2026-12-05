@@ -407,6 +407,71 @@ control and mulligan thread, so goldfish play is unchanged by construction), wit
   post-fetch life threshold, flag-off inertness; the Devil's defender rule per clause; the prune's safe / unsafe /
   trick-possible cases and the trick classifier (Lightning Bolt yes, Force of Vigor no).
 
+## 8b. exp4: the model fixes measured (ninth agent, 2026-12-05)
+
+exp4 (DONE 2026-12-05 01:24 UTC; frozen binary `build/frozen/duel/d30c65016996/mtg`, 8,600 jobs, 100 duels per deck
+per arm; summary `build/scratch/duel/exp4/summary.md` by `logs/duel/lossrc/exp4_summary.py`). Arms: B (no race), R
+(race lookahead; searched land life, Devil defender rule, no block prune: the exp4 defaults), Ra, Bnk (opponent keep
+table off), RL0 = R with the OLD land rule (`land_life: rule`), RP = R with the block prune on, RV0 = R with the
+passive Devil rule (the two Devil decks only).
+
+**EE duel win share, equal weight over 16 decks: B 27.6%, R 29.2%, Ra 29.8%, RL0 29.3%, RP 28.9%.** Against the USER
+anchor (>50%, ~60% vs the current creature lists) this is still a LARGE MISS. **Keep-table asymmetry (USER 2e): all 16
+opponents ship a keep table, EE has none.** Bnk measures it on four decks: 25.8% vs B 22.0% on those four (giants +8,
+merfolk +4, stompy +2, critter +1), real but small next to the 20-30 pp gap.
+
+| deck | B | R | RL0 | RP | RV0 | R-B (se) | RL0-R (se) | RP-R (se) | RV0-R (se) |
+|---|---|---|---|---|---|---|---|---|---|
+| antilife | 17 | 16 | 16 | 16 | - | -1.0 (2.2) | 0.0 (0.0) | 0.0 (0.0) | - |
+| breaching | 0 | 0 | 0 | 0 | - | 0 | 0 | 0 | - |
+| burn | 7 | 7 | 6 | 7 | - | 0.0 (1.4) | -1.0 (1.0) | 0.0 (0.0) | - |
+| creature_giving | 54 | 59 | 62 | 59 | - | +5.0 (4.8) | +3.0 (3.3) | 0.0 (0.0) | - |
+| critter | 12 | 14 | 15 | 14 | - | +2.0 (3.2) | +1.0 (2.2) | 0.0 (0.0) | - |
+| cyclone | 57 | 65 | 58 | 67 | - | +8.0 (3.7) | -7.0 (2.9) | +2.0 (1.4) | - |
+| dragons | 28 | 31 | 35 | 31 | - | +3.0 (3.3) | +4.0 (3.5) | 0.0 (0.0) | - |
+| elementals | 13 | 14 | 13 | 13 | - | +1.0 (2.2) | -1.0 (1.0) | -1.0 (1.0) | - |
+| giants | 54 | 49 | 49 | 48 | - | -5.0 (2.6) | 0.0 (2.5) | -1.0 (1.0) | - |
+| merfolk | 11 | 14 | 17 | 14 | - | +3.0 (3.3) | +3.0 (2.2) | 0.0 (0.0) | - |
+| mill | 100 | 100 | 100 | 100 | - | 0 | 0 | 0 | - |
+| modernrwburn | 1 | 1 | 1 | 1 | 1 | 0 | 0 | 0 | 0.0 (0.0) |
+| onedropburn | 3 | 4 | 4 | 4 | 1 | +1.0 (1.0) | 0.0 (0.0) | 0.0 (0.0) | -3.0 (1.7) |
+| pd | 56 | 55 | 52 | 52 | - | -1.0 (3.3) | -3.0 (3.0) | -3.0 (1.7) | - |
+| spirits | 17 | 20 | 23 | 20 | - | +3.0 (3.3) | +3.0 (1.7) | 0.0 (0.0) | - |
+| stompy | 11 | 18 | 18 | 17 | - | +7.0 (3.3) | 0.0 (1.4) | -1.0 (1.0) | - |
+
+Readings:
+* **R vs B: +1.6 pp** (exp3: +1.8). Cyclone +8, stompy +7, giants -5. The race lookahead alone does not move EE toward
+  the anchor.
+* **Searched land life (R) vs the old rule (RL0): -0.1 pp net.** Cyclone +7 for the search; dragons, spirits,
+  merfolk and creature giving 3-4 better with the OLD rule; burn unchanged (6 vs 7). Paired flips R/RL0: dragons 12
+  (9 for RL0), creature giving 10 (6), cyclone 9 (1), pd 7 (1), giants 6 (3), merfolk 5 (4), critter 5 (3),
+  spirits 3 (3).
+* **ROOT CAUSE (4 paired R-loss / RL0-win games replayed with logs at the exp4 binary, `build/scratch/duel/rl0rc/`):**
+  1. **Life is a TIE in EE's search, so the searched options fall to the old order or to chance.** The goldfish
+     objective prices EE's life only through the race lookahead's opponent combat, and early (no opposing board)
+     nothing prices it: merfolk e096_g17, R cracks Wooded Foothills into an untapped Temple Garden on turn 1 with
+     nothing to cast (16 life after round 1) where the rule played a basic Forest (19). The tie keeps "pay first".
+  2. **The other direction costs colours the search horizon does not see.** spirits e035_g16, R fetches a basic Forest
+     on turn 1 (19 life vs 17) but then has no second white source: Idyllic Tutor fetches Enchanted Evening instead of
+     Parallax Wave, and EE dies in round 5 where the rule's Temple Garden line casts Wave on turn 3 and wins round 6.
+  3. **A changed fetch target re-deals the rest of EE's game.** A fetch removes a different card and shuffles, so
+     every later draw differs: after the first changed fetch the pair is no longer paired, and the per-deck deltas
+     of 3-4 pp (se 2-3.5) are mostly that noise. dragons e007_g06 diverges at turn 6 with identical lands and life:
+     the wider fetch fan at the same 20 ms budget changes the main-phase plan (Opalescence + attack, believing the race
+     won, `tier=2 clock=-2`, instead of Parallax Wave on two dragons), and the race model misses the 12 damage the
+     dragons deal next turn (the passive / board-only opponent again).
+  So searched being no better than the fixed rule is the EVALUATION, as suspected: the option set is right, the leaf
+  cannot price life (no opponent development, no burn in hand) or colour access beyond the horizon. Two proposals:
+  (a) in a duel, ORDER the life-free option first on a tie (tapped shock, basic fetch target) -- an ordering, not a
+  prune, so it stays complete; (b) the development forecast (exp5 RD vs RL0D below) is the arm that should make the
+  search pay for life where it matters (burn, the aggro decks).
+* **Block prune (RP vs R): -0.3 pp net, PD -3 (se 1.7), cyclone +2; side CPU unchanged** (within 1-2%). It buys
+  nothing measurable. Recommendation to the USER: keep it OFF (it is lossy and the measurement shows no gain).
+* **Vexing Devil defender rule (R vs RV0): +3.0 pp on One-Drop Burn (se 1.7)**, 0 on Modern RW Burn (1% either way).
+  Default stays ON (USER ruling 2c); the thresholds are still the agent's (open USER question).
+* Identity between runs: B vs exp3 B and R vs exp3 R moved 0-6 pp per deck with flips (the channel fix + side-thread
+  pool of dddef8a13 landed between them), as expected.
+
 ## 7. Next
 
 In order (recommendation; the USER-owned items stay the USER's):
