@@ -771,6 +771,31 @@ Otherwise it TAKES the 4. The hand-based parts (b's hand removal, c) count only 
 own decision); the Devil's controller's lookahead and forecasts see the public part. **These definitions of "spare" and
 "soon" are the agent's defaults, reported for the USER's review.**
 
+**Duel budget (USER Q3: "Duels should probably have a higher budget than Goldfishing. I'll leave testing this out to
+you."; bud1 + bud2, parent session, old searched-pay model, pooled log `build/scratch/duel/bud2/pooled.err`).** On 100
+pairs per deck (1,500 duels per arm): b20 wins 611 (40.7%), b100 wins 630 (42.0%); of the duels that changed winner, 61
+went to EE and 42 away (sign test p ~ 0.07). On the first 30 pairs: b20 169, b50 172, b100 176, b200 175 -- b200 adds
+nothing over b100. In-duel CPU (turns + forecasts, mulligans excluded) is +69% at b100 (14.5 h -> 24.5 h per 1,500
+duels); the shared mulligans dominate total cost, so b100 adds only a few % to a duel's total. **Verdict (parent): b100
+on both sides for exp7** (keep-table asymmetry as always: every opponent ships a keep table, EE has none).
+
+**Gates (binary `build/frozen/duel/1d0cbc749c9f/mtg` = HEAD:src of wip/duel-s1 4a91dc8d3, i.e. this model + the
+cherry-picked 53655a951 FoV-target / shroud fix from wip/duel-fov):** units 4472/4472 (worktree data, shadow root);
+goldfish / control identity 12/12 jobs identical to the duel-perf tip (`build/scratch/duel/s13/ident`, pre-cherry-pick
+binary; the cherry-pick is duel-only and was identity-checked on its branch); smoke 60/60 rc 0
+(`build/scratch/duel/s13/smoke`, b20, 15 decks x TS / TT1 / TBS on pair 1 + TS on pair 2): EE wins TS 13/30, TT1 6/15,
+TBS 6/15, each EQUAL to exp6b arm A on the same pairs (TS: 1 flip each way; TT1, TBS: none). 4 end-of-opponent's-turn
+cracks and 2 held-on searches in 60 duels (9.6 s search CPU in all); 51/60 EE first turns play a shock (the fetched or
+hand Temple Garden that pays for the turn-1 Sprawl / Wild Growth: needed now).
+
+**exp7 LAUNCHED 17:50 UTC** (ONE pooled batch, `build/scratch/duel/exp7_loop.sh`, loop PID 1325450, BOX.lock per
+iteration, MTG_RSS_CAP_GB=34, --resume, up to 12 iterations; markers `build/scratch/duel/exp7/DONE` / `STOPPED`,
+`exp7/loop.log`): manifest `s13/make_exp7.py exp6/manifest.json exp7/manifest.json 100 50` = arms TS (fetch searched) /
+TT1 (top1) / TBS (basic) at b100 both sides, 15 decks (mill dropped) x (100 exp6 set-1 pairs + 50 'n' pairs) = 6,750
+duels. TS on set 1 pairs with bud1 + bud2's b100 arm (old searched-pay model, same hands): the timing model's paired
+measure. Expected ~6-8 h.
+
+
 ## 7. Next
 
 In order (recommendation; the USER-owned items stay the USER's):
