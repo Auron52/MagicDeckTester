@@ -690,3 +690,13 @@ only conflict was the HeuristicArm slot list (both slot sets kept). Old tips: `b
 - **USER decision (2026-12-05), verbatim:** *"I think we should be doing the main 2 thing I mentioned since Omnath likes
   to be able to attack with power."* -> adopt the main-2 Eldrazi deferral. Brief `logs/keepmana/m2-brief.md`: build
   the Growth Chamber bank rule, measure A (always) vs B (Omnath turns) with it, then the USER picks the variant.
+
+## USER rulings 2026-12-05 (late): Ulamog targets, main-2 variant
+- **Ulamog cast-trigger targets.** *"1. Yes, that makes sense to me. There is nothing on our end that we want to remove. Also, I don't believe we really care what it hits on the opponent's side so we should just choose 2 permanents and call it a day."*
+  - When the opponent has enough permanents, the Ceaseless Hunger trigger (2 targets) and the Infinite Gyre trigger (1 target) each become ONE option: opponent permanents only, in a fixed deterministic order.
+  - This is a provider restriction, USER-approved as a lossy, deck-level prune.
+  - Assigned to the next search-cost agent (searchcost #3).
+  - Open, put to the USER: in the case where CR 603.3d forces the trigger onto our own permanents (the opponent has too few), may that pick be fixed too? Until they answer, it stays searched.
+- **Main-2 variant.** *"2. Either are fine, but I think we should include the untappers and eldrazi there whenever we do main 2."*
+  - The untapper deferral (`MTG_KEEPMANA_M2_DEFER_UNTAP`) goes with the Eldrazi deferral.
+  - A+U vs B+U is chosen on the m2 A/B data (units, then avg win turn).
