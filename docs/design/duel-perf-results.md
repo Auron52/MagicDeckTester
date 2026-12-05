@@ -107,10 +107,22 @@ outside the shared-mulligan key, so both arms keep the SAME hand. Sample: 48 exp
 `samp/m_new.json`), arms b20 and b100 pooled in one batch (`samp/new_lazy`, binary bin1 = lazy alts, fold inert).
 Frozen b20 baseline: EE wins 23 / 48.
 
-Interim (19 / 48 pairs, b100 vs frozen b20): **12 / 19 byte-identical, 7 differ, 0 winner flips**; EE units per
-fresh turn 22.4k -> 70.1k on the matched turns (+187%). So far the binding budget changes EE's play in ~1 duel in 3
-but has not yet changed a result. RESULT for all 48: running at handoff (see `logs/duel/duel-perf-handoff.md`); compare with
-`python3 logs/duel/perf/cmp.py frozen=<samp>/frozen_b20/batch.err b20=<samp>/new_lazy/batch.err:b20 b100=<samp>/new_lazy/batch.err:b100`.
+FINAL (48 / 48, read by the twelfth duel agent 2026-12-05; `cmp.py` vs frozen b20):
+
+| arm | EE wins | fresh EE turns | units / turn | CPU ms / turn | B's forecast of EE, CPU s | identical to frozen | flips |
+|---|---|---|---|---|---|---|---|
+| frozen b20 | 23 / 48 | 230 | 16.3k | 2,244 | 4,333 | -- | -- |
+| lazy b20 | 23 / 48 | 230 | 16.3k | 2,662 | 1,832 | 48 / 48 | 0 |
+| lazy b100 | 25 / 48 | 200 | 55.5k | 7,433 | 2,010 | 31 / 48 | 4 (3 to EE, 1 against) |
+
+Flips at b100: cyclone e136, elementals e131, spirits e066 -> EE wins; elementals e066 EE win -> loss. So EE's
+budget binds in about 1 duel in 3 (17 / 48 differ) and changes the result in 4 / 48 (net +2 EE wins, +4.2 pp, far
+inside sampling noise at n = 48), at 3.3x EE's CPU per turn. The B-side budget and the 50 ms point are measured in
+the duel branch's exp7 (USER Q3, 2026-12-05: "Duels should probably have a higher budget than Goldfishing").
+
+e071 after the fold (`e071/n2`, bin2, census + root dump): EE's T1 root offers 4 plans: Foothills + Sprawl
+(white, #43), Foothills + Sprawl (green), Foothills alone, defer (the idle pass is still offered); the colour fan
+of the other three Sprawl colours is gone. The duel is still not an EE win (wins record -1, avg 16), as before.
 
 ## 5. Budget ordering verdict and proposal
 
