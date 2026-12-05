@@ -34,9 +34,16 @@ Holdout **226000–230999** stayed **41→41** with identical counted
 signatures, zero gaps, and byte-identical shipped play in both arms.
 Reports:
 `logs/mana_oracle/codex-wf-preordain-halb-holdout-{off,on}-20261205/report.md`.
-The source-matched PGO pooled smoke + full regression gate is running
-at `build/scratch/wf-preordain-halb-both.out`; after it passes, do
-queue-head Release smoke and reference checks, then land.
+The source-matched PGO pooled gate finished **723 jobs / 200592
+games** in **20m19s** of batch wall: smoke **275/275**, scenarios
+**700/700**, strict replay **1042** references with zero
+drift/gap/contract failure, and regression **426 passed, 22 known
+FAIL, zero new**. All 22 FAIL lines are byte-identical to the prior
+`wf-skerry-marker-both.out` gate. `test/check_gt_logs.py` found
+**1607** consistent logs, none stale or missing. Log:
+`build/scratch/wf-preordain-halb-both.out`. Next: queue-head rebase,
+target-limited Release build, standalone smoke, GT and all-worktree
+reference checks, then land.
 
 **Fresh post-Preordain/Brainstorm Worldfire block (2026-12-05):**
 The Preordain > Brainstorm order change landed on shared as
