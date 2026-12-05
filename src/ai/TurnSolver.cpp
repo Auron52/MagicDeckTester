@@ -41701,37 +41701,71 @@ bool TurnSolver::SplitPostCombatTail(const GameState& s, const Plan& plan, Plan&
     tail.actions.clear();
     for (const Action& a : plan.actions)
     { (prov.DefersToPostCombat(s, a) ? tail : head).actions.push_back(a); }
-    // The tail plays no land (the head carries the plan's drop; "" + decided = nothing greedy plays one) and no
-    // breakpoint pins (a breakpoint variant is captured off the head's apply). Its recorded continuation casts are the
-    // head's; the tail's own breakpoints (Kozilek's draw) take the default continuation after combat.
+    // The tail plays no land (the head carries the plan's drop; "" + decided = nothing greedy plays one), and the
+    // recorded continuation casts are the head's. It KEEPS the breakpoint pins: the plan's breakpoints are numbered
+    // across head and tail (M2DeferredTail::bp_seen0), so a variant targeting a breakpoint the tail opens (Kozilek's
+    // draw, Eye of Ugin's tutor) resolves it after combat exactly as single-main play resolved it in main 1. Without
+    // them every tail breakpoint resolved EMPTY in the rollout while the executor re-solved there: the Emrakul-loop
+    // unit case scored the Eye -> Emrakul turn as "tutor, cast nothing" (search T6 vs executor T5).
     tail.land_decided = true;
     tail.land_to_play.clear();
     tail.land_face.clear();
     tail.land_from_top = false;
     tail.breakpoint_actions.clear();
-    tail.bp_choice = -1;
-    tail.bp_at = 0;
-    tail.bp_all = false;
-    tail.bp_pre.clear();
     return true;
 }
 
-void TurnSolver::AttachPostCombatTail(GameState& s, Plan&& tail)
+// The tail's key: its actions, every segment's breakpoint pins and the starting count -- two pending tails that differ
+// in any of them resolve their breakpoints differently after combat (a pin-blind key let the post-apply dedup skip a
+// tail-targeting variant as a copy of its base plan).
+static std::uint64_t M2TailKeyCompute(const M2DeferredTail& t)
+{
+    std::uint64_t k = 0x3D2DEF00ULL + static_cast<std::uint64_t>(static_cast<std::uint32_t>(t.bp_seen0));
+    auto mix = [&k](std::uint64_t v) { k = (k ^ v) * 0xBF58476D1CE4E5B9ULL + 0x3D2DEFULL; };
+    for (const TurnSolver::Plan& seg : t.segments)
+    {
+        for (const Action& a : seg.actions) { mix(M2TailActionKey(a)); }
+        if (seg.bp_choice >= 0)
+        {
+            mix(0xB9C401CEULL ^ static_cast<std::uint64_t>(static_cast<std::uint32_t>(seg.bp_choice)));
+            mix(static_cast<std::uint64_t>(static_cast<std::uint32_t>(seg.bp_at)) | (seg.bp_all ? (1ULL << 40) : 0ULL));
+            for (int pre : seg.bp_pre) { mix(0x9E3700ULL ^ static_cast<std::uint64_t>(static_cast<std::uint32_t>(pre))); }
+            mix(static_cast<std::uint64_t>(static_cast<std::uint8_t>(seg.rv_cont_wave))
+                | (static_cast<std::uint64_t>(static_cast<std::uint8_t>(seg.rv_cont_at)) << 8));
+        }
+        mix(0x5E6E9DULL);   // segment boundary
+    }
+    return k;
+}
+
+void TurnSolver::AttachPostCombatTail(GameState& s, Plan&& tail, bool replace_last)
 {
     auto t = std::make_shared<M2DeferredTail>();
     if (s.m2_tail && s.m2_tail->turn_seq == s.TurnSeq()) { *t = *s.m2_tail; }
     t->turn_seq = s.TurnSeq();
-    for (const Action& a : tail.actions) { t->key = (t->key ^ M2TailActionKey(a)) * 0xBF58476D1CE4E5B9ULL + 0x3D2DEFULL; }
-    t->segments.push_back(std::move(tail));
+    if (replace_last && !t->segments.empty()) { t->segments.back() = std::move(tail); }
+    else { t->segments.push_back(std::move(tail)); }
+    t->key = M2TailKeyCompute(*t);
     s.m2_tail = std::move(t);
 }
 
-bool TurnSolver::TakePostCombatTail(GameState& s, Plan& out)
+void TurnSolver::SetPostCombatTailSeen0(GameState& s, int bp_seen0)
 {
+    if (!s.m2_tail || s.m2_tail->turn_seq != s.TurnSeq() || s.m2_tail->bp_seen0 == bp_seen0) { return; }
+    auto t = std::make_shared<M2DeferredTail>(*s.m2_tail);
+    t->bp_seen0 = bp_seen0;
+    t->key = M2TailKeyCompute(*t);
+    s.m2_tail = std::move(t);
+}
+
+bool TurnSolver::TakePostCombatTail(GameState& s, Plan& out, int* bp_seen0)
+{
+    if (bp_seen0 != nullptr) { *bp_seen0 = 0; }
     if (!s.m2_tail) { return false; }
     const std::shared_ptr<const M2DeferredTail> t = std::move(s.m2_tail);
     s.m2_tail.reset();
     if (t->turn_seq != s.TurnSeq() || t->segments.empty()) { return false; }
+    if (bp_seen0 != nullptr) { *bp_seen0 = t->bp_seen0; }
     out = t->segments.front();
     for (std::size_t i = 1; i < t->segments.size(); ++i)
     { for (const Action& a : t->segments[i].actions) { out.actions.push_back(a); } }
@@ -79264,28 +79298,65 @@ static std::string DroppedCostReason(const GameState& s, const std::string& what
     return c + "the " + std::to_string(avail) + " mana available could not be spent on it";
 }
 
+// THE POST-COMBAT TAIL's breakpoint numbering (TurnSolver::SplitPostCombatTail): SimulateCombat hands the tail's
+// starting count (M2DeferredTail::bp_seen0) to the ApplyPlanDirect it calls next; consumed at that apply's entry.
+static thread_local int t_m2_tail_seen0_in = 0;
+
+static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, const TurnSolver::Plan& plan_in,
+                                bool is_pre_combat, std::vector<Action>* out_breakpoint, BpPrefixSnap* bp_capture,
+                                const BpPrefixSnap* bp_resume, int caller_line, int m2_seen0, int* m2_seen_out);
+
 static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, bool is_pre_combat,
                             std::vector<Action>* out_breakpoint,   // default args on the fwd decl
                             BpPrefixSnap* bp_capture, const BpPrefixSnap* bp_resume,
                             int caller_line)
 {
+    const int m2_seen0 = std::exchange(t_m2_tail_seen0_in, 0);
     // THE POST-COMBAT TAIL (TurnSolver::SplitPostCombatTail): a main-1 plan whose deferred actions execute after
     // combat applies WITHOUT them here; they ride the state (GameState::m2_tail) to SimulateCombat's end. A RESUMED
-    // apply (bp_resume) re-derives the same head from the same plan -- its snapshot already carries the tail.
+    // apply (bp_resume) re-derives the same head from the same plan on a snapshot that carries the CAPTURING plan's
+    // tail: same actions, but that plan's breakpoint pins -- so its segment is swapped for this plan's.
     // One deck-level virtual call on every other deck.
-    std::optional<TurnSolver::Plan> m2_head;   // engaged only on a split (no Plan built on any other apply)
-    const TurnSolver::Plan* plan_p = &plan_in;
-    if (is_pre_combat && ResolveProvider(state).MayDeferToPostCombat())
+    if (!is_pre_combat || !ResolveProvider(state).MayDeferToPostCombat())
     {
-        TurnSolver::Plan head, m2_tail_plan;
-        if (TurnSolver::SplitPostCombatTail(state, plan_in, head, m2_tail_plan))
-        {
-            if (bp_resume == nullptr) { TurnSolver::AttachPostCombatTail(state, std::move(m2_tail_plan)); }
-            m2_head.emplace(std::move(head));
-            plan_p = &*m2_head;
-        }
+        ApplyPlanDirectBody(state, plan_in, plan_in, is_pre_combat, out_breakpoint, bp_capture, bp_resume,
+                            caller_line, m2_seen0, nullptr);
+        return;
     }
-    const TurnSolver::Plan& plan = *plan_p;
+    TurnSolver::Plan head, m2_tail_plan;
+    if (!TurnSolver::SplitPostCombatTail(state, plan_in, head, m2_tail_plan))
+    {
+        ApplyPlanDirectBody(state, plan_in, plan_in, is_pre_combat, out_breakpoint, bp_capture, bp_resume,
+                            caller_line, m2_seen0, nullptr);
+        return;
+    }
+    const bool tail_opens_bp = PlanOpensBreakpoint(state, m2_tail_plan) != 0;
+    TurnSolver::AttachPostCombatTail(state, std::move(m2_tail_plan), /*replace_last=*/bp_resume != nullptr);
+    int head_seen = 0;
+    ApplyPlanDirectBody(state, head, plan_in, is_pre_combat, out_breakpoint, bp_capture, bp_resume, caller_line,
+                        m2_seen0, &head_seen);
+    // A breakpoint NODE's partition apply stopped mid-head (BpPrefixSnap::pending): its children resume and finish it.
+    if (bp_capture != nullptr && bp_capture->pending) { return; }
+    // (1) The tail's numbering continues from the head's count (executor twin: AIEngine::TakeTurn).
+    TurnSolver::SetPostCombatTailSeen0(state, head_seen);
+    // (2) When the tail opens a breakpoint, REPORT it as a single-main apply would have: the search loops read this
+    // apply's breakpoint channels right after it returns (g_bp_any_last / g_bp_classon_last for the wave-0 collapse,
+    // g_bp_cands_last for the rank skip, g_bp_seen_last for the walker's nested slots), and the tail's breakpoints
+    // fire only after combat. Without the report a base plan whose only breakpoint is in the tail read as
+    // breakpoint-free (its variants collapsed as duplicates) and a tail rank past W was never opened. The probe plays
+    // combat and the tail on a COPY, after the head's apply has fully unwound (its scoped pins gone, as in the real
+    // flow); the caller's evaluation plays them on the real state as before.
+    if (tail_opens_bp && !OpponentHasLost(state))
+    {
+        GameState c = state;
+        SimulateCombat(c);
+    }
+}
+
+static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, const TurnSolver::Plan& plan_in,
+                                bool is_pre_combat, std::vector<Action>* out_breakpoint, BpPrefixSnap* bp_capture,
+                                const BpPrefixSnap* bp_resume, int caller_line, int m2_seen0, int* m2_seen_out)
+{
     PrePlanShare* const pps = PrePlanShareTake(state);   // armed by a sibling loop for exactly this board
     const std::vector<int> pb_keep = bp_resume == nullptr ? TurnSolver::PutBackKeepNumbers(state, plan) : std::vector<int>{};
     PlanPutBackKeepScope _pb_keep_scope(pb_keep, bp_resume == nullptr && !pb_keep.empty());
@@ -80559,7 +80630,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
     // the deferred wave phase opens slots for the deeper ones off g_bp_seen_last below, so nesting
     // costs spare budget rather than being a horizon. An apply still resolves at most ONE of them --
     // a line needing two simultaneous non-greedy continuations is the deliberate L*W-not-W^L trade.
-    int  bp_seen = 0;
+    int  bp_seen = m2_seen0;   // a post-combat tail continues its head's numbering (SplitPostCombatTail)
     // THE NUMBERING A CHOICE-CARRYING PLAN WOULD HAVE (BASE PLANS ONLY; site9-continuation-index-
     // mismatch.md). A base plan (bp_choice < 0) never advances bp_seen, and site 9 is not even
     // COUNTED for it (its gate short-circuits on bp_choice >= 0). So when the BP-NODE pends a base
@@ -80572,7 +80643,15 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
     // Greaves) first, tapping both Pilgrims for the swap -- realised T6. This counter mirrors the
     // variant's numbering exactly (every class-on occurrence, plus site 9 under the variant's own
     // bp_seen == 0 condition) and is what the node capture records. Play-neutral for everything else.
-    int  bp_seen_shadow = 0;
+    int  bp_seen_shadow = m2_seen0;
+    // THE POST-COMBAT TAIL: hand the head's final count to the wrapper (every exit of this apply), which records it
+    // as the tail's starting count. Only a choice-carrying plan counts (bp_seen); a base plan's tail never indexes,
+    // so it records 0 -- exactly what the executor's bp_seen_exec holds for it.
+    struct M2HeadSeenOut
+    {
+        int* out; const int& seen;
+        ~M2HeadSeenOut() { if (out != nullptr) { *out = seen; } }
+    } _m2_head_seen{ m2_seen_out, bp_seen };
     // MTG_BP_NODE_SHADOW=0 reverts the capture to the base's own count (the pre-fix numbering).
     static const bool s_bp_node_shadow = EnvOn("MTG_BP_NODE_SHADOW", true);
     // MTG_BP_CANON_AUDIT only: the card whose arming produced the breakpoint about to resolve.
@@ -89201,8 +89280,12 @@ static void SimulateCombat(GameState& state)
     if (state.m2_tail)
     {
         TurnSolver::Plan tail;
-        if (!OpponentHasLost(state) && TurnSolver::TakePostCombatTail(state, tail))
-        { ApplyPlanDirect(state, tail, /*is_pre_combat=*/false); }
+        int seen0 = 0;
+        if (!OpponentHasLost(state) && TurnSolver::TakePostCombatTail(state, tail, &seen0))
+        {
+            t_m2_tail_seen0_in = seen0;   // the tail continues its head's breakpoint numbering
+            ApplyPlanDirect(state, tail, /*is_pre_combat=*/false);
+        }
         state.m2_tail.reset();
     }
 }

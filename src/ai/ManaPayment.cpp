@@ -18958,10 +18958,16 @@ static bool PreCombatHoldSplitTapLands(const GameState& state)
     if (TurnSolver::ProjectedAttackDamage(banked) >= banked.Opponent().life) { return false; }
     GameState held = state;
     BankFoldTapAll(held, /*green_only=*/true, /*skip_creatures=*/true, nullptr, "probe", /*hold_split_tap=*/true);
-    auto post_combat_pool = [](const GameState& g)
+    // AvailableManaPool credits the floating pools itself (FloatLeftoverManaEnabled), and all of it: clear them on
+    // the probe copy and add back only the retained {G} (only {G} crosses the boundary under Omnath alone).
+    auto post_combat_pool = [](GameState& g)
     {
+        const int green = g.floating_mana.green;
+        g.floating_mana = ManaPool{};
+        g.floating_creature_mana = ManaPool{};
+        g.floating_bigspell_mana = ManaPool{};
         ManaPool pool = AvailableManaPool(g);
-        pool.green += g.floating_mana.green;   // only {G} crosses the boundary under Omnath alone
+        pool.green += green;
         return pool;
     };
     const ManaPool pool_bank = post_combat_pool(banked);

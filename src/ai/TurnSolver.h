@@ -2816,15 +2816,23 @@ public:
     // ---- THE POST-COMBAT TAIL (DecisionProvider::DefersToPostCombat; KeepManaProvider's main-2 deferral) ---------
     // SplitPostCombatTail: on `s` (the plan's pre-apply main-1 state), split `plan` into the part main 1 executes
     // (`head`: every action the provider does not defer, the land, every pin) and the part that executes after
-    // combat (`tail`: the deferred actions in plan order, no land, no breakpoint pins -- a breakpoint variant is
-    // captured off the head's apply, so its pins belong to the head). False (head/tail untouched) when nothing is
-    // deferred: the deck gate, human play, or no deferred action in the plan. ONE function for both worlds.
+    // combat (`tail`: the deferred actions in plan order, no land, no recorded continuation casts). BOTH halves carry
+    // the plan's breakpoint pins (bp_choice / bp_at / bp_all / bp_pre): the plan's breakpoints are numbered ACROSS
+    // the two halves -- the tail's apply starts counting where the head's stopped (M2DeferredTail::bp_seen0) -- so a
+    // variant targeting a breakpoint the tail opens (Kozilek's draw, Eye of Ugin's tutor) resolves it there, in both
+    // worlds. False (head/tail untouched) when nothing is deferred: the deck gate, human play, or no deferred action
+    // in the plan. ONE function for both worlds.
     static bool SplitPostCombatTail(const GameState& s, const Plan& plan, Plan& head, Plan& tail);
-    // Append `tail` to THIS turn's pending tail (a stale tail from another turn is dropped first).
-    static void AttachPostCombatTail(GameState& s, Plan&& tail);
+    // Append `tail` to THIS turn's pending tail (a stale tail from another turn is dropped first). replace_last: a
+    // RESUMED apply (bp_resume) re-splits on a snapshot that already carries the capturing plan's tail -- swap that
+    // segment for this plan's (same actions, this plan's pins) instead of appending a second copy.
+    static void AttachPostCombatTail(GameState& s, Plan&& tail, bool replace_last = false);
+    // The breakpoint count the head walked past (see SplitPostCombatTail); written at the head's end, both worlds.
+    static void SetPostCombatTailSeen0(GameState& s, int bp_seen0);
     // THIS turn's pending tail as ONE plan (segments concatenated in order; the first segment's pins), taken off the
-    // state (cleared). False when none is pending for this turn (a stale one is cleared too).
-    static bool TakePostCombatTail(GameState& s, Plan& out);
+    // state (cleared), and its starting breakpoint count. False when none is pending for this turn (a stale one is
+    // cleared too).
+    static bool TakePostCombatTail(GameState& s, Plan& out, int* bp_seen0 = nullptr);
 
     // Do either of the snapshot's consumers (MTG_CANTRIP_ORDER / MTG_BP_CLASSIFY) need it? False
     // in every ship config, so the capture is skipped entirely on the cast hot path.
@@ -4953,7 +4961,8 @@ struct M2DeferredTail
 {
     std::vector<TurnSolver::Plan> segments;   // in main-1 order (one per split main-1 plan this turn)
     int           turn_seq = -1;              // GameState::TurnSeq() of the turn it belongs to
-    std::uint64_t key = 0;                    // folded into the sim key while pending
+    int           bp_seen0 = 0;               // the head's counted breakpoints: the tail's numbering starts here
+    std::uint64_t key = 0;                    // folded into the sim key while pending (actions, pins, bp_seen0)
 };
 
 // ---- Unit-test seam (backlog C2) ----

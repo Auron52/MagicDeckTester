@@ -60,13 +60,30 @@ the kill-only fold stays on.
   (`MTG_KEEPMANA_M2_DEFER_UNTAP`, section 4) also every untapper.
 - **Variants.** A `MTG_KEEPMANA_M2_DEFER` every turn; B `MTG_KEEPMANA_M2_DEFER_OMNATH` only while an Omnath of ours
   can attack this turn (summoning sickness only, read on the plan's pre-apply state). All default OFF.
-- **Kozilek's draw** happens in the tail; the tail's apply takes the default post-combat continuation on the
-  post-draw state, which offers the full menu (every drawn card and every old card the new mana makes castable), as
-  a main-1 Kozilek's continuation does. In the executor, main 2 stays open after the tail ran (keyed by engine and
-  turn) so GameEngine's draw re-entry re-solves there.
-- **No greedy.** The tail is part of the plan the main-1 search chose and scored with the tail after combat; nothing
-  is picked outside the search. The tail plan carries no land and no breakpoint pins (a breakpoint variant is
-  captured off the head's apply, so its pins belong to the head).
+- **The tail's breakpoints are searched (fixed 2026-12-05, handoff 2).** Kozilek's draw and the Eye's tutor happen in
+  the tail. The plan's breakpoint pins (`bp_choice` / `bp_at` / `bp_all` / `bp_pre`) ride BOTH halves, and the plan's
+  breakpoints are numbered ACROSS them: the tail's count starts where the head's stopped
+  (`M2DeferredTail::bp_seen0`, written at the head's end -- the `ApplyPlanDirect` wrapper in the rollout, the
+  `bp_seen_exec` guard in `AIEngine::TakeTurn` -- and read by the tail's apply / the executor's main 2). So a variant
+  that targets a breakpoint the tail opens resolves it after combat exactly as single-main play resolved it in main
+  1, in both worlds. The pins (and `bp_seen0`) are folded into the tail's key, so the post-apply dedup cannot skip a
+  tail-targeting variant as a copy of its base plan.
+  **The defect this fixed** (the Emrakul-loop unit case, variant A: executor T5, search T6): the first cut cleared the
+  pins on the tail, so in the rollout every tail breakpoint resolved EMPTY ("done acting") -- the Eye -> Emrakul turn
+  was scored as "tutor, cast nothing", losing the extra turn -- while the executor's main 2 re-solved there and cast
+  the found Emrakul. Played != scored, and every Kozilek / Eye line was under-valued in the search.
+  **Reporting the tail to the search loops.** Those loops read an apply's breakpoint channels right after it returns
+  (`g_bp_any_last` / `g_bp_classon_last` for the wave-0 collapse, `g_bp_cands_last` for the rank skip,
+  `g_bp_seen_last` for the walker's nested slots), but a tail's breakpoints fire only after combat. Unreported, a base
+  plan whose only breakpoint is in the tail reads as breakpoint-free (its variants collapse as duplicates) and a tail
+  rank past W is never opened -- unfindable at any budget. So when the tail opens a breakpoint (`PlanOpensBreakpoint`
+  on the tail), the wrapper plays combat + the tail once more on a COPY after the head's apply has unwound, which
+  writes the channels as a single-main apply would have. That probe is the deferral's one added cost (one combat +
+  tail apply per split apply whose tail opens a breakpoint); section 5 measures it.
+- **No greedy.** The tail is part of the plan the main-1 search chose and scored with the tail after combat; its
+  breakpoints resolve by the plan's own searched pins (an untargeted one by the shared canon / EMPTY default, as in
+  main 1); nothing is picked outside the search. The tail carries no land and no recorded continuation casts (those
+  are the head's).
 - **Removed hooks:** the old shape's restricted-main hooks are gone from `KeepManaProvider`
   (`CollectedActionAllowed`, `RestrictedSecondMainAdmits`, `MayOpenRestrictedSecondMain`); `RestrictedSecondMainLive`
   now answers "is a tail pending for this turn", which only the executor's main 2 ever sees true.

@@ -4705,8 +4705,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // THE POST-COMBAT TAIL (TurnSolver::SplitPostCombatTail; KeepManaProvider's main-2 deferral) -- executor twin of
     // ApplyPlanDirect's split + SimulateCombat's tail apply. Main 1: the chosen plan executes WITHOUT its deferred
     // actions, which ride the state (GameState::m2_tail) through the pre-combat bank and combat. Main 2: that tail IS
-    // the phase's plan (no new solve -- the main-1 search chose it with the plan), and its breakpoints (Kozilek's draw)
-    // re-solve on the post-draw state as any plan's do. Not in rollouts' nested executor? It is: the same split.
+    // the phase's plan (no new solve -- the main-1 search chose it with the plan), and its breakpoints resolve by the
+    // plan's own pins, numbered across head and tail (M2DeferredTail::bp_seen0: the head's bp_seen_exec at the end of
+    // main 1, the tail's starting bp_seen_exec) -- lockstep with the rollout's ApplyPlanDirect wrapper.
+    bool exec_split = false;
     auto split_post_combat_tail = [&]()
     {
         if (!is_pre_combat_main) { return; }
@@ -4715,10 +4717,13 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         {
             TurnSolver::AttachPostCombatTail(state, std::move(tail));
             plan = std::move(head);
+            exec_split = true;
         }
     };
     TurnSolver::Plan m2_exec_tail;
-    const bool exec_tail = !is_pre_combat_main && state.m2_tail && TurnSolver::TakePostCombatTail(state, m2_exec_tail);
+    int exec_tail_seen0 = 0;
+    const bool exec_tail = !is_pre_combat_main && state.m2_tail
+                        && TurnSolver::TakePostCombatTail(state, m2_exec_tail, &exec_tail_seen0);
     if (!is_pre_combat_main) { state.m2_tail.reset(); }
     if (exec_tail)
     {
@@ -6673,7 +6678,13 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // breakpoint whose INDEX equals bp_at, mirroring ApplyPlanDirect exactly. Counting here (rather
     // than a used-flag) is what keeps a nested searched continuation in lockstep -- the rollout
     // scored bp_at, so the executor must apply it at that same breakpoint, not the first one.
-    int bp_seen_exec = 0;
+    int bp_seen_exec = exec_tail ? exec_tail_seen0 : 0;   // a post-combat tail continues its head's numbering
+    // ...and a split main 1 hands its head's count to the tail on every exit (rollout twin: the ApplyPlanDirect wrapper).
+    struct ExecHeadSeenOut
+    {
+        GameState& st; const int& seen; const bool& split;
+        ~ExecHeadSeenOut() { if (split) { TurnSolver::SetPostCombatTailSeen0(st, seen); } }
+    } _exec_head_seen{ state, bp_seen_exec, exec_split };
     // MTG_CANTRIP_ORDER site for the NEXT resolve_draw_breakpoint call (set right before each
     // call; the lambda binds it at entry). Lockstep twin of the rollout's deferred_cantrip_site
     // binding in ApplyPlanDirect -- both worlds must enumerate the continuation under the same
