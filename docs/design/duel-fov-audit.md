@@ -1,0 +1,195 @@
+# Force of Vigor in the true-1v1 duel: audit (2026-12-05, branch wip/duel-fov)
+
+Status: done (fix 53655a951; this doc). Scratch: build/scratch/duel-fov/.
+
+## Why
+
+The USER, 2026-12-05: *"it is weird the cast is that rare, though. There are some good targets. A solid example would be
+fluctuator, though the deck can cycle in advance and Cyclone is a very strong case."* and *"Also note the Enchanted
+Evening -> Force of Vigor line. The spell can hit other threats as needed."*
+
+exp5 (RDW arm) counted 28 Force of Vigor (FoV) casts in 1,600 duels, all through the one off-turn route the duel has
+(in response to a cycle that Unpredictable Cyclone would replace). Own-turn hard casts were not counted there.
+
+## 1. What is modelled (code audit at origin/wip/duel-s1 3faefc1f0)
+
+Card text (`src/cards/data/cards.json`): *"If it's not your turn, you may exile a green card from your hand rather than
+pay this spell's mana cost. Destroy up to two target artifacts and/or enchantments."* Enchanted Evening (EE): *"All
+permanents are enchantments in addition to their other types."* (layer 4, CR 613.1d; target legality is read off the
+permanents' current characteristics when FoV is cast, CR 601.2c, and again on resolution, CR 608.2b.)
+
+The duel (`src/duel/`) runs each side in its own GameState, as player 0; the other side appears there as
+definition-less PROJECTIONS (controller 1, `def_absent`, characteristics baked by `Snapshot` in the owner's state).
+
+| Where | Window | Payment | Targets | EE type change seen? |
+|---|---|---|---|---|
+| EE's own turn, main phases: TurnSolver's FoV post-pass (one cast variant per target set, `DestroyUpToArtEnchOptions`, restricted by `EnchantedEveningProvider::DestroyUpToArtEnchTargetOptions`: no empty set, never our own permanent), resolution `ResolveDestroyUpToArtEnch` | sorcery-time instant on our own turn only (no stack interaction in the duel) | mana `{2}{G}{G}` only -- correct, the pitch is "not your turn" only | the opponent's projections (either printed type, or everything under EE) | YES. EE is a real permanent in EE's state; `RefreshTypeStatics` retypes every battlefield permanent, projections included, at the turn-start `TypeStaticsSbaCheckpoint` (GameEngine.cpp) after `Project` put the projections in. |
+| Opponent's turn, `CycleResponse` (DuelRunner.cpp) -> `SearchFov` (DuelChannel.cpp): only when the opponent cycles a card whose draw a replacer (Unpredictable Cyclone) would replace (AIEngine executor hook) | in response to that cycling ability, before the replacement | mana if EE's untapped sources pay it (sound dominance), else the PITCH, the exiled card searched later (`SearchPitch`) | the cycler's permanents that are artifacts / enchantments in the CYCLER's state, minus hexproof | **NO (defect A).** In the cycler's state EE is a `def_absent` projection, which `TypeStaticsOnBattlefield` skips, so its static never applies there. Under EE only the printed artifacts / enchantments were candidates. |
+| Opponent's turn, any other window (upkeep, its main phase, declare attackers / blockers, end step) | NOT MODELLED | -- | -- | -- |
+| Goldfish (EE's parked solo mode) | own main phases, hard cast | mana only; the off-turn pitch is a bracketed NOT-MODELLED clause in cards.json (lock step 7 lives on `backup/2026-11-26/ee-analysis-lock`) | as row 1 | yes |
+
+Other findings of the audit:
+* **Defect C (projection drops shroud).** `Snapshot` copies a projection's Hexproof and Indestructible but not SHROUD,
+  which this engine computes from grants (`PermanentHasShroud`: Lightning Greaves on a creature, Sterling Grove's
+  "other enchantments you control have shroud", a shroud Aura on a land). So EE could target a Greaves-equipped Giants /
+  Dragons creature with FoV (under EE), Oblivion Ring or Parallax Wave, and -- the larger effect -- the opponent could
+  target EE's Grove-protected enchantments (Opalescence creatures, Wave, the lock pieces) with its removal and burn.
+  The control replay already writes Grove's shroud as hexproof (ControlInject `GroveShroudHolds`); the duel did not.
+* **The response scorer is myopic.** `SearchFov` scores each target set by `DefenderLeaf` on one determinised copy just
+  after the cycle resolves. The leaf prices CREATURES only (board material and a chump-aware race), so destroying
+  Unpredictable Cyclone is worth something only when THIS cycle's walk would put a creature onto the battlefield, and
+  destroying an engine, an artifact or a land is worth nothing; ties go to pass (the existing unit test pins exactly
+  that: *"nothing to stop: pass (keep the cards)"*). Holding FoV is not priced either. This is a modelling limit of
+  the 1-ply leaf, not a target-legality bug; it is left as it is (an open item, section 6).
+* **Own-turn casts read the board through the race lookahead and the forecast**: removing a creature counts through
+  the race, removing a noncreature permanent only through the counterfactual forecast (`develop`, RD / RDW arms:
+  `ForecastAlt` per noncreature nonland permanent). Lands are priced by neither.
+* `SearchFov` ignored shroud on the cycler's own permanents (only hexproof). Inert before the EE fix (no printed
+  artifact / enchantment of the pool has shroud), live after it (a Greaves-equipped creature): fixed with defect A.
+* The pitch is correctly confined to the opponent's turn; mana dominates it. The duel offers EE no other instant-speed
+  action on the opponent's turn except Parallax Wave in the declare-attackers window (`CombatResponse`).
+* **Fluctuator is not in the duel gauntlet** (the 16 opponents: antilife, breaching, burn, creature_giving, critter,
+  cyclone, dragons, elementals, giants, merfolk, mill, modernrwburn, onedropburn, pd, spirits, stompy). Against it FoV
+  would have a printed artifact target on EE's own turn; there is no response window for its cycling (Fluctuator is a
+  cost reducer, not a draw replacer, so `CycleResponse` never fires) and none at its end step.
+
+## 2. Counts: how often FoV is cast, and when it could have been
+
+**exp5's "fov 28" counts only the off-turn response route** (`rsp_fov`, the `CycleResponse` casts). Own-turn hard casts
+go through the ordinary search and were never counted. A traced replay of 32 exp5 RDW duels (2 per opponent, fixed RNG
+seed 20261205; frozen exp5 binary `build/frozen/duel/a534f84dcead/mtg`, exp5's cards; 31 / 32 reproduce exp5's digest
+and winner, the 32nd -- modernrwburn e099 -- is the known traced-route mulligan difference fixed in 2253d89d6) gives,
+per EE turn (`build/scratch/duel-fov/exp5rep/`, census `tools/fov_census.py`):
+
+| opp | duels | EE wins | EE turns | EE out | FoV in hand | own turn: FoV + a legal target | ... + >= 4 sources | of which printed art/ench | of which EE + opp creature | hard casts | responses | EE turn ends with FoV payable off-turn | ... + printed target | ... + EE + opp creature |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| antilife | 2 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| breaching | 2 | 0 | 6 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| burn | 2 | 0 | 7 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| creature_giving | 2 | 1 | 12 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| critter | 2 | 1 | 12 | 0 | 8 | 3 | 3 | 3 | 0 | 0 | 0 | 8 | 3 | 0 |
+| cyclone | 2 | 2 | 12 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 1 | 3 | 1 | 0 |
+| dragons | 2 | 0 | 11 | 0 | 6 | 3 | 2 | 3 | 0 | 2 | 0 | 0 | 0 | 0 |
+| elementals | 2 | 1 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| giants | 2 | 1 | 15 | 7 | 8 | 6 | 2 | 3 | 4 | 2 | 0 | 5 | 1 | 2 |
+| merfolk | 2 | 2 | 14 | 2 | 14 | 1 | 1 | 1 | 0 | 1 | 0 | 10 | 0 | 1 |
+| mill | 2 | 2 | 19 | 12 | 13 | 7 | 3 | 0 | 7 | 2 | 0 | 9 | 0 | 5 |
+| modernrwburn | 2 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| onedropburn | 2 | 0 | 4 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| pd | 2 | 1 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| spirits | 2 | 1 | 12 | 3 | 5 | 4 | 0 | 4 | 0 | 0 | 0 | 5 | 4 | 0 |
+| stompy | 2 | 1 | 12 | 1 | 9 | 2 | 2 | 2 | 0 | 0 | 0 | 5 | 0 | 0 |
+| **ALL** | 32 | 13 | 171 | 27 | 72 | 26 | 13 | 16 | 11 | **7** | **1** | **45** | 9 | 8 |
+
+Columns: "legal target" = an opposing nonland printed artifact / enchantment, or anything opposing while EE is on our
+battlefield, at the start of our turn; "sources" = lands + Utopia Sprawl / Wild Growth (a rough mana ceiling, not the
+spend the turn needed); "payable off-turn" = at the end of our turn FoV is in hand and either another green nonland
+card is in hand (the pitch) or >= 4 sources are untapped. Indestructible targets (Heliod) are not excluded.
+
+Readings:
+* **FoV is cast on EE's own turn much more than exp5's counter suggested: 7 hard casts in 32 duels** (dragons: Lightning
+  Greaves, Sol Ring; giants: Sol Ring, Fire Diamond under EE; merfolk: Aether Vial; mill: Ruin Crab / Hedron Crab under
+  EE), against 1 response cast (Cyclone e024, pitched Calming Verse). On the 13 own turns with FoV, a target and >= 4
+  sources, 7 casts; the 6 non-casts were turns that spent the mana on the lock instead (critter e161: Opalescence /
+  Parallax Wave, and T4's only legal target was Heliod, indestructible; stompy e005: Opalescence / Wave; spirits:
+  fewer than 4 sources), all in duels EE won or that turned on the lock.
+* **EE rarely has Enchanted Evening out** (27 of 171 turns, 16%; mostly mill and giants), so the EE -> FoV line the USER
+  names is rare simply because EE is rarely on the battlefield while FoV is in hand (11 own turns, 2 casts).
+* **The missing piece is the opponent's turn.** At 45 of EE's turn ends (26%) FoV was in hand and payable off-turn;
+  at 9 the opponent had a printed artifact / enchantment and at 8 EE was out with an opposing creature. The duel offers
+  no window there except Cyclone's cycle (1 of 16 opponents), so none of these 45 can be used.
+
+## 3. Defects and the fix (commit 53655a951 on wip/duel-fov)
+
+**Defect A -- the response route did not see the responder's Enchanted Evening.** `SearchFov` collected the cycler's
+permanents with `p.card.HasType(Artifact) || p.card.IsEnchantment()` in the CYCLER's state. EE's static is applied by
+`RefreshTypeStatics`, which reads `TypeStaticsOnBattlefield`, which skips `def_absent` permanents -- and EE is exactly
+that in the opponent's state (a projection). So under EE only the cycler's printed artifacts / enchantments were
+candidates, where every permanent was legal. Fix: `ReadResources` (on EE's thread, EE's own state) records the
+projection numbers of EE's Enchanted Evenings; `CycleResponse` checks one is still on the cycler's battlefield (the
+cycler's turn may have removed it) and passes `every_permanent_enchantment` to `SearchFov`, which then admits every
+cycler permanent. `SearchFov` now also refuses shroud (`PermanentHasShroud`): inert before (no printed artifact /
+enchantment of the pool has shroud), needed once a Greaves-equipped creature is a candidate.
+
+**Defect C -- projections lost shroud.** `Snapshot` baked Hexproof and Indestructible onto a projection but not shroud,
+which the engine derives from grants that a definition-less projection cannot see (Lightning Greaves' equipped creature,
+Sterling Grove's other enchantments -- under EE every other permanent of EE's, lands included -- and shroud Auras on
+lands). Fix: `Snapshot` evaluates `PermanentHasShroud` in the owner's state and bakes it as Hexproof (to the other side,
+the only one that targets a projection, the two are the same restriction; the control replay does the same for Grove).
+This reaches beyond FoV: EE's FoV / Oblivion Ring / Parallax Wave can no longer target a Greaves-equipped Giants or
+Dragons creature, and the opponent's targeted removal can no longer target EE's Grove-protected enchantments.
+
+Neither change touches a default or a heuristic: both are rules corrections (CR 601.2c with layer 4, CR 702.18a).
+Both are duel-only code (`src/duel/`), so goldfish / control play cannot move.
+
+Unit tests (`test/unit/test_duel.cpp`, 2 new cases, both pass; all 23 `Duel*` cases pass, run as a standalone
+`test_duel.cpp` + doctest main linked against the build's `libmtg-core.a`, `build/scratch/duel-fov/ut/`):
+* *Duel response: under the responder's Enchanted Evening, Force of Vigor reaches the cycler's creatures* -- a Cyclone
+  board with two Goblin Guides (one wearing Lightning Greaves) and a creature-less library: without the flag the search
+  passes (unchanged), with it the target set holds the unequipped Guide and never the equipped one.
+* *Duel projection: shroud from Lightning Greaves and Sterling Grove is baked as hexproof* -- Greaves' creature and,
+  once a Grove is out, Opalescence project with hexproof; the plain creature and the Grove itself do not.
+
+## 4. Measurement (paired, small)
+
+Binaries: `bin_base` = origin/wip/duel-s1 3faefc1f0, `bin_fix` = 53655a951 (both `./build.sh` Release, run through
+`scripts/box_lane.sh --slots 2`). Same cards.json (the worktree's), same manifest: the 32 RDW duels of section 2 plus
+16 more RDW Cyclone duels (fixed RNG seed 777) so the response route is exercised. Output
+`build/scratch/duel-fov/ab_{base,fix}/`, compare `tools/ab_compare.py`.
+
+* **Duels: 46 / 48 byte-identical (both sides' digests); EE wins 28 / 48 in both arms.** The two that move:
+  * `cyclone e104` (defect A): EE had Enchanted Evening out when Cyclone cycled Street Wraith. Base: FoV (pitched
+    Utopia Sprawl) on Unpredictable Cyclone alone. Fix: FoV on **Steam Vents + Unpredictable Cyclone**, a target the
+    base could not see. Same winner and round (EE, round 7). (The leaf does not price a land, so the pair ties with
+    Cyclone alone and `SearchFov`'s larger-sets-first order keeps the pair; destroying the extra land is weakly better.)
+  * `merfolk e068` (defect C): Sterling Grove was out, so EE's other enchantments now project with shroud. On its turn 6
+    the opponent's search chose differently with the smaller target menu. Base: it played Sink into Stupor as its land
+    (the MDFC back) and cast Vodalian Hexcatcher; EE then cast a second Opalescence and on turn 7 a hard-cast FoV on
+    Aether Vial. Fix: it CAST Sink into Stupor on the Sterling Grove (the only one of EE's enchantments still
+    targetable -- the Grove's grant excludes itself), EE then cast Enchanted Evening into Opalescence (the land lock)
+    and won without the FoV cast. Same winner and round (EE, round 7).
+  * The Greaves duels in the sample (dragons e155, giants e149 / e159) are identical: FoV / Wave never targeted a
+    Greaves-equipped creature in them.
+* FoV casts in the 48 duels: responses 8 -> 8, own-turn hard casts 11 -> 10 (the merfolk line above).
+* **Goldfish identity: 8 EE goldfish games (seed 9000, d5 b20), digest 5d33f0fcbd81094b in both arms.** Expected: the
+  patch is in `src/duel/` only.
+* Unit tests: the 23 `Duel*` cases pass; CI (Windows) on 53655a951: success (run 47530026641).
+
+A 48-duel sample cannot measure a win-rate effect of this size; it shows the fix acts where the audit says it should
+and nowhere else.
+
+## 5. Why FoV is cast "so rarely" -- the answer
+
+1. **It is not as rare as the counter said.** exp5's 28 counts only the off-turn response route; own-turn hard casts
+   (about 7 per 32 RDW duels in the replay, 11 per 48 in the A/B sample) were never counted.
+2. **The opponent's turn has no FoV window except one.** The duel offers FoV off-turn only in response to a cycle that
+   Unpredictable Cyclone would replace (1 of 16 opponents); there is no upkeep, combat or end-step window, so the
+   pitch -- the half of the card that makes it free -- is unusable against 15 opponents. In the replay, EE ended 45 of
+   171 turns (26%) holding a FoV it could have cast off-turn; 9 of those with a printed artifact / enchantment target
+   on the opponent's board, 8 with Enchanted Evening out and an opposing creature.
+3. **Enchanted Evening is rarely out with FoV in hand** (EE on the battlefield on 16% of EE's turns; 11 own turns with
+   EE + FoV + an opposing creature in the replay, 2 casts), so the EE -> FoV line is rare by board state.
+4. **The response route under EE was blind (defect A, fixed)** -- rare in practice (one duel of 18 Cyclone duels).
+5. **The response scorer only values a creature arriving now**: FoV on Unpredictable Cyclone fires only when this
+   cycle's walk would cast a creature on the determinisation; the engine's future value is unpriced (open item).
+6. **Against Cyclone FoV works**: 8 response casts in 18 Cyclone duels, all on the Cyclone, all pitched.
+7. **Fluctuator** is not in the duel gauntlet, so the USER's example is unmeasured here; see section 1 for what would
+   and would not be modelled against it.
+
+## 6. Open items / questions for the USER
+
+* **Off-turn FoV windows (the main gap).** Build a FoV window on the opponent's turn: at its declare-attackers step
+  (jointly with Parallax Wave and the blocks, like `CombatResponse` -- under EE FoV kills attackers) and at its end step
+  (the parked lock step 7 build on `backup/2026-11-26/ee-analysis-lock` is the goldfish version of that window), with
+  the pitch searched as it is now. My default: recommend building it on the duel branch next (a completeness change:
+  "pass" stays candidate 0, so it only adds options). It moves every RW / RDW duel where EE holds FoV.
+* **The response leaf.** `DefenderLeaf` prices creatures only, so killing an engine (Cyclone, Aether Vial, Manabarbs,
+  Fluctuator) or a land off-turn is worth nothing unless a creature appears at once. A forecast-based score (the
+  counterfactual forecast already prices removing a noncreature permanent on EE's own turn) would close this. Default:
+  leave it until the off-turn windows exist, then score all windows the same way.
+* **Fluctuator in the gauntlet?** The USER named it as a good target; it is not one of the 16 opponents. Default: not
+  added (gauntlet membership is the USER's call).
+* **Cross-side statics in general** (duel-s1-plan.md 3.2 / 6 item 3) are still not projected: in the opponent's state
+  EE's Enchanted Evening / Opalescence do not apply, so e.g. the opponent's own land drop under EE + Opalescence does
+  not die until EE's next turn projects it. Defect A is one instance, fixed locally in `SearchFov`; the general fix is
+  the plan's open item, not done here.
