@@ -745,3 +745,6 @@ Parent's draft of the encoding (shown to the USER; defaults taken; queued for th
 - USER: *"That order is probably okay. Realistically we won't need to exile most of those essentially ever, especially as we should never cast the second Ulamog."*
   - The forced-target ranking is approved.
   - New prune: no second Ulamog cast while one is ours. It is queued for search-cost #3; it must not catch Emrakul, whose cast trigger is the extra turn.
+- USER on suite admission: *"We should do the search work first anyway. Let's try to get it under 3x as that shouldn't require much."*
+  - Admission waits for the search-cost work: the Ulamog prunes, the overrun fix and the main-2 tail at no more than base cost.
+  - Then re-measure the gate.
