@@ -1,5 +1,22 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh post-two-source Skerry Brainstorm/Ponder Worldfire block (2026-12-05):**
+Shared `416eda4a7` source tree
+`ff0f54f921d9da6763284a61510ac5a3eea336ba` ran official PGO
+games **256000–260999**: **59** issues, **45 APPLY-DROP** and **14
+APPLY-DROP-ORDER**, zero ORACLE-GAP, caps or counted unmodeled.
+Oracle-on/off shipped play was byte-identical. This is a fresh seed
+block, not a count comparison with the previous 50. Report:
+`logs/mana_clean/codex-worldfire-post-bp-two-source-20261205/report.md`;
+ledger: `test/mana_clean.json`; next official block **261000–265999**.
+Seed `30260743` T3 has a cluster of Ponder > Brainstorm order misses
+on ready Sandstone Needle + Saprazzan Skerry, with Steam Vents and a
+second Ponder in hand. The oracle pays Brainstorm > Ponder for both a
+Steam Vents land plan and a Bloom-suspend plan. The existing reverse
+sibling excludes a land play and requires two Songs for a suspend
+plan. Exact Release replay and a narrow candidate are next. Windows
+CI `47551587947` is in progress.
+
 **Fresh post-Bazaar Ponder/Preordain Worldfire block (2026-12-05):**
 Shared `fda4cb306` source tree
 `587bf206195c7b8d6e9373b1d33ac2d37d7c0e78` ran official PGO
@@ -44,7 +61,11 @@ zero searched play changes, **7m09s** batch wall. Logs:
 GT logs were **1607 consistent**; the all-worktree reference safety
 scan checked **346** worktrees and passed. Logs:
 `build/scratch/wf-bp-two-source-queue-{gtcheck,reference-scan}.out`.
-Landing follows.
+Landed on shared as **`416eda4a7`** at 18:05 UTC 2026-12-05.
+Windows CI run `47551587947` is in progress. The next official
+mana-clean block, games **256000–260999**, is running under
+`codex-worldfire-post-bp-two-source-20261205` on the matching PGO
+source tree.
 Windows CI `47542244382` passed.
 
 **Fresh post-Skerry Ponder/Preordain Worldfire block (2026-12-05):**
