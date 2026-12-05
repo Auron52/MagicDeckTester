@@ -49,6 +49,8 @@ struct SideConfig
     // LAND LIFE (USER 2026-12-04 ruling 2d; core/DuelHooks.h t_land_life): fetch targets and shock pay are searched.
     // Default ON (it only adds options); "land_life": "rule" restores the goldfish's top-1 fetch and always-pay.
     bool land_life = true;
+    // FETCH TARGETS (core/DuelHooks.h t_fetch_mode; manifest "fetch": "searched" (0, default) | "top1" (1) | "basic" (2)).
+    int fetch_mode = 0;
     // VEXING DEVIL (USER 2026-12-04 ruling 2c; t_vexing_defender): the Devil's ETB choice is the OTHER side's, by the
     // defender default (SpellEffects.h DuelDefenderLetsDevilThrough). Default ON; "vexing": "rule" = the passive rule.
     bool vexing_defender = true;
@@ -76,10 +78,6 @@ struct SideConfig
     // continuation with more nonland mana value on Y's battlefield plus cards in Y's hand. An order over the searched
     // candidates, never a removal. DEFAULT OFF until measured; manifest "pitch_res": "on".
     bool pitch_res = false;
-    // LAND TIE ORDER (core/DuelHooks.h t_land_free_first, read by DecisionProvider::ShockPayPinOrder): with land_life,
-    // the searched shock pay enumerates enter-tapped first. An order over searched options. DEFAULT OFF pending the
-    // USER; manifest "land_free_first": "on".
-    bool land_free_first = false;
 };
 
 struct DuelConfig
@@ -134,6 +132,8 @@ struct DuelResult
         int dev_n = 0;
         long long dev_cpu_us = 0, dev_added = 0, dev_alt_used = 0;
         int pitch_n = 0, pitch_ties = 0;
+        std::string lands;              // diagnostic: own turns' land entries (Side::lands in DuelRunner.cpp)
+        int shk_kept = 0, shk_ref = 0;  // line-decided shock pays kept / refunded at the real end step
     };
     SideCost a_cost, b_cost;
 };

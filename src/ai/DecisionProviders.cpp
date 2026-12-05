@@ -27242,6 +27242,53 @@ std::vector<std::string> OnPlayFetchCandidates(const GameState& state, int contr
     return cands;
 }
 
+// DUEL "BASIC" FETCH ARM (duelhook::t_fetch_mode == 2; USER 2026-12-05 Q2, the default is the USER's): a LOSSY provider
+// prune of a fetch's targets, measured as an arm, never a default. The hand's colour REQUIREMENTS (each non-land card's
+// coloured pips; a hybrid pip {W/U} is one requirement met by either colour) that no land we control can produce are the
+// MISSING ones. Kept: the basic targets whose colour meets every missing requirement (every basic when none is
+// missing). When no basic does (two colours missing, or the missing colour has no basic), the fan is left whole.
+void DuelBasicFetchPrune(const GameState& state, int controller, std::vector<std::string>& cands)
+{
+    auto bit = [](Color c) { return c == Color::Colorless ? 0 : (1 << static_cast<int>(c)); };
+    int have = 0;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller || !p.card.IsLand()) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        for (Color c : d->params.produces) { have |= bit(c); }
+    }
+    std::vector<int> missing;   // colour masks, one per unmet requirement (deduplicated)
+    auto need = [&](int mask) { if ((mask & have) == 0 && std::find(missing.begin(), missing.end(), mask) == missing.end()) { missing.push_back(mask); } };
+    for (const Card& c : state.players[static_cast<std::size_t>(controller)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || d->card.IsLand()) { continue; }
+        const ManaCost& m = d->card.m_mana_cost;
+        int flat[5] = { m.white, m.blue, m.black, m.red, m.green };
+        for (int h = 0; h < m.hybrid_count && h < 6; ++h)
+        {
+            const int a = m.hybrid_pair[h] >> 4, b = m.hybrid_pair[h] & 15;
+            if (a < 0 || a > 4 || b < 0 || b > 4) { continue; }
+            if (flat[a] > 0) { --flat[a]; }
+            need((1 << a) | (1 << b));
+        }
+        for (int k = 0; k < 5; ++k) { if (flat[k] > 0) { need(1 << k); } }
+    }
+    std::vector<std::string> keep;
+    for (const std::string& n : cands)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(n);
+        if (d == nullptr || !IsBasicLandCard(*d)) { continue; }
+        int col = 0;
+        for (Color c : d->params.produces) { col |= bit(c); }
+        bool all = true;
+        for (int mk : missing) { all = all && (mk & col) != 0; }
+        if (all) { keep.push_back(n); }
+    }
+    if (!keep.empty()) { cands = std::move(keep); }
+}
+
 void NarrowOnPlayFetch(const GameState& state, int controller, const CardDefinition& land,
                        std::vector<std::string>& cands)
 {
@@ -27250,9 +27297,11 @@ void NarrowOnPlayFetch(const GameState& state, int controller, const CardDefinit
     // The battlefield list already carries LandSearchFetchPickWidth; the legacy one its FetchSearchCandidates.
     if (!BattlefieldModelFetch(land.params) || LegacyImmediateOutsideMill(state, land))
     { cands = prov.FetchSearchCandidates(state, controller, land.params, cands); }
-    // DUEL (duelhook::t_land_life, USER 2026-12-04 ruling 2d): the land drop fans every target, so a basic is
-    // searched against the shock; the provider's top-1 width read the goldfish's free life.
-    if (duelhook::t_land_life) { return; }
+    // DUEL (duelhook::t_land_life, USER 2026-12-04 ruling 2d; t_fetch_mode, USER 2026-12-05 Q2): SEARCHED fans every
+    // target, so a basic is searched against the shock; BASIC prunes to the basics that cover the hand's missing
+    // colours (lossy, an arm for the USER's decision); TOP1 falls through to the goldfish's width below.
+    if (duelhook::t_land_life && duelhook::t_fetch_mode == 0) { return; }
+    if (duelhook::t_land_life && duelhook::t_fetch_mode == 2) { DuelBasicFetchPrune(state, controller, cands); return; }
     // Then the land drop's own width (OnPlayFetchWidth, default the top pick -- see its declaration).
     const int w = prov.OnPlayFetchWidth(state, land);
     if (w > 0 && static_cast<int>(cands.size()) > w) { cands.resize(static_cast<std::size_t>(w)); }
@@ -48982,7 +49031,7 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
         v.push_back(p.is_token); v.push_back(p.entered_this_turn); v.push_back(p.fresh_hold_exempt);
         v.push_back(p.gained_control_this_turn); v.push_back(p.marked_for_destruction); v.push_back(p.is_animated);
         v.push_back(p.animated_printed_types); v.push_back(p.temp_haste); v.push_back(p.temp_lifelink);
-        v.push_back(p.temp_double_strike); v.push_back(p.temp_vigilance); v.push_back(p.temp_evasion); v.push_back(p.skip_next_untap); v.push_back(p.etb_tap_pending);
+        v.push_back(p.temp_double_strike); v.push_back(p.temp_vigilance); v.push_back(p.temp_evasion); v.push_back(p.skip_next_untap); v.push_back(p.etb_tap_pending); if (p.shock_refund_pending) { v.push_back(0x5C0C4); }
         v.push_back(p.exile_at_end); v.push_back(p.pay_sac_eaten); v.push_back(p.mana_tap_mark); v.push_back(p.echo_resolved);
         v.push_back(p.storage_hold_this_turn); v.push_back(p.loyalty_activated_this_turn);
         v.push_back(p.colored_cast_lifegain_used_this_turn); v.push_back(p.storied_draw_used_this_turn);

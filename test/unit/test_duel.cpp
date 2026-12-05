@@ -419,6 +419,12 @@ struct DuelFlagScope
     DuelFlagScope(bool& flag, bool on) : f(flag), saved(flag) { f = on; }
     ~DuelFlagScope() { f = saved; }
 };
+struct DuelIntScope
+{
+    int& f; int saved;
+    DuelIntScope(int& v, int to) : f(v), saved(v) { f = to; }
+    ~DuelIntScope() { f = saved; }
+};
 const CardDefinition& DefD(const std::string& name)
 {
     const CardDefinition* d = CardDatabase::Instance().Lookup(name);
@@ -460,7 +466,7 @@ std::set<std::pair<std::string, int>> HeathOptions(const GameState& s)
 }
 }   // namespace
 
-TEST_CASE("Duel land life: a fetch fans a basic beside Temple Garden, and the fetched shock's pay is searched")
+TEST_CASE("Duel land life: a fetch fans a basic beside Temple Garden; the shock pay is decided by the line, not searched")
 {
     {   // goldfish (flag off): the provider's top-1 fetch width, no pin
         GameState s = LandLifeBase(20);
@@ -468,45 +474,93 @@ TEST_CASE("Duel land life: a fetch fans a basic beside Temple Garden, and the fe
         REQUIRE(opts.size() == 1);
         CHECK(opts.begin()->second == -1);
     }
-    {   // duel (flag on): every target; Temple Garden twice (pay, tapped)
+    {   // duel (flag on, fetch "searched"): every target, each ONCE -- the fetched shock's pay is no longer a land option
         DuelFlagScope f(duelhook::t_land_life, true);
         GameState s = LandLifeBase(20);
         const auto opts = HeathOptions(s);
+        CHECK(opts.size() == 3);
         CHECK(opts.count({ "Forest", -1 }) == 1);
         CHECK(opts.count({ "Plains", -1 }) == 1);
-        CHECK(opts.count({ "Temple Garden", 1 }) == 1);
-        CHECK(opts.count({ "Temple Garden", 0 }) == 1);
-        CHECK(opts.count({ "Temple Garden", -1 }) == 0);
-        for (int pin : { 0, 1 })
+        CHECK(opts.count({ "Temple Garden", -1 }) == 1);
+        // a hand Temple Garden: no pin either (LandShockPayPinned is Blood Sun's opted-in provider only)
+        CHECK_FALSE(LandShockPayPinned(s, DefD("Temple Garden")));
+        // the fetched shock enters paid and untapped, MARKED; the end step keeps the pay iff the line tapped it
+        for (bool used : { false, true })
         {
             GameState g = s;
             LandPlayOptions o;
             o.fetch_target = "Temple Garden";
-            o.rad_mode = pin;
             REQUIRE(PlayLandFromHand(g, 0, DefD("Windswept Heath"), o));
             REQUIRE_FALSE(g.battlefield.empty());
-            CHECK(g.battlefield.back().card.m_name.str() == "Temple Garden");
-            CHECK(g.battlefield.back().tapped == (pin == 0));
-            CHECK(g.players[0].life == (pin == 0 ? 19 : 17));
+            Permanent& tg = g.battlefield.back();
+            CHECK(tg.card.m_name.str() == "Temple Garden");
+            CHECK_FALSE(tg.tapped);
+            CHECK(tg.shock_refund_pending);
+            CHECK(g.players[0].life == 17);
+            if (used) { tg.tapped = true; }
+            PerformEndStepShockRefunds(g);
+            CHECK_FALSE(g.battlefield.back().shock_refund_pending);
+            CHECK(g.battlefield.back().tapped);                      // used: tapped for mana; unused: the tapped entry
+            CHECK(g.players[0].life == (used ? 17 : 19));            // unused: the 2 life come back
         }
-        GameState g = s;   // unpinned (d0, rollouts): the engine rule pays
+    }
+    {   // life 3: after the fetch's 1 life the shock cannot pay -- forced tapped, nothing marked
+        DuelFlagScope f(duelhook::t_land_life, true);
+        GameState g = LandLifeBase(3);
+        LandPlayOptions o;
+        o.fetch_target = "Temple Garden";
+        REQUIRE(PlayLandFromHand(g, 0, DefD("Windswept Heath"), o));
+        CHECK(g.battlefield.back().tapped);
+        CHECK_FALSE(g.battlefield.back().shock_refund_pending);
+        CHECK(g.players[0].life == 2);
+    }
+    {   // the flag off (goldfish): the engine rule pays and nothing is marked or refunded
+        GameState g = LandLifeBase(20);
         LandPlayOptions o;
         o.fetch_target = "Temple Garden";
         REQUIRE(PlayLandFromHand(g, 0, DefD("Windswept Heath"), o));
         CHECK_FALSE(g.battlefield.back().tapped);
+        CHECK_FALSE(g.battlefield.back().shock_refund_pending);
+        PerformEndStepShockRefunds(g);
+        CHECK_FALSE(g.battlefield.back().tapped);
         CHECK(g.players[0].life == 17);
-        // a hand Temple Garden: pay / tapped are two land options (LandShockPayPinned, Blood Sun's route)
-        CHECK(LandShockPayPinned(s, DefD("Temple Garden")));
     }
-    {   // life 4: after the fetch's 1 life the shock can no longer pay (3 > 2 still can; 4 - 1 = 3 -> pinned)
+    {   // a hand-dropped shock on a duel side: marked the same way
         DuelFlagScope f(duelhook::t_land_life, true);
-        CHECK(FetchedShockPayPinned(LandLifeBase(4), DefD("Windswept Heath"), DefD("Temple Garden")));
-        CHECK_FALSE(FetchedShockPayPinned(LandLifeBase(3), DefD("Windswept Heath"), DefD("Temple Garden")));
+        GameState g = LandLifeBase(20);
+        g.players[0].hand.clear();
+        g.players[0].hand.push_back(CardD("Temple Garden", 71));
+        REQUIRE(PlayLandFromHand(g, 0, DefD("Temple Garden"), LandPlayOptions{}));
+        CHECK_FALSE(g.battlefield.back().tapped);
+        CHECK(g.battlefield.back().shock_refund_pending);
+        CHECK(g.players[0].life == 18);
+        PerformEndStepShockRefunds(g);
+        CHECK(g.battlefield.back().tapped);
+        CHECK(g.players[0].life == 20);
     }
-    {   // the flag off: never pinned, for a hand shock or a fetched one
+}
+
+TEST_CASE("Duel fetch modes: top1 = the goldfish width, basic = the basics that cover the hand's missing colours")
+{
+    DuelFlagScope f(duelhook::t_land_life, true);
+    {   // TOP1
+        DuelIntScope m(duelhook::t_fetch_mode, 1);
+        CHECK(HeathOptions(LandLifeBase(20)).size() == 1);
+    }
+    {   // BASIC, nothing missing (no spell in hand): every basic, no shock
+        DuelIntScope m(duelhook::t_fetch_mode, 2);
+        const auto opts = HeathOptions(LandLifeBase(20));
+        CHECK(opts.size() == 2);
+        CHECK(opts.count({ "Forest", -1 }) == 1);
+        CHECK(opts.count({ "Plains", -1 }) == 1);
+    }
+    {   // BASIC, Enchanted Evening ({W/U}{W/U}) in hand and no land: only Plains covers the hybrid requirement
+        std::vector<std::string> c{ "Forest", "Plains", "Temple Garden" };
         GameState s = LandLifeBase(20);
-        CHECK_FALSE(LandShockPayPinned(s, DefD("Temple Garden")));
-        CHECK_FALSE(FetchedShockPayPinned(s, DefD("Windswept Heath"), DefD("Temple Garden")));
+        s.players[0].hand.push_back(CardD("Enchanted Evening", 72));
+        DuelBasicFetchPrune(s, 0, c);
+        REQUIRE(c.size() == 1);
+        CHECK(c[0] == "Plains");
     }
 }
 

@@ -31,6 +31,11 @@
 #include <time.h>
 #endif
 
+// GameEngine.cpp's duel diagnostic (the REAL game's end-step shock pays: kept / refunded).
+extern thread_local const GameState* g_duel_real_state;
+extern thread_local int g_duel_shock_kept;
+extern thread_local int g_duel_shock_refunded;
+
 namespace duel
 {
 namespace
@@ -440,6 +445,11 @@ struct Side
     int rsp_wave = 0, rsp_fov = 0;
     long long la_wave = 0, dev_added = 0, dev_alt_used = 0;
     int pitch_n = 0;               // searched Force of Vigor pitches (SearchPitch)
+    // LANDS (diagnostic, the [duel-cost] line's lands=): per own turn "<turn>:<codes>", one code per land that entered
+    // (b basic, s shock, o other), suffixed f when a fetchland was cracked that turn; shk = line-decided shock pays
+    // kept (tapped for mana) / refunded (entered tapped) at the real end step (Permanent::shock_refund_pending).
+    std::string lands;
+    int shk_kept = 0, shk_ref = 0;
     int pitch_ties = 0;            // candidates tied with the best on alive / won / DefenderLeaf (the resources key's cases)
     long long pitch_cpu_us = 0;
     int dev_n = 0;          // forecasts of the other side made for this side
@@ -935,7 +945,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             }
             // After the mulligan (its bottoming playouts are goldfish games): the duel's own switches.
             duelhook::t_land_life = c.land_life;
-            duelhook::t_land_free_first = c.land_free_first;
+            duelhook::t_fetch_mode = c.fetch_mode;
             duelhook::t_vexing_defender = c.vexing_defender;
             x.setup_cpu_us = ThisThreadCpuUs() + computed_cpu;
             x.mull_cpu_us = computed_cpu;
@@ -963,7 +973,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             x.dev_alt_used = t_lookahead.dev_alt_used;
             duelhook::t_opp_combat = nullptr;
             duelhook::t_land_life = false;
-            duelhook::t_land_free_first = false;
+            duelhook::t_fetch_mode = 0;
             duelhook::t_vexing_defender = false;
             t_lookahead = LookaheadCfg{};
             x.cpu_us = ThisThreadCpuUs() + x.mull_cpu_us + x.dev_cpu_us + x.pitch_cpu_us;   // the side thread lives for this duel only: its whole CPU is the side's
@@ -1067,7 +1077,36 @@ DuelResult RunDuel(const DuelConfig& cfg)
                     TurnSolver::ClearPerGameCaches();
                     t_lookahead.forecast = &*fc;
                 }
+                auto fetch_gy = [](const GameState& s)
+                {
+                    int n = 0;
+                    for (const Card& c : s.players[0].graveyard)
+                    {
+                        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                        if (d != nullptr && d->card.IsLand() && !d->params.fetch_land_types.empty()) { ++n; }
+                    }
+                    return n;
+                };
+                const int fgy0 = fetch_gy(X.st);
+                const int sk0 = g_duel_shock_kept, sr0 = g_duel_shock_refunded;
+                g_duel_real_state = &X.st;
                 X.engine->RunDuelTurn(X.st);
+                g_duel_real_state = nullptr;
+                X.shk_kept += g_duel_shock_kept - sk0;
+                X.shk_ref += g_duel_shock_refunded - sr0;
+                {
+                    std::string codes;
+                    for (const Permanent& p : X.st.battlefield)
+                    {
+                        if (p.controller_index != 0 || !p.entered_this_turn || !p.card.IsLand()) { continue; }
+                        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+                        if (d == nullptr || !d->params.fetch_land_types.empty()) { continue; }
+                        codes += IsBasicLandCard(*d) ? 'b' : (d->params.etb_pay_life_to_untap > 0 ? 's' : 'o');
+                    }
+                    if (fetch_gy(X.st) > fgy0) { codes += 'f'; }
+                    if (!codes.empty())
+                    { X.lands += (X.lands.empty() ? "" : ",") + std::to_string(X.st.turn_number) + ":" + codes; }
+                }
                 t_lookahead.forecast = nullptr;
                 t_resp = nullptr;
                 duelhook::t_combat_response = nullptr;
@@ -1178,6 +1217,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
         c.rsp_wave = x.rsp_wave; c.rsp_fov = x.rsp_fov; c.la_wave = x.la_wave;
         c.dev_n = x.dev_n; c.dev_cpu_us = x.dev_cpu_us; c.dev_added = x.dev_added; c.dev_alt_used = x.dev_alt_used;
         c.pitch_n = x.pitch_n; c.pitch_ties = x.pitch_ties;
+        c.lands = x.lands; c.shk_kept = x.shk_kept; c.shk_ref = x.shk_ref;
     }
     res.abandoned = res.abandoned || A.abandoned || B.abandoned;
     // The engines and states are torn down on their own threads (thread-affine caches in their destructors).

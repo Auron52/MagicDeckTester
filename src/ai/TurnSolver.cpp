@@ -695,6 +695,7 @@ inline uint64_t FungibilityKey(const Permanent& p)
          | (p.animated_printed_types ? 32768ull : 0ull)   // typed animation, NOT all creature types
          | (p.lifegain_counters_used_this_turn ? 65536ull : 0ull)   // Nykthos Paragon once-each-turn
          | (p.etb_tap_pending ? 131072ull : 0ull)                   // Colossification's deferred ETB tap
+         | (p.shock_refund_pending ? (1ull << 40) : 0ull)           // a duel's line-decided shock pay
          // NOTE (rebase 2026-10-08): this flag and etb_tap_pending were BOTH authored against bit
          // 131072 on the two sides of the rebase. Sharing a bit would alias two distinct states into
          // one sim key -- a silent search-correctness bug, not a cosmetic clash -- so Kili's flag
@@ -75445,6 +75446,7 @@ static bool HumanTwinPermanents(const GameState* state, int x, int y)
         && a.temp_lifelink == b.temp_lifelink && a.temp_double_strike == b.temp_double_strike
         && a.temp_vigilance == b.temp_vigilance && a.temp_evasion == b.temp_evasion
         && a.skip_next_untap == b.skip_next_untap && a.etb_tap_pending == b.etb_tap_pending
+        && a.shock_refund_pending == b.shock_refund_pending
         && a.exile_at_end == b.exile_at_end && a.pay_sac_eaten == b.pay_sac_eaten
         && a.mana_tap_mark == b.mana_tap_mark && a.echo_resolved == b.echo_resolved
         && a.storage_hold_this_turn == b.storage_hold_this_turn
@@ -86922,6 +86924,8 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     // opponent_decked precedent below). No-op without a ping dork.
     if (PingDorkEndSweep(state, state.active_player_index) > 0 && OpponentHasLost(state)) { return true; }
     PerformAthreosCoinEndStep(state, state.active_player_index);
+    // A duel's line-decided shock pay (Permanent::shock_refund_pending) -- lockstep twin of GameEngine::EndStep's.
+    PerformEndStepShockRefunds(state);
 
     // "Exile those tokens at the beginning of the next end step" (Twinflame token copies,
     // Permanent::exile_at_end): swept FIRST, before the cleanup discard below, mirroring
@@ -111332,20 +111336,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
                 static const int s_fetch_fan_cap = EnvInt("MTG_FETCH_FAN_CAP", 0);
                 if (s_fetch_fan_cap > 0 && static_cast<int>(cands.size()) > s_fetch_fan_cap)
                 { cands.resize(static_cast<std::size_t>(s_fetch_fan_cap)); }
-                for (const std::string& c : cands)
-                {
-                    // DUEL (duelhook::t_land_life, USER 2026-12-04 ruling 2d): a fetched shock's pay vs tapped is two
-                    // land options, PAY first (the engine rule's answer), then TAPPED (FetchedShockPayPinned).
-                    const CardDefinition* td = duelhook::t_land_life && !HumanPlayActive()
-                                             ? CardDatabase::Instance().Lookup(c) : nullptr;
-                    if (td != nullptr && FetchedShockPayPinned(state, *ld, *td))
-                    {
-                        // Both pins, in the provider's order (ShockPayPinOrder: an order, never a prune).
-                        for (int pin : ShockPayPinEnumOrder(state)) { add_for_land(ln, c, "", false, false, pin); }
-                        continue;
-                    }
-                    add_for_land(ln, c);
-                }
+                // A fetched shock's pay is not a land option (a duel decides it by the line: MarkShockRefundPending).
+                for (const std::string& c : cands) { add_for_land(ln, c); }
                 continue;
             }
         }
@@ -111384,8 +111376,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
         // first) and TAPPED (pin 0), each enumerating its casts on the board that answer makes.
         if (ld != nullptr && !HumanPlayActive() && LandShockPayPinned(state, *ld))
         {
-            // Both pins, in the provider's order (ShockPayPinOrder: an order, never a prune; PAY first by default).
-            for (int pin : ShockPayPinEnumOrder(state)) { add_for_land(ln, "", "", false, false, pin); }
+            add_for_land(ln, "", "", false, false, 1);
+            add_for_land(ln, "", "", false, false, 0);
             continue;
         }
         add_for_land(ln, "");   // ordinary land, a fetch with nothing to find, or the held modern fetch
@@ -112859,6 +112851,7 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
             | (static_cast<std::uint64_t>(pm.unearthed) << 48)          // Unearth (0 elsewhere)
             | (static_cast<std::uint64_t>(pm.temp_base_set) << 49));    // Allosaurus Shepherd (0 elsewhere)
         if (pm.temp_evasion != 0) { mix(0xE7A5E7A500ull | pm.temp_evasion); }   // ctrl_block evasion (0 in goldfish)
+        if (pm.shock_refund_pending) { mix(0x5C0C4ull); }   // a duel's line-decided shock pay (0 in goldfish)
         mix(static_cast<std::uint64_t>(static_cast<std::uint8_t>(pm.chosen_color)) | (static_cast<std::uint64_t>(pm.garth_chosen_mask) << 8)
             | (static_cast<std::uint64_t>(pm.chosen_keyword_mask) << 16) | (static_cast<std::uint64_t>(pm.chosen_subtype_id) << 24));
         if (pm.chosen_player >= 0) { mix(0xD011ull ^ (static_cast<std::uint64_t>(pm.chosen_player) << 20)); }   // Stuffy Doll
@@ -115167,6 +115160,7 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         if (perm.skip_next_untap) { Fold(tk, 0xE7E27); }
         // Colossification's deferred ETB tap: tapped at phase end, cannot attack -> not fungible.
         if (perm.etb_tap_pending) { Fold(tk, 0xC0105); }
+        if (perm.shock_refund_pending) { Fold(tk, 0x5C0C4); }
         // Lizard Blades (reconfigure): an ATTACHED piece is not a creature. That is derived from
         // equipped_to, which the attachment wiring below folds -- but g_simkey_m2coarse drops that
         // wiring, and a piece is a creature-or-not independently of WHICH host it is on (it decides
