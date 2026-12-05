@@ -762,3 +762,10 @@ The references are committed in the primary checkout (d9b8bdd20) and on keepmana
 - s7 recovers to T6 with no time limit at d3, d5 and d8 (d8 b0 59,664 units; d5 b0 537,525; d3 b0 41,552). So it is BUDGET, not an unfindable line.
 - Re-bench s7 on the integrated tree once the search-cost work lands.
 - The 16 mulligans in 11 games (one 7-card keep) explain most of the human's slower games.
+
+## 2026-12-05 13:40 UTC -- search-cost #4 done (branch keepmana-search, local)
+- Commits 38d6dd58e (generic fixed-target hook), cc6602256 (Keep Mana opt-in), dfc656a08 (dup-legend fold), e986ecba6 (units), 75ac11211 (write-up §5).
+- Units 4591/4591, scenarios 698/698, smoke 266 pass / 5 known movers (gods d0/d3/d5 s1001, gods2hg d5 s1001, cyclone d5 s1001; digests identical to the prior smoke).
+- Held-out A/B (off -> on): std d5 120 g 6.1083 -> 6.1083 (1/1), units -14.8%; 2HG d5 60 g 6.1833 -> 6.1833 (0/0), -20.0%; d3 b10 120 g 5.9667 -> 5.9500 (2/0), -13.5%. Slower game 731047 (T2 budget re-spend, neither change consulted) recovers at d8 b0 (both T6, same digest).
+- Gate (same run): Keep Mana 2HG d5 19,882 ms/game vs Hinata std d5 10,411 = **1.91x** (gate4 3.09x). Units ratio 3.15x (units are not shape-neutral; the gate is ms).
+- Ulamog ranking as built: opponent permanents (lowest power first); for the Gyre's destroy our indestructibles; useless own permanents; lands (non-utility, least mana, fewest colours, tapped first); forced rest.
