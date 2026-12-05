@@ -1,5 +1,23 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh post-Skerry-order Worldfire block (2026-12-05):**
+The scoped Skerry Ponder > Brainstorm order change landed on shared as
+`6b20b27c1` at 09:43 UTC. Source-matched PGO tree
+`d6dbf639124e8ae9ee8e4b792ac73d08d386e115` ran official games
+**231000–235999**: **38** issues, **25 APPLY-DROP**, **11
+APPLY-DROP-ORDER**, and **2 ORACLE-GAP** (one seed, two plan
+signatures), zero caps or counted unmodeled. Oracle-on/off shipped
+play was byte-identical. This is a fresh seed block, not a count
+comparison with the previous 43. Report:
+`logs/mana_clean/codex-worldfire-post-skerry-order-20261205/report.md`;
+ledger: `test/mana_clean.json`; next official block **236000–240999**.
+Prioritize seed `30234874` T5: two ORACLE-GAP flags on
+`land=Mercadian Bazaar + cast:Preordain + cast:Keldon Halberdier`
+(with and without suspend:Lotus Bloom). The oracle finds one payment
+outcome but misses the engine's hand/library after Preordain. Exact
+Release replay, oracle trace, and a narrow audit fix are next.
+Windows CI run `47505741211` for the landed commit started.
+
 **Fresh post-Preordain/Brainstorm Worldfire block (2026-12-05):**
 The Preordain > Brainstorm order change landed on shared as
 `7ee7ec156` at 07:10 UTC. Source-matched PGO tree

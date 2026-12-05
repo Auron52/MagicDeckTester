@@ -113,6 +113,13 @@ Release build covered `mtg`, `mtg-analyze`, and the six-source
 `mtg-regression-test`; it did not build `mtg-test`. Logs:
 `build/scratch/wf-prebrain-queue-{release-build,smoke}.out`.
 
+The later Worldfire Skerry queue-head gate again kept **275/275** smoke
+jobs and **700/700** scenarios. Its standalone Release game batch took
+**7m22s**, with zero changed configs. The target-limited Release build
+included `mtg`, `mtg-analyze`, and `mtg-regression-test`, and still did
+not build `mtg-test`. Log:
+`build/scratch/wf-skerry-marker-queue-{release-build,smoke}.out`.
+
 A later queue-head Release `--both` gate on the rebased Worldfire
 Ponder/Rift source completed **723 jobs / 200592 games** in **28m55s** of
 game batch wall. Smoke passed **275/275**, scenarios **700/700**, strict

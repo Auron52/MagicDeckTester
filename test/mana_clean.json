@@ -21186,6 +21186,49 @@
      "seed": 30226000,
      "src": "cc3637aeea3e374c1a40ab5117c11f1ad1606bba",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 25,
+      "APPLY-DROP-ORDER": 11,
+      "CONTINUATION-DIFFERS": 3414,
+      "DOMINATED-LAND": 9394,
+      "DROP-COVERED": 8881,
+      "HIDDEN-INFO": 2,
+      "ORACLE-GAP": 2,
+      "PHANTOM": 148183
+     },
+     "commit": "6b20b27c1f72311878f4214c77a2e1a325f8df00",
+     "date": "2026-12-05T09:49:50Z",
+     "decisions": 57045,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 231000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 38,
+     "life_breakpoints": [],
+     "ms_off": 4402683,
+     "ms_on": 6104544,
+     "report": "logs/mana_clean/codex-worldfire-post-skerry-order-20261205/report.md",
+     "run": "codex-worldfire-post-skerry-order-20261205",
+     "seed": 30231000,
+     "src": "d6dbf639124e8ae9ee8e4b792ac73d08d386e115",
+     "verdict": "issues"
     }
    ]
   },
