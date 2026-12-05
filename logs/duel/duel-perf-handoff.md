@@ -18,7 +18,7 @@ Worktree `.claude/worktrees/duel-perf`, branch `wip/duel-perf` (pushed; from `wi
 * frozen b20 sample (48): EE wins 23/48; 16.3k units / fresh turn; EE own turns 516 s CPU; opponents' forecasts of
   EE 4,333 s.
 * lazy alts (bin1 b20 vs frozen): 46/46 identical at last read; matched forecast CPU 4,169 s -> 1,745 s (-58%).
-* fold (bin2 b20 vs frozen): 47/48 done: 43/47 identical, 1 flip (creature_giving e002 loss -> EE win), 0 reverse;
+* fold (bin2 b20 vs frozen): 48/48 DONE: 44/48 identical, EE wins 23 -> 24, 1 flip (creature_giving e002 loss -> EE win), 0 reverse;
   units -21% on 45 matched duels (15.7k -> 12.6k per fresh turn).
 * b100 vs b20 (interim 19/48): 12/19 identical, 7 differ, 0 winner flips; units/turn 22.4k -> 70.1k.
 
