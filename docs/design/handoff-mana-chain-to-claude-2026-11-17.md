@@ -19,6 +19,28 @@ Exact source-matched replay:
 admits Bazaar/Needle early taps for Brainstorm + Halberdier; test a
 narrow extension for Ponder + Rift Bolt with same-seed A/B, fitted and
 holdout blocks, shipped-play identity, pooled gate, and queue-head land.
+The first narrow extension is committed as `92175b8cd`. Same-binary
+Release seed `30216304` T4 moves **2→0 ORACLE-GAP**; disabling the
+existing `MTG_ORACLE_WF_EARLY_MULTI` restores both. That lever also
+disables the older Brainstorm coverage, so a follow-up source edit gives
+Ponder + Rift Bolt its own default-on
+`MTG_ORACLE_WF_PONDER_RIFT_EARLY` flag for the fitted and holdout A/B.
+The independent-flag commit is `d39791ceb` (`src` tree
+`4e74427898eaae91b1da5e8d292b02fb9edb3f39`); its same-binary
+Release A/B also gives **2→0 ORACLE-GAP**, with `=0` restoring both.
+Logs: `build/scratch/wf-ponder-rift-ownflag-{off,on}.out`.
+Source-matched PGO `src` tree
+`4e74427898eaae91b1da5e8d292b02fb9edb3f39` built. Same-binary
+fitted games **216000–220999** moved **58→56** counted issues: exactly
+the two `30216304` ORACLE-GAP records removed, zero added signatures,
+zero remaining gaps, and byte-identical shipped play in both arms.
+Reports: `logs/mana_oracle/codex-wf-ponder-rift-fit-{off,on}-20261205/report.md`.
+Same-binary holdout **211000–215999** stayed **33→33**, with identical
+counted seed/plan signatures, zero gaps, and byte-identical shipped play
+in both arms. Reports:
+`logs/mana_oracle/codex-wf-ponder-rift-holdout-{off,on}-20261205/report.md`.
+Next: pooled gate and queue-head land. Do not advance official ledger
+during these A/B scans.
 
 **Worldfire continuation, 2026-12-05:**
 The first trial on seed `30211651` pre-banked Skerry blue and Vents red
