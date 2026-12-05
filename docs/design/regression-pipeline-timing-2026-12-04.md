@@ -146,6 +146,8 @@ passed **275/275** jobs and **700/700** scenarios in **7m26s** of game
 batch wall and **7m40s** of tier wall, with zero new failures or searched
 play changes. This is the same broad smoke matrix, run by itself, on the
 rebased source. Log: `build/scratch/wf-vents-bloom-queue-smoke.out`.
+The reference safety scan then checked **347** worktrees and passed;
+its own log is `build/scratch/wf-vents-bloom-queue-reference-scan.out`.
 
 ## Historical slow-machine comparison
 

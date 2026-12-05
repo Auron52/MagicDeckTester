@@ -8,9 +8,10 @@ landing; the combined source tree is
 `mtg` and `mtg-analyze` built; standalone Release smoke passed
 **275/275** jobs, **700/700** scenarios and no searched play changes in
 **7m26s** batch wall (**7m40s** tier wall). GT logs are **1607
-consistent**. The all-worktree `check_references_safe.py` scan is
-running under the queue lease; after it passes, land with
-`python3 scripts/push_queue.py land`.
+consistent**. The all-worktree `check_references_safe.py` scan checked
+**347** worktrees and passed. Queue-head logs:
+`build/scratch/wf-vents-bloom-queue-{release-build,smoke,gtcheck,reference-scan}.out`.
+Landing with `python3 scripts/push_queue.py land` is next.
 The separate worktree/branch `wip/wf-halberdier-order` at `8b474d0e0`
 contains a next exploratory sibling for seed `30257835` T4:
 Ponder > Brainstorm > suspend Keldon Halberdier on ready Needle/Bloom
