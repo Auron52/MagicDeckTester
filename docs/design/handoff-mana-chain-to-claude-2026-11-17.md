@@ -17,6 +17,26 @@ Prioritize seed `30234874` T5: two ORACLE-GAP flags on
 outcome but misses the engine's hand/library after Preordain. Exact
 Release replay, oracle trace, and a narrow audit fix are next.
 Windows CI run `47505741211` for the landed commit started.
+The exact Release replay is `build/scratch/wf-gap-30234874.out`.
+Commit `a8b4d7d74` extends audit-only `ExtendLineSurplus` to tap Bazaar
+or Needle early for Preordain + Halberdier, with independent default-on
+`MTG_ORACLE_WF_PREORDAIN_HALBERDIER_EARLY`. Same-binary Release seed
+`30234874` T5 moves **2→0 ORACLE-GAP**; setting the flag to `0`
+restores both. Logs: `build/scratch/wf-preordain-halb-{off,on}.out`.
+Source-matched PGO build and fitted/holdout A/B scans follow.
+Source-matched PGO `6976202c6c73e03de1c03f8a4495319084437276`
+built. Fitted games **231000–235999** moved **38→36** counted
+issues: exactly the two `30234874` ORACLE-GAP records removed, zero
+added signatures, zero remaining gaps, and byte-identical shipped
+play in both arms. Reports:
+`logs/mana_oracle/codex-wf-preordain-halb-fit-{off,on}-20261205/report.md`.
+Holdout **226000–230999** stayed **41→41** with identical counted
+signatures, zero gaps, and byte-identical shipped play in both arms.
+Reports:
+`logs/mana_oracle/codex-wf-preordain-halb-holdout-{off,on}-20261205/report.md`.
+The source-matched PGO pooled smoke + full regression gate is running
+at `build/scratch/wf-preordain-halb-both.out`; after it passes, do
+queue-head Release smoke and reference checks, then land.
 
 **Fresh post-Preordain/Brainstorm Worldfire block (2026-12-05):**
 The Preordain > Brainstorm order change landed on shared as
