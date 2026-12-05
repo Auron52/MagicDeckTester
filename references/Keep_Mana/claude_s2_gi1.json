@@ -1,0 +1,573 @@
+{
+  "seed": 2, "game_index": 1, "win_turn": -1, "won": false,
+  "mulligan": { "count": 1, "bottom": [24] }, "karoo_float": 1, "fetch_activation": 1, "opponent_land_model": 1, "opponent_land_entry": 1, "free_turns": 1, "opponent_spawn_land": 1, "opponent_bounce_opening": 1, "opponent_shuffle_ordinal": 1, "fetch_on_play": 1, "combat_damage_steps": 1, "pain_defer": 1, "gsz_copy_id": 1, "spell_copy_id": 1, "cavern_type": 1, "magus_upkeep_prompt": 1,
+  "decisions": [
+    { "chosen": 0, "decision": {
+  "decision_index": 0,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 0,
+  "on_the_play": true,
+  "to_bottom": 0,
+  "hand": [{ "num": 34, "name": "Misty Rainforest" }, { "num": 30, "name": "Kruphix, God of Horizons" }, { "num": 29, "name": "Kozilek, Butcher of Truth" }, { "num": 16, "name": "Forest" }, { "num": 31, "name": "Kruphix, God of Horizons" }, { "num": 6, "name": "Breeding Pool" }, { "num": 1, "name": "Awakening" }],
+  "ai_choice": 0,
+  "note": "reply 1 to KEEP this hand (then bottom 0 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 1, "decision": {
+  "decision_index": 1,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 1,
+  "on_the_play": true,
+  "to_bottom": 1,
+  "hand": [{ "num": 24, "name": "Forest" }, { "num": 29, "name": "Kozilek, Butcher of Truth" }, { "num": 52, "name": "Search for Tomorrow" }, { "num": 21, "name": "Forest" }, { "num": 16, "name": "Forest" }, { "num": 4, "name": "Awakening" }, { "num": 38, "name": "Myriad Landscape" }],
+  "ai_choice": 0,
+  "note": "reply 1 to KEEP this hand (then bottom 1 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 2,
+  "type": "bottom",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "bottom_step": 0,
+  "bottom_total": 1,
+  "hand": [{ "num": 24, "name": "Forest", "win_optimal": true }, { "num": 29, "name": "Kozilek, Butcher of Truth", "win_optimal": true }, { "num": 52, "name": "Search for Tomorrow", "win_optimal": true }, { "num": 21, "name": "Forest", "win_optimal": true }, { "num": 16, "name": "Forest", "win_optimal": true }, { "num": 4, "name": "Awakening", "win_optimal": true }, { "num": 38, "name": "Myriad Landscape", "win_optimal": true }],
+  "ai_choice": { "index": 6, "num": 38, "name": "Myriad Landscape" },
+  "ai_set": [],
+  "note": "reply the hand INDEX (0-based) of the card to put on the bottom (step 1 of 1)"
+}
+},
+    { "chosen": 1, "cast_order": ["**", "land=Forest", "suspend=Search for Tomorrow"], "decision": {
+  "decision_index": 3,
+  "main_ordinal": 0,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [], "vial_counters": [], "hand": [{ "num": 4, "name": "Awakening", "cost": "{2}{G}{G}", "mv": 4, "kind": "permanent" }, { "num": 21, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 16, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 29, "name": "Kozilek, Butcher of Truth", "cost": "{10}", "mv": 10, "kind": "permanent", "is_creature": true }, { "num": 38, "name": "Myriad Landscape", "cost": "", "mv": 0, "kind": "land" }, { "num": 52, "name": "Search for Tomorrow", "cost": "{2}{G}", "mv": 3, "kind": "nonpermanent" }], "graveyard": [], "library_size": 54, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Forest; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Forest", "casts": [], "actions": [] },
+    { "index": 1, "summary": "land=Forest; cast: Search for Tomorrow (suspend)", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Search for Tomorrow"], "actions": [{ "card": "Search for Tomorrow", "verb": "suspend" }] },
+    { "index": 2, "summary": "land=Myriad Landscape; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Myriad Landscape", "casts": [], "actions": [] },
+    { "index": 3, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 4,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 1, "kind": "suspend", "text": "⌛ Search for Tomorrow -- suspended (arrives T3)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Forest", "idx": 0, "num": 21, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 4, "name": "Awakening", "cost": "{2}{G}{G}", "mv": 4, "kind": "permanent" }, { "num": 16, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 29, "name": "Kozilek, Butcher of Truth", "cost": "{10}", "mv": 10, "kind": "permanent", "is_creature": true }, { "num": 38, "name": "Myriad Landscape", "cost": "", "mv": 0, "kind": "land" }], "exile": [{ "name": "Search for Tomorrow", "kind": "suspend", "reason": "suspend", "time_counters": 2, "arrive_turn": 3 }], "graveyard": [], "library_size": 54, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 5,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Forest", "idx": 0, "num": 21, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 4, "name": "Awakening", "cost": "{2}{G}{G}", "mv": 4, "kind": "permanent" }, { "num": 16, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 29, "name": "Kozilek, Butcher of Truth", "cost": "{10}", "mv": 10, "kind": "permanent", "is_creature": true }, { "num": 38, "name": "Myriad Landscape", "cost": "", "mv": 0, "kind": "land" }], "exile": [{ "name": "Search for Tomorrow", "kind": "suspend", "reason": "suspend", "time_counters": 2, "arrive_turn": 3 }], "graveyard": [], "library_size": 54, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 6,
+  "main_ordinal": 1,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 2, "card": "Emrakul, the Aeons Torn" }],
+  "events": [{ "turn": 1, "kind": "land", "text": "opponent plays Bloodstained Mire" }, { "turn": 1, "kind": "fetch", "text": "opponent cracks Bloodstained Mire for Godless Shrine (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Forest", "idx": 1, "num": 21, "is_land": true, "taps": "G" }], "vial_counters": [], "hand": [{ "num": 4, "name": "Awakening", "cost": "{2}{G}{G}", "mv": 4, "kind": "permanent" }, { "num": 12, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 16, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 29, "name": "Kozilek, Butcher of Truth", "cost": "{10}", "mv": 10, "kind": "permanent", "is_creature": true }, { "num": 38, "name": "Myriad Landscape", "cost": "", "mv": 0, "kind": "land" }], "exile": [{ "name": "Search for Tomorrow", "kind": "suspend", "reason": "suspend", "time_counters": 1, "arrive_turn": 3 }], "graveyard": [], "library_size": 53, "land_drops_left": 1 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "Godless Shrine", "idx": 0, "num": 100050, "tapped": true, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": ["Bloodstained Mire"] },
+  "plans": [
+    { "index": 0, "summary": "land=Myriad Landscape; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Myriad Landscape", "casts": [], "actions": [] },
+    { "index": 1, "summary": "land=Forest; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Forest", "casts": [], "actions": [] },
+    { "index": 2, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 7,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Forest", "idx": 1, "num": 21, "is_land": true, "taps": "G" }, { "name": "Myriad Landscape", "idx": 2, "num": 38, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 4, "name": "Awakening", "cost": "{2}{G}{G}", "mv": 4, "kind": "permanent" }, { "num": 12, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 16, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 29, "name": "Kozilek, Butcher of Truth", "cost": "{10}", "mv": 10, "kind": "permanent", "is_creature": true }], "exile": [{ "name": "Search for Tomorrow", "kind": "suspend", "reason": "suspend", "time_counters": 1, "arrive_turn": 3 }], "graveyard": [], "library_size": 53, "land_drops_left": 0 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "Godless Shrine", "idx": 0, "num": 100050, "tapped": true, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": ["Bloodstained Mire"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 8,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Forest", "idx": 1, "num": 21, "is_land": true, "taps": "G" }, { "name": "Myriad Landscape", "idx": 2, "num": 38, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 4, "name": "Awakening", "cost": "{2}{G}{G}", "mv": 4, "kind": "permanent" }, { "num": 12, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 16, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 29, "name": "Kozilek, Butcher of Truth", "cost": "{10}", "mv": 10, "kind": "permanent", "is_creature": true }], "exile": [{ "name": "Search for Tomorrow", "kind": "suspend", "reason": "suspend", "time_counters": 1, "arrive_turn": 3 }], "graveyard": [], "library_size": 53, "land_drops_left": 0 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "Godless Shrine", "idx": 0, "num": 100050, "tapped": true, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": ["Bloodstained Mire"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 9,
+  "type": "tutor_etb",
+  "source": "Search for Tomorrow -- basic land onto the battlefield",
+  "turn": 3,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Forest", "idx": 2, "num": 21, "is_land": true, "taps": "G" }, { "name": "Myriad Landscape", "idx": 3, "num": 38, "is_land": true, "taps": "C" }], "vial_counters": [], "hand": [{ "num": 4, "name": "Awakening", "cost": "{2}{G}{G}", "mv": 4, "kind": "permanent" }, { "num": 12, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 16, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 29, "name": "Kozilek, Butcher of Truth", "cost": "{10}", "mv": 10, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 53, "land_drops_left": 1 },
+  "opponent": { "life": 18, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills"] },
+  "heuristic_default": 0,
+  "candidates": [{ "index": 0, "name": "Forest" }],
+  "note": "reply a candidate index to search that card up, or -1 to decline the optional search. Default = the AI's pick."
+}
+},
+    { "chosen": 0, "cast_order": ["**", "land=Forest", "cast=Awakening"], "decision": {
+  "decision_index": 10,
+  "main_ordinal": 2,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 3, "card": "Forest" }],
+  "events": [{ "turn": 2, "kind": "land", "text": "opponent plays Wooded Foothills" }, { "turn": 2, "kind": "fetch", "text": "opponent cracks Wooded Foothills for Forest" }, { "turn": 3, "kind": "suspend", "text": "⌛ Search for Tomorrow -- cast off suspend" }, { "turn": 3, "kind": "tutor", "text": "🔎 Search for Tomorrow: Forest onto the battlefield" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Forest", "idx": 2, "num": 21, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 4, "num": 23, "is_land": true, "taps": "G" }, { "name": "Myriad Landscape", "idx": 3, "num": 38, "is_land": true, "taps": "C" }], "vial_counters": [], "hand": [{ "num": 4, "name": "Awakening", "cost": "{2}{G}{G}", "mv": 4, "kind": "permanent" }, { "num": 12, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 16, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 17, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 29, "name": "Kozilek, Butcher of Truth", "cost": "{10}", "mv": 10, "kind": "permanent", "is_creature": true }], "graveyard": ["Search for Tomorrow"], "library_size": 51, "land_drops_left": 1 },
+  "opponent": { "life": 18, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=Forest; cast: Awakening", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Awakening"], "actions": [{ "card": "Awakening" }] },
+    { "index": 1, "summary": "land=Forest; cast: Myriad Landscape: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Myriad Landscape"], "actions": [{ "card": "Myriad Landscape", "src_num": 38, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 2, "summary": "land=none; cast: Myriad Landscape: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": null, "casts": ["Myriad Landscape"], "actions": [{ "card": "Myriad Landscape", "src_num": 38, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 3, "summary": "land=Forest; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Forest", "casts": [], "actions": [] },
+    { "index": 4, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 11,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Awakening", "idx": 6, "num": 4, "is_land": false }, { "name": "Forest", "idx": 2, "num": 21, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 4, "num": 23, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 5, "num": 16, "tapped": true, "is_land": true }, { "name": "Myriad Landscape", "idx": 3, "num": 38, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 12, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 17, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 29, "name": "Kozilek, Butcher of Truth", "cost": "{10}", "mv": 10, "kind": "permanent", "is_creature": true }], "graveyard": ["Search for Tomorrow"], "library_size": 51, "land_drops_left": 0 },
+  "opponent": { "life": 18, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 12,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Awakening", "idx": 6, "num": 4, "is_land": false }, { "name": "Forest", "idx": 2, "num": 21, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 4, "num": 23, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 5, "num": 16, "tapped": true, "is_land": true }, { "name": "Myriad Landscape", "idx": 3, "num": 38, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 12, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 17, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 29, "name": "Kozilek, Butcher of Truth", "cost": "{10}", "mv": 10, "kind": "permanent", "is_creature": true }], "graveyard": ["Search for Tomorrow"], "library_size": 51, "land_drops_left": 0 },
+  "opponent": { "life": 18, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "cast_order": ["**", "land=Forest", "cast=Awakening"], "decision": {
+  "decision_index": 13,
+  "main_ordinal": 3,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 4, "card": "Awakening" }],
+  "events": [{ "turn": 3, "kind": "land", "text": "opponent plays Wooded Foothills" }, { "turn": 3, "kind": "fetch", "text": "opponent cracks Wooded Foothills for Stomping Ground (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Awakening", "idx": 7, "num": 4, "is_land": false }, { "name": "Forest", "idx": 3, "num": 21, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 5, "num": 23, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 6, "num": 16, "is_land": true, "taps": "G" }, { "name": "Myriad Landscape", "idx": 4, "num": 38, "is_land": true, "taps": "C" }], "vial_counters": [], "hand": [{ "num": 2, "name": "Awakening", "cost": "{2}{G}{G}", "mv": 4, "kind": "permanent" }, { "num": 12, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 17, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 29, "name": "Kozilek, Butcher of Truth", "cost": "{10}", "mv": 10, "kind": "permanent", "is_creature": true }], "graveyard": ["Search for Tomorrow"], "library_size": 50, "land_drops_left": 1 },
+  "opponent": { "life": 17, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }], "library_size": 47, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=Forest; cast: Awakening", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Awakening"], "actions": [{ "card": "Awakening" }] },
+    { "index": 1, "summary": "land=none; cast: Awakening", "declared_order_payability": "not_verified", "land": null, "casts": ["Awakening"], "actions": [{ "card": "Awakening" }] },
+    { "index": 2, "summary": "land=Forest; cast: Myriad Landscape: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Myriad Landscape"], "actions": [{ "card": "Myriad Landscape", "src_num": 38, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 3, "summary": "land=none; cast: Myriad Landscape: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": null, "casts": ["Myriad Landscape"], "actions": [{ "card": "Myriad Landscape", "src_num": 38, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 4, "summary": "land=Forest; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Forest", "casts": [], "actions": [] },
+    { "index": 5, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 14,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Awakening", "idx": 7, "num": 4, "is_land": false }, { "name": "Awakening", "idx": 9, "num": 2, "is_land": false }, { "name": "Forest", "idx": 3, "num": 21, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 5, "num": 23, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 6, "num": 16, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 8, "num": 17, "is_land": true, "taps": "G" }, { "name": "Myriad Landscape", "idx": 4, "num": 38, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 12, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 29, "name": "Kozilek, Butcher of Truth", "cost": "{10}", "mv": 10, "kind": "permanent", "is_creature": true }], "graveyard": ["Search for Tomorrow"], "library_size": 50, "land_drops_left": 0 },
+  "opponent": { "life": 17, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }], "library_size": 47, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 15,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Awakening", "idx": 7, "num": 4, "is_land": false }, { "name": "Awakening", "idx": 9, "num": 2, "is_land": false }, { "name": "Forest", "idx": 3, "num": 21, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 5, "num": 23, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 6, "num": 16, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 8, "num": 17, "is_land": true, "taps": "G" }, { "name": "Myriad Landscape", "idx": 4, "num": 38, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 12, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 29, "name": "Kozilek, Butcher of Truth", "cost": "{10}", "mv": 10, "kind": "permanent", "is_creature": true }], "graveyard": ["Search for Tomorrow"], "library_size": 50, "land_drops_left": 0 },
+  "opponent": { "life": 17, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }], "library_size": 47, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "cast_order": ["**", "land=Simic Growth Chamber", "landsearch=Myriad Landscape#38"], "decision": {
+  "decision_index": 16,
+  "main_ordinal": 4,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 5, "card": "Simic Growth Chamber" }],
+  "events": [{ "turn": 4, "kind": "land", "text": "opponent plays Wooded Foothills" }, { "turn": 4, "kind": "fetch", "text": "opponent cracks Wooded Foothills for Temple Garden (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Awakening", "idx": 8, "num": 4, "is_land": false }, { "name": "Awakening", "idx": 10, "num": 2, "is_land": false }, { "name": "Forest", "idx": 4, "num": 21, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 6, "num": 23, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 7, "num": 16, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 9, "num": 17, "is_land": true, "taps": "G" }, { "name": "Myriad Landscape", "idx": 5, "num": 38, "is_land": true, "taps": "C" }], "vial_counters": [], "hand": [{ "num": 12, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 29, "name": "Kozilek, Butcher of Truth", "cost": "{10}", "mv": 10, "kind": "permanent", "is_creature": true }, { "num": 53, "name": "Simic Growth Chamber", "cost": "", "mv": 0, "kind": "land" }], "graveyard": ["Search for Tomorrow"], "library_size": 49, "land_drops_left": 1 },
+  "opponent": { "life": 16, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "is_land": true }], "library_size": 45, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=Simic Growth Chamber; cast: Myriad Landscape: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Simic Growth Chamber", "casts": ["Myriad Landscape"], "actions": [{ "card": "Myriad Landscape", "src_num": 38, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 1, "summary": "land=none; cast: Myriad Landscape: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": null, "casts": ["Myriad Landscape"], "actions": [{ "card": "Myriad Landscape", "src_num": 38, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 2, "summary": "land=Simic Growth Chamber; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Simic Growth Chamber", "casts": [], "actions": [] },
+    { "index": 3, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 17,
+  "type": "bounce",
+  "source": "Simic Growth Chamber",
+  "turn": 5,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Awakening", "idx": 8, "num": 4, "is_land": false }, { "name": "Awakening", "idx": 10, "num": 2, "is_land": false }, { "name": "Forest", "idx": 4, "num": 21, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 6, "num": 23, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 7, "num": 16, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 9, "num": 17, "is_land": true, "taps": "G" }, { "name": "Myriad Landscape", "idx": 5, "num": 38, "is_land": true, "taps": "C" }, { "name": "Simic Growth Chamber", "idx": 11, "num": 53, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 12, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 29, "name": "Kozilek, Butcher of Truth", "cost": "{10}", "mv": 10, "kind": "permanent", "is_creature": true }], "graveyard": ["Search for Tomorrow"], "library_size": 49, "land_drops_left": 0 },
+  "opponent": { "life": 16, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "is_land": true }], "library_size": 45, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "heuristic_default": 0,
+  "allow_decline": false,
+  "options": [{ "index": 0, "perm_index": 4, "tapped": false, "name": "Forest", "label": "Forest" }, { "index": 1, "perm_index": 5, "tapped": false, "name": "Myriad Landscape", "label": "Myriad Landscape" }, { "index": 2, "perm_index": 6, "tapped": false, "name": "Forest", "label": "Forest" }, { "index": 3, "perm_index": 7, "tapped": false, "name": "Forest", "label": "Forest" }, { "index": 4, "perm_index": 9, "tapped": false, "name": "Forest", "label": "Forest" }, { "index": 5, "perm_index": 11, "tapped": true, "name": "Simic Growth Chamber", "label": "Simic Growth Chamber" }],
+  "note": "reply an option index -- the land to return to your hand. Default = the AI's pick. An UNTAPPED land you return is first tapped for mana in response (it floats until the phase ends), unless tapping it has a cost or side effect (pain, energy, a depletion counter) or its mana is spend-restricted."
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 18,
+  "type": "tutor_etb",
+  "source": "Myriad Landscape -- basic land onto the battlefield tapped (1 of up to 2)",
+  "turn": 5,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Awakening", "idx": 6, "num": 4, "is_land": false }, { "name": "Awakening", "idx": 8, "num": 2, "is_land": false }, { "name": "Forest", "idx": 4, "num": 23, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 5, "num": 16, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 7, "num": 17, "is_land": true, "taps": "G" }, { "name": "Simic Growth Chamber", "idx": 9, "num": 53, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 12, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 29, "name": "Kozilek, Butcher of Truth", "cost": "{10}", "mv": 10, "kind": "permanent", "is_creature": true }], "graveyard": ["Myriad Landscape", "Search for Tomorrow"], "library_size": 49, "land_drops_left": 0 },
+  "opponent": { "life": 16, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "is_land": true }], "library_size": 45, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "heuristic_default": 0,
+  "candidates": [{ "index": 0, "name": "Forest" }],
+  "note": "reply a candidate index to search that card up, or -1 to decline the optional search. Default = the AI's pick."
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 19,
+  "type": "tutor_etb",
+  "source": "Myriad Landscape -- basic land onto the battlefield tapped (2 of up to 2)",
+  "turn": 5,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Awakening", "idx": 6, "num": 4, "is_land": false }, { "name": "Awakening", "idx": 8, "num": 2, "is_land": false }, { "name": "Forest", "idx": 4, "num": 23, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 5, "num": 16, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 7, "num": 17, "is_land": true, "taps": "G" }, { "name": "Simic Growth Chamber", "idx": 9, "num": 53, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 12, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 29, "name": "Kozilek, Butcher of Truth", "cost": "{10}", "mv": 10, "kind": "permanent", "is_creature": true }], "graveyard": ["Myriad Landscape", "Search for Tomorrow"], "library_size": 49, "land_drops_left": 0 },
+  "opponent": { "life": 16, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "is_land": true }], "library_size": 45, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "heuristic_default": 0,
+  "candidates": [{ "index": 0, "name": "Forest" }],
+  "note": "reply a candidate index to search that card up, or -1 to decline the optional search. Default = the AI's pick."
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 20,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 5, "kind": "ability", "text": "Forest -- tapped for {G} in response to the bounce (floating until the phase ends)" }, { "turn": 5, "kind": "sacrifice", "text": "🔪 Myriad Landscape -- sacrificed (cost)" }, { "turn": 5, "kind": "tutor", "text": "🔎 Myriad Landscape: Forest, Forest onto the battlefield tapped" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Awakening", "idx": 6, "num": 4, "is_land": false }, { "name": "Awakening", "idx": 8, "num": 2, "is_land": false }, { "name": "Forest", "idx": 4, "num": 23, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 5, "num": 16, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 7, "num": 17, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 10, "num": 20, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 11, "num": 18, "tapped": true, "is_land": true }, { "name": "Simic Growth Chamber", "idx": 9, "num": 53, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 12, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 29, "name": "Kozilek, Butcher of Truth", "cost": "{10}", "mv": 10, "kind": "permanent", "is_creature": true }], "graveyard": ["Myriad Landscape", "Search for Tomorrow"], "library_size": 47, "land_drops_left": 0 },
+  "opponent": { "life": 16, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "is_land": true }], "library_size": 45, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 21,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Awakening", "idx": 6, "num": 4, "is_land": false }, { "name": "Awakening", "idx": 8, "num": 2, "is_land": false }, { "name": "Forest", "idx": 4, "num": 23, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 5, "num": 16, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 7, "num": 17, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 10, "num": 20, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 11, "num": 18, "tapped": true, "is_land": true }, { "name": "Simic Growth Chamber", "idx": 9, "num": 53, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 12, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 29, "name": "Kozilek, Butcher of Truth", "cost": "{10}", "mv": 10, "kind": "permanent", "is_creature": true }], "graveyard": ["Myriad Landscape", "Search for Tomorrow"], "library_size": 47, "land_drops_left": 0 },
+  "opponent": { "life": 16, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "is_land": true }], "library_size": 45, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "cast_order": ["**", "land=Forest", "cast=Awakening"], "decision": {
+  "decision_index": 22,
+  "main_ordinal": 5,
+  "type": "main_phase",
+  "turn": 6,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 6, "card": "Awakening" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Awakening", "idx": 6, "num": 4, "is_land": false }, { "name": "Awakening", "idx": 8, "num": 2, "is_land": false }, { "name": "Forest", "idx": 4, "num": 23, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 5, "num": 16, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 7, "num": 17, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 10, "num": 20, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 11, "num": 18, "is_land": true, "taps": "G" }, { "name": "Simic Growth Chamber", "idx": 9, "num": 53, "is_land": true, "taps": "GU" }], "vial_counters": [], "hand": [{ "num": 3, "name": "Awakening", "cost": "{2}{G}{G}", "mv": 4, "kind": "permanent" }, { "num": 12, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 29, "name": "Kozilek, Butcher of Truth", "cost": "{10}", "mv": 10, "kind": "permanent", "is_creature": true }], "graveyard": ["Myriad Landscape", "Search for Tomorrow"], "library_size": 46, "land_drops_left": 1 },
+  "opponent": { "life": 16, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "is_land": true }], "library_size": 44, "hand_size": 7, "graveyard": ["Birds of Paradise", "Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=Forest; cast: Awakening", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Awakening"], "actions": [{ "card": "Awakening" }] },
+    { "index": 1, "summary": "land=none; cast: Awakening", "declared_order_payability": "not_verified", "land": null, "casts": ["Awakening"], "actions": [{ "card": "Awakening" }] },
+    { "index": 2, "summary": "land=Forest; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Forest", "casts": [], "actions": [] },
+    { "index": 3, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 23,
+  "type": "main_phase",
+  "turn": 6,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Awakening", "idx": 6, "num": 4, "is_land": false }, { "name": "Awakening", "idx": 8, "num": 2, "is_land": false }, { "name": "Awakening", "idx": 13, "num": 3, "is_land": false }, { "name": "Forest", "idx": 4, "num": 23, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 5, "num": 16, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 7, "num": 17, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 10, "num": 20, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 11, "num": 18, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 12, "num": 21, "is_land": true, "taps": "G" }, { "name": "Simic Growth Chamber", "idx": 9, "num": 53, "is_land": true, "taps": "GU" }], "vial_counters": [], "hand": [{ "num": 12, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 29, "name": "Kozilek, Butcher of Truth", "cost": "{10}", "mv": 10, "kind": "permanent", "is_creature": true }], "graveyard": ["Myriad Landscape", "Search for Tomorrow"], "library_size": 46, "land_drops_left": 0 },
+  "opponent": { "life": 16, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "is_land": true }], "library_size": 44, "hand_size": 7, "graveyard": ["Birds of Paradise", "Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 24,
+  "type": "main_phase",
+  "turn": 6,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Awakening", "idx": 6, "num": 4, "is_land": false }, { "name": "Awakening", "idx": 8, "num": 2, "is_land": false }, { "name": "Awakening", "idx": 13, "num": 3, "is_land": false }, { "name": "Forest", "idx": 4, "num": 23, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 5, "num": 16, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 7, "num": 17, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 10, "num": 20, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 11, "num": 18, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 12, "num": 21, "is_land": true, "taps": "G" }, { "name": "Simic Growth Chamber", "idx": 9, "num": 53, "is_land": true, "taps": "GU" }], "vial_counters": [], "hand": [{ "num": 12, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 29, "name": "Kozilek, Butcher of Truth", "cost": "{10}", "mv": 10, "kind": "permanent", "is_creature": true }], "graveyard": ["Myriad Landscape", "Search for Tomorrow"], "library_size": 46, "land_drops_left": 0 },
+  "opponent": { "life": 16, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "is_land": true }], "library_size": 44, "hand_size": 7, "graveyard": ["Birds of Paradise", "Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 25,
+  "main_ordinal": 6,
+  "type": "main_phase",
+  "turn": 7,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 7, "card": "Exploration" }],
+  "events": [{ "turn": 6, "kind": "land", "text": "opponent plays Windswept Heath" }, { "turn": 6, "kind": "fetch", "text": "opponent cracks Windswept Heath for Overgrown Tomb (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Awakening", "idx": 7, "num": 4, "is_land": false }, { "name": "Awakening", "idx": 9, "num": 2, "is_land": false }, { "name": "Awakening", "idx": 14, "num": 3, "is_land": false }, { "name": "Forest", "idx": 5, "num": 23, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 6, "num": 16, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 8, "num": 17, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 11, "num": 20, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 12, "num": 18, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 13, "num": 21, "is_land": true, "taps": "G" }, { "name": "Simic Growth Chamber", "idx": 10, "num": 53, "is_land": true, "taps": "GU" }], "vial_counters": [], "hand": [{ "num": 12, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 13, "name": "Exploration", "cost": "{G}", "mv": 1, "kind": "permanent", "grants_land_drops": 1 }, { "num": 29, "name": "Kozilek, Butcher of Truth", "cost": "{10}", "mv": 10, "kind": "permanent", "is_creature": true }], "graveyard": ["Myriad Landscape", "Search for Tomorrow"], "library_size": 45, "land_drops_left": 1 },
+  "opponent": { "life": 15, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Overgrown Tomb", "idx": 4, "num": 100017, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "is_land": true }], "library_size": 42, "hand_size": 7, "graveyard": ["Birds of Paradise", "Bloodstained Mire", "Windswept Heath", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Exploration", "declared_order_payability": "not_verified", "land": null, "casts": ["Exploration"], "actions": [{ "card": "Exploration" }] },
+    { "index": 1, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 26,
+  "type": "main_phase",
+  "turn": 7,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Awakening", "idx": 7, "num": 4, "is_land": false }, { "name": "Awakening", "idx": 9, "num": 2, "is_land": false }, { "name": "Awakening", "idx": 14, "num": 3, "is_land": false }, { "name": "Exploration", "idx": 15, "num": 13, "is_land": false }, { "name": "Forest", "idx": 5, "num": 23, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 6, "num": 16, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 8, "num": 17, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 11, "num": 20, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 12, "num": 18, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 13, "num": 21, "is_land": true, "taps": "G" }, { "name": "Simic Growth Chamber", "idx": 10, "num": 53, "is_land": true, "taps": "GU" }], "vial_counters": [], "hand": [{ "num": 12, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 29, "name": "Kozilek, Butcher of Truth", "cost": "{10}", "mv": 10, "kind": "permanent", "is_creature": true }], "graveyard": ["Myriad Landscape", "Search for Tomorrow"], "library_size": 45, "land_drops_left": 2 },
+  "opponent": { "life": 15, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Overgrown Tomb", "idx": 4, "num": 100017, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "is_land": true }], "library_size": 42, "hand_size": 7, "graveyard": ["Birds of Paradise", "Bloodstained Mire", "Windswept Heath", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 27,
+  "type": "main_phase",
+  "turn": 7,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Awakening", "idx": 7, "num": 4, "is_land": false }, { "name": "Awakening", "idx": 9, "num": 2, "is_land": false }, { "name": "Awakening", "idx": 14, "num": 3, "is_land": false }, { "name": "Exploration", "idx": 15, "num": 13, "is_land": false }, { "name": "Forest", "idx": 5, "num": 23, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 6, "num": 16, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 8, "num": 17, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 11, "num": 20, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 12, "num": 18, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 13, "num": 21, "is_land": true, "taps": "G" }, { "name": "Simic Growth Chamber", "idx": 10, "num": 53, "is_land": true, "taps": "GU" }], "vial_counters": [], "hand": [{ "num": 12, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 29, "name": "Kozilek, Butcher of Truth", "cost": "{10}", "mv": 10, "kind": "permanent", "is_creature": true }], "graveyard": ["Myriad Landscape", "Search for Tomorrow"], "library_size": 45, "land_drops_left": 2 },
+  "opponent": { "life": 15, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Overgrown Tomb", "idx": 4, "num": 100017, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "is_land": true }], "library_size": 42, "hand_size": 7, "graveyard": ["Birds of Paradise", "Bloodstained Mire", "Windswept Heath", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 28,
+  "main_ordinal": 7,
+  "type": "main_phase",
+  "turn": 8,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 8, "card": "Simic Growth Chamber" }],
+  "events": [{ "turn": 7, "kind": "land", "text": "opponent plays Bloodstained Mire" }, { "turn": 7, "kind": "fetch", "text": "opponent cracks Bloodstained Mire for Blood Crypt (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Awakening", "idx": 8, "num": 4, "is_land": false }, { "name": "Awakening", "idx": 10, "num": 2, "is_land": false }, { "name": "Awakening", "idx": 15, "num": 3, "is_land": false }, { "name": "Exploration", "idx": 16, "num": 13, "is_land": false }, { "name": "Forest", "idx": 6, "num": 23, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 7, "num": 16, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 9, "num": 17, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 12, "num": 20, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 13, "num": 18, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 14, "num": 21, "is_land": true, "taps": "G" }, { "name": "Simic Growth Chamber", "idx": 11, "num": 53, "is_land": true, "taps": "GU" }], "vial_counters": [], "hand": [{ "num": 12, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 29, "name": "Kozilek, Butcher of Truth", "cost": "{10}", "mv": 10, "kind": "permanent", "is_creature": true }, { "num": 54, "name": "Simic Growth Chamber", "cost": "", "mv": 0, "kind": "land" }], "graveyard": ["Myriad Landscape", "Search for Tomorrow"], "library_size": 44, "land_drops_left": 2 },
+  "opponent": { "life": 14, "battlefield": [{ "name": "Blood Crypt", "idx": 5, "num": 100042, "is_land": true }, { "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Overgrown Tomb", "idx": 4, "num": 100017, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "is_land": true }], "library_size": 40, "hand_size": 7, "graveyard": ["Birds of Paradise", "Bloodstained Mire", "Bloodstained Mire", "Windswept Heath", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=Simic Growth Chamber; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Simic Growth Chamber", "casts": [], "actions": [] },
+    { "index": 1, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 29,
+  "type": "bounce",
+  "source": "Simic Growth Chamber",
+  "turn": 8,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Awakening", "idx": 8, "num": 4, "is_land": false }, { "name": "Awakening", "idx": 10, "num": 2, "is_land": false }, { "name": "Awakening", "idx": 15, "num": 3, "is_land": false }, { "name": "Exploration", "idx": 16, "num": 13, "is_land": false }, { "name": "Forest", "idx": 6, "num": 23, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 7, "num": 16, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 9, "num": 17, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 12, "num": 20, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 13, "num": 18, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 14, "num": 21, "is_land": true, "taps": "G" }, { "name": "Simic Growth Chamber", "idx": 11, "num": 53, "is_land": true, "taps": "GU" }, { "name": "Simic Growth Chamber", "idx": 17, "num": 54, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 12, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 29, "name": "Kozilek, Butcher of Truth", "cost": "{10}", "mv": 10, "kind": "permanent", "is_creature": true }], "graveyard": ["Myriad Landscape", "Search for Tomorrow"], "library_size": 44, "land_drops_left": 1 },
+  "opponent": { "life": 14, "battlefield": [{ "name": "Blood Crypt", "idx": 5, "num": 100042, "is_land": true }, { "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Overgrown Tomb", "idx": 4, "num": 100017, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "is_land": true }], "library_size": 40, "hand_size": 7, "graveyard": ["Birds of Paradise", "Bloodstained Mire", "Bloodstained Mire", "Windswept Heath", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "heuristic_default": 0,
+  "allow_decline": false,
+  "options": [{ "index": 0, "perm_index": 6, "tapped": false, "name": "Forest", "label": "Forest" }, { "index": 1, "perm_index": 7, "tapped": false, "name": "Forest", "label": "Forest" }, { "index": 2, "perm_index": 9, "tapped": false, "name": "Forest", "label": "Forest" }, { "index": 3, "perm_index": 11, "tapped": false, "name": "Simic Growth Chamber", "label": "Simic Growth Chamber" }, { "index": 4, "perm_index": 12, "tapped": false, "name": "Forest", "label": "Forest" }, { "index": 5, "perm_index": 13, "tapped": false, "name": "Forest", "label": "Forest" }, { "index": 6, "perm_index": 14, "tapped": false, "name": "Forest", "label": "Forest" }, { "index": 7, "perm_index": 17, "tapped": true, "name": "Simic Growth Chamber", "label": "Simic Growth Chamber" }],
+  "note": "reply an option index -- the land to return to your hand. Default = the AI's pick. An UNTAPPED land you return is first tapped for mana in response (it floats until the phase ends), unless tapping it has a cost or side effect (pain, energy, a depletion counter) or its mana is spend-restricted."
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 30,
+  "main_ordinal": 8,
+  "type": "main_phase",
+  "turn": 8,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 8, "kind": "ability", "text": "Forest -- tapped for {G} in response to the bounce (floating until the phase ends)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Awakening", "idx": 7, "num": 4, "is_land": false }, { "name": "Awakening", "idx": 9, "num": 2, "is_land": false }, { "name": "Awakening", "idx": 14, "num": 3, "is_land": false }, { "name": "Exploration", "idx": 15, "num": 13, "is_land": false }, { "name": "Forest", "idx": 6, "num": 16, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 8, "num": 17, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 11, "num": 20, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 12, "num": 18, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 13, "num": 21, "is_land": true, "taps": "G" }, { "name": "Simic Growth Chamber", "idx": 10, "num": 53, "is_land": true, "taps": "GU" }, { "name": "Simic Growth Chamber", "idx": 16, "num": 54, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 12, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 23, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 29, "name": "Kozilek, Butcher of Truth", "cost": "{10}", "mv": 10, "kind": "permanent", "is_creature": true }], "graveyard": ["Myriad Landscape", "Search for Tomorrow"], "library_size": 44, "land_drops_left": 1, "floating_mana": {"G": 1} },
+  "opponent": { "life": 14, "battlefield": [{ "name": "Blood Crypt", "idx": 5, "num": 100042, "is_land": true }, { "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Overgrown Tomb", "idx": 4, "num": 100017, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "is_land": true }], "library_size": 40, "hand_size": 7, "graveyard": ["Birds of Paradise", "Bloodstained Mire", "Bloodstained Mire", "Windswept Heath", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=Forest; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Forest", "casts": [], "actions": [] },
+    { "index": 1, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 31,
+  "main_ordinal": 9,
+  "type": "main_phase",
+  "turn": 8,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Awakening", "idx": 7, "num": 4, "is_land": false }, { "name": "Awakening", "idx": 9, "num": 2, "is_land": false }, { "name": "Awakening", "idx": 14, "num": 3, "is_land": false }, { "name": "Exploration", "idx": 15, "num": 13, "is_land": false }, { "name": "Forest", "idx": 6, "num": 16, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 8, "num": 17, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 11, "num": 20, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 12, "num": 18, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 13, "num": 21, "is_land": true, "taps": "G" }, { "name": "Simic Growth Chamber", "idx": 10, "num": 53, "is_land": true, "taps": "GU" }, { "name": "Simic Growth Chamber", "idx": 16, "num": 54, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 12, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 23, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 29, "name": "Kozilek, Butcher of Truth", "cost": "{10}", "mv": 10, "kind": "permanent", "is_creature": true }], "graveyard": ["Myriad Landscape", "Search for Tomorrow"], "library_size": 44, "land_drops_left": 1 },
+  "opponent": { "life": 14, "battlefield": [{ "name": "Blood Crypt", "idx": 5, "num": 100042, "is_land": true }, { "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Overgrown Tomb", "idx": 4, "num": 100017, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "is_land": true }], "library_size": 40, "hand_size": 7, "graveyard": ["Birds of Paradise", "Bloodstained Mire", "Bloodstained Mire", "Windswept Heath", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=Forest; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Forest", "casts": [], "actions": [] },
+    { "index": 1, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+}
+  ]
+}

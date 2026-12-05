@@ -1,0 +1,576 @@
+{
+  "seed": 5, "game_index": 4, "win_turn": 7, "won": true,
+  "mulligan": { "count": 3, "bottom": [56, 36, 10] }, "karoo_float": 1, "fetch_activation": 1, "opponent_land_model": 1, "opponent_land_entry": 1, "free_turns": 1, "opponent_spawn_land": 1, "opponent_bounce_opening": 1, "opponent_shuffle_ordinal": 1, "fetch_on_play": 1, "combat_damage_steps": 1, "pain_defer": 1, "gsz_copy_id": 1, "spell_copy_id": 1, "cavern_type": 1, "magus_upkeep_prompt": 1,
+  "decisions": [
+    { "chosen": 0, "decision": {
+  "decision_index": 0,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 0,
+  "on_the_play": false,
+  "to_bottom": 0,
+  "hand": [{ "num": 57, "name": "Wilderness Reclamation" }, { "num": 30, "name": "Kruphix, God of Horizons" }, { "num": 34, "name": "Misty Rainforest" }, { "num": 49, "name": "Search for Tomorrow" }, { "num": 50, "name": "Search for Tomorrow" }, { "num": 55, "name": "Ulamog, the Ceaseless Hunger" }, { "num": 38, "name": "Myriad Landscape" }],
+  "ai_choice": 0,
+  "note": "reply 1 to KEEP this hand (then bottom 0 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 1,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 1,
+  "on_the_play": false,
+  "to_bottom": 1,
+  "hand": [{ "num": 58, "name": "Wilderness Reclamation" }, { "num": 49, "name": "Search for Tomorrow" }, { "num": 29, "name": "Kozilek, Butcher of Truth" }, { "num": 41, "name": "Myriad Landscape" }, { "num": 59, "name": "Wilderness Reclamation" }, { "num": 32, "name": "Kruphix, God of Horizons" }, { "num": 52, "name": "Search for Tomorrow" }],
+  "ai_choice": 0,
+  "note": "reply 1 to KEEP this hand (then bottom 1 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 2,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 2,
+  "on_the_play": false,
+  "to_bottom": 2,
+  "hand": [{ "num": 56, "name": "Ulamog, the Ceaseless Hunger" }, { "num": 28, "name": "Horizon Stone" }, { "num": 2, "name": "Awakening" }, { "num": 49, "name": "Search for Tomorrow" }, { "num": 45, "name": "Omnath, Locus of Mana" }, { "num": 3, "name": "Awakening" }, { "num": 14, "name": "Eye of Ugin" }],
+  "ai_choice": 1,
+  "note": "reply 1 to KEEP this hand (then bottom 2 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 1, "decision": {
+  "decision_index": 3,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 3,
+  "on_the_play": false,
+  "to_bottom": 3,
+  "hand": [{ "num": 56, "name": "Ulamog, the Ceaseless Hunger" }, { "num": 54, "name": "Simic Growth Chamber" }, { "num": 57, "name": "Wilderness Reclamation" }, { "num": 36, "name": "Misty Rainforest" }, { "num": 20, "name": "Forest" }, { "num": 50, "name": "Search for Tomorrow" }, { "num": 10, "name": "Emrakul, the Aeons Torn" }],
+  "ai_choice": 1,
+  "note": "reply 1 to KEEP this hand (then bottom 3 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 4,
+  "type": "bottom",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "bottom_step": 0,
+  "bottom_total": 3,
+  "hand": [{ "num": 56, "name": "Ulamog, the Ceaseless Hunger", "win_optimal": true }, { "num": 54, "name": "Simic Growth Chamber", "win_optimal": true }, { "num": 57, "name": "Wilderness Reclamation", "win_optimal": true }, { "num": 36, "name": "Misty Rainforest", "win_optimal": true }, { "num": 20, "name": "Forest", "win_optimal": true }, { "num": 50, "name": "Search for Tomorrow", "win_optimal": true }, { "num": 10, "name": "Emrakul, the Aeons Torn", "win_optimal": true }],
+  "ai_choice": { "index": 1, "num": 54, "name": "Simic Growth Chamber" },
+  "ai_set": [],
+  "note": "reply the hand INDEX (0-based) of the card to put on the bottom (step 1 of 3)"
+}
+},
+    { "chosen": 2, "decision": {
+  "decision_index": 5,
+  "type": "bottom",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "bottom_step": 1,
+  "bottom_total": 3,
+  "hand": [{ "num": 54, "name": "Simic Growth Chamber", "win_optimal": true }, { "num": 57, "name": "Wilderness Reclamation", "win_optimal": true }, { "num": 36, "name": "Misty Rainforest", "win_optimal": true }, { "num": 20, "name": "Forest", "win_optimal": true }, { "num": 50, "name": "Search for Tomorrow", "win_optimal": true }, { "num": 10, "name": "Emrakul, the Aeons Torn", "win_optimal": true }],
+  "ai_choice": { "index": 0, "num": 54, "name": "Simic Growth Chamber" },
+  "ai_set": [],
+  "note": "reply the hand INDEX (0-based) of the card to put on the bottom (step 2 of 3)"
+}
+},
+    { "chosen": 4, "decision": {
+  "decision_index": 6,
+  "type": "bottom",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "bottom_step": 2,
+  "bottom_total": 3,
+  "hand": [{ "num": 54, "name": "Simic Growth Chamber", "win_optimal": true }, { "num": 57, "name": "Wilderness Reclamation", "win_optimal": true }, { "num": 20, "name": "Forest", "win_optimal": true }, { "num": 50, "name": "Search for Tomorrow", "win_optimal": true }, { "num": 10, "name": "Emrakul, the Aeons Torn", "win_optimal": true }],
+  "ai_choice": { "index": 4, "num": 10, "name": "Emrakul, the Aeons Torn" },
+  "ai_set": [],
+  "note": "reply the hand INDEX (0-based) of the card to put on the bottom (step 3 of 3)"
+}
+},
+    { "chosen": 2, "cast_order": ["**", "land=Forest", "suspend=Search for Tomorrow"], "decision": {
+  "decision_index": 7,
+  "main_ordinal": 0,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 1, "card": "Kruphix, God of Horizons" }],
+  "events": [{ "turn": 0, "kind": "land", "text": "opponent plays Forest" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [], "vial_counters": [], "hand": [{ "num": 20, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 33, "name": "Kruphix, God of Horizons", "cost": "{3}{U}{G}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 50, "name": "Search for Tomorrow", "cost": "{2}{G}", "mv": 3, "kind": "nonpermanent" }, { "num": 54, "name": "Simic Growth Chamber", "cost": "", "mv": 0, "kind": "land" }, { "num": 57, "name": "Wilderness Reclamation", "cost": "{3}{G}", "mv": 4, "kind": "permanent" }], "graveyard": [], "library_size": 55, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 1, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Forest", "idx": 0, "num": 100018, "is_land": true }], "library_size": 53, "hand_size": 6, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Simic Growth Chamber; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Simic Growth Chamber", "casts": [], "actions": [] },
+    { "index": 1, "summary": "land=Forest; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Forest", "casts": [], "actions": [] },
+    { "index": 2, "summary": "land=Forest; cast: Search for Tomorrow (suspend)", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Search for Tomorrow"], "actions": [{ "card": "Search for Tomorrow", "verb": "suspend" }] },
+    { "index": 3, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 8,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 1, "kind": "suspend", "text": "⌛ Search for Tomorrow -- suspended (arrives T3)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Forest", "idx": 2, "num": 20, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 33, "name": "Kruphix, God of Horizons", "cost": "{3}{U}{G}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 54, "name": "Simic Growth Chamber", "cost": "", "mv": 0, "kind": "land" }, { "num": 57, "name": "Wilderness Reclamation", "cost": "{3}{G}", "mv": 4, "kind": "permanent" }], "exile": [{ "name": "Search for Tomorrow", "kind": "suspend", "reason": "suspend", "time_counters": 2, "arrive_turn": 3 }], "graveyard": [], "library_size": 55, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 1, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Forest", "idx": 0, "num": 100018, "is_land": true }], "library_size": 53, "hand_size": 6, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 9,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Forest", "idx": 2, "num": 20, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 33, "name": "Kruphix, God of Horizons", "cost": "{3}{U}{G}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 54, "name": "Simic Growth Chamber", "cost": "", "mv": 0, "kind": "land" }, { "num": 57, "name": "Wilderness Reclamation", "cost": "{3}{G}", "mv": 4, "kind": "permanent" }], "exile": [{ "name": "Search for Tomorrow", "kind": "suspend", "reason": "suspend", "time_counters": 2, "arrive_turn": 3 }], "graveyard": [], "library_size": 55, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 1, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Forest", "idx": 0, "num": 100018, "is_land": true }], "library_size": 53, "hand_size": 6, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 10,
+  "main_ordinal": 1,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 2, "card": "Emrakul, the Aeons Torn" }],
+  "events": [{ "turn": 1, "kind": "land", "text": "opponent plays Azorius Chancery (tapped, returns Forest to hand)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Forest", "idx": 2, "num": 20, "is_land": true, "taps": "G" }], "vial_counters": [], "hand": [{ "num": 11, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 33, "name": "Kruphix, God of Horizons", "cost": "{3}{U}{G}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 54, "name": "Simic Growth Chamber", "cost": "", "mv": 0, "kind": "land" }, { "num": 57, "name": "Wilderness Reclamation", "cost": "{3}{G}", "mv": 4, "kind": "permanent" }], "exile": [{ "name": "Search for Tomorrow", "kind": "suspend", "reason": "suspend", "time_counters": 1, "arrive_turn": 3 }], "graveyard": [], "library_size": 54, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Azorius Chancery", "idx": 1, "num": 100024, "tapped": true, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Simic Growth Chamber; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Simic Growth Chamber", "casts": [], "actions": [] },
+    { "index": 1, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 11,
+  "type": "bounce",
+  "source": "Simic Growth Chamber",
+  "turn": 2,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Forest", "idx": 2, "num": 20, "is_land": true, "taps": "G" }, { "name": "Simic Growth Chamber", "idx": 3, "num": 54, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 11, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 33, "name": "Kruphix, God of Horizons", "cost": "{3}{U}{G}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 57, "name": "Wilderness Reclamation", "cost": "{3}{G}", "mv": 4, "kind": "permanent" }], "exile": [{ "name": "Search for Tomorrow", "kind": "suspend", "reason": "suspend", "time_counters": 1, "arrive_turn": 3 }], "graveyard": [], "library_size": 54, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Azorius Chancery", "idx": 1, "num": 100024, "tapped": true, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "heuristic_default": 0,
+  "allow_decline": false,
+  "options": [{ "index": 0, "perm_index": 2, "tapped": false, "name": "Forest", "label": "Forest" }, { "index": 1, "perm_index": 3, "tapped": true, "name": "Simic Growth Chamber", "label": "Simic Growth Chamber" }],
+  "note": "reply an option index -- the land to return to your hand. Default = the AI's pick. An UNTAPPED land you return is first tapped for mana in response (it floats until the phase ends), unless tapping it has a cost or side effect (pain, energy, a depletion counter) or its mana is spend-restricted."
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 12,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 2, "kind": "ability", "text": "Forest -- tapped for {G} in response to the bounce (floating until the phase ends)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Simic Growth Chamber", "idx": 2, "num": 54, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 11, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 20, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 33, "name": "Kruphix, God of Horizons", "cost": "{3}{U}{G}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 57, "name": "Wilderness Reclamation", "cost": "{3}{G}", "mv": 4, "kind": "permanent" }], "exile": [{ "name": "Search for Tomorrow", "kind": "suspend", "reason": "suspend", "time_counters": 1, "arrive_turn": 3 }], "graveyard": [], "library_size": 54, "land_drops_left": 0, "floating_mana": {"G": 1} },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Azorius Chancery", "idx": 1, "num": 100024, "tapped": true, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 13,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Simic Growth Chamber", "idx": 2, "num": 54, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 11, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 20, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 33, "name": "Kruphix, God of Horizons", "cost": "{3}{U}{G}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 57, "name": "Wilderness Reclamation", "cost": "{3}{G}", "mv": 4, "kind": "permanent" }], "exile": [{ "name": "Search for Tomorrow", "kind": "suspend", "reason": "suspend", "time_counters": 1, "arrive_turn": 3 }], "graveyard": [], "library_size": 54, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Azorius Chancery", "idx": 1, "num": 100024, "tapped": true, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 14,
+  "type": "tutor_etb",
+  "source": "Search for Tomorrow -- basic land onto the battlefield",
+  "turn": 3,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Simic Growth Chamber", "idx": 3, "num": 54, "is_land": true, "taps": "GU" }], "vial_counters": [], "hand": [{ "num": 11, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 20, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 33, "name": "Kruphix, God of Horizons", "cost": "{3}{U}{G}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 57, "name": "Wilderness Reclamation", "cost": "{3}{G}", "mv": 4, "kind": "permanent" }], "graveyard": [], "library_size": 54, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Azorius Chancery", "idx": 1, "num": 100024, "is_land": true }, { "name": "Razorverge Thicket", "idx": 2, "num": 100046, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "heuristic_default": 0,
+  "candidates": [{ "index": 0, "name": "Forest" }],
+  "note": "reply a candidate index to search that card up, or -1 to decline the optional search. Default = the AI's pick."
+}
+},
+    { "chosen": 0, "cast_order": ["**", "land=Forest", "cast=Wilderness Reclamation"], "decision": {
+  "decision_index": 15,
+  "main_ordinal": 2,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 3, "card": "Wilderness Reclamation" }],
+  "events": [{ "turn": 2, "kind": "land", "text": "opponent plays Razorverge Thicket" }, { "turn": 3, "kind": "suspend", "text": "⌛ Search for Tomorrow -- cast off suspend" }, { "turn": 3, "kind": "tutor", "text": "🔎 Search for Tomorrow: Forest onto the battlefield" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Forest", "idx": 4, "num": 18, "is_land": true, "taps": "G" }, { "name": "Simic Growth Chamber", "idx": 3, "num": 54, "is_land": true, "taps": "GU" }], "vial_counters": [], "hand": [{ "num": 11, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 20, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 33, "name": "Kruphix, God of Horizons", "cost": "{3}{U}{G}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 57, "name": "Wilderness Reclamation", "cost": "{3}{G}", "mv": 4, "kind": "permanent" }, { "num": 59, "name": "Wilderness Reclamation", "cost": "{3}{G}", "mv": 4, "kind": "permanent" }], "graveyard": ["Search for Tomorrow"], "library_size": 52, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Azorius Chancery", "idx": 1, "num": 100024, "is_land": true }, { "name": "Razorverge Thicket", "idx": 2, "num": 100046, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Forest; cast: Wilderness Reclamation", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Wilderness Reclamation"], "actions": [{ "card": "Wilderness Reclamation" }] },
+    { "index": 1, "summary": "land=Forest; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Forest", "casts": [], "actions": [] },
+    { "index": 2, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 16,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Forest", "idx": 4, "num": 18, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 5, "num": 20, "tapped": true, "is_land": true }, { "name": "Simic Growth Chamber", "idx": 3, "num": 54, "tapped": true, "is_land": true }, { "name": "Wilderness Reclamation", "idx": 6, "num": 57, "is_land": false }], "vial_counters": [], "hand": [{ "num": 11, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 33, "name": "Kruphix, God of Horizons", "cost": "{3}{U}{G}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 59, "name": "Wilderness Reclamation", "cost": "{3}{G}", "mv": 4, "kind": "permanent" }], "graveyard": ["Search for Tomorrow"], "library_size": 52, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Azorius Chancery", "idx": 1, "num": 100024, "is_land": true }, { "name": "Razorverge Thicket", "idx": 2, "num": 100046, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 17,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Forest", "idx": 4, "num": 18, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 5, "num": 20, "tapped": true, "is_land": true }, { "name": "Simic Growth Chamber", "idx": 3, "num": 54, "tapped": true, "is_land": true }, { "name": "Wilderness Reclamation", "idx": 6, "num": 57, "is_land": false }], "vial_counters": [], "hand": [{ "num": 11, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 33, "name": "Kruphix, God of Horizons", "cost": "{3}{U}{G}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 59, "name": "Wilderness Reclamation", "cost": "{3}{G}", "mv": 4, "kind": "permanent" }], "graveyard": ["Search for Tomorrow"], "library_size": 52, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Azorius Chancery", "idx": 1, "num": 100024, "is_land": true }, { "name": "Razorverge Thicket", "idx": 2, "num": 100046, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 18,
+  "main_ordinal": 3,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 4, "card": "Horizon Stone" }],
+  "events": [{ "turn": 3, "kind": "land", "text": "opponent plays Botanical Sanctum" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Forest", "idx": 5, "num": 18, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 6, "num": 20, "is_land": true, "taps": "G" }, { "name": "Simic Growth Chamber", "idx": 4, "num": 54, "is_land": true, "taps": "GU" }, { "name": "Wilderness Reclamation", "idx": 7, "num": 57, "is_land": false }], "vial_counters": [], "hand": [{ "num": 11, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 26, "name": "Horizon Stone", "cost": "{5}", "mv": 5, "kind": "permanent" }, { "num": 33, "name": "Kruphix, God of Horizons", "cost": "{3}{U}{G}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 59, "name": "Wilderness Reclamation", "cost": "{3}{G}", "mv": 4, "kind": "permanent" }], "graveyard": ["Search for Tomorrow"], "library_size": 51, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Azorius Chancery", "idx": 1, "num": 100024, "is_land": true }, { "name": "Botanical Sanctum", "idx": 3, "num": 100050, "is_land": true }, { "name": "Razorverge Thicket", "idx": 2, "num": 100046, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Wilderness Reclamation", "declared_order_payability": "not_verified", "land": null, "casts": ["Wilderness Reclamation"], "actions": [{ "card": "Wilderness Reclamation" }] },
+    { "index": 1, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 19,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Forest", "idx": 5, "num": 18, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 6, "num": 20, "tapped": true, "is_land": true }, { "name": "Simic Growth Chamber", "idx": 4, "num": 54, "tapped": true, "is_land": true }, { "name": "Wilderness Reclamation", "idx": 7, "num": 57, "is_land": false }, { "name": "Wilderness Reclamation", "idx": 8, "num": 59, "is_land": false }], "vial_counters": [], "hand": [{ "num": 11, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 26, "name": "Horizon Stone", "cost": "{5}", "mv": 5, "kind": "permanent" }, { "num": 33, "name": "Kruphix, God of Horizons", "cost": "{3}{U}{G}", "mv": 5, "kind": "permanent", "is_creature": true }], "graveyard": ["Search for Tomorrow"], "library_size": 51, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Azorius Chancery", "idx": 1, "num": 100024, "is_land": true }, { "name": "Botanical Sanctum", "idx": 3, "num": 100050, "is_land": true }, { "name": "Razorverge Thicket", "idx": 2, "num": 100046, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 20,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Forest", "idx": 5, "num": 18, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 6, "num": 20, "tapped": true, "is_land": true }, { "name": "Simic Growth Chamber", "idx": 4, "num": 54, "tapped": true, "is_land": true }, { "name": "Wilderness Reclamation", "idx": 7, "num": 57, "is_land": false }, { "name": "Wilderness Reclamation", "idx": 8, "num": 59, "is_land": false }], "vial_counters": [], "hand": [{ "num": 11, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 26, "name": "Horizon Stone", "cost": "{5}", "mv": 5, "kind": "permanent" }, { "num": 33, "name": "Kruphix, God of Horizons", "cost": "{3}{U}{G}", "mv": 5, "kind": "permanent", "is_creature": true }], "graveyard": ["Search for Tomorrow"], "library_size": 51, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Azorius Chancery", "idx": 1, "num": 100024, "is_land": true }, { "name": "Botanical Sanctum", "idx": 3, "num": 100050, "is_land": true }, { "name": "Razorverge Thicket", "idx": 2, "num": 100046, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 21,
+  "main_ordinal": 4,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 5, "card": "Awakening" }],
+  "events": [{ "turn": 4, "kind": "land", "text": "opponent plays Forest" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Forest", "idx": 6, "num": 18, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 7, "num": 20, "is_land": true, "taps": "G" }, { "name": "Simic Growth Chamber", "idx": 5, "num": 54, "is_land": true, "taps": "GU" }, { "name": "Wilderness Reclamation", "idx": 8, "num": 57, "is_land": false }, { "name": "Wilderness Reclamation", "idx": 9, "num": 59, "is_land": false }], "vial_counters": [], "hand": [{ "num": 4, "name": "Awakening", "cost": "{2}{G}{G}", "mv": 4, "kind": "permanent" }, { "num": 11, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 26, "name": "Horizon Stone", "cost": "{5}", "mv": 5, "kind": "permanent" }, { "num": 33, "name": "Kruphix, God of Horizons", "cost": "{3}{U}{G}", "mv": 5, "kind": "permanent", "is_creature": true }], "graveyard": ["Search for Tomorrow"], "library_size": 50, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Azorius Chancery", "idx": 1, "num": 100024, "is_land": true }, { "name": "Botanical Sanctum", "idx": 3, "num": 100050, "is_land": true }, { "name": "Forest", "idx": 4, "num": 100018, "is_land": true }, { "name": "Razorverge Thicket", "idx": 2, "num": 100046, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Awakening", "declared_order_payability": "not_verified", "land": null, "casts": ["Awakening"], "actions": [{ "card": "Awakening" }] },
+    { "index": 1, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 22,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Awakening", "idx": 10, "num": 4, "is_land": false }, { "name": "Forest", "idx": 6, "num": 18, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 7, "num": 20, "tapped": true, "is_land": true }, { "name": "Simic Growth Chamber", "idx": 5, "num": 54, "tapped": true, "is_land": true }, { "name": "Wilderness Reclamation", "idx": 8, "num": 57, "is_land": false }, { "name": "Wilderness Reclamation", "idx": 9, "num": 59, "is_land": false }], "vial_counters": [], "hand": [{ "num": 11, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 26, "name": "Horizon Stone", "cost": "{5}", "mv": 5, "kind": "permanent" }, { "num": 33, "name": "Kruphix, God of Horizons", "cost": "{3}{U}{G}", "mv": 5, "kind": "permanent", "is_creature": true }], "graveyard": ["Search for Tomorrow"], "library_size": 50, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Azorius Chancery", "idx": 1, "num": 100024, "is_land": true }, { "name": "Botanical Sanctum", "idx": 3, "num": 100050, "is_land": true }, { "name": "Forest", "idx": 4, "num": 100018, "is_land": true }, { "name": "Razorverge Thicket", "idx": 2, "num": 100046, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 23,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Awakening", "idx": 10, "num": 4, "is_land": false }, { "name": "Forest", "idx": 6, "num": 18, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 7, "num": 20, "tapped": true, "is_land": true }, { "name": "Simic Growth Chamber", "idx": 5, "num": 54, "tapped": true, "is_land": true }, { "name": "Wilderness Reclamation", "idx": 8, "num": 57, "is_land": false }, { "name": "Wilderness Reclamation", "idx": 9, "num": 59, "is_land": false }], "vial_counters": [], "hand": [{ "num": 11, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 26, "name": "Horizon Stone", "cost": "{5}", "mv": 5, "kind": "permanent" }, { "num": 33, "name": "Kruphix, God of Horizons", "cost": "{3}{U}{G}", "mv": 5, "kind": "permanent", "is_creature": true }], "graveyard": ["Search for Tomorrow"], "library_size": 50, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Azorius Chancery", "idx": 1, "num": 100024, "is_land": true }, { "name": "Botanical Sanctum", "idx": 3, "num": 100050, "is_land": true }, { "name": "Forest", "idx": 4, "num": 100018, "is_land": true }, { "name": "Razorverge Thicket", "idx": 2, "num": 100046, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 2, "cast_order": ["**", "land=Forest", "cast=Kruphix, God of Horizons"], "decision": {
+  "decision_index": 24,
+  "main_ordinal": 5,
+  "type": "main_phase",
+  "turn": 6,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 6, "card": "Forest" }],
+  "events": [{ "turn": 5, "kind": "land", "text": "opponent plays Razorverge Thicket (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Awakening", "idx": 11, "num": 4, "is_land": false }, { "name": "Forest", "idx": 7, "num": 18, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 8, "num": 20, "is_land": true, "taps": "G" }, { "name": "Simic Growth Chamber", "idx": 6, "num": 54, "is_land": true, "taps": "GU" }, { "name": "Wilderness Reclamation", "idx": 9, "num": 57, "is_land": false }, { "name": "Wilderness Reclamation", "idx": 10, "num": 59, "is_land": false }], "vial_counters": [], "hand": [{ "num": 11, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 24, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 26, "name": "Horizon Stone", "cost": "{5}", "mv": 5, "kind": "permanent" }, { "num": 33, "name": "Kruphix, God of Horizons", "cost": "{3}{U}{G}", "mv": 5, "kind": "permanent", "is_creature": true }], "graveyard": ["Search for Tomorrow"], "library_size": 49, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Azorius Chancery", "idx": 1, "num": 100024, "is_land": true }, { "name": "Botanical Sanctum", "idx": 3, "num": 100050, "is_land": true }, { "name": "Forest", "idx": 4, "num": 100018, "is_land": true }, { "name": "Razorverge Thicket", "idx": 2, "num": 100046, "is_land": true }, { "name": "Razorverge Thicket", "idx": 5, "num": 100045, "is_land": true }], "library_size": 48, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Forest; cast: Horizon Stone", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Horizon Stone"], "actions": [{ "card": "Horizon Stone" }] },
+    { "index": 1, "summary": "land=Forest; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Forest", "casts": [], "actions": [] },
+    { "index": 2, "summary": "land=Forest; cast: Kruphix, God of Horizons", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Kruphix, God of Horizons"], "actions": [{ "card": "Kruphix, God of Horizons" }] },
+    { "index": 3, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "plans_hidden": 12,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 25,
+  "type": "main_phase",
+  "turn": 6,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Awakening", "idx": 11, "num": 4, "is_land": false }, { "name": "Forest", "idx": 7, "num": 18, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 8, "num": 20, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 12, "num": 24, "tapped": true, "is_land": true }, { "name": "Kruphix, God of Horizons", "idx": 13, "num": 33, "is_land": false }, { "name": "Simic Growth Chamber", "idx": 6, "num": 54, "tapped": true, "is_land": true }, { "name": "Wilderness Reclamation", "idx": 9, "num": 57, "is_land": false }, { "name": "Wilderness Reclamation", "idx": 10, "num": 59, "is_land": false }], "vial_counters": [], "hand": [{ "num": 11, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 26, "name": "Horizon Stone", "cost": "{5}", "mv": 5, "kind": "permanent" }], "graveyard": ["Search for Tomorrow"], "library_size": 49, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Azorius Chancery", "idx": 1, "num": 100024, "is_land": true }, { "name": "Botanical Sanctum", "idx": 3, "num": 100050, "is_land": true }, { "name": "Forest", "idx": 4, "num": 100018, "is_land": true }, { "name": "Razorverge Thicket", "idx": 2, "num": 100046, "is_land": true }, { "name": "Razorverge Thicket", "idx": 5, "num": 100045, "is_land": true }], "library_size": 48, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 26,
+  "type": "main_phase",
+  "turn": 6,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Awakening", "idx": 11, "num": 4, "is_land": false }, { "name": "Forest", "idx": 7, "num": 18, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 8, "num": 20, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 12, "num": 24, "tapped": true, "is_land": true }, { "name": "Kruphix, God of Horizons", "idx": 13, "num": 33, "is_land": false }, { "name": "Simic Growth Chamber", "idx": 6, "num": 54, "tapped": true, "is_land": true }, { "name": "Wilderness Reclamation", "idx": 9, "num": 57, "is_land": false }, { "name": "Wilderness Reclamation", "idx": 10, "num": 59, "is_land": false }], "vial_counters": [], "hand": [{ "num": 11, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 26, "name": "Horizon Stone", "cost": "{5}", "mv": 5, "kind": "permanent" }], "graveyard": ["Search for Tomorrow"], "library_size": 49, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Azorius Chancery", "idx": 1, "num": 100024, "is_land": true }, { "name": "Botanical Sanctum", "idx": 3, "num": 100050, "is_land": true }, { "name": "Forest", "idx": 4, "num": 100018, "is_land": true }, { "name": "Razorverge Thicket", "idx": 2, "num": 100046, "is_land": true }, { "name": "Razorverge Thicket", "idx": 5, "num": 100045, "is_land": true }], "library_size": 48, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 14, "cast_order": ["**", "cast=Emrakul, the Aeons Torn", "cast=Omnath, Locus of Mana"], "decision": {
+  "decision_index": 27,
+  "main_ordinal": 6,
+  "type": "main_phase",
+  "turn": 7,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 7, "card": "Omnath, Locus of Mana" }],
+  "events": [{ "turn": 6, "kind": "land", "text": "opponent plays Boseiju, Who Endures" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Awakening", "idx": 12, "num": 4, "is_land": false }, { "name": "Forest", "idx": 8, "num": 18, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 9, "num": 20, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 13, "num": 24, "is_land": true, "taps": "G" }, { "name": "Kruphix, God of Horizons", "idx": 14, "num": 33, "is_land": false }, { "name": "Simic Growth Chamber", "idx": 7, "num": 54, "is_land": true, "taps": "GU" }, { "name": "Wilderness Reclamation", "idx": 10, "num": 57, "is_land": false }, { "name": "Wilderness Reclamation", "idx": 11, "num": 59, "is_land": false }], "vial_counters": [], "hand": [{ "num": 11, "name": "Emrakul, the Aeons Torn", "cost": "{15}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 26, "name": "Horizon Stone", "cost": "{5}", "mv": 5, "kind": "permanent" }, { "num": 47, "name": "Omnath, Locus of Mana", "cost": "{2}{G}", "mv": 3, "kind": "permanent", "is_creature": true }], "graveyard": ["Search for Tomorrow"], "library_size": 48, "land_drops_left": 1, "floating_mana": {"C": 20} },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Azorius Chancery", "idx": 1, "num": 100024, "is_land": true }, { "name": "Boseiju, Who Endures", "idx": 6, "num": 100054, "is_land": true }, { "name": "Botanical Sanctum", "idx": 3, "num": 100050, "is_land": true }, { "name": "Forest", "idx": 4, "num": 100018, "is_land": true }, { "name": "Razorverge Thicket", "idx": 2, "num": 100046, "is_land": true }, { "name": "Razorverge Thicket", "idx": 5, "num": 100045, "is_land": true }], "library_size": 47, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Horizon Stone", "declared_order_payability": "not_verified", "land": null, "casts": ["Horizon Stone"], "actions": [{ "card": "Horizon Stone" }] },
+    { "index": 1, "summary": "land=none; cast: Emrakul, the Aeons Torn, Horizon Stone", "declared_order_payability": "not_verified", "land": null, "casts": ["Emrakul, the Aeons Torn", "Horizon Stone"], "cast_order_canonical": ["Emrakul, the Aeons Torn", "Horizon Stone"], "actions": [{ "card": "Emrakul, the Aeons Torn" }, { "card": "Horizon Stone" }] },
+    { "index": 2, "summary": "land=none; cast: Horizon Stone, Emrakul, the Aeons Torn", "declared_order_payability": "not_verified", "land": null, "casts": ["Horizon Stone", "Emrakul, the Aeons Torn"], "cast_order_canonical": ["Horizon Stone", "Emrakul, the Aeons Torn"], "actions": [{ "card": "Horizon Stone" }, { "card": "Emrakul, the Aeons Torn" }] },
+    { "index": 3, "summary": "land=none; cast: Horizon Stone, Omnath, Locus of Mana", "declared_order_payability": "not_verified", "land": null, "casts": ["Horizon Stone", "Omnath, Locus of Mana"], "cast_order_canonical": ["Horizon Stone", "Omnath, Locus of Mana"], "actions": [{ "card": "Horizon Stone" }, { "card": "Omnath, Locus of Mana" }] },
+    { "index": 4, "summary": "land=none; cast: Omnath, Locus of Mana, Horizon Stone", "declared_order_payability": "not_verified", "land": null, "casts": ["Omnath, Locus of Mana", "Horizon Stone"], "cast_order_canonical": ["Omnath, Locus of Mana", "Horizon Stone"], "actions": [{ "card": "Omnath, Locus of Mana" }, { "card": "Horizon Stone" }] },
+    { "index": 5, "summary": "land=none; cast: Emrakul, the Aeons Torn, Horizon Stone, Omnath, Locus of Mana", "declared_order_payability": "not_verified", "land": null, "casts": ["Emrakul, the Aeons Torn", "Horizon Stone", "Omnath, Locus of Mana"], "cast_order_canonical": ["Emrakul, the Aeons Torn", "Horizon Stone", "Omnath, Locus of Mana"], "actions": [{ "card": "Emrakul, the Aeons Torn" }, { "card": "Horizon Stone" }, { "card": "Omnath, Locus of Mana" }] },
+    { "index": 6, "summary": "land=none; cast: Emrakul, the Aeons Torn, Omnath, Locus of Mana, Horizon Stone", "declared_order_payability": "not_verified", "land": null, "casts": ["Emrakul, the Aeons Torn", "Omnath, Locus of Mana", "Horizon Stone"], "cast_order_canonical": ["Emrakul, the Aeons Torn", "Omnath, Locus of Mana", "Horizon Stone"], "actions": [{ "card": "Emrakul, the Aeons Torn" }, { "card": "Omnath, Locus of Mana" }, { "card": "Horizon Stone" }] },
+    { "index": 7, "summary": "land=none; cast: Horizon Stone, Emrakul, the Aeons Torn, Omnath, Locus of Mana", "declared_order_payability": "not_verified", "land": null, "casts": ["Horizon Stone", "Emrakul, the Aeons Torn", "Omnath, Locus of Mana"], "cast_order_canonical": ["Horizon Stone", "Emrakul, the Aeons Torn", "Omnath, Locus of Mana"], "actions": [{ "card": "Horizon Stone" }, { "card": "Emrakul, the Aeons Torn" }, { "card": "Omnath, Locus of Mana" }] },
+    { "index": 8, "summary": "land=none; cast: Horizon Stone, Omnath, Locus of Mana, Emrakul, the Aeons Torn", "declared_order_payability": "not_verified", "land": null, "casts": ["Horizon Stone", "Omnath, Locus of Mana", "Emrakul, the Aeons Torn"], "cast_order_canonical": ["Horizon Stone", "Omnath, Locus of Mana", "Emrakul, the Aeons Torn"], "actions": [{ "card": "Horizon Stone" }, { "card": "Omnath, Locus of Mana" }, { "card": "Emrakul, the Aeons Torn" }] },
+    { "index": 9, "summary": "land=none; cast: Omnath, Locus of Mana, Emrakul, the Aeons Torn, Horizon Stone", "declared_order_payability": "not_verified", "land": null, "casts": ["Omnath, Locus of Mana", "Emrakul, the Aeons Torn", "Horizon Stone"], "cast_order_canonical": ["Omnath, Locus of Mana", "Emrakul, the Aeons Torn", "Horizon Stone"], "actions": [{ "card": "Omnath, Locus of Mana" }, { "card": "Emrakul, the Aeons Torn" }, { "card": "Horizon Stone" }] },
+    { "index": 10, "summary": "land=none; cast: Omnath, Locus of Mana, Horizon Stone, Emrakul, the Aeons Torn", "declared_order_payability": "not_verified", "land": null, "casts": ["Omnath, Locus of Mana", "Horizon Stone", "Emrakul, the Aeons Torn"], "cast_order_canonical": ["Omnath, Locus of Mana", "Horizon Stone", "Emrakul, the Aeons Torn"], "actions": [{ "card": "Omnath, Locus of Mana" }, { "card": "Horizon Stone" }, { "card": "Emrakul, the Aeons Torn" }] },
+    { "index": 11, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] },
+    { "index": 12, "summary": "land=none; cast: Emrakul, the Aeons Torn", "declared_order_payability": "not_verified", "land": null, "casts": ["Emrakul, the Aeons Torn"], "actions": [{ "card": "Emrakul, the Aeons Torn" }] },
+    { "index": 13, "summary": "land=none; cast: Omnath, Locus of Mana", "declared_order_payability": "not_verified", "land": null, "casts": ["Omnath, Locus of Mana"], "actions": [{ "card": "Omnath, Locus of Mana" }] },
+    { "index": 14, "summary": "land=none; cast: Emrakul, the Aeons Torn, Omnath, Locus of Mana", "declared_order_payability": "not_verified", "land": null, "casts": ["Emrakul, the Aeons Torn", "Omnath, Locus of Mana"], "cast_order_canonical": ["Emrakul, the Aeons Torn", "Omnath, Locus of Mana"], "actions": [{ "card": "Emrakul, the Aeons Torn" }, { "card": "Omnath, Locus of Mana" }] },
+    { "index": 15, "summary": "land=none; cast: Omnath, Locus of Mana, Emrakul, the Aeons Torn", "declared_order_payability": "not_verified", "land": null, "casts": ["Omnath, Locus of Mana", "Emrakul, the Aeons Torn"], "cast_order_canonical": ["Omnath, Locus of Mana", "Emrakul, the Aeons Torn"], "actions": [{ "card": "Omnath, Locus of Mana" }, { "card": "Emrakul, the Aeons Torn" }] }
+  ],
+  "plans_hidden": 66,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 28,
+  "main_ordinal": 7,
+  "type": "main_phase",
+  "turn": 7,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 7, "kind": "trigger", "text": "⏳ Emrakul, the Aeons Torn: take an extra turn after this one (1 pending)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Awakening", "idx": 12, "num": 4, "is_land": false }, { "name": "Emrakul, the Aeons Torn", "idx": 15, "num": 11, "sick": true, "is_land": false, "power": 15, "toughness": 15 }, { "name": "Forest", "idx": 8, "num": 18, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 9, "num": 20, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 13, "num": 24, "is_land": true, "taps": "G" }, { "name": "Kruphix, God of Horizons", "idx": 14, "num": 33, "is_land": false, "power": 4, "toughness": 7 }, { "name": "Omnath, Locus of Mana", "idx": 16, "num": 47, "sick": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Simic Growth Chamber", "idx": 7, "num": 54, "is_land": true, "taps": "GU" }, { "name": "Wilderness Reclamation", "idx": 10, "num": 57, "is_land": false }, { "name": "Wilderness Reclamation", "idx": 11, "num": 59, "is_land": false }], "vial_counters": [], "hand": [{ "num": 26, "name": "Horizon Stone", "cost": "{5}", "mv": 5, "kind": "permanent" }], "graveyard": ["Search for Tomorrow"], "library_size": 48, "land_drops_left": 1, "floating_mana": {"C": 3} },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Azorius Chancery", "idx": 1, "num": 100024, "is_land": true }, { "name": "Boseiju, Who Endures", "idx": 6, "num": 100054, "is_land": true }, { "name": "Botanical Sanctum", "idx": 3, "num": 100050, "is_land": true }, { "name": "Forest", "idx": 4, "num": 100018, "is_land": true }, { "name": "Razorverge Thicket", "idx": 2, "num": 100046, "is_land": true }, { "name": "Razorverge Thicket", "idx": 5, "num": 100045, "is_land": true }], "library_size": 47, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Horizon Stone", "declared_order_payability": "not_verified", "land": null, "casts": ["Horizon Stone"], "actions": [{ "card": "Horizon Stone" }] },
+    { "index": 1, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "plans_hidden": 6,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 29,
+  "main_ordinal": 8,
+  "type": "main_phase",
+  "turn": 7,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 7, "kind": "combat", "text": "⚔ attacked: Kruphix, God of Horizons (4) — 4 to opponent (20→16)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Awakening", "idx": 12, "num": 4, "is_land": false }, { "name": "Emrakul, the Aeons Torn", "idx": 15, "num": 11, "sick": true, "is_land": false, "power": 15, "toughness": 15 }, { "name": "Forest", "idx": 8, "num": 18, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 9, "num": 20, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 13, "num": 24, "tapped": true, "is_land": true }, { "name": "Kruphix, God of Horizons", "idx": 14, "num": 33, "tapped": true, "is_land": false, "power": 4, "toughness": 7 }, { "name": "Omnath, Locus of Mana", "idx": 16, "num": 47, "sick": true, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Simic Growth Chamber", "idx": 7, "num": 54, "is_land": true, "taps": "GU" }, { "name": "Wilderness Reclamation", "idx": 10, "num": 57, "is_land": false }, { "name": "Wilderness Reclamation", "idx": 11, "num": 59, "is_land": false }], "vial_counters": [], "hand": [{ "num": 26, "name": "Horizon Stone", "cost": "{5}", "mv": 5, "kind": "permanent" }], "graveyard": ["Search for Tomorrow"], "library_size": 48, "land_drops_left": 1, "floating_mana": {"G": 2, "C": 3} },
+  "opponent": { "life": 16, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Azorius Chancery", "idx": 1, "num": 100024, "is_land": true }, { "name": "Boseiju, Who Endures", "idx": 6, "num": 100054, "is_land": true }, { "name": "Botanical Sanctum", "idx": 3, "num": 100050, "is_land": true }, { "name": "Forest", "idx": 4, "num": 100018, "is_land": true }, { "name": "Razorverge Thicket", "idx": 2, "num": 100046, "is_land": true }, { "name": "Razorverge Thicket", "idx": 5, "num": 100045, "is_land": true }], "library_size": 47, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Horizon Stone", "declared_order_payability": "not_verified", "land": null, "casts": ["Horizon Stone"], "actions": [{ "card": "Horizon Stone" }] },
+    { "index": 1, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "plans_hidden": 6,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 30,
+  "main_ordinal": 9,
+  "type": "main_phase",
+  "turn": 7,
+  "extra_turn": 1,
+  "turn_seq": 8,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 7, "card": "Horizon Stone" }],
+  "events": [{ "turn": 7, "kind": "extra_turn", "turn_seq": 8, "text": "⏳ Extra turn begins (turn 7, extra 1)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Awakening", "idx": 12, "num": 4, "is_land": false }, { "name": "Emrakul, the Aeons Torn", "idx": 15, "num": 11, "is_land": false, "power": 15, "toughness": 15 }, { "name": "Forest", "idx": 8, "num": 18, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 9, "num": 20, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 13, "num": 24, "is_land": true, "taps": "G" }, { "name": "Kruphix, God of Horizons", "idx": 14, "num": 33, "is_land": false, "power": 4, "toughness": 7 }, { "name": "Omnath, Locus of Mana", "idx": 16, "num": 47, "is_land": false, "power": 16, "toughness": 16 }, { "name": "Simic Growth Chamber", "idx": 7, "num": 54, "is_land": true, "taps": "GU" }, { "name": "Wilderness Reclamation", "idx": 10, "num": 57, "is_land": false }, { "name": "Wilderness Reclamation", "idx": 11, "num": 59, "is_land": false }], "vial_counters": [], "hand": [{ "num": 26, "name": "Horizon Stone", "cost": "{5}", "mv": 5, "kind": "permanent" }, { "num": 25, "name": "Horizon Stone", "cost": "{5}", "mv": 5, "kind": "permanent" }], "graveyard": ["Search for Tomorrow"], "library_size": 47, "land_drops_left": 1, "floating_mana": {"G": 15, "C": 7} },
+  "opponent": { "life": 16, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Azorius Chancery", "idx": 1, "num": 100024, "is_land": true }, { "name": "Boseiju, Who Endures", "idx": 6, "num": 100054, "is_land": true }, { "name": "Botanical Sanctum", "idx": 3, "num": 100050, "is_land": true }, { "name": "Forest", "idx": 4, "num": 100018, "is_land": true }, { "name": "Razorverge Thicket", "idx": 2, "num": 100046, "is_land": true }, { "name": "Razorverge Thicket", "idx": 5, "num": 100045, "is_land": true }], "library_size": 47, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Horizon Stone, Horizon Stone", "declared_order_payability": "not_verified", "land": null, "casts": ["Horizon Stone", "Horizon Stone"], "cast_order_canonical": ["Horizon Stone", "Horizon Stone"], "actions": [{ "card": "Horizon Stone" }, { "card": "Horizon Stone" }] },
+    { "index": 1, "summary": "land=none; cast: Horizon Stone", "declared_order_payability": "not_verified", "land": null, "casts": ["Horizon Stone"], "actions": [{ "card": "Horizon Stone" }] },
+    { "index": 2, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "plans_hidden": 12,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+}
+  ],
+  "final_events": [
+    { "turn": 7, "kind": "trigger", "turn_seq": 8, "text": "🌀 annihilator 6 (Emrakul, the Aeons Torn): the opponent sacrifices 1/1 Creature, Azorius Chancery, Razorverge Thicket, Botanical Sanctum, Forest, Razorverge Thicket" },
+    { "turn": 7, "kind": "combat", "turn_seq": 8, "text": "⚔ attacked: Kruphix, God of Horizons (4), Emrakul, the Aeons Torn (15), Omnath, Locus of Mana (19) — 38 to opponent (16→-22)" }
+  ]
+}
