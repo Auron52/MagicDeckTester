@@ -200,6 +200,33 @@ Most of those gates only limit how deep the search gets, and the test already de
 audit of those sites, ending in a unit case showing that a budget-starved decision never sets the flag, would
 turn the lever into a collapse-freely fold.
 
+### After the audit: the silent-cut counter (2026-12-04, refaudit)
+
+The audit the paragraph above asked for is done: `proven-no-win-finish.md`, "Budgeted refutation: the site audit".
+Every budget-dependent read reachable from the S rung was classified (table rows: RECORDS 43, HARMLESS 95). Three
+mechanisms could drop work with no bind and no truncation: the priced-ceiling stops in plan enumeration and bp
+derivation, the dev-seq orchestrator reporting pass 1's depth after pass 2 stopped shallower on a quiet start gate,
+and the go-off cast seeds that only an unlimited node runs. There is also one latent mechanism, the unit meter
+(disarmed). Each now bumps `budgetbind::t_silent`, which only the refutation reads. The strict test also requires
+`t_silent` unchanged since the game's cache clear, because the FS / game-line / in-window caches live for the
+whole game. With that, the lever is a **sound fold relative to the unlimited search**. It is still default OFF,
+for the USER.
+
+Re-run of the refute rows of the A/B below (`scratch/refaudit/ab.json`, one pooled batch, cores 3+5): every off
+row and every lever-off v2 row reproduces its digest and units (lever-off identity). Every v2-fixed row keeps its
+digest and avg win turn. Units changed only where a refutation was withdrawn:
+
+| shape | strict refutations before -> after (withdrawn) | v2-fixed units before -> after | fixed/off after |
+|---|---|---|---|
+| Walls d5 s20020 | 216 -> 195 (21) | 8,934,368 -> 9,119,007 (+2.1%) | **-5.7%** (was -7.6%) |
+| Walls 2HG s22022 | 85 -> 76 (9) | 6,090,853 -> 6,161,594 (+1.2%) | **+7.0%** (was +5.8%) |
+| Walls d3 s21021 | 76 -> 72 (4) | 2,051,671 -> 2,055,328 (+0.2%) | -9.7% (was -9.8%) |
+| Keep Mana d5 s5005 | 843 -> 838 (5) | 13,280,563 -> 13,294,625 (+0.1%) | **-46.1%** (was -46.2%) |
+| all other shapes (8) | unchanged | unchanged | unchanged |
+
+None of the 39 withdrawn trials won. Clerics and Storage Lands lost none. The withdrawals were not attributed
+between the priced stop and the dev-seq pass 2: none of these decks holds a seed piece, so it was one of those two.
+
 ### Pooled held-out A/B (one batch, cores 3+5, binary = WIP 7a5c9cf91)
 
 Units per shape. The off arms for Walls, Clerics and Storage Lands come from b1 (section 3). Byte identity holds:
@@ -256,8 +283,8 @@ residual cost, and only a USER-sanctioned lossy rule (or a settings change) can 
 
 ### USER decisions (data in)
 
-1. **`MTG_BOTTOM_TRIAL_REFUTE` (default OFF).** It is lossy in principle until the quiet-read audit is done; 0
-   observed losses in 2,870 strict refutations; 0 slower games; units -2.5..-46% vs off on 11 of 12 shapes. It only
-   acts together with v2.
+1. **`MTG_BOTTOM_TRIAL_REFUTE` (default OFF).** Audited 2026-12-04: with the silent-cut counter it is a sound fold
+   relative to the unlimited search (see "After the audit"). 0 observed losses; 0 slower games; units -2.5..-46% vs
+   off on 11 of 12 shapes (Walls 2HG +7.0%). It only acts together with v2.
 2. **v2 itself (section 5).** With REFUTE, option 1 (default ON for all decks) costs more than off on one shape only:
-   Walls 2HG, +5.8%.
+   Walls 2HG, +7.0% after the audit (+5.8% before it withdrew 9 refutations).

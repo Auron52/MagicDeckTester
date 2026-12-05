@@ -36,6 +36,16 @@
 // ceiling, so its hit is exact wherever that ceiling has not tripped -- whatever the SearchBudget it ran under says
 // (cachecharge::Cost::budget_read_sb, cachecharge::ReadCutNow; MTG_CACHE_READ_GUARD_KIND). Hydras P4 2026-11-11.
 namespace budgetbind { inline thread_local unsigned long long t_reads = 0, t_preads = 0; }
+// t_silent: SILENT CUTS -- a budget-dependent drop that books neither a bind (t_binds) nor a truncation event
+// (TurnSolver::TruncEvents), counted where it happens: a priced-ceiling stop (PricedExceeded() answering true: the
+// top-level enumeration and the bp derivation return a partial list on it), an armed unit-meter stop (Exceeded()),
+// the dev-seq orchestrator returning pass 1's depth after a quiet start gate held pass 2 shallower, and a finite-
+// budget node skipping a go-off cast seed the unlimited search runs. READ ONLY BY MTG_BOTTOM_TRIAL_REFUTE (AIEngine::
+// TakeTurn), which refuses to call a budgeted no-win a refutation once it moved since the game's caches were cleared
+// (t_silent_game0, set by TurnSolver::ClearPerGameCaches: a game-persistent cache can serve a no-win an earlier
+// decision derived under a silent cut). Nothing else reads it, so it can never change play. Over-counting is safe.
+// Audit and site list: docs/design/proven-no-win-finish.md.
+namespace budgetbind { inline thread_local unsigned long long t_silent = 0, t_silent_game0 = 0; }
 namespace decisionwork
 {
 inline thread_local long long t_used  = 0;
@@ -67,7 +77,13 @@ inline bool PricedExceededQuiet() { return t_pr_limit > 0 && workctr::t_priced -
 // FP-EQUAL -- so a game's play followed whether the plan pool still held the entry (pooled-run residency).
 // It counts as a PRICED read (t_preads) either way: an entry whose only reads were this poll is refused once the
 // priced ceiling has tripped (cachecharge::ReadCutNow), which is exactly the context the disarmed derivation missed.
-inline bool PricedExceeded() { ++budgetbind::t_reads; ++budgetbind::t_preads; return PricedExceededQuiet(); }
+inline bool PricedExceeded()
+{
+    ++budgetbind::t_reads; ++budgetbind::t_preads;
+    const bool b = PricedExceededQuiet();
+    if (b) { ++budgetbind::t_silent; }   // its callers stop an enumeration on it without booking a bind (t_silent above)
+    return b;
+}
 // The PRICED START GATE (FullSearchLine's ladder): decline to START a pass whose projected priced cost does not fit
 // the decision's remaining priced allowance. Per-job arm "decision_priced_gate" (ValueArm) else MTG_DECISION_PRICED_GATE
 // (default OFF since 2026-11-03: it projects the next pass as prev x prev/prev2, which overshoots when the growth ratio
@@ -90,7 +106,12 @@ inline bool Armed() { return t_limit > 0; }
 // rollout as a loss -- measured 2026-11-03, Goblins 2HG seed 2032 gi30 at X=10: 13.5 s priced limit, 104 s
 // spent (23.6 s with no ceiling), 230k units vs 141k. The priced trip reaches the search through
 // SearchBudget::Overrun() only (the per-pass ceiling's rollback path), see SearchBudget.h.
-inline bool Exceeded() { return t_limit > 0 && t_used >= t_limit; }
+inline bool Exceeded()
+{
+    const bool b = t_limit > 0 && t_used >= t_limit;
+    if (b) { ++budgetbind::t_silent; }   // the greedy walk stops on it without a bind (t_silent above); disarmed by default
+    return b;
+}
 
 // Arm (limit_units <= 0 disarms) and reset for one decision. Only the decision ROOT calls this.
 inline void Begin(long long limit_units)

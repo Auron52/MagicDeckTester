@@ -117745,6 +117745,7 @@ void TurnSolver::ClearBreakpointCachesForDiagnostic()
 
 void TurnSolver::ClearPerGameCaches()
 {
+    budgetbind::t_silent_game0 = budgetbind::t_silent;   // MTG_BOTTOM_TRIAL_REFUTE: silent cuts count from here (DecisionWorkMeter.h)
     ++spsx::t_game_gen;        // MTG_SPSX_GAME: a new game is a new SubsetPayableSequential memo scope
     p18::t_zcuts = 0;          // _pzb: the root rollout's consecutive cuts this game
     IdHintGameClear();         // MTG_ID_HINT_GAME: the previous decision's hints are this game's only
@@ -129770,6 +129771,24 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     // CANONICAL GO-OFF SEED (see WinlessSeedWins). Not a bound -- an execution. If the deck's own
     // go-off machinery kills from here, this turn IS the node's earliest win (a this-turn win is
     // the minimum), so the plan space below cannot improve on it and is skipped outright.
+    // SILENT CUT (budgetbind::t_silent, read only by MTG_BOTTOM_TRIAL_REFUTE): a node outside seed_scope (a finite
+    // budget) does not run the go-off seeds below, which can return a this-turn kill. The NULL seed is the apply-empty
+    // plan every plan list carries (IdlePassMissing, USER hard rule) applied by the same route, so the plan loop finds
+    // what it finds; the CONSTRUCTED cast seeds and Gods' Replenish are hand-built plans the provider's menu need not
+    // hold. Counted on their own cheap gates (a loop piece / Replenish in hand), which over-counts -- safe.
+    if (!seed_scope && winlesscert::SeedOn() && winlesscert::Enabled())
+    {
+        bool seedable = false;
+        for (const Card& c : state.ActivePlayer().hand)
+        {
+            if (c.m_name == "Replenish" && std::strcmp(ResolveProvider(state).Name(), "Gods") == 0)
+            { seedable = true; break; }
+            if (!winlesscert::CastSeedOn()) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d && (d->params.blink_cost.has_value() || d->params.etb_untap_lands > 0)) { seedable = true; break; }
+        }
+        if (seedable) { ++budgetbind::t_silent; }
+    }
     if (seed_scope && winlesscert::SeedOn() && winlesscert::Enabled())
     {
         const bool at_edge = (state.turn_number >= cutoff);
@@ -133455,6 +133474,11 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
         // proved no in-window win for the smaller tree, so its win turn is past the window and pass 2's cut covers it.
         g_fsl_leafless_miss_depth = std::min(miss1, g_fsl_leafless_miss_depth);
         g_fsl_emul_heuristic_commit = emul1;
+        // SILENT CUT (budgetbind::t_silent, read only by MTG_BOTTOM_TRIAL_REFUTE): the depth reported is pass 1's,
+        // whose tree holds no compound wave, while the full tree (pass 2) stopped at c2 < c1 on a quiet start gate
+        // (Remaining(), the priced start gate, the P18 / emulated gates) -- so the full tree was NOT walked to c1, and
+        // nothing booked a bind or a truncation. A truncated pass-2 line is counted too (over-counting is safe).
+        if (c2 < c1 || line2.truncated) { ++budgetbind::t_silent; }
         if (out_committed_depth != nullptr) { *out_committed_depth = c1; }
         verify(line1);
         return line1;
