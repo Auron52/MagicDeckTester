@@ -604,3 +604,49 @@ write-up `docs/design/keepmana-provider.md`). Both get folded here at merge.
 - **USER decisions open:** v2 adoption scope; main-2 deferral variant (recommend neither); bucket readings (unkept Eye
   between Ulamog and Kozilek, in-quota order, Omnath preferred keeper); pre-combat Omnath bank counts Breeding Pool /
   Growth Chamber as green.
+
+## Horizon v2 fix, refute-lever audit, keep rule -- integrated (2026-12-05, parent)
+**Integrated tree (LOCAL, not pushed):** `keepmana-analysis` sits on `keepmana-prov` 0b7f8e94b = `keepmana-perf` 68bfbd91b
+(USER land/Eye prunes; horizon v2; refute lever + audit) + provider (discard KEEP buckets ON; main-2 deferral levers
+OFF) + keep-rule measurement arm (OFF) + a comment fix. Both rebases checked by diffing the diffs (identical); the
+only conflict was the HeuristicArm slot list (both slot sets kept). Old tips: `backup/keepmana-prov-b6652e5`,
+`backup/keepmana-analysis-pre-int`. Write-ups folded here by reference: `docs/design/keepmana-perf.md`,
+`keepmana-provider.md`, `bottom-trial-horizon-crossdeck.md` (sections 5-6), `proven-no-win-finish.md` (site audit),
+`keepmana-keeprule.md`.
+- **Validation of 0b7f8e94b:** mtg-test 4591/4591; scenarios 698/698; smoke (`MTG_PGO=0`, 4 threads) 266/271, the 5
+  misses are exactly the known pre-existing movers (gods d0/d3/d5, gods2hg d5, cyclone d5 s1001).
+- **Horizon v2 cost fix (hzx3, 6a79c1a0e): `MTG_BOTTOM_TRIAL_REFUTE`.** Root cause of v2's extra cost on Walls /
+  Storage Lands: at horizon S the full-line search refuses leaf estimates past S, so a losing clipped trial returns no
+  line and every later decision pays a fresh-budget fallback `SolveWithLookahead`. The lever ends a clipped trial at
+  the first decision whose budgeted search covered every turn through S with no win, no truncation, no bind. v2 +
+  refute vs off, units: Keep Mana d3 -26% / d5 -46% / 2HG -46%; Clerics -23 / -23 / -17.5%; Storage Lands -16.8 /
+  -2.5 / -22.8%; Walls -9.7 / -5.7 / **+7.0%** (2HG: decisions where the search binds still pay the fallback; no sound
+  way found). 0 slower games; lever-off byte-identical.
+- **Refute-lever soundness audit (68bfbd91b):** ~380 budget reads classified (grouped: RECORDS 43, HARMLESS 95, 3
+  SILENT-PRUNE classes): priced-ceiling stops (enumeration + bp derivation), dev-seq pass 2 stopping shallower than
+  the pass-1 depth it reports, and go-off seeds that run only unbudgeted; plus cross-decision cache carry. Fix: a
+  counter `budgetbind::t_silent` bumped at each, read ONLY by the refutation test (which also requires it unchanged
+  since the game's last cache clear). Result: the refutation is a SOUND fold (complete relative to what the search
+  itself walked); 39/2,870 refutations withdrawn, none of those trials would have won; unit 4579/4579, scen 698/698.
+  Invariant (recorded in `proven-no-win-finish.md`): any new budget-dependent cut must book a bind, a truncation or
+  `t_silent`. **Owed to the USER:** the go-off seeds (`seed_scope`, TurnSolver ~129696/129773) run only at an
+  unlimited budget -- a pre-existing NO-UNBUDGETED-ONLY violation, never measured.
+- **Amended keep rule (keeprule agent, 9c518f9f1 / write-up 9acfab511): `MTG_CURVE_EARLY_PLAY`, default OFF.** The
+  two-drop curve check counts a nonland at min(printed MV, suspend cost) -- newly counts only Search for Tomorrow,
+  Rift Bolt, Keldon Halberdier. Every suite deck holding one has a keep table (40-game A/B identical: inert). Keep
+  Mana A/B, 200 games/shape/arm, seeds 61001/62001/63001:
+
+| shape | mull >=1 off -> on | avg win turn off / on | paired on-off (se) | units on/off |
+|---|---|---|---|---|
+| d3 b10 | 69.5% -> 45.5% | 6.025 / 6.010 | -0.015 (0.043) | 0.631x |
+| d5 b20 | 69.5% -> 45.0% | 5.970 / 5.990 | +0.020 (0.043) | 0.590x |
+| 2HG d5 b20 | 64.5% -> 44.5% | 6.250 / 6.305 | +0.055 (0.046) | 0.637x |
+
+  Pooled +0.020 (se ~0.026): noise (dropping the curve check entirely measured +0.180). d8 b0 on 115/116 moved games:
+  slower 44 stay / 10 tie / 1 flip; faster 58 stay / 2 tie; net d8b0 turns d3 -11, d5 -3, 2HG +1 -- the moves come
+  from a different kept hand, both directions. 2HG gi98 d8b0 (on arm) was still running after 7 h. Shuffle-salt
+  replays of the 44 not run (the 600-game paired average is the stronger signal).
+- **USER decisions open:** (1) v2 horizon + refute lever default and scope (all decks: Walls 2HG +7%; or a per-deck
+  profile key, ~20-30 lines); (2) amended keep rule; (3) main-2 deferral variant (recommend neither); (4) bucket
+  readings (unkept Eye between Ulamog and Kozilek, in-quota order, Omnath preferred keeper); (5) pre-combat Omnath
+  bank counts Breeding Pool / Growth Chamber as green; (6) the unbudgeted-only go-off seeds.
