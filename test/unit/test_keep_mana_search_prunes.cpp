@@ -6,6 +6,11 @@
 //   (E) MTG_KEEPMANA_EYE_PRUNE: Eye of Ugin's tutor -> Emrakul; else Kozilek; else Ulamog; no fail-to-find.
 //       One option always: the cast exception (Emrakul + Kozilek when only Kozilek was castable) was deleted (USER
 //       2026-12-04: "Sure, dropping for just Emrakul and then testing to make sure we don't lose any lines seems good.").
+//   (U) MTG_KEEPMANA_ULAMOG_FIXED_TARGET (2026-12-05): Ulamog's cast-trigger targets are ONE fixed pick, the first legal
+//       targets of DecisionProvider::CastTriggerTargetFixedOrder (opponent first, then our useless permanents, lands
+//       last-mana-first, the engine pieces last); no searched target fan; the board-click chooser keeps every target.
+//   (D) MTG_DUP_LEGEND_INERT (2026-12-05, generic sound fold): no cast of a second Kruphix / Omnath / Ulamog while we
+//       control one (or in the same turn); Emrakul (extra turn) and Kozilek (four cards) stay offered.
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
@@ -20,6 +25,7 @@
 #include "deck/DeckLoader.h"
 #include "runner/GoldFishRunner.h"
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -195,4 +201,255 @@ TEST_CASE("Keep Mana Eye prune: Emrakul alone whatever the mana left after the {
     KmPut(t, kEye, 10);
     for (int k = 0; k < 12; ++k) { KmPut(t, kForest, 20 + k); }
     CHECK(EyeMenu(t, { kUlamog, kEmrakul, kKozilek }) == std::vector<std::string>{ kEmrakul });
+}
+
+// ---- (U) the Ulamog fixed target pick ---------------------------------------------------------------------------------
+namespace
+{
+void KmPutAs(GameState& s, const std::string& name, int number, int controller, bool tapped = false)
+{
+    Permanent p;
+    p.card = KmCard(name, number);
+    p.controller_index = p.owner_index = controller;
+    p.tapped = tapped;
+    s.battlefield.push_back(p);
+}
+int ControllerOf(const GameState& s, int number)
+{
+    for (const Permanent& q : s.battlefield) { if (q.card.m_number == number) { return q.controller_index; } }
+    return -1;
+}
+std::vector<int> ClassFronts(const GameState& s, bool destroy)
+{
+    std::vector<std::vector<int>> classes;
+    CastTriggerTargetClasses(s, 0, destroy, classes);
+    std::vector<int> out;
+    for (const auto& c : classes) { out.push_back(s.battlefield[static_cast<std::size_t>(c.front())].card.m_number); }
+    return out;
+}
+}   // namespace
+
+TEST_CASE("Keep Mana Ulamog fixed pick: routed, default ON, a heurarm slot")
+{
+    GameState s = KmBoard({ kForest });
+    CHECK(heurarm::SlotOf("MTG_KEEPMANA_ULAMOG_FIXED_TARGET") == heurarm::KEEPMANA_ULAMOG_FIXED_TARGET);
+    CHECK(keepmanaprune::UlamogFixedTargetOn());
+    CHECK(ResolveProvider(s).CastTriggerTargetFixedPick());
+    CHECK(CastTriggerTargetFixedPickLive(s, /*untap_pump=*/false));
+    CHECK_FALSE(CastTriggerTargetFixedPickLive(s, /*untap_pump=*/true));   // Raggadragga keeps its own axis
+    ArmScope off(heurarm::KEEPMANA_ULAMOG_FIXED_TARGET, 0);
+    CHECK_FALSE(CastTriggerTargetFixedPickLive(s, false));
+}
+
+TEST_CASE("Keep Mana Ulamog fixed pick: two opponent permanents whatever the pin")
+{
+    GameState s = KmBoard({ kForest });
+    KmPutAs(s, kForest, 9001, 1);
+    KmPutAs(s, kForest, 9002, 1);
+    KmPutAs(s, kPool, 9003, 1);
+    KmPutAs(s, kForest, 10, 0);
+    KmPutAs(s, kForest, 11, 0);
+    KmPutAs(s, "Kruphix, God of Horizons", 12, 0);
+    const std::vector<int> fixed = ChooseCastTriggerTargets(s, 0, 2, false, kUlamog);
+    REQUIRE(fixed.size() == 2);
+    for (int n : fixed) { CHECK(ControllerOf(s, n) == 1); }
+    {
+        ScriptedCastTriggerTarget pin(5, s.TurnSeq());   // a stray pin cannot reopen the choice
+        CHECK(ChooseCastTriggerTargets(s, 0, 2, false, kUlamog) == fixed);
+    }
+    ArmScope off(heurarm::KEEPMANA_ULAMOG_FIXED_TARGET, 0);
+    CHECK(ChooseCastTriggerTargets(s, 0, 2, false, kUlamog) == fixed);   // rank 0 of the searched fan
+    ScriptedCastTriggerTarget pin(5, s.TurnSeq());
+    int own = 0;
+    for (int n : ChooseCastTriggerTargets(s, 0, 2, false, kUlamog)) { own += ControllerOf(s, n) == 0 ? 1 : 0; }
+    CHECK(own >= 1);   // the searched fan reaches our own permanents
+}
+
+TEST_CASE("Keep Mana Ulamog fixed pick: the target axis has width 1")
+{
+    auto clones = [](const GameState& s, int& casts)
+    {
+        int n = 0;
+        casts = 0;
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true))
+        {
+            bool c = false;
+            for (const Action& a : p.actions) { if (a.card_name.str() == kUlamog) { c = true; } }
+            if (!c) { continue; }
+            ++casts;
+            if (p.cast_trigger_target_choice >= 0) { ++n; }
+        }
+        return n;
+    };
+    GameState s = KmBoard({ kForest });
+    for (int k = 0; k < 10; ++k) { KmPutAs(s, kForest, 20 + k, 0); }
+    KmPutAs(s, kPool, 9001, 1);
+    KmPutAs(s, kForest, 9002, 1);
+    KmPutAs(s, "Awakening", 40, 0);
+    s.players[0].lands_played_this_turn = 1;
+    s.players[0].hand.push_back(KmCard(kUlamog, 60));
+    int casts = 0;
+    CHECK(clones(s, casts) == 0);
+    CHECK(casts >= 1);
+    ArmScope off(heurarm::KEEPMANA_ULAMOG_FIXED_TARGET, 0);
+    CHECK(clones(s, casts) >= 2);   // the searched fan
+}
+
+TEST_CASE("Keep Mana Ulamog fixed pick: the forced own-side ranking (USER-approved draft)")
+{
+    GameState s = KmBoard({ kForest });
+    KmPutAs(s, kForest, 9001, 1);                             // the opponent's only permanent
+    KmPutAs(s, "Horizon Stone", 10, 0);
+    KmPutAs(s, "Horizon Stone", 11, 0);
+    KmPutAs(s, "Kruphix, God of Horizons", 12, 0);
+    KmPutAs(s, "Omnath, Locus of Mana", 13, 0);
+    KmPutAs(s, "Awakening", 14, 0);
+    KmPutAs(s, "Wilderness Reclamation", 15, 0);
+    KmPutAs(s, "Exploration", 16, 0);
+    KmPutAs(s, kForest, 17, 0);
+    KmPutAs(s, kForest, 18, 0, /*tapped=*/true);
+    KmPutAs(s, kPool, 19, 0);
+    KmPutAs(s, "Simic Growth Chamber", 20, 0);
+    KmPutAs(s, kEye, 21, 0);
+    KmPutAs(s, "Myriad Landscape", 22, 0);
+    KmPutAs(s, kEmrakul, 23, 0);
+    // Opponent; the Stones Kruphix covers (one class); Exploration with no land in hand; lands -- a tapped Forest, an
+    // untapped Forest, Breeding Pool (two colours), Simic Growth Chamber (two mana), then Eye and Myriad (utility);
+    // then, forced only: the kept bank (Kruphix), Omnath, the untappers, the Eldrazi.
+    CHECK(ClassFronts(s, false) == std::vector<int>{ 9001, 10, 16, 18, 17, 19, 20, 21, 22, 12, 13, 14, 15, 23 });
+    CHECK(ChooseCastTriggerTargets(s, 0, 2, false, kUlamog) == std::vector<int>{ 9001, 10 });
+    // A destroy: our indestructible Kruphix is a legal no-op, right after the opponent.
+    CHECK(ClassFronts(s, true)[1] == 12);
+    // A land in hand: Exploration is no longer useless -- after the lands, before the bank.
+    s.players[0].hand.push_back(KmCard(kForest, 70));
+    const std::vector<int> f = ClassFronts(s, false);
+    CHECK(f == std::vector<int>{ 9001, 10, 18, 17, 19, 20, 21, 22, 16, 12, 13, 14, 15, 23 });
+    // No opponent permanent: both covered Stones.
+    s.battlefield.erase(s.battlefield.begin());
+    const std::vector<int> two = ChooseCastTriggerTargets(s, 0, 2, false, kUlamog);
+    CHECK(two == std::vector<int>{ 10, 11 });
+}
+
+TEST_CASE("Keep Mana Ulamog fixed pick: the board-click chooser sees every legal target")
+{
+    GameState s = KmBoard({ kForest });
+    KmPutAs(s, kForest, 9001, 1);
+    KmPutAs(s, kForest, 9002, 1);
+    KmPutAs(s, kForest, 10, 0);
+    KmPutAs(s, "Kruphix, God of Horizons", 12, 0);
+    std::size_t first_legal = 0;
+    LoyaltyTargetChooser fn = [&](const GameState&, int, const std::string&, const std::string&,
+                                  const std::vector<int>& legal, int) -> int
+    {
+        if (first_legal == 0) { first_legal = legal.size(); }
+        return static_cast<int>(legal.size()) - 1;   // the last legal target: one of ours
+    };
+    LoyaltyTargetChooser* saved = g_play_loyalty_chooser;
+    g_play_loyalty_chooser = &fn;
+    CHECK_FALSE(CastTriggerTargetFixedPickLive(s, false));
+    const std::vector<int> nums = ChooseCastTriggerTargets(s, 0, 2, false, kUlamog);
+    g_play_loyalty_chooser = saved;
+    CHECK(first_legal == s.battlefield.size());
+    REQUIRE(nums.size() == 2);
+    CHECK(ControllerOf(s, nums.front()) == 0);
+}
+
+// ---- (D) the redundant-legend fold ------------------------------------------------------------------------------------
+namespace
+{
+struct SearchedScope
+{
+    bool saved = g_searched_play;
+    explicit SearchedScope(bool on) { TurnSolver::SetSearchedPlay(on); }
+    ~SearchedScope() { TurnSolver::SetSearchedPlay(saved); }
+};
+std::vector<std::string> CastNames(const GameState& s)
+{
+    std::vector<std::string> out;
+    for (const Action& a : TurnSolver::CollectActionsForTest(s, true))
+    { if (a.kind == Action::Kind::CastFromHand) { out.push_back(a.card_name.str()); } }
+    return out;
+}
+std::vector<int> CastHandIndices(const GameState& s, const std::string& name)
+{
+    std::vector<int> out;
+    for (const Action& a : TurnSolver::CollectActionsForTest(s, true))
+    {
+        if (a.kind == Action::Kind::CastFromHand && a.card_name.str() == name
+            && std::find(out.begin(), out.end(), a.hand_index) == out.end()) { out.push_back(a.hand_index); }
+    }
+    return out;
+}
+bool Has(const std::vector<std::string>& v, const std::string& n) { return std::find(v.begin(), v.end(), n) != v.end(); }
+GameState RichBoard()
+{
+    GameState s = KmBoard({ kForest, kPool });
+    for (int k = 0; k < 10; ++k) { KmPutAs(s, kForest, 20 + k, 0); }
+    for (int k = 0; k < 10; ++k) { KmPutAs(s, kPool, 40 + k, 0); }
+    s.players[0].lands_played_this_turn = 1;
+    return s;
+}
+}   // namespace
+
+TEST_CASE("Redundant-legend fold: the card bytes")
+{
+    CHECK(KmDef("Kruphix, God of Horizons").dup_legend_inert);
+    CHECK(KmDef("Omnath, Locus of Mana").dup_legend_inert);
+    CHECK(KmDef(kUlamog).dup_legend_inert);
+    CHECK_FALSE(KmDef(kEmrakul).dup_legend_inert);              // the extra turn
+    CHECK_FALSE(KmDef(kKozilek).dup_legend_inert);              // four cards
+    CHECK_FALSE(KmDef("Ulamog, the Infinite Gyre").dup_legend_inert);   // its graveyard shuffle
+    CHECK_FALSE(KmDef("Horizon Stone").dup_legend_inert);       // not legendary
+    for (const char* nm : { "Horizon Stone", kEmrakul, "Awakening", kUlamog, kEye, kForest, "Wilderness Reclamation",
+                            "Omnath, Locus of Mana", kKozilek, "Myriad Landscape", "Search for Tomorrow",
+                            "Nature's Lore", kPool, "Misty Rainforest", "Simic Growth Chamber",
+                            "Kruphix, God of Horizons", "Exploration", "Boseiju, Who Endures" })
+    { CHECK_MESSAGE(KmDef(nm).watch_free, nm); }
+    CHECK_FALSE(KmDef("Enchantress's Presence").watch_free);   // a cast watcher
+    CHECK_FALSE(KmDef("Lathliss, Dragon Queen").watch_free);   // an entry watcher
+    CHECK(heurarm::SlotOf("MTG_DUP_LEGEND_INERT") == heurarm::DUP_LEGEND_INERT);
+    CHECK(DuplicateLegendInertOn());
+}
+
+TEST_CASE("Redundant-legend fold: no second Kruphix / Omnath / Ulamog; Emrakul and Kozilek still offered")
+{
+    SearchedScope searched(true);
+    GameState s = RichBoard();
+    int n = 100;
+    for (const char* nm : { "Kruphix, God of Horizons", "Omnath, Locus of Mana", kUlamog, kEmrakul, kKozilek })
+    {
+        KmPutAs(s, nm, n++, 0);
+        s.players[0].hand.push_back(KmCard(nm, n++));
+    }
+    const std::vector<std::string> on = CastNames(s);
+    CHECK_FALSE(Has(on, "Kruphix, God of Horizons"));
+    CHECK_FALSE(Has(on, "Omnath, Locus of Mana"));
+    CHECK_FALSE(Has(on, kUlamog));
+    CHECK(Has(on, kEmrakul));
+    CHECK(Has(on, kKozilek));
+    {
+        ArmScope off(heurarm::DUP_LEGEND_INERT, 0);
+        const std::vector<std::string> o = CastNames(s);
+        CHECK(Has(o, "Kruphix, God of Horizons"));   // custom: outside the template prune
+        CHECK(Has(o, "Omnath, Locus of Mana"));
+        CHECK_FALSE(Has(o, kUlamog));                // the template prune already held a second Ulamog
+        CHECK(Has(o, kEmrakul));
+    }
+    // FAIL CLOSED: one card in our pool that can watch a cast (anywhere -- here the library) declines the fold.
+    s.players[0].library.push_back(KmCard("Enchantress's Presence", 900));
+    CHECK(Has(CastNames(s), "Kruphix, God of Horizons"));
+}
+
+TEST_CASE("Redundant-legend fold: two copies in hand, none in play -- only the first is offered")
+{
+    SearchedScope searched(true);
+    GameState s = RichBoard();
+    s.players[0].hand.push_back(KmCard("Omnath, Locus of Mana", 100));
+    s.players[0].hand.push_back(KmCard(kEmrakul, 101));
+    s.players[0].hand.push_back(KmCard("Omnath, Locus of Mana", 102));
+    s.players[0].hand.push_back(KmCard(kEmrakul, 103));
+    CHECK(CastHandIndices(s, "Omnath, Locus of Mana") == std::vector<int>{ 0 });
+    CHECK(CastHandIndices(s, kEmrakul).size() == 2);   // a second Emrakul is another extra turn
+    ArmScope off(heurarm::DUP_LEGEND_INERT, 0);
+    CHECK(CastHandIndices(s, "Omnath, Locus of Mana").size() == 2);
 }
