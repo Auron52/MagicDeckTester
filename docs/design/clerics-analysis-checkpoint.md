@@ -422,3 +422,16 @@ Storage Lands three-agent resume (sl-resume budget, sl-burst2 burst+selection, s
   Dragonstorm, Worldfire move: accept GT) -> ref_bench -> push_queue join -> land -> CI -> mullgen Storage Lands.
 - Open USER questions: Fix A delete; Drop _LOOSE; idle-{G} payer rule; ladder readings; Worldfire burst-all vs exact on
   Bazaar setup turns.
+
+## 2026-12-05 ~09:10 UTC -- Storage Lands validated once; rebased onto origin; re-validating
+
+- First pooled smoke+regression on the integrated build (pre-rebase): Storage Lands moves (searched net ~-5 turns, d0
+  faster); every slower searched game replayed at d8 b0 on both binaries (build/scratch/sl_d8): all recover except
+  s2002 gi53 (Drop threshold, USER Q2; LOOSE recovers) and s3003 gi39 (reshuffle variance). ref_bench 6.0 vs 6.1, 0/10.
+- STALE regression GT on origin (not ours): walls/slivers/dragons/giants/merfolkturns/sea/bruna/snow regression rows --
+  the unchanged base binary (b1a88037a) reproduces the new digests on 8/8 rows checked (build/scratch/basechk).
+- Origin moved 45 commits (Worldfire search + payment, smoke rows resized, overnight accept). Rebased
+  wip/storage-lands-integrate onto it (code clean; my GT + job_cost commits SKIPPED -- re-derive, never hand-merge).
+- RUNNING: logs/storage-lands/integrate/chain2.sh (pid 687495): build mtg+mtg-test -> unit_par -> regression.sh --both;
+  status file chain2.status (DONE marker). Then: analyse moves, --both --accept, ref_bench, push_queue join, land, CI,
+  mullgen "decks/Storage Lands".
