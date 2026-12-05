@@ -769,3 +769,14 @@ The references are committed in the primary checkout (d9b8bdd20) and on keepmana
 - Held-out A/B (off -> on): std d5 120 g 6.1083 -> 6.1083 (1/1), units -14.8%; 2HG d5 60 g 6.1833 -> 6.1833 (0/0), -20.0%; d3 b10 120 g 5.9667 -> 5.9500 (2/0), -13.5%. Slower game 731047 (T2 budget re-spend, neither change consulted) recovers at d8 b0 (both T6, same digest).
 - Gate (same run): Keep Mana 2HG d5 19,882 ms/game vs Hinata std d5 10,411 = **1.91x** (gate4 3.09x). Units ratio 3.15x (units are not shape-neutral; the gate is ms).
 - Ulamog ranking as built: opponent permanents (lowest power first); for the Gyre's destroy our indestructibles; useless own permanents; lands (non-utility, least mana, fewest colours, tapped first); forced rest.
+
+## 2026-12-05 18:00 UTC -- how much of the search's speed is clairvoyance (USER question on the references)
+- Paired 60 std d5 b20 games, seeds 734000+, binary = keepmana-search tree: shipped (clairvoyant) search 6.0500 vs
+  `MTG_NC_SEARCH=1` (plans against reshuffled unknown libraries, plays the real draws) 6.3833: **+0.333 turns blind,
+  se 0.081, t 4.1; 16 games slower blind, 0 faster, 44 same**; no-wins 2 -> 3. Blind cost ~34x wall (instrument only).
+  Logs `build/scratch/kmnc/`.
+- ref_review on the USER's 11 references (6 where the search won earlier): hints s1 T4 / s2 T1 / s10 T5 misplay,
+  s6 + s8 mixed, s9 clairvoyance. Every lost turn but s6 T6 differs in a shuffling play (Search for Tomorrow,
+  Nature's Lore, Myriad, Misty), so the later draws differ and a one-game hint is mostly shuffle luck. s6 T6 (same
+  next draw) is the clean case: the search cast Kozilek + Wilderness Reclamation + Misty + 2 Awakening.
+- Integration: keepmana-search cherry-picked onto keepmana-analysis (src tree identical to keepmana-search).
