@@ -11,6 +11,9 @@ USER rulings (2026-12-04/05), verbatim, binding:
   What I don't want to do are changes that only impact the performance before the mulligan profile. That is what I
   consider cheating the gate."*
 
+- *"Essentially those changes do not help mulligan profile generation or the search after, so they are completely
+  useless."* (of the v2 horizon / refute levers and the keep-rule arm)
+
 So: OUT = anything touching keep/mulligan/bottom-trial logic, anything that makes play weaker (lossy narrowing to buy
 cost). IN = sound collapses of wasted branching and per-node cost in the play search, generic (every deck benefits).
 
@@ -22,6 +25,18 @@ play settings, so a cheaper play search cheapens them too -- and that is the leg
 decisions (e.g. `--bottom-trials` excluded / the per-decision census of the played game), not trial-only cost.
 
 ## Task
+0. **Delete the useless levers first** (USER: "completely useless"), in their own commit(s): `MTG_BOTTOM_TRIAL_HORIZON`
+   (v2, incl. `m_real_horizon_cap` and its GameEngine plumbing), `MTG_BOTTOM_TRIAL_REFUTE` (+ `budgetbind::t_silent`,
+   which only the refutation reads), `MTG_CURVE_EARLY_PLAY` and the `MTG_BATCH_MULL_STATS` diagnostic, with their
+   HeuristicArm slots, unit tests and code comments. Find them with `git log -p` on this branch (commits d37765765..,
+   6a79c1a0e, 68bfbd91b, 9c518f9f1, 0b7f8e94b and their rebased equivalents) -- remove the code, keep the design docs
+   (add a short "DELETED 2026-12-05 per USER" note at the top of `bottom-trial-horizon-crossdeck.md` and
+   `keepmana-keeprule.md`; keep `proven-no-win-finish.md`'s site audit, noting the counter is gone and that the
+   go-off seeds running only unbudgeted is still owed to the USER). Leave `MTG_KEEPMANA_M2_DEFER*` (a pending USER
+   decision) and the Keep Mana land/Eye prunes + discard buckets. All of these levers are default OFF, so the deletion
+   must be BYTE-IDENTICAL: verify with one pooled batch (the gate4 km_* rows with flags all false + a few rows of
+   Walls / Clerics / Storage Lands / Hinata) against the pre-deletion binary
+   `/workspaces/MagicDeckTester2/build/scratch/kmprov/gate4/bin/mtg` -- same digests and units.
 1. **Census.** On Keep Mana at the gate shapes (std d5 b20, 2HG d5 b20; d3 b10), find where the play search's units
    go: per-decision units, the most expensive decision types, and their branching (the repo's enumeration/odometer
    census tools -- grep `docs/design/` and `src/ai/` for census / odometer / `MTG_*CENSUS*`). Name the top cost sites
