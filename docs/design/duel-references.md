@@ -404,18 +404,70 @@ verdicts in a tracked file, `tools/replay/review.html`). The duel review reuses 
 * **Information state:** what the user could and could not know at that point (the opponent's public board only; EE's
   own hand; draws aligned or not).
 
-### 6.3 Continue to the outcome, and measure the line, not the deal
+### 6.3 Quantify every compared choice: numbers and the futures behind them
 
-* Both lines are played to the end and shown side by side per half-turn: the user's recorded line, and the engine's
-  line from the divergence on.
-* **RESAMPLE**, the instrument behind the USER's "higher-percentage" point. From the divergence position, play K
-  continuations of each line (the user's move and the engine's move, then the newest engine for EE and the frozen
-  opponent), each with the hidden zones re-determinised consistently with what each side knows: EE's unseen library
-  reshuffled, and the opponent's hand and library re-dealt from its unseen multiset. The result is "your line wins
-  x/K, the engine's line wins y/K".
-  * If y is clearly above x, the engine took the better line and this deal went against it.
-  * If x is clearly above y, the engine's choice is wrong.
-  * Cost: 2K duels from the divergence. K = 50-100 is minutes per mismatch at the duel budgets.
+The USER (2026-12-05, verbatim):
+
+> "I think beyond what the new opponent would have done we need to show actual numbers from the new opponent. i.e.
+> How bad was the line the opponent took? This is also something I would like to see as part of the review process
+> to help understand both the opponent's play and my play vs the search's play along with explanations of why based
+> on potential futures. Naturally the user needs to bring their knowledge to bear on whether the explanation makes
+> sense."
+
+**One scale for every seat.** Every compared choice gets a score on the same scale: an **estimated win probability
+with an uncertainty**, produced by the NEWEST engine. This applies to the opponent's choices as well as both EE
+lines. The estimator is **RESAMPLE**:
+
+* Take the position at the decision, as seen by the seat that decides, with that seat's information only.
+* Apply the option.
+* Play K non-clairvoyant continuations to the end. In each one, the hidden zones are re-determinised consistently
+  with what the deciding seat knows. Its own unseen library is reshuffled, and the other side's hand and library are
+  re-dealt from that side's unseen multiset (decklist minus public zones, as `Determinise` does). Both seats are
+  played by the newest engine, using the duel's own search and forecast.
+* Report the win share with its standard error, e.g. "took X: est. win 31% ±4; best Y: 58% ±4".
+
+The forecasts inside these continuations follow the same rule as play: non-clairvoyant, built from a determinisation
+and never from the real hidden zones. That is the property checked for `MakeForecast` in results section 11, and the
+public-state export of section 3.2 guarantees it by construction. The real deal is never one of the K samples' inputs.
+
+1. **The opponent, quantified.** At each frozen-opponent decision in the reviewed span (from the first divergence to
+   the end, on both lines), the newest engine sits in the OPPONENT's seat, with the opponent's information only. It
+   scores the option the frozen opponent took against its own best option, on the scale above. The output is the size
+   of the opponent's mistake ("attacked with everything: est. win 22% ±4; best, hold two back: 47% ±4"), or the
+   statement that the gap is within the noise. This is the evidence base for verdict 3 (6.7). It also shows the user
+   how the frozen opponent plays in general.
+2. **Both EE lines, side by side.** At the divergence, and at each later point that matters, the user's move and the
+   search's move are shown together, scored on the same scale by the newest engine, with uncertainty. A point matters
+   when the two lines' estimates move by more than their noise, or when a ladder rung flips (6.1). Beside each pair is
+   how it actually went against the frozen opponent on the real deal: both lines played to the end, shown per
+   half-turn.
+3. **Explanations from potential futures.** For each compared option, the futures behind its number are shown, not
+   just the number. The K continuations are grouped into a few representative branches with their weights. Groups
+   are keyed by what decided them: the opponent's key cards drawn or held (a sweeper, a trick, removal), EE's key
+   draws (Wave, Opalescence, lands), and which side won the race and on which round. For example: "opponent has a
+   sweeper by round 5: 22% of futures; line Y survives with 2 creatures in hand, line X loses its board and the race".
+   Each branch names what it hinges on (draws, opponent cards, race clocks) and links one sample game, so the user can
+   step through a concrete instance of it. The real deal is marked with the branch it belongs to. That is the direct
+   view of "you won this deal, but it is the 22% branch".
+4. **The user judges.** The review presents numbers and futures. The user applies their own knowledge to decide
+   whether the explanation makes sense. Possible reasons for doubt: a branch the engine weights wrongly, a future it
+   plays badly, a card it undervalues. The user's verdict is recorded in `duel_verdicts.json` together with any
+   DISAGREEMENT in the user's words. Each disagreement is a candidate engine defect, or a gap in the evaluation or the
+   forecast. It is filed and followed up like a DEFECT verdict, never dismissed because the numbers said otherwise.
+
+**Reading the numbers.**
+
+* If the search's move is clearly above the user's, the engine took the better line and this deal went against it.
+* If the user's move is clearly above the search's, the engine's choice is wrong (a DEFECT candidate).
+* Overlapping estimates are reported as indistinguishable at this K, never as a win for either side.
+
+**Cost.** Every scored option is K full non-clairvoyant duels from that point. A review with d decision points and o
+options each costs about d * o * K duels. For example, 6 points x 3 options x K = 100 gives about 1,800 duels, which
+is tens of minutes to hours at the duel budgets. This is why it runs **offline, on demand, per mismatch** (or per
+ENGINE-WINS review the user asks for), pooled as one batch. It **never runs in the bench**. The bench only
+classifies outcomes (stage 3), and the review tool spends this compute on the references the bench queued. K is
+chosen per review so that the gap being judged is larger than its uncertainty. Start with K = 50 and raise it only
+where two options overlap.
 
 ### 6.4 Explain the mismatch in terms the user can check
 
@@ -441,7 +493,8 @@ Each review states its explanation in board terms the user can verify, with the 
 4. **The opponent model.** Compare the predicted opponent play with the actual (6.2): a lookahead that does not see
    its development, a channel limitation (a `Diff` note: an effect the channel cannot carry), a projection that drops
    an ability.
-5. **Variance.** RESAMPLE says the engine's line is the better bet: present it for acceptance.
+5. **Variance.** RESAMPLE (6.3) puts the engine's move clearly above the user's, and the futures show the deal
+   landed in a branch the engine's line loses. Present it for acceptance.
 6. **The user's line needed unknowable draws.** It won only because of cards nobody could know were coming (the
    alignment report plus RESAMPLE: the user's line wins only on this deal). By the standing rule, a line that needs
    known draws is not a regression and gets no fix.
@@ -506,12 +559,13 @@ The USER (2026-12-05, verbatim, the ruling and then its clarification):
   None of these results counts. Where the engine's win in a MATCH-WIN came only from an opponent bug, that win does
   not count either.
 * **What the review must show.** This verdict should be rare: it needs evidence, not a hunch.
-  * **The opponent's decision is a bug, not merely a different choice.** The evidence is the newer engine's analysis
-    of the opponent's choice. Put the newer engine in the OPPONENT's seat at that decision: the same position, the
-    opponent's deck and config, the opponent's information only. Show its options, its scores, its score of the
-    frozen engine's choice, and RESAMPLE of the frozen choice against the newer engine's choice for the opponent.
-    Where the mechanism can be named (a mis-modelled card, a search defect in the frozen version, a defect fixed
-    since), name it.
+  * **The opponent's decision is a bug, shown by NUMBERS, not merely a different choice.** The evidence is the
+    opponent quantification of 6.3 item 1. The newest engine sits in the opponent's seat, with the opponent's
+    information only and non-clairvoyant forecasts. It scores the frozen opponent's choice against its own best
+    option: "took X: est. win 31% ±4; best Y: 58% ±4". The verdict needs a SIGNIFICANTLY bad gap, well outside both
+    uncertainties, together with the futures that explain it. "The new engine would do something else" is never
+    enough. Where the mechanism can be named (a mis-modelled card, a search defect in the frozen version, a defect
+    fixed since), name it.
   * **Only one line triggered it.** Show that the bug's conditions arise on one line and not on the other.
   * **The result follows from it.** Replay the triggering line against the newer engine in the opponent's seat from
     that decision. If the different result disappears, the bug is the cause.
@@ -625,18 +679,20 @@ other.
   turn delta as information, and "draws aligned until".
 * Writes `test/duel_ref_bench.json` beside `test/ref_bench.json`. One pooled batch, the box's one big run.
 
-**Stage 4. The review tool** (about 4-6 agent-days).
+**Stage 4. The review tool** (about 6-9 agent-days, most of it the RESAMPLE estimator and the futures grouping).
 
 * `scripts/duel_ref_review.py build|status|mark`:
   * divergence finding by intent;
   * the win/loss ladder;
   * the engine's fan with scores and its score of the user's move;
   * forecast vs actual;
-  * RESAMPLE (pooled, K per line);
+  * RESAMPLE (6.3): win-probability estimates with uncertainty for the opponent's choices (the newest engine in its
+    seat) and for both EE lines, the futures grouped into weighted branches with sample games, pooled as one batch per
+    review, on demand, never in the bench;
   * the `MTG_NC_SEARCH` hint for ENGINE-WINS;
-  * the newer engine in the OPPONENT's seat at a suspect opponent decision (verdict 3, section 6.7).
-* The review page: an extension of `tools/replay/review.html` with the two lines side by side and the forecast beside
-  reality.
+* The review page: an extension of `tools/replay/review.html`. It shows the two lines side by side, the forecast
+  beside reality, each choice's estimate with its futures as weighted branches, and a field for the user's verdict and
+  disagreement.
 * Verdicts in `references/review/duel_verdicts.json`.
 
 Order constraint: stage 1a/1b must be in the recording binary before the first reference is saved (section 3.2,
