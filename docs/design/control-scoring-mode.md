@@ -1299,6 +1299,16 @@ Giving, Stuffy Doll) and no EE arm is re-run for it.
     "ctrl_block v5 Q3: ...".
   * `MTG_CTRL_GANG_LOSSLESS` is deleted (delete, don't lever): Q2 is settled by the declaration.
   * `MTG_CTRL_CLOCK_SWINGS` default 3 (unit case "ctrl_block v5 Q6: ...").
+  * **Measured (2026-12-05, 2 lane slots; scratch `build/scratch/ctrl-v5/`).** Units 4,448 / 4,448. Goldfish sample
+    (195 jobs): byte-identical to v4. Keyword-census arm (a) cells (14 EE games x 6 gauntlet seeds; 11 decks, 1,875
+    cells; v4 schedule, so Q5's `perm` effects are absent): v5 vs the integrated binary moves **7 cells, all Minotaur,
+    kill round unchanged**; E (chain and prefix) moves 0 on every deck. With `MTG_CTRL_CLOCK_SWINGS=2` (Q3 + Q5 only)
+    the same 7 cells move: Q6 moved none of these. **Elves recheck: E stays +0.119 (se 0.044) chain / +0.095 (se
+    0.042) prefix vs v4, unchanged by Q3** -- not one Elves cell moves, so the movement was never the over-count: the
+    rule's single declaration kills the same lord-pumped elves (gangs it really forms), and the fixpoint already held
+    what the per-attacker test held. ctrl-perf EE sample (195 jobs, 3 per deck): 7 differ from the integrated binary
+    (creature_giving g0 kill 7 -> 8, minotaur g11 9 -> 8, midrangeburn g7 unwon -> 9; boars, hydras, merfolk,
+    selesnyav2 same kill round); search units on the rest equal (cpu rose only from box contention).
 
 ### 5.7 Counters in goldfish decks: Remand (tempo) and Memory Lapse (control) (USER example, 2026-11-27)
 
