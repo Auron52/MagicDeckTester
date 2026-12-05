@@ -436,6 +436,9 @@ static std::atomic<long long> g_dedup_dup_firstvar{0};  // first reacher was its
 enum class BpArm { Base = 0, Rank, Unif, Chain, Empty, kCount };
 static std::atomic<long long> g_dedup_arm_all[static_cast<int>(BpArm::kCount)];
 static std::atomic<long long> g_dedup_arm_dup[static_cast<int>(BpArm::kCount)];
+// ...and the SEARCHED CAST-TRIGGER TARGET clones among the base arm (Plan::cast_trigger_target_choice >= 0, Ulamog's
+// "exile two target permanents" rank fan): how many reach the scorer, and how many land on a state a sibling reached.
+static std::atomic<long long> g_dedup_ctt_all{0}, g_dedup_ctt_dup{0};
 static const char* const kBpArmName[] = { "base", "rank", "unif", "chain", "empty" };
 // THE RANK-0 IDENTITY, which is a claim about the CANON DEFAULTS and not about Snow.
 //
@@ -1932,6 +1935,12 @@ static void DedupFamRecord(bool is_dup, const DedupFirstSeen& first, std::uint64
 {
     const int arm = static_cast<int>(DedupArmOf(plan));
     g_dedup_arm_all[arm].fetch_add(1, std::memory_order_relaxed);
+    const bool ctt = plan.bp_choice < 0 && plan.cast_trigger_target_choice >= 0;
+    if (ctt)
+    {
+        g_dedup_ctt_all.fetch_add(1, std::memory_order_relaxed);
+        if (is_dup) { g_dedup_ctt_dup.fetch_add(1, std::memory_order_relaxed); }
+    }
     // The rank-0 identity (see g_dedup_k0_all): rank and uniform variants at choice 0, and whether
     // each one duplicates its OWN base plan -- not merely "some sibling", which would not prove it.
     const bool k0 = (arm == static_cast<int>(BpArm::Rank) || arm == static_cast<int>(BpArm::Unif))
@@ -2563,6 +2572,8 @@ namespace
                               << "(" << (static_cast<double>(ad) / aa) << ")";
                 }
                 std::cerr << "\n";
+                std::cerr << "[rollout-stats] dedup_ctt clones=" << g_dedup_ctt_all.load()
+                          << " dup=" << g_dedup_ctt_dup.load() << "  (Plan::cast_trigger_target_choice >= 0, base arm)\n";
                 // The rank-0 identity, per cell. own_base_share is the number a skip would rest on,
                 // and it has to be ~1 in the cell the skip is gated to -- nowhere else matters.
                 for (int u = 0; u < 2; ++u)
