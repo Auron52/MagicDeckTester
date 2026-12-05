@@ -28,6 +28,7 @@
 #include "../core/RolloutTouch.h"
 #include "../core/GameSetup.h"   // gamesetup::BlindSearchSalt (the known-respecting blind search)
 #include "../core/MemBudget.h"  // MTG_BOTTOM_TRIAL_TRACE RSS diagnostics
+#include "../core/DuelResponseHooks.h"  // the duel response window (null outside a duel side thread)
 #include <algorithm>
 #include <cstdlib>
 #include <functional>
@@ -10539,6 +10540,13 @@ AIEngine::DigOutcome AIEngine::PerformDigFull(GameState& state, const std::strin
         // UNPREDICTABLE CYCLONE: the draw is REPLACED (lockstep with TurnSolver's cyclone_replaced_draw:
         // walk -> cast the hit -> bottom the rest in a random order -> the Remand). The human never reaches
         // this site (human play applies through TurnSolver), so there is no chooser here.
+        // DUEL RESPONSE WINDOW (core/DuelHooks.h; null outside a duel side thread's real turn): with a replacer out,
+        // the other side may respond to the cycling ability before it resolves (Force of Vigor on Unpredictable
+        // Cyclone): the replacer is then gone and the cycle simply draws. The queued plan is stale if it did.
+        if (duelhook::t_cycle_response != nullptr
+            && CycleDrawReplacer(state, state.active_player_index, *sd) != nullptr
+            && duelhook::t_cycle_response(state, *sd))
+        { DropCommittedLineForCtrlInject(); }
         if (const CardDefinition* rep = CycleDrawReplacer(state, state.active_player_index, *sd))
         {
             const int me = state.active_player_index;

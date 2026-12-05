@@ -8,8 +8,11 @@
 #include "../core/GameLogger.h"
 #include "../core/GameSetup.h"
 #include "../core/DuelHooks.h"
+#include "../core/DuelResponseHooks.h"
 #include "../core/SpellEffects.h"
 #include "../core/EnvFlags.h"
+#include "../ai/ManaPayment.h"
+#include "../cards/CardDatabase.h"
 #include "../runner/GoldFishRunner.h"
 #include <condition_variable>
 #include <cstdio>
@@ -129,7 +132,188 @@ struct BlockCtx
     BlockPrune prune;           // the defender's block prune (atk null = off)
     long long pruned = 0;       // declarations it removed
     bool deviated = false;      // this turn's declaration differed from RulePlan (the attacker's lookahead model)
+    // The declaration the response window's joint Wave + block search already chose for this combat (consumed once).
+    bool has_preset = false;
+    ctrlblock::Plan preset;
 };
+
+// RESPONSE WINDOW context of the RESPONDING side (Y), read on the ACTIVE side's (X's) thread during X's real turn.
+// Y's resources are read on Y's thread before X's turn (Y does not act until X's turn ends); what Y did is applied in
+// Y's state on Y's thread after X's turn.
+struct RespCtx
+{
+    const GameState* real = nullptr;   // X's real state
+    BlockCtx* block = nullptr;         // Y's blocking context (mode, budget, prune)
+    std::uint64_t seed = 0;            // the determinisation seed base (public information only)
+    bool log = false;
+    const char* job = "";
+    int gi = 0;
+    // Y's resources
+    int wave_left = 0;
+    std::vector<int> fov;              // Force of Vigor card numbers in Y's hand
+    bool fov_mana = false;             // Y's untapped sources can pay one Force of Vigor's mana cost
+    std::vector<std::pair<int, int>> green;   // (mana value, number) of Y's green hand cards, cheapest first
+    // what Y did
+    int wave_spent = 0;
+    struct Fov { int card = 0; int pitched = 0; };   // pitched 0 = paid with mana
+    std::vector<Fov> fov_cast;
+    std::vector<std::string> lines;
+    void Reset() { *this = RespCtx{}; }
+};
+thread_local RespCtx* t_resp = nullptr;
+long long ThisThreadCpuUs();
+
+bool CombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, int& declared_n)
+{
+    RespCtx* r = t_resp;
+    if (r == nullptr || &s != r->real || r->block == nullptr) { return false; }
+    BlockCtx& b = *r->block;
+    b.has_preset = false;   // a preset belongs to one combat
+    if (r->wave_left <= 0 || b.mode != Blocks::Searched || atk_idx.empty()) { return false; }
+    const long long c0 = ThisThreadCpuUs();
+    WaveChoice wc = SearchWaveBlocks(s, atk_idx, exalted_bonus, declared_n, r->wave_left, b.unlimited, &b.prune,
+                                     /*real_exile=*/true);
+    b.cpu_us += ThisThreadCpuUs() - c0;   // booked as the defender's block CPU, like the block search
+    b.cands += wc.cands;
+    b.preset = wc.plan;
+    b.has_preset = true;
+    if (wc.exile.empty()) { return false; }
+    std::vector<int> nums;
+    for (int i : atk_idx) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
+    std::string names;
+    for (int n : wc.exile)
+    {
+        for (const Permanent& p : s.battlefield)
+        { if (p.card.m_number == n) { names += (names.empty() ? "" : ",") + p.card.m_name.str(); break; } }
+    }
+    ctrlinject::ApplyOwnerOp(s, ctrlinject::OwnerOp::Exile, wc.exile);
+    RebuildAttackers(s, nums, declared_n, atk_idx, declared_n);
+    r->wave_left -= static_cast<int>(wc.exile.size());
+    r->wave_spent += static_cast<int>(wc.exile.size());
+    if (r->log)
+    {
+        r->lines.push_back("wave exiles " + names + " (subsets=" + std::to_string(wc.subsets) + ", counters left "
+                           + std::to_string(r->wave_left) + ")");
+    }
+    return true;
+}
+
+bool CycleResponse(GameState& s, const CardDefinition& cycled)
+{
+    RespCtx* r = t_resp;
+    if (r == nullptr || &s != r->real || r->fov.empty()) { return false; }
+    const int card = r->fov.back();
+    // Payment: the mana cost while untapped sources pay it (they are otherwise idle on the other side's turn: no other
+    // instant in the deck), else the alternative cost -- exile another green card, the cheapest first.
+    int pitched = 0;
+    if (!r->fov_mana)
+    {
+        for (const auto& g : r->green) { if (g.second != card) { pitched = g.second; break; } }
+        if (pitched == 0) { return false; }
+    }
+    const std::uint64_t seed = r->seed ^ (static_cast<std::uint64_t>(s.turn_number) * 0x9E3779B97F4A7C15ull)
+                             ^ static_cast<std::uint64_t>(cycled.card.m_name.str().size());
+    const std::vector<int> targets = SearchFov(s, cycled, seed, 2);
+    if (targets.empty()) { return false; }
+    std::string names;
+    for (int n : targets)
+    {
+        for (const Permanent& p : s.battlefield)
+        { if (p.card.m_number == n) { names += (names.empty() ? "" : ",") + p.card.m_name.str(); break; } }
+    }
+    ctrlinject::ApplyOwnerOp(s, ctrlinject::OwnerOp::Destroy, targets);
+    r->fov.pop_back();
+    if (pitched != 0)
+    {
+        r->green.erase(std::remove_if(r->green.begin(), r->green.end(),
+                                      [&](const std::pair<int, int>& g) { return g.second == pitched || g.second == card; }),
+                       r->green.end());
+    }
+    else
+    {
+        r->fov_mana = false;
+        r->green.erase(std::remove_if(r->green.begin(), r->green.end(),
+                                      [&](const std::pair<int, int>& g) { return g.second == card; }), r->green.end());
+    }
+    r->fov_cast.push_back(RespCtx::Fov{ card, pitched });
+    if (r->log)
+    {
+        r->lines.push_back("force of vigor on " + names + " in response to cycling " + cycled.card.m_name.str()
+                           + (pitched ? " (pitched)" : " (mana)"));
+    }
+    return true;
+}
+
+// Y's response resources, read on Y's thread.
+void ReadResources(const GameState& st, RespCtx& r)
+{
+    for (const Permanent& p : st.battlefield)
+    {
+        if (p.controller_index == 0 && p.fade_counters > 0 && p.card.m_name.str().rfind("Parallax Wave", 0) == 0)
+        { r.wave_left += p.fade_counters; }
+    }
+    const CardDefinition* fov_def = nullptr;
+    for (const Card& c : st.players[0].hand)
+    {
+        // Hand cards may be DeckLoader placeholders with empty masks: read the definition.
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        if (c.m_name.str() == "Force of Vigor")
+        {
+            r.fov.push_back(c.m_number);
+            if (fov_def == nullptr) { fov_def = d; }
+        }
+        if (!d->card.IsLand() && d->card.HasColor(Color::Green))
+        { r.green.emplace_back(d->card.m_mana_cost.ManaValue(), c.m_number); }
+    }
+    std::stable_sort(r.green.begin(), r.green.end(), [](const auto& x, const auto& y) { return x.first < y.first; });
+    if (fov_def != nullptr) { r.fov_mana = AvailableManaPool(st).CanPay(fov_def->card.m_mana_cost); }
+}
+
+// What Y did on X's turn, applied in Y's state (Y's thread). Returns true if anything changed.
+bool ApplyResponses(GameState& st, const RespCtx& r)
+{
+    bool changed = false;
+    int spend = r.wave_spent;
+    for (Permanent& p : st.battlefield)
+    {
+        if (spend <= 0) { break; }
+        if (p.controller_index != 0 || p.fade_counters <= 0 || p.card.m_name.str().rfind("Parallax Wave", 0) != 0) { continue; }
+        const int u = std::min(spend, p.fade_counters);
+        p.fade_counters -= u;
+        spend -= u;
+        changed = true;
+    }
+    Player& me = st.players[0];
+    auto take = [&](int num, std::vector<Card>& to) -> const Card*
+    {
+        for (std::size_t i = 0; i < me.hand.size(); ++i)
+        {
+            if (me.hand[i].m_number != num) { continue; }
+            to.push_back(me.hand[i]);
+            me.hand.erase(me.hand.begin() + static_cast<std::ptrdiff_t>(i));
+            return &to.back();
+        }
+        return nullptr;
+    };
+    for (const RespCtx::Fov& f : r.fov_cast)
+    {
+        const Card* c = take(f.card, me.graveyard);
+        if (c == nullptr) { continue; }
+        changed = true;
+        if (f.pitched != 0)
+        {
+            std::vector<Card> ex;
+            if (take(f.pitched, ex) != nullptr) { for (Card& x : ex) { st.exile.push_back(std::move(x)); } }
+        }
+        else if (const CardDefinition* d = CardDatabase::Instance().LookupCached(*c))
+        {
+            ManaPool pool = AvailableManaPool(st);
+            TapForCostSharedOnce(st, d->card.m_mana_cost, /*for_creature=*/false, 0, &pool, /*honor_legacy_cco=*/false);
+        }
+    }
+    return changed;
+}
 
 long long ThisThreadCpuUs();
 
@@ -145,6 +329,15 @@ ctrlblock::Plan BlockHook(const GameState& s, const std::vector<int>& atk_idx, i
         return none;
     }
     if (c.mode == Blocks::Rule) { return ctrlblock::RulePlan(s, atk_idx); }
+    if (c.has_preset)
+    {
+        // The response window searched this declaration jointly with the Wave exiles (CombatResponse).
+        c.has_preset = false;
+        const ctrlblock::Plan rule = ctrlblock::RulePlan(s, atk_idx);
+        if (ctrlblock::MatchDeclaration(s, atk_idx, { c.preset }, rule) != 0) { c.deviated = true; }
+        ++c.searched;
+        return c.preset;
+    }
     const long long c0 = ThisThreadCpuUs();
     std::string info;
     BlockSearchStats bs;
@@ -196,6 +389,11 @@ struct Side
     bool msgs_since_turn = false;
     bool last_block_deviated = false;
     bool abandoned = false;
+    RespCtx resp;           // this side's responses on the OTHER side's turn (used on the other side's thread)
+    int rsp_wave = 0, rsp_fov = 0;
+    long long la_wave = 0, dev_added = 0;
+    int dev_n = 0;          // forecasts of the other side made for this side
+    long long dev_cpu_us = 0;
 };
 
 // The per-job thread-local settings a batch worker sets before building an engine, set on the side's own thread.
@@ -313,6 +511,96 @@ std::shared_ptr<const MullEntry> ComputeMulligan(const SideConfig& c, int gi, in
     return e;
 }
 
+// DEVELOPMENT FORECAST (DuelChannel.h Forecast). The capture hook stands in for the duel block hook at each of the
+// forecast's real combats: the defender (our side, as projections in the forecast state) blocks by the rule -- the
+// opponent model the forecasting side's own lookahead uses -- and the board, the attackers and the combat damage are
+// recorded (the damage on a probe, so the turn's non-combat damage is the rest of its life loss).
+struct Capture
+{
+    ForecastTurn* ft = nullptr;
+    int combat_dmg = 0;
+};
+ctrlblock::Plan CaptureHook(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
+                            void* ctx)
+{
+    Capture& c = *static_cast<Capture*>(ctx);
+    const ctrlblock::Plan plan = s.ctrl_block == 0 ? ctrlblock::Plan{ std::vector<std::vector<int>>(atk_idx.size()) }
+                                                   : ctrlblock::RulePlan(s, atk_idx);
+    if (c.ft != nullptr)
+    {
+        c.ft->had_combat = true;
+        c.ft->combat = Snapshot(s);
+        for (int i : atk_idx) { c.ft->attackers.push_back(kProjBase + s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
+        GameState probe = s;
+        RevealLogPause pause;
+        ctrlblock::ForcePlanForTest(&plan);
+        ResolveCombatDamage(probe, atk_idx, exalted_bonus, /*collect_descs=*/false, declared_n);
+        ctrlblock::ForcePlanForTest(nullptr);
+        c.combat_dmg += s.players[1].life - probe.players[1].life;
+    }
+    return plan;
+}
+
+// Y's next `turns` turns, played by a COPY of Y's engine at Y's settings on a COPY of Y's state whose hidden zones are
+// one seeded determinisation, on a scratch thread (Y's own thread-local caches are never touched; the scratch thread's
+// per-game caches are cleared first, as at any game start). The copy's opponent (X) is passive: X's board as it stands.
+Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv, int base_turn, int turns,
+                      std::uint64_t seed, long long abandon_units, int gi, long long& cpu_us)
+{
+    Forecast fc;
+    fc.base_turn = base_turn;
+    for (const PubPerm& pp : yv.perms) { fc.start.push_back(pp.perm.card.m_number); }
+    PooledThread f;
+    f.Run([&]
+    {
+        const long long c0 = ThisThreadCpuUs();
+        InstallThreadSettings(*Y.cfg);
+        {
+            // The goldfish setup's thread-local side effects (deck numbering, ...), as on Y's own thread; the state
+            // it builds is discarded.
+            const int sgi = Y.cfg->game_index >= 0 ? Y.cfg->game_index : gi;
+            GameState scratch = GoldFishRunner::SetupGame(*Y.cfg->deck, Y.cfg->seed, sgi);
+            GoldFishRunner::PopulateOpponentSpawns(scratch, sgi);
+        }
+        GameState st = Y.st;
+        Project(st, xv);   // X's board and life as they stand now (Y.st still holds X as of Y's last turn)
+        AIEngine ai(*Y.ai);
+        ai.SetLogger(nullptr);
+        ai.DropCommittedLineForCtrlInject();
+        Determinise(st, 0, seed);
+        TurnSolver::ClearPerGameCaches();
+        {
+            GameEngine eng(ai);
+            GameLogger lg{ /*digest_only=*/true };
+            lg.StartGame(std::string(), 0, std::string(), seed, {});
+            eng.SetLogger(&lg);
+            gamework::Begin(abandon_units);
+            Capture cap;
+            ctrlblock::SetDuelBlockHook(&st, &CaptureHook, &cap);
+            for (int k = 0; k < turns; ++k)
+            {
+                ForecastTurn ft;
+                cap.ft = &ft;
+                cap.combat_dmg = 0;
+                const int life0 = st.players[1].life;
+                eng.RunDuelTurn(st);
+                cap.ft = nullptr;
+                ft.end = Snapshot(st);
+                ft.burn = std::max(0, life0 - st.players[1].life - cap.combat_dmg);
+                fc.turns.push_back(std::move(ft));
+                st.proven_no_win = false;
+                if (SideLost(st) || OpponentHasLost(st) || gamework::Abandoned()) { break; }
+            }
+            ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);
+            gamework::End();
+            eng.SetLogger(nullptr);
+        }
+        TurnSolver::ClearPerGameCaches();
+        cpu_us = ThisThreadCpuUs() - c0;
+    });
+    return fc;
+}
+
 int ViewLife(const Side& x)
 {
     return x.cfg->life_taken_only ? static_cast<int>(x.start_life - x.dmg_in) : x.st.players[0].life;
@@ -414,6 +702,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 t_lookahead.unlimited = c.budget_ms == 0;
                 t_lookahead.blocks = c.blocks;
                 if (c.block_prune) { t_lookahead.prune = BlockPrune{ &other_tricks, &x.tricks }; }
+                t_lookahead.respond = c.respond;
                 duelhook::t_opp_combat = &LookaheadOpponentCombat;
             }
             // After the mulligan (its bottoming playouts are goldfish games): the duel's own switches.
@@ -440,11 +729,13 @@ DuelResult RunDuel(const DuelConfig& cfg)
             x.la_calls = t_lookahead.calls;
             x.la_cands = t_lookahead.cands;
             x.la_pruned = t_lookahead.pruned;
+            x.la_wave = t_lookahead.wave_used;
+            x.dev_added = t_lookahead.dev_added;
             duelhook::t_opp_combat = nullptr;
             duelhook::t_land_life = false;
             duelhook::t_vexing_defender = false;
             t_lookahead = LookaheadCfg{};
-            x.cpu_us = ThisThreadCpuUs() + x.mull_cpu_us;   // the side thread lives for this duel only: its whole CPU is the side's
+            x.cpu_us = ThisThreadCpuUs() + x.mull_cpu_us + x.dev_cpu_us;   // the side thread lives for this duel only: its whole CPU is the side's
         });
     };
     int round = 0;
@@ -457,8 +748,34 @@ DuelResult RunDuel(const DuelConfig& cfg)
             Side& Y = (xp == &A) ? B : A;
             // Y's public state into X's view.
             PublicView pv;
-            Y.thread.Run([&] { pv = Snapshot(Y.st); });
+            Y.resp.Reset();
+            Y.thread.Run([&]
+            {
+                pv = Snapshot(Y.st);
+                if (Y.cfg->respond) { ReadResources(Y.st, Y.resp); }
+            });
+            // DEVELOPMENT FORECAST of Y for X's lookahead (before pv's life is replaced: the forecast reads Y's state).
+            std::optional<Forecast> fc;
+            if (X.cfg->race && X.cfg->develop)
+            {
+                const std::uint64_t fseed = (Y.cfg->seed * 0x9E3779B97F4A7C15ull) ^ (static_cast<std::uint64_t>(round) << 32)
+                                          ^ (&X == &A ? 0x51ull : 0xA7ull);
+                long long fcpu = 0;
+                PublicView xv;
+                X.thread.Run([&] { xv = Snapshot(X.st); });
+                xv.life = ViewLife(X);
+                fc.emplace(MakeForecast(Y, pv, xv, X.st.turn_number + 1, X.cfg->develop_turns, fseed, cfg.abandon_units,
+                                        gi, fcpu));
+                ++X.dev_n;
+                X.dev_cpu_us += fcpu;
+            }
             pv.life = ViewLife(Y);
+            Y.resp.block = &Y.block;
+            Y.resp.real = &X.st;
+            Y.resp.seed = Y.cfg->seed ^ (X.cfg->seed << 1) ^ static_cast<std::uint64_t>(gi);
+            Y.resp.log = cfg.log;
+            Y.resp.job = cfg.job;
+            Y.resp.gi = gi;
             // X's turn: its defender (Y) declares blocks through the hook, which runs on X's thread inside X's real
             // combat (the probe copies are X's states; the score is Y's race leaf on them).
             Y.block.unlimited = Y.cfg->budget_ms == 0;
@@ -486,9 +803,28 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 const bool skippable = line_live && same_view && !X.msgs_since_turn && !X.last_block_deviated;
                 X.ai->DropCommittedLineForCtrlInject();
                 Y.block.deviated = false;
+                Y.block.has_preset = false;
                 const long long u0 = gamework::Used(), c0 = ThisThreadCpuUs(), b0 = Y.block.cpu_us;
                 ctrlblock::SetDuelBlockHook(&X.st, &BlockHook, &Y.block);
+                if (Y.cfg->respond)
+                {
+                    t_resp = &Y.resp;
+                    duelhook::t_combat_response = &CombatResponse;
+                    duelhook::t_cycle_response = &CycleResponse;
+                }
+                if (fc)
+                {
+                    // The forecast changes what the lookahead's opponent turns do without changing the state, so no
+                    // per-game cache entry made under the previous turn's forecast may be read under this one.
+                    TurnSolver::ClearPerGameCaches();
+                    t_lookahead.forecast = &*fc;
+                }
                 X.engine->RunDuelTurn(X.st);
+                t_lookahead.forecast = nullptr;
+                t_resp = nullptr;
+                duelhook::t_combat_response = nullptr;
+                duelhook::t_cycle_response = nullptr;
+                Y.block.has_preset = false;
                 ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);
                 Side::Bucket& bk = line_live ? X.live : X.fresh;
                 const long long du = gamework::Used() - u0, dc = ThisThreadCpuUs() - c0 - (Y.block.cpu_us - b0);
@@ -510,12 +846,15 @@ DuelResult RunDuel(const DuelConfig& cfg)
             {
                 // Y's committed line is dropped at the start of its turn, which comes next (the turn-start drop
                 // also classifies the re-solve for the cost line, so it must see the line still queued).
+                if (ApplyResponses(Y.st, Y.resp)) { Y.msgs_since_turn = true; }
                 Apply(Y.st, msgs, cfg.log ? &applied : nullptr);
                 for (const Msg& m : msgs) { if (m.kind == MsgKind::Life && m.amount < 0) { Y.dmg_in -= m.amount; } }
                 if (!msgs.empty()) { Y.msgs_since_turn = true; }
                 y_lost = Lost(Y);
             });
             res.msgs += static_cast<int>(msgs.size());
+            Y.rsp_wave += Y.resp.wave_spent;
+            Y.rsp_fov += static_cast<int>(Y.resp.fov_cast.size());
             if (cfg.log)
             {
                 std::fprintf(stderr, "[duel-turn] job=%s gi=%d round=%d side=%s life=%d/%d opp_view=%d\n", cfg.job,
@@ -524,6 +863,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 { std::fprintf(stderr, "[duel-msg] job=%s gi=%d round=%d from=%s %s\n", cfg.job, gi, round, name(X), m.c_str()); }
                 for (const std::string& n : notes)
                 { std::fprintf(stderr, "[duel-msg] job=%s gi=%d round=%d from=%s %s\n", cfg.job, gi, round, name(X), n.c_str()); }
+                for (const std::string& n : Y.resp.lines)
+                { std::fprintf(stderr, "[duel-resp] job=%s gi=%d round=%d by=%s %s\n", cfg.job, gi, round, name(Y), n.c_str()); }
             }
             if (X.abandoned || y_lost || x_won || x_lost)
             {
@@ -576,6 +917,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
         c.la_cands = x.la_cands;
         c.blk_calls = x.block.calls; c.blk_cands = x.block.cands; c.blk_cpu_us = x.block.cpu_us;   // as DEFENDER
         c.blk_pruned = x.block.pruned; c.la_pruned = x.la_pruned;
+        c.rsp_wave = x.rsp_wave; c.rsp_fov = x.rsp_fov; c.la_wave = x.la_wave;
+        c.dev_n = x.dev_n; c.dev_cpu_us = x.dev_cpu_us; c.dev_added = x.dev_added;
     }
     res.abandoned = res.abandoned || A.abandoned || B.abandoned;
     // The engines and states are torn down on their own threads (thread-affine caches in their destructors).

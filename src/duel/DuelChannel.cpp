@@ -5,7 +5,9 @@
 #include "../core/ControlInject.h"
 #include "../core/GameLogger.h"
 #include "../core/SpellEffects.h"
+#include "../cards/CardDatabase.h"
 #include <algorithm>
+#include <functional>
 #include <cstdio>
 
 namespace duel
@@ -274,9 +276,28 @@ LeafScore DefenderLeaf(const GameState& s)
     long long my_mat = 0, opp_mat = 0;
     std::vector<RaceAtk> my_atk, opp_atk;
     std::vector<RaceBlk> my_blk, opp_blk;
-    for (const Permanent& p : s.battlefield)
+    // The Wave counter price (t_leaf_wave_left, 0 = off): the attacker's `wave_left` biggest creatures (by power, ties
+    // in battlefield order) count as already exiled.
+    std::vector<int> priced_out;   // battlefield indices
+    if (t_leaf_wave_left > 0)
     {
+        std::vector<std::pair<int, int>> cand;   // (power, index)
+        for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+        {
+            const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+            if (p.controller_index == def || !CreatureNow(p) || !WaveTargetable(p, s)) { continue; }
+            if (std::max(0, LethalToughness(p, s) - p.damage) <= 0) { continue; }
+            cand.emplace_back(std::max(0, CombatPowerOf(p, s)), i);
+        }
+        std::stable_sort(cand.begin(), cand.end(), [](const auto& x, const auto& y) { return x.first > y.first; });
+        for (int k = 0; k < static_cast<int>(cand.size()) && k < t_leaf_wave_left; ++k)
+        { priced_out.push_back(cand[static_cast<std::size_t>(k)].second); }
+    }
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
         if (!CreatureNow(p)) { continue; }
+        if (!priced_out.empty() && std::find(priced_out.begin(), priced_out.end(), i) != priced_out.end()) { continue; }
         const int pw = std::max(0, CombatPowerOf(p, s));
         const int tg = std::max(0, LethalToughness(p, s) - p.damage);
         if (tg <= 0) { continue; }   // lethally damaged: gone at the next state-based check
@@ -373,7 +394,8 @@ int PruneObviousNoBlocks(const GameState& s, const std::vector<int>& atk_idx, co
 }   // namespace
 
 ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
-                             bool unlimited, std::string* info, BlockSearchStats* stats, const BlockPrune* prune)
+                             bool unlimited, std::string* info, BlockSearchStats* stats, const BlockPrune* prune,
+                             LeafScore* score_out)
 {
     int total = 0;
     bool capped = false;
@@ -395,7 +417,11 @@ ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx
     // The rule's declaration is always included -- unless the prune removed it (it left a safely blocked attacker
     // unblocked): then rule_at stays -1 and the declaration counts as deviating from the attacker's prediction.
     if (rule_at < 0 && pruned == 0) { cands.push_back(rule); rule_at = static_cast<int>(cands.size()) - 1; }
-    if (cands.empty()) { return ctrlblock::Plan{ std::vector<std::vector<int>>(atk_idx.size()) }; }
+    if (cands.empty())
+    {
+        if (score_out) { *score_out = DefenderLeaf(s); }
+        return ctrlblock::Plan{ std::vector<std::vector<int>>(atk_idx.size()) };
+    }
     int best = -1;
     LeafScore best_score;
     {
@@ -410,6 +436,7 @@ ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx
             if (best < 0 || best_score < sc) { best = i; best_score = sc; }
         }
     }
+    if (score_out) { *score_out = best_score; }
     if (stats)
     {
         stats->cands = static_cast<int>(cands.size()); stats->chosen = best; stats->rule_at = rule_at;
@@ -428,84 +455,344 @@ ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx
     return cands[static_cast<std::size_t>(best)];
 }
 
-bool LookaheadOpponentCombat(GameState& s)
+bool WaveTargetable(const Permanent& p, const GameState& s)
 {
-    // Its untap step.
-    bool any_attacker = false;
+    (void)s;
+    return CreatureNow(p) && !p.HasKeyword(Keyword::Hexproof);
+}
+
+void RebuildAttackers(const GameState& s, const std::vector<int>& nums, int declared_n, std::vector<int>& atk_idx,
+                      int& declared_out)
+{
+    atk_idx.clear();
+    declared_out = 0;
+    for (int k = 0; k < static_cast<int>(nums.size()); ++k)
+    {
+        const int i = FindBf(s, nums[static_cast<std::size_t>(k)]);
+        if (i < 0) { continue; }
+        atk_idx.push_back(i);
+        if (declared_n < 0 || k < declared_n) { ++declared_out; }
+    }
+}
+
+WaveChoice SearchWaveBlocks(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
+                            int wave_left, bool unlimited, const BlockPrune* prune, bool real_exile)
+{
+    WaveChoice out;
+    std::vector<int> nums;
+    for (int i : atk_idx) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
+    // Targetable attackers, biggest first (power, ties in attack order): the enumeration order within a subset size.
+    std::vector<std::pair<int, int>> tg;   // (power, number)
+    for (int i : atk_idx)
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+        if (WaveTargetable(p, s)) { tg.emplace_back(std::max(0, CombatPowerOf(p, s)), p.card.m_number); }
+    }
+    std::stable_sort(tg.begin(), tg.end(), [](const auto& x, const auto& y) { return x.first > y.first; });
+    const int n = static_cast<int>(tg.size());
+    const int kmax = std::min(n, std::max(0, wave_left));
+    // Subsets by size (0 first), each size in lexicographic order of the sorted targets.
+    std::vector<std::vector<int>> subsets;
+    const int cap = unlimited ? 1 << 20 : kWaveSubsetCap;
+    for (int k = 0; k <= kmax && static_cast<int>(subsets.size()) < cap; ++k)
+    {
+        std::vector<int> c(static_cast<std::size_t>(k));
+        for (int j = 0; j < k; ++j) { c[static_cast<std::size_t>(j)] = j; }
+        for (;;)
+        {
+            std::vector<int> w;
+            for (int j : c) { w.push_back(tg[static_cast<std::size_t>(j)].second); }
+            subsets.push_back(std::move(w));
+            if (static_cast<int>(subsets.size()) >= cap) { break; }
+            int j = k - 1;
+            while (j >= 0 && c[static_cast<std::size_t>(j)] == n - k + j) { --j; }
+            if (j < 0) { break; }
+            ++c[static_cast<std::size_t>(j)];
+            for (int q = j + 1; q < k; ++q) { c[static_cast<std::size_t>(q)] = c[static_cast<std::size_t>(q - 1)] + 1; }
+        }
+    }
+    const int saved = t_leaf_wave_left;
+    bool have = false;
+    LeafScore best;
+    for (const std::vector<int>& w : subsets)
+    {
+        GameState probe = s;
+        if (!w.empty())
+        {
+            if (real_exile)
+            {
+                RevealLogPause pause;
+                ctrlinject::ApplyOwnerOp(probe, ctrlinject::OwnerOp::Exile, w);
+            }
+            else
+            {
+                for (int num : w) { const int i = FindBf(probe, num); if (i >= 0) { probe.battlefield.erase(probe.battlefield.begin() + i); } }
+            }
+        }
+        std::vector<int> atk2;
+        int decl2 = 0;
+        RebuildAttackers(probe, nums, declared_n, atk2, decl2);
+        t_leaf_wave_left = wave_left - static_cast<int>(w.size());
+        LeafScore sc;
+        BlockSearchStats bs;
+        ctrlblock::Plan plan = SearchBlocks(probe, atk2, exalted_bonus, decl2, unlimited, nullptr, &bs, prune, &sc);
+        t_leaf_wave_left = saved;
+        ++out.subsets;
+        out.cands += bs.cands;
+        if (!have || best < sc) { have = true; best = sc; out.exile = w; out.plan = std::move(plan); }
+    }
+    return out;
+}
+
+void Determinise(GameState& s, int player, std::uint64_t seed)
+{
+    Player& p = s.players[static_cast<std::size_t>(player)];
+    const std::size_t h = p.hand.size();
+    for (Card& c : p.hand) { p.library.push_back(std::move(c)); }
+    p.hand.clear();
+    p.library.Shuffle(seed);
+    for (std::size_t i = 0; i < h && !p.library.empty(); ++i) { p.hand.push_back(p.library.DrawTop()); }
+}
+
+std::vector<int> SearchFov(const GameState& s, const CardDefinition& cycled, std::uint64_t seed, int max_targets)
+{
+    const int me = s.active_player_index;
+    std::vector<int> tg;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.HasKeyword(Keyword::Hexproof)) { continue; }
+        if (p.card.HasType(CardType::Artifact) || p.card.IsEnchantment()) { tg.push_back(p.card.m_number); }
+    }
+    std::vector<std::vector<int>> cands{ {} };   // pass first
+    if (max_targets >= 2)
+    {
+        for (std::size_t i = 0; i < tg.size(); ++i)
+        { for (std::size_t j = i + 1; j < tg.size(); ++j) { cands.push_back({ tg[i], tg[j] }); } }
+    }
+    if (max_targets >= 1) { for (int t : tg) { cands.push_back({ t }); } }
+    std::vector<int> best_w;
+    bool have = false;
+    LeafScore best;
+    RevealLogPause pause;
+    for (const std::vector<int>& w : cands)
+    {
+        GameState probe = s;
+        if (!w.empty()) { ctrlinject::ApplyOwnerOp(probe, ctrlinject::OwnerOp::Destroy, w); }
+        Determinise(probe, me, seed);
+        if (CycleDrawReplacer(probe, me, cycled) != nullptr)
+        {
+            CycleWalk walk;
+            WalkExileUntilSharedType(probe, me, CycleWalkTypeMask(cycled.card), walk);
+            const CardDefinition* hd = walk.have ? CardDatabase::Instance().LookupCached(walk.hit) : nullptr;
+            if (hd != nullptr && hd->card.IsCreature() && CycleHitCastable(probe, me, hd))
+            {
+                Permanent q;
+                q.card = hd->card;   // the definition (a library card may be a placeholder with empty masks)
+                q.card.m_number = walk.hit.m_number;
+                q.controller_index = me;
+                q.owner_index = me;
+                probe.battlefield.push_back(std::move(q));
+            }
+        }
+        const LeafScore sc = DefenderLeaf(probe);
+        if (!have || best < sc) { have = true; best = sc; best_w = w; }
+    }
+    return best_w;
+}
+
+namespace
+{
+// The forecast's permanent of projection number `num` in view `v`, or null.
+const Permanent* InView(const PublicView& v, int num)
+{
+    for (const PubPerm& pp : v.perms) { if (pp.perm.card.m_number == num) { return &pp.perm; } }
+    return nullptr;
+}
+// Bring the opponent's projections in `s` to view `v`: a projection present in both takes the view's characteristics
+// (keeping its tapped flag and damage); a permanent of `v` that is in neither `prev` nor `s` is NEW (developed) and
+// is added when `add` says so. Returns the number added.
+int DevelopTo(GameState& s, const PublicView& v, const std::vector<int>& prev, const std::function<bool(int)>& add)
+{
+    int added = 0;
     for (Permanent& p : s.battlefield)
     {
         if (p.controller_index != 1) { continue; }
-        p.tapped = false;
-        if (CreatureNow(p) && !p.card.HasKeyword(Keyword::Defender) && CombatPowerOf(p, s) > 0) { any_attacker = true; }
+        if (const Permanent* f = InView(v, p.card.m_number)) { p.card = f->card; }
     }
-    if (!any_attacker) { return true; }
-    // The mirrored scratch state: the opponent's projections as player 0, our public board baked as player 1. Our
-    // projections get a second offset so their numbers cannot collide with the opponent's (both are kProjBase + n).
-    constexpr int kMirror = 100000;
-    GameState t;
-    t.active_player_index = 0;
-    t.turn_number = s.turn_number;
-    t.ctrl_block = static_cast<std::uint8_t>(1 + static_cast<int>(ctrlblock::Policy::Rule));
-    t.players[0].life = s.players[1].life;
-    t.players[0].poison_counters = s.players[1].poison_counters;
+    for (const PubPerm& pp : v.perms)
+    {
+        const int num = pp.perm.card.m_number;
+        if (std::find(prev.begin(), prev.end(), num) != prev.end() || FindBf(s, num) >= 0 || !add(num)) { continue; }
+        Permanent q = pp.perm;
+        q.damage = 0;
+        s.battlefield.push_back(std::move(q));
+        ++added;
+    }
+    return added;
+}
+}  // namespace
+
+bool LookaheadOpponentCombat(GameState& s)
+{
+    LookaheadCfg& cfg = t_lookahead;
+    // DEVELOPMENT (cfg.forecast): this notional turn is the opponent's k-th after the real turn the forecast was made
+    // for (the hook runs before the turn counter advances, so our turn T is followed by its turn k = T - base + 1).
+    const ForecastTurn* ft = nullptr;
+    const std::vector<int>* prev = nullptr;
+    std::vector<int> prev_end;
+    if (cfg.forecast != nullptr)
+    {
+        const int k = s.turn_number - cfg.forecast->base_turn + 1;
+        if (k >= 1 && k <= static_cast<int>(cfg.forecast->turns.size()))
+        {
+            ft = &cfg.forecast->turns[static_cast<std::size_t>(k - 1)];
+            if (k == 1) { prev = &cfg.forecast->start; }
+            else
+            {
+                for (const PubPerm& pp : cfg.forecast->turns[static_cast<std::size_t>(k - 2)].end.perms)
+                { prev_end.push_back(pp.perm.card.m_number); }
+                prev = &prev_end;
+            }
+        }
+    }
+    // Its untap step.
+    for (Permanent& p : s.battlefield) { if (p.controller_index == 1) { p.tapped = false; } }
+    if (ft != nullptr)
+    {
+        // Its non-combat damage (burn), then its board as it attacked: pumps on what is there, and what it cast and
+        // attacked with (haste) added.
+        if (ft->burn > 0)
+        {
+            s.players[0].life -= ft->burn;
+            if (s.players[0].HasLost()) { return false; }
+        }
+        if (ft->had_combat)
+        {
+            const std::vector<int>& atk_n = ft->attackers;
+            cfg.dev_added += DevelopTo(s, ft->combat, *prev, [&](int num)
+                { return std::find(atk_n.begin(), atk_n.end(), num) != atk_n.end(); });
+        }
+    }
+    bool any_attacker = false;
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != 1) { continue; }
-        Permanent q = p;
-        q.controller_index = 0;
-        q.owner_index = 0;
-        q.damage = 0;
-        t.battlefield.push_back(std::move(q));
+        if (CreatureNow(p) && !p.card.HasKeyword(Keyword::Defender) && CombatPowerOf(p, s) > 0) { any_attacker = true; }
     }
-    PublicView mine = Snapshot(s);
-    std::vector<int> my_creatures;   // our card numbers of every creature we put in
-    for (PubPerm& pp : mine.perms)
+    if (!any_attacker && ft == nullptr) { return true; }   // (as before the forecast existed)
+    if (any_attacker)
     {
-        if (CreatureNow(pp.perm)) { my_creatures.push_back(OwnerNumber(pp.perm.card.m_number)); }
-        pp.perm.card.m_number += kMirror;
+        // The mirrored scratch state: the opponent's projections as player 0, our public board baked as player 1. Our
+        // projections get a second offset so their numbers cannot collide with the opponent's (both are kProjBase + n).
+        constexpr int kMirror = 100000;
+        GameState t;
+        t.active_player_index = 0;
+        t.turn_number = s.turn_number;
+        t.ctrl_block = static_cast<std::uint8_t>(1 + static_cast<int>(ctrlblock::Policy::Rule));
+        t.players[0].life = s.players[1].life;
+        t.players[0].poison_counters = s.players[1].poison_counters;
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.controller_index != 1) { continue; }
+            Permanent q = p;
+            q.controller_index = 0;
+            q.owner_index = 0;
+            q.damage = 0;
+            t.battlefield.push_back(std::move(q));
+        }
+        PublicView mine = Snapshot(s);
+        std::vector<int> my_creatures;   // our card numbers of every creature we put in
+        for (PubPerm& pp : mine.perms)
+        {
+            if (CreatureNow(pp.perm)) { my_creatures.push_back(OwnerNumber(pp.perm.card.m_number)); }
+            pp.perm.card.m_number += kMirror;
+        }
+        Project(t, mine);
+        std::vector<int> atk;
+        for (int i = 0; i < static_cast<int>(t.battlefield.size()); ++i)
+        {
+            const Permanent& p = t.battlefield[static_cast<std::size_t>(i)];
+            if (p.controller_index == 0 && !p.tapped && CreatureNow(p) && !p.card.HasKeyword(Keyword::Defender)
+                && CombatPowerOf(p, t) > 0)
+            { atk.push_back(i); }
+        }
+        ++cfg.calls;
+        // RESPONSE (cfg.respond): our Parallax Wave's fade counters may exile attackers before we block.
+        int wave_left = 0;
+        if (cfg.respond && cfg.blocks == Blocks::Searched)
+        {
+            for (const Permanent& p : s.battlefield)
+            {
+                if (p.controller_index == 0 && p.fade_counters > 0 && p.card.m_name.str().rfind("Parallax Wave", 0) == 0)
+                { wave_left += p.fade_counters; }
+            }
+        }
+        ctrlblock::Plan plan{ std::vector<std::vector<int>>(atk.size()) };
+        if (cfg.blocks == Blocks::Rule) { plan = ctrlblock::RulePlan(t, atk); }
+        else if (cfg.blocks == Blocks::Searched && wave_left > 0)
+        {
+            WaveChoice wc = SearchWaveBlocks(t, atk, /*exalted_bonus=*/0, static_cast<int>(atk.size()), wave_left,
+                                             cfg.unlimited, &cfg.prune, /*real_exile=*/false);
+            cfg.cands += wc.cands;
+            if (!wc.exile.empty())
+            {
+                std::vector<int> nums;
+                for (int i : atk) { nums.push_back(t.battlefield[static_cast<std::size_t>(i)].card.m_number); }
+                for (int num : wc.exile) { const int i = FindBf(t, num); if (i >= 0) { t.battlefield.erase(t.battlefield.begin() + i); } }
+                int decl = 0;
+                RebuildAttackers(t, nums, -1, atk, decl);
+                // Spend the counters (the first Waves first).
+                int spend = static_cast<int>(wc.exile.size());
+                for (Permanent& p : s.battlefield)
+                {
+                    if (spend <= 0) { break; }
+                    if (p.controller_index != 0 || p.fade_counters <= 0 || p.card.m_name.str().rfind("Parallax Wave", 0) != 0) { continue; }
+                    const int u = std::min(spend, p.fade_counters);
+                    p.fade_counters -= u;
+                    spend -= u;
+                }
+                cfg.wave_used += static_cast<long long>(wc.exile.size());
+            }
+            plan = std::move(wc.plan);
+        }
+        else if (cfg.blocks == Blocks::Searched)
+        {
+            BlockSearchStats bs;
+            plan = SearchBlocks(t, atk, /*exalted_bonus=*/0, static_cast<int>(atk.size()), cfg.unlimited, nullptr, &bs,
+                                &cfg.prune);
+            cfg.cands += bs.cands;
+            cfg.pruned += bs.pruned;
+        }
+        if (!atk.empty())
+        {
+            RevealLogPause pause;
+            ctrlblock::ForcePlanForTest(&plan);
+            ResolveCombatDamage(t, atk, /*exalted_bonus=*/0, /*collect_descs=*/false, static_cast<int>(atk.size()));
+            ctrlblock::ForcePlanForTest(nullptr);
+        }
+        // Map the result back into our state.
+        s.players[0].life = t.players[1].life;
+        s.players[0].poison_counters = t.players[1].poison_counters;
+        s.players[1].life = t.players[0].life;
+        for (int i = static_cast<int>(s.battlefield.size()) - 1; i >= 0; --i)
+        {
+            Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+            if (p.controller_index != 1) { continue; }
+            const int ti = FindBf(t, p.card.m_number);
+            if (ti < 0) { s.battlefield.erase(s.battlefield.begin() + i); continue; }   // it died attacking (or exiled)
+            p.tapped = t.battlefield[static_cast<std::size_t>(ti)].tapped;
+        }
+        std::vector<int> died;
+        for (int n : my_creatures) { if (FindBf(t, kProjBase + kMirror + n) < 0) { died.push_back(n); } }
+        if (!died.empty()) { ctrlinject::ApplyOwnerOp(s, ctrlinject::OwnerOp::Destroy, died); }
+        if (s.players[0].HasLost()) { return false; }
     }
-    Project(t, mine);
-    std::vector<int> atk;
-    for (int i = 0; i < static_cast<int>(t.battlefield.size()); ++i)
+    if (ft != nullptr)
     {
-        const Permanent& p = t.battlefield[static_cast<std::size_t>(i)];
-        if (p.controller_index == 0 && !p.tapped && CreatureNow(p) && !p.card.HasKeyword(Keyword::Defender)
-            && CombatPowerOf(p, t) > 0)
-        { atk.push_back(i); }
+        // Its board at the end of its turn: pumps worn off, counters kept, and what it cast after combat (or did not
+        // attack with) added as it stood.
+        cfg.dev_added += DevelopTo(s, ft->end, *prev, [](int) { return true; });
     }
-    LookaheadCfg& cfg = t_lookahead;
-    ++cfg.calls;
-    ctrlblock::Plan plan{ std::vector<std::vector<int>>(atk.size()) };
-    if (cfg.blocks == Blocks::Rule) { plan = ctrlblock::RulePlan(t, atk); }
-    else if (cfg.blocks == Blocks::Searched)
-    {
-        BlockSearchStats bs;
-        plan = SearchBlocks(t, atk, /*exalted_bonus=*/0, static_cast<int>(atk.size()), cfg.unlimited, nullptr, &bs,
-                            &cfg.prune);
-        cfg.cands += bs.cands;
-        cfg.pruned += bs.pruned;
-    }
-    {
-        RevealLogPause pause;
-        ctrlblock::ForcePlanForTest(&plan);
-        ResolveCombatDamage(t, atk, /*exalted_bonus=*/0, /*collect_descs=*/false, static_cast<int>(atk.size()));
-        ctrlblock::ForcePlanForTest(nullptr);
-    }
-    // Map the result back into our state.
-    s.players[0].life = t.players[1].life;
-    s.players[0].poison_counters = t.players[1].poison_counters;
-    s.players[1].life = t.players[0].life;
-    for (int i = static_cast<int>(s.battlefield.size()) - 1; i >= 0; --i)
-    {
-        Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
-        if (p.controller_index != 1) { continue; }
-        const int ti = FindBf(t, p.card.m_number);
-        if (ti < 0) { s.battlefield.erase(s.battlefield.begin() + i); continue; }   // it died attacking
-        p.tapped = t.battlefield[static_cast<std::size_t>(ti)].tapped;
-    }
-    std::vector<int> died;
-    for (int n : my_creatures) { if (FindBf(t, kProjBase + kMirror + n) < 0) { died.push_back(n); } }
-    if (!died.empty()) { ctrlinject::ApplyOwnerOp(s, ctrlinject::OwnerOp::Destroy, died); }
     return !s.players[0].HasLost();
 }
 

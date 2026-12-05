@@ -13,6 +13,8 @@
 #include <string>
 #include <vector>
 
+struct CardDefinition;
+
 namespace duel
 {
 // A projection's card number = kProjBase + the owner's card number. Deck cards are 1..~75, tokens 1000+, pool
@@ -132,7 +134,66 @@ struct BlockSearchStats
 };
 ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
                              bool unlimited, std::string* info = nullptr, BlockSearchStats* stats = nullptr,
-                             const BlockPrune* prune = nullptr);
+                             const BlockPrune* prune = nullptr, LeafScore* score_out = nullptr);
+
+// ---- INSTANT-SPEED RESPONSES (plan section 6 item 7; manifest "respond", DEFAULT ON: it only ADDS options, "pass" is
+// always one of them) --------------------------------------------------------------------------------------------
+// WAVE COUNTER PRICE in DefenderLeaf: while > 0 (set only by the response searches below), the defender's unspent
+// Parallax Wave fade counters each remove one of the attacker's biggest creatures (by power) from the race and the
+// board, as a future exile. Spending a counter on an attacker now therefore beats keeping it only by what it saves in
+// THIS combat (life, a blocker), so the counters are not spent for nothing. 0 everywhere else: DefenderLeaf unchanged.
+inline thread_local int t_leaf_wave_left = 0;
+// Can the defender's Parallax Wave target this attacker (a creature without hexproof / shroud)?
+bool WaveTargetable(const Permanent& p, const GameState& s);
+// The defender's SEARCHED instant-speed Wave + block decision at a combat (`s` = the attacker's state, the defender is
+// player 1): every subset W of the targetable attackers with |W| <= wave_left (fewest exiles first; complete when
+// `unlimited`, else the first kWaveSubsetCap), each W exiled on a copy (`real_exile`: through the owner's exile, so
+// leave triggers fire; else the attackers are simply removed -- the lookahead's projections), then the blocks of the
+// rest searched (SearchBlocks) and scored with DefenderLeaf under the counter price (wave_left - |W|). The best pair
+// wins; ties go to the earlier candidate (no exile first). A searched node, never a pick: W = {} is always a candidate.
+constexpr int kWaveSubsetCap = 16;
+struct WaveChoice
+{
+    std::vector<int> exile;   // the attackers' card numbers to exile (empty = pass)
+    ctrlblock::Plan plan;     // the blocks of the remaining attackers (indices = positions in the rebuilt atk list)
+    int subsets = 0;          // candidates W scored
+    long long cands = 0;      // block declarations scored over all W
+};
+WaveChoice SearchWaveBlocks(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
+                            int wave_left, bool unlimited, const BlockPrune* prune, bool real_exile);
+// After exiling `exile` from `s` (already done), rebuild the attacker list of `nums` (the attackers' card numbers in
+// atk order) and the count of declared attackers among the first `declared_n`.
+void RebuildAttackers(const GameState& s, const std::vector<int>& nums, int declared_n, std::vector<int>& atk_idx,
+                      int& declared_out);
+// FORCE OF VIGOR in response to a cycling ability whose draw a replacer would replace (`s` = the cycling side's state,
+// player 0; the responder is player 1). Candidates: pass, then every set of up to `max_targets` of the cycler's
+// artifacts / enchantments (larger sets first). Each is scored on a copy: the targets destroyed, the cycler's hidden
+// zones replaced by one seeded determinisation (public information only), the cycle resolved (a replaced draw: the walk,
+// and a creature hit put onto the battlefield), then DefenderLeaf. Ties go to the earlier candidate (pass first).
+// Returns the targets' card numbers (empty = pass).
+std::vector<int> SearchFov(const GameState& s, const CardDefinition& cycled, std::uint64_t seed, int max_targets);
+
+// ---- DEVELOPMENT FORECAST (spec 2.4; manifest "develop", DEFAULT OFF: an opponent model, like "race") ------------
+// The opponent's own play for its next few turns, on ONE seeded determinisation of its hidden zones (public
+// information only), against our board as it stands: what its public board looks like at each of its combats (pumps
+// included) and at each turn's end, and the non-combat damage it dealt us. Inside our race lookahead, its notional
+// turn k then adds what it developed (new permanents, changed characteristics) and that damage to the projection.
+struct ForecastTurn
+{
+    bool had_combat = false;
+    PublicView combat;              // its board as its combat damage was dealt (until-end-of-turn pumps included)
+    std::vector<int> attackers;     // the projection numbers that attacked
+    PublicView end;                 // its board at the end of its turn
+    int burn = 0;                   // life we lost during its turn, combat damage excluded
+};
+struct Forecast
+{
+    int base_turn = 0;              // our turn_number during the real turn this forecast was made for
+    std::vector<int> start;         // the projection numbers on the board it was made from
+    std::vector<ForecastTurn> turns;
+};
+// Replace player `player`'s hand + library by one seeded shuffle of the same cards (hand size kept).
+void Determinise(GameState& s, int player, std::uint64_t seed);
 
 // RACE-AWARE LOOKAHEAD (plan 6.1; the duel's "race" option, default off). A side's own search keeps its objective (the
 // earliest win, own death = no win), but inside its LOOKAHEAD the projected opponent now attacks at each of its
@@ -153,6 +214,10 @@ struct LookaheadCfg
     Blocks blocks = Blocks::Searched;  // how we declare blocks (the side's own `blocks` setting)
     BlockPrune prune;                  // our block prune (atk = the opponent's tricks, def = ours); atk null = off
     long long pruned = 0;              // instrumentation: declarations the prune removed in the lookahead
+    bool respond = false;              // our Parallax Wave answers the opponent's attackers at instant speed
+    const Forecast* forecast = nullptr;   // the opponent develops (null = its board does not grow)
+    long long wave_used = 0;           // instrumentation: Wave exiles chosen in the lookahead
+    long long dev_added = 0;           // instrumentation: forecast permanents added in the lookahead
     long long calls = 0;               // instrumentation: combats resolved / block declarations scored
     long long cands = 0;
 };

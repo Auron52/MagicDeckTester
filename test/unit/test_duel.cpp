@@ -600,3 +600,238 @@ TEST_CASE("Duel block prune: a safe block drops 'no block' only when no trick is
     REQUIRE(tl.size() == 1);
     CHECK(tl[0].mv == 1);
 }
+
+// ---- INSTANT-SPEED RESPONSES (plan section 6 item 7) and the DEVELOPMENT FORECAST (spec 2.4) -------------------------
+namespace
+{
+Permanent& WaveD(GameState& s, int number, int counters)
+{
+    Permanent p;
+    p.card.m_name = "Parallax Wave";
+    p.card.RehashName();
+    p.card.AddType(CardType::Enchantment);
+    p.card.m_number = number;
+    p.def_absent = true;
+    p.controller_index = 0;
+    p.owner_index = 0;
+    p.fade_counters = counters;
+    s.battlefield.push_back(p);
+    return s.battlefield.back();
+}
+}  // namespace
+
+TEST_CASE("Duel response: the Wave exiles an unblockable lethal-ish attacker, and keeps its counter when a safe block exists")
+{
+    EnsureCardsLoaded();
+    GameState a = Fresh(), b = Fresh();
+    Body(a, "Big", 1, 5, 5);
+    b.players[0].life = 6;
+    duel::Project(a, duel::Snapshot(b));
+    std::vector<int> atk{ Find(a, 1) };
+    // No counter: pass is the only candidate.
+    duel::WaveChoice w0 = duel::SearchWaveBlocks(a, atk, 0, 1, /*wave_left=*/0, true, nullptr, /*real_exile=*/true);
+    CHECK(w0.exile.empty());
+    CHECK(w0.subsets == 1);
+    // One counter: exiling the 5/5 saves 5 life (and the price is the same either way).
+    duel::WaveChoice w1 = duel::SearchWaveBlocks(a, atk, 0, 1, 1, true, nullptr, true);
+    REQUIRE(w1.exile.size() == 1);
+    CHECK(w1.exile[0] == 1);
+    CHECK(w1.subsets == 2);
+    CHECK(duel::t_leaf_wave_left == 0);   // restored
+
+    // A wall that survives the 5/5: blocking costs nothing, so the counter is kept.
+    GameState c = Fresh(), d = Fresh();
+    Body(c, "Big", 1, 5, 5);
+    Body(d, "Wall", 1, 1, 6);
+    duel::Project(c, duel::Snapshot(d));
+    std::vector<int> atk2{ Find(c, 1) };
+    duel::WaveChoice w2 = duel::SearchWaveBlocks(c, atk2, 0, 1, 1, true, nullptr, true);
+    CHECK(w2.exile.empty());
+    REQUIRE(w2.plan.by_atk.size() == 1);
+    CHECK(w2.plan.by_atk[0].size() == 1);
+
+    // Real exile + rebuild: the exiled attacker leaves the battlefield and the attacker list.
+    GameState e = Fresh(), f = Fresh();
+    Body(e, "Big", 1, 5, 5);
+    Body(e, "Bear", 2, 2, 2);
+    duel::Project(e, duel::Snapshot(f));
+    std::vector<int> atk3{ Find(e, 1), Find(e, 2) };
+    std::vector<int> nums{ 1, 2 };
+    ctrlinject::ApplyOwnerOp(e, ctrlinject::OwnerOp::Exile, { 1 });
+    int decl = 0;
+    duel::RebuildAttackers(e, nums, 2, atk3, decl);
+    REQUIRE(atk3.size() == 1);
+    CHECK(e.battlefield[static_cast<std::size_t>(atk3[0])].card.m_number == 2);
+    CHECK(decl == 1);
+}
+
+TEST_CASE("Duel response: the Wave counter price leaves DefenderLeaf unchanged at 0 and removes the biggest attackers")
+{
+    EnsureCardsLoaded();
+    GameState a = Fresh(), b = Fresh();
+    Body(a, "Big", 1, 5, 5);
+    Body(a, "Bear", 2, 2, 2);
+    b.players[0].life = 10;
+    duel::Project(a, duel::Snapshot(b));
+    const duel::LeafScore l0 = duel::DefenderLeaf(a);
+    duel::t_leaf_wave_left = 1;
+    const duel::LeafScore l1 = duel::DefenderLeaf(a);
+    duel::t_leaf_wave_left = 0;
+    const duel::LeafScore l0b = duel::DefenderLeaf(a);
+    CHECK(!(l0 < l0b));
+    CHECK(!(l0b < l0));
+    CHECK(l0 < l1);                 // the 5/5 priced out: their clock is slower, their board smaller
+    CHECK(l1.board == l0.board + 10);
+}
+
+TEST_CASE("Duel response: in our lookahead the Wave saves us from a lethal attacker and spends a counter")
+{
+    EnsureCardsLoaded();
+    GameState a = Fresh(), b = Fresh();
+    a.players[0].life = 5;
+    WaveD(a, 9, 2);
+    Body(b, "Giant", 1, 6, 6);
+    duel::Project(a, duel::Snapshot(b));
+    duel::t_lookahead = duel::LookaheadCfg{};
+    duel::t_lookahead.unlimited = true;
+    duel::t_lookahead.blocks = duel::Blocks::Searched;
+    {
+        GameState x = a;
+        CHECK(!duel::LookaheadOpponentCombat(x));   // respond off: dead
+    }
+    duel::t_lookahead.respond = true;
+    CHECK(duel::LookaheadOpponentCombat(a));
+    CHECK(a.players[0].life == 5);
+    CHECK(Find(a, duel::kProjBase + 1) < 0);
+    CHECK(a.battlefield[static_cast<std::size_t>(Find(a, 9))].fade_counters == 1);
+    CHECK(duel::t_lookahead.wave_used == 1);
+    duel::t_lookahead = duel::LookaheadCfg{};
+}
+
+TEST_CASE("Duel develop: the forecast's hasty attacker and burn reach our lookahead; its end board stays")
+{
+    EnsureCardsLoaded();
+    auto make = [](int life)
+    {
+        GameState a = Fresh(), b = Fresh();
+        a.players[0].life = life;
+        duel::Project(a, duel::Snapshot(b));   // nothing on their board now
+        return a;
+    };
+    // Their forecast turn 1: a hasty 12/12 attacks (pumped), 2 burn; at the end it is an 8/8, and a 2/2 came down.
+    GameState fb = Fresh();
+    Body(fb, "Hoof", 7, 12, 12);
+    Body(fb, "Elf", 8, 2, 2);
+    duel::Forecast fc;
+    fc.base_turn = 3;
+    duel::ForecastTurn ft;
+    ft.had_combat = true;
+    {
+        GameState only = Fresh();
+        Body(only, "Hoof", 7, 12, 12);
+        ft.combat = duel::Snapshot(only);
+    }
+    ft.attackers = { duel::kProjBase + 7 };
+    fb.battlefield[static_cast<std::size_t>(Find(fb, 7))].card.m_power = 8;
+    fb.battlefield[static_cast<std::size_t>(Find(fb, 7))].card.m_toughness = 8;
+    ft.end = duel::Snapshot(fb);
+    ft.burn = 2;
+    fc.turns.push_back(ft);
+
+    duel::t_lookahead = duel::LookaheadCfg{};
+    duel::t_lookahead.unlimited = true;
+    duel::t_lookahead.blocks = duel::Blocks::Searched;
+    {
+        GameState a = make(10);
+        CHECK(duel::LookaheadOpponentCombat(a));    // no forecast: their board is empty
+        CHECK(a.players[0].life == 10);
+    }
+    duel::t_lookahead.forecast = &fc;
+    {
+        GameState a = make(10);
+        a.turn_number = 3;                          // the forecast's first turn follows our turn 3
+        CHECK(!duel::LookaheadOpponentCombat(a));   // 2 burn + 12 combat
+    }
+    duel::t_lookahead.dev_added = 0;
+    {
+        GameState a = make(20);
+        a.turn_number = 3;
+        CHECK(duel::LookaheadOpponentCombat(a));
+        CHECK(a.players[0].life == 6);
+        const int h = Find(a, duel::kProjBase + 7);
+        REQUIRE(h >= 0);
+        CHECK(a.battlefield[static_cast<std::size_t>(h)].card.m_power == 8);   // the pump wore off
+        CHECK(a.battlefield[static_cast<std::size_t>(h)].tapped);              // it attacked
+        const int e = Find(a, duel::kProjBase + 8);
+        REQUIRE(e >= 0);
+        CHECK(!a.battlefield[static_cast<std::size_t>(e)].tapped);            // cast after combat
+        CHECK(duel::t_lookahead.dev_added == 2);
+    }
+    {
+        GameState a = make(20);
+        a.turn_number = 5;                          // beyond the forecast: nothing develops
+        CHECK(duel::LookaheadOpponentCombat(a));
+        CHECK(a.players[0].life == 20);
+    }
+    duel::t_lookahead = duel::LookaheadCfg{};
+}
+
+TEST_CASE("Duel develop: a determinisation keeps the hidden cards and the hand size, and depends on the seed")
+{
+    EnsureCardsLoaded();
+    GameState s = Fresh();
+    for (int i = 1; i <= 10; ++i)
+    {
+        Card c;
+        c.m_name = "C" + std::to_string(i);
+        c.RehashName();
+        c.m_number = i;
+        if (i <= 3) { s.players[0].hand.push_back(c); } else { s.players[0].library.push_back(c); }
+    }
+    GameState x = s, y = s;
+    duel::Determinise(x, 0, 11);
+    duel::Determinise(y, 0, 12);
+    CHECK(x.players[0].hand.size() == 3);
+    CHECK(x.players[0].library.size() == 7);
+    std::set<int> all;
+    for (const Card& c : x.players[0].hand) { all.insert(c.m_number); }
+    for (std::size_t i = 0; i < x.players[0].library.size(); ++i) { all.insert(x.players[0].library.RawAt(i).m_number); }
+    CHECK(all.size() == 10);
+    bool differ = false;
+    for (std::size_t i = 0; i < 3; ++i)
+    { if (x.players[0].hand[i].m_number != y.players[0].hand[i].m_number) { differ = true; } }
+    for (std::size_t i = 0; i < 7; ++i)
+    { if (x.players[0].library.RawAt(i).m_number != y.players[0].library.RawAt(i).m_number) { differ = true; } }
+    CHECK(differ);
+}
+
+TEST_CASE("Duel response: Force of Vigor answers the cycle only when Unpredictable Cyclone would find a creature")
+{
+    EnsureCardsLoaded();
+    auto base = [](bool creature_in_library)
+    {
+        GameState s = Fresh();
+        s.deck_has_cycle_draw_replacement = true;
+        s.casts_remaining_this_turn = -1;
+        Permanent cy;
+        cy.card = CardD("Unpredictable Cyclone", 40);
+        cy.controller_index = 0;
+        cy.owner_index = 0;
+        s.battlefield.push_back(cy);
+        for (int i = 0; i < 6; ++i) { s.players[0].library.push_back(CardD("Island", 50 + i)); }
+        if (creature_in_library) { s.players[0].library.push_back(CardD("Emrakul, the Aeons Torn", 60)); }
+        return s;
+    };
+    const CardDefinition& wraith = DefD("Street Wraith");
+    {
+        const GameState s = base(true);
+        REQUIRE(CycleDrawReplacer(s, 0, wraith) != nullptr);
+        const std::vector<int> t = duel::SearchFov(s, wraith, 7, 2);
+        REQUIRE(t.size() == 1);
+        CHECK(t[0] == 40);
+    }
+    {
+        const GameState s = base(false);
+        CHECK(duel::SearchFov(s, wraith, 7, 2).empty());   // nothing to stop: pass (keep the cards)
+    }
+}
