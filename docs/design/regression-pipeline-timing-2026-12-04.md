@@ -131,6 +131,15 @@ and passed. This is a pooled Release measurement, not a standalone
 regression or smoke measurement. Log:
 `build/scratch/wf-ponder-rift-queue-both.out`.
 
+The Worldfire Vents/Bloom source-matched PGO pooled gate on 2026-12-05
+completed **723 jobs / 200,592 games** in **18m34s** of game batch wall
+and **20m08s** of tier wall. Smoke passed **275/275**, scenarios
+**700/700**, strict reference replay **1,042** with zero drift or gap,
+and regression had **426 passed, 22 unchanged known failures, zero new**.
+This is a pooled timing point; standalone Release smoke and the
+queue-head reference scan are measured separately. Log:
+`build/scratch/wf-vents-bloom-both.out`.
+
 ## Historical slow-machine comparison
 
 `CLAUDE.md` records a 2026-11-20 lease on the 12-thread, roughly 11 GiB
