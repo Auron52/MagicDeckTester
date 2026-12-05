@@ -78,10 +78,11 @@ def resolve(mode, key, cfg):
                         twohg=deck.endswith("2hg"), job=j)
     budget = None
     games = None
+    game_index = 0
     for line in cfg["cases"].get(mode, []):
         f = line.split()
         if f[0] == deck and int(f[1]) == depth and int(f[2]) == seed:
-            budget = int(f[4]); games = int(f[3]); break
+            budget = int(f[4]); games = int(f[3]); game_index = int(f[5]) if len(f) > 5 else 0; break
     if budget is None:
         raise ValueError(f"no {mode} case for {deck} d{depth} s{seed}")
     # "<deck>2hg" 2HG variant cases (see regression_cases.sh): the deck file/profile are the
@@ -90,6 +91,8 @@ def resolve(mode, key, cfg):
     base = deck[:-3] if deck.endswith("2hg") else deck
     j = dict(name=key, deck=cfg["DECK_FILE"][base], profile=cfg["DECK_PROF"][base],
              games=games, seed=seed, budget_ms=budget if depth > 0 else 0)
+    if game_index:
+        j["game_index"] = game_index
     if depth != 5:
         j.update(depth=depth, ignore_play_profile=True)
     if deck.endswith("2hg"):

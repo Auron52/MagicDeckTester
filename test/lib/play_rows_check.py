@@ -4,7 +4,7 @@
 A searched depth-5 row in test/regression_cases.sh is the deck's PLAY row: regression.sh drops its depth so the
 deck's enabled value_play block picks it, but the row's budget_ms still overrides the block's. The rows are
 meant to test what ships (USER 2026-10-27), so a play setting re-tuned in a sidecar must re-tune its rows too;
-this prints the rows that drifted. Reads specs as "<key> <depth> <seed> <games> <budget>" lines on stdin and
+this prints the rows that drifted. Reads specs as "<key> <depth> <seed> <games> <budget> [game_index]" lines on stdin and
 the key -> profile map as "<key>=<profile path>" arguments. An enabled play depth below 5 fails the check
 (USER 2026-10-29); budget and row-size drift remain warnings.
 """
@@ -39,7 +39,7 @@ def main():
     seen = {}
     bad = []
     specs = [l.split() for l in sys.stdin]
-    specs = [f for f in specs if len(f) == 5]
+    specs = [f for f in specs if len(f) in (5, 6)]
     bases = {f[0][:-3] if f[0].endswith("2hg") else f[0] for f in specs}
     for base in sorted(bases & profs.keys()):
         depth, _ = shipped_setting(profs[base])
@@ -50,14 +50,15 @@ def main():
     # this tier. A deck still in progress (no keep table) keeps its small ENTRY set until the adoption expands it.
     floor = {}
     for f in specs:
-        if f[0] in ("hinata", "hinata2hg") and f[1] == "5" and f[4] != "0":
+        if f[0] in ("hinata", "hinata2hg") and f[1] == "5" and f[4] != "0" and len(f) == 5:
             floor[f[0]] = min(floor.get(f[0], 1 << 30), int(f[3]))
     for f in specs:
         key, depth, seed, games, budget = f[0], int(f[1]), f[2], f[3], int(f[4])
         if depth == 5 and budget != 0:
             ref = floor.get("hinata2hg" if key.endswith("2hg") else "hinata")
             base = key[:-3] if key.endswith("2hg") else key
-            if ref is not None and int(games) < ref and base in profs and has_keep_table(profs[base]):
+            # A continuation is part of the smoke row's original sample, not an independent row floor.
+            if len(f) == 5 and ref is not None and int(games) < ref and base in profs and has_keep_table(profs[base]):
                 bad.append(f"{key} s{seed}: {games} games, below Hinata's {ref} per row")
         if depth != 5 or budget == 0:
             continue

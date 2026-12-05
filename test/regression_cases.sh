@@ -199,12 +199,13 @@ declare -A DECK_PROF=(
 # budget (a re-tuned play setting must re-tune these rows). The per-deck sizing comments below predate this
 # reshape: their game counts and budgets are historical.
 
-# Seeds:  smoke=1001  regression=2002,3003  overnight=4004,5005,6006,7007
+# Seeds: smoke=1001; regression=2002,3003 plus the continued tails of selected
+# smoke rows (seed=1001+game_index); overnight=4004,5005,6006,7007.
 # 2026-11-10 full rebaseline: play-row budgets follow the enabled deck sidecars;
 # keep-table rows for Extra Turns, Cyclone and Merfolk meet the Hinata game floor.
 # (counts sized from measured timings -- see test/TIMINGS.md)
 
-# smoke: ~3 min single-seed gate -- d0 full + small d3/d5 (deep-search crash check).
+# smoke: single-seed fast gate -- d0 full + small d3/d5 (deep-search crash check).
 # At NODES_PER_VIRTUAL_MS=900 (rebased 90->900, 2026-06-20) the GATE modes run every deck at
 # d3=10/d5=20 = 9000/18000 units = the old NPV=90 budget-100/200 level => BYTE-IDENTICAL to the
 # pre-rebase GT (only antilife is new). The search is converged here, so a bigger gate budget
@@ -227,7 +228,7 @@ SMOKE_CASES=(
   # in smoke, 145K / 255K in regression), a small d3 sanity row kept in every tier. Same in REGRESSION/OVERNIGHT.
   "mazesend     0 1001 1000 0"
   "mazesend     3 1001   10 10"
-  "mazesend     5 1001  132 20"
+  "mazesend     5 1001   40 20"
   # P5-2 (coordinator default, the same USER principle): the 2HG canary plays d5 b20 play-setting games instead of d3
   # b10, at about equal cost (measured on the P5 tree, 50 games seed 1001: d3 b10 76.7K units/game, d5 b20 130.5K;
   # 50 x 76.7K = 3.83M = 29 d5 games -> 30). GT NOT accepted (the coordinator's next shared accept).
@@ -314,9 +315,9 @@ SMOKE_CASES=(
   "extraturns2hg 5 1001 25 20"
   # Gods: provisional pre-artifact entry set; the regression tier measures admission cost.
   "gods       0  1001 1000  0"
-  "gods       3  1001   50 10"
-  "gods       5  1001   50 20"
-  "gods2hg    5  1001   25 20"
+  "gods       3  1001   20 10"
+  "gods       5  1001   10 20"
+  "gods2hg    5  1001   10 20"
   # Merfolk: provisional pre-keep-table ENTRY set; cost gate decides admission.
   "merfolk     0 1001 1000 0"
   "merfolk     3 1001   50 10"
@@ -417,7 +418,7 @@ SMOKE_CASES=(
   "cyclone 0 1001 1000 0"
   "cyclone 3 1001   50 10"
   "cyclone 5 1001  100 20"
-  "cyclone2hg 3 1001 50 10"
+  "cyclone2hg 3 1001 25 10"
   # shadowborn: ADDED 2026-11-03 by the analysis (docs/design/analysis-Shadowborn Apostle.md), all three tiers at
   # once (the all-or-none rule), at the cyclone gate shape and the overnight ENTRY set. Mono-black Shadowborn
   # Apostle + Thrumming Stone ripple chains into the four Demons. No keep table / value leaf yet, so GT WILL move
@@ -639,7 +640,7 @@ SMOKE_CASES=(
   # case structurally cannot see it. The deck also runs Adeline, whose token clause IS per-opponent, so
   # both sides of the "each opponent x heads" class sit in one deck. ~4 core-s.
   "whiteknights2hg 5  1001    75 20"
-  "fivecolour2hg 5  1001    50 40"
+  "fivecolour2hg 5  1001    25 40"
   "fluctuator2hg 5  1001    75 40"
   # angels2hg: antilife/minotaur sizing. Angels is one of the cheapest decks in the matrix
   # (d3 b10 ~0.066 s/game), so the whole relevant-tier treatment costs ~7 core-s here.
@@ -841,7 +842,7 @@ SMOKE_CASES=(
   "alchemist 0 1001 1000 0"
   "alchemist  3  1001    50 10"
   "alchemist  5  1001   150 20"
-  "alchemist2hg 5  1001    50 20"
+  "alchemist2hg 5  1001    25 20"
   # elementals (LandfallElementals): ADDED 2026-10-19 by the analysis (docs/design/analysis-Landfall Elementals.md),
   # all three tiers at once (the all-or-none rule), at the colossus gate shape and the overnight ENTRY set:
   # its worst searched case measured ~1.6 s/game (0.55x galadriel) before a keep table -- most of it
@@ -914,6 +915,15 @@ SMOKE_CASES=(
 # (see SMOKE block). slivers must stay low regardless -- it spins on its heavy tail (s2002 d5
 # was 16.5 min at budget 200) for zero benefit. d0 has no search. Only antilife is new here.
 REGRESSION_CASES=(
+  # Costly seed-1001 smoke tails. The sixth field is the original global game index;
+  # seed = 1001 + that index, so --both still runs exactly the old game set.
+  "mazesend      5 1041   92  20 40"
+  "gods         3 1021   30  10 20"
+  "gods         5 1011   40  20 10"
+  "gods2hg      5 1011   15  20 10"
+  "cyclone2hg   3 1026   25  10 25"
+  "fivecolour2hg 5 1026  25  40 25"
+  "alchemist2hg 5 1026  25  20 25"
   "zombies       3 30281    5  0"
   "zombies       5 30281    5  0"
   "zombies       0 2002 1000  0"

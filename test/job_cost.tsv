@@ -1,5 +1,4 @@
-# Per-job work UNITS per game, from the last accepted run of each key (test/lib/job_cost.py).
-# Scheduling only (regression.sh turns it into the job's LPT weight) -- never a result.
+alchemist2hg_regression_d5_s1026	21637
 alchemist2hg_smoke_d3_s1001	26439
 alchemist2hg_smoke_d5_s1001	21637
 alchemist_overnight_d0_s10010	1
@@ -400,6 +399,7 @@ critter_regression_d5_s3003	791
 critter_smoke_d0_s1001	1
 critter_smoke_d3_s1001	1577
 critter_smoke_d5_s1001	723
+cyclone2hg_regression_d3_s1026	75208
 cyclone2hg_smoke_d3_s1001	75208
 cyclone_overnight_d0_s10010	1
 cyclone_overnight_d0_s4004	1
@@ -575,6 +575,7 @@ fivecolour2hg_overnight_d5_s5005	109241
 fivecolour2hg_overnight_d5_s6006	77234
 fivecolour2hg_overnight_d5_s7007	94088
 fivecolour2hg_regression_d3_s2002	39213
+fivecolour2hg_regression_d5_s1026	109486
 fivecolour2hg_regression_d5_s2002	106234
 fivecolour2hg_smoke_d3_s1001	35610
 fivecolour2hg_smoke_d5_s1001	109486
@@ -749,13 +750,16 @@ goblins_smoke_d0_s1001	1
 goblins_smoke_d3_s1001	4300
 goblins_smoke_d5_s1001	15455
 gods2hg_overnight_d5_s4004	44883
+gods2hg_regression_d5_s1011	123594
 gods2hg_regression_d5_s2002	74797
 gods2hg_smoke_d5_s1001	123594
 gods_overnight_d0_s4004	1
 gods_overnight_d3_s4004	32192
 gods_overnight_d5_s4004	39690
 gods_regression_d0_s2002	1
+gods_regression_d3_s1021	23000
 gods_regression_d3_s2002	30744
+gods_regression_d5_s1011	60475
 gods_regression_d5_s2002	64268
 gods_smoke_d0_s1001	1
 gods_smoke_d3_s1001	23000
@@ -1002,6 +1006,7 @@ mazesend_regression_d0_s2002	1
 mazesend_regression_d3_s2002	18391
 mazesend_regression_d3_s30081	310249
 mazesend_regression_d3_s30121	16375
+mazesend_regression_d5_s1041	30183
 mazesend_regression_d5_s2002	31004
 mazesend_regression_d5_s3003	35966
 mazesend_regression_d5_s30081	536298

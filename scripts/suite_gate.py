@@ -127,7 +127,7 @@ def _cases(tier):
         line = line.strip()
         if not line or line.startswith("#"):
             continue
-        mm = re.match(r'"\s*([A-Za-z0-9_]+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*"', line)
+        mm = re.match(r'"\s*([A-Za-z0-9_]+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)(?:\s+\d+)?\s*"', line)
         if mm:
             out.append((mm.group(1), int(mm.group(2)), int(mm.group(3)),
                         int(mm.group(4)), int(mm.group(5))))

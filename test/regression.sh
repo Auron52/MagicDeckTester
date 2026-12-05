@@ -489,10 +489,10 @@ if [ -f "$JOB_COST_TABLE" ] && command -v python3 >/dev/null 2>&1; then
 fi
 # emit_jobs: the current tier's job objects, ",\n"-joined, no trailing newline (the manifest body).
 emit_jobs() {
-  local first=1 spec deck depth seed games budget base extra2hg file prof name bud weight
+  local first=1 spec deck depth seed games budget game_index base extra2hg file prof name bud weight
   for spec in "${CASES[@]}"; do
     # shellcheck disable=SC2086
-    set -- $spec; deck=$1; depth=$2; seed=$3; games=$4; budget=$5
+    set -- $spec; deck=$1; depth=$2; seed=$3; games=$4; budget=$5; game_index=${6:-0}
     # 2HG VARIANT cases: a "<deck>2hg" case key runs the SAME deck/profile (user decision
     # 2026-09-04: 2HG shares the shipped mulligan profile / value leaf -- no per-2HG artifacts)
     # at Two-Headed Giant settings: starting_life 30 + opponent_heads 2 (core/GameSetup.h).
@@ -501,6 +501,11 @@ emit_jobs() {
     if [[ "$deck" == *2hg ]]; then
       base=${deck%2hg}
       extra2hg='"starting_life": 30, "opponent_heads": 2, '
+    fi
+    # A split smoke tail keeps the old game indices (opponent spawn schedule and wins log) while
+    # its seed already includes the skipped prefix. Unsplit rows keep the implicit zero offset.
+    if [ "$game_index" -gt 0 ]; then
+      extra2hg="${extra2hg}\"game_index\": ${game_index}, "
     fi
     file=${DECK_FILE[$base]}; prof=${DECK_PROF[$base]}
     name="${deck}_${MODE}_d${depth}_s${seed}"

@@ -51,11 +51,11 @@ MAN="$OUT/manifest.json"
     if [[ "$deck" == *2hg ]]; then base=${deck%2hg}; extra2hg='"starting_life": 30, "opponent_heads": 2, '; fi
     file=${DECK_FILE[$base]}; prof=${DECK_PROF[$base]}
     # the case's budget, from the matrix (same row regression.sh would run)
-    bud=""
+    bud=""; case_index=0
     for spec in "${SMOKE_CASES[@]}" "${REGRESSION_CASES[@]}" "${OVERNIGHT_CASES[@]}"; do
       # shellcheck disable=SC2086
       set -- $spec
-      if [ "$1" = "$deck" ] && [ "$2" = "$depth" ] && [ "$3" = "$seed" ]; then bud=$5; break; fi
+      if [ "$1" = "$deck" ] && [ "$2" = "$depth" ] && [ "$3" = "$seed" ]; then bud=$5; case_index=${6:-0}; break; fi
     done
     [ -n "$bud" ] || { echo "fd_pinned_games: $key is not a suite case" >&2; exit 2; }
     [ "$depth" -gt 0 ] || bud=0
@@ -63,10 +63,10 @@ MAN="$OUT/manifest.json"
     [ $first -eq 1 ] && first=0 || printf ',\n'
     if [ "$depth" -eq 5 ]; then   # value_play-driven, exactly as regression.sh emits it
       printf '  { "name": "%s", "deck": "%s", "profile": "%s", %s"games": 1, "seed": %s, "game_index": %s, "budget_ms": %s }' \
-        "$name" "$file" "$prof" "$extra2hg" "$((seed + gi))" "$gi" "$bud"
+        "$name" "$file" "$prof" "$extra2hg" "$((seed + gi - case_index))" "$gi" "$bud"
     else
       printf '  { "name": "%s", "deck": "%s", "profile": "%s", %s"games": 1, "seed": %s, "game_index": %s, "depth": %s, "budget_ms": %s, "ignore_play_profile": true }' \
-        "$name" "$file" "$prof" "$extra2hg" "$((seed + gi))" "$gi" "$depth" "$bud"
+        "$name" "$file" "$prof" "$extra2hg" "$((seed + gi - case_index))" "$gi" "$depth" "$bud"
     fi
   done
   printf '\n] }\n'

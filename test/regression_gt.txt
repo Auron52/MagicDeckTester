@@ -1,5 +1,7 @@
 # Regression ground truth -- commit 3f3be5bb3  date 2026-12-05
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
+# 2026-12-05: seven seed-1001 smoke rows were partitioned into smoke prefixes and regression tails;
+# each fingerprint below was recomputed from the unchanged per-game baseline records, with no game rebaseline.
 # accepted-with-regressions (regression, 2026-12-01): Worldfire Brainstorm planned-copy put-back: smoke d5 gi22 T3->T4; regression d5 s2002 gi6 T4->T5 and s3003 gi4 T3->T6; all recover at 4x, 16x, and depth8 unlimited. Held-out 2000 standard games net -10 win turns and 500 2HG net -4; non-Worldfire rows unchanged.
 # accepted-with-regressions (regression, 2026-11-30): Stuffy keep-table adoption: all 936 changed regression games attributed to mulligan count, bottom choice, or bottomed-card order; zero unexplained; paired keep and confounded bottoming A/Bs both passed.
 # accepted-with-regressions (regression, 2026-12-01): Treefolk exhaustive keep adoption: 42 searched slower games have changed kept hands; 2 same-hand digest changes reproduce old play with lookahead bottoming; confounded keep and bottoming A/B both improved
@@ -19,7 +21,7 @@ zombies_smoke_d5_s1001=4.2900/3b469b1654f2fd3c
 zombies2hg_smoke_d5_s1001=4.8400/e312ac101b7414d6
 mazesend_smoke_d0_s1001=6.5110/f905ea8e780610ba
 mazesend_smoke_d3_s1001=4.9000/6119d85a3ea0f75a
-mazesend_smoke_d5_s1001=5.2652/00c349f5a62cce0f
+mazesend_smoke_d5_s1001=5.1000/2d402a30e6ab9893
 mazesend2hg_smoke_d5_s1001=4.9000/ad094977a2628675
 worldfire_smoke_d0_s1001=7.5020/6ff693f6786251b9
 worldfire_smoke_d3_s1001=4.6000/d9d23200d768896d
@@ -62,9 +64,9 @@ extraturns_smoke_d3_s1001=4.7200/bdf6a3979d7078e5
 extraturns_smoke_d5_s1001=4.6900/e8cd9de9811aaebc
 extraturns2hg_smoke_d5_s1001=4.5200/d61034e14238424f
 gods_smoke_d0_s1001=8.7810/209d7a2d504ed078
-gods_smoke_d3_s1001=5.4600/35eb42f392c847de
-gods_smoke_d5_s1001=5.4400/55f42d1b9df92c70
-gods2hg_smoke_d5_s1001=5.6000/5930b2d3c1ba4d4f
+gods_smoke_d3_s1001=5.5000/2f479c1246f360a0
+gods_smoke_d5_s1001=5.8000/daa80c22c52d4008
+gods2hg_smoke_d5_s1001=5.9000/e74206e5e6959d4b
 merfolk_smoke_d0_s1001=4.4780/9c92d9977b298fc6
 merfolk_smoke_d3_s1001=4.1400/8a191513e5031fd1
 merfolk_smoke_d5_s1001=4.1600/80d581aa040688e0
@@ -119,7 +121,7 @@ beasts_smoke_d5_s1001=4.9000/a0a29b4cc540cde1
 cyclone_smoke_d0_s1001=8.2680/f4dd2c93740d4646
 cyclone_smoke_d3_s1001=4.7800/a72d156a087d294f
 cyclone_smoke_d5_s1001=4.6600/b218c4739a8e99aa
-cyclone2hg_smoke_d3_s1001=4.9200/c8afe991c4ffd809
+cyclone2hg_smoke_d3_s1001=5.1200/64abf478d28c8eeb
 shadowborn_smoke_d0_s1001=7.3630/7ebe42ef473347e3
 shadowborn_smoke_d3_s1001=5.0800/82bf2ab90af86fac
 shadowborn_smoke_d5_s1001=4.8100/b389bb014500e4fd
@@ -182,7 +184,7 @@ minotaur2hg_smoke_d5_s1001=5.3000/35d347aa75d70cb5
 goblins2hg_smoke_d5_s1001=3.9867/b5e656009b5b81f3
 knights2hg_smoke_d5_s1001=5.1067/41178d7d8a87ea2f
 whiteknights2hg_smoke_d5_s1001=4.6400/37b98049279faf45
-fivecolour2hg_smoke_d5_s1001=5.3600/ad2e4b63f3879cb6
+fivecolour2hg_smoke_d5_s1001=5.2800/41fa9212fa71c64a
 fluctuator2hg_smoke_d5_s1001=3.4800/e15d4f37c4e77a46
 angels2hg_smoke_d5_s1001=5.1600/1ba3bbf497676d4e
 slivers2hg_smoke_d5_s1001=4.7800/e6ccd4bf382471c5
@@ -257,7 +259,7 @@ vampires2hg_smoke_d5_s1001=4.8600/a422a640a47218d0
 alchemist_smoke_d0_s1001=6.1180/e6dcaa2d8421ed71
 alchemist_smoke_d3_s1001=4.8800/8c633219b7ce3983
 alchemist_smoke_d5_s1001=4.8400/3c8760ec6ef3ea1e
-alchemist2hg_smoke_d5_s1001=4.9200/4681b3538b13cb5e
+alchemist2hg_smoke_d5_s1001=5.0800/9c59b3d1e490fa4c
 elementals_smoke_d0_s1001=5.5990/b99732adb9702d4f
 elementals_smoke_d3_s1001=4.4400/569e3e19b099dd0b
 elementals_smoke_d5_s1001=4.3440/f6577f7145a707aa
@@ -290,6 +292,13 @@ blackdrain_smoke_d5_s1001=6.0400/8efbfff8ed618c55
 blackdrain2hg_smoke_d5_s1001=6.5200/ce2e2a8efa37aeb5
 
 # --- regression ---
+mazesend_regression_d5_s1041=5.3370/85e67e04a180dbff
+gods_regression_d3_s1021=5.4333/7a280387792475a1
+gods_regression_d5_s1011=5.3500/560266feb8db9ea7
+gods2hg_regression_d5_s1011=5.4000/079d5a35aa6d6897
+cyclone2hg_regression_d3_s1026=4.7200/8aab0e0eb76ec281
+fivecolour2hg_regression_d5_s1026=5.4400/5a9094a0ad98f31f
+alchemist2hg_regression_d5_s1026=4.7600/c8ec73092cdb364d
 zombies_regression_d3_s30281=4.0000/617916b09aa10b53
 zombies_regression_d5_s30281=4.0000/617916b09aa10b53
 zombies_regression_d0_s2002=4.6400/fda384e5373642b4

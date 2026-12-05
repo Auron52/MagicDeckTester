@@ -110,7 +110,7 @@ INDEX="$WORK/index.tsv"     # job_stem key gi old new deck  (one line per slower
       continue
     fi
     # shellcheck disable=SC2086
-    set -- $spec; deck=$1; depth=$2; seed=$3; budget=$5
+    set -- $spec; deck=$1; depth=$2; seed=$3; budget=$5; game_index=${6:-0}
     # "<deck>2hg" 2HG variant cases (see regression_cases.sh): same deck file, but the repro must
     # match the case's game setup -- starting_life 30 + opponent_heads 2 -- or the re-run plays a
     # different game and the churn/PERSISTS verdict is meaningless.
@@ -129,10 +129,10 @@ INDEX="$WORK/index.tsv"     # job_stem key gi old new deck  (one line per slower
       [ $first -eq 1 ] && first=0 || printf ',\n'
       if [ "$depth" -eq 5 ]; then
         printf '  { "name": "%s_x%s", "deck": "%s", "profile": "%s", %s"games": 1, "seed": %s, "game_index": %s, "budget_ms": %s }' \
-          "$stem" "$x" "$file" "$prof" "$extra" "$(( seed + gi ))" "$gi" "$(( budget * x ))"
+          "$stem" "$x" "$file" "$prof" "$extra" "$(( seed + gi - game_index ))" "$gi" "$(( budget * x ))"
       else
         printf '  { "name": "%s_x%s", "deck": "%s", "profile": "%s", %s"games": 1, "seed": %s, "game_index": %s, "depth": %s, "budget_ms": %s, "ignore_play_profile": true }' \
-          "$stem" "$x" "$file" "$prof" "$extra" "$(( seed + gi ))" "$gi" "$depth" "$(( budget * x ))"
+          "$stem" "$x" "$file" "$prof" "$extra" "$(( seed + gi - game_index ))" "$gi" "$depth" "$(( budget * x ))"
       fi
     done
   done <<< "$list"
