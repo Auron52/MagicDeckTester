@@ -40,8 +40,15 @@ Same-binary holdout **216000–220999** stayed **56→56**, with identical
 counted issue signatures, zero gaps, and byte-identical shipped play.
 Reports:
 `logs/mana_oracle/codex-wf-prebrain-holdout-{off,on}-20261205/report.md`.
-Next: pooled gate, then queue-head land. Do not advance the official
-ledger during these A/B scans.
+The source-matched PGO pooled gate completed **723 jobs / 200592 games**
+in **19m11s** of batch wall: smoke **275/275**, scenarios **700/700**,
+strict replay **1034** references with zero drift/gap/contract failure,
+and regression **426 passed, 22 known FAIL, zero new**. The 22 FAIL
+lines are byte-identical to the pre-change gate; `test/check_gt_logs.py`
+found **1607** consistent logs with none stale or missing. Log:
+`build/scratch/wf-prebrain-order-both.out`. Next: queue-head rebase,
+Release gate and land. Do not advance the official ledger during these
+A/B scans.
 
 **Fresh post-Song-order Worldfire block (2026-12-05):**
 The landed source-matched PGO `src` tree is
