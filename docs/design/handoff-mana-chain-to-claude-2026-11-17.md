@@ -1,5 +1,19 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Active queue and next Worldfire candidate (2026-12-05):**
+The validated Vents/Bloom branch `wip/wf-ponder-mistrise-feat-payment`
+is queued behind `wip/storage-lands-integrate`; its `push_queue.py wait`
+is armed. At head, fetch/rebase shared `phase-1-2-deck-analyzer`, run
+`check_references_safe.py`, target-limited Release build and standalone
+Release smoke, check GT logs, then land with `push_queue.py land`.
+The separate worktree/branch `wip/wf-halberdier-order` at `8b474d0e0`
+contains a next exploratory sibling for seed `30257835` T4:
+Ponder > Brainstorm > suspend Keldon Halberdier on ready Needle/Bloom
+with two Songs. Same-binary Release replay moved its two order misses
+**2→0** and left seed `30260743` unchanged. This next candidate still
+needs source-matched PGO fitted/holdout scans and pooled validation after
+the queued Vents/Bloom change lands.
+
 **Worldfire Brainstorm/Ponder Vents/Bloom candidate (2026-12-05):**
 Seed `30260743` T3 exact Release replay showed five APPLY-DROP-ORDER
 records on Needle/Skerry, four with a Steam Vents drop and one no-land
