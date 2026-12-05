@@ -73,8 +73,10 @@ simulated turn-steps (32%); the same copies appear at every Sprawl cast inside t
 **Measured (48-duel RDW sample, section 4; `samp/fold_b20` vs `samp/frozen_b20`, same manifest, b20).** First 14
 duels: 13 / 14 byte-identical (both digests), EE fresh-turn units on the first 8 702,034 -> 409,734 (-42%; antilife
 e138 503k -> 258k, breaching e070 25.4k -> 10.0k). The one differing duel (creature giving e002) flips loss -> EE win:
-the cheaper passes let the ladder go deeper there (a budget re-pricing, as the fold intends). Full-sample numbers:
-see the handoff / final report if this section was not updated.
+the cheaper passes let the ladder go deeper there (a budget re-pricing, as the fold intends). At 47 / 48 duels:
+**43 / 47 byte-identical, 1 winner flip (creature giving e002, EE loss -> win), 0 the other way**; EE fresh-turn units
+on 45 matched duels 3,396,572 -> 2,672,050 (**-21%**; 15.7k -> 12.6k per turn); the 4 non-identical duels are where
+cheaper passes changed what the b20 ladder reached.
 
 ### 2b. Lazy counterfactual forecasts (ForecastAlt::Turns, MTG_DUEL_ALT_LAZY, default ON)
 
@@ -105,7 +107,9 @@ outside the shared-mulligan key, so both arms keep the SAME hand. Sample: 48 exp
 `samp/m_new.json`), arms b20 and b100 pooled in one batch (`samp/new_lazy`, binary bin1 = lazy alts, fold inert).
 Frozen b20 baseline: EE wins 23 / 48.
 
-RESULT: running at handoff (see `logs/duel/duel-perf-handoff.md`); compare with
+Interim (19 / 48 pairs, b100 vs frozen b20): **12 / 19 byte-identical, 7 differ, 0 winner flips**; EE units per
+fresh turn 22.4k -> 70.1k on the matched turns (+187%). So far the binding budget changes EE's play in ~1 duel in 3
+but has not yet changed a result. RESULT for all 48: running at handoff (see `logs/duel/duel-perf-handoff.md`); compare with
 `python3 logs/duel/perf/cmp.py frozen=<samp>/frozen_b20/batch.err b20=<samp>/new_lazy/batch.err:b20 b100=<samp>/new_lazy/batch.err:b100`.
 
 ## 5. Budget ordering verdict and proposal
