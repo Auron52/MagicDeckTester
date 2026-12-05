@@ -472,6 +472,43 @@ Readings:
 * Identity between runs: B vs exp3 B and R vs exp3 R moved 0-6 pp per deck with flips (the channel fix + side-thread
   pool of dddef8a13 landed between them), as expected.
 
+## 9. Instant-speed responses (c) and the development forecast (b) (eighth / ninth agents, 2026-12-05)
+
+Built by the eighth agent (26f17a367, design in the handoff), compiled and gated by the ninth (517630eb4; frozen
+binary `build/frozen/duel/a534f84dcead/mtg`).
+* **(c) Response window** (`respond`, DEFAULT ON: it only adds options, "pass" is always candidate 0). Parallax Wave's
+  fade counters exile attackers at the opponent's real combat, searched jointly with the blocks (every subset up to
+  the counters left, complete at budget 0, cap 16 otherwise), scored by DefenderLeaf under a counter price (each unspent
+  counter removes one of the attacker's biggest creatures as a future exile) and, inside that search only, with
+  survivors HEALED (`t_leaf_heal`: marked damage wears off at cleanup; without it the leaf spent a counter to spare a
+  wall 5 temporary damage, caught by the unit test). EE's own race lookahead uses the same joint search. Force of Vigor
+  answers a cycle Unpredictable Cyclone would replace: pass / every 2-set / every 1-set of the cycler's artifacts and
+  enchantments, each scored on a copy with the cycler's hidden zones determinised and the walk resolved.
+* **Force of Vigor's payment is searched (ninth agent; CLAUDE.md "no greedy pick in the search window").** The WIP
+  exiled "the cheapest other green card", a greedy pick. Now: mana when EE's untapped sources pay it (a sound
+  dominance: the sources untap before EE can use them, and for a second Force in the same window the exchange argument
+  holds), else the exiled card is SEARCHED (`SearchPitch`, on EE's thread after the opponent's turn, on EE's state as of
+  before that turn, so it uses nothing EE did not know at the cast): one candidate per card name (identity fold), each
+  exiled on a copy, EE's next 2 turns played by a copy of EE's engine at its settings with ONE library shuffle shared by
+  all candidates, scored loss < DefenderLeaf < win (earlier better). Ties keep the cheapest (an ordering, not a prune).
+  Known gap: the leaf prices boards and the race, not EE's lock pieces, so most candidates tie and the cheapest is kept;
+  a sharper leaf for EE is the open item.
+* **(b) Development forecast** (`develop`, DEFAULT OFF: an opponent model; acts only with `race`): before each turn the
+  other side's next 3 turns are played by its own engine on one determinisation, and the lookahead adds what it
+  developed (combat stats, new attackers, burn).
+* **Smoke** (`build/scratch/duel/s9/smoke`, 36 duels with logs: RW / RDW x stompy, burn, merfolk, cyclone + 12 more
+  Cyclone RW): the Cyclone cycle hook fires on the real state (`force of vigor on Unpredictable Cyclone in response to
+  cycling Street Wraith`, 6 casts in 15 RW Cyclone duels, all by pitch; the pitch search saw 1-3 names); Wave exiled
+  Emrakul, Lord of Atlantis, Kumena's Speaker, Llanowar Elves, Goblin Guide + Eidolon. Forecast cost per side (12 RDW
+  duels): EE forecasting the opponent 50 s CPU (4.2 s/duel), the opponent forecasting EE 78 s (6.5 s/duel; stompy 7.5
+  s/duel since EE's turns are the expensive ones). Kept on both sides for exp5.
+* Gates: units 4434/4434; goldfish identity 12/12 vs frozen v4; duel identity with respond off = exp4's R on 64/64
+  duels (exp5's R0 arm re-checks all 1,600).
+* **exp5** (running from 01:54 UTC; `build/scratch/duel/exp5/`, loop `exp5_loop.sh`, markers DONE / STOPPED): 8,000
+  jobs over exp4's R pairs: R0 (respond off), RW (respond on), RD (develop on), RDW (both), RL0D (develop on + the OLD
+  land rule: if the forecast prices life, searched land life should start to pay, RD vs RL0D). Summary:
+  `python3 logs/duel/lossrc/exp5_summary.py build/scratch/duel/exp5/batch.err build/scratch/duel/exp4/batch.err`.
+
 ## 7. Next
 
 In order (recommendation; the USER-owned items stay the USER's):

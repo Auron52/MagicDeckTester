@@ -30,8 +30,8 @@ def paired(x, y):
     sd = math.sqrt(sum((v - m) ** 2 for v in dif) / max(1, len(dif) - 1))
     return 100 * m, 100 * sd / math.sqrt(len(dif)), sum(1 for v in dif if v > 0), sum(1 for v in dif if v < 0)
 new, dig, cost = load(sys.argv[1])
-arms = ['R0', 'RW', 'RD', 'RDW']
-comps = [('R0', 'RW'), ('R0', 'RD'), ('R0', 'RDW')]
+arms = ['R0', 'RW', 'RD', 'RDW', 'RL0D']
+comps = [('R0', 'RW'), ('R0', 'RD'), ('R0', 'RDW'), ('RL0D', 'RD')]
 hdr = ['deck'] + [f'{a} %' for a in arms] + [f'{b}-{a} pp (se, +/-)' for a, b in comps] + ['CPU s/duel ' + ' / '.join(arms)]
 print('| ' + ' | '.join(hdr) + ' |'); print('|' + '---|' * len(hdr))
 tot = collections.defaultdict(list); allp = collections.defaultdict(lambda: [0, 0, 0])
@@ -44,7 +44,7 @@ for deck in sorted(new):
     for a, b in comps:
         p = paired(new[deck].get(a, {}), new[deck].get(b, {}))
         row.append(f"{p[0]:+.1f} ({p[1]:.1f}, {p[2]}/{p[3]})" if p else '-')
-        if p: allp[b][0] += p[2]; allp[b][1] += p[3]
+        if p: allp[(a, b)][0] += p[2]; allp[(a, b)][1] += p[3]
     cs = []
     for a in arms:
         r = new[deck].get(a)
@@ -54,7 +54,7 @@ for deck in sorted(new):
 print()
 for a in arms:
     if tot[a]: print(f"{a}: equal-weight mean over {len(tot[a])} decks = {sum(tot[a])/len(tot[a]):.1f}%")
-for b in allp: print(f"{b} vs R0: pairs won-not-lost {allp[b][0]}, lost-not-won {allp[b][1]}")
+for (a, b) in allp: print(f"{b} vs {a}: pairs won-not-lost {allp[(a, b)][0]}, lost-not-won {allp[(a, b)][1]}")
 print()
 for (arm, side), k in sorted(cost.items()):
     print(f"{arm} side {side}: duels {k['duels']} wave_exiles {k['wave']} fov {k['fov']} lookahead_wave {k['la_wave']} "
