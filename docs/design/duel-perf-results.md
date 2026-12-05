@@ -73,8 +73,8 @@ simulated turn-steps (32%); the same copies appear at every Sprawl cast inside t
 **Measured (48-duel RDW sample, section 4; `samp/fold_b20` vs `samp/frozen_b20`, same manifest, b20).** First 14
 duels: 13 / 14 byte-identical (both digests), EE fresh-turn units on the first 8 702,034 -> 409,734 (-42%; antilife
 e138 503k -> 258k, breaching e070 25.4k -> 10.0k). The one differing duel (creature giving e002) flips loss -> EE win:
-the cheaper passes let the ladder go deeper there (a budget re-pricing, as the fold intends). At 47 / 48 duels:
-**43 / 47 byte-identical, 1 winner flip (creature giving e002, EE loss -> win), 0 the other way**; EE fresh-turn units
+the cheaper passes let the ladder go deeper there (a budget re-pricing, as the fold intends). All 48 duels (final):
+**44 / 48 byte-identical, 1 winner flip (creature giving e002, EE loss -> win), 0 the other way**; EE fresh-turn units
 on 45 matched duels 3,396,572 -> 2,672,050 (**-21%**; 15.7k -> 12.6k per turn); the 4 non-identical duels are where
 cheaper passes changed what the b20 ladder reached.
 
