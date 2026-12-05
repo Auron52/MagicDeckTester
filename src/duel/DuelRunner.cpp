@@ -157,10 +157,21 @@ struct RespCtx
     std::vector<std::pair<int, int>> green;   // (mana value, number) of Y's green nonland hand cards
     std::vector<int> ee_proj;          // the projection numbers of Y's Enchanted Evenings (layer-4 "all permanents are
                                        // enchantments": SearchFov's targets, duel-fov-audit.md defect A)
+    // FORCE OF VIGOR WINDOWS (DuelChannel.h SearchFovTargets; duel-fov-audit.md section 7): the scorer plays X forward
+    // with a copy of X's engine (FovForecast), taken at the start of X's turn on X's thread while Y holds a Force.
+    const SideConfig* x_cfg = nullptr;
+    std::shared_ptr<const AIEngine> x_ai;
+    int max_turns = 15;
+    long long abandon_units = 0;
+    bool unlimited = false;            // Y's budget is unlimited: every pair candidate is scored
+    long long fov_cpu_us = 0;          // the forecasts' CPU (scratch threads), booked to Y
+    int fov_windows = 0;               // windows searched (a Force castable and a legal target)
+    long long fov_scored = 0;          // candidates scored over them
     // what Y did
     int wave_spent = 0;
     int pending_pitch = 0;   // alternative-cost casts this window, whose exiled card is chosen on Y's thread
-    struct Fov { int card = 0; bool pitched = false; };   // pitched = the alternative cost (ApplyResponses chooses)
+    // pitched = the alternative cost (ApplyResponses chooses); window = 0 a cycle, 1 declare attackers, 2 end step.
+    struct Fov { int card = 0; bool pitched = false; int window = 0; };
     std::vector<Fov> fov_cast;
     std::vector<std::string> lines;
     void Reset() { *this = RespCtx{}; }
@@ -168,13 +179,135 @@ struct RespCtx
 thread_local RespCtx* t_resp = nullptr;
 long long ThisThreadCpuUs();
 
+// FovForecast (defined below, after the forecast's capture hook): the window scorer -- X's state `probe` played forward
+// by a copy of X's engine (the rest of its current turn from `resume`, then kFovTurns turns), scored from Y's side.
+FovScore FovForecast(RespCtx& r, GameState& probe, int resume);
+
+const char* const kFovWindowName[3] = { "a cycle", "declare attackers", "the end step" };
+
+// Can Y cast a Force of Vigor now, and how is it paid? MANA DOMINATES THE PITCH (a sound dominance, not a pick): the
+// sources untap at Y's untap step before Y can use them, and the only other instant-speed use of Y's mana on X's turn
+// is another Force of Vigor -- for which the exchange argument holds (paying mana now and pitching for the second, or
+// the reverse, spends the same multiset). WHICH green card is exiled is a SEARCHED choice, made on Y's thread after
+// X's turn (ApplyResponses -> SearchPitch): X's turn cannot observe it (Y's hand and exile are not in X's view until
+// Y's state is applied), and the search reads Y's state as of before X's turn, so it uses no information Y did not
+// have at the cast.
+bool FovPayable(const RespCtx& r, bool& pitched)
+{
+    if (r.fov.empty()) { return false; }
+    const int card = r.fov.back();
+    pitched = false;
+    if (r.fov_mana) { return true; }
+    int other = 0;
+    for (const auto& g : r.green) { if (g.second != card) { ++other; } }
+    if (other <= r.pending_pitch) { return false; }
+    pitched = true;
+    return true;
+}
+
+// Y's Enchanted Evening still on the battlefield (X's turn may have removed its projection): every X permanent is then
+// an enchantment and a legal target (SearchFov's note; defect A).
+bool EeOut(const GameState& s, const RespCtx& r)
+{
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != 0
+            && std::find(r.ee_proj.begin(), r.ee_proj.end(), p.card.m_number) != r.ee_proj.end())
+        { return true; }
+    }
+    return false;
+}
+
+std::string NamesOf(const GameState& s, const std::vector<int>& nums)
+{
+    std::string names;
+    for (int n : nums)
+    {
+        for (const Permanent& p : s.battlefield)
+        { if (p.card.m_number == n) { names += (names.empty() ? "" : ",") + p.card.m_name.str(); break; } }
+    }
+    return names;
+}
+
+std::uint64_t FovSeed(const RespCtx& r, const GameState& s, int window, std::uint64_t salt)
+{
+    return r.seed ^ (static_cast<std::uint64_t>(s.turn_number) * 0x9E3779B97F4A7C15ull)
+         ^ (static_cast<std::uint64_t>(window + 1) << 40) ^ salt;
+}
+
+FovScorer ScorerFor(RespCtx& r)
+{
+    if (r.x_cfg == nullptr || !r.x_ai) { return &FovLeafScore; }
+    return [&r](GameState& probe, int resume) { return FovForecast(r, probe, resume); };
+}
+
+// Y casts the Force: X's targets destroyed in X's real state (dies triggers fire), Y's resources updated.
+void CastFov(GameState& s, RespCtx& r, const FovSearchResult& fr, bool pitched, int window)
+{
+    const std::vector<int>& targets = fr.cands[static_cast<std::size_t>(fr.best)];
+    const int card = r.fov.back();
+    const std::string names = NamesOf(s, targets);
+    ctrlinject::ApplyOwnerOp(s, ctrlinject::OwnerOp::Destroy, targets);
+    r.fov.pop_back();
+    if (pitched) { ++r.pending_pitch; }
+    else { r.fov_mana = false; }
+    r.green.erase(std::remove_if(r.green.begin(), r.green.end(),
+                                 [&](const std::pair<int, int>& g) { return g.second == card; }), r.green.end());
+    r.fov_cast.push_back(RespCtx::Fov{ card, pitched, window });
+    if (r.log)
+    {
+        r.lines.push_back("force of vigor on " + names + " at " + kFovWindowName[window]
+                          + (pitched ? " (pitched)" : " (mana)") + " [cands=" + std::to_string(fr.cands.size())
+                          + " scored=" + std::to_string(fr.scored) + " leaf " + std::to_string(fr.pass_score.leaf.tier)
+                          + "/" + std::to_string(fr.pass_score.leaf.clock) + "->"
+                          + std::to_string(fr.best_score.leaf.tier) + "/" + std::to_string(fr.best_score.leaf.clock)
+                          + "]");
+    }
+}
+
+void NoteFovWindow(RespCtx& r, const FovSearchResult& fr, int window)
+{
+    ++r.fov_windows;
+    r.fov_scored += fr.scored;
+    if (r.log && fr.best == 0)
+    {
+        r.lines.push_back(std::string("force of vigor window at ") + kFovWindowName[window] + ": pass [cands="
+                          + std::to_string(fr.cands.size()) + " scored=" + std::to_string(fr.scored) + "]");
+    }
+}
+
 bool CombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, int& declared_n)
 {
     RespCtx* r = t_resp;
     if (r == nullptr || &s != r->real || r->block == nullptr) { return false; }
     BlockCtx& b = *r->block;
     b.has_preset = false;   // a preset belongs to one combat
-    if (r->wave_left <= 0 || b.mode != Blocks::Searched || atk_idx.empty()) { return false; }
+    if (atk_idx.empty()) { return false; }
+    // FORCE OF VIGOR at the declare-attackers step, searched JOINTLY with the Wave + blocks below (SearchFovCombat:
+    // each target set is scored with the responder's own combat decision on the board it leaves). A cast changes the
+    // board the existing decision then runs on; a pass leaves this window exactly as it was.
+    bool changed = false;
+    bool pitched = false;
+    if (FovPayable(*r, pitched))
+    {
+        const bool ee = EeOut(s, *r);
+        std::vector<int> nums;
+        for (int i : atk_idx) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
+        if (!FovTargetClasses(s, ee, nums).empty())
+        {
+            const FovSearchResult fr = SearchFovCombat(s, atk_idx, exalted_bonus, declared_n, r->wave_left, b.mode,
+                                                       b.unlimited, &b.prune, ee, FovSeed(*r, s, 1, 0), ScorerFor(*r));
+            NoteFovWindow(*r, fr, 1);
+            if (fr.best != 0)
+            {
+                CastFov(s, *r, fr, pitched, 1);
+                RebuildAttackers(s, nums, declared_n, atk_idx, declared_n);
+                changed = true;
+                if (atk_idx.empty()) { return true; }
+            }
+        }
+    }
+    if (r->wave_left <= 0 || b.mode != Blocks::Searched) { return changed; }
     const long long c0 = ThisThreadCpuUs();
     WaveChoice wc = SearchWaveBlocks(s, atk_idx, exalted_bonus, declared_n, r->wave_left, b.unlimited, &b.prune,
                                      /*real_exile=*/true);
@@ -182,15 +315,10 @@ bool CombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, 
     b.cands += wc.cands;
     b.preset = wc.plan;
     b.has_preset = true;
-    if (wc.exile.empty()) { return false; }
+    if (wc.exile.empty()) { return changed; }
     std::vector<int> nums;
     for (int i : atk_idx) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
-    std::string names;
-    for (int n : wc.exile)
-    {
-        for (const Permanent& p : s.battlefield)
-        { if (p.card.m_number == n) { names += (names.empty() ? "" : ",") + p.card.m_name.str(); break; } }
-    }
+    const std::string names = NamesOf(s, wc.exile);
     ctrlinject::ApplyOwnerOp(s, ctrlinject::OwnerOp::Exile, wc.exile);
     RebuildAttackers(s, nums, declared_n, atk_idx, declared_n);
     r->wave_left -= static_cast<int>(wc.exile.size());
@@ -206,54 +334,36 @@ bool CombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, 
 bool CycleResponse(GameState& s, const CardDefinition& cycled)
 {
     RespCtx* r = t_resp;
-    if (r == nullptr || &s != r->real || r->fov.empty()) { return false; }
-    const int card = r->fov.back();
-    // Payment: the mana cost while untapped sources pay it, else the alternative cost (exile another green card).
-    // MANA DOMINATES THE PITCH (a sound dominance, not a pick): the sources untap at Y's untap step before Y can use
-    // them, and the only other instant-speed use of Y's mana on X's turn is another Force of Vigor -- for which the
-    // exchange argument holds (paying mana now and pitching for the second, or the reverse, spends the same multiset).
-    // WHICH green card is exiled is a SEARCHED choice, made on Y's thread after X's turn (ApplyResponses ->
-    // SearchPitch): X's turn cannot observe it (Y's hand and exile are not in X's view until Y's state is applied),
-    // and the search reads Y's state as of before X's turn, so it uses no information Y did not have at the cast.
+    if (r == nullptr || &s != r->real) { return false; }
     bool pitched = false;
-    if (!r->fov_mana)
-    {
-        int other = 0;
-        for (const auto& g : r->green) { if (g.second != card) { ++other; } }
-        if (other <= r->pending_pitch) { return false; }
-        pitched = true;
-    }
+    if (!FovPayable(*r, pitched)) { return false; }
+    const bool ee = EeOut(s, *r);
+    if (FovTargetClasses(s, ee, {}).empty()) { return false; }
     const std::uint64_t seed = r->seed ^ (static_cast<std::uint64_t>(s.turn_number) * 0x9E3779B97F4A7C15ull)
                              ^ static_cast<std::uint64_t>(cycled.card.m_name.str().size());
-    // Y's Enchanted Evening still on the battlefield (X's turn may have removed its projection before the cycle):
-    // every X permanent is then an enchantment and a legal target (SearchFov's note; defect A).
-    bool ee = false;
-    for (const Permanent& p : s.battlefield)
-    {
-        if (p.controller_index != 0
-            && std::find(r->ee_proj.begin(), r->ee_proj.end(), p.card.m_number) != r->ee_proj.end())
-        { ee = true; break; }
-    }
-    const std::vector<int> targets = SearchFov(s, cycled, seed, 2, ee);
-    if (targets.empty()) { return false; }
-    std::string names;
-    for (int n : targets)
-    {
-        for (const Permanent& p : s.battlefield)
-        { if (p.card.m_number == n) { names += (names.empty() ? "" : ",") + p.card.m_name.str(); break; } }
-    }
-    ctrlinject::ApplyOwnerOp(s, ctrlinject::OwnerOp::Destroy, targets);
-    r->fov.pop_back();
-    if (pitched) { ++r->pending_pitch; }
-    else { r->fov_mana = false; }
-    r->green.erase(std::remove_if(r->green.begin(), r->green.end(),
-                                  [&](const std::pair<int, int>& g) { return g.second == card; }), r->green.end());
-    r->fov_cast.push_back(RespCtx::Fov{ card, pitched });
-    if (r->log)
-    {
-        r->lines.push_back("force of vigor on " + names + " in response to cycling " + cycled.card.m_name.str()
-                           + (pitched ? " (pitched)" : " (mana)"));
-    }
+    const FovSearchResult fr = SearchFovCycle(s, cycled, seed, 2, ee, r->unlimited, ScorerFor(*r));
+    NoteFovWindow(*r, fr, 0);
+    if (fr.best == 0) { return false; }
+    CastFov(s, *r, fr, pitched, 0);
+    return true;
+}
+
+// THE END STEP (core/DuelResponseHooks.h t_end_step_response): after X's end-step triggers, before its cleanup.
+bool EndStepResponse(GameState& s)
+{
+    RespCtx* r = t_resp;
+    if (r == nullptr || &s != r->real) { return false; }
+    bool pitched = false;
+    if (!FovPayable(*r, pitched)) { return false; }
+    const bool ee = EeOut(s, *r);
+    const std::vector<std::vector<int>> classes = FovTargetClasses(s, ee, {});
+    if (classes.empty()) { return false; }
+    const int resume = FovResumeAfter(s);
+    const FovSearchResult fr = SearchFovTargets(s, classes, 2, r->unlimited, FovSeed(*r, s, 2, 0),
+                                                [resume](GameState&, std::size_t) { return resume; }, ScorerFor(*r));
+    NoteFovWindow(*r, fr, 2);
+    if (fr.best == 0) { return false; }
+    CastFov(s, *r, fr, pitched, 2);
     return true;
 }
 
@@ -456,6 +566,9 @@ struct Side
     RespCtx resp;           // this side's responses on the OTHER side's turn (used on the other side's thread)
     int rsp_wave = 0, rsp_fov = 0;
     long long la_wave = 0, dev_added = 0, dev_alt_used = 0;
+    int fov_w[3] = { 0, 0, 0 };    // Force of Vigor casts per window (cycle, declare attackers, end step)
+    int fov_windows = 0;           // Force of Vigor windows searched
+    long long fov_scored = 0, fov_cpu_us = 0;
     int pitch_n = 0;               // searched Force of Vigor pitches (SearchPitch)
     // LANDS (diagnostic, the [duel-cost] line's lands=): per own turn "<turn>:<codes>", one code per land that entered
     // in the turn (b basic, s shock, o other), suffixed f when a fetchland was cracked that turn; an end-of-opponent's-
@@ -749,6 +862,63 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
         cpu_us = ThisThreadCpuUs() - c0;
     });
     return fc;
+}
+
+// THE FORCE OF VIGOR WINDOW SCORER (DuelChannel.h FovScore; duel-fov-audit.md section 7): X's state after a candidate
+// (targets destroyed, the window's continuation run, hidden zones determinised by the caller) is played forward by a
+// COPY of X's engine at X's settings on a scratch thread -- the development forecast's method (MakeForecast): X's
+// thread-local caches are never touched, the scratch thread's per-game caches are cleared first, Y is passive (its
+// projections; blocks by the rule, CaptureHook) -- for the rest of X's current turn (from `resume`) and kFovTurns more
+// turns, then scored from Y's side. Called on X's thread inside X's real turn; X's own engine is not used (r.x_ai is
+// the copy taken at the start of X's turn).
+FovScore FovForecast(RespCtx& r, GameState& probe, int resume)
+{
+    FovScore out;
+    const SideConfig& xc = *r.x_cfg;
+    const int gi = r.gi;
+    PooledThread f;
+    f.Run([&]
+    {
+        const long long c0 = ThisThreadCpuUs();
+        PrepareForecastThread(xc, gi);
+        GameState st = probe;
+        AIEngine ai(*r.x_ai);
+        ai.SetLogger(nullptr);
+        ai.DropCommittedLineForCtrlInject();
+        // As PlayForecast: the other side's model of X keeps X's budget_ms, not X's own turn budget.
+        if (xc.turn_budget_ms >= 0) { ai.SetSearchSettings(xc.depth, xc.budget_ms); }
+        TurnSolver::ClearPerGameCaches();
+        {
+            GameEngine eng(ai);
+            GameLogger lg{ /*digest_only=*/true };
+            lg.StartGame(std::string(), 0, std::string(), xc.seed, {});
+            eng.SetLogger(&lg);
+            gamework::Begin(r.abandon_units);
+            Capture cap;
+            ctrlblock::SetDuelBlockHook(&st, &CaptureHook, &cap);
+            auto over = [&] { return SideLost(st) || st.players[1].HasLost() || gamework::Abandoned(); };
+            if (resume != static_cast<int>(GameEngine::ResumeAt::NewTurn) && !over())
+            {
+                // The rest of the current turn only: PlayOutFrom finishes it from `resume`, then stops at once.
+                eng.SetStopAfterTurn(st.turn_number);
+                (void)eng.PlayOutFrom(st, r.max_turns, static_cast<GameEngine::ResumeAt>(resume));
+                eng.SetStopAfterTurn(0);
+                st.proven_no_win = false;
+            }
+            for (int k = 0; k < kFovTurns && !over(); ++k)
+            {
+                eng.RunDuelTurn(st);
+                st.proven_no_win = false;   // a goldfish proof was made against a passive opponent
+            }
+            ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);
+            gamework::End();
+            eng.SetLogger(nullptr);
+        }
+        out = FovScoreOf(st);
+        TurnSolver::ClearPerGameCaches();
+        r.fov_cpu_us += ThisThreadCpuUs() - c0;
+    });
+    return out;
 }
 
 // FORCE OF VIGOR'S ALTERNATIVE COST, SEARCHED (USER hard rule: no greedy pick inside the search window). Each candidate
@@ -1208,7 +1378,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             duelhook::t_fetch_mode = 0;
             duelhook::t_vexing_defender = false;
             t_lookahead = LookaheadCfg{};
-            x.cpu_us = ThisThreadCpuUs() + x.mull_cpu_us + x.dev_cpu_us + x.pitch_cpu_us + x.xc_cpu_us;   // the side thread lives for this duel only: its whole CPU is the side's
+            x.cpu_us = ThisThreadCpuUs() + x.mull_cpu_us + x.dev_cpu_us + x.pitch_cpu_us + x.xc_cpu_us + x.fov_cpu_us;   // the side thread lives for this duel only: its whole CPU is the side's
         });
     };
     int round = 0;
@@ -1269,6 +1439,10 @@ DuelResult RunDuel(const DuelConfig& cfg)
             Y.resp.log = cfg.log;
             Y.resp.job = cfg.job;
             Y.resp.gi = gi;
+            Y.resp.x_cfg = X.cfg;
+            Y.resp.max_turns = cfg.max_turns;
+            Y.resp.abandon_units = cfg.abandon_units;
+            Y.resp.unlimited = Y.cfg->budget_ms == 0;
             // X's turn: its defender (Y) declares blocks through the hook, which runs on X's thread inside X's real
             // combat (the probe copies are X's states; the score is Y's race leaf on them).
             Y.block.unlimited = Y.cfg->PlayBudgetMs() == 0;
@@ -1304,6 +1478,10 @@ DuelResult RunDuel(const DuelConfig& cfg)
                     t_resp = &Y.resp;
                     duelhook::t_combat_response = &CombatResponse;
                     duelhook::t_cycle_response = &CycleResponse;
+                    duelhook::t_end_step_response = &EndStepResponse;
+                    // The Force of Vigor windows' scorer plays X forward with a copy of X's engine as of now (its
+                    // committed line already dropped above), so X's own engine is never used off its turn's path.
+                    if (!Y.resp.fov.empty()) { Y.resp.x_ai = std::make_shared<const AIEngine>(*X.ai); }
                 }
                 if (fc)
                 {
@@ -1343,6 +1521,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 t_resp = nullptr;
                 duelhook::t_combat_response = nullptr;
                 duelhook::t_cycle_response = nullptr;
+                duelhook::t_end_step_response = nullptr;
+                Y.resp.x_ai.reset();   // the copy is destroyed on X's thread, where it was made
                 Y.block.has_preset = false;
                 ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);
                 Side::Bucket& bk = line_live ? X.live : X.fresh;
@@ -1384,6 +1564,10 @@ DuelResult RunDuel(const DuelConfig& cfg)
             res.msgs += static_cast<int>(msgs.size());
             Y.rsp_wave += Y.resp.wave_spent;
             Y.rsp_fov += static_cast<int>(Y.resp.fov_cast.size());
+            for (const RespCtx::Fov& f : Y.resp.fov_cast) { ++Y.fov_w[f.window]; }
+            Y.fov_windows += Y.resp.fov_windows;
+            Y.fov_scored += Y.resp.fov_scored;
+            Y.fov_cpu_us += Y.resp.fov_cpu_us;
             if (cfg.log)
             {
                 std::fprintf(stderr, "[duel-turn] job=%s gi=%d round=%d side=%s life=%d/%d opp_view=%d\n", cfg.job,
@@ -1450,8 +1634,21 @@ DuelResult RunDuel(const DuelConfig& cfg)
         c.dev_n = x.dev_n; c.dev_cpu_us = x.dev_cpu_us; c.dev_added = x.dev_added; c.dev_alt_used = x.dev_alt_used;
         c.pitch_n = x.pitch_n; c.pitch_ties = x.pitch_ties;
         c.lands = x.lands; c.xc = x.xc; c.xc_hold = x.xc_hold; c.xc_cpu_us = x.xc_cpu_us;
+        c.fov_windows = x.fov_windows; c.fov_scored = x.fov_scored; c.fov_cpu_us = x.fov_cpu_us;
+        for (int w = 0; w < 3; ++w) { c.fov_w[w] = x.fov_w[w]; }
     }
     res.abandoned = res.abandoned || A.abandoned || B.abandoned;
+    if (cfg.log)
+    {
+        for (Side* xp : { &A, &B })
+        {
+            const Side& x = *xp;
+            if (x.fov_windows == 0) { continue; }
+            std::fprintf(stderr, "[duel-fov] job=%s gi=%d side=%s windows=%d scored=%lld casts=%d/%d/%d cpu_ms=%lld\n",
+                         cfg.job, gi, x.cfg->name.c_str(), x.fov_windows, x.fov_scored, x.fov_w[0], x.fov_w[1],
+                         x.fov_w[2], x.fov_cpu_us / 1000);
+        }
+    }
     // The engines and states are torn down on their own threads (thread-affine caches in their destructors).
     for (Side* xp : { &A, &B })
     {

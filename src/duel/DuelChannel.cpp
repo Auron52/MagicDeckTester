@@ -3,6 +3,7 @@
 #include "DuelChannel.h"
 #include "../ai/Combat.h"
 #include "../core/ControlInject.h"
+#include "../core/GameEngine.h"
 #include "../core/GameLogger.h"
 #include "../core/SpellEffects.h"
 #include "../cards/CardDatabase.h"
@@ -570,32 +571,155 @@ void Determinise(GameState& s, int player, std::uint64_t seed)
     for (std::size_t i = 0; i < h && !p.library.empty(); ++i) { p.hand.push_back(p.library.DrawTop()); }
 }
 
-std::vector<int> SearchFov(const GameState& s, const CardDefinition& cycled, std::uint64_t seed, int max_targets,
-                           bool every_permanent_enchantment)
+FovScore FovScoreOf(const GameState& s)
+{
+    FovScore r;
+    GameState v = s;
+    v.active_player_index = 0;   // DefenderLeaf scores the non-active player: the responder (player 1)
+    if (v.players[1].HasLost()) { r.outcome = 0; }
+    else if (v.player_lost_on_draw || v.players[0].HasLost()) { r.outcome = 2; }
+    r.leaf = DefenderLeaf(v);
+    return r;
+}
+
+FovScore FovLeafScore(GameState& probe, int resume)
+{
+    (void)resume;
+    return FovScoreOf(probe);
+}
+
+int FovResumeAfter(const GameState& s)
+{
+    using RA = GameEngine::ResumeAt;
+    switch (s.phase)
+    {
+        case Phase::Beginning:      return static_cast<int>(s.step == Step::Draw ? RA::Main1 : RA::Draw);
+        case Phase::PreCombatMain:  return static_cast<int>(RA::Main1);
+        case Phase::Combat:         return static_cast<int>(RA::Main2);
+        case Phase::PostCombatMain: return static_cast<int>(RA::Main2);
+        case Phase::Ending:         return static_cast<int>(s.step == Step::Cleanup ? RA::NewTurn : RA::Cleanup);
+    }
+    return static_cast<int>(RA::Main2);
+}
+
+std::vector<std::vector<int>> FovTargetClasses(const GameState& s, bool every_permanent_enchantment,
+                                               const std::vector<int>& attackers)
 {
     const int me = s.active_player_index;
-    std::vector<int> tg;
+    std::vector<std::vector<int>> classes;
+    std::vector<std::uint64_t> keys;   // parallel; 0 = a singleton (not foldable)
+    std::vector<int> linked;
+    LandfallTargetLinks(s, linked);
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != me || p.HasKeyword(Keyword::Hexproof) || PermanentHasShroud(p, s)) { continue; }
-        if (every_permanent_enchantment || p.card.HasType(CardType::Artifact) || p.card.IsEnchantment())
-        { tg.push_back(p.card.m_number); }
+        if (!(every_permanent_enchantment || p.card.HasType(CardType::Artifact) || p.card.IsEnchantment())) { continue; }
+        std::uint64_t k = 0;
+        bool foldable = CastTriggerTargetFoldKey(s, p, k, &linked) && k != 0;
+        if (foldable && std::find(attackers.begin(), attackers.end(), p.card.m_number) != attackers.end())
+        { k = (k ^ 0xA77ACCE5ull) * 0x9E3779B97F4A7C15ull; if (k == 0) { foldable = false; } }
+        bool placed = false;
+        if (foldable)
+        {
+            for (std::size_t c = 0; c < classes.size(); ++c)
+            { if (keys[c] == k) { classes[c].push_back(p.card.m_number); placed = true; break; } }
+        }
+        if (!placed) { classes.push_back({ p.card.m_number }); keys.push_back(foldable ? k : 0); }
     }
-    std::vector<std::vector<int>> cands{ {} };   // pass first
+    return classes;
+}
+
+FovSearchResult SearchFovTargets(const GameState& s, const std::vector<std::vector<int>>& classes, int max_targets,
+                                 bool unlimited, std::uint64_t seed,
+                                 const std::function<int(GameState& probe, std::size_t cand)>& cont,
+                                 const FovScorer& score)
+{
+    FovSearchResult out;
+    const int me = s.active_player_index;
+    // Candidates in CANONICAL order (the tie order): pass, pairs, singles. A pair ties a single it contains only when
+    // the extra target changed nothing the score sees; destroying it anyway is weakly better (SearchFov's order).
+    std::vector<std::pair<int, int>> cls;   // per candidate: its classes (-1 = none)
+    out.cands.push_back({});
+    cls.emplace_back(-1, -1);
     if (max_targets >= 2)
     {
-        for (std::size_t i = 0; i < tg.size(); ++i)
-        { for (std::size_t j = i + 1; j < tg.size(); ++j) { cands.push_back({ tg[i], tg[j] }); } }
+        for (std::size_t a = 0; a < classes.size(); ++a)
+        {
+            if (classes[a].size() >= 2)
+            {
+                out.cands.push_back({ classes[a][0], classes[a][1] });
+                cls.emplace_back(static_cast<int>(a), static_cast<int>(a));
+            }
+            for (std::size_t b = a + 1; b < classes.size(); ++b)
+            {
+                out.cands.push_back({ classes[a][0], classes[b][0] });
+                cls.emplace_back(static_cast<int>(a), static_cast<int>(b));
+            }
+        }
     }
-    if (max_targets >= 1) { for (int t : tg) { cands.push_back({ t }); } }
-    std::vector<int> best_w;
-    bool have = false;
-    LeafScore best;
-    RevealLogPause pause;
-    for (const std::vector<int>& w : cands)
+    const std::size_t first_single = out.cands.size();
+    if (max_targets >= 1)
+    {
+        for (std::size_t a = 0; a < classes.size(); ++a)
+        {
+            out.cands.push_back({ classes[a][0] });
+            cls.emplace_back(static_cast<int>(a), -1);
+        }
+    }
+    std::vector<FovScore> sc(out.cands.size());
+    std::vector<char> done(out.cands.size(), 0);
+    auto eval = [&](std::size_t i)
     {
         GameState probe = s;
-        if (!w.empty()) { ctrlinject::ApplyOwnerOp(probe, ctrlinject::OwnerOp::Destroy, w); }
+        {
+            RevealLogPause pause;   // the probes' reveals are not the real game's
+            if (!out.cands[i].empty()) { ctrlinject::ApplyOwnerOp(probe, ctrlinject::OwnerOp::Destroy, out.cands[i]); }
+        }
+        const int resume = cont(probe, i);
+        Determinise(probe, me, seed);
+        sc[i] = score(probe, resume);
+        done[i] = 1;
+        ++out.scored;
+    };
+    // Evaluation order: pass, the singles, then the admitted pairs (all of them at unlimited budget).
+    eval(0);
+    for (std::size_t i = first_single; i < out.cands.size(); ++i) { eval(i); }
+    std::vector<char> top(classes.size(), 0);
+    if (!unlimited)
+    {
+        std::vector<std::size_t> ord;
+        for (std::size_t i = first_single; i < out.cands.size(); ++i) { ord.push_back(i); }
+        std::stable_sort(ord.begin(), ord.end(), [&](std::size_t x, std::size_t y) { return sc[y] < sc[x]; });
+        for (std::size_t k = 0; k < ord.size() && k < static_cast<std::size_t>(kFovPairTop); ++k)
+        { top[static_cast<std::size_t>(cls[ord[k]].first)] = 1; }
+    }
+    for (std::size_t i = 1; i < first_single; ++i)
+    {
+        if (!unlimited && !(top[static_cast<std::size_t>(cls[i].first)] && top[static_cast<std::size_t>(cls[i].second)]))
+        { continue; }
+        eval(i);
+    }
+    // The best; ties go to the earlier candidate in canonical order (pass first).
+    out.best = 0;
+    for (std::size_t i = 1; i < out.cands.size(); ++i)
+    {
+        if (done[i] && sc[static_cast<std::size_t>(out.best)] < sc[i]) { out.best = static_cast<int>(i); }
+    }
+    out.best_score = sc[static_cast<std::size_t>(out.best)];
+    out.pass_score = sc[0];
+    return out;
+}
+
+FovSearchResult SearchFovCycle(const GameState& s, const CardDefinition& cycled, std::uint64_t seed, int max_targets,
+                               bool every_permanent_enchantment, bool unlimited, const FovScorer& score)
+{
+    const int me = s.active_player_index;
+    const std::vector<std::vector<int>> classes = FovTargetClasses(s, every_permanent_enchantment, {});
+    const int resume = FovResumeAfter(s);
+    auto cont = [&](GameState& probe, std::size_t) -> int
+    {
+        // The cycle resolves: with the replacer still there, its walk (one seeded determinisation of the cycler's
+        // hidden zones) and a creature hit put onto the battlefield; without it, the plain draw.
         Determinise(probe, me, seed);
         if (CycleDrawReplacer(probe, me, cycled) != nullptr)
         {
@@ -612,10 +736,69 @@ std::vector<int> SearchFov(const GameState& s, const CardDefinition& cycled, std
                 probe.battlefield.push_back(std::move(q));
             }
         }
-        const LeafScore sc = DefenderLeaf(probe);
-        if (!have || best < sc) { have = true; best = sc; best_w = w; }
-    }
-    return best_w;
+        else
+        {
+            Player& pl = probe.players[static_cast<std::size_t>(me)];
+            if (!pl.library.empty()) { pl.hand.push_back(pl.library.DrawTop()); }
+        }
+        return resume;
+    };
+    RevealLogPause pause;
+    return SearchFovTargets(s, classes, max_targets, unlimited, seed ^ 0xF0F0C1C1Eull, cont, score);
+}
+
+std::vector<int> SearchFov(const GameState& s, const CardDefinition& cycled, std::uint64_t seed, int max_targets,
+                           bool every_permanent_enchantment)
+{
+    const FovSearchResult r = SearchFovCycle(s, cycled, seed, max_targets, every_permanent_enchantment,
+                                             /*unlimited=*/true, &FovLeafScore);
+    return r.cands[static_cast<std::size_t>(r.best)];
+}
+
+FovSearchResult SearchFovCombat(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
+                                int wave_left, Blocks mode, bool unlimited, const BlockPrune* prune,
+                                bool every_permanent_enchantment, std::uint64_t seed, const FovScorer& score)
+{
+    std::vector<int> nums;
+    for (int i : atk_idx) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
+    const std::vector<std::vector<int>> classes = FovTargetClasses(s, every_permanent_enchantment, nums);
+    auto cont = [&](GameState& probe, std::size_t) -> int
+    {
+        std::vector<int> atk;
+        int decl = 0;
+        RebuildAttackers(probe, nums, declared_n, atk, decl);
+        ctrlblock::Plan plan{ std::vector<std::vector<int>>(atk.size()) };
+        if (!atk.empty())
+        {
+            if (mode == Blocks::Searched && wave_left > 0)
+            {
+                // The responder's existing joint Wave + blocks decision on this board (CombatResponse's call).
+                WaveChoice wc = SearchWaveBlocks(probe, atk, exalted_bonus, decl, wave_left, unlimited, prune,
+                                                 /*real_exile=*/true);
+                if (!wc.exile.empty())
+                {
+                    RevealLogPause pause;
+                    ctrlinject::ApplyOwnerOp(probe, ctrlinject::OwnerOp::Exile, wc.exile);
+                    RebuildAttackers(probe, nums, declared_n, atk, decl);
+                }
+                plan = std::move(wc.plan);
+            }
+            else if (mode == Blocks::Searched)
+            {
+                plan = SearchBlocks(probe, atk, exalted_bonus, decl, unlimited, nullptr, nullptr, prune);
+            }
+            else if (mode == Blocks::Rule) { plan = ctrlblock::RulePlan(probe, atk); }
+            if (!atk.empty())
+            {
+                RevealLogPause pause;
+                ctrlblock::ForcePlanForTest(&plan);
+                ResolveCombatDamage(probe, atk, exalted_bonus, /*collect_descs=*/false, decl);
+                ctrlblock::ForcePlanForTest(nullptr);
+            }
+        }
+        return static_cast<int>(GameEngine::ResumeAt::Main2);
+    };
+    return SearchFovTargets(s, classes, 2, unlimited, seed, cont, score);
 }
 
 namespace

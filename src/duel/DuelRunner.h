@@ -136,6 +136,11 @@ struct DuelResult
         std::string lands;              // diagnostic: own turns' land entries (Side::lands in DuelRunner.cpp)
         int xc = 0, xc_hold = 0;        // end-of-opponent's-turn fetch cracks / searches that held on
         long long xc_cpu_us = 0;        // their search CPU (SearchFetchCrack)
+        // Force of Vigor windows (duel-fov-audit.md section 7): windows searched, candidates scored, casts per window
+        // (0 a cycle, 1 declare attackers, 2 the end step), the forecasts' CPU.
+        int fov_windows = 0;
+        long long fov_scored = 0, fov_cpu_us = 0;
+        int fov_w[3] = { 0, 0, 0 };
     };
     SideCost a_cost, b_cost;
 };

@@ -520,7 +520,14 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
     // The executor's crossing node: a Profane Tutor fetch due at the next upkeep that the
     // committed line left unpinned is searched here, before the crossing (no-op for every other deck / rollouts).
     m_ai.DecideCrossingFetch(state);
-    if (at <= static_cast<int>(ResumeAt::End))   { EndStep(state); }
+    if (at <= static_cast<int>(ResumeAt::End))
+    {
+        EndStep(state);
+        // DUEL RESPONSE WINDOW at the end step (core/DuelResponseHooks.h; null outside a duel side thread's real
+        // turn): the other side may cast Force of Vigor. The queued plan is stale if it did.
+        if (duelhook::t_end_step_response != nullptr && duelhook::t_end_step_response(state))
+        { m_ai.DropCommittedLineForCtrlInject(); }
+    }
     CleanupStep(state);
     sched_sync();
 ctrl_skipped_round:
