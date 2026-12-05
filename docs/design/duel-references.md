@@ -52,8 +52,10 @@ the ENGINE-LOSES count, which is the review queue size, and the ENGINE-WINS coun
 is a rate to drive up through reviews and fixes, not a 100% gate. A single reference is one deal of the cards, so an
 ENGINE-LOSES can be the engine taking a line that wins more often and losing this particular deal. The review
 measures exactly that (section 6.3), and the user rules on it. One verdict removes a reference from every tally:
-OPPONENT-IRRATIONAL (section 6.7), where the frozen opponent's significantly bad decision caused the mismatch. That
-result is discarded, and the reference is regenerated against a fixed opponent.
+OPPONENT-IRRATIONAL (section 6.7): one line triggered a bug in the frozen opponent engine and the other line did
+not, and that bug caused the different result. This works in both directions. A user win and an engine win that
+come from an opponent bug are both discarded. The bug is fixed, and the reference is regenerated against the fixed
+opponent.
 
 A reference also has a **replay status** (section 7). The bench reports it before any outcome class:
 REPLAYS / REPAIRED / OPP-DRIFT / RULES-DRIFT / UNREPRODUCIBLE. A reference that does not replay has no outcome class.
@@ -451,7 +453,9 @@ This is recorded, and lightly reviewed for two questions:
 * **Did the engine win on clairvoyance?** Its own library order. Run the `MTG_NC_SEARCH=1` hint and RESAMPLE.
 * **Was it a user misplay worth seeing?** Show the first divergence and the engine's reasoning, exactly as in 6.2.
 
-These never generate defects on their own. A clairvoyant engine win is labelled as such.
+These never generate defects on their own. A clairvoyant engine win is labelled as such. A third check is whether
+the engine won only because its line triggered a bug in the frozen opponent. That win does not count: it is verdict 3
+(6.7).
 
 ### 6.6 Verdicts (USER work, tracked)
 
@@ -464,9 +468,10 @@ These live in `references/review/duel_verdicts.json`, one entry per reference an
   reference stays in the queue until the fix makes it MATCH-WIN.
 * **USER-LUCK:** the user's line won only on draws nobody could know. Not a regression.
 * **ENGINE-CLAIRVOYANT:** for ENGINE-WINS and MATCH-WIN reviews.
-* **OPPONENT-IRRATIONAL** (the third verdict, USER ruling below): the mismatch was caused by a significantly bad
-  decision by the FROZEN opponent, and the user agrees. The result is DISCARDED, not counted, and the reference is
-  regenerated against a fixed opponent engine (6.7).
+* **OPPONENT-IRRATIONAL** (the third verdict, USER rulings below): the different result comes from a bug in the
+  FROZEN opponent engine that one line (the user's or the newer engine's) triggered and the other did not. The user
+  agrees. The result is DISCARDED, in either direction. The opponent bug is fixed, and the reference is regenerated
+  against the fixed opponent (6.7).
 * **PENDING:** not yet reviewed.
 
 A verdict is tied to the engine version it was given for. A new engine version re-opens a verdict only if that
@@ -474,7 +479,7 @@ reference's outcome class or first divergence changes.
 
 ### 6.7 Verdict 3: the frozen opponent acted irrationally
 
-The USER (2026-12-05, verbatim):
+The USER (2026-12-05, verbatim, the ruling and then its clarification):
 
 > "There is one case under which we may rarely need to throw the result away. That would be when a newer engine and
 > the user determines the opponent is acting irrationally and this is the cause of a mismatch. If they make
@@ -482,28 +487,48 @@ The USER (2026-12-05, verbatim):
 > deal with that. In particular either one may attribute sensible play to the opponent and get punished for it. In
 > that situation we would need to regenerate the reference with a fixed engine."
 
-* **What the review must show (the bar is high: rare by design).**
-  * The opponent's move was SIGNIFICANTLY bad, not merely different. The evidence is the newer engine's analysis of
-    the opponent's choice. Put the newer engine in the OPPONENT's seat at that decision (same position, the
-    opponent's deck and config, the opponent's information only). Show its fan, its scores, the frozen choice's
-    score, and RESAMPLE of the frozen choice against the newer engine's choice for the opponent.
-  * The mismatch FOLLOWS from that move. The typical shape: the side that assumed sensible opponent play was
-    punished for it. For example, EE held Wave counters for an attack a sane opponent makes, the frozen opponent
-    never attacked, and the user's line happened not to depend on it. Replay the engine's EE line against the newer
-    engine as the opponent from that point. If the mismatch disappears (EE now wins), the irrational move is the
-    cause.
-  * The user agrees. Like every verdict, it is the user's.
+> "I guess more clearly than my comment about expecting sensible play would be that one of the two (the user or new
+> engine) stumbled upon the conditions that elicit irrational play. The point is that we don't want our search or
+> user to need to find where the opponent engine has a bug. Instead we should just fix those cases."
+
+* **The principle.** Neither the search nor the user should have to find the opponent engine's bugs. Neither should
+  be credited for finding one, or penalised for missing one. Exploiting an opponent bug is not a skill the references
+  measure.
+* **The trigger.** One side, the user or the newer engine, happened upon the conditions that make the frozen
+  opponent play irrationally. The other side did not. The test is NOT whether a side "assumed sensible play and was
+  punished". The test is whether the different result comes from an opponent-engine bug that one line triggered and
+  the other did not.
+* **Both directions.**
+  * The user won and the engine lost because the user's line triggered the bug (an ENGINE-LOSES).
+  * The engine won and the user lost because the engine's line triggered the bug (an ENGINE-WINS).
+  * The engine lost and the user won because the engine's line triggered a bug that hurt EE.
+
+  None of these results counts. Where the engine's win in a MATCH-WIN came only from an opponent bug, that win does
+  not count either.
+* **What the review must show.** This verdict should be rare: it needs evidence, not a hunch.
+  * **The opponent's decision is a bug, not merely a different choice.** The evidence is the newer engine's analysis
+    of the opponent's choice. Put the newer engine in the OPPONENT's seat at that decision: the same position, the
+    opponent's deck and config, the opponent's information only. Show its options, its scores, its score of the
+    frozen engine's choice, and RESAMPLE of the frozen choice against the newer engine's choice for the opponent.
+    Where the mechanism can be named (a mis-modelled card, a search defect in the frozen version, a defect fixed
+    since), name it.
+  * **Only one line triggered it.** Show that the bug's conditions arise on one line and not on the other.
+  * **The result follows from it.** Replay the triggering line against the newer engine in the opponent's seat from
+    that decision. If the different result disappears, the bug is the cause.
+  * **The user agrees.** Like every verdict, it is the user's.
 * **What happens.**
-  * The result is discarded: it counts in no tally, in neither the agreement rate nor the ENGINE-LOSES count.
+  * The result is discarded. It counts in no tally: not the agreement rate, not the ENGINE-LOSES count, not the
+    ENGINE-WINS count.
   * The reference is marked INVALID against that frozen opponent version in `duel_verdicts.json`.
-  * The opponent defect is recorded: which decision, which mechanism, and the `docs/design/` note or fix that
-    addresses it, so the fix is tracked.
-  * Once the opponent engine is fixed, the reference is REGENERATED: the user replays the seed pair in the viewer
-    against the fixed opponent engine, and the new reference's frozen version is the fix.
+  * The opponent bug is recorded (which decision, which mechanism), together with the `docs/design/` note or the fix
+    that addresses it, so the fix is tracked.
+  * **The bug is fixed** in the opponent engine.
+  * The reference is then REGENERATED. The user replays the seed pair in the viewer against the fixed opponent
+    engine, and the new reference's frozen version is the fix.
 * **The user's original game is never deleted** (CLAUDE.md: references are commit-only). The superseded file is
-  archived the way an archived list's references are: a `superseded-<opp tree12>/` subfolder beside it, the same
-  convention as `v<N>-<slug>/`. The move is done only as part of this user-agreed verdict, git keeps the original
-  path's history, and the bench skips `superseded-*` folders.
+  archived the way an archived list's references are: in a `superseded-<opp tree12>/` subfolder beside it, the same
+  convention as `v<N>-<slug>/`. The move happens only as part of this user-agreed verdict, git keeps the history of
+  the original path, and the bench skips `superseded-*` folders.
 * Until the user replays it, the seed pair has no counted reference. The bench lists it as AWAITING-REGENERATION.
   This is information, not a question.
 
