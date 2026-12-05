@@ -892,6 +892,90 @@ TEST_CASE("Duel response: Force of Vigor answers the cycle only when Unpredictab
     }
 }
 
+// duel-fov-audit.md defect A: the responder's Enchanted Evening makes every permanent an enchantment, but in the
+// cycler's state that Evening is a definition-less projection whose static never applies there. SearchFov must take
+// the responder's word for it (every_permanent_enchantment) -- and still respect shroud (Lightning Greaves).
+TEST_CASE("Duel response: under the responder's Enchanted Evening, Force of Vigor reaches the cycler's creatures")
+{
+    EnsureCardsLoaded();
+    GameState s = Fresh();
+    s.deck_has_cycle_draw_replacement = true;
+    s.casts_remaining_this_turn = -1;
+    auto put = [&](const char* name, int number)
+    {
+        Permanent q;
+        q.card = CardD(name, number);
+        q.controller_index = 0;
+        q.owner_index = 0;
+        s.battlefield.push_back(q);
+        return static_cast<int>(s.battlefield.size()) - 1;
+    };
+    put("Unpredictable Cyclone", 40);
+    put("Goblin Guide", 41);                         // a 2/2: material the defender's leaf prices
+    put("Goblin Guide", 42);
+    const int g = put("Lightning Greaves", 43);
+    s.battlefield[static_cast<std::size_t>(g)].equipped_to = 42;   // 42 has shroud: never a target
+    for (int i = 0; i < 6; ++i) { s.players[0].library.push_back(CardD("Island", 50 + i)); }   // the walk finds no creature
+    const CardDefinition& wraith = DefD("Street Wraith");
+    REQUIRE(CycleDrawReplacer(s, 0, wraith) != nullptr);
+    // Without Enchanted Evening: the Cyclone and the Greaves are the only artifacts / enchantments, and destroying them
+    // changes no creature, so the search passes (the existing behaviour).
+    CHECK(duel::SearchFov(s, wraith, 7, 2).empty());
+    // With it: the Goblin Guide without shroud is a legal target and the defender's leaf prices its removal.
+    const std::vector<int> t = duel::SearchFov(s, wraith, 7, 2, /*every_permanent_enchantment=*/true);
+    CHECK(std::find(t.begin(), t.end(), 41) != t.end());
+    CHECK(std::find(t.begin(), t.end(), 42) == t.end());
+}
+
+// duel-fov-audit.md defect C: a projection carries the owner's SHROUD (as hexproof), so the other side cannot target a
+// Greaves-equipped creature or a Sterling Grove-protected enchantment.
+TEST_CASE("Duel projection: shroud from Lightning Greaves and Sterling Grove is baked as hexproof")
+{
+    EnsureCardsLoaded();
+    GameState s = Fresh();
+    s.active_player_index = 0;
+    auto put = [&](const char* name, int number)
+    {
+        Permanent q;
+        q.card = CardD(name, number);
+        q.controller_index = 0;
+        q.owner_index = 0;
+        s.battlefield.push_back(q);
+        return static_cast<int>(s.battlefield.size()) - 1;
+    };
+    put("Goblin Guide", 41);
+    put("Goblin Guide", 42);
+    const int g = put("Lightning Greaves", 43);
+    s.battlefield[static_cast<std::size_t>(g)].equipped_to = 42;
+    put("Opalescence", 44);
+    {
+        const duel::PublicView v = duel::Snapshot(s);
+        auto hex = [&](int n)
+        {
+            for (const duel::PubPerm& pp : v.perms)
+            { if (pp.perm.card.m_number == duel::kProjBase + n) { return pp.perm.card.HasKeyword(Keyword::Hexproof); } }
+            FAIL("projection missing");
+            return false;
+        };
+        CHECK_FALSE(hex(41));
+        CHECK(hex(42));            // Greaves
+        CHECK_FALSE(hex(44));      // no Grove yet
+    }
+    s.deck_has_enchantment_shroud = true;
+    put("Sterling Grove", 45);
+    {
+        const duel::PublicView v = duel::Snapshot(s);
+        bool opal = false, grove = true;
+        for (const duel::PubPerm& pp : v.perms)
+        {
+            if (pp.perm.card.m_number == duel::kProjBase + 44) { opal = pp.perm.card.HasKeyword(Keyword::Hexproof); }
+            if (pp.perm.card.m_number == duel::kProjBase + 45) { grove = pp.perm.card.HasKeyword(Keyword::Hexproof); }
+        }
+        CHECK(opal);               // Sterling Grove: "other enchantments you control have shroud"
+        CHECK_FALSE(grove);        // not itself
+    }
+}
+
 TEST_CASE("Duel develop: a line that removed their engine reads the forecast made without it")
 {
     EnsureCardsLoaded();

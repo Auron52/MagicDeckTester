@@ -176,7 +176,14 @@ void RebuildAttackers(const GameState& s, const std::vector<int>& nums, int decl
 // zones replaced by one seeded determinisation (public information only), the cycle resolved (a replaced draw: the walk,
 // and a creature hit put onto the battlefield), then DefenderLeaf. Ties go to the earlier candidate (pass first).
 // Returns the targets' card numbers (empty = pass).
-std::vector<int> SearchFov(const GameState& s, const CardDefinition& cycled, std::uint64_t seed, int max_targets);
+// A target is a cycler's permanent that is an artifact or an enchantment NOW and that the responder may target (no
+// hexproof, no shroud: CR 702.11b / 702.18a). `every_permanent_enchantment`: the responder's Enchanted Evening is on the
+// battlefield. In the cycler's state that Evening is a definition-less PROJECTION, so its layer-4 static ("all
+// permanents are enchantments in addition to their other types", CR 613.1d) is never applied there (cross-side statics
+// are not projected, duel-s1-plan.md 3.2); the caller reads it on the responder's side and every cycler's permanent --
+// creatures and lands included -- is then a legal target (CR 601.2c). (duel-fov-audit.md, defect A.)
+std::vector<int> SearchFov(const GameState& s, const CardDefinition& cycled, std::uint64_t seed, int max_targets,
+                           bool every_permanent_enchantment = false);
 
 // ---- DEVELOPMENT FORECAST (spec 2.4; manifest "develop", DEFAULT OFF: an opponent model, like "race") ------------
 // The opponent's own play for its next few turns, on ONE seeded determinisation of its hidden zones (public
