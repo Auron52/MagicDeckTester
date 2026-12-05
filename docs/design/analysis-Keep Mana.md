@@ -680,3 +680,10 @@ only conflict was the HeuristicArm slot list (both slot sets kept). Old tips: `b
   do are changes that only impact the performance before the mulligan profile. That is what I consider cheating the
   gate."* => the route under the gate is a general search-cost reduction (sound collapses of wasted branching,
   per-node cost) found on Keep Mana's decisions; the base tree is 3.02-3.09x.
+- **USER ruling (2026-12-05), verbatim, on the pre-combat Omnath bank:** *"Simic Growth Chamber is the only difficult
+  one because the blue will be wasted. If we need the mana for later and don't have lethal we should keep it up.
+  Otherwise we can tap."* So Breeding Pool (and every other {G} source) stays in the bank. Simic Growth Chamber is
+  banked only when the attack is lethal or its mana is not needed later this turn; otherwise it is held up. To be
+  implemented (the base bank, `PerformPreCombatGreenBank`, banks every free {G} source, Chamber included). Also: the
+  USER will add references when possible; search work is not blocked on them. The keep-rule d8b0 straggler was
+  stopped (the lever is deleted).
