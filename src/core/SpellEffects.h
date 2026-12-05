@@ -23082,7 +23082,8 @@ inline void ResolveEtbDestroyMandatory(GameState& state, int controller, int sou
 //   * BRANCHING: the legal set is identity-folded into classes (CastTriggerTargetFoldKey -- the Phylath
 //     LandfallTargetFoldKey "identical in all state" fold, plus the controller); the provider ORDERS the
 //     class representatives (DecisionProvider::CastTriggerTargetOrder -- order only, never a prune: an
-//     opponent token first by default, but exiling our own land can be right); the OPTIONS are the
+//     opponent token first by default, but exiling our own land can be right; the one licensed restriction is
+//     a provider's FIXED PICK, CastTriggerTargetFixedPickLive below); the OPTIONS are the
 //     multisets of N classes respecting each class's size, in lexicographic provider order (two identical
 //     Islands are ONE option); and the SEARCH chooses the option rank (Plan::cast_trigger_target_choice
 //     -> ScriptedCastTriggerTarget, a whole-turn policy keyed on GameState::TurnSeq, clamped). Rank 0 is
@@ -23187,6 +23188,16 @@ inline bool CastTriggerTargetFoldKey(const GameState& state, const Permanent& p,
     key *= 0x9E3779B97F4A7C15ull;
     return true;
 }
+// THE FIXED PICK (DecisionProvider::CastTriggerTargetFixedPick; Keep Mana, USER 2026-12-05). Live for the Ulamogs'
+// exile / destroy triggers in AUTONOMOUS play only: human play (HumanPlayActive, the board-click chooser) keeps the
+// full legal set and the engine's preselect. While live, the classes are ordered by CastTriggerTargetFixedOrder and
+// the chooser takes rank 0 -- the first N legal targets of that ranking -- whatever pin is installed, and the searched
+// axis (AppendSubdecisionAxes) gives the target width 1. A pure provider property, so plan time and trigger time agree.
+inline bool CastTriggerTargetFixedPickLive(const GameState& state, bool untap_pump)
+{
+    return !untap_pump && !HumanPlayActive() && !g_play_loyalty_chooser
+        && ResolveProvider(state).CastTriggerTargetFixedPick();
+}
 // The legal set, folded and ORDERED: `classes[c]` = the battlefield indices of class c (ascending), the
 // classes in the provider's order.
 // `untap_pump` (Raggadragga's "untap target creature. It gets +7/+7 ...", Boars I3b): the legal set is CREATURES
@@ -23247,6 +23258,8 @@ inline void CastTriggerTargetClasses(const GameState& state, int controller, boo
     reps.reserve(classes.size());
     for (const auto& c : classes) { reps.push_back(c.front()); }
     if (untap_pump) { ResolveProvider(state).UntapPumpTargetOrder(state, controller, reps); }
+    else if (CastTriggerTargetFixedPickLive(state, false))
+    { ResolveProvider(state).CastTriggerTargetFixedOrder(state, controller, destroy, reps); }
     else            { ResolveProvider(state).CastTriggerTargetOrder(state, controller, destroy, reps); }
     std::vector<std::vector<int>> ordered;
     ordered.reserve(classes.size());
@@ -23315,8 +23328,11 @@ inline std::vector<int> ChooseCastTriggerTargets(const GameState& state, int con
         }
         return {};
     }
-    std::vector<int> pick = CastTriggerTargetOption(classes, n,
-                                                    rank_override >= -1 ? rank_override : CastTriggerTargetPinFor(state));
+    // The fixed pick ignores every rank: no plan carries a target pin for it (the axis has width 1), and a stray pin
+    // (an inherited one, AIEngine's install) must not reopen the choice.
+    const int rank = CastTriggerTargetFixedPickLive(state, untap_pump)
+                   ? 0 : (rank_override >= -1 ? rank_override : CastTriggerTargetPinFor(state));
+    std::vector<int> pick = CastTriggerTargetOption(classes, n, rank);
     if (static_cast<int>(pick.size()) != n) { return {}; }
     // HUMAN PLAY: one board-click per target over the FULL legal set (every permanent not yet picked).
     if (g_play_loyalty_chooser)

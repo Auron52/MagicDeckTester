@@ -107682,6 +107682,10 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             }
             if (const Action* seed = CycleSeedOf(p.actions))
             { n_max = std::max(n_max, CycleSeedCastTriggerTargets(state, p, *seed)); }
+            // THE FIXED PICK (DecisionProvider::CastTriggerTargetFixedPick; Keep Mana, USER 2026-12-05): the Ulamogs'
+            // targets are ONE option -- the chooser takes rank 0 of the provider's fixed ranking whatever the pin -- so
+            // their width is 1 and no clone is made. Raggadragga's own digits (ragga_w) are unaffected.
+            if (n_max > 0 && CastTriggerTargetFixedPickLive(state, /*untap_pump=*/false)) { n_max = 0; }
             if (n_max <= 0 && ragga_w <= 1) { continue; }
             if (n_max <= 0)
             {
