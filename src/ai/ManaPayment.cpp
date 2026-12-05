@@ -19383,24 +19383,37 @@ bool ApplyKruphixBankTap(GameState& state, int source_id, char face)
 // the fold never competes with one. FACE: retained green pays everything retained colorless pays, so {G} dominates
 // when a green retainer is ours; under convert-only every face becomes {C} at the next boundary and {G} is taken
 // where offered for one uniform rule; with Omnath alone only green survives, so only {G} sources are tapped.
-// (c) Pre-combat (PerformPreCombatGreenBank, its own default-ON flag MTG_BANK_FOLD_PRECOMBAT): with no second main
-// nothing spends a land between combat and our next untap, where the fold banks it anyway, so banking its {G}
-// before combat only adds Omnath power. With a main 2 coming (uses_second_main, human / claude-play) only the
-// pure-{G} lands with no other ability are banked: their retained {G} pays in main 2 whatever they would have.
+// (c) Pre-combat (PerformPreCombatGreenBank, its own default-ON flag MTG_BANK_FOLD_PRECOMBAT): every free {G} source
+// banks as {G} (Breeding Pool included, also with a main 2 coming -- USER 2026-12-05), EXCEPT a SPLIT-TAP land (one
+// tap makes 2+ mana including a non-{G} part that empties: Simic Growth Chamber under Omnath alone), which banks only
+// when the attack is lethal with it or nothing after combat needs its mana (PreCombatHoldSplitTapLands, below). The
+// {G}-only part is a dominance with no main 2 coming (nothing spends a land between combat and our next untap, where
+// the fold banks it anyway); with a main 2 coming, banking a dual as {G} gives up its other colour there, and holding
+// a split-tap land when the attack is not lethal is a HEURISTIC restriction the USER ruled, not a dominance (it gives
+// up the {G}'s Omnath power for the post-combat mana). See PreCombatHoldSplitTapLands.
 // EXCLUDED, because the tap has a cost or side effect beyond the mana: pain / life-payment taps, storage and
 // depletion and mining counters, a charge-counter land's counter-spending faces, energy, a graveyard exile, an
 // opponent lifegain drip, a tap ping, every sacrifice and conversion (fed) route, restricted mana (the offer
 // refuses it), summoning-sick creatures (likewise), and definition-less tokens (a granted Saproling) -- disclosed.
+// A SPLIT-TAP land: one tap makes 2+ mana including a non-{G} part, and that part empties at the next boundary (no
+// convert retainer -- Kruphix / Horizon Stone -- of ours). Simic Growth Chamber under Omnath alone. Generic: params only.
+static bool SplitTapLandWastes(const GameState& state, const Permanent& p, const CardDefinition& d)
+{
+    if (!p.card.IsLand() || d.params.produces_amount < 2) { return false; }
+    bool g = false, other = false;
+    for (const Color c : d.params.produces) { (c == Color::Green ? g : other) = true; }
+    return g && other && !ManaRetentionFor(state, state.active_player_index).convert;
+}
+
 static char BankFoldFace(const GameState& state, const Permanent& p, bool green_only, bool skip_creatures,
-                         bool pure_green_lands = false)
+                         bool hold_split_tap = false)
 {
     if (p.controller_index != state.active_player_index || p.tapped || p.def_absent) { return 0; }
     if (skip_creatures && (p.card.IsCreature() || p.is_animated)) { return 0; }
     const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
     if (d == nullptr) { return 0; }
-    // PerformPreCombatGreenBank with a main 2 coming: only a LAND that taps for {G} alone and has no other ability
-    // the Blood Sun inventory calls non-mana (land_ungated_ability: fetches, {T} tutors, manlands, statics...).
-    if (pure_green_lands && (!p.card.IsLand() || !d->land_ungated_ability.empty())) { return 0; }
+    // PerformPreCombatGreenBank holding the split-tap lands (PreCombatHoldSplitTapLands).
+    if (hold_split_tap && SplitTapLandWastes(state, p, *d)) { return 0; }
     const CardParams& q = d->params;
     if (EffectiveTapSelfDamage(state, *d) > 0 || q.tap_is_life_payment || q.storage_land
         || q.enters_tapped_with_depletion > 0 || DepletionCountersOn(p) > 0 || q.mana_counters_are_mining
@@ -19418,13 +19431,12 @@ static char BankFoldFace(const GameState& state, const Permanent& p, bool green_
         if (faces.find(plain) == std::string::npos) { return 0; }
         faces.assign(1, plain);
     }
-    if (pure_green_lands && faces.find_first_not_of('G') != std::string::npos) { return 0; }   // Breeding Pool's {U}
     if (faces.find('G') != std::string::npos) { return 'G'; }
     return green_only ? 0 : faces[0];
 }
 
 int BankFoldTapAll(GameState& state, bool green_only, bool skip_creatures, GameLogger* log, const char* why,
-                   bool pure_green_lands)
+                   bool hold_split_tap)
 {
     if (!BankFoldEnabled()) { return 0; }
     const ManaRetention r = ManaRetentionFor(state, state.active_player_index);
@@ -19440,7 +19452,7 @@ int BankFoldTapAll(GameState& state, bool green_only, bool skip_creatures, GameL
         {
             const bool creature = p.card.IsCreature() || p.is_animated;
             if (creature != (pass == 1)) { continue; }
-            if (BankFoldFace(state, p, green_only, skip_creatures, pure_green_lands) != 0)
+            if (BankFoldFace(state, p, green_only, skip_creatures, hold_split_tap) != 0)
             { order.push_back(p.card.m_number); }
         }
     }
@@ -19451,7 +19463,7 @@ int BankFoldTapAll(GameState& state, bool green_only, bool skip_creatures, GameL
         for (const Permanent& p : state.battlefield)
         {
             if (p.card.m_number != num || p.controller_index != state.active_player_index) { continue; }
-            const char face = BankFoldFace(state, p, green_only, skip_creatures, pure_green_lands);   // re-read
+            const char face = BankFoldFace(state, p, green_only, skip_creatures, hold_split_tap);   // re-read
             if (face == 0) { break; }
             TurnSolver::PreTap t;
             t.name  = p.card.m_name.str();
@@ -19529,24 +19541,93 @@ static bool OwnsGreenPumpCreature(const GameState& state)
     return CountOwnWithParam(state, state.active_player_index, &CardParams::pump_per_unspent_green_mana) > 0;
 }
 
+// THE SPLIT-TAP RULE (USER 2026-12-05, verbatim: "Simic Growth Chamber is the only difficult one because the blue will
+// be wasted. If we need the mana for later and don't have lethal we should keep it up. Otherwise we can tap.").
+// Before combat a split-tap land (SplitTapLandWastes) is HELD -- left untapped -- iff
+//   (a) the attack is NOT lethal with it banked: TurnSolver::ProjectedAttackDamage of the board with every free {G}
+//       source banked (the split-tap lands included, Omnath pumped by the pool) < the opponent's life (the team's in
+//       2HG); AND
+//   (b) something after combat this turn needs its mana. Exactly: a post-combat main is coming -- a real one
+//       (uses_second_main), human / claude-play's (HumanPlayActive), or THIS turn's post-combat tail
+//       (GameState::m2_tail, KeepManaProvider's deferral) -- AND it would offer an action payable with the land held
+//       and not with it banked. The pools compared are the post-combat ones: the untapped sources plus the retained
+//       pool (only {G} survives the boundary under Omnath alone), once with every split-tap land banked, once with
+//       them held. The action: for the tail, its actions IN ORDER (held iff holding pays a longer prefix of the tail
+//       -- the tail's costs are the plan's own Action::cost); for a real / human main 2, any non-land hand card at its
+//       effective cost.
+// Otherwise it banks as before ({G} for Omnath, the {U} empties). Lethal wins over (b): the game ends in combat.
+// Holding when (a) and (b) hold is a HEURISTIC restriction the USER ruled (it gives up +1 Omnath power for the
+// post-combat mana), not a dominance. One function, read by both worlds' pre-combat bank (GameEngine::CombatPhase
+// and the rollout's CombatPreDeclare), on the same state.
+static bool PreCombatHoldSplitTapLands(const GameState& state)
+{
+    const int me = state.active_player_index;
+    bool any = false;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me || p.tapped || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && SplitTapLandWastes(state, p, *d) && BankFoldFace(state, p, true, true) != 0) { any = true; break; }
+    }
+    if (!any) { return false; }
+    const bool tail = state.m2_tail != nullptr && state.m2_tail->turn_seq == state.TurnSeq();
+    if (!tail && !state.uses_second_main && !HumanPlayActive()) { return false; }   // (b): no post-combat main
+    // The two banked boards (speculative: no play-viewer events, no log).
+    TapSpeculationScope _spec;
+    GameState banked = state;
+    BankFoldTapAll(banked, /*green_only=*/true, /*skip_creatures=*/true, nullptr, "probe", /*hold_split_tap=*/false);
+    // (a) lethal with the split-tap lands banked -> bank them.
+    if (TurnSolver::ProjectedAttackDamage(banked) >= banked.Opponent().life) { return false; }
+    GameState held = state;
+    BankFoldTapAll(held, /*green_only=*/true, /*skip_creatures=*/true, nullptr, "probe", /*hold_split_tap=*/true);
+    auto post_combat_pool = [](const GameState& g)
+    {
+        ManaPool pool = AvailableManaPool(g);
+        pool.green += g.floating_mana.green;   // only {G} crosses the boundary under Omnath alone
+        return pool;
+    };
+    const ManaPool pool_bank = post_combat_pool(banked);
+    const ManaPool pool_hold = post_combat_pool(held);
+    if (tail)
+    {
+        auto prefix_paid = [&](const ManaPool& pool)
+        {
+            ManaCost sum;
+            int n = 0;
+            for (const TurnSolver::Plan& seg : state.m2_tail->segments)
+            {
+                for (const Action& a : seg.actions)
+                {
+                    AddManaCost(sum, a.cost);
+                    if (!pool.CanPay(sum)) { return n; }
+                    ++n;
+                }
+            }
+            return n;
+        };
+        return prefix_paid(pool_hold) > prefix_paid(pool_bank);
+    }
+    for (const Card& c : state.players[static_cast<std::size_t>(me)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || d->card.IsLand()) { continue; }
+        const ManaCost cost = EffectiveSpellCost(*d, state);
+        if (pool_hold.CanPay(cost) && !pool_bank.CanPay(cost)) { return true; }
+    }
+    return false;
+}
+
 void PerformPreCombatGreenBank(GameState& state, GameLogger* log)
 {
     if (!BankFoldEnabled() || !BankFoldPreCombatEnabled()) { return; }
     // No attack untap, no attack dig: nothing between here and main 2 / the next untap can use an untapped source.
     if (state.deck_has_attack_untap || state.deck_has_attack_dig_hand) { return; }
     if (!OwnsGreenPumpCreature(state) || !ManaRetentionFor(state, state.active_player_index).keep_green) { return; }
-    // WILL A MAIN 2 BE OFFERED? Autonomous play has one only under uses_second_main; human play (the viewer) and
-    // claude-play offer a post-combat main every turn (AIEngine's external-chooser loop). HumanPlayActive() is false
-    // inside rollouts (HumanPlaySuppress) and after a --choices-then-auto hand-back, exactly where no human main 2
-    // follows. With a main 2 coming, an untapped Breeding Pool / Simic Growth Chamber still has its {U} (Kruphix) or
-    // its other faces there, and banking it as {G} would lose them (Keep Mana claude-play sweep, seed 77015 T5:
-    // Kruphix fell off the main-2 menu). So bank only the lands whose every face is {G} and that have no other
-    // ability: Omnath keeps that {G} through combat into main 2, where it pays everything the untapped land would
-    // have paid (a Karoo may still bounce the tapped land), so the bank stays a sound dominance. Single-main
-    // autonomous play (no main 2) banks every free {G} non-creature source exactly as before.
-    const bool main2_coming = state.uses_second_main || HumanPlayActive();
+    // Every free {G} source banks as {G} -- Breeding Pool too, also with a main 2 coming (USER 2026-12-05; this
+    // re-opens the Keep Mana claude-play sweep's seed 77015 T5 case, where Kruphix fell off the main-2 menu for want
+    // of the Pool's {U}) -- except a split-tap land the rule above holds.
     BankFoldTapAll(state, /*green_only=*/true, /*skip_creatures=*/true, log, "before combat (Omnath)",
-                   /*pure_green_lands=*/main2_coming);
+                   /*hold_split_tap=*/PreCombatHoldSplitTapLands(state));
 }
 
 // USER 2026-12-03: "We don't need to search this ... Asking me about individual lands certainly would be [obnoxious]."

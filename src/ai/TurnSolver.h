@@ -2819,6 +2819,19 @@ public:
     static void StampM1Hand(GameState& state, const std::vector<Action>* m1_casts,
                             bool trace_stamp = false);
 
+    // ---- THE POST-COMBAT TAIL (DecisionProvider::DefersToPostCombat; KeepManaProvider's main-2 deferral) ---------
+    // SplitPostCombatTail: on `s` (the plan's pre-apply main-1 state), split `plan` into the part main 1 executes
+    // (`head`: every action the provider does not defer, the land, every pin) and the part that executes after
+    // combat (`tail`: the deferred actions in plan order, no land, no breakpoint pins -- a breakpoint variant is
+    // captured off the head's apply, so its pins belong to the head). False (head/tail untouched) when nothing is
+    // deferred: the deck gate, human play, or no deferred action in the plan. ONE function for both worlds.
+    static bool SplitPostCombatTail(const GameState& s, const Plan& plan, Plan& head, Plan& tail);
+    // Append `tail` to THIS turn's pending tail (a stale tail from another turn is dropped first).
+    static void AttachPostCombatTail(GameState& s, Plan&& tail);
+    // THIS turn's pending tail as ONE plan (segments concatenated in order; the first segment's pins), taken off the
+    // state (cleared). False when none is pending for this turn (a stale one is cleared too).
+    static bool TakePostCombatTail(GameState& s, Plan& out);
+
     // Do either of the snapshot's consumers (MTG_CANTRIP_ORDER / MTG_BP_CLASSIFY) need it? False
     // in every ship config, so the capture is skipped entirely on the cast hot path.
     static bool BreakpointHandSnapshotWanted();
@@ -4946,6 +4959,15 @@ public:
     // Exposed so the learned-eval label dump (AIEngine) and the ranking seam compute the SAME
     // plan_baseline_eval feature (lockstep, non-clairvoyant). See docs/design/learned-d0-policy.md.
     static int PlanBaselineEval(const GameState& state, const std::vector<std::string>& cast_names);
+};
+
+// THE POST-COMBAT TAIL's payload (GameState::m2_tail; TurnSolver::SplitPostCombatTail). Immutable once attached:
+// appending makes a new object, so a state copy shares it safely.
+struct M2DeferredTail
+{
+    std::vector<TurnSolver::Plan> segments;   // in main-1 order (one per split main-1 plan this turn)
+    int           turn_seq = -1;              // GameState::TurnSeq() of the turn it belongs to
+    std::uint64_t key = 0;                    // folded into the sim key while pending
 };
 
 // ---- Unit-test seam (backlog C2) ----

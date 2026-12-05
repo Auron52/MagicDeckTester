@@ -42151,6 +42151,74 @@ static int OptimisticTurnMana(const GameState& state);   // defined below (mana-
 //     condemnation.
 // The snapshot's only consumer is the condemnation filter, so a non-condemning provider skips
 // the whole stamp (the default path is cheaper than a full-hand copy, not costlier).
+// ---- THE POST-COMBAT TAIL (DecisionProvider::DefersToPostCombat; KeepManaProvider's main-2 deferral) -------------
+// USER 2026-12-05: "We just need to find a way to avoid heavy cost there" / "Since we are splitting items that go in
+// one and the other phase." So the deferral is a TIMING rule on the ONE main-1 plan the single-main search already
+// enumerates, never a second searched frame: main 1's plan set is unchanged; the evaluation of a plan (every
+// pre-combat ApplyPlanDirect, and the executor's main 1) runs the plan minus its deferred actions, then the pre-combat
+// bank, combat (Omnath pumped by the green main 1 left unspent), then the deferred tail (SimulateCombat's end / the
+// executor's main 2), paid from the retained pool plus the untapped sources. The tail is part of the SEARCHED plan
+// (the search chose the plan whole), so nothing is picked outside the search; the idle pass is untouched.
+static std::uint64_t M2TailActionKey(const Action& a)
+{
+    std::uint64_t h = 0x7A11D3F00DULL + static_cast<std::uint64_t>(a.kind);
+    for (char c : a.card_name.str()) { h = (h ^ static_cast<unsigned char>(c)) * 0x100000001B3ULL; }
+    h ^= static_cast<std::uint64_t>(static_cast<std::uint32_t>(a.sac_source_id)) * 0x9E3779B97F4A7C15ULL;
+    return h;
+}
+
+std::uint64_t M2TailKeyOf(const M2DeferredTail& t) { return t.key; }
+
+bool TurnSolver::SplitPostCombatTail(const GameState& s, const Plan& plan, Plan& head, Plan& tail)
+{
+    const DecisionProvider& prov = ResolveProvider(s);
+    if (!prov.MayDeferToPostCombat() || HumanPlayActive() || plan.actions.empty()) { return false; }
+    bool any = false;
+    for (const Action& a : plan.actions) { if (prov.DefersToPostCombat(s, a)) { any = true; break; } }
+    if (!any) { return false; }
+    head = plan;
+    head.actions.clear();
+    tail = plan;
+    tail.actions.clear();
+    for (const Action& a : plan.actions)
+    { (prov.DefersToPostCombat(s, a) ? tail : head).actions.push_back(a); }
+    // The tail plays no land (the head carries the plan's drop; "" + decided = nothing greedy plays one) and no
+    // breakpoint pins (a breakpoint variant is captured off the head's apply). Its recorded continuation casts are the
+    // head's; the tail's own breakpoints (Kozilek's draw) take the default continuation after combat.
+    tail.land_decided = true;
+    tail.land_to_play.clear();
+    tail.land_face.clear();
+    tail.land_from_top = false;
+    tail.breakpoint_actions.clear();
+    tail.bp_choice = -1;
+    tail.bp_at = 0;
+    tail.bp_all = false;
+    tail.bp_pre.clear();
+    return true;
+}
+
+void TurnSolver::AttachPostCombatTail(GameState& s, Plan&& tail)
+{
+    auto t = std::make_shared<M2DeferredTail>();
+    if (s.m2_tail && s.m2_tail->turn_seq == s.TurnSeq()) { *t = *s.m2_tail; }
+    t->turn_seq = s.TurnSeq();
+    for (const Action& a : tail.actions) { t->key = (t->key ^ M2TailActionKey(a)) * 0xBF58476D1CE4E5B9ULL + 0x3D2DEFULL; }
+    t->segments.push_back(std::move(tail));
+    s.m2_tail = std::move(t);
+}
+
+bool TurnSolver::TakePostCombatTail(GameState& s, Plan& out)
+{
+    if (!s.m2_tail) { return false; }
+    const std::shared_ptr<const M2DeferredTail> t = std::move(s.m2_tail);
+    s.m2_tail.reset();
+    if (t->turn_seq != s.TurnSeq() || t->segments.empty()) { return false; }
+    out = t->segments.front();
+    for (std::size_t i = 1; i < t->segments.size(); ++i)
+    { for (const Action& a : t->segments[i].actions) { out.actions.push_back(a); } }
+    return !out.actions.empty();
+}
+
 void TurnSolver::StampM1Hand(GameState& state, const std::vector<Action>* m1_casts,
                              bool trace_stamp)
 {
@@ -80106,11 +80174,28 @@ static std::string DroppedCostReason(const GameState& s, const std::string& what
     return c + "the " + std::to_string(avail) + " mana available could not be spent on it";
 }
 
-static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool is_pre_combat,
+static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, bool is_pre_combat,
                             std::vector<Action>* out_breakpoint,   // default args on the fwd decl
                             BpPrefixSnap* bp_capture, const BpPrefixSnap* bp_resume,
                             int caller_line)
 {
+    // THE POST-COMBAT TAIL (TurnSolver::SplitPostCombatTail): a main-1 plan whose deferred actions execute after
+    // combat applies WITHOUT them here; they ride the state (GameState::m2_tail) to SimulateCombat's end. A RESUMED
+    // apply (bp_resume) re-derives the same head from the same plan -- its snapshot already carries the tail.
+    // One deck-level virtual call on every other deck.
+    std::optional<TurnSolver::Plan> m2_head;   // engaged only on a split (no Plan built on any other apply)
+    const TurnSolver::Plan* plan_p = &plan_in;
+    if (is_pre_combat && ResolveProvider(state).MayDeferToPostCombat())
+    {
+        TurnSolver::Plan head, m2_tail_plan;
+        if (TurnSolver::SplitPostCombatTail(state, plan_in, head, m2_tail_plan))
+        {
+            if (bp_resume == nullptr) { TurnSolver::AttachPostCombatTail(state, std::move(m2_tail_plan)); }
+            m2_head.emplace(std::move(head));
+            plan_p = &*m2_head;
+        }
+    }
+    const TurnSolver::Plan& plan = *plan_p;
     PrePlanShare* const pps = PrePlanShareTake(state);   // armed by a sibling loop for exactly this board
     const std::vector<int> pb_keep = bp_resume == nullptr ? TurnSolver::PutBackKeepNumbers(state, plan) : std::vector<int>{};
     PlanPutBackKeepScope _pb_keep_scope(pb_keep, bp_resume == nullptr && !pb_keep.empty());
@@ -80314,7 +80399,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
     if (s_search_stamps && is_pre_combat && bp_resume == nullptr
         && (s_all_turns || g_condemn_root_turn < 0
             || state.TurnSeq() == g_condemn_root_turn))
-    { TurnSolver::StampM1Hand(state, &plan.actions, s_trace_all); }
+    { TurnSolver::StampM1Hand(state, &plan_in.actions, s_trace_all); }   // the WHOLE m1 decision (tail included)
 
     // Pin this plan variant's searched ETB-dig pick (Plan::etbdig_choice) for the whole apply; the
     // first dig consumes it and any later dig falls back to the provider's ranked default. Scoped,
@@ -90092,6 +90177,18 @@ static void SimulateCombat(GameState& state)
     }
     SimulateOneCombat(state, /*additional=*/false);
     MergeStagedToHandEnd(state);   // main 2's head: the executor's staged merge (see the helper)
+    // THE POST-COMBAT TAIL (TurnSolver::SplitPostCombatTail): the deferred part of this turn's main-1 plan executes
+    // here, at the head of the post-combat main, before any post-combat site reads the state -- so every caller of
+    // the turn's combat (the rollout, FSLineWin, the branch-site loops, every probe) evaluates the plan the same way.
+    // Executor twin: AIEngine::TakeTurn's main 2. Its breakpoints (Kozilek's draw) take the post-combat default
+    // continuation, which offers the full menu.
+    if (state.m2_tail)
+    {
+        TurnSolver::Plan tail;
+        if (!OpponentHasLost(state) && TurnSolver::TakePostCombatTail(state, tail))
+        { ApplyPlanDirect(state, tail, /*is_pre_combat=*/false); }
+        state.m2_tail.reset();
+    }
 }
 
 // Moraug: the additional combats MAIN 2's landfalls queued, after main 2 and before the end step (no main phase
@@ -90220,6 +90317,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     // twin of the executor's SBA call). No-op without deck_has_morph.
     NormalizeFaceDownZoneCards(state);
     CrossManaBoundary(state, state.active_player_index);
+    state.m2_tail.reset();   // a post-combat tail never crosses a turn (SimulateCombat consumes it; backstop)
     Player& ap = state.ActivePlayer();
     // Moraug: the end step and the next turn's beginning phase are not main phases (a land entering there --
     // a suspended Search for Tomorrow in the upkeep -- queues no additional combat). Stamped only for a deck
@@ -119949,6 +120047,7 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
     if (state.scripted_early_ondemand_crack) { Fold(k, 0xEA4CCA11ull); }
     // Summon: Leviathan's live until-end-of-turn attack draws (value-gated: every other deck's key is unchanged).
     if (state.eot_attack_draw_n != 0) { Fold(k, 0xE07D4A00ull + static_cast<uint64_t>(state.eot_attack_draw_n)); }
+    if (state.m2_tail) { Fold(k, 0x3D2DEF7A11ull); Fold(k, M2TailKeyOf(*state.m2_tail)); }   // a pending post-combat tail
     if (state.scripted_prophets_sac_cursor < static_cast<int>(state.scripted_prophets_sac.size()))
     {
         Fold(k, 0x50524F50ull);

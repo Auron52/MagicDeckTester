@@ -5683,18 +5683,16 @@ public:
         const GameState& s, const std::vector<std::string>* required_pieces) const override;
     bool CleanupDiscardShedStable() const override;
 
-    // ---- THE MAIN-2 ELDRAZI DEFERRAL (2026-12-04; DecisionProviders.cpp "KeepManaProvider: the main-2 Eldrazi
-    // deferral", with the soundness argument). MTG_KEEPMANA_M2_DEFER (variant A, every turn) /
-    // MTG_KEEPMANA_M2_DEFER_OMNATH (variant B, only while an Omnath of ours can attack this turn); heurarm slots of
-    // the same names, BOTH DEFAULT OFF (main 1 vs main 2 is the USER's policy). On a deferral turn main 1 offers no
-    // Eldrazi cast and no Eye of Ugin activation (CollectedActionAllowed); the post-combat main opens whenever one is
-    // payable there (RestrictedSecondMainLive) and offers those, and everything else once a Kozilek has drawn
-    // (RestrictedSecondMainAdmits).
-    bool RestrictsCollectedActions() const override;
-    bool CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const override;
+    // ---- THE MAIN-2 ELDRAZI DEFERRAL (2026-12-04, reshaped 2026-12-05; DecisionProviders.cpp "KeepManaProvider: the
+    // main-2 Eldrazi deferral", with the soundness argument). MTG_KEEPMANA_M2_DEFER (variant A, every turn) /
+    // MTG_KEEPMANA_M2_DEFER_OMNATH (variant B, only while an Omnath of ours can attack this turn) /
+    // MTG_KEEPMANA_M2_DEFER_UNTAP (the untappers too); heurarm slots of the same names, ALL DEFAULT OFF (main 1 vs
+    // main 2 is the USER's policy). A TIMING rule on the one main-1 plan (DefersToPostCombat): main 1 is searched as
+    // single-main play searches it; the chosen / evaluated plan's Eldrazi casts and Eye tutor (and untappers) execute
+    // after combat (TurnSolver::SplitPostCombatTail). The executor's main 2 opens while that tail is pending.
+    bool MayDeferToPostCombat() const override;
+    bool DefersToPostCombat(const GameState& s, const Action& a) const override;
     bool RestrictedSecondMainLive(const GameState& s) const override;
-    bool MayOpenRestrictedSecondMain() const override;
-    bool RestrictedSecondMainAdmits(const GameState& s, const Action& a) const override;
 
     // ---- THE ULAMOG FIXED TARGET PICK (USER 2026-12-05; DecisionProviders.cpp "KeepManaProvider: the Ulamog fixed
     // target pick"). MTG_KEEPMANA_ULAMOG_FIXED_TARGET (heurarm KEEPMANA_ULAMOG_FIXED_TARGET, DEFAULT ON): the cast
@@ -5714,6 +5712,8 @@ bool DiscardBucketsOn();  // MTG_KEEPMANA_DISCARD_BUCKETS, DEFAULT ON
 bool UlamogFixedTargetOn(); // MTG_KEEPMANA_ULAMOG_FIXED_TARGET, DEFAULT ON (USER-approved)
 bool M2DeferOn();         // MTG_KEEPMANA_M2_DEFER or MTG_KEEPMANA_M2_DEFER_OMNATH, DEFAULT OFF
 bool M2DeferOmnathOnly(); // MTG_KEEPMANA_M2_DEFER_OMNATH, DEFAULT OFF (variant B)
+bool M2DeferUntapOn();    // MTG_KEEPMANA_M2_DEFER_UNTAP, DEFAULT OFF (the untappers join the tail)
+bool IsUntapperDef(const CardDefinition& d);
 // Is this turn a deferral turn (the lever on; under variant B an Omnath of ours that can attack this turn)? Stable
 // from main 1 through the post-combat main: it reads only the lever and Omnath's summoning sickness.
 bool M2DeferTurn(const GameState& s);

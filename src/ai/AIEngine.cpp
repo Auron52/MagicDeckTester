@@ -3998,9 +3998,17 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // on exactly the turns it fired -- the same predicate every simulated turn of the search reads.
     // ProviderSecondMainLive: the deck provider's RESTRICTED main 2 (Angels' vigilant Giada,
     // MTG_ANGELS_GIADA_M2), the same shape -- read off this post-combat state, like every search site.
+    // THE POST-COMBAT TAIL's main 2 (TurnSolver::SplitPostCombatTail): open while a tail is pending
+    // (ProviderSecondMainLive), and -- executor only -- for the rest of THIS post-combat main once a tail ran here, so
+    // GameEngine's draw re-entry re-solves behind the tail's Kozilek on the post-draw state (the rollout resolves that
+    // continuation inside the tail's apply). Keyed by engine and turn; the search never reads it.
+    static thread_local const void* t_tail_m2_owner = nullptr;
+    static thread_local int         t_tail_m2_turn  = -1;
+    const bool tail_m2_reentry = !is_pre_combat_main && t_tail_m2_owner == this && t_tail_m2_turn == state.TurnSeq();
+    if (!is_pre_combat_main && state.m2_tail) { t_tail_m2_owner = this; t_tail_m2_turn = state.TurnSeq(); }
     bool play_this_phase =
         is_pre_combat_main || m_search_post_combat || UntapSecondMainLive(state)
-        || DigSecondMainLive(state) || ProviderSecondMainLive(state) || use_external;
+        || DigSecondMainLive(state) || ProviderSecondMainLive(state) || use_external || tail_m2_reentry;
 
     // External-controller intercept (Claude-play / human-play prototype, opt-in via
     // SetExternalChooser; inert otherwise so the normal autonomous AI path is
@@ -4694,7 +4702,32 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // installed before its first cast -- lockstep with ApplyPlanDirect's ScriptedCastTriggerTarget.
     std::optional<ScriptedCastTriggerTarget> cast_trigger_target_exec;
 
-    if (play_this_phase)
+    // THE POST-COMBAT TAIL (TurnSolver::SplitPostCombatTail; KeepManaProvider's main-2 deferral) -- executor twin of
+    // ApplyPlanDirect's split + SimulateCombat's tail apply. Main 1: the chosen plan executes WITHOUT its deferred
+    // actions, which ride the state (GameState::m2_tail) through the pre-combat bank and combat. Main 2: that tail IS
+    // the phase's plan (no new solve -- the main-1 search chose it with the plan), and its breakpoints (Kozilek's draw)
+    // re-solve on the post-draw state as any plan's do. Not in rollouts' nested executor? It is: the same split.
+    auto split_post_combat_tail = [&]()
+    {
+        if (!is_pre_combat_main) { return; }
+        TurnSolver::Plan head, tail;
+        if (TurnSolver::SplitPostCombatTail(state, plan, head, tail))
+        {
+            TurnSolver::AttachPostCombatTail(state, std::move(tail));
+            plan = std::move(head);
+        }
+    };
+    TurnSolver::Plan m2_exec_tail;
+    const bool exec_tail = !is_pre_combat_main && state.m2_tail && TurnSolver::TakePostCombatTail(state, m2_exec_tail);
+    if (!is_pre_combat_main) { state.m2_tail.reset(); }
+    if (exec_tail)
+    {
+        plan = std::move(m2_exec_tail);
+        if (plan.cast_trigger_target_choice >= 0)
+        { cast_trigger_target_exec.emplace(plan.cast_trigger_target_choice, state.TurnSeq(), state.cast_target_trigger_ordinal); }
+    }
+
+    if (play_this_phase && !exec_tail)
     {
         // The land drop is searched (folded into SolveWithLookahead) ONLY for the
         // depth>0 first main. Every other case keeps the pre-fold greedy land play:
@@ -5271,6 +5304,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 TurnSolver::StampM1Hand(state, &plan.actions,
                                         s_condemn_trace && !m_in_rollout);
             }
+            split_post_combat_tail();   // after the stamp (the WHOLE m1 decision), before the land / casts
 
             // (The line's unpaid-cost hold -- LineUnpaidCostScope -- used to be bound HERE, inside
             // this search branch, and died at the branch's closing brace before a single cast paid:
@@ -5416,6 +5450,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 TurnSolver::DeferAuraSwapToCombat(state, is_pre_combat_main, plan);
                 TurnSolver::PinRolloutAuraSwap(state, is_pre_combat_main, plan);
             }
+            split_post_combat_tail();
         }
     }
     if (!pb_keep_captured) { pb_keep_exec = TurnSolver::PutBackKeepNumbers(state, plan); }

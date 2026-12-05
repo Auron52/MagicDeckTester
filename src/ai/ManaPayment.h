@@ -1378,10 +1378,10 @@ bool ApplyKruphixBankTap(GameState& state, int source_id, char face);
 // an attacker). Returns the number of sources tapped; 0 (nothing touched) for every deck without a retainer.
 // `log` (executor only) gets one line per bank event with the amount.
 class GameLogger;
-// `pure_green_lands` (the pre-combat bank with a main 2 coming): only lands whose every face is {G} and that carry
-// no non-mana ability (CardDefinition::land_ungated_ability empty).
+// `hold_split_tap` (the pre-combat bank's split-tap rule, ManaPayment.cpp PreCombatHoldSplitTapLands): leave a land
+// whose one tap makes 2+ mana with a non-{G} part that would empty (Simic Growth Chamber under Omnath alone) untapped.
 int BankFoldTapAll(GameState& state, bool green_only, bool skip_creatures, GameLogger* log = nullptr,
-                   const char* why = "bank", bool pure_green_lands = false);
+                   const char* why = "bank", bool hold_split_tap = false);
 // OUR end step: once per Wilderness Reclamation (`end_step_untap_lands`), bank, then "untap all lands you control".
 void PerformEndStepUntapAndBank(GameState& state, GameLogger* log = nullptr);
 // Awakening (`each_upkeep_untap_all`), "At the beginning of each upkeep, untap all creatures and lands": once per

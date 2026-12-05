@@ -1,13 +1,16 @@
 // Keep Mana provider play changes (2026-12-04; KeepManaProvider, DecisionProviders.cpp):
 //   (D) MTG_KEEPMANA_DISCARD_BUCKETS (DEFAULT ON): the USER's discard KEEP buckets -- Mana, a threat or threat
 //       searcher, untappers, one mana keeper; quotas net of the board; the overflow is shed first.
-//   (M) MTG_KEEPMANA_M2_DEFER / MTG_KEEPMANA_M2_DEFER_OMNATH (DEFAULT OFF): Eldrazi casts and Eye of Ugin activations
-//       move from main 1 to a restricted post-combat main (every turn / only while an Omnath of ours can attack).
+//   (M) MTG_KEEPMANA_M2_DEFER / MTG_KEEPMANA_M2_DEFER_OMNATH / MTG_KEEPMANA_M2_DEFER_UNTAP (DEFAULT OFF): the chosen
+//       main-1 plan's Eldrazi casts and Eye of Ugin tutor (and the untappers) execute after combat -- a timing rule on
+//       the one plan (TurnSolver::SplitPostCombatTail), main 1's plan set unchanged.
+//   (C) The pre-combat bank's split-tap rule (ManaPayment.cpp PreCombatHoldSplitTapLands; USER 2026-12-05).
 #include <doctest/doctest.h>
 
 #include "ai/AIEngine.h"
 #include "ai/DecisionProviders.h"
 #include "ai/HeuristicArm.h"
+#include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/GameEngine.h"
@@ -119,12 +122,14 @@ TEST_CASE("Keep Mana provider: three heurarm slots; buckets DEFAULT ON, the main
     CHECK(heurarm::SlotOf("MTG_KEEPMANA_DISCARD_BUCKETS") == heurarm::KEEPMANA_DISCARD_BUCKETS);
     CHECK(heurarm::SlotOf("MTG_KEEPMANA_M2_DEFER") == heurarm::KEEPMANA_M2_DEFER);
     CHECK(heurarm::SlotOf("MTG_KEEPMANA_M2_DEFER_OMNATH") == heurarm::KEEPMANA_M2_DEFER_OMNATH);
+    CHECK(heurarm::SlotOf("MTG_KEEPMANA_M2_DEFER_UNTAP") == heurarm::KEEPMANA_M2_DEFER_UNTAP);
     CHECK(keepmanaprune::DiscardBucketsOn());
     CHECK_FALSE(keepmanaprune::M2DeferOn());
     GameState s = PBase(5);
     CHECK(std::string(ResolveProvider(s).Name()) == "KeepMana");
     CHECK_FALSE(ResolveProvider(s).MayOpenRestrictedSecondMain());
     CHECK_FALSE(ResolveProvider(s).RestrictsCollectedActions());
+    CHECK_FALSE(ResolveProvider(s).MayDeferToPostCombat());
 }
 
 TEST_CASE("Keep Mana buckets: a second Emrakul and the lands beyond two drops go first; generic sheds Emrakul")
@@ -208,87 +213,175 @@ TEST_CASE("Keep Mana buckets: a blue source is kept while Kruphix is in hand and
     CHECK((su[3] == "Nature's Lore" || su[3] == "Search for Tomorrow"));
 }
 
-TEST_CASE("Keep Mana main-2 deferral A: main 1 offers no Eldrazi cast and no Eye tutor; main 2 opens when payable")
+namespace
+{
+Action CastAct(const GameState& s, const char* name)
+{
+    Action a;
+    a.kind = Action::Kind::CastFromHand;
+    a.card_name = name;
+    a.def = &PDef(name);
+    a.cost = EffectiveSpellCost(PDef(name), s, 1);
+    return a;
+}
+Action EyeAct(const std::vector<Action>& m1)
+{
+    for (const Action& a : m1)
+    { if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::TapTutorPut) { return a; } }
+    FAIL("no Eye activation offered");
+    return Action{};
+}
+std::vector<std::string> Names(const std::vector<Action>& v)
+{
+    std::vector<std::string> out;
+    for (const Action& a : v) { out.push_back(a.card_name.str()); }
+    return out;
+}
+bool OnBattlefield(const GameState& s, const char* name)
+{
+    return std::any_of(s.battlefield.begin(), s.battlefield.end(),
+                       [&](const Permanent& p) { return p.card.m_name.str() == name; });
+}
+bool IsTapped(const GameState& s, const char* name)
+{
+    for (const Permanent& p : s.battlefield) { if (p.card.m_name.str() == name) { return p.tapped; } }
+    FAIL("not on the battlefield: ", name);
+    return false;
+}
+}   // namespace
+
+TEST_CASE("Keep Mana main-2 deferral A: main 1's plan set is single-main's; the plan's deferred actions split to the tail")
 {
     GameState s = PBase(5);
     PPut(s, kEye, 19);
-    for (int i = 0; i < 10; ++i) { PPut(s, kForest, 20 + i); }
+    for (int i = 0; i < 14; ++i) { PPut(s, kForest, 20 + i); }
     s.players[0].library.insert(s.players[0].library.begin(), PCard(kEmrakul, 899));
-    Hand(s, { kKozilek, kKruphix, kPool });
-    s.players[0].lands_played_this_turn = 0;
-    {   // OFF (default): main 1 offers both.
-        const std::vector<Action> m1 = TurnSolver::CollectActionsForTest(s, true);
-        CHECK(OffersCast(m1, kKozilek));
-        CHECK(OffersEye(m1));
-        GameState p = s;
-        p.phase = Phase::PostCombatMain;
-        CHECK_FALSE(ResolveProvider(p).RestrictedSecondMainLive(p));
-    }
+    Hand(s, { kKozilek, kKruphix, "Awakening" });
+    const std::vector<Action> off = TurnSolver::CollectActionsForTest(s, true);
+    TurnSolver::Plan plan;
+    plan.land_decided = true;
+    plan.actions = { CastAct(s, kKruphix), CastAct(s, kKozilek), EyeAct(off), CastAct(s, "Awakening") };
+    TurnSolver::Plan head, tail;
+    CHECK_FALSE(TurnSolver::SplitPostCombatTail(s, plan, head, tail));   // OFF (default): nothing moves
     Arm arm;
     arm.set(heurarm::KEEPMANA_M2_DEFER, 1);
-    CHECK(ResolveProvider(s).RestrictsCollectedActions());
-    CHECK(ResolveProvider(s).MayOpenRestrictedSecondMain());
-    const std::vector<Action> m1 = TurnSolver::CollectActionsForTest(s, true);
-    CHECK_FALSE(OffersCast(m1, kKozilek));
-    CHECK_FALSE(OffersEye(m1));
-    // The post-combat state: Kozilek ({8} with the Eye) and the Eye's {7} are payable -> the phase opens.
-    GameState p = s;
-    p.phase = Phase::PostCombatMain;
-    CHECK(ProviderSecondMainLive(p));
-    const std::vector<Action> m2 = TurnSolver::CollectActionsForTest(p, false);
-    CHECK(OffersCast(m2, kKozilek));
-    CHECK(OffersEye(m2));
-    CHECK_FALSE(OffersCast(m2, kKruphix));            // a main-1 card: not offered before a Kozilek has drawn
-    // Seven untapped lands: the Eye's {7} still opens it; six: nothing payable ({8} Kozilek, {7} Eye) -> closed.
-    for (int i = 0; i < 3; ++i) { p.battlefield[static_cast<std::size_t>(1 + i)].tapped = true; }
-    CHECK(ProviderSecondMainLive(p));
-    p.battlefield[4].tapped = true;
-    CHECK_FALSE(ProviderSecondMainLive(p));
-    // ...unless the retained pool covers it (Kruphix / Omnath bank).
-    p.floating_mana.colorless = 2;
-    CHECK(ProviderSecondMainLive(p));
+    CHECK(ResolveProvider(s).MayDeferToPostCombat());
+    CHECK_FALSE(ResolveProvider(s).RestrictsCollectedActions());
+    CHECK_FALSE(ResolveProvider(s).MayOpenRestrictedSecondMain());       // no searched post-combat frame
+    // The plan set is unchanged: main 1 still offers the Eldrazi cast and the Eye.
+    const std::vector<Action> on = TurnSolver::CollectActionsForTest(s, true);
+    CHECK(OffersCast(on, kKozilek));
+    CHECK(OffersEye(on));
+    CHECK(Names(on) == Names(off));
+    REQUIRE(TurnSolver::SplitPostCombatTail(s, plan, head, tail));
+    CHECK(Names(head.actions) == std::vector<std::string>{ kKruphix, "Awakening" });
+    CHECK(Names(tail.actions) == std::vector<std::string>{ kKozilek, kEye });
+    CHECK(tail.land_decided);
+    CHECK(tail.land_to_play.empty());
+    // ...and the untappers join the tail under U.
+    arm.set(heurarm::KEEPMANA_M2_DEFER_UNTAP, 1);
+    REQUIRE(TurnSolver::SplitPostCombatTail(s, plan, head, tail));
+    CHECK(Names(head.actions) == std::vector<std::string>{ kKruphix });
+    CHECK(Names(tail.actions) == std::vector<std::string>{ kKozilek, kEye, "Awakening" });
+    CHECK(keepmanaprune::IsUntapperDef(PDef("Wilderness Reclamation")));
+    CHECK_FALSE(keepmanaprune::IsUntapperDef(PDef(kKruphix)));
 }
 
-TEST_CASE("Keep Mana main-2 deferral: behind a main-2 Kozilek the drawn cards (and everything) are castable")
+TEST_CASE("Keep Mana main-2 deferral: the tail executes after combat, Omnath attacks with the green; Kozilek draws there")
 {
     Arm arm;
     arm.set(heurarm::KEEPMANA_M2_DEFER, 1);
-    GameState s = PBase(5, Phase::PostCombatMain);
-    PPut(s, kPool, 19);
-    for (int i = 0; i < 14; ++i) { PPut(s, kForest, 20 + i); }
+    GameState s = PBase(5);
+    PPut(s, kOmnath, 18);
+    for (int i = 0; i < 12; ++i) { PPut(s, kForest, 20 + i); }
+    s.players[0].lands_played_this_turn = 0;
+    s.players[1].life = 40;
     {
-        const Card top[] = { PCard(kKruphix, 890), PCard(kForest, 891), PCard(kForest, 892), PCard(kForest, 893) };
+        const Card top[] = { PCard(kForest, 890), PCard(kForest, 891), PCard(kForest, 892), PCard(kForest, 893) };
         for (int i = 3; i >= 0; --i) { s.players[0].library.insert(s.players[0].library.begin(), top[i]); }
     }
-    s.players[0].lands_played_this_turn = 0;
-    Hand(s, { kKozilek, "Search for Tomorrow" });
-    REQUIRE(ProviderSecondMainLive(s));
-    std::vector<Action> m2 = TurnSolver::CollectActionsForTest(s, false);
-    CHECK(OffersCast(m2, kKozilek));
-    CHECK_FALSE(OffersCast(m2, "Search for Tomorrow"));
-    // Cast Kozilek post-combat: four cards drawn, Kozilek entered this turn -> the menu opens fully.
+    Hand(s, { kKozilek });
     TurnSolver::Plan plan;
     plan.land_decided = true;
-    Action a;
-    a.kind = Action::Kind::CastFromHand;
-    a.card_name = kKozilek;
-    a.def = &PDef(kKozilek);
-    a.cost = EffectiveSpellCost(PDef(kKozilek), s, 1);
-    a.hand_index = 0;
-    plan.actions.push_back(a);
-    TurnSolver::ApplyPlan(s, plan, /*is_pre_combat=*/false);
-    REQUIRE(s.players[0].cards_drawn_this_turn == 4);
-    const Action probe = [] { Action x; x.kind = Action::Kind::CastFromHand; x.card_name = kKruphix; x.def = &PDef(kKruphix); return x; }();
-    CHECK(ResolveProvider(s).RestrictedSecondMainAdmits(s, probe));
-    m2 = TurnSolver::CollectActionsForTest(s, false);
-    CHECK(OffersCast(m2, kKruphix));                  // {3}{G}{U}: the Pool's {U} + four Forests
-    // Search for Tomorrow (in hand since main 1) is admitted behind Kozilek too: ApplyPlan's draw continuation already
-    // resolved it (cast, plus a drawn Forest played with the open drop), so it is either cast or still on the menu.
-    const auto& hand = s.players[0].hand;
-    const bool search_in_hand = std::any_of(hand.begin(), hand.end(),
-                                            [](const Card& c) { return c.m_name.str() == "Search for Tomorrow"; });
-    CHECK((!search_in_hand || OffersCast(m2, "Search for Tomorrow")));
-    CHECK(s.players[0].lands_played_this_turn == 1);  // the drawn Forest went down in the restricted main
+    plan.actions = { CastAct(s, kKozilek) };
+    TurnSolver::ApplyPlan(s, plan, /*is_pre_combat=*/true);
+    CHECK_FALSE(OnBattlefield(s, kKozilek));            // main 1 applied the head only
+    REQUIRE(s.m2_tail != nullptr);
+    CHECK(ProviderSecondMainLive(s));                   // the executor's main 2 opens for it
+    RolloutSimulateCombat(s);                           // bank (12 {G}), Omnath 13/13 attacks, then the tail
+    CHECK(s.players[1].life == 40 - 13);
+    CHECK(OnBattlefield(s, kKozilek));
+    CHECK(s.players[0].cards_drawn_this_turn == 4);
+    CHECK(s.m2_tail == nullptr);
+    CHECK_FALSE(ProviderSecondMainLive(s));
+    // Single-main reference: the same plan with the lever off casts Kozilek before combat -> Omnath 3/3.
+    Arm off;
+    off.set(heurarm::KEEPMANA_M2_DEFER, 0);
+    GameState r = PBase(5);
+    PPut(r, kOmnath, 18);
+    for (int i = 0; i < 12; ++i) { PPut(r, kForest, 20 + i); }
+    r.players[1].life = 40;
+    Hand(r, { kKozilek });
+    TurnSolver::ApplyPlan(r, plan, true);
+    CHECK(OnBattlefield(r, kKozilek));
+    CHECK(r.m2_tail == nullptr);
+    RolloutSimulateCombat(r);
+    CHECK(r.players[1].life == 40 - 3);
+}
+
+TEST_CASE("Keep Mana split-tap rule: Pool banks; Chamber held for a tail that needs it, banked when lethal or unneeded")
+{
+    Arm arm;
+    arm.set(heurarm::KEEPMANA_M2_DEFER, 1);
+    auto board = [](int opp_life)
+    {
+        GameState s = PBase(5);
+        PPut(s, kOmnath, 18);
+        for (int i = 0; i < 7; ++i) { PPut(s, kForest, 20 + i); }
+        PPut(s, "Simic Growth Chamber", 30);
+        PPut(s, kPool, 31);
+        s.players[1].life = opp_life;
+        Hand(s, { kKozilek });
+        return s;
+    };
+    auto with_tail = [](GameState& s)
+    {
+        TurnSolver::Plan t;
+        t.land_decided = true;
+        t.actions = { CastAct(s, kKozilek) };            // {10}
+        TurnSolver::AttachPostCombatTail(s, std::move(t));
+    };
+    SUBCASE("nothing after combat: everything banks (Pool and Chamber as {G})")
+    {
+        GameState s = board(40);
+        PerformPreCombatGreenBank(s);
+        CHECK(IsTapped(s, kPool));
+        CHECK(IsTapped(s, "Simic Growth Chamber"));
+        CHECK(s.floating_mana.green == 9);
+    }
+    SUBCASE("a tail Kozilek that needs the Chamber's second mana, no lethal: Chamber held, Pool banked")
+    {
+        GameState s = board(40);
+        with_tail(s);   // banked: 9 {G} post-combat (< 10); held: 8 {G} + the Chamber's 2 = 10
+        PerformPreCombatGreenBank(s);
+        CHECK(IsTapped(s, kPool));
+        CHECK_FALSE(IsTapped(s, "Simic Growth Chamber"));
+        CHECK(s.floating_mana.green == 8);
+    }
+    SUBCASE("lethal with the Chamber banked: it banks even with the tail (Omnath 1 + 9 = 10 >= 10)")
+    {
+        GameState s = board(10);
+        with_tail(s);
+        PerformPreCombatGreenBank(s);
+        CHECK(IsTapped(s, "Simic Growth Chamber"));
+    }
+    SUBCASE("a real main 2 coming (uses_second_main): the Pool banks as {G} anyway (USER 2026-12-05)")
+    {
+        GameState s = board(40);
+        s.uses_second_main = true;
+        PerformPreCombatGreenBank(s);
+        CHECK(IsTapped(s, kPool));
+    }
 }
 
 TEST_CASE("Keep Mana main-2 deferral B: only while an Omnath of ours can attack this turn (summoning sickness only)")
@@ -298,24 +391,28 @@ TEST_CASE("Keep Mana main-2 deferral B: only while an Omnath of ours can attack 
     GameState s = PBase(5);
     for (int i = 0; i < 10; ++i) { PPut(s, kForest, 20 + i); }
     Hand(s, { kKozilek });
+    TurnSolver::Plan plan;
+    plan.land_decided = true;
+    plan.actions = { CastAct(s, kKozilek) };
+    TurnSolver::Plan head, tail;
     CHECK(keepmanaprune::M2DeferOn());
     CHECK_FALSE(keepmanaprune::M2DeferTurn(s));       // no Omnath: main 1 keeps the cast
-    CHECK(OffersCast(TurnSolver::CollectActionsForTest(s, true), kKozilek));
+    CHECK_FALSE(TurnSolver::SplitPostCombatTail(s, plan, head, tail));
     {
         GameState t = s;
         PPut(t, kOmnath, 18, /*sick=*/true);           // cast this turn: cannot attack
         CHECK_FALSE(keepmanaprune::M2DeferTurn(t));
-        CHECK(OffersCast(TurnSolver::CollectActionsForTest(t, true), kKozilek));
+        CHECK_FALSE(TurnSolver::SplitPostCombatTail(t, plan, head, tail));
     }
     PPut(s, kOmnath, 18);
     CHECK(keepmanaprune::M2DeferTurn(s));
-    CHECK_FALSE(OffersCast(TurnSolver::CollectActionsForTest(s, true), kKozilek));
-    // After combat Omnath is TAPPED (it attacked): still the same deferral turn, so the phase opens.
+    CHECK(TurnSolver::SplitPostCombatTail(s, plan, head, tail));
+    CHECK(head.actions.empty());
+    // After combat Omnath is TAPPED (it attacked): still the same deferral turn.
     GameState p = s;
     p.phase = Phase::PostCombatMain;
     p.battlefield.back().tapped = true;
     CHECK(keepmanaprune::M2DeferTurn(p));
-    CHECK(ProviderSecondMainLive(p));
 }
 
 TEST_CASE("Keep Mana main-2 deferral A: the Emrakul loop still wins in round 5, both worlds (Eye tutor after combat)")

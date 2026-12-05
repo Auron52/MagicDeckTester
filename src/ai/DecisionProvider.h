@@ -3621,6 +3621,16 @@ public:
     virtual bool RestrictedSecondMainAdmits(const GameState& s, const Action& a) const
     { (void)s; (void)a; return true; }
 
+    // ---- THE POST-COMBAT TAIL (KeepManaProvider's main-2 deferral, 2026-12-05) -----------------------------------
+    // A TIMING rule, not a menu rule: main 1 is searched exactly as single-main play searches it (the same plan set,
+    // no second searched frame), and the actions of the chosen / evaluated main-1 plan this hook names execute after
+    // combat instead -- the plan's evaluation runs main 1 minus them, the pre-combat bank, combat, then them
+    // (TurnSolver::SplitPostCombatTail, SimulateCombat; the executor's AIEngine::TakeTurn twin). `s` is the plan's
+    // PRE-APPLY main-1 state. MayDeferToPostCombat is the deck-level gate (one virtual call on every other deck).
+    // Never consulted in human play (the viewer keeps its own two mains).
+    virtual bool MayDeferToPostCombat() const { return false; }
+    virtual bool DefersToPostCombat(const GameState& s, const Action& a) const { (void)s; (void)a; return false; }
+
     // MainPhaseOverride -- per-card doctrine consulted BEFORE the engine's template rules (deck
     // knowledge lives in the provider, like the discard doctrines). nullopt = defer to the base
     // template classifier (DirectDamage/spectacle -> Main2, Draw* -> Both, sick Vanilla/ManaDork
