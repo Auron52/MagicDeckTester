@@ -1,3 +1,12 @@
 {
- "entries": []
+ "entries": [
+  {
+   "branch": "wip/wf-ponder-mistrise-feat-payment",
+   "head_since": "2026-12-05T04:30:32Z",
+   "host": "839667a3a15d",
+   "id": "839667a3a15d:wip/wf-ponder-mistrise-feat-payment",
+   "joined": "2026-12-05T04:30:32Z",
+   "note": "Worldfire Ponder/Rift oracle gap coverage; pooled gate starting"
+  }
+ ]
 }
