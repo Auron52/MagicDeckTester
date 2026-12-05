@@ -31,8 +31,9 @@ the one engine edit tests `left.m_number >= kDuelProjectionBase`, which no goldf
 * Audit table edits are READY but NOT applied: s14/p_audit.py (run it after tests pass; check the file:line numbers).
 
 ## RUNNING (my own jobs; safe to let finish or kill)
-* Lane build of mtg + mtg-test (full rebuild: SpellEffects.h changed): script PID 1377507 (s14/build.sh), logs
-  s14/build_mtg.log, s14/build_test.log, marker s14/build.DONE ("mtg=<rc> test=<rc>"). Started 21:44 UTC on 2 slots.
+* Lane build of mtg + mtg-test: ENDED WITHOUT A RESULT. s14/build_mtg.log ends "ninja: build stopped: interrupted by
+  user" (not stopped by me; the script PID 1377507 is gone, no build.DONE). No compile error was logged before the stop.
+  Rerun `bash s14/build.sh` (full rebuild: SpellEffects.h changed) -- or a full-core ./build.sh under BOX.lock after exp7.
 * OLD-arm Mill duels (frozen pre-s14 binary 1d0cbc749c9f, 40 TS-shaped Mill jobs from exp6b A): PID 1378351
   (s14/oldmill.sh), out s14/oldmill/batch.err, marker s14/oldmill/DONE.
 
