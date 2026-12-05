@@ -706,3 +706,26 @@ only conflict was the HeuristicArm slot list (both slot sets kept). Old tips: `b
   - The NULL seed (apply nothing, then combat) duplicates the idle pass that the plan loop always offers.
   - So `seed_scope` being unlimited-only cannot move Keep Mana's play.
   - It stays a fleet item that the NO UNBUDGETED-ONLY rule says is owed (`proven-no-win-finish.md` item 3). It is not a USER question.
+
+## USER amendment to the discard buckets (2026-12-05)
+*"I would keep a singletone Eye over quite a few things. It can even help with mana, so it should fill that bucket when we are doing okay on mana, but it probably should not be prioritized over a singleton Emrakul. We only need 2 untappers generally."*
+
+Parent's draft of the encoding (shown to the USER; defaults taken; queued for the next m2/provider agent):
+- **Threat bucket order:** Emrakul > Eye > Kozilek > Ulamog. Before this it was Emrakul > Kozilek > Ulamog > Eye.
+- **Lands bucket:** a singleton live Eye fills one land-quota slot when we are "okay on mana".
+  - The Eye then ranks first among lands, after the Kruphix blue-source rule.
+  - Default definition of "okay on mana": we control at least 4 lands that make {G}.
+- **Untapper quota:** 2, counted net of the untappers we have in play. It used to be all of them.
+  - Kept first: one Awakening plus one Wilderness Reclamation. That is the "Awakening + Reclamation + 7" kill.
+- **Shed order** (first to go):
+  1. dead legend copies
+  2. unclassified cards
+  3. extra Emrakul copies
+  4. lands beyond the quota
+  5. ramp beyond the quota
+  6. untappers beyond 2
+  7. extra keepers
+  8. an unkept Ulamog
+  9. an unkept Kozilek
+  10. an unkept singleton Eye
+  11. the quota cards, in this order: ramp > lands past the first > the keeper > the threat > the first land > the untappers
