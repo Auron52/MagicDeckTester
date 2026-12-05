@@ -299,8 +299,11 @@ LeafScore DefenderLeaf(const GameState& s)
         if (!CreatureNow(p)) { continue; }
         if (!priced_out.empty() && std::find(priced_out.begin(), priced_out.end(), i) != priced_out.end()) { continue; }
         const int pw = std::max(0, CombatPowerOf(p, s));
-        const int tg = std::max(0, LethalToughness(p, s) - p.damage);
-        if (tg <= 0) { continue; }   // lethally damaged: gone at the next state-based check
+        const int lt = LethalToughness(p, s);
+        if (lt - p.damage <= 0) { continue; }   // lethally damaged: gone at the next state-based check
+        // A survivor's marked damage wears off at cleanup, so under t_leaf_heal it counts at full toughness in the
+        // board and as a blocker in the race (t_leaf_heal off: the remaining toughness, the exp4 model).
+        const int tg = std::max(0, t_leaf_heal ? lt : lt - p.damage);
         const bool fly = ctrlblock::HasFlying(p, s);
         const RaceAtk a{ pw, fly };
         const RaceBlk b{ tg, fly || ctrlblock::HasReach(p, s) };
@@ -512,6 +515,9 @@ WaveChoice SearchWaveBlocks(const GameState& s, const std::vector<int>& atk_idx,
         }
     }
     const int saved = t_leaf_wave_left;
+    const bool saved_heal = t_leaf_heal;
+    t_leaf_heal = true;   // the response searches score survivors healed (a counter is not spent to spare a blocker
+                          // damage that wears off at cleanup)
     bool have = false;
     LeafScore best;
     for (const std::vector<int>& w : subsets)
@@ -541,6 +547,7 @@ WaveChoice SearchWaveBlocks(const GameState& s, const std::vector<int>& atk_idx,
         out.cands += bs.cands;
         if (!have || best < sc) { have = true; best = sc; out.exile = w; out.plan = std::move(plan); }
     }
+    t_leaf_heal = saved_heal;
     return out;
 }
 

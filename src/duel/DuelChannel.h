@@ -143,6 +143,10 @@ ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx
 // board, as a future exile. Spending a counter on an attacker now therefore beats keeping it only by what it saves in
 // THIS combat (life, a blocker), so the counters are not spent for nothing. 0 everywhere else: DefenderLeaf unchanged.
 inline thread_local int t_leaf_wave_left = 0;
+// HEALED SURVIVORS in DefenderLeaf: while set, a surviving creature counts at full toughness (its marked damage wears
+// off at cleanup) instead of its remaining toughness. Set only inside the response searches (SearchWaveBlocks), so the
+// plain block search keeps the exp4 model byte for byte; making it universal is a separate play change (to measure).
+inline thread_local bool t_leaf_heal = false;
 // Can the defender's Parallax Wave target this attacker (a creature without hexproof / shroud)?
 bool WaveTargetable(const Permanent& p, const GameState& s);
 // The defender's SEARCHED instant-speed Wave + block decision at a combat (`s` = the attacker's state, the defender is

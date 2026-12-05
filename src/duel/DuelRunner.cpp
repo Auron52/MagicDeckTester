@@ -1,6 +1,7 @@
 // The duel driver. See DuelRunner.h and docs/design/duel-s1-plan.md.
 #include "DuelRunner.h"
 #include "../ai/AIEngine.h"
+#include "../ai/Combat.h"
 #include "../ai/GameWorkMeter.h"
 #include "../ai/TurnSolver.h"
 #include "../ai/Dominance.h"
@@ -152,10 +153,11 @@ struct RespCtx
     int wave_left = 0;
     std::vector<int> fov;              // Force of Vigor card numbers in Y's hand
     bool fov_mana = false;             // Y's untapped sources can pay one Force of Vigor's mana cost
-    std::vector<std::pair<int, int>> green;   // (mana value, number) of Y's green hand cards, cheapest first
+    std::vector<std::pair<int, int>> green;   // (mana value, number) of Y's green nonland hand cards
     // what Y did
     int wave_spent = 0;
-    struct Fov { int card = 0; int pitched = 0; };   // pitched 0 = paid with mana
+    int pending_pitch = 0;   // alternative-cost casts this window, whose exiled card is chosen on Y's thread
+    struct Fov { int card = 0; bool pitched = false; };   // pitched = the alternative cost (ApplyResponses chooses)
     std::vector<Fov> fov_cast;
     std::vector<std::string> lines;
     void Reset() { *this = RespCtx{}; }
@@ -203,13 +205,20 @@ bool CycleResponse(GameState& s, const CardDefinition& cycled)
     RespCtx* r = t_resp;
     if (r == nullptr || &s != r->real || r->fov.empty()) { return false; }
     const int card = r->fov.back();
-    // Payment: the mana cost while untapped sources pay it (they are otherwise idle on the other side's turn: no other
-    // instant in the deck), else the alternative cost -- exile another green card, the cheapest first.
-    int pitched = 0;
+    // Payment: the mana cost while untapped sources pay it, else the alternative cost (exile another green card).
+    // MANA DOMINATES THE PITCH (a sound dominance, not a pick): the sources untap at Y's untap step before Y can use
+    // them, and the only other instant-speed use of Y's mana on X's turn is another Force of Vigor -- for which the
+    // exchange argument holds (paying mana now and pitching for the second, or the reverse, spends the same multiset).
+    // WHICH green card is exiled is a SEARCHED choice, made on Y's thread after X's turn (ApplyResponses ->
+    // SearchPitch): X's turn cannot observe it (Y's hand and exile are not in X's view until Y's state is applied),
+    // and the search reads Y's state as of before X's turn, so it uses no information Y did not have at the cast.
+    bool pitched = false;
     if (!r->fov_mana)
     {
-        for (const auto& g : r->green) { if (g.second != card) { pitched = g.second; break; } }
-        if (pitched == 0) { return false; }
+        int other = 0;
+        for (const auto& g : r->green) { if (g.second != card) { ++other; } }
+        if (other <= r->pending_pitch) { return false; }
+        pitched = true;
     }
     const std::uint64_t seed = r->seed ^ (static_cast<std::uint64_t>(s.turn_number) * 0x9E3779B97F4A7C15ull)
                              ^ static_cast<std::uint64_t>(cycled.card.m_name.str().size());
@@ -223,18 +232,10 @@ bool CycleResponse(GameState& s, const CardDefinition& cycled)
     }
     ctrlinject::ApplyOwnerOp(s, ctrlinject::OwnerOp::Destroy, targets);
     r->fov.pop_back();
-    if (pitched != 0)
-    {
-        r->green.erase(std::remove_if(r->green.begin(), r->green.end(),
-                                      [&](const std::pair<int, int>& g) { return g.second == pitched || g.second == card; }),
-                       r->green.end());
-    }
-    else
-    {
-        r->fov_mana = false;
-        r->green.erase(std::remove_if(r->green.begin(), r->green.end(),
-                                      [&](const std::pair<int, int>& g) { return g.second == card; }), r->green.end());
-    }
+    if (pitched) { ++r->pending_pitch; }
+    else { r->fov_mana = false; }
+    r->green.erase(std::remove_if(r->green.begin(), r->green.end(),
+                                  [&](const std::pair<int, int>& g) { return g.second == card; }), r->green.end());
     r->fov_cast.push_back(RespCtx::Fov{ card, pitched });
     if (r->log)
     {
@@ -266,12 +267,39 @@ void ReadResources(const GameState& st, RespCtx& r)
         if (!d->card.IsLand() && d->card.HasColor(Color::Green))
         { r.green.emplace_back(d->card.m_mana_cost.ManaValue(), c.m_number); }
     }
-    std::stable_sort(r.green.begin(), r.green.end(), [](const auto& x, const auto& y) { return x.first < y.first; });
     if (fov_def != nullptr) { r.fov_mana = AvailableManaPool(st).CanPay(fov_def->card.m_mana_cost); }
 }
 
-// What Y did on X's turn, applied in Y's state (Y's thread). Returns true if anything changed.
-bool ApplyResponses(GameState& st, const RespCtx& r)
+// The distinct green nonland cards of Y's hand that may pay a Force of Vigor's alternative cost: one card number per
+// NAME (identical copies are interchangeable: an identity fold), never a card in `exclude` (the Forces being cast).
+std::vector<int> PitchCandidates(const GameState& st, const std::vector<int>& exclude)
+{
+    std::vector<int> out, mv;
+    std::vector<std::string> seen;
+    for (const Card& c : st.players[0].hand)
+    {
+        if (std::find(exclude.begin(), exclude.end(), c.m_number) != exclude.end()) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || d->card.IsLand() || !d->card.HasColor(Color::Green)) { continue; }
+        const std::string n = c.m_name.str();
+        if (std::find(seen.begin(), seen.end(), n) != seen.end()) { continue; }
+        seen.push_back(n);
+        out.push_back(c.m_number);
+        mv.push_back(d->card.m_mana_cost.ManaValue());
+    }
+    // Candidate ORDER (an ordering, not a prune): cheapest first, so a tied search keeps the cheaper card.
+    std::vector<std::size_t> ord(out.size());
+    for (std::size_t i = 0; i < ord.size(); ++i) { ord[i] = i; }
+    std::stable_sort(ord.begin(), ord.end(), [&](std::size_t x, std::size_t y) { return mv[x] < mv[y]; });
+    std::vector<int> sorted;
+    for (std::size_t i : ord) { sorted.push_back(out[i]); }
+    return sorted;
+}
+
+// What Y did on X's turn, applied in Y's state (Y's thread). Returns true if anything changed. `choose_pitch` is the
+// SEARCHED alternative-cost choice (SearchPitch): given Y's state and the candidates (one per name), the card to exile.
+bool ApplyResponses(GameState& st, const RespCtx& r,
+                    const std::function<int(const GameState&, const std::vector<int>&)>& choose_pitch)
 {
     bool changed = false;
     int spend = r.wave_spent;
@@ -296,17 +324,36 @@ bool ApplyResponses(GameState& st, const RespCtx& r)
         }
         return nullptr;
     };
+    std::vector<int> casting;
+    for (const RespCtx::Fov& f : r.fov_cast) { casting.push_back(f.card); }
     for (const RespCtx::Fov& f : r.fov_cast)
     {
+        if (f.pitched)
+        {
+            // Chosen with this Force already out of the hand, on the state the earlier casts of the window changed (a
+            // sequential decomposition of a joint choice; two pitched Forces in one window are rare). The Forces still
+            // to be cast are not candidates.
+            const Card* c = take(f.card, me.graveyard);
+            if (c == nullptr) { continue; }
+            changed = true;
+            const std::vector<int> cands = PitchCandidates(st, casting);
+            const int pick = cands.empty() ? 0 : (cands.size() == 1 ? cands[0] : choose_pitch(st, cands));
+            std::vector<Card> ex;
+            if (pick != 0 && take(pick, ex) != nullptr)
+            {
+                if (r.log)
+                {
+                    std::fprintf(stderr, "[duel-resp] job=%s gi=%d force of vigor pitched %s (of %zu names)\n", r.job,
+                                 r.gi, ex.back().m_name.str().c_str(), cands.size());
+                }
+                for (Card& x : ex) { st.exile.push_back(std::move(x)); }
+            }
+            continue;
+        }
         const Card* c = take(f.card, me.graveyard);
         if (c == nullptr) { continue; }
         changed = true;
-        if (f.pitched != 0)
-        {
-            std::vector<Card> ex;
-            if (take(f.pitched, ex) != nullptr) { for (Card& x : ex) { st.exile.push_back(std::move(x)); } }
-        }
-        else if (const CardDefinition* d = CardDatabase::Instance().LookupCached(*c))
+        if (const CardDefinition* d = CardDatabase::Instance().LookupCached(*c))
         {
             ManaPool pool = AvailableManaPool(st);
             TapForCostSharedOnce(st, d->card.m_mana_cost, /*for_creature=*/false, 0, &pool, /*honor_legacy_cco=*/false);
@@ -392,6 +439,8 @@ struct Side
     RespCtx resp;           // this side's responses on the OTHER side's turn (used on the other side's thread)
     int rsp_wave = 0, rsp_fov = 0;
     long long la_wave = 0, dev_added = 0;
+    int pitch_n = 0;               // searched Force of Vigor pitches (SearchPitch)
+    long long pitch_cpu_us = 0;
     int dev_n = 0;          // forecasts of the other side made for this side
     long long dev_cpu_us = 0;
 };
@@ -601,6 +650,79 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
     return fc;
 }
 
+// FORCE OF VIGOR'S ALTERNATIVE COST, SEARCHED (USER hard rule: no greedy pick inside the search window). Each candidate
+// (one green card per name, PitchCandidates) is exiled on a COPY of Y's state (as of before X's turn: no information
+// Y did not have at the cast), Y's library shuffled with ONE seed shared by all candidates (common random numbers; Y's
+// hand is its own and stays known), and Y's next kPitchTurns turns played by a COPY of Y's engine at Y's settings on a
+// scratch thread (Y's thread-local caches untouched; the opponent's projections passive, as in the forecast). Scored:
+// a loss lowest, a win highest (earlier better), else DefenderLeaf from Y's side. Ties go to the earlier candidate
+// (cheapest first). Complete over the candidates at every budget; each continuation's search runs at Y's own budget.
+constexpr int kPitchTurns = 2;
+int SearchPitch(const Side& Y, const GameState& st, const std::vector<int>& cands, std::uint64_t seed,
+                long long abandon_units, int gi, long long& cpu_us)
+{
+    int best_card = cands.empty() ? 0 : cands[0];
+    PooledThread f;
+    f.Run([&]
+    {
+        const long long c0 = ThisThreadCpuUs();
+        InstallThreadSettings(*Y.cfg);
+        {
+            const int sgi = Y.cfg->game_index >= 0 ? Y.cfg->game_index : gi;
+            GameState scratch = GoldFishRunner::SetupGame(*Y.cfg->deck, Y.cfg->seed, sgi);
+            GoldFishRunner::PopulateOpponentSpawns(scratch, sgi);
+        }
+        bool have = false;
+        int best_won = 0;   // 0 = not won; else kPitchTurns + 1 - (turn of the win): higher is better
+        int best_alive = 0;
+        LeafScore best;
+        for (int cand : cands)
+        {
+            GameState g = st;
+            Player& me = g.players[0];
+            for (std::size_t i = 0; i < me.hand.size(); ++i)
+            {
+                if (me.hand[i].m_number != cand) { continue; }
+                g.exile.push_back(me.hand[i]);
+                me.hand.erase(me.hand.begin() + static_cast<std::ptrdiff_t>(i));
+                break;
+            }
+            me.library.Shuffle(seed);
+            AIEngine ai(*Y.ai);
+            ai.SetLogger(nullptr);
+            ai.DropCommittedLineForCtrlInject();
+            TurnSolver::ClearPerGameCaches();
+            int won = 0, alive = 1;
+            {
+                GameEngine eng(ai);
+                GameLogger lg{ /*digest_only=*/true };
+                lg.StartGame(std::string(), 0, std::string(), seed, {});
+                eng.SetLogger(&lg);
+                gamework::Begin(abandon_units);
+                for (int k = 0; k < kPitchTurns; ++k)
+                {
+                    eng.RunDuelTurn(g);
+                    g.proven_no_win = false;
+                    if (SideLost(g)) { alive = 0; break; }
+                    if (OpponentHasLost(g)) { won = kPitchTurns - k; break; }
+                    if (gamework::Abandoned()) { break; }
+                }
+                gamework::End();
+                eng.SetLogger(nullptr);
+            }
+            GameState v = g;
+            v.active_player_index = 1;   // DefenderLeaf scores the non-active player: Y (player 0)
+            const LeafScore sc = DefenderLeaf(v);
+            const bool better = !have || alive > best_alive
+                             || (alive == best_alive && (won > best_won || (won == best_won && best < sc)));
+            if (better) { have = true; best_alive = alive; best_won = won; best = sc; best_card = cand; }
+        }
+        TurnSolver::ClearPerGameCaches();
+        cpu_us = ThisThreadCpuUs() - c0;
+    });
+    return best_card;
+}
+
 int ViewLife(const Side& x)
 {
     return x.cfg->life_taken_only ? static_cast<int>(x.start_life - x.dmg_in) : x.st.players[0].life;
@@ -735,7 +857,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             duelhook::t_land_life = false;
             duelhook::t_vexing_defender = false;
             t_lookahead = LookaheadCfg{};
-            x.cpu_us = ThisThreadCpuUs() + x.mull_cpu_us + x.dev_cpu_us;   // the side thread lives for this duel only: its whole CPU is the side's
+            x.cpu_us = ThisThreadCpuUs() + x.mull_cpu_us + x.dev_cpu_us + x.pitch_cpu_us;   // the side thread lives for this duel only: its whole CPU is the side's
         });
     };
     int round = 0;
@@ -846,7 +968,16 @@ DuelResult RunDuel(const DuelConfig& cfg)
             {
                 // Y's committed line is dropped at the start of its turn, which comes next (the turn-start drop
                 // also classifies the re-solve for the cost line, so it must see the line still queued).
-                if (ApplyResponses(Y.st, Y.resp)) { Y.msgs_since_turn = true; }
+                auto choose_pitch = [&](const GameState& s, const std::vector<int>& cands)
+                {
+                    long long pc = 0;
+                    const int pick = SearchPitch(Y, s, cands, Y.resp.seed ^ 0x5049544348ull
+                                                 ^ (static_cast<std::uint64_t>(round) << 20), cfg.abandon_units, gi, pc);
+                    ++Y.pitch_n;   // its CPU (a scratch thread) is booked to the responder below
+                    Y.pitch_cpu_us += pc;
+                    return pick;
+                };
+                if (ApplyResponses(Y.st, Y.resp, choose_pitch)) { Y.msgs_since_turn = true; }
                 Apply(Y.st, msgs, cfg.log ? &applied : nullptr);
                 for (const Msg& m : msgs) { if (m.kind == MsgKind::Life && m.amount < 0) { Y.dmg_in -= m.amount; } }
                 if (!msgs.empty()) { Y.msgs_since_turn = true; }
