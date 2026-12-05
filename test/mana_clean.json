@@ -21311,6 +21311,47 @@
      "seed": 30241000,
      "src": "6c5d9c80a96b3362daa050fb831accf657452b52",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 33,
+      "APPLY-DROP-ORDER": 14,
+      "CONTINUATION-DIFFERS": 3335,
+      "DOMINATED-LAND": 9977,
+      "DROP-COVERED": 8183,
+      "PHANTOM": 146669
+     },
+     "commit": "1074fdd87567c31ad1e30e86a6f2857a1d51ff7d",
+     "date": "2026-12-05T14:44:43Z",
+     "decisions": 56705,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 246000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 47,
+     "life_breakpoints": [],
+     "ms_off": 4490951,
+     "ms_on": 6125924,
+     "report": "logs/mana_clean/codex-worldfire-post-pondpreord-skerry-20261205/report.md",
+     "run": "codex-worldfire-post-pondpreord-skerry-20261205",
+     "seed": 30246000,
+     "src": "ed2619b230fe9c7def30caf7057d93946cd940d0",
+     "verdict": "issues"
     }
    ]
   },

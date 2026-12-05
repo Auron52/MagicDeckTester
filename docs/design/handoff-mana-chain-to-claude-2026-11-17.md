@@ -1,5 +1,20 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh post-Skerry Ponder/Preordain Worldfire block (2026-12-05):**
+Shared `1074fdd87` source tree
+`ed2619b230fe9c7def30caf7057d93946cd940d0` ran official PGO
+games **246000–250999**: **47** issues, **33 APPLY-DROP** and **14
+APPLY-DROP-ORDER**, zero ORACLE-GAP, caps or counted unmodeled.
+Oracle-on/off shipped play was byte-identical. This is a fresh seed
+block, not a count comparison with the previous 38. Report:
+`logs/mana_clean/codex-worldfire-post-pondpreord-skerry-20261205/report.md`;
+ledger: `test/mana_clean.json`; next official block **251000–255999**.
+The first new order seed is `30246272` T5 on ready Sandstone Needle,
+Mercadian Bazaar and a new Lotus Bloom, with Preordain and two Ponders
+in hand. Two order flags require Ponder before Preordain, and the
+oracle later pays Mystical Tutor. Exact Release replay and a narrow
+candidate are next. Windows CI `47531743567` is in progress.
+
 **Fresh post-Overmaster/Bloom Worldfire block (2026-12-05):**
 Shared `1ee6b5e0a` source tree
 `6c5d9c80a96b3362daa050fb831accf657452b52` ran official PGO games
@@ -53,7 +68,11 @@ consistent**. Logs:
 The all-worktree reference safety scan checked **346** worktrees and
 passed; log:
 `build/scratch/wf-pondpreord-skerry-queue-reference-scan.out`.
-Landing follows.
+Landed on shared as **`1074fdd87`** at 14:39 UTC 2026-12-05.
+Windows CI run `47531743567` is in progress. The next official
+mana-clean block, games **246000–250999**, is running under
+`codex-worldfire-post-pondpreord-skerry-20261205` on the matching PGO
+source tree.
 
 **Fresh post-Preordain/Halberdier Worldfire block (2026-12-05):**
 The audit-only early red-tap fix landed on shared as `c369bc79e` at
