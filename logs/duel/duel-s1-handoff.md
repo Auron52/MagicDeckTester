@@ -19,6 +19,15 @@
   iterations), log exp7/batch.err.iter<N>, exp7/loop.log, markers exp7/DONE / exp7/STOPPED. 6,750 duels = TS / TT1 / TBS
   at b100 x 15 decks x (100 set-1 + 50 'n' pairs). Started 17:50 UTC, expected ~6-8 h.
 
+## INTERIM exp7 (18:45 UTC, 1,424 / 6,750 duels, 4 decks so far; s13/summary7.py on exp7/batch.err.iter1)
+* TS vs OLD model (bud1+bud2 b100, searched shock pay, same hands, set-1 pairs): +3.3 pp (se 1.3; 13 pairs to TS / 3 away;
+  n=300). Fetch arms: TT1-TS +0.0 (1/1, n=449), TBS-TS -0.2 (0/1, n=453) -- nearly identical so far.
+* End-of-turn cracks ~1 per 6 duels (TS 73 in 453: 59 basic, 14 shock; held-on 52); crack-search CPU 1.9-3.2 s / duel
+  vs EE in-turn CPU ~11 s / duel. Rate fell from ~50 to ~12 duels/min as the heavy decks (merfolk, spirits ~1,300 s
+  CPU/duel) arrived: expect DONE ~23:00-01:00 UTC.
+* The thirteenth agent stopped at ~210K context before exp7 finished (2-min waits for 5+ h would pass 250K); a NEW agent
+  (or the parent) does NEXT 1. Nothing else of the thirteenth agent's is running except the CI watch (dies with it).
+
 ## NEXT
 1. When exp7/DONE (merge segments if >1 iteration: scripts/duel_merge_segments.py, as exp5): `python3
    build/scratch/duel/s13/summary7.py build/scratch/duel/exp7/batch.err build/scratch/duel/bud1/batch.err
