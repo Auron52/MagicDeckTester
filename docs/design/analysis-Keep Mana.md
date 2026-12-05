@@ -650,3 +650,16 @@ only conflict was the HeuristicArm slot list (both slot sets kept). Old tips: `b
   profile key, ~20-30 lines); (2) amended keep rule; (3) main-2 deferral variant (recommend neither); (4) bucket
   readings (unkept Eye between Ulamog and Kozilek, in-quota order, Omnath preferred keeper); (5) pre-combat Omnath
   bank counts Breeding Pool / Growth Chamber as green; (6) the unbudgeted-only go-off seeds.
+- **Gate4 (one pooled batch on 0b7f8e94b, gate3's rows x 4 Keep Mana arms + the Hinata rows, 5 threads, `MTG_PGO=0`;
+  `build/scratch/kmprov/gate4/`).** ms/game (thread wall; units/game in brackets); Hinata worst = d5 8,694 ms:
+
+| arm | std d3 | std d5 | 2HG d5 | worst / Hinata worst |
+|---|---|---|---|---|
+| base (prunes + buckets) | 9,583 (135K) | 14,607 (212K) | 26,826 (376K) | **3.09x** |
+| + v2 horizon + refute | 6,031 (87K) | 7,504 (107K) | 13,326 (194K) | **1.53x** |
+| + amended keep rule | 6,785 (99K) | 10,796 (155K) | 22,054 (306K) | **2.54x** |
+| + both | 5,115 (72K) | 5,917 (82K) | 11,400 (167K) | **1.31x** |
+
+  Win turns on these small gate rows (d3 15 / d5 120 / 2HG 30 games): base 6.000 / 6.067 / 6.533; both 6.000 / 5.975 /
+  6.433 -- no arm slower on any shape. Base sits just over the 3x line (3.02-3.09x across gate2-4; noise); either
+  USER decision alone brings the deck under it, both together to 1.31x.
