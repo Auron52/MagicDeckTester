@@ -193,3 +193,123 @@ and nowhere else.
   EE's Enchanted Evening / Opalescence do not apply, so e.g. the opponent's own land drop under EE + Opalescence does
   not die until EE's next turn projects it. Defect A is one instance, fixed locally in `SearchFov`; the general fix is
   the plan's open item, not done here.
+
+## 7. Off-turn Force of Vigor windows (branch wip/duel-fov, rebased onto origin/wip/duel-s1 5c286dbc1 / e11b46567)
+
+### 7.1 What was built (commits 502f8efde, b79751ae7)
+
+* **Three windows on the opponent's (X's) real turn, one searched node each:** in response to a cycle Unpredictable
+  Cyclone would replace (the old route), at X's **declare-attackers step** jointly with the responder's Parallax Wave
+  and blocks (`SearchFovCombat`: for each target set the attackers are rebuilt and the responder's existing Wave /
+  block decision is searched on that board), and at X's **end step** (`duelhook::t_end_step_response`, after the
+  end-step triggers, before cleanup). "Pass" is candidate 0 and wins ties, so a cast must strictly beat passing.
+* Candidates: pass, every pair, every single of the legal targets (artifact / enchantment, or every permanent under
+  the responder's Enchanted Evening; hexproof / shroud excluded; identical permanents folded,
+  `CastTriggerTargetFoldKey`; attackers never fold with non-attackers). At a finite budget a pair is scored only when
+  both its classes are among the `kFovPairTop` = 4 best singles (budget re-pricing; every pair at unlimited budget).
+* Payment: mana when the responder's untapped sources pay {2}{G}{G} (mana dominates the pitch: the lands untap before
+  the responder can use them), else the alternative cost; the exiled green card is the searched `SearchPitch`.
+* Unit tests: 28/28 `Duel*` cases (4 new: target classes; pass-first + pair staging + a forward-play scorer; combat
+  window under Enchanted Evening / Wave; the end-step hook fires once per real turn). Goldfish identity: 8 EE
+  goldfish games (seed 9000) digest **5d33f0fcbd81094b**, units 1567080, equal for the rebased base (the frozen
+  origin/wip/duel-s1 binary `build/frozen/duel/1d0cbc749c9f`), the rebased windows binary and the final binary.
+
+### 7.2 The scorer prices the responder's side (task: scorer completeness)
+
+The first version scored a window by what X's board lost: X's state played forward (rest of turn + 2 X turns, the
+responder passive), then `DefenderLeaf`. It never saw the responder's cost -- the Force, the pitched card (sometimes
+the second Force) and what holding them is worth. In mill e010 it cast on Island + Ruin Crab at declare attackers,
+pitching the other Force, for no race gain (leaf tier/clock 1/1000 -> 1/1000).
+
+**The duel had no whole-position evaluation at that point** (a side's own search scores its own goldfish objective;
+the forecasts see one side). The closest existing evaluation that includes the responder's side is the searched
+pitch's (`SearchPitch`): the responder's own state, hand included, played forward by its own engine for its next 2
+turns, read as alive / won (earlier better) / `DefenderLeaf` from its side / resources (`pitch_res`). The scorer
+now uses exactly that, with X active instead of passive (`FovForecast`, DuelRunner.cpp):
+
+1. the rest of X's turn by X's engine copy (its model budget), on the candidate's probe;
+2. the responder pays on a copy of its own state as of X's turn start, through the real `ApplyResponses` (the Wave
+   counters and Forces of the turn so far plus this Force: mana, or the pitch chosen by the same `SearchPitch`,
+   memoised per turn and read back by the real pitch, so the window and the real payment agree), then X's turn's
+   effects are applied (`Diff` / `Apply`);
+3. the responder's next `kFovTurns` = 2 turns by its engine copy, X's turn between them, exchanged through
+   `Snapshot` / `Project` / `Diff` / `Apply` exactly as `RunDuel` does; the responder's library shuffled with the
+   window's seed (common random numbers), its hand its own;
+4. `FovScore` = outcome, won, `DefenderLeaf` from the responder's state, resources -- `SearchPitch`'s keys.
+
+So the Force and the pitched card cost what they would have done for the responder's own next two turns, and the
+target is worth what its absence changes in X's turn between. No card weights. Known gaps: no response windows run
+inside the forecast (as in every forecast), so a Force held for X's NEXT turn is valued only through what the
+responder's own turns do with it; Wave counters the combat continuation spends inside a probe are not charged on the
+responder's side (pass and cast alike).
+
+Probe (b100 both sides, the two duels the probe found moving): mill e010 at declare attackers now PASSES (keeps both
+Forces); at the end step of the same turn it casts on Island + Island, pitching the other Force (leaf 1/1000 tie;
+won on the board key: mill casts fewer creatures with two lands fewer). Critter e161: one cast, Heliod, Sun-Crowned
+at declare attackers (pitched the other Force). Both duels keep their winner and round.
+
+### 7.3 Cost (task: CPU per window)
+
+**Why one mill window cost 114 s:** 13 candidates (pass, 6 singles, 6 pairs of the 4 best singles) x (the rest of
+mill's turn + 2 full mill turns), each turn played by mill's engine at its model budget. Mill's turns are expensive
+in the forecast (several seconds each, mostly late turns with many spells); the window had no price at all: 13
+forecasts at the full model budget whatever the responder's own budget. Against a creature deck the same window was
+milliseconds (critter: 4 windows, 18 ms), because the old forecast only played the creature deck's cheap turns.
+
+**The fixes (sound fold + budget pricing; nothing refused at unlimited budget):**
+* **Identity fold (sound):** two candidates whose probes are the SAME state after the continuation and the
+  determinisation (`boardid::BoardsEqual`, complete equality), with the same resume point and cast flag, share one
+  score (`SearchFovTargets`; the scorer is deterministic in those inputs).
+* **Pitch memo (sound):** the searched pitch is computed once per turn and state and reused by every candidate and
+  by the real payment.
+* **Budget pricing (`FovForecastMs`):** a window is ONE decision of the responder, priced at its decision budget B
+  (`PlayBudgetMs`, 100 in the duel). B is split over the plies the window may play: each forecast engine searches
+  with min(model budget, max(1, B / (candidate bound x 2 x kFovTurns))) virtual ms per decision. At unlimited budget
+  the forecasts keep the model budget (the scorer without the price); a larger B buys each forecast more search.
+
+### 7.4 Paired sample (48 duels, b100 both sides)
+
+Manifest `build/scratch/duel-fov/w8/ab8_manifest.json` = section 4's 48 RDW duels (32 + 16 Cyclone) with
+`a_turn_budget_ms` / `b_turn_budget_ms` 100 and `develop_alt` on (exp7's setting). Three arms, all `./build.sh`
+Release, run through `scripts/box_lane.sh --slots 2`: **base** = origin/wip/duel-s1 (frozen `1d0cbc749c9f`, no
+windows), **old** = 502f8efde (windows, the board-loss scorer), **new** = b79751ae7 (whole-position scorer + fold +
+pricing). Compare `tools/ab_compare2.py`.
+
+| vs base | identical | differ | winner flips | EE wins (base 28) | FoV casts: cycle / attack / end | own-turn hard casts (base 9) | window CPU: windows, mean / median / p90 / max | duel CPU (base 25,831 s) |
+|---|---|---|---|---|---|---|---|---|
+| old | 44 | 4 | 2 (1 to EE, 1 away) | 28 | 7 / 1 / 4 | 5 | 18 windows, 10.9 s mean, max 126 s (one mill window) | 27,338 s (+5.8%) |
+| new | 42 | 6 | 1 (to EE) | 29 | 7 / 1 / 5 | 5 | 27 windows, 4.0 / 1.6 / 14.6 / 16.7 s | 26,637 s (+3.1%) |
+
+* **CPU per window: 10.9 s -> 4.0 s mean, worst window 126 s -> 16.7 s**, even though the new scorer also plays the
+  responder's two turns (EE's forecast turns cost ~1-5 s each at the model budget) and runs 27 windows instead of 18
+  (it keeps the Force more often, so more later windows open). Forecast CPU over the 48 duels 197 s -> 108 s. The
+  identity fold fired once in 27 windows (sound, cheap; it does not carry the saving -- the price does). In the mill
+  window the searched pitch (`SearchPitch` at EE's own 100 ms budget, unpriced: it is the existing pitch decision,
+  now computed when a window first considers a pitched cast, then reused by the real payment) is 10 of the 14 s.
+* **The cost side now counts.** giants e159: the old scorer pitched a Force on Sol Ring at the end of round 1 and EE
+  lost (A -> B, round 8 -> 6); the new one waits and casts it on Sol Ring in round 5 with MANA, and the duel keeps
+  its winner. merfolk e043: the old scorer pitched a Force on Unclaimed Territory; the new one passes. mill e010: the
+  declare-attackers cast on Island + Ruin Crab (114 s window) is now a pass.
+* **The flip:** spirits e086 (both scorers): a pitched Force on Aether Vial at the end of Spirits' round 2 (leaf
+  clock 4 -> 16); EE wins in round 11 instead of losing in round 5.
+* **Still cast on a lower key (open question below):** mill e010 casts on Island + Island at the end step and
+  cyclone e104 on Steam Vents + Steam Vents (not the Cyclone) at the end step, each pitching a card, with leaf
+  tier/clock tied (1/1000 -> 1/1000) -- won on the board key. Both keep their winner; cyclone e104 ends in round 6
+  instead of 11 (base) -- EE loses faster.
+* Goldfish identity on the final binary: 5d33f0fcbd81094b, units 1567080 (= base). Unit tests 28/28. CI (Windows) on
+  b79751ae7: success (run 47560423208).
+
+48 duels cannot measure a win-rate effect of this size (one flip each way is noise); the sample shows where the
+windows act and what they cost.
+
+### 7.5 Open questions for the USER
+
+1. **Casts decided below the race keys.** In 2 of 13 new-arm casts (mill e010, cyclone e104) the cast beats passing
+   only on `DefenderLeaf`'s board key (tier and clock tied), and spends two cards (the Force and the pitch) on two
+   lands. The evaluation is `SearchPitch`'s, unchanged; requiring a race-key gain for a cast would be a hand rule.
+   Default: leave the evaluation as is. Alternative: a longer horizon (kFovTurns 3) so a land's absence reaches the
+   clock -- about 1.5x the window CPU.
+2. **Price the searched pitch too?** It runs at EE's own budget (10 s of the 14 s mill window). Pricing it would
+   change the existing pitch decision's budget whenever a window computed it. Default: unchanged.
+3. **Off-turn windows on exp-scale runs:** the windows add about 3% duel CPU at b100 here (Cyclone-heavy sample).
+   Default: the windows stay on (completeness: "pass" is always a candidate).
