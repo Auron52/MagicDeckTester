@@ -1,5 +1,46 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire continuation, 2026-12-05:**
+The first trial on seed `30211651` pre-banked Skerry blue and Vents red
+during Ponder. Same-binary Release A/B left its six payment misses at
+**6→6** (five APPLY-DROP, one APPLY-DROP-ORDER), so that source was
+removed. Trial logs: `build/scratch/wf-skerry-vents-{off,on}.out`.
+The next exact-seed fix is commit `478410abe`: on a ready Bazaar, Vents,
+Skerry board, search Seething Song > Keldon Halberdier > Brainstorm as a
+Worldfire order sibling. Seed `30215718` T4 changes **2→0
+APPLY-DROP-ORDER** with `MTG_WF_SONG_HALBERDIER_BRAINSTORM_ORDER` on;
+the same binary with `=0` restores both misses. Source-matched PGO
+`e803519cae4fe639adfbbb705d58e4130cc33a02` built. Same-binary
+PGO fitted games **211000–215999** moved **35→33** issues, removing
+exactly the two `30215718` order flags, adding zero issue signatures,
+and preserving shipped play byte-for-byte in both arms. Reports:
+`logs/mana_oracle/codex-wf-song-halberdier-fit-{off,on}-20261205/report.md`.
+Same-binary PGO holdout **206000–210999** stayed **57→57** with the same
+counted issue signatures, zero oracle gaps, and byte-identical shipped
+play in both arms. Reports:
+`logs/mana_oracle/codex-wf-song-halberdier-holdout-{off,on}-20261205/report.md`.
+The first pooled gate passed smoke **275/275**, scenarios **698/698**,
+strict references **1033** with zero drift/gap/failure, and regression
+**426 passed, 22 known failed, zero new**; one existing Merfolk Turns d3
+failure changed play digest without changing its score. Same-binary
+single-row A/B showed the new flag caused this cross-deck timing change
+(on `245b8d77`, off prior `bfbec81d`). Commit `2f639c8be` moved the
+new branch inside an existing Worldfire-only guard. Targeted Release
+verification preserves the Worldfire seed **2→0** and makes Merfolk
+Turns flag-on/off byte-identical at `bfbec81d` with identical work units.
+Source-matched PGO rebuild for `src` tree
+`37233e30620e7c2e6a66a4733a3440b9927cbdb0` completed. Targeted
+PGO replays confirm Worldfire **2→0** and Merfolk Turns d3 on/off both
+`bfbec81d` with identical work units. The repeated pooled gate completed
+**723 jobs / 200592 games** in **19m22s** of game batch wall: smoke
+**275/275**, scenarios **698/698**, strict replay **1033** references
+with zero drift/gap/failure, and regression **426 passed, 22 known FAIL,
+zero new**. The 22 FAIL lines are byte-identical to the pre-change gate.
+Log: `build/scratch/wf-song-scoped-both.out`. The all-worktree reference
+safety scan passed **346** checkouts. Next: queue-head land, then fresh
+official block starting **216000**. Do not advance the official ledger
+during A/B.
+
 **Fresh post-Needle Worldfire block (2026-12-05):**
 The source-matched PGO `src` tree is
 `7bc2bae1470de1a89e88e06ed32d3d8bd3451503`. Official games
