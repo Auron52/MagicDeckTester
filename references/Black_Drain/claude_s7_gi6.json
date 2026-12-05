@@ -1,0 +1,317 @@
+{
+  "seed": 7, "game_index": 6, "win_turn": 5, "won": true,
+  "mulligan": { "count": 0, "bottom": [] }, "karoo_float": 1, "fetch_activation": 1, "opponent_land_model": 1, "opponent_land_entry": 1, "free_turns": 1, "opponent_spawn_land": 1, "opponent_bounce_opening": 1, "opponent_shuffle_ordinal": 1, "fetch_on_play": 1, "combat_damage_steps": 1, "pain_defer": 1, "gsz_copy_id": 1, "spell_copy_id": 1, "cavern_type": 1, "magus_upkeep_prompt": 1,
+  "decisions": [
+    { "chosen": 1, "decision": {
+  "decision_index": 0,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 0,
+  "on_the_play": false,
+  "to_bottom": 0,
+  "hand": [{ "num": 25, "name": "Phyrexian Obliterator" }, { "num": 30, "name": "Swamp" }, { "num": 3, "name": "Dark Ritual" }, { "num": 31, "name": "Swamp" }, { "num": 14, "name": "Gray Merchant of Asphodel" }, { "num": 32, "name": "Swamp" }, { "num": 53, "name": "Thoughtseize" }],
+  "ai_choice": 1,
+  "note": "reply 1 to KEEP this hand (then bottom 0 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 4, "decision": {
+  "decision_index": 1,
+  "main_ordinal": 0,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 1, "card": "Swamp" }],
+  "events": [{ "turn": 0, "kind": "land", "text": "opponent plays Reflecting Pool" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [], "vial_counters": [], "hand": [{ "num": 3, "name": "Dark Ritual", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }, { "num": 14, "name": "Gray Merchant of Asphodel", "cost": "{3}{B}{B}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 25, "name": "Phyrexian Obliterator", "cost": "{B}{B}{B}{B}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 30, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 31, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 32, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 33, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 53, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": [], "library_size": 52, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "3/3 Creature", "idx": 1, "num": 500000, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Reflecting Pool", "idx": 0, "num": 100015, "is_land": true }], "library_size": 53, "hand_size": 6, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Swamp; cast: Dark Ritual, Thoughtseize", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Dark Ritual", "Thoughtseize"], "cast_order_canonical": ["Dark Ritual", "Thoughtseize"], "actions": [{ "card": "Dark Ritual" }, { "card": "Thoughtseize" }] },
+    { "index": 1, "summary": "land=Swamp; cast: Thoughtseize, Dark Ritual", "declared_order_payability": "known_drops", "land": "Swamp", "drops": ["Dark Ritual"], "casts": ["Thoughtseize", "Dark Ritual"], "cast_order_canonical": ["Thoughtseize", "Dark Ritual"], "actions": [{ "card": "Thoughtseize" }, { "card": "Dark Ritual" }] },
+    { "index": 2, "summary": "land=Swamp; cast: Dark Ritual", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Dark Ritual"], "actions": [{ "card": "Dark Ritual" }] },
+    { "index": 3, "summary": "land=Swamp; cast: Thoughtseize", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Thoughtseize"], "actions": [{ "card": "Thoughtseize" }] },
+    { "index": 4, "summary": "land=Swamp; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Swamp", "casts": [], "actions": [] },
+    { "index": 5, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 2,
+  "main_ordinal": 1,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Swamp", "idx": 2, "num": 30, "is_land": true, "taps": "B" }], "vial_counters": [], "hand": [{ "num": 3, "name": "Dark Ritual", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }, { "num": 14, "name": "Gray Merchant of Asphodel", "cost": "{3}{B}{B}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 25, "name": "Phyrexian Obliterator", "cost": "{B}{B}{B}{B}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 31, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 32, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 33, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 53, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": [], "library_size": 52, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "3/3 Creature", "idx": 1, "num": 500000, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Reflecting Pool", "idx": 0, "num": 100015, "is_land": true }], "library_size": 53, "hand_size": 6, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Dark Ritual, Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Dark Ritual", "Thoughtseize"], "cast_order_canonical": ["Dark Ritual", "Thoughtseize"], "actions": [{ "card": "Dark Ritual" }, { "card": "Thoughtseize" }] },
+    { "index": 1, "summary": "land=none; cast: Thoughtseize, Dark Ritual", "declared_order_payability": "known_drops", "land": null, "drops": ["Dark Ritual"], "casts": ["Thoughtseize", "Dark Ritual"], "cast_order_canonical": ["Thoughtseize", "Dark Ritual"], "actions": [{ "card": "Thoughtseize" }, { "card": "Dark Ritual" }] },
+    { "index": 2, "summary": "land=none; cast: Dark Ritual", "declared_order_payability": "not_verified", "land": null, "casts": ["Dark Ritual"], "actions": [{ "card": "Dark Ritual" }] },
+    { "index": 3, "summary": "land=none; cast: Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Thoughtseize"], "actions": [{ "card": "Thoughtseize" }] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 3,
+  "main_ordinal": 2,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Swamp", "idx": 2, "num": 30, "is_land": true, "taps": "B" }], "vial_counters": [], "hand": [{ "num": 3, "name": "Dark Ritual", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }, { "num": 14, "name": "Gray Merchant of Asphodel", "cost": "{3}{B}{B}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 25, "name": "Phyrexian Obliterator", "cost": "{B}{B}{B}{B}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 31, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 32, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 33, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 53, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": [], "library_size": 52, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "3/3 Creature", "idx": 1, "num": 500000, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Reflecting Pool", "idx": 0, "num": 100015, "is_land": true }], "library_size": 53, "hand_size": 6, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Dark Ritual, Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Dark Ritual", "Thoughtseize"], "cast_order_canonical": ["Dark Ritual", "Thoughtseize"], "actions": [{ "card": "Dark Ritual" }, { "card": "Thoughtseize" }] },
+    { "index": 1, "summary": "land=none; cast: Thoughtseize, Dark Ritual", "declared_order_payability": "known_drops", "land": null, "drops": ["Dark Ritual"], "casts": ["Thoughtseize", "Dark Ritual"], "cast_order_canonical": ["Thoughtseize", "Dark Ritual"], "actions": [{ "card": "Thoughtseize" }, { "card": "Dark Ritual" }] },
+    { "index": 2, "summary": "land=none; cast: Dark Ritual", "declared_order_payability": "not_verified", "land": null, "casts": ["Dark Ritual"], "actions": [{ "card": "Dark Ritual" }] },
+    { "index": 3, "summary": "land=none; cast: Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Thoughtseize"], "actions": [{ "card": "Thoughtseize" }] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "cast_order": ["**", "land=Swamp", "cast=Dark Ritual", "cast=Phyrexian Obliterator"], "decision": {
+  "decision_index": 4,
+  "main_ordinal": 3,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 2, "card": "Swamp" }],
+  "events": [{ "turn": 1, "kind": "land", "text": "opponent plays Misty Rainforest" }, { "turn": 1, "kind": "fetch", "text": "opponent cracks Misty Rainforest for Breeding Pool (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Swamp", "idx": 3, "num": 30, "is_land": true, "taps": "B" }], "vial_counters": [], "hand": [{ "num": 3, "name": "Dark Ritual", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }, { "num": 14, "name": "Gray Merchant of Asphodel", "cost": "{3}{B}{B}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 25, "name": "Phyrexian Obliterator", "cost": "{B}{B}{B}{B}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 31, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 32, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 33, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 34, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 53, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": [], "library_size": 51, "land_drops_left": 1 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "3/3 Creature", "idx": 1, "num": 500000, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Breeding Pool", "idx": 2, "num": 100038, "tapped": true, "is_land": true }, { "name": "Reflecting Pool", "idx": 0, "num": 100015, "is_land": true }], "library_size": 51, "hand_size": 6, "graveyard": ["Misty Rainforest"] },
+  "plans": [
+    { "index": 0, "summary": "land=Swamp; cast: Dark Ritual, Phyrexian Obliterator", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Dark Ritual", "Phyrexian Obliterator"], "cast_order_canonical": ["Dark Ritual", "Phyrexian Obliterator"], "actions": [{ "card": "Dark Ritual" }, { "card": "Phyrexian Obliterator" }] },
+    { "index": 1, "summary": "land=Swamp; cast: Phyrexian Obliterator, Dark Ritual", "declared_order_payability": "known_drops", "land": "Swamp", "drops": ["Phyrexian Obliterator"], "casts": ["Phyrexian Obliterator", "Dark Ritual"], "cast_order_canonical": ["Phyrexian Obliterator", "Dark Ritual"], "actions": [{ "card": "Phyrexian Obliterator" }, { "card": "Dark Ritual" }] },
+    { "index": 2, "summary": "land=Swamp; cast: Dark Ritual, Thoughtseize", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Dark Ritual", "Thoughtseize"], "cast_order_canonical": ["Dark Ritual", "Thoughtseize"], "actions": [{ "card": "Dark Ritual" }, { "card": "Thoughtseize" }] },
+    { "index": 3, "summary": "land=Swamp; cast: Thoughtseize, Dark Ritual", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Thoughtseize", "Dark Ritual"], "cast_order_canonical": ["Thoughtseize", "Dark Ritual"], "actions": [{ "card": "Thoughtseize" }, { "card": "Dark Ritual" }] },
+    { "index": 4, "summary": "land=none; cast: Dark Ritual, Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Dark Ritual", "Thoughtseize"], "cast_order_canonical": ["Dark Ritual", "Thoughtseize"], "actions": [{ "card": "Dark Ritual" }, { "card": "Thoughtseize" }] },
+    { "index": 5, "summary": "land=none; cast: Thoughtseize, Dark Ritual", "declared_order_payability": "known_drops", "land": null, "drops": ["Dark Ritual"], "casts": ["Thoughtseize", "Dark Ritual"], "cast_order_canonical": ["Thoughtseize", "Dark Ritual"], "actions": [{ "card": "Thoughtseize" }, { "card": "Dark Ritual" }] },
+    { "index": 6, "summary": "land=Swamp; cast: Dark Ritual", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Dark Ritual"], "actions": [{ "card": "Dark Ritual" }] },
+    { "index": 7, "summary": "land=Swamp; cast: Thoughtseize", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Thoughtseize"], "actions": [{ "card": "Thoughtseize" }] },
+    { "index": 8, "summary": "land=none; cast: Dark Ritual", "declared_order_payability": "not_verified", "land": null, "casts": ["Dark Ritual"], "actions": [{ "card": "Dark Ritual" }] },
+    { "index": 9, "summary": "land=none; cast: Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Thoughtseize"], "actions": [{ "card": "Thoughtseize" }] },
+    { "index": 10, "summary": "land=Swamp; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Swamp", "casts": [], "actions": [] },
+    { "index": 11, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 5,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Phyrexian Obliterator", "idx": 5, "num": 25, "sick": true, "is_land": false, "power": 5, "toughness": 5 }, { "name": "Swamp", "idx": 3, "num": 30, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 4, "num": 31, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 14, "name": "Gray Merchant of Asphodel", "cost": "{3}{B}{B}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 32, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 33, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 34, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 53, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": ["Dark Ritual"], "library_size": 51, "land_drops_left": 0 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "3/3 Creature", "idx": 1, "num": 500000, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Breeding Pool", "idx": 2, "num": 100038, "tapped": true, "is_land": true }, { "name": "Reflecting Pool", "idx": 0, "num": 100015, "is_land": true }], "library_size": 51, "hand_size": 6, "graveyard": ["Misty Rainforest"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 6,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Phyrexian Obliterator", "idx": 5, "num": 25, "sick": true, "is_land": false, "power": 5, "toughness": 5 }, { "name": "Swamp", "idx": 3, "num": 30, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 4, "num": 31, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 14, "name": "Gray Merchant of Asphodel", "cost": "{3}{B}{B}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 32, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 33, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 34, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 53, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": ["Dark Ritual"], "library_size": 51, "land_drops_left": 0 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "3/3 Creature", "idx": 1, "num": 500000, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Breeding Pool", "idx": 2, "num": 100038, "tapped": true, "is_land": true }, { "name": "Reflecting Pool", "idx": 0, "num": 100015, "is_land": true }], "library_size": 51, "hand_size": 6, "graveyard": ["Misty Rainforest"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 2, "decision": {
+  "decision_index": 7,
+  "main_ordinal": 4,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 3, "card": "Swamp" }],
+  "events": [{ "turn": 2, "kind": "land", "text": "opponent plays City of Brass" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Phyrexian Obliterator", "idx": 6, "num": 25, "is_land": false, "power": 5, "toughness": 5 }, { "name": "Swamp", "idx": 4, "num": 30, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 5, "num": 31, "is_land": true, "taps": "B" }], "vial_counters": [], "hand": [{ "num": 14, "name": "Gray Merchant of Asphodel", "cost": "{3}{B}{B}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 32, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 33, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 34, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 35, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 53, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": ["Dark Ritual"], "library_size": 50, "land_drops_left": 1 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "3/3 Creature", "idx": 1, "num": 500000, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Breeding Pool", "idx": 2, "num": 100038, "is_land": true }, { "name": "City of Brass", "idx": 3, "num": 100023, "is_land": true }, { "name": "Reflecting Pool", "idx": 0, "num": 100015, "is_land": true }], "library_size": 50, "hand_size": 6, "graveyard": ["Misty Rainforest"] },
+  "plans": [
+    { "index": 0, "summary": "land=Swamp; cast: Thoughtseize", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Thoughtseize"], "actions": [{ "card": "Thoughtseize" }] },
+    { "index": 1, "summary": "land=none; cast: Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Thoughtseize"], "actions": [{ "card": "Thoughtseize" }] },
+    { "index": 2, "summary": "land=Swamp; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Swamp", "casts": [], "actions": [] },
+    { "index": 3, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 8,
+  "main_ordinal": 5,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Phyrexian Obliterator", "idx": 6, "num": 25, "is_land": false, "power": 5, "toughness": 5 }, { "name": "Swamp", "idx": 4, "num": 30, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 5, "num": 31, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 7, "num": 32, "is_land": true, "taps": "B" }], "vial_counters": [], "hand": [{ "num": 14, "name": "Gray Merchant of Asphodel", "cost": "{3}{B}{B}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 33, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 34, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 35, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 53, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": ["Dark Ritual"], "library_size": 50, "land_drops_left": 0 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "3/3 Creature", "idx": 1, "num": 500000, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Breeding Pool", "idx": 2, "num": 100038, "is_land": true }, { "name": "City of Brass", "idx": 3, "num": 100023, "is_land": true }, { "name": "Reflecting Pool", "idx": 0, "num": 100015, "is_land": true }], "library_size": 50, "hand_size": 6, "graveyard": ["Misty Rainforest"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Thoughtseize"], "actions": [{ "card": "Thoughtseize" }] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 9,
+  "main_ordinal": 6,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 3, "kind": "combat", "text": "⚔ attacked: Phyrexian Obliterator (5) — 5 to opponent (19→14)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Phyrexian Obliterator", "idx": 6, "num": 25, "tapped": true, "is_land": false, "power": 5, "toughness": 5 }, { "name": "Swamp", "idx": 4, "num": 30, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 5, "num": 31, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 7, "num": 32, "is_land": true, "taps": "B" }], "vial_counters": [], "hand": [{ "num": 14, "name": "Gray Merchant of Asphodel", "cost": "{3}{B}{B}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 33, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 34, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 35, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 53, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": ["Dark Ritual"], "library_size": 50, "land_drops_left": 0 },
+  "opponent": { "life": 14, "battlefield": [{ "name": "3/3 Creature", "idx": 1, "num": 500000, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Breeding Pool", "idx": 2, "num": 100038, "is_land": true }, { "name": "City of Brass", "idx": 3, "num": 100023, "is_land": true }, { "name": "Reflecting Pool", "idx": 0, "num": 100015, "is_land": true }], "library_size": 50, "hand_size": 6, "graveyard": ["Misty Rainforest"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Thoughtseize"], "actions": [{ "card": "Thoughtseize" }] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 2, "decision": {
+  "decision_index": 10,
+  "main_ordinal": 7,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 4, "card": "Swamp" }],
+  "events": [{ "turn": 3, "kind": "land", "text": "opponent plays Temple Garden (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Phyrexian Obliterator", "idx": 7, "num": 25, "is_land": false, "power": 5, "toughness": 5 }, { "name": "Swamp", "idx": 5, "num": 30, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 6, "num": 31, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 8, "num": 32, "is_land": true, "taps": "B" }], "vial_counters": [], "hand": [{ "num": 14, "name": "Gray Merchant of Asphodel", "cost": "{3}{B}{B}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 33, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 34, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 35, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 36, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 53, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": ["Dark Ritual"], "library_size": 49, "land_drops_left": 1 },
+  "opponent": { "life": 14, "battlefield": [{ "name": "3/3 Creature", "idx": 1, "num": 500000, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Breeding Pool", "idx": 2, "num": 100038, "is_land": true }, { "name": "City of Brass", "idx": 3, "num": 100023, "is_land": true }, { "name": "Reflecting Pool", "idx": 0, "num": 100015, "is_land": true }, { "name": "Temple Garden", "idx": 4, "num": 100037, "tapped": true, "is_land": true }], "library_size": 49, "hand_size": 6, "graveyard": ["Misty Rainforest"] },
+  "plans": [
+    { "index": 0, "summary": "land=Swamp; cast: Thoughtseize", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Thoughtseize"], "actions": [{ "card": "Thoughtseize" }] },
+    { "index": 1, "summary": "land=none; cast: Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Thoughtseize"], "actions": [{ "card": "Thoughtseize" }] },
+    { "index": 2, "summary": "land=Swamp; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Swamp", "casts": [], "actions": [] },
+    { "index": 3, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 11,
+  "main_ordinal": 8,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Phyrexian Obliterator", "idx": 7, "num": 25, "is_land": false, "power": 5, "toughness": 5 }, { "name": "Swamp", "idx": 5, "num": 30, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 6, "num": 31, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 8, "num": 32, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 9, "num": 33, "is_land": true, "taps": "B" }], "vial_counters": [], "hand": [{ "num": 14, "name": "Gray Merchant of Asphodel", "cost": "{3}{B}{B}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 34, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 35, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 36, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 53, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": ["Dark Ritual"], "library_size": 49, "land_drops_left": 0 },
+  "opponent": { "life": 14, "battlefield": [{ "name": "3/3 Creature", "idx": 1, "num": 500000, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Breeding Pool", "idx": 2, "num": 100038, "is_land": true }, { "name": "City of Brass", "idx": 3, "num": 100023, "is_land": true }, { "name": "Reflecting Pool", "idx": 0, "num": 100015, "is_land": true }, { "name": "Temple Garden", "idx": 4, "num": 100037, "tapped": true, "is_land": true }], "library_size": 49, "hand_size": 6, "graveyard": ["Misty Rainforest"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Thoughtseize"], "actions": [{ "card": "Thoughtseize" }] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 12,
+  "main_ordinal": 9,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 4, "kind": "combat", "text": "⚔ attacked: Phyrexian Obliterator (5) — 5 to opponent (14→9)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Phyrexian Obliterator", "idx": 7, "num": 25, "tapped": true, "is_land": false, "power": 5, "toughness": 5 }, { "name": "Swamp", "idx": 5, "num": 30, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 6, "num": 31, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 8, "num": 32, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 9, "num": 33, "is_land": true, "taps": "B" }], "vial_counters": [], "hand": [{ "num": 14, "name": "Gray Merchant of Asphodel", "cost": "{3}{B}{B}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 34, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 35, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 36, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 53, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": ["Dark Ritual"], "library_size": 49, "land_drops_left": 0 },
+  "opponent": { "life": 9, "battlefield": [{ "name": "3/3 Creature", "idx": 1, "num": 500000, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Breeding Pool", "idx": 2, "num": 100038, "is_land": true }, { "name": "City of Brass", "idx": 3, "num": 100023, "is_land": true }, { "name": "Reflecting Pool", "idx": 0, "num": 100015, "is_land": true }, { "name": "Temple Garden", "idx": 4, "num": 100037, "tapped": true, "is_land": true }], "library_size": 49, "hand_size": 6, "graveyard": ["Misty Rainforest"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Thoughtseize"], "actions": [{ "card": "Thoughtseize" }] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "cast_order": ["**", "land=Swamp", "cast=Gray Merchant of Asphodel"], "decision": {
+  "decision_index": 13,
+  "main_ordinal": 10,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 5, "card": "Swamp" }],
+  "events": [{ "turn": 4, "kind": "land", "text": "opponent plays Azorius Chancery (tapped, returns Reflecting Pool to hand)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Phyrexian Obliterator", "idx": 7, "num": 25, "is_land": false, "power": 5, "toughness": 5 }, { "name": "Swamp", "idx": 5, "num": 30, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 6, "num": 31, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 8, "num": 32, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 9, "num": 33, "is_land": true, "taps": "B" }], "vial_counters": [], "hand": [{ "num": 14, "name": "Gray Merchant of Asphodel", "cost": "{3}{B}{B}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 34, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 35, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 36, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 37, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 53, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": ["Dark Ritual"], "library_size": 48, "land_drops_left": 1 },
+  "opponent": { "life": 9, "battlefield": [{ "name": "3/3 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Azorius Chancery", "idx": 4, "num": 100050, "tapped": true, "is_land": true }, { "name": "Breeding Pool", "idx": 1, "num": 100038, "is_land": true }, { "name": "City of Brass", "idx": 2, "num": 100023, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100037, "is_land": true }], "library_size": 48, "hand_size": 7, "graveyard": ["Misty Rainforest"] },
+  "plans": [
+    { "index": 0, "summary": "land=Swamp; cast: Gray Merchant of Asphodel", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Gray Merchant of Asphodel"], "actions": [{ "card": "Gray Merchant of Asphodel" }] },
+    { "index": 1, "summary": "land=Swamp; cast: Thoughtseize", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Thoughtseize"], "actions": [{ "card": "Thoughtseize" }] },
+    { "index": 2, "summary": "land=none; cast: Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Thoughtseize"], "actions": [{ "card": "Thoughtseize" }] },
+    { "index": 3, "summary": "land=Swamp; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Swamp", "casts": [], "actions": [] },
+    { "index": 4, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 14,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 5, "kind": "drain", "text": "Gray Merchant of Asphodel (devotion to B = 6): opponents lose 6 life; you gain 6" }],
+  "mdfc_backs": [],
+  "me": { "life": 26, "battlefield": [{ "name": "Gray Merchant of Asphodel", "idx": 11, "num": 14, "sick": true, "is_land": false, "power": 2, "toughness": 4 }, { "name": "Phyrexian Obliterator", "idx": 7, "num": 25, "is_land": false, "power": 5, "toughness": 5 }, { "name": "Swamp", "idx": 5, "num": 30, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 6, "num": 31, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 8, "num": 32, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 9, "num": 33, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 10, "num": 34, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 35, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 36, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 37, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 53, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": ["Dark Ritual"], "library_size": 48, "land_drops_left": 0, "life_gained_this_turn": 6 },
+  "opponent": { "life": 3, "battlefield": [{ "name": "3/3 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Azorius Chancery", "idx": 4, "num": 100050, "tapped": true, "is_land": true }, { "name": "Breeding Pool", "idx": 1, "num": 100038, "is_land": true }, { "name": "City of Brass", "idx": 2, "num": 100023, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100037, "is_land": true }], "library_size": 48, "hand_size": 7, "graveyard": ["Misty Rainforest"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+}
+  ],
+  "final_events": [
+    { "turn": 5, "kind": "combat", "text": "⚔ attacked: Phyrexian Obliterator (5) — 5 to opponent (3→-2)" }
+  ]
+}
