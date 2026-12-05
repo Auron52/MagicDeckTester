@@ -81217,3 +81217,21 @@ bool KeepManaProvider::RestrictedSecondMainAdmits(const GameState& s, const Acti
     }
     return false;
 }
+
+// ---- KeepManaProvider: the Ulamog fixed target pick (2026-12-05) ----------------------------------------------------
+// The USER, verbatim: "1. Yes, that makes sense to me. There is nothing on our end that we want to remove. Also, I don't
+// believe we really care what it hits on the opponent's side so we should just choose 2 permanents and call it a day."
+// / "2. Fixed seems fine as well, but we should work on a good heuristic for this. We might need to be careful of
+// exiling too many lands as that greatly decreases our ability to store mana. Preferably we would target useless
+// effects like extra store mana cards first." / on the drafted ranking: "That order is probably okay."
+// A USER-approved LOSSY provider prune: Ulamog, the Ceaseless Hunger's two exile targets (and the Infinite Gyre's one,
+// should the list ever hold it) are ONE option -- the first legal targets of DecisionProvider::CastTriggerTargetFixedOrder
+// (the generic param-driven ranking the USER approved) -- and the searched target axis has width 1. Autonomous play
+// only (CastTriggerTargetFixedPickLive). MTG_KEEPMANA_ULAMOG_FIXED_TARGET (heurarm KEEPMANA_ULAMOG_FIXED_TARGET),
+// DEFAULT ON; =0 -> the searched target fan.
+bool keepmanaprune::UlamogFixedTargetOn()
+{
+    static const bool env = EnvOn("MTG_KEEPMANA_ULAMOG_FIXED_TARGET", true);   // DEFAULT ON (USER-approved); =0 searched
+    return heurarm::Flag(heurarm::KEEPMANA_ULAMOG_FIXED_TARGET, env);
+}
+bool KeepManaProvider::CastTriggerTargetFixedPick() const { return keepmanaprune::UlamogFixedTargetOn(); }
