@@ -150,4 +150,55 @@ What can be lost is the mana that empties between phases (losses (1)-(3) above) 
 
 ## 5. Measurement
 
-(Filled in below when the pooled A/B lands.)
+Binary 7a827ac9e (`bin/mtg-new2`), one pooled batch, 150 games per shape per arm, the three gate shapes:
+d3 b10 s84001 (`--ignore-play-profile`), d5 b20 s85001, 2HG d5 b20 s86001 (30 life, 2 heads). Arms: base (all levers
+off), A (`MTG_KEEPMANA_M2_DEFER`), B (`..._OMNATH`), A+U and B+U (`..._UNTAP` on top). Paired per game against base;
+unwon counts as 9. Units are the cost metric (the run shared its cores with a build and smoke, so ms is not quoted).
+
+| arm | d3 avg win turn | d3 faster/slower | d3 units | d5 avg | d5 f/s | d5 units | 2HG avg | 2HG f/s | 2HG units |
+|---|---|---|---|---|---|---|---|---|---|
+| base | 5.9333 | | 127,427/g | 6.0800 | | 194,769/g | 6.2867 | | 275,367/g |
+| A | -0.0133 | 3/1 | 1.008x | +0.0067 | 0/1 | 1.008x | +0.0333 | 2/4 | 0.993x |
+| B | -0.0133 | 2/0 | 1.002x | +0.0067 | 0/1 | 1.014x | +0.0067 | 2/2 | 1.007x |
+| A+U | -0.0400 | 10/4 | 0.967x | -0.0267 | 6/2 | 0.993x | +0.0067 | 5/4 | 0.989x |
+| B+U | -0.0400 | 10/3 | 0.965x | -0.0200 | 6/3 | 0.964x | -0.0133 | 4/2 | 0.995x |
+
+Both USER candidates (A+U, B+U) meet the cost goal: units at or below base on every shape. Summed over the three
+shapes, A+U moves avg win turn by -0.060 and B+U by -0.073; B+U has the lower units on d3 and d5 (A+U on 2HG by
+0.006x), fewer slower games (8 vs 10) and fewer play-moved games (269 vs 408 of 450). The untappers carry the gain:
+A and B alone are flat or slightly worse.
+
+Pilot (24 g/shape, A vs base, before the A/B): units 1.009x / 1.030x / 0.998x -- not above base, so no probe remedy.
+
+Base identity: the base arm of this binary against the pre-change binary (`bin/mtg-pre`, 30 g/shape) -- 88/90
+identical. The two others (d3 gi17, d5 gi29; same win turn) are identical when run alone or in a small batch on
+either binary: the divergence is a CROSS-JOB CACHE LEAK in the pooled batch, not a base-play change. Isolated: a base
+game played on a thread right after the SAME seed under A+U spends 163,714 units instead of 163,514 (same play); after
+a different seed under A+U, or after a base game, it is exact. So some cross-game, state-keyed cache does not fold the
+m2 levers into its key, and a pooled A/B whose arms share seeds lets one arm's entries reach another arm's games
+(here: 2 of 90 base digests, no win turn). Owed: fold the per-job heurarm arm (or these levers) into that cache's
+context, or clear it on a job change; until then a pooled arm comparison carries this small cross-arm noise.
+
+### Slower games at `--depth 8 --budget-ms 0` (CLAUDE.md adoption bar: every slower game must recover)
+
+Each A+U / B+U slower game, replayed at d8 b0 on all three arms (pooled, `build/scratch/kmm2/bk/`; logs for the
+unrecovered B+U games in `build/scratch/kmm2/r8log/`). Win turn base / A+U / B+U (budgeted -> d8 b0):
+
+| game | budgeted | d8 b0 | verdict |
+|---|---|---|---|
+| d3 gi11 | 5 / 6 / 6 | 5 / 6 / 6 | NOT recovered (both). Different KEPT HAND: the mulligan's bottom is chosen by full-game playouts that run with the lever on; B+U bottoms Simic Growth Chamber where base bottoms Kruphix. B alone recovers (T5). |
+| d3 gi14 | 7 / 7 / unwon | 7 / 7 / unwon | NOT recovered (B+U). Same hand and identical play through T6 main 1; no Omnath, so no deferral turn and no tail (`M2DeferTurn` false). From that identical state B+U chooses to crack Myriad Landscape after combat on T6 (base keeps it); the search's shuffle changes every later draw and the game is unwon at T8. Presumably a valuation shift (the rollouts sample future Omnath turns, which do defer), not a deferred action. Root cause owed. |
+| d3 gi61 | 6 / 7 / 6 | 6 / 6 / 6 | recovered |
+| d3 gi133 | 8 / unwon / 8 | 8 / unwon / 8 | NOT recovered (A+U). Not inspected yet. |
+| d3 gi148 | 5 / 6 / 6 | 5 / 6 / 6 | NOT recovered (both). Different kept hand again (B+U keeps Kruphix, base Emrakul). |
+| d5 gi74 | 5 / 6 / 6 | 5 / 6 / 5 | B+U recovers; A+U NOT. Not inspected yet. |
+| d5 gi100 | 5 / 6 / 6 | 5 / 6 / 6 | NOT recovered (both). Same hand. T4: base plays Breeding Pool and casts Awakening in main 1 (5 mana, one green floats for Omnath); B+U plays Myriad Landscape (enters tapped), attacks, casts Awakening after combat -- a mana short, so no T5 Emrakul. B alone is not slower here: the UNTAPPER deferral changed the land choice. Root cause owed (does the search score the Pool line's tail correctly?). |
+| d5 gi144 | 6 / 6 / 7 | 6 / 6 / 6 | recovered |
+| 2HG gi58 | 6 / unwon / 6 | 6 / 6 / 6 | recovered |
+| 2HG gi133 | 6 / 7 / 7 | 6 / 6 / 6 | recovered |
+| 2HG gi134 | 5 / 6 / 6 | 5 / 5 / 5 | recovered |
+| 2HG gi148 | 6 / 7 / 6 | 6 / 6 / 6 | recovered |
+
+Neither candidate meets the bar yet: B+U leaves 4 unrecovered (gi11, gi148: kept hand; gi14: a post-combat Myriad
+crack on a non-deferral turn; gi100: land choice), A+U 5 (gi11, gi148, gi133, d5 gi74, gi100). The two kept-hand games are
+the mulligan's playout bottoming seeing the lever's play, not an in-game loss.
