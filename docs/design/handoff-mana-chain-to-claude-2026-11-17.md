@@ -9,13 +9,43 @@ Oracle-on/off shipped play was byte-identical. This is a fresh seed
 block, not a count comparison with the previous 35. Report:
 `logs/mana_clean/codex-worldfire-post-overmaster-bloom-20261205/report.md`;
 ledger: `test/mana_clean.json`; next official block **246000–250999**.
-The first new order candidate is seed `30241042` T4: Brainstorm >
+The first new order candidate was seed `30241042` T4: Brainstorm >
 Preordain on ready Steam Vents, Island and Sandstone Needle with two
 Seething Songs in hand. The oracle pays Preordain > Brainstorm and
 retains both later Song casts. The existing searched Preordain-first
-sibling only covers a ready Bazaar + Bloom board. Test a narrow
-three-source shape with same-seed A/B, fitted and holdout scans, pooled
-gate, and queue-head Release landing.
+sibling only covers a ready Bazaar + Bloom board. A temporary narrow
+three-source, two-Song sibling built in Release but did **not** remove
+the exact `30241042` miss: both same-binary flag-off and flag-on arms
+reported one APPLY-DROP-ORDER. It was reverted without a commit or
+fitted scan. Logs: `build/scratch/wf-prebrain-two-song-{off,on}.out`.
+Investigate the next fresh miss rather than treating variant generation
+alone as a fix.
+The next order seed `30244703` T3 has ready Saprazzan Skerry and
+Sandstone Needle with Halberdier, Song and Feat in hand. Commit
+`c21722c59` adds a separate default-on
+`MTG_WF_PONDER_PREORDAIN_SKERRY_ORDER` sibling for this board. Exact
+same-binary Release replay moves **1→0 APPLY-DROP-ORDER** when on and
+restores the miss with `=0`, with zero gaps or caps. Logs:
+`build/scratch/wf-pondpreord-skerry-{off,on}.out`. Source tree
+`ed2619b230fe9c7def30caf7057d93946cd940d0`; source-matched PGO
+build passed. Fitted games **241000–245999** moved **39→38** counted
+misses, removing only the `30244703` T3 APPLY-DROP-ORDER record, with
+no added signatures or oracle gaps and byte-identical shipped play in
+both arms. Reports:
+`logs/mana_oracle/codex-wf-pondpreord-skerry-fit-{off,on}-20261205/report.md`.
+Independent holdout games **236000–240999** stayed **33→33** counted
+misses (27 APPLY-DROP, 6 APPLY-DROP-ORDER), with no added or removed
+records, gaps, caps or counted unmodeled flags. Oracle-on/off shipped
+play was byte-identical in both arms. Reports:
+`logs/mana_oracle/codex-wf-pondpreord-skerry-holdout-{off,on}-20261205/report.md`.
+Source-matched PGO pooled `--both` gate completed **723 jobs / 200592
+games** in **19m13s** batch wall: smoke **275/275**, scenarios
+**700/700**, strict reference replay **1042** with zero play drift,
+enum gap, board divergence or contract failure, regression **426 pass /
+22 known FAIL / 0 new**. All 22 known FAIL lines are byte-identical
+to the prior Overmaster/Bloom gate; GT logs are **1607 consistent**.
+Log: `build/scratch/wf-pondpreord-skerry-both.out`. Queue-head Release
+validation and landing follow.
 
 **Fresh post-Preordain/Halberdier Worldfire block (2026-12-05):**
 The audit-only early red-tap fix landed on shared as `c369bc79e` at
@@ -66,9 +96,9 @@ consistent**. The all-worktree reference safety scan checked **346**
 worktrees and passed. Logs:
 `build/scratch/wf-overmaster-bloom-queue-{release-build,smoke,gtcheck,reference-scan}.out`.
 Landed on shared as **`1ee6b5e0a`** at 12:41 UTC 2026-12-05.
-Windows CI run `47521021884` is in progress; the preceding
-`47513124106` run passed. The next official mana-clean block,
-games **241000–245999**, is running under
+Windows CI run `47521021884` passed; the preceding `47513124106`
+run also passed. The next official mana-clean block, games
+**241000–245999**, completed under
 `codex-worldfire-post-overmaster-bloom-20261205` on the matching PGO
 source tree. Smoke retains
 all **275** jobs and all **700** scenarios; seven expensive rows use
