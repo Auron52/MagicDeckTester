@@ -8,6 +8,13 @@
    "id": "a7c2d36c718e:wip/storage-lands-integrate",
    "joined": "2026-12-05T18:55:37Z",
    "note": ""
+  },
+  {
+   "branch": "wip/wf-ponder-mistrise-feat-payment",
+   "host": "839667a3a15d",
+   "id": "839667a3a15d:wip/wf-ponder-mistrise-feat-payment",
+   "joined": "2026-12-05T19:26:20Z",
+   "note": "Worldfire Brainstorm/Ponder Vents/Bloom order sibling; PGO fit/holdout and pooled gate passed"
   }
  ]
 }
