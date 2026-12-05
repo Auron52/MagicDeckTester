@@ -468,3 +468,18 @@ params from multiple cards, so removing Herald or a single signature card retain
   (`Beasts.value.json` = `{"value_play": {"ladder": "sparse"}}`): 8 seeds x 500 paired games, net +0 turns, 0 earlier /
   0 later, units 0.997x, 3996/4000 digest-identical. Smoke + regression unchanged (0 play changes); overnight GT stays
   for the periodic pooled run.
+* **Play setting d5/b30 (USER 2026-12-05: "Okay, let's do 30 ms.").** The EMUL trade was put against simply raising
+  the budget on the sparse ladder, in one pooled held-out A/B on the landed engine (ed2619b23), paired vs sparse d5/b20,
+  standard 8x1000 games (seeds 610000..617000), 2HG 4x500 (620000..623000):
+
+  | arm | std delta | std earlier/later | std units | 2HG delta | 2HG earlier/later | 2HG units |
+  |---|---|---|---|---|---|---|
+  | EMUL b20 | -0.00487 (t -5.47) | 45 / 6 | 1.349x | -0.00950 (t -3.42) | 25 / 6 | 1.657x |
+  | sparse b30 | -0.00550 (t -6.65) | 44 / 0 | 1.343x | -0.00850 (t -4.14) | 17 / 0 | 1.469x |
+  | sparse b40 | -0.00700 (t -7.51) | 56 / 0 | 1.591x | -0.01600 (t -5.70) | 32 / 0 | 1.836x |
+
+  b30 dominates EMUL (same cost, no later games). The USER chose b30 over b40 (*"there are real diminishing returns
+  and the cost is reflected in the regression tests, so I would rather not add cost without a notable payoff"*).
+  `Beasts.value.json` now carries an ENABLED block (sparse, d5, b30); an enabled-block replay reproduced the A/B's b30
+  arm byte-identically (3,500 games). All 14 Beasts/Beasts2HG play rows moved 20->30 in the three tiers (the rows test
+  what ships); GT accepted: searched slower 0 / faster 19.
