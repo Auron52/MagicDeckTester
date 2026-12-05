@@ -735,3 +735,6 @@ Parent's draft of the encoding (shown to the USER; defaults taken; queued for th
 - USER, refining "okay on mana" for the Eye: *"For Eye of Ugin I would still try to have at least 5 non-eye lands, but I guess that means that our 6th could be eye."*
   - Encoding: a singleton Eye takes a land-quota slot only when our non-Eye lands in play, plus the non-Eye lands already kept ahead of it, number at least 5.
   - So the Eye can be our 6th land, never one of the first 5. This replaces the "4 green lands" default.
+- USER confirms two readings:
+  - *"A second Emrakul is not 100% dead, but relatively low priority compared to other things."* This matches the encoding: it is not dead, and extra Emrakul copies are shed third.
+  - *"Omnath seems like the best keeper of the keep mana cards in Goldfishing because it cannot be killed there and can attack."* This matches the keeper order Omnath > Kruphix > Horizon Stone.
