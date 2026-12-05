@@ -29,18 +29,18 @@ Worktree `.claude/worktrees/control-mode`, branch `feature/control-mode`. Scratc
    * Q5 by a subagent (wip/ctrl-v5-q5, cherry-picked 85ac87a65..ac4122b98): EE permanents in the replay (`perm`,
      `id=`/`src=`), removal targets them, harness doc section 13; its handoff `logs/control-mode/ctrl-v5-q5-handoff.md`.
 
-## Running
-* v5 build: `build/scratch/ctrl-v5/build2.log` (box_lane pid 1103158; near-full rebuild, 404 steps at -j2).
-* `build/scratch/ctrl-v5/post_build.sh` (detached, PID 1112821): waits on the build, freezes `v5root/` (binary + its
-  own src/ai/data and src/cards/data so exe-relative reads hit the v5 tree), units -> `unit_v5.log` / `unit_v5.DONE`,
-  then `meas_chain.sh` (meas_v5: 719 keyword-census cells of 11 cheap decks + sample_k3 + goldfish_k3 renamed GF5__;
-  meas_s2: elves/minotaur/knights/whiteknights cells at MTG_CTRL_CLOCK_SWINGS=2). Markers `post.DONE` / `post.STOPPED`.
+## v5 gates and measurement (DONE 2026-12-05; pushed to feature/control-mode)
+* v5 units 4448 / 4448 (`unit_v5.log`, frozen root `build/scratch/ctrl-v5/v5root/`); goldfish sample 195 / 195
+  identical to v4.
+* Census cells (11 decks, 1,875 cells): v5 vs integrated: 7 Minotaur cells move, kill round unchanged, E 0 on every
+  deck; swings=2 arm moves the same 7 (Q6 moved none). Elves recheck: +0.119 (0.044) chain / +0.095 (0.042) prefix vs v4,
+  unchanged by Q3 (0 Elves cells move). EE sample: 7 / 195 differ from the integrated binary. `ev5.txt`, `ev5.log`.
+* Q5 (subagent): 210 full-schedule cells, 7 decks: mean kill round 8.410 -> 8.352 (-0.057); elementals -0.333, beasts
+  -0.067; EE permanents removed in 38 cells. Cost: +59% prefix levels (cells), Beasts cpu 2.2x (Migloz targets).
 
-## Remaining, in order
-1. On post.DONE: goldfish identity (`GF5__` lines of meas_v5/batch.out vs ctrl-perf gf_v4, names prefixed), EE sample
-   v5 vs integ (`sample_compare.py`), `python3 build/scratch/ctrl-v5/ev5.py` (E per deck v5-v4, v5-new, s2-new, v5-s2;
-   the Elves recheck), cell dK.
-2. Push `feature/control-mode` to HEAD; write numbers into control-scoring-mode.md 5.6.1 v5 bullet and here.
+## Remaining
+Nothing owed on v5. Open USER questions are in the final report (trade exclusion in the Q3 threat test; Q5 cost
+and value order; the exe-relative data-path hazard below).
 
 ## Tooling hazard (report to the USER)
 `ResolveHeuristicDefaultsPath` resolves data paths relative to `/proc/self/exe`; a worktree build lives on the build
