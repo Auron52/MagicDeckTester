@@ -154,6 +154,22 @@
    "source": "handoff_T3.json",
    "verdict": "promoted"
   },
+  "Black_Drain/claude_s5_gi4.json": {
+   "at": "2026-12-05T06:19:13+00:00",
+   "hint": "likely-misplay",
+   "human_line_kept_at": "references/review/replaced/Black_Drain/human_s5_gi4.json",
+   "human_win": 5,
+   "lost_turns": [
+    2
+   ],
+   "note": "",
+   "promoted_win": 4,
+   "reference": "references/Black_Drain/claude_s5_gi4.json",
+   "search_digest": "d7042540f3bb5844",
+   "search_win": 4,
+   "source": "handoff_T2.json",
+   "verdict": "promoted"
+  },
   "Bruna/claude_s11_gi10.json": {
    "at": "2026-10-24T11:55:03+00:00",
    "hint": "likely-clairvoyance",
@@ -298,38 +314,6 @@
    "source": "handoff_T2.json",
    "verdict": "promoted"
   },
-  "Vampires/claude_s4_gi3.json": {
-   "at": "2026-10-24T12:14:35+00:00",
-   "hint": "likely-misplay",
-   "human_line_kept_at": "references/review/replaced/Vampires/human_s4_gi3.json",
-   "human_win": 5,
-   "lost_turns": [
-    2
-   ],
-   "note": "",
-   "promoted_win": 4,
-   "reference": "references/Vampires/claude_s4_gi3.json",
-   "search_digest": "8704443bf0086849",
-   "search_win": 4,
-   "source": "handoff_T2.json",
-   "verdict": "promoted"
-  },
-  "Vampires/claude_s9_gi8.json": {
-   "at": "2026-10-25T01:12:12+00:00",
-   "hint": "likely-misplay",
-   "human_line_kept_at": "references/review/replaced/Vampires/human_s9_gi8.json",
-   "human_win": 5,
-   "lost_turns": [
-    3
-   ],
-   "note": "",
-   "promoted_win": 4,
-   "reference": "references/Vampires/claude_s9_gi8.json",
-   "search_digest": "86e1b6822dfd7a75",
-   "search_win": 4,
-   "source": "handoff_T3.json",
-   "verdict": "promoted"
-  },
   "Treasure_Hunt/claude_s4_gi3.json": {
    "at": "2026-10-25T01:15:49+00:00",
    "hint": "mixed",
@@ -367,6 +351,38 @@
    "search_digest": "d1ab6b4843bc9921",
    "search_win": 4,
    "verdict": "clairvoyance"
+  },
+  "Vampires/claude_s4_gi3.json": {
+   "at": "2026-10-24T12:14:35+00:00",
+   "hint": "likely-misplay",
+   "human_line_kept_at": "references/review/replaced/Vampires/human_s4_gi3.json",
+   "human_win": 5,
+   "lost_turns": [
+    2
+   ],
+   "note": "",
+   "promoted_win": 4,
+   "reference": "references/Vampires/claude_s4_gi3.json",
+   "search_digest": "8704443bf0086849",
+   "search_win": 4,
+   "source": "handoff_T2.json",
+   "verdict": "promoted"
+  },
+  "Vampires/claude_s9_gi8.json": {
+   "at": "2026-10-25T01:12:12+00:00",
+   "hint": "likely-misplay",
+   "human_line_kept_at": "references/review/replaced/Vampires/human_s9_gi8.json",
+   "human_win": 5,
+   "lost_turns": [
+    3
+   ],
+   "note": "",
+   "promoted_win": 4,
+   "reference": "references/Vampires/claude_s9_gi8.json",
+   "search_digest": "86e1b6822dfd7a75",
+   "search_win": 4,
+   "source": "handoff_T3.json",
+   "verdict": "promoted"
   }
  }
 }
