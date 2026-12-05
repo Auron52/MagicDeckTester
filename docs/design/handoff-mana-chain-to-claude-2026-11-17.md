@@ -42,8 +42,13 @@ strict reference replay **1042** with zero play drift, enum gap, board
 divergence or contract failure, regression **426 pass / 22 known FAIL /
 0 new**. All 22 known FAIL lines are byte-identical to the prior
 Preordain/Halberdier gate; GT logs **1607 consistent**. Log:
-`build/scratch/wf-overmaster-bloom-both.out`. Queue-head Release smoke
-and all-worktree reference checks remain before landing. Smoke retains
+`build/scratch/wf-overmaster-bloom-both.out`. Queue-head Release build
+passed; standalone Release smoke passed **275/275** jobs, scenarios
+**700/700**, with **7m26s** game batch wall; GT logs were **1607
+consistent**. The all-worktree reference safety scan checked **346**
+worktrees and passed. Logs:
+`build/scratch/wf-overmaster-bloom-queue-{release-build,smoke,gtcheck,reference-scan}.out`.
+Landing is next. Smoke retains
 all **275** jobs and all **700** scenarios; seven expensive rows use
 short smoke prefixes and their remaining games stay in full regression.
 
