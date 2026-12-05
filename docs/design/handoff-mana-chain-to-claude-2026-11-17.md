@@ -1,5 +1,21 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh post-Ponder/Rift Worldfire block (2026-12-05):**
+The landed source-matched PGO `src` tree is
+`bc4f8f6aaa9df2e054548dddda4620dabfba41d8`. Official games
+**221000–225999** found **65** issues: **49 APPLY-DROP** and **16
+APPLY-DROP-ORDER**, zero ORACLE-GAP, caps, or counted unmodeled;
+oracle-on/off shipped play was byte-identical. This is a fresh seed
+block, not a count comparison with the previous 58. Report:
+`logs/mana_clean/codex-worldfire-post-ponder-rift-20261205/report.md`;
+ledger: `test/mana_clean.json`; next official block **226000–230999**.
+The largest new cluster is seed `30225714` T5, four flags around
+Ponder > Keldon Halberdier with three Lotus Blooms and Skerry: engine
+drops a later Personal Tutor that an alternate Bloom colour assignment
+pays. Reproduce that seed first. The prior block's `30218549` T4
+Ponder/Halberdier early Bloom-blue searched sibling is also reproduced
+at `build/scratch/wf-next-30218549.out`.
+
 **Fresh post-Song-order Worldfire block (2026-12-05):**
 The landed source-matched PGO `src` tree is
 `37233e30620e7c2e6a66a4733a3440b9927cbdb0`. Official games
@@ -50,6 +66,8 @@ to the pre-change gate. `test/check_gt_logs.py` found **1607**
 consistent logs, no stale or missing; the all-worktree reference safety
 scan passed **346** checkouts. Logs:
 `build/scratch/wf-ponder-rift-queue-{release-build,both,gtcheck,reference-scan}.out`.
+Landed on shared as **`3e7e49b7f`** at 05:08 UTC; Windows CI run
+`47482310112` was queued behind the preceding shared build.
 Do not advance the official ledger during A/B scans. Next official
 Worldfire block is **221000–225999** after landing and rebuilding
 source-matched PGO. The recurring `30218549` T4 Ponder > Halberdier

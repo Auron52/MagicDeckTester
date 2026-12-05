@@ -21103,6 +21103,48 @@
      "seed": 30216000,
      "src": "37233e30620e7c2e6a66a4733a3440b9927cbdb0",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 49,
+      "APPLY-DROP-ORDER": 16,
+      "CONTINUATION-DIFFERS": 3405,
+      "DOMINATED-LAND": 9827,
+      "DROP-COVERED": 8508,
+      "HIDDEN-INFO": 4,
+      "PHANTOM": 147885
+     },
+     "commit": "3e7e49b7f03534021669347719e68d992b98a24e",
+     "date": "2026-12-05T05:32:09Z",
+     "decisions": 56620,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 221000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 65,
+     "life_breakpoints": [],
+     "ms_off": 4453354,
+     "ms_on": 6049870,
+     "report": "logs/mana_clean/codex-worldfire-post-ponder-rift-20261205/report.md",
+     "run": "codex-worldfire-post-ponder-rift-20261205",
+     "seed": 30221000,
+     "src": "bc4f8f6aaa9df2e054548dddda4620dabfba41d8",
+     "verdict": "issues"
     }
    ]
   },
