@@ -280,15 +280,19 @@ struct HoldSuppress
 };
 bool HoldSuppressed();
 
-// THREATENED: a LEGAL blocker of the defender kills `attacker` one-on-one and survives (OneOnOne: first / double
-// strike ordering, deathtouch either side, trample, indestructible, marked damage, the board's pumps), OR the
-// defender's rule would gang-block it: no single legal blocker would take it in the rule's steps 1-2 (a single even-or-
-// better trade comes first and is not dying "for nothing"), and BestGang (gated) finds a set of 2..kGangMaxBlockers
-// legal blockers that kills it losing no more value than it is worth. A menace attacker is never threatened by a
-// single killer (illegal alone), only by a gang. Reads the board as it is (no attack-trigger pumps; the team decision applies those first).
-// MTG_CTRL_GANG_LOSSLESS=1 (MEASUREMENT lever for the USER's open question, default OFF = as built): a gang threatens
-// only when the rule's gang loses none of its blockers (Gang::lost == 0), the gang analogue of "a single killer that
-// survives". The rule's step 2b still declares the lossy gang if the attacker comes in.
+// THREATENED (Q3 of the USER defaults 2026-12-04: "Hold back only what the rule's actual first combat would kill"):
+// RuleKills = the attackers (card numbers) that the defender's ONE RulePlan declaration against the attack `atk_idx`
+// (battlefield indices, every attacker of the projected attack, forced ones included: they draw blockers too) kills.
+// A blocker is spent once, so k blockers threaten at most the attackers the rule actually assigns them to (the old
+// per-attacker test asked each attacker against ALL legal blockers: Stuffy 35 of 73 threatened-but-attacking
+// attackers were then never blocked). Counted: a single blocker that kills the attacker and survives (step 1); a gang
+// the rule declares (step 2b, its value gate deciding lossy gangs -- Q2 is settled by this, "a gang counts iff the
+// rule's own block plan would declare it"); a lure attacker's forced blockers that kill it; a multi-blocker chump that
+// kills (step 4, menace). NOT counted: a single block where both die (an even-or-better trade is not dying "for
+// nothing", the hold-back's rule since 5.6.1 step 4, unchanged by Q3). Reads the board as it is (the team decision
+// applies the attack triggers first).
+std::vector<int> RuleKills(const GameState& s, const std::vector<int>& atk_idx);
+// Threatened: RuleKills for `attacker` attacking alone (a reference into s.battlefield).
 bool Threatened(const GameState& s, const Permanent& attacker);
 
 // The clock projection of "every candidate attacks now, every survivor keeps attacking" (design 5.6.1, Step 4
@@ -305,10 +309,11 @@ constexpr int kClockHorizon = 4;
 ClockProjection ProjectAttack(const GameState& s, int me, const std::vector<int>& attackers);
 
 // Q10 (b), step 4 revised (USER 2026-12-02): should the gauntlet deck HOLD BACK this eligible attacker? A TEAM
-// decision, cached per board: nothing is held unless some candidate is Threatened (with the candidates' attack-
-// trigger self-pumps applied); then everything attacks if the clock projection kills by the end of NEXT turn's combat,
-// or kills within kClockHorizon combats with light attrition; otherwise the threatened candidates stay home and the
-// rest attack. False when blocking is off, attack-all is set, the defender never blocks, or the attacker always
+// decision, cached per board: nothing is held unless the rule's declaration against the whole attack kills some
+// candidate (RuleKills, with the candidates' attack-trigger self-pumps applied); then everything attacks if the clock
+// projection kills within MTG_CTRL_CLOCK_SWINGS attacking turns (default 3, Q6), or within kClockHorizon combats with
+// light attrition; otherwise the killed candidates stay home (to a fixpoint: the rule re-declared against the smaller
+// attack may kill more) and the rest attack. False when blocking is off, attack-all is set, the defender never blocks, or the attacker always
 // attacks. `ctrl_attack: hold_old` (kAttackOld) runs the superseded 2:1 rule instead (HoldBackAttackerOld).
 bool HoldBackAttacker(const GameState& s, const Permanent& attacker, const AttackOracle& oracle);
 // The superseded rule (measurement arm only): held when a legal killer exists, unless the threatened attackers

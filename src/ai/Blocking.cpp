@@ -1402,15 +1402,16 @@ namespace
 {
 thread_local int t_hold_suppress = 0;
 
-// `gated` = false: the gang half asks only "can a gang kill it at all" (no value gate) -- the monotone upper bound
-// HoldBackAttacker's pre-pump shortcut needs (see there).
-bool IsThreatenedOn(const GameState& s, const Permanent& a, bool gated = true)
+// The UPPER BOUND of the threat test (HoldBackAttacker's pre-pump shortcut): could any declaration the defender is
+// able to make kill `a` at all -- a legal blocker that kills it one-on-one and survives, a lure attacker's forced
+// gang, or ANY set of 2..kGangMaxBlockers legal blockers that kills it (BestGang ungated: no value gate). Every
+// attacker RuleKills counts satisfies one of these on the same board, and the attack-trigger self-pumps only make an
+// attacker harder to kill, so "false" here proves "never threatened" (see HoldBackAttacker).
+bool MayDieToABlock(const GameState& s, const Permanent& a)
 {
     if (Unblockable(s, a)) { return false; }
     const int defender = 1 - a.controller_index;
     const bool menace = HasMenace(a, s);
-    // LURE (CR 509.1c): every creature able to block it does -- the rule's step 0 -- so it is threatened exactly when
-    // that whole gang kills it (no value gate: the defender has no choice).
     if (HasLure(s, a) && !MaxOneBlocker(s, a))
     {
         std::vector<int> all;
@@ -1419,42 +1420,17 @@ bool IsThreatenedOn(const GameState& s, const Permanent& a, bool gated = true)
         if (all.empty() || (menace && all.size() < 2)) { return false; }
         return ResolveBlock(s, a, all).a_dies;
     }
-    const bool reflector = IsReflector(s, a);
-    struct C { int num; int value; };
-    std::vector<C> legal;
-    int aval = -1;
-    bool single_takes = false;   // RulePlan step 1 or 2 would block it with ONE creature
+    std::vector<int> legal;
     for (const Permanent& b : s.battlefield)
     {
         if (!IsPotentialBlocker(b, defender) || !CanBlock(s, b, a)) { continue; }
-        const int bval = ValueOf(s, b);
-        legal.push_back({ b.card.m_number, bval });
+        legal.push_back(b.card.m_number);
         if (menace) { continue; }   // a single blocker is illegal (CR 702.111b)
         const Duel d = OneOnOne(s, b, a);
         if (d.a_dies && !d.b_dies) { return true; }
-        if (gated && d.a_dies && !(reflector && d.b_dealt > d.stopped))
-        {
-            if (aval < 0) { aval = ValueOf(s, a); }
-            if (bval <= aval) { single_takes = true; }
-        }
     }
-    // The gang half asks what the RULE would declare against this attacker: a single even-or-better trade comes first
-    // (step 2), and a trade is not dying "for nothing" -- so a gang threatens only where no single blocker would take
-    // the attacker. (Without this, two 1/1s "threatened" a 1/1 the rule would simply trade with one-on-one: census
-    // 2026-12-03, Stuffy Doll's Nomads en-Kor held from round 2.)
-    if (single_takes || legal.size() < 2) { return false; }
-    // The rule's value order (RulePlan: stable by value over battlefield order).
-    std::stable_sort(legal.begin(), legal.end(), [](const C& x, const C& y) { return x.value < y.value; });
-    std::vector<int> cands;
-    for (const C& c : legal) { cands.push_back(c.num); }
-    const Gang g = BestGang(s, a, cands, gated);
-    // MTG_CTRL_GANG_LOSSLESS (MEASUREMENT lever, DEFAULT OFF = as built; the USER's open question 2026-12-04: "Should
-    // a gang only count as a threat when none of its blockers die?"): =1 counts the rule's gang as a threat only when
-    // it loses none of its blockers -- the gang analogue of the single killer that survives. The ungated pre-pump
-    // shortcut (gated = false) stays the upper bound either way.
-    static const bool s_lossless = EnvOn("MTG_CTRL_GANG_LOSSLESS");
-    if (gated && s_lossless) { return g.found && g.lost == 0; }
-    return g.found;
+    if (legal.size() < 2) { return false; }
+    return BestGang(s, a, legal, /*gated=*/false).found;
 }
 
 int ManaCostValue(const ManaCost& c)
@@ -1746,7 +1722,43 @@ HoldSuppress::HoldSuppress() { ++t_hold_suppress; }
 HoldSuppress::~HoldSuppress() { --t_hold_suppress; }
 bool HoldSuppressed() { return t_hold_suppress > 0; }
 
-bool Threatened(const GameState& s, const Permanent& attacker) { return IsThreatenedOn(s, attacker); }
+std::vector<int> RuleKills(const GameState& s, const std::vector<int>& atk_idx)
+{
+    std::vector<int> out;
+    if (atk_idx.empty()) { return out; }
+    const Plan plan = RulePlan(s, atk_idx);
+    for (std::size_t k = 0; k < atk_idx.size(); ++k)
+    {
+        const std::vector<int>& bl = plan.by_atk[k];
+        if (bl.empty()) { continue; }
+        const Permanent& a = s.battlefield[static_cast<std::size_t>(atk_idx[k])];
+        bool killed = false;
+        if (bl.size() == 1 && !HasLure(s, a))
+        {
+            // One blocker: a threat only when it kills and survives. A single trade (both die) is not dying "for
+            // nothing" -- the hold-back's rule since 5.6.1 step 4, kept by Q3.
+            const int bi = FindByNumber(s, bl[0]);
+            if (bi >= 0)
+            {
+                const Duel d = OneOnOne(s, s.battlefield[static_cast<std::size_t>(bi)], a);
+                killed = d.a_dies && !d.b_dies;
+            }
+        }
+        else { killed = ResolveBlock(s, a, bl).a_dies; }   // a gang the rule declares (its value gate decided), a lure
+        if (killed) { out.push_back(a.card.m_number); }
+    }
+    return out;
+}
+
+bool Threatened(const GameState& s, const Permanent& attacker)
+{
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        if (&s.battlefield[static_cast<std::size_t>(i)] != &attacker) { continue; }
+        return !RuleKills(s, { i }).empty();
+    }
+    return false;
+}
 
 ClockProjection ProjectAttack(const GameState& s, int me, const std::vector<int>& attackers)
 {
@@ -1780,19 +1792,28 @@ std::vector<int> TeamHeld(const GameState& s, int me, const AttackOracle& oracle
         std::vector<int> atk_idx = cand_idx;
         std::vector<int> eoc;
         ApplyAttackTriggers(g, me, atk_idx, &eoc);
+        // THREATENED (Q3, USER defaults 2026-12-04): the candidates the defender's ONE RulePlan declaration against
+        // this whole projected attack kills. A blocker is spent once, so a pool of k blockers no longer threatens
+        // every attacker it could kill one at a time (the old per-attacker test: 35 of Stuffy's 73 threatened
+        // attackers went unblocked when they came in).
         std::vector<int> threatened;
-        for (int i : cand_idx)
         {
-            const Permanent& p = g.battlefield[static_cast<std::size_t>(i)];
-            if (std::find(forced.begin(), forced.end(), p.card.m_number) != forced.end()) { continue; }
-            if (IsThreatenedOn(g, p)) { threatened.push_back(p.card.m_number); }
+            const std::vector<int> kills = RuleKills(g, atk_idx);
+            for (int i : cand_idx)
+            {
+                const int num = g.battlefield[static_cast<std::size_t>(i)].card.m_number;
+                if (std::find(forced.begin(), forced.end(), num) != forced.end()) { continue; }
+                if (std::find(kills.begin(), kills.end(), num) != kills.end()) { threatened.push_back(num); }
+            }
         }
         if (!threatened.empty())
         {
             GameState g0 = g;
-            // MTG_CTRL_CLOCK_SWINGS (measurement lever for the validation sweep, default 2 = the USER's "2 turns"):
-            // how many attacking turns may the kill take regardless of attrition (the horizon grows to match).
-            static const int s_swings = EnvInt("MTG_CTRL_CLOCK_SWINGS", 2);
+            // MTG_CTRL_CLOCK_SWINGS: how many attacking turns the kill may take regardless of attrition (the horizon
+            // grows to match). Default 3 (Q6 of the USER defaults 2026-12-04: the validation sweep's measured
+            // recommendation; the USER's "more than 2 turns usually" read as a typical bound, which 3 swings still
+            // bounds). Was 2 through v4.
+            static const int s_swings = EnvInt("MTG_CTRL_CLOCK_SWINGS", 3);
             const ClockProjection pr = ProjectFrom(g, me, NumbersOf(g, atk_idx), /*triggered=*/true, eoc,
                                                    std::max(kClockHorizon, s_swings));
             const bool pays = pr.kill >= 0 && (pr.kill <= s_swings - 1 || pr.light);
@@ -1816,11 +1837,12 @@ std::vector<int> TeamHeld(const GameState& s, int me, const AttackOracle& oracle
                     std::vector<int> ridx = rest;
                     ApplyAttackTriggers(g2, me, ridx, nullptr);
                     bool grew = false;
+                    const std::vector<int> kills = RuleKills(g2, ridx);   // the rule's declaration vs the smaller attack
                     for (int i : rest)
                     {
-                        const Permanent& p = g2.battlefield[static_cast<std::size_t>(i)];
-                        if (std::find(forced.begin(), forced.end(), p.card.m_number) != forced.end()) { continue; }
-                        if (IsThreatenedOn(g2, p)) { held.push_back(p.card.m_number); grew = true; }
+                        const int num = g2.battlefield[static_cast<std::size_t>(i)].card.m_number;
+                        if (std::find(forced.begin(), forced.end(), num) != forced.end()) { continue; }
+                        if (std::find(kills.begin(), kills.end(), num) != kills.end()) { held.push_back(num); grew = true; }
                     }
                     if (!grew) { break; }
                 }
@@ -1866,7 +1888,7 @@ bool HoldBackAttacker(const GameState& s, const Permanent& attacker, const Attac
     // common case, no projection). The gang half is asked UNGATED here: the value gate is not monotone in a pump (+1
     // power raises the attacker's value without killing one more blocker), so the gated answer could flip to
     // threatened after the pumps; "a gang can kill it at all" cannot.
-    if (!IsThreatenedOn(s, attacker, /*gated=*/false)) { return false; }
+    if (!MayDieToABlock(s, attacker)) { return false; }
     const std::vector<int> held = TeamHeld(s, attacker.controller_index, oracle);
     return std::find(held.begin(), held.end(), attacker.card.m_number) != held.end();
 }
@@ -1884,11 +1906,12 @@ std::vector<int> RealGameAttackDeclaration(const GameState& s, const std::vector
     }
     long long rule_mask = 0, threat_mask = 0;
     std::vector<std::string> cdesc;
+    const std::vector<int> kills = RuleKills(s, cands);   // the threat test (Q3): the rule's one declaration vs them all
     for (std::size_t c = 0; c < cands.size(); ++c)
     {
         const Permanent& p = s.battlefield[static_cast<std::size_t>(cands[c])];
         const bool declared = std::find(declared_idx.begin(), declared_idx.end(), cands[c]) != declared_idx.end();
-        const bool thr = IsThreatenedOn(s, p) || !declared;
+        const bool thr = std::find(kills.begin(), kills.end(), p.card.m_number) != kills.end() || !declared;
         if (c < 62)
         {
             if (!declared) { rule_mask |= 1LL << c; }

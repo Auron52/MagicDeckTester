@@ -1880,3 +1880,78 @@ TEST_CASE("ctrl_block audit: Knight Exemplar's indestructible, Iroas's preventio
     CHECK(CbFind(m, 201) == nullptr);
     CHECK(CbFind(m, 101) == nullptr);
 }
+
+// ============================================================================================================
+// v5 (USER defaults 2026-12-04): Q3 -- the threat test is the rule's ONE declaration against the whole projected
+// attack (RuleKills); Q6 -- the clock may take 3 attacking turns regardless of attrition.
+// ============================================================================================================
+TEST_CASE("ctrl_block v5 Q3: one blocker threatens one attacker, not every attacker it could kill alone")
+{
+    GameState s = CbFresh(kCbRule);
+    const int a = CbCreature(s, "2/2 a", 2, 2, 101, 0);
+    const int b = CbCreature(s, "2/2 b", 2, 2, 102, 0);
+    CbCreature(s, "3/3 x", 3, 3, 201, 1);
+    CHECK(ctrlblock::Threatened(s, s.battlefield[static_cast<std::size_t>(a)]));   // alone, each is killed
+    CHECK(ctrlblock::Threatened(s, s.battlefield[static_cast<std::size_t>(b)]));
+    CHECK(ctrlblock::RuleKills(s, { a, b }).size() == 1);                            // together, the 3/3 kills one
+    // Holding the killed one leaves the other attacking into the same 3/3, which kills it: the fixpoint holds both.
+    CHECK(CbHold(s, a));
+    CHECK(CbHold(s, b));
+}
+
+TEST_CASE("ctrl_block v5 Q3: a gang the rule never forms (its blockers trade elsewhere) threatens nothing")
+{
+    // A 3/3 and a 2/2 into two 2/2s. Alone, the 3/3 meets a qualifying gang (both 2/2s deal 4 and kill it; it kills
+    // one of them: 4 lost <= 6), so the old per-attacker test called it threatened. The rule's declaration trades a
+    // 2/2 with the 2/2 attacker first (step 2), so one blocker is left and no gang forms.
+    GameState s = CbFresh(kCbRule);
+    const int x = CbCreature(s, "3/3 x", 3, 3, 101, 0);
+    const int y = CbCreature(s, "2/2 y", 2, 2, 102, 0);
+    CbCreature(s, "2/2 p", 2, 2, 201, 1);
+    CbCreature(s, "2/2 q", 2, 2, 202, 1);
+    CHECK(ctrlblock::Threatened(s, s.battlefield[static_cast<std::size_t>(x)]));     // alone: the gang kills it
+    const ctrlblock::Plan p = ctrlblock::RulePlan(s, { x, y });
+    CHECK(p.by_atk[0].empty());                                                      // no gang on the 3/3
+    CHECK(p.by_atk[1].size() == 1);                                                  // the 2/2 is traded with
+    CHECK(ctrlblock::RuleKills(s, { x, y }).empty());                                // a trade is not "for nothing"
+    CHECK_FALSE(CbHold(s, x));
+    CHECK_FALSE(CbHold(s, y));
+}
+
+TEST_CASE("ctrl_block v5 Q3: a lossy gang the rule declares counts (Q2 superseded); a single trade does not")
+{
+    GameState s = CbFresh(kCbRule);
+    const int a = CbCreature(s, "3/3", 3, 3, 101, 0);   // value 6
+    CbCreature(s, "1/1 a", 1, 1, 201, 1);
+    CbCreature(s, "1/1 b", 1, 1, 202, 1);
+    CbCreature(s, "1/1 c", 1, 1, 203, 1);
+    REQUIRE(ctrlblock::RulePlan(s, { a }).by_atk[0].size() == 3);                     // all three die (6 <= 6)
+    CHECK(ctrlblock::RuleKills(s, { a }) == std::vector<int>{ 101 });
+    GameState t = CbFresh(kCbRule);
+    const int b = CbCreature(t, "2/2", 2, 2, 101, 0);
+    CbCreature(t, "2/2 blk", 2, 2, 201, 1);
+    CHECK(ctrlblock::RulePlan(t, { b }).by_atk[0].size() == 1);
+    CHECK(ctrlblock::RuleKills(t, { b }).empty());
+}
+
+TEST_CASE("ctrl_block v5 Q6: a kill on the third swing attacks despite heavy attrition; one more life holds")
+{
+    // Seven 2/2s into two 3/3 killers: 10 through, then 6, then 2 (two die per combat). At 18 life the kill is the
+    // third swing (combat 2) with the second combat losing 2 of 5 (heavy): Q6's 3 swings attack (2 swings held).
+    GameState s = CbFresh(kCbRule);
+    const int a = CbCreature(s, "2/2 a", 2, 2, 101, 0);
+    for (int i = 1; i < 7; ++i) { CbCreature(s, "2/2 " + std::to_string(i), 2, 2, 101 + i, 0); }
+    CbCreature(s, "3/3 x", 3, 3, 201, 1);
+    CbCreature(s, "3/3 y", 3, 3, 202, 1);
+    s.players[1].life = 18;
+    const ctrlblock::ClockProjection pr = ctrlblock::ProjectAttack(s, 0, { 101, 102, 103, 104, 105, 106, 107 });
+    REQUIRE(pr.through.size() >= 3);
+    CHECK(pr.through[0] == 10);
+    CHECK(pr.through[1] == 6);
+    CHECK(pr.kill == 2);
+    CHECK_FALSE(pr.light);
+    CHECK_FALSE(CbHold(s, a));
+    GameState t = s;
+    t.players[1].life = 19;   // 18 is all three swings get through; the fourth meets two killers with one attacker
+    CHECK(CbHold(t, a));
+}

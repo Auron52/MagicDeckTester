@@ -1174,7 +1174,8 @@ on"), `best` = the earliest kill any arm found (the greedy sweep can miss a line
 * Grind (the attacker sends a threatened creature 3+ rounds in a row): old 7 of 384, **new 3**, all 38, clair 4.
 * Cost: wave-0 cpu new 266 s vs old 284 s vs none 256 s over the 384 games (the projection is cheap; games end sooner).
 * `MTG_CTRL_CLOCK_SWINGS` (kill within N attacking turns regardless of attrition): 2 (default, the USER's number)
-  6.318; 3 or 4: 6.302 (6 cells better, 0 worse); 8: 6.312 (6 better, 3 worse). **USER question, default kept at 2.**
+  6.318; 3 or 4: 6.302 (6 cells better, 0 worse); 8: 6.312 (6 better, 3 worse). **Default 3 from v5** (Q6 of the
+  USER defaults 2026-12-04, `logs/control-mode/defaults-2026-12-04.md`); 2 through v4.
 * Where `new` is still > 1 round behind `best` (4 of 384), root causes: Minotaur gi 35 (a 5-swing clock that keeps a
   survivor connecting -- held forever, unwon; swings 8 fixes it but costs 3 other cells); Merfolk gi 10 (the win needs
   Tide Shaper's KICKED ETB turning our land into an Island for Lord of Atlantis's islandwalk: evasion from HAND, which
@@ -1274,10 +1275,30 @@ Giving, Stuffy Doll) and no EE arm is re-run for it.
     35 of 73 threatened-but-attacking attackers then went unblocked, v4 7 of 8; Stompy 106 of 322, v4 47 of 211).
     Owed: implement the Q3 threat test (one RulePlan declaration per projected attack) on the control-mode branch;
     the lossless lever is then dead and is deleted with it.
-  * **Owed, same premise as rampage** (pre-existing; single blocks already reach them): Umbra armor (Accomplished
-    Alchemist Crab Umbra; Auras Hyena / Lion / Spider Umbra; Bruna Indrik Umbra), Regenerate (Ezuri, Krosan Warchief,
-    Golgari Grave-Troll, Deathbellow Raider, Dimir House Guard) and Fear (Dimir House Guard, Shriekmaw: block
-    legality) are modelled as inert because the opponent never blocks, which ctrl_block makes false.
+  * **Same premise as rampage, FIXED by the keyword audit** (`e96d6708d`, `logs/control-mode/ctrl-keyword-audit.md`):
+    Umbra armor (Accomplished Alchemist Crab Umbra; Auras Hyena / Lion / Spider Umbra; Bruna Indrik Umbra),
+    Regenerate (Ezuri, Krosan Warchief, Golgari Grave-Troll, Deathbellow Raider; Dimir House Guard's
+    sacrifice-a-creature shield is never bought, a disclosed assumption) and Fear (Dimir House Guard, Shriekmaw) are
+    read by `CanBlock` / `SaveFromCombatDeath` / `RegenerationFor` in both the projection and the real combat, with
+    unit cases "ctrl_block audit: ...". The audit's remaining C-owed rows are blocker REMOVAL the gauntlet does not
+    aim at the defender's creatures (its table), not combat keywords.
+* **v5 (2026-12-05, `feature/control-mode`): Q3 implemented, the lossless lever deleted, Q6 = 3 swings.**
+  * `ctrlblock::RuleKills(s, atk_idx)`: the attackers the defender's ONE `RulePlan` declaration against the whole
+    projected attack kills. `TeamHeld` takes its threatened set from it (on the board after the attack triggers, every
+    candidate and forced attacker in the declaration), its fixpoint re-declares against the smaller attack, and the
+    real game's `[ctrl-inject]` attack line's threat mask is the same test. Counted: a single blocker that kills and
+    survives, a gang the rule declares (lossy or not: its value gate decides), a lure attacker's forced blockers that
+    kill it, a menace chump pair that kills. **Not counted, a disclosed default: a single block in which both die**
+    (an even-or-better trade is not dying "for nothing", the hold-back's rule since step 4; Q3 did not mention trades,
+    so it stays). `Threatened(s, a)` is `RuleKills` with `a` attacking alone; `HoldBackAttacker`'s pre-pump shortcut is
+    `MayDieToABlock` (the ungated upper bound, unchanged).
+  * What it changes: the fixpoint already held "everything the blockers would kill one at a time", so the final held
+    set moves only where the rule's declaration kills a different SET than the per-attacker test said: a gang the rule
+    never forms because its blockers trade elsewhere (no longer a threat), a gang that only forms beside other
+    attackers (now a threat), and the diagnostic threat mask (the over-count the census read). Unit cases
+    "ctrl_block v5 Q3: ...".
+  * `MTG_CTRL_GANG_LOSSLESS` is deleted (delete, don't lever): Q2 is settled by the declaration.
+  * `MTG_CTRL_CLOCK_SWINGS` default 3 (unit case "ctrl_block v5 Q6: ...").
 
 ### 5.7 Counters in goldfish decks: Remand (tempo) and Memory Lapse (control) (USER example, 2026-11-27)
 
