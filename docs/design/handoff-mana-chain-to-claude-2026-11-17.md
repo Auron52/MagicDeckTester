@@ -42,6 +42,14 @@ known FAIL lines byte-identical to the pre-transfer gate and zero new.
 All seven moved tail jobs matched their migrated avg/play digests exactly.
 The pooled game batch took **20m22s**, compared with **20m25s** before the
 transfer. Log: `build/scratch/wf-needle-smoke-trim-both.out`.
+At queue head, the branch rebased over shared `750dfa769`; the one
+`regression_gt.txt` conflict was only header comments, resolved by keeping
+the newer shared header and the exact split note. **1607** ground-truth
+logs remain consistent. The targeted Release build (`mtg`, `mtg-analyze`,
+`mtg-regression-test`) and **123/123** small unit cases passed; standalone
+Release smoke passed **275/275** with a **7m58s** game batch, alongside
+**698/698** scenarios. The reference safety scan passed **346** worktrees.
+Logs: `build/scratch/wf-needle-{release-build,unit,queue-smoke,reference-scan}.out`.
 
 **Fresh post-oracle-cover Worldfire block (2026-12-04):**
 The queue-head source `src` tree is

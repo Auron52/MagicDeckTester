@@ -90,11 +90,21 @@ time, versus **3.4 worker-hours** for the previous matrix. The earlier
 standalone **8m45s** figure used Release, so the wall figures are useful
 for scheduling but are not a same-binary A/B attribution. The final
 matrix log is `build/scratch/smoke-trim-final.out`.
+
 The follow-up pooled `--both` gate took **20m22s** of game batch wall,
 versus **20m25s** before the transfer; all seven moved tail jobs matched
 their old per-game baseline, and the 22 known full-regression failures
 were byte-identical. The full-tier unit target took **10s**, with no
 `mtg-test` build. Log: `build/scratch/wf-needle-smoke-trim-both.out`.
+
+On the rebased queue-head source, standalone Release smoke passed **275/275**
+with a **7m58s** game batch while the **346-worktree** reference safety
+scan ran concurrently. The earlier Release smoke batch was **8m30s** on
+a different shared source without the concurrent scan, so these are
+scheduling observations rather than a controlled A/B. The target-limited
+Release build and **123/123** small unit tests passed; only
+`mtg-regression-test` was built. Queue logs:
+`build/scratch/wf-needle-{queue-smoke,reference-scan,release-build,unit}.out`.
 
 ## Historical slow-machine comparison
 
