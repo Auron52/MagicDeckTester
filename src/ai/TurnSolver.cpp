@@ -40494,6 +40494,11 @@ static bool WfOvermasterBeforePonderOrderOn()
     static const bool on = EnvOn("MTG_WF_OVERMASTER_BEFORE_PONDER_ORDER", true); // DEFAULT ON; =0 removes the reverse sibling
     return on;
 }
+static bool WfOvermasterBeforePonderBloomOrderOn()
+{
+    static const bool on = EnvOn("MTG_WF_OVERMASTER_BEFORE_PONDER_BLOOM_ORDER", true); // DEFAULT ON; =0 removes this Bloom sibling
+    return on;
+}
 static bool WfPonderBrainstormTutorOrderOn()
 {
     static const bool on = EnvOn("MTG_WF_PONDER_BRAINSTORM_TUTOR_ORDER", true); // DEFAULT ON; =0 removes this sibling
@@ -96536,20 +96541,23 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             TutorBeforeCantripVariant(tutor_variant->actions);
         }
         std::optional<TurnSolver::Plan> ponder_overmaster_variant;
-        if (WfPonderOvermasterOrderOn() && g_searched_play && !HumanPlayActive()
+        if ((WfPonderOvermasterOrderOn() || WfOvermasterBeforePonderBloomOrderOn())
+            && g_searched_play && !HumanPlayActive()
             && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0 && plan.actions.size() == 2
             && plan.actions[0].kind == Action::Kind::CastFromHand
             && plan.actions[1].kind == Action::Kind::CastFromHand)
         {
-            const bool normal = plan.actions[0].card_name == "Overmaster"
+            const bool normal = WfPonderOvermasterOrderOn()
+                && plan.actions[0].card_name == "Overmaster"
                 && plan.actions[1].card_name == "Ponder";
             bool reverse = false;
-            if (WfOvermasterBeforePonderOrderOn() && plan.land_to_play.empty()
+            if ((WfOvermasterBeforePonderOrderOn() || WfOvermasterBeforePonderBloomOrderOn())
+                && plan.land_to_play.empty()
                 && plan.actions[0].card_name == "Ponder"
                 && plan.actions[1].card_name == "Overmaster")
             {
                 int ready_sources = 0;
-                bool vents = false, bazaar = false, mistrise = false;
+                bool vents = false, bazaar = false, mistrise = false, bloom = false;
                 for (const Permanent& q : state.battlefield)
                 {
                     if (q.controller_index != state.active_player_index || q.tapped || q.def_absent) { continue; }
@@ -96557,17 +96565,27 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                     vents |= q.card.m_name == "Steam Vents";
                     bazaar |= q.card.m_name == "Mercadian Bazaar" && q.storage_counters > 0;
                     mistrise |= q.card.m_name == "Mistrise Village";
+                    bloom |= q.card.m_name == "Lotus Bloom";
                 }
                 bool song = false, feat = false, worldfire = false, brainstorm = false;
+                int songs = 0, feats = 0;
                 for (const Card& c : state.players[state.active_player_index].hand)
                 {
                     song |= c.m_name == "Seething Song";
                     feat |= c.m_name == "Irencrag Feat";
+                    songs += c.m_name == "Seething Song";
+                    feats += c.m_name == "Irencrag Feat";
                     worldfire |= c.m_name == "Worldfire";
                     brainstorm |= c.m_name == "Brainstorm";
                 }
-                reverse = ready_sources == 3 && vents && bazaar && mistrise
+                const bool old_shape = WfOvermasterBeforePonderOrderOn()
+                    && ready_sources == 3 && vents && bazaar && mistrise
                     && song && feat && worldfire && brainstorm;
+                // Worldfire 30237893 T4 needs Overmaster first with a ready
+                // Bloom and Vents to keep both later Song/Feat casts.
+                const bool bloom_shape = WfOvermasterBeforePonderBloomOrderOn()
+                    && ready_sources == 2 && vents && bloom && songs >= 2 && feats >= 2;
+                reverse = old_shape || bloom_shape;
             }
             if (normal || reverse)
             {
