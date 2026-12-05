@@ -251,7 +251,7 @@ struct Job
         int              fov_window_turns = duel::kFovTurnsDefault;   // "fov_window_turns" (the FoV window forecast)
         bool             a_develop_alt = true, b_develop_alt = true;   // "develop_alt" / "a_" / "b_" (default on)
         bool             a_pitch_res = false, b_pitch_res = false;     // "pitch_res" / "a_" / "b_" (default off)
-        bool             a_fov_race = false, b_fov_race = false;       // "fov_ties" race / full / "a_" / "b_"
+        bool             a_fov_race = true, b_fov_race = true;         // "fov_ties" race (default) / full / "a_" / "b_"
         int              a_fetch = 3, b_fetch = 3;   // "ruled" | "searched" | "top1" | "basic"
         int              a_ee_tutor = 0, b_ee_tutor = 0;   // "off" | "after" | "ahead" (WP14a)
         bool             a_ee_cast = false, b_ee_cast = false;   // "generic" | "draft" (WP14a)
@@ -1248,7 +1248,7 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         two("develop", "on", "off", "on", ds.a_develop, ds.b_develop);
         two("develop_alt", "on", "off", "on", ds.a_develop_alt, ds.b_develop_alt);
         two("pitch_res", "on", "off", "off", ds.a_pitch_res, ds.b_pitch_res);
-        two("fov_ties", "race", "full", "full", ds.a_fov_race, ds.b_fov_race);
+        two("fov_ties", "race", "full", "race", ds.a_fov_race, ds.b_fov_race);
         {
             // DUEL PROVIDER (duel-provider.md B.1 / B.3; WP11): each side's duel class, constructed with the OPPONENT
             // PROFILE derived from the other side's decklist. Side A's goldfish provider honours MTG_PROVIDER_DECK (the
