@@ -675,3 +675,8 @@ only conflict was the HeuristicArm slot list (both slot sets kept). Old tips: `b
   work), that work starts once the USER's Keep Mana references are in; the viewer is up from the primary checkout.
   USER, same exchange: *"We don't need to optimize mulligans. That is what the mulligan profile does."* (The keep table
   later replaces the pre-keep-table bottom trials, so the mulligan path is not an optimization target.)
+  USER clarification, verbatim: *"Or rather than optimize to reduce its cost by making it weaker."* / *"So, to be clear
+  reducing its cost by reducing the cost of search is a great thing, because it helps everywhere. What I don't want to
+  do are changes that only impact the performance before the mulligan profile. That is what I consider cheating the
+  gate."* => the route under the gate is a general search-cost reduction (sound collapses of wasted branching,
+  per-node cost) found on Keep Mana's decisions; the base tree is 3.02-3.09x.
