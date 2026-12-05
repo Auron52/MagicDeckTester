@@ -16646,6 +16646,19 @@ bool manaoracle::ScriptedPay(GameState& state, const ManaCost& cost_in, bool for
                              ManaPool* available, bool honor_legacy_cco)
 {
     Hook& h = *t_hook;
+    // A scripted tap bypasses TapForCostSharedCore's ordinary post-payment
+    // settlement. On a PlanExact turn it must put back the same unspent
+    // storage counters after the float-only drain. Snapshot before tapping,
+    // when the provider chooses this turn's activation amount.
+    static const bool s_storage_exact = EnvOn("MTG_ORACLE_STORAGE_PLAN_EXACT", true);
+    auto storage_before = [&]() -> std::vector<std::pair<int, int>>
+    {
+        if (!s_storage_exact) { return {}; }
+        std::vector<std::pair<int, int>> before =
+            StorageChargedBefore(state.battlefield, state.active_player_index);
+        if (before.empty() || !StorageAmountExact(state)) { return {}; }
+        return before;
+    };
     if (h.ended && !h.safe) { return false; }   // (a SAFE hook is never ended: it gives up instead -- see below)
     // SAFE (RealPayScope, the real board -- ManaOracle.h): the script's entry only while it fits; else the board
     // is put back and the engine pays, this time and every time after.
@@ -16675,6 +16688,7 @@ bool manaoracle::ScriptedPay(GameState& state, const ManaCost& cost_in, bool for
         h.pay_steps.push_back(t_seq_step);
         if (opt.engine) { return engine_pay(); }
         if (opt.fail || opt.what != cost_in.ToString()) { h.abandoned = true; return engine_pay(); }
+        const auto st_before = storage_before();
         // The board as this payment found it, to put back if the entry does not pay. A scripted tap may
         // SACRIFICE (a sac land's crack, a Treasure: ApplyHumanPreTap's SacAction route), which is a zone
         // change PayRefineSnap's field restore cannot undo -- it once demanded an unchanged battlefield, so a
@@ -16717,6 +16731,8 @@ bool manaoracle::ScriptedPay(GameState& state, const ManaCost& cost_in, bool for
         // Tamanoa / Dina / Vito triggers missing until an unrelated later flush.
         if (ok)
         {
+            if (!st_before.empty())
+            { StorageTrimToBill(state, st_before, StorageLineRestAfter(cost_in)); }
             if (state.dmg_events_armed) { dmgev::FlushDamageEvents(state); }
             return true;
         }
@@ -16776,6 +16792,7 @@ bool manaoracle::ScriptedPay(GameState& state, const ManaCost& cost_in, bool for
     if (opt.fail) { return false; }   // the oracle found no payment here: dropped, as the engine drops it
     // A NON-MANA TAP CHOICE entry (OracleTapChoice) is never a payment: the script is out of step with the apply.
     if (opt.what == kTapChoiceWhat) { h.ended = true; h.tap_error = "a payment met a tap-choice script entry"; return false; }
+    const auto st_before = storage_before();
     const bool eats_pin = OracleOptionConsumesEarlyCrackPin(state, opt.taps);
     for (std::size_t i = 0; i < opt.taps.size(); ++i)
     {
@@ -16821,6 +16838,8 @@ bool manaoracle::ScriptedPay(GameState& state, const ManaCost& cost_in, bool for
     f.colorless += st.colorless;
     state.floating_haste_c += opt.stash_haste;
     if (!ok) { h.ended = true; h.tap_error = "scripted payment did not pay " + cost_in.ToString(); return false; }
+    if (!st_before.empty())
+    { StorageTrimToBill(state, st_before, StorageLineRestAfter(cost_in)); }
     if (state.dmg_events_armed) { dmgev::FlushDamageEvents(state); }
     return true;
 }
