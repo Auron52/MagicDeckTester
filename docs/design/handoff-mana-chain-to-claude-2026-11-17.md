@@ -23,7 +23,47 @@ The narrow Skerry order source is commit `602bb5e4c`. Same-binary
 Release seed `30228122` T4 moved **2→0 APPLY-DROP-ORDER**; setting
 `MTG_WF_PONDER_BEFORE_BRAINSTORM_SKERRY_ORDER=0` restores both.
 Logs: `build/scratch/wf-skerry-order-{off,on}.out`. Source-matched PGO
-and fitted/holdout scans are next.
+`41d98ecd71ab373a47ba179e2011dad509872302` built. Same-binary
+fitted games **226000–230999** moved **43→41** counted misses: exactly
+the two `30228122` APPLY-DROP-ORDER records removed, zero added
+signatures, zero gaps, and byte-identical shipped play in both arms.
+Reports:
+`logs/mana_oracle/codex-wf-skerry-order-fit-{off,on}-20261205/report.md`.
+Same-binary holdout **221000–225999** stayed **63→63** with identical
+counted signatures, zero gaps, and byte-identical shipped play.
+Reports:
+`logs/mana_oracle/codex-wf-skerry-order-holdout-{off,on}-20261205/report.md`.
+The first source-matched PGO pooled gate finished **723 jobs / 200592
+games** in **20m10s** of batch wall: smoke **275/275**, scenarios
+**700/700**, strict replay **1042** references with zero drift/gap or
+contract failures, regression **426 passed, 22 known FAIL, zero new**.
+`test/check_gt_logs.py` found **1607** consistent logs. One known FAIL
+line, `merfolkturns_regression_d3_s2002`, changed its same-score digest.
+The new `|wf-bp:PB` signature had applied to other decks' searched
+Ponder > Brainstorm plans. Follow-up commit `b1000c488` pins that
+signature to a marker set only on the Worldfire Skerry sibling; the
+marker is keyed in PlanDomCensus's Xaxes and its Plan-size assertion.
+Target-limited Release build passed. Exact Worldfire seed retained
+**2→0** off/on; targeted `merfolkturns` Release `--both` returned the
+prior `d3_s2002` digest `bfbec81de533b50e`, with **9 jobs / 2506
+games**, smoke **3/3**, regression **3 passed, 3 known FAIL, zero new**,
+and **700/700** scenarios. Logs:
+`build/scratch/wf-skerry-marker-{release-build,exact-off,exact-on,merfolkturns}.out`.
+Source-matched PGO `d6dbf639124e8ae9ee8e4b792ac73d08d386e115`
+rebuilt. Repeated fitted games **226000–230999** remained **43→41**:
+exactly the same two target order flags removed, zero added signatures,
+zero gaps, and byte-identical shipped play in both arms. Reports:
+`logs/mana_oracle/codex-wf-skerry-marker-fit-{off,on}-20261205/report.md`.
+Corrected holdout **221000–225999** stayed **63→63** with identical
+counted signatures, zero gaps, and byte-identical shipped play.
+Reports:
+`logs/mana_oracle/codex-wf-skerry-marker-holdout-{off,on}-20261205/report.md`.
+The corrected pooled gate is running at
+`build/scratch/wf-skerry-marker-both.out`; after it passes, do the
+queue-head rebase, Release build, standalone smoke, GT and reference
+checks, then land. Windows CI run `47492702574` for the previously
+landed Worldfire commit passed. First pooled log:
+`build/scratch/wf-skerry-order-both.out`.
 
 **Fresh post-Ponder/Rift Worldfire block (2026-12-05):**
 The landed source-matched PGO `src` tree is
