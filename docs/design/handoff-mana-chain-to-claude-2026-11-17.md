@@ -1,5 +1,30 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh post-Preordain/Brainstorm Worldfire block (2026-12-05):**
+The Preordain > Brainstorm order change landed on shared as
+`7ee7ec156` at 07:10 UTC. Source-matched PGO tree
+`cc3637aeea3e374c1a40ab5117c11f1ad1606bba` ran official games
+**226000–230999**: **43** issues, **38 APPLY-DROP** and **5
+APPLY-DROP-ORDER**, zero ORACLE-GAP, caps, or counted unmodeled.
+Oracle-on/off shipped play was byte-identical. This is a fresh seed
+block, not a count comparison with the previous 65. Report:
+`logs/mana_clean/codex-worldfire-post-prebrain-20261205/report.md`;
+ledger: `test/mana_clean.json`; next official block **231000–235999**.
+Seed `30228122` T4 has two order flags on Brainstorm > Ponder,
+with and without suspend:Lotus Bloom. The oracle pays Ponder >
+Brainstorm and then the later Seething Song on the ready Island,
+Mountain, Skerry board. Exact Release replay is
+`build/scratch/wf-next-30228122.out` (2 APPLY-DROP-ORDER). A narrow
+default-on searched-order sibling under
+`MTG_WF_PONDER_BEFORE_BRAINSTORM_SKERRY_ORDER` is being tested.
+Windows CI for the earlier shared successor `f1cce57dd` passed at
+about 07:25 UTC. The `7ee7ec156` run `47492702574` then started.
+The narrow Skerry order source is commit `602bb5e4c`. Same-binary
+Release seed `30228122` T4 moved **2→0 APPLY-DROP-ORDER**; setting
+`MTG_WF_PONDER_BEFORE_BRAINSTORM_SKERRY_ORDER=0` restores both.
+Logs: `build/scratch/wf-skerry-order-{off,on}.out`. Source-matched PGO
+and fitted/holdout scans are next.
+
 **Fresh post-Ponder/Rift Worldfire block (2026-12-05):**
 The landed source-matched PGO `src` tree is
 `bc4f8f6aaa9df2e054548dddda4620dabfba41d8`. Official games

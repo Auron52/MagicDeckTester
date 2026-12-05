@@ -106,6 +106,13 @@ Release build and **123/123** small unit tests passed; only
 `mtg-regression-test` was built. Queue logs:
 `build/scratch/wf-needle-{queue-smoke,reference-scan,release-build,unit}.out`.
 
+The next Worldfire queue-head standalone Release smoke passed the same
+**275/275** jobs and **700/700** scenarios with an **8m08s** game batch,
+zero changed game configs, and no lost game groups. Its target-limited
+Release build covered `mtg`, `mtg-analyze`, and the six-source
+`mtg-regression-test`; it did not build `mtg-test`. Logs:
+`build/scratch/wf-prebrain-queue-{release-build,smoke}.out`.
+
 A later queue-head Release `--both` gate on the rebased Worldfire
 Ponder/Rift source completed **723 jobs / 200592 games** in **28m55s** of
 game batch wall. Smoke passed **275/275**, scenarios **700/700**, strict
