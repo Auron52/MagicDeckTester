@@ -524,7 +524,7 @@ void AttachProfile(GameState& st, const MulliganProfile& p)
 }
 
 std::shared_ptr<const MullEntry> ComputeMulligan(const SideConfig& c, int gi, int force_play, int max_turns,
-                                                 long long abandon_units)
+                                                 long long abandon_units, const std::string* trace_id = nullptr)
 {
     auto e = std::make_shared<MullEntry>();
     PooledThread m;   // fresh (pool off) or reused with its per-game caches cleared by HandleMulligan (pool on)
@@ -540,8 +540,9 @@ std::shared_ptr<const MullEntry> ComputeMulligan(const SideConfig& c, int gi, in
             AIEngine ai(*c.profile, c.depth, c.budget_ms);
             ai.SetSearchPostCombat(c.second_main);
             GameEngine eng(ai);
-            GameLogger lg{ /*digest_only=*/true };
-            lg.StartGame(std::string(), sgi, std::string(), c.seed, {});
+            // A traced duel's mulligan is logged in full (its trace shows the mulligan); the digest is the same.
+            GameLogger lg{ /*digest_only=*/trace_id == nullptr };
+            lg.StartGame(std::string(), sgi, trace_id != nullptr ? *trace_id : std::string(), c.seed, {});
             eng.SetLogger(&lg);
             gamework::Begin(abandon_units);
             eng.BeginDuelGame(st, max_turns);
@@ -824,7 +825,20 @@ DuelResult RunDuel(const DuelConfig& cfg)
         const TrickList& other_tricks = (&x == &A) ? B.tricks : A.tricks;
         std::shared_ptr<const MullEntry> e;
         long long computed_cpu = 0;
-        if (!c.share_key.empty() && cfg.trace_dir.empty())
+        if (!c.share_key.empty() && !cfg.trace_dir.empty())
+        {
+            // TRACED: the mulligan is computed on a helper thread exactly as an untraced duel's (with a full logger,
+            // never cached), so a traced replay plays the SAME game as the batch run it replays. It used to run on the
+            // side's own thread (the first slice's route), which left that thread in a different state from the batch
+            // route's (warm per-game caches from the bottoming playouts, the mulligan's own GameEngine): 1 of 24 exp5
+            // develop replays (RD antilife e008) played a different game under --game-trace-dir (eleventh duel agent,
+            // 2026-12-05; the batch route itself reproduced the exp5 digest alone, after its R0 twin, and with log on).
+            const std::string tid = std::string(cfg.job) + ":" + c.name;
+            e = ComputeMulligan(c, gi, force_play, cfg.max_turns, cfg.abandon_units, &tid);
+            computed_cpu = e->cpu_us;
+            x.mull = 1;
+        }
+        else if (!c.share_key.empty())
         {
             const std::string key = c.share_key + "|play=" + std::to_string(force_play);
             {
@@ -878,6 +892,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             }
             // After the mulligan (its bottoming playouts are goldfish games): the duel's own switches.
             duelhook::t_land_life = c.land_life;
+            duelhook::t_land_free_first = c.land_free_first;
             duelhook::t_vexing_defender = c.vexing_defender;
             x.setup_cpu_us = ThisThreadCpuUs() + computed_cpu;
             x.mull_cpu_us = computed_cpu;
@@ -905,6 +920,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             x.dev_alt_used = t_lookahead.dev_alt_used;
             duelhook::t_opp_combat = nullptr;
             duelhook::t_land_life = false;
+            duelhook::t_land_free_first = false;
             duelhook::t_vexing_defender = false;
             t_lookahead = LookaheadCfg{};
             x.cpu_us = ThisThreadCpuUs() + x.mull_cpu_us + x.dev_cpu_us + x.pitch_cpu_us;   // the side thread lives for this duel only: its whole CPU is the side's

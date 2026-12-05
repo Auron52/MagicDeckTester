@@ -65,6 +65,7 @@
 #include "../core/ManaPool.h"
 #include "../cards/CardDatabase.h"
 #include "../core/LandAbilityLoss.h"   // Blood Sun: LandNonManaAbilitiesSuppressed
+#include "../core/DuelHooks.h"   // duelhook::t_land_free_first (ShockPayPinOrder; false outside a duel side)
 #include "KeepModel.h"    // KeepGuard (Undecided / ForceKeep / ForceMulligan) for the keep-floor hook
 #include "PlanContext.h"  // PlanTraits for the reserve-override hooks (Action-free header)
 #include "ProviderHeuristicRequired.h"   // RequiredHeuristic (ImplementsRequiredHeuristic)
@@ -5591,6 +5592,15 @@ public:
     // drops (Elves 2026-11-26: a 240,928-plan continuation list fanned to 1.66M plans, ~12 GB in one game, before
     // the scaling rule kept a few thousand). Default false: byte-identical. ElvesProvider: true.
     virtual bool PlanListFilterBeforeAxes(const GameState&) const { return false; }
+
+    // ShockPayPinOrder -- the ORDER in which a searched shock pay's two land options are enumerated (LandShockPayPinned
+    // on a hand drop, FetchedShockPayPinned on a fetched shock; pin 1 = pay, enter untapped; 0 = enter tapped). Both
+    // are ALWAYS searched (ShockPayPinEnumOrder in SpellEffects.h falls back to {1, 0} on anything but a permutation):
+    // an order, never a prune; it decides only which of two TIED lines the search keeps. Default: PAY first (the engine
+    // rule's answer), except on a duel side whose manifest set "land_free_first" (duelhook::t_land_free_first, DEFAULT
+    // OFF pending the USER): TAPPED first, so a tie keeps the life (USER 2026-12-04 ruling 2d).
+    virtual std::array<int, 2> ShockPayPinOrder(const GameState& /*s*/, int /*controller*/) const
+    { return duelhook::t_land_free_first ? std::array<int, 2>{ 0, 1 } : std::array<int, 2>{ 1, 0 }; }
 };
 
 // ---------------------------------------------------------------------------------------------------
