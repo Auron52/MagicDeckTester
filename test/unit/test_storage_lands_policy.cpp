@@ -97,26 +97,6 @@ TEST_CASE("Drop of Honey situation: few opposing creatures, none of ours, cleare
     CHECK_FALSE(StorageLandsProvider::DropStateFits(e, 0, 2));    // our Emrakul would be next
 }
 
-TEST_CASE("Drop of Honey situation: the LOOSE / STRICT threshold arms")
-{
-    GameState s = SpState(3);
-    SpSpawn(s, 1); SpSpawn(s, 1); SpSpawn(s, 1);
-    CHECK_FALSE(StorageLandsProvider::DropStateFits(s, 0, 3));
-    {
-        SpArm loose(heurarm::STORAGELANDS_DROP_LOOSE, 1);        // up to 3, cleared by turn 6
-        CHECK(StorageLandsProvider::DropStateFits(s, 0, 3));
-        CHECK_FALSE(StorageLandsProvider::DropStateFits(s, 0, 4));
-    }
-    GameState t = SpState(3);
-    SpSpawn(t, 2);
-    CHECK(StorageLandsProvider::DropStateFits(t, 0, 3));
-    SpArm strict(heurarm::STORAGELANDS_DROP_STRICT, 1);          // 1 creature, cleared by turn 4
-    CHECK(StorageLandsProvider::DropStateFits(t, 0, 3));
-    CHECK_FALSE(StorageLandsProvider::DropStateFits(t, 0, 4));
-    SpSpawn(t, 2);
-    CHECK_FALSE(StorageLandsProvider::DropStateFits(t, 0, 2));
-}
-
 TEST_CASE("Drop of Honey: OffersCastNow holds the state half under the prune, every cast offered with it off")
 {
     const CardDefinition& drop = SpDef(kDrop);

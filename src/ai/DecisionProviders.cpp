@@ -21460,12 +21460,11 @@ bool StorageLandsProvider::DropLastOn()
 
 StorageLandsProvider::DropSituation StorageLandsProvider::DropThresholds()
 {
-    static const bool loose_env  = EnvOn("MTG_STORAGELANDS_DROP_LOOSE");    // DEFAULT OFF (threshold arm)
-    static const bool strict_env = EnvOn("MTG_STORAGELANDS_DROP_STRICT");   // DEFAULT OFF (threshold arm)
-    DropSituation t;
-    if (heurarm::Flag(heurarm::STORAGELANDS_DROP_LOOSE, loose_env))        { t.max_opp = 3; t.clear_by = 6; }
-    else if (heurarm::Flag(heurarm::STORAGELANDS_DROP_STRICT, strict_env)) { t.max_opp = 1; t.clear_by = 4; }
-    return t;
+    // The USER's situation (2026-11-29): at most 2 opposing creatures, all cleared by turn 5. The LOOSE (3 / turn 6)
+    // and STRICT (1 / turn 4) arms were deleted 2026-12-05 after the held-out A/B (s85001 + s86001, 10,000 games):
+    // LOOSE net +2 game-turns searched (d5 0, 2HG 0, d3 +2) and +22 at d0 -- it did not "measure well" (USER: "fine
+    // if it measures well"), so the USER's thresholds stand.
+    return DropSituation{};
 }
 
 bool StorageLandsProvider::DropStateFits(const GameState& s, int controller, int turn)

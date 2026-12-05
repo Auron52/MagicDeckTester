@@ -138,6 +138,10 @@ routing table.
 - Drop of Honey thresholds (2026-12-05), on "switch to _LOOSE (3 opposing creatures / cleared by turn 6)?": "Alright
   that seems fine if it measures well." -> held-out A/B (seeds 85001/86001, build/scratch/sl_loose_ho) decides; the
   default flips to LOOSE if it is net <= 0 there.
+  RESULT (2026-12-05, binary df71fc451, paired LOOSE - shipped, no-win = 9): d5 b20 250+250 games -1/+1 (net 0);
+  2HG 100+100 +1/-1 (net 0); d3 b10 150+150 +2/0 (s85001 gi84 6->7, gi88 4->5); d0 2000+2000 +11/+11 (7-11 slower
+  vs 2-4 faster per set; NB the two d0 sets overlap on 1000 games, seed+gi). Net > 0, so it did not measure well: the
+  USER's 2 / turn 5 stands, and the LOOSE and STRICT arms are DELETED (Delete, don't lever).
 - Drop of Honey payer (2026-12-05), on "only an idle renewable {G} source, or any source (_ANYSRC)?": "I would not
   waste storage land mana on it in most cases. But yes, a land that we can afford to tap." -> the shipped idle
   renewable {G} rule CONFIRMED; _ANYSRC deleted.
