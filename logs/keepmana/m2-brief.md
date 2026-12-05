@@ -7,6 +7,9 @@ USER rulings, verbatim, binding:
 - 2026-12-05: *"I think we should be doing the main 2 thing I mentioned since Omnath likes to be able to attack with
   power."* (the decision: adopt the deferral; WHICH variant -- A "all of the time" or B "exactly when Omnath might
   need it" -- is for the parent to put to the USER with your data)
+- 2026-12-05: *"Arguably we could even put the untappers in main 2."* (Awakening, Wilderness Reclamation: their
+  effects fire at an upkeep / our end step, so a post-combat cast loses nothing on the turn and its mana can pump
+  Omnath first)
 - 2026-12-05, on the pre-combat Omnath bank: *"Simic Growth Chamber is the only difficult one because the blue will be
   wasted. If we need the mana for later and don't have lethal we should keep it up. Otherwise we can tap."* (so
   Breeding Pool and every other {G} source bank as {G}; Chamber banks only when the attack is lethal or its mana is
@@ -26,6 +29,11 @@ check. The deferral's restricted main does NOT count as "main 2 coming", so unde
 lost (loss (1)).
 
 ## Task
+0. **Untappers in the deferral set (USER, above)**: add a per-job lever (default OFF) that extends the deferred set
+   to the untappers, defined generically (a permanent spell whose every effect is a trigger at an upkeep / end step
+   or later, with no ETB and nothing that reads this turn's main-1 or combat: params such as `end_step_untap_lands`,
+   `each_upkeep_untap_all`). Argue soundness against single-main play the same way section 2 of the provider doc does
+   for the Eldrazi (what can still be lost: the mana that empties between phases).
 1. **The Chamber rule, generically** (no card names: a land whose single tap makes 2+ mana including a non-{G} part
    that would empty). Before combat: every {G} source banks as {G} (Breeding Pool included, also when a main 2 is
    coming -- the USER's ruling replaces the pure-{G}-only restriction there; note the claude-play seed 77015 Kruphix
@@ -40,7 +48,8 @@ lost (loss (1)).
 3. **Measure**, ONE pooled batch, held-out seeds (not 2002/3003/95001/96001/91001/61001-68001/81001-83001), 150
    games per shape per arm, standard d3 b10 + d5 b20 + 2HG d5 b20: arms base (no deferral; Chamber rule in -- it only
    bites when a main 2 is coming, so base should match the pre-change binary: check it) / A / B (both with the Chamber
-   rule). Report paired avg win turn (unwon = 9), faster/slower, units/game per shape, and every slower game at
+   rule), plus A+U and B+U (the untapper extension on top) -- five arms; reduce to 120 games per shape if the cost
+   needs it. Report paired avg win turn (unwon = 9), faster/slower, units/game per shape, and every slower game at
    `--depth 8 --budget-ms 0` (both arms). Do NOT flip a default; the parent puts A vs B to the USER.
 4. Validate: `mtg-test` (build its target), `test/scenarios.sh`, smoke (`MTG_PGO=0`; known pre-existing movers vs GT:
    the 4 Gods rows + Cyclone d5 s1001; list any other mover and say why -- e.g. a suite deck with an Omnath-like pump
@@ -69,4 +78,4 @@ and stop with a short report naming it. 400K is the never-exceed limit.
 
 ## Report (short)
 The Chamber rule as built (exact predicate); tests; the A/B table (base / A / B) with slower-game attribution; smoke
-movers; the USER decision (A vs B) stated plainly.
+movers; the USER decision (A vs B, with or without the untappers) stated plainly.
