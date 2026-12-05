@@ -200,7 +200,7 @@ std::vector<int> SearchFov(const GameState& s, const CardDefinition& cycled, std
 // for every candidate of a window: common random numbers), and the scorer plays the position forward. In the duel
 // (DuelRunner FovForecast): the rest of the active side's turn by a copy of its engine; then the responder pays for the
 // candidate exactly as it will after the turn (the Force to the graveyard; its mana, or the pitched card chosen by the
-// same searched pitch, SearchPitch) on a copy of its own state; then the responder's next kFovTurns turns by a copy of
+// same searched pitch, SearchPitch) on a copy of its own state; then the responder's next fov_turns turns (SideConfig; default kFovTurnsDefault) by a copy of
 // its own engine, with the active side's turn between them, the two states exchanged through the real channel
 // (Snapshot / Project / Diff / Apply). Read from the responder's state at the end with the evaluation the duel's
 // searched pitch uses (SearchPitch): alive, won (earlier better), DefenderLeaf from the responder's side, then the
@@ -221,6 +221,17 @@ struct FovScore
         if (leaf < o.leaf || o.leaf < leaf) { return leaf < o.leaf; }
         return res < o.res;
     }
+    // THE RACE KEYS (outcome, won, the leaf's tier / clock / clock2): what a held card can be traded for. The rest of
+    // the order (the leaf's board and life, resources) prices the board at the forecast's end but not the cards each
+    // side still holds, so between candidates that spend DIFFERENT cards it is not a comparison of positions.
+    bool RaceLess(const FovScore& o) const
+    {
+        if (outcome != o.outcome) { return outcome < o.outcome; }
+        if (won != o.won) { return won < o.won; }
+        if (leaf.tier != o.leaf.tier) { return leaf.tier < o.leaf.tier; }
+        if (leaf.clock != o.leaf.clock) { return leaf.clock < o.leaf.clock; }
+        return leaf.clock2 < o.leaf.clock2;
+    }
 };
 // The score of a finished forecast state (`s` = the active side's state, the responder = player 1).
 FovScore FovScoreOf(const GameState& s);
@@ -238,9 +249,10 @@ FovScore FovLeafScore(GameState& probe, int resume, bool cast);
 // Evening provider's rule for the own-turn cast).
 std::vector<std::vector<int>> FovTargetClasses(const GameState& s, bool every_permanent_enchantment,
                                                const std::vector<int>& attackers);
-// The forecast length: the responder's turns played after the active side's current one (the active side's turn
-// between them is played too) -- SearchPitch's horizon (kPitchTurns), so the two searched decisions read the same.
-constexpr int kFovTurns = 2;
+// The DEFAULT forecast length: the responder's turns played after the active side's current one (the active side's
+// turn between them is played too). The duel reads SideConfig::fov_turns (manifest "fov_window_turns"); the default is
+// SearchPitch's horizon (kPitchTurns). The searched pitch keeps its own horizon whatever the window's length.
+constexpr int kFovTurnsDefault = 2;
 // FINITE-BUDGET PRICE of the pair candidates (a budget re-pricing, never a refusal at unlimited budget): with
 // `unlimited` every pair is scored; otherwise pass and every single are scored first and a pair is admitted only when
 // both its classes are among the kFovPairTop best singles (ties: canonical order). The precedent is SearchWaveBlocks'
@@ -254,6 +266,7 @@ struct FovSearchResult
     int best = 0;                          // index into cands
     int scored = 0;                        // candidates scored
     int folded = 0;                        // of those, scored by the identity fold (SearchFovTargets) without a forecast
+    int demoted = 0;                       // race_ties: the cast that beat pass only below the race keys (0 = none)
     FovScore best_score;
     FovScore pass_score;
 };
@@ -262,13 +275,18 @@ struct FovSearchResult
 // IDENTITY FOLD (sound): `score` must be a deterministic function of (probe, resume, cast); a candidate whose probe
 // equals an earlier candidate's (boardid::BoardsEqual, the complete state equality) with the same resume point and
 // the same cast flag takes that candidate's score without being scored again (FovSearchResult::folded).
+// RACE TIES (`race_ties`; duel-fov-audit.md section 8): every cast spends the Force and (pitched) a second card that
+// pass keeps, and the score's keys below the race (FovScore::RaceLess) do not price held cards. So a cast beats pass
+// only when it improves the race keys; a cast equal to pass on them is a TIE, and ties keep the earlier candidate,
+// pass. Among the casts (the same cards spent) the full order still decides. Off: the full order against pass too.
 FovSearchResult SearchFovTargets(const GameState& s, const std::vector<std::vector<int>>& classes, int max_targets,
                                  bool unlimited, std::uint64_t seed,
                                  const std::function<int(GameState& probe, std::size_t cand)>& cont,
-                                 const FovScorer& score);
+                                 const FovScorer& score, bool race_ties = false);
 // The cycle window with a scorer (SearchFov = this with FovLeafScore).
 FovSearchResult SearchFovCycle(const GameState& s, const CardDefinition& cycled, std::uint64_t seed, int max_targets,
-                               bool every_permanent_enchantment, bool unlimited, const FovScorer& score);
+                               bool every_permanent_enchantment, bool unlimited, const FovScorer& score,
+                               bool race_ties = false);
 // The declare-attackers window: Force of Vigor searched JOINTLY with the Parallax Wave + blocks decision. For each
 // candidate target set T the attackers are rebuilt, the responder's existing combat decision is searched on that
 // board (SearchWaveBlocks with counters and searched blocks, else SearchBlocks; RulePlan / no blocks for those
@@ -276,7 +294,8 @@ FovSearchResult SearchFovCycle(const GameState& s, const CardDefinition& cycled,
 // re-runs the existing Wave / block decision on the real board after T, so a pass is the old window byte for byte.
 FovSearchResult SearchFovCombat(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
                                 int wave_left, Blocks mode, bool unlimited, const BlockPrune* prune,
-                                bool every_permanent_enchantment, std::uint64_t seed, const FovScorer& score);
+                                bool every_permanent_enchantment, std::uint64_t seed, const FovScorer& score,
+                                bool race_ties = false);
 // The resume point of the active side's turn after a window at the current step (the cycle window: re-enter the
 // current main phase; a combat: main 2; the end step: cleanup). GameEngine::ResumeAt as int.
 int FovResumeAfter(const GameState& s);

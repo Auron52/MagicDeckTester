@@ -79,6 +79,14 @@ struct SideConfig
     // continuation with more nonland mana value on Y's battlefield plus cards in Y's hand. An order over the searched
     // candidates, never a removal. DEFAULT OFF until measured; manifest "pitch_res": "on".
     bool pitch_res = false;
+    // FORCE OF VIGOR WINDOW FORECAST LENGTH (DuelChannel.h kFovTurnsDefault; duel-fov-audit.md section 8): the window
+    // scorer plays the responder's next `fov_turns` turns (the active side's turns between them). A longer forecast
+    // only lets the scorer see further; it removes no candidate (not lossy). Manifest "fov_window_turns" (1..10).
+    int fov_turns = kFovTurnsDefault;
+    // FORCE OF VIGOR RACE TIES (DuelChannel.h SearchFovTargets; duel-fov-audit.md section 8): a window's cast beats
+    // pass only when it improves the race keys (FovScore::RaceLess); equal there is a tie and keeps pass. Manifest
+    // "fov_ties": "race" | "full" (the full order against pass too).
+    bool fov_race_ties = false;
 };
 
 struct DuelConfig
