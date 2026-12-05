@@ -25,4 +25,4 @@ phase-1-2-deck-analyzer). Parent session 9343bb0f. Scratch: `build/scratch/duel-
   (and ab8_old vs ab8_new for CPU per window before/after).
 
 ## Remaining
-1. Write 7.4 (A/B numbers) + open USER questions; commit doc; push.
+None of the brief. Section 7.4 / 7.5 written (34794ed08). Open USER questions: audit doc 7.5. No running jobs.
