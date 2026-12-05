@@ -729,3 +729,6 @@ Parent's draft of the encoding (shown to the USER; defaults taken; queued for th
   9. an unkept Kozilek
   10. an unkept singleton Eye
   11. the quota cards, in this order: ramp > lands past the first > the keeper > the threat > the first land > the untappers
+- USER, same exchange: *"Also, I wouldn't deprioritize Myriad landscape unless we have a fair amount of mana out. When it is earlier the card is pretty strong."*
+  - Draft: while we control fewer than 5 lands, Myriad Landscape ranks first among lands. It still comes after the Kruphix blue-source rule and after an Eye admitted under "okay on mana". From 5 lands on, it ranks last, as now.
+  - The threshold of 5 is the parent's default. It was put to the USER.
