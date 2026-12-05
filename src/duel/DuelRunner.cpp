@@ -152,6 +152,7 @@ struct RespCtx
     int gi = 0;
     // Y's resources
     int wave_left = 0;
+    std::vector<std::pair<int, int>> waves;   // (Y's card number, fade counters) of Y's Parallax Waves, battlefield order
     std::vector<int> fov;              // Force of Vigor card numbers in Y's hand
     bool fov_mana = false;             // Y's untapped sources can pay one Force of Vigor's mana cost
     std::vector<std::pair<int, int>> green;   // (mana value, number) of Y's green nonland hand cards
@@ -159,6 +160,10 @@ struct RespCtx
                                        // enchantments": SearchFov's targets, duel-fov-audit.md defect A)
     // what Y did
     int wave_spent = 0;
+    // E10: each Wave exile of the window -- the paying Wave (Y's number), the exiled attacker as Y's projection card,
+    // and whether it was a token (it ceases to exist: nothing to park).
+    struct WaveEx { int wave = 0; Card proj; bool token = false; };
+    std::vector<WaveEx> wave_ex;
     int pending_pitch = 0;   // alternative-cost casts this window, whose exiled card is chosen on Y's thread
     struct Fov { int card = 0; bool pitched = false; };   // pitched = the alternative cost (ApplyResponses chooses)
     std::vector<Fov> fov_cast;
@@ -191,7 +196,32 @@ bool CombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, 
         for (const Permanent& p : s.battlefield)
         { if (p.card.m_number == n) { names += (names.empty() ? "" : ",") + p.card.m_name.str(); break; } }
     }
-    ctrlinject::ApplyOwnerOp(s, ctrlinject::OwnerOp::Exile, wc.exile);
+    // E10: each exile is the Wave's own linked exile ("until it leaves", CR 607.2a), paid by Y's Waves in battlefield
+    // order (ApplyResponses spends the same counters). In X's state the attacker is parked linked to the Wave's
+    // PROJECTION, so the owner holds the link: it returns when that projection leaves here, or when Y's Wave leaves in
+    // Y's state (Y parks its own copy below, and its Diff sends Return; Project's ReturnUnlinked is the safety net).
+    {
+        const PublicView xv = Snapshot(s);   // X's attackers as Y sees them (the card Y parks)
+        int spent = r->wave_spent;   // counters already spent in this window
+        for (int n : wc.exile)
+        {
+            int wave = 0;
+            int k = spent;
+            for (const auto& [wnum, cnt] : r->waves)
+            {
+                if (k < cnt) { wave = wnum; break; }
+                k -= cnt;
+            }
+            ++spent;
+            RespCtx::WaveEx ex;
+            ex.wave = wave;
+            for (const PubPerm& pp : xv.perms)
+            { if (pp.perm.card.m_number == kProjBase + n) { ex.proj = pp.perm.card; ex.token = pp.perm.is_token; break; } }
+            if (wave != 0) { FadeExilePermanent(s, 1, kProjBase + wave, "Parallax Wave", n, /*linked=*/true); }
+            else { ctrlinject::ApplyOwnerOp(s, ctrlinject::OwnerOp::Exile, { n }); }
+            r->wave_ex.push_back(std::move(ex));
+        }
+    }
     RebuildAttackers(s, nums, declared_n, atk_idx, declared_n);
     r->wave_left -= static_cast<int>(wc.exile.size());
     r->wave_spent += static_cast<int>(wc.exile.size());
@@ -263,7 +293,7 @@ void ReadResources(const GameState& st, RespCtx& r)
     for (const Permanent& p : st.battlefield)
     {
         if (p.controller_index == 0 && p.fade_counters > 0 && p.card.m_name.str().rfind("Parallax Wave", 0) == 0)
-        { r.wave_left += p.fade_counters; }
+        { r.wave_left += p.fade_counters; r.waves.emplace_back(p.card.m_number, p.fade_counters); }
         if (p.controller_index == 0 && !p.def_absent)
         {
             const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
@@ -319,15 +349,18 @@ bool ApplyResponses(GameState& st, const RespCtx& r,
                     const std::function<int(const GameState&, const std::vector<int>&)>& choose_pitch)
 {
     bool changed = false;
-    int spend = r.wave_spent;
-    for (Permanent& p : st.battlefield)
+    // Each window exile: one fade counter off the Wave that paid it (CR 602.2b), and the exiled attacker parked in our
+    // exile linked to that Wave (E10), so it comes back here when the Wave leaves.
+    for (const RespCtx::WaveEx& ex : r.wave_ex)
     {
-        if (spend <= 0) { break; }
-        if (p.controller_index != 0 || p.fade_counters <= 0 || p.card.m_name.str().rfind("Parallax Wave", 0) != 0) { continue; }
-        const int u = std::min(spend, p.fade_counters);
-        p.fade_counters -= u;
-        spend -= u;
-        changed = true;
+        for (Permanent& p : st.battlefield)
+        {
+            if (p.controller_index != 0 || p.card.m_number != ex.wave || p.fade_counters <= 0) { continue; }
+            p.fade_counters -= 1;
+            changed = true;
+            break;
+        }
+        if (!ex.token && ex.wave != 0 && ex.proj.m_number != 0) { ParkLinked(st, ex.wave, ex.proj); changed = true; }
     }
     Player& me = st.players[0];
     auto take = [&](int num, std::vector<Card>& to) -> const Card*
@@ -463,6 +496,9 @@ struct Side
     // their search CPU (SearchFetchCrack).
     std::string lands;
     int xc = 0, xc_hold = 0;
+    int extra_turns = 0, gifts = 0, returns = 0;   // E11 extra turns taken; E1 / E10 messages sent
+    bool reads_lib = false;   // E8: this side's deck mills / exiles from the opponent's library
+    int milled = 0;           // E8: cards milled or exiled from the top of the other side's library (sent)
     long long xc_cpu_us = 0;
     std::vector<int> xc_held;   // fetches the search held on at this end of turn (not asked again in the same window)
     // The defender's own Vexing Devil reasons (SpellEffects.h DuelDefenderLetsDevilThrough), read on this side's thread
@@ -1091,6 +1127,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             x.ai->SetSearchPostCombat(c.second_main);
             x.engine.emplace(*x.ai);
             x.tricks = TricksOf(c.deck->mainboard);
+            x.reads_lib = ReadsOpponentLibrary(c.deck->mainboard);
             if (!cfg.trace_dir.empty()) { x.log = GameLogger(/*digest_only=*/false); }
             x.log.StartGame(std::string(), sgi, std::string(cfg.job) + ":" + c.name, c.seed, {});
             x.engine->SetLogger(&x.log);
@@ -1163,6 +1200,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             // TURN BUDGET (SideConfig::turn_budget_ms): the in-duel search budget, set after the mulligan.
             if (c.turn_budget_ms >= 0) { x.ai->SetSearchSettings(c.depth, c.turn_budget_ms); }
             PrepareDuelState(x.st);
+            ArmCrossSide(x.st, ((&x == &A) ? *B.cfg : *A.cfg).deck->mainboard);   // E3: the other side's punishers
             x.start_life = x.st.players[0].life;
             if (c.race)
             {
@@ -1215,8 +1253,15 @@ DuelResult RunDuel(const DuelConfig& cfg)
     bool over = false;
     for (round = 1; round <= cfg.max_turns && !over; ++round)
     {
-        for (Side* xp : { &first, &second })
+        // EXTRA TURNS (E11, duel-deferral-audit.md; CR 500.7): a side whose state holds an extra turn of its own after
+        // its turn (Emrakul, the Aeons Torn's cast trigger) takes it at once, before the other side's turn: its half-turn
+        // is queued again in this round, with the channel in between as after any turn. The round is not advanced
+        // (USER 2026-10-26: "extra turns do not count toward the turn count"), as in the side's own goldfish game.
+        std::vector<Side*> order{ &first, &second };
+        for (std::size_t oi = 0; oi < order.size(); ++oi)
         {
+            Side* const xp = order[oi];
+            const bool extra_turn = oi > 0 && order[oi - 1] == xp;   // the other side took no turn before this one
             Side& X = *xp;
             Side& Y = (xp == &A) ? B : A;
             // Y's public state into X's view.
@@ -1225,11 +1270,17 @@ DuelResult RunDuel(const DuelConfig& cfg)
             Y.thread.Run([&]
             {
                 pv = Snapshot(Y.st);
+                if (X.reads_lib)
+                {
+                    pv.has_library = true;
+                    pv.library = HiddenLibrary(Y.st, (Y.cfg->seed * 0xD1B54A32D192ED03ull) ^ (static_cast<std::uint64_t>(round) << 24)
+                                                     ^ static_cast<std::uint64_t>(oi) ^ 0x4C49425241525900ull);
+                }
                 if (Y.cfg->respond) { ReadResources(Y.st, Y.resp); }
                 DevilDefenderReasons(Y.st, Y.devil_removal, Y.devil_soon);
             });
             // THE END OF Y'S TURN in X's state (X's held fetches crack now, into tapped lands: the timing model).
-            if (X.cfg->land_life && round > 1) { EndOfTurnFetchCracks(X, round, cfg, gi); }
+            if (X.cfg->land_life && round > 1 && !extra_turn) { EndOfTurnFetchCracks(X, round, cfg, gi); }
             // DEVELOPMENT FORECAST of Y for X's lookahead (before pv's life is replaced: the forecast reads Y's state).
             std::optional<Forecast> fc;
             if (X.cfg->race && X.cfg->develop)
@@ -1382,6 +1433,12 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 y_lost = Lost(Y);
             });
             res.msgs += static_cast<int>(msgs.size());
+            for (const Msg& m : msgs)
+            {
+                if (m.kind == MsgKind::Gift) { ++X.gifts; }
+                else if (m.kind == MsgKind::Return) { ++X.returns; }
+                else if (m.kind == MsgKind::Mill || m.kind == MsgKind::ExileTop) { X.milled += m.amount; }
+            }
             Y.rsp_wave += Y.resp.wave_spent;
             Y.rsp_fov += static_cast<int>(Y.resp.fov_cast.size());
             if (cfg.log)
@@ -1404,6 +1461,14 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 else if (y_lost || x_won) { res.winner = (&X == &A) ? 1 : 2; }
                 else { res.winner = (&X == &A) ? 2 : 1; }
                 break;
+            }
+            // The capped guard is the engine's own (TurnSeqCapped: extra turns beyond 4x the turn limit stop counting).
+            if (X.st.NextExtraTurnIsOurs() && !X.st.TurnSeqCapped(cfg.max_turns))
+            {
+                order.insert(order.begin() + static_cast<std::ptrdiff_t>(oi) + 1, xp);
+                ++X.extra_turns;
+                if (cfg.log)
+                { std::fprintf(stderr, "[duel-turn] job=%s gi=%d round=%d side=%s takes an extra turn\n", cfg.job, gi, round, name(X)); }
             }
         }
     }
@@ -1450,6 +1515,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
         c.dev_n = x.dev_n; c.dev_cpu_us = x.dev_cpu_us; c.dev_added = x.dev_added; c.dev_alt_used = x.dev_alt_used;
         c.pitch_n = x.pitch_n; c.pitch_ties = x.pitch_ties;
         c.lands = x.lands; c.xc = x.xc; c.xc_hold = x.xc_hold; c.xc_cpu_us = x.xc_cpu_us;
+        c.extra_turns = x.extra_turns; c.gifts = x.gifts; c.returns = x.returns; c.milled = x.milled;
     }
     res.abandoned = res.abandoned || A.abandoned || B.abandoned;
     // The engines and states are torn down on their own threads (thread-affine caches in their destructors).

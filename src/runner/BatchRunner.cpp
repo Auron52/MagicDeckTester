@@ -2915,7 +2915,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                         std::fprintf(stderr,
                                      "[duel-cost] job=%s gi=%d side=%s setup_cpu_ms=%lld fresh=%d/%lld/%lld "
                                      "live=%d/%lld/%lld skippable=%d/%lld/%lld blk=%d/%lld/%lld hand=%s mull=%s la=%lld/%lld prn=%lld/%lld "
-                                     "rsp=%d/%d/%lld dev=%d/%lld/%lld dalt=%lld pitch=%d/%d lands=%s xc=%d/%d/%lld\n",
+                                     "rsp=%d/%d/%lld dev=%d/%lld/%lld dalt=%lld pitch=%d/%d lands=%s xc=%d/%d/%lld ext=%d gift=%d ret=%d mill=%d\n",
                                      job.name.c_str(), global_gi, sd == 0 ? "A" : "B", c.setup_cpu_us / 1000,
                                      c.fresh_n, c.fresh_units, c.fresh_cpu_us / 1000, c.live_n, c.live_units,
                                      c.live_cpu_us / 1000, c.skip_n, c.skip_units, c.skip_cpu_us / 1000,
@@ -2923,7 +2923,8 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                                      c.mull == 2 ? "shared" : c.mull == 1 ? "computed" : "own", c.la_calls, c.la_cands,
                                      c.blk_pruned, c.la_pruned, c.rsp_wave, c.rsp_fov, c.la_wave, c.dev_n,
                                      c.dev_cpu_us / 1000, c.dev_added, c.dev_alt_used, c.pitch_n, c.pitch_ties,
-                                     c.lands.empty() ? "-" : c.lands.c_str(), c.xc, c.xc_hold, c.xc_cpu_us / 1000);
+                                     c.lands.empty() ? "-" : c.lands.c_str(), c.xc, c.xc_hold, c.xc_cpu_us / 1000,
+                                     c.extra_turns, c.gifts, c.returns, c.milled);
                     }
                     std::fflush(stderr);
                 }

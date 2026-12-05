@@ -7,10 +7,12 @@
 #include "ai/DecisionProviders.h"
 #include "ai/LandPlay.h"
 #include "ai/TurnSolver.h"
+#include "core/ControlInject.h"
 #include "core/DuelHooks.h"
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
+#include "core/OpponentDeck.h"
 #include "core/SpellEffects.h"
 #include "deck/DeckLoader.h"
 #include "duel/DuelChannel.h"
@@ -1046,4 +1048,325 @@ TEST_CASE("Duel develop: a line that removed their engine reads the forecast mad
         CHECK(a.players[0].life == 10);
     }
     duel::t_lookahead = duel::LookaheadCfg{};
+}
+
+// E1 (duel-deferral-audit.md): a token the active side creates under the OTHER player's control (Hunted Phantasm's five
+// Goblins) crosses as a GIFT: it is created in the receiver's state under the receiver's control, through the enter
+// cascade (the receiver's Soul Warden gains life for each), and is projected back as the receiver's permanent.
+TEST_CASE("Duel channel: a token created for the other player crosses as a gift and enters in the receiver's state")
+{
+    EnsureCardsLoaded();
+    GameState a = Fresh(), b = Fresh();
+    Body(b, "Bear", 1, 2, 2);
+    {
+        Permanent w;
+        w.card = CardD("Soul Warden", 2);
+        w.controller_index = 0;
+        w.owner_index = 0;
+        b.battlefield.push_back(w);
+    }
+    const duel::Given g = duel::Project(a, duel::Snapshot(b));
+    // A's turn: five 1/1 Goblins for its opponent (the Phantasm's gift), one of them tapped by A afterwards.
+    for (int k = 0; k < 5; ++k) { CreateToken(a, 1, 1, 1, std::vector<std::string>{ "Goblin" }); }
+    int ntok = 0;
+    for (Permanent& p : a.battlefield) { if (p.controller_index == 1 && p.is_token) { ++ntok; if (ntok == 1) { p.tapped = true; } } }
+    REQUIRE(ntok == 5);
+    std::vector<std::string> notes;
+    const std::vector<duel::Msg> m = duel::Diff(a, g, duel::Channel::Full, &notes);
+    CHECK(notes.empty());
+    CHECK(Count(m, duel::MsgKind::Gift) == 5);
+    // The damage-only arm carries no gift.
+    CHECK(Count(duel::Diff(a, g, duel::Channel::Damage), duel::MsgKind::Gift) == 0);
+    const int life0 = b.players[0].life;
+    CHECK(duel::Apply(b, m));
+    int got = 0, tapped = 0;
+    std::set<int> nums;
+    for (const Permanent& p : b.battlefield)
+    {
+        if (!p.is_token) { continue; }
+        ++got;
+        CHECK(p.controller_index == 0);
+        CHECK(p.owner_index == 0);
+        CHECK(p.card.IsCreature());
+        CHECK(CardHasSubtype(p.card, "Goblin"));
+        CHECK_FALSE(duel::IsProjection(p.card.m_number));
+        if (p.tapped) { ++tapped; }
+        nums.insert(p.card.m_number);
+    }
+    CHECK(got == 5);
+    CHECK(tapped == 1);
+    CHECK(nums.size() == 5);                      // fresh, distinct numbers in the receiver's state
+    CHECK(b.players[0].life == life0 + 5);        // Soul Warden saw each one enter
+    // A's next projection shows them as B's permanents, and A's own controller-1 copies are gone.
+    duel::Project(a, duel::Snapshot(b));
+    int proj_tok = 0, stray = 0;
+    for (const Permanent& p : a.battlefield)
+    {
+        if (p.controller_index != 1) { continue; }
+        if (!duel::IsProjection(p.card.m_number)) { ++stray; }
+        else if (p.is_token) { ++proj_tok; }
+    }
+    CHECK(stray == 0);
+    CHECK(proj_tok == 5);
+}
+
+// E10 (duel-deferral-audit.md): Parallax Wave's exile is "until it leaves" across the two states. The exiler's Diff
+// carries the link; the owner holds it (the card parked linked to the Wave's projection); the card returns as a new
+// object when the Wave leaves -- in the exiler's state (a Return message; it is back there too, so it can block that
+// turn) or in the owner's own state (the projection leaves: at once) -- and Project's safety net returns it when the
+// source is gone from the view.
+namespace
+{
+struct WavePair
+{
+    GameState a, b;    // a = the Wave's side (exiler), b = the owner of Bear #1
+    int wave = 30;
+    duel::Given ga;
+};
+WavePair WaveSetup()
+{
+    EnsureCardsLoaded();
+    WavePair w{ Fresh(), Fresh() };
+    Permanent q;
+    q.card = CardD("Parallax Wave", w.wave);
+    q.controller_index = 0;
+    q.owner_index = 0;
+    q.fade_counters = 5;
+    w.a.battlefield.push_back(q);
+    Body(w.b, "Bear", 1, 2, 2);
+    duel::Project(w.b, duel::Snapshot(w.a));          // b sees the Wave (#700030)
+    w.ga = duel::Project(w.a, duel::Snapshot(w.b));   // a sees the Bear (#700001)
+    // a's turn: the Wave exiles the Bear until it leaves.
+    REQUIRE(FadeExilePermanent(w.a, 0, w.wave, "Parallax Wave", duel::kProjBase + 1, /*linked=*/true));
+    const std::vector<duel::Msg> m = duel::Diff(w.a, w.ga, duel::Channel::Full);
+    REQUIRE(Count(m, duel::MsgKind::Exile) == 1);
+    for (const duel::Msg& x : m) { if (x.kind == duel::MsgKind::Exile) { CHECK(x.link == w.wave); } }
+    REQUIRE(duel::Apply(w.b, m));
+    return w;
+}
+bool InExile(const GameState& s, int number)
+{
+    for (const Card& c : s.exile) { if (c.m_number == number) { return true; } }
+    return false;
+}
+}  // namespace
+
+TEST_CASE("Duel linked exile: the owner holds the link; the Wave's projection leaving returns the card at once")
+{
+    WavePair w = WaveSetup();
+    CHECK(Find(w.b, 1) < 0);
+    CHECK(InExile(w.b, 1));
+    // b's turn: its view still shows the Wave, so the Bear stays exiled.
+    duel::Project(w.b, duel::Snapshot(w.a));
+    CHECK(InExile(w.b, 1));
+    // b destroys the Wave's projection: the Bear returns now, a new object under b.
+    const int wi = Find(w.b, duel::kProjBase + w.wave);
+    REQUIRE(wi >= 0);
+    std::vector<std::string> outcome;
+    Card wc = w.b.battlefield[static_cast<std::size_t>(wi)].card;
+    w.b.battlefield.erase(w.b.battlefield.begin() + wi);
+    w.b.players[1].graveyard.push_back(wc);
+    FireLeavesBattlefieldTriggers(w.b, 1, wc);
+    REQUIRE(Find(w.b, 1) >= 0);
+    CHECK(w.b.battlefield[static_cast<std::size_t>(Find(w.b, 1))].controller_index == 0);
+    CHECK_FALSE(InExile(w.b, 1));
+}
+
+TEST_CASE("Duel linked exile: the Wave leaving in the exiler's state brings the card back there and sends Return")
+{
+    WavePair w = WaveSetup();
+    // b's turn passes; a's next projection keeps its linked copy of the Bear in exile.
+    const duel::Given g = duel::Project(w.a, duel::Snapshot(w.b));
+    REQUIRE(g.linked.size() == 1);
+    CHECK(InExile(w.a, duel::kProjBase + 1));
+    // a's turn: the Wave leaves (destroyed by a's own effect): the Bear is back in a's state, under b.
+    REQUIRE(ctrlinject::ApplyOwnerOp(w.a, ctrlinject::OwnerOp::Destroy, { w.wave }) == 1);
+    REQUIRE(Find(w.a, duel::kProjBase + 1) >= 0);
+    CHECK(w.a.battlefield[static_cast<std::size_t>(Find(w.a, duel::kProjBase + 1))].controller_index == 1);
+    const std::vector<duel::Msg> m = duel::Diff(w.a, g, duel::Channel::Full);
+    CHECK(Count(m, duel::MsgKind::Return) == 1);
+    CHECK(Count(m, duel::MsgKind::Destroy) == 0);
+    CHECK(duel::Apply(w.b, m));
+    REQUIRE(Find(w.b, 1) >= 0);
+    CHECK_FALSE(InExile(w.b, 1));
+    // And a returned card killed later that turn crosses as Return + Destroy.
+    WavePair w2 = WaveSetup();
+    const duel::Given g2 = duel::Project(w2.a, duel::Snapshot(w2.b));
+    REQUIRE(ctrlinject::ApplyOwnerOp(w2.a, ctrlinject::OwnerOp::Destroy, { w2.wave }) == 1);
+    const int bi = Find(w2.a, duel::kProjBase + 1);
+    REQUIRE(bi >= 0);
+    w2.a.players[1].graveyard.push_back(w2.a.battlefield[static_cast<std::size_t>(bi)].card);
+    w2.a.battlefield.erase(w2.a.battlefield.begin() + bi);
+    const std::vector<duel::Msg> m2 = duel::Diff(w2.a, g2, duel::Channel::Full);
+    CHECK(Count(m2, duel::MsgKind::Return) == 1);
+    CHECK(Count(m2, duel::MsgKind::Destroy) == 1);
+    duel::Apply(w2.b, m2);
+    CHECK(Find(w2.b, 1) < 0);
+    bool gy = false;
+    for (const Card& c : w2.b.players[0].graveyard) { if (c.m_number == 1) { gy = true; } }
+    CHECK(gy);
+}
+
+TEST_CASE("Duel linked exile: a source gone from the view returns the owner's card at Project (safety net)")
+{
+    WavePair w = WaveSetup();
+    w.a.battlefield.erase(w.a.battlefield.begin() + Find(w.a, w.wave));   // the Wave vanished without a message
+    duel::Project(w.b, duel::Snapshot(w.a));
+    CHECK(Find(w.b, 1) >= 0);
+    CHECK_FALSE(InExile(w.b, 1));
+    // A plain (unlinked) exile never returns.
+    GameState a = Fresh(), b = Fresh();
+    Body(b, "Bear", 1, 2, 2);
+    const duel::Given g = duel::Project(a, duel::Snapshot(b));
+    REQUIRE(FadeExilePermanent(a, 0, 30, "Parallax Wave", duel::kProjBase + 1, /*linked=*/false));
+    const std::vector<duel::Msg> m = duel::Diff(a, g, duel::Channel::Full);
+    for (const duel::Msg& x : m) { if (x.kind == duel::MsgKind::Exile) { CHECK(x.link == 0); } }
+    duel::Apply(b, m);
+    duel::Project(b, duel::Snapshot(a));
+    CHECK(Find(b, 1) < 0);
+}
+
+TEST_CASE("Duel linked exile: the combat window's park in the Wave's state returns the attacker when the Wave leaves")
+{
+    // The responder's side of the window (ApplyResponses): the exiled attacker parked linked to the paying Wave.
+    EnsureCardsLoaded();
+    GameState y = Fresh();
+    Permanent q;
+    q.card = CardD("Parallax Wave", 30);
+    q.controller_index = 0;
+    q.owner_index = 0;
+    q.fade_counters = 4;
+    y.battlefield.push_back(q);
+    GameState x = Fresh();
+    Body(x, "Attacker", 5, 3, 3);
+    const duel::PublicView xv = duel::Snapshot(x);
+    REQUIRE(xv.perms.size() == 1);
+    duel::ParkLinked(y, 30, xv.perms[0].perm.card);
+    const duel::Given g = duel::Project(y, duel::Snapshot(x));
+    CHECK(g.linked.size() == 1);
+    REQUIRE(ctrlinject::ApplyOwnerOp(y, ctrlinject::OwnerOp::Destroy, { 30 }) == 1);
+    const std::vector<duel::Msg> m = duel::Diff(y, g, duel::Channel::Full);
+    CHECK(Count(m, duel::MsgKind::Return) == 1);
+    // The owner's side: the attacker parked linked to the Wave's projection (as FadeExilePermanent does in X's state).
+
+    GameState x2 = Fresh();
+    Body(x2, "Attacker", 5, 3, 3);
+    Permanent wp;
+    wp.card = CardD("Parallax Wave", duel::kProjBase + 30);
+    wp.controller_index = 1;
+    wp.owner_index = 1;
+    wp.def_absent = true;
+    x2.battlefield.push_back(wp);
+    REQUIRE(FadeExilePermanent(x2, 1, duel::kProjBase + 30, "Parallax Wave", 5, /*linked=*/true));
+    CHECK(InExile(x2, 5));
+    duel::Apply(x2, m);
+    CHECK(Find(x2, 5) >= 0);
+    CHECK_FALSE(InExile(x2, 5));
+}
+
+// E3 (duel-deferral-audit.md): the other side's "a player" punishers run in our state against our own actions. Eidolon
+// of the Great Revel's and Spellshock's projections keep their definition, so our cast of a mana-value <= 3 spell
+// takes the 2 damage here; Manabarbs is seen by the land-tap damage events; an ordinary creature stays a vanilla body.
+TEST_CASE("Duel cross-side: Eidolon, Spellshock and Manabarbs projections keep their definition and punish our actions")
+{
+    EnsureCardsLoaded();
+    CHECK(duel::CrossSideCard(DefD("Eidolon of the Great Revel")));
+    CHECK(duel::CrossSideCard(DefD("Spellshock")));
+    CHECK(duel::CrossSideCard(DefD("Manabarbs")));
+    CHECK(duel::CrossSideCard(DefD("Spirit of the Labyrinth")));
+    CHECK_FALSE(duel::CrossSideCard(DefD("Goblin Guide")));
+    CHECK_FALSE(duel::CrossSideCard(DefD("Parallax Wave")));
+    GameState pd = Fresh(), ee = Fresh();
+    auto put = [&](const char* name, int number)
+    {
+        Permanent q;
+        q.card = CardD(name, number);
+        q.controller_index = 0;
+        q.owner_index = 0;
+        pd.battlefield.push_back(q);
+    };
+    put("Eidolon of the Great Revel", 1);
+    put("Spellshock", 2);
+    put("Manabarbs", 3);
+    put("Goblin Guide", 4);
+    duel::Project(ee, duel::Snapshot(pd));
+    const int ei = Find(ee, duel::kProjBase + 1), gi = Find(ee, duel::kProjBase + 4);
+    REQUIRE(ei >= 0);
+    REQUIRE(gi >= 0);
+    CHECK_FALSE(ee.battlefield[static_cast<std::size_t>(ei)].def_absent);
+    CHECK(ee.battlefield[static_cast<std::size_t>(ei)].controller_index == 1);
+    CHECK(CardDatabase::Instance().LookupCached(ee.battlefield[static_cast<std::size_t>(ei)].card) != nullptr);
+    CHECK(ee.battlefield[static_cast<std::size_t>(gi)].def_absent);
+    int amts[16];
+    CHECK(dmgev::ManabarbsAmounts(ee, amts, 16) == 1);
+    // Our cast of a 2-mana spell: Eidolon (MV <= 3) and Spellshock deal 2 each to us, the caster.
+    const int life0 = ee.players[0].life;
+    FireOnCastTriggers(ee, DefD("Oblivion Ring"), 3);
+    CHECK(ee.players[0].life == life0 - 4);
+    // A 4-mana spell: Spellshock only.
+    FireOnCastTriggers(ee, DefD("Parallax Wave"), 4);
+    CHECK(ee.players[0].life == life0 - 6);
+    // The arming reads the other side's open list.
+    GameState s = Fresh();
+    s.dmg_events_armed = false;
+    s.deck_has_draw_cap = false;
+    duel::ArmCrossSide(s, { CardD("Goblin Guide", 1) });
+    CHECK_FALSE(s.dmg_events_armed);
+    duel::ArmCrossSide(s, { CardD("Manabarbs", 1), CardD("Spirit of the Labyrinth", 2) });
+    CHECK(s.dmg_events_armed);
+    CHECK(s.deck_has_draw_cap);
+}
+
+// E8 (duel-deferral-audit.md): a deck that mills or exiles from the top sees the other side's library (a seeded
+// determinisation of its hidden cards, as many as its library holds); what it milled / exiled crosses as counts, and the
+// owner mills / exiles that many from the top of its REAL library. Running it out is the deck-out win in the miller's
+// state, as against the passive opponent.
+TEST_CASE("Duel library: mill and exile-top cross as counts from the owner's real library; running it out decks it")
+{
+    EnsureCardsLoaded();
+    CHECK(duel::ReadsOpponentLibrary({ CardD("Hedron Crab", 1) }));
+    CHECK(duel::ReadsOpponentLibrary({ CardD("Tasha's Hideous Laughter", 1) }));
+    CHECK_FALSE(duel::ReadsOpponentLibrary({ CardD("Goblin Guide", 1), CardD("Island", 2) }));
+    GameState mill = Fresh(), ee = Fresh();
+    for (int i = 0; i < 20; ++i) { ee.players[0].library.push_back(CardD(i % 2 ? "Island" : "Forest", 10 + i)); }
+    ee.players[0].hand.push_back(CardD("Oblivion Ring", 40));
+    ee.players[0].hand.push_back(CardD("Parallax Wave", 41));
+    duel::PublicView v = duel::Snapshot(ee);
+    v.has_library = true;
+    v.library = duel::HiddenLibrary(ee, 7);
+    REQUIRE(v.library.size() == 20);   // the library's size; the hand's share stays hidden
+    {
+        const std::vector<Card> again = duel::HiddenLibrary(ee, 7);   // a pure function of the state and the seed
+        REQUIRE(again.size() == v.library.size());
+        for (std::size_t i = 0; i < again.size(); ++i) { CHECK(again[i].m_number == v.library[i].m_number); }
+    }
+    for (const Card& c : v.library) { CHECK(duel::IsProjection(c.m_number)); }
+    const duel::Given g = duel::Project(mill, v);
+    CHECK(mill.opponent_library_dealt);
+    CHECK(mill.players[1].library.size() == 20);
+    CHECK(opponentdeck::MillToGraveyard(mill, 3) == 3);
+    CHECK(opponentdeck::TakeFromTop(mill, 2) == 2);
+    CHECK_FALSE(OpponentHasLost(mill));
+    const std::vector<duel::Msg> m = duel::Diff(mill, g, duel::Channel::Full);
+    REQUIRE(Count(m, duel::MsgKind::Mill) == 1);
+    REQUIRE(Count(m, duel::MsgKind::ExileTop) == 1);
+    const Card top0 = ee.players[0].library.RawAt(0);
+    CHECK(duel::Apply(ee, m));
+    CHECK(ee.players[0].library.size() == 15);
+    CHECK(ee.players[0].graveyard.size() == 3);
+    CHECK(ee.players[0].graveyard.front().m_number == top0.m_number);   // the REAL top card
+    CHECK(ee.exile.size() == 2);
+    // The next view has 15; milling them all is the deck-out.
+    duel::PublicView v2 = duel::Snapshot(ee);
+    v2.has_library = true;
+    v2.library = duel::HiddenLibrary(ee, 8);
+    duel::Project(mill, v2);
+    CHECK(mill.players[1].library.size() == 15);
+    opponentdeck::MillToGraveyard(mill, 15);
+    CHECK(OpponentHasLost(mill));
+    // A view without a library leaves the gate shut.
+    GameState other = Fresh();
+    duel::Project(other, duel::Snapshot(ee));
+    CHECK(other.players[1].library.empty());
+    CHECK_FALSE(other.opponent_library_dealt);
 }
