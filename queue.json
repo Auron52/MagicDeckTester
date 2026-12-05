@@ -1,13 +1,3 @@
 {
- "entries": [
-  {
-   "branch": "wip/wf-ponder-mistrise-feat-payment",
-   "head_since": "2026-12-05T00:21:52Z",
-   "heartbeat": "2026-12-05T01:30:06Z",
-   "host": "839667a3a15d",
-   "id": "839667a3a15d:wip/wf-ponder-mistrise-feat-payment",
-   "joined": "2026-12-05T00:18:30Z",
-   "note": "Worldfire Song Needle blue hold, fit and holdout complete; pooled regression running"
-  }
- ]
+ "entries": []
 }
