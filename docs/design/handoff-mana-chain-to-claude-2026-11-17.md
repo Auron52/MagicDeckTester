@@ -11,10 +11,33 @@ block, not a count comparison with the previous 46. Report:
 ledger: `test/mana_clean.json`; next official block **256000–260999**.
 The `30253728` T3 Brainstorm > Ponder order miss on ready Sandstone
 Needle + Saprazzan Skerry needs Ponder > Brainstorm to keep a later
-Seething Song payable. The prior block has a similar `30250482` T3 miss on
-the same two-source shape, so fit and holdout can test one scoped
-sibling. Exact Release replay is next. Windows CI `47542244382` is in
-progress.
+Seething Song payable. The prior block has similar `30250482` T3
+misses on the same two-source shape, including a Bloom-suspend plan.
+Commit `48e656f0a` adds a separate default-on
+`MTG_WF_PONDER_BEFORE_BRAINSTORM_TWO_SOURCE_ORDER` sibling for both
+plan shapes. Same-binary Release exact replays move seed `30253728`
+**1→0** and seed `30250482` **2→0** counted misses, with zero gaps or
+caps. Logs: `build/scratch/wf-bp-two-source-{30253728,30250482}-{off,on}.out`.
+Source tree `ff0f54f921d9da6763284a61510ac5a3eea336ba`; source-matched
+PGO build passed. Fitted games **251000–255999** moved **51→50**
+counted misses, removing only the `30253728` T3 APPLY-DROP-ORDER
+record, with no added signatures or oracle gaps and byte-identical
+shipped play in both arms. Reports:
+`logs/mana_oracle/codex-wf-bp-two-source-fit-{off,on}-20261205/report.md`.
+Independent holdout games **246000–250999** moved **46→44** counted
+misses, removing only the two `30250482` T3 APPLY-DROP-ORDER records
+(two-action and Bloom-suspend plans), with no added signatures, gaps,
+caps or counted unmodeled flags. Oracle-on/off shipped play was
+byte-identical in both arms. Reports:
+`logs/mana_oracle/codex-wf-bp-two-source-holdout-{off,on}-20261205/report.md`.
+Source-matched PGO pooled `--both` gate completed **723 jobs / 200592
+games** in **18m35s** batch wall: smoke **275/275**, scenarios
+**700/700**, strict reference replay **1042** with zero play drift,
+enum gap, board divergence or contract failure, regression **426 pass /
+22 known FAIL / 0 new**. All 22 known FAIL lines are byte-identical
+to the prior Bazaar gate; GT logs are **1607 consistent**. Log:
+`build/scratch/wf-bp-two-source-both.out`. Queue-head Release
+validation and landing follow. Windows CI `47542244382` is in progress.
 
 **Fresh post-Skerry Ponder/Preordain Worldfire block (2026-12-05):**
 Shared `1074fdd87` source tree
