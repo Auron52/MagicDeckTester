@@ -667,3 +667,9 @@ only conflict was the HeuristicArm slot list (both slot sets kept). Old tips: `b
   gate."* The amended keep rule is therefore NOT a route under the gate. The gate route is the v2 horizon + refute
   lever (1.53x). Whether to adopt the keep rule for play-quality reasons is a separate policy question. A held-out A/B
   of base vs v2+refute (200 games/shape, seeds 66001/67001/68001) is running: `build/scratch/kmprov/joint2/`.
+- **USER ruling (2026-12-05), verbatim, on v2 horizon + refute lever:** *"That also sounds like the same kind of deal. It
+  is a change meant to cheat the gate rather than optimize play."* So v2 + refute are NOT a gate route either. Both
+  stay default OFF, and the joint2 A/B was stopped. The gate must be met by making Keep Mana's play search itself cheaper:
+  find and collapse wasted branching in its decisions, which also cheapens the bottom trials since they are full
+  games at play settings. The base tree is 3.02-3.09x. Per the USER's earlier plan (references before any profile
+  work), that work starts once the USER's Keep Mana references are in; the viewer is up from the primary checkout.
