@@ -34,8 +34,8 @@ the one engine edit tests `left.m_number >= kDuelProjectionBase`, which no goldf
 * Lane build of mtg + mtg-test: ENDED WITHOUT A RESULT. s14/build_mtg.log ends "ninja: build stopped: interrupted by
   user" (not stopped by me; the script PID 1377507 is gone, no build.DONE). No compile error was logged before the stop.
   Rerun `bash s14/build.sh` (full rebuild: SpellEffects.h changed) -- or a full-core ./build.sh under BOX.lock after exp7.
-* OLD-arm Mill duels (frozen pre-s14 binary 1d0cbc749c9f, 40 TS-shaped Mill jobs from exp6b A): PID 1378351
-  (s14/oldmill.sh), out s14/oldmill/batch.err, marker s14/oldmill/DONE.
+* OLD-arm Mill duels (frozen pre-s14 binary 1d0cbc749c9f, 40 TS-shaped Mill jobs from exp6b A): DONE rc=0, EE won
+  40/40 (s14/oldmill/batch.err) -- the baseline the NEW Mill rows of the s14 sample compare against.
 
 ## NEXT, in order
 1. When build.DONE: fix any compile error; copy build/Release/mtg to s14/bin/mtg (frozen copy); `bash s14/units.sh`
