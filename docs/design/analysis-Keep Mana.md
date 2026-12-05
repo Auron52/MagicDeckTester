@@ -751,3 +751,14 @@ Parent's draft of the encoding (shown to the USER; defaults taken; queued for th
 - USER on the start-gate overrun, which was diagnosed but not built (`logs/keepmana/searchcost-handoff-2.md`, "Overrun diagnosis"): *"We could look into it for sure once we are done with other changes."*
   - It is fleet-wide follow-up work after Keep Mana's changes land, on its own branch with its own fleet A/B.
   - It is not part of the Keep Mana gate route.
+
+## USER references s1-s11 (2026-12-05) -- ref_bench on the integrated base (src a9c2be34c)
+The references are committed in the primary checkout (d9b8bdd20) and on keepmana-analysis (114dd084b). All are on autosave.
+
+`scripts/ref_bench.py --deck keep_mana`, with the exact kept hands (`--force-mulligan`) and the committed play policy:
+- Human 7.455, search 6.636 (no-win scores 9).
+- The search was faster in 6 games; that includes winning all 3 of the human's no-win hands (s2, s8, s10) on T7.
+- 1 shortfall: s7. The human won T6 (Eye on T5 -> Eye tutor for Emrakul T6 -> extra turn); the search took T7.
+- s7 recovers to T6 with no time limit at d3, d5 and d8 (d8 b0 59,664 units; d5 b0 537,525; d3 b0 41,552). So it is BUDGET, not an unfindable line.
+- Re-bench s7 on the integrated tree once the search-cost work lands.
+- The 16 mulligans in 11 games (one 7-card keep) explain most of the human's slower games.
