@@ -28,11 +28,14 @@
   unused shocks now enter tapped (+2 life in 5/11).
 
 ## RUNNING
-* exp6 (9,600 duels, ONE pooled batch, arms C / A / AF on exp5's pairs + 1,600 new): loop PID 1186786
+* exp6 (9,600 duels, ONE pooled batch, manifest `build/scratch/duel/exp6/manifest.json`, arms C = RDW develop_alt off /
+  A = develop_alt on / AF = A + a_land_free_first, each on exp5's 1,600 pairs + 1,600 new 'n' pairs): loop PID 1186786
   (`build/scratch/duel/exp6_loop.sh`, setsid nohup, flock BOX.lock per iteration), batch log
   `exp6/batch.err.iter<N>`, loop log `exp6/loop.log`, marker `exp6/DONE` (or `exp6/STOPPED`). Started 07:10 UTC; 424
   duels by 07:49 (early jobs compute the EE mulligans; expect it to speed up -- projection ~8-14 h). Heartbeat 24/24.
   The parent session's 2-hourly timer covers the box; my waiter dies with me -- re-arm on the PID or the marker.
+
+* CI for 54e5d0d63 (Windows build): run 47496040704, queued at handoff; the parent watches it.
 
 ## NEXT, in order
 1. When exp6/DONE: `python3 build/scratch/duel/exp6/summary.py build/scratch/duel/exp6/batch.err
