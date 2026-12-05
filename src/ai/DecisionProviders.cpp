@@ -42929,6 +42929,41 @@ std::vector<int> WorldfireProvider::CleanupDiscardCandidates(
 // again per shed while it is on.
 bool WorldfireProvider::CleanupDiscardShedStable() const { return !WfBucketDiscardOn(); }
 
+// STORAGE ACTIVATION AMOUNT. Three Mercadian Bazaars are the deck's only storage lands. The USER, VERBATIM (2026-12-05),
+// on whether a Bazaar tapped for a cantrip on a setup turn should burst every counter: "For Worldfire I would be tempted
+// to just prune that, but keeping extra counters is better than using all of them on a turn where we cannot go off."
+// So: StorageAmount::All on a turn that CAN go off (nine mana, dug for mid-turn: a Brainstorm / Ponder / tutor reveals
+// what the float may still pay for, and Worldfire then exiles every permanent, so a counter left behind is worth
+// nothing -- Dragonstorm's shape), StorageAmount::PlanExact (the counters the line cannot spend stay banked) on a turn
+// that cannot. "Can go off" is an OVER-count, so a doubtful turn keeps the burst and a real go-off turn is never
+// trimmed: this turn's mana ceiling -- LooseManaCeiling (floating + every untapped source, a storage land at its
+// counters), + 1 for an open land drop with a land in hand, + each Lotus Bloom's sacrifice on the battlefield, + every
+// ritual's net in hand -- reaches Worldfire's nine. It does NOT ask whether Worldfire is in hand: the spell being paid
+// for may be the cantrip that draws it. Read from the state alone, so both apply worlds and human play agree.
+StorageAmount WorldfireProvider::StorageActivationAmount(const GameState& s) const
+{
+    const int me = s.active_player_index;
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    int mana = LooseManaCeiling(s, me);
+    bool have_land = false;
+    for (const Card& c : pl.hand)
+    {
+        if (c.m_is_staged) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        have_land = have_land || d->card.IsLand();
+        if (WorldfireIsAccel(d)) { mana += std::max(0, d->params.ritual_floating_mana - d->card.m_mana_cost.ManaValue()); }
+    }
+    if (have_land && pl.lands_played_this_turn == 0) { mana += 1; }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.sac_for_mana_amount > 0) { mana += d->params.sac_for_mana_amount; }
+    }
+    return mana >= kWorldfireMana ? StorageAmount::All : StorageAmount::PlanExact;
+}
+
 // ---- CycloneProvider: the searched cycle, the playout dig policy, the free cast, Remand (phase 3) -------
 // See the header for the rationale of each. A "replacer" is a permanent carrying
 // cycle_draw_exile_shared_type_freecast (Unpredictable Cyclone).

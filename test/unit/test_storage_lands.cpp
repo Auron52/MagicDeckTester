@@ -1218,6 +1218,21 @@ TEST_CASE("storage amount: the provider answers -- Storage Lands exact, Dragonst
     CHECK_FALSE(StorageAmountExact(s));
 }
 
+// Worldfire (USER 2026-12-05): "keeping extra counters is better than using all of them on a turn where we cannot go off."
+// All on a turn whose mana ceiling reaches Worldfire's nine, the plan's exact amount on a turn that cannot.
+TEST_CASE("storage amount: Worldfire bursts all only on a turn that can go off")
+{
+    static const WorldfireProvider wf;
+    GameState s; s.active_player_index = 0; s.turn_number = 3;
+    SLPut(s, "Mercadian Bazaar", 10).storage_counters = 2;
+    SLPut(s, "Island", 11);
+    CHECK(wf.StorageActivationAmount(s) == StorageAmount::PlanExact);   // Bazaar 2 + Island 1 = 3 < 9: a setup turn
+    SLPut(s, "Mercadian Bazaar", 12).storage_counters = 5;
+    CHECK(wf.StorageActivationAmount(s) == StorageAmount::PlanExact);   // 2 + 5 + 1 = 8: still short
+    s.players[0].hand.push_back(SLCard("Seething Song", 20));         // + Song's net 2 = 10
+    CHECK(wf.StorageActivationAmount(s) == StorageAmount::All);
+}
+
 // A plan needing fewer counters than the land holds leaves the rest on it, nothing floating.
 TEST_CASE("storage amount: exact -- a 3-mana bill from Dwarven Hold 4 removes 3 and leaves 1 on the land")
 {

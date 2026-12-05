@@ -5609,12 +5609,9 @@ public:
     CertStance Certificate() const override
     { return { CertState::NotAssessed, "NOT ASSESSED. Check the Worldfire reach (nine mana from rituals, Lotus Bloom, storage and depletion lands) and next-upkeep suspend arrivals (Rift Bolt, Halberdier) before proving a winless turn." }; }
     const char* Name() const override { return "Worldfire"; }
-    // Storage activation amount: ALL counters (agent default 2026-12-04, raised with the USER). Three Mercadian Bazaars
-    // are the deck's only storage lands. The turn that taps one is normally the Worldfire turn: nine mana, dug for
-    // mid-turn (Brainstorm / Ponder / Preordain / the tutors reveal what the float may still pay for), and Worldfire
-    // then exiles every permanent, so a counter left on a Bazaar is worth nothing afterwards -- Dragonstorm's shape.
-    // Unclear for a setup turn that taps a Bazaar for a cantrip, where an exact amount would keep the rest banked.
-    StorageAmount StorageActivationAmount(const GameState&) const override { return StorageAmount::All; }
+    // Storage activation amount (USER 2026-12-05): ALL counters on a turn that can go off, the plan's exact amount on
+    // a turn that cannot. Definition and the ruling in DecisionProviders.cpp.
+    StorageAmount StorageActivationAmount(const GameState& s) const override;
     // Mystical / Personal Tutor fetch ONLY a missing combo piece (USER 2026-11-21, below).
     std::vector<std::string> TutorCandidates(const GameState& s, int controller, const CardParams& pp) const override;
     // An empty prune means nothing is missing: the tutor is not cast at all.
