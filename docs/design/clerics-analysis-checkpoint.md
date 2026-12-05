@@ -456,3 +456,19 @@ Storage Lands three-agent resume (sl-resume budget, sl-burst2 burst+selection, s
   slower game; accept. (5) ref_bench --deck Storage_Lands. (6) push_queue join/land, CI watch --interval 60.
   (7) mullgen.sh run "decks/Storage Lands" with 2-hourly session cron + PID waiter.
 - Open USER questions: none.
+
+## 2026-12-05 ~17:20 UTC -- Storage Lands validated on head; rebased onto origin; post-rebase chain running
+
+- chain2 (df71fc451) full smoke+regression: only the expected moves (Storage Lands, Dragonstorm storage amount, the
+  stale origin keys); accepted (since skipped in the rebase -- GT is re-derived, never merged).
+- LOOSE Drop of Honey held-out A/B (s85001/s86001, 10,000 games): net +2 searched / +22 d0 turns -> did not measure
+  well; the USER's 2 / turn 5 stands; LOOSE + STRICT arms deleted (92ef5ec53 after rebase).
+- Head (USER-ruling commits): unit 4665/4665; scoped --both (storagelands*, worldfire*, dragonstorm*) byte-identical to
+  the df71fc451 GT. d8 b0 of the 10 slower searched games on head (build/scratch/sl_d8/head.out): all recover except
+  s2002 gi53 (USER Drop prune) and s3003 gi39 (reshuffle variance), as before. ref_bench 6.000 vs human 6.100, 0/10.
+- Rebased onto origin fda4cb306 (Worldfire order + Beasts adoption); primary's unpushed checkpoint/deck_scope_audit
+  commits carried on the branch. RUNNING: logs/storage-lands/integrate/chain4.sh (pid 799783): build mtg+mtg-test ->
+  unit_par -> regression.sh --both --deck=<storage/dragonstorm/worldfire + stale-key decks>; status chain4.status.
+- NEXT: analyse -> scoped --both --accept -> check_gt_logs -> commit GT -> push_queue join -> (turn) fetch/rebase,
+  check_references_safe, landing_scope smoke under hold -> land -> CI watch --interval 60 -> fast-forward primary ->
+  mullgen.sh run "decks/Storage Lands" (2-hourly cron + PID waiter).
