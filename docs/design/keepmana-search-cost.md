@@ -107,8 +107,8 @@ the USER (see the report).
 
 ## 4. Other branching looked at
 
-- Redundant legendary casts (4 Kruphix, 4 Omnath; legend rule bins one): no cast trigger, so a second copy looks
-  dominated, but generic soundness is not proven; deck-specific, not counted. Not built.
+- Redundant legendary casts (4 Kruphix, 4 Omnath; legend rule bins one): BUILT as the redundant-legend fold (§5), with
+  the soundness premises checked from card data and the whole pool.
 - `legend_keep` between two identical copies (keep-old weakly dominates keep-new for behaviour-identical copies): x2 axis,
   generic soundness unclear (entered-this-turn watchers). Not built.
 - Interchangeable Myriad Landscapes are not folded: `FinalizeFoldTags` CONDITION 2 drops a class whose source offers two
@@ -119,3 +119,67 @@ the USER (see the report).
 - Subset funnel (dupSacSrc / wasteSacMana / overFodder all 0) and the mana side (1.07x collapse): nothing found.
 - Post-apply duplicates 9-14.5% of candidates, 80-95% copy permutations; the TT already serves them (`MTG_CAND_DEDUP`
   measured tiny elsewhere).
+
+## 5. Built and measured: the Ulamog fixed target pick + the redundant-legend fold (2026-12-05)
+
+Commits on `keepmana-search` (local): `38d6dd58e` generic fixed-pick hook + param-driven ranking (no provider opts in:
+byte-identical), `cc6602256` Keep Mana opts in (`MTG_KEEPMANA_ULAMOG_FIXED_TARGET`, USER-approved lossy prune, DEFAULT
+ON), `dfc656a08` redundant-legend fold (`MTG_DUP_LEGEND_INERT`, sound, DEFAULT ON), `e986ecba6` unit cases.
+
+- **Fixed pick** (USER: *"I don't believe we really care what it hits on the opponent's side so we should just choose 2
+  permanents and call it a day."*). Ulamog's targets are the first N legal ones of
+  `DecisionProvider::CastTriggerTargetFixedOrder`; the target axis has width 1. Ranking: (0) opponent permanents, power
+  ascending; (1) for a destroy, our indestructibles; (2) our useless permanents: a mana bank another of ours covers
+  (kept = Kruphix for no max hand size / creature body, else the oldest), then Exploration with no land in hand; (3) our
+  lands: non-utility before utility (tutor / search / cost reduction), least mana per untap, fewest colours, tapped
+  first; (4) forced only: other permanents, the kept bank, Omnath, the untappers, creatures by power. Autonomous play
+  only (human play and the board-click chooser keep the full legal set).
+- **Redundant-legend fold**: no cast of a second copy of a legend whose card data proves the tie (static abilities, an
+  attack trigger, a removal-only cast trigger), and only when every card in the pool, every zone, is `watch_free`. Two
+  halves: a copy on our battlefield, and two hand copies with none in play (only the first is offered). Reaches Kruphix,
+  Omnath and Ulamog in Keep Mana; Emrakul and Kozilek stay offered. The no-second-Ulamog case was already pruned by
+  `OfferDuplicateLegendCast`'s template whitelist (Ulamog CH is `vanilla_creature`); the fold adds the same-turn half.
+- Validation: build clean; units 4591/4591 (`scripts/unit_par.sh`, 3 cores); scenarios 698/698.
+
+### Held-out A/B (one pooled batch with the gate rows, 3 threads, `MTG_PGO=0`; both levers off vs on)
+
+Paired avg win turn, unwon = 9. Seeds: std d5 b20 @731000, 2HG d5 b20 @732000, d3 b10 @733000 (`ignore_play_profile`).
+
+| shape | games | off avg | on avg | delta | faster / slower | same digest | units off -> on | ms/game off -> on |
+|---|---|---|---|---|---|---|---|---|
+| std d5 b20 | 120 | 6.1083 | 6.1083 | 0.0000 | 1 / 1 | 97 | 24,838,530 -> 21,153,304 (**-14.8%**) | 16,077 -> 14,257 |
+| 2HG d5 b20 | 60 | 6.1833 | 6.1833 | 0.0000 | 0 / 0 | 44 | 23,147,361 -> 18,510,450 (**-20.0%**) | 34,837 -> 28,913 |
+| d3 b10 | 120 | 5.9667 | 5.9500 | **-0.0167** | 2 / 0 | 98 | 15,529,846 -> 13,439,077 (**-13.5%**) | 10,332 -> 9,170 |
+
+Per-game changes: std gi 44 7 -> 6, **std gi 47 6 -> 7**, d3 gi 65 7 -> 6, d3 gi 76 unwon -> 8.
+
+**The one slower game, std gi 47 (seed 731047), attributed.** Reproduced single-game at d5 b20 (6 vs 7). The arms first
+differ on turn 2 main 1, before any Ulamog cast is possible and with one Kruphix in hand: the off arm taps Breeding Pool
+for G, plays Simic Growth Chamber (bouncing the Pool) and suspends Search for Tomorrow; the on arm plays the Chamber and
+holds Search, discarding a Myriad Landscape at cleanup. Neither lever is consulted at that decision; the change is the
+d5 lookahead's budget landing on different nodes once the deeper Ulamog subtrees shrink. At `--depth 8 --budget-ms 0`
+both arms win on turn 6 with the SAME digest (`73c1827faa8bca77`); the on arm costs 562,364 units vs 646,759. Recovers.
+
+### Gate (same run; ms/game pooled over seeds, per shape; levers at their defaults = on)
+
+| shape | ms/game | units/game |
+|---|---|---|
+| KM 2HG d5 (worst KM) | 19,882 | 216,714 |
+| KM std d5 | 14,697 | 180,726 |
+| KM d3 | 7,831 | 101,606 |
+| Hinata std d5 (worst Hinata) | 10,411 | 68,839 |
+| Hinata 2HG d5 | 9,479 | 60,269 |
+| Hinata d3 | 5,160 | 45,156 |
+
+**KM worst / Hinata worst = 19,882 / 10,411 = 1.91x** (gate4 base: 26,826 / 8,694 = 3.09x). Hinata's units are
+identical to gate4 (9,398,684 + 11,253,139), so Hinata did not move; its ms/game is +20% vs gate4, which was run on 5
+threads under a different box load. Units are not shape-neutral (the gate is wall), but for scale: KM 2HG d5 units/game
+fell 375,928 -> 216,714 (-42%) since gate4, and the units ratio is 3.15x. The KM rows here also carry everything landed on
+this branch since gate4; the main-2 tail and discard-bucket changes are not on this branch.
+
+### Smoke (`MTG_PGO=0`, 3 threads, makespan 126 min)
+
+266 passed, 5 failed: gods d0/d3/d5 s1001, gods2hg d5 s1001, cyclone d5 s1001. All five carry exactly the digests the
+pre-change binary's smoke produced (`build/scratch/kmsearch/`), so they are the known pre-existing movers and nothing
+moved from this work (Keep Mana is not in the suite; no other deck's pool is all `watch_free` and none opts in to the
+fixed pick).
