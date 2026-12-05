@@ -1712,6 +1712,33 @@ TEST_CASE("Duel FoV windows: pass is candidate 0, a cast must strictly beat it, 
         CHECK(std::find(t.begin(), t.end(), 13) != t.end());
         CHECK(e.pass_score < e.best_score);
     }
+    // RACE TIES: a cast that beats pass only below the race keys (here the board key) is a tie and keeps pass; one that
+    // improves a race key (here the clock) is cast. Without the rule the board key decides.
+    auto board_only = [](GameState& probe, int, bool cast) -> duel::FovScore
+    {
+        duel::FovScore f = duel::FovScoreOf(probe);
+        f.leaf.board = 0;
+        if (cast) { f.leaf.board = 5; }
+        return f;
+    };
+    const duel::FovSearchResult bt = duel::SearchFovTargets(s, six, 2, true, 7, none, board_only, /*race_ties=*/true);
+    CHECK(bt.best == 0);
+    CHECK(bt.demoted != 0);
+    const duel::FovSearchResult bf = duel::SearchFovTargets(s, six, 2, true, 7, none, board_only, /*race_ties=*/false);
+    CHECK(bf.best != 0);
+    CHECK(bf.demoted == 0);
+    auto clock = [](GameState& probe, int, bool) -> duel::FovScore
+    {
+        duel::FovScore f = duel::FovScoreOf(probe);
+        f.leaf.board = 0;
+        if (Find(probe, 13) < 0) { f.leaf.clock += 1; }   // the "engine" gone: the race improves
+        return f;
+    };
+    const duel::FovSearchResult ct = duel::SearchFovTargets(s, six, 2, true, 7, none, clock, /*race_ties=*/true);
+    REQUIRE(ct.best != 0);
+    CHECK(ct.demoted == 0);
+    const auto& ctt = ct.cands[static_cast<std::size_t>(ct.best)];
+    CHECK(std::find(ctt.begin(), ctt.end(), 13) != ctt.end());
 }
 
 TEST_CASE("Duel FoV at declare attackers: under Enchanted Evening the Force kills a lethal attacker, and a Wave counter keeps it")
