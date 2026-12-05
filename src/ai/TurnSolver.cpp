@@ -40554,6 +40554,11 @@ static bool WfPonderPreordainFeatOrderOn()
     static const bool on = EnvOn("MTG_WF_PONDER_PREORDAIN_FEAT_ORDER", true); // DEFAULT ON; =0 removes this sibling
     return on;
 }
+static bool WfPonderPreordainSkerryOrderOn()
+{
+    static const bool on = EnvOn("MTG_WF_PONDER_PREORDAIN_SKERRY_ORDER", true); // DEFAULT ON; =0 removes this Skerry sibling
+    return on;
+}
 static bool WfBrainstormBlueBankOn()
 {
     static const bool on = EnvOn("MTG_WF_BRAINSTORM_BLUE_BANK", true); // DEFAULT ON; =0 restores the old plan set
@@ -96886,14 +96891,15 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             }
         }
         std::optional<TurnSolver::Plan> wf_ponder_preordain_song_variant;
-        if ((WfPonderPreordainSongOrderOn() || WfPonderPreordainFeatOrderOn())
+        if ((WfPonderPreordainSongOrderOn() || WfPonderPreordainFeatOrderOn()
+             || WfPonderPreordainSkerryOrderOn())
             && g_searched_play && !HumanPlayActive()
             && !plan.searched_order && (plan.actions.size() == 2 || plan.actions.size() == 3)
             && (plan.land_to_play.empty() || plan.land_to_play == "Sandstone Needle")
             && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0)
         {
             bool bloom = false, needle = false, halberdier = false;
-            bool vents = false, island = false, feat = false, song_in_hand = false;
+            bool vents = false, island = false, skerry = false, feat = false, song_in_hand = false;
             int ready_sources = 0;
             for (const Permanent& p : state.battlefield)
             {
@@ -96903,6 +96909,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 needle |= p.card.m_name == "Sandstone Needle";
                 vents |= p.card.m_name == "Steam Vents";
                 island |= p.card.m_name == "Island";
+                skerry |= p.card.m_name == "Saprazzan Skerry";
             }
             for (const Card& c : state.players[state.active_player_index].hand)
             {
@@ -96919,7 +96926,13 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 && plan.actions.size() == 2 && plan.land_to_play.empty()
                 && !bloom && ready_sources == 3 && needle && vents && island
                 && feat && song_in_hand;
-            if (old_shape || feat_shape)
+            // Worldfire 30244703 T3: Ponder before Preordain leaves the
+            // later Halberdier, Song, and Feat payment line available.
+            const bool skerry_shape = WfPonderPreordainSkerryOrderOn()
+                && plan.actions.size() == 2 && plan.land_to_play.empty()
+                && ready_sources == 2 && skerry && needle && halberdier
+                && feat && song_in_hand;
+            if (old_shape || feat_shape || skerry_shape)
             {
                 int ponder = -1, preordain = -1, song = -1;
                 bool other = false;
