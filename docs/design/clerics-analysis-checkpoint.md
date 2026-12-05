@@ -472,3 +472,13 @@ Storage Lands three-agent resume (sl-resume budget, sl-burst2 burst+selection, s
 - NEXT: analyse -> scoped --both --accept -> check_gt_logs -> commit GT -> push_queue join -> (turn) fetch/rebase,
   check_references_safe, landing_scope smoke under hold -> land -> CI watch --interval 60 -> fast-forward primary ->
   mullgen.sh run "decks/Storage Lands" (2-hourly cron + PID waiter).
+
+## 2026-12-05 ~20:40 UTC -- Storage Lands LANDED (ac2e9369e); mulligan generation running
+
+- Landed on phase-1-2-deck-analyzer as ac2e9369e (lease 18:55-20:35: rebase over 4 Worldfire commits, Release build,
+  FULL smoke 275/275, check_gt_logs clean, check_references_safe OK). CI run 47566287204 watched in the background.
+- RUNNING: `bash scripts/mullgen.sh run "decks/Storage Lands" fast` from the primary checkout, pid 868599
+  (logs/storage-lands/mullgen.pid), log logs/storage-lands/mullgen.log. It builds PGO, screens mull_gen settings,
+  generates, then validates (keep + confounded bottom gates) and runs the regression step.
+- NEXT: on its verdict, commit the profile + GT per mulligan-profile.md (or report the quarantine), land through
+  the queue, then `bash scripts/valueleaf.sh run "decks/Storage Lands"` alone on the box.
