@@ -1341,6 +1341,9 @@ public:
     // order (rank 0 = the default; Plan::cast_trigger_target_choice is the searched rank). ORDER ONLY --
     // opponent-first is NOT a provable dominance (exiling our own land is sometimes the line; destroying
     // our own Emrakul fires its graveyard shuffle), so this ordering hook must not restrict the list.
+    // The ONE licence to restrict is CastTriggerTargetFixedPick below: a USER-approved lossy provider prune
+    // (Keep Mana, 2026-12-05) under which the trigger takes the first N legal targets of
+    // CastTriggerTargetFixedOrder and the searched axis has width 1. This hook stays order-only.
     //
     // Base rule (out-of-line): the opponent's permanents (smallest power first); for a destroy, our
     // indestructible permanents next (a legal no-op); then our tapped lands, our untapped lands, our
@@ -1348,6 +1351,29 @@ public:
     // Stable, so ties keep battlefield order (oldest first).
     virtual void CastTriggerTargetOrder(const GameState& s, int controller, bool destroy,
                                         std::vector<int>& class_reps) const;
+
+    // CastTriggerTargetFixedPick -- ONE fixed target pick for the Ulamogs' cast triggers (exile two / destroy
+    // one), instead of the searched rank. When true (autonomous play only: human play and the board-click
+    // chooser keep the full legal set, CastTriggerTargetFixedPickLive), ChooseCastTriggerTargets takes rank 0
+    // of the classes ordered by CastTriggerTargetFixedOrder -- the first N legal targets of that ranking --
+    // whatever pin a plan carries, and AppendSubdecisionAxes gives the target axis width 1 (no
+    // cast_trigger_target_choice clones at all). LOSSY by construction (a different own-side pick is never
+    // searched), so it is a provider opt-in for a USER-approved prune, never a default. Raggadragga's
+    // untap-pump target is not covered (its own axis, its own order). A pure provider property (no state
+    // read), so the axis at plan time and the chooser at trigger time always agree. Base: false.
+    virtual bool CastTriggerTargetFixedPick() const { return false; }
+    // CastTriggerTargetFixedOrder -- the ranking the fixed pick takes its first N targets from; same in/out
+    // contract as CastTriggerTargetOrder (class representatives, ordered in place, never add or drop). Base
+    // rule (out-of-line, DecisionProviders.cpp; generic, param-driven; the Keep Mana USER ranking of
+    // 2026-12-05): (0) the opponent's permanents, smallest power first; (1) for a destroy, our
+    // indestructible permanents (a legal no-op); (2) our USELESS permanents -- a mana-banking permanent
+    // (kruphix_banks_mana) another of ours already covers, an extra-land-drop permanent while we hold no
+    // land; (3) our lands, utility lands (a tutor / search / cost-reduction ability) last, else the least
+    // mana per untap first, then the fewest colours, a tapped land before an untapped one; (4) last, only
+    // when forced (CR 603.3d): our other permanents, the sole mana bank, a mana-retaining creature
+    // (retains_unspent_green_mana), the untappers, then creatures, lowest power first. Stable (oldest first).
+    virtual void CastTriggerTargetFixedOrder(const GameState& s, int controller, bool destroy,
+                                             std::vector<int>& class_reps) const;
 
     // CastTriggerTargetsOpponentOnly -- a deck-specific target-set prune for an exile-two cast trigger.
     // The engine applies it only if two opposing permanents are legal targets. Human play and an

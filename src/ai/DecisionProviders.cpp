@@ -5094,6 +5094,90 @@ void DecisionProvider::CastTriggerTargetOrder(const GameState& s, int controller
     for (std::size_t i = 0; i < keyed.size(); ++i) { class_reps[i] = keyed[i].idx; }
 }
 
+// THE FIXED PICK'S RANKING (see the declaration; USER 2026-12-05, Keep Mana: "There is nothing on our end that we want
+// to remove. Also, I don't believe we really care what it hits on the opponent's side so we should just choose 2
+// permanents and call it a day." -- and on the forced case: "We might need to be careful of exiling too many lands as
+// that greatly decreases our ability to store mana. Preferably we would target useless effects like extra store mana
+// cards first."). Param-driven, so any deck that opts in gets the same reading of its own cards. A pure function of
+// the board and our hand (no phase read: the executor and the rollout must rank identically).
+void DecisionProvider::CastTriggerTargetFixedOrder(const GameState& s, int controller, bool destroy,
+                                                   std::vector<int>& class_reps) const
+{
+    if (class_reps.size() < 2) { return; }
+    auto def_of = [](const Permanent& q) -> const CardDefinition*
+    { return q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card); };
+    // The mana bank we KEEP: of our kruphix_banks_mana permanents (Kruphix, God of Horizons; Horizon Stone -- both
+    // turn ALL unspent mana colorless, so one covers every other), the one that also carries another effect (Kruphix's
+    // no maximum hand size, its creature body) is kept, else the oldest. Every other bank of ours is covered.
+    int keep_bank = -1, keep_bank_score = -1;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
+        if (q.controller_index != controller) { continue; }
+        const CardDefinition* d = def_of(q);
+        if (d == nullptr || !d->params.kruphix_banks_mana) { continue; }
+        const int score = (d->params.no_max_hand_size ? 2 : 0) + (d->card.IsCreature() ? 1 : 0);
+        if (score > keep_bank_score) { keep_bank = i; keep_bank_score = score; }
+    }
+    bool land_in_hand = false;
+    for (const Card& h : s.players[static_cast<std::size_t>(controller)].hand)
+    { if (h.IsLand()) { land_in_hand = true; break; } }
+    struct Keyed { int tier; int sub; int a; int b; int c; int idx; };
+    std::vector<Keyed> keyed;
+    keyed.reserve(class_reps.size());
+    for (int idx : class_reps)
+    {
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(idx)];
+        const CardDefinition* d = def_of(q);
+        const bool body = q.card.IsCreature() || q.is_animated;
+        const int power = body ? q.EffectivePower() : 0;
+        Keyed k{ 4, 0, 0, 0, 0, idx };
+        if (q.controller_index != controller) { k = Keyed{ 0, 0, power, 0, 0, idx }; }
+        else if (destroy && q.HasKeyword(Keyword::Indestructible)) { k.tier = 1; }
+        else if (d != nullptr && d->params.kruphix_banks_mana && idx != keep_bank) { k.tier = 2; k.sub = 0; }
+        else if (d != nullptr && d->params.static_extra_land_drops > 0 && !land_in_hand && !body)
+        { k.tier = 2; k.sub = 1; }
+        else if (q.card.IsLand() && !body)
+        {
+            k.tier = 3;
+            const CardParams* p = d != nullptr ? &d->params : nullptr;
+            const bool utility = p == nullptr
+                || p->tap_tutor_put_to_hand || !p->reduces_spell_subtype.empty() || !p->fetch_land_types.empty()
+                || p->land_search_count > 0;
+            int colours = 0;
+            if (p != nullptr)
+            { for (Color c : p->produces) { if (c != Color::Colorless) { ++colours; } } }
+            k.sub = utility ? 1 : 0;
+            k.a = p != nullptr ? std::max(1, p->produces_amount) : 1;   // mana per untap: the least first
+            k.b = colours;                                               // then the fewest colours
+            k.c = q.tapped ? 0 : 1;                                      // a tapped land before an untapped one
+        }
+        else
+        {
+            // Forced only (CR 603.3d). Our other permanents (an Exploration while we hold a land, anything
+            // unclassified) first, then the sole bank, a mana-retaining creature, the untappers, then the rest of our
+            // creatures, lowest power first (the Eldrazi last).
+            k.tier = 4;
+            const CardParams* p = d != nullptr ? &d->params : nullptr;
+            if (p != nullptr && p->kruphix_banks_mana)                                   { k.sub = 1; }
+            else if (p != nullptr && p->retains_unspent_green_mana)                      { k.sub = 2; }
+            else if (p != nullptr && (p->each_upkeep_untap_all || p->end_step_untap_lands)) { k.sub = 3; }
+            else if (body)                                                               { k.sub = 4; k.a = power; }
+            else                                                                         { k.sub = 0; }
+        }
+        keyed.push_back(k);
+    }
+    std::stable_sort(keyed.begin(), keyed.end(), [](const Keyed& x, const Keyed& y)
+    {
+        if (x.tier != y.tier) { return x.tier < y.tier; }
+        if (x.sub != y.sub)   { return x.sub < y.sub; }
+        if (x.a != y.a)       { return x.a < y.a; }
+        if (x.b != y.b)       { return x.b < y.b; }
+        return x.c < y.c;
+    });
+    for (std::size_t i = 0; i < keyed.size(); ++i) { class_reps[i] = keyed[i].idx; }
+}
+
 static int AttackPowerOf(const GameState& s, const Permanent& p);   // defined below (the exalted hold)
 void DecisionProvider::UntapPumpTargetOrder(const GameState& s, int controller, std::vector<int>& class_reps) const
 {
