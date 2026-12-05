@@ -79,4 +79,31 @@ simulated turn-steps (32%); the same copies appear at every Sprawl cast inside t
 
 ## 5. Budget ordering verdict and proposal
 
+**Verdict: the ordering is not the defect.** Nothing from the lookahead or the forecast is charged before the
+root's own options: the forecast is played before the turn on a scratch thread and charges EE no unit, the Wave
+response search charges none, and the ladder's first pass is the whole current turn (every root plan, every
+breakpoint continuation, each with its horizon tail) before any deeper work -- already the turn-complete order
+CLAUDE.md prefers. On e071 T1 pass 1 FINISHED inside the budget (12,782 of 18,000) and scored all 20 root plans;
+the idle line won on its depth-1 rollout (7 vs 8). What binds is the start gate before pass 2: one turn-complete
+pass costs 70-100%+ of b20 for EE under RDW, so the ladder commits depth 1 on most turns and EE's play rests on
+depth-1 rollout values, which under the race + forecast model are noisy. (And the budget does not bound the cost
+of a turn: once admitted, a pass runs to 25 x budget, `kOverrunBudgetMult`; T2 ran 35.8k, antilife e138 503k over
+3 turns.)
+
+**Proposed budget-staged fix (NOT implemented; a play change for the USER): the leftover wave.** When the start gate
+refuses pass k+1, the remaining budget is today discarded (T1: 5.2k units, 29%). Instead run pass k+1 as a wave over
+the ROOT plans in pass-k score order (best first), under an overrun ceiling of the remaining budget only, and keep
+its result only through the existing anytime rule (a strictly better PROVEN win than pass k's line, `MTG_ID_ANYTIME`).
+* Findable at unlimited / large budget: identical -- there the gate never refuses, so the wave never runs and the
+  full pass k+1 runs as now. At a finite budget it only adds work that today is not done; it never removes a line.
+* It is ordering by the search's own pass-k values (iterative-deepening move ordering), not a provider heuristic,
+  and it never picks: a root plan not reached keeps its pass-k value; "pass" stays a root plan.
+* Turn-complete: the wave deepens the current turn's root plans, never the next turn's.
+* Expected reach on e071 T1: a pass-2 root plan costs ~7k units there (b100 H2: 137k / 20 plans), so 5.2k does not
+  reach the first plan; with the colour fold pass 1 is ~32% cheaper (~8.7k), leaving ~9k: about one root plan. So
+  on its own it would not have saved e071; it helps where pass k+1's per-root cost is near the leftover.
+* The real levers for e071-type turns are therefore (a) a cheaper horizon leaf for the duel (the d1 rollout policy
+  inside every tail is what makes one pass cost 12-20k; a d0 tail is LOSSY and needs an A/B), or (b) EE's duel
+  budget. Both USER calls (section 6).
+
 ## 6. Open USER questions

@@ -39527,30 +39527,44 @@ bool SecondOpalExtension(const GameState& s, int controller)
 // ---- EnchantedEveningProvider::EtbChoiceCandidates: Utopia Sprawl's colour fan, {W, G} -------------------------
 // A SOUND DOMINANCE FOLD (duel perf agent, 2026-12-05), the JumboCactuar / Hydras / Sea Creatures precedent. As it
 // enters, Utopia Sprawl locks one colour; afterwards the host's tap adds one extra mana of THAT colour, and nothing
-// else in this list reads the colour. Every coloured pip in the list is {W} or {G} (Enchanted Evening's hybrids are
-// {W/G}), and nothing reads the colour of the mana spent (no converge / sunburst / "spend only" / "if X was spent"):
-// so a U, B or R Sprawl's extra mana can pay only generic costs, and a W or G one pays every one of those too. Each of
-// U / B / R is therefore dominated by W (and by G) on every line: whatever a U-Sprawl line casts, the same line with
-// a W-Sprawl casts. Nothing is unfindable at any budget. The three are also IDENTICAL to each other, so they were
-// pure duplicate work: measured on the RDW duel elementals e071 T1 (one depth-1 pass, 12,782 units), the U / B / R
-// root plans and their rollout tails were 1,496 of 4,728 simulated turn-steps (32%); the same five-way copy recurs
-// at every Sprawl cast inside the searched window and the depth-1 rollout policy.
+// else in this list reads the colour. Every coloured pip in the list is {W} or {G} except Enchanted Evening's two
+// {W/U} hybrids, and nothing reads the colour of the mana spent (no converge / sunburst / "spend only" / "if X was
+// spent"): so a U, B or R Sprawl's extra mana can pay only generic costs and those {W/U} pips, every one of which a W
+// Sprawl's mana pays too. Each of U / B / R is therefore dominated by W on every line: whatever a U-Sprawl line casts,
+// the same line with a W-Sprawl casts. Nothing is unfindable at any budget. The fanned copies were duplicate work:
+// on the RDW duel elementals e071 T1 (one depth-1 pass, 12,782 units) the U / B / R root plans and their rollout
+// tails were 1,496 of 4,728 simulated turn-steps (32%); the same five-way copy recurs at every Sprawl cast inside the
+// searched window and the depth-1 rollout policy.
 // The proof is LIST-SPECIFIC, so it is re-checked over the controller's cards (hand, library, graveyard, battlefield):
-// a non-land card that is blue, black or red, or a colourless non-land card (an artifact's activation could carry a coloured pip the card's
-// colour does not show), means the list changed (a screening arm) and the full fan is returned. Human play never
-// consults this hook (the viewer asks at resolution with every colour); MTG_UNPRUNE=etbcolor opens the full fan.
+// a non-land card with a pip only U / B / R mana pays, or a colourless non-land card (an artifact's activation could
+// carry a coloured pip its cost does not show), means the list changed (a screening arm) and the full fan is
+// returned. Human play never consults this hook (the viewer asks at resolution with every colour);
+// MTG_UNPRUNE=etbcolor opens the full fan.
 std::vector<int> EnchantedEveningProvider::EtbChoiceCandidates(const GameState& s, int controller,
                                                                const CardDefinition& def) const
 {
     std::vector<int> out = DeckProvider::EtbChoiceCandidates(s, controller, def);
     if (!(def.params.is_land_aura && def.params.etb_choose_color)) { return out; }
     if (DecisionUnpruned(UnprunedGate::EtbColor)) { return out; }
-    auto breaks_proof = [](const CardDefinition* d)
+    // A pip only a U / B / R mana can pay that W or G cannot: a flat U / B / R pip (less the hybrid pips whose first,
+    // baked colour is U / B / R but whose other side is W or G -- Card.h's hybrid representation), a hybrid pair with
+    // no W or G side, a U / B / R Phyrexian pip (its mana side). A twobrid pip is payable with generic, so never.
+    auto wg = [](int c) { return c == static_cast<int>(Color::White) || c == static_cast<int>(Color::Green); };
+    auto breaks_proof = [&](const CardDefinition* d)
     {
         if (d == nullptr || d->card.IsLand()) { return false; }
-        if (d->card.HasColor(Color::Blue) || d->card.HasColor(Color::Black) || d->card.HasColor(Color::Red))
-        { return true; }
-        return !d->card.HasColor(Color::White) && !d->card.HasColor(Color::Green);   // colourless non-land
+        if (d->card.ColorCount() == 0) { return true; }   // colourless non-land: its activations are not in the cost
+        const ManaCost& m = d->card.m_mana_cost;
+        int covered = 0;
+        for (int i = 0; i < m.hybrid_count; ++i)
+        {
+            const int a = m.hybrid_pair[i] >> 4, b = m.hybrid_pair[i] & 0xF;
+            if (!wg(a) && !wg(b)) { return true; }
+            if (!wg(a)) { ++covered; }   // baked into the flat U / B / R count, payable by its W / G side
+        }
+        if (m.blue + m.black + m.red > covered) { return true; }
+        for (int i = 0; i < m.phyrexian_count; ++i) { if (!wg(m.phyrexian_color[i])) { return true; } }
+        return false;
     };
     // Exile is not scanned: this list has no cast-from-exile route (so nothing there can ever want mana), and in a
     // duel the shared exile holds the OPPONENT's projections a Parallax Wave or Oblivion Ring removed, whose colours
