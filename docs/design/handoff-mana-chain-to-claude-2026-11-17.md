@@ -40,7 +40,15 @@ enum gap, board divergence or contract failure, regression **426 pass /
 22 known FAIL / 0 new**. All 22 known FAIL lines are byte-identical
 to the prior Skerry gate; GT logs are **1607 consistent**. Log:
 `build/scratch/wf-pondpreord-bazaar-both.out`. Queue-head Release
-validation and landing follow. Windows CI `47531743567` is in progress.
+build passed with only `mtg`, `mtg-analyze`, and `mtg-regression-test`;
+standalone Release smoke passed **275/275** jobs, scenarios **700/700**,
+zero searched play changes, **7m38s** batch wall. Logs:
+`build/scratch/wf-pondpreord-bazaar-queue-{release-build,smoke}.out`.
+GT logs were **1607 consistent**; the all-worktree reference safety
+scan checked **346** worktrees and passed. Logs:
+`build/scratch/wf-pondpreord-bazaar-queue-{gtcheck,reference-scan}.out`.
+Landing follows.
+Windows CI `47531743567` passed.
 
 **Fresh post-Overmaster/Bloom Worldfire block (2026-12-05):**
 Shared `1ee6b5e0a` source tree
@@ -96,7 +104,7 @@ The all-worktree reference safety scan checked **346** worktrees and
 passed; log:
 `build/scratch/wf-pondpreord-skerry-queue-reference-scan.out`.
 Landed on shared as **`1074fdd87`** at 14:39 UTC 2026-12-05.
-Windows CI run `47531743567` is in progress. The next official
+Windows CI run `47531743567` passed. The next official
 mana-clean block, games **246000–250999**, is running under
 `codex-worldfire-post-pondpreord-skerry-20261205` on the matching PGO
 source tree.
