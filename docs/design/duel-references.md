@@ -540,7 +540,9 @@ with its budget) with the deep estimate (the stopping rung):
   forecast settings, which are settings questions measured like any other.
 * **(c) UNRESOLVED.** At the highest practical rung (rung 2, or an optional rung if it was run) the estimate is
   still close or noisy. The options are near-equal and the result is not actionable. Record it, with the rung it
-  stopped at, and close the review.
+  stopped at. The review does not stall here (USER 2026-12-05: *"in the worst case the user can still rule on it with
+  the data provided in the earlier steps"*). It presents the numbers and futures from every rung climbed, and the
+  user rules on that evidence. The user's ruling and the rung it was based on are recorded in `duel_verdicts.json`.
 
 A (b) at a rung that play could afford is a strong signal for a settings change. A (b) only at an optional rung is
 information about what much larger effort would buy.
