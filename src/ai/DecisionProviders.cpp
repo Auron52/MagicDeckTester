@@ -3964,6 +3964,65 @@ static int StuffyLethalProjection(const GameState& s, const std::vector<const Ca
     return static_cast<int>(std::min<long long>(proj, kHuge));
 }
 
+// THE REDUNDANT-LEGEND FOLD (2026-12-05; a SOUND dominance fold, CLAUDE.md "collapse wasted search": DEFAULT ON,
+// MTG_DUP_LEGEND_INERT, heurarm DUP_LEGEND_INERT; =0 restores the template-whitelist prune below alone). Casting a
+// second copy of a legend we control: the legend rule (CR 704.5j) leaves ONE copy, so the board after is the board
+// before, minus the mana and the card. The prune below proves that tie only for two TEMPLATES (vanilla / lord bodies);
+// this fold proves it from the card data for any permanent, which is what reaches Kruphix, God of Horizons and Omnath,
+// Locus of Mana (custom), and states the Ulamog case (USER 2026-12-05: "never cast the second Ulamog ... its cast
+// trigger can only cost us"). The premises, ALL checked here, fail closed:
+//   (1) the card is dup_legend_inert (CardDefinition; reviewed key whitelist): every effect is a static ability of the
+//       permanent or an attack trigger -- which the surviving copy has either way -- or a removal-only cast trigger
+//       (exile / destroy target permanents: in the goldfish the opponent's permanents are worth nothing to us, and a
+//       forced own target is a loss). No cast trigger with upside (Emrakul's extra turn, Kozilek's four cards are NOT
+//       on the list, so both stay offered), no entry effect, no leaves-play or graveyard clause;
+//   (2) every card we own, in every zone (battlefield, hand, library, graveyard, exile-staged, suspended, the
+//       sideboard), and every permanent we control, is watch_free: nothing can see the cast, the entry, the
+//       legend-rule death or the graveyard arrival, and nothing rewards the mana spent, the lands tapped or the
+//       smaller hand. A token, a definition-less permanent or an unreviewed card declines the fold.
+// So NOT casting weakly dominates: the same board, the mana unspent (Omnath's +1/+1 per unspent green, Kruphix's bank
+// keep it), the lands untapped, and the card in hand -- where it can still be cast should the copy in play leave, or be
+// discarded at cleanup (Keep Mana's discard buckets class it C_DEAD, shed first).
+// THE ONE GRAVEYARD READER: Emrakul's "put into a graveyard from anywhere: shuffle your graveyard into your library"
+// (put_into_graveyard_shuffles_graveyard). A cast copy dies into the graveyard, and a later Emrakul shuffle sends it
+// into the LIBRARY; held, it stays in HAND. Hand dominates in distribution, by coupling: either way the shuffle
+// produces a uniformly random order of the other cards; with the copy in the library it is inserted at a random place
+// in that order, so every later draw of a real card comes no earlier with the copy in hand, and the copy itself is a
+// card we already hold. Per SEED the two libraries differ (a seeded shuffle of one more card), so a single game can
+// show the cast "finding" a luckier draw -- that is clairvoyance about the shuffle, not value, and it is the only way
+// this fold can move a single game the wrong way.
+// Two halves: a copy on OUR battlefield (OfferDuplicateLegendCast, below) and a second copy in HAND with none in play
+// (CollectActions offers the cast of only the first hand copy, so no plan casts two in one turn: the second would
+// resolve while we control the first). Autonomous play only: human play is offered every legal cast.
+bool DuplicateLegendInertOn()
+{
+    static const bool env = EnvOn("MTG_DUP_LEGEND_INERT", true);   // DEFAULT ON (sound fold); =0 off
+    return heurarm::Flag(heurarm::DUP_LEGEND_INERT, env);
+}
+
+bool DuplicateLegendCastDominated(const GameState& s, int controller, const CardDefinition& def)
+{
+    if (!def.dup_legend_inert || HumanPlayActive() || !DuplicateLegendInertOn()) { return false; }
+    auto free_card = [](const Card& c)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        return d != nullptr && d->watch_free;
+    };
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != controller && p.owner_index != controller) { continue; }
+        if (p.def_absent || p.is_token || !free_card(p.card)) { return false; }
+    }
+    const Player& pl = s.players[static_cast<std::size_t>(controller)];
+    for (const Card& c : pl.hand)      { if (!free_card(c)) { return false; } }
+    for (const Card& c : pl.library)   { if (!free_card(c)) { return false; } }
+    for (const Card& c : pl.graveyard) { if (!free_card(c)) { return false; } }
+    for (const Card& c : pl.sideboard) { if (!free_card(c)) { return false; } }
+    for (const StagedCard& c : pl.staged_cards)       { if (!free_card(c.card)) { return false; } }
+    for (const SuspendedCard& c : pl.suspended_cards) { if (!free_card(c.card)) { return false; } }
+    return true;
+}
+
 bool DecisionProvider::OfferDuplicateLegendCast(const GameState& s, int controller,
                                                 const CardDefinition& def) const
 {
@@ -3978,6 +4037,16 @@ bool DecisionProvider::OfferDuplicateLegendCast(const GameState& s, int controll
     if (!s_prune) { return true; }
 
     if (!def.card.HasSupertype(Supertype::Legendary)) { return true; }
+    // THE REDUNDANT-LEGEND FOLD (DuplicateLegendCastDominated above): a copy of ours in play and the card proved inert
+    // from its data, with no watcher anywhere in our pool -- never offered, at every depth (autonomous play).
+    if (DuplicateLegendCastDominated(s, controller, def))
+    {
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.controller_index == controller && p.card.HasSupertype(Supertype::Legendary)
+                && p.card.m_name == def.card.m_name) { return false; }
+        }
+    }
     // Enter-inert templates ONLY: a body (plus, for a lord, a continuous effect). Anything else --
     // every `custom` card, notably Muxus with its enter-reveal -- keeps being offered.
     if (def.tmpl != CardTemplate::VanillaCreature && def.tmpl != CardTemplate::LordEffect)

@@ -5339,6 +5339,8 @@ public:
     // argument this comment was already making, applied to the question that actually matters.
     virtual bool OfferDuplicateLegendCast(const GameState& s, int controller,
                                           const CardDefinition& def) const;
+    // (The REDUNDANT-LEGEND FOLD, DuplicateLegendCastDominated below, extends this prune past the template whitelist
+    // to any legend whose card data proves the tie, in a pool with no watcher; see DecisionProviders.cpp.)
 
     // LandEntersUntapped -- a land that offers "pay a cost, or enter tapped": a shock land
     // (etb_pay_life_to_untap) or a reveal land (etb_untap_reveal_subtypes). `heuristic` carries the
@@ -5741,3 +5743,10 @@ public:
 // See DecisionProviders.cpp for the band rules + the harmful-trigger extension point, and
 // docs/design/sequential-plan-evaluation.md.
 std::vector<std::string> OrderEntriesByEtbValue(std::vector<std::string> names);
+
+// THE REDUNDANT-LEGEND FOLD (DecisionProviders.cpp, with the soundness argument). DuplicateLegendCastDominated: casting
+// a second copy of `def` while we control (or, the same-plan half, will control) one is weakly dominated by not casting
+// it -- the card is CardDefinition::dup_legend_inert and every card in `controller`'s pool is watch_free. False in
+// human play and with MTG_DUP_LEGEND_INERT=0 (heurarm DUP_LEGEND_INERT). DEFAULT ON (sound fold).
+bool DuplicateLegendInertOn();
+bool DuplicateLegendCastDominated(const GameState& s, int controller, const CardDefinition& def);

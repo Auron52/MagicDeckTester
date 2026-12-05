@@ -4,6 +4,7 @@
 #include "../core/EnvFlags.h"
 #include <fstream>
 #include <stdexcept>
+#include <cctype>
 #include <cstring>
 #include <functional>
 #include <unordered_set>
@@ -162,6 +163,92 @@ static bool BpPutLandReaderFromJson(const json& entry, bool& mana_reader)
     return false;
 }
 
+// THE REDUNDANT-LEGEND FOLD's bytes (CardDefinition::dup_legend_inert / watch_free; the fold and its soundness argument
+// are at DuplicateLegendCastDominated, DecisionProviders.cpp). Each whitelisted key was reviewed against its engine
+// reader. FAILS CLOSED both ways: a key, template or keyword not listed makes the byte false, which only declines the
+// fold. Widening a list needs the same review per key.
+//   STATIC (dup_legend_inert): the key is a static ability of the permanent, an attack trigger of it, or a removal-only
+//   cast trigger -- nothing on its entry, its leaving or its arrival in a graveyard, nothing a second copy adds while
+//   the first is in play (the legend rule leaves exactly one of them, CR 704.5j).
+//   WATCH-FREE (watch_free): STATIC plus the keys of a card that acts only through its OWN cast, entry, activation,
+//   attack, upkeep / end step or resolution -- never on another object's cast, entry, death or graveyard arrival -- and
+//   rewards neither mana spent, lands tapped nor a smaller hand. put_into_graveyard_shuffles_graveyard (Emrakul) is
+//   the one key that READS the graveyard: see the coupling argument at DuplicateLegendCastDominated.
+static void DupLegendBytesFromJson(const json& entry, bool& dup_legend_inert, bool& watch_free)
+{
+    dup_legend_inert = false;
+    watch_free       = false;
+    static const std::unordered_set<std::string> kStatic = {
+        "kruphix_banks_mana", "no_max_hand_size", "creature_requires_devotion", "devotion_color",
+        "retains_unspent_green_mana", "pump_per_unspent_green_mana", "cant_be_countered",
+        "protection_from_colored_spells", "annihilator", "attack_exile_defender_top",
+        // removal-only cast triggers (USER 2026-12-05 of Ulamog: "its cast trigger can only cost us" in the goldfish)
+        "cast_trigger_exile_target_permanents", "cast_trigger_destroy_target_permanents",
+    };
+    static const std::unordered_set<std::string> kWatchFree = {
+        "produces", "produces_amount", "enters_tapped", "etb_pay_life_to_untap", "etb_bounce_land",
+        "fetch_land_types", "fetch_hold_human_only", "land_search_count", "land_search_activation_cost",
+        "land_search_activation_taps", "land_search_activation_sacrifice_self", "land_search_activation_life_cost",
+        "land_search_basic_only", "land_search_share_land_type", "land_search_tapped", "land_search_allow_partial",
+        "land_search_on_resolve", "land_search_subtype", "suspend_time_counters", "suspend_cost",
+        "reduces_spell_subtype", "reduces_spell_subtype_amount", "reduces_spell_subtype_colorless_only",
+        "tap_tutor_put_cost", "tap_tutor_put_to_hand", "tutor_types", "tutor_color", "tutor_shuffle_after",
+        "each_upkeep_untap_all", "end_step_untap_lands", "static_extra_land_drops", "cast_trigger_extra_turns",
+        "cast_trigger_draw", "put_into_graveyard_shuffles_graveyard",
+    };
+    // Evergreen static keywords (plus Suspend for watch_free: a card's own exile-and-cast route). Lowercased.
+    static const std::unordered_set<std::string> kKw = {
+        "flying", "indestructible", "trample", "vigilance", "reach", "haste", "hexproof", "shroud", "menace",
+        "deathtouch", "lifelink", "first strike", "double strike", "defender",
+    };
+    const std::string tmpl = entry.value("template", std::string("custom"));
+    if (tmpl != "custom" && tmpl != "basic_land" && tmpl != "vanilla_creature") { return; }
+    const bool has_params = entry.contains("parameters") && entry["parameters"].is_object()
+                         && !entry["parameters"].empty();
+    if (tmpl == "custom" && !has_params) { return; }   // a custom card with no params acts through code we cannot see
+    if (entry.contains("parameters") && !entry["parameters"].is_object()) { return; }
+    bool kw_static = true, kw_watch = true;
+    if (entry.contains("keywords"))
+    {
+        if (!entry["keywords"].is_array()) { return; }
+        for (const json& kw : entry["keywords"])
+        {
+            if (!kw.is_string()) { return; }
+            std::string k = kw.get<std::string>();
+            for (char& c : k) { c = static_cast<char>(std::tolower(static_cast<unsigned char>(c))); }
+            if (kKw.count(k) != 0) { continue; }
+            kw_static = false;
+            if (k != "suspend") { kw_watch = false; }
+        }
+    }
+    bool all_static = true, all_watch = true;
+    if (has_params)
+    {
+        const json& p = entry["parameters"];
+        for (auto it = p.begin(); it != p.end(); ++it)
+        {
+            const bool st = kStatic.count(it.key()) != 0;
+            if (!st) { all_static = false; }
+            if (!st && kWatchFree.count(it.key()) == 0) { all_watch = false; }
+        }
+    }
+    watch_free = kw_watch && all_watch;
+    bool legendary = false, land = false, permanent = false;
+    if (entry.contains("supertypes") && entry["supertypes"].is_array())
+    { for (const json& t : entry["supertypes"]) { if (t.is_string() && t.get<std::string>() == "Legendary") { legendary = true; } } }
+    if (entry.contains("types") && entry["types"].is_array())
+    {
+        for (const json& t : entry["types"])
+        {
+            if (!t.is_string()) { continue; }
+            const std::string ty = t.get<std::string>();
+            if (ty == "Land") { land = true; }
+            if (ty == "Creature" || ty == "Artifact" || ty == "Enchantment") { permanent = true; }
+        }
+    }
+    dup_legend_inert = legendary && permanent && !land && kw_static && all_static && watch_free;
+}
+
 void CardDatabase::LoadFromJson(const std::filesystem::path& path)
 {
     // Parsing a card interns its subtypes; re-open the registry for this (single-threaded) load.
@@ -193,6 +280,7 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
             def.params = BuildParamsFromJson(entry["parameters"]);
         }
         def.bpput_land_reader = BpPutLandReaderFromJson(entry, def.bpput_mana_reader);
+        DupLegendBytesFromJson(entry, def.dup_legend_inert, def.watch_free);
         // Planar Nexus: the CDA lives on the card's subtype set, where every subtype reader looks.
         if (def.params.all_nonbasic_land_types) { def.card.m_subtypes.SetAllNonbasicLandTypes(true); }
         // BEHAVIOURAL IDENTITY (see CardDefinition::behaviour_identity). Digest the WHOLE entry

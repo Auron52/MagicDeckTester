@@ -6229,6 +6229,19 @@ struct CardDefinition
     // suspend from hand, a mana-cost activation). It reads an UNTAPPED put land's mana -- the land-put credit funds
     // later CASTS only -- and nothing of a tapped one. Same derivation, same fail-toward-reader default.
     bool bpput_mana_reader = true;
+    // THE REDUNDANT-LEGEND FOLD's bytes (DuplicateLegendCastDominated, DecisionProviders.cpp). Derived at load from the
+    // JSON entry -- template, supertypes, keywords and every `parameters` KEY -- against reviewed whitelists
+    // (DupLegendBytesFromJson, CardDatabase.cpp). Both FAIL CLOSED: the default is false, and an unknown key, template or
+    // keyword (a param invented tomorrow), or a definition registered without JSON, only declines the fold.
+    //   dup_legend_inert -- a LEGENDARY nonland permanent card every effect of which is a static ability of the
+    //                       permanent (the surviving copy has it either way) or a removal-only cast trigger (exile /
+    //                       destroy target permanents): a second copy cast while we control one changes nothing but the
+    //                       mana and the card (Kruphix, God of Horizons; Omnath, Locus of Mana; Ulamog, the Ceaseless
+    //                       Hunger).
+    //   watch_free       -- the card, in any zone, never reacts to another object being CAST, ENTERING, DYING or reaching
+    //                       a GRAVEYARD, and nothing it does rewards mana spent, lands tapped or a smaller hand.
+    bool dup_legend_inert = false;
+    bool watch_free       = false;
     // "This definition returns ITSELF FROM THE GRAVEYARD on a landfall" (Bloodghast;
     // CardParams::landfall_return_self_from_gy). Deliberately NOT part of DefHasLandfallTrigger /
     // landfall_watcher: a Bloodghast ON THE BATTLEFIELD watches nothing (CR 113.6k), and folding it in
