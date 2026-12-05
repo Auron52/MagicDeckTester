@@ -21352,6 +21352,48 @@
      "seed": 30246000,
      "src": "ed2619b230fe9c7def30caf7057d93946cd940d0",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 45,
+      "APPLY-DROP-ORDER": 6,
+      "CONTINUATION-DIFFERS": 3222,
+      "DOMINATED-LAND": 9808,
+      "DROP-COVERED": 8559,
+      "HIDDEN-INFO": 2,
+      "PHANTOM": 145232
+     },
+     "commit": "fda4cb306386ffda87f41e64f4be1028faec8dbc",
+     "date": "2026-12-05T16:33:57Z",
+     "decisions": 56782,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 251000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 51,
+     "life_breakpoints": [],
+     "ms_off": 4493202,
+     "ms_on": 5995779,
+     "report": "logs/mana_clean/codex-worldfire-post-pondpreord-bazaar-20261205/report.md",
+     "run": "codex-worldfire-post-pondpreord-bazaar-20261205",
+     "seed": 30251000,
+     "src": "587bf206195c7b8d6e9373b1d33ac2d37d7c0e78",
+     "verdict": "issues"
     }
    ]
   },

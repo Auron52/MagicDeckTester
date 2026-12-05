@@ -1,5 +1,21 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh post-Bazaar Ponder/Preordain Worldfire block (2026-12-05):**
+Shared `fda4cb306` source tree
+`587bf206195c7b8d6e9373b1d33ac2d37d7c0e78` ran official PGO
+games **251000–255999**: **51** issues, **45 APPLY-DROP** and **6
+APPLY-DROP-ORDER**, zero ORACLE-GAP, caps or counted unmodeled.
+Oracle-on/off shipped play was byte-identical. This is a fresh seed
+block, not a count comparison with the previous 46. Report:
+`logs/mana_clean/codex-worldfire-post-pondpreord-bazaar-20261205/report.md`;
+ledger: `test/mana_clean.json`; next official block **256000–260999**.
+The `30253728` T3 Brainstorm > Ponder order miss on ready Sandstone
+Needle + Saprazzan Skerry needs Ponder > Brainstorm to keep a later
+Seething Song payable. The prior block has a similar `30250482` T3 miss on
+the same two-source shape, so fit and holdout can test one scoped
+sibling. Exact Release replay is next. Windows CI `47542244382` is in
+progress.
+
 **Fresh post-Skerry Ponder/Preordain Worldfire block (2026-12-05):**
 Shared `1074fdd87` source tree
 `ed2619b230fe9c7def30caf7057d93946cd940d0` ran official PGO
@@ -47,7 +63,11 @@ zero searched play changes, **7m38s** batch wall. Logs:
 GT logs were **1607 consistent**; the all-worktree reference safety
 scan checked **346** worktrees and passed. Logs:
 `build/scratch/wf-pondpreord-bazaar-queue-{gtcheck,reference-scan}.out`.
-Landing follows.
+Landed on shared as **`fda4cb306`** at 16:28 UTC 2026-12-05.
+Windows CI run `47542244382` is in progress. The next official
+mana-clean block, games **251000–255999**, is running under
+`codex-worldfire-post-pondpreord-bazaar-20261205` on the matching PGO
+source tree.
 Windows CI `47531743567` passed.
 
 **Fresh post-Overmaster/Bloom Worldfire block (2026-12-05):**
