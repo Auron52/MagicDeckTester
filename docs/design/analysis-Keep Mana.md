@@ -738,3 +738,7 @@ Parent's draft of the encoding (shown to the USER; defaults taken; queued for th
 - USER confirms two readings:
   - *"A second Emrakul is not 100% dead, but relatively low priority compared to other things."* This matches the encoding: it is not dead, and extra Emrakul copies are shed third.
   - *"Omnath seems like the best keeper of the keep mana cards in Goldfishing because it cannot be killed there and can attack."* This matches the keeper order Omnath > Kruphix > Horizon Stone.
+- USER: *"1. Awakening should actuallly be top priority and kept over Wilderness Reclamation, since it gives 2 additional taps. The Myriad Landscape adjustment seems okay unless we are lacking in untappers. In that case I would keep it as-is to fetch more mana."*
+  - Untapper keep order: Awakening > Reclamation.
+  - Myriad Landscape keeps its early rank at 5+ lands while the untapper quota of 2 is unfilled. "Lacking" = fewer than 2 untappers in play plus kept in hand; the parent's default.
+- USER, on the forced own-side Ulamog target: *"2. Fixed seems fine as well, but we should work on a good heuristic for this. We might need to be careful of exiling too many lands as that greatly decreases our ability to store mana. Preferably we would target useless effects like extra store mana cards first."* Draft ranking: `logs/keepmana/searchcost-3-addendum.md`.
