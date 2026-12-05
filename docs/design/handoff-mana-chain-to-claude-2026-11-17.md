@@ -49,6 +49,15 @@ found **1607** consistent logs with none stale or missing. Log:
 `build/scratch/wf-prebrain-order-both.out`. Next: queue-head rebase,
 Release gate and land. Do not advance the official ledger during these
 A/B scans.
+At queue head, four local commits rebased cleanly over shared
+`ae3897f28`; the merged `src` tree remained
+`cc3637aeea3e374c1a40ab5117c11f1ad1606bba`. The target-limited
+Release build passed. Standalone `MTG_PGO=0` smoke passed **275/275**
+with **700/700** scenarios and zero changed game configs; its game
+batch took **8m08s**. `test/check_gt_logs.py` found **1607** consistent
+logs, none stale or missing. The all-worktree reference safety scan
+passed **346** checkouts. Logs:
+`build/scratch/wf-prebrain-queue-{release-build,smoke,gtcheck,reference-scan}.out`.
 
 **Fresh post-Song-order Worldfire block (2026-12-05):**
 The landed source-matched PGO `src` tree is
