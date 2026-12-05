@@ -673,3 +673,5 @@ only conflict was the HeuristicArm slot list (both slot sets kept). Old tips: `b
   find and collapse wasted branching in its decisions, which also cheapens the bottom trials since they are full
   games at play settings. The base tree is 3.02-3.09x. Per the USER's earlier plan (references before any profile
   work), that work starts once the USER's Keep Mana references are in; the viewer is up from the primary checkout.
+  USER, same exchange: *"We don't need to optimize mulligans. That is what the mulligan profile does."* (The keep table
+  later replaces the pre-keep-table bottom trials, so the mulligan path is not an optimization target.)
