@@ -79093,55 +79093,65 @@ std::vector<int> KeepManaProvider::CleanupDiscardCandidates(
     return CleanupDiscardRankingCounted(s, required_pieces, shed);
 }
 
-// ---- KeepManaProvider: the main-2 Eldrazi deferral (2026-12-04) -----------------------------------------------------
+// ---- KeepManaProvider: the main-2 Eldrazi deferral (2026-12-04; reshaped 2026-12-05) -------------------------------
 // The USER, verbatim: "We could try just putting the Eldrazi and Eldrazi search in main 2 all of the time or exactly
 // when Omnath might need it, but I guess even that has some potential issue with Omnath + Simic Growth Chamber. Still
-// potentially a solid way to handle this without any significant increase in the search cost."
-// Two variants, both DEFAULT OFF (main 1 vs main 2 is the USER's policy; this is the measurement):
+// potentially a solid way to handle this without any significant increase in the search cost." (2026-12-04); "I think
+// we should be doing the main 2 thing I mentioned since Omnath likes to be able to attack with power." (2026-12-05,
+// adopt; WHICH variant is the USER's); "Arguably we could even put the untappers in main 2." (2026-12-05); "We just
+// need to find a way to avoid heavy cost there, and in theory that should be possible if we are smart about it." and
+// "Since we are splitting items that go in one and the other phase." (2026-12-05, the shape below).
+// Variants, all DEFAULT OFF (main 1 vs main 2 is the USER's policy; this is the measurement):
 //   A  MTG_KEEPMANA_M2_DEFER (heurarm KEEPMANA_M2_DEFER): every turn.
 //   B  MTG_KEEPMANA_M2_DEFER_OMNATH (heurarm KEEPMANA_M2_DEFER_OMNATH): only while an Omnath of ours can attack this
 //      turn (not summoning sick, or hasted) -- the turn on which green spent before combat shrinks Omnath's attack.
 //      B wins when both are set.
-// THE SHAPE (a provider RESTRICTION of the options in each main, never a pick; the search branches over what is left):
-//   * MAIN 1 (CollectedActionAllowed, pre-combat): on a deferral turn no Eldrazi hand cast and no Eye of Ugin {7},{T}
-//     tutor is offered. Nothing else is touched.
-//   * THE POST-COMBAT MAIN (RestrictedSecondMainLive, a pure function of the post-combat state, so the executor and
-//     the rollout agree by construction) opens on a deferral turn whenever a deferred action is PAYABLE there: an
-//     Eldrazi in hand whose effective cost (Eye's {2} included) the untapped sources plus the floating / retained pool
-//     can pay, or an untapped Eye of ours with {7} available. An over-estimate only opens a phase that offers nothing
-//     new (cost, never a loss).
-//   * ITS MENU (RestrictedSecondMainAdmits): the deferred actions (and the idle pass, which every root offers); and,
-//     once a Kozilek of ours has entered this turn (its cast trigger drew four), EVERYTHING -- a drawn land, Kruphix,
-//     ramp, and any old hand card the new mana makes castable.
-// WHY NOTHING IS LOST IN A GOLDFISH (the argument the measurement checks), line by line against single-main play:
-//   * The only things in this list that read combat are Omnath's power (green mana in our pool) and the attackers.
-//     The Eldrazi have no haste (cast in main 1 they cannot attack either); their cast triggers are timing-neutral
-//     within the turn: Emrakul's extra turn comes after this turn from either main, Ulamog exiles opponent permanents
-//     the goldfish never uses, Kozilek's four cards are castable in the post-combat main (the menu opens fully), the
-//     Eye's find lands in hand and is cast there (a deferred action, admitted).
-//   * A main-1 line L = [prefix, deferred actions, suffix] maps to main 1 = [prefix + the suffix that does not depend
-//     on the deferred actions], main 2 = [deferred actions + the dependent suffix]. Nothing in the deck creates
-//     mana or cards off an Eldrazi cast except Kozilek's draw, and the menu opens fully behind it. The idle pass and
-//     every main-1 line without a deferred action are unchanged.
-//   * Mana: the Eldrazi are all-generic ({15}, {10}, {10}; the Eye's {7}), so any retained mana pays them, and the
-//     pre-combat Omnath bank is UNCHANGED (the restricted phase does not set uses_second_main, so
-//     PerformPreCombatGreenBank still banks every free {G} source, Breeding Pool and Simic Growth Chamber included):
-//     Omnath attacks with every green the deferred cast would have spent, and retained green pays the cast after.
-// WHAT CAN BE LOST (the mana that empties between phases; reported with the measurement):
-//   (1) Simic Growth Chamber banked before combat makes {G}{U}: Omnath keeps the {G}; the {U} empties unless Kruphix /
-//       Horizon Stone converts it -- one mana the main-1 cast could have used (the USER's named risk).
-//   (2) Breeding Pool banked as {G} before combat: a Kruphix that a main-2 Kozilek draws can lack its {U}.
-//   (3) Main-1 leftovers: a two-mana tap (Chamber) paying a one-mana main-1 spell floats one that empties at the end
-//       of main 1 instead of going toward the Eldrazi.
-//   (4) Under variant A with no Omnath, nothing reads combat at all, so A only moves the cast (no gain, the costs above).
+//   U  MTG_KEEPMANA_M2_DEFER_UNTAP (heurarm KEEPMANA_M2_DEFER_UNTAP), on top of A or B: the untappers join the tail.
+// THE SHAPE (2026-12-05) -- a TIMING rule on the one plan, never a menu rule or a second searched frame:
+//   * Main 1 is enumerated and searched EXACTLY as single-main play does (same plan set, same idle pass, no filter).
+//   * A plan's deferred actions (DefersToPostCombat: every Eldrazi hand cast, the Eye of Ugin {7},{T} tutor, and
+//     under U the untappers) execute AFTER combat: the plan's evaluation -- every pre-combat ApplyPlanDirect, and the
+//     executor's main 1 -- runs main 1 minus them, the pre-combat bank (the Chamber rule, ManaPayment.cpp), combat
+//     with Omnath pumped by the green main 1 did not spend, then the deferred tail (SimulateCombat's end / the
+//     executor's main 2), paid from the retained pool plus the untapped sources. TurnSolver::SplitPostCombatTail is
+//     the one split for both worlds. Each action goes before or after combat, never both.
+//   * Kozilek's draw happens in the tail; the post-combat default continuation re-solves on the post-draw state with
+//     the full menu (every drawn card and every old card it makes castable), as a main-1 Kozilek's does.
+// The earlier shape (main 1 refused the deferred casts; a restricted post-combat main re-searched them) cost +0-17%
+// units: a SECOND searched frame at every simulated turn with a deferred action payable (each main-1 plan then
+// re-branched on cast / pass in main 2), and -- deck-wide, every turn -- MayOpenRestrictedSecondMain switched off the
+// fleet's sound kill-only rollout fold (TurnSolver KillOnlyNoM2Parity). The tail opens no searched frame and no
+// post-combat main in the search, so the fold stays on.
+// WHY NOTHING IS LOST IN A GOLDFISH except the mana that empties between phases (line by line against single-main):
+//   * Nothing in the deferred set reads combat. The Eldrazi have no haste; their cast triggers are timing-neutral
+//     within the turn (Emrakul's extra turn follows this turn from either main; Ulamog exiles goldfish permanents;
+//     Kozilek's four cards are castable post-combat, the continuation is the full menu; the Eye's find lands in hand
+//     and its cast is the tail's continuation). The untappers' every effect is a trigger at an upkeep / our end step,
+//     both after this turn's post-combat main, and neither has an ETB: cast before or after combat, the same triggers
+//     fire. Combat reads Omnath's power (green in the pool) and the attackers, and the tail moves only mana out of the
+//     way of the first.
+//   * Mana: the Eldrazi and the Eye are all-generic ({15}, {10}, {10}; the Eye's {7}), the untappers {2}{G}{G} /
+//     {3}{G}; Omnath keeps green across the phases and Kruphix / Horizon Stone keep everything as colourless.
+// WHAT CAN BE LOST (survives --budget-ms 0; measured, docs/design/keepmana-m2-defer.md):
+//   (1) Simic Growth Chamber banked before combat makes {G}{U}; the {U} empties unless Kruphix / Horizon Stone
+//       converts it. The Chamber rule (ManaPayment.cpp) holds the Chamber when the tail needs its second mana and the
+//       attack is not lethal with it, so this is now lost only when holding cannot pay the tail either.
+//   (2) Breeding Pool banked as {G}: a Kruphix a tail Kozilek draws can lack its {U} (USER 2026-12-05: Pool banks).
+//   (3) Main-1 leftovers: a two-mana tap paying a one-mana main-1 spell floats one that empties at the end of main 1
+//       instead of going toward the tail.
+//   (4) Under A on a turn with no attacking Omnath nothing reads combat: A only moves the casts (no gain, the costs).
 //   (5) Kozilek's draw no longer feeds the attack: in main 1 its four cards can add {G} before combat (a drawn land
-//       played with the drop open, a Search for Tomorrow / Nature's Lore putting an untapped Forest in) that the
-//       pre-combat bank turns into Omnath power; deferred, they arrive after combat. (The "nothing in the deck creates
-//       mana off an Eldrazi cast except Kozilek's draw" line above holds for the post-combat menu, not for combat.)
-// So both variants are LOSSY narrowings at unlimited budget (each loss above survives --budget-ms 0), not sound folds:
-// default OFF, the USER's call. Measured in docs/design/keepmana-provider.md section 3.
-// GOLDFISH-ONLY: an opponent who interacts makes main-1 vs main-2 a real choice. Human play keeps the full menu in both
-// mains (the engine checks HumanPlayActive at both filters).
+//       with the drop open, a Search for Tomorrow / Nature's Lore putting an untapped Forest in) that the pre-combat
+//       bank turns into Omnath power; in the tail they arrive after combat.
+//   (6) A plan whose head pays differently once the tail is gone (the head's payment holds only its own costs) can tap
+//       a source the tail then misses only through (1)-(3): every source is still there after combat, tapped into the
+//       pool (green, retained) or untapped.
+// So the variants are LOSSY narrowings at unlimited budget (each loss survives --budget-ms 0): default OFF, the
+// USER's call. NOT kept inside the one plan (disclosed): a deferred action inside a mid-plan breakpoint
+// CONTINUATION (the continuation re-solve after a fetch / land search, in either world) executes where the
+// continuation runs, in main 1 -- the split is of the plan the main-1 search chose, not of its re-solves.
+// GOLDFISH-ONLY: an opponent who interacts makes main-1 vs main-2 a real choice. Human play keeps its own two mains
+// (SplitPostCombatTail refuses under HumanPlayActive).
 namespace keepmanaprune
 {
 bool M2DeferOmnathOnly()
@@ -79153,6 +79163,11 @@ bool M2DeferOn()
 {
     static const bool env = EnvOn("MTG_KEEPMANA_M2_DEFER");          // DEFAULT OFF (USER policy, A/B only)
     return heurarm::Flag(heurarm::KEEPMANA_M2_DEFER, env) || M2DeferOmnathOnly();
+}
+bool M2DeferUntapOn()
+{
+    static const bool env = EnvOn("MTG_KEEPMANA_M2_DEFER_UNTAP");    // DEFAULT OFF (USER policy, A/B only)
+    return heurarm::Flag(heurarm::KEEPMANA_M2_DEFER_UNTAP, env);
 }
 bool M2DeferTurn(const GameState& s)
 {
@@ -79171,12 +79186,22 @@ bool M2DeferTurn(const GameState& s)
     }
     return false;
 }
+// The UNTAPPER, generically: a non-creature, non-land permanent spell whose effect is an untap trigger at an upkeep /
+// our end step (each_upkeep_untap_all: Awakening; end_step_untap_lands: Wilderness Reclamation). No ETB, nothing that
+// reads this turn's main 1 or combat, so its post-combat cast fires the same triggers.
+bool IsUntapperDef(const CardDefinition& d)
+{
+    if (d.card.IsCreature() || d.card.IsLand() || d.card.IsInstant() || d.card.IsSorcery()) { return false; }
+    return d.params.end_step_untap_lands || d.params.each_upkeep_untap_all;
+}
 bool IsDeferredAction(const Action& a)
 {
     if (a.kind == Action::Kind::CastFromHand)
     {
         const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
-        return d != nullptr && d->card.IsCreature() && CardHasSubtype(d->card, "Eldrazi");
+        if (d == nullptr) { return false; }
+        if (d->card.IsCreature() && CardHasSubtype(d->card, "Eldrazi")) { return true; }
+        return M2DeferUntapOn() && IsUntapperDef(*d);
     }
     if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::TapTutorPut)
     {
@@ -79187,56 +79212,18 @@ bool IsDeferredAction(const Action& a)
 }
 }   // namespace keepmanaprune
 
-bool KeepManaProvider::RestrictsCollectedActions() const { return keepmanaprune::M2DeferOn(); }
-bool KeepManaProvider::MayOpenRestrictedSecondMain() const { return keepmanaprune::M2DeferOn(); }
+bool KeepManaProvider::MayDeferToPostCombat() const { return keepmanaprune::M2DeferOn(); }
 
-bool KeepManaProvider::CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const
+bool KeepManaProvider::DefersToPostCombat(const GameState& s, const Action& a) const
 {
-    if (!is_pre_combat || !keepmanaprune::IsDeferredAction(a)) { return true; }
-    return !keepmanaprune::M2DeferTurn(s);
+    return keepmanaprune::IsDeferredAction(a) && keepmanaprune::M2DeferTurn(s);
 }
 
+// The executor's main 2 opens exactly while a tail is pending for this turn (AIEngine::TakeTurn executes it). In the
+// search the tail is consumed at SimulateCombat's end, before any post-combat site asks, so no search frame opens.
 bool KeepManaProvider::RestrictedSecondMainLive(const GameState& s) const
 {
-    if (!keepmanaprune::M2DeferTurn(s)) { return false; }
-    const int me = s.active_player_index;
-    bool built = false;
-    ManaPool pool;
-    auto have = [&]() -> const ManaPool&
-    {
-        if (!built) { pool = AvailableManaPool(s); pool.AddPool(s.floating_mana); built = true; }
-        return pool;
-    };
-    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
-    {
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-        if (d == nullptr || !d->card.IsCreature() || !CardHasSubtype(d->card, "Eldrazi")) { continue; }
-        if (have().CanPay(EffectiveSpellCost(*d, s))) { return true; }
-    }
-    for (const Permanent& p : s.battlefield)
-    {
-        if (p.controller_index != me || p.tapped || p.def_absent) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d == nullptr || !d->params.tap_tutor_put_to_hand || !d->params.tap_tutor_put_cost.has_value()) { continue; }
-        if (!CanTapNow(p, s.battlefield)) { continue; }
-        if (have().CanPay(EffectiveActivationCost(s, me, p.card, *d->params.tap_tutor_put_cost))) { return true; }
-    }
-    return false;
-}
-
-bool KeepManaProvider::RestrictedSecondMainAdmits(const GameState& s, const Action& a) const
-{
-    if (keepmanaprune::IsDeferredAction(a)) { return true; }
-    // Behind a Kozilek that entered this turn (on a deferral turn main 1 cast none, so it was cast here): its four
-    // cards and whatever they make castable -- the dependent suffix of the main-1 line this phase stands in for.
-    const int me = s.active_player_index;
-    for (const Permanent& p : s.battlefield)
-    {
-        if (p.controller_index != me || !p.entered_this_turn || p.def_absent) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d != nullptr && d->params.cast_trigger_draw > 0) { return true; }
-    }
-    return false;
+    return s.m2_tail != nullptr && s.m2_tail->turn_seq == s.TurnSeq();
 }
 
 // ---- KeepManaProvider: the Ulamog fixed target pick (2026-12-05) ----------------------------------------------------

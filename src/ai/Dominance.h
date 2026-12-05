@@ -713,7 +713,10 @@ static_assert(sizeof(Player) == 224,
 // +8 bytes (2026-12-02, Clerics D, Well of Lost Dreams): scripted_well_combat_pay / well_combat_paid /
 // lifegain_draw_carry / cards_drawn_in_combat (4 bytes after scripted_militia_pride_pay; the hole was not wide
 // enough) -- FOLDED in Build() value-gated through GameState::WellStateWord().
-static_assert(sizeof(GameState) == 1800,   // + Well of Lost Dreams' four bytes (+8 with alignment)
+// +16 bytes (2026-12-05, Keep Mana): GameState::m2_tail, THIS turn's pending post-combat tail (a shared pointer) --
+// future-determining while set (between a main-1 apply and the combat that consumes it): FOLDED in Build() value-gated
+// through M2TailKeyOf.
+static_assert(sizeof(GameState) == 1816,   // + Keep Mana's post-combat tail pointer (16)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -1251,6 +1254,8 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
     // Moraug's queued additional combats (GameState::pending_extra_combats): future-determining, value-gated.
     if (s.pending_extra_combats != 0)
     { fold(0xE7C0000ull + static_cast<std::uint64_t>(s.pending_extra_combats)); }
+    // Keep Mana's pending post-combat tail (GameState::m2_tail): future-determining, value-gated.
+    if (s.m2_tail) { fold(0x3D2DEF7A11ull ^ M2TailKeyOf(*s.m2_tail)); }
     // Deliberate top-stack marker + the identity of what was stacked. SAME CLASSIFICATION AS
     // scripted_vial_charge directly above, and for the same structural reason: written during a
     // turn's apply (PerformTutor's to-top placement) and READ AT THE NEXT TURN'S UPKEEP

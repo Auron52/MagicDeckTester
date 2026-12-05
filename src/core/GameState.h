@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 #include <optional>
+#include <memory>
 #include <cstdint>
 
 // Shuffle-variance instrument: fold an independent `salt` into a base shuffle seed. salt==0 is the
@@ -365,6 +366,11 @@ constexpr int kAttackPutTuckBit = 0x2000;
 // Both explicit; the search fans the keep-new twin only where the put makes a same-name group. Still < INT16_MAX.
 constexpr int kAttackPutKeepNewBit = 0x4000;
 
+// THE POST-COMBAT TAIL of this turn's main-1 plan (TurnSolver.h, struct M2DeferredTail; KeepManaProvider's main-2
+// deferral). Opaque here: core never reads it.
+struct M2DeferredTail;
+std::uint64_t M2TailKeyOf(const M2DeferredTail& t);   // its key (TurnSolver.cpp): the sim / dominance keys fold it
+
 struct GameState
 {
     bool deck_tracks_noncombat_damage = false;
@@ -641,6 +647,13 @@ struct GameState
     // scenario harness) keeps the outlet. Placed in the last byte of the padding after
     // pending_extra_combats (sizeof(GameState) unchanged, measured). A deck constant: never folded.
     bool                     deck_reads_life_total = true;
+    // THE POST-COMBAT TAIL (KeepManaProvider's main-2 deferral, DecisionProvider::DefersToPostCombat): the actions of
+    // THIS turn's main-1 plan that execute after combat instead of in main 1 -- the plan is searched whole, only the
+    // timing of its tail moves (TurnSolver::SplitPostCombatTail). Set by the main-1 split (ApplyPlanDirect / the
+    // executor), read by the pre-combat bank (the Chamber rule), applied after combat (SimulateCombat / the executor's
+    // main 2) and cleared there. Null on every other deck and at every turn boundary; folded into the sim key while set
+    // (a plan whose tail is pending is not the plan without it). Shared, so a state copy costs one pointer copy.
+    std::shared_ptr<const M2DeferredTail> m2_tail;
     // ON-DEMAND SAC-FOR-MANA (Lotus Bloom, Lake of the Dead; USER 2026-11-04: *"Lotus bloom should be
     // sacrificed on demand by the mana system. not a direct activation."*). DECK CONSTANT
     // (StampDeckTraits): the mainboard holds an IsOnDemandSacDef card, so the PAYER cracks it when a cost
