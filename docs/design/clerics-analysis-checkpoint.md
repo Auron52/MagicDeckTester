@@ -435,3 +435,24 @@ Storage Lands three-agent resume (sl-resume budget, sl-burst2 burst+selection, s
 - RUNNING: logs/storage-lands/integrate/chain2.sh (pid 687495): build mtg+mtg-test -> unit_par -> regression.sh --both;
   status file chain2.status (DONE marker). Then: analyse moves, --both --accept, ref_bench, push_queue join, land, CI,
   mullgen "decks/Storage Lands".
+
+## 2026-12-05 ~12:45 UTC -- Storage Lands: USER rulings implemented; validation chain still running
+
+- Branch wip/storage-lands-integrate (.claude/worktrees/sl-integrate), head 00985e417 (unbuilt; syntax-checked clean):
+  5f90ac2f4 delete Drop _ANYSRC (USER confirmed idle renewable {G} payer); daee026b4 discard: Tinder Farm over 1-mana
+  lands (drops to last when TurnsToPayoff==0), Burgeoning before Exploration; 0984f7936 Worldfire storage amount: All
+  only when LooseManaCeiling+rituals+drop+Bloom >= 9, else PlanExact; 00985e417 delete Fix A (flags, ranker hook
+  PreferOpeningTappedLand, test) + "late" = StorageLandsProvider::TurnsToPayoff (Bloom kept / storage early while >= 3
+  turns to go), _LATE5 deleted. Rulings verbatim in docs/design/analysis-Storage Lands.md.
+- RUNNING: chain2 (pid 687495) -- regression.sh --both on df71fc451 (units 4664/4664 PASS); status
+  logs/storage-lands/integrate/chain2.status (DONE marker). Queued behind build/.heavy.lock: held-out LOOSE A/B
+  (pid 723118), build/scratch/sl_loose_ho/{ab.json,ab.log,DONE}, binary = df71fc451 copy; arms ship vs
+  MTG_STORAGELANDS_DROP_LOOSE, seeds 85001/86001, d0 2000 / d3 150 / d5 250 / 2hg 100 per seed.
+- NEXT: (1) chain2 done -> analyse moves (expected: storagelands, dragonstorm, stale catch-up keys walls/slivers/
+  dragons/giants/merfolkturns/sea/bruna/snow, Worldfire interactions; d8 b0 any new slower game) -> --both --accept ->
+  check_gt_logs -> commit GT. (2) LOOSE A/B: if net <= 0 per row-set, flip DropThresholds default to LOOSE (USER: "fine
+  if it measures well"), delete the _STRICT/_LOOSE arms accordingly. (3) build 00985e417(+LOOSE) mtg+mtg-test, full
+  unit_par. (4) regression.sh --both scoped to storagelands, storagelands2hg, worldfire, dragonstorm decks; d8 b0 any
+  slower game; accept. (5) ref_bench --deck Storage_Lands. (6) push_queue join/land, CI watch --interval 60.
+  (7) mullgen.sh run "decks/Storage Lands" with 2-hourly session cron + PID waiter.
+- Open USER questions: none.
