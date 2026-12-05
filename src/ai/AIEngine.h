@@ -182,11 +182,6 @@ public:
     // Sets the max-turns horizon used by ActivateLandsEdge rollouts (depth > 0).
     // Called by GameEngine::PlayOut so the value tracks each game's actual limit.
     void SetMaxTurns(int max_turns) { m_max_turns = max_turns; }
-    int  MaxTurns() const { return m_max_turns; }
-    // MTG_BOTTOM_TRIAL_HORIZON's real-game half (see BottomCards): the horizon the chosen bottom's trial was
-    // played with, when that trial won inside it; 0 = none. GameEngine::RunGame takes it after the mulligan.
-    void ClearRealHorizonCap() { m_real_horizon_cap = 0; }
-    int  TakeRealHorizonCap() { const int c = m_real_horizon_cap; m_real_horizon_cap = 0; return c; }
 
     // Marks the second (post-combat) main phase as RELEVANT for this deck. OFF by
     // default, in which case NOTHING happens in the second main: in a clairvoyant
@@ -402,11 +397,6 @@ private:
     // around one candidate's trial and consumed (zeroed) by RolloutWinTurnFrom, so a trial nested
     // inside that game (a searched cleanup discard, a Vial charge) is never capped.
     int                      m_bottom_turn_cap     = 0;
-    int                      m_real_horizon_cap    = 0;   // MTG_BOTTOM_TRIAL_HORIZON (see TakeRealHorizonCap)
-    // True only while RolloutWinTurnFrom plays a horizon-CLIPPED bottom trial (MTG_BOTTOM_TRIAL_HORIZON: the trial's
-    // m_max_turns is its strict stop S). Read by TakeTurn's budgeted no-win refutation (MTG_BOTTOM_TRIAL_REFUTE) and its
-    // trace. A trial NESTED inside (a searched cleanup discard) runs unclipped and clears it for its own duration.
-    bool                     m_trial_clip_active   = false;
 
     // Game-persistent LEAF cache (MTG_LEAF_CACHE, opt-in; default off => byte-identical).
     // Shares SimulateToEnd rollout results across a game's decisions (not just per-call).

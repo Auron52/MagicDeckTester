@@ -1184,12 +1184,9 @@ enum Slot : int
     CLERICS_WATCHER_ORDER,    // MTG_CLERICS_WATCHER_ORDER  Clerics cast order: an enter-lifegain WATCHER (Soul Warden / Soul's Attendant / Auriok Champion: any_ or own_creature_enters_lifegain) casts BEFORE the other creatures (ClericsProvider::CastOrderRank, rank 9 < the generic creature tier 10) instead of tying with them and falling to plan order -- the collapsed canonical order otherwise casts Speaker of the Heavens before Auriok Champion and forfeits Champion's trigger on it (seed 50014: life 23 instead of 24, so the T4 post-combat Angel and the T5 kill are unfindable at any depth/budget). Default ON, PROVISIONAL -- the cast order is the USER's call; =0 -> the generic order (byte-identical to before)
     KEEPMANA_LAND_PRUNE,      // MTG_KEEPMANA_LAND_PRUNE  Keep Mana (USER 2026-12-04: "We should prune land searches to 1 option each" / "For lands you get Breeding Pool with anything that can get it (Nature's Lore, Misty Rainforest) and Forest with everything else, unless we are out of the desired target."): every land search keeps one pick (KeepManaProvider). Default ON (USER-requested prune); =0 -> the unrestricted search
     KEEPMANA_EYE_PRUNE,       // MTG_KEEPMANA_EYE_PRUNE  Keep Mana (USER 2026-12-04: "Eye of Ugin searches to 1 option (Emrakul) in most cases"; "Let's say always take Kozilek over Ulamog in goldfish."): Eye of Ugin's tutor fetches Emrakul, else Kozilek, else Ulamog -- one option, no exception (USER 2026-12-04: "Sure, dropping for just Emrakul and then testing to make sure we don't lose any lines seems good."); no fail-to-find. Default ON; =0 -> every legal name + the fail-to-find
-    BOTTOM_TRIAL_HORIZON,     // MTG_BOTTOM_TRIAL_HORIZON  EXPERIMENT (Keep Mana perf round 2, 2026-12-04): a bottom trial capped at turn S by the strict stop (MTG_BOTTOM_TURN_CUT) plays with its search horizon = S instead of max_turns, so its search stops pricing lines that can only win after the cap (a win after S cannot change the pick). Complete at unlimited budget (the earliest win <= S is found either way); a play change under a budget. Default OFF until A/B'd
-    BOTTOM_TRIAL_REFUTE,      // MTG_BOTTOM_TRIAL_REFUTE  EXPERIMENT (2026-12-04, with MTG_BOTTOM_TRIAL_HORIZON only): a horizon-clipped bottom trial ENDS (GameState::proven_no_win) at the first decision whose BUDGETED full-line search completed the max-turns-clamped rung through S with no win, no truncation event and no budget bind -- the budgeted twin of the unlimited proven-no-win finish. Saves the fresh-budget FALLBACK lookahead every later clipped decision pays (horizon S hides the leaf estimates that let a horizon-8 search return a line). Inert at an unlimited budget (the existing finish already ends it there). SOUND after the 2026-12-04 audit: every budget-shaped cut that books no bind/truncation now bumps budgetbind::t_silent, and the refutation also requires t_silent unchanged since the game's last cache clear (site list + invariant: docs/design/proven-no-win-finish.md). Default OFF (rides with MTG_BOTTOM_TRIAL_HORIZON, a USER decision)
     KEEPMANA_DISCARD_BUCKETS, // MTG_KEEPMANA_DISCARD_BUCKETS  Keep Mana (USER 2026-12-04: "I would implement a simple bucketing anyway, because the search will find lines where it helps ... you want Mana, a threat or threat searcher, untapper(s) and at least one thing that that keeps mana."): the cleanup-discard KEEP buckets (KeepManaProvider::CleanupDiscardCandidates). Default ON (USER-approved); =0 -> the generic highest-MV shed
     KEEPMANA_M2_DEFER,        // MTG_KEEPMANA_M2_DEFER  Keep Mana (USER 2026-12-04: "We could try just putting the Eldrazi and Eldrazi search in main 2 all of the time or exactly when Omnath might need it"): variant A -- on every turn main 1 offers no Eldrazi cast and no Eye of Ugin activation; the post-combat main opens when one is payable (KeepManaProvider). Default OFF (the USER's main-1/main-2 policy, measured for the USER)
     KEEPMANA_M2_DEFER_OMNATH, // MTG_KEEPMANA_M2_DEFER_OMNATH  ...variant B: the same deferral, only on turns an Omnath of ours can attack. Default OFF
-    CURVE_EARLY_PLAY,         // MTG_CURVE_EARLY_PLAY  static keep rule's curve_check counts a nonland at its CHEAPEST early start (printed MV or suspend cost), not printed MV alone. MEASUREMENT ARM (Keep Mana, 2026-12-04), the keep rule is USER-owned. Default OFF
     COUNT
 };
 
@@ -2318,12 +2315,9 @@ inline const char* Name(int slot)
         "MTG_CLERICS_WATCHER_ORDER",
         "MTG_KEEPMANA_LAND_PRUNE",
         "MTG_KEEPMANA_EYE_PRUNE",
-        "MTG_BOTTOM_TRIAL_HORIZON",
-        "MTG_BOTTOM_TRIAL_REFUTE",
         "MTG_KEEPMANA_DISCARD_BUCKETS",
         "MTG_KEEPMANA_M2_DEFER",
         "MTG_KEEPMANA_M2_DEFER_OMNATH",
-        "MTG_CURVE_EARLY_PLAY",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

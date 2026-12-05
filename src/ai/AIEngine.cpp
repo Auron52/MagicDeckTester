@@ -1473,16 +1473,6 @@ bool AIEngine::KeepHand(const std::vector<Card>& hand, int mulligan_count, bool 
 
     if (m_profile.curve_check != CurveCheck::None && mulligan_count < 2)
     {
-        // MTG_CURVE_EARLY_PLAY (heurarm CURVE_EARLY_PLAY), DEFAULT OFF -- a MEASUREMENT ARM; the static keep rule is
-        // USER-owned policy (Keep Mana keep-rule work, 2026-12-04, docs/design/keepmana-keeprule.md). ON: a nonland
-        // counts at its CHEAPEST way to be STARTED early, i.e. min(printed MV, suspend cost MV) for a card with
-        // suspend (CR 702.62a: suspend is a special action from hand, any time the card could be cast, for the
-        // suspend cost -- a T1 play for Search for Tomorrow's {G}, Rift Bolt's {R}, Keldon Halberdier's {R}).
-        // Printed-MV counting scored Search for Tomorrow as a 3-drop, and the rule mulliganed 2- and 3-land 7s
-        // whose T1 suspend makes the third land by T3 (phase C, games 77015 / 77006). Nothing else is counted:
-        // lands are already land_count, and the deck's other ramp (Nature's Lore, Exploration) is printed MV <= 2.
-        static const bool s_early_env = EnvOn("MTG_CURVE_EARLY_PLAY");   // DEFAULT OFF
-        const bool early_play = heurarm::Flag(heurarm::CURVE_EARLY_PLAY, s_early_env);
         int count_mv1 = 0;  // spells with MV <= 1
         int count_mv2 = 0;  // spells with MV <= 2 (includes MV <= 1)
         for (const Card& c : hand)
@@ -1491,11 +1481,6 @@ bool AIEngine::KeepHand(const std::vector<Card>& hand, int mulligan_count, bool 
             bool is_land = def ? def->card.IsLand() : c.IsLand();
             if (is_land) { continue; }
             int mv = def ? def->card.m_mana_cost.ManaValue() : c.m_mana_cost.ManaValue();
-            if (early_play && def && def->params.suspend_time_counters > 0)
-            {
-                const int suspend_mv = def->params.suspend_cost ? def->params.suspend_cost->ManaValue() : 0;
-                mv = std::min(mv, suspend_mv);
-            }
             if (mv <= 1) { ++count_mv1; }
             if (mv <= 2) { ++count_mv2; }
         }
@@ -2259,34 +2244,9 @@ int AIEngine::RolloutWinTurnFrom(GameState trial, int max_turns,
     std::vector<int> saved_script_atk_pin = std::move(m_script_atk_pin);
     m_script_atk_pin.clear();
     GameEngine engine(*this);
-    const int stop_cap = m_bottom_turn_cap;
-    engine.SetStopAfterTurn(stop_cap);   // MTG_BOTTOM_TURN_CUT (0 = off); consumed here
+    engine.SetStopAfterTurn(m_bottom_turn_cap);   // MTG_BOTTOM_TURN_CUT (0 = off); consumed here
     m_bottom_turn_cap = 0;
-    // MTG_BOTTOM_TRIAL_HORIZON (EXPERIMENT, default OFF; HeuristicArm per-job lever): a trial the strict
-    // stop caps at round S cannot change the bottom pick by winning after S, so let its SEARCH know: the
-    // trial plays with horizon S instead of max_turns. The game stops at the same place (PlayOutFrom's turn
-    // loop and SetStopAfterTurn agree, both in rounds, extra turns of round S included). The sim key folds
-    // max_turns (BuildSimKeyBase), so a clipped trial's TT entries never answer an unclipped search. At an
-    // unlimited budget the earliest win <= S is found under either horizon (completeness kept); under a
-    // budget it re-prices the trial's search, so it is a PLAY change -- A/B it. m_max_turns is restored.
-    static const bool s_trial_horizon_env = EnvOn("MTG_BOTTOM_TRIAL_HORIZON");
-    const bool clip = stop_cap > 0 && stop_cap < max_turns
-                   && heurarm::Flag(heurarm::BOTTOM_TRIAL_HORIZON, s_trial_horizon_env);
-    // NOTE (measured 2026-12-04): the clip ALONE is a train/serve mismatch. The trial then plays a horizon-S
-    // policy while the real game plays horizon max_turns, so the chosen bottom's predicted win turn is not
-    // realised (held-out: 11 slower, 0 faster in 210 games). BottomCards therefore hands the winning
-    // trial's horizon to the real game (m_real_horizon_cap), which replays the trial's policy through S.
-    const int saved_max_turns = m_max_turns;
-    const bool horizon_lever = heurarm::Flag(heurarm::BOTTOM_TRIAL_HORIZON, s_trial_horizon_env);
-    // m_trial_clip_active marks THIS trial's decisions as clipped (TakeTurn's budgeted refutation, MTG_BOTTOM_TRIAL_REFUTE).
-    // Saved and restored: a trial nested in this one (clip false) clears it for its own duration only.
-    const bool saved_clip_active = m_trial_clip_active;
-    m_trial_clip_active = clip;
-    int win_turn = engine.PlayOutFrom(trial, clip ? stop_cap : max_turns, from);
-    m_trial_clip_active = saved_clip_active;
-    // Lever on: restore the caller's horizon exactly (the real game may be running a capped horizon, see
-    // BottomCards / GameEngine::RunGame). Lever off: the legacy behaviour (the rollout's max_turns stays).
-    if (horizon_lever) { SetMaxTurns(saved_max_turns); }
+    int win_turn = engine.PlayOutFrom(trial, max_turns, from);
     if (lands_out)
     {
         int n = 0;
@@ -2539,10 +2499,6 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
     static const bool s_trial_trace = EnvOn("MTG_BOTTOM_TRIAL_TRACE");   // diagnostic (GameEngine.h)
     const bool refine_active = eff_beval_topk > 0 && (eff_beval_depth >= 0 || eff_beval_budget >= 0);
     std::vector<int>  subset_win;    // win turn per removal mask over the initial hand (0 = not a legal mask)
-    std::vector<int>  subset_stop;   // the stop (= trial horizon under MTG_BOTTOM_TRIAL_HORIZON) each mask's trial ran with
-    std::vector<int>  pc_stop_v;     // ...and per candidate on the per-candidate path
-    int pc_pick_stop = 0, pc_pick_win = 0, pc_step_best = 0;
-    m_real_horizon_cap = 0;
     std::vector<int>  nums0;         // initial hand card numbers, in mask-bit order
     std::uint32_t     done_mask = 0; // bottoms committed so far, as initial-hand bits
     bool subset_table = false;
@@ -2555,7 +2511,6 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
         {
             auto popcnt = [](std::uint32_t v) { int n = 0; while (v) { v &= v - 1; ++n; } return n; };
             subset_win.assign(std::size_t{1} << h0, 0);
-            subset_stop.assign(std::size_t{1} << h0, 0);
             nums0.reserve(h0);
             for (const Card& c : ap.hand) { nums0.push_back(c.m_number); }
             auto roll_mask = [&](std::uint32_t m)
@@ -2664,7 +2619,6 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
                         if (subset_win[c] != 0)   // c == m: rolled early as a twin's canonical (key order)
                         {
                             subset_win[m] = subset_win[c];
-                            subset_stop[m] = subset_stop[c];
                             if (BottomCostStatsOn()) { g_bottom_dedup.fetch_add(1, std::memory_order_relaxed); }
                             continue;
                         }
@@ -2689,7 +2643,6 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
                     }
                     subset_win[roll] = win;
                     subset_win[m]    = win;
-                    subset_stop[roll] = subset_stop[m] = stop;
                     pass_best = std::min(pass_best, win);
                 }
             }
@@ -2795,7 +2748,6 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
                 for (int j = 0; j < hand_size; ++j) { pc_order[static_cast<std::size_t>(j)] = j; }
             }
             std::vector<char> pc_rolled(static_cast<std::size_t>(hand_size), 0);
-            pc_stop_v.assign(static_cast<std::size_t>(hand_size), 0);
             for (int jj = 0; jj < hand_size; ++jj)
             {
                 const int j = pc_order[static_cast<std::size_t>(jj)];
@@ -2882,13 +2834,11 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
                         win_turn[twin] = win;
                         win_turn[j]    = win;
                         pc_rolled[static_cast<std::size_t>(twin)] = 1;
-                        pc_stop_v[static_cast<std::size_t>(twin)] = stop;
                     }
                 }
                 if (win_turn[j] < best_win) { best_win = win_turn[j]; }
             }
             }   // closes _beval_pc -- the refine below runs at REAL play settings
-            pc_step_best = best_win;   // MTG_BOTTOM_TRIAL_HORIZON: the pick wins at the step minimum
             // TWO-STAGE REFINE, per-candidate twin of the subset-table refine above
             // (MTG_BOTTOM_EVAL_TOPK=K, default 0 = off; stage-1-cheap gate identical). The
             // subset-table path re-rolled its own entries, so this fires only when the table
@@ -2969,16 +2919,6 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
             }
         }
 
-        if (!subset_table && count == 1 && pc_stop_v.size() == static_cast<std::size_t>(hand_size))
-        {
-            // The trial of the picked card (or its name twin, which carries the stop).
-            int twin = pick;
-            for (int b = 0; b < pick; ++b)
-            { if (ap.hand[b].m_name.str() == ap.hand[pick].m_name.str()) { twin = b; break; } }
-            pc_pick_stop = pc_stop_v[static_cast<std::size_t>(twin)] != 0 ? pc_stop_v[static_cast<std::size_t>(twin)]
-                                                                         : pc_stop_v[static_cast<std::size_t>(pick)];
-            pc_pick_win  = pc_step_best;
-        }
         if (subset_table)
         {
             // Record the pick in initial-hand bits so later steps score only completions of it.
@@ -2999,21 +2939,6 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
     }
 
     m_shared_tt = saved_tt;
-
-    // MTG_BOTTOM_TRIAL_HORIZON, the real-game half: the chosen bottom's trial played a horizon-S policy (S = its
-    // stop) and won by S. Hand S to the real game, which plays the same state, so with the same policy it
-    // replays the trial and realises the win the pick was made on. Only when the trials ran at the real play
-    // settings (no cheap bottom_eval_*, no refine, no blind or forced bottoms) and the trial actually won.
-    static const bool s_trial_horizon_real_env = EnvOn("MTG_BOTTOM_TRIAL_HORIZON");
-    if (heurarm::Flag(heurarm::BOTTOM_TRIAL_HORIZON, s_trial_horizon_real_env)
-        && !m_forced_mull_active && eff_beval_depth < 0 && eff_beval_budget < 0 && eff_beval_units <= 0
-        && !refine_active)
-    {
-        int st = 0, w = 0;
-        if (subset_table && done_mask < subset_win.size()) { st = subset_stop[done_mask]; w = subset_win[done_mask]; }
-        else if (!subset_table && count == 1) { st = pc_pick_stop; w = pc_pick_win; }
-        if (st > 0 && st < max_turns && w > 0 && w <= st) { m_real_horizon_cap = st; }
-    }
 }
 
 // ============================================================
@@ -4985,7 +4910,6 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     // this decision so a pooled batch's next deck on this thread starts clean.
                     DeckShapeScope _shape(m_profile);   // the deck's search shape for this decision (file scope, above TakeTurn)
                     const unsigned long long proof_trunc0 = TurnSolver::TruncEvents();
-                    const unsigned long long proof_binds0 = budgetbind::t_binds;   // MTG_BOTTOM_TRIAL_REFUTE (below)
                     std::optional<GameState> _bsv;   // the blind search's view (blindsearch; off => `state`)
                     TurnSolver::SearchLine line = TurnSolver::FullSearchLineHybrid(
                         blindsearch::View(state, _bsv, is_pre_combat_main ? 0x46531ull : 0x46532ull),
@@ -5054,9 +4978,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     // FullSearchLine every turn instead of once per committed line.
                     // PROVEN NO-WIN -> FINISH (see GameState::proven_no_win). The search is a PROOF only
                     // when it FULLY FINISHED with no line pruned (USER):
-                    //  * an UNLIMITED decision budget -- under a budget "no truncation event" alone is NOT
-                    //    completeness: a budgeted twin must also see no bind and no silent cut (the clipped-trial
-                    //    branch below; site audit in docs/design/proven-no-win-finish.md);
+                    //  * an UNLIMITED decision budget -- several budget-gated prunes fire on Remaining()
+                    //    before the budget is exhausted and bump no counter (the twin-reuse gate, the
+                    //    group-wave tranche bound, the m2-fix continuation skip), so under a budget "no
+                    //    truncation event" is NOT completeness. Extending this to budgeted play first needs
+                    //    every such site to report itself: docs/design/proven-no-win-finish.md;
                     //  * NOT gated on the truncation counter / order-free memo end (USER 2026-10-03: "No
                     //    win found by search in d8 b0 means we should be done"). At an unlimited budget the
                     //    only events left are the search's own design prunes (condemnation, group-wave
@@ -5078,47 +5004,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                            state.turn_number, m_max_turns, line.truncated ? 1 : 0,
                                            TurnSolver::TruncEvents() - proof_trunc0); }
                         }
-                        // THE BUDGETED TWIN, for a horizon-CLIPPED bottom trial only (MTG_BOTTOM_TRIAL_REFUTE,
-                        // EXPERIMENT, default OFF). Root cause it answers (2026-12-04, docs/design/
-                        // bottom-trial-horizon-crossdeck.md section 6): under MTG_BOTTOM_TRIAL_HORIZON a clipped losing
-                        // trial's line search finds no win <= S at EVERY decision (horizon S hides the leaf estimates a
-                        // horizon-8 search returns a line on), so every decision also pays the fresh-budget FALLBACK
-                        // lookahead below -- Walls d5 s20020: 829 of 829 clipped-losing decisions fell back vs 119 of 829
-                        // at horizon 8. Once the clamped rung through S has COMPLETED with no win, no truncation event and
-                        // no budget bind (budgetbind::t_binds: every Exhausted()/Overrun() that came back binding,
-                        // anywhere beneath) and no SILENT cut since the game's caches were cleared (budgetbind::t_silent
-                        // vs t_silent_game0: the budget-dependent drops that book neither -- the priced-ceiling stops,
-                        // the dev-seq orchestrator's shallower pass 2, a skipped go-off cast seed; game-scoped because
-                        // the FS / game-line / in-window caches can serve a no-win an earlier decision derived under
-                        // one), the budgeted search walked the tree the unlimited finish above would have walked, so
-                        // the trial ends here instead of re-searching the same subtree turn after turn. Inert at an
-                        // unlimited budget (the branch above already finishes). AUDITED 2026-12-04 (every budget read
-                        // reachable from the S rung: docs/design/proven-no-win-finish.md, "Budgeted refutation"): with
-                        // the silent-cut counter it is a sound fold relative to the unlimited search. Default OFF until
-                        // the USER rules (crossdeck doc section 6). Trial-only: the
-                        // real game never stops on it (a chosen bottom's trial WON, so it never met this test).
-                        // The first turn meeting it (and the looser test, rung complete only) is recorded for
-                        // MTG_BOTTOM_TRIAL_TRACE whether or not the lever is on.
-                        else if (m_trial_clip_active && !m_external_chooser && line.win_turn > m_max_turns
-                                 && state.turn_number + searched_depth - 1 >= m_max_turns)
-                        {
-                            const bool counted_clean = !line.truncated && TurnSolver::TruncEvents() == proof_trunc0
-                                                    && budgetbind::t_binds == proof_binds0;
-                            const bool strict = counted_clean && budgetbind::t_silent == budgetbind::t_silent_game0;
-                            if (t_bottom_trial_refute[1] == 0) { t_bottom_trial_refute[1] = state.turn_number; }
-                            if (counted_clean && !strict && t_bottom_trial_refute[2] == 0)
-                            { t_bottom_trial_refute[2] = state.turn_number; }
-                            if (strict && t_bottom_trial_refute[0] == 0) { t_bottom_trial_refute[0] = state.turn_number; }
-                            static const bool s_trial_refute_env = EnvOn("MTG_BOTTOM_TRIAL_REFUTE");
-                            if (strict && heurarm::Flag(heurarm::BOTTOM_TRIAL_REFUTE, s_trial_refute_env))
-                            {
-                                state.proven_no_win = true;
-                                if (s_fd_trace)
-                                { std::fprintf(stderr, "[fd] T%d CLIPPED TRIAL REFUTED through T%d (budgeted) -- finishing\n",
-                                               state.turn_number, m_max_turns); }
-                            }
-                        }
-                        if (s_fd_trace && line.win_turn > m_max_turns && !state.proven_no_win)
+                        else if (s_fd_trace && line.win_turn > m_max_turns)
                         {
                             std::fprintf(stderr, "[fd] T%d no-win NOT proven: unlimited=%d chooser=%d "
                                          "truncated=%d trunc_events=%llu reach=T%d (searched_depth=%d)\n",

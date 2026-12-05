@@ -40,6 +40,12 @@ All of:
 
 ## Budgeted refutation: the site audit (2026-12-04)
 
+> **2026-12-05: the counter is GONE.** `MTG_BOTTOM_TRIAL_REFUTE` and `budgetbind::t_silent` were deleted per the USER
+> (the lever only cheapened pre-keep-table bottom trials). The site audit below is kept: it is still the list of the
+> quiet budget-dependent drops any future budgeted no-win refutation must account for. Still OWED to the USER: silent
+> cut 3 -- the go-off seeds run only UNBUDGETED (`seed_scope`), a NO UNBUDGETED-ONLY item with no stated structural
+> reason.
+
 The list this section used to hold (twin reuse, tranche bound, m2-fix skip, greedy walk) was stale: twin reuse
 books `g_fs_trunc_events`, the tranche bound books `budgetbind::t_binds` (TurnSolver.cpp ~62202), and the m2-fix
 skip and greedy walk stop through `Exhausted()`/`Overrun()`, which book a bind. The audit re-read EVERY

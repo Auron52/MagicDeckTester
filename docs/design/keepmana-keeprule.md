@@ -1,5 +1,10 @@
 # Keep Mana: amended static keep rule (curve check counts real early plays). MEASUREMENT ONLY
 
+> **DELETED 2026-12-05 per USER.** The `MTG_CURVE_EARLY_PLAY` lever (and the `MTG_BATCH_MULL_STATS` diagnostic) has
+> been removed from the engine. USER: *"We should not be changing the mulligans in order to get it below the gate."* /
+> *"We don't need to optimize mulligans. That is what the mulligan profile does."* This document is kept as the record
+> of what was measured.
+
 The static keep rule (`curve_check`) is USER-owned policy. This document records a lever and its measurement. The
 lever is **default OFF** and nothing has been adopted. Branch `keepmana-keep` (from `keepmana-prov` b6652e5c1, the
 combined tree with the USER prunes and the discard buckets). Code commit 477e660e8.

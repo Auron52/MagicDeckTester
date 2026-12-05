@@ -395,7 +395,6 @@ add_executable(mtg-test
     test/unit/test_lifegain_instants.cpp
     test/unit/test_accomplished_alchemist.cpp
     test/unit/test_bottom_pref_order.cpp
-    test/unit/test_bottom_trial_refute.cpp
     test/unit/test_karoo_tap_in_response.cpp
     test/unit/test_cont_unseen_pending.cpp
     test/unit/test_karoo_bounce_search.cpp
@@ -648,7 +647,6 @@ add_executable(mtg-test
     test/unit/test_keep_mana.cpp
     test/unit/test_keep_mana_b.cpp
     test/unit/test_keep_mana_provider.cpp
-    test/unit/test_keep_rule_early_play.cpp
     test/unit/test_niv_brainstorm_rule.cpp
     test/unit/test_depletion_sba.cpp
     test/unit/test_rfx_pipeline.cpp
