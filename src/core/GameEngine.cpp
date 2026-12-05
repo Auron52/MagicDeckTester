@@ -9,6 +9,7 @@
 #include "../ai/Combat.h"
 #include "../ai/Blocking.h"   // DuelForceScope (duel mode only; inert elsewhere)
 #include "DuelHooks.h"         // the duel's race-aware lookahead (null outside a duel side thread)
+#include "DuelResponseHooks.h" // the duel response window (null outside a duel side thread)
 #include "../ai/EngineFlags.h"   // M2FixpointEnabled (the second-main fixpoint re-entry loop)
 #include "../ai/DecisionProviders.h"   // M2FixModeFor -- the per-deck fixpoint resolver
 #include "../ai/ManaPayment.h"  // upkeep instant tutor affordability
@@ -1579,6 +1580,10 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // does. Only the real game collects the per-attacker descriptions for the play viewer.
     // DUEL (docs/design/duel-s1-plan.md 3.5): in a duel's real state the defender's searched declaration is forced for
     // this one combat. Inert (one thread-local compare) in every other game.
+    // DUEL RESPONSE WINDOW (core/DuelHooks.h; null outside a duel side thread's real turn): the defender may exile
+    // attackers at instant speed (Parallax Wave) before it blocks. The attacker's queued plan is stale if it did.
+    if (duelhook::t_combat_response != nullptr && duelhook::t_combat_response(state, atk_idx, exalted_bonus, declared_n))
+    { m_ai.DropCommittedLineForCtrlInject(); }
     ctrlblock::DuelForceScope duel_blocks(state, atk_idx, exalted_bonus, declared_n);
     const CombatDamageResult combat =
         ResolveCombatDamage(state, atk_idx, exalted_bonus, /*collect_descs=*/g_play_event_sink != nullptr, declared_n);

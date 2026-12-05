@@ -50,6 +50,17 @@ struct SideConfig
     // its own lookahead's), drops "no block" for an attacker with a safe block when no trick is possible. LOSSY:
     // default OFF; manifest "block_prune": "on".
     bool block_prune = false;
+    // RESPONSE WINDOW (plan section 6 item 7; DuelChannel.h SearchWaveBlocks / SearchFov): this side answers at instant
+    // speed on the OTHER side's turn -- its Parallax Wave's fade counters exile attackers (searched jointly with its
+    // blocks, at its real combats and, with `race`, in its own lookahead), and Force of Vigor answers a cycling ability
+    // whose draw Unpredictable Cyclone would replace. "Pass" is always a candidate: it only ADDS options. DEFAULT ON;
+    // manifest "respond": "off" restores the sorcery-speed S1.
+    bool respond = true;
+    // DEVELOPMENT FORECAST (spec 2.4; DuelChannel.h Forecast): with `race`, before each of this side's turns the OTHER
+    // side's next `develop_turns` turns are played by its own engine on ONE seeded determinisation of its hidden zones,
+    // and this side's lookahead adds what it developed. An opponent model: DEFAULT OFF; manifest "develop": "on".
+    bool develop = false;
+    int develop_turns = 3;
 };
 
 struct DuelConfig
@@ -96,6 +107,13 @@ struct DuelResult
         long long la_calls = 0, la_cands = 0;   // race lookahead: opponent combats resolved / our declarations scored
         long long blk_pruned = 0, la_pruned = 0;   // block prune: declarations removed (real / lookahead)
         int mull = 0;       // 0 own thread (no share key), 1 computed here and published, 2 copied from the shared cache
+        // Responses made by this side on the other's turns (real game): Wave exiles, Force of Vigor casts; and in its
+        // own lookahead: Wave exiles chosen. Forecasts of the other side made for this side: count, CPU, permanents
+        // added in the lookahead.
+        int rsp_wave = 0, rsp_fov = 0;
+        long long la_wave = 0;
+        int dev_n = 0;
+        long long dev_cpu_us = 0, dev_added = 0;
     };
     SideCost a_cost, b_cost;
 };

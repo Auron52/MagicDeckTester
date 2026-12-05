@@ -1,3 +1,89 @@
+# Duel S1 handoff -- EIGHTH agent (2026-12-05 ~00:30 UTC, stopping at the parent's request, ~280K context). Read this
+# block first; the seventh/sixth/fifth blocks follow unchanged (USER rulings VERBATIM are in the fifth block and the
+# seventh block's branch rules; all still in force).
+
+## State: (b) and (c) are WRITTEN, NOT YET COMPILED (WIP commit on wip/duel-s1, this handoff's commit)
+Files: `src/core/DuelResponseHooks.h` (NEW: kept out of DuelHooks.h, which SpellEffects.h includes, so the change does
+not rebuild every TU), `src/duel/DuelChannel.{h,cpp}`, `src/duel/DuelRunner.{h,cpp}`, `src/runner/BatchRunner.cpp`,
+`src/core/GameEngine.cpp` (combat call site), `src/ai/AIEngine.cpp` (cycle call site), `test/unit/test_duel.cpp`
+(6 new TEST_CASEs at the end). Expect compile fixes on the first build.
+
+### (c) Instant-speed response window -- manifest `respond` (`a_`/`b_`), "on" | "off", DEFAULT ON (adds options only;
+"pass" is always candidate 0). Set on the RESPONDING side.
+* Real combat (GameEngine, just before `DuelForceScope`): `duelhook::t_combat_response` -> `CombatResponse`
+  (DuelRunner.cpp) -> `duel::SearchWaveBlocks(real_exile=true)`: every subset W of the targetable attackers with
+  |W| <= EE's Wave fade counters (size ascending, biggest first; complete at budget 0, cap `kWaveSubsetCap`=16 else),
+  each W exiled on a copy, then SearchBlocks of the rest; scored by DefenderLeaf under the WAVE COUNTER PRICE
+  (`duel::t_leaf_wave_left`: the unspent counters remove the attacker's biggest creatures from the race/board, so a
+  counter is spent only for what it saves THIS combat). Chosen W exiled in X's real state (ApplyOwnerOp Exile:
+  permanent, the channel's existing convention for Wave exiles), atk_idx rebuilt (`RebuildAttackers`), X's committed
+  line dropped; the joint search's block plan is handed to BlockHook as `BlockCtx::preset` (no re-search).
+* EE's own race lookahead (`LookaheadOpponentCombat`, `t_lookahead.respond`): the same joint search on the mirrored
+  state t (attackers just removed), EE's Wave counters in s decremented. This is what lets EE's own search value
+  holding Wave counters for the opponent's turn.
+* Cyclone: AIEngine's executor cycle site, before `CycleDrawReplacer` applies: `duelhook::t_cycle_response` ->
+  `CycleResponse` -> `duel::SearchFov`: pass, then every 2-set, then every 1-set of the cycler's artifacts /
+  enchantments; each scored on a copy (targets destroyed, cycler's hand+library DETERMINISED with a seed, the walk
+  resolved and a creature hit put on the battlefield) by DefenderLeaf; ties -> pass. Payment: FoV's mana cost if EE's
+  untapped sources pay it (idle on the other side's turn), else exile the CHEAPEST other green hand card (agent
+  default; the leaf does not see hands -- disclose). Chosen targets destroyed in Cyclone's real state, its line dropped.
+* Y's resources are read on Y's thread before X's turn (`ReadResources`: Wave counters, FoV numbers, mana, green
+  cards by definition -- hand cards can be placeholders), and what Y did is applied on Y's thread after X's turn
+  (`ApplyResponses`: Wave counters, FoV to graveyard, pitch to exile or TapForCostSharedOnce).
+* Log: `[duel-resp]` lines (log on); `[duel-cost]` gains `rsp=<wave exiles>/<fov casts>/<lookahead wave exiles>`.
+* Known gaps: Wave exiles never return (as before); FoV only at the cycle window; EE's own lookahead does not model FoV
+  responses; protection from white not checked (hexproof only).
+
+### (b) Development forecast -- manifest `develop` (`a_`/`b_`) "on" | "off", DEFAULT OFF (an opponent model, like
+`race`; only acts with race on); `develop_turns` (default 3).
+* Before X's turn (DuelRunner round loop): `MakeForecast` on a scratch PooledThread: goldfish setup for thread-locals,
+  COPY of Y's state with X's current public board projected in (`Project(st, xv)`), COPY of Y's AIEngine (its real
+  settings), Y's hand+library `Determinise`d (one seed), per-game caches cleared; Y's next N turns played with
+  `RunDuelTurn`; `CaptureHook` (as the duel block hook of the copy) records each combat: board snapshot (pumps
+  included), attacker numbers, RulePlan blocks, combat damage on a probe; per turn `burn` = life loss minus combat.
+* X's lookahead (`LookaheadOpponentCombat`, `t_lookahead.forecast`): opponent turn k = s.turn_number - base + 1:
+  burn applied, existing projections take the combat view's stats, NEW permanents that attacked are added before
+  combat; after combat the end view's stats, and the other new permanents (`DevelopTo`). X's per-game caches are
+  cleared at each turn with a forecast (the forecast changes the hook without changing the state).
+* Forecast CPU is booked to X (`cpu_us`), `[duel-cost] dev=<n>/<cpu ms>/<permanents added in lookahead>`.
+* Identity: with develop off and respond off, LookaheadOpponentCombat keeps the old early return; DefenderLeaf is
+  unchanged at t_leaf_wave_left = 0. Gate it (below).
+
+## RUNNING (do not take BOX.lock while exp4 runs)
+* exp4: loop PID 1079168, marker `build/scratch/duel/exp4/DONE` / `STOPPED`, log `exp4/loop.log` (2,391 / 8,600
+  partials at 00:23 UTC; ~4,700/h -> expect ~01:45-02:30 UTC + tail). When DONE: merge segments if >1 iteration
+  (`scripts/duel_merge_segments.py build/scratch/duel/exp4 iter1 ...`), then `python3 logs/duel/lossrc/exp4_summary.py
+  build/scratch/duel/exp4/batch.err build/scratch/duel/exp3/batch.err`; write results doc sections 0 / 8 (EE vs the
+  anchor with the keep-table asymmetry next to every anchor number; RL0 / RP / RV0 vs R; prune `prn=` share and RP
+  flips -> USER question); push.
+* LANE BUILD of the WIP (mine, a probe: kill freely): `build/scratch/duel/s8_build.sh`, wrapper launched with setsid
+  (pid file `s8_build.pid` holds the wrapper's parent, already gone; find the `box_lane.sh` / ninja processes by
+  `ps`), log `s8_build.log`, marker `s8_build.DONE`. It is a ~403-edge (near-full) rebuild at 2 jobs beside exp4 --
+  it will crawl. DuelRunner.cpp was edited AFTER the build started: `touch src/duel/DuelRunner.cpp` before trusting
+  any object. Recommended: when exp4 is DONE, stop the lane build and build full-core under BOX.lock
+  (`flock /workspaces/MagicDeckTester/build/scratch/control-mode/BOX.lock env -C <wt> ./build.sh`).
+
+## NEXT, in order
+1. exp4 report (above).
+2. Build (fix compile errors), units from the worktree's own `build/Release/mtg-test` (`scripts/unit_par.sh`; the 6 new
+   Duel tests: Wave choice + rebuild, leaf price, lookahead Wave, forecast develop, Determinise, FoV vs Cyclone).
+3. Goldfish identity vs frozen v4 (`build/scratch/duel/identity/` manifest, as before). Duel identity: the new binary
+   with `respond: off` must replay exp4's R byte for byte (exp5's R0 arm checks it in full; a quick subset first).
+4. Smoke: `build/scratch/duel/s8/smoke/manifest.json` (24 jobs: RW / RDW x cyclone, stompy, burn, merfolk, log on):
+   look for `[duel-resp]` (Wave / FoV fired? the cycle hook only fires if the executor works on the registered real
+   state -- verify), `dev=` costs per side (develop is on BOTH sides in exp5: if forecasting EE for the opponent is too
+   costly, make it a_develop only and say so).
+5. exp5 (ONE pooled batch, after exp4 releases the box): manifest `build/scratch/duel/exp5/manifest.json` (6,400 jobs,
+   made by `exp5/make_manifest.py` from exp4's R: R0 respond off, RW respond on, RD develop on, RDW both). Freeze the
+   binary under `build/frozen/duel/<HEAD:src>/`, copy `exp4_loop.sh` to `exp5_loop.sh` (new BIN / O), launch detached
+   with `setsid nohup`, check the heartbeat ~24/24 in 10 min, waiter on `exp5/DONE`. Summary:
+   `python3 logs/duel/lossrc/exp5_summary.py build/scratch/duel/exp5/batch.err build/scratch/duel/exp4/batch.err`
+   (per deck R0/RW/RD/RDW, paired vs R0, CPU, response and forecast counts, R0 vs exp4 R identity).
+6. Results doc: a section 9 for (b)/(c); USER questions with numbers: develop default (opponent model), respond
+   default (taken ON), FoV pitch order, plus the seventh agent's open ones (Devil thresholds, block prune, race default).
+7. Rebase onto origin/feature/control-mode when the v5 integration has pushed (it had not at 23:50 UTC), at a clean
+   point (no build running in this tree), then re-gate.
+
 # Duel S1 handoff -- SEVENTH agent (2026-12-04 ~23:55 UTC, stopping at ~250K context). Read this block first; the
 # sixth and fifth agents' blocks follow unchanged (USER rulings VERBATIM are in the fifth block, still in force).
 
