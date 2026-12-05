@@ -21573,11 +21573,13 @@ bool StorageLandsProvider::PlanMoveOrderBack(const GameState& s, const std::vect
 //       ("drop bloom if it is later": a Bloom suspended late arrives three turns on, past the deck's typical win).
 //   K4  the SECOND payoff ("keeping only one payoff is a good idea if we are lacking in space": it sits below K2/K3).
 //   K5  every other mana land, in the land rank ("probably more if space allows"). EARLY: storage lands (Dwarven Hold,
-//       Mercadian Bazaar, Rushwood Grove, Hollow Trees) > Sandstone Needle > Gemstone Mine > Tinder Farm > Stomping
-//       Ground > Hickory Woodlot > Forest > any other mana land. LATE: the storage lands drop below every other mana
+//       Mercadian Bazaar, Rushwood Grove, Hollow Trees) > Sandstone Needle > Tinder Farm > Gemstone Mine > Stomping
+//       Ground > Hickory Woodlot > Forest > any other mana land (Tinder Farm: USER 2026-12-05, see SlLandRank; it falls
+//       after the last mana land when it could only be the final-turn drop). LATE: the storage lands drop below every other mana
 //       land ("If it is late and we are nearing the win, they should be dropped before other lands") -- still above
 //       Maze of Ith.
-//   K6  engines (Exploration / Burgeoning) while at least 2 mana lands sit in hand; otherwise idle (overflow).
+//   K6  engines while at least 2 mana lands sit in hand, Burgeoning before Exploration (USER 2026-12-05: "Burgeoning
+//       should go before Exploration"); otherwise idle (overflow), Exploration shed first.
 // SHED order (first shed first): Maze of Ith (and any land making no mana here), a late Lotus Bloom, a Drop of Honey
 // whose situation cannot hold next turn (DropStateFits at turn + 1), the extra / unreachable Emrakul, idle engines,
 // unrecognised cards, a live Drop of Honey, accelerants past the quota, payoffs past the second, then K6 .. K1 reversed.
@@ -21603,7 +21605,13 @@ bool StorageLandsProvider::CleanupDiscardShedStable() const { return !BucketDisc
 
 namespace {
 // The early land rank (lower keeps first). -1 = makes no mana here (Maze of Ith).
-int SlLandRank(const CardDefinition* d, bool late)
+// TINDER FARM (USER 2026-12-05): "Tinder Farm should be prioritized over 1-mana lands unless we don't have enough land
+// drops by the penultimate turn. The reason is because it produces more mana in a burst." Its sacrifice makes two, so
+// it ranks right after Sandstone Needle, above every 1-mana land (Gemstone Mine, Stomping Ground, Forest). AGENT
+// READING of the exception: Tinder Farm enters tapped, so it bursts only if it is down BEFORE the final turn; when it
+// is late (next turn may be the last) and the hand holds no land beyond next turn's drops, the Farm could only be the
+// final-turn drop and add nothing, so `farm_short` puts it after the last mana land instead.
+int SlLandRank(const CardDefinition* d, bool late, bool farm_short = false)
 {
     if (d == nullptr) { return 20; }
     const CardParams& p = d->params;
@@ -21616,7 +21624,8 @@ int SlLandRank(const CardDefinition* d, bool late)
         for (int i = 0; i < 4; ++i) { if (d->card.m_name == kStorage[i]) { k = i; break; } }
         return (late ? 30 : 0) + k;
     }
-    static const char* const kRest[] = { "Sandstone Needle", "Gemstone Mine", "Tinder Farm", "Stomping Ground",
+    if (d->card.m_name == "Tinder Farm") { return farm_short ? 17 : 11; }
+    static const char* const kRest[] = { "Sandstone Needle", "", "Gemstone Mine", "Stomping Ground",
                                           "Hickory Woodlot", "Forest" };
     for (int i = 0; i < 6; ++i) { if (d->card.m_name == kRest[i]) { return 10 + i; } }
     return 16;   // any other mana land: after Forest (and, late, still above the storage lands)
@@ -21686,6 +21695,15 @@ std::vector<int> StorageLandsProvider::BucketShedOrder(const GameState& s)
         if (d->params.opponent_land_play_put_land_from_hand) { ++drops; }
     }
 
+    // The Tinder Farm exception (SlLandRank): late, and no land in hand beyond next turn's drops.
+    int hand_mana_lands = 0;
+    for (int i = 0; i < n; ++i)
+    {
+        const CardDefinition* d = ap.hand[static_cast<std::size_t>(i)].m_is_staged ? nullptr : def_at(i);
+        if (d != nullptr && d->card.IsLand() && SlLandRank(d, late) >= 0) { ++hand_mana_lands; }
+    }
+    const bool farm_short = late && hand_mana_lands <= drops;
+
     enum Role { R_PAYOFF, R_EMRAKUL, R_ACCEL, R_BLOOM, R_ENGINE, R_DROP, R_LAND, R_NOMANA, R_OTHER };
     std::vector<int> role(static_cast<std::size_t>(n), R_OTHER), rank(static_cast<std::size_t>(n), 0);
     int mana_lands_in_hand = 0;
@@ -21698,7 +21716,7 @@ std::vector<int> StorageLandsProvider::BucketShedOrder(const GameState& s)
         if (d == nullptr) { r = R_OTHER; }
         else if (d->card.IsLand())
         {
-            k = SlLandRank(d, late);
+            k = SlLandRank(d, late, farm_short);
             r = k < 0 ? R_NOMANA : R_LAND;
             if (r == R_LAND) { ++mana_lands_in_hand; }
         }
@@ -21708,7 +21726,9 @@ std::vector<int> StorageLandsProvider::BucketShedOrder(const GameState& s)
         else if (d->params.ritual_floating_mana > 0)
         { r = R_ACCEL; k = -(d->params.ritual_floating_mana - d->card.m_mana_cost.ManaValue()); }   // more net first
         else if (d->params.suspend_time_counters > 0 && d->params.sac_for_mana_amount > 0) { r = R_BLOOM; }
-        else if (d->params.static_extra_land_drops > 0 || d->params.opponent_land_play_put_land_from_hand) { r = R_ENGINE; }
+        else if (d->params.static_extra_land_drops > 0 || d->params.opponent_land_play_put_land_from_hand)
+        { r = R_ENGINE; k = d->params.opponent_land_play_put_land_from_hand ? 0 : 1; }   // USER 2026-12-05: Burgeoning
+                                                                                          // before Exploration
         else if (SlIsDrop(d)) { r = R_DROP; }
         role[static_cast<std::size_t>(i)] = r;
         rank[static_cast<std::size_t>(i)] = k;
@@ -21756,7 +21776,8 @@ std::vector<int> StorageLandsProvider::BucketShedOrder(const GameState& s)
     const bool drop_next = DropStateFits(s, me, s.turn_number + 1);
     if (!drop_next) { for (int i : drops_h) { put(i); } }
     for (int i : extra_emrakul) { put(i); }
-    for (int i : engines)       { put(i); }   // idle (kept ones are skipped by put)
+    for (auto it = engines.rbegin(); it != engines.rend(); ++it) { put(*it); }   // idle: Exploration before Burgeoning
+                                                                                  // (kept ones are skipped by put)
     for (int i : others)        { put(i); }
     for (int i : drops_h)       { put(i); }   // a live Drop
     for (auto it = accels.rbegin(); it != accels.rend(); ++it)   { put(*it); }   // past the quota

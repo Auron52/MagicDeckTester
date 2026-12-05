@@ -292,3 +292,45 @@ TEST_CASE("Storage Lands discard: a Drop of Honey whose situation holds next tur
     CHECK(n[0] == "Exploration");
     CHECK(n[1] == kDrop);
 }
+
+TEST_CASE("Storage Lands discard: Tinder Farm over the 1-mana lands, unless it could only be the final-turn drop")
+{
+    // USER 2026-12-05: "Tinder Farm should be prioritized over 1-mana lands unless we don't have enough land drops by
+    // the penultimate turn." EARLY (turn 2): K2 keeps Tinder Farm (its sacrifice bursts two) over Gemstone Mine.
+    GameState e = SpState(2, { "Crackle with Power", "Gemstone Mine", "Tinder Farm", "Forest", "Stomping Ground",
+                               "Seething Song", "Irencrag Feat", "Fall of the Titans" });
+    CHECK(SpNames(e, StorageLandsProvider::BucketShedOrder(e)) == std::vector<std::string>{
+        "Forest", "Stomping Ground", "Gemstone Mine", "Fall of the Titans", "Seething Song", "Irencrag Feat",
+        "Tinder Farm", "Crackle with Power" });
+    // Exploration out: two drops next turn and exactly two mana lands in hand.
+    const std::vector<std::string> hand = { "Crackle with Power", "Tinder Farm", "Gemstone Mine", "Seething Song",
+                                            "Irencrag Feat", "Fall of the Titans", "Lotus Bloom", "Maze of Ith" };
+    GameState s = SpState(2, hand);
+    SpPut(s, "Exploration", 30);
+    CHECK(SpNames(s, StorageLandsProvider::BucketShedOrder(s)) == std::vector<std::string>{
+        "Maze of Ith", "Lotus Bloom", "Fall of the Titans", "Seething Song", "Irencrag Feat", "Gemstone Mine",
+        "Tinder Farm", "Crackle with Power" });
+    // LATE (turn 4) with no land beyond next turn's drops: the Farm would enter tapped on what may be the final turn,
+    // so it falls below Gemstone Mine (and the late Bloom is overflow).
+    GameState l = SpState(4, hand);
+    SpPut(l, "Exploration", 30);
+    CHECK(SpNames(l, StorageLandsProvider::BucketShedOrder(l)) == std::vector<std::string>{
+        "Maze of Ith", "Lotus Bloom", "Fall of the Titans", "Seething Song", "Irencrag Feat", "Tinder Farm",
+        "Gemstone Mine", "Crackle with Power" });
+}
+
+TEST_CASE("Storage Lands discard: Burgeoning is kept before Exploration")
+{
+    // USER 2026-12-05: "Burgeoning should go before Exploration." Kept (two mana lands in hand) or idle, Exploration
+    // is shed first.
+    GameState k = SpState(2, { "Crackle with Power", "Exploration", "Burgeoning", "Forest", "Gemstone Mine",
+                               "Seething Song", "Irencrag Feat", "Fall of the Titans" });
+    std::vector<std::string> n = SpNames(k, StorageLandsProvider::BucketShedOrder(k));
+    CHECK(n[0] == "Exploration");
+    CHECK(n[1] == "Burgeoning");
+    GameState i = SpState(2, { "Crackle with Power", "Burgeoning", "Exploration", "Forest", "Seething Song",
+                               "Irencrag Feat", "Fall of the Titans", "Lotus Bloom" });
+    n = SpNames(i, StorageLandsProvider::BucketShedOrder(i));
+    CHECK(n[0] == "Exploration");
+    CHECK(n[1] == "Burgeoning");
+}

@@ -141,6 +141,13 @@ routing table.
 - Drop of Honey payer (2026-12-05), on "only an idle renewable {G} source, or any source (_ANYSRC)?": "I would not
   waste storage land mana on it in most cases. But yes, a land that we can afford to tap." -> the shipped idle
   renewable {G} rule CONFIRMED; _ANYSRC deleted.
+- Discard (2026-12-05), after seeing the full rule: "Tinder Farm should be prioritized over 1-mana lands unless we don't
+  have enough land drops my the penultimate turn. The reason is because it produces more mana in a burst. Your rules
+  for discard otherwise look reasonable. Also note that Burgeoning should go before Exploration." -> Tinder Farm ranks
+  right after Sandstone Needle; AGENT READING of the exception (told to the USER): it enters tapped, so when it is late
+  and the hand holds no land beyond next turn's drops it could only be the final-turn drop, and it falls after the last
+  mana land. Burgeoning is kept before Exploration (Exploration shed first, kept or idle). Readings (a)-(c) accepted;
+  the USER notes "late is partially determined by board state" (open: which board signals).
 
 - **D1 -- storage "remove ANY NUMBER": RESOLVED by the USER 2026-11-29** (*"allow partial bursting just for wasted
   mana and only 1 storage land ... tap the ones that waste the least charging"*). Built on wip/storage-lands-burst
