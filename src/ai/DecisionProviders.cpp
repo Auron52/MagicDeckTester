@@ -78931,12 +78931,42 @@ bool KeepManaProvider::TapTutorPutCandidates(const GameState& s, const CardDefin
 // bucket precedent), so the buckets decide WHICH cards survive and the search plays the lines those cards make (the
 // USER's "the search will find lines where it helps"). Re-asked after every shed (CleanupDiscardShedStable false): a
 // shed Kruphix moves the blue-source rule. Human play is unchanged (the human chooses).
+//
+// THE USER's AMENDMENT (2026-12-05), MTG_KEEPMANA_BUCKETS_AMEND (heurarm KEEPMANA_BUCKETS_AMEND, DEFAULT OFF pending the
+// USER's sign-off on its A/B). The USER, verbatim: "I would keep a singletone Eye over quite a few things. It can even
+// help with mana, so it should fill that bucket when we are doing okay on mana, but it probably should not be
+// prioritized over a singleton Emrakul. We only need 2 untappers generally." / "Also, I wouldn't deprioritize Myriad
+// landscape unless we have a fair amount of mana out. When it is earlier the card is pretty strong." / "For Eye of Ugin
+// I would still try to have at least 5 non-eye lands, but I guess that means that our 6th could be eye." / "Awakening
+// should actuallly be top priority and kept over Wilderness Reclamation, since it gives 2 additional taps. The Myriad
+// Landscape adjustment seems okay unless we are lacking in untappers. In that case I would keep it as-is to fetch more
+// mana."
+//   THREAT   Emrakul > the live Eye > Kozilek > Ulamog.
+//   MANA     the live Eye takes a land-quota slot only as our 6th land or later: at the first position k in the land
+//            list (after the Kruphix blue source, when that rule holds) where our non-Eye lands in play plus the k
+//            non-Eye lands kept ahead of it reach 5, provided k is inside the quota. Otherwise it is a threat
+//            candidate only. A Myriad-type land (enters tapped, sacrifices itself to search for basics; no fetch
+//            types) ranks first among lands (after the blue rule) while we control fewer than 5 lands OR lack
+//            untappers (ours in play plus those in hand number fewer than 2); it is last only at 5+ lands with the
+//            untapper quota filled.
+//   UNTAPPER quota 2, net of the untappers we control; Awakening (each_upkeep_untap_all) kept before Wilderness
+//            Reclamation (end_step_untap_lands).
+//   SHED     DEAD > unclassified > extra Emrakul > lands beyond the quota > ramp beyond the quota > untappers beyond
+//            the quota > extra keepers > an unkept Ulamog > an unkept Kozilek > an unkept live Eye > the quota cards
+//            (ramp > lands past the first > keeper > threat > first land > untappers).
+// The thresholds (5 non-Eye lands for the Eye: the USER's; 5 lands for Myriad: the parent's default) are the USER's to
+// set.
 namespace keepmanaprune
 {
 bool DiscardBucketsOn()
 {
     static const bool env = EnvOn("MTG_KEEPMANA_DISCARD_BUCKETS", true);   // DEFAULT ON (USER-approved); =0 generic
     return heurarm::Flag(heurarm::KEEPMANA_DISCARD_BUCKETS, env);
+}
+bool BucketsAmendOn()
+{
+    static const bool env = EnvOn("MTG_KEEPMANA_BUCKETS_AMEND", false);    // DEFAULT OFF pending the USER's sign-off
+    return heurarm::Flag(heurarm::KEEPMANA_BUCKETS_AMEND, env);
 }
 }   // namespace keepmanaprune
 
@@ -78977,7 +79007,13 @@ std::vector<int> KeepManaProvider::CleanupDiscardCandidates(
     };
 
     // ---- 1. the board -------------------------------------------------------------------------------------------
-    int lands_in_play = 0, explorations = 0;
+    const bool amend = keepmanaprune::BucketsAmendOn();
+    auto is_myriad = [](const CardDefinition& d)   // enters tapped, sacrifices itself to search for basics
+    {
+        return d.card.IsLand() && d.params.enters_tapped && d.params.land_search_activation_sacrifice_self
+            && d.params.fetch_land_types.empty();
+    };
+    int lands_in_play = 0, explorations = 0, non_eye_lands_in_play = 0, untaps_in_play = 0;
     bool blue_in_play = false, keeper_in_play = false;
     std::vector<std::string> legends;   // names of our legendary permanents
     for (const Permanent& p : s.battlefield)
@@ -78985,9 +79021,15 @@ std::vector<int> KeepManaProvider::CleanupDiscardCandidates(
         if (p.controller_index != me || p.def_absent) { continue; }
         const CardDefinition* d = def_of(p.card);
         if (d == nullptr) { continue; }
-        if (p.card.IsLand()) { ++lands_in_play; if (makes(*d, Color::Blue)) { blue_in_play = true; } }
+        if (p.card.IsLand())
+        {
+            ++lands_in_play;
+            if (!is_eye(*d)) { ++non_eye_lands_in_play; }
+            if (makes(*d, Color::Blue)) { blue_in_play = true; }
+        }
         if (d->params.static_extra_land_drops > 0) { explorations += d->params.static_extra_land_drops; }
         if (is_keeper(*d)) { keeper_in_play = true; }
+        if (is_untap(*d)) { ++untaps_in_play; }
         if (d->card.HasSupertype(Supertype::Legendary)) { legends.push_back(p.card.m_name.str()); }
     }
 
@@ -78997,6 +79039,10 @@ std::vector<int> KeepManaProvider::CleanupDiscardCandidates(
     std::vector<int> rank(at(n), 0);
     std::vector<std::string> seen_legends = legends;
     bool kruphix_in_hand = false;
+    int eye_idx = -1;   // the live Eye in hand (a second copy, or one with ours in play, is DEAD)
+    int untaps_in_hand = 0;
+    std::vector<int> myriads;
+    constexpr int kEyeAmendRank = 4, kMyriadEarlyLands = 5, kEyeNonEyeLands = 5;
     for (int i = 0; i < n; ++i)
     {
         const Card& hc = ap.hand[at(i)];
@@ -79010,23 +79056,32 @@ std::vector<int> KeepManaProvider::CleanupDiscardCandidates(
             { cls[at(i)] = C_DEAD; continue; }
             seen_legends.push_back(nm);
         }
-        if (is_eye(*d))           { cls[at(i)] = C_THREAT; rank[at(i)] = 1; continue; }
+        // Threat ranks: Emrakul (extra turns) > Kozilek (cast draw) > Ulamog; the live Eye last, or (amended) second.
+        if (is_eye(*d))           { cls[at(i)] = C_THREAT; rank[at(i)] = amend ? kEyeAmendRank : 1; eye_idx = i; continue; }
         if (is_eldrazi(*d))
         {
             cls[at(i)] = C_THREAT;
-            rank[at(i)] = d->params.cast_trigger_extra_turns > 0 ? 4 : d->params.cast_trigger_draw > 0 ? 3 : 2;
+            rank[at(i)] = d->params.cast_trigger_extra_turns > 0 ? (amend ? 5 : 4) : d->params.cast_trigger_draw > 0 ? 3 : 2;
             continue;
         }
         if (d->card.IsLand())
         {
             cls[at(i)] = C_LAND;
             const CardParams& q = d->params;
+            if (amend && is_myriad(*d)) { myriads.push_back(i); }   // ranked after the loop (needs the untappers)
             rank[at(i)] = !q.fetch_land_types.empty() ? 3
                         : q.enters_tapped ? (q.produces_amount >= 2 ? 2 : 1)
                         : (makes(*d, Color::Green) && !makes(*d, Color::Blue)) ? 5 : 4;
             continue;
         }
-        if (is_untap(*d))  { cls[at(i)] = C_UNTAP; continue; }
+        if (is_untap(*d))
+        {
+            cls[at(i)] = C_UNTAP;
+            ++untaps_in_hand;
+            // Amended: Awakening (each_upkeep_untap_all: two more untaps a turn cycle) before Reclamation.
+            if (amend) { rank[at(i)] = d->params.each_upkeep_untap_all ? 2 : 1; }
+            continue;
+        }
         if (is_keeper(*d))
         {
             cls[at(i)] = C_KEEPER;
@@ -79037,6 +79092,10 @@ std::vector<int> KeepManaProvider::CleanupDiscardCandidates(
         if (is_ramp(*d))   { cls[at(i)] = C_RAMP; continue; }
         cls[at(i)] = C_OTHER;
     }
+    // Amended: Myriad ranks first among lands while we have fewer than 5 lands, or while we lack untappers (the ones
+    // in play plus those in hand fill fewer than the quota of 2) -- then it fetches more mana; else it stays last.
+    if (amend && (lands_in_play < kMyriadEarlyLands || untaps_in_play + untaps_in_hand < 2))
+    { for (int i : myriads) { rank[at(i)] = 8; } }
     const bool want_blue = kruphix_in_hand && !blue_in_play;
     if (want_blue)
     {
@@ -79056,12 +79115,29 @@ std::vector<int> KeepManaProvider::CleanupDiscardCandidates(
         std::stable_sort(v.begin(), v.end(), [&](int a, int b) { return rank[at(a)] > rank[at(b)]; });
         return v;
     };
-    const std::vector<int> lands = collect(C_LAND), ramp = collect(C_RAMP), threats = collect(C_THREAT),
-                           untaps = collect(C_UNTAP), keepers = collect(C_KEEPER);
-    const std::size_t land_q   = std::min<std::size_t>(lands.size(), static_cast<std::size_t>(2 + explorations));
+    std::vector<int> lands = collect(C_LAND), threats = collect(C_THREAT);
+    const std::vector<int> ramp = collect(C_RAMP), untaps = collect(C_UNTAP), keepers = collect(C_KEEPER);
+    const std::size_t land_slots = static_cast<std::size_t>(2 + explorations);
+    // Amended: the live Eye takes a land slot as our 6th land or later -- after k non-Eye lands kept ahead of it,
+    // where k brings our non-Eye lands to 5 (and never ahead of the Kruphix blue source) -- when k is inside the quota.
+    if (amend && eye_idx >= 0)
+    {
+        std::size_t k = static_cast<std::size_t>(std::max(0, kEyeNonEyeLands - non_eye_lands_in_play));
+        if (want_blue && !lands.empty() && rank[at(lands[0])] >= 10) { k = std::max<std::size_t>(k, 1); }
+        if (k <= lands.size() && k < land_slots)
+        {
+            lands.insert(lands.begin() + static_cast<std::ptrdiff_t>(k), eye_idx);
+            threats.erase(std::find(threats.begin(), threats.end(), eye_idx));
+            cls[at(eye_idx)] = C_LAND;
+        }
+    }
+    const std::size_t land_q   = std::min<std::size_t>(lands.size(), land_slots);
     const std::size_t ramp_q   = lands_in_play < 7 ? ramp.size() : 0;
     const std::size_t threat_q = std::min<std::size_t>(threats.size(), 1);
     const std::size_t keeper_q = keeper_in_play ? 0 : std::min<std::size_t>(keepers.size(), 1);
+    const std::size_t untap_q  = amend ? std::min<std::size_t>(untaps.size(),
+                                                               static_cast<std::size_t>(std::max(0, 2 - untaps_in_play)))
+                                       : untaps.size();
 
     // ---- 4. the shed order ------------------------------------------------------------------------------------------
     std::vector<int> shed;
@@ -79076,20 +79152,34 @@ std::vector<int> KeepManaProvider::CleanupDiscardCandidates(
         for (std::size_t k = threats.size(); k > threat_q; --k)
         { if (rank[at(threats[k - 1])] == r) { shed.push_back(threats[k - 1]); } }
     };
-    unkept_threats(4);
-    push_rev(lands, land_q, lands.size());
-    push_rev(ramp, ramp_q, ramp.size());
-    push_rev(keepers, keeper_q, keepers.size());
-    unkept_threats(2);
-    unkept_threats(1);
-    unkept_threats(3);
+    if (amend)   // extra Emrakul > lands > ramp > untappers > keepers (overflow) > Ulamog > Kozilek > the Eye
+    {
+        unkept_threats(5);
+        push_rev(lands, land_q, lands.size());
+        push_rev(ramp, ramp_q, ramp.size());
+        push_rev(untaps, untap_q, untaps.size());
+        push_rev(keepers, keeper_q, keepers.size());
+        unkept_threats(2);
+        unkept_threats(3);
+        unkept_threats(kEyeAmendRank);
+    }
+    else
+    {
+        unkept_threats(4);
+        push_rev(lands, land_q, lands.size());
+        push_rev(ramp, ramp_q, ramp.size());
+        push_rev(keepers, keeper_q, keepers.size());
+        unkept_threats(2);
+        unkept_threats(1);
+        unkept_threats(3);
+    }
     // The quota cards: ramp > lands beyond the first > the keeper > the threat > the first land > untappers.
     push_rev(ramp, 0, ramp_q);
     push_rev(lands, std::min<std::size_t>(1, land_q), land_q);
     push_rev(keepers, 0, keeper_q);
     push_rev(threats, 0, threat_q);
     push_rev(lands, 0, std::min<std::size_t>(1, land_q));
-    push_rev(untaps, 0, untaps.size());
+    push_rev(untaps, 0, untap_q);
     return CleanupDiscardRankingCounted(s, required_pieces, shed);
 }
 

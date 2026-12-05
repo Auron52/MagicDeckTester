@@ -5496,6 +5496,7 @@ bool EyeOn();             // MTG_KEEPMANA_EYE_PRUNE, DEFAULT ON
 void OrderPicks(std::vector<std::vector<std::string>>& picks);
 bool DiscardBucketsOn();  // MTG_KEEPMANA_DISCARD_BUCKETS, DEFAULT ON
 bool UlamogFixedTargetOn(); // MTG_KEEPMANA_ULAMOG_FIXED_TARGET, DEFAULT ON (USER-approved)
+bool BucketsAmendOn();    // MTG_KEEPMANA_BUCKETS_AMEND, DEFAULT OFF (the USER's 2026-12-05 amendment, pending sign-off)
 bool M2DeferOn();         // MTG_KEEPMANA_M2_DEFER or MTG_KEEPMANA_M2_DEFER_OMNATH, DEFAULT OFF
 bool M2DeferOmnathOnly(); // MTG_KEEPMANA_M2_DEFER_OMNATH, DEFAULT OFF (variant B)
 bool M2DeferUntapOn();    // MTG_KEEPMANA_M2_DEFER_UNTAP, DEFAULT OFF (the untappers join the tail)
