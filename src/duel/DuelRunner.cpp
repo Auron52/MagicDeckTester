@@ -155,6 +155,8 @@ struct RespCtx
     std::vector<int> fov;              // Force of Vigor card numbers in Y's hand
     bool fov_mana = false;             // Y's untapped sources can pay one Force of Vigor's mana cost
     std::vector<std::pair<int, int>> green;   // (mana value, number) of Y's green nonland hand cards
+    std::vector<int> ee_proj;          // the projection numbers of Y's Enchanted Evenings (layer-4 "all permanents are
+                                       // enchantments": SearchFov's targets, duel-fov-audit.md defect A)
     // what Y did
     int wave_spent = 0;
     int pending_pitch = 0;   // alternative-cost casts this window, whose exiled card is chosen on Y's thread
@@ -223,7 +225,16 @@ bool CycleResponse(GameState& s, const CardDefinition& cycled)
     }
     const std::uint64_t seed = r->seed ^ (static_cast<std::uint64_t>(s.turn_number) * 0x9E3779B97F4A7C15ull)
                              ^ static_cast<std::uint64_t>(cycled.card.m_name.str().size());
-    const std::vector<int> targets = SearchFov(s, cycled, seed, 2);
+    // Y's Enchanted Evening still on the battlefield (X's turn may have removed its projection before the cycle):
+    // every X permanent is then an enchantment and a legal target (SearchFov's note; defect A).
+    bool ee = false;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != 0
+            && std::find(r->ee_proj.begin(), r->ee_proj.end(), p.card.m_number) != r->ee_proj.end())
+        { ee = true; break; }
+    }
+    const std::vector<int> targets = SearchFov(s, cycled, seed, 2, ee);
     if (targets.empty()) { return false; }
     std::string names;
     for (int n : targets)
@@ -253,6 +264,11 @@ void ReadResources(const GameState& st, RespCtx& r)
     {
         if (p.controller_index == 0 && p.fade_counters > 0 && p.card.m_name.str().rfind("Parallax Wave", 0) == 0)
         { r.wave_left += p.fade_counters; }
+        if (p.controller_index == 0 && !p.def_absent)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d != nullptr && d->params.static_all_permanents_enchantments) { r.ee_proj.push_back(kProjBase + p.card.m_number); }
+        }
     }
     const CardDefinition* fov_def = nullptr;
     for (const Card& c : st.players[0].hand)

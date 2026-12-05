@@ -97,6 +97,14 @@ PublicView Snapshot(const GameState& s)
             q.card = c;
             q.def_absent = true;   // no definition: no triggered, activated or static abilities here
         }
+        // SHROUD (CR 702.18a) as the owner's state computes it -- Lightning Greaves on a creature, Sterling Grove's grant
+        // on every other enchantment of its controller (under Enchanted Evening: every permanent, lands included), a
+        // shroud Aura on a land -- is baked as HEXPROOF: the projection has no definition and no attachments here, so
+        // PermanentHasShroud cannot see the grant, and to the other side (the only one that ever targets a projection;
+        // its controller takes no action in this state) shroud and hexproof are the same restriction. The control
+        // replay's precedent (ControlInject: GroveShroudHolds writes Grove's shroud as hexproof). Before this the
+        // projection was targetable. (duel-fov-audit.md, defect C.)
+        if (PermanentHasShroud(p, s)) { q.card.AddKeyword(Keyword::Hexproof); }
         q.controller_index  = 1;
         q.owner_index       = 1;
         q.tapped            = p.tapped;
@@ -562,14 +570,16 @@ void Determinise(GameState& s, int player, std::uint64_t seed)
     for (std::size_t i = 0; i < h && !p.library.empty(); ++i) { p.hand.push_back(p.library.DrawTop()); }
 }
 
-std::vector<int> SearchFov(const GameState& s, const CardDefinition& cycled, std::uint64_t seed, int max_targets)
+std::vector<int> SearchFov(const GameState& s, const CardDefinition& cycled, std::uint64_t seed, int max_targets,
+                           bool every_permanent_enchantment)
 {
     const int me = s.active_player_index;
     std::vector<int> tg;
     for (const Permanent& p : s.battlefield)
     {
-        if (p.controller_index != me || p.HasKeyword(Keyword::Hexproof)) { continue; }
-        if (p.card.HasType(CardType::Artifact) || p.card.IsEnchantment()) { tg.push_back(p.card.m_number); }
+        if (p.controller_index != me || p.HasKeyword(Keyword::Hexproof) || PermanentHasShroud(p, s)) { continue; }
+        if (every_permanent_enchantment || p.card.HasType(CardType::Artifact) || p.card.IsEnchantment())
+        { tg.push_back(p.card.m_number); }
     }
     std::vector<std::vector<int>> cands{ {} };   // pass first
     if (max_targets >= 2)
