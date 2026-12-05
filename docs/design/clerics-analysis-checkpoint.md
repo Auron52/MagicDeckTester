@@ -394,3 +394,18 @@ Storage Lands three-agent resume (sl-resume budget, sl-burst2 burst+selection, s
 - Integration worktree .claude/worktrees/sl-integrate (wip/storage-lands-integrate) = local HEAD b1a88037a + budget
   + policy cherry-picks (HeuristicArm.h conflict resolved: both slot lists). NOT BUILT: waiting for the burst redesign,
   then cherry-pick it, apply USER answers, build, unit, smoke+regression pooled, accept Storage Lands GT, ref_bench, land.
+
+## 2026-12-05 ~01:10 UTC -- before compaction
+- Integration worktree .claude/worktrees/sl-integrate (wip/storage-lands-integrate, budget + policy on b1a88037a):
+  Release + mtg-test BUILT; unit 4642/4644. The 2 failures were the budget fold tests using Drop of Honey as filler
+  with no opposing creature (the USER's Drop prune correctly refuses it): fixed UNCOMMITTED in
+  test/unit/test_storage_lands.cpp (DropPruneOff guard in both tests). Rebuild of mtg-test queued on the heavy lock
+  (background task bb29fgrtn), then rerun `-tc='storage lands*'`, commit.
+- Burst D1 redesign: wip/storage-lands-burst-resume 85ec057e4 (WIP, uncompiled) + handoff
+  .claude/worktrees/sl-burst2/logs/storage-lands/burst-handoff3.md; a fresh agent is building/testing it now
+  (exact amount for Storage Lands, burst-all for Dragonstorm, Worldfire burst-all flagged for the USER).
+- Then: cherry-pick the burst branch into sl-integrate, apply USER answers (fix A delete?, Drop _LOOSE?, idle-{G}
+  rule, ladder readings; delete DROP_LAST per rule), full unit, pooled smoke+regression, accept Storage Lands GT,
+  ref_bench (must meet refs), join the queue (slow box: not before ~19:00 UTC 12-05 = 4 h after the 14:55 land? -- the
+  4 h counts from the last land, 2026-12-04 14:55, so any time now), land, then mullgen.
+- Timer: cron e7da0897 (2-hourly :13, session-only).
