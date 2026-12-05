@@ -409,3 +409,16 @@ Storage Lands three-agent resume (sl-resume budget, sl-burst2 burst+selection, s
   ref_bench (must meet refs), join the queue (slow box: not before ~19:00 UTC 12-05 = 4 h after the 14:55 land? -- the
   4 h counts from the last land, 2026-12-04 14:55, so any time now), land, then mullgen.
 - Timer: cron e7da0897 (2-hourly :13, session-only).
+
+## 2026-12-05 ~01:00 UTC -- Storage Lands: all three branches integrated
+
+- `wip/storage-lands-integrate` (worktree `.claude/worktrees/sl-integrate`), head 7cbee801f: budget folds + Drop of Honey
+  policy + fold-test fix (207e1058d) + the burst/exact-amount branch (wip/storage-lands-burst-resume d56309e5c, 11
+  commits cherry-picked; conflicts were two-sided additions, both kept; the refund's Dominance.h note dropped).
+- Burst branch alone: units 4581/4581; census vs 86685e82e: Worldfire byte-identical; Dragonstorm 0/0 searched (d0 gi70
+  +1); Storage Lands searched net +1 turn over 235 games (3 faster / 4 slower), every slower game recovers at d8 b0;
+  ref_bench 6.1 / 6.1 (s6 gi5 short, handled by the budget folds).
+- Running: combined build (logs/storage-lands/integrate/build3.log). Next: full unit -> smoke+regression (Storage Lands,
+  Dragonstorm, Worldfire move: accept GT) -> ref_bench -> push_queue join -> land -> CI -> mullgen Storage Lands.
+- Open USER questions: Fix A delete; Drop _LOOSE; idle-{G} payer rule; ladder readings; Worldfire burst-all vs exact on
+  Bazaar setup turns.
