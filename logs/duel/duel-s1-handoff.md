@@ -1,3 +1,38 @@
+# Duel S1 handoff -- NINTH agent (2026-12-05 ~02:00 UTC). Read this block first; the eighth block follows (its design
+# notes for (b)/(c) still hold). USER rulings VERBATIM: the fifth block ("## USER rulings, VERBATIM (2026-12-04)") and
+# the seventh block's branch rules -- all still in force.
+
+## DONE (pushed to wip/duel-s1)
+* 4f77e26f5 results section 8b: exp4 (B 27.6 / R 29.2 / Ra 29.8 / RL0 29.3 / RP 28.9; RV0 onedropburn 4 -> 1) and the
+  RL0 > R root cause (replays `build/scratch/duel/rl0rc/`, 4 pairs reproduce exp4 exactly): life is a TIE in EE's
+  search (merfolk e096_g17: R cracks Foothills into untapped Temple Garden T1 with nothing to cast), the basic fetch
+  costs a white source the horizon does not see (spirits e035_g16: Forest T1 -> Tutor gets EE not Wave -> dies), and a
+  changed fetch target re-deals EE's library (pairing lost; per-deck deltas mostly noise). dragons e007_g06: same
+  lands, wider fan at 20 ms changes the T6 plan, race model misses 12 dragon damage.
+* 517630eb4 compile fix (Combat.h); Force of Vigor pitch SEARCHED (`SearchPitch`, DuelRunner.cpp; mana dominates pitch;
+  one candidate per name; Y's next 2 turns on a copy; ties cheapest first); `t_leaf_heal` in SearchWaveBlocks only
+  (fixes unit test "Wave ... keeps its counter when a safe block exists"). Gates: units 4434/4434, goldfish identity
+  12/12 (`build/scratch/duel/s9/ident`, `s9/ident_cmp.py`), duel R0 = exp4 R 64/64. Frozen binary
+  `build/frozen/duel/a534f84dcead/mtg` (= HEAD:src of 517630eb4).
+* 89a19476b results section 9 (responses, forecast, pitch, smoke numbers); exp5 RL0D arm; exp5_summary.py handles it.
+* Smoke `build/scratch/duel/s9/smoke` (36 duels): FoV cycle hook fires on the real state (6 casts / 15 Cyclone RW
+  duels), pitch search ran (1-3 names); forecast cost 4.2 s/duel (EE side) and 6.5 s/duel (opponent side).
+
+## RUNNING
+* exp5: loop PID 1115287 (`build/scratch/duel/exp5_loop.sh`, holds BOX.lock), markers `build/scratch/duel/exp5/DONE` /
+  `STOPPED`, log `exp5/loop.log`, 8,000 jobs (R0 / RW / RD / RDW / RL0D x 16 decks x 100). Started 01:54 UTC.
+
+## NEXT, in order
+1. When exp5 is DONE: merge segments if >1 iteration (`scripts/duel_merge_segments.py build/scratch/duel/exp5 iter1
+   ...`), then `python3 logs/duel/lossrc/exp5_summary.py build/scratch/duel/exp5/batch.err
+   build/scratch/duel/exp4/batch.err`; R0 must equal exp4 R on all 1,600 (identity). Write the numbers into results
+   section 9 + section 0 (EE vs the anchor, keep-table asymmetry next to every anchor number); push.
+2. USER questions (with numbers): develop default (opponent model, OFF), respond default (taken ON), block prune
+   (exp4: -0.3 pp, no CPU gain -> recommend OFF), Devil thresholds (agent's), land-life tie order (life-free first?
+   lossless ordering; spirits shows a basic can cost a colour, so not obviously better -- the leaf is the real fix).
+3. Rebase onto origin/feature/control-mode when the control v5 integration is pushed (still f3c55aa62 at 01:55 UTC),
+   at a clean point (no build in this tree), then re-gate.
+
 # Duel S1 handoff -- EIGHTH agent (2026-12-05 ~00:30 UTC, stopping at the parent's request, ~280K context). Read this
 # block first; the seventh/sixth/fifth blocks follow unchanged (USER rulings VERBATIM are in the fifth block and the
 # seventh block's branch rules; all still in force).
