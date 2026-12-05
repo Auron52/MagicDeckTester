@@ -40647,7 +40647,7 @@ static void AppendWfBrainstormPonderSignature(std::string& sig, const TurnSolver
     if (acts[0].kind == Action::Kind::CastFromHand && acts[0].card_name == "Brainstorm"
         && acts[1].kind == Action::Kind::CastFromHand && acts[1].card_name == "Ponder")
     { sig += "|wf-bp:BP"; }
-    if (WfPonderBeforeBrainstormSkerryOrderOn()
+    if (p.wf_skerry_ponder_before_brainstorm && WfPonderBeforeBrainstormSkerryOrderOn()
         && acts[0].kind == Action::Kind::CastFromHand && acts[0].card_name == "Ponder"
         && acts[1].kind == Action::Kind::CastFromHand && acts[1].card_name == "Brainstorm")
     { sig += "|wf-bp:PB"; }
@@ -96629,6 +96629,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 wf_brainstorm_ponder_variant = plan;
                 std::swap(wf_brainstorm_ponder_variant->actions[0], wf_brainstorm_ponder_variant->actions[1]);
                 wf_brainstorm_ponder_variant->searched_order = true;
+                wf_brainstorm_ponder_variant->wf_skerry_ponder_before_brainstorm = skerry_shape;
             }
         }
         std::optional<TurnSolver::Plan> wf_preordain_brainstorm_variant;
@@ -113985,7 +113986,7 @@ static std::vector<TurnSolver::Plan> EnumerateM2PlansBody(const GameState& state
     return plans;
 }
 
-static constexpr std::size_t kPlanDomAssertedSize = 808;   // +8: Plan::well_combat_pay (Clerics D, Well of Lost Dreams; keyed in Xaxes below). Before: upkeep_horn_choice widened (Leaf-Crowned Elder).
+static constexpr std::size_t kPlanDomAssertedSize = 816;   // +8: Plan::wf_skerry_ponder_before_brainstorm, keyed in Xaxes below.
 // Recheck after integrating Boars axes with dynamic Mihail choices.
 // ---- PLAN-LEVEL SUBSET DOMINANCE CENSUS (MTG_PLANDOM_CENSUS, default OFF) ----------------------
 //
@@ -114208,6 +114209,7 @@ static void PlanDomCensus(const std::vector<TurnSolver::Plan>& all)
             add(pl.legend_keep_turn);
             add(pl.upkeep_legend_keep_choice);   // Boars LK3
             add(pl.early_ondemand_crack);
+            add(pl.wf_skerry_ponder_before_brainstorm);
             x += "|lt";
             for (int s : pl.look_top_pins)        { add(s); }
             for (int s : pl.dredge_pins)          { add(s); }

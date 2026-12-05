@@ -1581,6 +1581,9 @@ public:
         // identical). Set only by the gated ordering enumeration (MTG_SEARCH_ORDER /
         // MTG_UNPRUNED), which dedups orderings by end-of-phase state.
         bool searched_order = false;
+        // Preserve the reverse Worldfire Skerry cantrip sibling as a distinct
+        // plan without changing signatures of other decks' searched orders.
+        bool wf_skerry_ponder_before_brainstorm = false;
 
         // (Plan::vial_after_casts -- the searched before/after-the-casts Vial-put axis -- is GONE:
         // a Vial put is sequenced like a CAST of its card in both apply worlds, USER 2026-10-06.)
