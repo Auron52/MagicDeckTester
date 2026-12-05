@@ -1076,7 +1076,15 @@ TEST_CASE("storage lands: a Seething Song no order can pay is a phantom, folded;
     const auto three = census(true, 3);   // three lands pay the Song: RRRRR -> surge Fall {X}{R}, X = 4
     CHECK(three.first > 0);
     CHECK(three.second == 4);
-    CHECK(census(false, 3) == three);     // nothing payable is folded
+    // Nothing payable is folded: the same board with the phantom fold OFF (the provider kept, so its Fall target-set
+    // prune applies to both arms; Generic enumerates every target set, a different count for an unrelated reason).
+    {
+        const std::int8_t v = heurarm::t_arm[heurarm::SL_RITUAL_PHANTOM_PRUNE];
+        heurarm::t_arm[heurarm::SL_RITUAL_PHANTOM_PRUNE] = 0;
+        const auto off = census(true, 3);
+        heurarm::t_arm[heurarm::SL_RITUAL_PHANTOM_PRUNE] = v;
+        CHECK(off == three);
+    }
 }
 
 // THE NO-LAND FAMILY (StorageLandsProvider::NoLandPlanDominated, MTG_SL_NO_LAND_FOLD). With the drop unspent and a land in
@@ -1162,6 +1170,14 @@ TEST_CASE("storage lands: the turn-1 land order -- untapped by default, tapped-f
 // All. The selection order (required colours, fewest storage lands, most counters kept) applies under both.
 namespace {
 const StorageLandsProvider& SLProv() { static const StorageLandsProvider p; return p; }
+// Drop of Honey as a plain {G} filler cast (no opposing creature): the USER's Drop situation prune
+// (MTG_STORAGELANDS_DROP_PRUNE) would refuse it, so a test that only checks the storage amount pins that prune off.
+struct SLDropPruneOff
+{
+    std::int8_t v = heurarm::t_arm[heurarm::STORAGELANDS_DROP_PRUNE];
+    SLDropPruneOff() { heurarm::t_arm[heurarm::STORAGELANDS_DROP_PRUNE] = 0; }
+    ~SLDropPruneOff() { heurarm::t_arm[heurarm::STORAGELANDS_DROP_PRUNE] = v; }
+};
 const DragonstormProvider&  DSProv() { static const DragonstormProvider p; return p; }
 int SLStored(const GameState& g)
 {
@@ -1252,6 +1268,7 @@ TEST_CASE("storage amount: exact -- the payment keeps what the rest of the line 
 // Burgeoning and Exploration ({G} each) off Rushwood Grove 5 -> 3 removed, 2 kept, nothing floating, both worlds.
 TEST_CASE("storage amount: exact -- several casts of one plan share one activation and remove exactly their total")
 {
+    SLDropPruneOff dropoff;
     GameState s; s.active_player_index = 0; s.turn_number = 5; s.players[1].life = 20;
     s.m_provider = &SLProv();
     SLPut(s, "Rushwood Grove", 10).storage_counters = 5;
@@ -1459,6 +1476,7 @@ TEST_CASE("storage amount: {4,3,2,1} for 3 taps the 3, rollout and executor alik
 // so three are activated and exactly 13 counters leave the board (20 -> 7), whichever three.
 TEST_CASE("storage amount: exact -- the whole-turn prepay removes exactly the storage share of the bill (both worlds)")
 {
+    SLDropPruneOff dropoff;
     GameState s; s.active_player_index = 0; s.turn_number = 8; s.players[1].life = 20;
     s.m_provider = &SLProv();
     SLPut(s, "Mercadian Bazaar", 10).storage_counters = 6;
@@ -1480,8 +1498,8 @@ TEST_CASE("storage amount: exact -- the whole-turn prepay removes exactly the st
     CHECK(found);
 }
 
-// 2HG: Fall of the Titans X=2 at both heads off Dwarven Hold 6 and one Mountain ({X}{X}{R} = 5): the Hold removes the
-// four the Mountain does not pay and keeps 2, both worlds, the team pool down 2X = 4.
+// 2HG: Fall of the Titans X=2 at both heads off Dwarven Hold 6 alone ({X}{X}{R} = 5): the Hold removes the five the
+// bill needs and keeps 1, both worlds, the team pool down 2X = 4.
 TEST_CASE("storage amount: exact in 2HG -- Fall at both heads removes only its cost (5 of 6) from the Hold (both worlds)")
 {
     ScopedHeadsSL heads(2);
