@@ -1,16 +1,8 @@
 {
  "entries": [
   {
-   "branch": "wip/storage-lands-integrate",
-   "head_since": "2026-12-05T18:55:37Z",
-   "heartbeat": "2026-12-05T20:34:33Z",
-   "host": "a7c2d36c718e",
-   "id": "a7c2d36c718e:wip/storage-lands-integrate",
-   "joined": "2026-12-05T18:55:37Z",
-   "note": ""
-  },
-  {
    "branch": "wip/wf-ponder-mistrise-feat-payment",
+   "head_since": "2026-12-05T20:35:03Z",
    "host": "839667a3a15d",
    "id": "839667a3a15d:wip/wf-ponder-mistrise-feat-payment",
    "joined": "2026-12-05T19:26:20Z",
