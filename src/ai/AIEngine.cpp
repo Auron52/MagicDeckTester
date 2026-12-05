@@ -5039,11 +5039,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     // FullSearchLine every turn instead of once per committed line.
                     // PROVEN NO-WIN -> FINISH (see GameState::proven_no_win). The search is a PROOF only
                     // when it FULLY FINISHED with no line pruned (USER):
-                    //  * an UNLIMITED decision budget -- several budget-gated prunes fire on Remaining()
-                    //    before the budget is exhausted and bump no counter (the twin-reuse gate, the
-                    //    group-wave tranche bound, the m2-fix continuation skip), so under a budget "no
-                    //    truncation event" is NOT completeness. Extending this to budgeted play first needs
-                    //    every such site to report itself: docs/design/proven-no-win-finish.md;
+                    //  * an UNLIMITED decision budget -- under a budget "no truncation event" alone is NOT
+                    //    completeness: a budgeted twin must also see no bind and no silent cut (the clipped-trial
+                    //    branch below; site audit in docs/design/proven-no-win-finish.md);
                     //  * NOT gated on the truncation counter / order-free memo end (USER 2026-10-03: "No
                     //    win found by search in d8 b0 means we should be done"). At an unlimited budget the
                     //    only events left are the search's own design prunes (condemnation, group-wave
@@ -5073,22 +5071,28 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         // lookahead below -- Walls d5 s20020: 829 of 829 clipped-losing decisions fell back vs 119 of 829
                         // at horizon 8. Once the clamped rung through S has COMPLETED with no win, no truncation event and
                         // no budget bind (budgetbind::t_binds: every Exhausted()/Overrun() that came back binding,
-                        // anywhere beneath), the budgeted search walked the tree the unlimited finish above would have
-                        // walked, so the trial ends here instead of re-searching the same subtree turn after turn.
-                        // Inert at an unlimited budget (the branch above already finishes). NOT YET A PROOF: the prunes
-                        // docs/design/proven-no-win-finish.md lists now report (twin reuse books a truncation, the
-                        // tranche bound and the Exhausted()/Overrun() exits book a bind), but the quiet spent-budget
-                        // reads (BudgetSpentQuiet: the provisional no-win) and the Remaining()-scaled pass gates are
-                        // unaudited -- hence a lever, OFF, for the USER (crossdeck doc section 6). Trial-only: the
+                        // anywhere beneath) and no SILENT cut since the game's caches were cleared (budgetbind::t_silent
+                        // vs t_silent_game0: the budget-dependent drops that book neither -- the priced-ceiling stops,
+                        // the dev-seq orchestrator's shallower pass 2, a skipped go-off cast seed; game-scoped because
+                        // the FS / game-line / in-window caches can serve a no-win an earlier decision derived under
+                        // one), the budgeted search walked the tree the unlimited finish above would have walked, so
+                        // the trial ends here instead of re-searching the same subtree turn after turn. Inert at an
+                        // unlimited budget (the branch above already finishes). AUDITED 2026-12-04 (every budget read
+                        // reachable from the S rung: docs/design/proven-no-win-finish.md, "Budgeted refutation"): with
+                        // the silent-cut counter it is a sound fold relative to the unlimited search. Default OFF until
+                        // the USER rules (crossdeck doc section 6). Trial-only: the
                         // real game never stops on it (a chosen bottom's trial WON, so it never met this test).
                         // The first turn meeting it (and the looser test, rung complete only) is recorded for
                         // MTG_BOTTOM_TRIAL_TRACE whether or not the lever is on.
                         else if (m_trial_clip_active && !m_external_chooser && line.win_turn > m_max_turns
                                  && state.turn_number + searched_depth - 1 >= m_max_turns)
                         {
-                            const bool strict = !line.truncated && TurnSolver::TruncEvents() == proof_trunc0
-                                             && budgetbind::t_binds == proof_binds0;
+                            const bool counted_clean = !line.truncated && TurnSolver::TruncEvents() == proof_trunc0
+                                                    && budgetbind::t_binds == proof_binds0;
+                            const bool strict = counted_clean && budgetbind::t_silent == budgetbind::t_silent_game0;
                             if (t_bottom_trial_refute[1] == 0) { t_bottom_trial_refute[1] = state.turn_number; }
+                            if (counted_clean && !strict && t_bottom_trial_refute[2] == 0)
+                            { t_bottom_trial_refute[2] = state.turn_number; }
                             if (strict && t_bottom_trial_refute[0] == 0) { t_bottom_trial_refute[0] = state.turn_number; }
                             static const bool s_trial_refute_env = EnvOn("MTG_BOTTOM_TRIAL_REFUTE");
                             if (strict && heurarm::Flag(heurarm::BOTTOM_TRIAL_REFUTE, s_trial_refute_env))

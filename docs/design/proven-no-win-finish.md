@@ -1,6 +1,8 @@
 # Proven no-win: finish the game (2026-10-02)
 
-Status: **unlimited budgets DONE; budgeted play DEFERRED** (needs the site audit below).
+Status: **unlimited budgets DONE.** Budgeted: the site audit below was done on 2026-12-04 for the
+horizon-clipped bottom-trial twin (`MTG_BOTTOM_TRIAL_REFUTE`, default OFF, USER decision); the budgeted
+finish in the REAL game is still not built.
 
 ## Rule (USER)
 
@@ -36,20 +38,67 @@ All of:
   escalates, on every budget: the escalation re-searched the same tree with a leaf it cannot reach);
 * no external chooser (human / claude-play sessions play on).
 
-## Why budgeted play is excluded (the deferred part)
+## Budgeted refutation: the site audit (2026-12-04)
 
-Several budget-gated prunes fire on `Remaining()` before the budget is exhausted and bump no
-counter, so under a budget "no truncation event" does not mean "nothing pruned":
-* the order-free twin-reuse gate, `twin_units > share x Remaining()` (TurnSolver.cpp ~51289);
-* the group-wave tranche `bound_limit` skip (~52890) and its twin (~57901);
-* the m2-fix continuation skip when `Exhausted()` (~50785) -- the only `Exhausted()` exit found that
-  does not bump `g_fs_trunc_events`;
-* the greedy-charge walk's `walk_exhausted` (~28567/28574/28590).
+The list this section used to hold (twin reuse, tranche bound, m2-fix skip, greedy walk) was stale: twin reuse
+books `g_fs_trunc_events`, the tranche bound books `budgetbind::t_binds` (TurnSolver.cpp ~62202), and the m2-fix
+skip and greedy walk stop through `Exhausted()`/`Overrun()`, which book a bind. The audit re-read EVERY
+budget-dependent read reachable from a budgeted decision's line search (`Remaining()`, `Used()`, `Limit()`,
+`EffectiveLimit()`, `Unlimited()`/`budget == nullptr` branches, `ExhaustedQuiet`/`OverrunQuiet`, `BudgetSpentQuiet`,
+`decisionwork::PricedExceeded*`/`Exceeded`, `budget_ms`-scaled choices) in `TurnSolver.cpp` (~380 sites),
+`DecisionProviders.cpp`, `SpellEffects.h`, `AIEngine.cpp`, `EngineFlags.h`, `HeuristicArm.h`. The question per
+read: can it drop a candidate / frame / continuation / leaf, or substitute a cut answer, WITHOUT `line.truncated`,
+`TurnSolver::TruncEvents()` or `budgetbind::t_binds` moving? The reference is the same decision at an unlimited
+budget (the finish above treats that search's no-win as final, its design prunes included).
 
-To extend: give every budget- or work-gated skip in the search a single thread-local "incomplete"
-bump (or route it through `g_fs_trunc_events`), add a unit test that a budget-starved decision never
-sets `proven_no_win`, then drop the `budget.Unlimited()` term and A/B the tiers (the finish changes
-digests of lost games and frees nothing in won ones).
+Classified table rows (a row groups identical reads): **RECORDS 43, HARMLESS 95, SILENT 3 mechanisms (+1 latent,
++1 cache carry)**. HARMLESS covers: prices and charges; start gates that only decide whether a deeper rung,
+probe or escalation STARTS (the test demands the rung through S); diagnostics; lookaheads that commit only a win
+and are refunded on a miss (P18 walk, leafless `ll` lookahead, root rollout); sound skips that run only UNBUDGETED
+(so a budgeted search does more work); and code not reachable from the S rung (the executor's crossing passes,
+`SolveWithLookahead` and its `esc_k = 3` condemn pool, the rollout memos, the escalation of a non-exhaustive commit,
+label paths). Line numbers below are at 6a79c1a0e.
+
+**Silent cuts, now counted in `budgetbind::t_silent` (DecisionWorkMeter.h):**
+1. **Priced-ceiling stops.** `MTG_DECISION_PRICED_X` (default 100) is armed at every budgeted hybrid root
+   (TurnSolver.cpp 136115). Once it trips, the top-level enumeration returns a partial list (93745, 97353-97356,
+   97382, 97444, 97468: `g_bp_enum_depth == 0 && decisionwork::PricedExceeded()`), and a bp derivation is
+   interrupted and served EMPTY (93805 -> 144680). None books a bind; the trip was recorded only if some later
+   `Overrun()` poll happened. Counted in `PricedExceeded()` itself when it answers true.
+2. **Dev-seq pass 2 shallower** (`BpDevSeqOn`, default ON; 133458). Pass 1 (no compound waves) completes the
+   rung through S; pass 2 (the full tree) is run at `c1` but its ladder can stop at `c2 < c1` on a quiet start gate
+   (`Remaining()` 135134, the priced start gate 135173, P18 / emulated gates). The orchestrator then returned line1
+   with `*out_committed_depth = c1`: the compound-wave tree was never walked through S. Counted at that return when
+   `c2 < c1 || line2.truncated`.
+3. **Go-off seeds are unlimited-only** (`seed_scope`, 129696/129773). A finite-budget node never runs the
+   constructed cast seeds or Gods' Replenish seed, which can return a this-turn kill the provider's menu need not
+   hold. (The NULL seed is the apply-empty plan every list carries, `IdlePassMissing`, applied by the same route,
+   so it is covered.) Counted, over-inclusively, whenever a finite-budget node has a seed's piece in hand
+   (`blink_cost` / `etb_untap_lands` card, or Replenish under the Gods provider). This is also a NO
+   UNBUDGETED-ONLY item owed to the USER (the comment at 129688 says tightening it was never measured).
+4. *Latent:* the unit meter (`MTG_DECISION_WORK_X`, default 0 = disarmed) stops the greedy walk on
+   `decisionwork::Exceeded()` (68916/68923) without a bind. Counted in `Exceeded()` when it answers true.
+5. *Cache carry:* the FS no-win store (132661), the game-line cache (132445) and the in-window cache (132560)
+   guard their stores on the truncation / bind watermarks and `Exceeded()`, but not on the priced trip, and they
+   live for the whole GAME (in-game bottom trials do not clear them). So a no-win derived under a silent cut in an
+   earlier decision or trial can be served later with nothing moving. Hence the refutation compares `t_silent`
+   against `t_silent_game0`, the value at the game's `ClearPerGameCaches`, not against the decision start.
+
+`t_silent` is read ONLY by the refutation test, so play is byte-identical with the lever off. Checked on the
+pooled held-out A/B (`bottom-trial-horizon-crossdeck.md` section 6, "After the audit"): every off row and every
+lever-off v2 row reproduces its digest and units exactly. The counter withdrew 39 of 2,870 strict refutations
+(Walls 34, Keep Mana 5; none on Clerics or Storage Lands). The withdrawn trials played on, and none of them won
+(each row's clipped-win count is unchanged).
+
+**Verdict.** With the silent-cut counter in the test, a budgeted clipped-trial refutation fires only where the
+budgeted search walked what the unlimited search would have walked through S: it is a SOUND fold relative to the
+unlimited search (the same standard the unlimited finish above is held to). Residual assumptions, stated: the
+dev-seq pass-1/pass-2 split and the FS-cache depth/cutoff keys behave identically at every budget (they are the
+search's own design, not budget reads), and any NEW budget-dependent drop must book a bind, a truncation, or
+`t_silent` -- a new quiet cut silently breaks this.
+
+To extend to the real game's budgeted play: drop the `m_trial_clip_active` term (the same test), then A/B the tiers
+(the finish changes digests of lost games and frees nothing in won ones).
 
 ## Historical: structural truncation events at an unlimited budget (no longer gate the finish)
 
