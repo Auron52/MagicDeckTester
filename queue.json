@@ -1,3 +1,12 @@
 {
- "entries": []
+ "entries": [
+  {
+   "branch": "wip/wf-ponder-mistrise-feat-payment",
+   "head_since": "2026-12-05T10:46:52Z",
+   "host": "839667a3a15d",
+   "id": "839667a3a15d:wip/wf-ponder-mistrise-feat-payment",
+   "joined": "2026-12-05T10:46:52Z",
+   "note": "Worldfire Preordain Halberdier oracle gap fix validated; Release landing gate"
+  }
+ ]
 }
