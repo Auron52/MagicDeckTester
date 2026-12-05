@@ -65,9 +65,16 @@ drift/gap/contract failure, and regression **426 passed, 22 known
 FAIL, zero new**. All 22 FAIL lines are byte-identical to the
 pre-change `wf-prebrain-order-both.out` gate. `test/check_gt_logs.py`
 found **1607** consistent logs, none stale or missing. Log:
-`build/scratch/wf-skerry-marker-both.out`. Next: queue-head rebase,
-target-limited Release build, standalone smoke, GT and all-worktree
-reference checks, then land. Windows CI run `47492702574` for the
+`build/scratch/wf-skerry-marker-both.out`. At queue head, rebase over
+shared was already current and the `src` tree remained
+`d6dbf639124e8ae9ee8e4b792ac73d08d386e115`. The target-limited
+Release build (`mtg`, `mtg-analyze`, `mtg-regression-test`) passed;
+standalone `MTG_PGO=0` smoke passed **275/275** with **700/700**
+scenarios, zero changed configs and a **7m22s** game batch.
+`test/check_gt_logs.py` found **1607** consistent logs; the
+all-worktree reference safety scan passed **346** checkouts.
+Logs: `build/scratch/wf-skerry-marker-queue-{release-build,smoke,gtcheck,reference-scan}.out`.
+Windows CI run `47492702574` for the
 previously landed Worldfire commit passed. First pooled log:
 `build/scratch/wf-skerry-order-both.out`.
 
