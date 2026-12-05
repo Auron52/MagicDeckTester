@@ -963,6 +963,14 @@ TEST_CASE("storage lands: a ritual or Tinder Farm crack that nothing spends is f
 {
     SearchedSL sp;
     static const StorageLandsProvider prov;
+    // Drop of Honey is only a filler cast here (no opposing creature), so the USER's Drop situation prune
+    // (MTG_STORAGELANDS_DROP_PRUNE) would refuse it; this test isolates the fold, not that prune.
+    struct DropPruneOff
+    {
+        std::int8_t v = heurarm::t_arm[heurarm::STORAGELANDS_DROP_PRUNE];
+        DropPruneOff() { heurarm::t_arm[heurarm::STORAGELANDS_DROP_PRUNE] = 0; }
+        ~DropPruneOff() { heurarm::t_arm[heurarm::STORAGELANDS_DROP_PRUNE] = v; }
+    } droppruneoff;
     // Isolate the SPEND fold: Hollow Trees is in hand with the drop open, so the no-land family fold would also act.
     struct NoLandOff
     {
@@ -1064,6 +1072,14 @@ TEST_CASE("storage lands: with a land in hand the no-land cast plans are folded;
 {
     SearchedSL sp;
     static const StorageLandsProvider prov;
+    // Drop of Honey is only a filler cast here (no opposing creature), so the USER's Drop situation prune
+    // (MTG_STORAGELANDS_DROP_PRUNE) would refuse it; this test isolates the fold, not that prune.
+    struct DropPruneOff
+    {
+        std::int8_t v = heurarm::t_arm[heurarm::STORAGELANDS_DROP_PRUNE];
+        DropPruneOff() { heurarm::t_arm[heurarm::STORAGELANDS_DROP_PRUNE] = 0; }
+        ~DropPruneOff() { heurarm::t_arm[heurarm::STORAGELANDS_DROP_PRUNE] = v; }
+    } droppruneoff;
     auto census = [](bool provider)
     {
         GameState s; s.active_player_index = 0; s.turn_number = 3; s.players[1].life = 20;
