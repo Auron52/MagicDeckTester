@@ -17436,7 +17436,12 @@ inline void FireLeavesBattlefieldTriggers(GameState& state, int controller, cons
     // Oblivion Ring's LEAVE half: the linked card returns now (CR 610.3c). Param-gated (one bool test).
     // Parallax Wave's LEAVE half rides the same marker and return (lock cluster step 4): every card exiled with THIS
     // object -- the Wave itself after a self-exile -- returns now.
-    if (d && (d->params.etb_exile_nonland_until_leaves || d->params.fade_exile_target_creature))
+    // DUEL (E10, duel-deferral-audit.md): a PROJECTION of the other side's permanent has no definition here, but the
+    // owner's cards its real Wave / O-Ring exiled are parked in this state linked to the projection's number; when it
+    // leaves this state's battlefield they return now. No goldfish or control card is ever numbered from the
+    // projection base, so every other game is byte-identical.
+    if ((d && (d->params.etb_exile_nonland_until_leaves || d->params.fade_exile_target_creature))
+        || left.m_number >= GameState::kDuelProjectionBase)
     { ReturnExiledUntilLeaves(state, left); }
     // Brutal Cathar // Moonrage Brute (either face): "until this creature leaves the battlefield"
     // ends NOW (CR 610.3) -- the linked card returns at the leave, not at the next day/night turn

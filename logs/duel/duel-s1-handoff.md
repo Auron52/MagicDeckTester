@@ -1,3 +1,63 @@
+# Duel S1 handoff -- FOURTEENTH agent (2026-12-05 ~21:55 UTC, stopped at the coordinator's request, context > 250K).
+# Read this block first, then the thirteenth block below. Scratch: /workspaces/MagicDeckTester/build/scratch/duel/s14
+
+## DONE (WIP commit on wip/duel-s1, this block's commit) -- SOURCE ONLY, NOT YET BUILT OR TESTED
+Five 1v1 mechanisms from docs/design/duel-deferral-audit.md, all duel-only paths (goldfish byte-identical by construction:
+the one engine edit tests `left.m_number >= kDuelProjectionBase`, which no goldfish/control card reaches):
+* E1 GIFT: DuelChannel.h MsgKind::Gift + Msg::gift; DuelChannel.cpp Diff (~:352) sends one Gift per controller-1 TOKEN
+  made in the active side's state (Hunted Phantasm, War-Riders, Orchard, Skyclave leave token); Apply (~:382) creates it
+  under the receiver with a fresh token number through FireEtbWatchers. Nontoken = control change, still `unsupported`.
+* E10 LINKED EXILE (Wave / O-Ring): the OWNER holds the link. Diff's Exile carries Msg::link (exiler's source no.);
+  Apply -> LinkOwnerExile (~:239) parks the card linked to kProjBase+source. Returns: (a) projection leaves the owner's
+  state -> SpellEffects.h ~:17439 FireLeavesBattlefieldTriggers now calls ReturnExiledUntilLeaves for projection numbers;
+  (b) source leaves in the exiler's state -> Project keeps OwnLinked projection cards in exile (Given::linked), Diff sends
+  Return (+ any later Destroy/Exile/Bounce/Tap), Apply Return (~:406) puts it back; (c) safety net ReturnUnlinked (~:252)
+  in Project. Combat window: DuelRunner.cpp ~:199 CombatResponse exiles via FadeExilePermanent linked to the paying
+  Wave's projection (RespCtx::waves/wave_ex), ApplyResponses (~:363) spends that Wave's counter and ParkLinked (~:231).
+* E3 CROSS-SIDE PUNISHERS: CrossSideCard (~:77: on_cast_trigger_damage / land_tap_damage_each_player /
+  each_player_draw_cap_per_turn) -> Snapshot keeps the real name + definition (def_absent false) for those projections,
+  so Eidolon, Spellshock, Manabarbs, Spirit of the Labyrinth fire in the OTHER state. ArmCrossSide (~:83, called in
+  DuelRunner begin() ~:1203) sets dmg_events_armed / deck_has_draw_cap in a state whose opponent's list holds them.
+  NOT modelled: PD's Tamanoa/Purity lifegain on that damage (E9).
+* E8 LIBRARY (Mill, Ulamog CH attack): ReadsOpponentLibrary (~:94) per side; driver fills PublicView::library with
+  HiddenLibrary (~:108: seeded determinisation of owner's hand+library, hand share removed, projection numbers);
+  Project loads it into players[1].library and sets opponent_library_dealt (deck-out gate live); Diff sends Mill /
+  ExileTop counts; Apply mills / exiles the owner's REAL top cards. Approximations: Tasha's count comes from the
+  determinised library; Surgical's library exiles would count as ExileTop; Archive Trap free cost not carried.
+* E11 EXTRA TURNS: DuelRunner.cpp ~:1256 the round's side order is a vector; a side with NextExtraTurnIsOurs() after
+  its turn is queued again (round not advanced; TurnSeqCapped guard; no end-of-turn fetch cracks for an extra turn).
+* [duel-cost] line gains `ext= gift= ret= mill=` (BatchRunner.cpp; Side/SideCost counters).
+* Unit tests appended to test/unit/test_duel.cpp: gift; 4 linked-exile cases; cross-side; library/mill.
+* Audit table edits are READY but NOT applied: s14/p_audit.py (run it after tests pass; check the file:line numbers).
+
+## RUNNING (my own jobs; safe to let finish or kill)
+* Lane build of mtg + mtg-test (full rebuild: SpellEffects.h changed): script PID 1377507 (s14/build.sh), logs
+  s14/build_mtg.log, s14/build_test.log, marker s14/build.DONE ("mtg=<rc> test=<rc>"). Started 21:44 UTC on 2 slots.
+* OLD-arm Mill duels (frozen pre-s14 binary 1d0cbc749c9f, 40 TS-shaped Mill jobs from exp6b A): PID 1378351
+  (s14/oldmill.sh), out s14/oldmill/batch.err, marker s14/oldmill/DONE.
+
+## NEXT, in order
+1. When build.DONE: fix any compile error; copy build/Release/mtg to s14/bin/mtg (frozen copy); `bash s14/units.sh`
+   (lane, marker s14/ut/DONE) -- duel cases first if anything fails: mtg-test -tc="Duel*".
+2. Goldfish/control identity: `bash s14/ident.sh` (new arm only; base = s13/ident/new, which is HEAD:src before s14);
+   diff the .wins digests of s14/ident/new vs s13/ident/new: must be identical (12 jobs).
+3. Duel smoke (s13/smoke_manifest.json, 60 duels) under BOX.lock once exp7 is DONE (pattern: s13/smoke.sh with s14/bin/mtg).
+4. Paired sample: s14/samp/manifest.json (320 duels: TS jobs from exp7 for creature_giving/pd/burn/modernrwburn/cyclone/
+   spirits x40, stompy/elementals x20, + 40 Mill) on s14/bin/mtg under BOX.lock after exp7 (ask the parent: it schedules
+   big runs). Compare: `python3 s14/cmp.py <new batch.err> exp7/batch.err s14/oldmill/batch.err` (per deck EE old/new,
+   flips, ext/gift/ret counts). Expect EE's share to FALL (Mill most of all; CG; PD/Burn/MRW; UC) -- report honestly.
+5. Commit per mechanism if desired (the WIP commit holds all five), apply p_audit.py, push wip/duel-s1 (fetch+rebase).
+
+## REMAINING HIGH GAPS (audit order)
+1. E2 cast-response window for the non-active side: Counterspell, Drown in the Loch (MIL), Vodalian Hexcatcher (MER,
+   then the EE tax exception), Remand, Mausoleum Wanderer; FoV end-step pitch. Biggest build: generalise CycleResponse.
+2. Reverent Silence (AL) valued as a wipe: duel provider work (duel-provider.md B).
+3. Emrakul: annihilator as an owner-chosen edict (E6), protection from colours on projections.
+4. Then MED: Drogskol hexproof grant (needs a param, e.g. lord grants hexproof -- not a name check), E7 target folds.
+
+## USER rulings received by this agent: none (the brief's carried ones are in the blocks below).
+## Open USER questions: none new. Default taken: Tasha's exile count approximated from a determinised library.
+
 # Duel S1 handoff -- THIRTEENTH agent (2026-12-05 ~18:00 UTC). Read this block first, then the twelfth block's USER
 # rulings and the "## USER rulings, VERBATIM (2026-12-04)" block. Scratch: /workspaces/MagicDeckTester/build/scratch/duel/s13
 

@@ -34,6 +34,26 @@ void EraseProjections(Z& z)
 {
     z.erase(std::remove_if(z.begin(), z.end(), [](const Card& c) { return IsProjection(c.m_number); }), z.end());
 }
+
+// A projection card in this side's exile, linked to one of this side's OWN sources (E10): kept across projections.
+bool OwnLinked(const Card& c)
+{
+    return IsProjection(c.m_number) && CardIsExileUntilLeaves(c) && !IsProjection(ExileUntilLeavesSource(c));
+}
+// An owner's card in exile, linked to a PROJECTION source (the other side's Wave / O-Ring, E10).
+bool ForeignLinked(const Card& c)
+{
+    return !IsProjection(c.m_number) && CardIsExileUntilLeaves(c) && IsProjection(ExileUntilLeavesSource(c));
+}
+// Return the owner's exiled card at exile index `i` (player 0 of `s` = the owner) as a new object, through the put.
+void ReturnOwnerCard(GameState& s, std::size_t i, const std::string& why)
+{
+    Card r = s.exile[i];
+    r.m_staged_expiry = 0;
+    s.exile.erase(s.exile.begin() + static_cast<std::ptrdiff_t>(i));
+    const int me = s.active_player_index;
+    PutCardOntoBattlefield(s, me, r, why, 0, false, me);
+}
 }  // namespace
 
 const char* MsgKindName(MsgKind k)
@@ -46,8 +66,62 @@ const char* MsgKindName(MsgKind k)
     case MsgKind::Exile:   return "exile";
     case MsgKind::Bounce:  return "bounce";
     case MsgKind::Tap:     return "tap";
+    case MsgKind::Gift:    return "gift";
+    case MsgKind::Return:  return "return";
+    case MsgKind::Mill:    return "mill";
+    case MsgKind::ExileTop: return "exile-top";
     }
     return "?";
+}
+
+bool CrossSideCard(const CardDefinition& d)
+{
+    const CardParams& p = d.params;
+    return p.on_cast_trigger_damage > 0 || p.land_tap_damage_each_player > 0 || p.each_player_draw_cap_per_turn > 0;
+}
+
+void ArmCrossSide(GameState& s, const std::vector<Card>& other_mainboard)
+{
+    for (const Card& c : other_mainboard)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        if (d->params.land_tap_damage_each_player > 0) { s.dmg_events_armed = true; }
+        if (d->params.each_player_draw_cap_per_turn > 0) { s.deck_has_draw_cap = true; }
+    }
+}
+
+bool ReadsOpponentLibrary(const std::vector<Card>& mainboard)
+{
+    for (const Card& c : mainboard)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        const CardParams& p = d->params;
+        if (p.spell_mill_opponent > 0 || p.landfall_mill_opponent > 0 || p.spell_exile_opponent_until_mv > 0
+            || p.cycling_mill_opponent > 0 || p.attack_exile_defender_top > 0)
+        { return true; }
+    }
+    return false;
+}
+
+std::vector<Card> HiddenLibrary(const GameState& s, std::uint64_t seed)
+{
+    const Player& p = s.players[0];
+    Library pool;
+    for (const Card& c : p.hand) { pool.push_back(c); }
+    for (std::size_t i = 0; i < p.library.size(); ++i) { pool.push_back(p.library.RawAt(i)); }
+    pool.Shuffle(seed);
+    for (std::size_t i = 0; i < p.hand.size() && !pool.empty(); ++i) { pool.DrawTop(); }   // the hand's share
+    std::vector<Card> out;
+    out.reserve(pool.size());
+    for (std::size_t i = 0; i < pool.size(); ++i)
+    {
+        Card c = pool.RawAt(i);
+        c.m_number = kProjBase + c.m_number;
+        out.push_back(std::move(c));
+    }
+    return out;
 }
 
 PublicView Snapshot(const GameState& s)
@@ -69,8 +143,10 @@ PublicView Snapshot(const GameState& s)
         }
         else
         {
+            const CardDefinition* pd = p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(p.card);
+            const bool cross = pd != nullptr && CrossSideCard(*pd);   // E3: keeps its definition (see the header)
             Card c;
-            c.m_name = p.card.m_name.str() + " (opp)";
+            c.m_name = cross ? p.card.m_name.str() : p.card.m_name.str() + " (opp)";
             c.RehashName();
             c.m_number         = kProjBase + p.card.m_number;
             c.m_type_mask      = p.card.m_type_mask;
@@ -95,7 +171,7 @@ PublicView Snapshot(const GameState& s)
             if (p.HasKeyword(Keyword::Indestructible)) { c.AddKeyword(Keyword::Indestructible); }
             if (p.HasKeyword(Keyword::Hexproof))       { c.AddKeyword(Keyword::Hexproof); }
             q.card = c;
-            q.def_absent = true;   // no definition: no triggered, activated or static abilities here
+            q.def_absent = !cross;   // no definition (unless whitelisted): no triggered, activated or static abilities here
         }
         // SHROUD (CR 702.18a) as the owner's state computes it -- Lightning Greaves on a creature, Sterling Grove's grant
         // on every other enchantment of its controller (under Enchanted Evening: every permanent, lands included), a
@@ -124,8 +200,13 @@ Given Project(GameState& s, const PublicView& v)
                         s.battlefield.end());
     EraseProjections(s.players[1].graveyard);
     EraseProjections(s.players[1].hand);
-    EraseProjections(s.exile);
     Given g;
+    // E10: a projection card linked to one of our own sources (our Wave / O-Ring exiled it until it leaves) stays: if
+    // that source leaves on our turn, the card comes back here as the owner's body. Every other projection card goes.
+    s.exile.erase(std::remove_if(s.exile.begin(), s.exile.end(),
+                                 [](const Card& c) { return IsProjection(c.m_number) && !OwnLinked(c); }),
+                  s.exile.end());
+    for (const Card& c : s.exile) { if (OwnLinked(c)) { g.linked.push_back(c.m_number); } }
     g.life   = v.life;
     g.poison = v.poison;
     s.players[1].life            = v.life;
@@ -135,7 +216,50 @@ Given Project(GameState& s, const PublicView& v)
         s.battlefield.push_back(pp.perm);
         g.perms.emplace_back(pp.perm.card.m_number, pp.perm.tapped);
     }
+    ReturnUnlinked(s);   // E10 safety net: a linked source of the other side that is gone from the view
+    // E8: the other side's library (empty unless the view carries one): the deck-out gate is live with it.
+    s.players[1].library = Library{};
+    s.opponent_decked = false;
+    if (v.has_library)
+    {
+        for (const Card& c : v.library) { s.players[1].library.push_back(c); g.library.push_back(c.m_number); }
+        s.opponent_library_dealt = true;
+    }
     return g;
+}
+
+void ParkLinked(GameState& s, int source, Card proj)
+{
+    proj.m_is_staged     = false;
+    proj.m_staged_expiry = kExileUntilLeavesBase - (2 * source + 1);
+    s.exile.push_back(std::move(proj));
+    RestampFadeExileLinks(s, source);
+}
+
+bool LinkOwnerExile(GameState& s, int number, int source)
+{
+    for (std::size_t i = s.exile.size(); i-- > 0; )
+    {
+        Card& c = s.exile[i];
+        if (c.m_number != number) { continue; }
+        c.m_is_staged     = false;
+        c.m_staged_expiry = kExileUntilLeavesBase - (2 * (kProjBase + source) + (s.active_player_index & 1));
+        return true;
+    }
+    return false;
+}
+
+int ReturnUnlinked(GameState& s)
+{
+    int n = 0;
+    for (std::size_t i = 0; i < s.exile.size(); )
+    {
+        const Card& c = s.exile[i];
+        if (!ForeignLinked(c) || FindBf(s, ExileUntilLeavesSource(c)) >= 0) { ++i; continue; }
+        ReturnOwnerCard(s, i, "exiled until a source left (it is gone)");
+        ++n;
+    }
+    return n;
 }
 
 std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vector<std::string>* notes)
@@ -151,6 +275,38 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
     }
     if (opp.poison_counters > g.poison)
     { out.push_back(Msg{ MsgKind::Poison, 0, opp.poison_counters - g.poison, "" }); }
+    // E8: the projected library cards that left it (a notional draw into its hand is not carried: the owner draws for
+    // real in its own turn).
+    {
+        int milled = 0, exiled = 0;
+        for (const int num : g.library)
+        {
+            if (InZone(opp.graveyard, num)) { ++milled; }
+            else if (InZone(s.exile, num)) { ++exiled; }
+        }
+        if (milled > 0) { out.push_back(Msg{ MsgKind::Mill, 0, milled, "" }); }
+        if (exiled > 0) { out.push_back(Msg{ MsgKind::ExileTop, 0, exiled, "" }); }
+    }
+    // Where a projection that is no longer on our battlefield went.
+    auto where = [&](int num)
+    {
+        const int own = OwnerNumber(num);
+        if (InZone(opp.hand, num)) { out.push_back(Msg{ MsgKind::Bounce, own, 0, "" }); return; }
+        for (const Card& c : s.exile)
+        {
+            if (c.m_number != num) { continue; }
+            Msg m{ MsgKind::Exile, own, 0, "" };
+            if (OwnLinked(c)) { m.link = ExileUntilLeavesSource(c); }   // E10: exiled until our source leaves
+            out.push_back(std::move(m));
+            return;
+        }
+        if (InZone(opp.graveyard, num)) { out.push_back(Msg{ MsgKind::Destroy, own, 0, "" }); return; }
+        // A token ceases to exist; a card put into a library is not carried yet (exiled instead, noted).
+        bool lib = false;
+        for (std::size_t i = 0; i < opp.library.size(); ++i) { if (opp.library.RawAt(i).m_number == num) { lib = true; } }
+        if (lib && notes) { notes->push_back("approximated: a card put into its owner's library is exiled"); }
+        out.push_back(Msg{ lib ? MsgKind::Exile : MsgKind::Destroy, own, 0, "" });
+    };
     for (const auto& [num, was_tapped] : g.perms)
     {
         const int bi = FindBf(s, num);
@@ -166,22 +322,41 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
             if (p.tapped && !was_tapped) { out.push_back(Msg{ MsgKind::Tap, own, 0, p.card.m_name.str() }); }
             continue;
         }
-        if (InZone(opp.hand, num))           { out.push_back(Msg{ MsgKind::Bounce, own, 0, "" }); }
-        else if (InZone(s.exile, num))       { out.push_back(Msg{ MsgKind::Exile, own, 0, "" }); }
-        else if (InZone(opp.graveyard, num)) { out.push_back(Msg{ MsgKind::Destroy, own, 0, "" }); }
-        else
+        where(num);
+    }
+    // E10: a linked projection card that left our exile this turn came back (its source left): the owner returns it,
+    // then whatever happened to it afterwards (killed, exiled again, bounced) crosses like any other change.
+    for (const int num : g.linked)
+    {
+        bool still = false;
+        for (const Card& c : s.exile) { if (c.m_number == num && OwnLinked(c)) { still = true; break; } }
+        if (still) { continue; }
+        out.push_back(Msg{ MsgKind::Return, OwnerNumber(num), 0, "" });
+        const int bi = FindBf(s, num);
+        if (bi >= 0)
         {
-            // A token ceases to exist; a card put into a library is not carried yet (exiled instead, noted).
-            bool lib = false;
-            for (std::size_t i = 0; i < opp.library.size(); ++i) { if (opp.library.RawAt(i).m_number == num) { lib = true; } }
-            if (lib && notes) { notes->push_back("approximated: a card put into its owner's library is exiled"); }
-            out.push_back(Msg{ lib ? MsgKind::Exile : MsgKind::Destroy, own, 0, "" });
+            const Permanent& p = s.battlefield[static_cast<std::size_t>(bi)];
+            if (p.tapped) { out.push_back(Msg{ MsgKind::Tap, OwnerNumber(num), 0, p.card.m_name.str() }); }
+            continue;
         }
+        where(num);
     }
     for (const Permanent& p : s.battlefield)
     {
-        if (p.controller_index == 1 && !IsProjection(p.card.m_number) && notes)
-        { notes->push_back("unsupported: a permanent given to the other side (" + p.card.m_name.str() + ")"); }
+        if (p.controller_index != 1 || IsProjection(p.card.m_number)) { continue; }
+        if (!p.is_token)
+        {
+            if (notes) { notes->push_back("unsupported: a permanent given to the other side (" + p.card.m_name.str() + ")"); }
+            continue;
+        }
+        Msg m{ MsgKind::Gift, p.card.m_number, 0, p.card.m_name.str() };
+        Permanent& q = m.gift;   // a fresh object: only what a new token carries over (no links, no damage)
+        q.card       = p.card;
+        q.counters   = p.counters;
+        q.tapped     = p.tapped;
+        q.is_token   = true;
+        q.def_absent = p.def_absent;
+        out.push_back(std::move(m));
     }
     return out;
 }
@@ -204,6 +379,44 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
             me.poison_counters += m.amount;
             applied = 1;
             break;
+        case MsgKind::Gift:
+        {
+            // Created under the receiver's control in the receiver's state, entering through the enter cascade.
+            const int me_ix = s.active_player_index;
+            Permanent p = m.gift;
+            p.card.m_number    = s.next_token_number++;
+            p.controller_index = me_ix;
+            p.owner_index      = me_ix;
+            p.entered_this_turn = true;
+            name = p.card.m_name.str();
+            s.battlefield.push_back(std::move(p));
+            FireEtbWatchers(s, me_ix, static_cast<int>(s.battlefield.size()) - 1);
+            applied = 1;
+            break;
+        }
+        case MsgKind::Mill:
+            applied = MillPlayerLibrary(s, s.active_player_index, m.amount);
+            break;
+        case MsgKind::ExileTop:
+        {
+            Player& p = s.players[static_cast<std::size_t>(s.active_player_index)];
+            for (; applied < m.amount && !p.library.empty(); ++applied) { s.exile.push_back(p.library.DrawTop()); }
+            break;
+        }
+        case MsgKind::Return:
+        {
+            // E10: the exiler's source left in the exiler's state; our card linked to it comes back as a new object.
+            for (std::size_t i = 0; i < s.exile.size(); ++i)
+            {
+                const Card& c = s.exile[i];
+                if (c.m_number != m.number || !ForeignLinked(c)) { continue; }
+                name = c.m_name.str();
+                ReturnOwnerCard(s, i, "returned (the exiling source left)");
+                applied = 1;
+                break;
+            }
+            break;
+        }
         case MsgKind::Destroy: case MsgKind::Exile: case MsgKind::Bounce: case MsgKind::Tap:
         {
             const int bi = FindBf(s, m.number);
@@ -213,15 +426,18 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
                                          : m.kind == MsgKind::Bounce  ? ctrlinject::OwnerOp::Bounce
                                                                       : ctrlinject::OwnerOp::Tap;
             applied = ctrlinject::ApplyOwnerOp(s, op, { m.number });
+            if (applied > 0 && m.kind == MsgKind::Exile && m.link != 0) { LinkOwnerExile(s, m.number, m.link); }
             break;
         }
         }
         if (applied > 0) { changed = true; }
         if (log)
         {
-            log->push_back(std::string(MsgKindName(m.kind)) + (m.number ? " #" + std::to_string(m.number) : "")
+            log->push_back(std::string(MsgKindName(m.kind)) + (m.number && m.kind != MsgKind::Gift ? " #" + std::to_string(m.number) : "")
                            + (name.empty() ? "" : " " + name)
-                           + (m.kind == MsgKind::Life || m.kind == MsgKind::Poison ? " " + std::to_string(m.amount) : "")
+                           + (m.kind == MsgKind::Life || m.kind == MsgKind::Poison || m.kind == MsgKind::Mill
+                              || m.kind == MsgKind::ExileTop ? " " + std::to_string(m.amount) : "")
+                           + (m.link != 0 ? " (until #" + std::to_string(m.link) + " leaves)" : "")
                            + (applied > 0 ? "" : " (no effect)"));
         }
     }

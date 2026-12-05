@@ -36,6 +36,12 @@ struct PublicView
     int life = 20;
     int poison = 0;
     std::vector<PubPerm> perms;
+    // E8 (duel-deferral-audit.md): the owner's LIBRARY as a viewer whose deck mills or exiles from the top may model it
+    // (filled by the driver only for such a viewer, see ReadsOpponentLibrary): exactly as many cards as the owner's
+    // library holds, drawn by a seeded DETERMINISATION of the owner's hidden cards (library + hand, public information
+    // only: the open list minus the public zones; the owner's real order is never read), with projection numbers.
+    bool has_library = false;
+    std::vector<Card> library;
 };
 
 // What a side was given in its last projection (the baseline Diff compares against).
@@ -44,6 +50,8 @@ struct Given
     int life = 20;
     int poison = 0;
     std::vector<std::pair<int, bool>> perms;   // (projection number, tapped)
+    std::vector<int> linked;   // projection cards held in exile, linked to one of this side's own sources (E10)
+    std::vector<int> library;  // the projected library cards (E8)
 };
 
 // What a side's effects may do to the other across the channel (spec arm A = Damage: life only).
@@ -51,13 +59,38 @@ enum class Channel : std::uint8_t { Full, Damage };
 // How a side declares blocks when it DEFENDS.
 enum class Blocks : std::uint8_t { Searched, Rule, None };
 
-enum class MsgKind : std::uint8_t { Life, Poison, Destroy, Exile, Bounce, Tap };
+// GIFT (E1, duel-deferral-audit.md): a TOKEN the active side created under the OTHER player's control (Hunted
+// Phantasm's Goblins, Varchild's War-Riders' Survivors, Forbidden Orchard's Spirits, Skyclave Apparition's leave
+// token, Terastodon's Elephants). In the creator's state it is a controller-1 permanent that the next Project would
+// erase; the message re-creates it in the RECEIVER's state under the receiver's control (CR 111.2: a token is created
+// under the control of the player the effect names) through the enter cascade, so the receiver's enter watchers see
+// it, and from then on it is the receiver's permanent, projected back like any other. A NONTOKEN permanent that ended
+// up under the other player's control is a control change, still not carried (noted).
+// LINKED EXILE (E10, duel-deferral-audit.md): Parallax Wave and Oblivion Ring exile "until it leaves" (CR 607.2a,
+// 610.3c). The LINK lives in the OWNER's state, where the real card is: an Exile message carries the exiler's source
+// number, and the owner parks the card with the exile-until-leaves marker of that source's PROJECTION number there.
+// The card returns (a new object, through the owner's put, so its enter triggers fire again) on whichever route the
+// source leaves by:
+//   * in the owner's own state (the owner destroys, bounces or exiles the source's projection): at once, through the
+//     shared leave hook (FireLeavesBattlefieldTriggers reads a projection source);
+//   * in the exiler's state: the exiler keeps its own copy of the link across projections (Project does not erase a
+//     linked projection card from exile), so the card returns there too (it can block that turn), and the exiler's
+//     Diff sends RETURN, which the owner applies;
+//   * a safety net in Project: an owner's card linked to a projection source that is absent from the new view
+//     returns then (the exiler's state lost track of it; see ReturnUnlinked).
+// MILL / EXILE-TOP (E8): `amount` cards of the projected library went to the graveyard / to exile in the active side's
+// state; the owner mills / exiles that many from the TOP of its real library. The count is exact for a fixed-count
+// effect; for Tasha's Hideous Laughter ("until their total mana value is 20 or more") it is the count the
+// determinised library gave (an approximation: the same distribution, not the owner's real top cards).
+enum class MsgKind : std::uint8_t { Life, Poison, Destroy, Exile, Bounce, Tap, Gift, Return, Mill, ExileTop };
 struct Msg
 {
     MsgKind kind = MsgKind::Life;
-    int number = 0;   // the OWNER's card number (Destroy / Exile / Bounce / Tap)
+    int number = 0;   // the OWNER's card number (Destroy / Exile / Bounce / Tap); Gift: the creator's token number
     int amount = 0;   // Life: signed delta; Poison: counters added
     std::string name; // for the log
+    Permanent gift;   // Gift: the token as it stands in the creator's state (card, counters, tapped)
+    int link = 0;     // Exile: the exiler's source number in the exiler's state (exiled until it leaves); 0 = for good
 };
 const char* MsgKindName(MsgKind k);
 
@@ -65,7 +98,23 @@ const char* MsgKindName(MsgKind k);
 // vanilla objects (name "<name> (opp)", no definition, so no abilities: those run in the owner's state) with the
 // owner's effective P/T, types, colours, mana value and combat keywords. Lands keep their real card (landwalk, land
 // targets), as the passive opponent's lands always have.
+// CROSS-SIDE ABILITIES (E3, duel-deferral-audit.md). A few cards' only abilities watch EVERY player ("whenever a player
+// casts a spell" -- Eidolon of the Great Revel, Spellshock; "whenever a player taps a land for mana" -- Manabarbs;
+// "each player can't draw more than one card each turn" -- Spirit of the Labyrinth). The engine already resolves them
+// for either controller (FireOnCastTriggers, the Manabarbs damage events, the draw cap), so their projection KEEPS its
+// card definition (its real name, def_absent false) and the ability runs in the other side's state against that
+// side's own actions. WHITELIST by parameter: a card qualifies only when every ability it has is one of these (the four
+// above have nothing else), so no other ability of the owner's card ever runs in the other state.
+bool CrossSideCard(const CardDefinition& d);
+// Arm, in a side's duel state, the deck-gated machinery the other side's cross-side cards need there (read from the
+// other side's open decklist): Manabarbs' land-tap damage needs the damage-event pipeline (dmg_events_armed), Spirit of
+// the Labyrinth the per-turn draw cap (deck_has_draw_cap). Both are per-game constants of that state.
+void ArmCrossSide(GameState& s, const std::vector<Card>& other_mainboard);
 PublicView Snapshot(const GameState& s);
+// E8: does this decklist hold a card that mills or exiles from the OPPONENT's library (so its duel state needs the other
+// side's library)? And the determinised library of `s`'s player 0 (see PublicView::library).
+bool ReadsOpponentLibrary(const std::vector<Card>& mainboard);
+std::vector<Card> HiddenLibrary(const GameState& s, std::uint64_t seed);
 
 // Write `v` into `s` as the foreign side (player 1): every controller-1 permanent and every projection card left in
 // player 1's zones or in exile is removed first, then `v`'s permanents are added (no enter triggers: they were
@@ -78,6 +127,15 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
 
 // Apply the other side's messages in the owner's state `s` (player 0 = the owner). Returns true if anything changed.
 bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>* log = nullptr);
+
+// E10 helpers. ParkLinked: in the EXILER's state `s`, hold the projection card `proj` in exile linked to the exiler's own
+// source `source` (owner = player 1), as FadeExilePermanent would have parked it. LinkOwnerExile: in the OWNER's state,
+// mark the owner's exiled card `number` as linked to the projection of the exiler's source `source`. ReturnUnlinked: in
+// the owner's state, return every owner's card linked to a projection source that is no longer on the battlefield.
+// Returns how many returned.
+void ParkLinked(GameState& s, int source, Card proj);
+bool LinkOwnerExile(GameState& s, int number, int source);
+int ReturnUnlinked(GameState& s);
 
 // The defender's race leaf on a combat result (docs/design/duel-s1-plan.md 3.6). `s` is the ATTACKER's state after
 // combat; the defender is player 1 there. Larger is better for the defender. Both clocks are CHUMP-AWARE: each

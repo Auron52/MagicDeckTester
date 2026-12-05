@@ -136,6 +136,8 @@ struct DuelResult
         std::string lands;              // diagnostic: own turns' land entries (Side::lands in DuelRunner.cpp)
         int xc = 0, xc_hold = 0;        // end-of-opponent's-turn fetch cracks / searches that held on
         long long xc_cpu_us = 0;        // their search CPU (SearchFetchCrack)
+        int extra_turns = 0, gifts = 0, returns = 0;   // extra turns taken (E11); gift / return messages sent (E1, E10)
+        int milled = 0;                                 // cards milled / exiled from the top of the other's library (E8)
     };
     SideCost a_cost, b_cost;
 };
