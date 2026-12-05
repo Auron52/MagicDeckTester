@@ -2679,7 +2679,7 @@ struct PayEnum
     void ExtendLineSurplus()
     {
         if (line_surplus_taps == 0 || HasMultiUnit(cur)) { return; }
-        // Worldfire's Brainstorm put-back and Ponder dig rankings can read which
+        // Worldfire's Brainstorm put-back and Ponder/Preordain dig rankings can read which
         // red sources remain untapped. A joint engine prepay can tap Bazaar or
         // Needle before that blue spell, though their mana pays the later
         // Halberdier or Rift Bolt. Keep those timing outcomes in the audit.
@@ -2687,6 +2687,7 @@ struct PayEnum
         // keeps the previously covered shape in the table.
         static const bool s_wf_early_multi = EnvOn("MTG_ORACLE_WF_EARLY_MULTI", true); // DEFAULT ON; =0 removes Brainstorm shape
         static const bool s_wf_ponder_rift = EnvOn("MTG_ORACLE_WF_PONDER_RIFT_EARLY", true); // DEFAULT ON; =0 removes this shape
+        static const bool s_wf_preordain_halberdier = EnvOn("MTG_ORACLE_WF_PREORDAIN_HALBERDIER_EARLY", true); // DEFAULT ON; =0 removes this shape
         const bool wf_early_red = cost.ManaValue() == 1 && cost.blue == 1 && line_surplus_taps >= 2
             && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
             && ((s_wf_early_multi
@@ -2698,7 +2699,12 @@ struct PayEnum
                     && std::any_of(state.ActivePlayer().hand.begin(), state.ActivePlayer().hand.end(),
                                 [](const Card& c) { return c.m_name == "Ponder"; })
                     && std::any_of(state.ActivePlayer().hand.begin(), state.ActivePlayer().hand.end(),
-                                   [](const Card& c) { return c.m_name == "Rift Bolt"; })));
+                                   [](const Card& c) { return c.m_name == "Rift Bolt"; }))
+                || (s_wf_preordain_halberdier
+                    && std::any_of(state.ActivePlayer().hand.begin(), state.ActivePlayer().hand.end(),
+                                [](const Card& c) { return c.m_name == "Preordain"; })
+                    && std::any_of(state.ActivePlayer().hand.begin(), state.ActivePlayer().hand.end(),
+                                   [](const Card& c) { return c.m_name == "Keldon Halberdier"; })));
         const std::size_t mark = cur.size();
         std::function<void(std::size_t, int)> rec = [&](std::size_t from, int left)
         {
