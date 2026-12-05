@@ -545,6 +545,86 @@ binary `build/frozen/duel/a534f84dcead/mtg`).
   * Weak spots, as the USER expected: Breaching 0%, all three burn decks 2-20%, antilife 14%; Cyclone 74% (Force of
     Vigor works: +9 with responses).
 
+## 10. Counterfactual forecasts, the land tie order, determinism, and exp6 (tenth / eleventh agents, 2026-12-05)
+
+**Forecast harm, root cause (tenth agent; replays `build/scratch/duel/s10/rc`).** 12 RD-lose / R0-win pairs replayed
+under four arms: 11 of 12 losses come from EE's OWN forecast of the opponent (EE forecasts only: lose; opponent
+forecasts only: = R0, win), 1 (pd e097) from the opponent's forecast of EE. The forecast is made before EE's turn and
+its burn and development are applied in every lookahead line unconditionally, so removing an ENGINE (a noncreature, or
+a burn creature) was worth nothing to the lookahead while removing a creature was worth its attack. EE's removal moved
+from engines to creatures (antilife: O-Ring on Skyshroud Cutter / Birds / Ignoble Hierarch instead of Tainted Remedy;
+creature giving: Birds instead of Varchild's War-Riders or Defense of the Heart; no removal instead of Suture Priest).
+**Fix: `develop_alt` (counterfactual forecasts, DEFAULT ON with `develop`)**: the forecast is also played without each
+noncreature nonland permanent of the opponent's start board (and, when the main forecast burns, without each nontoken
+creature), on the same determinisation; a lookahead line that removed one reads that forecast.
+Smoke (`build/scratch/duel/s11/smoke`, the 12 rc pairs, EE forecasting only, alt off vs on): EE's removal now goes to
+the engines (antilife e094 / e180: Tainted Remedy; creature giving e080: Varchild's War-Riders then Defense of the
+Heart; e170: Defense of the Heart; e151: Suture Priest; e008: Defense of the Heart), and 3 of the 12 losses turn into
+wins (antilife e180, creature giving e008 / e080), none the other way. The pd cases (different early sequencing) do not
+move: the open part.
+
+**Loss classification under RDW (tenth agent, 21 replays, 7 per deck, `s10/cls`).** stompy: unseeable Natural Order /
+Craterhoof 5, (N) 1, own life (L) 1; critter: keep / mana 3, (N) 2, weak removal 1, O-Ring target 1; elementals:
+removal 3, (L) 2, keep 1, own-turn Wave counter 1. Own life payments decide or contribute in 12 / 21 (elementals 6 / 7):
+an untapped Temple Garden with nothing cast on turn 1, shocks fetched untapped.
+
+**`land_free_first` (DEFAULT OFF, USER question below).** The searched shock pay (hand drop or fetched, duel only,
+`land_life`) has two options, PAY (untapped) and TAPPED; the solver keeps the first of tied lines, so the engine order
+(PAY first) paid 2 life whenever the untapped mana was not used. `land_free_first` enumerates TAPPED first. It is
+implemented as a PROVIDER ordering hook (`DecisionProvider::ShockPayPinOrder`, appended; the engine enumerates both pins
+in the provider's order and falls back to PAY-first on anything but a permutation), so the engine makes no choice and
+both options stay searched. Smoke (11 sampled RDW L-losses, W1 = alt on vs W1F = alt + free-first): turn-1 / turn-2
+shocks now enter tapped when their mana is unused (elementals e031 +2 life, critter e095 / e170 +2, stompy e038: the
+untapped turn-1 Temple Garden with nothing cast now enters tapped), and 2 of 11 losses turn into wins (critter e095,
+elementals e031), none the other way. Where the untapped mana was spent (elementals e154: turn-1 Utopia Sprawl) it
+still pays, as it should.
+
+**Determinism (eleventh agent).** The RD antilife e008 replay that differed from exp5 was NOT pool history: the batch
+route reproduces exp5's digest exactly (alone, after its R0 twin, with the duel log on). The difference was the REPLAY
+route: `--game-trace-dir` disabled the shared mulligan and ran the mulligan on the side's own thread (the first slice's
+route), which leaves that thread in a different state (warm per-game caches from the bottoming playouts, the mulligan's
+own GameEngine) and played a different game on 1 of 24 exp5 develop replays. **Fix (2253d89d6):** a traced duel now
+computes its mulligan on a helper thread exactly as the batch route does (with a full logger, never cached), so a traced
+replay plays the batch game by construction. **Proof** (`build/scratch/duel/s11/det`, 17 RD / RDW duels over 8 decks +
+e008): side-thread pool on vs off 17 / 17 identical; 2 threads vs 1 thread 17 / 17; the smoke's three duplicate e008
+copies in one 24-thread batch identical to each other and to exp5; the fixed binary, batch route and traced route, each 17 / 17 identical to the old binary's batch run (the change is inert on play); and the failing case itself: the smoke ran TRACED on the fixed binary and its three e008 copies reproduce exp5's batch digest, where the old traced route gave f633ef63. (The old traced route also matched on these 17, so the defect was rare: 1 in 41 develop replays.)
+
+**Turn-1 skipped land drop (elementals e071), verdict: budget starvation, not a rules or engine defect.** EE (on the
+play, Utopia Sprawl + Forest + 2 Wooded Foothills + Force of Vigor + Sterling Grove) plays nothing on turn 1 only when
+`race`, `develop` and `respond` are ALL on: race off, develop off or respond off each play Foothills + Sprawl on turn 1,
+as the goldfish game does. The forecast says the opponent does nothing in its next 3 turns (burn 0, 0 attackers), so it
+is not a "dead anyway" flattening. What changes is cost: EE's fresh turns use 20.0 k units each under RDW (the b20
+budget is 18 k units, so every turn BINDS) against 6.9-9.8 k with any one of the three off; the lookahead's opponent
+combats rise from 4.7 k (develop off) to 54.8 k and its Wave-exile searches from 0.8 k to 10.6 k. The first line (the idle
+pass) is kept when the budget binds before a land line outscores it. Confirmed by budget: at EE budget 100 and 500 (5x / 25x; `build/scratch/duel/s11/e071/r2`) EE plays Foothills + Sprawl on turn 1, and both play the SAME game (digest b5111609), so the choice has converged by 5x. The duel is still lost (round 4, Elementals), so this pair's loss is not the land drop alone. So it is the CLAUDE.md "a budget may
+re-price work, not make a line unfindable" case, satisfied (findable at a larger budget), but a real quality cost of the
+lookahead's per-leaf price: the remedies are cheaper lookahead leaves (the Wave joint search re-run per leaf) or EE's
+duel budget, both for the USER.
+
+**Gates on the rebased tip + WIP (2253d89d6, frozen `build/frozen/duel/606a03097dc9/mtg`).**
+* Units **4469 / 4469** (`scripts/unit_par.sh`, 24 cores) run against the WORKTREE's data: the test binary resolves
+  data by walking up from `/proc/self/exe` (HeuristicDefaults.h), which from `build/wt/duel/Release` reaches the
+  PRIMARY checkout's `src/`. So the binary was copied into a shadow root on the build volume
+  (`build/scratch/duel/s11/ut/root`, every top-level entry a symlink into the worktree except `build/`) and run with
+  that root as CWD (`build/scratch/duel/s11/units.sh`). The walk-up defect itself is reported to the USER.
+* Goldfish / control identity vs the integration tip (`s10/base/mtg`): **12 / 12 jobs identical** (62 games).
+* Duel sample (64 R0 duels of `s9/ident`) vs exp4 R: **58 identical, 6 differ** (2 change the winner: creature giving
+  e002 EE win -> loss, pd e015 EE win -> no result in 15 rounds). Expected: the rebase brought the v5 blocking change
+  (the Q3 RuleKills threat test feeds RulePlan, which is the attacker's lookahead model of the defender) and 18 card-data
+  changes. Replayed with logs (`s11/blk`): each diverges at EE's own turn (different removal or attack, e.g. mill e009
+  round 5: EE attacks into a board where the Hedron Crab block is now chosen; merfolk e008 round 4: the Lord / Hexcatcher
+  blocks of the old run are gone), and giants e004 changes only the opponent's digest.
+* Smoke 49 / 49 rc 0 (above).
+
+**exp6 (RUNNING; started 07:10 UTC).** ONE pooled batch of 9,600 duels, frozen `build/frozen/duel/606a03097dc9/mtg`
+(HEAD:src of 2253d89d6), cards frozen in `build/scratch/duel/exp6/cards.json`: arms C (RDW, develop_alt off), A (develop_alt
+on), AF (A + `a_land_free_first`), each on exp5's 1,600 pairs + 1,600 new pairs (100 per deck). Loop
+`build/scratch/duel/exp6_loop.sh` (cap / resume pattern of exp5), marker `build/scratch/duel/exp6/DONE` (or `STOPPED`),
+log `exp6/loop.log`. First heartbeat 24 / 24 workers busy. Summary when done:
+`python3 build/scratch/duel/exp6/summary.py build/scratch/duel/exp6/batch.err build/scratch/duel/exp5/batch.err`.
+Anchor for the comparison: exp5 RDW 43.1% over 16 decks, 47.0% over the 12 creature decks, against the USER's >50% /
+~60% vs the current creature lists. **Keep-table asymmetry (USER 2e): every opponent ships a keep table, EE has none.**
+
 ## 7. Next
 
 In order (recommendation; the USER-owned items stay the USER's):

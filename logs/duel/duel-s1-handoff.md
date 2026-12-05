@@ -1,3 +1,57 @@
+# Duel S1 handoff -- ELEVENTH agent (2026-12-05 ~08:00 UTC). Read this block first. USER rulings VERBATIM: the fifth
+# block ("## USER rulings, VERBATIM (2026-12-04)") and the seventh block's branch rules -- all still in force. Scratch:
+# /workspaces/MagicDeckTester/build/scratch/duel/s11 (copies of the scripts in logs/duel/s11/).
+
+## DONE
+* 2253d89d6 (src): `land_free_first` moved OUT of TurnSolver.cpp into a PROVIDER ordering hook
+  (DecisionProvider::ShockPayPinOrder, appended at the class end; SpellEffects.h ShockPayPinEnumOrder enumerates both
+  pins in the provider's order, PAY-first fallback on anything but a permutation). DEFAULT OFF (USER question). Plus the
+  traced-duel mulligan route fix (below). s10/patch_free_first.py is SUPERSEDED (logs/duel/s11/patch_lff.py is what
+  landed).
+* Results doc section 10 written (forecast root cause, classification, land_free_first, determinism, e071, gates,
+  exp6 launch); handoff commit = this block's commit.
+* DETERMINISM: the RD antilife e008 mismatch was the REPLAY route, not pool history. `--game-trace-dir` ran the
+  mulligan on the side's own thread (no sharing); the batch route (shared/computed on a helper thread) reproduces exp5
+  exactly (alone, after R0, log on). Fix: a traced duel computes its mulligan on a helper thread like the batch route
+  (full logger, uncached). Proof (s11/det, 17 RD/RDW duels, 8 decks + e008): pool on/off 17/17, threads 2 vs 1 17/17,
+  fixed binary batch + traced 17/17 each vs the old batch; smoke (traced, fixed binary) Rdup0..2 = exp5 digest.
+* e071 VERDICT: budget starvation, not an engine bug. Skips T1 only with race+develop+respond all on; EE's fresh turns
+  then cost 20.0k units each (b20 = 18k units, binds every turn) vs 6.9-9.8k with any one off. At EE b100 and b500 it
+  plays Foothills + Sprawl on T1 (same game both, converged); the duel is still lost. No source change.
+* GATES (frozen build/frozen/duel/606a03097dc9/mtg = HEAD:src of 2253d89d6): units 4469/4469 against the WORKTREE's
+  data (s11/units.sh: shadow root on the build volume, symlinks into the worktree, binary copied into root/build/Release,
+  CWD = root; the walk-up-to-primary defect stays a USER report); goldfish/control identity 12/12 jobs vs s10/base/mtg;
+  64-duel sample vs exp4 R: 58 identical, 6 differ (2 winner flips: creature_giving e002 EE win->loss, pd e015 EE win->
+  none), explained in section 10 (v5 RulePlan change + 18 rebased card-data changes; divergence at EE's own turn).
+* SMOKE 49/49 rc 0 (s11/smoke): Da1 (alt) vs Da0: 3 of 12 rc losses -> wins, 0 reverse, removal now on Remedy /
+  War-Riders / DotH / Suture Priest; W1F vs W1: 2 of 11 L-losses -> wins (critter e095, elementals e031), 0 reverse,
+  unused shocks now enter tapped (+2 life in 5/11).
+
+## RUNNING
+* exp6 (9,600 duels, ONE pooled batch, arms C / A / AF on exp5's pairs + 1,600 new): loop PID 1186786
+  (`build/scratch/duel/exp6_loop.sh`, setsid nohup, flock BOX.lock per iteration), batch log
+  `exp6/batch.err.iter<N>`, loop log `exp6/loop.log`, marker `exp6/DONE` (or `exp6/STOPPED`). Started 07:10 UTC; 424
+  duels by 07:49 (early jobs compute the EE mulligans; expect it to speed up -- projection ~8-14 h). Heartbeat 24/24.
+  The parent session's 2-hourly timer covers the box; my waiter dies with me -- re-arm on the PID or the marker.
+
+## NEXT, in order
+1. When exp6/DONE: `python3 build/scratch/duel/exp6/summary.py build/scratch/duel/exp6/batch.err
+   build/scratch/duel/exp5/batch.err` -> fill the exp6 paragraph of results section 10 (per deck set1/new/all, C-A,
+   C-AF, A-AF paired; C vs exp5 RDW = the rebase's blocking change), against the anchor (exp5 RDW 43.1% / 16 decks,
+   47.0% / 12 creature decks), keep-table asymmetry stated next to every anchor comparison. Commit, push wip/duel-s1.
+2. If STOPPED: read loop.log; the loop resumes from .partial records (rerun the loop script).
+
+## OPEN USER QUESTIONS (numbers so far)
+* land_free_first default (OFF): smoke 2/11 L-losses flipped, 0 reverse; exp6 AF vs A gives the number.
+* develop / develop_alt default: develop OFF so far (exp5 RD +2.6 pp, RDW +13.9 pp over R0); develop_alt ON with
+  develop (smoke 3/12 flips, 0 reverse); exp6 C vs A gives the number.
+* pitch_res default (OFF; FoV casts 28 / 1,600 RDW duels).
+* e071-type budget starvation: under RDW EE's turns bind the b20 budget (20k vs 7-10k units); options = a cheaper
+  lookahead leaf (the Wave joint search re-run per leaf) or a larger EE duel budget. USER call.
+* Unit binary data walk-up reaches the PRIMARY checkout's src/ from a worktree build (HeuristicDefaults.h); worked
+  around with a shadow root.
+* Carried: respond default (taken ON), block prune (-0.3 pp, recommend OFF), Devil thresholds.
+
 # Duel S1 handoff -- TENTH agent (2026-12-05 ~07:00 UTC, stopping at ~275K context at the parent's request). Read this
 # block first. USER rulings VERBATIM: the fifth block ("## USER rulings, VERBATIM (2026-12-04)") and the seventh block's
 # branch rules -- all still in force. Scratch for everything below: /workspaces/MagicDeckTester/build/scratch/duel/s10.
