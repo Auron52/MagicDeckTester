@@ -5,6 +5,7 @@
 #include "../ai/GameWorkMeter.h"
 #include "../ai/TurnSolver.h"
 #include "../ai/Dominance.h"
+#include "../ai/DecisionProviders.h"   // OnPlayFetchCandidates / NarrowOnPlayFetch (the end-step crack's targets)
 #include "../core/GameEngine.h"
 #include "../core/GameLogger.h"
 #include "../core/GameSetup.h"
@@ -30,11 +31,6 @@
 #if !defined(_WIN32)
 #include <time.h>
 #endif
-
-// GameEngine.cpp's duel diagnostic (the REAL game's end-step shock pays: kept / refunded).
-extern thread_local const GameState* g_duel_real_state;
-extern thread_local int g_duel_shock_kept;
-extern thread_local int g_duel_shock_refunded;
 
 namespace duel
 {
@@ -446,10 +442,17 @@ struct Side
     long long la_wave = 0, dev_added = 0, dev_alt_used = 0;
     int pitch_n = 0;               // searched Force of Vigor pitches (SearchPitch)
     // LANDS (diagnostic, the [duel-cost] line's lands=): per own turn "<turn>:<codes>", one code per land that entered
-    // (b basic, s shock, o other), suffixed f when a fetchland was cracked that turn; shk = line-decided shock pays
-    // kept (tapped for mana) / refunded (entered tapped) at the real end step (Permanent::shock_refund_pending).
+    // in the turn (b basic, s shock, o other), suffixed f when a fetchland was cracked that turn; an end-of-opponent's-
+    // turn crack adds "<turn>:x<code>" (the turn it precedes). xc = those cracks / held-on (the search kept holding) /
+    // their search CPU (SearchFetchCrack).
     std::string lands;
-    int shk_kept = 0, shk_ref = 0;
+    int xc = 0, xc_hold = 0;
+    long long xc_cpu_us = 0;
+    std::vector<int> xc_held;   // fetches the search held on at this end of turn (not asked again in the same window)
+    // The defender's own Vexing Devil reasons (SpellEffects.h DuelDefenderLetsDevilThrough), read on this side's thread
+    // before the other side's turn.
+    int devil_removal = 0;
+    bool devil_soon = false;
     int pitch_ties = 0;            // candidates tied with the best on alive / won / DefenderLeaf (the resources key's cases)
     long long pitch_cpu_us = 0;
     int dev_n = 0;          // forecasts of the other side made for this side
@@ -824,6 +827,219 @@ int SearchPitch(const Side& Y, const GameState& st, const std::vector<int>& cand
     return best_card;
 }
 
+// THE DEFENDER'S OWN VEXING DEVIL REASONS (USER 2026-12-05; SpellEffects.h DuelDefenderLetsDevilThrough (b) and (c)),
+// read on the defender's thread from its own state (player 0) before the other side's turn. removal = Parallax Wave fade
+// counters + exile-a-nonland-permanent cards in hand (Oblivion Ring) castable with next turn's mana; soon = each lock
+// piece (an "all permanents are enchantments" static, an "enchantments are creatures" static) is on the battlefield or
+// in hand, and the ones in hand fit next turn's mana together. Next turn's mana = lands + land auras' extra mana + 1 if
+// a land is in hand. A deck without both pieces in its list is never "soon".
+void DevilDefenderReasons(const GameState& st, int& removal, bool& soon)
+{
+    removal = 0;
+    soon = false;
+    int mana = 0;
+    bool land_in_hand = false;
+    bool ev_bf = false, op_bf = false;
+    for (const Permanent& p : st.battlefield)
+    {
+        if (p.controller_index != 0) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        if (p.card.IsLand()) { ++mana; }
+        if (d->params.is_land_aura) { mana += d->params.land_aura_extra_mana; }
+        if (p.fade_counters > 0 && p.card.m_name.str().rfind("Parallax Wave", 0) == 0) { removal += p.fade_counters; }
+        if (d->params.static_all_permanents_enchantments) { ev_bf = true; }
+        if (d->params.static_animate_other_nonaura_enchantments_mv) { op_bf = true; }
+    }
+    int ev_mv = -1, op_mv = -1;
+    std::vector<int> ring_mv;
+    for (const Card& c : st.players[0].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        const int mv = d->card.m_mana_cost.ManaValue();
+        if (d->card.IsLand()) { land_in_hand = true; }
+        if (d->params.etb_exile_nonland_until_leaves) { ring_mv.push_back(mv); }
+        if (d->params.static_all_permanents_enchantments && (ev_mv < 0 || mv < ev_mv)) { ev_mv = mv; }
+        if (d->params.static_animate_other_nonaura_enchantments_mv && (op_mv < 0 || mv < op_mv)) { op_mv = mv; }
+    }
+    const int next = mana + (land_in_hand ? 1 : 0);
+    for (int mv : ring_mv) { if (mv <= next) { ++removal; } }
+    if ((ev_bf || ev_mv >= 0) && (op_bf || op_mv >= 0))
+    { soon = (ev_bf ? 0 : ev_mv) + (op_bf ? 0 : op_mv) <= next; }
+}
+
+// A held fetch that can crack at instant speed: the modern zero-mana, one-life, sacrifice-self, find-one template.
+bool InstantFetch(const CardDefinition& d)
+{
+    const CardParams& p = d.params;
+    return d.card.IsLand() && !p.fetch_land_types.empty() && p.land_search_activation_cost.has_value()
+        && p.land_search_activation_cost->ManaValue() == 0 && p.land_search_activation_life_cost == 1
+        && p.land_search_activation_sacrifice_self && p.land_search_count == 1;
+}
+
+// Crack the held fetch `num` of player 0 for `target`, the fetched land entering TAPPED (the end of the opponent's turn:
+// it untaps in our untap step, so the shock's 2 life are never paid). Returns false if the fetch is gone.
+bool CrackHeldFetch(GameState& st, int num, const std::string& target)
+{
+    for (std::size_t i = 0; i < st.battlefield.size(); ++i)
+    {
+        const Permanent& p = st.battlefield[i];
+        if (p.card.m_number != num || p.controller_index != 0) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { return false; }
+        const Card c = p.card;
+        st.battlefield.erase(st.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
+        st.players[0].graveyard.push_back(c);
+        PerformFetch(st, 0, d->params, target, LandEntryTap::ForcedTapped);
+        return true;
+    }
+    return false;
+}
+
+// THE END-OF-OPPONENT'S-TURN CRACK (the USER's timing model, 2026-12-05: "Except for with the fetch, we cannot react on
+// this decision at instant speed."). A fetch our line did not need is held (DuelLandTimingFold) and cracked here, at
+// the end of the opponent's turn, into a TAPPED land. WHICH land is SEARCHED: each target of the fetch's list (the
+// t_fetch_mode arm: searched / top1 / basic, OnPlayFetchCandidates + NarrowOnPlayFetch) and HOLDING ON (last: "do
+// nothing" is always an option) is applied to a COPY of our state, our library is shuffled on the copy with ONE seed
+// shared by all candidates (our next draw is unknown -- the real shuffle is never read), and our next kCrackTurns turns
+// are played by a COPY of our engine at our settings on a scratch thread. Scored as SearchPitch scores: a loss lowest,
+// a win highest (earlier better), else DefenderLeaf, then the nonland mana value we put onto the battlefield (the
+// colour a target gives is spent on spells); remaining ties keep the earlier candidate (the provider's order).
+constexpr int kCrackTurns = 1;
+int SearchFetchCrack(const Side& X, const GameState& st, int num, const std::vector<std::string>& cands,
+                     std::uint64_t seed, long long abandon_units, int gi, long long& cpu_us)
+{
+    int best_i = 0;
+    PooledThread f;
+    f.Run([&]
+    {
+        const long long c0 = ThisThreadCpuUs();
+        InstallThreadSettings(*X.cfg);
+        {
+            const int sgi = X.cfg->game_index >= 0 ? X.cfg->game_index : gi;
+            GameState scratch = GoldFishRunner::SetupGame(*X.cfg->deck, X.cfg->seed, sgi);
+            GoldFishRunner::PopulateOpponentSpawns(scratch, sgi);
+        }
+        duelhook::t_land_life = X.cfg->land_life;
+        duelhook::t_fetch_mode = X.cfg->fetch_mode;
+        bool have = false;
+        int best_won = 0, best_alive = 0;
+        long long best_res = 0;
+        LeafScore best;
+        for (std::size_t ci = 0; ci <= cands.size(); ++ci)
+        {
+            GameState g = st;
+            if (ci < cands.size()) { CrackHeldFetch(g, num, cands[ci]); }
+            g.players[0].library.Shuffle(seed);
+            AIEngine ai(*X.ai);
+            ai.SetLogger(nullptr);
+            ai.DropCommittedLineForCtrlInject();
+            TurnSolver::ClearPerGameCaches();
+            int won = 0, alive = 1;
+            {
+                GameEngine eng(ai);
+                GameLogger lg{ /*digest_only=*/true };
+                lg.StartGame(std::string(), 0, std::string(), seed, {});
+                eng.SetLogger(&lg);
+                gamework::Begin(abandon_units);
+                for (int k = 0; k < kCrackTurns; ++k)
+                {
+                    eng.RunDuelTurn(g);
+                    g.proven_no_win = false;
+                    if (SideLost(g)) { alive = 0; break; }
+                    if (OpponentHasLost(g)) { won = kCrackTurns - k; break; }
+                    if (gamework::Abandoned()) { break; }
+                }
+                gamework::End();
+                eng.SetLogger(nullptr);
+            }
+            GameState v = g;
+            v.active_player_index = 1;   // DefenderLeaf scores the non-active player: us (player 0)
+            const LeafScore sc = DefenderLeaf(v);
+            long long res = 0;
+            for (const Permanent& p : g.battlefield)
+            { if (p.controller_index == 0 && !p.card.IsLand()) { res += p.card.m_mana_cost.ManaValue(); } }
+            const bool tie_leaf = !(best < sc) && !(sc < best);
+            const bool better = !have || alive > best_alive
+                             || (alive == best_alive && (won > best_won || (won == best_won
+                                 && (best < sc || (tie_leaf && res > best_res)))));
+            if (better)
+            {
+                have = true; best_alive = alive; best_won = won; best = sc; best_res = res;
+                best_i = static_cast<int>(ci);
+            }
+        }
+        duelhook::t_land_life = false;
+        duelhook::t_fetch_mode = 0;
+        TurnSolver::ClearPerGameCaches();
+        cpu_us = ThisThreadCpuUs() - c0;
+    });
+    return best_i;   // == cands.size(): hold on
+}
+
+void EndOfTurnFetchCracks(Side& X, int round, const DuelConfig& cfg, int gi)
+{
+    for (int guard = 0; guard < 8; ++guard)
+    {
+        int num = 0;
+        std::vector<std::string> cands;
+        GameState snap;
+        bool any = false;
+        X.thread.Run([&]
+        {
+            const GameState& st = X.st;
+            if (st.players[0].life <= 1) { return; }   // paying the 1 life would lose
+            for (const Permanent& p : st.battlefield)
+            {
+                if (p.controller_index != 0 || p.card.m_number <= 0) { continue; }
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+                if (d == nullptr || !InstantFetch(*d) || LandNonManaAbilitiesSuppressed(st)) { continue; }
+                // Held on by an earlier search this turn: not asked again.
+                if (std::find(X.xc_held.begin(), X.xc_held.end(), p.card.m_number) != X.xc_held.end()) { continue; }
+                cands = OnPlayFetchCandidates(st, 0, *d);
+                NarrowOnPlayFetch(st, 0, *d, cands);
+                if (cands.empty()) { continue; }
+                num = p.card.m_number;
+                any = true;
+                snap = st;
+                return;
+            }
+        });
+        if (!any) { break; }
+        long long c = 0;
+        const std::uint64_t seed = (X.cfg->seed * 0xC2B2AE3D27D4EB4Full) ^ (static_cast<std::uint64_t>(round) << 24)
+                                 ^ static_cast<std::uint64_t>(num);
+        const int pick = SearchFetchCrack(X, snap, num, cands, seed, cfg.abandon_units, gi, c);
+        X.xc_cpu_us += c;
+        if (pick >= static_cast<int>(cands.size()))
+        {
+            ++X.xc_hold;
+            X.xc_held.push_back(num);
+            continue;
+        }
+        std::string code;
+        X.thread.Run([&]
+        {
+            const std::size_t n0 = X.st.battlefield.size();
+            if (!CrackHeldFetch(X.st, num, cands[static_cast<std::size_t>(pick)])) { return; }
+            const Permanent& q = X.st.battlefield.back();
+            const CardDefinition* d = X.st.battlefield.size() >= n0 ? CardDatabase::Instance().LookupCached(q.card)
+                                                                    : nullptr;
+            code = d == nullptr ? "?" : IsBasicLandCard(*d) ? "b" : d->params.etb_pay_life_to_untap > 0 ? "s" : "o";
+        });
+        ++X.xc;
+        X.lands += (X.lands.empty() ? "" : ",") + std::to_string(X.st.turn_number + 1) + ":x" + code;
+        if (cfg.log)
+        {
+            std::fprintf(stderr, "[duel-resp] job=%s gi=%d by=%s round=%d end-of-turn crack %s -> %s (of %zu)\n",
+                         cfg.job, gi, X.cfg->name.c_str(), round, std::to_string(num).c_str(),
+                         cands[static_cast<std::size_t>(pick)].c_str(), cands.size());
+        }
+    }
+    X.xc_held.clear();
+}
+
 int ViewLife(const Side& x)
 {
     return x.cfg->life_taken_only ? static_cast<int>(x.start_life - x.dmg_in) : x.st.players[0].life;
@@ -976,7 +1192,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             duelhook::t_fetch_mode = 0;
             duelhook::t_vexing_defender = false;
             t_lookahead = LookaheadCfg{};
-            x.cpu_us = ThisThreadCpuUs() + x.mull_cpu_us + x.dev_cpu_us + x.pitch_cpu_us;   // the side thread lives for this duel only: its whole CPU is the side's
+            x.cpu_us = ThisThreadCpuUs() + x.mull_cpu_us + x.dev_cpu_us + x.pitch_cpu_us + x.xc_cpu_us;   // the side thread lives for this duel only: its whole CPU is the side's
         });
     };
     int round = 0;
@@ -994,7 +1210,10 @@ DuelResult RunDuel(const DuelConfig& cfg)
             {
                 pv = Snapshot(Y.st);
                 if (Y.cfg->respond) { ReadResources(Y.st, Y.resp); }
+                DevilDefenderReasons(Y.st, Y.devil_removal, Y.devil_soon);
             });
+            // THE END OF Y'S TURN in X's state (X's held fetches crack now, into tapped lands: the timing model).
+            if (X.cfg->land_life && round > 1) { EndOfTurnFetchCracks(X, round, cfg, gi); }
             // DEVELOPMENT FORECAST of Y for X's lookahead (before pv's life is replaced: the forecast reads Y's state).
             std::optional<Forecast> fc;
             if (X.cfg->race && X.cfg->develop)
@@ -1088,12 +1307,9 @@ DuelResult RunDuel(const DuelConfig& cfg)
                     return n;
                 };
                 const int fgy0 = fetch_gy(X.st);
-                const int sk0 = g_duel_shock_kept, sr0 = g_duel_shock_refunded;
-                g_duel_real_state = &X.st;
+                duelhook::t_devil = duelhook::DevilDefender{ &X.st, Y.devil_removal, Y.devil_soon };
                 X.engine->RunDuelTurn(X.st);
-                g_duel_real_state = nullptr;
-                X.shk_kept += g_duel_shock_kept - sk0;
-                X.shk_ref += g_duel_shock_refunded - sr0;
+                duelhook::t_devil = duelhook::DevilDefender{};
                 {
                     std::string codes;
                     for (const Permanent& p : X.st.battlefield)
@@ -1217,7 +1433,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
         c.rsp_wave = x.rsp_wave; c.rsp_fov = x.rsp_fov; c.la_wave = x.la_wave;
         c.dev_n = x.dev_n; c.dev_cpu_us = x.dev_cpu_us; c.dev_added = x.dev_added; c.dev_alt_used = x.dev_alt_used;
         c.pitch_n = x.pitch_n; c.pitch_ties = x.pitch_ties;
-        c.lands = x.lands; c.shk_kept = x.shk_kept; c.shk_ref = x.shk_ref;
+        c.lands = x.lands; c.xc = x.xc; c.xc_hold = x.xc_hold; c.xc_cpu_us = x.xc_cpu_us;
     }
     res.abandoned = res.abandoned || A.abandoned || B.abandoned;
     // The engines and states are torn down on their own threads (thread-affine caches in their destructors).

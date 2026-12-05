@@ -931,7 +931,6 @@ inline bool AtCleanBoundary(const GameState& s)
         if (p.temp_evasion != 0)                                    { return false; }   // ctrl_block until-EOT evasion
         if (p.temp_indestructible)                                  { return false; }   // Boros Charm until-EOT grant
         if (p.etb_tap_pending)                                      { return false; }   // Colossification deferral (mid-turn only)
-        if (p.shock_refund_pending)                                 { return false; }   // duel shock pay (cleared at the end step)
         if (p.marked_for_destruction)                               { return false; }
         if (p.mana_tap_mark != 0)                                   { return false; }   // Prevent Damage: an unflushed tap trigger
     }
@@ -1684,9 +1683,6 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         // tapped at phase end and cannot attack, so it is NOT fungible with an unflagged twin.
         // Exact-match, gated on set -> every deck without the param keeps its exact key.
         if (p.etb_tap_pending) { mfold(0xC0105ull); }
-        // A duel's line-decided shock pay (Permanent::shock_refund_pending): refunded and tapped at the end step if
-        // unused, so NOT fungible with an unflagged twin. Exact-match, gated on set (never set outside a duel).
-        if (p.shock_refund_pending) { mfold(0x5C0C4ull); }
         // Lizard Blades: an attached reconfigure piece is NOT a creature (it cannot attack, and it is
         // not a host). Derived from equipped_to (folded with the wiring below), but folded on its own
         // too, exact-match, so the comparator never leans on the wiring fold to separate a creature

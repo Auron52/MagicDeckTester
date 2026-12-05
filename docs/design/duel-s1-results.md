@@ -627,9 +627,41 @@ Anchor for the comparison: exp5 RDW 43.1% over 16 decks, 47.0% over the 12 creat
 
 ## 11. Non-clairvoyant forecast check, the shock pay off the search, fetch arms (twelfth agent, 2026-12-05)
 
-**exp6b DONE (parent's read, 2026-12-05): C 42.6%, A 44.0%** (16 decks; merged log `build/scratch/duel/exp6b/merged.err`;
-the per-deck paired table is the next agent's to write). Against the anchor (USER: >50%, ~60% vs the creature lists;
-exp5 RDW 43.1% / 16 decks) -- with the **keep-table asymmetry: every opponent ships a keep table, EE has none (USER 2e)**.
+**exp6b DONE: C 42.6%, A 44.0%** (16 decks, 1,600 pairs per arm = exp5's pairs; merged log
+`build/scratch/duel/exp6b/merged.err`; `python3 build/scratch/duel/s12/summary6b.py build/scratch/duel/exp6b/merged.err
+build/scratch/duel/exp5/batch.err`; thirteenth agent's write-up). EE win share (win by round 12), 100 paired duels per deck:
+
+| deck | C (develop_alt off) | A (develop_alt on) | A-C pp (se; pairs to A / to C) | EE CPU s/duel C / A |
+|---|---|---|---|---|
+| antilife | 12.0 | 17.0 | +5.0 (2.2; 5/0) | 979 / 980 |
+| breaching | 0.0 | 0.0 | +0.0 (0.0; 0/0) | 291 / 283 |
+| burn | 21.0 | 23.0 | +2.0 (1.4; 2/0) | 168 / 142 |
+| creature_giving | 52.0 | 63.0 | **+11.0 (4.0; 14/3)** | 776 / 780 |
+| critter | 43.0 | 43.0 | +0.0 (0.0; 0/0) | 514 / 540 |
+| cyclone | 73.0 | 72.0 | -1.0 (1.0; 0/1) | 373 / 381 |
+| dragons | 61.0 | 63.0 | +2.0 (2.5; 4/2) | 246 / 252 |
+| elementals | 45.0 | 42.0 | -3.0 (1.7; 0/3) | 149 / 137 |
+| giants | 66.0 | 68.0 | +2.0 (3.5; 7/5) | 595 / 390 |
+| merfolk | 53.0 | 53.0 | +0.0 (1.4; 1/1) | 1379 / 1362 |
+| mill | 100.0 | 100.0 | +0.0 (0.0; 0/0) | 1104 / 1114 |
+| modernrwburn | 2.0 | 3.0 | +1.0 (1.0; 1/0) | 414 / 412 |
+| onedropburn | 3.0 | 5.0 | +2.0 (1.4; 2/0) | 380 / 373 |
+| pd | 62.0 | 63.0 | +1.0 (3.6; 7/6) | 265 / 263 |
+| spirits | 51.0 | 54.0 | +3.0 (2.2; 4/1) | 1319 / 1313 |
+| stompy | 37.0 | 35.0 | -2.0 (1.4; 0/2) | 84 / 49 |
+| **16 decks (equal weight)** | **42.6** | **44.0** | **+1.4; 47 / 24 pairs** | |
+| **12 creature decks** | **54.6** | **56.1** | | |
+
+Reading. The counterfactual forecasts (A) move the share +1.4 pp over 16 decks; the pairs split 47 toward A, 24 toward C
+(two-sided sign test p ~ 0.007). The gain is concentrated where the tenth agent's root cause predicted it: creature_giving
+(+11.0 pp, 14/3 -- the engine targets Varchild's War-Riders / Defense of the Heart instead of Birds) and antilife
+(+5.0 pp, 5/0 -- Tainted Remedy). The three small negatives (elementals -3, stompy -2, cyclone -1; 6 pairs together) are
+within noise and have no common mechanism found yet. A costs no measurable EE CPU (the lazy alts); the opponent
+side's forecast CPU is 3.0x C's (134,913 vs 44,853 s over 1,600 duels), all of it the opponent's model of EE.
+**The rebase's blocking change (C vs exp5 RDW, same pairs): 14 pairs toward exp5, 22 toward C** -- no clear net effect
+(per deck within 2 se). **Against the anchor** (USER: EE >50% overall, ~60% vs the creature decks): A is 44.0% over 16
+decks and 56.1% over the 12 creature decks -- short of the anchor by ~6 pp and ~4 pp -- **with the keep-table asymmetry:
+every opponent ships a keep table, EE has none (USER 2e), which biases every number here against EE.**
 
 **exp6 trimmed to exp6b (parent, 12:20 UTC).** USER 2026-12-05 Q2 rejected searching the shock pay, so arm AF and the
 new-pairs set were dropped. exp6b = arms C (RDW, develop_alt off) and A (develop_alt on) on exp5's 1,600 pairs, same frozen
@@ -675,6 +707,69 @@ model it would have run on is superseded).
 **Budget knob (USER Q3).** Both sides' in-duel budgets exist (`a_turn_budget_ms`, `b_turn_budget_ms`; B's mulligan key
 keeps `budget_ms`, so the hands stay paired). `build/scratch/duel/s12/make_exp7.py` builds the arms B20 / B50 / B100
 (/ B200) / FT1 / FBS on P pairs per deck from exp6b's set 1.
+
+## 12. The shock / fetch TIMING model, the Vexing Devil rule, exp7 (thirteenth agent, 2026-12-05)
+
+**USER rulings implemented (verbatim):** "The only issue is that you cannot make clairvoyant decisions like that. Better
+would be to play the land or crack the fetch at the earliest legal time prior to when we need it."; "Because, for
+example, you might draw cards that decide how you want it to enter or your opponent might do something. Except for with
+the fetch, we cannot react on this decision at instant speed."; "One of the tricky parts is that sometimes you want to
+play it before because your opponent has a counterspell with a mana cost to avoid it. That would be one of the exceptions
+where you may have it enter untapped even without having a use for the mana.."
+
+**Deleted:** the end-step refund model (section 11; `Permanent::shock_refund_pending`, `MarkShockRefundPending`,
+`PerformEndStepShockRefunds`, its key folds, the payer's pain band, the `g_duel_*` counters, the `shk=` field).
+
+**The timing model (duel sides only, `duelhook::t_land_life`; goldfish untouched).** Not a searched choice; everything it
+reads is known when the line is chosen.
+* `DuelLandTimingFold` (TurnSolver.cpp; gated by the provider hook `DecisionProvider::LandTimingRuleLive`, default = on a
+  duel side) RESTRICTS the enumerated plan list; the land drop (which land, or none) and every cast stay searched, and
+  the pass is always a twin. A plan is dropped when a twin that spends less makes the same actions (compared as Mill's
+  timing rule compares them: the signature, casts of cards drawn inside the plan removed, so a fetch shuffle or a
+  mid-plan draw is never the evidence):
+  - a hand shock entering UNTAPPED (2 life) when its TAPPED entry makes the same actions ("needed now" -> untapped and
+    paid; otherwise tapped). Life >= 3 is needed to pay at all (the engine's existing `LandShockPayPinned` gate);
+  - a hand shock entering TAPPED in a root main 1 of a deck with a second main, when the no-land plan makes the same
+    actions: held for the LAST main ("as late as legal"; `DuelShockHeldToMain2` lets main 2 offer a shock held since
+    main 1, where the same rules decide its entry);
+  - a fetch cracked ON PLAY when the HELD fetch makes the same actions, and a crack of a fetch already on the battlefield
+    when the same plan without it exists.
+* The fetch HOLD is now offered at every life total in a duel (`FetchResolvesOnPlay` false, `FetchCrackOnPlayOffered`
+  true): this closes the ConsiderFetchHold gap (the hold used to exist only at life <= 3). The crack-on-play targets use
+  the same list and `t_fetch_mode` arm as before (searched / top1 / basic).
+* **End-of-opponent's-turn crack** (DuelRunner.cpp `EndOfTurnFetchCracks`, real game only): before each of a side's
+  turns (= the end of the other side's turn in its state) every held instant-speed fetch is cracked into a TAPPED land
+  (it untaps in the coming untap step, so a shock's 2 life are never paid). WHICH land is searched (`SearchFetchCrack`):
+  each target of the arm's list and HOLDING ON (last) is applied to a copy, the copy's library shuffled with one seed
+  shared by all candidates (the real next draw is never read), the side's next turn played by a copy of its engine at
+  its settings; scored loss < alive < win, then DefenderLeaf, then the nonland mana value put onto the battlefield;
+  ties keep the provider's order. Diagnostic `[duel-cost] ... xc=<cracks>/<held on>/<search cpu ms>`, and
+  `lands=<turn>:x<code>` for each such crack.
+* **Known model limits (OWED, stated):** (1) the tax-counterspell exception is NOT modelled, because no opponent's tax counter is:
+  Merfolk's Vodalian Hexcatcher ("Sacrifice a Merfolk: Counter target noncreature spell unless its controller pays {1}"
+  -- every EE spell is noncreature) and Spirits' Mausoleum Wanderer (instants / sorceries, unless {X}) carry one in their
+  oracle text, but both abilities are PARTIAL in cards.json (goldfish deferrals: a passive opponent casts nothing) and the
+  duel channel has no counterspell model. OWED, in order: model Hexcatcher's counter in the duel, then the exception
+  (enter untapped to keep {1} up against an untapped Merfolk with a Hexcatcher on the board). (2) The lookahead (EE's own search of later turns) does not crack a
+  held fetch at the opponent's end step; it cracks it in the turn a line needs it (`AppendHeldFetchCrackFirstPlans`,
+  which pays a fetched shock), so it slightly under-values holding. (3) A fetch cracked on play because its land is
+  needed for a NON-mana reason (a land aura's Forest target) still pays a fetched shock's 2 life. (4) Instant-speed
+  mana kept up for EE's own Force of Vigor hard cast is the same shape as the tax-counterspell exception and is not
+  modelled either.
+
+**Vexing Devil (USER, verbatim: "The general rule is if you have a blocker that can kill it or removal you can spare or
+will go off soon. In those cases the Devil should resolve." and "Well, to be fair, a 5-toughness creature that we can
+spare to block is decent against devil. If anything it just buys a little time for us to go off, so it isn't
+useless.").** `DuelDefenderLetsDevilThrough` (SpellEffects.h) replaces the agent's old rule (round >= 4 / life <= 8 /
+3-power or 5-toughness or Wave). The defender lets the Devil RESOLVE iff (a) KILL BLOCKER: a creature with power >= the
+Devil's toughness; (a2) SPARE WALL: a creature with toughness > the Devil's power, and more creatures than the Devil's
+controller has OTHER creatures with power >= 3; (b) SPARE REMOVAL: Parallax Wave fade counters + Oblivion-Ring-type
+cards in hand castable with next turn's mana outnumber those other 3-power creatures; (c) GOES OFF SOON: Enchanted
+Evening's and Opalescence's statics are each on the battlefield or in hand and the ones in hand fit next turn's mana
+(lands + land-aura mana + 1 if a land is in hand); (L) taking 4 would be lethal (forced; not in the USER's list).
+Otherwise it TAKES the 4. The hand-based parts (b's hand removal, c) count only at the real resolution (the defender's
+own decision); the Devil's controller's lookahead and forecasts see the public part. **These definitions of "spare" and
+"soon" are the agent's defaults, reported for the USER's review.**
 
 ## 7. Next
 

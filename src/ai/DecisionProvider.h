@@ -65,6 +65,7 @@
 #include "../core/ManaPool.h"
 #include "../cards/CardDatabase.h"
 #include "../core/LandAbilityLoss.h"   // Blood Sun: LandNonManaAbilitiesSuppressed
+#include "../core/DuelHooks.h"   // duelhook::t_land_life (LandTimingRuleLive; false outside a duel side)
 #include "KeepModel.h"    // KeepGuard (Undecided / ForceKeep / ForceMulligan) for the keep-floor hook
 #include "PlanContext.h"  // PlanTraits for the reserve-override hooks (Action-free header)
 #include "ProviderHeuristicRequired.h"   // RequiredHeuristic (ImplementsRequiredHeuristic)
@@ -629,6 +630,14 @@ public:
     // crack that enables a new action set or wins this turn. Human play and the
     // unpruned fetch audit retain every legal timing.
     virtual bool PreferFetchHoldWhenCastUnaffected(const GameState&) const { return false; }
+
+    // LandTimingRuleLive -- the DUEL LAND TIMING MODEL (USER 2026-12-05: "play the land or crack the fetch at the
+    // earliest legal time prior to when we need it"; DuelLandTimingFold in TurnSolver.cpp). A RESTRICTION of the plan
+    // list, never a pick: a plan that pays a shock's 2 life, cracks a fetch, or plays a hand shock tapped in a main
+    // that is not the last, is dropped exactly when a twin plan that does NOT (the tapped entry, the held fetch, the
+    // same casts with the land kept for main 2) makes the same actions -- so the land enters the way the line needs,
+    // as late as legal. The land drop itself (which land, or none) stays searched. Default: on a duel side only.
+    virtual bool LandTimingRuleLive(const GameState&) const { return duelhook::t_land_life; }
 
     // CanAutoFireAltPayload -- auto-fire safe alt payload: per-card predicate (the engine keeps the
     // deterministic re-scan loop; only the "is this free payload safe to fire" decision

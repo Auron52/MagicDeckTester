@@ -46,8 +46,9 @@ struct SideConfig
     // RACE-AWARE LOOKAHEAD (plan 6.1; DuelChannel.h LookaheadOpponentCombat): the projected opponent attacks inside this
     // side's lookahead. Default off (an opponent model: measured before adoption).
     bool race = false;
-    // LAND LIFE (USER 2026-12-04 ruling 2d; core/DuelHooks.h t_land_life): fetch targets and shock pay are searched.
-    // Default ON (it only adds options); "land_life": "rule" restores the goldfish's top-1 fetch and always-pay.
+    // LAND LIFE (USER 2026-12-04 ruling 2d, 2026-12-05 timing model; core/DuelHooks.h t_land_life): fetch targets per
+    // fetch_mode, shock entry and fetch crack timing by the line (DuelLandTimingFold), unneeded fetches cracked at the end
+    // of the opponent's turn. Default ON; "land_life": "rule" restores the goldfish's top-1 fetch and always-pay.
     bool land_life = true;
     // FETCH TARGETS (core/DuelHooks.h t_fetch_mode; manifest "fetch": "searched" (0, default) | "top1" (1) | "basic" (2)).
     int fetch_mode = 0;
@@ -133,7 +134,8 @@ struct DuelResult
         long long dev_cpu_us = 0, dev_added = 0, dev_alt_used = 0;
         int pitch_n = 0, pitch_ties = 0;
         std::string lands;              // diagnostic: own turns' land entries (Side::lands in DuelRunner.cpp)
-        int shk_kept = 0, shk_ref = 0;  // line-decided shock pays kept / refunded at the real end step
+        int xc = 0, xc_hold = 0;        // end-of-opponent's-turn fetch cracks / searches that held on
+        long long xc_cpu_us = 0;        // their search CPU (SearchFetchCrack)
     };
     SideCost a_cost, b_cost;
 };
