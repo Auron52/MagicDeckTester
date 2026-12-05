@@ -193,31 +193,43 @@ std::vector<int> SearchFov(const GameState& s, const CardDefinition& cycled, std
 // targets (pairs first, then singles; identical permanents folded), each scored by the SAME scorer. Ties go to the
 // earlier candidate, so a cast must strictly beat passing.
 //
-// THE SCORE (FovScore): what the active side's board lost, valued by playing it forward. The candidate's targets are
-// destroyed on a copy (the real owner op: dies triggers fire), the window's own continuation runs (the cycle's walk;
-// the combat with the searched Wave and blocks), the active side's hidden zones are determinised (public information
-// only; one seed for every candidate of a window: common random numbers), and the scorer plays the active side
-// forward -- in the duel, the rest of its turn and its next kFovTurns turns by a copy of its own engine
-// (DuelRunner FovForecast, the development forecast's method), the responder passive -- then reads DefenderLeaf from
-// the responder's side. An engine piece (Unpredictable Cyclone, Aether Vial, Manabarbs) or a land is therefore worth
-// exactly what its absence changes in the active side's next turns: no card is weighted by hand.
+// THE SCORE (FovScore): the WHOLE position after the candidate, valued by playing it forward -- both sides, the
+// responder's hand and resources included (duel-fov-audit.md section 7.2). The candidate's targets are destroyed on a
+// copy (the real owner op: dies triggers fire), the window's own continuation runs (the cycle's walk; the combat with
+// the searched Wave and blocks), the active side's hidden zones are determinised (public information only; one seed
+// for every candidate of a window: common random numbers), and the scorer plays the position forward. In the duel
+// (DuelRunner FovForecast): the rest of the active side's turn by a copy of its engine; then the responder pays for the
+// candidate exactly as it will after the turn (the Force to the graveyard; its mana, or the pitched card chosen by the
+// same searched pitch, SearchPitch) on a copy of its own state; then the responder's next kFovTurns turns by a copy of
+// its own engine, with the active side's turn between them, the two states exchanged through the real channel
+// (Snapshot / Project / Diff / Apply). Read from the responder's state at the end with the evaluation the duel's
+// searched pitch uses (SearchPitch): alive, won (earlier better), DefenderLeaf from the responder's side, then the
+// resources key when pitch_res is on. So the Force and the pitched card cost exactly what holding them would have
+// been worth to the responder's own next turns, and an engine piece (Unpredictable Cyclone, Aether Vial, Manabarbs)
+// or a land is worth what its absence changes in the active side's turn between: no card is weighted by hand.
+// FovScoreOf (the zero-turn leaf, unit tests) reads the active side's state only: outcome and DefenderLeaf.
 struct FovScore
 {
-    int outcome = 1;   // 0 the responder lost in the forecast, 1 neither, 2 the active side lost
-    LeafScore leaf;    // DefenderLeaf from the responder's side at the forecast's end
+    int outcome = 1;      // 0 the responder lost in the forecast, 1 neither, 2 the active side lost
+    int won = 0;          // the responder won: plies of the forecast left when it did (earlier = larger); else 0
+    LeafScore leaf;       // DefenderLeaf from the responder's side at the forecast's end
+    long long res = 0;    // SearchPitch's resources key (pitch_res; 0 when off)
     bool operator<(const FovScore& o) const
     {
         if (outcome != o.outcome) { return outcome < o.outcome; }
-        return leaf < o.leaf;
+        if (won != o.won) { return won < o.won; }
+        if (leaf < o.leaf || o.leaf < leaf) { return leaf < o.leaf; }
+        return res < o.res;
     }
 };
 // The score of a finished forecast state (`s` = the active side's state, the responder = player 1).
 FovScore FovScoreOf(const GameState& s);
 // A scorer: `probe` = the active side's state after the candidate and the window's continuation (hidden zones
-// already determinised); `resume` = where the active side's current turn resumes (GameEngine::ResumeAt as int).
-using FovScorer = std::function<FovScore(GameState& probe, int resume)>;
+// already determinised); `resume` = where the active side's current turn resumes (GameEngine::ResumeAt as int);
+// `cast` = the candidate casts the Force (false: pass), so the scorer charges the responder its cost.
+using FovScorer = std::function<FovScore(GameState& probe, int resume, bool cast)>;
 // The zero-turn scorer: FovScoreOf(probe) at once (unit tests; a caller without an engine to forecast with).
-FovScore FovLeafScore(GameState& probe, int resume);
+FovScore FovLeafScore(GameState& probe, int resume, bool cast);
 // The legal targets of the responder's Force of Vigor on the active side's battlefield, IDENTITY-FOLDED into classes
 // (CastTriggerTargetFoldKey: same characteristics, tapped / sick state, counters, attachments; attackers never fold
 // with non-attackers): each class lists the card numbers of interchangeable permanents. A target is an artifact or an
@@ -226,23 +238,30 @@ FovScore FovLeafScore(GameState& probe, int resume);
 // Evening provider's rule for the own-turn cast).
 std::vector<std::vector<int>> FovTargetClasses(const GameState& s, bool every_permanent_enchantment,
                                                const std::vector<int>& attackers);
-// The forecast length: the active side's turns played after the current one.
+// The forecast length: the responder's turns played after the active side's current one (the active side's turn
+// between them is played too) -- SearchPitch's horizon (kPitchTurns), so the two searched decisions read the same.
 constexpr int kFovTurns = 2;
 // FINITE-BUDGET PRICE of the pair candidates (a budget re-pricing, never a refusal at unlimited budget): with
 // `unlimited` every pair is scored; otherwise pass and every single are scored first and a pair is admitted only when
 // both its classes are among the kFovPairTop best singles (ties: canonical order). The precedent is SearchWaveBlocks'
 // kWaveSubsetCap.
 constexpr int kFovPairTop = 4;
+// The number of candidates SearchFovTargets may score for `classes` (pass, the singles, the pairs it admits).
+int FovCandidateBound(const std::vector<std::vector<int>>& classes, int max_targets, bool unlimited);
 struct FovSearchResult
 {
     std::vector<std::vector<int>> cands;   // [0] = pass, then pairs, then singles (card numbers)
     int best = 0;                          // index into cands
     int scored = 0;                        // candidates scored
+    int folded = 0;                        // of those, scored by the identity fold (SearchFovTargets) without a forecast
     FovScore best_score;
     FovScore pass_score;
 };
 // The shared window search. `cont(probe, i)` runs the window's continuation on candidate i's probe (targets already
 // destroyed) and returns the resume point; the probe's hidden zones are then determinised with `seed` and `score`d.
+// IDENTITY FOLD (sound): `score` must be a deterministic function of (probe, resume, cast); a candidate whose probe
+// equals an earlier candidate's (boardid::BoardsEqual, the complete state equality) with the same resume point and
+// the same cast flag takes that candidate's score without being scored again (FovSearchResult::folded).
 FovSearchResult SearchFovTargets(const GameState& s, const std::vector<std::vector<int>>& classes, int max_targets,
                                  bool unlimited, std::uint64_t seed,
                                  const std::function<int(GameState& probe, std::size_t cand)>& cont,
