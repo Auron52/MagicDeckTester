@@ -22,16 +22,14 @@ Quotas of what to KEEP, counted net of our battlefield; only the overflow is she
 |---|---|---|---|
 | MANA: lands | every land except Eye of Ugin | next two turns' drops = 2 + 1 per Exploration in play | a blue source (Breeding Pool, a fetch that finds an Island) while a live Kruphix is in hand and no blue source is ours; then Forest / Boseiju > Breeding Pool > Misty Rainforest > Simic Growth Chamber > Myriad Landscape |
 | MANA: ramp | Search for Tomorrow, Nature's Lore (land_search_on_resolve), Exploration | all while lands in play < 7, else 0 | -- |
-| THREAT | Emrakul, Kozilek, Ulamog, Eye of Ugin (live: none of ours in play) | 1 | Emrakul > Kozilek > Ulamog > Eye |
-| UNTAPPER | Awakening, Wilderness Reclamation | all | -- |
+| THREAT | Emrakul, Kozilek, Ulamog, Eye of Ugin (live: none of ours in play) | 1 | Emrakul > Eye > Kozilek > Ulamog (1a) |
+| UNTAPPER | Awakening, Wilderness Reclamation | 2 net of ours in play (1a) | Awakening > Reclamation (1a) |
 | KEEPER | Omnath, Kruphix, Horizon Stone | 1 if none of ours in play, else 0 | Omnath > Kruphix > Horizon Stone |
 | DEAD | a 2nd non-Eldrazi legend (Eye / Kruphix / Omnath / Boseiju) with one ours or an earlier copy in hand | 0 | -- |
 
-Shed order (first to go): DEAD > unclassified > extra Emrakul copies > lands beyond quota (worst first) > ramp beyond
-quota > extra keepers > an unkept Ulamog > an unkept live Eye > an unkept Kozilek > then the quota cards: ramp > lands
-beyond the first > the keeper > the threat > the first land > untappers last. Ties: the later hand copy first.
+Shed order: see 1a (the amended order is the only one since 2026-12-05). Ties: the later hand copy first.
 
-Agent readings the USER may amend: the unkept Eye between Ulamog and Kozilek; the order inside the quota cards;
+Agent readings the USER may amend: the order inside the quota cards;
 Omnath as the preferred keeper; a 2nd Emrakul / Kozilek is not dead (recasting is the extra-turn loop).
 
 Mechanism: the full ranking goes through `CleanupDiscardRankingWithOrder` (staged / required-piece protections stay
@@ -40,7 +38,10 @@ precedent (`MTG_DISCARD_NODE`; `CleanupDiscardSearchWidth` stays 1), so the buck
 search plays the lines they make. Re-asked after each shed (a shed Kruphix moves the blue-source rule). Human play
 unchanged.
 
-### 1a. The USER's amendment (2026-12-05) -- `MTG_KEEPMANA_BUCKETS_AMEND` (heurarm, DEFAULT OFF pending sign-off)
+### 1a. The USER's amendment (2026-12-05) -- the only path (the lever `MTG_KEEPMANA_BUCKETS_AMEND` is DELETED)
+
+The USER gave these rules, so they are the ruled policy, not a lever: the parent made them the only path on 2026-12-05
+("delete, don't lever"; the old order and its heurarm slot are gone). The A/B below is the evidence it costs nothing.
 
 USER, verbatim: *"I would keep a singletone Eye over quite a few things. It can even help with mana, so it should fill
 that bucket when we are doing okay on mana, but it probably should not be prioritized over a singleton Emrakul. We only
@@ -56,10 +57,10 @@ Encoded (the rule text is at the definition in `DecisionProviders.cpp`):
   of it >= 5; never ahead of the Kruphix blue source), otherwise it is a threat candidate only;
 - untapper quota 2 net of the untappers we control, Awakening kept before Wilderness Reclamation;
 - Myriad Landscape first among lands (after the blue rule) below 5 lands OR while untappers are short (in play + in
-  hand < 2); last only at 5+ lands with the untapper quota filled (the 5 is the parent's default, put to the USER);
+  hand < 2); last only at 5+ lands with the untapper quota filled;
 - shed: dead > unclassified > extra Emrakul > lands / ramp / untappers / keepers beyond their quotas > an unkept
   Ulamog > Kozilek > Eye > the quota cards (ramp > lands past the first > keeper > threat > first land > untappers).
-Unit cases: five `Keep Mana bucket amendment:` test cases in `test_keep_mana_provider.cpp`, one per rule plus the slot.
+Unit cases: four `Keep Mana bucket amendment:` test cases in `test_keep_mana_provider.cpp`, one per rule.
 
 Held-out A/B (`build/scratch/kmm2/bk/`, binary 6643fe5ca, one pooled batch, 200 g/shape, d3 b10 s87001 / d5 b20
 s88001 / 2HG d5 b20 s89001, m2 levers off), new vs old buckets:
@@ -78,8 +79,10 @@ moved one game's units by 0.1%); read it as "small, not shown to be zero".
 ## 2. The main-2 Eldrazi deferral -- `MTG_KEEPMANA_M2_DEFER` (A) / `MTG_KEEPMANA_M2_DEFER_OMNATH` (B), DEFAULT OFF
 
 **Superseded in shape by `docs/design/keepmana-m2-defer.md`** (one plan, deferred actions timed after combat; the
-untapper lever; the split-tap bank rule; the five-arm A/B and its d8 b0 attribution). The text below is the
-2026-12-04 design.
+untapper lever; the split-tap bank rule; the five-arm A/B and its d8 b0 attribution). **Since 2026-12-05 (m2 #4) B+U
+is the DEFAULT**: one lever `MTG_KEEPMANA_M2_DEFER_OMNATH`, DEFAULT ON (Omnath turns; Eldrazi, Eye tutor and
+untappers after combat); variant A and the separate untapper lever are deleted (keepmana-m2-defer.md section 6). The
+text below is the 2026-12-04 design.
 
 - **Main 1** (`CollectedActionAllowed`): on a deferral turn no Eldrazi hand cast and no Eye of Ugin {7},{T} tutor.
   A = every turn; B = only while an Omnath of ours can attack this turn (summoning sickness only, so the answer is the

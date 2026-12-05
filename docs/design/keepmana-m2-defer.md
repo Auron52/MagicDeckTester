@@ -6,6 +6,15 @@ end) in `src/ai/TurnSolver.cpp`; the executor twin in `AIEngine::TakeTurn`; `Kee
 `src/ai/DecisionProviders.cpp`; `PreCombatHoldSplitTapLands` in `src/ai/ManaPayment.cpp`; unit cases in
 `test/unit/test_keep_mana_provider.cpp`. Supersedes the shape in `keepmana-provider.md` section 2.
 
+**STATUS (2026-12-05, m2 #4): B+U is the DEFAULT.** One lever, `MTG_KEEPMANA_M2_DEFER_OMNATH` (heurarm of the same
+name), DEFAULT ON, `=0` -> single-main play: on turns an Omnath of ours can attack, the plan's Eldrazi casts, the Eye
+tutor and the untappers go after combat. Variant A (`MTG_KEEPMANA_M2_DEFER`, every turn) and the separate untapper
+lever (`MTG_KEEPMANA_M2_DEFER_UNTAP`) are DELETED: the USER, of A vs B, *"Either are fine, but I think we should
+include the untappers and eldrazi there whenever we do main 2."* -- the data picked B+U (section 5). Two defects found
+on the way are fixed (section 6): the split-tap rule wasted the Chamber's {U} when the tail could be paid either way,
+and the executor's tail re-entry stamp leaked across games (the "cross-job cache leak"). Sections 2-5 are the history
+that led here; where they say "variant" / "default OFF", read section 6.
+
 USER rulings, verbatim:
 - 2026-12-04: *"We could try just putting the Eldrazi and Eldrazi search in main 2 all of the time or exactly when
   Omnath might need it, but I guess even that has some potential issue with Omnath + Simic Growth Chamber. Still
@@ -127,8 +136,9 @@ coming (the USER's ruling replaces the old pure-{G}-only rule there) -- except a
   (`HumanPlayActive`), or THIS turn's tail (`GameState::m2_tail`) -- AND it would offer an action payable with the land
   held and not with it banked. The pools compared are the post-combat ones (untapped sources plus the retained pool,
   of which only {G} survives under Omnath alone), once with the split-tap lands banked, once held. The action: for a
-  tail, its actions in order (held iff holding pays a longer prefix; costs are the plan's own `Action::cost`); for a
-  real / human main 2, any non-land hand card at its effective cost.
+  tail, its actions in order (held iff holding pays a longer prefix -- or, since m2 #4 (section 6.1), the same prefix
+  with more {G} left over, i.e. the tail spends the land's {U}; costs are the plan's own `Action::cost`); for a real /
+  human main 2, any non-land hand card at its effective cost.
 
 Otherwise it banks as before. Holding is a HEURISTIC restriction the USER ruled (it gives up +1 Omnath power for the
 post-combat mana), not a dominance; the bank fold's comment says so. One function, read by both worlds' pre-combat
@@ -181,6 +191,8 @@ context, or clear it on a job change; until then a pooled arm comparison carries
 
 ### Slower games at `--depth 8 --budget-ms 0` (CLAUDE.md adoption bar: every slower game must recover)
 
+(Binary 7a827ac9e / 6643fe5ca. Every B+U row below is re-run on the fixed binary in section 6: all recover.)
+
 Each A+U / B+U slower game, replayed at d8 b0 on all three arms (pooled, `build/scratch/kmm2/bk/`; logs for the
 unrecovered B+U games in `build/scratch/kmm2/r8log/`). Win turn base / A+U / B+U (budgeted -> d8 b0):
 
@@ -202,3 +214,60 @@ unrecovered B+U games in `build/scratch/kmm2/r8log/`). Win turn base / A+U / B+U
 Neither candidate meets the bar yet: B+U leaves 4 unrecovered (gi11, gi148: kept hand; gi14: a post-combat Myriad
 crack on a non-deferral turn; gi100: land choice), A+U 5 (gi11, gi148, gi133, d5 gi74, gi100). The two kept-hand games are
 the mulligan's playout bottoming seeing the lever's play, not an in-game loss.
+
+## 6. m2 #4 (2026-12-05): the two root causes, their fixes, and the adoption
+
+### 6.1 d5 gi100 (seed 85101): the split-tap rule wasted the Chamber's {U} -- FIXED
+
+T4, board Breeding Pool x2 + Simic Growth Chamber + Omnath (can attack), hand Breeding Pool / Myriad Landscape /
+Awakening / Emrakul. Base casts Awakening in main 1 (the Chamber's {U} pays a generic) and keeps one {G}, which with
+Awakening's opponent-upkeep untap makes the T5 Emrakul. Under B+U, Pool + Awakening-in-the-tail banked the Chamber
+(the tail is payable either way, so the old rule -- "hold iff holding pays a LONGER prefix of the tail" -- banked): its
+{G} pumped Omnath and the tail ate it, the {U} emptied, and the line ended a mana short (`MTG_FSW_TRACE` at T4: the
+Pool line scored tail=9, i.e. no T5 Emrakul; the search then took Myriad tapped, which holds the Chamber because there
+the held Chamber IS needed). Scored as played (one function, both worlds), so not a scoring defect: the bank rule's
+encoding missed "we need the mana for later" when the tail can be paid either way.
+
+**Fix (`PreCombatHoldSplitTapLands`, ManaPayment.cpp):** when the same prefix of the tail pays held and banked, hold iff
+the held pool leaves more {G} after paying it (`green_left`: the largest k with `CanPay(prefix + k{G})`), i.e. the tail
+spends the land's non-{G} part. That is exactly single-main play's mana (its main-1 cast spends the {U} too), so with
+it the deferral loses nothing to the Chamber that single-main play keeps; it gives up the Chamber's +1 Omnath power,
+which is the USER's trade (*"If we need the mana for later and don't have lethal we should keep it up. Otherwise we can
+tap."*). Lethal still banks first. Unit case: `Keep Mana split-tap rule`, subcase "a tail payable either way".
+**For the USER:** this reads "the mana for later" as including the {G} the tail would otherwise eat (it carries to the
+next turn under Omnath); the parent takes that reading to the USER.
+
+### 6.2 d3 gi14 (seed 84015) and the cross-job leak: ONE defect, the executor's tail re-entry stamp -- FIXED
+
+`AIEngine::TakeTurn` opens main 2 "for the rest of THIS post-combat main once a tail ran here" through a static
+thread-local stamp (engine address, TurnSeq). Nothing cleared it, so it outlived its game: a later game on the same
+thread whose engine reused the address opened a main-2 solve at that TurnSeq with no tail pending.
+- **gi14** (no Omnath, never a deferral turn): the stale stamp (from the mulligan's bottom playouts on the thread)
+  opened the T6 main 2, whose search cracked Myriad Landscape; the shuffle changed every later draw. With the fix the
+  B+U game is byte-identical to base (digest 71f0ceb5dd74c895).
+- **The cross-job leak** (section 5): a base game after the same seed under the deferral paid an extra main-2 solve that
+  chose nothing -- same play, +200 units. Repro `build/scratch/kmm2/idchk/m2.json` (`--threads 1`): base g17 now spends
+  163,514 units after the A+U g17, exactly its isolated count.
+It was never a cache: no cache key needed the levers. **Fix:** the stamp is cleared by its engine's next main-1 call
+(every turn and every game starts there). Unit case: `Keep Mana main-2 deferral: the executor's tail re-entry stamp
+dies at the engine's next main 1` (the stamp still opens a re-entered main 2; after a main 1 it does not; a fresh
+engine never does).
+
+### 6.3 Every B+U slower game at `--depth 8 --budget-ms 0`, fixed binary (one pooled batch, `build/scratch/kmm2/r8b/`)
+
+| game | budgeted base / B+U (old) | d8 b0 base / B+U (fixed) | verdict |
+|---|---|---|---|
+| d3 gi11 | 5 / 6 | 5 / 5 | recovered |
+| d3 gi14 | 7 / unwon | 7 / 7 | recovered (identical to base) |
+| d3 gi148 | 5 / 6 | 5 / 5 | recovered |
+| d5 gi74 | 5 / 6 | 5 / 5 | recovered (identical to base) |
+| d5 gi100 | 5 / 6 | 5 / 5 | recovered |
+| d5 gi144 | 6 / 7 | 6 / 6 | recovered (identical to base) |
+| 2HG gi133 | 6 / 7 | 6 / 6 | recovered |
+| 2HG gi134 | 5 / 6 | 5 / 5 | recovered (identical to base) |
+
+**Kept-hand games (gi11, gi148), both readings:** natural mulligan under B+U -> 5 / 5; with the BASE arm's kept hand
+forced (`force_mulligan` "2:38,32" and "2:15,31") -> 5 / 5, and each forced B+U digest equals the natural one: on the
+fixed binary B+U keeps base's hand in both games. The old kept-hand difference went with the two fixes (the bottom
+playouts run the same executor and the same bank rule).
+
