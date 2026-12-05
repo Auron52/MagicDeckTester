@@ -106,5 +106,19 @@ stays offered; report units per arm vs base, goal at or below base; say what can
 
 ## STATUS (at handoff)
 - build2.DONE = 0: `mtg`, `mtg-analyze` AND `mtg-test` (incl. the new test file) all compile from aaa0df2c5.
-- chain.sh has STARTED (build passed): unit run -> A/B -> pre check; markers as listed above.
+- chain.sh ran the Keep Mana unit cases: **rc=1, 8 assertions failed** (`$S/unit_km.out`). I KILLED the chain and
+  the A/B it had just started (our own run, 1 s old); nothing is running. The pre check never ran.
+  Failures (fix these FIRST, before relaunching chain.sh -- it re-runs units, A/B, pre check):
+  1. `test/unit/test_keep_mana.cpp:224-233` ("...a main 2 keeps duals untapped"): the OLD pure-{G}-only rule's test.
+     Expected: the USER's ruling (Pool banks as {G} with a main 2 coming) replaces it -- rewrite the test to the new
+     rule (Pool banks; a split-tap land per PreCombatHoldSplitTapLands).
+  2. `test_keep_mana_provider.cpp:368-369` (split-tap SUBCASE "a tail Kozilek that needs the Chamber's second mana"):
+     the Chamber was BANKED, expected held. Debug PreCombatHoldSplitTapLands: check AvailableManaPool counts an
+     untapped Chamber as 2 ({G}+{U}), that the tail's Action::cost is {10}, and the (a) lethal probe
+     (ProjectedAttackDamage vs life 40).
+  3. `test_keep_mana_provider.cpp:445` (Emrakul loop, variant A): the SEARCH world (SimulateToEndForTest) now wins in
+     round 6, not 5 (the executor world line above it passed). A real defect signal in the rollout tail path --
+     suspects: the tail's Eye tutor -> found Emrakul cast continuation after combat; Emrakul's extra turn timing from a
+     post-combat apply; the bank/tail mana (10 floating colourless under Kruphix). Repro with that test alone
+     (`mtg-test -tc='*Emrakul loop*'`).
 - Nothing measured yet. No unit test run yet.
