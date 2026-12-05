@@ -3,7 +3,7 @@
 // RESPONDING side). The duel driver (src/duel/DuelRunner.cpp) installs these on the ACTIVE side's helper thread for its
 // real turn only; each hook checks that it is handed the installed REAL state (never a search, rollout or bottoming
 // copy). Null (one thread-local pointer compare) on every goldfish, control and mulligan thread. Kept apart from
-// DuelHooks.h, which SpellEffects.h includes, so only its two call sites see it.
+// DuelHooks.h, which SpellEffects.h includes, so only its call sites see it.
 #include <vector>
 
 struct GameState;
@@ -21,4 +21,9 @@ inline thread_local CombatRespFn t_combat_response = nullptr;
 // iff the active state changed (the executor drops its committed line).
 using CycleRespFn = bool (*)(GameState& s, const CardDefinition& cycled);
 inline thread_local CycleRespFn t_cycle_response = nullptr;
+// The active side's real END STEP, after its "at the beginning of the end step" triggers and before its cleanup
+// (GameEngine::RunTurnFrom): the other side may cast Force of Vigor (duel-fov-audit.md section 7). Returns true iff the
+// active state changed (the executor drops its committed line).
+using EndStepRespFn = bool (*)(GameState& s);
+inline thread_local EndStepRespFn t_end_step_response = nullptr;
 }  // namespace duelhook

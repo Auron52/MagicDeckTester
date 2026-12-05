@@ -331,6 +331,82 @@ struct SacChoice
 SacChoice SearchAnnihilator(const GameState& s, const std::vector<int>& atk_idx, int declared_n, int n,
                             const std::vector<std::vector<int>>& classes, const std::vector<std::pair<int, int>>& waves,
                             int wave_left, bool unlimited, const BlockPrune* prune);
+// ---- FORCE OF VIGOR WINDOWS ON THE ACTIVE SIDE'S TURN (duel-fov-audit.md section 7) -----------------------------
+// The responder (player 1 of the active side's state `s`) may cast Force of Vigor in three windows of the active
+// side's real turn: in response to a cycle Unpredictable Cyclone would replace (SearchFov), at the declare-attackers
+// step jointly with its Parallax Wave and its blocks (SearchFovCombat), and at the end step (SearchFovTargets with no
+// continuation). Every window is the same SEARCHED node: "pass" is candidate 0, then every set of up to two legal
+// targets (pairs first, then singles; identical permanents folded), each scored by the SAME scorer. Ties go to the
+// earlier candidate, so a cast must strictly beat passing.
+//
+// THE SCORE (FovScore): what the active side's board lost, valued by playing it forward. The candidate's targets are
+// destroyed on a copy (the real owner op: dies triggers fire), the window's own continuation runs (the cycle's walk;
+// the combat with the searched Wave and blocks), the active side's hidden zones are determinised (public information
+// only; one seed for every candidate of a window: common random numbers), and the scorer plays the active side
+// forward -- in the duel, the rest of its turn and its next kFovTurns turns by a copy of its own engine
+// (DuelRunner FovForecast, the development forecast's method), the responder passive -- then reads DefenderLeaf from
+// the responder's side. An engine piece (Unpredictable Cyclone, Aether Vial, Manabarbs) or a land is therefore worth
+// exactly what its absence changes in the active side's next turns: no card is weighted by hand.
+struct FovScore
+{
+    int outcome = 1;   // 0 the responder lost in the forecast, 1 neither, 2 the active side lost
+    LeafScore leaf;    // DefenderLeaf from the responder's side at the forecast's end
+    bool operator<(const FovScore& o) const
+    {
+        if (outcome != o.outcome) { return outcome < o.outcome; }
+        return leaf < o.leaf;
+    }
+};
+// The score of a finished forecast state (`s` = the active side's state, the responder = player 1).
+FovScore FovScoreOf(const GameState& s);
+// A scorer: `probe` = the active side's state after the candidate and the window's continuation (hidden zones
+// already determinised); `resume` = where the active side's current turn resumes (GameEngine::ResumeAt as int).
+using FovScorer = std::function<FovScore(GameState& probe, int resume)>;
+// The zero-turn scorer: FovScoreOf(probe) at once (unit tests; a caller without an engine to forecast with).
+FovScore FovLeafScore(GameState& probe, int resume);
+// The legal targets of the responder's Force of Vigor on the active side's battlefield, IDENTITY-FOLDED into classes
+// (CastTriggerTargetFoldKey: same characteristics, tapped / sick state, counters, attachments; attackers never fold
+// with non-attackers): each class lists the card numbers of interchangeable permanents. A target is an artifact or an
+// enchantment NOW (every permanent under the responder's Enchanted Evening, SearchFov's note) without hexproof or
+// shroud. Never the responder's own permanents (projections): destroying our own is never offered (the Enchanted
+// Evening provider's rule for the own-turn cast).
+std::vector<std::vector<int>> FovTargetClasses(const GameState& s, bool every_permanent_enchantment,
+                                               const std::vector<int>& attackers);
+// The forecast length: the active side's turns played after the current one.
+constexpr int kFovTurns = 2;
+// FINITE-BUDGET PRICE of the pair candidates (a budget re-pricing, never a refusal at unlimited budget): with
+// `unlimited` every pair is scored; otherwise pass and every single are scored first and a pair is admitted only when
+// both its classes are among the kFovPairTop best singles (ties: canonical order). The precedent is SearchWaveBlocks'
+// kWaveSubsetCap.
+constexpr int kFovPairTop = 4;
+struct FovSearchResult
+{
+    std::vector<std::vector<int>> cands;   // [0] = pass, then pairs, then singles (card numbers)
+    int best = 0;                          // index into cands
+    int scored = 0;                        // candidates scored
+    FovScore best_score;
+    FovScore pass_score;
+};
+// The shared window search. `cont(probe, i)` runs the window's continuation on candidate i's probe (targets already
+// destroyed) and returns the resume point; the probe's hidden zones are then determinised with `seed` and `score`d.
+FovSearchResult SearchFovTargets(const GameState& s, const std::vector<std::vector<int>>& classes, int max_targets,
+                                 bool unlimited, std::uint64_t seed,
+                                 const std::function<int(GameState& probe, std::size_t cand)>& cont,
+                                 const FovScorer& score);
+// The cycle window with a scorer (SearchFov = this with FovLeafScore).
+FovSearchResult SearchFovCycle(const GameState& s, const CardDefinition& cycled, std::uint64_t seed, int max_targets,
+                               bool every_permanent_enchantment, bool unlimited, const FovScorer& score);
+// The declare-attackers window: Force of Vigor searched JOINTLY with the Parallax Wave + blocks decision. For each
+// candidate target set T the attackers are rebuilt, the responder's existing combat decision is searched on that
+// board (SearchWaveBlocks with counters and searched blocks, else SearchBlocks; RulePlan / no blocks for those
+// modes) and the combat resolved with it; the forecast then scores the result. Returns T (empty = pass); the caller
+// re-runs the existing Wave / block decision on the real board after T, so a pass is the old window byte for byte.
+FovSearchResult SearchFovCombat(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
+                                int wave_left, Blocks mode, bool unlimited, const BlockPrune* prune,
+                                bool every_permanent_enchantment, std::uint64_t seed, const FovScorer& score);
+// The resume point of the active side's turn after a window at the current step (the cycle window: re-enter the
+// current main phase; a combat: main 2; the end step: cleanup). GameEngine::ResumeAt as int.
+int FovResumeAfter(const GameState& s);
 
 // ---- DEVELOPMENT FORECAST (spec 2.4; manifest "develop", DEFAULT OFF: an opponent model, like "race") ------------
 // The opponent's own play for its next few turns, on ONE seeded determinisation of its hidden zones (public

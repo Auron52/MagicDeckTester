@@ -156,6 +156,11 @@ struct DuelResult
         long long gd_cpu_us = 0;
         int extra_turns = 0, gifts = 0, returns = 0;   // extra turns taken (E11); gift / return messages sent (E1, E10)
         int milled = 0;                                 // cards milled / exiled from the top of the other's library (E8)
+        // Force of Vigor windows (duel-fov-audit.md section 7): windows searched, candidates scored, casts per window
+        // (0 a cycle, 1 declare attackers, 2 the end step), the forecasts' CPU.
+        int fov_windows = 0;
+        long long fov_scored = 0, fov_cpu_us = 0;
+        int fov_w[3] = { 0, 0, 0 };
     };
     SideCost a_cost, b_cost;
 };
