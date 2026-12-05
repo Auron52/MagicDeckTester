@@ -1,0 +1,465 @@
+{
+  "seed": 1, "game_index": 0, "win_turn": 6, "won": true,
+  "mulligan": { "count": 1, "bottom": [21] }, "karoo_float": 1, "fetch_activation": 1, "opponent_land_model": 1, "opponent_land_entry": 1, "free_turns": 1, "opponent_spawn_land": 1, "opponent_bounce_opening": 1, "opponent_shuffle_ordinal": 1, "fetch_on_play": 1, "combat_damage_steps": 1, "pain_defer": 1, "gsz_copy_id": 1, "spell_copy_id": 1, "cavern_type": 1, "magus_upkeep_prompt": 1,
+  "decisions": [
+    { "chosen": 0, "decision": {
+  "decision_index": 0,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 0,
+  "on_the_play": false,
+  "to_bottom": 0,
+  "hand": [{ "num": 23, "name": "Massacre Wurm" }, { "num": 9, "name": "Exquisite Blood" }, { "num": 30, "name": "Swamp" }, { "num": 59, "name": "Vito, Thorn of the Dusk Rose" }, { "num": 31, "name": "Swamp" }, { "num": 18, "name": "Hymn to Tourach" }, { "num": 25, "name": "Phyrexian Obliterator" }],
+  "ai_choice": 1,
+  "note": "reply 1 to KEEP this hand (then bottom 0 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 1, "decision": {
+  "decision_index": 1,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 1,
+  "on_the_play": false,
+  "to_bottom": 1,
+  "hand": [{ "num": 11, "name": "Geralf's Messenger" }, { "num": 35, "name": "Swamp" }, { "num": 38, "name": "Swamp" }, { "num": 31, "name": "Swamp" }, { "num": 39, "name": "Swamp" }, { "num": 21, "name": "Hymn to Tourach" }, { "num": 23, "name": "Massacre Wurm" }],
+  "ai_choice": 1,
+  "note": "reply 1 to KEEP this hand (then bottom 1 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 5, "decision": {
+  "decision_index": 2,
+  "type": "bottom",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "bottom_step": 0,
+  "bottom_total": 1,
+  "hand": [{ "num": 11, "name": "Geralf's Messenger", "win_optimal": true }, { "num": 35, "name": "Swamp", "win_optimal": true }, { "num": 38, "name": "Swamp", "win_optimal": true }, { "num": 31, "name": "Swamp", "win_optimal": true }, { "num": 39, "name": "Swamp", "win_optimal": true }, { "num": 21, "name": "Hymn to Tourach", "win_optimal": true }, { "num": 23, "name": "Massacre Wurm", "win_optimal": true }],
+  "ai_choice": { "index": 1, "num": 35, "name": "Swamp" },
+  "ai_set": [],
+  "note": "reply the hand INDEX (0-based) of the card to put on the bottom (step 1 of 1)"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 3,
+  "main_ordinal": 0,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 1, "card": "Swamp" }],
+  "events": [{ "turn": 0, "kind": "land", "text": "opponent plays Seraph Sanctuary" }, { "turn": 0, "kind": "lifegain", "text": "＋ opponent +1 life (Seraph Sanctuary)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [], "vial_counters": [], "hand": [{ "num": 11, "name": "Geralf's Messenger", "cost": "{B}{B}{B}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 23, "name": "Massacre Wurm", "cost": "{3}{B}{B}{B}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 35, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 38, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 31, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 39, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 47, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 53, "land_drops_left": 1 },
+  "opponent": { "life": 21, "battlefield": [{ "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 53, "hand_size": 6, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Swamp; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Swamp", "casts": [], "actions": [] },
+    { "index": 1, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 4,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Swamp", "idx": 1, "num": 35, "is_land": true, "taps": "B" }], "vial_counters": [], "hand": [{ "num": 11, "name": "Geralf's Messenger", "cost": "{B}{B}{B}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 23, "name": "Massacre Wurm", "cost": "{3}{B}{B}{B}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 38, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 31, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 39, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 47, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 53, "land_drops_left": 0 },
+  "opponent": { "life": 21, "battlefield": [{ "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 53, "hand_size": 6, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 5,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Swamp", "idx": 1, "num": 35, "is_land": true, "taps": "B" }], "vial_counters": [], "hand": [{ "num": 11, "name": "Geralf's Messenger", "cost": "{B}{B}{B}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 23, "name": "Massacre Wurm", "cost": "{3}{B}{B}{B}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 38, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 31, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 39, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 47, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 53, "land_drops_left": 0 },
+  "opponent": { "life": 21, "battlefield": [{ "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 53, "hand_size": 6, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 6, "decision": {
+  "decision_index": 6,
+  "main_ordinal": 1,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 2, "card": "Dark Ritual" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Swamp", "idx": 1, "num": 35, "is_land": true, "taps": "B" }], "vial_counters": [], "hand": [{ "num": 3, "name": "Dark Ritual", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }, { "num": 11, "name": "Geralf's Messenger", "cost": "{B}{B}{B}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 23, "name": "Massacre Wurm", "cost": "{3}{B}{B}{B}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 38, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 31, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 39, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 47, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 52, "land_drops_left": 1 },
+  "opponent": { "life": 21, "battlefield": [{ "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Swamp; cast: Dark Ritual, Geralf's Messenger", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Dark Ritual", "Geralf's Messenger"], "cast_order_canonical": ["Dark Ritual", "Geralf's Messenger"], "actions": [{ "card": "Dark Ritual" }, { "card": "Geralf's Messenger" }] },
+    { "index": 1, "summary": "land=Swamp; cast: Geralf's Messenger, Dark Ritual", "declared_order_payability": "known_drops", "land": "Swamp", "drops": ["Geralf's Messenger"], "casts": ["Geralf's Messenger", "Dark Ritual"], "cast_order_canonical": ["Geralf's Messenger", "Dark Ritual"], "actions": [{ "card": "Geralf's Messenger" }, { "card": "Dark Ritual" }] },
+    { "index": 2, "summary": "land=none; cast: Dark Ritual, Geralf's Messenger", "declared_order_payability": "not_verified", "land": null, "casts": ["Dark Ritual", "Geralf's Messenger"], "cast_order_canonical": ["Dark Ritual", "Geralf's Messenger"], "actions": [{ "card": "Dark Ritual" }, { "card": "Geralf's Messenger" }] },
+    { "index": 3, "summary": "land=none; cast: Geralf's Messenger, Dark Ritual", "declared_order_payability": "known_drops", "land": null, "drops": ["Geralf's Messenger"], "casts": ["Geralf's Messenger", "Dark Ritual"], "cast_order_canonical": ["Geralf's Messenger", "Dark Ritual"], "actions": [{ "card": "Geralf's Messenger" }, { "card": "Dark Ritual" }] },
+    { "index": 4, "summary": "land=Swamp; cast: Dark Ritual", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Dark Ritual"], "actions": [{ "card": "Dark Ritual" }] },
+    { "index": 5, "summary": "land=none; cast: Dark Ritual", "declared_order_payability": "not_verified", "land": null, "casts": ["Dark Ritual"], "actions": [{ "card": "Dark Ritual" }] },
+    { "index": 6, "summary": "land=Swamp; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Swamp", "casts": [], "actions": [] },
+    { "index": 7, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 7,
+  "main_ordinal": 2,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Swamp", "idx": 1, "num": 35, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 2, "num": 38, "is_land": true, "taps": "B" }], "vial_counters": [], "hand": [{ "num": 3, "name": "Dark Ritual", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }, { "num": 11, "name": "Geralf's Messenger", "cost": "{B}{B}{B}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 23, "name": "Massacre Wurm", "cost": "{3}{B}{B}{B}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 31, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 39, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 47, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 52, "land_drops_left": 0 },
+  "opponent": { "life": 21, "battlefield": [{ "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Dark Ritual, Geralf's Messenger", "declared_order_payability": "not_verified", "land": null, "casts": ["Dark Ritual", "Geralf's Messenger"], "cast_order_canonical": ["Dark Ritual", "Geralf's Messenger"], "actions": [{ "card": "Dark Ritual" }, { "card": "Geralf's Messenger" }] },
+    { "index": 1, "summary": "land=none; cast: Geralf's Messenger, Dark Ritual", "declared_order_payability": "known_drops", "land": null, "drops": ["Geralf's Messenger"], "casts": ["Geralf's Messenger", "Dark Ritual"], "cast_order_canonical": ["Geralf's Messenger", "Dark Ritual"], "actions": [{ "card": "Geralf's Messenger" }, { "card": "Dark Ritual" }] },
+    { "index": 2, "summary": "land=none; cast: Dark Ritual", "declared_order_payability": "not_verified", "land": null, "casts": ["Dark Ritual"], "actions": [{ "card": "Dark Ritual" }] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 8,
+  "main_ordinal": 3,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Swamp", "idx": 1, "num": 35, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 2, "num": 38, "is_land": true, "taps": "B" }], "vial_counters": [], "hand": [{ "num": 3, "name": "Dark Ritual", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }, { "num": 11, "name": "Geralf's Messenger", "cost": "{B}{B}{B}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 23, "name": "Massacre Wurm", "cost": "{3}{B}{B}{B}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 31, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 39, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 47, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 52, "land_drops_left": 0 },
+  "opponent": { "life": 21, "battlefield": [{ "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Dark Ritual, Geralf's Messenger", "declared_order_payability": "not_verified", "land": null, "casts": ["Dark Ritual", "Geralf's Messenger"], "cast_order_canonical": ["Dark Ritual", "Geralf's Messenger"], "actions": [{ "card": "Dark Ritual" }, { "card": "Geralf's Messenger" }] },
+    { "index": 1, "summary": "land=none; cast: Geralf's Messenger, Dark Ritual", "declared_order_payability": "known_drops", "land": null, "drops": ["Geralf's Messenger"], "casts": ["Geralf's Messenger", "Dark Ritual"], "cast_order_canonical": ["Geralf's Messenger", "Dark Ritual"], "actions": [{ "card": "Geralf's Messenger" }, { "card": "Dark Ritual" }] },
+    { "index": 2, "summary": "land=none; cast: Dark Ritual", "declared_order_payability": "not_verified", "land": null, "casts": ["Dark Ritual"], "actions": [{ "card": "Dark Ritual" }] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 8, "cast_order": ["**", "land=Swamp", "cast=Geralf's Messenger"], "decision": {
+  "decision_index": 9,
+  "main_ordinal": 4,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 3, "card": "Hymn to Tourach" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Swamp", "idx": 1, "num": 35, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 2, "num": 38, "is_land": true, "taps": "B" }], "vial_counters": [], "hand": [{ "num": 3, "name": "Dark Ritual", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }, { "num": 11, "name": "Geralf's Messenger", "cost": "{B}{B}{B}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 20, "name": "Hymn to Tourach", "cost": "{B}{B}", "mv": 2, "kind": "nonpermanent" }, { "num": 23, "name": "Massacre Wurm", "cost": "{3}{B}{B}{B}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 31, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 39, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 47, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 51, "land_drops_left": 1 },
+  "opponent": { "life": 21, "battlefield": [{ "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": ["Lightstall Inquisitor"] },
+  "plans": [
+    { "index": 0, "summary": "land=Swamp; cast: Dark Ritual, Geralf's Messenger, Hymn to Tourach", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Dark Ritual", "Geralf's Messenger", "Hymn to Tourach"], "cast_order_canonical": ["Dark Ritual", "Geralf's Messenger", "Hymn to Tourach"], "actions": [{ "card": "Dark Ritual" }, { "card": "Geralf's Messenger" }, { "card": "Hymn to Tourach" }] },
+    { "index": 1, "summary": "land=Swamp; cast: Dark Ritual, Hymn to Tourach, Geralf's Messenger", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Dark Ritual", "Hymn to Tourach", "Geralf's Messenger"], "cast_order_canonical": ["Dark Ritual", "Hymn to Tourach", "Geralf's Messenger"], "actions": [{ "card": "Dark Ritual" }, { "card": "Hymn to Tourach" }, { "card": "Geralf's Messenger" }] },
+    { "index": 2, "summary": "land=Swamp; cast: Geralf's Messenger, Dark Ritual, Hymn to Tourach", "declared_order_payability": "known_drops", "land": "Swamp", "drops": ["Dark Ritual", "Hymn to Tourach"], "casts": ["Geralf's Messenger", "Dark Ritual", "Hymn to Tourach"], "cast_order_canonical": ["Geralf's Messenger", "Dark Ritual", "Hymn to Tourach"], "actions": [{ "card": "Geralf's Messenger" }, { "card": "Dark Ritual" }, { "card": "Hymn to Tourach" }] },
+    { "index": 3, "summary": "land=Swamp; cast: Hymn to Tourach, Dark Ritual, Geralf's Messenger", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Hymn to Tourach", "Dark Ritual", "Geralf's Messenger"], "cast_order_canonical": ["Hymn to Tourach", "Dark Ritual", "Geralf's Messenger"], "actions": [{ "card": "Hymn to Tourach" }, { "card": "Dark Ritual" }, { "card": "Geralf's Messenger" }] },
+    { "index": 4, "summary": "land=Swamp; cast: Dark Ritual, Geralf's Messenger", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Dark Ritual", "Geralf's Messenger"], "cast_order_canonical": ["Dark Ritual", "Geralf's Messenger"], "actions": [{ "card": "Dark Ritual" }, { "card": "Geralf's Messenger" }] },
+    { "index": 5, "summary": "land=Swamp; cast: Geralf's Messenger, Dark Ritual", "declared_order_payability": "known_drops", "land": "Swamp", "drops": ["Dark Ritual"], "casts": ["Geralf's Messenger", "Dark Ritual"], "cast_order_canonical": ["Geralf's Messenger", "Dark Ritual"], "actions": [{ "card": "Geralf's Messenger" }, { "card": "Dark Ritual" }] },
+    { "index": 6, "summary": "land=none; cast: Dark Ritual, Geralf's Messenger", "declared_order_payability": "not_verified", "land": null, "casts": ["Dark Ritual", "Geralf's Messenger"], "cast_order_canonical": ["Dark Ritual", "Geralf's Messenger"], "actions": [{ "card": "Dark Ritual" }, { "card": "Geralf's Messenger" }] },
+    { "index": 7, "summary": "land=none; cast: Geralf's Messenger, Dark Ritual", "declared_order_payability": "known_drops", "land": null, "drops": ["Geralf's Messenger"], "casts": ["Geralf's Messenger", "Dark Ritual"], "cast_order_canonical": ["Geralf's Messenger", "Dark Ritual"], "actions": [{ "card": "Geralf's Messenger" }, { "card": "Dark Ritual" }] },
+    { "index": 8, "summary": "land=Swamp; cast: Geralf's Messenger", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Geralf's Messenger"], "actions": [{ "card": "Geralf's Messenger" }] },
+    { "index": 9, "summary": "land=Swamp; cast: Dark Ritual, Hymn to Tourach", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Dark Ritual", "Hymn to Tourach"], "cast_order_canonical": ["Dark Ritual", "Hymn to Tourach"], "actions": [{ "card": "Dark Ritual" }, { "card": "Hymn to Tourach" }] },
+    { "index": 10, "summary": "land=Swamp; cast: Hymn to Tourach, Dark Ritual", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Hymn to Tourach", "Dark Ritual"], "cast_order_canonical": ["Hymn to Tourach", "Dark Ritual"], "actions": [{ "card": "Hymn to Tourach" }, { "card": "Dark Ritual" }] },
+    { "index": 11, "summary": "land=none; cast: Dark Ritual, Hymn to Tourach", "declared_order_payability": "not_verified", "land": null, "casts": ["Dark Ritual", "Hymn to Tourach"], "cast_order_canonical": ["Dark Ritual", "Hymn to Tourach"], "actions": [{ "card": "Dark Ritual" }, { "card": "Hymn to Tourach" }] },
+    { "index": 12, "summary": "land=none; cast: Hymn to Tourach, Dark Ritual", "declared_order_payability": "known_drops", "land": null, "drops": ["Dark Ritual"], "casts": ["Hymn to Tourach", "Dark Ritual"], "cast_order_canonical": ["Hymn to Tourach", "Dark Ritual"], "actions": [{ "card": "Hymn to Tourach" }, { "card": "Dark Ritual" }] },
+    { "index": 13, "summary": "land=Swamp; cast: Dark Ritual", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Dark Ritual"], "actions": [{ "card": "Dark Ritual" }] },
+    { "index": 14, "summary": "land=Swamp; cast: Hymn to Tourach", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Hymn to Tourach"], "actions": [{ "card": "Hymn to Tourach" }] },
+    { "index": 15, "summary": "land=none; cast: Dark Ritual", "declared_order_payability": "not_verified", "land": null, "casts": ["Dark Ritual"], "actions": [{ "card": "Dark Ritual" }] },
+    { "index": 16, "summary": "land=none; cast: Hymn to Tourach", "declared_order_payability": "not_verified", "land": null, "casts": ["Hymn to Tourach"], "actions": [{ "card": "Hymn to Tourach" }] },
+    { "index": 17, "summary": "land=Swamp; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Swamp", "casts": [], "actions": [] },
+    { "index": 18, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 10,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 3, "kind": "lifeloss", "text": "Geralf's Messenger: target opponent loses 2 life (21 -> 19)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Geralf's Messenger", "idx": 4, "num": 11, "tapped": true, "sick": true, "is_land": false, "power": 3, "toughness": 2 }, { "name": "Swamp", "idx": 1, "num": 35, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 2, "num": 38, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 3, "num": 31, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 3, "name": "Dark Ritual", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }, { "num": 20, "name": "Hymn to Tourach", "cost": "{B}{B}", "mv": 2, "kind": "nonpermanent" }, { "num": 23, "name": "Massacre Wurm", "cost": "{3}{B}{B}{B}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 39, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 47, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 51, "land_drops_left": 0 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": ["Lightstall Inquisitor"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 11,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Geralf's Messenger", "idx": 4, "num": 11, "tapped": true, "sick": true, "is_land": false, "power": 3, "toughness": 2 }, { "name": "Swamp", "idx": 1, "num": 35, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 2, "num": 38, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 3, "num": 31, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 3, "name": "Dark Ritual", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }, { "num": 20, "name": "Hymn to Tourach", "cost": "{B}{B}", "mv": 2, "kind": "nonpermanent" }, { "num": 23, "name": "Massacre Wurm", "cost": "{3}{B}{B}{B}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 39, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 47, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 51, "land_drops_left": 0 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": ["Lightstall Inquisitor"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "cast_order": ["**", "land=Swamp", "cast=Dark Ritual", "cast=Massacre Wurm"], "decision": {
+  "decision_index": 12,
+  "main_ordinal": 5,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 4, "card": "Tourach, Dread Cantor" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Geralf's Messenger", "idx": 4, "num": 11, "is_land": false, "power": 3, "toughness": 2 }, { "name": "Swamp", "idx": 1, "num": 35, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 2, "num": 38, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 3, "num": 31, "is_land": true, "taps": "B" }], "vial_counters": [], "hand": [{ "num": 3, "name": "Dark Ritual", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }, { "num": 20, "name": "Hymn to Tourach", "cost": "{B}{B}", "mv": 2, "kind": "nonpermanent" }, { "num": 23, "name": "Massacre Wurm", "cost": "{3}{B}{B}{B}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 39, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 47, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 56, "name": "Tourach, Dread Cantor", "cost": "{1}{B}", "mv": 2, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 50, "land_drops_left": 1 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": ["Lightstall Inquisitor", "Swords to Plowshares"] },
+  "plans": [
+    { "index": 0, "summary": "land=Swamp; cast: Dark Ritual, Massacre Wurm", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Dark Ritual", "Massacre Wurm"], "cast_order_canonical": ["Dark Ritual", "Massacre Wurm"], "actions": [{ "card": "Dark Ritual" }, { "card": "Massacre Wurm" }] },
+    { "index": 1, "summary": "land=Swamp; cast: Massacre Wurm, Dark Ritual", "declared_order_payability": "known_drops", "land": "Swamp", "drops": ["Massacre Wurm"], "casts": ["Massacre Wurm", "Dark Ritual"], "cast_order_canonical": ["Massacre Wurm", "Dark Ritual"], "actions": [{ "card": "Massacre Wurm" }, { "card": "Dark Ritual" }] },
+    { "index": 2, "summary": "land=Swamp; cast: Dark Ritual, Hymn to Tourach, Tourach, Dread Cantor (kicked)", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Dark Ritual", "Hymn to Tourach", "Tourach, Dread Cantor"], "cast_order_canonical": ["Dark Ritual", "Hymn to Tourach", "Tourach, Dread Cantor"], "actions": [{ "card": "Dark Ritual" }, { "card": "Hymn to Tourach" }, { "card": "Tourach, Dread Cantor", "kicked": true, "verb": "kick", "kicked_cost_mv": 2 }] },
+    { "index": 3, "summary": "land=Swamp; cast: Dark Ritual, Tourach, Dread Cantor (kicked), Hymn to Tourach", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Dark Ritual", "Tourach, Dread Cantor", "Hymn to Tourach"], "cast_order_canonical": ["Dark Ritual", "Tourach, Dread Cantor", "Hymn to Tourach"], "actions": [{ "card": "Dark Ritual" }, { "card": "Tourach, Dread Cantor", "kicked": true, "verb": "kick", "kicked_cost_mv": 2 }, { "card": "Hymn to Tourach" }] },
+    { "index": 4, "summary": "land=Swamp; cast: Hymn to Tourach, Dark Ritual, Tourach, Dread Cantor (kicked)", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Hymn to Tourach", "Dark Ritual", "Tourach, Dread Cantor"], "cast_order_canonical": ["Hymn to Tourach", "Dark Ritual", "Tourach, Dread Cantor"], "actions": [{ "card": "Hymn to Tourach" }, { "card": "Dark Ritual" }, { "card": "Tourach, Dread Cantor", "kicked": true, "verb": "kick", "kicked_cost_mv": 2 }] },
+    { "index": 5, "summary": "land=Swamp; cast: Tourach, Dread Cantor (kicked), Dark Ritual, Hymn to Tourach", "declared_order_payability": "known_drops", "land": "Swamp", "drops": ["Dark Ritual", "Hymn to Tourach"], "casts": ["Tourach, Dread Cantor", "Dark Ritual", "Hymn to Tourach"], "cast_order_canonical": ["Tourach, Dread Cantor", "Dark Ritual", "Hymn to Tourach"], "actions": [{ "card": "Tourach, Dread Cantor", "kicked": true, "verb": "kick", "kicked_cost_mv": 2 }, { "card": "Dark Ritual" }, { "card": "Hymn to Tourach" }] },
+    { "index": 6, "summary": "land=Swamp; cast: Dark Ritual, Tourach, Dread Cantor (kicked)", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Dark Ritual", "Tourach, Dread Cantor"], "cast_order_canonical": ["Dark Ritual", "Tourach, Dread Cantor"], "actions": [{ "card": "Dark Ritual" }, { "card": "Tourach, Dread Cantor", "kicked": true, "verb": "kick", "kicked_cost_mv": 2 }] },
+    { "index": 7, "summary": "land=Swamp; cast: Tourach, Dread Cantor (kicked), Dark Ritual", "declared_order_payability": "known_drops", "land": "Swamp", "drops": ["Dark Ritual"], "casts": ["Tourach, Dread Cantor", "Dark Ritual"], "cast_order_canonical": ["Tourach, Dread Cantor", "Dark Ritual"], "actions": [{ "card": "Tourach, Dread Cantor", "kicked": true, "verb": "kick", "kicked_cost_mv": 2 }, { "card": "Dark Ritual" }] },
+    { "index": 8, "summary": "land=none; cast: Dark Ritual, Tourach, Dread Cantor (kicked)", "declared_order_payability": "not_verified", "land": null, "casts": ["Dark Ritual", "Tourach, Dread Cantor"], "cast_order_canonical": ["Dark Ritual", "Tourach, Dread Cantor"], "actions": [{ "card": "Dark Ritual" }, { "card": "Tourach, Dread Cantor", "kicked": true, "verb": "kick", "kicked_cost_mv": 2 }] },
+    { "index": 9, "summary": "land=none; cast: Tourach, Dread Cantor (kicked), Dark Ritual", "declared_order_payability": "known_drops", "land": null, "drops": ["Tourach, Dread Cantor"], "casts": ["Tourach, Dread Cantor", "Dark Ritual"], "cast_order_canonical": ["Tourach, Dread Cantor", "Dark Ritual"], "actions": [{ "card": "Tourach, Dread Cantor", "kicked": true, "verb": "kick", "kicked_cost_mv": 2 }, { "card": "Dark Ritual" }] },
+    { "index": 10, "summary": "land=Swamp; cast: Tourach, Dread Cantor (kicked)", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Tourach, Dread Cantor"], "actions": [{ "card": "Tourach, Dread Cantor", "kicked": true, "verb": "kick", "kicked_cost_mv": 2 }] },
+    { "index": 11, "summary": "land=Swamp; cast: Dark Ritual, Hymn to Tourach, Tourach, Dread Cantor", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Dark Ritual", "Hymn to Tourach", "Tourach, Dread Cantor"], "cast_order_canonical": ["Dark Ritual", "Hymn to Tourach", "Tourach, Dread Cantor"], "actions": [{ "card": "Dark Ritual" }, { "card": "Hymn to Tourach" }, { "card": "Tourach, Dread Cantor" }] },
+    { "index": 12, "summary": "land=Swamp; cast: Dark Ritual, Tourach, Dread Cantor, Hymn to Tourach", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Dark Ritual", "Tourach, Dread Cantor", "Hymn to Tourach"], "cast_order_canonical": ["Dark Ritual", "Tourach, Dread Cantor", "Hymn to Tourach"], "actions": [{ "card": "Dark Ritual" }, { "card": "Tourach, Dread Cantor" }, { "card": "Hymn to Tourach" }] },
+    { "index": 13, "summary": "land=Swamp; cast: Hymn to Tourach, Dark Ritual, Tourach, Dread Cantor", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Hymn to Tourach", "Dark Ritual", "Tourach, Dread Cantor"], "cast_order_canonical": ["Hymn to Tourach", "Dark Ritual", "Tourach, Dread Cantor"], "actions": [{ "card": "Hymn to Tourach" }, { "card": "Dark Ritual" }, { "card": "Tourach, Dread Cantor" }] },
+    { "index": 14, "summary": "land=Swamp; cast: Tourach, Dread Cantor, Dark Ritual, Hymn to Tourach", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Tourach, Dread Cantor", "Dark Ritual", "Hymn to Tourach"], "cast_order_canonical": ["Tourach, Dread Cantor", "Dark Ritual", "Hymn to Tourach"], "actions": [{ "card": "Tourach, Dread Cantor" }, { "card": "Dark Ritual" }, { "card": "Hymn to Tourach" }] },
+    { "index": 15, "summary": "land=Swamp; cast: Tourach, Dread Cantor, Hymn to Tourach, Dark Ritual", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Tourach, Dread Cantor", "Hymn to Tourach", "Dark Ritual"], "cast_order_canonical": ["Tourach, Dread Cantor", "Hymn to Tourach", "Dark Ritual"], "actions": [{ "card": "Tourach, Dread Cantor" }, { "card": "Hymn to Tourach" }, { "card": "Dark Ritual" }] },
+    { "index": 16, "summary": "land=none; cast: Dark Ritual, Hymn to Tourach, Tourach, Dread Cantor", "declared_order_payability": "not_verified", "land": null, "casts": ["Dark Ritual", "Hymn to Tourach", "Tourach, Dread Cantor"], "cast_order_canonical": ["Dark Ritual", "Hymn to Tourach", "Tourach, Dread Cantor"], "actions": [{ "card": "Dark Ritual" }, { "card": "Hymn to Tourach" }, { "card": "Tourach, Dread Cantor" }] },
+    { "index": 17, "summary": "land=none; cast: Dark Ritual, Tourach, Dread Cantor, Hymn to Tourach", "declared_order_payability": "not_verified", "land": null, "casts": ["Dark Ritual", "Tourach, Dread Cantor", "Hymn to Tourach"], "cast_order_canonical": ["Dark Ritual", "Tourach, Dread Cantor", "Hymn to Tourach"], "actions": [{ "card": "Dark Ritual" }, { "card": "Tourach, Dread Cantor" }, { "card": "Hymn to Tourach" }] },
+    { "index": 18, "summary": "land=none; cast: Hymn to Tourach, Dark Ritual, Tourach, Dread Cantor", "declared_order_payability": "known_drops", "land": null, "drops": ["Tourach, Dread Cantor"], "casts": ["Hymn to Tourach", "Dark Ritual", "Tourach, Dread Cantor"], "cast_order_canonical": ["Hymn to Tourach", "Dark Ritual", "Tourach, Dread Cantor"], "actions": [{ "card": "Hymn to Tourach" }, { "card": "Dark Ritual" }, { "card": "Tourach, Dread Cantor" }] },
+    { "index": 19, "summary": "land=none; cast: Tourach, Dread Cantor, Dark Ritual, Hymn to Tourach", "declared_order_payability": "not_verified", "land": null, "casts": ["Tourach, Dread Cantor", "Dark Ritual", "Hymn to Tourach"], "cast_order_canonical": ["Tourach, Dread Cantor", "Dark Ritual", "Hymn to Tourach"], "actions": [{ "card": "Tourach, Dread Cantor" }, { "card": "Dark Ritual" }, { "card": "Hymn to Tourach" }] },
+    { "index": 20, "summary": "land=none; cast: Tourach, Dread Cantor, Hymn to Tourach, Dark Ritual", "declared_order_payability": "known_drops", "land": null, "drops": ["Hymn to Tourach"], "casts": ["Tourach, Dread Cantor", "Hymn to Tourach", "Dark Ritual"], "cast_order_canonical": ["Tourach, Dread Cantor", "Hymn to Tourach", "Dark Ritual"], "actions": [{ "card": "Tourach, Dread Cantor" }, { "card": "Hymn to Tourach" }, { "card": "Dark Ritual" }] },
+    { "index": 21, "summary": "land=Swamp; cast: Dark Ritual, Tourach, Dread Cantor", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Dark Ritual", "Tourach, Dread Cantor"], "cast_order_canonical": ["Dark Ritual", "Tourach, Dread Cantor"], "actions": [{ "card": "Dark Ritual" }, { "card": "Tourach, Dread Cantor" }] },
+    { "index": 22, "summary": "land=Swamp; cast: Tourach, Dread Cantor, Dark Ritual", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Tourach, Dread Cantor", "Dark Ritual"], "cast_order_canonical": ["Tourach, Dread Cantor", "Dark Ritual"], "actions": [{ "card": "Tourach, Dread Cantor" }, { "card": "Dark Ritual" }] },
+    { "index": 23, "summary": "land=Swamp; cast: Hymn to Tourach, Tourach, Dread Cantor", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Hymn to Tourach", "Tourach, Dread Cantor"], "cast_order_canonical": ["Hymn to Tourach", "Tourach, Dread Cantor"], "actions": [{ "card": "Hymn to Tourach" }, { "card": "Tourach, Dread Cantor" }] },
+    { "index": 24, "summary": "land=Swamp; cast: Tourach, Dread Cantor, Hymn to Tourach", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Tourach, Dread Cantor", "Hymn to Tourach"], "cast_order_canonical": ["Tourach, Dread Cantor", "Hymn to Tourach"], "actions": [{ "card": "Tourach, Dread Cantor" }, { "card": "Hymn to Tourach" }] },
+    { "index": 25, "summary": "land=none; cast: Dark Ritual, Tourach, Dread Cantor", "declared_order_payability": "not_verified", "land": null, "casts": ["Dark Ritual", "Tourach, Dread Cantor"], "cast_order_canonical": ["Dark Ritual", "Tourach, Dread Cantor"], "actions": [{ "card": "Dark Ritual" }, { "card": "Tourach, Dread Cantor" }] },
+    { "index": 26, "summary": "land=none; cast: Tourach, Dread Cantor, Dark Ritual", "declared_order_payability": "not_verified", "land": null, "casts": ["Tourach, Dread Cantor", "Dark Ritual"], "cast_order_canonical": ["Tourach, Dread Cantor", "Dark Ritual"], "actions": [{ "card": "Tourach, Dread Cantor" }, { "card": "Dark Ritual" }] },
+    { "index": 27, "summary": "land=Swamp; cast: Tourach, Dread Cantor", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Tourach, Dread Cantor"], "actions": [{ "card": "Tourach, Dread Cantor" }] },
+    { "index": 28, "summary": "land=none; cast: Tourach, Dread Cantor", "declared_order_payability": "not_verified", "land": null, "casts": ["Tourach, Dread Cantor"], "actions": [{ "card": "Tourach, Dread Cantor" }] },
+    { "index": 29, "summary": "land=Swamp; cast: Dark Ritual, Hymn to Tourach", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Dark Ritual", "Hymn to Tourach"], "cast_order_canonical": ["Dark Ritual", "Hymn to Tourach"], "actions": [{ "card": "Dark Ritual" }, { "card": "Hymn to Tourach" }] },
+    { "index": 30, "summary": "land=Swamp; cast: Hymn to Tourach, Dark Ritual", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Hymn to Tourach", "Dark Ritual"], "cast_order_canonical": ["Hymn to Tourach", "Dark Ritual"], "actions": [{ "card": "Hymn to Tourach" }, { "card": "Dark Ritual" }] },
+    { "index": 31, "summary": "land=none; cast: Dark Ritual, Hymn to Tourach", "declared_order_payability": "not_verified", "land": null, "casts": ["Dark Ritual", "Hymn to Tourach"], "cast_order_canonical": ["Dark Ritual", "Hymn to Tourach"], "actions": [{ "card": "Dark Ritual" }, { "card": "Hymn to Tourach" }] },
+    { "index": 32, "summary": "land=none; cast: Hymn to Tourach, Dark Ritual", "declared_order_payability": "not_verified", "land": null, "casts": ["Hymn to Tourach", "Dark Ritual"], "cast_order_canonical": ["Hymn to Tourach", "Dark Ritual"], "actions": [{ "card": "Hymn to Tourach" }, { "card": "Dark Ritual" }] },
+    { "index": 33, "summary": "land=Swamp; cast: Dark Ritual", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Dark Ritual"], "actions": [{ "card": "Dark Ritual" }] },
+    { "index": 34, "summary": "land=Swamp; cast: Hymn to Tourach", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Hymn to Tourach"], "actions": [{ "card": "Hymn to Tourach" }] },
+    { "index": 35, "summary": "land=none; cast: Dark Ritual", "declared_order_payability": "not_verified", "land": null, "casts": ["Dark Ritual"], "actions": [{ "card": "Dark Ritual" }] },
+    { "index": 36, "summary": "land=none; cast: Hymn to Tourach", "declared_order_payability": "not_verified", "land": null, "casts": ["Hymn to Tourach"], "actions": [{ "card": "Hymn to Tourach" }] },
+    { "index": 37, "summary": "land=Swamp; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Swamp", "casts": [], "actions": [] },
+    { "index": 38, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 13,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Geralf's Messenger", "idx": 4, "num": 11, "is_land": false, "power": 3, "toughness": 2 }, { "name": "Massacre Wurm", "idx": 6, "num": 23, "sick": true, "is_land": false, "power": 6, "toughness": 5 }, { "name": "Swamp", "idx": 1, "num": 35, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 2, "num": 38, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 3, "num": 31, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 5, "num": 39, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 20, "name": "Hymn to Tourach", "cost": "{B}{B}", "mv": 2, "kind": "nonpermanent" }, { "num": 47, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 56, "name": "Tourach, Dread Cantor", "cost": "{1}{B}", "mv": 2, "kind": "permanent", "is_creature": true }], "graveyard": ["Dark Ritual"], "library_size": 50, "land_drops_left": 0 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": ["Lightstall Inquisitor", "Swords to Plowshares"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 14,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 4, "kind": "combat", "text": "⚔ attacked: Geralf's Messenger (3) — 3 to opponent (19→16)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Geralf's Messenger", "idx": 4, "num": 11, "tapped": true, "is_land": false, "power": 3, "toughness": 2 }, { "name": "Massacre Wurm", "idx": 6, "num": 23, "sick": true, "is_land": false, "power": 6, "toughness": 5 }, { "name": "Swamp", "idx": 1, "num": 35, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 2, "num": 38, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 3, "num": 31, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 5, "num": 39, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 20, "name": "Hymn to Tourach", "cost": "{B}{B}", "mv": 2, "kind": "nonpermanent" }, { "num": 47, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 56, "name": "Tourach, Dread Cantor", "cost": "{1}{B}", "mv": 2, "kind": "permanent", "is_creature": true }], "graveyard": ["Dark Ritual"], "library_size": 50, "land_drops_left": 0 },
+  "opponent": { "life": 16, "battlefield": [{ "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": ["Lightstall Inquisitor", "Swords to Plowshares"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "cast_order": ["**", "land=Swamp", "cast=Tourach, Dread Cantor+kicked"], "decision": {
+  "decision_index": 15,
+  "main_ordinal": 6,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 5, "card": "Swamp" }],
+  "events": [{ "turn": 4, "kind": "land", "text": "opponent plays Plains" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Geralf's Messenger", "idx": 5, "num": 11, "is_land": false, "power": 3, "toughness": 2 }, { "name": "Massacre Wurm", "idx": 7, "num": 23, "is_land": false, "power": 6, "toughness": 5 }, { "name": "Swamp", "idx": 2, "num": 35, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 3, "num": 38, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 4, "num": 31, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 6, "num": 39, "is_land": true, "taps": "B" }], "vial_counters": [], "hand": [{ "num": 20, "name": "Hymn to Tourach", "cost": "{B}{B}", "mv": 2, "kind": "nonpermanent" }, { "num": 47, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 37, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 56, "name": "Tourach, Dread Cantor", "cost": "{1}{B}", "mv": 2, "kind": "permanent", "is_creature": true }], "graveyard": ["Dark Ritual"], "library_size": 49, "land_drops_left": 1 },
+  "opponent": { "life": 16, "battlefield": [{ "name": "Plains", "idx": 1, "num": 100048, "is_land": true }, { "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": ["Lightstall Inquisitor", "Swords to Plowshares"] },
+  "plans": [
+    { "index": 0, "summary": "land=Swamp; cast: Tourach, Dread Cantor (kicked)", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Tourach, Dread Cantor"], "actions": [{ "card": "Tourach, Dread Cantor", "kicked": true, "verb": "kick", "kicked_cost_mv": 2 }] },
+    { "index": 1, "summary": "land=none; cast: Tourach, Dread Cantor (kicked)", "declared_order_payability": "not_verified", "land": null, "casts": ["Tourach, Dread Cantor"], "actions": [{ "card": "Tourach, Dread Cantor", "kicked": true, "verb": "kick", "kicked_cost_mv": 2 }] },
+    { "index": 2, "summary": "land=Swamp; cast: Hymn to Tourach, Tourach, Dread Cantor", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Hymn to Tourach", "Tourach, Dread Cantor"], "cast_order_canonical": ["Hymn to Tourach", "Tourach, Dread Cantor"], "actions": [{ "card": "Hymn to Tourach" }, { "card": "Tourach, Dread Cantor" }] },
+    { "index": 3, "summary": "land=Swamp; cast: Tourach, Dread Cantor, Hymn to Tourach", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Tourach, Dread Cantor", "Hymn to Tourach"], "cast_order_canonical": ["Tourach, Dread Cantor", "Hymn to Tourach"], "actions": [{ "card": "Tourach, Dread Cantor" }, { "card": "Hymn to Tourach" }] },
+    { "index": 4, "summary": "land=none; cast: Hymn to Tourach, Tourach, Dread Cantor", "declared_order_payability": "not_verified", "land": null, "casts": ["Hymn to Tourach", "Tourach, Dread Cantor"], "cast_order_canonical": ["Hymn to Tourach", "Tourach, Dread Cantor"], "actions": [{ "card": "Hymn to Tourach" }, { "card": "Tourach, Dread Cantor" }] },
+    { "index": 5, "summary": "land=none; cast: Tourach, Dread Cantor, Hymn to Tourach", "declared_order_payability": "not_verified", "land": null, "casts": ["Tourach, Dread Cantor", "Hymn to Tourach"], "cast_order_canonical": ["Tourach, Dread Cantor", "Hymn to Tourach"], "actions": [{ "card": "Tourach, Dread Cantor" }, { "card": "Hymn to Tourach" }] },
+    { "index": 6, "summary": "land=Swamp; cast: Tourach, Dread Cantor", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Tourach, Dread Cantor"], "actions": [{ "card": "Tourach, Dread Cantor" }] },
+    { "index": 7, "summary": "land=none; cast: Tourach, Dread Cantor", "declared_order_payability": "not_verified", "land": null, "casts": ["Tourach, Dread Cantor"], "actions": [{ "card": "Tourach, Dread Cantor" }] },
+    { "index": 8, "summary": "land=Swamp; cast: Hymn to Tourach", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Hymn to Tourach"], "actions": [{ "card": "Hymn to Tourach" }] },
+    { "index": 9, "summary": "land=none; cast: Hymn to Tourach", "declared_order_payability": "not_verified", "land": null, "casts": ["Hymn to Tourach"], "actions": [{ "card": "Hymn to Tourach" }] },
+    { "index": 10, "summary": "land=Swamp; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Swamp", "casts": [], "actions": [] },
+    { "index": 11, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 16,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 5, "kind": "trigger", "text": "Tourach, Dread Cantor: the opponent discarded 1 card -- +1/+1 in counters" }, { "turn": 5, "kind": "trigger", "text": "Tourach, Dread Cantor: the opponent discarded 1 card -- +1/+1 in counters" }, { "turn": 5, "kind": "discard", "text": "Tourach, Dread Cantor: the opponent discards Unexpectedly Absent, Righteous Valkyrie" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Geralf's Messenger", "idx": 5, "num": 11, "is_land": false, "power": 3, "toughness": 2 }, { "name": "Massacre Wurm", "idx": 7, "num": 23, "is_land": false, "power": 6, "toughness": 5 }, { "name": "Swamp", "idx": 2, "num": 35, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 3, "num": 38, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 4, "num": 31, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 6, "num": 39, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 8, "num": 47, "is_land": true, "taps": "B" }, { "name": "Tourach, Dread Cantor", "idx": 9, "num": 56, "sick": true, "is_land": false, "power": 4, "toughness": 3, "counters": [{ "kind": "p1p1", "label": "+1/+1", "count": 2 }] }], "vial_counters": [], "hand": [{ "num": 20, "name": "Hymn to Tourach", "cost": "{B}{B}", "mv": 2, "kind": "nonpermanent" }, { "num": 37, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": ["Dark Ritual"], "library_size": 49, "land_drops_left": 0 },
+  "opponent": { "life": 16, "battlefield": [{ "name": "Plains", "idx": 1, "num": 100048, "is_land": true }, { "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 49, "hand_size": 5, "graveyard": ["Lightstall Inquisitor", "Righteous Valkyrie", "Swords to Plowshares", "Unexpectedly Absent"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 17,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 5, "kind": "combat", "text": "⚔ attacked: Geralf's Messenger (3), Massacre Wurm (6) — 9 to opponent (16→7)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Geralf's Messenger", "idx": 5, "num": 11, "tapped": true, "is_land": false, "power": 3, "toughness": 2 }, { "name": "Massacre Wurm", "idx": 7, "num": 23, "tapped": true, "is_land": false, "power": 6, "toughness": 5 }, { "name": "Swamp", "idx": 2, "num": 35, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 3, "num": 38, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 4, "num": 31, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 6, "num": 39, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 8, "num": 47, "is_land": true, "taps": "B" }, { "name": "Tourach, Dread Cantor", "idx": 9, "num": 56, "sick": true, "is_land": false, "power": 4, "toughness": 3, "counters": [{ "kind": "p1p1", "label": "+1/+1", "count": 2 }] }], "vial_counters": [], "hand": [{ "num": 20, "name": "Hymn to Tourach", "cost": "{B}{B}", "mv": 2, "kind": "nonpermanent" }, { "num": 37, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": ["Dark Ritual"], "library_size": 49, "land_drops_left": 0 },
+  "opponent": { "life": 7, "battlefield": [{ "name": "Plains", "idx": 1, "num": 100048, "is_land": true }, { "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 49, "hand_size": 5, "graveyard": ["Lightstall Inquisitor", "Righteous Valkyrie", "Swords to Plowshares", "Unexpectedly Absent"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 1, "cast_order": ["**", "land=Swamp", "cast=Geralf's Messenger", "cast=Hymn to Tourach"], "decision": {
+  "decision_index": 18,
+  "main_ordinal": 7,
+  "type": "main_phase",
+  "turn": 6,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 6, "card": "Geralf's Messenger" }],
+  "events": [{ "turn": 5, "kind": "land", "text": "opponent plays Plains" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Geralf's Messenger", "idx": 6, "num": 11, "is_land": false, "power": 3, "toughness": 2 }, { "name": "Massacre Wurm", "idx": 8, "num": 23, "is_land": false, "power": 6, "toughness": 5 }, { "name": "Swamp", "idx": 3, "num": 35, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 4, "num": 38, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 5, "num": 31, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 7, "num": 39, "is_land": true, "taps": "B" }, { "name": "Swamp", "idx": 9, "num": 47, "is_land": true, "taps": "B" }, { "name": "Tourach, Dread Cantor", "idx": 10, "num": 56, "is_land": false, "power": 4, "toughness": 3, "counters": [{ "kind": "p1p1", "label": "+1/+1", "count": 2 }] }], "vial_counters": [], "hand": [{ "num": 10, "name": "Geralf's Messenger", "cost": "{B}{B}{B}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 20, "name": "Hymn to Tourach", "cost": "{B}{B}", "mv": 2, "kind": "nonpermanent" }, { "num": 37, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": ["Dark Ritual"], "library_size": 48, "land_drops_left": 1 },
+  "opponent": { "life": 7, "battlefield": [{ "name": "Plains", "idx": 1, "num": 100048, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100044, "is_land": true }, { "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 48, "hand_size": 5, "graveyard": ["Lightstall Inquisitor", "Righteous Valkyrie", "Swords to Plowshares", "Unexpectedly Absent"] },
+  "plans": [
+    { "index": 0, "summary": "land=Swamp; cast: Hymn to Tourach", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Hymn to Tourach"], "actions": [{ "card": "Hymn to Tourach" }] },
+    { "index": 1, "summary": "land=Swamp; cast: Geralf's Messenger, Hymn to Tourach", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Geralf's Messenger", "Hymn to Tourach"], "cast_order_canonical": ["Geralf's Messenger", "Hymn to Tourach"], "actions": [{ "card": "Geralf's Messenger" }, { "card": "Hymn to Tourach" }] },
+    { "index": 2, "summary": "land=Swamp; cast: Hymn to Tourach, Geralf's Messenger", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Hymn to Tourach", "Geralf's Messenger"], "cast_order_canonical": ["Hymn to Tourach", "Geralf's Messenger"], "actions": [{ "card": "Hymn to Tourach" }, { "card": "Geralf's Messenger" }] },
+    { "index": 3, "summary": "land=none; cast: Hymn to Tourach", "declared_order_payability": "not_verified", "land": null, "casts": ["Hymn to Tourach"], "actions": [{ "card": "Hymn to Tourach" }] },
+    { "index": 4, "summary": "land=none; cast: Geralf's Messenger, Hymn to Tourach", "declared_order_payability": "not_verified", "land": null, "casts": ["Geralf's Messenger", "Hymn to Tourach"], "cast_order_canonical": ["Geralf's Messenger", "Hymn to Tourach"], "actions": [{ "card": "Geralf's Messenger" }, { "card": "Hymn to Tourach" }] },
+    { "index": 5, "summary": "land=none; cast: Hymn to Tourach, Geralf's Messenger", "declared_order_payability": "not_verified", "land": null, "casts": ["Hymn to Tourach", "Geralf's Messenger"], "cast_order_canonical": ["Hymn to Tourach", "Geralf's Messenger"], "actions": [{ "card": "Hymn to Tourach" }, { "card": "Geralf's Messenger" }] },
+    { "index": 6, "summary": "land=Swamp; cast: Geralf's Messenger", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Geralf's Messenger"], "actions": [{ "card": "Geralf's Messenger" }] },
+    { "index": 7, "summary": "land=none; cast: Geralf's Messenger", "declared_order_payability": "not_verified", "land": null, "casts": ["Geralf's Messenger"], "actions": [{ "card": "Geralf's Messenger" }] },
+    { "index": 8, "summary": "land=Swamp; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Swamp", "casts": [], "actions": [] },
+    { "index": 9, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 19,
+  "type": "target",
+  "source": "Hymn to Tourach",
+  "turn": 6,
+  "per_target_damage": 0, "max_targets": 1, "min_targets": 1,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Geralf's Messenger", "idx": 6, "num": 11, "is_land": false, "power": 3, "toughness": 2 }, { "name": "Geralf's Messenger", "idx": 12, "num": 10, "tapped": true, "sick": true, "is_land": false, "power": 3, "toughness": 2 }, { "name": "Massacre Wurm", "idx": 8, "num": 23, "is_land": false, "power": 6, "toughness": 5 }, { "name": "Swamp", "idx": 3, "num": 35, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 4, "num": 38, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 5, "num": 31, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 7, "num": 39, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 9, "num": 47, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 11, "num": 37, "is_land": true, "taps": "B" }, { "name": "Tourach, Dread Cantor", "idx": 10, "num": 56, "is_land": false, "power": 4, "toughness": 3, "counters": [{ "kind": "p1p1", "label": "+1/+1", "count": 2 }] }], "vial_counters": [], "hand": [], "graveyard": ["Dark Ritual"], "library_size": 48, "land_drops_left": 0 },
+  "opponent": { "life": 5, "battlefield": [{ "name": "Plains", "idx": 1, "num": 100048, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100044, "is_land": true }, { "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 48, "hand_size": 5, "graveyard": ["Lightstall Inquisitor", "Righteous Valkyrie", "Swords to Plowshares", "Unexpectedly Absent"] },
+  "legal_targets": [{ "kind": "player", "index": 1, "label": "Opponent (face)" }, { "kind": "player", "index": 0, "label": "You (face)" }],
+  "heuristic_default": 0,
+  "options": [{ "index": 0, "label": "Opponent (face)", "targets": [{ "kind": "player", "index": 1 }] }, { "index": 1, "label": "You (face)", "targets": [{ "kind": "player", "index": 0 }] }],
+  "note": "reply an option index (options[].index, NOT legal_targets[].index -- that is the game-object index). Choose the target(s) for Hymn to Tourach (up to 1). Default = the AI's pick."
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 20,
+  "type": "main_phase",
+  "turn": 6,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 6, "kind": "lifeloss", "text": "Geralf's Messenger: target opponent loses 2 life (7 -> 5)" }, { "turn": 6, "kind": "trigger", "text": "Tourach, Dread Cantor: the opponent discarded 1 card -- +1/+1 in counters" }, { "turn": 6, "kind": "trigger", "text": "Tourach, Dread Cantor: the opponent discarded 1 card -- +1/+1 in counters" }, { "turn": 6, "kind": "discard", "text": "Hymn to Tourach: the opponent discards Lyra, Archangel of Dawn, Sol Ring" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Geralf's Messenger", "idx": 6, "num": 11, "is_land": false, "power": 3, "toughness": 2 }, { "name": "Geralf's Messenger", "idx": 12, "num": 10, "tapped": true, "sick": true, "is_land": false, "power": 3, "toughness": 2 }, { "name": "Massacre Wurm", "idx": 8, "num": 23, "is_land": false, "power": 6, "toughness": 5 }, { "name": "Swamp", "idx": 3, "num": 35, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 4, "num": 38, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 5, "num": 31, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 7, "num": 39, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 9, "num": 47, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 11, "num": 37, "is_land": true, "taps": "B" }, { "name": "Tourach, Dread Cantor", "idx": 10, "num": 56, "is_land": false, "power": 6, "toughness": 5, "counters": [{ "kind": "p1p1", "label": "+1/+1", "count": 4 }] }], "vial_counters": [], "hand": [], "graveyard": ["Dark Ritual", "Hymn to Tourach"], "library_size": 48, "land_drops_left": 0 },
+  "opponent": { "life": 5, "battlefield": [{ "name": "Plains", "idx": 1, "num": 100048, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100044, "is_land": true }, { "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 48, "hand_size": 3, "graveyard": ["Lightstall Inquisitor", "Lyra, Archangel of Dawn", "Righteous Valkyrie", "Sol Ring", "Swords to Plowshares", "Unexpectedly Absent"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+}
+  ],
+  "final_events": [
+    { "turn": 6, "kind": "combat", "text": "⚔ attacked: Geralf's Messenger (3), Massacre Wurm (6), Tourach, Dread Cantor (6) — 15 to opponent (5→-10)" }
+  ]
+}
