@@ -732,3 +732,6 @@ Parent's draft of the encoding (shown to the USER; defaults taken; queued for th
 - USER, same exchange: *"Also, I wouldn't deprioritize Myriad landscape unless we have a fair amount of mana out. When it is earlier the card is pretty strong."*
   - Draft: while we control fewer than 5 lands, Myriad Landscape ranks first among lands. It still comes after the Kruphix blue-source rule and after an Eye admitted under "okay on mana". From 5 lands on, it ranks last, as now.
   - The threshold of 5 is the parent's default. It was put to the USER.
+- USER, refining "okay on mana" for the Eye: *"For Eye of Ugin I would still try to have at least 5 non-eye lands, but I guess that means that our 6th could be eye."*
+  - Encoding: a singleton Eye takes a land-quota slot only when our non-Eye lands in play, plus the non-Eye lands already kept ahead of it, number at least 5.
+  - So the Eye can be our 6th land, never one of the first 5. This replaces the "4 green lands" default.
