@@ -1,5 +1,25 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh post-Song-order Worldfire block (2026-12-05):**
+The landed source-matched PGO `src` tree is
+`37233e30620e7c2e6a66a4733a3440b9927cbdb0`. Official games
+**216000–220999** found **58** issues: **29 APPLY-DROP**, **27
+APPLY-DROP-ORDER**, **2 ORACLE-GAP** (one repeated signature), zero
+caps or counted unmodeled; oracle-on/off shipped play is byte-identical.
+This is a fresh seed block, not a count comparison with the prior 35.
+Report: `logs/mana_clean/codex-worldfire-post-songorder-20261205/report.md`;
+ledger: `test/mana_clean.json`; next official block **221000–225999**.
+First investigate seed `30216304` T4, plan `{no land + cast:Ponder +
+cast:Rift Bolt}`: engine prepay taps Bazaar's multi-unit red before
+Ponder, while the oracle taps it later for Rift Bolt; the Ponder dig
+then chooses a different card and the oracle misses the engine board.
+Exact source-matched replay:
+`build/scratch/wf-oracle-gap-30216304.out`. The existing
+`MTG_ORACLE_WF_EARLY_MULTI` audit-only expansion in `ManaOracle.cpp`
+admits Bazaar/Needle early taps for Brainstorm + Halberdier; test a
+narrow extension for Ponder + Rift Bolt with same-seed A/B, fitted and
+holdout blocks, shipped-play identity, pooled gate, and queue-head land.
+
 **Worldfire continuation, 2026-12-05:**
 The first trial on seed `30211651` pre-banked Skerry blue and Vents red
 during Ponder. Same-binary Release A/B left its six payment misses at
@@ -37,9 +57,12 @@ PGO replays confirm Worldfire **2→0** and Merfolk Turns d3 on/off both
 with zero drift/gap/failure, and regression **426 passed, 22 known FAIL,
 zero new**. The 22 FAIL lines are byte-identical to the pre-change gate.
 Log: `build/scratch/wf-song-scoped-both.out`. The all-worktree reference
-safety scan passed **346** checkouts. Next: queue-head land, then fresh
-official block starting **216000**. Do not advance the official ledger
-during A/B.
+safety scan passed **346** checkouts. Landed on shared as **`09c26090e`**
+at 03:38 UTC, with the queue lease passed to the next holder. The fresh
+official Worldfire block **216000–220999** is running under
+`codex-worldfire-post-songorder-20261205`. Do not compare its raw issue
+count with the previous seed block as a fix delta; the A/B above is the
+measured change.
 
 **Fresh post-Needle Worldfire block (2026-12-05):**
 The source-matched PGO `src` tree is
