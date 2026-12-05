@@ -78,6 +78,24 @@ sample floor. A slow machine may
 cross these limits and needs its own stage times before changing the case
 counts.
 
+## Smoke rebalance, 2026-12-05
+
+Seven expensive smoke rows now retain a short seed-1001 prefix and run
+their remaining **252** games in regression with the original global game
+indices. All **275** smoke jobs remain, including play depth and 2HG
+coverage; the complete `--both` inventory remains **200597** games with
+zero additions or removals. The standalone source-matched PGO smoke passed
+**275/275** with a **5m21s** game batch and **2.8 worker-hours** of job
+time, versus **3.4 worker-hours** for the previous matrix. The earlier
+standalone **8m45s** figure used Release, so the wall figures are useful
+for scheduling but are not a same-binary A/B attribution. The final
+matrix log is `build/scratch/smoke-trim-final.out`.
+The follow-up pooled `--both` gate took **20m22s** of game batch wall,
+versus **20m25s** before the transfer; all seven moved tail jobs matched
+their old per-game baseline, and the 22 known full-regression failures
+were byte-identical. The full-tier unit target took **10s**, with no
+`mtg-test` build. Log: `build/scratch/wf-needle-smoke-trim-both.out`.
+
 ## Historical slow-machine comparison
 
 `CLAUDE.md` records a 2026-11-20 lease on the 12-thread, roughly 11 GiB

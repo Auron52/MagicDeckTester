@@ -17,7 +17,31 @@ same issue signatures and byte-identical shipped play; two duplicate
 rollback diagnostics on seed `30202121` report `{U}{U}` instead of `{U}`
 but remain the same pre-existing miss. Reports:
 `logs/mana_oracle/wf-needle-{fit,holdout}-{off,on}-202612{04,05}/report.md`.
-Pooled regression is running in `build/scratch/wf-needle-regression.out`.
+The source-matched PGO pooled gate finished: smoke **275/275**, scenarios
+**698/698**, strict replay **1032** references with zero drift/gap/failure,
+and regression **419 passed, 22 unchanged known failures, zero new**. Its
+game batch took **20m25s**; it built only `mtg-regression-test`. Log:
+`build/scratch/wf-needle-regression.out`.
+
+**Smoke cost rebalance (2026-12-05):**
+The user asked for smoke closer to a third of full regression cost while
+retaining broad coverage. Ten costly provisional/2HG smoke rows were
+considered; the final matrix shortens seven of them and moves their
+**252** seed-1001 tail games to regression with the original global game
+indices. Every smoke row remains, established 2HG play rows keep the
+Hinata 25-game floor, and the unchanged combined inventory contains
+**200597** games with zero removed or added. The seven committed per-game
+logs were split exactly and their fingerprints recomputed; **1607** GT
+logs are consistent. Standalone PGO smoke passed **275/275** with a
+**5m21s** game batch (prior standalone Release smoke **8m45s** tier wall;
+build and cache conditions differ). Log:
+`build/scratch/smoke-trim-final.out`. The new pooled `--both` gate passed
+smoke **275/275**, scenarios **698/698**, and strict replay **1032** refs
+with zero drift/gap/failure; regression passed **426** with the same **22**
+known FAIL lines byte-identical to the pre-transfer gate and zero new.
+All seven moved tail jobs matched their migrated avg/play digests exactly.
+The pooled game batch took **20m22s**, compared with **20m25s** before the
+transfer. Log: `build/scratch/wf-needle-smoke-trim-both.out`.
 
 **Fresh post-oracle-cover Worldfire block (2026-12-04):**
 The queue-head source `src` tree is
