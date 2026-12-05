@@ -1,5 +1,24 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh post-Preordain/Halberdier Worldfire block (2026-12-05):**
+The audit-only early red-tap fix landed on shared as `c369bc79e` at
+11:10 UTC. Source-matched PGO tree
+`6976202c6c73e03de1c03f8a4495319084437276` ran official games
+**236000–240999**: **35** issues, **27 APPLY-DROP** and **8
+APPLY-DROP-ORDER**, zero ORACLE-GAP, caps or counted unmodeled.
+Oracle-on/off shipped play was byte-identical. This is a fresh seed
+block, not a count comparison with the previous 38. Report:
+`logs/mana_clean/codex-worldfire-post-preordain-halb-20261205/report.md`;
+ledger: `test/mana_clean.json`; next official block **241000–245999**.
+The first order candidate is seed `30237893` T4, two flags on
+Ponder > Overmaster with a new Lotus Bloom and Steam Vents. The oracle
+pays Overmaster > Ponder and keeps later double Song/Feat casts. The
+existing reverse searched-order sibling covers a different three-source
+board; test a narrow Bloom/Vents shape with same-seed A/B, fitted and
+holdout scans, pooled gate, and queue-head landing.
+Windows CI run `47505741211` for the earlier Skerry landing was still
+building Release; `47513124106` for `c369bc79e` was pending.
+
 **Fresh post-Skerry-order Worldfire block (2026-12-05):**
 The scoped Skerry Ponder > Brainstorm order change landed on shared as
 `6b20b27c1` at 09:43 UTC. Source-matched PGO tree
