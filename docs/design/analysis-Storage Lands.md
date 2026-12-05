@@ -499,6 +499,31 @@ STATUS (2026-12-04, third agent): BUILT -- see "D1 exact amount" below.
   activation's mana; a PlanExact deck whose line pays a mana-costed activation from storage float would strand it.
   Storage Lands' activations cost no mana (Maze of Ith, Lotus Bloom, Tinder Farm, Gemstone Mine).
 
+#### Results (2026-12-05, branch head after 8a61e14af)
+- **Build + units:** compiles clean; storage/Fall set 133/133; full `mtg-test` 4581/4581 (unit_par, 2 cores). One test
+  premise fixed: the 2HG exact test now uses Hold 6 alone, because the enumerator offers only the largest payable X
+  (Hold 6 + Mountain gave X=3, spending everything). Fall face+creature passes with the provider prune ON and OFF.
+- **Census** (one pooled batch, 32 jobs / 7680 games, base = origin 86685e82e, `build/scratch/sl-burst/{base,new3}`):
+
+  | rows | base | new | faster / slower |
+  |---|---|---|---|
+  | Worldfire (all 10 rows) | = | = | 0 / 0, digests identical |
+  | Dragonstorm d5/d3 (8 rows) | = | = | 0 / 0 (d5 s2002/s3003 digests moved: the selection order under All) |
+  | Dragonstorm smoke d0 | 4.9490 | 4.9500 | 0 / 1 (gi 70, 5 -> 6; depth-0 runner, not searched) |
+  | storagelands smoke d5 | 6.2250 | 6.2500 | 1 / 2 (gi 1, 32: 6 -> 7) |
+  | storagelands reg d5 s2002 / s3003 | 6.6333 / 6.5500 | = / = | 0/0, 1/1 (gi 49: 6 -> 8) |
+  | storagelands 2HG smoke / reg d5 | 5.6000 / 5.9333 | 5.6000 / 5.9000 | 0/0, 1/0 |
+  | storagelands smoke d3 / reg d3 | 5.7000 / 6.5333 | 5.8000 / = | 0/1 (gi 1, 6 -> 7), 0/0 |
+  | storagelands d0 smoke / reg | 8.5230 / 8.4850 | 8.5200 / 8.4830 | 2/0, 2/0 |
+  | backstops (b0) | = | = | 0 / 0 |
+
+  Searched Storage Lands rows net +1 turn over 235 games (3 faster, 4 slower incl. d3); d0 rows -5 turns.
+- **d8 b0, every slower searched game, both arms:** seed 1002 gi 1 (6/6), seed 1033 gi 32 (6/6), seed 3052 gi 49
+  (6/6). All recover. Seed 1002 gi 1 at d5 b20 diverges from T1 (Gemstone Mine before Bazaar), a budget-bound search
+  difference, then casts Song + Crackle a turn early on T5 without the kill.
+- **ref_bench** (`--deck Storage_Lands --threads 2`): human 6.100 / search 6.100, the same single shortfall (s6 gi 5,
+  addressed on another branch); unchanged from the baseline.
+
 <!-- verify_deck:begin (generated -- do not edit inside) -->
 ## Last verification (2026-11-29)
 
