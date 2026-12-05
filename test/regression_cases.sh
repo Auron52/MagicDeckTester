@@ -2015,7 +2015,7 @@ OVERNIGHT_CASES=(
   "hinata     5  5005   425 30"
   "hinata     5  6006   425 30"
   "hinata     5  7007   425 30"
-  # Beasts ENTRY set before a keep table: admitted d3/b10 and d5/b20 play settings.
+  # Beasts FULL set (2026-12-05, keep-table adoption): d5 play rows raised to Hinata's floor (425; 2HG 100).
   "beasts 0 4004 2000 0"
   "beasts 0 6006 2000 0"
   "beasts 0 8008 2000 0"
@@ -2024,10 +2024,10 @@ OVERNIGHT_CASES=(
   "beasts 3 5005 400 10"
   "beasts 3 6006 400 10"
   "beasts 3 7007 400 10"
-  "beasts 5 4004 300 20"
-  "beasts 5 5005 300 20"
-  "beasts 5 6006 300 20"
-  "beasts 5 7007 300 20"
+  "beasts 5 4004 425 20"
+  "beasts 5 5005 425 20"
+  "beasts 5 6006 425 20"
+  "beasts 5 7007 425 20"
   # Cyclone ENTRY set before its keep table (regression-testing skill): deep sample at
   # the shipped d3/b10 and d5/b20 shapes. Expand at keep-table adoption.
   "cyclone 0 4004 2000 0"
@@ -2388,10 +2388,10 @@ OVERNIGHT_CASES=(
   "hinata2hg  5  5005   100 30"
   "hinata2hg  5  6006   100 30"
   "hinata2hg  5  7007   100 30"
-  "beasts2hg 5 4004 50 20"
-  "beasts2hg 5 5005 50 20"
-  "beasts2hg 5 6006 50 20"
-  "beasts2hg 5 7007 50 20"
+  "beasts2hg 5 4004 100 20"
+  "beasts2hg 5 5005 100 20"
+  "beasts2hg 5 6006 100 20"
+  "beasts2hg 5 7007 100 20"
   "antilife2hg 5  4004   300 20"
   "antilife2hg 5  5005   300 20"
   "antilife2hg 5  6006   300 20"
