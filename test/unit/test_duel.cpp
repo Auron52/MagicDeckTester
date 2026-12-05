@@ -835,3 +835,75 @@ TEST_CASE("Duel response: Force of Vigor answers the cycle only when Unpredictab
         CHECK(duel::SearchFov(s, wraith, 7, 2).empty());   // nothing to stop: pass (keep the cards)
     }
 }
+
+TEST_CASE("Duel develop: a line that removed their engine reads the forecast made without it")
+{
+    EnsureCardsLoaded();
+    // Their board now: an enchantment engine (#9) and a 2/2 (#8). The forecast burns us 12 (the engine at work);
+    // without the engine it burns 0; without the 2/2 it still burns 12.
+    GameState now = Fresh();
+    Body(now, "Elf", 8, 2, 2);
+    {
+        Permanent p;
+        p.card.m_name = "Engine";
+        p.card.RehashName();
+        p.card.AddType(CardType::Enchantment);
+        p.card.m_number = 9;
+        p.def_absent = true;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        now.battlefield.push_back(p);
+    }
+    const duel::PublicView v = duel::Snapshot(now);
+    duel::Forecast fc;
+    fc.base_turn = 3;
+    for (const duel::PubPerm& pp : v.perms) { fc.start.push_back(pp.perm.card.m_number); }
+    auto turn = [&](int burn)
+    {
+        duel::ForecastTurn ft;
+        ft.end = v;
+        ft.burn = burn;
+        return ft;
+    };
+    fc.turns = { turn(12) };
+    fc.alt.push_back(duel::ForecastAlt{ duel::kProjBase + 8, { turn(12) } });
+    fc.alt.push_back(duel::ForecastAlt{ duel::kProjBase + 9, { turn(0) } });
+    auto make = [&](std::initializer_list<int> removed)
+    {
+        GameState a = Fresh();
+        a.players[0].life = 10;
+        duel::Project(a, v);
+        for (int n : removed)
+        {
+            const int i = Find(a, duel::kProjBase + n);
+            REQUIRE(i >= 0);
+            a.battlefield.erase(a.battlefield.begin() + i);
+        }
+        a.turn_number = 3;
+        return a;
+    };
+    duel::t_lookahead = duel::LookaheadCfg{};
+    duel::t_lookahead.unlimited = true;
+    duel::t_lookahead.blocks = duel::Blocks::Searched;
+    duel::t_lookahead.forecast = &fc;
+    {
+        GameState a = make({});
+        CHECK(!duel::LookaheadOpponentCombat(a));   // the engine stays: 12 burn kills us at 10
+        CHECK(duel::t_lookahead.dev_alt_used == 0);
+    }
+    {
+        GameState a = make({ 8 });
+        CHECK(!duel::LookaheadOpponentCombat(a));   // removing the 2/2 does not stop the burn
+    }
+    {
+        GameState a = make({ 9 });
+        CHECK(duel::LookaheadOpponentCombat(a));    // removing the engine does
+        CHECK(a.players[0].life == 8);              // only the 2/2's attack
+    }
+    {
+        GameState a = make({ 8, 9 });
+        CHECK(duel::LookaheadOpponentCombat(a));    // both removed: the least-burning counterfactual
+        CHECK(a.players[0].life == 10);
+    }
+    duel::t_lookahead = duel::LookaheadCfg{};
+}

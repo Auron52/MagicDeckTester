@@ -7,6 +7,7 @@
 #include "../core/SpellEffects.h"
 #include "../cards/CardDatabase.h"
 #include <algorithm>
+#include <climits>
 #include <functional>
 #include <cstdio>
 
@@ -649,14 +650,27 @@ bool LookaheadOpponentCombat(GameState& s)
     std::vector<int> prev_end;
     if (cfg.forecast != nullptr)
     {
-        const int k = s.turn_number - cfg.forecast->base_turn + 1;
-        if (k >= 1 && k <= static_cast<int>(cfg.forecast->turns.size()))
+        // COUNTERFACTUALS (DuelChannel.h ForecastAlt): a permanent of its starting board that this line removed
+        // switches the forecast to the one played without it. Several removed: the one whose forecast burns us least
+        // (ties: board order) -- the removals' effects are not combined (a known approximation).
+        const std::vector<ForecastTurn>* src = &cfg.forecast->turns;
+        int src_burn = INT_MAX;
+        for (const ForecastAlt& fa : cfg.forecast->alt)
         {
-            ft = &cfg.forecast->turns[static_cast<std::size_t>(k - 1)];
+            if (FindBf(s, fa.num) >= 0) { continue; }
+            int b = 0;
+            for (const ForecastTurn& t : fa.turns) { b += t.burn; }
+            if (b < src_burn) { src = &fa.turns; src_burn = b; }
+        }
+        if (src != &cfg.forecast->turns) { ++cfg.dev_alt_used; }
+        const int k = s.turn_number - cfg.forecast->base_turn + 1;
+        if (k >= 1 && k <= static_cast<int>(src->size()))
+        {
+            ft = &(*src)[static_cast<std::size_t>(k - 1)];
             if (k == 1) { prev = &cfg.forecast->start; }
             else
             {
-                for (const PubPerm& pp : cfg.forecast->turns[static_cast<std::size_t>(k - 2)].end.perms)
+                for (const PubPerm& pp : (*src)[static_cast<std::size_t>(k - 2)].end.perms)
                 { prev_end.push_back(pp.perm.card.m_number); }
                 prev = &prev_end;
             }

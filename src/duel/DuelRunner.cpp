@@ -438,8 +438,9 @@ struct Side
     bool abandoned = false;
     RespCtx resp;           // this side's responses on the OTHER side's turn (used on the other side's thread)
     int rsp_wave = 0, rsp_fov = 0;
-    long long la_wave = 0, dev_added = 0;
+    long long la_wave = 0, dev_added = 0, dev_alt_used = 0;
     int pitch_n = 0;               // searched Force of Vigor pitches (SearchPitch)
+    int pitch_ties = 0;            // candidates tied with the best on alive / won / DefenderLeaf (the resources key's cases)
     long long pitch_cpu_us = 0;
     int dev_n = 0;          // forecasts of the other side made for this side
     long long dev_cpu_us = 0;
@@ -594,7 +595,7 @@ ctrlblock::Plan CaptureHook(const GameState& s, const std::vector<int>& atk_idx,
 // one seeded determinisation, on a scratch thread (Y's own thread-local caches are never touched; the scratch thread's
 // per-game caches are cleared first, as at any game start). The copy's opponent (X) is passive: X's board as it stands.
 Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv, int base_turn, int turns,
-                      std::uint64_t seed, long long abandon_units, int gi, long long& cpu_us)
+                      std::uint64_t seed, long long abandon_units, int gi, bool with_alt, long long& cpu_us)
 {
     Forecast fc;
     fc.base_turn = base_turn;
@@ -611,14 +612,18 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
             GameState scratch = GoldFishRunner::SetupGame(*Y.cfg->deck, Y.cfg->seed, sgi);
             GoldFishRunner::PopulateOpponentSpawns(scratch, sgi);
         }
-        GameState st = Y.st;
-        Project(st, xv);   // X's board and life as they stand now (Y.st still holds X as of Y's last turn)
-        AIEngine ai(*Y.ai);
-        ai.SetLogger(nullptr);
-        ai.DropCommittedLineForCtrlInject();
-        Determinise(st, 0, seed);
-        TurnSolver::ClearPerGameCaches();
+        GameState st0 = Y.st;
+        Project(st0, xv);   // X's board and life as they stand now (Y.st still holds X as of Y's last turn)
+        // One forecast: Y's next `turns` turns from `st`, the hidden zones determinised with `seed` (the same seed for
+        // the counterfactuals below: common random numbers, so they differ from the main one only by the removal).
+        auto play = [&](GameState st) -> std::vector<ForecastTurn>
         {
+            std::vector<ForecastTurn> out;
+            AIEngine ai(*Y.ai);
+            ai.SetLogger(nullptr);
+            ai.DropCommittedLineForCtrlInject();
+            Determinise(st, 0, seed);
+            TurnSolver::ClearPerGameCaches();
             GameEngine eng(ai);
             GameLogger lg{ /*digest_only=*/true };
             lg.StartGame(std::string(), 0, std::string(), seed, {});
@@ -636,13 +641,38 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
                 cap.ft = nullptr;
                 ft.end = Snapshot(st);
                 ft.burn = std::max(0, life0 - st.players[1].life - cap.combat_dmg);
-                fc.turns.push_back(std::move(ft));
+                out.push_back(std::move(ft));
                 st.proven_no_win = false;
                 if (SideLost(st) || OpponentHasLost(st) || gamework::Abandoned()) { break; }
             }
             ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);
             gamework::End();
             eng.SetLogger(nullptr);
+            return out;
+        };
+        fc.turns = play(st0);
+        if (with_alt)
+        {
+            // COUNTERFACTUALS (DuelChannel.h ForecastAlt): without each noncreature nonland permanent of Y's, and when
+            // the forecast burns us, without each nontoken creature as well (Suture Priest, Plague Drone: a creature
+            // can be the burn engine).
+            bool burns = false;
+            for (const ForecastTurn& ft : fc.turns) { burns = burns || ft.burn > 0; }
+            for (std::size_t i = 0; i < st0.battlefield.size(); ++i)
+            {
+                const Permanent& p = st0.battlefield[i];
+                if (p.controller_index != 0 || p.card.IsLand()) { continue; }
+                if ((p.card.IsCreature() || p.is_animated) && (!burns || p.is_token)) { continue; }
+                GameState alt = st0;
+                const bool token = alt.battlefield[i].is_token;
+                Card gone = alt.battlefield[i].card;
+                alt.battlefield.erase(alt.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
+                if (!token) { alt.players[0].graveyard.push_back(std::move(gone)); }
+                ForecastAlt fa;
+                fa.num = kProjBase + p.card.m_number;
+                fa.turns = play(std::move(alt));
+                fc.alt.push_back(std::move(fa));
+            }
         }
         TurnSolver::ClearPerGameCaches();
         cpu_us = ThisThreadCpuUs() - c0;
@@ -659,7 +689,7 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
 // (cheapest first). Complete over the candidates at every budget; each continuation's search runs at Y's own budget.
 constexpr int kPitchTurns = 2;
 int SearchPitch(const Side& Y, const GameState& st, const std::vector<int>& cands, std::uint64_t seed,
-                long long abandon_units, int gi, long long& cpu_us)
+                long long abandon_units, int gi, bool pitch_res, int& pitch_ties, long long& cpu_us)
 {
     int best_card = cands.empty() ? 0 : cands[0];
     PooledThread f;
@@ -675,6 +705,7 @@ int SearchPitch(const Side& Y, const GameState& st, const std::vector<int>& cand
         bool have = false;
         int best_won = 0;   // 0 = not won; else kPitchTurns + 1 - (turn of the win): higher is better
         int best_alive = 0;
+        long long best_res = 0;
         LeafScore best;
         for (int cand : cands)
         {
@@ -713,9 +744,27 @@ int SearchPitch(const Side& Y, const GameState& st, const std::vector<int>& cand
             GameState v = g;
             v.active_player_index = 1;   // DefenderLeaf scores the non-active player: Y (player 0)
             const LeafScore sc = DefenderLeaf(v);
+            // RESOURCES, the last key (pitch_res; tenth duel agent): DefenderLeaf prices the race and the creature
+            // board, not EE's lock pieces, so most candidates tie on it. Among those ties, the continuation that put
+            // more mana value of nonland permanents onto Y's battlefield, plus the cards still in Y's hand, is better
+            // (keeping Opalescence or Enchanted Evening lets the continuation cast it; keeping Wild Growth adds 1).
+            // Y's own state only, all of it Y's information. An ORDER over the searched candidates (none is removed);
+            // remaining ties still keep the cheapest. Off: the ninth agent's order (ties -> cheapest).
+            long long res = 0;
+            if (pitch_res)
+            {
+                for (const Permanent& p : g.battlefield)
+                {
+                    if (p.controller_index == 0 && !p.card.IsLand()) { res += p.card.m_mana_cost.ManaValue(); }
+                }
+                res += static_cast<long long>(g.players[0].hand.size());
+            }
+            const bool tie_leaf = !(best < sc) && !(sc < best);
             const bool better = !have || alive > best_alive
-                             || (alive == best_alive && (won > best_won || (won == best_won && best < sc)));
-            if (better) { have = true; best_alive = alive; best_won = won; best = sc; best_card = cand; }
+                             || (alive == best_alive && (won > best_won || (won == best_won
+                                 && (best < sc || (tie_leaf && res > best_res)))));
+            if (have && alive == best_alive && won == best_won && tie_leaf) { ++pitch_ties; }
+            if (better) { have = true; best_alive = alive; best_won = won; best = sc; best_card = cand; best_res = res; }
         }
         TurnSolver::ClearPerGameCaches();
         cpu_us = ThisThreadCpuUs() - c0;
@@ -853,6 +902,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             x.la_pruned = t_lookahead.pruned;
             x.la_wave = t_lookahead.wave_used;
             x.dev_added = t_lookahead.dev_added;
+            x.dev_alt_used = t_lookahead.dev_alt_used;
             duelhook::t_opp_combat = nullptr;
             duelhook::t_land_life = false;
             duelhook::t_vexing_defender = false;
@@ -887,9 +937,26 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 X.thread.Run([&] { xv = Snapshot(X.st); });
                 xv.life = ViewLife(X);
                 fc.emplace(MakeForecast(Y, pv, xv, X.st.turn_number + 1, X.cfg->develop_turns, fseed, cfg.abandon_units,
-                                        gi, fcpu));
+                                        gi, X.cfg->develop_alt, fcpu));
                 ++X.dev_n;
                 X.dev_cpu_us += fcpu;
+                if (cfg.log)
+                {
+                    std::string fl;
+                    for (const ForecastTurn& ft : fc->turns)
+                    {
+                        fl += " [burn=" + std::to_string(ft.burn) + " atk=" + std::to_string(ft.attackers.size())
+                            + " perms=" + std::to_string(ft.end.perms.size()) + "]";
+                    }
+                    for (const ForecastAlt& fa : fc->alt)
+                    {
+                        int b = 0;
+                        for (const ForecastTurn& ft : fa.turns) { b += ft.burn; }
+                        fl += " alt#" + std::to_string(fa.num - kProjBase) + ":burn=" + std::to_string(b);
+                    }
+                    std::fprintf(stderr, "[duel-dev] job=%s gi=%d round=%d by=%s life=%d turns=%zu%s\n", cfg.job, gi,
+                                 round, name(X), xv.life, fc->turns.size(), fl.c_str());
+                }
             }
             pv.life = ViewLife(Y);
             Y.resp.block = &Y.block;
@@ -972,7 +1039,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 {
                     long long pc = 0;
                     const int pick = SearchPitch(Y, s, cands, Y.resp.seed ^ 0x5049544348ull
-                                                 ^ (static_cast<std::uint64_t>(round) << 20), cfg.abandon_units, gi, pc);
+                                                 ^ (static_cast<std::uint64_t>(round) << 20), cfg.abandon_units, gi,
+                                                 Y.cfg->pitch_res, Y.pitch_ties, pc);
                     ++Y.pitch_n;   // its CPU (a scratch thread) is booked to the responder below
                     Y.pitch_cpu_us += pc;
                     return pick;
@@ -1049,7 +1117,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
         c.blk_calls = x.block.calls; c.blk_cands = x.block.cands; c.blk_cpu_us = x.block.cpu_us;   // as DEFENDER
         c.blk_pruned = x.block.pruned; c.la_pruned = x.la_pruned;
         c.rsp_wave = x.rsp_wave; c.rsp_fov = x.rsp_fov; c.la_wave = x.la_wave;
-        c.dev_n = x.dev_n; c.dev_cpu_us = x.dev_cpu_us; c.dev_added = x.dev_added;
+        c.dev_n = x.dev_n; c.dev_cpu_us = x.dev_cpu_us; c.dev_added = x.dev_added; c.dev_alt_used = x.dev_alt_used;
+        c.pitch_n = x.pitch_n; c.pitch_ties = x.pitch_ties;
     }
     res.abandoned = res.abandoned || A.abandoned || B.abandoned;
     // The engines and states are torn down on their own threads (thread-affine caches in their destructors).

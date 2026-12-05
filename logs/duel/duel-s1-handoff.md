@@ -1,3 +1,94 @@
+# Duel S1 handoff -- TENTH agent (2026-12-05 ~07:00 UTC, stopping at ~275K context at the parent's request). Read this
+# block first. USER rulings VERBATIM: the fifth block ("## USER rulings, VERBATIM (2026-12-04)") and the seventh block's
+# branch rules -- all still in force. Scratch for everything below: /workspaces/MagicDeckTester/build/scratch/duel/s10.
+
+## DONE
+* REBASED wip/duel-s1 onto origin/feature/control-mode ad0f13ef3 (the v5 integration: Q3 threat test, swings 3, Q5).
+  One conflict (SpellEffects.h includes: kept both CtrlPerms.h and DuelHooks.h). NOT yet re-gated (see NEXT 2).
+* WIP commit (this handoff's commit; UNBUILT when committed, a full-core build of it is running -- see RUNNING):
+  - `develop_alt` (manifest, a_/b_, DEFAULT ON with develop): COUNTERFACTUAL FORECASTS (DuelChannel.h ForecastAlt,
+    MakeForecast in DuelRunner.cpp, LookaheadOpponentCombat). The forecast is also played without each noncreature
+    nonland permanent of the opponent's start board (and, when the main forecast burns, without each nontoken
+    creature); a lookahead line that removed one reads that forecast (several removed: the least-burning one).
+    Counter `dalt=` on [duel-cost]; `[duel-dev]` log line (log on) prints each forecast's per-turn burn/attackers and
+    each alt's burn. New unit test "Duel develop: a line that removed their engine reads the forecast made without it".
+  - `pitch_res` (manifest, DEFAULT OFF): SearchPitch's last key -- among candidates tied on alive/won/DefenderLeaf,
+    more nonland MV on Y's battlefield + cards in hand after the continuation wins. `pitch=<n>/<ties>` on [duel-cost].
+* NOT APPLIED (script ready; copies of every s10 script are in logs/duel/s10/): `land_free_first` (manifest, DEFAULT OFF pending USER) =
+  `python3 build/scratch/duel/s10/patch_free_first.py` -- the searched shock pay (played or fetched) enumerates
+  ENTER TAPPED before PAY so a tie keeps the 2 life (same land: no colour differs; both options still searched). It
+  edits TurnSolver.cpp (adds an include of DuelResponseHooks.h) -- apply ONLY after the running build is done.
+
+## FINDINGS
+1. FORECAST HARM ROOT CAUSE (step 1). Replays `s10/rc/` (frozen exp5 binary a534f84dcead, exp5 cards.json
+   `s10/cards_exp5.json`; 23/24 exp5 jobs reproduce exactly). 12 RD-lose/R0-win pairs (antilife e103 e180 e094 e008,
+   creature_giving e151 e080 e170 e008, pd e068 e117 e148 e097) x arms R0 / RD / RDa (EE forecasts only) / RDb
+   (opponent forecasts only): 11 of 12 losses come from EE's OWN forecast (RDa loses, RDb = R0 wins); 1 (pd e097) from
+   the opponent's forecast of EE. Mechanism: the forecast is made BEFORE EE's turn and its burn and development are
+   applied in every lookahead line unconditionally, so removing an ENGINE (a noncreature, or a burn creature) is worth
+   nothing to the lookahead while removing a creature is worth its attack. EE's removal moved from engines to
+   creatures: antilife e180 O-Ring Skyshroud Cutter instead of Tainted Remedy (R0) -> Aria + Reverent Silence flipped
+   by Remedy, dead round 3; antilife e094 Birds instead of Remedy; e008 Ignoble Hierarch instead of Remedy;
+   creature_giving e080 Birds instead of Varchild's War-Riders; e170 Birds instead of Defense of the Heart; e151 no
+   removal instead of Suture Priest (a creature burn engine -> why alts include creatures when the forecast burns).
+   pd e068/e148/e117: different early sequencing/life (EE+Opal land-kill line not taken) -- consistent with a
+   pessimistic one-sample forecast flattening the search (all lines dead -> ties); not yet confirmed with [duel-dev].
+   Fix = develop_alt (above). Expected to fix the engine-removal cases; the pd flattening is the open part.
+2. NON-DETERMINISM with develop: RD__antilife__e008_g01 replayed differently from exp5 (exp5 a_cpu 693 s,
+   a_digest 7a4b13c0; replay 23 s, f633ef63). R0 was 1600/1600 identical, so it is develop-specific; suspect
+   thread-local state on the POOLED scratch thread (PooledThread / t_side_pool) leaking into MakeForecast. The smoke
+   manifest has 3 duplicate copies (Rdup0..2) to test it in one batch.
+3. LOSS CLASSIFICATION under RDW (step 2; replays `s10/cls/`, 21 = 7 per deck, all exact to exp5; Opus subagent):
+   primary: stompy (ii) unseeable Natural Order/Craterhoof 5, (N) 1, (L) 1; critter (iii) keep/mana 3, (N) 2,
+   (i weak) 1, (O: O-Ring target Soul's Attendant over Voice of the Blessed) 1; elementals (i) 3 (1 clear: cast a 2nd
+   Sterling Grove holding Wave at 7 life), (L) 2, (iii) 1, (W: own-turn Wave counter on a 1/1) 1. (E) 0. Wave response
+   fired in only 2/21. OWN LIFE PAYMENTS (L) decide or contribute in 12/21 (elementals 6/7): untapped Temple Garden
+   with nothing cast on T1 (e013, e031, e038, e095, e170), shocks fetched untapped; e071 skipped a T1 land drop
+   holding Forest + 2 Foothills (looks like an engine defect: investigate).
+4. LEAF PROPOSAL (step 3): (a) life: the land search's ties keep PAY first (the engine rule) and EE's goldfish leaf
+   gives life no value unless the lookahead kills EE -> land_free_first (lossless tie order, default off, USER) as the
+   cheap step; a real life key in the duel goldfish leaf is the principled follow-up. (b) the FoV pitch: pitch_res
+   (above); FoV casts are rare (28 in 1600 RDW duels), so it cannot move win share measurably -- report its tie count.
+   (c) colour access: priced by the goldfish rollouts already (clairvoyant); not changed.
+
+## RUNNING (mine; kill freely -- probes)
+* Full-core build of the WIP under BOX.lock: wrapper PID 1168564 (`s10/build.sh`), ninja 1168681, log `s10/build.log`,
+  marker `s10/build.DONE` (rc=). At 202/387 at ~07:00 UTC. Waiters btl0pxipo and b9it83r3p (this agent's) were both
+  waiting on `s10/build.DONE` (they print rc and the log tail); they die with this agent -- re-arm your own.
+* Snapshot of the integration-tip binary for the goldfish identity gate: `s10/base/mtg` (copied from
+  build/wt/control-mode/Release/mtg, built 01:47 after the last src commit 85ac87a65 of feature/control-mode).
+
+## NEXT, in order
+1. When build.DONE is rc=0: apply `patch_free_first.py`, rebuild (incremental: TurnSolver.cpp + duel TUs; under
+   BOX.lock, `env -C <wt> ./build.sh`). Never edit src while a build runs.
+2. Gates (after the rebase + WIP): units from the worktree's own build/Release/mtg-test with the WORKTREE's data (the
+   v5 agent warns the test binary walks up to the PRIMARY checkout's src/ for data files: run with the worktree's
+   cards.json, e.g. a frozen data copy beside the binary, and say how); goldfish identity: the 12 goldfish/control jobs
+   of `build/scratch/duel/s9/ident/manifest.json` on the new binary vs `s10/base/mtg` (must be identical: the WIP is
+   duel-only); duel sample: its 64 R0 jobs vs exp4 R -- differences expected from the v5 blocking change (Q3 RuleKills
+   threat test feeds RulePlan, the attacker lookahead's opponent model) -- explain them (block lines differ).
+3. Smoke `s10/smoke/manifest.json` (49 jobs, made by `s10/make_smoke.py`; needs land_free_first in the binary): the 12
+   rc pairs as Da0 (a_develop, alt off) vs Da1 (alt on) with log -> check [duel-dev] burn/alt lines and whether Da1
+   now removes Remedy / DotH / Suture Priest; 11 L-category RDW losses as W1 (alt) vs W1F (alt + free-first) -> does
+   EE now play Temple Garden tapped on T1 (if not, the solver does not keep the first of tied options: find its tie
+   rule); Rdup0..2 determinism. Run like s10/rc/run.sh (new BIN = the worktree build, current cards.json).
+4. exp6, ONE pooled batch: `python3 build/scratch/duel/exp6/make_manifest.py build/scratch/duel/exp5/manifest.json
+   build/scratch/duel/exp6/manifest.json` -> arms C (RDW, develop_alt off) / A (alt on) / AF (alt + a_land_free_first)
+   on exp5's 1,600 pairs + 1,600 NEW pairs ('n' suffix; the larger RDW sample: per-deck se ~5 pp at 100 duels, so
+   doubling is worth it) = 9,600 duels, ~5-6 h (exp5: 8,000 duels in 3.9 h). Freeze the binary under
+   build/frozen/duel/<HEAD:src>/, copy exp5_loop.sh to exp6_loop.sh (BIN/O), setsid nohup, check heartbeat ~24/24 at
+   10 min, waiter on exp6/DONE; ask the parent for the 2-hourly timer (the run overlaps 12:30-20:00 UTC). Summary:
+   `python3 build/scratch/duel/exp6/summary.py exp6/batch.err exp5/batch.err` (per deck set1/new/all, C-A, C-AF,
+   A-AF paired, C vs exp5 RDW = the blocking change, forecast/alt/pitch-tie counters).
+5. Results doc section 10 (forecast root cause, classification table, exp6), commit, push wip/duel-s1.
+
+## OPEN USER QUESTIONS (with numbers so far)
+* land_free_first default (lossless tie order; L in 12/21 sampled RDW losses) -- numbers from exp6 AF vs A.
+* develop default (OFF): RD +2.6 pp, RDW +13.9 pp over R0 in exp5; harm traced to the unconditional forecast (11/12),
+  fixed by develop_alt -- exp6 C vs A gives the number.
+* pitch_res default (OFF; tiebreak only; FoV casts 28 / 1,600 RDW duels).
+* Carried: respond default (taken ON, RW +8.2 pp), block prune (-0.3 pp, recommend OFF), Devil thresholds.
+
 # Duel S1 handoff -- NINTH agent (2026-12-05 ~02:00 UTC). Read this block first; the eighth block follows (its design
 # notes for (b)/(c) still hold). USER rulings VERBATIM: the fifth block ("## USER rulings, VERBATIM (2026-12-04)") and
 # the seventh block's branch rules -- all still in force.

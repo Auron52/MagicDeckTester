@@ -190,11 +190,27 @@ struct ForecastTurn
     PublicView end;                 // its board at the end of its turn
     int burn = 0;                   // life we lost during its turn, combat damage excluded
 };
+// COUNTERFACTUAL FORECASTS (tenth duel agent, 2026-12-05; the forecast-harm root cause, results section 10). The
+// forecast is made before our turn, so without these its burn and its development are FIXED whatever our turn
+// removes: a line that exiles Tainted Remedy still takes the Remedy-flipped life loss, a line that exiles Defense of
+// the Heart still meets the two creatures it fetches. Removing an engine piece was worth nothing to the lookahead,
+// removing a creature at least its attack, so the forecast moved our removal from engines to creatures (antilife,
+// creature giving). `alt` holds, for each NONCREATURE NONLAND permanent on the opponent's starting board, the same
+// forecast (same determinisation, same engine) played without it; a lookahead line in which that permanent is gone
+// reads its alternative from then on. Creatures get alternatives only when the forecast burns us (a creature can be
+// the burn engine: Suture Priest); otherwise their own attacks already leave with them (DevelopTo) and there are many
+// of them (cost). Tokens never. Several removed in one line: the first in board order (a known approximation).
+struct ForecastAlt
+{
+    int num = 0;                    // the projection number of the removed permanent
+    std::vector<ForecastTurn> turns;
+};
 struct Forecast
 {
     int base_turn = 0;              // our turn_number during the real turn this forecast was made for
     std::vector<int> start;         // the projection numbers on the board it was made from
     std::vector<ForecastTurn> turns;
+    std::vector<ForecastAlt> alt;   // counterfactuals (above); empty unless "develop_alt" is on
 };
 // Replace player `player`'s hand + library by one seeded shuffle of the same cards (hand size kept).
 void Determinise(GameState& s, int player, std::uint64_t seed);
@@ -222,6 +238,7 @@ struct LookaheadCfg
     const Forecast* forecast = nullptr;   // the opponent develops (null = its board does not grow)
     long long wave_used = 0;           // instrumentation: Wave exiles chosen in the lookahead
     long long dev_added = 0;           // instrumentation: forecast permanents added in the lookahead
+    long long dev_alt_used = 0;        // instrumentation: lookahead turns that read a counterfactual forecast
     long long calls = 0;               // instrumentation: combats resolved / block declarations scored
     long long cands = 0;
 };
