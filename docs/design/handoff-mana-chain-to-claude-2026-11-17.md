@@ -29,7 +29,7 @@ regression **426 pass / 22 known FAIL / 0 new**. All 22 known FAIL
 lines are byte-identical to the prior two-source gate; GT logs are
 **1607 consistent**. Log: `build/scratch/wf-vents-bloom-both.out`.
 Queue-head Release validation is next. The previous
-shared Windows CI run `47551587947` is still in progress.
+shared Windows CI run `47551587947` passed.
 
 **Fresh post-two-source Skerry Brainstorm/Ponder Worldfire block (2026-12-05):**
 Shared `416eda4a7` source tree
@@ -46,7 +46,7 @@ second Ponder in hand. The oracle pays Brainstorm > Ponder for both a
 Steam Vents land plan and a Bloom-suspend plan. The existing reverse
 sibling excludes a land play and requires two Songs for a suspend
 plan. Exact Release replay and a narrow candidate are next. Windows
-CI `47551587947` is in progress.
+CI `47551587947` passed.
 
 **Fresh post-Bazaar Ponder/Preordain Worldfire block (2026-12-05):**
 Shared `fda4cb306` source tree
@@ -93,7 +93,7 @@ GT logs were **1607 consistent**; the all-worktree reference safety
 scan checked **346** worktrees and passed. Logs:
 `build/scratch/wf-bp-two-source-queue-{gtcheck,reference-scan}.out`.
 Landed on shared as **`416eda4a7`** at 18:05 UTC 2026-12-05.
-Windows CI run `47551587947` is in progress. The next official
+Windows CI run `47551587947` passed. The next official
 mana-clean block, games **256000–260999**, is running under
 `codex-worldfire-post-bp-two-source-20261205` on the matching PGO
 source tree.
