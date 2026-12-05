@@ -41,9 +41,17 @@ drift/gap/contract failure, and regression **426 passed, 22 known
 FAIL, zero new**. All 22 FAIL lines are byte-identical to the prior
 `wf-skerry-marker-both.out` gate. `test/check_gt_logs.py` found
 **1607** consistent logs, none stale or missing. Log:
-`build/scratch/wf-preordain-halb-both.out`. Next: queue-head rebase,
-target-limited Release build, standalone smoke, GT and all-worktree
-reference checks, then land.
+`build/scratch/wf-preordain-halb-both.out`. At queue head, rebase over
+shared was already current and `src` stayed
+`6976202c6c73e03de1c03f8a4495319084437276`. The target-limited
+Release build (`mtg`, `mtg-analyze`, `mtg-regression-test`) passed;
+standalone `MTG_PGO=0` smoke passed **275/275**, scenarios **700/700**,
+zero changed configs and a **7m27s** game batch. GT logs remained
+**1607** consistent, none stale or missing; the all-worktree reference
+scan passed **346** checkouts. Logs:
+`build/scratch/wf-preordain-halb-queue-{release-build,smoke,gtcheck,reference-scan}.out`.
+Next: land, rebuild source-matched PGO if needed, then official
+Worldfire games **236000–240999**.
 
 **Fresh post-Preordain/Brainstorm Worldfire block (2026-12-05):**
 The Preordain > Brainstorm order change landed on shared as
