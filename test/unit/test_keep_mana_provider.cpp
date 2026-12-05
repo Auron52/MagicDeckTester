@@ -1,8 +1,8 @@
 // Keep Mana provider play changes (2026-12-04; KeepManaProvider, DecisionProviders.cpp):
 //   (D) MTG_KEEPMANA_DISCARD_BUCKETS (DEFAULT ON): the USER's discard KEEP buckets -- Mana, a threat or threat
 //       searcher, untappers, one mana keeper; quotas net of the board; the overflow is shed first.
-//   (M) MTG_KEEPMANA_M2_DEFER / MTG_KEEPMANA_M2_DEFER_OMNATH / MTG_KEEPMANA_M2_DEFER_UNTAP (DEFAULT OFF): the chosen
-//       main-1 plan's Eldrazi casts and Eye of Ugin tutor (and the untappers) execute after combat -- a timing rule on
+//   (M) MTG_KEEPMANA_M2_DEFER_OMNATH (DEFAULT ON, USER-adopted 2026-12-05): on turns an Omnath of ours can attack, the
+//       chosen main-1 plan's Eldrazi casts, Eye of Ugin tutor and untappers execute after combat -- a timing rule on
 //       the one plan (TurnSolver::SplitPostCombatTail), main 1's plan set unchanged.
 //   (C) The pre-combat bank's split-tap rule (ManaPayment.cpp PreCombatHoldSplitTapLands; USER 2026-12-05).
 #include <doctest/doctest.h>
@@ -13,6 +13,7 @@
 #include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
+#include "core/EffectHandler.h"
 #include "core/GameEngine.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
@@ -117,19 +118,20 @@ bool OffersEye(const std::vector<Action>& acts)
 }
 }   // namespace
 
-TEST_CASE("Keep Mana provider: three heurarm slots; buckets DEFAULT ON, the main-2 deferral DEFAULT OFF")
+TEST_CASE("Keep Mana provider: two heurarm slots; buckets and the main-2 deferral both DEFAULT ON")
 {
     CHECK(heurarm::SlotOf("MTG_KEEPMANA_DISCARD_BUCKETS") == heurarm::KEEPMANA_DISCARD_BUCKETS);
-    CHECK(heurarm::SlotOf("MTG_KEEPMANA_M2_DEFER") == heurarm::KEEPMANA_M2_DEFER);
     CHECK(heurarm::SlotOf("MTG_KEEPMANA_M2_DEFER_OMNATH") == heurarm::KEEPMANA_M2_DEFER_OMNATH);
-    CHECK(heurarm::SlotOf("MTG_KEEPMANA_M2_DEFER_UNTAP") == heurarm::KEEPMANA_M2_DEFER_UNTAP);
+    CHECK(heurarm::SlotOf("MTG_KEEPMANA_M2_DEFER") == heurarm::COUNT);         // the every-turn variant is deleted
+    CHECK(heurarm::SlotOf("MTG_KEEPMANA_M2_DEFER_UNTAP") == heurarm::COUNT);   // untappers: always deferred
     CHECK(keepmanaprune::DiscardBucketsOn());
-    CHECK_FALSE(keepmanaprune::M2DeferOn());
+    CHECK(keepmanaprune::M2DeferOn());
     GameState s = PBase(5);
     CHECK(std::string(ResolveProvider(s).Name()) == "KeepMana");
     CHECK_FALSE(ResolveProvider(s).MayOpenRestrictedSecondMain());
     CHECK_FALSE(ResolveProvider(s).RestrictsCollectedActions());
-    CHECK_FALSE(ResolveProvider(s).MayDeferToPostCombat());
+    CHECK(ResolveProvider(s).MayDeferToPostCombat());
+    CHECK_FALSE(keepmanaprune::M2DeferTurn(s));                   // no Omnath of ours: not a deferral turn
 }
 
 TEST_CASE("Keep Mana buckets: a second Emrakul and the lands beyond two drops go first; generic sheds Emrakul")
@@ -213,7 +215,7 @@ TEST_CASE("Keep Mana buckets: a blue source is kept while Kruphix is in hand and
     CHECK((su[3] == "Nature's Lore" || su[3] == "Search for Tomorrow"));
 }
 
-// ---- The USER's bucket amendment (2026-12-05), MTG_KEEPMANA_BUCKETS_AMEND (DEFAULT OFF pending sign-off) -------------
+// ---- The USER's bucket amendment (2026-12-05): the only path (the lever that gated it is deleted) ---------------------
 namespace
 {
 std::ptrdiff_t PosOf(const std::vector<std::string>& v, const std::string& nm)
@@ -225,19 +227,8 @@ constexpr const char* kWRec   = "Wilderness Reclamation";
 constexpr const char* kMyriad = "Myriad Landscape";
 }   // namespace
 
-TEST_CASE("Keep Mana bucket amendment: a heurarm slot, DEFAULT OFF; the unamended order is unchanged when off")
-{
-    CHECK(heurarm::SlotOf("MTG_KEEPMANA_BUCKETS_AMEND") == heurarm::KEEPMANA_BUCKETS_AMEND);
-    CHECK_FALSE(keepmanaprune::BucketsAmendOn());
-    Arm arm;
-    arm.set(heurarm::KEEPMANA_BUCKETS_AMEND, 1);
-    CHECK(keepmanaprune::BucketsAmendOn());
-}
-
 TEST_CASE("Keep Mana bucket amendment: threat Emrakul > Eye > Kozilek > Ulamog (3 lands + 2 Forests: the Eye is a threat only)")
 {
-    Arm arm;
-    arm.set(heurarm::KEEPMANA_BUCKETS_AMEND, 1);
     GameState s = PBase(5);
     for (int i = 0; i < 3; ++i) { PPut(s, kForest, 20 + i); }
     Hand(s, { kForest, kUlamog, kEye, kKozilek, kForest });
@@ -256,17 +247,10 @@ TEST_CASE("Keep Mana bucket amendment: threat Emrakul > Eye > Kozilek > Ulamog (
     CHECK(PosOf(st, kUlamog) < PosOf(st, kKozilek));
     CHECK(PosOf(st, kKozilek) < PosOf(st, kEye));
     CHECK(PosOf(st, kEye) < PosOf(st, kEmrakul));
-    // Unamended: the Eye ranks after Ulamog (Kozilek is the kept threat, the Eye sheds before it).
-    Arm off;
-    off.set(heurarm::KEEPMANA_BUCKETS_AMEND, 0);
-    const std::vector<std::string> so = ShedNames(s);
-    CHECK(PosOf(so, kEye) < PosOf(so, kKozilek));
 }
 
 TEST_CASE("Keep Mana bucket amendment: the Eye fills a land slot only as our 6th land or later")
 {
-    Arm arm;
-    arm.set(heurarm::KEEPMANA_BUCKETS_AMEND, 1);
     // The USER's case: 4 lands in play + 1 Forest in hand -> the Forest is kept, then the Eye (in the land quota).
     GameState s = PBase(5);
     for (int i = 0; i < 4; ++i) { PPut(s, kForest, 20 + i); }
@@ -308,8 +292,6 @@ TEST_CASE("Keep Mana bucket amendment: the Eye fills a land slot only as our 6th
 
 TEST_CASE("Keep Mana bucket amendment: untapper quota 2 net of the board, Awakening kept before Reclamation")
 {
-    Arm arm;
-    arm.set(heurarm::KEEPMANA_BUCKETS_AMEND, 1);
     // Awakening in play: the quota is 1, and the Awakening in hand is the one kept (USER: "Awakening should actuallly
     // be top priority and kept over Wilderness Reclamation").
     GameState s = PBase(5);
@@ -358,16 +340,10 @@ TEST_CASE("Keep Mana bucket amendment: untapper quota 2 net of the board, Awaken
     PPut(w, kWRec, 31);
     Hand(w, { kForest, kWRec, kEmrakul });
     CHECK(ShedNames(w).front() == kWRec);
-    // Unamended: every untapper is quota and sheds last.
-    Arm off;
-    off.set(heurarm::KEEPMANA_BUCKETS_AMEND, 0);
-    CHECK(ShedNames(w).back() == kWRec);
 }
 
 TEST_CASE("Keep Mana bucket amendment: Myriad Landscape first among lands below 5 lands or while untappers are short")
 {
-    Arm arm;
-    arm.set(heurarm::KEEPMANA_BUCKETS_AMEND, 1);
     GameState s = PBase(4);
     for (int i = 0; i < 3; ++i) { PPut(s, kForest, 20 + i); }
     PPut(s, kAwak, 30);
@@ -401,11 +377,6 @@ TEST_CASE("Keep Mana bucket amendment: Myriad Landscape first among lands below 
     GameState x = v;
     x.players[0].hand.push_back(PCard(kWRec, 701));
     CHECK(ShedNames(x).front() == kMyriad);
-    // Unamended: Myriad is last among lands at any count.
-    Arm off;
-    off.set(heurarm::KEEPMANA_BUCKETS_AMEND, 0);
-    CHECK(ShedNames(s).front() == kMyriad);
-    CHECK(ShedNames(v).front() == kMyriad);
 }
 
 namespace
@@ -445,9 +416,10 @@ bool IsTapped(const GameState& s, const char* name)
 }
 }   // namespace
 
-TEST_CASE("Keep Mana main-2 deferral A: main 1's plan set is single-main's; the plan's deferred actions split to the tail")
+TEST_CASE("Keep Mana main-2 deferral: main 1's plan set is single-main's; the plan's deferred actions split to the tail")
 {
     GameState s = PBase(5);
+    PPut(s, kOmnath, 18);                             // can attack: a deferral turn
     PPut(s, kEye, 19);
     for (int i = 0; i < 14; ++i) { PPut(s, kForest, 20 + i); }
     s.players[0].library.insert(s.players[0].library.begin(), PCard(kEmrakul, 899));
@@ -457,9 +429,11 @@ TEST_CASE("Keep Mana main-2 deferral A: main 1's plan set is single-main's; the 
     plan.land_decided = true;
     plan.actions = { CastAct(s, kKruphix), CastAct(s, kKozilek), EyeAct(off), CastAct(s, "Awakening") };
     TurnSolver::Plan head, tail;
-    CHECK_FALSE(TurnSolver::SplitPostCombatTail(s, plan, head, tail));   // OFF (default): nothing moves
-    Arm arm;
-    arm.set(heurarm::KEEPMANA_M2_DEFER, 1);
+    {
+        Arm off;
+        off.set(heurarm::KEEPMANA_M2_DEFER_OMNATH, 0);
+        CHECK_FALSE(TurnSolver::SplitPostCombatTail(s, plan, head, tail));   // =0: nothing moves
+    }
     CHECK(ResolveProvider(s).MayDeferToPostCombat());
     CHECK_FALSE(ResolveProvider(s).RestrictsCollectedActions());
     CHECK_FALSE(ResolveProvider(s).MayOpenRestrictedSecondMain());       // no searched post-combat frame
@@ -469,13 +443,9 @@ TEST_CASE("Keep Mana main-2 deferral A: main 1's plan set is single-main's; the 
     CHECK(OffersEye(on));
     CHECK(Names(on) == Names(off));
     REQUIRE(TurnSolver::SplitPostCombatTail(s, plan, head, tail));
-    CHECK(Names(head.actions) == std::vector<std::string>{ kKruphix, "Awakening" });
-    CHECK(Names(tail.actions) == std::vector<std::string>{ kKozilek, kEye });
     CHECK(tail.land_decided);
     CHECK(tail.land_to_play.empty());
-    // ...and the untappers join the tail under U.
-    arm.set(heurarm::KEEPMANA_M2_DEFER_UNTAP, 1);
-    REQUIRE(TurnSolver::SplitPostCombatTail(s, plan, head, tail));
+    // The untappers join the Eldrazi and the Eye in the tail; Kruphix stays in main 1.
     CHECK(Names(head.actions) == std::vector<std::string>{ kKruphix });
     CHECK(Names(tail.actions) == std::vector<std::string>{ kKozilek, kEye, "Awakening" });
     CHECK(keepmanaprune::IsUntapperDef(PDef("Wilderness Reclamation")));
@@ -484,8 +454,6 @@ TEST_CASE("Keep Mana main-2 deferral A: main 1's plan set is single-main's; the 
 
 TEST_CASE("Keep Mana main-2 deferral: the tail executes after combat, Omnath attacks with the green; Kozilek draws there")
 {
-    Arm arm;
-    arm.set(heurarm::KEEPMANA_M2_DEFER, 1);
     GameState s = PBase(5);
     PPut(s, kOmnath, 18);
     for (int i = 0; i < 12; ++i) { PPut(s, kForest, 20 + i); }
@@ -511,7 +479,7 @@ TEST_CASE("Keep Mana main-2 deferral: the tail executes after combat, Omnath att
     CHECK_FALSE(ProviderSecondMainLive(s));
     // Single-main reference: the same plan with the lever off casts Kozilek before combat -> Omnath 3/3.
     Arm off;
-    off.set(heurarm::KEEPMANA_M2_DEFER, 0);
+    off.set(heurarm::KEEPMANA_M2_DEFER_OMNATH, 0);
     GameState r = PBase(5);
     PPut(r, kOmnath, 18);
     for (int i = 0; i < 12; ++i) { PPut(r, kForest, 20 + i); }
@@ -526,8 +494,6 @@ TEST_CASE("Keep Mana main-2 deferral: the tail executes after combat, Omnath att
 
 TEST_CASE("Keep Mana split-tap rule: Pool banks; Chamber held for a tail that needs it, banked when lethal or unneeded")
 {
-    Arm arm;
-    arm.set(heurarm::KEEPMANA_M2_DEFER, 1);
     auto board = [](int opp_life)
     {
         GameState s = PBase(5);
@@ -563,6 +529,18 @@ TEST_CASE("Keep Mana split-tap rule: Pool banks; Chamber held for a tail that ne
         CHECK_FALSE(IsTapped(s, "Simic Growth Chamber"));
         CHECK(s.floating_mana.green == 8);
     }
+    SUBCASE("a tail payable either way: the Chamber is held when its {U} pays the tail's generic (one more {G} carries)")
+    {
+        // 8 Forests: banked = 10 {G}, Kozilek's {10} leaves 0; held = 9 {G} + the Chamber's {G}{U}, leaves 1 {G}
+        // (d5 seed 85101 gi 100: banked, the tail Awakening ate the Chamber's {G}, a mana short of the T5 Emrakul).
+        GameState s = board(40);
+        PPut(s, kForest, 27);
+        with_tail(s);
+        PerformPreCombatGreenBank(s);
+        CHECK(IsTapped(s, kPool));
+        CHECK_FALSE(IsTapped(s, "Simic Growth Chamber"));
+        CHECK(s.floating_mana.green == 9);
+    }
     SUBCASE("lethal with the Chamber banked: it banks even with the tail (Omnath 1 + 9 = 10 >= 10)")
     {
         GameState s = board(10);
@@ -579,10 +557,8 @@ TEST_CASE("Keep Mana split-tap rule: Pool banks; Chamber held for a tail that ne
     }
 }
 
-TEST_CASE("Keep Mana main-2 deferral B: only while an Omnath of ours can attack this turn (summoning sickness only)")
+TEST_CASE("Keep Mana main-2 deferral: only while an Omnath of ours can attack this turn (summoning sickness only)")
 {
-    Arm arm;
-    arm.set(heurarm::KEEPMANA_M2_DEFER_OMNATH, 1);
     GameState s = PBase(5);
     for (int i = 0; i < 10; ++i) { PPut(s, kForest, 20 + i); }
     Hand(s, { kKozilek });
@@ -610,10 +586,8 @@ TEST_CASE("Keep Mana main-2 deferral B: only while an Omnath of ours can attack 
     CHECK(keepmanaprune::M2DeferTurn(p));
 }
 
-TEST_CASE("Keep Mana main-2 deferral A: the Emrakul loop still wins in round 5, both worlds (Eye tutor after combat)")
+TEST_CASE("Keep Mana main-2 deferral: the Emrakul loop still wins in round 5, both worlds (Eye tutor after combat)")
 {
-    Arm arm;
-    arm.set(heurarm::KEEPMANA_M2_DEFER, 1);
     struct GameStart
     {
         bool saved;
@@ -627,6 +601,7 @@ TEST_CASE("Keep Mana main-2 deferral A: the Emrakul loop still wins in round 5, 
     PPut(s, kEye, 11);
     PPut(s, "Awakening", 12);
     PPut(s, kKruphix, 13);
+    PPut(s, kOmnath, 14);                             // can attack: every turn here is a deferral turn
     for (int i = 0; i < 10; ++i) { PPut(s, kForest, 20 + i); }
     s.floating_mana.colorless = 10;
     s.players[0].library.push_back(PCard(kEmrakul, 40));
@@ -638,4 +613,60 @@ TEST_CASE("Keep Mana main-2 deferral A: the Emrakul loop still wins in round 5, 
     CHECK(e.extra_turns_taken >= 2);
     TurnSolver::ClearPerGameCaches();
     CHECK(TurnSolver::SimulateToEndForTest(s, 1, 8, 9, false) == 5);
+}
+
+// The executor's tail re-entry stamp (AIEngine::TakeTurn, t_tail_m2_owner / t_tail_m2_turn) opens main 2 for the rest
+// of the post-combat main a tail ran in. It must die at the engine's next main 1: a static thread-local keyed by the
+// engine's address outlived its game, so a later game whose engine reused the address opened a main-2 solve at the
+// same TurnSeq with no tail pending (2026-12-05: extra units on a base game after the same seed under the deferral,
+// the cross-job leak; a post-combat Myriad crack in a game with no Omnath, d3 seed 84015 gi 14).
+TEST_CASE("Keep Mana main-2 deferral: the executor's tail re-entry stamp dies at the engine's next main 1")
+{
+    auto resolve = [](GameState& st)
+    {
+        while (!st.stack.empty())
+        {
+            const StackEntry e = st.stack.back();
+            st.stack.pop_back();
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(e.source);
+            if (d != nullptr) { EffectHandler::Resolve(st, e, *d); }
+        }
+    };
+    auto post_combat = [](bool kozilek_in_hand)
+    {
+        GameState s = PBase(5, Phase::PostCombatMain);
+        PPut(s, kOmnath, 18);
+        for (int i = 0; i < 12; ++i) { PPut(s, kForest, 20 + i); }
+        s.players[1].life = 40;
+        if (kozilek_in_hand) { Hand(s, { kKozilek }); }
+        return s;
+    };
+    AIEngine eng(MulliganProfile::DefaultProfile(), 1, 20);
+    {
+        GameState g1 = post_combat(true);
+        TurnSolver::Plan t;
+        t.land_decided = true;
+        t.actions = { CastAct(g1, kKozilek) };
+        TurnSolver::AttachPostCombatTail(g1, std::move(t));
+        eng.TakeTurn(g1, /*is_pre_combat_main=*/false, resolve);   // the tail runs; the stamp is set
+        CHECK(OnBattlefield(g1, kKozilek));
+    }
+    // Lever off from here (a base job). The same post-combat main, re-entered: main 2 is open (the stamp's purpose).
+    Arm off;
+    off.set(heurarm::KEEPMANA_M2_DEFER_OMNATH, 0);
+    GameState g2 = post_combat(true);
+    eng.TakeTurn(g2, false, resolve);
+    CHECK(OnBattlefield(g2, kKozilek));
+    // A main 1 on the engine (the next turn / the next game), then a post-combat main at the same TurnSeq with no tail:
+    // main 2 stays closed, as on a fresh engine.
+    GameState m1 = PBase(5);
+    PPut(m1, kOmnath, 18);
+    eng.TakeTurn(m1, /*is_pre_combat_main=*/true, resolve);
+    GameState g3 = post_combat(true);
+    eng.TakeTurn(g3, false, resolve);
+    CHECK_FALSE(OnBattlefield(g3, kKozilek));
+    AIEngine fresh(MulliganProfile::DefaultProfile(), 1, 20);
+    GameState g4 = post_combat(true);
+    fresh.TakeTurn(g4, false, resolve);
+    CHECK_FALSE(OnBattlefield(g4, kKozilek));
 }

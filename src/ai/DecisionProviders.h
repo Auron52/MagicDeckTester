@@ -5470,12 +5470,11 @@ public:
     bool CleanupDiscardShedStable() const override;
 
     // ---- THE MAIN-2 ELDRAZI DEFERRAL (2026-12-04, reshaped 2026-12-05; DecisionProviders.cpp "KeepManaProvider: the
-    // main-2 Eldrazi deferral", with the soundness argument). MTG_KEEPMANA_M2_DEFER (variant A, every turn) /
-    // MTG_KEEPMANA_M2_DEFER_OMNATH (variant B, only while an Omnath of ours can attack this turn) /
-    // MTG_KEEPMANA_M2_DEFER_UNTAP (the untappers too); heurarm slots of the same names, ALL DEFAULT OFF (main 1 vs
-    // main 2 is the USER's policy). A TIMING rule on the one main-1 plan (DefersToPostCombat): main 1 is searched as
-    // single-main play searches it; the chosen / evaluated plan's Eldrazi casts and Eye tutor (and untappers) execute
-    // after combat (TurnSolver::SplitPostCombatTail). The executor's main 2 opens while that tail is pending.
+    // main-2 Eldrazi deferral", with the soundness argument). MTG_KEEPMANA_M2_DEFER_OMNATH (heurarm of the same name),
+    // DEFAULT ON (the USER adopted it 2026-12-05): on turns an Omnath of ours can attack. A TIMING rule on the one
+    // main-1 plan (DefersToPostCombat): main 1 is searched as single-main play searches it; the chosen / evaluated
+    // plan's Eldrazi casts, Eye tutor and untappers execute after combat (TurnSolver::SplitPostCombatTail). The
+    // executor's main 2 opens while that tail is pending.
     bool MayDeferToPostCombat() const override;
     bool DefersToPostCombat(const GameState& s, const Action& a) const override;
     bool RestrictedSecondMainLive(const GameState& s) const override;
@@ -5496,15 +5495,12 @@ bool EyeOn();             // MTG_KEEPMANA_EYE_PRUNE, DEFAULT ON
 void OrderPicks(std::vector<std::vector<std::string>>& picks);
 bool DiscardBucketsOn();  // MTG_KEEPMANA_DISCARD_BUCKETS, DEFAULT ON
 bool UlamogFixedTargetOn(); // MTG_KEEPMANA_ULAMOG_FIXED_TARGET, DEFAULT ON (USER-approved)
-bool BucketsAmendOn();    // MTG_KEEPMANA_BUCKETS_AMEND, DEFAULT OFF (the USER's 2026-12-05 amendment, pending sign-off)
-bool M2DeferOn();         // MTG_KEEPMANA_M2_DEFER or MTG_KEEPMANA_M2_DEFER_OMNATH, DEFAULT OFF
-bool M2DeferOmnathOnly(); // MTG_KEEPMANA_M2_DEFER_OMNATH, DEFAULT OFF (variant B)
-bool M2DeferUntapOn();    // MTG_KEEPMANA_M2_DEFER_UNTAP, DEFAULT OFF (the untappers join the tail)
+bool M2DeferOn();         // MTG_KEEPMANA_M2_DEFER_OMNATH, DEFAULT ON (USER-adopted 2026-12-05)
 bool IsUntapperDef(const CardDefinition& d);
-// Is this turn a deferral turn (the lever on; under variant B an Omnath of ours that can attack this turn)? Stable
+// Is this turn a deferral turn (the lever on and an Omnath of ours that can attack this turn)? Stable
 // from main 1 through the post-combat main: it reads only the lever and Omnath's summoning sickness.
 bool M2DeferTurn(const GameState& s);
-// Is `a` a deferred action: a hand cast of an Eldrazi creature, or Eye of Ugin's {7},{T} tutor to hand?
+// Is `a` a deferred action: a hand cast of an Eldrazi creature or of an untapper, or Eye of Ugin's {7},{T} tutor?
 bool IsDeferredAction(const Action& a);
 }
 

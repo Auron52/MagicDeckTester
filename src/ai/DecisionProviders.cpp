@@ -78912,18 +78912,14 @@ bool KeepManaProvider::TapTutorPutCandidates(const GameState& s, const CardDefin
 //            Growth Chamber (enters tapped), Myriad Landscape (enters tapped, colourless).
 //            ramp spells (Search for Tomorrow, Nature's Lore: land_search_on_resolve; Exploration): all of them while
 //            we have fewer than 7 lands in play, none after.
-//   THREAT   ONE of {Emrakul, Kozilek, Ulamog, Eye of Ugin (a live one: none of ours in play)}, Emrakul preferred, then
-//            Kozilek, then Ulamog, then the Eye (the USER's list order).
-//   UNTAPPER Awakening, Wilderness Reclamation: all of them (each copy is another full untap).
+//   THREAT   ONE of {Emrakul, Kozilek, Ulamog, Eye of Ugin (a live one: none of ours in play)} (ranked below).
+//   UNTAPPER Awakening, Wilderness Reclamation (quota below).
 //   KEEPER   Kruphix, Horizon Stone, Omnath: 1 when none of ours is in play, else 0. Omnath first (cheapest, and every
 //            land here makes {G}), then Kruphix, then Horizon Stone.
 // DEAD (shed first): a second copy of a non-Eldrazi LEGEND -- Eye / Kruphix / Omnath / Boseiju with one of ours in play
 // or an earlier copy in hand. A second Emrakul / Kozilek is NOT dead: recasting one is the deck's extra-turn loop.
-// THE SHED ORDER (first to go): DEAD > anything unclassified > extra Emrakul copies (its graveyard trigger shuffles it
-// back, and the Eye can find it again) > lands beyond the quota (worst first) > ramp beyond the quota > extra keepers >
-// an unkept Ulamog > an unkept live Eye > an unkept Kozilek > then the quota cards: ramp > lands beyond the first > the
-// keeper > the threat > the first land > untappers last. (Placing the unkept Eye between Ulamog and Kozilek, and the
-// order inside the quota cards, are the coordinator's readings; the USER may amend.) Ties: the later hand copy first.
+// Extra Emrakul copies shed early: its graveyard trigger shuffles it back, and the Eye can find it again. Ties: the later
+// hand copy first. (The order inside the quota cards is the coordinator's reading; the USER may amend.)
 //
 // HOW THE SEARCH STILL DECIDES: the return is the FULL ranking through CleanupDiscardRankingWithOrder (the staged-card
 // and required-piece protections stay engine-enforced). The executor's real cleanup and the rollouts take index 0 (the
@@ -78932,8 +78928,8 @@ bool KeepManaProvider::TapTutorPutCandidates(const GameState& s, const CardDefin
 // USER's "the search will find lines where it helps"). Re-asked after every shed (CleanupDiscardShedStable false): a
 // shed Kruphix moves the blue-source rule. Human play is unchanged (the human chooses).
 //
-// THE USER's AMENDMENT (2026-12-05), MTG_KEEPMANA_BUCKETS_AMEND (heurarm KEEPMANA_BUCKETS_AMEND, DEFAULT OFF pending the
-// USER's sign-off on its A/B). The USER, verbatim: "I would keep a singletone Eye over quite a few things. It can even
+// THE USER's AMENDMENT (2026-12-05) -- the only path since 2026-12-05 (the USER's ruled policy; its A/B: 2 faster, 0
+// slower, 600 games; the lever that gated it is deleted). The USER, verbatim: "I would keep a singletone Eye over quite a few things. It can even
 // help with mana, so it should fill that bucket when we are doing okay on mana, but it probably should not be
 // prioritized over a singleton Emrakul. We only need 2 untappers generally." / "Also, I wouldn't deprioritize Myriad
 // landscape unless we have a fair amount of mana out. When it is earlier the card is pretty strong." / "For Eye of Ugin
@@ -78954,19 +78950,13 @@ bool KeepManaProvider::TapTutorPutCandidates(const GameState& s, const CardDefin
 //   SHED     DEAD > unclassified > extra Emrakul > lands beyond the quota > ramp beyond the quota > untappers beyond
 //            the quota > extra keepers > an unkept Ulamog > an unkept Kozilek > an unkept live Eye > the quota cards
 //            (ramp > lands past the first > keeper > threat > first land > untappers).
-// The thresholds (5 non-Eye lands for the Eye: the USER's; 5 lands for Myriad: the parent's default) are the USER's to
-// set.
+// The thresholds (5 non-Eye lands for the Eye; 5 lands for Myriad) encode the USER's rulings above.
 namespace keepmanaprune
 {
 bool DiscardBucketsOn()
 {
     static const bool env = EnvOn("MTG_KEEPMANA_DISCARD_BUCKETS", true);   // DEFAULT ON (USER-approved); =0 generic
     return heurarm::Flag(heurarm::KEEPMANA_DISCARD_BUCKETS, env);
-}
-bool BucketsAmendOn()
-{
-    static const bool env = EnvOn("MTG_KEEPMANA_BUCKETS_AMEND", false);    // DEFAULT OFF pending the USER's sign-off
-    return heurarm::Flag(heurarm::KEEPMANA_BUCKETS_AMEND, env);
 }
 }   // namespace keepmanaprune
 
@@ -79007,7 +78997,6 @@ std::vector<int> KeepManaProvider::CleanupDiscardCandidates(
     };
 
     // ---- 1. the board -------------------------------------------------------------------------------------------
-    const bool amend = keepmanaprune::BucketsAmendOn();
     auto is_myriad = [](const CardDefinition& d)   // enters tapped, sacrifices itself to search for basics
     {
         return d.card.IsLand() && d.params.enters_tapped && d.params.land_search_activation_sacrifice_self
@@ -79042,7 +79031,7 @@ std::vector<int> KeepManaProvider::CleanupDiscardCandidates(
     int eye_idx = -1;   // the live Eye in hand (a second copy, or one with ours in play, is DEAD)
     int untaps_in_hand = 0;
     std::vector<int> myriads;
-    constexpr int kEyeAmendRank = 4, kMyriadEarlyLands = 5, kEyeNonEyeLands = 5;
+    constexpr int kEyeRank = 4, kMyriadEarlyLands = 5, kEyeNonEyeLands = 5;
     for (int i = 0; i < n; ++i)
     {
         const Card& hc = ap.hand[at(i)];
@@ -79056,19 +79045,19 @@ std::vector<int> KeepManaProvider::CleanupDiscardCandidates(
             { cls[at(i)] = C_DEAD; continue; }
             seen_legends.push_back(nm);
         }
-        // Threat ranks: Emrakul (extra turns) > Kozilek (cast draw) > Ulamog; the live Eye last, or (amended) second.
-        if (is_eye(*d))           { cls[at(i)] = C_THREAT; rank[at(i)] = amend ? kEyeAmendRank : 1; eye_idx = i; continue; }
+        // Threat ranks: Emrakul (extra turns) > the live Eye > Kozilek (cast draw) > Ulamog.
+        if (is_eye(*d))           { cls[at(i)] = C_THREAT; rank[at(i)] = kEyeRank; eye_idx = i; continue; }
         if (is_eldrazi(*d))
         {
             cls[at(i)] = C_THREAT;
-            rank[at(i)] = d->params.cast_trigger_extra_turns > 0 ? (amend ? 5 : 4) : d->params.cast_trigger_draw > 0 ? 3 : 2;
+            rank[at(i)] = d->params.cast_trigger_extra_turns > 0 ? 5 : d->params.cast_trigger_draw > 0 ? 3 : 2;
             continue;
         }
         if (d->card.IsLand())
         {
             cls[at(i)] = C_LAND;
             const CardParams& q = d->params;
-            if (amend && is_myriad(*d)) { myriads.push_back(i); }   // ranked after the loop (needs the untappers)
+            if (is_myriad(*d)) { myriads.push_back(i); }   // ranked after the loop (needs the untappers)
             rank[at(i)] = !q.fetch_land_types.empty() ? 3
                         : q.enters_tapped ? (q.produces_amount >= 2 ? 2 : 1)
                         : (makes(*d, Color::Green) && !makes(*d, Color::Blue)) ? 5 : 4;
@@ -79078,8 +79067,8 @@ std::vector<int> KeepManaProvider::CleanupDiscardCandidates(
         {
             cls[at(i)] = C_UNTAP;
             ++untaps_in_hand;
-            // Amended: Awakening (each_upkeep_untap_all: two more untaps a turn cycle) before Reclamation.
-            if (amend) { rank[at(i)] = d->params.each_upkeep_untap_all ? 2 : 1; }
+            // Awakening (each_upkeep_untap_all: two more untaps a turn cycle) before Reclamation.
+            rank[at(i)] = d->params.each_upkeep_untap_all ? 2 : 1;
             continue;
         }
         if (is_keeper(*d))
@@ -79092,9 +79081,9 @@ std::vector<int> KeepManaProvider::CleanupDiscardCandidates(
         if (is_ramp(*d))   { cls[at(i)] = C_RAMP; continue; }
         cls[at(i)] = C_OTHER;
     }
-    // Amended: Myriad ranks first among lands while we have fewer than 5 lands, or while we lack untappers (the ones
-    // in play plus those in hand fill fewer than the quota of 2) -- then it fetches more mana; else it stays last.
-    if (amend && (lands_in_play < kMyriadEarlyLands || untaps_in_play + untaps_in_hand < 2))
+    // Myriad ranks first among lands while we have fewer than 5 lands, or while we lack untappers (the ones in play
+    // plus those in hand fill fewer than the quota of 2) -- then it fetches more mana; else it stays last.
+    if ((lands_in_play < kMyriadEarlyLands || untaps_in_play + untaps_in_hand < 2))
     { for (int i : myriads) { rank[at(i)] = 8; } }
     const bool want_blue = kruphix_in_hand && !blue_in_play;
     if (want_blue)
@@ -79118,9 +79107,9 @@ std::vector<int> KeepManaProvider::CleanupDiscardCandidates(
     std::vector<int> lands = collect(C_LAND), threats = collect(C_THREAT);
     const std::vector<int> ramp = collect(C_RAMP), untaps = collect(C_UNTAP), keepers = collect(C_KEEPER);
     const std::size_t land_slots = static_cast<std::size_t>(2 + explorations);
-    // Amended: the live Eye takes a land slot as our 6th land or later -- after k non-Eye lands kept ahead of it,
+    // The live Eye takes a land slot as our 6th land or later -- after k non-Eye lands kept ahead of it,
     // where k brings our non-Eye lands to 5 (and never ahead of the Kruphix blue source) -- when k is inside the quota.
-    if (amend && eye_idx >= 0)
+    if (eye_idx >= 0)
     {
         std::size_t k = static_cast<std::size_t>(std::max(0, kEyeNonEyeLands - non_eye_lands_in_play));
         if (want_blue && !lands.empty() && rank[at(lands[0])] >= 10) { k = std::max<std::size_t>(k, 1); }
@@ -79135,9 +79124,8 @@ std::vector<int> KeepManaProvider::CleanupDiscardCandidates(
     const std::size_t ramp_q   = lands_in_play < 7 ? ramp.size() : 0;
     const std::size_t threat_q = std::min<std::size_t>(threats.size(), 1);
     const std::size_t keeper_q = keeper_in_play ? 0 : std::min<std::size_t>(keepers.size(), 1);
-    const std::size_t untap_q  = amend ? std::min<std::size_t>(untaps.size(),
-                                                               static_cast<std::size_t>(std::max(0, 2 - untaps_in_play)))
-                                       : untaps.size();
+    const std::size_t untap_q  = std::min<std::size_t>(untaps.size(),
+                                                        static_cast<std::size_t>(std::max(0, 2 - untaps_in_play)));
 
     // ---- 4. the shed order ------------------------------------------------------------------------------------------
     std::vector<int> shed;
@@ -79152,27 +79140,16 @@ std::vector<int> KeepManaProvider::CleanupDiscardCandidates(
         for (std::size_t k = threats.size(); k > threat_q; --k)
         { if (rank[at(threats[k - 1])] == r) { shed.push_back(threats[k - 1]); } }
     };
-    if (amend)   // extra Emrakul > lands > ramp > untappers > keepers (overflow) > Ulamog > Kozilek > the Eye
-    {
-        unkept_threats(5);
-        push_rev(lands, land_q, lands.size());
-        push_rev(ramp, ramp_q, ramp.size());
-        push_rev(untaps, untap_q, untaps.size());
-        push_rev(keepers, keeper_q, keepers.size());
-        unkept_threats(2);
-        unkept_threats(3);
-        unkept_threats(kEyeAmendRank);
-    }
-    else
-    {
-        unkept_threats(4);
-        push_rev(lands, land_q, lands.size());
-        push_rev(ramp, ramp_q, ramp.size());
-        push_rev(keepers, keeper_q, keepers.size());
-        unkept_threats(2);
-        unkept_threats(1);
-        unkept_threats(3);
-    }
+    // DEAD > unclassified (above) > extra Emrakul > lands > ramp > untappers > keepers (overflow) > Ulamog > Kozilek >
+    // the Eye, then the quota cards.
+    unkept_threats(5);
+    push_rev(lands, land_q, lands.size());
+    push_rev(ramp, ramp_q, ramp.size());
+    push_rev(untaps, untap_q, untaps.size());
+    push_rev(keepers, keeper_q, keepers.size());
+    unkept_threats(2);
+    unkept_threats(3);
+    unkept_threats(kEyeRank);
     // The quota cards: ramp > lands beyond the first > the keeper > the threat > the first land > untappers.
     push_rev(ramp, 0, ramp_q);
     push_rev(lands, std::min<std::size_t>(1, land_q), land_q);
@@ -79188,15 +79165,15 @@ std::vector<int> KeepManaProvider::CleanupDiscardCandidates(
 // when Omnath might need it, but I guess even that has some potential issue with Omnath + Simic Growth Chamber. Still
 // potentially a solid way to handle this without any significant increase in the search cost." (2026-12-04); "I think
 // we should be doing the main 2 thing I mentioned since Omnath likes to be able to attack with power." (2026-12-05,
-// adopt; WHICH variant is the USER's); "Arguably we could even put the untappers in main 2." (2026-12-05); "We just
-// need to find a way to avoid heavy cost there, and in theory that should be possible if we are smart about it." and
-// "Since we are splitting items that go in one and the other phase." (2026-12-05, the shape below).
-// Variants, all DEFAULT OFF (main 1 vs main 2 is the USER's policy; this is the measurement):
-//   A  MTG_KEEPMANA_M2_DEFER (heurarm KEEPMANA_M2_DEFER): every turn.
-//   B  MTG_KEEPMANA_M2_DEFER_OMNATH (heurarm KEEPMANA_M2_DEFER_OMNATH): only while an Omnath of ours can attack this
-//      turn (not summoning sick, or hasted) -- the turn on which green spent before combat shrinks Omnath's attack.
-//      B wins when both are set.
-//   U  MTG_KEEPMANA_M2_DEFER_UNTAP (heurarm KEEPMANA_M2_DEFER_UNTAP), on top of A or B: the untappers join the tail.
+// adopt); "Arguably we could even put the untappers in main 2." (2026-12-05); "We just need to find a way to avoid
+// heavy cost there, and in theory that should be possible if we are smart about it." and "Since we are splitting items
+// that go in one and the other phase." (2026-12-05, the shape below); "Either are fine, but I think we should include
+// the untappers and eldrazi there whenever we do main 2." (2026-12-05, of the every-turn vs Omnath-turn candidates).
+// THE LEVER: MTG_KEEPMANA_M2_DEFER_OMNATH (heurarm KEEPMANA_M2_DEFER_OMNATH), DEFAULT ON (USER-adopted 2026-12-05; =0
+// -> single-main play). A deferral turn is one on which an Omnath of ours can attack (not summoning sick, or hasted) --
+// the turn on which green spent before combat shrinks Omnath's attack. The deferred set: every Eldrazi hand cast, the
+// Eye of Ugin tutor, and the untappers. (The every-turn variant and the separate untapper lever were measured and
+// deleted 2026-12-05: docs/design/keepmana-m2-defer.md section 5.)
 // THE SHAPE (2026-12-05) -- a TIMING rule on the one plan, never a menu rule or a second searched frame:
 //   * Main 1 is enumerated and searched EXACTLY as single-main play does (same plan set, same idle pass, no filter).
 //   * A plan's deferred actions (DefersToPostCombat: every Eldrazi hand cast, the Eye of Ugin {7},{T} tutor, and
@@ -79224,45 +79201,34 @@ std::vector<int> KeepManaProvider::CleanupDiscardCandidates(
 //     {3}{G}; Omnath keeps green across the phases and Kruphix / Horizon Stone keep everything as colourless.
 // WHAT CAN BE LOST (survives --budget-ms 0; measured, docs/design/keepmana-m2-defer.md):
 //   (1) Simic Growth Chamber banked before combat makes {G}{U}; the {U} empties unless Kruphix / Horizon Stone
-//       converts it. The Chamber rule (ManaPayment.cpp) holds the Chamber when the tail needs its second mana and the
-//       attack is not lethal with it, so this is now lost only when holding cannot pay the tail either.
+//       converts it. The Chamber rule (ManaPayment.cpp) holds the Chamber when the tail spends its second mana (a
+//       longer payable prefix, or the {U} paying a generic so one more {G} carries) and the attack is not lethal with
+//       it, so this is now lost only when holding cannot pay the tail either.
 //   (2) Breeding Pool banked as {G}: a Kruphix a tail Kozilek draws can lack its {U} (USER 2026-12-05: Pool banks).
 //   (3) Main-1 leftovers: a two-mana tap paying a one-mana main-1 spell floats one that empties at the end of main 1
 //       instead of going toward the tail.
-//   (4) Under A on a turn with no attacking Omnath nothing reads combat: A only moves the casts (no gain, the costs).
-//   (5) Kozilek's draw no longer feeds the attack: in main 1 its four cards can add {G} before combat (a drawn land
+//   (4) Kozilek's draw no longer feeds the attack: in main 1 its four cards can add {G} before combat (a drawn land
 //       with the drop open, a Search for Tomorrow / Nature's Lore putting an untapped Forest in) that the pre-combat
 //       bank turns into Omnath power; in the tail they arrive after combat.
-//   (6) A plan whose head pays differently once the tail is gone (the head's payment holds only its own costs) can tap
+//   (5) A plan whose head pays differently once the tail is gone (the head's payment holds only its own costs) can tap
 //       a source the tail then misses only through (1)-(3): every source is still there after combat, tapped into the
 //       pool (green, retained) or untapped.
-// So the variants are LOSSY narrowings at unlimited budget (each loss survives --budget-ms 0): default OFF, the
-// USER's call. NOT kept inside the one plan (disclosed): a deferred action inside a mid-plan breakpoint
+// So the deferral is a LOSSY narrowing at unlimited budget (each loss survives --budget-ms 0): the USER's policy, which
+// the USER adopted. NOT kept inside the one plan (disclosed): a deferred action inside a mid-plan breakpoint
 // CONTINUATION (the continuation re-solve after a fetch / land search, in either world) executes where the
 // continuation runs, in main 1 -- the split is of the plan the main-1 search chose, not of its re-solves.
 // GOLDFISH-ONLY: an opponent who interacts makes main-1 vs main-2 a real choice. Human play keeps its own two mains
 // (SplitPostCombatTail refuses under HumanPlayActive).
 namespace keepmanaprune
 {
-bool M2DeferOmnathOnly()
-{
-    static const bool env = EnvOn("MTG_KEEPMANA_M2_DEFER_OMNATH");   // DEFAULT OFF (USER policy, A/B only)
-    return heurarm::Flag(heurarm::KEEPMANA_M2_DEFER_OMNATH, env);
-}
 bool M2DeferOn()
 {
-    static const bool env = EnvOn("MTG_KEEPMANA_M2_DEFER");          // DEFAULT OFF (USER policy, A/B only)
-    return heurarm::Flag(heurarm::KEEPMANA_M2_DEFER, env) || M2DeferOmnathOnly();
-}
-bool M2DeferUntapOn()
-{
-    static const bool env = EnvOn("MTG_KEEPMANA_M2_DEFER_UNTAP");    // DEFAULT OFF (USER policy, A/B only)
-    return heurarm::Flag(heurarm::KEEPMANA_M2_DEFER_UNTAP, env);
+    static const bool env = EnvOn("MTG_KEEPMANA_M2_DEFER_OMNATH", true);   // DEFAULT ON (USER-adopted 2026-12-05)
+    return heurarm::Flag(heurarm::KEEPMANA_M2_DEFER_OMNATH, env);
 }
 bool M2DeferTurn(const GameState& s)
 {
     if (!M2DeferOn()) { return false; }
-    if (!M2DeferOmnathOnly()) { return true; }
     const int me = s.active_player_index;
     for (const Permanent& p : s.battlefield)
     {
@@ -79291,7 +79257,7 @@ bool IsDeferredAction(const Action& a)
         const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
         if (d == nullptr) { return false; }
         if (d->card.IsCreature() && CardHasSubtype(d->card, "Eldrazi")) { return true; }
-        return M2DeferUntapOn() && IsUntapperDef(*d);
+        return IsUntapperDef(*d);
     }
     if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::TapTutorPut)
     {

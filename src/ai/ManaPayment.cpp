@@ -18931,8 +18931,9 @@ static bool OwnsGreenPumpCreature(const GameState& state)
 //       and not with it banked. The pools compared are the post-combat ones: the untapped sources plus the retained
 //       pool (only {G} survives the boundary under Omnath alone), once with every split-tap land banked, once with
 //       them held. The action: for the tail, its actions IN ORDER (held iff holding pays a longer prefix of the tail
-//       -- the tail's costs are the plan's own Action::cost); for a real / human main 2, any non-land hand card at its
-//       effective cost.
+//       -- the tail's costs are the plan's own Action::cost -- OR, the same prefix paying either way, the tail spends
+//       the land's non-{G} part: holding then leaves one more {G} to carry past the turn, the mana single-main play
+//       keeps by spending the {U} in main 1); for a real / human main 2, any non-land hand card at its effective cost.
 // Otherwise it banks as before ({G} for Omnath, the {U} empties). Lethal wins over (b): the game ends in combat.
 // Holding when (a) and (b) hold is a HEURISTIC restriction the USER ruled (it gives up +1 Omnath power for the
 // post-combat mana), not a dominance. One function, read by both worlds' pre-combat bank (GameEngine::CombatPhase
@@ -18974,7 +18975,8 @@ static bool PreCombatHoldSplitTapLands(const GameState& state)
     const ManaPool pool_hold = post_combat_pool(held);
     if (tail)
     {
-        auto prefix_paid = [&](const ManaPool& pool)
+        // The longest payable prefix of the tail, and what it costs.
+        auto prefix_paid = [&](const ManaPool& pool, ManaCost& paid)
         {
             ManaCost sum;
             int n = 0;
@@ -18984,12 +18986,33 @@ static bool PreCombatHoldSplitTapLands(const GameState& state)
                 {
                     AddManaCost(sum, a.cost);
                     if (!pool.CanPay(sum)) { return n; }
+                    paid = sum;
                     ++n;
                 }
             }
             return n;
         };
-        return prefix_paid(pool_hold) > prefix_paid(pool_bank);
+        // The {G} left over after paying `paid` from `pool`: what carries past this turn under Omnath (the retained
+        // pool, and every untapped {G} source, which the next bank -- Awakening's / the pre-untap one -- taps as {G}).
+        auto green_left = [](const ManaPool& pool, ManaCost paid)
+        {
+            int k = 0;
+            for (;;)
+            {
+                paid.green += 1;
+                if (!pool.CanPay(paid)) { return k; }
+                ++k;
+            }
+        };
+        ManaCost paid_hold, paid_bank;
+        const int n_hold = prefix_paid(pool_hold, paid_hold);
+        const int n_bank = prefix_paid(pool_bank, paid_bank);
+        if (n_hold != n_bank) { return n_hold > n_bank; }
+        // The same prefix pays either way: hold iff the tail SPENDS the land's non-{G} part (its {U} pays a generic),
+        // which banking would waste -- one more {G} carries forward held (2026-12-05 m2 #4, d5 seed 85101 gi 100:
+        // banked, Awakening's {2}{G}{G} after combat ate the Chamber's {G} and the {U} emptied, one mana short of the
+        // round-5 Emrakul that single-main play -- Awakening in main 1, the {U} paying its generic -- reaches).
+        return n_hold > 0 && green_left(pool_hold, paid_hold) > green_left(pool_bank, paid_bank);
     }
     for (const Card& c : state.players[static_cast<std::size_t>(me)].hand)
     {

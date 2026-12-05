@@ -4002,8 +4002,13 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // (ProviderSecondMainLive), and -- executor only -- for the rest of THIS post-combat main once a tail ran here, so
     // GameEngine's draw re-entry re-solves behind the tail's Kozilek on the post-draw state (the rollout resolves that
     // continuation inside the tail's apply). Keyed by engine and turn; the search never reads it.
+    // Cleared by this engine's next MAIN 1: the stamp lives for one post-combat main only. Without the clear it
+    // outlived its game -- a later game on the thread whose engine reused the address opened a main-2 solve at the
+    // same TurnSeq with no tail pending (2026-12-05: extra units on a base game played after the same seed under the
+    // deferral, the cross-job leak; and a Myriad crack after combat in a game with no Omnath, d3 seed 84015 gi 14).
     static thread_local const void* t_tail_m2_owner = nullptr;
     static thread_local int         t_tail_m2_turn  = -1;
+    if (is_pre_combat_main && t_tail_m2_owner == this) { t_tail_m2_owner = nullptr; t_tail_m2_turn = -1; }
     const bool tail_m2_reentry = !is_pre_combat_main && t_tail_m2_owner == this && t_tail_m2_turn == state.TurnSeq();
     if (!is_pre_combat_main && state.m2_tail) { t_tail_m2_owner = this; t_tail_m2_turn = state.TurnSeq(); }
     bool play_this_phase =
