@@ -12,11 +12,11 @@ Branch `wip/ctrl-v5-q5` (worktree `.claude/worktrees/ctrl-v5-q5`, base ab878b71f
 * Goldfish identity 195/195 vs gf_v4. Measurement: doc section 13 table (all decks kill -0.057 rounds, elementals
   -0.333, beasts -0.067, others 0; beasts cpu x2.2).
 
-## Remaining (in order)
-1. mtg-test build (lane, `build/scratch/ctrl-v5-q5/build3.log`, ends with an `EXIT n` line), then run
-   `bash scripts/box_lane.sh --slots 2 -- build/wt/ctrl-v5-q5/Release/mtg-test` from the worktree and fix any failure
-   (new cases: "ctrl perms:*"; existing ctrl_inject / ctrl_block cases must still pass).
-2. Push; the parent cherry-picks.
+* Units: 4444 / 4444 test cases pass (3,725,437 assertions), the 8 new "ctrl perms:*" cases included.
+
+## Remaining
+* Nothing in this item. The parent cherry-picks. Optional follow-ups: a PERM COPY screen (the schedule grows from 400 to
+  635 prefix levels, +59% cells), and the USER question in the final report.
 
 ## USER rulings (verbatim)
 * Q5 default 2026-12-04: "Artifact/enchantment removal never targets EE's enchantments -> **Model it** (a gap, not
