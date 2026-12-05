@@ -213,6 +213,201 @@ TEST_CASE("Keep Mana buckets: a blue source is kept while Kruphix is in hand and
     CHECK((su[3] == "Nature's Lore" || su[3] == "Search for Tomorrow"));
 }
 
+// ---- The USER's bucket amendment (2026-12-05), MTG_KEEPMANA_BUCKETS_AMEND (DEFAULT OFF pending sign-off) -------------
+namespace
+{
+std::ptrdiff_t PosOf(const std::vector<std::string>& v, const std::string& nm)
+{
+    return std::find(v.begin(), v.end(), nm) - v.begin();
+}
+constexpr const char* kAwak   = "Awakening";
+constexpr const char* kWRec   = "Wilderness Reclamation";
+constexpr const char* kMyriad = "Myriad Landscape";
+}   // namespace
+
+TEST_CASE("Keep Mana bucket amendment: a heurarm slot, DEFAULT OFF; the unamended order is unchanged when off")
+{
+    CHECK(heurarm::SlotOf("MTG_KEEPMANA_BUCKETS_AMEND") == heurarm::KEEPMANA_BUCKETS_AMEND);
+    CHECK_FALSE(keepmanaprune::BucketsAmendOn());
+    Arm arm;
+    arm.set(heurarm::KEEPMANA_BUCKETS_AMEND, 1);
+    CHECK(keepmanaprune::BucketsAmendOn());
+}
+
+TEST_CASE("Keep Mana bucket amendment: threat Emrakul > Eye > Kozilek > Ulamog (3 lands + 2 Forests: the Eye is a threat only)")
+{
+    Arm arm;
+    arm.set(heurarm::KEEPMANA_BUCKETS_AMEND, 1);
+    GameState s = PBase(5);
+    for (int i = 0; i < 3; ++i) { PPut(s, kForest, 20 + i); }
+    Hand(s, { kForest, kUlamog, kEye, kKozilek, kForest });
+    // The USER's case: 3 lands in play + 2 Forests in hand -> both Forests are kept, the Eye goes by the threat bucket.
+    const std::vector<std::string> sh = ShedNames(s);
+    REQUIRE(sh.size() == 5);
+    CHECK(sh[0] == kUlamog);                          // unkept Ulamog, then
+    CHECK(sh[1] == kKozilek);                         // unkept Kozilek (the Eye is the kept threat)
+    CHECK(sh[2] == kForest);                          // the second land
+    CHECK(sh[3] == kEye);                             // the threat
+    CHECK(sh[4] == kForest);                          // the first land
+    // With Emrakul in hand Emrakul is the threat; the unkept Eye sheds after Kozilek.
+    GameState t = s;
+    t.players[0].hand.push_back(PCard(kEmrakul, 700));
+    const std::vector<std::string> st = ShedNames(t);
+    CHECK(PosOf(st, kUlamog) < PosOf(st, kKozilek));
+    CHECK(PosOf(st, kKozilek) < PosOf(st, kEye));
+    CHECK(PosOf(st, kEye) < PosOf(st, kEmrakul));
+    // Unamended: the Eye ranks after Ulamog (Kozilek is the kept threat, the Eye sheds before it).
+    Arm off;
+    off.set(heurarm::KEEPMANA_BUCKETS_AMEND, 0);
+    const std::vector<std::string> so = ShedNames(s);
+    CHECK(PosOf(so, kEye) < PosOf(so, kKozilek));
+}
+
+TEST_CASE("Keep Mana bucket amendment: the Eye fills a land slot only as our 6th land or later")
+{
+    Arm arm;
+    arm.set(heurarm::KEEPMANA_BUCKETS_AMEND, 1);
+    // The USER's case: 4 lands in play + 1 Forest in hand -> the Forest is kept, then the Eye (in the land quota).
+    GameState s = PBase(5);
+    for (int i = 0; i < 4; ++i) { PPut(s, kForest, 20 + i); }
+    Hand(s, { kEye, kForest, kKozilek, kEmrakul });
+    const std::vector<std::string> sh = ShedNames(s);
+    REQUIRE(sh.size() == 4);
+    CHECK(sh[0] == kKozilek);                         // the unkept threat (Emrakul is the threat)
+    CHECK(sh[1] == kEye);                             // the land past the first (the 6th land)
+    CHECK(sh[2] == kEmrakul);                         // the threat
+    CHECK(sh[3] == kForest);                          // the first land
+    // Two Forests in hand: Forest, then the Eye, take the two slots; the second Forest is overflow.
+    GameState t = PBase(5);
+    for (int i = 0; i < 4; ++i) { PPut(t, kForest, 20 + i); }
+    Hand(t, { kForest, kEye, kForest, kEmrakul });
+    const std::vector<std::string> st = ShedNames(t);
+    CHECK(st[0] == kForest);
+    CHECK(st[1] == kEye);
+    // Five non-Eye lands in play: the Eye is the first land kept.
+    GameState u = PBase(6);
+    for (int i = 0; i < 5; ++i) { PPut(u, kForest, 20 + i); }
+    Hand(u, { kForest, kForest, kEye, kEmrakul });
+    const std::vector<std::string> su = ShedNames(u);
+    CHECK(su[0] == kForest);                          // the third land (overflow)
+    CHECK(su.back() == kEye);                         // the first land
+    // An Eye of ours in play: the hand Eye is dead (shed first) whatever the land count.
+    GameState w = u;
+    PPut(w, kEye, 40);
+    CHECK(ShedNames(w).front() == kEye);
+    // Exploration (3 slots): 3 lands in play + 2 Forests -> the Eye is the third kept land (non-Eye lands reach 5).
+    GameState x = PBase(5);
+    for (int i = 0; i < 3; ++i) { PPut(x, kForest, 20 + i); }
+    PPut(x, "Exploration", 30);
+    Hand(x, { kEye, kForest, kForest, kUlamog, kKozilek });
+    const std::vector<std::string> sx = ShedNames(x);
+    CHECK(sx[0] == kUlamog);
+    CHECK(sx[1] == kEye);                             // the third land, the first quota card to go
+    CHECK(PosOf(sx, kKozilek) > PosOf(sx, kEye));     // Kozilek is the threat
+}
+
+TEST_CASE("Keep Mana bucket amendment: untapper quota 2 net of the board, Awakening kept before Reclamation")
+{
+    Arm arm;
+    arm.set(heurarm::KEEPMANA_BUCKETS_AMEND, 1);
+    // Awakening in play: the quota is 1, and the Awakening in hand is the one kept (USER: "Awakening should actuallly
+    // be top priority and kept over Wilderness Reclamation").
+    GameState s = PBase(5);
+    for (int i = 0; i < 3; ++i) { PPut(s, kForest, 20 + i); }
+    PPut(s, kAwak, 30);
+    Hand(s, { kWRec, kAwak, kWRec, kForest, kEmrakul });
+    const std::vector<std::string> sh = ShedNames(s);
+    REQUIRE(sh.size() == 5);
+    CHECK(sh[0] == kWRec);                            // both Reclamations are overflow
+    CHECK(sh[1] == kWRec);
+    CHECK(sh[2] == kEmrakul);                         // the threat
+    CHECK(sh[3] == kForest);                          // the first land
+    CHECK(sh[4] == kAwak);                            // the kept untapper, last
+    // Reclamation in play, Awakening + Reclamation in hand: quota 1 -> the Awakening is kept.
+    GameState r = PBase(5);
+    for (int i = 0; i < 3; ++i) { PPut(r, kForest, 20 + i); }
+    PPut(r, kWRec, 30);
+    Hand(r, { kWRec, kForest, kAwak });
+    const std::vector<std::string> sr = ShedNames(r);
+    CHECK(sr.front() == kWRec);
+    CHECK(sr.back() == kAwak);
+    // Nothing in play, two of each: both Awakenings are kept; the Reclamations go first.
+    GameState t = PBase(5);
+    for (int i = 0; i < 3; ++i) { PPut(t, kForest, 20 + i); }
+    Hand(t, { kWRec, kAwak, kWRec, kAwak, kForest });
+    const std::vector<std::string> st = ShedNames(t);
+    REQUIRE(st.size() == 5);
+    CHECK(st[0] == kWRec);
+    CHECK(st[1] == kWRec);
+    CHECK(st[2] == kForest);
+    CHECK(st[3] == kAwak);
+    CHECK(st[4] == kAwak);
+    // Overflow untappers go after overflow ramp (7 lands) and before an extra keeper (Omnath in play).
+    GameState u = PBase(7);
+    for (int i = 0; i < 7; ++i) { PPut(u, kForest, 20 + i); }
+    PPut(u, kOmnath, 40);
+    Hand(u, { "Horizon Stone", kAwak, kWRec, kAwak, "Nature's Lore", kEmrakul });
+    const std::vector<std::string> su = ShedNames(u);
+    CHECK(su[0] == "Nature's Lore");
+    CHECK(su[1] == kWRec);                            // the untapper beyond 2 (the two Awakenings are kept)
+    CHECK(su[2] == "Horizon Stone");                  // the extra keeper
+    // Two untappers in play: every one in hand is overflow.
+    GameState w = PBase(5);
+    for (int i = 0; i < 3; ++i) { PPut(w, kForest, 20 + i); }
+    PPut(w, kAwak, 30);
+    PPut(w, kWRec, 31);
+    Hand(w, { kForest, kWRec, kEmrakul });
+    CHECK(ShedNames(w).front() == kWRec);
+    // Unamended: every untapper is quota and sheds last.
+    Arm off;
+    off.set(heurarm::KEEPMANA_BUCKETS_AMEND, 0);
+    CHECK(ShedNames(w).back() == kWRec);
+}
+
+TEST_CASE("Keep Mana bucket amendment: Myriad Landscape first among lands below 5 lands or while untappers are short")
+{
+    Arm arm;
+    arm.set(heurarm::KEEPMANA_BUCKETS_AMEND, 1);
+    GameState s = PBase(4);
+    for (int i = 0; i < 3; ++i) { PPut(s, kForest, 20 + i); }
+    PPut(s, kAwak, 30);
+    PPut(s, kWRec, 31);                               // the untapper quota is filled: only the land count matters
+    Hand(s, { kPool, kMyriad, kForest, kEmrakul });
+    std::vector<std::string> sh = ShedNames(s);
+    CHECK(sh[0] == kPool);                            // Myriad + Forest are the two kept lands
+    CHECK(sh.back() == kMyriad);                      // ... and Myriad is the first land
+    // After the Kruphix blue-source rule: the Pool first, Myriad second, the Forest is overflow.
+    GameState k = s;
+    k.players[0].hand.push_back(PCard(kKruphix, 700));
+    const std::vector<std::string> sk = ShedNames(k);
+    CHECK(sk[0] == kForest);
+    CHECK(PosOf(sk, kMyriad) < PosOf(sk, kPool));
+    // Five lands in play and two untappers ours: Myriad is the worst land again.
+    GameState t = PBase(6);
+    for (int i = 0; i < 5; ++i) { PPut(t, kForest, 20 + i); }
+    PPut(t, kAwak, 30);
+    PPut(t, kWRec, 31);
+    Hand(t, { kPool, kMyriad, kForest, kEmrakul });
+    CHECK(ShedNames(t).front() == kMyriad);
+    // Five lands, but untappers short (one in play, none in hand): Myriad keeps its early-first rank.
+    GameState v = PBase(6);
+    for (int i = 0; i < 5; ++i) { PPut(v, kForest, 20 + i); }
+    PPut(v, kAwak, 30);
+    Hand(v, { kPool, kMyriad, kForest, kEmrakul });
+    const std::vector<std::string> sv = ShedNames(v);
+    CHECK(sv.front() == kPool);
+    CHECK(sv.back() == kMyriad);
+    // One in play + one in hand fills the quota: Myriad is last again.
+    GameState x = v;
+    x.players[0].hand.push_back(PCard(kWRec, 701));
+    CHECK(ShedNames(x).front() == kMyriad);
+    // Unamended: Myriad is last among lands at any count.
+    Arm off;
+    off.set(heurarm::KEEPMANA_BUCKETS_AMEND, 0);
+    CHECK(ShedNames(s).front() == kMyriad);
+    CHECK(ShedNames(v).front() == kMyriad);
+}
+
 namespace
 {
 Action CastAct(const GameState& s, const char* name)

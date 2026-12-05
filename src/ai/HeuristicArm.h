@@ -1211,6 +1211,7 @@ enum Slot : int
     KEEPMANA_ULAMOG_FIXED_TARGET, // MTG_KEEPMANA_ULAMOG_FIXED_TARGET  Keep Mana (USER 2026-12-05: "I don't believe we really care what it hits on the opponent's side so we should just choose 2 permanents and call it a day." / forced own side: "Preferably we would target useless effects like extra store mana cards first."): Ulamog's cast-trigger targets are ONE fixed pick (DecisionProvider::CastTriggerTargetFixedOrder), no searched target fan. Default ON (USER-approved lossy prune); =0 -> the searched fan
     DUP_LEGEND_INERT,         // MTG_DUP_LEGEND_INERT  the REDUNDANT-LEGEND FOLD (2026-12-05; DuplicateLegendCastDominated): no cast of a second copy of a legend whose card data proves the tie (static abilities / a removal-only cast trigger) in a pool with no watcher -- Kruphix, Omnath, Ulamog in Keep Mana. Sound dominance fold, default ON; =0 -> the template-whitelist prune alone
     KEEPMANA_M2_DEFER_UNTAP,  // MTG_KEEPMANA_M2_DEFER_UNTAP  Keep Mana (USER 2026-12-05: "Arguably we could even put the untappers in main 2."): on top of variant A / B, the untappers (a permanent spell whose every effect is an upkeep / end-step trigger: end_step_untap_lands, each_upkeep_untap_all) join the post-combat tail. Default OFF (USER policy, measured for the USER)
+    KEEPMANA_BUCKETS_AMEND,   // MTG_KEEPMANA_BUCKETS_AMEND  Keep Mana discard buckets, the USER's amendment (2026-12-05: "I would keep a singletone Eye over quite a few things. It can even help with mana, so it should fill that bucket when we are doing okay on mana, but it probably should not be prioritized over a singleton Emrakul. We only need 2 untappers generally." / "I wouldn't deprioritize Myriad landscape unless we have a fair amount of mana out." / "For Eye of Ugin I would still try to have at least 5 non-eye lands, but I guess that means that our 6th could be eye."): threat Emrakul > Eye > Kozilek > Ulamog; a live Eye fills a land slot as our 6th+ land; untapper quota 2 net of the board, Awakening before Reclamation; Myriad Landscape first among lands below 5 lands or while untappers are short (KeepManaProvider::CleanupDiscardCandidates). Default OFF pending the USER's sign-off on the A/B; =1 -> the amended buckets
     COUNT
 };
 
@@ -2366,6 +2367,7 @@ inline const char* Name(int slot)
         "MTG_KEEPMANA_ULAMOG_FIXED_TARGET",
         "MTG_DUP_LEGEND_INERT",
         "MTG_KEEPMANA_M2_DEFER_UNTAP",
+        "MTG_KEEPMANA_BUCKETS_AMEND",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
