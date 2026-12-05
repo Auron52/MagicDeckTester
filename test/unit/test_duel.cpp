@@ -1616,3 +1616,159 @@ TEST_CASE("Duel response: Force of Vigor's mana after land destruction")
     x2.battlefield[static_cast<std::size_t>(Find(x2, duel::kProjBase + 22))].tapped = true;
     CHECK_FALSE(duel::LiveCanPay(x2, y, cost));
 }
+
+// ---- Force of Vigor windows on the active side's turn (duel-fov-audit.md section 7) ---------------------------------
+namespace
+{
+Permanent& PutD(GameState& s, const char* name, int number, bool tapped = false)
+{
+    Permanent q;
+    q.card = CardD(name, number);
+    q.controller_index = 0;
+    q.owner_index = 0;
+    q.tapped = tapped;
+    q.entered_this_turn = false;
+    s.battlefield.push_back(q);
+    return s.battlefield.back();
+}
+bool HasClassWith(const std::vector<std::vector<int>>& cls, int num)
+{
+    for (const auto& c : cls) { if (std::find(c.begin(), c.end(), num) != c.end()) { return true; } }
+    return false;
+}
+}  // namespace
+
+TEST_CASE("Duel FoV windows: target classes fold identical permanents, keep attackers apart, respect hexproof / shroud")
+{
+    EnsureCardsLoaded();
+    GameState s = Fresh();
+    PutD(s, "Mountain", 10);
+    PutD(s, "Mountain", 11);
+    PutD(s, "Mountain", 12, /*tapped=*/true);
+    PutD(s, "Goblin Guide", 20);
+    PutD(s, "Goblin Guide", 21);
+    PutD(s, "Goblin Guide", 22);
+    PutD(s, "Lightning Greaves", 30).equipped_to = 22;    // 22 has shroud
+    Body(s, "Hexer", 40, 2, 2, { Keyword::Hexproof });
+    Body(s, "Theirs", 50, 2, 2).controller_index = 1;     // the responder's own projection: never a target
+    // Without Enchanted Evening: the Greaves is the only artifact / enchantment.
+    const auto plain = duel::FovTargetClasses(s, false, {});
+    REQUIRE(plain.size() == 1);
+    CHECK(plain[0] == std::vector<int>{ 30 });
+    // Under it: every permanent of the active side, folded; the tapped Mountain and the attacking Guide stand apart.
+    const auto ee = duel::FovTargetClasses(s, true, { 20 });
+    int mountains_untapped = -1;
+    for (std::size_t c = 0; c < ee.size(); ++c) { if (ee[c].front() == 10) { mountains_untapped = static_cast<int>(c); } }
+    REQUIRE(mountains_untapped >= 0);
+    CHECK(ee[static_cast<std::size_t>(mountains_untapped)] == std::vector<int>{ 10, 11 });
+    CHECK(HasClassWith(ee, 12));
+    bool guide_apart = false;
+    for (const auto& c : ee) { if (c == std::vector<int>{ 20 }) { guide_apart = true; } }
+    CHECK(guide_apart);                                      // the attacker is not folded with the idle Guide
+    CHECK(HasClassWith(ee, 21));
+    CHECK_FALSE(HasClassWith(ee, 22));                       // shroud (Greaves)
+    CHECK_FALSE(HasClassWith(ee, 40));                       // hexproof
+    CHECK_FALSE(HasClassWith(ee, 50));                       // ours
+    CHECK(HasClassWith(ee, 30));
+    // The end-step window resumes at cleanup, a combat at main 2.
+    s.phase = Phase::Ending; s.step = Step::End;
+    CHECK(duel::FovResumeAfter(s) == static_cast<int>(GameEngine::ResumeAt::Cleanup));
+    s.phase = Phase::PreCombatMain; s.step = Step::MainPhase;
+    CHECK(duel::FovResumeAfter(s) == static_cast<int>(GameEngine::ResumeAt::Main1));
+}
+
+TEST_CASE("Duel FoV windows: pass is candidate 0, a cast must strictly beat it, and the forward play prices an engine")
+{
+    EnsureCardsLoaded();
+    GameState s = Fresh();
+    for (int n = 10; n < 16; ++n) { PutD(s, "Forest", n); }
+    const auto classes = duel::FovTargetClasses(s, true, {});
+    REQUIRE(classes.size() == 1);                            // six identical untapped Forests: one class
+    REQUIRE(classes[0].size() == 6);
+    // Unfolded (as if six distinct lands) to exercise the pair staging.
+    std::vector<std::vector<int>> six;
+    for (int n = 10; n < 16; ++n) { six.push_back({ n }); }
+    auto none = [](GameState&, std::size_t) { return static_cast<int>(GameEngine::ResumeAt::Cleanup); };
+    // Nothing changes the score: pass. Unlimited: pass + 15 pairs + 6 singles; finite: pairs of the 4 best singles.
+    const duel::FovSearchResult u = duel::SearchFovTargets(s, six, 2, true, 7, none, &duel::FovLeafScore);
+    CHECK(u.best == 0);
+    CHECK(u.cands.size() == 22);
+    CHECK(u.scored == 22);
+    const duel::FovSearchResult f = duel::SearchFovTargets(s, six, 2, false, 7, none, &duel::FovLeafScore);
+    CHECK(f.best == 0);
+    CHECK(f.scored == 1 + 6 + 6);
+    // A stand-in forward play: while the "engine" (13) is on the battlefield the active side gets a 3/3 next turn.
+    // Destroying it is the only thing that changes the score, so every chosen set holds it.
+    auto engine = [](GameState& probe, int) -> duel::FovScore
+    {
+        if (Find(probe, 13) >= 0) { Body(probe, "Spawned", 99, 3, 3); }
+        return duel::FovScoreOf(probe);
+    };
+    for (bool unl : { true, false })
+    {
+        const duel::FovSearchResult e = duel::SearchFovTargets(s, six, 2, unl, 7, none, engine);
+        REQUIRE(e.best != 0);
+        const auto& t = e.cands[static_cast<std::size_t>(e.best)];
+        CHECK(std::find(t.begin(), t.end(), 13) != t.end());
+        CHECK(e.pass_score < e.best_score);
+    }
+}
+
+TEST_CASE("Duel FoV at declare attackers: under Enchanted Evening the Force kills a lethal attacker, and a Wave counter keeps it")
+{
+    EnsureCardsLoaded();
+    GameState a = Fresh(), b = Fresh();
+    Body(a, "Big", 1, 5, 5);
+    b.players[0].life = 4;
+    duel::Project(a, duel::Snapshot(b));
+    a.phase = Phase::Combat; a.step = Step::DeclareAttackers;
+    std::vector<int> atk{ Find(a, 1) };
+    // No Enchanted Evening: no target (the 5/5 is no artifact or enchantment): the window holds pass only.
+    const duel::FovSearchResult p = duel::SearchFovCombat(a, atk, 0, 1, 0, duel::Blocks::Searched, true, nullptr, false, 7,
+                                                          &duel::FovLeafScore);
+    CHECK(p.cands.size() == 1);
+    CHECK(p.best == 0);
+    CHECK(p.best_score.outcome == 0);                        // the 5/5 kills us
+    // Under it: destroying the attacker is the only line that lives.
+    const duel::FovSearchResult e = duel::SearchFovCombat(a, atk, 0, 1, 0, duel::Blocks::Searched, true, nullptr, true, 7,
+                                                          &duel::FovLeafScore);
+    REQUIRE(e.best != 0);
+    CHECK(e.cands[static_cast<std::size_t>(e.best)] == std::vector<int>{ 1 });
+    CHECK(e.best_score.outcome == 1);
+    // With a Wave counter the joint search lets the Wave answer it: the Force ties and is kept (pass first).
+    const duel::FovSearchResult w = duel::SearchFovCombat(a, atk, 0, 1, 1, duel::Blocks::Searched, true, nullptr, true, 7,
+                                                          &duel::FovLeafScore);
+    CHECK(w.best == 0);
+    CHECK(w.pass_score.outcome == 1);
+    CHECK(Find(a, 1) >= 0);                                  // the real state is untouched
+}
+
+TEST_CASE("Duel FoV end step: the hook runs once per real turn, at the end step, before cleanup")
+{
+    EnsureCardsLoaded();
+    const Decklist da = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Stompy Surprise/Stompy Surprise.cod"));
+    const MulliganProfile prof = MulliganProfile::DefaultProfile();
+    GameState st = GoldFishRunner::SetupGame(da, 11, 0);
+    GoldFishRunner::PopulateOpponentSpawns(st, 0);
+    AIEngine ai(prof, 1, 5);
+    GameEngine eng(ai);
+    eng.BeginDuelGame(st, 15);
+    duel::PrepareDuelState(st);
+    static int calls = 0;
+    static bool at_end = true;
+    static int resume = -1;
+    calls = 0;
+    duelhook::t_end_step_response = [](GameState& s) -> bool
+    {
+        ++calls;
+        at_end = at_end && s.phase == Phase::Ending && s.step == Step::End;
+        resume = duel::FovResumeAfter(s);
+        return false;
+    };
+    eng.RunDuelTurn(st);
+    eng.RunDuelTurn(st);
+    duelhook::t_end_step_response = nullptr;
+    CHECK(calls == 2);
+    CHECK(at_end);
+    CHECK(resume == static_cast<int>(GameEngine::ResumeAt::Cleanup));
+}
