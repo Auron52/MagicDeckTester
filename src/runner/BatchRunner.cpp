@@ -249,6 +249,7 @@ struct Job
         bool             a_develop_alt = true, b_develop_alt = true;   // "develop_alt" / "a_" / "b_" (default on)
         bool             a_pitch_res = false, b_pitch_res = false;     // "pitch_res" / "a_" / "b_" (default off)
         bool             a_land_free_first = false, b_land_free_first = false;   // "land_free_first" (default off)
+        int              a_turn_budget_ms = -1, b_turn_budget_ms = -1;   // "a_turn_budget_ms" / "b_" (diagnostic; -1 = off)
     };
     std::optional<DuelSpec> duel;
     // SHARED MULLIGAN key of side A (duel jobs only): this job's canonical spec minus every key that cannot change
@@ -1237,6 +1238,8 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         two("develop_alt", "on", "off", "on", ds.a_develop_alt, ds.b_develop_alt);
         two("pitch_res", "on", "off", "off", ds.a_pitch_res, ds.b_pitch_res);
         two("land_free_first", "on", "off", "off", ds.a_land_free_first, ds.b_land_free_first);
+        ds.a_turn_budget_ms = dj.value("a_turn_budget_ms", -1);
+        ds.b_turn_budget_ms = dj.value("b_turn_budget_ms", -1);
         ds.develop_turns = dj.value("develop_turns", 3);
         if (ds.develop_turns < 1 || ds.develop_turns > 10)
         { throw std::runtime_error("manifest job \"" + j.name + "\": duel develop_turns must be 1..10"); }
@@ -2830,6 +2833,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.a.develop_alt = ds.a_develop_alt;
                     dc.a.pitch_res = ds.a_pitch_res;
                     dc.a.land_free_first = ds.a_land_free_first;
+                    dc.a.turn_budget_ms = ds.a_turn_budget_ms;
                     dc.a.arm = job.arm;
                     dc.a.flags = job.flags;
                     dc.a.starting_life = job.starting_life;
@@ -2860,6 +2864,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.b.develop_alt = ds.b_develop_alt;
                     dc.b.pitch_res = ds.b_pitch_res;
                     dc.b.land_free_first = ds.b_land_free_first;
+                    dc.b.turn_budget_ms = ds.b_turn_budget_ms;
                     dc.b.starting_life = job.starting_life;
                     if (ds.share_mulligan)
                     {

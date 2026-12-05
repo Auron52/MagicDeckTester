@@ -659,8 +659,8 @@ bool LookaheadOpponentCombat(GameState& s)
         {
             if (FindBf(s, fa.num) >= 0) { continue; }
             int b = 0;
-            for (const ForecastTurn& t : fa.turns) { b += t.burn; }
-            if (b < src_burn) { src = &fa.turns; src_burn = b; }
+            for (const ForecastTurn& t : fa.Turns()) { b += t.burn; }
+            if (b < src_burn) { src = &fa.Turns(); src_burn = b; }
         }
         if (src != &cfg.forecast->turns) { ++cfg.dev_alt_used; }
         const int k = s.turn_number - cfg.forecast->base_turn + 1;

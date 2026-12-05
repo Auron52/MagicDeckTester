@@ -174,7 +174,8 @@ enum class UnprunedGate
     FireblastPaid,   // Midrange Burn: restore the printed-cost cast below its optimistic mana ceiling
     LavamancerFuel,  // Midrange Burn: restore every graveyard fuel pair for Grim Lavamancer
     EtbColor,        // Hydras: Gauntlet of Power's searched colour fan opened to its whole menu instead of
-                     // HydrasProvider::EtbChoiceCandidates' green-only dominance prune
+                     // HydrasProvider::EtbChoiceCandidates' green-only dominance prune; Enchanted Evening: Utopia
+                     // Sprawl's five colours instead of EnchantedEveningProvider::EtbChoiceCandidates' {W, G} fold
     EtbFight,        // Hydras: Voracious Hydra's fight-mode targets restored (HydrasProvider::EtbFightTargets
                      // prunes every one: a fight can only damage our Hydra vs the passive opponent)
     CounterDestroy,  // Hydras: Steelbane Hydra's destroy targets restored to every legal artifact/enchantment
@@ -5355,6 +5356,9 @@ public:
     bool TutorNeedsCandidate(const GameState& s, int controller, const CardParams& pp) const override;
     bool PlanListFilterLive(const GameState& s) const override;
     void PlanListAdmit(const GameState& s, const std::vector<PlanView>& plans, std::vector<char>& admit) const override;
+    // Utopia Sprawl's colour fan restricted to {W, G}: a SOUND DOMINANCE fold (proof at the definition), the
+    // JumboCactuar / Hydras / Sea Creatures precedent. MTG_UNPRUNE=etbcolor opens the full five-colour fan.
+    std::vector<int> EtbChoiceCandidates(const GameState& s, int controller, const CardDefinition& def) const override;
 };
 
 // The Enchanted Evening tutor prune's census and pick (USER rulings 15 / 16), exposed for the unit tests.

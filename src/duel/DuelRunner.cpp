@@ -592,11 +592,69 @@ ctrlblock::Plan CaptureHook(const GameState& s, const std::vector<int>& atk_idx,
     return plan;
 }
 
+// One forecast game: `turns` turns of Y from `st` (X's board projected in), its hidden zones determinised with `seed`,
+// played by a COPY of Y's engine `yai` at Y's settings. Runs on the CALLER's thread, which must be a scratch thread
+// prepared as MakeForecast prepares one (InstallThreadSettings + the goldfish setup's side effects); its per-game
+// caches are cleared first, as at any game start. The copy's opponent (X) is passive: X's board as it stands.
+static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEngine& yai, GameState st, int turns,
+                                              std::uint64_t seed, long long abandon_units)
+{
+    std::vector<ForecastTurn> out;
+    AIEngine ai(yai);
+    ai.SetLogger(nullptr);
+    ai.DropCommittedLineForCtrlInject();
+    // TURN BUDGET (SideConfig::turn_budget_ms) is Y's OWN in-duel budget; the other side's model of Y keeps
+    // Y's budget_ms, so a turn-budget pair isolates Y's own decisions.
+    if (ycfg.turn_budget_ms >= 0) { ai.SetSearchSettings(ycfg.depth, ycfg.budget_ms); }
+    Determinise(st, 0, seed);
+    TurnSolver::ClearPerGameCaches();
+    GameEngine eng(ai);
+    GameLogger lg{ /*digest_only=*/true };
+    lg.StartGame(std::string(), 0, std::string(), seed, {});
+    eng.SetLogger(&lg);
+    gamework::Begin(abandon_units);
+    Capture cap;
+    ctrlblock::SetDuelBlockHook(&st, &CaptureHook, &cap);
+    for (int k = 0; k < turns; ++k)
+    {
+        ForecastTurn ft;
+        cap.ft = &ft;
+        cap.combat_dmg = 0;
+        const int life0 = st.players[1].life;
+        eng.RunDuelTurn(st);
+        cap.ft = nullptr;
+        ft.end = Snapshot(st);
+        ft.burn = std::max(0, life0 - st.players[1].life - cap.combat_dmg);
+        out.push_back(std::move(ft));
+        st.proven_no_win = false;
+        if (SideLost(st) || OpponentHasLost(st) || gamework::Abandoned()) { break; }
+    }
+    ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);
+    gamework::End();
+    eng.SetLogger(nullptr);
+    return out;
+}
+
+// A forecast scratch thread's preparation: Y's thread settings, and the goldfish setup's thread-local side effects
+// (deck numbering, ...) as on Y's own thread; the state it builds is discarded.
+static void PrepareForecastThread(const SideConfig& ycfg, int gi)
+{
+    InstallThreadSettings(ycfg);
+    const int sgi = ycfg.game_index >= 0 ? ycfg.game_index : gi;
+    GameState scratch = GoldFishRunner::SetupGame(*ycfg.deck, ycfg.seed, sgi);
+    GoldFishRunner::PopulateOpponentSpawns(scratch, sgi);
+}
+
+// LAZY COUNTERFACTUALS (DuelChannel.h ForecastAlt; MTG_DUEL_ALT_LAZY, DEFAULT ON, =0 restores the eager loop).
+static bool AltLazyOn() { static const bool v = EnvOn("MTG_DUEL_ALT_LAZY", true); return v; }
+
 // Y's next `turns` turns, played by a COPY of Y's engine at Y's settings on a COPY of Y's state whose hidden zones are
 // one seeded determinisation, on a scratch thread (Y's own thread-local caches are never touched; the scratch thread's
 // per-game caches are cleared first, as at any game start). The copy's opponent (X) is passive: X's board as it stands.
+// `lazy_cpu_us` receives the CPU of the counterfactuals computed later, on first read (X's thread adds it there).
 Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv, int base_turn, int turns,
-                      std::uint64_t seed, long long abandon_units, int gi, bool with_alt, long long& cpu_us)
+                      std::uint64_t seed, long long abandon_units, int gi, bool with_alt, long long& cpu_us,
+                      long long* lazy_cpu_us)
 {
     Forecast fc;
     fc.base_turn = base_turn;
@@ -605,53 +663,12 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
     f.Run([&]
     {
         const long long c0 = ThisThreadCpuUs();
-        InstallThreadSettings(*Y.cfg);
-        {
-            // The goldfish setup's thread-local side effects (deck numbering, ...), as on Y's own thread; the state
-            // it builds is discarded.
-            const int sgi = Y.cfg->game_index >= 0 ? Y.cfg->game_index : gi;
-            GameState scratch = GoldFishRunner::SetupGame(*Y.cfg->deck, Y.cfg->seed, sgi);
-            GoldFishRunner::PopulateOpponentSpawns(scratch, sgi);
-        }
+        PrepareForecastThread(*Y.cfg, gi);
         GameState st0 = Y.st;
         Project(st0, xv);   // X's board and life as they stand now (Y.st still holds X as of Y's last turn)
         // One forecast: Y's next `turns` turns from `st`, the hidden zones determinised with `seed` (the same seed for
         // the counterfactuals below: common random numbers, so they differ from the main one only by the removal).
-        auto play = [&](GameState st) -> std::vector<ForecastTurn>
-        {
-            std::vector<ForecastTurn> out;
-            AIEngine ai(*Y.ai);
-            ai.SetLogger(nullptr);
-            ai.DropCommittedLineForCtrlInject();
-            Determinise(st, 0, seed);
-            TurnSolver::ClearPerGameCaches();
-            GameEngine eng(ai);
-            GameLogger lg{ /*digest_only=*/true };
-            lg.StartGame(std::string(), 0, std::string(), seed, {});
-            eng.SetLogger(&lg);
-            gamework::Begin(abandon_units);
-            Capture cap;
-            ctrlblock::SetDuelBlockHook(&st, &CaptureHook, &cap);
-            for (int k = 0; k < turns; ++k)
-            {
-                ForecastTurn ft;
-                cap.ft = &ft;
-                cap.combat_dmg = 0;
-                const int life0 = st.players[1].life;
-                eng.RunDuelTurn(st);
-                cap.ft = nullptr;
-                ft.end = Snapshot(st);
-                ft.burn = std::max(0, life0 - st.players[1].life - cap.combat_dmg);
-                out.push_back(std::move(ft));
-                st.proven_no_win = false;
-                if (SideLost(st) || OpponentHasLost(st) || gamework::Abandoned()) { break; }
-            }
-            ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);
-            gamework::End();
-            eng.SetLogger(nullptr);
-            return out;
-        };
-        fc.turns = play(st0);
+        fc.turns = PlayForecast(*Y.cfg, *Y.ai, st0, turns, seed, abandon_units);
         if (with_alt)
         {
             // COUNTERFACTUALS (DuelChannel.h ForecastAlt): without each noncreature nonland permanent of Y's, and when
@@ -659,6 +676,10 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
             // can be the burn engine).
             bool burns = false;
             for (const ForecastTurn& ft : fc.turns) { burns = burns || ft.burn > 0; }
+            // LAZY: the inputs are frozen here (Y's engine and state as of this forecast); the game is played the
+            // first time a lookahead line reads it, on a fresh scratch thread prepared exactly as this one was.
+            std::shared_ptr<const AIEngine> yai;
+            if (AltLazyOn()) { yai = std::make_shared<const AIEngine>(*Y.ai); }
             for (std::size_t i = 0; i < st0.battlefield.size(); ++i)
             {
                 const Permanent& p = st0.battlefield[i];
@@ -671,7 +692,27 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
                 if (!token) { alt.players[0].graveyard.push_back(std::move(gone)); }
                 ForecastAlt fa;
                 fa.num = kProjBase + p.card.m_number;
-                fa.turns = play(std::move(alt));
+                if (yai)
+                {
+                    auto alt_st = std::make_shared<const GameState>(std::move(alt));
+                    const SideConfig* ycfg = Y.cfg;
+                    fa.ready = false;
+                    fa.make = [ycfg, yai, alt_st, turns, seed, abandon_units, gi, lazy_cpu_us]()
+                    {
+                        std::vector<ForecastTurn> out;
+                        PooledThread t;
+                        t.Run([&]
+                        {
+                            const long long l0 = ThisThreadCpuUs();
+                            PrepareForecastThread(*ycfg, gi);
+                            out = PlayForecast(*ycfg, *yai, *alt_st, turns, seed, abandon_units);
+                            TurnSolver::ClearPerGameCaches();
+                            if (lazy_cpu_us != nullptr) { *lazy_cpu_us += ThisThreadCpuUs() - l0; }
+                        });
+                        return out;
+                    };
+                }
+                else { fa.turns = PlayForecast(*Y.cfg, *Y.ai, std::move(alt), turns, seed, abandon_units); }
                 fc.alt.push_back(std::move(fa));
             }
         }
@@ -877,6 +918,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 x.engine->BeginDuelGame(x.st, cfg.max_turns);   // the mulligan, on the goldfish state
             }
             for (const Card& h : x.st.players[0].hand) { x.hand += (x.hand.empty() ? "" : ",") + std::to_string(h.m_number); }
+            // TURN BUDGET (SideConfig::turn_budget_ms): the in-duel search budget, set after the mulligan.
+            if (c.turn_budget_ms >= 0) { x.ai->SetSearchSettings(c.depth, c.turn_budget_ms); }
             PrepareDuelState(x.st);
             x.start_life = x.st.players[0].life;
             if (c.race)
@@ -884,7 +927,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 // After the mulligan (its bottoming playouts are goldfish games): from here on, this thread's
                 // lookahead lets the projected opponent attack.
                 t_lookahead = LookaheadCfg{};
-                t_lookahead.unlimited = c.budget_ms == 0;
+                t_lookahead.unlimited = c.PlayBudgetMs() == 0;
                 t_lookahead.blocks = c.blocks;
                 if (c.block_prune) { t_lookahead.prune = BlockPrune{ &other_tricks, &x.tricks }; }
                 t_lookahead.respond = c.respond;
@@ -953,7 +996,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 X.thread.Run([&] { xv = Snapshot(X.st); });
                 xv.life = ViewLife(X);
                 fc.emplace(MakeForecast(Y, pv, xv, X.st.turn_number + 1, X.cfg->develop_turns, fseed, cfg.abandon_units,
-                                        gi, X.cfg->develop_alt, fcpu));
+                                        gi, X.cfg->develop_alt, fcpu, &X.dev_cpu_us));
                 ++X.dev_n;
                 X.dev_cpu_us += fcpu;
                 if (cfg.log)
@@ -967,7 +1010,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                     for (const ForecastAlt& fa : fc->alt)
                     {
                         int b = 0;
-                        for (const ForecastTurn& ft : fa.turns) { b += ft.burn; }
+                        for (const ForecastTurn& ft : fa.Turns()) { b += ft.burn; }   // (the log forces a lazy one)
                         fl += " alt#" + std::to_string(fa.num - kProjBase) + ":burn=" + std::to_string(b);
                     }
                     std::fprintf(stderr, "[duel-dev] job=%s gi=%d round=%d by=%s life=%d turns=%zu%s\n", cfg.job, gi,
@@ -983,7 +1026,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             Y.resp.gi = gi;
             // X's turn: its defender (Y) declares blocks through the hook, which runs on X's thread inside X's real
             // combat (the probe copies are X's states; the score is Y's race leaf on them).
-            Y.block.unlimited = Y.cfg->budget_ms == 0;
+            Y.block.unlimited = Y.cfg->PlayBudgetMs() == 0;
             Y.block.mode = Y.cfg->blocks;
             Y.block.log = cfg.log;
             Y.block.job = cfg.job;
