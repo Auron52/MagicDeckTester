@@ -106,6 +106,17 @@ Release build and **123/123** small unit tests passed; only
 `mtg-regression-test` was built. Queue logs:
 `build/scratch/wf-needle-{queue-smoke,reference-scan,release-build,unit}.out`.
 
+A later queue-head Release `--both` gate on the rebased Worldfire
+Ponder/Rift source completed **723 jobs / 200592 games** in **28m55s** of
+game batch wall. Smoke passed **275/275**, scenarios **700/700**, strict
+reference replay covered **1034** games with no drift or gap, and full
+regression had **426 passed, 22 unchanged known failures, zero new**.
+The six-source `mtg-regression-test` stage took **13s**; no full unit
+executable was built. The 346-worktree reference scan ran concurrently
+and passed. This is a pooled Release measurement, not a standalone
+regression or smoke measurement. Log:
+`build/scratch/wf-ponder-rift-queue-both.out`.
+
 ## Historical slow-machine comparison
 
 `CLAUDE.md` records a 2026-11-20 lease on the 12-thread, roughly 11 GiB

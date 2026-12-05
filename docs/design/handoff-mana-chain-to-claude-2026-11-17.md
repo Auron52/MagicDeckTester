@@ -39,8 +39,22 @@ Same-binary holdout **211000–215999** stayed **33→33**, with identical
 counted seed/plan signatures, zero gaps, and byte-identical shipped play
 in both arms. Reports:
 `logs/mana_oracle/codex-wf-ponder-rift-holdout-{off,on}-20261205/report.md`.
-Next: pooled gate and queue-head land. Do not advance official ledger
-during these A/B scans.
+After a clean rebase over the shared Black Drain play change, the merged
+`src` tree is `bc4f8f6aaa9df2e054548dddda4620dabfba41d8`. The
+queue-head target-limited Release build passed. Its pooled `MTG_PGO=0`
+gate ran **723 jobs / 200592 games** in **28m55s** of batch wall:
+smoke **275/275**, scenarios **700/700**, strict reference replay
+**1034** with zero drift/gap/contract failure, and regression **426
+passed, 22 known FAIL, zero new**. All 22 FAIL lines are byte-identical
+to the pre-change gate. `test/check_gt_logs.py` found **1607**
+consistent logs, no stale or missing; the all-worktree reference safety
+scan passed **346** checkouts. Logs:
+`build/scratch/wf-ponder-rift-queue-{release-build,both,gtcheck,reference-scan}.out`.
+Do not advance the official ledger during A/B scans. Next official
+Worldfire block is **221000–225999** after landing and rebuilding
+source-matched PGO. The recurring `30218549` T4 Ponder > Halberdier
+APPLY-DROP is an engine early-crack payment miss; exact Release replay
+is `build/scratch/wf-next-30218549.out`.
 
 **Worldfire continuation, 2026-12-05:**
 The first trial on seed `30211651` pre-banked Skerry blue and Vents red
