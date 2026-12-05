@@ -663,3 +663,7 @@ only conflict was the HeuristicArm slot list (both slot sets kept). Old tips: `b
   Win turns on these small gate rows (d3 15 / d5 120 / 2HG 30 games): base 6.000 / 6.067 / 6.533; both 6.000 / 5.975 /
   6.433 -- no arm slower on any shape. Base sits just over the 3x line (3.02-3.09x across gate2-4; noise); either
   USER decision alone brings the deck under it, both together to 1.31x.
+- **USER ruling (2026-12-05), verbatim:** *"We should not be changing the mulligans in order to get it below the
+  gate."* The amended keep rule is therefore NOT a route under the gate. The gate route is the v2 horizon + refute
+  lever (1.53x). Whether to adopt the keep rule for play-quality reasons is a separate policy question. A held-out A/B
+  of base vs v2+refute (200 games/shape, seeds 66001/67001/68001) is running: `build/scratch/kmprov/joint2/`.
