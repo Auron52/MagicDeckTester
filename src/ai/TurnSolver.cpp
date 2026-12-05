@@ -40559,6 +40559,11 @@ static bool WfPonderPreordainSkerryOrderOn()
     static const bool on = EnvOn("MTG_WF_PONDER_PREORDAIN_SKERRY_ORDER", true); // DEFAULT ON; =0 removes this Skerry sibling
     return on;
 }
+static bool WfPonderPreordainBazaarOrderOn()
+{
+    static const bool on = EnvOn("MTG_WF_PONDER_PREORDAIN_BAZAAR_ORDER", true); // DEFAULT ON; =0 removes this Bazaar sibling
+    return on;
+}
 static bool WfBrainstormBlueBankOn()
 {
     static const bool on = EnvOn("MTG_WF_BRAINSTORM_BLUE_BANK", true); // DEFAULT ON; =0 restores the old plan set
@@ -96892,14 +96897,16 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         }
         std::optional<TurnSolver::Plan> wf_ponder_preordain_song_variant;
         if ((WfPonderPreordainSongOrderOn() || WfPonderPreordainFeatOrderOn()
-             || WfPonderPreordainSkerryOrderOn())
+             || WfPonderPreordainSkerryOrderOn() || WfPonderPreordainBazaarOrderOn())
             && g_searched_play && !HumanPlayActive()
             && !plan.searched_order && (plan.actions.size() == 2 || plan.actions.size() == 3)
             && (plan.land_to_play.empty() || plan.land_to_play == "Sandstone Needle")
             && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0)
         {
-            bool bloom = false, needle = false, halberdier = false;
+            bool bloom = false, needle = false, bazaar = false, halberdier = false;
             bool vents = false, island = false, skerry = false, feat = false, song_in_hand = false;
+            bool tutor_in_hand = false;
+            int ponders_in_hand = 0;
             int ready_sources = 0;
             for (const Permanent& p : state.battlefield)
             {
@@ -96907,6 +96914,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 ++ready_sources;
                 bloom |= p.card.m_name == "Lotus Bloom";
                 needle |= p.card.m_name == "Sandstone Needle";
+                bazaar |= p.card.m_name == "Mercadian Bazaar";
                 vents |= p.card.m_name == "Steam Vents";
                 island |= p.card.m_name == "Island";
                 skerry |= p.card.m_name == "Saprazzan Skerry";
@@ -96916,6 +96924,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 halberdier |= c.m_name == "Keldon Halberdier";
                 feat |= c.m_name == "Irencrag Feat";
                 song_in_hand |= c.m_name == "Seething Song";
+                tutor_in_hand |= c.m_name == "Mystical Tutor";
+                ponders_in_hand += c.m_name == "Ponder";
             }
             const bool old_shape = WfPonderPreordainSongOrderOn()
                 && bloom && needle && halberdier;
@@ -96932,7 +96942,14 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 && plan.actions.size() == 2 && plan.land_to_play.empty()
                 && ready_sources == 2 && skerry && needle && halberdier
                 && feat && song_in_hand;
-            if (old_shape || feat_shape || skerry_shape)
+            // Worldfire 30246272 T5: Ponder before Preordain preserves
+            // a later Mystical Tutor payment on this Bazaar/Bloom board.
+            const bool bazaar_shape = WfPonderPreordainBazaarOrderOn()
+                && plan.actions.size() == 2 && plan.land_to_play.empty()
+                && ready_sources == 3
+                && bloom && needle && bazaar && !halberdier
+                && tutor_in_hand && ponders_in_hand >= 2;
+            if (old_shape || feat_shape || skerry_shape || bazaar_shape)
             {
                 int ponder = -1, preordain = -1, song = -1;
                 bool other = false;
