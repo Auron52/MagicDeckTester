@@ -105,7 +105,6 @@ from retained pool + untapped sources; Kozilek's draws open the full menu afterw
 stays offered; report units per arm vs base, goal at or below base; say what cannot be kept inside the one plan.
 
 ## STATUS (at handoff)
-- `mtg` / `mtg-analyze` BUILT clean from aaa0df2c5's sources (build2, 3 jobs). The `mtg-test` target was at object
-  199/392 and still compiling (the new test file not yet confirmed to compile). build2.DONE not yet written.
-- chain.sh is armed and will start the unit run, then the A/B, then the pre check, as soon as build2.DONE == 0.
+- build2.DONE = 0: `mtg`, `mtg-analyze` AND `mtg-test` (incl. the new test file) all compile from aaa0df2c5.
+- chain.sh has STARTED (build passed): unit run -> A/B -> pre check; markers as listed above.
 - Nothing measured yet. No unit test run yet.
