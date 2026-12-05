@@ -40519,6 +40519,11 @@ static bool WfPonderBeforeBrainstormSkerryOrderOn()
     static const bool on = EnvOn("MTG_WF_PONDER_BEFORE_BRAINSTORM_SKERRY_ORDER", true); // DEFAULT ON; =0 removes this sibling
     return on;
 }
+static bool WfPonderBeforeBrainstormTwoSourceOrderOn()
+{
+    static const bool on = EnvOn("MTG_WF_PONDER_BEFORE_BRAINSTORM_TWO_SOURCE_ORDER", true); // DEFAULT ON; =0 removes this sibling
+    return on;
+}
 static bool WfPreordainBrainstormOrderOn()
 {
     static const bool on = EnvOn("MTG_WF_PREORDAIN_BRAINSTORM_ORDER", true); // DEFAULT ON; =0 removes this sibling
@@ -40654,7 +40659,8 @@ static void AppendWfPonderOvermasterSignature(std::string& sig, const std::vecto
 static void AppendWfBrainstormPonderSignature(std::string& sig, const TurnSolver::Plan& p)
 {
     const bool bloom_suspend = (WfBrainstormPonderBloomOrderOn()
-        || WfPonderBeforeBrainstormSkerryOrderOn()) && p.actions.size() == 3
+        || WfPonderBeforeBrainstormSkerryOrderOn()
+        || WfPonderBeforeBrainstormTwoSourceOrderOn()) && p.actions.size() == 3
         && p.actions[2].kind == Action::Kind::Suspend
         && p.actions[2].card_name == "Lotus Bloom";
     if (!p.searched_order || (p.actions.size() != 2 && !bloom_suspend)) { return; }
@@ -40662,7 +40668,9 @@ static void AppendWfBrainstormPonderSignature(std::string& sig, const TurnSolver
     if (acts[0].kind == Action::Kind::CastFromHand && acts[0].card_name == "Brainstorm"
         && acts[1].kind == Action::Kind::CastFromHand && acts[1].card_name == "Ponder")
     { sig += "|wf-bp:BP"; }
-    if (p.wf_skerry_ponder_before_brainstorm && WfPonderBeforeBrainstormSkerryOrderOn()
+    if (p.wf_skerry_ponder_before_brainstorm
+        && (WfPonderBeforeBrainstormSkerryOrderOn()
+            || WfPonderBeforeBrainstormTwoSourceOrderOn())
         && acts[0].kind == Action::Kind::CastFromHand && acts[0].card_name == "Ponder"
         && acts[1].kind == Action::Kind::CastFromHand && acts[1].card_name == "Brainstorm")
     { sig += "|wf-bp:PB"; }
@@ -92116,6 +92124,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
     if (TopTutorDrawOrderOn()) { AppendTopTutorDrawOrderSignature(sig, p.actions); }
     if (WfPonderOvermasterOrderOn()) { AppendWfPonderOvermasterSignature(sig, p.actions); }
     if (WfBrainstormPonderOrderOn() || WfPonderBeforeBrainstormSkerryOrderOn()
+        || WfPonderBeforeBrainstormTwoSourceOrderOn()
         || (p.searched_order && p.actions.size() == 2
             && p.actions[0].card_name == "Preordain" && WfPreordainBrainstormOrderOn()))
     { AppendWfBrainstormPonderSignature(sig, p); }
@@ -96605,12 +96614,14 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             }
         }
         std::optional<TurnSolver::Plan> wf_brainstorm_ponder_variant;
-        if ((WfBrainstormPonderOrderOn() || WfPonderBeforeBrainstormSkerryOrderOn())
+        if ((WfBrainstormPonderOrderOn() || WfPonderBeforeBrainstormSkerryOrderOn()
+             || WfPonderBeforeBrainstormTwoSourceOrderOn())
             && g_searched_play && !HumanPlayActive()
             && !plan.searched_order && plan.land_to_play.empty()
             && (plan.actions.size() == 2
                 || ((WfBrainstormPonderBloomOrderOn()
-                    || WfPonderBeforeBrainstormSkerryOrderOn()) && plan.actions.size() == 3
+                    || WfPonderBeforeBrainstormSkerryOrderOn()
+                    || WfPonderBeforeBrainstormTwoSourceOrderOn()) && plan.actions.size() == 3
                     && plan.actions[2].kind == Action::Kind::Suspend
                     && plan.actions[2].card_name == "Lotus Bloom"))
             && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
@@ -96652,12 +96663,19 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 && plan.actions[0].card_name == "Brainstorm"
                 && ready_sources == 3 && island && mountain && skerry
                 && songs >= 1 && !top_tutor;
-            if (old_shape || skerry_shape)
+            // Worldfire 30253728 / 30250482 T3: the two-source
+            // Skerry/Needle board also needs Ponder before Brainstorm.
+            const bool two_source_shape = WfPonderBeforeBrainstormTwoSourceOrderOn()
+                && plan.actions[0].card_name == "Brainstorm"
+                && ready_sources == 2 && needle && skerry
+                && songs >= 1 && !top_tutor;
+            if (old_shape || skerry_shape || two_source_shape)
             {
                 wf_brainstorm_ponder_variant = plan;
                 std::swap(wf_brainstorm_ponder_variant->actions[0], wf_brainstorm_ponder_variant->actions[1]);
                 wf_brainstorm_ponder_variant->searched_order = true;
-                wf_brainstorm_ponder_variant->wf_skerry_ponder_before_brainstorm = skerry_shape;
+                wf_brainstorm_ponder_variant->wf_skerry_ponder_before_brainstorm =
+                    skerry_shape || two_source_shape;
             }
         }
         std::optional<TurnSolver::Plan> wf_preordain_brainstorm_variant;
@@ -99083,7 +99101,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         }
         if (TopTutorDrawOrderOn()) { AppendTopTutorDrawOrderSignature(sig, p.actions); }
         if (WfPonderOvermasterOrderOn()) { AppendWfPonderOvermasterSignature(sig, p.actions); }
-        if (WfBrainstormPonderOrderOn()
+        if (WfBrainstormPonderOrderOn() || WfPonderBeforeBrainstormTwoSourceOrderOn()
             || (p.searched_order && p.actions.size() == 2
                 && p.actions[0].card_name == "Preordain" && WfPreordainBrainstormOrderOn()))
         { AppendWfBrainstormPonderSignature(sig, p); }
