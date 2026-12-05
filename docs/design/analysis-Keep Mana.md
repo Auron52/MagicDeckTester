@@ -748,3 +748,6 @@ Parent's draft of the encoding (shown to the USER; defaults taken; queued for th
 - USER on suite admission: *"We should do the search work first anyway. Let's try to get it under 3x as that shouldn't require much."*
   - Admission waits for the search-cost work: the Ulamog prunes, the overrun fix and the main-2 tail at no more than base cost.
   - Then re-measure the gate.
+- USER on the start-gate overrun, which was diagnosed but not built (`logs/keepmana/searchcost-handoff-2.md`, "Overrun diagnosis"): *"We could look into it for sure once we are done with other changes."*
+  - It is fleet-wide follow-up work after Keep Mana's changes land, on its own branch with its own fleet A/B.
+  - It is not part of the Keep Mana gate route.
