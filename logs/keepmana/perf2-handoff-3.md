@@ -30,6 +30,11 @@ coordinator will say when it frees).
   (+11 turns). FAILS. Slower games recover at d8 b0. Root cause: train/serve mismatch (the trial plays a horizon-S policy,
   the real game horizon 8, so the predicted win is not realised).
 
+## Blind A/B: DONE after the handoff was written (recorded in the doc)
+d5 s3003 base 6.9667 / on 6.9667, 4 faster / 4 slower, net 0; 2HG 7.2667 / 7.2333, 3 faster / 2 slower, net -1.
+Units on/base 0.856 / 0.896. The land prune costs nothing without clairvoyance. Item 3 below is done. (Note: `.wins`
+files write an unwon game as -1; score it as 9 when pairing.)
+
 ## Running jobs (mine)
 1. **Blind-search A/B** (base vs on, `blind_salt=1`, d5 s3003 60 g + 2HG 30 g), core 5, 1 thread, PID 918379
    (pgid 918377). Manifest `scratch/kmperf2/blind/blind.json`, out `blind/blind.out`, err `blind/blind.err`, per-game
