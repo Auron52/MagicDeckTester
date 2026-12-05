@@ -63,7 +63,7 @@ D. **Unit cases**: appended to `test/unit/test_keep_mana_search_prunes.cpp` (8 n
    expectations need adjusting).
 
 ## Remaining steps, in order
-1. Wait for `BUILD_DONE`; fix compile errors if any (rebuild same command).
+1. DONE: the build FINISHED with exit 0 (BUILD_DONE = 0): `c3622f2db` COMPILES (mtg + mtg-test, Release, 414/414).
 2. Units: `taskset -c 1,2,3 scripts/unit_par.sh build/Release/mtg-test 3` (cwd = keepmana-search worktree). Fix tests.
 3. `test/scenarios.sh` (prior: 698 passed).
 4. Pooled A/B + gate batch (ONE batch; manifest DRAFTED at `build/scratch/kmsearch3/ab/ab.json`): held-out seeds
