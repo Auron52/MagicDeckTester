@@ -5481,6 +5481,11 @@ public:
     bool RestrictedSecondMainLive(const GameState& s) const override;
     bool MayOpenRestrictedSecondMain() const override;
     bool RestrictedSecondMainAdmits(const GameState& s, const Action& a) const override;
+
+    // ---- THE ULAMOG FIXED TARGET PICK (USER 2026-12-05; DecisionProviders.cpp "KeepManaProvider: the Ulamog fixed
+    // target pick"). MTG_KEEPMANA_ULAMOG_FIXED_TARGET (heurarm KEEPMANA_ULAMOG_FIXED_TARGET, DEFAULT ON): the cast
+    // trigger's targets are the first legal ones of the generic CastTriggerTargetFixedOrder; no searched target fan.
+    bool CastTriggerTargetFixedPick() const override;
 };
 
 // Keep Mana's search prunes (KeepManaProvider above), exposed for the unit tests.
@@ -5492,6 +5497,7 @@ bool EyeOn();             // MTG_KEEPMANA_EYE_PRUNE, DEFAULT ON
 // Forests; stable otherwise. Applied to every land-search list of this deck while LandOn().
 void OrderPicks(std::vector<std::vector<std::string>>& picks);
 bool DiscardBucketsOn();  // MTG_KEEPMANA_DISCARD_BUCKETS, DEFAULT ON
+bool UlamogFixedTargetOn(); // MTG_KEEPMANA_ULAMOG_FIXED_TARGET, DEFAULT ON (USER-approved)
 bool M2DeferOn();         // MTG_KEEPMANA_M2_DEFER or MTG_KEEPMANA_M2_DEFER_OMNATH, DEFAULT OFF
 bool M2DeferOmnathOnly(); // MTG_KEEPMANA_M2_DEFER_OMNATH, DEFAULT OFF (variant B)
 // Is this turn a deferral turn (the lever on; under variant B an Omnath of ours that can attack this turn)? Stable

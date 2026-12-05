@@ -1187,6 +1187,7 @@ enum Slot : int
     KEEPMANA_DISCARD_BUCKETS, // MTG_KEEPMANA_DISCARD_BUCKETS  Keep Mana (USER 2026-12-04: "I would implement a simple bucketing anyway, because the search will find lines where it helps ... you want Mana, a threat or threat searcher, untapper(s) and at least one thing that that keeps mana."): the cleanup-discard KEEP buckets (KeepManaProvider::CleanupDiscardCandidates). Default ON (USER-approved); =0 -> the generic highest-MV shed
     KEEPMANA_M2_DEFER,        // MTG_KEEPMANA_M2_DEFER  Keep Mana (USER 2026-12-04: "We could try just putting the Eldrazi and Eldrazi search in main 2 all of the time or exactly when Omnath might need it"): variant A -- on every turn main 1 offers no Eldrazi cast and no Eye of Ugin activation; the post-combat main opens when one is payable (KeepManaProvider). Default OFF (the USER's main-1/main-2 policy, measured for the USER)
     KEEPMANA_M2_DEFER_OMNATH, // MTG_KEEPMANA_M2_DEFER_OMNATH  ...variant B: the same deferral, only on turns an Omnath of ours can attack. Default OFF
+    KEEPMANA_ULAMOG_FIXED_TARGET, // MTG_KEEPMANA_ULAMOG_FIXED_TARGET  Keep Mana (USER 2026-12-05: "I don't believe we really care what it hits on the opponent's side so we should just choose 2 permanents and call it a day." / forced own side: "Preferably we would target useless effects like extra store mana cards first."): Ulamog's cast-trigger targets are ONE fixed pick (DecisionProvider::CastTriggerTargetFixedOrder), no searched target fan. Default ON (USER-approved lossy prune); =0 -> the searched fan
     COUNT
 };
 
@@ -2318,6 +2319,7 @@ inline const char* Name(int slot)
         "MTG_KEEPMANA_DISCARD_BUCKETS",
         "MTG_KEEPMANA_M2_DEFER",
         "MTG_KEEPMANA_M2_DEFER_OMNATH",
+        "MTG_KEEPMANA_ULAMOG_FIXED_TARGET",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
