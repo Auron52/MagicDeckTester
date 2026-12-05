@@ -687,3 +687,6 @@ only conflict was the HeuristicArm slot list (both slot sets kept). Old tips: `b
   implemented (the base bank, `PerformPreCombatGreenBank`, banks every free {G} source, Chamber included). Also: the
   USER will add references when possible; search work is not blocked on them. The keep-rule d8b0 straggler was
   stopped (the lever is deleted).
+- **USER decision (2026-12-05), verbatim:** *"I think we should be doing the main 2 thing I mentioned since Omnath likes
+  to be able to attack with power."* -> adopt the main-2 Eldrazi deferral. Brief `logs/keepmana/m2-brief.md`: build
+  the Growth Chamber bank rule, measure A (always) vs B (Omnath turns) with it, then the USER picks the variant.
