@@ -45,7 +45,15 @@ enum gap, board divergence or contract failure, regression **426 pass /
 22 known FAIL / 0 new**. All 22 known FAIL lines are byte-identical
 to the prior Overmaster/Bloom gate; GT logs are **1607 consistent**.
 Log: `build/scratch/wf-pondpreord-skerry-both.out`. Queue-head Release
-validation and landing follow.
+build passed with only `mtg`, `mtg-analyze`, and `mtg-regression-test`;
+standalone Release smoke passed **275/275** jobs, scenarios **700/700**,
+zero searched play changes, **7m28s** batch wall; GT logs were **1607
+consistent**. Logs:
+`build/scratch/wf-pondpreord-skerry-queue-{release-build,smoke,gtcheck}.out`.
+The all-worktree reference safety scan checked **346** worktrees and
+passed; log:
+`build/scratch/wf-pondpreord-skerry-queue-reference-scan.out`.
+Landing follows.
 
 **Fresh post-Preordain/Halberdier Worldfire block (2026-12-05):**
 The audit-only early red-tap fix landed on shared as `c369bc79e` at
