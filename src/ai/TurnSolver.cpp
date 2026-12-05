@@ -40578,6 +40578,11 @@ static bool WfPonderBeforeBrainstormTwoSourceOrderOn()
     static const bool on = EnvOn("MTG_WF_PONDER_BEFORE_BRAINSTORM_TWO_SOURCE_ORDER", true); // DEFAULT ON; =0 removes this sibling
     return on;
 }
+static bool WfBrainstormPonderVentsBloomOrderOn()
+{
+    static const bool on = EnvOn("MTG_WF_BRAINSTORM_PONDER_VENTS_BLOOM_ORDER", true); // DEFAULT ON; =0 removes this sibling
+    return on;
+}
 static bool WfPreordainBrainstormOrderOn()
 {
     static const bool on = EnvOn("MTG_WF_PREORDAIN_BRAINSTORM_ORDER", true); // DEFAULT ON; =0 removes this sibling
@@ -40714,7 +40719,8 @@ static void AppendWfBrainstormPonderSignature(std::string& sig, const TurnSolver
 {
     const bool bloom_suspend = (WfBrainstormPonderBloomOrderOn()
         || WfPonderBeforeBrainstormSkerryOrderOn()
-        || WfPonderBeforeBrainstormTwoSourceOrderOn()) && p.actions.size() == 3
+        || WfPonderBeforeBrainstormTwoSourceOrderOn()
+        || WfBrainstormPonderVentsBloomOrderOn()) && p.actions.size() == 3
         && p.actions[2].kind == Action::Kind::Suspend
         && p.actions[2].card_name == "Lotus Bloom";
     if (!p.searched_order || (p.actions.size() != 2 && !bloom_suspend)) { return; }
@@ -96754,13 +96760,15 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         }
         std::optional<TurnSolver::Plan> wf_brainstorm_ponder_variant;
         if ((WfBrainstormPonderOrderOn() || WfPonderBeforeBrainstormSkerryOrderOn()
-             || WfPonderBeforeBrainstormTwoSourceOrderOn())
+             || WfPonderBeforeBrainstormTwoSourceOrderOn()
+             || WfBrainstormPonderVentsBloomOrderOn())
             && g_searched_play && !HumanPlayActive()
             && !plan.searched_order && plan.land_to_play.empty()
             && (plan.actions.size() == 2
                 || ((WfBrainstormPonderBloomOrderOn()
                     || WfPonderBeforeBrainstormSkerryOrderOn()
-                    || WfPonderBeforeBrainstormTwoSourceOrderOn()) && plan.actions.size() == 3
+                    || WfPonderBeforeBrainstormTwoSourceOrderOn()
+                    || WfBrainstormPonderVentsBloomOrderOn()) && plan.actions.size() == 3
                     && plan.actions[2].kind == Action::Kind::Suspend
                     && plan.actions[2].card_name == "Lotus Bloom"))
             && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
@@ -96770,6 +96778,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 || (plan.actions[0].card_name == "Brainstorm" && plan.actions[1].card_name == "Ponder")))
         {
             bool needle = false, blue_source = false, skerry = false, island = false, mountain = false;
+            bool steam_vents = false;
             int ready_sources = 0;
             for (const Permanent& q : state.battlefield)
             {
@@ -96780,19 +96789,23 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 skerry |= q.card.m_name == "Saprazzan Skerry";
                 island |= q.card.m_name == "Island";
                 mountain |= q.card.m_name == "Mountain";
+                steam_vents |= q.card.m_name == "Steam Vents";
             }
             bool top_tutor = false;
             int songs = 0;
+            int ponders = 0;
             for (const Card& c : state.players[state.active_player_index].hand)
             {
                 const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
                 top_tutor |= d != nullptr && d->params.tutor_to_top;
                 songs += c.m_name == "Seething Song";
+                ponders += c.m_name == "Ponder";
             }
             // A third ready source or visible top tutor changes the later
             // payment/order continuation; the fitted and held-out scans
             // added misses on those boards.
             const bool old_shape = WfBrainstormPonderOrderOn()
+                && plan.land_to_play.empty()
                 && plan.actions[0].card_name == "Ponder"
                 && ready_sources == 2 && needle && blue_source && !top_tutor
                 && (plan.actions.size() == 2 || (skerry && songs >= 2));
@@ -96805,10 +96818,20 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             // Worldfire 30253728 / 30250482 T3: the two-source
             // Skerry/Needle board also needs Ponder before Brainstorm.
             const bool two_source_shape = WfPonderBeforeBrainstormTwoSourceOrderOn()
+                && plan.land_to_play.empty()
                 && plan.actions[0].card_name == "Brainstorm"
                 && ready_sources == 2 && needle && skerry
                 && songs >= 1 && !top_tutor;
-            if (old_shape || skerry_shape || two_source_shape)
+            // Worldfire 30260743 T3: Brainstorm first preserves the blue
+            // payment for Ponder on the Needle/Skerry board. A Vents drop is
+            // already on the enumeration board when these actions are built.
+            const bool vents_bloom_shape = WfBrainstormPonderVentsBloomOrderOn()
+                && plan.actions[0].card_name == "Ponder"
+                && needle && skerry
+                && songs >= 1 && ponders >= 2 && !top_tutor
+                && ((ready_sources == 3 && steam_vents)
+                    || (ready_sources == 2 && plan.actions.size() == 3));
+            if (old_shape || skerry_shape || two_source_shape || vents_bloom_shape)
             {
                 wf_brainstorm_ponder_variant = plan;
                 std::swap(wf_brainstorm_ponder_variant->actions[0], wf_brainstorm_ponder_variant->actions[1]);
