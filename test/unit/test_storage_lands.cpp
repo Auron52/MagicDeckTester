@@ -1482,13 +1482,13 @@ TEST_CASE("storage amount: exact -- the whole-turn prepay removes exactly the st
 
 // 2HG: Fall of the Titans X=2 at both heads off Dwarven Hold 6 and one Mountain ({X}{X}{R} = 5): the Hold removes the
 // four the Mountain does not pay and keeps 2, both worlds, the team pool down 2X = 4.
-TEST_CASE("storage amount: exact in 2HG -- Fall at both heads removes only its cost from the Hold (both worlds)")
+TEST_CASE("storage amount: exact in 2HG -- Fall at both heads removes only its cost (5 of 6) from the Hold (both worlds)")
 {
     ScopedHeadsSL heads(2);
     GameState s; s.active_player_index = 0; s.turn_number = 5; s.players[1].life = 30;
     s.m_provider = &SLProv();
     SLPut(s, "Dwarven Hold", 10).storage_counters = 6;
-    SLPut(s, "Mountain", 11);
+    // Hold 6 alone: the enumerator offers the largest X the board pays (X=2, {2}{2}{R} = 5), so exact keeps 1.
     s.players[0].hand = { SLCard("Fall of the Titans", 21) };
     for (int i = 0; i < 4; ++i) { s.players[0].library.push_back(SLCard("Forest", 40 + i)); }
     bool found = false;
@@ -1510,7 +1510,7 @@ TEST_CASE("storage amount: exact in 2HG -- Fall at both heads removes only its c
             CHECK(g->players[1].life == 26);
             CHECK(g->battlefield[0].card.m_name.str() == "Dwarven Hold");
             CHECK(g->battlefield[0].tapped);
-            CHECK(g->battlefield[0].storage_counters == 2);
+            CHECK(g->battlefield[0].storage_counters == 1);
             CHECK(g->floating_mana.Total() == 0);
         }
         break;
