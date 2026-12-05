@@ -12,9 +12,36 @@ ledger: `test/mana_clean.json`; next official block **226000–230999**.
 The largest new cluster is seed `30225714` T5, four flags around
 Ponder > Keldon Halberdier with three Lotus Blooms and Skerry: engine
 drops a later Personal Tutor that an alternate Bloom colour assignment
-pays. Reproduce that seed first. The prior block's `30218549` T4
+pays. Exact Release replay is `build/scratch/wf-next-30225714.out`.
+Two isolated Skerry-blue reserve trials left the exact seed at **4→4**
+issues: a mode-4-only extension and a mode-0 extension with two
+remaining Blooms. Both were removed. A temporary trace showed both
+tap modes participate, with several Bloom colour continuations; the
+T5 miss needs more than a Skerry hold. Trial logs:
+`build/scratch/wf-skerry-reserve-{off,on}.out`,
+`build/scratch/wf-skerry-mode0-{off,on}.out` and
+`build/scratch/wf-halberdier-trace-detailed.out`.
+The prior block's `30218549` T4
 Ponder/Halberdier early Bloom-blue searched sibling is also reproduced
 at `build/scratch/wf-next-30218549.out`.
+
+The next narrower order candidate is source commit `e8ce20b58` (`src`
+tree `cc3637aeea3e374c1a40ab5117c11f1ad1606bba`): on the ready
+Bazaar + Lotus Bloom board, search Preordain > Brainstorm beside the
+Brainstorm > Preordain plan. Seed `30221489` T4 moves **2→0
+APPLY-DROP-ORDER** in same-binary Release A/B; `=0` restores both.
+Logs: `build/scratch/wf-prebrain-order-{off,on}.out`. Source-matched PGO
+`cc3637aeea3e374c1a40ab5117c11f1ad1606bba` built. Same-binary
+fitted games **221000–225999** moved **65→63** counted issues: exactly
+the two `30221489` APPLY-DROP-ORDER records removed, zero added
+signatures, zero gaps, and byte-identical shipped play in both arms.
+Reports: `logs/mana_oracle/codex-wf-prebrain-fit-{off,on}-20261205/report.md`.
+Same-binary holdout **216000–220999** stayed **56→56**, with identical
+counted issue signatures, zero gaps, and byte-identical shipped play.
+Reports:
+`logs/mana_oracle/codex-wf-prebrain-holdout-{off,on}-20261205/report.md`.
+Next: pooled gate, then queue-head land. Do not advance the official
+ledger during these A/B scans.
 
 **Fresh post-Song-order Worldfire block (2026-12-05):**
 The landed source-matched PGO `src` tree is
