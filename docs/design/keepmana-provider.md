@@ -40,7 +40,46 @@ precedent (`MTG_DISCARD_NODE`; `CleanupDiscardSearchWidth` stays 1), so the buck
 search plays the lines they make. Re-asked after each shed (a shed Kruphix moves the blue-source rule). Human play
 unchanged.
 
+### 1a. The USER's amendment (2026-12-05) -- `MTG_KEEPMANA_BUCKETS_AMEND` (heurarm, DEFAULT OFF pending sign-off)
+
+USER, verbatim: *"I would keep a singletone Eye over quite a few things. It can even help with mana, so it should fill
+that bucket when we are doing okay on mana, but it probably should not be prioritized over a singleton Emrakul. We only
+need 2 untappers generally."* / *"Also, I wouldn't deprioritize Myriad landscape unless we have a fair amount of mana
+out. When it is earlier the card is pretty strong."* / *"For Eye of Ugin I would still try to have at least 5 non-eye
+lands, but I guess that means that our 6th could be eye."* / *"Awakening should actuallly be top priority and kept
+over Wilderness Reclamation, since it gives 2 additional taps. The Myriad Landscape adjustment seems okay unless we
+are lacking in untappers. In that case I would keep it as-is to fetch more mana."*
+
+Encoded (the rule text is at the definition in `DecisionProviders.cpp`):
+- threat Emrakul > live Eye > Kozilek > Ulamog;
+- the live Eye takes a land-quota slot only as our 6th land or later (non-Eye lands in play + non-Eye lands kept ahead
+  of it >= 5; never ahead of the Kruphix blue source), otherwise it is a threat candidate only;
+- untapper quota 2 net of the untappers we control, Awakening kept before Wilderness Reclamation;
+- Myriad Landscape first among lands (after the blue rule) below 5 lands OR while untappers are short (in play + in
+  hand < 2); last only at 5+ lands with the untapper quota filled (the 5 is the parent's default, put to the USER);
+- shed: dead > unclassified > extra Emrakul > lands / ramp / untappers / keepers beyond their quotas > an unkept
+  Ulamog > Kozilek > Eye > the quota cards (ramp > lands past the first > keeper > threat > first land > untappers).
+Unit cases: five `Keep Mana bucket amendment:` test cases in `test_keep_mana_provider.cpp`, one per rule plus the slot.
+
+Held-out A/B (`build/scratch/kmm2/bk/`, binary 6643fe5ca, one pooled batch, 200 g/shape, d3 b10 s87001 / d5 b20
+s88001 / 2HG d5 b20 s89001, m2 levers off), new vs old buckets:
+
+| shape | avg win turn | faster / slower | play-moved | units |
+|---|---|---|---|---|
+| d3 | 6.0200 -> 6.0150 (-0.0050) | 1 / 0 | 7 / 200 | 1.002x |
+| d5 | 6.0200 -> 6.0150 (-0.0050) | 1 / 0 | 7 / 200 | 1.006x |
+| 2HG | 6.2700 -> 6.2700 (0.0000) | 0 / 0 | 13 / 200 | 1.014x |
+
+No slower game, so no d8 b0 replay is owed. The bucket binary with the lever off is base-identical (an isolated
+replay of the one pooled-batch digest mismatch matched; that mismatch was the cross-job cache leak in
+`keepmana-m2-defer.md` section 5). The units rise (+0.2% / +0.6% / +1.4%) is not separated from that leak's noise (a leak hit
+moved one game's units by 0.1%); read it as "small, not shown to be zero".
+
 ## 2. The main-2 Eldrazi deferral -- `MTG_KEEPMANA_M2_DEFER` (A) / `MTG_KEEPMANA_M2_DEFER_OMNATH` (B), DEFAULT OFF
+
+**Superseded in shape by `docs/design/keepmana-m2-defer.md`** (one plan, deferred actions timed after combat; the
+untapper lever; the split-tap bank rule; the five-arm A/B and its d8 b0 attribution). The text below is the
+2026-12-04 design.
 
 - **Main 1** (`CollectedActionAllowed`): on a deferral turn no Eldrazi hand cast and no Eye of Ugin {7},{T} tutor.
   A = every turn; B = only while an Omnath of ours can attack this turn (summoning sickness only, so the answer is the
