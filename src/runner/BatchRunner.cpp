@@ -249,7 +249,7 @@ struct Job
         int              fov_window_turns = duel::kFovTurnsDefault;   // "fov_window_turns" (the FoV window forecast)
         bool             a_develop_alt = true, b_develop_alt = true;   // "develop_alt" / "a_" / "b_" (default on)
         bool             a_pitch_res = false, b_pitch_res = false;     // "pitch_res" / "a_" / "b_" (default off)
-        bool             a_fov_race = false, b_fov_race = false;       // "fov_ties" race / full / "a_" / "b_"
+        bool             a_fov_race = true, b_fov_race = true;         // "fov_ties" race (default) / full / "a_" / "b_"
         int              a_fetch = 0, b_fetch = 0;   // "fetch" / "a_" / "b_": "searched" | "top1" | "basic"
         int              a_turn_budget_ms = -1, b_turn_budget_ms = -1;   // "a_turn_budget_ms" / "b_" (diagnostic; -1 = off)
     };
@@ -1239,7 +1239,7 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         two("develop", "on", "off", "off", ds.a_develop, ds.b_develop);
         two("develop_alt", "on", "off", "on", ds.a_develop_alt, ds.b_develop_alt);
         two("pitch_res", "on", "off", "off", ds.a_pitch_res, ds.b_pitch_res);
-        two("fov_ties", "race", "full", "full", ds.a_fov_race, ds.b_fov_race);
+        two("fov_ties", "race", "full", "race", ds.a_fov_race, ds.b_fov_race);
         {
             auto fetch_mode = [&](const std::string& v)
             {

@@ -313,3 +313,108 @@ windows act and what they cost.
    change the existing pitch decision's budget whenever a window computed it. Default: unchanged.
 3. **Off-turn windows on exp-scale runs:** the windows add about 3% duel CPU at b100 here (Cyclone-heavy sample).
    Default: the windows stay on (completeness: "pass" is always a candidate).
+
+## 8. Casts decided below the race keys: root cause, forecast length, tie rule
+
+Branch wip/duel-fov. The question (7.5 item 1): mill e010 hits Island + Island and cyclone e104 hits Steam Vents +
+Steam Vents (not Unpredictable Cyclone) at the end step, each pitching the other Force, with tier and clock tied.
+USER: *"You wouldn't think deciding on Cyclone as the target would need more than a 2 turn lookahead."* So the window
+was root-caused before measuring a longer forecast. Instrument: `MTG_FOV_DUMP=1` prints one line per forecast ply
+(each side's battlefield, hand, life) and every candidate's full keys; `MTG_FOV_FC_MS=<ms>` forces every forecast
+decision to that many virtual ms (diagnostic only; both are log / probe tools, off by default).
+
+### 8.1 Cyclone e104, round 4, end step (12 candidates)
+
+**(a) The Cyclone WAS a candidate.** Four target classes (`FovTargetClasses`, DuelChannel.cpp:607): Steam Vents x2,
+Mountain, Mountain (tapped state differs), Unpredictable Cyclone (an enchantment in its own right; Enchanted Evening
+is out too). Pass + 4 singles + all 7 pairs = 12, every one scored (the top-4 pair cap admits all four classes). No
+hexproof / shroud, no trigger resolving at the end step. Not a candidate defect.
+
+**(b) Why it did not score higher.** Every candidate ties on outcome / won / tier / clock / clock2 / board
+(`1/0/1/1000/-1000/0`): the forecast's opponent never deploys a creature. In its one full turn inside the 2-turn
+forecast it holds Street Wraith with the Cyclone on the battlefield and does **not** cycle -- at the shipped price
+(1 virtual ms per decision), at 20 ms (the model budget) and at 100 ms alike. The real turn did (two Street Wraiths
+after its draw: Curator of Mysteries, then Emrakul). So no forecast in this window, at any of those budgets, contains
+the Cyclone's payoff, and its removal is worth nothing to the score. EE's own forecast turns also re-target: in every
+cast candidate that leaves the Cyclone (7 of 7), EE's next forecast turn removes it with Oblivion Ring; in pass,
+holding both Forces, EE hard-casts one on Steam Vents + Steam Vents on its own turn and keeps the Ring.
+
+**(c) What decided it: the LAST key.** Pass and the Cyclone candidates score `.../0/-1`, Steam Vents + Steam Vents
+`.../0/+1`: the life difference (`DefenderLeaf` `life`, DuelChannel.cpp:332). In that forecast the opponent, with the
+Cyclone gone to EE's Oblivion Ring, cycled Street Wraith normally and paid 2 life. Nothing about the target set.
+At 20 ms and 100 ms per decision all 12 candidates score exactly the same and the tie keeps pass
+(DuelChannel.cpp:736); the duel then ends as base does (B, round 11).
+
+### 8.2 Mill e010, round 5
+
+The same shape. Declare attackers: pass `.../0/0`, all 12 casts `.../-2/0` -> pass. End step: pass `.../-2/1`, **all 12
+casts** `.../0/1` -> the first cast in canonical order, Island + Island. The board key differs by Hedron Crab (0/2),
+and it differs for every target set alike: with one Force fewer in hand, EE's forecast turn casts Calming Verse
+(under Enchanted Evening a one-sided wipe of mill's board); holding both Forces it hard-casts a Force instead. The
+unpriced forecast (7.3's `probe_a`, model budget) passes at both windows.
+
+### 8.3 The cause, and the fix
+
+The scorer compares candidates on `FovScore`'s full order (DuelChannel.h `FovScore::operator<`). Below the race keys
+(board, life, resources) the order prices the board at the forecast's end, but not the cards each side still holds.
+Every cast spends the Force and (pitched) a second card that pass keeps, so between pass and a cast those keys are
+not a comparison of positions: in both duels they measured how EE's own forecast turns spend the cards pass keeps
+(Calming Verse vs a Force; 2 life of Street Wraith), identical for every target set. That is a **comparison defect,
+not a horizon defect**: in e104 the opponent never uses the Cyclone inside the forecast at any budget tried, so a
+longer horizon helps only if a later forecast turn happens to.
+
+**Race ties** (`SearchFovTargets`, DuelChannel.cpp:740; `FovScore::RaceLess`): a cast beats pass only when it improves
+the race keys (outcome, won, tier, clock, clock2); equal there is a TIE and keeps pass (candidate 0, the order-on-ties
+rule). Among the casts (the same cards spent) the full order still picks the target set. No card weights; nothing is
+removed from the candidate set (every candidate is still scored). Manifest `"fov_ties": "race" | "full"`.
+
+**Forecast length** (`"fov_window_turns"`, 1..10, `SideConfig::fov_turns`): the responder's turns in the window
+forecast (the opponent's turns between them). The searched pitch keeps its own 2-turn horizon (`kPitchTurns`). The
+window price (`FovForecastMs`) splits the decision budget over 2 x fov_turns plies, so a longer forecast at the same
+budget searches each ply with a smaller share.
+
+### 8.4 Paired sample (section 7.4's 48 duels, b100 both sides)
+
+One pooled batch (`build/scratch/duel-fov/w9/ab9_manifest.json`, binary f4ba23d10, `scripts/box_lane.sh --slots 2`):
+the 15 duels in which a window opens, once per arm. The other 33 duels open no window, so every arm plays them
+byte-identically to base by construction (no scorer runs before the first window); they are taken from section 7's
+run. Identity check: the default arm (2 turns, full order) on the 6 duels where section 7's scorer cast reproduced
+section 7's digests 6/6; goldfish 5d33f0fcbd81094b, units 1567080 (= base). Compare: `tools/ab9_compare.py`.
+
+| arm | identical to base | winner flips | EE wins (base 28) | casts / windows (window casts excl. the cycle route) | mill e010 | cyclone e104 (base B r11) | window CPU mean / median / p90 / max, total |
+|---|---|---|---|---|---|---|---|
+| 2 turns, full order (section 7) | 42 | 1 (spirits e086, to EE) | 29 | 13 / 27 = 0.48 (6) | Island+Island, A r10 | Steam Vents x2, **B r6** | 3.98 / 1.60 / 14.6 / 16.7 s, 108 s |
+| 3 turns, full order | 43 | 1 (same) | 29 | 12 / 29 = 0.41 (5) | pass, A r10 | Steam Vents x2, **B r6** | 3.84 / 1.51 / 11.2 / 16.6 s, 111 s |
+| **2 turns, race ties** | **46** | 1 (same) | 29 | 9 / 31 = 0.29 (2) | pass, A r10 | **pass, B r11** | 5.07 / 2.56 / 14.6 / 18.8 s, 157 s |
+| 3 turns, race ties | 44 | 1 (same) | 29 | 11 / 29 = 0.38 (4) | pass, A r10 | Steam Vents x2, **B r6** | 4.42 / 1.46 / 13.5 / 18.7 s, 128 s |
+
+* **Race ties at 2 turns** demoted 5 casts that won only below the race keys (mill e010, cyclone e104 twice, and the
+  board / life casts of critter e161 and cyclone e197); the two casts left besides the cycle route are spirits e086's
+  Aether Vial (leaf clock 4 -> 16, the flip) and giants e159's Sol Ring. Mill e010 and cyclone e104 both keep pass;
+  e104 then plays exactly as base (EE loses in round 11, not 6). More windows open (31) because the Force is kept for
+  later ones; the window CPU total rises 108 s -> 157 s (0.6% of the 26,637 s duel CPU).
+* **3 turns** makes the Cyclone's threat visible: e104's pass forecast now reaches the opponent's second turn, in which
+  it cycles into a fatty (pass leaf clock 2: EE dead in two turns). But the window still picks Steam Vents + Steam
+  Vents, on a race gain this time (clock 2 -> 1000): in the forecast after that cast EE's own next turn removes the
+  Cyclone (Oblivion Ring, a draw of the window's single shuffled library), so the cast that keeps the Cyclone ties
+  the Cyclone kill on the race and wins on the lower keys among the casts. The real EE did not draw the Ring and lost
+  in round 6. At 2 turns the same forecasts tie, which is why race ties keeps pass there. Window CPU is unchanged at 3
+  turns (the window price splits the same budget over 6 plies instead of 4).
+* EE wins are 29 in every arm; 48 duels cannot rank the arms on win rate. What separates them is which casts are
+  made and why.
+
+### 8.5 Decision (sound settings; nothing here removes a candidate)
+
+* **`fov_ties` = race is the DEFAULT** (`SideConfig::fov_race_ties` = true; `"fov_ties": "full"` restores section 7).
+  It corrects the comparison (8.3) rather than tuning it: a cast must improve the race to beat keeping the cards.
+* **`fov_window_turns` stays 2.** 3 turns is sound and costs the same at the shipped budget, but on this sample it
+  re-introduces e104's losing cast (now on a real race gain that rests on one shuffled draw of EE's own library) and
+  makes 2 more casts than 2 turns with race ties. The key stays in the manifest for a larger measurement.
+* **Open (the remaining e104 cause, not fixed here):** every window scores each candidate in ONE determinisation
+  (one shuffle of EE's library, one of the opponent's hidden zones: common random numbers). A candidate that leaves a
+  threat for EE's next draw to answer is then scored as if that draw is known. Scoring each candidate over several
+  determinisations (the same K seeds for every candidate) and comparing on the worst one, or on a per-key aggregate,
+  would price that; it costs K x the window CPU. A design choice for the USER (8.6).
+* **Also open:** inside the forecast the opponent, holding Street Wraith with the Cyclone out, does not cycle in its
+  one turn at 1, 20 or 100 virtual ms per decision (the real turn, after drawing a second Street Wraith, did). That is
+  the opponent engine's own goldfish choice, outside the scorer; not investigated further here.

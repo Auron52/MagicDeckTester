@@ -84,9 +84,10 @@ struct SideConfig
     // only lets the scorer see further; it removes no candidate (not lossy). Manifest "fov_window_turns" (1..10).
     int fov_turns = kFovTurnsDefault;
     // FORCE OF VIGOR RACE TIES (DuelChannel.h SearchFovTargets; duel-fov-audit.md section 8): a window's cast beats
-    // pass only when it improves the race keys (FovScore::RaceLess); equal there is a tie and keeps pass. Manifest
-    // "fov_ties": "race" | "full" (the full order against pass too).
-    bool fov_race_ties = false;
+    // pass only when it improves the race keys (FovScore::RaceLess); equal there is a tie and keeps pass. A correction
+    // of the comparison (the keys below the race do not price the cards pass keeps): DEFAULT ON; manifest
+    // "fov_ties": "full" restores the full order against pass (section 7's scorer).
+    bool fov_race_ties = true;
 };
 
 struct DuelConfig

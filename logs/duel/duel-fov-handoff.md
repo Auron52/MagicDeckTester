@@ -1,3 +1,25 @@
+# Duel FoV race ties + forecast length: handoff (2026-12-05 ~23:15 UTC, agent 4)
+
+Worktree `.claude/worktrees/duel-fov`, branch `wip/duel-fov` (own branch: push directly; NEVER phase-1-2-deck-analyzer).
+Scratch `build/scratch/duel-fov/w9` (A/B), `w9d` (root-cause dumps), `w10` (default-flip verify).
+
+## Done
+* f4ba23d10: manifest `fov_window_turns` (1..10, default 2), `fov_ties` race|full, `MTG_FOV_DUMP` / `MTG_FOV_FC_MS`
+  diagnostics, unit test for race ties. Ut pass; goldfish 5d33f0fcbd81094b units 1567080 (= base).
+* Root cause (audit section 8.1-8.3): e104's Cyclone WAS a candidate; every candidate tied on all race keys and the
+  cast won on the LIFE key (2 life of Street Wraith in one forecast); at 20 / 100 ms forecasts all 12 tie -> pass.
+  Mill: all 12 casts beat pass on the board key by Hedron Crab, target-independent (EE's forecast casts Calming Verse
+  only with one Force fewer).
+* Pooled A/B `ab9` (15 window duels x 3 arms + 6 identity): table in audit 8.4. Default chosen: race ties ON, 2 turns.
+
+## Remaining
+* `w10/chain.sh` (PID in w10/chain.pid): rebuild with race-ties default, ut, e104+e010 default run (expect t2r
+  digests), goldfish. Then commit + push.
+* `w9d/t3dump` (e104 at 3 turns with MTG_FOV_DUMP): confirm the O-Ring explanation in 8.4 bullet 2.
+
+
+---
+
 # Duel FoV windows: handoff (2026-12-05 ~19:45 UTC, agent 3)
 
 Worktree `.claude/worktrees/duel-fov`, branch `wip/duel-fov` (own branch: push directly, no push queue, NEVER push
