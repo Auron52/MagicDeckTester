@@ -394,12 +394,13 @@ section 7's digests 6/6; goldfish 5d33f0fcbd81094b, units 1567080 (= base). Comp
   e104 then plays exactly as base (EE loses in round 11, not 6). More windows open (31) because the Force is kept for
   later ones; the window CPU total rises 108 s -> 157 s (0.6% of the 26,637 s duel CPU).
 * **3 turns** makes the Cyclone's threat visible: e104's pass forecast now reaches the opponent's second turn, in which
-  it cycles into a fatty (pass leaf clock 2: EE dead in two turns). But the window still picks Steam Vents + Steam
-  Vents, on a race gain this time (clock 2 -> 1000): in the forecast after that cast EE's own next turn removes the
-  Cyclone (Oblivion Ring, a draw of the window's single shuffled library), so the cast that keeps the Cyclone ties
-  the Cyclone kill on the race and wins on the lower keys among the casts. The real EE did not draw the Ring and lost
-  in round 6. At 2 turns the same forecasts tie, which is why race ties keeps pass there. Window CPU is unchanged at 3
-  turns (the window price splits the same budget over 6 plies instead of 4).
+  it cycles into Curator of Mysteries and Ulamog (pass leaf clock 2: EE dead in two turns). But the window still picks
+  Steam Vents + Steam Vents, on a race gain this time (clock 2 -> 1000). Dump (`w9d/t3dump`): all 11 casts score
+  EXACTLY the same (`1/0/1/1000/-1000/0/1`), the Cyclone kill included, because after every cast that leaves the
+  Cyclone EE's own next forecast turn removes it with Oblivion Ring (a draw of the window's single shuffled library).
+  The exact tie among the casts then goes to the first in canonical order, the Steam Vents pair. The real EE did not
+  draw the Ring and lost in round 6. At 2 turns the same forecasts tie with pass too, which is why race ties keeps
+  pass there. Window CPU is unchanged at 3 turns (the window price splits the same budget over 6 plies, not 4).
 * EE wins are 29 in every arm; 48 duels cannot rank the arms on win rate. What separates them is which casts are
   made and why.
 
@@ -407,6 +408,8 @@ section 7's digests 6/6; goldfish 5d33f0fcbd81094b, units 1567080 (= base). Comp
 
 * **`fov_ties` = race is the DEFAULT** (`SideConfig::fov_race_ties` = true; `"fov_ties": "full"` restores section 7).
   It corrects the comparison (8.3) rather than tuning it: a cast must improve the race to beat keeping the cards.
+* Verified on the default-flip binary: unit tests 28/28 (race-ties checks in the pass-first case); mill e010 and
+  cyclone e104 with no keys in the manifest reproduce the race-ties arm's digests byte for byte.
 * **`fov_window_turns` stays 2.** 3 turns is sound and costs the same at the shipped budget, but on this sample it
   re-introduces e104's losing cast (now on a real race gain that rests on one shuffled draw of EE's own library) and
   makes 2 more casts than 2 turns with race ties. The key stays in the manifest for a larger measurement.
@@ -414,7 +417,7 @@ section 7's digests 6/6; goldfish 5d33f0fcbd81094b, units 1567080 (= base). Comp
   (one shuffle of EE's library, one of the opponent's hidden zones: common random numbers). A candidate that leaves a
   threat for EE's next draw to answer is then scored as if that draw is known. Scoring each candidate over several
   determinisations (the same K seeds for every candidate) and comparing on the worst one, or on a per-key aggregate,
-  would price that; it costs K x the window CPU. A design choice for the USER (8.6).
+  would price that; it costs K x the window CPU. A design choice for the USER.
 * **Also open:** inside the forecast the opponent, holding Street Wraith with the Cyclone out, does not cycle in its
   one turn at 1, 20 or 100 virtual ms per decision (the real turn, after drawing a second Street Wraith, did). That is
   the opponent engine's own goldfish choice, outside the scorer; not investigated further here.

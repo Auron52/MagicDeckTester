@@ -13,10 +13,10 @@ Scratch `build/scratch/duel-fov/w9` (A/B), `w9d` (root-cause dumps), `w10` (defa
 * Pooled A/B `ab9` (15 window duels x 3 arms + 6 identity): table in audit 8.4. Default chosen: race ties ON, 2 turns.
 
 ## Remaining
-* `w10/chain.sh` (PID in w10/chain.pid): rebuild with race-ties default, ut, e104+e010 default run (expect t2r
-  digests), goldfish. Then commit + push.
-* `w9d/t3dump` (e104 at 3 turns with MTG_FOV_DUMP): confirm the O-Ring explanation in 8.4 bullet 2.
-
+None of the brief. Default-flip verified (w10): ut 28/28, e104 + e010 default = race-ties arm digests, goldfish
+5d33f0fcbd81094b units 1567080. t3dump confirmed 8.4 (all 11 casts tie exactly at 3 turns; Steam Vents pair is first
+in canonical order). Open for the USER (audit 8.5): multi-determinisation window scoring (K x CPU); the opponent's
+forecast turn not cycling through the Cyclone. No running jobs.
 
 ---
 
