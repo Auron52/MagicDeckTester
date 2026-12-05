@@ -1,6 +1,7 @@
 // The duel channel: projections, the diff, the owner-side appliers and the defender's searched blocks.
 // See DuelChannel.h and docs/design/duel-s1-plan.md.
 #include "DuelChannel.h"
+#include "../ai/BoardIdentity.h"
 #include "../ai/Combat.h"
 #include "../ai/ManaPayment.h"
 #include "../core/ControlInject.h"
@@ -1047,9 +1048,10 @@ FovScore FovScoreOf(const GameState& s)
     return r;
 }
 
-FovScore FovLeafScore(GameState& probe, int resume)
+FovScore FovLeafScore(GameState& probe, int resume, bool cast)
 {
     (void)resume;
+    (void)cast;
     return FovScoreOf(probe);
 }
 
@@ -1095,6 +1097,20 @@ std::vector<std::vector<int>> FovTargetClasses(const GameState& s, bool every_pe
     return classes;
 }
 
+int FovCandidateBound(const std::vector<std::vector<int>>& classes, int max_targets, bool unlimited)
+{
+    const int n = static_cast<int>(classes.size());
+    if (max_targets < 1) { return 1; }
+    if (max_targets < 2) { return 1 + n; }
+    // Pairs: one per two classes and one inside each class of two or more; at a finite budget only among the
+    // kFovPairTop best singles' classes.
+    const int k = unlimited ? n : std::min(n, kFovPairTop);
+    int same = 0;
+    if (unlimited) { for (const auto& c : classes) { same += c.size() >= 2 ? 1 : 0; } }
+    else { same = k; }   // a bound: the admitted classes may each hold two
+    return 1 + n + k * (k - 1) / 2 + same;
+}
+
 FovSearchResult SearchFovTargets(const GameState& s, const std::vector<std::vector<int>>& classes, int max_targets,
                                  bool unlimited, std::uint64_t seed,
                                  const std::function<int(GameState& probe, std::size_t cand)>& cont,
@@ -1134,6 +1150,8 @@ FovSearchResult SearchFovTargets(const GameState& s, const std::vector<std::vect
     }
     std::vector<FovScore> sc(out.cands.size());
     std::vector<char> done(out.cands.size(), 0);
+    struct Seen { std::size_t cand; int resume; bool cast; std::uint64_t h; GameState st; };
+    std::vector<Seen> seen;
     auto eval = [&](std::size_t i)
     {
         GameState probe = s;
@@ -1143,9 +1161,21 @@ FovSearchResult SearchFovTargets(const GameState& s, const std::vector<std::vect
         }
         const int resume = cont(probe, i);
         Determinise(probe, me, seed);
-        sc[i] = score(probe, resume);
+        const bool cast = !out.cands[i].empty();
+        const std::uint64_t h = boardid::BoardHash(probe);
         done[i] = 1;
         ++out.scored;
+        for (const Seen& e : seen)
+        {
+            if (e.h == h && e.resume == resume && e.cast == cast && boardid::BoardsEqual(e.st, probe))
+            {
+                sc[i] = sc[e.cand];
+                ++out.folded;
+                return;
+            }
+        }
+        seen.push_back(Seen{ i, resume, cast, h, probe });   // (the scorer may change `probe`: keep the copy first)
+        sc[i] = score(probe, resume, cast);
     };
     // Evaluation order: pass, the singles, then the admitted pairs (all of them at unlimited budget).
     eval(0);

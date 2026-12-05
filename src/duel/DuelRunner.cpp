@@ -177,6 +177,20 @@ struct RespCtx
     long long fov_cpu_us = 0;          // the forecasts' CPU (scratch threads), booked to Y
     int fov_windows = 0;               // windows searched (a Force castable and a legal target)
     long long fov_scored = 0;          // candidates scored over them
+    // THE WHOLE-POSITION SCORER's responder side (FovForecast): Y's settings, Y's state and engine as of the start of
+    // X's turn (copies made on Y's thread while Y holds a Force; the engine copy is released there after X's turn), X's
+    // projection baseline (Diff), the round (the pitch's seed), the current window's seed (Y's library in the
+    // forecast), and the searched pitches already computed this turn (FovPitch; the real pitch reads the same memo).
+    const SideConfig* y_cfg = nullptr;
+    std::shared_ptr<const GameState> y_st;
+    std::shared_ptr<const AIEngine> y_ai;
+    const Given* x_given = nullptr;
+    int round = 0;
+    std::uint64_t win_seed = 0;
+    int fc_n = 0;                      // the current window's candidate bound (FovForecastMs)
+    struct PitchMemo { std::vector<int> key; int pick = 0; int ties = 0; };
+    std::vector<PitchMemo> pitch_memo;
+    long long fov_cpu_x_us = 0, fov_cpu_y_us = 0, fov_cpu_pitch_us = 0;   // instrumentation: the scorer's CPU by part
     // what Y did
     int wave_spent = 0;
     // E10: each Wave exile of the window -- the paying Wave (Y's number), the exiled attacker as Y's projection card,
@@ -210,7 +224,11 @@ std::vector<LeafWave> RespLeafWaves(const GameState& s, const RespCtx& r)
 
 // FovForecast (defined below, after the forecast's capture hook): the window scorer -- X's state `probe` played forward
 // by a copy of X's engine (the rest of its current turn from `resume`, then kFovTurns turns), scored from Y's side.
-FovScore FovForecast(RespCtx& r, GameState& probe, int resume);
+FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast);
+// The searched pitch (SearchPitch) for Y's state `st` and candidates, memoised per turn in r.pitch_memo.
+int FovPitch(RespCtx& r, const GameState& st, const std::vector<int>& cands);
+std::vector<int> PitchKey(const GameState& st, const std::vector<int>& cands);
+long long PitchRes(const GameState& g);
 
 const char* const kFovWindowName[3] = { "a cycle", "declare attackers", "the end step" };
 
@@ -266,10 +284,26 @@ std::uint64_t FovSeed(const RespCtx& r, const GameState& s, int window, std::uin
          ^ (static_cast<std::uint64_t>(window + 1) << 40) ^ salt;
 }
 
+// FORECAST PRICING (duel-fov-audit.md section 7.3; a budget RE-PRICING, inert at unlimited budget). A window is ONE
+// decision of Y, so it is priced at Y's own decision budget B (SideConfig::PlayBudgetMs, 100 in the duel): B is split
+// evenly over the searched plies the window's forecasts play -- at most `fc_n` candidates (FovCandidateBound) times
+// 2 * kFovTurns plies -- and each forecast engine searches every decision of its ply with that share, never more than
+// its side's model budget (budget_ms, what every other forecast uses) and never less than 1 virtual ms. Every candidate
+// is still scored; a larger B buys each forecast more search, up to the model budget; at an unlimited B (budget_ms 0)
+// the forecasts run at the model budget, exactly the scorer without the price.
+int FovForecastMs(const RespCtx& r, int model_ms)
+{
+    const int b = r.y_cfg->PlayBudgetMs();
+    if (r.unlimited || b <= 0 || r.fc_n <= 0) { return model_ms; }
+    const int share = std::max(1, b / (r.fc_n * 2 * kFovTurns));
+    return model_ms > 0 ? std::min(model_ms, share) : share;
+}
+
 FovScorer ScorerFor(RespCtx& r)
 {
-    if (r.x_cfg == nullptr || !r.x_ai) { return &FovLeafScore; }
-    return [&r](GameState& probe, int resume) { return FovForecast(r, probe, resume); };
+    if (r.x_cfg == nullptr || !r.x_ai || r.y_cfg == nullptr || !r.y_ai || !r.y_st || r.x_given == nullptr)
+    { return &FovLeafScore; }
+    return [&r](GameState& probe, int resume, bool cast) { return FovForecast(r, probe, resume, cast); };
 }
 
 // Y casts the Force: X's targets destroyed in X's real state (dies triggers fire), Y's resources updated.
@@ -296,10 +330,25 @@ void CastFov(GameState& s, RespCtx& r, const FovSearchResult& fr, bool pitched, 
     }
 }
 
-void NoteFovWindow(RespCtx& r, const FovSearchResult& fr, int window)
+struct FovCpuMark
+{
+    long long all = 0, x = 0, y = 0, pitch = 0;
+    explicit FovCpuMark(const RespCtx& r) : all(r.fov_cpu_us), x(r.fov_cpu_x_us), y(r.fov_cpu_y_us), pitch(r.fov_cpu_pitch_us) {}
+};
+
+void NoteFovWindow(RespCtx& r, const FovSearchResult& fr, int window, const FovCpuMark& m)
 {
     ++r.fov_windows;
     r.fov_scored += fr.scored;
+    if (r.log)
+    {
+        r.lines.push_back(std::string("force of vigor window cost at ") + kFovWindowName[window] + ": scored="
+                          + std::to_string(fr.scored) + " folded=" + std::to_string(fr.folded) + " fc_ms="
+                          + std::to_string(FovForecastMs(r, r.y_cfg != nullptr ? r.y_cfg->budget_ms : 0)) + " best=" + std::to_string(fr.best) + " cpu_ms="
+                          + std::to_string((r.fov_cpu_us - m.all) / 1000) + " x=" + std::to_string((r.fov_cpu_x_us - m.x) / 1000)
+                          + " y=" + std::to_string((r.fov_cpu_y_us - m.y) / 1000) + " pitch="
+                          + std::to_string((r.fov_cpu_pitch_us - m.pitch) / 1000));
+    }
     if (r.log && fr.best == 0)
     {
         r.lines.push_back(std::string("force of vigor window at ") + kFovWindowName[window] + ": pass [cands="
@@ -332,9 +381,12 @@ bool CombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, 
         for (int i : atk_idx) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
         if (!FovTargetClasses(s, ee, nums).empty())
         {
+            const FovCpuMark m(*r);
+            r->win_seed = FovSeed(*r, s, 1, 0);
+            r->fc_n = FovCandidateBound(FovTargetClasses(s, ee, nums), 2, b.unlimited);
             const FovSearchResult fr = SearchFovCombat(s, atk_idx, exalted_bonus, declared_n, wave_left, b.mode,
-                                                       b.unlimited, &b.prune, ee, FovSeed(*r, s, 1, 0), ScorerFor(*r));
-            NoteFovWindow(*r, fr, 1);
+                                                       b.unlimited, &b.prune, ee, r->win_seed, ScorerFor(*r));
+            NoteFovWindow(*r, fr, 1, m);
             if (fr.best != 0)
             {
                 CastFov(s, *r, fr, pitched, 1);
@@ -543,11 +595,15 @@ bool CycleResponse(GameState& s, const CardDefinition& cycled)
     bool pitched = false;
     if (!FovPayable(*r, pitched)) { return false; }
     const bool ee = EeOut(s, *r);
-    if (FovTargetClasses(s, ee, {}).empty()) { return false; }
+    const std::vector<std::vector<int>> classes = FovTargetClasses(s, ee, {});
+    if (classes.empty()) { return false; }
     const std::uint64_t seed = r->seed ^ (static_cast<std::uint64_t>(s.turn_number) * 0x9E3779B97F4A7C15ull)
                              ^ static_cast<std::uint64_t>(cycled.card.m_name.str().size());
+    const FovCpuMark m(*r);
+    r->win_seed = seed;
+    r->fc_n = FovCandidateBound(classes, 2, r->unlimited);
     const FovSearchResult fr = SearchFovCycle(s, cycled, seed, 2, ee, r->unlimited, ScorerFor(*r));
-    NoteFovWindow(*r, fr, 0);
+    NoteFovWindow(*r, fr, 0, m);
     if (fr.best == 0) { return false; }
     CastFov(s, *r, fr, pitched, 0);
     return true;
@@ -564,9 +620,12 @@ bool EndStepResponse(GameState& s)
     const std::vector<std::vector<int>> classes = FovTargetClasses(s, ee, {});
     if (classes.empty()) { return false; }
     const int resume = FovResumeAfter(s);
-    const FovSearchResult fr = SearchFovTargets(s, classes, 2, r->unlimited, FovSeed(*r, s, 2, 0),
+    const FovCpuMark m(*r);
+    r->win_seed = FovSeed(*r, s, 2, 0);
+    r->fc_n = FovCandidateBound(classes, 2, r->unlimited);
+    const FovSearchResult fr = SearchFovTargets(s, classes, 2, r->unlimited, r->win_seed,
                                                 [resume](GameState&, std::size_t) { return resume; }, ScorerFor(*r));
-    NoteFovWindow(*r, fr, 2);
+    NoteFovWindow(*r, fr, 2, m);
     if (fr.best == 0) { return false; }
     CastFov(s, *r, fr, pitched, 2);
     return true;
@@ -792,6 +851,7 @@ struct Side
     int fov_w[3] = { 0, 0, 0 };    // Force of Vigor casts per window (cycle, declare attackers, end step)
     int fov_windows = 0;           // Force of Vigor windows searched
     long long fov_scored = 0, fov_cpu_us = 0;
+    long long fov_cpu_x_us = 0, fov_cpu_y_us = 0, fov_cpu_pitch_us = 0;   // the scorer's CPU by part (instrumentation)
     int pitch_n = 0;               // searched Force of Vigor pitches (SearchPitch)
     // LANDS (diagnostic, the [duel-cost] line's lands=): per own turn "<turn>:<codes>", one code per land that entered
     // in the turn (b basic, s shock, o other), suffixed f when a fetchland was cracked that turn; an end-of-opponent's-
@@ -1097,60 +1157,171 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
     return fc;
 }
 
-// THE FORCE OF VIGOR WINDOW SCORER (DuelChannel.h FovScore; duel-fov-audit.md section 7): X's state after a candidate
-// (targets destroyed, the window's continuation run, hidden zones determinised by the caller) is played forward by a
-// COPY of X's engine at X's settings on a scratch thread -- the development forecast's method (MakeForecast): X's
-// thread-local caches are never touched, the scratch thread's per-game caches are cleared first, Y is passive (its
-// projections; blocks by the rule, CaptureHook) -- for the rest of X's current turn (from `resume`) and kFovTurns more
-// turns, then scored from Y's side. Called on X's thread inside X's real turn; X's own engine is not used (r.x_ai is
-// the copy taken at the start of X's turn).
-FovScore FovForecast(RespCtx& r, GameState& probe, int resume)
+// THE FORCE OF VIGOR WINDOW SCORER, WHOLE POSITION (DuelChannel.h FovScore; duel-fov-audit.md section 7.2). Called on
+// X's thread inside X's real turn with X's state `probe` after the candidate (targets destroyed, the window's
+// continuation run, X's hidden zones determinised by the caller). Both sides are played forward on two scratch threads
+// -- the development forecast's method (MakeForecast / PlayForecast): copies of the engines, the scratch threads'
+// per-game caches cleared first, neither side's real thread-local state touched -- and exchanged exactly as RunDuel
+// exchanges them (Snapshot / Project / Diff / Apply):
+//   1. the rest of X's current turn (from `resume`), by X's engine copy (r.x_ai, at X's model budget as PlayForecast);
+//   2. Y pays for the candidate on a copy of Y's state as of X's turn start (r.y_st), by the real ApplyResponses: the
+//      Wave counters and the Forces of this turn so far, plus this Force when `cast` (its mana, or the pitch -- chosen
+//      by the same searched pitch as the real one, FovPitch), then X's turn's effects are applied (Diff / Apply);
+//   3. Y's next kFovTurns turns by Y's engine copy (r.y_ai), with X's turn between them; Y's library is shuffled with
+//      the window's seed (common random numbers; Y's hand is its own and stays known);
+//   4. read from Y's state as SearchPitch reads it: alive, won (earlier better), DefenderLeaf from Y's side, resources.
+// Combats inside the forecast block by the rule (CaptureHook); no response windows run inside it (as every forecast).
+FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast)
 {
     FovScore out;
     const SideConfig& xc = *r.x_cfg;
+    const SideConfig& yc = *r.y_cfg;
     const int gi = r.gi;
-    PooledThread f;
-    f.Run([&]
+    RespCtx pay;
+    pay.wave_spent = r.wave_spent;
+    pay.fov_cast = r.fov_cast;
+    if (cast)
+    {
+        bool pitched = false;
+        (void)FovPayable(r, pitched);
+        pay.fov_cast.push_back(RespCtx::Fov{ r.fov.back(), pitched, 0 });
+    }
+    // Each side's forecast engine searches at the window's price (FovForecastMs) of its model budget (budget_ms).
+    const int x_ms = FovForecastMs(r, xc.budget_ms), y_ms = FovForecastMs(r, yc.budget_ms);
+    constexpr int kPlies = 2 * kFovTurns;   // the rest of X's turn, then Y, X, ..., Y
+    GameState xs = probe;
+    Given xg = *r.x_given;
+    std::optional<GameState> ys;
+    Given yg;
+    std::vector<Msg> msgs;
+    PublicView xv, yv;
+    std::optional<AIEngine> xai, yai;
+    std::optional<GameEngine> xe, ye;
+    GameLogger xlg{ /*digest_only=*/true }, ylg{ /*digest_only=*/true };
+    Capture xcap, ycap;
+    int y_lost = 0, won = 0;
+    bool stop = false;
+    long long xcpu = 0, ycpu = 0;
+    auto x_after = [&](int ply)
+    {
+        if (OpponentHasLost(xs)) { y_lost = 1; }
+        else if (SideLost(xs)) { won = kPlies - ply; }
+        stop = stop || y_lost != 0 || won != 0 || gamework::Abandoned();
+    };
+    PooledThread fx, fy;
+    fx.Run([&]
     {
         const long long c0 = ThisThreadCpuUs();
         PrepareForecastThread(xc, gi);
-        GameState st = probe;
-        AIEngine ai(*r.x_ai);
-        ai.SetLogger(nullptr);
-        ai.DropCommittedLineForCtrlInject();
-        // As PlayForecast: the other side's model of X keeps X's budget_ms, not X's own turn budget.
-        if (xc.turn_budget_ms >= 0) { ai.SetSearchSettings(xc.depth, xc.budget_ms); }
+        xai.emplace(*r.x_ai);
+        xai->SetLogger(nullptr);
+        xai->DropCommittedLineForCtrlInject();
+        xai->SetSearchSettings(xc.depth, x_ms);
         TurnSolver::ClearPerGameCaches();
+        xe.emplace(*xai);
+        xlg.StartGame(std::string(), 0, std::string(), xc.seed, {});
+        xe->SetLogger(&xlg);
+        gamework::Begin(r.abandon_units);
+        ctrlblock::SetDuelBlockHook(&xs, &CaptureHook, &xcap);
+        if (resume != static_cast<int>(GameEngine::ResumeAt::NewTurn) && !SideLost(xs) && !OpponentHasLost(xs))
         {
-            GameEngine eng(ai);
-            GameLogger lg{ /*digest_only=*/true };
-            lg.StartGame(std::string(), 0, std::string(), xc.seed, {});
-            eng.SetLogger(&lg);
-            gamework::Begin(r.abandon_units);
-            Capture cap;
-            ctrlblock::SetDuelBlockHook(&st, &CaptureHook, &cap);
-            auto over = [&] { return SideLost(st) || st.players[1].HasLost() || gamework::Abandoned(); };
-            if (resume != static_cast<int>(GameEngine::ResumeAt::NewTurn) && !over())
-            {
-                // The rest of the current turn only: PlayOutFrom finishes it from `resume`, then stops at once.
-                eng.SetStopAfterTurn(st.turn_number);
-                (void)eng.PlayOutFrom(st, r.max_turns, static_cast<GameEngine::ResumeAt>(resume));
-                eng.SetStopAfterTurn(0);
-                st.proven_no_win = false;
-            }
-            for (int k = 0; k < kFovTurns && !over(); ++k)
-            {
-                eng.RunDuelTurn(st);
-                st.proven_no_win = false;   // a goldfish proof was made against a passive opponent
-            }
-            ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);
-            gamework::End();
-            eng.SetLogger(nullptr);
+            // The rest of the current turn only: PlayOutFrom finishes it from `resume`, then stops at once.
+            xe->SetStopAfterTurn(xs.turn_number);
+            (void)xe->PlayOutFrom(xs, r.max_turns, static_cast<GameEngine::ResumeAt>(resume));
+            xe->SetStopAfterTurn(0);
         }
-        out = FovScoreOf(st);
-        TurnSolver::ClearPerGameCaches();
-        r.fov_cpu_us += ThisThreadCpuUs() - c0;
+        xs.proven_no_win = false;   // a goldfish proof was made against a passive opponent
+        msgs = Diff(xs, xg, xc.channel);
+        xv = Snapshot(xs);
+        x_after(0);
+        xcpu += ThisThreadCpuUs() - c0;
     });
+    fy.Run([&]
+    {
+        const long long c0 = ThisThreadCpuUs();
+        PrepareForecastThread(yc, gi);
+        ys.emplace(*r.y_st);
+        (void)ApplyResponses(*ys, pay, [&r](const GameState& s, const std::vector<int>& cands)
+                             { return FovPitch(r, s, cands); });
+        Apply(*ys, msgs);
+        ys->players[0].library.Shuffle(r.win_seed ^ 0x5953454544ull);
+        yai.emplace(*r.y_ai);
+        yai->SetLogger(nullptr);
+        yai->DropCommittedLineForCtrlInject();
+        yai->SetSearchSettings(yc.depth, y_ms);
+        TurnSolver::ClearPerGameCaches();
+        ye.emplace(*yai);
+        ylg.StartGame(std::string(), 0, std::string(), yc.seed, {});
+        ye->SetLogger(&ylg);
+        gamework::Begin(r.abandon_units);
+        ctrlblock::SetDuelBlockHook(&*ys, &CaptureHook, &ycap);
+        ycpu += ThisThreadCpuUs() - c0;
+    });
+    for (int k = 0; k < kFovTurns && !stop; ++k)
+    {
+        fy.Run([&]
+        {
+            const long long c0 = ThisThreadCpuUs();
+            yg = Project(*ys, xv);
+            yai->DropCommittedLineForCtrlInject();   // the other side acted since any line was committed
+            ye->RunDuelTurn(*ys);
+            ys->proven_no_win = false;
+            msgs = Diff(*ys, yg, yc.channel);
+            yv = Snapshot(*ys);
+            if (SideLost(*ys)) { y_lost = 1; }
+            else if (OpponentHasLost(*ys)) { won = kPlies - (2 * k + 1); }
+            stop = stop || y_lost != 0 || won != 0 || gamework::Abandoned();
+            ycpu += ThisThreadCpuUs() - c0;
+        });
+        if (stop || k + 1 == kFovTurns) { break; }
+        fx.Run([&]
+        {
+            const long long c0 = ThisThreadCpuUs();
+            Apply(xs, msgs);
+            xg = Project(xs, yv);
+            xai->DropCommittedLineForCtrlInject();
+            xe->RunDuelTurn(xs);
+            xs.proven_no_win = false;
+            msgs = Diff(xs, xg, xc.channel);
+            xv = Snapshot(xs);
+            x_after(2 * k + 2);
+            xcpu += ThisThreadCpuUs() - c0;
+        });
+        if (stop) { break; }
+        fy.Run([&] { const long long c0 = ThisThreadCpuUs(); Apply(*ys, msgs); ycpu += ThisThreadCpuUs() - c0; });
+    }
+    fy.Run([&]
+    {
+        const long long c0 = ThisThreadCpuUs();
+        GameState v = *ys;
+        v.active_player_index = 1;   // DefenderLeaf scores the non-active player: Y (player 0)
+        out.leaf = DefenderLeaf(v);
+        out.res = yc.pitch_res ? PitchRes(*ys) : 0;
+        ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);
+        gamework::End();
+        ye->SetLogger(nullptr);
+        ye.reset();
+        yai.reset();
+        ys.reset();
+        TurnSolver::ClearPerGameCaches();
+        ycpu += ThisThreadCpuUs() - c0;
+    });
+    fx.Run([&]
+    {
+        const long long c0 = ThisThreadCpuUs();
+        ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);
+        gamework::End();
+        xe->SetLogger(nullptr);
+        xe.reset();
+        xai.reset();
+        TurnSolver::ClearPerGameCaches();
+        xcpu += ThisThreadCpuUs() - c0;
+    });
+    out.outcome = y_lost != 0 ? 0 : (won != 0 ? 2 : 1);
+    out.won = won;
+    r.fov_cpu_us += xcpu + ycpu;
+    r.fov_cpu_x_us += xcpu;
+    r.fov_cpu_y_us += ycpu;
     return out;
 }
 
@@ -1162,18 +1333,29 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume)
 // a loss lowest, a win highest (earlier better), else DefenderLeaf from Y's side. Ties go to the earlier candidate
 // (cheapest first). Complete over the candidates at every budget; each continuation's search runs at Y's own budget.
 constexpr int kPitchTurns = 2;
-int SearchPitch(const Side& Y, const GameState& st, const std::vector<int>& cands, std::uint64_t seed,
-                long long abandon_units, int gi, bool pitch_res, int& pitch_ties, long long& cpu_us)
+static_assert(kPitchTurns == kFovTurns, "the window scorer and the pitch search read the same horizon");
+// SearchPitch's resources key (pitch_res): the mana value of Y's nonland permanents plus the cards in Y's hand.
+long long PitchRes(const GameState& g)
+{
+    long long res = 0;
+    for (const Permanent& p : g.battlefield)
+    {
+        if (p.controller_index == 0 && !p.card.IsLand()) { res += p.card.m_mana_cost.ManaValue(); }
+    }
+    return res + static_cast<long long>(g.players[0].hand.size());
+}
+int SearchPitch(const SideConfig& ycfg, const AIEngine& yai, const GameState& st, const std::vector<int>& cands,
+                std::uint64_t seed, long long abandon_units, int gi, bool pitch_res, int& pitch_ties, long long& cpu_us)
 {
     int best_card = cands.empty() ? 0 : cands[0];
     PooledThread f;
     f.Run([&]
     {
         const long long c0 = ThisThreadCpuUs();
-        InstallThreadSettings(*Y.cfg);
+        InstallThreadSettings(ycfg);
         {
-            const int sgi = Y.cfg->game_index >= 0 ? Y.cfg->game_index : gi;
-            GameState scratch = GoldFishRunner::SetupGame(*Y.cfg->deck, Y.cfg->seed, sgi);
+            const int sgi = ycfg.game_index >= 0 ? ycfg.game_index : gi;
+            GameState scratch = GoldFishRunner::SetupGame(*ycfg.deck, ycfg.seed, sgi);
             GoldFishRunner::PopulateOpponentSpawns(scratch, sgi);
         }
         bool have = false;
@@ -1193,7 +1375,7 @@ int SearchPitch(const Side& Y, const GameState& st, const std::vector<int>& cand
                 break;
             }
             me.library.Shuffle(seed);
-            AIEngine ai(*Y.ai);
+            AIEngine ai(yai);
             ai.SetLogger(nullptr);
             ai.DropCommittedLineForCtrlInject();
             TurnSolver::ClearPerGameCaches();
@@ -1224,15 +1406,7 @@ int SearchPitch(const Side& Y, const GameState& st, const std::vector<int>& cand
             // (keeping Opalescence or Enchanted Evening lets the continuation cast it; keeping Wild Growth adds 1).
             // Y's own state only, all of it Y's information. An ORDER over the searched candidates (none is removed);
             // remaining ties still keep the cheapest. Off: the ninth agent's order (ties -> cheapest).
-            long long res = 0;
-            if (pitch_res)
-            {
-                for (const Permanent& p : g.battlefield)
-                {
-                    if (p.controller_index == 0 && !p.card.IsLand()) { res += p.card.m_mana_cost.ManaValue(); }
-                }
-                res += static_cast<long long>(g.players[0].hand.size());
-            }
+            const long long res = pitch_res ? PitchRes(g) : 0;
             const bool tie_leaf = !(best < sc) && !(sc < best);
             const bool better = !have || alive > best_alive
                              || (alive == best_alive && (won > best_won || (won == best_won
@@ -1244,6 +1418,34 @@ int SearchPitch(const Side& Y, const GameState& st, const std::vector<int>& cand
         cpu_us = ThisThreadCpuUs() - c0;
     });
     return best_card;
+}
+
+std::vector<int> PitchKey(const GameState& st, const std::vector<int>& cands)
+{
+    std::vector<int> key;
+    for (const Card& c : st.players[0].hand) { key.push_back(c.m_number); }
+    key.push_back(-1);
+    for (const Permanent& p : st.battlefield) { if (p.controller_index == 0) { key.push_back(p.fade_counters); } }
+    key.push_back(-2);
+    key.insert(key.end(), cands.begin(), cands.end());
+    return key;
+}
+
+// The pitch Y's real ApplyResponses will choose (the same SearchPitch on the same state, seed and settings), computed
+// when a window's scorer first needs it and memoised for the turn; the real choice reads the memo (RunDuel).
+std::uint64_t PitchSeed(const RespCtx& r) { return r.seed ^ 0x5049544348ull ^ (static_cast<std::uint64_t>(r.round) << 20); }
+int FovPitch(RespCtx& r, const GameState& st, const std::vector<int>& cands)
+{
+    const std::vector<int> key = PitchKey(st, cands);
+    for (const RespCtx::PitchMemo& m : r.pitch_memo) { if (m.key == key) { return m.pick; } }
+    int ties = 0;
+    long long pc = 0;
+    const int pick = SearchPitch(*r.y_cfg, *r.y_ai, st, cands, PitchSeed(r), r.abandon_units, r.gi, r.y_cfg->pitch_res,
+                                 ties, pc);
+    r.pitch_memo.push_back(RespCtx::PitchMemo{ key, pick, ties });
+    r.fov_cpu_us += pc;
+    r.fov_cpu_pitch_us += pc;
+    return pick;
 }
 
 // THE DEFENDER'S OWN VEXING DEVIL REASONS (USER 2026-12-05; SpellEffects.h DuelDefenderLetsDevilThrough (b) and (c)),
@@ -1752,6 +1954,13 @@ DuelResult RunDuel(const DuelConfig& cfg)
                                                      ^ static_cast<std::uint64_t>(oi) ^ 0x4C49425241525900ull);
                 }
                 if (Y.cfg->respond) { ReadResources(Y.st, Y.resp); }
+                if (Y.cfg->respond && !Y.resp.fov.empty())
+                {
+                    // The window scorer's copies of Y (FovForecast): made here, on Y's thread; the engine copy is
+                    // released on Y's thread after X's turn.
+                    Y.resp.y_st = std::make_shared<const GameState>(Y.st);
+                    Y.resp.y_ai = std::make_shared<const AIEngine>(*Y.ai);
+                }
                 DevilDefenderReasons(Y.st, Y.devil_removal, Y.devil_soon);
             });
             // THE END OF Y'S TURN in X's state (X's held fetches crack now, into tapped lands: the timing model).
@@ -1796,6 +2005,9 @@ DuelResult RunDuel(const DuelConfig& cfg)
             Y.resp.job = cfg.job;
             Y.resp.gi = gi;
             Y.resp.x_cfg = X.cfg;
+            Y.resp.y_cfg = Y.cfg;
+            Y.resp.x_given = &X.given;
+            Y.resp.round = round;
             Y.resp.max_turns = cfg.max_turns;
             Y.resp.abandon_units = cfg.abandon_units;
             Y.resp.unlimited = Y.cfg->budget_ms == 0;
@@ -1922,15 +2134,22 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 // also classifies the re-solve for the cost line, so it must see the line still queued).
                 auto choose_pitch = [&](const GameState& s, const std::vector<int>& cands)
                 {
+                    // Already searched by a window's scorer on this very state (FovPitch): the same result.
+                    const std::vector<int> key = PitchKey(s, cands);
+                    for (const RespCtx::PitchMemo& m : Y.resp.pitch_memo)
+                    {
+                        if (m.key == key) { ++Y.pitch_n; Y.pitch_ties += m.ties; return m.pick; }
+                    }
                     long long pc = 0;
-                    const int pick = SearchPitch(Y, s, cands, Y.resp.seed ^ 0x5049544348ull
-                                                 ^ (static_cast<std::uint64_t>(round) << 20), cfg.abandon_units, gi,
+                    const int pick = SearchPitch(*Y.cfg, *Y.ai, s, cands, PitchSeed(Y.resp), cfg.abandon_units, gi,
                                                  Y.cfg->pitch_res, Y.pitch_ties, pc);
                     ++Y.pitch_n;   // its CPU (a scratch thread) is booked to the responder below
                     Y.pitch_cpu_us += pc;
                     return pick;
                 };
                 if (ApplyResponses(Y.st, Y.resp, choose_pitch)) { Y.msgs_since_turn = true; }
+                Y.resp.y_ai.reset();   // the scorer's copies, released on Y's thread where they were made
+                Y.resp.y_st.reset();
                 Apply(Y.st, msgs, cfg.log ? &applied : nullptr);
                 for (const Msg& m : msgs) { if (m.kind == MsgKind::Life && m.amount < 0) { Y.dmg_in -= m.amount; } }
                 if (!msgs.empty()) { Y.msgs_since_turn = true; }
@@ -1957,6 +2176,9 @@ DuelResult RunDuel(const DuelConfig& cfg)
             Y.fov_windows += Y.resp.fov_windows;
             Y.fov_scored += Y.resp.fov_scored;
             Y.fov_cpu_us += Y.resp.fov_cpu_us;
+            Y.fov_cpu_x_us += Y.resp.fov_cpu_x_us;
+            Y.fov_cpu_y_us += Y.resp.fov_cpu_y_us;
+            Y.fov_cpu_pitch_us += Y.resp.fov_cpu_pitch_us;
             if (cfg.log)
             {
                 std::fprintf(stderr, "[duel-turn] job=%s gi=%d round=%d side=%s life=%d/%d opp_view=%d\n", cfg.job,
@@ -2044,9 +2266,11 @@ DuelResult RunDuel(const DuelConfig& cfg)
         {
             const Side& x = *xp;
             if (x.fov_windows == 0) { continue; }
-            std::fprintf(stderr, "[duel-fov] job=%s gi=%d side=%s windows=%d scored=%lld casts=%d/%d/%d cpu_ms=%lld\n",
+            std::fprintf(stderr, "[duel-fov] job=%s gi=%d side=%s windows=%d scored=%lld casts=%d/%d/%d cpu_ms=%lld"
+                         " x_ms=%lld y_ms=%lld pitch_ms=%lld\n",
                          cfg.job, gi, x.cfg->name.c_str(), x.fov_windows, x.fov_scored, x.fov_w[0], x.fov_w[1],
-                         x.fov_w[2], x.fov_cpu_us / 1000);
+                         x.fov_w[2], x.fov_cpu_us / 1000, x.fov_cpu_x_us / 1000, x.fov_cpu_y_us / 1000,
+                         x.fov_cpu_pitch_us / 1000);
         }
     }
     // The engines and states are torn down on their own threads (thread-affine caches in their destructors).
