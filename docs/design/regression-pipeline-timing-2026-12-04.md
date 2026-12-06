@@ -1,5 +1,19 @@
 # Rebase, build, and regression timing reference (2026-12-04)
 
+## Latest pooled measurement, 2026-12-06
+
+The Worldfire Halberdier tutor oracle change ran source-matched PGO
+`test/regression.sh --both` on this 32-thread box. The pooled game batch
+took **19m59s** for **723 jobs / 200,597 games**; total tier wall was
+**21m02s**. Smoke passed **275/275**, regression **448/448**, scenarios
+**703/703**, and strict viewer replay checked **1052** references with
+zero drift or gap. The only unit target built was the six-source
+`mtg-regression-test` (**10s**). The all-worktree reference safety scan
+ran concurrently. Log: `build/scratch/wf-halberdier-tutor-both.out`.
+This pooled time measures smoke and regression together, so it is not a
+standalone smoke cost. The build volume stayed at about **324 GiB free**
+through the PGO build, three 5,000-game oracle blocks, and this gate.
+
 This reference measures the Worldfire landing workflow on the 32-logical-thread
 dev box (AMD Ryzen 9 9955HX, 16 cores with SMT, 47 GiB RAM). The worktree's
 `build/` is on the ext4 build volume. Use wall time for scheduling; `units`

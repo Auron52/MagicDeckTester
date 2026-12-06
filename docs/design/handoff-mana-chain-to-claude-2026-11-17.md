@@ -1,5 +1,32 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire Halberdier tutor oracle-gap candidate (2026-12-06):**
+Local source commit `7afd12a3d` adds a default-on oracle payment sibling
+(`MTG_ORACLE_WF_HALBERDIER_TUTOR_STORAGE_KEEP=0` disables it) for the
+Ponder > Keldon Halberdier > Mystical Tutor > Personal Tutor plan. The
+engine kept one red floating after the ordinary Halberdier payment;
+the oracle's previous 16 outcomes all missed its Bazaar counter/float
+combination. Exact seed `30304717` T4 improved from **2 ORACLE-GAP to
+zero**, with no misses or caps. Source-matched PGO tree
+`672afe428f4e3a90fa15fda4b96ae8878738241d` on official fitted
+games **301000–305999** improved **83→81** counted issues: the same
+75 APPLY-DROP and 6 APPLY-DROP-ORDER, and **2→0 ORACLE-GAP**.
+The oracle-on/off game stream was byte-identical. Independent adjacent
+holdouts **296000–300999** and **291000–295999** retained their prior
+**54** and **60** counted issues, zero gaps/caps, and byte-identical
+play. Reports:
+`logs/mana_oracle/codex-wf-halberdier-tutor-{fit-on,holdout1,holdout2}-20261206/report.md`.
+The source-matched PGO pooled smoke/full regression gate passed **723
+jobs / 200,597 games**: smoke **275/275**, full regression **448/448**,
+scenarios **703/703**, strict viewer **1052 refs** with zero drift or
+gap, and zero changed regression configs. Game batch wall was
+**19m59s**, tier wall **21m02s**; the only unit target was
+`mtg-regression-test` (**10s**). Log:
+`build/scratch/wf-halberdier-tutor-both.out`. Ground-truth logs were
+**1607 consistent**, none stale or missing. The all-worktree reference
+scan and queue-head Release smoke remain before landing. The next
+official fresh Worldfire block remains **306000–310999**.
+
 **Fresh Worldfire after Bazaar Song landing (2026-12-06):**
 Shared source `7de3bfd0e` (`526915d4fea36cbf321852fdac8f346bb5f83761`)
 ran official PGO mana-clean games **301000–305999**. It found **83**
