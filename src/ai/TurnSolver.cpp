@@ -36991,10 +36991,42 @@ enum : uint64_t {
     // Liliana of the Dark Realms (-6): the player now holds the "Swamps tap for {B}{B}{B}{B}" emblem and has an
     // untapped Swamp -- board-level (no permanent carries it, and the -6 usually bins her), so the emblem's first
     // appearance opens site 9 and the rest of the main can spend the new mana (SwampEmblemManaKey).
-    kActSwampEmblemMana = 229
+    kActSwampEmblemMana = 229,
+    // Imperious Perfect's token, then the scaled dork (Wellwisher Elves, 2026-12-06): an untapped, able-to-tap scaled
+    // mana dork with the number of TOKEN creatures its count includes in bits 40+ -- see CollectActivationKeys.
+    kActScaledDorkTokens = 230
 };
 inline uint64_t ActKey(int m_number, uint64_t ability)
 { return (static_cast<uint64_t>(static_cast<uint32_t>(m_number)) << 8) | ability; }
+
+// kActScaledDorkTokens' value: the TOKEN creatures a scaled mana dork's yield counts. The subtype form (Priest of
+// Titania's "each Elf on the battlefield" -- both sides with mana_per_creature_count_all), the keyword form (Overgrown
+// Battlement's defenders) and Marwyn (own tokens of her watched subtype: each put a counter on her as it entered).
+// 0 for every other dork, and for every board without such a token.
+static int ScaledDorkTokenFeed(const GameState& state, int ctrl, const CardParams& pp)
+{
+    const std::string* sub = nullptr;
+    bool all = false;
+    if (pp.mana_per_own_power)
+    {
+        if (pp.own_creature_enters_self_counters <= 0 || pp.enters_watch_subtypes.empty()) { return 0; }
+        sub = &pp.enters_watch_subtypes[0];
+    }
+    else if (pp.mana_per_creature_keyword < 0)
+    {
+        if (pp.mana_per_creature_subtype.empty()) { return 0; }
+        sub = &pp.mana_per_creature_subtype;
+        all = pp.mana_per_creature_count_all;
+    }
+    int n = 0;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (!q.is_token || !q.card.IsCreature()) { continue; }
+        if (!all && q.controller_index != ctrl) { continue; }
+        if (sub != nullptr ? CardHasSubtype(q.card, *sub) : ScaledDorkCountsCard(q.card, pp)) { ++n; }
+    }
+    return n;
+}
 
 // kActSwampEmblemMana: present while `controller` holds Liliana of the Dark Realms' emblem AND controls an
 // untapped Swamp (the emblem has mana to give this phase). Absent for every player without the emblem.
@@ -37615,6 +37647,27 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
         const int k = untapped / pp.tap_subtype_cost_count;
         if (k > 0)
         { out.push_back(ActKey(num, kActTapSubtypeLive) | (static_cast<uint64_t>(std::min(k, 0xFFFF)) << 40)); }
+    }
+
+    // A TOKEN THAT GROWS A SCALED MANA DORK (Wellwisher Elves, 2026-12-06; OUT-OF-BAND slot, the kActLifeYield shape).
+    // Priest of Titania / Elvish Archdruid / Overgrown Battlement tap for the LIVE count of their subtype (keyword),
+    // and Marwyn for her power, which grows as Elves enter. A plan's hand casts that feed the count are credited at
+    // enumeration (ScanDorkGrowthGroups, the subset credit), so "cast the Elf, then tap the Priest for one more" is
+    // already a plan. A TOKEN is not: Imperious Perfect's "{G}, {T}: create a 1/1 Elf Warrior" is a TapForTokenPay,
+    // applied in the TRAILING activation pass after every cast of the plan (both worlds), and nothing in the plan runs
+    // after it -- so "make the token, THEN tap the Priest and the Archdruid for one more each and spend it" in the
+    // same main was unfindable at ANY budget (with two scaled dorks the token nets mana). The key's value is the
+    // number of TOKEN creatures the dork counts (for Marwyn: own tokens of her watched subtype, each of which put a
+    // counter on her as it entered), so a token arriving mid-plan beside an untapped, able-to-tap dork presents a
+    // NEW key and site 9 re-plans the rest of the main against the grown yield. Casts never move it (they are the
+    // credit's business); a declined tap is never re-opened (same tokens, same key); a tapped dork has nothing new to
+    // spend (no key). A COMPLETENESS route, not a lever: no flag. SCOPED BY VALIDITY: only a board holding a token the
+    // dork counts ever emits it, so a deck without such tokens (Elves) never computes a different key.
+    if (IsScaledManaDork(*d) && !pp.mana_per_life_gained && !p.tapped && CanTapNow(p, state.battlefield))
+    {
+        const int tokens = ScaledDorkTokenFeed(state, ctrl, pp);
+        if (tokens >= 1)
+        { out.push_back(ActKey(num, kActScaledDorkTokens) | (static_cast<uint64_t>(std::min(tokens, 0xFFFF)) << 40)); }
     }
 
     // WESTVALE ABBEY (Clerics E): "{5}, {T}, Sacrifice five creatures: Transform this land". The transform is
@@ -102449,6 +102502,43 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
             }
             if ((adds > 0 && (now + adds) / n > now / n) || (transforms > 0 && abbeys > transforms && now - n >= n))
             { mask |= 1 << 9; }
+        }
+    }
+    // A TOKEN THAT GROWS A SCALED MANA DORK (kActScaledDorkTokens; Wellwisher Elves 2026-12-06): a plan holding a
+    // tap-token activation (Imperious Perfect) whose creature token the count of an own untapped, able-to-tap scaled
+    // dork includes (Priest of Titania / Elvish Archdruid; Marwyn's watched subtype; Overgrown Battlement when the token
+    // has any keyword -- a superset) makes the token in the trailing pass, after every cast, and the rest of the main is
+    // re-planned against the grown yield. Conservative like the rest (the key's delta is the exact gate; a plan whose
+    // payment taps the dork for the token's own cost yields variants that collapse onto the base). Only a board holding
+    // such a dork AND a plan holding such an activation is marked.
+    if ((mask & (1 << 9)) == 0 && TurnSolver::PostEntryBreakpointClassOn())
+    {
+        for (const Action& a : p.actions)
+        {
+            if (a.kind != Action::Kind::TapForTokenPay) { continue; }
+            const CardDefinition* td = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+            if (td == nullptr || td->params.tap_token_power <= 0) { continue; }
+            const CardParams& tp = td->params;
+            bool feeds = false;
+            for (const Permanent& q : state.battlefield)
+            {
+                if (q.controller_index != state.active_player_index || q.tapped || q.def_absent) { continue; }
+                const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+                if (qd == nullptr || !IsScaledManaDork(*qd) || qd->params.mana_per_life_gained) { continue; }
+                if (!CanTapNow(q, state.battlefield)) { continue; }
+                const CardParams& dp = qd->params;
+                if (!dp.mana_per_own_power && dp.mana_per_creature_keyword >= 0)
+                { feeds = !tp.tap_token_keywords.empty(); }
+                else
+                {
+                    const std::string& sub = dp.mana_per_own_power
+                        ? (dp.enters_watch_subtypes.empty() ? std::string() : dp.enters_watch_subtypes[0])
+                        : dp.mana_per_creature_subtype;
+                    for (const std::string& ts : tp.tap_token_subtypes) { if (!sub.empty() && ts == sub) { feeds = true; } }
+                }
+                if (feeds) { break; }
+            }
+            if (feeds) { mask |= 1 << 9; break; }
         }
     }
     // Raggadragga (Boars I3b): a plan that can fire its cast trigger can untap a tapped mana creature mid-phase

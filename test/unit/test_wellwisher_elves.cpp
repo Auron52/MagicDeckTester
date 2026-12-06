@@ -11,6 +11,10 @@
 //     (Dwynen included, non-attackers and non-Elves not), in both combat worlds.
 //  3. PELT COLLECTOR: a counter when ANOTHER creature we control enters with GREATER power (equal does not count);
 //     trample at three counters.
+//  4. ROUTING + the shared base's hooks.
+//  5. PERFECT'S TOKEN, THEN THE SCALED DORK: the token (made in the trailing pass, after every cast) presents a NEW
+//     site-9 key beside an untapped Priest / Archdruid (kActScaledDorkTokens), so the rest of the main re-plans against
+//     the grown yield -- the 8-mana line that needs the token's extra mana is found in both worlds and by a search turn (unbudgeted and budgeted).
 #include <doctest/doctest.h>
 #include "ai/AIEngine.h"
 #include "ai/DecisionProviders.h"
@@ -29,6 +33,7 @@
 #include <filesystem>
 #include <functional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -344,4 +349,119 @@ TEST_CASE("Discard buckets: Wellwisher Elves' own classification -- Pelt Collect
     REQUIRE_FALSE(e.empty());
     CHECK(s.players[0].hand[static_cast<std::size_t>(w.front())].m_name.str() == "Taunting Elf");
     CHECK(s.players[0].hand[static_cast<std::size_t>(e.front())].m_name.str() == "Pelt Collector");
+}
+
+// ---- 5. PERFECT'S TOKEN, THEN THE SCALED DORK (site 9, kActScaledDorkTokens) ------------------------------------
+// The token is made in the TRAILING activation pass, after every cast of the plan, so before 2026-12-06 nothing could
+// spend what it adds to Priest of Titania / Elvish Archdruid in the same main: "token, then tap both dorks for one more
+// each" was unfindable at ANY budget. The board below makes 7 mana without the token and 8 with it (the Forest pays
+// the {G}; Priest counts Perfect, Priest, Archdruid + the token; Archdruid the same Elves we control), and the hand's
+// Craterhoof Behemoth costs 8.
+namespace {
+GameState WTokenDorkBoard(bool hoof)
+{
+    GameState s = WBase();
+    WForests(s, 1);
+    WPut(s, "Imperious Perfect", 1);
+    WPut(s, "Priest of Titania", 2);
+    WPut(s, "Elvish Archdruid", 3);
+    if (hoof) { WHand(s, "Craterhoof Behemoth", 20); }
+    return s;
+}
+bool OnlyTokenAct(const TurnSolver::Plan& p)
+{ return p.actions.size() == 1 && HasTokenAct(p, 1) && p.land_to_play.empty(); }
+bool WHas(const GameState& s, const char* name)
+{
+    return std::any_of(s.battlefield.begin(), s.battlefield.end(), [name](const Permanent& p)
+    { return p.controller_index == 0 && p.card.m_name.str() == name; });
+}
+}   // namespace
+
+TEST_CASE("Perfect's token beside an untapped scaled dork is a NEW site-9 key; a cast, a tapped dork, a declined tap are not")
+{
+    const GameState s = WTokenDorkBoard(false);
+    const std::vector<uint64_t> pre = TurnSolver::SnapshotActivatableAbilities(s);
+    CHECK_FALSE(TurnSolver::PostEntryActivationPending(s, pre));
+
+    // The token arrives (the real activation, applied without a continuation): the dorks' yield grew by a token.
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    const auto tok = std::find_if(plans.begin(), plans.end(), [](const TurnSolver::Plan& p)
+    { return OnlyTokenAct(p) && p.bp_choice < 0; });
+    REQUIRE(tok != plans.end());
+    CHECK((TurnSolver::PlanOpensBreakpointForTest(s, *tok) & (1 << 9)) != 0);   // the wave-0 mark
+    GameState t = s;
+    {
+        TurnSolver::Plan line = *tok;
+        line.bp_choice = TurnSolver::kBpEmptyChoice; line.bp_all = true;   // no continuation
+        TurnSolver::ApplyPlan(t, line, true);
+    }
+    REQUIRE(WTokens(t) == 1);
+    CHECK_FALSE(WN(t, 2)->tapped);
+    CHECK_FALSE(WN(t, 3)->tapped);
+    CHECK(TurnSolver::PostEntryActivationPending(t, pre));            // re-plan the rest of the main
+    // A token already there when the plan started, and no new one: the same key (a declined tap is never re-opened).
+    CHECK_FALSE(TurnSolver::PostEntryActivationPending(t, TurnSolver::SnapshotActivatableAbilities(t)));
+    // Both dorks tapped: nothing new to spend.
+    GameState u = t;
+    for (Permanent& p : u.battlefield) { if (p.card.m_number == 2 || p.card.m_number == 3) { p.tapped = true; } }
+    CHECK_FALSE(TurnSolver::PostEntryActivationPending(u, pre));
+    // A CAST Elf grows the same dorks, but a cast is the enumeration credit's business (ScanDorkGrowthGroups): no key.
+    GameState v = s;
+    WPut(v, "Llanowar Elves", 50, /*tapped=*/false, /*sick=*/true);
+    CHECK_FALSE(TurnSolver::PostEntryActivationPending(v, pre));
+    // No scaled dork on the board: the plan holding the activation is not marked.
+    GameState w = WBase();
+    WForests(w, 1);
+    WPut(w, "Imperious Perfect", 1);
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(w, true))
+    { if (OnlyTokenAct(p) && p.bp_choice < 0) { CHECK((TurnSolver::PlanOpensBreakpointForTest(w, p) & (1 << 9)) == 0); } }
+}
+
+TEST_CASE("Perfect's token, THEN Priest + Archdruid for one more each: the 8-mana Craterhoof is FOUND, in both worlds")
+{
+    const GameState s = WTokenDorkBoard(true);
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    auto casts_hoof = [](const TurnSolver::Plan& p)
+    {
+        return std::any_of(p.actions.begin(), p.actions.end(), [](const Action& a)
+        { return a.kind == Action::Kind::CastFromHand && a.card_name.str() == "Craterhoof Behemoth"; });
+    };
+    // 7 mana without the token: no plan casts the Hoof directly.
+    CHECK(std::none_of(plans.begin(), plans.end(), casts_hoof));
+    // "Do nothing more" stays on the menu: the token plan WITHOUT a continuation (the base) is offered.
+    CHECK(std::any_of(plans.begin(), plans.end(), [](const TurnSolver::Plan& p)
+    { return OnlyTokenAct(p) && p.bp_choice < 0; }));
+    // A site-9 variant of the token plan casts the Hoof off the grown dorks -- the rollout and the executor agree.
+    int found = 0;
+    for (const TurnSolver::Plan& p : plans)
+    {
+        if (!OnlyTokenAct(p) || p.bp_choice < 0) { continue; }
+        WWorlds w;
+        w.Run(s, p);
+        const bool ro = WHas(w.roll, "Craterhoof Behemoth");
+        const bool ex = WHas(w.exec, "Craterhoof Behemoth");
+        CHECK(ro == ex);
+        if (ro && ex)
+        {
+            ++found;
+            CHECK(WTokens(w.roll) == 1);
+            CHECK(WTokens(w.exec) == 1);
+        }
+    }
+    CHECK(found >= 1);
+}
+
+TEST_CASE("Perfect's token then the dorks: a search turn takes the line (token, then the lethal Craterhoof), unbudgeted and budgeted")
+{
+    for (const auto& [depth, budget] : { std::pair<int, int>{ 2, 0 }, std::pair<int, int>{ 3, 20 } })
+    {
+        INFO("depth " << depth << " budget " << budget);
+        GameState s = WTokenDorkBoard(true);
+        s.players[1].life = 10;   // the hasty Hoof (5/5 + five creatures) kills THIS turn; nothing else does
+        AIEngine eng(MulliganProfile::DefaultProfile(), depth, budget);
+        GameEngine ge(eng);
+        eng.TakeTurn(s, true, [&ge](GameState& st) { MtgTestSeam::GeResolveStack(ge, st); });
+        CHECK(WHas(s, "Craterhoof Behemoth"));
+        CHECK(WTokens(s) == 1);
+    }
 }
