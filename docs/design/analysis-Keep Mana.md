@@ -795,3 +795,15 @@ The references are committed in the primary checkout (d9b8bdd20) and on keepmana
 - Integration: keepmana-m2 cherry-picked onto keepmana-analysis (after keepmana-search); conflicts only in the lever
   lists (HeuristicArm.h, DecisionProviders.h). Diff-of-diffs: (keepmana-m2 -> HEAD) == (base -> keepmana-search),
   9 files +622/-3, line-identical. Chain build/scratch/kmint/chain.sh: build, units, scenarios, smoke, gate, ref_bench.
+
+## 2026-12-06 03:30 UTC -- integrated tree validated; COST GATE PASSES (1.99x)
+Chain `build/scratch/kmint/` at c69fedeb5 (cores 0-5, 6 threads; host shared with another container):
+- mtg-test 4597/4597; scenarios 698/698; smoke 266 pass / 5 fail = exactly the known pre-existing movers (gods d0/d3/d5
+  s1001, gods2hg d5 s1001, cyclone d5 s1001; same digests as before). Keep Mana has no suite rows yet.
+- **Gate (one pooled run, the regression shapes, thread-wall ms/game):** Keep Mana 2HG d5 18,571 (worst), std d5
+  14,203 (s2002+s3003 pooled), d3 6,873; Hinata std d5 9,312 (worst), 2HG d5 9,080, d3 4,634. **1.99x** (units/game
+  ratio 2.87x). Was 3.74x at Stage 4-bis, 3.09x at gate4. Averages: KM d3 6.000, d5 6.0667 / 6.0167, 2HG 6.4667.
+- **ref_bench on the USER's 11 references (committed policy):** human 7.455, search 6.364 (was 6.636); **0/11 short**
+  (s7 now T6 = human), 8 faster than human.
+- Next: Stage 5j suite admission (apply `logs/keepmana/rows.patch`, backstop screening, tiers, GT accept,
+  check_gt_logs), then full-size 5c2, then the Stage 6 report update.
