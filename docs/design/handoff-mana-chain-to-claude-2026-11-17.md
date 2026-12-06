@@ -8,7 +8,18 @@ Steam Vents and a charged Mercadian Bazaar. The separate default-on
 `MTG_WF_PONDER_OVERMASTER_HALBERDIER_ORDER` lever restores the old set
 with `=0`. Exact Release replay of seed `30271951` T6 moves **2→0
 APPLY-DROP-ORDER**, with zero oracle gaps, caps, or unmodeled flags.
-PGO fitted and holdout comparisons and the pooled gate are pending.
+Source-matched PGO+LTO tree
+`3bd912b9e6af1d7ccddf2023b6c4fe04bc70115c` passed fitted games
+**271000–275999**: **49→47** counted issues, removing exactly the two
+target order-miss keys, adding none, with zero gaps or caps and
+byte-identical shipped play. Adjacent holdout **266000–270999** stayed
+at **49** counted issues; earlier holdout **261000–265999** stayed at
+**54**. Both holdouts retained every counted key, zero gaps or caps,
+and byte-identical shipped play. Reports:
+`logs/mana_oracle/codex-wf-overmaster-halberdier-{fit-off,fit-on,holdout1-on,holdout2-on}-20261206/report.md`.
+The ground-truth check found **1,607 consistent**, zero stale or
+missing logs. The all-worktree reference safety scan passed **348**
+checkouts. Pooled gate is pending.
 
 **Fresh post-batch-settlement Worldfire block (2026-12-06):**
 The scripted batch storage settlement oracle landed on the shared branch as
