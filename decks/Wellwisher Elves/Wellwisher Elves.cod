@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cockatrice_deck version="1">
+    <deckname></deckname>
+    <comments></comments>
+    <zone name="main">
+        <card number="4" name="Elvish Archdruid"/>
+        <card number="4" name="Llanowar Elves"/>
+        <card number="1" name="Fyndhorn Elves"/>
+        <card number="4" name="Imperious Perfect"/>
+        <card number="2" name="Taunting Elf"/>
+        <card number="4" name="Elvish Clancaller"/>
+        <card number="1" name="Dwynen, Gilt-Leaf Daen"/>
+        <card number="4" name="Wellwisher"/>
+        <card number="1" name="Ezuri, Renegade Leader"/>
+        <card number="4" name="Genesis Wave"/>
+        <card number="18" name="Forest"/>
+        <card number="1" name="Pelt Collector"/>
+        <card number="4" name="Joraga Warcaller"/>
+        <card number="4" name="Priest of Titania"/>
+        <card number="1" name="Reclamation Sage"/>
+        <card number="1" name="Elvish Mystic"/>
+        <card number="1" name="Allosaurus Shepherd"/>
+        <card number="1" name="Wirewood Lodge"/>
+    </zone>
+    <zone name="side">
+        <card number="4" name="Elvish Visionary"/>
+        <card number="1" name="Gladecover Scout"/>
+    </zone>
+</cockatrice_deck>
