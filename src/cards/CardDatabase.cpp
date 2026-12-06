@@ -1561,6 +1561,19 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
         params.value("attack_sac_fling_double_subtype", std::string());
     p.graveyard_replace_shuffle_library = params.value("graveyard_replace_shuffle_library", false);
     p.protection_from_everything        = params.value("protection_from_everything", false);
+    if (params.contains("protection_from_colors"))
+    {
+        for (const std::string& c : params["protection_from_colors"])
+        {
+            if      (c == "W") { p.protection_from_colors |= Card::Bit(Color::White); }
+            else if (c == "U") { p.protection_from_colors |= Card::Bit(Color::Blue);  }
+            else if (c == "B") { p.protection_from_colors |= Card::Bit(Color::Black); }
+            else if (c == "R") { p.protection_from_colors |= Card::Bit(Color::Red);   }
+            else if (c == "G") { p.protection_from_colors |= Card::Bit(Color::Green); }
+            else { throw std::runtime_error("Unknown protection_from_colors color: " + c); }
+        }
+    }
+    p.protection_from_colored_spells    = params.value("protection_from_colored_spells", false);
     p.combat_damage_free_cast = params.value("combat_damage_free_cast", false);
     // Drana, Liberator of Malakir (Vampires 2026-10-18) -- see CardParams.
     p.combat_damage_counters_each_attacker = params.value("combat_damage_counters_each_attacker", 0);

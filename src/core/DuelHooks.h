@@ -3,6 +3,7 @@
 // (src/duel/DuelRunner.cpp) installs a hook on a side's own helper thread; GameEngine's rollout opponent turn and
 // TurnSolver's SimulateEndAndStartNextTurn call it at the passive opponent's notional combat. Null (one thread-local
 // pointer compare) on every goldfish, control and mulligan thread, so nothing outside a duel side can reach it.
+#include <vector>
 struct GameState;
 
 namespace duelhook
@@ -84,4 +85,15 @@ inline thread_local bool t_orchard_tap = false;
 // 0 sacrifice, -1 = the provider's PaysCumulativeUpkeep (the model). Consumed (cleared) by the turn it applies to.
 struct GiftPin { const GameState* real = nullptr; int orchard = -1; int cu_pay = -1; };
 inline thread_local GiftPin t_gift_pin{};
+// ANNIHILATOR IS THE DEFENDER'S EDICT (duel-audit-round2.md R2-7 / R2-8, WP4; USER ruling 3: "Right, the opponent must
+// choose for Annihilator."; CR 702.86a). Installed by DuelRunner on the ATTACKING side's thread for its real turn only;
+// ApplyAnnihilator calls it with the trigger's total N already fixed (the trigger is on the stack, so exiling its source
+// in response does not stop it). The hook first opens the defender's instant-speed window with the trigger on the stack
+// (R2-8: its Parallax Wave may exile attackers before it sacrifices; atk_idx / declared_n are rewritten), then runs the
+// defender's SEARCHED choice of the N permanents, and returns their card numbers in `victims` (true = chosen; false =
+// not this state / not handled: the oldest-first rule applies, as in every lookahead and goldfish game, which is the
+// attacker's prediction of the choice).
+using AnnihilatorFn = bool (*)(GameState& s, int defender, int n, std::vector<int>& atk_idx, int& declared_n,
+                               std::vector<int>& victims);
+inline thread_local AnnihilatorFn t_annihilator = nullptr;
 }  // namespace duelhook

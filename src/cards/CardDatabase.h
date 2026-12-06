@@ -256,6 +256,15 @@ struct CardParams
     // found 2026-08-19). Read by the equip host enumeration (TurnSolver); no general targeting
     // sites need it today (nothing else of ours targets our creatures in this deck class).
     bool protection_from_everything = false;
+    // PROTECTION FROM COLOURS (duel R2-4, duel-audit-round2.md; CR 702.16b: it can't be the target of spells or abilities
+    // of that colour). `protection_from_colors`: a Card::Bit(Color) mask (Auriok Champion: black and red; Goblin
+    // Piledriver: blue). `protection_from_colored_spells`: "protection from spells that are one or more colors" (Emrakul,
+    // the Aeons Torn) -- spells only, so an ability (Parallax Wave) still targets it. Inert against the goldfish (it never
+    // targets); read by ProtectedFromSource (SpellEffects.h) at the duel's targeting of a side's own real permanents.
+    // The combat halves of protection (blocking, damage prevention) are NOT modelled (no opposing colour in a duel
+    // matchup reaches them yet).
+    std::uint32_t protection_from_colors = 0;
+    bool protection_from_colored_spells = false;
 
     // Maelstrom Archangel: "Whenever this creature deals combat damage to a player, you may cast
     // a spell from your hand without paying its mana cost." Modelled as BANKING (user-approved
