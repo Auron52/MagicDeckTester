@@ -24,6 +24,13 @@ zero changed configs. Game batch wall was **19m45s**, tier wall
 Gate log: `build/scratch/wf-double-feat-bloom-red-both.out`. Reports:
 `logs/mana_oracle/codex-wf-double-feat-bloom-red-{fit-on,holdout1,holdout2}-20261206/report.md`.
 Build log: `build/scratch/wf-double-feat-bloom-red-pgo-build.out`.
+Queue-head fetch found no new shared commits; rebase was a no-op.
+`landing_scope.py` required full smoke because `ManaPayment.cpp` is
+shared engine code. The target-limited Release build passed without
+`mtg-test`; standalone Release smoke passed **279/279** jobs and
+**709/709** scenarios with zero changed configs. Its game batch took
+**7m35s**, tier wall **7m49s**. Log:
+`build/scratch/wf-double-feat-bloom-red-queue-smoke.out`.
 After the holdout comparisons, the three tutor-before-Overmaster
 `flags.jsonl` baselines were losslessly gzip archived and verified,
 reclaiming about **228 MB**. The current double-Feat fit and two holdout

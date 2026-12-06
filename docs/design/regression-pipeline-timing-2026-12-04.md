@@ -9,6 +9,12 @@ wall. Smoke passed **279/279**, regression **455/455**, scenarios
 configs. Only `mtg-regression-test` was built (**13s**), not the full
 `mtg-test`. The 329-worktree reference scan passed concurrently. Log:
 `build/scratch/wf-double-feat-bloom-red-both.out`.
+Queue-head fetch found no new shared commits and rebase was a no-op.
+The target-limited Release build passed without `mtg-test`;
+standalone Release smoke passed **279/279** jobs and **709/709**
+scenarios with zero changed configs in **7m35s** game batch and
+**7m49s** tier wall. Log:
+`build/scratch/wf-double-feat-bloom-red-queue-smoke.out`.
 
 ## Worldfire tutor before Overmaster measurement, 2026-12-06
 
