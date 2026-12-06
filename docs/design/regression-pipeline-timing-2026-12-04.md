@@ -218,6 +218,10 @@ or play digests. The full-tier unit stage built only the six-source
 `mtg-regression-test` in **11s**. The all-worktree reference safety scan
 passed **348** checkouts. Log:
 `build/scratch/wf-overmaster-halberdier-both.out`.
+The source-matched PGO+LTO build for this candidate took **about
+16m30s** from build-log creation to completion, including its pooled
+345-job training batch. Log:
+`build/scratch/wf-overmaster-halberdier-pgo-build.out`.
 The queue-head target-limited Release build reused compiled objects
 after a no-op rebase. Standalone Release smoke passed **275/275** and
 **700/700** scenarios with zero changed games in **7m20s** batch wall
