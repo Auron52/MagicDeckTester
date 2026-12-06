@@ -606,6 +606,7 @@ std::shared_ptr<const MullEntry> ComputeMulligan(const SideConfig& c, int gi, in
         GameState st = GoldFishRunner::SetupGame(*c.deck, c.seed, sgi);
         GoldFishRunner::PopulateOpponentSpawns(st, sgi);
         if (force_play >= 0) { st.on_the_play = force_play != 0; }
+        if (c.provider != nullptr) { st.m_provider = c.provider; }   // WP11: the duel provider, before the mulligan
         {
             AIEngine ai(*c.profile, c.depth, c.budget_ms);
             ai.SetSearchPostCombat(c.second_main);
@@ -1128,6 +1129,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             x.st = GoldFishRunner::SetupGame(*c.deck, c.seed, sgi);
             GoldFishRunner::PopulateOpponentSpawns(x.st, sgi);
             if (force_play >= 0) { x.st.on_the_play = force_play != 0; }
+            if (c.provider != nullptr) { x.st.m_provider = c.provider; }   // WP11: the duel provider, before the mulligan
             x.ai.emplace(*c.profile, c.depth, c.budget_ms);
             x.ai->SetSearchPostCombat(c.second_main);
             x.engine.emplace(*x.ai);
@@ -1189,6 +1191,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 x.st = e->st;
                 x.ai.emplace(*e->ai);
                 AttachProfile(x.st, *c.profile);
+                if (c.provider != nullptr) { x.st.m_provider = c.provider; }   // WP11: this duel's instance (same key)
                 x.engine.emplace(*x.ai);
                 x.log = e->log;
                 x.engine->SetLogger(&x.log);

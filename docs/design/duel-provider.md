@@ -201,6 +201,22 @@ Automatic in duel mode, with a manifest key for A/B: duel block `"provider": "du
 measurement lands, then `"duel"`. The sound items (B.2 item 3) are not levers. They are always on inside the duel classes, so
 a `"goldfish"` arm is only a measurement baseline and is deleted after adoption ("delete, don't lever").
 
+**Built (WP11, 2026-12-06, branch `wip/duel-wp11`).** `src/ai/duel/`: `DuelBase.h` (the mixin), `OpponentProfile.h`,
+`DuelProviders.{h,cpp}` (`SelectDuelProvider`, `DeriveOpponentProfile`, an exact-`typeid` registry of the 17 classes,
+instances interned per (class, profile), process lifetime) and `<Deck>Duel.{h,cpp}` for the 17 decks, each empty except
+`DuelName()` and, for 7 decks, `IsLockOrComboPiece` (feeds the OPPONENT's profile only). The key is parsed as above, but
+the default is already `"duel"`: the empty classes play byte-for-byte as the goldfish providers (identity checked on 32
+base8 duels and the goldfish/control job set), so the first package that changes a duel class's play carries its own
+A/B against `"provider": "goldfish"`. The provider is stamped right after the goldfish `SetupGame` and before the
+mulligan (`DuelRunner.cpp` setup / `ComputeMulligan`, re-stamped on a shared-mulligan copy), and `DuelMulliganKey()` is
+appended to both shared-mulligan keys. Side B's goldfish provider is detected from its own list (never the
+`MTG_PROVIDER_DECK` pin). Hooks pre-declared in `DecisionProvider.h` with goldfish defaults and no call site yet:
+`EdictOrder`, `DefenderPermanentValue`, `OpponentTargetOrder`, `OffersOpponentWipeAbility`, `TuckRemovalX`,
+`SweepXCandidates`, `OffersSacOutletWithoutPayoff`, `OffersPutSubset`, `DuelResponseMenu` / `DuelCounterResponseMenu`, and
+the moved-in switches `DuelVexingDefender`, `DuelFetchMode`, `DuelBlockPruneLive` (DuelBase answers the first two from
+the same thread-locals the engine reads; their call sites in SpellEffects.h, DecisionProviders.cpp and DuelChannel.h
+are not yet switched over, to stay out of the WP1 / WP2 files).
+
 **Trap: the shared-mulligan cache keys do not see this key.** A's key drops the whole `"duel"` object
 (`BatchRunner.cpp:1272-1277`), and B's key is built from deck, profile, depth, budget, second main and seed only
 (`:2884-2888`). If the provider changes the mulligan or bottoming (it will: the provider is stamped before the mulligan),
