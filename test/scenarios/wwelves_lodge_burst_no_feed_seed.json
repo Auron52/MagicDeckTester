@@ -1,0 +1,33 @@
+{
+ "_comment": "Wellwisher Elves claude-play sweep, s9910008 gi8 (decision_index 9, T3 pre_main; 2026-12-06). Every Forest, the Elvish Archdruid and the Llanowar Elves are TAPPED; Priest of Titania and Elvish Clancaller are summoning-sick; a Wirewood Lodge just put onto the battlefield by Genesis Wave X=1 is the only untapped source, and it makes {C}. Nothing can make the {G} its '{G},{T}: Untap target Elf' costs. The pool nevertheless credited the Lodge's untap BURST (UntapLandBurstNet: the tapped 4-Elf Archdruid, net 3 {G}) with no feed seed -- MTG_POOL_AUDIT 'cr/G:3->0 cr/generic:3->1' -- so the menu offered a silent no-op 'Wirewood Lodge: untap an Elf' and a Genesis Wave X=0 ({G}{G}{G}) the board cannot pay. Fixed at the pool credit (UntapLandBurstNetFed in AddSourceToPool, MTG_UNTAP_BURST_SEED): with every 2+ target tapped the burst needs an outside {G} seed. Pins BOTH phantom rows absent. stompy_lodge_untap_hidden.json never discriminated this: its lone Archdruid taps for 1, so its burst was dead anyway. See docs/design/enumerated-but-unplayable-activations.md, 'Correction 2026-12-06'.",
+ "deck": "decks/Wellwisher Elves/Wellwisher Elves.cod",
+ "turn": 3,
+ "on_the_play": true,
+ "max_turns": 3,
+ "active_life": 20,
+ "opponent_life": 20,
+ "resume_at": "main1",
+ "lands_played_this_turn": 1,
+ "env": {
+  "MTG_HUMAN_PLAY": "1"
+ },
+ "battlefield": [
+  { "name": "Elvish Archdruid", "controller": 0, "tapped": true, "sick": false },
+  { "name": "Elvish Clancaller", "controller": 0, "tapped": false, "sick": true },
+  { "name": "Forest", "controller": 0, "tapped": true },
+  { "name": "Forest", "controller": 0, "tapped": true },
+  { "name": "Forest", "controller": 0, "tapped": true },
+  { "name": "Llanowar Elves", "controller": 0, "tapped": true, "sick": false },
+  { "name": "Priest of Titania", "controller": 0, "tapped": false, "sick": true },
+  { "name": "Wirewood Lodge", "controller": 0, "tapped": false }
+ ],
+ "hand": [ "Genesis Wave" ],
+ "library_filler": "Taunting Elf",
+ "library_size": 40,
+ "depth": 0,
+ "budget_ms": 0,
+ "expect_menu": [
+  { "summary_contains": "Wirewood Lodge", "count": 0 },
+  { "summary_contains": "Genesis Wave", "count": 0 }
+ ]
+}
