@@ -300,6 +300,25 @@ consistent logs. Log:
 `build/scratch/wf-double-suspend-tutor-queue-smoke.out`. This is
 another broad standalone smoke measurement below the 15-minute budget.
 
+## Worldfire Feat/Ponder double-suspend candidate, 2026-12-06
+
+Source-matched PGO+LTO pooled smoke and full regression on the 32-thread
+box took **18m48s game batch wall** and **19m49s tier wall** for
+**723 jobs / 200,597 games**. Smoke passed **275/275**, full regression
+**448/448**, scenarios **703/703**, and strict viewer replay **1,052**
+references with zero drift or enum gap. The only unit target built was
+`mtg-regression-test` (**13s**). Log:
+`build/scratch/wf-feat-double-suspend-both.out`.
+
+The queue-head fetch required no rebase replay; the target-limited
+Release build completed in **6s** with no source recompile because the
+candidate had already been built. Standalone Release smoke then passed
+**275/275** jobs and **703/703** scenarios in **5m34s batch wall** and
+**5m50s tier wall**, with zero changed configs. The ground-truth check
+found **1,607** consistent logs. Log:
+`build/scratch/wf-feat-double-suspend-queue-smoke.out`. This is a
+measured standalone smoke cost well below the 15-minute maximum.
+
 ## Historical slow-machine comparison
 
 `CLAUDE.md` records a 2026-11-20 lease on the 12-thread, roughly 11 GiB

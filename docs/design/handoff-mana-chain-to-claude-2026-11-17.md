@@ -12,8 +12,40 @@ is not an A/B comparison with the preceding 46-issue block. The next
 official block is **296000–300999**. The leading T5 seed `30293667`
 has three repeated Seething Song > Keldon Halberdier misses after a
 Ponder line, with Lotus Bloom spent red and blue available from Island,
-Mistrise Village, and Saprazzan Skerry. Investigate exact repro before
-selecting the next searched-plan candidate.
+Mistrise Village, and Saprazzan Skerry. The exact repro and discarded
+trial are described below.
+
+**Next candidate, Feat/Ponder/double suspend (2026-12-06):**
+The T5 Tarn/Ponder trial for seed `30293667` was discarded: offering a
+Bloom-red sibling added three plans but left all three target misses
+unchanged. Source commit `85e6cd493` instead adds a narrow searched
+Bloom-red bank for seed `30295691` T4, on a Bazaar/Mountain/Bloom board
+with Tarn and exactly Feat > Ponder > Halberdier suspend > Rift Bolt
+suspend. `MTG_WF_BLOOM_RED_FEAT_PONDER_DOUBLE_SUSPEND=0` disables it.
+Exact Release flag off/on moved **3→0 APPLY-DROP**, zero gaps or caps,
+and both won on turn 4. Source-matched PGO+LTO tree
+`a48752ef77368e3b45bcff2bc8d81412cc0ef218` fitted official games
+**291000–295999**: **63→60** counted flags, removing exactly the three
+seed `30295691` records and adding none; zero gaps/caps and passing
+oracle-on/off play identity. Reports:
+`logs/mana_oracle/codex-wf-feat-double-suspend-fit-{off,on}-20261206/report.md`.
+Adjacent holdout **286000–290999** kept all **41** counted records
+exactly; **281000–285999** kept all **51** exactly. Both had zero gaps
+and caps and passing play identity. Reports:
+`logs/mana_oracle/codex-wf-feat-double-suspend-holdout{1,2}-20261206/report.md`.
+The source-matched PGO pooled `--both` gate passed **723 jobs /
+200,597 games**: smoke **275/275**, full regression **448/448**,
+scenarios **703/703**, strict viewer **1052 refs** with zero drift or
+gap, and no searched game changes. Batch wall was **18m48s**, tier
+wall **19m49s**; only `mtg-regression-test` was built (**13s**).
+Log: `build/scratch/wf-feat-double-suspend-both.out`. Queue-head fetch
+found no new base commits; target-limited Release build passed, GT logs
+were **1607 consistent**, and standalone Release smoke passed **275/275**
+plus **703/703** scenarios with no changed configs. Its batch wall was
+**5m34s**, tier wall **5m50s**. Log:
+`build/scratch/wf-feat-double-suspend-queue-smoke.out`.
+The all-worktree reference scan is in progress; after it passes, rejoin
+the push queue (the long gate's hold ticket was reaped), then land.
 
 **Fresh Worldfire after Tutor/Song/Halberdier landing (2026-12-06):**
 Shared source `36626bf86` (`382335a05c46e2f404fe374ada7660088afb338f`)
