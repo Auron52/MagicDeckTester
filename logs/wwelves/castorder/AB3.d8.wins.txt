@@ -1,0 +1,17 @@
+off.elstdd8 gi=1054 wt=3
+list.elstdd8 gi=1054 wt=4
+listV.elstdd8 gi=1054 wt=4
+listV.elstdd8 gi=1349 wt=4
+off.elstdd8 gi=1349 wt=4
+list.elstdd8 gi=1349 wt=5
+listV.elstdd8 gi=1741 wt=3
+off.elstdd8 gi=1741 wt=3
+list.elstdd8 gi=1741 wt=4
+listV.elhgd8 gi=349 wt=4
+off.elhgd8 gi=349 wt=4
+list.elhgd8 gi=349 wt=5
+list.elhgd8 gi=599 wt=5
+listV.elhgd8 gi=599 wt=5
+off.elhgd8 gi=599 wt=5
+list.wwhgd8 gi=863 wt=5
+off.wwhgd8 gi=863 wt=5
