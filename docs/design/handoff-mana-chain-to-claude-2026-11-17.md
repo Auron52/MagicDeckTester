@@ -10,13 +10,35 @@ play was byte-identical. Report:
 ledger: `test/mana_clean.json`. The next official block is
 **291000–295999**. The leading seed `30288569` T4 has five repeats of
 two Keldon Halberdier suspends followed by Personal Tutor; Bloom red
-can pay both suspends while Steam Vents stays blue for Tutor. A narrow
-searched Bloom-red sibling is under fit validation, controlled by
-default-on `MTG_WF_BLOOM_RED_DOUBLE_SUSPEND_TUTOR` (`=0` disables it).
+can pay both suspends while Steam Vents stays blue for Tutor. Source
+commit `98b77ff09` adds a narrow searched Bloom-red sibling, controlled
+by default-on `MTG_WF_BLOOM_RED_DOUBLE_SUSPEND_TUTOR` (`=0` disables it).
 Exact Release flag off/on moves **6→1 APPLY-DROP** at that seed,
 removing precisely the five Tutor records. The remaining Brainstorm
 record is separate. No gaps or caps in either arm; both win on turn 5.
 Logs: `build/scratch/wf-30288569-tutor-{off,on}.out`.
+Source-matched PGO+LTO tree `9c0a2279535ab1b3f6d2e38beed5a9628d66d268`
+fitted the same official 5,000 games with the flag off and on:
+**46→41** counted records, removing exactly the five Tutor APPLY-DROP
+records and adding none; APPLY-DROP-ORDER stayed **17**. Both arms had
+zero gaps and caps, the shipped game digest was byte-identical, and the
+flag-on oracle-on/off identity check passed. Reports:
+`logs/mana_oracle/codex-wf-double-suspend-tutor-fit-{off,on}-20261206/report.md`.
+Adjacent holdout **281000–285999** kept all **51** prior counted records
+exactly, and **276000–280999** kept all **45**. Both had zero gaps or
+caps and passing play identity. Reports:
+`logs/mana_oracle/codex-wf-double-suspend-tutor-holdout{1,2}-on-20261206/report.md`.
+The source-matched PGO pooled `--both` gate passed **723 jobs /
+200,597 games** in **20m17s** batch wall and **21m16s** tier wall.
+Smoke passed **275/275**, full regression **448/448**, scenarios
+**703/703**, and strict viewer replay **1052** references with zero
+drift or gap. No searched game changed. The only full-tier unit target
+was `mtg-regression-test` (**11s**). Log:
+`build/scratch/wf-double-suspend-tutor-both.out`. The concurrent
+all-worktree reference safety scan passed **329** checkouts. Next:
+queue-head Release build, standalone smoke, ground-truth check, and
+land; then run official fresh **291000–295999** mana-clean on the
+landed source.
 
 **Disk cleanup (2026-12-06):** The 1-TiB build volume fell to 83 GiB
 free before cleanup. Deleted 132 generated `ds-apply5/rep_*.err` traces

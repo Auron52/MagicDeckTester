@@ -273,6 +273,26 @@ the first part of smoke, so this is a scheduling observation rather than
 an isolated smoke benchmark. Logs:
 `build/scratch/wf-tutor-song-halberdier-queue-{both,release-build,smoke}.out`.
 
+## Worldfire double-suspend Tutor candidate, 2026-12-06
+
+The source-matched PGO+LTO build took **16m21s** from build-log
+creation to completion, including 345 training jobs / 9,168 games.
+The flag-off fitted 5,000-game oracle control took **3m57s**;
+the flag-on run including its oracle-off play-identity arm took
+**6m11s**. These are repeated-source measurements, not part of the
+landing smoke budget. Tree:
+`9c0a2279535ab1b3f6d2e38beed5a9628d66d268`; logs:
+`build/scratch/wf-double-suspend-tutor-{pgo-build,fit-off,fit-on}.out`.
+
+The source-matched PGO pooled `--both` gate passed **723 jobs /
+200,597 games** in **20m17s** game batch wall and **21m16s** tier
+wall. Smoke passed **275/275**, scenarios **703/703**, strict viewer
+replay **1,052** references with no drift or gap, and full regression
+**448/448** with no searched play changes. Its only unit build was
+`mtg-regression-test` (**11s**); no full `mtg-test` executable was
+built. A reference safety scan of **329** worktrees ran concurrently
+and passed. Log: `build/scratch/wf-double-suspend-tutor-both.out`.
+
 ## Historical slow-machine comparison
 
 `CLAUDE.md` records a 2026-11-20 lease on the 12-thread, roughly 11 GiB
