@@ -1516,6 +1516,8 @@ TEST_CASE("Elves cast order: the USER's list -- Crossroads, the 1-mana Elves, th
     Action wc = ECastAct("Joraga Warcaller", 0);
     wc.kicked = true; wc.kick_count = 2;
     wc.cost.generic = 2; wc.cost.green = 3;
+    // Six more Forests so the whole line pays (when no order provably pays, the comparator's order is kept).
+    EForests(s, 6, 200);
     const std::vector<Action> sink = { wc, ECastAct("Elvish Archdruid", 1), ECastAct("Genesis Wave", 2) };
     CHECK(prov.ElvesOrderKey(s, sink[0]) == 190);   // line 19, whatever its cost
     CHECK(prov.ElvesOrderKey(s, sink[1]) == 100);   // line 10
