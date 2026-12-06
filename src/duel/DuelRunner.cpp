@@ -1080,6 +1080,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
         ycpu += ThisThreadCpuUs() - c0;
     });
     const int kTurns = std::max(1, yc.fov_turns);
+    bool closed_on_x = false;   // the schedule's closing X ply ran ("fov_window_close": "opp")
     for (int k = 0; k < kTurns && !stop; ++k)
     {
         fy.Run([&]
@@ -1113,12 +1114,16 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
             x_log(k == 0 ? "x1" : "x2+");
             xcpu += ThisThreadCpuUs() - c0;
         });
-        if (stop) { break; }
+        closed_on_x = 2 * k + 2 == kPlies;
+        if (stop && !closed_on_x) { break; }
         fy.Run([&] { const long long c0 = ThisThreadCpuUs(); Apply(*ys, msgs); ycpu += ThisThreadCpuUs() - c0; });
+        if (stop) { break; }
     }
     fy.Run([&]
     {
         const long long c0 = ThisThreadCpuUs();
+        // Closing on X: X's board reaches Y's state as it would at Y's next turn start (Project), so the leaf sees it.
+        if (closed_on_x) { (void)Project(*ys, xv); }
         GameState v = *ys;
         v.active_player_index = 1;   // DefenderLeaf scores the non-active player: Y (player 0)
         out.leaf = DefenderLeaf(v);
