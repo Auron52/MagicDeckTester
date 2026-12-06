@@ -584,6 +584,10 @@ and any misplays they reveal are fixed.
 * Elves mulligan profile: still paused (USER's hold-back decision + the play batch must land first).
 * Pre-existing defect seen: test/viewer_client_check.js "no silent revert" fails 3 checks on origin too (replay drift
   to a tutor_etb decision) -- not yet assigned.
+  *(Corrected 2026-12-06: not replay drift. The Elves mana cluster made the check's "unpayable" order
+  "Thicket; Bruna; Glittering Wish" genuinely payable (Somberwald Sage's creature-only {W}{W}{W} on Bruna floats a
+  Chancery {W} for the Wish), so the engine committed it and the game moved on to the Wish's tutor_etb. The test was
+  stale; it now queues the land last, an order that really cannot pay (530a8dee1).)*
 * Cron b3381ea5 (2-hourly, session-only) armed.
 
 ## Coordinator checkpoint 11 (2026-11-27 ~09:00 UTC) -- RESUME HERE
