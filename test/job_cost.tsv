@@ -2,7 +2,7 @@
 # Scheduling only (regression.sh turns it into the job's LPT weight) -- never a result.
 alchemist2hg_regression_d5_s1026	21637
 alchemist2hg_smoke_d3_s1001	26439
-alchemist2hg_smoke_d5_s1001	21637
+alchemist2hg_smoke_d5_s1001	28137
 alchemist_overnight_d0_s10010	1
 alchemist_overnight_d0_s4004	1
 alchemist_overnight_d0_s6006	1
@@ -402,7 +402,7 @@ critter_smoke_d0_s1001	1
 critter_smoke_d3_s1001	1577
 critter_smoke_d5_s1001	723
 cyclone2hg_regression_d3_s1026	75208
-cyclone2hg_smoke_d3_s1001	75208
+cyclone2hg_smoke_d3_s1001	79535
 cyclone_overnight_d0_s10010	1
 cyclone_overnight_d0_s4004	1
 cyclone_overnight_d0_s6006	1
@@ -532,7 +532,7 @@ elementals_smoke_d0_s1001	1
 elementals_smoke_d3_s1001	15765
 elementals_smoke_d5_s1001	24260
 elves2hg_regression_d5_s2002	7049
-elves2hg_smoke_d5_s1001	4711
+elves2hg_smoke_d5_s1001	4743
 elves_overnight_d0_s10010	1
 elves_overnight_d0_s4004	1
 elves_overnight_d0_s6006	1
@@ -551,8 +551,8 @@ elves_regression_d5_s2002	2872
 elves_regression_d5_s3003	2661
 elves_regression_d5_s30081	1197
 elves_smoke_d0_s1001	1
-elves_smoke_d3_s1001	3578
-elves_smoke_d5_s1001	1756
+elves_smoke_d3_s1001	3542
+elves_smoke_d5_s1001	1684
 extraturns2hg_overnight_d5_s4004	18357
 extraturns2hg_regression_d5_s2002	19519
 extraturns2hg_smoke_d5_s1001	3272
@@ -580,7 +580,7 @@ fivecolour2hg_regression_d3_s2002	39213
 fivecolour2hg_regression_d5_s1026	109486
 fivecolour2hg_regression_d5_s2002	106234
 fivecolour2hg_smoke_d3_s1001	35610
-fivecolour2hg_smoke_d5_s1001	109486
+fivecolour2hg_smoke_d5_s1001	104155
 fivecolour_overnight_d0_s10010	1
 fivecolour_overnight_d0_s4004	1
 fivecolour_overnight_d0_s6006	1
@@ -754,7 +754,7 @@ goblins_smoke_d5_s1001	15455
 gods2hg_overnight_d5_s4004	44883
 gods2hg_regression_d5_s1011	123594
 gods2hg_regression_d5_s2002	74797
-gods2hg_smoke_d5_s1001	123594
+gods2hg_smoke_d5_s1001	254122
 gods_overnight_d0_s4004	1
 gods_overnight_d3_s4004	32192
 gods_overnight_d5_s4004	39690
@@ -764,8 +764,8 @@ gods_regression_d3_s2002	30744
 gods_regression_d5_s1011	60475
 gods_regression_d5_s2002	64268
 gods_smoke_d0_s1001	1
-gods_smoke_d3_s1001	23000
-gods_smoke_d5_s1001	60475
+gods_smoke_d3_s1001	22627
+gods_smoke_d5_s1001	117533
 hinata2hg_overnight_d5_s4004	78731
 hinata2hg_overnight_d5_s5005	48360
 hinata2hg_overnight_d5_s6006	89601
@@ -1015,7 +1015,7 @@ mazesend_regression_d5_s30081	536298
 mazesend_regression_d5_s30121	18464
 mazesend_smoke_d0_s1001	1
 mazesend_smoke_d3_s1001	13101
-mazesend_smoke_d5_s1001	30183
+mazesend_smoke_d5_s1001	30230
 melira2hg_smoke_d3_s1001	30735
 melira2hg_smoke_d5_s1001	178358
 melira_overnight_d0_s10010	1
@@ -1405,7 +1405,7 @@ selesnyav22hg_overnight_d5_s7007	6440
 selesnyav22hg_regression_d3_s2002	6904
 selesnyav22hg_regression_d5_s2002	4853
 selesnyav22hg_smoke_d3_s1001	6917
-selesnyav22hg_smoke_d5_s1001	4012
+selesnyav22hg_smoke_d5_s1001	3996
 selesnyav2_overnight_d0_s10010	1
 selesnyav2_overnight_d0_s4004	1
 selesnyav2_overnight_d0_s6006	1
@@ -1428,8 +1428,8 @@ selesnyav2_regression_d5_s2002	2727
 selesnyav2_regression_d5_s3003	5317
 selesnyav2_regression_d5_s30061	664
 selesnyav2_smoke_d0_s1001	1
-selesnyav2_smoke_d3_s1001	3297
-selesnyav2_smoke_d5_s1001	2960
+selesnyav2_smoke_d3_s1001	3286
+selesnyav2_smoke_d5_s1001	2948
 shadowborn2hg_smoke_d3_s1001	22294
 shadowborn_overnight_d0_s10010	1
 shadowborn_overnight_d0_s4004	1
@@ -1779,8 +1779,9 @@ worldfire_regression_d5_s3003	20857
 worldfire_regression_d5_s30401	3784
 worldfire_smoke_d0_s1001	1
 worldfire_smoke_d3_s1001	17256
-worldfire_smoke_d5_s1001	24062
+worldfire_smoke_d5_s1001	24067
 wwelves2hg_regression_d5_s2002	35347
+wwelves2hg_smoke_d5_s1001	157537
 wwelves_overnight_d0_s10010	1
 wwelves_overnight_d0_s4004	1
 wwelves_overnight_d0_s6006	1
@@ -1798,6 +1799,9 @@ wwelves_regression_d3_s30061	6990
 wwelves_regression_d5_s2002	13872
 wwelves_regression_d5_s3003	15107
 wwelves_regression_d5_s30061	5845
+wwelves_smoke_d0_s1001	1
+wwelves_smoke_d3_s1001	5202
+wwelves_smoke_d5_s1001	73823
 zombies2hg_overnight_d5_s4004	3464
 zombies2hg_overnight_d5_s5005	3394
 zombies2hg_overnight_d5_s6006	3758

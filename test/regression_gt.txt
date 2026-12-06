@@ -1,4 +1,4 @@
-# Regression ground truth -- commit fae4b5250  date 2026-12-06
+# Regression ground truth -- commit 49d518af7  date 2026-12-06
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (regression, 2026-12-01): Worldfire Brainstorm planned-copy put-back: smoke d5 gi22 T3->T4; regression d5 s2002 gi6 T4->T5 and s3003 gi4 T3->T6; all recover at 4x, 16x, and depth8 unlimited. Held-out 2000 standard games net -10 win turns and 500 2HG net -4; non-Worldfire rows unchanged.
 # accepted-with-regressions (regression, 2026-11-30): Stuffy keep-table adoption: all 936 changed regression games attributed to mulligan count, bottom choice, or bottomed-card order; zero unexplained; paired keep and confounded bottoming A/Bs both passed.
@@ -13,6 +13,7 @@
 # accepted-with-regressions (regression, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (smoke, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
+# accepted-with-regressions (smoke, 2026-12-06): Wellwisher Elves landing (wip/wwelves-land): 4 NEW wwelves keys; elves moves are ALL MTG_HASTE_DORK_X_POTENTIAL (=0 restores all 4 GT digests exactly): searched faster 1 (elves d5 gi37 T5->T4) / slower 0, 3 same-turn play changes (gi9 d3/d5/2hg); d0 20 changed: faster 2 (gi649, gi865), slower 1 (gi939 T4->T6, greedy d0 casts Genesis Wave T3 with the hasted-dork X credit; draws diverge after the Wave), 17 same-turn; every other deck byte-identical
 # accepted-with-regressions (regression, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
@@ -31,10 +32,14 @@ worldfire_smoke_d0_s1001=7.5020/6ff693f6786251b9
 worldfire_smoke_d3_s1001=4.6000/d9d23200d768896d
 worldfire_smoke_d5_s1001=4.3000/6be66b80dcb3afc3
 worldfire2hg_smoke_d5_s1001=4.3000/4a90c971c8e0b494
-elves_smoke_d0_s1001=4.8030/e103c288bc7fa594
-elves_smoke_d3_s1001=4.7000/548329ebb00c879f
-elves_smoke_d5_s1001=4.4750/1affb2ae14f7619a
-elves2hg_smoke_d5_s1001=4.8000/01e04f65b04eb611
+elves_smoke_d0_s1001=4.8030/d4d09916d3e9038f
+elves_smoke_d3_s1001=4.7000/e6e886d857e00899
+elves_smoke_d5_s1001=4.4500/1845a3a19b2b9224
+elves2hg_smoke_d5_s1001=4.8000/46cd24ae57e7d5d9
+wwelves_smoke_d0_s1001=5.1890/4b2130940e43ad69
+wwelves_smoke_d3_s1001=4.7000/f0944b11acd44aa5
+wwelves_smoke_d5_s1001=4.7000/bf2469c533169437
+wwelves2hg_smoke_d5_s1001=5.1500/9902d2e3ff9c4a34
 storagelands_smoke_d0_s1001=8.4680/07704a1aacf3c39c
 storagelands_smoke_d3_s1001=5.7000/ec0d9a48581d504c
 storagelands_smoke_d5_s1001=6.1250/a86dfb62f5633b74
