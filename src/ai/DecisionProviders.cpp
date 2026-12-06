@@ -79619,7 +79619,7 @@ int ElvesOrderPays(const GameState& s, const std::vector<Action>& acts, const st
     int fg = s.floating_mana.green + s.floating_mana.wild;   // floating that pays {G}
     int fc = s.floating_mana.colorless + s.floating_mana.white + s.floating_mana.blue + s.floating_mana.black
            + s.floating_mana.red;                            // floating that pays generic only
-    int g_lands = 0, cav = 0, c_lands = 0, fixed_g = 0, fixed_c = 0;
+    int g_lands = 0, cav = 0, c_lands = 0, fixed_g = 0, fixed_c = 0, lodges = 0;
     bool haste = false;
     struct Scaled { const CardDefinition* def; int base; bool power; std::size_t from; bool used; };
     struct Entered { const CardDefinition* def; int bodies; };
@@ -79639,6 +79639,7 @@ int ElvesOrderPays(const GameState& s, const std::vector<Action>& acts, const st
             for (Color c : d->params.produces) { any = true; g |= c == Color::Green; }
             if (d->params.colored_creature_only && g) { ++cav; }
             else if (g) { g_lands += ManaProducedPerTap(*d); }
+            else if (d->params.untap_creature_cost.has_value() && any) { ++lodges; }   // {C} or the untap burst
             else if (any) { c_lands += ManaProducedPerTap(*d); }
             continue;
         }
@@ -79718,7 +79719,7 @@ int ElvesOrderPays(const GameState& s, const std::vector<Action>& acts, const st
             take(fg, g); take(g_lands, g); if (creature) { take(cav, g); } take(fixed_g, g);
             while (g > 0) { const int y = tap_best(); if (y <= 0) { break; } fg += y; take(fg, g); }
             if (g > 0) { return 0; }
-            take(fc, gen); take(c_lands, gen); take(cav, gen); take(fg, gen); take(g_lands, gen);
+            take(fc, gen); take(c_lands, gen); take(lodges, gen); take(cav, gen); take(fg, gen); take(g_lands, gen);
             take(fixed_c, gen); take(fixed_g, gen);
             while (gen > 0) { const int y = tap_best(); if (y <= 0) { break; } fg += y; take(fg, gen); }
             if (gen > 0) { return 0; }
@@ -79742,7 +79743,48 @@ int ElvesOrderPays(const GameState& s, const std::vector<Action>& acts, const st
             else { waiting.emplace_back(d, entered.size() - 1); }
         }
     }
-    return 1;
+    // THE LINE'S TRAILING ACTIVATIONS (the "whole plan", not only its casts): every non-cast action of `acts` the
+    // order does not place runs after the casts (the trailing pass) and pays out of what the casts left. An
+    // untapped Wirewood Lodge either adds its {C} or -- for {G} -- untaps the largest scaled dork the casts tapped,
+    // which then taps again at the grown count (the burst the engine's payer prices; Elves std 9441001+1878 T3:
+    // Crossroads first tapped the Archdruid before the Elves entered and left no {G} to feed the Lodge, so
+    // Allosaurus Shepherd's {4}{G}{G} could not be paid while the comparator's order paid it).
+    int tg = 0, tgen = 0;
+    {
+        thread_local std::vector<char> placed;
+        placed.assign(acts.size(), 0);
+        for (int i : order) { placed[static_cast<std::size_t>(i)] = 1; }
+        for (std::size_t k = 0; k < acts.size(); ++k)
+        {
+            const Action& a = acts[k];
+            if (placed[k] || a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::UntapCreature
+                || !TurnSolver::IsTrailingActivation(a.kind)) { continue; }
+            const ManaCost& c = a.cost;
+            if (c.white || c.blue || c.black || c.red || c.colorless || c.hybrid_count) { return -1; }
+            tg += c.green; tgen += c.generic;
+        }
+    }
+    if (tg + tgen == 0) { return 1; }
+    while (lodges > 0)
+    {
+        int best = -1, by = 0;
+        for (std::size_t i = 0; i < scaled.size(); ++i)
+        { if (scaled[i].used) { const int y = yield(scaled[i]); if (y > by) { by = y; best = static_cast<int>(i); } } }
+        if (best < 0 || by <= 2) { break; }   // the burst nets by - 1 against the {C}'s 1
+        int feed = 1;
+        take(fg, feed); take(g_lands, feed); take(fixed_g, feed);
+        if (feed > 0) { const int y = tap_best(); if (y <= 0) { break; } fg += y - 1; feed = 0; }
+        --lodges;
+        fg += by;
+    }
+    fc += lodges;
+    take(fg, tg); take(g_lands, tg); take(fixed_g, tg);
+    while (tg > 0) { const int y = tap_best(); if (y <= 0) { break; } fg += y; take(fg, tg); }
+    if (tg > 0) { return 0; }
+    take(fc, tgen); take(c_lands, tgen); take(fg, tgen); take(g_lands, tgen); take(fixed_c, tgen); take(fixed_g, tgen);
+    take(cav, tgen);
+    while (tgen > 0) { const int y = tap_best(); if (y <= 0) { break; } fg += y; take(fg, tgen); }
+    return tgen > 0 ? 0 : 1;
 }
 
 // THE USER-REVIEWED LIST (2026-12-06), one item per line. E = decks/Elves, W = Wellwisher Elves.
@@ -79805,6 +79847,16 @@ void ElvesBaseProvider::ArrangeCastOrder(const GameState& s, const std::vector<A
 {
     SelesnyaLifegainProvider::ArrangeCastOrder(s, actions, order);
     if (!ElvesCastOrderOn() || order.size() < 2) { return; }
+    // MTG_ELVES_ORDER_TURNS=a-b (DIAGNOSTIC ONLY, never in play): the order applies only on turns a..b -- bisects
+    // which turn's arrangement a slower game turns on.
+    static const std::pair<int, int> s_turns = []
+    {
+        const char* e = std::getenv("MTG_ELVES_ORDER_TURNS");
+        int a = 0, b = 99;
+        if (e != nullptr && std::sscanf(e, "%d-%d", &a, &b) != 2) { a = 0; b = 99; }
+        return std::make_pair(a, b);
+    }();
+    if (s.turn_number < s_turns.first || s.turn_number > s_turns.second) { return; }
     thread_local std::vector<int> pre, mem, post, key, ideal, trial;
     pre.clear(); mem.clear(); post.clear(); key.assign(actions.size(), kElvesNoKey);
     constexpr int kCreatureTier = 9;   // GenericProvider's dork-growth tier: the first creature tier
@@ -79905,9 +79957,12 @@ void ElvesBaseProvider::ArrangeCastOrder(const GameState& s, const std::vector<A
             }
         }
     }
-    // 4. The comparator's order; 5. nothing pays -> the list order.
+    // 4. The comparator's order; 5. nothing the walk can PROVE pays -> the comparator's order as well (DIAG lever
+    // MTG_ELVES_NONEPAY_IDEAL=1 -> the list order, the first build's rule).
     if (order != ideal && ElvesOrderPays(s, actions, order) == 1) { take(order, "comparator"); return; }
-    take(ideal, "none-pays");
+    static const bool s_np_ideal = EnvOn("MTG_ELVES_NONEPAY_IDEAL");
+    if (s_np_ideal) { take(ideal, "none-pays"); return; }
+    take(order, "none-pays");
 }
 
 int ElvesBaseProvider::ActivationOrderRankForAction(const GameState& s, const CardDefinition& d, const Action& a) const
@@ -79916,7 +79971,13 @@ int ElvesBaseProvider::ActivationOrderRankForAction(const GameState& s, const Ca
     {
         const unsigned me = ElvesDeckBit();
         for (const ElvesOrderItem& it : ElvesExplicitOrder())
-        { if (it.ability && (it.decks & me) != 0 && d.card.m_name == it.name) { return it.rank + 1; } }   // 0 = "no opinion"
+        {
+            // NEGATIVE (0 = "no opinion"): the listed abilities run first, in list order, and every activation the
+            // list does not name (the Wirewood Lodge untap: the mana engine's, USER 2026-12-06) keeps its emission
+            // order AFTER them -- a positive rank sorted the unranked Lodge untap AHEAD of them, where it untapped
+            // an Elf before the activation it was to pay for had tapped it (Wellwisher std 9441001+153 T4).
+            if (it.ability && (it.decks & me) != 0 && d.card.m_name == it.name) { return it.rank - 1000; }
+        }
     }
     return SelesnyaLifegainProvider::ActivationOrderRankForAction(s, d, a);
 }
