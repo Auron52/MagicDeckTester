@@ -74380,6 +74380,36 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
         if (!other && village == 1 && bazaar == 1 && needle == 1 && mountain == 1)
         { return false; }
     }
+    // The three-blue batch for Ponder and two Personal Tutors taps Vents
+    // and Skerry before the tutors resolve on the one-Skerry/Bazaar board.
+    // Pay in order so Ponder can crack Bloom blue for both tutors and a
+    // later Brainstorm. DEFAULT ON; =0 restores the batch.
+    static const bool s_wf_double_personal_bloom_skip = EnvOn("MTG_WF_DOUBLE_PERSONAL_BLOOM_PREPAY_SKIP", true);
+    if (s_wf_double_personal_bloom_skip && !HumanPlayActive()
+        && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
+        && (acts.size() == 3 || (acts.size() == 4 && acts[3].kind == Action::Kind::Suspend
+                                 && acts[3].card_name == "Lotus Bloom"))
+        && acts[0].kind == Action::Kind::CastFromHand && acts[0].card_name == "Ponder"
+        && acts[1].kind == Action::Kind::CastFromHand && acts[1].card_name == "Personal Tutor"
+        && acts[2].kind == Action::Kind::CastFromHand && acts[2].card_name == "Personal Tutor")
+    {
+        bool feat = false, brainstorm = false;
+        for (const Card& c : state.ActivePlayer().hand)
+        { feat |= c.m_name == "Irencrag Feat"; brainstorm |= c.m_name == "Brainstorm"; }
+        int vents = 0, bazaar = 0, skerry = 0, bloom = 0;
+        bool other = false;
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != state.active_player_index || p.tapped || p.def_absent) { continue; }
+            if (p.card.m_name == "Steam Vents") { ++vents; }
+            else if (p.card.m_name == "Mercadian Bazaar" && p.storage_counters > 0) { ++bazaar; }
+            else if (p.card.m_name == "Saprazzan Skerry") { ++skerry; }
+            else if (p.card.m_name == "Lotus Bloom") { ++bloom; }
+            else { other = true; }
+        }
+        if (feat && brainstorm && !other && vents == 1 && bazaar == 1
+            && skerry == 1 && bloom == 1) { return false; }
+    }
     // Ponder and Mystical Tutor can precede a visible Feat -> Worldfire
     // continuation. The two-blue batch used Vents + Island on Worldfire
     // 30087401, leaving only Bloom red for Feat. A batch source hold did
