@@ -361,6 +361,7 @@ add_executable(mtg-test
     test/unit/test_duel_wp16.cpp
     test/unit/test_duel_wp18b.cpp
     test/unit/test_duel_wp19e.cpp
+    test/unit/test_duel_wp20.cpp
     test/unit/test_dup_action_fold.cpp
     test/unit/test_kitty_discard.cpp
     test/unit/test_bucket_policy.cpp

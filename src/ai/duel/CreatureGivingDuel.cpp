@@ -49,3 +49,23 @@ std::vector<std::string> CreatureGivingDuel::TutorCandidates(const GameState& s,
     }
     return out;
 }
+
+// WP20 (round-2 Q4 (iii), USER 2026-12-06: "If you are gaining life it is probably safe to always gift."). A PRUNE of
+// the driver's gift-vs-hold search: while `controller` controls a watcher that pays us for an OPPOSING creature
+// entering, every gift is taken. Param-keyed: Soul Warden / Essence Warden (any_creature_enters_lifegain: "Whenever
+// another creature enters, you gain 1 life" -- either side's creature) and Suture Priest (opp_creature_enters_life_loss:
+// "Whenever a creature an opponent controls enters, you may have that player lose 1 life"). Note Suture Priest's GAIN
+// half (own_creature_enters_lifegain) watches only OUR creatures, so a gift never triggers it; its drain half does, and
+// a drain favours gifting at least as much as a gain (the oracle text, read from cards.json, corrects the brief's
+// "gain half" reading).
+bool CreatureGivingDuel::DuelGiftAlwaysTaken(const GameState& s, int controller) const
+{
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != controller || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && (d->params.any_creature_enters_lifegain > 0 || d->params.opp_creature_enters_life_loss > 0))
+        { return true; }
+    }
+    return false;
+}
