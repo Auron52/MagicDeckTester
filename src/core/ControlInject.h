@@ -198,6 +198,9 @@ void FinishGame(const GameState& state, int win_turn);
 // permanents (by card number) as the other player's effect -- the owner-side half of a two-way duel channel. Not tied
 // to an installed spec: callable on any state, and reached only by the duel driver. Returns how many of `numbers`
 // the operation moved or changed (a destroyed indestructible permanent, or one already gone, does not count).
-enum class OwnerOp : std::uint8_t { Destroy, Exile, Bounce, Tap };
+// Sacrifice (R2-17): the owner sacrifices them (annihilator, an edict): to the graveyard whatever indestructible or umbra
+// armor says, its own sacrifice and dies watchers fire. Dies (R2-17): a state-based death (CR 704.5f, toughness 0 or
+// less -- a -X/-X, the Enchanted Evening + Opalescence lock): put into the graveyard, again not a destroy.
+enum class OwnerOp : std::uint8_t { Destroy, Exile, Bounce, Tap, Sacrifice, Dies };
 int ApplyOwnerOp(GameState& state, OwnerOp op, const std::vector<int>& numbers);
 }  // namespace ctrlinject

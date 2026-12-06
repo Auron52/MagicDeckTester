@@ -6803,6 +6803,7 @@ inline void ResolveExileAllAndSetLife(GameState& state, const CardParams& pp)
         };
         for (const Permanent& p : state.battlefield)
         {
+            state.NoteDuelLeave(p.card.m_number, GameState::DuelLeave::Exile);   // DUEL (R2-17): a token too
             if (p.is_token || token_number(p.card.m_number)) { continue; }
             state.exile.push_back(printed(p.card));
         }
@@ -21734,6 +21735,7 @@ inline int SweepZeroToughnessSba(GameState& state, const char* why = "a lord lef
         const Permanent& p = state.battlefield[i];
         if (!p.card.IsCreature() || p.EffectiveToughness() > 0 || LethalToughness(p, state) > 0) { ++i; continue; }
         if (UnearthExileDeferred(state, i, "would die (0 toughness)", unearth_left)) { continue; }
+        state.NoteDuelLeave(p.card.m_number, GameState::DuelLeave::Sba);   // DUEL (R2-17): CR 704.5f, not a destroy
         died.push_back(Dead{ p.card, p.controller_index, p.is_token, MinusCountersOn(p), DyingCountersTotal(p),
                              p.owner_index });
         state.players[p.owner_index].graveyard.push_back(RevealedCard(p.card));   // OWNER's (CR 400.3)
@@ -22052,6 +22054,8 @@ inline void PerformEndStepUnearthExiles(GameState& state)
 inline void SacrificePermanentAt(GameState& state, int controller, int idx)
 {
     if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { return; }
+    // DUEL (R2-17): a sacrificed projection crosses to its owner as a SACRIFICE (no-op below the projection base).
+    state.NoteDuelLeave(state.battlefield[static_cast<std::size_t>(idx)].card.m_number, GameState::DuelLeave::Sacrifice);
     // UNEARTH'S REPLACEMENT (CR 614; Permanent::unearthed): "if it would leave the battlefield, exile it
     // instead of putting it anywhere else". It is still SACRIFICED (sacrifice watchers fire) but goes to
     // exile and does not die (no dies / morbid watchers). Covers every sacrifice routed here: Hellspark's
@@ -22161,6 +22165,7 @@ inline void ResolveEachPlayerSacrificeCreatureEtb(GameState& state, int controll
         { return a.index > b.index; });
     for (const Victim& v : victims)
     {
+        state.NoteDuelLeave(v.permanent.card.m_number, GameState::DuelLeave::Sacrifice);   // DUEL (R2-17)
         if (v.permanent.unearthed)
         { state.exile.push_back(v.permanent.card); }
         else
@@ -23212,6 +23217,7 @@ inline void ResolveCastTriggerTargets(GameState& state, int controller, const st
         }
         if (destroy && UnearthExileInstead(state, static_cast<std::size_t>(bi), "destroyed")) { continue; }   // CR 702.84a
         const Permanent leaving = state.battlefield[bi];
+        if (!destroy) { state.NoteDuelLeave(dead.m_number, GameState::DuelLeave::Exile); }   // DUEL (R2-17)
         if (destroy) { state.players[dead_owner].graveyard.push_back(RevealedCard(dead)); }
         else if (!was_token) { state.exile.push_back(RevealedCard(dead)); }   // a token ceases to exist (CR 111.7)
         state.battlefield.erase(state.battlefield.begin() + bi);
@@ -23262,8 +23268,12 @@ struct DestroyedTogether
     int  minus_counters;
     int  total_counters;
 };
+// `sba` (the duel channel's Dies message, R2-17): the permanents are PUT INTO THE GRAVEYARD by a state-based action
+// (CR 704.5f, toughness 0 or less), which is not destruction: indestructible does not keep them (CR 702.12b). Every
+// other caller destroys (false).
 inline int DestroyRemoveTogether(GameState& state, const std::vector<int>& numbers, const std::string& src_name,
-                                 std::vector<DestroyedTogether>& gone, std::vector<Permanent>& unearth_left)
+                                 std::vector<DestroyedTogether>& gone, std::vector<Permanent>& unearth_left,
+                                 bool sba = false)
 {
     int n = 0;
     for (int num : numbers)
@@ -23273,7 +23283,7 @@ inline int DestroyRemoveTogether(GameState& state, const std::vector<int>& numbe
         { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == num) { bi = i; break; } }
         if (bi < 0) { continue; }
         const Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
-        if (q.HasKeyword(Keyword::Indestructible))
+        if (!sba && q.HasKeyword(Keyword::Indestructible))
         {
             if (g_play_event_sink && !g_tap_speculating)
             {
@@ -23931,6 +23941,7 @@ inline void ResolveEtbExileNonlandUntilLeaves(GameState& state, int controller, 
         if (e.equipped_to      == gone.card.m_number) { e.equipped_to      = 0; }
     }
     state.battlefield.erase(state.battlefield.begin() + bi);
+    state.NoteDuelLeave(gone.card.m_number, GameState::DuelLeave::Exile);   // DUEL (R2-17)
     bool source_here = false;
     for (const Permanent& sp : state.battlefield) { if (sp.card.m_number == source_number) { source_here = true; break; } }
     if (!gone.is_token)
@@ -24090,6 +24101,7 @@ inline bool FadeExilePermanent(GameState& state, int controller, int source_numb
     const Permanent leaving = state.battlefield[static_cast<std::size_t>(bi)];
     const Card dead = leaving.card;
     const bool token = leaving.is_token || GameState::IsSpawnNumber(dead.m_number);
+    state.NoteDuelLeave(dead.m_number, GameState::DuelLeave::Exile);   // DUEL (R2-17): an exiled token is no death
     if (g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "ability",
@@ -33600,6 +33612,7 @@ inline void ExileOppCreatureUntilLeaves(GameState& state, int controller, int so
         if (e.equipped_to      == gone.card.m_number) { e.equipped_to      = 0; }
     }
     state.battlefield.erase(state.battlefield.begin() + bi);
+    state.NoteDuelLeave(gone.card.m_number, GameState::DuelLeave::Exile);   // DUEL (R2-17)
     if (!gone.is_token)
     {
         Card c = RevealedCard(gone.card);
@@ -41033,6 +41046,7 @@ inline void CounterPingKillAt(GameState& state, std::size_t i, const char* why)
     if (UnearthExileInstead(state, i, why)) { return; }   // unearth's replacement (CR 702.84a)
     const Permanent q = state.battlefield[i];
     const int num = q.card.m_number;
+    if (LethalToughness(q, state) <= 0) { state.NoteDuelLeave(num, GameState::DuelLeave::Sba); }   // DUEL (R2-17)
     // EXACTLY GameEngine::CheckStateBasedActions' death: the card -- a token too, the graveyard vector
     // receives tokens there -- goes to its OWNER's graveyard (CR 400.3: never another player's; a stolen
     // creature goes home), and Equipment falls off (CR 301.5c). An Aura's link is left as that SBA leaves it.
@@ -41072,6 +41086,7 @@ inline int SbaKillDeadCreatures(GameState& state, const char* why)
             const Permanent& q = state.battlefield[i];
             if (!CounterPingSbaDead(q, state)) { ++i; continue; }
             if (UnearthExileDeferred(state, i, why, unearth_left)) { continue; }
+            if (LethalToughness(q, state) <= 0) { state.NoteDuelLeave(q.card.m_number, GameState::DuelLeave::Sba); }
             died.push_back({ q.card, q.controller_index, q.is_token, MinusCountersOn(q), DyingCountersTotal(q),
                              q.owner_index });
             state.players[q.owner_index].graveyard.push_back(RevealedCard(q.card));
@@ -63198,6 +63213,7 @@ inline bool ReturnPermanentToOwnersHand(GameState& state, int bf_index, const st
     const Permanent p = state.battlefield[static_cast<std::size_t>(bf_index)];
     const int num = p.card.m_number;
     const bool ceases = p.is_token || GameState::IsSpawnNumber(num);
+    state.NoteDuelLeave(num, GameState::DuelLeave::Bounce);   // DUEL (R2-17): a bounced token is no death
     if (!src_name.empty() && g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "trigger",

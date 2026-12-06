@@ -1957,7 +1957,13 @@ void GameEngine::CheckStateBasedActions(GameState& state)
                 if (p.damage > 0 || tough <= 0) { tough = LethalToughness(p, state); }
                 // CR 704.5a (toughness 0 -> graveyard) is NOT destruction, so Indestructible does
                 // not save it; CR 704.5g (lethal damage) IS, so it does. Keep them separate.
-                if (tough <= 0) { destroy = true; }
+                if (tough <= 0)
+                {
+                    destroy = true;
+                    // DUEL (R2-17): a projection that dies here crosses to its owner as an SBA death, not a destroy
+                    // (no-op below the projection base, so every goldfish / control game is unchanged).
+                    state.NoteDuelLeave(p.card.m_number, GameState::DuelLeave::Sba);
+                }
                 if (p.damage >= tough
                     && !p.HasKeyword(Keyword::Indestructible)) { destroy = true; }
             }

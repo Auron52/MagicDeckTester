@@ -2171,6 +2171,28 @@ int ApplyOwnerOp(GameState& state, OwnerOp op, const std::vector<int>& numbers)
             if (!p.tapped) { p.tapped = true; ++applied; }
         }
         break;
+    case OwnerOp::Sacrifice:
+        // One at a time through the engine's sacrifice chokepoint (graveyard, sacrifice + dies watchers), re-found by
+        // number: a dies trigger may add or remove permanents between them.
+        for (int num : mine)
+        {
+            const int bi = FindBf(state, num);
+            if (bi < 0) { continue; }
+            SacrificePermanentAt(state, me, bi);   // every permanent: OnCreatureDies runs the leave cascade + refreshes
+            ++applied;
+        }
+        SweepOrphanedAuras(state);
+        break;
+    case OwnerOp::Dies:
+    {
+        // One simultaneous state-based death (CR 704.3): indestructible does not keep them, and umbra armor and
+        // regeneration replace only a DESTROY (CR 702.89a, 701.19), so neither is consulted.
+        std::vector<DestroyedTogether> gone;
+        std::vector<Permanent> unearth_left;
+        applied = DestroyRemoveTogether(state, mine, "State-based action", gone, unearth_left, /*sba=*/true);
+        DestroyFireTogether(state, 1 - me, gone, unearth_left);
+        break;
+    }
     }
     return applied;
 }

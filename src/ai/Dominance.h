@@ -707,7 +707,11 @@ static_assert(sizeof(Player) == 216,
 // ctrl_zt_src, our permanents as objects in a control replay. Written only by the real game's injection hook points
 // (constant inside every search tree); the one derived reading (the lock's sources still on the battlefield) is a
 // function of the battlefield, which Build() already folds. All 0 without ctrl_inject: nothing to fold.
-static_assert(sizeof(GameState) == 1800,   // control-injection lock bytes (Zombies marker and deck constants before)
+// +24 bytes (2026-12-06, duel WP3 / R2-17): GameState::duel_leaves, HOW each duel projection left the battlefield this
+// turn (sacrifice / SBA death / exile / bounce), read by the duel driver's Diff off the REAL state only. History, not
+// position: two states differing only in it play identically, so it is not folded. Empty in every goldfish and control
+// game (only projection numbers are recorded).
+static_assert(sizeof(GameState) == 1824,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
