@@ -89,7 +89,10 @@ the one engine edit tests `left.m_number >= kDuelProjectionBase`, which no goldf
 * The thirteenth agent stopped at ~210K context before exp7 finished (2-min waits for 5+ h would pass 250K); a NEW agent
   (or the parent) does NEXT 1. Nothing else of the thirteenth agent's is running except the CI watch (dies with it).
 
-## NEXT
+## exp7 DONE 2026-12-06 00:01 UTC -- summarised into results section 12 by the thirteenth agent itself (NEXT 1 is
+## done). Open: critter -7.0 pp (3/10 pairs) vs the old model, not root-caused.
+
+## NEXT (superseded)
 1. When exp7/DONE (merge segments if >1 iteration: scripts/duel_merge_segments.py, as exp5): `python3
    build/scratch/duel/s13/summary7.py build/scratch/duel/exp7/batch.err build/scratch/duel/bud1/batch.err
    build/scratch/duel/bud2/batch.err` -> results section 12 (per deck TS/TT1/TBS, TT1-TS, TBS-TS, TS vs old b100 on set
