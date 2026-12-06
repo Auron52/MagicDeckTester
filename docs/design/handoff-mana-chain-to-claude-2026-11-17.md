@@ -28,8 +28,21 @@ The storage settlement reveals four APPLY-DROP records on one seed
 `30258765` plan that the baseline could not audit; the holdout miss
 count moves **55→58** as one old miss disappears. Reports:
 `logs/mana_oracle/codex-wf-storage-batch-{fit,holdout}-{off,on}-20261206/report.md`.
-The pooled smoke/full-regression gate is running; this candidate is
-not yet landed.
+The source-matched PGO pooled smoke/full-regression gate passed
+**723/723** jobs: smoke **275/275**, scenarios **700/700**, strict
+viewer references **1,042** with zero drift/gap/divergence/contract
+failures, full regression **448/448** with zero changed configs or
+play digests. Batch wall was **20m16s**, tier wall **21m38s**; only
+`mtg-regression-test` was built for the unit stage. GT logs are **1,607
+consistent** and the all-worktree reference safety scan passed **348**
+checkouts. Logs:
+`build/scratch/wf-storage-batch-{both,reference-scan,gtcheck}.out`.
+The queue-head Release target-limited build passed. Standalone Release
+smoke passed **275/275** with zero changed configs or play digests in
+**7m19s** batch wall (**7m32s** tier wall). Queue logs:
+`build/scratch/wf-storage-batch-queue-{release-build,smoke}.out`.
+The prior Halberdier Windows CI run `47588390615` passed. This
+candidate is ready to land at queue head.
 
 **Worldfire Halberdier order candidate (2026-12-05):**
 Commit `df977a325` (source tree
