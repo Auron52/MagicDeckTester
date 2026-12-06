@@ -103,6 +103,7 @@ declare -A DECK_FILE=(
   [sea]="decks/Sea Creatures/Sea Creatures.cod"
   [mazesend]="decks/Maze's End/Maze's End.cod"
   [worldfire]=decks/Worldfire/Worldfire.cod
+  [keepmana]="decks/Keep Mana/Keep Mana.cod"
   [elves]=decks/Elves/Elves.cod
   [storagelands]="decks/Storage Lands/Storage Lands.cod"
   [stuffy]="decks/Stuffy Doll/Stuffy Doll.cod"
@@ -174,6 +175,7 @@ declare -A DECK_PROF=(
   [sea]="decks/Sea Creatures/Sea Creatures.profile.json"
   [mazesend]="decks/Maze's End/Maze's End.profile.json"
   [worldfire]=decks/Worldfire/Worldfire.profile.json
+  [keepmana]="decks/Keep Mana/Keep Mana.profile.json"
   [elves]=decks/Elves/Elves.profile.json
   [storagelands]="decks/Storage Lands/Storage Lands.profile.json"
   [stuffy]="decks/Stuffy Doll/Stuffy Doll.profile.json"
@@ -238,6 +240,15 @@ SMOKE_CASES=(
   "worldfire    3 1001   10 10"
   "worldfire    5 1001   40 20"
   "worldfire2hg 5 1001   20 20"
+  # keepmana (Keep Mana): ADDED 2026-12-06 by the analysis (docs/design/analysis-Keep Mana.md; rows drafted
+  # 2026-12-03, admitted once the cost gate passed at 1.99x Hinata), all three tiers at once, pre-keep-table ENTRY
+  # set, P5 shape (d5 b20 play rows, one small d3 b10 sanity row). KeepManaProvider, no value_play block -> play
+  # rows are d5 b20. No keep table / value leaf yet, so GT WILL move when they land.
+  # keepmana2hg: small searched 2HG canary -- the Emrakul extra-turn loop must deal 30 team life instead of 20.
+  "keepmana     0 1001 1000 0"
+  "keepmana     3 1001   10 10"
+  "keepmana     5 1001   40 20"
+  "keepmana2hg  5 1001   20 20"
   # elves (Elves, mono-G): ADDED 2026-11-26 by the analysis (docs/design/analysis-Elves.md), all three tiers at
   # once, pre-keep-table ENTRY set, P5 shape (d5 b20 play rows, one small d3 b10 sanity row). ElvesProvider (derives
   # SelesnyaLifegainProvider), no value_play block -> play rows are d5 b20. No keep table / value leaf yet, so GT WILL
@@ -919,6 +930,12 @@ REGRESSION_CASES=(
   "worldfire    5 2002   60 20"
   "worldfire    5 3003   60 20"
   "worldfire2hg 5 2002   30 20"
+  # keepmana: see the SMOKE block (2026-12-06 entry set).
+  "keepmana     0 2002 1000 0"
+  "keepmana     3 2002   15 10"
+  "keepmana     5 2002   60 20"
+  "keepmana     5 3003   60 20"
+  "keepmana2hg  5 2002   30 20"
   # elves: see the SMOKE block (2026-11-26 entry set).
   "elves        0 2002 1000 0"
   "elves        3 2002   15 10"
@@ -1585,6 +1602,17 @@ OVERNIGHT_CASES=(
   "worldfire    5  5005  300 20"
   "worldfire    5  6006  300 20"
   "worldfire    5  7007  300 20"
+  # keepmana: overnight ENTRY set (2026-12-06; Hinata's pre-keep-table shape, P5: one d3 sanity row). No
+  # keepmana2hg overnight rows (the smoke/regression canary covers the 2HG team-life path).
+  "keepmana     0  4004 2000 0"
+  "keepmana     0  6006 2000 0"
+  "keepmana     0  8008 2000 0"
+  "keepmana     0 10010 2000 0"
+  "keepmana     3  4004   25 10"
+  "keepmana     5  4004  300 20"
+  "keepmana     5  5005  300 20"
+  "keepmana     5  6006  300 20"
+  "keepmana     5  7007  300 20"
   # elves: overnight FULL set (2026-11-27, resized from the ENTRY set just before the keep-table adoption and
   # accepted with the profile ABSENT). Landfall's shape: similar per-game cost (suite_cost 1499 vs 1352 ms/game).
   # No elves2hg overnight rows (the smoke/regression canary covers the 2HG path).
