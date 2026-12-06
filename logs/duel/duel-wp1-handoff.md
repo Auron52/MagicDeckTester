@@ -37,7 +37,8 @@ NOT touch them (WaveTargetable / SearchFov / R2-2 / R2-4 are WP2's or later).
 ## Remaining, in order
 1. Build: a lane build was queued (`box_lane.sh --slots 2 -- env -C <wt> ./build.sh -- --target mtg`, pid 1449442,
    log /workspaces/MagicDeckTester/build/scratch/duel/wp1/build_new1.log, ends with `rc=N`). It was still waiting for
-   lane slots at handoff. Fix any compile errors. Then build mtg-test the same way and run the unit tests
+   lane slots at handoff. UPDATE: that queued build ended rc=143 (SIGTERM, killed before compiling anything) --
+   re-launch it. Fix any compile errors. Then build mtg-test the same way and run the unit tests
    (test_duel_targets cases are named "WP1 ..."; plus test_duel). Tests were written blind: adjust if an expectation
    is wrong for a non-WP1 reason (e.g. the Lavamancer fuel spec or a provider pick), never weaken a legality check.
 2. Freeze the binary: `cp <wt>/build/Release/mtg /workspaces/MagicDeckTester/build/scratch/duel/wp1/bin/mtg`
