@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 0bd5a6cab  date 2026-12-05
+# Regression ground truth -- commit d8d09b0f8  date 2026-12-06
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (regression, 2026-12-01): Worldfire Brainstorm planned-copy put-back: smoke d5 gi22 T3->T4; regression d5 s2002 gi6 T4->T5 and s3003 gi4 T3->T6; all recover at 4x, 16x, and depth8 unlimited. Held-out 2000 standard games net -10 win turns and 500 2HG net -4; non-Worldfire rows unchanged.
 # accepted-with-regressions (regression, 2026-11-30): Stuffy keep-table adoption: all 936 changed regression games attributed to mulligan count, bottom choice, or bottomed-card order; zero unexplained; paired keep and confounded bottoming A/Bs both passed.
@@ -324,6 +324,11 @@ elves_regression_d3_s2002=4.3333/2085a13fef8fdd6f
 elves_regression_d5_s2002=4.3167/8f16561528798fc7
 elves_regression_d5_s3003=4.1833/8d3ac57981e74ec3
 elves2hg_regression_d5_s2002=4.7333/7639d21e9ebcd758
+wwelves_regression_d0_s2002=5.1830/2b1049a1ee0304ed
+wwelves_regression_d3_s2002=4.4667/1cc33d2487579ec1
+wwelves_regression_d5_s2002=4.5500/b8bd94576a622d0c
+wwelves_regression_d5_s3003=4.5667/547d94bc7e14f6f1
+wwelves2hg_regression_d5_s2002=4.9667/4fd002f6d8a7d2ef
 storagelands_regression_d0_s2002=8.4490/cb20f6c88a60c122
 storagelands_regression_d3_s2002=6.6000/64d70c59f94c6ddb
 storagelands_regression_d5_s2002=6.6333/15a624e743c434b4
@@ -331,6 +336,8 @@ storagelands_regression_d5_s3003=6.5500/efa9c918a17058cb
 storagelands2hg_regression_d5_s2002=5.8667/4fe2ad11e7a2a43d
 elves_regression_d3_s30081=4.3500/cb2d0b425b9c3c2b
 elves_regression_d5_s30081=4.3000/52007abc4cc58555
+wwelves_regression_d3_s30061=4.5500/48dc6653a7a7fc0e
+wwelves_regression_d5_s30061=4.5500/48dc6653a7a7fc0e
 worldfire_regression_d3_s30401=4.0000/3510abc9db8567d5
 worldfire_regression_d5_s30401=4.0000/3510abc9db8567d5
 storagelands_regression_d3_s30061=5.0000/cd2d632e46dda376
