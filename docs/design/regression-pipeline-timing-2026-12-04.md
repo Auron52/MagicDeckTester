@@ -149,6 +149,24 @@ rebased source. Log: `build/scratch/wf-vents-bloom-queue-smoke.out`.
 The reference safety scan then checked **347** worktrees and passed;
 its own log is `build/scratch/wf-vents-bloom-queue-reference-scan.out`.
 
+The rebased Halberdier candidate's fresh source-matched PGO+LTO build
+took **16m57s** from log creation to completion on this box. It compiled
+only `mtg` and `mtg-analyze` in each build phase and trained on the
+suite's **345 jobs / 9,168 games**. This is an optional long-oracle setup
+cost, separate from the queue-head Release build and standalone smoke.
+Log: `build/scratch/wf-halberdier-pgo-build.out`.
+
+On that PGO binary, the repeated pooled `--both` gate completed
+**723 jobs / 200,592 games** in **19m05s** batch wall and **20m10s**
+tier wall. The tier built and ran only `mtg-regression-test` in **11s**,
+passed smoke **275/275**, scenarios **700/700**, strict reference replay
+**1,042/1,042** with zero drift or gap, and full regression **448/448**
+with no changed games. The first pooled run took **18m50s** batch wall
+but had one intermittent same-score Merfolk play digest; isolated
+same-binary replays and a six-case Merfolk regression passed, and the
+repeat full gate passed. Logs:
+`build/scratch/wf-halberdier-{both,both-repeat,merfolk-regression}.out`.
+
 ## Historical slow-machine comparison
 
 `CLAUDE.md` records a 2026-11-20 lease on the 12-thread, roughly 11 GiB

@@ -1,6 +1,44 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
-**Active queue and next Worldfire candidate (2026-12-05):**
+**Worldfire Halberdier order candidate (2026-12-05):**
+Commit `d76f1723c` (source tree
+`c902cec0a7899d24398c8fb072bfdb84abced928`) is rebased onto the
+landed Vents/Bloom source. Its independent default-on
+`MTG_WF_PONDER_BEFORE_BRAINSTORM_HALBERDIER_ORDER` sibling preserves
+Ponder before Brainstorm before suspending Keldon Halberdier on a ready
+Needle/Bloom board with two Seething Songs. Source-matched PGO+LTO
+build passed. Exact seed `30257835` T4 removes **2→0
+APPLY-DROP-ORDER**, with zero gaps/caps; earlier seed `30260743` T3 is
+unchanged. Fitted games **256000–260999** moved **501→499** counted
+issues, removing only those two target records and adding zero; the
+preexisting **444** storage oracle gaps were identical. Independent
+holdout **261000–265999** stayed **447→447** with every counted record
+identical. Shipped play with the oracle on/off was byte-identical in
+both arms. Reports:
+`logs/mana_oracle/codex-wf-halberdier-{fit,holdout}-{off,on}-20261205/report.md`.
+The first pooled `test/regression.sh --both` gate completed **723 jobs /
+200,592 games** in **18m50s** of batch wall. Smoke passed **275/275**,
+scenarios **700/700**, reference replays had no drift or gap, and full
+regression passed **447/448** with one same-score play-digest change in
+`merfolkturns_regression_d3_s2002` game 27. The candidate flag is
+Worldfire-only; isolated PGO replays of the full 50-game Merfolk job with
+the flag both off and on produced the committed digest, and a full
+Merfolk-scoped regression passed **6/6** with no play change. This is an
+intermittent pooled-batch difference. The repeated full pooled gate
+passed **723/723 jobs** in **19m05s** batch wall and **20m10s** tier
+wall: smoke **275/275**, scenarios **700/700**, reference replay
+**1,042** with zero drift/gap, full regression **448/448** with zero
+changed configs or play digests. Its unit stage built only
+`mtg-regression-test` and took **11s**. The GT check found **1,607
+consistent** logs. An all-worktree reference safety scan is running
+before landing. Logs:
+`build/scratch/wf-halberdier-{both,both-repeat,merfolk-regression,reference-scan}.out`.
+The next official Worldfire block is **266000–270999**. A separate
+scripted-storage oracle candidate remains isolated on
+`wip/wf-ponder-mistrise-feat-payment`: it clears **393→0** fitted gaps
+but introduces one holdout gap, so it is not ready to land.
+
+**Previous Vents/Bloom queue and Halberdier discovery (2026-12-05):**
 The validated Vents/Bloom branch `wip/wf-ponder-mistrise-feat-payment`
 became queue head at 20:35 UTC. It rebased cleanly over the storage-lands
 landing; the combined source tree is
@@ -11,14 +49,13 @@ landing; the combined source tree is
 consistent**. The all-worktree `check_references_safe.py` scan checked
 **347** worktrees and passed. Queue-head logs:
 `build/scratch/wf-vents-bloom-queue-{release-build,smoke,gtcheck,reference-scan}.out`.
-Landing with `python3 scripts/push_queue.py land` is next.
+This branch landed as `0bd5a6cab` at 21:04 UTC.
 The separate worktree/branch `wip/wf-halberdier-order` at `8b474d0e0`
 contains a next exploratory sibling for seed `30257835` T4:
 Ponder > Brainstorm > suspend Keldon Halberdier on ready Needle/Bloom
 with two Songs. Same-binary Release replay moved its two order misses
-**2→0** and left seed `30260743` unchanged. This next candidate still
-needs source-matched PGO fitted/holdout scans and pooled validation after
-the queued Vents/Bloom change lands.
+**2→0** and left seed `30260743` unchanged. Its rebased validation is
+recorded above.
 
 **Worldfire Brainstorm/Ponder Vents/Bloom candidate (2026-12-05):**
 Seed `30260743` T3 exact Release replay showed five APPLY-DROP-ORDER
