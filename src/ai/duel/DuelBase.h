@@ -14,6 +14,7 @@
 // setup and is immutable, process-lifetime and shared between threads (duelprov::SelectDuelProvider interns them).
 #include "../DecisionProviders.h"
 #include "../../core/DuelHooks.h"
+#include "DuelProviders.h"
 #include "OpponentProfile.h"
 #include <algorithm>
 #include <string>
@@ -37,6 +38,9 @@ public:
     // DuelRunner sets after the mulligan (so the mulligan keeps the goldfish answers, as now).
     bool DuelVexingDefender(const GameState&) const override { return duelhook::t_vexing_defender; }
     int DuelFetchMode(const GameState&) const override { return duelhook::t_land_life ? duelhook::t_fetch_mode : -1; }
+    // WP21: the USER's fetch ruling (DuelProviders.h RuledFetchPrune), both sides, every deck.
+    void DuelFetchTargets(const GameState& s, int controller, std::vector<std::string>& cands, bool off_turn) const override
+    { duelprov::RuledFetchPrune(s, controller, cands, off_turn, m_opp.pressures_life); }
 
     // ---- WP18a: deck-independent soundness / completeness restorations (duel-audit-round2.md) ----------------------
     //

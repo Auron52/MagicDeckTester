@@ -52,13 +52,10 @@ struct SideConfig
     // fetch_mode, shock entry and fetch crack timing by the line (DuelLandTimingFold), unneeded fetches cracked at the end
     // of the opponent's turn. Default ON; "land_life": "rule" restores the goldfish's top-1 fetch and always-pay.
     bool land_life = true;
-    // GIFTS (WP20; core/DuelHooks.h t_orchard_tap / t_gift_pin; manifest "gifts": "searched" (default) | "model"). For a
-    // deck holding Forbidden Orchard or Varchild's War-Riders: the Orchard gifts when it is tapped (for mana, or a
-    // gift-only tap at the end of the opponent's turn), and the end-of-turn gift-only taps and the War-Riders upkeep are
-    // SEARCHED at the turn boundary (EndOfTurnGifts), pruned to "gift" by the provider's DuelGiftAlwaysTaken. "model"
-    // restores the goldfish's every-turn Orchard spawn and always-paid upkeep.
+    // GIFTS (WP20): Orchard gifts on tap; gift-only taps and War-Riders upkeep are searched at turn boundaries.
     bool gifts = true;
-    // FETCH TARGETS (core/DuelHooks.h t_fetch_mode; manifest "fetch": "searched" (0, default) | "top1" (1) | "basic" (2)).
+    // FETCH TARGETS (WP21; manifest default is "ruled" = 3): "searched" = 0 (this struct's default),
+    // "top1" = 1, "basic" = 2. The ruled mode prunes by current mana and opposing life pressure.
     int fetch_mode = 0;
     // VEXING DEVIL (USER 2026-12-04 ruling 2c; t_vexing_defender): the Devil's ETB choice is the OTHER side's, by the
     // defender default (SpellEffects.h DuelDefenderLetsDevilThrough). Default ON; "vexing": "rule" = the passive rule.

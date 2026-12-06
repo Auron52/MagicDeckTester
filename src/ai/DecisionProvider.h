@@ -5638,8 +5638,12 @@ public:
     // already the LandTimingRuleLive hook above.)
     // Vexing Devil: the defender decides (USER 2026-12-04 ruling 2c). Default false = the passive rule.
     virtual bool DuelVexingDefender(const GameState&) const { return false; }
-    // Fetch targets on a duel side: -1 = not a duel side (the goldfish width), else duelhook::t_fetch_mode's 0/1/2.
+    // Fetch targets on a duel side: -1 = not a duel side (the goldfish width), else duelhook::t_fetch_mode's 0/1/2/3.
     virtual int DuelFetchMode(const GameState&) const { return -1; }
+    // The "ruled" fetch mode's prune (t_fetch_mode == 3, WP21; DuelBase: duelprov::RuledFetchPrune with the opponent
+    // profile's pressures_life). RESTRICT only. `off_turn` = the end-of-opponent's-turn crack. Default: no prune.
+    virtual void DuelFetchTargets(const GameState&, int /*controller*/, std::vector<std::string>& /*cands*/,
+                                  bool /*off_turn*/) const {}
     // The defender's obvious-no-block prune (USER 2026-12-04 ruling 1b; LOSSY, manifest "block_prune", default off).
     // Default false. (The per-side switch still lives in SideConfig::block_prune until WP-block moves it.)
     virtual bool DuelBlockPruneLive(const GameState&) const { return false; }
