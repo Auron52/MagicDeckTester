@@ -647,6 +647,9 @@ void GameEngine::UntapStep(GameState& state)
     RefreshReconfigureCreatures(state);   // reconfigure (Lizard Blades): a departed host frees its piece -- RefreshReconfigureCreatures
     RefreshCityBlessing(state);         // ascend backstop for any non-cascade board change (lockstep w/ rollout)
     RefreshStoriedLatch(state);         // storied backstop, same contract (lockstep w/ rollout)
+    // WP20 (duel tap model only; 0 elsewhere): the Orchards still untapped BEFORE this untap -- the ones that could
+    // gift-tap at the end of the opponent's turn. Lockstep twin in SimulateEndAndStartNextTurn.
+    const int duel_orchards_pre = DuelOrchardsUntapped(state, state.active_player_index);
     // Rimescale Dragon's static ("Creatures with ice counters on them don't untap during their
     // controllers' untap steps"). Two cheap gates before any lookup: only consulted when some
     // permanent actually has an ice counter AND a source with the param is out -- every other
@@ -705,7 +708,9 @@ void GameEngine::UntapStep(GameState& state)
     // Forbidden Orchard: one opponent 1/1 Spirit per Orchard the active player controls this turn
     // (assume each is tapped for mana). Same point + order as the rollout (TurnSolver SimulateToEnd)
     // so the executor and the search stay in lockstep. On-play copies are handled in TryPlaySpecificLand.
-    SpawnForbiddenOrchardTokensTurnStart(state);
+    // WP20: on a duel side under the tap model, the end-of-opponent's-turn gift taps instead (SpellEffects.h).
+    if (duelhook::t_orchard_tap) { SpawnDuelOrchardEndStepGifts(state, duel_orchards_pre); }
+    else                         { SpawnForbiddenOrchardTokensTurnStart(state); }
     // ENCHANTED EVENING + OPALESCENCE: a spawn body (and an Orchard Spirit) is a definition-less token of mana value
     // 0 -- under both statics a 0/0 enchantment creature, dead to the toughness SBA as it appears (these sites push
     // directly, no enter cascade). Lockstep twin: the rollout's spawn site. A no-op without deck_has_type_statics.

@@ -505,6 +505,12 @@ struct Side
     bool reads_lib = false;   // E8: this side's deck mills / exiles from the opponent's library
     int milled = 0;           // E8: cards milled or exiled from the top of the other side's library (sent)
     long long xc_cpu_us = 0;
+    // WP20 GIFTS (SideConfig::gifts; core/DuelHooks.h): does the deck hold Forbidden Orchard / Varchild's War-Riders;
+    // the boundary decisions made (EndOfTurnGifts): searched, pruned-to-gift (DuelGiftAlwaysTaken), Orchard gift-only
+    // taps held, War-Riders upkeeps declined, and their search CPU.
+    bool gift_orchard = false, gift_cu = false;
+    int gd_searched = 0, gd_pruned = 0, gd_orch_held = 0, gd_cu_sac = 0;
+    long long gd_cpu_us = 0;
     std::vector<int> xc_held;   // fetches the search held on at this end of turn (not asked again in the same window)
     // The defender's own Vexing Devil reasons (SpellEffects.h DuelDefenderLetsDevilThrough), read on this side's thread
     // before the other side's turn.
@@ -965,8 +971,11 @@ bool CrackHeldFetch(GameState& st, int num, const std::string& target)
 // a win highest (earlier better), else DefenderLeaf, then the nonland mana value we put onto the battlefield (the
 // colour a target gives is spent on spells); remaining ties keep the earlier candidate (the provider's order).
 constexpr int kCrackTurns = 1;
-int SearchFetchCrack(const Side& X, const GameState& st, int num, const std::vector<std::string>& cands,
-                     std::uint64_t seed, long long abandon_units, int gi, long long& cpu_us)
+// The playout search shared by the end-of-turn decisions (the fetch crack; WP20's gift taps / War-Riders upkeep):
+// `n_cands` candidates, candidate `ci` applied to a COPY of `st` by apply(ci, copy), then played and scored as below.
+template <class Apply>
+int SearchBoundary(const Side& X, const GameState& st, std::size_t n_cands, const Apply& apply, std::uint64_t seed,
+                   long long abandon_units, int gi, long long& cpu_us)
 {
     int best_i = 0;
     PooledThread f;
@@ -981,14 +990,15 @@ int SearchFetchCrack(const Side& X, const GameState& st, int num, const std::vec
         }
         duelhook::t_land_life = X.cfg->land_life;
         duelhook::t_fetch_mode = X.cfg->fetch_mode;
+        duelhook::t_orchard_tap = X.cfg->gifts && X.gift_orchard;   // WP20 (false for every deck without an Orchard)
         bool have = false;
         int best_won = 0, best_alive = 0;
         long long best_res = 0;
         LeafScore best;
-        for (std::size_t ci = 0; ci <= cands.size(); ++ci)
+        for (std::size_t ci = 0; ci < n_cands; ++ci)
         {
             GameState g = st;
-            if (ci < cands.size()) { CrackHeldFetch(g, num, cands[ci]); }
+            apply(ci, g);
             g.players[0].library.Shuffle(seed);
             AIEngine ai(*X.ai);
             ai.SetLogger(nullptr);
@@ -1012,6 +1022,7 @@ int SearchFetchCrack(const Side& X, const GameState& st, int num, const std::vec
                 gamework::End();
                 eng.SetLogger(nullptr);
             }
+            duelhook::t_gift_pin = duelhook::GiftPin{};   // WP20: a candidate's pin never outlives its playout
             GameState v = g;
             v.active_player_index = 1;   // DefenderLeaf scores the non-active player: us (player 0)
             const LeafScore sc = DefenderLeaf(v);
@@ -1030,10 +1041,19 @@ int SearchFetchCrack(const Side& X, const GameState& st, int num, const std::vec
         }
         duelhook::t_land_life = false;
         duelhook::t_fetch_mode = 0;
+        duelhook::t_orchard_tap = false;
         TurnSolver::ClearPerGameCaches();
         cpu_us = ThisThreadCpuUs() - c0;
     });
-    return best_i;   // == cands.size(): hold on
+    return best_i;
+}
+
+int SearchFetchCrack(const Side& X, const GameState& st, int num, const std::vector<std::string>& cands,
+                     std::uint64_t seed, long long abandon_units, int gi, long long& cpu_us)
+{
+    const auto apply = [&](std::size_t ci, GameState& g)
+    { if (ci < cands.size()) { CrackHeldFetch(g, num, cands[ci]); } };
+    return SearchBoundary(X, st, cands.size() + 1, apply, seed, abandon_units, gi, cpu_us);   // == cands.size(): hold on
 }
 
 void EndOfTurnFetchCracks(Side& X, int round, const DuelConfig& cfg, int gi)
@@ -1098,6 +1118,69 @@ void EndOfTurnFetchCracks(Side& X, int round, const DuelConfig& cfg, int gi)
     X.xc_held.clear();
 }
 
+// WP20 THE END-OF-OPPONENT'S-TURN GIFTS (USER 2026-12-06 Q4: "What widening is needed? Being careful about when to gift I
+// suppose? If you are gaining life it is probably safe to always gift. As a side note, we probably should fix the
+// Forbidden Orchard timing to actually match the card. One reason is that a typical play when you don't need the mana is
+// to drop it on their turn."). Called on X's thread after the other side's board is projected in, before X's turn:
+//   * each Forbidden Orchard still untapped at the end of the opponent's turn may be tapped for its Spirit alone (the
+//     mana is lost; the Orchard untaps in our untap step) -- the gift-only tap;
+//   * Varchild's War-Riders' cumulative upkeep at our coming upkeep: pay (gift age Survivors) or sacrifice. No hidden
+//     information is revealed between the end of their turn and our upkeep, so deciding both here is not clairvoyant.
+// SEARCHED with the fetch crack's playout (SearchBoundary): every Orchard count from all down to none, crossed with pay /
+// sacrifice when a War-Riders is out; the gift / pay options first (ties keep them: the goldfish's play) and "do
+// nothing" (no gift, no payment) last. PRUNED to "gift everything, pay" while the provider's DuelGiftAlwaysTaken holds
+// (a USER-given provider prune: a gain-on-enter watcher is out). The result is the pin the real turn consumes
+// (duelhook::t_gift_pin: the untap step's Orchard spawn, the upkeep's War-Riders payment). Inert unless the deck holds
+// an Orchard or a War-Riders and the side runs "gifts": "searched".
+void EndOfTurnGifts(Side& X, int round, const DuelConfig& cfg, int gi)
+{
+    GameState& st = X.st;
+    duelhook::t_gift_pin = duelhook::GiftPin{};
+    const int n_orch = X.gift_orchard && !LandNonManaAbilitiesSuppressed(st) ? DuelOrchardsUntapped(st, 0) : 0;
+    bool cu = false;
+    if (X.gift_cu)
+    {
+        for (const Permanent& p : st.battlefield)
+        {
+            if (p.controller_index != 0 || p.def_absent) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d != nullptr && d->params.cumulative_upkeep_opp_token) { cu = true; break; }
+        }
+    }
+    if (n_orch == 0 && !cu) { return; }
+    struct Cand { int orch; int cu; };
+    std::vector<Cand> cands;
+    for (int k = n_orch; k >= 0; --k)
+    {
+        if (cu) { cands.push_back({ k, 1 }); cands.push_back({ k, 0 }); }
+        else    { cands.push_back({ k, -1 }); }
+    }
+    int pick = 0;
+    const bool pruned = ResolveProvider(st).DuelGiftAlwaysTaken(st, 0);
+    if (pruned) { ++X.gd_pruned; }
+    else
+    {
+        const std::uint64_t seed = (X.cfg->seed * 0x94D049BB133111EBull) ^ (static_cast<std::uint64_t>(round) << 24)
+                                 ^ 0x4749465453ull;   // "GIFTS"
+        const auto apply = [&](std::size_t ci, GameState& g)
+        { duelhook::t_gift_pin = duelhook::GiftPin{ &g, cands[ci].orch, cands[ci].cu }; };
+        long long c = 0;
+        pick = SearchBoundary(X, st, cands.size(), apply, seed, cfg.abandon_units, gi, c);
+        X.gd_cpu_us += c;
+        ++X.gd_searched;
+    }
+    const Cand& ch = cands[static_cast<std::size_t>(pick)];
+    X.gd_orch_held += n_orch - ch.orch;
+    if (ch.cu == 0) { ++X.gd_cu_sac; }
+    duelhook::t_gift_pin = duelhook::GiftPin{ &st, ch.orch, ch.cu };
+    if (cfg.log)
+    {
+        std::fprintf(stderr, "[duel-resp] job=%s gi=%d by=%s round=%d end-of-turn gifts orchard=%d/%d upkeep=%s (%s, of %zu)\n",
+                     cfg.job, gi, X.cfg->name.c_str(), round, ch.orch, n_orch,
+                     ch.cu < 0 ? "-" : ch.cu ? "pay" : "sacrifice", pruned ? "pruned: watcher" : "searched", cands.size());
+    }
+}
+
 int ViewLife(const Side& x)
 {
     return x.cfg->life_taken_only ? static_cast<int>(x.start_life - x.dmg_in) : x.st.players[0].life;
@@ -1135,6 +1218,13 @@ DuelResult RunDuel(const DuelConfig& cfg)
             x.engine.emplace(*x.ai);
             x.tricks = TricksOf(c.deck->mainboard);
             x.reads_lib = ReadsOpponentLibrary(c.deck->mainboard);
+            for (const Card& mc : c.deck->mainboard)   // WP20: the deck's gift cards (EndOfTurnGifts, t_orchard_tap)
+            {
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(mc);
+                if (d == nullptr) { continue; }
+                x.gift_orchard = x.gift_orchard || d->params.taps_spawn_opp_token;
+                x.gift_cu = x.gift_cu || d->params.cumulative_upkeep_opp_token;
+            }
             if (!cfg.trace_dir.empty()) { x.log = GameLogger(/*digest_only=*/false); }
             x.log.StartGame(std::string(), sgi, std::string(cfg.job) + ":" + c.name, c.seed, {});
             x.engine->SetLogger(&x.log);
@@ -1223,6 +1313,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
             }
             // After the mulligan (its bottoming playouts are goldfish games): the duel's own switches.
             duelhook::t_land_life = c.land_life;
+            duelhook::t_orchard_tap = c.gifts && x.gift_orchard;   // WP20: Forbidden Orchard as printed
+            duelhook::t_gift_pin = duelhook::GiftPin{};
             duelhook::t_fetch_mode = c.fetch_mode;
             duelhook::t_vexing_defender = c.vexing_defender;
             x.setup_cpu_us = ThisThreadCpuUs() - x.thread.cpu_base + computed_cpu;
@@ -1253,9 +1345,11 @@ DuelResult RunDuel(const DuelConfig& cfg)
             duelhook::t_land_life = false;
             duelhook::t_fetch_mode = 0;
             duelhook::t_vexing_defender = false;
+            duelhook::t_orchard_tap = false;
+            duelhook::t_gift_pin = duelhook::GiftPin{};
             t_lookahead = LookaheadCfg{};
             x.cpu_us = ThisThreadCpuUs() - x.thread.cpu_base + x.mull_cpu_us + x.dev_cpu_us + x.pitch_cpu_us
-                     + x.xc_cpu_us;   // this duel's share of the (possibly reused) side thread
+                     + x.xc_cpu_us + x.gd_cpu_us;   // this duel's share of the (possibly reused) side thread
         });
     };
     int round = 0;
@@ -1349,6 +1443,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 X.st.ctrl_block = Y.cfg->blocks == Blocks::None
                                 ? std::uint8_t{ 0 }
                                 : static_cast<std::uint8_t>(1 + static_cast<int>(ctrlblock::Policy::Rule));
+                // WP20: the end of Y's turn, with Y's board as it stands now (Defense of the Heart counts it).
+                if (X.cfg->gifts && (X.gift_orchard || X.gift_cu)) { EndOfTurnGifts(X, round, cfg, gi); }
                 // Reality interrupts (plan 3.4): the other side acted since our line was committed (its board, its
                 // life), so every queued plan is stale and this turn is searched afresh.
                 const bool line_live = X.ai->CommittedLineSize() > 0;
@@ -1540,6 +1636,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
         c.dev_n = x.dev_n; c.dev_cpu_us = x.dev_cpu_us; c.dev_added = x.dev_added; c.dev_alt_used = x.dev_alt_used;
         c.pitch_n = x.pitch_n; c.pitch_ties = x.pitch_ties;
         c.lands = x.lands; c.xc = x.xc; c.xc_hold = x.xc_hold; c.xc_cpu_us = x.xc_cpu_us;
+        c.gd_searched = x.gd_searched; c.gd_pruned = x.gd_pruned; c.gd_orch_held = x.gd_orch_held;
+        c.gd_cu_sac = x.gd_cu_sac; c.gd_cpu_us = x.gd_cpu_us;
         c.extra_turns = x.extra_turns; c.gifts = x.gifts; c.returns = x.returns; c.milled = x.milled;
     }
     res.abandoned = res.abandoned || A.abandoned || B.abandoned;

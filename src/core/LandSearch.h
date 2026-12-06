@@ -955,7 +955,9 @@ inline void PerformLandSearch(GameState& state, int controller, const LandSearch
         // Forbidden Orchard's on-play spawn, mirrored as Crop Rotation does -- only for an UNTAPPED
         // entry (it models "tapped for mana this turn"); a forced-tapped Orchard taps next turn and
         // the turn-start spawn covers it. Unreachable for every basic-only search.
-        if (!spec.tapped && IsForbiddenOrchard(EffectiveLandDef(state, d))) { SpawnOpponentSpirit(state); }   // G6
+        // WP20: not on a duel side under the tap model (OrchardOnPlaySpawnLive): there the land gifts when tapped.
+        if (!spec.tapped && OrchardOnPlaySpawnLive() && IsForbiddenOrchard(EffectiveLandDef(state, d)))
+        { SpawnOpponentSpirit(state); }   // G6
         bf_nums[n_bf] = lc.m_number;
         bf_defs[n_bf] = d;
         ++n_bf;

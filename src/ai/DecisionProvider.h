@@ -5650,6 +5650,12 @@ public:
     // The defender's obvious-no-block prune (USER 2026-12-04 ruling 1b; LOSSY, manifest "block_prune", default off).
     // Default false. (The per-side switch still lives in SideConfig::block_prune until WP-block moves it.)
     virtual bool DuelBlockPruneLive(const GameState&) const { return false; }
+    // DuelGiftAlwaysTaken (WP20; USER 2026-12-06 Q4: "If you are gaining life it is probably safe to always gift"): a
+    // PRUNE of the duel driver's searched gift-vs-hold decision at the turn boundary (DuelRunner EndOfTurnGifts: the
+    // Forbidden Orchard gift-only tap at the end of the opponent's turn, Varchild's War-Riders' pay vs sacrifice).
+    // True = the hold options are removed and every gift is taken. Read on the REAL duel state of `controller`'s side
+    // only. Default false: the decision is searched.
+    virtual bool DuelGiftAlwaysTaken(const GameState&, int /*controller*/) const { return false; }
 
     // ---- PRE-DECLARED hooks, wired by later packages (goldfish default = today's engine behaviour) ----
     // EdictOrder (WP4, G3; R2-7..R2-9): the DEFENDER orders its own permanents for an edict / annihilator sacrifice

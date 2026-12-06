@@ -41,4 +41,27 @@ inline thread_local bool t_vexing_defender = false;
 // `soon` = the lock pieces are in place or castable next turn.
 struct DevilDefender { const GameState* real = nullptr; int removal = 0; bool soon = false; };
 inline thread_local DevilDefender t_devil{};
+
+// GIFTS ON A DUEL SIDE (WP20; USER 2026-12-06 Q4: "What widening is needed? Being careful about when to gift I suppose?
+// If you are gaining life it is probably safe to always gift. As a side note, we probably should fix the Forbidden
+// Orchard timing to actually match the card. One reason is that a typical play when you don't need the mana is to drop
+// it on their turn."). Set on a duel side thread after its mulligan (DuelRunner; manifest "gifts": "searched", the
+// default, for a deck holding a Forbidden Orchard or Varchild's War-Riders). False on every goldfish, control and
+// mulligan thread, so the goldfish's every-turn Orchard model (SpawnForbiddenOrchardTokensTurnStart + the on-play
+// spawn) is untouched there.
+// While t_orchard_tap is set, Forbidden Orchard follows its card ("Whenever you tap this land for mana, target opponent
+// creates a 1/1 colorless Spirit"): (a) a tap for MANA gifts -- after the outermost committed payment
+// (TapForCostShared, the Deeproot Pilgrimage shape: the payer's trial taps roll back, so nothing fires inside them);
+// (b) a GIFT-ONLY tap happens at the end of the opponent's turn: at our turn start, one Spirit per Orchard that was
+// still UNTAPPED before our untap step (an Orchard tapped for mana in our last turn stayed tapped through theirs), as
+// many as `t_gift_pin.orchard` says when the driver decided this turn (else every one: the model the search's own
+// lookahead uses for future turns); (c) no on-play spawn (the land gifts when it is tapped, not when it is played).
+inline thread_local bool t_orchard_tap = false;
+// THE BOUNDARY DECISION for the REAL state's next turn (DuelRunner EndOfTurnGifts, searched; or always taken while
+// the provider's DuelGiftAlwaysTaken prune holds). `real` = the state it applies to (a search / rollout copy never
+// matches, so its future turns follow the model); `orchard` = how many eligible Orchards gift-tap at the opponent's end
+// step (-1 = all, the model); `cu_pay` = Varchild's War-Riders' cumulative upkeep at that turn's upkeep: 1 pay,
+// 0 sacrifice, -1 = the provider's PaysCumulativeUpkeep (the model). Consumed (cleared) by the turn it applies to.
+struct GiftPin { const GameState* real = nullptr; int orchard = -1; int cu_pay = -1; };
+inline thread_local GiftPin t_gift_pin{};
 }  // namespace duelhook

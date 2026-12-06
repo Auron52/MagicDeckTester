@@ -31445,6 +31445,77 @@ inline void SpawnForbiddenOrchardTokensTurnStart(GameState& state)
     for (int i = 0; i < n; ++i) { SpawnOpponentSpirit(state); }
 }
 
+// ---- FORBIDDEN ORCHARD AS PRINTED, on a duel side (WP20; duelhook::t_orchard_tap, core/DuelHooks.h) ----------------
+// The trigger targets ("target opponent creates"), so it is NOT a mana ability (CR 605.1b): it goes on the stack the
+// next time a player would receive priority -- above the spell being paid for, so it resolves first. Every helper
+// here is a no-op unless t_orchard_tap is set, which only a duel side thread does; the goldfish model above stands.
+//
+// The on-play spawn sites (LandPlay, LandSearch, the Blood Sun put) model "it is tapped this turn"; under the tap model
+// the land gifts when it is actually tapped instead.
+inline bool OrchardOnPlaySpawnLive() { return !duelhook::t_orchard_tap; }
+
+// The Orchards `controller` controls that are UNTAPPED now. Read at the top of the untap step, BEFORE anything untaps:
+// those are the ones that could gift-tap at the end of the opponent's turn (one tapped for mana in our own last turn
+// stayed tapped through theirs). 0 unless t_orchard_tap.
+inline int DuelOrchardsUntapped(const GameState& state, int controller)
+{
+    if (!duelhook::t_orchard_tap) { return 0; }
+    int n = 0;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index == controller && !p.tapped
+            && IsForbiddenOrchard(CardDatabase::Instance().LookupCached(p.card))) { ++n; }
+    }
+    return n;
+}
+
+// Our turn start under the tap model: the GIFT-ONLY taps made at the end of the opponent's turn (the USER's "drop it on
+// their turn"; it also sets up Defense of the Heart's intervening-if at our upkeep). `untapped_pre` =
+// DuelOrchardsUntapped read before the untap. The REAL state's turn takes the driver's decision
+// (duelhook::t_gift_pin.orchard, consumed here); a search or rollout copy's future turn gifts every eligible Orchard
+// (the model, as the goldfish does). Same point in the turn as the goldfish spawn, both worlds (GameEngine::UntapStep
+// and the rollout twin), so executor and search stay in lockstep.
+inline void SpawnDuelOrchardEndStepGifts(GameState& state, int untapped_pre)
+{
+    int n = untapped_pre;
+    if (duelhook::t_gift_pin.real == &state)
+    {
+        if (duelhook::t_gift_pin.orchard >= 0) { n = std::min(n, duelhook::t_gift_pin.orchard); }
+        duelhook::t_gift_pin.orchard = -1;
+    }
+    if (n <= 0 || LandNonManaAbilitiesSuppressed(state)) { return; }   // Blood Sun: the trigger is lost (G6)
+    for (int i = 0; i < n; ++i) { SpawnOpponentSpirit(state); }
+}
+
+// A tap for MANA (the payment half). The payer tries and rolls back allocations, so the Spirit is created only after
+// the OUTERMOST payment committed (TapForCostShared, beside Deeproot Pilgrimage's identical contract): the Orchards
+// untapped before it that are tapped after it were tapped for this payment's mana.
+inline std::vector<int> OrchardsUntappedBeforePayment(const GameState& state, int controller)
+{
+    std::vector<int> ids;
+    if (!duelhook::t_orchard_tap) { return ids; }
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index == controller && !p.tapped
+            && IsForbiddenOrchard(CardDatabase::Instance().LookupCached(p.card))) { ids.push_back(p.card.m_number); }
+    }
+    return ids;
+}
+
+inline void ResolveOrchardPaymentTaps(GameState& state, int controller, const std::vector<int>& before)
+{
+    if (before.empty() || LandNonManaAbilitiesSuppressed(state)) { return; }
+    int n = 0;
+    for (int id : before)
+    {
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.card.m_number == id && p.controller_index == controller) { if (p.tapped) { ++n; } break; }
+        }
+    }
+    for (int i = 0; i < n; ++i) { CreateToken(state, 1 - controller, 1, 1, std::vector<std::string>{"Spirit"}); }
+}
+
 // Number of creatures `controller_index` controls (including itself and tokens, plus
 // animated lands). Used for characteristic-defining power (Adeline: power = creatures
 // you control).
@@ -32325,6 +32396,9 @@ inline bool EchoUpkeepWantsPay(const GameState& s, const Permanent& p, int ordin
 // so a live index walk would skip or double-visit; created tokens never trigger anything here.
 inline void PerformUpkeepCumulativeGifts(GameState& state)
 {
+    // WP20: the driver's boundary pin is consumed by this upkeep (after the loop below reads it), whether or not a
+    // War-Riders is out; its Orchard half was consumed at the untap step.
+    struct PinClear { GameState& s; ~PinClear() { if (duelhook::t_gift_pin.real == &s) { duelhook::t_gift_pin = {}; } } } pin_clear{ state };
     const int active = state.active_player_index;
     std::vector<int> sources;
     for (const Permanent& p : state.battlefield)
@@ -32348,7 +32422,10 @@ inline void PerformUpkeepCumulativeGifts(GameState& state)
         // here and no Permanent reference is held across the gifts (ASAN 2026-08-25). `d` points into
         // the CardDatabase and is unaffected.
         const int gifts = ++state.battlefield[idx].age_counters;
-        if (!ResolveProvider(state).PaysCumulativeUpkeep(state, idx))
+        // WP20: the REAL duel state's upkeep takes the driver's searched pay / sacrifice (duelhook::t_gift_pin.cu_pay;
+        // core/DuelHooks.h); every other state (goldfish, search and rollout copies) asks the provider, as before.
+        const bool pinned = duelhook::t_gift_pin.real == &state && duelhook::t_gift_pin.cu_pay >= 0;
+        if (pinned ? duelhook::t_gift_pin.cu_pay == 0 : !ResolveProvider(state).PaysCumulativeUpkeep(state, idx))
         {
             if (g_play_event_sink)
             {
@@ -61338,7 +61415,8 @@ inline void PerformLandTutorToBattlefield(GameState& state, int controller_index
                 { ResolveLotusFieldSacrifice(state, controller_index, *def, li, put_pin); break; }
             }
         }
-        if (IsForbiddenOrchard(EffectiveLandDef(state, def))) { SpawnOpponentSpirit(state); }   // G6 (Blood Sun)
+        if (OrchardOnPlaySpawnLive() && IsForbiddenOrchard(EffectiveLandDef(state, def)))   // WP20: duel tap model
+        { SpawnOpponentSpirit(state); }   // G6 (Blood Sun)
     }
     else
     {

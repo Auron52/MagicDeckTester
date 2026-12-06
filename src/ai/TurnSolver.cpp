@@ -71696,6 +71696,9 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
     static const bool s_enabled = !EnvOn("MTG_NO_BATCH_PAY");
     static const bool s_oracle_batch_float = EnvOn("MTG_ORACLE_BATCH_FLOAT", true); // DEFAULT ON; =0 disables
     if (!s_enabled) { return false; }
+    // WP20: Forbidden Orchard's tap trigger on a duel side under the tap model (empty elsewhere). The batch prepay is a
+    // payment that bypasses TapForCostShared, so it gifts at its own commit (beside its damage-event flush below).
+    const std::vector<int> orchard_before = OrchardsUntappedBeforePayment(state, state.active_player_index);
     // An ENGINE step (the rollback census) makes the joint prepay as an unhooked apply does: the hook
     // stands down for the span, and a declined prepay decided nothing, so it hands its step back.
     if (manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target)
@@ -74654,6 +74657,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
     // PREVENT DAMAGE (armed only): the batch prepay is a payment that bypasses TapForCostShared, so
     // it resolves its own tap triggers here, once the whole-turn solve has committed.
     dmgev::FlushDamageEvents(state);
+    ResolveOrchardPaymentTaps(state, state.active_player_index, orchard_before);   // WP20 (duel tap model only)
     if (aura_staged) { t_prepay_partial_made = true; ++t_prepay_staged_n; return Pp(PP_AURA_PARTIAL); }   // the rest pays per cast
     Pp(mixed_ok ? PP_OK_MIXED : PP_OK);
     _decl.ok = true; return true;
@@ -87321,6 +87325,8 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     RefreshReconfigureCreatures(state);   // reconfigure (Lizard Blades): a departed host frees its piece -- RefreshReconfigureCreatures
     RefreshCityBlessing(state);                    // ascend backstop for any non-cascade board change (lockstep w/ UntapStep)
     RefreshStoriedLatch(state);                    // storied backstop, same contract (lockstep w/ UntapStep)
+    // WP20 (duel tap model only; 0 elsewhere): lockstep twin of GameEngine::UntapStep's pre-untap Orchard count.
+    const int duel_orchards_pre = DuelOrchardsUntapped(state, state.active_player_index);
 
     // Untap and advance Aether Vial counters (upkeep trigger).
     // Rimescale ice lock -- lockstep twin of GameEngine::UntapStep's gate (see the comment there).
@@ -87419,7 +87425,13 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     // Forbidden Orchard: one opponent 1/1 Spirit per Orchard the active player controls this turn
     // (assume each is tapped for mana). Mirrors GameEngine (executor) at the same turn-start point
     // -> lockstep. Gated by s_fd_opp_spawns so MTG_LEGACY_SEARCH stays byte-identical to the old model.
-    if (s_fd_opp_spawns) { SpawnForbiddenOrchardTokensTurnStart(state); }
+    // WP20: on a duel side under the tap model, the end-of-opponent's-turn gift taps instead (lockstep twin of
+    // GameEngine::UntapStep; duel_orchards_pre was read before the untap loop).
+    if (s_fd_opp_spawns)
+    {
+        if (duelhook::t_orchard_tap) { SpawnDuelOrchardEndStepGifts(state, duel_orchards_pre); }
+        else                         { SpawnForbiddenOrchardTokensTurnStart(state); }
+    }
     // ENCHANTED EVENING + OPALESCENCE: an MV-0 spawn body dies as it appears (lockstep twin: GameEngine::UntapStep's
     // spawn site). A no-op without deck_has_type_statics.
     TypeStaticsSbaCheckpoint(state);

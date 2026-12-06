@@ -52,6 +52,12 @@ struct SideConfig
     // fetch_mode, shock entry and fetch crack timing by the line (DuelLandTimingFold), unneeded fetches cracked at the end
     // of the opponent's turn. Default ON; "land_life": "rule" restores the goldfish's top-1 fetch and always-pay.
     bool land_life = true;
+    // GIFTS (WP20; core/DuelHooks.h t_orchard_tap / t_gift_pin; manifest "gifts": "searched" (default) | "model"). For a
+    // deck holding Forbidden Orchard or Varchild's War-Riders: the Orchard gifts when it is tapped (for mana, or a
+    // gift-only tap at the end of the opponent's turn), and the end-of-turn gift-only taps and the War-Riders upkeep are
+    // SEARCHED at the turn boundary (EndOfTurnGifts), pruned to "gift" by the provider's DuelGiftAlwaysTaken. "model"
+    // restores the goldfish's every-turn Orchard spawn and always-paid upkeep.
+    bool gifts = true;
     // FETCH TARGETS (core/DuelHooks.h t_fetch_mode; manifest "fetch": "searched" (0, default) | "top1" (1) | "basic" (2)).
     int fetch_mode = 0;
     // VEXING DEVIL (USER 2026-12-04 ruling 2c; t_vexing_defender): the Devil's ETB choice is the OTHER side's, by the
@@ -143,6 +149,10 @@ struct DuelResult
         std::string lands;              // diagnostic: own turns' land entries (Side::lands in DuelRunner.cpp)
         int xc = 0, xc_hold = 0;        // end-of-opponent's-turn fetch cracks / searches that held on
         long long xc_cpu_us = 0;        // their search CPU (SearchFetchCrack)
+        // WP20 end-of-turn gift decisions (EndOfTurnGifts): searched / pruned to gift (watcher) / Orchard gift-only taps
+        // held / War-Riders upkeeps declined / search CPU. The [duel-cost] line's gd=.
+        int gd_searched = 0, gd_pruned = 0, gd_orch_held = 0, gd_cu_sac = 0;
+        long long gd_cpu_us = 0;
         int extra_turns = 0, gifts = 0, returns = 0;   // extra turns taken (E11); gift / return messages sent (E1, E10)
         int milled = 0;                                 // cards milled / exiled from the top of the other's library (E8)
     };

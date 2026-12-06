@@ -242,6 +242,7 @@ struct Job
         bool             a_race = false, b_race = false;   // "race" / "a_race" / "b_race": "on" | "off" (default off)
         bool             share_mulligan = true;   // "share_mulligan": false = the mulligan on each duel's own side thread
         bool             a_land_life = true, b_land_life = true;   // "land_life" / "a_" / "b_": "searched" | "rule"
+        bool             a_gifts = true, b_gifts = true;           // "gifts" / "a_" / "b_": "searched" | "model" (WP20)
         bool             a_vexing = true, b_vexing = true;         // "vexing" / "a_" / "b_": "defender" | "rule"
         bool             a_block_prune = false, b_block_prune = false;   // "block_prune" / "a_" / "b_": "on" | "off"
         bool             a_respond = true, b_respond = true;     // "respond" / "a_" / "b_": "on" | "off" (default on)
@@ -1237,6 +1238,7 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         };
         two("land_life", "searched", "rule", "searched", ds.a_land_life, ds.b_land_life);
         two("vexing", "defender", "rule", "defender", ds.a_vexing, ds.b_vexing);
+        two("gifts", "searched", "model", "searched", ds.a_gifts, ds.b_gifts);
         two("block_prune", "on", "off", "off", ds.a_block_prune, ds.b_block_prune);
         two("respond", "on", "off", "on", ds.a_respond, ds.b_respond);
         two("develop", "on", "off", "off", ds.a_develop, ds.b_develop);
@@ -2861,6 +2863,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.a.life_taken_only = ds.a_life_taken;
                     dc.a.race = ds.a_race;
                     dc.a.land_life = ds.a_land_life;
+                    dc.a.gifts = ds.a_gifts;
                     dc.a.fetch_mode = ds.a_fetch;
                     dc.a.vexing_defender = ds.a_vexing;
                     dc.a.block_prune = ds.a_block_prune;
@@ -2893,6 +2896,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.b.life_taken_only = ds.b_life_taken;
                     dc.b.race = ds.b_race;
                     dc.b.land_life = ds.b_land_life;
+                    dc.b.gifts = ds.b_gifts;
                     dc.b.fetch_mode = ds.b_fetch;
                     dc.b.vexing_defender = ds.b_vexing;
                     dc.b.block_prune = ds.b_block_prune;
@@ -2942,7 +2946,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                         std::fprintf(stderr,
                                      "[duel-cost] job=%s gi=%d side=%s setup_cpu_ms=%lld fresh=%d/%lld/%lld "
                                      "live=%d/%lld/%lld skippable=%d/%lld/%lld blk=%d/%lld/%lld hand=%s mull=%s la=%lld/%lld prn=%lld/%lld "
-                                     "rsp=%d/%d/%lld dev=%d/%lld/%lld dalt=%lld pitch=%d/%d lands=%s xc=%d/%d/%lld ext=%d gift=%d ret=%d mill=%d\n",
+                                     "rsp=%d/%d/%lld dev=%d/%lld/%lld dalt=%lld pitch=%d/%d lands=%s xc=%d/%d/%lld ext=%d gift=%d ret=%d mill=%d gd=%d/%d/%d/%d/%lld\n",
                                      job.name.c_str(), global_gi, sd == 0 ? "A" : "B", c.setup_cpu_us / 1000,
                                      c.fresh_n, c.fresh_units, c.fresh_cpu_us / 1000, c.live_n, c.live_units,
                                      c.live_cpu_us / 1000, c.skip_n, c.skip_units, c.skip_cpu_us / 1000,
@@ -2951,7 +2955,8 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                                      c.blk_pruned, c.la_pruned, c.rsp_wave, c.rsp_fov, c.la_wave, c.dev_n,
                                      c.dev_cpu_us / 1000, c.dev_added, c.dev_alt_used, c.pitch_n, c.pitch_ties,
                                      c.lands.empty() ? "-" : c.lands.c_str(), c.xc, c.xc_hold, c.xc_cpu_us / 1000,
-                                     c.extra_turns, c.gifts, c.returns, c.milled);
+                                     c.extra_turns, c.gifts, c.returns, c.milled, c.gd_searched, c.gd_pruned,
+                                     c.gd_orch_held, c.gd_cu_sac, c.gd_cpu_us / 1000);
                     }
                     std::fflush(stderr);
                 }
