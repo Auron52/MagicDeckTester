@@ -7434,6 +7434,19 @@ inline bool OpposingUntargetable(const GameState& state, const Permanent& q, int
     return q.HasKeyword(Keyword::Hexproof) || q.card.HasKeyword(Keyword::Hexproof) || PermanentHasShroud(q, state);
 }
 
+// PROTECTION FROM A SOURCE'S COLOURS (duel R2-4; CR 702.16b): can a spell (`is_spell`) or ability of colours
+// `src_colors` (a Card::Bit(Color) mask) NOT target `q`? Reads `q`'s own definition, so it sees a REAL permanent only (a
+// duel projection has none): the duel's two sites that target a side's own real permanents read it (SearchFov,
+// WaveTargetable). Protection from everything counts too (CR 702.16j).
+inline bool ProtectedFromSource(const Permanent& q, std::uint32_t src_colors, bool is_spell)
+{
+    const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+    if (d == nullptr) { return false; }
+    if (d->params.protection_from_everything) { return true; }
+    if ((d->params.protection_from_colors & src_colors) != 0) { return true; }
+    return is_spell && src_colors != 0 && d->params.protection_from_colored_spells;
+}
+
 // Can an Aura SPELL cast by `controller` TARGET this creature? (CR 303.4a: an Aura spell targets the
 // object it will enchant; CR 702.18a: shroud forbids targeting by ANY player, the controller included;
 // hexproof only forbids an OPPONENT's spells.) The ONE predicate the cast-time Aura legality reads --
@@ -28864,10 +28877,13 @@ inline void ApplyBattleCry(GameState& state, int controller,
 // through SacrificePermanentAt (graveyard, death watchers) + FireOppCreatureDies. `attacker_indices` is
 // REMAPPED in place across the erases (a spawn sits at a lower battlefield index than a creature we
 // cast later). Gated on GameState::deck_has_annihilator: one bool test per combat elsewhere.
-inline void ApplyAnnihilator(GameState& state, int controller, std::vector<int>& attacker_indices,
-                             int declared_n = -1)
+// DUEL (R2-7 / R2-8, WP4): in a duel side's REAL combat the defender chooses (duelhook::t_annihilator, see DuelHooks.h),
+// which may also rewrite the attackers (its response window); `declared_io` (the caller's declared count, the executor
+// only) is updated then. Returns true iff the defender's hook made the choice.
+inline bool ApplyAnnihilator(GameState& state, int controller, std::vector<int>& attacker_indices,
+                             int declared_n = -1, int* declared_io = nullptr)
 {
-    if (!state.deck_has_annihilator || attacker_indices.empty()) { return; }
+    if (!state.deck_has_annihilator || attacker_indices.empty()) { return false; }
     int total = 0;
     std::string names;
     const int nsrc = DeclaredSpan(attacker_indices, declared_n);   // CR 508.4
@@ -28883,7 +28899,7 @@ inline void ApplyAnnihilator(GameState& state, int controller, std::vector<int>&
         if (!names.empty()) { names += ", "; }
         names += a.card.m_name.str();
     }
-    if (total <= 0) { return; }
+    if (total <= 0) { return false; }
     const int defender = 1 - controller;
     // MTG_FREE_TURN_ANNIHILATOR_FAIR (DEFAULT ON; the free-turn rule armed -- FreeTurnsOn and the lock trait): a sacrifice
     // that takes every opposing permanent while a real opponent would have kept one (virtual targets = the nonland
@@ -28892,14 +28908,32 @@ inline void ApplyAnnihilator(GameState& state, int controller, std::vector<int>&
     if (defender == 1 && state.deck_has_free_turn && FreeTurnsOn() && FreeTurnAnnihilatorFairOn()
         && opponentdeck::AnnihilatorWouldKeepPermanent(state, total))
     { state.annihilator_lock_veto = true; }
+    std::vector<int> picked;   // the defender's own choice (card numbers), duel real state only
+    bool chosen = false;
+    if (duelhook::t_annihilator != nullptr && declared_io != nullptr)
+    { chosen = duelhook::t_annihilator(state, defender, total, attacker_indices, *declared_io, picked); }
     int sacrificed = 0;
     std::string gone;
     for (int k = 0; k < total; ++k)
     {
         int victim = -1;
-        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        if (chosen)
         {
-            if (state.battlefield[static_cast<std::size_t>(i)].controller_index == defender) { victim = i; break; }
+            if (k >= static_cast<int>(picked.size())) { break; }
+            for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+            {
+                const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+                if (q.controller_index == defender && q.card.m_number == picked[static_cast<std::size_t>(k)])
+                { victim = i; break; }
+            }
+            if (victim < 0) { continue; }   // (it left meanwhile: nothing to sacrifice for this pick)
+        }
+        else
+        {
+            for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+            {
+                if (state.battlefield[static_cast<std::size_t>(i)].controller_index == defender) { victim = i; break; }
+            }
         }
         if (victim < 0) { break; }   // fewer permanents than N: they sacrifice all they have
         const bool was_creature = state.battlefield[static_cast<std::size_t>(victim)].card.IsCreature();
@@ -28916,6 +28950,7 @@ inline void ApplyAnnihilator(GameState& state, int controller, std::vector<int>&
                       "\xF0\x9F\x8C\x80 annihilator " + std::to_string(total) + " (" + names + "): the opponent sacrifices "
                       + (sacrificed == 0 ? std::string("nothing (no permanents)") : gone));
     }
+    return chosen;
 }
 
 // Ulamog, the Ceaseless Hunger: each declared attack exiles the top twenty cards of the
