@@ -66,3 +66,8 @@ NOT touch them (WaveTargetable / SearchFov / R2-2 / R2-4 are WP2's or later).
 
 ## Measurements so far
 None (nothing compiled yet).
+
+## Completed by the successor (2026-12-06 ~06:55 UTC)
+Compile fixes f4c250489; units 4487/4487; identity (wp1/ident_box.sh, BOX.lock) 20 jobs byte-identical; A/B new arm
+wp1/ab DONE: 897/900 identical vs base8, MER +1, MRW -1, net 0. R2-1 / R2-3 / R2-38 (target set) marked DONE in
+docs/design/duel-audit-round2.md. Nothing running.
