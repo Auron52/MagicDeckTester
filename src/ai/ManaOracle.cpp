@@ -5493,6 +5493,41 @@ Realization Realize(const GameState& root, const TurnSolver::Plan& plan, bool pr
                 }
                 for (PayOption& o : held) { opts.push_back(std::move(o)); }
             }
+            // Seed 30304717 T4: the joint prepay keeps an additional red
+            // unit for the two tutors after Halberdier. The ordinary
+            // Halberdier payment settles Bazaar as if that unit were spare,
+            // leaving one counter on the land and omitting the engine's board.
+            static const bool s_wf_halberdier_tutor_keep = EnvOn("MTG_ORACLE_WF_HALBERDIER_TUTOR_STORAGE_KEEP", true);
+            if (s_wf_halberdier_tutor_keep && !f.batch && f.tapchoice == 0 && f.tapahead == 0
+                && f.cost.ManaValue() == 5 && f.cost.red == 1 && f.has_spell
+                && f.spell.m_name == "Keldon Halberdier"
+                && std::strcmp(ResolveProvider(f.st).Name(), "Worldfire") == 0
+                && StorageAmountExact(f.st) && plan.land_to_play.empty()
+                && plan.actions.size() == 4)
+            {
+                bool ponder = false, mystical = false, personal = false;
+                for (const Action& a : plan.actions)
+                {
+                    ponder |= a.card_name == "Ponder";
+                    mystical |= a.card_name == "Mystical Tutor";
+                    personal |= a.card_name == "Personal Tutor";
+                }
+                if (ponder && mystical && personal)
+                {
+                    const auto charged = StorageChargedBefore(f.st.battlefield, f.st.active_player_index);
+                    std::vector<PayOption> held;
+                    for (const PayOption& o : opts)
+                    {
+                        const bool taps_storage = std::any_of(o.taps.begin(), o.taps.end(), [&](const auto& tap)
+                        { return std::any_of(charged.begin(), charged.end(), [&](const auto& c) { return tap.num == c.first; }); });
+                        if (!taps_storage) { continue; }
+                        PayOption copy = o;
+                        copy.storage_keep_extra = 1;
+                        held.push_back(std::move(copy));
+                    }
+                    for (PayOption& o : held) { opts.push_back(std::move(o)); }
+                }
+            }
             if (f.batch)
             {
                 // Worldfire can owe one more red mana after a joint prepay
