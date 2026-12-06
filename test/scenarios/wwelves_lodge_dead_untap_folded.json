@@ -1,0 +1,26 @@
+{
+ "_comment": "MTG_LODGE_DEAD_UNTAP_FOLD (2026-12-06), the dead-variant board. AUTONOMOUS enumeration (no MTG_HUMAN_PLAY). Two untapped Forests, an untapped Wirewood Lodge (makes {C}; its burst is dead, nothing scaled to untap) and an untapped, non-sick Llanowar Elves: pool 4. Hand: Elvish Archdruid {1}{G}{G}. The subset {Archdruid, Lodge untap} prices at 3 + {G} = 4 and passes every mana gate, because the gate counts the Lodge's {C} AND the untap's {T}. But the Lodge's {T} is spent either way: without the Lodge the board makes 3, so paying the Archdruid (3) and the untap's {G} (1) needs the Lodge's mana, and the trailing untap finds it tapped (MTG_ACT_DROP_AUDIT 'tapped') or its {G} gone ('unpaid'). The variant plays as plain 'cast Archdruid', which is enumerated anyway. The fold drops it: exactly ONE row offers the untap (the lone untap). With MTG_LODGE_DEAD_UNTAP_FOLD=0 this fixture FAILS with 2 rows. Positive control: wwelves_lodge_live_untap_kept.json. See docs/design/enumerated-but-unplayable-activations.md, '2026-12-06: the dead-untap fold'.",
+ "deck": "decks/Wellwisher Elves/Wellwisher Elves.cod",
+ "turn": 3,
+ "on_the_play": true,
+ "max_turns": 3,
+ "active_life": 20,
+ "opponent_life": 20,
+ "resume_at": "main1",
+ "lands_played_this_turn": 1,
+ "battlefield": [
+  { "name": "Forest", "controller": 0, "tapped": false },
+  { "name": "Forest", "controller": 0, "tapped": false },
+  { "name": "Wirewood Lodge", "controller": 0, "tapped": false },
+  { "name": "Llanowar Elves", "controller": 0, "tapped": false, "sick": false }
+ ],
+ "hand": [ "Elvish Archdruid" ],
+ "library_filler": "Taunting Elf",
+ "library_size": 40,
+ "depth": 0,
+ "budget_ms": 0,
+ "expect_menu": [
+  { "summary_contains": "Wirewood Lodge: untap an Elf", "count": 1 },
+  { "summary_contains": "Elvish Archdruid", "count": 1 }
+ ]
+}
