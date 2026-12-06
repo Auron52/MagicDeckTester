@@ -9,4 +9,7 @@ class GiantsDuel final : public DuelBase<GiantsProvider>
 public:
     using DuelBase<GiantsProvider>::DuelBase;
     const char* DuelName() const override;
+    // R2-40 (WP18a): the OPPOSING fixed-burn target axis (DuelBase.h, "the fixed-burn target axis").
+    bool SearchesFixedBurnTargets() const override { return true; }
+    bool PrunesOwnFixedBurnTargets() const override { return true; }
 };

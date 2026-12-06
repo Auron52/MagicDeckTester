@@ -18793,6 +18793,9 @@ static bool SubsetHasUnbackedAltPayload(const GameState& state,
             // order then bricks.
             if (OrderRecheckEnabled() && enchant_enablers >= alt_wipes && enchant_enablers > 0)
             { continue; }
+            // A duel side may cast the wipe as REMOVAL with no enabler (R2-46; DecisionProvider::OffersUnbackedAltWipe):
+            // the opponent's enchantments are the payload, so an unbacked (or self-unbacking) wipe is not a brick.
+            if (ResolveProvider(state).OffersUnbackedAltWipe(state, state.active_player_index, *a.def)) { continue; }
             return true;   // wipe kills every in-subset enabler and it isn't lethal -> bricked
         }
         if (!enabler) { return true; }   // safe payload with no enabler -> free life for the opponent
@@ -46291,10 +46294,18 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             const bool search_risky_live = g_search_candidate_enum
                 && def.params.destroy_all_enchantments
                 && RemedyActive(state, state.active_player_index);
-            if ((ResolveProvider(state).ShouldEmitRiskyAltPayload(state, state.active_player_index, def, /*at_cast_time=*/false)
+            const bool backed_emit = ResolveProvider(state).ShouldEmitRiskyAltPayload(state, state.active_player_index, def, /*at_cast_time=*/false)
                  || DecisionUnpruned(UnprunedGate::AltPayload) || spec_search_burn || risky_in_hand
-                 || search_risky_live)
-                && AltPayloadTargetLegal(state, def))
+                 || search_risky_live;
+            // UNBACKED WIPE AS REMOVAL (duel, R2-46; DecisionProvider::OffersUnbackedAltWipe): against a real opponent
+            // the free Reverent Silence destroys every opposing enchantment, so a SEARCH node offers it with no Remedy
+            // at all -- its payload is then the opponent's +N life, not damage (direct_damage 0, eval 0) -- and the
+            // {3}{G} hard cast beside it (falls through to the normal cast below: the opponent gains nothing). Search
+            // nodes only (the greedy / playout keeps today's rule). Goldfish providers answer false: byte-identical.
+            const bool unbacked_wipe = !backed_emit && g_search_candidate_enum
+                && def.params.destroy_all_enchantments
+                && ResolveProvider(state).OffersUnbackedAltWipe(state, state.active_player_index, def);
+            if ((backed_emit || unbacked_wipe) && AltPayloadTargetLegal(state, def))
             {
                 constexpr int DMG = 100;
                 Action a;
@@ -46310,14 +46321,14 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     const int payload = def.params.alt_lifegain_cost
                                       * (def.params.alt_lifegain_each_player
                                              ? gamesetup::OpponentHeads() : 1);
-                    a.eval           = payload * DMG;
-                    a.direct_damage  = payload;
+                    a.eval           = unbacked_wipe ? 0 : payload * DMG;
+                    a.direct_damage  = unbacked_wipe ? 0 : payload;
                 }
                 a.is_noncreature = !def.card.IsCreature();
                 a.card_mv        = def.card.m_mana_cost.ManaValue();
                 actions.push_back(std::move(a));
             }
-            continue;   // safe alts: auto-fired (not enumerated); risky alt handled above
+            if (!unbacked_wipe) { continue; }   // safe alts: auto-fired (not enumerated); risky alt handled above
         }
 
         // Fireblast: one zero-mana alternative per provider-selected legal pair, PLUS the normal
@@ -58479,6 +58490,53 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             {
                 Action v = actions[i];               // copy BEFORE push_back (reallocation)
                 v.tutor_target = ExileUntilLeavesPin(num);
+                actions.push_back(std::move(v));
+            }
+        }
+    }
+
+    // OPPOSING-ETB-TARGET post-pass (duel-audit-round2 R2-49; DecisionProvider::SearchesOpposingEtbTargets, true only for
+    // a duel class). Shriekmaw / Acidic Slime ("destroy target ..."), Foundation Breaker ("you may destroy target
+    // artifact or enchantment") and Skyclave Apparition ("exile up to one target nonland ...") pick an OPPOSING permanent
+    // at resolution; against a real opponent WHICH one is a decision, so (the Oblivion Ring shape above) each opposing
+    // legal target at emission is a cast variant pinned on tutor_target "OT<n>" (#OT in both plan signatures), in the
+    // provider's OpponentTargetOrder (a binding budget tries the front first). Same-name copies that
+    // LegendCopiesInterchangeable calls field-identical fold to one variant (identity fold). The base keeps an EMPTY pin =
+    // the provider's pick off the LIVE board (the route to a permanent entering earlier in the plan); a single opposing
+    // target needs no variant. Own targets are not fanned (only reached with no opposing target, the goldfish ladder).
+    // Decision space only, never human play (the viewer board-clicks at resolution); rollout leaves keep the base. An
+    // Aether Vial put of these cards takes the unpinned pick (not fanned here). A REMAND variant never resolves.
+    if ((g_search_candidate_enum || g_condemn_root_turn < 0) && !HumanPlayActive()
+        && ResolveProvider(state).SearchesOpposingEtbTargets())
+    {
+        const int me = state.active_player_index;
+        const std::size_t ot_n = actions.size();
+        for (std::size_t i = 0; i < ot_n; ++i)
+        {
+            if (actions[i].kind != Action::Kind::CastFromHand || actions[i].def == nullptr
+                || !HasOpposingEtbRemoval(actions[i].def->params) || !actions[i].tutor_target.str().empty()) { continue; }
+            if (!actions[i].remand_by.empty() && actions[i].remand_chain_by.empty()
+                && !actions[i].def->params.cant_be_countered) { continue; }
+            std::vector<int> legal = OpposingEtbRemovalLegal(state, me, actions[i].def->params);
+            if (legal.size() < 2) { continue; }
+            ResolveProvider(state).OpponentTargetOrder(state, me, *actions[i].def, legal);
+            std::vector<int> kept;
+            for (int ti : legal)
+            {
+                bool folded = false;
+                for (int ki : kept)
+                {
+                    if (state.battlefield[static_cast<std::size_t>(ki)].card.m_name
+                            == state.battlefield[static_cast<std::size_t>(ti)].card.m_name
+                        && LegendCopiesInterchangeable(state, {ki, ti})) { folded = true; break; }
+                }
+                if (!folded) { kept.push_back(ti); }
+            }
+            if (kept.size() < 2) { continue; }
+            for (int ti : kept)
+            {
+                Action v = actions[i];               // copy BEFORE push_back (reallocation)
+                v.tutor_target = OpposingEtbPin(state.battlefield[static_cast<std::size_t>(ti)].card.m_number);
                 actions.push_back(std::move(v));
             }
         }
@@ -89173,6 +89231,8 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (d && d->params.etb_destroy_nonbasic_land_optional) { w.Put("#WO"); w.Put(act.tutor_target); }
                 if (d && d->params.etb_return_equipment_from_gy) { w.Put("#FE"); w.Put(act.tutor_target); }
                 if (d && d->params.etb_exile_nonland_until_leaves) { w.Put("#OR"); w.Put(act.tutor_target); }   // Oblivion Ring target
+                if (d && HasOpposingEtbRemoval(d->params) && OpposingEtbPinTarget(act.tutor_target.str()) > 0)
+                { w.Put("#OT"); w.Put(act.tutor_target); }   // the searched opposing ETB target (R2-49, duel only)
                 // (|| sacfod_credit: a fodder-credited plan's land-Aura host never folds into another host --
                 // see TurnSolver::Plan::sacfod_credit; lockstep with plan_signature_legacy.)
                 if (d && d->params.is_land_aura && act.enchant_target > 0 && (host_sig || p.sacfod_credit)) { w.Put("#H"); w.Int(act.enchant_target); }
@@ -94975,6 +95035,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         // Oblivion Ring: WHICH permanent the mandatory ETB exiles (one cast variant per legal
                         // target + the unpinned live-board pick) -- the #AX precedent. Gated on the param.
                         if (cd && cd->params.etb_exile_nonland_until_leaves) { k += "#OR"; k += act.tutor_target.str(); }
+                        // The searched opposing ETB target (R2-49; duel providers only, so no goldfish key moves).
+                        if (cd && HasOpposingEtbRemoval(cd->params) && OpposingEtbPinTarget(act.tutor_target.str()) > 0)
+                        { k += "#OT"; k += act.tutor_target.str(); }
                         // LAND-AURA HOST (MTG_EDF_AURA_HOST_SIG, default ON; 2026-09-15): WHICH land
                         // carries a Wild Growth / Trace of Abundance is a real decision, not a
                         // sub-decision the host heuristic can be trusted with -- a karoo in the same
@@ -118418,7 +118481,9 @@ namespace domin
         // An IDENTICAL sibling is left to the existing dedups (reframe / bp) rather than pruned
         // here: those are result-neutral by construction, this flag is not, so the prune claims
         // only the mass its own argument covers.
-        if (is_dominated && DomPruneOn())
+        // A DUEL side never prunes (DecisionProvider::DominancePruneSound, R2-65): the dominance premise is a passive
+        // opponent. The census above still counts the would-be prune.
+        if (is_dominated && DomPruneOn() && ResolveProvider(s).DominancePruneSound())
         {
             T().pruned.fetch_add(1, std::memory_order_relaxed);
             out.prune = true;

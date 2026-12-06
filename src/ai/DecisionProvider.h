@@ -5660,6 +5660,25 @@ public:
     // value order when ctrlperm::Active).
     virtual void OpponentTargetOrder(const GameState&, int /*controller*/, const CardDefinition& /*src*/,
                                      std::vector<int>& /*targets*/) const {}
+    // SearchesOpposingEtbTargets (WP18a / R2-49): WHICH opposing permanent a targeted ETB removal takes (Shriekmaw,
+    // Acidic Slime, Foundation Breaker, Skyclave Apparition) is a SEARCHED cast axis: in the decision space each
+    // opposing legal target (OpponentTargetOrder's order, identity-folded) is a cast variant pinned on tutor_target
+    // "OT<n>" (TurnSolver's opposing-ETB-target post-pass; #OT in both plan signatures). Default false = today's single
+    // resolution pick (the goldfish opponent's permanents are inert spawns, so the pick is an identity fold there).
+    virtual bool SearchesOpposingEtbTargets() const { return false; }
+    // OffersUnbackedAltWipe (WP18a / R2-46): may the search cast a risky alt-cost wipe (Reverent Silence's free mode,
+    // "each other player gains 6 life") with NO lifegain_to_loss enabler backing it, as REMOVAL? When true the
+    // emission offers the free mode (and the {3}{G} hard cast beside it) without a Tainted Remedy, the subset validity
+    // gate (SubsetHasUnbackedAltPayload) accepts it, and the provider's cast-time guard should let it through. Default
+    // false = today's goldfish rule (the free mode only with an enabler: against a passive opponent with no enchantment
+    // the unbacked wipe only feeds the opponent 6 life and destroys our own enchantments).
+    virtual bool OffersUnbackedAltWipe(const GameState&, int /*controller*/, const CardDefinition&) const { return false; }
+    // DominancePruneSound (WP18a / R2-65): may the EOT dominance PRUNE (MTG_DOM_PRUNE, default OFF) drop a dominated
+    // sibling for this side? Dominance.h's premise is "the opponent never attacks or blocks", which a duel breaks
+    // ("more of my permanents dominates" is unsound against Wurm drains, Reverent Silence, Manabarbs). Default true =
+    // today. DuelBase answers false, so the prune stays off in every duel even when the flag is set (the census still
+    // counts). Inert while the flag is off.
+    virtual bool DominancePruneSound() const { return true; }
     // OffersOpponentWipeAbility (WP12a; R2-36): may the autonomous search enumerate a planeswalker / permanent ability
     // whose effect is a one-sided wipe of the OPPONENT's board (Ajani, Strength of the Pride's 0)? Default false =
     // today's engine gate (enumerated in human play only).

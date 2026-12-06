@@ -1512,7 +1512,7 @@ inline void ExileOppCreatureUntilLeaves(GameState& state, int controller, int so
 // Skyclave Apparition / White Orchid Phantom (Spirits, 2026-11-13), defined beside Foundation Breaker's
 // optional resolver below.
 inline void ResolveEtbExileUpToOne(GameState& state, int controller, int source_number, int max_mv,
-                                   const std::string& src_name);
+                                   const std::string& src_name, const std::string& pin = std::string());
 inline void FireExiledOwnerIllusion(GameState& state, const Card& left);
 // Oblivion Ring (CardParams::etb_exile_nonland_until_leaves), defined beside Skyclave's resolver below.
 inline void ResolveEtbExileNonlandUntilLeaves(GameState& state, int controller, int source_number,
@@ -1578,8 +1578,37 @@ inline void ApplyEquip(GameState& state, int controller, int equip_id, int creat
 inline int  EquipGatePowerOf(const Permanent& host, const GameState& state);
 // Prevent Damage phase I3 ETBs (Shriekmaw / Acidic Slime / Timeless Witness), defined below.
 inline void ResolveEtbDestroyMandatory(GameState& state, int controller, int source_id,
-                                       const CardDefinition& def);
-inline void ResolveEtbDestroyOptional(GameState& state, int controller, const CardDefinition& def);
+                                       const CardDefinition& def, const std::string& pin = std::string());
+inline void ResolveEtbDestroyOptional(GameState& state, int controller, const CardDefinition& def,
+                                      const std::string& pin = std::string());
+// THE OPPOSING-ETB-TARGET PIN (duel-audit-round2 R2-49; DecisionProvider::SearchesOpposingEtbTargets). A searched cast
+// variant of Shriekmaw / Acidic Slime / Foundation Breaker / Skyclave Apparition carries tutor_target "OT<n>" = the
+// opposing permanent (m_number n) its ETB takes; the resolvers above consult it before the provider's pick. A pin whose
+// permanent is gone or no longer legal falls back to that pick (the variant then duplicates the base, and the post-apply
+// dedup drops it). Only a duel provider's search emits one, so every goldfish game is untouched.
+inline std::string OpposingEtbPin(int number) { return "OT" + std::to_string(number); }
+inline int OpposingEtbPinTarget(const std::string& pin)
+{
+    if (pin.size() < 3 || pin[0] != 'O' || pin[1] != 'T') { return 0; }
+    int n = 0;
+    for (std::size_t i = 2; i < pin.size(); ++i)
+    {
+        if (pin[i] < '0' || pin[i] > '9') { return 0; }
+        n = n * 10 + (pin[i] - '0');
+    }
+    return n;
+}
+// The index INTO `legal` (battlefield indices) of the pinned permanent, or -1 (no pin / not legal any more).
+inline int OpposingEtbPinIndex(const GameState& state, const std::vector<int>& legal, const std::string& pin)
+{
+    const int n = OpposingEtbPinTarget(pin);
+    if (n <= 0) { return -1; }
+    for (int k = 0; k < static_cast<int>(legal.size()); ++k)
+    {
+        if (state.battlefield[static_cast<std::size_t>(legal[static_cast<std::size_t>(k)])].card.m_number == n) { return k; }
+    }
+    return -1;
+}
 inline void ResolveEtbTapMandatory(GameState& state, int controller, int source_id,
                                    const std::string& src_name);
 // Fury's divided-damage ETB (etb_damage_divided_creatures), defined beside the destroy resolver.
@@ -16538,7 +16567,7 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     if (p.etb_exile_opp_nonland_nontoken_max_mv >= 0)
     {
         ResolveEtbExileUpToOne(state, controller, state.battlefield[entered_index].card.m_number,
-                               p.etb_exile_opp_nonland_nontoken_max_mv, def->card.m_name.str());
+                               p.etb_exile_opp_nonland_nontoken_max_mv, def->card.m_name.str(), chosen_tutor);
     }
     // Oblivion Ring: "exile another target nonland permanent" (until it leaves) -- every entry path, both
     // worlds. Erases a permanent: entered_index may be stale after it (nothing below reads it for this card).
@@ -16559,14 +16588,14 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     if (p.etb_destroy_nonartifact_nonblack || p.etb_destroy_artifact_enchantment_land)
     {
         ResolveEtbDestroyMandatory(state, controller,
-                                   state.battlefield[entered_index].card.m_number, *def);
+                                   state.battlefield[entered_index].card.m_number, *def, chosen_tutor);
     }
     // Foundation Breaker's optional twin ("you MAY destroy target artifact or enchantment"). Same
     // after-this-entered_index-may-be-stale contract: nothing below reads it for this card, and an
     // evoked Breaker's sacrifice re-finds it by number. Its look-top triggers (it is an Elemental)
     // were RECORDED by FireEtbWatchers and resolve at this cascade's outermost exit, BEFORE the evoke
     // sacrifice -- an evoked Breaker still entered (CR 702.74a: the sacrifice is its own trigger).
-    if (p.etb_destroy_artifact_enchantment_optional) { ResolveEtbDestroyOptional(state, controller, *def); }
+    if (p.etb_destroy_artifact_enchantment_optional) { ResolveEtbDestroyOptional(state, controller, *def, chosen_tutor); }
     // White Orchid Phantom: "destroy up to one target nonbasic land" (BOTH sides). `chosen_tutor` is the
     // cast's / Vial put's searched OWN-land pin (a land NAME; TurnSolver's White Orchid post-pass);
     // empty = the provider's fold (an opponent's nonbasic, else none) or, in human play, the dig modal.
@@ -22794,7 +22823,7 @@ inline void ResolveEtbTapMandatory(GameState& state, int controller, int source_
 }
 
 inline void ResolveEtbDestroyMandatory(GameState& state, int controller, int source_id,
-                                       const CardDefinition& def)
+                                       const CardDefinition& def, const std::string& pin)
 {
     const CardParams& p = def.params;
     std::vector<int> legal;
@@ -22812,7 +22841,8 @@ inline void ResolveEtbDestroyMandatory(GameState& state, int controller, int sou
         { EmitPlayEvent(state.turn_number, "trigger", src_name + ": no legal target -- the trigger is removed"); }
         return;
     }
-    int k = ResolveProvider(state).EtbDestroyTargetPick(state, controller, legal);
+    int k = OpposingEtbPinIndex(state, legal, pin);   // the searched opposing target (R2-49), else the provider's pick
+    if (k < 0) { k = ResolveProvider(state).EtbDestroyTargetPick(state, controller, legal); }
     if (k < 0 || k >= static_cast<int>(legal.size())) { k = 0; }
     // HUMAN PLAY: the full legal set, both sides (the loyalty/`target` board-click shape Heliod and
     // the Saga chapters use). A forced single target is not a choice (CR 601.2c) -- no prompt.
@@ -23646,7 +23676,8 @@ inline void ResolveExpropriate(GameState& state, int caster, bool own_vote_time,
 // ApplySacCreatureOutlet): the same legal set, the same provider fold and the same human modal. A
 // destroyed TOKEN (a Clue) ceases to exist rather than entering the graveyard (CR 111.7).
 inline void ResolveOptionalDestroyArtifactEnchantment(GameState& state, int controller,
-                                                      const std::string& src_name)
+                                                      const std::string& src_name,
+                                                      const std::string& pin = std::string())
 {
     std::vector<int> legal;
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
@@ -23656,7 +23687,8 @@ inline void ResolveOptionalDestroyArtifactEnchantment(GameState& state, int cont
         if (q.card.HasType(CardType::Artifact) || q.card.IsEnchantment()) { legal.push_back(i); }
     }
     if (legal.empty()) { return; }   // no legal target: the trigger is removed / "up to one" takes none
-    int k = ResolveProvider(state).EtbOptionalDestroyTargetPick(state, controller, legal);
+    int k = OpposingEtbPinIndex(state, legal, pin);   // the searched opposing target (R2-49), else the provider's pick
+    if (k < 0) { k = ResolveProvider(state).EtbOptionalDestroyTargetPick(state, controller, legal); }
     if (k >= static_cast<int>(legal.size())) { k = -1; }
     if (g_play_dig_chooser != nullptr && !g_tap_speculating)
     {
@@ -23710,9 +23742,10 @@ inline void ResolveOptionalDestroyArtifactEnchantment(GameState& state, int cont
 }
 // Foundation Breaker's ETB (etb_destroy_artifact_enchantment_optional): the shared resolver above.
 // EtbDestroyTargetLegal's optional arm is the same artifact-or-enchantment predicate.
-inline void ResolveEtbDestroyOptional(GameState& state, int controller, const CardDefinition& def)
+inline void ResolveEtbDestroyOptional(GameState& state, int controller, const CardDefinition& def,
+                                      const std::string& pin)
 {
-    ResolveOptionalDestroyArtifactEnchantment(state, controller, def.card.m_name.str());
+    ResolveOptionalDestroyArtifactEnchantment(state, controller, def.card.m_name.str(), pin);
 }
 
 // ---- Skyclave Apparition (Spirits, 2026-11-13) ---------------------------------------------------
@@ -23753,7 +23786,7 @@ inline std::vector<int> EtbExileUpToOneLegal(const GameState& state, int control
 }
 
 inline void ResolveEtbExileUpToOne(GameState& state, int controller, int source_number, int max_mv,
-                                   const std::string& src_name)
+                                   const std::string& src_name, const std::string& pin)
 {
     const std::vector<int> legal = EtbExileUpToOneLegal(state, controller, max_mv);
     if (legal.empty())
@@ -23762,7 +23795,8 @@ inline void ResolveEtbExileUpToOne(GameState& state, int controller, int source_
         { EmitPlayEvent(state.turn_number, "trigger", src_name + ": no legal permanent to exile"); }
         return;
     }
-    int k = ResolveProvider(state).EtbOptionalExileTargetPick(state, controller, legal);
+    int k = OpposingEtbPinIndex(state, legal, pin);   // the searched opposing target (R2-49), else the provider's pick
+    if (k < 0) { k = ResolveProvider(state).EtbOptionalExileTargetPick(state, controller, legal); }
     if (k >= static_cast<int>(legal.size())) { k = -1; }
     if (g_play_dig_chooser != nullptr && !g_tap_speculating)
     {
@@ -23874,6 +23908,31 @@ inline int ExileUntilLeavesOwner(const Card& c)  { return (kExileUntilLeavesBase
 // The SEARCHED target pin (Action::tutor_target / StackEntry::tutor_target): "OR<n>" = the permanent numbered
 // n. ONE encoder / parser for the enumerator (TurnSolver's Oblivion Ring post-pass), the resolver and the
 // plan signatures (#OR) -- the Archdruid's Charm AX<n> shape.
+// THE OPPOSING-ETB-TARGET AXIS (R2-49): does this card carry one of the four targeted ETB removals whose opposing target a
+// duel search pins (OpposingEtbPin), and which opposing permanents (battlefield indices) are legal for it right now --
+// exactly the opposing half of each resolver's own legal set (ResolveEtbDestroyMandatory, ResolveOptionalDestroy-
+// ArtifactEnchantment, EtbExileUpToOneLegal).
+inline bool HasOpposingEtbRemoval(const CardParams& p)
+{
+    return p.etb_destroy_nonartifact_nonblack || p.etb_destroy_artifact_enchantment_land
+        || p.etb_destroy_artifact_enchantment_optional || p.etb_exile_opp_nonland_nontoken_max_mv >= 0;
+}
+inline std::vector<int> OpposingEtbRemovalLegal(const GameState& state, int controller, const CardParams& p)
+{
+    if (p.etb_exile_opp_nonland_nontoken_max_mv >= 0)
+    { return EtbExileUpToOneLegal(state, controller, p.etb_exile_opp_nonland_nontoken_max_mv); }
+    std::vector<int> out;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        if (q.controller_index == controller || CtrlOppUntargetable(state, q, controller)) { continue; }
+        const bool ok = (p.etb_destroy_nonartifact_nonblack || p.etb_destroy_artifact_enchantment_land)
+                      ? EtbDestroyTargetLegal(q, p)
+                      : (q.card.HasType(CardType::Artifact) || q.card.IsEnchantment());
+        if (ok) { out.push_back(i); }
+    }
+    return out;
+}
 inline std::string ExileUntilLeavesPin(int number) { return "OR" + std::to_string(number); }
 inline int ExileUntilLeavesPinTarget(const std::string& pin)
 {
