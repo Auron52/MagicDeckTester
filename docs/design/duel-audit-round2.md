@@ -402,6 +402,36 @@ Real parallelism comes from three sources:
 | **WP16** Giants / Stompy / LFE rulings 5, 7, 10 | R2-62, R2-63, R2-58 | `ai/duel/GiantsDuel.cpp`, `StompyDuel.cpp`, `LandfallElementalsDuel.cpp` | Unit: Pyroclasm kept while an opposing creature has toughness <= 2 (Q6 may widen this to the profile); Vaultborn in the pool vs `exile_removal`; Harbinger offers Fury vs `small_creatures` and Breaker vs `relies_on_art_ench`. Duel A/B: GNT, STO, LFE | after WP11; **parallel with WP14, WP15** | down (small) |
 | **WP17** Ghalta hold-back subset (ruling 6) | R2-34 | core/SpellEffects.h (put subset), ai/TurnSolver.cpp (subset enumeration, identity-folded by name), `ai/duel/StompyDuel.cpp` (offered iff `has_sweepers`) | Unit: hold-back variants offered only vs a sweeper profile; same-name cards folded. STO goldfish identity (USER RULING 2026-09-17 "Put all" stands in goldfish). Duel A/B: STO | after WP16, WP15 (TurnSolver) | down (small) |
 
+**WP21 DONE (2026-12-06, commit c5aab6b4a on wip/duel-wp21): the USER's fetch ruling + SearchFetchCrack CRN.** USER,
+verbatim: "Fetch-land should be possible to prune in most cases. We only need to worry about life if we need the mana
+this turn, need more colours and are against a deck that threatens our life total in the early-mid game."
+* Duel fetch mode 3 `ruled` (manifest default; `searched` / `top1` / `basic` stay as arms): `DuelBase::DuelFetchTargets`
+  -> `duelprov::RuledFetchPrune` (ai/duel/DuelProviders.cpp), reached from `NarrowOnPlayFetch`. All targets stay searched
+  only when (a) the line cracks now (the timing fold holds a fetch whose land the line does not need; the end-of-
+  opponent's-turn crack sets `t_fetch_off_turn`), (b) a target meets a missing hand colour requirement no basic target
+  meets, (c) the opponent profile's new `pressures_life`. Otherwise one target: (a) false -> most-colours land (tapped,
+  no shock life); (b) false -> the basic meeting the most needs; (c) false -> most-colours land (paid: used now). Hold
+  stays an option wherever it was. The fetched shock's pay/tapped choice: under the timing model it IS hold-vs-crack-now
+  (crack now = paid, end-step crack = tapped), searched as before; no separate pin.
+* `pressures_life` (OpponentProfile, not in Bits()/mulligan key) = >= 12 copies of: non-mana-dork creature MV <= 2 with
+  power >= 1; nonland noncreature MV <= 3 that can damage a player; repeating player damage (Eidolon / Spellshock /
+  Manabarbs). Agent's proposed threshold. Set for: 1 Drop Burn (41), Burn (28), Creature Giving (15), Critter Lifegain
+  (28), Merfolk (29), Modern RW Burn (41), Prevent Damage (13), Spirits (18). Not set: EE (0), Anti-Lifegain (2),
+  Breaching (0), Dragons (4), Giants (4), Landfall Elementals (9), Mill (0), Stompy (0), Cyclone (0).
+* SearchFetchCrack: each candidate's library is ordered by ONE keyed shuffle (`Library::ShuffleByKey`) = the uncracked
+  library shuffled once, the fetched land removed (common random numbers); was a per-candidate Fisher-Yates.
+* Known gap: a HELD fetch cracked mid-turn by the lookahead's crack-first plans uses the pick axis
+  (`AppendHeldFetchCrackFirstPlans`, every pick) and a Courser top-of-library fetch uses `FetchCandidates`; neither
+  reads the ruled prune.
+* Tests: units 4487/4487 (new test/unit/test_duel_fetch.cpp); goldfish/control identity 20/20 jobs + .wins identical
+  vs the wip/duel-wp11 binary (wp1/ident/gf.json); duel A/B vs base8 (old arm reused), 1,440 duels = 90 base8 jobs x 16
+  decks (EE holds 8 fetches + 4 Temple Garden, so every matchup can move), b100: EE 32.9% -> 33.5%, paired delta
+  +0.006 (se 0.005), 29 duels to EE / 20 to the opponent, 1,117 byte-identical. Per deck (delta, se): antilife +.011
+  (.011), breaching 0, burn +.011 (.011), creature_giving +.011 (.030), critter +.011 (.011), cyclone 0 (.022), dragons
+  +.022 (.022), elementals +.011 (.019), giants +.033 (.029), merfolk 0 (.016), mill +.022 (.032), modernrwburn 0, onedrop
+  0, pd 0 (.022), spirits -.011 (.025), stompy -.022 (.016). CPU per duel (both sides) 67.7 -> 55.4 s (-18%); end-step
+  crack search CPU 9.09 -> 4.02 s per duel. `build/scratch/duel/wp21/summary.txt` (moved jobs listed there).
+
 ### Phase 3: LOW items
 
 | WP | Covers | Files | Tests | After / parallel | EE direction |
