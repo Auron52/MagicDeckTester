@@ -109618,11 +109618,46 @@ static void DuelLandTimingFold(const GameState& state, bool is_pre_combat, std::
     }
     const bool defer_shock = is_pre_combat && state.uses_second_main && SearchedPlayActive() && g_bp_enum_depth == 0
                           && !TurnSolver::InBpContinuation();
+    // AN EXTRA LAND DROP STILL OPEN AFTER THE PLAN (Exploration; duel-critter agent, 2026-12-06). A Plan carries ONE
+    // land drop: the second is reached only through the site-10 continuation (TurnSolver::LandDropNewlyOpen), and a
+    // continuation cannot crack a held fetch BEFORE its casts (AppendHeldFetchCrackFirstPlans is top-level only:
+    // docs/design/held-fetch-crack-then-cast-hole.md, "What is left"). So when this plan's section can open that
+    // continuation, a crack (on play or of a held fetch) or a paid shock whose mana this section does not use may be
+    // exactly what the continuation needs ("the earliest legal time prior to when we need it" -- the need is in the
+    // same main). Dropping it made the line unfindable at every budget (exp7 Critter e096: T2 Foothills + held Heath
+    // + Exploration's Forest = Parallax Wave on turn 2 was never enumerated). Such a plan is not dropped; the search
+    // weighs it. Mirrors LandDropNewlyOpen: a land played (or a drop opened by a cast) with a drop still open and a
+    // land left in hand.
+    auto extra_drop_open = [&](const TurnSolver::Plan& p)
+    {
+        if (!state.deck_has_static_land_drops) { return false; }
+        const Player& ap = state.ActivePlayer();
+        int opened = 0;
+        for (const Action& a : p.actions)
+        {
+            if (a.kind == Action::Kind::CastFromHand && a.def != nullptr)
+            { opened += std::max(0, a.def->params.static_extra_land_drops); }
+        }
+        const bool plays = !p.land_to_play.empty();
+        if (!plays && opened == 0) { return false; }
+        if (ap.lands_played_this_turn + (plays ? 1 : 0) >= ap.LandDropsAvailable() + opened) { return false; }
+        bool skipped_own = !plays || p.land_from_top;
+        for (const Card& c : ap.hand)
+        {
+            if (c.m_is_staged) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d == nullptr || !d->card.IsLand()) { continue; }
+            if (!skipped_own && c.m_name.str() == p.land_to_play) { skipped_own = true; continue; }
+            return true;
+        }
+        return false;
+    };
     std::vector<char> drop(plans.size(), 0);
     std::size_t n_drop = 0;
     for (std::size_t i = 0; i < plans.size(); ++i)
     {
         const TurnSolver::Plan& p = plans[i];
+        if ((cls[i] != kOther || acts[i]) && extra_drop_open(p)) { continue; }
         bool d = false;
         if (cls[i] == kShockPay) { d = tapped.count(key_of(p, true)) != 0; }
         else if (cls[i] == kCrack) { d = held.count(key_of(p, true)) != 0; }
