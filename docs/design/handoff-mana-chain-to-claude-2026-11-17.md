@@ -1,5 +1,17 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh post-Song-storage Worldfire block (2026-12-06):**
+Landed source `bfe90e954` (`f2b727d1fd72b92f710214c3c1ed0bf71fe5ae5e`)
+ran official PGO mana-clean games **281000–285999**. It found **55**
+counted issues: **40 APPLY-DROP** and **15 APPLY-DROP-ORDER**; zero
+oracle gaps, caps, or counted unmodeled flags. Oracle-on/off shipped
+play was byte-identical. Report:
+`logs/mana_clean/codex-worldfire-post-song-storage-20261206/report.md`;
+ledger: `test/mana_clean.json`. The next official block is
+**286000–290999**. Repeated order miss `30285602` T4 offers a
+Personal Tutor > Seething Song > Keldon Halberdier > Brainstorm > Ponder
+line; exact replay and a narrow variant are next.
+
 **Worldfire open-continuation storage settlement candidate (2026-12-06):**
 Source commit `07fc43658` on `wip/wf-post-overmaster-20261206` adds an
 audit-only `MTG_ORACLE_WF_SONG_STORAGE_KEEP` default-on lever. When a
@@ -35,7 +47,8 @@ the target-limited Release build passed. Standalone Release smoke passed
 **275/275** plus **700/700** scenarios in **7m57s** batch wall and
 **8m13s** tier wall, with zero changed games. The prior Worldfire
 Windows CI `47611360231` passed at
-06:14 UTC 2026-12-06.
+06:14 UTC 2026-12-06. The candidate landed as **`bfe90e954`** at
+06:36 UTC 2026-12-06; Windows CI is run `47618728257`.
 
 **Fresh post-Overmaster/Halberdier Worldfire block (2026-12-06):**
 Landed source `22a4d1193` (`3bd912b9e6af1d7ccddf2023b6c4fe04bc70115c`)
