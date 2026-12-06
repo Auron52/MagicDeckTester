@@ -1,0 +1,391 @@
+{
+  "seed": 4, "game_index": 3, "win_turn": 5, "won": true,
+  "mulligan": { "count": 1, "bottom": [35] }, "karoo_float": 1, "fetch_activation": 1, "opponent_land_model": 1, "opponent_land_entry": 1, "free_turns": 1, "opponent_spawn_land": 1, "opponent_bounce_opening": 1, "opponent_shuffle_ordinal": 1, "fetch_on_play": 1, "combat_damage_steps": 1, "pain_defer": 1, "gsz_copy_id": 1, "spell_copy_id": 1, "cavern_type": 1, "magus_upkeep_prompt": 1,
+  "decisions": [
+    { "chosen": 0, "decision": {
+  "decision_index": 0,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 0,
+  "on_the_play": true,
+  "to_bottom": 0,
+  "hand": [{ "num": 13, "name": "Forest" }, { "num": 54, "name": "Taunting Elf" }, { "num": 55, "name": "Taunting Elf" }, { "num": 32, "name": "Genesis Wave" }, { "num": 7, "name": "Elvish Clancaller" }, { "num": 40, "name": "Joraga Warcaller" }, { "num": 14, "name": "Forest" }],
+  "ai_choice": 1,
+  "note": "reply 1 to KEEP this hand (then bottom 0 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 1, "decision": {
+  "decision_index": 1,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 1,
+  "on_the_play": true,
+  "to_bottom": 1,
+  "hand": [{ "num": 6, "name": "Elvish Archdruid" }, { "num": 5, "name": "Elvish Archdruid" }, { "num": 46, "name": "Llanowar Elves" }, { "num": 35, "name": "Genesis Wave" }, { "num": 18, "name": "Forest" }, { "num": 39, "name": "Imperious Perfect" }, { "num": 28, "name": "Forest" }],
+  "ai_choice": 1,
+  "note": "reply 1 to KEEP this hand (then bottom 1 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 3, "decision": {
+  "decision_index": 2,
+  "type": "bottom",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "bottom_step": 0,
+  "bottom_total": 1,
+  "hand": [{ "num": 6, "name": "Elvish Archdruid", "win_optimal": true }, { "num": 5, "name": "Elvish Archdruid", "win_optimal": true }, { "num": 46, "name": "Llanowar Elves", "win_optimal": true }, { "num": 35, "name": "Genesis Wave", "win_optimal": true }, { "num": 18, "name": "Forest", "win_optimal": true }, { "num": 39, "name": "Imperious Perfect", "win_optimal": true }, { "num": 28, "name": "Forest", "win_optimal": true }],
+  "ai_choice": { "index": 0, "num": 6, "name": "Elvish Archdruid" },
+  "ai_set": [],
+  "note": "reply the hand INDEX (0-based) of the card to put on the bottom (step 1 of 1)"
+}
+},
+    { "chosen": 0, "cast_order": ["**", "land=Forest", "cast=Llanowar Elves"], "decision": {
+  "decision_index": 3,
+  "main_ordinal": 0,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [], "vial_counters": [], "hand": [{ "num": 6, "name": "Elvish Archdruid", "cost": "{1}{G}{G}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 5, "name": "Elvish Archdruid", "cost": "{1}{G}{G}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 18, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 28, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 39, "name": "Imperious Perfect", "cost": "{2}{G}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 46, "name": "Llanowar Elves", "cost": "{G}", "mv": 1, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 54, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Forest; cast: Llanowar Elves", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Llanowar Elves"], "actions": [{ "card": "Llanowar Elves" }] },
+    { "index": 1, "summary": "land=Forest; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Forest", "casts": [], "actions": [] },
+    { "index": 2, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 4,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Forest", "idx": 1, "num": 18, "tapped": true, "is_land": true }, { "name": "Llanowar Elves", "idx": 2, "num": 46, "sick": true, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 6, "name": "Elvish Archdruid", "cost": "{1}{G}{G}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 5, "name": "Elvish Archdruid", "cost": "{1}{G}{G}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 28, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 39, "name": "Imperious Perfect", "cost": "{2}{G}", "mv": 3, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 54, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 5,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Forest", "idx": 1, "num": 18, "tapped": true, "is_land": true }, { "name": "Llanowar Elves", "idx": 2, "num": 46, "sick": true, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 6, "name": "Elvish Archdruid", "cost": "{1}{G}{G}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 5, "name": "Elvish Archdruid", "cost": "{1}{G}{G}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 28, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 39, "name": "Imperious Perfect", "cost": "{2}{G}", "mv": 3, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 54, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "cast_order": ["**", "land=Forest", "cast=Elvish Archdruid"], "decision": {
+  "decision_index": 6,
+  "main_ordinal": 1,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 2, "card": "Imperious Perfect" }],
+  "events": [{ "turn": 1, "kind": "land", "text": "opponent plays Peat Bog (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Forest", "idx": 2, "num": 18, "is_land": true, "taps": "G" }, { "name": "Llanowar Elves", "idx": 3, "num": 46, "is_land": false, "taps": "G", "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 6, "name": "Elvish Archdruid", "cost": "{1}{G}{G}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 5, "name": "Elvish Archdruid", "cost": "{1}{G}{G}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 28, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 39, "name": "Imperious Perfect", "cost": "{2}{G}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 36, "name": "Imperious Perfect", "cost": "{2}{G}", "mv": 3, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 53, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 4, "num": 500001, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Peat Bog", "idx": 1, "num": 100046, "tapped": true, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Forest; cast: Elvish Archdruid", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Elvish Archdruid"], "actions": [{ "card": "Elvish Archdruid" }] },
+    { "index": 1, "summary": "land=Forest; cast: Imperious Perfect", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Imperious Perfect"], "actions": [{ "card": "Imperious Perfect" }] },
+    { "index": 2, "summary": "land=Forest; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Forest", "casts": [], "actions": [] },
+    { "index": 3, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 7,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Elvish Archdruid", "idx": 6, "num": 6, "sick": true, "is_land": false, "yield": 2, "power": 2, "toughness": 2 }, { "name": "Forest", "idx": 2, "num": 18, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 5, "num": 28, "tapped": true, "is_land": true }, { "name": "Llanowar Elves", "idx": 3, "num": 46, "tapped": true, "is_land": false, "power": 2, "toughness": 2 }], "vial_counters": [], "hand": [{ "num": 5, "name": "Elvish Archdruid", "cost": "{1}{G}{G}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 39, "name": "Imperious Perfect", "cost": "{2}{G}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 36, "name": "Imperious Perfect", "cost": "{2}{G}", "mv": 3, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 53, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 4, "num": 500001, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Peat Bog", "idx": 1, "num": 100046, "tapped": true, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 8,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Elvish Archdruid", "idx": 6, "num": 6, "sick": true, "is_land": false, "yield": 2, "power": 2, "toughness": 2 }, { "name": "Forest", "idx": 2, "num": 18, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 5, "num": 28, "tapped": true, "is_land": true }, { "name": "Llanowar Elves", "idx": 3, "num": 46, "tapped": true, "is_land": false, "power": 2, "toughness": 2 }], "vial_counters": [], "hand": [{ "num": 5, "name": "Elvish Archdruid", "cost": "{1}{G}{G}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 39, "name": "Imperious Perfect", "cost": "{2}{G}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 36, "name": "Imperious Perfect", "cost": "{2}{G}", "mv": 3, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 53, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 4, "num": 500001, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Peat Bog", "idx": 1, "num": 100046, "tapped": true, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 6, "cast_order": ["**", "cast=Priest of Titania", "tap=Elvish Archdruid#6:G", "cast=Imperious Perfect"], "decision": {
+  "decision_index": 9,
+  "main_ordinal": 2,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 3, "card": "Priest of Titania" }],
+  "events": [{ "turn": 2, "kind": "land", "text": "opponent plays Mountain" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Elvish Archdruid", "idx": 7, "num": 6, "is_land": false, "taps": "G", "yield": 2, "power": 2, "toughness": 2 }, { "name": "Forest", "idx": 3, "num": 18, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 6, "num": 28, "is_land": true, "taps": "G" }, { "name": "Llanowar Elves", "idx": 4, "num": 46, "is_land": false, "taps": "G", "power": 2, "toughness": 2 }], "vial_counters": [], "hand": [{ "num": 5, "name": "Elvish Archdruid", "cost": "{1}{G}{G}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 39, "name": "Imperious Perfect", "cost": "{2}{G}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 36, "name": "Imperious Perfect", "cost": "{2}{G}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 50, "name": "Priest of Titania", "cost": "{1}{G}", "mv": 2, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 52, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 5, "num": 500001, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 8, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mountain", "idx": 2, "num": 100037, "is_land": true }, { "name": "Peat Bog", "idx": 1, "num": 100046, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Elvish Archdruid, Imperious Perfect", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Archdruid", "Imperious Perfect"], "cast_order_canonical": ["Elvish Archdruid", "Imperious Perfect"], "actions": [{ "card": "Elvish Archdruid" }, { "card": "Imperious Perfect" }] },
+    { "index": 1, "summary": "land=none; cast: Imperious Perfect, Elvish Archdruid", "declared_order_payability": "not_verified", "land": null, "casts": ["Imperious Perfect", "Elvish Archdruid"], "cast_order_canonical": ["Imperious Perfect", "Elvish Archdruid"], "actions": [{ "card": "Imperious Perfect" }, { "card": "Elvish Archdruid" }] },
+    { "index": 2, "summary": "land=none; cast: Imperious Perfect, Imperious Perfect", "declared_order_payability": "not_verified", "land": null, "casts": ["Imperious Perfect", "Imperious Perfect"], "cast_order_canonical": ["Imperious Perfect", "Imperious Perfect"], "actions": [{ "card": "Imperious Perfect" }, { "card": "Imperious Perfect" }] },
+    { "index": 3, "summary": "land=none; cast: Elvish Archdruid, Priest of Titania", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Archdruid", "Priest of Titania"], "cast_order_canonical": ["Elvish Archdruid", "Priest of Titania"], "actions": [{ "card": "Elvish Archdruid" }, { "card": "Priest of Titania" }] },
+    { "index": 4, "summary": "land=none; cast: Priest of Titania, Elvish Archdruid", "declared_order_payability": "not_verified", "land": null, "casts": ["Priest of Titania", "Elvish Archdruid"], "cast_order_canonical": ["Priest of Titania", "Elvish Archdruid"], "actions": [{ "card": "Priest of Titania" }, { "card": "Elvish Archdruid" }] },
+    { "index": 5, "summary": "land=none; cast: Imperious Perfect, Priest of Titania", "declared_order_payability": "not_verified", "land": null, "casts": ["Imperious Perfect", "Priest of Titania"], "cast_order_canonical": ["Imperious Perfect", "Priest of Titania"], "actions": [{ "card": "Imperious Perfect" }, { "card": "Priest of Titania" }] },
+    { "index": 6, "summary": "land=none; cast: Priest of Titania, Imperious Perfect", "declared_order_payability": "not_verified", "land": null, "casts": ["Priest of Titania", "Imperious Perfect"], "cast_order_canonical": ["Priest of Titania", "Imperious Perfect"], "actions": [{ "card": "Priest of Titania" }, { "card": "Imperious Perfect" }] },
+    { "index": 7, "summary": "land=none; cast: Elvish Archdruid", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Archdruid"], "actions": [{ "card": "Elvish Archdruid" }] },
+    { "index": 8, "summary": "land=none; cast: Imperious Perfect", "declared_order_payability": "not_verified", "land": null, "casts": ["Imperious Perfect"], "actions": [{ "card": "Imperious Perfect" }] },
+    { "index": 9, "summary": "land=none; cast: Priest of Titania", "declared_order_payability": "not_verified", "land": null, "casts": ["Priest of Titania"], "actions": [{ "card": "Priest of Titania" }] },
+    { "index": 10, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 10,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 3, "kind": "mana", "text": "manual tap: Elvish Archdruid for {G}" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Elvish Archdruid", "idx": 7, "num": 6, "tapped": true, "is_land": false, "yield": 4, "power": 3, "toughness": 3 }, { "name": "Forest", "idx": 3, "num": 18, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 6, "num": 28, "tapped": true, "is_land": true }, { "name": "Imperious Perfect", "idx": 10, "num": 39, "sick": true, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Llanowar Elves", "idx": 4, "num": 46, "is_land": false, "taps": "G", "power": 3, "toughness": 3 }, { "name": "Priest of Titania", "idx": 9, "num": 50, "sick": true, "is_land": false, "yield": 4, "power": 3, "toughness": 3 }], "vial_counters": [], "hand": [{ "num": 5, "name": "Elvish Archdruid", "cost": "{1}{G}{G}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 36, "name": "Imperious Perfect", "cost": "{2}{G}", "mv": 3, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 52, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 5, "num": 500001, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 8, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mountain", "idx": 2, "num": 100037, "is_land": true }, { "name": "Peat Bog", "idx": 1, "num": 100046, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 11,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 3, "kind": "combat", "text": "⚔ attacked: Llanowar Elves (3) — 3 to opponent (20→17)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Elvish Archdruid", "idx": 7, "num": 6, "tapped": true, "is_land": false, "yield": 4, "power": 3, "toughness": 3 }, { "name": "Forest", "idx": 3, "num": 18, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 6, "num": 28, "tapped": true, "is_land": true }, { "name": "Imperious Perfect", "idx": 10, "num": 39, "sick": true, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Llanowar Elves", "idx": 4, "num": 46, "tapped": true, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Priest of Titania", "idx": 9, "num": 50, "sick": true, "is_land": false, "yield": 4, "power": 3, "toughness": 3 }], "vial_counters": [], "hand": [{ "num": 5, "name": "Elvish Archdruid", "cost": "{1}{G}{G}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 36, "name": "Imperious Perfect", "cost": "{2}{G}", "mv": 3, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 52, "land_drops_left": 1 },
+  "opponent": { "life": 17, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 5, "num": 500001, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 8, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mountain", "idx": 2, "num": 100037, "is_land": true }, { "name": "Peat Bog", "idx": 1, "num": 100046, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 9, "cast_order": ["**", "cast=Elvish Clancaller", "cast=Imperious Perfect", "cast=Elvish Archdruid"], "decision": {
+  "decision_index": 12,
+  "main_ordinal": 3,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 4, "card": "Elvish Clancaller" }],
+  "events": [{ "turn": 3, "kind": "land", "text": "opponent plays Dwarven Ruins (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Elvish Archdruid", "idx": 8, "num": 6, "is_land": false, "taps": "G", "yield": 4, "power": 3, "toughness": 3 }, { "name": "Forest", "idx": 4, "num": 18, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 7, "num": 28, "is_land": true, "taps": "G" }, { "name": "Imperious Perfect", "idx": 11, "num": 39, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Llanowar Elves", "idx": 5, "num": 46, "is_land": false, "taps": "G", "power": 3, "toughness": 3 }, { "name": "Priest of Titania", "idx": 10, "num": 50, "is_land": false, "taps": "G", "yield": 4, "power": 3, "toughness": 3 }], "vial_counters": [], "hand": [{ "num": 5, "name": "Elvish Archdruid", "cost": "{1}{G}{G}", "mv": 3, "kind": "permanent", "is_creature": true }, { "num": 10, "name": "Elvish Clancaller", "cost": "{G}{G}", "mv": 2, "kind": "permanent", "is_creature": true }, { "num": 36, "name": "Imperious Perfect", "cost": "{2}{G}", "mv": 3, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 51, "land_drops_left": 1 },
+  "opponent": { "life": 17, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 6, "num": 500001, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 9, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Dwarven Ruins", "idx": 3, "num": 100025, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 2, "num": 100037, "is_land": true }, { "name": "Peat Bog", "idx": 1, "num": 100046, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Elvish Archdruid, Elvish Clancaller, Imperious Perfect, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Archdruid", "Elvish Clancaller", "Imperious Perfect"], "activations": ["Imperious Perfect"], "cast_order_canonical": ["Elvish Archdruid", "Elvish Clancaller", "Imperious Perfect"], "actions": [{ "card": "Elvish Archdruid" }, { "card": "Elvish Clancaller" }, { "card": "Imperious Perfect" }, { "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 1, "summary": "land=none; cast: Elvish Archdruid, Imperious Perfect, Elvish Clancaller, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Archdruid", "Imperious Perfect", "Elvish Clancaller"], "activations": ["Imperious Perfect"], "cast_order_canonical": ["Elvish Archdruid", "Imperious Perfect", "Elvish Clancaller"], "actions": [{ "card": "Elvish Archdruid" }, { "card": "Imperious Perfect" }, { "card": "Elvish Clancaller" }, { "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 2, "summary": "land=none; cast: Elvish Clancaller, Elvish Archdruid, Imperious Perfect, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Clancaller", "Elvish Archdruid", "Imperious Perfect"], "activations": ["Imperious Perfect"], "cast_order_canonical": ["Elvish Clancaller", "Elvish Archdruid", "Imperious Perfect"], "actions": [{ "card": "Elvish Clancaller" }, { "card": "Elvish Archdruid" }, { "card": "Imperious Perfect" }, { "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 3, "summary": "land=none; cast: Elvish Clancaller, Imperious Perfect, Elvish Archdruid, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Clancaller", "Imperious Perfect", "Elvish Archdruid"], "activations": ["Imperious Perfect"], "cast_order_canonical": ["Elvish Clancaller", "Imperious Perfect", "Elvish Archdruid"], "actions": [{ "card": "Elvish Clancaller" }, { "card": "Imperious Perfect" }, { "card": "Elvish Archdruid" }, { "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 4, "summary": "land=none; cast: Imperious Perfect, Elvish Archdruid, Elvish Clancaller, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Imperious Perfect", "Elvish Archdruid", "Elvish Clancaller"], "activations": ["Imperious Perfect"], "cast_order_canonical": ["Imperious Perfect", "Elvish Archdruid", "Elvish Clancaller"], "actions": [{ "card": "Imperious Perfect" }, { "card": "Elvish Archdruid" }, { "card": "Elvish Clancaller" }, { "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 5, "summary": "land=none; cast: Imperious Perfect, Elvish Clancaller, Elvish Archdruid, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Imperious Perfect", "Elvish Clancaller", "Elvish Archdruid"], "activations": ["Imperious Perfect"], "cast_order_canonical": ["Imperious Perfect", "Elvish Clancaller", "Elvish Archdruid"], "actions": [{ "card": "Imperious Perfect" }, { "card": "Elvish Clancaller" }, { "card": "Elvish Archdruid" }, { "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 6, "summary": "land=none; cast: Elvish Archdruid, Elvish Clancaller, Imperious Perfect", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Archdruid", "Elvish Clancaller", "Imperious Perfect"], "cast_order_canonical": ["Elvish Archdruid", "Elvish Clancaller", "Imperious Perfect"], "actions": [{ "card": "Elvish Archdruid" }, { "card": "Elvish Clancaller" }, { "card": "Imperious Perfect" }] },
+    { "index": 7, "summary": "land=none; cast: Elvish Archdruid, Imperious Perfect, Elvish Clancaller", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Archdruid", "Imperious Perfect", "Elvish Clancaller"], "cast_order_canonical": ["Elvish Archdruid", "Imperious Perfect", "Elvish Clancaller"], "actions": [{ "card": "Elvish Archdruid" }, { "card": "Imperious Perfect" }, { "card": "Elvish Clancaller" }] },
+    { "index": 8, "summary": "land=none; cast: Elvish Clancaller, Elvish Archdruid, Imperious Perfect", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Clancaller", "Elvish Archdruid", "Imperious Perfect"], "cast_order_canonical": ["Elvish Clancaller", "Elvish Archdruid", "Imperious Perfect"], "actions": [{ "card": "Elvish Clancaller" }, { "card": "Elvish Archdruid" }, { "card": "Imperious Perfect" }] },
+    { "index": 9, "summary": "land=none; cast: Elvish Clancaller, Imperious Perfect, Elvish Archdruid", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Clancaller", "Imperious Perfect", "Elvish Archdruid"], "cast_order_canonical": ["Elvish Clancaller", "Imperious Perfect", "Elvish Archdruid"], "actions": [{ "card": "Elvish Clancaller" }, { "card": "Imperious Perfect" }, { "card": "Elvish Archdruid" }] },
+    { "index": 10, "summary": "land=none; cast: Imperious Perfect, Elvish Archdruid, Elvish Clancaller", "declared_order_payability": "not_verified", "land": null, "casts": ["Imperious Perfect", "Elvish Archdruid", "Elvish Clancaller"], "cast_order_canonical": ["Imperious Perfect", "Elvish Archdruid", "Elvish Clancaller"], "actions": [{ "card": "Imperious Perfect" }, { "card": "Elvish Archdruid" }, { "card": "Elvish Clancaller" }] },
+    { "index": 11, "summary": "land=none; cast: Imperious Perfect, Elvish Clancaller, Elvish Archdruid", "declared_order_payability": "not_verified", "land": null, "casts": ["Imperious Perfect", "Elvish Clancaller", "Elvish Archdruid"], "cast_order_canonical": ["Imperious Perfect", "Elvish Clancaller", "Elvish Archdruid"], "actions": [{ "card": "Imperious Perfect" }, { "card": "Elvish Clancaller" }, { "card": "Elvish Archdruid" }] },
+    { "index": 12, "summary": "land=none; cast: Elvish Archdruid, Imperious Perfect, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Archdruid", "Imperious Perfect"], "activations": ["Imperious Perfect"], "cast_order_canonical": ["Elvish Archdruid", "Imperious Perfect"], "actions": [{ "card": "Elvish Archdruid" }, { "card": "Imperious Perfect" }, { "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 13, "summary": "land=none; cast: Imperious Perfect, Elvish Archdruid, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Imperious Perfect", "Elvish Archdruid"], "activations": ["Imperious Perfect"], "cast_order_canonical": ["Imperious Perfect", "Elvish Archdruid"], "actions": [{ "card": "Imperious Perfect" }, { "card": "Elvish Archdruid" }, { "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 14, "summary": "land=none; cast: Elvish Archdruid, Imperious Perfect", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Archdruid", "Imperious Perfect"], "cast_order_canonical": ["Elvish Archdruid", "Imperious Perfect"], "actions": [{ "card": "Elvish Archdruid" }, { "card": "Imperious Perfect" }] },
+    { "index": 15, "summary": "land=none; cast: Imperious Perfect, Elvish Archdruid", "declared_order_payability": "not_verified", "land": null, "casts": ["Imperious Perfect", "Elvish Archdruid"], "cast_order_canonical": ["Imperious Perfect", "Elvish Archdruid"], "actions": [{ "card": "Imperious Perfect" }, { "card": "Elvish Archdruid" }] },
+    { "index": 16, "summary": "land=none; cast: Elvish Archdruid, Elvish Clancaller, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Archdruid", "Elvish Clancaller"], "activations": ["Imperious Perfect"], "cast_order_canonical": ["Elvish Archdruid", "Elvish Clancaller"], "actions": [{ "card": "Elvish Archdruid" }, { "card": "Elvish Clancaller" }, { "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 17, "summary": "land=none; cast: Elvish Clancaller, Elvish Archdruid, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Clancaller", "Elvish Archdruid"], "activations": ["Imperious Perfect"], "cast_order_canonical": ["Elvish Clancaller", "Elvish Archdruid"], "actions": [{ "card": "Elvish Clancaller" }, { "card": "Elvish Archdruid" }, { "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 18, "summary": "land=none; cast: Elvish Clancaller, Imperious Perfect, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Clancaller", "Imperious Perfect"], "activations": ["Imperious Perfect"], "cast_order_canonical": ["Elvish Clancaller", "Imperious Perfect"], "actions": [{ "card": "Elvish Clancaller" }, { "card": "Imperious Perfect" }, { "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 19, "summary": "land=none; cast: Imperious Perfect, Elvish Clancaller, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Imperious Perfect", "Elvish Clancaller"], "activations": ["Imperious Perfect"], "cast_order_canonical": ["Imperious Perfect", "Elvish Clancaller"], "actions": [{ "card": "Imperious Perfect" }, { "card": "Elvish Clancaller" }, { "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 20, "summary": "land=none; cast: Elvish Archdruid, Elvish Clancaller", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Archdruid", "Elvish Clancaller"], "cast_order_canonical": ["Elvish Archdruid", "Elvish Clancaller"], "actions": [{ "card": "Elvish Archdruid" }, { "card": "Elvish Clancaller" }] },
+    { "index": 21, "summary": "land=none; cast: Elvish Clancaller, Elvish Archdruid", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Clancaller", "Elvish Archdruid"], "cast_order_canonical": ["Elvish Clancaller", "Elvish Archdruid"], "actions": [{ "card": "Elvish Clancaller" }, { "card": "Elvish Archdruid" }] },
+    { "index": 22, "summary": "land=none; cast: Elvish Clancaller, Imperious Perfect", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Clancaller", "Imperious Perfect"], "cast_order_canonical": ["Elvish Clancaller", "Imperious Perfect"], "actions": [{ "card": "Elvish Clancaller" }, { "card": "Imperious Perfect" }] },
+    { "index": 23, "summary": "land=none; cast: Imperious Perfect, Elvish Clancaller", "declared_order_payability": "not_verified", "land": null, "casts": ["Imperious Perfect", "Elvish Clancaller"], "cast_order_canonical": ["Imperious Perfect", "Elvish Clancaller"], "actions": [{ "card": "Imperious Perfect" }, { "card": "Elvish Clancaller" }] },
+    { "index": 24, "summary": "land=none; cast: Elvish Archdruid, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Archdruid"], "activations": ["Imperious Perfect"], "actions": [{ "card": "Elvish Archdruid" }, { "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 25, "summary": "land=none; cast: Imperious Perfect, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Imperious Perfect"], "activations": ["Imperious Perfect"], "actions": [{ "card": "Imperious Perfect" }, { "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 26, "summary": "land=none; cast: Elvish Archdruid", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Archdruid"], "actions": [{ "card": "Elvish Archdruid" }] },
+    { "index": 27, "summary": "land=none; cast: Imperious Perfect", "declared_order_payability": "not_verified", "land": null, "casts": ["Imperious Perfect"], "actions": [{ "card": "Imperious Perfect" }] },
+    { "index": 28, "summary": "land=none; cast: Elvish Clancaller, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Clancaller"], "activations": ["Imperious Perfect"], "actions": [{ "card": "Elvish Clancaller" }, { "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 29, "summary": "land=none; cast: Elvish Clancaller", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Clancaller"], "actions": [{ "card": "Elvish Clancaller" }] },
+    { "index": 30, "summary": "land=none; cast: Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": [], "activations": ["Imperious Perfect"], "actions": [{ "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 31, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "plans_hidden": 96,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 13,
+  "main_ordinal": 4,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Elvish Archdruid", "idx": 8, "num": 6, "tapped": true, "is_land": false, "yield": 7, "power": 6, "toughness": 6 }, { "name": "Elvish Archdruid", "idx": 14, "num": 5, "sick": true, "is_land": false, "yield": 7, "power": 6, "toughness": 6 }, { "name": "Elvish Clancaller", "idx": 12, "num": 10, "sick": true, "is_land": false, "power": 5, "toughness": 5 }, { "name": "Forest", "idx": 4, "num": 18, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 7, "num": 28, "is_land": true, "taps": "G" }, { "name": "Imperious Perfect", "idx": 11, "num": 39, "is_land": false, "power": 6, "toughness": 6 }, { "name": "Imperious Perfect", "idx": 13, "num": 36, "sick": true, "is_land": false, "power": 6, "toughness": 6 }, { "name": "Llanowar Elves", "idx": 5, "num": 46, "is_land": false, "taps": "G", "power": 6, "toughness": 6 }, { "name": "Priest of Titania", "idx": 10, "num": 50, "tapped": true, "is_land": false, "yield": 7, "power": 6, "toughness": 6 }], "vial_counters": [], "hand": [], "graveyard": [], "library_size": 51, "land_drops_left": 1 },
+  "opponent": { "life": 17, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 6, "num": 500001, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 9, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Dwarven Ruins", "idx": 3, "num": 100025, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 2, "num": 100037, "is_land": true }, { "name": "Peat Bog", "idx": 1, "num": 100046, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": [], "activations": ["Imperious Perfect"], "actions": [{ "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 1, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 14,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 4, "kind": "combat", "text": "⚔ attacked: Llanowar Elves (6), Imperious Perfect (6) — 12 to opponent (17→5)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Elvish Archdruid", "idx": 8, "num": 6, "tapped": true, "is_land": false, "yield": 7, "power": 6, "toughness": 6 }, { "name": "Elvish Archdruid", "idx": 14, "num": 5, "sick": true, "is_land": false, "yield": 7, "power": 6, "toughness": 6 }, { "name": "Elvish Clancaller", "idx": 12, "num": 10, "sick": true, "is_land": false, "power": 5, "toughness": 5 }, { "name": "Forest", "idx": 4, "num": 18, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 7, "num": 28, "is_land": true, "taps": "G" }, { "name": "Imperious Perfect", "idx": 11, "num": 39, "tapped": true, "is_land": false, "power": 6, "toughness": 6 }, { "name": "Imperious Perfect", "idx": 13, "num": 36, "sick": true, "is_land": false, "power": 6, "toughness": 6 }, { "name": "Llanowar Elves", "idx": 5, "num": 46, "tapped": true, "is_land": false, "power": 6, "toughness": 6 }, { "name": "Priest of Titania", "idx": 10, "num": 50, "tapped": true, "is_land": false, "yield": 7, "power": 6, "toughness": 6 }], "vial_counters": [], "hand": [], "graveyard": [], "library_size": 51, "land_drops_left": 1 },
+  "opponent": { "life": 5, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 6, "num": 500001, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 9, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Dwarven Ruins", "idx": 3, "num": 100025, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 2, "num": 100037, "is_land": true }, { "name": "Peat Bog", "idx": 1, "num": 100046, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 9, "decision": {
+  "decision_index": 15,
+  "main_ordinal": 5,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 5, "card": "Wellwisher" }],
+  "events": [{ "turn": 4, "kind": "land", "text": "opponent plays Remote Farm (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Elvish Archdruid", "idx": 9, "num": 6, "is_land": false, "taps": "G", "yield": 7, "power": 6, "toughness": 6 }, { "name": "Elvish Archdruid", "idx": 15, "num": 5, "is_land": false, "taps": "G", "yield": 7, "power": 6, "toughness": 6 }, { "name": "Elvish Clancaller", "idx": 13, "num": 10, "is_land": false, "power": 5, "toughness": 5 }, { "name": "Forest", "idx": 5, "num": 18, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 8, "num": 28, "is_land": true, "taps": "G" }, { "name": "Imperious Perfect", "idx": 12, "num": 39, "is_land": false, "power": 6, "toughness": 6 }, { "name": "Imperious Perfect", "idx": 14, "num": 36, "is_land": false, "power": 6, "toughness": 6 }, { "name": "Llanowar Elves", "idx": 6, "num": 46, "is_land": false, "taps": "G", "power": 6, "toughness": 6 }, { "name": "Priest of Titania", "idx": 11, "num": 50, "is_land": false, "taps": "G", "yield": 7, "power": 6, "toughness": 6 }], "vial_counters": [], "hand": [{ "num": 59, "name": "Wellwisher", "cost": "{1}{G}", "mv": 2, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 50, "land_drops_left": 1 },
+  "opponent": { "life": 5, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 7, "num": 500001, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 10, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Dwarven Ruins", "idx": 3, "num": 100025, "is_land": true }, { "name": "Mountain", "idx": 2, "num": 100037, "is_land": true }, { "name": "Peat Bog", "idx": 1, "num": 100046, "is_land": true }, { "name": "Remote Farm", "idx": 4, "num": 100050, "tapped": true, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Wellwisher, Imperious Perfect: tap for a token, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Wellwisher"], "activations": ["Imperious Perfect", "Imperious Perfect"], "actions": [{ "card": "Wellwisher" }, { "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }, { "card": "Imperious Perfect", "src_num": 36, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 1, "summary": "land=none; cast: Wellwisher, Elvish Clancaller: search for a card named Elvish Clancaller and put it onto the battlefield, Imperious Perfect: tap for a token, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Wellwisher", "Elvish Clancaller"], "activations": ["Imperious Perfect", "Imperious Perfect"], "actions": [{ "card": "Wellwisher" }, { "card": "Elvish Clancaller", "src_num": 10, "activate": true, "cost_pips": "GG", "activation_cost": "{4}{G}{G}", "act_label": "search for a card named Elvish Clancaller and put it onto the battlefield", "tutor_target": "Elvish Clancaller" }, { "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }, { "card": "Imperious Perfect", "src_num": 36, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 2, "summary": "land=none; cast: Wellwisher, Elvish Clancaller: search for a card named Elvish Clancaller and put it onto the battlefield, Imperious Perfect: tap for a token, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Wellwisher", "Elvish Clancaller"], "activations": ["Imperious Perfect", "Imperious Perfect"], "actions": [{ "card": "Wellwisher" }, { "card": "Elvish Clancaller", "src_num": 10, "activate": true, "cost_pips": "GG", "activation_cost": "{4}{G}{G}", "act_label": "search for a card named Elvish Clancaller and put it onto the battlefield", "tutor_target": "(decline search)" }, { "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }, { "card": "Imperious Perfect", "src_num": 36, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 3, "summary": "land=none; cast: Wellwisher, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Wellwisher"], "activations": ["Imperious Perfect"], "actions": [{ "card": "Wellwisher" }, { "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 4, "summary": "land=none; cast: Wellwisher, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Wellwisher"], "activations": ["Imperious Perfect"], "actions": [{ "card": "Wellwisher" }, { "card": "Imperious Perfect", "src_num": 36, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 5, "summary": "land=none; cast: Wellwisher, Elvish Clancaller: search for a card named Elvish Clancaller and put it onto the battlefield, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Wellwisher", "Elvish Clancaller"], "activations": ["Imperious Perfect"], "actions": [{ "card": "Wellwisher" }, { "card": "Elvish Clancaller", "src_num": 10, "activate": true, "cost_pips": "GG", "activation_cost": "{4}{G}{G}", "act_label": "search for a card named Elvish Clancaller and put it onto the battlefield", "tutor_target": "Elvish Clancaller" }, { "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 6, "summary": "land=none; cast: Wellwisher, Elvish Clancaller: search for a card named Elvish Clancaller and put it onto the battlefield, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Wellwisher", "Elvish Clancaller"], "activations": ["Imperious Perfect"], "actions": [{ "card": "Wellwisher" }, { "card": "Elvish Clancaller", "src_num": 10, "activate": true, "cost_pips": "GG", "activation_cost": "{4}{G}{G}", "act_label": "search for a card named Elvish Clancaller and put it onto the battlefield", "tutor_target": "Elvish Clancaller" }, { "card": "Imperious Perfect", "src_num": 36, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 7, "summary": "land=none; cast: Wellwisher, Elvish Clancaller: search for a card named Elvish Clancaller and put it onto the battlefield, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Wellwisher", "Elvish Clancaller"], "activations": ["Imperious Perfect"], "actions": [{ "card": "Wellwisher" }, { "card": "Elvish Clancaller", "src_num": 10, "activate": true, "cost_pips": "GG", "activation_cost": "{4}{G}{G}", "act_label": "search for a card named Elvish Clancaller and put it onto the battlefield", "tutor_target": "(decline search)" }, { "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 8, "summary": "land=none; cast: Wellwisher, Elvish Clancaller: search for a card named Elvish Clancaller and put it onto the battlefield, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Wellwisher", "Elvish Clancaller"], "activations": ["Imperious Perfect"], "actions": [{ "card": "Wellwisher" }, { "card": "Elvish Clancaller", "src_num": 10, "activate": true, "cost_pips": "GG", "activation_cost": "{4}{G}{G}", "act_label": "search for a card named Elvish Clancaller and put it onto the battlefield", "tutor_target": "(decline search)" }, { "card": "Imperious Perfect", "src_num": 36, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 9, "summary": "land=none; cast: Wellwisher", "declared_order_payability": "not_verified", "land": null, "casts": ["Wellwisher"], "actions": [{ "card": "Wellwisher" }] },
+    { "index": 10, "summary": "land=none; cast: Wellwisher, Elvish Clancaller: search for a card named Elvish Clancaller and put it onto the battlefield", "declared_order_payability": "not_verified", "land": null, "casts": ["Wellwisher", "Elvish Clancaller"], "actions": [{ "card": "Wellwisher" }, { "card": "Elvish Clancaller", "src_num": 10, "activate": true, "cost_pips": "GG", "activation_cost": "{4}{G}{G}", "act_label": "search for a card named Elvish Clancaller and put it onto the battlefield", "tutor_target": "Elvish Clancaller" }] },
+    { "index": 11, "summary": "land=none; cast: Wellwisher, Elvish Clancaller: search for a card named Elvish Clancaller and put it onto the battlefield", "declared_order_payability": "not_verified", "land": null, "casts": ["Wellwisher", "Elvish Clancaller"], "actions": [{ "card": "Wellwisher" }, { "card": "Elvish Clancaller", "src_num": 10, "activate": true, "cost_pips": "GG", "activation_cost": "{4}{G}{G}", "act_label": "search for a card named Elvish Clancaller and put it onto the battlefield", "tutor_target": "(decline search)" }] },
+    { "index": 12, "summary": "land=none; cast: Imperious Perfect: tap for a token, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": [], "activations": ["Imperious Perfect", "Imperious Perfect"], "actions": [{ "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }, { "card": "Imperious Perfect", "src_num": 36, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 13, "summary": "land=none; cast: Elvish Clancaller: search for a card named Elvish Clancaller and put it onto the battlefield, Imperious Perfect: tap for a token, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Clancaller"], "activations": ["Imperious Perfect", "Imperious Perfect"], "actions": [{ "card": "Elvish Clancaller", "src_num": 10, "activate": true, "cost_pips": "GG", "activation_cost": "{4}{G}{G}", "act_label": "search for a card named Elvish Clancaller and put it onto the battlefield", "tutor_target": "Elvish Clancaller" }, { "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }, { "card": "Imperious Perfect", "src_num": 36, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 14, "summary": "land=none; cast: Elvish Clancaller: search for a card named Elvish Clancaller and put it onto the battlefield, Imperious Perfect: tap for a token, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Clancaller"], "activations": ["Imperious Perfect", "Imperious Perfect"], "actions": [{ "card": "Elvish Clancaller", "src_num": 10, "activate": true, "cost_pips": "GG", "activation_cost": "{4}{G}{G}", "act_label": "search for a card named Elvish Clancaller and put it onto the battlefield", "tutor_target": "(decline search)" }, { "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }, { "card": "Imperious Perfect", "src_num": 36, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 15, "summary": "land=none; cast: Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": [], "activations": ["Imperious Perfect"], "actions": [{ "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 16, "summary": "land=none; cast: Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": [], "activations": ["Imperious Perfect"], "actions": [{ "card": "Imperious Perfect", "src_num": 36, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 17, "summary": "land=none; cast: Elvish Clancaller: search for a card named Elvish Clancaller and put it onto the battlefield, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Clancaller"], "activations": ["Imperious Perfect"], "actions": [{ "card": "Elvish Clancaller", "src_num": 10, "activate": true, "cost_pips": "GG", "activation_cost": "{4}{G}{G}", "act_label": "search for a card named Elvish Clancaller and put it onto the battlefield", "tutor_target": "Elvish Clancaller" }, { "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 18, "summary": "land=none; cast: Elvish Clancaller: search for a card named Elvish Clancaller and put it onto the battlefield, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Clancaller"], "activations": ["Imperious Perfect"], "actions": [{ "card": "Elvish Clancaller", "src_num": 10, "activate": true, "cost_pips": "GG", "activation_cost": "{4}{G}{G}", "act_label": "search for a card named Elvish Clancaller and put it onto the battlefield", "tutor_target": "Elvish Clancaller" }, { "card": "Imperious Perfect", "src_num": 36, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 19, "summary": "land=none; cast: Elvish Clancaller: search for a card named Elvish Clancaller and put it onto the battlefield, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Clancaller"], "activations": ["Imperious Perfect"], "actions": [{ "card": "Elvish Clancaller", "src_num": 10, "activate": true, "cost_pips": "GG", "activation_cost": "{4}{G}{G}", "act_label": "search for a card named Elvish Clancaller and put it onto the battlefield", "tutor_target": "(decline search)" }, { "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 20, "summary": "land=none; cast: Elvish Clancaller: search for a card named Elvish Clancaller and put it onto the battlefield, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Clancaller"], "activations": ["Imperious Perfect"], "actions": [{ "card": "Elvish Clancaller", "src_num": 10, "activate": true, "cost_pips": "GG", "activation_cost": "{4}{G}{G}", "act_label": "search for a card named Elvish Clancaller and put it onto the battlefield", "tutor_target": "(decline search)" }, { "card": "Imperious Perfect", "src_num": 36, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 21, "summary": "land=none; cast: Elvish Clancaller: search for a card named Elvish Clancaller and put it onto the battlefield", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Clancaller"], "actions": [{ "card": "Elvish Clancaller", "src_num": 10, "activate": true, "cost_pips": "GG", "activation_cost": "{4}{G}{G}", "act_label": "search for a card named Elvish Clancaller and put it onto the battlefield", "tutor_target": "Elvish Clancaller" }] },
+    { "index": 22, "summary": "land=none; cast: Elvish Clancaller: search for a card named Elvish Clancaller and put it onto the battlefield", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Clancaller"], "actions": [{ "card": "Elvish Clancaller", "src_num": 10, "activate": true, "cost_pips": "GG", "activation_cost": "{4}{G}{G}", "act_label": "search for a card named Elvish Clancaller and put it onto the battlefield", "tutor_target": "(decline search)" }] },
+    { "index": 23, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "plans_hidden": 96,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 16,
+  "main_ordinal": 6,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Elvish Archdruid", "idx": 9, "num": 6, "is_land": false, "taps": "G", "yield": 8, "power": 6, "toughness": 6 }, { "name": "Elvish Archdruid", "idx": 15, "num": 5, "is_land": false, "taps": "G", "yield": 8, "power": 6, "toughness": 6 }, { "name": "Elvish Clancaller", "idx": 13, "num": 10, "is_land": false, "power": 5, "toughness": 5 }, { "name": "Forest", "idx": 5, "num": 18, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 8, "num": 28, "tapped": true, "is_land": true }, { "name": "Imperious Perfect", "idx": 12, "num": 39, "is_land": false, "power": 6, "toughness": 6 }, { "name": "Imperious Perfect", "idx": 14, "num": 36, "is_land": false, "power": 6, "toughness": 6 }, { "name": "Llanowar Elves", "idx": 6, "num": 46, "is_land": false, "taps": "G", "power": 6, "toughness": 6 }, { "name": "Priest of Titania", "idx": 11, "num": 50, "is_land": false, "taps": "G", "yield": 8, "power": 6, "toughness": 6 }, { "name": "Wellwisher", "idx": 16, "num": 59, "sick": true, "is_land": false, "power": 6, "toughness": 6 }], "vial_counters": [], "hand": [], "graveyard": [], "library_size": 50, "land_drops_left": 1 },
+  "opponent": { "life": 5, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 7, "num": 500001, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 10, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Dwarven Ruins", "idx": 3, "num": 100025, "is_land": true }, { "name": "Mountain", "idx": 2, "num": 100037, "is_land": true }, { "name": "Peat Bog", "idx": 1, "num": 100046, "is_land": true }, { "name": "Remote Farm", "idx": 4, "num": 100050, "tapped": true, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Imperious Perfect: tap for a token, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": [], "activations": ["Imperious Perfect", "Imperious Perfect"], "actions": [{ "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }, { "card": "Imperious Perfect", "src_num": 36, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 1, "summary": "land=none; cast: Elvish Clancaller: search for a card named Elvish Clancaller and put it onto the battlefield, Imperious Perfect: tap for a token, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Clancaller"], "activations": ["Imperious Perfect", "Imperious Perfect"], "actions": [{ "card": "Elvish Clancaller", "src_num": 10, "activate": true, "cost_pips": "GG", "activation_cost": "{4}{G}{G}", "act_label": "search for a card named Elvish Clancaller and put it onto the battlefield", "tutor_target": "Elvish Clancaller" }, { "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }, { "card": "Imperious Perfect", "src_num": 36, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 2, "summary": "land=none; cast: Elvish Clancaller: search for a card named Elvish Clancaller and put it onto the battlefield, Imperious Perfect: tap for a token, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Clancaller"], "activations": ["Imperious Perfect", "Imperious Perfect"], "actions": [{ "card": "Elvish Clancaller", "src_num": 10, "activate": true, "cost_pips": "GG", "activation_cost": "{4}{G}{G}", "act_label": "search for a card named Elvish Clancaller and put it onto the battlefield", "tutor_target": "(decline search)" }, { "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }, { "card": "Imperious Perfect", "src_num": 36, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 3, "summary": "land=none; cast: Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": [], "activations": ["Imperious Perfect"], "actions": [{ "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 4, "summary": "land=none; cast: Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": [], "activations": ["Imperious Perfect"], "actions": [{ "card": "Imperious Perfect", "src_num": 36, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 5, "summary": "land=none; cast: Elvish Clancaller: search for a card named Elvish Clancaller and put it onto the battlefield, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Clancaller"], "activations": ["Imperious Perfect"], "actions": [{ "card": "Elvish Clancaller", "src_num": 10, "activate": true, "cost_pips": "GG", "activation_cost": "{4}{G}{G}", "act_label": "search for a card named Elvish Clancaller and put it onto the battlefield", "tutor_target": "Elvish Clancaller" }, { "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 6, "summary": "land=none; cast: Elvish Clancaller: search for a card named Elvish Clancaller and put it onto the battlefield, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Clancaller"], "activations": ["Imperious Perfect"], "actions": [{ "card": "Elvish Clancaller", "src_num": 10, "activate": true, "cost_pips": "GG", "activation_cost": "{4}{G}{G}", "act_label": "search for a card named Elvish Clancaller and put it onto the battlefield", "tutor_target": "Elvish Clancaller" }, { "card": "Imperious Perfect", "src_num": 36, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 7, "summary": "land=none; cast: Elvish Clancaller: search for a card named Elvish Clancaller and put it onto the battlefield, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Clancaller"], "activations": ["Imperious Perfect"], "actions": [{ "card": "Elvish Clancaller", "src_num": 10, "activate": true, "cost_pips": "GG", "activation_cost": "{4}{G}{G}", "act_label": "search for a card named Elvish Clancaller and put it onto the battlefield", "tutor_target": "(decline search)" }, { "card": "Imperious Perfect", "src_num": 39, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 8, "summary": "land=none; cast: Elvish Clancaller: search for a card named Elvish Clancaller and put it onto the battlefield, Imperious Perfect: tap for a token", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Clancaller"], "activations": ["Imperious Perfect"], "actions": [{ "card": "Elvish Clancaller", "src_num": 10, "activate": true, "cost_pips": "GG", "activation_cost": "{4}{G}{G}", "act_label": "search for a card named Elvish Clancaller and put it onto the battlefield", "tutor_target": "(decline search)" }, { "card": "Imperious Perfect", "src_num": 36, "activate": true, "cost_pips": "G", "activation_cost": "{G}", "verb": "taptoken" }] },
+    { "index": 9, "summary": "land=none; cast: Elvish Clancaller: search for a card named Elvish Clancaller and put it onto the battlefield", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Clancaller"], "actions": [{ "card": "Elvish Clancaller", "src_num": 10, "activate": true, "cost_pips": "GG", "activation_cost": "{4}{G}{G}", "act_label": "search for a card named Elvish Clancaller and put it onto the battlefield", "tutor_target": "Elvish Clancaller" }] },
+    { "index": 10, "summary": "land=none; cast: Elvish Clancaller: search for a card named Elvish Clancaller and put it onto the battlefield", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Clancaller"], "actions": [{ "card": "Elvish Clancaller", "src_num": 10, "activate": true, "cost_pips": "GG", "activation_cost": "{4}{G}{G}", "act_label": "search for a card named Elvish Clancaller and put it onto the battlefield", "tutor_target": "(decline search)" }] },
+    { "index": 11, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "plans_hidden": 54,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+}
+  ],
+  "final_events": [
+    { "turn": 5, "kind": "combat", "text": "⚔ attacked: Llanowar Elves (6), Elvish Archdruid (6), Priest of Titania (6), Imperious Perfect (6), Elvish Clancaller (5), Imperious Perfect (6), Elvish Archdruid (6) — 41 to opponent (5→-36)" }
+  ]
+}
