@@ -1142,25 +1142,9 @@ void EffectHandler::ResolveRemoval(GameState& state, const StackEntry& entry,
                 // Unearth's replacement (CR 702.84a): exiled instead. Lockstep twin: the rollout's tuck.
                 if (UnearthExileInstead(state, static_cast<std::size_t>(t.permanent_index),
                                         "put into its owner's library")) { continue; }
-                const int  dead_num = target.card.m_number;
-                const bool is_tok   = target.is_token;
-                const Card tucked   = RevealedCard(target.card);
-                const int  owner    = target.owner_index;
-                state.battlefield.erase(state.battlefield.begin() + t.permanent_index);
-            RefreshDevotionCreatures(state);   // an own white permanent leaving lowers devotion (Heliod)
-            RefreshReconfigureCreatures(state);   // reconfigure (Lizard Blades): a departed host frees its piece -- RefreshReconfigureCreatures
-                if (!is_tok)
-                {
-                    Library& lib = state.players[owner].library;
-                    const int x   = std::max(0, entry.chosen_x.value_or(0));
-                    const int pos = std::min<int>(x, static_cast<int>(lib.size()));
-                    lib.insert(lib.begin() + pos, tucked);
-                }
-                for (Permanent& e : state.battlefield)
-                {
-                    if (e.equipped_to      == dead_num) { e.equipped_to = 0; }
-                    if (e.aura_attached_to == dead_num) { e.aura_attached_to = 0; }
-                }
+                // THE shared body (SpellEffects.h): a token ceases, a card goes min(X, size) deep, attachments
+                // fall off, leave triggers fire (a tucked Wave / O-Ring returns its exiles), statics refresh.
+                TuckPermanentIntoLibrary(state, t.permanent_index, entry.chosen_x.value_or(0));
                 continue;
             }
             // Exile (damage > 0) or graveyard, the attachments fall off, then the riders: Swords'

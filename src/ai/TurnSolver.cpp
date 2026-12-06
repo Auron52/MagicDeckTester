@@ -45270,6 +45270,11 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                  && !(def.params.bounce_opponent_nonland_permanent
                       && (OpponentNonlandTargetIndex(state, state.active_player_index, 0) >= 0
                           || (def.params.bounce_target_spell && FirstTargetSpellIndex(state) >= 0)))
+                 // Unexpectedly Absent targets any NONLAND PERMANENT: an opposing noncreature one (a duel
+                 // opponent's Parallax Wave / Enchanted Evening) is a legal target with no opposing creature
+                 // (WP19e / R2-37). Whether the autonomous search casts it is the tuck branch's provider gate.
+                 && !(def.params.tuck_to_library
+                      && OpponentNonlandTargetIndex(state, state.active_player_index, 0) >= 0)
                  && !def.params.controller_lifegain_equals_power)
         {
             // Unexpectedly Absent (nonland-permanent tuck): with no opponent creature the
@@ -45720,21 +45725,59 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 const int tx   = XSpellUnabsorbedReduction(def, state);   // CR 601.2f excess (0: no reducer)
                 const int tmax = (tpool.Total() - tbase.ManaValue() + tx) / tpips;
                 if (tmax < 0) { continue; }   // cannot pay even the base -> uncastable now
-                for (int x : ResolveProvider(state).XCandidates(state, def, tmax))
+                const DecisionProvider& tprov = ResolveProvider(state);
+                std::vector<int> txs = tprov.XCandidates(state, def, tmax);
+                // R2-37 (USER Q3, 2026-12-06 "Yes, enable it."): a duel class WIDENS the X set (X = 0 is the
+                // owner's next draw; a deep X keeps it away). Default no-op = the goldfish {0}.
+                tprov.TuckRemovalX(state, state.active_player_index, def, tmax, txs);
+                // The TARGET (WP19e): outside human play (the board click picks at resolution), one variant
+                // per IDENTITY CLASS of the opposing nonland permanents the spell can target, pinned on
+                // enchant_target (TuckTargetIndex: the executor's and the rollout's shared read). Same-name
+                // permanents field-identical but for their number (LegendCopiesInterchangeable) are one class:
+                // tucking either leaves the same board up to that number. Only the duel class and the unprune
+                // lever reach here autonomously (the provider gate above), so goldfish play is untouched.
+                std::vector<int> ttargets;
+                if (!HumanPlayActive())
+                {
+                    std::vector<int> reps;
+                    for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+                    {
+                        const Permanent& bp = state.battlefield[static_cast<std::size_t>(bi)];
+                        if (bp.controller_index == state.active_player_index || bp.card.IsLand()) { continue; }
+                        if (!SpellCanTargetPermanent(state, state.active_player_index, bp)) { continue; }
+                        bool dup = false;
+                        for (int r : reps)
+                        {
+                            if (state.battlefield[static_cast<std::size_t>(r)].card.m_name != bp.card.m_name) { continue; }
+                            if (LegendCopiesInterchangeable(state, std::vector<int>{ r, bi })) { dup = true; break; }
+                        }
+                        if (!dup) { reps.push_back(bi); ttargets.push_back(bp.card.m_number); }
+                    }
+                    if (ttargets.empty()) { continue; }   // no legal opposing target (a self-tuck is human-only)
+                }
+                else { ttargets.push_back(0); }
+                std::vector<int> tseen;
+                for (int x : txs)
                 {
                     if (x < 0 || x > tmax) { continue; }
-                    Action a;
-                    a.kind           = Action::Kind::CastFromHand;
-                    a.card_name      = ap.hand[i].m_name;
-                    a.hand_index     = i;
-                    ManaCost c = tbase; c.generic = std::max(0, c.generic + x * tpips - tx);
-                    a.cost           = c;
-                    a.chosen_x       = x;
-                    a.eval           = 1;   // removing a passive spawn: near-zero clock payoff
-                    a.direct_damage  = 0;
-                    a.is_noncreature = !def.card.IsCreature();
-                    a.card_mv        = def.card.m_mana_cost.ManaValue();
-                    actions.push_back(std::move(a));
+                    if (std::find(tseen.begin(), tseen.end(), x) != tseen.end()) { continue; }
+                    tseen.push_back(x);
+                    for (int tnum : ttargets)
+                    {
+                        Action a;
+                        a.kind           = Action::Kind::CastFromHand;
+                        a.card_name      = ap.hand[i].m_name;
+                        a.hand_index     = i;
+                        ManaCost c = tbase; c.generic = std::max(0, c.generic + x * tpips - tx);
+                        a.cost           = c;
+                        a.chosen_x       = x;
+                        a.enchant_target = tnum;
+                        a.eval           = 1;   // removing a passive spawn: near-zero clock payoff
+                        a.direct_damage  = 0;
+                        a.is_noncreature = !def.card.IsCreature();
+                        a.card_mv        = def.card.m_mana_cost.ManaValue();
+                        actions.push_back(std::move(a));
+                    }
                 }
                 continue;
             }
@@ -81416,20 +81459,14 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         }
         else if (def.tmpl == CardTemplate::Removal && def.params.tuck_to_library)
         {
-            // Unexpectedly Absent (tuck removal). Autonomous target = the LARGEST opponent
-            // creature; the human may retarget onto ANY nonland permanent (incl. their own --
-            // the Stoneforge-reset line -- allow_self_target). Resolution mirrors
-            // EffectHandler::ResolveRemoval's tuck branch: a token ceases (CR 111.7), a real
-            // card inserts at min(chosen_x, library size); attachments fall off; no rider.
-            int ci = -1, best_pw = -1;
-            for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
-            {
-                const Permanent& bp = state.battlefield[bi];
-                if (bp.controller_index == state.active_player_index) { continue; }
-                if (bp.card.IsLand()) { continue; }
-                const int pw = bp.EffectivePower();
-                if (pw > best_pw) { best_pw = pw; ci = bi; }
-            }
+            // Unexpectedly Absent (tuck removal). Autonomous target = the plan's SEARCHED target
+            // (enchant_target, one variant per identity class -- CollectActions' tuck branch), else the
+            // legacy largest-power pick (TuckTargetIndex, shared with AIEngine's cast); the human may
+            // retarget onto ANY nonland permanent (incl. their own -- the Stoneforge-reset line --
+            // allow_self_target). Resolution = THE shared TuckPermanentIntoLibrary (EffectHandler's twin):
+            // a token ceases (CR 111.7), a real card inserts at min(chosen_x, library size); attachments
+            // fall off; leave triggers fire; no rider.
+            int ci = TuckTargetIndex(state, state.active_player_index, enchant_target);
             if (g_play_target_chooser)   // real human resolution only (nulled in rollouts)
             {
                 std::vector<ChosenTarget> heur;
@@ -81448,28 +81485,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             }
             // Unearth's replacement (CR 702.84a): exiled instead -- lockstep with EffectHandler's tuck branch.
             if (ci >= 0 && !UnearthExileInstead(state, static_cast<std::size_t>(ci), "put into its owner's library"))
-            {
-                const Permanent& tgt = state.battlefield[ci];
-                const int  dead_num  = tgt.card.m_number;
-                const bool is_tok    = tgt.is_token;
-                const Card tucked    = RevealedCard(tgt.card);
-                const int  owner     = tgt.owner_index;
-                state.battlefield.erase(state.battlefield.begin() + ci);
-                RefreshDevotionCreatures(state);   // lockstep with EffectHandler's tuck branch
-                RefreshReconfigureCreatures(state);   // reconfigure (Lizard Blades): a departed host frees its piece -- RefreshReconfigureCreatures
-                if (!is_tok)
-                {
-                    Library& lib = state.players[owner].library;
-                    const int x   = std::max(0, chosen_x);
-                    const int pos = std::min<int>(x, static_cast<int>(lib.size()));
-                    lib.insert(lib.begin() + pos, tucked);
-                }
-                for (Permanent& e : state.battlefield)
-                {
-                    if (e.equipped_to      == dead_num) { e.equipped_to = 0; }
-                    if (e.aura_attached_to == dead_num) { e.aura_attached_to = 0; }
-                }
-            }
+            { TuckPermanentIntoLibrary(state, ci, chosen_x); }
         }
         else if (def.tmpl == CardTemplate::Removal && RemovalSearchesForController(def))
         {

@@ -85,13 +85,17 @@ enum class Blocks : std::uint8_t { Searched, Rule, None };
 // own state (and every search in it) only ever saw the determinised copy (GameState::duel_until_mv_runs).
 // EXILE-NAME: Surgical Extraction's search exiled a projected library card that was not on top: the owner exiles
 // every card of that `name` from its real library and hand (CR 701.19: the search finds what the real zones hold).
+// TUCK (WP19e / R2-37): a permanent was put into its owner's library (Unexpectedly Absent) `amount` cards from the top
+// of the projected library -- the viewer of a tucking deck holds the owner's library (ReadsOpponentLibrary), so the
+// position is the chosen X clamped to the real size; the owner puts its REAL permanent into its REAL library there
+// (TuckPermanentIntoLibrary: leave triggers fire, so a tucked Parallax Wave returns what it exiled).
 enum class MsgKind : std::uint8_t { Life, Poison, Destroy, Exile, Bounce, Tap, Gift, Return, Mill, ExileTop,
-                                    ExileUntilMv, ExileName };
+                                    ExileUntilMv, ExileName, Tuck };
 struct Msg
 {
     MsgKind kind = MsgKind::Life;
     int number = 0;   // the OWNER's card number (Destroy / Exile / Bounce / Tap); Gift: the creator's token number
-    int amount = 0;   // Life: signed delta; Poison: counters added
+    int amount = 0;   // Life: signed delta; Poison: counters added; Tuck: cards above it in the library
     std::string name; // for the log
     Permanent gift;   // Gift: the token as it stands in the creator's state (card, counters, tapped)
     int link = 0;     // Exile: the exiler's source number in the exiler's state (exiled until it leaves); 0 = for good
@@ -115,8 +119,9 @@ bool CrossSideCard(const CardDefinition& d);
 // the Labyrinth the per-turn draw cap (deck_has_draw_cap). Both are per-game constants of that state.
 void ArmCrossSide(GameState& s, const std::vector<Card>& other_mainboard);
 PublicView Snapshot(const GameState& s);
-// E8: does this decklist hold a card that mills or exiles from the OPPONENT's library (so its duel state needs the other
-// side's library)? And the determinised library of `s`'s player 0 (see PublicView::library).
+// E8: does this decklist hold a card that mills or exiles from the OPPONENT's library, or puts an opposing permanent into
+// it (Unexpectedly Absent: its X is a depth in that library -- WP19e), so its duel state needs the other side's library?
+// And the determinised library of `s`'s player 0 (see PublicView::library).
 bool ReadsOpponentLibrary(const std::vector<Card>& mainboard);
 std::vector<Card> HiddenLibrary(const GameState& s, std::uint64_t seed);
 
