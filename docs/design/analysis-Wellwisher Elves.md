@@ -410,7 +410,7 @@ Driver: Claude (Sonnet sweep agents, one game each, 2026-12-06). Per-game rows: 
   (up to x7), Genesis Wave X=3/6, the Shepherd base 5/5, lord bonuses and Priest/Archdruid yields.
   Seldom exercised: Pelt Collector, Dwynen, Ezuri, and the Lodge untap actually firing.
 
-## Elves cast order -- the USER's rule, built and measured (2026-12-06, wip/elves-castorder) -- IN PROGRESS, NOT ADOPTED
+## Elves cast order -- the USER's rule, built and measured (2026-12-06, wip/elves-castorder) -- NOT ADOPTED (default OFF; see the second pass below)
 
 USER (2026-12-06, VERBATIM): "But yes, cheap elves should go first typically. Though, in the other elf deck we need to
 think about whether they have haste as, in that case, we may want to play more scaling elves before we run out of mana.
@@ -453,3 +453,85 @@ kicked sink late): sink-last adds nothing on top of this rule.
 with hasted Priests); Wellwisher 359 (no haste in that list) also diverges at T1. So the adoption bar is NOT met and the
 rule stays DEFAULT OFF; root-causing the seven and amending the rule is the open work (handoff:
 `logs/wwelves/castorder-handoff.md`).
+
+### The USER-REVIEWED list, encoded and measured (2026-12-06, second pass) -- DEFAULT OFF, bar unmet for decks/Elves
+
+USER rulings (VERBATIM, 2026-12-06): "But yes, cheap elves should go first typically. Though, in the other elf deck we
+need to think about whether they have haste as, in that case, we may want to play more scaling elves before we run out of
+mana. That said, even in that case you want to play cheapest first if you can." / "That said, I would like you to make a
+cast (and ability, but not mana ones) order with one item on each line." / "And I will review it." After review:
+"Marwyn, the Nurturer is likely an exception. It should go at the start if possible. If mana doesn't allow this,
+(because you need to play other 1-drops first to afford the line) then it should go as soon as allowed. Lodge untap
+would ideally just be handled by the mana engine, ensuring either the creature is available to attack or that it can
+tap for mana again." Provider design: "Maybe it would be preferable to have some shared baseline code rather than just
+inheriting one from the other. That way it would be obvious if you are changing both."
+
+**Encoded** (`kElvesUserOrder` in ElvesBaseProvider::ElvesExplicitOrder: ONE shared table, one item per USER line,
+rank = line x 10, a per-deck mask; `MTG_ELVES_CAST_ORDER`, still DEFAULT OFF): 0 Marwyn [E], 1 Crossroads [E], 2 the
+1-mana mana Elves, 3 Pelt Collector [W], 4 Taunting Elf / Warcaller unkicked / Shepherd, 5 Perfect token [W, ability],
+6 Leaf-Crowned Visionary [E], 7 Priest, 8 Clancaller, 9 Wellwisher [W], 10 Archdruid, 11 Perfect [W], 12 Ezuri,
+13 Brigade unsquadded [E], 14 Reclamation Sage [W], 15 Dwynen [W], 16 Magistrate [E], 17 Clancaller fetch (ability),
+18 Genesis Wave, 19 any KICKED creature cast (multikicker / squad: keyed on the action; this subsumes the deleted
+`MTG_ELVES_SINK_LAST`), 20 Magistrate counters, 21 Shepherd 5/5, 22 Ezuri pump, 23 Wellwisher life (abilities). Every
+main-deck card of both lists is on it (an unlisted card -- only sideboard cards -- takes the end of its cost band).
+Ladder ("ideal, else earliest payable", judged by `ElvesOrderPays`): list order -> haste rung (Crossroads live: the k
+cheapest scaled dorks right after Marwyn/Crossroads) -> Marwyn one position later at a time (in the list order, then in
+each haste order) -> the comparator's order -> (nothing provably pays) the comparator's order. Ability lines rank the
+trailing activation pass only, with NEGATIVE ranks so every unlisted activation (the Lodge untap) keeps its emission
+order after them. Unit tests (test_elves.cpp): Marwyn first when affordable; Marwyn after the 1-drop she needs (haste
+board); the haste fallback (Priest first / cheapest-first kept when it pays); Pelt after the mana Elves and before the
+other 1-drops; the list's 1-drops before the Visionary and a kicked cast last.
+
+**Mechanisms found and fixed** (d8 b0 bisect: `MTG_ELVES_ORDER_TURNS=a-b`, diagnostic, applies the order on turns a..b
+only):
+1. ENGINE COMPLETENESS HOLE (std 9431001+60 T3): Genesis Wave's X menu (`DorkGrowthXPotential`) read only the board's
+   dorks, so a line whose Crossroads-hasted Priests fund the Wave was unfindable at ANY budget (X <= 2 at the turn's
+   start; X = 3 appeared only after a mid-turn re-solve). Fix: `HastedHandDorkXPotential` (TurnSolver.cpp; an upper
+   bound, the subset payer still prices every X; `MTG_HASTE_DORK_X_POTENTIAL`, default ON, heurarm slot for
+   attribution). Fixture: unit test "Genesis Wave: the X menu credits same-plan Priests hasted by Concordant Crossroads"
+   (X <= 2 with the fix off, >= 3 on); the g60 scenario now wins T3 under the list (it lost before). Attribution on the
+   generic order (AB3 arm offNF = fix OFF vs off): Elves std 0 faster / 15 slower without the fix, 2HG 0 / 7 -- the fix
+   is strictly better. It also widens the X menu for ANY deck with a board haste lord and a mana creature in hand at the
+   three DorkGrowthXPotential sites: a play change for those decks (smoke GT may move on landing).
+2. Ability ranks sorted the unranked Lodge untap AHEAD of the listed activations (Wellwisher std 9441001+153 T4).
+   Fixed (negative ranks). Recovers.
+3. `ElvesOrderPays` judged casts only: Crossroads first tapped the Archdruid before the Elves entered and left no {G}
+   for the Lodge burst, so Shepherd's {4}{G}{G} went unpaid while the comparator's order paid it (Elves std 9441001+1878
+   T3). The walk now prices the line's trailing activations, with the Lodge's untap burst at the tail. Recovers.
+4. When no order provably pays, the first build kept the list order, which the payer then realised short (Wellwisher
+   2HG 9442001+864 T3: the board Priest tapped early; the comparator's order fed the Lodge burst). Rung 5 now keeps the
+   comparator's order (`MTG_ELVES_NONEPAY_IDEAL=1`, diagnostic, restores the old rung). Recovers.
+5. NOT FIXED -- the ORDER ITSELF (decks/Elves): line 6 puts Leaf-Crowned Visionary after the 1-drops, so a 1-drop cast
+   before it loses its paid draw (std 9441001+54 T3: off casts Visionary, Visionary, Taunting; the list Taunting first).
+   `MTG_ELVES_ORDER_VIS_FIRST` (measurement variant, Visionary at rank 15, right after Crossroads) recovers these.
+6. NOT FIXED -- realisation mismatches on T3 where `ElvesOrderPays` says the list order pays and the engine's payer
+   realises it short (traced on 2HG 9442001+50: Marwyn grown by the Clancaller lord; 2HG +90 / 679 / 948 and std +1150
+   share the T3 bisect signature but were not traced one by one), and a T1/T2 search
+   choice in Wellwisher 2HG 9432001+359 (the list on T2 alone makes T1 play Warcaller instead of Llanowar; off wins T4,
+   list T5, at d5 b20 AND d8 b0). The model is a small hand walk of this pool's mana; the engine's payer schedules the
+   Lodge burst and the scaled taps itself.
+
+**A/B AB3** (fresh held-out seeds std 9451001+gi, 2HG 9452001+gi; ONE pooled `mtg --batch`, arms innermost, 18,000
+games; Wellwisher d5 b20, decks/Elves at its profile's play setting; 2HG = starting_life 30 + opponent_heads 2 in the
+manifest; every arm carries the X fix except offNF; `logs/wwelves/castorder/AB3.summary.txt`):
+
+| deck / format | arm | games | avg off | avg arm | faster | slower | net | units |
+|---|---|---|---|---|---|---|---|---|
+| Elves std | list | 2000 | 4.2160 | 4.2055 | 24 | 3 | -21 | -1.3% |
+| Elves std | listV (proposal) | 2000 | 4.2160 | 4.2045 | 24 | 1 | -23 | -0.2% |
+| Elves std | offNF (fix off) | 2000 | 4.2160 | 4.2235 | 0 | 15 | +15 | +0.3% |
+| Elves 2HG | list | 1000 | 4.5460 | 4.5300 | 18 | 2 | -16 | -0.6% |
+| Elves 2HG | listV (proposal) | 1000 | 4.5460 | 4.5320 | 15 | 1 | -14 | +1.5% |
+| Elves 2HG | offNF (fix off) | 1000 | 4.5460 | 4.5530 | 0 | 7 | +7 | +0.6% |
+| Wellwisher std | list | 2000 | 4.6175 | 4.6130 | 9 | 0 | -9 | -0.0% |
+| Wellwisher 2HG | list | 1000 | 5.0030 | 4.9980 | 6 | 1 | -5 | +0.2% |
+
+**d8 b0 on every AB3 slower game** (`logs/wwelves/castorder/AB3.d8.wins.txt`): list -- Elves 2HG 599 recovers, 349 does
+not (off 4, list 5); Elves std 1054 (3 -> 4), 1349 (4 -> 5), 1741 (3 -> 4) do not; Wellwisher 2HG 863 recovers. listV --
+349, 1349, 1741 recover (the Visionary mechanism), 1054 does not, 599 recovers.
+Earlier sample (AB2, seeds 9441001 / 9442001, the same rule before fixes 2-4; d8 b0 after them, D8E): 13 of 31 slower
+games still slower -- 12 decks/Elves (mechanisms 5 and 6) and Wellwisher 2HG 9432001+359 (mechanism 6).
+
+**Default: OFF for both decks** (byte-identical to the shipped order). decks/Elves misses the bar (4 AB3 slower games do
+not recover at d8 b0). Wellwisher Elves meets it on AB3 (both formats net better, its one slower game recovers) but has
+one known d8 b0 loss on the earlier seed set (2HG 9432001+359) -- the USER's call whether that blocks it.

@@ -123,3 +123,14 @@ measure the WHOLE list vs the shipped generic order (both decks, both formats; e
 * MTG_ELVES_SINK_LAST becomes part of the list (line 19): delete the separate lever or make the list imply it.
 * Then: AB (gen_ab.py arms off vs list), d8 b0 on every slower game (gen_d8.py), the 7 non-recovered games from AB1
   (they may change under the list), the g60 scenario, full mtg-test + scenarios, ledgers, commit, push.
+
+## SECOND PASS (2026-12-06, after the reviewed list) -- state at the end
+* The USER-reviewed list is ENCODED (kElvesUserOrder, shared data + deck mask; Marwyn first-if-paid rung; haste rung;
+  none-pays keeps the comparator); MTG_ELVES_SINK_LAST deleted (line 19). DEFAULT OFF for both decks.
+* Engine fix: MTG_HASTE_DORK_X_POTENTIAL (TurnSolver HastedHandDorkXPotential), default ON, fixture in test_elves.cpp.
+  It moves play for any deck with a board haste lord + a mana creature in hand at the X sites: smoke GT may move.
+* Numbers, mechanisms, d8 b0 results: the "second pass" section at the end of both ledgers. Scripts: gen_ab2.py (arms
+  off/list/listV/offNF), gen_d8.py (STD_BASE/HG_BASE env), d8tab.py, trace1.sh (SDB/HGB env), tdiff.py.
+* Open: mechanism 5 (Visionary line 6 -- proposal: hoist, MTG_ELVES_ORDER_VIS_FIRST) and mechanism 6 (ElvesOrderPays
+  says pays, the payer realises short; Wellwisher 2HG 9432001+359 T1/T2 choice). A faithful judge would realise the
+  order with the engine's own payer instead of the hand walk.
