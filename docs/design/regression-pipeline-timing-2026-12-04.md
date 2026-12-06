@@ -257,6 +257,22 @@ with zero changed configs or play. It took **7m57s** batch wall and
 **8m13s** tier wall. Log:
 `build/scratch/wf-song-storage-keep-queue-smoke.out`.
 
+## Worldfire Tutor/Song/Halberdier queue head, 2026-12-06
+
+The rebased Worldfire Tutor/Song/Halberdier candidate on 2026-12-06
+passed a source-matched PGO pooled `--both` gate: **723 jobs /
+200,597 games**, **20m27s** game batch and **25m39s** tier wall. The
+rebased six-source `mtg-regression-test` build took **3m51s**; no full
+unit executable was built. Smoke passed **275/275**, scenarios
+**703/703**, strict viewer replay **1,042** references, and regression
+**448/448**, with no searched play changes. The target-limited Release
+`mtg`, `mtg-analyze`, and `mtg-regression-test` build passed. Standalone
+Release smoke passed **275/275** and **703/703** scenarios in **9m17s**
+batch wall and **9m39s** tier wall. A read-only worktree audit overlapped
+the first part of smoke, so this is a scheduling observation rather than
+an isolated smoke benchmark. Logs:
+`build/scratch/wf-tutor-song-halberdier-queue-{both,release-build,smoke}.out`.
+
 ## Historical slow-machine comparison
 
 `CLAUDE.md` records a 2026-11-20 lease on the 12-thread, roughly 11 GiB

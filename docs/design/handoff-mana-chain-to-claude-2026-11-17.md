@@ -40,7 +40,21 @@ holdout **276000–280999** kept exactly the previous **45** counted
 records; **271000–275999** kept exactly the previous **47**. Both had
 zero gaps or caps and byte-identical shipped play. Reports:
 `logs/mana_oracle/codex-wf-tutor-song-halberdier-queue-holdout{1,2}-on-20261206/report.md`.
-The pooled regression gate is next.
+The queue-head source-matched PGO pooled `--both` gate passed **723 jobs /
+200,597 games** in **20m27s** batch wall and **25m39s** tier wall. Smoke
+passed **275/275**, full regression **448/448**, scenarios **703/703**,
+and strict viewer replay **1042** with zero drift or gap. No searched
+game changed. Only `mtg-regression-test` was built for the full tier;
+that rebased small-target build took **3m51s**. Log:
+`build/scratch/wf-tutor-song-halberdier-queue-both.out`. The
+target-limited Release build of `mtg`, `mtg-analyze`, and
+`mtg-regression-test` passed. Standalone `MTG_PGO=0` smoke passed
+**275/275** and scenarios **703/703** in **9m17s** batch wall and
+**9m39s** tier wall, under the 15-minute limit. The first part
+overlapped a read-only worktree audit. Log:
+`build/scratch/wf-tutor-song-halberdier-queue-smoke.out`. Next: final
+ground-truth and reference checks, queue landing, then official
+**286000–290999** Worldfire mana-clean on the landed source.
 
 **Worldfire open-continuation storage settlement candidate (2026-12-06):**
 Source commit `07fc43658` on `wip/wf-post-overmaster-20261206` adds an
