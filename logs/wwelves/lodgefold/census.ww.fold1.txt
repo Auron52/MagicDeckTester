@@ -1,0 +1,8 @@
+ACT_DROP_AUDIT  DEFECTS tapped=20385 unpaid=4431 | benign gone=0 noTap=72279 | fired=32056  <-- enumerated activations the trailing pass silently declined
+[lodge-fold] tested=131960 folded=26450 stood_down_breakpoint=19856
+DROPCOUNT 72279 Wirewood Lodge|noTap(sick/restricted)
+DROPCOUNT 20385 Wirewood Lodge|tapped(mana stole the {T})
+DROPCOUNT 2548 Wirewood Lodge|unpaid(pip stranded)
+DROPCOUNT 1797 Elvish Clancaller|unpaid(pip stranded)
+DROPCOUNT 86 Allosaurus Shepherd|unpaid(pip stranded)
+ww: played=100 avg=4.6000 digest=8790793f488eb31e ms=57441 units=1075476 cpu=53805

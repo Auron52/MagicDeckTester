@@ -1,0 +1,6 @@
+wwstd paired=1000 digest_changed=8 faster=0 slower=0 units_off=14188534 units_on=14035094 (-1.08%)
+wwhg paired=500 digest_changed=6 faster=0 slower=0 units_off=15183717 units_on=15121022 (-0.41%)
+elstd paired=1000 digest_changed=6 faster=0 slower=0 units_off=1885149 units_on=1874947 (-0.54%)
+elhg paired=500 digest_changed=4 faster=0 slower=0 units_off=2814379 units_on=2805203 (-0.33%)
+selstd paired=1000 digest_changed=17 faster=0 slower=0 units_off=3760078 units_on=3739730 (-0.54%)
+stompystd paired=200 digest_changed=0 faster=0 slower=0 units_off=751042 units_on=751042 (+0.00%)
