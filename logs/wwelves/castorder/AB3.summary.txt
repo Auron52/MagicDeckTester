@@ -1,0 +1,39 @@
+block  arm   games  avg off  avg arm faster slower   net    units       ms
+elhg   list   1000   4.5460   4.5300     18      2   -16    -0.6%    +0.8%
+   slower gi=349 off=4 list=5
+   slower gi=599 off=5 list=6
+elhg   listV  1000   4.5460   4.5320     15      1   -14    +1.5%    +1.4%
+   slower gi=599 off=5 listV=6
+elhg   offNF  1000   4.5460   4.5530      0      7    +7    +0.6%    +1.0%
+   slower gi=257 off=4 offNF=5
+   slower gi=280 off=3 offNF=4
+   slower gi=283 off=5 offNF=6
+   slower gi=335 off=4 offNF=5
+   slower gi=643 off=3 offNF=4
+   slower gi=668 off=3 offNF=4
+   slower gi=796 off=4 offNF=5
+elstd  list   2000   4.2160   4.2055     24      3   -21    -1.3%    +0.5%
+   slower gi=1054 off=3 list=4
+   slower gi=1349 off=4 list=5
+   slower gi=1741 off=3 list=4
+elstd  listV  2000   4.2160   4.2045     24      1   -23    -0.2%    +3.4%
+   slower gi=1054 off=3 listV=4
+elstd  offNF  2000   4.2160   4.2235      0     15   +15    +0.3%    +1.3%
+   slower gi=230 off=4 offNF=5
+   slower gi=384 off=3 offNF=4
+   slower gi=560 off=3 offNF=4
+   slower gi=662 off=3 offNF=4
+   slower gi=742 off=3 offNF=4
+   slower gi=968 off=3 offNF=4
+   slower gi=1002 off=3 offNF=4
+   slower gi=1095 off=3 offNF=4
+   slower gi=1110 off=3 offNF=4
+   slower gi=1150 off=3 offNF=4
+   slower gi=1235 off=4 offNF=5
+   slower gi=1280 off=3 offNF=4
+   slower gi=1283 off=5 offNF=6
+   slower gi=1643 off=3 offNF=4
+   slower gi=1668 off=3 offNF=4
+wwhg   list   1000   5.0030   4.9980      6      1    -5    +0.2%    +2.7%
+   slower gi=863 off=5 list=6
+wwstd  list   2000   4.6175   4.6130      9      0    -9    -0.0%    +1.1%
