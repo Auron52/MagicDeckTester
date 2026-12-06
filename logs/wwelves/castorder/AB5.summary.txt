@@ -1,0 +1,17 @@
+elhg   listX  1000   4.5510   4.5370     19      5   -14    -4.1%    -3.8%
+   slower gi=82 off=4 listX=5
+   slower gi=415 off=4 listX=5
+   slower gi=520 off=4 listX=5
+   slower gi=680 off=4 listX=5
+   slower gi=788 off=3 listX=4
+elhg   listVX  1000   4.5510   4.5370     18      4   -14    -1.8%    +4.0%
+   slower gi=191 off=4 listVX=5
+   slower gi=520 off=4 listVX=5
+   slower gi=680 off=4 listVX=5
+   slower gi=788 off=3 listVX=4
+elstd  listX  2000   4.2190   4.2070     27      3   -24    -2.4%    +2.5%
+   slower gi=248 off=3 listX=4
+   slower gi=1270 off=3 listX=4
+   slower gi=1568 off=4 listX=5
+elstd  listVX  2000   4.2190   4.2065     26      1   -25    +1.8%    +3.7%
+   slower gi=1270 off=3 listVX=4

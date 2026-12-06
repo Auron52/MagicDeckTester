@@ -1,0 +1,7 @@
+{ "deck": "decks/Elves/Elves.cod", "profile": "decks/Elves/Elves.profile.json",
+  "turn": 3, "on_the_play": true, "active_life": 20, "opponent_life": 19,
+  "resume_at": "main1", "lands_played_this_turn": 0,
+  "battlefield": [ { "name": "Forest" }, { "name": "Joraga Warcaller" }, { "name": "Forest" }, { "name": "Priest of Titania" } ],
+  "hand": [ "Forest", "Allosaurus Shepherd", "Elvish Clancaller", "Concordant Crossroads", "Elvish Archdruid", "Immaculate Magistrate" ],
+  "library_top": [ "Llanowar Elves" ], "library_filler": "Forest", "library_size": 30,
+  "depth": 8, "budget_ms": 0, "max_turns": 4, "expect_win_turn": 3 }
