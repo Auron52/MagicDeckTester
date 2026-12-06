@@ -89,6 +89,8 @@ faithfully and score nothing here.
 2. Imperious Perfect x Wirewood Lodge second token in one turn: the SAME deferred Lodge-target gap already documented
    on Wellwisher (ApplyUntapCreature auto-targets the highest mana yield; Perfect's is 0; one untap action, no target
    variants).
+   The Lodge target choice as a whole (attack vs re-tap, Perfect's second token, and Wellwisher's second life tap, which the
+   USER deferred to 1v1 play on 2026-12-06) is collected in `docs/design/lodge-untap-target-choice.md`.
 3. Dwynen's reach: inert -- reach only matters when blocking; the goldfish opponent never attacks.
 4. Pelt Collector's DIES half: no creature we control can die in this list (no sacrifice outlet/cost, the opponent
    never blocks or deals damage, no -1/-1, both legends -- Ezuri, Dwynen -- are singletons so no legend-rule death,
