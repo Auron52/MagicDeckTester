@@ -53398,6 +53398,38 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                                            * gamesetup::OpponentHeads() : 0;
                         if (m.mode == Action::AbilityMode::PingAll) { a.eval = a.direct_damage; }
                         a.is_noncreature = true;
+                        // Heliod's SEARCHED lifelink target (WP19d / R2-64; a duel provider's opt-in, default false =
+                        // the ranked pick, byte-identical): one variant per IDENTITY CLASS of the useful targets, the
+                        // ranked pick first, pinned through Action::sac_victim_id (the first activation's creature;
+                        // the resolver's pin read). Same-name creatures field-identical but for their card number
+                        // (LegendCopiesInterchangeable) are one class -- granting either reaches the same state up to
+                        // that number. Not a source fold: equiv_tag 0 (the variants differ by target, not source).
+                        if (m.mode == Action::AbilityMode::GrantLifelink && !HumanPlayActive()
+                            && ResolveProvider(state).SearchesLifelinkGrantTarget(state))
+                        {
+                            const std::vector<int> useful = LifelinkGrantUsefulTargets(
+                                state, state.active_player_index, src.card.m_number);
+                            std::vector<int> reps;
+                            for (int idx : useful)
+                            {
+                                bool dup = false;
+                                for (int r : reps)
+                                {
+                                    if (state.battlefield[static_cast<std::size_t>(r)].card.m_name
+                                        != state.battlefield[static_cast<std::size_t>(idx)].card.m_name) { continue; }
+                                    if (LegendCopiesInterchangeable(state, std::vector<int>{ r, idx })) { dup = true; break; }
+                                }
+                                if (!dup) { reps.push_back(idx); }
+                            }
+                            for (int r : reps)
+                            {
+                                Action v = a;
+                                v.sac_victim_id = state.battlefield[static_cast<std::size_t>(r)].card.m_number;
+                                v.equiv_tag     = 0;
+                                actions.push_back(std::move(v));
+                            }
+                            continue;
+                        }
                         if (m.mode == Action::AbilityMode::ThresholdLoot)
                         {
                             Action opponent = a;
@@ -84289,7 +84321,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             const bool tpump = a.ability_mode == Action::AbilityMode::TapTargetPump;
             const bool target_pump = a.ability_mode == Action::AbilityMode::TargetPump
                                   || a.ability_mode == Action::AbilityMode::CounterDestroyArtEnch   // Steelbane's target
-                                  || a.ability_mode == Action::AbilityMode::FadeExileCreature;      // Parallax Wave's
+                                  || a.ability_mode == Action::AbilityMode::FadeExileCreature       // Parallax Wave's
+                                  || a.ability_mode == Action::AbilityMode::GrantLifelink;          // Heliod's (duel, R2-64)
             const bool untap_land = a.ability_mode == Action::AbilityMode::UntapLand;
             const TapTargetPumpPinScope _tpump_pin((tpump || target_pump || untap_land) ? a.sac_victim_id : 0,
                                                    tpump ? a.chosen_x : 0);

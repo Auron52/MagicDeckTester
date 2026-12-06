@@ -1,7 +1,12 @@
 #pragma once
 // Creature Giving: the DUEL provider (docs/design/duel-provider.md B.1; duel-audit-round2.md WP11). It inherits
-// CreatureGivingProvider unchanged: at WP11 it overrides nothing that plays, so a duel plays exactly as under the goldfish
-// provider. This deck's duel overrides land here and in CreatureGivingDuel.cpp. Planned: WP18 (R2-54 / R2-55 War-Riders folds, DominanceOpponentBoard), WP12a (Orchard, cumulative upkeep).
+// CreatureGivingProvider and overrides only the folds and restrictions whose premise is "an opposing creature has no
+// downside" (WP18, widen-only; round-2 Q4 default, USER-owned; definitions in CreatureGivingDuel.cpp):
+//   * duel-provider.md B.2 item 3: DominanceOpponentBoard -> EqualRequired (gifted bodies arm a real opponent);
+//   * R2-54  War-Riders' age counters -> EqualRequired (each counter is one more opposing creature per upkeep);
+//   * R2-55  the Defense of the Heart free-gain put fold no longer counts Varchild's War-Riders as free;
+//   * R2-56  (Q4 default) land tutors: Forbidden Orchard FIRST, then the generic list (was Orchard only).
+// Still owed by WP12a (engine): the Orchard gift only when an Orchard is tapped; War-Riders pay vs sacrifice searched.
 #include "DuelBase.h"
 
 class CreatureGivingDuel final : public DuelBase<CreatureGivingProvider>
@@ -10,4 +15,8 @@ public:
     using DuelBase<CreatureGivingProvider>::DuelBase;
     const char* DuelName() const override;
     bool IsLockOrComboPiece(const CardDefinition& def) const override;
+    DomDir DominanceOpponentBoard() const override { return DomDir::EqualRequired; }
+    DomDir DominanceAxisDirection(DomAxis a) const override;
+    bool SacTutorFreeGainPut(const CardDefinition& d) const override;
+    std::vector<std::string> TutorCandidates(const GameState& s, int controller, const CardParams& pp) const override;
 };
