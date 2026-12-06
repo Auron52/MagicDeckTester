@@ -15,10 +15,19 @@ records and adding none, with zero gaps/caps and byte-identical
 oracle-on/off play. Adjacent holdouts **321000–325999** and
 **316000–320999** retained all **59** and **94** counted keys exactly,
 with zero gaps/caps and byte-identical play. Ground-truth logs checked
-**1629 consistent**, none stale or missing. The source-matched pooled
-smoke/full regression gate is running. Reports:
+**1629 consistent**, none stale or missing; the all-worktree reference
+safety scan passed **329** checkouts. The source-matched PGO pooled gate
+passed **734 jobs / 202,867 games**: smoke **279/279**, regression
+**455/455**, scenarios **709/709**, strict viewer **1052 refs**, and
+zero changed configs. Game batch wall was **19m45s**, tier wall
+**20m49s**; the only unit target was `mtg-regression-test` (**13s**).
+Gate log: `build/scratch/wf-double-feat-bloom-red-both.out`. Reports:
 `logs/mana_oracle/codex-wf-double-feat-bloom-red-{fit-on,holdout1,holdout2}-20261206/report.md`.
 Build log: `build/scratch/wf-double-feat-bloom-red-pgo-build.out`.
+After the holdout comparisons, the three tutor-before-Overmaster
+`flags.jsonl` baselines were losslessly gzip archived and verified,
+reclaiming about **228 MB**. The current double-Feat fit and two holdout
+flags remain plain for the next comparison.
 
 **Fresh Worldfire after tutor-before-Overmaster landing (2026-12-06):**
 Shared source `905bab2e1` plus the earlier Wellwisher Elves source

@@ -1,5 +1,15 @@
 # Rebase, build, and regression timing reference (2026-12-04)
 
+## Worldfire double Feat Bloom-red measurement, 2026-12-06
+
+The source-matched PGO pooled smoke/full regression gate passed **734
+jobs / 202,867 games** in **19m45s** game batch wall and **20m49s** tier
+wall. Smoke passed **279/279**, regression **455/455**, scenarios
+**709/709**, and strict viewer **1052** references, with zero changed
+configs. Only `mtg-regression-test` was built (**13s**), not the full
+`mtg-test`. The 329-worktree reference scan passed concurrently. Log:
+`build/scratch/wf-double-feat-bloom-red-both.out`.
+
 ## Worldfire tutor before Overmaster measurement, 2026-12-06
 
 The source-matched PGO pooled smoke/full regression gate passed **723
