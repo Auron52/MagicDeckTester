@@ -8,12 +8,14 @@ D = {"el": ("decks/Elves/Elves.cod", "decks/Elves/Elves.profile.json"),
      "ww": ("decks/Wellwisher Elves/Wellwisher Elves.cod", "decks/Wellwisher Elves/Wellwisher Elves.profile.json")}
 F = {"off": {"MTG_ELVES_CAST_ORDER": False}, "list": {"MTG_ELVES_CAST_ORDER": True},
      "listM": {"MTG_ELVES_CAST_ORDER": True, "MTG_ELVES_ENGINE_PAY": False},
-     "listV": {"MTG_ELVES_CAST_ORDER": True, "MTG_ELVES_ORDER_VIS_FIRST": True}}
+     "listV": {"MTG_ELVES_CAST_ORDER": True, "MTG_ELVES_ORDER_VIS_FIRST": True},
+     "listX": {"MTG_ELVES_CAST_ORDER": True, "MTG_ELVES_ORDER_XROADS_LATE": True},
+     "listVX": {"MTG_ELVES_CAST_ORDER": True, "MTG_ELVES_ORDER_VIS_FIRST": True, "MTG_ELVES_ORDER_XROADS_LATE": True}}
 jobs = []
 for g in sys.argv[3:]:
     blk, base, gi = g.split(":"); gi = int(gi); base = int(base); deck, prof = D[blk[:2]]
     for arm in arms:
-        if arm == "listV" and blk[:2] != "el": continue
+        if arm.startswith("listV") and blk[:2] != "el": continue
         j = {"name": f"{arm}.{blk}{base % 100000}", "deck": deck, "profile": prof, "games": 1, "seed": base + gi,
              "game_index": gi, "depth": 8, "budget_ms": 0, "ignore_play_profile": True, "flags": dict(F[arm])}
         if blk.endswith("hg"): j["starting_life"] = 30; j["opponent_heads"] = 2

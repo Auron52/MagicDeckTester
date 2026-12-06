@@ -1202,6 +1202,7 @@ enum Slot : int
     HASTE_DORK_X_POTENTIAL,   // MTG_HASTE_DORK_X_POTENTIAL  {X} sizing credits a same-plan HASTED mana creature (Concordant Crossroads; TurnSolver HastedHandDorkXPotential): its tap at the turn's largest count. A COMPLETENESS fix (Elves std 9431001+60 T3: Genesis Wave X=3 unfindable at the turn's start). DEFAULT ON; =0 -> the board's dorks only (attribution)
     ELVES_ORDER_VIS_FIRST,    // MTG_ELVES_ORDER_VIS_FIRST  MEASUREMENT VARIANT of the USER's Elves list (a PROPOSAL, not adopted): Leaf-Crowned Visionary at rank 15 (right after Concordant Crossroads, before the 1-mana Elves) instead of line 6. DEFAULT OFF
     ELVES_ENGINE_PAY,         // MTG_ELVES_ENGINE_PAY  the Elves cast order's ladder (under MTG_ELVES_CAST_ORDER) judges each candidate order by realising the line on a COPY through the engine's own apply (TurnSolver::ApplyPlan: prepay, shared payer, pay-draw pins, trailing activations, Wirewood Lodge untap) and counting the steps it drops (ElvesOrderShortfall), instead of the hand walk ElvesOrderPays, which said 'pays' where the payer fell short (Elves 2HG 9442001+50). First candidate dropping nothing, else the first with the fewest drops. ORDERING only (the search still branches over every plan). Default ON; =0 -> the hand walk, byte-identical to b60e844ba
+    ELVES_ORDER_XROADS_LATE,  // MTG_ELVES_ORDER_XROADS_LATE  MEASUREMENT VARIANT of the USER's Elves list (a PROPOSAL, not adopted): Concordant Crossroads keeps line 1 (first) only when the same line casts a mana creature that can use the haste; otherwise it goes LAST among the line's listed casts, so lands pay the Elves and a board scaled dork (Priest of Titania) taps at the grown count for the line's continuation (Elves std 9451001+1054 T3: the list's Crossroads-first taps the Priest at 3 Elves, the off order's Crossroads-last at 4, which funds Archdruid + Magistrate). Default OFF
     COUNT
 };
 
@@ -2348,6 +2349,7 @@ inline const char* Name(int slot)
         "MTG_HASTE_DORK_X_POTENTIAL",
         "MTG_ELVES_ORDER_VIS_FIRST",
         "MTG_ELVES_ENGINE_PAY",
+        "MTG_ELVES_ORDER_XROADS_LATE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

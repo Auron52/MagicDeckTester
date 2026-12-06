@@ -79896,6 +79896,15 @@ int ElvesOrderShortfall(const GameState& s, const std::vector<Action>& acts, con
         t_elves_forced = prev_forced; t_elves_forced_n = prev_n; t_elves_in_trial = prev_in;
     }
     const int shortfall = static_cast<int>(drops.size());
+    static const bool s_probe = EnvOn("MTG_ELVES_ORDER_PROBE");   // DIAGNOSTIC: what each trial dropped
+    if (s_probe)
+    {
+        std::string o, d;
+        for (int i : order) { o += acts[static_cast<std::size_t>(i)].card_name.str() + "|"; }
+        for (const std::string& x : drops) { d += x + "|"; }
+        std::fprintf(stderr, "[elves-trial] turn=%d short=%d order=%s drops=%s\n", s.turn_number, shortfall, o.c_str(),
+                     d.c_str());
+    }
     if (t_elves_short_memo.size() > (1u << 15)) { t_elves_short_memo.clear(); }
     t_elves_short_memo.emplace(key, shortfall);
     return shortfall;
@@ -80004,6 +80013,29 @@ void ElvesBaseProvider::ArrangeCastOrder(const GameState& s, const std::vector<A
     if (mem.empty()) { return; }
     std::stable_sort(mem.begin(), mem.end(), [&](int x, int y)
     { return key[static_cast<std::size_t>(x)] < key[static_cast<std::size_t>(y)]; });
+    // MTG_ELVES_ORDER_XROADS_LATE (MEASUREMENT VARIANT, DEFAULT OFF -- a PROPOSAL, not the USER's list): Concordant
+    // Crossroads stays first (line 1) only when the line also casts a mana creature that can use the haste this turn;
+    // otherwise it goes LAST among the listed casts. Crossroads first spends a land ahead of the Elves, so a board
+    // scaled dork (Priest of Titania) taps for the line at a smaller count and less mana carries into the line's
+    // continuation (Elves std 9451001+1054 T3, 2HG 9432001+290, 9442001+90 / 679, std 9431001+1290).
+    static const bool s_xl = EnvOn("MTG_ELVES_ORDER_XROADS_LATE");
+    if (heurarm::Flag(heurarm::ELVES_ORDER_XROADS_LATE, s_xl))
+    {
+        int xr = -1;
+        bool dork = false;
+        for (int i : mem)
+        {
+            const CardDefinition* d = ElvesActDef(actions[static_cast<std::size_t>(i)]);
+            if (d == nullptr) { continue; }
+            if (xr < 0 && ElvesHasteEnabler(*d)) { xr = i; }
+            else if (d->card.IsCreature() && d->tmpl == CardTemplate::ManaDork) { dork = true; }
+        }
+        if (xr >= 0 && !dork)
+        {
+            mem.erase(std::find(mem.begin(), mem.end(), xr));
+            mem.push_back(xr);
+        }
+    }
     auto assemble = [&](const std::vector<int>& m, std::vector<int>& out)
     {
         out.clear();
