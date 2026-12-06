@@ -4127,6 +4127,13 @@ bool ElvesCastOrderOn();
 // creature joining the sources as it resolves? -- and then the line's trailing activations (the non-cast actions of
 // `acts` that `order` does not place), with a Wirewood Lodge's untap burst re-tapping the largest scaled dork? -1 unknown (an action or cost the walk does not model), 0 no, 1 yes.
 int ElvesOrderPays(const GameState& s, const std::vector<Action>& acts, const std::vector<int>& order);
+// THE ENGINE PAY CHECK (MTG_ELVES_ENGINE_PAY, default ON under the cast order): the line `acts`, its casts realised in
+// `order`, applied on a COPY of `s` through the engine's own plan apply (TurnSolver::ApplyPlan: the whole-turn
+// prepay, the shared payer, the pay-draw pins, the trailing activations and the Wirewood Lodge untap) -- the number
+// of the line's steps the apply DROPS (a cast it could not pay, an activation it could not pay or whose {T} a cast's
+// payment took). Memoised per (board, line, order). Diagnostic and test use; the ladder calls it itself.
+int ElvesOrderShortfall(const GameState& s, const std::vector<Action>& acts, const std::vector<int>& order);
+bool ElvesEnginePayOn();
 // Genesis Wave's X menu capped at max(library, largest library permanent MV) -- see ElvesProvider::XCandidates.
 bool ElvesWaveXCapOn();
 // The rule itself, a free function so a unit test can drive it with an explicit phase.

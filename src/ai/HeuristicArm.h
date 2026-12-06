@@ -1199,6 +1199,7 @@ enum Slot : int
     ELVES_CAST_ORDER,         // MTG_ELVES_CAST_ORDER  the Elves cast ORDER (USER 2026-12-06: "cheap elves should go first typically ... even in that case you want to play cheapest first if you can"; BOTH Elves decks, ElvesBaseProvider::ArrangeCastOrder): Concordant Crossroads and an Elf-cast watcher (Leaf-Crowned Visionary) first, then every creature cast CHEAPEST FIRST by the cast's own cost (a kicked sink at its kicked cost); a card the deck's explicit list (ElvesExplicitOrder) names takes the list's rank. A payable-order LADDER keeps the line castable: with haste live (Crossroads on the battlefield or cast first) the k cheapest scaled mana dorks move ahead of the other creatures when cheapest-first cannot pay (ElvesOrderPays) and that order can; then the watcher un-hoisted; then the comparator order. Replaces the retired MTG_WWELVES_FEEDER_CHEAP_FIRST (feeders only, Wellwisher only). =0 -> the comparator order (generic tiers, plan order)
     HASTE_DORK_X_POTENTIAL,   // MTG_HASTE_DORK_X_POTENTIAL  {X} sizing credits a same-plan HASTED mana creature (Concordant Crossroads; TurnSolver HastedHandDorkXPotential): its tap at the turn's largest count. A COMPLETENESS fix (Elves std 9431001+60 T3: Genesis Wave X=3 unfindable at the turn's start). DEFAULT ON; =0 -> the board's dorks only (attribution)
     ELVES_ORDER_VIS_FIRST,    // MTG_ELVES_ORDER_VIS_FIRST  MEASUREMENT VARIANT of the USER's Elves list (a PROPOSAL, not adopted): Leaf-Crowned Visionary at rank 15 (right after Concordant Crossroads, before the 1-mana Elves) instead of line 6. DEFAULT OFF
+    ELVES_ENGINE_PAY,         // MTG_ELVES_ENGINE_PAY  the Elves cast order's ladder (under MTG_ELVES_CAST_ORDER) judges each candidate order by realising the line on a COPY through the engine's own apply (TurnSolver::ApplyPlan: prepay, shared payer, pay-draw pins, trailing activations, Wirewood Lodge untap) and counting the steps it drops (ElvesOrderShortfall), instead of the hand walk ElvesOrderPays, which said 'pays' where the payer fell short (Elves 2HG 9442001+50). First candidate dropping nothing, else the first with the fewest drops. ORDERING only (the search still branches over every plan). Default ON; =0 -> the hand walk, byte-identical to b60e844ba
     COUNT
 };
 
@@ -2342,6 +2343,7 @@ inline const char* Name(int slot)
         "MTG_ELVES_CAST_ORDER",
         "MTG_HASTE_DORK_X_POTENTIAL",
         "MTG_ELVES_ORDER_VIS_FIRST",
+        "MTG_ELVES_ENGINE_PAY",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
