@@ -1,3 +1,19 @@
+# Duel FoV: forecast Cyclone player root cause (2026-12-06 ~00:30 UTC, agent 5)
+
+Worktree `.claude/worktrees/duel-fov`, branch `wip/duel-fov` (own branch; NEVER phase-1-2-deck-analyzer).
+Scratch `build/scratch/duel-fov/w11` (e104 with MTG_FOV_DUMP=1 MTG_FOV_DUMP_LOG=1).
+
+## Done
+* Audit section 9: the forecast X holds Street Wraith on turn 5 as a SETUP (Brainsurge puts Curator on top; it chains
+  Curator + Wraith on turn 6, which the 2-turn forecast never reaches); the leaf (DefenderLeaf) is board-only; and in
+  every cast candidate EE's single-shuffle forecast draws Oblivion Ring and removes the Cyclone anyway. Checks 1-3
+  (hand, cycle offered, replacement in copies) are negative. No forecast defect, no play change.
+* New diagnostic MTG_FOV_DUMP_LOG=1 (log only; DuelRunner.cpp FovForecast).
+
+## Remaining (USER decisions, audit 9): end the forecast on X's turn; K determinisations. No running jobs.
+
+---
+
 # Duel FoV race ties + forecast length: handoff (2026-12-05 ~23:15 UTC, agent 4)
 
 Worktree `.claude/worktrees/duel-fov`, branch `wip/duel-fov` (own branch: push directly; NEVER phase-1-2-deck-analyzer).

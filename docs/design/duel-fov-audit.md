@@ -419,5 +419,60 @@ section 7's digests 6/6; goldfish 5d33f0fcbd81094b, units 1567080 (= base). Comp
   determinisations (the same K seeds for every candidate) and comparing on the worst one, or on a per-key aggregate,
   would price that; it costs K x the window CPU. A design choice for the USER.
 * **Also open:** inside the forecast the opponent, holding Street Wraith with the Cyclone out, does not cycle in its
-  one turn at 1, 20 or 100 virtual ms per decision (the real turn, after drawing a second Street Wraith, did). That is
-  the opponent engine's own goldfish choice, outside the scorer; not investigated further here.
+  one turn. Root-caused in section 9: a correct setup play for a turn the 2-turn forecast does not reach.
+
+## 9. Why the forecast's Cyclone player "never cycles" (root cause; no forecast defect)
+
+Branch wip/duel-fov. Question from 8.5: inside e104's window forecast the Unpredictable Cyclone player (X) holds
+Street Wraith with the Cyclone on the battlefield and never cycles, so killing the Cyclone scores no better than
+killing two Steam Vents. USER: *"You wouldn't think deciding on Cyclone as the target would need more than a 2 turn
+lookahead."* New diagnostic `MTG_FOV_DUMP_LOG=1` (log only; X's forecast logger keeps its action lines and each X ply
+prints them; `FovForecast`, DuelRunner.cpp). Run: `build/scratch/duel-fov/w11/log1` (e104 alone, lane, 2 slots).
+
+**The four checks.**
+1. *Does the forecast X hold cyclers, and should it?* Yes, and correctly. `Determinise` (DuelChannel.cpp:565, called
+   at :697 / :761) redraws X's hidden hand from its hand + library: the real hand at the window was Ulamog + Street
+   Wraith, the redrawn one Street Wraith + Island. Two Wraiths were still in the hidden pool, so a Wraith is a normal
+   draw.
+2. *Is cycling offered in the forecast's search?* Yes. In the cast candidates whose forecast leaves no Cyclone (EE
+   destroys it, or O-Rings it in its forecast turn), the same X turn 5 cycles Street Wraith normally (4 lines
+   `T5 MAIN_1 DISCARD Street Wraith` -> `DRAW Curator of Mysteries`). The searched cycle seeds
+   (`CycloneProvider::SearchedCycleSources`, DecisionProviders.cpp:40953) have no duel or forecast gate, and the
+   state copy keeps X's provider (`GameState::m_provider`).
+3. *Is the Cyclone's replacement applied in a copy?* Yes. The 3-turn dump (`w9d/t3dump`, section 8.4) shows the pass
+   forecast's X on its turn 6 cycling through the Cyclone: life 17 -> 15 (Wraith), Curator of Mysteries and Ulamog,
+   the Ceaseless Hunger on the battlefield.
+4. *Is the end condition or the leaf blind to the payoff?* **Yes: this is the cause.**
+
+**What X does on its forecast turn 5 (pass candidate, the only one that keeps the Cyclone into X's turn):** draw
+Brainsurge, play Island, cast Brainsurge (all three lands tapped), draw 4, **put back Curator of Mysteries on top**
+(Toxic Deluge under it), hold Street Wraith. Cycling the lone Wraith now would walk to the Curator on top (one 4/4).
+Holding it draws the Curator next turn and cycles BOTH (the Curator for {U}, the Wraith for 2 life) into two walks;
+X's depth-6 search on its known (determinised) library sees that line, and the 3-turn forecast plays it (Curator +
+Ulamog on turn 6). The real game shows the same habit: at its real turn 4 X cast the Cyclone holding one Wraith and
+did not cycle; on turn 5, with a second Wraith drawn, it chained Curator then Emrakul. So X's hold is the deck's
+correct setup play, not a missing capability.
+
+**Why the scorer cannot see it.** The window forecast is x0 (rest of X's turn), y1, x1, y2 at `fov_window_turns` 2
+(DuelRunner.cpp:994, loop :1077, stop :1094): it ends after EE's second turn, one turn BEFORE X's go-off. The leaf
+(`DefenderLeaf`, DuelChannel.cpp:279, read at DuelRunner.cpp:1118) prices the race from creatures on the battlefield
+only (DuelChannel.cpp:310): a Cyclone with cyclers in hand and a Curator on top is clock 1000, the same as two Steam
+Vents.
+
+**Why a longer horizon alone still does not pick the Cyclone in e104.** EE's forecast library is ONE shuffle
+(DuelRunner.cpp:1064). In it EE draws Oblivion Ring for its forecast turn y1; in every cast candidate EE's y1 casts it
+on the Cyclone (y1 battlefield shows Oblivion Ring, X's x1 board has no Cyclone), so the Cyclone is gone in every cast
+line and all casts tie; the pass forecast spends y1 hard-casting the second Force on Steam Vents x2 and leaves the
+Cyclone. The real EE drew Utopia Sprawl, not the Ring. So "Cyclone kill > land kill" needs BOTH (a) a forecast that
+reaches X's turn after EE's last turn and (b) more than one determinisation of EE's draws (the 8.5 open item): with (a)
+alone, pass loses to every cast and the casts still tie on the Ring (Steam Vents x2 first in canonical order: the
+3-turn arm's B r6 in 8.4).
+
+**No correctness fix was made**: the forecast plays X's engine faithfully; the blindness is the window's design
+(horizon length, single determinisation, board-only leaf). Options, for the USER (none adopted, nothing measured yet):
+* **End on the threat's turn**: after Y's last forecast turn, play X's next turn too, and read the leaf after it (one
+  more X ply per forecast, ~+25-50% window CPU at 2 turns since X's turns are the dear ones: x=2760 ms vs y=610 ms of
+  e104's 3371 ms window). Sound (no card knowledge); it shows a combo deck's go-off.
+* **K determinisations** of EE's library (and X's hidden hand), the same K seeds for every candidate, compared on the
+  worst or on a per-key aggregate: K x the window CPU. Needed for e104 because of the Ring.
+* A leaf term for a latent combo (replacer + cyclers) would be a card-specific heuristic; not proposed.

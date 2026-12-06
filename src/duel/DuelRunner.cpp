@@ -1001,7 +1001,18 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast)
     PublicView xv, yv;
     std::optional<AIEngine> xai, yai;
     std::optional<GameEngine> xe, ye;
-    GameLogger xlg{ /*digest_only=*/true }, ylg{ /*digest_only=*/true };
+    // MTG_FOV_DUMP_LOG=1 (diagnostic, log only): X's forecast plies keep a full log; each X ply's actions print.
+    static const bool s_dump_log = EnvOn("MTG_FOV_DUMP_LOG");
+    GameLogger xlg{ /*digest_only=*/!s_dump_log }, ylg{ /*digest_only=*/true };
+    std::size_t x_lines = 0;
+    auto x_log = [&](const char* tag)
+    {
+        if (!s_dump_log) { return; }
+        const std::vector<std::string> l = xlg.ActionLines();
+        for (std::size_t i = x_lines; i < l.size(); ++i)
+        { std::fprintf(stderr, "[fov-log] gi=%d %s %s %s\n", r.gi, cast ? "cast" : "pass", tag, l[i].c_str()); }
+        x_lines = l.size();
+    };
     Capture xcap, ycap;
     int y_lost = 0, won = 0;
     bool stop = false;
@@ -1039,6 +1050,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast)
         xv = Snapshot(xs);
         x_after(0);
         if (s_dump) { FovDump(r, cast ? "cast x0" : "pass x0", xs, 0); }
+        x_log("x0");
         xcpu += ThisThreadCpuUs() - c0;
     });
     fy.Run([&]
@@ -1092,6 +1104,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast)
             xv = Snapshot(xs);
             x_after(2 * k + 2);
             if (s_dump) { FovDump(r, k == 0 ? "x1" : k == 1 ? "x2" : "x3+", xs, 0); }
+            x_log(k == 0 ? "x1" : "x2+");
             xcpu += ThisThreadCpuUs() - c0;
         });
         if (stop) { break; }
