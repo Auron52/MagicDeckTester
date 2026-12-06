@@ -2336,6 +2336,17 @@
     "toughness": null,
     "type_line": "Land"
   },
+  "Dwynen, Gilt-Leaf Daen": {
+    "cmc": 4.0,
+    "keywords": [
+      "Reach"
+    ],
+    "mana_cost": "{2}{G}{G}",
+    "oracle_text": "Reach (This creature can block creatures with flying.)\nOther Elf creatures you control get +1/+1.\nWhenever Dwynen attacks, you gain 1 life for each attacking Elf you control.",
+    "power": "3",
+    "toughness": "4",
+    "type_line": "Legendary Creature — Elf Warrior"
+  },
   "Eidolon of the Great Revel": {
     "cmc": 2.0,
     "keywords": [],
@@ -4236,6 +4247,15 @@
     "power": "2",
     "toughness": "2",
     "type_line": "Creature — Elf Shaman"
+  },
+  "Imperious Perfect": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{G}",
+    "oracle_text": "Other Elves you control get +1/+1.\n{G}, {T}: Create a 1/1 green Elf Warrior creature token.",
+    "power": "2",
+    "toughness": "2",
+    "type_line": "Creature — Elf Warrior"
   },
   "Impolite Entrance": {
     "cmc": 1.0,
@@ -6268,6 +6288,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Land"
+  },
+  "Pelt Collector": {
+    "cmc": 1.0,
+    "keywords": [],
+    "mana_cost": "{G}",
+    "oracle_text": "Whenever another creature you control enters or dies, if that creature's power is greater than this creature's, put a +1/+1 counter on this creature.\nAs long as this creature has three or more +1/+1 counters on it, it has trample.",
+    "power": "1",
+    "toughness": "1",
+    "type_line": "Creature — Elf Warrior"
   },
   "Peregrine Drake": {
     "cmc": 5.0,

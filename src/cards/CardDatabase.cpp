@@ -1556,6 +1556,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.attack_draw_cards = params.value("attack_draw_cards", 0);
     p.attack_untap_snow_permanents = params.value("attack_untap_snow_permanents", false);
     p.attack_trigger_lifegain = params.value("attack_trigger_lifegain", 0);
+    p.attack_lifegain_per_attacking_subtype = params.value("attack_lifegain_per_attacking_subtype", std::string());
     p.attack_team_pump_per_life_gained =
         params.value("attack_team_pump_per_life_gained", false);
     p.attack_trigger_damage_any = params.value("attack_trigger_damage_any", 0);
@@ -2236,6 +2237,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.lifegain_self_counters_that_many    = params.value("lifegain_self_counters_that_many", false);
     p.counter_threshold_flying_vigilance  = params.value("counter_threshold_flying_vigilance", 0);
     p.counter_threshold_indestructible    = params.value("counter_threshold_indestructible", 0);
+    p.counter_threshold_trample           = params.value("counter_threshold_trample", 0);
     p.lifegain_each_own_creature_counters = params.value("lifegain_each_own_creature_counters", 0);
     p.lifegain_each_own_creature_counters_that_many =
         params.value("lifegain_each_own_creature_counters_that_many", false);
@@ -2780,6 +2782,8 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.own_creature_enters_self_counters =
         params.value("own_creature_enters_self_counters", 0);
     p.evolve = params.value("evolve", false);
+    p.own_creature_enters_greater_power_self_counters =
+        params.value("own_creature_enters_greater_power_self_counters", 0);
     p.counter_put_creates_squirrel = params.value("counter_put_creates_squirrel", false);
     p.own_creature_enters_self_temp_power =
         params.value("own_creature_enters_self_temp_power", 0);   // Mausoleum Wanderer

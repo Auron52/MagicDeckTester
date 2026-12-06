@@ -6507,6 +6507,88 @@
    }
   },
   {
+   "name": "Imperious Perfect",
+   "mana_cost": "{2}{G}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Elf",
+    "Warrior"
+   ],
+   "keywords": [],
+   "power": 2,
+   "toughness": 2,
+   "oracle_text": "Other Elves you control get +1/+1.\n{G}, {T}: Create a 1/1 green Elf Warrior creature token. [LORD: lord_effect + subtypes_affected [Elf] +1/+1, lord_excludes_self (\"other\"), read by ComputeLordBonus -- every Elf we control, tokens included (\"Elves you control\" vs \"Elf creatures you control\" is inert: no noncreature Elf exists in this pool). TOKEN: the tap_token family (Sliver Hive / Lord of Lineage; Action::Kind::TapForTokenPay, viewer verb taptoken=Imperious Perfect): tap_token_cost {G} + its {T}, a 1/1 GREEN Elf Warrior (tap_token_color G, tap_token_subtypes [Elf, Warrior]) entering through CreateToken's full enter cascade, so it is an Elf for every lord, Priest of Titania / Elvish Archdruid's count, Wellwisher's count and Marwyn's / Pelt Collector's watchers, and it enters summoning-sick. ONE legality predicate, TapTokenSourceLive (untapped, CanTapNow: summoning sickness applies, CR 302.6), read by the enumeration and re-checked at both apply sites; the {T} is paid before the {G}, so Perfect never pays for itself. A SEARCHED action in every main phase (no greedy sink: the post-cast sinks were deleted 2026-09-30), never auto-picked; human play offers it as a board activation. 'Activate only as a sorcery' does not apply (none printed): the INSTANT-SPEED window is not modelled -- the opponent's end step is the classic use (Perfect untaps in our untap step and the token is no longer sick). PARTIAL, PROVISIONAL (USER sign-off owed): no opponent-turn / end-step activation window. WHY inert: the main-phase activation WEAKLY DOMINATES the end-step one against a passive opponent -- the same Perfect (it must be untapped either way, so it did not attack), the same untapped lands as mana (nothing untaps between our main and the opponent's end step), and the token exists earlier (an Elf for this turn's Priest / Archdruid counts and lords) and is still able to attack on our next turn either way; a {G} the combat converter (Ezuri) would have spent is priced by the search, which weighs activating against it. Wirewood Lodge untapping a tapped Perfect for a second token in one turn is the same DEFERRED Lodge-target gap documented on Wellwisher (ApplyUntapCreature auto-targets the highest mana yield; Perfect's is 0).]",
+   "template": "lord_effect",
+   "parameters": {
+    "subtypes_affected": [
+     "Elf"
+    ],
+    "power_bonus": 1,
+    "tough_bonus": 1,
+    "lord_excludes_self": true,
+    "tap_token_cost": "{G}",
+    "tap_token_power": 1,
+    "tap_token_toughness": 1,
+    "tap_token_subtypes": [
+     "Elf",
+     "Warrior"
+    ],
+    "tap_token_color": "G"
+   }
+  },
+  {
+   "name": "Dwynen, Gilt-Leaf Daen",
+   "mana_cost": "{2}{G}{G}",
+   "types": [
+    "Creature"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [
+    "Elf",
+    "Warrior"
+   ],
+   "keywords": [
+    "Reach"
+   ],
+   "power": 3,
+   "toughness": 4,
+   "oracle_text": "Reach (This creature can block creatures with flying.)\nOther Elf creatures you control get +1/+1.\nWhenever Dwynen attacks, you gain 1 life for each attacking Elf you control. [LORD: lord_effect + subtypes_affected [Elf] +1/+1, lord_excludes_self, read by ComputeLordBonus (tokens included). ATTACK TRIGGER: attack_lifegain_per_attacking_subtype \"Elf\" -- applied at declare-attackers in BOTH worlds by the shared ApplyAttackLifegainTeamPump (its first pass, before any 'X = life gained this turn' reader), once per attacking Dwynen; the count is read at resolution over EVERY attacking Elf we control, Dwynen included; ONE GainLife per trigger (one life-gain event, CR 119.10), so every 'whenever you gain life' watcher fires. Faithful, though in the Wellwisher Elves list NOTHING reads life, so the gain scores nothing in a goldfish (it is still applied). Legendary: the legend rule applies (the list runs one). Reach is kept as a keyword tag; it is INERT (PROVISIONAL, USER sign-off owed) -- WHY: reach only matters when blocking, and the passive goldfish opponent never attacks, so we never block.]",
+   "template": "lord_effect",
+   "parameters": {
+    "subtypes_affected": [
+     "Elf"
+    ],
+    "power_bonus": 1,
+    "tough_bonus": 1,
+    "lord_excludes_self": true,
+    "attack_lifegain_per_attacking_subtype": "Elf"
+   }
+  },
+  {
+   "name": "Pelt Collector",
+   "mana_cost": "{G}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Elf",
+    "Warrior"
+   ],
+   "keywords": [],
+   "power": 1,
+   "toughness": 1,
+   "oracle_text": "Whenever another creature you control enters or dies, if that creature's power is greater than this creature's, put a +1/+1 counter on this creature.\nAs long as this creature has three or more +1/+1 counters on it, it has trample. [ENTERS: own_creature_enters_greater_power_self_counters 1 -- fired from FireCreatureEnterWatchers in BOTH worlds for every OTHER creature we control that enters (cast, token, Genesis Wave put, Clancaller put); intervening-if (CR 603.4) on LIVE power (EffectivePower + lords + CDA, the evolve read) -- POWER ONLY, strictly greater -- checked as the watcher fires (in this inline cascade, also its resolution); one +1/+1 counter through AddPlusCounters. Deliberately NOT evolve (evolve also compares toughness, and it is a Treefolk routing term). TRAMPLE: counter_threshold_trample 3 -- toggled at the counter chokepoints by RefreshCounterThresholdKeywords (the Voice of the Blessed shape); modelled, but inert (nothing blocks). PARTIAL, PROVISIONAL (USER sign-off owed): the DIES half ('or dies') is not modelled. WHY inert in the list that runs it (Wellwisher Elves): no creature we control can die there -- no sacrifice outlet or sacrifice cost, the passive opponent never blocks or deals damage, no -1/-1 or toughness-lowering effect, and both legends (Ezuri, Dwynen) are singletons, so neither a cast nor a Genesis Wave put can meet the legend rule; Allosaurus Shepherd's base 5/5 ends at cleanup without lowering any toughness below the printed one. Modelling it needs the dying permanent's last-known POWER (lords and until-EOT pumps included) at every death site, which OnCreatureDies does not receive today (only the card and its counter counts).]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "own_creature_enters_greater_power_self_counters": 1,
+    "counter_threshold_trample": 3
+   }
+  },
+  {
    "name": "Galadhrim Brigade",
    "mana_cost": "{2}{G}",
    "types": [

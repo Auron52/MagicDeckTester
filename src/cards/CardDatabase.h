@@ -198,6 +198,16 @@ struct CardParams
     // accepted Craterhoof collapse). No choice anywhere on the card -> no viewer decision.
     int  attack_trigger_lifegain          = 0;
     bool attack_team_pump_per_life_gained = false;
+    // Dwynen, Gilt-Leaf Daen (Wellwisher Elves, 2026-12-06): "Whenever Dwynen attacks, you gain 1 life for
+    // each attacking <subtype> you control." Self-only attack trigger, once per attacking COPY (declared
+    // attackers, CR 508.4), the count read AT RESOLUTION over every attacking creature we control with the
+    // subtype -- Dwynen itself included (it is an attacking Elf). ONE GainLife per trigger (one life-gain
+    // EVENT, CR 119.10). Applied in ApplyAttackLifegainTeamPump's first pass, BEFORE any Bogbeast-type
+    // "X = life gained this turn" read (CR 603.3b: the controller orders simultaneous attack triggers, and
+    // gain-first is weakly dominant), in BOTH worlds; projected by CountAttackLifegainTeamPump. A term of the
+    // SL_SECOND_MAIN reason in DeckUsesSecondMain beside attack_trigger_lifegain (life gained in combat).
+    // Empty = inert.
+    std::string attack_lifegain_per_attacking_subtype;
 
     // Inferno Titan: "Whenever this creature enters OR ATTACKS, it deals 3 damage divided as you
     // choose among one, two, or three targets." The ENTERS half is etb_damage_any; this is the
@@ -2715,6 +2725,12 @@ struct CardParams
     //                                          all read the live keyword. 0 = no such clause.
     int  counter_threshold_flying_vigilance  = 0;
     int  counter_threshold_indestructible    = 0;
+    //   counter_threshold_trample           -- same shape, trample at N (Pelt Collector: "As long as this
+    //                                          creature has three or more +1/+1 counters on it, it has
+    //                                          trample"). Toggled by RefreshCounterThresholdKeywords like the
+    //                                          two above. Inert in a goldfish (nothing blocks), modelled so the
+    //                                          board and the viewer read the live keyword. 0 = no such clause.
+    int  counter_threshold_trample           = 0;
     int  lifegain_each_own_creature_counters = 0;
     //   lifegain_each_own_creature_counters_that_many
     //                                       -- the AMOUNT form of the int above: a counter for
@@ -4515,6 +4531,17 @@ struct CardParams
     // Scurry Oak: evolve checks the entering creature's live power/toughness against this
     // creature at trigger and resolution, then puts one +1/+1 counter on itself.
     bool evolve = false;
+    // Pelt Collector (Wellwisher Elves, 2026-12-06): "Whenever another creature you control enters
+    // [or dies], if that creature's power is greater than this creature's, put a +1/+1 counter on this
+    // creature." The ENTERS half: N +1/+1 counters on THIS permanent when ANOTHER creature we control
+    // enters whose LIVE power (EffectivePower + lords + CDA, the evolve read) is strictly greater than
+    // this one's live power -- POWER ONLY (evolve also fires on toughness, so it is deliberately not
+    // reused; evolve is also a `treefolk` routing term). An intervening-if (CR 603.4) checked as the
+    // watcher fires, which in this inline cascade is also resolution. Fired from FireCreatureEnterWatchers
+    // (both worlds); a DefHasCreatureEnterWatcher term. Counters go through AddPlusCounters (merge +
+    // Doubling Season + RefreshCounterThresholdKeywords). 0 = inert. The DIES half is not a param (see the
+    // card's bracket note: no death route exists in the list that runs it).
+    int  own_creature_enters_greater_power_self_counters = 0;
     // One optional Squirrel token per event that puts one or more +1/+1 counters on this creature.
     bool counter_put_creates_squirrel = false;
     // Mausoleum Wanderer: "Whenever another <enters_watch_subtypes> you control enters, this creature
@@ -6322,6 +6349,7 @@ inline bool DefHasCreatureEnterWatcher(const CardParams& p)
         || p.own_creature_enters_lifegain_toughness
         || p.own_creature_enters_self_counters > 0
         || p.evolve
+        || p.own_creature_enters_greater_power_self_counters > 0   // Pelt Collector (2026-12-06)
         || p.own_creature_enters_self_temp_power > 0     // Mausoleum Wanderer (2026-11-13)
         || p.own_creature_enters_self_temp_tough > 0
         || p.other_nontoken_enters_counter_haste > 0
