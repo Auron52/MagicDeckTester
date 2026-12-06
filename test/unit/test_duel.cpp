@@ -696,7 +696,7 @@ TEST_CASE("Duel response: the Wave exiles an unblockable lethal-ish attacker, an
     REQUIRE(w1.exile.size() == 1);
     CHECK(w1.exile[0] == 1);
     CHECK(w1.subsets == 2);
-    CHECK(duel::t_leaf_wave_left == 0);   // restored
+    CHECK(duel::t_leaf_waves == nullptr);   // restored
 
     // A wall that survives the 5/5: blocking costs nothing, so the counter is kept.
     GameState c = Fresh(), d = Fresh();
@@ -724,7 +724,7 @@ TEST_CASE("Duel response: the Wave exiles an unblockable lethal-ish attacker, an
     CHECK(decl == 1);
 }
 
-TEST_CASE("Duel response: the Wave counter price leaves DefenderLeaf unchanged at 0 and removes the biggest attackers")
+TEST_CASE("Duel response (WP14a): a Wave exile comes back -- at the next turn when the Wave is spent, later with counters")
 {
     EnsureCardsLoaded();
     GameState a = Fresh(), b = Fresh();
@@ -732,15 +732,76 @@ TEST_CASE("Duel response: the Wave counter price leaves DefenderLeaf unchanged a
     Body(a, "Bear", 2, 2, 2);
     b.players[0].life = 10;
     duel::Project(a, duel::Snapshot(b));
-    const duel::LeafScore l0 = duel::DefenderLeaf(a);
-    duel::t_leaf_wave_left = 1;
-    const duel::LeafScore l1 = duel::DefenderLeaf(a);
-    duel::t_leaf_wave_left = 0;
-    const duel::LeafScore l0b = duel::DefenderLeaf(a);
-    CHECK(!(l0 < l0b));
-    CHECK(!(l0b < l0));
-    CHECK(l0 < l1);                 // the 5/5 priced out: their clock is slower, their board smaller
-    CHECK(l1.board == l0.board + 10);
+    const duel::LeafScore both = duel::DefenderLeaf(a);   // the 5/5 and the 2/2 attack from next turn
+    GameState x = a;
+    const duel::LeafReturn big = duel::ReturnStatsOf(x.battlefield[static_cast<std::size_t>(Find(x, 1))], x);
+    CHECK(big.pow == 5);
+    CHECK(big.tough == 5);
+    x.battlefield.erase(x.battlefield.begin() + Find(x, 1));
+    const duel::LeafScore gone = duel::DefenderLeaf(x);   // the old model: the exile is permanent
+    CHECK(both < gone);
+    std::vector<duel::LeafWave> w{ duel::LeafWave{ 0, { big } } };
+    duel::t_leaf_waves = &w;
+    const duel::LeafScore spent = duel::DefenderLeaf(x);   // 0 counters: sacrificed at our upkeep, back next turn
+    w[0].left = 3;
+    const duel::LeafScore held = duel::DefenderLeaf(x);    // 3 counters: back for their 4th turn from now
+    duel::t_leaf_waves = nullptr;
+    CHECK(spent.tier == both.tier);
+    CHECK(spent.clock == both.clock);
+    CHECK(spent.board == both.board);
+    CHECK(spent < gone);
+    CHECK(spent < held);
+    CHECK(held.clock < 1000);
+    // An empty Wave list is the plain leaf.
+    std::vector<duel::LeafWave> none;
+    duel::t_leaf_waves = &none;
+    const duel::LeafScore plain = duel::DefenderLeaf(a);
+    duel::t_leaf_waves = nullptr;
+    CHECK(!(plain < both));
+    CHECK(!(both < plain));
+}
+
+TEST_CASE("Duel response (WP14a): the search does not count a drained Wave's exiles as gone for good")
+{
+    EnsureCardsLoaded();
+    // Two 4/4s, life 9, one Wave with 2 counters, nothing to block with. Exiling both (0 counters left) saves 8 now,
+    // but both are back next turn: 9 -> 1 -> dead at their 2nd turn. Exiling one keeps a counter: 9-4 = 5 now, the
+    // exiled one back at their 3rd turn -- 5-4 = 1, then dead at their 2nd turn too; ties go to life (both = 9).
+    GameState a = Fresh(), b = Fresh();
+    Body(a, "Ogre", 1, 4, 4);
+    Body(a, "Ogre", 2, 4, 4);
+    b.players[0].life = 9;
+    duel::Project(a, duel::Snapshot(b));
+    std::vector<int> atk{ Find(a, 1), Find(a, 2) };
+    std::vector<duel::LeafWave> w{ duel::LeafWave{ 2, {} } };
+    duel::WaveChoice c = duel::SearchWaveBlocks(a, atk, 0, 2, 2, true, nullptr, true, &w);
+    CHECK(c.exile.size() == 2);
+    CHECK(duel::t_leaf_waves == nullptr);
+    // The same Wave already holding a 6/6 from an earlier turn: draining it brings the 6/6 back too, so it keeps the
+    // counters it needs (life 9: all three back next turn is 14 a turn).
+    GameState e = a;
+    std::vector<duel::LeafWave> w2{ duel::LeafWave{ 2, { duel::LeafReturn{ 6, 6, false, false } } } };
+    duel::WaveChoice c2 = duel::SearchWaveBlocks(e, atk, 0, 2, 2, true, nullptr, true, &w2);
+    CHECK(c2.exile.size() == 1);
+}
+
+TEST_CASE("Duel response (WP14a): LeafWavesOf reads each Wave's linked exiles")
+{
+    EnsureCardsLoaded();
+    GameState a = Fresh(), b = Fresh();
+    WaveD(a, 9, 1);
+    Body(b, "Giant", 1, 6, 6);
+    duel::Project(a, duel::Snapshot(b));
+    const int gi = Find(a, duel::kProjBase + 1);
+    REQUIRE(gi >= 0);
+    duel::ParkLinked(a, 9, a.battlefield[static_cast<std::size_t>(gi)].card);
+    a.battlefield.erase(a.battlefield.begin() + gi);
+    const std::vector<duel::LeafWave> lw = duel::LeafWavesOf(a, { { 9, 1 }, { 77, 0 } });
+    REQUIRE(lw.size() == 2);
+    CHECK(lw[0].left == 1);
+    REQUIRE(lw[0].held.size() == 1);
+    CHECK(lw[0].held[0].pow == 6);
+    CHECK(lw[1].held.empty());
 }
 
 TEST_CASE("Duel response: in our lookahead the Wave saves us from a lethal attacker and spends a counter")
@@ -764,6 +825,11 @@ TEST_CASE("Duel response: in our lookahead the Wave saves us from a lethal attac
     CHECK(Find(a, duel::kProjBase + 1) < 0);
     CHECK(a.battlefield[static_cast<std::size_t>(Find(a, 9))].fade_counters == 1);
     CHECK(duel::t_lookahead.wave_used == 1);
+    // WP14a: the exiled Giant is parked in our exile linked to the Wave (it returns when the Wave leaves), not gone.
+    bool parked = false;
+    for (const Card& c : a.exile)
+    { parked = parked || (c.m_number == duel::kProjBase + 1 && CardIsExileUntilLeaves(c) && ExileUntilLeavesSource(c) == 9); }
+    CHECK(parked);
     duel::t_lookahead = duel::LookaheadCfg{};
 }
 

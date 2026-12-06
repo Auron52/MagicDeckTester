@@ -249,6 +249,8 @@ struct Job
         bool             a_develop_alt = true, b_develop_alt = true;   // "develop_alt" / "a_" / "b_" (default on)
         bool             a_pitch_res = false, b_pitch_res = false;     // "pitch_res" / "a_" / "b_" (default off)
         int              a_fetch = 0, b_fetch = 0;   // "fetch" / "a_" / "b_": "searched" | "top1" | "basic"
+        int              a_ee_tutor = 0, b_ee_tutor = 0;   // "ee_tutor" / "a_" / "b_": "off" | "after" | "ahead" (WP14a)
+        bool             a_ee_cast = false, b_ee_cast = false;   // "ee_cast" / "a_" / "b_": "generic" | "draft" (WP14a)
         int              a_turn_budget_ms = -1, b_turn_budget_ms = -1;   // "a_turn_budget_ms" / "b_" (diagnostic; -1 = off)
     };
     std::optional<DuelSpec> duel;
@@ -1250,6 +1252,20 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
             ds.a_fetch = fetch_mode(dj.value("a_fetch", all));
             ds.b_fetch = fetch_mode(dj.value("b_fetch", all));
         }
+        {
+            auto ee_tutor = [&](const std::string& v)
+            {
+                if (v == "off")   { return 0; }
+                if (v == "after") { return 1; }
+                if (v == "ahead") { return 2; }
+                throw std::runtime_error("manifest job \"" + j.name + "\": duel ee_tutor must be off / after / ahead, not \""
+                                         + v + "\"");
+            };
+            const std::string all = dj.value("ee_tutor", std::string("off"));
+            ds.a_ee_tutor = ee_tutor(dj.value("a_ee_tutor", all));
+            ds.b_ee_tutor = ee_tutor(dj.value("b_ee_tutor", all));
+        }
+        two("ee_cast", "draft", "generic", "generic", ds.a_ee_cast, ds.b_ee_cast);
         ds.a_turn_budget_ms = dj.value("a_turn_budget_ms", -1);
         ds.b_turn_budget_ms = dj.value("b_turn_budget_ms", -1);
         ds.develop_turns = dj.value("develop_turns", 3);
@@ -2838,6 +2854,8 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.a.race = ds.a_race;
                     dc.a.land_life = ds.a_land_life;
                     dc.a.fetch_mode = ds.a_fetch;
+                    dc.a.ee_tutor = ds.a_ee_tutor;
+                    dc.a.ee_cast_draft = ds.a_ee_cast;
                     dc.a.vexing_defender = ds.a_vexing;
                     dc.a.block_prune = ds.a_block_prune;
                     dc.a.respond = ds.a_respond;
@@ -2869,6 +2887,8 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.b.race = ds.b_race;
                     dc.b.land_life = ds.b_land_life;
                     dc.b.fetch_mode = ds.b_fetch;
+                    dc.b.ee_tutor = ds.b_ee_tutor;
+                    dc.b.ee_cast_draft = ds.b_ee_cast;
                     dc.b.vexing_defender = ds.b_vexing;
                     dc.b.block_prune = ds.b_block_prune;
                     dc.b.respond = ds.b_respond;

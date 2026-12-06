@@ -5361,6 +5361,8 @@ public:
     // Utopia Sprawl's colour fan restricted to {W, G}: a SOUND DOMINANCE fold (proof at the definition), the
     // JumboCactuar / Hydras / Sea Creatures precedent. MTG_UNPRUNE=etbcolor opens the full five-colour fan.
     std::vector<int> EtbChoiceCandidates(const GameState& s, int controller, const CardDefinition& def) const override;
+    // The A6 duel cast-order DRAFT (duelhook::t_ee_cast_draft; USER review pending): DecisionProviders.cpp.
+    int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
 };
 
 // The Enchanted Evening tutor prune's census and pick (USER rulings 15 / 16), exposed for the unit tests.

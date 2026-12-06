@@ -39740,7 +39740,46 @@ EnchantedEveningProvider::TutorCandidates(const GameState& s, int controller, co
     }
     if (pres != nullptr && !c.have_presence && (!piece || mana)) { kept.push_back(*pres); }
     if (grove != nullptr && eeprune::GrovePrelockException(s, controller)) { kept.push_back(*grove); }   // amendment
+    // THE DUEL TUTOR ARMS (duelhook::t_ee_tutor; USER A5, measurement only): Oblivion Ring, and a SECOND Parallax Wave
+    // (one already held), join the list -- appended (AFTER), or ahead of it while a significant opposing threat is
+    // visible (AHEAD). A significant threat: the opposing creatures' combat power totals 3 or more (public: their
+    // projections on our battlefield). Restrict + order only; the search branches over every name kept.
+    if (duelhook::t_ee_tutor != 0)
+    {
+        std::vector<std::string> extra;
+        for (const std::string& nm : all)
+        {
+            const CardDefinition* d = CardDatabase::Instance().Lookup(nm);
+            if (d != nullptr && d->params.etb_exile_nonland_until_leaves) { extra.push_back(nm); break; }
+        }
+        if (wave != nullptr && c.have_wave) { extra.push_back(*wave); }
+        bool ahead = false;
+        if (duelhook::t_ee_tutor == 2)
+        {
+            int power = 0;
+            for (const Permanent& p : s.battlefield)
+            {
+                if (p.controller_index == controller || !(p.card.IsCreature() || p.is_animated)) { continue; }
+                power += std::max(0, CombatPowerOf(p, s));
+            }
+            ahead = power >= 3;
+        }
+        kept.insert(ahead ? kept.begin() : kept.end(), extra.begin(), extra.end());
+    }
     return kept;
+}
+
+// THE A6 DUEL CAST-ORDER DRAFT (duelhook::t_ee_cast_draft; an agent DRAFT for USER review, not adopted). The USER: "the
+// land enchantments do need to be first". So: the mana Auras (Wild Growth, Utopia Sprawl: a land Aura with extra mana)
+// first, then Exploration (an extra land drop: before the turn's later casts it can fund); everything else keeps the
+// generic order (DeckProvider / GenericProvider::CastOrderRank). Off: the generic order, byte for byte.
+int EnchantedEveningProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    const int g = DeckProvider::CastOrderRank(s, def);
+    if (!duelhook::t_ee_cast_draft) { return g; }
+    if (eeprune::IsManaAura(&def)) { return 1; }
+    if (def.params.static_extra_land_drops > 0) { return 3; }
+    return g;
 }
 
 bool EnchantedEveningProvider::TutorNeedsCandidate(const GameState&, int, const CardParams& pp) const
