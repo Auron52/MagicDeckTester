@@ -249,6 +249,8 @@ struct Job
         bool             a_develop = true, b_develop = true;   // "develop" / "a_" / "b_": "on" | "off" (default on)
         int              develop_turns = 3;                      // "develop_turns"
         int              fov_window_turns = duel::kFovTurnsDefault;   // "fov_window_turns" (the FoV window forecast)
+        bool             fov_close_opp = false;                  // "fov_window_close": "ee" (default) | "opp"
+        int              fov_window_k = 1;                       // "fov_window_k" (determinisations per candidate)
         bool             a_develop_alt = true, b_develop_alt = true;   // "develop_alt" / "a_" / "b_" (default on)
         bool             a_pitch_res = false, b_pitch_res = false;     // "pitch_res" / "a_" / "b_" (default off)
         bool             a_fov_race = true, b_fov_race = true;         // "fov_ties" race (default) / full / "a_" / "b_"
@@ -1302,6 +1304,15 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         ds.fov_window_turns = dj.value("fov_window_turns", duel::kFovTurnsDefault);
         if (ds.fov_window_turns < 1 || ds.fov_window_turns > 10)
         { throw std::runtime_error("manifest job \"" + j.name + "\": duel fov_window_turns must be 1..10"); }
+        {
+            const std::string close = dj.value("fov_window_close", std::string("ee"));
+            if (close != "ee" && close != "opp")
+            { throw std::runtime_error("manifest job \"" + j.name + "\": duel fov_window_close must be ee / opp, not \"" + close + "\""); }
+            ds.fov_close_opp = close == "opp";
+        }
+        ds.fov_window_k = dj.value("fov_window_k", 1);
+        if (ds.fov_window_k < 1 || ds.fov_window_k > duel::kFovKMax)
+        { throw std::runtime_error("manifest job \"" + j.name + "\": duel fov_window_k must be 1.." + std::to_string(duel::kFovKMax)); }
         if (j.max_turns == 8 && !jspec.contains("max_turns")) { j.max_turns = 15; }   // the duel's horizon (plan 3.7)
         j.duel = std::move(ds);
     }
@@ -2896,6 +2907,8 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.a.develop = ds.a_develop;
                     dc.a.develop_turns = ds.develop_turns;
                     dc.a.fov_turns = ds.fov_window_turns;
+                    dc.a.fov_close_opp = ds.fov_close_opp;
+                    dc.a.fov_k = ds.fov_window_k;
                     dc.a.develop_alt = ds.a_develop_alt;
                     dc.a.pitch_res = ds.a_pitch_res;
                     dc.a.fov_race_ties = ds.a_fov_race;
@@ -2933,6 +2946,8 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.b.develop = ds.b_develop;
                     dc.b.develop_turns = ds.develop_turns;
                     dc.b.fov_turns = ds.fov_window_turns;
+                    dc.b.fov_close_opp = ds.fov_close_opp;
+                    dc.b.fov_k = ds.fov_window_k;
                     dc.b.develop_alt = ds.b_develop_alt;
                     dc.b.pitch_res = ds.b_pitch_res;
                     dc.b.fov_race_ties = ds.b_fov_race;

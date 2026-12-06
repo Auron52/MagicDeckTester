@@ -18,6 +18,7 @@
 #include "duel/DuelChannel.h"
 #include "duel/DuelRunner.h"
 
+#include <map>
 #include <memory>
 #include <set>
 #include <string>
@@ -1688,7 +1689,7 @@ TEST_CASE("Duel FoV windows: pass is candidate 0, a cast must strictly beat it, 
     // Unfolded (as if six distinct lands) to exercise the pair staging.
     std::vector<std::vector<int>> six;
     for (int n = 10; n < 16; ++n) { six.push_back({ n }); }
-    auto none = [](GameState&, std::size_t) { return static_cast<int>(GameEngine::ResumeAt::Cleanup); };
+    auto none = [](GameState&, std::size_t, int) { return static_cast<int>(GameEngine::ResumeAt::Cleanup); };
     // Nothing changes the score: pass. Unlimited: pass + 15 pairs + 6 singles; finite: pairs of the 4 best singles.
     const duel::FovSearchResult u = duel::SearchFovTargets(s, six, 2, true, 7, none, &duel::FovLeafScore);
     CHECK(u.best == 0);
@@ -1699,7 +1700,7 @@ TEST_CASE("Duel FoV windows: pass is candidate 0, a cast must strictly beat it, 
     CHECK(f.scored == 1 + 6 + 6);
     // A stand-in forward play: while the "engine" (13) is on the battlefield the active side gets a 3/3 next turn.
     // Destroying it is the only thing that changes the score, so every chosen set holds it.
-    auto engine = [](GameState& probe, int, bool) -> duel::FovScore
+    auto engine = [](GameState& probe, int, bool, int) -> duel::FovScore
     {
         if (Find(probe, 13) >= 0) { Body(probe, "Spawned", 99, 3, 3); }
         return duel::FovScoreOf(probe);
@@ -1714,7 +1715,7 @@ TEST_CASE("Duel FoV windows: pass is candidate 0, a cast must strictly beat it, 
     }
     // RACE TIES: a cast that beats pass only below the race keys (here the board key) is a tie and keeps pass; one that
     // improves a race key (here the clock) is cast. Without the rule the board key decides.
-    auto board_only = [](GameState& probe, int, bool cast) -> duel::FovScore
+    auto board_only = [](GameState& probe, int, bool cast, int) -> duel::FovScore
     {
         duel::FovScore f = duel::FovScoreOf(probe);
         f.leaf.board = 0;
@@ -1727,7 +1728,7 @@ TEST_CASE("Duel FoV windows: pass is candidate 0, a cast must strictly beat it, 
     const duel::FovSearchResult bf = duel::SearchFovTargets(s, six, 2, true, 7, none, board_only, /*race_ties=*/false);
     CHECK(bf.best != 0);
     CHECK(bf.demoted == 0);
-    auto clock = [](GameState& probe, int, bool) -> duel::FovScore
+    auto clock = [](GameState& probe, int, bool, int) -> duel::FovScore
     {
         duel::FovScore f = duel::FovScoreOf(probe);
         f.leaf.board = 0;
@@ -1739,6 +1740,94 @@ TEST_CASE("Duel FoV windows: pass is candidate 0, a cast must strictly beat it, 
     CHECK(ct.demoted == 0);
     const auto& ctt = ct.cands[static_cast<std::size_t>(ct.best)];
     CHECK(std::find(ctt.begin(), ctt.end(), 13) != ctt.end());
+}
+
+TEST_CASE("Duel FoV window close: 'opp' adds the active side's turn after the responder's last forecast turn")
+{
+    // The forecast's plies after the rest of the active side's turn (X): Y, X, ..., Y; "opp" closes on X.
+    CHECK(duel::FovForecastSchedule(2, false) == "XYXY");
+    CHECK(duel::FovForecastSchedule(2, true) == "XYXYX");
+    CHECK(duel::FovForecastSchedule(1, false) == "XY");
+    CHECK(duel::FovForecastSchedule(1, true) == "XYX");
+    CHECK(duel::FovForecastSchedule(3, true) == "XYXYXYX");
+    CHECK(duel::FovForecastSchedule(0, false) == "XY");      // at least one responder turn
+}
+
+TEST_CASE("Duel FoV K determinisations: every candidate, pass included, is scored on the same K shuffles")
+{
+    EnsureCardsLoaded();
+    GameState s = Fresh();
+    const int me = s.active_player_index;
+    for (int n = 10; n < 14; ++n) { PutD(s, "Forest", n); }
+    for (int i = 0; i < 20; ++i)   // the active side's hidden zones: 3 in hand, 17 in library
+    {
+        Card c;
+        c.m_name = "H" + std::to_string(i);
+        c.RehashName();
+        c.m_number = 100 + i;
+        if (i < 3) { s.players[static_cast<std::size_t>(me)].hand.push_back(c); }
+        else { s.players[static_cast<std::size_t>(me)].library.push_back(c); }
+    }
+    std::vector<std::vector<int>> four;
+    for (int n = 10; n < 14; ++n) { four.push_back({ n }); }
+    auto none = [](GameState&, std::size_t, int) { return static_cast<int>(GameEngine::ResumeAt::Cleanup); };
+    // The scorer records, per call, the determinisation and the hidden order it was handed.
+    std::vector<std::pair<int, std::vector<int>>> calls;
+    std::vector<int> cast_flags;
+    auto rec = [&](GameState& probe, int, bool cast, int det) -> duel::FovScore
+    {
+        const Player& p = probe.players[static_cast<std::size_t>(me)];
+        std::vector<int> order;
+        for (const Card& c : p.hand) { order.push_back(c.m_number); }
+        for (std::size_t i = 0; i < p.library.size(); ++i) { order.push_back(p.library.RawAt(i).m_number); }
+        calls.emplace_back(det, order);
+        cast_flags.push_back(cast ? 1 : 0);
+        duel::FovScore f = duel::FovScoreOf(probe);
+        f.leaf.board = 0;
+        f.leaf.life = det == 1 && Find(probe, 12) < 0 ? 1 : 0;   // only determinisation 1 sees a gain, only for 12
+        return f;
+    };
+    const int K = 4;
+    const duel::FovSearchResult r = duel::SearchFovTargets(s, four, 1, true, 7, none, rec, /*race_ties=*/false, K);
+    REQUIRE(r.cands.size() == 5);                            // pass + 4 singles
+    CHECK(r.scored == 5);
+    REQUIRE(calls.size() == 5u * K);                         // no identity fold: every candidate differs
+    std::map<int, std::vector<int>> by_det;
+    int pass_calls = 0;
+    for (std::size_t c = 0; c < calls.size(); ++c)
+    {
+        const int d = calls[c].first;
+        REQUIRE(d >= 0);
+        REQUIRE(d < K);
+        if (cast_flags[c] == 0) { ++pass_calls; }
+        auto it = by_det.find(d);
+        if (it == by_det.end()) { by_det[d] = calls[c].second; }
+        else { CHECK(it->second == calls[c].second); }        // the same shuffle for every candidate, pass included
+    }
+    CHECK(pass_calls == K);                                  // pass is scored on all K
+    REQUIRE(by_det.size() == static_cast<std::size_t>(K));
+    for (int d = 1; d < K; ++d) { CHECK(by_det[d] != by_det[0]); }   // the K shuffles differ
+    // Determinisation 0 is the single-determinisation seed: the window at K = 1 is unchanged.
+    GameState d0 = s;
+    duel::Determinise(d0, me, duel::FovDetSeed(7, 0));
+    std::vector<int> o0;
+    for (const Card& c : d0.players[static_cast<std::size_t>(me)].hand) { o0.push_back(c.m_number); }
+    for (std::size_t i = 0; i < d0.players[static_cast<std::size_t>(me)].library.size(); ++i)
+    { o0.push_back(d0.players[static_cast<std::size_t>(me)].library.RawAt(i).m_number); }
+    CHECK(by_det[0] == o0);
+    CHECK(duel::FovDetSeed(7, 0) == 7u);
+    // The aggregate: the per-key sum over the K determinisations; destroying 12 gains in one of them and wins.
+    CHECK(r.cands[static_cast<std::size_t>(r.best)] == std::vector<int>{ 12 });
+    CHECK(r.best_score.leaf.life == 1);
+    CHECK(r.pass_score.leaf.life == 0);
+    CHECK(r.pass_score.leaf.tier == K * duel::FovScoreOf(s).leaf.tier);
+    // K = 1: only determinisation 0 is scored; it sees no gain, so pass.
+    calls.clear();
+    cast_flags.clear();
+    const duel::FovSearchResult one = duel::SearchFovTargets(s, four, 1, true, 7, none, rec, false, 1);
+    CHECK(one.best == 0);
+    CHECK(calls.size() == 5u);
+    for (const auto& c : calls) { CHECK(c.first == 0); CHECK(c.second == o0); }
 }
 
 TEST_CASE("Duel FoV at declare attackers: under Enchanted Evening the Force kills a lethal attacker, and a Wave counter keeps it")

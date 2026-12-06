@@ -224,7 +224,7 @@ std::vector<LeafWave> RespLeafWaves(const GameState& s, const RespCtx& r)
 
 // FovForecast (defined below, after the forecast's capture hook): the window scorer -- X's state `probe` played forward
 // by a copy of X's engine (the rest of its current turn from `resume`, then fov_turns turns), scored from Y's side.
-FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast);
+FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int det);
 // The searched pitch (SearchPitch) for Y's state `st` and candidates, memoised per turn in r.pitch_memo.
 int FovPitch(RespCtx& r, const GameState& st, const std::vector<int>& cands);
 std::vector<int> PitchKey(const GameState& st, const std::vector<int>& cands);
@@ -306,11 +306,13 @@ FovScorer ScorerFor(RespCtx& r)
 {
     if (r.x_cfg == nullptr || !r.x_ai || r.y_cfg == nullptr || !r.y_ai || !r.y_st || r.x_given == nullptr)
     { return &FovLeafScore; }
-    return [&r](GameState& probe, int resume, bool cast) { return FovForecast(r, probe, resume, cast); };
+    return [&r](GameState& probe, int resume, bool cast, int det) { return FovForecast(r, probe, resume, cast, det); };
 }
 
 // The window's tie rule (SideConfig::fov_race_ties; SearchFovTargets' RACE TIES).
 bool RaceTies(const RespCtx& r) { return r.y_cfg != nullptr && r.y_cfg->fov_race_ties; }
+// The window's determinisations per candidate (SideConfig::fov_k; SearchFovTargets' k_dets).
+int FovK(const RespCtx& r) { return r.y_cfg != nullptr ? std::max(1, r.y_cfg->fov_k) : 1; }
 
 std::string KeysOf(const FovScore& f)
 {
@@ -405,7 +407,8 @@ bool CombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, 
             r->win_seed = FovSeed(*r, s, 1, 0);
             r->fc_n = FovCandidateBound(FovTargetClasses(s, ee, nums), 2, b.unlimited);
             const FovSearchResult fr = SearchFovCombat(s, atk_idx, exalted_bonus, declared_n, wave_left, b.mode,
-                                                       b.unlimited, &b.prune, ee, r->win_seed, ScorerFor(*r), RaceTies(*r));
+                                                       b.unlimited, &b.prune, ee, r->win_seed, ScorerFor(*r), RaceTies(*r),
+                                                       FovK(*r));
             NoteFovWindow(*r, fr, 1, m);
             if (fr.best != 0)
             {
@@ -622,7 +625,7 @@ bool CycleResponse(GameState& s, const CardDefinition& cycled)
     const FovCpuMark m(*r);
     r->win_seed = seed;
     r->fc_n = FovCandidateBound(classes, 2, r->unlimited);
-    const FovSearchResult fr = SearchFovCycle(s, cycled, seed, 2, ee, r->unlimited, ScorerFor(*r), RaceTies(*r));
+    const FovSearchResult fr = SearchFovCycle(s, cycled, seed, 2, ee, r->unlimited, ScorerFor(*r), RaceTies(*r), FovK(*r));
     NoteFovWindow(*r, fr, 0, m);
     if (fr.best == 0) { return false; }
     CastFov(s, *r, fr, pitched, 0);
@@ -644,8 +647,8 @@ bool EndStepResponse(GameState& s)
     r->win_seed = FovSeed(*r, s, 2, 0);
     r->fc_n = FovCandidateBound(classes, 2, r->unlimited);
     const FovSearchResult fr = SearchFovTargets(s, classes, 2, r->unlimited, r->win_seed,
-                                                [resume](GameState&, std::size_t) { return resume; }, ScorerFor(*r),
-                                                RaceTies(*r));
+                                                [resume](GameState&, std::size_t, int) { return resume; }, ScorerFor(*r),
+                                                RaceTies(*r), FovK(*r));
     NoteFovWindow(*r, fr, 2, m);
     if (fr.best == 0) { return false; }
     CastFov(s, *r, fr, pitched, 2);
@@ -1206,7 +1209,7 @@ void FovDump(const RespCtx& r, const char* tag, const GameState& s, int me)
                  s.turn_number, m.life, o.life, m.graveyard.size(), m.library.size(), bf.c_str(), hand.c_str());
 }
 
-FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast)
+FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int det)
 {
     FovScore out;
     static const bool s_dump = EnvOn("MTG_FOV_DUMP");
@@ -1224,8 +1227,10 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast)
     }
     // Each side's forecast engine searches at the window's price (FovForecastMs) of its model budget (budget_ms).
     const int x_ms = FovForecastMs(r, xc.budget_ms), y_ms = FovForecastMs(r, yc.budget_ms);
-    const int kTurns = std::max(1, yc.fov_turns);   // Y's turns in the forecast (manifest "fov_window_turns")
-    const int kPlies = 2 * kTurns;   // the rest of X's turn, then Y, X, ..., Y
+    // The plies (FovForecastSchedule): the rest of X's turn, then Y, X, ..., Y (manifest "fov_window_turns" Y turns),
+    // then X once more when the window closes on X's turn (manifest "fov_window_close": "opp").
+    const std::string sched = FovForecastSchedule(yc.fov_turns, yc.fov_close_opp);
+    const int kPlies = static_cast<int>(sched.size()) - 1;
     GameState xs = probe;
     Given xg = *r.x_given;
     std::optional<GameState> ys;
@@ -1282,7 +1287,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast)
         (void)ApplyResponses(*ys, pay, [&r](const GameState& s, const std::vector<int>& cands)
                              { return FovPitch(r, s, cands); });
         Apply(*ys, msgs);
-        ys->players[0].library.Shuffle(r.win_seed ^ 0x5953454544ull);
+        ys->players[0].library.Shuffle(FovDetSeed(r.win_seed, det) ^ 0x5953454544ull);
         yai.emplace(*r.y_ai);
         yai->SetLogger(nullptr);
         yai->DropCommittedLineForCtrlInject();
@@ -1295,6 +1300,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast)
         ctrlblock::SetDuelBlockHook(&*ys, &CaptureHook, &ycap);
         ycpu += ThisThreadCpuUs() - c0;
     });
+    const int kTurns = std::max(1, yc.fov_turns);
     for (int k = 0; k < kTurns && !stop; ++k)
     {
         fy.Run([&]
@@ -1312,7 +1318,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast)
             stop = stop || y_lost != 0 || won != 0 || gamework::Abandoned();
             ycpu += ThisThreadCpuUs() - c0;
         });
-        if (stop || k + 1 == kTurns) { break; }
+        if (stop || 2 * k + 2 > kPlies) { break; }   // the schedule's next ply is X's, if it has one
         fx.Run([&]
         {
             const long long c0 = ThisThreadCpuUs();
