@@ -57,3 +57,69 @@ Ledger sections: "Elves cast order -- the USER's rule, built and measured" at th
 * Never `pkill -f` a pattern (it matched another agent's build command line once here; that build had already finished).
 * Builds: `bash scripts/box_lane.sh --slots 2 --cap-gb 4 -- ./build.sh` (cap 6 waits for 14 GB free).
 * Running at handoff: nothing of mine. The rule-miner (PID 3839766) belongs to the wellwisher-elves session.
+
+## NEW (arrived at handoff): the USER-REVIEWED LIST -- this supersedes the stated-rule encoding above
+Relayed by the coordinator 2026-12-06, VERBATIM:
+
+USER amendments, VERBATIM:
+"Marwyn, the Nurturer is likely an exception. It should go at the start if possible. If mana doesn't allow this, (because
+you need to play other 1-drops first to afford the line) then it should go as soon as allowed. Lodge untap would ideally
+just be handled by the mana engine, ensuring either the creature is available to attack or that it can tap for mana
+again."
+
+THE LIST (amended; [E] = decks/Elves only, [W] = Wellwisher Elves only; applies within one main phase):
+0. Marwyn, the Nurturer [E] -- FIRST if the plan can pay for it there; otherwise at the earliest position the plan can
+   pay for (after only the 1-drops needed to afford it).
+1. Concordant Crossroads [E]
+2. Llanowar Elves / Elvish Mystic / Fyndhorn Elves (1-mana mana Elves)
+3. Pelt Collector [W]
+4. Taunting Elf, Joraga Warcaller (unkicked), Allosaurus Shepherd (cast)
+5. Imperious Perfect: make a token ({G},{T}) [W]
+6. Leaf-Crowned Visionary [E] (first of the 2-drops)
+7. Priest of Titania
+8. Elvish Clancaller
+9. Wellwisher [W]
+10. Elvish Archdruid
+11. Imperious Perfect (cast) [W]
+12. Ezuri, Renegade Leader (cast)
+13. Galadhrim Brigade, no squad [E]
+14. Reclamation Sage [W]
+15. Dwynen, Gilt-Leaf Daen [W]
+16. Immaculate Magistrate (cast) [E]
+17. Elvish Clancaller: fetch another Clancaller ({4}{G}{G},{T})
+18. Genesis Wave (X = leftover)
+19. Joraga Warcaller kicked / Galadhrim Brigade with squad (the scaling sinks: after every other creature)
+20. Immaculate Magistrate: counters ({T}) [E] -- after every Elf has entered
+21. Allosaurus Shepherd's "Elves become 5/5" -- after every Elf has entered
+22. Ezuri: +3/+3 and trample -- last (the engine already spends leftover mana on it at combat)
+23. Wellwisher: gain life ({T}) [W] -- only on non-attackers, after combat
+
+Haste exception [E]: with Crossroads in play, if cheapest-first can't pay for the whole plan, move Priest of Titania /
+Elvish Archdruid (and Marwyn, already first) earlier, cheapest of them first. If cheapest-first can pay for it all, keep it.
+REMOVED from the cast order: the Wirewood Lodge untap -- it stays with the mana engine (burst model inside payments + the
+trailing untap). No cast-order rule for it. CHECK (report only, do not fix): does the engine ensure the untapped creature
+can either attack or tap for mana again? Known gap: the trailing UntapCreature auto-targets the highest-yield tapped Elf.
+Visionary's slot (6) and Pelt first (3): accepted as drafted.
+Coordinator's encoding instructions: one shared list with per-deck applicability, as DATA; Marwyn's "first if
+affordable, else earliest affordable" is the range/fallback shape (same as the haste fallback); abilities (5, 17, 20-23)
+apply only where the engine already sequences them -- do not move an activation the engine prices elsewhere (Ezuri's
+pump at combat); sink-last (19) is now part of the reviewed list and ships with it, default ON if the measurement holds;
+measure the WHOLE list vs the shipped generic order (both decks, both formats; every slower game recovers at d8 b0; net
+<= 0 per deck); if worse, root-cause and propose an amendment, never silently drop lines.
+
+### How to encode it on what exists (suggested)
+* Replace ElvesOrderKey's rule keys with list positions: ElvesExplicitOrder() becomes ONE shared table
+  {name, rank, ability, decks-mask}; rank = list number x 10. Line 4 groups three cards at one rank (plan order or name
+  inside it); line 7/10 Priest/Archdruid, 19 = any cast with kick_count > 0 (keyed on the action, not the name);
+  Brigade unkicked = 13. Unlisted cards fall back to the current rule key (cheapest first), after the list.
+* Marwyn (line 0): a ladder rung like the haste one -- ideal = Marwyn first; if ElvesOrderPays fails, move her later
+  one position at a time (past the 1-drops) until it pays. NOTE the std-60 finding: ElvesOrderPays can say "pays"
+  where the engine realises worse (Wave X found only after a mid-line re-solve); root-cause that before trusting it.
+* Haste rung already exists (scaled dorks earlier when the ideal does not pay).
+* Abilities: Imperious Perfect token (5) and Clancaller fetch (17) are BOARD activations in the trailing pass (after all
+  casts) -- the list can only order them among the activations (ActivationOrderRankForAction, already wired to ability
+  items). Magistrate (20) / Shepherd (21) after the Elves = the trailing pass already. Ezuri (22): leave the combat pump
+  alone. Wellwisher life (23): already folded out of autonomous play (MTG_WWELVES_WELLWISHER_FOLD); nothing to do.
+* MTG_ELVES_SINK_LAST becomes part of the list (line 19): delete the separate lever or make the list imply it.
+* Then: AB (gen_ab.py arms off vs list), d8 b0 on every slower game (gen_d8.py), the 7 non-recovered games from AB1
+  (they may change under the list), the g60 scenario, full mtg-test + scenarios, ledgers, commit, push.
