@@ -1,5 +1,35 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire Ponder-before-Feat Bloom-blue candidate (2026-12-06):**
+Local source commit `670f70f5d` adds default-on
+`MTG_WF_PONDER_FEAT_BLOOM_BLUE` (`=0` restores ordinary payment).
+On the exact ready Bazaar/Vents/Bloom board with two Ponders and Feat
+visible and no Seething Song in hand, the first Ponder cracks Bloom blue
+and leaves Vents and Bazaar red for Feat, preserving blue for the later
+Ponder. Exact seed
+`30333186` T4 improved **3→0 APPLY-DROP** with zero gaps/caps;
+flag-off replay restores all three. The first source-matched PGO build
+(`da0092c79c6628e4642830c74737cf8d0936347a`) fitted official
+**331000–335999** at **62→59**, removing only those three target keys.
+Its adjacent **326000–330999** holdout exposed six added misses at
+seed `30330147` T4, where visible Seething Songs need Bloom red for a
+longer ritual line. The source was narrowed to no visible Song;
+Release exact replays now keep target `30333186` at **0 MISS** and
+restore regression seed `30330147` to **0 MISS**, both with zero
+gaps/caps. Corrected source-matched PGO tree
+`6bb28dea20f1107d140d1f106c1145275c805790` fitted official games
+**331000–335999** at **62→59**, removing only the three target keys,
+adding none, with zero gaps/caps and byte-identical oracle-on/off play.
+Adjacent **326000–330999** and **321000–325999** holdouts retain all
+**44** and **59** counted keys exactly, with zero gaps/caps and
+byte-identical play. The first is the block where the wider condition
+added six misses. Ground-truth logs checked **1629 consistent**, none
+stale or missing; the all-worktree reference safety scan passed **329**
+checkouts. The source-matched pooled gate is running. Reports:
+`logs/mana_oracle/codex-wf-ponder-feat-bloom-blue-narrow-{fit-on,holdout1,holdout2}-20261206/report.md`.
+Build log:
+`build/scratch/wf-ponder-feat-bloom-blue-narrow-pgo-build.out`.
+
 **Worldfire double-Feat Bloom-red candidate (2026-12-06):**
 Local source commit `7dfc4dc14` adds default-on
 `MTG_WF_DOUBLE_FEAT_BLOOM_RED` (`=0` restores the pinned Bloom-blue
