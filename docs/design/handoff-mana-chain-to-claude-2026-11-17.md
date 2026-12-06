@@ -10,7 +10,14 @@ play was byte-identical. Report:
 ledger: `test/mana_clean.json`. The next official block is
 **286000–290999**. Repeated order miss `30285602` T4 offers a
 Personal Tutor > Seething Song > Keldon Halberdier > Brainstorm > Ponder
-line; exact replay and a narrow variant are next.
+line. Source commit `e4f7b69a7` on `wip/wf-post-song-storage-20261206`
+adds that searched sibling only on a Worldfire board with one Bazaar and
+two Lotus Blooms, no land play, and exactly those five casts. The
+default-on `MTG_WF_TUTOR_SONG_HALBERDIER_ORDER` flag can be disabled with
+`=0`. Exact Release seed `30285602` T4 moved **4→0 APPLY-DROP-ORDER**,
+zero gaps or caps, while `=0` retained the four-flag baseline. Logs:
+`build/scratch/wf-30285602-tutor2-{off,on}.out`. Source-matched PGO
+fitted and holdout comparisons are next.
 
 **Worldfire open-continuation storage settlement candidate (2026-12-06):**
 Source commit `07fc43658` on `wip/wf-post-overmaster-20261206` adds an
