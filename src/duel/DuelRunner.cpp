@@ -959,8 +959,8 @@ bool CrackHeldFetch(GameState& st, int num, const std::string& target)
 // this decision at instant speed."). A fetch our line did not need is held (DuelLandTimingFold) and cracked here, at
 // the end of the opponent's turn, into a TAPPED land. WHICH land is SEARCHED: each target of the fetch's list (the
 // t_fetch_mode arm: searched / top1 / basic, OnPlayFetchCandidates + NarrowOnPlayFetch) and HOLDING ON (last: "do
-// nothing" is always an option) is applied to a COPY of our state, our library is shuffled on the copy with ONE seed
-// shared by all candidates (our next draw is unknown -- the real shuffle is never read), and our next kCrackTurns turns
+// nothing" is always an option) is applied to a COPY of our state, our library is ordered on the copy by ONE keyed
+// shuffle shared by all candidates (common random numbers; our next draw is unknown -- the real shuffle is never read), and our next kCrackTurns turns
 // are played by a COPY of our engine at our settings on a scratch thread. Scored as SearchPitch scores: a loss lowest,
 // a win highest (earlier better), else DefenderLeaf, then the nonland mana value we put onto the battlefield (the
 // colour a target gives is spent on spells); remaining ties keep the earlier candidate (the provider's order).
@@ -989,7 +989,10 @@ int SearchFetchCrack(const Side& X, const GameState& st, int num, const std::vec
         {
             GameState g = st;
             if (ci < cands.size()) { CrackHeldFetch(g, num, cands[ci]); }
-            g.players[0].library.Shuffle(seed);
+            // COMMON RANDOM NUMBERS (WP21): a keyed order (Library::ShuffleByKey: each card's rank is a function of
+            // (seed, its own number) only) = the uncracked library shuffled ONCE, each candidate's post-fetch library
+            // in that order with its fetched land removed. (A Fisher-Yates per candidate re-permuted every library.)
+            g.players[0].library.ShuffleByKey(seed);
             AIEngine ai(*X.ai);
             ai.SetLogger(nullptr);
             ai.DropCommittedLineForCtrlInject();
@@ -1056,7 +1059,12 @@ void EndOfTurnFetchCracks(Side& X, int round, const DuelConfig& cfg, int gi)
                 // Held on by an earlier search this turn: not asked again.
                 if (std::find(X.xc_held.begin(), X.xc_held.end(), p.card.m_number) != X.xc_held.end()) { continue; }
                 cands = OnPlayFetchCandidates(st, 0, *d);
-                NarrowOnPlayFetch(st, 0, *d, cands);
+                {
+                    const bool off0 = duelhook::t_fetch_off_turn;
+                    duelhook::t_fetch_off_turn = true;   // WP21: the mana is not needed this turn (it enters tapped)
+                    NarrowOnPlayFetch(st, 0, *d, cands);
+                    duelhook::t_fetch_off_turn = off0;
+                }
                 if (cands.empty()) { continue; }
                 num = p.card.m_number;
                 any = true;

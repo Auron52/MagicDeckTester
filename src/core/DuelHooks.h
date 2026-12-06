@@ -27,8 +27,15 @@ inline thread_local bool t_land_life = false;
 // use a fetchland."; the default is the USER's call). Read by NarrowOnPlayFetch only while t_land_life is set:
 // 0 = SEARCHED, every target fanned (the default so far); 1 = TOP1, the goldfish's provider width (OnPlayFetchWidth);
 // 2 = BASIC, a lossy provider prune to the basics that supply every colour the hand still lacks (DuelBasicFetchPrune,
-// DecisionProviders.cpp), the full fan when no basic does. Manifest duel "fetch" / "a_fetch" / "b_fetch".
+// DecisionProviders.cpp), the full fan when no basic does; 3 = RULED (WP21, the USER's ruling 2026-12-06: "Fetch-land
+// should be possible to prune in most cases. We only need to worry about life if we need the mana this turn, need more
+// colours and are against a deck that threatens our life total in the early-mid game."), the duel provider's
+// DuelFetchTargets (ai/duel/DuelProviders.h RuledFetchPrune) -- the manifest DEFAULT. Manifest duel "fetch" / "a_fetch"
+// / "b_fetch". (The thread-local's own 0 is only the unit tests' starting value; DuelRunner always sets it.)
 inline thread_local int t_fetch_mode = 0;
+// Set (scoped) by DuelRunner's end-of-opponent's-turn crack around its target narrowing: the fetched land's mana is not
+// needed this turn, so the ruled prune takes the most-colours land (it enters tapped). False everywhere else.
+inline thread_local bool t_fetch_off_turn = false;
 // VEXING DEVIL'S CHOICE IS THE DEFENDER'S (USER 2026-12-04, ruling 2c: "we need to let Vexing Devil through as a
 // creature in the mid to late game"). Set on a duel side thread after its mulligan (manifest "vexing": "defender",
 // the default). While set, VexingDevilOpponentTakesDamage asks DuelDefenderLetsDevilThrough (SpellEffects.h) first:

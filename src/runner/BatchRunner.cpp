@@ -249,7 +249,7 @@ struct Job
         int              develop_turns = 3;                      // "develop_turns"
         bool             a_develop_alt = true, b_develop_alt = true;   // "develop_alt" / "a_" / "b_" (default on)
         bool             a_pitch_res = false, b_pitch_res = false;     // "pitch_res" / "a_" / "b_" (default off)
-        int              a_fetch = 0, b_fetch = 0;   // "fetch" / "a_" / "b_": "searched" | "top1" | "basic"
+        int              a_fetch = 3, b_fetch = 3;   // "fetch" / "a_" / "b_": "ruled" | "searched" | "top1" | "basic"
         int              a_turn_budget_ms = -1, b_turn_budget_ms = -1;   // "a_turn_budget_ms" / "b_" (diagnostic; -1 = off)
         // "provider" / "a_" / "b_": "duel" (default) | "goldfish" (duel-provider.md B.3; WP11). The side's provider
         // (nullptr = the goldfish one SetupGame stamps), resolved at parse with the opponent profile.
@@ -1265,10 +1265,11 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
                 if (v == "searched") { return 0; }
                 if (v == "top1")     { return 1; }
                 if (v == "basic")    { return 2; }
-                throw std::runtime_error("manifest job \"" + j.name + "\": duel fetch must be searched / top1 / basic, not \""
+                if (v == "ruled")    { return 3; }   // WP21: the USER's fetch ruling (2026-12-06), the default
+                throw std::runtime_error("manifest job \"" + j.name + "\": duel fetch must be ruled / searched / top1 / basic, not \""
                                          + v + "\"");
             };
-            const std::string all = dj.value("fetch", std::string("searched"));
+            const std::string all = dj.value("fetch", std::string("ruled"));
             ds.a_fetch = fetch_mode(dj.value("a_fetch", all));
             ds.b_fetch = fetch_mode(dj.value("b_fetch", all));
         }

@@ -52,7 +52,8 @@ struct SideConfig
     // fetch_mode, shock entry and fetch crack timing by the line (DuelLandTimingFold), unneeded fetches cracked at the end
     // of the opponent's turn. Default ON; "land_life": "rule" restores the goldfish's top-1 fetch and always-pay.
     bool land_life = true;
-    // FETCH TARGETS (core/DuelHooks.h t_fetch_mode; manifest "fetch": "searched" (0, default) | "top1" (1) | "basic" (2)).
+    // FETCH TARGETS (core/DuelHooks.h t_fetch_mode; manifest "fetch": "ruled" (3, the manifest default, WP21) |
+    // "searched" (0, this struct's default) | "top1" (1) | "basic" (2)).
     int fetch_mode = 0;
     // VEXING DEVIL (USER 2026-12-04 ruling 2c; t_vexing_defender): the Devil's ETB choice is the OTHER side's, by the
     // defender default (SpellEffects.h DuelDefenderLetsDevilThrough). Default ON; "vexing": "rule" = the passive rule.
