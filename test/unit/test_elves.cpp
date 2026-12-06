@@ -1500,23 +1500,119 @@ TEST_CASE("Elves cast order: with haste, cheapest-first is KEPT when it pays")
                                                           "Elvish Clancaller" });
 }
 
-TEST_CASE("Elves cast order: Crossroads and the Visionary go ahead of the cheap Elves; a kicked sink at its kicked cost")
+TEST_CASE("Elves cast order: the USER's list -- Crossroads, the 1-mana Elves, the 1-drops, then the Visionary; kicked last")
 {
+    // USER-reviewed list 2026-12-06: line 1 Crossroads, 2 Llanowar, 4 Taunting Elf, 6 Leaf-Crowned Visionary ("first
+    // of the 2-drops"), 19 a kicked Warcaller after every other creature (after the 3-drop Archdruid, line 10).
     static const ElvesProvider prov;
     GameState s = EBase();
     s.m_provider = &prov;
     EForests(s, 6);
-    const std::vector<Action> acts = { ECastAct("Llanowar Elves", 0), ECastAct("Leaf-Crowned Visionary", 1),
-                                       ECastAct("Concordant Crossroads", 2), ECastAct("Taunting Elf", 3) };
+    const std::vector<Action> acts = { ECastAct("Leaf-Crowned Visionary", 0), ECastAct("Taunting Elf", 1),
+                                       ECastAct("Concordant Crossroads", 2), ECastAct("Llanowar Elves", 3) };
     EOrderArm on(1);
-    CHECK(EArranged(s, acts) == std::vector<std::string>{ "Concordant Crossroads", "Leaf-Crowned Visionary",
-                                                          "Llanowar Elves", "Taunting Elf" });
-    // A Joraga Warcaller kicked twice costs {G} + 2 x {1}{G} = 5: it goes after the 3-drop Archdruid.
+    CHECK(EArranged(s, acts) == std::vector<std::string>{ "Concordant Crossroads", "Llanowar Elves", "Taunting Elf",
+                                                          "Leaf-Crowned Visionary" });
     Action wc = ECastAct("Joraga Warcaller", 0);
     wc.kicked = true; wc.kick_count = 2;
     wc.cost.generic = 2; wc.cost.green = 3;
-    const std::vector<Action> sink = { wc, ECastAct("Elvish Archdruid", 1) };
-    CHECK(prov.ElvesOrderKey(s, sink[0]) == 152);   // 100 + 10 x 5 + 2 (not a mana creature)
-    CHECK(prov.ElvesOrderKey(s, sink[1]) == 130);   // 100 + 10 x 3 + 0 (a scaled mana dork)
-    CHECK(EArranged(s, sink) == std::vector<std::string>{ "Elvish Archdruid", "Joraga Warcaller" });
+    const std::vector<Action> sink = { wc, ECastAct("Elvish Archdruid", 1), ECastAct("Genesis Wave", 2) };
+    CHECK(prov.ElvesOrderKey(s, sink[0]) == 190);   // line 19, whatever its cost
+    CHECK(prov.ElvesOrderKey(s, sink[1]) == 100);   // line 10
+    CHECK(prov.ElvesOrderKey(s, sink[2]) == 180);   // line 18
+    CHECK(prov.ElvesOrderKey(s, ECastAct("Joraga Warcaller", 0)) == 40);   // unkicked: line 4
+    CHECK(EArranged(s, sink) == std::vector<std::string>{ "Elvish Archdruid", "Genesis Wave", "Joraga Warcaller" });
+}
+
+TEST_CASE("Elves cast order: Marwyn goes FIRST when the line can pay for her there")
+{
+    // Four Forests; hand Llanowar, Marwyn. Marwyn ({2}{G}) off three Forests, Llanowar off the fourth.
+    static const ElvesProvider prov;
+    GameState s = EBase();
+    s.m_provider = &prov;
+    EForests(s, 4);
+    const std::vector<Action> acts = { ECastAct("Llanowar Elves", 0), ECastAct("Marwyn, the Nurturer", 1) };
+    CHECK(ElvesOrderPays(s, acts, { 1, 0 }) == 1);
+    EOrderArm on(1);
+    CHECK(EArranged(s, acts) == std::vector<std::string>{ "Marwyn, the Nurturer", "Llanowar Elves" });
+}
+
+TEST_CASE("Elves cast order: Marwyn goes after the 1-drop she needs when she cannot go first")
+{
+    // Concordant Crossroads, ONE Forest, a non-sick Priest of Titania (1 Elf). Hand: Marwyn, Llanowar, Taunting Elf.
+    // Marwyn first: Forest + Priest(1) = 2 < 3. Llanowar first (Forest): hasted Llanowar (1) + Priest at 2 Elves (2)
+    // pays Marwyn; Taunting Elf off the hasted Marwyn (power 1 + Taunting's counter is not in yet -> 1). "If mana doesn't
+    // allow this ... then it should go as soon as allowed."
+    static const ElvesProvider prov;
+    GameState s = EBase();
+    s.m_provider = &prov;
+    EForests(s, 1);
+    EPut(s, "Concordant Crossroads", 1);
+    EPut(s, "Priest of Titania", 2);
+    const std::vector<Action> acts = { ECastAct("Taunting Elf", 0), ECastAct("Marwyn, the Nurturer", 1),
+                                       ECastAct("Llanowar Elves", 2) };
+    CHECK(ElvesOrderPays(s, acts, { 1, 2, 0 }) == 0);
+    CHECK(ElvesOrderPays(s, acts, { 2, 1, 0 }) == 1);
+    EOrderArm on(1);
+    CHECK(EArranged(s, acts) == std::vector<std::string>{ "Llanowar Elves", "Marwyn, the Nurturer", "Taunting Elf" });
+}
+
+TEST_CASE("Elves cast order: Wellwisher Elves -- Pelt Collector after the mana Elves and before the other 1-drops")
+{
+    // Lines 2 / 3 / 4: Llanowar, Pelt Collector, Taunting Elf / Joraga Warcaller. An unlisted card (the sideboard's
+    // Gladecover Scout) takes the end of its cost band: after line 4.
+    static const WellwisherElvesProvider prov;
+    GameState s = EBase();
+    s.m_provider = &prov;
+    EForests(s, 8);
+    const std::vector<Action> acts = { ECastAct("Taunting Elf", 0), ECastAct("Gladecover Scout", 1),
+                                       ECastAct("Pelt Collector", 2), ECastAct("Llanowar Elves", 3) };
+    EOrderArm on(1);
+    CHECK(EArranged(s, acts) == std::vector<std::string>{ "Llanowar Elves", "Pelt Collector", "Taunting Elf",
+                                                          "Gladecover Scout" });
+    CHECK(prov.ElvesOrderKey(s, ECastAct("Imperious Perfect", 0)) == 110);
+    // A decks/Elves-only line does not apply here: Marwyn is not on this list, so she is a 3-drop by cost band.
+    CHECK(prov.ElvesOrderKey(s, ECastAct("Marwyn, the Nurturer", 0)) == 155);
+    // The ability lines: the Perfect's token (line 5) before the Clancaller's fetch (line 17).
+    Action tok; tok.kind = Action::Kind::TapForTokens; tok.card_name = "Imperious Perfect";
+    Action fetch; fetch.kind = Action::Kind::TapForTokens; fetch.card_name = "Elvish Clancaller";
+    CHECK(prov.ActivationOrderRankForAction(s, ED("Imperious Perfect"), tok)
+          < prov.ActivationOrderRankForAction(s, ED("Elvish Clancaller"), fetch));
+}
+
+TEST_CASE("Genesis Wave: the X menu credits same-plan Priests hasted by Concordant Crossroads (std 9431001+60 T3)")
+{
+    // The Elves std 9431001+60 T3 board: Forest, Wirewood Lodge, Concordant Crossroads, a non-sick Priest of Titania
+    // (2 Elves with the Warcaller). Hand: Clancaller, Genesis Wave, Priest, Priest, Taunting Elf. The winning line
+    // casts the Elves (the two hasted Priests tap at the grown count) and then the Wave for X = 3. The {X} sizing read
+    // only the board's dorks, so X <= 2 was the whole menu at the turn's start -- the X = 3 line was unfindable at any
+    // budget until a mid-turn re-solve put the Priests on the battlefield (MTG_HASTE_DORK_X_POTENTIAL).
+    static const ElvesProvider prov;
+    GameState s = EBase();
+    s.m_provider = &prov;
+    s.turn_number = 3;
+    EPut(s, "Forest", 100);
+    EPut(s, "Wirewood Lodge", 101);
+    EPut(s, "Concordant Crossroads", 1);
+    EPut(s, "Priest of Titania", 2);
+    EPut(s, "Joraga Warcaller", 3);
+    EHand(s, "Elvish Clancaller", 20);
+    EHand(s, "Genesis Wave", 21);
+    EHand(s, "Priest of Titania", 22);
+    EHand(s, "Priest of Titania", 23);
+    EHand(s, "Taunting Elf", 24);
+    auto max_wave_x = [&]
+    {
+        int m = 0;
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+        { for (const Action& x : p.actions) { if (IsCast(x, "Genesis Wave")) { m = std::max(m, x.chosen_x); } } }
+        return m;
+    };
+    {
+        const std::int8_t saved = heurarm::t_arm[heurarm::HASTE_DORK_X_POTENTIAL];
+        heurarm::t_arm[heurarm::HASTE_DORK_X_POTENTIAL] = 0;
+        CHECK(max_wave_x() <= 2);   // the pre-fix menu
+        heurarm::t_arm[heurarm::HASTE_DORK_X_POTENTIAL] = saved;
+    }
+    CHECK(max_wave_x() >= 3);
 }

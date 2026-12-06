@@ -22411,13 +22411,79 @@ static std::vector<DorkGrowthGroup> ScanDorkGrowthGroups(const GameState& state)
 // The most extra mana same-plan feeder casts from hand (excluding hand slot `skip`) can add: the
 // sum over matching hand creatures of (per_feeder - its mana value), positive terms only. An UPPER
 // bound for {X} sizing -- the subset gate decides what is really payable.
+// SAME-PLAN HASTED MANA CREATURES (MTG_HASTE_DORK_X_POTENTIAL, DEFAULT ON; =0 -> the board's dorks only). Under a
+// haste lord we control (Concordant Crossroads) a mana creature cast this turn taps the turn it lands -- the subset
+// credit already prices it (the hasted-creature branch of CollectActions' rock stamp) -- but the {X} sizing read only
+// the board's dorks, so "cast the hasted Priests, then Genesis Wave for the grown pool" was never on the menu: an X
+// the line can pay was unfindable at ANY budget, offered only after a mid-turn re-solve once the Priests were on the
+// battlefield (Elves std seed 9431001+60, T3: X <= 2 offered at the turn's start, the winning X = 3
+// found only on the off arm's breakpoint). The bound per hasted hand mana creature (own Haste, or a board haste lord
+// covering it): its tap at the turn's LARGEST count -- a count dork's board count plus every hand card it counts
+// (itself included), Marwyn's entry power plus one counter and the best lord bonus per hand Elf -- minus its mana
+// value, positive terms only; and an untap-burst land (Wirewood Lodge) may re-tap the best of them once more. An
+// UPPER bound (the generous direction): an over-estimate only offers X values the subset payer rejects.
+static bool HasteDorkXPotentialOn()
+{
+    static const bool on = EnvOn("MTG_HASTE_DORK_X_POTENTIAL", true);
+    return heurarm::Flag(heurarm::HASTE_DORK_X_POTENTIAL, on);
+}
+static int HastedHandDorkXPotential(const GameState& state, int skip)
+{
+    if (!HasteDorkXPotentialOn() || !HasteDorkCastCreditOn()) { return 0; }
+    const int me = state.active_player_index;
+    const Player& ap = state.ActivePlayer();
+    int potential = 0, best = 0;
+    for (int k = 0; k < static_cast<int>(ap.hand.size()); ++k)
+    {
+        if (k == skip || ap.hand[k].m_is_staged) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(ap.hand[k]);
+        if (!d || !d->card.IsCreature() || d->tmpl != CardTemplate::ManaDork || d->params.enters_tapped
+            || d->params.gy_land_exile_mana) { continue; }
+        if (!d->card.HasKeyword(Keyword::Haste) && !HasHasteFromLords(d->card, state.battlefield, me)) { continue; }
+        int y = ManaProducedPerTap(*d);
+        if (IsScaledManaDork(*d))
+        {
+            if (d->params.mana_per_life_gained) { continue; }
+            y = ScaledDorkEntryYield(state, me, *d);
+            int lord = 0;
+            for (int j = 0; j < static_cast<int>(ap.hand.size()); ++j)
+            {
+                const CardDefinition* hd = CardDatabase::Instance().LookupCached(ap.hand[j]);
+                if (!hd || !hd->card.IsCreature()) { continue; }
+                lord = std::max(lord, hd->params.power_bonus);
+            }
+            for (int j = 0; j < static_cast<int>(ap.hand.size()); ++j)
+            {
+                if (j == k || ap.hand[j].m_is_staged) { continue; }
+                const CardDefinition* hd = CardDatabase::Instance().LookupCached(ap.hand[j]);
+                if (!hd || !hd->card.IsCreature()) { continue; }
+                if (d->params.mana_per_own_power) { y += 1 + lord; }
+                else if (ScaledDorkCountsCard(hd->card, d->params)) { ++y; }
+            }
+        }
+        best = std::max(best, y);
+        potential += std::max(0, y - d->card.m_mana_cost.ManaValue());
+    }
+    if (best > 0 && UntapBurstGrowthEnabled())
+    {
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != me || p.tapped) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d && d->params.untap_creature_cost.has_value() && UntapLandBurstNet(state, me, *d) > 0)
+            { potential += best; }
+        }
+    }
+    return potential;
+}
 static int DorkGrowthXPotential(const GameState& state, int skip)
 {
     if (!UntapBurstGrowthEnabled()) { return 0; }
+    const int hasted = HastedHandDorkXPotential(state, skip);
     const std::vector<DorkGrowthGroup> groups = ScanDorkGrowthGroups(state);
-    if (groups.empty()) { return 0; }
+    if (groups.empty()) { return hasted; }
     const Player& ap = state.ActivePlayer();
-    int potential = 0;
+    int potential = hasted;
     for (int k = 0; k < static_cast<int>(ap.hand.size()); ++k)
     {
         if (k == skip || ap.hand[k].m_is_staged) { continue; }

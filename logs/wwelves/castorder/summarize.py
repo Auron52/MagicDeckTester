@@ -15,7 +15,7 @@ for line in open(S + tag + ".out", errors="ignore"):
 blocks = sorted({b for (_, b, _) in res})
 print(f"{'block':6} {'arm':5} {'games':>5} {'avg off':>8} {'avg arm':>8} {'faster':>6} {'slower':>6} {'net':>5} {'units':>8} {'ms':>8}")
 for b in blocks:
-    for arm in ("on", "both"):
+    for arm in [a for a in ("on", "both", "list", "listV", "offNF") if any(k[0] == a for k in res)]:
         gis = sorted(g for (a, bb, g) in res if a == "off" and bb == b and (arm, b, g) in res)
         if not gis: continue
         off = [res[("off", b, g)] for g in gis]; on = [res[(arm, b, g)] for g in gis]
