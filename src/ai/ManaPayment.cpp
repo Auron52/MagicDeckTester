@@ -16116,26 +16116,36 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
         && PayingSpellCard() != nullptr && PayingSpellCard()->m_name == "Keldon Halberdier"
         && cost_in.generic == 4 && cost_in.red == 1 && state.floating_mana.blue > 0)
     {
-        int ready_needles = 0;
+        int ready_needles = 0, ready_bazaars = 0;
         bool ready_skerry = false, ready_vents = false;
         for (const Permanent& p : state.battlefield)
         {
             if (p.controller_index != state.active_player_index || p.tapped || p.def_absent)
             { continue; }
             if (p.card.m_name == "Sandstone Needle") { ++ready_needles; }
+            if (p.card.m_name == "Mercadian Bazaar" && p.storage_counters > 0) { ++ready_bazaars; }
             ready_skerry |= p.card.m_name == "Saprazzan Skerry";
             ready_vents |= p.card.m_name == "Steam Vents";
         }
         int blue_later = 0;
-        bool visible_brainstorm = false, visible_song = false;
+        bool visible_brainstorm = false, visible_song = false, visible_mystical = false;
         for (const Card& c : state.ActivePlayer().hand)
         {
             const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
             if (d != nullptr && !d->card.IsLand()) { blue_later += d->card.m_mana_cost.blue; }
             visible_brainstorm |= c.m_name == "Brainstorm";
             visible_song |= c.m_name == "Seething Song";
+            visible_mystical |= c.m_name == "Mystical Tutor";
         }
-        const int blue_keep = std::min(blue_later, state.floating_mana.blue);
+        // One remaining Needle plus a charged Bazaar can supply Halberdier's
+        // generic cost while preserving one Bloom-blue for Mystical Tutor.
+        // Holding both blue would leave the Halberdier one mana short.
+        // DEFAULT ON; =0 restores the ordinary payment on this board.
+        static const bool s_wf_halberdier_bazaar_blue_bank = EnvOn("MTG_WF_HALBERDIER_BAZAAR_BLUE_BANK", true);
+        const bool bazaar_blue_bank = s_wf_halberdier_bazaar_blue_bank
+            && ready_needles == 1 && ready_bazaars == 1 && visible_mystical
+            && state.floating_mana.blue == 2 && state.floating_mana.red == 1;
+        const int blue_keep = bazaar_blue_bank ? 1 : std::min(blue_later, state.floating_mana.blue);
         // Ponder's Bloom-blue sibling can float two blue while Needle, Skerry
         // and Vents pay Halberdier. A later Song may spend one blue generic;
         // keep both units so the visible Brainstorm still pays afterward.
@@ -16161,7 +16171,7 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
                 return committed;
             }
         }
-        if (ready_needles >= 3 && blue_keep > 0)
+        if ((ready_needles >= 3 || bazaar_blue_bank) && blue_keep > 0)
         {
             RampScratch trial_s(state);
             GameState& trial = trial_s.Board();

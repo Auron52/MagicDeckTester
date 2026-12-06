@@ -1,5 +1,18 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh Worldfire after double Personal Tutor Bloom-blue landing (2026-12-06):**
+Shared source `3d3294c0d` (`72a2b6555ba1c0e93b399645d043b2a120c6766e`)
+ran official PGO mana-clean games **316000–320999**. It found **102**
+counted issues: **78 APPLY-DROP** and **24 APPLY-DROP-ORDER**, with zero
+oracle gaps, caps, or counted unmodeled flags. Oracle-on/off shipped play
+was byte-identical. Report:
+`logs/mana_clean/codex-worldfire-post-double-personal-bloom-20261206/report.md`;
+ledger: `test/mana_clean.json`. This is a fresh seed block, not an A/B
+comparison with the preceding fitted 36-issue block. The next official
+block is **321000–325999**. Seed `30320774` T4 has six repeated
+APPLY-DROP records where Halberdier spends Bloom-blue generic mana and
+strands Mystical Tutor; its exact repro is in the report.
+
 **Worldfire double Personal Tutor Bloom-blue candidate (2026-12-06):**
 Local source commit `5de1b9d1c` pairs a narrow joint-prepay skip
 (`MTG_WF_DOUBLE_PERSONAL_BLOOM_PREPAY_SKIP=0` disables it) with a
@@ -31,7 +44,7 @@ Release build passed without building `mtg-test`; standalone Release
 smoke passed **275/275** jobs and **703/703** scenarios with zero
 changed configs. Its game batch took **7m10s**, tier wall **7m24s**.
 Log: `build/scratch/wf-double-personal-bloom-queue-smoke.out`. Queue
-landing remains. The next fresh official block is **316000–320999**.
+landed on the shared branch as `3d3294c0d`.
 
 **Fresh Worldfire after Halberdier Song red-bank landing (2026-12-06):**
 Shared source `61eadd1a3` (`84de01b52b9e5a8b209496554a034640eb671d7c`)
