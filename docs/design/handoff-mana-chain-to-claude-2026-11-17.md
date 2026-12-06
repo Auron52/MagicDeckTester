@@ -1,5 +1,36 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh post-Halberdier Worldfire block (2026-12-06):**
+Landed source `2ff1adb18` (`c902cec0a7899d24398c8fb072bfdb84abced928`)
+ran the official PGO mana-clean games **261000–265999**. It found **447**
+issues: **45 APPLY-DROP**, **9 APPLY-DROP-ORDER**, and **393 ORACLE-GAP**;
+zero caps or counted unmodeled flags. Oracle-on/off shipped play was
+byte-identical. Report:
+`logs/mana_clean/codex-worldfire-post-halberdier-20261206/report.md`;
+ledger: `test/mana_clean.json`. The next official block is **266000–270999**.
+
+**Worldfire storage oracle candidate (2026-12-06):**
+`wip/wf-storage-batch-20261206` contains two audit-only source commits:
+scripted storage payments settle unused counters like the shared payer,
+and a charged Worldfire storage board can offer the joint prepay timing
+under `MTG_ORACLE_WF_STORAGE_BATCH_FLOAT` (default on). Source tree
+`462d9c254ab2edf7b6ca8f48295a1e8fe58c9a1d` has a matching PGO+LTO
+build. Exact seed `30256834` T4 moves **1→0 ORACLE-GAP** with the batch
+flag off/on, leaving its two APPLY-DROP records unchanged. PGO fitted
+games **261000–265999** move the landed baseline **393→0 ORACLE-GAP**;
+the **45 APPLY-DROP** and **9 APPLY-DROP-ORDER** records have identical
+keys with the flag off and on, zero caps or counted unmodeled flags, and
+byte-identical shipped play. Independent holdout **256000–260999**
+moves **444→2 ORACLE-GAP**, with the two remaining gaps both on seed
+`30258465` T5. The batch flag removes exactly the extra gap at seed
+`30256834`, adds no counted issue key, and preserves shipped play.
+The storage settlement reveals four APPLY-DROP records on one seed
+`30258765` plan that the baseline could not audit; the holdout miss
+count moves **55→58** as one old miss disappears. Reports:
+`logs/mana_oracle/codex-wf-storage-batch-{fit,holdout}-{off,on}-20261206/report.md`.
+The pooled smoke/full-regression gate is running; this candidate is
+not yet landed.
+
 **Worldfire Halberdier order candidate (2026-12-05):**
 Commit `df977a325` (source tree
 `c902cec0a7899d24398c8fb072bfdb84abced928`) is rebased over the
