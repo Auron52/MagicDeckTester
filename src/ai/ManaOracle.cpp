@@ -722,6 +722,7 @@ std::string TapsText(const PayOption& o)
     }
     if (o.stash.Total() > 0) { s += (s.empty() ? "" : " ") + std::string("keep-floating ") + PoolText(o.stash, o.stash_haste); }
     if (o.batch_storage_keep >= 0) { s += " (storage keep +" + std::to_string(o.batch_storage_keep) + ")"; }
+    if (o.storage_keep_extra > 0) { s += " (line keep +" + std::to_string(o.storage_keep_extra) + ")"; }
     return s.empty() ? "(float only)" : s;
 }
 
@@ -4657,6 +4658,7 @@ bool SamePayOption(const PayOption& a, const PayOption& b)
 {
     return TapsText(a) == TapsText(b) && a.creature_route == b.creature_route && a.stash == b.stash
         && a.stash_haste == b.stash_haste && a.fail == b.fail && a.engine == b.engine && a.batch_skip == b.batch_skip
+        && a.storage_keep_extra == b.storage_keep_extra
         && a.what == b.what;
 }
 struct PayTableMemoReport
@@ -5466,6 +5468,31 @@ Realization Realize(const GameState& root, const TurnSolver::Plan& plan, bool pr
                 : f.tapahead > 0
                 ? TapAheadOptions(f.st, f.tapahead, f.lands_only, &r.unmodeled)
                 : memo_table();
+            // An open Worldfire dig can reveal a second blue spell after the
+            // frontier captured its line bill. The scripted Seething Song
+            // payment then sees one fewer future mana than the engine's
+            // completed line, and PlanExact puts back a Bazaar counter the
+            // engine spent (seed 30276399 T4). Offer the ordinary settlement
+            // with one extra unit owed, while keeping its original option.
+            static const bool s_wf_song_storage_keep = EnvOn("MTG_ORACLE_WF_SONG_STORAGE_KEEP", true); // DEFAULT ON; =0 disables
+            if (s_wf_song_storage_keep && !f.batch && f.tapchoice == 0 && f.tapahead == 0
+                && f.cost.generic == 2 && f.cost.red == 1 && f.cost.ManaValue() == 3
+                && std::strcmp(ResolveProvider(f.st).Name(), "Worldfire") == 0
+                && StorageAmountExact(f.st))
+            {
+                const auto charged = StorageChargedBefore(f.st.battlefield, f.st.active_player_index);
+                std::vector<PayOption> held;
+                for (const PayOption& o : opts)
+                {
+                    const bool taps_storage = std::any_of(o.taps.begin(), o.taps.end(), [&](const TurnSolver::PreTap& tap)
+                    { return std::any_of(charged.begin(), charged.end(), [&](const auto& c) { return tap.num == c.first; }); });
+                    if (!taps_storage) { continue; }
+                    PayOption copy = o;
+                    copy.storage_keep_extra = 1;
+                    held.push_back(std::move(copy));
+                }
+                for (PayOption& o : held) { opts.push_back(std::move(o)); }
+            }
             if (f.batch)
             {
                 // Worldfire can owe one more red mana after a joint prepay

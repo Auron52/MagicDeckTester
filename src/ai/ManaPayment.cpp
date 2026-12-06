@@ -16732,7 +16732,11 @@ bool manaoracle::ScriptedPay(GameState& state, const ManaCost& cost_in, bool for
         if (ok)
         {
             if (!st_before.empty())
-            { StorageTrimToBill(state, st_before, StorageLineRestAfter(cost_in)); }
+            {
+                ManaCost keep = StorageLineRestAfter(cost_in);
+                keep.generic += opt.storage_keep_extra;
+                StorageTrimToBill(state, st_before, keep);
+            }
             if (state.dmg_events_armed) { dmgev::FlushDamageEvents(state); }
             return true;
         }
@@ -16839,7 +16843,11 @@ bool manaoracle::ScriptedPay(GameState& state, const ManaCost& cost_in, bool for
     state.floating_haste_c += opt.stash_haste;
     if (!ok) { h.ended = true; h.tap_error = "scripted payment did not pay " + cost_in.ToString(); return false; }
     if (!st_before.empty())
-    { StorageTrimToBill(state, st_before, StorageLineRestAfter(cost_in)); }
+    {
+        ManaCost keep = StorageLineRestAfter(cost_in);
+        keep.generic += opt.storage_keep_extra;
+        StorageTrimToBill(state, st_before, keep);
+    }
     if (state.dmg_events_armed) { dmgev::FlushDamageEvents(state); }
     return true;
 }
