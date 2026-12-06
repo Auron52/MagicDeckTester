@@ -87,7 +87,8 @@ TEST_CASE("Duel provider: every gauntlet deck has a duel class that keeps the go
         CHECK(std::string(dprov.DuelName()) == std::string(g.provider) + "Duel");
         REQUIRE(dprov.DuelOpponent() != nullptr);
         CHECK(*dprov.DuelOpponent() == seen);
-        CHECK(dprov.DuelMulliganKey() == std::string("duel:") + g.provider + "Duel");
+        // A class whose play reads the opponent profile appends its bits (WP16: Giants, Stompy, LFE).
+        CHECK(dprov.DuelMulliganKey().rfind(std::string("duel:") + g.provider + "Duel", 0) == 0);
         // Same matchup -> the same interned instance; another opponent profile -> another instance.
         CHECK(&duelprov::SelectDuelProvider(gold, ee, DetectDecisionProvider(ee)) == &dprov);
     }
@@ -151,12 +152,13 @@ TEST_CASE("Duel provider: the opponent profile of each gauntlet deck, from its d
     CHECK(ee.lock_pieces == 12);          // 4 Opalescence + 4 Enchanted Evening + 4 Parallax Wave
 }
 
-TEST_CASE("Duel provider: the empty duel classes play a duel byte-for-byte as the goldfish providers")
+TEST_CASE("Duel provider: duel classes whose hooks are inert play a duel byte-for-byte as the goldfish providers")
 {
     EnsureCardsLoadedDp();
+    // WP16: Giants' duel class now reads its opponent (Pyroclasm is live vs Stompy's small elves), so B is Mill, whose
+    // class is still empty; Stompy's WP16 hook (Vaultborn vs exile_removal) is inert vs Mill (no exile removal).
     const Decklist da = Load("decks/Stompy Surprise/Stompy Surprise.cod");
-    // Merfolk, not Giants: since WP18a (R2-40) Giants' duel class opens the opposing fixed-burn axis, so it is no
-    // longer an empty class.
+    // Merfolk has no active duel hook at this integration point.
     const Decklist db = Load("decks/Merfolk/Merfolk.cod");
     const DecisionProvider& ga = DetectDecisionProvider(da);
     const DecisionProvider& gb = DetectDecisionProvider(db);

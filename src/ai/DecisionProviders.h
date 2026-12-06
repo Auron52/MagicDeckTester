@@ -955,6 +955,13 @@ public:
     // Not prefix-stable while the buckets are on: the mana reach counts hand lands, so shedding a
     // surplus Mountain can move a Giant's distance-discounted value (review 2026-10-09). Re-rank per shed.
     bool CleanupDiscardShedStable() const override;
+
+protected:
+    // DUEL HOOK (duel-audit-round2.md R2-62 / WP16; USER duel ruling 5, 2026-12-06, on the Pyroclasm-first discard:
+    // "Not if the opponent has small creatures."): true when the symmetric creature sweeper (Pyroclasm) has live
+    // targets against THIS opponent, so the buckets stop treating it as a BLANK. The goldfish opponent has no
+    // creatures: false here, byte-identical; GiantsDuel answers from the board and the opponent profile.
+    virtual bool SweeperLive(const GameState&) const { return false; }
 };
 
 // Prevent Damage (Manabarbs / painlands / Tamanoa / Rhox Faithmender / Vito / Dina). Onboarded
@@ -3050,6 +3057,14 @@ public:
     // the combo line the deferred continuation then realises. Gated on TopResolveEnabled().
     bool HasExtraLethalModel() const override;
     int  ExtraLethalDamage(const GameState&, const std::vector<const CardDefinition*>&) const override;
+
+protected:
+    // DUEL HOOK (duel-audit-round2.md R2-63 / WP16; USER duel ruling 7, 2026-12-06, on Natural Order's Vaultborn
+    // Tyrant: "I suppose if our opponent is known for removal and especially the type that exiles (so that Worldspine
+    // Wurm is not so great) it would be quite good because it refills our hand. Otherwise you probably want the
+    // immediate threat."): true when the tutors' contender list also offers the card-refilling big body. The goldfish
+    // has no removal: false here, byte-identical; StompyDuel answers from the opponent profile (exile_removal).
+    virtual bool TutorOffersRefillBody() const { return false; }
 };
 
 // Bogle Auras (hexproof voltron): signature is Light-Paws' aura_cast_tutor_attach (unique to
