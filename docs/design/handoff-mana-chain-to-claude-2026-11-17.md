@@ -1,5 +1,19 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh Worldfire after tutor-before-Overmaster landing (2026-12-06):**
+Shared source `905bab2e1` plus the earlier Wellwisher Elves source
+(`5da26f35912d9a30bc146769ffe87f337a3646cd`) ran official PGO
+mana-clean games **326000–330999**. It found **49** counted issues:
+**39 APPLY-DROP** and **10 APPLY-DROP-ORDER**, with zero oracle gaps,
+caps, or counted unmodeled flags. Oracle-on/off shipped play was
+byte-identical. Report:
+`logs/mana_clean/codex-worldfire-post-tutor-overmaster-20261206/report.md`;
+ledger: `test/mana_clean.json`. This is a fresh seed block, not an A/B
+comparison with the preceding fitted 59-issue block. The next official
+block is **331000–335999**. Seeds `30326869` and `30328369` T4 each
+repeat an APPLY-DROP where a Ponder line strands two Irencrag Feats;
+their exact repros are in the report.
+
 **Storage discipline after the 2026-12-06 Worldfire landing:**
 After all fits and adjacent holdouts finished, 48 older generated
 `logs/mana_oracle/codex-wf-*/flags.jsonl` files were losslessly gzip
