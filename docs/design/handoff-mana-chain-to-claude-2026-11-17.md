@@ -1,5 +1,19 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh Worldfire after Feat/Ponder double-suspend landing (2026-12-06):**
+Shared source `2bea76160` (`a48752ef77368e3b45bcff2bc8d81412cc0ef218`)
+ran official PGO mana-clean games **296000–300999**. It found **60**
+counted issues: **48 APPLY-DROP**, **12 APPLY-DROP-ORDER**, zero oracle
+gaps, caps, or counted unmodeled flags. Oracle-on/off shipped play was
+byte-identical. Report:
+`logs/mana_clean/codex-worldfire-post-feat-double-suspend-20261206/report.md`;
+ledger: `test/mana_clean.json`. This is a fresh seed block, not an A/B
+comparison with the 60-issue fitted preceding block. The next official
+block is **301000–305999**. Leading seed `30297518` T5 has ten
+repeated Ponder-payment misses after one or two Seething Songs, on a
+Steam Vents / two Mercadian Bazaars / Saprazzan Skerry board. Investigate
+the exact payment and a narrow searched sibling next.
+
 **Fresh Worldfire after double-suspend Tutor landing (2026-12-06):**
 Shared source `f7b391bac` (`9c0a2279535ab1b3f6d2e38beed5a9628d66d268`)
 ran official PGO mana-clean games **291000–295999**. It found **63**
