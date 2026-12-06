@@ -35,10 +35,15 @@ Smoke passed **275/275**, full regression **448/448**, scenarios
 drift or gap. No searched game changed. The only full-tier unit target
 was `mtg-regression-test` (**11s**). Log:
 `build/scratch/wf-double-suspend-tutor-both.out`. The concurrent
-all-worktree reference safety scan passed **329** checkouts. Next:
-queue-head Release build, standalone smoke, ground-truth check, and
-land; then run official fresh **291000–295999** mana-clean on the
-landed source.
+all-worktree reference safety scan passed **329** checkouts. Queue-head
+fetch/rebase was a no-op and left the source tree unchanged. The
+target-limited Release build of `mtg`, `mtg-analyze`, and
+`mtg-regression-test` passed; ground-truth check found **1607**
+consistent logs. Standalone Release smoke passed **275/275** and
+**703/703** scenarios in **7m19s** batch wall and **7m33s** tier wall,
+with no changed games. Log:
+`build/scratch/wf-double-suspend-tutor-queue-smoke.out`. Next: land,
+then official fresh **291000–295999** mana-clean on the landed source.
 
 **Disk cleanup (2026-12-06):** The 1-TiB build volume fell to 83 GiB
 free before cleanup. Deleted 132 generated `ds-apply5/rep_*.err` traces

@@ -292,6 +292,13 @@ replay **1,052** references with no drift or gap, and full regression
 `mtg-regression-test` (**11s**); no full `mtg-test` executable was
 built. A reference safety scan of **329** worktrees ran concurrently
 and passed. Log: `build/scratch/wf-double-suspend-tutor-both.out`.
+The queue-head fetch/rebase was a no-op; the target-limited Release
+build passed. Standalone Release smoke then passed **275/275** jobs and
+**703/703** scenarios in **7m19s** batch wall and **7m33s** tier wall,
+with zero changed games. The ground-truth check found **1,607**
+consistent logs. Log:
+`build/scratch/wf-double-suspend-tutor-queue-smoke.out`. This is
+another broad standalone smoke measurement below the 15-minute budget.
 
 ## Historical slow-machine comparison
 
