@@ -1,5 +1,37 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh Worldfire after Tutor/Song/Halberdier landing (2026-12-06):**
+Shared source `36626bf86` (`382335a05c46e2f404fe374ada7660088afb338f`)
+ran official PGO mana-clean games **286000–290999**. The result is
+**46** counted issues: **29 APPLY-DROP**, **17 APPLY-DROP-ORDER**,
+zero oracle gaps, caps, or counted unmodeled flags. Oracle-on/off shipped
+play was byte-identical. Report:
+`logs/mana_clean/codex-worldfire-post-tutor-song-halberdier-20261206/report.md`;
+ledger: `test/mana_clean.json`. The next official block is
+**291000–295999**. The leading seed `30288569` T4 has five repeats of
+two Keldon Halberdier suspends followed by Personal Tutor; Bloom red
+can pay both suspends while Steam Vents stays blue for Tutor. A narrow
+searched Bloom-red sibling is under fit validation, controlled by
+default-on `MTG_WF_BLOOM_RED_DOUBLE_SUSPEND_TUTOR` (`=0` disables it).
+Exact Release flag off/on moves **6→1 APPLY-DROP** at that seed,
+removing precisely the five Tutor records. The remaining Brainstorm
+record is separate. No gaps or caps in either arm; both win on turn 5.
+Logs: `build/scratch/wf-30288569-tutor-{off,on}.out`.
+
+**Disk cleanup (2026-12-06):** The 1-TiB build volume fell to 83 GiB
+free before cleanup. Deleted 132 generated `ds-apply5/rep_*.err` traces
+older than three days and larger than 100 MiB (about 204 GiB), 29
+orphaned generated `build/wt` caches (29 GiB by `du`), then used the
+reference-safe batch remover on 19 clean, pushed, idle worktrees aged
+47–50 days and removed 18 matching caches. The all-worktree reference
+scan passed 348 checkouts before removal; the batch scan passed all
+19 removal targets. Eleven other old worktrees were kept for modified
+or untracked files or unproven commits. After cleanup, `df` shows
+**325 GiB free** on the build volume and **395 GiB free** on the host
+drive. `scripts/worktree_audit.py --paths-file` now allows bounded
+audits; `scripts/safe_worktree_remove.sh --batch-file` shares one
+remote-reference check across a vetted removal list.
+
 **Fresh post-Song-storage Worldfire block (2026-12-06):**
 Landed source `bfe90e954` (`f2b727d1fd72b92f710214c3c1ed0bf71fe5ae5e`)
 ran official PGO mana-clean games **281000–285999**. It found **55**

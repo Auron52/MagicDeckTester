@@ -21645,6 +21645,48 @@
      "seed": 30281000,
      "src": "f2b727d1fd72b92f710214c3c1ed0bf71fe5ae5e",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 29,
+      "APPLY-DROP-ORDER": 17,
+      "CONTINUATION-DIFFERS": 3567,
+      "DOMINATED-LAND": 9675,
+      "DROP-COVERED": 8281,
+      "HIDDEN-INFO": 3,
+      "PHANTOM": 150790
+     },
+     "commit": "36626bf865435b2f9443253f66c0b84fd4278273",
+     "date": "2026-12-06T09:35:30Z",
+     "decisions": 57024,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 286000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 46,
+     "life_breakpoints": [],
+     "ms_off": 4743762,
+     "ms_on": 7040607,
+     "report": "logs/mana_clean/codex-worldfire-post-tutor-song-halberdier-20261206/report.md",
+     "run": "codex-worldfire-post-tutor-song-halberdier-20261206",
+     "seed": 30286000,
+     "src": "382335a05c46e2f404fe374ada7660088afb338f",
+     "verdict": "issues"
     }
    ]
   },
