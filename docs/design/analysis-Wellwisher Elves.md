@@ -172,7 +172,9 @@ firebreathe; the one oracle advisory is Reclamation Sage's (already disclosed). 
    kicked Warcaller / Brigade after every creature) and `MTG_WWELVES_FEEDER_CHEAP_FIRST` (this list: the Elves that grow
    a live Priest / Archdruid cheapest first). Recommendation: both ON for this list (21 std + 17 2HG faster in 4,500
    held-out games, 0 slower), sink-last ON for decks/Elves (12 faster / 1 slower, which recovers at d8 b0). Numbers in
-   "5e -- the 11 oracle-faster games" below.
+   "5e -- the 11 oracle-faster games" below. UPDATE 2026-12-06: the USER asked for cheapest-first in BOTH decks with a
+   haste caveat; `MTG_WWELVES_FEEDER_CHEAP_FIRST` is RETIRED into the shared `MTG_ELVES_CAST_ORDER` (see "Elves cast
+   order" at the end of this ledger; in progress, default OFF).
 
 Landing note (status, not a question): the gap fix moves decks/Elves' 2HG play (2 of 600 held-out games a turn faster,
 none slower), so Elves' 2HG GT rows move with it; WW itself is not in the suite yet.
@@ -407,3 +409,47 @@ Driver: Claude (Sonnet sweep agents, one game each, 2026-12-06). Per-game rows: 
 * **Verified by hand along the way:** the Imperious Perfect token, the Wellwisher life count, the Warcaller multikicker
   (up to x7), Genesis Wave X=3/6, the Shepherd base 5/5, lord bonuses and Priest/Archdruid yields.
   Seldom exercised: Pelt Collector, Dwynen, Ezuri, and the Lodge untap actually firing.
+
+## Elves cast order -- the USER's rule, built and measured (2026-12-06, wip/elves-castorder) -- IN PROGRESS, NOT ADOPTED
+
+USER (2026-12-06, VERBATIM): "But yes, cheap elves should go first typically. Though, in the other elf deck we need to
+think about whether they have haste as, in that case, we may want to play more scaling elves before we run out of mana.
+That said, even in that case you want to play cheapest first if you can." And: "That said, I would like you to make a
+cast (and ability, but not mana ones) order with one item on each line." / "And I will review it." (the coordinator is
+drafting that list; this build encodes the stated rule until it arrives).
+
+**Built** (`MTG_ELVES_CAST_ORDER`, heurarm ELVES_CAST_ORDER, shared ElvesBaseProvider::ArrangeCastOrder; DEFAULT OFF while
+the bar below is unmet): Concordant Crossroads first, Leaf-Crowned Visionary (an Elf-cast watcher) next, then every
+creature cast CHEAPEST FIRST by its own cost (a kicked sink at its kicked cost; at equal cost scaled dork, fixed dork,
+other); noncreatures (Genesis Wave) keep their place. A payable-order ladder judged by `ElvesOrderPays` (a small model of
+this pool's mana: scaled dorks tapped last at their grown count, Crossroads-hasted dorks joining as sources): ideal ->
+(haste live) the k cheapest scaled dorks earlier -> the watcher un-hoisted -> the comparator's order -> ideal. The
+per-deck explicit list hook (`ElvesExplicitOrder`, casts and non-mana abilities, one item per line) is in place and EMPTY.
+`MTG_WWELVES_FEEDER_CHEAP_FIRST` is RETIRED (subsumed). Unit tests: 4 cases in test/unit/test_elves.cpp.
+
+**The 5 decks/Elves games the 5e feeder-only cheap-first lost** (seeds 9411001 / 9412001): four are the Visionary
+(std 1287, 2HG 287 / 666 / 879 cast the 1-drop before Leaf-Crowned Visionary and lost its draw) -- the watcher-first key
+addresses that; one (std 60) is a Crossroads haste turn. The std 60 T3 board as a scenario
+(`logs/wwelves/castorder/g60t3_scenario.json`, d8 b0): ONLY Clancaller -> Priest -> Taunting Elf wins T3; every order
+with Taunting Elf before the Priests, and Priest-first, fails -- although `ElvesOrderPays` says cheapest-first pays the
+line with mana to spare. So the haste loss is NOT payability (the haste rung never fires): the winning Genesis Wave X=3
+exists only through a mid-line re-solve, and which order reaches it is an engine mechanism still to be root-caused.
+
+**Held-out A/B AB1** (fresh seeds std 9431001+gi / 2HG 9432001+gi, one pooled batch, arms innermost; Wellwisher d5 b20,
+Elves value_play d6 b20; arms off / on / both = on + MTG_ELVES_SINK_LAST):
+
+| deck fmt | games | avg off -> on | faster / slower (net) | units on vs off |
+|---|---|---|---|---|
+| Elves std | 2000 | 4.2130 -> 4.2045 | 22 / 5 (-17) | +0.6% |
+| Elves 2HG | 1000 | 4.5250 -> 4.5070 | 20 / 2 (-18) | -3.7% |
+| Wellwisher std | 2000 | 4.6015 -> 4.5940 | 15 / 0 (-15) | -1.0% |
+| Wellwisher 2HG | 1000 | 4.9980 -> 4.9920 | 8 / 2 (-6) | +0.4% |
+
+`both` (+ sink-last) is game-for-game identical to `on` in every block (cheapest-first by kicked cost already puts the
+kicked sink late): sink-last adds nothing on top of this rule.
+
+**d8 b0 on the 9 slower games:** recover -- Elves 2HG 132, Wellwisher 2HG 240. Do NOT recover -- Elves std 46, 181, 580,
+1290, 1659; Elves 2HG 290; Wellwisher 2HG 359. Std 46 / 181 diverge at T1 and are Crossroads lines (the off arm wins T3
+with hasted Priests); Wellwisher 359 (no haste in that list) also diverges at T1. So the adoption bar is NOT met and the
+rule stays DEFAULT OFF; root-causing the seven and amending the rule is the open work (handoff:
+`logs/wwelves/castorder-handoff.md`).

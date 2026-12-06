@@ -4120,6 +4120,12 @@ public:
 // (heurarm ELVES_SCALING_PRUNE, default ON; =0 -> every count and split searched); MTG_UNPRUNED, and
 // MTG_UNPRUNE=replicate (the multikick count gate) or =xspell, lift it; human play never sees it.
 bool ElvesScalingPruneOn();
+// MTG_ELVES_CAST_ORDER (heurarm ELVES_CAST_ORDER): the shared Elves cast order (ElvesBaseProvider::ArrangeCastOrder).
+bool ElvesCastOrderOn();
+// The order ladder's payability projection (see the .cpp): does `order` (indices into `acts`, hand casts) pay in full,
+// cast by cast, on this board -- scaled dorks tapped LAST at their grown count, a hasted (Concordant Crossroads) mana
+// creature joining the sources as it resolves? -1 unknown (an action or cost the walk does not model), 0 no, 1 yes.
+int ElvesOrderPays(const GameState& s, const std::vector<Action>& acts, const std::vector<int>& order);
 // Genesis Wave's X menu capped at max(library, largest library permanent MV) -- see ElvesProvider::XCandidates.
 bool ElvesWaveXCapOn();
 // The rule itself, a free function so a unit test can drive it with an explicit phase.
@@ -4163,6 +4169,24 @@ public:
     // MTG_ELVES_SINK_LAST (DEFAULT OFF; cast order is the USER's): a kicked multikicker / squad cast goes after every
     // fixed-cost creature, so the Elves that grow a scaled dork enter before the dork taps for the sink. See the .cpp.
     int CastOrderActionRank(const GameState& s, const Action& a, int rank) const override;
+    // THE ELVES CAST ORDER (USER 2026-12-06; MTG_ELVES_CAST_ORDER, heurarm ELVES_CAST_ORDER -- see the .cpp): the
+    // creature casts CHEAPEST FIRST (the haste enabler and an Elf-cast watcher ahead of them), with a payable-order
+    // ladder -- the haste fallback (scaled dorks earlier when Concordant Crossroads makes them tap at once) -- when
+    // the cheapest-first order cannot pay the line. Placement + the ladder are ArrangeCastOrder; the per-card and
+    // per-ability ranks come from the deck's explicit list (ElvesExplicitOrder) or, for a card it does not name,
+    // from the stated rule (ElvesOrderKey).
+    void ArrangeCastOrder(const GameState& s, const std::vector<Action>& actions, std::vector<int>& order) const override;
+    int  ActivationOrderRankForAction(const GameState& s, const CardDefinition& d, const Action& a) const override;
+    // ONE ITEM PER LINE -- the deck's explicit cast (and non-mana ability) order, as DATA. `rank` is on the rule's
+    // scale (ElvesOrderKey: 0 haste enabler, 1 Elf-cast watcher, 100 + 10 x mana value + 0 scaled dork / 1 fixed
+    // dork / 2 other for a creature cast); an
+    // `ability` item ranks that card's board activation in the trailing pass (lower = earlier). A card the list
+    // does not name keeps the rule. Default: EMPTY for both decks (the USER's reviewed list has not arrived; the
+    // stated rule -- cheapest first -- is what plays).
+    struct ElvesOrderItem { const char* name; int rank; bool ability; };
+    virtual const std::vector<ElvesOrderItem>& ElvesExplicitOrder() const;
+    // The cast-order key of one cast (the explicit list's rank, else the rule's). Exposed for the unit tests.
+    int ElvesOrderKey(const GameState& s, const Action& a) const;
     // The USER's cleanup-discard buckets (2026-11-27: "a discard policy that just buckets mana and threats", amended:
     // "feel free to add more mana as long as we have 1-2 scaling threats"): DEAD first; with a scaling threat (a mana
     // sink) in hand keep the best 2 sinks and favour MANA over every other threat; with none keep up to 3 threats
@@ -4251,10 +4275,6 @@ public:
     // is a rank-1 threat (it grows), not a plain body; every other card keeps the shared reading.
     // MTG_WWELVES_DISCARD_DRAFT (default ON; =0 -> decks/Elves' reading, the A/B arm).
     int DiscardThreatValue(const CardDefinition& d) const override;
-    // MTG_WWELVES_FEEDER_CHEAP_FIRST (DEFAULT OFF; cast order is the USER's): the fixed-cost casts that grow a live scaled
-    // dork go cheapest first (stable), so they land on the non-dork mana before the dork taps. List-specific (the .cpp
-    // says why it is not in the shared base).
-    void ArrangeCastOrder(const GameState& s, const std::vector<Action>& actions, std::vector<int>& order) const override;
     // Wellwisher's "{T}: You gain 1 life for each Elf on the battlefield" is FOLDED out of the autonomous menu (a
     // SOUND dominance fold for this pool; the argument is at the .cpp). MTG_WWELVES_WELLWISHER_FOLD (default ON; =0
     // restores it). Human play keeps it (CollectActions skips the restriction under HumanPlayActive).
