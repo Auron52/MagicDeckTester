@@ -79543,6 +79543,34 @@ int ElvesBaseProvider::ManaSourceRank(const GameState& s, const CardDefinition& 
     return IsScaledManaDork(def) ? 65 : 66;   // preserve attackers: the fixed attack-capable dorks tap last
 }
 
+// ---- ElvesBaseProvider::CastOrderActionRank -- THE SCALING SINK LAST (MTG_ELVES_SINK_LAST, DEFAULT OFF) ------------------
+//
+// A 5e PROPOSAL (Wellwisher Elves, 2026-12-06), not an adopted order: cast order is the USER's. The generic dork-growth
+// tier (GenericProvider::CastOrderRank 9) ranks EVERY creature that feeds a live Priest of Titania / Elvish Archdruid
+// alike, so a kicked Joraga Warcaller ties with the cheap Elves and the stable sort keeps plan (= hand) order. When the
+// Warcaller sits earlier in the hand than an Elf drawn this game, the executor casts the sink FIRST, its payment taps the
+// scaled dork at the un-grown count, and the Elf that should have grown it can no longer be paid -- while the
+// enumerator's growth credit priced the line (the feeders' prefix), so the line is offered, scored realised-short and
+// never found, AT ANY BUDGET (the 5e oracle diff: 11 games a turn faster under MTG_SEARCH_ORDER, 10 of them still slow at
+// d8 b0 on the shipped order). Every one of those oracle lines casts the fixed-cost Elves and THEN the kicked sink.
+// The rule: a cast with K > 0 kicks (multikicker / squad: the sink whose size is the turn's leftover mana) ranks 11 --
+// after the creature tiers (9 growth, 10 plain), before the noncreature tiers (Genesis Wave 20). Its own Elf type does
+// not grow the dork that pays for it, so it gives up nothing by going last; an unkicked Warcaller (a fixed {G} Elf) keeps
+// its tier. This is also the order ManaSourceRank's "set-up casts before the sink" (ElvesSinkReached) assumes.
+// BOTH Elves decks (the shared base): OFF is byte-identical for both.
+static bool ElvesSinkLastOn()
+{
+    static const bool e = EnvOn("MTG_ELVES_SINK_LAST");   // DEFAULT OFF (cast order is USER-owned); =1 the arm
+    return heurarm::Flag(heurarm::ELVES_SINK_LAST, e);
+}
+
+int ElvesBaseProvider::CastOrderActionRank(const GameState& s, const Action& a, int rank) const
+{
+    const int r = SelesnyaLifegainProvider::CastOrderActionRank(s, a, rank);
+    if (!ElvesSinkLastOn() || a.kind != Action::Kind::CastFromHand || a.kick_count <= 0) { return r; }
+    return r < 11 ? 11 : r;
+}
+
 bool ElvesBaseProvider::PlanListFilterLive(const GameState& s) const
 {
     if (!ElvesScalingPruneOn() || DecisionUnpruned(UnprunedGate::Replicate) || DecisionUnpruned(UnprunedGate::XSpell))
@@ -79694,6 +79722,49 @@ int WellwisherElvesProvider::DiscardThreatValue(const CardDefinition& d) const
 {
     if (WwElvesDiscardDraftOn() && d.params.own_creature_enters_greater_power_self_counters > 0) { return 1; }   // Pelt Collector
     return ElvesBaseProvider::DiscardThreatValue(d);
+}
+
+// ---- WellwisherElvesProvider::ArrangeCastOrder -- GROWTH FEEDERS CHEAPEST FIRST (MTG_WWELVES_FEEDER_CHEAP_FIRST, DEFAULT OFF) ---
+//
+// The second 5e PROPOSAL (Wellwisher Elves 2026-12-06; cast order is the USER's). Within the dork-growth tier every
+// feeder ties and plan (= hand) order decides, so an Imperious Perfect drawn earlier is cast before an Elvish Clancaller
+// drawn later: on two Forests and a Priest at two Elves, Perfect ({2}{G}) eats the Priest's tap at the un-grown count and
+// Clancaller ({G}{G}) is then unpayable, while Clancaller first (the Forests) grows the Priest to three and pays Perfect
+// -- the oracle's T3 in std 9401001+263. Cheapest first is the order that puts the most bodies on the non-dork mana before
+// the dork must tap (ManaSourceRank already taps the scaled dork last). The same rule the engine applies to scaled LANDS
+// (ScaledLandGrowerOrder, ManaPayment.cpp). Only the casts that feed a live scaled dork move, and only among their own
+// positions (stable on ties); a kicked sink is excluded (MTG_ELVES_SINK_LAST places it).
+// LIST-SPECIFIC, deliberately: in the shared base it cost decks/Elves five lines no budget recovers (held-out A/B
+// 2026-12-06, d8 b0) through two cards this pool lacks -- Concordant Crossroads (every Elf cast taps the same turn, so a
+// Priest cast mid-line is a NEW scaled source and its position decides its yield; std 9411001+60) and Leaf-Crowned
+// Visionary (an Elf-CAST watcher that must precede the Elves it draws off; std 9411001+1287). The rule's premise -- a
+// fixed set of dorks, nothing watching the casts -- is re-derived for THIS pool: no haste source, no cast-trigger
+// watcher, no enter-counter dork (Marwyn). Re-derive if the list gains any of them.
+static bool WwElvesFeederCheapFirstOn()
+{
+    static const bool e = EnvOn("MTG_WWELVES_FEEDER_CHEAP_FIRST");   // DEFAULT OFF (cast order is USER-owned); =1 the arm
+    return heurarm::Flag(heurarm::WWELVES_FEEDER_CHEAP_FIRST, e);
+}
+
+void WellwisherElvesProvider::ArrangeCastOrder(const GameState& s, const std::vector<Action>& actions,
+                                               std::vector<int>& order) const
+{
+    ElvesBaseProvider::ArrangeCastOrder(s, actions, order);
+    if (!WwElvesFeederCheapFirstOn() || order.size() < 2) { return; }
+    thread_local std::vector<int> pos, sub;
+    pos.clear(); sub.clear();
+    for (std::size_t k = 0; k < order.size(); ++k)
+    {
+        const Action& a = actions[static_cast<std::size_t>(order[k])];
+        if (a.kind != Action::Kind::CastFromHand || a.kick_count > 0) { continue; }
+        const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+        if (d == nullptr || !FeedsLiveScaledDork(s, *d)) { continue; }
+        pos.push_back(static_cast<int>(k)); sub.push_back(order[k]);
+    }
+    if (sub.size() < 2) { return; }
+    std::stable_sort(sub.begin(), sub.end(), [&](int x, int y)
+    { return actions[static_cast<std::size_t>(x)].cost.ManaValue() < actions[static_cast<std::size_t>(y)].cost.ManaValue(); });
+    for (std::size_t k = 0; k < pos.size(); ++k) { order[static_cast<std::size_t>(pos[k])] = sub[k]; }
 }
 
 // WELLWISHER'S LIFEGAIN TAP -- A SOUND DOMINANCE FOLD FOR THIS POOL (Stage 5, 2026-12-06; the coordinator's brief:

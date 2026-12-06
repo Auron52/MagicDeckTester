@@ -1196,6 +1196,8 @@ enum Slot : int
     SL_NO_LAND_FOLD,          // MTG_SL_NO_LAND_FOLD  Storage Lands: the pre-main no-land plan family is folded while a land drop is open and a land is in hand (StorageLandsProvider::NoLandPlanDominated). SOUND dominance fold; default ON; =0 is the before arm
     WWELVES_DISCARD_DRAFT,    // MTG_WWELVES_DISCARD_DRAFT  Wellwisher Elves: the list's DRAFT cleanup-discard classification (WellwisherElvesProvider::DiscardThreatValue: Pelt Collector a rank-1 threat instead of a rank-0 plain body). DEFAULT ON (the draft, pending the USER); =0 -> decks/Elves' inherited reading (the 5i A/B arm)
     WWELVES_WELLWISHER_FOLD,  // MTG_WWELVES_WELLWISHER_FOLD  Wellwisher Elves: Wellwisher's "{T}: gain 1 life per Elf" is never offered to the autonomous search / rollout / d0 runner (WellwisherElvesProvider::CollectedActionAllowed). A SOUND dominance fold for this pool -- nothing in the list reads our life, so the tap only forfeits the attack. Human play keeps it. Default ON; =0 restores it
+    ELVES_SINK_LAST,          // MTG_ELVES_SINK_LAST  Elves cast ORDER (5e proposal, Wellwisher Elves 2026-12-06; BOTH Elves decks, ElvesBaseProvider::CastOrderActionRank): a KICKED multikicker / squad cast (Joraga Warcaller / Galadhrim Brigade with K > 0, the scaling sink) ranks 11 -- after every fixed-cost creature -- instead of sharing the dork-growth tier 9 with them, where plan (= hand) order put a sink drawn earlier ahead of the Elves that grow the Priest / Archdruid paying for it. Cast order is USER-owned: DEFAULT OFF pending the USER; =1 is the measured arm
+    WWELVES_FEEDER_CHEAP_FIRST, // MTG_WWELVES_FEEDER_CHEAP_FIRST  Wellwisher Elves cast ORDER (5e proposal 2026-12-06; WellwisherElvesProvider::ArrangeCastOrder -- LIST-SPECIFIC: in the shared base it deleted five decks/Elves lines through Concordant Crossroads / Leaf-Crowned Visionary, which this pool lacks): the fixed-cost casts that grow a live Priest of Titania / Elvish Archdruid (the dork-growth tier) go CHEAPEST FIRST instead of in plan (= hand) order, so the cheap Elves land on the non-dork mana and the dork taps with them out (the ScaledLandGrowerOrder rule for scaled lands, here for scaled dorks). Cast order is USER-owned: DEFAULT OFF pending the USER; =1 is the measured arm
     COUNT
 };
 
@@ -2336,6 +2338,8 @@ inline const char* Name(int slot)
         "MTG_SL_NO_LAND_FOLD",
         "MTG_WWELVES_DISCARD_DRAFT",
         "MTG_WWELVES_WELLWISHER_FOLD",
+        "MTG_ELVES_SINK_LAST",
+        "MTG_WWELVES_FEEDER_CHEAP_FIRST",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
