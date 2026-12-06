@@ -7,10 +7,9 @@ or use `push_queue.py`. Never touch `references/`.
 **Tip:** never Read `src/ai/TurnSolver.cpp` whole (154k lines). Grep it, then read narrow ranges.
 
 ## Status
-- The code is written and committed as WIP (see the commit after this file lands). It has **NOT been compiled or tested yet**.
-  The first build (`bash scripts/box_lane.sh --slots 2 -- ./build.sh`, log
-  `/workspaces/MagicDeckTester/build/scratch/lodgefold/build1.log`, marker `build1.done` containing `rc=N`) was running
-  at handoff. Read `build1.done` first. If rc != 0, fix the compile errors. The likely spots are listed under "Code sites".
+- The code is committed as WIP (998105718) and **COMPILES**: the Release build finished with rc=0 and no errors
+  (`build/Release/mtg` in this worktree; log `/workspaces/MagicDeckTester/build/scratch/lodgefold/build1.log`). It has
+  NOT been run or tested yet.
 - No measurements yet.
 
 ## The defect (from the brief)
@@ -68,7 +67,7 @@ Flag: `MTG_LODGE_DEAD_UNTAP_FOLD`, read with `EnvOn(..., true)` through the heur
 per-job `"flags"` block works in one pooled batch. `MTG_LODGE_DEAD_UNTAP_VERIFY=1` prints
 `[lodge-fold] tested= folded= stood_down_breakpoint=` at exit.
 
-## Code sites (uncompiled)
+## Code sites (compiled, untested)
 - `src/ai/HeuristicArm.h:1201`: new enum slot `LODGE_DEAD_UNTAP_FOLD`, before `COUNT`. Its kNames entry is at `:2344`.
 - `src/ai/TurnSolver.cpp:93376-93505`: the doc comment, `LodgeDeadUntapFoldOn()`, `namespace lodgefold` (verify
   counters), `struct LodgeFoldCtx`, and `LodgeUntapDeadInSelection(...)`. These sit just before `EnumeratePlansCore`.
@@ -98,8 +97,7 @@ per-job `"flags"` block works in one pooled batch. `MTG_LODGE_DEAD_UNTAP_VERIFY=
   The existing `stompy_lodge_*` and `wwelves_*` fixtures must stay green.
 
 ## Remaining, in order
-1. Read `build1.done`. Fix the compile if needed, then rebuild (`bash scripts/box_lane.sh --slots 2 -- ./build.sh`, run
-   with `bash`).
+1. (DONE) Build: rc=0. Rebuild after any change with `bash scripts/box_lane.sh --slots 2 -- ./build.sh`.
 2. Fixtures: run `./build/Release/mtg --scenario <f>` ON and with env `=0`. Fix the counts. Run every
    `stompy_lodge_*` and `wwelves_*` fixture.
 3. Unit tests: `./build.sh release -- --target mtg-test` (through box_lane, 2 slots; slow), then
@@ -127,8 +125,7 @@ per-job `"flags"` block works in one pooled batch. `MTG_LODGE_DEAD_UNTAP_VERIFY=
    fold. Commit and push wip.
 
 ## Running jobs at handoff
-- The Release build. Its PIDs are the ninja (`ninja -j 2 -f build-Release.ninja mtg mtg-analyze`) under box_lane.
-  Marker: `/workspaces/MagicDeckTester/build/scratch/lodgefold/build1.done`.
+- None of ours. (The build finished: rc=0.)
 - The rule-miner PID 3839766 is NOT ours. Leave it alone.
 
 ## USER rulings received (verbatim)
