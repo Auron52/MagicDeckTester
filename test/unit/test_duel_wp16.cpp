@@ -97,7 +97,7 @@ TEST_CASE("WP16 R2-62: Giants keeps Pyroclasm out of the first shed vs small cre
     // No opposing creature and no profile bit: the goldfish order exactly.
     CHECK(duel_none.CleanupDiscardCandidates(empty, nullptr) == gold);
     // A big opposing creature only (toughness 3+): still a blank.
-    const GameState big = MakeW16(hand, { "Mountain", "Mountain" }, { "Elvish Archdruid", "Craterhoof Behemoth" });
+    const GameState big = MakeW16(hand, { "Mountain", "Mountain" }, { "Terastodon", "Craterhoof Behemoth" });
     CHECK(duel_none.CleanupDiscardCandidates(big, nullptr) == GiantsProvider().CleanupDiscardCandidates(big, nullptr));
 
     auto check_live = [&](const GameState& s, const GiantsDuel& d)
@@ -132,17 +132,20 @@ TEST_CASE("WP16 R2-63: Stompy's Natural Order / Worldly Tutor contenders add Vau
     duelprov::OpponentProfile plain;
     duelprov::OpponentProfile exile; exile.exile_removal = true;
     const StompyDuel d_plain(plain), d_exile(exile);
+    auto drop = [](std::vector<std::string> v)
+    { v.erase(std::remove(v.begin(), v.end(), std::string("Vaultborn Tyrant")), v.end()); return v; };
     for (const CardParams* pp : { &no, &wt })
     {
         const std::vector<std::string> gold = StompyProvider().TutorCandidates(s, 0, *pp);
         CAPTURE(gold.size());
-        CHECK(!Has(gold, "Vaultborn Tyrant"));
+        // Natural Order's goldfish doctrine never offers Vaultborn; Worldly Tutor's earliest-arrival ranking may
+        // already (a 7-drop arrives before the 8+ drops), in which case nothing is added.
+        if (pp == &no) { CHECK(!Has(gold, "Vaultborn Tyrant")); }
         CHECK(d_plain.TutorCandidates(s, 0, *pp) == gold);
-        std::vector<std::string> o = d_exile.TutorCandidates(s, 0, *pp);
+        const std::vector<std::string> o = d_exile.TutorCandidates(s, 0, *pp);
         CHECK(Has(o, "Vaultborn Tyrant"));
-        CHECK(o.size() == gold.size() + 1);
-        o.erase(std::find(o.begin(), o.end(), "Vaultborn Tyrant"));
-        CHECK(o == gold);                        // added after the threats; nothing else moves
+        CHECK(o.size() == drop(gold).size() + 1);
+        CHECK(drop(o) == drop(gold));            // nothing else moves
     }
     CHECK(d_exile.DuelMulliganKey() == "duel:StompyDuel|opp=4");
 }
