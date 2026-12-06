@@ -104,6 +104,7 @@ declare -A DECK_FILE=(
   [mazesend]="decks/Maze's End/Maze's End.cod"
   [worldfire]=decks/Worldfire/Worldfire.cod
   [elves]=decks/Elves/Elves.cod
+  [wwelves]="decks/Wellwisher Elves/Wellwisher Elves.cod"
   [storagelands]="decks/Storage Lands/Storage Lands.cod"
   [stuffy]="decks/Stuffy Doll/Stuffy Doll.cod"
   [zombies]=decks/Zombies/Zombies.cod
@@ -176,6 +177,7 @@ declare -A DECK_PROF=(
   [mazesend]="decks/Maze's End/Maze's End.profile.json"
   [worldfire]=decks/Worldfire/Worldfire.profile.json
   [elves]=decks/Elves/Elves.profile.json
+  [wwelves]="decks/Wellwisher Elves/Wellwisher Elves.profile.json"
   [storagelands]="decks/Storage Lands/Storage Lands.profile.json"
   [stuffy]="decks/Stuffy Doll/Stuffy Doll.profile.json"
   [zombies]=decks/Zombies/Zombies.profile.json
@@ -249,6 +251,15 @@ SMOKE_CASES=(
   "elves        3 1001   10 10"
   "elves        5 1001   40 20"
   "elves2hg     5 1001   20 20"
+  # wwelves (Wellwisher Elves, mono-G): ADDED 2026-12-06 by the analysis (docs/design/analysis-Wellwisher Elves.md),
+  # all three tiers at once, pre-keep-table ENTRY set, the Elves P5 shape (d5 b20 play rows, one small d3 b10 sanity
+  # row). WellwisherElvesProvider (shared ElvesBaseProvider), no value_play block -> play rows are d5 b20; the USER-
+  # reviewed Elves cast order is ON for this list. No keep table / value leaf yet, so GT WILL move when they land.
+  # wwelves2hg: small searched 2HG canary (Joraga Warcaller / Genesis Wave lethal vs 30 team life).
+  "wwelves      0 1001 1000 0"
+  "wwelves      3 1001   10 10"
+  "wwelves      5 1001   40 20"
+  "wwelves2hg   5 1001   20 20"
   # storagelands (Storage Lands, R/G): ADDED 2026-11-28 by the analysis (docs/design/analysis-Storage Lands.md), all
   # three tiers at once, pre-keep-table ENTRY set, P5 shape (d5 b20 play rows, one small d3 b10 sanity row).
   # StorageLandsProvider (empty DeckProvider derivation), no value_play block -> play rows are d5 b20. No keep table
@@ -948,6 +959,12 @@ REGRESSION_CASES=(
   "elves        5 2002   60 20"
   "elves        5 3003   60 20"
   "elves2hg     5 2002   30 20"
+  # wwelves: see the SMOKE block (2026-12-06 entry set).
+  "wwelves      0 2002 1000 0"
+  "wwelves      3 2002   15 10"
+  "wwelves      5 2002   60 20"
+  "wwelves      5 3003   60 20"
+  "wwelves2hg   5 2002   30 20"
   # storagelands: see the SMOKE block (2026-11-28 entry set).
   "storagelands    0 2002 1000 0"
   "storagelands    3 2002   15 10"
@@ -1632,6 +1649,17 @@ OVERNIGHT_CASES=(
   "elves        5  5005  425 20"
   "elves        5  6006  425 20"
   "elves        5  7007  425 20"
+  # wwelves: overnight ENTRY set (2026-12-06; Hinata's pre-keep-table shape, P5: one d3 sanity row, as decks/Elves
+  # entered). No wwelves2hg overnight rows (the smoke/regression canary covers the 2HG path).
+  "wwelves      0  4004 2000 0"
+  "wwelves      0  6006 2000 0"
+  "wwelves      0  8008 2000 0"
+  "wwelves      0 10010 2000 0"
+  "wwelves      3  4004   25 10"
+  "wwelves      5  4004  300 20"
+  "wwelves      5  5005  300 20"
+  "wwelves      5  6006  300 20"
+  "wwelves      5  7007  300 20"
   # storagelands: overnight ENTRY set (2026-11-28; Hinata's pre-keep-table shape, P5: one d3 sanity row). No
   # storagelands2hg overnight rows (the smoke/regression canary covers the second-head X burn).
   "storagelands    0  4004 2000 0"

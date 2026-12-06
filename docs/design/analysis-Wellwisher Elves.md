@@ -179,7 +179,8 @@ firebreathe; the one oracle advisory is Reclamation Sage's (already disclosed). 
    other situations, but more often is probably going to be building the board up." So Wellwisher stays rank 0 (a plain
    body) for goldfish; the DRAFT classification stands. For 1v1 (deferred): the discard should weigh what handles the
    opponent, e.g. keeping recurring lifegain vs aggressive burn, and more often building the board.
-4. **Cast order: OPEN (being built).** The USER rejected the two 5e levers in favour of an explicit, USER-reviewed
+4. **Cast order: LANDED 2026-12-06 with `wip/wwelves-land` (`MTG_ELVES_CAST_ORDER`: this list ON, decks/Elves OFF; see the
+   cast-order passes below).** The USER rejected the two 5e levers in favour of an explicit, USER-reviewed
    one-item-per-line cast + ability order for both Elves decks (cheapest first; Marwyn first when affordable; a haste
    fallback; the Lodge untap left to the mana engine). Rulings, the list and the measurements live on
    `wip/elves-castorder` (`logs/wwelves/castorder-handoff.md`) and land with it.
