@@ -50,5 +50,40 @@ keepmana keys plus the header line; the five known pre-existing movers (gods d0/
 cyclone d5 s1001) were not in the filtered run and are untouched. `python3 test/check_gt_logs.py`: 1598 consistent,
 0 stale, 0 missing. `scripts/suite_gate.py --require "decks/Keep Mana"`: ok (rc 0).
 
-## 5. Full-size 5c2
-PENDING
+## 5. Full-size 5c2 (horizon-honest no-win tie-break)
+`MTG_PGO=0 taskset -c 0-5 python3 scripts/leaf_tiebreak_check.py "decks/Keep Mana/Keep Mana.cod" --threads 6 --tag
+keepmana_full`: the skill's default size, 12 blocks x 1000 games per arm, play settings (d5 b20, provider KeepMana),
+bottom trials ON (production), both arms in one pooled batch. 24,000 games, 04:49 -> 18:47 UTC (~14 h, 6/6 workers
+busy at every heartbeat). rc 0. Report `logs/keepmana/admission/tiebreak_full.txt`; per-game output
+`logs/leaf_tiebreak/keepmana_full.out` (gitignored).
+
+| split | games | net turns | worse | better |
+|---|---|---|---|---|
+| half A | 6000 | +5 | 29 | 25 |
+| half B | 6000 | +0 | 29 | 28 |
+| ALL | 12000 | **+5** | 58 | 53 |
+
+Binding: 111 changed games of 12,000 paired (0.925%). Negative = the tie-break helps.
+
+Tool verdict, verbatim: *"VERDICT: OPT OUT. The tie-break RAISES this deck's average overall, though the halves
+disagree -- re-run at 2-4x --blocks to confirm before acting."* (followed by the standard opt-out instructions:
+`GradesNoWinLeaf() { return false; }` in the provider + a record in `docs/design/horizon-honest-leaf.md`, and the
+reminder that gate 2 -- per-game at unlimited budget at the pre-change winning depth -- is a separate, independent gate).
+
+For comparison, the REDUCED 2026-12-04 run (ledger "5c2", Release 25d043b6e, bottom trials OFF on both arms, 4 x 300 =
+1,200 paired): net **-8** (13 worse / 20 better, both halves -4), binding 2.75%, and all 13 worse games recovered at
+`--depth 5 --budget-ms 0` (gate 2 PASS).
+
+Reading: +5 turns over 12,000 games is +0.0004 turns/game, a near-zero effect whose halves disagree (+5 / +0). The
+binding rate fell (2.75% -> 0.925%) between the trees: the integrated tree's search work since 12-04, plus bottom trials
+being ON here, both differ from the reduced run. Nothing was flipped -- the default (tie-break ON) stays; opting out is
+the USER's decision. Gate 2 for the 58 worse games of this run was NOT run (parent: the CPU goes to push validation;
+the parent schedules gate 2).
+
+## For the USER
+- **5c2 tie-break default (USER-owned):** the full-size run says OPT OUT by the metric (net +5 / 12,000, halves +5 /
+  +0, 0.925% binding); the reduced 12-04 run said KEEP (net -8 / 1,200). Both effects are tiny. The tool itself asks
+  for a 2-4x --blocks re-run before acting, and gate 2 is still owed for the 58 worse games. The default stays ON
+  until you decide.
+- **Unbudgeted play is degenerate on Keep Mana** (118/168 screened games over 5 s, 6 hit the 2M-unit cap). The
+  backstop rows use the few fast games, as for Worldfire / Storage Lands / Maze's End. Information only.
