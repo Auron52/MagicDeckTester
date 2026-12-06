@@ -807,3 +807,18 @@ Chain `build/scratch/kmint/` at c69fedeb5 (cores 0-5, 6 threads; host shared wit
   (s7 now T6 = human), 8 faster than human.
 - Next: Stage 5j suite admission (apply `logs/keepmana/rows.patch`, backstop screening, tiers, GT accept,
   check_gt_logs), then full-size 5c2, then the Stage 6 report update.
+
+## 2026-12-06 05:50 UTC -- Stage 5j suite admission DONE (admission agent; report `logs/keepmana/admission-report.md`)
+Commits 2e7d82d27 (rows, all three tiers + `keepmana2hg` canary), 4e7e6ca18 (unbudgeted backstops), 1cb9d3325
+(`test/suite_cost.json`: 18,570.6 ms/game, 2HG d5 worst; Hinata 9,311.5 in the same run = **1.99x**), 79c75b732 (GT).
+- Backstop screen (28 blocks x 3 games x d3/d5, budget 0): budget-0 play is degenerate on this deck (118/168 games
+  > 5 s, 6 d5 games hit the 2M-unit cap). Rows: REGRESSION 30221 x2; OVERNIGHT 30201 and 30181 (1 game each). 1.4-2.8 s
+  per row in the tier run, none abandoned.
+- ONE pooled smoke+regression+overnight run filtered to keepmana/keepmana2hg (makespan 54m37s): all pass, 24 new keys,
+  0 changed; scenarios 698/698; viewer protocol 0 drift. Accepted filtered (the five pre-existing movers untouched).
+  `check_gt_logs.py` 1598 consistent; `suite_gate.py --require "decks/Keep Mana"` ok. Regression digests equal the
+  cost-gate run's.
+- Full-size 5c2 (12 blocks x 1000 games per arm, d5 b20, one batch) RUNNING since 04:49 UTC, marker
+  `build/scratch/kmadmit/TB_DONE`, report `tb.report`.
+- USER 2026-12-06: mulligan profile and value leaf ON HOLD (possibly another machine). Next: rebase onto the shared
+  branch + push via the queue once 5c2 is in.
