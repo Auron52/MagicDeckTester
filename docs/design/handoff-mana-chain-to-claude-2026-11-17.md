@@ -1,5 +1,18 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh Worldfire after Halberdier Bazaar-blue landing (2026-12-06):**
+Shared source `d5bf0a928` (`adbaf3a5b8842d66eb3ac4fcfeb7b7b4a9c999c9`)
+ran official PGO mana-clean games **321000–325999**. It found **78**
+counted issues: **69 APPLY-DROP** and **9 APPLY-DROP-ORDER**, with zero
+oracle gaps, caps, or counted unmodeled flags. Oracle-on/off shipped play
+was byte-identical. Report:
+`logs/mana_clean/codex-worldfire-post-bazaar-blue-20261206/report.md`;
+ledger: `test/mana_clean.json`. This is a fresh seed block, not an A/B
+comparison with the preceding fitted 94-issue block. The next official
+block is **326000–330999**. Seed `30323156` T4 repeats an APPLY-DROP
+on Personal Tutor > Overmaster > Ponder with Bloom and Steam Vents;
+the exact repro is in the report.
+
 **Worldfire Halberdier Bazaar-blue candidate (2026-12-06):**
 Local source commit `f1151c83e` adds a default-on, trial-guarded
 `MTG_WF_HALBERDIER_BAZAAR_BLUE_BANK` payment choice for Halberdier when
@@ -26,7 +39,10 @@ shared commits and the rebase was a no-op. The target-limited Release
 build passed without building `mtg-test`; standalone Release smoke
 passed **275/275** jobs and **703/703** scenarios with zero changed
 configs. Its game batch took **7m09s**, tier wall **7m23s**. Log:
-`build/scratch/wf-bazaar-blue-queue-smoke.out`. Queue landing remains.
+`build/scratch/wf-bazaar-blue-queue-smoke.out`. The validated batch
+landed on the shared branch as `d5bf0a928`. The next official block is
+**321000–325999**, now running as
+`codex-worldfire-post-bazaar-blue-20261206`.
 
 **Fresh Worldfire after double Personal Tutor Bloom-blue landing (2026-12-06):**
 Shared source `3d3294c0d` (`72a2b6555ba1c0e93b399645d043b2a120c6766e`)
