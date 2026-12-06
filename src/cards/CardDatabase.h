@@ -5851,6 +5851,11 @@ struct CardParams
     //     [another] target <subtype>" (Ezuri, Renegade Leader: another Elf; Krosan Warchief: a Beast).
     //   deathtouch_min_other_snow: "has deathtouch as long as you control at least N other snow permanents"
     //     (Ice-Fang Coatl).
+    //   cant_block: "This creature can't block" (Gravecrawler, Bloodghast, Carrion Feeder, Gnarled Scarhide's creature
+    //     face) -- a blocking RESTRICTION (CR 509.1b), honoured by ctrlblock::CanBlock in control mode and in a duel
+    //     (duel-deck-onboarding.md X4, WP22). Goldfish never blocks, so it is inert there.
+    //   aura_grants_cant_block: "Enchanted creature ... can't block" (Gnarled Scarhide bestowed; copied onto the
+    //     synthesized "(Bestowed)" aura face) -- the same restriction on the enchanted creature.
     bool lure = false;
     bool aura_grants_lure = false;
     bool equip_removes_flying = false;
@@ -5862,6 +5867,8 @@ struct CardParams
     std::string regenerate_other_subtype;
     bool regenerate_other_excludes_self = false;
     int deathtouch_min_other_snow = 0;
+    bool cant_block = false;
+    bool aura_grants_cant_block = false;
 };
 
 // A BLOCKING-ONLY param key (CardParams::kEv* block; defined in CardDatabase.cpp).

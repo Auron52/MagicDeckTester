@@ -200,9 +200,29 @@ bool BlockerPossibleThisTurn(const GameState& s)
     return false;
 }
 
+// "CAN'T BLOCK" (duel-deck-onboarding.md X4, WP22): a blocking RESTRICTION on the blocker itself (CR 509.1b) --
+// its own "This creature can't block" (Gravecrawler, Bloodghast, Carrion Feeder, Gnarled Scarhide's creature face),
+// or an Aura attached to it that grants it (Gnarled Scarhide bestowed: "Enchanted creature gets +2/+1 and can't
+// block"). The Aura is read like HasLure's aura_grants_lure: any Aura attached to this creature, whoever controls it.
+bool CantBlock(const GameState& s, const Permanent& p)
+{
+    auto def_of = [](const Permanent& q) -> const CardDefinition*
+    { return q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card); };
+    if (const CardDefinition* d = def_of(p); d != nullptr && d->params.cant_block) { return true; }
+    for (const Permanent& a : s.battlefield)
+    {
+        if (a.aura_attached_to == 0 || a.aura_attached_to != p.card.m_number || a.card.m_number == p.card.m_number)
+        { continue; }
+        const CardDefinition* d = def_of(a);
+        if (d != nullptr && d->params.is_aura && d->params.aura_grants_cant_block) { return true; }
+    }
+    return false;
+}
+
 bool CanBlock(const GameState& s, const Permanent& blocker, const Permanent& attacker)
 {
     if (!IsPotentialBlocker(blocker, 1 - attacker.controller_index)) { return false; }
+    if (CantBlock(s, blocker)) { return false; }   // "This creature can't block" / an Aura's grant (CR 509.1b)
     const std::uint16_t ev = EvasionOf(s, attacker);
     if (UnblockableEv(s, attacker, ev)) { return false; }
     if ((ev & CardParams::kEvFlying) != 0 && !HasFlying(blocker, s) && !HasReach(blocker, s)) { return false; }

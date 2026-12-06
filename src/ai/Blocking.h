@@ -93,6 +93,8 @@ bool BlockerPossibleThisTurn(const GameState& s);
 
 // May `blocker` block `attacker` (per-pair evasion; menace is a whole-declaration rule, see LegalDeclaration)?
 bool CanBlock(const GameState& s, const Permanent& blocker, const Permanent& attacker);
+// "Can't block" (WP22 X4): the creature's own restriction or an attached Aura's grant (CR 509.1b). CanBlock reads it.
+bool CantBlock(const GameState& s, const Permanent& p);
 // "Can't be blocked by more than one creature" (Alpha Authority): a whole-declaration restriction like menace.
 bool MaxOneBlocker(const GameState& s, const Permanent& attacker);
 // Is the whole declaration legal: every blocker a potential blocker of the defender that may block its attacker,

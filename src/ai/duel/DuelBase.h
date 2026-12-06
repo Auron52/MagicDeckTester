@@ -148,6 +148,19 @@ public:
     // Volley used as removal is never held: R2-51's exception (d) holds by construction (test_duel_wp18a pins it).
     // Searing Blood (Targeting::Creature) is not on this axis (WP12b).
 
+    // NO BOARD-LETHAL SHORT-CIRCUIT IN A DUEL (duel-deck-onboarding.md X11; the R2-61 class, WP22). The opt-in cut
+    // (Goblins, Bruna, Mirrorwing, Equipment / Martyr Lifegain, Stompy, Shadowborn) collapses a search frame to its
+    // attack-only plan when PendingAttackDamage >= life, verified by LethalCutKillIsReal's simulated combat. Against
+    // the goldfish that kill is real; against a real opponent it rests on PREDICTED blocks and responses (searched
+    // blocks, a Parallax Wave answer, a flash blocker), which can differ from the defender's real ones, and the cut
+    // then has deleted every plan that deploys an extra attacker, removes a blocker first, or keeps a post-combat
+    // board. A cut that can be wrong against blockers must not run, so the duel takes the full cast-subset walk (the
+    // same plans the cut-off goldfish search enumerates). Turning it off is sound by construction: the cut is a pure
+    // skip, the walk it skips contains its plan. The GREEDY policy beyond the horizon keeps its own verified stop
+    // (MTG_GREEDY_LETHAL_STOP, TurnSolver Solve host), which does not read this hook. This supersedes the per-deck
+    // copy in wip/duel-wp18b's StompyDuel.h (same override), which integration may drop.
+    bool UseLethalShortCircuit() const override { return false; }
+
 protected:
     const duelprov::OpponentProfile& Opp() const { return m_opp; }
 

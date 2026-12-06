@@ -156,24 +156,76 @@ add_library(mtg-core STATIC
     src/duel/DuelChannel.cpp
     src/duel/DuelRunner.cpp
     # Duel providers (docs/design/duel-provider.md B.1): the shared DuelBase + one class per deck
+    src/ai/duel/AccomplishedAlchemistDuel.cpp
+    src/ai/duel/AngelsDuel.cpp
     src/ai/duel/AntiLifegainDuel.cpp
+    src/ai/duel/AurasDuel.cpp
+    src/ai/duel/BeastsDuel.cpp
+    src/ai/duel/BloodSunDuel.cpp
+    src/ai/duel/BoarsDuel.cpp
     src/ai/duel/BreachingDragonstormDuel.cpp
+    src/ai/duel/BrunaDuel.cpp
     src/ai/duel/BurnDuel.cpp
+    src/ai/duel/ColossusHammerDuel.cpp
+    src/ai/duel/CreatureBurnDuel.cpp
     src/ai/duel/CreatureGivingDuel.cpp
     src/ai/duel/CritterLifegainDuel.cpp
     src/ai/duel/CycloneDuel.cpp
     src/ai/duel/DragonsDuel.cpp
+    src/ai/duel/DragonstormDuel.cpp
     src/ai/duel/DuelProviders.cpp
+    src/ai/duel/EldraziFlickerDuel.cpp
+    src/ai/duel/ElvesDuel.cpp
     src/ai/duel/EnchantedEveningDuel.cpp
+    src/ai/duel/EquipmentDuel.cpp
+    src/ai/duel/ExtraTurnsDuel.cpp
+    src/ai/duel/FiveColourDuel.cpp
+    src/ai/duel/FluctuatorDuel.cpp
+    src/ai/duel/FungusDuel.cpp
+    src/ai/duel/GaladrielDuel.cpp
+    src/ai/duel/GenericDuel.cpp
     src/ai/duel/GiantsDuel.cpp
+    src/ai/duel/GoblinsDuel.cpp
+    src/ai/duel/GodsDuel.cpp
+    src/ai/duel/HinataDuel.cpp
+    src/ai/duel/HydrasDuel.cpp
+    src/ai/duel/JumboCactuarDuel.cpp
+    src/ai/duel/KithkinDuel.cpp
+    src/ai/duel/KnightsDuel.cpp
+    src/ai/duel/LandfallDuel.cpp
     src/ai/duel/LandfallElementalsDuel.cpp
+    src/ai/duel/LifegainHeliodComboDuel.cpp
+    src/ai/duel/MartyrLifegainDuel.cpp
+    src/ai/duel/MazesEndDuel.cpp
+    src/ai/duel/MeliraPodDuel.cpp
     src/ai/duel/MerfolkDuel.cpp
+    src/ai/duel/MerfolkTurnsDuel.cpp
+    src/ai/duel/MidrangeBurnDuel.cpp
     src/ai/duel/MillDuel.cpp
+    src/ai/duel/MinotaurDuel.cpp
+    src/ai/duel/MirrorwingDuel.cpp
     src/ai/duel/ModernRwBurnDuel.cpp
+    src/ai/duel/MorphDuel.cpp
+    src/ai/duel/NivMizzetComboDuel.cpp
     src/ai/duel/OneDropBurnDuel.cpp
+    src/ai/duel/PiratesDuel.cpp
     src/ai/duel/PreventDamageDuel.cpp
+    src/ai/duel/RedElementalsDuel.cpp
+    src/ai/duel/SeaCreaturesDuel.cpp
+    src/ai/duel/SelesnyaLifegainDuel.cpp
+    src/ai/duel/ShadowbornDuel.cpp
+    src/ai/duel/SliversDuel.cpp
+    src/ai/duel/SnowDuel.cpp
+    src/ai/duel/SoldiersDuel.cpp
     src/ai/duel/SpiritsDuel.cpp
     src/ai/duel/StompyDuel.cpp
+    src/ai/duel/StuffyDollDuel.cpp
+    src/ai/duel/TreasureHuntDuel.cpp
+    src/ai/duel/VampiresDuel.cpp
+    src/ai/duel/VialDuel.cpp
+    src/ai/duel/WhiteKnightsDuel.cpp
+    src/ai/duel/WorldfireDuel.cpp
+    src/ai/duel/ZombiesDuel.cpp
     src/cards/CardDatabase.cpp
     src/core/NameRegistry.cpp
     src/core/PoolAllocator.cpp
@@ -363,6 +415,7 @@ add_executable(mtg-test
     test/unit/test_duel_wp19e.cpp
     test/unit/test_duel_wp20.cpp
     test/unit/test_duel_fetch.cpp
+    test/unit/test_duel_wp22.cpp
     test/unit/test_dup_action_fold.cpp
     test/unit/test_kitty_discard.cpp
     test/unit/test_bucket_policy.cpp

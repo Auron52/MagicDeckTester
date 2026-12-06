@@ -1,21 +1,73 @@
 #include "DuelProviders.h"
+#include "AccomplishedAlchemistDuel.h"
+#include "AngelsDuel.h"
 #include "AntiLifegainDuel.h"
+#include "AurasDuel.h"
+#include "BeastsDuel.h"
+#include "BloodSunDuel.h"
+#include "BoarsDuel.h"
 #include "BreachingDragonstormDuel.h"
+#include "BrunaDuel.h"
 #include "BurnDuel.h"
+#include "ColossusHammerDuel.h"
+#include "CreatureBurnDuel.h"
 #include "CreatureGivingDuel.h"
 #include "CritterLifegainDuel.h"
 #include "CycloneDuel.h"
 #include "DragonsDuel.h"
+#include "DragonstormDuel.h"
+#include "EldraziFlickerDuel.h"
+#include "ElvesDuel.h"
 #include "EnchantedEveningDuel.h"
+#include "EquipmentDuel.h"
+#include "ExtraTurnsDuel.h"
+#include "FiveColourDuel.h"
+#include "FluctuatorDuel.h"
+#include "FungusDuel.h"
+#include "GaladrielDuel.h"
+#include "GenericDuel.h"
 #include "GiantsDuel.h"
+#include "GoblinsDuel.h"
+#include "GodsDuel.h"
+#include "HinataDuel.h"
+#include "HydrasDuel.h"
+#include "JumboCactuarDuel.h"
+#include "KithkinDuel.h"
+#include "KnightsDuel.h"
+#include "LandfallDuel.h"
 #include "LandfallElementalsDuel.h"
+#include "LifegainHeliodComboDuel.h"
+#include "MartyrLifegainDuel.h"
+#include "MazesEndDuel.h"
+#include "MeliraPodDuel.h"
 #include "MerfolkDuel.h"
+#include "MerfolkTurnsDuel.h"
+#include "MidrangeBurnDuel.h"
 #include "MillDuel.h"
+#include "MinotaurDuel.h"
+#include "MirrorwingDuel.h"
 #include "ModernRwBurnDuel.h"
+#include "MorphDuel.h"
+#include "NivMizzetComboDuel.h"
 #include "OneDropBurnDuel.h"
+#include "PiratesDuel.h"
 #include "PreventDamageDuel.h"
+#include "RedElementalsDuel.h"
+#include "SeaCreaturesDuel.h"
+#include "SelesnyaLifegainDuel.h"
+#include "ShadowbornDuel.h"
+#include "SliversDuel.h"
+#include "SnowDuel.h"
+#include "SoldiersDuel.h"
 #include "SpiritsDuel.h"
 #include "StompyDuel.h"
+#include "StuffyDollDuel.h"
+#include "TreasureHuntDuel.h"
+#include "VampiresDuel.h"
+#include "VialDuel.h"
+#include "WhiteKnightsDuel.h"
+#include "WorldfireDuel.h"
+#include "ZombiesDuel.h"
 #include "../../cards/CardDatabase.h"
 #include "../../core/GameState.h"
 #include "../../core/SubtypeRegistry.h"
@@ -110,23 +162,75 @@ struct Reg { std::type_index goldfish; Factory make; };
 const std::vector<Reg>& Registry()
 {
     static const std::vector<Reg> r = {
-        { typeid(AntiLifegainProvider),         &Make<AntiLifegainDuel> },
-        { typeid(BreachingDragonstormProvider), &Make<BreachingDragonstormDuel> },
-        { typeid(BurnProvider),                 &Make<BurnDuel> },
-        { typeid(CreatureGivingProvider),       &Make<CreatureGivingDuel> },
-        { typeid(CritterLifegainProvider),      &Make<CritterLifegainDuel> },
-        { typeid(CycloneProvider),              &Make<CycloneDuel> },
-        { typeid(DragonsProvider),              &Make<DragonsDuel> },
-        { typeid(EnchantedEveningProvider),     &Make<EnchantedEveningDuel> },
-        { typeid(GiantsProvider),               &Make<GiantsDuel> },
-        { typeid(LandfallElementalsProvider),   &Make<LandfallElementalsDuel> },
-        { typeid(MerfolkProvider),              &Make<MerfolkDuel> },
-        { typeid(MillProvider),                 &Make<MillDuel> },
-        { typeid(ModernRwBurnProvider),         &Make<ModernRwBurnDuel> },
-        { typeid(OneDropBurnProvider),          &Make<OneDropBurnDuel> },
-        { typeid(PreventDamageProvider),        &Make<PreventDamageDuel> },
-        { typeid(SpiritsProvider),              &Make<SpiritsDuel> },
-        { typeid(StompyProvider),               &Make<StompyDuel> },
+        { typeid(AccomplishedAlchemistProvider), &Make<AccomplishedAlchemistDuel> },
+        { typeid(AngelsProvider),                &Make<AngelsDuel> },
+        { typeid(AntiLifegainProvider),          &Make<AntiLifegainDuel> },
+        { typeid(AurasProvider),                 &Make<AurasDuel> },
+        { typeid(BeastsProvider),                &Make<BeastsDuel> },
+        { typeid(BloodSunProvider),              &Make<BloodSunDuel> },
+        { typeid(BoarsProvider),                 &Make<BoarsDuel> },
+        { typeid(BreachingDragonstormProvider),  &Make<BreachingDragonstormDuel> },
+        { typeid(BrunaProvider),                 &Make<BrunaDuel> },
+        { typeid(BurnProvider),                  &Make<BurnDuel> },
+        { typeid(ColossusHammerProvider),        &Make<ColossusHammerDuel> },
+        { typeid(CreatureBurnProvider),          &Make<CreatureBurnDuel> },
+        { typeid(CreatureGivingProvider),        &Make<CreatureGivingDuel> },
+        { typeid(CritterLifegainProvider),       &Make<CritterLifegainDuel> },
+        { typeid(CycloneProvider),               &Make<CycloneDuel> },
+        { typeid(DragonsProvider),               &Make<DragonsDuel> },
+        { typeid(DragonstormProvider),           &Make<DragonstormDuel> },
+        { typeid(EldraziFlickerProvider),        &Make<EldraziFlickerDuel> },
+        { typeid(ElvesProvider),                 &Make<ElvesDuel> },
+        { typeid(EnchantedEveningProvider),      &Make<EnchantedEveningDuel> },
+        { typeid(EquipmentProvider),             &Make<EquipmentDuel> },
+        { typeid(ExtraTurnsProvider),            &Make<ExtraTurnsDuel> },
+        { typeid(FiveColourProvider),            &Make<FiveColourDuel> },
+        { typeid(FluctuatorProvider),            &Make<FluctuatorDuel> },
+        { typeid(FungusProvider),                &Make<FungusDuel> },
+        { typeid(GaladrielProvider),             &Make<GaladrielDuel> },
+        { typeid(GenericProvider),               &Make<GenericDuel> },
+        { typeid(GiantsProvider),                &Make<GiantsDuel> },
+        { typeid(GoblinsProvider),               &Make<GoblinsDuel> },
+        { typeid(GodsProvider),                  &Make<GodsDuel> },
+        { typeid(HinataProvider),                &Make<HinataDuel> },
+        { typeid(HydrasProvider),                &Make<HydrasDuel> },
+        { typeid(JumboCactuarProvider),          &Make<JumboCactuarDuel> },
+        { typeid(KithkinProvider),               &Make<KithkinDuel> },
+        { typeid(KnightsProvider),               &Make<KnightsDuel> },
+        { typeid(LandfallProvider),              &Make<LandfallDuel> },
+        { typeid(LandfallElementalsProvider),    &Make<LandfallElementalsDuel> },
+        { typeid(LifegainHeliodComboProvider),   &Make<LifegainHeliodComboDuel> },
+        { typeid(MartyrLifegainProvider),        &Make<MartyrLifegainDuel> },
+        { typeid(MazesEndProvider),              &Make<MazesEndDuel> },
+        { typeid(MeliraPodProvider),             &Make<MeliraPodDuel> },
+        { typeid(MerfolkProvider),               &Make<MerfolkDuel> },
+        { typeid(MerfolkTurnsProvider),          &Make<MerfolkTurnsDuel> },
+        { typeid(MidrangeBurnProvider),          &Make<MidrangeBurnDuel> },
+        { typeid(MillProvider),                  &Make<MillDuel> },
+        { typeid(MinotaurProvider),              &Make<MinotaurDuel> },
+        { typeid(MirrorwingProvider),            &Make<MirrorwingDuel> },
+        { typeid(ModernRwBurnProvider),          &Make<ModernRwBurnDuel> },
+        { typeid(MorphProvider),                 &Make<MorphDuel> },
+        { typeid(NivMizzetComboProvider),        &Make<NivMizzetComboDuel> },
+        { typeid(OneDropBurnProvider),           &Make<OneDropBurnDuel> },
+        { typeid(PiratesProvider),               &Make<PiratesDuel> },
+        { typeid(PreventDamageProvider),         &Make<PreventDamageDuel> },
+        { typeid(RedElementalsProvider),         &Make<RedElementalsDuel> },
+        { typeid(SeaCreaturesProvider),          &Make<SeaCreaturesDuel> },
+        { typeid(SelesnyaLifegainProvider),      &Make<SelesnyaLifegainDuel> },
+        { typeid(ShadowbornProvider),            &Make<ShadowbornDuel> },
+        { typeid(SliversProvider),               &Make<SliversDuel> },
+        { typeid(SnowProvider),                  &Make<SnowDuel> },
+        { typeid(SoldiersProvider),              &Make<SoldiersDuel> },
+        { typeid(SpiritsProvider),               &Make<SpiritsDuel> },
+        { typeid(StompyProvider),                &Make<StompyDuel> },
+        { typeid(StuffyDollProvider),            &Make<StuffyDollDuel> },
+        { typeid(TreasureHuntProvider),          &Make<TreasureHuntDuel> },
+        { typeid(VampiresProvider),              &Make<VampiresDuel> },
+        { typeid(VialProvider),                  &Make<VialDuel> },
+        { typeid(WhiteKnightsProvider),          &Make<WhiteKnightsDuel> },
+        { typeid(WorldfireProvider),             &Make<WorldfireDuel> },
+        { typeid(ZombiesProvider),               &Make<ZombiesDuel> },
     };
     return r;
 }
