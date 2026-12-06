@@ -1432,3 +1432,91 @@ TEST_CASE("Duel library: a card taken from below the top crosses by name and is 
     CHECK(ee.players[0].hand.empty());
     CHECK(ee.players[0].library.size() == 9);
 }
+
+// ---- RESPONSE-WINDOW HYGIENE (duel-audit-round2.md WP2: R2-2, R2-10) ------------------------------------------------
+// R2-2: the Wave window runs in the ATTACKER's real state, where Lightning Greaves' shroud is computed, not a keyword.
+// The window must use the real legality test (FadeExileTargetLegal), so the equipped attacker is not exilable.
+TEST_CASE("Duel response: the Wave cannot exile a Greaves-equipped attacker in the attacker's state")
+{
+    EnsureCardsLoaded();
+    GameState a = Fresh(), b = Fresh();
+    a.active_player_index = 0;
+    auto put = [&](const char* name, int number)
+    {
+        Permanent q;
+        q.card = CardD(name, number);
+        q.controller_index = 0;
+        q.owner_index = 0;
+        a.battlefield.push_back(q);
+        return static_cast<int>(a.battlefield.size()) - 1;
+    };
+    put("Goblin Guide", 41);
+    put("Goblin Guide", 42);
+    const int g = put("Lightning Greaves", 43);
+    a.battlefield[static_cast<std::size_t>(g)].equipped_to = 42;
+    b.players[0].life = 4;
+    duel::Project(a, duel::Snapshot(b));
+    CHECK(duel::WaveTargetable(a.battlefield[static_cast<std::size_t>(Find(a, 41))], a));
+    CHECK_FALSE(duel::WaveTargetable(a.battlefield[static_cast<std::size_t>(Find(a, 42))], a));
+    // Two counters, two lethal-ish attackers: only the unequipped one may go.
+    std::vector<int> atk{ Find(a, 41), Find(a, 42) };
+    const duel::WaveChoice w = duel::SearchWaveBlocks(a, atk, 0, 2, /*wave_left=*/2, true, nullptr, /*real_exile=*/true);
+    CHECK(std::find(w.exile.begin(), w.exile.end(), 42) == w.exile.end());
+    CHECK(w.subsets == 2);   // {} and {41}: the equipped attacker is never a candidate
+    // The lookahead's mirrored state sees the same restriction through the baked hexproof (the projection's own word).
+    GameState y = Fresh();
+    duel::Project(y, duel::Snapshot(a));
+    for (const Permanent& p : y.battlefield)
+    {
+        if (p.card.m_number == duel::kProjBase + 42) { y.active_player_index = 1; CHECK_FALSE(duel::WaveTargetable(p, y)); }
+        if (p.card.m_number == duel::kProjBase + 41) { y.active_player_index = 1; CHECK(duel::WaveTargetable(p, y)); }
+    }
+}
+
+// R2-10: a Wave the active side removed earlier in its turn has no ability left: it pays nothing in a later window,
+// and the others keep their counters less what this turn's windows already took.
+TEST_CASE("Duel response: a Wave destroyed earlier in the active turn exiles nothing; live counters")
+{
+    EnsureCardsLoaded();
+    GameState x = Fresh(), y = Fresh();
+    WaveD(y, 10, 3);
+    WaveD(y, 11, 5);
+    duel::Project(x, duel::Snapshot(y));
+    const std::vector<std::pair<int, int>> waves{ { 10, 3 }, { 11, 5 } };
+    CHECK(duel::LiveWaves(x, waves, {}) == waves);
+    CHECK(duel::LiveWaves(x, waves, { 10, 10, 10, 11 }) == std::vector<std::pair<int, int>>{ { 11, 4 } });
+    // X destroys the first Wave in its main phase.
+    x.battlefield.erase(x.battlefield.begin() + Find(x, duel::kProjBase + 10));
+    CHECK(duel::LiveWaves(x, waves, {}) == std::vector<std::pair<int, int>>{ { 11, 5 } });
+    x.battlefield.erase(x.battlefield.begin() + Find(x, duel::kProjBase + 11));
+    CHECK(duel::LiveWaves(x, waves, {}).empty());
+}
+
+// R2-10: Force of Vigor's mana is read against the responder's sources as the active turn has left them.
+TEST_CASE("Duel response: Force of Vigor's mana after land destruction")
+{
+    EnsureCardsLoaded();
+    static const GenericProvider gp;
+    GameState x = Fresh(), y = Fresh();
+    y.m_provider = &gp;
+    y.active_player_index = 0;
+    for (int i = 0; i < 4; ++i)
+    {
+        Permanent q;
+        q.card = CardD("Forest", 20 + i);
+        q.controller_index = 0;
+        q.owner_index = 0;
+        y.battlefield.push_back(q);
+    }
+    const ManaCost cost = DefD("Force of Vigor").card.m_mana_cost;
+    duel::Project(x, duel::Snapshot(y));
+    CHECK(duel::LiveCanPay(x, y, cost));
+    // One Forest destroyed in X's main phase: three lands cannot pay {2}{G}{G}.
+    x.battlefield.erase(x.battlefield.begin() + Find(x, duel::kProjBase + 21));
+    CHECK_FALSE(duel::LiveCanPay(x, y, cost));
+    // A Forest X tapped is not a source either.
+    GameState x2 = Fresh();
+    duel::Project(x2, duel::Snapshot(y));
+    x2.battlefield[static_cast<std::size_t>(Find(x2, duel::kProjBase + 22))].tapped = true;
+    CHECK_FALSE(duel::LiveCanPay(x2, y, cost));
+}

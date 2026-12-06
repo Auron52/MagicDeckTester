@@ -155,11 +155,13 @@ struct RespCtx
     bool log = false;
     const char* job = "";
     int gi = 0;
-    // Y's resources
-    int wave_left = 0;
+    // Y's resources, read before X's turn. A window never trusts them as they stand: it re-derives what is still
+    // usable from X's CURRENT state when it opens (G4: LiveWaves, LiveCanPay; duel-audit-round2.md R2-10).
     std::vector<std::pair<int, int>> waves;   // (Y's card number, fade counters) of Y's Parallax Waves, battlefield order
     std::vector<int> fov;              // Force of Vigor card numbers in Y's hand
-    bool fov_mana = false;             // Y's untapped sources can pay one Force of Vigor's mana cost
+    std::shared_ptr<const GameState> pre;   // Y's state before X's turn (only while a Force of Vigor is in hand)
+    ManaCost fov_cost;                 // one Force of Vigor's mana cost
+    bool fov_mana_used = false;        // a Force of Vigor of this window paid its mana cost (see CycleResponse)
     std::vector<std::pair<int, int>> green;   // (mana value, number) of Y's green nonland hand cards
     std::vector<int> ee_proj;          // the projection numbers of Y's Enchanted Evenings (layer-4 "all permanents are
                                        // enchantments": SearchFov's targets, duel-fov-audit.md defect A)
@@ -184,9 +186,16 @@ bool CombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, 
     if (r == nullptr || &s != r->real || r->block == nullptr) { return false; }
     BlockCtx& b = *r->block;
     b.has_preset = false;   // a preset belongs to one combat
-    if (r->wave_left <= 0 || b.mode != Blocks::Searched || atk_idx.empty()) { return false; }
+    if (r->waves.empty() || b.mode != Blocks::Searched || atk_idx.empty()) { return false; }
+    // The Waves that can still pay, as X's turn has left them (a Wave X removed in its main phase exiles nothing).
+    std::vector<int> paid_by;
+    for (const RespCtx::WaveEx& ex : r->wave_ex) { paid_by.push_back(ex.wave); }
+    const std::vector<std::pair<int, int>> live = LiveWaves(s, r->waves, paid_by);
+    int wave_left = 0;
+    for (const auto& w : live) { wave_left += w.second; }
+    if (wave_left <= 0) { return false; }
     const long long c0 = ThisThreadCpuUs();
-    WaveChoice wc = SearchWaveBlocks(s, atk_idx, exalted_bonus, declared_n, r->wave_left, b.unlimited, &b.prune,
+    WaveChoice wc = SearchWaveBlocks(s, atk_idx, exalted_bonus, declared_n, wave_left, b.unlimited, &b.prune,
                                      /*real_exile=*/true);
     b.cpu_us += ThisThreadCpuUs() - c0;   // booked as the defender's block CPU, like the block search
     b.cands += wc.cands;
@@ -201,18 +210,18 @@ bool CombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, 
         for (const Permanent& p : s.battlefield)
         { if (p.card.m_number == n) { names += (names.empty() ? "" : ",") + p.card.m_name.str(); break; } }
     }
-    // E10: each exile is the Wave's own linked exile ("until it leaves", CR 607.2a), paid by Y's Waves in battlefield
-    // order (ApplyResponses spends the same counters). In X's state the attacker is parked linked to the Wave's
+    // E10: each exile is the Wave's own linked exile ("until it leaves", CR 607.2a), paid by Y's LIVE Waves in
+    // battlefield order (ApplyResponses spends the same counters). In X's state the attacker is parked linked to the Wave's
     // PROJECTION, so the owner holds the link: it returns when that projection leaves here, or when Y's Wave leaves in
     // Y's state (Y parks its own copy below, and its Diff sends Return; Project's ReturnUnlinked is the safety net).
     {
         const PublicView xv = Snapshot(s);   // X's attackers as Y sees them (the card Y parks)
-        int spent = r->wave_spent;   // counters already spent in this window
+        int spent = 0;   // counters spent by this exile set (the live counts already net out earlier windows)
         for (int n : wc.exile)
         {
             int wave = 0;
             int k = spent;
-            for (const auto& [wnum, cnt] : r->waves)
+            for (const auto& [wnum, cnt] : live)
             {
                 if (k < cnt) { wave = wnum; break; }
                 k -= cnt;
@@ -228,12 +237,11 @@ bool CombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, 
         }
     }
     RebuildAttackers(s, nums, declared_n, atk_idx, declared_n);
-    r->wave_left -= static_cast<int>(wc.exile.size());
     r->wave_spent += static_cast<int>(wc.exile.size());
     if (r->log)
     {
         r->lines.push_back("wave exiles " + names + " (subsets=" + std::to_string(wc.subsets) + ", counters left "
-                           + std::to_string(r->wave_left) + ")");
+                           + std::to_string(wave_left - static_cast<int>(wc.exile.size())) + ")");
     }
     return true;
 }
@@ -250,8 +258,10 @@ bool CycleResponse(GameState& s, const CardDefinition& cycled)
     // WHICH green card is exiled is a SEARCHED choice, made on Y's thread after X's turn (ApplyResponses ->
     // SearchPitch): X's turn cannot observe it (Y's hand and exile are not in X's view until Y's state is applied),
     // and the search reads Y's state as of before X's turn, so it uses no information Y did not have at the cast.
+    // Mana as X's turn has left Y's sources (G4): a land X destroyed earlier in the turn pays nothing.
     bool pitched = false;
-    if (!r->fov_mana)
+    const bool mana = !r->fov_mana_used && r->pre != nullptr && LiveCanPay(s, *r->pre, r->fov_cost);
+    if (!mana)
     {
         int other = 0;
         for (const auto& g : r->green) { if (g.second != card) { ++other; } }
@@ -280,7 +290,7 @@ bool CycleResponse(GameState& s, const CardDefinition& cycled)
     ctrlinject::ApplyOwnerOp(s, ctrlinject::OwnerOp::Destroy, targets);
     r->fov.pop_back();
     if (pitched) { ++r->pending_pitch; }
-    else { r->fov_mana = false; }
+    else { r->fov_mana_used = true; }
     r->green.erase(std::remove_if(r->green.begin(), r->green.end(),
                                   [&](const std::pair<int, int>& g) { return g.second == card; }), r->green.end());
     r->fov_cast.push_back(RespCtx::Fov{ card, pitched });
@@ -298,7 +308,7 @@ void ReadResources(const GameState& st, RespCtx& r)
     for (const Permanent& p : st.battlefield)
     {
         if (p.controller_index == 0 && p.fade_counters > 0 && p.card.m_name.str().rfind("Parallax Wave", 0) == 0)
-        { r.wave_left += p.fade_counters; r.waves.emplace_back(p.card.m_number, p.fade_counters); }
+        { r.waves.emplace_back(p.card.m_number, p.fade_counters); }
         if (p.controller_index == 0 && !p.def_absent)
         {
             const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
@@ -319,7 +329,11 @@ void ReadResources(const GameState& st, RespCtx& r)
         if (!d->card.IsLand() && d->card.HasColor(Color::Green))
         { r.green.emplace_back(d->card.m_mana_cost.ManaValue(), c.m_number); }
     }
-    if (fov_def != nullptr) { r.fov_mana = AvailableManaPool(st).CanPay(fov_def->card.m_mana_cost); }
+    if (fov_def != nullptr)
+    {
+        r.pre = std::make_shared<const GameState>(st);
+        r.fov_cost = fov_def->card.m_mana_cost;
+    }
 }
 
 // The distinct green nonland cards of Y's hand that may pay a Force of Vigor's alternative cost: one card number per

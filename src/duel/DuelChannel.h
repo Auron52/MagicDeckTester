@@ -215,8 +215,26 @@ inline thread_local int t_leaf_wave_left = 0;
 // off at cleanup) instead of its remaining toughness. Set only inside the response searches (SearchWaveBlocks), so the
 // plain block search keeps the exp4 model byte for byte; making it universal is a separate play change (to measure).
 inline thread_local bool t_leaf_heal = false;
-// Can the defender's Parallax Wave target this attacker (a creature without hexproof / shroud)?
+// Can the defender's Parallax Wave target this attacker? The REAL legality test (FadeExileTargetLegal, the Wave's own
+// main-phase and sweep test): a creature, no shroud (COMPUTED: Lightning Greaves on an attacker in its own state), no
+// hexproof against the Wave's controller. The Wave's controller is the side that is not active (the defender): in the
+// attacker's real state that is player 1; in the lookahead's mirrored state too. (duel-audit-round2.md R2-2.)
 bool WaveTargetable(const Permanent& p, const GameState& s);
+// ---- RESPONSE-WINDOW HYGIENE (duel-audit-round2.md G4, R2-10) ----------------------------------------------------
+// A response window opens in the ACTIVE side's state, part-way through its turn, so the responder's resources are
+// re-derived there at the moment it opens, never taken from the read made before the turn.
+// The responder's Parallax Waves still able to pay: `waves` = (the responder's card number, fade counters) at the start
+// of the active turn, battlefield order; `spent` = the responder's card number of the Wave that paid each exile of this
+// turn's windows. A Wave whose projection (kProjBase + number) has left `s` -- destroyed, exiled, bounced or sacrificed
+// earlier in the turn -- has no ability left to activate (CR 113.6 / 602.1), so it contributes nothing; the others keep
+// their counters less what this turn already took off them. Same order, zero-counter Waves dropped.
+std::vector<std::pair<int, int>> LiveWaves(const GameState& s, const std::vector<std::pair<int, int>>& waves,
+                                           const std::vector<int>& spent);
+// Can the responder still pay `cost` from its untapped sources? `responder` = a copy of the responder's state from
+// before the active turn; every permanent of the responder's whose projection has left `s` is removed (with any Aura
+// left attached to nothing, so Utopia Sprawl goes with its land), and one the active turn tapped is tapped, before its
+// available mana is read. (Force of Vigor's mana cost after land destruction.)
+bool LiveCanPay(const GameState& s, GameState responder, const ManaCost& cost);
 // The defender's SEARCHED instant-speed Wave + block decision at a combat (`s` = the attacker's state, the defender is
 // player 1): every subset W of the targetable attackers with |W| <= wave_left (fewest exiles first; complete when
 // `unlimited`, else the first kWaveSubsetCap), each W exiled on a copy (`real_exile`: through the owner's exile, so
