@@ -336,7 +336,7 @@ TEST_CASE("WP18a R2-49: Bilbo's put list includes Acidic Slime once the opponent
 {
     const std::string pd = "decks/Prevent Damage/Prevent Damage.cod";
     GameState s = W18Board();
-    s.players[0].library.clear();
+    s.players[0].library = Library{};
     s.players[0].library.push_back(W18Card("Acidic Slime", 70));
     s.players[0].library.push_back(W18Card("Shriekmaw", 71));
     auto has_slime = [](const std::vector<std::string>& v)
