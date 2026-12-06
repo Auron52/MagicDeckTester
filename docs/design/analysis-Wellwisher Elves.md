@@ -164,17 +164,25 @@ firebreathe; the one oracle advisory is Reclamation Sage's (already disclosed). 
   3,700 per-game `.wins` lines identical. After the gap fix: std / d3 / d0 still identical, 2HG moves (squad tokens;
   table above).
 
-## Open USER decisions (2026-12-06)
-1. The PROVISIONAL deferrals above (Perfect's end-step window; Perfect x Wirewood Lodge second token; Dwynen's reach;
-   Pelt Collector's dies half) -- sign-off owed.
-2. The inherited Elves policies as this list's default: the scaling-sink rule + hold-back band, MTG_ELVES_TAP_ORDER, and
-   the discard buckets with the DRAFT per-card classification above (Pelt Collector rank 1; Wellwisher rank 0 --
-   raise it if the lifegain should be kept).
-3. CAST ORDER (5e, Stage 5): two proposed rules, both shipped DEFAULT OFF -- `MTG_ELVES_SINK_LAST` (shared base: the
-   kicked Warcaller / Brigade after every creature) and `MTG_WWELVES_FEEDER_CHEAP_FIRST` (this list: the Elves that grow
-   a live Priest / Archdruid cheapest first). Recommendation: both ON for this list (21 std + 17 2HG faster in 4,500
-   held-out games, 0 slower), sink-last ON for decks/Elves (12 faster / 1 slower, which recovers at d8 b0). Numbers in
-   "5e -- the 11 oracle-faster games" below.
+## USER decisions (2026-12-06) -- resolved unless marked OPEN
+1. **Deferrals.** USER, VERBATIM: "Hmm... That's a good point on the Perfect with Wirewood lodge. That is likely a case we
+   should actually support. The others can be deferred." So:
+   * Imperious Perfect x Wirewood Lodge second token: **to be SUPPORTED** (no longer a deferral). Work branch
+     `wip/wwelves-perfectlodge`; see `docs/design/lodge-untap-target-choice.md`.
+   * Perfect's end-step window, Dwynen's reach, Pelt Collector's dies half: **deferred, signed off.**
+2. **Inherited Elves policies.** USER, VERBATIM: "Yes, I think that makes sense, though let's revisit if we run into any
+   issues." The scaling-sink rule + hold-back band and MTG_ELVES_TAP_ORDER stay ON for this list (revisit on issues).
+3. **Discard classification.** USER, VERBATIM: "No, not for goldfishing. In 1v1 play we should also do it based on what is
+   most useful for handling your opponent, which could be recurring lifegain vs an aggressive burn deck and maybe some
+   other situations, but more often is probably going to be building the board up." So Wellwisher stays rank 0 (a plain
+   body) for goldfish; the DRAFT classification stands. For 1v1 (deferred): the discard should weigh what handles the
+   opponent, e.g. keeping recurring lifegain vs aggressive burn, and more often building the board.
+4. **Cast order: OPEN (being built).** The USER rejected the two 5e levers in favour of an explicit, USER-reviewed
+   one-item-per-line cast + ability order for both Elves decks (cheapest first; Marwyn first when affordable; a haste
+   fallback; the Lodge untap left to the mana engine). Rulings, the list and the measurements live on
+   `wip/elves-castorder` (`logs/wwelves/castorder-handoff.md`) and land with it.
+5. **Lodge untap of Wellwisher** (a second life tap): deferred to 1v1 play (USER, VERBATIM: "I guess for things like
+   Wellwisher Elves we might want to have the option to untap Wellwisher, but we wouldn't need this until 1v1 play.").
 
 Landing note (status, not a question): the gap fix moves decks/Elves' 2HG play (2 of 600 held-out games a turn faster,
 none slower), so Elves' 2HG GT rows move with it; WW itself is not in the suite yet.
