@@ -977,6 +977,13 @@ REGRESSION_CASES=(
   # d5 4.5 s) in OVERNIGHT. 0 slow games in either.
   "elves        3 30081   20 0"
   "elves        5 30081   20 0"
+  # Wellwisher Elves unbudgeted backstop (2026-12-06): budget-0 play is cheap on this deck -- screened 28 blocks
+  # (30001..30541 step 20, 3 games each, d3+d5, abandon_units 2000000, MTG_SLOW_GAME_MS=5000, 2 lane workers beside
+  # a 32-thread generation): every game finished; 6 SLOW-GAME (5.3-32 s, blocks 30101/30161/30181/30321). 20-game
+  # confirmation of the five cheapest: 30061 d3 11.7 s / d5 10.7 s here (0 slow games); 30261 (d3 15.8 s / d5
+  # 11.9 s, 0 slow) in OVERNIGHT. 30301 had a 31 s game at 20 games, so it was not used.
+  "wwelves      3 30061   20 0"
+  "wwelves      5 30061   20 0"
   # Worldfire unlimited backstop (2026-11-21): budget-0 play is DEGENERATE on this deck -- screened 28 blocks
   # (30001..30541 step 20, 3 games each, d3+d5, abandon_units 2000000, MTG_SLOW_GAME_MS=5000, 32 workers): most
   # games hit the 2M-unit cap (50-360 s each). Only 30401 and 30521 have a first game under 5 s at BOTH depths, so
@@ -1674,6 +1681,9 @@ OVERNIGHT_CASES=(
   # Elves unlimited backstop: see the REGRESSION block (screen 2026-11-26).
   "elves        3 30381   20 0"
   "elves        5 30381   20 0"
+  # Wellwisher Elves unlimited backstop: see the REGRESSION block (screen 2026-12-06).
+  "wwelves      3 30261   20 0"
+  "wwelves      5 30261   20 0"
   # Worldfire unlimited backstop: see the REGRESSION block (screen 2026-11-21); 30521 gi0 under 5 s at both depths.
   "worldfire    3 30521    1 0"
   "worldfire    5 30521    1 0"
