@@ -1194,6 +1194,8 @@ enum Slot : int
     SL_RITUAL_SPEND_PRUNE,    // MTG_SL_RITUAL_SPEND_PRUNE  Storage Lands: a ritual / Tinder Farm crack whose mana nothing in the subset spends is folded (StorageLandsProvider::PrunesRitualWithoutSpend). SOUND dominance fold; default ON; =0 is the before arm of its census
     SL_RITUAL_PHANTOM_PRUNE,  // MTG_SL_RITUAL_PHANTOM_PRUNE  Storage Lands: a subset holding a ritual no order can cast is folded (StorageLandsProvider::PrunesUnfundableRitual). SOUND identity fold; default ON; =0 is the before arm
     SL_NO_LAND_FOLD,          // MTG_SL_NO_LAND_FOLD  Storage Lands: the pre-main no-land plan family is folded while a land drop is open and a land is in hand (StorageLandsProvider::NoLandPlanDominated). SOUND dominance fold; default ON; =0 is the before arm
+    WWELVES_DISCARD_DRAFT,    // MTG_WWELVES_DISCARD_DRAFT  Wellwisher Elves: the list's DRAFT cleanup-discard classification (WellwisherElvesProvider::DiscardThreatValue: Pelt Collector a rank-1 threat instead of a rank-0 plain body). DEFAULT ON (the draft, pending the USER); =0 -> decks/Elves' inherited reading (the 5i A/B arm)
+    WWELVES_WELLWISHER_FOLD,  // MTG_WWELVES_WELLWISHER_FOLD  Wellwisher Elves: Wellwisher's "{T}: gain 1 life per Elf" is never offered to the autonomous search / rollout / d0 runner (WellwisherElvesProvider::CollectedActionAllowed). A SOUND dominance fold for this pool -- nothing in the list reads our life, so the tap only forfeits the attack. Human play keeps it. Default ON; =0 restores it
     COUNT
 };
 
@@ -2332,6 +2334,8 @@ inline const char* Name(int slot)
         "MTG_SL_RITUAL_SPEND_PRUNE",
         "MTG_SL_RITUAL_PHANTOM_PRUNE",
         "MTG_SL_NO_LAND_FOLD",
+        "MTG_WWELVES_DISCARD_DRAFT",
+        "MTG_WWELVES_WELLWISHER_FOLD",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
