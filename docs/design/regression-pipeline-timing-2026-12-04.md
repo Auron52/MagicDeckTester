@@ -235,6 +235,16 @@ checkouts in **12m18s** from log creation to last write. It ran after
 the standalone smoke, so its wall was additional queue-head time.
 Log: `build/scratch/wf-overmaster-halberdier-queue-reference-scan.out`.
 
+## Worldfire Song storage oracle candidate, 2026-12-06
+
+The source-matched PGO+LTO build took **16m33s** from build-log creation
+to completion, including its pooled training batch. Tree:
+`f2b727d1fd72b92f710214c3c1ed0bf71fe5ae5e`; log:
+`build/scratch/wf-song-storage-keep-pgo-build.out`. The candidate's
+all-worktree reference safety scan passed **348** checkouts before the
+queue-head validation. Its source-matched pooled and queue-head tier
+measurements are pending.
+
 ## Historical slow-machine comparison
 
 `CLAUDE.md` records a 2026-11-20 lease on the 12-thread, roughly 11 GiB

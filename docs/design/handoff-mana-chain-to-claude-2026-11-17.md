@@ -11,7 +11,24 @@ mana while the oracle frontier held one, returning a Bazaar counter
 and losing one red from the final float. Exact Release flag-off/on
 replay moves **1→0 ORACLE-GAP**, with zero misses or caps. Earlier
 storage seed `30267534` stays at zero gaps; the separate two gaps at
-`30258465` are unchanged. Source-matched PGO comparisons are pending.
+`30258465` are unchanged. Source-matched PGO tree
+`f2b727d1fd72b92f710214c3c1ed0bf71fe5ae5e` fitted official games
+**276000–280999** with the lever off and on. The counted flags move
+**46→45**, removing only the `30276399` T4 ORACLE-GAP; **38 APPLY-DROP**
+and **7 APPLY-DROP-ORDER** keys remain identical, with no new counted
+flags, caps, or unmodeled records. Oracle-on/off shipped play identity
+passed. Reports:
+`logs/mana_oracle/codex-wf-song-storage-keep-fit-{off,on}-20261206/report.md`.
+Adjacent holdout **271000–275999** kept exactly the previous **47** counted
+keys, with zero gaps and passing play identity; report:
+`logs/mana_oracle/codex-wf-song-storage-keep-holdout1-on-20261206/report.md`.
+The second adjacent holdout **266000–270999** likewise kept exactly
+the previous **49** counted keys, zero gaps, and passing play identity;
+report:
+`logs/mana_oracle/codex-wf-song-storage-keep-holdout2-on-20261206/report.md`.
+Ground-truth logs are consistent at **1607**, and the prequeue
+all-worktree reference safety scan passed **348** checkouts. Regression
+gates are in progress.
 
 **Fresh post-Overmaster/Halberdier Worldfire block (2026-12-06):**
 Landed source `22a4d1193` (`3bd912b9e6af1d7ccddf2023b6c4fe04bc70115c`)
