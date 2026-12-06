@@ -46,7 +46,7 @@ current state in a handoff in case I need to have Codex take over tomorrow". Kee
 | WP4 | wip/duel-wp4 (off wp3) | R2-4, R2-8, VERIFY8 bugs 1-2 | running (12-06 ~11:50) |
 | WP14a | wip/duel-wp14a (off wp3) | EE Wave-spend valuation + A5 tutor arms + A6 EE cast-order draft | running (12-06 ~11:50) |
 | WP16 | wip/duel-wp16 58d6eb466 | Giants/Stompy/LFE rulings 5/7/10 + Q6 Pyroclasm cast gate | identity, then A/B (GNT/STO/LFE) |
-| WP18a | wip/duel-wp18a (worktree 7e3487014) | AL Reverent Silence, burn axis, DuelBase R2-49/65 | units + identity running; A/B 1,350 jobs prepared |
+| WP18a | wip/duel-wp18a 38077edf2 | AL Reverent Silence, burn axis, DuelBase R2-49/65 (+ plan-dedup keys #BT / #UW in TurnSolver) | DONE: units 4490, identity 25/25, A/B 1,350 net -0.4 pp (se 0.4) |
 | WP18b | wip/duel-wp18b 78d71772f | MIL/CG/MER/SPI/STO/CL + Heliod lifelink | units 4490/4490 PASS; identity, then A/B 850 jobs |
 | WP19e | wip/duel-wp19e (off wp18b) | CL Unexpectedly Absent + Heliod counter target | build queued |
 | WP20 | wip/duel-wp20 55376e40c (off wp18b) | CG gift policy + Forbidden Orchard tap timing | build queued |
