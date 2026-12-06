@@ -171,3 +171,109 @@ firebreathe; the one oracle advisory is Reclamation Sage's (already disclosed). 
 
 Landing note (status, not a question): the gap fix moves decks/Elves' 2HG play (2 of 600 held-out games a turn faster,
 none slower), so Elves' 2HG GT rows move with it; WW itself is not in the suite yet.
+
+## Stage 5 -- verification (2026-12-06, wip/wellwisher-elves)
+
+Binary: HEAD b9ebc2c44 (src = the Stage 4 tree + the Wellwisher fold and the two A/B levers below). Held-out seeds
+(disjoint from the suite and every earlier WW run): std 9401001.., 2HG 9402001.. (life 30, two heads). Every
+measurement is ONE pooled `mtg --batch` (32 threads, MTG_RSS_CAP_GB=16), arms paired game by game (seed = base + gi).
+Manifests / helpers: `logs/wwelves/s5/` (gen_manifest_a.py, gen_manifest_d.py, pairdiff.py, gamesum.py); scratch
+`build/scratch/wwelves/s5/`. Unit suite after the change: 4681 / 4681 (3,776,732 assertions).
+
+### 5b multi-depth sanity (profile attached; play setting d5 b20)
+
+| cell | std games | std avg | 2HG games | 2HG avg |
+|---|---|---|---|---|
+| d0 | 2000 | 5.1640 | 1000 | 5.6010 |
+| d3 b10 | 400 | 4.6575 | 300 | 4.9700 |
+| d5 b20 (play) | 1000 | 4.6070 | 600 | 5.0150 |
+
+Paired (same games): d0 -> d3 std 194 faster / 0 slower, 2HG 152 / 0; d3 -> d5 std 1 faster / 0 slower (400), 2HG
+3 / 0 (300). MONOTONE in both formats. (The unpaired 2HG d3 4.970 < d5 5.015 is sample composition: on d3's 300 games
+d5 averages 4.960.) Plausible clock: d5 std wins T4 43%, T5 54%, T6+ 3.3%; 2HG T4 17%, T5 68%. Decks/Elves at its play
+setting is ~4.2 std; this list trades Brigade / Visionary / Crossroads for lords + Perfect and is ~0.4 t slower --
+consistent with no haste enabler. d0 loses 3 / 2000 std, 5 / 1000 2HG; d5 loses none.
+
+Outliers read (win turn >= 7 at d5 b20: std gi 305, 369, 487; 2HG gi 137, 181, 227, 267, 345, 400, 401, 444, 467, 569,
+573). std 487 (T8, read in full): a 2-Forest keep (Dwynen, Clancaller, Archdruid, 2x Genesis Wave) that never draws a
+third land or a 1-drop dork until T7 -- stuck on 2 mana with a hand of 3+-drops; play is correct. Every outlier was
+then re-run (5c below) and none moves at any budget or at d8 b0, so all 14 are deck/draw-limited, not search-limited.
+
+### 5c budget starvation
+
+Every outlier at d5 b200, d5 b2000 and d8 b0 (unlimited): all 14 games give the SAME win turn at all three settings
+as at d5 b20 (std 305/369 T7, 487 T8; 2HG 444 T8, the rest T7). No starvation; d5 b20 is adequate for this deck.
+(batch D, `build/scratch/wwelves/s5/D.out`.)
+
+### decks/Elves byte-identity (the change touches only WellwisherElvesProvider + two appended heurarm slots)
+
+Elves std play 800 / 2HG play 600 / d3 b10 300 / d0 2000 (the Stage 2 identity manifest): all four digests equal the
+after-gap-fix values (acacb890084a8e24, 063e9738b94a570b, c46e1ab5aa398ae5, 20d896ebed1629c9). Elves unchanged.
+
+### Inherited Elves levers ON vs OFF on THIS list (batch A; default = ON; the default for this list is the USER's)
+
+| lever (arm = OFF) | fmt | games | avg ON -> OFF | OFF slower / faster | units ON vs OFF |
+|---|---|---|---|---|---|
+| MTG_ELVES_SCALING_PRUNE | std | 1000 | 4.6070 -> 4.6070 | 0 / 0 | 13,312,874 vs 13,444,098 (ON -1.0%) |
+| MTG_ELVES_SCALING_PRUNE | 2HG | 600 | 5.0150 -> 5.0150 | 0 / 0 | 20,817,019 vs 20,916,592 (ON -0.5%) |
+| MTG_ELVES_TAP_ORDER | std | 1000 | 4.6070 -> 4.6230 (+0.0160, t 3.8) | 17 / 1 | 13,312,874 vs 13,597,621 (ON -2.1%) |
+| MTG_ELVES_TAP_ORDER | 2HG | 600 | 5.0150 -> 5.0383 (+0.0233, t 3.8) | 14 / 0 | 20,817,019 vs 21,578,461 (ON -3.5%) |
+
+* Scaling-sink rule: play-identical on 1,600 paired games (not one win turn moved), ~1% fewer units. On this list
+  the rule removes little work (no Brigade; the sinks are Wave X, Warcaller multikick and Ezuri's pump count).
+* Tap order: ON is better AND cheaper in both formats. Its ONE slower game (std gi 756: ON T5, OFF T4) RECOVERS at
+  d8 b0 with the order ON (T4; the OFF arm also T4) -- a budget line-shift, not a deleted line.
+* Both stay ON (inherited); recommendation: keep both ON for this list. The USER decides.
+
+### Wellwisher's life tap -- a SOUND fold, built and ON (`MTG_WWELVES_WELLWISHER_FOLD`, commit b9ebc2c44)
+
+Premise verified against cards.json (every card of the list, 2026-12-06): no card reads our life or the life gained
+(no threshold, no pay-life, no gain watcher, no X = life); Dwynen's gain feeds nothing either; the goldfish opponent
+deals no damage. The activation's only other effect is tapping Wellwisher (nothing counts tapped creatures; Wirewood
+Lodge untaps the highest-YIELD tapped Elf and Wellwisher's yield is 0). So "the same line without the tap" weakly
+dominates every line with it: a dominance fold, default ON (CLAUDE.md). WellwisherElvesProvider::CollectedActionAllowed
+refuses an ActivatePermAbility/TapLifegain whose source has `tap_lifegain_per_subtype` (Wellwisher); CollectActions
+applies it to the search, rollout, d0 runner and executor alike; HUMAN PLAY KEEPS IT (CollectActions skips provider
+restrictions under HumanPlayActive). decks/Elves cannot move (no Wellwisher; ElvesProvider has no override). Unit
+test: "Wellwisher's life tap: offered on the generic menu, folded by WellwisherElvesProvider, kept by ElvesProvider".
+
+| fmt | games | avg fold ON / OFF | OFF slower / faster | units ON vs OFF | cpu ms ON vs OFF |
+|---|---|---|---|---|---|
+| std | 1000 | 4.6070 / 4.6080 | 1 / 0 | 13,312,874 vs 18,446,352 (-27.8%) | 702,987 vs 1,075,754 (-34.7%) |
+| 2HG | 600 | 5.0150 / 5.0217 | 4 / 0 | 20,817,019 vs 29,839,676 (-30.2%) | 1,282,527 vs 1,941,493 (-33.9%) |
+
+No game slower with the fold; five a turn faster (the freed budget). ~30% less search on this deck.
+
+### 5i discard -- the bound and the classification A/B (batch A)
+
+Stage 4's evidence pass: DISCARD_UNLABELLED -- 0 real cleanup sheds in 400 d3 games, 2,420 ROLLOUT sheds (2,419 with
+< 4 lands out), each taking index 0 of the ranking. Bound per the skill: `MTG_SHED_WORST=1` (the rollout sheds the
+LAST-ranked candidate) vs the default, paired:
+
+| cell | games | default -> worst | worst slower / faster |
+|---|---|---|---|
+| d0 | 2000 | 5.1640 -> 5.1640 (digest equal) | 0 / 0 |
+| d3 b10 | 400 | 4.6575 -> 4.6575 (digest equal) | 0 / 0 |
+| d5 b20 std | 500 | 4.6360 -> 4.6380 (+0.0020) | 1 / 0 (gi 98: T4 -> T5) |
+| d5 b20 2HG | 300 | 4.9600 -> 4.9600 | 0 / 0 |
+
+So the ENTIRE value of any cleanup ranking on this deck is bounded by ~0.002 t/game (1 game in 1,300 searched games):
+the axis is effectively inert here (the deck empties its hand; the rollout sheds land in unconverted positions).
+
+Classification (`MTG_WWELVES_DISCARD_DRAFT`, default ON = the draft; =0 = decks/Elves' reading, i.e. Pelt Collector
+rank 0 instead of 1 -- the draft's only difference): std 1000 and 2HG 600 games at d5 b20 are DIGEST-IDENTICAL to the
+draft (563624336a55b0c4 / 0edca9fe8590d6f8), units within 0.2%. The draft and the inherited reading play the same
+games. Recommendation: keep the draft (Pelt Collector is genuinely not a plain body), but the measurement cannot
+distinguish them; the per-card readings (Wellwisher rank 0, Sage rank 0, Perfect / Dwynen lord rank 3) are the USER's
+call and cost nothing measurable either way.
+
+### 5c2 horizon-honest tie-break (`scripts/leaf_tiebreak_check.py --gate-cells`; the profile has no value_play, so the
+"play" cell would resolve to d0 -- the gate cells d3 b10 + d5 b20 ARE the play setting here)
+
+Gate 1 (aggregate): 24,000 paired std games (12 blocks x 1000 x {d3, d5}): 1 changed (better, -1 turn), 0 worse;
+verdict NO SIGN (binding 0.004%). Batch A's 2HG companion (`MTG_LEAF_GRADE_NOWIN=0`, d5 b20): std 1000 digest-identical,
+2HG 600 win turns identical (digest differs only in lines). Gate 2 (game by game): there is no regressed game to
+re-run. Reading: the stored-value failure mode cannot bite where the lever essentially never binds -- this deck's
+rollouts reach a win inside the horizon; the tie-break moved 1 game in 25,600. Default ON kept (it costs nothing). Not
+re-run at the suggested --blocks 121 (~480k games for a lever bounded below 0.0001 t/game). Output:
+`logs/wwelves/s5/leaf_tiebreak.txt`, `logs/leaf_tiebreak/wwelves_s5.out`.
