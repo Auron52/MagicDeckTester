@@ -40766,6 +40766,11 @@ static bool WfBloomRedDoubleSuspendOn()
     static const bool on = EnvOn("MTG_WF_BLOOM_RED_DOUBLE_SUSPEND", true); // DEFAULT ON; =0 removes this sibling
     return on;
 }
+static bool WfBloomRedDoubleSuspendTutorOn()
+{
+    static const bool on = EnvOn("MTG_WF_BLOOM_RED_DOUBLE_SUSPEND_TUTOR", true); // DEFAULT ON; =0 removes this sibling
+    return on;
+}
 static bool WfBloomRedVisibleFeatOn()
 {
     static const bool on = EnvOn("MTG_WF_BLOOM_RED_VISIBLE_FEAT", true); // DEFAULT ON; =0 removes this sibling
@@ -105913,6 +105918,16 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     red_suspends += a.kind == Action::Kind::Suspend
                         && (a.card_name == "Keldon Halberdier" || a.card_name == "Rift Bolt");
                 }
+                // Bloom's three red can pay both suspends while Vents stays blue for
+                // the Tutor. This exact order has no blue-cantrip marker above.
+                const bool double_suspend_tutor = WfBloomRedDoubleSuspendTutorOn()
+                    && p.land_to_play.empty() && ready_sources == 2 && p.actions.size() == 3
+                    && p.actions[0].kind == Action::Kind::Suspend
+                    && p.actions[0].card_name == "Keldon Halberdier"
+                    && p.actions[1].kind == Action::Kind::Suspend
+                    && p.actions[1].card_name == "Keldon Halberdier"
+                    && p.actions[2].kind == Action::Kind::CastFromHand
+                    && p.actions[2].card_name == "Personal Tutor";
                 // Two red suspends can spend Vents before the blue cantrip even when
                 // Feat remains in hand rather than in this root plan.
                 const bool ponder_overmaster = visible_overmaster && visible_brainstorm
@@ -105924,7 +105939,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                         || (p.actions[1].kind == Action::Kind::CastFromHand
                             && p.actions[1].card_name == "Overmaster"));
                 if (!ponder_overmaster
-                    && (!blue_cantrip || red_suspends == 0
+                    && (!(blue_cantrip || double_suspend_tutor) || red_suspends == 0
                         || (!feat && !(WfBloomRedDoubleSuspendOn() && red_suspends >= 2)
                             && !(visible_feat && red_suspends == 1)))) { continue; }
                 TurnSolver::Plan v = p;
