@@ -1,0 +1,17 @@
+48000 games (24000 paired) over 1 deck(s) at the suite's pinned d3/d5 gate cells, both arms in ONE pooled batch ...
+
+=== Wellwisher Elves ===
+split         games  net turns  worse  better   (negative = the tie-break HELPS)
+half A        12000         +0      0       0
+half B        12000         -1      0       1
+ALL           24000         -1      0       1
+
+binding: 1 changed games of 24000 paired (0.004%)
+
+VERDICT: NO SIGN AT THIS SAMPLE -- only 1 game(s) changed, below the 20 needed
+  to trust a direction. This is NOT evidence the tie-break is harmless here; it may simply
+  not have fired enough to measure.
+  Re-run at roughly --blocks 121 to reach a decisive sample.
+  If it stays unbindable at a large sample, the default (ON) is fine by default: a lever
+  that never fires costs the deck nothing.
+rc=0

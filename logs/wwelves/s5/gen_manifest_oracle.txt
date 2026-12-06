@@ -1,0 +1,2 @@
+batch_unpruned.json / batch_searchorder.json: base.d5std (600) / base.d5hg (400) seeds re-run with the env oracle
+lever (MTG_UNPRUNED=1 / MTG_SEARCH_ORDER=1); compare per game against batch A's base.* (same seeds, same binary src).
