@@ -849,8 +849,8 @@ Commits 2e7d82d27 (rows, all three tiers + `keepmana2hg` canary), 4e7e6ca18 (unb
    2026-12-06 (24 keys: smoke 4, regression 7, overnight 13 incl. unbudgeted backstops 30221 / 30201 / 30181);
    `check_gt_logs` consistent; `suite_gate --require` ok. Overnight rows are the small ENTRY set (expand at keep-table
    adoption).
-6. **Verification:** 5a 0 nonconv / 0 fd-diverge; 5b monotone; 5c losses are budget; 5c2 full size -- see the 5c2
-   result section (REDUCED sample: keep the tie-break, net -8/1200); 5d 16-game Claude-play sweep, 1 flag FIXED; 5e/5f
+6. **Verification:** 5a 0 nonconv / 0 fd-diverge; 5b monotone; 5c losses are budget; 5c2 full size: net +5 / 12,000
+   paired (tool verdict OPT OUT, halves disagree; USER decision, tie-break stays ON meanwhile -- section below); 5d 16-game Claude-play sweep, 1 flag FIXED; 5e/5f
    unpruned audit +0.007 at 1.31x units; 5g mining (2 seeds) nothing to encode; 5h viewer PASS (re-checked in the
    admission tier run: 0 drift); 5i buckets implemented per the USER; fetch_hold_review crack-on-play; d0/leaf
    evaluation: leaves not low quality. `verify_deck.py` full run: owed on the rebased push tree.
@@ -867,3 +867,21 @@ Commits 2e7d82d27 (rows, all three tiers + `keepmana2hg` canary), 4e7e6ca18 (unb
 9. **Open / later:** keep table + value leaf (USER hold); the start-gate overrun fix (fleet-wide, after Keep Mana lands,
    tradeoffs to the USER first); deck screening (future). Skill nit: analyze-deck 5a sample commands pass dead flags
    (`MTG_FULL_DEPTH`, `--lookahead-bottoming`).
+
+## 2026-12-06 18:48 UTC -- 5c2 FULL SIZE done (admission agent; `logs/keepmana/admission-report.md` section 5)
+`scripts/leaf_tiebreak_check.py` at the admitted tree (src 272f35dd3), 12 blocks x 1000 games per arm, play settings
+d5 b20, bottom trials ON, ONE pooled batch, 6 workers, 04:49 -> 18:48 UTC (`logs/leaf_tiebreak/keepmana_full.*`).
+
+| split | games | net turns (neg = tie-break helps) | worse | better |
+|---|---|---|---|---|
+| half A | 6000 | +5 | 29 | 25 |
+| half B | 6000 | +0 | 29 | 28 |
+| ALL | 12000 | **+5** | 58 | 53 |
+
+Binding: 111 of 12,000 paired games changed (0.925%). Tool verdict: OPT OUT ("the halves disagree -- re-run at 2-4x
+--blocks to confirm before acting"); it names the likely mechanism for a ramp deck (opponent life at the horizon is a
+damage-race proxy; stored mana is priced at zero). The reduced 12-04 run (bottoms off, 1,200 g) read -8 (20/13), all 13
+worse games recovered at b0. +5/12,000 = +0.0004 turns/game; sign test 58 vs 53 is noise.
+- **USER decision (open):** keep `GradesNoWinLeaf` ON for Keep Mana, or opt out. Gate 2 (the 58 worse games at an
+  unlimited budget, depth the base arm won at) is NOT run yet; queued after the push. Until the USER answers the
+  default stays ON (the current setting; no change to GT).
