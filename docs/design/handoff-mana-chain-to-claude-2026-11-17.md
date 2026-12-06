@@ -31,6 +31,18 @@ shared engine code. The target-limited Release build passed without
 **709/709** scenarios with zero changed configs. Its game batch took
 **7m35s**, tier wall **7m49s**. Log:
 `build/scratch/wf-double-feat-bloom-red-queue-smoke.out`.
+The validated batch landed on the shared branch as `e6dbfa9ec`.
+The next official Worldfire block **331000–335999** ran as
+`codex-worldfire-post-double-feat-bloom-red-20261206` on the same
+source-matched PGO tree. It found **62** counted issues: **47
+APPLY-DROP** and **15 APPLY-DROP-ORDER**, with zero oracle gaps, caps,
+or counted unmodeled flags and byte-identical oracle-on/off play.
+Report: `logs/mana_clean/codex-worldfire-post-double-feat-bloom-red-20261206/report.md`;
+ledger: `test/mana_clean.json`. This is a fresh seed block, not an A/B
+comparison with the preceding 44-issue fit. The next official block is
+**336000–340999**. Seed `30335815` T4 has repeated APPLY-DROP on a
+double-Skerry, double-Ponder line where the legal payment floats a blue
+for the second Ponder; exact repro is in the report.
 After the holdout comparisons, the three tutor-before-Overmaster
 `flags.jsonl` baselines were losslessly gzip archived and verified,
 reclaiming about **228 MB**. The current double-Feat fit and two holdout

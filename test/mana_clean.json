@@ -22018,6 +22018,48 @@
      "seed": 30326000,
      "src": "5da26f35912d9a30bc146769ffe87f337a3646cd",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 47,
+      "APPLY-DROP-ORDER": 15,
+      "CONTINUATION-DIFFERS": 3215,
+      "DOMINATED-LAND": 9473,
+      "DROP-COVERED": 8216,
+      "HIDDEN-INFO": 3,
+      "PHANTOM": 146674
+     },
+     "commit": "e6dbfa9eccd1b9979ce966ebb90834f989dabe22",
+     "date": "2026-12-06T22:47:29Z",
+     "decisions": 56887,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 331000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 62,
+     "life_breakpoints": [],
+     "ms_off": 4470632,
+     "ms_on": 6049616,
+     "report": "logs/mana_clean/codex-worldfire-post-double-feat-bloom-red-20261206/report.md",
+     "run": "codex-worldfire-post-double-feat-bloom-red-20261206",
+     "seed": 30331000,
+     "src": "a986619b9045d38f6f434a33b561f882bd5d840b",
+     "verdict": "issues"
     }
    ]
   },
