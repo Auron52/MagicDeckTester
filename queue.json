@@ -1,3 +1,12 @@
 {
- "entries": []
+ "entries": [
+  {
+   "branch": "wip/wf-post-overmaster-20261206",
+   "head_since": "2026-12-06T06:02:45Z",
+   "host": "839667a3a15d",
+   "id": "839667a3a15d:wip/wf-post-overmaster-20261206",
+   "joined": "2026-12-06T06:02:45Z",
+   "note": "Worldfire Song storage oracle candidate, fitted and two holdouts clean"
+  }
+ ]
 }
