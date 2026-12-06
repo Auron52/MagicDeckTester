@@ -79685,10 +79685,44 @@ bool ElvesBaseProvider::DiscardScalingThreat(const CardDefinition& d) const { re
 //                       below Shepherd and the lords; it is not a plain body, so it is no longer shed first.
 // The decks/Elves-only readings (Magistrate, Crossroads, Brigade, Visionary, Marwyn, Cavern of Souls) simply never
 // meet a card in this list.
+static bool WwElvesDiscardDraftOn()
+{
+    static const bool e = EnvOn("MTG_WWELVES_DISCARD_DRAFT", true);   // DEFAULT ON (the draft); =0 -> decks/Elves' reading
+    return heurarm::Flag(heurarm::WWELVES_DISCARD_DRAFT, e);
+}
 int WellwisherElvesProvider::DiscardThreatValue(const CardDefinition& d) const
 {
-    if (d.params.own_creature_enters_greater_power_self_counters > 0) { return 1; }   // Pelt Collector
+    if (WwElvesDiscardDraftOn() && d.params.own_creature_enters_greater_power_self_counters > 0) { return 1; }   // Pelt Collector
     return ElvesBaseProvider::DiscardThreatValue(d);
+}
+
+// WELLWISHER'S LIFEGAIN TAP -- A SOUND DOMINANCE FOLD FOR THIS POOL (Stage 5, 2026-12-06; the coordinator's brief:
+// "nothing in this list reads life, so the activation can only ever be worse-or-equal to not doing it").
+// Premise, checked against cards.json for every card of decks/Wellwisher Elves (2026-12-06): no card READS our life
+// or the life we gained -- no life threshold, no pay-life cost, no "whenever you gain life" watcher, no X = life
+// gained (Dwynen's attack lifegain is the list's other gain and it, too, feeds nothing), and the goldfish opponent
+// deals no damage, so our life total never decides a game. The activation's ONLY other effect is tapping
+// Wellwisher. So for any line that activates it, the same line without the activation is weakly better: every
+// later decision sees the same board with Wellwisher UNTAPPED instead of tapped (it may still attack or not, the
+// attack choice is unchanged; nothing in the pool counts tapped creatures; Wirewood Lodge untaps the highest-yield
+// tapped Elf, and Wellwisher's yield is 0, so its untapped state never takes a Lodge target from a dork). Nothing
+// else changes. That is a dominance, not a judgement -- so it is a fold, default ON (CLAUDE.md: sound folds default
+// ON). Applied by CollectActions to the search, the rollout, the d0 runner and the executor alike; human play keeps
+// the activation. RE-DERIVE if this list (or any list this provider routes) gains a card that reads life.
+static bool WwElvesWellwisherFoldOn()
+{
+    static const bool e = EnvOn("MTG_WWELVES_WELLWISHER_FOLD", true);   // DEFAULT ON (sound fold); =0 restores it
+    return heurarm::Flag(heurarm::WWELVES_WELLWISHER_FOLD, e);
+}
+bool WellwisherElvesProvider::RestrictsCollectedActions() const { return WwElvesWellwisherFoldOn(); }
+bool WellwisherElvesProvider::CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const
+{
+    (void)s; (void)is_pre_combat;
+    if (!WwElvesWellwisherFoldOn()) { return true; }
+    if (a.kind != Action::Kind::ActivatePermAbility || a.ability_mode != Action::AbilityMode::TapLifegain) { return true; }
+    const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
+    // Only the per-Elf tap (Wellwisher's tap_lifegain_per_subtype); any other lifegain tap is not this fold's argument.
+    return d == nullptr || d->params.tap_lifegain_per_subtype.empty();
 }
 
 std::vector<int> ElvesBaseProvider::CleanupDiscardCandidates(

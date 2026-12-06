@@ -4246,7 +4246,13 @@ public:
     const char* Name() const override { return "WellwisherElves"; }
     // This list's discard classification (a DRAFT for the USER; the reasons per card are in the .cpp): Pelt Collector
     // is a rank-1 threat (it grows), not a plain body; every other card keeps the shared reading.
+    // MTG_WWELVES_DISCARD_DRAFT (default ON; =0 -> decks/Elves' reading, the A/B arm).
     int DiscardThreatValue(const CardDefinition& d) const override;
+    // Wellwisher's "{T}: You gain 1 life for each Elf on the battlefield" is FOLDED out of the autonomous menu (a
+    // SOUND dominance fold for this pool; the argument is at the .cpp). MTG_WWELVES_WELLWISHER_FOLD (default ON; =0
+    // restores it). Human play keeps it (CollectActions skips the restriction under HumanPlayActive).
+    bool RestrictsCollectedActions() const override;
+    bool CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const override;
 };
 
 // AccomplishedAlchemist (mono-green lifegain -> Accomplished Alchemist mana -> untappers -> Stroke of

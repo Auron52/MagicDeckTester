@@ -351,6 +351,53 @@ TEST_CASE("Discard buckets: Wellwisher Elves' own classification -- Pelt Collect
     CHECK(s.players[0].hand[static_cast<std::size_t>(e.front())].m_name.str() == "Pelt Collector");
 }
 
+// ---- 4b. WELLWISHER'S LIFEGAIN TAP: a SOUND fold out of the autonomous menu (Stage 5, MTG_WWELVES_WELLWISHER_FOLD) --
+// Nothing in this list reads our life, so "{T}: gain 1 life per Elf" only forfeits Wellwisher's attack. The provider
+// refuses it for the search / rollout / d0 runner (CollectActions' tail); the generic menu (and human play) keep it.
+namespace {
+bool HasLifeTap(const TurnSolver::Plan& p)
+{
+    return std::any_of(p.actions.begin(), p.actions.end(), [](const Action& a)
+    { return a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::TapLifegain; });
+}
+}   // namespace
+
+TEST_CASE("Wellwisher's life tap: offered on the generic menu, folded by WellwisherElvesProvider, kept by ElvesProvider")
+{
+    GameState s = WBase();
+    WForests(s, 1);
+    WPut(s, "Wellwisher", 1);
+    WPut(s, "Llanowar Elves", 2);
+    WHand(s, "Pelt Collector", 20);
+    // Generic provider (no deck provider on the state): the activation is a real option.
+    const std::vector<TurnSolver::Plan> gen = TurnSolver::EnumerateMainPlans(s, true);
+    REQUIRE(std::any_of(gen.begin(), gen.end(), HasLifeTap));
+    const WellwisherElvesProvider ww;
+    const ElvesProvider el;
+    CHECK(ww.RestrictsCollectedActions());
+    CHECK_FALSE(el.RestrictsCollectedActions());
+    for (const TurnSolver::Plan& p : gen)
+    {
+        for (const Action& a : p.actions)
+        {
+            const bool life_tap = a.kind == Action::Kind::ActivatePermAbility
+                               && a.ability_mode == Action::AbilityMode::TapLifegain;
+            CHECK(ww.CollectedActionAllowed(s, a, true) == !life_tap);
+            CHECK(ww.CollectedActionAllowed(s, a, false) == !life_tap);
+            CHECK(el.CollectedActionAllowed(s, a, true));
+        }
+    }
+    // Routed through the state's provider: the search's own menu never holds the tap, and the other plans survive
+    // (the Pelt Collector cast, the idle-able land-only board).
+    GameState r = s;
+    r.m_provider = &ww;
+    const std::vector<TurnSolver::Plan> folded = TurnSolver::EnumerateMainPlans(r, true);
+    CHECK(std::none_of(folded.begin(), folded.end(), HasLifeTap));
+    CHECK(std::any_of(folded.begin(), folded.end(), [](const TurnSolver::Plan& p)
+    { return std::any_of(p.actions.begin(), p.actions.end(), [](const Action& a)
+             { return a.kind == Action::Kind::CastFromHand && a.card_name.str() == "Pelt Collector"; }); }));
+}
+
 // ---- 5. PERFECT'S TOKEN, THEN THE SCALED DORK (site 9, kActScaledDorkTokens) ------------------------------------
 // The token is made in the TRAILING activation pass, after every cast of the plan, so before 2026-12-06 nothing could
 // spend what it adds to Priest of Titania / Elvish Archdruid in the same main: "token, then tap both dorks for one more
