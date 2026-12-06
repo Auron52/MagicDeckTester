@@ -1,0 +1,58 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+bs_km_d5_s30001: played=3 avg=5.6667 digest=733c89a00be82476 ms=62290 units=846111 cpu=61358 free_avg=0.0000 extra_avg=1.0000
+bs_km_d5_s30021: played=3 avg=6.0000 digest=b6ed84ef0a87dd09 ms=133602 units=1256711 cpu=128910 free_avg=0.3333 extra_avg=0.6667
+bs_km_d5_s30101: played=3 avg=6.0000 digest=2c11d9ed499552a5 ms=72566 units=1073457 cpu=72352
+bs_km_d5_s30041: played=2 avg=6.0000 digest=524fb96ca258f328 ms=227364 units=947114 cpu=223062 free_avg=0.0000 extra_avg=2.0000
+bs_km_d5_s30081: played=2 avg=5.5000 digest=1fda9836b97b924b ms=169614 units=454592 cpu=169033 free_avg=0.0000 extra_avg=1.0000
+bs_km_d5_s30061: played=2 avg=7.0000 digest=2393bd976783419a ms=181314 units=289838 cpu=180471
+bs_km_d5_s30181: played=3 avg=6.6667 digest=ebfa913bfb0afa55 ms=10250 units=143647 cpu=10207 free_avg=0.0000 extra_avg=0.6667
+bs_km_d5_s30141: played=3 avg=5.0000 digest=c62c7b1289cc8f06 ms=114583 units=1273399 cpu=113488
+bs_km_d5_s30121: played=3 avg=6.0000 digest=b453b1736a81e840 ms=116841 units=1488801 cpu=116536
+bs_km_d5_s30221: played=3 avg=5.6667 digest=8574e913249bf300 ms=7379 units=64135 cpu=7295
+bs_km_d5_s30161: played=3 avg=6.0000 digest=ba6ac75a1e6b636b ms=128534 units=1556593 cpu=128067 free_avg=0.3333 extra_avg=0.6667
+bs_km_d5_s30201: played=3 avg=6.0000 digest=d9703bb14fbc10cd ms=35004 units=547699 cpu=34913 free_avg=0.3333 extra_avg=0.3333
+bs_km_d5_s30261: played=3 avg=5.6667 digest=8d04d11126fd9335 ms=84147 units=858897 cpu=83830 free_avg=0.0000 extra_avg=1.0000
+bs_km_d5_s30301: played=3 avg=5.3333 digest=038c198e018810be ms=46915 units=610475 cpu=46662 free_avg=0.3333 extra_avg=0.3333
+bs_km_d5_s30281: played=3 avg=6.3333 digest=3befbf9688c5de6c ms=98517 units=1575634 cpu=98435 free_avg=0.0000 extra_avg=0.6667
+bs_km_d5_s30361: played=3 avg=5.6667 digest=53595bc4e0958226 ms=74824 units=897877 cpu=74324 free_avg=0.0000 extra_avg=0.3333
+bs_km_d5_s30401: played=3 avg=5.0000 digest=d88be96f01fbb16f ms=23059 units=336030 cpu=23038 free_avg=0.0000 extra_avg=0.3333
+bs_km_d5_s30241: played=1 avg=6.0000 digest=d41eb5cc1ba3aa96 ms=285829 units=31871 cpu=285236
+bs_km_d5_s30381: played=3 avg=6.3333 digest=62099b997cf62f68 ms=96238 units=1220725 cpu=95773
+bs_km_d5_s30321: played=2 avg=6.0000 digest=44070a688518e86c ms=172214 units=290359 cpu=171945
+bs_km_d5_s30341: played=2 avg=5.5000 digest=a401405dc32baf17 ms=155173 units=118041 cpu=154969
+bs_km_d5_s30481: played=3 avg=5.3333 digest=a64a07f29065a301 ms=21916 units=322402 cpu=21772
+bs_km_d5_s30461: played=3 avg=5.6667 digest=2e4c920cb4035d3f ms=42093 units=594398 cpu=41952 free_avg=0.3333 extra_avg=0.3333
+bs_km_d5_s30421: played=2 avg=6.5000 digest=c49aead3435d547f ms=202798 units=1304079 cpu=202485
+bs_km_d5_s30441: played=3 avg=5.3333 digest=d0bc3c3929a8caa1 ms=116669 units=1620206 cpu=116269 free_avg=0.0000 extra_avg=0.3333
+bs_km_d3_s30001: played=3 avg=6.0000 digest=13221e5309ea8669 ms=26994 units=413922 cpu=26944 free_avg=0.0000 extra_avg=1.0000
+bs_km_d3_s30021: played=3 avg=6.0000 digest=b6ed84ef0a87dd09 ms=50372 units=528001 cpu=50267 free_avg=0.3333 extra_avg=0.6667
+bs_km_d3_s30061: played=3 avg=6.6667 digest=e423bcbc1212d666 ms=38934 units=499030 cpu=38805 free_avg=0.3333 extra_avg=0.3333
+bs_km_d3_s30041: played=3 avg=6.0000 digest=f627b8b7ee571808 ms=60860 units=910433 cpu=60701 free_avg=0.0000 extra_avg=2.0000
+bs_km_d5_s30501: played=2 avg=5.0000 digest=d77d09249a760fb6 ms=196962 units=864253 cpu=195849 free_avg=0.0000 extra_avg=0.5000
+bs_km_d5_s30541: played=3 avg=5.6667 digest=10fedcdac8b771d0 ms=141285 units=1969422 cpu=140944 free_avg=0.0000 extra_avg=0.6667
+bs_km_d3_s30101: played=3 avg=6.0000 digest=40aa346b5e881583 ms=19881 units=315694 cpu=19850
+bs_km_d5_s30521: played=2 avg=5.5000 digest=e3c3ce38422634ae ms=181868 units=740781 cpu=181487 free_avg=0.5000 extra_avg=1.0000
+bs_km_d3_s30141: played=3 avg=5.0000 digest=c62c7b1289cc8f06 ms=42009 units=506832 cpu=41705
+bs_km_d3_s30081: played=3 avg=6.3333 digest=7e0a129f5d6e28f2 ms=79826 units=1199272 cpu=79621 free_avg=0.0000 extra_avg=0.6667
+bs_km_d3_s30161: played=3 avg=6.0000 digest=ba6ac75a1e6b636b ms=66837 units=729010 cpu=66708 free_avg=0.3333 extra_avg=0.6667
+bs_km_d3_s30201: played=3 avg=6.0000 digest=2b3b558f6c1647fc ms=12293 units=206994 cpu=12220 free_avg=0.3333 extra_avg=0.3333
+bs_km_d3_s30221: played=3 avg=5.6667 digest=8574e913249bf300 ms=8878 units=83133 cpu=8699
+bs_km_d3_s30181: played=3 avg=6.6667 digest=6151929fe9493e0f ms=25988 units=397287 cpu=25900 free_avg=0.0000 extra_avg=0.6667
+bs_km_d3_s30261: played=3 avg=5.6667 digest=8d04d11126fd9335 ms=26369 units=322805 cpu=26266 free_avg=0.0000 extra_avg=1.0000
+bs_km_d3_s30121: played=3 avg=6.0000 digest=b453b1736a81e840 ms=85540 units=1059017 cpu=85304
+bs_km_d3_s30301: played=3 avg=5.3333 digest=e465075b70db06e0 ms=28262 units=352519 cpu=28132 free_avg=0.3333 extra_avg=0.3333
+bs_km_d3_s30281: played=3 avg=6.3333 digest=ce678dcfda1c7d0f ms=37946 units=622073 cpu=37888 free_avg=0.0000 extra_avg=0.6667
+bs_km_d3_s30361: played=3 avg=5.6667 digest=1f41d7190be7ec24 ms=41266 units=471090 cpu=41010 free_avg=0.0000 extra_avg=0.6667
+bs_km_d3_s30381: played=3 avg=6.3333 digest=62099b997cf62f68 ms=42766 units=512853 cpu=42590
+bs_km_d3_s30401: played=3 avg=5.0000 digest=79ffe43c114c1901 ms=16760 units=219376 cpu=16675 free_avg=0.0000 extra_avg=0.3333
+bs_km_d3_s30321: played=3 avg=6.0000 digest=df7d69d3de94a72c ms=103512 units=1356244 cpu=103231 free_avg=0.0000 extra_avg=0.3333
+bs_km_d3_s30441: played=3 avg=5.3333 digest=d0bc3c3929a8caa1 ms=48586 units=659762 cpu=48525 free_avg=0.0000 extra_avg=0.3333
+bs_km_d3_s30421: played=3 avg=6.3333 digest=d51eaed06cc900fa ms=95764 units=1404610 cpu=95194 free_avg=0.3333 extra_avg=0.3333
+bs_km_d3_s30241: played=3 avg=6.0000 digest=54e4b9ac53478e6e ms=175206 units=2238266 cpu=174847
+bs_km_d3_s30481: played=3 avg=5.3333 digest=c8dbcd2b853ac950 ms=13235 units=192932 cpu=13204
+bs_km_d3_s30461: played=3 avg=5.6667 digest=cb98aeb8232be376 ms=31037 units=408949 cpu=30971 free_avg=0.3333 extra_avg=0.3333
+bs_km_d3_s30341: played=2 avg=5.5000 digest=fa6bb62993b93ccf ms=129861 units=80734 cpu=129516
+bs_km_d3_s30541: played=3 avg=5.6667 digest=10fedcdac8b771d0 ms=77775 units=928440 cpu=77740 free_avg=0.0000 extra_avg=0.6667
+bs_km_d3_s30521: played=3 avg=5.6667 digest=a62715d61245e796 ms=117879 units=1620196 cpu=117789 free_avg=0.3333 extra_avg=0.6667
+bs_km_d3_s30501: played=2 avg=5.0000 digest=d77d09249a760fb6 ms=165262 units=413378 cpu=164939 free_avg=0.0000 extra_avg=0.5000
+=== BATCH done (56 jobs, 156 games) ===
