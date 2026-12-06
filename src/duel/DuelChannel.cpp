@@ -583,11 +583,29 @@ FovScore FovScoreOf(const GameState& s)
     return r;
 }
 
-FovScore FovLeafScore(GameState& probe, int resume, bool cast)
+FovScore FovLeafScore(GameState& probe, int resume, bool cast, int det)
 {
     (void)resume;
     (void)cast;
+    (void)det;
     return FovScoreOf(probe);
+}
+
+std::uint64_t FovDetSeed(std::uint64_t base, int det)
+{
+    if (det == 0) { return base; }
+    std::uint64_t z = base + static_cast<std::uint64_t>(det) * 0x9E3779B97F4A7C15ull;   // splitmix64
+    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
+    z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
+    return z ^ (z >> 31);
+}
+
+std::string FovForecastSchedule(int fov_turns, bool close_opp)
+{
+    std::string s = "X";
+    for (int k = 0; k < std::max(1, fov_turns); ++k) { s += k == 0 ? "Y" : "XY"; }
+    if (close_opp) { s += "X"; }
+    return s;
 }
 
 int FovResumeAfter(const GameState& s)
@@ -647,10 +665,11 @@ int FovCandidateBound(const std::vector<std::vector<int>>& classes, int max_targ
 
 FovSearchResult SearchFovTargets(const GameState& s, const std::vector<std::vector<int>>& classes, int max_targets,
                                  bool unlimited, std::uint64_t seed,
-                                 const std::function<int(GameState& probe, std::size_t cand)>& cont,
-                                 const FovScorer& score, bool race_ties)
+                                 const std::function<int(GameState& probe, std::size_t cand, int det)>& cont,
+                                 const FovScorer& score, bool race_ties, int k_dets)
 {
     FovSearchResult out;
+    const int kd = std::max(1, k_dets);
     const int me = s.active_player_index;
     // Candidates in CANONICAL order (the tie order): pass, pairs, singles. A pair ties a single it contains only when
     // the extra target changed nothing the score sees; destroying it anyway is weakly better (SearchFov's order).
@@ -684,32 +703,48 @@ FovSearchResult SearchFovTargets(const GameState& s, const std::vector<std::vect
     }
     std::vector<FovScore> sc(out.cands.size());
     std::vector<char> done(out.cands.size(), 0);
-    struct Seen { std::size_t cand; int resume; bool cast; std::uint64_t h; GameState st; };
+    // Per determinisation: the probes already scored and their scores (the identity fold compares like with like).
+    struct Seen { int det; int resume; bool cast; std::uint64_t h; GameState st; FovScore f; };
     std::vector<Seen> seen;
     auto eval = [&](std::size_t i)
     {
-        GameState probe = s;
-        {
-            RevealLogPause pause;   // the probes' reveals are not the real game's
-            if (!out.cands[i].empty()) { ctrlinject::ApplyOwnerOp(probe, ctrlinject::OwnerOp::Destroy, out.cands[i]); }
-        }
-        const int resume = cont(probe, i);
-        Determinise(probe, me, seed);
-        const bool cast = !out.cands[i].empty();
-        const std::uint64_t h = boardid::BoardHash(probe);
         done[i] = 1;
         ++out.scored;
-        for (const Seen& e : seen)
+        const bool cast = !out.cands[i].empty();
+        bool all_folded = true;
+        for (int d = 0; d < kd; ++d)
         {
-            if (e.h == h && e.resume == resume && e.cast == cast && boardid::BoardsEqual(e.st, probe))
+            GameState probe = s;
             {
-                sc[i] = sc[e.cand];
-                ++out.folded;
-                return;
+                RevealLogPause pause;   // the probes' reveals are not the real game's
+                if (!out.cands[i].empty()) { ctrlinject::ApplyOwnerOp(probe, ctrlinject::OwnerOp::Destroy, out.cands[i]); }
             }
+            const int resume = cont(probe, i, d);
+            Determinise(probe, me, FovDetSeed(seed, d));
+            const std::uint64_t h = boardid::BoardHash(probe);
+            FovScore f;
+            bool folded = false;
+            for (const Seen& e : seen)
+            {
+                if (e.det == d && e.h == h && e.resume == resume && e.cast == cast && boardid::BoardsEqual(e.st, probe))
+                {
+                    f = e.f;
+                    folded = true;
+                    break;
+                }
+            }
+            if (!folded)
+            {
+                all_folded = false;
+                seen.push_back(Seen{ d, resume, cast, h, probe, FovScore{} });   // (the scorer may change `probe`)
+                const std::size_t at = seen.size() - 1;
+                f = score(probe, resume, cast, d);
+                seen[at].f = f;
+            }
+            if (d == 0) { sc[i] = f; }
+            else { sc[i].Add(f); }
         }
-        seen.push_back(Seen{ i, resume, cast, h, probe });   // (the scorer may change `probe`: keep the copy first)
-        sc[i] = score(probe, resume, cast);
+        if (all_folded) { ++out.folded; }
     };
     // Evaluation order: pass, the singles, then the admitted pairs (all of them at unlimited budget).
     eval(0);
@@ -749,16 +784,16 @@ FovSearchResult SearchFovTargets(const GameState& s, const std::vector<std::vect
 
 FovSearchResult SearchFovCycle(const GameState& s, const CardDefinition& cycled, std::uint64_t seed, int max_targets,
                                bool every_permanent_enchantment, bool unlimited, const FovScorer& score,
-                               bool race_ties)
+                               bool race_ties, int k_dets)
 {
     const int me = s.active_player_index;
     const std::vector<std::vector<int>> classes = FovTargetClasses(s, every_permanent_enchantment, {});
     const int resume = FovResumeAfter(s);
-    auto cont = [&](GameState& probe, std::size_t) -> int
+    auto cont = [&](GameState& probe, std::size_t, int det) -> int
     {
         // The cycle resolves: with the replacer still there, its walk (one seeded determinisation of the cycler's
-        // hidden zones) and a creature hit put onto the battlefield; without it, the plain draw.
-        Determinise(probe, me, seed);
+        // hidden zones, determinisation `det`) and a creature hit put onto the battlefield; without it, the plain draw.
+        Determinise(probe, me, FovDetSeed(seed, det));
         if (CycleDrawReplacer(probe, me, cycled) != nullptr)
         {
             CycleWalk walk;
@@ -782,7 +817,7 @@ FovSearchResult SearchFovCycle(const GameState& s, const CardDefinition& cycled,
         return resume;
     };
     RevealLogPause pause;
-    return SearchFovTargets(s, classes, max_targets, unlimited, seed ^ 0xF0F0C1C1Eull, cont, score, race_ties);
+    return SearchFovTargets(s, classes, max_targets, unlimited, seed ^ 0xF0F0C1C1Eull, cont, score, race_ties, k_dets);
 }
 
 std::vector<int> SearchFov(const GameState& s, const CardDefinition& cycled, std::uint64_t seed, int max_targets,
@@ -796,12 +831,12 @@ std::vector<int> SearchFov(const GameState& s, const CardDefinition& cycled, std
 FovSearchResult SearchFovCombat(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
                                 int wave_left, Blocks mode, bool unlimited, const BlockPrune* prune,
                                 bool every_permanent_enchantment, std::uint64_t seed, const FovScorer& score,
-                                bool race_ties)
+                                bool race_ties, int k_dets)
 {
     std::vector<int> nums;
     for (int i : atk_idx) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
     const std::vector<std::vector<int>> classes = FovTargetClasses(s, every_permanent_enchantment, nums);
-    auto cont = [&](GameState& probe, std::size_t) -> int
+    auto cont = [&](GameState& probe, std::size_t, int) -> int
     {
         std::vector<int> atk;
         int decl = 0;
@@ -837,7 +872,7 @@ FovSearchResult SearchFovCombat(const GameState& s, const std::vector<int>& atk_
         }
         return static_cast<int>(GameEngine::ResumeAt::Main2);
     };
-    return SearchFovTargets(s, classes, 2, unlimited, seed, cont, score, race_ties);
+    return SearchFovTargets(s, classes, 2, unlimited, seed, cont, score, race_ties, k_dets);
 }
 
 namespace

@@ -232,15 +232,43 @@ struct FovScore
         if (leaf.clock != o.leaf.clock) { return leaf.clock < o.leaf.clock; }
         return leaf.clock2 < o.leaf.clock2;
     }
+    // K DETERMINISATIONS (SearchFovTargets `k_dets`): a candidate's score is the per-key SUM of its K scores (K x the
+    // per-key mean; every candidate has the same K). Each key's sum is monotone in that key, so a candidate at least as
+    // good as another in every determinisation (the full order) is at least as good in the sum; the order and RaceLess
+    // read the sums as they read one score.
+    void Add(const FovScore& o)
+    {
+        outcome += o.outcome;
+        won += o.won;
+        leaf.tier += o.leaf.tier;
+        leaf.clock += o.leaf.clock;
+        leaf.clock2 += o.leaf.clock2;
+        leaf.board += o.leaf.board;
+        leaf.life += o.leaf.life;
+        res += o.res;
+    }
 };
 // The score of a finished forecast state (`s` = the active side's state, the responder = player 1).
 FovScore FovScoreOf(const GameState& s);
 // A scorer: `probe` = the active side's state after the candidate and the window's continuation (hidden zones
 // already determinised); `resume` = where the active side's current turn resumes (GameEngine::ResumeAt as int);
-// `cast` = the candidate casts the Force (false: pass), so the scorer charges the responder its cost.
-using FovScorer = std::function<FovScore(GameState& probe, int resume, bool cast)>;
+// `cast` = the candidate casts the Force (false: pass), so the scorer charges the responder its cost; `det` = the
+// determinisation (0..k_dets-1): the scorer's own hidden draws (the responder's library) use FovDetSeed(base, det), the
+// same for every candidate (common random numbers).
+using FovScorer = std::function<FovScore(GameState& probe, int resume, bool cast, int det)>;
 // The zero-turn scorer: FovScoreOf(probe) at once (unit tests; a caller without an engine to forecast with).
-FovScore FovLeafScore(GameState& probe, int resume, bool cast);
+FovScore FovLeafScore(GameState& probe, int resume, bool cast, int det);
+// The seed of determinisation `det` of a window whose base seed is `base`: det 0 = `base` itself (k_dets 1 = the single
+// determinisation the window always used), det > 0 a mix of both. A function of the window's seed and the index only,
+// never of the candidate: every candidate, pass included, is scored on the same K shuffles.
+std::uint64_t FovDetSeed(std::uint64_t base, int det);
+// The window forecast's plies after the rest of the active side's turn ('X' = the active side's turn, 'Y' = the
+// responder's): fov_turns responder turns with the active side's turns between them; `close_opp` (manifest
+// "fov_window_close": "opp") adds the active side's turn after the responder's last, so the score is read after the
+// turn in which a threat left on the board is used. Index 0 is the rest of the current turn ('X').
+std::string FovForecastSchedule(int fov_turns, bool close_opp);
+// The most determinisations a window may score per candidate (manifest "fov_window_k", 1..kFovKMax).
+constexpr int kFovKMax = 16;
 // The legal targets of the responder's Force of Vigor on the active side's battlefield, IDENTITY-FOLDED into classes
 // (CastTriggerTargetFoldKey: same characteristics, tapped / sick state, counters, attachments; attackers never fold
 // with non-attackers): each class lists the card numbers of interchangeable permanents. A target is an artifact or an
@@ -279,14 +307,19 @@ struct FovSearchResult
 // pass keeps, and the score's keys below the race (FovScore::RaceLess) do not price held cards. So a cast beats pass
 // only when it improves the race keys; a cast equal to pass on them is a TIE, and ties keep the earlier candidate,
 // pass. Among the casts (the same cards spent) the full order still decides. Off: the full order against pass too.
+// K DETERMINISATIONS (`k_dets`, manifest "fov_window_k"; duel-fov-audit.md section 10): every candidate, pass included,
+// is scored k_dets times, determinisation d with FovDetSeed(seed, d) for the active side's hidden zones (and `cont` /
+// the scorer's own draws with their FovDetSeed of d): the same K seeds for every candidate. Its score is the per-key
+// sum (FovScore::Add); the identity fold is per determinisation. k_dets 1 = the single determinisation, byte for byte.
+// Never reads the real hidden order: each determinisation reshuffles the hidden cards. Removes no candidate.
 FovSearchResult SearchFovTargets(const GameState& s, const std::vector<std::vector<int>>& classes, int max_targets,
                                  bool unlimited, std::uint64_t seed,
-                                 const std::function<int(GameState& probe, std::size_t cand)>& cont,
-                                 const FovScorer& score, bool race_ties = false);
+                                 const std::function<int(GameState& probe, std::size_t cand, int det)>& cont,
+                                 const FovScorer& score, bool race_ties = false, int k_dets = 1);
 // The cycle window with a scorer (SearchFov = this with FovLeafScore).
 FovSearchResult SearchFovCycle(const GameState& s, const CardDefinition& cycled, std::uint64_t seed, int max_targets,
                                bool every_permanent_enchantment, bool unlimited, const FovScorer& score,
-                               bool race_ties = false);
+                               bool race_ties = false, int k_dets = 1);
 // The declare-attackers window: Force of Vigor searched JOINTLY with the Parallax Wave + blocks decision. For each
 // candidate target set T the attackers are rebuilt, the responder's existing combat decision is searched on that
 // board (SearchWaveBlocks with counters and searched blocks, else SearchBlocks; RulePlan / no blocks for those
@@ -295,7 +328,7 @@ FovSearchResult SearchFovCycle(const GameState& s, const CardDefinition& cycled,
 FovSearchResult SearchFovCombat(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
                                 int wave_left, Blocks mode, bool unlimited, const BlockPrune* prune,
                                 bool every_permanent_enchantment, std::uint64_t seed, const FovScorer& score,
-                                bool race_ties = false);
+                                bool race_ties = false, int k_dets = 1);
 // The resume point of the active side's turn after a window at the current step (the cycle window: re-enter the
 // current main phase; a combat: main 2; the end step: cleanup). GameEngine::ResumeAt as int.
 int FovResumeAfter(const GameState& s);

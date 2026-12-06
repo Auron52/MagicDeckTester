@@ -88,6 +88,15 @@ struct SideConfig
     // of the comparison (the keys below the race do not price the cards pass keeps): DEFAULT ON; manifest
     // "fov_ties": "full" restores the full order against pass (section 7's scorer).
     bool fov_race_ties = true;
+    // FORCE OF VIGOR WINDOW CLOSE (DuelChannel.h FovForecastSchedule; duel-fov-audit.md section 10): with `fov_close_opp`
+    // the window forecast also plays the active side's turn after the responder's last forecast turn, and the score is
+    // read after it, so a threat left on the board is seen being used. Sees further; removes no candidate. Manifest
+    // "fov_window_close": "ee" (default, off) | "opp".
+    bool fov_close_opp = false;
+    // FORCE OF VIGOR WINDOW DETERMINISATIONS (DuelChannel.h SearchFovTargets k_dets; audit section 10): every
+    // candidate, pass included, is scored over `fov_k` shuffles of the hidden zones (the same K seeds for every
+    // candidate) and compared on the per-key sums. Removes no candidate. Manifest "fov_window_k" (1..kFovKMax, default 1).
+    int fov_k = 1;
 };
 
 struct DuelConfig
