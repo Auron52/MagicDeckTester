@@ -87,7 +87,7 @@ faithfully and score nothing here.
    dominates it vs a passive opponent (same untapped Perfect -- it cannot have attacked either way -- same untapped
    lands, and the token exists earlier and still attacks next turn).
 2. **DONE 2026-12-06 (`MTG_LODGE_RETOKEN`).** Imperious Perfect x Wirewood Lodge second token in one turn: the SAME deferred Lodge-target gap already documented
-   on Wellwisher (ApplyUntapCreature auto-targets the highest mana yield; Perfect's is 0; one untap action, no target
+   on Wellwisher (ApplyUntapCreature auto-targets the highest mana yield and fires nothing after the untap; one untap action, no target
    variants).
    The Lodge target choice as a whole (attack vs re-tap, Perfect's second token, and Wellwisher's second life tap, which the
    USER deferred to 1v1 play on 2026-12-06) is collected in `docs/design/lodge-untap-target-choice.md`.
@@ -247,7 +247,7 @@ after-gap-fix values (acacb890084a8e24, 063e9738b94a570b, c46e1ab5aa398ae5, 20d8
 Premise verified against cards.json (every card of the list, 2026-12-06): no card reads our life or the life gained
 (no threshold, no pay-life, no gain watcher, no X = life); Dwynen's gain feeds nothing either; the goldfish opponent
 deals no damage. The activation's only other effect is tapping Wellwisher (nothing counts tapped creatures; Wirewood
-Lodge untaps the highest-YIELD tapped Elf and Wellwisher's yield is 0). So "the same line without the tap" weakly
+Lodge's auto-target untaps the highest-YIELD tapped Elf; CORRECTION 2026-12-06: `PermanentManaYield` reports 1 for ANY permanent, so Wellwisher ties a one-mana dork and the tie goes to battlefield order -- a tapped Wellwisher can only draw that untap AWAY from a real dork, which still leaves the line without the tap at least as good). So "the same line without the tap" weakly
 dominates every line with it: a dominance fold, default ON (CLAUDE.md). WellwisherElvesProvider::CollectedActionAllowed
 refuses an ActivatePermAbility/TapLifegain whose source has `tap_lifegain_per_subtype` (Wellwisher); CollectActions
 applies it to the search, rollout, d0 runner and executor alike; HUMAN PLAY KEEPS IT (CollectActions skips provider

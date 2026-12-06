@@ -20159,6 +20159,17 @@ static bool SubsetLodgeRetokenDead(const GameState& state, const std::vector<Act
         others_can_tap = true;
     }
     if (others_can_tap) { return false; }
+    // A mana GRANTER cast in this selection (Brightcap Badger's granted_tap_mana_subtypes) could give the Elf a mana
+    // ability a later cast taps: no fold. (An equipment-borne grant needs an Equip, which already set others_can_tap.)
+    const Player& ap = state.ActivePlayer();
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind != Action::Kind::CastFromHand || a.hand_index < 0 || a.hand_index >= static_cast<int>(ap.hand.size()))
+        { continue; }
+        const CardDefinition* gd = CardDatabase::Instance().LookupCached(ap.hand[static_cast<std::size_t>(a.hand_index)]);
+        if (gd == nullptr || !gd->params.granted_tap_mana_subtypes.empty()) { return false; }
+    }
     for (int j : sel)                                                                                        // (b)
     {
         const Action& u = cands[static_cast<std::size_t>(j)];
@@ -20169,8 +20180,11 @@ static bool SubsetLodgeRetokenDead(const GameState& state, const std::vector<Act
             if (q.controller_index == state.active_player_index && q.card.m_number == u.sac_victim_id) { v = &q; break; }
         }
         if (v == nullptr || v->tapped) { continue; }
-        const CardDefinition* vd = CardDatabase::Instance().LookupCached(v->card);
-        if (vd == nullptr || PermanentManaYield(state, *v, *vd) > 0) { continue; }
+        // A mana source could be tapped for a cast before the trailing pass, which would make the retoken live:
+        // never fold it. PRINTED or a LIVE grant (CreatureHasManaAbility; a grant cast in this plan is refused above).
+        // NOT PermanentManaYield: it reports ManaProducedPerTap = max(1, produces_amount) = 1 for ANY permanent,
+        // Perfect included, so the fold never fired.
+        if (CreatureHasManaAbility(state, v, v->card)) { continue; }
         bool own_tap = false;
         for (int k : sel)
         {
