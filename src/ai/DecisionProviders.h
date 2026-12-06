@@ -6212,6 +6212,10 @@ const DecisionProvider& DefaultProvider();
 // goes through THIS one, so a pin cannot be missed by one path and honored by another.
 const DecisionProvider& SelectDecisionProvider(const Decklist& deck);
 
+// Every process-lifetime provider instance SelectDecisionProvider can route to (one per provider class). For
+// coverage checks only (the duel registry test: every one has a duel class, duel-deck-onboarding.md X1).
+const std::vector<const DecisionProvider*>& AllDecisionProviderInstances();
+
 // Raw archetype detection by card params, ignoring any pin. For REPORTING only (BatchRunner's
 // [play] line prints detected-vs-pinned so a signature crossing is surfaced, not silently routed
 // around); never use this to attach a provider to a state.

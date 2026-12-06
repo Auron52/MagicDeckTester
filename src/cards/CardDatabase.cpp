@@ -714,6 +714,7 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
             ap2.aura_set_base_power     = def.params.aura_set_base_power;
             ap2.aura_set_base_toughness = def.params.aura_set_base_toughness;
             ap2.aura_etb_tap_host       = def.params.aura_etb_tap_host;
+            ap2.aura_grants_cant_block  = def.params.aura_grants_cant_block;   // Scarhide: "... and can't block"
             // CR 702.103e: an unattached bestowed Aura becomes a creature again rather than going
             // to the graveyard, so the orphaned-Aura SBA (SweepOrphanedAuras) must skip this face.
             ap2.aura_is_bestow_face     = true;
@@ -3158,6 +3159,8 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.regenerate_other_subtype          = params.value("regenerate_other_subtype", std::string{});
     p.regenerate_other_excludes_self    = params.value("regenerate_other_excludes_self", false);
     p.deathtouch_min_other_snow         = params.value("deathtouch_min_other_snow", 0);
+    p.cant_block                        = params.value("cant_block", false);
+    p.aura_grants_cant_block            = params.value("aura_grants_cant_block", false);
 
     return p;
 }
@@ -3176,7 +3179,9 @@ bool IsBlockingOnlyParamKey(const std::string& k)
         // combat text (the keyword audit, 2026-12-04): read only by ctrlblock
         "lure", "aura_grants_lure", "equip_removes_flying", "lord_grants_indestructible",
         "combat_damage_destroys_creature", "regenerate_self_cost", "regenerate_remove_counter", "regenerate_other_cost",
-        "regenerate_other_subtype", "regenerate_other_excludes_self", "deathtouch_min_other_snow" };
+        "regenerate_other_subtype", "regenerate_other_excludes_self", "deathtouch_min_other_snow",
+        // "can't block" (WP22 X4): a blocking restriction, read only by ctrlblock::CanBlock
+        "cant_block", "aura_grants_cant_block" };
     for (const char* a : kKeys) { if (k == a) { return true; } }
     return false;
 }
