@@ -4818,7 +4818,8 @@ inline void RefreshCounterThresholdKeywords(Permanent& p)
     const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
     if (d == nullptr) { return; }
     const CardParams& pp = d->params;
-    if (pp.counter_threshold_flying_vigilance <= 0 && pp.counter_threshold_indestructible <= 0)
+    if (pp.counter_threshold_flying_vigilance <= 0 && pp.counter_threshold_indestructible <= 0
+        && pp.counter_threshold_trample <= 0)
     { return; }
     int plus = 0;
     for (const Counter& c : p.counters)
@@ -4836,6 +4837,9 @@ inline void RefreshCounterThresholdKeywords(Permanent& p)
     }
     if (pp.counter_threshold_indestructible > 0)
     { set(Keyword::Indestructible, plus >= pp.counter_threshold_indestructible); }
+    // Pelt Collector: "As long as this creature has three or more +1/+1 counters on it, it has trample."
+    if (pp.counter_threshold_trample > 0)
+    { set(Keyword::Trample, plus >= pp.counter_threshold_trample); }
 }
 
 inline void AnnihilateCounters(Permanent& p)
@@ -10877,6 +10881,29 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
                 AddPlusCounters(state.battlefield[i],
                                 1 << DoublerShift(state, entered_controller, /*for_tokens=*/false));
                 if (wp.counter_put_creates_squirrel) { ++scurry_evolve_tokens; }
+            }
+        }
+        // Pelt Collector (own_creature_enters_greater_power_self_counters, Wellwisher Elves 2026-12-06): "Whenever
+        // another creature you control enters ..., if that creature's power is greater than this creature's, put a
+        // +1/+1 counter on this creature." POWER ONLY and strictly greater (evolve also compares toughness), both
+        // read LIVE the way evolve reads them (EffectivePower + lords + CDA). The intervening-if (CR 603.4) is
+        // checked as the watcher fires, which in this inline cascade is also its resolution. Written through
+        // state.battlefield[i]; AddPlusCounters adds no permanent, so `w` and `n` stay valid across the call.
+        if (wp.own_creature_enters_greater_power_self_counters > 0 && w.controller_index == entered_controller)
+        {
+            auto live_power = [&](const Permanent& q) -> int
+            {
+                const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+                int power = q.EffectivePower()
+                          + ComputeLordBonus(q.card, state, q.controller_index, q.AnimatedAllTypes(), &q).first;
+                if (qd) { power += DynamicBasePower(*qd, state, q.controller_index); }
+                return power;
+            };
+            if (live_power(state.battlefield[entered_index]) > live_power(state.battlefield[i]))
+            {
+                AddPlusCounters(state.battlefield[i],
+                                wp.own_creature_enters_greater_power_self_counters
+                                    << DoublerShift(state, entered_controller, /*for_tokens=*/false));
             }
         }
         // Surrak and Goreclaw changes the ENTRANT, not the watcher. The outer
@@ -30157,6 +30184,38 @@ inline void ApplyAttackLifegainTeamPump(GameState& state, int controller,
     if (attacker_indices.empty()) { return; }
     const int bf_size = static_cast<int>(state.battlefield.size());
     const int nsrc = DeclaredSpan(attacker_indices, declared_n);   // CR 508.4
+    // FIRST PASS -- Dwynen, Gilt-Leaf Daen (attack_lifegain_per_attacking_subtype, 2026-12-06): "Whenever Dwynen
+    // attacks, you gain 1 life for each attacking Elf you control." Once per DECLARED attacking copy (CR 508.4); the
+    // count is read at resolution over EVERY attacking creature we control with the subtype (Dwynen included, and a
+    // token put onto the battlefield attacking is an attacking creature too). ONE GainLife per trigger (one life-gain
+    // event, CR 119.10). Resolved BEFORE the Bogbeast pass below: the controller orders simultaneous attack triggers
+    // (CR 603.3b), and gaining first is weakly dominant for every "X = life gained this turn" reader. Empty param
+    // on every other attacker -> nothing happens; byte-identical for every deck without the card.
+    for (int k = 0; k < nsrc; ++k)
+    {
+        const int idx = attacker_indices[static_cast<std::size_t>(k)];
+        if (idx < 0 || idx >= bf_size) { continue; }
+        if (state.battlefield[idx].controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(state.battlefield[idx].card);
+        if (!d || d->params.attack_lifegain_per_attacking_subtype.empty()) { continue; }
+        const std::string& sub = d->params.attack_lifegain_per_attacking_subtype;
+        int n = 0;
+        for (const int ai : attacker_indices)
+        {
+            if (ai < 0 || ai >= bf_size) { continue; }
+            const Permanent& a = state.battlefield[static_cast<std::size_t>(ai)];
+            if (a.controller_index == controller && CardHasSubtype(a.card, sub)) { ++n; }
+        }
+        if (n <= 0) { continue; }
+        const std::string src_name = state.battlefield[idx].card.m_name.str();   // copied before GainLife (see below)
+        GainLife(state, controller, n);   // bumps life_gained_this_turn AND fires the watchers
+        if (g_play_event_sink != nullptr)   // nulled by RevealLogPause -> autonomous identity
+        {
+            EmitPlayEvent(state.turn_number, "lifegain",
+                          "\xE2\x9D\xA4\xEF\xB8\x8F " + src_name + " attack trigger: gain " + std::to_string(n)
+                          + " life (attacking " + sub + "s)");
+        }
+    }
     for (int k = 0; k < nsrc; ++k)
     {
         const int idx = attacker_indices[static_cast<std::size_t>(k)];
@@ -30226,6 +30285,14 @@ inline int CountAttackLifegainTeamPump(const GameState& state, int controller,
     for (std::size_t i = 0; i < ds_of.size(); ++i) { weight += ds_of[i] ? 2 : 1; }
     if (weight <= 0) { return 0; }
     int lg = state.players[controller].life_gained_this_turn;
+    // Dwynen's per-attacking-subtype gain resolves first (ApplyAttackLifegainTeamPump's first pass).
+    for (const Permanent* a : attackers)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(a->card);
+        if (!d || d->params.attack_lifegain_per_attacking_subtype.empty()) { continue; }
+        for (const Permanent* b : attackers)
+        { if (CardHasSubtype(b->card, d->params.attack_lifegain_per_attacking_subtype)) { ++lg; } }
+    }
     int extra = 0;
     for (const Permanent* a : attackers)
     {

@@ -1275,6 +1275,9 @@ INERT_PARAMS = {
     "remove_counter_destroy_art_ench_minus": "Wickerbough Elder's fixed -1/-1-counter removal cost; its activated target uses the existing target decision",
     "noncreature_cast_opponent_may_draw": "Heartwood Storyteller's may-draw choice belongs to the passive opponent, which always accepts",
     "evolve": "Scurry Oak's evolve condition and counter placement are mandatory",
+    # Wellwisher Elves (2026-12-06) -- mandatory effects.
+    "own_creature_enters_greater_power_self_counters": "Pelt Collector's intervening-if counter on itself when a bigger creature of ours enters -- mandatory, untargeted, no decision",
+    "attack_lifegain_per_attacking_subtype": "Dwynen, Gilt-Leaf Daen's attack trigger ('gain 1 life for each attacking Elf you control') -- mandatory, untargeted, the amount is a computed count; WHICH creatures attack is the already-wired `attackers` decision",
     "counter_put_creates_squirrel": "Scurry Oak's optional untargeted token creation is provisionally auto-yes against the passive opponent",
     "etb_team_pump_power": "Great Oak Guardian's fixed team power bonus; target-player choice is provisionally own side",
     "etb_team_pump_tough": "Great Oak Guardian's fixed team toughness bonus; target-player choice is provisionally own side",
@@ -1984,6 +1987,7 @@ INERT_PARAMS = {
     ),
     "counter_threshold_flying_vigilance": "static keyword grant at N +1/+1 counters (Voice of the Blessed) -- no decision",
     "counter_threshold_indestructible": "static keyword grant at N +1/+1 counters (Voice of the Blessed) -- no decision",
+    "counter_threshold_trample": "static keyword grant at N +1/+1 counters (Pelt Collector's trample at 3) -- no decision",
     "lifegain_each_own_creature_counters": "automatic 'whenever you gain life' trigger: +1/+1 counter on EACH creature you control (Archangel of Thune), or on each creature of one subtype when lifegain_counters_subtypes narrows it (Lyra, Archangel of Dawn) -- no target, no may",
     "lifegain_each_own_creature_counters_that_many": (
         "the AMOUNT form of lifegain_each_own_creature_counters above (Nykthos Paragon: 'put THAT MANY "

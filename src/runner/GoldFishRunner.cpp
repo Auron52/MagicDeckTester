@@ -331,7 +331,10 @@ bool GoldFishRunner::DeckUsesSecondMain(const Decklist& deck)
         //     grindy list where the Bogbeast and the Alchemist both land before the race ends, and
         //     (b) a deeper search shape, since Genesis Wave's play is measurably depth-sensitive.
         static const bool s_sl_m2 = EnvOn("MTG_SL_SECOND_MAIN", false);  // DEFAULT OFF (measured); =1 arms
-        if ((def->params.mana_per_life_gained || def->params.attack_trigger_lifegain > 0)
+        // Dwynen's per-attacking-Elf gain (2026-12-06) is the same "life gained in combat" reason, so it rides
+        // the SAME lever (a term outside it would keep m2 on in the =0 arm).
+        if ((def->params.mana_per_life_gained || def->params.attack_trigger_lifegain > 0
+             || !def->params.attack_lifegain_per_attacking_subtype.empty())
             && heurarm::Flag(heurarm::SL_SECOND_MAIN, s_sl_m2))
         { return true; }
 
