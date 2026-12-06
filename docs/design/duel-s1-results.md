@@ -796,6 +796,44 @@ duels. TS on set 1 pairs with bud1 + bud2's b100 arm (old searched-pay model, sa
 measure. Expected ~6-8 h.
 
 
+**exp7 DONE (2026-12-06 00:01 UTC, one iteration, 6,750 / 6,750 duels; `build/scratch/duel/exp7/batch.err`;
+`python3 build/scratch/duel/s13/summary7.py exp7/batch.err bud1/batch.err bud2/batch.err`).** EE win share (win by round
+12), b100 both sides, 150 pairs per deck (100 set-1 + 50 'n'); the last column pairs TS with the OLD model (bud1 + bud2
+arm b100: searched shock pay, the old Devil rule, before the FoV/shroud fix) on the same hands (set 1):
+
+| deck | TS % (n) | TT1 % | TBS % | TT1-TS pp (se; to/away) | TBS-TS pp | TS - old b100 pp (set 1) |
+|---|---|---|---|---|---|---|
+| antilife | 24.0 (150) | 24.0 | 24.0 | +0.0 (0.0; 0/0; n=150) | +0.0 (0.0; 0/0; n=150) | +8.0 (2.7; 8/0; n=100) |
+| breaching | 0.0 (150) | 0.0 | 0.0 | +0.0 (0.0; 0/0; n=150) | +0.0 (0.0; 0/0; n=150) | +0.0 (0.0; 0/0; n=100) |
+| burn | 19.3 (150) | 19.3 | 18.7 | +0.0 (0.9; 1/1; n=150) | -0.7 (0.7; 0/1; n=150) | +3.0 (2.6; 5/2; n=100) |
+| creature_giving | 67.3 (150) | 68.0 | 68.7 | +0.7 (1.8; 4/3; n=150) | +1.3 (1.3; 3/1; n=150) | +0.0 (5.1; 13/13; n=100) |
+| critter | 38.7 (150) | 38.0 | 38.0 | -0.7 (0.7; 0/1; n=150) | -0.7 (0.7; 0/1; n=150) | -7.0 (3.6; 3/10; n=100) |
+| cyclone | 79.3 (150) | 78.0 | 78.0 | -1.3 (1.6; 2/4; n=150) | -1.3 (1.3; 1/3; n=150) | +1.0 (3.9; 8/7; n=100) |
+| dragons | 69.3 (150) | 68.0 | 68.7 | -1.3 (0.9; 0/2; n=150) | -0.7 (0.7; 0/1; n=150) | +3.0 (4.4; 11/8; n=100) |
+| elementals | 42.0 (150) | 40.0 | 41.3 | -2.0 (1.5; 1/4; n=150) | -0.7 (1.2; 1/2; n=150) | +5.0 (3.9; 10/5; n=100) |
+| giants | 70.0 (150) | 69.3 | 70.0 | -0.7 (1.2; 1/2; n=150) | +0.0 (0.9; 1/1; n=150) | +3.0 (4.8; 13/10; n=100) |
+| merfolk | 55.3 (150) | 56.7 | 55.3 | +1.3 (0.9; 2/0; n=150) | +0.0 (0.0; 0/0; n=150) | -3.0 (3.6; 5/8; n=100) |
+| modernrwburn | 2.7 (150) | 2.7 | 2.7 | +0.0 (0.0; 0/0; n=150) | +0.0 (0.0; 0/0; n=150) | +0.0 (1.4; 1/1; n=100) |
+| onedropburn | 4.7 (150) | 4.7 | 4.7 | +0.0 (0.0; 0/0; n=150) | +0.0 (0.0; 0/0; n=150) | -1.0 (1.0; 0/1; n=100) |
+| pd | 62.0 (150) | 62.7 | 62.0 | +0.7 (1.5; 3/2; n=150) | +0.0 (1.3; 2/2; n=150) | -2.0 (4.0; 7/9; n=100) |
+| spirits | 55.3 (150) | 57.3 | 57.3 | +2.0 (1.1; 3/0; n=150) | +2.0 (1.1; 3/0; n=150) | +2.0 (4.3; 10/8; n=100) |
+| stompy | 36.0 (150) | 35.3 | 36.0 | -0.7 (1.2; 1/2; n=150) | +0.0 (0.9; 1/1; n=150) | -2.0 (2.8; 3/5; n=100) |
+
+* **Fetch arms: no difference.** TT1 - TS -0.1 pp (se 0.3; 18 pairs to TT1 / 21 away, n = 2,250); TBS - TS -0.0 pp
+  (12 / 13). Equal-weight means over 15 decks: TS 41.7%, TT1 41.6%, TBS 41.7%. The fetch target rarely decides a duel
+  here; searched costs the most crack-search CPU (7.4 s / duel vs 4.4 top1, 5.0 basic; EE in-turn CPU ~24 s / duel).
+* **Timing model + Devil rule vs the old model: +0.7 pp (se 0.9; 97 pairs to the new model / 87 away, n = 1,500)** -- not
+  significant. The early +3.3 pp (first 4 decks) did not hold. By deck: antilife +8.0 (8/0), elementals +5.0 (10/5); critter
+  -7.0 (3/10) is the one clear negative and has NOT been root-caused (candidates: the Devil-free deck, so the timing model
+  or the FoV/shroud fix -- the binary carries both). The comparison mixes three changes (timing model, Devil rule,
+  53655a951), so it is not a clean attribution of any one.
+* End-of-opponent's-turn cracks: TS 545 in 2,250 duels (433 basic, 112 shock), held on 490 times; top1 / basic crack
+  only into basics (486 / 501).
+* **Against the anchor** (USER: EE >50%, ~60% vs the creature decks): TS 41.7% over 15 decks and 54.5% over 11 creature
+  decks (mill dropped); counting mill at exp6b's 100%, 45.3% over 16 and 58.3% over 12 -- **with the keep-table
+  asymmetry: every opponent ships a keep table, EE has none (USER 2e).** exp6b A at b20 (same 16-deck set, 100 pairs) was
+  44.0% / 56.1%; exp7 uses 150 pairs and b100, so those are not paired.
+
 ## 7. Next
 
 In order (recommendation; the USER-owned items stay the USER's):
