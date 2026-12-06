@@ -1,3 +1,36 @@
+# Duel FoV: window close on X's turn + K determinisations (2026-12-06, agent 6)
+
+Worktree `.claude/worktrees/duel-fov`, branch `wip/duel-fov` (own branch; NEVER phase-1-2-deck-analyzer).
+Scratch `build/scratch/duel-fov/w12` (chains), `w12/e104b` (e104 dumps per arm), `ab12i` (interleaved 60-job A/B),
+`ab12b` / `ab12_poolcpu` (ordered runs, same digests), compare `tools/ab12_compare.py ab8_base ab8_new ab12i`.
+
+## Done
+* 0d4c6ee47 manifest `fov_window_close` ee|opp, `fov_window_k` 1..16 (CRN seeds `FovDetSeed`, per-key sum), unit tests.
+* 07eec824e opp: Project X's closing board into Y's state before the leaf (the first build missed it).
+* 085d561f3 pooled side-thread CPU accounting (a_cpu_ms was cumulative across duels since MTG_DUEL_THREAD_POOL).
+* Audit section 10 (results, CPU, e104 analysis). Defaults unchanged. Ut 30/30; goldfish 5d33f0fcbd81094b units 1567080.
+
+## Remaining (USER decisions, audit 10.4): adopt opp+k4?; replace the per-key SUM by a tally / capped clock before
+any K adoption (giants e159 flip via the 1000 sentinel). No running jobs.
+
+---
+
+# Duel FoV: forecast Cyclone player root cause (2026-12-06 ~00:30 UTC, agent 5)
+
+Worktree `.claude/worktrees/duel-fov`, branch `wip/duel-fov` (own branch; NEVER phase-1-2-deck-analyzer).
+Scratch `build/scratch/duel-fov/w11` (e104 with MTG_FOV_DUMP=1 MTG_FOV_DUMP_LOG=1).
+
+## Done
+* Audit section 9: the forecast X holds Street Wraith on turn 5 as a SETUP (Brainsurge puts Curator on top; it chains
+  Curator + Wraith on turn 6, which the 2-turn forecast never reaches); the leaf (DefenderLeaf) is board-only; and in
+  every cast candidate EE's single-shuffle forecast draws Oblivion Ring and removes the Cyclone anyway. Checks 1-3
+  (hand, cycle offered, replacement in copies) are negative. No forecast defect, no play change.
+* New diagnostic MTG_FOV_DUMP_LOG=1 (log only; DuelRunner.cpp FovForecast).
+
+## Remaining (USER decisions, audit 9): end the forecast on X's turn; K determinisations. No running jobs.
+
+---
+
 # Duel FoV race ties + forecast length: handoff (2026-12-05 ~23:15 UTC, agent 4)
 
 Worktree `.claude/worktrees/duel-fov`, branch `wip/duel-fov` (own branch: push directly; NEVER phase-1-2-deck-analyzer).
@@ -13,10 +46,10 @@ Scratch `build/scratch/duel-fov/w9` (A/B), `w9d` (root-cause dumps), `w10` (defa
 * Pooled A/B `ab9` (15 window duels x 3 arms + 6 identity): table in audit 8.4. Default chosen: race ties ON, 2 turns.
 
 ## Remaining
-* `w10/chain.sh` (PID in w10/chain.pid): rebuild with race-ties default, ut, e104+e010 default run (expect t2r
-  digests), goldfish. Then commit + push.
-* `w9d/t3dump` (e104 at 3 turns with MTG_FOV_DUMP): confirm the O-Ring explanation in 8.4 bullet 2.
-
+None of the brief. Default-flip verified (w10): ut 28/28, e104 + e010 default = race-ties arm digests, goldfish
+5d33f0fcbd81094b units 1567080. t3dump confirmed 8.4 (all 11 casts tie exactly at 3 turns; Steam Vents pair is first
+in canonical order). Open for the USER (audit 8.5): multi-determinisation window scoring (K x CPU); the opponent's
+forecast turn not cycling through the Cyclone. No running jobs.
 
 ---
 
