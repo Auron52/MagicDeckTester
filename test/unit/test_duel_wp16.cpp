@@ -183,3 +183,30 @@ TEST_CASE("WP16 R2-58: Flamekin Harbinger offers Fury vs small creatures and Fou
     CHECK(LandfallElementalsDuel(ae).TutorCandidates(s, 0, wt) == LandfallElementalsProvider().TutorCandidates(s, 0, wt));
     CHECK(LandfallElementalsDuel(ae).DuelMulliganKey() == "duel:LandfallElementalsDuel|opp=1");
 }
+
+TEST_CASE("WP16 Q6 ruling: Giants casts Pyroclasm only when it opens a kill (second copy / burn in hand count)")
+{
+    EnsureCardsW16();
+    const CardDefinition& py = *CardDatabase::Instance().Lookup("Pyroclasm");
+    const CardDefinition& ti = *CardDatabase::Instance().Lookup("Inferno Titan");
+    const GiantsDuel duel(duelprov::OpponentProfile{});
+    auto offered = [&](const std::vector<std::string>& hand, const std::vector<std::string>& opp)
+    { return duel.OffersCastNow(MakeW16(hand, { "Mountain", "Mountain" }, opp), 0, py); };
+    // No opposing creature, or only big ones: not offered.
+    CHECK_FALSE(offered({ "Pyroclasm" }, {}));
+    CHECK_FALSE(offered({ "Pyroclasm" }, { "Terastodon" }));
+    // An opposing 1/1: offered.
+    CHECK(offered({ "Pyroclasm" }, { "Llanowar Elves", "Terastodon" }));
+    // A 3-4 toughness creature: only with the second Pyroclasm in hand (4 damage to each).
+    CHECK(offered({ "Pyroclasm" }, { "Elvish Archdruid" }));   // a 2/2
+    const char* four = "Tectonic Giant";   // 3/4
+    REQUIRE(CardDatabase::Instance().Lookup(four)->card.m_toughness.value_or(0) == 4);
+    CHECK_FALSE(offered({ "Pyroclasm" }, { four }));
+    CHECK(offered({ "Pyroclasm", "Pyroclasm" }, { four }));
+    // Or a Bolt that completes the kill (2 + 3 >= 4), but not past it (Terastodon 9/9).
+    CHECK(offered({ "Pyroclasm", "Lightning Bolt" }, { four }));
+    CHECK_FALSE(offered({ "Pyroclasm", "Lightning Bolt" }, { "Terastodon" }));
+    // Any other card, and the goldfish provider: untouched.
+    CHECK(duel.OffersCastNow(MakeW16({ "Inferno Titan" }, {}, {}), 0, ti));
+    CHECK(GiantsProvider().OffersCastNow(MakeW16({ "Pyroclasm" }, {}, {}), 0, py));
+}
