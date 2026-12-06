@@ -1,7 +1,20 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
-**Worldfire Halberdier red reserve before Song candidate (2026-12-06):**
-Local source commit `9ec73ec0e` adds a default-on, trial-guarded
+**Fresh Worldfire after Halberdier Song red-bank landing (2026-12-06):**
+Shared source `61eadd1a3` (`84de01b52b9e5a8b209496554a034640eb671d7c`)
+ran official PGO mana-clean games **311000–315999**. It found **44**
+counted issues: **33 APPLY-DROP** and **11 APPLY-DROP-ORDER**, with
+zero oracle gaps, caps, or counted unmodeled flags. Oracle-on/off
+shipped play was byte-identical. Report:
+`logs/mana_clean/codex-worldfire-post-red-bank-20261206/report.md`;
+ledger: `test/mana_clean.json`. This is a fresh seed block, not an A/B
+comparison with the preceding 45-issue fitted block. The next official
+block is **316000–320999**. Seed `30312405` T4 supplies eight repeated
+APPLY-DROP records on a no-land Ponder > double Personal Tutor line
+that loses Brainstorm; the exact repro is in the report.
+
+**Worldfire Halberdier red reserve before Song landing (2026-12-06):**
+Shared source commit `9ec73ec0e` adds a default-on, trial-guarded
 payment choice (`MTG_WF_HALBERDIER_SONG_RED_BANK=0` disables it) when
 Halberdier has five red floating, two ready Saprazzan Skerries, and a
 visible Seething Song. It spends one Skerry's blue generic mana on
@@ -30,8 +43,7 @@ Release build passed without building `mtg-test`; standalone Release
 smoke passed **275/275** jobs and **703/703** scenarios with zero
 changed configs. Its game batch took **7m30s**, tier wall **7m43s**.
 Log: `build/scratch/wf-halberdier-song-red-bank-queue-smoke.out`.
-Queue landing remains. The next fresh official block is
-**311000–315999**.
+The validated batch landed on the shared branch as `61eadd1a3`.
 
 **Fresh Worldfire after Halberdier tutor oracle landing (2026-12-06):**
 Shared source `caaa58c8b` (`672afe428f4e3a90fa15fda4b96ae8878738241d`)

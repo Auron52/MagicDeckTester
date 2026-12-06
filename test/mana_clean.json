@@ -21854,6 +21854,47 @@
      "seed": 30306000,
      "src": "672afe428f4e3a90fa15fda4b96ae8878738241d",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 33,
+      "APPLY-DROP-ORDER": 11,
+      "CONTINUATION-DIFFERS": 3524,
+      "DOMINATED-LAND": 9886,
+      "DROP-COVERED": 8123,
+      "PHANTOM": 140897
+     },
+     "commit": "61eadd1a36bff23af608e75948a0925d13937761",
+     "date": "2026-12-06T17:00:43Z",
+     "decisions": 57051,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 311000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 44,
+     "life_breakpoints": [],
+     "ms_off": 4567971,
+     "ms_on": 6259690,
+     "report": "logs/mana_clean/codex-worldfire-post-red-bank-20261206/report.md",
+     "run": "codex-worldfire-post-red-bank-20261206",
+     "seed": 30311000,
+     "src": "84de01b52b9e5a8b209496554a034640eb671d7c",
+     "verdict": "issues"
     }
    ]
   },
