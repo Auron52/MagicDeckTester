@@ -114187,7 +114187,7 @@ static void ApplyProviderPlanListFilter(const GameState& state, bool is_pre_comb
 }
 
 // The same restriction on the BASE list, before the sub-decision axes fan it (DecisionProvider::
-// PlanListFilterBeforeAxes; ElvesProvider). The end-of-enumeration call above still runs. Placed AFTER
+// PlanListFilterBeforeAxes; ElvesBaseProvider). The end-of-enumeration call above still runs. Placed AFTER
 // AppendBreakpointVariants on every host, so the breakpoint fan's base cap (MTG_BP_MAXBASE, list order) sees the
 // list it always saw. A memory bound: the axes no longer materialise variants of plans the end filter removes.
 static void PreAxesProviderPlanListFilter(const GameState& state, bool is_pre_combat,

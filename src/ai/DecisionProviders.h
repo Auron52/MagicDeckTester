@@ -4082,6 +4082,18 @@ public:
     bool CleanupDiscardShedStable() const override;
 };
 
+// ==== THE SHARED ELVES BASELINE: ElvesBaseProvider -- ONE BODY OF CODE, TWO DECKS =================================
+// ElvesBaseProvider holds every Elves judgement hook: the scaling-sink rule (PlanListAdmitAt -> ElvesScalingAdmit),
+// Genesis Wave's X menu (XCandidates) and put policy (GenesisWavePutPicks), the tap order (ManaSourceRank) and the
+// cleanup-discard buckets. TWO thin deck providers derive from it and add ONLY their name, their certificate and
+// (in DetectDecisionProvider) their routing signature: ElvesProvider (decks/Elves) and WellwisherElvesProvider
+// (decks/Wellwisher Elves). USER 2026-12-06: "Maybe it would be preferable to have some shared baseline code rather
+// than just inheriting one from the other. That way it would be obvious if you are changing both."
+// SO: A CHANGE TO ANY HOOK OF ElvesBaseProvider CHANGES BOTH DECKS' PLAY, and every MTG_ELVES_* lever switches both.
+// Measure both decks before adopting one, and re-derive the POOL arguments below (the put-all dominance fold, the
+// Wave X cap's "nothing adds to the library / reads X") against BOTH lists. A hook that should differ per deck goes
+// on that deck's own subclass, never as a deck-name branch in here.
+//
 // ELVES (mono-green Elf ramp into stacked lords + scaling mana sinks; onboarded 2026-11-26,
 // docs/design/analysis-Elves.md). Its OWN provider (Stage 4a). Before this branch the deck rode
 // SelesnyaLifegainProvider: Genesis Wave's reveal_x_put_permanents is a term of the `selesnya`
@@ -4124,17 +4136,16 @@ int ElvesHoldBackMana(const std::vector<ElvesHoldBackSource>& src, int plan_elf_
 int ElvesHoldBackNormalMana(const std::vector<ElvesHoldBackSource>& src);
 // MTG_ELVES_CHOSEN_CENSUS=1 (DIAGNOSTIC ONLY): the executor's chosen main-phase plan, classified (see the .cpp).
 void ElvesChosenCensus(const GameState& s, const void* chosen_plan, bool is_pre_combat);   // a TurnSolver::Plan (PlanView's convention)
-class ElvesProvider : public SelesnyaLifegainProvider
+// THE SHARED BASE (see the banner above): abstract -- Certificate() and Name() belong to each deck's subclass.
+// Everything declared here is BOTH decks' play.
+class ElvesBaseProvider : public SelesnyaLifegainProvider
 {
 public:
-    CertStance Certificate() const override
-    { return { CertState::NotAssessed, "NOT ASSESSED. Damage reaches the opponent through combat only (no "
-               "burn, no drain), but a winless-this-turn bound must price the same-turn haste of Concordant "
-               "Crossroads (every Elf cast this turn attacks), the lord stack read live (Clancaller / Visionary "
-               "/ squad-copy lords, Joraga Warcaller's per-counter lord), Allosaurus Shepherd's 5/5 base set, "
-               "Ezuri's repeatable +3/+3 at combat from leftover mana, Wirewood Lodge's untap and Genesis "
-               "Wave's X-deep put of a whole board (with Crossroads, all of it attacks)." }; }
-    const char* Name() const override { return "Elves"; }
+    // RE-ABSTRACTED (pure again) so the base can never be routed to, and can never silently hand SelesnyaLifegain's
+    // name or certificate answer to a deck: each derived deck must answer both itself (provider_audit.py treats a
+    // class declaring `Certificate() const override = 0` as a shared ABSTRACT base, not a deck).
+    CertStance Certificate() const override = 0;
+    const char* Name() const override = 0;
     // Genesis Wave: every X 1..max (the base gives max only, which leaves no Wave in a plan that also casts
     // something). The plan-list rule below keeps, per plan, the X the rest of the plan leaves.
     std::vector<int> XCandidates(const GameState& s, const CardDefinition& def, int max_affordable) const override;
@@ -4157,6 +4168,13 @@ public:
     std::vector<int> CleanupDiscardCandidates(
         const GameState& s, const std::vector<std::string>* required_pieces) const override;
     bool CleanupDiscardShedStable() const override;
+    // The buckets' PER-LIST card classification (USER 2026-12-06: "The approximate idea of the discard heuristic is
+    // probably okay, but we will likely need to make some tweaks, at the minimum for new cards."): the shape above is
+    // shared; a threat's value rank (higher = kept longer, 0 = a plain body shed first) and whether it is a SCALING
+    // threat are each list's own. Defaults = decks/Elves' readings (ElvesThreatValue / ElvesScalingThreat in the .cpp).
+    // Must stay prefix-stable inputs: a pure function of the card definition.
+    virtual int  DiscardThreatValue(const CardDefinition& d) const;
+    virtual bool DiscardScalingThreat(const CardDefinition& d) const;
     // "A provider heuristic is EXPECTED" (ProviderHeuristicRequired.h): Genesis Wave's put subset. THIS DECK'S POLICY IS
     // "PUT EVERY LEGAL REVEAL", a SOUND DOMINANCE FOLD for this pool, not a judgement (2026-11-26, the coordinator):
     // an unpicked reveal is MILLED, and every permanent card in the Elves list is weakly better on the battlefield --
@@ -4167,7 +4185,14 @@ public:
     // A second Crossroads: the world rule keeps one, the same state as "put one, mill the other". Nothing in the pool
     // prices a thinner library or punishes an own creature entering or dying. So no subset beats "all", and this
     // equals the engine's disclosed default on this pool (no etb_destroy_* creature) -- byte-identical play.
-    // Re-derive if the list gains a permanent with a drawback on entry. Human play still picks freely.
+    // RE-DERIVED FOR THE WELLWISHER ELVES POOL (2026-12-06), which shares this hook: its permanents are Forest and
+    // Wirewood Lodge (no drawback, none bounces) and Elf creatures only -- Llanowar / Fyndhorn Elves, Elvish Mystic,
+    // Priest of Titania, Elvish Archdruid, Imperious Perfect, Taunting Elf, Elvish Clancaller, Wellwisher, Pelt
+    // Collector (a put Elf can only GROW it), Joraga Warcaller (put unkicked: a 1/1 Elf lord with no counters, still
+    // a body and an Elf for every count), Allosaurus Shepherd, Reclamation Sage (its ETB is an optional destroy
+    // with no target in this pool) and the singleton legends Ezuri and Dwynen (one copy each, so no legend-rule
+    // death). No enter drawback, no upkeep, nothing reads the library's size: "all" is still the weak dominator.
+    // Re-derive if EITHER list gains a permanent with a drawback on entry. Human play still picks freely.
     bool ImplementsRequiredHeuristic(RequiredHeuristic h) const override
     { return h == RequiredHeuristic::GenesisWavePut; }
     std::vector<int> GenesisWavePutPicks(const GameState&, int, const std::vector<Card>& candidates, int) const override
@@ -4176,6 +4201,52 @@ public:
         for (std::size_t i = 0; i < all.size(); ++i) { all[i] = static_cast<int>(i); }
         return all;
     }
+};
+
+// decks/Elves -- a THIN deck provider over the shared ElvesBaseProvider: name + certificate only. Every judgement
+// hook (and every inherited SelesnyaLifegain one) is the base's, so it is shared with WellwisherElvesProvider.
+class ElvesProvider : public ElvesBaseProvider
+{
+public:
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed, "NOT ASSESSED. Damage reaches the opponent through combat only (no "
+               "burn, no drain), but a winless-this-turn bound must price the same-turn haste of Concordant "
+               "Crossroads (every Elf cast this turn attacks), the lord stack read live (Clancaller / Visionary "
+               "/ squad-copy lords, Joraga Warcaller's per-counter lord), Allosaurus Shepherd's 5/5 base set, "
+               "Ezuri's repeatable +3/+3 at combat from leftover mana, Wirewood Lodge's untap and Genesis "
+               "Wave's X-deep put of a whole board (with Crossroads, all of it attacks)." }; }
+    const char* Name() const override { return "Elves"; }
+};
+
+// WELLWISHER ELVES (mono-green Elf ramp + lords + Wellwisher lifegain; onboarded 2026-12-06,
+// docs/design/analysis-Wellwisher Elves.md) -- its OWN provider (Stage 4a), a THIN deck provider over the shared
+// ElvesBaseProvider. Before it existed the list rode ElvesProvider (Joraga Warcaller's lord_per_own_plus_counter and
+// multikicker-on-an-Elf, Allosaurus Shepherd's Elf team_base_pt set the `elves` signature), so deriving from the
+// shared base is what it routed to, byte-for-byte: every hook below the banner -- the USER's scaling-sink rule, the
+// tap order, the cleanup-discard buckets, the Wave X cap and put-all -- applies to this list BY INHERITANCE. Those are
+// USER-owned policies settled for decks/Elves; for this list they are the default, not a decision (disclosed in the
+// ledger as open USER decisions). The pool arguments (put-all, the X cap) were re-derived for this list (above).
+//
+// Signature (DetectDecisionProvider, `wwelves`, routed ABOVE `elves`): params of two different cards of this list,
+// each carried by no other card in cards.json (checked 2026-12-06): Imperious Perfect's tap_token_cost making an ELF
+// token, and Dwynen, Gilt-Leaf Daen's attack_lifegain_per_attacking_subtype "Elf". Deliberately EXCLUDES Pelt
+// Collector (a green aggro staple: Stompy may run it), Wellwisher (SelesnyaLifegain runs it) and every card shared
+// with decks/Elves. NOTE: an Elves list that adds Imperious Perfect or Dwynen would route HERE -- re-check routing
+// (test_pirates_provider.cpp's every-deck table pins both) whenever either list changes.
+class WellwisherElvesProvider : public ElvesBaseProvider
+{
+public:
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed, "NOT ASSESSED. Damage reaches the opponent through combat only (no "
+               "burn, no drain), but a winless-this-turn bound must price the lord stack read live (Imperious "
+               "Perfect, Dwynen, Elvish Clancaller, Elvish Archdruid, Joraga Warcaller's per-counter lord), "
+               "Imperious Perfect's token bodies, Pelt Collector's counters, Allosaurus Shepherd's 5/5 base set, "
+               "Ezuri's repeatable +3/+3 at combat from leftover mana, Wirewood Lodge's untap and Genesis Wave's "
+               "X-deep put of a whole board." }; }
+    const char* Name() const override { return "WellwisherElves"; }
+    // This list's discard classification (a DRAFT for the USER; the reasons per card are in the .cpp): Pelt Collector
+    // is a rank-1 threat (it grows), not a plain body; every other card keeps the shared reading.
+    int DiscardThreatValue(const CardDefinition& d) const override;
 };
 
 // AccomplishedAlchemist (mono-green lifegain -> Accomplished Alchemist mana -> untappers -> Stroke of

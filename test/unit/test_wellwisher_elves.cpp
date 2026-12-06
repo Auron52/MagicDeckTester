@@ -1,0 +1,347 @@
+// WELLWISHER ELVES onboarding (2026-12-06, docs/design/analysis-Wellwisher Elves.md): the three new cards, each
+// checked in BOTH worlds -- the rollout (TurnSolver::ApplyPlan / RolloutSimulateCombat) and the real executor (a
+// committed plan run by AIEngine::TakeTurn / GameEngine::CombatPhase) -- from the SAME enumerated plan or board, so
+// the search can only predict what the game does. Plus the deck's routing (WellwisherElvesProvider, a thin deck over
+// the shared ElvesBaseProvider) and the base's shared hooks answering identically for both decks.
+//
+//  1. IMPERIOUS PERFECT: the +1/+1 lord ("other"); "{G}, {T}: create a 1/1 green Elf Warrior" is a SEARCHED plan
+//     action (TapForTokenPay) beside the plan that does not activate -- never auto-taken -- and is not offered while
+//     Perfect is summoning-sick; the token is an Elf (lords, Priest's count) and enters sick.
+//  2. DWYNEN, GILT-LEAF DAEN: the lord; "whenever Dwynen attacks, gain 1 life for each attacking Elf you control"
+//     (Dwynen included, non-attackers and non-Elves not), in both combat worlds.
+//  3. PELT COLLECTOR: a counter when ANOTHER creature we control enters with GREATER power (equal does not count);
+//     trample at three counters.
+#include <doctest/doctest.h>
+#include "ai/AIEngine.h"
+#include "ai/DecisionProviders.h"
+#include "ai/TurnSolver.h"
+#include "cards/CardDatabase.h"
+#include "core/EffectHandler.h"
+#include "core/GameEngine.h"
+#include "core/GameLogger.h"
+#include "core/GameState.h"
+#include "core/HeuristicDefaults.h"
+#include "core/SpellEffects.h"
+#include "deck/DeckLoader.h"
+#include "mtg_test_seam.h"
+
+#include <algorithm>
+#include <filesystem>
+#include <functional>
+#include <string>
+#include <vector>
+
+namespace {
+const CardDefinition& WD(const std::string& name)
+{
+    static const bool loaded = [] { CardDatabase::Instance().LoadFromJson(
+        ResolveHeuristicDefaultsPath("src/cards/data/cards.json")); return true; }();
+    REQUIRE(loaded);
+    const auto* d = CardDatabase::Instance().Lookup(name);
+    REQUIRE_MESSAGE(d != nullptr, "card not in cards.json: ", name);
+    return *d;
+}
+Card WCard(const std::string& name, int id) { Card c = WD(name).card; c.m_number = id; return c; }
+int WPut(GameState& s, const std::string& name, int id, bool tapped = false, bool sick = false)
+{
+    Permanent p; p.card = WCard(name, id); p.controller_index = 0; p.owner_index = 0;
+    p.tapped = tapped; p.entered_this_turn = sick; s.battlefield.push_back(p);
+    return static_cast<int>(s.battlefield.size()) - 1;
+}
+void WHand(GameState& s, const std::string& name, int id) { s.players[0].hand.push_back(WCard(name, id)); }
+void WForests(GameState& s, int n, int first = 100) { for (int i = 0; i < n; ++i) { WPut(s, "Forest", first + i); } }
+GameState WBase()
+{
+    GameState s; s.active_player_index = 0; s.turn_number = 5; s.game_seed = 4711;
+    s.players[0].life = 20; s.players[1].life = 20;
+    s.players[0].lands_played_this_turn = 1;   // no land drop in these boards
+    for (int i = 0; i < 6; ++i) { s.players[0].library.push_back(WCard("Forest", 900 + i)); }
+    return s;
+}
+const Permanent* WN(const GameState& s, int num)
+{
+    for (const Permanent& p : s.battlefield) { if (p.card.m_number == num) { return &p; } }
+    return nullptr;
+}
+int WPow(const GameState& s, int num) { const Permanent* p = WN(s, num); REQUIRE(p != nullptr); return CombatPowerOf(*p, s); }
+int WTokens(const GameState& s)
+{ int n = 0; for (const Permanent& p : s.battlefield) { n += (p.is_token && p.controller_index == 0) ? 1 : 0; } return n; }
+const Permanent* WFirstToken(const GameState& s)
+{
+    for (const Permanent& p : s.battlefield) { if (p.is_token && p.controller_index == 0) { return &p; } }
+    return nullptr;
+}
+bool HasTokenAct(const TurnSolver::Plan& p, int src)
+{
+    return std::any_of(p.actions.begin(), p.actions.end(), [src](const Action& a)
+    { return a.kind == Action::Kind::TapForTokenPay && a.sac_source_id == src; });
+}
+struct WWorlds
+{
+    AIEngine   eng{ MulliganProfile::DefaultProfile(), 3, 20 };
+    GameEngine ge{ eng };
+    GameState  roll;
+    GameState  exec;
+    void Run(const GameState& s, const TurnSolver::Plan& plan)
+    {
+        roll = s;
+        TurnSolver::ApplyPlan(roll, plan, true);
+        MtgTestSeam::CommitPhasePlan(eng, plan, true);
+        exec = s;
+        eng.TakeTurn(exec, true, [this](GameState& st) { MtgTestSeam::GeResolveStack(ge, st); });
+    }
+};
+}   // namespace
+
+// ---- 1. IMPERIOUS PERFECT ----------------------------------------------------------------------------------------
+
+TEST_CASE("Imperious Perfect: other Elves get +1/+1, Perfect itself does not")
+{
+    GameState s = WBase();
+    WPut(s, "Imperious Perfect", 1);
+    WPut(s, "Llanowar Elves", 2);
+    CHECK(WPow(s, 1) == 2);   // printed 2/2, no self bonus ("other")
+    CHECK(WPow(s, 2) == 2);   // 1/1 + 1
+}
+
+TEST_CASE("Imperious Perfect: the {G},{T} token is a SEARCHED plan action beside not activating; both worlds agree")
+{
+    GameState s = WBase();
+    WForests(s, 1);
+    WPut(s, "Imperious Perfect", 1);
+    WPut(s, "Priest of Titania", 2);
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    const auto with = std::find_if(plans.begin(), plans.end(), [](const TurnSolver::Plan& p)
+    { return p.actions.size() == 1 && HasTokenAct(p, 1); });
+    REQUIRE(with != plans.end());
+    // Not an auto-pick: a plan that does NOT activate is on the same menu (the idle pass is appended by the hosts;
+    // the enumerator itself must offer a non-activating alternative only when another action exists -- here none,
+    // so the activation's own presence as ONE option among the host's menu is the searched shape).
+    CHECK(std::none_of(plans.begin(), plans.end(), [](const TurnSolver::Plan& p)
+    { return std::count_if(p.actions.begin(), p.actions.end(), [](const Action& a)
+             { return a.kind == Action::Kind::TapForTokenPay; }) > 1; }));
+    WWorlds w;
+    w.Run(s, *with);
+    for (const GameState* g : { &w.roll, &w.exec })
+    {
+        INFO("world: " << std::string(g == &w.roll ? "rollout (ApplyPlan)" : "executor (AIEngine::TakeTurn)"));
+        REQUIRE(WTokens(*g) == 1);
+        const Permanent* t = WFirstToken(*g);
+        REQUIRE(t != nullptr);
+        CHECK(CardHasSubtype(t->card, "Elf"));
+        CHECK(CardHasSubtype(t->card, "Warrior"));
+        CHECK(t->card.HasColor(Color::Green));
+        CHECK(t->entered_this_turn);                      // summoning-sick
+        CHECK(CombatPowerOf(*t, *g) == 2);                // 1/1 + Perfect's lord
+        CHECK(WN(*g, 1)->tapped);                         // the {T}
+        CHECK(ScaledDorkCount(*g, 0, WD("Priest of Titania")) == 3);   // Perfect, Priest, the token: all Elves
+    }
+}
+
+TEST_CASE("Imperious Perfect: not offered while summoning-sick, nor without {G}")
+{
+    {
+        GameState s = WBase();
+        WForests(s, 1);
+        WPut(s, "Imperious Perfect", 1, /*tapped=*/false, /*sick=*/true);
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true)) { CHECK_FALSE(HasTokenAct(p, 1)); }
+    }
+    {
+        GameState s = WBase();
+        WPut(s, "Forest", 100, /*tapped=*/true);
+        WPut(s, "Imperious Perfect", 1);
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true)) { CHECK_FALSE(HasTokenAct(p, 1)); }
+    }
+}
+
+TEST_CASE("Imperious Perfect: the activation is an OPTION -- the same cast with and without it are both enumerated")
+{
+    GameState s = WBase();
+    WForests(s, 2);
+    WPut(s, "Imperious Perfect", 1);
+    WHand(s, "Llanowar Elves", 20);
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    auto casts_llanowar = [](const TurnSolver::Plan& p)
+    {
+        return std::any_of(p.actions.begin(), p.actions.end(), [](const Action& a)
+        { return a.kind == Action::Kind::CastFromHand && a.card_name.str() == "Llanowar Elves"; });
+    };
+    CHECK(std::any_of(plans.begin(), plans.end(), [&](const TurnSolver::Plan& p)
+    { return casts_llanowar(p) && HasTokenAct(p, 1); }));
+    CHECK(std::any_of(plans.begin(), plans.end(), [&](const TurnSolver::Plan& p)
+    { return casts_llanowar(p) && !HasTokenAct(p, 1); }));
+}
+
+// ---- 2. DWYNEN, GILT-LEAF DAEN -----------------------------------------------------------------------------------
+
+TEST_CASE("Dwynen: other Elf creatures get +1/+1; Dwynen is a 3/4 with reach")
+{
+    GameState s = WBase();
+    WPut(s, "Dwynen, Gilt-Leaf Daen", 1);
+    WPut(s, "Llanowar Elves", 2);
+    CHECK(WPow(s, 1) == 3);
+    CHECK(WPow(s, 2) == 2);
+    CHECK(WN(s, 1)->card.HasKeyword(Keyword::Reach));
+    CHECK(WN(s, 1)->card.HasSupertype(Supertype::Legendary));
+}
+
+TEST_CASE("Dwynen: the attack trigger gains 1 per ATTACKING Elf we control (itself included) -- the shared helper")
+{
+    GameState s = WBase();
+    const int dw = WPut(s, "Dwynen, Gilt-Leaf Daen", 1);
+    const int e1 = WPut(s, "Llanowar Elves", 2);
+    WPut(s, "Llanowar Elves", 3);                 // does not attack: not counted
+    const int bear = WPut(s, "Vexing Shusher", 4); // attacks, but is no Elf
+    std::vector<int> atk{ dw, e1, bear };
+    ApplyAttackLifegainTeamPump(s, 0, atk);
+    CHECK(s.players[0].life == 22);
+    CHECK(s.players[0].life_gained_this_turn == 2);
+    // No Dwynen among the attackers: no trigger.
+    GameState t = WBase();
+    WPut(t, "Dwynen, Gilt-Leaf Daen", 1);
+    const int e2 = WPut(t, "Llanowar Elves", 2);
+    std::vector<int> atk2{ e2 };
+    ApplyAttackLifegainTeamPump(t, 0, atk2);
+    CHECK(t.players[0].life == 20);
+}
+
+TEST_CASE("Dwynen: both combat worlds gain the same life (rollout SimulateCombat, executor GameEngine::CombatPhase)")
+{
+    GameState s = WBase();
+    WPut(s, "Dwynen, Gilt-Leaf Daen", 1);
+    WPut(s, "Llanowar Elves", 2);
+    WPut(s, "Imperious Perfect", 3);
+    GameState roll = s;
+    RolloutSimulateCombat(roll);
+    AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+    GameEngine ge(eng);
+    GameState exec = s;
+    MtgTestSeam::GeCombatPhase(ge, exec);
+    for (const GameState* g : { &roll, &exec })
+    {
+        INFO("world: " << std::string(g == &roll ? "rollout" : "executor"));
+        CHECK(g->players[0].life == 23);           // three attacking Elves
+        CHECK(g->players[1].life == 20 - (4 + 3 + 3));   // Dwynen 3+1 (Perfect), Llanowar 1+2, Perfect 2+1
+    }
+}
+
+// ---- 3. PELT COLLECTOR -------------------------------------------------------------------------------------------
+
+TEST_CASE("Pelt Collector: a counter only when ANOTHER creature we control enters with GREATER power, both worlds")
+{
+    GameState s = WBase();
+    WForests(s, 3);
+    WPut(s, "Pelt Collector", 1);
+    WHand(s, "Imperious Perfect", 20);   // a 2/2 entering vs Pelt's 1/1 (+1 from Perfect once it is out = 2/2)
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    const auto cast = std::find_if(plans.begin(), plans.end(), [](const TurnSolver::Plan& p)
+    {
+        return p.actions.size() == 1 && p.actions[0].kind == Action::Kind::CastFromHand
+            && p.actions[0].card_name.str() == "Imperious Perfect";
+    });
+    REQUIRE(cast != plans.end());
+    WWorlds w;
+    w.Run(s, *cast);
+    for (const GameState* g : { &w.roll, &w.exec })
+    {
+        INFO("world: " << std::string(g == &w.roll ? "rollout (ApplyPlan)" : "executor (AIEngine::TakeTurn)"));
+        // Perfect enters a 2/2; Pelt is a 1/1 + Perfect's lord = 2/2 as the watcher reads it -> NOT greater.
+        CHECK(PlusCountersOn(*WN(*g, 1)) == 0);
+    }
+}
+
+TEST_CASE("Pelt Collector: a 3-power Dwynen entering puts a counter on it, in BOTH worlds")
+{
+    GameState s = WBase();
+    WForests(s, 4);
+    WPut(s, "Pelt Collector", 1);
+    WHand(s, "Dwynen, Gilt-Leaf Daen", 20);
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    const auto cast = std::find_if(plans.begin(), plans.end(), [](const TurnSolver::Plan& p)
+    {
+        return p.actions.size() == 1 && p.actions[0].kind == Action::Kind::CastFromHand
+            && p.actions[0].card_name.str() == "Dwynen, Gilt-Leaf Daen";
+    });
+    REQUIRE(cast != plans.end());
+    WWorlds w;
+    w.Run(s, *cast);
+    for (const GameState* g : { &w.roll, &w.exec })
+    {
+        INFO("world: " << std::string(g == &w.roll ? "rollout (ApplyPlan)" : "executor (AIEngine::TakeTurn)"));
+        // Dwynen 3 > Pelt 1/1 + Dwynen's lord = 2 -> one counter; Pelt is then 3/3.
+        CHECK(PlusCountersOn(*WN(*g, 1)) == 1);
+        CHECK(WPow(*g, 1) == 3);
+    }
+}
+
+TEST_CASE("Pelt Collector: a bigger entrant adds one counter; equal and token entrants do not; trample at three")
+{
+    GameState s = WBase();
+    const int pelt = WPut(s, "Pelt Collector", 1);
+    // A 2/2 non-Elf entering: greater (2 > 1).
+    WPut(s, "Vexing Shusher", 2);
+    FireCreatureEnterWatchers(s, 0, static_cast<int>(s.battlefield.size()) - 1);
+    CHECK(PlusCountersOn(s.battlefield[static_cast<std::size_t>(pelt)]) == 1);
+    // Another 2/2: equal now (Pelt is 2/2) -> nothing.
+    WPut(s, "Vexing Shusher", 3);
+    FireCreatureEnterWatchers(s, 0, static_cast<int>(s.battlefield.size()) - 1);
+    CHECK(PlusCountersOn(s.battlefield[static_cast<std::size_t>(pelt)]) == 1);
+    CHECK_FALSE(s.battlefield[static_cast<std::size_t>(pelt)].card.HasKeyword(Keyword::Trample));
+    // An opponent's creature never counts ("you control").
+    {
+        Permanent o; o.card = WCard("Allosaurus Shepherd", 4); o.controller_index = 1; o.owner_index = 1;
+        s.battlefield.push_back(o);
+        FireCreatureEnterWatchers(s, 1, static_cast<int>(s.battlefield.size()) - 1);
+        CHECK(PlusCountersOn(s.battlefield[static_cast<std::size_t>(pelt)]) == 1);
+    }
+    // Two more counters (direct) -> three -> trample; the chokepoint toggles the keyword.
+    AddPlusCounters(s.battlefield[static_cast<std::size_t>(pelt)], 2);
+    CHECK(s.battlefield[static_cast<std::size_t>(pelt)].card.HasKeyword(Keyword::Trample));
+}
+
+// ---- 4. ROUTING + THE SHARED BASE ------------------------------------------------------------------------------
+
+TEST_CASE("Wellwisher Elves routes to WellwisherElvesProvider; decks/Elves still to ElvesProvider; both share the base")
+{
+    (void)WD("Forest");
+    namespace fs = std::filesystem;
+    const fs::path root = fs::path(ResolveHeuristicDefaultsPath("decks"));
+    const fs::path ww = root / "Wellwisher Elves" / "Wellwisher Elves.cod";
+    const fs::path el = root / "Elves" / "Elves.cod";
+    REQUIRE(fs::exists(ww));
+    REQUIRE(fs::exists(el));
+    const DecisionProvider& pw = SelectDecisionProvider(DeckLoader::LoadFromFile(ww.string()));
+    const DecisionProvider& pe = SelectDecisionProvider(DeckLoader::LoadFromFile(el.string()));
+    CHECK(std::string(pw.Name()) == "WellwisherElves");
+    CHECK(std::string(pe.Name()) == "Elves");
+    CHECK(dynamic_cast<const ElvesBaseProvider*>(&pw) != nullptr);
+    CHECK(dynamic_cast<const ElvesBaseProvider*>(&pe) != nullptr);
+    CHECK(dynamic_cast<const WellwisherElvesProvider*>(&pw) != nullptr);
+    CHECK(dynamic_cast<const DeckProvider&>(pw).Certificate().state == CertState::NotAssessed);
+}
+
+TEST_CASE("Discard buckets: Wellwisher Elves' own classification -- Pelt Collector is a rank-1 threat, not a plain body")
+{
+    const WellwisherElvesProvider ww;
+    const ElvesProvider el;
+    CHECK(ww.DiscardThreatValue(WD("Pelt Collector")) == 1);
+    CHECK(el.DiscardThreatValue(WD("Pelt Collector")) == 0);          // decks/Elves' reading is untouched
+    for (const char* n : { "Imperious Perfect", "Dwynen, Gilt-Leaf Daen" })
+    { CHECK(ww.DiscardThreatValue(WD(n)) == 3); CHECK_FALSE(ww.DiscardScalingThreat(WD(n))); }
+    for (const char* n : { "Wellwisher", "Reclamation Sage", "Taunting Elf" }) { CHECK(ww.DiscardThreatValue(WD(n)) == 0); }
+    CHECK(ww.DiscardScalingThreat(WD("Genesis Wave")));
+    // A cleanup with a sink in hand sheds the plain bodies first: Taunting Elf before Pelt Collector here, while the
+    // decks/Elves reading (both plain bodies, the later copy first) sheds Pelt Collector first.
+    GameState s = WBase();
+    WForests(s, 2);
+    WHand(s, "Taunting Elf", 20);
+    WHand(s, "Genesis Wave", 21);
+    for (int i = 0; i < 5; ++i) { WHand(s, "Forest", 30 + i); }
+    WHand(s, "Pelt Collector", 22);
+    const std::vector<int> w = ww.CleanupDiscardCandidates(s, nullptr);
+    const std::vector<int> e = el.CleanupDiscardCandidates(s, nullptr);
+    REQUIRE_FALSE(w.empty());
+    REQUIRE_FALSE(e.empty());
+    CHECK(s.players[0].hand[static_cast<std::size_t>(w.front())].m_name.str() == "Taunting Elf");
+    CHECK(s.players[0].hand[static_cast<std::size_t>(e.front())].m_name.str() == "Pelt Collector");
+}

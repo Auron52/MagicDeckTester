@@ -89,7 +89,7 @@ struct PlanTraits
                                          // scaler's burst GROWS if it taps after those casts
     bool casts_scaled_sink     = false;  // plan casts a SCALED count sink (a multikicker / squad cast with
                                          // K > 0, an X-put spell with X > 0: Joraga Warcaller, Galadhrim
-                                         // Brigade, Genesis Wave). Read only by ElvesProvider's
+                                         // Brigade, Genesis Wave). Read only by ElvesBaseProvider's
                                          // MTG_ELVES_TAP_ORDER rank (preserve attackers on a sink turn)
     // WHERE IN THE PLAN THE SINK IS (MTG_ELVES_TAP_ORDER): the printed name of each scaled-sink cast and the copies
     // of it in hand when the traits were built. A copy gone from hand = that sink has been cast, so the payments
