@@ -131,7 +131,7 @@ TEST_CASE("Duel provider: the opponent profile of each gauntlet deck, from its d
         { "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod", false, true,  false, true },
         // Massacre Wurm's -2/-2; no exile; Wardens / Birds / Priests; Defense of the Heart is the combo piece.
         { "decks/Creature Giving/Creature Giving.cod",             true,  false, true,  true },
-        // Counterspells and Fatal Push only; 4 of 8 creatures are Hedron Crabs (toughness 2); no artifacts.
+        // Counterspells, Fatal Push and Drown in the Loch (destroy, not exile); 4 of 8 creatures are Hedron Crabs (toughness 2); no artifacts.
         { "decks/Mill/Mill.cod",                                   false, false, true,  false },
     };
     for (const Want& w : want)
