@@ -209,6 +209,21 @@ standalone Release smoke passed **275/275** in **7m35s** batch wall and
 **7m50s** tier wall. Logs:
 `build/scratch/wf-batch-variants-{both,reference-scan,queue-release-build,queue-smoke}.out`.
 
+The next Worldfire Ponder/Overmaster/Halberdier source-matched PGO
+`--both` gate completed **723 jobs / 200,592 games** in **19m02s**
+batch wall and **20m02s** tier wall. Smoke passed **275/275**,
+scenarios **700/700**, strict viewer replay **1,042/1,042** with zero
+drift or gap, and full regression **448/448** with zero changed configs
+or play digests. The full-tier unit stage built only the six-source
+`mtg-regression-test` in **11s**. The all-worktree reference safety scan
+passed **348** checkouts. Log:
+`build/scratch/wf-overmaster-halberdier-both.out`.
+The queue-head target-limited Release build reused compiled objects
+after a no-op rebase. Standalone Release smoke passed **275/275** and
+**700/700** scenarios with zero changed games in **7m20s** batch wall
+and **7m33s** tier wall. Log:
+`build/scratch/wf-overmaster-halberdier-queue-smoke.out`.
+
 ## Historical slow-machine comparison
 
 `CLAUDE.md` records a 2026-11-20 lease on the 12-thread, roughly 11 GiB

@@ -19,7 +19,18 @@ and byte-identical shipped play. Reports:
 `logs/mana_oracle/codex-wf-overmaster-halberdier-{fit-off,fit-on,holdout1-on,holdout2-on}-20261206/report.md`.
 The ground-truth check found **1,607 consistent**, zero stale or
 missing logs. The all-worktree reference safety scan passed **348**
-checkouts. Pooled gate is pending.
+checkouts. Source-matched PGO pooled `--both` passed **723/723** jobs:
+smoke **275/275**, scenarios **700/700**, strict viewer references
+**1,042** with zero drift/gap/divergence/contract failures, and full
+regression **448/448** with zero changed configs or play digests. The
+six-source regression unit target took **11s**; no full unit executable
+was built. Game batch wall was **19m02s**, tier wall **20m02s**. Log:
+`build/scratch/wf-overmaster-halberdier-both.out`. Queue-head
+target-limited Release `mtg` and `mtg-analyze` build passed; standalone
+Release smoke passed **275/275**, scenarios **700/700**, with zero
+changed configs or play digests in **7m20s** batch wall (**7m33s** tier
+wall). Queue logs:
+`build/scratch/wf-overmaster-halberdier-queue-{release-build,smoke}.out`.
 
 **Fresh post-batch-settlement Worldfire block (2026-12-06):**
 The scripted batch storage settlement oracle landed on the shared branch as
