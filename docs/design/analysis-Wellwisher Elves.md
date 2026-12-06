@@ -378,3 +378,32 @@ in 4,500, zero slower, ~cost-neutral), and sink-last for decks/Elves (12 faster 
 Neither is adopted; both ship default OFF. Not built: a unit test for either lever (they are A/B levers pending the
 USER); the Lodge-burst residual (std 199, 2HG 36).
 
+
+## Claude-play sweep
+
+commit: `0d83fb0c6` (frozen binary build/scratch/wwelves/sweep/mtg; Stage 4 profile)
+seeds: 9910000 + gi, gi 0..15 (`--claude-play --seed S --max-turns 8 --reveal 6 --threads 1`), std
+games: 16
+flags: 0 unresolved
+
+Driver: Claude (Sonnet sweep agents, one game each, 2026-12-06). Per-game rows: `logs/wwelves/sweep_results.jsonl`.
+
+* **Win turns:** 10 tie, the search faster in 4 (gi 3, 4, 8, 14: one turn each), Claude faster in 2 (gi 10, 12). Both
+  Claude-faster games are KEEP divergences: Claude kept a 1-land 7 that the AI's mulligan policy throws back. With the
+  keep forced, the search also wins T4 in both, so the gap is the keep policy (settled by the mulligan profile later), not play.
+* **Two real flags, both FIXED** (on `wip/wwelves-sweepfix`, cherry-picked here as bbc883409 / 778108076 / 7bb04e982):
+  1. gi 3 (display only): the claude-play plan summary printed a kicked Joraga Warcaller's tag twice ("(kicked xN)
+     (kicked xN)"). `SummarizePlan` had two writers; the generic `a.kicked` block is now the only one. Fixture
+     `test/scenarios/wwelves_warcaller_kick_tag_once.json`.
+  2. gi 8 (human play + autonomous pool): a lone Wirewood Lodge untap was offered on a T3 board where every {G} source
+     was tapped. Root cause: `AddSourceToPool` credited the Lodge's untap burst (a tapped Elvish Archdruid's yield)
+     with nothing able to make the {G} that starts it. The pool now credits the burst only when an outside {G} feed
+     exists (`MTG_UNTAP_BURST_SEED`, default ON). Fixtures `wwelves_lodge_burst_no_feed_seed.json` (fails pre-fix) and
+     `wwelves_lodge_burst_with_feed_seed.json` (positive control). Identity A/B: 1 of 600 Lodge-deck games changed its
+     digest and 0 changed their win turn; Stompy Surprise (no Lodge) was byte-identical. A dated correction is in
+     `docs/design/enumerated-but-unplayable-activations.md` §1.
+* **False positives, dismissed:** gi 0 (a Wellwisher tap missing from the summary came from the agent's own next trailing
+  choice) and gi 1 (a dropped Genesis Wave in a `not_verified` multi-spell proposal, the documented playable-subset caveat).
+* **Verified by hand along the way:** the Imperious Perfect token, the Wellwisher life count, the Warcaller multikicker
+  (up to x7), Genesis Wave X=3/6, the Shepherd base 5/5, lord bonuses and Priest/Archdruid yields.
+  Seldom exercised: Pelt Collector, Dwynen, Ezuri, and the Lodge untap actually firing.
