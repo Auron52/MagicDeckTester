@@ -85,18 +85,17 @@ enum class Blocks : std::uint8_t { Searched, Rule, None };
 // own state (and every search in it) only ever saw the determinised copy (GameState::duel_until_mv_runs).
 // EXILE-NAME: Surgical Extraction's search exiled a projected library card that was not on top: the owner exiles
 // every card of that `name` from its real library and hand (CR 701.19: the search finds what the real zones hold).
-// LEAVE KINDS (R2-17, WP3; duel-audit-round2.md G10 part 1): a projection that left for the graveyard crosses by HOW it
-// left, read off GameState::duel_leaves: SACRIFICE (annihilator, an edict) and DIES (a state-based death, CR 704.5f:
-// toughness 0 or less) are replayed as such -- indestructible and umbra armor stop neither -- and DESTROY only for a
-// destroy (an effect or lethal damage, CR 704.5g). An exiled or bounced TOKEN (it ceases to exist, so no zone holds
-// it) crosses as EXILE / BOUNCE: it left without dying, so no dies trigger fires in the owner's state.
+// LEAVE KINDS (R2-17, WP3): a projection leaving for the graveyard crosses by cause. Sacrifice and SBA death
+// ignore indestructible and umbra armor; Destroy observes them. Exiled and bounced tokens cross without dying.
+// TUCK (WP19e / R2-37): a permanent put into its owner's library crosses with its projected position in `amount`.
+// The owner moves its real permanent to that position and fires its leave triggers.
 enum class MsgKind : std::uint8_t { Life, Poison, Destroy, Exile, Bounce, Tap, Gift, Return, Mill, ExileTop,
-                                    ExileUntilMv, ExileName, Sacrifice, Dies };
+                                    ExileUntilMv, ExileName, Sacrifice, Dies, Tuck };
 struct Msg
 {
     MsgKind kind = MsgKind::Life;
-    int number = 0;   // the OWNER's card number (Destroy / Exile / Bounce / Tap / Sacrifice / Dies); Gift: the creator's token number
-    int amount = 0;   // Life: signed delta; Poison: counters added
+    int number = 0;   // owner's card number; Gift carries the creator's token number
+    int amount = 0;   // Life: signed delta; Poison: counters added; Tuck: cards above it in library
     std::string name; // for the log
     Permanent gift;   // Gift: the token as it stands in the creator's state (card, counters, tapped)
     int link = 0;     // Exile: the exiler's source number in the exiler's state (exiled until it leaves); 0 = for good
@@ -120,8 +119,9 @@ bool CrossSideCard(const CardDefinition& d);
 // the Labyrinth the per-turn draw cap (deck_has_draw_cap). Both are per-game constants of that state.
 void ArmCrossSide(GameState& s, const std::vector<Card>& other_mainboard);
 PublicView Snapshot(const GameState& s);
-// E8: does this decklist hold a card that mills or exiles from the OPPONENT's library (so its duel state needs the other
-// side's library)? And the determinised library of `s`'s player 0 (see PublicView::library).
+// E8: does this decklist hold a card that mills or exiles from the OPPONENT's library, or puts an opposing permanent into
+// it (Unexpectedly Absent: its X is a depth in that library -- WP19e), so its duel state needs the other side's library?
+// And the determinised library of `s`'s player 0 (see PublicView::library).
 bool ReadsOpponentLibrary(const std::vector<Card>& mainboard);
 std::vector<Card> HiddenLibrary(const GameState& s, std::uint64_t seed);
 

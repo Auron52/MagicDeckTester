@@ -11339,21 +11339,13 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
                 entry.targets.push_back(t);
                 break;
             }
-            // Unexpectedly Absent (tuck removal): autonomous target = the LARGEST opponent
-            // creature (max board removed; opponent never has noncreature permanents in this
-            // sim). No target -> uncastable (the enumeration gate matches; self-tuck lines are
-            // human-play-only, per the user's lean-search direction 2026-08-13). Mirrors the
-            // rollout's Removal tuck branch.
-            int idx = -1, best_pw = -1;
-            for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
-            {
-                const Permanent& bp = state.battlefield[bi];
-                if (bp.controller_index == state.active_player_index) { continue; }
-                if (bp.card.IsLand()) { continue; }
-                if (OpposingUntargetable(state, bp, state.active_player_index)) { continue; }   // WP1
-                const int pw = bp.EffectivePower();
-                if (pw > best_pw) { best_pw = pw; idx = bi; }
-            }
+            // Unexpectedly Absent (tuck removal): autonomous target = the plan's SEARCHED target
+            // (enchant_target: one variant per identity class of the opposing nonland permanents,
+            // TurnSolver CollectActions' tuck branch -- the duel class's offer, WP19e / R2-37), else the
+            // legacy largest-power legal pick. TuckTargetIndex is shared with the rollout's Removal tuck
+            // branch (lockstep). No target -> uncastable (the enumeration gate matches; self-tuck lines
+            // are human-play-only, per the user's lean-search direction 2026-08-13).
+            const int idx = TuckTargetIndex(state, state.active_player_index, enchant_target);
             if (idx < 0) { return; }
             Target t;
             t.type            = Target::Type::Permanent;
