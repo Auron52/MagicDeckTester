@@ -44,7 +44,7 @@ current state in a handoff in case I need to have Codex take over tomorrow". Kee
 | critter fix | wip/duel-critter a10c83b00 | fetch-crack completeness (TurnSolver) | units PASS; merge at integration |
 | WP3 | wip/duel-wp3 13089742e | channel leave kinds (off wp1) | DONE (899/900 identical; 1 intended move; units 4491) |
 | WP4 | wip/duel-wp4 (off wp3) | R2-4, R2-8, VERIFY8 bugs 1-2 | running (12-06 ~11:50) |
-| WP14a | wip/duel-wp14a (off wp3) | EE Wave-spend valuation + A5 tutor arms + A6 EE cast-order draft | running (12-06 ~11:50) |
+| WP14a | wip/duel-wp14a 985406f87 (+docs 8170090f1) | EE Wave-spend valuation + A5 tutor arms + A6 EE cast-order draft | DONE: units 4493, identity 20/20, A/B 1,140 EE 32.5% -> 34.8% (+2.4 pp, se 0.8; CL +11, LFE +13, GNT +7). Owed: root-cause MER e005_g16 loss (no Wave counters at round-4 lethal). USER: A5 (net -0.2/-0.6 pp, off), A6 draft (0.000, off) |
 | WP16 | wip/duel-wp16 7316902f2 | Giants/Stompy/LFE rulings 5/7/10 + Q6 Pyroclasm cast gate | DONE: units 148, identity 18+26, A/B LFE +1.3 pp (se 0.9, 2 flips to EE), GNT 0, STO 0 (150/150 identical) |
 | WP18a | wip/duel-wp18a 38077edf2 | AL Reverent Silence, burn axis, DuelBase R2-49/65 (+ plan-dedup keys #BT / #UW in TurnSolver) | DONE: units 4490, identity 25/25, A/B 1,350 net -0.4 pp (se 0.4) |
 | WP18b | wip/duel-wp18b 656b84730 | MIL/CG/MER/SPI/STO/CL + Heliod lifelink (WP19d) | DONE: units 4490, identity 23/23, A/B 850 net +0.7 pp (se 0.8); CL 150/150 identical; cost SPI +5.7%, CG +7.5% work units |
