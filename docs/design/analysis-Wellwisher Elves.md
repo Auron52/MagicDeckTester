@@ -689,4 +689,4 @@ Game 191 is slower only with the Visionary hoist.
   not recover at d8 b0. With both proposals 7 still do not: 2HG 679, 948, 520, 788, 191 and std 1659, 1270.
   `MTG_ELVES_ORDER_VIS_FIRST` and `MTG_ELVES_ORDER_XROADS_LATE` are PROPOSALS for the USER, measured and not adopted.
 
-**Checks.** See the commit that carries this section for the unit and scenario results.
+**Checks (2026-12-06, full `mtg-test` target built from this tree).** `-tc="*Elves*,*elves*,*Lodge*,*Marwyn*,*haste*,*X*"`: 1064/1064 test cases pass with the default, with `MTG_ELVES_CAST_ORDER=0` and with `=1`. All five `elves_*` / `wwelves_*` scenarios pass under each of the three settings (15/15).
