@@ -1,0 +1,23 @@
+24000 games (12000 paired) over 1 deck(s) at each deck's PLAY settings, both arms in ONE pooled batch ...
+
+=== Keep Mana ===
+split         games  net turns  worse  better   (negative = the tie-break HELPS)
+half A         6000         +5     29      25
+half B         6000         +0     29      28
+ALL           12000         +5     58      53
+
+binding: 111 changed games of 12000 paired (0.925%)
+
+VERDICT: OPT OUT. The tie-break RAISES this deck's average overall, though the halves disagree -- re-run at 2-4x --blocks to confirm before acting.
+  THE METRIC IS THE BAR, and this lever's whole purpose is to lower it. Add
+    bool GradesNoWinLeaf() const override { return false; }
+  to this deck's DecisionProvider, and record the measurement in
+  docs/design/horizon-honest-leaf.md.
+  Escalating depth/budget is NOT a rebuttal here -- it removes the very regime the
+  leaf operates in, so it can only report that the lever stopped firing. Escalation
+  belongs to the OTHER gate: 'are we preventing search from finding a win', tested
+  game-by-game at UNLIMITED budget and the depth the game won at BEFORE the change.
+  Run that too -- both gates block independently.
+  The known cause, worth naming if it fits: opponent life at the horizon is a
+  DAMAGE-RACE proxy, so a deck whose value is STORED rather than expressed as damage
+  by the horizon (combo, storm, ramp) has its build-up priced at zero.
