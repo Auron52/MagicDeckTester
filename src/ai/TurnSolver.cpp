@@ -89216,6 +89216,20 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (d && d->params.etb_exile_nonland_until_leaves) { w.Put("#OR"); w.Put(act.tutor_target); }   // Oblivion Ring target
                 if (d && HasOpposingEtbRemoval(d->params) && OpposingEtbPinTarget(act.tutor_target.str()) > 0)
                 { w.Put("#OT"); w.Put(act.tutor_target); }   // the searched opposing ETB target (R2-49, duel only)
+                // R2-40 (WP18a): a single-target fixed burn pinned at a PERMANENT (or our own face) is a different spell
+                // from the face Bolt; without the key the names-only dedup folded every such pin into the face variant
+                // (the higher-ranked), so the opposing-creature axis a duel class opens was unreachable. The face pin
+                // is not keyed, so a face-only menu (every goldfish burn deck) keeps its signature byte-identical.
+                // Lockstep with plan_signature_legacy (autonomous only there: the human menu keys the cost prefix).
+                if (d && FixedTargetedBurn(*d) && d->params.targeting != Targeting::Multi)
+                {
+                    FixedBurnPin bp;
+                    if (DecodeFixedBurnPin(act.tutor_target.str(), bp) && bp.first != 0) { w.Put("#BT"); w.Put(act.tutor_target); }
+                }
+                // R2-46 (WP18a): the UNBACKED free wipe (Reverent Silence as removal, direct_damage 0) and the {3}{G}
+                // hard cast are distinct spells (who pays: the opponent's +6 vs four mana). Only the unbacked alt is
+                // keyed, and only a duel class emits it (OffersUnbackedAltWipe), so no goldfish signature moves.
+                if (d && act.alt_cost && d->params.destroy_all_enchantments && act.direct_damage == 0) { w.Put("#UW"); }
                 // (|| sacfod_credit: a fodder-credited plan's land-Aura host never folds into another host --
                 // see TurnSolver::Plan::sacfod_credit; lockstep with plan_signature_legacy.)
                 if (d && d->params.is_land_aura && act.enchant_target > 0 && (host_sig || p.sacfod_credit)) { w.Put("#H"); w.Int(act.enchant_target); }
@@ -95021,6 +95035,13 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         // The searched opposing ETB target (R2-49; duel providers only, so no goldfish key moves).
                         if (cd && HasOpposingEtbRemoval(cd->params) && OpposingEtbPinTarget(act.tutor_target.str()) > 0)
                         { k += "#OT"; k += act.tutor_target.str(); }
+                        // R2-40 / R2-46 (WP18a): lockstep with PlanSignatureFast (see there).
+                        if (!s_human_play_sig && cd && FixedTargetedBurn(*cd) && cd->params.targeting != Targeting::Multi)
+                        {
+                            FixedBurnPin bp;
+                            if (DecodeFixedBurnPin(act.tutor_target.str(), bp) && bp.first != 0) { k += "#BT"; k += act.tutor_target.str(); }
+                        }
+                        if (cd && act.alt_cost && cd->params.destroy_all_enchantments && act.direct_damage == 0) { k += "#UW"; }
                         // LAND-AURA HOST (MTG_EDF_AURA_HOST_SIG, default ON; 2026-09-15): WHICH land
                         // carries a Wild Growth / Trace of Abundance is a real decision, not a
                         // sub-decision the host heuristic can be trusted with -- a karoo in the same

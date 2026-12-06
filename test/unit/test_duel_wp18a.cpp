@@ -19,6 +19,7 @@
 #include "deck/DeckLoader.h"
 
 #include <algorithm>
+#include <deque>
 #include <optional>
 #include <set>
 #include <string>
@@ -89,7 +90,7 @@ GameState W18Board(Phase ph = Phase::PreCombatMain)
 
 const Decklist& W18Deck(const std::string& path)
 {
-    static std::vector<std::pair<std::string, Decklist>> cache;
+    static std::deque<std::pair<std::string, Decklist>> cache;   // deque: emplace_back never moves a returned entry
     for (const auto& e : cache) { if (e.first == path) { return e.second; } }
     W18Def("Mountain");   // cards loaded
     cache.emplace_back(path, DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath(path)));
@@ -130,6 +131,24 @@ std::optional<TurnSolver::Plan> SinglePlan(const std::vector<TurnSolver::Plan>& 
         return p;
     }
     return std::nullopt;
+}
+
+std::string PlanDump(const std::vector<TurnSolver::Plan>& plans)
+{
+    std::string out;
+    int n = 0;
+    for (const TurnSolver::Plan& p : plans)
+    {
+        if (++n > 40) { out += " ..."; break; }
+        out += "\n  [";
+        for (const Action& a : p.actions)
+        {
+            out += a.card_name.str() + "{k" + std::to_string(static_cast<int>(a.kind)) + (a.alt_cost ? ",alt" : "")
+                 + (a.tutor_target.str().empty() ? "" : "," + a.tutor_target.str()) + "} ";
+        }
+        out += "]";
+    }
+    return out;
 }
 
 const Permanent* Find(const GameState& s, int number)
@@ -193,6 +212,7 @@ TEST_CASE("WP18a R2-40: the five burn duel classes open the OPPOSING fixed-burn 
     CHECK_FALSE(own);   // the own half stays pruned: only the opposing axis opens
     const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
     const std::vector<std::string> pins = PinsOf(plans, "Lightning Bolt");
+    INFO("plans:" << PlanDump(plans));
     CHECK(std::find(pins.begin(), pins.end(), bolt_creature) != pins.end());
     CHECK(std::find(pins.begin(), pins.end(), bolt_face) != pins.end());
     const std::optional<TurnSolver::Plan> kill = SinglePlan(plans, "Lightning Bolt", bolt_creature);
@@ -256,6 +276,7 @@ TEST_CASE("WP18a R2-46: Anti-Lifegain's duel class casts Reverent Silence as rem
     const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, false);
     const std::optional<TurnSolver::Plan> free_cast = SinglePlan(plans, "Reverent Silence", "", 1);
     const std::optional<TurnSolver::Plan> hard_cast = SinglePlan(plans, "Reverent Silence", "", 0);
+    INFO("plans:" << PlanDump(plans));
     REQUIRE(free_cast.has_value());
     CHECK(hard_cast.has_value());
     CHECK(free_cast->actions.front().direct_damage == 0);   // the payload is the opponent's +6, not damage

@@ -155,7 +155,9 @@ TEST_CASE("Duel provider: the empty duel classes play a duel byte-for-byte as th
 {
     EnsureCardsLoadedDp();
     const Decklist da = Load("decks/Stompy Surprise/Stompy Surprise.cod");
-    const Decklist db = Load("decks/Giants/Giants.cod");
+    // Merfolk, not Giants: since WP18a (R2-40) Giants' duel class opens the opposing fixed-burn axis, so it is no
+    // longer an empty class.
+    const Decklist db = Load("decks/Merfolk/Merfolk.cod");
     const DecisionProvider& ga = DetectDecisionProvider(da);
     const DecisionProvider& gb = DetectDecisionProvider(db);
     const DecisionProvider& pa = duelprov::SelectDuelProvider(ga, db, gb);
