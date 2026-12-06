@@ -1,5 +1,34 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire double Personal Tutor Bloom-blue candidate (2026-12-06):**
+Local source commit `5de1b9d1c` pairs a narrow joint-prepay skip
+(`MTG_WF_DOUBLE_PERSONAL_BLOOM_PREPAY_SKIP=0` disables it) with a
+trial-guarded Bloom-blue Ponder payment
+(`MTG_WF_DOUBLE_PERSONAL_BLOOM_BLUE=0` disables it). On the one-Vents,
+one-charged-Bazaar, one-Skerry, one-Bloom board, the joint three-blue
+prepay tapped Vents and Skerry before Ponder and two Personal Tutors;
+then a later Feat stranded a visible Brainstorm. Paying Ponder with
+Bloom blue leaves the tutors' blue floating and Vents/Skerry ready
+for Feat. The prepay skip alone changed no misses; the paired choice
+improved exact seed `30312405` T4 **8→0 APPLY-DROP**, zero gaps/caps.
+Source-matched PGO tree `72a2b6555ba1c0e93b399645d043b2a120c6766e`
+fitted official games **311000–315999** at **44→36** counted issues,
+removing those eight APPLY-DROP records, with zero gaps/caps and
+byte-identical oracle-on/off play. Adjacent holdouts **306000–310999**
+and **301000–305999** retained all **45** and **79** counted keys
+exactly, zero gaps/caps, and byte-identical play. Reports:
+`logs/mana_oracle/codex-wf-double-personal-bloom-{fit-on,holdout1,holdout2}-20261206/report.md`.
+The source-matched PGO pooled smoke/full regression gate passed **723
+jobs / 200,597 games**: smoke **275/275**, full regression **448/448**,
+scenarios **703/703**, strict viewer **1052 refs** with zero drift or
+gap, and zero changed configs. Game batch wall was **19m41s**, tier wall
+**20m44s**; the only unit target was `mtg-regression-test` (**12s**).
+Log: `build/scratch/wf-double-personal-bloom-both.out`. Ground-truth
+logs were **1607 consistent**, none stale or missing; the all-worktree
+reference safety scan passed **329** checkouts. Queue-head Release
+smoke and landing remain. The next fresh official block is
+**316000–320999**.
+
 **Fresh Worldfire after Halberdier Song red-bank landing (2026-12-06):**
 Shared source `61eadd1a3` (`84de01b52b9e5a8b209496554a034640eb671d7c`)
 ran official PGO mana-clean games **311000–315999**. It found **44**

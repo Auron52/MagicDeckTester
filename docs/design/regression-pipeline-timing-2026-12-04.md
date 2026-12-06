@@ -33,6 +33,15 @@ batch and **7m43s** tier wall. The target-limited Release build covered
 `mtg`, `mtg-analyze`, and `mtg-regression-test`, with no `mtg-test`
 build. Log: `build/scratch/wf-halberdier-song-red-bank-queue-smoke.out`.
 
+The next Worldfire double-Personal-Tutor Bloom-blue source change
+repeated pooled PGO `--both` at **19m41s** game batch and **20m44s**
+tier wall for the same **723 jobs / 200,597 games**. Smoke **275/275**,
+regression **448/448**, scenarios **703/703**, and strict viewer
+**1052** all passed with no changed configs. The six-source
+`mtg-regression-test` took **12s**; the full `mtg-test` was not built.
+The 329-worktree reference safety scan ran concurrently. Log:
+`build/scratch/wf-double-personal-bloom-both.out`.
+
 This reference measures the Worldfire landing workflow on the 32-logical-thread
 dev box (AMD Ryzen 9 9955HX, 16 cores with SMT, 47 GiB RAM). The worktree's
 `build/` is on the ext4 build volume. Use wall time for scheduling; `units`
