@@ -1,16 +1,8 @@
 {
  "entries": [
   {
-   "branch": "wip/beasts-land",
-   "head_since": "2026-12-05T23:59:47Z",
-   "heartbeat": "2026-12-06T00:12:51Z",
-   "host": "550a08fdc1f3",
-   "id": "550a08fdc1f3:wip/beasts-land",
-   "joined": "2026-12-05T23:59:47Z",
-   "note": ""
-  },
-  {
    "branch": "wip/wf-halberdier-order",
+   "head_since": "2026-12-06T00:13:13Z",
    "host": "839667a3a15d",
    "id": "839667a3a15d:wip/wf-halberdier-order",
    "joined": "2026-12-06T00:01:14Z",
