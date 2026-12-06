@@ -29729,6 +29729,7 @@ namespace
     const SelesnyaLifegainProvider g_selesnya_lifegain;
     const AccomplishedAlchemistProvider g_accomplished_alchemist;
     const ElvesProvider          g_elves;
+    const WellwisherElvesProvider g_wwelves;
     const LandfallProvider       g_landfall;
     const GaladrielProvider      g_galadriel;
     const NivMizzetComboProvider g_niv_mizzet_combo;
@@ -33313,6 +33314,13 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // (AccomplishedAlchemist runs Ezuri), the scaled Elf dorks (Priest / Archdruid: SelesnyaLifegain) and the lords
     // (Elvish Clancaller's lord_effect is the generic lord shape).
     bool elves = false;
+    // WELLWISHER ELVES (onboarded 2026-12-06; WellwisherElvesProvider, a thin deck over the shared ElvesBaseProvider).
+    // MUST return ABOVE `elves`: the list also runs Joraga Warcaller and Allosaurus Shepherd, which set `elves`.
+    // Signature = params of two different cards, each carried by no other card in cards.json (checked 2026-12-06):
+    // Imperious Perfect's tap_token_cost making an ELF token (tap_token_subtypes holds "Elf"), and Dwynen, Gilt-Leaf
+    // Daen's attack_lifegain_per_attacking_subtype "Elf". Deliberately EXCLUDES Pelt Collector (a green aggro staple
+    // -- Stompy may run it), Wellwisher (SelesnyaLifegain runs it) and every card the list shares with decks/Elves.
+    bool wwelves = false;
     // LANDFALL ELEMENTALS (Elemental landfall tribal). Signature = new params OR'd across two different
     // cards, both new in the 2026-10-18 onboarding and carried by no other card in cards.json: Risen
     // Reef's enters_look_top_land_or_hand and Smokebraider's mana_only_subtype_abilities. Deliberately
@@ -33567,6 +33575,11 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
             || p.cast_subtype_pay_draw_cost.has_value() || p.mana_per_own_power
             || ((p.multikicker_cost.has_value() || p.squad_cost.has_value()) && CardHasSubtype(def->card, "Elf")))
         { elves = true; }
+        if ((p.tap_token_cost.has_value()
+             && std::find(p.tap_token_subtypes.begin(), p.tap_token_subtypes.end(), std::string("Elf"))
+                != p.tap_token_subtypes.end())
+            || p.attack_lifegain_per_attacking_subtype == "Elf")
+        { wwelves = true; }
         if (p.draw_target_player || p.storm
             || p.untap_enchanted_cost.has_value() || p.untap_target_creature_cost.has_value()
             || p.self_untap_cost.has_value() || p.untap_pump_cost.has_value()
@@ -34172,6 +34185,9 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     if (alchemist)   { return g_accomplished_alchemist; }
     // Elves ABOVE selesnya (Genesis Wave's capture -- see the flag). Its signature is carried by no other deck, so
     // the position is free.
+    // Wellwisher Elves ABOVE elves (it carries Joraga Warcaller / Allosaurus Shepherd, which set `elves`). Its
+    // signature is carried by no other deck, so the position is free.
+    if (wwelves)     { return g_wwelves; }
     if (elves)       { return g_elves; }
     if (selesnya)    { return g_selesnya_lifegain; }
     if (angels)      { return g_angels; }
@@ -78820,7 +78836,10 @@ bool BloodSunProvider::LandPlayOffered(const GameState& s, int controller, const
 }
 
 
-// ---- ElvesProvider: THE USER'S SCALING-SINK RULE (2026-11-26) -------------------------------------------------
+// ==== ElvesBaseProvider -- THE SHARED ELVES BASELINE (decks/Elves AND decks/Wellwisher Elves) =====================
+// Every function from here to the end of ElvesBaseProvider::CleanupDiscardCandidates is BOTH decks' play: a change
+// here moves ElvesProvider and WellwisherElvesProvider alike (see the banner in DecisionProviders.h).
+// ---- ElvesBaseProvider: THE USER'S SCALING-SINK RULE (2026-11-26) ---------------------------------------------
 //
 // USER, verbatim: "There are multiple scaling effects like Genesis Wave's X and Joraga Warcaller, but generally you
 // want to pick just one of those and scale it up fully, minus perhaps a few 1-mana producing attackers. So there
@@ -79329,7 +79348,7 @@ bool ElvesWaveXCapOn()
 void ElvesChosenCensus(const GameState& s, const void* chosen_plan, bool is_pre_combat)
 {
     static const bool on = EnvOn("MTG_ELVES_CHOSEN_CENSUS");
-    if (!on || dynamic_cast<const ElvesProvider*>(&ResolveProvider(s)) == nullptr) { return; }
+    if (!on || dynamic_cast<const ElvesBaseProvider*>(&ResolveProvider(s)) == nullptr) { return; }
     const TurnSolver::Plan& chosen = *static_cast<const TurnSolver::Plan*>(chosen_plan);
     const int me = s.active_player_index;
     int fixed_atk = 0, scaled_atk = 0, sick = 0, land_mana = 0;
@@ -79421,7 +79440,7 @@ void ElvesChosenCensus(const GameState& s, const void* chosen_plan, bool is_pre_
                  count, top, hn, h, cat, fixed_atk, scaled_atk, sick, land_mana, cost, n_members);
 }
 
-std::vector<int> ElvesProvider::XCandidates(const GameState& s, const CardDefinition& def, int max_affordable) const
+std::vector<int> ElvesBaseProvider::XCandidates(const GameState& s, const CardDefinition& def, int max_affordable) const
 {
     if (!def.params.reveal_x_put_permanents) { return SelesnyaLifegainProvider::XCandidates(s, def, max_affordable); }
     // Genesis Wave: every X, largest first (ORDER only). The engine bounds it by the turn's whole pool; the plan-list
@@ -79441,6 +79460,9 @@ std::vector<int> ElvesProvider::XCandidates(const GameState& s, const CardDefini
     // constant for X >= L, and the no-library case (L = 0: the Wave at any X does nothing) keeps X = 1. X* itself is
     // always offered when affordable, so every removed X has its dominating sibling on the menu. The scaling rule's
     // band (ElvesScalingAdmit) then counts down from the top that can matter.
+    // BOTH DECKS (shared base): re-derived 2026-12-06 for the Wellwisher Elves pool -- nothing there adds a card to
+    // the library either (Elvish Clancaller's search only shuffles), no card reads a spell's X or mana value, and the
+    // put subset is the same "every legal reveal" (GenesisWavePutPicks, re-derived in the header). The cap holds.
     // WHY: a memory bound. A dork-heavy board affords X far past the library: keep-rollout seed 11400714887500402950
     // enumerated X 1..91 against a 16-card library at its T7 continuation (171,404 of 210,316 Wave rows above X*;
     // the derivation peaked at 3.8 GB) and X 1..276 against an EMPTY library at T5 (177,072 rows, every one a no-op).
@@ -79463,7 +79485,7 @@ std::vector<int> ElvesProvider::XCandidates(const GameState& s, const CardDefini
     return xs;
 }
 
-// ---- ElvesProvider::ManaSourceRank -- WHAT THE PAYMENT PRESERVES (MTG_ELVES_TAP_ORDER, DEFAULT ON 2026-11-27) ---------
+// ---- ElvesBaseProvider::ManaSourceRank -- WHAT THE PAYMENT PRESERVES (MTG_ELVES_TAP_ORDER, DEFAULT ON 2026-11-27) ---------
 //
 // USER 2026-11-27: "technically on earlier turns when we are setting up, you usually want to use the scaling elf mana
 // last, to get more on board before you tap it. Then in late turns you want to work the other way around to leave
@@ -79508,7 +79530,7 @@ static bool ElvesSinkReached(const GameState& s, const PlanTraits& pt)
     return false;
 }
 
-int ElvesProvider::ManaSourceRank(const GameState& s, const CardDefinition& def) const
+int ElvesBaseProvider::ManaSourceRank(const GameState& s, const CardDefinition& def) const
 {
     const int r = SelesnyaLifegainProvider::ManaSourceRank(s, def);
     if (def.tmpl != CardTemplate::ManaDork || !ElvesTapOrderOn()) { return r; }
@@ -79521,7 +79543,7 @@ int ElvesProvider::ManaSourceRank(const GameState& s, const CardDefinition& def)
     return IsScaledManaDork(def) ? 65 : 66;   // preserve attackers: the fixed attack-capable dorks tap last
 }
 
-bool ElvesProvider::PlanListFilterLive(const GameState& s) const
+bool ElvesBaseProvider::PlanListFilterLive(const GameState& s) const
 {
     if (!ElvesScalingPruneOn() || DecisionUnpruned(UnprunedGate::Replicate) || DecisionUnpruned(UnprunedGate::XSpell))
     { return false; }
@@ -79545,13 +79567,13 @@ bool ElvesProvider::PlanListFilterLive(const GameState& s) const
     return false;
 }
 
-void ElvesProvider::PlanListAdmitAt(const GameState& s, bool is_pre_combat, const std::vector<PlanView>& plans,
+void ElvesBaseProvider::PlanListAdmitAt(const GameState& s, bool is_pre_combat, const std::vector<PlanView>& plans,
                                     std::vector<char>& admit) const
 {
     ElvesScalingAdmit(s, is_pre_combat, plans, admit);
 }
 
-// ---- ElvesProvider::CleanupDiscardCandidates -- the USER's MANA / THREATS buckets ---------------------------------
+// ---- ElvesBaseProvider::CleanupDiscardCandidates -- the USER's MANA / THREATS buckets ---------------------------------
 //
 // THE USER'S RULE (verbatim). 2026-11-27: "We should have a discard policy that just buckets mana and threats. (mana
 // elves can go in the mana bucket) It doesn't need to be complicated." Amended the same day: "We want a lot of mana in
@@ -79605,7 +79627,7 @@ static bool ElvesBucketDiscardOn()
     return heurarm::Flag(heurarm::ELVES_BUCKET_DISCARD, e);
 }
 
-bool ElvesProvider::CleanupDiscardShedStable() const
+bool ElvesBaseProvider::CleanupDiscardShedStable() const
 {
     return ElvesBucketDiscardOn() ? true : SelesnyaLifegainProvider::CleanupDiscardShedStable();
 }
@@ -79638,7 +79660,38 @@ static bool ElvesScalingThreat(const CardDefinition& d)
         || p.team_pump_power > 0 || p.team_base_pt_power > 0;
 }
 
-std::vector<int> ElvesProvider::CleanupDiscardCandidates(
+// THE PER-LIST CLASSIFICATION HOOKS (2026-12-06). USER: "The approximate idea of the discard heuristic is probably
+// okay, but we will likely need to make some tweaks, at the minimum for new cards." So the bucket SHAPE (DEAD / MANA /
+// SCALING / OTHER, the shed orders, the land floor) stays shared in CleanupDiscardCandidates, while WHICH value rank
+// and WHETHER a scaling threat are per-list virtuals. The base answers with decks/Elves' readings (byte-identical for
+// that deck); WellwisherElvesProvider overrides for its own cards.
+int ElvesBaseProvider::DiscardThreatValue(const CardDefinition& d) const { return ElvesThreatValue(d); }
+bool ElvesBaseProvider::DiscardScalingThreat(const CardDefinition& d) const { return ElvesScalingThreat(d); }
+
+// WELLWISHER ELVES' CLASSIFICATION -- A DRAFT for the USER (2026-12-06; the agent's readings, default until amended).
+// Inherited unchanged (each a reading of the card in THIS list):
+//   Imperious Perfect   OTHER, lord rank 3 -- an anthem for every Elf (tokens too); its {G},{T} token is once per
+//                       untap for a fixed {G}, a body engine rather than a mana sink, so NOT a scaling threat.
+//   Dwynen              OTHER, lord rank 3 -- an anthem on a 3/4; its lifegain scores nothing here.
+//   Wellwisher          OTHER, rank 0 (a plain body, shed first) -- a {1}{G} 1/1 Elf whose only ability gains life,
+//                       which nothing in this list reads. (The USER likes the lifegain cards: raise it if wanted.)
+//   Reclamation Sage    OTHER, rank 0 -- a {2}{G} 2/1 whose optional ETB has no target in this list.
+//   Taunting Elf        OTHER, rank 0 -- as in decks/Elves (the lure is inert).
+//   Fyndhorn Elves      MANA (flat dork, = Llanowar / Mystic) -- read off `produces`, nothing to override.
+//   Warcaller / Wave / Ezuri / Shepherd, Clancaller, Priest / Archdruid -- as in decks/Elves.
+// The ONE override:
+//   Pelt Collector      OTHER, rank 1 (was 0 by inheritance) -- a {G} body that GROWS as bigger Elves land (a
+//                       modelled ability, unlike the plain bodies), kept over Taunting Elf / Wellwisher / Sage but
+//                       below Shepherd and the lords; it is not a plain body, so it is no longer shed first.
+// The decks/Elves-only readings (Magistrate, Crossroads, Brigade, Visionary, Marwyn, Cavern of Souls) simply never
+// meet a card in this list.
+int WellwisherElvesProvider::DiscardThreatValue(const CardDefinition& d) const
+{
+    if (d.params.own_creature_enters_greater_power_self_counters > 0) { return 1; }   // Pelt Collector
+    return ElvesBaseProvider::DiscardThreatValue(d);
+}
+
+std::vector<int> ElvesBaseProvider::CleanupDiscardCandidates(
     const GameState& s, const std::vector<std::string>* required_pieces) const
 {
     const bool on = ElvesBucketDiscardOn();
@@ -79704,11 +79757,11 @@ std::vector<int> ElvesProvider::CleanupDiscardCandidates(
         }
         if (d != nullptr && mana_creature(*d))
         { cls[at(i)] = C_MANA; mana.push_back(i); rank[at(i)] = IsScaledManaDork(*d) ? 4 : 3; continue; }
-        const bool sc = d != nullptr && ElvesScalingThreat(*d);
+        const bool sc = d != nullptr && DiscardScalingThreat(*d);   // per-list hook (default: ElvesScalingThreat)
         cls[at(i)] = sc ? C_SCALE : C_OTHER;
         (sc ? scaling : other).push_back(i);
         mv[at(i)]   = d ? ElvesDiscardCost(*d) : 0;
-        rank[at(i)] = d ? ElvesThreatValue(*d) : 0;
+        rank[at(i)] = d ? DiscardThreatValue(*d) : 0;                // per-list hook (default: ElvesThreatValue)
     }
     const int reach = board_mana + static_cast<int>(mana.size());
 

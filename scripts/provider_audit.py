@@ -124,6 +124,10 @@ def main():
         if name in ("Generic", "Deck"):
             continue
         body = hdr[m.end(): hdr.index("\n};", m.end())]
+        # A SHARED ABSTRACT BASE (ElvesBaseProvider, 2026-12-06): it re-declares Certificate() PURE, so it can never be
+        # routed to and every deck deriving from it must answer the question in its own body (checked here as usual).
+        if re.search(r"CertStance Certificate\(\) const override\s*=\s*0\s*;", body):
+            continue
         cm = re.search(r"CertStance Certificate\(\) const override\s*\{?\s*return\s*\{\s*CertState::(\w+)", body)
         if cm:
             stance[name] = cm.group(1)

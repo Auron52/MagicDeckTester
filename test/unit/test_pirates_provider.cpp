@@ -231,7 +231,11 @@ TEST_CASE("Pirates routing: every deck in decks/ resolves exactly as before, Pir
         {"Gods", "Gods"},
         {"Eldrazi Displacer Flicker", "EldraziFlicker"}, {"Five Colour", "FiveColour"},
         {"Fluctuator", "Fluctuator"},         {"Fungus", "Fungus"},
-        {"Elves", "Elves"},   // Stage 4a (2026-11-26): ElvesProvider (derives from SelesnyaLifegainProvider, which it rode through Genesis Wave's reveal_x_put_permanents), routed above selesnya
+        {"Elves", "Elves"},   // Stage 4a (2026-11-26): ElvesProvider (since 2026-12-06 a thin deck over the shared ElvesBaseProvider, which derives from SelesnyaLifegainProvider), routed above selesnya
+        // Wellwisher Elves (Stage 4a, 2026-12-06): WellwisherElvesProvider, the second thin deck over ElvesBaseProvider,
+        // routed ABOVE `elves` by Imperious Perfect's Elf-token tap_token_cost / Dwynen's attack lifegain per attacking Elf.
+        // It rode ElvesProvider before (Joraga Warcaller / Allosaurus Shepherd set `elves`).
+        {"Wellwisher Elves", "WellwisherElves"},
         {"Giants", "Giants"},                 {"Goblins", "Goblins"},
         {"Hinata", "Hinata"},                {"Kitty Equipment", "Equipment"},
         {"Knights", "Knights"},               {"Melira Pod", "MeliraPod"},

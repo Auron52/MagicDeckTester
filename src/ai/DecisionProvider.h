@@ -5533,7 +5533,7 @@ public:
     // user: Maze's End P5, Heap Gate's Treasure offered only when its mana would otherwise go unused.
     // `plan` (may be null: a caller holding no TurnSolver::Plan) is the whole TurnSolver::Plan the view was
     // taken from, opaque here (TurnSolver.h is not included); a provider that needs plan identity beyond the
-    // actions and the land (ElvesProvider's group key) casts it back in DecisionProviders.cpp.
+    // actions and the land (ElvesBaseProvider's group key) casts it back in DecisionProviders.cpp.
     // `lazy` != nullptr: the view stands for entry `lazy_k` of fan `lazy_fan` of the engine's lazy clone layout
     // (TurnSolver.cpp PbLazyLayout), and `plan` is that fan's PROTOTYPE -- every field but the one the fan varies.
     // actions / land are the prototype's (a fan never varies them). A provider that reads any other per-plan
@@ -5683,14 +5683,14 @@ public:
     // base -- i.e. one the axes commute with, so removing a base before the fan removes exactly the variants the end
     // filter would remove after it. Without it the axes materialise every variant of plans the end filter then
     // drops (Elves 2026-11-26: a 240,928-plan continuation list fanned to 1.66M plans, ~12 GB in one game, before
-    // the scaling rule kept a few thousand). Default false: byte-identical. ElvesProvider: true.
+    // the scaling rule kept a few thousand). Default false: byte-identical. ElvesBaseProvider (both Elves decks): true.
     virtual bool PlanListFilterBeforeAxes(const GameState&) const { return false; }
 
     // PlanListAdmitReadsLazyViews -- PlanListAdmitAt reads a plan only through its view's actions / land, or (for
     // anything else) through TurnSolver::CopyPlanView, so the engine may hand it a LAZY list's entries as views
     // (PlanView::lazy) instead of materialising every clone first (TurnSolver.cpp ApplyProviderPlanListFilter). A
     // MEMORY bound: the verdicts are the verdicts on the materialised list, entry for entry. Default false:
-    // byte-identical. ElvesProvider: true (the Visionary pay-draw fan, kFanPayDraw).
+    // byte-identical. ElvesBaseProvider (both Elves decks): true (the Visionary pay-draw fan, kFanPayDraw).
     virtual bool PlanListAdmitReadsLazyViews(const GameState&) const { return false; }
 
     // OrderDefenderAttackGrantTargets -- Assault Formation's "{G}: Target creature with defender can attack this
