@@ -1,16 +1,8 @@
 {
  "entries": [
   {
-   "branch": "wip/wf-post-overmaster-20261206",
-   "head_since": "2026-12-06T06:02:45Z",
-   "heartbeat": "2026-12-06T06:35:03Z",
-   "host": "839667a3a15d",
-   "id": "839667a3a15d:wip/wf-post-overmaster-20261206",
-   "joined": "2026-12-06T06:02:45Z",
-   "note": "Worldfire Song storage oracle candidate, fitted and two holdouts clean"
-  },
-  {
    "branch": "wip/wellwisher-elves",
+   "head_since": "2026-12-06T06:35:58Z",
    "host": "550a08fdc1f3",
    "id": "550a08fdc1f3:wip/wellwisher-elves",
    "joined": "2026-12-06T06:18:58Z",
