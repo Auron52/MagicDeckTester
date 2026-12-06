@@ -29,7 +29,18 @@ The second adjacent holdout **271000–275999** likewise kept all **47**
 counted records exactly, zero gaps or caps, and byte-identical shipped
 play: `logs/mana_oracle/codex-wf-tutor-song-halberdier-holdout2-on-20261206/report.md`.
 Ground-truth logs are consistent at **1607**. The all-worktree reference
-safety scan passed **348** checkouts. The pooled regression gate is next.
+safety scan passed **348** checkouts. Queue-head rebase onto `c7103b506`
+changed the source tree to `382335a05c46e2f404fe374ada7660088afb338f`.
+Source-matched PGO rebuilt on that tree; fitted games again moved
+**55→51** with exactly the same four order records removed, zero added,
+and byte-identical shipped play. Queue-head reports:
+`logs/mana_oracle/codex-wf-tutor-song-halberdier-queue-fit-{off,on}-20261206/report.md`.
+The post-rebase reference scan passed **348** checkouts. Queue-head
+holdout **276000–280999** kept exactly the previous **45** counted
+records; **271000–275999** kept exactly the previous **47**. Both had
+zero gaps or caps and byte-identical shipped play. Reports:
+`logs/mana_oracle/codex-wf-tutor-song-halberdier-queue-holdout{1,2}-on-20261206/report.md`.
+The pooled regression gate is next.
 
 **Worldfire open-continuation storage settlement candidate (2026-12-06):**
 Source commit `07fc43658` on `wip/wf-post-overmaster-20261206` adds an
@@ -67,7 +78,8 @@ the target-limited Release build passed. Standalone Release smoke passed
 **8m13s** tier wall, with zero changed games. The prior Worldfire
 Windows CI `47611360231` passed at
 06:14 UTC 2026-12-06. The candidate landed as **`bfe90e954`** at
-06:36 UTC 2026-12-06; Windows CI is run `47618728257`.
+06:36 UTC 2026-12-06; Windows CI run `47618728257` passed at
+08:03 UTC 2026-12-06.
 
 **Fresh post-Overmaster/Halberdier Worldfire block (2026-12-06):**
 Landed source `22a4d1193` (`3bd912b9e6af1d7ccddf2023b6c4fe04bc70115c`)
