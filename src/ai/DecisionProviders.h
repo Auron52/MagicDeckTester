@@ -4160,6 +4160,9 @@ public:
     bool PlanListAdmitReadsLazyViews(const GameState&) const override { return true; }   // ElvesScalingAdmit: CopyPlanView
     // MTG_ELVES_TAP_ORDER (default ON, =0 hatch): what a payment preserves -- attackers on a sink turn; see the .cpp.
     int ManaSourceRank(const GameState& s, const CardDefinition& def) const override;
+    // MTG_ELVES_SINK_LAST (DEFAULT OFF; cast order is the USER's): a kicked multikicker / squad cast goes after every
+    // fixed-cost creature, so the Elves that grow a scaled dork enter before the dork taps for the sink. See the .cpp.
+    int CastOrderActionRank(const GameState& s, const Action& a, int rank) const override;
     // The USER's cleanup-discard buckets (2026-11-27: "a discard policy that just buckets mana and threats", amended:
     // "feel free to add more mana as long as we have 1-2 scaling threats"): DEAD first; with a scaling threat (a mana
     // sink) in hand keep the best 2 sinks and favour MANA over every other threat; with none keep up to 3 threats
@@ -4248,6 +4251,10 @@ public:
     // is a rank-1 threat (it grows), not a plain body; every other card keeps the shared reading.
     // MTG_WWELVES_DISCARD_DRAFT (default ON; =0 -> decks/Elves' reading, the A/B arm).
     int DiscardThreatValue(const CardDefinition& d) const override;
+    // MTG_WWELVES_FEEDER_CHEAP_FIRST (DEFAULT OFF; cast order is the USER's): the fixed-cost casts that grow a live scaled
+    // dork go cheapest first (stable), so they land on the non-dork mana before the dork taps. List-specific (the .cpp
+    // says why it is not in the shared base).
+    void ArrangeCastOrder(const GameState& s, const std::vector<Action>& actions, std::vector<int>& order) const override;
     // Wellwisher's "{T}: You gain 1 life for each Elf on the battlefield" is FOLDED out of the autonomous menu (a
     // SOUND dominance fold for this pool; the argument is at the .cpp). MTG_WWELVES_WELLWISHER_FOLD (default ON; =0
     // restores it). Human play keeps it (CollectActions skips the restriction under HumanPlayActive).

@@ -168,6 +168,11 @@ firebreathe; the one oracle advisory is Reclamation Sage's (already disclosed). 
 2. The inherited Elves policies as this list's default: the scaling-sink rule + hold-back band, MTG_ELVES_TAP_ORDER, and
    the discard buckets with the DRAFT per-card classification above (Pelt Collector rank 1; Wellwisher rank 0 --
    raise it if the lifegain should be kept).
+3. CAST ORDER (5e, Stage 5): two proposed rules, both shipped DEFAULT OFF -- `MTG_ELVES_SINK_LAST` (shared base: the
+   kicked Warcaller / Brigade after every creature) and `MTG_WWELVES_FEEDER_CHEAP_FIRST` (this list: the Elves that grow
+   a live Priest / Archdruid cheapest first). Recommendation: both ON for this list (21 std + 17 2HG faster in 4,500
+   held-out games, 0 slower), sink-last ON for decks/Elves (12 faster / 1 slower, which recovers at d8 b0). Numbers in
+   "5e -- the 11 oracle-faster games" below.
 
 Landing note (status, not a question): the gap fix moves decks/Elves' 2HG play (2 of 600 held-out games a turn faster,
 none slower), so Elves' 2HG GT rows move with it; WW itself is not in the suite yet.
@@ -295,7 +300,7 @@ re-run at the suggested --blocks 121 (~480k games for a lever bounded below 0.00
   dropped variant folded into its twin) and moves Elves too: NOT built here (scope: Elves must stay byte-identical
   unless general), recorded as the next 5f lever to size. Not a correctness defect -- what is executed is right.
 
-### 5e oracle diff (IN PROGRESS -- handed off; same seeds as batch A, d5 b20, per game vs base)
+### 5e oracle diff (same seeds as batch A, d5 b20, per game vs base)
 
 | oracle (env) | fmt | games | oracle faster / slower | net | units/game base -> oracle |
 |---|---|---|---|---|---|
@@ -306,7 +311,70 @@ re-run at the suggested --blocks 121 (~480k games for a lever bounded below 0.00
 
 The SAME games are a turn faster under BOTH oracles: std gi 261, 263, 397, 545 (5 -> 4; 199 under search-order only);
 2HG gi 1, 36, 65, 82, 125, 316 (5 -> 4). So the shipped cast ORDER misses a line the full permutation finds -- a 5e
-ordering gap (UNPRUNED's other gates add nothing beyond it and cost 2.7x). Next (owed): run those 11 games with the
-DEFAULT order at d8 b0 (does the order delete the line, or is it budget?), MTG_FD_ORACLE on them (coverage gap vs true
-mismatch), read the orderings (MTG_ORDER_TRACE), derive the rule; then 5g (`scripts/mine_heuristics.sh`, start GAMES=300).
+ordering gap (UNPRUNED's other gates add nothing beyond it and cost 2.7x).
 Oracle-slower games (std 66, 98; 2HG 91, 256 under search-order) are the oracle's own budget dilution (skill step 4).
+
+### 5e -- the 11 oracle-faster games: classification, the rule, two proposed levers (2026-12-06, stage5b)
+
+Scratch `build/scratch/wwelves/s5b/` (manifests + .out/.err + per-game traces, `logs/wwelves/s5b/README.txt`).
+
+**Classification.** Default engine at d8 b0 (unlimited): 10 of the 11 stay a turn slow (only 2HG gi 82 recovers, T4)
+-- the shipped order makes the lines UNFINDABLE, not merely under-budgeted. `MTG_FULL_DEPTH=1 MTG_FD_ORACLE=1` at d5 b20:
+no `[fd-diverge]` in any of the 11 (digests equal the default run) -> a COVERAGE gap (the search predicts and realises
+the slower turn; it never reaches the faster line), not a rollout/executor mismatch.
+
+**What the oracle lines do (traces, default vs MTG_SEARCH_ORDER).** Every faster line plays the scaled dork (Priest of
+Titania / Elvish Archdruid) early, then on the big turn casts the fixed-cost Elves FIRST (on lands / flat dorks) and
+taps the scaled dork only after they are out; a kicked Joraga Warcaller goes LAST, sized off the grown dork. E.g. std
+263 T4: Clancaller ({G}{G}, two Forests) -> Priest taps for 5 -> Warcaller kicked x2 = lethal; the default casts the
+same set in HAND order (the Warcaller was drawn earlier), its payment taps Priest at 4, Clancaller is unpayable.
+Root cause: GenericProvider's dork-growth tier (CastOrderRank 9) ranks EVERY Elf alike when a scaled dork is live, so
+the stable sort leaves plan (= hand) order; the enumerator's growth credit prices the subset as payable, so the line is
+offered, realised short in BOTH worlds, and scored as the slower turn at any budget.
+
+**The rule, as two levers (both DEFAULT OFF -- cast order is the USER's; nothing adopted):**
+1. `MTG_ELVES_SINK_LAST` (ElvesBaseProvider::CastOrderActionRank, SHARED with decks/Elves): a kicked multikicker /
+   squad cast (K > 0, the scaling sink) ranks 11, after every creature tier. An unkicked Warcaller keeps its tier.
+2. `MTG_WWELVES_FEEDER_CHEAP_FIRST` (WellwisherElvesProvider::ArrangeCastOrder, LIST-SPECIFIC): the fixed-cost casts
+   that feed a live scaled dork go cheapest first (stable), the ScaledLandGrowerOrder rule for scaled dorks.
+
+The 11 games (d5 b20 and d8 b0 identical): sink-last recovers 6 (std 261 397 545; 2HG 1 82 125), cheap-first 2 (2HG
+65 316), both 9 (+ std 263, which needs both). Not recovered by either: std 199 and 2HG 36 -- both oracle lines run
+through Wirewood Lodge re-tapping the grown Priest mid-sequence (the Lodge-burst sequencing, the same Lodge the 5f
+dropped-activation finding is about); left to the search, no rule proposed.
+
+**Held-out with/without A/B** (fresh seeds std 9411001 / 2HG 9412001, d5 b20, paired per game; `AB*.err`):
+
+| arm vs OFF | fmt | games | avg OFF -> arm | faster / slower | units arm vs OFF |
+|---|---|---|---|---|---|
+| both | std | 3000 | 4.6247 -> 4.6177 (-0.0070) | 21 / 0 | +0.3% |
+| both | 2HG | 1500 | 5.0153 -> 5.0040 (-0.0113) | 17 / 0 | +0.1% |
+| sink-last only | std | 3000 | -> 4.6230 | 5 / 0 | -0.3% |
+| sink-last only | 2HG | 1500 | -> 5.0127 | 4 / 0 | -0.0% |
+| cheap-first only | std | 3000 | -> 4.6193 | 16 / 0 | +0.3% |
+| cheap-first only | 2HG | 1500 | -> 5.0067 | 13 / 0 | +0.2% |
+
+No slower game in any arm, so there is no d8 b0 recovery owed on this list. The two levers are complementary (5+16 = 21
+std, 4+13 = 17 2HG: no overlap).
+
+**decks/Elves** (the shared lever must be measured there too; Elves at ITS play setting, value_play d6 from its
+profile; 2000 std / 1000 2HG on the same fresh seeds):
+* Both rules in the shared base (the first build): std 17 faster / 3 slower (net -14), 2HG 13 / 4 (net -9), units -3%.
+  But 5 of the 7 slower games stay slower at d8 b0 (std 60, 1287; 2HG 287, 666, 879) -- the cheap-first rule DELETES
+  lines there: every one recovers with sink-last alone. Mechanisms read off the traces: Concordant Crossroads (std 60:
+  every Elf cast taps the same turn, so a Priest cast mid-line is a new scaled source and its slot sets its yield) and
+  Leaf-Crowned Visionary (std 1287: an Elf-CAST watcher that must precede the Elves it draws off). Neither card is in
+  this list, so cheap-first was moved into WellwisherElvesProvider with its pool premise written down (no haste source,
+  no cast watcher, no enter-counter dork); a first carve-out (keep hasted dorks in place) changed nothing and was dropped.
+* Sink-last alone on Elves: std 2000 3 faster / 0 slower (4.2090 -> 4.2075), 2HG 1000 9 faster / 1 slower (4.5270 ->
+  4.5190); the slower game (2HG 9412001+752, T4 -> T5) RECOVERS at d8 b0 with sink-last on (T4). Units +0.1% std,
+  -1.6% 2HG.
+* decks/Elves byte-identity with both levers at their default (OFF): the Stage 2 identity manifest's four digests
+  (std play / 2HG play / d3 / d0) all equal acacb890084a8e24 / 063e9738b94a570b / c46e1ab5aa398ae5 / 20d896ebed1629c9.
+  Wellwisher Elves default play is the OFF arm above (unchanged).
+
+**Recommendation for the USER (cast order is yours):** turn on BOTH for Wellwisher Elves (21 + 17 games a turn faster
+in 4,500, zero slower, ~cost-neutral), and sink-last for decks/Elves (12 faster / 1 slower that recovers at d8 b0).
+Neither is adopted; both ship default OFF. Not built: a unit test for either lever (they are A/B levers pending the
+USER); the Lodge-burst residual (std 199, 2HG 36).
+
