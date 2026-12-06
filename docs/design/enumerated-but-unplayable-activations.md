@@ -135,10 +135,11 @@ on the pre-fix binary with exactly the two sweep rows) and `wwelves_lodge_burst_
 (the same board with one Forest up: the untap and both Wave rows stay offered, identical to the
 pre-fix menu).
 
-**Autonomous play:** it moves, because the pool is shared. The restricted fix's held-out identity A/B
-(one binary, `MTG_UNTAP_BURST_SEED` on vs `=0`; Wellwisher Elves / Elves d3 b10 seed 5005 x100 and
-play-setting seed 4004 x150, Selesnya Lifegain play-setting x100) is recorded in the handoff
-`logs/wwelves/sweepfix-handoff.md`. Stompy Surprise holds no Lodge and is byte-identical by construction.
+**Autonomous play:** it moves, but barely. One binary was run with `MTG_UNTAP_BURST_SEED` on and with
+`=0`: Wellwisher Elves and Elves d3 b10 (seed 5005, 100 games each), the same two decks at their play setting
+(seed 4004, 150 games each), and Selesnya Lifegain at its play setting (seed 4004, 100 games). Of those 600 games,
+1 changed its per-game play (Elves, play setting). **None changed its win turn**, and every job's average is
+identical. Search work moved about 1%. Stompy Surprise holds no Lodge and is byte-identical by construction.
 
 ### Method lesson (this is the part worth keeping)
 
