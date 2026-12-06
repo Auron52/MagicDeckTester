@@ -277,3 +277,36 @@ re-run. Reading: the stored-value failure mode cannot bite where the lever essen
 rollouts reach a win inside the horizon; the tie-break moved 1 game in 25,600. Default ON kept (it costs nothing). Not
 re-run at the suggested --blocks 121 (~480k games for a lever bounded below 0.0001 t/game). Output:
 `logs/wwelves/s5/leaf_tiebreak.txt`, `logs/leaf_tiebreak/wwelves_s5.out`.
+
+### 5f runtime -- where the cost is (per-decision census, `scripts/turn_census_run.sh`, d5 b20, 20,480 games / 105,409 decisions, seeds 910000..930479; `logs/wwelves/s5/census_d5/`)
+
+* Cost after the Wellwisher fold: ~13.3k units / 0.70 s CPU per std game, ~34.7k / 2.1 s per 2HG game at d5 b20 (Elves
+  ships ~1.6k units / 0.09 s per std game at its play setting). The fold above was this stage's big cut (-28% / -30%).
+* Units by site: la_cand 38%, fs_pre 25%, rollout_step 11%, greedy_fallback 8%, bp waves 12%, enum_charge 5.5%.
+  Concentration is mild (slowest 10% of decisions = 43.5% of units; max/median 52x); continuation-memo hit rate holds
+  on the tail (0.734 median vs 0.738 slowest decile); 1.6% of decisions exceed their budget, none > 5x. 53% of units
+  are ladder warm-up (iterative deepening, superseded) -- an engine-wide shape property, not this deck's.
+* FINDING -- silently dropped trailing activations: act_fired 11.49M vs drops 21.88M (tapped 9.71M, noTap 9.41M,
+  unpaid 2.76M; median 0.35 of fired). By card (MTG_ACT_DROP_AUDIT=2, 10 games): Wirewood Lodge 9,664 of 10,013
+  (tapped 6,298 -- the plan's casts paid with the Lodge's {C}, so its "{G},{T}: untap target Elf" can no longer fire;
+  noTap 2,717; unpaid 649), Elvish Clancaller 317 unpaid, Allosaurus Shepherd 32 unpaid. Each dropped variant plays
+  as its no-activation twin, i.e. a duplicate the search scores again. Wirewood Lodge is shared with decks/Elves, so
+  the remedy is engine-level (the untap enumerated only where the payment can leave the Lodge untapped, or the
+  dropped variant folded into its twin) and moves Elves too: NOT built here (scope: Elves must stay byte-identical
+  unless general), recorded as the next 5f lever to size. Not a correctness defect -- what is executed is right.
+
+### 5e oracle diff (IN PROGRESS -- handed off; same seeds as batch A, d5 b20, per game vs base)
+
+| oracle (env) | fmt | games | oracle faster / slower | net | units/game base -> oracle |
+|---|---|---|---|---|---|
+| MTG_UNPRUNED=1 | std | 600 | 4 / 5 | +1 | 13.3k -> 36.1k (2.7x) |
+| MTG_UNPRUNED=1 | 2HG | 400 | 6 / 7 | +1 | 34.7k -> 77.9k (2.2x) |
+| MTG_SEARCH_ORDER=1 | std | 600 | 5 / 2 | -3 | 13.3k -> 22.4k (1.7x) |
+| MTG_SEARCH_ORDER=1 | 2HG | 400 | 6 / 2 | -4 | 34.7k -> 53.2k (1.5x) |
+
+The SAME games are a turn faster under BOTH oracles: std gi 261, 263, 397, 545 (5 -> 4; 199 under search-order only);
+2HG gi 1, 36, 65, 82, 125, 316 (5 -> 4). So the shipped cast ORDER misses a line the full permutation finds -- a 5e
+ordering gap (UNPRUNED's other gates add nothing beyond it and cost 2.7x). Next (owed): run those 11 games with the
+DEFAULT order at d8 b0 (does the order delete the line, or is it budget?), MTG_FD_ORACLE on them (coverage gap vs true
+mismatch), read the orderings (MTG_ORDER_TRACE), derive the rule; then 5g (`scripts/mine_heuristics.sh`, start GAMES=300).
+Oracle-slower games (std 66, 98; 2HG 91, 256 under search-order) are the oracle's own budget dilution (skill step 4).
