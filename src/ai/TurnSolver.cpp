@@ -74146,6 +74146,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
 {
     static const bool s_enabled = !EnvOn("MTG_NO_BATCH_PAY");
     static const bool s_oracle_batch_float = EnvOn("MTG_ORACLE_BATCH_FLOAT", true); // DEFAULT ON; =0 disables
+    static const bool s_oracle_wf_storage_batch = EnvOn("MTG_ORACLE_WF_STORAGE_BATCH_FLOAT", true);
     if (!s_enabled) { return false; }
     // An ENGINE step (the rollback census) makes the joint prepay as an unhooked apply does: the hook
     // stands down for the span, and a declined prepay decided nothing, so it hands its step back.
@@ -74159,7 +74160,15 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
             span.End(true, /*made=*/ok || t_prepay_partial_made);
             return ok;
         }
-        if (!s_oracle_batch_float || !state.dmg_events_armed) { return false; }
+        // Worldfire's charged Bazaar can be tapped by the engine's joint
+        // prepay before an individual spell asks for mana. The ordinary
+        // oracle route skips that prepay, then taps the Bazaar inside a
+        // scripted payment, where PlanExact returns an unspent counter.
+        // Offer the batch's pre-tap timing on this board as well.
+        const bool wf_storage_batch = s_oracle_wf_storage_batch
+            && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
+            && !StorageChargedBefore(state.battlefield, state.active_player_index).empty();
+        if (!s_oracle_batch_float || (!state.dmg_events_armed && !wf_storage_batch)) { return false; }
     }
     // This line chose to crack an on-demand land at the first bill. A joint prepay would
     // tap the Lake for one before that bill exists and bypass the searched payer choice.
@@ -74938,11 +74947,13 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
     // Manabarbs and pain-land triggers fire. Offer that legal tap choice to the oracle at the
     // actual batch site; the ordered casts then spend the resulting float one at a time.
     // Audit-only trial; it leaves the engine's own joint solve and play untouched.
-    if (s_oracle_batch_float && state.dmg_events_armed && manaoracle::t_hook != nullptr
-        && &state == manaoracle::t_hook->target)
+    if (s_oracle_batch_float && manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target
+        && (state.dmg_events_armed || (s_oracle_wf_storage_batch
+            && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
+            && !StorageChargedBefore(state.battlefield, state.active_player_index).empty())))
     {
         manaoracle::ScriptedBatchPrepay(state, combined, all_creatures);
-        dmgev::FlushDamageEvents(state);
+        if (state.dmg_events_armed) { dmgev::FlushDamageEvents(state); }
         return false;
     }
 
