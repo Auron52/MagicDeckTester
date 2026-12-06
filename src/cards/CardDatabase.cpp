@@ -521,6 +521,8 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
                 "combat_damage_puts_subtype_from_hand", "attack_pump_power_per_other_matching",
                 "attack_self_pump_per_other_subtype", "attack_self_pump_power", "attack_self_pump_tough",
                 "subtypes_affected", "power_bonus", "tough_bonus", "lord_excludes_self", "echo_cost",
+                // Protection from colours (duel R2-4): a static targeting restriction, nothing in a main phase.
+                "protection_from_colors", "protection_from_colored_spells",
             };
             static const char* const kOutletManaParams[] = {
                 "sac_creature_outlet", "sac_creature_requires_subtype", "sac_outlet_add_mana_color",
