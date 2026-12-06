@@ -11,6 +11,11 @@ configs. Only `mtg-regression-test` was built (**12s**), not the full
 `build/scratch/wf-bazaar-blue-both.out`. The build volume stayed near
 **323 GiB free** through the PGO rebuild, three 5,000-game oracle
 batches, and this gate; host free space was about **405 GiB** afterward.
+Queue-head Release smoke passed **275/275** jobs and **703/703**
+scenarios with zero changed configs in **7m09s** game batch and
+**7m23s** tier wall. The Release build was limited to `mtg`,
+`mtg-analyze`, and `mtg-regression-test`. Log:
+`build/scratch/wf-bazaar-blue-queue-smoke.out`.
 
 ## Latest pooled measurement, 2026-12-06
 

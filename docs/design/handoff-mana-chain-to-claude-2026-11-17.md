@@ -21,8 +21,12 @@ gap, and zero changed configs. Game batch wall was **19m43s**, tier wall
 **20m50s**; the only unit target was `mtg-regression-test` (**12s**).
 Log: `build/scratch/wf-bazaar-blue-both.out`. Ground-truth logs were
 **1607 consistent**, none stale or missing; the all-worktree reference
-safety scan passed **329** checkouts. Queue-head rebase, target-limited
-Release build and standalone smoke remain before landing.
+safety scan passed **329** checkouts. Queue-head fetch found no new
+shared commits and the rebase was a no-op. The target-limited Release
+build passed without building `mtg-test`; standalone Release smoke
+passed **275/275** jobs and **703/703** scenarios with zero changed
+configs. Its game batch took **7m09s**, tier wall **7m23s**. Log:
+`build/scratch/wf-bazaar-blue-queue-smoke.out`. Queue landing remains.
 
 **Fresh Worldfire after double Personal Tutor Bloom-blue landing (2026-12-06):**
 Shared source `3d3294c0d` (`72a2b6555ba1c0e93b399645d043b2a120c6766e`)
