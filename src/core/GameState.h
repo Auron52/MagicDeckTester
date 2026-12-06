@@ -742,6 +742,16 @@ struct GameState
     std::uint8_t             ctrl_val_tier[6]             = {};
     std::int32_t             ctrl_val_num[6]              = {};
     std::int32_t             ctrl_zt_src[2]               = {};
+    // DUEL E8 (src/duel/DuelChannel.h): "exile from the top until total mana value N" (Tasha's Hideous Laughter)
+    // resolved against a DUEL PROJECTION library (a determinised copy of the other side's hidden cards). The duel
+    // driver's Diff turns each run into an until-N message, so the OWNER applies it to its REAL library top at the real
+    // resolution, while every search keeps acting on the determinised copy (non-clairvoyance). Written only when the
+    // library top is a projection card (number >= kDuelProjectionBase), so 0 in every goldfish/control game; reset by
+    // the duel Project. Not folded into dominance: it records history the duel driver reads off the REAL state only,
+    // and physically equal states stay equivalent. Lives in the 4-byte hole before extra_turn_order (size unchanged).
+    std::uint8_t             duel_until_mv_runs           = 0;   // runs resolved against the projection
+    std::uint8_t             duel_until_mv_threshold      = 0;   // their N (one card carries the param: Tasha, 20)
+    std::uint16_t            duel_until_mv_cards          = 0;   // projection cards those runs exiled
     // Extra turns are taken in reverse creation order (CR 500.7). Zero names our player;
     // one names the passive opponent. Keep the old own-turn count for the existing search
     // gates and for scenario states that install pending_extra_turns directly.

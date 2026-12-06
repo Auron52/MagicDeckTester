@@ -79,10 +79,14 @@ enum class Blocks : std::uint8_t { Searched, Rule, None };
 //   * a safety net in Project: an owner's card linked to a projection source that is absent from the new view
 //     returns then (the exiler's state lost track of it; see ReturnUnlinked).
 // MILL / EXILE-TOP (E8): `amount` cards of the projected library went to the graveyard / to exile in the active side's
-// state; the owner mills / exiles that many from the TOP of its real library. The count is exact for a fixed-count
-// effect; for Tasha's Hideous Laughter ("until their total mana value is 20 or more") it is the count the
-// determinised library gave (an approximation: the same distribution, not the owner's real top cards).
-enum class MsgKind : std::uint8_t { Life, Poison, Destroy, Exile, Bounce, Tap, Gift, Return, Mill, ExileTop };
+// state; the owner mills / exiles that many from the TOP of its real library (a fixed-count effect: the count is
+// exact). EXILE-UNTIL-MV: one Tasha's Hideous Laughter run ("until their total mana value is `amount` or more"): the
+// owner repeats it on its REAL top cards, so the real resolution acts on the real library while the active side's
+// own state (and every search in it) only ever saw the determinised copy (GameState::duel_until_mv_runs).
+// EXILE-NAME: Surgical Extraction's search exiled a projected library card that was not on top: the owner exiles
+// every card of that `name` from its real library and hand (CR 701.19: the search finds what the real zones hold).
+enum class MsgKind : std::uint8_t { Life, Poison, Destroy, Exile, Bounce, Tap, Gift, Return, Mill, ExileTop,
+                                    ExileUntilMv, ExileName };
 struct Msg
 {
     MsgKind kind = MsgKind::Life;

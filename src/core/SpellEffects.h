@@ -667,12 +667,25 @@ inline int ResolveOpponentLibrarySpell(GameState& state, int mill_count, int exi
     {
         int total_mv = 0;
         Player& opp = state.players[1];
+        // Duel E8: against a projection library the count is the determinised copy's; record the run so the owner
+        // repeats it on its REAL top cards (GameState::duel_until_mv_runs). Never true outside a duel.
+        const bool duel_projection = !opp.library.empty()
+            && opp.library.front().m_number >= GameState::kDuelProjectionBase;
+        int exiled = 0;
         while (total_mv < exile_until_mv && !opp.library.empty())
         {
             const Card& top = opp.library.front();
             const CardDefinition* def = CardDatabase::Instance().LookupCached(top);
             total_mv += def != nullptr ? def->card.m_mana_cost.ManaValue() : top.m_mana_cost.ManaValue();
-            removed += opponentdeck::TakeFromTop(state, 1);
+            const int took = opponentdeck::TakeFromTop(state, 1);
+            removed += took;
+            exiled += took;
+        }
+        if (duel_projection)
+        {
+            ++state.duel_until_mv_runs;
+            state.duel_until_mv_threshold = static_cast<std::uint8_t>(std::min(exile_until_mv, 255));
+            state.duel_until_mv_cards = static_cast<std::uint16_t>(state.duel_until_mv_cards + exiled);
         }
     }
     return removed;

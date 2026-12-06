@@ -70,6 +70,8 @@ const char* MsgKindName(MsgKind k)
     case MsgKind::Return:  return "return";
     case MsgKind::Mill:    return "mill";
     case MsgKind::ExileTop: return "exile-top";
+    case MsgKind::ExileUntilMv: return "exile-until-mv";
+    case MsgKind::ExileName: return "exile-name";
     }
     return "?";
 }
@@ -220,6 +222,9 @@ Given Project(GameState& s, const PublicView& v)
     // E8: the other side's library (empty unless the view carries one): the deck-out gate is live with it.
     s.players[1].library = Library{};
     s.opponent_decked = false;
+    s.duel_until_mv_runs = 0;
+    s.duel_until_mv_threshold = 0;
+    s.duel_until_mv_cards = 0;
     if (v.has_library)
     {
         for (const Card& c : v.library) { s.players[1].library.push_back(c); g.library.push_back(c.m_number); }
@@ -278,14 +283,43 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
     // E8: the projected library cards that left it (a notional draw into its hand is not carried: the owner draws for
     // real in its own turn).
     {
+        // A card removed from BELOW a card still in the library was not taken from the top: Surgical Extraction's
+        // search (by name). Its name is carried, and every exiled card of that name is the search's, not a top count.
+        int first_left = static_cast<int>(g.library.size());
+        auto in_library = [&](int num)
+        {
+            for (std::size_t k = 0; k < opp.library.size(); ++k) { if (opp.library.RawAt(k).m_number == num) { return true; } }
+            return false;
+        };
+        for (int i = 0; i < static_cast<int>(g.library.size()); ++i)
+        { if (in_library(g.library[static_cast<std::size_t>(i)])) { first_left = i; break; } }
+        auto card_of = [&](int num) -> const Card*
+        {
+            for (const Card& c : s.exile) { if (c.m_number == num) { return &c; } }
+            return nullptr;
+        };
+        std::vector<std::string> names;
+        for (int i = first_left + 1; i < static_cast<int>(g.library.size()); ++i)
+        {
+            const Card* c = card_of(g.library[static_cast<std::size_t>(i)]);
+            if (c != nullptr && std::find(names.begin(), names.end(), c->m_name.str()) == names.end())
+            { names.push_back(c->m_name.str()); }
+        }
         int milled = 0, exiled = 0;
         for (const int num : g.library)
         {
-            if (InZone(opp.graveyard, num)) { ++milled; }
-            else if (InZone(s.exile, num)) { ++exiled; }
+            if (InZone(opp.graveyard, num)) { ++milled; continue; }
+            const Card* c = card_of(num);
+            if (c == nullptr) { continue; }
+            if (std::find(names.begin(), names.end(), c->m_name.str()) == names.end()) { ++exiled; }
         }
+        // Tasha's runs: their cards are not a top count either; the owner repeats each run on its real library.
+        exiled = std::max(0, exiled - static_cast<int>(s.duel_until_mv_cards));
         if (milled > 0) { out.push_back(Msg{ MsgKind::Mill, 0, milled, "" }); }
         if (exiled > 0) { out.push_back(Msg{ MsgKind::ExileTop, 0, exiled, "" }); }
+        for (int r = 0; r < s.duel_until_mv_runs; ++r)
+        { out.push_back(Msg{ MsgKind::ExileUntilMv, 0, static_cast<int>(s.duel_until_mv_threshold), "" }); }
+        for (const std::string& n : names) { out.push_back(Msg{ MsgKind::ExileName, 0, 0, n }); }
     }
     // Where a projection that is no longer on our battlefield went.
     auto where = [&](int num)
@@ -403,6 +437,39 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
             for (; applied < m.amount && !p.library.empty(); ++applied) { s.exile.push_back(p.library.DrawTop()); }
             break;
         }
+        case MsgKind::ExileUntilMv:
+        {
+            // E8: the real resolution of the run, on the owner's REAL top cards (the active side counted it on a
+            // determinised copy). Same loop as ResolveOpponentLibrarySpell.
+            Player& p = s.players[static_cast<std::size_t>(s.active_player_index)];
+            int total_mv = 0;
+            while (total_mv < m.amount && !p.library.empty())
+            {
+                Card top = p.library.DrawTop();
+                const CardDefinition* def = CardDatabase::Instance().LookupCached(top);
+                total_mv += def != nullptr ? def->card.m_mana_cost.ManaValue() : top.m_mana_cost.ManaValue();
+                s.exile.push_back(std::move(top));
+                ++applied;
+            }
+            break;
+        }
+        case MsgKind::ExileName:
+        {
+            // E8: Surgical Extraction's search of the owner's real library and hand for the named card.
+            Player& p = s.players[static_cast<std::size_t>(s.active_player_index)];
+            for (auto it = p.library.begin(); it != p.library.end();)
+            {
+                if (it->m_name.str() == m.name) { s.exile.push_back(*it); it = p.library.erase(it); ++applied; }
+                else { ++it; }
+            }
+            for (std::size_t i = 0; i < p.hand.size();)
+            {
+                if (p.hand[i].m_name.str() == m.name)
+                { s.exile.push_back(p.hand[i]); p.hand.erase(p.hand.begin() + static_cast<std::ptrdiff_t>(i)); ++applied; }
+                else { ++i; }
+            }
+            break;
+        }
         case MsgKind::Return:
         {
             // E10: the exiler's source left in the exiler's state; our card linked to it comes back as a new object.
@@ -436,7 +503,7 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
             log->push_back(std::string(MsgKindName(m.kind)) + (m.number && m.kind != MsgKind::Gift ? " #" + std::to_string(m.number) : "")
                            + (name.empty() ? "" : " " + name)
                            + (m.kind == MsgKind::Life || m.kind == MsgKind::Poison || m.kind == MsgKind::Mill
-                              || m.kind == MsgKind::ExileTop ? " " + std::to_string(m.amount) : "")
+                              || m.kind == MsgKind::ExileTop || m.kind == MsgKind::ExileUntilMv ? " " + std::to_string(m.amount) : "")
                            + (m.link != 0 ? " (until #" + std::to_string(m.link) + " leaves)" : "")
                            + (applied > 0 ? "" : " (no effect)"));
         }
