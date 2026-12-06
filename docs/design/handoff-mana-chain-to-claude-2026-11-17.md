@@ -1,9 +1,9 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
 **Worldfire Halberdier order candidate (2026-12-05):**
-Commit `d76f1723c` (source tree
-`c902cec0a7899d24398c8fb072bfdb84abced928`) is rebased onto the
-landed Vents/Bloom source. Its independent default-on
+Commit `df977a325` (source tree
+`c902cec0a7899d24398c8fb072bfdb84abced928`) is rebased over the
+landed Vents/Bloom and Beasts source. Its independent default-on
 `MTG_WF_PONDER_BEFORE_BRAINSTORM_HALBERDIER_ORDER` sibling preserves
 Ponder before Brainstorm before suspending Keldon Halberdier on a ready
 Needle/Bloom board with two Seething Songs. Source-matched PGO+LTO
@@ -31,10 +31,14 @@ wall: smoke **275/275**, scenarios **700/700**, reference replay
 changed configs or play digests. Its unit stage built only
 `mtg-regression-test` and took **11s**. The GT check found **1,607
 consistent** logs. The all-worktree reference safety scan passed
-**347** checkouts. This branch is queued behind `wip/beasts-land`; it
-must rebase and rerun queue-head Release smoke when its ticket reaches
-the head. Logs:
+**347** checkouts. At queue head, the three commits rebased cleanly over
+Beasts and retained the same `src/` tree. Target-limited Release `mtg`
+and `mtg-analyze` built, the GT check found **1,607** consistent logs,
+and standalone Release smoke passed **275/275** jobs and **700/700**
+scenarios with zero changed games (**8m03s** batch, **8m17s** tier wall).
+The post-rebase reference safety scan passed **347** checkouts. Logs:
 `build/scratch/wf-halberdier-{both,both-repeat,merfolk-regression,reference-scan}.out`.
+Queue-head logs: `build/scratch/wf-halberdier-queue-head-{release-build,smoke,gtcheck,reference-scan}.out`.
 The next official Worldfire block is **266000–270999**. A separate
 scripted-storage oracle candidate remains isolated on
 `wip/wf-ponder-mistrise-feat-payment`: it clears **393→0** fitted gaps

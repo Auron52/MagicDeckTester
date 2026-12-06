@@ -171,6 +171,17 @@ checkouts and passed in **12m08s** (log creation to last write), outside
 the pooled regression tier. Log:
 `build/scratch/wf-halberdier-reference-scan.out`.
 
+At the Halberdier queue head, a clean three-commit rebase over the
+Beasts landing left the engine source tree unchanged. The target-limited
+Release `mtg` and `mtg-analyze` build passed; it recompiled
+`TurnSolver.cpp` after checkout. Standalone Release smoke then passed
+**275/275** jobs and **700/700** scenarios in **8m03s** game batch
+wall and **8m17s** tier wall, with zero changed games. The post-rebase
+reference safety scan ran concurrently, so this smoke wall includes
+that filesystem activity. The scan passed **347** checkouts in **14m55s**
+from log creation to last write. Logs:
+`build/scratch/wf-halberdier-queue-head-{release-build,smoke,reference-scan}.out`.
+
 ## Historical slow-machine comparison
 
 `CLAUDE.md` records a 2026-11-20 lease on the 12-thread, roughly 11 GiB
