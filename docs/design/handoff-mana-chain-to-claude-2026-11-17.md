@@ -1,7 +1,20 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
-**Worldfire Halberdier tutor oracle-gap candidate (2026-12-06):**
-Local source commit `7afd12a3d` adds a default-on oracle payment sibling
+**Fresh Worldfire after Halberdier tutor oracle landing (2026-12-06):**
+Shared source `caaa58c8b` (`672afe428f4e3a90fa15fda4b96ae8878738241d`)
+ran the next official PGO mana-clean games **306000–310999**. It found
+**47** counted issues: **37 APPLY-DROP** and **10 APPLY-DROP-ORDER**;
+zero oracle gaps, caps, or counted unmodeled flags. Oracle-on/off
+shipped play was byte-identical. Report:
+`logs/mana_clean/codex-worldfire-post-halberdier-tutor-20261206/report.md`;
+ledger: `test/mana_clean.json`. This is a fresh block, so 47 is not an
+A/B comparison with the preceding fitted 81-issue block. The next
+official block is **311000–315999**. Seed `30306290` T5 repeats a
+Flooded Strand / Ponder / Seething Song payment miss twice on a two
+Skerry + Lotus Bloom board; its exact repro is in the report.
+
+**Worldfire Halberdier tutor oracle-gap landing (2026-12-06):**
+Shared source commit `7afd12a3d` adds a default-on oracle payment sibling
 (`MTG_ORACLE_WF_HALBERDIER_TUTOR_STORAGE_KEEP=0` disables it) for the
 Ponder > Keldon Halberdier > Mystical Tutor > Personal Tutor plan. The
 engine kept one red floating after the ordinary Halberdier payment;
@@ -30,9 +43,8 @@ build (`mtg`, `mtg-analyze`, `mtg-regression-test`) passed without
 building `mtg-test`. Standalone Release smoke passed **275/275** jobs
 and **703/703** scenarios with no changed configs; game batch wall was
 **7m37s**, tier wall **7m51s**. Log:
-`build/scratch/wf-halberdier-tutor-queue-smoke.out`. Next: queue-land
-this validated batch, then run the next official fresh Worldfire block
-**306000–310999**.
+`build/scratch/wf-halberdier-tutor-queue-smoke.out`. The validated
+batch landed on the shared branch as `caaa58c8b`.
 
 **Fresh Worldfire after Bazaar Song landing (2026-12-06):**
 Shared source `7de3bfd0e` (`526915d4fea36cbf321852fdac8f346bb5f83761`)

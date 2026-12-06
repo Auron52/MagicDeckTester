@@ -21812,6 +21812,48 @@
      "seed": 30301000,
      "src": "526915d4fea36cbf321852fdac8f346bb5f83761",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 37,
+      "APPLY-DROP-ORDER": 10,
+      "CONTINUATION-DIFFERS": 3593,
+      "DOMINATED-LAND": 9552,
+      "DROP-COVERED": 8910,
+      "HIDDEN-INFO": 2,
+      "PHANTOM": 147584
+     },
+     "commit": "caaa58c8bda2852fa07dd66645411bcbc1d222cd",
+     "date": "2026-12-06T15:44:50Z",
+     "decisions": 57040,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 306000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 47,
+     "life_breakpoints": [],
+     "ms_off": 4747453,
+     "ms_on": 6303763,
+     "report": "logs/mana_clean/codex-worldfire-post-halberdier-tutor-20261206/report.md",
+     "run": "codex-worldfire-post-halberdier-tutor-20261206",
+     "seed": 30306000,
+     "src": "672afe428f4e3a90fa15fda4b96ae8878738241d",
+     "verdict": "issues"
     }
    ]
   },
