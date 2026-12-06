@@ -527,6 +527,7 @@ shipped play), seeds 2002 (688 decisions) and 3003 (672 decisions), each stopped
 Verdict: nothing to encode; KeepManaProvider stays Generic.
 
 ## Stage 6 -- report (2026-12-04, parent; DRAFT until 5g seed 3003 lands; local branch keepmana-analysis, not pushed)
+**SUPERSEDED by "Stage 6 -- report (FINAL, 2026-12-06)" at the end of this ledger; kept as the 12-04 record.**
 1. **Cards implemented:** Horizon Stone, Awakening, Wilderness Reclamation, Omnath, Kruphix's retention re-used (phase
    A: cross-boundary retention + the bank fold, USER-ruled "bank just before any untaps"); Eye of Ugin (Eldrazi {2}
    reducer + {7},{T} tutor to hand), Kozilek (cast-trigger draw 4, annihilator 4), KeepManaProvider (Generic
@@ -822,3 +823,47 @@ Commits 2e7d82d27 (rows, all three tiers + `keepmana2hg` canary), 4e7e6ca18 (unb
   `build/scratch/kmadmit/TB_DONE`, report `tb.report`.
 - USER 2026-12-06: mulligan profile and value leaf ON HOLD (possibly another machine). Next: rebase onto the shared
   branch + push via the queue once 5c2 is in.
+
+## Stage 6 -- report (FINAL, 2026-12-06, parent)
+1. **Cards implemented:** Horizon Stone, Awakening, Wilderness Reclamation, Omnath (cross-boundary retention + the
+   USER-ruled bank fold "bank just before any untaps", Kruphix's retention re-used); Eye of Ugin (Eldrazi {2} reducer +
+   {7},{T} tutor), Kozilek (cast-trigger draw 4, annihilator 4). Re-coverage: missing [], every card full.
+2. **Provider (KeepManaProvider = Generic + Keep Mana hooks), all USER-ruled:** land searches = 1 option (Breeding Pool
+   for whatever can fetch it, Forest otherwise); Eye tutor = Emrakul, else Kozilek, else Ulamog; Ulamog cast-trigger
+   targets fixed (opponent permanents; forced own-side pick by the approved ranking); no second Ulamog cast while one
+   is ours; duplicate-legend fold; discard KEEP buckets with the USER's 12-05 amendment (the only discard path);
+   pre-combat Omnath green bank with the Simic Growth Chamber rule (held up when its {U} is needed later and the attack
+   is not lethal); **main-2 deferral B+U DEFAULT ON** (Eldrazi casts, Eye activations and untappers move to main 2 on
+   Omnath turns; `MTG_KEEPMANA_M2_DEFER_OMNATH`). Confirmation A/B (150 g/shape, fresh seeds): d3 6.0267 -> 5.9933,
+   d5 6.0933 -> 6.0267, 2HG 6.3333 -> 6.2800, units 0.95-0.98x, both slower games recover at d8 b0.
+   Deleted (USER rulings 12-05, "cheating the gate"): the v2 bottom-trial horizon + refute lever and the amended keep
+   rule `MTG_CURVE_EARLY_PLAY`; the main-2 variant A and the separate untapper lever.
+3. **Mulligan profile:** baseline defaults + static keep rule `curve_check two_drop`, 18 card scores. **No keep table and
+   no value leaf: USER HOLD 2026-12-06** (*"I will probably wait on the mulligan profile and value-leaf for now.
+   (possibly passing it off to another machine)"*). The deck is in the suite, so both generators' gate is open.
+4. **Avg win turn (suite GT, accepted 2026-12-06, no keep table):** smoke d3 5.8000, d5 5.9500, 2HG d5 6.2500, d0
+   7.4890; regression d3 6.0000, d5 6.0667 / 6.0167, 2HG d5 6.4667, d0 7.4230; overnight d3 5.7600, d5 5.9633 / 5.9500 /
+   6.0500 / 6.0533, d0 7.3990-7.4695. USER references (11 games, exact kept hands): human 7.455, search 6.364, 0/11
+   short. Clairvoyance share (60 paired d5 games): blind search +0.333 turns.
+5. **Cost / suite:** 1.99x Hinata (2HG d5 18,571 ms/game vs Hinata 9,312, same run; Stage 4-bis was 3.74x). Admitted
+   2026-12-06 (24 keys: smoke 4, regression 7, overnight 13 incl. unbudgeted backstops 30221 / 30201 / 30181);
+   `check_gt_logs` consistent; `suite_gate --require` ok. Overnight rows are the small ENTRY set (expand at keep-table
+   adoption).
+6. **Verification:** 5a 0 nonconv / 0 fd-diverge; 5b monotone; 5c losses are budget; 5c2 full size -- see the 5c2
+   result section (REDUCED sample: keep the tie-break, net -8/1200); 5d 16-game Claude-play sweep, 1 flag FIXED; 5e/5f
+   unpruned audit +0.007 at 1.31x units; 5g mining (2 seeds) nothing to encode; 5h viewer PASS (re-checked in the
+   admission tier run: 0 drift); 5i buckets implemented per the USER; fetch_hold_review crack-on-play; d0/leaf
+   evaluation: leaves not low quality. `verify_deck.py` full run: owed on the rebased push tree.
+7. **6a disclosure -- changes since the 12-04 table** (rows not listed stand as written there):
+   | assumption / heuristic | source | class | cost / why safe |
+   |---|---|---|---|
+   | main 2 on Omnath turns: Eldrazi / Eye / untappers deferred (B+U) | USER 2026-12-05 | provider order, USER-owned | A/B above; replaces "first-main only" |
+   | land search -> 1 option; Eye tutor -> Emrakul (else Kozilek, else Ulamog) | USER 2026-12-04 | lossy provider prune, USER-approved | Emrakul-only vs unpruned checked per game, slower games at d8 b0 |
+   | Ulamog targets fixed; no 2nd Ulamog | USER 2026-12-05 | lossy provider prune, USER-approved | goldfish: opponent side inert |
+   | discard = KEEP buckets (USER amendment) | USER 2026-12-04/05 | provider, USER-owned | evidence: shed-worst bound changes 0 games |
+   | Growth Chamber pre-combat bank rule | USER 2026-12-05 | provider | split-tap fix keeps {U} for the post-combat tail |
+   | no-win tie-break = opponent life | DecisionProvider default ON | leaf grade | 5c2 full size (result section) |
+8. **Accepted deferrals:** Boseiju channel (USER 2026-10-05).
+9. **Open / later:** keep table + value leaf (USER hold); the start-gate overrun fix (fleet-wide, after Keep Mana lands,
+   tradeoffs to the USER first); deck screening (future). Skill nit: analyze-deck 5a sample commands pass dead flags
+   (`MTG_FULL_DEPTH`, `--lookahead-bottoming`).
