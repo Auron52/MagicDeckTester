@@ -41,6 +41,11 @@ regression **448/448**, scenarios **703/703**, and strict viewer
 `mtg-regression-test` took **12s**; the full `mtg-test` was not built.
 The 329-worktree reference safety scan ran concurrently. Log:
 `build/scratch/wf-double-personal-bloom-both.out`.
+Its queue-head standalone Release smoke passed **275/275** jobs and
+**703/703** scenarios with no changed configs in a **7m10s** game
+batch and **7m24s** tier wall. The target-limited Release build covered
+`mtg`, `mtg-analyze`, and `mtg-regression-test`, without building
+`mtg-test`. Log: `build/scratch/wf-double-personal-bloom-queue-smoke.out`.
 
 This reference measures the Worldfire landing workflow on the 32-logical-thread
 dev box (AMD Ryzen 9 9955HX, 16 cores with SMT, 47 GiB RAM). The worktree's

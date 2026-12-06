@@ -25,9 +25,13 @@ gap, and zero changed configs. Game batch wall was **19m41s**, tier wall
 **20m44s**; the only unit target was `mtg-regression-test` (**12s**).
 Log: `build/scratch/wf-double-personal-bloom-both.out`. Ground-truth
 logs were **1607 consistent**, none stale or missing; the all-worktree
-reference safety scan passed **329** checkouts. Queue-head Release
-smoke and landing remain. The next fresh official block is
-**316000–320999**.
+reference safety scan passed **329** checkouts. Queue-head fetch found
+no new shared commits and the rebase was a no-op. The target-limited
+Release build passed without building `mtg-test`; standalone Release
+smoke passed **275/275** jobs and **703/703** scenarios with zero
+changed configs. Its game batch took **7m10s**, tier wall **7m24s**.
+Log: `build/scratch/wf-double-personal-bloom-queue-smoke.out`. Queue
+landing remains. The next fresh official block is **316000–320999**.
 
 **Fresh Worldfire after Halberdier Song red-bank landing (2026-12-06):**
 Shared source `61eadd1a3` (`84de01b52b9e5a8b209496554a034640eb671d7c`)
