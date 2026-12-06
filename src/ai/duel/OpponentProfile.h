@@ -18,6 +18,8 @@
 // Cards are counted per COPY. The evidence counts ride along so a later package can use a finer test without
 // re-deriving, and so the [play] line and the unit test can print why each bit is set.
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace duelprov
 {
@@ -37,6 +39,11 @@ struct OpponentProfile
     int small_creature_cards = 0;  // of those, toughness <= 2
     int art_ench_cards = 0;        // nonland artifacts / enchantments (artifact and enchantment creatures included)
     int lock_pieces = 0;           // copies the deck's duel provider names (IsLockOrComboPiece)
+
+    // The opponent's printed MAINBOARD as (name, copies) in first-occurrence order (WP18 / R2-52: Mill's Surgical
+    // Extraction ranking reads the REAL opponent's list in a duel, not the goldfish pool's). Not part of Bits() / Key():
+    // it is matchup knowledge for a ranking, not a profile condition.
+    std::vector<std::pair<std::string, int>> decklist;
 
     bool operator==(const OpponentProfile&) const = default;
 

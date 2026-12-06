@@ -5684,6 +5684,12 @@ public:
     // today's engine gate (enumerated in human play only).
     virtual bool OffersOpponentWipeAbility(const GameState&, int /*controller*/, const CardDefinition& /*src*/,
                                            int /*ability_index*/) const { return false; }
+    // SearchesLifelinkGrantTarget (WP19d / R2-64): Heliod, Sun-Crowned's "{1}{W}: Another target creature gains
+    // lifelink" -- SEARCH the target (one plan variant per identity class of the useful targets, the ranked pick
+    // first; TurnSolver's ModeSpec emission + the resolver's pin read) instead of the resolver's ranked single pick
+    // (highest power). Default false = the ranked pick (goldfish: "the K axis is the searched dimension"). Never
+    // consulted in human play (the board click).
+    virtual bool SearchesLifelinkGrantTarget(const GameState&) const { return false; }
     // TuckRemovalX (R2-37, USER-owned Q3): WIDEN the X candidates of a tuck removal (Unexpectedly Absent). `xs` holds
     // the engine's set ({0} today); append only. Default: unchanged.
     virtual void TuckRemovalX(const GameState&, int /*controller*/, const CardDefinition&, std::vector<int>& /*xs*/) const {}
