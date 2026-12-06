@@ -1,0 +1,875 @@
+[stage] unit mtg-test                               140s = 2m20s
+=== REGRESSION (smoke) Sun Dec  6 03:53:26 UTC 2026 ===
+(threads=6; binary=test/logs/smoke/mtg.run [Release]; logs in test/logs/smoke)
+(COMBINED run: tiers smoke regression overnight share ONE pooled batch -- see test/logs/combined/)
+=== REGRESSION (regression) Sun Dec  6 03:53:26 UTC 2026 ===
+(threads=6; binary=test/logs/smoke/mtg.run [Release]; logs in test/logs/regression)
+(COMBINED run: tiers smoke regression overnight share ONE pooled batch -- see test/logs/combined/)
+=== REGRESSION (overnight) Sun Dec  6 03:53:26 UTC 2026 ===
+(threads=6; binary=test/logs/smoke/mtg.run [Release]; logs in test/logs/overnight)
+(COMBINED run: tiers smoke regression overnight share ONE pooled batch -- see test/logs/combined/)
+=== BATCH (streaming per-job results as each job finishes) ===
+keepmana_regression_d3_s30221: played=2 avg=6.0000 digest=236a89714039294d ms=1428 units=13552 cpu=1141
+keepmana_regression_d5_s30221: played=2 avg=6.0000 digest=236a89714039294d ms=2485 units=21314 cpu=1657
+keepmana_overnight_d3_s30201: played=1 avg=6.0000 digest=3e913bdc105b92ff ms=1856 units=11818 cpu=1355
+keepmana_overnight_d3_s30181: played=1 avg=6.0000 digest=2b7a357e2dfa63cb ms=1715 units=20192 cpu=1416
+keepmana_overnight_d5_s30181: played=1 avg=6.0000 digest=2b7a357e2dfa63cb ms=2603 units=27623 cpu=1958
+keepmana_overnight_d5_s30201: played=1 avg=6.0000 digest=bcffd85791ed20b2 ms=2790 units=23831 cpu=2155
+keepmana_smoke_d5_s1001: played=40 avg=5.9500 digest=3d6e02643d44fd97 ms=536435 units=6625360 cpu=512187 free_avg=0.2000 extra_avg=0.4750
+keepmana2hg_smoke_d5_s1001: played=20 avg=6.2500 digest=91847061c3cae463 ms=349161 units=4066783 cpu=334864 free_avg=0.0000 extra_avg=0.9000
+keepmana_regression_d5_s2002: played=60 avg=6.0667 digest=23fb23c9e2fe7621 ms=741085 units=9373541 cpu=702004 free_avg=0.1833 extra_avg=0.5167
+keepmana_regression_d5_s3003: played=60 avg=6.0167 digest=f9ea1faed40f28a2 ms=968491 units=11723723 cpu=921187 free_avg=0.1500 extra_avg=0.5167
+keepmana2hg_regression_d5_s2002: played=30 avg=6.4667 digest=c6e2a775893b179e ms=558437 units=5936453 cpu=525394 free_avg=0.0667 extra_avg=0.9000
+keepmana_overnight_d5_s4004: played=300 avg=5.9633 digest=4d7a03cd99ba0f02 ms=4405293 units=58223204 cpu=4184835 free_avg=0.1700 extra_avg=0.4567
+keepmana_overnight_d5_s5005: played=300 avg=5.9500 digest=3b72753ca2e24649 ms=2880224 units=58713020 cpu=2875067 free_avg=0.1633 extra_avg=0.4300
+keepmana_overnight_d5_s6006: played=300 avg=6.0500 digest=b2fac3d904057b70 ms=2517306 units=53930081 cpu=2503691 free_avg=0.1267 extra_avg=0.4633
+keepmana_overnight_d5_s7007: played=300 avg=6.0533 digest=aa57edfe4365bbaf ms=4259338 units=69502120 cpu=4242605 free_avg=0.1667 extra_avg=0.5267
+keepmana_smoke_d3_s1001: played=10 avg=5.8000 digest=2ac2a52fd71b4604 ms=49963 units=866200 cpu=49953 free_avg=0.1000 extra_avg=0.5000
+keepmana_regression_d3_s2002: played=15 avg=6.0000 digest=b6dbc90dbd39ccb5 ms=86137 units=1456143 cpu=85667 free_avg=0.1333 extra_avg=0.4667
+keepmana_smoke_d0_s1001: played=1000 avg=7.4890 digest=2d55a036f3b694ae ms=614 units=0 cpu=1142 free_avg=0.0390 extra_avg=0.1230
+keepmana_regression_d0_s2002: played=1000 avg=7.4230 digest=ff55a65ca82f8376 ms=662 units=0 cpu=1160 free_avg=0.0580 extra_avg=0.1310
+keepmana_overnight_d0_s4004: played=2000 avg=7.4425 digest=67a058551b1c4eb8 ms=1342 units=0 cpu=2272 free_avg=0.0440 extra_avg=0.1440
+keepmana_overnight_d0_s6006: played=2000 avg=7.4500 digest=c08626b2191b2b97 ms=1324 units=0 cpu=2119 free_avg=0.0340 extra_avg=0.1235
+keepmana_overnight_d0_s8008: played=2000 avg=7.4695 digest=fbdd4c424ee08ef0 ms=1330 units=0 cpu=2036 free_avg=0.0440 extra_avg=0.1435
+keepmana_overnight_d0_s10010: played=2000 avg=7.3990 digest=c8b712f8b3a047a6 ms=1083 units=0 cpu=1840 free_avg=0.0400 extra_avg=0.1415
+keepmana_overnight_d3_s4004: played=25 avg=5.7600 digest=a9cc2f13dac8bfe5 ms=242298 units=3670053 cpu=238332 free_avg=0.2800 extra_avg=0.5600
+=== BATCH done (24 jobs, 11468 games) ===
+[stage] game batch (mtg --batch)                   3277s = 54m37s  (shared tokens with the reference stages)
+--- scenario sanity ---
+  PASS  aa_arbor_sprawl_retap_stroke    win_turn=2 opponent_life=20 active_life=20
+  PASS  aa_canon_cont_traits_g425_t5    win_turn=5 opponent_life=0 active_life=29
+  PASS  aa_cast_order_v2_user_line_staff    win_turn=4 opponent_life=20 active_life=26
+  PASS  aa_d0_ezuri_pump_lethal_from_forests    win_turn=6 opponent_life=-1 active_life=20
+  PASS  aa_ezuri_loop_pump_seed2_t7    win_turn=7 opponent_life=-15 active_life=32
+  PASS  aa_human_ezuri_loop_funded_pump    win_turn=7 opponent_life=-6 active_life=32
+  PASS  aa_human_seq_untapact_commit_order    win_turn=none opponent_life=19 active_life=20
+  PASS  aa_human_seq_untapact_step    win_turn=none opponent_life=18 active_life=20
+  PASS  aa_human_stroke_one_per_target    win_turn=4 opponent_life=20 active_life=20
+  PASS  aa_human_tapdraw_staff    win_turn=none opponent_life=20 active_life=20
+  PASS  aa_human_untapact_crab_umbra    win_turn=none opponent_life=18 active_life=20
+  PASS  aa_human_untapact_staff_target    win_turn=none opponent_life=18 active_life=20
+  PASS  aa_human_untaploop_crab_umbra    win_turn=none opponent_life=18 active_life=20
+  PASS  aa_human_witch_pay_smart_seed10_t6    win_turn=6 opponent_life=-2 active_life=24
+  PASS  aa_loop_umbra_stroke    win_turn=4 opponent_life=20 active_life=26
+  PASS  aa_nourish_then_alchemist_six    win_turn=4 opponent_life=20 active_life=26
+  PASS  aa_s9d_replay_segments_staff_ezuri_t4    win_turn=4 opponent_life=-10 active_life=31
+  PASS  aa_site9_cont_partition_truncates    win_turn=5 opponent_life=17 active_life=26
+  PASS  aa_staff_in_hand_umbra_loop_seed12345681_t3    win_turn=3 opponent_life=20 active_life=24
+  PASS  aa_stroke_decks_opponent    win_turn=4 opponent_life=20 active_life=20
+  PASS  aa_stroke_short_of_lethal    win_turn=none opponent_life=18 active_life=20
+  PASS  aa_weather_flex_galvanic_one_list    win_turn=4 opponent_life=20 active_life=26
+  PASS  aa_weather_flex_umbra_one_list    win_turn=4 opponent_life=20 active_life=26
+  PASS  aa_weather_flex_user_line_staff    win_turn=4 opponent_life=20 active_life=26
+  PASS  aa_weather_gw_galvanic_one_list_no_t4    win_turn=none opponent_life=18 active_life=20
+  PASS  aa_witch_netzero_pump_seed10_t6    win_turn=6 opponent_life=0 active_life=24
+  PASS  al_cutter_2hg_each_other_player    win_turn=none opponent_life=20 active_life=35
+  PASS  al_hold_kill_turn    win_turn=4 opponent_life=-1 active_life=20
+  PASS  al_interleave_kill    win_turn=3 opponent_life=0 active_life=19
+  PASS  angels_giada_m2_attack_then_pay    win_turn=5 opponent_life=0 active_life=23
+  PASS  angels_giada_m2_off_no_t5    win_turn=none opponent_life=2 active_life=23
+  PASS  angels_giada_serra_leftover_general    win_turn=4 opponent_life=-1 active_life=25
+  PASS  angels_order_bishop_before_lightstall    win_turn=none opponent_life=20 active_life=24
+  PASS  angels_order_converter_before_engine    win_turn=none opponent_life=6 active_life=33
+  PASS  anger_draws_feed_fists    win_turn=4 opponent_life=0 active_life=20 log=logs/play/anger_draws_feed_fists.json
+  PASS  bloodsun_cairns_c_pays_generic    win_turn=none opponent_life=20 active_life=20
+  PASS  bloodsun_cairns_filter_pays_bb    win_turn=none opponent_life=20 active_life=20
+  PASS  bloodsun_city_pays_for_sun_pings    win_turn=none opponent_life=20 active_life=19
+  PASS  bloodsun_city_pings_without_sun    win_turn=none opponent_life=17 active_life=19
+  PASS  bloodsun_emrakul_claimL_21_pruneoff_budgeted    win_turn=5 opponent_life=0 active_life=20
+  PASS  bloodsun_emrakul_claimL_21_pruneoff_unbudgeted    win_turn=5 opponent_life=0 active_life=20
+  PASS  bloodsun_emrakul_claimL_21_pruneon_budgeted    win_turn=5 opponent_life=0 active_life=20
+  PASS  bloodsun_emrakul_claimL_21_pruneon_unbudgeted    win_turn=5 opponent_life=0 active_life=20
+  PASS  bloodsun_emrakul_loop_22_revelation_budgeted    win_turn=5 opponent_life=0 active_life=20
+  PASS  bloodsun_emrakul_loop_22_revelation_unbudgeted    win_turn=5 opponent_life=0 active_life=20
+  PASS  bloodsun_fastbond_exploration_one_per_play    win_turn=none opponent_life=20 active_life=18
+  PASS  bloodsun_fastbond_four_lands_three_damage    win_turn=none opponent_life=20 active_life=17
+  PASS  bloodsun_fastbond_life3_holds_lands_budgeted    win_turn=4 opponent_life=0 active_life=3
+  PASS  bloodsun_fastbond_life3_holds_lands_unbudgeted    win_turn=4 opponent_life=0 active_life=3
+  PASS  bloodsun_fastbond_life3_plays_three_wins_budgeted    win_turn=3 opponent_life=0 active_life=1
+  PASS  bloodsun_fastbond_life3_plays_three_wins_unbudgeted    win_turn=3 opponent_life=0 active_life=1
+  PASS  bloodsun_fastbond_two_copies_two_per_play    win_turn=none opponent_life=20 active_life=16
+  PASS  bloodsun_fastbond_vale_into_graveyard_pings    win_turn=none opponent_life=20 active_life=19
+  PASS  bloodsun_field_one_other_sacrifices_both    win_turn=none opponent_life=20 active_life=20
+  PASS  bloodsun_field_taps_two_then_sacrifices    win_turn=none opponent_life=20 active_life=20
+  PASS  bloodsun_gorge_tapped_three_lands    win_turn=none opponent_life=20 active_life=20
+  PASS  bloodsun_gorge_untapped_two_lands    win_turn=none opponent_life=17 active_life=20
+  PASS  bloodsun_grimtutor_life3_not_cast_budgeted    win_turn=none opponent_life=3 active_life=3
+  PASS  bloodsun_grimtutor_life3_not_cast_unbudgeted    win_turn=none opponent_life=3 active_life=3
+  PASS  bloodsun_grimtutor_life4_fetches_and_kills_budgeted    win_turn=3 opponent_life=0 active_life=1
+  PASS  bloodsun_grimtutor_life4_fetches_and_kills_unbudgeted    win_turn=3 opponent_life=0 active_life=1
+  PASS  bloodsun_machinations_self_exiles_to_bolt_budgeted    win_turn=4 opponent_life=0 active_life=20
+  PASS  bloodsun_machinations_self_exiles_to_bolt_unbudgeted    win_turn=4 opponent_life=0 active_life=20
+  PASS  bloodsun_nested3_mach_grim_rev_bolts_devseqall_budgeted    win_turn=4 opponent_life=0 active_life=17
+  PASS  bloodsun_nested3_mach_grim_rev_bolts_devseqall_unbudgeted    win_turn=4 opponent_life=0 active_life=17
+  PASS  bloodsun_nested3_mach_grim_rev_bolts_devseqdeferred_budgeted    win_turn=4 opponent_life=0 active_life=17
+  PASS  bloodsun_nested3_mach_grim_rev_bolts_devseqdeferred_unbudgeted    win_turn=4 opponent_life=0 active_life=17
+  PASS  bloodsun_nested_grim_revelation_bolts_budgeted    win_turn=4 opponent_life=0 active_life=17
+  PASS  bloodsun_nested_grim_revelation_bolts_unbudgeted    win_turn=4 opponent_life=0 active_life=17
+  PASS  bloodsun_nested_machinations_grim_bolt_budgeted    win_turn=4 opponent_life=0 active_life=17
+  PASS  bloodsun_nested_machinations_grim_bolt_unbudgeted    win_turn=4 opponent_life=0 active_life=17
+  PASS  bloodsun_prune_field_not_with_vale_off    
+  PASS  bloodsun_prune_field_not_with_vale_on    
+  PASS  bloodsun_prune_grim_bolt_not_target_budgeted    win_turn=none opponent_life=3 active_life=4
+  PASS  bloodsun_prune_grim_bolt_not_target_unbudgeted    win_turn=none opponent_life=3 active_life=4
+  PASS  bloodsun_prune_machinations_cast_off    
+  PASS  bloodsun_prune_machinations_cast_on    
+  PASS  bloodsun_prune_machinations_cast_selfonly    
+  PASS  bloodsun_prune_no_lotus_one_land_off    
+  PASS  bloodsun_prune_no_lotus_one_land_on    
+  PASS  bloodsun_prune_ruins_held_presun_off    
+  PASS  bloodsun_prune_ruins_held_presun_on    
+  PASS  bloodsun_prune_vale_for_sun_off    
+  PASS  bloodsun_prune_vale_for_sun_on    
+  PASS  bloodsun_prune_vale_waits_sun_castable_off    
+  PASS  bloodsun_prune_vale_waits_sun_castable_on    
+  PASS  bloodsun_revelation_t2_g7_fourdrop_budgeted    win_turn=3 opponent_life=0 active_life=20
+  PASS  bloodsun_revelation_t2_g7_fourdrop_unbudgeted    win_turn=3 opponent_life=0 active_life=20
+  PASS  bloodsun_rotfarm_alone_bounces_itself    win_turn=none opponent_life=20 active_life=20
+  PASS  bloodsun_rotfarm_bounces    win_turn=none opponent_life=20 active_life=20
+  PASS  bloodsun_rotfarm_enters_tapped    win_turn=none opponent_life=20 active_life=20
+  PASS  bloodsun_sun_city_no_ping    win_turn=none opponent_life=17 active_life=20
+  PASS  bloodsun_sun_etb_draw_casts_drawn    win_turn=3 opponent_life=0 active_life=20
+  PASS  bloodsun_sun_field_untapped_free    win_turn=none opponent_life=20 active_life=20
+  PASS  bloodsun_sun_gorge_untapped_three_lands    win_turn=none opponent_life=17 active_life=20
+  PASS  bloodsun_sun_rotfarm_untapped_no_bounce    win_turn=none opponent_life=20 active_life=20
+  PASS  bloodsun_sun_then_karoo_budgeted    win_turn=3 opponent_life=0 active_life=20
+  PASS  bloodsun_sun_then_karoo_untapped_funds_cast    win_turn=3 opponent_life=0 active_life=20
+  PASS  bloodsun_sun_vale_enters_free    win_turn=none opponent_life=20 active_life=20
+  PASS  bloodsun_vale_one_untapped_to_graveyard    win_turn=none opponent_life=20 active_life=20
+  PASS  boars_flinthoof_cast_then_haste    win_turn=4 opponent_life=0 active_life=18
+  PASS  boars_flinthoof_d0_cast_then_haste    win_turn=4 opponent_life=0 active_life=18
+  PASS  boars_human_emerge_dead_equip_fold    
+  PASS  boars_human_fetch_crack_rows_fold    
+  PASS  breaching_protege_after_dragonstorm    win_turn=6 opponent_life=0 active_life=20
+  PASS  breaching_script_ramp_feed_hit    win_turn=4 opponent_life=-10 active_life=20
+  PASS  bruna_auroral_procession_regrow_same_turn    win_turn=4 opponent_life=0 active_life=20
+  PASS  bruna_colossification_cast_taps_attacker    win_turn=none opponent_life=20 active_life=20
+  PASS  bruna_gather_colossification_through_greaves    win_turn=5 opponent_life=0 active_life=20
+  PASS  bruna_human_karoo_float_legacy    win_turn=none opponent_life=19 active_life=20
+  PASS  bruna_human_karoo_float_wild_growth    win_turn=none opponent_life=19 active_life=20
+  PASS  bruna_human_wings_swap_combat_choice    win_turn=5 opponent_life=0 active_life=20
+  PASS  bruna_human_wings_swap_combat_declined    win_turn=none opponent_life=20 active_life=20
+  PASS  bruna_human_wings_swap_deferred_to_combat    win_turn=5 opponent_life=0 active_life=20
+  PASS  bruna_human_wings_swap_land_drop_pays    win_turn=4 opponent_life=0 active_life=20
+  PASS  bruna_human_wings_swap_main_at_position    win_turn=none opponent_life=21 active_life=20
+  PASS  bruna_human_wings_swap_recast_swap_again    win_turn=4 opponent_life=0 active_life=20
+  PASS  bruna_human_wings_swap_recast_then_combat    win_turn=4 opponent_life=-2 active_life=20
+  PASS  bruna_human_wings_swap_unpayable_in_combat    win_turn=none opponent_life=20 active_life=20
+  PASS  bruna_idle_pass_gather_skips_almost_perfect    win_turn=6 opponent_life=0 active_life=20
+  PASS  bruna_site9_node_child_numbering    win_turn=5 opponent_life=0 active_life=20
+  PASS  bruna_troyan_funds_big_spell    win_turn=4 opponent_life=0 active_life=20
+  PASS  bruna_troyan_small_spell_refused    win_turn=none opponent_life=1 active_life=20
+  PASS  bruna_wings_combat_swap_colossification    win_turn=5 opponent_life=0 active_life=20
+  PASS  bruna_wings_greaves_release_canon    win_turn=5 opponent_life=0 active_life=20
+  PASS  bruna_wings_greaves_release_searched    win_turn=5 opponent_life=0 active_life=20
+  PASS  bruna_wings_swap_chain    win_turn=4 opponent_life=0 active_life=20
+  PASS  bruna_wings_swap_land_drop_pays_search    win_turn=4 opponent_life=0 active_life=20
+  PASS  burn_human_seq_fallback_reports_what_changed    win_turn=none opponent_life=20 active_life=20
+  PASS  burn_human_seq_implicit_sac_mana    win_turn=3 opponent_life=0 active_life=20
+  PASS  burn_human_seq_land_after_cast    win_turn=none opponent_life=20 active_life=20
+  PASS  burn_human_seq_land_after_cast_validate    win_turn=none opponent_life=17 active_life=20
+  PASS  burn_human_seq_land_after_cast_validate_illegal    win_turn=none opponent_life=20 active_life=20
+  PASS  burn_human_seq_sac_land_cast_first    win_turn=3 opponent_life=0 active_life=20
+  PASS  burn_human_seq_unpayable_order_rejected    win_turn=none opponent_life=20 active_life=20
+  PASS  burn_order_eidolon_after_lightup    win_turn=none opponent_life=40 active_life=20
+  PASS  burn_order_volley_before_eidolon    win_turn=4 opponent_life=0 active_life=16
+  PASS  burn_spectacle_swiftspear_volley_lightup    win_turn=3 opponent_life=0 active_life=20
+  PASS  burn_volley_volley_lightup_sac_tapped    win_turn=3 opponent_life=0 active_life=20
+  PASS  cb_cinder_pyromancer_held_finish_lethal    win_turn=3 opponent_life=0 active_life=20
+  PASS  cb_cinder_pyromancer_response_ping_lethal    win_turn=3 opponent_life=0 active_life=20
+  PASS  cb_flame_javelin_bolt_rrr_lethal    win_turn=4 opponent_life=0 active_life=20
+  PASS  cb_human_manual_ping_menu    
+  PASS  cb_human_manual_ping_sick_refused    win_turn=none opponent_life=19 active_life=20
+  PASS  cb_human_manual_ping_tap_bolt_tap    win_turn=none opponent_life=15 active_life=20
+  PASS  cb_keldon_marauders_vanishing_upkeep_kill    win_turn=4 opponent_life=0 active_life=20
+  PASS  cb_teetering_peaks_after_ball_lightning_lethal    win_turn=3 opponent_life=0 active_life=20
+  PASS  clerics_m2_prophet_speaker    win_turn=6 opponent_life=0 active_life=36
+  PASS  clerics_m2_prophet_speaker_off    win_turn=7 opponent_life=0 active_life=38
+  PASS  clerics_prophet_then_speaker_same_main    win_turn=6 opponent_life=0 active_life=35
+  PASS  clerics_warden_casts_cross_speaker_gate    win_turn=6 opponent_life=0 active_life=31
+  PASS  clerics_well_combat_draw_opens_main2    win_turn=none opponent_life=7 active_life=24
+  PASS  clerics_well_prophet_draw_cast_same_main    win_turn=6 opponent_life=0 active_life=34
+  PASS  clerics_westvale_attack_then_transform    win_turn=5 opponent_life=0 active_life=29
+  PASS  clerics_westvale_attack_then_transform_off    win_turn=6 opponent_life=-3 active_life=47
+  PASS  coldsteel_heart_color_honored    win_turn=none opponent_life=20 active_life=20
+  PASS  coldsteel_heart_color_locked    win_turn=none opponent_life=20 active_life=20
+  PASS  colossus_aid_host_in_tutor_continuation    win_turn=3 opponent_life=-2 active_life=20
+  PASS  colossus_aid_ready_host    win_turn=4 opponent_life=-2 active_life=20
+  PASS  colossus_human_prepay_keeps_mountain    win_turn=none opponent_life=20 active_life=20
+  PASS  colossus_human_prepay_keeps_snarl    win_turn=3 opponent_life=-2 active_life=20
+  PASS  colossus_path_human_self_target    win_turn=none opponent_life=20 active_life=20
+  PASS  colossus_speaker_cast_is_hand_copy    win_turn=none opponent_life=20 active_life=27
+  PASS  colossus_speaker_taptoken_below_gate    win_turn=none opponent_life=19 active_life=27
+  PASS  colossus_speaker_taptoken_line    win_turn=none opponent_life=20 active_life=27
+  PASS  colossus_theft_in_tutor_continuation    win_turn=3 opponent_life=-5 active_life=20
+  PASS  creatureburn_browbeat_m1_anticipates_combat    win_turn=5 opponent_life=-2 active_life=20
+  PASS  creatureburn_browbeat_m2_post_combat_browbeat    win_turn=5 opponent_life=-2 active_life=20
+  PASS  creatureburn_human_blaze_default_opponent    
+  PASS  creatureburn_midturn_root_pass    win_turn=6 opponent_life=-2 active_life=20
+  PASS  critter_heliod_post_entry_lifelink_grant    win_turn=6 opponent_life=0 active_life=32
+  PASS  critter_ocelot_pride_ascend_doubling    win_turn=none opponent_life=34 active_life=25
+  PASS  critter_ocelot_pride_endstep_token    win_turn=none opponent_life=37 active_life=23
+  PASS  critter_ranger_captain_fetch_same_turn    win_turn=7 opponent_life=0 active_life=22
+  PASS  critter_thune_lifelink_after_damage    win_turn=5 opponent_life=0 active_life=23
+  PASS  critter_walker_post_entry_activation    win_turn=6 opponent_life=-4 active_life=26
+  PASS  cyclone_brainstorm_draws_wraith_cycles_same_turn    win_turn=3 opponent_life=0 active_life=18
+  PASS  cyclone_brainstorm_dump_then_fetch_shuffle    win_turn=4 opponent_life=0 active_life=15
+  PASS  cyclone_curator_scry_bottoms_wraith_walk_reaches_emrakul    win_turn=3 opponent_life=-8 active_life=18
+  PASS  cyclone_cycle_seed_holds_its_colour    win_turn=4 opponent_life=0 active_life=20
+  PASS  cyclone_cycle_seed_pay_split_keeps_red    win_turn=3 opponent_life=0 active_life=18
+  PASS  cyclone_cycle_seed_preserves_red_float    win_turn=3 opponent_life=0 active_life=18
+  PASS  cyclone_cycle_seed_red_float_legacy_misses    win_turn=none opponent_life=15 active_life=20
+  PASS  cyclone_cycle_surplus_before_cast    win_turn=3 opponent_life=0 active_life=18
+  PASS  cyclone_cycler_rule_spends_curator_first    win_turn=3 opponent_life=0 active_life=18
+  PASS  cyclone_deluge_remand_absent_without_switch    win_turn=6 opponent_life=0 active_life=18
+  PASS  cyclone_deluge_remand_only_target_draws_the_cycler    win_turn=5 opponent_life=0 active_life=18
+  PASS  cyclone_emrakul_extra_turn_counts_rounds    win_turn=4 opponent_life=0 active_life=20
+  PASS  cyclone_hardcast_second_emrakul_d0_refused    win_turn=none opponent_life=15 active_life=20
+  PASS  cyclone_hardcast_second_emrakul_searched    win_turn=4 opponent_life=0 active_life=20
+  PASS  cyclone_human_cycle_in_line_keeps_blue    win_turn=4 opponent_life=0 active_life=20
+  PASS  cyclone_human_remand_on_remand    win_turn=none opponent_life=20 active_life=20
+  PASS  cyclone_human_remand_on_remand_absent_at_ceiling1    win_turn=none opponent_life=20 active_life=20
+  PASS  cyclone_human_song_one_mountain_rejected    win_turn=none opponent_life=20 active_life=20
+  PASS  cyclone_long_term_plans_emrakul_third_walk    win_turn=3 opponent_life=0 active_life=18
+  PASS  cyclone_plans_dead_above_emrakul    win_turn=3 opponent_life=0 active_life=18
+  PASS  cyclone_plans_dump_then_fetch_shuffle    win_turn=4 opponent_life=0 active_life=15
+  PASS  cyclone_plans_ponder_keeps_a_revealed_cyclone    win_turn=3 opponent_life=0 active_life=18
+  PASS  cyclone_plans_two_eldrazi_emrakul_first    win_turn=3 opponent_life=0 active_life=16
+  PASS  cyclone_putback_dead_above_emrakul    win_turn=3 opponent_life=0 active_life=18
+  PASS  cyclone_putback_two_eldrazi_emrakul_first    win_turn=3 opponent_life=0 active_life=16
+  PASS  cyclone_putback_unusable_before_redraw    win_turn=none opponent_life=20 active_life=19
+  PASS  cyclone_remand_on_remand_absent_at_ceiling1    win_turn=6 opponent_life=0 active_life=18
+  PASS  cyclone_remand_on_remand_draws_the_cycler    win_turn=5 opponent_life=0 active_life=18
+  PASS  cyclone_seed_plans_scry_bottoms_wraith    win_turn=3 opponent_life=-8 active_life=18
+  PASS  cyclone_two_emrakul_two_extra_turns_same_round    win_turn=3 opponent_life=0 active_life=20
+  PASS  cyclone_ulamog_exiles_own_permanents_when_forced    win_turn=5 opponent_life=0 active_life=20
+  PASS  cyclone_wraith_walks_to_emrakul_extra_turn    win_turn=3 opponent_life=0 active_life=18
+  PASS  dork_pump_target    win_turn=4 opponent_life=-3 active_life=20
+  PASS  dragons_haven_rebuy_absent    win_turn=none opponent_life=20 active_life=20
+  PASS  dragons_haven_rebuy_noncreature    win_turn=none opponent_life=20 active_life=20
+  PASS  dragons_haven_rebuy_scourge    win_turn=none opponent_life=20 active_life=20
+  PASS  dragons_haven_rebuy_utvara    win_turn=none opponent_life=20 active_life=20
+  PASS  dragons_tempest_absent_no_haste    win_turn=none opponent_life=20 active_life=20
+  PASS  dragons_tempest_ping_and_haste    win_turn=none opponent_life=13 active_life=20
+  PASS  dragonstorm_human_pyretic_one_mountain_rejected    win_turn=none opponent_life=20 active_life=20
+  PASS  dragonstorm_human_seq_lotus_cast_token_rejected    win_turn=none opponent_life=17 active_life=20
+  PASS  dragonstorm_human_seq_suspend_after_cast    win_turn=none opponent_life=17 active_life=20
+  PASS  dragonstorm_human_song_one_mountain_rejected    win_turn=none opponent_life=20 active_life=20
+  PASS  draught_magnet_escalation    win_turn=4 opponent_life=0 active_life=28 log=logs/play/draught_magnet_escalation.json
+  PASS  edf_aura_range_drake_first    win_turn=none opponent_life=20 active_life=20 log=logs/edf/cast_order/aura_range_drake_first.log.json
+  PASS  edf_aura_range_keeps_rank_order_host    win_turn=3 opponent_life=0 active_life=37
+  PASS  edf_aura_two_same_named_land_hosts    win_turn=none opponent_life=20 active_life=19
+  PASS  edf_blink_loop_cashes_deckout    win_turn=4 opponent_life=20 active_life=20
+  PASS  edf_blink_loop_cashes_drain    win_turn=4 opponent_life=-1 active_life=41
+  PASS  edf_blink_loop_cashes_gorge    win_turn=4 opponent_life=0 active_life=20
+  PASS  edf_depleter_drain    win_turn=4 opponent_life=0 active_life=24
+  PASS  edf_energy_gates_color    win_turn=none opponent_life=19 active_life=20
+  PASS  edf_fused_clue_crack_half    win_turn=none opponent_life=20 active_life=20
+  PASS  edf_fused_clue_investigate_half    win_turn=none opponent_life=20 active_life=20
+  PASS  edf_fused_clue_needs_two_lines    win_turn=none opponent_life=20 active_life=20
+  PASS  edf_gorge_cloud_two_auras    win_turn=4 opponent_life=0 active_life=20
+  PASS  edf_gorge_in_hand    win_turn=4 opponent_life=0 active_life=20
+  PASS  edf_gorge_in_hand_button    
+  PASS  edf_gorge_in_hand_vs_kitchen    win_turn=4 opponent_life=0 active_life=20
+  PASS  edf_gorge_no_red_falls_to_infiltrator    win_turn=4 opponent_life=20 active_life=17
+  PASS  edf_gorge_no_red_falls_to_infiltrator_button    
+  PASS  edf_gorge_no_red_no_combo_button    
+  PASS  edf_gorge_onboard_displacer    win_turn=4 opponent_life=0 active_life=20
+  PASS  edf_gorge_onboard_displacer_button    
+  PASS  edf_human_can_activate_the_drain    win_turn=4 opponent_life=-1 active_life=41
+  PASS  edf_human_seq_clue_twin_matches    win_turn=none opponent_life=20 active_life=20
+  PASS  edf_infiltrator_deckout    win_turn=4 opponent_life=20 active_life=20
+  PASS  edf_land_aura_credit_is_not_free    win_turn=none opponent_life=20 active_life=19
+  PASS  edf_land_aura_multicast_offered    win_turn=none opponent_life=14 active_life=20
+  PASS  edf_land_aura_pays_color    win_turn=none opponent_life=18 active_life=20
+  PASS  edf_land_aura_unlocks_color_same_turn    win_turn=none opponent_life=10 active_life=19
+  PASS  edf_manual_tap_dictates_the_face    win_turn=none opponent_life=18 active_life=20
+  PASS  edf_manual_tap_rejects_impossible_face    win_turn=none opponent_life=18 active_life=20
+  PASS  edf_manual_tap_rejects_tapped_source    win_turn=none opponent_life=18 active_life=20
+  PASS  edf_rad_mill    win_turn=none opponent_life=20 active_life=18
+  PASS  edf_ref_s12_t3_trace_host_then_goff    win_turn=4 opponent_life=0 active_life=39
+  PASS  edf_ref_s6_t4_float_keeps_c_for_blink    win_turn=4 opponent_life=0 active_life=20
+  PASS  edf_ref_s8_t3_bank_dig_wish_drain    win_turn=3 opponent_life=0 active_life=40
+  PASS  edf_s3432_t3_hub_energy_kept    win_turn=none opponent_life=20 active_life=20
+  PASS  edf_shroud_blocks_second_aura    win_turn=none opponent_life=20 active_life=20 log=logs/edf/shroud/shroud_probe.log.json
+  PASS  edf_untappers_cheapest_first_t4    win_turn=4 opponent_life=0 active_life=38 log=logs/edf/cast_order/untappers_cheapest_first_t4.log.json
+  PASS  edf_wish_fetches_the_sink    win_turn=4 opponent_life=0 active_life=40
+  PASS  edf_wish_first_keeps_trace    win_turn=4 opponent_life=0 active_life=40
+  PASS  edf_wish_first_pays_trace_jointly    win_turn=4 opponent_life=0 active_life=40
+  PASS  elves_ezuri_k1_two_pumps    win_turn=5 opponent_life=0 active_life=20
+  PASS  elves_magistrate_same_plan_target    win_turn=5 opponent_life=-4 active_life=20
+  PASS  extra_turns_expropriate_resolution    win_turn=4 opponent_life=0 active_life=20
+  PASS  extra_turns_horn_play_draw    win_turn=3 opponent_life=0 active_life=20
+  PASS  extra_turns_mine_draw_step    win_turn=3 opponent_life=0 active_life=20
+  PASS  extra_turns_nexus_resolution    win_turn=3 opponent_life=0 active_life=20
+  PASS  extra_turns_part_awaken_attack    win_turn=3 opponent_life=-6 active_life=20
+  PASS  extra_turns_part_resolution    win_turn=3 opponent_life=0 active_life=20
+  PASS  extra_turns_temporal_mastery_miracle    win_turn=3 opponent_life=0 active_life=20
+  PASS  extra_turns_temporal_mastery_miracle_decline    win_turn=3 opponent_life=20 active_life=20
+  PASS  extra_turns_temporal_mastery_miracle_effect_draw    win_turn=1 opponent_life=0 active_life=20
+  PASS  extra_turns_temporal_mastery_miracle_horn    win_turn=1 opponent_life=0 active_life=20
+  PASS  extra_turns_temporal_mastery_miracle_mine_order    win_turn=none opponent_life=15 active_life=20
+  PASS  extra_turns_time_warp_opponent_target    win_turn=3 opponent_life=20 active_life=20
+  PASS  extra_turns_time_warp_opponent_target_pruned    win_turn=4 opponent_life=20 active_life=20
+  PASS  extra_turns_time_warp_resolution    win_turn=3 opponent_life=0 active_life=20
+  PASS  extra_turns_ulamog_attack_exile    win_turn=3 opponent_life=11 active_life=20
+  PASS  extra_turns_walk_buyback_chain    win_turn=3 opponent_life=0 active_life=20
+  PASS  fivecolour_domain_widen    win_turn=none opponent_life=18 active_life=20 log=logs/play/fivecolour_domain_widen.json
+  PASS  fivecolour_haste_dork_mana    win_turn=4 opponent_life=-1 active_life=15 log=logs/play/fivecolour_haste_dork_mana.json
+  PASS  fivecolour_script_attack_pin    win_turn=6 opponent_life=0 active_life=22
+  PASS  flexible_float_retained    win_turn=none opponent_life=19 active_life=20
+  PASS  fluctuator_drawn_land_after_stinger    win_turn=3 opponent_life=-10 active_life=20
+  PASS  fluctuator_drawn_land_casts_stinger    win_turn=3 opponent_life=-10 active_life=20
+  PASS  frontline_cast_token_copy    win_turn=4 opponent_life=0 active_life=22 log=logs/play/frontline_cast_token_copy.json
+  PASS  frontline_etb_soldier_haste    win_turn=3 opponent_life=0 active_life=20 log=logs/play/frontline_etb_soldier_haste.json
+  PASS  frontline_magnet_double_payload    win_turn=5 opponent_life=0 active_life=23 log=logs/play/frontline_magnet_double_payload.json
+  PASS  fungus_sac_fodder_on_board    win_turn=none opponent_life=19 active_life=20
+  PASS  fungus_sac_fodder_same_line_GAP    win_turn=none opponent_life=20 active_life=20
+  PASS  fungus_site9_adventure_continuation    win_turn=4 opponent_life=-1 active_life=20
+  PASS  fungus_spore_activation_with_cast    win_turn=none opponent_life=20 active_life=20
+  PASS  fungus_wild_growth_host_hold_order    win_turn=none opponent_life=18 active_life=20
+  PASS  fungus_wild_growth_host_hold_win    win_turn=4 opponent_life=-1 active_life=18
+  PASS  fungusb_cryptolith_rite_creature_mana    win_turn=none opponent_life=37 active_life=20
+  PASS  fungusb_mycotyrant_cda_combat    win_turn=none opponent_life=31 active_life=20
+  PASS  fungusb_slimefoot_cast_token_sac_ping    win_turn=5 opponent_life=0 active_life=21
+  PASS  fungusb_slimefoot_onboard_token_sac_ping    win_turn=5 opponent_life=0 active_life=21
+  PASS  fungusb_slimefoot_token_same_turn    win_turn=6 opponent_life=0 active_life=20
+  PASS  fungusv3_burst_landing_main1    win_turn=4 opponent_life=-28 active_life=20
+  PASS  goblins_human_seq_krenko_before_cast    win_turn=none opponent_life=18 active_life=20
+  PASS  goblins_human_seq_skirk_burst_two_clicks    win_turn=none opponent_life=3 active_life=20
+  PASS  goblins_site9_vial_continuation    win_turn=4 opponent_life=-1 active_life=20
+  PASS  goblins_skirk_funds_siege_gang_m2    win_turn=3 opponent_life=-3 active_life=30
+  PASS  hinata_crackle_2hg_both_heads    win_turn=4 opponent_life=0 active_life=5
+  PASS  hinata_crackle_2hg_off    win_turn=none opponent_life=22 active_life=20
+  PASS  hinata_gi22_t4_nodraws    win_turn=4 opponent_life=0 active_life=20
+  PASS  hinata_gi22_t4_onephase    win_turn=4 opponent_life=-10 active_life=20 log=logs/bp_node/gi22_scenario_m2.json
+  PASS  hinata_human_irencrag_one_mountain_rejected    win_turn=none opponent_life=20 active_life=20
+  PASS  hinata_human_remand_own_ponder    win_turn=none opponent_life=20 active_life=20
+  PASS  hinata_human_seq_remand_rider_claimed    win_turn=none opponent_life=20 active_life=20
+  PASS  hinata_human_seq_remand_rider_commit    win_turn=none opponent_life=20 active_life=20
+  PASS  hinata_remand_cantrip_after_karoo    win_turn=5 opponent_life=-7 active_life=20
+  PASS  hinata_remand_draws_the_kill    win_turn=3 opponent_life=0 active_life=20
+  PASS  hinata_spasm_hoisted_before_sol_ring    win_turn=6 opponent_life=-1 active_life=18
+  PASS  hinata_spasm_preordain_crackle_generic_keeps_blue    win_turn=6 opponent_life=0 active_life=18
+  PASS  hybrid_pays_second_color    win_turn=3 opponent_life=0 active_life=20
+  PASS  hydras_garruk_beast_greaves_same_turn    win_turn=5 opponent_life=0 active_life=20
+  PASS  hydras_human_nissa_minus8_count    win_turn=none opponent_life=17 active_life=20
+  PASS  hydras_kalonian_greaves_swings_for_8    win_turn=5 opponent_life=0 active_life=20
+  PASS  hydras_nissa_untap_funds_greaves_and_kalonian    win_turn=5 opponent_life=0 active_life=20
+  PASS  invigorate_lethal_no_attacker    win_turn=4 opponent_life=0 active_life=20
+  PASS  invigorate_no_target_uncastable    win_turn=none opponent_life=3 active_life=20
+  PASS  invigorate_not_lethal_no_fire    win_turn=none opponent_life=1 active_life=20
+  PASS  jumbo_cactuar_chariot_hastes_satyr    win_turn=none opponent_life=17 active_life=20
+  PASS  jumbo_cactuar_chariot_out_hastes_elf    win_turn=none opponent_life=18 active_life=20
+  PASS  jumbo_cactuar_chariot_out_hastes_satyr    win_turn=none opponent_life=18 active_life=20
+  PASS  jumbo_cactuar_double_gsz_kill    win_turn=4 opponent_life=-9981 active_life=20
+  PASS  jumbo_cactuar_finale_after_overgrowth    win_turn=3 opponent_life=-9990 active_life=20
+  PASS  jumbo_cactuar_finale_graveyard    win_turn=4 opponent_life=-9990 active_life=20
+  PASS  jumbo_cactuar_finale_library    win_turn=4 opponent_life=-9990 active_life=20
+  PASS  jumbo_cactuar_greaves_hastes_elf    win_turn=none opponent_life=18 active_life=20
+  PASS  jumbo_cactuar_greaves_moves_elf_satyr    win_turn=none opponent_life=17 active_life=20
+  PASS  jumbo_cactuar_gsz_chariot_from_hand    win_turn=6 opponent_life=-9980 active_life=20
+  PASS  jumbo_cactuar_gsz_chariot_same_main    win_turn=6 opponent_life=-9980 active_life=20
+  PASS  jumbo_cactuar_gsz_then_hand_kill    win_turn=4 opponent_life=-9981 active_life=20
+  PASS  jumbo_cactuar_human_satyr_funds_cast    win_turn=4 opponent_life=-9981 active_life=20
+  PASS  jumbo_cactuar_human_satyr_funds_surrak    win_turn=5 opponent_life=-2 active_life=20
+  PASS  jumbo_cactuar_satyr_auto_mana    win_turn=none opponent_life=17 active_life=20
+  PASS  jumbo_cactuar_tooth_entwine    win_turn=4 opponent_life=-9981 active_life=20
+  PASS  jumbo_cactuar_wild_before_overgrowth    win_turn=none opponent_life=19 active_life=20
+  PASS  karoo_bounce_drops_land_aura    win_turn=none opponent_life=20 active_life=20
+  PASS  keepmana_emrakul_loop_awakening_10    win_turn=5 opponent_life=0 active_life=20
+  PASS  keepmana_emrakul_loop_awakening_reclamation_7    win_turn=5 opponent_life=0 active_life=20
+  PASS  kitty_cast_equipment_is_not_an_equip    win_turn=6 opponent_life=0 active_life=20
+  PASS  kitty_equip_line    win_turn=none opponent_life=12 active_life=20
+  PASS  kitty_equip_two_same_named_hosts    win_turn=6 opponent_life=-5 active_life=20
+  PASS  kitty_human_seq_cid_gyreturn_claimed    win_turn=none opponent_life=18 active_life=20
+  PASS  kitty_human_seq_equip_before_land_rejected    win_turn=none opponent_life=14 active_life=20
+  PASS  kitty_human_seq_equip_before_land_reported    win_turn=none opponent_life=19 active_life=20
+  PASS  kitty_human_seq_greaves_host_cast_later_rejected    win_turn=none opponent_life=17 active_life=20
+  PASS  kitty_human_seq_greaves_host_cast_later_reported    win_turn=none opponent_life=19 active_life=20
+  PASS  kitty_human_seq_greaves_order_filters_variant    win_turn=none opponent_life=18 active_life=20
+  PASS  kitty_human_seq_shock_land_first_control    win_turn=none opponent_life=14 active_life=18
+  PASS  kitty_human_seq_shock_land_pays_for_later_equip    win_turn=none opponent_life=14 active_life=18
+  PASS  kitty_human_seq_two_stoneforge_variants_kept    win_turn=none opponent_life=20 active_life=20
+  PASS  kitty_jitte_lifegain_line    win_turn=none opponent_life=18 active_life=20
+  PASS  kitty_jitte_mode_line    win_turn=none opponent_life=18 active_life=20
+  PASS  kitty_jitte_pump_group_line    win_turn=none opponent_life=17 active_life=20
+  PASS  kitty_jitte_pump_line    win_turn=none opponent_life=10 active_life=20
+  PASS  kitty_jitte_pump_unattached    win_turn=none opponent_life=18 active_life=20
+  PASS  kitty_sfput_line    win_turn=none opponent_life=17 active_life=20
+  PASS  kittyv2_cid_gyreturn_equipment    win_turn=none opponent_life=18 active_life=20
+  PASS  kittyv2_cid_gyreturn_filter    win_turn=none opponent_life=18 active_life=20
+  PASS  kittyv2_cid_gyreturn_second_target    win_turn=none opponent_life=18 active_life=20
+  PASS  kittyv2_equip_all_free_is_one_action    win_turn=none opponent_life=12 active_life=20
+  PASS  kittyv2_floating_mana_cast_survives_valve    win_turn=3 opponent_life=-34 active_life=72
+  PASS  kittyv2_gauntlets_dynamic_bonus    win_turn=none opponent_life=13 active_life=20
+  PASS  kittyv2_gauntlets_equip_is_emitted    win_turn=none opponent_life=17 active_life=20
+  PASS  kittyv2_hone_counter_same_combat_pump    win_turn=none opponent_life=16 active_life=20
+  PASS  kittyv2_protocol_pt_label_includes_equipment    win_turn=none opponent_life=7 active_life=20
+  PASS  kittyv2_valve_covers_every_affordable_cast    win_turn=3 opponent_life=-34 active_life=72
+  PASS  kittyv2_viewer_wide_equip_board_still_offers_equip    win_turn=none opponent_life=12 active_life=20
+  PASS  landfall_avenger_cast_then_land    win_turn=7 opponent_life=0 active_life=20
+  PASS  landfall_courser_cast_then_top    win_turn=5 opponent_life=0 active_life=21
+  PASS  landfall_courser_karoo_top    win_turn=6 opponent_life=-2 active_life=22
+  PASS  landfall_courser_top_land_only    win_turn=5 opponent_life=0 active_life=21
+  PASS  landfall_courser_top_land_only_control    win_turn=6 opponent_life=0 active_life=20
+  PASS  landfall_courser_validate_land_hand_illegal    win_turn=5 opponent_life=0 active_life=21
+  PASS  landfall_courser_validate_landtop    win_turn=5 opponent_life=0 active_life=21
+  PASS  landfall_courser_wave_then_top    win_turn=5 opponent_life=0 active_life=21
+  PASS  landfall_cultivate_hold_drop_for_fetched_basic    win_turn=6 opponent_life=0 active_life=20
+  PASS  landfall_human_seq_landsearch_before_cast    win_turn=none opponent_life=20 active_life=20
+  PASS  landfall_mossborn_hydra_cast_then_land    win_turn=4 opponent_life=0 active_life=20
+  PASS  landfall_omnath_legend_rule_lethal    win_turn=7 opponent_life=0 active_life=20
+  PASS  landfall_phylath_target_swings_now    win_turn=7 opponent_life=0 active_life=20
+  PASS  landfall_position_avenger_land_spike    win_turn=6 opponent_life=0 active_life=20
+  PASS  landfall_position_in_continuation    win_turn=6 opponent_life=0 active_life=20
+  PASS  landfall_position_validate_landat    win_turn=6 opponent_life=0 active_life=20
+  PASS  landfall_position_validate_unpayable_prefix    win_turn=none opponent_life=20 active_life=20
+  PASS  landfall_spots_tie_prefers_after_source    win_turn=7 opponent_life=0 active_life=21
+  PASS  landsearch_cultivate_hand_basic_is_the_land_drop    win_turn=6 opponent_life=0 active_life=20
+  PASS  landsearch_idle_pass_khalni_cracked_in_combat    win_turn=6 opponent_life=0 active_life=22
+  PASS  landsearch_khalni_cracked_in_combat_after_titan    win_turn=6 opponent_life=0 active_life=22
+  PASS  landsearch_khalni_cracked_in_combat_after_titan_control    win_turn=none opponent_life=1 active_life=22
+  PASS  landsearch_khalni_filled_midplan_cracked_same_main    win_turn=6 opponent_life=0 active_life=20
+  PASS  landsearch_sft_cast_line_needs_three    win_turn=none opponent_life=20 active_life=20
+  PASS  landsearch_sft_sft_myriad_human_line    win_turn=none opponent_life=10 active_life=29
+  PASS  landsearch_sft_sft_myriad_validate    win_turn=none opponent_life=10 active_life=31
+  PASS  landsearch_sft_suspend_line    win_turn=none opponent_life=20 active_life=20
+  PASS  landsearch_titan_attack_pumps_plants    win_turn=6 opponent_life=0 active_life=22
+  PASS  landsearch_titan_attack_pumps_plants_control    win_turn=none opponent_life=1 active_life=22
+  PASS  landsearch_wilds_cracked_after_baloths    win_turn=7 opponent_life=0 active_life=20
+  PASS  lfe_brushfire_cast_then_land_and_crack    win_turn=4 opponent_life=0 active_life=20 log=logs/play/lfe_brushfire_cast_then_land_and_crack.json
+  PASS  lfe_crack_before_reef_look    win_turn=4 opponent_life=-1 active_life=17
+  PASS  lfe_fury_bp_pitch_record    win_turn=4 opponent_life=-1 active_life=20
+  PASS  lfe_hydra_cast_then_land_counters_persist    win_turn=5 opponent_life=0 active_life=20 log=logs/play/lfe_hydra_cast_then_land_counters_persist.json
+  PASS  lfe_reef_land_to_hand_open_drop    win_turn=4 opponent_life=0 active_life=20
+  PASS  lfe_smokebraider_pays_elemental_lands_crack    win_turn=4 opponent_life=0 active_life=20 log=logs/play/lfe_smokebraider_pays_elemental_lands_crack.json
+  PASS  lfe_smokebraider_pays_soulstoke    win_turn=4 opponent_life=0 active_life=20
+  PASS  lfe_soulstoke_put_fury_lethal    win_turn=4 opponent_life=0 active_life=20
+  PASS  lhc_ballista_attack_then_ping    win_turn=4 opponent_life=0 active_life=20
+  PASS  lhc_ballista_attack_then_ping_short_control    win_turn=none opponent_life=4 active_life=20
+  PASS  lhc_ballista_human_combo_off    
+  PASS  lhc_ballista_lifelink_sac_ping    win_turn=4 opponent_life=0 active_life=21
+  PASS  lhc_ballista_loop_no_mana_control    win_turn=none opponent_life=20 active_life=20
+  PASS  lhc_ballista_loop_on_board    win_turn=4 opponent_life=0 active_life=40
+  PASS  lhc_ballista_x0_warden_dies    win_turn=none opponent_life=20 active_life=21
+  PASS  lhc_ballista_x1_warden_bump    win_turn=4 opponent_life=0 active_life=41
+  PASS  lhc_ballista_x1_warden_bump_short_control    win_turn=none opponent_life=18 active_life=23
+  PASS  lhc_ballista_x2_heliod_same_turn    win_turn=4 opponent_life=0 active_life=40
+  PASS  lhc_emeria_axis_off_control    win_turn=none opponent_life=20 active_life=20
+  PASS  lhc_emeria_searched_return    win_turn=8 opponent_life=0 active_life=40
+  PASS  lhc_emeria_seven_plains_front_wins    win_turn=8 opponent_life=0 active_life=40
+  PASS  lhc_emeria_six_plains_no_trigger    win_turn=none opponent_life=20 active_life=20
+  PASS  lhc_grace_gain_beats_return    win_turn=4 opponent_life=0 active_life=36
+  PASS  lhc_grace_no_target_gains    win_turn=none opponent_life=40 active_life=21
+  PASS  lhc_grace_return_watchers    win_turn=none opponent_life=38 active_life=22
+  PASS  lhc_grace_two_copies_two_wardens    win_turn=none opponent_life=39 active_life=23
+  PASS  lhc_martyr_after_own_cast    win_turn=4 opponent_life=-1 active_life=36
+  PASS  lhc_martyr_reveal_before_cast    win_turn=4 opponent_life=-1 active_life=36
+  PASS  lhc_martyr_reveal_before_cast_budgeted    win_turn=4 opponent_life=-1 active_life=36
+  PASS  lhc_martyr_reveal_before_cast_control    win_turn=4 opponent_life=-1 active_life=37
+  PASS  lhc_martyr_serra_threshold    win_turn=4 opponent_life=0 active_life=36
+  PASS  libation_x_lands_not_dorks    win_turn=4 opponent_life=0 active_life=20 log=logs/play/libation_x_lands_not_dorks.json
+  PASS  martyr_bp_speaker_martyr_same_main    win_turn=4 opponent_life=0 active_life=29
+  PASS  martyr_bp_speaker_martyr_same_main_off    win_turn=none opponent_life=3 active_life=29
+  PASS  martyr_farm_human_sac_declines    win_turn=none opponent_life=20 active_life=23
+  PASS  martyr_farm_human_sac_destroys_own_jitte    win_turn=none opponent_life=20 active_life=23
+  PASS  martyr_hawk_fetch_same_turn    win_turn=7 opponent_life=0 active_life=20
+  PASS  martyr_innocence_human_dies_returns_enchantment    win_turn=none opponent_life=20 active_life=23
+  PASS  martyr_jitte_gain_closed_misses    win_turn=none opponent_life=1 active_life=35
+  PASS  martyr_jitte_gain_closed_not_offered    win_turn=none opponent_life=17 active_life=28
+  PASS  martyr_jitte_gain_gate_off_offered    win_turn=none opponent_life=17 active_life=25
+  PASS  martyr_jitte_gain_gate_reaches_serra_in_hand    win_turn=none opponent_life=17 active_life=31
+  PASS  martyr_jitte_gain_gate_reaches_speaker    win_turn=none opponent_life=17 active_life=28
+  PASS  martyr_jitte_gain_gate_unreachable    win_turn=none opponent_life=17 active_life=25
+  PASS  martyr_jitte_gain_hawk_serra_lethal    win_turn=5 opponent_life=0 active_life=40
+  PASS  martyr_jitte_gain_speaker_m2    win_turn=5 opponent_life=0 active_life=30
+  PASS  martyr_jitte_gain_speaker_m2_nobp    win_turn=none opponent_life=2 active_life=30
+  PASS  martyr_jitte_gain_speaker_m2_off    win_turn=none opponent_life=2 active_life=30
+  PASS  martyr_kami_grace_lethal_attacks    win_turn=4 opponent_life=0 active_life=21
+  PASS  martyr_kami_human_control    win_turn=none opponent_life=18 active_life=21
+  PASS  martyr_kami_human_sac_prevents    win_turn=none opponent_life=20 active_life=20
+  PASS  martyr_loop_one_martyr_serra    win_turn=4 opponent_life=0 active_life=36
+  PASS  martyr_loop_two_martyrs_serra    win_turn=4 opponent_life=0 active_life=36
+  PASS  martyr_loop_two_martyrs_serra_control    win_turn=none opponent_life=5 active_life=16
+  PASS  martyr_lurrus_cast_then_gycast_same_turn    win_turn=4 opponent_life=0 active_life=36
+  PASS  martyr_lurrus_gy_martyr_enables_ascendant    win_turn=4 opponent_life=0 active_life=39
+  PASS  martyr_lurrus_human_gycast    win_turn=none opponent_life=17 active_life=23
+  PASS  martyr_lurrus_sac_recast_same_turn    win_turn=4 opponent_life=0 active_life=39
+  PASS  martyr_prune_farm_at30_off    win_turn=none opponent_life=19 active_life=21
+  PASS  martyr_prune_farm_at30_pruned    win_turn=none opponent_life=19 active_life=31
+  PASS  martyr_prune_farm_below30_offered    win_turn=none opponent_life=19 active_life=30
+  PASS  martyr_prune_farm_sac_kept_kami_only    win_turn=none opponent_life=19 active_life=21
+  PASS  martyr_prune_kami_sac_not_offered    win_turn=none opponent_life=19 active_life=21
+  PASS  martyr_prune_kami_sac_offered_off    win_turn=none opponent_life=19 active_life=21
+  PASS  martyr_prune_kami_sac_pruned_kami_only    win_turn=none opponent_life=19 active_life=21
+  PASS  martyr_split_amend_bounce_float    win_turn=none opponent_life=18 active_life=20
+  PASS  martyr_split_amend_bounce_float_off    win_turn=none opponent_life=18 active_life=20
+  PASS  martyr_split_amend_equip_main1    win_turn=none opponent_life=19 active_life=20
+  PASS  martyr_split_amend_speaker_main1    win_turn=none opponent_life=19 active_life=28
+  PASS  martyr_split_amend_speaker_main1_off    win_turn=none opponent_life=19 active_life=22
+  PASS  martyr_split_amend_speaker_win    win_turn=4 opponent_life=0 active_life=29
+  PASS  martyr_split_hawk_no_target_main2    win_turn=none opponent_life=20 active_life=20
+  PASS  martyr_split_hawk_target_main1    win_turn=none opponent_life=20 active_life=20
+  PASS  martyr_split_loop_main1    win_turn=4 opponent_life=0 active_life=36
+  PASS  martyr_split_martyr_no_serra_main2    win_turn=none opponent_life=20 active_life=20
+  PASS  martyr_split_serra_pump_main1    win_turn=4 opponent_life=0 active_life=36
+  PASS  melira_evoke_reveillark    win_turn=6 opponent_life=0 active_life=20
+  PASS  melira_human_felidar_board_pick    win_turn=none opponent_life=17 active_life=20
+  PASS  melira_human_seq_convoke_at_its_step    win_turn=none opponent_life=17 active_life=20
+  PASS  melira_human_seq_feeder_loop_clicks    win_turn=5 opponent_life=-3 active_life=60
+  PASS  melira_human_seq_feeder_loop_commit    win_turn=5 opponent_life=-3 active_life=60
+  PASS  melira_pod_chain    win_turn=6 opponent_life=0 active_life=24
+  PASS  midrange_burn_chandra_cast_mana_then_bolt    win_turn=4 opponent_life=0 active_life=20
+  PASS  midrange_burn_chandra_exile_fireblast_alternative    win_turn=4 opponent_life=0 active_life=20
+  PASS  midrange_burn_chandra_paid_exile_bolt    win_turn=4 opponent_life=0 active_life=20
+  PASS  midrange_burn_fireblast_enables_incinerator    win_turn=5 opponent_life=0 active_life=20
+  PASS  midrange_burn_fireblast_requires_mountains    win_turn=none opponent_life=4 active_life=20
+  PASS  midrange_burn_fireblast_tapped_mountains    win_turn=3 opponent_life=0 active_life=20
+  PASS  midrange_burn_incinerator_after_burn    win_turn=4 opponent_life=0 active_life=20
+  PASS  midrange_burn_lavamancer_new_same_phase_fuel    win_turn=4 opponent_life=0 active_life=20
+  PASS  midrange_burn_lavamancer_on_board    win_turn=4 opponent_life=0 active_life=20
+  PASS  midrange_burn_rift_bolt_suspend    win_turn=2 opponent_life=0 active_life=20
+  PASS  minotaur_fanatic_2hg_each_opponent    win_turn=none opponent_life=19 active_life=20
+  PASS  mirrorwing_bp_demoted_anger_before_oracle    win_turn=4 opponent_life=0 active_life=37
+  PASS  mirrorwing_bp_demoted_fists_before_goldrush    win_turn=4 opponent_life=0 active_life=20
+  PASS  mirrorwing_human_fresh_treasure_spend    win_turn=none opponent_life=20 active_life=20
+  PASS  modern_rw_burn_boltwave_2hg    win_turn=2 opponent_life=0 active_life=20
+  PASS  modern_rw_burn_boros_double_strike    win_turn=4 opponent_life=0 active_life=20
+  PASS  modern_rw_burn_boros_double_strike_d0    win_turn=4 opponent_life=0 active_life=20
+  PASS  modern_rw_burn_canyon_dead_blaze    win_turn=5 opponent_life=-1 active_life=13
+  PASS  modern_rw_burn_fetch_autocrack_payment    win_turn=none opponent_life=17 active_life=19
+  PASS  modern_rw_burn_fetch_hold_unpayable    win_turn=3 opponent_life=0 active_life=1
+  PASS  modern_rw_burn_fetch_shock    win_turn=3 opponent_life=0 active_life=1
+  PASS  modern_rw_burn_fetch_suspend_path    win_turn=none opponent_life=17 active_life=18
+  PASS  modern_rw_burn_held_fetch_landfall    win_turn=3 opponent_life=-1 active_life=19
+  PASS  modern_rw_burn_helix_gain    win_turn=3 opponent_life=0 active_life=5
+  PASS  modern_rw_burn_human_crack_then_cast_main1    win_turn=3 opponent_life=0 active_life=19
+  PASS  modern_rw_burn_human_crack_then_cast_main2    win_turn=3 opponent_life=0 active_life=19
+  PASS  modern_rw_burn_human_crack_then_cast_seq_validate    win_turn=3 opponent_life=0 active_life=19
+  PASS  modern_rw_burn_human_crack_then_cast_validate    win_turn=3 opponent_life=0 active_life=19
+  PASS  modern_rw_burn_human_crack_then_unpayable_rejected    win_turn=3 opponent_life=0 active_life=19
+  PASS  modern_rw_burn_human_fetch_hold_choice    win_turn=none opponent_life=17 active_life=17
+  PASS  modern_rw_burn_human_fetch_hold_then_crack    win_turn=none opponent_life=17 active_life=19
+  PASS  modern_rw_burn_human_fetch_on_play_choose    win_turn=none opponent_life=17 active_life=17
+  PASS  modern_rw_burn_human_fetch_on_play_mountain    win_turn=none opponent_life=17 active_life=19
+  PASS  modern_rw_burn_spectacle_t3    win_turn=3 opponent_life=0 active_life=15
+  PASS  morph_d0_hold_pumps_for_lethal    win_turn=4 opponent_life=-4 active_life=20
+  PASS  morph_den_protector_regrow_pump    win_turn=3 opponent_life=0 active_life=20
+  PASS  morph_doubler_after_exalted_float_stays_main    win_turn=4 opponent_life=0 active_life=20
+  PASS  morph_doubler_after_exalted_lethal    win_turn=3 opponent_life=0 active_life=20
+  PASS  morph_doubler_combat_pay_attacker_not_source    win_turn=3 opponent_life=-1 active_life=16
+  PASS  morph_doubler_combat_pay_attacker_survives_main    win_turn=4 opponent_life=-2 active_life=18
+  PASS  morph_doubler_combat_pay_cast_attacker    win_turn=3 opponent_life=0 active_life=15
+  PASS  morph_doubler_combat_pay_post_combat_taps    win_turn=none opponent_life=14 active_life=20
+  PASS  morph_doubler_combat_pay_split_decisions    win_turn=none opponent_life=2 active_life=20
+  PASS  morph_doubler_combat_pay_split_earlier_stays    win_turn=none opponent_life=2 active_life=20
+  PASS  morph_doubler_combat_pay_split_repay    win_turn=none opponent_life=8 active_life=20
+  PASS  morph_doubler_combat_pay_trailing_flip    win_turn=none opponent_life=1 active_life=20
+  PASS  morph_eot_flip_firecat    win_turn=3 opponent_life=-8 active_life=20
+  PASS  morph_eot_flip_firecat_d2_b0    win_turn=3 opponent_life=-8 active_life=20
+  PASS  morph_firecat_unmorph_berserk_lethal    win_turn=3 opponent_life=-8 active_life=20
+  PASS  morph_history_flip_between_casts    win_turn=4 opponent_life=-8 active_life=18
+  PASS  morph_history_lead_flip_first    win_turn=4 opponent_life=-8 active_life=18
+  PASS  morph_human_seq_flip_first_karoo_float    win_turn=4 opponent_life=-2 active_life=18
+  PASS  morph_human_seq_flip_last_karoo_float    win_turn=4 opponent_life=-2 active_life=18
+  PASS  morph_human_seq_joint_pay_flip_first_strands_might    win_turn=none opponent_life=29 active_life=20
+  PASS  morph_human_seq_joint_pay_hystrodon_then_two_rages    win_turn=none opponent_life=32 active_life=20
+  PASS  morph_human_seq_joint_pay_might_first_turf_birds    win_turn=none opponent_life=26 active_life=20
+  PASS  morph_human_seq_joint_pay_two_flips_then_cast    win_turn=none opponent_life=26 active_life=20
+  PASS  morph_mdfc_bounced_stronghold_returns_leadership    win_turn=4 opponent_life=0 active_life=20
+  PASS  morph_seed8_might_double_berserk_after_exalted    win_turn=5 opponent_life=-2 active_life=16
+  PASS  morph_trick_target_berserk_x2_facedown_firecat    win_turn=3 opponent_life=-12 active_life=14
+  PASS  morph_trick_target_leadership_battle_rage_den_protector    win_turn=6 opponent_life=0 active_life=20
+  PASS  morph_trick_target_leadership_battle_rage_firecat    win_turn=4 opponent_life=-5 active_life=18
+  PASS  morph_trick_target_legion_leadership_firecat    win_turn=4 opponent_life=0 active_life=20
+  PASS  niv_curiosity_draw_step_kill    win_turn=5 opponent_life=0 active_life=20
+  PASS  niv_curiosity_host_search_then_cantrip    win_turn=4 opponent_life=0 active_life=20
+  PASS  niv_firemind_tap_draw_cast_same_turn    win_turn=4 opponent_life=0 active_life=20
+  PASS  niv_firemind_tap_draw_ping    win_turn=4 opponent_life=0 active_life=20
+  PASS  niv_lookout_pairs_niv_then_cantrip    win_turn=4 opponent_life=0 active_life=20
+  PASS  niv_loop_drawn_card_cast_same_turn    win_turn=4 opponent_life=0 active_life=20
+  PASS  niv_manual_tap_island_feeds_signet    win_turn=none opponent_life=20 active_life=20
+  PASS  niv_manual_tap_servant_haste    win_turn=none opponent_life=16 active_life=20
+  PASS  niv_manual_tap_servant_sick    win_turn=none opponent_life=20 active_life=20
+  PASS  niv_manual_tap_signet_unfed    win_turn=none opponent_life=20 active_life=20
+  PASS  niv_parun_cast_trigger_loop    win_turn=4 opponent_life=0 active_life=20
+  PASS  niv_parun_trigger_draw_cast_same_turn    win_turn=4 opponent_life=-1 active_life=20
+  PASS  niv_remand_is_the_loop_draw    win_turn=4 opponent_life=0 active_life=20
+  PASS  niv_servant_haste_firemind_tap_loop    win_turn=4 opponent_life=0 active_life=20
+  PASS  onedropburn_devil_enables_skewer_main1    win_turn=3 opponent_life=0 active_life=20
+  PASS  onedropburn_lavamancer_ping_enables_skewer_main1    win_turn=4 opponent_life=0 active_life=20
+  PASS  opp_seraph_sanctuary_flipped_by_remedy    win_turn=4 opponent_life=0 active_life=20
+  PASS  opponent_deckout    win_turn=3 opponent_life=20 active_life=20
+  PASS  oracle_enables_draught_x    win_turn=4 opponent_life=0 active_life=23 log=logs/play/oracle_enables_draught_x.json
+  PASS  oracle_own_target_illegal    win_turn=none opponent_life=20 active_life=20
+  PASS  pd_ancient_tomb_two_damage    win_turn=none opponent_life=16 active_life=22
+  PASS  pd_beseech_paid_bbb    win_turn=none opponent_life=18 active_life=20
+  PASS  pd_bilbo_two_faithmenders    win_turn=none opponent_life=12 active_life=27
+  PASS  pd_dina_sac_purity_pump    win_turn=4 opponent_life=0 active_life=20
+  PASS  pd_earthquake_x_is_searched    win_turn=none opponent_life=10 active_life=26
+  PASS  pd_manabarbs_dina_per_event    win_turn=none opponent_life=18 active_life=20
+  PASS  pd_never_pays_itself_dead    win_turn=none opponent_life=20 active_life=1
+  PASS  pd_purity_prevents_no_tamanoa    win_turn=none opponent_life=19 active_life=21
+  PASS  pd_pyrohemia_cast_then_ping    win_turn=5 opponent_life=0 active_life=19
+  PASS  pd_pyrohemia_dina_per_activation    win_turn=none opponent_life=16 active_life=26
+  PASS  pd_rhox_keeps_citadel_for_sweep    win_turn=none opponent_life=6 active_life=19
+  PASS  pd_sweep_tamanoa_faithmender_vito    win_turn=none opponent_life=16 active_life=22
+  PASS  pd_vito_team_lifelink    win_turn=none opponent_life=9 active_life=24
+  PASS  pirates_human_larcenist_board_pick    win_turn=none opponent_life=16 active_life=20
+  PASS  redelem_nova_postcombat_champion    win_turn=5 opponent_life=-2 active_life=20
+  PASS  redelem_soulstoke_opp_eot_firecat_leadership    win_turn=4 opponent_life=0 active_life=20
+  PASS  redelem_thunderkin_unearth_contest    win_turn=3 opponent_life=0 active_life=20
+  PASS  selesnya_human_karoo_default_rest_control    win_turn=none opponent_life=3 active_life=26
+  PASS  selesnya_human_karoo_landat0_rest_lethal    win_turn=5 opponent_life=-1 active_life=30
+  PASS  selesnya_human_karoo_landat0_validate    win_turn=5 opponent_life=-1 active_life=30
+  PASS  selesnya_karoo_first_rest_bogbeast_lethal    win_turn=5 opponent_life=-1 active_life=30
+  PASS  selesnya_karoo_first_rest_bogbeast_lethal_control    win_turn=none opponent_life=3 active_life=26
+  PASS  shadowborn_culling_no_creature_uncastable    win_turn=none opponent_life=20 active_life=20
+  PASS  shadowborn_culling_same_plan_victim    win_turn=none opponent_life=20 active_life=20
+  PASS  shadowborn_culling_same_plan_victim_unpaid    win_turn=none opponent_life=20 active_life=20
+  PASS  shadowborn_extreme_control_no_apostles    win_turn=7 opponent_life=-5 active_life=20
+  PASS  shadowborn_extreme_user_line    win_turn=6 opponent_life=-4 active_life=20
+  PASS  shadowborn_extreme_user_line_d5b20    win_turn=6 opponent_life=-4 active_life=20
+  PASS  shadowborn_extreme_user_line_human    win_turn=none opponent_life=20 active_life=20
+  PASS  shadowborn_intent_sacrifices_board_creature    win_turn=none opponent_life=20 active_life=20
+  PASS  shadowborn_lake_crack_sacrifices_other_swamp    win_turn=none opponent_life=20 active_life=20
+  PASS  shadowborn_lake_tap_first_float    win_turn=none opponent_life=20 active_life=20
+  PASS  shadowborn_profane_suspend_upkeep_tutor    win_turn=none opponent_life=20 active_life=20
+  PASS  shadowborn_ritual_victim_culling_stone_line    win_turn=5 opponent_life=-7 active_life=20
+  PASS  slivers_hive_token_lethal    win_turn=6 opponent_life=0 active_life=20
+  PASS  slivers_hive_token_line    win_turn=none opponent_life=18 active_life=20
+  PASS  slivers_hive_token_no_creature_mana    win_turn=none opponent_life=2 active_life=20
+  PASS  slivers_hive_token_no_sliver    win_turn=none opponent_life=20 active_life=20
+  PASS  snow_owl_repeat_extras_keep_owed_sheets    win_turn=none opponent_life=9 active_life=20
+  PASS  snow_site8_cont_acts_inline    win_turn=8 opponent_life=0 active_life=20
+  PASS  soldiers_brutal_cathar_day_night    win_turn=none opponent_life=14 active_life=20
+  PASS  soldiers_brutal_cathar_exiles_opp_creature    win_turn=5 opponent_life=0 active_life=20
+  PASS  soldiers_king_darien_courtyard_pays_ability    win_turn=5 opponent_life=0 active_life=20
+  PASS  soldiers_recruitment_officer_dig_same_turn    win_turn=5 opponent_life=0 active_life=20
+  PASS  soldiers_vial_after_champion_cast    win_turn=4 opponent_life=0 active_life=20
+  PASS  soldiers_vial_after_t3_champion_officer    win_turn=4 opponent_life=0 active_life=20
+  PASS  soldiers_vial_after_tutor_continuation    win_turn=5 opponent_life=0 active_life=20
+  PASS  spirits_flashback_souls_then_millicent_same_main    win_turn=6 opponent_life=-2 active_life=20
+  PASS  spirits_geist_angel_exiled_end_of_combat    win_turn=6 opponent_life=-4 active_life=20
+  PASS  spirits_geist_discounts_same_main_flashback    win_turn=5 opponent_life=-1 active_life=20
+  PASS  spirits_held_strand_crack_then_cast    win_turn=4 opponent_life=0 active_life=19
+  PASS  spirits_held_strand_crack_then_cast_with_drop    win_turn=4 opponent_life=0 active_life=19
+  PASS  spirits_human_shock_pays_for_later_boast    win_turn=none opponent_life=18 active_life=18
+  PASS  spirits_human_shock_tapped_when_unusable    win_turn=none opponent_life=18 active_life=20
+  PASS  spirits_human_souls_flashback_pays_like_autonomous    win_turn=6 opponent_life=0 active_life=18
+  PASS  spirits_human_souls_then_flashback_keeps_grave    win_turn=none opponent_life=10 active_life=20
+  PASS  spirits_labyrinth_absent_howling_mine_draws    win_turn=4 opponent_life=0 active_life=20
+  PASS  spirits_labyrinth_caps_howling_mine    win_turn=5 opponent_life=0 active_life=20
+  PASS  spirits_lords_pump_other_spirits    win_turn=4 opponent_life=0 active_life=20
+  PASS  spirits_millicent_cast_after_souls_same_main    win_turn=6 opponent_life=-2 active_life=20
+  PASS  spirits_millicent_combat_tokens    win_turn=6 opponent_life=0 active_life=20
+  PASS  spirits_orchid_destroys_own_shrine_for_island    win_turn=4 opponent_life=0 active_life=20
+  PASS  spirits_orchid_vial_put_destroys_own_shrine    win_turn=4 opponent_life=-1 active_life=20
+  PASS  spirits_souls_cast_then_flashback_same_main    win_turn=5 opponent_life=0 active_life=20
+  PASS  spirits_souls_double_flashback_same_main    win_turn=5 opponent_life=0 active_life=20
+  PASS  spirits_strand_fetches_the_blue_source    win_turn=4 opponent_life=0 active_life=19
+  PASS  spirits_two_held_strands_crack_then_cast    win_turn=4 opponent_life=0 active_life=18
+  PASS  spirits_usher_boast_d0_runner    win_turn=6 opponent_life=-4 active_life=20
+  PASS  spirits_usher_boast_once_after_attack    win_turn=6 opponent_life=-4 active_life=20
+  PASS  spirits_usher_boast_paid_by_courtyard    win_turn=6 opponent_life=-4 active_life=20
+  PASS  spirits_wanderer_pumped_by_souls_tokens    win_turn=4 opponent_life=0 active_life=20
+  PASS  stompy_bucket_discard    win_turn=5 opponent_life=-3 active_life=26 log=logs/play/stompy_bucket_discard.json
+  PASS  stompy_dork_growth    win_turn=none opponent_life=19 active_life=20 log=logs/play/stompy_dork_growth.json
+  PASS  stompy_human_pretap_survives_prepay    win_turn=none opponent_life=20 active_life=20
+  PASS  stompy_human_terastodon_count_choice    win_turn=none opponent_life=20 active_life=20
+  PASS  stompy_lodge_burst    win_turn=none opponent_life=16 active_life=20 log=logs/play/stompy_lodge_burst.json
+  PASS  stompy_lodge_untap_after_land    win_turn=none opponent_life=18 active_life=20
+  PASS  stompy_lodge_untap_hidden    win_turn=none opponent_life=18 active_life=20
+  PASS  stompy_lodge_untap_offered    win_turn=none opponent_life=16 active_life=20
+  PASS  stompy_terastodon_k    win_turn=7 opponent_life=-4 active_life=20 log=logs/play/stompy_terastodon_k.json
+  PASS  stuffy_act_two_reflectors_26    win_turn=4 opponent_life=-6 active_life=20
+  PASS  stuffy_chain_reckoner_survives_target_fan    win_turn=4 opponent_life=0 active_life=20
+  PASS  stuffy_chain_x_counts_spirits    win_turn=4 opponent_life=0 active_life=20
+  PASS  stuffy_d0_runner_finds_act_kill    win_turn=4 opponent_life=0 active_life=20
+  PASS  stuffy_d0_split_lethal_attack    win_turn=5 opponent_life=0 active_life=16
+  PASS  stuffy_d0_split_lethal_m1    win_turn=4 opponent_life=0 active_life=20
+  PASS  stuffy_doll_act_reflects_13    win_turn=4 opponent_life=0 active_life=20
+  PASS  stuffy_doll_gc_ping_loop_kills_from_20    win_turn=4 opponent_life=0 active_life=20
+  PASS  stuffy_doll_ping_kills_from_1    win_turn=4 opponent_life=0 active_life=20
+  PASS  stuffy_escape_gc_reckoner_loop_fan_fold    win_turn=4 opponent_life=-1 active_life=18
+  PASS  stuffy_gc_nemesis_attack_6    win_turn=4 opponent_life=-1 active_life=20
+  PASS  stuffy_gc_reckoner_attack_aims_doll    win_turn=4 opponent_life=-1 active_life=20
+  PASS  stuffy_gc_reckoner_hold_for_escape    win_turn=4 opponent_life=-1 active_life=20
+  PASS  stuffy_hand_reckoner_gc_escape_act    win_turn=4 opponent_life=-6 active_life=20
+  PASS  stuffy_loran_gc_reckoner_act_loop    win_turn=4 opponent_life=-6 active_life=20
+  PASS  stuffy_nomads_act_doll_26    win_turn=4 opponent_life=0 active_life=20
+  PASS  stuffy_nomads_act_doll_26_control    win_turn=none opponent_life=7 active_life=20
+  PASS  stuffy_shaman_pull_spirit_kill    win_turn=4 opponent_life=-2 active_life=20
+  PASS  stuffy_shaman_pull_spirit_kill_control    win_turn=none opponent_life=7 active_life=20
+  PASS  stuffy_spiteful_reckoner_gc_aims_sliver    win_turn=4 opponent_life=0 active_life=20
+  PASS  stuffy_spiteful_two_act_52    win_turn=4 opponent_life=0 active_life=20
+  PASS  stuffy_split_attack_then_act    win_turn=4 opponent_life=0 active_life=20
+  PASS  stuffy_split_attack_then_act_off    win_turn=5 opponent_life=0 active_life=20
+  PASS  tap_ability_self_funding_payable    win_turn=none opponent_life=20 active_life=20
+  PASS  tap_ability_self_funding_unpayable    win_turn=none opponent_life=20 active_life=20
+  PASS  treasure_hunt_human_cycle_in_line_keeps_blue    win_turn=none opponent_life=20 active_life=20
+  PASS  treasure_hunt_human_seq_lands_edge_split    win_turn=none opponent_life=13 active_life=20
+  PASS  treasure_hunt_human_seq_le_before_land_no_tap    win_turn=none opponent_life=18 active_life=20
+  PASS  treasure_hunt_human_seq_le_names_its_land    win_turn=none opponent_life=18 active_life=20
+  PASS  treasure_hunt_human_seq_retrace_first    win_turn=none opponent_life=17 active_life=20
+  PASS  treasure_hunt_validate_cast_then_cycle_accepted    win_turn=none opponent_life=20 active_life=20
+  PASS  unclaimed_c_necessity    win_turn=5 opponent_life=0 active_life=20
+  PASS  unclaimed_storage_ordering    win_turn=5 opponent_life=0 active_life=20
+  PASS  unclaimed_tap_ordering    win_turn=5 opponent_life=0 active_life=20
+  PASS  walls_birds_funds_formation_pump    win_turn=4 opponent_life=0 active_life=20
+  PASS  walls_float_funds_formation_pump    win_turn=5 opponent_life=-1 active_life=20
+  PASS  walls_formation_four_grants    win_turn=4 opponent_life=0 active_life=20
+  PASS  walls_human_formation_pump_birds_tap    win_turn=4 opponent_life=0 active_life=20
+  PASS  walls_human_formation_pump_unaffordable    win_turn=none opponent_life=16 active_life=20
+  PASS  whiteknights_basri_sick_no_taptoken    win_turn=none opponent_life=20 active_life=20
+  PASS  whiteknights_contender_same_turn_deploy    win_turn=7 opponent_life=-3 active_life=20 log=logs/play/contender_same_turn_deploy.json
+  PASS  whiteknights_contender_same_turn_deploy_d5    win_turn=7 opponent_life=-3 active_life=20 log=logs/play/contender_same_turn_deploy_d5.json
+  PASS  whiteknights_gideon_emblem_anthem    win_turn=6 opponent_life=0 active_life=20
+  PASS  whiteknights_kinsbaile_double_strike    win_turn=5 opponent_life=-8 active_life=20
+  PASS  wolfrun_human_choose_target_and_x    win_turn=none opponent_life=12 active_life=20
+  PASS  wolfrun_pump_exact_lethal    win_turn=6 opponent_life=0 active_life=20
+  PASS  wolfrun_pump_exact_lethal_control    win_turn=none opponent_life=1 active_life=20
+  PASS  wolfrun_spell_beats_pump    win_turn=6 opponent_life=0 active_life=20
+  PASS  wolfrun_titan_fetches_wolfrun_no_threat    win_turn=6 opponent_life=0 active_life=20
+  PASS  wolfrun_titan_fetches_wolfrun_no_threat_control    win_turn=none opponent_life=5 active_life=20
+  PASS  worldfire_feat_suspend_bolt_kill    win_turn=4 opponent_life=-2 active_life=1
+Scenarios: 698 passed, 0 failed, 0 error  (698 total)
+[stage] scenario sanity                            1394s = 23m14s  (concurrent with the batch, shared tokens)
+[stage] reference replays (viewer protocol)        1275s = 21m15s  (concurrent with the batch, shared tokens)
+[stage] suboptimal require-beat (ref_bench)         140s = 2m20s  (concurrent with the batch, shared tokens)
+
+-- keepmana --
+  NEW   keepmana_smoke_d0_s1001    exp=<none>           got=7.4890/2d55a036f3b694ae
+      (info) free turns/game=0.0390 extra turns/game=0.1230
+      >> no ground-truth log yet (test/gt_logs/keepmana_smoke_d0_s1001.wins) -- will be created on --accept
+  NEW   keepmana_smoke_d3_s1001    exp=<none>           got=5.8000/2ac2a52fd71b4604
+      (info) free turns/game=0.1000 extra turns/game=0.5000
+      >> no ground-truth log yet (test/gt_logs/keepmana_smoke_d3_s1001.wins) -- will be created on --accept
+  NEW   keepmana_smoke_d5_s1001    exp=<none>           got=5.9500/3d6e02643d44fd97
+      (info) free turns/game=0.2000 extra turns/game=0.4750
+      >> no ground-truth log yet (test/gt_logs/keepmana_smoke_d5_s1001.wins) -- will be created on --accept
+
+-- keepmana2hg --
+  NEW   keepmana2hg_smoke_d5_s1001 exp=<none>           got=6.2500/91847061c3cae463
+      (info) free turns/game=0.0000 extra turns/game=0.9000
+      >> no ground-truth log yet (test/gt_logs/keepmana2hg_smoke_d5_s1001.wins) -- will be created on --accept
+
+--- reference reproducibility: SKIPPED (smoke; runs in regression mode -- VPC_ALWAYS=1 to force) ---
+
+--- per-game audit (vs committed gt_logs) ---
+AUDIT smoke   (old = committed gt_logs   new = test/logs/smoke/wins)
+  configs changed: 0   unchanged: 0   no-run-dir: 0   (ignored 271 stale .wins from earlier runs: not in this run's manifest)
+  [searched] slower=0  faster=0  play-changed=0  (slower/faster by loss-penalized score; a win becoming unwon is just the maximal slowdown)
+  [d0      ] slower=0  faster=0  play-changed=0  (slower/faster by loss-penalized score; a win becoming unwon is just the maximal slowdown)
+  (no play-digest baseline yet -- ground-truth logs are pre-digest; --accept records digests so play-only changes are caught next run)
+
+REVIEW: no searched-depth slowdowns or play changes.
+[stage] per-game audit (smoke)                        3s = 0m03s
+
+--- stage wall times (this run; tier wall so far 3433s) ---
+
+Result: 0 passed, 0 failed, 4 new   (batch makespan 3277s = 54m37s)
+ALL PASS (4 new key(s); inspect, then 'bash test/regression.sh --smoke --accept' to record)
+
+-- keepmana --
+  NEW   keepmana_regression_d0_s2002 exp=<none>           got=7.4230/ff55a65ca82f8376
+      (info) free turns/game=0.0580 extra turns/game=0.1310
+      >> no ground-truth log yet (test/gt_logs/keepmana_regression_d0_s2002.wins) -- will be created on --accept
+  NEW   keepmana_regression_d3_s2002 exp=<none>           got=6.0000/b6dbc90dbd39ccb5
+      (info) free turns/game=0.1333 extra turns/game=0.4667
+      >> no ground-truth log yet (test/gt_logs/keepmana_regression_d3_s2002.wins) -- will be created on --accept
+  NEW   keepmana_regression_d5_s2002 exp=<none>           got=6.0667/23fb23c9e2fe7621
+      (info) free turns/game=0.1833 extra turns/game=0.5167
+      >> no ground-truth log yet (test/gt_logs/keepmana_regression_d5_s2002.wins) -- will be created on --accept
+  NEW   keepmana_regression_d5_s3003 exp=<none>           got=6.0167/f9ea1faed40f28a2
+      (info) free turns/game=0.1500 extra turns/game=0.5167
+      >> no ground-truth log yet (test/gt_logs/keepmana_regression_d5_s3003.wins) -- will be created on --accept
+
+-- keepmana2hg --
+  NEW   keepmana2hg_regression_d5_s2002 exp=<none>           got=6.4667/c6e2a775893b179e
+      (info) free turns/game=0.0667 extra turns/game=0.9000
+      >> no ground-truth log yet (test/gt_logs/keepmana2hg_regression_d5_s2002.wins) -- will be created on --accept
+
+-- keepmana --
+  NEW   keepmana_regression_d3_s30221 exp=<none>           got=6.0000/236a89714039294d
+      >> no ground-truth log yet (test/gt_logs/keepmana_regression_d3_s30221.wins) -- will be created on --accept
+  NEW   keepmana_regression_d5_s30221 exp=<none>           got=6.0000/236a89714039294d
+      >> no ground-truth log yet (test/gt_logs/keepmana_regression_d5_s30221.wins) -- will be created on --accept
+
+--- reference reproducibility (viewer protocol, --strict) ---
+Viewer protocol: 433 ok, 609 repaired, 1 beaten, 0 play-drift, 0 shuffle-dead, 0 board-diverged, 0 enum-gap, 0 mull-drift, 0 contract-fail  (1043 refs)
+
+--- suboptimal references (the search must strictly beat each one) ---
+REQUIRE-BEAT: all 2 game(s) strictly beaten by the search
+
+--- per-game audit (vs committed gt_logs) ---
+AUDIT regression   (old = committed gt_logs   new = test/logs/regression/wins)
+  configs changed: 0   unchanged: 0   no-run-dir: 0   (ignored 7 stale .wins from earlier runs: not in this run's manifest)
+  [searched] slower=0  faster=0  play-changed=0  (slower/faster by loss-penalized score; a win becoming unwon is just the maximal slowdown)
+  [d0      ] slower=0  faster=0  play-changed=0  (slower/faster by loss-penalized score; a win becoming unwon is just the maximal slowdown)
+  (no play-digest baseline yet -- ground-truth logs are pre-digest; --accept records digests so play-only changes are caught next run)
+
+REVIEW: no searched-depth slowdowns or play changes.
+[stage] per-game audit (regression)                   4s = 0m04s
+
+--- stage wall times (this run; tier wall so far 3438s) ---
+
+Result: 0 passed, 0 failed, 7 new   (batch makespan 3277s = 54m37s)
+ALL PASS (7 new key(s); inspect, then 'bash test/regression.sh  --accept' to record)
+
+-- keepmana --
+  NEW   keepmana_overnight_d0_s4004 exp=<none>           got=7.4425/67a058551b1c4eb8
+      (info) free turns/game=0.0440 extra turns/game=0.1440
+      >> no ground-truth log yet (test/gt_logs/keepmana_overnight_d0_s4004.wins) -- will be created on --accept
+  NEW   keepmana_overnight_d0_s6006 exp=<none>           got=7.4500/c08626b2191b2b97
+      (info) free turns/game=0.0340 extra turns/game=0.1235
+      >> no ground-truth log yet (test/gt_logs/keepmana_overnight_d0_s6006.wins) -- will be created on --accept
+  NEW   keepmana_overnight_d0_s8008 exp=<none>           got=7.4695/fbdd4c424ee08ef0
+      (info) free turns/game=0.0440 extra turns/game=0.1435
+      >> no ground-truth log yet (test/gt_logs/keepmana_overnight_d0_s8008.wins) -- will be created on --accept
+  NEW   keepmana_overnight_d0_s10010 exp=<none>           got=7.3990/c8b712f8b3a047a6
+      (info) free turns/game=0.0400 extra turns/game=0.1415
+      >> no ground-truth log yet (test/gt_logs/keepmana_overnight_d0_s10010.wins) -- will be created on --accept
+  NEW   keepmana_overnight_d3_s4004 exp=<none>           got=5.7600/a9cc2f13dac8bfe5
+      (info) free turns/game=0.2800 extra turns/game=0.5600
+      >> no ground-truth log yet (test/gt_logs/keepmana_overnight_d3_s4004.wins) -- will be created on --accept
+  NEW   keepmana_overnight_d5_s4004 exp=<none>           got=5.9633/4d7a03cd99ba0f02
+      (info) free turns/game=0.1700 extra turns/game=0.4567
+      >> no ground-truth log yet (test/gt_logs/keepmana_overnight_d5_s4004.wins) -- will be created on --accept
+  NEW   keepmana_overnight_d5_s5005 exp=<none>           got=5.9500/3b72753ca2e24649
+      (info) free turns/game=0.1633 extra turns/game=0.4300
+      >> no ground-truth log yet (test/gt_logs/keepmana_overnight_d5_s5005.wins) -- will be created on --accept
+  NEW   keepmana_overnight_d5_s6006 exp=<none>           got=6.0500/b2fac3d904057b70
+      (info) free turns/game=0.1267 extra turns/game=0.4633
+      >> no ground-truth log yet (test/gt_logs/keepmana_overnight_d5_s6006.wins) -- will be created on --accept
+  NEW   keepmana_overnight_d5_s7007 exp=<none>           got=6.0533/aa57edfe4365bbaf
+      (info) free turns/game=0.1667 extra turns/game=0.5267
+      >> no ground-truth log yet (test/gt_logs/keepmana_overnight_d5_s7007.wins) -- will be created on --accept
+  NEW   keepmana_overnight_d3_s30201 exp=<none>           got=6.0000/3e913bdc105b92ff
+      >> no ground-truth log yet (test/gt_logs/keepmana_overnight_d3_s30201.wins) -- will be created on --accept
+  NEW   keepmana_overnight_d5_s30201 exp=<none>           got=6.0000/bcffd85791ed20b2
+      >> no ground-truth log yet (test/gt_logs/keepmana_overnight_d5_s30201.wins) -- will be created on --accept
+  NEW   keepmana_overnight_d3_s30181 exp=<none>           got=6.0000/2b7a357e2dfa63cb
+      >> no ground-truth log yet (test/gt_logs/keepmana_overnight_d3_s30181.wins) -- will be created on --accept
+  NEW   keepmana_overnight_d5_s30181 exp=<none>           got=6.0000/2b7a357e2dfa63cb
+      >> no ground-truth log yet (test/gt_logs/keepmana_overnight_d5_s30181.wins) -- will be created on --accept
+
+--- reference reproducibility: SKIPPED (overnight; runs in regression mode -- VPC_ALWAYS=1 to force) ---
+
+--- per-game audit (vs committed gt_logs) ---
+AUDIT overnight   (old = committed gt_logs   new = test/logs/overnight/wins)
+  configs changed: 0   unchanged: 0   no-run-dir: 0
+  [searched] slower=0  faster=0  play-changed=0  (slower/faster by loss-penalized score; a win becoming unwon is just the maximal slowdown)
+  [d0      ] slower=0  faster=0  play-changed=0  (slower/faster by loss-penalized score; a win becoming unwon is just the maximal slowdown)
+  (no play-digest baseline yet -- ground-truth logs are pre-digest; --accept records digests so play-only changes are caught next run)
+
+REVIEW: no searched-depth slowdowns or play changes.
+[stage] per-game audit (overnight)                   10s = 0m10s
+
+--- stage wall times (this run; tier wall so far 3449s) ---
+
+Result: 0 passed, 0 failed, 13 new   (batch makespan 3277s = 54m37s)
+ALL PASS (13 new key(s); inspect, then 'bash test/regression.sh --overnight --accept' to record)
+
+Combined (smoke regression overnight): ALL PASS   (tier wall 3449s)

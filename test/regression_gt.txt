@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 6903a2e87  date 2026-12-03
+# Regression ground truth -- commit 4e7e6ca18  date 2026-12-06
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-11-30): Periodic full checkpoint measured ca6d50b85 (2026-11-30, 32 threads: 843 jobs, 809713 games, batch 73 min, 38.8 worker-h; Blood Sun paused in all tiers by 60241b550). Searched pooled -0.0024 t/game, 982 faster/396 slower, 1 win->unwon. All 396 slower replayed at d8 b0: 189 recover (creature_giving 52, landfall 23, zombies 16, cyclone 13, misc); 203 Elves 123/Worldfire 80 reproduce the old turn exactly with MTG_EXHAUSTIVE_PROFILE=none MTG_VALUE_PROFILE=none at the old d5/d3 settings = keep-table+value-leaf adoptions (167448402/87b0da3ad, ed3c31d3c/c0ccc6440; decks net -0.128/-0.154 t/game); Maze's End 2 unrecovered (d5 s7007 g102 4->5, s5005 g255 5->6) + 2 d8 b0 replays still running (s6006 g251, s7007 g303), deck net -0.018 t/game, root cause owed. d0 pooled -0.0036 (Worldfire keep-table churn 914 unwon/992 won). Carried: 11-14 Spirits USER fetch-hold drop (horizon variant pending USER, docs/design/handoff-mana-overnight-2026-11-14.md); 11-26 debt in docs/design/overnight-rebaseline-2026-11-26.md.
 # accepted-with-regressions (regression, 2026-12-01): Worldfire Brainstorm planned-copy put-back: smoke d5 gi22 T3->T4; regression d5 s2002 gi6 T4->T5 and s3003 gi4 T3->T6; all recover at 4x, 16x, and depth8 unlimited. Held-out 2000 standard games net -10 win turns and 500 2HG net -4; non-Worldfire rows unchanged.
@@ -22,6 +22,10 @@ worldfire_smoke_d0_s1001=7.5020/6ff693f6786251b9
 worldfire_smoke_d3_s1001=4.6000/d9d23200d768896d
 worldfire_smoke_d5_s1001=4.3000/6be66b80dcb3afc3
 worldfire2hg_smoke_d5_s1001=4.3000/4a90c971c8e0b494
+keepmana_smoke_d0_s1001=7.4890/2d55a036f3b694ae
+keepmana_smoke_d3_s1001=5.8000/2ac2a52fd71b4604
+keepmana_smoke_d5_s1001=5.9500/3d6e02643d44fd97
+keepmana2hg_smoke_d5_s1001=6.2500/91847061c3cae463
 elves_smoke_d0_s1001=4.8030/e103c288bc7fa594
 elves_smoke_d3_s1001=4.7000/548329ebb00c879f
 elves_smoke_d5_s1001=4.4750/1affb2ae14f7619a
@@ -299,6 +303,11 @@ worldfire_regression_d3_s2002=4.3333/08ccd766457d4251
 worldfire_regression_d5_s2002=4.2833/ea8936741473a27b
 worldfire_regression_d5_s3003=4.1333/196b3eb3fa343db8
 worldfire2hg_regression_d5_s2002=4.4000/ee0a53fc39cc36f1
+keepmana_regression_d0_s2002=7.4230/ff55a65ca82f8376
+keepmana_regression_d3_s2002=6.0000/b6dbc90dbd39ccb5
+keepmana_regression_d5_s2002=6.0667/23fb23c9e2fe7621
+keepmana_regression_d5_s3003=6.0167/f9ea1faed40f28a2
+keepmana2hg_regression_d5_s2002=6.4667/c6e2a775893b179e
 elves_regression_d0_s2002=4.7670/494ffcd4c458fd92
 elves_regression_d3_s2002=4.3333/2085a13fef8fdd6f
 elves_regression_d5_s2002=4.3167/8f16561528798fc7
@@ -315,6 +324,8 @@ worldfire_regression_d3_s30401=4.0000/3510abc9db8567d5
 worldfire_regression_d5_s30401=4.0000/3510abc9db8567d5
 storagelands_regression_d3_s30061=5.0000/cd2d632e46dda376
 storagelands_regression_d5_s30061=5.0000/cd2d632e46dda376
+keepmana_regression_d3_s30221=6.0000/236a89714039294d
+keepmana_regression_d5_s30221=6.0000/236a89714039294d
 mazesend_regression_d3_s30121=5.0000/e2dafed5a9ca8ba6
 mazesend_regression_d5_s30121=5.0000/e2dafed5a9ca8ba6
 mazesend_regression_d3_s30081=6.0000/decd0337bcd71559
@@ -755,6 +766,15 @@ worldfire_overnight_d5_s4004=4.2133/3217c53eb163b6e9
 worldfire_overnight_d5_s5005=4.2900/e3556a5c9a7dae97
 worldfire_overnight_d5_s6006=4.2467/2429c101c38acd31
 worldfire_overnight_d5_s7007=4.1867/a95b2547df7238c9
+keepmana_overnight_d0_s4004=7.4425/67a058551b1c4eb8
+keepmana_overnight_d0_s6006=7.4500/c08626b2191b2b97
+keepmana_overnight_d0_s8008=7.4695/fbdd4c424ee08ef0
+keepmana_overnight_d0_s10010=7.3990/c8b712f8b3a047a6
+keepmana_overnight_d3_s4004=5.7600/a9cc2f13dac8bfe5
+keepmana_overnight_d5_s4004=5.9633/4d7a03cd99ba0f02
+keepmana_overnight_d5_s5005=5.9500/3b72753ca2e24649
+keepmana_overnight_d5_s6006=6.0500/b2fac3d904057b70
+keepmana_overnight_d5_s7007=6.0533/aa57edfe4365bbaf
 elves_overnight_d0_s4004=4.8025/0823dad920a150a5
 elves_overnight_d0_s6006=4.8025/b8ab7e419812551b
 elves_overnight_d0_s8008=4.8120/38d6525d4e7d04c9
@@ -779,6 +799,10 @@ worldfire_overnight_d3_s30521=4.0000/058608b1b1fe493a
 worldfire_overnight_d5_s30521=4.0000/058608b1b1fe493a
 storagelands_overnight_d3_s30301=5.0000/fff682daffcb5d2b
 storagelands_overnight_d5_s30301=5.0000/fff682daffcb5d2b
+keepmana_overnight_d3_s30201=6.0000/3e913bdc105b92ff
+keepmana_overnight_d5_s30201=6.0000/bcffd85791ed20b2
+keepmana_overnight_d3_s30181=6.0000/2b7a357e2dfa63cb
+keepmana_overnight_d5_s30181=6.0000/2b7a357e2dfa63cb
 mazesend_overnight_d3_s30341=4.0000/d29d38e3a21c344e
 mazesend_overnight_d5_s30341=4.0000/d29d38e3a21c344e
 mazesend_overnight_d3_s30441=4.0000/1df1a6cc668d067d
