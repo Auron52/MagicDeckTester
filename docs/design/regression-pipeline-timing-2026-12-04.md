@@ -198,6 +198,17 @@ batch wall and **7m32s** tier wall. Logs:
 The long reference scan and pooled gate shared the filesystem, so this
 is a simultaneous-work measurement rather than an isolated scan cost.
 
+The next Worldfire batch-settlement landing's source-matched PGO
+`--both` gate completed **723 jobs / 200,592 games** in **20m02s**
+batch wall and **21m11s** tier wall. Smoke passed **275/275**,
+scenarios **700/700**, strict viewer replay **1,042/1,042**, and full
+regression **448/448** with zero changed games. Its concurrent reference
+safety scan passed **348** worktrees in **20m16s** from log creation to
+last write. Queue-head target-limited Release build passed, then
+standalone Release smoke passed **275/275** in **7m35s** batch wall and
+**7m50s** tier wall. Logs:
+`build/scratch/wf-batch-variants-{both,reference-scan,queue-release-build,queue-smoke}.out`.
+
 ## Historical slow-machine comparison
 
 `CLAUDE.md` records a 2026-11-20 lease on the 12-thread, roughly 11 GiB

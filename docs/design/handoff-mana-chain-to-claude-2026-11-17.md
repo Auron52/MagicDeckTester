@@ -20,8 +20,19 @@ holdout **256000–260999** stayed at **58** misses and two existing
 `30258465` gaps with exact counted keys unchanged and play identity
 true. Reports:
 `logs/mana_oracle/codex-wf-batch-variants-{fit-off,fit-on,holdout1-on,holdout2-on}-20261206/report.md`.
-The pooled smoke/full-regression gate is next; the candidate is not
-yet landed.
+The source-matched PGO pooled gate passed **723/723** jobs: smoke
+**275/275**, scenarios **700/700**, strict viewer references **1,042**
+with zero drift/gap/divergence/contract failures, full regression
+**448/448** with zero changed configs or play digests. Batch wall was
+**20m02s**, tier wall **21m11s**. GT logs are **1,607 consistent** and
+the all-worktree reference safety scan passed **348** checkouts. Logs:
+`build/scratch/wf-batch-variants-{both,reference-scan,gtcheck}.out`.
+Queue-head Release target-limited build passed; standalone Release
+smoke passed **275/275** with zero changed configs or play digests in
+**7m35s** batch wall (**7m50s** tier wall). Queue logs:
+`build/scratch/wf-batch-variants-queue-{release-build,smoke}.out`.
+The previous storage-oracle Windows CI run `47595719921` passed.
+This candidate is ready to land at queue head.
 
 **Fresh post-storage-oracle Worldfire block (2026-12-06):**
 Landed source `847f977f9` (`462d9c254ab2edf7b6ca8f48295a1e8fe58c9a1d`)
