@@ -2003,6 +2003,10 @@ INERT_PARAMS = {
     # decision" since 2026-08-25.
     "protection_from_everything": "static restriction (illegal equip host, CR 702.6b) -- the engine "
                                   "removes the illegal option rather than offering it; no choice",
+    # Duel R2-4 (duel-audit-round2.md): protection from colours / from coloured spells, read by the duel's targeting
+    # of a side's own real permanents (Force of Vigor's window, Parallax Wave). A legality restriction, no choice.
+    "protection_from_colors": "static restriction (CR 702.16b targeting) -- removes illegal targets; no choice",
+    "protection_from_colored_spells": "static restriction (CR 702.16b targeting) -- removes illegal targets; no choice",
     # --- StompySurprise (mono-green elf ramp) ---
     "etb_life_floor": "automatic ETB life set (Elderscale Wurm), no choice",
     "mana_per_creature_count_all": "scaled-dork count scope detail (rides mana_per_creature_subtype)",

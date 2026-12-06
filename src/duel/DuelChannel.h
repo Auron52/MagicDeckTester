@@ -50,7 +50,11 @@ struct Given
     int life = 20;
     int poison = 0;
     std::vector<std::pair<int, bool>> perms;   // (projection number, tapped)
-    std::vector<int> linked;   // projection cards held in exile, linked to one of this side's own sources (E10)
+    // Projection cards held in exile, linked to one of this side's own sources (E10): (projection number, source).
+    // The SOURCE is part of the key (VERIFY8 bug 1): a card that came back when its source left and was exiled again by
+    // a second source in the same turn is in exile under the same number, but its link is new (Diff sends Return, then
+    // the Exile with the new source).
+    std::vector<std::pair<int, int>> linked;
     std::vector<int> library;  // the projected library cards (E8)
 };
 
@@ -230,6 +234,7 @@ struct WaveChoice
     ctrlblock::Plan plan;     // the blocks of the remaining attackers (indices = positions in the rebuilt atk list)
     int subsets = 0;          // candidates W scored
     long long cands = 0;      // block declarations scored over all W
+    LeafScore score;          // the chosen pair's DefenderLeaf (WP4: SearchAnnihilator compares sacrifices by it)
 };
 WaveChoice SearchWaveBlocks(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
                             int wave_left, bool unlimited, const BlockPrune* prune, bool real_exile);
@@ -251,6 +256,33 @@ void RebuildAttackers(const GameState& s, const std::vector<int>& nums, int decl
 // creatures and lands included -- is then a legal target (CR 601.2c). (duel-fov-audit.md, defect A.)
 std::vector<int> SearchFov(const GameState& s, const CardDefinition& cycled, std::uint64_t seed, int max_targets,
                            bool every_permanent_enchantment = false);
+
+// ANNIHILATOR: THE DEFENDER'S SEARCHED EDICT (duel-audit-round2.md R2-7 / R2-8, WP4; USER ruling 3; CR 702.86a). `s` =
+// the attacker's REAL state at declare attackers with the trigger(s) on the stack (the defender is player 1); `n` = the
+// permanents to sacrifice. `classes`: the defender's permanents (card numbers in `s`) grouped into INTERCHANGEABLE
+// classes (same characteristics in both states: an identity fold), ordered by the defender's sacrifice order, cheapest
+// class first (the caller's order, see DuelRunner DefenderSacClasses). Candidates: every multiset of min(n, all) of them
+// (complete when `unlimited`, else the first kSacCap; the first candidate is the n cheapest), in the order "most of the
+// cheaper classes first". R2-8: when a candidate sacrifices a Parallax Wave that still has fade counters (`waves`: the
+// defender's Waves with counters, (projection number, counters)), the defender may first spend THOSE counters on
+// attackers with the trigger on the stack -- each subset W0 of the targetable attackers up to that many (fewest first,
+// complete when `unlimited`, else kWaveSubsetCap) is a candidate too; the sacrifice then returns them (the Wave left),
+// untapped and out of combat. Each (sacrifice, W0) is resolved on a copy and scored by the rest of the defender's combat
+// as it will really be searched: SearchWaveBlocks over the surviving Waves' counters (`wave_left` minus the sacrificed
+// Waves'), blocks included. The best wins; ties go to the earlier candidate (the cheaper sacrifice, then no W0). A
+// searched choice of the DEFENDER, never a pick: every candidate is resolved and scored.
+// `exalted_bonus` is 0 (the trigger resolves before the attacker's exalted is counted; no annihilator deck has exalted).
+constexpr int kSacCap = 24;
+struct SacChoice
+{
+    std::vector<int> sacrifice;                       // the card numbers (in `s`) to sacrifice, in class order
+    std::vector<std::pair<int, int>> pre_exile;       // W0: (attacker card number, paying Wave projection number)
+    int cands = 0;                                    // (sacrifice, W0) candidates scored
+    LeafScore score;
+};
+SacChoice SearchAnnihilator(const GameState& s, const std::vector<int>& atk_idx, int declared_n, int n,
+                            const std::vector<std::vector<int>>& classes, const std::vector<std::pair<int, int>>& waves,
+                            int wave_left, bool unlimited, const BlockPrune* prune);
 
 // ---- DEVELOPMENT FORECAST (spec 2.4; manifest "develop", DEFAULT OFF: an opponent model, like "race") ------------
 // The opponent's own play for its next few turns, on ONE seeded determinisation of its hidden zones (public

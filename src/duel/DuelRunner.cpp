@@ -207,17 +207,15 @@ bool CombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, 
     // Y's state (Y parks its own copy below, and its Diff sends Return; Project's ReturnUnlinked is the safety net).
     {
         const PublicView xv = Snapshot(s);   // X's attackers as Y sees them (the card Y parks)
-        int spent = r->wave_spent;   // counters already spent in this window
+        // r->waves holds each Wave's REMAINING counters (decremented per spend; a Wave the defender sacrificed to an
+        // annihilator trigger is at 0, AnnihilatorHook), so the first Wave with one left pays.
         for (int n : wc.exile)
         {
             int wave = 0;
-            int k = spent;
-            for (const auto& [wnum, cnt] : r->waves)
+            for (auto& [wnum, cnt] : r->waves)
             {
-                if (k < cnt) { wave = wnum; break; }
-                k -= cnt;
+                if (cnt > 0) { wave = wnum; --cnt; break; }
             }
-            ++spent;
             RespCtx::WaveEx ex;
             ex.wave = wave;
             for (const PubPerm& pp : xv.perms)
@@ -235,6 +233,144 @@ bool CombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, 
         r->lines.push_back("wave exiles " + names + " (subsets=" + std::to_string(wc.subsets) + ", counters left "
                            + std::to_string(r->wave_left) + ")");
     }
+    return true;
+}
+
+// ANNIHILATOR, THE DEFENDER'S EDICT (R2-7 / R2-8, WP4; core/DuelHooks.h t_annihilator). Installed on X's thread for its
+// real turn when Y searches its blocks (the defender's search model); `owner` = Y's real state, read (never written) on
+// X's thread while Y's thread is idle, for what X's projections cannot show (the Auras on a land).
+struct AnnihCtx
+{
+    const GameState* real = nullptr;    // X's real state
+    const GameState* owner = nullptr;   // Y's real state
+    BlockCtx* block = nullptr;          // Y's blocking context (budget, prune, CPU booking)
+    RespCtx* resp = nullptr;            // Y's response context (its Waves), null when Y does not respond
+    int n = 0;                          // instrumentation: annihilator choices made
+};
+thread_local AnnihCtx* t_annih = nullptr;
+
+// The defender's SACRIFICE ORDER and identity classes (SearchAnnihilator's `classes`), cheapest first. It is the order
+// of the candidates, not the choice: SearchAnnihilator resolves and scores every candidate, and DefenderLeaf decides every
+// trade that touches the race (a creature, a Wave's counters, a linked exile coming back). The order settles only what
+// the leaf cannot see, which is the noncreature permanents: tokens, then lands (an unenchanted one first, a tapped one
+// first), then the other noncreatures (enchantments, artifacts: EE's lock pieces), then creatures (smallest first).
+// Ties in battlefield order (oldest first, the goldfish rule). A CLASS is a run of interchangeable permanents: same name,
+// tapped state, token-ness, counters and P/T, with no Aura on it and no exile linked to it (an identity fold).
+std::vector<std::vector<int>> DefenderSacClasses(const GameState& s, const GameState& owner)
+{
+    struct E { int rank, auras, untapped, pt, idx, num; std::string name; bool single; };
+    std::vector<E> es;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+        if (p.controller_index != 1) { continue; }
+        const bool cr = p.card.IsCreature() || p.is_animated;
+        const int own = IsProjection(p.card.m_number) ? OwnerNumber(p.card.m_number) : 0;
+        int auras = 0;
+        if (own != 0)
+        { for (const Permanent& q : owner.battlefield) { if (q.aura_attached_to == own || q.equipped_to == own) { ++auras; } } }
+        bool linked = false;
+        for (const Card& c : s.exile)
+        { if (CardIsExileUntilLeaves(c) && ExileUntilLeavesSource(c) == p.card.m_number) { linked = true; break; } }
+        E e;
+        e.rank = cr ? 3 : (p.is_token ? 0 : (p.card.IsLand() ? 1 : 2));
+        e.auras = auras;
+        e.untapped = p.tapped ? 0 : 1;
+        e.pt = cr ? p.card.m_power.value_or(0) + p.card.m_toughness.value_or(0) : 0;
+        e.idx = i;
+        e.num = p.card.m_number;
+        e.name = p.card.m_name.str();
+        e.single = auras > 0 || linked || p.fade_counters > 0 || !p.counters.empty();
+        es.push_back(std::move(e));
+    }
+    std::stable_sort(es.begin(), es.end(), [](const E& a, const E& b)
+    {
+        if (a.rank != b.rank) { return a.rank < b.rank; }
+        if (a.auras != b.auras) { return a.auras < b.auras; }
+        if (a.untapped != b.untapped) { return a.untapped < b.untapped; }
+        if (a.pt != b.pt) { return a.pt < b.pt; }
+        if (a.name != b.name) { return a.name < b.name; }
+        return a.idx < b.idx;
+    });
+    std::vector<std::vector<int>> out;
+    for (std::size_t i = 0; i < es.size(); ++i)
+    {
+        const E& e = es[i];
+        const bool join = i > 0 && !e.single && !es[i - 1].single && es[i - 1].rank == e.rank
+                       && es[i - 1].untapped == e.untapped && es[i - 1].pt == e.pt && es[i - 1].name == e.name;
+        if (join) { out.back().push_back(e.num); } else { out.push_back({ e.num }); }
+    }
+    return out;
+}
+
+bool AnnihilatorHook(GameState& s, int defender, int n, std::vector<int>& atk_idx, int& declared_n,
+                     std::vector<int>& victims)
+{
+    AnnihCtx* a = t_annih;
+    if (a == nullptr || &s != a->real || defender != 1 || a->owner == nullptr || a->block == nullptr) { return false; }
+    RespCtx* r = a->resp;
+    auto on_bf = [&](int num)
+    {
+        for (const Permanent& p : s.battlefield) { if (p.card.m_number == num && p.controller_index == 1) { return true; } }
+        return false;
+    };
+    std::vector<std::pair<int, int>> waves;   // (projection number, counters) of Y's Waves still in X's view
+    int wave_left = 0;
+    if (r != nullptr)
+    {
+        for (const auto& [wnum, cnt] : r->waves)
+        { if (cnt > 0 && on_bf(kProjBase + wnum)) { waves.emplace_back(kProjBase + wnum, cnt); wave_left += cnt; } }
+    }
+    const long long c0 = ThisThreadCpuUs();
+    const SacChoice ch = SearchAnnihilator(s, atk_idx, declared_n, n, DefenderSacClasses(s, *a->owner), waves, wave_left,
+                                           a->block->unlimited, &a->block->prune);
+    a->block->cpu_us += ThisThreadCpuUs() - c0;   // booked as the defender's block CPU, like the window's search
+    a->block->cands += ch.cands;
+    ++a->n;
+    // R2-8: the counters of the Waves it sacrifices, spent first with the trigger on the stack (E10: linked exiles; the
+    // owner parks its copies, ApplyResponses).
+    if (!ch.pre_exile.empty() && r != nullptr)
+    {
+        std::vector<int> nums;
+        for (int i : atk_idx) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
+        const PublicView xv = Snapshot(s);
+        for (const auto& [an, wproj] : ch.pre_exile)
+        {
+            RespCtx::WaveEx ex;
+            ex.wave = OwnerNumber(wproj);
+            for (const PubPerm& pp : xv.perms)
+            { if (pp.perm.card.m_number == kProjBase + an) { ex.proj = pp.perm.card; ex.token = pp.perm.is_token; break; } }
+            if (!FadeExilePermanent(s, 1, wproj, "Parallax Wave", an, /*linked=*/true)) { continue; }
+            r->wave_ex.push_back(std::move(ex));
+            for (auto& [wnum, cnt] : r->waves) { if (wnum == OwnerNumber(wproj) && cnt > 0) { --cnt; break; } }
+            --r->wave_left;
+            ++r->wave_spent;
+        }
+        RebuildAttackers(s, nums, declared_n, atk_idx, declared_n);
+    }
+    // The sacrificed Waves' unspent counters go with them.
+    if (r != nullptr)
+    {
+        for (int v : ch.sacrifice)
+        {
+            if (!IsProjection(v)) { continue; }
+            for (auto& [wnum, cnt] : r->waves)
+            { if (kProjBase + wnum == v) { r->wave_left -= cnt; cnt = 0; } }
+        }
+        if (r->log)
+        {
+            std::string names;
+            for (int v : ch.sacrifice)
+            {
+                for (const Permanent& p : s.battlefield)
+                { if (p.card.m_number == v) { names += (names.empty() ? "" : ",") + p.card.m_name.str(); break; } }
+            }
+            r->lines.push_back("annihilator " + std::to_string(n) + ": sacrifices " + (names.empty() ? "-" : names)
+                               + " (cands=" + std::to_string(ch.cands) + ", wave exiles first "
+                               + std::to_string(ch.pre_exile.size()) + ")");
+        }
+    }
+    victims = ch.sacrifice;
     return true;
 }
 
@@ -1080,6 +1216,9 @@ void EndOfTurnFetchCracks(Side& X, int round, const DuelConfig& cfg, int gi)
         {
             const std::size_t n0 = X.st.battlefield.size();
             if (!CrackHeldFetch(X.st, num, cands[static_cast<std::size_t>(pick)])) { return; }
+            // VERIFY8 bug 2 (same class): the crack is at the END of the other side's turn, so a landfall pump it set
+            // (Akoum Hellhound, Brushfire Elemental) ends at that turn's cleanup, never reached in X's state.
+            EotWindowEndOfTurnReset(X.st);
             const Permanent& q = X.st.battlefield.back();
             const CardDefinition* d = X.st.battlefield.size() >= n0 ? CardDatabase::Instance().LookupCached(q.card)
                                                                     : nullptr;
@@ -1356,6 +1495,13 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 Y.block.has_preset = false;
                 const long long u0 = gamework::Used(), c0 = ThisThreadCpuUs(), b0 = Y.block.cpu_us;
                 ctrlblock::SetDuelBlockHook(&X.st, &BlockHook, &Y.block);
+                // R2-7 / R2-8 (WP4): annihilator is the defender's searched edict, with its window first.
+                AnnihCtx annih{ &X.st, &Y.st, &Y.block, Y.cfg->respond ? &Y.resp : nullptr };
+                if (Y.cfg->blocks == Blocks::Searched)
+                {
+                    t_annih = &annih;
+                    duelhook::t_annihilator = &AnnihilatorHook;
+                }
                 if (Y.cfg->respond)
                 {
                     t_resp = &Y.resp;
@@ -1398,6 +1544,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 }
                 t_lookahead.forecast = nullptr;
                 t_resp = nullptr;
+                t_annih = nullptr;
+                duelhook::t_annihilator = nullptr;
                 duelhook::t_combat_response = nullptr;
                 duelhook::t_cycle_response = nullptr;
                 Y.block.has_preset = false;

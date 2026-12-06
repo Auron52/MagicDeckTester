@@ -1443,7 +1443,10 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     ApplyBattleCry(state, state.active_player_index, atk_idx, declared_n);
     // Annihilator (Emrakul, Ulamog the Infinite Gyre): the defending player sacrifices N permanents.
     // Mirrors TurnSolver::SimulateCombat (lockstep, ONE shared helper). Deck-gated inert.
-    ApplyAnnihilator(state, state.active_player_index, atk_idx, declared_n);
+    // DUEL (R2-7 / R2-8): the defender's window and choice run inside (duelhook::t_annihilator); its choice is not the
+    // oldest-first rule the attacker's lookahead predicted, so the queued line is stale.
+    if (ApplyAnnihilator(state, state.active_player_index, atk_idx, declared_n, &declared_n))
+    { m_ai.DropCommittedLineForCtrlInject(); }
     ApplyAttackExileDefenderTop(state, state.active_player_index, atk_idx, declared_n);
 
     // Two-Headed Hellkite attack-trigger draw (attack_draw_cards): drawn at declare-attackers,

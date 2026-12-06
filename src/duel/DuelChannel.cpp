@@ -210,7 +210,7 @@ Given Project(GameState& s, const PublicView& v)
     s.exile.erase(std::remove_if(s.exile.begin(), s.exile.end(),
                                  [](const Card& c) { return IsProjection(c.m_number) && !OwnLinked(c); }),
                   s.exile.end());
-    for (const Card& c : s.exile) { if (OwnLinked(c)) { g.linked.push_back(c.m_number); } }
+    for (const Card& c : s.exile) { if (OwnLinked(c)) { g.linked.emplace_back(c.m_number, ExileUntilLeavesSource(c)); } }
     g.life   = v.life;
     g.poison = v.poison;
     s.players[1].life            = v.life;
@@ -220,7 +220,9 @@ Given Project(GameState& s, const PublicView& v)
         s.battlefield.push_back(pp.perm);
         g.perms.emplace_back(pp.perm.card.m_number, pp.perm.tapped);
     }
-    ReturnUnlinked(s);   // E10 safety net: a linked source of the other side that is gone from the view
+    // E10 safety net: a linked source of the other side that is gone from the view. The card came back during the other
+    // side's turn, so its until-end-of-turn effects end with that turn (VERIFY8 bug 2; see the end of Apply).
+    if (ReturnUnlinked(s) > 0) { EotWindowEndOfTurnReset(s); }
     // E8: the other side's library (empty unless the view carries one): the deck-out gate is live with it.
     s.players[1].library = Library{};
     s.opponent_decked = false;
@@ -376,10 +378,13 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
     }
     // E10: a linked projection card that left our exile this turn came back (its source left): the owner returns it,
     // then whatever happened to it afterwards (killed, exiled again, bounced) crosses like any other change.
-    for (const int num : g.linked)
+    // VERIFY8 bug 1: "still exiled" means by the SAME source. A card that came back and was exiled again by another
+    // source (Wave A ran out, Wave B took it) is a Return followed by an Exile linked to the new source (where()).
+    for (const auto& [num, src] : g.linked)
     {
         bool still = false;
-        for (const Card& c : s.exile) { if (c.m_number == num && OwnLinked(c)) { still = true; break; } }
+        for (const Card& c : s.exile)
+        { if (c.m_number == num && OwnLinked(c) && ExileUntilLeavesSource(c) == src) { still = true; break; } }
         if (still) { continue; }
         out.push_back(Msg{ MsgKind::Return, OwnerNumber(num), 0, "" });
         const int bi = FindBf(s, num);
@@ -414,6 +419,7 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
 bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>* log)
 {
     bool changed = false;
+    bool entered = false;   // a card was put onto our battlefield (a Return, a Gift): see the reset at the end
     Player& me = s.players[static_cast<std::size_t>(s.active_player_index)];
     for (const Msg& m : msgs)
     {
@@ -442,6 +448,7 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
             s.battlefield.push_back(std::move(p));
             FireEtbWatchers(s, me_ix, static_cast<int>(s.battlefield.size()) - 1);
             applied = 1;
+            entered = true;
             break;
         }
         case MsgKind::Mill:
@@ -496,6 +503,7 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
                 name = c.m_name.str();
                 ReturnOwnerCard(s, i, "returned (the exiling source left)");
                 applied = 1;
+                entered = true;
                 break;
             }
             break;
@@ -527,6 +535,13 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
                            + (applied > 0 ? "" : " (no effect)"));
         }
     }
+    // VERIFY8 bug 2: the messages are the OTHER side's turn, applied in our state between our turns. A card put onto
+    // our battlefield then (a Return, a Gift) may set until-end-of-turn effects through its enter cascade (Craterhoof
+    // Behemoth's pump, a landfall pump off Risen Reef's land); in the real game they ended at that turn's cleanup
+    // (CR 514.2), which this state never runs, so they would last through our whole next turn. End them here, as the
+    // opponent's-end-step put does (EotWindowEndOfTurnReset). Our state ran its own cleanup at the end of our last
+    // turn, so nothing else of ours is "until end of turn" at this point.
+    if (entered) { EotWindowEndOfTurnReset(s); }
     return changed;
 }
 
@@ -772,7 +787,10 @@ ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx
 bool WaveTargetable(const Permanent& p, const GameState& s)
 {
     (void)s;
-    return CreatureNow(p) && !p.HasKeyword(Keyword::Hexproof);
+    // R2-4: Parallax Wave's exile is a WHITE ABILITY: protection from white stops it, Emrakul's protection from coloured
+    // SPELLS does not.
+    return CreatureNow(p) && !p.HasKeyword(Keyword::Hexproof)
+        && !ProtectedFromSource(p, Card::Bit(Color::White), /*is_spell=*/false);
 }
 
 void RebuildAttackers(const GameState& s, const std::vector<int>& nums, int declared_n, std::vector<int>& atk_idx,
@@ -859,6 +877,7 @@ WaveChoice SearchWaveBlocks(const GameState& s, const std::vector<int>& atk_idx,
         if (!have || best < sc) { have = true; best = sc; out.exile = w; out.plan = std::move(plan); }
     }
     t_leaf_heal = saved_heal;
+    out.score = best;
     return out;
 }
 
@@ -880,6 +899,8 @@ std::vector<int> SearchFov(const GameState& s, const CardDefinition& cycled, std
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != me || p.HasKeyword(Keyword::Hexproof) || PermanentHasShroud(p, s)) { continue; }
+        // R2-4: Force of Vigor is a GREEN spell (Emrakul's protection from coloured spells; protection from green).
+        if (ProtectedFromSource(p, Card::Bit(Color::Green), /*is_spell=*/true)) { continue; }
         if (every_permanent_enchantment || p.card.HasType(CardType::Artifact) || p.card.IsEnchantment())
         { tg.push_back(p.card.m_number); }
     }
@@ -918,6 +939,153 @@ std::vector<int> SearchFov(const GameState& s, const CardDefinition& cycled, std
         if (!have || best < sc) { have = true; best = sc; best_w = w; }
     }
     return best_w;
+}
+
+SacChoice SearchAnnihilator(const GameState& s, const std::vector<int>& atk_idx, int declared_n, int n,
+                            const std::vector<std::vector<int>>& classes, const std::vector<std::pair<int, int>>& waves,
+                            int wave_left, bool unlimited, const BlockPrune* prune)
+{
+    SacChoice out;
+    int avail = 0;
+    for (const std::vector<int>& c : classes) { avail += static_cast<int>(c.size()); }
+    const int m = std::min(n, avail);
+    // The sacrifice multisets: counts per class summing to m, most of the earlier (cheaper) classes first.
+    std::vector<std::vector<int>> sets;
+    const int cap = unlimited ? 1 << 20 : kSacCap;
+    {
+        const int k = static_cast<int>(classes.size());
+        std::vector<int> suffix(static_cast<std::size_t>(k) + 1, 0);   // members in classes [i, k)
+        for (int i = k - 1; i >= 0; --i)
+        { suffix[static_cast<std::size_t>(i)] = suffix[static_cast<std::size_t>(i) + 1] + static_cast<int>(classes[static_cast<std::size_t>(i)].size()); }
+        std::vector<int> pick;
+        std::function<void(int, int)> rec = [&](int i, int left)
+        {
+            if (static_cast<int>(sets.size()) >= cap) { return; }
+            if (left == 0) { sets.push_back(pick); return; }
+            if (i >= k || suffix[static_cast<std::size_t>(i)] < left) { return; }
+            const std::vector<int>& c = classes[static_cast<std::size_t>(i)];
+            const int hi = std::min(left, static_cast<int>(c.size()));
+            for (int t = hi; t >= 0; --t)
+            {
+                if (suffix[static_cast<std::size_t>(i) + 1] < left - t) { break; }
+                for (int j = 0; j < t; ++j) { pick.push_back(c[static_cast<std::size_t>(j)]); }
+                rec(i + 1, left - t);
+                pick.resize(pick.size() - static_cast<std::size_t>(t));
+                if (static_cast<int>(sets.size()) >= cap) { return; }
+            }
+        };
+        rec(0, m);
+        if (sets.empty()) { sets.emplace_back(); }
+    }
+    std::vector<int> nums;
+    for (int i : atk_idx) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
+    // Targetable attackers, biggest first (power, ties in attack order): the W0 enumeration order.
+    std::vector<int> tg;
+    {
+        std::vector<std::pair<int, int>> t;
+        for (int i : atk_idx)
+        {
+            const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+            if (WaveTargetable(p, s)) { t.emplace_back(std::max(0, CombatPowerOf(p, s)), p.card.m_number); }
+        }
+        std::stable_sort(t.begin(), t.end(), [](const auto& x, const auto& y) { return x.first > y.first; });
+        for (const auto& x : t) { tg.push_back(x.second); }
+    }
+    bool have = false;
+    RevealLogPause pause;   // the probes' events are not the real game's
+    for (const std::vector<int>& sac : sets)
+    {
+        // The sacrificed Waves' counters: spent (or not) before the trigger resolves; the rest stay for the combat.
+        std::vector<std::pair<int, int>> paying;   // (projection number, counters)
+        int pre_max = 0;
+        for (const auto& [wn, cnt] : waves)
+        {
+            if (std::find(sac.begin(), sac.end(), wn) == sac.end()) { continue; }
+            paying.emplace_back(wn, cnt);
+            pre_max += cnt;
+        }
+        const int rest = wave_left - pre_max;
+        // W0 subsets of the targetable attackers, size 0 first.
+        std::vector<std::vector<int>> w0s{ {} };
+        const int wcap = unlimited ? 1 << 20 : kWaveSubsetCap;
+        const int nt = static_cast<int>(tg.size());
+        for (int kk = 1; kk <= std::min(pre_max, nt) && static_cast<int>(w0s.size()) < wcap; ++kk)
+        {
+            std::vector<int> c(static_cast<std::size_t>(kk));
+            for (int j = 0; j < kk; ++j) { c[static_cast<std::size_t>(j)] = j; }
+            for (;;)
+            {
+                std::vector<int> w;
+                for (int j : c) { w.push_back(tg[static_cast<std::size_t>(j)]); }
+                w0s.push_back(std::move(w));
+                if (static_cast<int>(w0s.size()) >= wcap) { break; }
+                int j = kk - 1;
+                while (j >= 0 && c[static_cast<std::size_t>(j)] == nt - kk + j) { --j; }
+                if (j < 0) { break; }
+                ++c[static_cast<std::size_t>(j)];
+                for (int q = j + 1; q < kk; ++q) { c[static_cast<std::size_t>(q)] = c[static_cast<std::size_t>(q - 1)] + 1; }
+            }
+        }
+        for (const std::vector<int>& w0 : w0s)
+        {
+            GameState probe = s;
+            std::vector<std::pair<int, int>> paid;
+            {
+                std::size_t pw = 0;
+                int used = 0;
+                for (int a : w0)
+                {
+                    while (pw < paying.size() && used >= paying[pw].second) { ++pw; used = 0; }
+                    if (pw >= paying.size()) { break; }
+                    if (FadeExilePermanent(probe, 1, paying[pw].first, "Parallax Wave", a, /*linked=*/true))
+                    { paid.emplace_back(a, paying[pw].first); }
+                    ++used;
+                }
+            }
+            for (int v : sac)
+            {
+                const int bi = FindBf(probe, v);
+                if (bi < 0) { continue; }
+                const bool cr = CreatureNow(probe.battlefield[static_cast<std::size_t>(bi)]);
+                SacrificePermanentAt(probe, 1, bi);
+                if (cr) { FireOppCreatureDies(probe, 1); }
+            }
+            // An attacker exiled by W0 and returned by the sacrifice is a NEW object (CR 400.7), out of combat.
+            std::vector<int> nums2;
+            int decl_in = declared_n;
+            for (int k = 0; k < static_cast<int>(nums.size()); ++k)
+            {
+                const int a = nums[static_cast<std::size_t>(k)];
+                bool gone = false;
+                for (const auto& pa : paid) { if (pa.first == a) { gone = true; break; } }
+                if (!gone) { nums2.push_back(a); }
+                else if (declared_n >= 0 && k < declared_n) { --decl_in; }
+            }
+            std::vector<int> atk2;
+            int decl2 = 0;
+            RebuildAttackers(probe, nums2, decl_in, atk2, decl2);
+            LeafScore sc;
+            if (atk2.empty())
+            {
+                // No attacker left: no combat, the board as it stands (scored as SearchWaveBlocks scores a pass).
+                const int sw = t_leaf_wave_left;
+                const bool sh = t_leaf_heal;
+                t_leaf_wave_left = std::max(0, rest);
+                t_leaf_heal = true;
+                sc = DefenderLeaf(probe);
+                t_leaf_wave_left = sw;
+                t_leaf_heal = sh;
+            }
+            else
+            {
+                sc = SearchWaveBlocks(probe, atk2, 0, decl2, std::max(0, rest), unlimited, prune, /*real_exile=*/true).score;
+            }
+            ++out.cands;
+            if (!have || out.score < sc)
+            { have = true; out.score = sc; out.sacrifice = sac; out.pre_exile = paid; }
+        }
+    }
+    return out;
 }
 
 namespace
