@@ -1,4 +1,4 @@
-# Regression ground truth -- commit d8d09b0f8  date 2026-12-06
+# Regression ground truth -- commit fae4b5250  date 2026-12-06
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (regression, 2026-12-01): Worldfire Brainstorm planned-copy put-back: smoke d5 gi22 T3->T4; regression d5 s2002 gi6 T4->T5 and s3003 gi4 T3->T6; all recover at 4x, 16x, and depth8 unlimited. Held-out 2000 standard games net -10 win turns and 500 2HG net -4; non-Worldfire rows unchanged.
 # accepted-with-regressions (regression, 2026-11-30): Stuffy keep-table adoption: all 936 changed regression games attributed to mulligan count, bottom choice, or bottomed-card order; zero unexplained; paired keep and confounded bottoming A/Bs both passed.
@@ -798,6 +798,15 @@ elves_overnight_d5_s4004=4.2118/eac7b52550ea772d
 elves_overnight_d5_s5005=4.2212/96618f3c035ca068
 elves_overnight_d5_s6006=4.2259/60fd4baf25795921
 elves_overnight_d5_s7007=4.2165/f87f8613a2959433
+wwelves_overnight_d0_s4004=5.1610/a8d47652729c9f41
+wwelves_overnight_d0_s6006=5.1675/d903c402690c934b
+wwelves_overnight_d0_s8008=5.1610/63f125d6210b5644
+wwelves_overnight_d0_s10010=5.1740/66bda8ecd7575cfc
+wwelves_overnight_d3_s4004=4.6800/b85d154da36b06c5
+wwelves_overnight_d5_s4004=4.6567/e7585a116529a105
+wwelves_overnight_d5_s5005=4.6367/a267c354e62294a8
+wwelves_overnight_d5_s6006=4.5767/4dc3874943aa7be0
+wwelves_overnight_d5_s7007=4.6267/f2e5644e2e499216
 storagelands_overnight_d0_s4004=8.5025/6511bc6248061b4f
 storagelands_overnight_d0_s6006=8.5290/c19fb1ae42c9bdda
 storagelands_overnight_d0_s8008=8.5080/8bbae4cf507fef3c
@@ -809,6 +818,8 @@ storagelands_overnight_d5_s6006=6.5367/1e442c0018d43ea8
 storagelands_overnight_d5_s7007=6.5400/b4aeb2407b1def80
 elves_overnight_d3_s30381=4.3000/9f181ce892064713
 elves_overnight_d5_s30381=4.3000/81e5c78431ab1a4d
+wwelves_overnight_d3_s30261=4.5000/fcad898723ef7ddb
+wwelves_overnight_d5_s30261=4.5000/e5a2b6b395185461
 worldfire_overnight_d3_s30521=4.0000/058608b1b1fe493a
 worldfire_overnight_d5_s30521=4.0000/058608b1b1fe493a
 storagelands_overnight_d3_s30301=5.0000/fff682daffcb5d2b
