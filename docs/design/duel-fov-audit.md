@@ -394,12 +394,13 @@ section 7's digests 6/6; goldfish 5d33f0fcbd81094b, units 1567080 (= base). Comp
   e104 then plays exactly as base (EE loses in round 11, not 6). More windows open (31) because the Force is kept for
   later ones; the window CPU total rises 108 s -> 157 s (0.6% of the 26,637 s duel CPU).
 * **3 turns** makes the Cyclone's threat visible: e104's pass forecast now reaches the opponent's second turn, in which
-  it cycles into a fatty (pass leaf clock 2: EE dead in two turns). But the window still picks Steam Vents + Steam
-  Vents, on a race gain this time (clock 2 -> 1000): in the forecast after that cast EE's own next turn removes the
-  Cyclone (Oblivion Ring, a draw of the window's single shuffled library), so the cast that keeps the Cyclone ties
-  the Cyclone kill on the race and wins on the lower keys among the casts. The real EE did not draw the Ring and lost
-  in round 6. At 2 turns the same forecasts tie, which is why race ties keeps pass there. Window CPU is unchanged at 3
-  turns (the window price splits the same budget over 6 plies instead of 4).
+  it cycles into Curator of Mysteries and Ulamog (pass leaf clock 2: EE dead in two turns). But the window still picks
+  Steam Vents + Steam Vents, on a race gain this time (clock 2 -> 1000). Dump (`w9d/t3dump`): all 11 casts score
+  EXACTLY the same (`1/0/1/1000/-1000/0/1`), the Cyclone kill included, because after every cast that leaves the
+  Cyclone EE's own next forecast turn removes it with Oblivion Ring (a draw of the window's single shuffled library).
+  The exact tie among the casts then goes to the first in canonical order, the Steam Vents pair. The real EE did not
+  draw the Ring and lost in round 6. At 2 turns the same forecasts tie with pass too, which is why race ties keeps
+  pass there. Window CPU is unchanged at 3 turns (the window price splits the same budget over 6 plies, not 4).
 * EE wins are 29 in every arm; 48 duels cannot rank the arms on win rate. What separates them is which casts are
   made and why.
 
@@ -407,6 +408,8 @@ section 7's digests 6/6; goldfish 5d33f0fcbd81094b, units 1567080 (= base). Comp
 
 * **`fov_ties` = race is the DEFAULT** (`SideConfig::fov_race_ties` = true; `"fov_ties": "full"` restores section 7).
   It corrects the comparison (8.3) rather than tuning it: a cast must improve the race to beat keeping the cards.
+* Verified on the default-flip binary: unit tests 28/28 (race-ties checks in the pass-first case); mill e010 and
+  cyclone e104 with no keys in the manifest reproduce the race-ties arm's digests byte for byte.
 * **`fov_window_turns` stays 2.** 3 turns is sound and costs the same at the shipped budget, but on this sample it
   re-introduces e104's losing cast (now on a real race gain that rests on one shuffled draw of EE's own library) and
   makes 2 more casts than 2 turns with race ties. The key stays in the manifest for a larger measurement.
@@ -414,7 +417,169 @@ section 7's digests 6/6; goldfish 5d33f0fcbd81094b, units 1567080 (= base). Comp
   (one shuffle of EE's library, one of the opponent's hidden zones: common random numbers). A candidate that leaves a
   threat for EE's next draw to answer is then scored as if that draw is known. Scoring each candidate over several
   determinisations (the same K seeds for every candidate) and comparing on the worst one, or on a per-key aggregate,
-  would price that; it costs K x the window CPU. A design choice for the USER (8.6).
+  would price that; it costs K x the window CPU. A design choice for the USER.
 * **Also open:** inside the forecast the opponent, holding Street Wraith with the Cyclone out, does not cycle in its
-  one turn at 1, 20 or 100 virtual ms per decision (the real turn, after drawing a second Street Wraith, did). That is
-  the opponent engine's own goldfish choice, outside the scorer; not investigated further here.
+  one turn. Root-caused in section 9: a correct setup play for a turn the 2-turn forecast does not reach.
+
+## 9. Why the forecast's Cyclone player "never cycles" (root cause; no forecast defect)
+
+Branch wip/duel-fov. Question from 8.5: inside e104's window forecast the Unpredictable Cyclone player (X) holds
+Street Wraith with the Cyclone on the battlefield and never cycles, so killing the Cyclone scores no better than
+killing two Steam Vents. USER: *"You wouldn't think deciding on Cyclone as the target would need more than a 2 turn
+lookahead."* New diagnostic `MTG_FOV_DUMP_LOG=1` (log only; X's forecast logger keeps its action lines and each X ply
+prints them; `FovForecast`, DuelRunner.cpp). Run: `build/scratch/duel-fov/w11/log1` (e104 alone, lane, 2 slots).
+
+**The four checks.**
+1. *Does the forecast X hold cyclers, and should it?* Yes, and correctly. `Determinise` (DuelChannel.cpp:565, called
+   at :697 / :761) redraws X's hidden hand from its hand + library: the real hand at the window was Ulamog + Street
+   Wraith, the redrawn one Street Wraith + Island. Two Wraiths were still in the hidden pool, so a Wraith is a normal
+   draw.
+2. *Is cycling offered in the forecast's search?* Yes. In the cast candidates whose forecast leaves no Cyclone (EE
+   destroys it, or O-Rings it in its forecast turn), the same X turn 5 cycles Street Wraith normally (4 lines
+   `T5 MAIN_1 DISCARD Street Wraith` -> `DRAW Curator of Mysteries`). The searched cycle seeds
+   (`CycloneProvider::SearchedCycleSources`, DecisionProviders.cpp:40953) have no duel or forecast gate, and the
+   state copy keeps X's provider (`GameState::m_provider`).
+3. *Is the Cyclone's replacement applied in a copy?* Yes. The 3-turn dump (`w9d/t3dump`, section 8.4) shows the pass
+   forecast's X on its turn 6 cycling through the Cyclone: life 17 -> 15 (Wraith), Curator of Mysteries and Ulamog,
+   the Ceaseless Hunger on the battlefield.
+4. *Is the end condition or the leaf blind to the payoff?* **Yes: this is the cause.**
+
+**What X does on its forecast turn 5 (pass candidate, the only one that keeps the Cyclone into X's turn):** draw
+Brainsurge, play Island, cast Brainsurge (all three lands tapped), draw 4, **put back Curator of Mysteries on top**
+(Toxic Deluge under it), hold Street Wraith. Cycling the lone Wraith now would walk to the Curator on top (one 4/4).
+Holding it draws the Curator next turn and cycles BOTH (the Curator for {U}, the Wraith for 2 life) into two walks;
+X's depth-6 search on its known (determinised) library sees that line, and the 3-turn forecast plays it (Curator +
+Ulamog on turn 6). The real game shows the same habit: at its real turn 4 X cast the Cyclone holding one Wraith and
+did not cycle; on turn 5, with a second Wraith drawn, it chained Curator then Emrakul. So X's hold is the deck's
+correct setup play, not a missing capability.
+
+**Why the scorer cannot see it.** The window forecast is x0 (rest of X's turn), y1, x1, y2 at `fov_window_turns` 2
+(DuelRunner.cpp:994, loop :1077, stop :1094): it ends after EE's second turn, one turn BEFORE X's go-off. The leaf
+(`DefenderLeaf`, DuelChannel.cpp:279, read at DuelRunner.cpp:1118) prices the race from creatures on the battlefield
+only (DuelChannel.cpp:310): a Cyclone with cyclers in hand and a Curator on top is clock 1000, the same as two Steam
+Vents.
+
+**Why a longer horizon alone still does not pick the Cyclone in e104.** EE's forecast library is ONE shuffle
+(DuelRunner.cpp:1064). In it EE draws Oblivion Ring for its forecast turn y1; in every cast candidate EE's y1 casts it
+on the Cyclone (y1 battlefield shows Oblivion Ring, X's x1 board has no Cyclone), so the Cyclone is gone in every cast
+line and all casts tie; the pass forecast spends y1 hard-casting the second Force on Steam Vents x2 and leaves the
+Cyclone. The real EE drew Utopia Sprawl, not the Ring. So "Cyclone kill > land kill" needs BOTH (a) a forecast that
+reaches X's turn after EE's last turn and (b) more than one determinisation of EE's draws (the 8.5 open item): with (a)
+alone, pass loses to every cast and the casts still tie on the Ring (Steam Vents x2 first in canonical order: the
+3-turn arm's B r6 in 8.4).
+
+**No correctness fix was made**: the forecast plays X's engine faithfully; the blindness is the window's design
+(horizon length, single determinisation, board-only leaf). Options, for the USER (none adopted, nothing measured yet):
+* **End on the threat's turn**: after Y's last forecast turn, play X's next turn too, and read the leaf after it (one
+  more X ply per forecast, ~+25-50% window CPU at 2 turns since X's turns are the dear ones: x=2760 ms vs y=610 ms of
+  e104's 3371 ms window). Sound (no card knowledge); it shows a combo deck's go-off.
+* **K determinisations** of EE's library (and X's hidden hand), the same K seeds for every candidate, compared on the
+  worst or on a per-key aggregate: K x the window CPU. Needed for e104 because of the Ring.
+* A leaf term for a latent combo (replacer + cyclers) would be a card-specific heuristic; not proposed.
+
+## 10. Window close on X's turn, and K determinisations (measured; defaults unchanged)
+
+Branch wip/duel-fov (0d4c6ee47, 07eec824e, 085d561f3). Both are accuracy changes the USER asked to see priced (section
+9): neither removes a candidate, and both read only public information plus reshuffled hidden zones. **Defaults are
+unchanged** (`fov_window_close` = ee, `fov_window_k` = 1); the adoption is the USER's cost decision.
+
+### 10.1 What was built
+
+* **`"fov_window_close": "ee" | "opp"`** (duel manifest; `SideConfig::fov_close_opp`). With `opp` the window forecast
+  plays X's turn after Y's last forecast turn (`FovForecastSchedule`: `XYXY` -> `XYXYX` at 2 turns) and the leaf is
+  read after it. X's board then reaches Y's state through `Project`, exactly as at Y's next turn start (07eec824e: the
+  first build read Y's state without that projection, so the closing ply was invisible -- e104's pass forecast had
+  Curator + Ulamog on X's side and still scored clock 1000). The forecast price per ply is unchanged
+  (`FovForecastMs` still splits B over 2 x fov_turns plies), so every ply searches exactly as in the default; the
+  extra ply is pure extra CPU.
+* **`"fov_window_k": 1..16`** (`SideConfig::fov_k`; `SearchFovTargets` `k_dets`). Every candidate, pass included, is
+  scored K times. Determinisation d uses `FovDetSeed(seed, d)` for X's hidden hand + library (`Determinise`), for the
+  cycle window's walk, and for Y's forecast library shuffle: a function of the window's seed and d only, never of the
+  candidate (common random numbers). d = 0 is the old seed, so K = 1 is byte-identical. The real hidden order is never
+  read: every determinisation reshuffles. A candidate's score is the **per-key sum** over the K scores
+  (`FovScore::Add`; K x the per-key mean): each key's sum is monotone in that key, so a candidate at least as good in
+  every determinisation stays at least as good. The full order and the race-ties rule read the sums unchanged (a cast
+  beats pass only by improving outcome / won / tier / clock / clock2 summed over the K). The identity fold is per
+  determinisation. Per-ply price unchanged here too: K x the forecasts.
+* Unit tests (`test_duel.cpp`): the schedule (`XYXY` vs `XYXYX`, 1 and 3 turns); K = 4 hands every candidate, pass
+  included, the SAME hidden order per determinisation and different orders across determinisations, d = 0 equals the
+  single-seed shuffle, the aggregate is the per-key sum, K = 1 scores only d = 0. Duel* ut 30/30; goldfish
+  5d33f0fcbd81094b units 1567080 (= base).
+* **Instrumentation fix found on the way (085d561f3):** since the side-thread pool (MTG_DUEL_THREAD_POOL, default on,
+  2026-12-04) a side thread is reused across duels, and `a_cpu_ms` / `b_cpu_ms` / `setup_cpu_ms` read its CPU since
+  creation, i.e. cumulative over every earlier duel on that worker. Now measured from the duel's start. Play is
+  untouched (the 60-duel batch replays 60/60 digests). Duel-CPU totals in section 8.4 were measured with the pool on and
+  may be inflated by the same defect; its window-CPU figures are per-window deltas and are not affected.
+
+### 10.2 Cyclone e104 (round 4 end step, 12 candidates), each arm
+
+Run `build/scratch/duel-fov/w12/e104b` (MTG_FOV_DUMP=1, one lane batch of the four arms). Board left after the
+candidate: SV = Steam Vents, Mt = Mountain, CYC = Unpredictable Cyclone. Keys `outcome/won/tier/clock/clock2/board/life`
+(sums over K).
+
+| arm | pass | Cyclone kills (4 candidates) | casts that leave the Cyclone | window picks | duel (base B r11) | window CPU |
+|---|---|---|---|---|---|---|
+| base (2 turns, close ee, K 1) | `1/0/1/1000/-1000/0/-1` | tie pass on the race (EE's forecast O-Rings the Cyclone) | same | pass (race tie) | B r11 | 4.9 s |
+| opp | `1/0/1/2/...`: X goes off in the closing ply (Curator + Ulamog) | `.../1000/...` | `.../1000/...` too: in the one shuffle EE draws Oblivion Ring and exiles the Cyclone in every cast line | first cast in canonical order: Steam Vents x2 | **B r6** (as section 8.4's 3-turn arm) | 8.2 s |
+| k4 | `4/0/4/4000/-4000/0/-2` | `4/0/4/4000/...` (clock 1000 in all 4) | clock 2 in determinisation 3 (X goes off inside the 2-turn forecast) | pass: the Cyclone kills TIE pass on the race (sum 4000 both) | B r11 | 12.1 s |
+| **opp + k4** | `4/0/4/3002/-4000/-28/0` (clock 2 in d0) | **`4/0/4/4000/-4000/0/0`** in all four | `4/0/4/3001/...` (clock 1 in d3) | **a Cyclone kill** (Steam Vents + Cyclone, first of the four tied kills) | **B r9** | 16.4 s |
+
+* **Does the Cyclone kill now win the window? Only with both changes.** `opp` alone makes X's go-off visible but the
+  single shuffle still gives EE the Ring in every cast line, so all casts tie and the land pair goes first (B r6). `k4`
+  alone shows the Ring is a draw (it is in d0 only; in d3 every non-kill cast lets X go off) but at 2 turns pass never
+  shows X going off, so the kills only tie pass. With `opp + k4` the kills are the only candidates at clock 1000 in all
+  four shuffles; one is cast (pitching the second Force).
+* **Why e104 is still lost with opp + k4 (B r9, vs B r11 when EE passes).** Not a window defect. The Cyclone dies, but
+  the Cyclone deck holds a second Unpredictable Cyclone: it casts it on turn 7 and goes off on turn 8 (Street Wraith ->
+  Ulamog, then Emrakul), and EE has no Force left (the kill pitched the other one). Passing kept both Forces and lost
+  two rounds later anyway. That second Cyclone lies four turns past the window, beyond any 2-turn forecast, and the
+  forecast is right that the kill is the best play *within* its horizon. To see it, a forecast must reach X's turn 7
+  from the round-4 window, i.e. `fov_window_turns` 3 plus close opp; not measured here.
+
+### 10.3 Paired sample (section 8.4's 48 duels; the 15 window duels per arm)
+
+One pooled lane batch per measurement (`w12/ab12_manifest.json`, 60 jobs = 15 window duels x 4 arms; the 33 other
+duels open no window, play byte-identically in every arm, and are taken from section 7's run). Compare:
+`build/scratch/duel-fov/tools/ab12_compare.py`. The base arm reproduces the race-ties default (section 8.4) 15/15.
+
+CPU figures are from a third run of the same 60 jobs **in interleaved order** (`w12/ab12i_manifest.json`; each
+duel's four arms adjacent, the order rotated per duel). The first two runs (`ab12_poolcpu`, `ab12b`) put every base
+job first, and another agent's big run shared the box, so arm order and box load confounded CPU. The paired window
+ratio for `opp` came out at 0.50 and 0.55 there, 0.95 interleaved. All three runs replay 60/60 identical digests.
+Thread CPU on this shared box varies by up to ~2x for an identical game, so read the window ratios as +-30%.
+
+| arm | identical to ab8_base (48) / to default (15) | winner flips vs default | EE wins (ab8_base 28) | casts / windows | window CPU mean / median / p90 / max, total | paired windows vs base (same decision) | 48-duel CPU |
+|---|---|---|---|---|---|---|---|
+| base (close ee, K 1) | 46 / 15 | -- | 29 | 9 / 31 = 0.29 | 3.98 / 2.40 / 10.5 / 13.8 s, 123 s | -- | 18,392 s |
+| opp | 44 / 12 | 0 | 29 | 11 / 29 = 0.38 | 3.37 / 1.50 / 8.4 / 18.7 s, 98 s | 29 windows, 0.95x (0.50x, 0.55x in the ordered runs) | 18,312 s |
+| k4 | 46 / 13 | 1 (giants e159, A -> B) | 28 | 9 / 22 = 0.41 | 15.98 / 11.34 / 25.9 / 84.7 s, 352 s | 22 windows, **3.08x** (1.96x, 3.27x) | 18,608 s |
+| opp + k4 | 43 / 11 | 1 (same) | 28 | 11 / 23 = 0.48 | 14.21 / 9.98 / 29.4 / 53.7 s, 327 s | 23 windows, **3.31x** (3.08x, 3.31x) | 18,561 s |
+
+* **The cost.** K = 4 multiplies a window's CPU by about 3 (not 4: the identity fold and the shared continuation
+  absorb part of it). The extra X ply of `opp` is within the noise on the sample. On e104's one window, measured in
+  one batch, it was 1.7x (4.9 -> 8.2 s; opp + k4 3.4x, 16.4 s). Windows are a small part of a duel, so the 48-duel
+  total moves by **+0.9% (opp + k4, +169 s) and +1.2% (k4, +216 s)**. Opp's -0.4% is noise. That holds at this
+  sample's window rate (about 0.5-0.65 windows per duel); a matchup with more Force windows pays proportionally more.
+
+* **Winner flips.** Against the default arm: `opp` none; `k4` and `opp + k4` one each, both giants e159 (A r8 -> B r6).
+  Sol Ring is cast at the round-1 end step: summed clock 2024 -> 4000 (k4) / 1012 -> 2035 (opp + k4). In one or two of
+  the shuffles EE's forecast dies in about 12 turns while Sol Ring is out, and never dies without it. **The per-key sum
+  is dominated by the 1000 "never" clock sentinel:** moving one determinisation from 12 to 1000 outweighs anything the
+  other keys say, and the cast spends the Force (pitched) on a mana rock. The real duel is lost in round 6. This is a
+  weakness of the SUM aggregate, not of K. A tally (wins / losses on the race keys against pass, determinisation by
+  determinisation) or a capped clock would not be swayed by one sentinel; not built.
+* **Other moves** (EE wins unchanged): `opp` and `opp + k4` cast at spirits e086 round 2 (Aether Vial x2; A r11 -> A r8,
+  a faster win) and critter e161 round 4 at declare attackers (Heliod + Daxos; same loss, B r6); `k4` cast at cyclone
+  e071 round 5 on the Cyclone in response to a cycle (A r9 -> A r8). Mill e010 keeps pass in every arm.
+* **EE wins: 29 (base, opp) vs 28 (k4, opp + k4) of 48**: one duel, the giants flip above. 48 duels cannot rank the arms
+  on win rate.
+
+### 10.4 For the USER (a cost decision; nothing adopted)
+
+* `opp` is cheap (one X ply per forecast) and sound, but alone it re-introduces e104's losing land cast (B r6) because
+  the single shuffle hands EE the Ring in every cast line: not recommended without K.
+* `opp + k4` is the only arm that picks the Cyclone kill in e104, and the kill is right within the horizon; the duel
+  is still lost to a second Cyclone four turns later.
+* `k4` with the per-key SUM costs one duel on this sample (giants e159), through the "never" sentinel. Recommended
+  before any K adoption: aggregate the race keys per determinisation as a tally against pass (or cap the clock), then
+  re-measure. That is a design choice for the USER.
