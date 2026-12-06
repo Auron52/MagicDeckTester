@@ -104,6 +104,7 @@ private:
 // mulligan's explicit TurnSolver::ClearPerGameCaches), the same contract a reused goldfish worker relies on.
 bool ThreadPoolOn() { static const bool v = EnvOn("MTG_DUEL_THREAD_POOL", true); return v; }
 thread_local std::vector<std::unique_ptr<SideThread>> t_side_pool;
+long long ThisThreadCpuUs();
 struct PooledThread
 {
     std::unique_ptr<SideThread> p;
@@ -111,7 +112,11 @@ struct PooledThread
     {
         if (ThreadPoolOn() && !t_side_pool.empty()) { p = std::move(t_side_pool.back()); t_side_pool.pop_back(); }
         else { p = std::make_unique<SideThread>(); }
+        // A reused thread carries its earlier duels' CPU: every per-duel reading subtracts this (before the fix the
+        // [duel] a_cpu_ms / b_cpu_ms and [duel-cost] setup_cpu_ms were cumulative per batch worker with the pool on).
+        p->Run([this] { cpu_base = ThisThreadCpuUs(); });
     }
+    long long cpu_base = 0;   // the thread's CPU when this duel took it
     ~PooledThread() { if (ThreadPoolOn() && p) { t_side_pool.push_back(std::move(p)); } }
     PooledThread(const PooledThread&) = delete;
     PooledThread& operator=(const PooledThread&) = delete;
@@ -1217,7 +1222,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             duelhook::t_land_life = c.land_life;
             duelhook::t_fetch_mode = c.fetch_mode;
             duelhook::t_vexing_defender = c.vexing_defender;
-            x.setup_cpu_us = ThisThreadCpuUs() + computed_cpu;
+            x.setup_cpu_us = ThisThreadCpuUs() - x.thread.cpu_base + computed_cpu;
             x.mull_cpu_us = computed_cpu;
         });
     };
@@ -1246,7 +1251,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
             duelhook::t_fetch_mode = 0;
             duelhook::t_vexing_defender = false;
             t_lookahead = LookaheadCfg{};
-            x.cpu_us = ThisThreadCpuUs() + x.mull_cpu_us + x.dev_cpu_us + x.pitch_cpu_us + x.xc_cpu_us;   // the side thread lives for this duel only: its whole CPU is the side's
+            x.cpu_us = ThisThreadCpuUs() - x.thread.cpu_base + x.mull_cpu_us + x.dev_cpu_us + x.pitch_cpu_us
+                     + x.xc_cpu_us;   // this duel's share of the (possibly reused) side thread
         });
     };
     int round = 0;
@@ -1407,7 +1413,15 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 msgs = Diff(X.st, X.given, X.cfg->channel, &notes);
                 X.last_foreign_sig = ForeignSig(X.st);
                 x_lost = X.cfg->life_taken_only ? X.st.player_lost_on_draw : SideLost(X.st);
-                x_won = OpponentHasLost(X.st);
+                // E8: a projected library running out is NOT the other side's loss: the projection is a determinised
+                // copy, and the owner's REAL library (after Apply below) decides it -- for a fixed-count mill the two
+                // agree exactly; for Tasha / Surgical only the real one is right.
+                {
+                    const bool proj_decked = X.st.opponent_decked;
+                    X.st.opponent_decked = false;
+                    x_won = OpponentHasLost(X.st);
+                    X.st.opponent_decked = proj_decked;
+                }
             });
             // X's effects on Y, applied in Y's state; Y's committed line is stale if anything changed.
             std::vector<std::string> applied;
@@ -1431,6 +1445,14 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 for (const Msg& m : msgs) { if (m.kind == MsgKind::Life && m.amount < 0) { Y.dmg_in -= m.amount; } }
                 if (!msgs.empty()) { Y.msgs_since_turn = true; }
                 y_lost = Lost(Y);
+                // E8: the library messages emptied Y's REAL library: Y loses (the deck-out projection the goldfish
+                // opponent uses, OpponentDeck.h TakeFromTop: nothing refills it before Y's next draw).
+                for (const Msg& m : msgs)
+                {
+                    if ((m.kind == MsgKind::Mill || m.kind == MsgKind::ExileTop || m.kind == MsgKind::ExileUntilMv
+                         || m.kind == MsgKind::ExileName) && Y.st.players[0].library.empty())
+                    { y_lost = true; break; }
+                }
             });
             res.msgs += static_cast<int>(msgs.size());
             for (const Msg& m : msgs)

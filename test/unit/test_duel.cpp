@@ -1314,7 +1314,7 @@ TEST_CASE("Duel cross-side: Eidolon, Spellshock and Manabarbs projections keep t
     CHECK_FALSE(s.dmg_events_armed);
     duel::ArmCrossSide(s, { CardD("Manabarbs", 1), CardD("Spirit of the Labyrinth", 2) });
     CHECK(s.dmg_events_armed);
-    CHECK(s.deck_has_draw_cap);
+    CHECK(static_cast<bool>(s.deck_has_draw_cap));
 }
 
 // E8 (duel-deferral-audit.md): a deck that mills or exiles from the top sees the other side's library (a seeded
@@ -1369,4 +1369,65 @@ TEST_CASE("Duel library: mill and exile-top cross as counts from the owner's rea
     duel::Project(other, duel::Snapshot(ee));
     CHECK(other.players[1].library.empty());
     CHECK_FALSE(other.opponent_library_dealt);
+}
+
+TEST_CASE("Duel library: Tasha's run is counted on the projection but repeated on the owner's REAL top cards")
+{
+    EnsureCardsLoaded();
+    // The owner's real library: two 7-drops then lands. The projection's determinised copy differs in order, so the
+    // count the active side saw is NOT the count the owner applies: the real resolution reads the real top.
+    GameState mill = Fresh(), ee = Fresh();
+    ee.players[0].library.push_back(CardD("Emrakul, the Aeons Torn", 10));   // 15
+    ee.players[0].library.push_back(CardD("Ulamog, the Ceaseless Hunger", 11));   // 10
+    for (int i = 0; i < 18; ++i) { ee.players[0].library.push_back(CardD("Island", 20 + i)); }
+    duel::PublicView v = duel::Snapshot(ee);
+    v.has_library = true;
+    v.library = duel::HiddenLibrary(ee, 3);
+    const duel::Given g = duel::Project(mill, v);
+    CHECK(mill.duel_until_mv_runs == 0);
+    const int removed = ResolveOpponentLibrarySpell(mill, 0, 20);
+    CHECK(removed >= 2);
+    CHECK(mill.duel_until_mv_runs == 1);
+    CHECK(mill.duel_until_mv_threshold == 20);
+    CHECK(mill.duel_until_mv_cards == removed);
+    const std::vector<duel::Msg> m = duel::Diff(mill, g, duel::Channel::Full);
+    CHECK(Count(m, duel::MsgKind::ExileTop) == 0);
+    REQUIRE(Count(m, duel::MsgKind::ExileUntilMv) == 1);
+    CHECK(duel::Apply(ee, m));
+    // Real top: 15 + 10 >= 20 after two cards, whatever the projection's count was.
+    CHECK(ee.exile.size() == 2);
+    CHECK(ee.players[0].library.size() == 18);
+    // A goldfish library (no projection numbers) never records a run.
+    GameState gf = Fresh();
+    gf.opponent_library_dealt = true;
+    for (int i = 0; i < 10; ++i) { gf.players[1].library.push_back(CardD("Island", 100 + i)); }
+    ResolveOpponentLibrarySpell(gf, 0, 20);
+    CHECK(gf.duel_until_mv_runs == 0);
+}
+
+TEST_CASE("Duel library: a card taken from below the top crosses by name and is searched in the real zones")
+{
+    EnsureCardsLoaded();
+    GameState mill = Fresh(), ee = Fresh();
+    for (int i = 0; i < 10; ++i) { ee.players[0].library.push_back(CardD(i == 6 ? "Parallax Wave" : "Island", 10 + i)); }
+    ee.players[0].hand.push_back(CardD("Parallax Wave", 40));
+    duel::PublicView v = duel::Snapshot(ee);
+    v.has_library = true;
+    v.library = duel::HiddenLibrary(ee, 5);
+    const duel::Given g = duel::Project(mill, v);
+    // Exile one projected Parallax Wave from wherever it sits, as a search would (not the top unless it is there).
+    Player& opp = mill.players[1];
+    std::size_t at = opp.library.size();
+    for (std::size_t i = 0; i < opp.library.size(); ++i) { if (opp.library.RawAt(i).m_name.str() == "Parallax Wave") { at = i; break; } }
+    if (at == 0 || at == opp.library.size()) { return; }   // seed put it on top / in the hand share: nothing to test
+    auto it = opp.library.begin() + static_cast<std::ptrdiff_t>(at);
+    mill.exile.push_back(*it);
+    opp.library.erase(it);
+    const std::vector<duel::Msg> m = duel::Diff(mill, g, duel::Channel::Full);
+    CHECK(Count(m, duel::MsgKind::ExileTop) == 0);
+    REQUIRE(Count(m, duel::MsgKind::ExileName) == 1);
+    CHECK(duel::Apply(ee, m));
+    CHECK(ee.exile.size() == 2);   // the real library's copy and the one in hand
+    CHECK(ee.players[0].hand.empty());
+    CHECK(ee.players[0].library.size() == 9);
 }
