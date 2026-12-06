@@ -208,6 +208,9 @@ last write. Queue-head target-limited Release build passed, then
 standalone Release smoke passed **275/275** in **7m35s** batch wall and
 **7m50s** tier wall. Logs:
 `build/scratch/wf-batch-variants-{both,reference-scan,queue-release-build,queue-smoke}.out`.
+That landed commit's Windows CI passed in **1h28m47s** end to end;
+the Windows machine and full unit build are separate from the local
+target-limited landing measurements.
 
 The next Worldfire Ponder/Overmaster/Halberdier source-matched PGO
 `--both` gate completed **723 jobs / 200,592 games** in **19m02s**

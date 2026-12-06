@@ -40,7 +40,7 @@ APPLY-DROP-ORDER**, zero ORACLE-GAP, caps, or counted unmodeled flags.
 Oracle-on/off shipped play was byte-identical. The report is
 `logs/mana_clean/codex-worldfire-post-batch-settle-20261206/report.md`;
 the ledger is `test/mana_clean.json`. The next official block is
-**276000–280999**. Windows CI for this landing is run `47603305517`.
+**276000–280999**. Windows CI run `47603305517` passed in **1h28m47s**.
 
 **Worldfire scripted batch storage settlement candidate (2026-12-06):**
 Commit `abef9de4f` on `wip/wf-storage-post-20261206` adds an audit-only
