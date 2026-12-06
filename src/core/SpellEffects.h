@@ -26216,8 +26216,9 @@ inline void ApplyUntapCreature(GameState& state, int controller, int source_id,
 
 // ---- THE RETOKEN UNTAP: Wirewood Lodge untaps a TAP-TOKEN Elf so it activates again (2026-12-06) ----------------
 // USER 2026-12-06: Imperious Perfect x Wirewood Lodge ("Perfect makes a token, the Lodge untaps Perfect, Perfect
-// makes a second token") is a line to SUPPORT. The auto-target above picks the highest MANA yield, and a tap-token
-// source yields 0, so the line was unfindable at any budget. The retoken variant is an UntapCreature whose
+// makes a second token") is a line to SUPPORT. The auto-target above picks the highest MANA yield (a non-source
+// ranks 1, tied with a one-mana dork, PermanentManaYield) and fires nothing after the untap, so the second token was
+// unfindable at any budget. The retoken variant is an UntapCreature whose
 // sac_victim_id names the target (0 = the auto-target): the Lodge untaps THAT creature, which then fires its own
 // tap-token activation (FireTapTokenActivation, the plain activation's body). Its action cost is the Lodge's cost
 // plus the token's, for pricing; the apply pays the two separately, in the real order. See
