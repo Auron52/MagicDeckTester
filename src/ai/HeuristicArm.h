@@ -1198,6 +1198,7 @@ enum Slot : int
     WWELVES_WELLWISHER_FOLD,  // MTG_WWELVES_WELLWISHER_FOLD  Wellwisher Elves: Wellwisher's "{T}: gain 1 life per Elf" is never offered to the autonomous search / rollout / d0 runner (WellwisherElvesProvider::CollectedActionAllowed). A SOUND dominance fold for this pool -- nothing in the list reads our life, so the tap only forfeits the attack. Human play keeps it. Default ON; =0 restores it
     ELVES_SINK_LAST,          // MTG_ELVES_SINK_LAST  Elves cast ORDER (5e proposal, Wellwisher Elves 2026-12-06; BOTH Elves decks, ElvesBaseProvider::CastOrderActionRank): a KICKED multikicker / squad cast (Joraga Warcaller / Galadhrim Brigade with K > 0, the scaling sink) ranks 11 -- after every fixed-cost creature -- instead of sharing the dork-growth tier 9 with them, where plan (= hand) order put a sink drawn earlier ahead of the Elves that grow the Priest / Archdruid paying for it. Cast order is USER-owned: DEFAULT OFF pending the USER; =1 is the measured arm
     WWELVES_FEEDER_CHEAP_FIRST, // MTG_WWELVES_FEEDER_CHEAP_FIRST  Wellwisher Elves cast ORDER (5e proposal 2026-12-06; WellwisherElvesProvider::ArrangeCastOrder -- LIST-SPECIFIC: in the shared base it deleted five decks/Elves lines through Concordant Crossroads / Leaf-Crowned Visionary, which this pool lacks): the fixed-cost casts that grow a live Priest of Titania / Elvish Archdruid (the dork-growth tier) go CHEAPEST FIRST instead of in plan (= hand) order, so the cheap Elves land on the non-dork mana and the dork taps with them out (the ScaledLandGrowerOrder rule for scaled lands, here for scaled dorks). Cast order is USER-owned: DEFAULT OFF pending the USER; =1 is the measured arm
+    LODGE_DEAD_UNTAP_FOLD,    // MTG_LODGE_DEAD_UNTAP_FOLD  Wirewood Lodge (any UntapCreature source, EnumeratePlans): a subset holding the Lodge's "{G}, {T}: untap target Elf" is dropped when its hand casts (plus the untap's own {G}, when no other trailing activation can feed it) exceed the odometer's own mana upper bound WITHOUT that Lodge's mana -- the casts must then tap the Lodge, so the trailing untap can never fire and the plan is its no-untap twin, which is enumerated anyway. A SOUND identity fold (autonomous search only; human play keeps every offer). DEFAULT ON; =0 restores the dead variants
     COUNT
 };
 
@@ -2340,6 +2341,7 @@ inline const char* Name(int slot)
         "MTG_WWELVES_WELLWISHER_FOLD",
         "MTG_ELVES_SINK_LAST",
         "MTG_WWELVES_FEEDER_CHEAP_FIRST",
+        "MTG_LODGE_DEAD_UNTAP_FOLD",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

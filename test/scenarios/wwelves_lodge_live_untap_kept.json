@@ -1,0 +1,56 @@
+{
+ "_comment": "MTG_LODGE_DEAD_UNTAP_FOLD (2026-12-06), the positive control for wwelves_lodge_dead_untap_folded.json. The SAME board with a THIRD untapped Forest: pool 5, and 4 without the Lodge, so the Archdruid (3) and the untap's {G} (1) are payable with the Lodge's {T} kept for the untap. The variant {Archdruid, Lodge untap} can fire (the casts tap the Llanowar Elves, the untap readies it again) and must stay OFFERED: 2 rows offer the untap, with the fold on and off alike.",
+ "deck": "decks/Wellwisher Elves/Wellwisher Elves.cod",
+ "turn": 3,
+ "on_the_play": true,
+ "max_turns": 3,
+ "active_life": 20,
+ "opponent_life": 20,
+ "resume_at": "main1",
+ "lands_played_this_turn": 1,
+ "battlefield": [
+  {
+   "name": "Forest",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Forest",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Forest",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Wirewood Lodge",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Llanowar Elves",
+   "controller": 0,
+   "tapped": false,
+   "sick": false
+  }
+ ],
+ "hand": [
+  "Elvish Archdruid"
+ ],
+ "library_filler": "Taunting Elf",
+ "library_size": 40,
+ "depth": 0,
+ "budget_ms": 0,
+ "expect_menu": [
+  {
+   "summary_contains": "Wirewood Lodge: untap an Elf",
+   "count": 2
+  },
+  {
+   "summary_contains": "Elvish Archdruid",
+   "count": 2
+  }
+ ]
+}

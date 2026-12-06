@@ -93420,6 +93420,137 @@ static int EfDevotionTotalTerm(const GameState& state, const std::vector<Action>
     return std::max(1, best - feed);
 }
 
+// ---- THE DEAD LODGE-UNTAP FOLD (MTG_LODGE_DEAD_UNTAP_FOLD, DEFAULT ON; =0 -> the dead variants come back) ----------
+// Wirewood Lodge's "{G}, {T}: Untap target Elf" (Action::Kind::UntapCreature) is a TRAILING activation: the plan's hand
+// casts are all paid first, and only then does the trailing pass try the untap. Its {T} half needs the Lodge still
+// untapped at that point. The emission (CollectActions) deliberately carries no affordability gate -- it sees the
+// pre-cast board -- so the odometer crosses the untap with every subset of casts, including the ones whose casts can
+// only be paid by tapping that very Lodge for mana. Each such variant can never fire: the trailing pass finds the
+// Lodge tapped (MTG_ACT_DROP_AUDIT "tapped"), or untapped with its {G} already spent ("unpaid"), and the plan plays
+// as its no-untap twin, which the odometer emits anyway. Wellwisher Elves' Stage 5f census counted 21.9M silently
+// dropped trailing activations against 11.5M fired, ~97% of them this action.
+//
+// THE TEST (per selection holding an untap of Lodge L), on the odometer's own total-mana upper bound:
+//   DEMAND  = the summed mana value of the selection's hand casts (each cast's a.cost, the same `cand_mv` the odometer
+//             sums), plus the untap's own {G} when no OTHER trailing activation is selected (one could run before the
+//             untap and make mana for it: a second Lodge untapping a Priest);
+//   SUPPLY  = mana_bound (ManaPruneBound's pool + every same-turn credit addend) with the two cands-wide growth addends
+//             re-taken on the selection (a creature cast this selection does not hold cannot grow a dork), minus L's
+//             own pool credit (AvailableManaPool with L skipped -- its {C}, or its fed untap burst).
+// DEMAND > SUPPLY -> no order pays those casts with L kept untapped, so the casts tap L and the untap cannot fire.
+//
+// WHY IT IS SOUND. mana_bound is the odometer's upper bound on the turn's mana: every addend over-counts its credit,
+// and it bails to INT_MAX wherever a per-subset discount makes sum(cost) overstate the spend (affinity, a same-turn
+// reducer, Hollow One, Hinata) -- the fold stands down there. Supply without L is at most the bound computed on the
+// board where L is skipped, which is the bound less L's own pool term (the other addends can only over-count further:
+// the growth term's per-feeder burst still credits L's re-tap). The casts are paid BEFORE the trailing pass, so the
+// bound covers every mana source that exists at that time. It stands down wherever that ordering is not given:
+//   * a selection member that is neither a hand cast nor a trailing activation (a pre-cast mana activation, a Vial
+//     put, an equip pass), a convoke / phyrexian-life cast (part of the cost is not mana);
+//   * anything that can UNTAP a land between the casts and the trailing untap (an ETB "untap N lands" cast, an
+//     untap-mana-sources cast, an ActivateUntap or UntapLand activation): L could be tapped for a cast, then untapped;
+//   * a cast set that opens a breakpoint (PlanOpensBreakpoint on the casts alone): a mid-line breakpoint truncates the
+//     rest of the casts, so they need not all be paid before the untap;
+//   * human play (HumanPlayActive): the viewer's menu is unchanged -- the emission's own human gate already requires a
+//     tapped Elf, and a human may interleave the untap ahead of a cast.
+// The variant and its twin then differ only in how the payer spends: the variant's act-line hold (PlanTraits::
+// act_src_nums) asks the payer to keep L untapped, which it cannot. Every SEARCHED choice -- the casts, their targets,
+// X, the order -- is the same, so dropping the variant removes a duplicate the search would score again.
+// Solve::consider (the greedy policy beyond the horizon) is NOT touched: it scores one plan per node, not every one.
+static bool LodgeDeadUntapFoldOn()
+{
+    static const bool env = EnvOn("MTG_LODGE_DEAD_UNTAP_FOLD", true);   // DEFAULT ON (sound fold); =0 -> as before
+    return heurarm::Flag(heurarm::LODGE_DEAD_UNTAP_FOLD, env);
+}
+// MTG_LODGE_DEAD_UNTAP_VERIFY=1 (diagnostic only): count every fold and print the totals at exit.
+namespace lodgefold
+{
+inline bool VerifyOn() { static const bool v = EnvOn("MTG_LODGE_DEAD_UNTAP_VERIFY"); return v; }
+inline std::atomic<long long> g_tested{0}, g_folded{0}, g_bp_stand{0};
+struct Dump
+{
+    ~Dump()
+    {
+        if (!VerifyOn()) { return; }
+        std::fprintf(stderr, "[lodge-fold] tested=%lld folded=%lld stood_down_breakpoint=%lld\n",
+                     g_tested.load(), g_folded.load(), g_bp_stand.load());
+    }
+};
+inline Dump g_dump;
+}   // namespace lodgefold
+struct LodgeFoldCtx
+{
+    bool live = false;
+    long long bound_base = 0;              // mana_bound - growth_bound - land_growth_bound
+    std::vector<std::pair<int, int>> src;  // (Lodge card number, its AvailableManaPool credit)
+};
+// True iff the selection holds an untap of a Lodge whose casts provably must tap that Lodge (see above).
+static bool LodgeUntapDeadInSelection(const GameState& state, const std::vector<Action>& cands,
+                                      const std::vector<int>& sel, const LodgeFoldCtx& ctx,
+                                      const std::vector<DorkGrowthGroup>& dork_growth, const std::vector<int>& lg_w)
+{
+    int untaps[4];
+    int n_untap = 0;
+    int other_trailing = 0;
+    long long demand = 0, grow = 0;
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind == Action::Kind::UntapCreature)
+        {
+            if (n_untap >= 4) { return false; }
+            untaps[n_untap++] = j;
+            continue;
+        }
+        if (TurnSolver::IsTrailingActivation(a.kind))
+        {
+            if (a.kind == Action::Kind::ActivateUntap
+                || (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::UntapLand))
+            { return false; }
+            ++other_trailing;
+            continue;
+        }
+        if (a.kind != Action::Kind::CastFromHand || a.def == nullptr || a.convoke_green != 0 || a.convoke_other != 0
+            || a.phyrexian_life != 0) { return false; }
+        if (a.def->params.etb_untap_lands > 0 || a.def->params.untap_x_mana_sources
+            || UntapLandActionBoundCredit(&state, a) > 0) { return false; }
+        demand += std::max(0, a.cost.ManaValue());
+        if (a.def->card.IsCreature())
+        {
+            for (const DorkGrowthGroup& dg : dork_growth) { if (dg.Counts(a.def->card)) { grow += dg.per_feeder(); } }
+        }
+        if (!lg_w.empty()) { grow += lg_w[static_cast<std::size_t>(j)]; }
+    }
+    if (n_untap == 0) { return false; }
+    const bool census = lodgefold::VerifyOn();
+    if (census) { lodgefold::g_tested.fetch_add(1, std::memory_order_relaxed); }
+    bool dead = false;
+    for (int k = 0; k < n_untap && !dead; ++k)
+    {
+        const Action& u = cands[static_cast<std::size_t>(untaps[k])];
+        int credit = -1;
+        for (const auto& [num, c] : ctx.src) { if (num == u.sac_source_id) { credit = c; break; } }
+        if (credit < 0) { continue; }
+        const long long need = demand + ((other_trailing == 0 && n_untap == 1) ? std::max(0, u.cost.ManaValue()) : 0);
+        if (need > ctx.bound_base + grow - credit) { dead = true; }
+    }
+    if (!dead) { return false; }
+    // A cast set that opens a breakpoint may stop casting part-way, so its casts need not all be paid: stand down.
+    TurnSolver::Plan casts_only;
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind == Action::Kind::CastFromHand) { casts_only.actions.push_back(a); }
+    }
+    if (PlanOpensBreakpoint(state, casts_only) != 0)
+    {
+        if (census) { lodgefold::g_bp_stand.fetch_add(1, std::memory_order_relaxed); }
+        return false;
+    }
+    if (census) { lodgefold::g_folded.fetch_add(1, std::memory_order_relaxed); }
+    return true;
+}
+
 static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, bool is_pre_combat)
 {
     routetape::Suspend _rts;       // an enumeration's trial applies are not a route link's own resolutions
@@ -94391,6 +94522,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     // Evaluate one selected combination (a list of candidate indices) and, if
     // feasible, append the resulting plan. Mirrors the former per-mask body.
     std::function<void(const std::vector<int>&)> eval_and_push_body;
+    // MTG_LODGE_DEAD_UNTAP_FOLD: filled once mana_bound is known (below, before the walk); read by the body.
+    LodgeFoldCtx lodge_fold;
+    std::vector<int> lodge_fold_lg_w;   // the selection-scoped land-growth weights (lg_w), copied when live
     // MTG_ENUM_DEDUP_STREAM: set only for the duration of the odometer walk (see its note there); called
     // after every plan the walk emits. Empty everywhere else.
     std::function<void()> ds_on_push;
@@ -94679,6 +94813,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         // Inert without an Equip candidate -> byte-identical. Kept in lockstep with Solve's twin.
         if (pre.equip && SubsetHasStrandedEquip(state, cands, sel,
                                                   pre.equip_src_on_bf, pre.equip_vic_on_bf))
+        { return; }
+        // Reject a Wirewood Lodge untap whose casts must tap that Lodge (MTG_LODGE_DEAD_UNTAP_FOLD; a sound identity
+        // fold, see LodgeUntapDeadInSelection): the no-untap twin is emitted anyway.
+        if (lodge_fold.live && LodgeUntapDeadInSelection(state, cands, sel, lodge_fold, dork_growth, lodge_fold_lg_w))
         { return; }
         // ...and an Equip of a hand copy this subset never lands (MTG_EQUIP_UNLANDED_COPY_FOLD) -- not on a
         // constructed line (`sat_bypass`: no enumerated twin), as MTG_EQUIP_HOST_FOLD. Lockstep twin in
@@ -97619,6 +97757,34 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     }
     // MTG_SCALED_GROWTH_BOUND, per selection (see lg_w above): `cost` is the selection's scalar mana value (the walk's
     // own sum). Refuses where the walk's whole-list credit admitted a selection its own growers cannot pay for.
+    // MTG_LODGE_DEAD_UNTAP_FOLD's context (see LodgeUntapDeadInSelection): the bound with its two cands-wide growth
+    // addends taken out (the fold re-adds them per selection), and each untap source's own pool credit.
+    if (mana_bound != std::numeric_limits<int>::max() && !HumanPlayActive() && LodgeDeadUntapFoldOn())
+    {
+        for (const Action& a : cands)
+        {
+            if (a.kind != Action::Kind::UntapCreature) { continue; }
+            bool seen = false;
+            for (const auto& e : lodge_fold.src) { if (e.first == a.sac_source_id) { seen = true; break; } }
+            if (seen) { continue; }
+            const Permanent* lp = nullptr;
+            for (const Permanent& q : state.battlefield)
+            {
+                if (q.controller_index == state.active_player_index && q.card.m_number == a.sac_source_id)
+                { lp = &q; break; }
+            }
+            if (lp == nullptr || lp->tapped) { continue; }
+            const int credit = static_cast<int>(AvailableManaPool(state).Total())
+                             - static_cast<int>(AvailableManaPool(state, lp).Total());
+            lodge_fold.src.emplace_back(a.sac_source_id, std::max(0, credit));
+        }
+        if (!lodge_fold.src.empty())
+        {
+            lodge_fold.live = true;
+            lodge_fold.bound_base = static_cast<long long>(mana_bound) - growth_bound - land_growth_bound;
+            lodge_fold_lg_w = lg_w;
+        }
+    }
     const bool lg_refine = land_growth_bound > 0 && mana_bound != std::numeric_limits<int>::max();
     auto land_growth_refuses = [&](const std::vector<int>& sel_, int cost) -> bool
     {
