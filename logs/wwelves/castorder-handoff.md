@@ -134,3 +134,21 @@ measure the WHOLE list vs the shipped generic order (both decks, both formats; e
 * Open: mechanism 5 (Visionary line 6 -- proposal: hoist, MTG_ELVES_ORDER_VIS_FIRST) and mechanism 6 (ElvesOrderPays
   says pays, the payer realises short; Wellwisher 2HG 9432001+359 T1/T2 choice). A faithful judge would realise the
   order with the engine's own payer instead of the hand walk.
+
+## THIRD PASS (2026-12-06, engine pay check + fresh-seed re-measure) -- state at the end
+* Brief for this pass (parent, near-verbatim): replace ElvesOrderPays with the engine's own payment on a COPY of the state
+  (ordering only, never one plan over another; cache per state, trial only when the cheap check cannot decide); re-run the
+  slower games at d8 b0 and name each mechanism; root-cause WW 2HG 9432001+359; re-measure on FRESH seeds 9461001 /
+  9462001 (one pooled batch, arms innermost, off / list / list+Visionary-first); bar per deck = every slower game recovers
+  at d8 b0 and net <= 0; "If a deck meets it with the USER's list, set the default ON for that deck"; the Visionary
+  amendment is a PROPOSAL, never adopted; failing deck stays OFF with the failing games listed.
+* Coordinator (2026-12-06): "one big process at a time (MTG_RSS_CAP_GB=20), push only wip/*, hand off at ~250K with a
+  handoff file. The USER is done saving references for now, so the viewer is idle."
+* Done: MTG_ELVES_ENGINE_PAY (default ON), MTG_ELVES_ORDER_XROADS_LATE (proposal, default OFF), per-deck default
+  (ElvesCastOrderOn(wellwisher): Wellwisher ON, Elves OFF). Ledger "Third pass" in both ledgers has the tables,
+  mechanisms 7 / 359 / 948 and the d8 b0 table. Summaries: logs/wwelves/castorder/AB4.summary.txt, AB5.summary.txt,
+  D8.all.txt; scenarios s1054/s948/s948t2/s359_t3A/s359_t3B.json.
+* Open for the USER: adopt Visionary-first and/or Crossroads-late for Elves (listVX still leaves 7 d8 b0 losses:
+  2HG 9442001+679/948, 9462001+520/788/191; std 9431001+1659, 9461001+1270); does 359 (payer battlefield-order tie-break,
+  a mana-engine gap: hold a land, not an attacker, for the Lodge untap) block Wellwisher ON?
+* Landing note: Wellwisher ON moves Wellwisher play -> its smoke/regression GT moves on landing (accept via the normal flow).

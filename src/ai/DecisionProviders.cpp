@@ -79575,10 +79575,15 @@ int ElvesBaseProvider::ManaSourceRank(const GameState& s, const CardDefinition& 
 // ability lines (5, 17, 20-23) order the TRAILING activation pass only -- where the engine already sequences board
 // activations (ActivationOrderRankForAction); an activation priced elsewhere (Ezuri's combat pump, the Wirewood Lodge
 // untap inside payments) is not moved. BOTH Elves decks (the shared base).
-bool ElvesCastOrderOn()
+// DEFAULT PER DECK (cast order is USER-owned; the brief: "If a deck meets it with the USER's list, set the default ON
+// for that deck"). Wellwisher Elves met the bar on the fresh-seed A/B (docs/design/analysis-Wellwisher Elves.md,
+// cast order "Third pass"). ON. Elves did not (its slower games do not all recover at d8 b0): OFF.
+// MTG_ELVES_CAST_ORDER=0/=1 (or the heurarm slot) pins both decks.
+bool ElvesCastOrderOn(bool wellwisher)
 {
-    static const bool e = EnvOn("MTG_ELVES_CAST_ORDER");   // DEFAULT OFF until measured (cast order is USER-owned)
-    return heurarm::Flag(heurarm::ELVES_CAST_ORDER, e);
+    static const bool e_elves = EnvOn("MTG_ELVES_CAST_ORDER", false);
+    static const bool e_ww = EnvOn("MTG_ELVES_CAST_ORDER", true);
+    return heurarm::Flag(heurarm::ELVES_CAST_ORDER, wellwisher ? e_ww : e_elves);
 }
 
 namespace {
@@ -79969,7 +79974,7 @@ void ElvesBaseProvider::ArrangeCastOrder(const GameState& s, const std::vector<A
                                          std::vector<int>& order) const
 {
     SelesnyaLifegainProvider::ArrangeCastOrder(s, actions, order);
-    if (!ElvesCastOrderOn() || order.size() < 2) { return; }
+    if (!ElvesCastOrderOn(ElvesDeckBit() == kElvesDeckW) || order.size() < 2) { return; }
     // An engine pay-check trial's own line: realise exactly the candidate order being judged.
     if (t_elves_forced != nullptr && actions.size() == t_elves_forced_n && ElvesSameIndexSet(order, *t_elves_forced))
     { order = *t_elves_forced; return; }
@@ -80152,7 +80157,7 @@ void ElvesBaseProvider::ArrangeCastOrder(const GameState& s, const std::vector<A
 
 int ElvesBaseProvider::ActivationOrderRankForAction(const GameState& s, const CardDefinition& d, const Action& a) const
 {
-    if (ElvesCastOrderOn())
+    if (ElvesCastOrderOn(ElvesDeckBit() == kElvesDeckW))
     {
         const unsigned me = ElvesDeckBit();
         for (const ElvesOrderItem& it : ElvesExplicitOrder())

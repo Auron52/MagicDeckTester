@@ -853,7 +853,7 @@ if it doesn't help searched."*
 - **Still owed (agent, later):** the Brigade split exception and its A/B, the optional bandtap set-up exception, and the
   parked fold wip/elves-mem3.
 
-## Elves cast order -- the USER's rule, built and measured (2026-12-06, wip/elves-castorder) -- NOT ADOPTED (default OFF; see the second pass below)
+## Elves cast order -- the USER's rule, built and measured (2026-12-06, wip/elves-castorder) -- Wellwisher Elves ON, Elves OFF (see the third pass below)
 
 USER (2026-12-06, VERBATIM): "But yes, cheap elves should go first typically. Though, in the other elf deck we need to
 think about whether they have haste as, in that case, we may want to play more scaling elves before we run out of mana.
@@ -980,3 +980,127 @@ not recover at d8 b0). Wellwisher Elves meets it on AB3 (both formats net better
 one known d8 b0 loss on the earlier seed set (2HG 9432001+359) -- the USER's call whether that blocks it.
 
 Checks (2026-12-06): full `mtg-test` target built; `-tc="*Elves*,*elves*,*Lodge*,*Marwyn*,*Genesis Wave*"` 82/82 pass, haste / X / Fungus / Hydra filters 160/160 pass; every `elves_*` / `wwelves_*` scenario passes with the order OFF and ON.
+
+### Third pass (2026-12-06): the ENGINE pay check, Crossroads-late, the fresh-seed re-measure -- Wellwisher ON, Elves OFF
+
+**The engine pay check (`MTG_ELVES_ENGINE_PAY`, heurarm ELVES_ENGINE_PAY, default ON; it only acts while the cast order
+is on).** The hand walk `ElvesOrderPays` said "the list order pays" on lines the engine's payer realised short
+(mechanism 6). The ladder now judges each candidate order with the engine itself. `ElvesOrderShortfall` copies the
+board, forces the candidate as the line's cast sequence (a thread-local that ElvesBaseProvider::ArrangeCastOrder honours
+for that trial line only), and applies the line through `TurnSolver::ApplyPlan`. That is the apply the rollout scores
+and the executor mirrors: whole-turn prepay, the shared payer, pay-draw pins, trailing activations and the Wirewood Lodge
+untap. It counts the steps the apply DROPS (`PlayDropSinkScope`: an unpaid cast, an unpaid activation, an activation whose
+{T} a cast's payment took).
+- Candidates run in ladder order: the list order, then the haste rungs, then the Marwyn-later rungs, then the
+  comparator's order. The first that drops nothing is taken. If none pays in full, the first with the fewest drops is
+  taken.
+- ORDERING ONLY: one order per line. The search still branches over every plan, kick count, Wave X and pay-draw pin.
+- Cost: no trial when only one candidate exists. A trial never nests (inside a trial, other arrangements use the hand
+  walk). Results are memoised per (board, line, order).
+- `MTG_ELVES_ENGINE_PAY=0` restores the hand walk, byte-identical to b60e844ba.
+- Diagnostic: `MTG_ELVES_ORDER_PROBE=1` prints a `[elves-trial]` line per trial.
+- Unit tests: the cast-order tests now hold their casts in hand, because the trial casts from the real hand.
+
+It recovers the mechanism-6 games: 2HG 9442001+50 (the T3 line {Clancaller, Shepherd, Archdruid} is short in list order
+and paid in the comparator's order), std 9431001+181 and std 9441001+1150. It cannot see an order that PAYS but leaves
+less mana for a later continuation (mechanism 7) or a payer tie-break (359), because nothing drops.
+
+**Mechanism 7 -- Crossroads first (Elves; found with the turn bisect and scenario `logs/wwelves/castorder/s1054.json`).**
+The generic order casts Concordant Crossroads LAST in its line, and the list casts it first (line 1). In std
+9451001+1054 the off T3 plan is {Shepherd, Clancaller, Crossroads}. The board Priest of Titania pays Crossroads at 4
+Elves and floats 3, and a breakpoint continuation casts Archdruid + Magistrate off that float and the now-hasted
+Archdruid. With Crossroads first, a land pays it and the Priest taps earlier at a lower count, so less mana reaches the
+continuation. Nothing drops, so the engine check is blind to it.
+- Proposal `MTG_ELVES_ORDER_XROADS_LATE` (heurarm slot, measurement variant, default OFF): Crossroads goes to the end
+  of the line unless the same line casts a mana creature (then the haste rung needs it first).
+- It recovers 1054 and 1741 at d8 b0, but not 290 or 1290. Combined with the Visionary hoist (`listVX`) it recovers 290,
+  90, 1290 and 1054.
+
+**Wellwisher 2HG 9432001+359: how a turn-2 rule changes a turn-1 choice.** At d8 b0 the T1 search looks ahead through
+T2 and T3; this is plain lookahead, with no memo shared across turns. The T2 order (Llanowar Elves before Priest of
+Titania) changes only the BATTLEFIELD ORDER of the two T2 Elves. At T3 the line {Wirewood Lodge, Imperious Perfect,
+Joraga Warcaller kicked x3} pays either way. But with the Priest last on the battlefield, the payer covers Perfect with
+both Llanowars and keeps a Forest. The Forest then goes to Warcaller and leaves a wasted floating {G}, and no Llanowar is
+left to attack on T3, so the T4 kill is lost. The T1-Llanowar subtree therefore loses its T4 win, and the search plays T1
+Warcaller (a T5 line) instead.
+- Proven with the generic order on permuted boards: [Forest, Llanowar, Forest, Llanowar, Priest] loses (T5) and
+  [.., Priest, Llanowar] wins (T4). Scenarios: `logs/wwelves/castorder/s359_t3A.json` / `s359_t3B.json`.
+- Exec-tap traces. A: Perfect is paid by Forest, Llanowar, Forest; Warcaller by Priest + Lodge. B: Perfect is paid by
+  Llanowar, Forest, Llanowar; Warcaller by Forest + Priest + Lodge, with {G} left floating.
+- This is the payer's battlefield-order tie-break (which green source the line hold keeps for the trailing Lodge untap,
+  a land or an attacker). It is NOT a shortfall and NOT the order, so the engine check cannot fix it. The fix belongs in
+  the mana engine: the USER's Lodge ruling, *"ensuring either the creature is available to attack or that it can tap
+  for mana again"*. That is engine work outside the cast order, and is recorded here as an open gap.
+
+**Game 948 (Elves 2HG 9442001, T3 bisect).** The off arm plays T2 Priest, then T3 Clancaller, Visionary, Priest and
+Taunting Elf (Taunting Elf is drawn mid-line off the Visionary), and wins T4. The list arm plays T2 Clancaller and wins T5.
+From the off arm's own T2 and T3 boards, with the real top cards and a filler library, every arm wins T4 (scenarios
+`s948t2.json`, `s948.json`), so the line is reachable under the list order. The flip depends on the deeper library cards
+that the order-dependent Visionary draws hit. NOT traced further. Games 346 and 1659 bisect to T4+ and were not traced.
+
+**A/B AB4 + AB5** (FRESH seeds std 9461001+gi, 2HG 9462001+gi; one pooled `mtg --batch` per round, arms innermost; AB4
+21,000 games, AB5 9,066 games including the d8 jobs. Wellwisher plays at d5 b20, Elves at its profile setting. 2HG =
+starting_life 30 + opponent_heads 2 in the manifest. The `off` arm is byte-identical across the two rounds. Summaries:
+`logs/wwelves/castorder/AB4.summary.txt`, `AB5.summary.txt`. The units column is the reliable cost measure; ms was
+contended by builds.)
+
+| deck / format | arm | games | avg off | avg arm | faster | slower | net | units |
+|---|---|---|---|---|---|---|---|---|
+| Elves std | list | 2000 | 4.2190 | 4.2070 | 27 | 3 | -24 | -2.5% |
+| Elves std | listV (Visionary hoist) | 2000 | 4.2190 | 4.2065 | 26 | 1 | -25 | +1.7% |
+| Elves std | listM (Marwyn variant) | 2000 | 4.2190 | 4.2075 | 25 | 2 | -23 | -3.2% |
+| Elves std | listX (Crossroads late) | 2000 | 4.2190 | 4.2070 | 27 | 3 | -24 | -2.4% |
+| Elves std | listVX (both) | 2000 | 4.2190 | 4.2065 | 26 | 1 | -25 | +1.8% |
+| Elves 2HG | list | 1000 | 4.5510 | 4.5370 | 19 | 5 | -14 | -4.4% |
+| Elves 2HG | listV | 1000 | 4.5510 | 4.5370 | 18 | 4 | -14 | -1.5% |
+| Elves 2HG | listM | 1000 | 4.5510 | 4.5380 | 17 | 4 | -13 | -3.0% |
+| Elves 2HG | listX | 1000 | 4.5510 | 4.5370 | 19 | 5 | -14 | -4.1% |
+| Elves 2HG | listVX | 1000 | 4.5510 | 4.5370 | 18 | 4 | -14 | -1.8% |
+| Wellwisher std | list | 2000 | 4.6105 | 4.6045 | 12 | 0 | -12 | +1.2% |
+| Wellwisher std | listM | 2000 | 4.6105 | 4.6050 | 11 | 0 | -11 | +0.8% |
+| Wellwisher 2HG | list | 1000 | 5.0100 | 4.9960 | 14 | 0 | -14 | +0.7% |
+| Wellwisher 2HG | listM | 1000 | 5.0100 | 4.9990 | 11 | 0 | -11 | +0.7% |
+
+**d8 b0, every slower game of every sample** (win turn per arm; `logs/wwelves/castorder/D8.all.txt`):
+
+| game | off | list | listV | listX | listVX |
+|---|---|---|---|---|---|
+| Elves 2HG 9432001+290 | 3 | 4 | 4 | 4 | **3** |
+| Elves 2HG 9442001+50 | 4 | **4** | **4** | - | - |
+| Elves 2HG 9442001+90 | 4 | 5 | 5 | 5 | **4** |
+| Elves 2HG 9442001+346 | 5 | 6 | 6 | **5** | **5** |
+| Elves 2HG 9442001+679 | 4 | 5 | 5 | 5 | 5 |
+| Elves 2HG 9442001+948 | 4 | 5 | 5 | 5 | 5 |
+| Elves 2HG 9452001+349 | 4 | 5 | **4** | 5 | **4** |
+| Elves 2HG 9462001+82 | 4 | 5 | **4** | 5 | **4** |
+| Elves 2HG 9462001+191 | 4 | **4** | 5 | **4** | 5 |
+| Elves 2HG 9462001+415 | 4 | 5 | **4** | 5 | **4** |
+| Elves 2HG 9462001+520 | 4 | 5 | 5 | 5 | 5 |
+| Elves 2HG 9462001+680 | 4 | **4** | **4** | **4** | **4** |
+| Elves 2HG 9462001+788 | 3 | 4 | 4 | 4 | 4 |
+| Elves std 9431001+181 | 3 | **3** | **3** | - | - |
+| Elves std 9431001+1290 | 3 | 4 | 4 | 4 | **3** |
+| Elves std 9431001+1659 | 4 | 5 | 5 | 5 | 5 |
+| Elves std 9441001+54 | 4 | 5 | **4** | 5 | **4** |
+| Elves std 9441001+1150 | 4 | **4** | **4** | - | - |
+| Elves std 9441001+1755 | 4 | 5 | **4** | 5 | **4** |
+| Elves std 9451001+1054 | 3 | 4 | 4 | **3** | **3** |
+| Elves std 9451001+1349 | 4 | 5 | **4** | 5 | **4** |
+| Elves std 9451001+1741 | 3 | 4 | **3** | **3** | **3** |
+| Elves std 9461001+248 | 3 | 4 | **3** | 4 | **3** |
+| Elves std 9461001+1270 | 3 | 4 | 4 | 4 | 4 |
+| Elves std 9461001+1568 | 4 | 5 | **4** | 5 | **4** |
+| Wellwisher 2HG 9432001+359 | 4 | 5 | - | - | - |
+
+Still slower at d8 b0 (Elves, over the 25 games above): list 20, listV 12, listX 17, listVX 7 (2HG 679, 948, 520, 788, 191; std 1659, 1270).
+Game 191 is slower only with the Visionary hoist.
+
+**Defaults (`ElvesCastOrderOn(wellwisher)`; the default is now per deck, `MTG_ELVES_CAST_ORDER=0/1` pins both).**
+- **Wellwisher Elves: ON.** It meets the bar on the fresh seeds: no slower game in 3,000 (std -12, 2HG -14). The one
+  known d8 b0 loss, 2HG 9432001+359 from an earlier sample, is the payer's battlefield-order tie-break above, not the
+  order. Whether that blocks the default is the USER's call; reverting is one line.
+- **Elves: OFF.** No arm meets the bar. Every Elves arm is net better at b20, but with the USER's list 20 slower games do
+  not recover at d8 b0. With both proposals 7 still do not: 2HG 679, 948, 520, 788, 191 and std 1659, 1270.
+  `MTG_ELVES_ORDER_VIS_FIRST` and `MTG_ELVES_ORDER_XROADS_LATE` are PROPOSALS for the USER, measured and not adopted.
+
+**Checks.** See the commit that carries this section for the unit and scenario results.

@@ -4121,7 +4121,8 @@ public:
 // MTG_UNPRUNE=replicate (the multikick count gate) or =xspell, lift it; human play never sees it.
 bool ElvesScalingPruneOn();
 // MTG_ELVES_CAST_ORDER (heurarm ELVES_CAST_ORDER): the shared Elves cast order (ElvesBaseProvider::ArrangeCastOrder).
-bool ElvesCastOrderOn();
+// The default is PER DECK: ON for Wellwisher Elves (met the adoption bar 2026-12-06), OFF for Elves; =0/=1 pins both.
+bool ElvesCastOrderOn(bool wellwisher);
 // The order ladder's payability projection (see the .cpp): does `order` (indices into `acts`, hand casts) pay in full,
 // cast by cast, on this board -- scaled dorks tapped LAST at their grown count, a hasted (Concordant Crossroads) mana
 // creature joining the sources as it resolves? -- and then the line's trailing activations (the non-cast actions of
