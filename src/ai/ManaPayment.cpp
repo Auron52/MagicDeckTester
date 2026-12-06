@@ -16389,6 +16389,39 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
             && cost_in.generic == 0 && cost_in.white == 0 && cost_in.blue == 1
             && cost_in.black == 0 && cost_in.red == 0 && cost_in.green == 0)
         {
+            // Two visible Feats need Bloom's red after Ponder. If an ordinary
+            // blue source pays Ponder, keep Bloom ready instead of consuming
+            // the searched early-crack pin on Bloom blue. The pin remains
+            // set, as it does in the oracle's non-Bloom payment.
+            // DEFAULT ON; =0 restores the pinned Bloom-blue payment.
+            static const bool s_wf_double_feat_bloom_red = EnvOn("MTG_WF_DOUBLE_FEAT_BLOOM_RED", true);
+            if (s_wf_double_feat_bloom_red && g_scripted_tapmode == 4
+                && paying->m_name == "Ponder" && !HumanPlayActive())
+            {
+                int feats = 0;
+                for (const Card& c : state.ActivePlayer().hand)
+                { feats += c.m_name == "Irencrag Feat"; }
+                int skerries = 0, vents = 0, blooms = 0;
+                for (const Permanent& p : state.battlefield)
+                {
+                    if (p.controller_index != state.active_player_index || p.tapped || p.def_absent)
+                    { continue; }
+                    skerries += p.card.m_name == "Saprazzan Skerry";
+                    vents += p.card.m_name == "Steam Vents";
+                    blooms += p.card.m_name == "Lotus Bloom";
+                }
+                if (feats >= 2 && skerries >= 1 && vents >= 1 && blooms == 1)
+                {
+                    RampScratch trial_s(state);
+                    ManaPool trial_avail;
+                    ManaPool* trial_avail_p = nullptr;
+                    if (available != nullptr) { trial_avail = *available; trial_avail_p = &trial_avail; }
+                    if (TapForCostSharedCore(trial_s.Board(), cost_in, for_creature,
+                                             trial_avail_p, honor_legacy_cco))
+                    { return TapForCostSharedCore(state, cost_in, for_creature,
+                                                  available, honor_legacy_cco); }
+                }
+            }
             for (const OnDemandCrack& lump : lumps)
             {
                 for (const Permanent& q : state.battlefield)
