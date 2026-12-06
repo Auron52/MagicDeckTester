@@ -406,3 +406,14 @@ batch with Blood Sun.
   Walls). They need the same survey before they enter section 3; the table here covers the 67 on this branch.
 * None of the per-deck effort ratings has been measured; they come from reading code and cards. The first batch will
   calibrate them.
+
+## USER answers 2026-12-06 ~12:10 UTC (VERBATIM, then the reading)
+* A6 (duel cast orders): "Cast order is probably okay, though with counterspells we'll have to give it a double-check. It is trickier there just because sometimes you want to bait the counterspell. But casting cheaper stuff is somewhat reasonable in most of those cases and our orders tend to lean that way, so it might mostly be okay. The only exception perhaps would be crucial cards going early when they can wait a bit." -> goldfish orders kept; when a counterspell opponent is onboarded, review each deck's order vs counters (bait first; crucial cards not early when they can wait).
+* Onboarding Q1: "Sure 20 per matchup sounds good." -> 20 reviewed duels per matchup for D2.
+* Onboarding Q2: "It can be more than that I think. I can't see a way to get something at all accurate in near the same time as goldfish games. 10x the cost is acceptable. Beyond that we'll have to make a call and in some cases look for prunes we can make." -> duel cost bar = 10x the two decks' goldfish game cost; above that, a USER call / look for prunes.
+* Onboarding Q3: "Sure, yes. Versus Enchanted Evening first and then later I would like to go through each deck in our set. I would like to add more, but I imagine our current set will already take a ton of work." -> onboarding = vs EE first; later every deck vs every deck in our set.
+* Onboarding Q4: "That's fine." -> first gauntlet focus Burn, Giants, Anti-Lifegain (+ Breaching).
+* Onboarding Q5: "Okay, sure." -> first new batch Midrange Burn, Jumbo Cactuar, Kithkin (after X1/X2).
+* Onboarding Q6: "Yes, we need to allow these in a real match." -> goldfish bans (Vampires steal, Snow Skred, Sea Creatures prunes, Shadowborn Demon list, ...) lifted in each deck's duel class whenever a legal target exists.
+* Onboarding Q7: "Sure, though if the table gets added to the other shared branch we should pull them in. I would add these decks last to our set because they will be slower." -> decks without keep table / value leaf onboard LAST; pull their tables in when they land on the shared branch.
+* Onboarding Q8: "Yes, Blood Sun should wait. Beasts has a mulligan profile in the other branch now and the cost is now reasonable, so it could be integrated at some point." -> Blood Sun waits for the suite; Beasts can be integrated (pull its keep table from the shared branch).
