@@ -512,3 +512,137 @@ TEST_CASE("Perfect's token then the dorks: a search turn takes the line (token, 
         CHECK(WTokens(s) == 1);
     }
 }
+
+// ---- 6. WIREWOOD LODGE x IMPERIOUS PERFECT: THE RETOKEN UNTAP (2026-12-06) --------------------------------------
+// USER 2026-12-06: "That's a good point on the Perfect with Wirewood lodge. That is likely a case we should actually
+// support." The Lodge's auto-target untap picks the highest MANA yield and Perfect yields 0, so "token, untap Perfect,
+// token again" was unfindable at any budget. The retoken variant (UntapCreature with sac_victim_id = the tap-token Elf)
+// untaps THAT Elf and fires its token; it runs last in the trailing pass (TurnSolver::TrailingRetokenUntap), so the
+// same plan's own token activation taps Perfect first. SubsetLodgeRetokenDead folds the two dead selections. The
+// whole section FAILS with MTG_LODGE_RETOKEN=0 (no variant is emitted), except the negative control.
+namespace {
+bool IsRetoken(const Action& a, int victim)
+{ return a.kind == Action::Kind::UntapCreature && a.sac_victim_id == victim; }
+int CountKind(const TurnSolver::Plan& p, Action::Kind k)
+{ return static_cast<int>(std::count_if(p.actions.begin(), p.actions.end(), [k](const Action& a) { return a.kind == k; })); }
+bool HasRetoken(const TurnSolver::Plan& p, int victim)
+{ return std::any_of(p.actions.begin(), p.actions.end(), [victim](const Action& a) { return IsRetoken(a, victim); }); }
+bool AnyRetoken(const TurnSolver::Plan& p)
+{ return std::any_of(p.actions.begin(), p.actions.end(), [](const Action& a) { return TurnSolver::TrailingRetokenUntap(a); }); }
+}   // namespace
+
+TEST_CASE("Lodge retoken: a TAPPED Perfect -- one variant ({G}+{G}), both worlds untap it and make ONE token; two Perfects collapse")
+{
+    GameState s = WBase();
+    WForests(s, 2);
+    WPut(s, "Wirewood Lodge", 10);
+    WPut(s, "Imperious Perfect", 1, /*tapped=*/true);
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    const auto it = std::find_if(plans.begin(), plans.end(), [](const TurnSolver::Plan& p)
+    { return p.actions.size() == 1 && HasRetoken(p, 1) && p.land_to_play.empty(); });
+    REQUIRE(it != plans.end());
+    CHECK(it->actions[0].cost.ManaValue() == 2);
+    CHECK(it->actions[0].cost.green == 2);
+    // The auto-target untap is still offered on its own, and never beside the retoken (one Lodge {T}: fold (a)).
+    CHECK(std::any_of(plans.begin(), plans.end(), [](const TurnSolver::Plan& p)
+    { return CountKind(p, Action::Kind::UntapCreature) == 1 && !AnyRetoken(p); }));
+    CHECK(std::none_of(plans.begin(), plans.end(), [](const TurnSolver::Plan& p)
+    { return CountKind(p, Action::Kind::UntapCreature) > 1; }));
+    WWorlds w;
+    w.Run(s, *it);
+    for (const GameState* g : { &w.roll, &w.exec })
+    {
+        INFO("world: " << std::string(g == &w.roll ? "rollout (ApplyPlan)" : "executor (AIEngine::TakeTurn)"));
+        CHECK(WTokens(*g) == 1);
+        CHECK(WN(*g, 1)->tapped);    // untapped by the Lodge, tapped again by its own {T}
+        CHECK(WN(*g, 10)->tapped);   // the Lodge's {T}
+        CHECK(WN(*g, 100)->tapped);
+        CHECK(WN(*g, 101)->tapped);
+    }
+    // Two tapped Perfects: the same outcome whichever is untapped -> ONE variant.
+    WPut(s, "Imperious Perfect", 2, /*tapped=*/true);
+    int variants = 0;
+    for (const Action& a : TurnSolver::CollectActionsForTest(s, true)) { variants += TurnSolver::TrailingRetokenUntap(a) ? 1 : 0; }
+    CHECK(variants == 1);
+}
+
+TEST_CASE("Lodge retoken: an UNTAPPED Perfect -- token, untap, token in ONE plan (the retoken runs last), both worlds; the dead selections are folded")
+{
+    GameState s = WBase();
+    WForests(s, 3);
+    WPut(s, "Wirewood Lodge", 10);
+    WPut(s, "Imperious Perfect", 1);
+    const std::vector<Action> cands = TurnSolver::CollectActionsForTest(s, true);
+    const auto v = std::find_if(cands.begin(), cands.end(), [](const Action& a) { return IsRetoken(a, 1); });
+    REQUIRE(v != cands.end());
+    // Emitted BEFORE Perfect's own activation here (the Lodge is earlier on the battlefield), yet run after it.
+    const auto tok = std::find_if(cands.begin(), cands.end(), [](const Action& a)
+    { return a.kind == Action::Kind::TapForTokenPay && a.sac_source_id == 1; });
+    REQUIRE(tok != cands.end());
+    CHECK(v < tok);
+    std::vector<Action> pass{ *v, *tok };
+    TurnSolver::OrderTrailingActivations(s, pass);
+    CHECK(pass[0].kind == Action::Kind::TapForTokenPay);
+    CHECK(TurnSolver::TrailingRetokenUntap(pass[1]));
+
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    const auto it = std::find_if(plans.begin(), plans.end(), [](const TurnSolver::Plan& p)
+    { return p.actions.size() == 2 && HasRetoken(p, 1) && HasTokenAct(p, 1) && p.land_to_play.empty(); });
+    REQUIRE(it != plans.end());
+    // Fold (b): the retoken of an untapped Perfect WITHOUT its token activation can never fire -- not enumerated.
+    CHECK(std::none_of(plans.begin(), plans.end(), [](const TurnSolver::Plan& p)
+    { return HasRetoken(p, 1) && !HasTokenAct(p, 1); }));
+    // Fold (a): never two untaps of one Lodge.
+    CHECK(std::none_of(plans.begin(), plans.end(), [](const TurnSolver::Plan& p)
+    { return CountKind(p, Action::Kind::UntapCreature) > 1; }));
+    WWorlds w;
+    w.Run(s, *it);
+    for (const GameState* g : { &w.roll, &w.exec })
+    {
+        INFO("world: " << std::string(g == &w.roll ? "rollout (ApplyPlan)" : "executor (AIEngine::TakeTurn)"));
+        CHECK(WTokens(*g) == 2);
+        CHECK(WN(*g, 1)->tapped);
+        CHECK(WN(*g, 10)->tapped);
+        CHECK(WN(*g, 100)->tapped);
+        CHECK(WN(*g, 101)->tapped);
+        CHECK(WN(*g, 102)->tapped);
+    }
+}
+
+TEST_CASE("Lodge retoken: a retoken plan beside an untapped Priest of Titania is marked for site 9 (the second token grows it)")
+{
+    GameState s = WBase();
+    WForests(s, 2);
+    WPut(s, "Wirewood Lodge", 10);
+    WPut(s, "Imperious Perfect", 1, /*tapped=*/true);
+    WPut(s, "Priest of Titania", 2);
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    const auto it = std::find_if(plans.begin(), plans.end(), [](const TurnSolver::Plan& p)
+    { return p.actions.size() == 1 && HasRetoken(p, 1) && p.land_to_play.empty() && p.bp_choice < 0; });
+    REQUIRE(it != plans.end());
+    CHECK((TurnSolver::PlanOpensBreakpointForTest(s, *it) & (1 << 9)) != 0);
+}
+
+TEST_CASE("Lodge retoken NEGATIVE: no variant for a summoning-sick Perfect, a tapped Wellwisher, or a tapped mana dork")
+{
+    GameState s = WBase();
+    WForests(s, 2);
+    WPut(s, "Wirewood Lodge", 10);
+    WPut(s, "Imperious Perfect", 1, /*tapped=*/false, /*sick=*/true);
+    WPut(s, "Wellwisher", 2, /*tapped=*/true);
+    WPut(s, "Llanowar Elves", 3, /*tapped=*/true);
+    int auto_untaps = 0, retokens = 0;
+    for (const Action& a : TurnSolver::CollectActionsForTest(s, true))
+    {
+        if (a.kind != Action::Kind::UntapCreature) { continue; }
+        (TurnSolver::TrailingRetokenUntap(a) ? retokens : auto_untaps) += 1;
+    }
+    CHECK(auto_untaps == 1);
+    CHECK(retokens == 0);
+    // A tapped Perfect that is still summoning-sick cannot fire again either.
+    GameState t = WBase();
+    WForests(t, 2);
+    WPut(t, "Wirewood Lodge", 10);
+    WPut(t, "Imperious Perfect", 1, /*tapped=*/true, /*sick=*/true);
+    for (const Action& a : TurnSolver::CollectActionsForTest(t, true)) { CHECK_FALSE(TurnSolver::TrailingRetokenUntap(a)); }
+}

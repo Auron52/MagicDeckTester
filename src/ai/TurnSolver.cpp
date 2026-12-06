@@ -20120,6 +20120,68 @@ namespace strandedstats
     inline Dumper g_dumper;
 }
 
+// ---- WIREWOOD LODGE'S RETOKEN VARIANTS: the two dead selections (2026-12-06; identity folds, no flag) ----------
+// The retoken variant (UntapCreature with sac_victim_id = a tap-token Elf V: untap V, V makes its token again) is
+// emitted beside the Lodge's auto-target untap and, for an UNTAPPED V, beside V's own TapForTokenPay. Two selections
+// it can join are no-ops by construction, each with an enumerated twin:
+//   (a) TWO UNTAPS OF ONE LODGE (the auto-target and a retoken, or two retokens). One {T}: the trailing pass runs
+//       the first (the retoken always last, TurnSolver::TrailingRetokenUntap), which taps the Lodge, and the second
+//       finds it tapped. The selection without the second is enumerated. (When the first does not fire -- no tapped
+//       Elf, or its {G} unpaid -- the retoken, which needs a tapped Elf and more mana, cannot fire either.)
+//   (b) A RETOKEN OF AN UNTAPPED V WITHOUT V'S OWN ACTIVATION, when nothing else in the selection can tap V: V is
+//       not a mana source the payer could tap, and every member is a hand cast without convoke, a tap-token
+//       activation or a Lodge untap. V is still untapped at trailing time, so the precondition fails and nothing
+//       is paid: the selection plays as its twin without the retoken.
+// Sound identity folds (the collapse rule), not levers: every searched choice of the folded selection equals its
+// twin's. `any_retoken` = the walk's candidates hold a retoken variant (else this is never called: byte-identical
+// for every deck and board without one).
+static bool AnyLodgeRetoken(const std::vector<Action>& cands)
+{
+    for (const Action& a : cands) { if (TurnSolver::TrailingRetokenUntap(a)) { return true; } }
+    return false;
+}
+static bool SubsetLodgeRetokenDead(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel)
+{
+    int lodge_src[8];
+    int n_lodge = 0;
+    bool others_can_tap = false;
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind == Action::Kind::UntapCreature)
+        {
+            for (int k = 0; k < n_lodge; ++k) { if (lodge_src[k] == a.sac_source_id) { return true; } }   // (a)
+            if (n_lodge < 8) { lodge_src[n_lodge++] = a.sac_source_id; }
+            continue;
+        }
+        if (a.kind == Action::Kind::TapForTokenPay) { continue; }
+        if (a.kind == Action::Kind::CastFromHand && a.convoke_green == 0 && a.convoke_other == 0) { continue; }
+        others_can_tap = true;
+    }
+    if (others_can_tap) { return false; }
+    for (int j : sel)                                                                                        // (b)
+    {
+        const Action& u = cands[static_cast<std::size_t>(j)];
+        if (!TurnSolver::TrailingRetokenUntap(u)) { continue; }
+        const Permanent* v = nullptr;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index == state.active_player_index && q.card.m_number == u.sac_victim_id) { v = &q; break; }
+        }
+        if (v == nullptr || v->tapped) { continue; }
+        const CardDefinition* vd = CardDatabase::Instance().LookupCached(v->card);
+        if (vd == nullptr || PermanentManaYield(state, *v, *vd) > 0) { continue; }
+        bool own_tap = false;
+        for (int k : sel)
+        {
+            const Action& t = cands[static_cast<std::size_t>(k)];
+            if (t.kind == Action::Kind::TapForTokenPay && t.sac_source_id == u.sac_victim_id) { own_tap = true; break; }
+        }
+        if (!own_tap) { return true; }
+    }
+    return false;
+}
+
 // `src_on_bf` / `vic_on_bf` are the FROZEN-BOARD half of the `live()` test, precomputed per
 // candidate once per enumeration (SubsetFilterPre::equip_src_on_bf). EMPTY MEANS NOT BUILT: the
 // original in-loop battlefield scan is kept as the fallback, so the instruments-armed path
@@ -27376,6 +27438,7 @@ static bool TrailingRunsFirst(const GameState& state, const std::vector<Action>&
     auto rank_of = [&](const Action& a) -> int
     {
         if (TurnSolver::TrailingForcedLast(a)) { return std::numeric_limits<int>::max() - 1; }   // TrailingRankOf's rule
+        if (TurnSolver::TrailingRetokenUntap(a)) { return std::numeric_limits<int>::max() - 2; }   // ...and its retoken rule
         const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
         return d != nullptr ? prov.ActivationOrderRankForAction(state, *d, a) : 0;
     };
@@ -46784,6 +46847,26 @@ static void EmitTargetedDestroyVariants(const GameState& state, const CardDefini
     }
 }
 
+// Is a TapForTokenPay activation of `src` OFFERED on this board (CollectActions' emission gate, ONE definition)?
+// TapTokenSourceLive (untapped, summoning sickness, Speaker's life gate), the provider's exert prune (Basri), and
+// Sliver Hive's "activate only if you control a Sliver". Read by the activation's own emission and by Wirewood
+// Lodge's retoken variant (which needs the same activation offered on a source it will untap).
+static bool TapTokenActivationOffered(const GameState& state, const Permanent& src, const CardDefinition& sd)
+{
+    if (!sd.params.tap_token_cost.has_value() || !TapTokenSourceLive(state, src, sd)) { return false; }
+    if (sd.params.tap_token_exerts && !HumanPlayActive()
+        && !ResolveProvider(state).OffersExertTokenActivation(state, sd)) { return false; }
+    bool gate_ok = sd.params.tap_token_requires_subtypes.empty();
+    for (const Permanent& q : state.battlefield)
+    {
+        if (gate_ok) { break; }
+        if (q.controller_index != state.active_player_index) { continue; }
+        for (const std::string& req : sd.params.tap_token_requires_subtypes)
+        { if (CardHasSubtype(q.card, req)) { gate_ok = true; break; } }
+    }
+    return gate_ok;
+}
+
 static std::vector<Action> CollectActions(const GameState& state, bool is_pre_combat)
 {
     CollectMemoScope collect_memo_scope(state);   // per-call memo for the emission helpers (CollectMemo)
@@ -55085,6 +55168,73 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 a.eval           = 1;
                 a.is_noncreature = true;
                 actions.push_back(std::move(a));
+
+                // THE RETOKEN VARIANTS (2026-12-06; USER: Imperious Perfect x Wirewood Lodge is a line to SUPPORT).
+                // The action above auto-targets the highest MANA yield; a tap-token Elf (Perfect) yields 0, so
+                // "Perfect makes a token, the Lodge untaps Perfect, Perfect makes another" was unfindable at any
+                // budget. One more variant per tap-token Elf that can fire again after the untap: sac_victim_id =
+                // that Elf, and the apply untaps it and fires its token (CanApplyUntapCreatureRetoken). Offered when
+                //   * the Elf is TAPPED now (it attacked, or an earlier segment / site-9 continuation made its
+                //     token) and its activation would be live once untapped; or
+                //   * (autonomous search only) its own TapForTokenPay is offered now, so the plan can tap it first:
+                //     the retoken runs after every other trailing activation (TurnSolver::TrailingRetokenUntap), so
+                //     "token, untap, token" is the executed order. A selection holding the retoken without that
+                //     activation is folded (SubsetLodgeRetokenDead). Human play offers only the first case, the
+                //     emission's "a plan menu must never contain a silent no-op" rule above; the human makes the
+                //     token, and the re-prompt then offers the untap.
+                // IDENTITY COLLAPSE: one variant per Elf NAME. Two same-name tap-token Elves end the same either way
+                // (both tapped, the same tokens), so the first is the representative -- a TAPPED one when any
+                // (it serves every plan an untapped one would, and the plans with no token of its own too).
+                // Not Wellwisher's life tap (USER: 1v1 only; it has no tap-token ability), not a mana dork (the
+                // auto-target above is its line). Every variant differs from the auto-target's outcome (a token).
+                // MTG_LODGE_RETOKEN (DEFAULT ON; a completeness route, not a lever): =0 emits none, i.e. the old
+                // engine, for the A/B and the fixtures' pre-fix check from one binary.
+                static const bool s_lodge_retoken = EnvOn("MTG_LODGE_RETOKEN", true);
+                if (heurarm::Flag(heurarm::LODGE_RETOKEN, s_lodge_retoken))
+                {
+                    std::vector<std::pair<InternedName, std::pair<int, bool>>> reps;   // name -> (m_number, tapped)
+                    for (const Permanent& q : state.battlefield)
+                    {
+                        if (q.controller_index != state.active_player_index || q.card.m_number == 0
+                            || q.card.m_number == src.card.m_number || !q.card.IsCreature()
+                            || !CardHasSubtype(q.card, sd->params.untap_creature_subtype)) { continue; }
+                        const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+                        if (qd == nullptr || !qd->params.tap_token_cost.has_value()) { continue; }
+                        bool ok;
+                        if (q.tapped)
+                        {
+                            Permanent up = q;
+                            up.tapped = false;
+                            ok = TapTokenActivationOffered(state, up, *qd);
+                        }
+                        else { ok = !HumanPlayActive() && TapTokenActivationOffered(state, q, *qd); }
+                        if (!ok) { continue; }
+                        auto it = std::find_if(reps.begin(), reps.end(),
+                                               [&](const auto& e) { return e.first == q.card.m_name; });
+                        if (it == reps.end()) { reps.push_back({ q.card.m_name, { q.card.m_number, q.tapped } }); }
+                        else if (q.tapped && !it->second.second) { it->second = { q.card.m_number, true }; }
+                    }
+                    for (const auto& r : reps)
+                    {
+                        const CardDefinition* qd = CardDatabase::Instance().Lookup(r.first);
+                        if (qd == nullptr) { continue; }
+                        const ManaCost& tc = qd->params.tap_token_cost.value();
+                        Action v;
+                        v.kind           = Action::Kind::UntapCreature;
+                        v.card_name      = src.card.m_name;
+                        v.hand_index     = -1;
+                        v.sac_source_id  = src.card.m_number;
+                        v.sac_victim_id  = r.second.first;
+                        v.victim_name    = r.first;
+                        v.cost           = sd->params.untap_creature_cost.value();
+                        v.cost.generic += tc.generic; v.cost.white += tc.white; v.cost.blue += tc.blue;
+                        v.cost.black += tc.black; v.cost.red += tc.red; v.cost.green += tc.green;
+                        v.cost.colorless += tc.colorless;
+                        v.eval           = 1;
+                        v.is_noncreature = true;
+                        actions.push_back(std::move(v));
+                    }
+                }
             }
 
             // ---- Blink: Eldrazi Displacer "{2}{C}:" / Emiel the Blessed "{3}:" -------------------
@@ -57006,30 +57156,18 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 // TapTokenSourceLive (SpellEffects.h) is the SAME predicate both applies re-check:
                 // untapped, summoning sickness for a creature source (Basri, Speaker of the
                 // Heavens -- CR 302.6), and Speaker's RELATIVE life restriction.
-                if (sd->params.tap_token_cost.has_value() && TapTokenSourceLive(state, src, *sd)
-                    && (!sd->params.tap_token_exerts || HumanPlayActive()
-                        || ResolveProvider(state).OffersExertTokenActivation(state, *sd)))
+                // (TapTokenActivationOffered: the same gate, shared with Wirewood Lodge's retoken variant.)
+                if (TapTokenActivationOffered(state, src, *sd))
                 {
-                    bool gate_ok = sd->params.tap_token_requires_subtypes.empty();
-                    for (const Permanent& q : state.battlefield)
-                    {
-                        if (gate_ok) { break; }
-                        if (q.controller_index != state.active_player_index) { continue; }
-                        for (const std::string& req : sd->params.tap_token_requires_subtypes)
-                        { if (CardHasSubtype(q.card, req)) { gate_ok = true; break; } }
-                    }
-                    if (gate_ok)
-                    {
-                        Action a;
-                        a.kind           = Action::Kind::TapForTokenPay;
-                        a.card_name      = src.card.m_name;
-                        a.hand_index     = -1;
-                        a.sac_source_id  = src.card.m_number;
-                        a.cost           = sd->params.tap_token_cost.value();
-                        a.eval           = 1;
-                        a.is_noncreature = true;
-                        actions.push_back(std::move(a));
-                    }
+                    Action a;
+                    a.kind           = Action::Kind::TapForTokenPay;
+                    a.card_name      = src.card.m_name;
+                    a.hand_index     = -1;
+                    a.sac_source_id  = src.card.m_number;
+                    a.cost           = sd->params.tap_token_cost.value();
+                    a.eval           = 1;
+                    a.is_noncreature = true;
+                    actions.push_back(std::move(a));
                 }
             }
 
@@ -68942,6 +69080,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     // SubsetFilterPre): one pass now, in exchange for not re-deriving "this deck has no Aura" once
     // per enumerated subset. Lockstep twin in EnumeratePlans.
     const SubsetFilterPre pre = BuildSubsetFilterPre(state, cands);
+    const bool lodge_retoken = AnyLodgeRetoken(cands);   // SubsetLodgeRetokenDead (Wirewood Lodge x Perfect)
     const SurgicalSourcePre surgical_source = BuildSurgicalSourcePre(state, cands);
     // The spectacle plan credit (MTG_SPECTACLE_PLAN_CREDIT; see BuildSpectacleCreditCtx). Inert (live
     // false) unless the flag is on and a creditable spectacle cast + an earlier face-damage cast exist.
@@ -69553,6 +69692,8 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         if (pre.equip && SubsetHasStrandedEquip(state, cands, sel,
                                                   pre.equip_src_on_bf, pre.equip_vic_on_bf))
         { return; }
+        // Wirewood Lodge's retoken variants: the two dead selections (SubsetLodgeRetokenDead). Lockstep twin below.
+        if (lodge_retoken && SubsetLodgeRetokenDead(state, cands, sel)) { return; }
         // ...and an Equip of a hand COPY this subset never lands (the k-th cast of a name takes the first
         // copy still in hand): it pays and does nothing, and the subset without it is enumerated
         // (MTG_EQUIP_UNLANDED_COPY_FOLD). Odometer positions only, as MTG_EQUIP_HOST_FOLD. Lockstep twin
@@ -79534,6 +79675,9 @@ static int TrailingRankOf(const DecisionProvider& prov, const GameState& state, 
     // leftover). Only that sentinel is moved, so every other pass keeps its order (and the no-opinion
     // early-outs stay byte-identical for every deck without the card).
     if (TurnSolver::TrailingForcedLast(a)) { return std::numeric_limits<int>::max() - 1; }
+    // Wirewood Lodge's RETOKEN untap (Imperious Perfect): after every other activation -- in particular after the
+    // target's own token activation, which taps it -- and before only the forced-last pump. See TurnSolver.h.
+    if (TurnSolver::TrailingRetokenUntap(a)) { return std::numeric_limits<int>::max() - 2; }
     const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
     return d != nullptr ? prov.ActivationOrderRankForAction(state, *d, a) : 0;
 }
@@ -86873,6 +87017,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
             if (d != nullptr && _p.ActivationOrderRankForAction(state, *d, a) != 0) { _any = true; break; }
             if (TurnSolver::TrailingForcedLast(a)) { _any = true; break; }   // Kessig Wolf Run's max-X pump
+            if (TurnSolver::TrailingRetokenUntap(a)) { _any = true; break; }   // Lodge's retoken untap (Perfect)
         }
         if (!_any) { _any = TurnSolver::TrailingHasCountBands(trailing_acts_in); }   // Vampires B count bands
         if (_any)
@@ -87644,7 +87789,33 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // The nesting below is the AUDIT split only -- same three tests in the same
             // short-circuit order, so with MTG_ACT_DROP_AUDIT off this is byte-identical.
             const CardDefinition* ud = CardDatabase::Instance().LookupInterned(a.card_name);
-            if (ud != nullptr
+            // THE RETOKEN VARIANT (sac_victim_id = a tap-token Elf; executor twin in AIEngine): precondition first
+            // (nothing paid on a stale variant), then the Lodge's own cost, the untap of THAT Elf, and its token
+            // through the plain activation's body (FireTapTokenActivation) at the token's own cost.
+            if (a.sac_victim_id != 0)
+            {
+                if (ud != nullptr && ud->params.untap_creature_cost.has_value()
+                    && CanApplyUntapCreatureRetoken(state, state.active_player_index, a.sac_source_id,
+                                                    ud->params.untap_creature_subtype, a.sac_victim_id))
+                {
+                    const CardDefinition* vd = CardDatabase::Instance().LookupInterned(a.victim_name);
+                    if (vd != nullptr && TapForCostDirect(state, ud->params.untap_creature_cost.value(),
+                                                          /*for_creature=*/false))
+                    {
+                        ApplyUntapCreatureTarget(state, state.active_player_index, a.sac_source_id, a.sac_victim_id);
+                        if (ActDropAuditOn()) { g_act_fired.fetch_add(1, std::memory_order_relaxed); }
+                        FireTapTokenActivation(state, state.active_player_index, a.sac_victim_id, *vd,
+                                               vd->params.tap_token_cost.value(), [] {},
+                                               [&](const ManaCost& c) { return TapForCostDirect(state, c, false); });
+                    }
+                    else if (ActDropAuditOn())
+                    { NoteActDrop(3, a.card_name.str().c_str(), state.turn_number, a.cost.ManaValue()); }
+                }
+                else if (ActDropAuditOn() && ud != nullptr)
+                { NoteActDrop(UntapCreatureDeadReason(state, state.active_player_index, a.sac_source_id),
+                              a.card_name.str().c_str(), state.turn_number, a.cost.ManaValue()); }
+            }
+            else if (ud != nullptr
                 && CanApplyUntapCreature(state, state.active_player_index, a.sac_source_id,
                                          ud->params.untap_creature_subtype))
             {
@@ -87768,51 +87939,16 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // it again if the mana turns out to be unpayable -- the executor's ordering in
             // ActivateTapTokensShared, kept identical here so the two worlds realise one board.
             const CardDefinition* td = CardDatabase::Instance().LookupInterned(a.card_name);
-            for (std::size_t pi = 0; pi < state.battlefield.size(); ++pi)
+            // Precondition FIRST (TapTokenSourceLive: untapped, summoning sickness, Speaker's relative life gate --
+            // the enumeration's own predicate), so a stale action pays nothing; then {T} BEFORE paying, the payment as
+            // an ACTIVATED ABILITY (creature-spell-only mana never pays; a creature source takes Secluded Courtyard's
+            // colour -- the slivers mana-clean pass 1 fix, 2026-11-03: 48 ENUM-GAPs in 100,000 games when both worlds
+            // paid it with for_creature=true), Westvale Abbey's life, the token, Basri's exert. ONE body for both
+            // worlds and for Wirewood Lodge's retoken untap: FireTapTokenActivation (SpellEffects.h).
+            if (td != nullptr)
             {
-                Permanent& p = state.battlefield[pi];
-                if (p.controller_index != state.active_player_index) { continue; }
-                if (p.card.m_number != a.sac_source_id) { continue; }
-                // Precondition FIRST (TapTokenSourceLive: untapped, summoning sickness, Speaker's
-                // relative life gate -- the enumeration's own predicate), so a stale action pays
-                // nothing. The executor twin (AIEngine) reads the same function.
-                if (td == nullptr || !TapTokenSourceLive(state, p, *td)) { break; }
-                p.tapped = true;
-                // AN ACTIVATED ABILITY, PAID AS ONE (slivers mana-clean pass 1, 2026-11-03). A tap-token activation
-                // (Sliver Hive "{5},{T}: create a 1/1 Sliver", Basri "{W},{T}, exert") is not a creature spell, so
-                // creature-spell-only mana may not pay it: Ancient Ziggurat pays nothing, Cavern of Souls / Unclaimed
-                // Territory / Sliver Hive pay only their {C} face (CR 106.6), and Secluded Courtyard's colour pays
-                // only when the SOURCE is a creature ("...or activate an ability of a creature source of the chosen
-                // type": CreatureAbilityPayScope). Both apply worlds used to pay it with for_creature=true, so a Hive
-                // token was bought with Ziggurat mana the enumeration (Action::is_noncreature) never counted -- 48
-                // ENUM-GAPs in 100,000 games whose "paying" realisation was illegal. Executor twin: AIEngine::TakeTurn.
-                bool tok_paid;
-                {
-                    const Card tok_src = p.card;   // a copy: the payment may reshape the battlefield
-                    std::optional<CreatureAbilityPayScope> tok_scope;
-                    if (tok_src.IsCreature()) { tok_scope.emplace(&tok_src); }
-                    tok_paid = TapForCostDirect(state, a.cost, /*for_creature=*/false);
-                }
-                if (!tok_paid)
-                { state.battlefield[pi].tapped = false; break; }
-                // Westvale Abbey's "Pay 1 life" (the rest of the COST; legal per TapTokenSourceLive). Twin in the
-                // other world, same position: after the {T} and the mana, before the token.
-                if (td->params.tap_token_life_cost > 0)
-                { state.players[state.active_player_index].life -= td->params.tap_token_life_cost; }
-                // CreateToken appends to the battlefield, so `p` must not be touched after this.
-                // Colour + keywords (Speaker's white flying Angel); empty for Hive / Basri.
-                CreateToken(state, state.active_player_index,
-                            td->params.tap_token_power, td->params.tap_token_toughness,
-                            td->params.tap_token_subtypes, td->params.tap_token_color,
-                            td->params.tap_token_keywords);
-                // EXERT (CR 701.38, Basri, Tomorrow's Champion): the cost exerts the source, so it
-                // does not untap during its controller's next untap step. Set here as well as in
-                // ActivateTapTokensShared because these are two DIFFERENT routes to the same
-                // ability. Since 2026-09-30 this is the ONLY route (the greedy pass is deleted), for
-                // autonomous and human play alike -- an unmodelled exert here would be a free untap.
-                // Index access, not `p`: CreateToken just appended to the battlefield.
-                if (td->params.tap_token_exerts) { state.battlefield[pi].skip_next_untap = true; }
-                break;
+                FireTapTokenActivation(state, state.active_player_index, a.sac_source_id, *td, a.cost, [] {},
+                                       [&](const ManaCost& c) { return TapForCostDirect(state, c, /*for_creature=*/false); });
             }
         }
         else if (a.kind == Action::Kind::AttachAllEquipment)
@@ -92299,8 +92435,10 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
             case Action::Kind::ActivateRevealTop:
                 w.Begin(kSigM); w.Put("CWILD#"); w.Int(act.sac_source_id); w.Put('x'); w.Int(act.chosen_x);
                 w.End(); break;
-            case Action::Kind::UntapCreature:
-                w.Begin(kSigM); w.Put("WWL#"); w.Int(act.sac_source_id); w.End(); break;
+            case Action::Kind::UntapCreature:   // + the retoken variant's target (0 = the auto-target: unchanged)
+                w.Begin(kSigM); w.Put("WWL#"); w.Int(act.sac_source_id);
+                if (act.sac_victim_id != 0) { w.Put('>'); w.Int(act.sac_victim_id); }
+                w.End(); break;
             case Action::Kind::ActivateUntap:
                 w.Begin(kSigM); w.Put("UNTAP#"); w.Int(act.sac_source_id); w.Put('>'); w.Int(act.sac_victim_id);
                 w.Put('m'); w.Int(act.gy_exile_mode); w.Put('x'); w.Int(act.chosen_x); w.End(); break;
@@ -93663,6 +93801,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     // build in Solve, and built HERE -- after both aura injectors have appended their candidates,
     // because the summary's whole claim is that it saw every member of `cands`.
     const SubsetFilterPre pre = BuildSubsetFilterPre(state, cands);
+    const bool lodge_retoken = AnyLodgeRetoken(cands);   // SubsetLodgeRetokenDead (Wirewood Lodge x Perfect)
     const SurgicalSourcePre surgical_source = BuildSurgicalSourcePre(state, cands);
     // MTG_ENUM_AURA_SORT_SKIP (DEFAULT ON; =0 restores the per-plan sorts): the two per-emitted-plan
     // Aura ordering sorts below key every action on a predicate of (frozen `state`, the action), and
@@ -94821,6 +94960,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         { return; }
         // Reject a Wirewood Lodge untap whose casts must tap that Lodge (MTG_LODGE_DEAD_UNTAP_FOLD; a sound identity
         // fold, see LodgeUntapDeadInSelection): the no-untap twin is emitted anyway.
+        // ...and Wirewood Lodge's retoken variants' two dead selections (SubsetLodgeRetokenDead; Solve's twin above).
+        if (lodge_retoken && SubsetLodgeRetokenDead(state, cands, sel)) { return; }
         if (lodge_fold.live && LodgeUntapDeadInSelection(state, cands, sel, lodge_fold, dork_growth, lodge_fold_lg_w))
         { return; }
         // ...and an Equip of a hand copy this subset never lands (MTG_EQUIP_UNLANDED_COPY_FOLD) -- not on a
@@ -99481,8 +99622,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                     msf.push_back("CWILD#" + std::to_string(act.sac_source_id)
                                   + "x" + std::to_string(act.chosen_x)); break;
                 // Wirewood Lodge untap: which source (one per Lodge).
-                case Action::Kind::UntapCreature:
-                    msf.push_back("WWL#" + std::to_string(act.sac_source_id)); break;
+                case Action::Kind::UntapCreature:   // ...and the retoken variant's target (Imperious Perfect)
+                    msf.push_back("WWL#" + std::to_string(act.sac_source_id)
+                                  + (act.sac_victim_id != 0 ? ">" + std::to_string(act.sac_victim_id)
+                                                            : std::string())); break;
                 // Activated untappers: source, target, shape and COUNT are all part of the play.
                 case Action::Kind::ActivateUntap:
                     msf.push_back("UNTAP#" + std::to_string(act.sac_source_id)
@@ -102765,8 +102908,11 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
     {
         for (const Action& a : p.actions)
         {
-            if (a.kind != Action::Kind::TapForTokenPay) { continue; }
-            const CardDefinition* td = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+            // ...or Wirewood Lodge's RETOKEN untap (its target makes the token: victim_name).
+            const bool retoken = TurnSolver::TrailingRetokenUntap(a);
+            if (a.kind != Action::Kind::TapForTokenPay && !retoken) { continue; }
+            const CardDefinition* td = retoken ? CardDatabase::Instance().LookupInterned(a.victim_name)
+                                     : a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
             if (td == nullptr || td->params.tap_token_power <= 0) { continue; }
             const CardParams& tp = td->params;
             bool feeds = false;

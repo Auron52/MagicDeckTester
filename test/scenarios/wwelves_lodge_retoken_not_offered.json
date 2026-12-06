@@ -1,0 +1,28 @@
+{
+ "_comment": "NEGATIVE CONTROL for Wirewood Lodge's retoken variant (2026-12-06), AUTONOMOUS enumeration: no target variant where none can fire. A summoning-sick Imperious Perfect (its {T} token cannot be activated, untapped or not), a TAPPED Wellwisher (a non-mana {T} Elf, but its life tap is not a tap-token ability -- USER 2026-12-06: the Wellwisher target is 1v1-only) and a TAPPED Llanowar Elves (a mana dork: the auto-target's line), beside an untapped Lodge and two Forests. The menu holds the auto-target untap and NO retoken row, on the fixed and the pre-fix engine alike.",
+ "deck": "decks/Wellwisher Elves/Wellwisher Elves.cod",
+ "turn": 4,
+ "on_the_play": true,
+ "max_turns": 4,
+ "active_life": 20,
+ "opponent_life": 20,
+ "resume_at": "main1",
+ "lands_played_this_turn": 1,
+ "battlefield": [
+  { "name": "Forest", "controller": 0, "tapped": false },
+  { "name": "Forest", "controller": 0, "tapped": false },
+  { "name": "Wirewood Lodge", "controller": 0, "tapped": false },
+  { "name": "Imperious Perfect", "controller": 0, "tapped": false, "sick": true },
+  { "name": "Wellwisher", "controller": 0, "tapped": true, "sick": false },
+  { "name": "Llanowar Elves", "controller": 0, "tapped": true, "sick": false }
+ ],
+ "hand": [],
+ "library_filler": "Taunting Elf",
+ "library_size": 40,
+ "depth": 0,
+ "budget_ms": 0,
+ "expect_menu": [
+  { "summary_contains": "which makes a token again", "count": 0 },
+  { "summary_contains": "Wirewood Lodge: untap an Elf", "count": 1 }
+ ]
+}

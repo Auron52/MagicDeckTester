@@ -1,0 +1,27 @@
+{
+ "_comment": ["Imperious Perfect x Wirewood Lodge, the second token in one turn (USER 2026-12-06: a line to SUPPORT; see docs/design/lodge-untap-target-choice.md).",
+  "Turn 3 MAIN 2 (combat is over), opponent at 6. Board: three untapped Forests, an untapped Wirewood Lodge, an untapped, non-sick Imperious Perfect. Empty hand; the library is Taunting Elves.",
+  "The line: Perfect makes a token ({G},{T}), the Lodge untaps Perfect ({G},{T}), Perfect makes a second token ({G}) -- one plan, the retoken untap running after the token (TurnSolver::TrailingRetokenUntap). Turn 4: Perfect (2/2) and two 1/1 tokens pumped to 2/2 by Perfect attack for 6.",
+  "Without the retoken variant the Lodge's only untap auto-targets the highest MANA yield (Perfect yields 0): at most ONE token on turn 3, and turn 4's best is Perfect + one token = 4 (a turn-4 token is summoning-sick). No win by turn 4: FAILS with MTG_LODGE_RETOKEN=0."],
+ "deck": "decks/Wellwisher Elves/Wellwisher Elves.cod",
+ "turn": 3,
+ "on_the_play": true,
+ "max_turns": 4,
+ "active_life": 20,
+ "opponent_life": 6,
+ "resume_at": "main2",
+ "lands_played_this_turn": 1,
+ "battlefield": [
+  { "name": "Forest", "controller": 0, "tapped": false },
+  { "name": "Forest", "controller": 0, "tapped": false },
+  { "name": "Forest", "controller": 0, "tapped": false },
+  { "name": "Wirewood Lodge", "controller": 0, "tapped": false },
+  { "name": "Imperious Perfect", "controller": 0, "tapped": false, "sick": false }
+ ],
+ "hand": [],
+ "library_filler": "Taunting Elf",
+ "library_size": 40,
+ "depth": 5,
+ "budget_ms": 0,
+ "expect_win_turn": 4
+}

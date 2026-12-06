@@ -1509,8 +1509,13 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
             // The TARGET is deliberately not named here: it is an auto-target (the highest-yield
             // tapped Elf), disclosed on the card and with a human chooser listed as DEFERRED, so
             // naming a target the human cannot change would overstate the decision.
+            // The RETOKEN variant (2026-12-06) names its target: it is a real choice (one per tap-token Elf name),
+            // and the human must be able to tell it from the auto-target above.
             case Action::Kind::UntapCreature:
-                tag = a.card_name + ": untap an Elf"; break;
+                tag = a.sac_victim_id != 0
+                    ? a.card_name + ": untap " + EnchantTargetName(s, a.sac_victim_id) + ", which makes a token again"
+                    : a.card_name + ": untap an Elf";
+                break;
             // Activated untappers (Crab Umbra, Galvanic Alchemist's soulbond grant, Staff of
             // Domination, Seedcradle Witch). Unlike Wirewood Lodge the TARGET is a real, searched
             // choice (one variant per creature), so it is named -- without it every variant of a
