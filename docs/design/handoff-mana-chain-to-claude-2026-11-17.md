@@ -1,5 +1,25 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire Ponder/Overmaster/Halberdier candidate (2026-12-06):**
+Source commit `f399ca8c7` on `wip/wf-next-post-batch-20261206` offers a
+searched Ponder-before-Overmaster sibling when the no-land Worldfire
+plan also suspends Keldon Halberdier, on the three-source board with two
+Steam Vents and a charged Mercadian Bazaar. The separate default-on
+`MTG_WF_PONDER_OVERMASTER_HALBERDIER_ORDER` lever restores the old set
+with `=0`. Exact Release replay of seed `30271951` T6 moves **2→0
+APPLY-DROP-ORDER**, with zero oracle gaps, caps, or unmodeled flags.
+PGO fitted and holdout comparisons and the pooled gate are pending.
+
+**Fresh post-batch-settlement Worldfire block (2026-12-06):**
+The scripted batch storage settlement oracle landed on the shared branch as
+`8c1053b90` at 03:27 UTC. Official source-matched PGO mana-clean games
+**271000–275999** found **49** counted issues: **41 APPLY-DROP**, **8
+APPLY-DROP-ORDER**, zero ORACLE-GAP, caps, or counted unmodeled flags.
+Oracle-on/off shipped play was byte-identical. The report is
+`logs/mana_clean/codex-worldfire-post-batch-settle-20261206/report.md`;
+the ledger is `test/mana_clean.json`. The next official block is
+**276000–280999**. Windows CI for this landing is run `47603305517`.
+
 **Worldfire scripted batch storage settlement candidate (2026-12-06):**
 Commit `abef9de4f` on `wip/wf-storage-post-20261206` adds an audit-only
 `MTG_ORACLE_STORAGE_BATCH_SETTLE` default-on lever. A Worldfire joint
@@ -32,7 +52,7 @@ smoke passed **275/275** with zero changed configs or play digests in
 **7m35s** batch wall (**7m50s** tier wall). Queue logs:
 `build/scratch/wf-batch-variants-queue-{release-build,smoke}.out`.
 The previous storage-oracle Windows CI run `47595719921` passed.
-This candidate is ready to land at queue head.
+This candidate landed as `8c1053b90` at 03:27 UTC 2026-12-06.
 
 **Fresh post-storage-oracle Worldfire block (2026-12-06):**
 Landed source `847f977f9` (`462d9c254ab2edf7b6ca8f48295a1e8fe58c9a1d`)
