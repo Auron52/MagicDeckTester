@@ -37990,6 +37990,56 @@ inline bool TapBurstReserveExactEnabled()
 // `reserved_mask` (battlefield indices; the backtracker's relaxations only, 0 everywhere else):
 // an untapped target the payment may not tap is not a target (see TapBurstReserveExactEnabled). A
 // TAPPED reserved Elf still counts -- the burst reverses a tap that already happened.
+// FEED SEED (MTG_UNTAP_BURST_SEED, DEFAULT ON; =0 restores the old over-credit from ONE binary).
+// Applied ONLY to the planner pool's claim (UntapLandBurstNetFed in AddSourceToPool), never to the
+// backtracker's relaxation bounds -- see UntapLandBurstNetFed for why.
+// The burst's {G} has to come from SOMEWHERE before the untap can fire. The planner form's
+// net-cancellation model (yield - 1) gets that seed for free when its target is UNTAPPED -- the
+// target's own first tap makes it -- but a TAPPED target makes nothing until it is untapped, so the
+// seed must be some OTHER source: floating feed-colour mana, or an untapped permanent (never this
+// Lodge, whose {T} is part of the cost) that can tap for the feed colour now. With none, the burst
+// cannot start and the land is worth only its plain "{T}: Add {C}". Without this the pool credited
+// the burst anyway: Wellwisher Elves claude-play s9910008 gi8 T3 (every Forest, the Archdruid and
+// the Llanowar tapped; the Priest and Clancaller sick; a Genesis Wave'd Lodge the only untapped
+// source) read as G3 where the exact payer makes one {C} -- the MTG_POOL_AUDIT gap
+// "cr/G:3->0 cr/generic:3->1" -- so EnumeratePlans offered an unpayable "{G},{T}: untap an Elf"
+// (and a Genesis Wave X=0 needing {G}{G}{G}) as plans. See
+// docs/design/enumerated-but-unplayable-activations.md, "Correction 2026-12-06".
+// PERMISSIVE on purpose: any untapped permanent whose produce set holds the feed colour counts
+// (gates such as Arbor Elf's land subtype or a reserve mask are not re-checked), so this can only
+// remove credit from a board where NOTHING can make the feed colour -- never a false reject.
+inline bool UntapBurstSeedCheckEnabled()
+{ static const bool v = EnvOn("MTG_UNTAP_BURST_SEED", true); return v; }
+
+inline const std::vector<Color>& EffectiveProduces(const GameState& state, int controller,
+                                                  const CardDefinition& def, bool in_hand);   // defined below
+
+inline bool UntapBurstFeedSeedAvailable(const GameState& state, int controller,
+                                        const CardDefinition& lodge_def, Color feed)
+{
+    const ManaPool& fl = state.floating_mana;
+    if (fl.wild > 0) { return true; }
+    switch (feed)
+    {
+        case Color::White: if (fl.white > 0) { return true; } break;
+        case Color::Blue:  if (fl.blue  > 0) { return true; } break;
+        case Color::Black: if (fl.black > 0) { return true; } break;
+        case Color::Red:   if (fl.red   > 0) { return true; } break;
+        case Color::Green: if (fl.green > 0) { return true; } break;
+        default: break;
+    }
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller || p.tapped) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || d == &lodge_def) { continue; }   // a Lodge cannot feed its own untap
+        if (p.card.IsCreature() && !CanTapNow(p, state.battlefield)) { continue; }
+        for (Color c : EffectiveProduces(state, controller, *d, /*in_hand=*/false))
+        { if (c == feed) { return true; } }
+    }
+    return false;
+}
+
 inline int UntapBurstBestYield(const GameState& state, int controller,
                                const CardDefinition& lodge_def, bool require_tapped,
                                std::uint64_t reserved_mask = 0)
@@ -38028,6 +38078,23 @@ inline int UntapLandBurstNet(const GameState& state, int controller, const CardD
 {
     const int y = UntapBurstBestYield(state, controller, def, /*require_tapped=*/false, reserved_mask);
     return y >= 2 ? y - 1 : 0;
+}
+
+// The burst net as the PLANNER POOL may credit it (AddSourceToPool only): UntapLandBurstNet, or 0 when nothing
+// can feed the burst its seed (see UntapBurstFeedSeedAvailable). An untapped eligible target is itself an
+// untapped feed-colour source, so "no seed" means every 2+ target is tapped -- and the burst cannot start.
+// DELIBERATELY NOT folded into UntapBurstBestYield / UntapLandBurstNet: those also serve as the exact payer's
+// backtracker RELAXATION bounds (SourceMaxNet & co.), evaluated at DFS nodes whose float lives in the DFS's own
+// accounting rather than state.floating_mana -- tightening them there made TapForCostDirect refuse the float-fed
+// burst (test_elves "fed from the float", Elves s9500005 T3) and lost a real T4 kill in Wellwisher Elves s5005
+// gi37. A bound must stay over-approximate; only the pool's CLAIM is corrected here.
+inline int UntapLandBurstNetFed(const GameState& state, int controller, const CardDefinition& def)
+{
+    const int net = UntapLandBurstNet(state, controller, def);
+    if (net <= 0 || !UntapBurstSeedCheckEnabled()) { return net; }
+    const std::optional<Color> feed = UntapBurstFeedColor(def);
+    if (!feed.has_value() || UntapBurstFeedSeedAvailable(state, controller, def, *feed)) { return net; }
+    return 0;
 }
 
 // Does casting this creature raise a live scaled mana dork's count (an Elf while an untapped,
@@ -55754,7 +55821,7 @@ inline void AddSourceToPool(ManaPool& pool, const GameState& state, const CardDe
     // through to the plain credit when the burst is dead (no target, yield < 2, or the flag off).
     if (def.params.untap_creature_cost.has_value())
     {
-        if (int net = UntapLandBurstNet(state, state.active_player_index, def))
+        if (int net = UntapLandBurstNetFed(state, state.active_player_index, def))
         { pool.Add(*UntapBurstFeedColor(def), net); return; }
     }
     // The aura's share is already in the pool (above), so take it back out of the override.

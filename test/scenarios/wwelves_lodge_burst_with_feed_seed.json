@@ -1,0 +1,34 @@
+{
+ "_comment": "Positive control for wwelves_lodge_burst_no_feed_seed.json (2026-12-06): the SAME gi8 board with ONE Forest left untapped. That Forest is the outside {G} seed the TAPPED 4-Elf Archdruid's Lodge burst needs, so the burst is real (Forest {G} -> the Lodge untaps the Archdruid -> it taps again for 4) and the untap must stay OFFERED. Guards the MTG_UNTAP_BURST_SEED fix against becoming a false reject: it removes burst credit only from a board where nothing can make the feed colour.",
+ "deck": "decks/Wellwisher Elves/Wellwisher Elves.cod",
+ "turn": 3,
+ "on_the_play": true,
+ "max_turns": 3,
+ "active_life": 20,
+ "opponent_life": 20,
+ "resume_at": "main1",
+ "lands_played_this_turn": 1,
+ "env": {
+  "MTG_HUMAN_PLAY": "1"
+ },
+ "battlefield": [
+  { "name": "Elvish Archdruid", "controller": 0, "tapped": true, "sick": false },
+  { "name": "Elvish Clancaller", "controller": 0, "tapped": false, "sick": true },
+  { "name": "Forest", "controller": 0, "tapped": true },
+  { "name": "Forest", "controller": 0, "tapped": true },
+  { "name": "Forest", "controller": 0, "tapped": false },
+  { "name": "Llanowar Elves", "controller": 0, "tapped": true, "sick": false },
+  { "name": "Priest of Titania", "controller": 0, "tapped": false, "sick": true },
+  { "name": "Wirewood Lodge", "controller": 0, "tapped": false }
+ ],
+ "hand": [ "Genesis Wave" ],
+ "library_filler": "Taunting Elf",
+ "library_size": 40,
+ "depth": 0,
+ "budget_ms": 0,
+ "expect_menu": [
+  { "summary_contains": "Wirewood Lodge: untap an Elf", "count": 2 },
+  { "summary_contains": "Genesis Wave (X=1)", "count": 1 },
+  { "summary_contains": "Genesis Wave (X=0)", "count": 2 }
+ ]
+}
