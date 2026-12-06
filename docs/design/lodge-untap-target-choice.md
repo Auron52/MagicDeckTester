@@ -15,7 +15,7 @@ So the target choice is fixed, not searched. What that costs, by case:
 |---|---|---|
 | Untap a scaled dork so it taps for mana again | goldfish and 1v1 | covered (the burst, plus the trailing untap's highest-yield target) |
 | Untap a creature so it can **attack** | goldfish and 1v1 | USER 2026-12-06: the mana engine should make sure the untapped creature can either attack or tap for mana again. A cast-order agent (wip/elves-castorder) is checking whether it already does; the result goes here. |
-| Untap Imperious Perfect for a second Elf token in one turn | goldfish (minor) | deferred; Wellwisher Elves ledger deferral 2. Perfect's mana yield is 0, so the auto-target never picks it. |
+| Untap Imperious Perfect for a second Elf token in one turn | goldfish | **to be SUPPORTED** (USER 2026-12-06: *"That's a good point on the Perfect with Wirewood lodge. That is likely a case we should actually support."*); branch `wip/wwelves-perfectlodge`. Perfect's mana yield is 0, so the auto-target never picks it today. |
 | Untap **Wellwisher** for a second life tap | **1v1 only** | deferred until 1v1 play. USER 2026-12-06, verbatim: *"I guess for things like Wellwisher Elves we might want to have the option to untap Wellwisher, but we wouldn't need this until 1v1 play."* In a goldfish game life scores nothing (the Wellwisher life-tap fold drops the activation from autonomous search), so the option would be pure branching. |
 
 ## When picked up
