@@ -2156,12 +2156,17 @@ async function testKarooFloatWildGrowth() {
 // A COMMITTED LINE IS NEVER REVERTED SILENTLY (USER 2026-10-08, Bruna seed 13 gi12 T5: "This line
 // works, but if I cast Bruna and Glittering Wish in one step it reverts my line ... the auto reverts
 // with no explanation or error"). Board: two Azorius Chanceries ({W}{U} each), Somberwald Sage
-// (creature-only), Razorverge Thicket played. Wish {G}{W} first floats a Chancery's {U} into Bruna
-// {3}{W}{W}{U}; Bruna first leaves the Wish without a {W}.
-//   A. Queued "Bruna, then Glittering Wish" (the click order the user used): REJECTED with its reason,
-//      nothing committed (USER 2026-10-22: "You should reject it in that case. The user should make
-//      their line playable." -- it used to be replayed in the engine's order); queued "Glittering Wish,
-//      then Bruna" it commits, Bruna resolves, and no order is changed behind the user's back.
+// (creature-only), Razorverge Thicket in hand.
+//   A. An order that cannot pay is REJECTED with its reason, nothing committed (USER 2026-10-22: "You
+//      should reject it in that case. The user should make their line playable." -- it used to be
+//      replayed in the engine's order); queued "Thicket; Glittering Wish; Bruna" it commits, Bruna
+//      resolves, and no order is changed behind the user's back.
+//      The unpayable order is "Bruna; Glittering Wish; Thicket" (land LAST): before the Thicket there
+//      is no {G} for the Wish. It used to be "Thicket; Bruna; Wish", the user's own click order, but
+//      that order is LEGAL and the payer finds it since the Elves mana cluster (2026-11-26): Bruna
+//      takes the Sage's creature-only {W}{W}{W} + one Chancery's {W}{U} + the other's {U}, floating that
+//      Chancery's {W}, and the Wish pays {G}{W} from the Thicket + the floating {W}. (Checked by hand,
+//      2026-12-06; the engine verdict for the land-last order is "only 1 mana available at that point".)
 //   B. A line that DOES drop a cast, committed with "Commit turn": the rollback must keep the screen
 //      -- the reason shown, no auto-pass landing on top of it. step() used to call advanceTo (which
 //      fires Commit turn's un-awaited pass) BEFORE checking dropped_casts, so the pass moved the game
@@ -2181,23 +2186,28 @@ async function brunaT5(win) {
 async function testOneStepLineNoSilentRevert() {
   const fails = [];
   const chk = (c, m) => { if (!c) fails.push(m); };
-  // A. the user's click order cannot pay: rejected with its reason, nothing committed.
+  // A. an order that cannot pay (the land queued last): rejected with its reason, nothing committed.
   {
     const win = buildDom(); await settle(win);
     const d0 = await brunaT5(win);
     if (!d0) { console.log('  SKIP one-step line: Bruna s13 no longer reaches T5 pre_main at this prefix'); return fails; }
     const st = S(win), n0 = st.choices.length;
     st.plan = [];
-    win.queueCard('Razorverge Thicket', 'land');
     win.queueCard('Bruna, Light of Alabaster', 'permanent');
     win.queueCard('Glittering Wish', 'nonpermanent');
+    win.queueCard('Razorverge Thicket', 'land');
     await win.commitLine(); await settle(win);
     const d = st.decision || {};
     chk(st.choices.length === n0, `an order that cannot pay was committed (${JSON.stringify(st.choices.slice(n0))})`);
     chk(d.type === 'main_phase' && d.turn === 5 && d.phase === 'pre_main',
         `after the rejection the game must wait on T5 pre_main, got ${d.type} T${d.turn} ${d.phase}`);
     const ve = win.document.getElementById('verdict');
-    chk(ve && ve.style.display === 'block' && /cannot be paid at its position/.test(ve.textContent || ''),
+    // A land queued after the casts travels as `landafter=` (not `seq=`), whose reason reads "can't pay
+    // {W}{G} for 'Glittering Wish' before the land"; a mid-sequence step reads "cannot be paid at its
+    // position". Either is right as long as it names the step that cannot be paid.
+    const vt = (ve && ve.textContent) || '';
+    chk(ve && ve.style.display === 'block' && /Glittering Wish/.test(vt) &&
+        /(cannot be paid at its position|can't pay)/.test(vt),
         `the rejection does not name the step that cannot be paid (verdict: "${ve && (ve.textContent || '').slice(0, 160)}")`);
     // ...and queued in the order that pays, it commits as queued.
     st.plan = [];
@@ -2831,7 +2841,7 @@ async function testMorph() {
     try { nsFails = await testOneStepLineNoSilentRevert(); }
     catch (e) { console.error(`✗ no silent revert: harness error: ${e.stack || e}`); process.exit(2); }
     if (nsFails.length) { anyFail = true; console.log(`✗ no silent revert: ${nsFails.length} fail`); nsFails.forEach(m => console.log('  - ' + m)); }
-    else { console.log('✓ no silent revert (Bruna s13 T5: "Bruna, Glittering Wish" is rejected with its reason, "Glittering Wish, Bruna" commits as queued; a dropped line under Commit turn keeps its reason on screen)'); }
+    else { console.log('✓ no silent revert (Bruna s13 T5: "Bruna; Glittering Wish; Thicket" is rejected with its reason, "Thicket; Glittering Wish; Bruna" commits as queued; a dropped line under Commit turn keeps its reason on screen)'); }
   }
   for (const sc of SCENARIOS) {
     let res;
