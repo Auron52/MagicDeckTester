@@ -26,8 +26,15 @@ gap, and zero changed configs. Game batch wall was **19m50s**, tier wall
 **20m56s**; the only unit target was `mtg-regression-test` (**12s**).
 Log: `build/scratch/wf-tutor-overmaster-both.out`. Ground-truth logs
 were **1607 consistent**, none stale or missing; the all-worktree
-reference safety scan passed **329** checkouts. Queue-head Release
-smoke and landing remain.
+reference safety scan passed **329** checkouts. Queue-head fetch brought
+in the already-landed Wellwisher Elves engine and suite expansion; the
+three local commits rebased cleanly. The target-limited Release build
+passed without compiling `mtg-test`; the exact Worldfire seed remained
+**0 MISS / 0 gap** on the merged binary. Standalone merged-tip Release
+smoke passed **279/279** jobs and **709/709** scenarios with zero
+changed configs. Its game batch took **7m41s**, tier wall **7m56s**.
+Log: `build/scratch/wf-tutor-overmaster-queue-smoke.out`. Queue landing
+remains.
 
 **Fresh Worldfire after Halberdier Bazaar-blue landing (2026-12-06):**
 Shared source `d5bf0a928` (`adbaf3a5b8842d66eb3ac4fcfeb7b7b4a9c999c9`)

@@ -9,6 +9,13 @@ wall. Smoke passed **275/275**, regression **448/448**, scenarios
 configs. Only `mtg-regression-test` was built (**12s**), not the full
 `mtg-test`. The 329-worktree reference scan passed concurrently. Log:
 `build/scratch/wf-tutor-overmaster-both.out`.
+At queue head, a Wellwisher Elves landing had expanded the suite. The
+target-limited merged-tip Release build passed without `mtg-test`;
+standalone Release smoke passed **279/279** jobs and **709/709**
+scenarios with zero changed configs in **7m41s** game batch and
+**7m56s** tier wall. The Worldfire target seed remained zero miss on
+the merged binary. Log:
+`build/scratch/wf-tutor-overmaster-queue-smoke.out`.
 
 ## Latest Worldfire Bazaar-blue measurement, 2026-12-06
 
