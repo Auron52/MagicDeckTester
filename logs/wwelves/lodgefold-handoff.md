@@ -6,7 +6,20 @@ or use `push_queue.py`. Never touch `references/`.
 
 **Tip:** never Read `src/ai/TurnSolver.cpp` whole (154k lines). Grep it, then read narrow ranges.
 
-## Status
+## Status (UPDATED 2026-12-06, second agent): ALL "Remaining" steps DONE
+- d1590f33e fire-control fixture `wwelves_lodge_untap_fires_lethal.json`; dead fixture FAILS at `=0` (2 untap rows),
+  live control 2 rows both arms; full scenario suite 706/706 PASS with the fold ON.
+- Unit tests (`-tc="*Lodge*,*Elves*,*elves*,*burst*,*Burst*,*dork growth*,*X sizing*"`): 80/80 pass, ON and `=0`.
+- d1f684c17 census + pooled identity A/B + doc section (`docs/design/enumerated-but-unplayable-activations.md`
+  §1 "2026-12-06: the dead-untap fold") + emission-comment pointer. Summaries: `logs/wwelves/lodgefold/ab_summary.txt`,
+  `census.*.txt`, `ab.out`.
+- A/B: 0 win-turn changes in 4200 Lodge games (41 digest changes), units -0.3..-1.1%, Stompy byte-identical. No slower
+  game, so no d8 b0 repro was owed. Elves/Selesnya/Stompy ran at their enabled value_play d6 b20 (explicit depth is
+  refused by the engine for them).
+- Constructed (sat_bypass) lines never hold an UntapCreature (go-off: casts+SacForMana; eroute: ComboRoute; hold line:
+  equip forced members), so no `!sat_bypass` guard is needed.
+
+## Original status (first agent)
 - The code is committed as WIP (998105718) and **COMPILES**: the Release build finished with rc=0 and no errors
   (`build/Release/mtg` in this worktree; log `/workspaces/MagicDeckTester/build/scratch/lodgefold/build1.log`). It has
   NOT been run or tested yet.
