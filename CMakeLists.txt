@@ -155,6 +155,25 @@ add_library(mtg-core STATIC
     src/runner/BatchPartial.cpp
     src/duel/DuelChannel.cpp
     src/duel/DuelRunner.cpp
+    # Duel providers (docs/design/duel-provider.md B.1): the shared DuelBase + one class per deck
+    src/ai/duel/AntiLifegainDuel.cpp
+    src/ai/duel/BreachingDragonstormDuel.cpp
+    src/ai/duel/BurnDuel.cpp
+    src/ai/duel/CreatureGivingDuel.cpp
+    src/ai/duel/CritterLifegainDuel.cpp
+    src/ai/duel/CycloneDuel.cpp
+    src/ai/duel/DragonsDuel.cpp
+    src/ai/duel/DuelProviders.cpp
+    src/ai/duel/EnchantedEveningDuel.cpp
+    src/ai/duel/GiantsDuel.cpp
+    src/ai/duel/LandfallElementalsDuel.cpp
+    src/ai/duel/MerfolkDuel.cpp
+    src/ai/duel/MillDuel.cpp
+    src/ai/duel/ModernRwBurnDuel.cpp
+    src/ai/duel/OneDropBurnDuel.cpp
+    src/ai/duel/PreventDamageDuel.cpp
+    src/ai/duel/SpiritsDuel.cpp
+    src/ai/duel/StompyDuel.cpp
     src/cards/CardDatabase.cpp
     src/core/NameRegistry.cpp
     src/core/PoolAllocator.cpp
@@ -337,6 +356,7 @@ add_executable(mtg-test
     test/unit/test_duel.cpp
     test/unit/test_duel_targets.cpp
     test/unit/test_duel_leave.cpp
+    test/unit/test_duel_provider.cpp
     test/unit/test_dup_action_fold.cpp
     test/unit/test_kitty_discard.cpp
     test/unit/test_bucket_policy.cpp

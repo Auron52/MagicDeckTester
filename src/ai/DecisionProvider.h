@@ -83,6 +83,7 @@ enum class LookKind;     // core/GameLogger.h
 #include <vector>
 
 struct Action;
+namespace duelprov { struct OpponentProfile; }   // ai/duel/OpponentProfile.h (the duel hooks below)
 
 // Mechanics supplied to a provider that ranks an emerge victim for depth-0 play.
 // The solver computes payment and combat; the provider owns the judgement weights.
@@ -5594,6 +5595,99 @@ public:
     // the scaling rule kept a few thousand). Default false: byte-identical. ElvesProvider: true.
     virtual bool PlanListFilterBeforeAxes(const GameState&) const { return false; }
 
+    // =================================================================================================================
+    // DUEL (1v1) PROVIDER HOOKS (docs/design/duel-provider.md B; docs/design/duel-audit-round2.md WP11 / G2 / G8).
+    // USER ruling 1 (2026-12-06): "We will have to work on removing and editing prunes for the purposes of 1v1 play,
+    // likely in a separate provider, but with some code in common." A duel side's state carries a DUEL provider
+    // (ai/duel/<Deck>Duel.h: `<Deck>Duel final : DuelBase<<Deck>Provider>`, selected by duelprov::SelectDuelProvider at
+    // duel setup); every goldfish, control and mulligan-only game keeps the goldfish provider. Duel-ness is therefore a
+    // property of the provider stamped on the state (inherited by every search copy), not a thread-local.
+    //
+    // EVERY hook below has a GOLDFISH-IDENTICAL default: a goldfish provider answers exactly what the engine does today,
+    // and DuelBase / a <Deck>Duel class overrides it. The PRE-DECLARED hooks have NO call site yet: each is wired by the
+    // work package named beside it, which then touches only its own engine site and its own ai/duel/<Deck>Duel.cpp. The
+    // rules every duel hook obeys (CLAUDE.md): RESTRICT or ORDER options only, never collapse a decision to one
+    // unbranched option inside the search window; the idle pass stays at every root; anything lossy is inert at
+    // --budget-ms 0 or is a USER-owned arm.
+    // =================================================================================================================
+
+    // ---- identity (observability + selection; no engine path branches on these yet) ----
+    // True only for a duel class (DuelBase<>).
+    virtual bool IsDuelProvider() const { return false; }
+    // The duel class's own name for logs ("EnchantedEveningDuel"); nullptr for a goldfish provider. Name() stays the
+    // deck's archetype name in both, so every Name()-keyed site and the [play] line are unchanged.
+    virtual const char* DuelName() const { return nullptr; }
+    // The per-matchup OPPONENT PROFILE (G8; ai/duel/OpponentProfile.h) this duel provider was constructed with, derived
+    // from the opponent's decklist card data at duel setup. nullptr for a goldfish provider.
+    virtual const duelprov::OpponentProfile* DuelOpponent() const { return nullptr; }
+    // The SHARED-MULLIGAN key component (duel-provider.md B.3): two sides whose mulligans may differ must not share one
+    // cached mulligan. DuelBase answers "duel:<DuelName>" (profile-independent: no duel class reads the profile in the
+    // mulligan yet). A duel class that makes its keep / bottoming depend on the opponent profile MUST override this to
+    // include the profile bits (OpponentProfile::Key()), or two matchups will share one mulligan.
+    virtual std::string DuelMulliganKey() const { return "goldfish"; }
+    // A card THIS deck relies on as a lock or combo piece (an opponent's profile reads it for relies_on_art_ench: "any
+    // card the deck's provider names as a lock or combo piece", round-2 Q1 default). Read only from the deck's duel
+    // class at duel setup; never in play. Default false.
+    virtual bool IsLockOrComboPiece(const CardDefinition&) const { return false; }
+
+    // ---- the duel switches that move INTO DuelBase (duel-provider.md B.1). Today they are thread-locals set by
+    // DuelRunner (core/DuelHooks.h) and read at their engine / channel sites; DuelBase answers from the same
+    // thread-locals, so moving a site from the thread-local to the hook is a byte-identical swap. Goldfish defaults
+    // equal the thread-locals' goldfish values. (Sites: Vexing Devil SpellEffects.h VexingDevilOpponentTakesDamage;
+    // fetch mode DecisionProviders.cpp NarrowOnPlayFetch; block prune DuelChannel.h BlockPrune; land timing is
+    // already the LandTimingRuleLive hook above.)
+    // Vexing Devil: the defender decides (USER 2026-12-04 ruling 2c). Default false = the passive rule.
+    virtual bool DuelVexingDefender(const GameState&) const { return false; }
+    // Fetch targets on a duel side: -1 = not a duel side (the goldfish width), else duelhook::t_fetch_mode's 0/1/2.
+    virtual int DuelFetchMode(const GameState&) const { return -1; }
+    // The defender's obvious-no-block prune (USER 2026-12-04 ruling 1b; LOSSY, manifest "block_prune", default off).
+    // Default false. (The per-side switch still lives in SideConfig::block_prune until WP-block moves it.)
+    virtual bool DuelBlockPruneLive(const GameState&) const { return false; }
+
+    // ---- PRE-DECLARED hooks, wired by later packages (goldfish default = today's engine behaviour) ----
+    // EdictOrder (WP4, G3; R2-7..R2-9): the DEFENDER orders its own permanents for an edict / annihilator sacrifice
+    // (`cands` = battlefield indices of `defender`'s legal choices, in the engine's order; reorder in place, most
+    // willing to lose first). The defender's search then branches over the leading options. Default: no reorder =
+    // today's oldest-first (ApplyAnnihilator), so rollouts and goldfish are unchanged.
+    virtual void EdictOrder(const GameState&, int /*defender*/, int /*n*/, std::vector<int>& /*cands*/) const {}
+    // DefenderPermanentValue (WP14; R2-47): extra value the DEFENDER's leaf (DuelChannel DefenderLeaf) puts on one of
+    // its own permanents beyond its P/T body (a lock piece under Opalescence, a Wave with counters). Default 0 = today's
+    // body-only valuation.
+    virtual int DefenderPermanentValue(const GameState&, int /*owner*/, int /*perm_index*/) const { return 0; }
+    // OpponentTargetOrder (WP18 / R2-49): ORDER the candidate opposing-permanent targets of `src` (battlefield indices,
+    // engine order; reorder in place). An order only, never a removal: where the pick is a decision the search
+    // branches over the order. Default: no reorder = today's goldfish key (EtbDestroyTargetPick / the control-mode
+    // value order when ctrlperm::Active).
+    virtual void OpponentTargetOrder(const GameState&, int /*controller*/, const CardDefinition& /*src*/,
+                                     std::vector<int>& /*targets*/) const {}
+    // OffersOpponentWipeAbility (WP12a; R2-36): may the autonomous search enumerate a planeswalker / permanent ability
+    // whose effect is a one-sided wipe of the OPPONENT's board (Ajani, Strength of the Pride's 0)? Default false =
+    // today's engine gate (enumerated in human play only).
+    virtual bool OffersOpponentWipeAbility(const GameState&, int /*controller*/, const CardDefinition& /*src*/,
+                                           int /*ability_index*/) const { return false; }
+    // TuckRemovalX (R2-37, USER-owned Q3): WIDEN the X candidates of a tuck removal (Unexpectedly Absent). `xs` holds
+    // the engine's set ({0} today); append only. Default: unchanged.
+    virtual void TuckRemovalX(const GameState&, int /*controller*/, const CardDefinition&, std::vector<int>& /*xs*/) const {}
+    // SweepXCandidates (WP13 Toxic Deluge, ruling 2; WP15 Rolling Earthquake / Pyrohemia, ruling 9): the X (or
+    // activation count) candidates of a symmetric sweep. `xs` holds the engine's set (TOP_X / TOP_K, the PD
+    // NO_OVERKILL narrowing); a duel class may add {kill every opposing creature, the largest X keeping our creatures,
+    // the X best for our projected life} and drop what its ruling prunes. Default: unchanged.
+    virtual void SweepXCandidates(const GameState&, int /*controller*/, const CardDefinition&, std::vector<int>& /*xs*/) const {}
+    // OffersSacOutletWithoutPayoff (WP12a; R2-38): offer a self-sacrifice outlet whose OWN effect is the value
+    // (Fulminator Mage's nonbasic-land destruction) even with no death payoff on board. Default false = today's
+    // SelfSacOutletUseful gate.
+    virtual bool OffersSacOutletWithoutPayoff(const GameState&, int /*controller*/, const CardDefinition&) const { return false; }
+    // OffersPutSubset (WP17, ruling 6): "put any number" (Ghalta, Stampede Tyrant) searched over held-back subsets
+    // (identity-folded by name) instead of put-all. Default false = USER RULING 2026-09-17 "Put all" (goldfish).
+    virtual bool OffersPutSubset(const GameState&, int /*controller*/, const CardDefinition&) const { return false; }
+    // The duel's response WINDOWS (WP10, E2): the non-active side's instant-speed menu at each window. `cands` =
+    // hand indices / battlefield indices (sources), appended by the provider; "pass" is always the engine's own first
+    // candidate and can never be removed. Default: append nothing = today's two hard-wired windows only (Wave in
+    // combat, Force of Vigor on a cycle; DuelResponseHooks.h).
+    enum class DuelWindow : std::uint8_t { BeginCombat, AfterAttackers, AfterBlockers, EndStep, AfterCast };
+    virtual void DuelResponseMenu(const GameState&, int /*responder*/, DuelWindow, std::vector<int>& /*cands*/) const {}
+    // The counter-response of the ACTIVE side to a response (WP10a). Default: append nothing.
+    virtual void DuelCounterResponseMenu(const GameState&, int /*active*/, DuelWindow, std::vector<int>& /*cands*/) const {}
 };
 
 // ---------------------------------------------------------------------------------------------------

@@ -1,0 +1,194 @@
+// DUEL PROVIDER SCAFFOLD (docs/design/duel-provider.md B; duel-audit-round2.md WP11): the per-deck duel classes, their
+// selection, the per-matchup OPPONENT PROFILE, and that the empty classes play exactly as the goldfish providers.
+#include <doctest/doctest.h>
+
+#include "ai/DecisionProviders.h"
+#include "ai/duel/DuelProviders.h"
+#include "ai/duel/OpponentProfile.h"
+#include "cards/CardDatabase.h"
+#include "core/HeuristicDefaults.h"
+#include "deck/DeckLoader.h"
+#include "duel/DuelRunner.h"
+
+#include <cstdio>
+#include <memory>
+#include <string>
+#include <typeinfo>
+#include <vector>
+
+namespace
+{
+void EnsureCardsLoadedDp()
+{
+    static const bool loaded = []
+    {
+        CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+        return true;
+    }();
+    REQUIRE(loaded);
+}
+
+struct GauntletDeck { const char* path; const char* provider; };
+// EE and the 16-deck gauntlet (duel-audit-round2.md): the deck file and the goldfish provider it routes to.
+const std::vector<GauntletDeck>& Gauntlet()
+{
+    static const std::vector<GauntletDeck> g = {
+        { "decks/Enchanted Evening/Enchanted Evening.cod",         "EnchantedEvening" },
+        { "decks/1 Drop Burn/1 Drop Burn.cod",                     "OneDropBurn" },
+        { "decks/Anti-Lifegain/Anti-Lifegain.cod",                 "AntiLifegain" },
+        { "decks/Breaching Dragonstorm/Breaching Dragonstorm.cod", "BreachingDragonstorm" },
+        { "decks/Burn/Burn.txt",                                   "Burn" },
+        { "decks/Creature Giving/Creature Giving.cod",             "CreatureGiving" },
+        { "decks/Critter Lifegain/Critter Lifegain.cod",           "CritterLifegain" },
+        { "decks/Dragons/Dragons.cod",                             "Dragons" },
+        { "decks/Giants/Giants.cod",                               "Giants" },
+        { "decks/Landfall Elementals/Landfall Elementals.cod",     "LandfallElementals" },
+        { "decks/Merfolk/Merfolk.cod",                             "Merfolk" },
+        { "decks/Mill/Mill.cod",                                   "Mill" },
+        { "decks/Modern RW Burn/Modern RW Burn.cod",               "ModernRwBurn" },
+        { "decks/Prevent Damage/Prevent Damage.cod",               "PreventDamage" },
+        { "decks/Spirits/Spirits.cod",                             "Spirits" },
+        { "decks/Stompy Surprise/Stompy Surprise.cod",             "Stompy" },
+        { "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod", "Cyclone" },
+    };
+    return g;
+}
+
+Decklist Load(const char* path) { return DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath(path)); }
+
+// The profile an opponent would see of `deck` (its own duel class names its lock pieces).
+duelprov::OpponentProfile ProfileOf(const Decklist& deck)
+{
+    const DecisionProvider& gold = DetectDecisionProvider(deck);
+    return duelprov::DeriveOpponentProfile(deck, duelprov::DuelProviderFor(gold, duelprov::OpponentProfile{}));
+}
+}  // namespace
+
+TEST_CASE("Duel provider: every gauntlet deck has a duel class that keeps the goldfish provider's identity")
+{
+    EnsureCardsLoadedDp();
+    CHECK(duelprov::RegisteredDuelClasses() == 17);
+    const Decklist ee = Load("decks/Enchanted Evening/Enchanted Evening.cod");
+    for (const GauntletDeck& g : Gauntlet())
+    {
+        CAPTURE(g.path);
+        const Decklist deck = Load(g.path);
+        const DecisionProvider& gold = DetectDecisionProvider(deck);
+        CHECK(std::string(gold.Name()) == g.provider);
+        CHECK(!gold.IsDuelProvider());
+        CHECK(gold.DuelOpponent() == nullptr);
+        CHECK(gold.DuelMulliganKey() == "goldfish");
+        duelprov::OpponentProfile seen;
+        const DecisionProvider& dprov = duelprov::SelectDuelProvider(gold, ee, DetectDecisionProvider(ee), &seen);
+        REQUIRE(dprov.IsDuelProvider());
+        CHECK(&dprov != &gold);
+        CHECK(typeid(dprov) != typeid(gold));
+        CHECK(std::string(dprov.Name()) == gold.Name());                      // Name()-keyed sites see the deck
+        CHECK(std::string(dprov.DuelName()) == std::string(g.provider) + "Duel");
+        REQUIRE(dprov.DuelOpponent() != nullptr);
+        CHECK(*dprov.DuelOpponent() == seen);
+        CHECK(dprov.DuelMulliganKey() == std::string("duel:") + g.provider + "Duel");
+        // Same matchup -> the same interned instance; another opponent profile -> another instance.
+        CHECK(&duelprov::SelectDuelProvider(gold, ee, DetectDecisionProvider(ee)) == &dprov);
+    }
+    // A provider with no duel class falls back to itself.
+    const Decklist gob = Load("decks/Goblins/Goblins.cod");
+    const DecisionProvider& gob_gold = DetectDecisionProvider(gob);
+    CHECK(duelprov::DuelProviderFor(gob_gold, duelprov::OpponentProfile{}) == nullptr);
+    CHECK(&duelprov::SelectDuelProvider(gob_gold, ee, DetectDecisionProvider(ee)) == &gob_gold);
+    // ModernRwBurn derives from AntiLifegain but gets its OWN duel class (exact-type registry).
+    const Decklist mrw = Load("decks/Modern RW Burn/Modern RW Burn.cod");
+    const DecisionProvider* mrw_duel = duelprov::DuelProviderFor(DetectDecisionProvider(mrw), duelprov::OpponentProfile{});
+    REQUIRE(mrw_duel != nullptr);
+    CHECK(std::string(mrw_duel->DuelName()) == "ModernRwBurnDuel");
+    CHECK(dynamic_cast<const AntiLifegainProvider*>(mrw_duel) != nullptr);   // the goldfish dynamic_casts still hold
+}
+
+TEST_CASE("Duel provider: the opponent profile of each gauntlet deck, from its decklist card data")
+{
+    EnsureCardsLoadedDp();
+    for (const GauntletDeck& g : Gauntlet())
+    {
+        const duelprov::OpponentProfile p = ProfileOf(Load(g.path));
+        std::printf("[opp-profile] %-22s %s\n", g.provider, p.Describe().c_str());
+    }
+    struct Want { const char* path; bool sw, ex, sm, ae; };
+    // Hand-derived from the lists (OpponentProfile.h thresholds); each line says why.
+    const Want want[] = {
+        // Wave + Opalescence; O-Ring + Wave exile; Opalescence bodies mostly MV >= 3 (5 small of 22); lock pieces.
+        { "decks/Enchanted Evening/Enchanted Evening.cod",         true,  true,  false, true },
+        // Pyroclasm; no exile; every Giant has toughness >= 3; 6 artifacts.
+        { "decks/Giants/Giants.cod",                               true,  false, false, false },
+        // nothing sweeps or exiles; 21 of 30 creatures are 1/1 or x/2 elves; 5 artifacts / enchantments.
+        { "decks/Stompy Surprise/Stompy Surprise.cod",             false, false, true,  false },
+        // Reverent Silence is an ENCHANTMENT sweeper only; Swords exiles; 12 of 16 small; Aria + Remedy = 8.
+        { "decks/Anti-Lifegain/Anti-Lifegain.cod",                 false, true,  true,  true },
+        // Ajani's 0 is a one-sided exile wipe; Unexpectedly Absent tucks; small critters; 3 enchantment creatures.
+        { "decks/Critter Lifegain/Critter Lifegain.cod",           true,  true,  true,  false },
+        // Rolling Earthquake + Pyrohemia; no exile; no creature below toughness 3; Manabarbs + Spellshock + Pyrohemia.
+        { "decks/Prevent Damage/Prevent Damage.cod",               true,  false, false, true },
+        // Toxic Deluge not implemented yet (WP13); Ulamog's cast trigger exiles; big bodies; Cyclone is the engine.
+        { "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod", false, true,  false, true },
+        // Massacre Wurm's -2/-2; no exile; Wardens / Birds / Priests; Defense of the Heart is the combo piece.
+        { "decks/Creature Giving/Creature Giving.cod",             true,  false, true,  true },
+        // Counterspells and Fatal Push only; 4 of 8 creatures are Hedron Crabs (toughness 2); no artifacts.
+        { "decks/Mill/Mill.cod",                                   false, false, true,  false },
+    };
+    for (const Want& w : want)
+    {
+        CAPTURE(w.path);
+        const duelprov::OpponentProfile p = ProfileOf(Load(w.path));
+        CHECK(p.has_sweepers == w.sw);
+        CHECK(p.exile_removal == w.ex);
+        CHECK(p.small_creatures == w.sm);
+        CHECK(p.relies_on_art_ench == w.ae);
+    }
+    // The evidence behind EE's bits.
+    const duelprov::OpponentProfile ee = ProfileOf(Load("decks/Enchanted Evening/Enchanted Evening.cod"));
+    CHECK(ee.wave_opal_pair);
+    CHECK(ee.creature_sweepers == 0);
+    CHECK(ee.exile_removal_cards == 5);   // 1 Oblivion Ring + 4 Parallax Wave
+    CHECK(ee.lock_pieces == 12);          // 4 Opalescence + 4 Enchanted Evening + 4 Parallax Wave
+}
+
+TEST_CASE("Duel provider: the empty duel classes play a duel byte-for-byte as the goldfish providers")
+{
+    EnsureCardsLoadedDp();
+    const Decklist da = Load("decks/Stompy Surprise/Stompy Surprise.cod");
+    const Decklist db = Load("decks/Giants/Giants.cod");
+    const DecisionProvider& ga = DetectDecisionProvider(da);
+    const DecisionProvider& gb = DetectDecisionProvider(db);
+    const DecisionProvider& pa = duelprov::SelectDuelProvider(ga, db, gb);
+    const DecisionProvider& pb = duelprov::SelectDuelProvider(gb, da, ga);
+    REQUIRE(pa.IsDuelProvider());
+    REQUIRE(pb.IsDuelProvider());
+    auto prof = std::make_shared<const MulliganProfile>(MulliganProfile::DefaultProfile());
+    auto run = [&](bool duel_prov, const std::string& key)
+    {
+        duel::DuelConfig c;
+        c.a.name = "A"; c.a.deck = &da; c.a.profile = prof; c.a.depth = 1; c.a.budget_ms = 5; c.a.seed = 104;
+        c.b.name = "B"; c.b.deck = &db; c.b.profile = prof; c.b.depth = 1; c.b.budget_ms = 5; c.b.seed = 205;
+        c.a.race = c.b.race = true;
+        if (duel_prov) { c.a.provider = &pa; c.b.provider = &pb; }
+        c.a.share_key = key.empty() ? "" : "A" + key;
+        c.b.share_key = key.empty() ? "" : "B" + key;
+        c.game_index = 0;
+        c.max_turns = 15;
+        c.job = "unit-dp";
+        return duel::RunDuel(c);
+    };
+    const duel::DuelResult gold = run(false, "");
+    const duel::DuelResult dpr = run(true, "");
+    CHECK(gold.winner == dpr.winner);
+    CHECK(gold.round == dpr.round);
+    CHECK(gold.a_digest == dpr.a_digest);
+    CHECK(gold.b_digest == dpr.b_digest);
+    CHECK(gold.units == dpr.units);
+    // The shared-mulligan route re-stamps this duel's instance on the copied state: same game again.
+    const duel::DuelResult shared1 = run(true, "|unit-dp|prov=duel");
+    const duel::DuelResult shared2 = run(true, "|unit-dp|prov=duel");
+    CHECK(shared2.a_cost.mull == 2);
+    CHECK(shared1.a_digest == gold.a_digest);
+    CHECK(shared2.a_digest == gold.a_digest);
+    CHECK(shared2.b_digest == gold.b_digest);
+}
