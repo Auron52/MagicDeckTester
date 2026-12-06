@@ -966,6 +966,13 @@ REGRESSION_CASES=(
   # row is ONE game (the block's gi0): 30061 here, 30301 in OVERNIGHT.
   "storagelands    3 30061    1 0"
   "storagelands    5 30061    1 0"
+  # Keep Mana unlimited backstop (2026-12-06): budget-0 play is DEGENERATE on this deck -- screened 28 blocks
+  # (30001..30541 step 20, 3 games each, d3+d5, abandon_units 2000000, MTG_SLOW_GAME_MS=5000, 6 workers on a shared
+  # host): 118 of 168 games over 5 s, 6 d5 games hit the 2M-unit cap. Blocks whose first game is under 5 s at BOTH
+  # depths: 30181, 30201, 30221, 30241, 30441; 30221 is the only one whose first TWO games are. So 30221 x2 here,
+  # 30201 and 30181 (gi0 each) in OVERNIGHT.
+  "keepmana     3 30221    2 0"
+  "keepmana     5 30221    2 0"
   # Maze's End unlimited backstop (2026-11-18): budget-0 play is DEGENERATE on this deck -- screened 28 blocks
   # (30001..30541 step 20; 10 games each for 30001..30181, 3 for the rest; d3+d5, abandon_units 2000000,
   # MTG_SLOW_GAME_MS=5000, 8 workers): 171 of 246 games hit the 2M-unit cap (12-110 s each). No block's first
@@ -1645,6 +1652,12 @@ OVERNIGHT_CASES=(
   # Storage Lands unlimited backstop: see the REGRESSION block (screen 2026-11-28); 30301 gi0 under 5 s at both depths.
   "storagelands    3 30301    1 0"
   "storagelands    5 30301    1 0"
+  # Keep Mana unlimited backstop: see the REGRESSION block (screen 2026-12-06); 30201 gi0 and 30181 gi0 under 5 s at
+  # both depths.
+  "keepmana     3 30201    1 0"
+  "keepmana     5 30201    1 0"
+  "keepmana     3 30181    1 0"
+  "keepmana     5 30181    1 0"
   # Maze's End unlimited backstop: same 2026-11-18 screen (see the REGRESSION half). 30341 gi0 and 30441 gi0
   # finished under 5 s at both depths.
   "mazesend     3 30341    1 0"

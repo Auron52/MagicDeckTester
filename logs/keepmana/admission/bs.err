@@ -1,0 +1,212 @@
+[play] bs_km_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=KeepMana
+[play] bs_km_d5_s30001 depth=5 budget=0ms source=default(depth)+cli(budget) provider=KeepMana
+[play] bs_km_d3_s30021 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=KeepMana
+[play] bs_km_d5_s30021 depth=5 budget=0ms source=default(depth)+cli(budget) provider=KeepMana
+[play] bs_km_d3_s30041 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=KeepMana
+[play] bs_km_d5_s30041 depth=5 budget=0ms source=default(depth)+cli(budget) provider=KeepMana
+[play] bs_km_d3_s30061 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=KeepMana
+[play] bs_km_d5_s30061 depth=5 budget=0ms source=default(depth)+cli(budget) provider=KeepMana
+[play] bs_km_d3_s30081 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=KeepMana
+[play] bs_km_d5_s30081 depth=5 budget=0ms source=default(depth)+cli(budget) provider=KeepMana
+[play] bs_km_d3_s30101 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=KeepMana
+[play] bs_km_d5_s30101 depth=5 budget=0ms source=default(depth)+cli(budget) provider=KeepMana
+[play] bs_km_d3_s30121 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=KeepMana
+[play] bs_km_d5_s30121 depth=5 budget=0ms source=default(depth)+cli(budget) provider=KeepMana
+[play] bs_km_d3_s30141 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=KeepMana
+[play] bs_km_d5_s30141 depth=5 budget=0ms source=default(depth)+cli(budget) provider=KeepMana
+[play] bs_km_d3_s30161 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=KeepMana
+[play] bs_km_d5_s30161 depth=5 budget=0ms source=default(depth)+cli(budget) provider=KeepMana
+[play] bs_km_d3_s30181 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=KeepMana
+[play] bs_km_d5_s30181 depth=5 budget=0ms source=default(depth)+cli(budget) provider=KeepMana
+[play] bs_km_d3_s30201 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=KeepMana
+[play] bs_km_d5_s30201 depth=5 budget=0ms source=default(depth)+cli(budget) provider=KeepMana
+[play] bs_km_d3_s30221 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=KeepMana
+[play] bs_km_d5_s30221 depth=5 budget=0ms source=default(depth)+cli(budget) provider=KeepMana
+[play] bs_km_d3_s30241 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=KeepMana
+[play] bs_km_d5_s30241 depth=5 budget=0ms source=default(depth)+cli(budget) provider=KeepMana
+[play] bs_km_d3_s30261 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=KeepMana
+[play] bs_km_d5_s30261 depth=5 budget=0ms source=default(depth)+cli(budget) provider=KeepMana
+[play] bs_km_d3_s30281 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=KeepMana
+[play] bs_km_d5_s30281 depth=5 budget=0ms source=default(depth)+cli(budget) provider=KeepMana
+[play] bs_km_d3_s30301 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=KeepMana
+[play] bs_km_d5_s30301 depth=5 budget=0ms source=default(depth)+cli(budget) provider=KeepMana
+[play] bs_km_d3_s30321 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=KeepMana
+[play] bs_km_d5_s30321 depth=5 budget=0ms source=default(depth)+cli(budget) provider=KeepMana
+[play] bs_km_d3_s30341 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=KeepMana
+[play] bs_km_d5_s30341 depth=5 budget=0ms source=default(depth)+cli(budget) provider=KeepMana
+[play] bs_km_d3_s30361 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=KeepMana
+[play] bs_km_d5_s30361 depth=5 budget=0ms source=default(depth)+cli(budget) provider=KeepMana
+[play] bs_km_d3_s30381 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=KeepMana
+[play] bs_km_d5_s30381 depth=5 budget=0ms source=default(depth)+cli(budget) provider=KeepMana
+[play] bs_km_d3_s30401 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=KeepMana
+[play] bs_km_d5_s30401 depth=5 budget=0ms source=default(depth)+cli(budget) provider=KeepMana
+[play] bs_km_d3_s30421 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=KeepMana
+[play] bs_km_d5_s30421 depth=5 budget=0ms source=default(depth)+cli(budget) provider=KeepMana
+[play] bs_km_d3_s30441 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=KeepMana
+[play] bs_km_d5_s30441 depth=5 budget=0ms source=default(depth)+cli(budget) provider=KeepMana
+[play] bs_km_d3_s30461 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=KeepMana
+[play] bs_km_d5_s30461 depth=5 budget=0ms source=default(depth)+cli(budget) provider=KeepMana
+[play] bs_km_d3_s30481 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=KeepMana
+[play] bs_km_d5_s30481 depth=5 budget=0ms source=default(depth)+cli(budget) provider=KeepMana
+[play] bs_km_d3_s30501 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=KeepMana
+[play] bs_km_d5_s30501 depth=5 budget=0ms source=default(depth)+cli(budget) provider=KeepMana
+[play] bs_km_d3_s30521 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=KeepMana
+[play] bs_km_d5_s30521 depth=5 budget=0ms source=default(depth)+cli(budget) provider=KeepMana
+[play] bs_km_d3_s30541 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=KeepMana
+[play] bs_km_d5_s30541 depth=5 budget=0ms source=default(depth)+cli(budget) provider=KeepMana
+[batch] workers=6 (hw_concurrency=24, affinity=6, requested=6)
+[batch] mem: total=48171MB budget=24085MB workers=6 -> tt_cap=20557365/table fsl_pool=9034MB fsl_cap=2000000 plan_cache=600MB rss_cap=39.99G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[goldfish] SLOW-GAME 16070ms  job=bs_km_d5_s30001 gi=0 wt=6 units=232065  repro: --seed 30001 --game-index 0 --games 1
+[goldfish] SLOW-GAME 24074ms  job=bs_km_d5_s30041 gi=0 wt=6 units=357854  repro: --seed 30041 --game-index 0 --games 1
+[goldfish] SLOW-GAME 26537ms  job=bs_km_d5_s30021 gi=2 wt=5 units=300629  repro: --seed 30023 --game-index 2 --games 1
+[goldfish] SLOW-GAME 43957ms  job=bs_km_d5_s30001 gi=2 wt=6 units=586397  repro: --seed 30003 --game-index 2 --games 1
+[goldfish] SLOW-GAME 22879ms  job=bs_km_d5_s30061 gi=2 wt=5 units=264399  repro: --seed 30063 --game-index 2 --games 1
+[goldfish] SLOW-GAME 43264ms  job=bs_km_d5_s30041 gi=2 wt=6 units=589260  repro: --seed 30043 --game-index 2 --games 1
+[goldfish] SLOW-GAME 11944ms  job=bs_km_d5_s30101 gi=0 wt=6 units=162919  repro: --seed 30101 --game-index 0 --games 1
+[goldfish] SLOW-GAME 12078ms  job=bs_km_d5_s30101 gi=1 wt=6 units=150581  repro: --seed 30102 --game-index 1 --games 1
+[goldfish] SLOW-GAME 34396ms  job=bs_km_d5_s30081 gi=2 wt=6 units=441477  repro: --seed 30083 --game-index 2 --games 1
+[goldfish] SLOW-GAME 8851ms  job=bs_km_d5_s30121 gi=0 wt=6 units=126114  repro: --seed 30121 --game-index 0 --games 1
+[goldfish] SLOW-GAME 7650ms  job=bs_km_d5_s30121 gi=1 wt=6 units=119667  repro: --seed 30122 --game-index 1 --games 1
+[free-turn] job=bs_km_d5_s30021 gi=0 wt=7 free=1 raw=8 opp_slot=21 trait=1
+[goldfish] SLOW-GAME 106106ms  job=bs_km_d5_s30021 gi=0 wt=7 units=945163  repro: --seed 30021 --game-index 0 --games 1
+[goldfish] SLOW-GAME 48544ms  job=bs_km_d5_s30101 gi=2 wt=6 units=759957  repro: --seed 30103 --game-index 2 --games 1
+[goldfish] SLOW-GAME 6287ms  job=bs_km_d5_s30141 gi=1 wt=5 units=101460  repro: --seed 30142 --game-index 1 --games 1
+[goldfish] SLOW-GAME 14816ms  job=bs_km_d5_s30141 gi=2 wt=5 units=208325  repro: --seed 30143 --game-index 2 --games 1
+[goldfish] ABANDONED job=bs_km_d5_s30041 gi=1 units=2000001 limit=2000000 cause=UNITS elapsed=0.0s  repro: --seed 30042 --game-index 1 --games 1
+[goldfish] SLOW-GAME 160026ms  job=bs_km_d5_s30041 gi=1 wt=-2147483648 units=2000001  repro: --seed 30042 --game-index 1 --games 1
+[goldfish] ABANDONED job=bs_km_d5_s30081 gi=0 units=2000001 limit=2000000 cause=UNITS elapsed=0.0s  repro: --seed 30081 --game-index 0 --games 1
+[goldfish] SLOW-GAME 134096ms  job=bs_km_d5_s30081 gi=0 wt=-2147483648 units=2000001  repro: --seed 30081 --game-index 0 --games 1
+[goldfish] ABANDONED job=bs_km_d5_s30061 gi=0 units=2000001 limit=2000000 cause=UNITS elapsed=0.0s  repro: --seed 30061 --game-index 0 --games 1
+[goldfish] SLOW-GAME 156759ms  job=bs_km_d5_s30061 gi=0 wt=-2147483648 units=2000001  repro: --seed 30061 --game-index 0 --games 1
+[goldfish] SLOW-GAME 6892ms  job=bs_km_d5_s30181 gi=1 wt=-1 units=91908  repro: --seed 30182 --game-index 1 --games 1
+[goldfish] SLOW-GAME 93480ms  job=bs_km_d5_s30141 gi=0 wt=5 units=963614  repro: --seed 30141 --game-index 0 --games 1
+[goldfish] SLOW-GAME 23514ms  job=bs_km_d5_s30161 gi=2 wt=6 units=276148  repro: --seed 30163 --game-index 2 --games 1
+[goldfish] SLOW-GAME 100340ms  job=bs_km_d5_s30121 gi=2 wt=6 units=1243020  repro: --seed 30123 --game-index 2 --games 1
+[goldfish] SLOW-GAME 44380ms  job=bs_km_d5_s30161 gi=1 wt=7 units=451279  repro: --seed 30162 --game-index 1 --games 1
+[goldfish] SLOW-GAME 5585ms  job=bs_km_d5_s30221 gi=2 wt=5 units=42821  repro: --seed 30223 --game-index 2 --games 1
+[free-turn] job=bs_km_d5_s30161 gi=0 wt=5 free=1 raw=6 opp_slot=11 trait=1
+[goldfish] SLOW-GAME 60640ms  job=bs_km_d5_s30161 gi=0 wt=5 units=829166  repro: --seed 30161 --game-index 0 --games 1
+[free-turn] job=bs_km_d5_s30201 gi=1 wt=6 free=1 raw=7 opp_slot=2 trait=1
+[goldfish] SLOW-GAME 31504ms  job=bs_km_d5_s30201 gi=1 wt=6 units=501277  repro: --seed 30202 --game-index 1 --games 1
+[goldfish] SLOW-GAME 5986ms  job=bs_km_d5_s30281 gi=1 wt=6 units=84404  repro: --seed 30282 --game-index 1 --games 1
+[goldfish] SLOW-GAME 30690ms  job=bs_km_d5_s30261 gi=2 wt=6 units=351132  repro: --seed 30263 --game-index 2 --games 1
+[free-turn] job=bs_km_d5_s30301 gi=0 wt=6 free=1 raw=7 opp_slot=1 trait=1
+[goldfish] SLOW-GAME 17219ms  job=bs_km_d5_s30301 gi=0 wt=6 units=297149  repro: --seed 30301 --game-index 0 --games 1
+[goldfish] SLOW-GAME 18849ms  job=bs_km_d5_s30301 gi=1 wt=5 units=179967  repro: --seed 30302 --game-index 1 --games 1
+[goldfish] SLOW-GAME 52223ms  job=bs_km_d5_s30261 gi=0 wt=6 units=491258  repro: --seed 30261 --game-index 0 --games 1
+[goldfish] SLOW-GAME 10847ms  job=bs_km_d5_s30301 gi=2 wt=5 units=133359  repro: --seed 30303 --game-index 2 --games 1
+[goldfish] SLOW-GAME 8624ms  job=bs_km_d5_s30321 gi=1 wt=6 units=119462  repro: --seed 30322 --game-index 1 --games 1
+[goldfish] SLOW-GAME 19782ms  job=bs_km_d5_s30321 gi=0 wt=6 units=170897  repro: --seed 30321 --game-index 0 --games 1
+[goldfish] SLOW-GAME 6073ms  job=bs_km_d5_s30341 gi=1 wt=6 units=57690  repro: --seed 30342 --game-index 1 --games 1
+[goldfish] SLOW-GAME 5827ms  job=bs_km_d5_s30341 gi=2 wt=5 units=60351  repro: --seed 30343 --game-index 2 --games 1
+[goldfish] SLOW-GAME 91319ms  job=bs_km_d5_s30281 gi=0 wt=7 units=1472706  repro: --seed 30281 --game-index 0 --games 1
+[goldfish] SLOW-GAME 17334ms  job=bs_km_d5_s30361 gi=0 wt=6 units=197453  repro: --seed 30361 --game-index 0 --games 1
+[goldfish] ABANDONED job=bs_km_d5_s30241 gi=1 units=2000000 limit=2000000 cause=UNITS elapsed=0.0s  repro: --seed 30242 --game-index 1 --games 1
+[goldfish] SLOW-GAME 111452ms  job=bs_km_d5_s30241 gi=1 wt=-2147483648 units=2000000  repro: --seed 30242 --game-index 1 --games 1
+[goldfish] SLOW-GAME 29063ms  job=bs_km_d5_s30361 gi=1 wt=5 units=366440  repro: --seed 30362 --game-index 1 --games 1
+[goldfish] SLOW-GAME 28427ms  job=bs_km_d5_s30361 gi=2 wt=6 units=333984  repro: --seed 30363 --game-index 2 --games 1
+[goldfish] SLOW-GAME 7639ms  job=bs_km_d5_s30381 gi=1 wt=7 units=131540  repro: --seed 30382 --game-index 1 --games 1
+[goldfish] SLOW-GAME 13907ms  job=bs_km_d5_s30401 gi=0 wt=5 units=199418  repro: --seed 30401 --game-index 0 --games 1
+[goldfish] SLOW-GAME 45198ms  job=bs_km_d5_s30381 gi=0 wt=6 units=562880  repro: --seed 30381 --game-index 0 --games 1
+[goldfish] SLOW-GAME 9075ms  job=bs_km_d5_s30401 gi=2 wt=6 units=135438  repro: --seed 30403 --game-index 2 --games 1
+[goldfish] ABANDONED job=bs_km_d5_s30241 gi=2 units=2000001 limit=2000000 cause=UNITS elapsed=0.0s  repro: --seed 30243 --game-index 2 --games 1
+[goldfish] SLOW-GAME 172021ms  job=bs_km_d5_s30241 gi=2 wt=-2147483648 units=2000001  repro: --seed 30243 --game-index 2 --games 1
+[goldfish] SLOW-GAME 43401ms  job=bs_km_d5_s30381 gi=2 wt=6 units=526305  repro: --seed 30383 --game-index 2 --games 1
+[goldfish] SLOW-GAME 24327ms  job=bs_km_d5_s30421 gi=0 wt=7 units=390729  repro: --seed 30421 --game-index 0 --games 1
+[goldfish] SLOW-GAME 6854ms  job=bs_km_d5_s30441 gi=2 wt=5 units=121460  repro: --seed 30443 --game-index 2 --games 1
+[free-turn] job=bs_km_d5_s30461 gi=0 wt=6 free=1 raw=7 opp_slot=11 trait=1
+[goldfish] ABANDONED job=bs_km_d5_s30321 gi=2 units=2000002 limit=2000000 cause=UNITS elapsed=0.0s  repro: --seed 30323 --game-index 2 --games 1
+[goldfish] SLOW-GAME 143808ms  job=bs_km_d5_s30321 gi=2 wt=-2147483648 units=2000002  repro: --seed 30323 --game-index 2 --games 1
+[goldfish] ABANDONED job=bs_km_d5_s30341 gi=0 units=2000000 limit=2000000 cause=UNITS elapsed=0.0s  repro: --seed 30341 --game-index 0 --games 1
+[goldfish] SLOW-GAME 143273ms  job=bs_km_d5_s30341 gi=0 wt=-2147483648 units=2000000  repro: --seed 30341 --game-index 0 --games 1
+[goldfish] SLOW-GAME 8894ms  job=bs_km_d5_s30481 gi=0 wt=6 units=130652  repro: --seed 30481 --game-index 0 --games 1
+[goldfish] SLOW-GAME 12876ms  job=bs_km_d5_s30481 gi=1 wt=5 units=189709  repro: --seed 30482 --game-index 1 --games 1
+[goldfish] SLOW-GAME 33251ms  job=bs_km_d5_s30461 gi=2 wt=6 units=445168  repro: --seed 30463 --game-index 2 --games 1
+[goldfish] SLOW-GAME 78072ms  job=bs_km_d5_s30421 gi=2 wt=6 units=913350  repro: --seed 30423 --game-index 2 --games 1
+[free-turn] job=bs_km_d5_s30521 gi=1 wt=6 free=1 raw=7 opp_slot=22 trait=1
+[goldfish] ABANDONED job=bs_km_d5_s30421 gi=1 units=2000001 limit=2000000 cause=UNITS elapsed=0.0s  repro: --seed 30422 --game-index 1 --games 1
+[goldfish] SLOW-GAME 100399ms  job=bs_km_d5_s30421 gi=1 wt=-2147483648 units=2000001  repro: --seed 30422 --game-index 1 --games 1
+[goldfish] SLOW-GAME 56204ms  job=bs_km_d5_s30501 gi=0 wt=5 units=838651  repro: --seed 30501 --game-index 0 --games 1
+[goldfish] SLOW-GAME 42178ms  job=bs_km_d5_s30521 gi=0 wt=5 units=668056  repro: --seed 30521 --game-index 0 --games 1
+[goldfish] SLOW-GAME 5400ms  job=bs_km_d3_s30001 gi=0 wt=7 units=85252  repro: --seed 30001 --game-index 0 --games 1
+[goldfish] SLOW-GAME 109309ms  job=bs_km_d5_s30441 gi=1 wt=6 units=1493699  repro: --seed 30442 --game-index 1 --games 1
+[goldfish] SLOW-GAME 20155ms  job=bs_km_d3_s30001 gi=2 wt=6 units=305063  repro: --seed 30003 --game-index 2 --games 1
+[goldfish] SLOW-GAME 44138ms  job=bs_km_d5_s30541 gi=0 wt=6 units=484941  repro: --seed 30541 --game-index 0 --games 1
+[goldfish] SLOW-GAME 5381ms  job=bs_km_d3_s30041 gi=0 wt=6 units=97609  repro: --seed 30041 --game-index 0 --games 1
+[free-turn] job=bs_km_d3_s30021 gi=0 wt=7 free=1 raw=8 opp_slot=21 trait=1
+[goldfish] SLOW-GAME 29796ms  job=bs_km_d3_s30021 gi=0 wt=7 units=257597  repro: --seed 30021 --game-index 0 --games 1
+[goldfish] SLOW-GAME 20234ms  job=bs_km_d3_s30021 gi=2 wt=5 units=263720  repro: --seed 30023 --game-index 2 --games 1
+[goldfish] SLOW-GAME 16917ms  job=bs_km_d3_s30041 gi=2 wt=6 units=236390  repro: --seed 30043 --game-index 2 --games 1
+[free-turn] job=bs_km_d3_s30061 gi=0 wt=6 free=1 raw=7 opp_slot=11 trait=1
+[goldfish] SLOW-GAME 24901ms  job=bs_km_d3_s30061 gi=0 wt=6 units=346271  repro: --seed 30061 --game-index 0 --games 1
+[goldfish] SLOW-GAME 13225ms  job=bs_km_d3_s30061 gi=2 wt=5 units=140431  repro: --seed 30063 --game-index 2 --games 1
+[goldfish] SLOW-GAME 38562ms  job=bs_km_d3_s30041 gi=1 wt=6 units=576434  repro: --seed 30042 --game-index 1 --games 1
+[goldfish] SLOW-GAME 6769ms  job=bs_km_d3_s30101 gi=0 wt=6 units=101560  repro: --seed 30101 --game-index 0 --games 1
+[goldfish] ABANDONED job=bs_km_d5_s30501 gi=2 units=2000001 limit=2000000 cause=UNITS elapsed=0.0s  repro: --seed 30503 --game-index 2 --games 1
+[goldfish] SLOW-GAME 138987ms  job=bs_km_d5_s30501 gi=2 wt=-2147483648 units=2000001  repro: --seed 30503 --game-index 2 --games 1
+[goldfish] SLOW-GAME 14935ms  job=bs_km_d3_s30081 gi=2 wt=6 units=177406  repro: --seed 30083 --game-index 2 --games 1
+[goldfish] SLOW-GAME 96980ms  job=bs_km_d5_s30541 gi=2 wt=6 units=1482046  repro: --seed 30543 --game-index 2 --games 1
+[goldfish] SLOW-GAME 5767ms  job=bs_km_d3_s30121 gi=0 wt=6 units=71084  repro: --seed 30121 --game-index 0 --games 1
+[goldfish] SLOW-GAME 11174ms  job=bs_km_d3_s30101 gi=2 wt=6 units=186124  repro: --seed 30103 --game-index 2 --games 1
+[goldfish] SLOW-GAME 7989ms  job=bs_km_d3_s30141 gi=2 wt=5 units=116873  repro: --seed 30143 --game-index 2 --games 1
+[goldfish] ABANDONED job=bs_km_d5_s30521 gi=2 units=2000000 limit=2000000 cause=UNITS elapsed=0.0s  repro: --seed 30523 --game-index 2 --games 1
+[goldfish] SLOW-GAME 135427ms  job=bs_km_d5_s30521 gi=2 wt=-2147483648 units=2000000  repro: --seed 30523 --game-index 2 --games 1
+[batch] heartbeat: 6/6 workers busy (100%)  slowest 0.05h bs_km_d5_s30241 gi=2  rss=0.8G fsl=0M/0M(of 9034M) plan=106M/257M(of 600M)  -> logs/batch/heartbeat.txt
+[goldfish] SLOW-GAME 31140ms  job=bs_km_d3_s30141 gi=0 wt=5 units=345337  repro: --seed 30141 --game-index 0 --games 1
+[goldfish] SLOW-GAME 6933ms  job=bs_km_d3_s30161 gi=2 wt=6 units=72978  repro: --seed 30163 --game-index 2 --games 1
+[goldfish] SLOW-GAME 21163ms  job=bs_km_d3_s30161 gi=1 wt=7 units=204459  repro: --seed 30162 --game-index 1 --games 1
+[goldfish] SLOW-GAME 62864ms  job=bs_km_d3_s30081 gi=0 wt=7 units=994897  repro: --seed 30081 --game-index 0 --games 1
+[free-turn] job=bs_km_d3_s30161 gi=0 wt=5 free=1 raw=6 opp_slot=11 trait=1
+[goldfish] SLOW-GAME 38741ms  job=bs_km_d3_s30161 gi=0 wt=5 units=451573  repro: --seed 30161 --game-index 0 --games 1
+[free-turn] job=bs_km_d3_s30201 gi=1 wt=6 free=1 raw=7 opp_slot=2 trait=1
+[goldfish] SLOW-GAME 9743ms  job=bs_km_d3_s30201 gi=1 wt=6 units=176788  repro: --seed 30202 --game-index 1 --games 1
+[goldfish] SLOW-GAME 7731ms  job=bs_km_d3_s30221 gi=2 wt=5 units=69581  repro: --seed 30223 --game-index 2 --games 1
+[goldfish] SLOW-GAME 22776ms  job=bs_km_d3_s30181 gi=2 wt=5 units=353318  repro: --seed 30183 --game-index 2 --games 1
+[goldfish] SLOW-GAME 12724ms  job=bs_km_d3_s30261 gi=0 wt=6 units=151785  repro: --seed 30261 --game-index 0 --games 1
+[goldfish] SLOW-GAME 11677ms  job=bs_km_d3_s30261 gi=2 wt=6 units=145109  repro: --seed 30263 --game-index 2 --games 1
+[goldfish] SLOW-GAME 8870ms  job=bs_km_d3_s30301 gi=1 wt=5 units=106003  repro: --seed 30302 --game-index 1 --games 1
+[free-turn] job=bs_km_d3_s30301 gi=0 wt=6 free=1 raw=7 opp_slot=1 trait=1
+[goldfish] SLOW-GAME 10478ms  job=bs_km_d3_s30301 gi=0 wt=6 units=137935  repro: --seed 30301 --game-index 0 --games 1
+[goldfish] SLOW-GAME 75387ms  job=bs_km_d3_s30121 gi=2 wt=6 units=924094  repro: --seed 30123 --game-index 2 --games 1
+[goldfish] SLOW-GAME 8914ms  job=bs_km_d3_s30301 gi=2 wt=5 units=108581  repro: --seed 30303 --game-index 2 --games 1
+[goldfish] SLOW-GAME 9673ms  job=bs_km_d3_s30321 gi=0 wt=6 units=77819  repro: --seed 30321 --game-index 0 --games 1
+[goldfish] SLOW-GAME 39620ms  job=bs_km_d3_s30241 gi=1 wt=6 units=603570  repro: --seed 30242 --game-index 1 --games 1
+[goldfish] SLOW-GAME 35427ms  job=bs_km_d3_s30281 gi=0 wt=7 units=581830  repro: --seed 30281 --game-index 0 --games 1
+[goldfish] SLOW-GAME 10569ms  job=bs_km_d3_s30361 gi=0 wt=6 units=112339  repro: --seed 30361 --game-index 0 --games 1
+[goldfish] SLOW-GAME 9547ms  job=bs_km_d3_s30361 gi=2 wt=6 units=131189  repro: --seed 30363 --game-index 2 --games 1
+[goldfish] SLOW-GAME 21150ms  job=bs_km_d3_s30361 gi=1 wt=5 units=227562  repro: --seed 30362 --game-index 1 --games 1
+[goldfish] SLOW-GAME 13589ms  job=bs_km_d3_s30381 gi=2 wt=6 units=200527  repro: --seed 30383 --game-index 2 --games 1
+[goldfish] SLOW-GAME 25228ms  job=bs_km_d3_s30381 gi=0 wt=6 units=245694  repro: --seed 30381 --game-index 0 --games 1
+[goldfish] SLOW-GAME 11561ms  job=bs_km_d3_s30401 gi=0 wt=5 units=137242  repro: --seed 30401 --game-index 0 --games 1
+[goldfish] SLOW-GAME 5865ms  job=bs_km_d3_s30421 gi=0 wt=7 units=94018  repro: --seed 30421 --game-index 0 --games 1
+[goldfish] SLOW-GAME 38475ms  job=bs_km_d3_s30421 gi=2 wt=6 units=452108  repro: --seed 30423 --game-index 2 --games 1
+[goldfish] SLOW-GAME 37175ms  job=bs_km_d3_s30441 gi=1 wt=6 units=482265  repro: --seed 30442 --game-index 1 --games 1
+[goldfish] SLOW-GAME 89732ms  job=bs_km_d3_s30321 gi=2 wt=6 units=1209100  repro: --seed 30323 --game-index 2 --games 1
+[free-turn] job=bs_km_d3_s30461 gi=0 wt=6 free=1 raw=7 opp_slot=11 trait=1
+[goldfish] SLOW-GAME 6964ms  job=bs_km_d3_s30461 gi=0 wt=6 units=79357  repro: --seed 30461 --game-index 0 --games 1
+[goldfish] SLOW-GAME 9536ms  job=bs_km_d3_s30441 gi=2 wt=5 units=157981  repro: --seed 30443 --game-index 2 --games 1
+[free-turn] job=bs_km_d3_s30421 gi=1 wt=6 free=1 raw=7 opp_slot=22 trait=1
+[goldfish] SLOW-GAME 51424ms  job=bs_km_d3_s30421 gi=1 wt=6 units=858484  repro: --seed 30422 --game-index 1 --games 1
+[goldfish] SLOW-GAME 5169ms  job=bs_km_d3_s30481 gi=1 wt=5 units=97028  repro: --seed 30482 --game-index 1 --games 1
+[goldfish] SLOW-GAME 133612ms  job=bs_km_d3_s30241 gi=2 wt=6 units=1607928  repro: --seed 30243 --game-index 2 --games 1
+[goldfish] SLOW-GAME 7452ms  job=bs_km_d3_s30481 gi=0 wt=6 units=89010  repro: --seed 30481 --game-index 0 --games 1
+[free-turn] job=bs_km_d3_s30521 gi=1 wt=6 free=1 raw=7 opp_slot=22 trait=1
+[goldfish] SLOW-GAME 20565ms  job=bs_km_d3_s30461 gi=2 wt=6 units=260506  repro: --seed 30463 --game-index 2 --games 1
+[goldfish] SLOW-GAME 18947ms  job=bs_km_d3_s30521 gi=0 wt=5 units=271579  repro: --seed 30521 --game-index 0 --games 1
+[goldfish] ABANDONED job=bs_km_d3_s30341 gi=0 units=2000000 limit=2000000 cause=UNITS elapsed=0.0s  repro: --seed 30341 --game-index 0 --games 1
+[goldfish] SLOW-GAME 121006ms  job=bs_km_d3_s30341 gi=0 wt=-2147483648 units=2000000  repro: --seed 30341 --game-index 0 --games 1
+[goldfish] SLOW-GAME 31439ms  job=bs_km_d3_s30501 gi=0 wt=5 units=389393  repro: --seed 30501 --game-index 0 --games 1
+[goldfish] SLOW-GAME 18051ms  job=bs_km_d3_s30541 gi=0 wt=6 units=214914  repro: --seed 30541 --game-index 0 --games 1
+[goldfish] SLOW-GAME 59418ms  job=bs_km_d3_s30541 gi=2 wt=6 units=709064  repro: --seed 30543 --game-index 2 --games 1
+[goldfish] SLOW-GAME 96334ms  job=bs_km_d3_s30521 gi=2 wt=6 units=1298590  repro: --seed 30523 --game-index 2 --games 1
+[goldfish] ABANDONED job=bs_km_d3_s30501 gi=2 units=2000001 limit=2000000 cause=UNITS elapsed=0.0s  repro: --seed 30503 --game-index 2 --games 1
+[goldfish] SLOW-GAME 132313ms  job=bs_km_d3_s30501 gi=2 wt=-2147483648 units=2000001  repro: --seed 30503 --game-index 2 --games 1
+[batch] heartbeat: 0/6 workers busy (0%)  slowest 0.05h bs_km_d5_s30241 gi=2  rss=0.4G fsl=0M/0M(of 9034M) plan=0M/257M(of 600M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=31864 win_stores=2189 nowin_stores=275150 widened=75804 full_refusals=0
+[game-line-cache] win_hits=4033 nowin_hits=490819 stores=491088 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=137307 cur_hits=14564 prev_hits=12916
+[tier1] refusals (deterministic, per-thread fixed allocations): tt=3737328 (8 MB)
+[rollout-game-cache] lookups=820726 hits=152864 win_hits=10779 stores=1496527 full_refusals=0
+[enum-memo] hits=2055 misses=513687 clears=0
+[solve-memo] hits=3438918 misses=15717128 clears=846
+[leaf-eval] published=7247552 ties=5804819 flips=236204 life-equal-ties=4558481
