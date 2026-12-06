@@ -134,9 +134,13 @@ data) and run with that directory as its working directory.
 Where it lives follows the CLAUDE.md split (irreplaceable data on the host drive, regenerable data on the build
 volume):
 
-* **The source is what makes it regenerable, so the source must be pinned.** A reference recorded on a `wip/*` commit
-  that is later rebased away has no source any more. At save time the commit is pinned with a pushed tag
-  `duel-engine/<src_tree12>` (tags survive rebases). A reference recorded from a DIRTY `src/` cannot be rebuilt at
+* **The source is what makes it regenerable, so the source must be pinned (USER 2026-12-06, question 6: *"we should
+  store a hash and branch on the branch that represents the version. It should always be possible to build."*).** Every
+  reference stores the frozen opponent engine's commit hash AND a dedicated, permanent branch pointing at that commit
+  (for example `duel-engine/<src_tree12>`, pushed). That version must always build. These branches are never deleted,
+  and a reference is never moved onto a newer engine. A reference recorded on a `wip/*` commit that is later rebased
+  away has no source any more, which is why the branch (not only the hash) is stored. At save time the commit is also
+  pinned with a pushed tag `duel-engine/<src_tree12>` (tags survive rebases). A reference recorded from a DIRTY `src/` cannot be rebuilt at
   all. The viewer must never refuse the save, because the reference is user work. It saves, marks
   `src_dirty: true`, raises the red banner, and keeps the pinned session binary as a cold copy (next point).
 * **The binary goes on the build volume** (`build/frozen/duel-ref/...`). That is allowed only because it can be rebuilt
@@ -250,7 +254,7 @@ and per response window. The payloads are kilobytes, against seconds of search p
   that no longer exists, and the comparison silently measures opponent drift. It is detectable: replay the user's
   line and compare the opponent's moves and digests with the recording. Its one legitimate use is as a cheap
   pre-filter or an interim bench, reported only for references whose user-line replay shows no opponent drift, and
-  labelled as not frozen. That is a USER decision (question 4).
+  labelled as not frozen. The user ruled it out (question 4, answered: no interim bench).
 * **A recorded opponent policy.** Replay the opponent's recorded moves. These are only valid until EE diverges, which
   is exactly the region the bench is about. After the first divergence there is no policy to replay. "Recorded until
   divergence, then frozen search" still needs the frozen search, so this only saves the prefix (which the user-line
@@ -265,7 +269,7 @@ and per response window. The payloads are kilobytes, against seconds of search p
   as projections plus life and poison. Its hand and library are not in that process at all once the sides are split.
   The opponent's turn must be shown from PUBLIC events only. The opponent's own log contains its draws, its reveals
   and its search lines, and none of that may reach the viewer. Whether the user also sees public information the
-  channel does not carry today (the opponent's graveyard, hand size, library size) is question 3.
+  channel does not carry today (the opponent's graveyard, hand size, library size) is question 3 (answered: the engine also gets the opponent's public zones where a card uses them).
 * **The engine never sees the opponent's hidden zones either.** EE's search sees projections. Its race lookahead
   models the opponent from the public board, and its forecast plays a determinisation (`Determinise`: the opponent's
   hand pooled into its library, reshuffled with `fseed`, a hand of the same size redrawn). With the public-state
@@ -295,7 +299,7 @@ and per response window. The payloads are kilobytes, against seconds of search p
 * **The viewer's undo is a clairvoyance channel in a duel.** In goldfish, undo only rewinds the user's own game. In a
   duel, undoing past an opponent response, a block or an opponent turn lets the user see the opponent's hidden
   choices and then play around them. Replaying a seed pair the user has already played does the same. This must be
-  constrained or recorded (question 2).
+  constrained or recorded (question 2, answered: a viewer option with full logged undo available).
 
 ## 5. Recording: a duel mode for the viewer
 
@@ -342,7 +346,7 @@ casts. The duel runner has no human side either. It is reached only by a batch j
 Every rule below is a CLAUDE.md hard rule. None is new, and none may be weakened for duel mode.
 
 * The viewer runs only from the PRIMARY checkout, never from a temp dir or a linked worktree (`refsafe.js` gates it).
-  So duel mode exists for the user only once the duel code is in the primary checkout's branch (question 1).
+  So duel mode exists for the user only once the duel code is in the primary checkout's branch (question 1, answered: the primary branch for control + duel work is to be chosen, proposed `feature/control-mode`, pending user confirmation; not `phase-1-2-deck-analyzer` yet).
 * Every save is copied to `$MDT_REFERENCE_BACKUP_DIR` (in the devcontainer, the persistent
   `/home/vscode/.claude/mdt-reference-backups`), committed to `references-autosave` with git plumbing and pushed. A
   failure raises the red banner.
@@ -359,7 +363,8 @@ Every rule below is a CLAUDE.md hard rule. None is new, and none may be weakened
 
 ### 5.3 Undo and seen seeds
 
-The default proposed in question 2:
+The ruling on question 2 (USER 2026-12-06): this is a viewer OPTION, and full (logged) undo is available as well. The
+user will try the gated form first, because a misclick under the gate could be annoying. The gated form:
 
 * undo is free within the user's own half-turn until anything of the opponent is revealed (a response window, a
   block, the opponent's turn);
@@ -695,7 +700,8 @@ Possible causes for each:
 Every non-REPLAYS status is root-caused by an agent: fix the shim, the projection or the replay checker; rebuild the
 frozen engine from its tag; restore the cold copy. It is never listed as "user re-save". A user decision is involved
 in only one case: a genuine RULES fix shows the user's original line was illegal or modelled wrong, so no repair can
-make it replay as played. The file is still never touched. What happens to such a reference is question 5.
+make it replay as played. The file is still never touched. What happens to such a reference is question 5 (answered: only an illegal line that the
+system allowed needs a replay, and the engine and viewer must enforce legality up front, so this should not happen).
 
 ### 7.1 What can and cannot break it
 
@@ -708,12 +714,16 @@ make it replay as played. The file is still never touched. What happens to such 
   * a land's definition looked up by name in the newest `cards.json` (opponent lands are projected with their real
     card, `Snapshot`).
 
-### 7.2 Re-freezing (lossless migration)
+### 7.2 Re-freezing (NOT ALLOWED)
 
-If a newer engine, run as the opponent, reproduces EVERY recorded opponent decision and digest on the user's line, the
-user's game is, decision for decision, a game played against that newer engine too. The reference could be re-frozen
-onto it without loss. That would retire old frozen versions and their protocol shims. Whether that is allowed is
-question 6.
+A newer engine, run as the opponent, might reproduce EVERY recorded opponent decision and digest on the user's line, so
+the reference could in principle be re-frozen onto it without loss. The user ruled against it (question 6, 2026-12-06):
+*"No, we should store a hash and branch on the branch that represents the version. It should always be possible to
+build."* A reference is never re-frozen onto a newer engine, not even as a fallback when the original cannot be
+rebuilt. Instead the original version must stay buildable: its commit hash and permanent branch are stored in the
+reference (section 2.1), and the branch is never deleted. If the original ever fails to build or verify, that is an
+UNREPRODUCIBLE defect for an agent to fix by restoring the build (section 7), not a reason to migrate. Old frozen
+versions and their protocol shims therefore stay supported.
 
 ## 8. Staged build plan
 
@@ -738,7 +748,7 @@ other.
 * 1d. `server.js` / `index.html` duel mode: opponent deck selection, the opponent's board and public turn log, the
   defender decision UIs, the undo constraint, the duel save (provenance, tag push, cold copy, digest audit), and the
   `references/duel/` layout. About 1,000-1,500 lines of JS.
-* Requires the duel code in the primary checkout's branch (question 1).
+* Requires the duel code in the primary checkout's branch (question 1: the chosen primary branch, proposed `feature/control-mode`, pending user confirmation).
 
 **Stage 2. The frozen-opponent runner** (about 4-6 agent-days).
 
@@ -784,38 +794,47 @@ bootstrap). Stages 2-4 can follow at any pace: a reference recorded on a protoco
 
 ## 9. Open questions for the USER
 
-Each question has a recommended default. Work proceeds on the default until the user answers.
+All seven were ANSWERED on 2026-12-06 (the user's words are verbatim, each followed by the reading). The ruling is
+propagated into the sections named in each entry. Questions 1-7 here are A10-A16 in the audit's numbering.
 
-1. **Landing the duel code on the shared branch.** The viewer may run only from the primary checkout, so the user can
-   record duel references only once the duel runner and duel mode are on `phase-1-2-deck-analyzer`. Today all duel
-   work lives on `wip/duel-s1` (own-branch work, deliberately off the shared branch). **Default:** land when stage 1
-   passes its gates. The duel code is reached only by duel jobs and the duel viewer mode, and the goldfish and
-   control identity gates (12/12 on the current branch) show it is inert elsewhere. Until then, stage 1 is developed
-   and tested on `wip/duel-s1` with no user recordings.
-2. **Undo and replayed seeds in duel mode.** Undo past anything the opponent revealed, and replaying a seed pair
-   already played, both give the user knowledge of the opponent's hidden hand. **Default:** undo is free within the
-   user's own half-turn until the opponent reveals anything, and disabled after that. Every undo is logged. A replayed
-   seed pair is marked `seed_seen_before` and excluded from the agreement rate. The exception is the regeneration
-   that verdict 3 requires (section 6.7). It is counted and marked `regenerated_from: <old file>`, because it is
-   necessarily a seed the user has already seen.
-3. **What the user is shown of the opponent.** The engine sees only the opponent's permanents, life and poison (the
-   channel carries nothing else). Real MTG also makes the opponent's graveyard, exile, hand size and library size
-   public. **Default:** show the user everything that is public in real MTG. This is a known asymmetry in the user's
-   favour, and it becomes a review explanation when it matters ("the engine could not see the opponent had 1 card
-   in hand").
-4. **An interim, non-frozen bench.** Before stage 2 exists, the newest binary could play both sides with the
-   opponent's recorded config. That is not "locked" (section 3.3). **Default:** no interim bench. Stage 2 comes before
-   any outcome is reported. The same-binary mode is used only inside stage 1 testing.
-5. **A rules fix that invalidates the user's own line.** When a genuine rules or card-data fix to an EE card shows the
-   user's recorded line was illegal, or modelled wrongly, so that no repair can replay it as played. **Default:** the
-   file is untouched. The user's line is replayed by intent up to the first affected decision, and the reference is
-   marked `RULES-INVALIDATED <commit>` in the verdict file and excluded from the agreement rate. It is listed in every
-   bench report, so the user can decide to replay that seed pair.
-6. **Re-freezing an opponent.** May a reference's frozen opponent be moved to a newer engine when that engine
-   reproduces every recorded opponent decision and digest on the user's line (section 7.2)? **Default:** only as a
-   fallback, when the original frozen engine cannot be rebuilt or verified. The original version stays the reference's
-   identity while it works.
-7. **Which matchups to record first.** **Default:** the opponents where EE is closest to the USER's >50% anchor and the
-   duel engine is most informative (Giants, Prevent Damage, Creature Giving, Unpredictable Cyclone; exp3 B 51-56%),
-   then the losing creature matchups (Merfolk, Spirits, Dragons). Start with about 10 games per opponent, and play on
-   the play and on the draw.
+1. **Landing the duel code on the shared branch (A10). ANSWERED.** USER: *"No, it doesn't need to be in that branch
+   yet. We can have the primary checkout on the control branch. We do need to specifically choose a branch for this
+   work, though to be the primary branch."* Reading: the duel code does NOT go on `phase-1-2-deck-analyzer` yet. ONE
+   branch is chosen as the primary branch for control + duel work. **PENDING USER CONFIRMATION:** the proposal is
+   `feature/control-mode`, which the duel line already descends from. The primary checkout may be switched to it when
+   recording starts (the user times the switch, since other sessions use the primary checkout). Until the user
+   confirms, stage 1 stays on `wip/duel-s1`.
+2. **Undo and replayed seeds in duel mode (A11). ANSWERED.** USER: *"That sounds potentially good, but I'll have to
+   try it out since sometimes I misclick or equivalent and it could be annoying in those cases. If the user is honest
+   allowing full undo would be okay."* Reading: build the reveal-gated undo (free within the user's own half-turn,
+   disabled once the opponent reveals anything) as a viewer OPTION, and make full undo available too. Every undo is
+   logged in `session.undo_events` either way. The user will try it. A replayed seed pair is still marked
+   `seed_seen_before` and excluded from the agreement rate; the verdict-3 regeneration (section 6.7) is counted and
+   marked `regenerated_from: <old file>`.
+3. **What the user is shown of the opponent (A12). ANSWERED.** USER: *"Yes, we should see everything that is public
+   and maybe the engine should as well, though we would only really want to do that when it is useful. But, for
+   example, with Deathrite Shaman we should be able to use the Graveyard of the opponent. Even better if you are
+   hitting key pieces in a deck like Gods."* Reading: the viewer shows everything that is public in real MTG. ENGINE
+   requirement: the channel must also carry the opponent's public zones (graveyard, exile, hand size, library size),
+   used only where a card makes use of them (Deathrite Shaman exiling from the opponent's graveyard, graveyard hate
+   aimed at key pieces such as Gods). Owner: the channel-verbs package (WP8 / onboarding X8).
+4. **An interim, non-frozen bench (A13). ANSWERED.** USER: *"Yeah, I can't think of a way to make this useful. Too
+   many moving parts."* Reading: no interim bench. Stage 2 comes before any outcome is reported. The same-binary mode
+   is used only inside stage 1 testing.
+5. **A rules fix that invalidates the user's own line (A14). ANSWERED.** USER: *"We want to avoid this as much as
+   possible, but if the user actually plays an illegal line that the system allows we will have to replay that one.
+   That said, it is on both the user and the engine to try to prevent this."* Reading: a replay is needed only when
+   the user played an illegal line that the system allowed. The engine and the viewer must enforce legality up front,
+   so that this does not happen. For such a reference the file stays untouched, it is marked
+   `RULES-INVALIDATED <commit>`, excluded from the agreement rate, listed in every bench report, and the seed pair is
+   replayed.
+6. **Re-freezing an opponent (A15). ANSWERED.** USER: *"No, we should store a hash and branch on the branch that
+   represents the version. It should always be possible to build. The last thing I want is to lose references. They
+   take valuable user time to create."* Reading: NO re-freezing, not even as a fallback. Every reference stores the
+   frozen opponent engine's commit hash AND the name of a dedicated, permanent branch pointing at that commit. That
+   version must always build. Those branches are never deleted. Section 2.1 and 7.2 are changed accordingly.
+7. **Which matchups to record first (A16). ANSWERED.** USER: *"I don't have any preferences. We'll work through them
+   one at a time either way."* Reading: the default order stands: the opponents where EE is closest to the USER's >50%
+   anchor and the duel engine is most informative (Giants, Prevent Damage, Creature Giving, Unpredictable Cyclone; exp3
+   B 51-56%), then the losing creature matchups (Merfolk, Spirits, Dragons). About 10 games per opponent, on the play
+   and on the draw.
