@@ -26214,6 +26214,64 @@ inline void ApplyUntapCreature(GameState& state, int controller, int source_id,
     }
 }
 
+// ---- THE RETOKEN UNTAP: Wirewood Lodge untaps a TAP-TOKEN Elf so it activates again (2026-12-06) ----------------
+// USER 2026-12-06: Imperious Perfect x Wirewood Lodge ("Perfect makes a token, the Lodge untaps Perfect, Perfect
+// makes a second token") is a line to SUPPORT. The auto-target above picks the highest MANA yield, and a tap-token
+// source yields 0, so the line was unfindable at any budget. The retoken variant is an UntapCreature whose
+// sac_victim_id names the target (0 = the auto-target): the Lodge untaps THAT creature, which then fires its own
+// tap-token activation (FireTapTokenActivation, the plain activation's body). Its action cost is the Lodge's cost
+// plus the token's, for pricing; the apply pays the two separately, in the real order. See
+// docs/design/lodge-untap-target-choice.md.
+//
+// Precondition (checked BEFORE anything is paid, so a stale variant is a full no-op): the Lodge is ours and
+// untapped; the target is ours, TAPPED, a creature of the Lodge's subtype with a tap-token ability that would be
+// live once untapped (TapTokenSourceLive on an untapped copy: summoning sickness, Speaker's life gate).
+inline bool CanApplyUntapCreatureRetoken(const GameState& state, int controller, int source_id,
+                                         const std::string& subtype, int target_id)
+{
+    bool src_ok = false;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index == controller && p.card.m_number == source_id && !p.tapped)
+        { src_ok = true; break; }
+    }
+    if (!src_ok) { return false; }
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller || p.card.m_number != target_id) { continue; }
+        if (!p.tapped || !p.card.IsCreature() || !CardHasSubtype(p.card, subtype)) { return false; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || !d->params.tap_token_cost.has_value()) { return false; }
+        Permanent up = p;
+        up.tapped = false;
+        return TapTokenSourceLive(state, up, *d);
+    }
+    return false;
+}
+// Taps the Lodge and untaps the named target (the precondition above already held; the Lodge's mana is paid by
+// the caller first). Lockstep both worlds.
+inline void ApplyUntapCreatureTarget(GameState& state, int controller, int source_id, int target_id)
+{
+    state.pay_ledger.NoteUntapEffect(state.TurnSeq(), state.active_player_index);
+    int src = -1, tgt = -1;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& p = state.battlefield[i];
+        if (p.controller_index != controller) { continue; }
+        if (p.card.m_number == source_id && !p.tapped) { src = i; }
+        else if (p.card.m_number == target_id && p.tapped) { tgt = i; }
+    }
+    if (src < 0 || tgt < 0) { return; }
+    state.battlefield[src].tapped = true;
+    state.battlefield[tgt].tapped = false;
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "ability",
+                      state.battlefield[src].card.m_name.str() + ": untapped "
+                      + state.battlefield[tgt].card.m_name.str());
+    }
+}
+
 // ---- WHICH card a NON-CLEANUP discard sheds ----------------------------------------------------
 // Two Minotaur effects discard OUTSIDE the cleanup step: Burning-Fist Minotaur's "{1}{R}, Discard a
 // card:" activation cost and Neheb, the Worthy's combat-damage trigger. Both are real player
@@ -52623,6 +52681,50 @@ struct CreatureAbilityPayScope
     { PayingCreatureAbility() = true; PayingAbilitySource() = src; }
     ~CreatureAbilityPayScope() { PayingCreatureAbility() = prev; PayingAbilitySource() = prev_src; }
 };
+// ==== A TAP-TOKEN ACTIVATION, FIRED (Action::Kind::TapForTokenPay, and Wirewood Lodge's retoken untap) ====
+// Imperious Perfect "{G}, {T}: create a 1/1 Elf Warrior", Sliver Hive, Basri (exert), Speaker of the Heavens,
+// Westvale Abbey (pay 1 life). ONE body for the trailing passes of both worlds, so the plain activation and the
+// Lodge's "untap Perfect, then it makes a token again" (UntapCreature with sac_victim_id = the source) resolve
+// identically. Only the PAYER differs by world (the executor's TapForCost against a fresh AvailableManaPool, the
+// rollout's TapForCostDirect), so it is passed in: `pay(cost)` returns whether the cost was paid; `after_tap()` runs
+// right after the source is tapped and before the pay scope opens (the executor snapshots its AvailableManaPool
+// there, exactly where its inline copy did; the rollout passes a no-op).
+// Order (unchanged from the two inline copies this replaced): precondition (TapTokenSourceLive: untapped,
+// summoning sickness, Speaker's relative life gate) -> {T} the source BEFORE paying (the {T} is part of the cost
+// and the source must not fund its own activation) -> pay the mana as an ACTIVATED ABILITY (a creature source
+// takes Secluded Courtyard's colour: CreatureAbilityPayScope; creature-spell-only mana never pays) -> untap again
+// and stop if unpaid -> the life part of the cost -> the token -> exert. Returns true iff the token was made.
+template <class AfterTapFn, class PayFn>
+inline bool FireTapTokenActivation(GameState& state, int controller, int source_id, const CardDefinition& td,
+                                   const ManaCost& cost, AfterTapFn&& after_tap, PayFn&& pay)
+{
+    for (std::size_t pi = 0; pi < state.battlefield.size(); ++pi)
+    {
+        Permanent& p = state.battlefield[pi];
+        if (p.controller_index != controller) { continue; }
+        if (p.card.m_number != source_id) { continue; }
+        if (!TapTokenSourceLive(state, p, td)) { return false; }
+        p.tapped = true;
+        after_tap();
+        bool tok_paid;
+        {
+            const Card tok_src = p.card;   // a copy: the payment may reshape the battlefield
+            std::optional<CreatureAbilityPayScope> tok_scope;
+            if (tok_src.IsCreature()) { tok_scope.emplace(&tok_src); }
+            tok_paid = pay(cost);
+        }
+        if (!tok_paid) { state.battlefield[pi].tapped = false; return false; }
+        if (td.params.tap_token_life_cost > 0) { state.players[controller].life -= td.params.tap_token_life_cost; }
+        // CreateToken appends to the battlefield, so `p` must not be touched after this (index access below).
+        CreateToken(state, controller, td.params.tap_token_power, td.params.tap_token_toughness,
+                    td.params.tap_token_subtypes, td.params.tap_token_color, td.params.tap_token_keywords);
+        // EXERT (CR 701.38, Basri): the source does not untap during its controller's next untap step.
+        if (td.params.tap_token_exerts) { state.battlefield[pi].skip_next_untap = true; }
+        return true;
+    }
+    return false;
+}
+
 // ==== ACTIVATED UNTAPPERS (Action::Kind::ActivateUntap; AccomplishedAlchemist chunk C2a) ==========
 // Crab Umbra ("{2}{U}: Untap enchanted creature"), Galvanic Alchemist's soulbond grant ("each of those
 // creatures has '{2}{U}: Untap this creature'"), Staff of Domination ("{3}, {T}: Untap target creature",

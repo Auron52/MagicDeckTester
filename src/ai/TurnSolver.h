@@ -236,6 +236,9 @@ struct Action
                              // taps the source and untaps the highest-yield TAPPED matching
                              // creature (disclosed weakly-dominant auto-target); a no-op (cost
                              // unpaid) when the source is tapped or no matching creature is tapped.
+                             // sac_victim_id != 0: the RETOKEN variant (2026-12-06) -- untap THAT
+                             // tap-token Elf (Imperious Perfect), which then makes its token again;
+                             // cost = the Lodge's + the token's (CanApplyUntapCreatureRetoken).
         ActivateBlink,       // Eldrazi Displacer "{2}{C}:" / Emiel the Blessed "{3}:" -- exile
                              // another target creature and return it. sac_source_id = the outlet,
                              // sac_victim_id = the blinked creature (a real search axis: one
@@ -3976,6 +3979,14 @@ public:
     // books reserve X = 1 only). Read by every trailing-order consumer (TrailingRankOf and both passes'
     // no-opinion early-outs), so a deck without the card is byte-identical.
     static bool TrailingForcedLast(const Action& a);
+    // Wirewood Lodge's RETOKEN untap (UntapCreature with sac_victim_id != 0: untap that tap-token Elf, which then
+    // makes its token again -- Imperious Perfect). It runs after every other trailing activation of its band (rank
+    // just below TrailingForcedLast's), so the target's own first activation, which taps it, has already run: the
+    // untap of a tap-token source can only matter once that source is tapped, so this is a sound identity order
+    // (the line "token, untap, token" is findable; nothing an earlier position could do is lost -- every other
+    // activation is independent of an untapped vs tapped Perfect). Read by every trailing-order consumer.
+    static bool TrailingRetokenUntap(const Action& a)
+    { return a.kind == Action::Kind::UntapCreature && a.sac_victim_id != 0; }
     // THE HUMAN'S WHOLE SEQUENCE (Plan::human_sequence; the viewer's "**" --cast-order list). `tokens`
     // is the list WITHOUT its marker, one entry per queued step in queue order, each `<verb>=<name>`
     // with the LineSpec verb the viewer writes for that entry (cast / act / sacout / vial / retrace /

@@ -1,0 +1,27 @@
+{
+ "_comment": "Wirewood Lodge's RETOKEN variant on the menu (2026-12-06), AUTONOMOUS enumeration. Two TAPPED, non-sick Imperious Perfects, an untapped Lodge and two Forests. The Lodge offers its auto-target untap (an Elf is tapped) AND one retoken variant ('untap Imperious Perfect, which makes a token again': {G} + {G}). ONE row, not two: the two Perfects end the same either way (the identity collapse, one variant per Elf name). FAILS on the pre-fix engine (MTG_LODGE_RETOKEN=0) with 0 retoken rows. Pairs with wwelves_lodge_perfect_second_token_lethal.json (the line wins) and wwelves_lodge_retoken_not_offered.json (no variant where none can fire).",
+ "deck": "decks/Wellwisher Elves/Wellwisher Elves.cod",
+ "turn": 4,
+ "on_the_play": true,
+ "max_turns": 4,
+ "active_life": 20,
+ "opponent_life": 20,
+ "resume_at": "main1",
+ "lands_played_this_turn": 1,
+ "battlefield": [
+  { "name": "Forest", "controller": 0, "tapped": false },
+  { "name": "Forest", "controller": 0, "tapped": false },
+  { "name": "Wirewood Lodge", "controller": 0, "tapped": false },
+  { "name": "Imperious Perfect", "controller": 0, "tapped": true, "sick": false },
+  { "name": "Imperious Perfect", "controller": 0, "tapped": true, "sick": false }
+ ],
+ "hand": [],
+ "library_filler": "Taunting Elf",
+ "library_size": 40,
+ "depth": 0,
+ "budget_ms": 0,
+ "expect_menu": [
+  { "summary_contains": "untap Imperious Perfect, which makes a token again", "count": 1 },
+  { "summary_contains": "Wirewood Lodge: untap an Elf", "count": 1 }
+ ]
+}

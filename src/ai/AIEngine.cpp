@@ -7442,6 +7442,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
             if (d != nullptr && _p.ActivationOrderRankForAction(state, *d, a) != 0) { _any = true; break; }
             if (TurnSolver::TrailingForcedLast(a)) { _any = true; break; }   // Kessig Wolf Run's max-X pump (rollout twin)
+            if (TurnSolver::TrailingRetokenUntap(a)) { _any = true; break; }   // Lodge's retoken untap (rollout twin)
         }
         if (!_any) { _any = TurnSolver::TrailingHasCountBands(trailing_acts_in); }   // Vampires B count bands
         if (_any)
@@ -8358,7 +8359,40 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         {
             // Wirewood Lodge (executor mirror): precondition-check first, then pay + untap.
             const CardDefinition* ud = CardDatabase::Instance().Lookup(a.card_name);
-            if (ud != nullptr
+            // THE RETOKEN VARIANT (sac_victim_id = a tap-token Elf; rollout twin in ApplyPlanDirect): precondition
+            // first, the Lodge's own cost, the untap of THAT Elf, then its token through FireTapTokenActivation.
+            if (a.sac_victim_id != 0)
+            {
+                if (ud != nullptr && ud->params.untap_creature_cost.has_value()
+                    && CanApplyUntapCreatureRetoken(state, state.active_player_index, a.sac_source_id,
+                                                    ud->params.untap_creature_subtype, a.sac_victim_id))
+                {
+                    const CardDefinition* vd = CardDatabase::Instance().Lookup(a.victim_name);
+                    ManaPool avail = AvailableManaPool(state);
+                    if (vd != nullptr && TapForCost(state, ud->params.untap_creature_cost.value(), avail,
+                                                    /*for_creature=*/false))
+                    {
+                        ApplyUntapCreatureTarget(state, state.active_player_index, a.sac_source_id, a.sac_victim_id);
+                        if (ActDropAuditOn()) { g_act_fired.fetch_add(1, std::memory_order_relaxed); }
+                        if (m_logger) { m_logger->LogAbility(a.sac_source_id, bf_name(a.sac_source_id),
+                                                             "untap " + a.victim_name.str()); }
+                        ManaPool tok_avail;
+                        if (FireTapTokenActivation(state, state.active_player_index, a.sac_victim_id, *vd,
+                                                   vd->params.tap_token_cost.value(),
+                                                   [&] { tok_avail = AvailableManaPool(state); },
+                                                   [&](const ManaCost& c)
+                                                   { return TapForCost(state, c, tok_avail, /*for_creature=*/false); })
+                            && m_logger)
+                        { m_logger->LogAbility(a.sac_victim_id, bf_name(a.sac_victim_id), "create token"); }
+                    }
+                    else if (ActDropAuditOn())
+                    { NoteActDrop(3, a.card_name.str().c_str(), state.turn_number, a.cost.ManaValue()); }
+                }
+                else if (ActDropAuditOn() && ud != nullptr)
+                { NoteActDrop(UntapCreatureDeadReason(state, state.active_player_index, a.sac_source_id),
+                              a.card_name.str().c_str(), state.turn_number, a.cost.ManaValue()); }
+            }
+            else if (ud != nullptr
                 && CanApplyUntapCreature(state, state.active_player_index, a.sac_source_id,
                                          ud->params.untap_creature_subtype))
             {
@@ -8427,41 +8461,17 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             // own activation), untap on an unpayable cost, then create the token; exert as the
             // search's branch does.
             const CardDefinition* td = CardDatabase::Instance().Lookup(a.card_name);
-            for (std::size_t pi = 0; pi < state.battlefield.size(); ++pi)
-            {
-                Permanent& p = state.battlefield[pi];
-                if (p.controller_index != state.active_player_index) { continue; }
-                if (p.card.m_number != a.sac_source_id) { continue; }
-                // The rollout twin's precondition, verbatim (TapTokenSourceLive: untapped, summoning
-                // sickness, Speaker of the Heavens' relative life gate), checked before paying.
-                if (td == nullptr || !TapTokenSourceLive(state, p, *td)) { break; }
-                p.tapped = true;
-                ManaPool avail = AvailableManaPool(state);
-                // An ACTIVATED ABILITY, paid as one: creature-spell-only mana may not pay it, and a creature
-                // source's ability takes Secluded Courtyard's colour. Rollout twin (and the why): ApplyPlanDirect's
-                // TapForTokenPay.
-                bool tok_paid;
-                {
-                    const Card tok_src = p.card;   // a copy: the payment may reshape the battlefield
-                    std::optional<CreatureAbilityPayScope> tok_scope;
-                    if (tok_src.IsCreature()) { tok_scope.emplace(&tok_src); }
-                    tok_paid = TapForCost(state, a.cost, avail, /*for_creature=*/false);
-                }
-                if (!tok_paid)
-                { state.battlefield[pi].tapped = false; break; }
-                // Westvale Abbey's "Pay 1 life" (the rest of the COST; legal per TapTokenSourceLive). Twin in the
-                // other world, same position: after the {T} and the mana, before the token.
-                if (td->params.tap_token_life_cost > 0)
-                { state.players[state.active_player_index].life -= td->params.tap_token_life_cost; }
-                const int num = a.sac_source_id;
-                CreateToken(state, state.active_player_index,
-                            td->params.tap_token_power, td->params.tap_token_toughness,
-                            td->params.tap_token_subtypes, td->params.tap_token_color,
-                            td->params.tap_token_keywords);
-                if (td->params.tap_token_exerts) { state.battlefield[pi].skip_next_untap = true; }
-                if (m_logger) { m_logger->LogAbility(num, bf_name(num), "create token"); }
-                break;
-            }
+            // The rollout twin's body, shared (FireTapTokenActivation, SpellEffects.h): precondition, {T} before
+            // paying, the AvailableManaPool snapshot taken right after the {T}, the payment as an activated ability
+            // (CreatureAbilityPayScope for a creature source), Westvale Abbey's life, the token, Basri's exert.
+            ManaPool avail;
+            if (td != nullptr
+                && FireTapTokenActivation(state, state.active_player_index, a.sac_source_id, *td, a.cost,
+                                          [&] { avail = AvailableManaPool(state); },
+                                          [&](const ManaCost& c)
+                                          { return TapForCost(state, c, avail, /*for_creature=*/false); })
+                && m_logger)
+            { m_logger->LogAbility(a.sac_source_id, bf_name(a.sac_source_id), "create token"); }
         }
         else if (a.kind == Action::Kind::AttachAllEquipment)
         {
