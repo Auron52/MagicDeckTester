@@ -32,7 +32,7 @@ Scratch: `build/scratch/duel/wp18b/`. Briefs: `logs/duel/audit2/WP_BRIEF.md` + `
 - Duel-provider B.2 item 3 "Stompy decided pick -> contenders" not done (TutorCandidates is wp16's file area).
 
 ## Remaining, in order
-1. Build: running (see below). If it fails, fix compile errors (syntax check of the duel .cpp files also running).
+1. Build: DONE, EXIT 0 (mtg + mtg-test at build/wt/duel-wp18b/Release/, from af33350bc). Units not yet run.
 2. Units: `build/wt/duel-wp18b/Release/mtg-test -tc="WP18*,WP19d*"` then all `-tc="*uel*"`.
 3. Freeze binary: `cp build/wt/duel-wp18b/Release/mtg build/scratch/duel/wp18b/bin/mtg`.
 4. Identity: `build/scratch/duel/wp18b/ident_box.sh` (run_in_background; marker `wp18b/ident.DONE`), base = wp11/bin/mtg.
