@@ -36,6 +36,7 @@
 #include "ManaPayment.h"            // AvailableManaPool (echo "no gas" check; MTG_LACKEY_RANK=uncast)
 #include "GameWorkMeter.h"          // gamework::t_used (MTG_AA_ROUTE_STATS: the work a route walk runs)
 #include "TurnCensus.h"             // whole-game trial tag for Gods' bottoming-only Loam A/B
+#include "BoardIdentity.h"          // BoardHash: the Elves engine pay check's per-board memo
 
 int DecisionProvider::ProphetsMerfolkVictimWidth(
     const GameState&, const std::vector<Action>& actions,
@@ -79787,6 +79788,119 @@ int ElvesOrderPays(const GameState& s, const std::vector<Action>& acts, const st
     return tgen > 0 ? 0 : 1;
 }
 
+// ---- THE ENGINE PAY CHECK (MTG_ELVES_ENGINE_PAY, default ON; read only under MTG_ELVES_CAST_ORDER) --------------------
+// ElvesOrderPays above is a hand walk of this pool's mana, and it is WRONG in some lines: it says the USER's order pays
+// while the engine's real payment falls short (traced on Elves 2HG 9452001+50 -- Marwyn grown by an Elvish Clancaller
+// lord; 2HG +90 / 679 / 948 and std +1150 share the signature). The faithful judge is the engine itself: apply the line on a COPY of the board through
+// TurnSolver::ApplyPlan -- the same apply the rollout scores and the executor mirrors (the whole-turn prepay, the shared
+// payer TapForCost*, the Visionary pay-draw pins, the trailing activations, the Wirewood Lodge untap) -- with the cast
+// sequence forced to the candidate order, and count the steps the apply DROPS (PlayReportDrop: a cast it could not pay,
+// an activation it could not pay or whose {T} a cast's payment took).
+// This is an ORDERING judge only: the ladder (ArrangeCastOrder) still chooses among the orders of the USER's fallback
+// chain, one order per line; the search still branches over every plan, kick count, Wave X and pay-draw pin.
+// Cost: a trial only runs when the list order differs from the comparator's (otherwise there is nothing to choose),
+// memoised per (board, line, order); a trial never nests (inside one, every other arrangement -- a breakpoint
+// continuation's -- uses the hand walk).
+bool ElvesEnginePayOn()
+{
+    static const bool e = EnvOn("MTG_ELVES_ENGINE_PAY", true);
+    return heurarm::Flag(heurarm::ELVES_ENGINE_PAY, e);
+}
+
+namespace {
+// The one trial apply in flight on this thread: ArrangeCastOrder realises exactly t_elves_forced for the trial's own
+// line (matched by its action count and the index set it is asked to order).
+thread_local const std::vector<int>* t_elves_forced   = nullptr;
+thread_local std::size_t             t_elves_forced_n = 0;
+thread_local bool                    t_elves_in_trial = false;
+thread_local std::unordered_map<std::uint64_t, int> t_elves_short_memo;
+std::uint64_t ElvesActKey(const Action& a)
+{
+    std::uint64_t h = static_cast<std::uint64_t>(a.kind) + 1;
+    h = boardid::Mix(h, static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(&a.card_name.str())));
+    h = boardid::Mix(h, static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(&a.tutor_target.str())));
+    h = boardid::Mix(h, (static_cast<std::uint64_t>(static_cast<std::uint32_t>(a.kick_count)) << 32)
+                        ^ static_cast<std::uint32_t>(a.chosen_x));
+    h = boardid::Mix(h, (static_cast<std::uint64_t>(static_cast<std::uint32_t>(a.sac_source_id)) << 32)
+                        ^ static_cast<std::uint32_t>(a.ability_mode));
+    h = boardid::Mix(h, static_cast<std::uint64_t>(a.kicked ? 1 : 0) ^ (static_cast<std::uint64_t>(a.cost.ManaValue()) << 8));
+    return h;
+}
+bool ElvesSameIndexSet(const std::vector<int>& a, const std::vector<int>& b)
+{
+    if (a.size() != b.size()) { return false; }
+    for (int x : a) { if (std::find(b.begin(), b.end(), x) == b.end()) { return false; } }
+    return true;
+}
+}   // namespace
+
+int ElvesOrderShortfall(const GameState& s, const std::vector<Action>& acts, const std::vector<int>& order)
+{
+    // The trial line: the casts `order` places (in that order), every non-cast action (the line's trailing
+    // activations), and a hand cast `order` does not place while the hand still holds a copy for it (an enabler the
+    // apply casts AHEAD of the sequence: at an apply site it has already left the hand, at an enumeration site it
+    // has not and the trial casts it first, as the apply will).
+    std::vector<int> keep;
+    keep.reserve(acts.size());
+    std::vector<std::pair<const std::string*, int>> left;   // hand copies not yet claimed by a cast of the line
+    for (const Card& c : s.ActivePlayer().hand)
+    {
+        if (c.m_is_staged) { continue; }
+        const std::string* n = &c.m_name.str();
+        auto it = std::find_if(left.begin(), left.end(), [&](const auto& e) { return e.first == n; });
+        if (it == left.end()) { left.emplace_back(n, 1); } else { ++it->second; }
+    }
+    auto claim = [&](const Action& a) -> bool
+    {
+        auto it = std::find_if(left.begin(), left.end(),
+                               [&](const auto& e) { return e.first == &a.card_name.str(); });
+        if (it == left.end() || it->second <= 0) { return false; }
+        --it->second;
+        return true;
+    };
+    for (int i : order) { (void)claim(acts[static_cast<std::size_t>(i)]); }
+    for (std::size_t i = 0; i < acts.size(); ++i)
+    {
+        const bool placed = std::find(order.begin(), order.end(), static_cast<int>(i)) != order.end();
+        const bool cast = acts[i].kind == Action::Kind::CastFromHand;
+        if (placed || !cast || claim(acts[i])) { keep.push_back(static_cast<int>(i)); }
+    }
+    std::uint64_t key = boardid::BoardHash(s);
+    key = boardid::Mix(key, s.game_seed);
+    key = boardid::Mix(key, static_cast<std::uint64_t>(s.phase));
+    for (const Permanent& p : s.battlefield) { key = boardid::Mix(key, p.entered_this_turn ? 3u : 5u); }
+    for (int i : keep) { key = boardid::Mix(key, ElvesActKey(acts[static_cast<std::size_t>(i)])); }
+    key = boardid::Mix(key, 0x5EEDull);
+    for (int i : order) { key = boardid::Mix(key, static_cast<std::uint64_t>(i) + 1); }
+    if (auto it = t_elves_short_memo.find(key); it != t_elves_short_memo.end()) { return it->second; }
+
+    TurnSolver::Plan plan;
+    plan.land_decided = true;   // the board as it stands: the line's land (if any) is already down
+    std::vector<int> forced;
+    for (int i : keep) { plan.actions.push_back(acts[static_cast<std::size_t>(i)]); }
+    for (int i : order)
+    {
+        const auto at = std::find(keep.begin(), keep.end(), i);
+        forced.push_back(static_cast<int>(at - keep.begin()));
+    }
+    GameState copy = s;
+    std::vector<std::string> drops;
+    {
+        RevealLogPause quiet;
+        PlayDropSinkScope sink(&drops, nullptr);
+        const std::vector<int>* const prev_forced = t_elves_forced;
+        const std::size_t prev_n = t_elves_forced_n;
+        const bool prev_in = t_elves_in_trial;
+        t_elves_forced = &forced; t_elves_forced_n = plan.actions.size(); t_elves_in_trial = true;
+        TurnSolver::ApplyPlan(copy, plan, /*is_pre_combat=*/s.phase != Phase::PostCombatMain);
+        t_elves_forced = prev_forced; t_elves_forced_n = prev_n; t_elves_in_trial = prev_in;
+    }
+    const int shortfall = static_cast<int>(drops.size());
+    if (t_elves_short_memo.size() > (1u << 15)) { t_elves_short_memo.clear(); }
+    t_elves_short_memo.emplace(key, shortfall);
+    return shortfall;
+}
+
 // THE USER-REVIEWED LIST (2026-12-06), one item per line. E = decks/Elves, W = Wellwisher Elves.
 const std::vector<ElvesBaseProvider::ElvesOrderItem>& ElvesBaseProvider::ElvesExplicitOrder()
 {
@@ -79847,6 +79961,9 @@ void ElvesBaseProvider::ArrangeCastOrder(const GameState& s, const std::vector<A
 {
     SelesnyaLifegainProvider::ArrangeCastOrder(s, actions, order);
     if (!ElvesCastOrderOn() || order.size() < 2) { return; }
+    // An engine pay-check trial's own line: realise exactly the candidate order being judged.
+    if (t_elves_forced != nullptr && actions.size() == t_elves_forced_n && ElvesSameIndexSet(order, *t_elves_forced))
+    { order = *t_elves_forced; return; }
     // MTG_ELVES_ORDER_TURNS=a-b (DIAGNOSTIC ONLY, never in play): the order applies only on turns a..b -- bisects
     // which turn's arrangement a slower game turns on.
     static const std::pair<int, int> s_turns = []
@@ -79895,6 +80012,7 @@ void ElvesBaseProvider::ArrangeCastOrder(const GameState& s, const std::vector<A
         out.insert(out.end(), post.begin(), post.end());
     };
     assemble(mem, ideal);
+    int s0 = -1;   // the comparator order's engine shortfall (engine mode; -1 = not tried)
     static const bool s_probe = EnvOn("MTG_ELVES_ORDER_PROBE");   // DIAGNOSTIC: which rung each arrangement took
     auto take = [&](const std::vector<int>& o, const char* rung)
     {
@@ -79907,14 +80025,17 @@ void ElvesBaseProvider::ArrangeCastOrder(const GameState& s, const std::vector<A
                 if (p.controller_index != s.active_player_index) { continue; }
                 board += p.card.m_name.str() + (p.tapped ? "*" : "") + (p.entered_this_turn ? "^" : "") + "|";
             }
-            std::fprintf(stderr, "[elves-order] turn=%d n=%d rung=%s float=%d casts=%s board=%s\n", s.turn_number,
-                         static_cast<int>(o.size()), rung, s.floating_mana.Total(), names.c_str(), board.c_str());
+            std::fprintf(stderr, "[elves-order] turn=%d n=%d rung=%s s0=%d float=%d casts=%s board=%s\n",
+                         s.turn_number, static_cast<int>(o.size()), rung, s0, s.floating_mana.Total(), names.c_str(),
+                         board.c_str());
         }
         order = o;
     };
-    // Nothing to fall back to (no haste rung, no Marwyn rung, the comparator's order IS the list order): no walk.
-    if (!haste && first_if_paid < 0 && ideal == order) { take(ideal, "ideal (no rung differs)"); return; }
-    if (ElvesOrderPays(s, actions, ideal) != 0) { take(ideal, "ideal"); return; }
+    // THE CANDIDATES, in ladder order: 1. the list order; 2. the haste rungs; 3. Marwyn one position later at a time;
+    // 4. the comparator's order.
+    std::vector<std::vector<int>> cand;
+    std::vector<const char*> rung;
+    cand.push_back(ideal); rung.push_back("ideal");
     // 2. The haste exception: the k cheapest scaled mana dorks right after lines 0-1 (Marwyn, the Crossroads).
     std::vector<std::vector<int>> hasted;
     if (haste)
@@ -79935,7 +80056,7 @@ void ElvesBaseProvider::ArrangeCastOrder(const GameState& s, const std::vector<A
             for (std::size_t p = lead; p < mem.size(); ++p)
             { if (std::find(dorks.begin(), dk, mem[p]) == dk) { m.push_back(mem[p]); } }
             assemble(m, trial);
-            if (ElvesOrderPays(s, actions, trial) == 1) { take(trial, "haste"); return; }
+            cand.push_back(trial); rung.push_back("haste");
             hasted.push_back(std::move(m));
         }
     }
@@ -79953,10 +80074,42 @@ void ElvesBaseProvider::ArrangeCastOrder(const GameState& s, const std::vector<A
             {
                 std::swap(m[p], m[p + 1]);
                 assemble(m, trial);
-                if (ElvesOrderPays(s, actions, trial) == 1) { take(trial, "marwyn-later"); return; }
+                cand.push_back(trial); rung.push_back("marwyn-later");
             }
         }
     }
+    // THE JUDGE.
+    // ENGINE (MTG_ELVES_ENGINE_PAY, the default; never inside a trial): each candidate is realised on a copy by the
+    // engine's own apply (ElvesOrderShortfall = the steps it drops). The first candidate that drops NOTHING is taken
+    // ("ideal, else earliest payable"); when none pays in full, the first with the FEWEST drops, the comparator's
+    // order last -- so the list order stands unless an order the USER's fallback chain allows realises more of the
+    // line, and the comparator's order is taken only where it realises strictly more than every rung. Nothing to
+    // choose (no rung, the comparator's order IS the list order): no trial.
+    // =0 -> the hand walk (ElvesOrderPays), byte-identical to the previous build.
+    const bool engine = ElvesEnginePayOn() && !t_elves_in_trial;
+    if (engine)
+    {
+        if (order != ideal) { cand.push_back(order); rung.push_back("comparator"); }
+        if (cand.size() == 1) { take(ideal, "ideal (no rung differs)"); return; }
+        std::size_t best = 0;
+        int best_short = -1;
+        for (std::size_t c = 0; c < cand.size(); ++c)
+        {
+            const int sh = ElvesOrderShortfall(s, actions, cand[c]);
+            if (c + 1 == cand.size() && rung[c][0] == 'c') { s0 = sh; }
+            if (best_short < 0 || sh < best_short) { best = c; best_short = sh; }
+            if (sh == 0) { break; }
+        }
+        static thread_local std::string label;
+        label = std::string(rung[best]) + " (engine, short=" + std::to_string(best_short) + ")";
+        take(cand[best], label.c_str());
+        return;
+    }
+    // Nothing to fall back to (no haste rung, no Marwyn rung, the comparator's order IS the list order): no walk.
+    if (!haste && first_if_paid < 0 && ideal == order) { take(ideal, "ideal (no rung differs)"); return; }
+    if (ElvesOrderPays(s, actions, ideal) != 0) { take(ideal, "ideal"); return; }
+    for (std::size_t c = 1; c < cand.size(); ++c)
+    { if (ElvesOrderPays(s, actions, cand[c]) == 1) { take(cand[c], rung[c]); return; } }
     // 4. The comparator's order; 5. nothing the walk can PROVE pays -> the comparator's order as well (DIAG lever
     // MTG_ELVES_NONEPAY_IDEAL=1 -> the list order, the first build's rule).
     if (order != ideal && ElvesOrderPays(s, actions, order) == 1) { take(order, "comparator"); return; }
