@@ -44,8 +44,8 @@ were **1607 consistent**, and standalone Release smoke passed **275/275**
 plus **703/703** scenarios with no changed configs. Its batch wall was
 **5m34s**, tier wall **5m50s**. Log:
 `build/scratch/wf-feat-double-suspend-queue-smoke.out`.
-The all-worktree reference scan is in progress; after it passes, rejoin
-the push queue (the long gate's hold ticket was reaped), then land.
+The all-worktree reference scan passed **329** checkouts. Rejoin the
+push queue (the long gate's hold ticket was reaped), then land.
 
 **Fresh Worldfire after Tutor/Song/Halberdier landing (2026-12-06):**
 Shared source `36626bf86` (`382335a05c46e2f404fe374ada7660088afb338f`)
