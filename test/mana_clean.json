@@ -21477,6 +21477,48 @@
      "seed": 30261000,
      "src": "c902cec0a7899d24398c8fb072bfdb84abced928",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 40,
+      "APPLY-DROP-ORDER": 9,
+      "CONTINUATION-DIFFERS": 3625,
+      "DOMINATED-LAND": 9487,
+      "DROP-COVERED": 8178,
+      "ORACLE-GAP": 2,
+      "PHANTOM": 144690
+     },
+     "commit": "847f977f93665e5dbf3c4467dd8fcdb85cdf7769",
+     "date": "2026-12-06T02:03:14Z",
+     "decisions": 57220,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 266000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 51,
+     "life_breakpoints": [],
+     "ms_off": 4495625,
+     "ms_on": 6097947,
+     "report": "logs/mana_clean/codex-worldfire-post-storage-oracle-20261206/report.md",
+     "run": "codex-worldfire-post-storage-oracle-20261206",
+     "seed": 30266000,
+     "src": "462d9c254ab2edf7b6ca8f48295a1e8fe58c9a1d",
+     "verdict": "issues"
     }
    ]
   },

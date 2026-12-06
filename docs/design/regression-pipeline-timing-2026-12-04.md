@@ -182,6 +182,22 @@ that filesystem activity. The scan passed **347** checkouts in **14m55s**
 from log creation to last write. Logs:
 `build/scratch/wf-halberdier-queue-head-{release-build,smoke,reference-scan}.out`.
 
+## Storage oracle landing, 2026-12-06
+
+The source-matched PGO pooled `--both` gate completed **723 jobs /
+200,592 games** in **20m16s** game batch wall and **21m38s** tier wall.
+Smoke passed **275/275**, scenarios **700/700**, strict viewer replay
+**1,042/1,042** with no drift or gap, and full regression **448/448**
+with zero changed games. Its only unit build was `mtg-regression-test`
+(**32s**). The all-worktree reference scan ran concurrently and passed
+**348** checkouts in **20m32s** from log creation to last write. The
+queue-head target-limited Release build took **about 6s** with no C++
+recompile, then standalone Release smoke passed **275/275** in **7m19s**
+batch wall and **7m32s** tier wall. Logs:
+`build/scratch/wf-storage-batch-{both,reference-scan,queue-release-build,queue-smoke}.out`.
+The long reference scan and pooled gate shared the filesystem, so this
+is a simultaneous-work measurement rather than an isolated scan cost.
+
 ## Historical slow-machine comparison
 
 `CLAUDE.md` records a 2026-11-20 lease on the 12-thread, roughly 11 GiB

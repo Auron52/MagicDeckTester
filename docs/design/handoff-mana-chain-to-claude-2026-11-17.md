@@ -1,5 +1,17 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh post-storage-oracle Worldfire block (2026-12-06):**
+Landed source `847f977f9` (`462d9c254ab2edf7b6ca8f48295a1e8fe58c9a1d`)
+ran official PGO mana-clean games **266000–270999**. It found **51**
+issues: **40 APPLY-DROP**, **9 APPLY-DROP-ORDER**, **2 ORACLE-GAP**;
+zero caps or counted unmodeled flags. Shipped play with the oracle
+on/off was byte-identical. The two gaps are one signature at seed
+`30267534` T4, with two charged Mercadian Bazaars, Saprazzan Skerry,
+Ponder and Keldon Halberdier. Report:
+`logs/mana_clean/codex-worldfire-post-storage-oracle-20261206/report.md`;
+ledger: `test/mana_clean.json`. The next official block is
+**271000–275999**. Windows CI for this landing is run `47595719921`.
+
 **Fresh post-Halberdier Worldfire block (2026-12-06):**
 Landed source `2ff1adb18` (`c902cec0a7899d24398c8fb072bfdb84abced928`)
 ran the official PGO mana-clean games **261000–265999**. It found **447**
@@ -41,8 +53,8 @@ The queue-head Release target-limited build passed. Standalone Release
 smoke passed **275/275** with zero changed configs or play digests in
 **7m19s** batch wall (**7m32s** tier wall). Queue logs:
 `build/scratch/wf-storage-batch-queue-{release-build,smoke}.out`.
-The prior Halberdier Windows CI run `47588390615` passed. This
-candidate is ready to land at queue head.
+The prior Halberdier Windows CI run `47588390615` passed. The storage
+oracle candidate landed as **`847f977f9`** at 01:57 UTC 2026-12-06.
 
 **Worldfire Halberdier order candidate (2026-12-05):**
 Commit `df977a325` (source tree
