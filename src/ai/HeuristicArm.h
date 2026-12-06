@@ -1196,10 +1196,11 @@ enum Slot : int
     SL_NO_LAND_FOLD,          // MTG_SL_NO_LAND_FOLD  Storage Lands: the pre-main no-land plan family is folded while a land drop is open and a land is in hand (StorageLandsProvider::NoLandPlanDominated). SOUND dominance fold; default ON; =0 is the before arm
     WWELVES_DISCARD_DRAFT,    // MTG_WWELVES_DISCARD_DRAFT  Wellwisher Elves: the list's DRAFT cleanup-discard classification (WellwisherElvesProvider::DiscardThreatValue: Pelt Collector a rank-1 threat instead of a rank-0 plain body). DEFAULT ON (the draft, pending the USER); =0 -> decks/Elves' inherited reading (the 5i A/B arm)
     WWELVES_WELLWISHER_FOLD,  // MTG_WWELVES_WELLWISHER_FOLD  Wellwisher Elves: Wellwisher's "{T}: gain 1 life per Elf" is never offered to the autonomous search / rollout / d0 runner (WellwisherElvesProvider::CollectedActionAllowed). A SOUND dominance fold for this pool -- nothing in the list reads our life, so the tap only forfeits the attack. Human play keeps it. Default ON; =0 restores it
-    ELVES_SINK_LAST,          // MTG_ELVES_SINK_LAST  Elves cast ORDER (5e proposal, Wellwisher Elves 2026-12-06; BOTH Elves decks, ElvesBaseProvider::CastOrderActionRank): a KICKED multikicker / squad cast (Joraga Warcaller / Galadhrim Brigade with K > 0, the scaling sink) ranks 11 -- after every fixed-cost creature -- instead of sharing the dork-growth tier 9 with them, where plan (= hand) order put a sink drawn earlier ahead of the Elves that grow the Priest / Archdruid paying for it. Cast order is USER-owned: DEFAULT OFF pending the USER; =1 is the measured arm
     LODGE_DEAD_UNTAP_FOLD,    // MTG_LODGE_DEAD_UNTAP_FOLD  Wirewood Lodge (any UntapCreature source, EnumeratePlans): a subset holding the Lodge's "{G}, {T}: untap target Elf" is dropped when its hand casts (plus the untap's own {G}, when no other trailing activation can feed it) exceed the odometer's own mana upper bound WITHOUT that Lodge's mana -- the casts must then tap the Lodge, so the trailing untap can never fire and the plan is its no-untap twin, which is enumerated anyway. A SOUND identity fold (autonomous search only; human play keeps every offer). DEFAULT ON; =0 restores the dead variants
     LODGE_RETOKEN,            // MTG_LODGE_RETOKEN  Wirewood Lodge x Imperious Perfect (2026-12-06; USER: a line to SUPPORT): beside the Lodge's auto-target untap, one RETOKEN variant per tap-token Elf name that can fire again (UntapCreature with sac_victim_id = that Elf: untap it, then it makes its token; runs last in the trailing pass). A COMPLETENESS route, not a lever: DEFAULT ON; =0 emits no variant (the pre-fix engine) for the A/B and the fixtures' pre-fix check
     ELVES_CAST_ORDER,         // MTG_ELVES_CAST_ORDER  the Elves cast ORDER (USER 2026-12-06: "cheap elves should go first typically ... even in that case you want to play cheapest first if you can"; BOTH Elves decks, ElvesBaseProvider::ArrangeCastOrder): Concordant Crossroads and an Elf-cast watcher (Leaf-Crowned Visionary) first, then every creature cast CHEAPEST FIRST by the cast's own cost (a kicked sink at its kicked cost); a card the deck's explicit list (ElvesExplicitOrder) names takes the list's rank. A payable-order LADDER keeps the line castable: with haste live (Crossroads on the battlefield or cast first) the k cheapest scaled mana dorks move ahead of the other creatures when cheapest-first cannot pay (ElvesOrderPays) and that order can; then the watcher un-hoisted; then the comparator order. Replaces the retired MTG_WWELVES_FEEDER_CHEAP_FIRST (feeders only, Wellwisher only). =0 -> the comparator order (generic tiers, plan order)
+    HASTE_DORK_X_POTENTIAL,   // MTG_HASTE_DORK_X_POTENTIAL  {X} sizing credits a same-plan HASTED mana creature (Concordant Crossroads; TurnSolver HastedHandDorkXPotential): its tap at the turn's largest count. A COMPLETENESS fix (Elves std 9431001+60 T3: Genesis Wave X=3 unfindable at the turn's start). DEFAULT ON; =0 -> the board's dorks only (attribution)
+    ELVES_ORDER_VIS_FIRST,    // MTG_ELVES_ORDER_VIS_FIRST  MEASUREMENT VARIANT of the USER's Elves list (a PROPOSAL, not adopted): Leaf-Crowned Visionary at rank 15 (right after Concordant Crossroads, before the 1-mana Elves) instead of line 6. DEFAULT OFF
     COUNT
 };
 
@@ -2340,10 +2341,11 @@ inline const char* Name(int slot)
         "MTG_SL_NO_LAND_FOLD",
         "MTG_WWELVES_DISCARD_DRAFT",
         "MTG_WWELVES_WELLWISHER_FOLD",
-        "MTG_ELVES_SINK_LAST",
         "MTG_LODGE_DEAD_UNTAP_FOLD",
         "MTG_LODGE_RETOKEN",
         "MTG_ELVES_CAST_ORDER",
+        "MTG_HASTE_DORK_X_POTENTIAL",
+        "MTG_ELVES_ORDER_VIS_FIRST",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
