@@ -1,5 +1,28 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire scripted batch storage settlement candidate (2026-12-06):**
+Commit `abef9de4f` on `wip/wf-storage-post-20261206` adds an audit-only
+`MTG_ORACLE_STORAGE_BATCH_SETTLE` default-on lever. A Worldfire joint
+prepay with charged Bazaar can now offer the raw burst, settlement
+against the visible bill, and settlement with one more generic mana
+held for an open continuation. The engine's PlanExact prepay reaches
+the latter outcome at seed `30267534` T4; the oracle previously left
+one extra red floating or returned one too many counters. Exact
+Release A/B moves **2→0 ORACLE-GAP**, with zero misses or caps.
+Source-matched PGO+LTO tree
+`faac4630d605177363bce253a9a7d82ac1bf6ea3` passed fitted games
+**266000–270999**: **51→49** counted records, removing only the two
+target ORACLE-GAP keys, adding none, preserving all **40 APPLY-DROP**
+and **9 APPLY-DROP-ORDER** keys, zero caps/unmodeled, and byte-identical
+shipped play. Holdout **261000–265999** stayed at **54** misses and zero
+gaps with exact counted keys unchanged and play identity true. Second
+holdout **256000–260999** stayed at **58** misses and two existing
+`30258465` gaps with exact counted keys unchanged and play identity
+true. Reports:
+`logs/mana_oracle/codex-wf-batch-variants-{fit-off,fit-on,holdout1-on,holdout2-on}-20261206/report.md`.
+The pooled smoke/full-regression gate is next; the candidate is not
+yet landed.
+
 **Fresh post-storage-oracle Worldfire block (2026-12-06):**
 Landed source `847f977f9` (`462d9c254ab2edf7b6ca8f48295a1e8fe58c9a1d`)
 ran official PGO mana-clean games **266000–270999**. It found **51**
