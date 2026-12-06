@@ -170,9 +170,10 @@ TEST_CASE("Duel channel: the engine's own exile and bounce of a projection cross
     CHECK(ReturnPermanentToOwnersHand(a, Find(a, duel::kProjBase + 2), std::string()));
     CHECK(FadeExilePermanent(a, 0, 0, "Parallax Wave", duel::kProjBase + 1001, /*linked=*/false));
     const std::vector<duel::Msg> m = duel::Diff(a, g, duel::Channel::Full);
-    CHECK(Count(m, duel::MsgKind::Exile) == 1);
+    // WP3 (R2-17): the exiled token ceases to exist, but it crosses as the EXILE it was (it did not die).
+    CHECK(Count(m, duel::MsgKind::Exile) == 2);
     CHECK(Count(m, duel::MsgKind::Bounce) == 1);
-    CHECK(Count(m, duel::MsgKind::Destroy) == 1);   // the token ceases to exist: a destroy is how it crosses
+    CHECK(Count(m, duel::MsgKind::Destroy) == 0);
 }
 
 TEST_CASE("Duel channel: the damage-only channel carries life loss and nothing else")

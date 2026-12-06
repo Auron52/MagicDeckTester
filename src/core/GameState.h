@@ -752,6 +752,26 @@ struct GameState
     std::uint8_t             duel_until_mv_runs           = 0;   // runs resolved against the projection
     std::uint8_t             duel_until_mv_threshold      = 0;   // their N (one card carries the param: Tasha, 20)
     std::uint16_t            duel_until_mv_cards          = 0;   // projection cards those runs exiled
+    // DUEL LEAVE CAUSES (R2-17, WP3; docs/design/duel-audit-round2.md G10 part 1). HOW a duel projection (number >=
+    // kDuelProjectionBase) left this state's battlefield, when the zone it landed in cannot say: a SACRIFICE and a
+    // toughness-SBA death (CR 704.5f) both put the card into the graveyard exactly as a destroy does, and an exiled or
+    // bounced TOKEN ceases to exist (CR 111.7) and is found in no zone. The duel Diff reads it so the owner replays a
+    // sacrifice as a sacrifice and an SBA death as a put-into-graveyard (neither can be stopped by indestructible or
+    // umbra armor), and an exiled token as an exile (no dies trigger). Unrecorded departures keep the old reading
+    // (graveyard or missing = destroy). Written only for projection numbers (NoteDuelLeave), so EMPTY in every
+    // goldfish and control game; cleared by the duel Project at the start of each turn. Not folded into dominance:
+    // history the duel driver reads, never the search.
+    enum class DuelLeave : std::uint8_t { Sacrifice = 1, Sba = 2, Exile = 3, Bounce = 4 };
+    std::vector<std::pair<int, DuelLeave>> duel_leaves;
+    void NoteDuelLeave(int number, DuelLeave why)
+    { if (number >= kDuelProjectionBase) { duel_leaves.emplace_back(number, why); } }
+    // The latest recorded cause for `number` (0 = none recorded).
+    int DuelLeaveOf(int number) const
+    {
+        for (std::size_t i = duel_leaves.size(); i-- > 0; )
+        { if (duel_leaves[i].first == number) { return static_cast<int>(duel_leaves[i].second); } }
+        return 0;
+    }
     // Extra turns are taken in reverse creation order (CR 500.7). Zero names our player;
     // one names the passive opponent. Keep the old own-turn count for the existing search
     // gates and for scenario states that install pending_extra_turns directly.

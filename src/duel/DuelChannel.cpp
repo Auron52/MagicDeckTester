@@ -72,6 +72,8 @@ const char* MsgKindName(MsgKind k)
     case MsgKind::ExileTop: return "exile-top";
     case MsgKind::ExileUntilMv: return "exile-until-mv";
     case MsgKind::ExileName: return "exile-name";
+    case MsgKind::Sacrifice: return "sacrifice";
+    case MsgKind::Dies:    return "dies";
     }
     return "?";
 }
@@ -223,6 +225,7 @@ Given Project(GameState& s, const PublicView& v)
     s.players[1].library = Library{};
     s.opponent_decked = false;
     s.duel_until_mv_runs = 0;
+    s.duel_leaves.clear();   // R2-17: this turn's leave causes start empty
     s.duel_until_mv_threshold = 0;
     s.duel_until_mv_cards = 0;
     if (v.has_library)
@@ -334,11 +337,24 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
             out.push_back(std::move(m));
             return;
         }
-        if (InZone(opp.graveyard, num)) { out.push_back(Msg{ MsgKind::Destroy, own, 0, "" }); return; }
+        // R2-17: how it left, where the zone cannot say (GameState::duel_leaves). A graveyard card reads only a
+        // sacrifice / SBA record (a stale exile or bounce record belongs to an earlier departure of the same number);
+        // a card in no zone -- a token that ceased to exist -- reads any record.
+        const int why = s.DuelLeaveOf(num);
+        const bool in_gy = InZone(opp.graveyard, num);
+        if (why == static_cast<int>(GameState::DuelLeave::Sacrifice))
+        { out.push_back(Msg{ MsgKind::Sacrifice, own, 0, "" }); return; }
+        if (why == static_cast<int>(GameState::DuelLeave::Sba))
+        { out.push_back(Msg{ MsgKind::Dies, own, 0, "" }); return; }
+        if (in_gy) { out.push_back(Msg{ MsgKind::Destroy, own, 0, "" }); return; }
         // A token ceases to exist; a card put into a library is not carried yet (exiled instead, noted).
         bool lib = false;
         for (std::size_t i = 0; i < opp.library.size(); ++i) { if (opp.library.RawAt(i).m_number == num) { lib = true; } }
         if (lib && notes) { notes->push_back("approximated: a card put into its owner's library is exiled"); }
+        if (!lib && why == static_cast<int>(GameState::DuelLeave::Exile))
+        { out.push_back(Msg{ MsgKind::Exile, own, 0, "" }); return; }
+        if (!lib && why == static_cast<int>(GameState::DuelLeave::Bounce))
+        { out.push_back(Msg{ MsgKind::Bounce, own, 0, "" }); return; }
         out.push_back(Msg{ lib ? MsgKind::Exile : MsgKind::Destroy, own, 0, "" });
     };
     for (const auto& [num, was_tapped] : g.perms)
@@ -485,13 +501,16 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
             break;
         }
         case MsgKind::Destroy: case MsgKind::Exile: case MsgKind::Bounce: case MsgKind::Tap:
+        case MsgKind::Sacrifice: case MsgKind::Dies:
         {
             const int bi = FindBf(s, m.number);
             if (bi >= 0) { name = s.battlefield[static_cast<std::size_t>(bi)].card.m_name.str(); }
-            const ctrlinject::OwnerOp op = m.kind == MsgKind::Destroy ? ctrlinject::OwnerOp::Destroy
-                                         : m.kind == MsgKind::Exile   ? ctrlinject::OwnerOp::Exile
-                                         : m.kind == MsgKind::Bounce  ? ctrlinject::OwnerOp::Bounce
-                                                                      : ctrlinject::OwnerOp::Tap;
+            const ctrlinject::OwnerOp op = m.kind == MsgKind::Destroy   ? ctrlinject::OwnerOp::Destroy
+                                         : m.kind == MsgKind::Exile     ? ctrlinject::OwnerOp::Exile
+                                         : m.kind == MsgKind::Bounce    ? ctrlinject::OwnerOp::Bounce
+                                         : m.kind == MsgKind::Sacrifice ? ctrlinject::OwnerOp::Sacrifice
+                                         : m.kind == MsgKind::Dies      ? ctrlinject::OwnerOp::Dies
+                                                                        : ctrlinject::OwnerOp::Tap;
             applied = ctrlinject::ApplyOwnerOp(s, op, { m.number });
             if (applied > 0 && m.kind == MsgKind::Exile && m.link != 0) { LinkOwnerExile(s, m.number, m.link); }
             break;
