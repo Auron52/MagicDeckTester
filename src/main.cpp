@@ -745,7 +745,6 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
             {
                 tag = a.card_name;
                 if (a.cast_from_top) { tag += " (from library top)"; }
-                tag += TurnSolver::RepeatKickSummaryTag(a);   // Joraga Warcaller / Galadhrim Brigade: the kick count
                 // An {X} spell's X is the whole difference between its variants (claude-play sweep
                 // gi5: every Rolling Earthquake X read "Rolling Earthquake"). X=0 is a real line
                 // (the Spellshock trigger), so it prints too. A tutor-put cast prints its X beside
@@ -1571,8 +1570,16 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
         // Evoke variant (Reveillark): same lesson -- the evoke and hard casts share a name.
         if (a.evoke) { tag += " (evoke)"; }
         // Kicked and unkicked casts of one card read identically otherwise (Tourach, Black Drain sweep).
+        // ONE kick tag per cast, whatever its kind: a repeat kicker (multikicker -- Joraga Warcaller; squad --
+        // Galadhrim Brigade) names its count via RepeatKickSummaryTag, which covers hand AND graveyard casts;
+        // a plain kicker prints the generic text. (Wellwisher Elves sweep: the per-case call in
+        // CastFromHand plus this block printed "Joraga Warcaller (kicked x15) (kicked x15)".)
         if (a.kicked)
-        { tag += a.kick_count > 1 ? " (kicked x" + std::to_string(a.kick_count) + ")" : std::string(" (kicked)"); }
+        {
+            const std::string repeat_tag = TurnSolver::RepeatKickSummaryTag(a);
+            if (!repeat_tag.empty()) { tag += repeat_tag; }
+            else { tag += a.kick_count > 1 ? " (kicked x" + std::to_string(a.kick_count) + ")" : std::string(" (kicked)"); }
+        }
         // EMERGE (Decimator): one variant per victim, each a different bill -- name the victim.
         if (a.emerge) { tag += " (emerge, sacrificing " + EnchantTargetName(s, a.soulfire_own_targets) + ")"; }
         // MORPH (CR 702.37): the face-down cast ({3}, a nameless 2/2) shares the hard cast's name.
