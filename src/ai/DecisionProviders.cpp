@@ -39169,6 +39169,7 @@ std::vector<int> DragonsProvider::CleanupDiscardCandidates(
 //   BLANK    Pyroclasm. The goldfish opponent never blocks and no card here watches a creature die,
 //            so it can only hurt us (two in one turn kill our own 1/3 Daredevil). First shed. This
 //            verdict rests on the OPPONENT MODEL, not the card: a blocking opponent must revisit it.
+//            (Revisited for the duel: GiantsDuel's SweeperLive moves it to S6 vs small creatures, R2-62.)
 //
 // DISTANCE TO CASTABLE orders the Giants -- EV = castability x value, value = 7 x 0.85^(position in
 // the USER's order). The castability is the shared model (discard_dist, docs/design/discard-distance-
@@ -43757,6 +43758,10 @@ std::vector<int> GiantsProvider::CleanupDiscardCandidates(
         return false;
     };
     bool hand_land = false;
+    // DUEL (R2-62, USER ruling 5: "Not if the opponent has small creatures."): against an opponent whose small
+    // creatures the sweeper kills, it is no longer a BLANK; it ranks with the unrecognised cards (S6: after every
+    // surplus, before the keep ladder). Goldfish: SweeperLive is false, byte-identical.
+    const Cls sweeper_cls = SweeperLive(s) ? C_REST : C_BLANK;
     for (int i = 0; i < n; ++i)
     {
         const Card& hc = ap.hand[static_cast<std::size_t>(i)];
@@ -43769,7 +43774,7 @@ std::vector<int> GiantsProvider::CleanupDiscardCandidates(
         const CardParams& p = d->params;
         // Order matters: the reducer test precedes the creature test (a Daredevil is a creature).
         if (p.damage_all_creatures > 0
-            || !p.damage_all_creatures_x_per_subtype.empty())   { c = C_BLANK; }   // + Gates Ablaze
+            || !p.damage_all_creatures_x_per_subtype.empty())   { c = sweeper_cls; }   // + Gates Ablaze
         else if (IsSubtypeCostReducer(*d))     { c = C_RED; }
         else if (p.mana_rock)                  { c = C_ROCK; }
         else if (p.equip_grants_haste)         { c = C_HASTE; }
@@ -45268,6 +45273,8 @@ StompyProvider::TutorCandidates(const GameState& s, int controller, const CardPa
         // "probably incorrect in all situations (in this goldfish scenario)" -- vs a real
         // opponent (Phase 2) his lifegain body and opposing-permanent Terastodon modes are real
         // options and this ordering must be re-judged, not inherited.
+        // (Re-judged for the duel by USER ruling 7, 2026-12-06: StompyDuel's TutorOffersRefillBody
+        // admits Vaultborn vs exile-removal opponents, R2-63.)
         static const bool s_no_doctrine = EnvOn("MTG_STOMPY_NO_DOCTRINE", true);
         const bool no_doctrine = s_no_doctrine && is_no;
         // USER refinement 2026-08-26: "The only case for Hornet Queen would be something like
@@ -45431,6 +45438,20 @@ StompyProvider::TutorCandidates(const GameState& s, int controller, const CardPa
                 // three threats plus the scaled dorks; starving already put a dork in front.
                 for (std::size_t k = 0; k < threats.size() && k < 3; ++k)
                 { out.push_back(threats[k]); }
+                // DUEL (R2-63, USER ruling 7): against a removal-heavy, exiling opponent the card-refilling big
+                // body (Vaultborn Tyrant: draws on each power-4+ entry, itself included) is a contender too, after
+                // the immediate threats. Only here, with no lethal computable: a robust kill keeps its collapse
+                // ("Otherwise you probably want the immediate threat"). Goldfish: the hook is false.
+                if (TutorOffersRefillBody())
+                {
+                    for (const std::string& c : cands)
+                    {
+                        const CardDefinition* d = CardDatabase::Instance().Lookup(c);
+                        if (d == nullptr || !d->card.IsCreature() || d->params.own_creature_enters_draw <= 0
+                            || d->card.m_power.value_or(0) < 6) { continue; }
+                        if (std::find(out.begin(), out.end(), c) == out.end()) { out.push_back(c); }
+                    }
+                }
                 // Doctrine: a Natural Order never fetches a scaled dork ("zero cases where you
                 // want a small elf" -- the sacrifice trades a body for it, unlike Worldly Tutor).
                 if (!no_doctrine)
