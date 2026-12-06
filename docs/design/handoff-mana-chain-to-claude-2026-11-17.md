@@ -1,5 +1,18 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Storage discipline after the 2026-12-06 Worldfire landing:**
+After all fits and adjacent holdouts finished, 48 older generated
+`logs/mana_oracle/codex-wf-*/flags.jsonl` files were losslessly gzip
+archived with `gzip -1 -n` and verified with `gzip -t`. Their
+`report.md` files remain in place; the latest tutor-before-Overmaster
+fit and two holdouts retain plain flag files for the next comparison.
+This reclaimed **3.70 GB** (3,895,202,585 → 191,299,149 bytes),
+reducing this worktree's `logs/mana_oracle` from **3.9 GB to 415 MB**.
+Decompress an older `flags.jsonl.gz` with `gzip -dc` when a historical
+per-key comparison needs it. Repeat this after future fits and holdouts
+to keep generated host-mount logs bounded. The build volume remains
+about **323 GiB free**; host free space rose to about **406 GiB**.
+
 **Worldfire tutor before Overmaster candidate (2026-12-06):**
 Local source commit `914f88d71` adds default-on
 `MTG_WF_TUTOR_OVERMASTER_BLOOM_BLUE` (`=0` restores the old payment).
@@ -33,8 +46,10 @@ passed without compiling `mtg-test`; the exact Worldfire seed remained
 **0 MISS / 0 gap** on the merged binary. Standalone merged-tip Release
 smoke passed **279/279** jobs and **709/709** scenarios with zero
 changed configs. Its game batch took **7m41s**, tier wall **7m56s**.
-Log: `build/scratch/wf-tutor-overmaster-queue-smoke.out`. Queue landing
-remains.
+Log: `build/scratch/wf-tutor-overmaster-queue-smoke.out`. The validated
+batch landed on the shared branch as `905bab2e1`. The next official
+Worldfire block is **326000–330999**. Its source-matched PGO rebuild
+is needed after the incoming Wellwisher Elves source changes.
 
 **Fresh Worldfire after Halberdier Bazaar-blue landing (2026-12-06):**
 Shared source `d5bf0a928` (`adbaf3a5b8842d66eb3ac4fcfeb7b7b4a9c999c9`)
