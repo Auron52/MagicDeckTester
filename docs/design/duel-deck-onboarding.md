@@ -295,8 +295,10 @@ X1, X2, X4 and X11 are small and deck-independent; landing them before batch 1 t
    reach, (c) an answer to the lock (enchantment removal, tuck, bounce, Worldfire), (d) a combo that ignores the board,
    (e) protection that blanks EE's targeted answers.
 4. **Apparatus present** (keep table + value leaf, B10): decks without them go later.
-5. **Recency of USER work** (the decks most recently analysed: Zombies, Blood Sun, Beasts, Creature Burn, Sea Creatures,
-   Red Elementals, Boars, Martyr Lifegain) breaks ties: their rulings are fresh, and the USER can judge their duel play.
+5. **Recency of USER work** breaks ties: their rulings are fresh, and the USER can judge their duel play. Last commit
+   touching `decks/<Deck>/` on this branch, newest first: Zombies 11-27, Worldfire and Elves 11-26, Creature Burn and
+   1 Drop Burn 11-25, Hinata and Beasts 11-23, Blood Sun 11-22, Red Elementals, Boars, Sea Creatures and Merfolk Turns
+   11-20, Maze's End and Stuffy Doll 11-18 (`git log -1 -- decks/<Deck>`).
 6. **Shared engine items gate the L decks:** each L deck sits in the batch after the X-item it needs.
 
 ### 4.2 Batches (about 3 decks each)
