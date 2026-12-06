@@ -7401,8 +7401,6 @@ inline bool PermanentHasShroud(const Permanent& p, const GameState& state)
 inline bool OpposingUntargetable(const GameState& state, const Permanent& q, int controller)
 {
     if (q.controller_index == controller) { return false; }
-    return q.HasKeyword(Keyword::Hexproof) || PermanentHasShroud(q, state);
-}
     return q.HasKeyword(Keyword::Hexproof) || q.card.HasKeyword(Keyword::Hexproof) || PermanentHasShroud(q, state);
 }
 
