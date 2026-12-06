@@ -30267,6 +30267,18 @@ bool MerfolkProvider::OffersSpellBounceTarget(const GameState& s, const CardDefi
     return DecisionUnpruned() || full_spell_targets;
 }
 
+std::vector<int> DecisionProvider::KickedIslandizeTargets(const GameState& s, int controller) const
+{
+    std::vector<int> out;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (!p.card.IsLand() || LandHasShroud(p, s) || OpposingUntargetable(s, p, controller)) { continue; }
+        out.push_back(p.card.m_number);
+    }
+    if (out.empty()) { out.push_back(0); }
+    return out;
+}
+
 std::vector<int> MerfolkProvider::KickedIslandizeTargets(const GameState& s, int controller) const
 {
     static const bool full_targets = EnvOn("MTG_MERFOLK_TIDE_KICK"); // DEFAULT OFF; =1 restores all legal targets
@@ -30281,6 +30293,8 @@ std::vector<int> MerfolkProvider::KickedIslandizeTargets(const GameState& s, int
     {
         if (p.controller_index != opponent || !p.card.IsLand()) { continue; }
         if (LandHasSubtypeNow(s, p, "Island")) { return {}; }
+        // A legal target only: a Grove-shrouded Enchanted Evening land is not one (WP1 / R2-1).
+        if (LandHasShroud(p, s) || OpposingUntargetable(s, p, controller)) { continue; }
         if (first_opponent_land == 0) { first_opponent_land = p.card.m_number; }
     }
     return first_opponent_land == 0 ? std::vector<int>{}
@@ -41068,8 +41082,11 @@ bool CycloneProvider::FreeCastTakeDominated(const GameState& s, int controller, 
                               hit.params.cast_trigger_destroy_target_permanents);
     if (need > 0)
     {
+        // Opposing permanents the mandatory trigger can TARGET (hexproof / shroud excluded, WP1 / R2-3): behind
+        // Sterling Grove + Enchanted Evening the trigger must land on our own permanents instead.
         int opp = 0;
-        for (const Permanent& p : s.battlefield) { if (p.controller_index != controller) { ++opp; } }
+        for (const Permanent& p : s.battlefield)
+        { if (p.controller_index != controller && !OpposingUntargetable(s, p, controller)) { ++opp; } }
         if (opp < need) { return false; }
     }
     return true;
@@ -41083,7 +41100,8 @@ bool CycloneProvider::TakeFreeCast(const GameState& s, int controller, const Car
     if (need > 0)
     {
         int opp = 0;
-        for (const Permanent& p : s.battlefield) { if (p.controller_index != controller) { ++opp; } }
+        for (const Permanent& p : s.battlefield)
+        { if (p.controller_index != controller && !OpposingUntargetable(s, p, controller)) { ++opp; } }
         if (opp < need) { return false; }   // the trigger would be forced onto our own permanents
     }
     return true;

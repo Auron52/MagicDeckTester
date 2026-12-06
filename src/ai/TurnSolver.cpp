@@ -17700,7 +17700,8 @@ static bool HasLegalCreatureTarget(const GameState& state)
     const Player& opp = state.Opponent();
     for (const Permanent& p : state.battlefield)
     {
-        if (p.controller_index != state.active_player_index && p.card.IsCreature()) { return true; }
+        if (p.controller_index != state.active_player_index && p.card.IsCreature()
+            && !OpposingUntargetable(state, p, state.active_player_index)) { return true; }
     }
     return false;
 }
@@ -18444,7 +18445,8 @@ static bool HasOpponentCreature(const GameState& state, int active)
 {
     for (const Permanent& p : state.battlefield)
     {
-        if (p.controller_index != active && p.card.IsCreature()) { return true; }
+        if (p.controller_index != active && p.card.IsCreature()
+            && !OpposingUntargetable(state, p, active)) { return true; }   // a legal target (WP1)
     }
     return false;
 }
@@ -42575,7 +42577,7 @@ static int SubtypeCountUpperBound(const GameState& state, const std::string& sub
     int n = CountControlledSubtypePermanents(state, me, sub)
           + static_cast<int>(StealBodyArrivals(state, sub).size());
     bool target = false;
-    for (const Permanent& q : state.battlefield) { if (StealTargetLegal(q, me)) { target = true; break; } }
+    for (const Permanent& q : state.battlefield) { if (StealTargetLegal(state, q, me)) { target = true; break; } }
     if (!target) { return n; }
     auto steals = [&](const CardDefinition* d) { return d != nullptr && d->params.steal_tap_count > 0; };
     for (const Permanent& p : state.battlefield)
@@ -42614,7 +42616,7 @@ static void EmitStealVariants(const GameState& state, const Card& src_card, cons
     std::vector<Tgt> tgts;
     for (const Permanent& q : state.battlefield)
     {
-        if (!StealTargetLegal(q, me)) { continue; }
+        if (!StealTargetLegal(state, q, me)) { continue; }
         std::uint64_t key = 0;
         if (!LandfallTargetFoldKey(state, q, key))
         { key = 0xC0FFEE0000000000ull ^ static_cast<std::uint64_t>(static_cast<std::uint32_t>(q.card.m_number)); }
@@ -44308,7 +44310,8 @@ static bool EvokeEntryLiveOnBoard(const GameState& state, const CardDefinition& 
     const int me = state.active_player_index;
     for (const Permanent& q : state.battlefield)
     {
-        if (q.controller_index != me && EtbDestroyTargetLegal(q, d.params)) { return true; }
+        if (q.controller_index != me && EtbDestroyTargetLegal(q, d.params)
+            && !OpposingUntargetable(state, q, me)) { return true; }
         if (q.def_absent) { continue; }
         const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
         if (qd == nullptr) { continue; }
@@ -48171,6 +48174,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 {
                     if (op.controller_index == state.active_player_index) { continue; }
                     if (!op.card.IsCreature() && !op.is_animated) { continue; }
+                    if (OpposingUntargetable(state, op, state.active_player_index)) { continue; }   // WP1
                     emit(kTrickOpponentTarget, 0);
                     break;
                 }
@@ -51361,6 +51365,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     for (const Permanent& q : state.battlefield)
                     {
                         if (q.card.IsCreature()) { continue; }
+                        if (OpposingUntargetable(state, q, state.active_player_index)) { continue; }   // WP1
                         if (q.controller_index != state.active_player_index) { opp_fuel = true; break; }
                         if (q.card.m_number != p.card.m_number
                             && !q.card.HasType(CardType::Planeswalker)) { own_fuel = true; }
@@ -51383,6 +51388,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     {
                         if (q.controller_index == state.active_player_index) { continue; }
                         if (!q.card.IsCreature()) { continue; }
+                        if (OpposingUntargetable(state, q, state.active_player_index)) { continue; }   // WP1
                         any_theirs = true;
                         const int pw = q.EffectivePower();
                         if (pw > best_pow) { best_pow = pw; best = q.card.m_number; }
@@ -51768,6 +51774,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     for (const Permanent& q : state.battlefield)
                     {
                         if (!q.card.IsCreature() && !q.is_animated) { continue; }
+                        if (OpposingUntargetable(state, q, state.active_player_index)) { continue; }   // WP1
                         Action a; a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
                         a.hand_index = -1; a.sac_source_id = p.card.m_number; a.loyalty_ability = li;
                         a.enchant_target = q.card.m_number; a.eval = 1; a.is_noncreature = true;
@@ -51893,7 +51900,11 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             {
                 std::vector<int> targets{0, kAbilitySelfTarget};
                 for (const Permanent& q : state.battlefield)
-                { if (q.card.IsCreature() || q.is_animated || q.card.HasType(CardType::Planeswalker)) { targets.push_back(q.card.m_number); } }
+                {
+                    if (!(q.card.IsCreature() || q.is_animated || q.card.HasType(CardType::Planeswalker))) { continue; }
+                    if (OpposingUntargetable(state, q, state.active_player_index)) { continue; }   // hexproof / shroud
+                    targets.push_back(q.card.m_number);
+                }
                 // The provider may RESTRICT the ping's targets (Midrange Burn / 1 Drop Burn: the opponent only,
                 // MTG_LAVAMANCER_TARGET_PRUNE); human play and the fixed-burn-target audit gate keep them all.
                 if (!HumanPlayActive() && !DecisionUnpruned(UnprunedGate::FixedBurnTarget))
@@ -52450,6 +52461,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     // RULES (shroud fix 2026-08-14): the -1/-1 mode TARGETS -- a shrouded
                     // creature (own Greaves carrier, reachable only via open_own) is illegal.
                     if (!s_legacy_shroud && CreatureHasShroud(t, state)) { continue; }
+                    if (OpposingUntargetable(state, t, state.active_player_index)) { continue; }   // hexproof (WP1)
                     Action a;
                     a.kind           = Action::Kind::JitteModeAbility;
                     a.card_name      = p.card.m_name;
@@ -55329,7 +55341,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // A TARGETED payload needs a legal target to activate at all (CR 602.2b / 601.2c):
             // Fulminator Mage's "destroy target nonbasic land" with no nonbasic land anywhere is not
             // an activation that exists -- for the human as much as for the search.
-            if (sd->params.sac_outlet_destroy_nonbasic_land && !AnyNonbasicLand(state)) { continue; }
+            if (sd->params.sac_outlet_destroy_nonbasic_land && !AnyNonbasicLand(state, state.active_player_index)) { continue; }
             // ---- POOLED SAC-FOR-MANA OUTLETS (MTG_SAC_OUTLET_POOL) --------------------------
             // Replace the per-source POWERSET with a single COUNT axis. Emits nothing for a
             // non-canonical member and the family once for the canonical (oldest) one, so every
@@ -58414,7 +58426,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             for (const Permanent& q : state.battlefield)
             {
                 if (q.card.m_number == 0 || !ModalExileArtEnchLegal(q)) { continue; }
-                if (CtrlOppUntargetable(state, q, state.active_player_index)) { continue; }   // control mode (v5 Q5)
+                if (OpposingUntargetable(state, q, state.active_player_index)) { continue; }   // control mode (v5 Q5)
                 Action v = actions[i];               // copy BEFORE push_back (reallocation)
                 v.tutor_target = ModalExileArtEnchPin(q.card.m_number);
                 actions.push_back(std::move(v));
@@ -80698,8 +80710,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
                     {
                         const Permanent& bp = state.battlefield[bi];
-                        if (bp.controller_index != state.active_player_index && bp.card.IsCreature())
-                        { ci = bi; break; }
+                        if (bp.controller_index != state.active_player_index && bp.card.IsCreature()
+                            && !OpposingUntargetable(state, bp, state.active_player_index))
+                        { ci = bi; break; }   // lockstep with AIEngine::FindOpponentCreature
                     }
                 }
                 // Prowess line: with no opponent creature, self-cast onto a surviving own creature
@@ -80863,7 +80876,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             if (!def.params.kicked_base_name.empty())
             {
                 if (def.params.kicked_etb_target_land_island)
-                { perm.islandize_target = SelectIslandLandTarget(state, enchant_target); }
+                { perm.islandize_target = SelectIslandLandTarget(state, enchant_target, state.active_player_index); }
                 perm.card = UnkickedSpellCard(def, perm.card);
                 // Cragplate Baloth: "If this creature was kicked, it enters with four +1/+1 counters" -- the as-enters
                 // replacement (CR 614.1c) in the pre-push window, through PutPlusCounters (doubler-aware). Lockstep
@@ -81395,6 +81408,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 const Permanent& bp = state.battlefield[bi];
                 if (bp.controller_index == state.active_player_index) { continue; }
                 if (bp.card.IsLand()) { continue; }
+                if (OpposingUntargetable(state, bp, state.active_player_index)) { continue; }   // WP1
                 const int pw = bp.EffectivePower();
                 if (pw > best_pw) { best_pw = pw; ci = bi; }
             }
@@ -81411,7 +81425,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     // RULES (shroud fix 2026-08-14): a shrouded permanent (own Greaves
                     // carrier) is not a legal retarget -- fall back to the heuristic pick.
                     && (s_legacy_shroud
-                        || !CreatureHasShroud(state.battlefield[picked[0].index], state)))
+                        || !CreatureHasShroud(state.battlefield[picked[0].index], state))
+                    && !OpposingUntargetable(state, state.battlefield[picked[0].index], state.active_player_index))
                 { ci = picked[0].index; }
             }
             // Unearth's replacement (CR 702.84a): exiled instead -- lockstep with EffectHandler's tuck branch.
@@ -81520,7 +81535,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
                 {
                     const Permanent& bp = state.battlefield[bi];
-                    if (bp.controller_index != state.active_player_index && bp.card.IsCreature())
+                    if (bp.controller_index != state.active_player_index && bp.card.IsCreature()
+                        && !OpposingUntargetable(state, bp, state.active_player_index))   // WP1
                     { ci = bi; break; }
                 }
             }
@@ -81542,6 +81558,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     {
                         const Permanent& bp = state.battlefield[bi];
                         if (bp.controller_index == state.active_player_index || !bp.card.IsCreature()) { continue; }
+                        if (OpposingUntargetable(state, bp, state.active_player_index)) { continue; }   // WP1
                         int pw = bp.EffectivePower();
                         if (pw > best_pw) { best_pw = pw; default_ci = bi; }
                     }

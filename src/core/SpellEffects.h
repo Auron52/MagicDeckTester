@@ -1590,6 +1590,9 @@ inline void ResolveEtbReturnGyToHand(GameState& state, int controller, const std
 // below beside the Witness resolver.
 inline void ResolveEtbReturnGyEquipment(GameState& state, int controller, const std::string& chosen,
                                         const std::string& source_name);
+// The opposing-target legality test (hexproof / shroud), defined beside PermanentHasShroud.
+inline bool OpposingUntargetable(const GameState& state, const Permanent& q, int controller);
+inline bool LandHasShroud(const Permanent& land, const GameState& state);
 inline bool EtbDestroyTargetLegal(const Permanent& q, const CardParams& p);
 inline bool EtbDestroyAnyLegal(const GameState& state, const CardParams& p);
 inline bool EtbTreasureSpendOn();   // defined below (MTG_ETB_TREASURE_SPEND, beside PaySacFreshHoldEnabled)
@@ -2768,12 +2771,15 @@ inline bool LandTypeChangedToIsland(const GameState& state, const Permanent& lan
     return false;
 }
 
-inline int SelectIslandLandTarget(const GameState& state, int requested)
+// Kicked Tide Shaper's "target land" (CR 115.1 / 608.2b): the requested land if it is still a LEGAL target
+// for `controller` (shroud; an opponent's hexproof), else none; requested 0 = the first legal land.
+inline int SelectIslandLandTarget(const GameState& state, int requested, int controller)
 {
     int fallback = 0;
     for (const Permanent& p : state.battlefield)
     {
         if (!p.card.IsLand()) { continue; }
+        if (LandHasShroud(p, state) || OpposingUntargetable(state, p, controller)) { continue; }
         if (fallback == 0) { fallback = p.card.m_number; }
         if (p.card.m_number == requested && requested != 0) { return requested; }
     }
@@ -6519,6 +6525,7 @@ inline int FindLifegainRemovalTarget(const GameState& state, int active)
     {
         const Permanent& p = state.battlefield[i];
         if (p.controller_index == active || !p.card.IsCreature()) { continue; }
+        if (OpposingUntargetable(state, p, active)) { continue; }   // hexproof / shroud (WP1)
         opp.push_back(i);
     }
     if (opp.empty()) { return -1; }
@@ -6572,9 +6579,10 @@ inline int FindBurnKillTarget(const GameState& state, int active, int damage)
     {
         const Permanent& p = state.battlefield[i];
         if (p.controller_index == active || !p.card.IsCreature()) { continue; }
+        if (OpposingUntargetable(state, p, active)) { continue; }   // hexproof / shroud (WP1)
         opp.push_back(i);
     }
-    if (opp.empty()) { return -1; }   // no opponent creature -> uncastable
+    if (opp.empty()) { return -1; }   // no targetable opponent creature -> uncastable
     const std::vector<int> ranked =
         ResolveProvider(state).BurnCreatureTargetCandidates(state, active, damage, opp);
     return ranked.empty() ? -1 : ranked.front();
@@ -6688,7 +6696,7 @@ inline bool AltPayloadTargetLegal(const GameState& state, const CardDefinition& 
     if (def.params.targeting != Targeting::Creature) { return true; }   // no target to satisfy
     for (const Permanent& p : state.battlefield)
     {
-        if (p.card.IsCreature()) { return true; }
+        if (p.card.IsCreature() && !OpposingUntargetable(state, p, state.active_player_index)) { return true; }
     }
     return false;
 }
@@ -7380,13 +7388,21 @@ inline bool PermanentHasShroud(const Permanent& p, const GameState& state)
     return EnchantmentShroudFromGrant(p, state);
 }
 
-// CONTROL MODE (v5 Q5): an OPPONENT's permanent our spell or ability cannot target -- hexproof (CR 702.11b) or shroud
-// (CR 702.18a; a control replay writes Sterling Grove's shroud as hexproof, the same thing against us). Only consulted
-// while the harness has put the opponent's permanents into the game (ctrlperm::Active), so every goldfish game's legal
-// sets are unchanged.
-inline bool CtrlOppUntargetable(const GameState& state, const Permanent& q, int controller)
+// THE opposing-target legality test (CR 702.11b hexproof, CR 702.18a shroud): can `controller`'s spell or ability
+// NOT target `q`, an opponent's permanent? True for a hexproof keyword (on the permanent or its card) or computed
+// shroud (PermanentHasShroud: Lightning Greaves, Sterling Grove's grant, a shroud land Aura). False for our own
+// permanents -- hexproof does not stop its controller, and own-side shroud is each site's own business.
+// Every site that picks or lists an OPPONENT's permanent as a target calls this (duel-audit-round2.md G1 / WP1).
+// It applies in every mode: a duel side's state carries the other side's Grove / Greaves protection as a baked
+// Keyword::Hexproof on the projection (DuelChannel Snapshot), a control replay writes Grove's shroud the same way
+// (ControlInject), and a goldfish opponent's permanents never carry either -- so goldfish legal sets are unchanged.
+// (Before WP1 this was CtrlOppUntargetable, gated on ctrlperm::Active and therefore inert in a duel.)
+// Protection from colours is not modelled in the engine (see SpellCanTargetPermanent).
+inline bool OpposingUntargetable(const GameState& state, const Permanent& q, int controller)
 {
-    if (!ctrlperm::Active(state) || q.controller_index == controller) { return false; }
+    if (q.controller_index == controller) { return false; }
+    return q.HasKeyword(Keyword::Hexproof) || PermanentHasShroud(q, state);
+}
     return q.HasKeyword(Keyword::Hexproof) || q.card.HasKeyword(Keyword::Hexproof) || PermanentHasShroud(q, state);
 }
 
@@ -7621,8 +7637,9 @@ inline std::vector<int> LegalEnchantTargets(const GameState& state, int controll
                 || !p.card.IsLand()) { continue; }
             // "Enchant Forest" (Utopia Sprawl): the enchant restriction narrows the host type.
             if (!LandAuraHostOk(state, p, pp)) { continue; }
-            // An Aura spell TARGETS its host (CR 303.4a), so a shrouded land is not a legal one.
-            if (LandHasShroud(p, state)) { continue; }
+            // An Aura spell TARGETS its host (CR 303.4a), so a shrouded land is not a legal one, and nor is an
+            // opponent's hexproof land (Spreading Seas onto a Grove-shrouded Enchanted Evening land, WP1).
+            if (LandHasShroud(p, state) || OpposingUntargetable(state, p, controller)) { continue; }
             out.push_back(p.card.m_number);
         }
         return out;
@@ -7693,6 +7710,7 @@ inline int ResolveEnchantTarget(const GameState& state, int controller, int ench
         for (const Permanent& p : state.battlefield)
             if ((lpp.land_aura_can_target_opponent || p.controller_index == controller) && p.card.IsLand()
                 && p.card.m_number == enchant_target && !LandHasShroud(p, state)
+                && !OpposingUntargetable(state, p, controller)
                 && LandAuraHostOk(state, p, lpp))
             { return enchant_target; }
         int lbest = 0, lbest_yield = -1;
@@ -7700,7 +7718,7 @@ inline int ResolveEnchantTarget(const GameState& state, int controller, int ench
         {
             if ((!lpp.land_aura_can_target_opponent && p.controller_index != controller)
                 || !p.card.IsLand()) { continue; }
-            if (LandHasShroud(p, state)) { continue; }
+            if (LandHasShroud(p, state) || OpposingUntargetable(state, p, controller)) { continue; }
             if (!LandAuraHostOk(state, p, lpp)) { continue; }
             const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
             if (!d) { continue; }
@@ -14661,6 +14679,7 @@ inline void AskHumanEtbDestroyVictims(GameState& state, int controller, const Ca
         {
             const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
             if (q.is_animated || q.card.IsCreature()) { continue; }
+            if (OpposingUntargetable(state, q, controller)) { continue; }   // hexproof / shroud (WP1)
             if (std::find(targets.begin(), targets.end(), q.card.m_number) != targets.end()) { continue; }
             legal.push_back(i);
         }
@@ -18626,7 +18645,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
     {
         bool legal = false;
         for (const Permanent& p : state.battlefield)
-        { if ((p.card.IsCreature() || p.is_animated)
+        { if ((p.card.IsCreature() || p.is_animated) && !OpposingUntargetable(state, p, controller)
               && (g_play_loyalty_chooser != nullptr || p.card.m_number == elk_target)) { legal = true; break; } }
         if (!legal) { return; }
     }
@@ -19092,6 +19111,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         {
             const Permanent& q = state.battlefield[i];
             if (q.controller_index == controller || q.card.IsCreature()) { continue; }
+            if (OpposingUntargetable(state, q, controller)) { continue; }   // hexproof / shroud (WP1)
             pick = i;
             break;
         }
@@ -19150,6 +19170,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         {
             const Permanent& q = state.battlefield[i];
             if (q.controller_index == controller || !q.card.IsCreature()) { continue; }
+            if (OpposingUntargetable(state, q, controller)) { continue; }   // hexproof / shroud (WP1)
             if (elk_target != 0) { if (q.card.m_number == elk_target) { pick = i; break; } continue; }
             const int pw = q.EffectivePower();
             if (pw > best_pow) { best_pow = pw; pick = i; }
@@ -19160,7 +19181,8 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         // no-op in real Magic too -- nothing legal is lost by leaving it out.
         pick = human_target(ab_sign, "taken under your control",
                             [&](const Permanent& q) {
-                                return q.card.IsCreature() && q.controller_index != controller;
+                                return q.card.IsCreature() && q.controller_index != controller
+                                    && !OpposingUntargetable(state, q, controller);
                             }, pick);
         if (pick >= 0)
         {
@@ -19183,9 +19205,13 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
     {
         int pick = -1;
         for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
-        { if (state.battlefield[i].card.m_number == elk_target) { pick = i; break; } }
-        pick = human_target(ab_sign, "dealt 4 damage", [](const Permanent& p) {
-            return p.card.IsCreature() || p.is_animated;
+        {
+            if (state.battlefield[i].card.m_number != elk_target) { continue; }
+            if (!OpposingUntargetable(state, state.battlefield[i], controller)) { pick = i; }   // CR 608.2b
+            break;
+        }
+        pick = human_target(ab_sign, "dealt 4 damage", [&](const Permanent& p) {
+            return (p.card.IsCreature() || p.is_animated) && !OpposingUntargetable(state, p, controller);
         }, pick);
         if (pick >= 0)
         { DealPermanentAbilityDamage(state, controller, *d, ab.amount, state.battlefield[pick].card.m_number, false); }
@@ -19242,7 +19268,8 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         // should let me choose elking the Deathrite even if that probably is not a good idea T2").
         ti = human_target(ab_sign, "turned into a green 3/3 Elk with no abilities",
                           [&](const Permanent& q) {
-                              return q.card.IsCreature() || q.card.HasType(CardType::Artifact);
+                              return (q.card.IsCreature() || q.card.HasType(CardType::Artifact))
+                                  && !OpposingUntargetable(state, q, controller);
                           }, ti);
         if (ti >= 0)
         {
@@ -20784,7 +20811,8 @@ inline bool ApplyGraveyardDamageAbility(GameState& s, int controller, int source
     {
         bool legal = false;
         for (const Permanent& p : s.battlefield)
-        { if (p.card.m_number == target && (p.card.IsCreature() || p.is_animated || p.card.HasType(CardType::Planeswalker))) { legal = true; break; } }
+        { if (p.card.m_number == target && (p.card.IsCreature() || p.is_animated || p.card.HasType(CardType::Planeswalker))
+              && !OpposingUntargetable(s, p, controller)) { legal = true; break; } }   // hexproof / shroud (WP1)
         if (!legal) { return false; }
     }
     const Card first = gy[slots[0]], second = gy[slots[1]];
@@ -22721,7 +22749,11 @@ inline void ResolveEtbTapMandatory(GameState& state, int controller, int source_
 {
     std::vector<int> legal;
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
-    { legal.push_back(i); }
+    {
+        // hexproof / shroud on an opposing permanent (WP1); the source itself always stays legal
+        if (OpposingUntargetable(state, state.battlefield[static_cast<std::size_t>(i)], controller)) { continue; }
+        legal.push_back(i);
+    }
     if (legal.empty()) { return; }
     int k = -1;
     for (int i = 0; i < static_cast<int>(legal.size()); ++i)
@@ -22766,7 +22798,7 @@ inline void ResolveEtbDestroyMandatory(GameState& state, int controller, int sou
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
     {
         const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
-        if (CtrlOppUntargetable(state, q, controller)) { continue; }   // control mode: Grove's shroud
+        if (OpposingUntargetable(state, q, controller)) { continue; }   // hexproof / shroud (duel and control mode)
         if (EtbDestroyTargetLegal(q, p)) { legal.push_back(i); }
     }
     const std::string src_name = def.card.m_name.str();
@@ -22979,6 +23011,9 @@ inline void CastTriggerTargetClasses(const GameState& state, int controller, boo
     {
         const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
         if ((q.card.IsCreature() || q.is_animated) && CreatureHasShroud(q, state)) { continue; }
+        // An opposing hexproof / shroud permanent of ANY type (Ulamog's "exile two target permanents" behind Sterling
+        // Grove + Enchanted Evening, WP1 / R2-1): the shroud test above sees creatures only.
+        if (OpposingUntargetable(state, q, controller)) { continue; }
         if (untap_pump && !(q.card.IsCreature() || q.is_animated)) { continue; }
         if (drop_opp && q.controller_index != controller) { continue; }
         std::uint64_t k = 0;
@@ -23609,7 +23644,7 @@ inline void ResolveOptionalDestroyArtifactEnchantment(GameState& state, int cont
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
     {
         const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
-        if (CtrlOppUntargetable(state, q, controller)) { continue; }   // control mode: Grove's shroud
+        if (OpposingUntargetable(state, q, controller)) { continue; }   // hexproof / shroud (duel and control mode)
         if (q.card.HasType(CardType::Artifact) || q.card.IsEnchantment()) { legal.push_back(i); }
     }
     if (legal.empty()) { return; }   // no legal target: the trigger is removed / "up to one" takes none
@@ -24312,7 +24347,9 @@ inline void ResolveEtbDestroyNonbasicLandOptional(GameState& state, int controll
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
     {
         const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
-        if (q.card.IsLand() && !IsBasicLandCard(q.card)) { legal.push_back(i); }
+        if (!q.card.IsLand() || IsBasicLandCard(q.card)) { continue; }
+        if (LandHasShroud(q, state) || OpposingUntargetable(state, q, controller)) { continue; }   // a TARGET (WP1)
+        legal.push_back(i);
     }
     if (legal.empty())
     {
@@ -26560,10 +26597,17 @@ inline void ShrinkCreatureUntilEot(GameState& state, int target_id, int dp, int 
 // searched); the human picks from the full legal set (the board-click `target`, loyalty shape). A land
 // leaving fires nothing in this engine. No legal target: nothing happens (the enumeration requires one
 // to activate, so this is only reached if a same-plan action removed it).
-inline bool AnyNonbasicLand(const GameState& state)
+// A nonbasic land `controller`'s ability can TARGET (shroud; an opponent's hexproof -- a Grove-shrouded Enchanted
+// Evening land is not one, WP1 / R2-38).
+inline bool NonbasicLandTargetLegal(const GameState& state, const Permanent& q, int controller)
+{
+    return q.card.IsLand() && !IsBasicLandCard(q.card) && !LandHasShroud(q, state)
+        && !OpposingUntargetable(state, q, controller);
+}
+inline bool AnyNonbasicLand(const GameState& state, int controller)
 {
     for (const Permanent& q : state.battlefield)
-    { if (q.card.IsLand() && !IsBasicLandCard(q.card)) { return true; } }
+    { if (NonbasicLandTargetLegal(state, q, controller)) { return true; } }
     return false;
 }
 inline void ResolveDestroyTargetNonbasicLand(GameState& state, int controller, const std::string& src_name)
@@ -26572,7 +26616,7 @@ inline void ResolveDestroyTargetNonbasicLand(GameState& state, int controller, c
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
     {
         const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
-        if (q.card.IsLand() && !IsBasicLandCard(q.card)) { legal.push_back(i); }
+        if (NonbasicLandTargetLegal(state, q, controller)) { legal.push_back(i); }
     }
     if (legal.empty()) { return; }
     int k = ResolveProvider(state).EtbDestroyTargetPick(state, controller, legal);
@@ -33085,6 +33129,7 @@ inline void DestroyLargestOppCreature(GameState& state, int controller)
     {
         const Permanent& q = state.battlefield[i];
         if (q.controller_index == controller || !q.card.IsCreature()) { continue; }
+        if (OpposingUntargetable(state, q, controller)) { continue; }   // hexproof / shroud (WP1)
         const int pw = q.EffectivePower();
         if (pw > best_pw) { best_pw = pw; pick = i; }
     }
@@ -33527,6 +33572,7 @@ inline void ExileOppCreatureUntilLeaves(GameState& state, int controller, int so
     {
         const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
         if (q.controller_index == controller || !(q.card.IsCreature() || q.is_animated)) { continue; }
+        if (OpposingUntargetable(state, q, controller)) { continue; }   // hexproof / shroud (WP1)
         legal.push_back(i);
     }
     if (legal.empty())
@@ -33729,6 +33775,7 @@ inline void TapLargestOppCreature(GameState& state, int controller)
     {
         const Permanent& q = state.battlefield[i];
         if (q.controller_index == controller || !q.card.IsCreature() || q.tapped) { continue; }
+        if (OpposingUntargetable(state, q, controller)) { continue; }   // hexproof / shroud (WP1)
         const int pw = q.EffectivePower();
         if (pw > best_pw) { best_pw = pw; pick = i; }
     }
@@ -35779,7 +35826,8 @@ inline bool ResolveSoloTargetTrick(GameState& state, int controller, const CardD
         for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
         {
             const Permanent& p = state.battlefield[i];
-            if (p.controller_index != controller && (p.card.IsCreature() || p.is_animated))
+            if (p.controller_index != controller && (p.card.IsCreature() || p.is_animated)
+                && !OpposingUntargetable(state, p, controller))   // hexproof / shroud (WP1)
             { ti = i; break; }
         }
         if (ti < 0) { return false; }   // their creature is gone -> the spell fizzles (CR 608.2b)
@@ -37498,7 +37546,7 @@ inline int SoulfireTargetCount(const GameState& state, int controller, bool& tar
     const int opp = 1 - controller;
     int n = gamesetup::OpponentHeads();   // every opposing face (2HG: both heads are player targets)
     for (const Permanent& p : state.battlefield)
-    { if (p.controller_index == opp && p.card.IsCreature()) { ++n; } }
+    { if (p.controller_index == opp && p.card.IsCreature() && !OpposingUntargetable(state, p, controller)) { ++n; } }
     // Self-target only with life > 9: the worst exiled card is Soulfire itself (MV 9), so at 9
     // life a self-target could be lethal -- require >= 10 to survive even the max-MV self-hit.
     target_self_out = state.players[controller].life > 9;
@@ -37550,7 +37598,8 @@ inline std::vector<int> SoulfireOppCreatureOrder(const GameState& state, int con
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
     {
         const Permanent& p = state.battlefield[i];
-        if (p.controller_index == opp && p.card.IsCreature()) { idx.push_back(i); }
+        if (p.controller_index == opp && p.card.IsCreature()
+            && !OpposingUntargetable(state, p, controller)) { idx.push_back(i); }   // hexproof / shroud (WP1)
     }
     return idx;
 }
@@ -40733,9 +40782,10 @@ inline std::atomic<long long> g_steal_unpinned{0};
 
 // A legal steal TARGET: a creature we do not control (the Bolas -2 precedent: aiming "gain control"
 // at our own creature is a legal no-op that taps five Vampires for nothing -- excluded, disclosed).
-inline bool StealTargetLegal(const Permanent& q, int controller)
+inline bool StealTargetLegal(const GameState& state, const Permanent& q, int controller)
 {
-    return q.controller_index != controller && (q.card.IsCreature() || q.is_animated);
+    return q.controller_index != controller && (q.card.IsCreature() || q.is_animated)
+        && !OpposingUntargetable(state, q, controller);   // hexproof / shroud (WP1)
 }
 inline int StealSourceTapCount(const CardDefinition& d) { return d.params.steal_tap_count; }
 
@@ -41863,7 +41913,7 @@ struct CounterPingTargetPinScope
 inline bool CounterDestroyTargetLegal(const GameState& state, const Permanent& q, int controller)
 {
     if (q.card.m_number == 0) { return false; }
-    if (CtrlOppUntargetable(state, q, controller)) { return false; }   // control mode (v5 Q5): Grove's shroud
+    if (OpposingUntargetable(state, q, controller)) { return false; }   // control mode (v5 Q5): Grove's shroud
     if (!(q.card.HasType(CardType::Artifact) || q.card.IsEnchantment())) { return false; }
     if (q.controller_index != controller
         && q.card.HasKeyword(Keyword::Hexproof)) { return false; }
@@ -42268,6 +42318,7 @@ inline void CollectCounterPingOffers(const GameState& state, int controller, con
     {
         if (!q.card.IsCreature() || q.card.m_number == 0 || q.card.m_number == src.card.m_number) { continue; }
         if (DoomedEntrant(q, state) || q.HasKeyword(Keyword::Indestructible)) { continue; }
+        if (OpposingUntargetable(state, q, controller)) { continue; }   // hexproof / shroud (WP1)
         const int need_dmg = LethalToughness(q, state) - q.damage;
         if (need_dmg <= 0) { continue; }
         const int k = (need_dmg + dmg - 1) / dmg;
@@ -42931,7 +42982,7 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
             bool target_ok = false;
             for (const Permanent& q : state.battlefield)
             {
-                if (!StealTargetLegal(q, controller)) { continue; }
+                if (!StealTargetLegal(state, q, controller)) { continue; }
                 if (pin.target == 0 || q.card.m_number == pin.target) { target_ok = true; break; }
             }
             if (!target_ok) { return false; }
@@ -43759,7 +43810,7 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
             {
                 const Permanent& q = state.battlefield[i];
-                if (is_snow_now(q)) { continue; }
+                if (is_snow_now(q) || OpposingUntargetable(state, q, controller)) { continue; }   // WP1
                 if (q.controller_index != controller && q.card.IsCreature())
                 {
                     const int pw = q.EffectivePower();
@@ -43771,6 +43822,7 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             {
                 const Permanent& q = state.battlefield[i];
                 if (is_snow_now(q) || i == best_opp_creature) { continue; }
+                if (OpposingUntargetable(state, q, controller)) { continue; }   // hexproof / shroud (WP1)
                 if (q.controller_index != controller) { cands.push_back(i); }
                 else if (!dont_untap_out)             { cands.push_back(i); }
             }
@@ -44362,7 +44414,7 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
             {
                 const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
-                if (!StealTargetLegal(q, controller)) { continue; }
+                if (!StealTargetLegal(state, q, controller)) { continue; }
                 legal.push_back(i);
                 if (pin.target != 0 && q.card.m_number == pin.target) { ti = i; }
                 if (q.EffectivePower() > big_pw) { big_pw = q.EffectivePower(); big = i; }
@@ -44393,7 +44445,7 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             //    enter watcher (Vampire Socialite's counter does not apply).
             for (Permanent& q : state.battlefield)
             {
-                if (q.card.m_number != target_number || !StealTargetLegal(q, controller)) { continue; }
+                if (q.card.m_number != target_number || !StealTargetLegal(state, q, controller)) { continue; }
                 q.controller_index         = controller;
                 q.gained_control_this_turn = true;
                 const std::string& add = d->params.steal_adds_subtype;
@@ -48680,7 +48732,8 @@ inline std::vector<int> CrackleExtraTargetOrder(const GameState& state, int cont
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)   // opponent creatures
     {
         const Permanent& p = state.battlefield[i];
-        if (p.controller_index != controller && p.card.IsCreature()) { out.push_back(i); }
+        if (p.controller_index != controller && p.card.IsCreature()
+            && !OpposingUntargetable(state, p, controller)) { out.push_back(i); }   // hexproof / shroud (WP1)
     }
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)   // own non-Hinata creatures
     {
@@ -61216,7 +61269,7 @@ inline void PerformLandTutorToBattlefield(GameState& state, int controller_index
             {
                 const Permanent gone = state.battlefield[static_cast<std::size_t>(bi)];
                 if (gone.card.m_number != tn || !ModalExileArtEnchLegal(gone)) { continue; }
-                if (CtrlOppUntargetable(state, gone, controller_index)) { continue; }   // CR 608.2b
+                if (OpposingUntargetable(state, gone, controller_index)) { continue; }   // CR 608.2b
                 for (Permanent& e : state.battlefield)
                 {
                     if (e.aura_attached_to == tn) { e.aura_attached_to = 0; }
@@ -62843,7 +62896,8 @@ inline int RemovalOpponentTargetIndex(const GameState& s, int me)
     for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
     {
         const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
-        if (p.controller_index != me && p.card.IsCreature()) { return i; }
+        if (p.controller_index != me && p.card.IsCreature()
+            && !OpposingUntargetable(s, p, me)) { return i; }   // hexproof / shroud (WP1)
     }
     return -1;
 }
@@ -63795,7 +63849,8 @@ inline int RemovalHumanLegalTargetCount(const GameState& s, int me)
     int n = 0;
     for (const Permanent& p : s.battlefield)
     {
-        if (RemovalOwnTargetLegal(s, p, me) || (p.controller_index != me && p.card.IsCreature())) { ++n; }
+        if (RemovalOwnTargetLegal(s, p, me)
+            || (p.controller_index != me && p.card.IsCreature() && !OpposingUntargetable(s, p, me))) { ++n; }
     }
     return n;
 }

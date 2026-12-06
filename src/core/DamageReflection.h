@@ -747,6 +747,7 @@ inline std::vector<int> LegalReflectTargets(const GameState& s, const PendingTri
         {
             if (!q.card.IsCreature()) { continue; }
             if (t.kind == RT::AnyOtherTarget && q.card.m_number == t.self_number) { continue; }
+            if (::OpposingUntargetable(s, q, ctrl)) { continue; }   // hexproof / shroud (WP1)
             legal.push_back(q.card.m_number);
         }
     }

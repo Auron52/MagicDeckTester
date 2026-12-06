@@ -1792,7 +1792,8 @@ void ApplyJitteMode(GameState& state, int controller, int jitte_id, int mode, in
         for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
         {
             const Permanent& t = state.battlefield[i];
-            if (t.card.m_number == target_id && (t.card.IsCreature() || t.is_animated))
+            if (t.card.m_number == target_id && (t.card.IsCreature() || t.is_animated)
+                && !OpposingUntargetable(state, t, controller))   // CR 608.2b: an illegal target (WP1)
             { ti = i; break; }
         }
         if (ti < 0) { return; }   // target left -> fizzle, counter kept

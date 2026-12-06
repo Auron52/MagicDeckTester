@@ -4432,6 +4432,7 @@ static void CollectOpponentCreatureTargets(const GameState& s, int controller,
         // would return null and silently drop every token from the target list. P/T come from the
         // Permanent, so no definition is needed for the label either.
         if (!p.card.IsCreature()) { continue; }
+        if (OpposingUntargetable(s, p, controller)) { continue; }   // hexproof / shroud (WP1)
         out.push_back({ 1, i });
         labels.push_back(ProtocolPTLabel(p, s));
     }
@@ -4453,6 +4454,7 @@ static void CollectCreatureTargets(const GameState& s, int controller,
         if (!p.card.IsCreature()) { continue; }
         const bool mine = (p.controller_index == controller);
         if (mine && !legacy_shroud && CreatureHasShroud(p, s)) { continue; }
+        if (OpposingUntargetable(s, p, controller)) { continue; }   // hexproof / shroud (WP1)
         out.push_back({ 1, i });
         labels.push_back(ProtocolPTLabel(p, s) + (mine ? " (yours)" : ""));
     }
