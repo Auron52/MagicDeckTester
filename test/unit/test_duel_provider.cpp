@@ -67,7 +67,8 @@ duelprov::OpponentProfile ProfileOf(const Decklist& deck)
 TEST_CASE("Duel provider: every gauntlet deck has a duel class that keeps the goldfish provider's identity")
 {
     EnsureCardsLoadedDp();
-    CHECK(duelprov::RegisteredDuelClasses() == 17);
+    // WP22 X1: every provider class has a duel class (17 gauntlet + the rest; test_duel_wp22.cpp checks each).
+    CHECK(duelprov::RegisteredDuelClasses() == static_cast<int>(AllDecisionProviderInstances().size()));
     const Decklist ee = Load("decks/Enchanted Evening/Enchanted Evening.cod");
     for (const GauntletDeck& g : Gauntlet())
     {
@@ -91,11 +92,12 @@ TEST_CASE("Duel provider: every gauntlet deck has a duel class that keeps the go
         // Same matchup -> the same interned instance; another opponent profile -> another instance.
         CHECK(&duelprov::SelectDuelProvider(gold, ee, DetectDecisionProvider(ee)) == &dprov);
     }
-    // A provider with no duel class falls back to itself.
-    const Decklist gob = Load("decks/Goblins/Goblins.cod");
-    const DecisionProvider& gob_gold = DetectDecisionProvider(gob);
-    CHECK(duelprov::DuelProviderFor(gob_gold, duelprov::OpponentProfile{}) == nullptr);
-    CHECK(&duelprov::SelectDuelProvider(gob_gold, ee, DetectDecisionProvider(ee)) == &gob_gold);
+    // A provider with no duel class falls back to itself. Since WP22 X1 every routed provider has one, so the
+    // fallback is exercised with a provider type the registry cannot know.
+    struct UnregisteredProvider final : GenericProvider { const char* Name() const override { return "Unregistered"; } };
+    const UnregisteredProvider unreg;
+    CHECK(duelprov::DuelProviderFor(unreg, duelprov::OpponentProfile{}) == nullptr);
+    CHECK(&duelprov::SelectDuelProvider(unreg, ee, DetectDecisionProvider(ee)) == &unreg);
     // ModernRwBurn derives from AntiLifegain but gets its OWN duel class (exact-type registry).
     const Decklist mrw = Load("decks/Modern RW Burn/Modern RW Burn.cod");
     const DecisionProvider* mrw_duel = duelprov::DuelProviderFor(DetectDecisionProvider(mrw), duelprov::OpponentProfile{});

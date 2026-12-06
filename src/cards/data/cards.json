@@ -162,9 +162,9 @@
    "keywords": [],
    "power": 2,
    "toughness": 1,
-   "oracle_text": "This creature can't block.\nYou may cast this card from your graveyard as long as you control a Zombie. [PARTIAL, PROVISIONAL: can't block is inert against the fixed passive opponent, which never attacks. User sign-off pending.]",
+   "oracle_text": "This creature can't block.\nYou may cast this card from your graveyard as long as you control a Zombie. [PARTIAL, PROVISIONAL: can't block is inert against the fixed passive opponent, which never attacks. User sign-off pending.] [CAN'T BLOCK MODELLED (duel-deck-onboarding.md X4, WP22, 2026-12-06): cant_block -- a blocking restriction (CR 509.1b) honoured by ctrlblock::CanBlock in control mode and in a duel, where this card's side does block. Still inert in goldfish (nothing ever blocks there), so the inert note above holds for goldfish play only.]",
    "template": "vanilla_creature",
-   "parameters": {"gy_self_cast_requires_control_subtype": "Zombie"}
+   "parameters": {"cant_block": true, "gy_self_cast_requires_control_subtype": "Zombie"}
   },
   {
    "name": "Deeproot Pilgrimage",
@@ -6743,9 +6743,11 @@
    ],
    "power": 2,
    "toughness": 1,
-   "oracle_text": "Bestow {3}{B} (If you cast this card for its bestow cost, it's an Aura spell with enchant creature. It becomes a creature again if it's not attached.)\nThis creature can't block.\nEnchanted creature gets +2/+1 and can't block. [BESTOW is fully modelled as an alternate cast mode: bestow_cost {3}{B} makes the DB synthesize a separate 'Gnarled Scarhide (Bestowed)' AURA face (is_aura, +2/+1), and CollectActions emits BOTH modes as plan variants sharing the hand index, so the SEARCH picks. Neither dominates: the creature mode is 3 mana cheaper and is itself a Minotaur that lords buff and Sethron triggers on; the aura mode costs more but its +2 power lands on a creature that can attack THIS turn (no summoning sickness). Bestowed, it is correctly NOT a creature -- no lord bonus, no Sethron trigger, no Minotaur count. [PARTIAL: both 'can't block' clauses are inert -- we are the only attacker and never block. Disclosed deferral D6.] ['It becomes a creature again if it's not attached' is unreachable: nothing removes our creatures.]]",
+   "oracle_text": "Bestow {3}{B} (If you cast this card for its bestow cost, it's an Aura spell with enchant creature. It becomes a creature again if it's not attached.)\nThis creature can't block.\nEnchanted creature gets +2/+1 and can't block. [BESTOW is fully modelled as an alternate cast mode: bestow_cost {3}{B} makes the DB synthesize a separate 'Gnarled Scarhide (Bestowed)' AURA face (is_aura, +2/+1), and CollectActions emits BOTH modes as plan variants sharing the hand index, so the SEARCH picks. Neither dominates: the creature mode is 3 mana cheaper and is itself a Minotaur that lords buff and Sethron triggers on; the aura mode costs more but its +2 power lands on a creature that can attack THIS turn (no summoning sickness). Bestowed, it is correctly NOT a creature -- no lord bonus, no Sethron trigger, no Minotaur count. [PARTIAL: both 'can't block' clauses are inert -- we are the only attacker and never block. Disclosed deferral D6.] ['It becomes a creature again if it's not attached' is unreachable: nothing removes our creatures.]] [CAN'T BLOCK MODELLED (duel-deck-onboarding.md X4, WP22, 2026-12-06): cant_block + aura_grants_cant_block (copied onto the bestowed aura face) -- a blocking restriction (CR 509.1b) honoured by ctrlblock::CanBlock in control mode and in a duel, where this card's side does block. Still inert in goldfish (nothing ever blocks there), so the inert note above holds for goldfish play only.]",
    "template": "vanilla_creature",
    "parameters": {
+    "cant_block": true,
+    "aura_grants_cant_block": true,
     "bestow_cost": "{3}{B}",
     "aura_power_bonus": 2,
     "aura_tough_bonus": 1
@@ -8117,9 +8119,10 @@
    "keywords": [],
    "power": 1,
    "toughness": 1,
-   "oracle_text": "This creature can't block.\nSacrifice a creature: Put a +1/+1 counter on this creature. [cant_block inert -- the passive goldfish opponent never attacks, so we never block. Free sac outlet (no mana cost, no {T}): sac_creature_outlet with the NEW sac_outlet_add_counter_to_self payload -- PERMANENT +1/+1 growth (Counter::PlusOnePlusOne), which under the Kitchen Finks persist loop is the deck's combat wincon.]",
+   "oracle_text": "This creature can't block.\nSacrifice a creature: Put a +1/+1 counter on this creature. [cant_block inert -- the passive goldfish opponent never attacks, so we never block. Free sac outlet (no mana cost, no {T}): sac_creature_outlet with the NEW sac_outlet_add_counter_to_self payload -- PERMANENT +1/+1 growth (Counter::PlusOnePlusOne), which under the Kitchen Finks persist loop is the deck's combat wincon.] [CAN'T BLOCK MODELLED (duel-deck-onboarding.md X4, WP22, 2026-12-06): cant_block -- a blocking restriction (CR 509.1b) honoured by ctrlblock::CanBlock in control mode and in a duel, where this card's side does block. Still inert in goldfish (nothing ever blocks there), so the inert note above holds for goldfish play only.]",
    "template": "custom",
    "parameters": {
+    "cant_block": true,
     "sac_creature_outlet": true,
     "sac_outlet_add_counter_to_self": 1
    }
@@ -14291,9 +14294,10 @@
    ],
    "power": 2,
    "toughness": 1,
-   "oracle_text": "This creature can't block.\nThis creature has haste as long as an opponent has 10 or less life.\nLandfall — Whenever a land you control enters, you may return this card from your graveyard to the battlefield. [LANDFALL FROM THE GRAVEYARD (landfall_return_self_from_gy): a GRAVEYARD watcher (CardDefinition::gy_landfall_watcher) dispatched by the one landfall chokepoint (FireLandfallTriggers) after the battlefield watchers; it functions only in the graveyard (CR 113.6k) and only for a copy already there when the land enters (2009 ruling); the return goes through PutCardOntoBattlefield (untapped, a new object, both enter cascades). The 'may' is resolved YES by a dominance argument (PROVISIONAL, see the A2 design: an extra untapped 2/1 Vampire against a passive opponent is never worse -- nothing in the list reads our graveyard except this card); human play is asked (the `revive` decision). The deck stamps deck_has_landfall and a graveyard-reader bit (GyR_GyLandfallNames, folded into the state keys), so the searched land position is live: a plan whose discard / sacrifice puts Bloodghast in the graveyard is offered 'land after the activations' (it returns), and in the second main a held land is exempt from the newly-arrived-lands-only rule while a Bloodghast is (or can be put) in the graveyard (MTG_VAMP_GY_LANDFALL_HELD_LAND, a USER question). CONDITIONAL HASTE (haste_if_opp_life_at_most 10): a derived Permanent::cond_haste bit, read against the opponent's life (team life in 2HG) at its entry and at the beginning of combat in both worlds. [PARTIAL: can't block is inert -- the passive opponent never attacks, so we never block. PROVISIONAL deferral pending user sign-off.]]",
+   "oracle_text": "This creature can't block.\nThis creature has haste as long as an opponent has 10 or less life.\nLandfall — Whenever a land you control enters, you may return this card from your graveyard to the battlefield. [LANDFALL FROM THE GRAVEYARD (landfall_return_self_from_gy): a GRAVEYARD watcher (CardDefinition::gy_landfall_watcher) dispatched by the one landfall chokepoint (FireLandfallTriggers) after the battlefield watchers; it functions only in the graveyard (CR 113.6k) and only for a copy already there when the land enters (2009 ruling); the return goes through PutCardOntoBattlefield (untapped, a new object, both enter cascades). The 'may' is resolved YES by a dominance argument (PROVISIONAL, see the A2 design: an extra untapped 2/1 Vampire against a passive opponent is never worse -- nothing in the list reads our graveyard except this card); human play is asked (the `revive` decision). The deck stamps deck_has_landfall and a graveyard-reader bit (GyR_GyLandfallNames, folded into the state keys), so the searched land position is live: a plan whose discard / sacrifice puts Bloodghast in the graveyard is offered 'land after the activations' (it returns), and in the second main a held land is exempt from the newly-arrived-lands-only rule while a Bloodghast is (or can be put) in the graveyard (MTG_VAMP_GY_LANDFALL_HELD_LAND, a USER question). CONDITIONAL HASTE (haste_if_opp_life_at_most 10): a derived Permanent::cond_haste bit, read against the opponent's life (team life in 2HG) at its entry and at the beginning of combat in both worlds. [PARTIAL: can't block is inert -- the passive opponent never attacks, so we never block. PROVISIONAL deferral pending user sign-off.]] [CAN'T BLOCK MODELLED (duel-deck-onboarding.md X4, WP22, 2026-12-06): cant_block -- a blocking restriction (CR 509.1b) honoured by ctrlblock::CanBlock in control mode and in a duel, where this card's side does block. Still inert in goldfish (nothing ever blocks there), so the inert note above holds for goldfish play only.]",
    "template": "custom",
    "parameters": {
+    "cant_block": true,
     "haste_if_opp_life_at_most": 10,
     "landfall_return_self_from_gy": true
    }
