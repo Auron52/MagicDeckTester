@@ -1,5 +1,34 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire tutor before Overmaster candidate (2026-12-06):**
+Local source commit `914f88d71` adds default-on
+`MTG_WF_TUTOR_OVERMASTER_BLOOM_BLUE` (`=0` restores the old payment).
+On the exact one Lotus Bloom, one Steam Vents board with Overmaster and
+Ponder visible, the tutor cracks Bloom blue and keeps Vents for
+Overmaster red, leaving two blue for Ponder. Paying the tutor from
+Vents previously forced Bloom red and stranded Ponder. Exact seed
+`30323156` T4 improved **19→0 APPLY-DROP**, zero gaps/caps; the flag-off
+replay restores all 19. An attempted whole-turn prepay skip and an
+overly strict spell-count guard had no effect and were removed before
+this commit. Source-matched PGO tree
+`d98e09ffc403d4effa7b96f6801bf3e30adb00a6` fitted official games
+**321000–325999** at **78→59** counted issues, removing only those 19
+records and adding none, with zero gaps/caps and byte-identical
+oracle-on/off play. Adjacent holdouts **316000–320999** and
+**311000–315999** retained all **94** and **36** counted keys exactly,
+with zero gaps/caps and byte-identical play.
+Reports: `logs/mana_oracle/codex-wf-tutor-overmaster-{fit-on,holdout1,holdout2}-20261206/report.md`.
+Build log: `build/scratch/wf-tutor-overmaster-pgo-build.out`.
+The source-matched PGO pooled smoke/full regression gate passed **723
+jobs / 200,597 games**: smoke **275/275**, full regression **448/448**,
+scenarios **703/703**, strict viewer **1052 refs** with zero drift or
+gap, and zero changed configs. Game batch wall was **19m50s**, tier wall
+**20m56s**; the only unit target was `mtg-regression-test` (**12s**).
+Log: `build/scratch/wf-tutor-overmaster-both.out`. Ground-truth logs
+were **1607 consistent**, none stale or missing; the all-worktree
+reference safety scan passed **329** checkouts. Queue-head Release
+smoke and landing remain.
+
 **Fresh Worldfire after Halberdier Bazaar-blue landing (2026-12-06):**
 Shared source `d5bf0a928` (`adbaf3a5b8842d66eb3ac4fcfeb7b7b4a9c999c9`)
 ran official PGO mana-clean games **321000–325999**. It found **78**
