@@ -42,7 +42,9 @@ current state in a handoff in case I need to have Codex take over tomorrow". Kee
 | WP2 | wip/duel-wp2 8ccad5a77 | response windows read current state | DONE (net -0.2 pp se 0.2) |
 | WP11 | wip/duel-wp11 4e826eb8f | DuelBase, 17 duel classes, opponent profile | DONE (identity byte-equal) |
 | critter fix | wip/duel-critter a10c83b00 | fetch-crack completeness (TurnSolver) | units PASS; merge at integration |
-| WP3 | wip/duel-wp3 a00cce7c5 | channel leave kinds (off wp1) | A/B running, old arm build/scratch/duel/wp1/ab |
+| WP3 | wip/duel-wp3 13089742e | channel leave kinds (off wp1) | DONE (899/900 identical; 1 intended move; units 4491) |
+| WP4 | wip/duel-wp4 (off wp3) | R2-4, R2-8, VERIFY8 bugs 1-2 | running (12-06 ~11:50) |
+| WP14a | wip/duel-wp14a (off wp3) | EE Wave-spend valuation + A5 tutor arms + A6 EE cast-order draft | running (12-06 ~11:50) |
 | WP16 | wip/duel-wp16 58d6eb466 | Giants/Stompy/LFE rulings 5/7/10 + Q6 Pyroclasm cast gate | identity, then A/B (GNT/STO/LFE) |
 | WP18a | wip/duel-wp18a (worktree 7e3487014) | AL Reverent Silence, burn axis, DuelBase R2-49/65 | units + identity running; A/B 1,350 jobs prepared |
 | WP18b | wip/duel-wp18b 78d71772f | MIL/CG/MER/SPI/STO/CL + Heliod lifelink | units 4490/4490 PASS; identity, then A/B 850 jobs |
@@ -59,7 +61,7 @@ Each package's remaining steps follow `WP_BRIEF.md`: build -> units -> goldfish/
 (per-deck EE win delta with se, replays of moved games) -> mark the audit rows DONE -> push the wip branch.
 
 ## 3. Next steps, in order
-1. **When WP3 is DONE**, launch three packages off `wip/duel-wp3`:
+1. **WP3 DONE; WP4 + WP14a launched. WP23 (block prune v2) DEFERRED to save USER budget -- launch it off wip/duel-wp3 when budget allows.** Original step:
    * **WP4:** R2-4 protection from colours; R2-8 Wave in response to annihilator; VERIFY8 bug 1 (re-exile link keyed by
      (number, source)); VERIFY8 bug 2 (until-EOT effects created between turns).
    * **WP14a:** EE Wave-spend valuation (SearchWaveBlocks / DefenderLeaf treat exile as permanent; this is the main cause of
