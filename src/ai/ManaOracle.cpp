@@ -721,6 +721,7 @@ std::string TapsText(const PayOption& o)
         }
     }
     if (o.stash.Total() > 0) { s += (s.empty() ? "" : " ") + std::string("keep-floating ") + PoolText(o.stash, o.stash_haste); }
+    if (o.batch_storage_keep >= 0) { s += " (storage keep +" + std::to_string(o.batch_storage_keep) + ")"; }
     return s.empty() ? "(float only)" : s;
 }
 
@@ -2927,6 +2928,12 @@ void ScriptedBatchPrepay(GameState& state, const ManaCost& combined, bool for_cr
     ++h.next;
     h.pay_steps.push_back(t_seq_step);
     if (opt.batch_skip) { return; }
+    // The engine can settle PlanExact storage activations against the batch
+    // bill and an owed continuation. The oracle offers both the raw burst
+    // and the small settled variants selected at this frontier.
+    const auto st_before = opt.batch_storage_keep >= 0 && StorageAmountExact(state)
+        ? StorageChargedBefore(state.battlefield, state.active_player_index)
+        : std::vector<std::pair<int, int>>{};
     std::optional<GameState> before;
     if (h.safe) { before.emplace(state); }
     if (!PerformTaps(state, opt))
@@ -2936,6 +2943,13 @@ void ScriptedBatchPrepay(GameState& state, const ManaCost& combined, bool for_cr
         return;
     }
     for (const TurnSolver::PreTap& t : opt.taps) { h.tapped_by_script.push_back(t.num); }
+    if (!st_before.empty())
+    {
+        ManaCost keep = combined;
+        AddManaCost(keep, StorageLineRestAfter(combined));
+        keep.generic += opt.batch_storage_keep;
+        StorageTrimToBill(state, st_before, keep);
+    }
 }
 
 // The `ahead` classes of PayEnum::ExtendScaledAhead: every source class whose copies are untapped scaled dorks
@@ -5454,6 +5468,27 @@ Realization Realize(const GameState& root, const TurnSolver::Plan& plan, bool pr
                 : memo_table();
             if (f.batch)
             {
+                // Worldfire can owe one more red mana after a joint prepay
+                // than the visible batch itself: a dig's continuation is
+                // still open. Its PlanExact Bazaar then settles one fewer
+                // counter than the batch-only bill would. Keep the raw
+                // burst and offer both settled amounts, audit-only.
+                static const bool s_storage_batch_settle = EnvOn("MTG_ORACLE_STORAGE_BATCH_SETTLE", true); // DEFAULT ON; =0 disables
+                if (s_storage_batch_settle && std::strcmp(ResolveProvider(f.st).Name(), "Worldfire") == 0
+                    && StorageAmountExact(f.st))
+                {
+                    const auto charged = StorageChargedBefore(f.st.battlefield, f.st.active_player_index);
+                    std::vector<PayOption> settled;
+                    for (const PayOption& o : opts)
+                    {
+                        const bool taps_storage = std::any_of(o.taps.begin(), o.taps.end(), [&](const TurnSolver::PreTap& tap)
+                        { return std::any_of(charged.begin(), charged.end(), [&](const auto& c) { return tap.num == c.first; }); });
+                        if (!taps_storage) { continue; }
+                        for (int extra = 0; extra <= 1; ++extra)
+                        { PayOption copy = o; copy.batch_storage_keep = extra; settled.push_back(std::move(copy)); }
+                    }
+                    for (PayOption& o : settled) { opts.push_back(std::move(o)); }
+                }
                 PayOption skip;
                 skip.batch_skip = true;
                 opts.insert(opts.begin(), std::move(skip));

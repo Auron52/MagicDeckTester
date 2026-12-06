@@ -91,6 +91,7 @@ namespace manaoracle
         // oracle's options is "keep the engine's first k mana decisions, redo everything after".
         bool     engine = false;
         bool     batch_skip = false; // leave a possible joint prepay to the ordered cast payments
+        int      batch_storage_keep = -1; // -1 = burst, >=0 adds this much to PlanExact's batch bill before settlement
         std::string what;        // display only: the bill this option paid ("{1}{U}", "tap-ahead"); "tap-choice" =
                                  // a NON-MANA tap choice (OracleTapChoice): `taps` names the permanents to tap
                                  // (num only, no face), and the hook -- not a payer -- serves it
