@@ -11,6 +11,8 @@
 #include <memory>
 #include <string>
 
+class DecisionProvider;
+
 namespace duel
 {
 struct SideConfig
@@ -79,6 +81,11 @@ struct SideConfig
     // continuation with more nonland mana value on Y's battlefield plus cards in Y's hand. An order over the searched
     // candidates, never a removal. DEFAULT OFF until measured; manifest "pitch_res": "on".
     bool pitch_res = false;
+    // DUEL PROVIDER (docs/design/duel-provider.md B.1 / B.3; duel-audit-round2.md WP11): the provider stamped on this
+    // side's state right after its goldfish setup and BEFORE the mulligan, so the mulligan, bottoming, search, rollouts,
+    // forecasts and response searches all see it (every copy inherits the pointer). nullptr = the goldfish provider
+    // SetupGame stamps (manifest duel "provider": "goldfish"). Must outlive the duel (duelprov interns them).
+    const DecisionProvider* provider = nullptr;
 };
 
 struct DuelConfig

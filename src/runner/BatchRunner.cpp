@@ -12,6 +12,7 @@
 #include "../core/ControlInject.h"  // ctrl_inject / ctrl_record job fields (default off)
 #include "../ai/Blocking.h"        // ctrl_block job field (default off)
 #include "../duel/DuelRunner.h"    // the "duel" job block (docs/design/duel-s1-plan.md; absent = no duel)
+#include "../ai/duel/DuelProviders.h"   // the duel block's "provider" key (duel-provider.md B.3; WP11)
 #include "../core/ControlSched.h"   // ctrl_log_cards job field: the [ctrl-sched] schedule log (default off)
 #include "../core/EnvFlags.h"
 #include "../core/GameSetup.h"
@@ -250,6 +251,10 @@ struct Job
         bool             a_pitch_res = false, b_pitch_res = false;     // "pitch_res" / "a_" / "b_" (default off)
         int              a_fetch = 0, b_fetch = 0;   // "fetch" / "a_" / "b_": "searched" | "top1" | "basic"
         int              a_turn_budget_ms = -1, b_turn_budget_ms = -1;   // "a_turn_budget_ms" / "b_" (diagnostic; -1 = off)
+        // "provider" / "a_" / "b_": "duel" (default) | "goldfish" (duel-provider.md B.3; WP11). The side's provider
+        // (nullptr = the goldfish one SetupGame stamps), resolved at parse with the opponent profile.
+        const DecisionProvider* a_prov = nullptr;
+        const DecisionProvider* b_prov = nullptr;
     };
     std::optional<DuelSpec> duel;
     // SHARED MULLIGAN key of side A (duel jobs only): this job's canonical spec minus every key that cannot change
@@ -1238,6 +1243,23 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         two("develop_alt", "on", "off", "on", ds.a_develop_alt, ds.b_develop_alt);
         two("pitch_res", "on", "off", "off", ds.a_pitch_res, ds.b_pitch_res);
         {
+            // DUEL PROVIDER (duel-provider.md B.1 / B.3; WP11): each side's duel class, constructed with the OPPONENT
+            // PROFILE derived from the other side's decklist. Side A's goldfish provider honours MTG_PROVIDER_DECK (the
+            // job's own deck, as for every solo job); side B's is DETECTED from its own list, never the pin.
+            bool a_duel = true, b_duel = true;
+            two("provider", "duel", "goldfish", "duel", a_duel, b_duel);
+            const DecisionProvider& a_gold = SelectDecisionProvider(j.deck);
+            const DecisionProvider& b_gold = DetectDecisionProvider(ds.deck);
+            duelprov::OpponentProfile a_opp, b_opp;   // A's view of B, B's view of A
+            const DecisionProvider& a_sel = duelprov::SelectDuelProvider(a_gold, ds.deck, b_gold, &a_opp);
+            const DecisionProvider& b_sel = duelprov::SelectDuelProvider(b_gold, j.deck, a_gold, &b_opp);
+            if (a_duel) { ds.a_prov = &a_sel; }
+            if (b_duel) { ds.b_prov = &b_sel; }
+            auto nm = [](const DecisionProvider* p) { return p == nullptr ? "goldfish" : p->DuelName() ? p->DuelName() : p->Name(); };
+            std::cerr << "[duel-prov] " << j.name << " A=" << nm(ds.a_prov) << " sees_B{" << a_opp.Describe() << "} B="
+                      << nm(ds.b_prov) << " sees_A{" << b_opp.Describe() << "}\n";
+        }
+        {
             auto fetch_mode = [&](const std::string& v)
             {
                 if (v == "searched") { return 0; }
@@ -1274,7 +1296,9 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
             json a = spec;
             a.erase("duel");
             a.erase("ctrl_log_cards");
-            j.duel_mull_key_a = "A|" + a.dump();
+            // The provider is outside the dump ("duel" is erased), so it is appended (duel-provider.md B.3 trap).
+            j.duel_mull_key_a = "A|" + a.dump() + "|prov="
+                              + (j.duel->a_prov != nullptr ? j.duel->a_prov->DuelMulliganKey() : std::string("goldfish"));
         }
         // Every FILE the entry names (deck, profile, value_profile, ...) by size + mtime as well as by
         // path, so a model regenerated in place between a kill and its resume cannot lend the old
@@ -2849,6 +2873,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.a.arm = job.arm;
                     dc.a.flags = job.flags;
                     dc.a.starting_life = job.starting_life;
+                    dc.a.provider = ds.a_prov;
                     if (!job.duel_mull_key_a.empty())
                     {
                         dc.a.share_key = job.duel_mull_key_a + "|seed=" + std::to_string(dc.a.seed) + "|gi="
@@ -2878,6 +2903,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.b.pitch_res = ds.b_pitch_res;
                     dc.b.turn_budget_ms = ds.b_turn_budget_ms;
                     dc.b.starting_life = job.starting_life;
+                    dc.b.provider = ds.b_prov;
                     if (ds.share_mulligan)
                     {
                         // Side B plays with the default arms (no flags block), so its mulligan is a function of these.
@@ -2886,7 +2912,8 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                                        + "|b=" + std::to_string(ds.budget_ms) + "|sm=" + std::to_string(ds.second_main)
                                        + "|sl=" + std::to_string(job.starting_life) + "|seed=" + std::to_string(dc.b.seed)
                                        + "|gi=" + std::to_string(dc.b.game_index >= 0 ? dc.b.game_index : global_gi)
-                                       + "|mt=" + std::to_string(job.max_turns) + "|ab=" + std::to_string(job.abandon_units);
+                                       + "|mt=" + std::to_string(job.max_turns) + "|ab=" + std::to_string(job.abandon_units)
+                                       + "|prov=" + (ds.b_prov != nullptr ? ds.b_prov->DuelMulliganKey() : std::string("goldfish"));
                     }
                     dc.game_index = global_gi;
                     dc.max_turns = job.max_turns;

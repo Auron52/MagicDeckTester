@@ -1,0 +1,62 @@
+#pragma once
+// PER-MATCHUP OPPONENT PROFILE (docs/design/duel-audit-round2.md G8 and Q1; WP11). The conditions in the USER's duel
+// rulings 6, 7, 8 and 10 (2026-12-06) name properties of the OPPONENT's deck:
+//   6  Ghalta hold-back:        "Yes, if the opponent has sweepers or sweeper-like effects."
+//   7  Stompy Vaultborn:        "... if our opponent is known for removal and especially the type that exiles ..."
+//   8  PD Living Wish:          "... pruning it if the cards are poor against the opponent."
+//   10 Flamekin Harbinger:      "When your opponent plays small creatures you might want Fury and when they rely on
+//                                certain Artifacts or Enchantments you might want Foundation Breaker."
+// The profile answers them from the opponent's DECKLIST card data at duel setup (Q1 default (a): matchup knowledge, as a
+// player who knows the opposing archetype has; deterministic; the USER's answer to Q1 is pending). It lives in the
+// side's duel provider instance (DuelBase), so every search copy of that side's state sees it with no GameState field.
+// The thresholds are the round-2 Q1 agent defaults:
+//   * has_sweepers       = any card with a mass CREATURE-removal param, or the Parallax Wave + Opalescence pair;
+//   * exile_removal      = any card whose removal does not put the creature into a graveyard (exile; a tuck counts);
+//   * small_creatures    = at least 1/3 of the creature cards have toughness <= 2 (Opalescence bodies count, P/T = MV);
+//   * relies_on_art_ench = at least 8 nonland artifact / enchantment cards, or any card the deck's duel provider names
+//                          as a lock or combo piece (DecisionProvider::IsLockOrComboPiece).
+// Cards are counted per COPY. The evidence counts ride along so a later package can use a finer test without
+// re-deriving, and so the [play] line and the unit test can print why each bit is set.
+#include <string>
+
+namespace duelprov
+{
+struct OpponentProfile
+{
+    bool has_sweepers = false;
+    bool exile_removal = false;
+    bool small_creatures = false;
+    bool relies_on_art_ench = false;
+
+    // Evidence (copies).
+    int creature_sweepers = 0;     // mass creature removal (damage / debuff / exile / bounce all, Pyrohemia, Ajani 0)
+    bool wave_opal_pair = false;   // Parallax Wave + Opalescence (EE's end-step sweep)
+    int enchantment_sweepers = 0;  // destroy-all-enchantments (Reverent Silence): recorded, NOT part of has_sweepers
+    int exile_removal_cards = 0;
+    int creature_cards = 0;        // printed creatures + enchantments an in-deck Opalescence animates
+    int small_creature_cards = 0;  // of those, toughness <= 2
+    int art_ench_cards = 0;        // nonland artifacts / enchantments (artifact and enchantment creatures included)
+    int lock_pieces = 0;           // copies the deck's duel provider names (IsLockOrComboPiece)
+
+    bool operator==(const OpponentProfile&) const = default;
+
+    // Four bits, "S E C A" order (has_sweepers, exile_removal, small_creatures, relies_on_art_ench).
+    unsigned Bits() const
+    {
+        return (has_sweepers ? 8u : 0u) | (exile_removal ? 4u : 0u) | (small_creatures ? 2u : 0u)
+             | (relies_on_art_ench ? 1u : 0u);
+    }
+    // The mulligan-key form of the bits (DecisionProvider::DuelMulliganKey for a profile-reading duel class).
+    std::string Key() const { return "opp=" + std::to_string(Bits()); }
+    std::string Describe() const
+    {
+        auto b = [](bool v) { return v ? "1" : "0"; };
+        return std::string("sweepers=") + b(has_sweepers) + " exile=" + b(exile_removal) + " small=" + b(small_creatures)
+             + " art_ench=" + b(relies_on_art_ench) + " [sw=" + std::to_string(creature_sweepers)
+             + (wave_opal_pair ? "+wave_opal" : "") + " ench_sw=" + std::to_string(enchantment_sweepers)
+             + " exile_cards=" + std::to_string(exile_removal_cards) + " creatures=" + std::to_string(creature_cards)
+             + " small_t<=2=" + std::to_string(small_creature_cards) + " art_ench_cards=" + std::to_string(art_ench_cards)
+             + " lock=" + std::to_string(lock_pieces) + "]";
+    }
+};
+}  // namespace duelprov
