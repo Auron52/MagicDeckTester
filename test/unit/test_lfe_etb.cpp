@@ -489,11 +489,11 @@ TEST_CASE("Fulminator Mage: 'destroy target nonbasic land' -- basics are never l
     EnsureCardsLfe();
     GameState s = FreshLfe();
     PutLfe(s, "Mountain", 20);
-    CHECK_FALSE(AnyNonbasicLand(s));
+    CHECK_FALSE(AnyNonbasicLand(s, 0));
     ResolveDestroyTargetNonbasicLand(s, 0, kFulm);
     CHECK(CountNamed(s, "Mountain") == 1);
     PutLfe(s, "Secluded Courtyard", 21, /*tapped=*/true);
-    CHECK(AnyNonbasicLand(s));
+    CHECK(AnyNonbasicLand(s, 0));
     ResolveDestroyTargetNonbasicLand(s, 0, kFulm);
     CHECK(CountNamed(s, "Secluded Courtyard") == 0);
     CHECK(CountNamed(s, "Mountain") == 1);
