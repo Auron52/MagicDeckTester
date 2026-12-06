@@ -4166,26 +4166,22 @@ public:
     bool PlanListAdmitReadsLazyViews(const GameState&) const override { return true; }   // ElvesScalingAdmit: CopyPlanView
     // MTG_ELVES_TAP_ORDER (default ON, =0 hatch): what a payment preserves -- attackers on a sink turn; see the .cpp.
     int ManaSourceRank(const GameState& s, const CardDefinition& def) const override;
-    // MTG_ELVES_SINK_LAST (DEFAULT OFF; cast order is the USER's): a kicked multikicker / squad cast goes after every
-    // fixed-cost creature, so the Elves that grow a scaled dork enter before the dork taps for the sink. See the .cpp.
-    int CastOrderActionRank(const GameState& s, const Action& a, int rank) const override;
-    // THE ELVES CAST ORDER (USER 2026-12-06; MTG_ELVES_CAST_ORDER, heurarm ELVES_CAST_ORDER -- see the .cpp): the
-    // creature casts CHEAPEST FIRST (the haste enabler and an Elf-cast watcher ahead of them), with a payable-order
-    // ladder -- the haste fallback (scaled dorks earlier when Concordant Crossroads makes them tap at once) -- when
-    // the cheapest-first order cannot pay the line. Placement + the ladder are ArrangeCastOrder; the per-card and
-    // per-ability ranks come from the deck's explicit list (ElvesExplicitOrder) or, for a card it does not name,
-    // from the stated rule (ElvesOrderKey).
+    // THE ELVES CAST ORDER (USER 2026-12-06, the USER-REVIEWED LIST; MTG_ELVES_CAST_ORDER, heurarm ELVES_CAST_ORDER --
+    // see the .cpp): one shared list, one item per line, as DATA (kElvesUserOrder) with per-deck applicability, plus
+    // the two "ideal, else earliest payable" ladders -- Marwyn first if the line can pay for her there, else as soon
+    // as it can; with Concordant Crossroads, the scaled dorks earlier when cheapest-first cannot pay the line.
+    // Placement + the ladders are ArrangeCastOrder; a card's rank is ElvesOrderKey; ability items rank the trailing
+    // activation pass (ActivationOrderRankForAction).
     void ArrangeCastOrder(const GameState& s, const std::vector<Action>& actions, std::vector<int>& order) const override;
     int  ActivationOrderRankForAction(const GameState& s, const CardDefinition& d, const Action& a) const override;
-    // ONE ITEM PER LINE -- the deck's explicit cast (and non-mana ability) order, as DATA. `rank` is on the rule's
-    // scale (ElvesOrderKey: 0 haste enabler, 1 Elf-cast watcher, 100 + 10 x mana value + 0 scaled dork / 1 fixed
-    // dork / 2 other for a creature cast); an
-    // `ability` item ranks that card's board activation in the trailing pass (lower = earlier). A card the list
-    // does not name keeps the rule. Default: EMPTY for both decks (the USER's reviewed list has not arrived; the
-    // stated rule -- cheapest first -- is what plays).
-    struct ElvesOrderItem { const char* name; int rank; bool ability; };
-    virtual const std::vector<ElvesOrderItem>& ElvesExplicitOrder() const;
-    // The cast-order key of one cast (the explicit list's rank, else the rule's). Exposed for the unit tests.
+    // ONE ITEM PER LINE: `rank` = the USER's line number x 10 (lower = earlier); `ability` = the card's board
+    // activation (the trailing pass), not its cast; `decks` = the decks the line applies to (kElvesDeckE / W).
+    static constexpr unsigned kElvesDeckE = 1u, kElvesDeckW = 2u;
+    struct ElvesOrderItem { const char* name; int rank; bool ability; unsigned decks; };
+    static const std::vector<ElvesOrderItem>& ElvesExplicitOrder();
+    // Which deck this provider is (kElvesDeckE / kElvesDeckW): selects the list lines that apply.
+    virtual unsigned ElvesDeckBit() const = 0;
+    // The cast-order key of one cast (the list's rank; an unlisted card by its cost band). Exposed for the unit tests.
     int ElvesOrderKey(const GameState& s, const Action& a) const;
     // The USER's cleanup-discard buckets (2026-11-27: "a discard policy that just buckets mana and threats", amended:
     // "feel free to add more mana as long as we have 1-2 scaling threats"): DEAD first; with a scaling threat (a mana
@@ -4243,6 +4239,7 @@ public:
                "Ezuri's repeatable +3/+3 at combat from leftover mana, Wirewood Lodge's untap and Genesis "
                "Wave's X-deep put of a whole board (with Crossroads, all of it attacks)." }; }
     const char* Name() const override { return "Elves"; }
+    unsigned ElvesDeckBit() const override { return kElvesDeckE; }
 };
 
 // WELLWISHER ELVES (mono-green Elf ramp + lords + Wellwisher lifegain; onboarded 2026-12-06,
@@ -4271,6 +4268,7 @@ public:
                "Ezuri's repeatable +3/+3 at combat from leftover mana, Wirewood Lodge's untap and Genesis Wave's "
                "X-deep put of a whole board." }; }
     const char* Name() const override { return "WellwisherElves"; }
+    unsigned ElvesDeckBit() const override { return kElvesDeckW; }
     // This list's discard classification (a DRAFT for the USER; the reasons per card are in the .cpp): Pelt Collector
     // is a rank-1 threat (it grows), not a plain body; every other card keeps the shared reading.
     // MTG_WWELVES_DISCARD_DRAFT (default ON; =0 -> decks/Elves' reading, the A/B arm).

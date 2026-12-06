@@ -79543,69 +79543,37 @@ int ElvesBaseProvider::ManaSourceRank(const GameState& s, const CardDefinition& 
     return IsScaledManaDork(def) ? 65 : 66;   // preserve attackers: the fixed attack-capable dorks tap last
 }
 
-// ---- ElvesBaseProvider::CastOrderActionRank -- THE SCALING SINK LAST (MTG_ELVES_SINK_LAST, DEFAULT OFF) ------------------
-//
-// A 5e PROPOSAL (Wellwisher Elves, 2026-12-06), not an adopted order: cast order is the USER's. The generic dork-growth
-// tier (GenericProvider::CastOrderRank 9) ranks EVERY creature that feeds a live Priest of Titania / Elvish Archdruid
-// alike, so a kicked Joraga Warcaller ties with the cheap Elves and the stable sort keeps plan (= hand) order. When the
-// Warcaller sits earlier in the hand than an Elf drawn this game, the executor casts the sink FIRST, its payment taps the
-// scaled dork at the un-grown count, and the Elf that should have grown it can no longer be paid -- while the
-// enumerator's growth credit priced the line (the feeders' prefix), so the line is offered, scored realised-short and
-// never found, AT ANY BUDGET (the 5e oracle diff: 11 games a turn faster under MTG_SEARCH_ORDER, 10 of them still slow at
-// d8 b0 on the shipped order). Every one of those oracle lines casts the fixed-cost Elves and THEN the kicked sink.
-// The rule: a cast with K > 0 kicks (multikicker / squad: the sink whose size is the turn's leftover mana) ranks 11 --
-// after the creature tiers (9 growth, 10 plain), before the noncreature tiers (Genesis Wave 20). Its own Elf type does
-// not grow the dork that pays for it, so it gives up nothing by going last; an unkicked Warcaller (a fixed {G} Elf) keeps
-// its tier. This is also the order ManaSourceRank's "set-up casts before the sink" (ElvesSinkReached) assumes.
-// BOTH Elves decks (the shared base): OFF is byte-identical for both.
-static bool ElvesSinkLastOn()
-{
-    static const bool e = EnvOn("MTG_ELVES_SINK_LAST");   // DEFAULT OFF (cast order is USER-owned); =1 the arm
-    return heurarm::Flag(heurarm::ELVES_SINK_LAST, e);
-}
-
-int ElvesBaseProvider::CastOrderActionRank(const GameState& s, const Action& a, int rank) const
-{
-    const int r = SelesnyaLifegainProvider::CastOrderActionRank(s, a, rank);
-    if (!ElvesSinkLastOn() || a.kind != Action::Kind::CastFromHand || a.kick_count <= 0) { return r; }
-    return r < 11 ? 11 : r;
-}
-
-// ---- THE ELVES CAST ORDER (MTG_ELVES_CAST_ORDER) -- CHEAPEST FIRST, WITH THE HASTE FALLBACK ------------------------------
+// ---- THE ELVES CAST ORDER (MTG_ELVES_CAST_ORDER) -- THE USER-REVIEWED LIST -----------------------------------------------
 //
 // USER 2026-12-06 (verbatim): "But yes, cheap elves should go first typically. Though, in the other elf deck we need to
 // think about whether they have haste as, in that case, we may want to play more scaling elves before we run out of
-// mana. That said, even in that case you want to play cheapest first if you can." The same principle as the USER's tap
-// order (2026-11-27): "on earlier turns when we are setting up, you usually want to use the scaling elf mana last, to get
-// more on board before you tap it." And (2026-12-06): "That said, I would like you to make a cast (and ability, but not
-// mana ones) order with one item on each line." / "And I will review it." -- so the order is DATA (ElvesExplicitOrder,
-// one item per line, per deck). Until the reviewed list arrives every card takes the STATED RULE (ElvesOrderKey):
-//   key 0    the HASTE ENABLER (Concordant Crossroads: haste for every creature) -- one mana, and every creature cast
-//            after it can tap and attack the turn it lands;
-//   key 1    an ELF-CAST WATCHER (Leaf-Crowned Visionary: "whenever you cast an Elf spell, you may pay {G}. If you do,
-//            draw a card") -- it must precede the Elves it draws off (the draw-first principle). Four of the five
-//            decks/Elves games the feeder-only cheap-first lost (5e, 2026-12-06) were exactly this: std 9411001+1287,
-//            2HG 9412001+287 / +666 / +879 cast the 1-drop before the Visionary and lost its draw;
-//   100 + 10 x MV + class   every other CREATURE cast, by the cast's OWN cost -- a kicked Joraga Warcaller / squadded
-//            Galadhrim Brigade at its kicked cost (MTG_ELVES_SINK_LAST, a separate pending USER decision, still puts a
-//            kicked sink after every creature when it is on); at equal cost a scaled mana dork, then a fixed mana dork,
-//            then the rest (ElvesCreatureKey), then plan order;
-//   no key   a noncreature (Genesis Wave) keeps the comparator's place after the creatures (or before them when its
-//            tier is below the creature tiers -- none in either pool).
-// THE LADDER ("cheapest first IF YOU CAN"; the ideal -> cost-efficient shape of docs/design/cast-order-ideal-with-ranges.md,
-// judged by ElvesOrderPays):
-//   1. the ideal order above, when it pays the whole line (or the walk cannot model the line);
-//   2. HASTE LIVE only (Crossroads on the battlefield, or cast in this line): the k cheapest scaled mana dorks (Priest of
-//      Titania, Elvish Archdruid, Marwyn) moved ahead of the other creatures, smallest k first -- hasted, a scaled dork
-//      cast early is a NEW source that taps at the grown count, so it can fund casts cheapest-first leaves unpaid
-//      ("play more scaling elves before we run out of mana"; the fifth lost game, std 9411001+60, is this shape);
-//   3. the watcher un-hoisted (plain cheapest-first);
-//   4. the comparator's order (the order the engine has always used -- the cost-efficient end);
-//   5. no rung pays: the ideal order.
-// ONE ORDER PER LINE: the search still branches over every subset, kick count and pay-draw pin; this only places the
-// casts of a line, identically in both apply worlds and the enumeration's walk (ApplyDeckCastArrangement). BOTH Elves
-// decks (the shared base). Wellwisher Elves has no haste source and no cast watcher, so it plays rung 1 / 4 only.
-// Replaces the retired MTG_WWELVES_FEEDER_CHEAP_FIRST (the Wellwisher-only, feeders-only first draft of rung 1).
+// mana. That said, even in that case you want to play cheapest first if you can." / "That said, I would like you to make
+// a cast (and ability, but not mana ones) order with one item on each line." / "And I will review it." After review:
+// "Marwyn, the Nurturer is likely an exception. It should go at the start if possible. If mana doesn't allow this,
+// (because you need to play other 1-drops first to afford the line) then it should go as soon as allowed. Lodge untap
+// would ideally just be handled by the mana engine, ensuring either the creature is available to attack or that it can
+// tap for mana again."
+// THE LIST is kElvesUserOrder below: ONE shared table (provider ruling: "some shared baseline code rather than just
+// inheriting one from the other"), one item per USER line, rank = line x 10, with the decks each line applies to. Every
+// main-deck card of both lists is on it; a card it does not name (a sideboard card such as Gladecover Scout) takes
+// the end of its COST BAND (a 1-drop after line 4, a 2-drop after line 9, a 3-drop after line 15, 4+ after line 16) --
+// the stated rule, cheapest first. A cast with kicks (Joraga Warcaller kicked, Galadhrim Brigade with squad) is line 19
+// whatever its name: "after every other creature" (this subsumes the retired MTG_ELVES_SINK_LAST lever).
+// THE LADDER (the "ideal, else earliest payable" shape of docs/design/cast-order-ideal-with-ranges.md, judged by
+// ElvesOrderPays):
+//   1. the list order (Marwyn first), when it pays the whole line (or the walk cannot model the line);
+//   2. HASTE LIVE only (Crossroads on the battlefield or cast in this line) -- the USER's haste exception: the k cheapest
+//      scaled mana dorks (Priest of Titania, Elvish Archdruid) moved ahead of the other creatures, right after Marwyn /
+//      the Crossroads, smallest k first: hasted, a scaled dork cast early is a NEW source that taps at the grown count;
+//   3. Marwyn not first: moved one position later at a time (in the list order, then in each haste order) until the
+//      line pays -- "it should go as soon as allowed";
+//   4. the comparator's order (the order the engine has always used);
+//   5. no rung pays: the list order.
+// ONE ORDER PER LINE: the search still branches over every subset, kick count, Wave X and pay-draw pin; this only places
+// the casts of a line, identically in both apply worlds and the enumeration's walk (ApplyDeckCastArrangement). The
+// ability lines (5, 17, 20-23) order the TRAILING activation pass only -- where the engine already sequences board
+// activations (ActivationOrderRankForAction); an activation priced elsewhere (Ezuri's combat pump, the Wirewood Lodge
+// untap inside payments) is not moved. BOTH Elves decks (the shared base).
 bool ElvesCastOrderOn()
 {
     static const bool e = EnvOn("MTG_ELVES_CAST_ORDER");   // DEFAULT OFF until measured (cast order is USER-owned)
@@ -79615,22 +79583,19 @@ bool ElvesCastOrderOn()
 namespace {
 bool ElvesHasteEnabler(const CardDefinition& d)
 { return !d.card.IsCreature() && d.params.grants_haste && d.params.affects_all_creatures; }
-bool ElvesCastWatcher(const CardDefinition& d)
-{ return d.card.IsCreature() && !d.params.cast_trigger_subtype.empty() && d.params.cast_subtype_pay_draw_cost.has_value(); }
 const CardDefinition* ElvesActDef(const Action& a)
 { return a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name.str()); }
-constexpr int kElvesKeyHaste   = 0;
-constexpr int kElvesKeyWatcher = 1;
-constexpr int kElvesKeyCreature = 100;      // + the cast's mana value
-constexpr int kElvesKeySinkLast = 100000;   // MTG_ELVES_SINK_LAST: after every creature
-constexpr int kElvesNoKey       = -1;       // not placed by the order (keeps the comparator's place)
-// A creature cast: 100 + 10 x the cast's own mana value + its class at equal cost -- a scaled mana dork (0), then a
-// fixed mana dork (1), then any other creature (2). At equal cost a mana creature first can only add mana (it is a
-// source the same turn when hasted) and is otherwise neutral, so the tie is broken that way instead of by hand order.
-int ElvesCreatureKey(const CardDefinition& d, const Action& a)
+constexpr int kElvesKeyFirstIfPaid = 0;     // line 0: Marwyn -- first if the line pays, else as soon as it does
+constexpr int kElvesKeyHasteLead   = 10;    // line 1: Concordant Crossroads (the haste rung keeps lines 0-1 ahead)
+constexpr int kElvesKeyKicked      = 190;   // line 19: any creature cast with kicks (multikicker / squad)
+constexpr int kElvesNoKey          = -1;    // not placed by the order (keeps the comparator's place)
+// An unlisted card: the end of its cost band (the stated rule, cheapest first).
+int ElvesBandKey(const CardDefinition& d, const Action& a)
 {
-    const int cls = d.tmpl == CardTemplate::ManaDork ? (IsScaledManaDork(d) ? 0 : 1) : 2;
-    return kElvesKeyCreature + 10 * a.cost.ManaValue() + cls;
+    if (ElvesHasteEnabler(d)) { return kElvesKeyHasteLead; }
+    if (!d.card.IsCreature()) { return kElvesNoKey; }
+    const int mv = a.cost.ManaValue();
+    return mv <= 1 ? 45 : mv == 2 ? 95 : mv == 3 ? 155 : 165;
 }
 }   // namespace
 
@@ -79780,10 +79745,41 @@ int ElvesOrderPays(const GameState& s, const std::vector<Action>& acts, const st
     return 1;
 }
 
-const std::vector<ElvesBaseProvider::ElvesOrderItem>& ElvesBaseProvider::ElvesExplicitOrder() const
+// THE USER-REVIEWED LIST (2026-12-06), one item per line. E = decks/Elves, W = Wellwisher Elves.
+const std::vector<ElvesBaseProvider::ElvesOrderItem>& ElvesBaseProvider::ElvesExplicitOrder()
 {
-    static const std::vector<ElvesOrderItem> none;   // the USER's reviewed list has not arrived: the stated rule plays
-    return none;
+    constexpr unsigned E = kElvesDeckE, W = kElvesDeckW, B = kElvesDeckE | kElvesDeckW;
+    static const std::vector<ElvesOrderItem> list = {
+        { "Marwyn, the Nurturer",        0,   false, E },   //  0 first if the line pays for her there, else ASAP
+        { "Concordant Crossroads",       10,  false, E },   //  1
+        { "Llanowar Elves",              20,  false, B },   //  2 the 1-mana mana Elves
+        { "Elvish Mystic",               20,  false, B },
+        { "Fyndhorn Elves",              20,  false, B },
+        { "Pelt Collector",              30,  false, W },   //  3
+        { "Taunting Elf",                40,  false, B },   //  4 (Joraga Warcaller unkicked; kicked is line 19)
+        { "Joraga Warcaller",            40,  false, B },
+        { "Allosaurus Shepherd",         40,  false, B },
+        { "Imperious Perfect",           50,  true,  W },   //  5 make a token ({G},{T})
+        { "Leaf-Crowned Visionary",      60,  false, E },   //  6 first of the 2-drops
+        { "Priest of Titania",           70,  false, B },   //  7
+        { "Elvish Clancaller",           80,  false, B },   //  8
+        { "Wellwisher",                  90,  false, W },   //  9
+        { "Elvish Archdruid",            100, false, B },   // 10
+        { "Imperious Perfect",           110, false, W },   // 11 (cast)
+        { "Ezuri, Renegade Leader",      120, false, B },   // 12 (cast)
+        { "Galadhrim Brigade",           130, false, E },   // 13 no squad (with squad: line 19)
+        { "Reclamation Sage",            140, false, W },   // 14
+        { "Dwynen, Gilt-Leaf Daen",      150, false, W },   // 15
+        { "Immaculate Magistrate",       160, false, E },   // 16 (cast)
+        { "Elvish Clancaller",           170, true,  B },   // 17 fetch another Clancaller ({4}{G}{G},{T})
+        { "Genesis Wave",                180, false, B },   // 18 X = leftover
+        // 19: Joraga Warcaller kicked / Galadhrim Brigade with squad -- keyed on the action (kElvesKeyKicked)
+        { "Immaculate Magistrate",       200, true,  E },   // 20 counters ({T}), after every Elf has entered
+        { "Allosaurus Shepherd",         210, true,  B },   // 21 Elves become 5/5, after every Elf has entered
+        { "Ezuri, Renegade Leader",      220, true,  B },   // 22 +3/+3 and trample, last (combat pump untouched)
+        { "Wellwisher",                  230, true,  W },   // 23 gain life ({T}), non-attackers, after combat
+    };
+    return list;
 }
 
 int ElvesBaseProvider::ElvesOrderKey(const GameState& s, const Action& a) const
@@ -79792,13 +79788,16 @@ int ElvesBaseProvider::ElvesOrderKey(const GameState& s, const Action& a) const
     if (a.kind != Action::Kind::CastFromHand) { return kElvesNoKey; }
     const CardDefinition* d = ElvesActDef(a);
     if (d == nullptr) { return kElvesNoKey; }
-    if (ElvesSinkLastOn() && a.kick_count > 0 && d->card.IsCreature()) { return kElvesKeySinkLast; }
+    if (a.kick_count > 0 && d->card.IsCreature()) { return kElvesKeyKicked; }
+    // MTG_ELVES_ORDER_VIS_FIRST (MEASUREMENT VARIANT, DEFAULT OFF -- a proposal, not the USER's list): the
+    // Visionary right after the Crossroads, ahead of the 1-mana Elves.
+    static const bool s_vis = EnvOn("MTG_ELVES_ORDER_VIS_FIRST");
+    if (heurarm::Flag(heurarm::ELVES_ORDER_VIS_FIRST, s_vis) && a.card_name.str() == "Leaf-Crowned Visionary")
+    { return 15; }
+    const unsigned me = ElvesDeckBit();
     for (const ElvesOrderItem& it : ElvesExplicitOrder())
-    { if (!it.ability && a.card_name.str() == it.name) { return it.rank; } }
-    if (ElvesHasteEnabler(*d)) { return kElvesKeyHaste; }
-    if (ElvesCastWatcher(*d))  { return kElvesKeyWatcher; }
-    if (d->card.IsCreature())  { return ElvesCreatureKey(*d, a); }
-    return kElvesNoKey;
+    { if (!it.ability && (it.decks & me) != 0 && a.card_name.str() == it.name) { return it.rank; } }
+    return ElvesBandKey(*d, a);
 }
 
 void ElvesBaseProvider::ArrangeCastOrder(const GameState& s, const std::vector<Action>& actions,
@@ -79809,12 +79808,13 @@ void ElvesBaseProvider::ArrangeCastOrder(const GameState& s, const std::vector<A
     thread_local std::vector<int> pre, mem, post, key, ideal, trial;
     pre.clear(); mem.clear(); post.clear(); key.assign(actions.size(), kElvesNoKey);
     constexpr int kCreatureTier = 9;   // GenericProvider's dork-growth tier: the first creature tier
-    bool haste = false, watcher = false;
+    bool haste = false;
     for (const Permanent& p : s.battlefield)
     {
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d != nullptr && ElvesHasteEnabler(*d)) { haste = true; break; }
     }
+    int first_if_paid = -1;   // Marwyn's action index, when the line casts her
     for (int i : order)
     {
         const Action& a = actions[static_cast<std::size_t>(i)];
@@ -79824,8 +79824,8 @@ void ElvesBaseProvider::ArrangeCastOrder(const GameState& s, const std::vector<A
         {
             mem.push_back(i);
             const CardDefinition* d = ElvesActDef(a);
-            haste   |= d != nullptr && ElvesHasteEnabler(*d);
-            watcher |= d != nullptr && ElvesCastWatcher(*d) && k == kElvesKeyWatcher;
+            haste |= d != nullptr && ElvesHasteEnabler(*d);
+            if (k == kElvesKeyFirstIfPaid && first_if_paid < 0) { first_if_paid = i; }
             continue;
         }
         const CardDefinition* d = ElvesActDef(a);
@@ -79860,15 +79860,15 @@ void ElvesBaseProvider::ArrangeCastOrder(const GameState& s, const std::vector<A
         }
         order = o;
     };
-    // Nothing to fall back to (no haste rung, no watcher rung, the comparator's order IS the ideal): no walk needed.
-    if (!haste && !watcher && ideal == order) { take(ideal, "ideal (no rung differs)"); return; }
+    // Nothing to fall back to (no haste rung, no Marwyn rung, the comparator's order IS the list order): no walk.
+    if (!haste && first_if_paid < 0 && ideal == order) { take(ideal, "ideal (no rung differs)"); return; }
     if (ElvesOrderPays(s, actions, ideal) != 0) { take(ideal, "ideal"); return; }
-    // 2. The haste fallback: the k cheapest scaled mana dorks ahead of the other creatures (after the enabler and the
-    //    watcher, which stay first), smallest k first.
+    // 2. The haste exception: the k cheapest scaled mana dorks right after lines 0-1 (Marwyn, the Crossroads).
+    std::vector<std::vector<int>> hasted;
     if (haste)
     {
         std::size_t lead = 0;
-        while (lead < mem.size() && key[static_cast<std::size_t>(mem[lead])] < kElvesKeyCreature) { ++lead; }
+        while (lead < mem.size() && key[static_cast<std::size_t>(mem[lead])] <= kElvesKeyHasteLead) { ++lead; }
         std::vector<int> dorks;
         for (std::size_t p = lead; p < mem.size(); ++p)
         {
@@ -79877,30 +79877,35 @@ void ElvesBaseProvider::ArrangeCastOrder(const GameState& s, const std::vector<A
         }
         for (std::size_t k = 1; k <= dorks.size(); ++k)
         {
+            const auto dk = dorks.begin() + static_cast<std::ptrdiff_t>(k);
             std::vector<int> m(mem.begin(), mem.begin() + static_cast<std::ptrdiff_t>(lead));
-            m.insert(m.end(), dorks.begin(), dorks.begin() + static_cast<std::ptrdiff_t>(k));
+            m.insert(m.end(), dorks.begin(), dk);
             for (std::size_t p = lead; p < mem.size(); ++p)
-            { if (std::find(dorks.begin(), dorks.begin() + static_cast<std::ptrdiff_t>(k), mem[p]) == dorks.begin() + static_cast<std::ptrdiff_t>(k)) { m.push_back(mem[p]); } }
+            { if (std::find(dorks.begin(), dk, mem[p]) == dk) { m.push_back(mem[p]); } }
             assemble(m, trial);
             if (ElvesOrderPays(s, actions, trial) == 1) { take(trial, "haste"); return; }
+            hasted.push_back(std::move(m));
         }
     }
-    // 3. The watcher un-hoisted: plain cheapest-first.
-    if (watcher)
+    // 3. Marwyn as soon as allowed: one position later at a time, in the list order and then in each haste order.
+    if (first_if_paid >= 0)
     {
-        std::vector<int> m = mem;
-        auto k2 = [&](int x)
+        std::vector<const std::vector<int>*> bases = { &mem };
+        for (const std::vector<int>& h : hasted) { bases.push_back(&h); }
+        for (const std::vector<int>* b : bases)
         {
-            const Action& a = actions[static_cast<std::size_t>(x)];
-            const int k = key[static_cast<std::size_t>(x)];
-            const CardDefinition* d = ElvesActDef(a);
-            return k == kElvesKeyWatcher && d != nullptr ? ElvesCreatureKey(*d, a) : k;
-        };
-        std::stable_sort(m.begin(), m.end(), [&](int x, int y) { return k2(x) < k2(y); });
-        assemble(m, trial);
-        if (ElvesOrderPays(s, actions, trial) == 1) { take(trial, "unhoisted"); return; }
+            std::vector<int> m = *b;
+            auto it = std::find(m.begin(), m.end(), first_if_paid);
+            if (it == m.end()) { continue; }
+            for (std::size_t p = static_cast<std::size_t>(it - m.begin()); p + 1 < m.size(); ++p)
+            {
+                std::swap(m[p], m[p + 1]);
+                assemble(m, trial);
+                if (ElvesOrderPays(s, actions, trial) == 1) { take(trial, "marwyn-later"); return; }
+            }
+        }
     }
-    // 4. The comparator's order; 5. nothing pays -> the ideal order.
+    // 4. The comparator's order; 5. nothing pays -> the list order.
     if (order != ideal && ElvesOrderPays(s, actions, order) == 1) { take(order, "comparator"); return; }
     take(ideal, "none-pays");
 }
@@ -79909,8 +79914,9 @@ int ElvesBaseProvider::ActivationOrderRankForAction(const GameState& s, const Ca
 {
     if (ElvesCastOrderOn())
     {
+        const unsigned me = ElvesDeckBit();
         for (const ElvesOrderItem& it : ElvesExplicitOrder())
-        { if (it.ability && d.card.m_name == it.name) { return it.rank + 1; } }   // 0 = "no opinion"
+        { if (it.ability && (it.decks & me) != 0 && d.card.m_name == it.name) { return it.rank + 1; } }   // 0 = "no opinion"
     }
     return SelesnyaLifegainProvider::ActivationOrderRankForAction(s, d, a);
 }
