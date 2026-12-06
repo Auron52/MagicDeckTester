@@ -2,6 +2,7 @@
 # Remove a git worktree ONLY if it holds no unprotected reference game.
 #
 #   scripts/safe_worktree_remove.sh <worktree-path> [extra `git worktree remove` flags, e.g. --force]
+#   scripts/safe_worktree_remove.sh --batch-file <newline-separated paths>
 #
 # Use this INSTEAD of a bare `git worktree remove` (CLAUDE.md, REFERENCE GAMES rule). It runs
 # scripts/check_references_safe.py on that one path and refuses (exit 1) if any reference under its
@@ -12,6 +13,22 @@ set -euo pipefail
 if [ $# -lt 1 ]; then echo "usage: $0 <worktree-path> [git worktree remove flags]" >&2; exit 2; fi
 WT="$1"; shift
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ "$WT" = "--batch-file" ]; then
+  if [ "$#" -ne 1 ]; then echo "usage: $0 --batch-file <paths>" >&2; exit 2; fi
+  mapfile -t WTS < "$1"
+  if [ "${#WTS[@]}" -eq 0 ]; then echo "empty worktree list" >&2; exit 2; fi
+  for path in "${WTS[@]}"; do
+    if [ ! -d "$path" ]; then echo "$path does not exist; batch refused" >&2; exit 2; fi
+  done
+  # One invocation reuses the remote-blob inventory for every worktree.
+  # Refuse the whole batch before any deletion if one path is unsafe.
+  python3 "$HERE/check_references_safe.py" "${WTS[@]}"
+  for path in "${WTS[@]}"; do
+    git -C "$path" worktree remove "$path"
+    echo "removed worktree $path (references verified safe first)"
+  done
+  exit 0
+fi
 if [ ! -d "$WT" ]; then
   echo "$WT does not exist; nothing to scan. Use 'git worktree prune' for a stale entry." >&2
   exit 2
