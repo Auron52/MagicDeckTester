@@ -1,0 +1,6 @@
+{
+  "merge": [
+    { "cards": ["Llanowar Elves", "Elvish Mystic", "Fyndhorn Elves"],
+      "why": "USER 2026-12-06: Elvish Mystic and Fyndhorn Elves merge with Llanowar Elves (K=16). All three are {G} 1/1 Elf creatures that tap for {G}; functionally identical here." }
+  ]
+}
