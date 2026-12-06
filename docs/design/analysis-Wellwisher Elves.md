@@ -86,7 +86,7 @@ faithfully and score nothing here.
 1. Imperious Perfect: no opponent-turn / end-step activation window. WHY inert: the main-phase activation weakly
    dominates it vs a passive opponent (same untapped Perfect -- it cannot have attacked either way -- same untapped
    lands, and the token exists earlier and still attacks next turn).
-2. Imperious Perfect x Wirewood Lodge second token in one turn: the SAME deferred Lodge-target gap already documented
+2. **DONE 2026-12-06 (`MTG_LODGE_RETOKEN`).** Imperious Perfect x Wirewood Lodge second token in one turn: the SAME deferred Lodge-target gap already documented
    on Wellwisher (ApplyUntapCreature auto-targets the highest mana yield; Perfect's is 0; one untap action, no target
    variants).
    The Lodge target choice as a whole (attack vs re-tap, Perfect's second token, and Wellwisher's second life tap, which the
@@ -169,6 +169,8 @@ firebreathe; the one oracle advisory is Reclamation Sage's (already disclosed). 
    should actually support. The others can be deferred." So:
    * Imperious Perfect x Wirewood Lodge second token: **to be SUPPORTED** (no longer a deferral). Work branch
      `wip/wwelves-perfectlodge`; see `docs/design/lodge-untap-target-choice.md`.
+     **DONE 2026-12-06** (`MTG_LODGE_RETOKEN`, default ON): the Lodge's untap can target a tap-token Elf and fire its
+     token again; deferral 2 above is closed. A/B and design: `lodge-untap-target-choice.md`, "Perfect retoken".
    * Perfect's end-step window, Dwynen's reach, Pelt Collector's dies half: **deferred, signed off.**
 2. **Inherited Elves policies.** USER, VERBATIM: "Yes, I think that makes sense, though let's revisit if we run into any
    issues." The scaling-sink rule + hold-back band and MTG_ELVES_TAP_ORDER stay ON for this list (revisit on issues).
