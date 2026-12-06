@@ -780,3 +780,18 @@ The references are committed in the primary checkout (d9b8bdd20) and on keepmana
   Nature's Lore, Myriad, Misty), so the later draws differ and a one-game hint is mostly shuffle luck. s6 T6 (same
   next draw) is the clean case: the search cast Kozilek + Wilderness Reclamation + Misty + 2 Awakening.
 - Integration: keepmana-search cherry-picked onto keepmana-analysis (src tree identical to keepmana-search).
+
+## 2026-12-06 -- m2 #5 done; keepmana-m2 integrated
+- m2 #4/#5 (keepmana-m2 00f89e91c, bf777b792, 715f34c32): split-tap rule keeps Simic Growth Chamber's {U} when the
+  post-combat tail would spend it (fixed d5 gi100); executor tail re-entry stamp cleared at main 1 (the cross-job
+  "cache leak" and d3 gi14 were this one defect); **B+U is the default** (one lever MTG_KEEPMANA_M2_DEFER_OMNATH;
+  variant A and the separate untapper lever deleted -- USER: "Either are fine, but I think we should include the
+  untappers and eldrazi there whenever we do main 2"); **the USER's bucket amendment is the only discard path**.
+- Validation at the m2 tip: KM units 38/38, mtg-test 4589/4589, scenarios 698/698, smoke = the 5 known movers only.
+- Confirmation A/B (150 g/shape, fresh seeds, base = lever off): d3 6.0267 -> 5.9933 (6/1), d5 6.0933 -> 6.0267 (11/1),
+  2HG 6.3333 -> 6.2800 (8/0); units 0.975x / 0.946x / 0.975x. Both slower games recover at d8 b0.
+- For the USER (information): "if we need the mana for later" is read as including the {U} a post-combat tail payable
+  either way would spend (keepmana-m2-defer.md 6.1).
+- Integration: keepmana-m2 cherry-picked onto keepmana-analysis (after keepmana-search); conflicts only in the lever
+  lists (HeuristicArm.h, DecisionProviders.h). Diff-of-diffs: (keepmana-m2 -> HEAD) == (base -> keepmana-search),
+  9 files +622/-3, line-identical. Chain build/scratch/kmint/chain.sh: build, units, scenarios, smoke, gate, ref_bench.
