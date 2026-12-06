@@ -691,3 +691,16 @@ Game 191 is slower only with the Visionary hoist.
   `MTG_ELVES_ORDER_VIS_FIRST` and `MTG_ELVES_ORDER_XROADS_LATE` are PROPOSALS for the USER, measured and not adopted.
 
 **Checks (2026-12-06, full `mtg-test` target built from this tree).** `-tc="*Elves*,*elves*,*Lodge*,*Marwyn*,*haste*,*X*"`: 1064/1064 test cases pass with the default, with `MTG_ELVES_CAST_ORDER=0` and with `=1`. All five `elves_*` / `wwelves_*` scenarios pass under each of the three settings (15/15).
+
+## Stage 5j -- regression-suite membership (2026-12-06, wip/wwelves-land)
+
+* Keys `wwelves` / `wwelves2hg`, all three tiers, the decks/Elves P5 ENTRY shape: smoke d0 1000, d3 b10 10, d5 b20 40,
+  2HG d5 b20 20; regression d0 1000, d3 15, d5 2x60, 2HG 30; overnight ENTRY d0 4x2000, d3 25, d5 4x300 (no 2HG rows).
+  Expand the overnight rows to the FULL set just before the keep table is adopted.
+* Unbudgeted backstop: 28 blocks screened (30001..30541 step 20, 3 games, d3+d5, abandon_units 2M): every game finished,
+  6 games over 5 s (blocks 30101 / 30161 / 30181 / 30321; the worst 32 s). 20-game confirmation: regression 30061,
+  overnight 30261 (0 slow games).
+* Cost gate (`suite_gate.py --cost`): wwelves 2878 ms/game vs hinata 9113 ms/game in the same run = 0.32x (limit 3x),
+  PASS. Timed in a 2-slot lane beside a 32-thread generation, so both absolute numbers are contended.
+* GT accepted: smoke (full tier), regression (`--deck` scoped), overnight (`--deck=wwelves,wwelves2hg`).
+  `suite_gate.py --require` passes, so the mulligan profile and the value leaf may run.
