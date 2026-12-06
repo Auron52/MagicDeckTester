@@ -6,5 +6,5 @@ tag=$1; man=$2; shift 2
 cd /workspaces/MagicDeckTester/.claude/worktrees/elves-castorder || exit 1
 cp build/Release/mtg $S/mtg.$tag
 git rev-parse HEAD > $S/$tag.commit; git status --porcelain src >> $S/$tag.commit
-env MTG_RSS_CAP_GB=16 MTG_DUMP_WINS=1 "$@" $S/mtg.$tag --batch "$man" --threads "$(nproc)" > $S/$tag.out 2> $S/$tag.err
+env MTG_RSS_CAP_GB=${MTG_RSS_CAP_GB:-20} MTG_DUMP_WINS=1 "$@" $S/mtg.$tag --batch "$man" --threads "$(nproc)" > $S/$tag.out 2> $S/$tag.err
 echo "rc=$?" > $S/$tag.done

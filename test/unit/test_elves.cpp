@@ -1464,6 +1464,8 @@ TEST_CASE("Elves cast order: with haste, a Priest moves first only when cheapest
     EPut(s, "Concordant Crossroads", 1);
     EPut(s, "Joraga Warcaller", 2);
     EPut(s, "Joraga Warcaller", 3);
+    EHand(s, "Llanowar Elves", 20); EHand(s, "Taunting Elf", 21); EHand(s, "Priest of Titania", 22);
+    EHand(s, "Elvish Clancaller", 23);   // in hand: the engine pay check realises the line on a copy
     const std::vector<Action> acts = { ECastAct("Llanowar Elves", 0), ECastAct("Taunting Elf", 1),
                                        ECastAct("Priest of Titania", 2), ECastAct("Elvish Clancaller", 3) };
     CHECK(ElvesOrderPays(s, acts, { 0, 1, 2, 3 }) == 0);   // the ideal (cheapest-first) order is short
@@ -1492,6 +1494,8 @@ TEST_CASE("Elves cast order: with haste, cheapest-first is KEPT when it pays")
     EPut(s, "Concordant Crossroads", 1);
     EPut(s, "Joraga Warcaller", 2);
     EPut(s, "Joraga Warcaller", 3);
+    EHand(s, "Elvish Clancaller", 20); EHand(s, "Priest of Titania", 21); EHand(s, "Taunting Elf", 22);
+    EHand(s, "Llanowar Elves", 23);
     const std::vector<Action> acts = { ECastAct("Elvish Clancaller", 0), ECastAct("Priest of Titania", 1),
                                        ECastAct("Taunting Elf", 2), ECastAct("Llanowar Elves", 3) };
     CHECK(ElvesOrderPays(s, acts, { 3, 2, 1, 0 }) == 1);
@@ -1533,6 +1537,7 @@ TEST_CASE("Elves cast order: Marwyn goes FIRST when the line can pay for her the
     GameState s = EBase();
     s.m_provider = &prov;
     EForests(s, 4);
+    EHand(s, "Llanowar Elves", 20); EHand(s, "Marwyn, the Nurturer", 21);
     const std::vector<Action> acts = { ECastAct("Llanowar Elves", 0), ECastAct("Marwyn, the Nurturer", 1) };
     CHECK(ElvesOrderPays(s, acts, { 1, 0 }) == 1);
     EOrderArm on(1);
@@ -1551,6 +1556,7 @@ TEST_CASE("Elves cast order: Marwyn goes after the 1-drop she needs when she can
     EForests(s, 1);
     EPut(s, "Concordant Crossroads", 1);
     EPut(s, "Priest of Titania", 2);
+    EHand(s, "Taunting Elf", 20); EHand(s, "Marwyn, the Nurturer", 21); EHand(s, "Llanowar Elves", 22);
     const std::vector<Action> acts = { ECastAct("Taunting Elf", 0), ECastAct("Marwyn, the Nurturer", 1),
                                        ECastAct("Llanowar Elves", 2) };
     CHECK(ElvesOrderPays(s, acts, { 1, 2, 0 }) == 0);
