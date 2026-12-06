@@ -4,6 +4,7 @@ Found while making board activations clickable in the play viewer (the `activate
 work in `src/main.cpp`'s plan-action JSON). One is **fixed**; one is **open**.
 *(2026-09-03: both are now CLOSED — §2 closed 2026-08-26, see its section.)*
 *(2026-12-06: §1 reopened and re-closed — the pool over-credited the Lodge's own burst when nothing could feed it; see §1's "Correction 2026-12-06".)*
+*(2026-12-06, later: the dead-untap fold `MTG_LODGE_DEAD_UNTAP_FOLD` drops untap variants whose own casts must tap the Lodge; see §1 "2026-12-06: the dead-untap fold".)*
 
 ---
 
@@ -140,6 +141,75 @@ pre-fix menu).
 (seed 4004, 150 games each), and Selesnya Lifegain at its play setting (seed 4004, 100 games). Of those 600 games,
 1 changed its per-game play (Elves, play setting). **None changed its win turn**, and every job's average is
 identical. Search work moved about 1%. Stompy Surprise holds no Lodge and is byte-identical by construction.
+
+### 2026-12-06: the dead-untap fold (`MTG_LODGE_DEAD_UNTAP_FOLD`, DEFAULT ON)
+
+The pool fix above makes every offered untap *payable on the pre-cast board*. It does not stop the
+odometer crossing the untap with cast subsets that must **tap that same Lodge for mana**. The
+untap is a trailing activation: the casts are paid first, so for such a subset the trailing pass
+finds the Lodge tapped (`MTG_ACT_DROP_AUDIT` "tapped") or its `{G}` spent ("unpaid"), and the plan
+plays as its no-untap twin, which the odometer emits anyway. Wellwisher Elves' Stage 5f census had
+~97% of its silently dropped trailing activations on this one action.
+
+**The fold** (`LodgeUntapDeadInSelection`, called from `EnumeratePlansCore`'s per-selection body
+beside `SubsetHasStrandedEquip`): for a selection holding an untap of Lodge L, DEMAND = the summed
+mana value of its hand casts (+1 for the untap's `{G}` when it is the lone trailing activation), and
+SUPPLY = the odometer's own `mana_bound` with its two cands-wide growth addends re-taken on the
+selection, minus L's own pool credit (`AvailableManaPool` with L skipped: its `{C}` or its fed
+burst). DEMAND > SUPPLY drops the variant. It stands down at `mana_bound == INT_MAX` (per-subset
+discounts), on any member that is not a hand cast or trailing activation, on convoke / phyrexian
+casts, on anything that can untap a land mid-line, on a cast set that opens a breakpoint
+(`PlanOpensBreakpoint`), and under human play (the viewer menu is unchanged). Autonomous
+`EnumeratePlans` only; `Solve::consider` (the greedy beyond the horizon) is not folded. The
+constructed lines that bypass the odometer (storm go-off, equip route, hold line) never hold an
+`UntapCreature`, so every fold has an enumerated twin. `MTG_LODGE_DEAD_UNTAP_VERIFY=1` prints
+`[lodge-fold] tested= folded= stood_down_breakpoint=` at exit.
+
+**Soundness, and the one way it is not a byte identity.** Every searched choice of the dropped
+variant (casts, targets, X, order) equals its twin's, and the untap cannot fire. What can differ is
+the payer: the variant carries an act-line hold (`MTG_ACT_LINE_HOLD`) that asks each cast's
+payment to keep L and a `{G}` up, so a cast paid before the hold fails can tap a different set of
+sources than the twin's unrestricted payment. That is a payment (greedy-exempt) difference, not a
+searched line, and the A/B below finds it never changed a win turn.
+
+**Census** (one process per arm, `MTG_ACT_DROP_AUDIT=2`, seed 9431001; Wirewood Lodge rows):
+
+| deck (setting, games) | Lodge tapped | Lodge unpaid | Lodge noTap | fired (all) | folded / tested | bp stand-downs | units |
+|---|---|---|---|---|---|---|---|
+| Wellwisher Elves (d5 b20, 100) | 28,910 -> 20,385 | 3,243 -> 2,548 | 71,975 -> 72,279 | 31,273 -> 32,056 | 26,450 / 131,960 | 19,856 | -0.4% |
+| Elves (d6 b20 play, 60) | 739 -> 699 | 212 -> 212 | 152 -> 149 | 6,149 -> 6,148 | 341 / 1,721 | 429 | -0.1% |
+| Selesnya Lifegain (d6 b20 play, 60) | 4,786 -> 2,453 | 708 -> 693 | 34,232 -> 34,140 | 45,672 -> 45,741 | 7,614 / 64,350 | 112 | -0.7% |
+
+The remaining "tapped" drops come from the stand-downs (breakpoint cast sets are the big one on
+Wellwisher Elves), from bound slack (the bound over-counts, so a subset it admits may still need
+L), and from the greedy playout, which is not folded. Fired activations did not fall.
+
+**noTap is NOT foldable** and is the largest bucket (Wellwisher Elves 72k, Selesnya 34k): the Lodge
+is untapped but no Elf is tapped at trailing time. Whether the payer taps an Elf for the casts
+cannot be proven up front, so these variants stay.
+
+**Identity A/B** (one binary, one pooled `mtg --batch`, ON vs `=0` adjacent per block; fresh seeds
+9421001+gi std, 9422001+gi 2HG = life 30 + 2 heads. Elves, Selesnya and Stompy carry an enabled
+`value_play` d6 b20 and the engine refuses an explicit depth for them, so they ran at their play
+setting; Wellwisher Elves at d5 b20):
+
+| block | games | digest changed | win turn faster / slower | units ON vs OFF |
+|---|---|---|---|---|
+| Wellwisher Elves std | 1000 | 8 | 0 / 0 | -1.08% |
+| Wellwisher Elves 2HG | 500 | 6 | 0 / 0 | -0.41% |
+| Elves std | 1000 | 6 | 0 / 0 | -0.54% |
+| Elves 2HG | 500 | 4 | 0 / 0 | -0.33% |
+| Selesnya Lifegain std | 1000 | 17 | 0 / 0 | -0.54% |
+| Stompy Surprise std (no Lodge) | 200 | 0 (byte-identical) | 0 / 0 | 0.00% |
+
+No game is slower, so the d8 b0 recovery bar has nothing to recover. Every job's average win turn
+is identical. Ships DEFAULT ON (a sound fold; it removes work regardless of wall, per the
+collapse rule).
+
+Fixtures: `wwelves_lodge_dead_untap_folded.json` (the dead variant is gone; FAILS at `=0` with
+2 untap rows), `wwelves_lodge_live_untap_kept.json` (one more Forest: both untap rows stay, ON and
+OFF), and `wwelves_lodge_untap_fires_lethal.json` (a T3 kill that needs the trailing untap to fire,
+found with the fold ON; with the Lodge replaced by a Forest there is no win).
 
 ### Method lesson (this is the part worth keeping)
 

@@ -1,0 +1,8 @@
+ACT_DROP_AUDIT  DEFECTS tapped=2557 unpaid=1993 | benign gone=0 noTap=34140 | fired=45741  <-- enumerated activations the trailing pass silently declined
+[lodge-fold] tested=64350 folded=7614 stood_down_breakpoint=112
+DROPCOUNT 34140 Wirewood Lodge|noTap(sick/restricted)
+DROPCOUNT 2453 Wirewood Lodge|tapped(mana stole the {T})
+DROPCOUNT 1300 Blighted Steppe|unpaid(pip stranded)
+DROPCOUNT 693 Wirewood Lodge|unpaid(pip stranded)
+DROPCOUNT 104 Blighted Steppe|tapped(mana stole the {T})
+sel: played=60 avg=4.5667 digest=5ee381177024554a ms=18252 units=316714 cpu=17370

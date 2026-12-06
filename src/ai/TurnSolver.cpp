@@ -55037,6 +55037,11 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 // as a silent no-op). Fixed at the pool (UntapBurstFeedSeedAvailable, SpellEffects.h),
                 // still not here: a gate at this emission would see the pre-cast board and hide a
                 // plan whose own land funds the {G}.
+                // 2026-12-06: the variants whose own CASTS must tap this Lodge (so the trailing untap
+                // finds it tapped, or its {G} spent) are folded per SELECTION in EnumeratePlansCore,
+                // not here -- see LodgeUntapDeadInSelection (MTG_LODGE_DEAD_UNTAP_FOLD) and the doc's
+                // "2026-12-06: the dead-untap fold". The "noTap" drops (no Elf tapped by trailing
+                // time) are NOT foldable: whether the payer taps an Elf is not provable up front.
                 Action a;
                 a.kind           = Action::Kind::UntapCreature;
                 a.card_name      = src.card.m_name;
