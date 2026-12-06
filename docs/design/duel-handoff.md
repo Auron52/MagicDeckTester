@@ -50,7 +50,7 @@ current state in a handoff in case I need to have Codex take over tomorrow". Kee
 | WP20 | wip/duel-wp20 55376e40c (off wp18b) | CG gift policy + Forbidden Orchard tap timing | build queued |
 | WP21 | wip/duel-wp21 (off wp11) | fetch prune (USER 12-06) + SearchFetchCrack common random numbers | build queued |
 | WP22 | wip/duel-wp22 (off wp11) | onboarding X1 empty duel classes for all decks, X4 cant_block, X11 lethal blocker term | build queued |
-| FoV | wip/duel-fov | opponent-turn Force of Vigor windows, cost table | interleaved CPU rerun (lane); cost numbers -> USER |
+| FoV | wip/duel-fov fd39ca4b6 | opponent-turn FoV windows; keys opp / K | DONE; USER decision on adoption; FoV-2 aggregation fix owed; integrate in base9 |
 | onboarding | wip/duel-onboarding 90f27c204 | plan doc | DONE |
 | refs doc | wip/duel-refs-doc 5475940a1 | rulings applied | DONE |
 
