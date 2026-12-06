@@ -1,0 +1,21 @@
+{
+  "deck": "decks/Elves/Elves.cod",
+  "profile": "decks/Elves/Elves.profile.json",
+  "turn": 3, "on_the_play": true,
+  "active_life": 20, "opponent_life": 19,
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "battlefield": [
+    { "name": "Forest" },
+    { "name": "Wirewood Lodge" },
+    { "name": "Concordant Crossroads" },
+    { "name": "Priest of Titania" },
+    { "name": "Joraga Warcaller" }
+  ],
+  "hand": [ "Elvish Clancaller", "Genesis Wave", "Priest of Titania", "Priest of Titania", "Taunting Elf" ],
+  "library_filler": "Elvish Archdruid",
+  "library_size": 30,
+  "depth": 8, "budget_ms": 0, "max_turns": 3,
+  "expect_win_turn": 3,
+  "log_out": "/workspaces/MagicDeckTester/build/scratch/castorder/scen/g60t3.log.json"
+}

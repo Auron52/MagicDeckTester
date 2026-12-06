@@ -79571,6 +79571,350 @@ int ElvesBaseProvider::CastOrderActionRank(const GameState& s, const Action& a, 
     return r < 11 ? 11 : r;
 }
 
+// ---- THE ELVES CAST ORDER (MTG_ELVES_CAST_ORDER) -- CHEAPEST FIRST, WITH THE HASTE FALLBACK ------------------------------
+//
+// USER 2026-12-06 (verbatim): "But yes, cheap elves should go first typically. Though, in the other elf deck we need to
+// think about whether they have haste as, in that case, we may want to play more scaling elves before we run out of
+// mana. That said, even in that case you want to play cheapest first if you can." The same principle as the USER's tap
+// order (2026-11-27): "on earlier turns when we are setting up, you usually want to use the scaling elf mana last, to get
+// more on board before you tap it." And (2026-12-06): "That said, I would like you to make a cast (and ability, but not
+// mana ones) order with one item on each line." / "And I will review it." -- so the order is DATA (ElvesExplicitOrder,
+// one item per line, per deck). Until the reviewed list arrives every card takes the STATED RULE (ElvesOrderKey):
+//   key 0    the HASTE ENABLER (Concordant Crossroads: haste for every creature) -- one mana, and every creature cast
+//            after it can tap and attack the turn it lands;
+//   key 1    an ELF-CAST WATCHER (Leaf-Crowned Visionary: "whenever you cast an Elf spell, you may pay {G}. If you do,
+//            draw a card") -- it must precede the Elves it draws off (the draw-first principle). Four of the five
+//            decks/Elves games the feeder-only cheap-first lost (5e, 2026-12-06) were exactly this: std 9411001+1287,
+//            2HG 9412001+287 / +666 / +879 cast the 1-drop before the Visionary and lost its draw;
+//   100 + 10 x MV + class   every other CREATURE cast, by the cast's OWN cost -- a kicked Joraga Warcaller / squadded
+//            Galadhrim Brigade at its kicked cost (MTG_ELVES_SINK_LAST, a separate pending USER decision, still puts a
+//            kicked sink after every creature when it is on); at equal cost a scaled mana dork, then a fixed mana dork,
+//            then the rest (ElvesCreatureKey), then plan order;
+//   no key   a noncreature (Genesis Wave) keeps the comparator's place after the creatures (or before them when its
+//            tier is below the creature tiers -- none in either pool).
+// THE LADDER ("cheapest first IF YOU CAN"; the ideal -> cost-efficient shape of docs/design/cast-order-ideal-with-ranges.md,
+// judged by ElvesOrderPays):
+//   1. the ideal order above, when it pays the whole line (or the walk cannot model the line);
+//   2. HASTE LIVE only (Crossroads on the battlefield, or cast in this line): the k cheapest scaled mana dorks (Priest of
+//      Titania, Elvish Archdruid, Marwyn) moved ahead of the other creatures, smallest k first -- hasted, a scaled dork
+//      cast early is a NEW source that taps at the grown count, so it can fund casts cheapest-first leaves unpaid
+//      ("play more scaling elves before we run out of mana"; the fifth lost game, std 9411001+60, is this shape);
+//   3. the watcher un-hoisted (plain cheapest-first);
+//   4. the comparator's order (the order the engine has always used -- the cost-efficient end);
+//   5. no rung pays: the ideal order.
+// ONE ORDER PER LINE: the search still branches over every subset, kick count and pay-draw pin; this only places the
+// casts of a line, identically in both apply worlds and the enumeration's walk (ApplyDeckCastArrangement). BOTH Elves
+// decks (the shared base). Wellwisher Elves has no haste source and no cast watcher, so it plays rung 1 / 4 only.
+// Replaces the retired MTG_WWELVES_FEEDER_CHEAP_FIRST (the Wellwisher-only, feeders-only first draft of rung 1).
+bool ElvesCastOrderOn()
+{
+    static const bool e = EnvOn("MTG_ELVES_CAST_ORDER");   // DEFAULT OFF until measured (cast order is USER-owned)
+    return heurarm::Flag(heurarm::ELVES_CAST_ORDER, e);
+}
+
+namespace {
+bool ElvesHasteEnabler(const CardDefinition& d)
+{ return !d.card.IsCreature() && d.params.grants_haste && d.params.affects_all_creatures; }
+bool ElvesCastWatcher(const CardDefinition& d)
+{ return d.card.IsCreature() && !d.params.cast_trigger_subtype.empty() && d.params.cast_subtype_pay_draw_cost.has_value(); }
+const CardDefinition* ElvesActDef(const Action& a)
+{ return a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name.str()); }
+constexpr int kElvesKeyHaste   = 0;
+constexpr int kElvesKeyWatcher = 1;
+constexpr int kElvesKeyCreature = 100;      // + the cast's mana value
+constexpr int kElvesKeySinkLast = 100000;   // MTG_ELVES_SINK_LAST: after every creature
+constexpr int kElvesNoKey       = -1;       // not placed by the order (keeps the comparator's place)
+// A creature cast: 100 + 10 x the cast's own mana value + its class at equal cost -- a scaled mana dork (0), then a
+// fixed mana dork (1), then any other creature (2). At equal cost a mana creature first can only add mana (it is a
+// source the same turn when hasted) and is otherwise neutral, so the tie is broken that way instead of by hand order.
+int ElvesCreatureKey(const CardDefinition& d, const Action& a)
+{
+    const int cls = d.tmpl == CardTemplate::ManaDork ? (IsScaledManaDork(d) ? 0 : 1) : 2;
+    return kElvesKeyCreature + 10 * a.cost.ManaValue() + cls;
+}
+}   // namespace
+
+// ElvesOrderPays -- the ladder's projection. A deliberately small model of THIS pool's mana, because the engine's own
+// walks price neither half of what the order decides: TurnSolver::OrderPaysSequentially joins no resolved Elf to a
+// scaled dork's count and taps no Crossroads-hasted creature, and the enumeration's growth credit is order-free.
+//   * floating mana first; {G} pips from Forests (Cavern of Souls for a creature spell), the fixed dorks, and only then
+//     a SCALED dork (the one with the largest live yield) -- the payer's own preference before a sink (ManaSourceRank:
+//     "a scaled dork taps after the Elves the plan casts"), and the yield floats for the casts after it;
+//   * generic from floating {C}, the {C}-only lands (Wirewood Lodge), Cavern, floating {G}, Forests, fixed dorks, then
+//     a scaled tap;
+//   * a resolved creature joins the board: every scaled dork counting its subtype grows by one (Priest / Archdruid),
+//     Marwyn by her watcher counter and a lord's bonus; a squadded Brigade enters 1 + K bodies; with haste live a
+//     resolved mana creature becomes a source the same turn (Crossroads resolving makes the earlier ones sources too).
+// NOT modelled (disclosed): Wirewood Lodge's untap burst (its {C} only: an under-credit), a Visionary's paid {G} draws
+// (a paid draw is a breakpoint that re-solves the rest of the line), Genesis Wave's puts. -1 for an action kind or a
+// cost outside the model (a non-green coloured pip, hybrid, {C}); the ladder then keeps the ideal order.
+int ElvesOrderPays(const GameState& s, const std::vector<Action>& acts, const std::vector<int>& order)
+{
+    const int me = s.active_player_index;
+    int fg = s.floating_mana.green + s.floating_mana.wild;   // floating that pays {G}
+    int fc = s.floating_mana.colorless + s.floating_mana.white + s.floating_mana.blue + s.floating_mana.black
+           + s.floating_mana.red;                            // floating that pays generic only
+    int g_lands = 0, cav = 0, c_lands = 0, fixed_g = 0, fixed_c = 0;
+    bool haste = false;
+    struct Scaled { const CardDefinition* def; int base; bool power; std::size_t from; bool used; };
+    struct Entered { const CardDefinition* def; int bodies; };
+    thread_local std::vector<Scaled> scaled;
+    thread_local std::vector<Entered> entered;
+    thread_local std::vector<std::pair<const CardDefinition*, std::size_t>> waiting;   // entered dorks, not yet hasted
+    scaled.clear(); entered.clear(); waiting.clear();
+    for (const Permanent& p : s.battlefield)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        if (ElvesHasteEnabler(*d)) { haste = true; }
+        if (p.controller_index != me || p.tapped) { continue; }
+        if (p.card.IsLand())
+        {
+            bool g = false, any = false;
+            for (Color c : d->params.produces) { any = true; g |= c == Color::Green; }
+            if (d->params.colored_creature_only && g) { ++cav; }
+            else if (g) { g_lands += ManaProducedPerTap(*d); }
+            else if (any) { c_lands += ManaProducedPerTap(*d); }
+            continue;
+        }
+        if (!p.card.IsCreature() || d->tmpl != CardTemplate::ManaDork || !CanTapNow(p, s.battlefield)) { continue; }
+        if (IsScaledManaDork(*d))
+        {
+            if (d->params.mana_per_life_gained) { continue; }
+            scaled.push_back({ d, ScaledDorkCount(s, me, *d), d->params.mana_per_own_power, 0, false });
+            continue;
+        }
+        bool g = false;
+        for (Color c : d->params.produces) { g |= c == Color::Green; }
+        (g ? fixed_g : fixed_c) += ManaProducedPerTap(*d);
+    }
+    // One entering body's contribution to a scaled source's yield.
+    auto gain = [&](const Scaled& sc, const CardDefinition& e) -> int
+    {
+        if (!e.card.IsCreature()) { return 0; }
+        if (!sc.power) { return ScaledDorkCountsCard(e.card, sc.def->params) ? 1 : 0; }
+        int g = 0;
+        for (const std::string& w : sc.def->params.enters_watch_subtypes)
+        { if (CardHasSubtype(e.card, w)) { g += sc.def->params.own_creature_enters_self_counters; break; } }
+        if (e.params.power_bonus > 0)
+        {
+            for (const std::string& sub : e.params.subtypes_affected)
+            { if (CardHasSubtype(sc.def->card, sub)) { g += e.params.power_bonus; break; } }
+        }
+        return g;
+    };
+    auto yield = [&](const Scaled& sc) -> int
+    {
+        int y = sc.base;
+        for (std::size_t j = sc.from; j < entered.size(); ++j) { y += gain(sc, *entered[j].def) * entered[j].bodies; }
+        return std::max(0, y);
+    };
+    auto tap_best = [&]() -> int   // the largest live scaled yield, tapped; 0 when none is left
+    {
+        int best = -1, by = 0;
+        for (std::size_t i = 0; i < scaled.size(); ++i)
+        {
+            if (scaled[i].used) { continue; }
+            const int y = yield(scaled[i]);
+            if (y > by) { by = y; best = static_cast<int>(i); }
+        }
+        if (best < 0) { return 0; }
+        scaled[static_cast<std::size_t>(best)].used = true;
+        return by;
+    };
+    auto join = [&](const CardDefinition* d, std::size_t idx)   // an entered mana creature becomes a source
+    {
+        if (IsScaledManaDork(*d))
+        {
+            if (d->params.mana_per_life_gained) { return; }
+            // Count-type: the board count at the walk's start (the body itself is in `entered`, counted by gain()).
+            // Power-type (Marwyn): printed power + the board's lords; counters only from the Elves entering after it.
+            const int base = d->params.mana_per_own_power ? ScaledDorkEntryYield(s, me, *d) : ScaledDorkCount(s, me, *d);
+            scaled.push_back({ d, base, d->params.mana_per_own_power, d->params.mana_per_own_power ? idx + 1 : 0, false });
+            return;
+        }
+        bool g = false;
+        for (Color c : d->params.produces) { g |= c == Color::Green; }
+        (g ? fixed_g : fixed_c) += ManaProducedPerTap(*d);
+    };
+    auto take = [](int& pool, int& need) { const int t = std::min(pool, need); pool -= t; need -= t; };
+    for (int i : order)
+    {
+        const Action& a = acts[static_cast<std::size_t>(i)];
+        if (a.kind != Action::Kind::CastFromHand) { return -1; }
+        const CardDefinition* d = ElvesActDef(a);
+        if (d == nullptr) { return -1; }
+        if (!a.alt_cost)
+        {
+            const ManaCost& c = a.cost;
+            if (c.white || c.blue || c.black || c.red || c.colorless || c.hybrid_count) { return -1; }
+            const bool creature = d->card.IsCreature();
+            int g = c.green, gen = c.generic;
+            take(fg, g); take(g_lands, g); if (creature) { take(cav, g); } take(fixed_g, g);
+            while (g > 0) { const int y = tap_best(); if (y <= 0) { break; } fg += y; take(fg, g); }
+            if (g > 0) { return 0; }
+            take(fc, gen); take(c_lands, gen); take(cav, gen); take(fg, gen); take(g_lands, gen);
+            take(fixed_c, gen); take(fixed_g, gen);
+            while (gen > 0) { const int y = tap_best(); if (y <= 0) { break; } fg += y; take(fg, gen); }
+            if (gen > 0) { return 0; }
+        }
+        if (ElvesHasteEnabler(*d) && !haste)
+        {
+            haste = true;
+            for (const auto& w : waiting) { join(w.first, w.second); }
+            waiting.clear();
+        }
+        if (!d->card.IsCreature()) { continue; }
+        // Squad K (Galadhrim Brigade): K token copies enter with it. The base card carries squad_cost (the kicked
+        // face may not), so read both.
+        const CardDefinition* printed = CardDatabase::Instance().Lookup(a.card_name.str());
+        const bool squad = d->params.squad_cost.has_value() || (printed != nullptr && printed->params.squad_cost.has_value());
+        const int bodies = 1 + (squad && a.kick_count > 0 ? a.kick_count : 0);
+        entered.push_back({ d, bodies });
+        if (d->tmpl == CardTemplate::ManaDork)
+        {
+            if (haste || d->card.HasKeyword(Keyword::Haste)) { join(d, entered.size() - 1); }
+            else { waiting.emplace_back(d, entered.size() - 1); }
+        }
+    }
+    return 1;
+}
+
+const std::vector<ElvesBaseProvider::ElvesOrderItem>& ElvesBaseProvider::ElvesExplicitOrder() const
+{
+    static const std::vector<ElvesOrderItem> none;   // the USER's reviewed list has not arrived: the stated rule plays
+    return none;
+}
+
+int ElvesBaseProvider::ElvesOrderKey(const GameState& s, const Action& a) const
+{
+    (void)s;
+    if (a.kind != Action::Kind::CastFromHand) { return kElvesNoKey; }
+    const CardDefinition* d = ElvesActDef(a);
+    if (d == nullptr) { return kElvesNoKey; }
+    if (ElvesSinkLastOn() && a.kick_count > 0 && d->card.IsCreature()) { return kElvesKeySinkLast; }
+    for (const ElvesOrderItem& it : ElvesExplicitOrder())
+    { if (!it.ability && a.card_name.str() == it.name) { return it.rank; } }
+    if (ElvesHasteEnabler(*d)) { return kElvesKeyHaste; }
+    if (ElvesCastWatcher(*d))  { return kElvesKeyWatcher; }
+    if (d->card.IsCreature())  { return ElvesCreatureKey(*d, a); }
+    return kElvesNoKey;
+}
+
+void ElvesBaseProvider::ArrangeCastOrder(const GameState& s, const std::vector<Action>& actions,
+                                         std::vector<int>& order) const
+{
+    SelesnyaLifegainProvider::ArrangeCastOrder(s, actions, order);
+    if (!ElvesCastOrderOn() || order.size() < 2) { return; }
+    thread_local std::vector<int> pre, mem, post, key, ideal, trial;
+    pre.clear(); mem.clear(); post.clear(); key.assign(actions.size(), kElvesNoKey);
+    constexpr int kCreatureTier = 9;   // GenericProvider's dork-growth tier: the first creature tier
+    bool haste = false, watcher = false;
+    for (const Permanent& p : s.battlefield)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && ElvesHasteEnabler(*d)) { haste = true; break; }
+    }
+    for (int i : order)
+    {
+        const Action& a = actions[static_cast<std::size_t>(i)];
+        const int k = ElvesOrderKey(s, a);
+        key[static_cast<std::size_t>(i)] = k;
+        if (k != kElvesNoKey)
+        {
+            mem.push_back(i);
+            const CardDefinition* d = ElvesActDef(a);
+            haste   |= d != nullptr && ElvesHasteEnabler(*d);
+            watcher |= d != nullptr && ElvesCastWatcher(*d) && k == kElvesKeyWatcher;
+            continue;
+        }
+        const CardDefinition* d = ElvesActDef(a);
+        const int r = d != nullptr ? CastOrderActionRank(s, a, CastOrderRank(s, *d)) : 20;
+        (r < kCreatureTier && mem.empty() ? pre : post).push_back(i);
+    }
+    if (mem.empty()) { return; }
+    std::stable_sort(mem.begin(), mem.end(), [&](int x, int y)
+    { return key[static_cast<std::size_t>(x)] < key[static_cast<std::size_t>(y)]; });
+    auto assemble = [&](const std::vector<int>& m, std::vector<int>& out)
+    {
+        out.clear();
+        out.insert(out.end(), pre.begin(), pre.end());
+        out.insert(out.end(), m.begin(), m.end());
+        out.insert(out.end(), post.begin(), post.end());
+    };
+    assemble(mem, ideal);
+    static const bool s_probe = EnvOn("MTG_ELVES_ORDER_PROBE");   // DIAGNOSTIC: which rung each arrangement took
+    auto take = [&](const std::vector<int>& o, const char* rung)
+    {
+        if (s_probe)
+        {
+            std::string names, board;
+            for (int i : o) { names += actions[static_cast<std::size_t>(i)].card_name.str() + "|"; }
+            for (const Permanent& p : s.battlefield)
+            {
+                if (p.controller_index != s.active_player_index) { continue; }
+                board += p.card.m_name.str() + (p.tapped ? "*" : "") + (p.entered_this_turn ? "^" : "") + "|";
+            }
+            std::fprintf(stderr, "[elves-order] turn=%d n=%d rung=%s float=%d casts=%s board=%s\n", s.turn_number,
+                         static_cast<int>(o.size()), rung, s.floating_mana.Total(), names.c_str(), board.c_str());
+        }
+        order = o;
+    };
+    // Nothing to fall back to (no haste rung, no watcher rung, the comparator's order IS the ideal): no walk needed.
+    if (!haste && !watcher && ideal == order) { take(ideal, "ideal (no rung differs)"); return; }
+    if (ElvesOrderPays(s, actions, ideal) != 0) { take(ideal, "ideal"); return; }
+    // 2. The haste fallback: the k cheapest scaled mana dorks ahead of the other creatures (after the enabler and the
+    //    watcher, which stay first), smallest k first.
+    if (haste)
+    {
+        std::size_t lead = 0;
+        while (lead < mem.size() && key[static_cast<std::size_t>(mem[lead])] < kElvesKeyCreature) { ++lead; }
+        std::vector<int> dorks;
+        for (std::size_t p = lead; p < mem.size(); ++p)
+        {
+            const CardDefinition* d = ElvesActDef(actions[static_cast<std::size_t>(mem[p])]);
+            if (d != nullptr && d->tmpl == CardTemplate::ManaDork && IsScaledManaDork(*d)) { dorks.push_back(mem[p]); }
+        }
+        for (std::size_t k = 1; k <= dorks.size(); ++k)
+        {
+            std::vector<int> m(mem.begin(), mem.begin() + static_cast<std::ptrdiff_t>(lead));
+            m.insert(m.end(), dorks.begin(), dorks.begin() + static_cast<std::ptrdiff_t>(k));
+            for (std::size_t p = lead; p < mem.size(); ++p)
+            { if (std::find(dorks.begin(), dorks.begin() + static_cast<std::ptrdiff_t>(k), mem[p]) == dorks.begin() + static_cast<std::ptrdiff_t>(k)) { m.push_back(mem[p]); } }
+            assemble(m, trial);
+            if (ElvesOrderPays(s, actions, trial) == 1) { take(trial, "haste"); return; }
+        }
+    }
+    // 3. The watcher un-hoisted: plain cheapest-first.
+    if (watcher)
+    {
+        std::vector<int> m = mem;
+        auto k2 = [&](int x)
+        {
+            const Action& a = actions[static_cast<std::size_t>(x)];
+            const int k = key[static_cast<std::size_t>(x)];
+            const CardDefinition* d = ElvesActDef(a);
+            return k == kElvesKeyWatcher && d != nullptr ? ElvesCreatureKey(*d, a) : k;
+        };
+        std::stable_sort(m.begin(), m.end(), [&](int x, int y) { return k2(x) < k2(y); });
+        assemble(m, trial);
+        if (ElvesOrderPays(s, actions, trial) == 1) { take(trial, "unhoisted"); return; }
+    }
+    // 4. The comparator's order; 5. nothing pays -> the ideal order.
+    if (order != ideal && ElvesOrderPays(s, actions, order) == 1) { take(order, "comparator"); return; }
+    take(ideal, "none-pays");
+}
+
+int ElvesBaseProvider::ActivationOrderRankForAction(const GameState& s, const CardDefinition& d, const Action& a) const
+{
+    if (ElvesCastOrderOn())
+    {
+        for (const ElvesOrderItem& it : ElvesExplicitOrder())
+        { if (it.ability && d.card.m_name == it.name) { return it.rank + 1; } }   // 0 = "no opinion"
+    }
+    return SelesnyaLifegainProvider::ActivationOrderRankForAction(s, d, a);
+}
+
 bool ElvesBaseProvider::PlanListFilterLive(const GameState& s) const
 {
     if (!ElvesScalingPruneOn() || DecisionUnpruned(UnprunedGate::Replicate) || DecisionUnpruned(UnprunedGate::XSpell))
@@ -79722,49 +80066,6 @@ int WellwisherElvesProvider::DiscardThreatValue(const CardDefinition& d) const
 {
     if (WwElvesDiscardDraftOn() && d.params.own_creature_enters_greater_power_self_counters > 0) { return 1; }   // Pelt Collector
     return ElvesBaseProvider::DiscardThreatValue(d);
-}
-
-// ---- WellwisherElvesProvider::ArrangeCastOrder -- GROWTH FEEDERS CHEAPEST FIRST (MTG_WWELVES_FEEDER_CHEAP_FIRST, DEFAULT OFF) ---
-//
-// The second 5e PROPOSAL (Wellwisher Elves 2026-12-06; cast order is the USER's). Within the dork-growth tier every
-// feeder ties and plan (= hand) order decides, so an Imperious Perfect drawn earlier is cast before an Elvish Clancaller
-// drawn later: on two Forests and a Priest at two Elves, Perfect ({2}{G}) eats the Priest's tap at the un-grown count and
-// Clancaller ({G}{G}) is then unpayable, while Clancaller first (the Forests) grows the Priest to three and pays Perfect
-// -- the oracle's T3 in std 9401001+263. Cheapest first is the order that puts the most bodies on the non-dork mana before
-// the dork must tap (ManaSourceRank already taps the scaled dork last). The same rule the engine applies to scaled LANDS
-// (ScaledLandGrowerOrder, ManaPayment.cpp). Only the casts that feed a live scaled dork move, and only among their own
-// positions (stable on ties); a kicked sink is excluded (MTG_ELVES_SINK_LAST places it).
-// LIST-SPECIFIC, deliberately: in the shared base it cost decks/Elves five lines no budget recovers (held-out A/B
-// 2026-12-06, d8 b0) through two cards this pool lacks -- Concordant Crossroads (every Elf cast taps the same turn, so a
-// Priest cast mid-line is a NEW scaled source and its position decides its yield; std 9411001+60) and Leaf-Crowned
-// Visionary (an Elf-CAST watcher that must precede the Elves it draws off; std 9411001+1287). The rule's premise -- a
-// fixed set of dorks, nothing watching the casts -- is re-derived for THIS pool: no haste source, no cast-trigger
-// watcher, no enter-counter dork (Marwyn). Re-derive if the list gains any of them.
-static bool WwElvesFeederCheapFirstOn()
-{
-    static const bool e = EnvOn("MTG_WWELVES_FEEDER_CHEAP_FIRST");   // DEFAULT OFF (cast order is USER-owned); =1 the arm
-    return heurarm::Flag(heurarm::WWELVES_FEEDER_CHEAP_FIRST, e);
-}
-
-void WellwisherElvesProvider::ArrangeCastOrder(const GameState& s, const std::vector<Action>& actions,
-                                               std::vector<int>& order) const
-{
-    ElvesBaseProvider::ArrangeCastOrder(s, actions, order);
-    if (!WwElvesFeederCheapFirstOn() || order.size() < 2) { return; }
-    thread_local std::vector<int> pos, sub;
-    pos.clear(); sub.clear();
-    for (std::size_t k = 0; k < order.size(); ++k)
-    {
-        const Action& a = actions[static_cast<std::size_t>(order[k])];
-        if (a.kind != Action::Kind::CastFromHand || a.kick_count > 0) { continue; }
-        const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
-        if (d == nullptr || !FeedsLiveScaledDork(s, *d)) { continue; }
-        pos.push_back(static_cast<int>(k)); sub.push_back(order[k]);
-    }
-    if (sub.size() < 2) { return; }
-    std::stable_sort(sub.begin(), sub.end(), [&](int x, int y)
-    { return actions[static_cast<std::size_t>(x)].cost.ManaValue() < actions[static_cast<std::size_t>(y)].cost.ManaValue(); });
-    for (std::size_t k = 0; k < pos.size(); ++k) { order[static_cast<std::size_t>(pos[k])] = sub[k]; }
 }
 
 // WELLWISHER'S LIFEGAIN TAP -- A SOUND DOMINANCE FOLD FOR THIS POOL (Stage 5, 2026-12-06; the coordinator's brief:
