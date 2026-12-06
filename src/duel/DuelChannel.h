@@ -206,11 +206,38 @@ ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx
 
 // ---- INSTANT-SPEED RESPONSES (plan section 6 item 7; manifest "respond", DEFAULT ON: it only ADDS options, "pass" is
 // always one of them) --------------------------------------------------------------------------------------------
-// WAVE COUNTER PRICE in DefenderLeaf: while > 0 (set only by the response searches below), the defender's unspent
-// Parallax Wave fade counters each remove one of the attacker's biggest creatures (by power) from the race and the
-// board, as a future exile. Spending a counter on an attacker now therefore beats keeping it only by what it saves in
-// THIS combat (life, a blocker), so the counters are not spent for nothing. 0 everywhere else: DefenderLeaf unchanged.
-inline thread_local int t_leaf_wave_left = 0;
+// WAVE RETURNS in DefenderLeaf (WP14a, VERIFY8 "SEARCH-QUALITY"; replaces the permanent counter price
+// t_leaf_wave_left). A Parallax Wave's exile lasts only until the Wave leaves (CR 607.2a), and Fading sacrifices it at
+// its controller's upkeep when no counter can be removed (CR 702.32a): a Wave left with c fade counters after this
+// combat (and no further spends) loses one at each of the defender's next c upkeeps and is sacrificed at the (c+1)-th,
+// so every creature it holds is back, untapped, for the attacker's (c+1)-th turn from now. While t_leaf_waves is set
+// (by the response searches and the defender's block searches; nullptr everywhere else: DefenderLeaf unchanged), the
+// leaf scores the race with those returns, under the better of two future policies for the remaining counters:
+//   HOLD  -- spend nothing more: each Wave's creatures return at attacker turn c+1;
+//   SPEND -- every Wave with c >= 2 spends its c - 1 counters left after the next fade at the attacker's next combat
+//            on the biggest targetable attackers present then; that Wave is then sacrificed at the following upkeep, so
+//            those and its held creatures are back for attacker turn 2.
+// Both are lines the defender can really take (public information only: the counters, the exiled cards); the leaf
+// takes the better, as an evaluation, never a choice made in the window.
+struct LeafReturn
+{
+    int pow = 0;
+    int tough = 0;
+    bool fly = false;
+    bool reach = false;
+};
+struct LeafWave
+{
+    int left = 0;                     // fade counters on it now (after this window's spends)
+    std::vector<LeafReturn> held;     // the attacker's creatures it exiled until it leaves (tokens never: CR 111.8)
+};
+inline thread_local const std::vector<LeafWave>* t_leaf_waves = nullptr;
+// The leaf's Waves of `s` (pay order = battlefield order): every Parallax Wave in `waves` (its number on `s`'s
+// battlefield and in the exile links, its fade counters now), each holding the creature cards of `s.exile` linked to
+// that number (the stats a returning card has: its printed / projected characteristics on `s`).
+std::vector<LeafWave> LeafWavesOf(const GameState& s, const std::vector<std::pair<int, int>>& waves);
+// The stats of a creature returning to the attacker's board (healed, untapped), read from permanent `p` on `s`.
+LeafReturn ReturnStatsOf(const Permanent& p, const GameState& s);
 // HEALED SURVIVORS in DefenderLeaf: while set, a surviving creature counts at full toughness (its marked damage wears
 // off at cleanup) instead of its remaining toughness. Set only inside the response searches (SearchWaveBlocks), so the
 // plain block search keeps the exp4 model byte for byte; making it universal is a separate play change (to measure).
@@ -239,8 +266,10 @@ bool LiveCanPay(const GameState& s, GameState responder, const ManaCost& cost);
 // player 1): every subset W of the targetable attackers with |W| <= wave_left (fewest exiles first; complete when
 // `unlimited`, else the first kWaveSubsetCap), each W exiled on a copy (`real_exile`: through the owner's exile, so
 // leave triggers fire; else the attackers are simply removed -- the lookahead's projections), then the blocks of the
-// rest searched (SearchBlocks) and scored with DefenderLeaf under the counter price (wave_left - |W|). The best pair
-// wins; ties go to the earlier candidate (no exile first). A searched node, never a pick: W = {} is always a candidate.
+// rest searched (SearchBlocks) and scored with DefenderLeaf under the Wave returns (t_leaf_waves: `waves` with W paid
+// by the first Waves first, each exiled attacker added to its paying Wave's held creatures; `waves` nullptr = one Wave
+// holding `wave_left` counters and nothing else). The best pair wins; ties go to the earlier candidate (no exile first).
+// A searched node, never a pick: W = {} is always a candidate.
 constexpr int kWaveSubsetCap = 16;
 struct WaveChoice
 {
@@ -250,7 +279,8 @@ struct WaveChoice
     long long cands = 0;      // block declarations scored over all W
 };
 WaveChoice SearchWaveBlocks(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
-                            int wave_left, bool unlimited, const BlockPrune* prune, bool real_exile);
+                            int wave_left, bool unlimited, const BlockPrune* prune, bool real_exile,
+                            const std::vector<LeafWave>* waves = nullptr);
 // After exiling `exile` from `s` (already done), rebuild the attacker list of `nums` (the attackers' card numbers in
 // atk order) and the count of declared attackers among the first `declared_n`.
 void RebuildAttackers(const GameState& s, const std::vector<int>& nums, int declared_n, std::vector<int>& atk_idx,

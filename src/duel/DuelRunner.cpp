@@ -158,6 +158,8 @@ struct RespCtx
     // Y's resources, read before X's turn. A window never trusts them as they stand: it re-derives what is still
     // usable from X's CURRENT state when it opens (G4: LiveWaves, LiveCanPay; duel-audit-round2.md R2-10).
     std::vector<std::pair<int, int>> waves;   // (Y's card number, fade counters) of Y's Parallax Waves, battlefield order
+    std::vector<std::pair<int, int>> wave_all;   // the same for EVERY Wave of Y's, a spent one (0 counters) included:
+                                                 // the leaf's Wave returns (WP14a, DuelChannel.h t_leaf_waves)
     std::vector<int> fov;              // Force of Vigor card numbers in Y's hand
     std::shared_ptr<const GameState> pre;   // Y's state before X's turn (only while a Force of Vigor is in hand)
     ManaCost fov_cost;                 // one Force of Vigor's mana cost
@@ -180,6 +182,21 @@ struct RespCtx
 thread_local RespCtx* t_resp = nullptr;
 long long ThisThreadCpuUs();
 
+// Y's Waves as the leaf sees them in X's state `s` (WP14a): each Wave's projection number, its counters less this
+// window's spends (the first Waves first), and the attackers each holds in X's exile.
+std::vector<LeafWave> RespLeafWaves(const GameState& s, const RespCtx& r)
+{
+    std::vector<std::pair<int, int>> w;
+    int spent = r.wave_spent;
+    for (const auto& [num, cnt] : r.wave_all)
+    {
+        const int u = std::min(spent, std::max(0, cnt));
+        spent -= u;
+        w.emplace_back(kProjBase + num, cnt - u);
+    }
+    return LeafWavesOf(s, w);
+}
+
 bool CombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, int& declared_n)
 {
     RespCtx* r = t_resp;
@@ -195,8 +212,9 @@ bool CombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, 
     for (const auto& w : live) { wave_left += w.second; }
     if (wave_left <= 0) { return false; }
     const long long c0 = ThisThreadCpuUs();
+    const std::vector<LeafWave> leaf_waves = RespLeafWaves(s, *r);
     WaveChoice wc = SearchWaveBlocks(s, atk_idx, exalted_bonus, declared_n, wave_left, b.unlimited, &b.prune,
-                                     /*real_exile=*/true);
+                                     /*real_exile=*/true, &leaf_waves);
     b.cpu_us += ThisThreadCpuUs() - c0;   // booked as the defender's block CPU, like the block search
     b.cands += wc.cands;
     b.preset = wc.plan;
@@ -309,6 +327,8 @@ void ReadResources(const GameState& st, RespCtx& r)
     {
         if (p.controller_index == 0 && p.fade_counters > 0 && p.card.m_name.str().rfind("Parallax Wave", 0) == 0)
         { r.waves.emplace_back(p.card.m_number, p.fade_counters); }
+        if (p.controller_index == 0 && p.card.m_name.str().rfind("Parallax Wave", 0) == 0)
+        { r.wave_all.emplace_back(p.card.m_number, p.fade_counters); }
         if (p.controller_index == 0 && !p.def_absent)
         {
             const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
@@ -457,8 +477,17 @@ ctrlblock::Plan BlockHook(const GameState& s, const std::vector<int>& atk_idx, i
     const long long c0 = ThisThreadCpuUs();
     std::string info;
     BlockSearchStats bs;
+    // WAVE RETURNS (WP14a): the defender's Waves -- spent ones too -- hold attackers that come back when they go.
+    std::vector<LeafWave> leaf_waves;
+    const std::vector<LeafWave>* const saved_waves = t_leaf_waves;
+    if (t_resp != nullptr && &s == t_resp->real && !t_resp->wave_all.empty())
+    {
+        leaf_waves = RespLeafWaves(s, *t_resp);
+        t_leaf_waves = &leaf_waves;
+    }
     ctrlblock::Plan p = SearchBlocks(s, atk_idx, exalted_bonus, declared_n, c.unlimited, c.log ? &info : nullptr, &bs,
                                      &c.prune);
+    t_leaf_waves = saved_waves;
     c.pruned += bs.pruned;
     c.cpu_us += ThisThreadCpuUs() - c0;
     c.cands += bs.cands;
@@ -1004,7 +1033,9 @@ int SearchBoundary(const Side& X, const GameState& st, std::size_t n_cands, cons
         }
         duelhook::t_land_life = X.cfg->land_life;
         duelhook::t_fetch_mode = X.cfg->fetch_mode;
-        duelhook::t_orchard_tap = X.cfg->gifts && X.gift_orchard;   // WP20 (false for every deck without an Orchard)
+        duelhook::t_orchard_tap = X.cfg->gifts && X.gift_orchard;
+        duelhook::t_ee_tutor = X.cfg->ee_tutor;
+        duelhook::t_ee_cast_draft = X.cfg->ee_cast_draft;
         bool have = false;
         int best_won = 0, best_alive = 0;
         long long best_res = 0;
@@ -1057,6 +1088,8 @@ int SearchBoundary(const Side& X, const GameState& st, std::size_t n_cands, cons
         duelhook::t_land_life = false;
         duelhook::t_fetch_mode = 0;
         duelhook::t_orchard_tap = false;
+        duelhook::t_ee_tutor = 0;
+        duelhook::t_ee_cast_draft = false;
         TurnSolver::ClearPerGameCaches();
         cpu_us = ThisThreadCpuUs() - c0;
     });
@@ -1336,6 +1369,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
             duelhook::t_orchard_tap = c.gifts && x.gift_orchard;   // WP20: Forbidden Orchard as printed
             duelhook::t_gift_pin = duelhook::GiftPin{};
             duelhook::t_fetch_mode = c.fetch_mode;
+            duelhook::t_ee_tutor = c.ee_tutor;
+            duelhook::t_ee_cast_draft = c.ee_cast_draft;
             duelhook::t_vexing_defender = c.vexing_defender;
             x.setup_cpu_us = ThisThreadCpuUs() - x.thread.cpu_base + computed_cpu;
             x.mull_cpu_us = computed_cpu;
@@ -1364,6 +1399,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
             duelhook::t_opp_combat = nullptr;
             duelhook::t_land_life = false;
             duelhook::t_fetch_mode = 0;
+            duelhook::t_ee_tutor = 0;
+            duelhook::t_ee_cast_draft = false;
             duelhook::t_vexing_defender = false;
             duelhook::t_orchard_tap = false;
             duelhook::t_gift_pin = duelhook::GiftPin{};
