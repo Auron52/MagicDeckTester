@@ -2,6 +2,7 @@
 // See DuelChannel.h and docs/design/duel-s1-plan.md.
 #include "DuelChannel.h"
 #include "../ai/Combat.h"
+#include "../ai/ManaPayment.h"
 #include "../core/ControlInject.h"
 #include "../core/GameLogger.h"
 #include "../core/SpellEffects.h"
@@ -752,8 +753,49 @@ ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx
 
 bool WaveTargetable(const Permanent& p, const GameState& s)
 {
-    (void)s;
-    return CreatureNow(p) && !p.HasKeyword(Keyword::Hexproof);
+    return FadeExileTargetLegal(s, p, 1 - s.active_player_index);
+}
+
+std::vector<std::pair<int, int>> LiveWaves(const GameState& s, const std::vector<std::pair<int, int>>& waves,
+                                           const std::vector<int>& spent)
+{
+    std::vector<std::pair<int, int>> out;
+    for (const auto& [wnum, cnt] : waves)
+    {
+        const int i = FindBf(s, kProjBase + wnum);
+        if (i < 0 || s.battlefield[static_cast<std::size_t>(i)].controller_index == s.active_player_index) { continue; }
+        const int left = cnt - static_cast<int>(std::count(spent.begin(), spent.end(), wnum));
+        if (left > 0) { out.emplace_back(wnum, left); }
+    }
+    return out;
+}
+
+bool LiveCanPay(const GameState& s, GameState responder, const ManaCost& cost)
+{
+    std::vector<Permanent>& bf = responder.battlefield;
+    bf.erase(std::remove_if(bf.begin(), bf.end(), [&](Permanent& p)
+             {
+                 if (p.controller_index != responder.active_player_index) { return false; }
+                 const int i = FindBf(s, kProjBase + p.card.m_number);
+                 if (i < 0 || s.battlefield[static_cast<std::size_t>(i)].controller_index == s.active_player_index)
+                 { return true; }
+                 if (s.battlefield[static_cast<std::size_t>(i)].tapped) { p.tapped = true; }
+                 return false;
+             }), bf.end());
+    // An Aura whose host is gone goes too (no SBA call on the copy: it would emit play events).
+    for (bool again = true; again; )
+    {
+        again = false;
+        for (std::size_t i = 0; i < bf.size(); ++i)
+        {
+            const int host = bf[i].aura_attached_to;
+            if (host == 0 || FindBf(responder, host) >= 0) { continue; }
+            bf.erase(bf.begin() + static_cast<std::ptrdiff_t>(i));
+            again = true;
+            break;
+        }
+    }
+    return AvailableManaPool(responder).CanPay(cost);
 }
 
 void RebuildAttackers(const GameState& s, const std::vector<int>& nums, int declared_n, std::vector<int>& atk_idx,
