@@ -6,7 +6,9 @@
 //   * R2-54  War-Riders' age counters -> EqualRequired (each counter is one more opposing creature per upkeep);
 //   * R2-55  the Defense of the Heart free-gain put fold no longer counts Varchild's War-Riders as free;
 //   * R2-56  (Q4 default) land tutors: Forbidden Orchard FIRST, then the generic list (was Orchard only).
-// Still owed by WP12a (engine): the Orchard gift only when an Orchard is tapped; War-Riders pay vs sacrifice searched.
+//   * WP20 (Q4 (iii)): DuelGiftAlwaysTaken -- while we control a gift-paying enter watcher, every optional gift is taken
+//     (the driver's searched gift-vs-hold at the turn boundary is pruned to "gift"). The Orchard's tap timing itself
+//     (Q4 (iv)) and the searched War-Riders upkeep are engine / driver work (core/DuelHooks.h t_orchard_tap, t_gift_pin).
 #include "DuelBase.h"
 
 class CreatureGivingDuel final : public DuelBase<CreatureGivingProvider>
@@ -19,4 +21,5 @@ public:
     DomDir DominanceAxisDirection(DomAxis a) const override;
     bool SacTutorFreeGainPut(const CardDefinition& d) const override;
     std::vector<std::string> TutorCandidates(const GameState& s, int controller, const CardParams& pp) const override;
+    bool DuelGiftAlwaysTaken(const GameState& s, int controller) const override;
 };

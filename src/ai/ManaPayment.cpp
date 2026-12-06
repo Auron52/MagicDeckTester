@@ -13943,6 +13943,9 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     const int pilgrimage_controller = state.active_player_index;
     const std::vector<int> pilgrimage_before = outer_pilgrimage_pay
         ? PilgrimageUntappedBeforePayment(state, pilgrimage_controller) : std::vector<int>{};
+    // WP20, same contract: Forbidden Orchard's tap trigger on a duel side under the tap model (empty elsewhere).
+    const std::vector<int> orchard_before = outer_pilgrimage_pay
+        ? OrchardsUntappedBeforePayment(state, pilgrimage_controller) : std::vector<int>{};
     // MTG_LEFTOVER_LINE_SWAP: the general float before this payment (read only on an outermost success below).
     const ManaPool float_before = state.floating_mana;
     const bool paid = [&]() -> bool {
@@ -14305,7 +14308,10 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     { SwapLeftoverForLine(state, cost_in, float_before, available); }
     --t_pilgrimage_pay_depth;
     if (paid && outer_pilgrimage_pay)
-    { ResolvePilgrimagePaymentTaps(state, pilgrimage_controller, pilgrimage_before); }
+    {
+        ResolvePilgrimagePaymentTaps(state, pilgrimage_controller, pilgrimage_before);
+        ResolveOrchardPaymentTaps(state, pilgrimage_controller, orchard_before);
+    }
     return paid;
 }
 
