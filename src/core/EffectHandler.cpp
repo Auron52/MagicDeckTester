@@ -127,7 +127,7 @@ void EffectHandler::EnterBattlefield(GameState& state, const StackEntry& entry,
     if (!def.params.kicked_base_name.empty())
     {
         if (def.params.kicked_etb_target_land_island)
-        { perm.islandize_target = SelectIslandLandTarget(state, entry.enchant_target); }
+        { perm.islandize_target = SelectIslandLandTarget(state, entry.enchant_target, entry.controller_index); }
         perm.card = UnkickedSpellCard(def, perm.card);
         // Cragplate Baloth: "If this creature was kicked, it enters with four +1/+1 counters on it" -- an AS-ENTERS
         // replacement (CR 614.1c), so it sits in this pre-push window (the watchers see a 10/10), through

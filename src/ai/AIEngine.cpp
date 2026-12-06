@@ -10889,7 +10889,9 @@ int AIEngine::FindOpponentCreature(const GameState& state) const
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
     {
         const Permanent& p = state.battlefield[i];
-        if (p.controller_index != state.active_player_index && p.card.IsCreature())
+        // A legal target only (CR 702.11b / 702.18a): an opposing hexproof or shroud creature is skipped (WP1).
+        if (p.controller_index != state.active_player_index && p.card.IsCreature()
+            && !OpposingUntargetable(state, p, state.active_player_index))
         {
             return i;
         }
@@ -11347,6 +11349,7 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
                 const Permanent& bp = state.battlefield[bi];
                 if (bp.controller_index == state.active_player_index) { continue; }
                 if (bp.card.IsLand()) { continue; }
+                if (OpposingUntargetable(state, bp, state.active_player_index)) { continue; }   // WP1
                 const int pw = bp.EffectivePower();
                 if (pw > best_pw) { best_pw = pw; idx = bi; }
             }
