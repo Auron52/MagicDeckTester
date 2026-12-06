@@ -625,6 +625,15 @@
    "total_core_ms": 1530104,
    "worst_case": "worldfire_regression_d5_b20"
   },
+  "wwelves": {
+   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
+   "cost_per_game_ms": 2878.3667,
+   "jobs": 7,
+   "key": "wwelves",
+   "tier": "regression",
+   "total_core_ms": 267295,
+   "worst_case": "wwelves2hg_regression_d5_b20"
+  },
   "zombies": {
    "cost_metric": "searched_depth_budget_pooled_seeds_v2",
    "cost_per_game_ms": 4538.72,
