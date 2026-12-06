@@ -596,7 +596,10 @@ TEST_CASE("Keep Mana main-2 deferral: the Emrakul loop still wins in round 5, bo
     } game;
     GameState s = PBase(5);
     s.players[0].library = Library{};
-    s.players[1].life = 45;
+    // 85 life: Omnath's attacks (it holds the green) add to Emrakul's, so 45 died after ONE extra turn. Measured
+    // 2026-12-05 on this board: 70-105 life needs exactly two extra turns (110+ three), all won in round 5 -- the
+    // legend rule bins the tutored Emrakul, its trigger shuffles it back, and the post-combat Eye finds it again.
+    s.players[1].life = 85;
     PPut(s, kEmrakul, 10);
     PPut(s, kEye, 11);
     PPut(s, "Awakening", 12);
