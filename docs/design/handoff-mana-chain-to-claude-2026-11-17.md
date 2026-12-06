@@ -16,8 +16,20 @@ two Lotus Blooms, no land play, and exactly those five casts. The
 default-on `MTG_WF_TUTOR_SONG_HALBERDIER_ORDER` flag can be disabled with
 `=0`. Exact Release seed `30285602` T4 moved **4→0 APPLY-DROP-ORDER**,
 zero gaps or caps, while `=0` retained the four-flag baseline. Logs:
-`build/scratch/wf-30285602-tutor2-{off,on}.out`. Source-matched PGO
-fitted and holdout comparisons are next.
+`build/scratch/wf-30285602-tutor2-{off,on}.out`. Source-matched PGO+LTO
+tree `91e9ec7ff395e2145f7c0096fcf93ea888f52665` fitted official
+games **281000–285999** with the flag off and on: **55→51** counted
+issues, removing exactly the four target order-miss records, adding
+none, with zero gaps or caps and byte-identical shipped play. Reports:
+`logs/mana_oracle/codex-wf-tutor-song-halberdier-fit-{off,on}-20261206/report.md`.
+The first adjacent holdout **276000–280999** kept all **45** counted
+records exactly, zero gaps or caps, and byte-identical shipped play:
+`logs/mana_oracle/codex-wf-tutor-song-halberdier-holdout1-on-20261206/report.md`.
+The second adjacent holdout **271000–275999** likewise kept all **47**
+counted records exactly, zero gaps or caps, and byte-identical shipped
+play: `logs/mana_oracle/codex-wf-tutor-song-halberdier-holdout2-on-20261206/report.md`.
+Ground-truth logs are consistent at **1607**. The all-worktree reference
+safety scan passed **348** checkouts. The pooled regression gate is next.
 
 **Worldfire open-continuation storage settlement candidate (2026-12-06):**
 Source commit `07fc43658` on `wip/wf-post-overmaster-20261206` adds an
