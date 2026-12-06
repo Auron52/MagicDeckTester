@@ -1,0 +1,75 @@
+{
+  "card_scores": {
+    "Allosaurus Shepherd": [
+      0.19559228650137772
+    ],
+    "Dwynen, Gilt-Leaf Daen": [
+      -0.049880333897612594
+    ],
+    "Elvish Archdruid": [
+      0.1279034690799401,
+      -0.2366946778711485
+    ],
+    "Elvish Clancaller": [
+      -0.03567905956239059,
+      0.2544440571627744
+    ],
+    "Elvish Mystic": [
+      0.37759290798724887
+    ],
+    "Ezuri, Renegade Leader": [
+      -0.2562069093106718
+    ],
+    "Fyndhorn Elves": [
+      0.265215977757598
+    ],
+    "Genesis Wave": [
+      -0.11637831221674588,
+      -0.09958258795468033
+    ],
+    "Imperious Perfect": [
+      -0.11690745536322744,
+      -0.08526645768025087
+    ],
+    "Joraga Warcaller": [
+      0.15062601641946038,
+      0.02468944099378856
+    ],
+    "Llanowar Elves": [
+      0.41307870671912017,
+      -0.06889931740614319
+    ],
+    "Pelt Collector": [
+      -0.019948519948520094
+    ],
+    "Priest of Titania": [
+      0.2328575304765783,
+      -0.27218885552218897
+    ],
+    "Reclamation Sage": [
+      -0.19442487436005784
+    ],
+    "Taunting Elf": [
+      -0.07673245741526635
+    ],
+    "Wellwisher": [
+      -0.1766710422683122,
+      -0.12293009733282734
+    ],
+    "Wirewood Lodge": [
+      0.007549901747853305
+    ]
+  },
+  "hand_score_threshold": -1e+18,
+  "mulligan": {
+    "bottom_order": "count_first",
+    "curve_check": "two_drop",
+    "max_lands": 5,
+    "min_color_sources": {},
+    "min_lands": 1,
+    "min_playable": 0,
+    "required_pieces": [],
+    "stop_at": 4
+  },
+  "version": 1
+}
