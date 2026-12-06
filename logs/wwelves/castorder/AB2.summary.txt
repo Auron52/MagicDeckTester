@@ -1,0 +1,76 @@
+block  arm   games  avg off  avg arm faster slower   net    units       ms
+elhg   list   1000   4.5160   4.5000     24      8   -16    -1.7%    -4.9%
+   slower gi=45 off=4 list=5
+   slower gi=50 off=4 list=5
+   slower gi=90 off=4 list=5
+   slower gi=346 off=5 list=6
+   slower gi=562 off=4 list=5
+   slower gi=679 off=4 list=5
+   slower gi=894 off=4 list=5
+   slower gi=948 off=4 list=5
+elhg   listV  1000   4.5160   4.5030     22      9   -13    +1.8%    -0.8%
+   slower gi=45 off=4 listV=5
+   slower gi=50 off=4 listV=5
+   slower gi=90 off=4 listV=5
+   slower gi=346 off=5 listV=6
+   slower gi=562 off=4 listV=5
+   slower gi=679 off=4 listV=5
+   slower gi=748 off=4 listV=5
+   slower gi=894 off=4 listV=5
+   slower gi=948 off=4 listV=5
+elhg   offNF  1000   4.5160   4.5220      0      6    +6    +0.6%    +1.1%
+   slower gi=146 off=3 offNF=4
+   slower gi=161 off=5 offNF=6
+   slower gi=606 off=3 offNF=4
+   slower gi=770 off=4 offNF=5
+   slower gi=839 off=4 offNF=5
+   slower gi=898 off=4 offNF=5
+elhgd8old list      2   3.5000   4.0000      0      1    +1   +25.3%   +17.0%
+   slower gi=290 off=3 list=4
+elhgd8old listV     2   3.5000   4.0000      0      1    +1   +99.8%   +88.1%
+   slower gi=290 off=3 listV=4
+elstd  list   2000   4.1780   4.1715     20      7   -13    -2.0%    -3.5%
+   slower gi=54 off=4 list=5
+   slower gi=1150 off=4 list=5
+   slower gi=1248 off=4 list=5
+   slower gi=1340 off=3 list=4
+   slower gi=1522 off=4 list=5
+   slower gi=1755 off=4 list=5
+   slower gi=1878 off=3 list=4
+elstd  listV  2000   4.1780   4.1710     19      5   -14    +0.2%    -2.5%
+   slower gi=1150 off=4 listV=5
+   slower gi=1248 off=4 listV=5
+   slower gi=1340 off=3 listV=4
+   slower gi=1522 off=4 listV=5
+   slower gi=1878 off=3 listV=4
+elstd  offNF  2000   4.1780   4.1830      0     10   +10    +0.0%    -1.8%
+   slower gi=85 off=3 offNF=4
+   slower gi=118 off=4 offNF=5
+   slower gi=508 off=3 offNF=4
+   slower gi=720 off=3 offNF=4
+   slower gi=756 off=3 offNF=4
+   slower gi=906 off=3 offNF=4
+   slower gi=1672 off=3 offNF=4
+   slower gi=1737 off=4 offNF=5
+   slower gi=1839 off=4 offNF=5
+   slower gi=1956 off=3 offNF=4
+elstdd8old list      6   3.3333   4.0000      0      4    +4   +12.6%    +5.9%
+   slower gi=181 off=3 list=4
+   slower gi=580 off=3 list=4
+   slower gi=1290 off=3 list=4
+   slower gi=1659 off=4 list=5
+elstdd8old listV     6   3.3333   4.1667      0      5    +5  +111.5%  +104.5%
+   slower gi=46 off=3 listV=4
+   slower gi=181 off=3 listV=4
+   slower gi=580 off=3 listV=4
+   slower gi=1290 off=3 listV=4
+   slower gi=1659 off=4 listV=5
+wwhg   list   1000   4.9960   4.9890     11      4    -7    +1.0%    +3.1%
+   slower gi=318 off=4 list=5
+   slower gi=480 off=4 list=5
+   slower gi=628 off=6 list=7
+   slower gi=864 off=4 list=5
+wwhgd8old list      2   4.0000   4.5000      0      1    +1   +71.0%   +69.8%
+   slower gi=359 off=4 list=5
+wwstd  list   2000   4.6065   4.6005     13      1   -12    +1.5%    +2.0%
+   slower gi=153 off=4 list=5

@@ -4124,7 +4124,8 @@ bool ElvesScalingPruneOn();
 bool ElvesCastOrderOn();
 // The order ladder's payability projection (see the .cpp): does `order` (indices into `acts`, hand casts) pay in full,
 // cast by cast, on this board -- scaled dorks tapped LAST at their grown count, a hasted (Concordant Crossroads) mana
-// creature joining the sources as it resolves? -1 unknown (an action or cost the walk does not model), 0 no, 1 yes.
+// creature joining the sources as it resolves? -- and then the line's trailing activations (the non-cast actions of
+// `acts` that `order` does not place), with a Wirewood Lodge's untap burst re-tapping the largest scaled dork? -1 unknown (an action or cost the walk does not model), 0 no, 1 yes.
 int ElvesOrderPays(const GameState& s, const std::vector<Action>& acts, const std::vector<int>& order);
 // Genesis Wave's X menu capped at max(library, largest library permanent MV) -- see ElvesProvider::XCandidates.
 bool ElvesWaveXCapOn();
