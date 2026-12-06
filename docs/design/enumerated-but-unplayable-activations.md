@@ -3,10 +3,11 @@
 Found while making board activations clickable in the play viewer (the `activate: true` / `verb`
 work in `src/main.cpp`'s plan-action JSON). One is **fixed**; one is **open**.
 *(2026-09-03: both are now CLOSED — §2 closed 2026-08-26, see its section.)*
+*(2026-12-06: §1 reopened and re-closed — the pool over-credited the Lodge's own burst when nothing could feed it; see §1's "Correction 2026-12-06".)*
 
 ---
 
-## 1. Wirewood Lodge's `{G}, {T}: Untap target Elf` — CLOSED (nothing was wrong with the pool)
+## 1. Wirewood Lodge's `{G}, {T}: Untap target Elf` — CLOSED (pool exact, EXCEPT an unfed burst: see Correction 2026-12-06)
 
 **The ability works, and the mana pool is not over-approximate.** This section has now been wrong
 twice about the same card, in two different ways. Both are recorded, because the reusable content
@@ -80,6 +81,64 @@ It has been removed. The **tapped-Elf** half of the human-play gate stays: that 
 (it fixed the s9101 gi2/gi3 re-prompt hang). Both fixtures stay as behaviour pins with corrected
 comments naming the mechanism that actually enforces them, and the land-drop leg above is added —
 so any affordability gate a future change puts back at this emission has three boards to satisfy.
+
+### Correction 2026-12-06: the pool DID over-credit one Lodge board — its own burst, unfed
+
+Retraction 2's headline ("there is no pool over-approximation") was true of every board it
+measured and false of one class it did not: the Lodge's **untap burst** against a **tapped**
+target with **nothing to feed it**. The Wellwisher Elves claude-play sweep (s9910008 gi8,
+decision_index 9, T3 pre_main) offered `land=none; cast: Wirewood Lodge: untap an Elf` as a lone
+plan, a silent no-op that re-prompted the same frame. The board: all three Forests, the Elvish
+Archdruid and the Llanowar Elves tapped; Priest of Titania and Elvish Clancaller summoning-sick; a
+Lodge just put onto the battlefield by Genesis Wave X=1, untapped, making `{C}`. Nothing can make
+the `{G}`.
+
+`MTG_POOL_AUDIT` on that exact frame reads `pool G3 C0 | cr/G:3->0 cr/generic:3->1`, with
+`Wirewood Lodge[y1]` the only credited source. The 3 `{G}` are `AddSourceToPool`'s burst credit,
+`UntapLandBurstNet` = (best scaled-Elf yield − 1) = 4 − 1, **replacing** the Lodge's `{C}`. The
+burst model (SpellEffects.h, "Untap-land burst") nets `yield − 1` because the seed `{G}` comes from
+the target's own first tap. That holds for an **untapped** target. The planner form also counts a
+**tapped** one (deliberately: a Forest left up can seed it), and a tapped target makes nothing until
+it is untapped. With no other `{G}` the burst cannot start. So the subset gate the section above
+relies on ("EnumeratePlans prices it into the subset and drops the plan") was working. It priced
+the `{G}` against a pool that held phantom `{G}`. The same phantom also admitted the second plan on
+that menu, `Genesis Wave (X=0)` (`{G}{G}{G}`, "known_drops").
+
+Why the earlier measurements missed it: `stompy_lodge_untap_hidden.json` is this board class with a
+**lone** Archdruid. It taps for 1, so its burst was dead and its pool was honestly `{C}`. The
+audit's samples were d0/d3 StompySurprise-era boards, where an untapped Lodge beside a tapped 2+
+scaled Elf and no other green is rare. It is not rare after a mid-turn Genesis Wave.
+
+**Not human-play-specific.** The pool is shared, so the autonomous search enumerated the same
+phantom plans. `MTG_POOL_AUDIT` over 90 autonomous d3 b10 games of Wellwisher Elves / Elves /
+Selesnya Lifegain (seed 2002) on the pre-fix binary: **81 gaps in 115,982 probes, every one
+`Wirewood Lodge[y1]`**.
+
+**Fix (at the pool's claim, not the emission, not the bounds):** `AddSourceToPool` credits the burst via
+`UntapLandBurstNetFed`, which returns 0 when `UntapBurstFeedSeedAvailable` finds no outside seed: no floating
+feed-colour (or wild) mana, and no untapped permanent other than a Lodge that can tap now and has the feed colour
+in its produce set. An untapped eligible target is itself such a source, so "no seed" means every 2+ target is
+tapped. With no seed the Lodge falls back to its plain `{C}`. The flag is `MTG_UNTAP_BURST_SEED` (DEFAULT ON;
+`=0` restores the old credit from one binary). It is permissive: gates such as Arbor Elf's subtype or a reserve
+mask are not re-checked. **First attempt, reverted the same day:** the check lived in
+`UntapBurstBestYield`'s planner form. That form is also the exact payer's backtracker RELAXATION bound
+(`SourceMaxNet` & co.), evaluated at DFS nodes whose float lives in the DFS's own accounting and not in
+`state.floating_mana`. The tightened bound made `TapForCostDirect` refuse the float-fed burst. Unit test
+`test_elves` "fed from the float" failed, and a real T4 kill in Wellwisher Elves s5005 gi37 became unfindable
+(T5 at d8 b0 and at d10 b0). A bound must stay over-approximate, so only the pool's claim is corrected. With
+the check restricted to the claim, the gi37 sub-boards (`logs/wwelves/g37_t2.json`, `g37_t3s.json`, gitignored)
+win T4 in both arms. The gate also does not live at the emission: there it would see the pre-cast board and
+hide a plan whose own land drop funds the `{G}` (the unsoundness named above).
+
+Fixtures: `wwelves_lodge_burst_no_feed_seed.json` (the gi8 board; both phantom rows absent; FAILS
+on the pre-fix binary with exactly the two sweep rows) and `wwelves_lodge_burst_with_feed_seed.json`
+(the same board with one Forest up: the untap and both Wave rows stay offered, identical to the
+pre-fix menu).
+
+**Autonomous play:** it moves, because the pool is shared. The restricted fix's held-out identity A/B
+(one binary, `MTG_UNTAP_BURST_SEED` on vs `=0`; Wellwisher Elves / Elves d3 b10 seed 5005 x100 and
+play-setting seed 4004 x150, Selesnya Lifegain play-setting x100) is recorded in the handoff
+`logs/wwelves/sweepfix-handoff.md`. Stompy Surprise holds no Lodge and is byte-identical by construction.
 
 ### Method lesson (this is the part worth keeping)
 

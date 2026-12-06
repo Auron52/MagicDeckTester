@@ -55048,6 +55048,12 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 // unpayable human-play offers were ones the pool ALSO called unpayable, and the
                 // trial-pay changed no reference replay and no fixture verdict. It was removed as a
                 // dead check whose own fixture passed with it disabled.
+                // CORRECTION 2026-12-06: the subset gate is only as exact as the pool, and the pool
+                // DID over-credit one Lodge board -- its own untap burst against a TAPPED scaled Elf
+                // with no outside {G} to feed it (Wellwisher Elves s9910008 gi8 offered this action
+                // as a silent no-op). Fixed at the pool (UntapBurstFeedSeedAvailable, SpellEffects.h),
+                // still not here: a gate at this emission would see the pre-cast board and hide a
+                // plan whose own land funds the {G}.
                 Action a;
                 a.kind           = Action::Kind::UntapCreature;
                 a.card_name      = src.card.m_name;
