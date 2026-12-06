@@ -16007,6 +16007,50 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
             }
         }
     }
+    // With five red floating, two ready Skerries can supply the generic
+    // mana for Halberdier and the following Song. Keep one red for Song's
+    // colored pip; trial the payment before committing the reserve.
+    // DEFAULT ON; =0 restores the ordinary Halberdier payment.
+    static const bool s_wf_halberdier_song_red_bank = EnvOn("MTG_WF_HALBERDIER_SONG_RED_BANK", true);
+    if (s_wf_halberdier_song_red_bank && t_pay_nest == 0 && !t_pay_refining
+        && !manaoracle::t_float_only
+        && !(manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target)
+        && !HumanPlayActive() && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
+        && PayingSpellCard() != nullptr && PayingSpellCard()->m_name == "Keldon Halberdier"
+        && cost_in.generic == 4 && cost_in.red == 1 && state.floating_mana.red == 5)
+    {
+        int ready_skerries = 0;
+        for (const Permanent& p : state.battlefield)
+        { ready_skerries += p.controller_index == state.active_player_index && !p.tapped
+                        && !p.def_absent && p.card.m_name == "Saprazzan Skerry"; }
+        bool song_visible = false;
+        for (const Card& c : state.ActivePlayer().hand)
+        { song_visible |= c.m_name == "Seething Song"; }
+        if (ready_skerries >= 2 && song_visible)
+        {
+            RampScratch trial_s(state);
+            GameState& trial = trial_s.Board();
+            ManaPool trial_avail;
+            ManaPool* trial_avail_p = nullptr;
+            if (available != nullptr) { trial_avail = *available; trial_avail_p = &trial_avail; }
+            --trial.floating_mana.red;
+            const bool trial_paid = TapForCostSharedCore(trial, cost_in, for_creature,
+                                                         trial_avail_p, honor_legacy_cco);
+            ++trial.floating_mana.red;
+            int skerries_left = 0;
+            for (const Permanent& p : trial.battlefield)
+            { skerries_left += p.controller_index == trial.active_player_index && !p.tapped
+                            && !p.def_absent && p.card.m_name == "Saprazzan Skerry"; }
+            if (trial_paid && trial.floating_mana.red >= 1 && skerries_left >= 1)
+            {
+                --state.floating_mana.red;
+                const bool committed = TapForCostSharedCore(state, cost_in, for_creature,
+                                                             available, honor_legacy_cco);
+                ++state.floating_mana.red;
+                return committed;
+            }
+        }
+    }
     // A second Song can leave seven red before Halberdier. Spending all of it
     // on Halberdier strands a visible Feat, while a ready Skerry can supply
     // the generic mana and leave one blue floating for Feat's generic pip.
