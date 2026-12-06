@@ -75,7 +75,7 @@ Oracle text and costs fetched from Scryfall (curl) and pasted verbatim.
 
 | card | tier | template + params | engine | viewer |
 |---|---|---|---|---|
-| Imperious Perfect {2}{G} 2/2 Elf Warrior | 1 | lord_effect; `subtypes_affected [Elf]` +1/+1, `lord_excludes_self`; `tap_token_cost {G}`, `tap_token_power/toughness 1`, `tap_token_subtypes [Elf, Warrior]`, `tap_token_color G` (the Lord of Lineage shape) | none new: the tap_token family (`Action::Kind::TapForTokenPay`, `TapTokenSourceLive`: untapped, summoning sickness), a SEARCHED trailing plan action in every main (the greedy post-cast sinks were deleted 2026-09-30) | A: board activation `taptoken=Imperious Perfect` |
+| Imperious Perfect {2}{G} 2/2 Elf Warrior | 1 | lord_effect; `subtypes_affected [Elf]` +1/+1, `lord_excludes_self`; `tap_token_cost {G}`, `tap_token_power/toughness 1`, `tap_token_subtypes [Elf, Warrior]`, `tap_token_color G` (the Lord of Lineage shape) | none new: the tap_token family (`Action::Kind::TapForTokenPay`, `TapTokenSourceLive`: untapped, summoning sickness), a SEARCHED trailing plan action in every main (the greedy post-cast sinks were deleted 2026-09-30); NEW site-9 key `kActScaledDorkTokens` so the token reaches the same main's Priest / Archdruid taps (see the gap fix below) | A: board activation `taptoken=Imperious Perfect` |
 | Dwynen, Gilt-Leaf Daen {2}{G}{G} 3/4 legendary Elf Warrior, reach | 2 | lord_effect; lord +1/+1 other Elves; NEW `attack_lifegain_per_attacking_subtype "Elf"`; keyword Reach (inert tag) | `ApplyAttackLifegainTeamPump` gains a FIRST pass (both worlds' declare-attackers, one shared helper): per attacking Dwynen, ONE GainLife of the attacking Elves we control (itself included), before any Bogbeast-type X read; projection twin `CountAttackLifegainTeamPump`; a term of the SL_SECOND_MAIN lever (default OFF) in `DeckUsesSecondMain` | none (mandatory trigger; attackers = existing decision) |
 | Pelt Collector {G} 1/1 Elf Warrior | 2 | vanilla_creature; NEW `own_creature_enters_greater_power_self_counters 1`, NEW `counter_threshold_trample 3` | enter half in `FireCreatureEnterWatchers` (both worlds): another creature we control enters with LIVE power strictly greater than Pelt's live power -> 1 counter via AddPlusCounters (a `DefHasCreatureEnterWatcher` term); trample toggled by `RefreshCounterThresholdKeywords` | none (mandatory) |
 
@@ -96,14 +96,46 @@ faithfully and score nothing here.
    every death site (OnCreatureDies receives only the card and counter counts).
 5. Pelt Collector's trample: modelled (keyword toggled at 3 counters) but inert (nothing blocks) -- not a deferral.
 
-**Completeness gap to raise (not a clause deferral): Imperious Perfect's token BEFORE the plan's casts.** The
-activation is a TRAILING action (after the plan's casts, both worlds), and nothing re-plans after it, so "{G}, {T}: an
-Elf token, THEN tap Priest of Titania / Elvish Archdruid for one more" in the same main is unfindable at any budget.
-With one untapped scaled Elf dork that is mana-neutral (the token is free); with two or more it nets mana. Fix shape
-(not built here): a site-9 key on an untapped scaled Elf dork's live yield, armed only when a plan holds an Elf-token
-activation (the kActLifeYield / Accomplished Alchemist precedent), or a searched before/after-casts position for the
-activation (the reveal-outlet position fan). Owed: a census of how often a Perfect and an untapped scaled dork
-coexist at a main where the plan casts something.
+**Completeness gap FIXED (2026-12-06): Imperious Perfect's token, THEN the scaled dorks.** The activation is a
+TRAILING action (after the plan's casts, both worlds), and nothing re-planned after it, so "{G}, {T}: an Elf token, THEN
+tap Priest of Titania / Elvish Archdruid for one more each" in the same main was unfindable at any budget (with one
+untapped scaled Elf dork that is mana-neutral; with two or more it nets mana). Of the two fix shapes, BUILT: the site-9
+key (the kActLifeYield / Westvale Abbey precedent). NOT built: a searched before/after-casts position for the activation
+-- it would need the plan enumerator to price casts with the token's credit AND both apply worlds to run an activation
+ahead of the cast section; the site-9 shape re-plans the rest of the main against the REAL board instead, so it needs no
+new pricing and both worlds already share it.
+* `kActScaledDorkTokens` (TurnSolver.cpp, CollectActivationKeys): an own untapped, able-to-tap scaled mana dork (Priest /
+  Archdruid / Overgrown Battlement; Marwyn via her watched subtype) keyed with the number of TOKEN creatures its count
+  includes (`ScaledDorkTokenFeed`). A token arriving mid-plan -> a NEW key -> breakpoint site 9 re-plans the rest of the
+  main (searched-only: the base plan, i.e. "do nothing more", stays a sibling). Casts never move it (the enumeration's
+  dork-growth credit already prices a cast Elf); a declined tap is never re-opened; a tapped dork has no key.
+* `PlanOpensBreakpoint` marks site 9 for a plan holding a TapForTokenPay whose creature token an own untapped,
+  able-to-tap scaled dork counts (wave-0 variants); every other plan is reached by the latent route as before.
+* No flag (a completeness route, not a lever); no heuristic; both worlds read the one CollectActivationKeys.
+* Tests (test_wellwisher_elves.cpp section 5): the key/mark (and its negatives: cast Elf, tapped dorks, declined tap, no
+  dork); the 8-mana Craterhoof line found as a site-9 variant of the token plan in BOTH worlds with the no-continuation
+  base still offered; an unbudgeted depth-2 search turn takes it. All four checks FAIL on the pre-fix engine
+  (`logs/wwelves/holefix_tests_before_fix.txt`).
+* Which decks can move: only a board with a token a scaled dork counts. Suite decks with a scaled dork: Elves (no token
+  maker), Selesnya Lifegain (none), Stompy Surprise (Insect / Elephant / Wurm / Dinosaur tokens -- not Elves), Walls
+  (Battlement; no defender tokens). BUT decks/Elves has a token maker after all: Galadhrim Brigade's SQUAD copies are
+  Elf TOKENS, and the enumeration's dork-growth credit counts one feeder per Brigade cast, not its squad copies -- the
+  same hole ("cast Brigade with squad, then tap the Priest at the grown count") -- so Elves moves where a squad
+  resolves beside an untapped Priest / Archdruid. Validity scope, not a GT-preserving scope: the key stays general.
+* MEASURED (2026-12-06, one pooled batch per arm, base = the pre-fix HEAD binary, d5 b20 for WW (no profile yet), each
+  other deck at its profile depth with b20; held-out seeds 7141001.. / 7123001..):
+
+  | job | games | changed | faster | slower | avg before -> after | units |
+  |---|---|---|---|---|---|---|
+  | WW std d5b20 | 600 | 1 | 0 | 0 | 4.6133 -> 4.6133 | x1.054 |
+  | WW 2HG d5b20 | 400 | 3 | 0 | 0 | 5.0350 -> 5.0350 | x1.099 |
+  | Elves std play (d6b20) | 800 | 0 | 0 | 0 | 4.2125 (digest equal) | x1.001 |
+  | Elves 2HG play (d6b20) | 600 | 3 | 2 (gi158, gi234: 5->4) | 0 | 4.5550 -> 4.5517 | x1.050 |
+  | Elves d3b10 / d0 | 300 / 2000 | 0 / 0 | -- | -- | digests equal | x1.000 |
+  | Stompy, Selesnya Lifegain, Walls (std 300 + 2HG 200 each) | 1,500 | 0 | -- | -- | every digest and .wins line equal | x1.000 |
+
+  So: no slower game anywhere; Elves 2HG two games a turn faster; the WW cost is the new site-9 variants. Elves' suite
+  GT will move in 2HG rows (a play change to accept at landing -- the parent's call, not done here).
 
 ## Viewer classification (2c-ter)
 
@@ -123,3 +155,19 @@ firebreathe; the one oracle advisory is Reclamation Sage's (already disclosed). 
   hard fields match; the three new oracle advisories are the bracket notes only.
 * Stage 3 coverage (`analyze_deck.py --coverage-only`): missing [], every card `full`, no gaps; remaining bracket notes
   are the disclosed deferrals above and the inherited ones from Stage 1.
+* Units (2026-12-06, after the gap fix): full `mtg-test` 4680 / 4680 (assertions 3,776,695).
+* decks/Elves byte-identity of the Stage 2 cards + shared base + discard hooks (before the gap fix), binary built from
+  9ad658318..7c08a8adb vs base 2d10f49f5: 3,700 pooled games (std play d6b20 800, 2HG play 600, d3b10 300, d0 2000) --
+  all 4 job digests (std acacb890084a8e24, 2HG 2ef31bb426b19573, d3 c46e1ab5aa398ae5, d0 20d896ebed1629c9) and all
+  3,700 per-game `.wins` lines identical. After the gap fix: std / d3 / d0 still identical, 2HG moves (squad tokens;
+  table above).
+
+## Open USER decisions (2026-12-06)
+1. The PROVISIONAL deferrals above (Perfect's end-step window; Perfect x Wirewood Lodge second token; Dwynen's reach;
+   Pelt Collector's dies half) -- sign-off owed.
+2. The inherited Elves policies as this list's default: the scaling-sink rule + hold-back band, MTG_ELVES_TAP_ORDER, and
+   the discard buckets with the DRAFT per-card classification above (Pelt Collector rank 1; Wellwisher rank 0 --
+   raise it if the lifegain should be kept).
+
+Landing note (status, not a question): the gap fix moves decks/Elves' 2HG play (2 of 600 held-out games a turn faster,
+none slower), so Elves' 2HG GT rows move with it; WW itself is not in the suite yet.
