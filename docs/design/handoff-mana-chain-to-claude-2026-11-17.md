@@ -1,5 +1,20 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh Worldfire after double-suspend Tutor landing (2026-12-06):**
+Shared source `f7b391bac` (`9c0a2279535ab1b3f6d2e38beed5a9628d66d268`)
+ran official PGO mana-clean games **291000–295999**. It found **63**
+counted issues: **57 APPLY-DROP**, **6 APPLY-DROP-ORDER**, with zero
+oracle gaps, caps, or counted unmodeled flags. Oracle-on/off shipped
+play was byte-identical. Report:
+`logs/mana_clean/codex-worldfire-post-double-suspend-tutor-20261206/report.md`;
+ledger: `test/mana_clean.json`. This is a fresh seed block, so its count
+is not an A/B comparison with the preceding 46-issue block. The next
+official block is **296000–300999**. The leading T5 seed `30293667`
+has three repeated Seething Song > Keldon Halberdier misses after a
+Ponder line, with Lotus Bloom spent red and blue available from Island,
+Mistrise Village, and Saprazzan Skerry. Investigate exact repro before
+selecting the next searched-plan candidate.
+
 **Fresh Worldfire after Tutor/Song/Halberdier landing (2026-12-06):**
 Shared source `36626bf86` (`382335a05c46e2f404fe374ada7660088afb338f`)
 ran official PGO mana-clean games **286000–290999**. The result is
@@ -42,8 +57,8 @@ target-limited Release build of `mtg`, `mtg-analyze`, and
 consistent logs. Standalone Release smoke passed **275/275** and
 **703/703** scenarios in **7m19s** batch wall and **7m33s** tier wall,
 with no changed games. Log:
-`build/scratch/wf-double-suspend-tutor-queue-smoke.out`. Next: land,
-then official fresh **291000–295999** mana-clean on the landed source.
+`build/scratch/wf-double-suspend-tutor-queue-smoke.out`. Landed as
+`f7b391bac`; official fresh **291000–295999** result is above.
 
 **Disk cleanup (2026-12-06):** The 1-TiB build volume fell to 83 GiB
 free before cleanup. Deleted 132 generated `ds-apply5/rep_*.err` traces
