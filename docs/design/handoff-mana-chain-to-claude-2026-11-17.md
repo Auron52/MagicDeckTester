@@ -1,5 +1,33 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire Halberdier red reserve before Song candidate (2026-12-06):**
+Local source commit `9ec73ec0e` adds a default-on, trial-guarded
+payment choice (`MTG_WF_HALBERDIER_SONG_RED_BANK=0` disables it) when
+Halberdier has five red floating, two ready Saprazzan Skerries, and a
+visible Seething Song. It spends one Skerry's blue generic mana on
+Halberdier so one red remains for Song's colored pip, while leaving
+the second Skerry ready for Song's generic cost. Exact seed `30306290`
+T5 improved **2→0 APPLY-DROP**, zero oracle gaps or caps. Source-matched
+PGO tree `84de01b52b9e5a8b209496554a034640eb671d7c` fitted official
+games **306000–310999** at **47→45** counted issues, removing those
+two APPLY-DROP records, adding none, with byte-identical oracle-on/off
+play. Adjacent holdout **301000–305999** improved **81→79**, removing
+two seed `30302817` APPLY-DROP records and adding none. Holdout
+**296000–300999** improved **54→50**, removing four seed `30297047`
+APPLY-DROP records and adding none. Both holdouts had zero oracle gaps
+or caps and byte-identical play. Reports:
+`logs/mana_oracle/codex-wf-halberdier-song-red-bank-{fit-on,holdout1,holdout2}-20261206/report.md`.
+The source-matched PGO pooled smoke/full regression gate passed **723
+jobs / 200,597 games**: smoke **275/275**, full regression **448/448**,
+scenarios **703/703**, strict viewer **1052 refs** with zero drift or
+gap, and zero changed configs. Game batch wall was **19m50s**, tier wall
+**20m55s**; the only unit target was `mtg-regression-test` (**10s**).
+Log: `build/scratch/wf-halberdier-song-red-bank-both.out`. Ground-truth
+logs were **1607 consistent**, none stale or missing; the all-worktree
+reference safety scan passed **329** checkouts. Queue-head Release
+smoke and landing remain. The next fresh official block is
+**311000–315999**.
+
 **Fresh Worldfire after Halberdier tutor oracle landing (2026-12-06):**
 Shared source `caaa58c8b` (`672afe428f4e3a90fa15fda4b96ae8878738241d`)
 ran the next official PGO mana-clean games **306000–310999**. It found
