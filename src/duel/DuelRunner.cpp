@@ -637,6 +637,7 @@ struct Side
     struct Bucket { int n = 0; long long units = 0; long long cpu_us = 0; };
     Bucket fresh, live, skippable;
     long long setup_cpu_us = 0;
+    long long cpu0 = 0;           // the side thread's CPU when this duel began (a pooled thread carries earlier duels')
     std::string hand;
     int mull = 0;
     long long mull_cpu_us = 0;
@@ -1517,6 +1518,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
     {
         x.thread.Run([&]
         {
+            x.cpu0 = ThisThreadCpuUs();   // MTG_DUEL_THREAD_POOL: the thread may have played earlier duels
             const SideConfig& c = *x.cfg;
             InstallThreadSettings(c);
             const int sgi = c.game_index >= 0 ? c.game_index : gi;
@@ -1619,7 +1621,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             duelhook::t_land_life = c.land_life;
             duelhook::t_fetch_mode = c.fetch_mode;
             duelhook::t_vexing_defender = c.vexing_defender;
-            x.setup_cpu_us = ThisThreadCpuUs() + computed_cpu;
+            x.setup_cpu_us = ThisThreadCpuUs() - x.cpu0 + computed_cpu;
             x.mull_cpu_us = computed_cpu;
         });
     };
@@ -1648,7 +1650,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
             duelhook::t_fetch_mode = 0;
             duelhook::t_vexing_defender = false;
             t_lookahead = LookaheadCfg{};
-            x.cpu_us = ThisThreadCpuUs() + x.mull_cpu_us + x.dev_cpu_us + x.pitch_cpu_us + x.xc_cpu_us + x.fov_cpu_us;   // the side thread lives for this duel only: its whole CPU is the side's
+            // The side thread's CPU since this duel began (cpu0: a pooled thread carries its earlier duels' CPU).
+            x.cpu_us = ThisThreadCpuUs() - x.cpu0 + x.mull_cpu_us + x.dev_cpu_us + x.pitch_cpu_us + x.xc_cpu_us + x.fov_cpu_us;
         });
     };
     int round = 0;
