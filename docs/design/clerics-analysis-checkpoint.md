@@ -506,3 +506,12 @@ over the last hour, so the size-7 floor ends ~21-22 h after it began (~20:00-22:
 whole generation (floor7 -> sub-tables/bottoming -> refine) at 3.5-7x the floor7 span (Clerics 3.5x, Martyr/Treefolk 5.2x,
 Creature Burn 5.9x, 1 Drop Burn 7.3x; Giants 14x was bottoming-heavy): central ~5 days (~12-10), range ~12-09 to 12-12,
 then the validation gates + regression. Re-estimate at the sub-table phase from its own rate.
+
+### 2026-12-06 01:30 UTC -- Storage Lands RELAUNCHED at K=18 (USER bucket merge)
+USER: "Hollow Trees and Rushwood Grove should merge and so should Mercadian Bazaar and Dwarven Hold." Discovery had split
+each pair on 7/400 probes (1.75% vs the 1% threshold; mean win turn within 0.01) -- autonomous play never holds a storage
+land, so the only separators were the land-dedupe signature's charge-mode tag and SlLandRank's name order. Committed as
+`Storage Lands.buckets.json` + expected_buckets 18 (cff31367e, local). The K=20 run (2.5 h, floor 150k/1.87M) was stopped
+and its journal/cache moved to logs/storage-lands/k20_aside/. Relaunched 01:27 UTC (chain pid 43114, no PGO rebuild --
+stamp fresh): fresh discovery (~30 min), then size-7 cells 467,761 -> 228,370 (2.05x fewer; size-6 1.85x). ETA: floor7
+~11 h, whole gen ~2-3 days (central ~12-08 evening UTC). Waiter btx18mid2, cron 9bc76730.
