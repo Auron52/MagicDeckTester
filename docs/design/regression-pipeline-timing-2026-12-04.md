@@ -13,6 +13,11 @@ ran concurrently. Log: `build/scratch/wf-halberdier-tutor-both.out`.
 This pooled time measures smoke and regression together, so it is not a
 standalone smoke cost. The build volume stayed at about **324 GiB free**
 through the PGO build, three 5,000-game oracle blocks, and this gate.
+The queue-head standalone Release smoke on the same source passed
+**275/275** jobs and **703/703** scenarios with zero changed configs:
+**7m37s** game batch, **7m51s** tier wall. The target-limited Release
+build completed without compiling the full `mtg-test` executable.
+Log: `build/scratch/wf-halberdier-tutor-queue-smoke.out`.
 
 This reference measures the Worldfire landing workflow on the 32-logical-thread
 dev box (AMD Ryzen 9 9955HX, 16 cores with SMT, 47 GiB RAM). The worktree's

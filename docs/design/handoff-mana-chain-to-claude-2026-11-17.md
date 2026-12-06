@@ -24,8 +24,15 @@ gap, and zero changed regression configs. Game batch wall was
 `mtg-regression-test` (**10s**). Log:
 `build/scratch/wf-halberdier-tutor-both.out`. Ground-truth logs were
 **1607 consistent**, none stale or missing. The all-worktree reference
-scan and queue-head Release smoke remain before landing. The next
-official fresh Worldfire block remains **306000–310999**.
+safety scan passed **329** checkouts. Queue-head fetch found no new
+shared commits, the rebase was a no-op, and the target-limited Release
+build (`mtg`, `mtg-analyze`, `mtg-regression-test`) passed without
+building `mtg-test`. Standalone Release smoke passed **275/275** jobs
+and **703/703** scenarios with no changed configs; game batch wall was
+**7m37s**, tier wall **7m51s**. Log:
+`build/scratch/wf-halberdier-tutor-queue-smoke.out`. Next: queue-land
+this validated batch, then run the next official fresh Worldfire block
+**306000–310999**.
 
 **Fresh Worldfire after Bazaar Song landing (2026-12-06):**
 Shared source `7de3bfd0e` (`526915d4fea36cbf321852fdac8f346bb5f83761`)
