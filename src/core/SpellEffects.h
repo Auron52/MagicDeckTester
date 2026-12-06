@@ -63336,6 +63336,74 @@ inline bool ReturnPermanentToOwnersHand(GameState& state, int bf_index, const st
     return true;
 }
 
+// THE ONE "put target permanent into its owner's library just beneath the top X cards" body (Unexpectedly Absent;
+// duel WP19e / R2-37). Shared by EffectHandler::ResolveRemoval's tuck branch, its rollout twin (TurnSolver apply_one)
+// and the duel channel's TUCK message (the owner's half, DuelChannel.cpp Apply). The ReturnPermanentToOwnersHand
+// shape, into the library instead of the hand:
+//   * a TOKEN -- or a scheduled opponent spawn -- ceases to exist (CR 111.7 / 704.5d); any other card goes into its
+//     OWNER's library at position min(x, size) from the top (x = 0: on top, its owner's next draw), revealed, a copy
+//     reverting to its printed card, unstaged (CR 400.7: a new object);
+//   * Equipment / Auras attached to it unattach; the orphaned Aura's CR 704.5m sweep is the caller's (the bounce's
+//     rule: callers hold battlefield indices across this call);
+//   * leaves-the-battlefield triggers fire -- a tucked Parallax Wave / Oblivion Ring (or the duel PROJECTION of one)
+//     returns what it exiled at once -- and revolt is armed when the active player controlled it;
+//   * devotion / type statics (a tucked Opalescence) / reconfigure refresh.
+// Unearth's replacement (CR 702.84a) is the CALLER's test, made before it captures anything. Returns false (nothing
+// happens) when `bf_index` is out of range.
+inline bool TuckPermanentIntoLibrary(GameState& state, int bf_index, int x)
+{
+    if (bf_index < 0 || bf_index >= static_cast<int>(state.battlefield.size())) { return false; }
+    const Permanent p = state.battlefield[static_cast<std::size_t>(bf_index)];
+    const int num = p.card.m_number;
+    const bool ceases = p.is_token || GameState::IsSpawnNumber(num);
+    if (p.controller_index == state.active_player_index)
+    { state.permanent_left_under_control_this_turn = true; }
+    state.battlefield.erase(state.battlefield.begin() + bf_index);
+    if (!ceases && p.owner_index >= 0 && p.owner_index < static_cast<int>(state.players.size()))
+    {
+        Card tucked = RevealedCard(p.card);
+        if (!p.copy_printed_name.empty())
+        {
+            const CardDefinition* printed = CardDatabase::Instance().Lookup(p.copy_printed_name.str());
+            if (printed) { tucked = printed->card; tucked.m_number = num; }
+        }
+        tucked.m_is_staged     = false;
+        tucked.m_staged_expiry = 0;
+        Library& lib = state.players[static_cast<std::size_t>(p.owner_index)].library;
+        const int pos = std::min<int>(std::max(0, x), static_cast<int>(lib.size()));
+        lib.insert(lib.begin() + pos, tucked);
+    }
+    for (Permanent& q : state.battlefield)
+    {
+        if (q.aura_attached_to == num) { q.aura_attached_to = 0; }
+        if (q.equipped_to == num) { q.equipped_to = 0; }
+    }
+    FireLeavesBattlefieldTriggers(state, p.controller_index, p.card);
+    RefreshDevotionCreatures(state);
+    RefreshTypeStatics(state);
+    RefreshReconfigureCreatures(state);
+    return true;
+}
+
+// The autonomous TARGET of a tuck removal (Unexpectedly Absent), shared by the executor (AIEngine CastSpellFromHand)
+// and the rollout (apply_one): `target_number` > 0 = the plan's SEARCHED target (TurnSolver's per-identity-class
+// variants; -1 when it is gone or no longer legal: the spell has no legal target), else the legacy pick -- the
+// largest-power opposing nonland permanent the spell can target (human-play fallback and the unprune lever).
+inline int TuckTargetIndex(const GameState& state, int caster, int target_number)
+{
+    if (target_number > 0) { return OpponentNonlandTargetIndex(state, caster, target_number); }
+    int ci = -1, best_pw = -1;
+    for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+    {
+        const Permanent& bp = state.battlefield[static_cast<std::size_t>(bi)];
+        if (bp.controller_index == caster || bp.card.IsLand()) { continue; }
+        if (!SpellCanTargetPermanent(state, caster, bp)) { continue; }   // CR 115: hexproof / shroud / protection
+        const int pw = bp.EffectivePower();
+        if (pw > best_pw) { best_pw = pw; ci = bi; }
+    }
+    return ci;
+}
+
 // Sink into Stupor's opponent-nonland bounce (both worlds: EffectHandler's removal resolution, apply_one).
 inline void BounceOpponentNonlandAt(GameState& state, int index)
 {

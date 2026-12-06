@@ -5690,9 +5690,12 @@ public:
     // (highest power). Default false = the ranked pick (goldfish: "the K axis is the searched dimension"). Never
     // consulted in human play (the board click).
     virtual bool SearchesLifelinkGrantTarget(const GameState&) const { return false; }
-    // TuckRemovalX (R2-37, USER-owned Q3): WIDEN the X candidates of a tuck removal (Unexpectedly Absent). `xs` holds
-    // the engine's set ({0} today); append only. Default: unchanged.
-    virtual void TuckRemovalX(const GameState&, int /*controller*/, const CardDefinition&, std::vector<int>& /*xs*/) const {}
+    // TuckRemovalX (R2-37, USER Q3 2026-12-06 "Yes, enable it."): WIDEN the X candidates of a tuck removal (Unexpectedly
+    // Absent). `xs` holds the engine's set (XCandidates: {0} autonomously); append only. `max_affordable` = the largest X
+    // payable now (TurnSolver drops anything above it). Default: unchanged. CritterLifegainDuel: {0, 1, the owner's
+    // library size (capped at max_affordable)}.
+    virtual void TuckRemovalX(const GameState&, int /*controller*/, const CardDefinition&, int /*max_affordable*/,
+                              std::vector<int>& /*xs*/) const {}
     // SweepXCandidates (WP13 Toxic Deluge, ruling 2; WP15 Rolling Earthquake / Pyrohemia, ruling 9): the X (or
     // activation count) candidates of a symmetric sweep. `xs` holds the engine's set (TOP_X / TOP_K, the PD
     // NO_OVERKILL narrowing); a duel class may add {kill every opposing creature, the largest X keeping our creatures,

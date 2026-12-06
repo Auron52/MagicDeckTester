@@ -75,6 +75,7 @@ const char* MsgKindName(MsgKind k)
     case MsgKind::ExileName: return "exile-name";
     case MsgKind::Sacrifice: return "sacrifice";
     case MsgKind::Dies:    return "dies";
+    case MsgKind::Tuck:    return "tuck";
     }
     return "?";
 }
@@ -104,7 +105,8 @@ bool ReadsOpponentLibrary(const std::vector<Card>& mainboard)
         if (d == nullptr) { continue; }
         const CardParams& p = d->params;
         if (p.spell_mill_opponent > 0 || p.landfall_mill_opponent > 0 || p.spell_exile_opponent_until_mv > 0
-            || p.cycling_mill_opponent > 0 || p.attack_exile_defender_top > 0)
+            || p.cycling_mill_opponent > 0 || p.attack_exile_defender_top > 0
+            || p.tuck_to_library)   // WP19e: the tuck's X is a depth in the owner's library
         { return true; }
     }
     return false;
@@ -338,9 +340,8 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
             out.push_back(std::move(m));
             return;
         }
-        // R2-17: how it left, where the zone cannot say (GameState::duel_leaves). A graveyard card reads only a
-        // sacrifice / SBA record (a stale exile or bounce record belongs to an earlier departure of the same number);
-        // a card in no zone -- a token that ceased to exist -- reads any record.
+        // R2-17: preserve the leave cause when a projection disappears. A card in the library was tucked;
+        // its position is known from the projected library held by the tucking deck (WP19e).
         const int why = s.DuelLeaveOf(num);
         const bool in_gy = InZone(opp.graveyard, num);
         if (why == static_cast<int>(GameState::DuelLeave::Sacrifice))
@@ -348,15 +349,18 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
         if (why == static_cast<int>(GameState::DuelLeave::Sba))
         { out.push_back(Msg{ MsgKind::Dies, own, 0, "" }); return; }
         if (in_gy) { out.push_back(Msg{ MsgKind::Destroy, own, 0, "" }); return; }
-        // A token ceases to exist; a card put into a library is not carried yet (exiled instead, noted).
-        bool lib = false;
-        for (std::size_t i = 0; i < opp.library.size(); ++i) { if (opp.library.RawAt(i).m_number == num) { lib = true; } }
-        if (lib && notes) { notes->push_back("approximated: a card put into its owner's library is exiled"); }
-        if (!lib && why == static_cast<int>(GameState::DuelLeave::Exile))
+        for (std::size_t i = 0; i < opp.library.size(); ++i)
+        {
+            if (opp.library.RawAt(i).m_number != num) { continue; }
+            out.push_back(Msg{ MsgKind::Tuck, own, static_cast<int>(i), "" });
+            return;
+        }
+        // Exiled or bounced tokens leave without dying even though no zone retains the token.
+        if (why == static_cast<int>(GameState::DuelLeave::Exile))
         { out.push_back(Msg{ MsgKind::Exile, own, 0, "" }); return; }
-        if (!lib && why == static_cast<int>(GameState::DuelLeave::Bounce))
+        if (why == static_cast<int>(GameState::DuelLeave::Bounce))
         { out.push_back(Msg{ MsgKind::Bounce, own, 0, "" }); return; }
-        out.push_back(Msg{ lib ? MsgKind::Exile : MsgKind::Destroy, own, 0, "" });
+        out.push_back(Msg{ MsgKind::Destroy, own, 0, "" });
     };
     for (const auto& [num, was_tapped] : g.perms)
     {
@@ -501,6 +505,19 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
             }
             break;
         }
+        case MsgKind::Tuck:
+        {
+            // WP19e: the owner's real permanent into its real library, `amount` cards down (clamped to its size).
+            const int bi = FindBf(s, m.number);
+            if (bi < 0 || s.battlefield[static_cast<std::size_t>(bi)].controller_index != s.active_player_index) { break; }
+            name = s.battlefield[static_cast<std::size_t>(bi)].card.m_name.str();
+            // Unearth's replacement (CR 702.84a): exiled instead.
+            if (!UnearthExileInstead(s, static_cast<std::size_t>(bi), "put into its owner's library"))
+            { TuckPermanentIntoLibrary(s, bi, m.amount); }
+            SweepOrphanedAuras(s);
+            applied = 1;
+            break;
+        }
         case MsgKind::Destroy: case MsgKind::Exile: case MsgKind::Bounce: case MsgKind::Tap:
         case MsgKind::Sacrifice: case MsgKind::Dies:
         {
@@ -523,7 +540,8 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
             log->push_back(std::string(MsgKindName(m.kind)) + (m.number && m.kind != MsgKind::Gift ? " #" + std::to_string(m.number) : "")
                            + (name.empty() ? "" : " " + name)
                            + (m.kind == MsgKind::Life || m.kind == MsgKind::Poison || m.kind == MsgKind::Mill
-                              || m.kind == MsgKind::ExileTop || m.kind == MsgKind::ExileUntilMv ? " " + std::to_string(m.amount) : "")
+                              || m.kind == MsgKind::ExileTop || m.kind == MsgKind::ExileUntilMv || m.kind == MsgKind::Tuck
+                              ? " " + std::to_string(m.amount) : "")
                            + (m.link != 0 ? " (until #" + std::to_string(m.link) + " leaves)" : "")
                            + (applied > 0 ? "" : " (no effect)"));
         }
