@@ -63,3 +63,16 @@ Defaults used: Q1 (a) decklist profile; Q4 default (duel class only, goldfish un
 
 ## Measurements so far
 None (base8 per-duel cpu, s: mill 127, CG 69, MER 92, SPI 64, STO 53, CL 121 -> A/B ~850 duels ~1 h at 24 threads).
+
+## COMPLETED (successor agent, 2026-12-06)
+- Units: WP18*/WP19d* 6/6; *uel* 86/86; full suite 4490/4490.
+- Identity (wp18b/ident, base = wp11/bin/mtg): 23/23 jobs identical (played/avg/digest/units). The prepared gf.json
+  had two jobs passing --depth to decks with an ENABLED value sidecar (gf_Creature_Giving, gf_Critter_Lifegain_prof),
+  which aborts the batch at startup; both now omit depth (budget 10 ms, the sidecar's depth).
+- A/B (wp18b/ab, 850 duels, one iteration, 24/24 workers): EE win-rate delta new - base8 (se; flips to EE / to opp):
+  CG -0.007 (0.028; 8/9), CL +0.000 (150/150 identical), MER +0.013 (0.013; 3/1), MIL +0.000 (0.038; 7/7),
+  SPI +0.027 (0.019; 6/2), STO +0.007 (0.015; 3/2); TOTAL +0.007 (0.008; 27/21).
+- Cost (deterministic units, new/base8): CG 1.075, SPI 1.057 (digest-identical SPI games 1.128: the always-open
+  post-combat menu), MIL 0.988, MER 0.998, STO 1.003, CL 1.000. cpu_ms ratios are noisy (identical CL games read 1.03/1.08).
+- CL inertness checked: in B8__critter__e008_g03 under gdb, CritterLifegainDuel::SearchesLifelinkGrantTarget was
+  called 683 times, all true; the search simply never left the ranked (highest-power) target in 150 duels.
