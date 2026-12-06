@@ -21561,6 +21561,49 @@
      "seed": 30271000,
      "src": "faac4630d605177363bce253a9a7d82ac1bf6ea3",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 38,
+      "APPLY-DROP-ORDER": 7,
+      "CONTINUATION-DIFFERS": 3404,
+      "DOMINATED-LAND": 9346,
+      "DROP-COVERED": 8514,
+      "HIDDEN-INFO": 4,
+      "ORACLE-GAP": 1,
+      "PHANTOM": 143719
+     },
+     "commit": "22a4d1193a442dc13609c442d4caa902c600846c",
+     "date": "2026-12-06T05:11:12Z",
+     "decisions": 56448,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 276000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 46,
+     "life_breakpoints": [],
+     "ms_off": 4385703,
+     "ms_on": 5913621,
+     "report": "logs/mana_clean/codex-worldfire-post-overmaster-halberdier-20261206/report.md",
+     "run": "codex-worldfire-post-overmaster-halberdier-20261206",
+     "seed": 30276000,
+     "src": "3bd912b9e6af1d7ccddf2023b6c4fe04bc70115c",
+     "verdict": "issues"
     }
    ]
   },

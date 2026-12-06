@@ -1,5 +1,17 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh post-Overmaster/Halberdier Worldfire block (2026-12-06):**
+Landed source `22a4d1193` (`3bd912b9e6af1d7ccddf2023b6c4fe04bc70115c`)
+ran official PGO mana-clean games **276000–280999**. It found **46**
+counted issues: **38 APPLY-DROP**, **7 APPLY-DROP-ORDER**, **1
+ORACLE-GAP**; zero caps or counted unmodeled flags. Oracle-on/off
+shipped play was byte-identical. The gap is seed `30276399` T4 on a
+charged Mercadian Bazaar, Sandstone Needle, and Lotus Bloom Brainstorm
+line. Report:
+`logs/mana_clean/codex-worldfire-post-overmaster-halberdier-20261206/report.md`;
+ledger: `test/mana_clean.json`. The next official block is
+**281000–285999**. Windows CI for `22a4d1193` is run `47611360231`.
+
 **Worldfire Ponder/Overmaster/Halberdier candidate (2026-12-06):**
 Source commit `f399ca8c7` on `wip/wf-next-post-batch-20261206` offers a
 searched Ponder-before-Overmaster sibling when the no-land Worldfire
@@ -31,6 +43,9 @@ Release smoke passed **275/275**, scenarios **700/700**, with zero
 changed configs or play digests in **7m20s** batch wall (**7m33s** tier
 wall). Queue logs:
 `build/scratch/wf-overmaster-halberdier-queue-{release-build,smoke}.out`.
+The post-rebase reference safety scan passed **348** checkouts. This
+candidate landed as **`22a4d1193`** at 05:05 UTC 2026-12-06; Windows
+CI is run `47611360231`.
 
 **Fresh post-batch-settlement Worldfire block (2026-12-06):**
 The scripted batch storage settlement oracle landed on the shared branch as

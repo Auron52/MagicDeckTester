@@ -230,6 +230,10 @@ after a no-op rebase. Standalone Release smoke passed **275/275** and
 **700/700** scenarios with zero changed games in **7m20s** batch wall
 and **7m33s** tier wall. Log:
 `build/scratch/wf-overmaster-halberdier-queue-smoke.out`.
+The post-rebase all-worktree reference safety scan passed **348**
+checkouts in **12m18s** from log creation to last write. It ran after
+the standalone smoke, so its wall was additional queue-head time.
+Log: `build/scratch/wf-overmaster-halberdier-queue-reference-scan.out`.
 
 ## Historical slow-machine comparison
 
