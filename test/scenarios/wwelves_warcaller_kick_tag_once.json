@@ -1,0 +1,30 @@
+{
+ "_comment": "Display pin (Wellwisher Elves claude-play sweep, 2026-12-06): a multikicked Joraga Warcaller's menu row printed its count TWICE ('Joraga Warcaller (kicked x15) (kicked x15)') -- main.cpp SummarizePlan appended TurnSolver::RepeatKickSummaryTag in its CastFromHand case AND its generic a.kicked block. The generic block is now the only writer (RepeatKickSummaryTag when non-empty, else the plain-kicker text), for hand and graveyard casts alike. Board: four untapped Forests, Warcaller in hand, so the menu holds the x1 kick (old binary printed 'Joraga Warcaller (kicked x1) (kicked)' here: kick_count 1 took the generic block's plain-kicker branch).",
+ "deck": "decks/Wellwisher Elves/Wellwisher Elves.cod",
+ "turn": 4,
+ "on_the_play": true,
+ "max_turns": 4,
+ "active_life": 20,
+ "opponent_life": 20,
+ "resume_at": "main1",
+ "lands_played_this_turn": 1,
+ "env": {
+  "MTG_HUMAN_PLAY": "1"
+ },
+ "battlefield": [
+  { "name": "Forest", "controller": 0, "tapped": false },
+  { "name": "Forest", "controller": 0, "tapped": false },
+  { "name": "Forest", "controller": 0, "tapped": false },
+  { "name": "Forest", "controller": 0, "tapped": false }
+ ],
+ "hand": [ "Joraga Warcaller" ],
+ "library_filler": "Taunting Elf",
+ "library_size": 40,
+ "depth": 0,
+ "budget_ms": 0,
+ "expect_menu": [
+  { "summary_contains": ") (kicked", "count": 0 },
+  { "summary_contains": "Joraga Warcaller (kicked x1)", "count": 1 },
+  { "summary_contains": "Joraga Warcaller", "count": 2 }
+ ]
+}
