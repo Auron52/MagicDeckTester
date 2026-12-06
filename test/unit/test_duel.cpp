@@ -526,6 +526,36 @@ TEST_CASE("Duel land timing: a fetch is held unless the line needs its land now;
     }
 }
 
+TEST_CASE("Duel land timing: an open extra land drop keeps the crack its continuation may need (Exploration)")
+{
+    // exp7 Critter e096 (duel-critter agent, 2026-12-06): T2 with Exploration out, a held Windswept Heath, Wooded
+    // Foothills + Forest in hand and Parallax Wave (2WW) in hand. Wave needs both cracks AND Exploration's second land
+    // drop, which only a site-10 continuation reaches -- and a continuation cannot crack a held fetch before its casts.
+    // The fold dropped the section's cracks ("the same actions without them"), so turn-2 Wave was unfindable.
+    DuelFlagScope f(duelhook::t_land_life, true);
+    GameState s = LandLifeBase(20);
+    s.players[0].hand.push_back(CardD("Forest", 72));
+    s.deck_has_static_land_drops = true;
+    {   // one drop (no Exploration): nothing is cast this section, so only the HELD Heath is offered (unchanged)
+        CHECK(HeathTargets(s) == std::set<std::string>{ "" });
+    }
+    {   // Exploration: a second drop is open after the Heath, with the Forest left in hand -- the cracks stay searched
+        Card ex = CardD("Exploration", 75);
+        Permanent p;
+        p.card = ex;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        s.battlefield.push_back(p);
+        s.players[0].bonus_land_drops_this_turn = 1;
+        const auto t = HeathTargets(s);
+        CHECK(t.count("") == 1);
+        CHECK(t.size() > 1);
+        // ...and with no other land in hand no continuation can follow: held only again
+        s.players[0].hand.pop_back();
+        CHECK(HeathTargets(s) == std::set<std::string>{ "" });
+    }
+}
+
 TEST_CASE("Duel fetch modes: top1 = the goldfish width, basic = the basics that cover the hand's missing colours")
 {
     DuelFlagScope f(duelhook::t_land_life, true);
