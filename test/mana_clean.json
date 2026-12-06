@@ -21770,6 +21770,48 @@
      "seed": 30296000,
      "src": "a48752ef77368e3b45bcff2bc8d81412cc0ef218",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 75,
+      "APPLY-DROP-ORDER": 6,
+      "CONTINUATION-DIFFERS": 3440,
+      "DOMINATED-LAND": 9674,
+      "DROP-COVERED": 8674,
+      "ORACLE-GAP": 2,
+      "PHANTOM": 147317
+     },
+     "commit": "7de3bfd0e902e8824a3f9fe64c4cf0ababaad7e0",
+     "date": "2026-12-06T14:00:33Z",
+     "decisions": 56570,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 301000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 83,
+     "life_breakpoints": [],
+     "ms_off": 4643619,
+     "ms_on": 6276530,
+     "report": "logs/mana_clean/codex-worldfire-post-song-bazaar-20261206/report.md",
+     "run": "codex-worldfire-post-song-bazaar-20261206",
+     "seed": 30301000,
+     "src": "526915d4fea36cbf321852fdac8f346bb5f83761",
+     "verdict": "issues"
     }
    ]
   },

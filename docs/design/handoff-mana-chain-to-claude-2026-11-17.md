@@ -1,5 +1,21 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh Worldfire after Bazaar Song landing (2026-12-06):**
+Shared source `7de3bfd0e` (`526915d4fea36cbf321852fdac8f346bb5f83761`)
+ran official PGO mana-clean games **301000–305999**. It found **83**
+counted issues: **75 APPLY-DROP**, **6 APPLY-DROP-ORDER**, and **2
+ORACLE-GAP**; zero caps or counted unmodeled flags. Oracle-on/off
+shipped play was byte-identical. Report:
+`logs/mana_clean/codex-worldfire-post-song-bazaar-20261206/report.md`;
+ledger: `test/mana_clean.json`. This is a fresh seed block, not an A/B
+comparison with the preceding 54-issue fitted block. The next official
+block is **306000–310999**. Prioritize seed `30304717` T4: two
+ORACLE-GAP records on a Ponder > Keldon Halberdier > Mystical Tutor >
+Personal Tutor line. The engine ends with one floating red mana and a
+Bazaar counter difference; the oracle's 16 outcomes miss that board.
+Exact repro is in the report. Diagnose oracle completeness before
+working the APPLY-DROP clusters.
+
 **Fresh Worldfire after Feat/Ponder double-suspend landing (2026-12-06):**
 Shared source `2bea76160` (`a48752ef77368e3b45bcff2bc8d81412cc0ef218`)
 ran official PGO mana-clean games **296000–300999**. It found **60**
