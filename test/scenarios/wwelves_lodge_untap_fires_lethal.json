@@ -1,0 +1,30 @@
+{
+ "_comment": ["MTG_LODGE_DEAD_UNTAP_FOLD fire control (2026-12-06): a win that needs the trailing Lodge untap to FIRE, with the fold ON.",
+  "Turn 3 main 1, opponent at 3. Board: 2 Forest, Wirewood Lodge, Priest of Titania (untapped, can attack) and three TAPPED Elves (Llanowar, Mystic, Fyndhorn), so Priest taps for 4.",
+  "Hand: Elvish Archdruid {1}{G}{G} + Elvish Clancaller {G}{G} (two lords). Lethal: pay both (5) with Forest + Priest's 4, then the trailing Lodge untap ({G} from the second Forest + the Lodge's {T}) untaps Priest, which attacks as a 3/3.",
+  "Without the untap Priest must stay untapped to attack, and Forest+Forest+Lodge make 3: one lord, a 2/2, opponent left at 1. The fold must keep {Archdruid, Clancaller, untap}: demand 5 + 1 = 6 vs supply bound >= 6 with the Lodge's credit removed.",
+  "Pairs with wwelves_lodge_dead_untap_folded.json (the dead variant is dropped) and wwelves_lodge_live_untap_kept.json (menu control)."],
+ "deck": "decks/Wellwisher Elves/Wellwisher Elves.cod",
+ "turn": 3,
+ "on_the_play": true,
+ "max_turns": 3,
+ "active_life": 20,
+ "opponent_life": 3,
+ "resume_at": "main1",
+ "lands_played_this_turn": 1,
+ "battlefield": [
+  { "name": "Forest", "controller": 0, "tapped": false },
+  { "name": "Forest", "controller": 0, "tapped": false },
+  { "name": "Wirewood Lodge", "controller": 0, "tapped": false },
+  { "name": "Priest of Titania", "controller": 0, "tapped": false, "sick": false },
+  { "name": "Llanowar Elves", "controller": 0, "tapped": true, "sick": false },
+  { "name": "Elvish Mystic", "controller": 0, "tapped": true, "sick": false },
+  { "name": "Fyndhorn Elves", "controller": 0, "tapped": true, "sick": false }
+ ],
+ "hand": [ "Elvish Archdruid", "Elvish Clancaller" ],
+ "library_filler": "Taunting Elf",
+ "library_size": 40,
+ "depth": 5,
+ "budget_ms": 0,
+ "expect_win_turn": 3
+}
