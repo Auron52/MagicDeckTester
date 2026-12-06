@@ -1,3 +1,20 @@
+# Duel FoV: window close on X's turn + K determinisations (2026-12-06, agent 6)
+
+Worktree `.claude/worktrees/duel-fov`, branch `wip/duel-fov` (own branch; NEVER phase-1-2-deck-analyzer).
+Scratch `build/scratch/duel-fov/w12` (chains), `w12/e104b` (e104 dumps per arm), `ab12i` (interleaved 60-job A/B),
+`ab12b` / `ab12_poolcpu` (ordered runs, same digests), compare `tools/ab12_compare.py ab8_base ab8_new ab12i`.
+
+## Done
+* 0d4c6ee47 manifest `fov_window_close` ee|opp, `fov_window_k` 1..16 (CRN seeds `FovDetSeed`, per-key sum), unit tests.
+* 07eec824e opp: Project X's closing board into Y's state before the leaf (the first build missed it).
+* 085d561f3 pooled side-thread CPU accounting (a_cpu_ms was cumulative across duels since MTG_DUEL_THREAD_POOL).
+* Audit section 10 (results, CPU, e104 analysis). Defaults unchanged. Ut 30/30; goldfish 5d33f0fcbd81094b units 1567080.
+
+## Remaining (USER decisions, audit 10.4): adopt opp+k4?; replace the per-key SUM by a tally / capped clock before
+any K adoption (giants e159 flip via the 1000 sentinel). No running jobs.
+
+---
+
 # Duel FoV: forecast Cyclone player root cause (2026-12-06 ~00:30 UTC, agent 5)
 
 Worktree `.claude/worktrees/duel-fov`, branch `wip/duel-fov` (own branch; NEVER phase-1-2-deck-analyzer).
