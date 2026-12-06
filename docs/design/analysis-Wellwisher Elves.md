@@ -417,3 +417,22 @@ Driver: Claude (Sonnet sweep agents, one game each, 2026-12-06). Per-game rows: 
 * **Verified by hand along the way:** the Imperious Perfect token, the Wellwisher life count, the Warcaller multikicker
   (up to x7), Genesis Wave X=3/6, the Shepherd base 5/5, lord bonuses and Priest/Archdruid yields.
   Seldom exercised: Pelt Collector, Dwynen, Ezuri, and the Lodge untap actually firing.
+
+## Stage 5g -- earliest-win rule miner (2026-12-06, PARTIAL)
+
+The miner run (`MTG_DUMP_EWINS=1 MTG_SEARCH_ORDER=1`, seeds 2002 then 3003, d5 b3000) was killed by the 2026-12-06 WSL
+restart. The partial dump, `logs/heuristics/Wellwisher Elves.ewins.jsonl` (1,374 decisions, turns 1-8), was mined
+as it stood: `python3 scripts/analyze_earliest_wins.py` -> `logs/wwelves/miner_partial_report.txt`.
+
+- **ORDER rules have tiny support (at most 4 decisions per rule) and are dominated by ties (6-61 per rule).** None
+  contradicts the USER-reviewed cast order (`ElvesExplicitOrder`, wip/elves-castorder):
+  - Consistent with the list: Clancaller before Wellwisher (4/0), Priest before Genesis Wave (3/0), Pelt Collector
+    before Joraga Warcaller (3/0).
+  - "Clancaller / Wellwisher / Priest before Joraga Warcaller" (4/0, 4/1, 4/1) contradicts the list's UNKICKED Warcaller
+    rank but matches its KICKED rank (line 19). The dump records the card name only, not the kick count, so the two
+    cannot be told apart here.
+- **INCLUSION:** the 1-mana dorks, Archdruid and Priest help most (avgdelta -0.18 to -0.31). Wellwisher (+0.14), Genesis
+  Wave (+0.14) and Ezuri (+0.23) are slower to cast on average but each has help > 0, so all are situational: left to the
+  search, no gate.
+- **No new rule proposed.** Re-running the miner to full size would only add support to rules the USER list already
+  encodes; not owed unless the cast-order re-measure turns up a mechanism the list misses.
