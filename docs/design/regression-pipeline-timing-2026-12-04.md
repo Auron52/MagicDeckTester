@@ -319,6 +319,24 @@ found **1,607** consistent logs. Log:
 `build/scratch/wf-feat-double-suspend-queue-smoke.out`. This is a
 measured standalone smoke cost well below the 15-minute maximum.
 
+## Worldfire Bazaar red before Song candidate, 2026-12-06
+
+Source-matched PGO+LTO pooled smoke and full regression on the 32-thread
+box passed **723 jobs / 200,597 games** in **19m02s game batch wall**
+and **20m04s tier wall**. Smoke passed **275/275**, full regression
+**448/448**, scenarios **703/703**, and strict viewer replay **1,052**
+references with zero drift or enum gap. The only unit target built was
+`mtg-regression-test` (**14s**). Log:
+`build/scratch/wf-song-bazaar-both.out`.
+
+The queue-head fetch required no rebase replay, and the target-limited
+Release build passed. The ground-truth check found **1,607** consistent
+logs; the all-worktree reference scan passed **329** checkouts.
+Standalone Release smoke passed **275/275** jobs and **703/703** scenarios
+with no changed configs in **4m54s game batch wall** and **5m12s tier
+wall**. Log: `build/scratch/wf-song-bazaar-queue-smoke.out`. This is
+another broad standalone smoke measurement below the 15-minute budget.
+
 ## Historical slow-machine comparison
 
 `CLAUDE.md` records a 2026-11-20 lease on the 12-thread, roughly 11 GiB

@@ -14,6 +14,37 @@ repeated Ponder-payment misses after one or two Seething Songs, on a
 Steam Vents / two Mercadian Bazaars / Saprazzan Skerry board. Investigate
 the exact payment and a narrow searched sibling next.
 
+**Next candidate, Bazaar red before Song (2026-12-06):**
+Source commit `caa4ff30c` adds a default-on searched Bazaar-red bank
+sibling (`MTG_WF_SONG_BAZAAR_BANK=0` disables it) only on the four-source
+Steam Vents / Saprazzan Skerry / two charged Mercadian Bazaar board,
+with a no-land Song-first line containing one Ponder and a Halberdier
+suspend. Exact Release seed `30297518` T5 moves **12→6 APPLY-DROP**,
+removing the six two-Song variants while the one-Song variants remain;
+zero oracle gaps or caps. Source-matched PGO+LTO tree
+`526915d4fea36cbf321852fdac8f346bb5f83761` fitted official games
+**296000–300999** with flag off/on: **60→54** counted records,
+removing exactly six seed `30297518` APPLY-DROP flags and adding none.
+Zero gaps/caps and oracle-on/off shipped play byte-identical. Reports:
+`logs/mana_oracle/codex-wf-song-bazaar-fit-{off,on}-20261206/report.md`.
+Adjacent holdout **291000–295999** kept all **60** counted records
+exactly; **286000–290999** kept all **41** exactly. Both passed play
+identity with zero gaps/caps. Reports:
+`logs/mana_oracle/codex-wf-song-bazaar-holdout{1,2}-20261206/report.md`.
+The source-matched PGO pooled `--both` gate passed **723 jobs /
+200,597 games**: smoke **275/275**, full regression **448/448**,
+scenarios **703/703**, strict viewer **1052 refs** with zero drift or
+gap, and zero searched game changes. Game batch wall was **19m02s**,
+tier wall **20m04s**; the only unit target was `mtg-regression-test`
+(**14s**). Log: `build/scratch/wf-song-bazaar-both.out`. The all-worktree
+reference scan passed **329** checkouts, GT logs were **1607 consistent**,
+and queue-head fetch found no new base commits. The target-limited
+Release build passed. Standalone Release smoke passed **275/275** and
+**703/703** scenarios with no changed configs in **4m54s** batch wall
+and **5m12s** tier wall. Log:
+`build/scratch/wf-song-bazaar-queue-smoke.out`. Next: land, then run
+official fresh **301000–305999** mana-clean on the landed source.
+
 **Fresh Worldfire after double-suspend Tutor landing (2026-12-06):**
 Shared source `f7b391bac` (`9c0a2279535ab1b3f6d2e38beed5a9628d66d268`)
 ran official PGO mana-clean games **291000–295999**. It found **63**
