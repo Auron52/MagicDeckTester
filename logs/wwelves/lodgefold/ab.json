@@ -1,0 +1,140 @@
+{
+ "jobs": [
+  {
+   "name": "off.wwstd",
+   "deck": "decks/Wellwisher Elves/Wellwisher Elves.cod",
+   "profile": "decks/Wellwisher Elves/Wellwisher Elves.profile.json",
+   "games": 1000,
+   "seed": 9421001,
+   "flags": {
+    "MTG_LODGE_DEAD_UNTAP_FOLD": false
+   },
+   "depth": 5,
+   "budget_ms": 20
+  },
+  {
+   "name": "on.wwstd",
+   "deck": "decks/Wellwisher Elves/Wellwisher Elves.cod",
+   "profile": "decks/Wellwisher Elves/Wellwisher Elves.profile.json",
+   "games": 1000,
+   "seed": 9421001,
+   "flags": {
+    "MTG_LODGE_DEAD_UNTAP_FOLD": true
+   },
+   "depth": 5,
+   "budget_ms": 20
+  },
+  {
+   "name": "off.wwhg",
+   "deck": "decks/Wellwisher Elves/Wellwisher Elves.cod",
+   "profile": "decks/Wellwisher Elves/Wellwisher Elves.profile.json",
+   "games": 500,
+   "seed": 9422001,
+   "flags": {
+    "MTG_LODGE_DEAD_UNTAP_FOLD": false
+   },
+   "depth": 5,
+   "budget_ms": 20,
+   "starting_life": 30,
+   "opponent_heads": 2
+  },
+  {
+   "name": "on.wwhg",
+   "deck": "decks/Wellwisher Elves/Wellwisher Elves.cod",
+   "profile": "decks/Wellwisher Elves/Wellwisher Elves.profile.json",
+   "games": 500,
+   "seed": 9422001,
+   "flags": {
+    "MTG_LODGE_DEAD_UNTAP_FOLD": true
+   },
+   "depth": 5,
+   "budget_ms": 20,
+   "starting_life": 30,
+   "opponent_heads": 2
+  },
+  {
+   "name": "off.elstd",
+   "deck": "decks/Elves/Elves.cod",
+   "profile": "decks/Elves/Elves.profile.json",
+   "games": 1000,
+   "seed": 9421001,
+   "flags": {
+    "MTG_LODGE_DEAD_UNTAP_FOLD": false
+   }
+  },
+  {
+   "name": "on.elstd",
+   "deck": "decks/Elves/Elves.cod",
+   "profile": "decks/Elves/Elves.profile.json",
+   "games": 1000,
+   "seed": 9421001,
+   "flags": {
+    "MTG_LODGE_DEAD_UNTAP_FOLD": true
+   }
+  },
+  {
+   "name": "off.elhg",
+   "deck": "decks/Elves/Elves.cod",
+   "profile": "decks/Elves/Elves.profile.json",
+   "games": 500,
+   "seed": 9422001,
+   "flags": {
+    "MTG_LODGE_DEAD_UNTAP_FOLD": false
+   },
+   "starting_life": 30,
+   "opponent_heads": 2
+  },
+  {
+   "name": "on.elhg",
+   "deck": "decks/Elves/Elves.cod",
+   "profile": "decks/Elves/Elves.profile.json",
+   "games": 500,
+   "seed": 9422001,
+   "flags": {
+    "MTG_LODGE_DEAD_UNTAP_FOLD": true
+   },
+   "starting_life": 30,
+   "opponent_heads": 2
+  },
+  {
+   "name": "off.selstd",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "games": 1000,
+   "seed": 9421001,
+   "flags": {
+    "MTG_LODGE_DEAD_UNTAP_FOLD": false
+   }
+  },
+  {
+   "name": "on.selstd",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "games": 1000,
+   "seed": 9421001,
+   "flags": {
+    "MTG_LODGE_DEAD_UNTAP_FOLD": true
+   }
+  },
+  {
+   "name": "off.stompystd",
+   "deck": "decks/Stompy Surprise/Stompy Surprise.cod",
+   "profile": "decks/Stompy Surprise/Stompy Surprise.profile.json",
+   "games": 200,
+   "seed": 9421001,
+   "flags": {
+    "MTG_LODGE_DEAD_UNTAP_FOLD": false
+   }
+  },
+  {
+   "name": "on.stompystd",
+   "deck": "decks/Stompy Surprise/Stompy Surprise.cod",
+   "profile": "decks/Stompy Surprise/Stompy Surprise.profile.json",
+   "games": 200,
+   "seed": 9421001,
+   "flags": {
+    "MTG_LODGE_DEAD_UNTAP_FOLD": true
+   }
+  }
+ ]
+}

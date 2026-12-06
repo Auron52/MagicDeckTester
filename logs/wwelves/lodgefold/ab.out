@@ -1,0 +1,14 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+off.elstd: played=1000 avg=4.2090 digest=9c073aa0d1eb78b8 ms=104122 units=1885149 cpu=93557
+on.elstd: played=1000 avg=4.2090 digest=afeed6b732b319ab ms=103398 units=1874947 cpu=94799
+off.elhg: played=500 avg=4.5060 digest=b96bac60b48bb46f ms=189059 units=2814379 cpu=168046
+on.elhg: played=500 avg=4.5060 digest=467c12acf9b0d11f ms=198143 units=2805203 cpu=179335
+off.selstd: played=1000 avg=4.5340 digest=ef8494c04f143349 ms=254714 units=3760078 cpu=226228
+off.stompystd: played=200 avg=4.0900 digest=5bb743100f8eee95 ms=50492 units=751042 cpu=41408
+on.selstd: played=1000 avg=4.5340 digest=e41b82679190248a ms=259384 units=3739730 cpu=230313
+on.stompystd: played=200 avg=4.0900 digest=5bb743100f8eee95 ms=48056 units=751042 cpu=42015
+off.wwstd: played=1000 avg=4.5960 digest=c23375de932d3265 ms=929238 units=14188534 cpu=823170
+on.wwstd: played=1000 avg=4.5960 digest=85e7898d6d6617f8 ms=951835 units=14035094 cpu=827910
+off.wwhg: played=500 avg=5.0000 digest=d08b5cfb3e0b1775 ms=1153778 units=15183717 cpu=1016071
+on.wwhg: played=500 avg=5.0000 digest=03ee9e1786ade1ce ms=1036651 units=15121022 cpu=925451
+=== BATCH done (12 jobs, 8400 games) ===
