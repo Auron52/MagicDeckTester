@@ -1,3 +1,12 @@
 {
- "entries": []
+ "entries": [
+  {
+   "branch": "wip/wf-storage-post-20261206",
+   "head_since": "2026-12-06T02:54:48Z",
+   "host": "839667a3a15d",
+   "id": "839667a3a15d:wip/wf-storage-post-20261206",
+   "joined": "2026-12-06T02:54:48Z",
+   "note": "Worldfire batch storage settlement, PGO gate starting"
+  }
+ ]
 }
