@@ -15,7 +15,9 @@
 #include "../DecisionProviders.h"
 #include "../../core/DuelHooks.h"
 #include "OpponentProfile.h"
+#include <algorithm>
 #include <string>
+#include <vector>
 
 template <class Base>
 class DuelBase : public Base
@@ -35,6 +37,112 @@ public:
     // DuelRunner sets after the mulligan (so the mulligan keeps the goldfish answers, as now).
     bool DuelVexingDefender(const GameState&) const override { return duelhook::t_vexing_defender; }
     int DuelFetchMode(const GameState&) const override { return duelhook::t_land_life ? duelhook::t_fetch_mode : -1; }
+
+    // ---- WP18a: deck-independent soundness / completeness restorations (duel-audit-round2.md) ----------------------
+    //
+    // R2-65: Dominance.h's soundness premise is "the opponent never attacks or blocks". A duel breaks it, so the EOT
+    // dominance PRUNE (MTG_DOM_PRUNE, default off) never drops a sibling on a duel side, even when the flag is set.
+    bool DominancePruneSound() const override { return false; }
+    //
+    // R2-49: WHICH opposing permanent a targeted ETB removal takes (Shriekmaw, Acidic Slime, Foundation Breaker, Skyclave
+    // Apparition) is a real decision against a real opponent, so it is SEARCHED: each opposing legal target is a cast
+    // variant (TurnSolver's opposing-ETB-target post-pass, in OpponentTargetOrder's order). The unpinned resolution pick
+    // (a put path, a rollout leaf beyond the horizon, a pin whose permanent is gone) takes the FRONT of the same value
+    // order instead of the goldfish key (which ranked a tapped land before Opalescence). Own permanents keep the deck's
+    // goldfish ladder (only reached with no opposing target).
+    bool SearchesOpposingEtbTargets() const override { return true; }
+    void OpponentTargetOrder(const GameState& s, int controller, const CardDefinition& /*src*/,
+                             std::vector<int>& targets) const override
+    { OrderByRemovalValue(s, controller, targets); }
+    int EtbDestroyTargetPick(const GameState& s, int controller, const std::vector<int>& legal) const override
+    {
+        const int k = BestOpposing(s, controller, legal);
+        return k >= 0 ? k : Base::EtbDestroyTargetPick(s, controller, legal);
+    }
+    int EtbOptionalDestroyTargetPick(const GameState& s, int controller, const std::vector<int>& legal) const override
+    {
+        const int k = BestOpposing(s, controller, legal);
+        return k >= 0 ? k : Base::EtbOptionalDestroyTargetPick(s, controller, legal);
+    }
+    int EtbOptionalExileTargetPick(const GameState& s, int controller, const std::vector<int>& legal) const override
+    {
+        const int k = BestOpposing(s, controller, legal);
+        return k >= 0 ? k : Base::EtbOptionalExileTargetPick(s, controller, legal);
+    }
+    // Oblivion Ring's unpinned pick defaults to EtbDestroyTargetPick; it is Enchanted Evening's (WP14's) to change, so it
+    // keeps exactly the deck's goldfish ladder here (the qualified call skips the override above).
+    int EtbExileNonlandTargetPick(const GameState& s, int controller, const std::vector<int>& legal) const override
+    { return Base::EtbDestroyTargetPick(s, controller, legal); }
+    // Bilbo, Birthday Celebrant's put list: the goldfish rule leaves Acidic Slime out ALWAYS (its mandatory ETB can only
+    // destroy one of OUR permanents against the goldfish). In a duel that holds only while the opponent controls no
+    // artifact, enchantment or land; otherwise the Slime's ETB has an opposing target and it is put like every other
+    // creature (R2-49, "Bilbo's Slime exclusion lifted").
+    std::vector<std::string> PutCreaturesFromLibraryPicks(const GameState& s, int controller) const override
+    {
+        std::vector<std::string> out = Base::PutCreaturesFromLibraryPicks(s, controller);
+        bool slime_target = false;
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.controller_index == controller) { continue; }
+            if (q.card.HasType(CardType::Artifact) || q.card.IsEnchantment() || q.card.IsLand()) { slime_target = true; break; }
+        }
+        if (!slime_target) { return out; }
+        for (const Card& lc : s.players[static_cast<std::size_t>(controller)].library)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(lc);
+            if (d == nullptr || !d->card.IsCreature() || !d->params.etb_destroy_artifact_enchantment_land) { continue; }
+            if (d->card.HasSupertype(Supertype::Legendary)) { continue; }   // the base's legend rule owns those
+            out.push_back(lc.m_name.str());
+        }
+        return out;
+    }
+
+    // What removing opposing permanent `q` is worth to us, larger = remove first: a nonland permanent before a land, then
+    // the higher mana value (an Opalescence body's P/T is its mana value, so a bigger body ranks higher too), then an
+    // untapped one (it can still block, or make mana) before a tapped one. Ties keep the caller's (engine) order.
+    static long long RemovalValue(const Permanent& q)
+    {
+        const int mv = std::max(0, q.card.m_mana_cost.ManaValue());
+        return (q.card.IsLand() ? 0LL : 1LL << 40) + (static_cast<long long>(mv) << 8) + (q.tapped ? 0 : 1);
+    }
+    // Stable sort of battlefield indices by RemovalValue, opposing permanents first (own ones keep their order after).
+    static void OrderByRemovalValue(const GameState& s, int controller, std::vector<int>& idx)
+    {
+        std::stable_sort(idx.begin(), idx.end(), [&](int a, int b)
+        {
+            const Permanent& pa = s.battlefield[static_cast<std::size_t>(a)];
+            const Permanent& pb = s.battlefield[static_cast<std::size_t>(b)];
+            const bool oa = pa.controller_index != controller, ob = pb.controller_index != controller;
+            if (oa != ob) { return oa; }
+            if (!oa) { return false; }
+            return RemovalValue(pa) > RemovalValue(pb);
+        });
+    }
+    // The index INTO `legal` of the opposing permanent first in the removal-value order, or -1 when none is opposing.
+    static int BestOpposing(const GameState& s, int controller, const std::vector<int>& legal)
+    {
+        int best = -1;
+        long long best_v = 0;
+        for (int k = 0; k < static_cast<int>(legal.size()); ++k)
+        {
+            const Permanent& q = s.battlefield[static_cast<std::size_t>(legal[static_cast<std::size_t>(k)])];
+            if (q.controller_index == controller) { continue; }
+            const long long v = RemovalValue(q);
+            if (best < 0 || v > best_v) { best = k; best_v = v; }
+        }
+        return best;
+    }
+
+    // R2-40 / R2-51 -- the fixed-burn target axis. The goldfish burn providers point every Any/Player fixed burn spell
+    // at the opponent's face (SearchesFixedBurnTargets false: "no creatures worth killing"). Against a real opponent the
+    // creatures (Opalescence bodies, blockers, attackers) are targets, so the burn decks' duel classes (Burn, 1 Drop
+    // Burn, Modern RW Burn, Dragons, Giants) answer SearchesFixedBurnTargets true -- every opposing creature / walker is
+    // a searched target -- and PrunesOwnFixedBurnTargets true, so the newly opened axis is the OPPOSING one only (our own
+    // face / permanents as a single-target burn's target buy nothing: the MidrangeBurn proof). A widening of today's
+    // face-only set. Searing Blaze (Multi) keeps its full pair axis. Burn's Shard Volley hold (HoldsSacLandBurn,
+    // "3 damage now = 3 later") reads only FACE-targeted Volleys (a creature pin zeroes Action::direct_damage), so a
+    // Volley used as removal is never held: R2-51's exception (d) holds by construction (test_duel_wp18a pins it).
+    // Searing Blood (Targeting::Creature) is not on this axis (WP12b).
 
 protected:
     const duelprov::OpponentProfile& Opp() const { return m_opp; }
