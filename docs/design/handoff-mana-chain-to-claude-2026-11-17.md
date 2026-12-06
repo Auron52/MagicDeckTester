@@ -24,8 +24,13 @@ gap, and zero changed configs. Game batch wall was **19m50s**, tier wall
 **20m55s**; the only unit target was `mtg-regression-test` (**10s**).
 Log: `build/scratch/wf-halberdier-song-red-bank-both.out`. Ground-truth
 logs were **1607 consistent**, none stale or missing; the all-worktree
-reference safety scan passed **329** checkouts. Queue-head Release
-smoke and landing remain. The next fresh official block is
+reference safety scan passed **329** checkouts. Queue-head fetch found
+no new shared commits and the rebase was a no-op. The target-limited
+Release build passed without building `mtg-test`; standalone Release
+smoke passed **275/275** jobs and **703/703** scenarios with zero
+changed configs. Its game batch took **7m30s**, tier wall **7m43s**.
+Log: `build/scratch/wf-halberdier-song-red-bank-queue-smoke.out`.
+Queue landing remains. The next fresh official block is
 **311000–315999**.
 
 **Fresh Worldfire after Halberdier tutor oracle landing (2026-12-06):**
