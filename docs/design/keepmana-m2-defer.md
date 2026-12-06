@@ -271,3 +271,37 @@ forced (`force_mulligan` "2:38,32" and "2:15,31") -> 5 / 5, and each forced B+U 
 fixed binary B+U keeps base's hand in both games. The old kept-hand difference went with the two fixes (the bottom
 playouts run the same executor and the same bank rule).
 
+### 6.4 Validation and the held-out confirmation A/B (B+U default + amended buckets, 2026-12-06)
+
+**Validation** (binary built from 00f89e91c + the test-only fix bf777b792; `mtg` byte-identical to `bin/mtg-def`):
+Keep Mana unit cases 38/38; full `mtg-test` 4589/4589 cases (3,774,932 assertions); `test/scenarios.sh` 698/698;
+smoke (`MTG_PGO=0`, 6 threads) 266 passed / 5 failed, and the 5 are exactly the known pre-existing movers with the same
+`got` digests as the pre-change smoke: gods d0/d3/d5 s1001, gods2hg d5 s1001, cyclone d5 s1001. Keep Mana has no
+smoke rows, so nothing of ours moves in smoke. GT not accepted.
+
+The one unit failure on the way was a test assumption: the Emrakul-loop case gained an Omnath (so every turn is a
+deferral turn), and Omnath attacking with the held green killed 45 life after one extra turn instead of two. The case
+now runs at 85 life. Measured on its board: 70-105 life takes exactly two extra turns, 110+ three, all won in round 5
+in both worlds (the legend rule bins the tutored Emrakul, its trigger shuffles it back, the post-combat Eye finds it).
+
+**Confirmation A/B** (`build/scratch/kmm2/cf/`, one pooled batch, 150 g/shape, fresh seeds, SAME binary; base =
+`{"MTG_KEEPMANA_M2_DEFER_OMNATH": false}`, new = default; both carry the amended buckets; unwon counted as 9):
+
+| shape | avg win turn base -> new | faster | slower | play moved | units/g base -> new |
+|---|---|---|---|---|---|
+| d3 b10 (s90001) | 6.0267 -> 5.9933 (-0.0333) | 6 | 1 (gi124 5->6) | 76 | 125,866 -> 122,667 (0.975x) |
+| d5 b20 (s91001) | 6.0933 -> 6.0267 (-0.0667) | 11 | 1 (gi40 5->6) | 83 | 271,819 -> 257,009 (0.946x) |
+| 2HG d5 b20 (s92001) | 6.3333 -> 6.2800 (-0.0533) | 8 | 0 | 97 | 341,708 -> 333,232 (0.975x) |
+
+Two unwon base games (d5 gi131, 2HG gi71) win on T8 under new. Wall (`ms`) is not a usable cost signal in this run:
+the host was shared (load 32), and identical games (same units: 2HG gi54, gi64) took 2x the wall in one arm.
+
+**Slower games at `--depth 8 --budget-ms 0`** (`build/scratch/kmm2/r8cf/`, one pooled batch, `bin/mtg-def`):
+
+| game | budgeted base / new | d8 b0 base / new | verdict |
+|---|---|---|---|
+| d3 gi124 (seed 90125) | 5 / 6 | 5 / 5 | recovered (different line, new 5,273 units vs base 9,781) |
+| d5 gi40 (seed 91041) | 5 / 6 | 5 / 5 | recovered (identical digest) |
+
+B+U with the amended buckets passes the adoption bar on this sample: net faster on every shape, every slower game
+recovers at d8 b0, units lower on every shape.
