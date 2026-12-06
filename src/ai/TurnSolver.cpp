@@ -40706,6 +40706,11 @@ static bool WfPonderBazaarBankOn()
     static const bool on = EnvOn("MTG_WF_PONDER_BAZAAR_BANK", true); // DEFAULT ON; =0 restores the old plan set
     return on;
 }
+static bool WfSongBazaarBankOn()
+{
+    static const bool on = EnvOn("MTG_WF_SONG_BAZAAR_BANK", true); // DEFAULT ON; =0 removes this sibling
+    return on;
+}
 static bool WfPonderDoubleBlueBankOn()
 {
     static const bool on = EnvOn("MTG_WF_PONDER_DOUBLE_BLUE_BANK", true); // DEFAULT ON; =0 restores the old plan set
@@ -105620,21 +105625,50 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0)
     {
         bool bazaar = false, island = false;
+        int bazaars = 0, vents = 0, skerries = 0, other_sources = 0;
         for (const Permanent& q : state.battlefield)
         {
             if (q.controller_index != state.active_player_index || q.tapped) { continue; }
             bazaar |= q.card.m_name == "Mercadian Bazaar" && q.storage_counters > 0;
             island |= q.card.m_name == "Island";
+            if (q.card.m_name == "Mercadian Bazaar" && q.storage_counters > 0) { ++bazaars; }
+            else if (q.card.m_name == "Steam Vents") { ++vents; }
+            else if (q.card.m_name == "Saprazzan Skerry") { ++skerries; }
+            else { ++other_sources; }
         }
-        if (bazaar && island)
+        const bool song_bazaar_board = WfSongBazaarBankOn() && bazaars == 2
+            && vents == 1 && skerries == 1 && other_sources == 0;
+        if ((bazaar && island) || song_bazaar_board)
         {
             std::vector<TurnSolver::Plan> extra;
             for (const TurnSolver::Plan& p : all)
             {
-                if (p.tapmode_choice != 0 || p.actions.size() != 1
-                    || (!p.land_to_play.empty() && p.land_to_play != "Scalding Tarn")
-                    || p.actions[0].kind != Action::Kind::CastFromHand
-                    || p.actions[0].card_name != "Ponder") { continue; }
+                const bool ponder_line = bazaar && island && p.actions.size() == 1
+                    && (p.land_to_play.empty() || p.land_to_play == "Scalding Tarn")
+                    && p.actions[0].kind == Action::Kind::CastFromHand
+                    && p.actions[0].card_name == "Ponder";
+                // Seed 30297518 T5: bank Bazaar red before Song so Vents
+                // remains blue for the Ponder after one or two Songs.
+                bool song_line = song_bazaar_board && p.land_to_play.empty()
+                    && p.actions.size() >= 4 && p.actions.size() <= 6
+                    && p.actions[0].kind == Action::Kind::CastFromHand
+                    && p.actions[0].card_name == "Seething Song";
+                int songs = 0, ponders = 0, red_suspends = 0;
+                if (song_line)
+                {
+                    for (const Action& a : p.actions)
+                    {
+                        if (a.kind == Action::Kind::CastFromHand && a.card_name == "Seething Song") { ++songs; }
+                        else if (a.kind == Action::Kind::CastFromHand && a.card_name == "Ponder") { ++ponders; }
+                        else if (a.kind == Action::Kind::Suspend && a.card_name == "Keldon Halberdier") { ++red_suspends; }
+                        else if (a.kind == Action::Kind::CastFromHand && a.card_name == "Keldon Halberdier") { }
+                        else if (a.kind == Action::Kind::Suspend && a.card_name == "Lotus Bloom") { }
+                        else { song_line = false; break; }
+                    }
+                    song_line = song_line && songs >= 1 && songs <= 2
+                        && ponders == 1 && red_suspends == 1;
+                }
+                if (p.tapmode_choice != 0 || (!ponder_line && !song_line)) { continue; }
                 TurnSolver::Plan v = p;
                 v.tapmode_choice = 3;
                 extra.push_back(std::move(v));
