@@ -242,8 +242,20 @@ to completion, including its pooled training batch. Tree:
 `f2b727d1fd72b92f710214c3c1ed0bf71fe5ae5e`; log:
 `build/scratch/wf-song-storage-keep-pgo-build.out`. The candidate's
 all-worktree reference safety scan passed **348** checkouts before the
-queue-head validation. Its source-matched pooled and queue-head tier
-measurements are pending.
+queue-head validation. The queue-head rebase was a no-op. The
+source-matched PGO `--both` gate passed **723 jobs / 200,597 games** in
+**20m18s** batch wall and **21m30s** tier wall. Smoke passed **275/275**,
+scenarios **700/700**, strict viewer replay **1042** references with
+zero drift or gap, and full regression **448/448** with no changed
+configs or play. The full tier built only the six-source
+`mtg-regression-test` in **20s**. The post-rebase reference scan passed
+**348** checkouts. The queue-head target-limited Release build passed
+without recompiling the engine objects. Logs:
+`build/scratch/wf-song-storage-keep-{both,queue-reference-scan,queue-release-build}.out`.
+Standalone Release smoke passed **275/275** and **700/700** scenarios
+with zero changed configs or play. It took **7m57s** batch wall and
+**8m13s** tier wall. Log:
+`build/scratch/wf-song-storage-keep-queue-smoke.out`.
 
 ## Historical slow-machine comparison
 

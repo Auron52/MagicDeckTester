@@ -26,9 +26,16 @@ The second adjacent holdout **266000–270999** likewise kept exactly
 the previous **49** counted keys, zero gaps, and passing play identity;
 report:
 `logs/mana_oracle/codex-wf-song-storage-keep-holdout2-on-20261206/report.md`.
-Ground-truth logs are consistent at **1607**, and the prequeue
-all-worktree reference safety scan passed **348** checkouts. Regression
-gates are in progress.
+Ground-truth logs are consistent at **1607**. Queue-head rebase was a
+no-op. The source-matched pooled `--both` gate passed smoke **275/275**,
+scenarios **700/700**, strict viewer references **1042** with no drift or
+gap, and full regression **448/448** with zero changed games. The
+post-rebase all-worktree reference safety scan passed **348** checkouts;
+the target-limited Release build passed. Standalone Release smoke passed
+**275/275** plus **700/700** scenarios in **7m57s** batch wall and
+**8m13s** tier wall, with zero changed games. The prior Worldfire
+Windows CI `47611360231` passed at
+06:14 UTC 2026-12-06.
 
 **Fresh post-Overmaster/Halberdier Worldfire block (2026-12-06):**
 Landed source `22a4d1193` (`3bd912b9e6af1d7ccddf2023b6c4fe04bc70115c`)
