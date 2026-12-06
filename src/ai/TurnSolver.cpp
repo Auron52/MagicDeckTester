@@ -40771,6 +40771,11 @@ static bool WfBloomRedDoubleSuspendTutorOn()
     static const bool on = EnvOn("MTG_WF_BLOOM_RED_DOUBLE_SUSPEND_TUTOR", true); // DEFAULT ON; =0 removes this sibling
     return on;
 }
+static bool WfBloomRedFeatPonderDoubleSuspendOn()
+{
+    static const bool on = EnvOn("MTG_WF_BLOOM_RED_FEAT_PONDER_DOUBLE_SUSPEND", true); // DEFAULT ON; =0 removes this sibling
+    return on;
+}
 static bool WfBloomRedVisibleFeatOn()
 {
     static const bool on = EnvOn("MTG_WF_BLOOM_RED_VISIBLE_FEAT", true); // DEFAULT ON; =0 removes this sibling
@@ -105871,7 +105876,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         && (g_condemn_root_turn < 0 || state.TurnSeq() == g_condemn_root_turn)
         && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0)
     {
-        bool bloom = false, vents = false, island = false, bazaar = false;
+        bool bloom = false, vents = false, island = false, bazaar = false, mountain = false;
         int ready_sources = 0;
         for (const Permanent& q : state.battlefield)
         {
@@ -105880,6 +105885,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             bloom |= q.card.m_name == "Lotus Bloom";
             vents |= q.card.m_name == "Steam Vents";
             island |= q.card.m_name == "Island";
+            mountain |= q.card.m_name == "Mountain";
             bazaar |= q.card.m_name == "Mercadian Bazaar" && q.storage_counters > 0;
         }
         bool visible_feat = false;
@@ -105905,8 +105911,22 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 const bool tarn_bazaar_line = WfTarnBloomRedBankOn() && ready_sources == 2
                     && bazaar && bloom && !vents && p.land_to_play == "Scalding Tarn"
                     && p.actions.size() == 3;
+                // Seed 30295691 T4: Bloom's red can cover Feat and both red
+                // suspends while Tarn fetches Vents for the following Ponder.
+                const bool feat_ponder_double_suspend = WfBloomRedFeatPonderDoubleSuspendOn()
+                    && ready_sources == 3 && bloom && bazaar && mountain && !vents && !island
+                    && p.land_to_play == "Scalding Tarn" && p.actions.size() == 4
+                    && p.actions[0].kind == Action::Kind::CastFromHand
+                    && p.actions[0].card_name == "Irencrag Feat"
+                    && p.actions[1].kind == Action::Kind::CastFromHand
+                    && p.actions[1].card_name == "Ponder"
+                    && p.actions[2].kind == Action::Kind::Suspend
+                    && p.actions[2].card_name == "Keldon Halberdier"
+                    && p.actions[3].kind == Action::Kind::Suspend
+                    && p.actions[3].card_name == "Rift Bolt";
                 if (p.tapmode_choice != 0
-                    || (!vents && p.land_to_play != "Steam Vents" && !tarn_bazaar_line)) { continue; }
+                    || (!vents && p.land_to_play != "Steam Vents"
+                        && !tarn_bazaar_line && !feat_ponder_double_suspend)) { continue; }
                 bool feat = false, blue_cantrip = false;
                 int red_suspends = 0;
                 for (const Action& a : p.actions)
@@ -105938,7 +105958,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     && (p.actions.size() == 1
                         || (p.actions[1].kind == Action::Kind::CastFromHand
                             && p.actions[1].card_name == "Overmaster"));
-                if (!ponder_overmaster
+                if (!ponder_overmaster && !feat_ponder_double_suspend
                     && (!(blue_cantrip || double_suspend_tutor) || red_suspends == 0
                         || (!feat && !(WfBloomRedDoubleSuspendOn() && red_suspends >= 2)
                             && !(visible_feat && red_suspends == 1)))) { continue; }
