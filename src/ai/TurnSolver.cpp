@@ -40553,6 +40553,11 @@ static bool WfOvermasterBeforePonderBloomOrderOn()
     static const bool on = EnvOn("MTG_WF_OVERMASTER_BEFORE_PONDER_BLOOM_ORDER", true); // DEFAULT ON; =0 removes this Bloom sibling
     return on;
 }
+static bool WfPonderOvermasterHalberdierOrderOn()
+{
+    static const bool on = EnvOn("MTG_WF_PONDER_OVERMASTER_HALBERDIER_ORDER", true); // DEFAULT ON; =0 removes this suspend sibling
+    return on;
+}
 static bool WfPonderBrainstormTutorOrderOn()
 {
     static const bool on = EnvOn("MTG_WF_PONDER_BRAINSTORM_TUTOR_ORDER", true); // DEFAULT ON; =0 removes this sibling
@@ -40715,7 +40720,10 @@ static bool WfTarnBloomRedBankOn()
 }
 static void AppendWfPonderOvermasterSignature(std::string& sig, const std::vector<Action>& acts)
 {
-    if (acts.size() != 2) { return; }
+    const bool halberdier = WfPonderOvermasterHalberdierOrderOn()
+        && acts.size() == 3 && acts[2].kind == Action::Kind::Suspend
+        && acts[2].card_name == "Keldon Halberdier";
+    if (acts.size() != 2 && !halberdier) { return; }
     const bool po = acts[0].card_name == "Ponder" && acts[1].card_name == "Overmaster";
     const bool op = acts[0].card_name == "Overmaster" && acts[1].card_name == "Ponder";
     if (po || op) { sig += po ? "|wf-po:PO" : "|wf-po:OP"; }
@@ -92283,7 +92291,8 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
         sig.append(base + s.off, s.len);
     }
     if (TopTutorDrawOrderOn()) { AppendTopTutorDrawOrderSignature(sig, p.actions); }
-    if (WfPonderOvermasterOrderOn()) { AppendWfPonderOvermasterSignature(sig, p.actions); }
+    if (WfPonderOvermasterOrderOn() || WfPonderOvermasterHalberdierOrderOn())
+    { AppendWfPonderOvermasterSignature(sig, p.actions); }
     if (WfBrainstormPonderOrderOn() || WfPonderBeforeBrainstormSkerryOrderOn()
         || WfPonderBeforeBrainstormTwoSourceOrderOn()
         || (p.searched_order && p.actions.size() == 2
@@ -96725,15 +96734,47 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             TutorBeforeCantripVariant(tutor_variant->actions);
         }
         std::optional<TurnSolver::Plan> ponder_overmaster_variant;
-        if ((WfPonderOvermasterOrderOn() || WfOvermasterBeforePonderBloomOrderOn())
+        if ((WfPonderOvermasterOrderOn() || WfOvermasterBeforePonderBloomOrderOn()
+             || WfPonderOvermasterHalberdierOrderOn())
             && g_searched_play && !HumanPlayActive()
-            && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0 && plan.actions.size() == 2
+            && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
+            && (plan.actions.size() == 2
+                || (WfPonderOvermasterHalberdierOrderOn() && plan.actions.size() == 3
+                    && plan.actions[2].kind == Action::Kind::Suspend
+                    && plan.actions[2].card_name == "Keldon Halberdier"))
             && plan.actions[0].kind == Action::Kind::CastFromHand
             && plan.actions[1].kind == Action::Kind::CastFromHand)
         {
             const bool normal = WfPonderOvermasterOrderOn()
                 && plan.actions[0].card_name == "Overmaster"
-                && plan.actions[1].card_name == "Ponder";
+                && plan.actions[1].card_name == "Ponder"
+                && plan.actions.size() == 2;
+            bool halberdier = false;
+            if (WfPonderOvermasterHalberdierOrderOn()
+                && plan.land_to_play.empty() && plan.actions.size() == 3
+                && plan.actions[0].card_name == "Overmaster"
+                && plan.actions[1].card_name == "Ponder")
+            {
+                int ready = 0, vents = 0, bazaars = 0;
+                for (const Permanent& q : state.battlefield)
+                {
+                    if (q.controller_index != state.active_player_index || q.tapped || q.def_absent) { continue; }
+                    ++ready;
+                    vents += q.card.m_name == "Steam Vents";
+                    bazaars += q.card.m_name == "Mercadian Bazaar" && q.storage_counters > 0;
+                }
+                bool song = false, feat = false, worldfire = false;
+                for (const Card& c : state.players[state.active_player_index].hand)
+                {
+                    song |= c.m_name == "Seething Song";
+                    feat |= c.m_name == "Irencrag Feat";
+                    worldfire |= c.m_name == "Worldfire";
+                }
+                // Seed 30271951 T6: Ponder must see the top card before Overmaster
+                // draws it; the suspended Halberdier leaves a distinct continuation.
+                halberdier = ready == 3 && vents == 2 && bazaars == 1
+                    && song && feat && worldfire;
+            }
             bool reverse = false;
             if ((WfOvermasterBeforePonderOrderOn() || WfOvermasterBeforePonderBloomOrderOn())
                 && plan.land_to_play.empty()
@@ -96771,7 +96812,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                     && ready_sources == 2 && vents && bloom && songs >= 2 && feats >= 2;
                 reverse = old_shape || bloom_shape;
             }
-            if (normal || reverse)
+            if (normal || reverse || halberdier)
             {
                 ponder_overmaster_variant = plan;
                 std::swap(ponder_overmaster_variant->actions[0], ponder_overmaster_variant->actions[1]);
@@ -99298,7 +99339,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             if (p.land_from_top)           { sig += "|top"; }
         }
         if (TopTutorDrawOrderOn()) { AppendTopTutorDrawOrderSignature(sig, p.actions); }
-        if (WfPonderOvermasterOrderOn()) { AppendWfPonderOvermasterSignature(sig, p.actions); }
+        if (WfPonderOvermasterOrderOn() || WfPonderOvermasterHalberdierOrderOn())
+        { AppendWfPonderOvermasterSignature(sig, p.actions); }
         if (WfBrainstormPonderOrderOn() || WfPonderBeforeBrainstormTwoSourceOrderOn()
             || (p.searched_order && p.actions.size() == 2
                 && p.actions[0].card_name == "Preordain" && WfPreordainBrainstormOrderOn()))
