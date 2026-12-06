@@ -16247,6 +16247,57 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
             }
         }
     }
+    // On a Bazaar/Vents/Bloom board, two visible Ponders surround Feat:
+    // Bloom blue pays the first and leaves two blue for the second while
+    // Bazaar and Vents provide Feat's red. A visible Song can need Bloom
+    // red for a longer ritual chain, so this choice is for the no-Song hand.
+    // Spending Vents blue first forces Bloom red for Feat and strands the
+    // later Ponder. Trial the whole payment before committing.
+    // DEFAULT ON; =0 restores ordinary payment.
+    static const bool s_wf_ponder_feat_bloom_blue = EnvOn("MTG_WF_PONDER_FEAT_BLOOM_BLUE", true);
+    if (s_wf_ponder_feat_bloom_blue && !HumanPlayActive()
+        && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
+        && PayingSpellCard() != nullptr && PayingSpellCard()->m_name == "Ponder"
+        && cost_in.generic == 0 && cost_in.blue == 1
+        && state.floating_mana.blue == 0)
+    {
+        int ponders = 0;
+        bool feat = false, song = false;
+        for (const Card& c : state.ActivePlayer().hand)
+        {
+            ponders += c.m_name == "Ponder";
+            feat |= c.m_name == "Irencrag Feat";
+            song |= c.m_name == "Seething Song";
+        }
+        int ready = 0, vents = 0, bazaar = 0, blooms = 0;
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != state.active_player_index || p.tapped || p.def_absent) { continue; }
+            ++ready;
+            vents += p.card.m_name == "Steam Vents";
+            bazaar += p.card.m_name == "Mercadian Bazaar" && p.storage_counters > 0;
+            blooms += p.card.m_name == "Lotus Bloom";
+        }
+        if (ponders >= 2 && feat && !song && ready == 3 && vents == 1 && bazaar == 1 && blooms == 1)
+        {
+            for (const OnDemandCrack& lump : lumps)
+            {
+                bool is_bloom = false;
+                for (const Permanent& p : state.battlefield)
+                { is_bloom |= p.card.m_number == lump.num && p.card.m_name == "Lotus Bloom"; }
+                if (!is_bloom) { continue; }
+                OnDemandCrack blue = lump;
+                blue.color = "U";
+                RampScratch trial_s(state);
+                ManaPool trial_avail;
+                if (!OnDemandTrial(state, {blue}, true, cost_in, for_creature, available,
+                                   trial_avail, honor_legacy_cco, trial_s.Board())) { continue; }
+                if (trial_s.Board().floating_mana.blue < 2) { continue; }
+                return OnDemandPayWith(state, {blue}, true, cost_in, for_creature,
+                                       available, honor_legacy_cco);
+            }
+        }
+    }
     // The paired Personal Tutors need two blue after Ponder, then a visible
     // Brainstorm needs one more after Feat. On the one-Skerry/Bazaar board,
     // Bloom blue can pay Ponder and leave both tutors' pips floating while
