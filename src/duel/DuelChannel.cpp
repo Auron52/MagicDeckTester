@@ -551,13 +551,14 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
 
 namespace
 {
-struct RaceAtk { int pow; bool fly; };
+struct RaceAtk { int pow; bool fly; int from = 1; bool tgt = false; };   // from: the first attacker turn it is there
 struct RaceBlk { int tough; bool reach; };
 
 // Turns for `atks` to take `life` to 0 when the defender, every turn, puts one of `blks` in front of the biggest
 // attacker it can legally block (a flier only by a flier / reach). A blocker that survives that attacker (toughness >
 // power) stays for the next turn; one that does not is used up (a chump). Untapping is assumed on both sides. This is
 // a LEAF estimate only: it prices a creature kept on the board as a future chump, which a plain power race does not.
+// An attacker takes part from turn `from` on (1 = now; a later turn = a Wave's exile that returns, WP14a).
 int ChumpAwareTurns(long long life, std::vector<RaceAtk> atks, std::vector<RaceBlk> blks)
 {
     constexpr int kInf = 1000;
@@ -566,11 +567,19 @@ int ChumpAwareTurns(long long life, std::vector<RaceAtk> atks, std::vector<RaceB
     for (const RaceAtk& a : atks) { total += a.pow; }
     if (total <= 0) { return kInf; }
     std::sort(atks.begin(), atks.end(), [](const RaceAtk& x, const RaceAtk& y) { return x.pow > y.pow; });
+    bool late = false;
+    for (const RaceAtk& a : atks) { late = late || a.from > 1; }
     for (int t = 1; t <= 60; ++t)
     {
         long long dmg = total;
+        if (late)
+        {
+            dmg = 0;
+            for (const RaceAtk& a : atks) { if (a.from <= t) { dmg += a.pow; } }
+        }
         for (const RaceAtk& a : atks)
         {
+            if (a.from > t) { continue; }
             // The smallest blocker that survives it, else the smallest one that can block it at all (used up).
             int pick = -1;
             bool survives = false;
@@ -606,28 +615,10 @@ LeafScore DefenderLeaf(const GameState& s)
     long long my_mat = 0, opp_mat = 0;
     std::vector<RaceAtk> my_atk, opp_atk;
     std::vector<RaceBlk> my_blk, opp_blk;
-    // The Wave counter price (t_leaf_wave_left, 0 = off): the attacker's `wave_left` biggest creatures (by power, ties
-    // in battlefield order) count as already exiled.
-    std::vector<int> priced_out;   // battlefield indices
-    if (t_leaf_wave_left > 0)
-    {
-        std::vector<std::pair<int, int>> cand;   // (power, index)
-        for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
-        {
-            const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
-            if (p.controller_index == def || !CreatureNow(p) || !WaveTargetable(p, s)) { continue; }
-            if (std::max(0, LethalToughness(p, s) - p.damage) <= 0) { continue; }
-            cand.emplace_back(std::max(0, CombatPowerOf(p, s)), i);
-        }
-        std::stable_sort(cand.begin(), cand.end(), [](const auto& x, const auto& y) { return x.first > y.first; });
-        for (int k = 0; k < static_cast<int>(cand.size()) && k < t_leaf_wave_left; ++k)
-        { priced_out.push_back(cand[static_cast<std::size_t>(k)].second); }
-    }
     for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
     {
         const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
         if (!CreatureNow(p)) { continue; }
-        if (!priced_out.empty() && std::find(priced_out.begin(), priced_out.end(), i) != priced_out.end()) { continue; }
         const int pw = std::max(0, CombatPowerOf(p, s));
         const int lt = LethalToughness(p, s);
         if (lt - p.damage <= 0) { continue; }   // lethally damaged: gone at the next state-based check
@@ -635,21 +626,63 @@ LeafScore DefenderLeaf(const GameState& s)
         // board and as a blocker in the race (t_leaf_heal off: the remaining toughness, the exp4 model).
         const int tg = std::max(0, t_leaf_heal ? lt : lt - p.damage);
         const bool fly = ctrlblock::HasFlying(p, s);
-        const RaceAtk a{ pw, fly };
+        const RaceAtk a{ pw, fly, 1, WaveTargetable(p, s) };
         const RaceBlk b{ tg, fly || ctrlblock::HasReach(p, s) };
         if (p.controller_index == def) { my_mat += pw + tg; if (pw > 0) { my_atk.push_back(a); } my_blk.push_back(b); }
         else                           { opp_mat += pw + tg; if (pw > 0) { opp_atk.push_back(a); } opp_blk.push_back(b); }
     }
     constexpr int kInf = 1000;
-    const int t_me  = ChumpAwareTurns(opp.life, my_atk, opp_blk);   // I attack next
-    const int t_opp = ChumpAwareTurns(me.life, opp_atk, my_blk);
-    const bool win = t_me < kInf && t_me <= t_opp;
-    r.tier     = win ? 2 : 1;
-    r.clock    = win ? -t_me : t_opp;
-    r.clock2   = win ? t_opp : -t_me;
-    r.board    = my_mat - opp_mat;
-    r.life     = static_cast<long long>(me.life) - opp.life;
-    return r;
+    auto score = [&](const std::vector<RaceAtk>& oatk, const std::vector<RaceBlk>& oblk, long long omat)
+    {
+        LeafScore q;
+        const int t_me  = ChumpAwareTurns(opp.life, my_atk, oblk);   // I attack next
+        const int t_opp = ChumpAwareTurns(me.life, oatk, my_blk);
+        const bool win = t_me < kInf && t_me <= t_opp;
+        q.tier     = win ? 2 : 1;
+        q.clock    = win ? -t_me : t_opp;
+        q.clock2   = win ? t_opp : -t_me;
+        q.board    = my_mat - omat;
+        q.life     = static_cast<long long>(me.life) - opp.life;
+        return q;
+    };
+    if (t_leaf_waves == nullptr) { return score(opp_atk, opp_blk, opp_mat); }
+    // WAVE RETURNS (DuelChannel.h t_leaf_waves): every held creature counts in their board (it is coming back), and
+    // blocks our next attack when its Wave is gone by then (no counter left: sacrificed at our next upkeep).
+    std::vector<RaceAtk> hold = opp_atk;
+    std::vector<RaceBlk> blk = opp_blk;
+    long long omat = opp_mat;
+    bool spend_any = false;
+    for (const LeafWave& w : *t_leaf_waves)
+    {
+        spend_any = spend_any || w.left >= 2;
+        for (const LeafReturn& h : w.held)
+        {
+            omat += h.pow + h.tough;
+            if (h.pow > 0) { hold.push_back(RaceAtk{ h.pow, h.fly, std::max(0, w.left) + 1, true }); }
+            if (w.left <= 0) { blk.push_back(RaceBlk{ h.tough, h.fly || h.reach }); }
+        }
+    }
+    LeafScore best = score(hold, blk, omat);
+    if (!spend_any) { return best; }
+    // SPEND: the Waves with c >= 2 spend c - 1 at the attacker's next combat; they and what they hold are back at 2.
+    std::vector<RaceAtk> sp = opp_atk;
+    int k = 0;
+    for (const LeafWave& w : *t_leaf_waves)
+    {
+        if (w.left >= 2) { k += w.left - 1; }
+        const int back = w.left >= 2 ? 2 : std::max(0, w.left) + 1;
+        for (const LeafReturn& h : w.held)
+        { if (h.pow > 0) { sp.push_back(RaceAtk{ h.pow, h.fly, back, true }); } }
+    }
+    std::vector<int> order;   // the attackers present at turn 1, biggest first (ties: list order)
+    for (int i = 0; i < static_cast<int>(sp.size()); ++i)
+    { if (sp[static_cast<std::size_t>(i)].from <= 1 && sp[static_cast<std::size_t>(i)].tgt) { order.push_back(i); } }
+    std::stable_sort(order.begin(), order.end(), [&](int x, int y)
+                     { return sp[static_cast<std::size_t>(x)].pow > sp[static_cast<std::size_t>(y)].pow; });
+    for (int j = 0; j < static_cast<int>(order.size()) && j < k; ++j) { sp[static_cast<std::size_t>(order[static_cast<std::size_t>(j)])].from = 2; }
+    const LeafScore alt = score(sp, blk, omat);
+    if (best < alt) { best = alt; }
+    return best;
 }
 
 TrickList TricksOf(const std::vector<Card>& mainboard)
@@ -849,8 +882,42 @@ void RebuildAttackers(const GameState& s, const std::vector<int>& nums, int decl
     }
 }
 
+LeafReturn ReturnStatsOf(const Permanent& p, const GameState& s)
+{
+    LeafReturn h;
+    h.pow   = std::max(0, CombatPowerOf(p, s));
+    h.tough = std::max(1, LethalToughness(p, s));
+    h.fly   = ctrlblock::HasFlying(p, s);
+    h.reach = ctrlblock::HasReach(p, s);
+    return h;
+}
+
+std::vector<LeafWave> LeafWavesOf(const GameState& s, const std::vector<std::pair<int, int>>& waves)
+{
+    std::vector<LeafWave> out;
+    for (const auto& [num, left] : waves)
+    {
+        LeafWave w;
+        w.left = std::max(0, left);
+        for (const Card& c : s.exile)
+        {
+            if (!CardIsExileUntilLeaves(c) || ExileUntilLeavesSource(c) != num || !c.IsCreature()) { continue; }
+            Permanent q;   // the card as it would return: a new object, untapped, its printed / projected self
+            q.card = c;
+            q.card.m_staged_expiry = 0;
+            q.controller_index = ExileUntilLeavesOwner(c);
+            q.owner_index = q.controller_index;
+            q.def_absent = IsProjection(c.m_number) && CardDatabase::Instance().LookupCached(c) == nullptr;
+            w.held.push_back(ReturnStatsOf(q, s));
+        }
+        out.push_back(std::move(w));
+    }
+    return out;
+}
+
 WaveChoice SearchWaveBlocks(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
-                            int wave_left, bool unlimited, const BlockPrune* prune, bool real_exile)
+                            int wave_left, bool unlimited, const BlockPrune* prune, bool real_exile,
+                            const std::vector<LeafWave>* waves)
 {
     WaveChoice out;
     std::vector<int> nums;
@@ -885,7 +952,10 @@ WaveChoice SearchWaveBlocks(const GameState& s, const std::vector<int>& atk_idx,
             for (int q = j + 1; q < k; ++q) { c[static_cast<std::size_t>(q)] = c[static_cast<std::size_t>(q - 1)] + 1; }
         }
     }
-    const int saved = t_leaf_wave_left;
+    std::vector<LeafWave> base;
+    if (waves != nullptr) { base = *waves; }
+    else { base.push_back(LeafWave{ std::max(0, wave_left), {} }); }
+    const std::vector<LeafWave>* const saved = t_leaf_waves;
     const bool saved_heal = t_leaf_heal;
     t_leaf_heal = true;   // the response searches score survivors healed (a counter is not spent to spare a blocker
                           // damage that wears off at cleanup)
@@ -909,11 +979,26 @@ WaveChoice SearchWaveBlocks(const GameState& s, const std::vector<int>& atk_idx,
         std::vector<int> atk2;
         int decl2 = 0;
         RebuildAttackers(probe, nums, declared_n, atk2, decl2);
-        t_leaf_wave_left = wave_left - static_cast<int>(w.size());
+        // The Wave returns: W paid by the first Waves first (as the spend is made), each exiled attacker held by its
+        // payer -- a token is not (it ceased to exist, CR 111.8).
+        std::vector<LeafWave> lw = base;
+        {
+            std::size_t wi = 0;
+            for (int num : w)
+            {
+                while (wi < lw.size() && lw[wi].left <= 0) { ++wi; }
+                if (wi >= lw.size()) { break; }
+                --lw[wi].left;
+                const int i = FindBf(s, num);
+                if (i >= 0 && !s.battlefield[static_cast<std::size_t>(i)].is_token)
+                { lw[wi].held.push_back(ReturnStatsOf(s.battlefield[static_cast<std::size_t>(i)], s)); }
+            }
+        }
+        t_leaf_waves = &lw;
         LeafScore sc;
         BlockSearchStats bs;
         ctrlblock::Plan plan = SearchBlocks(probe, atk2, exalted_bonus, decl2, unlimited, nullptr, &bs, prune, &sc);
-        t_leaf_wave_left = saved;
+        t_leaf_waves = saved;
         ++out.subsets;
         out.cands += bs.cands;
         if (!have || best < sc) { have = true; best = sc; out.exile = w; out.plan = std::move(plan); }
@@ -1112,6 +1197,15 @@ bool LookaheadOpponentCombat(GameState& s)
         ++cfg.calls;
         // RESPONSE (cfg.respond): our Parallax Wave's fade counters may exile attackers before we block.
         int wave_left = 0;
+        // WAVE RETURNS (WP14a; DuelChannel.h t_leaf_waves): our Waves (counters, and the attackers each holds in our
+        // exile) so the leaf sees every exile come back when its Wave goes -- with or without a response.
+        std::vector<std::pair<int, int>> wave_nums;
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.controller_index == 0 && p.card.m_name.str().rfind("Parallax Wave", 0) == 0)
+            { wave_nums.emplace_back(p.card.m_number, p.fade_counters); }
+        }
+        const std::vector<LeafWave> leaf_waves = LeafWavesOf(s, wave_nums);
         if (cfg.respond && cfg.blocks == Blocks::Searched)
         {
             for (const Permanent& p : s.battlefield)
@@ -1120,12 +1214,13 @@ bool LookaheadOpponentCombat(GameState& s)
                 { wave_left += p.fade_counters; }
             }
         }
+        std::vector<std::pair<int, int>> parked;   // (attacker number, the paying Wave's number): parked, not gone
         ctrlblock::Plan plan{ std::vector<std::vector<int>>(atk.size()) };
         if (cfg.blocks == Blocks::Rule) { plan = ctrlblock::RulePlan(t, atk); }
         else if (cfg.blocks == Blocks::Searched && wave_left > 0)
         {
             WaveChoice wc = SearchWaveBlocks(t, atk, /*exalted_bonus=*/0, static_cast<int>(atk.size()), wave_left,
-                                             cfg.unlimited, &cfg.prune, /*real_exile=*/false);
+                                             cfg.unlimited, &cfg.prune, /*real_exile=*/false, &leaf_waves);
             cfg.cands += wc.cands;
             if (!wc.exile.empty())
             {
@@ -1134,15 +1229,17 @@ bool LookaheadOpponentCombat(GameState& s)
                 for (int num : wc.exile) { const int i = FindBf(t, num); if (i >= 0) { t.battlefield.erase(t.battlefield.begin() + i); } }
                 int decl = 0;
                 RebuildAttackers(t, nums, -1, atk, decl);
-                // Spend the counters (the first Waves first).
-                int spend = static_cast<int>(wc.exile.size());
-                for (Permanent& p : s.battlefield)
+                // Spend the counters (the first Waves first); each exiled attacker is parked in our exile linked to the
+                // Wave that paid for it, so it comes back when that Wave leaves (its fading sacrifice in our lookahead).
+                for (int num : wc.exile)
                 {
-                    if (spend <= 0) { break; }
-                    if (p.controller_index != 0 || p.fade_counters <= 0 || p.card.m_name.str().rfind("Parallax Wave", 0) != 0) { continue; }
-                    const int u = std::min(spend, p.fade_counters);
-                    p.fade_counters -= u;
-                    spend -= u;
+                    for (Permanent& p : s.battlefield)
+                    {
+                        if (p.controller_index != 0 || p.fade_counters <= 0 || p.card.m_name.str().rfind("Parallax Wave", 0) != 0) { continue; }
+                        --p.fade_counters;
+                        parked.emplace_back(num, p.card.m_number);
+                        break;
+                    }
                 }
                 cfg.wave_used += static_cast<long long>(wc.exile.size());
             }
@@ -1151,8 +1248,11 @@ bool LookaheadOpponentCombat(GameState& s)
         else if (cfg.blocks == Blocks::Searched)
         {
             BlockSearchStats bs;
+            const std::vector<LeafWave>* const saved = t_leaf_waves;
+            if (!leaf_waves.empty()) { t_leaf_waves = &leaf_waves; }
             plan = SearchBlocks(t, atk, /*exalted_bonus=*/0, static_cast<int>(atk.size()), cfg.unlimited, nullptr, &bs,
                                 &cfg.prune);
+            t_leaf_waves = saved;
             cfg.cands += bs.cands;
             cfg.pruned += bs.pruned;
         }
@@ -1172,7 +1272,17 @@ bool LookaheadOpponentCombat(GameState& s)
             Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
             if (p.controller_index != 1) { continue; }
             const int ti = FindBf(t, p.card.m_number);
-            if (ti < 0) { s.battlefield.erase(s.battlefield.begin() + i); continue; }   // it died attacking (or exiled)
+            if (ti < 0)   // it died attacking, or our Wave exiled it (parked until that Wave leaves; a token is gone)
+            {
+                for (const auto& [num, wave] : parked)
+                {
+                    if (num != p.card.m_number || p.is_token) { continue; }
+                    ParkLinked(s, wave, p.card);
+                    break;
+                }
+                s.battlefield.erase(s.battlefield.begin() + i);
+                continue;
+            }
             p.tapped = t.battlefield[static_cast<std::size_t>(ti)].tapped;
         }
         std::vector<int> died;

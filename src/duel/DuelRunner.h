@@ -57,6 +57,10 @@ struct SideConfig
     // FETCH TARGETS (WP21; manifest default is "ruled" = 3): "searched" = 0 (this struct's default),
     // "top1" = 1, "basic" = 2. The ruled mode prunes by current mana and opposing life pressure.
     int fetch_mode = 0;
+    // ENCHANTED EVENING ARMS (WP14a; core/DuelHooks.h t_ee_tutor / t_ee_cast_draft; measurement only, DEFAULT OFF):
+    // manifest "ee_tutor": "off" | "after" | "ahead" (USER A5) and "ee_cast": "generic" | "draft" (USER A6).
+    int ee_tutor = 0;
+    bool ee_cast_draft = false;
     // VEXING DEVIL (USER 2026-12-04 ruling 2c; t_vexing_defender): the Devil's ETB choice is the OTHER side's, by the
     // defender default (SpellEffects.h DuelDefenderLetsDevilThrough). Default ON; "vexing": "rule" = the passive rule.
     bool vexing_defender = true;
