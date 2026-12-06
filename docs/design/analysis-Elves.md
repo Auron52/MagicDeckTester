@@ -978,3 +978,5 @@ games still slower -- 12 decks/Elves (mechanisms 5 and 6) and Wellwisher 2HG 943
 **Default: OFF for both decks** (byte-identical to the shipped order). decks/Elves misses the bar (4 AB3 slower games do
 not recover at d8 b0). Wellwisher Elves meets it on AB3 (both formats net better, its one slower game recovers) but has
 one known d8 b0 loss on the earlier seed set (2HG 9432001+359) -- the USER's call whether that blocks it.
+
+Checks (2026-12-06): full `mtg-test` target built; `-tc="*Elves*,*elves*,*Lodge*,*Marwyn*,*Genesis Wave*"` 82/82 pass, haste / X / Fungus / Hydra filters 160/160 pass; every `elves_*` / `wwelves_*` scenario passes with the order OFF and ON.
