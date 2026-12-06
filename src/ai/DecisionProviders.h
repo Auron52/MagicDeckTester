@@ -516,6 +516,11 @@ public:
     bool OffersSelfBounce(const GameState& state, const CardDefinition& def) const override;
     CertStance Certificate() const override
     { return { CertState::NotAssessed, "NOT ASSESSED. Library depletion and Tasha exile can win this turn; prove a bound over both effects before pruning." }; }
+protected:
+    // The opponent's printed copies of `name` and its position in the printed list (999 when absent), read by the
+    // Surgical ranking. Goldfish: the frozen goldfish-pool list (opponentdeck::Selected). The duel class (MillDuel,
+    // WP18 / R2-52) answers from the REAL opponent's decklist.
+    virtual int SurgicalPrintedCount(const GameState& state, const std::string& name, int& order) const;
 };
 
 // =============================================================================================

@@ -19,6 +19,7 @@
 #include "../../cards/CardDatabase.h"
 #include "../../core/SubtypeRegistry.h"
 #include "../../deck/DeckLoader.h"
+#include <algorithm>
 #include <cstdio>
 #include <memory>
 #include <mutex>
@@ -133,6 +134,11 @@ OpponentProfile DeriveOpponentProfile(const Decklist& opp, const DecisionProvide
     for (const Card& c : opp.mainboard)
     {
         const CardDefinition* d = db.LookupCached(c);
+        {
+            const std::string nm = c.m_name.str();
+            auto it = std::find_if(r.decklist.begin(), r.decklist.end(), [&](const auto& e) { return e.first == nm; });
+            if (it == r.decklist.end()) { r.decklist.emplace_back(nm, 1); } else { ++it->second; }
+        }
         if (d == nullptr) { continue; }
         const Card& k = d->card;
         const CardParams& p = d->params;

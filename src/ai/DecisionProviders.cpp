@@ -1640,7 +1640,6 @@ void MillProvider::SurgicalTargetCandidates(
         return t.owner == caster;
     }), targets.end());
     if (targets.size() <= 1) { return; }
-    const auto& printed = opponentdeck::Selected(state).cards;
     const bool tasha_in_hand = std::any_of(
         state.players[caster].hand.begin(), state.players[caster].hand.end(), [](const Card& card) {
             return card.m_name == "Tasha's Hideous Laughter";
@@ -1651,16 +1650,7 @@ void MillProvider::SurgicalTargetCandidates(
     {
         const SurgicalTargetOption& t = targets[static_cast<std::size_t>(i)];
         int printed_count = 0, printed_order = 999;
-        if (t.owner != caster)
-        {
-            for (int j = 0; j < static_cast<int>(printed.size()); ++j)
-            {
-                if (t.name != printed[static_cast<std::size_t>(j)].first) { continue; }
-                printed_count = printed[static_cast<std::size_t>(j)].second;
-                printed_order = j;
-                break;
-            }
-        }
+        if (t.owner != caster) { printed_count = SurgicalPrintedCount(state, t.name, printed_order); }
         int exposed = t.graveyard_copies;
         if (t.owner != caster)
         {
@@ -1694,6 +1684,19 @@ void MillProvider::SurgicalTargetCandidates(
         targets.clear();
         targets.push_back(std::move(chosen));
     }
+}
+
+int MillProvider::SurgicalPrintedCount(const GameState& state, const std::string& name, int& order) const
+{
+    const auto& printed = opponentdeck::Selected(state).cards;
+    order = 999;
+    for (int j = 0; j < static_cast<int>(printed.size()); ++j)
+    {
+        if (name != printed[static_cast<std::size_t>(j)].first) { continue; }
+        order = j;
+        return printed[static_cast<std::size_t>(j)].second;
+    }
+    return 0;
 }
 
 bool MillProvider::DefersSurgicalTarget() const

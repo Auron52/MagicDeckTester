@@ -43538,6 +43538,29 @@ inline void ResolveTeamBasePT(GameState& state, int controller, const CardDefini
     }
 }
 
+// Heliod, Sun-Crowned's "{1}{W}: Another target creature gains lifelink until end of turn": the USEFUL targets (own
+// creatures, not the source, without lifelink, untapped and able to attack this turn), ranked highest power first,
+// tie-break lowest card number -- the autonomous pick's order. Shared by the resolver (ApplyPermAbility) and the
+// searched-target enumeration (TurnSolver, DecisionProvider::SearchesLifelinkGrantTarget) so the two cannot drift.
+inline std::vector<int> LifelinkGrantUsefulTargets(const GameState& state, int controller, int source_id)
+{
+    std::vector<std::pair<int,int>> ranked;   // (-power, m_number) -> index via loop
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& q = state.battlefield[i];
+        if (q.controller_index != controller || !q.card.IsCreature()) { continue; }
+        if (q.card.m_number == source_id) { continue; }   // "ANOTHER target creature"
+        if (CreatureHasLifelink(q, state)) { continue; }
+        if (q.tapped || !CanAttackFull(q, state.battlefield, controller)) { continue; }
+        ranked.emplace_back(-q.EffectivePower() * 100000 + q.card.m_number, i);
+    }
+    std::sort(ranked.begin(), ranked.end());
+    std::vector<int> cands;   // battlefield indices, heuristic-preferred first
+    cands.reserve(ranked.size());
+    for (const auto& r : ranked) { cands.push_back(r.second); }
+    return cands;
+}
+
 inline void ApplyPermAbility(GameState& state, int controller, int source_id, PermAbilityMode mode)
 {
     // CONTROL-SCORING STAGE 2 (ctrl_log_cards; core/ControlSched.h): a listed permanent's activation is logged with
@@ -43855,20 +43878,20 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             // highest-power such attacker, tie-break lowest m_number -- each activation of a
             // K-block takes the next un-granted body. Human override: the loyalty-target chooser
             // (board click over the FULL rules-legal set, heuristic pick preselected).
-            std::vector<int> cands;   // battlefield indices, heuristic-preferred first
+            std::vector<int> cands = LifelinkGrantUsefulTargets(state, controller, source_id);
+            // A SEARCHED target (a duel provider's SearchesLifelinkGrantTarget, WP19d / R2-64): the action's pin
+            // (Action::sac_victim_id through TapTargetPumpPinScope) names the FIRST activation's creature. Once it
+            // has lifelink it drops out of the useful set, so a K-block's later activations take the ranked rest.
+            // 0 = unpinned (every goldfish action): the ranked pick, byte-identical.
+            if (const int want = g_tap_target_pump_pin.target; want != 0)
             {
-                std::vector<std::pair<int,int>> ranked;   // (-power, m_number) -> index via loop
-                for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+                for (std::size_t c = 0; c < cands.size(); ++c)
                 {
-                    const Permanent& q = state.battlefield[i];
-                    if (q.controller_index != controller || !q.card.IsCreature()) { continue; }
-                    if (q.card.m_number == source_id) { continue; }   // "ANOTHER target creature"
-                    if (CreatureHasLifelink(q, state)) { continue; }
-                    if (q.tapped || !CanAttackFull(q, state.battlefield, controller)) { continue; }
-                    ranked.emplace_back(-q.EffectivePower() * 100000 + q.card.m_number, i);
+                    if (state.battlefield[static_cast<std::size_t>(cands[c])].card.m_number != want) { continue; }
+                    std::rotate(cands.begin(), cands.begin() + static_cast<std::ptrdiff_t>(c),
+                                cands.begin() + static_cast<std::ptrdiff_t>(c) + 1);
+                    break;
                 }
-                std::sort(ranked.begin(), ranked.end());
-                for (const auto& r : ranked) { cands.push_back(r.second); }
             }
             int pick = cands.empty() ? -1 : cands[0];
             if (g_play_loyalty_chooser)
