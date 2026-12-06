@@ -1368,3 +1368,155 @@ TEST_CASE("Elves tap order: the sink's own payment still PRESERVES ATTACKERS aft
         }
     }
 }
+
+// ---- MTG_ELVES_CAST_ORDER: the USER's cast order (2026-12-06) -- cheapest first, with the haste fallback ---------------
+// USER: "But yes, cheap elves should go first typically. Though, in the other elf deck we need to think about whether
+// they have haste as, in that case, we may want to play more scaling elves before we run out of mana. That said, even
+// in that case you want to play cheapest first if you can." ElvesBaseProvider::ArrangeCastOrder places a line's casts:
+// Concordant Crossroads and Leaf-Crowned Visionary first, every other creature cheapest first, and -- with haste live --
+// the scaled dorks earlier only when cheapest-first cannot pay (ElvesOrderPays) and the moved order can.
+namespace {
+struct EOrderArm
+{
+    std::int8_t saved;
+    explicit EOrderArm(int v) : saved(heurarm::t_arm[heurarm::ELVES_CAST_ORDER])
+    { heurarm::t_arm[heurarm::ELVES_CAST_ORDER] = static_cast<std::int8_t>(v); }
+    ~EOrderArm() { heurarm::t_arm[heurarm::ELVES_CAST_ORDER] = saved; }
+};
+Action ECastAct(const std::string& name, int hand_index)
+{
+    Action a;
+    a.kind = Action::Kind::CastFromHand;
+    a.card_name = name;
+    a.def = &ED(name);
+    a.cost = ED(name).card.m_mana_cost;
+    a.hand_index = hand_index;
+    return a;
+}
+// The arranged order's card names, from `hand` in hand (= plan) order, after the comparator sort.
+std::vector<std::string> EArranged(const GameState& s, const std::vector<Action>& acts)
+{
+    std::vector<int> ord;
+    for (int i = 0; i < static_cast<int>(acts.size()); ++i) { ord.push_back(i); }
+    std::stable_sort(ord.begin(), ord.end(), [&](int x, int y) { return CastOrderLess(s, acts[x], acts[y]); });
+    ApplyDeckCastArrangement(s, acts, ord);
+    std::vector<std::string> out;
+    for (int i : ord) { out.push_back(acts[static_cast<std::size_t>(i)].card_name.str()); }
+    return out;
+}
+std::vector<int> EIdx(int n) { std::vector<int> v; for (int i = 0; i < n; ++i) { v.push_back(i); } return v; }
+}   // namespace
+
+TEST_CASE("Elves cast order: the Elves go cheapest first (no haste); the arm off keeps plan order")
+{
+    // Two Forests, a non-sick Priest of Titania and Llanowar Elves (2 Elves). Hand order Archdruid, Clancaller, Llanowar.
+    static const ElvesProvider prov;
+    GameState s = EBase();
+    s.m_provider = &prov;
+    EForests(s, 2);
+    EPut(s, "Priest of Titania", 10);
+    EPut(s, "Llanowar Elves", 11);
+    EHand(s, "Elvish Archdruid", 20);
+    EHand(s, "Elvish Clancaller", 21);
+    EHand(s, "Llanowar Elves", 22);
+    const std::vector<Action> acts = { ECastAct("Elvish Archdruid", 0), ECastAct("Elvish Clancaller", 1),
+                                       ECastAct("Llanowar Elves", 2) };
+    {
+        EOrderArm on(1);
+        CHECK(EArranged(s, acts) == std::vector<std::string>{ "Llanowar Elves", "Elvish Clancaller", "Elvish Archdruid" });
+        CHECK(ElvesOrderPays(s, acts, { 2, 1, 0 }) == 1);   // Forest, Forest + Llanowar, then the Priest at 4 Elves
+    }
+    {
+        EOrderArm off(0);
+        CHECK(EArranged(s, acts) == std::vector<std::string>{ "Elvish Archdruid", "Elvish Clancaller", "Llanowar Elves" });
+    }
+    // Both worlds realise the enumerated three-cast line in the arranged order: all three resolve.
+    EOrderArm on(1);
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    const TurnSolver::Plan* p = EFind(plans, [](const TurnSolver::Plan& q)
+    {
+        bool a = false, c = false, l = false;
+        for (const Action& x : q.actions)
+        { a |= IsCast(x, "Elvish Archdruid"); c |= IsCast(x, "Elvish Clancaller"); l |= IsCast(x, "Llanowar Elves"); }
+        return a && c && l;
+    });
+    REQUIRE(p != nullptr);
+    GameState roll, real;
+    EBoth(s, *p, roll, real);
+    for (const GameState* g : { &roll, &real })
+    {
+        CHECK(EN(*g, 20) != nullptr);
+        CHECK(EN(*g, 21) != nullptr);
+        CHECK(EN(*g, 22) != nullptr);
+    }
+}
+
+TEST_CASE("Elves cast order: with haste, a Priest moves first only when cheapest-first cannot pay the line")
+{
+    // Concordant Crossroads, two Joraga Warcallers (2 Elves), TWO Forests. Hand: Llanowar, Taunting Elf, Priest, Clancaller.
+    // Cheapest first: Llanowar (Forest), Taunting Elf (Forest), then the Priest has only the hasted Llanowar -- short.
+    // Priest first (the two Forests): hasted, it taps for 3 (Warcallers + itself) -> Llanowar and Taunting off the float,
+    // Clancaller off the last {G} floating + the hasted Llanowar. The ladder's haste rung.
+    static const ElvesProvider prov;
+    GameState s = EBase();
+    s.m_provider = &prov;
+    EForests(s, 2);
+    EPut(s, "Concordant Crossroads", 1);
+    EPut(s, "Joraga Warcaller", 2);
+    EPut(s, "Joraga Warcaller", 3);
+    const std::vector<Action> acts = { ECastAct("Llanowar Elves", 0), ECastAct("Taunting Elf", 1),
+                                       ECastAct("Priest of Titania", 2), ECastAct("Elvish Clancaller", 3) };
+    CHECK(ElvesOrderPays(s, acts, { 0, 1, 2, 3 }) == 0);   // the ideal (cheapest-first) order is short
+    CHECK(ElvesOrderPays(s, acts, { 2, 0, 1, 3 }) == 1);   // Priest first pays the whole line
+    EOrderArm on(1);
+    CHECK(EArranged(s, acts) == std::vector<std::string>{ "Priest of Titania", "Llanowar Elves", "Taunting Elf",
+                                                          "Elvish Clancaller" });
+    // Without the Crossroads the Priest cannot tap this turn: no rung pays, the ideal order stands.
+    GameState t = s;
+    t.battlefield.erase(t.battlefield.begin() + 2);   // the Crossroads (after the two Forests)
+    REQUIRE(EN(t, 1) == nullptr);
+    CHECK(ElvesOrderPays(t, acts, { 2, 0, 1, 3 }) == 0);
+    CHECK(EArranged(t, acts) == std::vector<std::string>{ "Llanowar Elves", "Taunting Elf", "Priest of Titania",
+                                                          "Elvish Clancaller" });
+}
+
+TEST_CASE("Elves cast order: with haste, cheapest-first is KEPT when it pays")
+{
+    // The same board with a THIRD Forest: Llanowar, Taunting Elf, then the Priest off the third Forest + the hasted
+    // Llanowar, and Clancaller off the Priest at 5 Elves (Llanowar, a mana creature, ahead of Taunting Elf at equal
+    // cost). "even in that case you want to play cheapest first if you can."
+    static const ElvesProvider prov;
+    GameState s = EBase();
+    s.m_provider = &prov;
+    EForests(s, 3);
+    EPut(s, "Concordant Crossroads", 1);
+    EPut(s, "Joraga Warcaller", 2);
+    EPut(s, "Joraga Warcaller", 3);
+    const std::vector<Action> acts = { ECastAct("Elvish Clancaller", 0), ECastAct("Priest of Titania", 1),
+                                       ECastAct("Taunting Elf", 2), ECastAct("Llanowar Elves", 3) };
+    CHECK(ElvesOrderPays(s, acts, { 3, 2, 1, 0 }) == 1);
+    EOrderArm on(1);
+    CHECK(EArranged(s, acts) == std::vector<std::string>{ "Llanowar Elves", "Taunting Elf", "Priest of Titania",
+                                                          "Elvish Clancaller" });
+}
+
+TEST_CASE("Elves cast order: Crossroads and the Visionary go ahead of the cheap Elves; a kicked sink at its kicked cost")
+{
+    static const ElvesProvider prov;
+    GameState s = EBase();
+    s.m_provider = &prov;
+    EForests(s, 6);
+    const std::vector<Action> acts = { ECastAct("Llanowar Elves", 0), ECastAct("Leaf-Crowned Visionary", 1),
+                                       ECastAct("Concordant Crossroads", 2), ECastAct("Taunting Elf", 3) };
+    EOrderArm on(1);
+    CHECK(EArranged(s, acts) == std::vector<std::string>{ "Concordant Crossroads", "Leaf-Crowned Visionary",
+                                                          "Llanowar Elves", "Taunting Elf" });
+    // A Joraga Warcaller kicked twice costs {G} + 2 x {1}{G} = 5: it goes after the 3-drop Archdruid.
+    Action wc = ECastAct("Joraga Warcaller", 0);
+    wc.kicked = true; wc.kick_count = 2;
+    wc.cost.generic = 2; wc.cost.green = 3;
+    const std::vector<Action> sink = { wc, ECastAct("Elvish Archdruid", 1) };
+    CHECK(prov.ElvesOrderKey(s, sink[0]) == 152);   // 100 + 10 x 5 + 2 (not a mana creature)
+    CHECK(prov.ElvesOrderKey(s, sink[1]) == 130);   // 100 + 10 x 3 + 0 (a scaled mana dork)
+    CHECK(EArranged(s, sink) == std::vector<std::string>{ "Elvish Archdruid", "Joraga Warcaller" });
+}
