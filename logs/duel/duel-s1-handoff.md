@@ -1,3 +1,58 @@
+# Duel S1 handoff -- FIFTEENTH agent (2026-12-06 ~01:45 UTC). Read this block first, then the fourteenth block below.
+# Scratch: /workspaces/MagicDeckTester/build/scratch/duel/s15
+
+## DONE (wip/duel-s1, pushed)
+* b126e92a1: the 14th agent's WIP builds (fixes: Library vs vector in Diff, bit-field CHECK in test_duel.cpp).
+  PARENT CORRECTION applied: Tasha's Hideous Laughter at the REAL resolution acts on EE's REAL library top. The run is
+  recorded against the projection (GameState::duel_until_mv_runs/_threshold/_cards, in the 4-byte hole before
+  extra_turn_order, sizeof 1800 unchanged; written only when the library top is a projection card) and crosses as
+  MsgKind::ExileUntilMv, which the owner repeats on its real top cards. Searches/forecasts see only the determinised
+  copy. Surgical's library search (a card removed from BELOW the top) crosses as ExileName (owner exiles the name from
+  its real library + hand). Deck-out: a projected library running out no longer wins by itself (x_won masks
+  opponent_decked); the owner's REAL library after Apply decides (y_lost). Identical for fixed-count mills.
+  CPU FIELDS (coordinator's check): [duel] a_cpu_ms/b_cpu_ms and [duel-cost] setup_cpu_ms were CUMULATIVE per batch
+  worker since the side-thread pool (2026-12-04; DuelRunner finish() read the pooled thread's absolute CPU).
+  PooledThread now records the thread CPU at acquire; readings are per-duel deltas. Byte-identical: smoke 60/60 digests
+  equal between the pre-fix and fixed binaries. The bucket fields (fresh/live/blk/dev/xc/pitch) were always deltas.
+* 2c1c4dc68: audit rows MODELLED with file:line (s15/p_audit.py; Hedron Crab row carries the Tasha split; Surgical row
+  notes the name search).
+
+## GATES
+units 4481/4481 (s15/ut); goldfish/control identity 12/12 .wins identical vs s13/ident/new (s15/ident/new);
+duel smoke rc 0, 0 abandoned, EE 25/60 (s13: 25/60), 29/60 duels changed digest vs s13.
+
+## SAMPLE (320 paired duels, TS fetch=searched, b100 both sides, binary s15/bin/mtg 5020695b137c, 31.8 min on 24 cores)
+`python3 s15/cmp.py s15/samp/batch.err exp7/batch.err s14/oldmill/batch.err` -- EE wins old -> new:
+burn 6->4, creature_giving 26->27 (5 to EE, 4 away; 341 gifts), cyclone 32->25 (23 extra turns), elementals 8->8,
+mill 40->17 (936 cards milled), modernrwburn 0->0, pd 25->23, spirits 21->18, stompy 6->4.
+TOTAL 164/320 (51.3%) -> 126/320 (39.4%); 10 flips to EE, 48 away (Mill 23 of them). Attribution is by mechanism
+co-occurrence, not separate arms: Mill = E8, Cyclone = E11, CG = E1, the rest mostly E10 returns (retA) + E3.
+Per-duel CPU now reads 79.6 s a+b per duel (setup 10.0 s), matching the exp7 wall estimate (~79 core-s).
+bud2 "+69% in-duel CPU" recomputed from [duel-cost] deltas (s15/cpu69.py on bud2/pooled.err): b20 13.0 h -> b100
+19.8 h per 1,500 duels = +52% (turns 3.9 -> 11.0 h, forecasts 9.1 -> 8.8 h). The doc's 14.5 -> 24.5 h is not
+reproducible from these buckets. Its "shared mulligans dominate total cost" rested on setup_cpu_ms, which was
+cumulative (420 h per 1,500 duels, impossible): with ~79 core-s per duel the b100 increment (+6.8 h per 1,500) is
+~20% of a duel's total, not "a few %". The b100 verdict itself (quality) is unaffected.
+
+## NEXT, in order
+1. E2 response window for the NON-ACTIVE side (Counterspell UU "counter target spell"; Drown in the Loch UB modal,
+   counter if MV <= controller's graveyard count; Vodalian Hexcatcher: sac a Merfolk, counter noncreature unless pays
+   {1}; Remand; Mausoleum Wanderer: sac, counter instant/sorcery with MV <= its power). Sketch: a third hook in
+   core/DuelResponseHooks.h, `t_cast_response(GameState&, const StackEntry&)`, called by the executor when a spell
+   the active side cast is about to resolve in its REAL turn (same pattern as t_cycle_response, AIEngine.cpp ~:10546);
+   RespCtx (DuelRunner.cpp ~:145) gains Y's counters in hand + mana Y can pay as of before X's turn, minus what earlier
+   responses this turn spent; ApplyResponses discards the counter / sacrifices the creature in Y's state. Y's choice to
+   counter must be SEARCHED (SearchPitch shape: Y's state forward with vs without), not a rule in the engine. X's
+   search does not anticipate counters in v1 (it does not know Y's hand). Unit tests + smoke + paired sample as here.
+2. Reverent Silence (AL) valued as a wipe (duel-provider.md B). 3. Emrakul annihilator edict (E6) + protection on
+   projections. 4. MED rows.
+3. Doc: correct the +69% / "mulligans dominate" sentence in docs/design/duel-s1-results.md (~:778) with the numbers above.
+
+## RUNNING: none. BOX.lock released.
+## USER rulings received by this agent: none. Parent rulings: Tasha acts on the REAL library at the real resolution,
+## determinised only in search/forecasts (applied); b100 both sides, fetch=searched for the sample (applied).
+## Open USER questions: none.
+
 # Duel S1 handoff -- FOURTEENTH agent (2026-12-05 ~21:55 UTC, stopped at the coordinator's request, context > 250K).
 # Read this block first, then the thirteenth block below. Scratch: /workspaces/MagicDeckTester/build/scratch/duel/s14
 
