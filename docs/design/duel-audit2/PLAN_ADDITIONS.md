@@ -1,0 +1,20 @@
+# Additions to duel-audit-round2.md section 5 (parent session 9343bb0f, 2026-12-06). Integrate into the audit doc at base9.
+
+| WP | Scope | Branch base | Status |
+|---|---|---|---|
+| WP16 + Q6 | Giants Pyroclasm cast gate (kills >= 1, double Pyroclasm counts) | wip/duel-wp16 | folded in, identity/A-B queued |
+| WP19e | CL Unexpectedly Absent (Q3) + Heliod counter target | wip/duel-wp18b | running |
+| WP20 | CG gift policy (Warden => always gift) + Forbidden Orchard real tap timing in duels (Q4) | wip/duel-wp18b | running |
+| WP21 | Fetch prune per USER 12-06 ruling + SearchFetchCrack common random numbers | wip/duel-wp11 | running |
+| WP22 | Onboarding X1 empty duel classes all decks (+subclass registry), X4 cant_block, X11 board-lethal blocker term | wip/duel-wp11 | running |
+| WP4 + verify8 | add VERIFY8 bug 1 (re-exile link by (number, source)) and bug 2 (EOT effects between turns) + R2-4 protection from colours + R2-8 Wave in response to annihilator | wip/duel-wp3 | after WP3 |
+| WP14a | EE Wave-spend valuation: SearchWaveBlocks / DefenderLeaf treat exile as permanent; value the return at 0 counters (VERIFY8) | wip/duel-wp3 | after WP3, parallel with WP4 |
+| X2 | Removal gates (OffersTuckRemovalCast, Swords Remedy gate, Equipment removal) in duel classes | after WP19e | queued |
+| A9 | Creative Technique: EE receives its demonstrate copy (free spell from EE's library); copy-or-not searched for Breaching | after WP4/WP8 (channel message) | queued |
+| A12 | Opponent public zones (graveyard, exile, hand/library size) cross the channel where a card uses them (Deathrite Shaman, graveyard hate on key pieces) | with WP8 / X8 | queued |
+| refs doc | duel-references.md updated with A10-A16 rulings (hash + permanent branch per frozen engine; no re-freeze; undo option; public info) | wip/duel-s1 doc | agent |
+| WP14a (amended) | + A5 tutor-ordering arms (after vs ahead under visible threat) + A6 EE cast-order draft (land enchantments first) for USER review | wip/duel-wp3 | after WP3 |
+| WP14 (amended) | + A1 Devil (a)-case searched defender choice (take 4 vs resolve), with annihilator's defender choice | after WP4 | queued |
+| WP23 | Block prune v2 (A2): explicit combat-trick flags in cards.json + shared-blocker-feasible prune; re-measure; default ON | wip/duel-wp3 | after WP3 |
+| base9 | + A3: race/develop/develop_alt duel defaults in code (BatchRunner.cpp:242-250) | integration | at integration |
+| WP10 note | A4: Mill must counter/kill well -> Mill's counters are a first case for the response windows | engine chain | note |

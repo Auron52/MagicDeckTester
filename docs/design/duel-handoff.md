@@ -1,0 +1,88 @@
+# 1v1 duel + control-mode work: live handoff (for Claude or Codex)
+
+Last updated: 2026-12-06 ~11:20 UTC by Claude session 9343bb0f. USER (12-06): "we should start keeping track of our
+current state in a handoff in case I need to have Codex take over tomorrow". Keep THIS file current at each milestone.
+
+## 0. Where things live
+* **Major branch:** `feature/control-mode` (USER 12-06: "control-mode is fine for our new major branch"). Only this
+  workstream pushes it. Rebase it onto `phase-1-2-deck-analyzer` occasionally as its own measured step. Never land this work
+  on `phase-1-2-deck-analyzer` (USER 12-04: "we shouldn't be using the shared branch for this work").
+* **Package branches:** `wip/duel-<wp>`, pushed directly with no push queue. Worktrees are at `.claude/worktrees/duel-<wp>`,
+  scratch at `build/scratch/duel/<wp>/`.
+* **Copies of the working files** are committed beside this doc in `docs/design/duel-audit2/`. The live copies are in
+  `logs/duel/audit2/` (gitignored, on the host mount):
+  * `RULINGS.md`: every USER ruling, VERBATIM. Read it first.
+  * `WP_BRIEF.md` + `PROVIDER_LANE.md`: the package recipe (worktree, build, units, identity, A/B).
+  * `PLAN_ADDITIONS.md`: packages added since the audit plan.
+  * `VERIFY8.md`: why EE fell in base8, and 2 channel bugs.
+  * `OPEN_QUESTIONS.md`: all answered now (see RULINGS).
+* **The plan:** `docs/design/duel-audit-round2.md` section 5 (on `wip/duel-audit2`). Engine chain: WP1 -> WP3 -> WP4 ->
+  WP5 -> WP6 -> WP7 -> WP8 -> WP9 -> WP10 -> WP12a -> WP12b -> WP13 -> WP15 -> WP17 -> WP19a. Provider lane (after WP11):
+  WP14, WP16, WP18a/b, WP19d/e, WP20-WP23.
+* **Deck onboarding plan:** `docs/design/duel-deck-onboarding.md` on `wip/duel-onboarding` (USER answers appended).
+* **Duel references design:** `docs/design/duel-references.md` on `wip/duel-refs-doc` (A10-A16 rulings applied).
+* **Results history:** `docs/design/duel-s1-results.md` on `wip/duel-s1`.
+* **Baseline base8:** `build/scratch/duel/base8/`. 2,350 duels, EE 34.1%, frozen binary `build/frozen/duel/cb4cf3339b8c/mtg`.
+  It is the OLD arm for every provider-lane A/B (`wip/duel-wp11` plays duels byte-identically to it).
+  * Anchor: EE should win >50%, about 60% vs creature decks. Always state that the opponents have keep tables and EE has none.
+
+## 1. Box rules (CLAUDE.md has the full text)
+* ONE big job at a time: `flock build/scratch/control-mode/BOX.lock <cmd>`. That covers full-core builds, identity runs and
+  A/Bs; queueing on the lock is expected.
+* Small jobs: `scripts/box_lane.sh --slots <=2 -- <cmd>`.
+* Never use timeouts, `cd X &&`, rm on variable paths, `pgrep -f`/`pkill -f`, or edit a running shell script.
+* Build with `./build.sh release -- --target mtg mtg-test`.
+* A/B resume-loop model: `build/scratch/duel/base8_loop.sh` / `build/scratch/duel/wp1/ab_loop.sh`; pairing
+  `build/scratch/duel/wp1/pair_se.py`. Identity model: `build/scratch/duel/wp1/ident_box.sh`.
+
+## 2. Package status (DONE = units + identity + A/B finished)
+| WP | Branch tip | Scope | State at last update |
+|---|---|---|---|
+| WP1 | wip/duel-wp1 36d560b21 | engine | DONE (A/B 900 duels net 0.000) |
+| WP2 | wip/duel-wp2 8ccad5a77 | response windows read current state | DONE (net -0.2 pp se 0.2) |
+| WP11 | wip/duel-wp11 4e826eb8f | DuelBase, 17 duel classes, opponent profile | DONE (identity byte-equal) |
+| critter fix | wip/duel-critter a10c83b00 | fetch-crack completeness (TurnSolver) | units PASS; merge at integration |
+| WP3 | wip/duel-wp3 a00cce7c5 | channel leave kinds (off wp1) | A/B running, old arm build/scratch/duel/wp1/ab |
+| WP16 | wip/duel-wp16 58d6eb466 | Giants/Stompy/LFE rulings 5/7/10 + Q6 Pyroclasm cast gate | identity, then A/B (GNT/STO/LFE) |
+| WP18a | wip/duel-wp18a (worktree 7e3487014) | AL Reverent Silence, burn axis, DuelBase R2-49/65 | units + identity running; A/B 1,350 jobs prepared |
+| WP18b | wip/duel-wp18b 78d71772f | MIL/CG/MER/SPI/STO/CL + Heliod lifelink | units 4490/4490 PASS; identity, then A/B 850 jobs |
+| WP19e | wip/duel-wp19e (off wp18b) | CL Unexpectedly Absent + Heliod counter target | build queued |
+| WP20 | wip/duel-wp20 55376e40c (off wp18b) | CG gift policy + Forbidden Orchard tap timing | build queued |
+| WP21 | wip/duel-wp21 (off wp11) | fetch prune (USER 12-06) + SearchFetchCrack common random numbers | build queued |
+| WP22 | wip/duel-wp22 (off wp11) | onboarding X1 empty duel classes for all decks, X4 cant_block, X11 lethal blocker term | build queued |
+| FoV | wip/duel-fov | opponent-turn Force of Vigor windows, cost table | interleaved CPU rerun (lane); cost numbers -> USER |
+| onboarding | wip/duel-onboarding 90f27c204 | plan doc | DONE |
+| refs doc | wip/duel-refs-doc 5475940a1 | rulings applied | DONE |
+
+Each running package's own handoff (if it handed off) is at `.claude/worktrees/duel-<wp>/logs/duel/duel-<wp>-handoff.md`.
+Each package's remaining steps follow `WP_BRIEF.md`: build -> units -> goldfish/control identity -> duel A/B vs the old arm
+(per-deck EE win delta with se, replays of moved games) -> mark the audit rows DONE -> push the wip branch.
+
+## 3. Next steps, in order
+1. **When WP3 is DONE**, launch three packages off `wip/duel-wp3`:
+   * **WP4:** R2-4 protection from colours; R2-8 Wave in response to annihilator; VERIFY8 bug 1 (re-exile link keyed by
+     (number, source)); VERIFY8 bug 2 (until-EOT effects created between turns).
+   * **WP14a:** EE Wave-spend valuation (SearchWaveBlocks / DefenderLeaf treat exile as permanent; this is the main cause of
+     EE's drop); A5 tutor-ordering arms; A6 EE cast-order draft with land enchantments first, for USER review.
+   * **WP23:** block prune v2 (A2): explicit combat-trick flags plus a shared-blocker-feasible prune; re-measure; then
+     default ON.
+2. **When the provider lane is DONE** (WP16, WP18a, WP18b, WP19e, WP20, WP21, WP22):
+   * Build an integration branch on `feature/control-mode`: audit2 + wp1 + critter + wp2 + wp11 + wp3 + the lane packages,
+     by rebase, no merges.
+   * Add data-path fix 6529abb4a (cherry-pick from the shared branch).
+   * Add A3 (race/develop/develop_alt as duel defaults, `src/runner/BatchRunner.cpp:242-250`).
+   * Rebuild, run units and identity, then run base9 = the full gauntlet (same jobs as base8, arm name B9) under BOX.lock.
+3. **After base9:** WP14 (annihilator defender choice + A1 Devil (a)-case searched + EE lock-piece valuation), then the
+   engine chain WP5 onwards, then X2 (removal gates, after WP19e), A9 (Creative Technique copy), A12 (opponent public zones
+   over the channel).
+4. **Onboarding (USER 12-06):**
+   * Confidence focus on Burn, Giants, Anti-Lifegain (+ Breaching) first; then the new batch Midrange Burn, Jumbo Cactuar,
+     Kithkin.
+   * 20 reviewed duels per matchup for D2. Cost bar: 10x the goldfish game cost.
+   * vs EE first; all-vs-all later. Decks without a keep table go last. Blood Sun waits; Beasts may join.
+
+## 4. Open USER items
+* None of the A-questions are open.
+* The FoV window cost decision becomes a question once that agent's numbers are in.
+* Owed: SearchFetchCrack CRN fix (in WP21); duel-s1-results.md ~:778 fix (+52%); record the provider and Deluge rulings in
+  duel-provider.md.
