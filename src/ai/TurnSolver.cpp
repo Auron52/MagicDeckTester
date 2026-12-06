@@ -55189,7 +55189,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 actions.push_back(std::move(a));
 
                 // THE RETOKEN VARIANTS (2026-12-06; USER: Imperious Perfect x Wirewood Lodge is a line to SUPPORT).
-                // The action above auto-targets the highest MANA yield; a tap-token Elf (Perfect) yields 0, so
+                // The action above auto-targets the highest MANA yield and fires nothing after the untap, so
                 // "Perfect makes a token, the Lodge untaps Perfect, Perfect makes another" was unfindable at any
                 // budget. One more variant per tap-token Elf that can fire again after the untap: sac_victim_id =
                 // that Elf, and the apply untaps it and fires its token (CanApplyUntapCreatureRetoken). Offered when
